@@ -2,7 +2,12 @@ import { matchesGlob } from "node:path";
 import { isFormalVerificationFile, isModelFile } from "#/scripts/formal-verification.ts";
 import { verificationSkillPrefix } from "#/scripts/verification-skills.ts";
 import type { ChangedLines } from "#/scripts/git.ts";
-import { type FencedBlock, type Markdown, parseMarkdown } from "#/scripts/markdown.ts";
+import {
+  type FencedBlock,
+  type Markdown,
+  parseMarkdown,
+  type Section,
+} from "#/scripts/markdown.ts";
 
 export type PullRequestText = { title: string; body: string };
 export type PullRequestCommit = {
@@ -33,6 +38,7 @@ export const reviewLines = {
   Thermos: "- Thermos: no Medium or higher at ",
 } as const;
 const filesAfterReview = `.agents/skills/${verificationSkillPrefix}*/SKILL.md`;
+export const breakLine = "- Still breaks: ";
 export const footer = "🤖 Generated with [Claude Code](https://claude.com/claude-code)";
 
 type SectionName = (typeof sectionOrder)[number];
@@ -49,6 +55,8 @@ const directiveStart = /^\s*%%\{/;
 const directiveEnd = /\}%%\s*$/;
 const diagramType =
   /^\s*(stateDiagram(-v2)?|flowchart|graph|sequenceDiagram|classDiagram|erDiagram|journey|gantt|pie|mindmap|timeline)\b/;
+const breakMark = /^\s*class \S+ (?:breaks|mayBreak)\s*$/;
+const breakLegend = /^\s*lg\d+: Breaks (.+?)(?: in some cases)?\s*$/;
 
 function knownSection(heading: string): heading is SectionName {
   return sectionOrder.some((section) => section === heading);
@@ -209,12 +217,31 @@ function reviewProblems(markdown: Markdown, changes: PullRequestChanges | undefi
   });
 }
 
+function brokenRulesIn({ lines }: FencedBlock): string[] {
+  if (!lines.some((line) => breakMark.test(line))) return [];
+  const named = lines.flatMap((line) => breakLegend.exec(line)?.[1].split(" or ") ?? []);
+  return named.length === 0 ? [""] : [...new Set(named)];
+}
+
+function unstatedBreaks(verification: Section | undefined): string[] {
+  const charts = (verification?.blocks ?? []).filter(isChart);
+  const stated = (rule: string) =>
+    (verification?.prose ?? []).some(
+      (line) => line.startsWith(breakLine) && (rule === "" || line.includes(`\`${rule}\``)),
+    );
+  return [...new Set(charts.flatMap(brokenRulesIn))].filter((rule) => !stated(rule));
+}
+
 function chartProblems(markdown: Markdown, changes: PullRequestChanges | undefined): string[] {
   const formal = (changes?.files ?? []).filter(isFormalVerificationFile);
   if (formal.length === 0) return [];
   const verification = verificationOf(markdown);
   const prose = verification?.prose.join("\n") ?? "";
   return [
+    ...unstatedBreaks(verification).map(
+      (rule) =>
+        `A chart in ## Verification marks where ${rule === "" ? "a rule" : rule} breaks, but ## Verification has no line that starts "${breakLine}"${rule === "" ? "" : ` and names \`${rule}\``}. Fix the rule, or write that line with the reader's sentence for it, the path as the report numbers it, and why it remains.`,
+    ),
     ...(verification?.blocks.some(isChart) === true
       ? []
       : [

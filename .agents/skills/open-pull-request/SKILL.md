@@ -56,7 +56,21 @@ Start two reviewers, each an agent of its own. The first instruction of one is t
 
 ## 6. Statechart
 
-For each tla-ts model the branch adds or changes, a file that `modelFilePatterns` in `scripts/formal-verification.ts` matches, follow the method of pstack `statechart` with tla-ts as the only checker: report the shortest path to each rule that breaks, and draw the model as a Mermaid statechart from tla-ts's `-dump dot,actionlabels` through the repository script that the first `verify-formal-*` skill brings, and that its skill names. A rule that tla-ts finds broken is a bug in the code: fix it in a commit with its test, and go back to step 1.
+For each tla-ts model the branch adds or changes, a file that `modelFilePatterns` in `scripts/formal-verification.ts` matches, follow the method of pstack `statechart`, with tla-ts as its checker:
+
+```bash
+node scripts/chart-model.ts formal/tabs/roving-list.model.ts
+```
+
+It compiles the model with tla-ts into a scratch folder, writes beside the spec a module that pins the setup the chart draws, a config that points its `SPECIFICATION` at it, and the shim that answers as tla2tools does, then prints the spec, the config, the model's view and the two variables. Read pstack `statechart` and follow it with those; the repository writes down none of its commands, options or paths, because they change between its releases. The chart's config draws the setup the playground renders, which keeps it inside the plugin's state budget. The whole space of each model is checked by its `verify-formal-*` skill in step 1, so a rule that breaks only in a setup the chart leaves out fails that step before this one.
+
+When a rule breaks:
+
+- Replay its path against the real code first, one step for each action, as a test or a live repro. A step that cannot happen in the code means the model is wrong: fix the model, and say what was wrong. When every step can happen it is a bug in the code: name the commit that introduced it, tell the path in the code's own words, and state the harm in one sentence.
+- Fix it in a commit with its test. Keep a verification change, a model, a view, a chart's setup or a skill, in a commit of its own, apart from that fix. Then go back to step 1, and run this step again, until no rule breaks.
+- Never weaken a rule or a model to make it pass, as pstack `create-formal-verification-skill` and `maintain-formal-verification-skill` both say. A rule that still breaks is a finding, not a thing to narrow away.
+
+Once every rule holds, show that the check can still fail: break the code a rule guards, confirm the chart marks it, and drop the break. The pull request then shows the final chart of each model. A chart with a break mark goes in the body only when a rule still breaks and you cannot fix it; the body then gives the rule, the reader's sentence for it, the path as the report numbers it, and why it remains, for the person who started you to decide. `problemsOf` in `scripts/pull-request-text.ts` holds that.
 
 ## 7. Open it
 

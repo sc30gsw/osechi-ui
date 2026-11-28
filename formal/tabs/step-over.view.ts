@@ -1,32 +1,31 @@
-import { account, setupOf } from "#/apps/playground/src/sections/tabs-setups.ts";
-import { rovingConfigOf } from "#/formal/tabs/setups.ts";
-import {
-  fieldIn,
-  textOf,
-  type TlaValue,
-  varsMatch,
-  type Vars,
-} from "#/scripts/formal/tla-value.ts";
+import { account, tabNamesOf } from "#/apps/playground/src/sections/tabs-setups.ts";
+
+const names = tabNamesOf(account);
+const tab = (value: unknown) => (typeof value === "number" ? names[value] : "no tab");
 
 export const title =
-  "Stepping over a disabled tab in the playground's Account setup, with tab 2 disabled and wrapping";
+  "Stepping over a disabled tab in the playground's Account setup, with Billing disabled and wrapping";
 
-function tab(value: TlaValue): string {
-  return typeof value === "number" ? `tab ${value + 1}` : "no tab";
+export const colors = {
+  "Before the key": "tan",
+  "The list steps over": "teal",
+  "The SDK's roving focus": "blue",
+};
+
+type Stepped = { handled?: unknown; to?: unknown };
+
+export function group(vars: { stepped: Stepped | string }): string {
+  if (typeof vars.stepped === "string") return "Before the key";
+  return vars.stepped.handled === true ? "The list steps over" : "The SDK's roving focus";
 }
 
-export function keep(vars: Vars): boolean {
-  const { size, disabled, vertical, rightToLeft, loop } = rovingConfigOf(setupOf(account));
-  return varsMatch(vars, { size, disabled, vertical, rightToLeft, loop });
-}
-
-export function state(vars: Vars): string {
-  if (vars.stepped === null) return `focus on ${tab(vars.from)}`;
-  return fieldIn(vars.stepped, "handled", "the step over") === true
-    ? `the list steps focus over to ${tab(fieldIn(vars.stepped, "to", "the step over"))}`
+export function state(vars: { stepped: Stepped | string; from: unknown }): string {
+  if (typeof vars.stepped === "string") return `focus on ${tab(vars.from)}`;
+  return vars.stepped.handled === true
+    ? `the list steps focus over to ${tab(vars.stepped.to)}`
     : "the key is left to the SDK's roving focus";
 }
 
-export function step(_action: string, _parameters: TlaValue[], from: Vars): string {
-  return `you press ${textOf(from.key)}`;
+export function step(action: string, from: { key: unknown }): string {
+  return action === "pressTheKey" ? `you press ${String(from.key)}` : "nothing more happens";
 }

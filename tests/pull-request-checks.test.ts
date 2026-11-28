@@ -6,6 +6,7 @@ import { fixesWithoutATest, verificationFiles } from "#/scripts/fixes-carry-test
 import type { ChangedLines } from "#/scripts/git.ts";
 import { parseMarkdown } from "#/scripts/markdown.ts";
 import {
+  breakLine,
   chartLineCap,
   chartLinesCap,
   footer,
@@ -416,6 +417,69 @@ describe("the text of a pull request", () => {
       );
     },
   );
+
+  const skill = ".agents/skills/verify-formal-tabs/SKILL.md";
+  const markedChart = [
+    "```mermaid",
+    "stateDiagram-v2",
+    '  state "Legend" as legend {',
+    "    lg0: Breaks theTabStopIsAnEnabledTab",
+    "    lg1: Breaks theValueIsATabOfTheList in some cases",
+    "  }",
+    "  class lg0 breaks",
+    "  class lg1 mayBreak",
+    "  s0: no tab selected",
+    "  [*] --> s0",
+    "  class s0 breaks",
+    "```",
+  ].join("\n");
+
+  test("fails a chart that marks where a rule breaks until Verification names that rule and says why it remains", () => {
+    const changes = changesOf([skill]);
+    const stating = (rules: string) =>
+      inVerification(bodyWith(minimal), `${markedChart}\n${breakLine}${rules}`);
+
+    expect(problemsOf({ title, body: inVerification(bodyWith(minimal), chart) }, changes)).toEqual(
+      [],
+    );
+    expect(
+      problemsOf({ title, body: inVerification(bodyWith(minimal), markedChart) }, changes),
+    ).toHaveLength(2);
+    expect(
+      problemsOf(
+        { title, body: stating("`theTabStopIsAnEnabledTab`, the list has no tab stop.") },
+        changes,
+      ).join("\n"),
+    ).toContain(`no line that starts "${breakLine}" and names \`theValueIsATabOfTheList\``);
+    expect(
+      problemsOf(
+        {
+          title,
+          body: stating(
+            "`theTabStopIsAnEnabledTab` and `theValueIsATabOfTheList`, both left for the owner.",
+          ),
+        },
+        changes,
+      ),
+    ).toEqual([]);
+  });
+
+  test("fails a chart that marks a break whose rule its legend does not name", () => {
+    const changes = changesOf([skill]);
+    const unnamed = "```mermaid\nstateDiagram-v2\n  s0: open\n  [*] --> s0\n  class s0 breaks\n```";
+
+    expect(
+      problemsOf({ title, body: inVerification(bodyWith(minimal), unnamed) }, changes).join("\n"),
+    ).toContain(
+      `A chart in ## Verification marks where a rule breaks, but ## Verification has no line that starts "${breakLine}".`,
+    );
+    expect(
+      problemsOf(
+        { title, body: inVerification(bodyWith(minimal), `${unnamed}\n${breakLine}it stays.`) },
+        changes,
+      ),
+    ).toEqual([]);
+  });
 });
 
 type Run = { status: number | null; stdout: string; stderr: string };

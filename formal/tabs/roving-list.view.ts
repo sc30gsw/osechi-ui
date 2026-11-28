@@ -1,25 +1,27 @@
-import { optional, setupOf } from "#/apps/playground/src/sections/tabs-setups.ts";
-import { rovingConfigOf } from "#/formal/tabs/setups.ts";
-import { textOf, type TlaValue, varsMatch, type Vars } from "#/scripts/formal/tla-value.ts";
+import { optional, tabNamesOf } from "#/apps/playground/src/sections/tabs-setups.ts";
+
+const names = tabNamesOf(optional);
+const tab = (value: unknown) => (typeof value === "number" ? names[value] : "no tab");
 
 export const title =
-  "The roving list as the playground's Optional setup, with tabs 1 and 4 disabled, wrapping, arrows that select and a click that deselects";
+  "The roving list as the playground's Optional setup, with Archive and Trash disabled, wrapping, arrows that select and a click that deselects";
 
-function tab(value: TlaValue): string {
-  return typeof value === "number" ? `tab ${value + 1}` : "no tab";
+export const colors = { "Nothing selected": "tan", "A tab selected": "teal" };
+
+export function group(vars: { selected: unknown }): string {
+  return typeof vars.selected === "number" ? "A tab selected" : "Nothing selected";
 }
 
-export function keep(vars: Vars): boolean {
-  return varsMatch(vars, rovingConfigOf(setupOf(optional)));
-}
-
-export function state(vars: Vars): string {
+export function state(vars: { selected: unknown; focused: unknown }): string {
   return `${tab(vars.selected)} selected, focus on ${tab(vars.focused)}`;
 }
 
-export function step(action: string, parameters: TlaValue[]): string {
-  const [parameter] = parameters;
-  if (action === "click") return `you click ${tab(parameter)}`;
-  if (action === "clickDisabled") return `you click the disabled ${tab(parameter)}`;
-  return `you press ${textOf(parameter)}`;
+export function step(
+  _action: string,
+  _from: unknown,
+  to: { last: unknown; focused: unknown },
+): string {
+  if (to.last === "click") return `you click ${tab(to.focused)}`;
+  if (to.last === "clickDisabled") return "you click a disabled tab";
+  return `you press ${String(to.last)}`;
 }

@@ -4,35 +4,37 @@ import { basename, join } from "node:path";
 import { type CheckResult, check, parseConfig } from "tla-ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
 import { parseStateGraph, type StateGraph } from "#/scripts/formal/state-graph.ts";
-import { brokenRuleOf, type RuleBreak } from "#/scripts/formal/trace.ts";
 
 type CompiledModel = { model: string; module: string; spec: string; config: string };
 
 export type ModelRun = CompiledModel & {
   result: CheckResult;
-  broken: RuleBreak | undefined;
   graph: StateGraph | undefined;
   milliseconds: number;
 };
 
-export type RunOptions = { dump?: boolean; without?: readonly string[]; source?: string };
+export type RunOptions = { dump?: boolean; source?: string };
 
-const cli = join(repositoryRoot, "node_modules", "tla-ts", "dist", "cli.js");
-const scratchRoot = join(repositoryRoot, "node_modules", ".cache", "solix-formal");
+export const tlaTsCli = join(repositoryRoot, "node_modules", "tla-ts", "dist", "cli.js");
+export const formalScratchRoot = join(repositoryRoot, "node_modules", ".cache", "solix-formal");
 const moduleHeader = /^-{4,}\s*MODULE\s+(\w+)\s*-{4,}/m;
 
 export function compileModel(model: string, source?: string): CompiledModel {
-  mkdirSync(scratchRoot, { recursive: true });
-  const scratch = mkdtempSync(join(scratchRoot, "compile-"));
+  mkdirSync(formalScratchRoot, { recursive: true });
+  const scratch = mkdtempSync(join(formalScratchRoot, "compile-"));
   try {
     const copy = join(scratch, basename(model));
     const noCheck = join(scratch, "compile-only.cfg");
     writeFileSync(copy, source ?? readFileSync(join(repositoryRoot, model), "utf8"));
     writeFileSync(noCheck, "");
-    const run = spawnSync(process.execPath, [cli, "-noGenerateSpecTE", "-config", noCheck, copy], {
-      cwd: scratch,
-      encoding: "utf8",
-    });
+    const run = spawnSync(
+      process.execPath,
+      [tlaTsCli, "-noGenerateSpecTE", "-config", noCheck, copy],
+      {
+        cwd: scratch,
+        encoding: "utf8",
+      },
+    );
     const output = `${run.stdout}${run.stderr}`.replaceAll(scratch, "<scratch>");
     const written = readdirSync(scratch).find((file) => file.endsWith(".tla"));
     const spec = written === undefined ? undefined : join(scratch, written);
@@ -52,19 +54,15 @@ export function compileModel(model: string, source?: string): CompiledModel {
   }
 }
 
-export async function checkCompiled(
+async function checkCompiled(
   compiled: CompiledModel,
   options: Omit<RunOptions, "source"> = {},
 ): Promise<ModelRun> {
-  const without = options.without ?? [];
-  const config = parseConfig(compiled.config);
-  config.invariants = config.invariants.filter((rule) => !without.includes(rule));
-  config.properties = config.properties.filter((rule) => !without.includes(rule));
   const dumped: string[] = [];
   const started = performance.now();
   const result = await check({
     source: compiled.spec,
-    config,
+    config: parseConfig(compiled.config),
     ...(options.dump === true
       ? {
           dump: { path: "graph.dot", dot: true, actionLabels: true },
@@ -77,7 +75,6 @@ export async function checkCompiled(
   return {
     ...compiled,
     result,
-    broken: brokenRuleOf(result, compiled.spec),
     graph:
       options.dump === true && result.status === "success"
         ? parseStateGraph(dumped.join(""))
@@ -97,7 +94,7 @@ export async function checkedGraph(model: string): Promise<StateGraph> {
   }
   if (run.graph === undefined) {
     throw new Error(
-      `tla-ts did not pass ${model}, so it has no state graph to replay: ${run.result.status}${run.broken === undefined ? "" : `, ${run.broken.kind} ${run.broken.rule}`}${run.result.failure === undefined ? "" : `, ${run.result.failure.message}`}.`,
+      `tla-ts did not pass ${model}, so it has no state graph to replay: ${run.result.status}${run.result.violation === undefined ? "" : `, ${run.result.violation.name}`}${run.result.failure === undefined ? "" : `, ${run.result.failure.message}`}.`,
     );
   }
   return run.graph;

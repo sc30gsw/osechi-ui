@@ -52,7 +52,7 @@ export function rovingStartOf(setup: TabsSetup): Record<string, TlaValue> {
   };
 }
 
-export function controlledConfigOf(setup: ControlledSetup): Record<string, TlaValue> {
+function controlledConfigOf(setup: ControlledSetup): Record<string, TlaValue> {
   const names = tabNamesOf(setup.list);
   return {
     size: names.length,

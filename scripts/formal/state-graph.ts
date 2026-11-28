@@ -24,7 +24,7 @@ function unescapeDot(text: string): string {
   return text.replace(/\\(.)/g, (_, escaped: string) => (escaped === "n" ? "\n" : escaped));
 }
 
-export function parseVars(text: string): Vars {
+function parseVars(text: string): Vars {
   const vars: Vars = {};
   const parts = (text.startsWith(variableStart) ? text.slice(variableStart.length) : text).split(
     `\n${variableStart}`,

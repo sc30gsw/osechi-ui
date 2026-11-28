@@ -112,10 +112,6 @@ export function tlaText(value: TlaValue): string {
     .join(", ")}]`;
 }
 
-export function textOf(value: TlaValue): string {
-  return typeof value === "string" ? value : tlaText(value);
-}
-
 export function keyOf(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(keyOf).join(",")}]`;
   if (typeof value === "object" && value !== null) {

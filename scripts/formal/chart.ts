@@ -4,7 +4,7 @@ import { compileModel, formalScratchRoot } from "#/scripts/formal/run.ts";
 import { tlaText, type TlaValue } from "#/scripts/formal/tla-value.ts";
 
 export type ChartSetup = Readonly<Record<string, TlaValue>>;
-export type ChartFiles = { folder: string; spec: string; config: string; shim: string };
+type ChartFiles = { folder: string; spec: string; config: string; shim: string };
 
 const shimScript = join(import.meta.dirname, "tla-ts-java.ts");
 const specification = /^SPECIFICATION Spec$/m;
@@ -27,11 +27,11 @@ export function besideModel(model: string, suffix: string): string {
   return `${model.slice(0, -modelSuffix.length)}${suffix}`;
 }
 
-export function chartModuleOf(module: string): string {
+function chartModuleOf(module: string): string {
   return `${module.replace(/Model$/, "")}Chart`;
 }
 
-export function chartSpecOf(module: string, setup: ChartSetup): string {
+function chartSpecOf(module: string, setup: ChartSetup): string {
   const names = Object.keys(setup);
   if (names.length === 0) {
     throw new Error(
@@ -48,7 +48,7 @@ export function chartSpecOf(module: string, setup: ChartSetup): string {
   ].join("\n")}\n`;
 }
 
-export function chartConfigOf(model: string, config: string): string {
+function chartConfigOf(model: string, config: string): string {
   if (!specification.test(config)) {
     throw new Error(
       `${model}: tla-ts wrote no "SPECIFICATION Spec" line, so the chart cannot point its config at the setup.`,

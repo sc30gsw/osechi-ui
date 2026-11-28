@@ -7,13 +7,13 @@ import { parseStateGraph, type StateGraph } from "#/scripts/formal/state-graph.t
 
 type CompiledModel = { model: string; module: string; spec: string; config: string };
 
-export type ModelRun = CompiledModel & {
+type ModelRun = CompiledModel & {
   result: CheckResult;
   graph: StateGraph | undefined;
   milliseconds: number;
 };
 
-export type RunOptions = { dump?: boolean; source?: string };
+type RunOptions = { dump?: boolean; source?: string };
 
 export const tlaTsCli = join(repositoryRoot, "node_modules", "tla-ts", "dist", "cli.js");
 export const formalScratchRoot = join(repositoryRoot, "node_modules", ".cache", "solix-formal");

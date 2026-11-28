@@ -68,7 +68,8 @@ const specRunnerImporters = [
 ];
 
 function inEverySpelling(nameInThePackage: string): string[] {
-  return [`**/${nameInThePackage}`, `\\#/${nameInThePackage}`];
+  const sibling = nameInThePackage.slice(nameInThePackage.lastIndexOf("/") + 1);
+  return [`**/${nameInThePackage}`, `\\#/${nameInThePackage}`, `./${sibling}`, `../${sibling}`];
 }
 
 const specDocumentImports = [
@@ -85,7 +86,7 @@ const specBrowserModules = [
   ...[...specRunnerModuleNames, "spec/commands.ts"].flatMap(inEverySpelling),
 ];
 const sourceValues = {
-  regex: "^(#/|\\./|(\\.\\./)+)src/",
+  regex: "^(#/|\\./|(\\.\\./)+)src/|(^|/)core/src/",
   allowTypeImports: true,
   message:
     "A spec module takes only types from packages/core/src; the runner reaches the library through packages/core/dist.",

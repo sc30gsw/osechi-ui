@@ -1,8 +1,14 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { afterAll, expect, test } from "vite-plus/test";
-import { installedVp, repositoryRoot } from "#/scripts/repository.ts";
+import { beforeAll, expect, test } from "vite-plus/test";
+import {
+  installedVp,
+  lintProbeDirectory,
+  repositoryRoot,
+  scriptFilesIn,
+  scriptFilesInDotDirectoriesIn,
+} from "#/scripts/repository.ts";
 import config from "#/vite.config.ts";
 
 type Planted = {
@@ -16,7 +22,8 @@ type Planted = {
 type Boundary = { readonly boundary: string; readonly plants: readonly Planted[] };
 
 const restrictedImport = "no-restricted-imports";
-const probeDirectory = "tests/lint-probes";
+const probeDirectory = lintProbeDirectory;
+const probeRoot = join(repositoryRoot, probeDirectory);
 const theProgramOpener = "packages/core/tests/built-library.ts";
 const rootRule = "root";
 const programs = "a program opened outside the modules that may";
@@ -167,14 +174,6 @@ const planted = boundaries.map(({ boundary, plants }) => ({
   cases: plants.map((plant, index) => ({ ...plant, line: index + 1 })),
 }));
 
-mkdirSync(join(repositoryRoot, probeDirectory), { recursive: true });
-for (const { file, cases } of planted) {
-  writeFileSync(join(repositoryRoot, file), sourceOf(cases));
-}
-afterAll(() => {
-  rmSync(join(repositoryRoot, probeDirectory), { recursive: true, force: true });
-});
-
 type Diagnostic = {
   readonly code: string;
   readonly help?: string;
@@ -182,11 +181,20 @@ type Diagnostic = {
   readonly labels?: readonly { readonly span: { readonly line: number } }[];
 };
 
+const variablesOfThisRun = /^VITEST/;
+
+function outsideThisRun(): Record<string, string | undefined> {
+  return Object.fromEntries(
+    Object.entries(process.env).filter(([name]) => !variablesOfThisRun.test(name)),
+  );
+}
+
 function reportOn(files: readonly string[]): Diagnostic[] {
   const run = spawnSync(installedVp, ["lint", "-f", "json", ...files], {
     cwd: repositoryRoot,
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,
+    env: outsideThisRun(),
   });
   const printed = run.stdout ?? "";
   let read: { diagnostics?: Diagnostic[] };
@@ -198,7 +206,28 @@ function reportOn(files: readonly string[]): Diagnostic[] {
   return read.diagnostics ?? [];
 }
 
-const reported = reportOn(planted.map(({ file }) => file));
+function removeProbes(): void {
+  rmSync(probeRoot, { recursive: true, force: true });
+}
+
+function reportOnProbes(): Diagnostic[] {
+  removeProbes();
+  mkdirSync(probeRoot, { recursive: true });
+  try {
+    for (const { file, cases } of planted) {
+      writeFileSync(join(repositoryRoot, file), sourceOf(cases));
+    }
+    return reportOn(planted.map(({ file }) => file));
+  } finally {
+    removeProbes();
+  }
+}
+
+let reported: readonly Diagnostic[] = [];
+
+beforeAll(() => {
+  reported = reportOnProbes();
+});
 
 function helpsAt(file: string, line: number): string[] {
   return reported
@@ -207,6 +236,26 @@ function helpsAt(file: string, line: number): string[] {
     .map(({ help }) => help ?? "")
     .sort();
 }
+
+test(`the lint run left no probe behind, and a file under ${probeDirectory} is in none of the file lists the other rules tests read, so a probe on disk fails none of them`, () => {
+  expect(existsSync(probeRoot)).toBe(false);
+
+  const left = `${probeDirectory}/left-behind.ts`;
+  mkdirSync(probeRoot, { recursive: true });
+  try {
+    writeFileSync(
+      join(repositoryRoot, left),
+      'import { assert } from "fast-check";\nexport { assert };\n',
+    );
+
+    expect(existsSync(join(repositoryRoot, left))).toBe(true);
+    expect(scriptFilesIn()).not.toContain(left);
+    expect(scriptFilesInDotDirectoriesIn()).not.toContain(left);
+  } finally {
+    removeProbes();
+  }
+  expect(existsSync(probeRoot)).toBe(false);
+});
 
 test("the lint run read every probe, so a boundary with no diagnostic refused nothing instead of never being read", () => {
   expect(planted.map(({ file }) => file)).toEqual(

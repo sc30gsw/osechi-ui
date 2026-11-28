@@ -6,3 +6,4 @@ docs/verification
 .ADR
 docs/adr
 GLOSSARY.md
+/tests/lint-probes/

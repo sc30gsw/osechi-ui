@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { storiesProject } from "#/apps/storybook/stories-project.ts";
 import { storiesServers } from "#/apps/storybook/tests/support/test-servers.ts";
 import { browserInEveryEngine } from "#/scripts/browser-instances.ts";
+import { lintProbeDirectory } from "#/scripts/repository.ts";
 import { allowedRuntimeDependencyNames } from "#/scripts/runtime-dependencies.ts";
 import { storyControls } from "#/scripts/story-controls.ts";
 import { nodeTestFiles, packagesBuiltFirst } from "#/tests/support/project-setups.ts";
@@ -142,7 +143,7 @@ function restrictedImports({
 }
 
 function lintProbe(boundary: string): string {
-  return `tests/lint-probes/${boundary}.ts`;
+  return `${lintProbeDirectory}/${boundary}.ts`;
 }
 
 const seedNoticeShown = `${seedVariable}_NOTICE_SHOWN`;

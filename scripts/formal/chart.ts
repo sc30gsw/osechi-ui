@@ -1,8 +1,7 @@
 import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { check, parseConfig } from "tla-ts";
 import { formalScratchRoot } from "#/scripts/formal/paths.ts";
-import { compileModel } from "#/scripts/formal/run.ts";
+import { checkCompiled, compileModel } from "#/scripts/formal/run.ts";
 import { tlaText, type TlaValue } from "#/scripts/formal/tla-value.ts";
 
 export type ChartSetup = Readonly<Record<string, TlaValue>>;
@@ -56,36 +55,26 @@ function shellWord(text: string): string {
   return `'${text.replaceAll("'", "'\\''")}'`;
 }
 
-async function initialStatesOf(
-  model: string,
-  module: string,
-  spec: string,
-  chart: string,
-  config: string,
-) {
-  const result = await check({
-    source: chart,
-    config: { ...parseConfig(config), invariants: [], properties: [], checkDeadlock: false },
-    loadModule: (name) => (name === module ? spec : undefined),
-  });
-  if (result.status !== "success") {
-    throw new Error(
-      `${model}: tla-ts could not check the chart's setup: ${result.status}${result.failure === undefined ? "" : `, ${result.failure.message}`}.`,
-    );
-  }
-  return result.initialStates?.distinct ?? 0;
-}
-
-export async function writeChartFiles(
+export async function checkAndWriteChartFiles(
   model: string,
   setup: ChartSetup,
   source?: string,
 ): Promise<ChartFiles> {
-  const { module, spec, config } = compileModel(model, source);
+  const compiled = compileModel(model, source);
+  const { module, spec } = compiled;
   const chart = chartModuleOf(module);
   const chartSpec = chartSpecOf(module, setup);
-  const chartConfig = chartConfigOf(model, config);
-  if ((await initialStatesOf(model, module, spec, chartSpec, chartConfig)) === 0) {
+  const chartConfig = chartConfigOf(model, compiled.config);
+  const checked = await checkCompiled(compiled, {
+    root: { source: chartSpec, config: chartConfig },
+    overrides: { invariants: [], properties: [], checkDeadlock: false },
+  });
+  if (checked.status !== "success") {
+    throw new Error(
+      `${model}: tla-ts could not check the chart's setup: ${checked.status}${checked.failure === undefined ? "" : `, ${checked.failure.message}`}.`,
+    );
+  }
+  if ((checked.initialStates?.distinct ?? 0) === 0) {
     throw new Error(
       `${model}: no initial state of ${module} matches the chart's setup, so the chart would draw nothing and pass every rule. Pin the variables of a setup the model starts in.`,
     );

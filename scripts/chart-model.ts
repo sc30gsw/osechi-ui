@@ -5,7 +5,7 @@ import {
   besideModel,
   type ChartSetup,
   modelSuffix,
-  writeChartFiles,
+  checkAndWriteChartFiles,
 } from "#/scripts/formal/chart.ts";
 import { tlaTsCli } from "#/scripts/formal/paths.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
@@ -26,7 +26,7 @@ const { positionals } = parseArgs({ allowPositionals: true });
 const [model] = positionals;
 if (model === undefined || positionals.length > 1) throw new Error(usage);
 
-const files = await writeChartFiles(model, await setupIn(besideModel(model, ".chart.ts")));
+const files = await checkAndWriteChartFiles(model, await setupIn(besideModel(model, ".chart.ts")));
 
 console.log(
   [

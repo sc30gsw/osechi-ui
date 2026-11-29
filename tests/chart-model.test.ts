@@ -3,8 +3,9 @@ import { accessSync, constants, globSync, readFileSync, rmSync, writeFileSync } 
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { expect, test } from "vite-plus/test";
-import { besideModel, type ChartSetup, writeChartFiles } from "#/scripts/formal/chart.ts";
+import { besideModel, type ChartSetup, checkAndWriteChartFiles } from "#/scripts/formal/chart.ts";
 import { tlaTsCli } from "#/scripts/formal/paths.ts";
+import { checkCompiled, compileModel } from "#/scripts/formal/run.ts";
 import { withoutCdata } from "#/scripts/formal/tla-ts-java.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
@@ -25,13 +26,13 @@ const counter = counterWith("count < 4");
 const model = "counter.model.ts";
 const setup = { limit: 3, count: 0 };
 
-type Files = Awaited<ReturnType<typeof writeChartFiles>>;
+type Files = Awaited<ReturnType<typeof checkAndWriteChartFiles>>;
 
 async function inChartFiles(
   use: (files: Files, read: (file: string) => string) => void,
   source = counter,
 ): Promise<void> {
-  const files = await writeChartFiles(model, setup, source);
+  const files = await checkAndWriteChartFiles(model, setup, source);
   try {
     use(files, (file) => readFileSync(file, "utf8"));
   } finally {
@@ -176,20 +177,46 @@ test.each(chartSetups)(
     const loaded: { setup: ChartSetup } = await import(
       pathToFileURL(join(repositoryRoot, file)).href
     );
-    const files = await writeChartFiles(file.replace(/\.chart\.ts$/, ".model.ts"), loaded.setup);
+    const files = await checkAndWriteChartFiles(
+      file.replace(/\.chart\.ts$/, ".model.ts"),
+      loaded.setup,
+    );
     rmSync(files.folder, { recursive: true, force: true });
   },
   60_000,
 );
 
+test("checkCompiled checks the compiled model, or a module that extends it in its place, under the config and the overrides it is given", async () => {
+  const compiled = compileModel(model, counterWith("count < 3"));
+  const pinned = {
+    source:
+      "---- MODULE Pinned ----\nEXTENDS CounterModel\nPinnedSpec == limit = 2 /\\ Spec\n====\n",
+    config: compiled.config.replace("SPECIFICATION Spec", "SPECIFICATION PinnedSpec"),
+  };
+  const outcome = async (options: Parameters<typeof checkCompiled>[1] = {}) => {
+    const result = await checkCompiled(compiled, options);
+    return [result.status, result.violation?.name, result.initialStates?.distinct];
+  };
+  const noDeadlock = { checkDeadlock: false };
+
+  expect(await outcome()).toEqual(["deadlock", "deadlock", 2]);
+  expect(await outcome({ overrides: noDeadlock })).toEqual(["invariant-violation", "belowFour", 2]);
+  expect(await outcome({ overrides: { ...noDeadlock, invariants: [] } })).toEqual([
+    "success",
+    undefined,
+    2,
+  ]);
+  expect(await outcome({ root: pinned, overrides: noDeadlock })).toEqual(["success", undefined, 1]);
+});
+
 test("a setup that no initial state of the model matches is refused, because the chart would draw nothing and pass every rule", async () => {
-  await expect(writeChartFiles(model, { limit: 4, count: 0 }, counter)).rejects.toThrow(
+  await expect(checkAndWriteChartFiles(model, { limit: 4, count: 0 }, counter)).rejects.toThrow(
     "counter.model.ts: no initial state of CounterModel matches the chart's setup",
   );
 });
 
 test("a setup that pins no variable is refused, because the chart would draw every setup of the model", async () => {
-  await expect(writeChartFiles(model, {}, counter)).rejects.toThrow(
+  await expect(checkAndWriteChartFiles(model, {}, counter)).rejects.toThrow(
     /CounterModel: the chart setup pins no variable/,
   );
 });

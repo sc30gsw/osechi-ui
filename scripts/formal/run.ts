@@ -1,12 +1,17 @@
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import { type CheckResult, check, parseConfig } from "tla-ts";
+import { type CheckOptions, type CheckResult, check, type ModelConfig, parseConfig } from "tla-ts";
 import { formalScratchRoot, tlaTsCli } from "#/scripts/formal/paths.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
 import { parseStateGraph, type StateGraph } from "#/scripts/formal/state-graph.ts";
 
 type CompiledModel = { model: string; module: string; spec: string; config: string };
+
+type CompiledCheck = Pick<CheckOptions, "dump" | "writeFile"> & {
+  root?: { source: string; config: string };
+  overrides?: Partial<ModelConfig>;
+};
 
 type ModelRun = CompiledModel & { result: CheckResult; graph: StateGraph | undefined };
 
@@ -49,21 +54,32 @@ export function compileModel(model: string, source?: string): CompiledModel {
   }
 }
 
+export function checkCompiled(
+  compiled: CompiledModel,
+  { root, overrides, ...options }: CompiledCheck = {},
+): Promise<CheckResult> {
+  return check({
+    ...options,
+    source: root?.source ?? compiled.spec,
+    config: { ...parseConfig(root?.config ?? compiled.config), ...overrides },
+    loadModule: (name) => (name === compiled.module ? compiled.spec : undefined),
+  });
+}
+
 export async function runModel(model: string, options: RunOptions = {}): Promise<ModelRun> {
   const compiled = compileModel(model, options.source);
   const dumped: string[] = [];
-  const result = await check({
-    source: compiled.spec,
-    config: parseConfig(compiled.config),
-    ...(options.dump === true
+  const result = await checkCompiled(
+    compiled,
+    options.dump === true
       ? {
           dump: { path: "graph.dot", dot: true, actionLabels: true },
-          writeFile: (_path: string, content: string | Uint8Array) => {
+          writeFile: (_path, content) => {
             dumped.push(typeof content === "string" ? content : new TextDecoder().decode(content));
           },
         }
-      : {}),
-  });
+      : {},
+  );
   return {
     ...compiled,
     result,

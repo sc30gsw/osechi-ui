@@ -41,6 +41,7 @@ Bring the skills that verify the changed code in line with it before anyone revi
 
 - For each check skill whose covered-code table covers a changed file, follow pstack `maintain-formal-verification-skill`. That includes each `verify-formal-*` skill. For the break its step 5 asks for, run the skill's mutation checks once, on the last code commit, with the commands they give. Follow `create-formal-verification-skill` when the branch adds code whose promise a model, a prover or generated inputs can check and no skill checks it.
 - For each app skill whose `features/README.md` lists a path the branch changes, follow pstack `maintain-verification-skill`. Its live pass is the drive that the skill's Launch section gives. Follow `create-verification-skill` when the branch adds an app a user touches and no skill drives it.
+- The text check of step 7 refuses a check skill whose covered code the pull request's commits change after its Last confirmed commit, beyond moving such a line. Confirm the skill against the last commit that changes its covered code, and name that commit.
 - Commit each skill's corrections in a commit of its own. A bug a skill finds is a fix commit of its own, with its test, and sends you back to step 1. So is a user path that the drive cannot reach. Add the test that drives it, then map it.
 
 ## 4. No comments

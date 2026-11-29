@@ -3,7 +3,8 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { tmpdir } from "node:os";
-import { changedLinesOf, commitsBetween, gitRun, pathsIn } from "#/scripts/git.ts";
+import { changedLinesOf, commitsBetween, git, gitRun, pathsIn } from "#/scripts/git.ts";
+import { type Confirmation, confirmationOf } from "#/scripts/verification-skills.ts";
 import {
   type PullRequestChanges,
   type PullRequestText,
@@ -81,6 +82,14 @@ function readFile(file: string, baseBranch: string): Reading {
   };
 }
 
+const skillsFolder = ".agents/skills";
+
+function confirmationsAt(head: string): Confirmation[] {
+  return pathsIn(git(["ls-tree", "-r", "--name-only", "-z", head, "--", skillsFolder]))
+    .filter((path) => path.endsWith("/SKILL.md"))
+    .flatMap((path) => confirmationOf(path, git(["show", `${head}:${path}`])) ?? []);
+}
+
 type ChangesReading = { changes: PullRequestChanges } | { cannotRead: string };
 
 function cannotRead(why: string, remedy?: string): ChangesReading {
@@ -108,7 +117,9 @@ function changesOf({ baseBranch, head }: PullRequest): ChangesReading {
     files,
     linesOf: (file: string) => changedLinesOf(sha, file),
   }));
-  return { changes: { files: pathsIn(diff.stdout), commits } };
+  return {
+    changes: { files: pathsIn(diff.stdout), commits, confirmations: confirmationsAt(head) },
+  };
 }
 
 function privateTermProblems({ title, body, source }: PullRequest): string[] {

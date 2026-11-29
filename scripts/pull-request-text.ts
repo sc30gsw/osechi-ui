@@ -1,6 +1,10 @@
 import { matchesGlob } from "node:path";
 import { isFormalVerificationFile, isModelFile } from "#/scripts/formal-verification.ts";
-import { verificationSkillPrefix } from "#/scripts/verification-skills.ts";
+import {
+  type Confirmation,
+  coversPath,
+  verificationSkillPrefix,
+} from "#/scripts/verification-skills.ts";
 import type { ChangedLines } from "#/scripts/git.ts";
 import {
   type FencedBlock,
@@ -19,6 +23,7 @@ export type PullRequestCommit = {
 export type PullRequestChanges = {
   files: readonly string[];
   commits: readonly PullRequestCommit[];
+  confirmations: readonly Confirmation[];
 };
 
 export const sectionOrder = [
@@ -218,6 +223,26 @@ function reviewProblems(markdown: Markdown, changes: PullRequestChanges | undefi
   });
 }
 
+function confirmationProblems(changes: PullRequestChanges | undefined): string[] {
+  if (changes === undefined) return [];
+  return changes.confirmations.flatMap(({ skill, commit, paths }) => {
+    const named = changes.commits.filter(({ sha }) => sha.startsWith(commit));
+    if (named.length > 1) {
+      return [
+        `${skill} was last confirmed against ${commit}, which is the start of ${named.length} commits of this pull request. Write more of its hash.`,
+      ];
+    }
+    const covered = changedAfter(named[0]?.sha ?? commit, changes).filter((file) =>
+      paths.some((path) => coversPath(path, file)),
+    );
+    return covered.length === 0
+      ? []
+      : [
+          `${skill} was last confirmed against ${commit}, but the pull request's commits after it change ${covered.join(", ")}, which it covers. Confirm it against the last commit that changes them, as step 3 of open-pull-request says, and name that commit.`,
+        ];
+  });
+}
+
 function marksABreak({ lines }: FencedBlock): boolean {
   return lines.some((line) => breakMark.test(line));
 }
@@ -292,6 +317,7 @@ export function problemsOf(
     ...sectionProblems(markdown),
     ...lengthProblems(markdown),
     ...reviewProblems(markdown, changes),
+    ...confirmationProblems(changes),
     ...breakProblems(markdown, verificationOf(markdown)),
     ...chartProblems(markdown, changes),
     ...footerProblems(markdown),

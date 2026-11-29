@@ -32,6 +32,8 @@ import {
   buildOutputs,
   confirmedCommit,
   coveredCodeHeader,
+  coversPath,
+  diffPathsOf,
   formalSkillPrefix,
   ignoredByGit,
   namedPathIsThere,
@@ -49,7 +51,6 @@ const agentsDirectory = join(repositoryRoot, ".claude/agents");
 const verifyWithPrivateTerms =
   /- run: vp run verify\n\s+env:\n\s+SOLIX_PRIVATE_TERMS: \$\{\{ secrets\.SOLIX_PRIVATE_TERMS \}\}$/m;
 const notOneSpaceAtACellBorder = / {2,}\||\| {2,}|\S\||\|\S/;
-const diffPathList = /Run `git diff [0-9a-f]{7,40} -- ([^`]+)`/;
 const backticked = /`([^`]+)`/g;
 const checkoutSteps = /- uses: actions\/checkout@/g;
 const fullHistory = /^\s+fetch-depth: 0$/gm;
@@ -680,25 +681,21 @@ test("every file a check skill covers sits in one covered-code cell of its table
   expect(violations).toEqual([]);
 });
 
-function covers(listed: string, path: string): boolean {
-  return path === listed || path.startsWith(`${listed}/`);
-}
-
 test("every path a check skill tells you to diff is in its covered-code table, and every path in the table is in the diff", () => {
   const violations = checkSkillNames.flatMap((name) => {
     const text = skillText(name);
-    const listed = diffPathList.exec(text)?.[1]?.split(" ") ?? [];
+    const listed = diffPathsOf(text);
     if (listed.length === 0) return [];
     const covered = coveredPathsOf(text);
     return [
       ...covered
-        .filter((path) => !listed.some((entry) => covers(entry, path)))
+        .filter((path) => !listed.some((entry) => coversPath(entry, path)))
         .map(
           (path) =>
             `.agents/skills/${name}/SKILL.md: the table covers ${path}, which the git diff command leaves out.`,
         ),
       ...listed
-        .filter((entry) => !covered.some((path) => covers(entry, path)))
+        .filter((entry) => !covered.some((path) => coversPath(entry, path)))
         .map(
           (entry) =>
             `.agents/skills/${name}/SKILL.md: the git diff command names ${entry}, which no row of the table covers.`,

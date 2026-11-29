@@ -463,6 +463,22 @@ describe("the text of a pull request", () => {
     },
   );
 
+  test.each([
+    ["only the kernel a model checks", ["packages/core/src/roving-step.ts"]],
+    ["only a module a model imports", ["formal/tabs/roving-list.ts"]],
+    ["nothing formal", ["src/a.ts"]],
+  ])(
+    "fails a red chart until Verification names each rule it marks, when the pull request changes %s",
+    (_, files) => {
+      const changes = changesOf(files);
+      const charted = inVerification(bodyWith(minimal), redChart("invariant"));
+      const stating = `${breakLine}${invariants.map((rule) => `\`${rule}\``).join(" and ")}, left for the owner.`;
+
+      expect(problemsOf({ title, body: charted }, changes)).toEqual(invariants.map(unstated));
+      expect(problemsOf({ title, body: inVerification(charted, stating) }, changes)).toEqual([]);
+    },
+  );
+
   test("fails a chart that marks where a rule breaks in some cases until Verification names the rule", () => {
     const changes = changesOf([skill]);
     const somePaths = [

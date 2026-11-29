@@ -255,7 +255,6 @@ function chartProblems(markdown: Markdown, changes: PullRequestChanges | undefin
   const verification = verificationOf(markdown);
   const prose = verification?.prose.join("\n") ?? "";
   return [
-    ...breakProblems(markdown, verification),
     ...(verification?.blocks.some(isChart) === true
       ? []
       : [
@@ -293,6 +292,7 @@ export function problemsOf(
     ...sectionProblems(markdown),
     ...lengthProblems(markdown),
     ...reviewProblems(markdown, changes),
+    ...breakProblems(markdown, verificationOf(markdown)),
     ...chartProblems(markdown, changes),
     ...footerProblems(markdown),
   ];

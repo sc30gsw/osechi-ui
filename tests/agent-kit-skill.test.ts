@@ -347,3 +347,32 @@ test("no command, hook or rule file written for one agent is in the repository, 
 
   expect(found).toEqual([]);
 });
+
+const whereAPluginIsInstalled = "plugins[/]cache[/]|[.](claude|cursor)[/]plugins[/]";
+const whichReleaseOfAPlugin = "pstack[/@ ]v?[0-9]+[.][0-9]+[.][0-9]+";
+
+test("no file in the repository, committed or not, names where a plugin is installed or which release of it runs", () => {
+  const found = spawnSync(
+    "git",
+    [
+      "grep",
+      "--line-number",
+      "-I",
+      "--untracked",
+      "-E",
+      `${whereAPluginIsInstalled}|${whichReleaseOfAPlugin}`,
+    ],
+    { cwd: repositoryRoot, encoding: "utf8" },
+  );
+  const named = found.stdout
+    .split("\n")
+    .filter((line) => line !== "")
+    .map((line) => line.split(":"))
+    .map(
+      ([path, number]) =>
+        `${path}:${number}: it names where a plugin is installed or which release of it runs, and both change with each install. Name the plugin's skill by name instead, as open-pull-request says.`,
+    );
+
+  expect([0, 1], found.stderr).toContain(found.status);
+  expect(named).toEqual([]);
+});

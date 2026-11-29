@@ -51,6 +51,10 @@ test("a check skill confirmed before the pull request, whose covered code the pu
   ]);
 });
 
+test("a check skill confirmed against a commit outside the pull request's history passes while the pull request changes none of the code it covers", () => {
+  expect(laggingProblems("1234567", [notes])).toEqual([]);
+});
+
 test("a check skill confirmed against a commit of the pull request is refused only for covered code a later commit changes", () => {
   expect(laggingProblems(bump.sha.slice(0, 7), [bump, notes])).toEqual([]);
   expect(laggingProblems(bump.sha.slice(0, 7), [bump, notes, code])).toEqual([

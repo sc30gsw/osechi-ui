@@ -177,12 +177,36 @@ function unreviewedFilesOf({ parents, files, linesOf }: PullRequestCommit): stri
   });
 }
 
+type NamedCommit =
+  | { kind: "commit"; sha: string }
+  | { kind: "outside" }
+  | { kind: "ambiguous"; problem: string };
+
+function commitNamed(
+  subject: string,
+  written: string,
+  commits: readonly PullRequestCommit[],
+): NamedCommit {
+  const matches = commits.filter(({ sha }) => sha.startsWith(written.toLowerCase()));
+  if (matches.length > 1) {
+    return {
+      kind: "ambiguous",
+      problem: `${subject} ${written}, which is the start of ${matches.length} commits of this pull request. Write more of its hash.`,
+    };
+  }
+  return matches.length === 0 ? { kind: "outside" } : { kind: "commit", sha: matches[0].sha };
+}
+
 function changedAfter(sha: string, { files, commits }: PullRequestChanges): string[] {
   const before = reachableFrom(sha, commits);
-  const changed = commits
-    .filter((commit) => !before.has(commit.sha))
-    .flatMap(unreviewedFilesOf)
-    .filter((file) => files.includes(file));
+  return changedBy(
+    commits.filter((commit) => !before.has(commit.sha)),
+    files,
+  );
+}
+
+function changedBy(commits: readonly PullRequestCommit[], files: readonly string[]): string[] {
+  const changed = commits.flatMap(unreviewedFilesOf).filter((file) => files.includes(file));
   return [...new Set(changed)];
 }
 
@@ -203,18 +227,14 @@ function reviewProblems(markdown: Markdown, changes: PullRequestChanges | undefi
       ];
     }
     if (changes === undefined) return [];
-    const matches = changes.commits.filter(({ sha }) => sha.startsWith(written.toLowerCase()));
-    if (matches.length === 0) {
+    const named = commitNamed(`The ${review} line names`, written, changes.commits);
+    if (named.kind === "ambiguous") return [named.problem];
+    if (named.kind === "outside") {
       return [
         `The ${review} line names ${written}, which is not a commit of this pull request. Name the commit it reviewed.`,
       ];
     }
-    if (matches.length > 1) {
-      return [
-        `The ${review} line names ${written}, which is the start of ${matches.length} commits of this pull request. Write more of its hash.`,
-      ];
-    }
-    const after = changedAfter(matches[0].sha, changes);
+    const after = changedAfter(named.sha, changes);
     return after.length === 0
       ? []
       : [
@@ -226,15 +246,13 @@ function reviewProblems(markdown: Markdown, changes: PullRequestChanges | undefi
 function confirmationProblems(changes: PullRequestChanges | undefined): string[] {
   if (changes === undefined) return [];
   return changes.confirmations.flatMap(({ skill, commit, paths }) => {
-    const named = changes.commits.filter(({ sha }) => sha.startsWith(commit));
-    if (named.length > 1) {
-      return [
-        `${skill} was last confirmed against ${commit}, which is the start of ${named.length} commits of this pull request. Write more of its hash.`,
-      ];
-    }
-    const covered = changedAfter(named[0]?.sha ?? commit, changes).filter((file) =>
-      paths.some((path) => coversPath(path, file)),
-    );
+    const named = commitNamed(`${skill} was last confirmed against`, commit, changes.commits);
+    if (named.kind === "ambiguous") return [named.problem];
+    const after =
+      named.kind === "commit"
+        ? changedAfter(named.sha, changes)
+        : changedBy(changes.commits, changes.files);
+    const covered = after.filter((file) => paths.some((path) => coversPath(path, file)));
     return covered.length === 0
       ? []
       : [

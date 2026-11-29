@@ -30,6 +30,7 @@ const steps = [
 const pointers = [
   "`filesAfterReview` in `scripts/pull-request-text.ts`",
   "`modelFilePatterns` in `scripts/formal-verification.ts`",
+  "`verificationSkillKind` in `scripts/verification-skills.ts`",
   "`reviewLines` in `scripts/pull-request-text.ts`",
   "`pstack/skills/poteto-mode/playbooks/opening-a-pr.md`",
 ];

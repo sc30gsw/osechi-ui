@@ -27,6 +27,7 @@ const optionsWithAnArgument = new Set([
   ..."-a -d -E -I -L -n -P -s".split(" ").map((option) => `xargs ${option}`),
 ]);
 const operandsBeforeTheCommand = new Map([["timeout", 1]]);
+const lookups = new Set(["command -v", "command -V"]);
 const ioNumber = /^\d+$/;
 const assignment = /^\w+=/;
 const escapedInDoubleQuotes = new Set(["$", "`", '"', "\\", "\n"]);
@@ -136,6 +137,10 @@ function takeWord(names, command, word) {
   if (!command.start) return;
   if (command.optionArgument) {
     command.optionArgument = false;
+    return;
+  }
+  if (lookups.has(`${command.wrapper} ${word}`)) {
+    command.start = false;
     return;
   }
   if (optionsWithAnArgument.has(`${command.wrapper} ${word}`)) {

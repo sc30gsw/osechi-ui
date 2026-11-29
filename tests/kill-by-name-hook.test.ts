@@ -37,6 +37,7 @@ const refused = [
   "sudo -u me pkill node",
   "pgrep -f vite 2>&1 | xargs kill",
   "pgrep -f vite | xargs -n 1 kill",
+  "command -p pkill node",
 ];
 const allowed = [
   "kill 1234",
@@ -57,6 +58,9 @@ const allowed = [
   "nice -n 10 ls; kill 1234",
   "echo done 2> pkill",
   "ps aux | grep vite | awk '{print $2}' | xargs kill",
+  "command -v pkill",
+  "command -V killall",
+  "type pkill",
 ];
 
 function hookOn(command: string): { status: number | null; said: string } {

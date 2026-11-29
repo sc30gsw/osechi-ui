@@ -106,6 +106,7 @@ No verifier runs on Solid's reactive runtime, so this is not a proof. The model 
 - A DOM member read by name in a way the rules do not resolve: a call that spreads both the object and the name from one array, such as `Reflect.get(...args)`, a name the type checker does not know as a string literal, a function called through an expression typed `any`, or through a type assertion that gives it another signature, such as `(lookUp as (...args: unknown[]) => unknown)(element, "focus")`, and a read through another function, such as `Object.getOwnPropertyDescriptor` or `Reflect.get.call`.
 - A wait the rule does not name: `requestAnimationFrame`, a `timeout` whose number is computed, a timer reached through a helper in `tests/support`, and a count asserted another way, such as `.not.toBe(0)`.
 - Whether every value only the browser knows is a `BrowserValue`: one read in an effect's apply into the primitive's own signal passes every rule. The rules check only that a primitive that reaches `branded` returns one, and that nothing else makes one.
+- The journey a user takes through it on the served page, which `verify-playground` drives in `.agents/skills/verify-playground/features/primitives.md`.
 
 ## Reading a failure
 

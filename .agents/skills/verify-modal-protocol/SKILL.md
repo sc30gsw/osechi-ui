@@ -59,6 +59,7 @@ No model checker runs on a Solid component, so this is not a proof. The test use
 - Focus returning to the button that opened the dialog. Safari does not focus a button on press, so the check does not require it.
 - Whether the fallback runs in Safari. The fallback test removes the native feature in whichever engine runs it. Only a run on `webkit` shows that Safari takes the fallback path.
 - What the dialog looks like. `apps/storybook/src/Modal.stories.tsx` shows it to a person, and no check compares its look until Storybook's screenshot comparisons land.
+- The journey a user takes through it on the served page, which `verify-playground` drives in `.agents/skills/verify-playground/features/modal.md`.
 
 ## Reading a failure
 

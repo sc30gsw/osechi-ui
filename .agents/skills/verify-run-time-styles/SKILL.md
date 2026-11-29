@@ -64,6 +64,7 @@ No verifier runs on a Solid component or on a browser's policy, so this is not a
 - A `<style>` written through `dynamic`, `<Dynamic>`, `innerHTML` or `insertRule`. The convention test finds only a JSX `<style>`, a created element and a style sheet, and no library source does these.
 - A refusal with scripts off. The listener needs a script, so that row proves the theme by its computed value instead.
 - Firefox and WebKit where they are not installed.
+- The journey a user takes through it on the served page, which `verify-playground` drives in `.agents/skills/verify-playground/features/theme-and-nonce.md`.
 
 ## Reading a failure
 

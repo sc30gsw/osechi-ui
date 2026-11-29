@@ -63,6 +63,7 @@ Contrast is arithmetic on the token values, so a node test computes it from the 
 
 - Turning transitions off while the scheme changes. The library adds no such style.
 - Firefox and WebKit where they are not installed. `revert-layer` as the fallback of `var()`, which the hiding classes rest on, is confirmed there only by CI.
+- The journey a user takes through it on the served page, which `verify-playground` drives in `.agents/skills/verify-playground/features/color-scheme.md`.
 
 ## Reading a failure
 

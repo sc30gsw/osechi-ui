@@ -70,6 +70,7 @@ No model checker or verifier runs on a Solid component or on the SDK, so this is
 - A part repeated inside one component, such as an option rendered from data. `bind` binds each part of its map once, and no component binds one per item.
 - The selection of `Tabs`. `.agents/skills/verify-formal-tabs` covers that.
 - Firefox and WebKit where they are not installed.
+- The journey a user takes through it on the served page, which `verify-playground` drives in `.agents/skills/verify-playground/features/tabs.md`.
 
 ## Reading a failure
 

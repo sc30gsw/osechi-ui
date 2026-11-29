@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
 
@@ -38,7 +37,6 @@ function withoutLiteralText(command) {
 }
 
 function commandsOf(command) {
-  /** @type {string[][]} */
   const lists = [[]];
   let start = true;
   let skipNext = false;
@@ -65,9 +63,9 @@ function commandsOf(command) {
 
 function refusalOf(command) {
   for (const names of commandsOf(command)) {
-    const named = names.find((name) => byName.has(name));
+    const named = [...byName].find((name) => names.includes(name));
     if (named !== undefined) return `${named} stops every process whose name matches`;
-    const finder = names.find((name) => finders.has(name));
+    const finder = [...finders].find((name) => names.includes(name));
     if (finder !== undefined && names.includes("kill")) {
       return `kill with the pids ${finder} finds stops every process whose name matches`;
     }

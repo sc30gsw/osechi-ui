@@ -1,9 +1,9 @@
 ---
-name: verify-storybook
-description: Checks that `vp run verify` runs every story Storybook indexes as a test in Chromium, Firefox and WebKit, that every component the library exports has such a story, that every public prop of each component has the control its type gives in that story's meta, generated through the type checker and adding no arg, that a story fails on its play function, on axe's WCAG 2 A and AA rules, on Solid's development diagnostics and on any change to the project's accessibility settings, that each gate fails a broken story for its own reason, that Storybook's own interface works from its static build, and that the build and the broken-story runs send no telemetry. Use when a change adds or edits a component or a story, touches `apps/storybook` or the test listing, or changes Storybook, its Solid framework, its addons, Solid, the Solid plugin, axe-core or Playwright.
+name: verify-story-contract
+description: Checks that `vp run verify` runs every story Storybook indexes as a test in Chromium, Firefox and WebKit, that every component the library exports has such a story, that every public prop of each component has the control its type gives in that story's meta, generated through the type checker and adding no arg, that a story fails on its play function, on axe's WCAG 2 A and AA rules, on Solid's development diagnostics and on any change to the project's accessibility settings, that each gate fails a broken story for its own reason, and that the static build and the broken-story runs send no telemetry. Use when a change adds or edits a component or a story, touches `apps/storybook` or the test listing, or changes Storybook, its Solid framework, its addons, Solid, the Solid plugin, axe-core or Playwright.
 ---
 
-# Verify the stories
+# Verify the story contract
 
 ## The promise
 
@@ -21,7 +21,7 @@ A story fails when its play function fails, when axe finds a violation of a rule
 
 The broken stories in `apps/storybook/fixtures/Broken.stories.tsx` prove each gate bites: a button with no accessible name, two targets smaller than 24 pixels, a play function that expects the wrong text, an effect created outside an owner, an `onCleanup` called outside an owner, a story whose `beforeEach` returns a cleanup that reads a signal under `untrack`'s strict-read label, which Storybook runs as the next story starts, after the preview's gate on that story closed, so it passes, followed by a story that fails because that diagnostic was raised before it (a story's own `afterEach` would not do: Storybook runs it before the preview's, inside the gate), nine stories that try to leave the accessibility check: by `test: "off"`, `test: "todo"`, `disable`, their own `options`, their own `config`, the `manual` global and the `ghostStories` global before they render, by rendering inside `.sb-wrapper`, and by a play function that writes `test: "off"` after the check; and, right after that one, a link with no name, which fails on `link-name` only if the write did not reach it. The three Solid stories only report their diagnostic, so each failure comes from the gate and not from Solid throwing. The last sets the other colour scheme on `<html>` in its play function, and fails for leaving its project's scheme. The broken-stories project runs in the dark scheme, so the page of every other broken story must end dark, which is not what a page with no scheme set would show. The stories project never collects them. In one run of all of them per engine, each but the one that passes fails for its own reason and for no other's. A reporter of the app's own writes each story's id, from the test's metadata, its status, each error's message and the `color-scheme` its page ended in, and the test finds each story's id in Storybook's index of the fixtures. The runner's default reporter runs beside it, so a failure outside a story has its cause in the output. The message matters because Firefox's and WebKit's stacks do not start with it.
 
-The scripts of the package are the ones its tests run. Its static build succeeds. On each pull request, once `vp run verify` passes, CI uploads the build it made as the `storybook` artifact of the run, so people can look at every story. Served, in each engine, its sidebar lists every component of the build's story index, a story picked in the sidebar renders in the preview and its play function passes in the interactions panel, the accessibility panel reports no violation of it, a text arg typed into the controls panel reaches the preview, an option picked from the select the checker gives `Button`'s `variant` reaches the preview's button, the interface has `requestIdleCallback` and `cancelIdleCallback`, and the page raises no console error. Each engine runs these twice: as it is, and with both idle callbacks removed by an init script before the page loads, so the manager entry is exercised in every engine.
+The scripts of the package are the ones its tests run. Its static build succeeds. On each pull request, once `vp run verify` passes, CI uploads the build it made as the `storybook` artifact of the run, so people can look at every story. How that build's interface behaves for the people who read it is `verify-storybook`'s.
 
 The app's manager entry, `apps/storybook/.storybook/manager.ts`, adds `requestIdleCallback` and `cancelIdleCallback` on a timer where the engine has none. Why it is there, and when it is reconsidered, is the revisit "Storybook's idle-callback workaround" in `ROADMAP.md`.
 
@@ -88,7 +88,7 @@ Storybook's Vitest addon turns each story into a Vitest browser test, so the sto
 - Every public prop of every exported component, with the control its type gives, in each story file's meta, no stale or changed control, and no arg a control adds.
 - Every own prop received by its component mounted in a story's canvas, every shared prop by some component, every value of every closed union received, and every behaviour prop, and every value of a closed one, played: a play function that passes as written fails with the substitute its type gives, in Chromium, each with its description, where it has one, and its default in the controls.
 - Each broken story in each installed engine, and that its failure names its own reason: `button-name`, `target-size`, the failed `toHaveTextContent`, `NO_OWNER_EFFECT`, `NO_OWNER_CLEANUP`, `raised before the story` for the story after `RaisesAfterItsGate`, which passes, and, for the nine that try to leave the check, the setting they changed or the selector their canvas holds.
-- The static build, its sidebar, one story with a play function picked in the sidebar, the interactions and accessibility panels for it, and console errors while doing so, in each installed engine.
+- The static build, which the interface test makes under the collector.
 - No telemetry from the static build or the broken-story runs.
 
 ## What a pass does not cover
@@ -110,9 +110,7 @@ Storybook's Vitest addon turns each story into a Vitest browser test, so the sto
 - A story that a run leaves changed and the next run as written still passes: the runs as written before and after each substitution catch what fails them, not what they hide, and a play that passes or fails by how many times it ran before, such as one that fails only on its third run, can still be counted as played.
 - A default that the library reaches other than through `withDefaults` and a literal fallback on a prop: a computed one, such as `Math.max(props.columns, 12)`, is not read as a fallback.
 - That a story's play function ran to its end: a story is held to run, by the listing and the plugin's tags, not by a result of the run itself.
-- Storybook's development server. Its interface is not driven.
-- Every story in the interface. One story with a play function is opened there; every story runs as a test.
-- Console warnings in the interface. Storybook warns about its own deprecated story store; only errors fail.
+- Storybook's interface: its sidebar, its preview and its panels, which `verify-storybook` drives.
 - Screenshots and visual changes. No baseline is kept.
 - The upload itself. The check reads the workflow; only a pull request's run on GitHub uploads the build, so the artifact is first seen there.
 - Keys that need trusted browser events, such as `Escape` on a modal dialog. The user-event of `storybook/test` dispatches events, so the playground's tests keep those.
@@ -136,9 +134,7 @@ Storybook's Vitest addon turns each story into a Vitest browser test, so the sto
 - **A story leaves the accessibility gate.** The message names the setting it changed. Remove it; fix what it hid.
 - **A story fails on a Solid diagnostic.** The message names the code; read it in the `reactivity-diagnostics` skill.
 - **A broken story passes, or fails for another reason.** A gate stopped biting, or the reasons crossed. Read the gate in `preview.ts` before anything else.
-- **The interface test fails on the idle callbacks, in the run without them.** The manager entry no longer runs, or no longer adds one of them; a stuck accessibility panel or a console error on a changed arg follows from the same cause.
 - **The accessibility-scan test fails.** The addon changed what it leaves out of its scan or which globals skip it; read its built files again and give `apps/storybook/accessibility-scan.ts` the new lists.
-- **The interface test fails on a console error.** Read the stack: an error from a story's own module is a story problem, an error in Storybook's chunks after an upgrade is Storybook's.
 - **The telemetry test lists a request.** `core.disableTelemetry` is gone or a script overrides it.
 
 ## When the change is intended

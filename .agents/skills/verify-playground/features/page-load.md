@@ -1,0 +1,40 @@
+# Page load
+
+A user who opens the playground gets markup the server rendered with the library's classes, a page that is styled and usable with scripts off, and a page that hydrates, loads its stylesheets and reports nothing to the console. The development build renders the same page with no diagnostic of Solid's from our own code.
+
+## Sub-features
+
+- `load-server-markup` sends each part's stable class, a closed `<dialog>`, and the consumer's own stylesheet before the library's layer.
+- `load-scripts-off` keeps a disclosure that opens on a click of its summary, a modal that stays closed, a text input with the library's border, and a `Default` button with the library's look.
+- `load-hydrated` marks `<html>` with `data-hydrated` once the client has hydrated the page.
+- `load-stylesheets` waits until every stylesheet the page links has loaded and can be read, however late it arrives.
+- `load-console-clean` fails a test on any console error, warning or page error of a page opened through `opened`, but the message the test gives as `reportsToTheConsole`.
+- `load-dev-build` renders the page with Solid's development build, which reports no diagnostic from our own code, in the browser's console or in what the server prints.
+
+## How to get to it (user POV)
+
+- Open the root URL with scripts on. The heading `Solix playground` shows.
+- Open the root URL with scripts off.
+- Open the root URL of the development server.
+
+## Driving it with the playground's tests
+
+Preconditions:
+
+- The Doctor in `../SKILL.md` passes.
+- No server that this run did not start serves `apps/playground/dist`.
+
+- **Server markup.** Fetch the page and read its bytes. `apps/playground/tests/consumer.test.ts` drives "gets server-rendered markup whose parts carry their stable classes, and a closed dialog" and "gets its own stylesheet before the library layer in the bundle".
+- **Scripts off.** Open the page with JavaScript disabled. `apps/playground/tests/disclosure.test.ts` drives "a disclosure opens with scripts turned off", `apps/playground/tests/modal.test.ts` drives "a modal stays closed with scripts turned off", `apps/playground/tests/text-input.test.ts` drives "a text input has the library's border with scripts turned off", and `apps/playground/tests/button.test.ts` drives the `Default` button with scripts off.
+- **Hydrated.** Open the page and wait for `data-hydrated`. Every test that opens the page through `opened(page, url, "hydrated")` drives it. `apps/playground/tests/tabs-protocol.test.ts` drives "on a page whose client script never hydrates it, the drive fails by saying that the page did not become ready".
+- **Stylesheets.** Open the page until `stylesheetsLoaded`. `apps/playground/tests/primitives-hydration.test.ts` drives "a page opened until stylesheetsLoaded has every stylesheet loaded" and each way a stylesheet fails to arrive.
+- **Console.** Open a page that reports to its console. `apps/playground/tests/console-check.test.ts` drives "lists each console warning and error and each page error of a page opened through opened" and "leaves out the one message opened was given as reportsToTheConsole, and lists the others". `apps/playground/tests/support/console-check.ts` then holds every other test of the node project to a clean console.
+- **Development build.** Open the development server's page and the diagnostic probe. `apps/playground/tests/dev-diagnostics.test.ts` drives "the page reports no console error or warning, nor a diagnostic of Solid's development build from our own code", "prints its address, and the report Solid's development build makes of the diagnostic probe" and "prints no error, warning or diagnostic of Solid's from our own code while it renders the page". `apps/playground/tests/dev-server.test.ts` drives "the development server forwards no console of a browser page to its own output".
+
+## Gotchas
+
+- `opened` is the only way in. A test that calls `goto` itself fails `tests/rules/playground-verification-conventions.test.ts`.
+- A page meant to report to its console names the message as `reportsToTheConsole`, and says why in the test's name.
+- `the page did not become ready` ends with what the page said. A page error there is usually the cause.
+- The console of the StyleX consumer's page is not read, because its test opens the page without `opened`.
+- `tests/solid-diagnostics.test.ts` holds the reader of what the development server prints, on a fixture `SERVER_WRITE` report under `<Grid.Col>`.

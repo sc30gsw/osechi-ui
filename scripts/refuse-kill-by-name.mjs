@@ -11,6 +11,9 @@ const commandStarts = new Set([...listSeparators, "|", "(", ")", "$(", "`", "{",
 const token = /\$\(|&&|\|\||[;&|()`{}\n]|[^\s;&|()`{}]+/g;
 const heredoc = /<<-?\s*(['"]?)(\w+)\1/;
 const assignment = /^\w+=/;
+const quotedOrEscaped = /'[^']*'|"(?:[^"\\]|\\.)*"|\\./g;
+const substitution = /\$\([^)]*\)?|`[^`]*`/g;
+const comment = /(^|\s)#.*$/gm;
 
 function withoutHeredocs(command) {
   const kept = [];
@@ -27,36 +30,11 @@ function withoutHeredocs(command) {
 }
 
 function withoutLiteralText(command) {
-  let out = "";
-  let quote;
-  let depth = 0;
-  for (let at = 0; at < command.length; at += 1) {
-    const char = command[at];
-    if (quote === "'") {
-      if (char === "'") quote = undefined;
-    } else if (quote === '"' && depth === 0) {
-      if (char === "\\") at += 1;
-      else if (char === '"') quote = undefined;
-      else if (command.startsWith("$(", at)) {
-        depth = 1;
-        out += " $(";
-        at += 1;
-      }
-    } else if (char === "\\") {
-      at += 1;
-    } else if (char === "'" || char === '"') {
-      if (depth === 0) quote = char;
-      out += " ";
-    } else if (char === "#" && (at === 0 || /\s/.test(command[at - 1]))) {
-      const end = command.indexOf("\n", at);
-      at = end === -1 ? command.length : end - 1;
-    } else {
-      if (depth > 0 && char === "(") depth += 1;
-      if (depth > 0 && char === ")") depth -= 1;
-      out += char;
-    }
-  }
-  return out;
+  return command
+    .replace(quotedOrEscaped, (text) =>
+      text.startsWith('"') ? ` ${(text.match(substitution) ?? []).join(" ")} ` : " ",
+    )
+    .replace(comment, "$1");
 }
 
 function commandsOf(command) {

@@ -471,6 +471,15 @@ describe("the text of a pull request", () => {
     expect(problemsOf({ title, body: inVerification(charted, stating) }, changes)).toEqual([]);
   });
 
+  test("the Statechart step of open-pull-request counts only the refusal that names the rule its red chart breaks", () => {
+    const step =
+      /^## 6\. Statechart\n[\s\S]*?(?=^## )/m.exec(
+        readFileSync(join(repositoryRoot, ".agents/skills/open-pull-request/SKILL.md"), "utf8"),
+      )?.[0] ?? "";
+
+    expect(step).toContain(`\`${unstated("<rule>").split(",")[0]}\``);
+  });
+
   test("passes a chart that marks no break", () => {
     expect(
       problemsOf({ title, body: inVerification(bodyWith(minimal), chart) }, changesOf([skill])),

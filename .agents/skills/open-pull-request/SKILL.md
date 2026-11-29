@@ -81,9 +81,9 @@ Once every rule holds, show that the check can still fail: break the code a rule
 ## 7. Open it
 
 - Stack the branch on the pull request it builds on and target that branch, or `main` when it builds on nothing unmerged.
-- Write the title by the title rule of `pstack/skills/poteto-mode/playbooks/opening-a-pr.md`, and the body as the one-minute briefing in the sections it names. Write both by pstack `technical-writing`, then pass them through pstack `unslop`.
+- Write the title by the title rule of `pstack/skills/poteto-mode/playbooks/opening-a-pr.md`, and the body as the one-minute briefing in the sections it names, for the whole pull request against its base branch, never only for the commits since the last body. Write both by pstack `technical-writing`, then pass them through pstack `unslop`.
 - Follow pstack `blast-radius` over the pull request, and write in `## Blast Radius` the one fact the change is safe because of, how far you proved it, and each risk it keeps. `## Scope` says what the change covers and leaves out, and holds no blast radius. The text check accepts `## Blast Radius` only between `## Tradeoffs` and `## Verification`, and does not require it, because the playbook drops an empty section.
-- `## Verification` holds the lines that `reviewLines` in `scripts/pull-request-text.ts` begins, the Thermos one with the counts of the findings judged fixed, follow-up or dismissed, any at Medium or higher that was moved or accepted among them, and the chart of each model from step 6.
+- `## Verification` holds the lines that `reviewLines` in `scripts/pull-request-text.ts` begins, the Thermos one with the counts of the findings judged fixed, follow-up or dismissed, any at Medium or higher that was moved or accepted among them, and the chart of each model from step 6. Take each claim about what a check found, or what a break did, from the report of the run at the head the body names, not from an earlier report or from memory.
 - Write the title and the body to a file and check it as CI will check the opened pull request, and fix what it reports:
 
   ```bash
@@ -101,6 +101,12 @@ After it opens, follow pstack `reflect` over the whole transcript of the session
 - A Backlog item becomes a check through step 2.
 
 Reflect opens no pull request and pushes nothing. Its edits and checks go into the next pull request.
+
+## Merge status
+
+Each time a task on the pull request ends, tell the person who started you whether it can merge now and, if not, what blocks it. A task ends when the pull request opens, a push lands, CI finishes or a review round ends.
+
+While more commits are planned for the pull request, push each milestone so the work is safe, and give the CI verdict only on the last head, after step 8. A CI result on an earlier head goes stale with the next push, so report it as pending, not as a verdict.
 
 ## What this skill does not cover
 

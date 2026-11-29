@@ -146,6 +146,36 @@ test("review-solid2 reviews the diff against the review checklist of the kit's s
   ).toBe(true);
 });
 
+const ownersRules = [
+  {
+    part: "7. Open it",
+    names: [
+      "for the whole pull request against its base branch",
+      "from the report of the run at the head the body names",
+    ],
+  },
+  {
+    part: "Merge status",
+    names: [
+      "Each time a task on the pull request ends",
+      "whether it can merge now",
+      "give the CI verdict only on the last head",
+      "report it as pending, not as a verdict",
+    ],
+  },
+];
+
+test("open-pull-request holds the owner's rules for the body and the merge status, in the part each applies to", () => {
+  const parts = partsOf(read(openPullRequest));
+  const missing = ownersRules.flatMap(({ part, names }) =>
+    names
+      .filter((name) => !(parts.get(part) ?? "").includes(name))
+      .map((name) => `${part}: ${name}`),
+  );
+
+  expect(missing).toEqual([]);
+});
+
 const chartScript = /\bscripts\/(?:[\w.-]+\/)*[\w.-]*chart[\w.-]*\.ts\b/g;
 
 function projectSkillDocuments(): { path: string; text: string }[] {

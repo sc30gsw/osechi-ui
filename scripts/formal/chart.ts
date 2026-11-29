@@ -1,6 +1,8 @@
 import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { compileModel, formalScratchRoot } from "#/scripts/formal/run.ts";
+import { check, parseConfig } from "tla-ts";
+import { formalScratchRoot } from "#/scripts/formal/paths.ts";
+import { compileModel } from "#/scripts/formal/run.ts";
 import { tlaText, type TlaValue } from "#/scripts/formal/tla-value.ts";
 
 export type ChartSetup = Readonly<Record<string, TlaValue>>;
@@ -8,15 +10,8 @@ type ChartFiles = { folder: string; spec: string; config: string; shim: string }
 
 const shimScript = join(import.meta.dirname, "tla-ts-java.ts");
 const specification = /^SPECIFICATION Spec$/m;
-const cdata = /<!\[CDATA\[([\s\S]*?)]]>/g;
 const setupPredicate = "PlaygroundSetup";
 const setupSpecification = "PlaygroundSpec";
-
-export function withoutCdata(xml: string): string {
-  return xml.replaceAll(cdata, (_, text: string) =>
-    text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;"),
-  );
-}
 
 export const modelSuffix = ".model.ts";
 
@@ -57,9 +52,44 @@ function chartConfigOf(model: string, config: string): string {
   return config.replace(specification, `SPECIFICATION ${setupSpecification}`);
 }
 
-export function writeChartFiles(model: string, setup: ChartSetup, source?: string): ChartFiles {
+function shellWord(text: string): string {
+  return `'${text.replaceAll("'", "'\\''")}'`;
+}
+
+async function initialStatesOf(
+  model: string,
+  module: string,
+  spec: string,
+  chart: string,
+  config: string,
+) {
+  const result = await check({
+    source: chart,
+    config: { ...parseConfig(config), invariants: [], properties: [], checkDeadlock: false },
+    loadModule: (name) => (name === module ? spec : undefined),
+  });
+  if (result.status !== "success") {
+    throw new Error(
+      `${model}: tla-ts could not check the chart's setup: ${result.status}${result.failure === undefined ? "" : `, ${result.failure.message}`}.`,
+    );
+  }
+  return result.initialStates?.distinct ?? 0;
+}
+
+export async function writeChartFiles(
+  model: string,
+  setup: ChartSetup,
+  source?: string,
+): Promise<ChartFiles> {
   const { module, spec, config } = compileModel(model, source);
   const chart = chartModuleOf(module);
+  const chartSpec = chartSpecOf(module, setup);
+  const chartConfig = chartConfigOf(model, config);
+  if ((await initialStatesOf(model, module, spec, chartSpec, chartConfig)) === 0) {
+    throw new Error(
+      `${model}: no initial state of ${module} matches the chart's setup, so the chart would draw nothing and pass every rule. Pin the variables of a setup the model starts in.`,
+    );
+  }
   mkdirSync(formalScratchRoot, { recursive: true });
   const folder = mkdtempSync(join(formalScratchRoot, `${chart}-`));
   const files = {
@@ -69,10 +99,12 @@ export function writeChartFiles(model: string, setup: ChartSetup, source?: strin
     shim: join(folder, "java"),
   };
   writeFileSync(join(folder, `${module}.tla`), spec);
-  writeFileSync(join(folder, `${module}.cfg`), config);
-  writeFileSync(files.spec, chartSpecOf(module, setup));
-  writeFileSync(files.config, chartConfigOf(model, config));
-  writeFileSync(files.shim, `#!/bin/sh\nexec ${process.execPath} ${shimScript} "$@"\n`);
+  writeFileSync(files.spec, chartSpec);
+  writeFileSync(files.config, chartConfig);
+  writeFileSync(
+    files.shim,
+    `#!/bin/sh\nexec ${shellWord(process.execPath)} ${shellWord(shimScript)} "$@"\n`,
+  );
   chmodSync(files.shim, 0o755);
   return files;
 }

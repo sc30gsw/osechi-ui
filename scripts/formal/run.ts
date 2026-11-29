@@ -2,21 +2,16 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { type CheckResult, check, parseConfig } from "tla-ts";
+import { formalScratchRoot, tlaTsCli } from "#/scripts/formal/paths.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
 import { parseStateGraph, type StateGraph } from "#/scripts/formal/state-graph.ts";
 
 type CompiledModel = { model: string; module: string; spec: string; config: string };
 
-type ModelRun = CompiledModel & {
-  result: CheckResult;
-  graph: StateGraph | undefined;
-  milliseconds: number;
-};
+type ModelRun = CompiledModel & { result: CheckResult; graph: StateGraph | undefined };
 
 type RunOptions = { dump?: boolean; source?: string };
 
-export const tlaTsCli = join(repositoryRoot, "node_modules", "tla-ts", "dist", "cli.js");
-export const formalScratchRoot = join(repositoryRoot, "node_modules", ".cache", "solix-formal");
 const moduleHeader = /^-{4,}\s*MODULE\s+(\w+)\s*-{4,}/m;
 
 export function compileModel(model: string, source?: string): CompiledModel {
@@ -54,12 +49,9 @@ export function compileModel(model: string, source?: string): CompiledModel {
   }
 }
 
-async function checkCompiled(
-  compiled: CompiledModel,
-  options: Omit<RunOptions, "source"> = {},
-): Promise<ModelRun> {
+export async function runModel(model: string, options: RunOptions = {}): Promise<ModelRun> {
+  const compiled = compileModel(model, options.source);
   const dumped: string[] = [];
-  const started = performance.now();
   const result = await check({
     source: compiled.spec,
     config: parseConfig(compiled.config),
@@ -79,12 +71,7 @@ async function checkCompiled(
       options.dump === true && result.status === "success"
         ? parseStateGraph(dumped.join(""))
         : undefined,
-    milliseconds: Math.round(performance.now() - started),
   };
-}
-
-export async function runModel(model: string, options: RunOptions = {}): Promise<ModelRun> {
-  return checkCompiled(compileModel(model, options.source), options);
 }
 
 export async function checkedGraph(model: string): Promise<StateGraph> {

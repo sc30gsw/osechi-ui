@@ -49,3 +49,10 @@ Each feature file starts with an H1 title and one paragraph that describes what 
 ## Features
 
 - [Page load](./page-load.md) covers the server's markup, the page with scripts off, hydration, stylesheets, the console and the development build.
+- [Consumer styling](./consumer-styling.md) covers a consumer's class, `classes`, `styles`, `unstyled`, changed props, refs, a retheme and the StyleX consumer.
+- [Theme and nonce](./theme-and-nonce.md) covers the policy's nonce on every `<style>` and the theme under its selector.
+- [Colour scheme](./color-scheme.md) covers the scheme buttons, the system's scheme, storage, the pre-paint script and a forced section.
+- [Modal](./modal.md) covers opening, every way to close, focus, typing and the light-dismiss fallback.
+- [Tabs](./tabs.md) covers clicks, keys, disabled tabs, controlled and held lists, generated ids and a shadow root.
+- [Primitives](./primitives.md) covers each primitive's value on the server, while the page hydrates and after.
+- [Layout](./layout.md) covers `Box`'s style props and the layout components at each breakpoint.

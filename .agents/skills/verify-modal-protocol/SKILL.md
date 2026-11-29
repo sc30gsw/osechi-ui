@@ -13,6 +13,8 @@ The model has two facts, open and the typed text. Opening is only possible while
 
 ## The harm when it breaks
 
+The modal and the app disagree about whether the modal is open.
+
 The page is usable under a modal, or stays unusable after it closed. The app thinks the modal is open while it is shut, so the next press of Open does nothing. A press inside the dialog dismisses it and loses the user's input.
 
 ## Does your change touch it?

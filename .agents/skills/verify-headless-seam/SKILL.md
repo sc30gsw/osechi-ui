@@ -7,6 +7,8 @@ description: Checks the merge order of a part bound to a UI SDK slot, for genera
 
 ## The promise
 
+A part bound to a behaviour slot merges the consumer's, the component's and the SDK's props in one fixed order, whatever they hold.
+
 A part bound to a slot is given three sets of props: the consumer's and the styles' (`styled`, what `createParts` returns for the part), the component's own (`component`, the `own` entry of the map given to `bind`), and the SDK's for the slot. `bindSlot` in `packages/core/src/headless.ts` merges them in one order, whatever they hold:
 
 - The SDK is told only attributes, the consumer's over the component's, and the id that is the consumer's, else the component's. It is told no handler, ref, class or style.
@@ -22,6 +24,8 @@ Bound to the SDK's real tabs slots through `bind`, each part keeps exactly our c
 The type of `bind` takes a slot for the root and for each part the styles name, with the props that slot needs. It refuses a part the styles do not name, a slot the behaviour does not have, a slot given without the props it needs, a component's own props that carry a `class` or a `style`, which the part would drop, and, with an error that says why, parts whose root still takes `children`, so a component renders its children itself and an attribute the SDK changes never re-creates them. While the names of the handlers stay the same, a bound part keeps the same handlers object, so a selection changes no element in a list.
 
 ## The harm when it breaks
+
+A consumer's handler, ref, id, class or style on a behaviour component is lost or runs in the wrong order.
 
 A consumer's `onClick` runs after the SDK already selected, or cannot stop it. A ref points at nothing, a label points at an id no element has, the SDK's class or inline style replaces the look a consumer set. A component binds a part that does not exist and nothing says so until a user meets an element with no behaviour.
 

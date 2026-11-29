@@ -7,11 +7,15 @@ description: Checks that every `<style>` the library or UI SDK adds to a page at
 
 ## The promise
 
+Every `<style>` that the library or the SDK adds at run time carries the page's nonce, and the theme reaches the library's tokens.
+
 `SolixProvider` takes `theme`, `getStyleNonce`, `cssVariablesSelector` and `withCssVariables`, and the colour-scheme props that `verify-color-scheme` covers, which add no `<style>`. It writes one `<style>` for its theme: the layer order `@layer ui-sdk, solix;`, then the library's sub-layer order, then, directly inside `@layer solix`, one rule under `cssVariablesSelector`, `:root` by default, that sets each `--solix-*` token the theme's keys and sizes name, and for a `primaryColor` that names a palette, `@scope (<selector>)` holding one rule at no specificity, `:where(:scope,[data-color-scheme])`, that points every shade of the primary at that palette, so the nearest provider's primary wins on a scope that is itself a scheme island, on an island inside it, and under an outer selector with an id. A value or selector that is an empty or blank string, holds `;`, `{`, `}`, `<`, `!`, `\` or `/*`, or leaves a bracket or a quote open, a `null`, and a key or size that names no token write nothing, so no value can end its rule, close the `<style>`, mark itself `!important` or swallow the declarations after it. A provider given no `getStyleNonce`, or one that gives `undefined`, `null` or an empty or blank string, takes the nonce of the provider around it. It writes no style when nothing is left or `withCssVariables` is `false`. The theme sits in the library's layer, so a consumer's own token override outside any layer still beats it.
 
 Every `<style>` the library adds at run time is rendered by `LibraryStyle`, which takes the nonce from the provider and marks the element with `data-solix-rules`. UI SDK reads its nonce only from a `<meta property="csp-nonce">` in the head, once per document, at its first style; `createBehaviour` writes that meta with the provider's nonce before the SDK can write, when the head holds none. So on a page whose policy refuses a style without the nonce, the server's markup and every engine after hydration show every `<style>` with the page's nonce, the theme's and the SDK's alike, and the policy refuses none.
 
 ## The harm when it breaks
+
+Under a strict Content Security Policy the page loses its theme or the SDK's rules.
 
 Under a Content Security Policy that names a nonce in `style-src`, a `<style>` without it is dropped. A theme style without the nonce leaves the page in the default theme. The SDK's style without it loses the rule that keeps a hidden slot hidden after hydration, so a panel the user did not select shows when a consumer gives it a `display`. A theme value that holds `;` or `}` would end its declaration or its rule and write CSS of its own, and one that holds `<` could close the `<style>` element. A theme outside the library's layer would beat a consumer's own token override.
 

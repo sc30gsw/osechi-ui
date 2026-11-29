@@ -7,6 +7,8 @@ description: Model-checks the selection and roving focus of `Tabs` with tla-ts, 
 
 ## The promise
 
+Focus and selection in every list of tabs move the way the tabs pattern says, for every click and key from every state.
+
 The models under `formal/tabs` are the specification of the selection and roving focus of `Tabs`. `Tabs` calls `stepPastDisabled`, the kernel that `formal/tabs/step-over.model.ts` checks, through `stepOverDisabled`. The replay holds the page to the state graphs of the roving list and the controlled list, and the kernel, run as JavaScript, to the graph of the step over. `tests/formal-kernels.test.ts` holds the kernel to the models: every value a kernel module exports is compiled into a model that tla-ts passes, a source of its library imports it, and a model takes nothing else from a library's sources.
 
 For every list of two to four tabs, every set of disabled tabs that leaves one enabled, both orientations, both directions, with or without wrapping, with arrows that select or not, and with a click on the selected tab that deselects it or not:
@@ -32,6 +34,8 @@ Each behaviour component has one row here. The next one adds a row, a setups mod
 | `Tabs` | `apps/playground/src/sections/tabs-setups.ts` | `formal/tabs/roving-list.ts`, run on each setup's tab names through `namedLists`, `afterClickByName` and `afterKeyByName` in `apps/playground/tests/support/tabs.ts` | `apps/playground/tests/tabs-protocol.test.ts` and `apps/playground/tests/tabs.test.ts` |
 
 ## The harm when it breaks
+
+A keyboard or pointer user loses track of the selected tab, or cannot reach a tab.
 
 Focus rests on a tab the user cannot select, an arrow selects a disabled tab or skips an enabled one, a key across the orientation moves the selection, the list has no tab stop, a controlled list shows a value the app does not hold, or a request never reaches the app.
 

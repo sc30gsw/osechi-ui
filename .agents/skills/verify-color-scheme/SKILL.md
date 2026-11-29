@@ -7,6 +7,8 @@ description: Checks that every colour token has a light and a dark value that ea
 
 ## The promise
 
+Every colour the library draws is readable in the light and the dark scheme, and the page shows the scheme the user chose from its first paint.
+
 Each colour token in `packages/core/src/tokens.stylex.ts` is written `light-dark(<light>, <dark>)`, each value an OKLCH colour inside sRGB, and in every `stylex.create` block of a component, under each condition and in each scheme, text reaches 4.5:1 and a border or outline 3:1 against the block's background or the page's.
 
 The built stylesheet holds no `light-dark()`: the build refuses, naming the property, any it cannot expand. Each colour token's default is its light value. In the library's `color-scheme` layer, an element whose `data-color-scheme` is `light` or `dark` sets every colour token to that scheme's value and `color-scheme` to the scheme, and `auto` sets `color-scheme: light dark` and the tokens of whichever scheme `prefers-color-scheme` names. So a scheme set on an inner element reaches the tokens beneath it, native controls follow, and `auto` needs no script. `lightHidden` and `darkHidden` each put one class on the root, which hides it in that scheme: the scheme of the nearest ancestor with the attribute, light where none has it. An element that is shown keeps its `display`.
@@ -18,6 +20,8 @@ The built stylesheet holds no `light-dark()`: the build refuses, naming the prop
 Every story runs, and passes its play function, axe and the diagnostics gate, in both schemes, and fails when it leaves the page in another scheme than its project's.
 
 ## The harm when it breaks
+
+A user of one scheme gets unreadable text, or a page that shows the wrong scheme.
 
 A dark value that misses its contrast leaves text unreadable for every user of the dark scheme. A `light-dark()` in the stylesheet is lowered by a consumer's build tool into custom properties that resolve at `:root`, which `packages/core/README.md` explains, so a scheme set on an inner element changes nothing. A missing `auto` rule or `color-scheme` gives a page without scripts, or a native control, the wrong scheme. A hiding rule that follows any ancestor hides the wrong box inside a nested scheme. A pre-paint script that ignores the stored value, or disagrees with the provider, flashes on every load; one that breaks out of its element runs the stored text as markup. A provider that writes on the server, or before it has read its manager, mismatches hydration or flashes; one that ignores `getRootElement`, `forceColorScheme` or the provider around it repaints the whole page. A manager that drops a clear leaves one page on a scheme the next load loses.
 

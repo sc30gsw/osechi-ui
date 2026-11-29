@@ -7,6 +7,8 @@ description: Checks that `vp run verify` runs every story Storybook indexes as a
 
 ## The promise
 
+Every component the library exports has stories that run as tests under the play, accessibility and diagnostics gates, with a generated control for every public prop.
+
 `apps/storybook` is a private workspace package that consumes `@solix/core` the way a consumer does, from its build and its stylesheet. Where the stories live is written once, in `apps/storybook/.storybook/main.ts`, and every check reads them from Storybook's own index of that configuration.
 
 In each engine there are two stories projects, `stories` and `stories in the dark scheme`, inline projects of the root config made from the one list in `apps/storybook/tests/support/test-servers.ts`. Each provides its colour scheme as `storyColorScheme`, and its setup file sets it as `data-color-scheme` on `<html>` before each story, so every story runs, and passes its gates, in both schemes. Each stories project of `vp run verify` lists exactly the files of the stories in the index, as the test runner itself lists them for the run; every indexed story's tags pass the include, exclude and skip tags that Storybook's test plugin writes into that project's `env`; and the project narrows test names no further than the run does. A project whose `env` lacks one of the plugin's three tag variables fails by name rather than falling back to a default, and a run that lists no stories project, such as one filtered with `--project`, fails these checks first and says so.
@@ -28,6 +30,8 @@ The app's manager entry, `apps/storybook/.storybook/manager.ts`, adds `requestId
 `core.disableTelemetry` in `apps/storybook/.storybook/main.ts` turns Storybook's telemetry off. The static build and the broken-story runs point `STORYBOOK_TELEMETRY_URL` at a collector of the tests' own, without `STORYBOOK_DISABLE_TELEMETRY`, and nothing arrives. The stories project inside `vp run verify` is not observed: its Vitest plugin sends its event while Vitest loads the configuration, before any setup can listen, and Storybook reads the endpoint once, when its telemetry module loads.
 
 ## The harm when it breaks
+
+A component, a prop or an accessibility regression reaches users with no story and no gate that shows it.
 
 A component ships with no story, so no one sees its states and no gate runs on it. A prop has no control, or a control names a prop that is gone, so the panel no longer shows the component's specification. A control that adds an arg changes what every gate checks without any story saying so. A story that quietly leaves the run, or turns its accessibility check off, hides the regression it was written to catch. An accessibility regression, such as a control with no name or a target too small to hit, reaches users unnoticed. A reactive mistake that Solid reports only in development ships silently. A gate that stops biting turns every story green while checking nothing. Storybook's interface stops loading for the people who review components. A build reports usage to a third party without the owner's consent.
 

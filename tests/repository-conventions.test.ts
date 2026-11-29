@@ -3,13 +3,14 @@ import {
   existsSync,
   globSync,
   lstatSync,
+  mkdirSync,
   readdirSync,
   readFileSync,
   readlinkSync,
   statSync,
   writeFileSync,
 } from "node:fs";
-import { basename, join, matchesGlob, relative } from "node:path";
+import { basename, dirname, join, matchesGlob, relative } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { engineNames } from "#/scripts/browser-engines.mjs";
 import { frontMatterOf, outsideSkills } from "#/scripts/package-skills.ts";
@@ -367,6 +368,43 @@ function existsInTheRepository(path: string): boolean {
   return existsSync(join(repositoryRoot, path));
 }
 
+type BuildOutput = { folder: string; script: string };
+
+const buildOutputs: readonly BuildOutput[] = [
+  { folder: "packages/core/dist", script: "build" },
+  { folder: "apps/playground/dist", script: "build" },
+  { folder: "apps/storybook/dist", script: "build-storybook" },
+];
+
+function ignoredByGit(root: string, path: string): boolean {
+  const { status } = spawnSync("git", ["check-ignore", "-q", "--", path], { cwd: root });
+  if (status !== 0 && status !== 1)
+    throw new Error(`git check-ignore ${path} in ${root} ended with status ${status}.`);
+  return status === 0;
+}
+
+function trackedPathsIn(root: string): Set<string> {
+  const { stdout } = spawnSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8" });
+  const files = stdout.split("\0").filter(Boolean);
+  return new Set(
+    files.flatMap((file) =>
+      file.split("/").map((_, end, parts) => parts.slice(0, end + 1).join("/")),
+    ),
+  );
+}
+
+function namedPathIsThere(
+  root: string,
+  outputs: readonly BuildOutput[],
+): (path: string) => boolean {
+  const tracked = trackedPathsIn(root);
+  return (named) => {
+    const path = named.replace(/\/$/, "");
+    if (tracked.has(path) || !ignoredByGit(root, path)) return existsSync(join(root, path));
+    return outputs.some(({ folder }) => path === folder || path.startsWith(`${folder}/`));
+  };
+}
+
 test("a path a skill or a rule names is checked when it starts with a folder git tracks at the top of the repository, after its line number, symbol or anchor, and a glob or a placeholder is no path", () => {
   const topLevelFolders = ["apps/", "packages/", "tests/"];
   const text = [
@@ -385,13 +423,57 @@ test("a path a skill or a rule names is checked when it starts with a folder git
   ]);
 });
 
-test("every path a project-owned skill names in any of its documents in backticks under a folder git tracks at the top of the repository exists, so a step cannot name a file that moved or is gone", () => {
+test("a path under a folder git ignores counts as named only inside a build output the repository declares, so the check gives the same result before and after the build writes it", async () => {
+  const text = [
+    "`apps/site/dist` and `apps/site/dist/index.html`, which the build writes;",
+    "`apps/other/dist`, which no build declares; `apps/site/package.json`; `apps/site/gone.ts`.",
+  ].join("\n");
+  const outputs = [{ folder: "apps/site/dist", script: "build" }];
+  const tree = {
+    ".gitignore": "dist\n",
+    "apps/site/package.json": JSON.stringify({ scripts: { build: "vp build" } }),
+  };
+
+  await inTemporaryTree(tree, (root) => {
+    gitInScratchRepository(root, ["init", "-q"]);
+    gitInScratchRepository(root, ["add", "."]);
+    const missing = () => missingPathsOf(text, ["apps/"], namedPathIsThere(root, outputs));
+    const unbuilt = missing();
+    mkdirSync(join(root, "apps/site/dist"));
+    writeFileSync(join(root, "apps/site/dist/index.html"), "");
+    mkdirSync(join(root, "apps/other/dist"), { recursive: true });
+    const built = missing();
+
+    expect(unbuilt).toEqual(["apps/other/dist", "apps/site/gone.ts"]);
+    expect(built).toEqual(unbuilt);
+  });
+});
+
+test("every build output a skill may name is a folder git ignores, written by a script of the package.json beside it", () => {
+  const violations = buildOutputs.flatMap(({ folder, script }) => {
+    const manifest = join(dirname(folder), "package.json");
+    const scripts: unknown = Reflect.get(JSON.parse(read(manifest)), "scripts");
+    return [
+      ...(ignoredByGit(repositoryRoot, folder)
+        ? []
+        : [`${folder}: git does not ignore it, so it is no build output.`]),
+      ...(typeof scripts === "object" && scripts !== null && script in scripts
+        ? []
+        : [`${folder}: ${manifest} has no script ${script} that writes it.`]),
+    ];
+  });
+
+  expect(violations).toEqual([]);
+});
+
+test("every path a project-owned skill names in any of its documents in backticks under a folder git tracks at the top of the repository exists, or lies in a build output the repository declares, so a step cannot name a file that moved or is gone", () => {
   const copied = copiedOutsideSkills();
   const projectOwned = skillNames.filter((name) => !copied.includes(name));
   const topLevelFolders = trackedTopLevelFolders();
+  const isThere = namedPathIsThere(repositoryRoot, buildOutputs);
   const violations = projectOwned.flatMap((name) =>
     skillDocuments(name).flatMap(({ path: document, text }) =>
-      missingPathsOf(text, topLevelFolders, existsInTheRepository).map(
+      missingPathsOf(text, topLevelFolders, isThere).map(
         (path) => `${document}: ${path} does not exist. Point at its new path.`,
       ),
     ),
@@ -408,7 +490,11 @@ test("every path under a folder git tracks at the top of the repository that the
     .split("\n")
     .filter((line) => line.startsWith("|"));
   const table = rows.join("\n");
-  const missing = missingPathsOf(table, trackedTopLevelFolders(), existsInTheRepository);
+  const missing = missingPathsOf(
+    table,
+    trackedTopLevelFolders(),
+    namedPathIsThere(repositoryRoot, buildOutputs),
+  );
   const violations = [
     ...missing
       .filter((path) => !pathsTheTableForbids.includes(path))

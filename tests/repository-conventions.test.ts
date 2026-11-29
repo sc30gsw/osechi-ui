@@ -10,7 +10,7 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { basename, dirname, join, matchesGlob, relative } from "node:path";
+import { basename, dirname, join, matchesGlob } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { engineNames } from "#/scripts/browser-engines.mjs";
 import { frontMatterOf, outsideSkills } from "#/scripts/package-skills.ts";
@@ -29,12 +29,16 @@ import { exportsOf, parse } from "#/scripts/syntax.ts";
 import { seedVariable } from "#/tests/support/property-seed.ts";
 import { isModelFile, modelFilePatterns } from "#/scripts/formal-verification.ts";
 import {
-  featureMapIndex,
+  buildOutputs,
+  confirmedCommit,
+  coveredCodeHeader,
   formalSkillPrefix,
+  ignoredByGit,
+  namedPathIsThere,
+  skillDocuments,
   verificationSkillKind,
   verificationSkillPrefix,
 } from "#/scripts/verification-skills.ts";
-import { parseMarkdown } from "#/scripts/markdown.ts";
 import { tlaTsRunsOf } from "#/tests/support/formal-verification.ts";
 import { commandsOf, mutationEntriesOf } from "#/tests/support/skill-commands.ts";
 import { nodeTestFiles } from "#/tests/support/project-setups.ts";
@@ -45,13 +49,11 @@ const agentsDirectory = join(repositoryRoot, ".claude/agents");
 const verifyWithPrivateTerms =
   /- run: vp run verify\n\s+env:\n\s+SOLIX_PRIVATE_TERMS: \$\{\{ secrets\.SOLIX_PRIVATE_TERMS \}\}$/m;
 const notOneSpaceAtACellBorder = / {2,}\||\| {2,}|\S\||\|\S/;
-const confirmedCommit = /Last confirmed against commit `([0-9a-f]{7,40})`/;
 const diffPathList = /Run `git diff [0-9a-f]{7,40} -- ([^`]+)`/;
 const backticked = /`([^`]+)`/g;
 const checkoutSteps = /- uses: actions\/checkout@/g;
 const fullHistory = /^\s+fetch-depth: 0$/gm;
 const versionPrefix = /^[\^~]/;
-const coveredCodeHeader = "Covered code";
 
 const packageSkillIgnoreFile = ".gitignore";
 const packageSkillEntries = [
@@ -74,21 +76,8 @@ function skillText(name: string): string {
   return existsSync(file) ? readFileSync(file, "utf8") : "";
 }
 
-function skillDocuments(name: string): { path: string; text: string }[] {
-  const directory = join(skillsDirectory, name);
-  return globSync("**/*.md", { cwd: directory })
-    .sort()
-    .map((path) => ({
-      path: `.agents/skills/${name}/${path}`,
-      text: readFileSync(join(directory, path), "utf8"),
-    }));
-}
-
 const checkSkillNames = skillNames.filter((name) =>
   ["check", "formal"].includes(verificationSkillKind(join(skillsDirectory, name)) ?? ""),
-);
-const appSkillNames = skillNames.filter(
-  (name) => verificationSkillKind(join(skillsDirectory, name)) === "app",
 );
 
 function copiedOutsideSkills(): string[] {
@@ -132,207 +121,6 @@ test("every skill is named for its directory, described, and linked from .claude
   expect([...violations, ...dangling]).toEqual([]);
 });
 
-const appSkillSections = ["Launch", "Doctor", "Drive", "Evidence", "Cleanup", "Helpers"];
-const featureSections = [
-  "Sub-features",
-  "How to get to it (user POV)",
-  "Driving it with ",
-  "Gotchas",
-];
-const preconditions = "Preconditions:";
-const featureLink = /\]\(\.\/([^)/]+\.md)\)/g;
-
-function headingsOf(text: string): string[] {
-  return parseMarkdown(text)
-    .sections.filter(({ level }) => level === 2)
-    .map(({ heading }) => heading);
-}
-
-type SkillFiles = { where: (path: string) => string; text: (path: string) => string };
-
-function indexProblems({ where, text }: SkillFiles, features: readonly string[]): string[] {
-  const linked = [...text(featureMapIndex).matchAll(featureLink)].map(([, file]) => file);
-  const unique = [...new Set(linked)];
-  return [
-    ...features
-      .filter((file) => !linked.includes(file))
-      .map((file) => `${where(featureMapIndex)}: link features/${file} from the index.`),
-    ...unique
-      .filter((file) => !features.includes(file))
-      .map(
-        (file) =>
-          `${where(featureMapIndex)}: it links ${file}, which is no feature file beside it.`,
-      ),
-    ...unique
-      .filter((file) => linked.indexOf(file) !== linked.lastIndexOf(file))
-      .map((file) => `${where(featureMapIndex)}: it links ${file} more than once.`),
-  ];
-}
-
-function featureProblems({ where, text }: SkillFiles, file: string): string[] {
-  const path = `features/${file}`;
-  const parsed = parseMarkdown(text(path)).sections.filter(({ level }) => level === 2);
-  const headings = parsed.map(({ heading }) => heading);
-  const inOrder =
-    headings.length === featureSections.length &&
-    featureSections.every((section, index) => headings[index]?.startsWith(section));
-  const driving = parsed.find(({ heading }) => heading.startsWith(featureSections[2]));
-  const first = driving?.prose.find((line) => line.trim() !== "")?.trim();
-  return [
-    ...(inOrder
-      ? []
-      : [
-          `${where(path)}: a feature has the sections ${featureSections.map((each) => each.trim()).join(", ")}, in that order. It has ${headings.join(", ") || "none"}.`,
-        ]),
-    ...(driving === undefined || first === preconditions
-      ? []
-      : [`${where(path)}: start "${driving.heading}" with "${preconditions}".`]),
-  ];
-}
-
-function documentProblems({ where, text }: SkillFiles, path: string): string[] {
-  const hasTable = text(path)
-    .split("\n")
-    .some((line) => line.startsWith("|") && line.includes(coveredCodeHeader));
-  return [
-    ...(confirmedCommit.test(text(path))
-      ? [
-          `${where(path)}: an app skill records no commit it was last confirmed against. The feature map is kept by maintain-verification-skill.`,
-        ]
-      : []),
-    ...(hasTable
-      ? [
-          `${where(path)}: an app skill has no covered-code table. List the paths that reach the map in ${featureMapIndex}.`,
-        ]
-      : []),
-  ];
-}
-
-function appSkillProblems(directory: string): string[] {
-  const files: SkillFiles = {
-    where: (path) => `${relative(repositoryRoot, directory)}/${path}`,
-    text: (path) => readFileSync(join(directory, path), "utf8"),
-  };
-  const documents = globSync("**/*.md", { cwd: directory }).sort();
-  const sections = headingsOf(files.text("SKILL.md"));
-  const features = documents
-    .filter((path) => path.startsWith("features/") && path !== featureMapIndex)
-    .map((path) => path.slice("features/".length));
-  return [
-    ...(sections.join("\n") === appSkillSections.join("\n")
-      ? []
-      : [
-          `${files.where("SKILL.md")}: an app skill has the sections ${appSkillSections.join(", ")}, in that order, and no other. It has ${sections.join(", ") || "none"}.`,
-        ]),
-    ...indexProblems(files, features),
-    ...features.flatMap((file) => featureProblems(files, file)),
-    ...documents.flatMap((path) => documentProblems(files, path)),
-  ];
-}
-
-test("a verify-formal-* skill is formal, a verify-* skill with a feature map is an app skill, any other verify-* skill is a check skill, and a skill of another name is no verification skill", async () => {
-  await inTemporaryTree(
-    {
-      [`${formalSkillPrefix}tabs/${featureMapIndex}`]: "",
-      [`${verificationSkillPrefix}page/${featureMapIndex}`]: "",
-      [`${verificationSkillPrefix}seam/SKILL.md`]: "",
-      [`grilling/${featureMapIndex}`]: "",
-    },
-    (root) => {
-      expect(
-        [
-          `${formalSkillPrefix}tabs`,
-          `${verificationSkillPrefix}page`,
-          `${verificationSkillPrefix}seam`,
-          "grilling",
-        ].map((name) => verificationSkillKind(join(root, name))),
-      ).toEqual(["formal", "app", "check", undefined]);
-    },
-  );
-});
-
-const appSkill = {
-  "SKILL.md": appSkillSections.map((section) => `## ${section}\n\nText.\n`).join("\n"),
-  [featureMapIndex]: "# Map\n\n## Features\n\n- [Load](./load.md) covers the load.\n",
-  "features/load.md": [
-    "# Load",
-    "",
-    "## Sub-features",
-    "",
-    "## How to get to it (user POV)",
-    "",
-    "## Driving it with the tests",
-    "",
-    "Preconditions:",
-    "",
-    "## Gotchas",
-    "",
-  ].join("\n"),
-};
-
-test.each([
-  [
-    "drops a section",
-    { "SKILL.md": appSkill["SKILL.md"].replace("## Doctor", "Doctor") },
-    "an app skill has the sections",
-  ],
-  [
-    "adds a section",
-    { "SKILL.md": `${appSkill["SKILL.md"]}\n## The promise\n` },
-    "an app skill has the sections",
-  ],
-  [
-    "leaves a feature out of the index",
-    { "features/scroll.md": appSkill["features/load.md"] },
-    "link features/scroll.md",
-  ],
-  [
-    "links a file that is not beside the index",
-    { [featureMapIndex]: `${appSkill[featureMapIndex]}- [Gone](./gone.md).\n` },
-    "it links gone.md",
-  ],
-  [
-    "links a feature twice",
-    { [featureMapIndex]: `${appSkill[featureMapIndex]}- [Again](./load.md).\n` },
-    "it links load.md more than once",
-  ],
-  [
-    "puts a feature's sections out of order",
-    { "features/load.md": appSkill["features/load.md"].replace("## Gotchas", "## Gotcha") },
-    "a feature has the sections",
-  ],
-  [
-    "drives before its preconditions",
-    { "features/load.md": appSkill["features/load.md"].replace("Preconditions:", "- Run it.") },
-    'with "Preconditions:"',
-  ],
-  [
-    "records a commit",
-    { "SKILL.md": `${appSkill["SKILL.md"]}\nLast confirmed against commit \`0123abc\`.\n` },
-    "records no commit",
-  ],
-  [
-    "has a covered-code table",
-    {
-      "features/load.md": `${appSkill["features/load.md"]}\n| ${coveredCodeHeader} | Why |\n| --- | --- |\n`,
-    },
-    "has no covered-code table",
-  ],
-])("the app-skill rule fails an app skill that %s", async (_, changed, said) => {
-  await inTemporaryTree({ ...appSkill, ...changed }, (root) => {
-    expect(appSkillProblems(root).join("\n")).toContain(said);
-  });
-});
-
-test("the app-skill rule passes an app skill with its six sections and a feature map that indexes each feature, and every app skill of the repository has that shape", async () => {
-  await inTemporaryTree(appSkill, (root) => {
-    expect(appSkillProblems(root)).toEqual([]);
-  });
-  expect(appSkillNames.flatMap((name) => appSkillProblems(join(skillsDirectory, name)))).toEqual(
-    [],
-  );
-});
-
 const inBackticks = /`([^`\s]+)`/g;
 const trailingMarks = /[:.,;…]+$/;
 const pathSuffix = /(?::\d+(?:[-:]\d+)?|:[A-Za-z_$][\w$.]*|#[\w-]+)$/;
@@ -366,43 +154,6 @@ function missingPathsOf(
 
 function existsInTheRepository(path: string): boolean {
   return existsSync(join(repositoryRoot, path));
-}
-
-type BuildOutput = { folder: string; script: string };
-
-const buildOutputs: readonly BuildOutput[] = [
-  { folder: "packages/core/dist", script: "build" },
-  { folder: "apps/playground/dist", script: "build" },
-  { folder: "apps/storybook/dist", script: "build-storybook" },
-];
-
-function ignoredByGit(root: string, path: string): boolean {
-  const { status } = spawnSync("git", ["check-ignore", "-q", "--", path], { cwd: root });
-  if (status !== 0 && status !== 1)
-    throw new Error(`git check-ignore ${path} in ${root} ended with status ${status}.`);
-  return status === 0;
-}
-
-function trackedPathsIn(root: string): Set<string> {
-  const { stdout } = spawnSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8" });
-  const files = stdout.split("\0").filter(Boolean);
-  return new Set(
-    files.flatMap((file) =>
-      file.split("/").map((_, end, parts) => parts.slice(0, end + 1).join("/")),
-    ),
-  );
-}
-
-function namedPathIsThere(
-  root: string,
-  outputs: readonly BuildOutput[],
-): (path: string) => boolean {
-  const tracked = trackedPathsIn(root);
-  return (named) => {
-    const path = named.replace(/\/$/, "");
-    if (tracked.has(path) || !ignoredByGit(root, path)) return existsSync(join(root, path));
-    return outputs.some(({ folder }) => path === folder || path.startsWith(`${folder}/`));
-  };
 }
 
 test("a path a skill or a rule names is checked when it starts with a folder git tracks at the top of the repository, after its line number, symbol or anchor, and a glob or a placeholder is no path", () => {
@@ -472,7 +223,7 @@ test("every path a project-owned skill names in any of its documents in backtick
   const topLevelFolders = trackedTopLevelFolders();
   const isThere = namedPathIsThere(repositoryRoot, buildOutputs);
   const violations = projectOwned.flatMap((name) =>
-    skillDocuments(name).flatMap(({ path: document, text }) =>
+    skillDocuments(join(skillsDirectory, name)).flatMap(({ path: document, text }) =>
       missingPathsOf(text, topLevelFolders, isThere).map(
         (path) => `${document}: ${path} does not exist. Point at its new path.`,
       ),
@@ -1032,7 +783,7 @@ test("no project-owned skill copies a version from the catalog", () => {
   const violations = skillNames
     .filter((name) => !copied.includes(name))
     .flatMap((name) =>
-      skillDocuments(name).flatMap(({ path, text }) =>
+      skillDocuments(join(skillsDirectory, name)).flatMap(({ path, text }) =>
         versions
           .filter(([, version]) => text.includes(version))
           .map(

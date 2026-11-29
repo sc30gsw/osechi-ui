@@ -1,9 +1,9 @@
-import { globSync, readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { sharedSkills } from "#/scripts/agent-kit.ts";
 import { modelFilePatterns } from "#/scripts/formal-verification.ts";
-import { formalSkillPrefix } from "#/scripts/verification-skills.ts";
+import { formalSkillPrefix, skillDocuments } from "#/scripts/verification-skills.ts";
 import { kitSkills, outsideSkills } from "#/scripts/package-skills.ts";
 import { lineLimit } from "#/scripts/pull-request-text.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
@@ -152,12 +152,7 @@ function projectSkillDocuments(): { path: string; text: string }[] {
   const outside = new Set(outsideSkills().map(({ name }) => name));
   return readdirSync(join(repositoryRoot, sharedSkills), { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && !outside.has(entry.name))
-    .flatMap(({ name }) =>
-      globSync("**/*.md", { cwd: join(repositoryRoot, sharedSkills, name) }).map((file) => {
-        const path = `${sharedSkills}/${name}/${file}`;
-        return { path, text: read(path) };
-      }),
-    );
+    .flatMap(({ name }) => skillDocuments(join(repositoryRoot, sharedSkills, name)));
 }
 
 test("no skill but open-pull-request names a script that charts a model, so its Statechart step is the one place that says how", () => {

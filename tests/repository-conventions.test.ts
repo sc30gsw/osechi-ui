@@ -147,64 +147,86 @@ function headingsOf(text: string): string[] {
     .map(({ heading }) => heading);
 }
 
+type SkillFiles = { where: (path: string) => string; text: (path: string) => string };
+
+function indexProblems({ where, text }: SkillFiles, features: readonly string[]): string[] {
+  const linked = [...text(featureMapIndex).matchAll(featureLink)].map(([, file]) => file);
+  const unique = [...new Set(linked)];
+  return [
+    ...features
+      .filter((file) => !linked.includes(file))
+      .map((file) => `${where(featureMapIndex)}: link features/${file} from the index.`),
+    ...unique
+      .filter((file) => !features.includes(file))
+      .map(
+        (file) =>
+          `${where(featureMapIndex)}: it links ${file}, which is no feature file beside it.`,
+      ),
+    ...unique
+      .filter((file) => linked.indexOf(file) !== linked.lastIndexOf(file))
+      .map((file) => `${where(featureMapIndex)}: it links ${file} more than once.`),
+  ];
+}
+
+function featureProblems({ where, text }: SkillFiles, file: string): string[] {
+  const path = `features/${file}`;
+  const parsed = parseMarkdown(text(path)).sections.filter(({ level }) => level === 2);
+  const headings = parsed.map(({ heading }) => heading);
+  const inOrder =
+    headings.length === featureSections.length &&
+    featureSections.every((section, index) => headings[index]?.startsWith(section));
+  const driving = parsed.find(({ heading }) => heading.startsWith(featureSections[2]));
+  const first = driving?.prose.find((line) => line.trim() !== "")?.trim();
+  return [
+    ...(inOrder
+      ? []
+      : [
+          `${where(path)}: a feature has the sections ${featureSections.map((each) => each.trim()).join(", ")}, in that order. It has ${headings.join(", ") || "none"}.`,
+        ]),
+    ...(driving === undefined || first === preconditions
+      ? []
+      : [`${where(path)}: start "${driving.heading}" with "${preconditions}".`]),
+  ];
+}
+
+function documentProblems({ where, text }: SkillFiles, path: string): string[] {
+  const hasTable = text(path)
+    .split("\n")
+    .some((line) => line.startsWith("|") && line.includes(coveredCodeHeader));
+  return [
+    ...(confirmedCommit.test(text(path))
+      ? [
+          `${where(path)}: an app skill records no commit it was last confirmed against. The feature map is kept by maintain-verification-skill.`,
+        ]
+      : []),
+    ...(hasTable
+      ? [
+          `${where(path)}: an app skill has no covered-code table. List the paths that reach the map in ${featureMapIndex}.`,
+        ]
+      : []),
+  ];
+}
+
 function appSkillProblems(directory: string): string[] {
-  const where = (path: string) => `${relative(repositoryRoot, directory)}/${path}`;
+  const files: SkillFiles = {
+    where: (path) => `${relative(repositoryRoot, directory)}/${path}`,
+    text: (path) => readFileSync(join(directory, path), "utf8"),
+  };
   const documents = globSync("**/*.md", { cwd: directory }).sort();
-  const text = (path: string) => readFileSync(join(directory, path), "utf8");
-  const problems: string[] = [];
-  const sections = headingsOf(text("SKILL.md"));
-  if (sections.join("\n") !== appSkillSections.join("\n"))
-    problems.push(
-      `${where("SKILL.md")}: an app skill has the sections ${appSkillSections.join(", ")}, in that order, and no other. It has ${sections.join(", ") || "none"}.`,
-    );
+  const sections = headingsOf(files.text("SKILL.md"));
   const features = documents
     .filter((path) => path.startsWith("features/") && path !== featureMapIndex)
     .map((path) => path.slice("features/".length));
-  const linked = [...text(featureMapIndex).matchAll(featureLink)].map(([, file]) => file);
-  for (const file of features.filter((each) => !linked.includes(each)))
-    problems.push(`${where(featureMapIndex)}: link features/${file} from the index.`);
-  for (const file of [...new Set(linked)].filter((each) => !features.includes(each)))
-    problems.push(
-      `${where(featureMapIndex)}: it links ${file}, which is no feature file beside it.`,
-    );
-  for (const file of [...new Set(linked)].filter(
-    (each) => linked.indexOf(each) !== linked.lastIndexOf(each),
-  ))
-    problems.push(`${where(featureMapIndex)}: it links ${file} more than once.`);
-  for (const file of features) {
-    const parsed = parseMarkdown(text(`features/${file}`)).sections.filter(
-      ({ level }) => level === 2,
-    );
-    const headings = parsed.map(({ heading }) => heading);
-    const inOrder =
-      headings.length === featureSections.length &&
-      featureSections.every((section, index) => headings[index]?.startsWith(section));
-    if (!inOrder)
-      problems.push(
-        `${where(`features/${file}`)}: a feature has the sections ${featureSections.map((each) => each.trim()).join(", ")}, in that order. It has ${headings.join(", ") || "none"}.`,
-      );
-    const driving = parsed.find(({ heading }) => heading.startsWith(featureSections[2]));
-    const first = driving?.prose.find((line) => line.trim() !== "")?.trim();
-    if (driving !== undefined && first !== preconditions)
-      problems.push(
-        `${where(`features/${file}`)}: start "${driving.heading}" with "${preconditions}".`,
-      );
-  }
-  for (const path of documents) {
-    if (confirmedCommit.test(text(path)))
-      problems.push(
-        `${where(path)}: an app skill records no commit it was last confirmed against. The feature map is kept by maintain-verification-skill.`,
-      );
-    if (
-      text(path)
-        .split("\n")
-        .some((line) => line.startsWith("|") && line.includes(coveredCodeHeader))
-    )
-      problems.push(
-        `${where(path)}: an app skill has no covered-code table. List the paths that reach the map in ${featureMapIndex}.`,
-      );
-  }
-  return problems;
+  return [
+    ...(sections.join("\n") === appSkillSections.join("\n")
+      ? []
+      : [
+          `${files.where("SKILL.md")}: an app skill has the sections ${appSkillSections.join(", ")}, in that order, and no other. It has ${sections.join(", ") || "none"}.`,
+        ]),
+    ...indexProblems(files, features),
+    ...features.flatMap((file) => featureProblems(files, file)),
+    ...documents.flatMap((path) => documentProblems(files, path)),
+  ];
 }
 
 test("a verify-formal-* skill is formal, a verify-* skill with a feature map is an app skill, any other verify-* skill is a check skill, and a skill of another name is no verification skill", async () => {

@@ -32,3 +32,4 @@ Preconditions:
 - On a console error, read the stack. An error from a story's own module is a story problem, and an error in Storybook's chunks after an upgrade is Storybook's.
 - The development server is not driven.
 - Only one story is opened in the interface. Every story runs as a test under `verify-story-contract`.
+- The same file drives "the scripts of the Storybook package are the ones this test runs under the telemetry collector" and "the static build succeeds and sends no Storybook telemetry". Those hold the build, not a reader's path, and `verify-story-contract` keeps them.

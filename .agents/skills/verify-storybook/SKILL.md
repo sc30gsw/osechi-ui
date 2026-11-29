@@ -58,7 +58,7 @@ The report records each test's name, its engine and interface block, its status 
 
 ## Cleanup
 
-The test closes its static server and its browsers. To confirm, run `pgrep -af "storybook"` and kill nothing by name. For a development server you started by hand, stop the process that you started. Leave `apps/storybook/dist` and the evidence directory alone.
+The test closes its static server and its browsers. To confirm, run `pgrep -af "storybook (dev|build)"` and kill nothing by name. A plain `storybook` pattern also matches the shell that ran the drive. For a development server you started by hand, stop the process that you started. Leave `apps/storybook/dist` and the evidence directory alone.
 
 ## Helpers
 

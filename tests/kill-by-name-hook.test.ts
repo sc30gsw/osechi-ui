@@ -15,6 +15,11 @@ const refused = [
   'kill -9 "$(pgrep -f "vp dev")"',
   "kill `pidof node`",
   "pgrep -f vite | xargs kill",
+  'echo "`pkill x`"',
+  '"pkill" node',
+  "echo $((1<<2))\npkill node",
+  "ls # don't\npkill node\necho 'a'",
+  "echo '<<EOF'\npkill node",
 ];
 const allowed = [
   "kill 1234",
@@ -27,6 +32,11 @@ const allowed = [
   'git commit -m "refuse pkill"',
   "cat > message.txt <<'EOF'\npkill -f vite\nEOF\ngit status",
   "# pkill later\nls",
+  'git commit -m "docs: say why \\`pkill -f vite\\` is refused"',
+  'gh pr create --body "It refuses \\`kill \\$(pgrep -f vite)\\` and \\`pkill -f vite\\`."',
+  'echo "a \\`pkill x\\`"',
+  "echo \"$(echo 'a; pkill x')\"",
+  "git commit -m \"$(cat <<'EOF'\nrefuse pkill\nEOF\n)\"",
 ];
 
 function hookOn(command: string): { status: number | null; said: string } {

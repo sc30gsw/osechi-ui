@@ -3,61 +3,239 @@ import { basename } from "node:path";
 
 const byName = new Set(["pkill", "killall"]);
 const finders = new Set(["pgrep", "pidof"]);
-const wrappers = new Set(["sudo", "exec", "nohup", "env", "command", "nice", "setsid", "xargs"]);
+const wrappers = new Set([
+  "sudo",
+  "exec",
+  "nohup",
+  "env",
+  "command",
+  "nice",
+  "setsid",
+  "xargs",
+  "{",
+  "}",
+]);
 const takesADuration = "timeout";
-const listSeparators = new Set([";", "&&", "||", "&", "\n"]);
-const commandStarts = new Set([...listSeparators, "|", "(", ")", "$(", "`", "{", "}"]);
-const token = /\$\(|&&|\|\||[;&|()`{}\n]|[^\s;&|()`{}]+/g;
-const heredoc = /<<-?\s*(['"]?)(\w+)\1/;
 const assignment = /^\w+=/;
-const quotedOrEscaped = /'[^']*'|"(?:[^"\\]|\\.)*"|\\./g;
-const substitution = /\$\([^)]*\)?|`[^`]*`/g;
-const comment = /(^|\s)#.*$/gm;
+const escapedInDoubleQuotes = new Set(["$", "`", '"', "\\", "\n"]);
+const escapedInBackquotes = new Set(["$", "`", "\\"]);
 
-function withoutHeredocs(command) {
-  const kept = [];
-  let delimiter;
-  for (const line of command.split("\n")) {
-    if (delimiter !== undefined) {
-      if (line.trim() === delimiter) delimiter = undefined;
-      continue;
-    }
-    kept.push(line);
-    delimiter = heredoc.exec(line.replaceAll("<<<", ""))?.[2];
-  }
-  return kept.join("\n");
+function sourceOf(text) {
+  return { text, at: 0, heredocs: [] };
 }
 
-function withoutLiteralText(command) {
-  return command
-    .replace(quotedOrEscaped, (text) =>
-      text.startsWith('"') ? ` ${(text.match(substitution) ?? []).join(" ")} ` : " ",
-    )
-    .replace(comment, "$1");
+function atEnd(source) {
+  return source.at >= source.text.length;
+}
+
+function nextChar(source) {
+  return source.text[source.at++] ?? "";
+}
+
+function skipPast(source, end) {
+  const found = source.text.indexOf(end, source.at);
+  const stop = found === -1 ? source.text.length : found;
+  const skipped = source.text.slice(source.at, stop);
+  source.at = stop + end.length;
+  return skipped;
+}
+
+function skipArithmetic(source) {
+  for (let depth = 2; depth > 0 && !atEnd(source); source.at++) {
+    if (source.text[source.at] === "(") depth++;
+    if (source.text[source.at] === ")") depth--;
+  }
+}
+
+function skipHeredocBodies(source) {
+  for (const { delimiter, stripsTabs } of source.heredocs.splice(0)) {
+    while (!atEnd(source)) {
+      const line = skipPast(source, "\n");
+      if ((stripsTabs ? line.replace(/^\t+/, "") : line) === delimiter) break;
+    }
+  }
+}
+
+function backquotedText(source) {
+  let body = "";
+  while (!atEnd(source)) {
+    const char = nextChar(source);
+    if (char === "`") break;
+    body +=
+      char === "\\" && escapedInBackquotes.has(source.text[source.at]) ? nextChar(source) : char;
+  }
+  return body;
+}
+
+function ansiCQuotedText(source) {
+  let text = "";
+  while (!atEnd(source)) {
+    const char = nextChar(source);
+    if (char === "'") break;
+    text += char === "\\" ? nextChar(source) : char;
+  }
+  return text;
+}
+
+function readSubstitution(scope) {
+  const { source } = scope;
+  if (source.text.startsWith("((", source.at)) {
+    source.at += 2;
+    skipArithmetic(source);
+    return true;
+  }
+  if (source.text[source.at] !== "(") return false;
+  source.at++;
+  readCommands(source, scope.lists, true);
+  return true;
+}
+
+function readBackquoted(scope) {
+  readCommands(sourceOf(backquotedText(scope.source)), scope.lists, false);
+}
+
+const inDoubleQuotes = {
+  "\\": ({ source }) => {
+    const next = nextChar(source);
+    return escapedInDoubleQuotes.has(next) ? next : `\\${next}`;
+  },
+  $: (scope) => (readSubstitution(scope) ? "" : "$"),
+  "`": (scope) => {
+    readBackquoted(scope);
+    return "";
+  },
+};
+
+function doubleQuotedText(scope) {
+  let text = "";
+  while (!atEnd(scope.source)) {
+    const char = nextChar(scope.source);
+    if (char === '"') break;
+    text += inDoubleQuotes[char]?.(scope) ?? char;
+  }
+  return text;
+}
+
+function takeWord(names, command, word) {
+  if (!command.start) return;
+  if (command.skip > 0) {
+    command.skip--;
+    return;
+  }
+  if (word.startsWith("-") || assignment.test(word) || wrappers.has(word)) return;
+  if (word === takesADuration) {
+    command.skip = 1;
+    return;
+  }
+  names.push(basename(word));
+  command.start = false;
+}
+
+function append(scope, text) {
+  scope.word = (scope.word ?? "") + text;
+}
+
+function endWord(scope) {
+  const { word } = scope;
+  if (word === undefined) return;
+  scope.word = undefined;
+  if (scope.heredoc !== undefined) {
+    scope.source.heredocs.push({ delimiter: word, stripsTabs: scope.heredoc === "<<-" });
+    scope.heredoc = undefined;
+    return;
+  }
+  takeWord(scope.lists.at(-1), scope.command, word);
+}
+
+function startCommand(scope) {
+  endWord(scope);
+  scope.command = { start: true, skip: 0 };
+}
+
+function startList(scope) {
+  startCommand(scope);
+  scope.lists.push([]);
+}
+
+function readLessThan(scope) {
+  const { source } = scope;
+  if (source.text.startsWith("<<", source.at)) {
+    source.at += 2;
+    append(scope, "<<<");
+    return;
+  }
+  if (source.text[source.at] !== "<") {
+    append(scope, "<");
+    return;
+  }
+  endWord(scope);
+  source.at++;
+  scope.heredoc = source.text[source.at] === "-" ? "<<-" : "<<";
+  if (scope.heredoc === "<<-") source.at++;
+}
+
+const unquoted = {
+  " ": endWord,
+  "\t": endWord,
+  "\n": (scope) => {
+    endWord(scope);
+    skipHeredocBodies(scope.source);
+    startList(scope);
+  },
+  ";": startList,
+  "&": startList,
+  "|": (scope) => {
+    if (scope.source.text[scope.source.at] !== "|") return startCommand(scope);
+    scope.source.at++;
+    return startList(scope);
+  },
+  "(": (scope) => {
+    scope.depth++;
+    startCommand(scope);
+  },
+  ")": (scope) => {
+    scope.depth--;
+    startCommand(scope);
+  },
+  "'": (scope) => append(scope, skipPast(scope.source, "'")),
+  '"': (scope) => append(scope, doubleQuotedText(scope)),
+  "\\": (scope) => {
+    const next = nextChar(scope.source);
+    if (next !== "\n") append(scope, next);
+  },
+  $: (scope) => {
+    if (scope.source.text[scope.source.at] === "'") {
+      scope.source.at++;
+      return append(scope, ansiCQuotedText(scope.source));
+    }
+    return append(scope, readSubstitution(scope) ? "" : "$");
+  },
+  "`": (scope) => {
+    readBackquoted(scope);
+    append(scope, "");
+  },
+  "#": (scope) => {
+    if (scope.word !== undefined) return append(scope, "#");
+    const newline = scope.source.text.indexOf("\n", scope.source.at);
+    scope.source.at = newline === -1 ? scope.source.text.length : newline;
+    return undefined;
+  },
+  "<": readLessThan,
+};
+
+function readCommands(source, lists, inSubstitution) {
+  const scope = { source, lists, command: { start: true, skip: 0 }, depth: 0 };
+  while (!atEnd(source)) {
+    const char = nextChar(source);
+    if (char === ")" && inSubstitution && scope.depth === 0) break;
+    (unquoted[char] ?? append)(scope, char);
+  }
+  endWord(scope);
 }
 
 function commandsOf(command) {
   const lists = [[]];
-  let start = true;
-  let skipNext = false;
-  for (const word of withoutLiteralText(withoutHeredocs(command)).match(token) ?? []) {
-    if (listSeparators.has(word)) lists.push([]);
-    if (commandStarts.has(word)) {
-      start = true;
-      continue;
-    }
-    if (!start) continue;
-    if (skipNext || word.startsWith("-") || assignment.test(word) || wrappers.has(word)) {
-      skipNext = false;
-      continue;
-    }
-    if (word === takesADuration) {
-      skipNext = true;
-      continue;
-    }
-    lists.at(-1).push(basename(word));
-    start = false;
-  }
+  readCommands(sourceOf(command), lists, false);
   return lists;
 }
 

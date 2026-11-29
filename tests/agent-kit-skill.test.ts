@@ -32,7 +32,16 @@ const installed = "node_modules";
 const kitTraces = ["<!-- solid2-agent-kit:", `${kitBin} hook`];
 const filesTheKitEdits = ["AGENTS.md", ".claude/settings.json"];
 const settingsFile = ".claude/settings.json";
-const settingsKeys = ["enabledPlugins", "env", "extraKnownMarketplaces"];
+const settingsKeys = ["enabledPlugins", "env", "extraKnownMarketplaces", "hooks"];
+const killByNameHook = "scripts/refuse-kill-by-name.mjs";
+const hooks = {
+  PreToolUse: [
+    {
+      matcher: "Bash",
+      hooks: [{ type: "command", command: `node "$CLAUDE_PROJECT_DIR"/${killByNameHook}` }],
+    },
+  ],
+};
 const enabledPlugins = {
   "pstack@cursor-plugins": true,
   "modern-web-guidance@googlechrome": true,
@@ -111,12 +120,13 @@ test("nothing the kit's installer writes, for Claude Code or Cursor, is in the r
   expect(leftOver).toEqual([]);
 });
 
-test(`${settingsFile} holds only the plugins, their marketplaces and the environment, and so no hook, and enables exactly the plugins this project names, from exactly their marketplaces and sources`, () => {
+test(`${settingsFile} holds only the plugins, their marketplaces, the environment and the one hook that runs ${killByNameHook} before each Bash call, and enables exactly the plugins this project names, from exactly their marketplaces and sources`, () => {
   const settings = JSON.parse(read(settingsFile));
 
   expect(Object.keys(settings).sort()).toEqual(settingsKeys);
   expect(settings.enabledPlugins).toEqual(enabledPlugins);
   expect(settings.extraKnownMarketplaces).toEqual(marketplaces);
+  expect(settings.hooks).toEqual(hooks);
 });
 
 type Settings = {

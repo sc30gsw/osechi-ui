@@ -8,6 +8,7 @@
   "supportEntry": [
     "scripts/check-working-tree.ts",
     "scripts/check-private-terms.mjs",
+    "scripts/refuse-kill-by-name.mjs",
     "scripts/copy-kit-skills.ts",
     "scripts/chart-model.ts",
     "formal/tabs/controlled-tabs.chart.ts",

@@ -68,7 +68,7 @@ No model checker or verifier runs on a Solid component or on the SDK, so this is
 - A ref given after the first render. `bindSlot` reads the refs once, when it binds.
 - An SDK slot whose attributes include a style. No tabs slot has one, so the style order is checked against the stand-in only.
 - A part repeated inside one component, such as an option rendered from data. `bind` binds each part of its map once, and no component binds one per item.
-- The selection of `Tabs`. `.agents/skills/verify-behaviour-protocol` covers that.
+- The selection of `Tabs`. `.agents/skills/verify-formal-tabs` covers that.
 - Firefox and WebKit where they are not installed.
 
 ## Reading a failure

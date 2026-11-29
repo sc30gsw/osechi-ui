@@ -69,7 +69,7 @@ What a served page shows depends on the server, the built stylesheet, the policy
 - How a component looks. No check compares pixels until Storybook's screenshot comparisons land.
 - The console of the StyleX consumer's page, which its test opens without `opened`.
 - A screen reader, touch, and a pointer other than a click.
-- The colour scheme, the tabs, the modal's protocol and the layout components, which `verify-color-scheme`, `verify-behaviour-protocol`, `verify-modal-protocol` and `verify-library-stylesheet` cover on the same page.
+- The colour scheme, the tabs, the modal's protocol and the layout components, which `verify-color-scheme`, `verify-formal-tabs`, `verify-modal-protocol` and `verify-library-stylesheet` cover on the same page.
 - Firefox and WebKit where they are not installed.
 
 ## Reading a failure

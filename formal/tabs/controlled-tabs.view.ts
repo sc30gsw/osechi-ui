@@ -1,28 +1,35 @@
-import { controlled, tabNamesOf } from "#/apps/playground/src/sections/tabs-setups.ts";
+import {
+  controlled,
+  controlledSetupOf,
+  tabNamesOf,
+} from "#/apps/playground/src/sections/tabs-setups.ts";
+import { isUndefined, listed, tabWord } from "#/formal/tabs/view-words.ts";
 
 const names = tabNamesOf(controlled);
-const tab = (value: unknown) => (typeof value === "number" ? names[value] : "none");
+const { follows, refused } = controlledSetupOf(controlled);
+const app = follows ? "an app that follows every request" : "an app that holds its value";
 
-export const title =
-  "Controlled Tabs as the playground's Controlled list, with Inbox, Drafts and Locked, an app that follows every request and Locked refusing a click";
+export const title = `Controlled Tabs as the playground's ${controlled} list, with ${listed(names)}, ${app} and ${refused ?? "no tab"} refusing a click`;
 
 type Controlled = { value: unknown; focused: unknown; asked: unknown; refused: unknown };
 
-const asking = (vars: Controlled) => vars.asked !== "Undefined";
-
 export function state(vars: Controlled): string[] {
-  const focus = typeof vars.focused === "number" ? tab(vars.focused) : "no tab";
+  const asked = isUndefined(vars.asked) ? "" : ", which the app is asked for";
   return [
-    `the app holds ${tab(vars.value)}`,
-    `focus on ${focus}${asking(vars) ? ", which the app is asked for" : ""}`,
+    `the app holds ${tabWord(names, vars.value, "none")}`,
+    `focus on ${tabWord(names, vars.focused, "no tab")}${asked}`,
   ];
 }
 
 export function step(action: string, from: Controlled, to: Controlled): string {
   if (action === "appSelectsNone") return "you press the app's Select none";
   if (action === "appHearsTheRequest") return "the app hears the request";
-  if (from.focused === to.focused) return "you press Enter or Space";
-  return action.startsWith("click") && to.focused === from.refused
-    ? `you click ${tab(to.focused)}, which it refuses`
-    : `you go to ${tab(to.focused)}`;
+  const onto = tabWord(names, to.focused, "no tab");
+  if (action.startsWith("click")) {
+    if (to.focused === from.refused) return `you click ${onto}, which it refuses`;
+    if (from.focused === to.focused) return `you click ${onto}, which has focus`;
+  } else if (from.focused === to.focused) {
+    return "you press Enter or Space";
+  }
+  return `you go to ${onto}`;
 }

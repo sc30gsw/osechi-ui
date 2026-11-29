@@ -35,6 +35,11 @@ export function rovingConfigOf(setup: TabsSetup): RovingConfig {
   };
 }
 
+export function stepOverConfigOf(setup: TabsSetup): Record<string, TlaValue> {
+  const { size, disabled, vertical, rightToLeft, loop } = rovingConfigOf(setup);
+  return { size, disabled, vertical, rightToLeft, loop };
+}
+
 export function rovingListOf(setup: TabsSetup): RovingList {
   const config = rovingConfigOf(setup);
   return { ...config, disabled: new Set(config.disabled) };

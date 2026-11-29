@@ -111,6 +111,13 @@ specTest("the scope a spec entry runs in holds Solid's exclusive diagnostics gat
   expectingSolidDiagnostic("STRICT_READ_UNTRACKED", readUntracked);
 });
 
+specTest.fails(
+  "an entry that raises a Solid diagnostic it does not allow fails, because its scope reads the gate it opened",
+  () => {
+    readUntracked();
+  },
+);
+
 test("an update that renders another root element is a SpecError, since the root the entry holds is then out of the document", async () => {
   const { scope, close } = scoped();
   const rendered = mount(scope, fixture("Button", {}, "Save"), "light", "function");

@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { tmpdir } from "node:os";
+import { sharedSkills } from "#/scripts/agent-kit.ts";
 import { changedLinesOf, commitsBetween, git, gitRun, pathsIn } from "#/scripts/git.ts";
 import { type Confirmation, confirmationOf } from "#/scripts/verification-skills.ts";
 import {
@@ -82,10 +83,8 @@ function readFile(file: string, baseBranch: string): Reading {
   };
 }
 
-const skillsFolder = ".agents/skills";
-
 function confirmationsAt(head: string): Confirmation[] {
-  return pathsIn(git(["ls-tree", "-r", "--name-only", "-z", head, "--", skillsFolder]))
+  return pathsIn(git(["ls-tree", "-r", "--name-only", "-z", head, "--", sharedSkills]))
     .filter((path) => path.endsWith("/SKILL.md"))
     .flatMap((path) => confirmationOf(path, git(["show", `${head}:${path}`])) ?? []);
 }

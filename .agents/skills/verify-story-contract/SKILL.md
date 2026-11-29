@@ -74,11 +74,11 @@ Last confirmed against commit `8029b70`. Run `git diff 8029b70 -- apps/storybook
 ## Run it
 
 ```bash
-vp test apps/storybook/tests packages/core/tests/component-exports.test.ts tests/rules/workspace-rules.test.ts
-vp test --project "stories*"
+vp test apps/storybook/tests packages/core/tests/component-exports.test.ts tests/rules/workspace-rules.test.ts --exclude apps/storybook/tests/story-spec.test.ts
+vp test --project "stories*" --project "story spec"
 ```
 
-The first line builds the library and runs the listing, coverage, broken-story, interface and interface-library checks. Run it without `--project`, so the listing holds every project. The second runs every story in each engine and scheme, against the library the first line built: a run of the stories projects alone builds nothing, so after a change to the library it checks the last build. With `CI` set, all three engines must be installed.
+The first line builds the library and runs the listing, coverage, broken-story, interface and interface-library checks. Run it without `--project`, so the listing holds every project. The second runs every story in each engine and scheme, against the library the first line built: a run of the stories projects alone builds nothing, so after a change to the library it checks the last build. It then runs the story spec on the records those stories wrote. The story spec fails on a run that leaves out any story, so the first line leaves it out. With `CI` set, all three engines must be installed.
 
 To look at the stories yourself, run `vp exec storybook dev --ci` in `apps/storybook`; the configuration keeps telemetry off there too.
 

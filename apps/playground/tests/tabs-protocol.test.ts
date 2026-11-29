@@ -3,6 +3,8 @@ import type { Page } from "playwright";
 import { expect, inject, test } from "vite-plus/test";
 import { hydrationTimeout, opened, pageDidNotBecomeReady } from "#/tests/support/opening.ts";
 import { inEveryEngine } from "#/tests/support/playground.ts";
+import { serveApp } from "../../../tests/support/served-app.ts";
+import { hydratedMark } from "#/src/hydrated-mark.ts";
 import {
   clickMissedItsTab,
   clickTab,
@@ -158,6 +160,18 @@ const thrownBeforeHydrating = "the client script threw before it hydrated the pa
 const refusingAddress = "http://127.0.0.1:9/";
 const throwsBeforeHydrating = `throw new Error(${JSON.stringify(thrownBeforeHydrating)});`;
 const waitForAPageThatNeverHydrates = 1_000;
+const streamedAfterTheMark = "streamed after the page was marked hydrated";
+const streamsAfterItsMark = 1_000;
+const marksItselfThenStreams = [
+  'require("node:http").createServer((_, response) => {',
+  `  response.write(${JSON.stringify(`<!doctype html><html><head><meta charset="utf-8"></head><body><p>${"A shell long enough that every engine paints it before the rest arrives. ".repeat(20)}</p><script>document.documentElement.setAttribute("${hydratedMark}", "")</script>`)});`,
+  `  setTimeout(() => response.end(${JSON.stringify(`<p>${streamedAfterTheMark}</p></body></html>`)}), ${streamsAfterItsMark});`,
+  '}).listen(0, "127.0.0.1", function () { console.log(`Listening on http://127.0.0.1:${this.address().port}`); });',
+].join("\n");
+const streamingUrl = serveApp({
+  directory: import.meta.dirname,
+  command: [process.execPath, "-e", marksItselfThenStreams],
+});
 
 async function withItsClientScriptAfter(page: Page, delay: string): Promise<void> {
   await page.route("**/*.js", async (route) => {
@@ -206,6 +220,15 @@ inEveryEngine((browser) => {
     ).rejects.toThrow(pageDidNotBecomeReady);
     expect(hydrationTimeout).toBeLessThan(context.task.timeout);
 
+    await page.close();
+  });
+
+  test("on a page that streams the rest of its document after its client script has marked it hydrated, the drive acts only once the document has arrived, so no late chunk moves the page under a click", async () => {
+    const page = await browser().newPage();
+
+    await opened(page, streamingUrl(), "hydrated");
+
+    expect(await page.getByText(streamedAfterTheMark).count()).toBe(1);
     await page.close();
   });
 

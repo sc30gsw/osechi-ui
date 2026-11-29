@@ -74,6 +74,13 @@ function notReady(timeout: number, said: string[], cause: unknown): Error {
   );
 }
 
+function notArrived(timeout: number, said: string[], cause: unknown): Error {
+  return new Error(
+    `${pageDidNotBecomeReady}: it hydrated, but its document had not finished arriving within ${timeout} ms, so a part the server streams late could still move the page. The page said: ${said.join(" | ") || "nothing"}`,
+    { cause },
+  );
+}
+
 function withWhatThePageSaid(said: string[], cause: unknown): Error {
   return new Error(`${String(cause)} The page said: ${said.join(" | ") || "nothing"}`, { cause });
 }
@@ -247,6 +254,13 @@ export async function opened(
       })
       .catch((cause: unknown) => {
         throw notReady(timeout, heard.said, cause);
+      });
+    await page
+      .waitForFunction(() => document.readyState !== "loading", undefined, {
+        timeout: Math.max(1, deadline - Date.now()),
+      })
+      .catch((cause: unknown) => {
+        throw notArrived(timeout, heard.said, cause);
       });
   } finally {
     heard.stop();

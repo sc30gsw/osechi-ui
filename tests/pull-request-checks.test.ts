@@ -136,6 +136,14 @@ describe("the text of a pull request", () => {
     ).toEqual([]);
   });
 
+  test("passes with every heading of pstack's opening-a-pr playbook in its order, Blast Radius between Tradeoffs and Verification, and with Blast Radius dropped", () => {
+    const playbook = ["Why", "What changed", "Scope", "Tradeoffs", "Blast Radius", "Verification"];
+    const withoutBlastRadius = playbook.filter((section) => section !== "Blast Radius");
+
+    expect(problemsOf({ title, body: bodyWith(playbook) }, unchanged)).toEqual([]);
+    expect(problemsOf({ title, body: bodyWith(withoutBlastRadius) }, unchanged)).toEqual([]);
+  });
+
   test("reads a heading with trailing spaces as the section it names", () => {
     const body = bodyWith(minimal).replace("## Verification\n", "## Verification  \n");
 
@@ -171,6 +179,16 @@ describe("the text of a pull request", () => {
     [
       "Verification before Tradeoffs",
       bodyWith(["Scope", "Verification", "Tradeoffs"]),
+      "Put them in the order",
+    ],
+    [
+      "Blast Radius before Tradeoffs",
+      bodyWith(["Scope", "Blast Radius", "Tradeoffs", "Verification"]),
+      "Put them in the order",
+    ],
+    [
+      "Blast Radius after Verification",
+      bodyWith(["Scope", "Verification", "Blast Radius"]),
       "Put them in the order",
     ],
     ["a section of its own", bodyWith([...minimal, "Notes"]), 'the section "## Notes"'],

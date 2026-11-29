@@ -419,49 +419,70 @@ describe("the text of a pull request", () => {
   );
 
   const skill = ".agents/skills/verify-formal-tabs/SKILL.md";
-  const markedChart = [
-    "```mermaid",
-    "stateDiagram-v2",
-    '  state "Legend" as legend {',
-    "    lg0: Breaks theTabStopIsAnEnabledTab",
-    "    lg1: Breaks theValueIsATabOfTheList in some cases",
-    "  }",
-    "  class lg0 breaks",
-    "  class lg1 mayBreak",
-    "  s0: no tab selected",
-    "  [*] --> s0",
-    "  class s0 breaks",
-    "```",
-  ].join("\n");
+  const redChart = (name: string) =>
+    `\`\`\`mermaid\n${readFileSync(join(repositoryRoot, "tests/fixtures/red-charts", `${name}.mmd`), "utf8").trimEnd()}\n\`\`\``;
+  const unstated = (rule: string) =>
+    `A chart in the body marks where ${rule} breaks, but ## Verification has no line that starts "${breakLine}" and names \`${rule}\`. Fix the rule, or write that line with the reader's sentence for it, the path as the report numbers it, and why it remains.`;
+  const invariants = [
+    "focusRestsOnAnEnabledTab",
+    "selectionRestsOnAnEnabledTab",
+    "theTabStopIsAnEnabledTab",
+  ];
 
-  test("fails a chart that marks where a rule breaks until Verification names that rule and says why it remains", () => {
+  test.each([
+    ["invariant", invariants],
+    ["action-property", ["theValueChangesOnlyAsTheAppDecides"]],
+    ["temporal-property", ["theAppHearsEveryRequest"]],
+  ])(
+    "fails the plugin's chart of a broken %s until Verification names each rule it marks",
+    (name, rules) => {
+      const changes = changesOf([skill]);
+      const charted = inVerification(bodyWith(minimal), redChart(name));
+      const stating = `${breakLine}${rules.map((rule) => `\`${rule}\``).join(" and ")}, left for the owner.`;
+
+      expect(problemsOf({ title, body: charted }, changes)).toEqual(rules.map(unstated));
+      expect(problemsOf({ title, body: inVerification(charted, stating) }, changes)).toEqual([]);
+    },
+  );
+
+  test("passes a chart that marks no break", () => {
+    expect(
+      problemsOf({ title, body: inVerification(bodyWith(minimal), chart) }, changesOf([skill])),
+    ).toEqual([]);
+  });
+
+  test("reports each rule a Breaks line joins with or, and stops reporting a rule once it is stated", () => {
     const changes = changesOf([skill]);
-    const stating = (rules: string) =>
-      inVerification(bodyWith(minimal), `${markedChart}\n${breakLine}${rules}`);
+    const charted = inVerification(bodyWith(minimal), redChart("invariant"));
+    const stating = (rule: string) =>
+      inVerification(charted, `${breakLine}\`${rule}\`, the list has no tab stop.`);
 
-    expect(problemsOf({ title, body: inVerification(bodyWith(minimal), chart) }, changes)).toEqual(
-      [],
+    expect(problemsOf({ title, body: stating("selectionRestsOnAnEnabledTab") }, changes)).toEqual(
+      ["focusRestsOnAnEnabledTab", "theTabStopIsAnEnabledTab"].map(unstated),
     );
-    expect(
-      problemsOf({ title, body: inVerification(bodyWith(minimal), markedChart) }, changes),
-    ).toHaveLength(2);
+    expect(problemsOf({ title, body: stating("theTabStopIsAnEnabledTab") }, changes)).toEqual(
+      ["focusRestsOnAnEnabledTab", "selectionRestsOnAnEnabledTab"].map(unstated),
+    );
+  });
+
+  test("fails a red chart outside Verification, which only a line in Verification states", () => {
+    const changes = changesOf([skill]);
+    const elsewhere = inVerification(bodyWith(minimal), chart).replace(
+      "## Scope\n\nText.",
+      `## Scope\n\n${redChart("temporal-property")}`,
+    );
+    const stating = `${breakLine}\`theAppHearsEveryRequest\`, left for the owner.`;
+
+    expect(problemsOf({ title, body: elsewhere }, changes)).toEqual([
+      unstated("theAppHearsEveryRequest"),
+    ]);
     expect(
       problemsOf(
-        { title, body: stating("`theTabStopIsAnEnabledTab`, the list has no tab stop.") },
-        changes,
-      ).join("\n"),
-    ).toContain(`no line that starts "${breakLine}" and names \`theValueIsATabOfTheList\``);
-    expect(
-      problemsOf(
-        {
-          title,
-          body: stating(
-            "`theTabStopIsAnEnabledTab` and `theValueIsATabOfTheList`, both left for the owner.",
-          ),
-        },
+        { title, body: elsewhere.replace("## Scope\n\n", `## Scope\n\n${stating}\n`) },
         changes,
       ),
-    ).toEqual([]);
+    ).toEqual([unstated("theAppHearsEveryRequest")]);
+    expect(problemsOf({ title, body: inVerification(elsewhere, stating) }, changes)).toEqual([]);
   });
 
   test("fails a chart that marks a break whose rule its legend does not name", () => {
@@ -469,10 +490,10 @@ describe("the text of a pull request", () => {
     const unnamed = "```mermaid\nstateDiagram-v2\n  s0: open\n  [*] --> s0\n  class s0 breaks\n```";
 
     expect(
-      problemsOf({ title, body: inVerification(bodyWith(minimal), unnamed) }, changes).join("\n"),
-    ).toContain(
-      `A chart in ## Verification marks where a rule breaks, but ## Verification has no line that starts "${breakLine}".`,
-    );
+      problemsOf({ title, body: inVerification(bodyWith(minimal), unnamed) }, changes),
+    ).toEqual([
+      `A chart in the body marks where a rule breaks, but ## Verification has no line that starts "${breakLine}". Fix the rule, or write that line with the rule, the reader's sentence for it, the path as the report numbers it, and why it remains.`,
+    ]);
     expect(
       problemsOf(
         { title, body: inVerification(bodyWith(minimal), `${unnamed}\n${breakLine}it stays.`) },

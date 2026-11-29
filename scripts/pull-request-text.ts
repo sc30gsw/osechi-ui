@@ -55,8 +55,9 @@ const directiveStart = /^\s*%%\{/;
 const directiveEnd = /\}%%\s*$/;
 const diagramType =
   /^\s*(stateDiagram(-v2)?|flowchart|graph|sequenceDiagram|classDiagram|erDiagram|journey|gantt|pie|mindmap|timeline)\b/;
-const breakMark = /^\s*class \S+ (?:breaks|mayBreak)\s*$/;
-const breakLegend = /^\s*lg\d+: Breaks (.+?)(?: in some cases)?\s*$/;
+const breakMark = /^\s*class \S+ (?:breaks|mayBreak|bugPath|repeats)\s*$/;
+const breakLegend =
+  /^\s*lg\d+: (?:Breaks (.+?)(?: in some cases)?|Path to the (.+?) bug|Repeats forever, so (.+?) breaks)\s*$/;
 
 function knownSection(heading: string): heading is SectionName {
   return sectionOrder.some((section) => section === heading);
@@ -217,19 +218,35 @@ function reviewProblems(markdown: Markdown, changes: PullRequestChanges | undefi
   });
 }
 
-function brokenRulesIn({ lines }: FencedBlock): string[] {
-  if (!lines.some((line) => breakMark.test(line))) return [];
-  const named = lines.flatMap((line) => breakLegend.exec(line)?.[1].split(" or ") ?? []);
-  return named.length === 0 ? [""] : [...new Set(named)];
+function marksABreak({ lines }: FencedBlock): boolean {
+  return lines.some((line) => breakMark.test(line));
 }
 
-function unstatedBreaks(verification: Section | undefined): string[] {
-  const charts = (verification?.blocks ?? []).filter(isChart);
-  const stated = (rule: string) =>
-    (verification?.prose ?? []).some(
-      (line) => line.startsWith(breakLine) && (rule === "" || line.includes(`\`${rule}\``)),
-    );
-  return [...new Set(charts.flatMap(brokenRulesIn))].filter((rule) => !stated(rule));
+function rulesNamedIn({ lines }: FencedBlock): string[] {
+  return lines.flatMap((line) => {
+    const named = breakLegend.exec(line);
+    return named === null ? [] : (named[1] ?? named[2] ?? named[3]).split(" or ");
+  });
+}
+
+function breakProblems(markdown: Markdown, verification: Section | undefined): string[] {
+  const broken = markdown.blocks.filter((block) => isChart(block) && marksABreak(block));
+  const breakLines = (verification?.prose ?? []).filter((line) => line.startsWith(breakLine));
+  const unstated = [...new Set(broken.flatMap(rulesNamedIn))].filter(
+    (rule) => !breakLines.some((line) => line.includes(`\`${rule}\``)),
+  );
+  const unnamed = broken.some((block) => rulesNamedIn(block).length === 0);
+  return [
+    ...unstated.map(
+      (rule) =>
+        `A chart in the body marks where ${rule} breaks, but ## Verification has no line that starts "${breakLine}" and names \`${rule}\`. Fix the rule, or write that line with the reader's sentence for it, the path as the report numbers it, and why it remains.`,
+    ),
+    ...(unnamed && breakLines.length === 0
+      ? [
+          `A chart in the body marks where a rule breaks, but ## Verification has no line that starts "${breakLine}". Fix the rule, or write that line with the rule, the reader's sentence for it, the path as the report numbers it, and why it remains.`,
+        ]
+      : []),
+  ];
 }
 
 function chartProblems(markdown: Markdown, changes: PullRequestChanges | undefined): string[] {
@@ -238,10 +255,7 @@ function chartProblems(markdown: Markdown, changes: PullRequestChanges | undefin
   const verification = verificationOf(markdown);
   const prose = verification?.prose.join("\n") ?? "";
   return [
-    ...unstatedBreaks(verification).map(
-      (rule) =>
-        `A chart in ## Verification marks where ${rule === "" ? "a rule" : rule} breaks, but ## Verification has no line that starts "${breakLine}"${rule === "" ? "" : ` and names \`${rule}\``}. Fix the rule, or write that line with the reader's sentence for it, the path as the report numbers it, and why it remains.`,
-    ),
+    ...breakProblems(markdown, verification),
     ...(verification?.blocks.some(isChart) === true
       ? []
       : [

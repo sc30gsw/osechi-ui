@@ -1,0 +1,76 @@
+---
+title: "The roving list as the playground's Optional setup, with Archive and Trash disabled, wrapping, arrows that select and a click that deselects"
+---
+stateDiagram-v2
+  state "Legend" as legend {
+    lg0: Nothing selected
+    lg1: A tab selected
+    lg2: Breaks focusRestsOnAnEnabledTab or selectionRestsOnAnEnabledTab or theTabStopIsAnEnabledTab
+    lg3: Path to the focusRestsOnAnEnabledTab or selectionRestsOnAnEnabledTab or theTabStopIsAnEnabledTab bug
+  }
+  class lg0 tan
+  class lg1 teal
+  class lg2 breaks
+  class lg3 bugPath
+  s0: no tab selected, focus on no tab
+  s1: Archive selected, focus on Archive
+  s2: Notes selected, focus on Notes
+  s3: Files selected, focus on Files
+  s4: Trash selected, focus on Trash
+  s5: no tab selected, focus on Archive
+  s6: no tab selected, focus on Notes
+  s7: no tab selected, focus on Files
+  s8: no tab selected, focus on Trash
+  [*] --> s0
+  s0 --> s1: you click Archive
+  s0 --> s2: you click Notes
+  s0 --> s3: you click Files
+  s0 --> s4: you click Trash
+  s1 --> s2: you click Notes or you press ArrowRight or you press Home
+  s1 --> s3: you click Files or you press ArrowLeft or you press End
+  s1 --> s4: you click Trash
+  s1 --> s5: you press Enter or you press Space or you click Archive
+  s2 --> s1: you click Archive
+  s2 --> s3: you click Files or you press ArrowLeft or you press ArrowRight or you press End
+  s2 --> s4: you click Trash
+  s2 --> s6: you press Enter or you press Space or you click Notes
+  s3 --> s1: you click Archive
+  s3 --> s2: you click Notes or you press ArrowLeft or you press ArrowRight or you press Home
+  s3 --> s4: you click Trash
+  s3 --> s7: you press Enter or you press Space or you click Files
+  s4 --> s1: you click Archive
+  s4 --> s2: you click Notes or you press ArrowRight or you press Home
+  s4 --> s3: you click Files or you press ArrowLeft or you press End
+  s4 --> s8: you press Enter or you press Space or you click Trash
+  s5 --> s1: you click Archive or you press Enter or you press Space
+  s5 --> s2: you click Notes or you press ArrowRight or you press Home
+  s5 --> s3: you click Files or you press ArrowLeft or you press End
+  s5 --> s4: you click Trash
+  s6 --> s1: you click Archive
+  s6 --> s2: you click Notes or you press Enter or you press Space
+  s6 --> s3: you click Files or you press ArrowLeft or you press ArrowRight or you press End
+  s6 --> s4: you click Trash
+  s7 --> s1: you click Archive
+  s7 --> s2: you click Notes or you press ArrowLeft or you press ArrowRight or you press Home
+  s7 --> s3: you click Files or you press Enter or you press Space
+  s7 --> s4: you click Trash
+  s8 --> s1: you click Archive
+  s8 --> s2: you click Notes or you press ArrowRight or you press Home
+  s8 --> s3: you click Files or you press ArrowLeft or you press End
+  s8 --> s4: you click Trash or you press Enter or you press Space
+  classDef breaks fill:#ffecee,stroke:#e72e3b,stroke-width:2.5px,color:#cd2834
+  class s0 tan
+  class s0 bugPath
+  class s1 teal
+  class s1 breaks
+  class s1 bugPath
+  class s2 teal
+  class s3 teal
+  class s4 teal
+  class s4 breaks
+  class s5 tan
+  class s5 breaks
+  class s6 tan
+  class s7 tan
+  class s8 tan
+  class s8 breaks

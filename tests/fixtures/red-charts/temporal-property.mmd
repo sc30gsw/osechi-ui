@@ -1,0 +1,72 @@
+---
+title: "Controlled Tabs as the playground's Controlled list, with Inbox, Drafts and Locked, an app that follows every request and Locked refusing a click"
+---
+stateDiagram-v2
+  state "Legend" as legend {
+    lg0: Path to the theAppHearsEveryRequest bug
+    lg1: Repeats forever, so theAppHearsEveryRequest breaks
+  }
+  class lg0 bugPath
+  class lg1 repeats
+  state "the app holds Drafts" as s0 {
+    s1: focus on no tab
+    s2: focus on Inbox, which the app is asked for
+    s3: focus on Drafts
+    s4: focus on Locked
+    s5: focus on Locked, which the app is asked for
+  }
+  state "the app holds none" as s6 {
+    s7: focus on no tab
+    s8: focus on Inbox, which the app is asked for
+    s9: focus on Drafts, which the app is asked for
+    s10: focus on Locked
+  }
+  state "the app holds Inbox" as s11 {
+    s12: focus on Inbox
+    s13: focus on Drafts, which the app is asked for
+    s14: focus on Locked, which the app is asked for
+    s15: focus on Locked
+  }
+  state "the app holds Locked" as s16 {
+    s17: focus on Locked
+    s18: focus on Inbox, which the app is asked for
+    s19: focus on Drafts, which the app is asked for
+  }
+  [*] --> s1
+  s1 --> s2: you go to Inbox
+  s1 --> s3: you go to Drafts
+  s1 --> s4: you click Locked, which it refuses
+  s1 --> s7: you press the app's Select none
+  s2 --> s12: the app hears the request
+  s3 --> s2: you go to Inbox
+  s3 --> s4: you click Locked, which it refuses
+  s3 --> s7: you press the app's Select none
+  s3 --> s5: you go to Locked
+  s4 --> s2: you go to Inbox
+  s4 --> s3: you go to Drafts
+  s4 --> s7: you press the app's Select none
+  s7 --> s8: you go to Inbox
+  s7 --> s9: you go to Drafts
+  s7 --> s10: you click Locked, which it refuses
+  s8 --> s12: the app hears the request
+  s12 --> s7: you press the app's Select none
+  s12 --> s13: you go to Drafts
+  s12 --> s14: you go to Locked
+  s12 --> s15: you click Locked, which it refuses
+  s9 --> s3: the app hears the request
+  s5 --> s17: the app hears the request
+  s10 --> s8: you go to Inbox
+  s10 --> s9: you go to Drafts
+  s13 --> s3: the app hears the request
+  s14 --> s17: the app hears the request
+  s15 --> s7: you press the app's Select none
+  s15 --> s12: you go to Inbox
+  s15 --> s13: you go to Drafts
+  s17 --> s7: you press the app's Select none
+  s17 --> s18: you go to Inbox
+  s17 --> s19: you go to Drafts
+  s18 --> s12: the app hears the request
+  s19 --> s3: the app hears the request
+  class s1 bugPath
+  class s7 bugPath
+  class s9 repeats

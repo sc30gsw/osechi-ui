@@ -1,2 +1,66 @@
+import { spawnSync } from "node:child_process";
+import { existsSync, globSync, readFileSync } from "node:fs";
+import { basename, join, relative } from "node:path";
+import { repositoryRoot } from "#/scripts/repository-root.ts";
+
 export const verificationSkillPrefix = "verify-";
 export const formalSkillPrefix = `${verificationSkillPrefix}formal-`;
+export const featureMapIndex = "features/README.md";
+export const confirmedCommit = /Last confirmed against commit `([0-9a-f]{7,40})`/;
+export const coveredCodeHeader = "Covered code";
+
+type VerificationSkillKind = "app" | "check" | "formal";
+
+export function verificationSkillKind(directory: string): VerificationSkillKind | undefined {
+  const name = basename(directory);
+  if (name.startsWith(formalSkillPrefix)) return "formal";
+  if (!name.startsWith(verificationSkillPrefix)) return undefined;
+  return existsSync(join(directory, featureMapIndex)) ? "app" : "check";
+}
+
+export function skillDocuments(directory: string): { file: string; path: string; text: string }[] {
+  return globSync("**/*.md", { cwd: directory })
+    .sort()
+    .map((file) => ({
+      file,
+      path: relative(repositoryRoot, join(directory, file)),
+      text: readFileSync(join(directory, file), "utf8"),
+    }));
+}
+
+type BuildOutput = { folder: string; script: string };
+
+export const buildOutputs: readonly BuildOutput[] = [
+  { folder: "packages/core/dist", script: "build" },
+  { folder: "apps/playground/dist", script: "build" },
+  { folder: "apps/storybook/dist", script: "build-storybook" },
+];
+
+export function ignoredByGit(root: string, path: string): boolean {
+  const { status } = spawnSync("git", ["check-ignore", "-q", "--", path], { cwd: root });
+  if (status !== 0 && status !== 1)
+    throw new Error(`git check-ignore ${path} in ${root} ended with status ${status}.`);
+  return status === 0;
+}
+
+function trackedPathsIn(root: string): Set<string> {
+  const { stdout } = spawnSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8" });
+  const files = stdout.split("\0").filter(Boolean);
+  return new Set(
+    files.flatMap((file) =>
+      file.split("/").map((_, end, parts) => parts.slice(0, end + 1).join("/")),
+    ),
+  );
+}
+
+export function namedPathIsThere(
+  root: string,
+  outputs: readonly BuildOutput[],
+): (path: string) => boolean {
+  const tracked = trackedPathsIn(root);
+  return (named) => {
+    const path = named.replace(/\/$/, "");
+    if (tracked.has(path) || !ignoredByGit(root, path)) return existsSync(join(root, path));
+    return outputs.some(({ folder }) => path === folder || path.startsWith(`${folder}/`));
+  };
+}

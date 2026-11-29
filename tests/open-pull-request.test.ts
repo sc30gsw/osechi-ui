@@ -1,10 +1,10 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { sharedSkills } from "#/scripts/agent-kit.ts";
 import { modelFilePatterns } from "#/scripts/formal-verification.ts";
-import { formalSkillPrefix } from "#/scripts/verification-skills.ts";
-import { kitSkills } from "#/scripts/package-skills.ts";
+import { formalSkillPrefix, skillDocuments } from "#/scripts/verification-skills.ts";
+import { kitSkills, outsideSkills } from "#/scripts/package-skills.ts";
 import { lineLimit } from "#/scripts/pull-request-text.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
@@ -30,6 +30,7 @@ const steps = [
 const pointers = [
   "`filesAfterReview` in `scripts/pull-request-text.ts`",
   "`modelFilePatterns` in `scripts/formal-verification.ts`",
+  "`verificationSkillKind` in `scripts/verification-skills.ts`",
   "`reviewLines` in `scripts/pull-request-text.ts`",
   "`pstack/skills/poteto-mode/playbooks/opening-a-pr.md`",
 ];
@@ -61,6 +62,67 @@ test("open-pull-request has its eight steps in order, with the verification skil
   expect(text).not.toMatch(new RegExp(`\\b${lineLimit}\\b`));
 });
 
+const introduction = "Open a pull request";
+const skillsOfThePlaybooks = [
+  {
+    part: introduction,
+    names: [
+      "pstack `poteto-mode`",
+      "`pstack/skills/poteto-mode/playbooks/opening-a-pr.md`",
+      "pstack `architect` before its first code commit",
+      "`cursor-team-kit/skills/deslop/SKILL.md`",
+      "pstack `setup-pstack`",
+    ],
+  },
+  { part: "Each commit", names: ["`/deslop`", "pstack `technical-writing`", "pstack `unslop`"] },
+  { part: "2. Correct", names: ["pstack `correct`", "in a commit of its own"] },
+  { part: "4. No comments", names: ["pstack `no-comments`", "beside the `/deslop` pass"] },
+  {
+    part: "7. Open it",
+    names: [
+      "pstack `technical-writing`",
+      "pstack `unslop`",
+      "pstack `blast-radius`",
+      "`## Blast Radius`",
+    ],
+  },
+  {
+    part: "8. Reflect",
+    names: [
+      "pstack `reflect`",
+      "Accepted, Rejected and Backlog",
+      "edit no skill before they approve",
+    ],
+  },
+  {
+    part: "What this skill does not cover",
+    names: ["`pstack/skills/poteto-mode/playbooks/babysit.md`"],
+  },
+];
+const modelRuleFile = "pstack-models";
+
+function partsOf(text: string): Map<string, string> {
+  return new Map(
+    text
+      .split(/^#{1,2} /m)
+      .slice(1)
+      .map((part) => [part.slice(0, part.indexOf("\n")), part]),
+  );
+}
+
+test("open-pull-request runs each skill that pstack's playbooks ask of a pull request, in the part that asks for it, and names pstack's model rule only by its name", () => {
+  const text = read(openPullRequest);
+  const parts = partsOf(text);
+  const missing = skillsOfThePlaybooks.flatMap(({ part, names }) =>
+    names
+      .filter((name) => !(parts.get(part) ?? "").includes(name))
+      .map((name) => `${part}: ${name}`),
+  );
+
+  expect(missing).toEqual([]);
+  expect(text).not.toContain(modelRuleFile);
+});
+
 test("the review step of open-pull-request starts each reviewer from its rubric's path, so any agent can run it, and reviews the diff with review-solid2", () => {
   const step = reviewStep.exec(read(openPullRequest))?.[1] ?? "";
   const firstInstruction = /first instruction[^.`]* is to read and follow `([^`]+)`/g;
@@ -82,4 +144,29 @@ test("review-solid2 reviews the diff against the review checklist of the kit's s
       .split("\n")
       .some((line) => line.startsWith(reviewChecklist)),
   ).toBe(true);
+});
+
+const chartScript = /\bscripts\/(?:[\w.-]+\/)*[\w.-]*chart[\w.-]*\.ts\b/g;
+
+function projectSkillDocuments(): { path: string; text: string }[] {
+  const outside = new Set(outsideSkills().map(({ name }) => name));
+  return readdirSync(join(repositoryRoot, sharedSkills), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && !outside.has(entry.name))
+    .flatMap(({ name }) => skillDocuments(join(repositoryRoot, sharedSkills, name)));
+}
+
+test("no skill but open-pull-request names a script that charts a model, so its Statechart step is the one place that says how", () => {
+  const documents = projectSkillDocuments();
+  const named = documents
+    .filter(({ path }) => path !== openPullRequest)
+    .flatMap(({ path, text }) =>
+      [...new Set(text.match(chartScript))].map(
+        (script) =>
+          `${path} names ${script}. Say only that pstack's statechart skill reads the result, and leave how a model is charted to the Statechart step of ${openPullRequest}.`,
+      ),
+    );
+
+  expect(documents.map(({ path }) => path)).toContain(openPullRequest);
+  expect(read(openPullRequest).match(chartScript)).not.toBeNull();
+  expect(named).toEqual([]);
 });

@@ -3,13 +3,14 @@ import {
   existsSync,
   globSync,
   lstatSync,
+  mkdirSync,
   readdirSync,
   readFileSync,
   readlinkSync,
   statSync,
   writeFileSync,
 } from "node:fs";
-import { basename, join, matchesGlob } from "node:path";
+import { basename, dirname, join, matchesGlob } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { engineNames } from "#/scripts/browser-engines.mjs";
 import { frontMatterOf, outsideSkills } from "#/scripts/package-skills.ts";
@@ -27,7 +28,17 @@ import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { exportsOf, parse } from "#/scripts/syntax.ts";
 import { seedVariable } from "#/tests/support/property-seed.ts";
 import { isModelFile, modelFilePatterns } from "#/scripts/formal-verification.ts";
-import { formalSkillPrefix, verificationSkillPrefix } from "#/scripts/verification-skills.ts";
+import {
+  buildOutputs,
+  confirmedCommit,
+  coveredCodeHeader,
+  formalSkillPrefix,
+  ignoredByGit,
+  namedPathIsThere,
+  skillDocuments,
+  verificationSkillKind,
+  verificationSkillPrefix,
+} from "#/scripts/verification-skills.ts";
 import { tlaTsRunsOf } from "#/tests/support/formal-verification.ts";
 import { commandsOf, mutationEntriesOf } from "#/tests/support/skill-commands.ts";
 import { nodeTestFiles } from "#/tests/support/project-setups.ts";
@@ -38,7 +49,6 @@ const agentsDirectory = join(repositoryRoot, ".claude/agents");
 const verifyWithPrivateTerms =
   /- run: vp run verify\n\s+env:\n\s+SOLIX_PRIVATE_TERMS: \$\{\{ secrets\.SOLIX_PRIVATE_TERMS \}\}$/m;
 const notOneSpaceAtACellBorder = / {2,}\||\| {2,}|\S\||\|\S/;
-const confirmedCommit = /Last confirmed against commit `([0-9a-f]{7,40})`/;
 const diffPathList = /Run `git diff [0-9a-f]{7,40} -- ([^`]+)`/;
 const backticked = /`([^`]+)`/g;
 const checkoutSteps = /- uses: actions\/checkout@/g;
@@ -65,6 +75,10 @@ function skillText(name: string): string {
   const file = join(skillsDirectory, name, "SKILL.md");
   return existsSync(file) ? readFileSync(file, "utf8") : "";
 }
+
+const checkSkillNames = skillNames.filter((name) =>
+  ["check", "formal"].includes(verificationSkillKind(join(skillsDirectory, name)) ?? ""),
+);
 
 function copiedOutsideSkills(): string[] {
   return outsideSkills()
@@ -160,13 +174,59 @@ test("a path a skill or a rule names is checked when it starts with a folder git
   ]);
 });
 
-test("every path a project-owned skill names in backticks under a folder git tracks at the top of the repository exists, so a step cannot name a file that moved or is gone", () => {
+test("a path under a folder git ignores counts as named only inside a build output the repository declares, so the check gives the same result before and after the build writes it", async () => {
+  const text = [
+    "`apps/site/dist` and `apps/site/dist/index.html`, which the build writes;",
+    "`apps/other/dist`, which no build declares; `apps/site/package.json`; `apps/site/gone.ts`.",
+  ].join("\n");
+  const outputs = [{ folder: "apps/site/dist", script: "build" }];
+  const tree = {
+    ".gitignore": "dist\n",
+    "apps/site/package.json": JSON.stringify({ scripts: { build: "vp build" } }),
+  };
+
+  await inTemporaryTree(tree, (root) => {
+    gitInScratchRepository(root, ["init", "-q"]);
+    gitInScratchRepository(root, ["add", "."]);
+    const missing = () => missingPathsOf(text, ["apps/"], namedPathIsThere(root, outputs));
+    const unbuilt = missing();
+    mkdirSync(join(root, "apps/site/dist"));
+    writeFileSync(join(root, "apps/site/dist/index.html"), "");
+    mkdirSync(join(root, "apps/other/dist"), { recursive: true });
+    const built = missing();
+
+    expect(unbuilt).toEqual(["apps/other/dist", "apps/site/gone.ts"]);
+    expect(built).toEqual(unbuilt);
+  });
+});
+
+test("every build output a skill may name is a folder git ignores, written by a script of the package.json beside it", () => {
+  const violations = buildOutputs.flatMap(({ folder, script }) => {
+    const manifest = join(dirname(folder), "package.json");
+    const scripts: unknown = Reflect.get(JSON.parse(read(manifest)), "scripts");
+    return [
+      ...(ignoredByGit(repositoryRoot, folder)
+        ? []
+        : [`${folder}: git does not ignore it, so it is no build output.`]),
+      ...(typeof scripts === "object" && scripts !== null && script in scripts
+        ? []
+        : [`${folder}: ${manifest} has no script ${script} that writes it.`]),
+    ];
+  });
+
+  expect(violations).toEqual([]);
+});
+
+test("every path a project-owned skill names in any of its documents in backticks under a folder git tracks at the top of the repository exists, or lies in a build output the repository declares, so a step cannot name a file that moved or is gone", () => {
   const copied = copiedOutsideSkills();
   const projectOwned = skillNames.filter((name) => !copied.includes(name));
   const topLevelFolders = trackedTopLevelFolders();
+  const isThere = namedPathIsThere(repositoryRoot, buildOutputs);
   const violations = projectOwned.flatMap((name) =>
-    missingPathsOf(skillText(name), topLevelFolders, existsInTheRepository).map(
-      (path) => `.agents/skills/${name}/SKILL.md: ${path} does not exist. Point at its new path.`,
+    skillDocuments(join(skillsDirectory, name)).flatMap(({ path: document, text }) =>
+      missingPathsOf(text, topLevelFolders, isThere).map(
+        (path) => `${document}: ${path} does not exist. Point at its new path.`,
+      ),
     ),
   );
 
@@ -181,7 +241,11 @@ test("every path under a folder git tracks at the top of the repository that the
     .split("\n")
     .filter((line) => line.startsWith("|"));
   const table = rows.join("\n");
-  const missing = missingPathsOf(table, trackedTopLevelFolders(), existsInTheRepository);
+  const missing = missingPathsOf(
+    table,
+    trackedTopLevelFolders(),
+    namedPathIsThere(repositoryRoot, buildOutputs),
+  );
   const violations = [
     ...missing
       .filter((path) => !pathsTheTableForbids.includes(path))
@@ -230,35 +294,33 @@ function exportedNamesOf(file: string): string[] {
   return [...functions, ...types, ...others];
 }
 
-test("every name a verification skill's covered-code cell gives after a source file and a colon is exported by that file, so a rename or a move cannot leave the table naming what is gone", () => {
-  const violations = skillNames
-    .filter((name) => name.startsWith(verificationSkillPrefix))
-    .flatMap((name) => {
-      const text = readFileSync(join(skillsDirectory, name, "SKILL.md"), "utf8");
-      const coveredCells = text
-        .split("\n")
-        .filter((line) => line.startsWith("| `"))
-        .map((line) => line.slice(2).split(" | ")[0]);
-      return coveredCells.flatMap((cell) => {
-        const starts = [...cell.matchAll(namedSource)];
-        return starts.flatMap((start, index) => {
-          const file = start[1];
-          if (!existsSync(join(repositoryRoot, file))) return [];
-          const segment = cell.slice(
-            (start.index ?? 0) + start[0].length,
-            starts[index + 1]?.index ?? cell.length,
+test("every name a check skill's covered-code cell gives after a source file and a colon is exported by that file, so a rename or a move cannot leave the table naming what is gone", () => {
+  const violations = checkSkillNames.flatMap((name) => {
+    const text = readFileSync(join(skillsDirectory, name, "SKILL.md"), "utf8");
+    const coveredCells = text
+      .split("\n")
+      .filter((line) => line.startsWith("| `"))
+      .map((line) => line.slice(2).split(" | ")[0]);
+    return coveredCells.flatMap((cell) => {
+      const starts = [...cell.matchAll(namedSource)];
+      return starts.flatMap((start, index) => {
+        const file = start[1];
+        if (!existsSync(join(repositoryRoot, file))) return [];
+        const segment = cell.slice(
+          (start.index ?? 0) + start[0].length,
+          starts[index + 1]?.index ?? cell.length,
+        );
+        const exported = exportedNamesOf(file);
+        return [...segment.matchAll(backticked)]
+          .map(([, named]) => named)
+          .filter((named) => identifier.test(named) && !exported.includes(named))
+          .map(
+            (named) =>
+              `.agents/skills/${name}/SKILL.md: the covered-code cell names ${named} after ${file}, which does not export it. Name the file that does, or drop the name.`,
           );
-          const exported = exportedNamesOf(file);
-          return [...segment.matchAll(backticked)]
-            .map(([, named]) => named)
-            .filter((named) => identifier.test(named) && !exported.includes(named))
-            .map(
-              (named) =>
-                `.agents/skills/${name}/SKILL.md: the covered-code cell names ${named} after ${file}, which does not export it. Name the file that does, or drop the name.`,
-            );
-        });
       });
     });
+  });
 
   expect(violations).toEqual([]);
 });
@@ -433,9 +495,8 @@ test.each([
   },
 );
 
-test("every verification skill says which commit it was last confirmed against", () => {
-  const violations = skillNames
-    .filter((name) => name.startsWith(verificationSkillPrefix))
+test("every check skill says which commit it was last confirmed against", () => {
+  const violations = checkSkillNames
     .filter(
       (name) =>
         !/Last confirmed against commit `[0-9a-f]{7,40}`/.test(
@@ -541,9 +602,9 @@ test(`a mutation entry of any name and list marker runs \`vp test <files>\`, the
   }
   const tracked = testFiles();
   expect(
-    skillNames
-      .filter((name) => name.startsWith(verificationSkillPrefix))
-      .flatMap((name) => mutationCommandProblems(name, skillText(name), tracked, read)),
+    checkSkillNames.flatMap((name) =>
+      mutationCommandProblems(name, skillText(name), tracked, read),
+    ),
   ).toEqual([]);
 });
 
@@ -560,8 +621,6 @@ test("a skill's command line splits at a separator written alone or glued to a w
     ["true"],
   ]);
 });
-
-const coveredCodeHeader = "Covered code";
 
 function coveredPathsOf(text: string): string[] {
   const rows = text.split("\n").map((line) => (line.startsWith("| ") ? line : undefined));
@@ -602,23 +661,21 @@ function filesUnder(path: string): string[] {
   );
 }
 
-test("every file a verification skill covers sits in one covered-code cell of its tables, so a change to it is described in one place", () => {
-  const violations = skillNames
-    .filter((name) => name.startsWith(verificationSkillPrefix))
-    .flatMap((name) => {
-      const cells = coveredCellsOf(skillText(name)).map((paths) => [
-        ...new Set(paths.flatMap(filesUnder)),
-      ]);
-      const files = [...new Set(cells.flat())];
-      return files.flatMap((file) => {
-        const holding = cells.flatMap((cell, index) => (cell.includes(file) ? [index + 1] : []));
-        return holding.length > 1
-          ? [
-              `.agents/skills/${name}/SKILL.md: ${file} sits in covered-code cells ${holding.join(" and ")}, counted down the tables. Describe it in one of them.`,
-            ]
-          : [];
-      });
+test("every file a check skill covers sits in one covered-code cell of its tables, so a change to it is described in one place", () => {
+  const violations = checkSkillNames.flatMap((name) => {
+    const cells = coveredCellsOf(skillText(name)).map((paths) => [
+      ...new Set(paths.flatMap(filesUnder)),
+    ]);
+    const files = [...new Set(cells.flat())];
+    return files.flatMap((file) => {
+      const holding = cells.flatMap((cell, index) => (cell.includes(file) ? [index + 1] : []));
+      return holding.length > 1
+        ? [
+            `.agents/skills/${name}/SKILL.md: ${file} sits in covered-code cells ${holding.join(" and ")}, counted down the tables. Describe it in one of them.`,
+          ]
+        : [];
     });
+  });
 
   expect(violations).toEqual([]);
 });
@@ -627,29 +684,27 @@ function covers(listed: string, path: string): boolean {
   return path === listed || path.startsWith(`${listed}/`);
 }
 
-test("every path a verification skill tells you to diff is in its covered-code table, and every path in the table is in the diff", () => {
-  const violations = skillNames
-    .filter((name) => name.startsWith(verificationSkillPrefix))
-    .flatMap((name) => {
-      const text = skillText(name);
-      const listed = diffPathList.exec(text)?.[1]?.split(" ") ?? [];
-      if (listed.length === 0) return [];
-      const covered = coveredPathsOf(text);
-      return [
-        ...covered
-          .filter((path) => !listed.some((entry) => covers(entry, path)))
-          .map(
-            (path) =>
-              `.agents/skills/${name}/SKILL.md: the table covers ${path}, which the git diff command leaves out.`,
-          ),
-        ...listed
-          .filter((entry) => !covered.some((path) => covers(entry, path)))
-          .map(
-            (entry) =>
-              `.agents/skills/${name}/SKILL.md: the git diff command names ${entry}, which no row of the table covers.`,
-          ),
-      ];
-    });
+test("every path a check skill tells you to diff is in its covered-code table, and every path in the table is in the diff", () => {
+  const violations = checkSkillNames.flatMap((name) => {
+    const text = skillText(name);
+    const listed = diffPathList.exec(text)?.[1]?.split(" ") ?? [];
+    if (listed.length === 0) return [];
+    const covered = coveredPathsOf(text);
+    return [
+      ...covered
+        .filter((path) => !listed.some((entry) => covers(entry, path)))
+        .map(
+          (path) =>
+            `.agents/skills/${name}/SKILL.md: the table covers ${path}, which the git diff command leaves out.`,
+        ),
+      ...listed
+        .filter((entry) => !covered.some((path) => covers(entry, path)))
+        .map(
+          (entry) =>
+            `.agents/skills/${name}/SKILL.md: the git diff command names ${entry}, which no row of the table covers.`,
+        ),
+    ];
+  });
 
   expect(violations).toEqual([]);
 });
@@ -695,20 +750,18 @@ test("while a merge is being committed, a commit that HEAD or the merged commit 
   });
 });
 
-test("every verification skill was last confirmed against a commit that HEAD contains, or, while a merge is being committed, that the merged commit contains, and CI checks out the history to tell", () => {
-  const violations = skillNames
-    .filter((name) => name.startsWith(verificationSkillPrefix))
-    .flatMap((name) => {
-      const commit = confirmedCommit.exec(skillText(name))?.[1];
-      if (commit === undefined) return [];
-      const ancestry = ancestryOf(commit);
-      if (ancestry === "ancestor") return [];
-      return [
-        ancestry === "unknown"
-          ? `.agents/skills/${name}/SKILL.md: it was last confirmed against ${commit}, which this clone does not hold. Name a commit of this branch.`
-          : `.agents/skills/${name}/SKILL.md: it was last confirmed against ${commit}, which neither HEAD nor, during a merge, the merged commit contains. Confirm the skill against a commit of this branch and name that one.`,
-      ];
-    });
+test("every check skill was last confirmed against a commit that HEAD contains, or, while a merge is being committed, that the merged commit contains, and CI checks out the history to tell", () => {
+  const violations = checkSkillNames.flatMap((name) => {
+    const commit = confirmedCommit.exec(skillText(name))?.[1];
+    if (commit === undefined) return [];
+    const ancestry = ancestryOf(commit);
+    if (ancestry === "ancestor") return [];
+    return [
+      ancestry === "unknown"
+        ? `.agents/skills/${name}/SKILL.md: it was last confirmed against ${commit}, which this clone does not hold. Name a commit of this branch.`
+        : `.agents/skills/${name}/SKILL.md: it was last confirmed against ${commit}, which neither HEAD nor, during a merge, the merged commit contains. Confirm the skill against a commit of this branch and name that one.`,
+    ];
+  });
   const shallow = workflowFiles
     .filter((file) => {
       const text = read(file);
@@ -730,12 +783,14 @@ test("no project-owned skill copies a version from the catalog", () => {
   const violations = skillNames
     .filter((name) => !copied.includes(name))
     .flatMap((name) =>
-      versions
-        .filter(([, version]) => skillText(name).includes(version))
-        .map(
-          ([dependency, version]) =>
-            `.agents/skills/${name}/SKILL.md: it copies ${version}, the version of ${dependency}. Point at the catalog in ${workspaceFile} instead, so an upgrade changes one line.`,
-        ),
+      skillDocuments(join(skillsDirectory, name)).flatMap(({ path, text }) =>
+        versions
+          .filter(([, version]) => text.includes(version))
+          .map(
+            ([dependency, version]) =>
+              `${path}: it copies ${version}, the version of ${dependency}. Point at the catalog in ${workspaceFile} instead, so an upgrade changes one line.`,
+          ),
+      ),
     );
 
   expect(versions.length).toBeGreaterThan(0);

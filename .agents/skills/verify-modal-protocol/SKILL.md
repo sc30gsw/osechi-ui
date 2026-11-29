@@ -13,6 +13,8 @@ The model has two facts, open and the typed text. Opening is only possible while
 
 ## The harm when it breaks
 
+The modal and the app disagree about whether the modal is open.
+
 The page is usable under a modal, or stays unusable after it closed. The app thinks the modal is open while it is shut, so the next press of Open does nothing. A press inside the dialog dismisses it and loses the user's input.
 
 ## Does your change touch it?
@@ -30,7 +32,7 @@ It does if it edits any of these:
 | `vite.config.ts` | It sets the test include globs, the global setup and the node project's setup files. |
 | `playwright`, `solid-js`, `@solidjs/signals`, `@solidjs/web`, `@solidjs/compiler`, `@solidjs/vite-plugin` and `fast-check` in the catalog in `pnpm-workspace.yaml` | At the versions the catalog pins. |
 
-Last confirmed against commit `f62b116`. Run `git diff f62b116 -- packages/core apps/playground tests/support scripts/browser-engines.mjs vite.config.ts pnpm-workspace.yaml`. If it shows changes to the covered code, read them against the table before you trust a pass. Move the commit forward only after you have confirmed that the table and the check still describe the code at the new commit.
+Last confirmed against commit `168bdf0`. Run `git diff 168bdf0 -- packages/core apps/playground tests/support scripts/browser-engines.mjs vite.config.ts pnpm-workspace.yaml`. If it shows changes to the covered code, read them against the table before you trust a pass. Move the commit forward only after you have confirmed that the table and the check still describe the code at the new commit.
 
 ## Run it
 
@@ -59,6 +61,7 @@ No model checker runs on a Solid component, so this is not a proof. The test use
 - Focus returning to the button that opened the dialog. Safari does not focus a button on press, so the check does not require it.
 - Whether the fallback runs in Safari. The fallback test removes the native feature in whichever engine runs it. Only a run on `webkit` shows that Safari takes the fallback path.
 - What the dialog looks like. `apps/storybook/src/Modal.stories.tsx` shows it to a person, and no check compares its look until Storybook's screenshot comparisons land.
+- The journey a user takes through it on the served page, which `verify-playground` drives in `.agents/skills/verify-playground/features/modal.md`.
 
 ## Reading a failure
 

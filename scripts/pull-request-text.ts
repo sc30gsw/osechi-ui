@@ -2,7 +2,12 @@ import { matchesGlob } from "node:path";
 import { isFormalVerificationFile, isModelFile } from "#/scripts/formal-verification.ts";
 import { verificationSkillPrefix } from "#/scripts/verification-skills.ts";
 import type { ChangedLines } from "#/scripts/git.ts";
-import { type FencedBlock, type Markdown, parseMarkdown } from "#/scripts/markdown.ts";
+import {
+  type FencedBlock,
+  type Markdown,
+  parseMarkdown,
+  type Section,
+} from "#/scripts/markdown.ts";
 
 export type PullRequestText = { title: string; body: string };
 export type PullRequestCommit = {
@@ -33,6 +38,7 @@ export const reviewLines = {
   Thermos: "- Thermos: no Medium or higher at ",
 } as const;
 const filesAfterReview = `.agents/skills/${verificationSkillPrefix}*/SKILL.md`;
+export const breakLine = "- Still breaks: ";
 export const footer = "🤖 Generated with [Claude Code](https://claude.com/claude-code)";
 
 type SectionName = (typeof sectionOrder)[number];
@@ -49,6 +55,9 @@ const directiveStart = /^\s*%%\{/;
 const directiveEnd = /\}%%\s*$/;
 const diagramType =
   /^\s*(stateDiagram(-v2)?|flowchart|graph|sequenceDiagram|classDiagram|erDiagram|journey|gantt|pie|mindmap|timeline)\b/;
+const breakMark = /^\s*class \S+ (?:breaks|mayBreak|bugPath|repeats)\s*$/;
+const breakLegend =
+  /^\s*lg\d+: (?:Breaks (.+?)(?: in some cases)?|Path to the (.+?) bug|Repeats forever, so (.+?) breaks)\s*$/;
 
 function knownSection(heading: string): heading is SectionName {
   return sectionOrder.some((section) => section === heading);
@@ -209,6 +218,37 @@ function reviewProblems(markdown: Markdown, changes: PullRequestChanges | undefi
   });
 }
 
+function marksABreak({ lines }: FencedBlock): boolean {
+  return lines.some((line) => breakMark.test(line));
+}
+
+function rulesNamedIn({ lines }: FencedBlock): string[] {
+  return lines.flatMap((line) => {
+    const named = breakLegend.exec(line);
+    return named === null ? [] : (named[1] ?? named[2] ?? named[3]).split(" or ");
+  });
+}
+
+function breakProblems(markdown: Markdown, verification: Section | undefined): string[] {
+  const broken = markdown.blocks.filter((block) => isChart(block) && marksABreak(block));
+  const breakLines = (verification?.prose ?? []).filter((line) => line.startsWith(breakLine));
+  const unstated = [...new Set(broken.flatMap(rulesNamedIn))].filter(
+    (rule) => !breakLines.some((line) => line.includes(`\`${rule}\``)),
+  );
+  const unnamed = broken.some((block) => rulesNamedIn(block).length === 0);
+  return [
+    ...unstated.map(
+      (rule) =>
+        `A chart in the body marks where ${rule} breaks, but ## Verification has no line that starts "${breakLine}" and names \`${rule}\`. Fix the rule, or write that line with the reader's sentence for it, the path as the report numbers it, and why it remains.`,
+    ),
+    ...(unnamed && breakLines.length === 0
+      ? [
+          `A chart in the body marks where a rule breaks, but ## Verification has no line that starts "${breakLine}". Fix the rule, or write that line with the rule, the reader's sentence for it, the path as the report numbers it, and why it remains.`,
+        ]
+      : []),
+  ];
+}
+
 function chartProblems(markdown: Markdown, changes: PullRequestChanges | undefined): string[] {
   const formal = (changes?.files ?? []).filter(isFormalVerificationFile);
   if (formal.length === 0) return [];
@@ -252,6 +292,7 @@ export function problemsOf(
     ...sectionProblems(markdown),
     ...lengthProblems(markdown),
     ...reviewProblems(markdown, changes),
+    ...breakProblems(markdown, verificationOf(markdown)),
     ...chartProblems(markdown, changes),
     ...footerProblems(markdown),
   ];

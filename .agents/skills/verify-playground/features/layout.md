@@ -1,0 +1,38 @@
+# Layout
+
+The layout sections show `Box` and the layout components with their style props, at widths below and from the `md` breakpoint, with scripts on and off.
+
+## Sub-features
+
+- `layout-style-props` ranks a component default below a style prop, a consumer class and a consumer style, lets a longhand beat its shorthand, inherits nothing, and switches at `md`.
+- `layout-space` keeps the height and width a `Space` is given as its minimum, unless `mih` or `miw` replaces it.
+- `layout-center` puts its content in its middle, and an inline `Center` is an inline flex container.
+- `layout-stack` lays its children out in a column with the `md` gap, or the gap and alignment it is given.
+- `layout-group` lays its children out in a wrapping row, and with `grow` gives each an equal share.
+- `layout-flex` sets each flexbox property it is given, switches the responsive ones at `md`, and renders the element `component` names.
+- `layout-container` centres its content up to its size, takes the whole width when fluid, and with the grid strategy puts its children in a middle column.
+- `layout-simple-grid` takes the columns and spacing its breakpoints name, or with container queries the columns its container's width names.
+- `layout-grid` gives each column the share of its row that `span` names, after an offset and in the order given.
+- `layout-grid-stream` holds the place of the Grid section's last column while the server still streams it, so the section is as tall before the column arrives as after, and nothing below it moves.
+
+## How to get to it (user POV)
+
+- Read the sections `Style props`, `Space`, `Center`, `Stack`, `Group`, `Flex`, with the list `Flex list`, `Container`, `Simple grid` and `Grid`.
+- Widen the page from one pixel below `md` to `md`.
+
+## Driving it with the playground's tests
+
+Preconditions:
+
+- The Doctor in `../SKILL.md` passes.
+
+- **Style props.** Open the page at each width with scripts on and off. `apps/playground/tests/box.test.ts` drives "with scripts %s, ranks component default < style prop < consumer class < consumer style, lets a longhand beat its shorthand, inherits nothing, and switches at md".
+- **Each layout component.** `apps/playground/tests/layout.test.ts` drives one check per component at each width with scripts on and off, from "a Space keeps the height and width it is given as its minimum" through "a Grid gives each column the share of its row that span names".
+- **Streamed column.** Open the page with scripts off, where the fallback stays, and with scripts on, once the column has arrived. `apps/playground/tests/layout.test.ts` drives "the Grid section is as tall while its last streamed column is still on its way, as the page shows it with scripts off, as once the column has arrived, so nothing below it moves".
+- **Breakpoints.** `apps/playground/tests/layout.test.ts` drives "past the lg breakpoint, a Space's mih or miw from md still holds over its h or w" and "a page widened from one pixel below md to md passes the Box's checks and every layout check at md".
+- **Container queries.** `apps/playground/tests/layer-order.test.ts` drives "a column a container query gives 6 of 12 takes about half its row, so the query's rule outranks the column's own default".
+
+## Gotchas
+
+- Breakpoint widths come from the table, so the page is widened from one pixel below `md`.
+- `verify-library-stylesheet` holds the cascade of generated style definitions beyond the props the sections give.

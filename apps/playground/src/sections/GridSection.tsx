@@ -81,7 +81,9 @@ export function GridSection() {
       <Box w={480} mt="md">
         <Grid type="container" breakpoints={containerBreakpoints}>
           <Grid.Col span={{ base: 12, md: 6 }}>Before a streamed column</Grid.Col>
-          <Loading fallback="Waiting for the last streamed half">
+          <Loading
+            fallback={<Grid.Col span={{ base: 12, md: 6 }}>Waiting for the last half</Grid.Col>}
+          >
             <LateStreamedColumn />
           </Loading>
         </Grid>

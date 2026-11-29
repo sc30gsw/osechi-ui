@@ -18,7 +18,7 @@ vp test <files>
 1. `tests/support/build-packages.ts` runs `vp run -r build` with `NODE_ENV=production` before any project's global setup.
 2. `tests/support/global-setup.ts` starts `node dist/server/node.js` in `apps/playground` through `startServer` in `tests/support/server-process.ts`. It runs under `tests/support/server-supervisor.ts`, with `PORT=0` and `HOST=127.0.0.1`, and gives its address to the tests as `playgroundUrl`.
 3. The server is up when `startServer` has read the `http://127.0.0.1:<port>` address the server printed and that address answers, within 20 s.
-4. A page is usable, not merely answering, when `opened` in `apps/playground/tests/support/opening.ts` sees `data-hydrated` on `<html>` within `hydrationTimeout`, 10 s. Otherwise it fails with `the page did not become ready` and what the page said.
+4. A page is usable, not merely answering, when `opened` in `apps/playground/tests/support/opening.ts` sees `data-hydrated` on `<html>` and the document has finished arriving, both within `hydrationTimeout`, 10 s. It waits for the document because a part the server streams after the mark could move the page under a click. Otherwise it fails with `the page did not become ready` and what the page said.
 5. Teardown happens on its own. The supervisor stops the server's process group when the run ends, however it ends, and kills the group 5 s after SIGTERM.
 
 `apps/playground/tests/dev-diagnostics.test.ts` starts the development server with `vp dev --force` on `viteOnAFreePort` and `NODE_ENV=development`. `apps/stylex-consumer/tests/stylex-consumer.test.ts` starts the StyleX consumer with `vp preview` on `viteOnAFreePort`. Both start through `serveApp` in `tests/support/served-app.ts`, under the same supervisor.

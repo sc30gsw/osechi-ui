@@ -230,15 +230,23 @@ const rootEntries: Entry[] = [
     status: "holds",
   },
   {
-    says: 'with no component the root has type="button", and as component="a" none',
+    says: 'with no component the root has type="button"',
     about: "prop component",
     fixture: button(),
-    assert: ({ root, container, update }) => {
+    assert: ({ root }) => {
       expect(root.getAttribute("type"), "type").toBe("button");
-      update({ component: "a" });
-      expect(container.querySelector("a")?.hasAttribute("type"), "type of a link").toBe(false);
     },
     status: { until: "Button 1", fails: "type: expected null to be 'button'" },
+  },
+  {
+    says: 'as component="a" the root is a link and carries no type',
+    about: "prop component",
+    fixture: unbuiltButton({ component: "a" }),
+    assert: ({ root }) => {
+      expect(root.localName, "the root").toBe("a");
+      expect(root.hasAttribute("type"), "type of a link").toBe(false);
+    },
+    status: "holds",
   },
   {
     says: 'with no variant the root has data-variant="filled"',

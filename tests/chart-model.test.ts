@@ -1,12 +1,26 @@
 import { spawnSync } from "node:child_process";
-import { accessSync, constants, globSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  accessSync,
+  chmodSync,
+  constants,
+  globSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { expect, test } from "vite-plus/test";
-import { besideModel, type ChartSetup, checkAndWriteChartFiles } from "#/scripts/formal/chart.ts";
+import {
+  besideModel,
+  type ChartSetup,
+  checkAndWriteChartFiles,
+  shimLineOf,
+} from "#/scripts/formal/chart.ts";
 import { tlaTsCli } from "#/scripts/formal/paths.ts";
 import { checkCompiled, compileModel } from "#/scripts/formal/run.ts";
 import { withoutCdata } from "#/scripts/formal/tla-ts-java.ts";
+import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 const counterWith = (rule: string) =>
@@ -80,6 +94,19 @@ test("the shim runs tla-ts with the arguments it is given, each kept whole", asy
       "it's",
       "",
     ]);
+  });
+});
+
+test("the shim's line runs a node and a script whose paths hold a space and a quote", async () => {
+  const folder = "a b'c";
+  await inTemporaryTree({ [`${folder}/node`]: "#!/bin/sh\nprintf '%s\\n' \"$@\"\n" }, (root) => {
+    const node = join(root, folder, "node");
+    const script = join(root, folder, "tla-ts-java.ts");
+    chmodSync(node, 0o755);
+    const ran = run("sh", ["-c", shimLineOf(node, script), "shim", "two words", "it's"], root);
+
+    expect(ran.stderr).toBe("");
+    expect(ran.stdout.split("\n")).toEqual([script, "two words", "it's", ""]);
   });
 });
 

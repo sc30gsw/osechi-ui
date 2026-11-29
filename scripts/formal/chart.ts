@@ -55,6 +55,10 @@ function shellWord(text: string): string {
   return `'${text.replaceAll("'", "'\\''")}'`;
 }
 
+export function shimLineOf(node: string, script: string): string {
+  return `exec ${shellWord(node)} ${shellWord(script)} "$@"`;
+}
+
 export async function checkAndWriteChartFiles(
   model: string,
   setup: ChartSetup,
@@ -90,10 +94,7 @@ export async function checkAndWriteChartFiles(
   writeFileSync(join(folder, `${module}.tla`), spec);
   writeFileSync(files.spec, chartSpec);
   writeFileSync(files.config, chartConfig);
-  writeFileSync(
-    files.shim,
-    `#!/bin/sh\nexec ${shellWord(process.execPath)} ${shellWord(shimScript)} "$@"\n`,
-  );
+  writeFileSync(files.shim, `#!/bin/sh\n${shimLineOf(process.execPath, shimScript)}\n`);
   chmodSync(files.shim, 0o755);
   return files;
 }

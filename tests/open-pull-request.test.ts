@@ -1,10 +1,10 @@
-import { readFileSync } from "node:fs";
+import { globSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { sharedSkills } from "#/scripts/agent-kit.ts";
 import { modelFilePatterns } from "#/scripts/formal-verification.ts";
 import { formalSkillPrefix } from "#/scripts/verification-skills.ts";
-import { kitSkills } from "#/scripts/package-skills.ts";
+import { kitSkills, outsideSkills } from "#/scripts/package-skills.ts";
 import { lineLimit } from "#/scripts/pull-request-text.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
@@ -144,4 +144,34 @@ test("review-solid2 reviews the diff against the review checklist of the kit's s
       .split("\n")
       .some((line) => line.startsWith(reviewChecklist)),
   ).toBe(true);
+});
+
+const chartScript = /\bscripts\/(?:[\w.-]+\/)*[\w.-]*chart[\w.-]*\.ts\b/g;
+
+function projectSkillDocuments(): { path: string; text: string }[] {
+  const outside = new Set(outsideSkills().map(({ name }) => name));
+  return readdirSync(join(repositoryRoot, sharedSkills), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && !outside.has(entry.name))
+    .flatMap(({ name }) =>
+      globSync("**/*.md", { cwd: join(repositoryRoot, sharedSkills, name) }).map((file) => {
+        const path = `${sharedSkills}/${name}/${file}`;
+        return { path, text: read(path) };
+      }),
+    );
+}
+
+test("no skill but open-pull-request names a script that charts a model, so its Statechart step is the one place that says how", () => {
+  const documents = projectSkillDocuments();
+  const named = documents
+    .filter(({ path }) => path !== openPullRequest)
+    .flatMap(({ path, text }) =>
+      [...new Set(text.match(chartScript))].map(
+        (script) =>
+          `${path} names ${script}. Say only that pstack's statechart skill reads the result, and leave how a model is charted to the Statechart step of ${openPullRequest}.`,
+      ),
+    );
+
+  expect(documents.map(({ path }) => path)).toContain(openPullRequest);
+  expect(read(openPullRequest).match(chartScript)).not.toBeNull();
+  expect(named).toEqual([]);
 });

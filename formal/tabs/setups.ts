@@ -23,7 +23,7 @@ export function indexIn(names: readonly string[], name: string | null): number |
   return index;
 }
 
-export function rovingConfigOf(setup: TabsSetup): RovingConfig {
+function rovingConfigOf(setup: TabsSetup): RovingConfig {
   return {
     size: setup.tabs.length,
     disabled: setup.tabs.flatMap(({ disabled }, index) => (disabled ? [index] : [])),

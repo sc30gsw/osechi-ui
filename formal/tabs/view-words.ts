@@ -17,10 +17,6 @@ export function tabWord(names: readonly string[], value: unknown, none: string):
   return named(names, value) ?? none;
 }
 
-export function listed(names: readonly string[]): string {
-  return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
-}
-
 export function disabledNamesOf(setup: TabsSetup): string[] {
   return setup.tabs.filter(({ disabled }) => disabled).map(({ name }) => name);
 }

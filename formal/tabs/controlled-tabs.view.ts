@@ -3,7 +3,8 @@ import {
   controlledSetupOf,
   tabNamesOf,
 } from "#/apps/playground/src/sections/tabs-setups.ts";
-import { isUndefined, listed, tabWord } from "#/formal/tabs/view-words.ts";
+import { isUndefined, tabWord } from "#/formal/tabs/view-words.ts";
+import { listed } from "#/scripts/repository.ts";
 
 const names = tabNamesOf(controlled);
 const { follows, refused } = controlledSetupOf(controlled);

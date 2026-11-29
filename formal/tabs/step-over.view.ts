@@ -1,5 +1,6 @@
 import { account, setupOf, tabNamesOf } from "#/apps/playground/src/sections/tabs-setups.ts";
-import { disabledNamesOf, isNull, listed, tabWord } from "#/formal/tabs/view-words.ts";
+import { disabledNamesOf, isNull, tabWord } from "#/formal/tabs/view-words.ts";
+import { listed } from "#/scripts/repository.ts";
 
 const names = tabNamesOf(account);
 const tab = (value: unknown) => tabWord(names, value, "no tab");

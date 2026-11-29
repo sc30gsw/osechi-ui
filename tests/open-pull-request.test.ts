@@ -61,6 +61,67 @@ test("open-pull-request has its eight steps in order, with the verification skil
   expect(text).not.toMatch(new RegExp(`\\b${lineLimit}\\b`));
 });
 
+const introduction = "Open a pull request";
+const skillsOfThePlaybooks = [
+  {
+    part: introduction,
+    names: [
+      "pstack `poteto-mode`",
+      "`pstack/skills/poteto-mode/playbooks/opening-a-pr.md`",
+      "pstack `architect` before its first code commit",
+      "`cursor-team-kit/skills/deslop/SKILL.md`",
+      "pstack `setup-pstack`",
+    ],
+  },
+  { part: "Each commit", names: ["`/deslop`", "pstack `technical-writing`", "pstack `unslop`"] },
+  { part: "2. Correct", names: ["pstack `correct`", "in a commit of its own"] },
+  { part: "4. No comments", names: ["pstack `no-comments`", "beside the `/deslop` pass"] },
+  {
+    part: "7. Open it",
+    names: [
+      "pstack `technical-writing`",
+      "pstack `unslop`",
+      "pstack `blast-radius`",
+      "`## Blast Radius`",
+    ],
+  },
+  {
+    part: "8. Reflect",
+    names: [
+      "pstack `reflect`",
+      "Accepted, Rejected and Backlog",
+      "edit no skill before they approve",
+    ],
+  },
+  {
+    part: "What this skill does not cover",
+    names: ["`pstack/skills/poteto-mode/playbooks/babysit.md`"],
+  },
+];
+const modelRuleFile = "pstack-models";
+
+function partsOf(text: string): Map<string, string> {
+  return new Map(
+    text
+      .split(/^#{1,2} /m)
+      .slice(1)
+      .map((part) => [part.slice(0, part.indexOf("\n")), part]),
+  );
+}
+
+test("open-pull-request runs each skill that pstack's playbooks ask of a pull request, in the part that asks for it, and names pstack's model rule only by its name", () => {
+  const text = read(openPullRequest);
+  const parts = partsOf(text);
+  const missing = skillsOfThePlaybooks.flatMap(({ part, names }) =>
+    names
+      .filter((name) => !(parts.get(part) ?? "").includes(name))
+      .map((name) => `${part}: ${name}`),
+  );
+
+  expect(missing).toEqual([]);
+  expect(text).not.toContain(modelRuleFile);
+});
+
 test("the review step of open-pull-request starts each reviewer from its rubric's path, so any agent can run it, and reviews the diff with review-solid2", () => {
   const step = reviewStep.exec(read(openPullRequest))?.[1] ?? "";
   const firstInstruction = /first instruction[^.`]* is to read and follow `([^`]+)`/g;

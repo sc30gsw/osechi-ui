@@ -5,9 +5,15 @@ description: The steps every pull request in this repository goes through, in or
 
 # Open a pull request
 
-Run the steps in order. Batch the fixes a step finds into as few commits as you can, then go back to step 1 once for the batch.
+Work starts in pstack `poteto-mode`, with the playbook in `pstack/skills/poteto-mode/playbooks` for its kind. Every playbook ends with `pstack/skills/poteto-mode/playbooks/opening-a-pr.md`. This skill adds the repository's steps to that playbook and does not replace it. The design comes before the code. A feature runs pstack `architect` before its first code commit, and so does a refactor or a fix whose change crosses a function boundary, as `feature.md`, `refactoring.md` and `bug-fix.md` in those playbooks say. Work in a git worktree off the base branch, and keep unrelated work out of it.
 
-The pstack skills come from the pstack plugin that `.claude/settings.json` enables. Only a person can start them as commands, so read `pstack/skills/<name>/SKILL.md` and follow it, from the installed plugin or from a clone of `cursor/plugins`. When a skill starts an agent that `.claude/agents` does not hold, start a general-purpose agent whose first instruction is to read `pstack/agents/<agent>.md` from the same place and act as it. A session that cannot start agents asks the person who started it to run steps 4 and 5, and leaves their lines in the body unfilled.
+Run the steps in order. Batch the fixes a step finds into as few commits as its skill allows, then go back to step 1 once for the batch.
+
+The pstack skills come from the pstack plugin that `.claude/settings.json` enables. Only a person can start them as commands, so read `pstack/skills/<name>/SKILL.md` and follow it, from the installed plugin or from a clone of `cursor/plugins`. Read `/deslop` of `cursor-team-kit` the same way, as `cursor-team-kit/skills/deslop/SKILL.md` in a clone of `cursor/plugins`. Claude Code's manifest of that repository lists only `origin-apps` and `pstack`, so `.claude/settings.json` cannot enable `cursor-team-kit`. When a skill starts an agent that `.claude/agents` does not hold, start a general-purpose agent whose first instruction is to read `pstack/agents/<agent>.md` from the same place and act as it. Each agent the steps start runs on the model and the budget that pstack's model rule gives for its role. pstack `setup-pstack` writes that rule in the user's own configuration, never in this repository. A session that cannot start agents asks the person who started it to run steps 4 and 5, and leaves their lines in the body unfilled.
+
+## Each commit
+
+Before each commit, follow `/deslop` over the diff of the working tree against `origin/<base branch>`. Write the commit message by pstack `technical-writing`, then pass it through pstack `unslop`.
 
 ## 1. Verify
 
@@ -27,7 +33,7 @@ Fix every error it reports. CI's `fallow` job runs the same check on the pull re
 
 ## 2. Correct
 
-Follow pstack `correct` over this branch: its commits, its review findings and every correction the operator gave. A rule you add gets a row in `AGENTS.md` that names its check, and that check fails first on the mistake.
+Follow pstack `correct`. It reads the repository's recent commits and reverts, this branch's review findings, `AGENTS.md`, the skills in `.agents/skills`, the comments that explain a workaround, and every correction the operator gave. Fix each class it finds at the highest level that works, in a commit of its own, and prove that its check fails on a real past mistake. A rule you add or change gets a row in `AGENTS.md` that names its check. Drop a row once its mistake cannot happen. Report each class to the person who started you with its evidence, the level you picked, and why a higher level did not work.
 
 ## 3. Verification skills
 
@@ -39,7 +45,7 @@ Bring the skills that verify the changed code in line with it before anyone revi
 
 ## 4. No comments
 
-Follow pstack `no-comments` over `git diff origin/<base branch>...HEAD`. It starts `subagent_type: "comment-sicko"`, and it takes the place of the `/deslop` pass that pstack's opening-a-pr playbook asks for. After you fix its findings, start it again on the new commits, and repeat until a pass finds nothing to fix.
+Follow pstack `no-comments` over `git diff origin/<base branch>...HEAD`. It starts `subagent_type: "comment-sicko"`. It is a pass of its own, beside the `/deslop` pass before each commit. After you fix its findings, start it again on the new commits, and repeat until a pass finds nothing to fix.
 
 ## 5. Review
 
@@ -75,8 +81,10 @@ Once every rule holds, show that the check can still fail: break the code a rule
 ## 7. Open it
 
 - Stack the branch on the pull request it builds on and target that branch, or `main` when it builds on nothing unmerged.
-- Write the title by the title rule of `pstack/skills/poteto-mode/playbooks/opening-a-pr.md`, and the body as the one-minute briefing in the sections it names. `## Verification` holds the lines that `reviewLines` in `scripts/pull-request-text.ts` begins, the Thermos one with the counts of the findings judged fixed, follow-up or dismissed, any at Medium or higher that was moved or accepted among them, and the chart of each model from step 6.
-- Write both to a file and check it as CI will check the opened pull request, and fix what it reports:
+- Write the title by the title rule of `pstack/skills/poteto-mode/playbooks/opening-a-pr.md`, and the body as the one-minute briefing in the sections it names. Write both by pstack `technical-writing`, then pass them through pstack `unslop`.
+- Follow pstack `blast-radius` over the pull request, and write in `## Blast Radius` the one fact the change is safe because of, how far you proved it, and each risk it keeps. `## Scope` says what the change covers and leaves out, and holds no blast radius. The text check accepts `## Blast Radius` only between `## Tradeoffs` and `## Verification`, and does not require it, because the playbook drops an empty section.
+- `## Verification` holds the lines that `reviewLines` in `scripts/pull-request-text.ts` begins, the Thermos one with the counts of the findings judged fixed, follow-up or dismissed, any at Medium or higher that was moved or accepted among them, and the chart of each model from step 6.
+- Write the title and the body to a file and check it as CI will check the opened pull request, and fix what it reports:
 
   ```bash
   node scripts/check-pull-request-text.ts --file <file> --base <base branch>
@@ -86,8 +94,16 @@ Once every rule holds, show that the check can still fail: break the code a rule
 
 ## 8. Reflect
 
-After it opens, follow pstack `reflect` over the session. Each lesson the person who started you approves goes into the next pull request: an edit of a skill in `.agents/skills`, or a check through step 2 when one can hold it.
+After it opens, follow pstack `reflect` over the whole transcript of the session. Show the person who started you its Accepted, Rejected and Backlog lists, with the destination of each edit, and edit no skill before they approve.
+
+- An accepted edit of a skill in `.agents/skills` changes that skill.
+- An accepted edit of a plugin's skill changes a copy, never the installed plugin. Copy the skill folder to `~/.claude/skills/<skill>`, or to `.agents/skills/<skill>` with its link in `.claude/skills` when the repository is to keep it.
+- A Backlog item becomes a check through step 2.
+
+Reflect opens no pull request and pushes nothing. Its edits and checks go into the next pull request.
 
 ## What this skill does not cover
+
+Watching the pull request. Opening it starts no babysit. When the person who started you asks you to watch it, follow `pstack/skills/poteto-mode/playbooks/babysit.md`.
 
 Merging. A person merges, with a merge commit: a squash leaves out the commits the verification skills were confirmed against.

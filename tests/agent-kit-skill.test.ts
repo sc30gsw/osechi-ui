@@ -119,6 +119,44 @@ test(`${settingsFile} holds only the plugins, their marketplaces and the environ
   expect(settings.extraKnownMarketplaces).toEqual(marketplaces);
 });
 
+type Settings = {
+  enabledPlugins: Record<string, boolean>;
+  extraKnownMarketplaces: Record<string, { source: { repo: string } }>;
+};
+type LockedSkill = { source: string; skillPath: string };
+
+const skillsLockFile = "skills-lock.json";
+const pluginSkillFolder = /^([^/]+)\/skills\//;
+
+function enabledPluginHolding(skill: LockedSkill, settings: Settings): string | undefined {
+  return Object.keys(settings.enabledPlugins)
+    .filter((id) => settings.enabledPlugins[id])
+    .find((id) => {
+      const [plugin, marketplace = ""] = id.split("@");
+      const folder = pluginSkillFolder.exec(skill.skillPath)?.[1];
+      return (
+        settings.extraKnownMarketplaces[marketplace]?.source.repo === skill.source &&
+        (folder === undefined || folder === plugin)
+      );
+    });
+}
+
+test(`${skillsLockFile} vendors no skill of a plugin that ${settingsFile} enables, so each runs from its plugin and loads once`, () => {
+  const settings: Settings = JSON.parse(read(settingsFile));
+  const lock: { skills: Record<string, LockedSkill> } = JSON.parse(read(skillsLockFile));
+  const vendored = Object.entries(lock.skills).flatMap(([name, skill]) => {
+    const plugin = enabledPluginHolding(skill, settings);
+    return plugin === undefined
+      ? []
+      : [
+          `${skillsLockFile}: ${name} comes from ${skill.source}, whose plugin ${plugin} ${settingsFile} enables. Remove it from ${skillsLockFile} and ${sharedSkills}, and read the plugin's own skill by name, as open-pull-request says.`,
+        ];
+  });
+
+  expect(Object.keys(lock.skills).length).toBeGreaterThan(0);
+  expect(vendored).toEqual([]);
+});
+
 test(`${workspaceFile} approves neither skill of solid-js's that the kit's solid-2 skill replaces`, () => {
   const replaced = approvedSkills()
     .filter(({ pack, name }) =>

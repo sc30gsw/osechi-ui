@@ -445,6 +445,32 @@ describe("the text of a pull request", () => {
     },
   );
 
+  test("fails a chart that marks where a rule breaks in some cases until Verification names the rule", () => {
+    const changes = changesOf([skill]);
+    const somePaths = [
+      "```mermaid",
+      "stateDiagram-v2",
+      '  state "Legend" as legend {',
+      "    lg0: Breaks focusRestsOnAnEnabledTab in some cases",
+      "  }",
+      "  class lg0 mayBreak",
+      "  s0: no tab selected",
+      "  s1: Archive selected",
+      "  [*] --> s0",
+      "  s0 --> s1: you click Archive",
+      "  classDef mayBreak fill:#fff3e6,stroke:#e8730c,stroke-width:2.5px,color:#b85a06",
+      "  class s1 mayBreak",
+      "```",
+    ].join("\n");
+    const charted = inVerification(bodyWith(minimal), somePaths);
+    const stating = `${breakLine}\`focusRestsOnAnEnabledTab\`, left for the owner.`;
+
+    expect(problemsOf({ title, body: charted }, changes)).toEqual([
+      unstated("focusRestsOnAnEnabledTab"),
+    ]);
+    expect(problemsOf({ title, body: inVerification(charted, stating) }, changes)).toEqual([]);
+  });
+
   test("passes a chart that marks no break", () => {
     expect(
       problemsOf({ title, body: inVerification(bodyWith(minimal), chart) }, changesOf([skill])),

@@ -1,0 +1,65 @@
+---
+name: verify-storybook
+description: Drives the static build of the repository's Storybook, the one CI uploads for people to read, in Chromium, Firefox and WebKit. It drives the sidebar, a story's preview, and the Controls, Interactions and Accessibility panels. Use to prove a change people see in Storybook, and when a change touches a path that `features/README.md` lists.
+---
+
+# Verify the Storybook interface
+
+`apps/storybook` builds the Storybook that people read on each pull request, from the `storybook` artifact CI uploads. `features/README.md` maps each part of its interface that a reader uses to the test that drives it. Every story also runs as a test under the gates that `verify-story-contract` holds.
+
+## Launch
+
+Run the drive unattended, at the repository root:
+
+```bash
+vp test apps/storybook/tests/storybook-interface.test.ts
+```
+
+1. The root config builds the packages before any project's global setup.
+2. The test runs `vp run build-storybook` in `apps/storybook` under a telemetry collector, within 300 s. That writes `apps/storybook/dist`, which `staticStorybookDirectory` in `apps/storybook/tests/support/test-servers.ts` names.
+3. The build is ready when it exits 0 and its `index.json` lists stories.
+4. `serveDirectory` in `apps/storybook/tests/support/static-server.ts` serves the directory on a port the system gives.
+5. The test drives the interface in each engine twice: as it is, and with `requestIdleCallback` and `cancelIdleCallback` removed before the page loads.
+6. Teardown is the test's own `afterAll`, which closes the static server and the browsers.
+
+To look at the stories yourself, run `vp exec storybook dev --ci` in `apps/storybook`. `core.disableTelemetry` in `apps/storybook/.storybook/main.ts` keeps telemetry off there too.
+
+## Doctor
+
+Run this read-only check before the first drive and after any failed drive:
+
+```bash
+node --version
+node --input-type=module -e 'const { enginesToVerify } = await import("./scripts/browser-engines.mjs"); console.log(enginesToVerify().join(" "))'
+```
+
+Node must match `engines` in `package.json`. The second line prints the installed engines. With `CI` set and an engine missing, it throws with the install command. For a development server you started by hand, run `curl -sS -o /dev/null -w "%{http_code}\n" "$URL"` on the URL it printed, which must print `200`. A run of the stories projects alone builds nothing, so trust no build that you did not see the drive make.
+
+## Drive
+
+The drive is the interface test, which the repository already holds, so this skill adds no drive script. It reaches the interface through Storybook's own handles:
+
+- The entries `[data-item-id="<id>"]` in the sidebar, with ids from the build's `index.json`.
+- The frame `#storybook-preview-iframe` and its root `#storybook-root`.
+- The tabs named `Controls`, `Interactions` and `Accessibility`.
+- `#control-children` and `#control-variant` on the story `button--default`, and the preview root's `data-variant`.
+
+The drive reads values, never pixels. A reader's path that no test drives is a gap in the drive. Fix it as a test commit of its own, as step 3 of `open-pull-request` asks, and then name the new test in the feature file.
+
+## Evidence
+
+Run the drive with Vitest's JSON reporter beside the default one:
+
+```bash
+vp test apps/storybook/tests/storybook-interface.test.ts --reporter=default --reporter=json --outputFile.json="${TMPDIR:-/tmp}/solix-verify/verify-storybook/<run>/report.json"
+```
+
+The report records each test's name, its engine and interface block, its status and its failure message. The test also fails on any console error in the interface and on any request that reaches the telemetry collector. No evidence is an image. Keep the evidence outside the checkout, under `${TMPDIR:-/tmp}/solix-verify/verify-storybook/<run>/`. No cleanup touches it.
+
+## Cleanup
+
+The test closes its static server and its browsers. To confirm, run `pgrep -af "storybook"` and kill nothing by name. For a development server you started by hand, stop the process that you started. Leave `apps/storybook/dist` and the evidence directory alone.
+
+## Helpers
+
+The skill ships no script. A new drive uses `serveDirectory`, `collectTelemetry` and `inEveryEngine`.

@@ -3,7 +3,9 @@ import { basename } from "node:path";
 
 const byName = new Set(["pkill", "killall"]);
 const finders = new Set(["pgrep", "pidof"]);
+const reservedWords = ["if", "then", "else", "elif", "do", "while", "until", "!", "time", "{", "}"];
 const wrappers = new Set([
+  ...reservedWords,
   "sudo",
   "exec",
   "nohup",
@@ -11,11 +13,21 @@ const wrappers = new Set([
   "command",
   "nice",
   "setsid",
+  "timeout",
   "xargs",
-  "{",
-  "}",
 ]);
-const takesADuration = "timeout";
+const optionsWithAnArgument = new Set([
+  ..."-u -g -C -D -h -p -R -r -t -T -U".split(" ").map((option) => `sudo ${option}`),
+  "exec -a",
+  "env -u",
+  "env -C",
+  "nice -n",
+  "timeout -s",
+  "timeout -k",
+  ..."-a -d -E -I -L -n -P -s".split(" ").map((option) => `xargs ${option}`),
+]);
+const operandsBeforeTheCommand = new Map([["timeout", 1]]);
+const ioNumber = /^\d+$/;
 const assignment = /^\w+=/;
 const escapedInDoubleQuotes = new Set(["$", "`", '"', "\\", "\n"]);
 const escapedInBackquotes = new Set(["$", "`", "\\"]);
@@ -116,15 +128,28 @@ function doubleQuotedText(scope) {
   return text;
 }
 
+function newCommand() {
+  return { start: true, wrapper: "", optionArgument: false, operands: 0 };
+}
+
 function takeWord(names, command, word) {
   if (!command.start) return;
-  if (command.skip > 0) {
-    command.skip--;
+  if (command.optionArgument) {
+    command.optionArgument = false;
     return;
   }
-  if (word.startsWith("-") || assignment.test(word) || wrappers.has(word)) return;
-  if (word === takesADuration) {
-    command.skip = 1;
+  if (optionsWithAnArgument.has(`${command.wrapper} ${word}`)) {
+    command.optionArgument = true;
+    return;
+  }
+  if (word.startsWith("-") || assignment.test(word)) return;
+  if (command.operands > 0) {
+    command.operands--;
+    return;
+  }
+  if (wrappers.has(word)) {
+    command.wrapper = word;
+    command.operands = operandsBeforeTheCommand.get(word) ?? 0;
     return;
   }
   names.push(basename(word));
@@ -139,17 +164,17 @@ function endWord(scope) {
   const { word } = scope;
   if (word === undefined) return;
   scope.word = undefined;
-  if (scope.heredoc !== undefined) {
-    scope.source.heredocs.push({ delimiter: word, stripsTabs: scope.heredoc === "<<-" });
-    scope.heredoc = undefined;
-    return;
+  const { target } = scope;
+  scope.target = undefined;
+  if (target === "<<" || target === "<<-") {
+    scope.source.heredocs.push({ delimiter: word, stripsTabs: target === "<<-" });
   }
-  takeWord(scope.lists.at(-1), scope.command, word);
+  if (target === undefined) takeWord(scope.lists.at(-1), scope.command, word);
 }
 
 function startCommand(scope) {
   endWord(scope);
-  scope.command = { start: true, skip: 0 };
+  scope.command = newCommand();
 }
 
 function startList(scope) {
@@ -157,21 +182,45 @@ function startList(scope) {
   scope.lists.push([]);
 }
 
+function startRedirection(scope) {
+  if (ioNumber.test(scope.word ?? "")) scope.word = undefined;
+  endWord(scope);
+}
+
+function readProcessSubstitution(scope) {
+  scope.source.at++;
+  readCommands(scope.source, scope.lists, true);
+  append(scope, "");
+}
+
 function readLessThan(scope) {
   const { source } = scope;
-  if (source.text.startsWith("<<", source.at)) {
-    source.at += 2;
-    append(scope, "<<<");
-    return;
-  }
-  if (source.text[source.at] !== "<") {
-    append(scope, "<");
-    return;
-  }
+  startRedirection(scope);
+  if (source.text[source.at] === "(") return readProcessSubstitution(scope);
+  const operator = ["<<<", "<<-", "<<", "<&", "<>", "<"].find((each) =>
+    source.text.startsWith(each, source.at - 1),
+  );
+  source.at += operator.length - 1;
+  scope.target = operator;
+  return undefined;
+}
+
+function readGreaterThan(scope) {
+  const { source } = scope;
+  startRedirection(scope);
+  if (source.text[source.at] === "(") return readProcessSubstitution(scope);
+  if (">|&".includes(source.text[source.at] ?? "-")) source.at++;
+  scope.target = ">";
+  return undefined;
+}
+
+function readAmpersand(scope) {
+  const { source } = scope;
+  if (source.text[source.at] !== ">") return startList(scope);
+  source.at += source.text[source.at + 1] === ">" ? 2 : 1;
   endWord(scope);
-  source.at++;
-  scope.heredoc = source.text[source.at] === "-" ? "<<-" : "<<";
-  if (scope.heredoc === "<<-") source.at++;
+  scope.target = ">";
+  return undefined;
 }
 
 const unquoted = {
@@ -183,7 +232,7 @@ const unquoted = {
     startList(scope);
   },
   ";": startList,
-  "&": startList,
+  "&": readAmpersand,
   "|": (scope) => {
     if (scope.source.text[scope.source.at] !== "|") return startCommand(scope);
     scope.source.at++;
@@ -221,10 +270,11 @@ const unquoted = {
     return undefined;
   },
   "<": readLessThan,
+  ">": readGreaterThan,
 };
 
 function readCommands(source, lists, inSubstitution) {
-  const scope = { source, lists, command: { start: true, skip: 0 }, depth: 0 };
+  const scope = { source, lists, command: newCommand(), depth: 0 };
   while (!atEnd(source)) {
     const char = nextChar(source);
     if (char === ")" && inSubstitution && scope.depth === 0) break;

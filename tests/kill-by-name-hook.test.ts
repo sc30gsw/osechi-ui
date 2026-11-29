@@ -20,6 +20,23 @@ const refused = [
   "echo $((1<<2))\npkill node",
   "ls # don't\npkill node\necho 'a'",
   "echo '<<EOF'\npkill node",
+  "if pgrep -f vite >/dev/null; then pkill -f vite; fi",
+  "if pgrep -f vite; then pkill -f vite; fi",
+  "for i in 1 2; do pkill -f vite; done",
+  "if pkill node; then :; fi",
+  "if false; then :; elif pkill node; then :; fi",
+  "if false; then :; else pkill node; fi",
+  "while pkill node; do :; done",
+  "until pkill node; do :; done",
+  "time pkill vite",
+  "time pkill node",
+  "! pkill vite",
+  "! pkill node",
+  "nice -n 10 pkill node",
+  "timeout -s KILL 5 pkill node",
+  "sudo -u me pkill node",
+  "pgrep -f vite 2>&1 | xargs kill",
+  "pgrep -f vite | xargs -n 1 kill",
 ];
 const allowed = [
   "kill 1234",
@@ -37,6 +54,9 @@ const allowed = [
   'echo "a \\`pkill x\\`"',
   "echo \"$(echo 'a; pkill x')\"",
   "git commit -m \"$(cat <<'EOF'\nrefuse pkill\nEOF\n)\"",
+  "nice -n 10 ls; kill 1234",
+  "echo done 2> pkill",
+  "ps aux | grep vite | awk '{print $2}' | xargs kill",
 ];
 
 function hookOn(command: string): { status: number | null; said: string } {

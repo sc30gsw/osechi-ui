@@ -9,7 +9,7 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { basename, join, matchesGlob } from "node:path";
+import { basename, join, matchesGlob, relative } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { engineNames } from "#/scripts/browser-engines.mjs";
 import { frontMatterOf, outsideSkills } from "#/scripts/package-skills.ts";
@@ -27,7 +27,13 @@ import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { exportsOf, parse } from "#/scripts/syntax.ts";
 import { seedVariable } from "#/tests/support/property-seed.ts";
 import { isModelFile, modelFilePatterns } from "#/scripts/formal-verification.ts";
-import { formalSkillPrefix, verificationSkillPrefix } from "#/scripts/verification-skills.ts";
+import {
+  featureMapIndex,
+  formalSkillPrefix,
+  verificationSkillKind,
+  verificationSkillPrefix,
+} from "#/scripts/verification-skills.ts";
+import { parseMarkdown } from "#/scripts/markdown.ts";
 import { tlaTsRunsOf } from "#/tests/support/formal-verification.ts";
 import { commandsOf, mutationEntriesOf } from "#/tests/support/skill-commands.ts";
 import { nodeTestFiles } from "#/tests/support/project-setups.ts";
@@ -44,6 +50,7 @@ const backticked = /`([^`]+)`/g;
 const checkoutSteps = /- uses: actions\/checkout@/g;
 const fullHistory = /^\s+fetch-depth: 0$/gm;
 const versionPrefix = /^[\^~]/;
+const coveredCodeHeader = "Covered code";
 
 const packageSkillIgnoreFile = ".gitignore";
 const packageSkillEntries = [
@@ -65,6 +72,23 @@ function skillText(name: string): string {
   const file = join(skillsDirectory, name, "SKILL.md");
   return existsSync(file) ? readFileSync(file, "utf8") : "";
 }
+
+function skillDocuments(name: string): { path: string; text: string }[] {
+  const directory = join(skillsDirectory, name);
+  return globSync("**/*.md", { cwd: directory })
+    .sort()
+    .map((path) => ({
+      path: `.agents/skills/${name}/${path}`,
+      text: readFileSync(join(directory, path), "utf8"),
+    }));
+}
+
+const checkSkillNames = skillNames.filter((name) =>
+  ["check", "formal"].includes(verificationSkillKind(join(skillsDirectory, name)) ?? ""),
+);
+const appSkillNames = skillNames.filter(
+  (name) => verificationSkillKind(join(skillsDirectory, name)) === "app",
+);
 
 function copiedOutsideSkills(): string[] {
   return outsideSkills()
@@ -105,6 +129,185 @@ test("every skill is named for its directory, described, and linked from .claude
 
   expect(skillNames.length).toBeGreaterThan(0);
   expect([...violations, ...dangling]).toEqual([]);
+});
+
+const appSkillSections = ["Launch", "Doctor", "Drive", "Evidence", "Cleanup", "Helpers"];
+const featureSections = [
+  "Sub-features",
+  "How to get to it (user POV)",
+  "Driving it with ",
+  "Gotchas",
+];
+const preconditions = "Preconditions:";
+const featureLink = /\]\(\.\/([^)/]+\.md)\)/g;
+
+function headingsOf(text: string): string[] {
+  return parseMarkdown(text)
+    .sections.filter(({ level }) => level === 2)
+    .map(({ heading }) => heading);
+}
+
+function appSkillProblems(directory: string): string[] {
+  const where = (path: string) => `${relative(repositoryRoot, directory)}/${path}`;
+  const documents = globSync("**/*.md", { cwd: directory }).sort();
+  const text = (path: string) => readFileSync(join(directory, path), "utf8");
+  const problems: string[] = [];
+  const sections = headingsOf(text("SKILL.md"));
+  if (sections.join("\n") !== appSkillSections.join("\n"))
+    problems.push(
+      `${where("SKILL.md")}: an app skill has the sections ${appSkillSections.join(", ")}, in that order, and no other. It has ${sections.join(", ") || "none"}.`,
+    );
+  const features = documents
+    .filter((path) => path.startsWith("features/") && path !== featureMapIndex)
+    .map((path) => path.slice("features/".length));
+  const linked = [...text(featureMapIndex).matchAll(featureLink)].map(([, file]) => file);
+  for (const file of features.filter((each) => !linked.includes(each)))
+    problems.push(`${where(featureMapIndex)}: link features/${file} from the index.`);
+  for (const file of [...new Set(linked)].filter((each) => !features.includes(each)))
+    problems.push(
+      `${where(featureMapIndex)}: it links ${file}, which is no feature file beside it.`,
+    );
+  for (const file of [...new Set(linked)].filter(
+    (each) => linked.indexOf(each) !== linked.lastIndexOf(each),
+  ))
+    problems.push(`${where(featureMapIndex)}: it links ${file} more than once.`);
+  for (const file of features) {
+    const parsed = parseMarkdown(text(`features/${file}`)).sections.filter(
+      ({ level }) => level === 2,
+    );
+    const headings = parsed.map(({ heading }) => heading);
+    const inOrder =
+      headings.length === featureSections.length &&
+      featureSections.every((section, index) => headings[index]?.startsWith(section));
+    if (!inOrder)
+      problems.push(
+        `${where(`features/${file}`)}: a feature has the sections ${featureSections.map((each) => each.trim()).join(", ")}, in that order. It has ${headings.join(", ") || "none"}.`,
+      );
+    const driving = parsed.find(({ heading }) => heading.startsWith(featureSections[2]));
+    const first = driving?.prose.find((line) => line.trim() !== "")?.trim();
+    if (driving !== undefined && first !== preconditions)
+      problems.push(
+        `${where(`features/${file}`)}: start "${driving.heading}" with "${preconditions}".`,
+      );
+  }
+  for (const path of documents) {
+    if (confirmedCommit.test(text(path)))
+      problems.push(
+        `${where(path)}: an app skill records no commit it was last confirmed against. The feature map is kept by maintain-verification-skill.`,
+      );
+    if (
+      text(path)
+        .split("\n")
+        .some((line) => line.startsWith("|") && line.includes(coveredCodeHeader))
+    )
+      problems.push(
+        `${where(path)}: an app skill has no covered-code table. List the paths that reach the map in ${featureMapIndex}.`,
+      );
+  }
+  return problems;
+}
+
+test("a verify-formal-* skill is formal, a verify-* skill with a feature map is an app skill, any other verify-* skill is a check skill, and a skill of another name is no verification skill", async () => {
+  await inTemporaryTree(
+    {
+      [`${formalSkillPrefix}tabs/${featureMapIndex}`]: "",
+      [`${verificationSkillPrefix}page/${featureMapIndex}`]: "",
+      [`${verificationSkillPrefix}seam/SKILL.md`]: "",
+      [`grilling/${featureMapIndex}`]: "",
+    },
+    (root) => {
+      expect(
+        [
+          `${formalSkillPrefix}tabs`,
+          `${verificationSkillPrefix}page`,
+          `${verificationSkillPrefix}seam`,
+          "grilling",
+        ].map((name) => verificationSkillKind(join(root, name))),
+      ).toEqual(["formal", "app", "check", undefined]);
+    },
+  );
+});
+
+const appSkill = {
+  "SKILL.md": appSkillSections.map((section) => `## ${section}\n\nText.\n`).join("\n"),
+  [featureMapIndex]: "# Map\n\n## Features\n\n- [Load](./load.md) covers the load.\n",
+  "features/load.md": [
+    "# Load",
+    "",
+    "## Sub-features",
+    "",
+    "## How to get to it (user POV)",
+    "",
+    "## Driving it with the tests",
+    "",
+    "Preconditions:",
+    "",
+    "## Gotchas",
+    "",
+  ].join("\n"),
+};
+
+test.each([
+  [
+    "drops a section",
+    { "SKILL.md": appSkill["SKILL.md"].replace("## Doctor", "Doctor") },
+    "an app skill has the sections",
+  ],
+  [
+    "adds a section",
+    { "SKILL.md": `${appSkill["SKILL.md"]}\n## The promise\n` },
+    "an app skill has the sections",
+  ],
+  [
+    "leaves a feature out of the index",
+    { "features/scroll.md": appSkill["features/load.md"] },
+    "link features/scroll.md",
+  ],
+  [
+    "links a file that is not beside the index",
+    { [featureMapIndex]: `${appSkill[featureMapIndex]}- [Gone](./gone.md).\n` },
+    "it links gone.md",
+  ],
+  [
+    "links a feature twice",
+    { [featureMapIndex]: `${appSkill[featureMapIndex]}- [Again](./load.md).\n` },
+    "it links load.md more than once",
+  ],
+  [
+    "puts a feature's sections out of order",
+    { "features/load.md": appSkill["features/load.md"].replace("## Gotchas", "## Gotcha") },
+    "a feature has the sections",
+  ],
+  [
+    "drives before its preconditions",
+    { "features/load.md": appSkill["features/load.md"].replace("Preconditions:", "- Run it.") },
+    'with "Preconditions:"',
+  ],
+  [
+    "records a commit",
+    { "SKILL.md": `${appSkill["SKILL.md"]}\nLast confirmed against commit \`0123abc\`.\n` },
+    "records no commit",
+  ],
+  [
+    "has a covered-code table",
+    {
+      "features/load.md": `${appSkill["features/load.md"]}\n| ${coveredCodeHeader} | Why |\n| --- | --- |\n`,
+    },
+    "has no covered-code table",
+  ],
+])("the app-skill rule fails an app skill that %s", async (_, changed, said) => {
+  await inTemporaryTree({ ...appSkill, ...changed }, (root) => {
+    expect(appSkillProblems(root).join("\n")).toContain(said);
+  });
+});
+
+test("the app-skill rule passes an app skill with its six sections and a feature map that indexes each feature, and every app skill of the repository has that shape", async () => {
+  await inTemporaryTree(appSkill, (root) => {
+    expect(appSkillProblems(root)).toEqual([]);
+  });
+  expect(appSkillNames.flatMap((name) => appSkillProblems(join(skillsDirectory, name)))).toEqual(
+    [],
+  );
 });
 
 const inBackticks = /`([^`\s]+)`/g;
@@ -160,13 +363,15 @@ test("a path a skill or a rule names is checked when it starts with a folder git
   ]);
 });
 
-test("every path a project-owned skill names in backticks under a folder git tracks at the top of the repository exists, so a step cannot name a file that moved or is gone", () => {
+test("every path a project-owned skill names in any of its documents in backticks under a folder git tracks at the top of the repository exists, so a step cannot name a file that moved or is gone", () => {
   const copied = copiedOutsideSkills();
   const projectOwned = skillNames.filter((name) => !copied.includes(name));
   const topLevelFolders = trackedTopLevelFolders();
   const violations = projectOwned.flatMap((name) =>
-    missingPathsOf(skillText(name), topLevelFolders, existsInTheRepository).map(
-      (path) => `.agents/skills/${name}/SKILL.md: ${path} does not exist. Point at its new path.`,
+    skillDocuments(name).flatMap(({ path: document, text }) =>
+      missingPathsOf(text, topLevelFolders, existsInTheRepository).map(
+        (path) => `${document}: ${path} does not exist. Point at its new path.`,
+      ),
     ),
   );
 
@@ -230,35 +435,33 @@ function exportedNamesOf(file: string): string[] {
   return [...functions, ...types, ...others];
 }
 
-test("every name a verification skill's covered-code cell gives after a source file and a colon is exported by that file, so a rename or a move cannot leave the table naming what is gone", () => {
-  const violations = skillNames
-    .filter((name) => name.startsWith(verificationSkillPrefix))
-    .flatMap((name) => {
-      const text = readFileSync(join(skillsDirectory, name, "SKILL.md"), "utf8");
-      const coveredCells = text
-        .split("\n")
-        .filter((line) => line.startsWith("| `"))
-        .map((line) => line.slice(2).split(" | ")[0]);
-      return coveredCells.flatMap((cell) => {
-        const starts = [...cell.matchAll(namedSource)];
-        return starts.flatMap((start, index) => {
-          const file = start[1];
-          if (!existsSync(join(repositoryRoot, file))) return [];
-          const segment = cell.slice(
-            (start.index ?? 0) + start[0].length,
-            starts[index + 1]?.index ?? cell.length,
+test("every name a check skill's covered-code cell gives after a source file and a colon is exported by that file, so a rename or a move cannot leave the table naming what is gone", () => {
+  const violations = checkSkillNames.flatMap((name) => {
+    const text = readFileSync(join(skillsDirectory, name, "SKILL.md"), "utf8");
+    const coveredCells = text
+      .split("\n")
+      .filter((line) => line.startsWith("| `"))
+      .map((line) => line.slice(2).split(" | ")[0]);
+    return coveredCells.flatMap((cell) => {
+      const starts = [...cell.matchAll(namedSource)];
+      return starts.flatMap((start, index) => {
+        const file = start[1];
+        if (!existsSync(join(repositoryRoot, file))) return [];
+        const segment = cell.slice(
+          (start.index ?? 0) + start[0].length,
+          starts[index + 1]?.index ?? cell.length,
+        );
+        const exported = exportedNamesOf(file);
+        return [...segment.matchAll(backticked)]
+          .map(([, named]) => named)
+          .filter((named) => identifier.test(named) && !exported.includes(named))
+          .map(
+            (named) =>
+              `.agents/skills/${name}/SKILL.md: the covered-code cell names ${named} after ${file}, which does not export it. Name the file that does, or drop the name.`,
           );
-          const exported = exportedNamesOf(file);
-          return [...segment.matchAll(backticked)]
-            .map(([, named]) => named)
-            .filter((named) => identifier.test(named) && !exported.includes(named))
-            .map(
-              (named) =>
-                `.agents/skills/${name}/SKILL.md: the covered-code cell names ${named} after ${file}, which does not export it. Name the file that does, or drop the name.`,
-            );
-        });
       });
     });
+  });
 
   expect(violations).toEqual([]);
 });
@@ -433,9 +636,8 @@ test.each([
   },
 );
 
-test("every verification skill says which commit it was last confirmed against", () => {
-  const violations = skillNames
-    .filter((name) => name.startsWith(verificationSkillPrefix))
+test("every check skill says which commit it was last confirmed against", () => {
+  const violations = checkSkillNames
     .filter(
       (name) =>
         !/Last confirmed against commit `[0-9a-f]{7,40}`/.test(
@@ -541,9 +743,9 @@ test(`a mutation entry of any name and list marker runs \`vp test <files>\`, the
   }
   const tracked = testFiles();
   expect(
-    skillNames
-      .filter((name) => name.startsWith(verificationSkillPrefix))
-      .flatMap((name) => mutationCommandProblems(name, skillText(name), tracked, read)),
+    checkSkillNames.flatMap((name) =>
+      mutationCommandProblems(name, skillText(name), tracked, read),
+    ),
   ).toEqual([]);
 });
 
@@ -560,8 +762,6 @@ test("a skill's command line splits at a separator written alone or glued to a w
     ["true"],
   ]);
 });
-
-const coveredCodeHeader = "Covered code";
 
 function coveredPathsOf(text: string): string[] {
   const rows = text.split("\n").map((line) => (line.startsWith("| ") ? line : undefined));
@@ -602,23 +802,21 @@ function filesUnder(path: string): string[] {
   );
 }
 
-test("every file a verification skill covers sits in one covered-code cell of its tables, so a change to it is described in one place", () => {
-  const violations = skillNames
-    .filter((name) => name.startsWith(verificationSkillPrefix))
-    .flatMap((name) => {
-      const cells = coveredCellsOf(skillText(name)).map((paths) => [
-        ...new Set(paths.flatMap(filesUnder)),
-      ]);
-      const files = [...new Set(cells.flat())];
-      return files.flatMap((file) => {
-        const holding = cells.flatMap((cell, index) => (cell.includes(file) ? [index + 1] : []));
-        return holding.length > 1
-          ? [
-              `.agents/skills/${name}/SKILL.md: ${file} sits in covered-code cells ${holding.join(" and ")}, counted down the tables. Describe it in one of them.`,
-            ]
-          : [];
-      });
+test("every file a check skill covers sits in one covered-code cell of its tables, so a change to it is described in one place", () => {
+  const violations = checkSkillNames.flatMap((name) => {
+    const cells = coveredCellsOf(skillText(name)).map((paths) => [
+      ...new Set(paths.flatMap(filesUnder)),
+    ]);
+    const files = [...new Set(cells.flat())];
+    return files.flatMap((file) => {
+      const holding = cells.flatMap((cell, index) => (cell.includes(file) ? [index + 1] : []));
+      return holding.length > 1
+        ? [
+            `.agents/skills/${name}/SKILL.md: ${file} sits in covered-code cells ${holding.join(" and ")}, counted down the tables. Describe it in one of them.`,
+          ]
+        : [];
     });
+  });
 
   expect(violations).toEqual([]);
 });
@@ -627,29 +825,27 @@ function covers(listed: string, path: string): boolean {
   return path === listed || path.startsWith(`${listed}/`);
 }
 
-test("every path a verification skill tells you to diff is in its covered-code table, and every path in the table is in the diff", () => {
-  const violations = skillNames
-    .filter((name) => name.startsWith(verificationSkillPrefix))
-    .flatMap((name) => {
-      const text = skillText(name);
-      const listed = diffPathList.exec(text)?.[1]?.split(" ") ?? [];
-      if (listed.length === 0) return [];
-      const covered = coveredPathsOf(text);
-      return [
-        ...covered
-          .filter((path) => !listed.some((entry) => covers(entry, path)))
-          .map(
-            (path) =>
-              `.agents/skills/${name}/SKILL.md: the table covers ${path}, which the git diff command leaves out.`,
-          ),
-        ...listed
-          .filter((entry) => !covered.some((path) => covers(entry, path)))
-          .map(
-            (entry) =>
-              `.agents/skills/${name}/SKILL.md: the git diff command names ${entry}, which no row of the table covers.`,
-          ),
-      ];
-    });
+test("every path a check skill tells you to diff is in its covered-code table, and every path in the table is in the diff", () => {
+  const violations = checkSkillNames.flatMap((name) => {
+    const text = skillText(name);
+    const listed = diffPathList.exec(text)?.[1]?.split(" ") ?? [];
+    if (listed.length === 0) return [];
+    const covered = coveredPathsOf(text);
+    return [
+      ...covered
+        .filter((path) => !listed.some((entry) => covers(entry, path)))
+        .map(
+          (path) =>
+            `.agents/skills/${name}/SKILL.md: the table covers ${path}, which the git diff command leaves out.`,
+        ),
+      ...listed
+        .filter((entry) => !covered.some((path) => covers(entry, path)))
+        .map(
+          (entry) =>
+            `.agents/skills/${name}/SKILL.md: the git diff command names ${entry}, which no row of the table covers.`,
+        ),
+    ];
+  });
 
   expect(violations).toEqual([]);
 });
@@ -695,20 +891,18 @@ test("while a merge is being committed, a commit that HEAD or the merged commit 
   });
 });
 
-test("every verification skill was last confirmed against a commit that HEAD contains, or, while a merge is being committed, that the merged commit contains, and CI checks out the history to tell", () => {
-  const violations = skillNames
-    .filter((name) => name.startsWith(verificationSkillPrefix))
-    .flatMap((name) => {
-      const commit = confirmedCommit.exec(skillText(name))?.[1];
-      if (commit === undefined) return [];
-      const ancestry = ancestryOf(commit);
-      if (ancestry === "ancestor") return [];
-      return [
-        ancestry === "unknown"
-          ? `.agents/skills/${name}/SKILL.md: it was last confirmed against ${commit}, which this clone does not hold. Name a commit of this branch.`
-          : `.agents/skills/${name}/SKILL.md: it was last confirmed against ${commit}, which neither HEAD nor, during a merge, the merged commit contains. Confirm the skill against a commit of this branch and name that one.`,
-      ];
-    });
+test("every check skill was last confirmed against a commit that HEAD contains, or, while a merge is being committed, that the merged commit contains, and CI checks out the history to tell", () => {
+  const violations = checkSkillNames.flatMap((name) => {
+    const commit = confirmedCommit.exec(skillText(name))?.[1];
+    if (commit === undefined) return [];
+    const ancestry = ancestryOf(commit);
+    if (ancestry === "ancestor") return [];
+    return [
+      ancestry === "unknown"
+        ? `.agents/skills/${name}/SKILL.md: it was last confirmed against ${commit}, which this clone does not hold. Name a commit of this branch.`
+        : `.agents/skills/${name}/SKILL.md: it was last confirmed against ${commit}, which neither HEAD nor, during a merge, the merged commit contains. Confirm the skill against a commit of this branch and name that one.`,
+    ];
+  });
   const shallow = workflowFiles
     .filter((file) => {
       const text = read(file);
@@ -730,12 +924,14 @@ test("no project-owned skill copies a version from the catalog", () => {
   const violations = skillNames
     .filter((name) => !copied.includes(name))
     .flatMap((name) =>
-      versions
-        .filter(([, version]) => skillText(name).includes(version))
-        .map(
-          ([dependency, version]) =>
-            `.agents/skills/${name}/SKILL.md: it copies ${version}, the version of ${dependency}. Point at the catalog in ${workspaceFile} instead, so an upgrade changes one line.`,
-        ),
+      skillDocuments(name).flatMap(({ path, text }) =>
+        versions
+          .filter(([, version]) => text.includes(version))
+          .map(
+            ([dependency, version]) =>
+              `${path}: it copies ${version}, the version of ${dependency}. Point at the catalog in ${workspaceFile} instead, so an upgrade changes one line.`,
+          ),
+      ),
     );
 
   expect(versions.length).toBeGreaterThan(0);

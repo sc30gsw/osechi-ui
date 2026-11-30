@@ -453,12 +453,26 @@ describe("the text of a pull request", () => {
       .replace(footer, `<!--\n${footer}`)
       .replace(session, `${session}\n-->`);
     const unclosed = bodyWith(minimal).replace(footer, `\`\`\`\n${footer}`);
+    const repeatedBeforeComment = bodyWith(minimal).replace(
+      footer,
+      `${session}\n\n<!--\n${footer}`,
+    );
+    const repeatedBeforeFence = bodyWith(minimal).replace(
+      footer,
+      `${session}\n\n\`\`\`\n${footer}`,
+    );
 
-    for (const body of [commented, unclosed]) {
+    for (const body of [commented, unclosed, repeatedBeforeComment, repeatedBeforeFence]) {
       expect(problemsOf({ title, body }, unchanged).join("\n")).toContain(
         "does not end with the footer of Claude Code",
       );
     }
+
+    const cursorDiv = cursorEnding.trim().split("\n").at(-1) ?? "";
+    const cursorRepeatedBeforeFence = bodyWith(minimal, `${cursorDiv}\n\n\`\`\`\n${cursorEnding}`);
+    expect(
+      problemsOf({ title, body: cursorRepeatedBeforeFence }, changesBy(cursorEmail)).join("\n"),
+    ).toContain("does not end with the footer of Cursor");
   });
 
   test("asks for the footer of each tool whose commits the pull request holds, read by the email it commits as, from the endings of #55 and #27", () => {

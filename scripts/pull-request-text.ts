@@ -361,14 +361,15 @@ function chartProblems(markdown: Markdown, changes: PullRequestChanges | undefin
 
 function endsWithFooter({ sections, lines }: Markdown, [line, then]: AgentTool["footer"]): boolean {
   const [beforeLast, last] = lines
-    .map((each) => each.trim())
-    .filter((each) => each !== "")
+    .map((each, index) => ({ text: each.trim(), index }))
+    .filter(({ text }) => text !== "")
     .slice(-2);
-  const lastShown = sections
-    .at(-1)
-    ?.prose.findLast((each) => each.trim() !== "")
-    ?.trim();
-  return beforeLast === line && then.test(last ?? "") && lastShown === last;
+  return (
+    beforeLast?.text === line &&
+    last !== undefined &&
+    then.test(last.text) &&
+    sections.at(-1)?.lastProseLine === last.index
+  );
 }
 
 function footerProblems(markdown: Markdown, changes: PullRequestChanges | undefined): string[] {

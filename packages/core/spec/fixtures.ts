@@ -52,7 +52,7 @@ export function group(props: Props = {}): Node<"Button.Group"> {
   ]);
 }
 
-export type TabsFixture = {
+type TabsFixture = {
   readonly root?: PropsOf<"Tabs">;
   readonly firstTab?: Partial<PropsOf<"TabsTab">>;
   readonly panels?: Props;

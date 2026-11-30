@@ -84,7 +84,7 @@ export type Pinned = `${string}: ${string}`;
 
 export type Missing = OneOf<{ readonly export: ComponentPath } | Address | Attribute>;
 
-export type Pending<F> = { readonly until: GapItem; readonly fails: F };
+type Pending<F> = { readonly until: GapItem; readonly fails: F };
 
 export type FunctionStatus = "holds" | Pending<Pinned | Missing>;
 
@@ -142,7 +142,7 @@ export const lookProperties = {
 
 export type LookProperty = keyof typeof lookProperties;
 
-export type Breakpoint = keyof typeof breakpoints;
+type Breakpoint = keyof typeof breakpoints;
 
 export type LookEntry = {
   readonly fixture: LookFixture;

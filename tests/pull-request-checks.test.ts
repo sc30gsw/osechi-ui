@@ -6,6 +6,7 @@ import { fixesWithoutATest, verificationFiles } from "#/scripts/fixes-carry-test
 import type { ChangedLines } from "#/scripts/git.ts";
 import { parseMarkdown } from "#/scripts/markdown.ts";
 import {
+  breakLine,
   chartLineCap,
   chartLinesCap,
   footer,
@@ -81,7 +82,11 @@ function changesOf(
   const touched = after.flatMap((each) =>
     "merge" in each ? each.merge : "file" in each ? [each.file] : each,
   );
-  return { files: [...new Set([...files, ...touched])], commits: [...commits, ...extra] };
+  return {
+    files: [...new Set([...files, ...touched])],
+    commits: [...commits, ...extra],
+    confirmations: [],
+  };
 }
 
 const unchanged = changesOf([]);
@@ -135,6 +140,14 @@ describe("the text of a pull request", () => {
     ).toEqual([]);
   });
 
+  test("passes with every heading of pstack's opening-a-pr playbook in its order, Blast Radius between Tradeoffs and Verification, and with Blast Radius dropped", () => {
+    const playbook = ["Why", "What changed", "Scope", "Tradeoffs", "Blast Radius", "Verification"];
+    const withoutBlastRadius = playbook.filter((section) => section !== "Blast Radius");
+
+    expect(problemsOf({ title, body: bodyWith(playbook) }, unchanged)).toEqual([]);
+    expect(problemsOf({ title, body: bodyWith(withoutBlastRadius) }, unchanged)).toEqual([]);
+  });
+
   test("reads a heading with trailing spaces as the section it names", () => {
     const body = bodyWith(minimal).replace("## Verification\n", "## Verification  \n");
 
@@ -170,6 +183,16 @@ describe("the text of a pull request", () => {
     [
       "Verification before Tradeoffs",
       bodyWith(["Scope", "Verification", "Tradeoffs"]),
+      "Put them in the order",
+    ],
+    [
+      "Blast Radius before Tradeoffs",
+      bodyWith(["Scope", "Blast Radius", "Tradeoffs", "Verification"]),
+      "Put them in the order",
+    ],
+    [
+      "Blast Radius after Verification",
+      bodyWith(["Scope", "Verification", "Blast Radius"]),
       "Put them in the order",
     ],
     ["a section of its own", bodyWith([...minimal, "Notes"]), 'the section "## Notes"'],
@@ -416,6 +439,141 @@ describe("the text of a pull request", () => {
       );
     },
   );
+
+  const skill = ".agents/skills/verify-formal-tabs/SKILL.md";
+  const redChart = (name: string) =>
+    `\`\`\`mermaid\n${readFileSync(join(repositoryRoot, "tests/fixtures/red-charts", `${name}.mmd`), "utf8").trimEnd()}\n\`\`\``;
+  const unstated = (rule: string) =>
+    `A chart in the body marks where ${rule} breaks, but ## Verification has no line that starts "${breakLine}" and names \`${rule}\`. Fix the rule, or write that line with the reader's sentence for it, the path as the report numbers it, and why it remains.`;
+  const invariants = [
+    "focusRestsOnAnEnabledTab",
+    "selectionRestsOnAnEnabledTab",
+    "theTabStopIsAnEnabledTab",
+  ];
+
+  test.each([
+    ["invariant", invariants],
+    ["action-property", ["theValueChangesOnlyAsTheAppDecides"]],
+    ["temporal-property", ["theAppHearsEveryRequest"]],
+  ])(
+    "fails the plugin's chart of a broken %s until Verification names each rule it marks",
+    (name, rules) => {
+      const changes = changesOf([skill]);
+      const charted = inVerification(bodyWith(minimal), redChart(name));
+      const stating = `${breakLine}${rules.map((rule) => `\`${rule}\``).join(" and ")}, left for the owner.`;
+
+      expect(problemsOf({ title, body: charted }, changes)).toEqual(rules.map(unstated));
+      expect(problemsOf({ title, body: inVerification(charted, stating) }, changes)).toEqual([]);
+    },
+  );
+
+  test.each([
+    ["only the kernel a model checks", ["packages/core/src/roving-step.ts"]],
+    ["only a module a model imports", ["formal/tabs/roving-list.ts"]],
+    ["nothing formal", ["src/a.ts"]],
+  ])(
+    "fails a red chart until Verification names each rule it marks, when the pull request changes %s",
+    (_, files) => {
+      const changes = changesOf(files);
+      const charted = inVerification(bodyWith(minimal), redChart("invariant"));
+      const stating = `${breakLine}${invariants.map((rule) => `\`${rule}\``).join(" and ")}, left for the owner.`;
+
+      expect(problemsOf({ title, body: charted }, changes)).toEqual(invariants.map(unstated));
+      expect(problemsOf({ title, body: inVerification(charted, stating) }, changes)).toEqual([]);
+    },
+  );
+
+  test("fails a chart that marks where a rule breaks in some cases until Verification names the rule", () => {
+    const changes = changesOf([skill]);
+    const somePaths = [
+      "```mermaid",
+      "stateDiagram-v2",
+      '  state "Legend" as legend {',
+      "    lg0: Breaks focusRestsOnAnEnabledTab in some cases",
+      "  }",
+      "  class lg0 mayBreak",
+      "  s0: no tab selected",
+      "  s1: Archive selected",
+      "  [*] --> s0",
+      "  s0 --> s1: you click Archive",
+      "  classDef mayBreak fill:#fff3e6,stroke:#e8730c,stroke-width:2.5px,color:#b85a06",
+      "  class s1 mayBreak",
+      "```",
+    ].join("\n");
+    const charted = inVerification(bodyWith(minimal), somePaths);
+    const stating = `${breakLine}\`focusRestsOnAnEnabledTab\`, left for the owner.`;
+
+    expect(problemsOf({ title, body: charted }, changes)).toEqual([
+      unstated("focusRestsOnAnEnabledTab"),
+    ]);
+    expect(problemsOf({ title, body: inVerification(charted, stating) }, changes)).toEqual([]);
+  });
+
+  test("the Statechart step of open-pull-request counts only the refusal that names the rule its red chart breaks", () => {
+    const step =
+      /^## 6\. Statechart\n[\s\S]*?(?=^## )/m.exec(
+        readFileSync(join(repositoryRoot, ".agents/skills/open-pull-request/SKILL.md"), "utf8"),
+      )?.[0] ?? "";
+
+    expect(step).toContain(`\`${unstated("<rule>").split(",")[0]}\``);
+  });
+
+  test("passes a chart that marks no break", () => {
+    expect(
+      problemsOf({ title, body: inVerification(bodyWith(minimal), chart) }, changesOf([skill])),
+    ).toEqual([]);
+  });
+
+  test("reports each rule a Breaks line joins with or, and stops reporting a rule once it is stated", () => {
+    const changes = changesOf([skill]);
+    const charted = inVerification(bodyWith(minimal), redChart("invariant"));
+    const stating = (rule: string) =>
+      inVerification(charted, `${breakLine}\`${rule}\`, the list has no tab stop.`);
+
+    expect(problemsOf({ title, body: stating("selectionRestsOnAnEnabledTab") }, changes)).toEqual(
+      ["focusRestsOnAnEnabledTab", "theTabStopIsAnEnabledTab"].map(unstated),
+    );
+    expect(problemsOf({ title, body: stating("theTabStopIsAnEnabledTab") }, changes)).toEqual(
+      ["focusRestsOnAnEnabledTab", "selectionRestsOnAnEnabledTab"].map(unstated),
+    );
+  });
+
+  test("fails a red chart outside Verification, which only a line in Verification states", () => {
+    const changes = changesOf([skill]);
+    const elsewhere = inVerification(bodyWith(minimal), chart).replace(
+      "## Scope\n\nText.",
+      `## Scope\n\n${redChart("temporal-property")}`,
+    );
+    const stating = `${breakLine}\`theAppHearsEveryRequest\`, left for the owner.`;
+
+    expect(problemsOf({ title, body: elsewhere }, changes)).toEqual([
+      unstated("theAppHearsEveryRequest"),
+    ]);
+    expect(
+      problemsOf(
+        { title, body: elsewhere.replace("## Scope\n\n", `## Scope\n\n${stating}\n`) },
+        changes,
+      ),
+    ).toEqual([unstated("theAppHearsEveryRequest")]);
+    expect(problemsOf({ title, body: inVerification(elsewhere, stating) }, changes)).toEqual([]);
+  });
+
+  test("fails a chart that marks a break whose rule its legend does not name", () => {
+    const changes = changesOf([skill]);
+    const unnamed = "```mermaid\nstateDiagram-v2\n  s0: open\n  [*] --> s0\n  class s0 breaks\n```";
+
+    expect(
+      problemsOf({ title, body: inVerification(bodyWith(minimal), unnamed) }, changes),
+    ).toEqual([
+      `A chart in the body marks where a rule breaks, but ## Verification has no line that starts "${breakLine}". Fix the rule, or write that line with the rule, the reader's sentence for it, the path as the report numbers it, and why it remains.`,
+    ]);
+    expect(
+      problemsOf(
+        { title, body: inVerification(bodyWith(minimal), `${unnamed}\n${breakLine}it stays.`) },
+        changes,
+      ),
+    ).toEqual([]);
+  });
 });
 
 type Run = { status: number | null; stdout: string; stderr: string };

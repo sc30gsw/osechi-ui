@@ -431,6 +431,21 @@ const checks: [behaviour: string, check: (opened: Opened) => Promise<void>][] = 
   ],
 ];
 
+const lateFallback = "Waiting for the last half";
+
+type GridPlace = { waits: boolean; gridHeight: number; tabsTop: number };
+
+async function placeOfTheGrid(page: Page): Promise<GridPlace> {
+  const grid = page.getByRole("region", { name: "Grid", exact: true });
+  const tabs = page.getByRole("region", { name: "Tabs", exact: true });
+  const [{ top, bottom }, tabsTop, text] = await Promise.all([
+    boxOf(grid),
+    tabs.evaluate((node) => node.getBoundingClientRect().top + window.scrollY),
+    grid.innerText(),
+  ]);
+  return { waits: text.includes(lateFallback), gridHeight: bottom - top, tabsTop };
+}
+
 inEveryEngine((browser) => {
   describe.each(viewports)("%s", (_, width, fromMd) => {
     describe.each(scriptModes)("with scripts %s", (__, javaScriptEnabled) => {
@@ -467,6 +482,25 @@ inEveryEngine((browser) => {
     } finally {
       await close();
     }
+  });
+
+  test("the Grid section is as tall while its last streamed column is still on its way, as the page shows it with scripts off, as once the column has arrived, so nothing below it moves", async () => {
+    const places: GridPlace[] = [];
+    for (const javaScriptEnabled of [false, true]) {
+      const { page, close } = await openPage(browser(), url, { javaScriptEnabled });
+      try {
+        places.push(await placeOfTheGrid(page));
+      } finally {
+        await close();
+      }
+    }
+
+    const [waiting, arrived] = places;
+    expect(
+      [waiting?.waits, arrived?.waits],
+      `"${lateFallback}" shows with scripts off, and is gone once the page has arrived with scripts on`,
+    ).toEqual([true, false]);
+    expect({ ...waiting, waits: false }).toEqual(arrived);
   });
 
   test("a page widened from one pixel below md to md passes the Box's checks and every layout check at md", async () => {

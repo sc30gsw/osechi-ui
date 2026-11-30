@@ -153,6 +153,7 @@ const ownersRules = [
       "for the whole pull request against its base branch",
       "from the report of the run at the head the body names",
       "Once the pull request it builds on has merged, merge `main` into the branch before you open it, with a merge commit",
+      "Its message ends with the `Claude-Session:` and `Co-Authored-By:` lines in one last paragraph",
       "correct it in every section of the body that repeats it",
     ],
   },
@@ -169,7 +170,8 @@ const ownersRules = [
     part: "What this skill does not cover",
     names: [
       "before the first poll, declare its mode in that first reply",
-      "when GitHub reports the branch `behind` it and the merge has no conflict: make a merge commit through the commit hook, push it, and give the CI verdict on that head",
+      "when GitHub reports the branch `behind` it and the merge has no conflict: make a merge commit through the commit hook whose message ends with the `Claude-Session:` and `Co-Authored-By:` lines in one last paragraph",
+      "run the text check of step 7 with `--file` before you push it, push it, and give the CI verdict on that head",
       "Never rebase.",
       "Resolve a conflict with a merge too. That merge adds a review round",
     ],

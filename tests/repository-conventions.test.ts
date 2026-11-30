@@ -514,6 +514,7 @@ test("every check skill says which commit it was last confirmed against", () => 
 const runsAProperty = /\bassertProperty\(/;
 const leadingDotSlash = /^\.\//;
 const testOrStory = /\.(?:test|stories)\.(?:ts|tsx|mts)$/;
+const narrowingFlags = ["--changed", "--sinceLastRun", "--since-last-run"];
 
 function testFiles(): string[] {
   return trackedFiles().filter((file) => testOrStory.test(file));
@@ -534,6 +535,14 @@ function mutationCommandProblems(
       ];
     }
     return commands.flatMap(({ written, seed, filters }) => {
+      const narrowing = narrowingFlags.find((flag) =>
+        written.split(/\s+/).some((word) => word === flag || word.startsWith(`${flag}=`)),
+      );
+      if (narrowing !== undefined) {
+        return [
+          `${where}: ${named} runs \`${written}\`, whose ${narrowing} runs only the tests Vitest links to a change. Drop it, so the check runs every test of the files it names.`,
+        ];
+      }
       if (filters.length === 0) {
         return [
           `${where}: ${named} runs \`${written}\`, which names no file, so it runs every test of its projects. Name the files it runs.`,
@@ -565,7 +574,7 @@ function mutationCommandProblems(
   });
 }
 
-test(`a mutation entry of any name and list marker runs \`vp test <files>\`, the files read as Vitest reads them, with \`${seedVariable}=<n>\` exactly when one of them runs a generated property`, () => {
+test(`a mutation entry of any name and list marker runs \`vp test <files>\`, the files read as Vitest reads them, with \`${seedVariable}=<n>\` exactly when one of them runs a generated property, and never with --changed or --sinceLastRun`, () => {
   const fixtureFiles: Record<string, string> = {
     "packages/a/tests/a.test.ts": "await assertProperty(context, property);\n",
     "packages/b/tests/b.test.ts": 'test("fixed", () => {});\n',
@@ -588,6 +597,10 @@ test(`a mutation entry of any name and list marker runs \`vp test <files>\`, the
     '- Project mutation: run `vp test --project "stories*"`.',
     `- Focus mutation: run ${seeded("packages/b/tests/b.test.ts")}.`,
     "- Focus mutation: run `vp test packages/c/tests/c.test.ts`.",
+    "- Changed mutation: run `vp test packages/b/tests/b.test.ts --changed`.",
+    "- Changed mutation: run `vp test --changed=origin/main packages/b/tests/b.test.ts`.",
+    "- Last run mutation: run `vp test packages/b/tests/b.test.ts --sinceLastRun`.",
+    "- Last run mutation: run `vp test --since-last-run packages/b/tests/b.test.ts`.",
   ]) {
     expect(problems(refused), refused).toHaveLength(1);
   }

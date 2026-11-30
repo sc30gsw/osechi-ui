@@ -16,7 +16,9 @@ import {
 export type PullRequestText = { title: string; body: string };
 export type PullRequestCommit = {
   sha: string;
+  subject: string;
   parents: readonly string[];
+  trailers: readonly string[];
   files: readonly string[];
   linesOf: (file: string) => ChangedLines;
 };
@@ -45,6 +47,7 @@ export const reviewLines = {
 const filesAfterReview = `.agents/skills/${verificationSkillPrefix}*/SKILL.md`;
 export const breakLine = "- Still breaks: ";
 export const footer = "🤖 Generated with [Claude Code](https://claude.com/claude-code)";
+export const sessionTrailer = "Claude-Session: ";
 
 type SectionName = (typeof sectionOrder)[number];
 
@@ -261,6 +264,22 @@ function confirmationProblems(changes: PullRequestChanges | undefined): string[]
   });
 }
 
+function carriesTheSession({ trailers }: PullRequestCommit): boolean {
+  return trailers.some(
+    (trailer) =>
+      trailer.startsWith(sessionTrailer) && sessionUrl.test(trailer.slice(sessionTrailer.length)),
+  );
+}
+
+function trailerProblems(changes: PullRequestChanges | undefined): string[] {
+  return (changes?.commits ?? [])
+    .filter((commit) => !carriesTheSession(commit))
+    .map(
+      ({ sha, subject }) =>
+        `The commit ${sha.slice(0, 8)} "${subject}" has no "${sessionTrailer}https://claude.ai/code/session_<id>" trailer. End the message of every commit of a pull request with it, a merge commit's included. \`git merge --no-edit\` writes git's own message, which has none.`,
+    );
+}
+
 function marksABreak({ lines }: FencedBlock): boolean {
   return lines.some((line) => breakMark.test(line));
 }
@@ -336,6 +355,7 @@ export function problemsOf(
     ...lengthProblems(markdown),
     ...reviewProblems(markdown, changes),
     ...confirmationProblems(changes),
+    ...trailerProblems(changes),
     ...breakProblems(markdown, verificationOf(markdown)),
     ...chartProblems(markdown, changes),
     ...footerProblems(markdown),

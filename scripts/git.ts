@@ -1,6 +1,12 @@
 import { spawnSync } from "node:child_process";
 
-export type GitCommit = { sha: string; subject: string; parents: string[]; files: string[] };
+export type GitCommit = {
+  sha: string;
+  subject: string;
+  parents: string[];
+  trailers: string[];
+  files: string[];
+};
 export type ChangedLines = { removed: readonly string[]; added: readonly string[] };
 
 const nulByte = "\0";
@@ -69,10 +75,19 @@ export function commitsBetween(base: string, head: string): GitCommit[] {
     .split("\n")
     .filter((sha) => sha.length > 0)
     .map((sha) => {
-      const [subject = "", parentList = ""] = git(["log", "-1", "--format=%s%n%P", sha]).split(
-        "\n",
-      );
+      const [subject = "", parentList = "", ...trailers] = git([
+        "log",
+        "-1",
+        "--format=%s%n%P%n%(trailers:only,unfold)",
+        sha,
+      ]).split("\n");
       const parents = parentList.split(" ").filter((parent) => parent.length > 0);
-      return { sha, subject, parents, files: filesOf(sha, parents) };
+      return {
+        sha,
+        subject,
+        parents,
+        trailers: trailers.filter((trailer) => trailer.length > 0),
+        files: filesOf(sha, parents),
+      };
     });
 }

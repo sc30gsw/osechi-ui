@@ -16,6 +16,7 @@ import {
   problemsOf,
   reviewLines,
   sectionOrder,
+  sessionTrailer,
 } from "#/scripts/pull-request-text.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
@@ -59,24 +60,40 @@ type Edit = { file: string } & ChangedLines;
 type After = readonly string[] | { merge: readonly string[] } | Edit;
 
 const noLines = () => ({ removed: [], added: [] });
+const sessionLine = `${sessionTrailer}${session}`;
+
+function messageWithSession(subject: string): string {
+  return `--message=${subject}\n\n${sessionLine}`;
+}
+
+function withoutSession(sha: string, subject: string): string {
+  return `The commit ${sha.slice(0, 8)} "${subject}" has no "${sessionTrailer}https://claude.ai/code/session_<id>" trailer. End the message of every commit of a pull request with it, a merge commit's included. \`git merge --no-edit\` writes git's own message, which has none.`;
+}
+
+function pullRequestCommit(
+  sha: string,
+  parents: readonly string[],
+  files: readonly string[],
+  linesOf: PullRequestCommit["linesOf"] = noLines,
+): PullRequestCommit {
+  return { sha, subject: "change", parents, trailers: [sessionLine], files, linesOf };
+}
 
 function changesOf(
   files: readonly string[],
   after: readonly After[] = [],
   extra: readonly PullRequestCommit[] = [],
 ): PullRequestChanges {
-  const commits: PullRequestCommit[] = [
-    { sha: shaOf(reviewed), parents: [shaOf("b")], files: [...files], linesOf: noLines },
-  ];
+  const commits: PullRequestCommit[] = [pullRequestCommit(shaOf(reviewed), [shaOf("b")], files)];
   for (const [index, changed] of after.entries()) {
     const sha = shaOf(`a${index}`);
     const parent = commits.at(-1)?.sha ?? "";
     if ("merge" in changed) {
-      commits.push({ sha, parents: [parent, shaOf("c")], files: changed.merge, linesOf: noLines });
+      commits.push(pullRequestCommit(sha, [parent, shaOf("c")], changed.merge));
     } else if ("file" in changed) {
-      commits.push({ sha, parents: [parent], files: [changed.file], linesOf: () => changed });
+      commits.push(pullRequestCommit(sha, [parent], [changed.file], () => changed));
     } else {
-      commits.push({ sha, parents: [parent], files: [...changed], linesOf: noLines });
+      commits.push(pullRequestCommit(sha, [parent], changed));
     }
   }
   const touched = after.flatMap((each) =>
@@ -305,6 +322,28 @@ describe("the text of a pull request", () => {
     },
   );
 
+  test("fails each commit of the pull request whose trailers give no session URL, a merge commit among them, and names it", () => {
+    const body = bodyWith(minimal);
+    const subject = "Merge branch 'main' into topic";
+    const mergeWith = (trailers: readonly string[]) =>
+      changesOf(
+        [],
+        [],
+        [{ ...pullRequestCommit(shaOf("d1"), [shaOf("b"), shaOf("c")], []), subject, trailers }],
+      );
+
+    expect(problemsOf({ title, body }, mergeWith([sessionLine]))).toEqual([]);
+    for (const trailers of [
+      [],
+      ["Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"],
+      [`${sessionTrailer}https://example.com/code/session_01AbCdEf`],
+    ]) {
+      expect(problemsOf({ title, body }, mergeWith(trailers))).toEqual([
+        withoutSession(shaOf("d1"), subject),
+      ]);
+    }
+  });
+
   test("reads a reviewed commit written in backticks or upper case", () => {
     for (const written of [`\`${reviewed}\``, reviewed.toUpperCase()]) {
       expect(problemsOf({ title, body: bodyWith(minimal, undefined, written) }, unchanged)).toEqual(
@@ -317,12 +356,9 @@ describe("the text of a pull request", () => {
     const twins = changesOf(
       [],
       [],
-      [`${reviewed}1`, `${reviewed}2`].map((prefix) => ({
-        sha: shaOf(prefix),
-        parents: [shaOf("b")],
-        files: [],
-        linesOf: noLines,
-      })),
+      [`${reviewed}1`, `${reviewed}2`].map((prefix) =>
+        pullRequestCommit(shaOf(prefix), [shaOf("b")], []),
+      ),
     );
 
     expect(
@@ -596,7 +632,7 @@ async function inScratchPullRequest(use: (repository: ScratchPullRequest) => voi
       mkdirSync(dirname(join(root, file)), { recursive: true });
       writeFileSync(join(root, file), `${file} ${git("rev-list", "--all", "--count")}\n`);
       git("add", "--all");
-      git("commit", "--quiet", `--message=change ${file}`);
+      git("commit", "--quiet", messageWithSession(`change ${file}`));
       return git("rev-parse", "HEAD");
     };
     git("init", "--quiet", "--initial-branch=main");
@@ -665,7 +701,7 @@ describe("the text check", () => {
       commit("src/main.ts");
       git("update-ref", "refs/remotes/origin/main", "main");
       git("switch", "--quiet", "topic");
-      git("merge", "--quiet", "--no-ff", "--message=merge main", "main");
+      git("merge", "--quiet", "--no-ff", messageWithSession("merge main"), "main");
       const merged = git("rev-parse", "HEAD");
 
       expect(check({ title, body: bodyWith(minimal, undefined, head) }, merged).stderr).toBe("");
@@ -681,7 +717,7 @@ describe("the text check", () => {
       git("merge", "--quiet", "--no-ff", "--no-commit", "main");
       writeFileSync(join(root, "src/a.ts"), "unreviewed\n");
       git("add", "--all");
-      git("commit", "--quiet", "--message=merge main");
+      git("commit", "--quiet", messageWithSession("merge main"));
       const evil = git("rev-parse", "HEAD");
       const skill = join(root, ".agents/skills/verify-tabs/SKILL.md");
       const body = bodyWith(minimal, undefined, head);
@@ -691,15 +727,15 @@ describe("the text check", () => {
       mkdirSync(dirname(skill), { recursive: true });
       writeFileSync(skill, "Last confirmed against commit `1111111`.\nRun it.\n");
       git("add", "--all");
-      git("commit", "--quiet", "--message=add skill");
+      git("commit", "--quiet", messageWithSession("add skill"));
       const reviewedWithSkill = git("rev-parse", "HEAD");
       writeFileSync(skill, "Last confirmed against commit `2222222`.\nRun it.\n");
-      git("commit", "--quiet", "--all", "--message=confirm");
+      git("commit", "--quiet", "--all", messageWithSession("confirm"));
       const confirmed = git("rev-parse", "HEAD");
       const withSkill = bodyWith(minimal, undefined, reviewedWithSkill);
       expect(check({ title, body: withSkill }, confirmed).stderr).toBe("");
       writeFileSync(skill, "Last confirmed against commit `2222222`.\nRun it twice.\n");
-      git("commit", "--quiet", "--all", "--message=edit");
+      git("commit", "--quiet", "--all", messageWithSession("edit"));
       expect(check({ title, body: withSkill }, git("rev-parse", "HEAD")).stderr).toContain(
         "own commits after it change .agents/skills/verify-tabs/SKILL.md",
       );
@@ -730,10 +766,10 @@ describe("the text check", () => {
       mkdirSync(dirname(skill), { recursive: true });
       writeFileSync(skill, "---\nname: verify-tabs\n---\n--flag one\n");
       git("add", "--all");
-      git("commit", "--quiet", "--message=add skill");
+      git("commit", "--quiet", messageWithSession("add skill"));
       const reviewedWithSkill = git("rev-parse", "HEAD");
       writeFileSync(skill, "---\nname: verify-tabs\n---\n--flag two\n");
-      git("commit", "--quiet", "--all", "--message=edit a line that starts with --");
+      git("commit", "--quiet", "--all", messageWithSession("edit a line that starts with --"));
       expect(
         check(
           { title, body: bodyWith(minimal, undefined, reviewedWithSkill) },
@@ -754,7 +790,7 @@ describe("the text check", () => {
       git("merge", "--quiet", "--no-ff", "--no-commit", "one", "two");
       writeFileSync(join(root, "src/a.ts"), "unreviewed in the octopus\n");
       git("add", "--all");
-      git("commit", "--quiet", "--message=octopus");
+      git("commit", "--quiet", messageWithSession("octopus"));
       expect(check({ title, body }, git("rev-parse", "HEAD")).stderr).toContain(
         "own commits after it change src/a.ts",
       );
@@ -797,6 +833,40 @@ describe("the text check", () => {
     });
   });
 
+  test("refuses a merge made with --no-edit, and a session line above the last paragraph of a message, from the event and with --file", async () => {
+    await inScratchPullRequest(({ root, git, head, commit, check }) => {
+      git("switch", "--quiet", "main");
+      commit("src/main.ts");
+      git("update-ref", "refs/remotes/origin/main", "main");
+      git("switch", "--quiet", "topic");
+      git("merge", "--quiet", "--no-ff", "--no-edit", "main");
+      const merged = git("rev-parse", "HEAD");
+      const body = bodyWith(minimal, undefined, head);
+      const file = join(root, ".git", "pull-request.md");
+      writeFileSync(file, `${title}\n\n${body}`);
+      const local = spawnSync(process.execPath, [textCheck, "--file", file, "--base", "main"], {
+        cwd: root,
+        encoding: "utf8",
+        env: withTerms,
+      });
+
+      for (const run of [check({ title, body }, merged), local]) {
+        expect([run.status, run.stderr]).toEqual([
+          1,
+          `${withoutSession(merged, "Merge branch 'main' into topic")}\n`,
+        ]);
+      }
+      git(
+        "commit",
+        "--quiet",
+        "--allow-empty",
+        `--message=docs: a note\n\n${sessionLine}\n\nA paragraph after it.`,
+      );
+      const note = git("rev-parse", "HEAD");
+      expect(check({ title, body }, note).stderr).toContain(withoutSession(note, "docs: a note"));
+    });
+  });
+
   test("reads the base only from its remote-tracking branch, says so when it is missing, and still checks the text", async () => {
     await inScratchPullRequest(({ git, head, check }) => {
       git("tag", "release", "main");
@@ -822,7 +892,7 @@ describe("the text check", () => {
       mkdirSync(dirname(join(root, skill)), { recursive: true });
       renameSync(join(root, "src/a.ts"), join(root, skill));
       git("add", "--all");
-      git("commit", "--quiet", "--message=move");
+      git("commit", "--quiet", messageWithSession("move"));
       const moved = git("rev-parse", "HEAD");
 
       expect(check({ title, body: bodyWith(minimal, undefined, head) }, moved).stderr).toMatch(

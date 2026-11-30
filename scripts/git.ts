@@ -5,11 +5,12 @@ export type GitCommit = {
   subject: string;
   parents: string[];
   committerEmail: string;
-  trailers: string[];
+  sessions: string[];
   files: string[];
 };
 export type ChangedLines = { removed: readonly string[]; added: readonly string[] };
 
+export const sessionTrailerKey = "Claude-Session";
 const nulByte = "\0";
 const signaturesHidden = ["-c", "log.showSignature=false"];
 
@@ -76,10 +77,10 @@ export function commitsBetween(base: string, head: string): GitCommit[] {
     .split("\n")
     .filter((sha) => sha.length > 0)
     .map((sha) => {
-      const [subject = "", parentList = "", committerEmail = "", ...trailers] = git([
+      const [subject = "", parentList = "", committerEmail = "", ...sessions] = git([
         "log",
         "-1",
-        "--format=%s%n%P%n%ce%n%(trailers:only,unfold)",
+        `--format=%s%n%P%n%ce%n%(trailers:key=${sessionTrailerKey},valueonly,unfold)`,
         sha,
       ]).split("\n");
       const parents = parentList.split(" ").filter((parent) => parent.length > 0);
@@ -88,7 +89,7 @@ export function commitsBetween(base: string, head: string): GitCommit[] {
         subject,
         parents,
         committerEmail,
-        trailers: trailers.filter((trailer) => trailer.length > 0),
+        sessions: sessions.filter((session) => session.length > 0),
         files: filesOf(sha, parents),
       };
     });

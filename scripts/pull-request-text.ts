@@ -5,7 +5,7 @@ import {
   coversPath,
   verificationSkillPrefix,
 } from "#/scripts/verification-skills.ts";
-import type { ChangedLines } from "#/scripts/git.ts";
+import { type ChangedLines, sessionTrailerKey } from "#/scripts/git.ts";
 import {
   type FencedBlock,
   type Markdown,
@@ -19,7 +19,7 @@ export type PullRequestCommit = {
   subject: string;
   parents: readonly string[];
   committerEmail: string;
-  trailers: readonly string[];
+  sessions: readonly string[];
   files: readonly string[];
   linesOf: (file: string) => ChangedLines;
 };
@@ -48,7 +48,7 @@ export const reviewLines = {
 const filesAfterReview = `.agents/skills/${verificationSkillPrefix}*/SKILL.md`;
 export const breakLine = "- Still breaks: ";
 export const footer = "🤖 Generated with [Claude Code](https://claude.com/claude-code)";
-export const sessionTrailer = "Claude-Session: ";
+export const sessionTrailer = `${sessionTrailerKey}: `;
 export const agentCommitterEmail = "noreply@anthropic.com";
 
 type SectionName = (typeof sectionOrder)[number];
@@ -266,11 +266,8 @@ function confirmationProblems(changes: PullRequestChanges | undefined): string[]
   });
 }
 
-function carriesTheSession({ trailers }: PullRequestCommit): boolean {
-  return trailers.some(
-    (trailer) =>
-      trailer.startsWith(sessionTrailer) && sessionUrl.test(trailer.slice(sessionTrailer.length)),
-  );
+function carriesTheSession({ sessions }: PullRequestCommit): boolean {
+  return sessions.some((session) => sessionUrl.test(session));
 }
 
 function trailerProblems(changes: PullRequestChanges | undefined): string[] {

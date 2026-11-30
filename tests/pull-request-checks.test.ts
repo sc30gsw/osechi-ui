@@ -84,7 +84,7 @@ function pullRequestCommit(
     subject: "change",
     parents,
     committerEmail: agentCommitterEmail,
-    trailers: [sessionLine],
+    sessions: [session],
     files,
     linesOf,
   };
@@ -333,10 +333,10 @@ describe("the text of a pull request", () => {
     },
   );
 
-  test("fails each commit the agent made whose trailers give no session URL, a merge commit among them, and names it", () => {
+  test("fails each commit the agent made whose session trailers give no session URL, a merge commit among them, and names it", () => {
     const body = bodyWith(minimal);
     const subject = "Merge branch 'main' into topic";
-    const mergeWith = (trailers: readonly string[], committerEmail = agentCommitterEmail) =>
+    const mergeWith = (sessions: readonly string[], committerEmail = agentCommitterEmail) =>
       changesOf(
         [],
         [],
@@ -345,18 +345,14 @@ describe("the text of a pull request", () => {
             ...pullRequestCommit(shaOf("d1"), [shaOf("b"), shaOf("c")], []),
             subject,
             committerEmail,
-            trailers,
+            sessions,
           },
         ],
       );
 
-    expect(problemsOf({ title, body }, mergeWith([sessionLine]))).toEqual([]);
-    for (const trailers of [
-      [],
-      ["Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"],
-      [`${sessionTrailer}https://example.com/code/session_01AbCdEf`],
-    ]) {
-      expect(problemsOf({ title, body }, mergeWith(trailers))).toEqual([
+    expect(problemsOf({ title, body }, mergeWith([session]))).toEqual([]);
+    for (const sessions of [[], ["https://example.com/code/session_01AbCdEf"]]) {
+      expect(problemsOf({ title, body }, mergeWith(sessions))).toEqual([
         withoutSession(shaOf("d1"), subject),
       ]);
     }
@@ -886,6 +882,26 @@ describe("the text check", () => {
       );
       const note = git("rev-parse", "HEAD");
       expect(check({ title, body }, note).stderr).toContain(withoutSession(note, "docs: a note"));
+    });
+  });
+
+  test("reads the session trailer's key in any case, as git does, and refuses a commit whose last paragraph has only other trailers", async () => {
+    await inScratchPullRequest(({ git, head, check }) => {
+      const body = bodyWith(minimal, undefined, head);
+      const commitAsTheAgent = (message: string) => {
+        git(...asTheAgent, "commit", "--quiet", "--allow-empty", `--message=${message}`);
+        return git("rev-parse", "HEAD");
+      };
+
+      const lowerCase = commitAsTheAgent(`docs: lower case\n\nclaude-session: ${session}`);
+      const passed = check({ title, body }, lowerCase);
+      expect([passed.status, passed.stderr]).toEqual([0, ""]);
+      const coAuthorOnly = commitAsTheAgent(
+        "docs: co-author only\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+      );
+      expect(check({ title, body }, coAuthorOnly).stderr).toBe(
+        `${withoutSession(coAuthorOnly, "docs: co-author only")}\n`,
+      );
     });
   });
 

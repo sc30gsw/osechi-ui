@@ -37,7 +37,7 @@ function commitOf(sha: string, parent: string, files: readonly string[]): PullRe
     subject: "change",
     parents: [parent],
     committerEmail: agentCommitterEmail,
-    trailers: [`${sessionTrailer}${session}`],
+    sessions: [session],
     files,
     linesOf: () => ({ removed: [], added: [] }),
   };

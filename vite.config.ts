@@ -51,11 +51,8 @@ const programModules = [
 const openProgramsInTheRules = `Open a TypeScript program only in a test under tests/rules, which the rules project runs before every browser engine, or in a module under ${programOpeners.slice(1).join(", ")}.`;
 const runPropertiesThroughTheWrapper = `Run a property with assertProperty from ${propertyRunner}, which gives it the time limit of the test that runs it and makes a failure report its seed, path and counterexample.`;
 
-const specDocuments = [
-  "packages/core/spec/[A-Z]*.ts",
-  "packages/core/spec/foundations.ts",
-  "packages/core/spec/look/*.ts",
-];
+const functionSpecDocuments = ["packages/core/spec/[A-Z]*.ts", "packages/core/spec/foundations.ts"];
+const lookSpecDocuments = ["packages/core/spec/look/*.ts"];
 const specNodeModules = ["format", "gaps", "registry", "shared", "fixtures"].map(
   (module) => `packages/core/spec/${module}.ts`,
 );
@@ -72,12 +69,11 @@ function inEverySpelling(nameInThePackage: string): string[] {
   return [`**/${nameInThePackage}`, `\\#/${nameInThePackage}`, `./${sibling}`, `../${sibling}`];
 }
 
-const specDocumentImports = [
+const functionSpecDocumentImports = [
   "vite-plus/test",
-  ...["format", "fixtures", "shared", "gaps", "look/reference"].map(
-    (module) => `\\#/spec/${module}.ts`,
-  ),
+  ...["format", "fixtures", "shared", "gaps"].map((module) => `\\#/spec/${module}.ts`),
 ];
+const lookSpecDocumentImports = [...functionSpecDocumentImports, "\\#/spec/look/reference.ts"];
 const specBrowserModules = [
   "@solidjs/web",
   "axe-core",
@@ -125,6 +121,24 @@ type ImportsRestricted = {
   opensPrograms?: boolean;
 };
 type ImportRestrictions = ["error", { paths: RestrictedPath[]; patterns: RestrictedPattern[] }];
+
+function specDocumentImports(imports: readonly string[], why: string): ImportRestrictions {
+  return restrictedImports({
+    paths: [
+      {
+        name: "vite-plus/test",
+        allowImportNames: ["expect", "vi"],
+        message: "A spec document takes only expect and vi from vite-plus/test.",
+      },
+    ],
+    patterns: [
+      {
+        group: ["*", ...imports.map((module) => `!${module}`)],
+        message: `${why} imports only ${imports.join(", ").replaceAll("\\", "")}.`,
+      },
+    ],
+  });
+}
 
 const restrictedPaths: RestrictedPath[] = [fastCheckRunnersOnlyThroughTheWrapper];
 const restrictedPatterns: RestrictedPattern[] = [openProgramsOnlyInTheirOwn];
@@ -343,23 +357,21 @@ export default defineConfig({
         },
       },
       {
-        files: [...specDocuments, lintProbe("spec-document")],
+        files: [...functionSpecDocuments, lintProbe("function-spec-document")],
         rules: {
-          "no-restricted-imports": restrictedImports({
-            paths: [
-              {
-                name: "vite-plus/test",
-                allowImportNames: ["expect", "vi"],
-                message: "A spec document takes only expect and vi from vite-plus/test.",
-              },
-            ],
-            patterns: [
-              {
-                group: ["*", ...specDocumentImports.map((module) => `!${module}`)],
-                message: `A spec document imports only ${specDocumentImports.join(", ").replaceAll("\\", "")}.`,
-              },
-            ],
-          }),
+          "no-restricted-imports": specDocumentImports(
+            functionSpecDocumentImports,
+            "A function spec compares no value with the reference's literal, which the look spec under packages/core/spec/look holds, so a function spec document",
+          ),
+        },
+      },
+      {
+        files: [...lookSpecDocuments, lintProbe("look-spec-document")],
+        rules: {
+          "no-restricted-imports": specDocumentImports(
+            lookSpecDocumentImports,
+            "A look spec document",
+          ),
         },
       },
       {

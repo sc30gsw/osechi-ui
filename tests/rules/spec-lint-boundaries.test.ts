@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, globSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, expect, test } from "vite-plus/test";
 import {
@@ -32,6 +32,8 @@ const theComparison = "the runner's comparison";
 const aBrowserModule = "a browser module";
 const aSourceValue = "a value of packages/core/src";
 const aSourceType = "a type of packages/core/src";
+const theReference = "the reference's literal values";
+const functionSpecDocument = "function-spec-document";
 
 function openProgramPlants(refused: boolean): Planted[] {
   return [
@@ -75,8 +77,11 @@ const boundaries: readonly Boundary[] = [
     ],
   },
   {
-    boundary: "spec-document",
+    boundary: functionSpecDocument,
     plants: [
+      { name: "accent", from: "#/spec/look/reference.ts", pins: theReference, refused: true },
+      { name: "accent", from: "../spec/look/reference.ts", pins: theReference, refused: true },
+      { name: "accent", from: "./look/reference.ts", pins: theReference, refused: true },
       ...openProgramPlants(true),
       {
         name: "fixture",
@@ -105,6 +110,15 @@ const boundaries: readonly Boundary[] = [
       { name: "mount", from: "#/spec/runner.ts", pins: theRunner, refused: true },
       { name: "mount", from: "../spec/runner.ts", pins: theRunner, refused: true },
       { name: "mount", from: "./runner.ts", pins: theRunner, refused: true },
+      { name: "mount", from: "../runner.ts", pins: theRunner, refused: true },
+    ],
+  },
+  {
+    boundary: "look-spec-document",
+    plants: [
+      ...openProgramPlants(true),
+      { name: "accent", from: "#/spec/look/reference.ts", pins: theReference, refused: false },
+      { name: "mount", from: "#/spec/runner.ts", pins: theRunner, refused: true },
       { name: "mount", from: "../runner.ts", pins: theRunner, refused: true },
     ],
   },
@@ -312,6 +326,28 @@ test("no override drops the paths the root rule restricts, and only the program 
       )
       .map(filesOf),
   ).toEqual([expect.arrayContaining([theProgramOpener])]);
+});
+
+const token = /--solix-[\w-]+/g;
+
+function tokensNamedIn(files: readonly string[]): string[] {
+  return files.flatMap((file) =>
+    [...readFileSync(join(repositoryRoot, file), "utf8").matchAll(token)].map(
+      ([named]) =>
+        `${file} names ${named}. Compare the value in the look spec under packages/core/spec/look.`,
+    ),
+  );
+}
+
+test("no function spec document names a --solix-* token, so no function entry compares a computed value with one", () => {
+  const documents = restricting
+    .filter((override) => probesOf(override).includes(probeFile(functionSpecDocument)))
+    .flatMap(filesOf)
+    .filter((file) => !file.startsWith(`${probeDirectory}/`));
+  const files = globSync(documents, { cwd: repositoryRoot });
+
+  expect(files).toContain("packages/core/spec/Button.ts");
+  expect(tokensNamedIn(files)).toEqual([]);
 });
 
 const cases = planted.flatMap(({ boundary, file, cases: plants }) =>

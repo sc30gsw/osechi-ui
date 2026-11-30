@@ -11,7 +11,7 @@ import {
   session,
   title,
   withoutSession,
-} from "#/tests/support/pull-request-text.ts";
+} from "#/tests/pull-request-text-cases.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 

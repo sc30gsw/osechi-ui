@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 
-export type GitCommit = {
+type GitCommit = {
   sha: string;
   subject: string;
   parents: string[];

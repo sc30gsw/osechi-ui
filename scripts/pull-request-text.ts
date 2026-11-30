@@ -56,7 +56,7 @@ const conventionalTitle =
   /^(build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\([^()\s][^()]*\))?!?: \S/;
 const sessionUrl = /^https:\/\/claude\.ai\/code\/session_[A-Za-z0-9]+$/;
 
-export type AgentTool = {
+type AgentTool = {
   name: string;
   committerEmail: string;
   footer: readonly [line: string, then: RegExp];

@@ -82,7 +82,11 @@ function changesOf(
   const touched = after.flatMap((each) =>
     "merge" in each ? each.merge : "file" in each ? [each.file] : each,
   );
-  return { files: [...new Set([...files, ...touched])], commits: [...commits, ...extra] };
+  return {
+    files: [...new Set([...files, ...touched])],
+    commits: [...commits, ...extra],
+    confirmations: [],
+  };
 }
 
 const unchanged = changesOf([]);

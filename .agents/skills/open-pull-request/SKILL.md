@@ -41,6 +41,7 @@ Bring the skills that verify the changed code in line with it before anyone revi
 
 - For each check skill whose covered-code table covers a changed file, follow pstack `maintain-formal-verification-skill`. That includes each `verify-formal-*` skill. For the break its step 5 asks for, run the skill's mutation checks once, on the last code commit, with the commands they give. Follow `create-formal-verification-skill` when the branch adds code whose promise a model, a prover or generated inputs can check and no skill checks it.
 - For each app skill whose `features/README.md` lists a path the branch changes, follow pstack `maintain-verification-skill`. Its live pass is the drive that the skill's Launch section gives. Follow `create-verification-skill` when the branch adds an app a user touches and no skill drives it.
+- The text check of step 7 refuses a check skill whose covered code the pull request's commits change after its Last confirmed commit, beyond moving such a line. Confirm the skill against the last commit that changes its covered code, and name that commit.
 - Commit each skill's corrections in a commit of its own. A bug a skill finds is a fix commit of its own, with its test, and sends you back to step 1. So is a user path that the drive cannot reach. Add the test that drives it, then map it.
 
 ## 4. No comments
@@ -81,9 +82,9 @@ Once every rule holds, show that the check can still fail: break the code a rule
 ## 7. Open it
 
 - Stack the branch on the pull request it builds on and target that branch, or `main` when it builds on nothing unmerged.
-- Write the title by the title rule of `pstack/skills/poteto-mode/playbooks/opening-a-pr.md`, and the body as the one-minute briefing in the sections it names. Write both by pstack `technical-writing`, then pass them through pstack `unslop`.
+- Write the title by the title rule of `pstack/skills/poteto-mode/playbooks/opening-a-pr.md`, and the body as the one-minute briefing in the sections it names, for the whole pull request against its base branch, never only for the commits since the last body. Write both by pstack `technical-writing`, then pass them through pstack `unslop`.
 - Follow pstack `blast-radius` over the pull request, and write in `## Blast Radius` the one fact the change is safe because of, how far you proved it, and each risk it keeps. `## Scope` says what the change covers and leaves out, and holds no blast radius. The text check accepts `## Blast Radius` only between `## Tradeoffs` and `## Verification`, and does not require it, because the playbook drops an empty section.
-- `## Verification` holds the lines that `reviewLines` in `scripts/pull-request-text.ts` begins, the Thermos one with the counts of the findings judged fixed, follow-up or dismissed, any at Medium or higher that was moved or accepted among them, and the chart of each model from step 6.
+- `## Verification` holds the lines that `reviewLines` in `scripts/pull-request-text.ts` begins, the Thermos one with the counts of the findings judged fixed, follow-up or dismissed, any at Medium or higher that was moved or accepted among them, and the chart of each model from step 6. Take each claim about what a check found, or what a break did, from the report of the run at the head the body names, not from an earlier report or from memory.
 - Write the title and the body to a file and check it as CI will check the opened pull request, and fix what it reports:
 
   ```bash
@@ -101,6 +102,12 @@ After it opens, follow pstack `reflect` over the whole transcript of the session
 - A Backlog item becomes a check through step 2.
 
 Reflect opens no pull request and pushes nothing. Its edits and checks go into the next pull request.
+
+## Merge status
+
+Each time a task on the pull request ends, tell the person who started you whether it can merge now and, if not, what blocks it. A task ends when the pull request opens, a push lands, CI finishes or a review round ends.
+
+While more commits are planned for the pull request, push each milestone so the work is safe, and give the CI verdict only on the last head, after step 8. A CI result on an earlier head goes stale with the next push, so report it as pending, not as a verdict.
 
 ## What this skill does not cover
 

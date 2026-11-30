@@ -7,6 +7,8 @@ description: Checks the computed look of each component, per part, state, colour
 
 ## The promise
 
+Each component computes the reference's literal look in every state, scheme and media its look spec lists, or the entry fails as its pin says until the gap item it names lands.
+
 Every component that draws a look has a look spec in `packages/core/spec/look/<Component>.ts`, beside the shared looks in `packages/core/spec/look/foundations.ts`, or the registry in `packages/core/spec/registry.ts` names the gap item that will write it, or says it draws no look of its own. Each entry states one computed style, one key of `lookProperties`, of the root or of the part at `at`, in one state (rest, hover, pressed or focused by the keyboard), in the light or the dark scheme, under the media the entry gives (a viewport width, reduced motion). `looks` in `packages/core/spec/fixtures.ts` builds an entry that holds or waits on a gap item with the pin `differs`.
 
 Every computed value the library is held to against the reference's literal is here, and only here. The function spec holds the DOM, the attributes and the names of the CSS variables, and where one of its entries reads a computed value it never compares it with the reference's literal or with a `--solix-*` token. A value here is the reference's literal one: the visual reference's colours, statuses and breakpoints and the functional reference's default gradient, from `packages/core/spec/look/reference.ts`, or a scale's value written out, as the sizes and the radii are.
@@ -20,6 +22,8 @@ A pending entry names the gap item that will make it hold and is pinned `differs
 Each entry runs in the same `scope` as a function entry, so it fails when Solid's development build raised a diagnostic while it ran or closed, and the failure names each code.
 
 ## The harm when it breaks
+
+A component looks other than the reference, and no check says so.
 
 A variant renders like another, a hover or a pressed state draws nothing, the dark scheme keeps a light colour, or a disabled button looks pressable, and no check says so because each story only looks right to whoever last opened it.
 

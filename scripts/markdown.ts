@@ -59,6 +59,12 @@ function liesWhollyOutsideComments(text: string, line: string): boolean {
   return text === line;
 }
 
+function appendProse(section: Section | undefined, text: string, index: number): void {
+  if (section === undefined) return;
+  section.prose.push(text);
+  if (showsText(text)) section.lastProseLine = index;
+}
+
 export function parseMarkdown(text: string): Markdown {
   const lines = text.replaceAll("\r\n", "\n").split("\n");
   const blocks: FencedBlock[] = [];
@@ -95,11 +101,7 @@ export function parseMarkdown(text: string): Markdown {
         lastProseLine: undefined,
       });
     } else if (showsText(outside.text) || liesWhollyOutsideComments(outside.text, line)) {
-      const section = sections.at(-1);
-      if (section !== undefined) {
-        section.prose.push(outside.text);
-        if (showsText(outside.text)) section.lastProseLine = index;
-      }
+      appendProse(sections.at(-1), outside.text, index);
     }
   }
   return { sections, blocks, lines };

@@ -1,8 +1,8 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, renameSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { describe, expect, test } from "vite-plus/test";
-import { agentCommitterEmail, sectionOrder, sessionTrailer } from "#/scripts/pull-request-text.ts";
+import { claudeCode, sectionOrder, sessionTrailer } from "#/scripts/pull-request-text.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import {
   bodyWith,
@@ -23,7 +23,7 @@ function messageWithSession(subject: string): string {
   return `--message=${subject}\n\n${sessionLine}`;
 }
 
-const asTheAgent = ["-c", "user.name=Claude", "-c", `user.email=${agentCommitterEmail}`];
+const asTheAgent = ["-c", "user.name=Claude", "-c", `user.email=${claudeCode.committerEmail}`];
 
 type Run = { status: number | null; stdout: string; stderr: string };
 
@@ -308,6 +308,39 @@ describe("the text check", () => {
       );
       expect(check({ title, body }, coAuthorOnly).stderr).toBe(
         `${withoutSession(coAuthorOnly, "docs: co-author only")}\n`,
+      );
+    });
+  });
+
+  test("reads from git which tool committed, and asks for that tool's footer, Cursor's from the ending of #27", async () => {
+    await inScratchPullRequest(({ git, check }) => {
+      git(
+        "-c",
+        "user.name=Cursor Agent",
+        "-c",
+        "user.email=cursoragent@cursor.com",
+        "commit",
+        "--quiet",
+        "--allow-empty",
+        "--message=docs: a note by Cursor",
+      );
+      const byCursor = git("rev-parse", "HEAD");
+      const cursorEnding = readFileSync(
+        join(repositoryRoot, "tests/fixtures/pull-request-footers/cursor-27.txt"),
+        "utf8",
+      );
+      const withCursorFooter = check(
+        { title, body: bodyWith(minimal, cursorEnding, byCursor) },
+        byCursor,
+      );
+      const withClaudeCodeFooterOnly = check(
+        { title, body: bodyWith(minimal, undefined, byCursor) },
+        byCursor,
+      );
+
+      expect([withCursorFooter.status, withCursorFooter.stderr]).toEqual([0, ""]);
+      expect(withClaudeCodeFooterOnly.stderr).toContain(
+        "The body does not end with the footer of Cursor, whose commits",
       );
     });
   });

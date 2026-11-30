@@ -6,7 +6,8 @@ import { fixesWithoutATest, verificationFiles } from "#/scripts/fixes-carry-test
 import type { ChangedLines } from "#/scripts/git.ts";
 import { parseMarkdown } from "#/scripts/markdown.ts";
 import {
-  agentCommitterEmail,
+  agentTools,
+  claudeCode,
   breakLine,
   chartLineCap,
   chartLinesCap,
@@ -58,7 +59,7 @@ function pullRequestCommit(
     sha,
     subject: "change",
     parents,
-    committerEmail: agentCommitterEmail,
+    committerEmail: claudeCode.committerEmail,
     sessions: [session],
     files,
     linesOf,
@@ -93,6 +94,30 @@ function changesOf(
 }
 
 const unchanged = changesOf([]);
+
+function changesBy(...committerEmails: readonly string[]): PullRequestChanges {
+  const changes = changesOf(
+    [],
+    committerEmails.slice(1).map(() => []),
+  );
+  return {
+    ...changes,
+    commits: changes.commits.map((commit, index) => ({
+      ...commit,
+      committerEmail: committerEmails[index] ?? "",
+    })),
+  };
+}
+
+function realEnding(file: string): string {
+  return readFileSync(join(repositoryRoot, "tests/fixtures/pull-request-footers", file), "utf8");
+}
+
+const claudeCodeEnding = realEnding("claude-code-55.txt");
+const cursorEnding = realEnding("cursor-27.txt");
+const cursorEmail = "cursoragent@cursor.com";
+const footerOf = (tool: string) =>
+  `The body does not end with the footer of ${tool}, whose commits`;
 
 describe("the markdown of a body", () => {
   test("is read once into sections, fenced blocks of either fence and the prose outside them", () => {
@@ -200,31 +225,31 @@ describe("the text of a pull request", () => {
     ],
     ["a section of its own", bodyWith([...minimal, "Notes"]), 'the section "## Notes"'],
     ["a section twice", bodyWith(["Scope", ...minimal]), 'has "## Scope" more than once'],
-    ["no footer", bodyWith(minimal, ""), "does not end with the line"],
+    ["no footer", bodyWith(minimal, ""), "does not end with the footer of Claude Code"],
     [
       "the footer without the session URL",
       bodyWith(minimal, `${footer}\n`),
-      "does not end with the line",
+      "does not end with the footer of Claude Code",
     ],
     [
       "the session URL with no footer",
       bodyWith(minimal, `${session}\n`),
-      "does not end with the line",
+      "does not end with the footer of Claude Code",
     ],
     [
       "the footer and then a link that is not a session URL",
       bodyWith(minimal, `${footer}\n\nhttps://claude.ai/code\n`),
-      "does not end with the line",
+      "does not end with the footer of Claude Code",
     ],
     [
       "the session URL before the footer",
       bodyWith(minimal, `${session}\n\n${footer}\n`),
-      "does not end with the line",
+      "does not end with the footer of Claude Code",
     ],
     [
       "text after the footer",
       bodyWith(minimal, `${footer}\n\n${session}\n\nMore.\n`),
-      "does not end with the line",
+      "does not end with the footer of Claude Code",
     ],
   ])("fails a body with %s", (_, body, said) => {
     expect(problemsOf({ title, body }, unchanged).join("\n")).toContain(said);
@@ -311,7 +336,7 @@ describe("the text of a pull request", () => {
   test("fails each commit the agent made whose session trailers give no session URL, a merge commit among them, and names it", () => {
     const body = bodyWith(minimal);
     const subject = "Merge branch 'main' into topic";
-    const mergeWith = (sessions: readonly string[], committerEmail = agentCommitterEmail) =>
+    const mergeWith = (sessions: readonly string[], committerEmail = claudeCode.committerEmail) =>
       changesOf(
         [],
         [],
@@ -431,9 +456,50 @@ describe("the text of a pull request", () => {
 
     for (const body of [commented, unclosed]) {
       expect(problemsOf({ title, body }, unchanged).join("\n")).toContain(
-        "does not end with the line",
+        "does not end with the footer of Claude Code",
       );
     }
+  });
+
+  test("asks for the footer of each tool whose commits the pull request holds, read by the email it commits as, from the endings of #55 and #27", () => {
+    const footerProblems = (ending: string, changes: PullRequestChanges) =>
+      problemsOf({ title, body: bodyWith(minimal, ending) }, changes).filter((problem) =>
+        problem.startsWith("The body does not end with the footer"),
+      );
+    const claudeOnly = changesBy(claudeCode.committerEmail);
+    const cursorOnly = changesBy(cursorEmail);
+    const both = changesBy(claudeCode.committerEmail, cursorEmail);
+
+    expect(footerProblems(claudeCodeEnding, claudeOnly)).toEqual([]);
+    expect(footerProblems(cursorEnding, claudeOnly)).toEqual([
+      expect.stringContaining(footerOf("Claude Code")),
+    ]);
+    expect(footerProblems(cursorEnding, cursorOnly)).toEqual([]);
+    expect(footerProblems(claudeCodeEnding, cursorOnly)).toEqual([
+      expect.stringContaining(footerOf("Cursor")),
+    ]);
+    for (const ending of [claudeCodeEnding, cursorEnding]) {
+      expect(footerProblems(ending, both)).toEqual([]);
+    }
+    expect(footerProblems("_Generated by an agent_\n", both)).toEqual([
+      `${footerOf("Claude Code or Cursor")} the pull request holds: ${agentTools.map(({ footerText }) => footerText).join(", or ")}. \`agentTools\` in scripts/pull-request-text.ts gives each tool's footer by the email it commits as, and lists only the tools with a real pull request in this repository. Add a tool's entry from its first real pull request.`,
+    ]);
+  });
+
+  test("asks for no footer when no tool of agentTools made a commit, as on a person's own pull request or one by a tool not in the table", () => {
+    for (const committerEmail of ["owner@example.com", "devin@example.invalid"]) {
+      expect(problemsOf({ title, body: bodyWith(minimal, "") }, changesBy(committerEmail))).toEqual(
+        [],
+      );
+    }
+  });
+
+  test("keeps the section, length and review rules for a body with Cursor's footer", () => {
+    const body = bodyWith(["Scope", "Verification"], cursorEnding).replace("## Scope", "## Notes");
+
+    expect(problemsOf({ title, body }, changesBy(cursorEmail)).join("\n")).toContain(
+      'the section "## Notes"',
+    );
   });
 
   test.each([

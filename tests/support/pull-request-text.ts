@@ -1,10 +1,5 @@
 import { join } from "node:path";
-import {
-  agentCommitterEmail,
-  footer,
-  reviewLines,
-  sessionTrailer,
-} from "#/scripts/pull-request-text.ts";
+import { claudeCode, footer, reviewLines, sessionTrailer } from "#/scripts/pull-request-text.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 export const fixCheck = join(repositoryRoot, "scripts/check-fixes-carry-tests.ts");
@@ -28,5 +23,5 @@ export function bodyWith(
 }
 
 export function withoutSession(sha: string, subject: string): string {
-  return `The commit ${sha.slice(0, 8)} "${subject}", committed as ${agentCommitterEmail}, has no "${sessionTrailer}https://claude.ai/code/session_<id>" trailer in the last paragraph of its message, the only one git reads trailers from. End the message of each commit with it after a blank line, as in \`git commit -m "<subject>" -m "${sessionTrailer}<url>"\`, and of each merge, as in \`git merge -m "<subject>" -m "${sessionTrailer}<url>" <branch>\`.`;
+  return `The commit ${sha.slice(0, 8)} "${subject}", committed as ${claudeCode.committerEmail}, has no "${sessionTrailer}https://claude.ai/code/session_<id>" trailer in the last paragraph of its message, the only one git reads trailers from. End the message of each commit with it after a blank line, as in \`git commit -m "<subject>" -m "${sessionTrailer}<url>"\`, and of each merge, as in \`git merge -m "<subject>" -m "${sessionTrailer}<url>" <branch>\`.`;
 }

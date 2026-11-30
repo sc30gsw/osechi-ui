@@ -70,7 +70,7 @@ function messageWithSession(subject: string): string {
 const asTheAgent = ["-c", "user.name=Claude", "-c", `user.email=${agentCommitterEmail}`];
 
 function withoutSession(sha: string, subject: string): string {
-  return `The commit ${sha.slice(0, 8)} "${subject}", committed as ${agentCommitterEmail}, has no "${sessionTrailer}https://claude.ai/code/session_<id>" trailer. End the message of each commit with it, as in \`git commit -m "<subject>" -m "${sessionTrailer}<url>"\`, and of each merge, as in \`git merge -m "<subject>" -m "${sessionTrailer}<url>" <branch>\`.`;
+  return `The commit ${sha.slice(0, 8)} "${subject}", committed as ${agentCommitterEmail}, has no "${sessionTrailer}https://claude.ai/code/session_<id>" trailer in the last paragraph of its message, the only one git reads trailers from. End the message of each commit with it after a blank line, as in \`git commit -m "<subject>" -m "${sessionTrailer}<url>"\`, and of each merge, as in \`git merge -m "<subject>" -m "${sessionTrailer}<url>" <branch>\`.`;
 }
 
 function pullRequestCommit(
@@ -850,7 +850,7 @@ describe("the text check", () => {
     });
   });
 
-  test("refuses the agent's merge made with --no-edit, and its session line above the last paragraph of a message, from the event and with --file", async () => {
+  test("refuses the agent's merge made with --no-edit, and its session line above the last paragraph of a message or directly under prose, from the event and with --file", async () => {
     await inScratchPullRequest(({ root, git, head, commit, check }) => {
       git("switch", "--quiet", "main");
       commit("src/main.ts");
@@ -882,6 +882,17 @@ describe("the text check", () => {
       );
       const note = git("rev-parse", "HEAD");
       expect(check({ title, body }, note).stderr).toContain(withoutSession(note, "docs: a note"));
+      git(
+        ...asTheAgent,
+        "commit",
+        "--quiet",
+        "--allow-empty",
+        `--message=docs: under prose\n\nA paragraph.\n${sessionLine}`,
+      );
+      const underProse = git("rev-parse", "HEAD");
+      expect(check({ title, body }, underProse).stderr).toContain(
+        withoutSession(underProse, "docs: under prose"),
+      );
     });
   });
 

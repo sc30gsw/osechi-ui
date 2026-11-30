@@ -18,6 +18,7 @@ export type PullRequestCommit = {
   sha: string;
   subject: string;
   parents: readonly string[];
+  committerEmail: string;
   trailers: readonly string[];
   files: readonly string[];
   linesOf: (file: string) => ChangedLines;
@@ -48,6 +49,7 @@ const filesAfterReview = `.agents/skills/${verificationSkillPrefix}*/SKILL.md`;
 export const breakLine = "- Still breaks: ";
 export const footer = "🤖 Generated with [Claude Code](https://claude.com/claude-code)";
 export const sessionTrailer = "Claude-Session: ";
+export const agentCommitterEmail = "noreply@anthropic.com";
 
 type SectionName = (typeof sectionOrder)[number];
 
@@ -273,10 +275,10 @@ function carriesTheSession({ trailers }: PullRequestCommit): boolean {
 
 function trailerProblems(changes: PullRequestChanges | undefined): string[] {
   return (changes?.commits ?? [])
-    .filter((commit) => !carriesTheSession(commit))
+    .filter((commit) => commit.committerEmail === agentCommitterEmail && !carriesTheSession(commit))
     .map(
       ({ sha, subject }) =>
-        `The commit ${sha.slice(0, 8)} "${subject}" has no "${sessionTrailer}https://claude.ai/code/session_<id>" trailer. End the message of every commit of a pull request with it, a merge commit's included. \`git merge --no-edit\` writes git's own message, which has none.`,
+        `The commit ${sha.slice(0, 8)} "${subject}", committed as ${agentCommitterEmail}, has no "${sessionTrailer}https://claude.ai/code/session_<id>" trailer. End the message of each commit with it, as in \`git commit -m "<subject>" -m "${sessionTrailer}<url>"\`, and of each merge, as in \`git merge -m "<subject>" -m "${sessionTrailer}<url>" <branch>\`.`,
     );
 }
 

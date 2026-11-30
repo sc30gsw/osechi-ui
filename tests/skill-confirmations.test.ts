@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import {
+  agentCommitterEmail,
   footer,
   type PullRequestChanges,
   type PullRequestCommit,
@@ -35,6 +36,7 @@ function commitOf(sha: string, parent: string, files: readonly string[]): PullRe
     sha,
     subject: "change",
     parents: [parent],
+    committerEmail: agentCommitterEmail,
     trailers: [`${sessionTrailer}${session}`],
     files,
     linesOf: () => ({ removed: [], added: [] }),

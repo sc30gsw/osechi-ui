@@ -6,6 +6,7 @@ import { fixesWithoutATest, verificationFiles } from "#/scripts/fixes-carry-test
 import type { ChangedLines } from "#/scripts/git.ts";
 import { parseMarkdown } from "#/scripts/markdown.ts";
 import {
+  agentCommitterEmail,
   breakLine,
   chartLineCap,
   chartLinesCap,
@@ -66,8 +67,10 @@ function messageWithSession(subject: string): string {
   return `--message=${subject}\n\n${sessionLine}`;
 }
 
+const asTheAgent = ["-c", "user.name=Claude", "-c", `user.email=${agentCommitterEmail}`];
+
 function withoutSession(sha: string, subject: string): string {
-  return `The commit ${sha.slice(0, 8)} "${subject}" has no "${sessionTrailer}https://claude.ai/code/session_<id>" trailer. End the message of every commit of a pull request with it, a merge commit's included. \`git merge --no-edit\` writes git's own message, which has none.`;
+  return `The commit ${sha.slice(0, 8)} "${subject}", committed as ${agentCommitterEmail}, has no "${sessionTrailer}https://claude.ai/code/session_<id>" trailer. End the message of each commit with it, as in \`git commit -m "<subject>" -m "${sessionTrailer}<url>"\`, and of each merge, as in \`git merge -m "<subject>" -m "${sessionTrailer}<url>" <branch>\`.`;
 }
 
 function pullRequestCommit(
@@ -76,7 +79,15 @@ function pullRequestCommit(
   files: readonly string[],
   linesOf: PullRequestCommit["linesOf"] = noLines,
 ): PullRequestCommit {
-  return { sha, subject: "change", parents, trailers: [sessionLine], files, linesOf };
+  return {
+    sha,
+    subject: "change",
+    parents,
+    committerEmail: agentCommitterEmail,
+    trailers: [sessionLine],
+    files,
+    linesOf,
+  };
 }
 
 function changesOf(
@@ -322,14 +333,21 @@ describe("the text of a pull request", () => {
     },
   );
 
-  test("fails each commit of the pull request whose trailers give no session URL, a merge commit among them, and names it", () => {
+  test("fails each commit the agent made whose trailers give no session URL, a merge commit among them, and names it", () => {
     const body = bodyWith(minimal);
     const subject = "Merge branch 'main' into topic";
-    const mergeWith = (trailers: readonly string[]) =>
+    const mergeWith = (trailers: readonly string[], committerEmail = agentCommitterEmail) =>
       changesOf(
         [],
         [],
-        [{ ...pullRequestCommit(shaOf("d1"), [shaOf("b"), shaOf("c")], []), subject, trailers }],
+        [
+          {
+            ...pullRequestCommit(shaOf("d1"), [shaOf("b"), shaOf("c")], []),
+            subject,
+            committerEmail,
+            trailers,
+          },
+        ],
       );
 
     expect(problemsOf({ title, body }, mergeWith([sessionLine]))).toEqual([]);
@@ -341,6 +359,9 @@ describe("the text of a pull request", () => {
       expect(problemsOf({ title, body }, mergeWith(trailers))).toEqual([
         withoutSession(shaOf("d1"), subject),
       ]);
+    }
+    for (const committerEmail of ["noreply@github.com", "owner@example.com"]) {
+      expect(problemsOf({ title, body }, mergeWith([], committerEmail))).toEqual([]);
     }
   });
 
@@ -833,13 +854,13 @@ describe("the text check", () => {
     });
   });
 
-  test("refuses a merge made with --no-edit, and a session line above the last paragraph of a message, from the event and with --file", async () => {
+  test("refuses the agent's merge made with --no-edit, and its session line above the last paragraph of a message, from the event and with --file", async () => {
     await inScratchPullRequest(({ root, git, head, commit, check }) => {
       git("switch", "--quiet", "main");
       commit("src/main.ts");
       git("update-ref", "refs/remotes/origin/main", "main");
       git("switch", "--quiet", "topic");
-      git("merge", "--quiet", "--no-ff", "--no-edit", "main");
+      git(...asTheAgent, "merge", "--quiet", "--no-ff", "--no-edit", "main");
       const merged = git("rev-parse", "HEAD");
       const body = bodyWith(minimal, undefined, head);
       const file = join(root, ".git", "pull-request.md");
@@ -857,6 +878,7 @@ describe("the text check", () => {
         ]);
       }
       git(
+        ...asTheAgent,
         "commit",
         "--quiet",
         "--allow-empty",
@@ -866,6 +888,83 @@ describe("the text check", () => {
       expect(check({ title, body }, note).stderr).toContain(withoutSession(note, "docs: a note"));
     });
   });
+
+  test("passes a commit without the trailer that another identity made, a person's or GitHub's, from the event and with --file", async () => {
+    await inScratchPullRequest(({ root, git, head, check }) => {
+      git(
+        "-c",
+        "user.name=Owner",
+        "-c",
+        "user.email=owner@example.com",
+        "commit",
+        "--quiet",
+        "--allow-empty",
+        "--message=docs: a note by hand",
+      );
+      const byHand = git("rev-parse", "HEAD");
+      const body = bodyWith(minimal, undefined, head);
+      const file = join(root, ".git", "pull-request.md");
+      writeFileSync(file, `${title}\n\n${body}`);
+      const local = spawnSync(process.execPath, [textCheck, "--file", file, "--base", "main"], {
+        cwd: root,
+        encoding: "utf8",
+        env: withTerms,
+      });
+
+      for (const run of [check({ title, body }, byHand), local]) {
+        expect([run.status, run.stderr]).toEqual([0, ""]);
+      }
+    });
+  });
+
+  test.each([
+    ["#49", "8042d91b", [0, ""]],
+    [
+      "#51",
+      "b96fe903",
+      [
+        1,
+        ".agents/skills/verify-storybook/SKILL.md was last confirmed against 0069a71, but the pull request's commits after it change scripts/check-newest-releases.ts, scripts/newest-releases.ts, which it covers. Confirm it against the last commit that changes them, as step 3 of open-pull-request says, and name that commit.\n",
+      ],
+    ],
+  ])(
+    "finds no commit without the trailer in %s, whose branch GitHub's Update branch button merged main into",
+    async (_, merge, expected) => {
+      const inRepository = (...args: string[]) =>
+        gitInScratchRepository(repositoryRoot, args).trim();
+      const objects = join(
+        inRepository("rev-parse", "--path-format=absolute", "--git-common-dir"),
+        "objects",
+      );
+      const [base = "", head = ""] = inRepository("rev-parse", `${merge}^1`, `${merge}^2`).split(
+        "\n",
+      );
+      await inTemporaryTree({}, (root) => {
+        gitInScratchRepository(root, ["init", "--quiet", "--initial-branch=topic"]);
+        writeFileSync(join(root, ".git", "objects", "info", "alternates"), `${objects}\n`);
+        gitInScratchRepository(root, ["update-ref", "refs/remotes/origin/main", base]);
+        const event = join(root, ".git", "event.json");
+        writeFileSync(
+          event,
+          JSON.stringify({
+            pull_request: {
+              title,
+              body: bodyWith(minimal, undefined, head),
+              base: { ref: "main" },
+              head: { sha: head },
+            },
+          }),
+        );
+        const run = spawnSync(process.execPath, [textCheck, event], {
+          cwd: root,
+          encoding: "utf8",
+          env: withTerms,
+        });
+
+        expect([run.status, run.stderr]).toEqual(expected);
+      });
+    },
+  );
 
   test("reads the base only from its remote-tracking branch, says so when it is missing, and still checks the text", async () => {
     await inScratchPullRequest(({ git, head, check }) => {

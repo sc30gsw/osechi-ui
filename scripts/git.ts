@@ -4,6 +4,7 @@ export type GitCommit = {
   sha: string;
   subject: string;
   parents: string[];
+  committerEmail: string;
   trailers: string[];
   files: string[];
 };
@@ -75,10 +76,10 @@ export function commitsBetween(base: string, head: string): GitCommit[] {
     .split("\n")
     .filter((sha) => sha.length > 0)
     .map((sha) => {
-      const [subject = "", parentList = "", ...trailers] = git([
+      const [subject = "", parentList = "", committerEmail = "", ...trailers] = git([
         "log",
         "-1",
-        "--format=%s%n%P%n%(trailers:only,unfold)",
+        "--format=%s%n%P%n%ce%n%(trailers:only,unfold)",
         sha,
       ]).split("\n");
       const parents = parentList.split(" ").filter((parent) => parent.length > 0);
@@ -86,6 +87,7 @@ export function commitsBetween(base: string, head: string): GitCommit[] {
         sha,
         subject,
         parents,
+        committerEmail,
         trailers: trailers.filter((trailer) => trailer.length > 0),
         files: filesOf(sha, parents),
       };

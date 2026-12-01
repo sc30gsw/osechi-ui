@@ -3,30 +3,52 @@ import { beforeAll, expect, test } from "vite-plus/test";
 import { repositoryRoot } from "../../../scripts/repository.ts";
 import { argTypesOfEachComponent } from "../../../scripts/story-controls.ts";
 import { breakpointNames, breakpointsAlikeAt, separatingWidths } from "#/every-breakpoint.ts";
+import {
+  isCssWideKeyword,
+  keywordGroupsOfAnInheritedProperty,
+  keywordGroupsOfAPropertyNotInherited,
+} from "#/every-value.tsx";
+import type { AlikeGroup } from "#/every-value-judge.ts";
 import { type IndexedStoryFile, indexedStoryFiles } from "#/tests/support/stories.ts";
 
 const indexTimeout = 60_000;
-let indexed: IndexedStoryFile[] = [];
+let stories: EveryValueStory[] = [];
 
 beforeAll(async () => {
-  indexed = await indexedStoryFiles();
+  stories = (await Promise.all((await indexedStoryFiles()).map(everyValueStoriesIn))).flat();
 }, indexTimeout);
 
 const byText = (a: string, b: string) => a.localeCompare(b);
 
-type EveryValue = { readonly prop: string; readonly viewport: number | undefined };
+type EveryValue = {
+  readonly prop: string;
+  readonly viewport: number | undefined;
+  readonly alike: readonly AlikeGroup[];
+};
 
-function everyValueOfStory(story: unknown): EveryValue | undefined {
-  if (typeof story !== "object" || story === null) return undefined;
-  const parameters: unknown = Reflect.get(story, "parameters");
-  if (typeof parameters !== "object" || parameters === null) return undefined;
-  const everyValue: unknown = Reflect.get(parameters, "everyValue");
-  if (typeof everyValue !== "object" || everyValue === null) return undefined;
-  const prop: unknown = Reflect.get(everyValue, "prop");
-  const viewport: unknown = Reflect.get(everyValue, "viewport");
-  return typeof prop === "string"
-    ? { prop, viewport: typeof viewport === "number" ? viewport : undefined }
-    : undefined;
+type EveryValueStory = EveryValue & {
+  readonly name: string;
+  readonly options: readonly string[];
+};
+
+type StoryLike = {
+  readonly parameters?: { readonly everyValue?: EveryValue };
+};
+
+type MetaLike = {
+  readonly argTypes?: Readonly<Record<string, { readonly options?: readonly unknown[] }>>;
+};
+
+async function everyValueStoriesIn({ file, stories: names }: IndexedStoryFile) {
+  const module: Record<string, StoryLike | undefined> & { default?: MetaLike } = await import(
+    join(repositoryRoot, file)
+  );
+  return [...names].flatMap((name): EveryValueStory[] => {
+    const everyValue = module[name]?.parameters?.everyValue;
+    if (everyValue === undefined) return [];
+    const options = module.default?.argTypes?.[everyValue.prop]?.options ?? [];
+    return [{ ...everyValue, name: `${file} ${name}`, options: options.map(String) }];
+  });
 }
 
 test("the widths that separate the breakpoints lie between each two neighbours, so at some width every two breakpoints fall on different sides", () => {
@@ -53,14 +75,6 @@ test("every prop that takes a breakpoint has an everyValueOf story at each width
       ),
     ),
   );
-  const stories = (
-    await Promise.all(
-      indexed.map(async ({ file, stories: names }) => {
-        const module: Record<string, unknown> = await import(join(repositoryRoot, file));
-        return [...names].flatMap((name) => everyValueOfStory(module[name]) ?? []);
-      }),
-    )
-  ).flat();
   const gaps = [...breakpointProps].flatMap((prop) => {
     const widths = stories
       .filter((story) => story.prop === prop)
@@ -76,4 +90,19 @@ test("every prop that takes a breakpoint has an everyValueOf story at each width
 
   expect(breakpointProps.size).toBeGreaterThan(0);
   expect(gaps).toEqual([]);
+});
+
+test("every everyValueOf story of a prop that takes CSS-wide keywords declares them alike only through one of the two keyword helpers, for one of its own values", () => {
+  const helpers = [keywordGroupsOfAPropertyNotInherited, keywordGroupsOfAnInheritedProperty];
+  const withKeywords = stories.filter(({ options }) => options.some(isCssWideKeyword));
+  const strays = withKeywords.flatMap(({ name, options, alike }) => {
+    const declared = JSON.stringify(alike.filter(({ values }) => values.some(isCssWideKeyword)));
+    const fromAHelper = options.some((value) =>
+      helpers.some((groupsOf) => JSON.stringify(groupsOf(value)) === declared),
+    );
+    return fromAHelper ? [] : [`${name} declares its CSS-wide keywords alike as ${declared}`];
+  });
+
+  expect(withKeywords.length).toBeGreaterThan(0);
+  expect(strays).toEqual([]);
 });

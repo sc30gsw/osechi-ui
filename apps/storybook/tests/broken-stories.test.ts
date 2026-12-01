@@ -40,6 +40,7 @@ const reasonOf: { [Story in FailingStory]: string } = {
   KnownOpenThatNoLongerHolds: "The group is no longer needed",
   UnstyledOnlyAsAnUnreadCustomProperty: 'everyValueOf(meta, "unstyled"): {',
   ReadsASignalInItsBody: "read directly in <LabelledByASignal>",
+  LightHiddenOnlyInAnUngeneratedPseudoElement: 'everyValueOf(meta, "lightHidden"): {',
   SetsTheOtherScheme: "leaves the colour scheme of its project",
   RunsAfterALateDiagnostic: "raised before the story",
 };

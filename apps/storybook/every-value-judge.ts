@@ -14,7 +14,7 @@ export type AlikeGroup<V extends string = string> = {
   readonly because: Because;
 };
 
-export type Surroundings = {
+type Surroundings = {
   readonly engine: Engine;
   readonly scheme: Scheme;
   readonly systemScheme: Scheme;
@@ -41,7 +41,7 @@ export type ProblemKind =
   | "alike"
   | "noLongerNeeded";
 
-export type Problem = { readonly kind: ProblemKind; readonly message: string };
+type Problem = { readonly kind: ProblemKind; readonly message: string };
 
 export function describeBecause(because: Because): string {
   switch (because.kind) {
@@ -95,62 +95,116 @@ function named([value, other]: readonly [string, string]): string {
   return `${value} and ${other}`;
 }
 
-export function judgeEveryValue(judged: JudgedValues): readonly Problem[] {
-  const { prop, values, observe, observed, viewport, alike, surroundings } = judged;
-  const where = `everyValueOf(meta, "${prop}")`;
-  const problems: Problem[] = [];
-  if (observed.length !== values.length) {
-    problems.push({
-      kind: "count",
-      message: `${where} renders ${observed.length} of ${values.length} values.`,
-    });
-  }
-  if (viewport !== undefined && surroundings.width !== viewport) {
-    problems.push({
-      kind: "viewport",
-      message: `${where} sets a viewport ${viewport}px wide, but the page is ${surroundings.width}px wide. Run the story at the viewport it sets.`,
-    });
-  }
-  for (const group of alike) {
-    if (group.because.kind === "viewport" && viewport === undefined) {
-      problems.push({
-        kind: "viewportWithoutViewport",
-        message: `${where} declares ${group.values.join(", ")} alike at the story's viewport, but sets no viewport. Give it one with the viewport option.`,
-      });
-    }
+function declarationProblems(
+  where: string,
+  values: readonly string[],
+  viewport: number | undefined,
+  alike: readonly AlikeGroup[],
+): Problem[] {
+  return alike.flatMap((group): Problem[] => {
+    const withoutViewport: Problem[] =
+      group.because.kind === "viewport" && viewport === undefined
+        ? [
+            {
+              kind: "viewportWithoutViewport",
+              message: `${where} declares ${group.values.join(", ")} alike at the story's viewport, but sets no viewport. Give it one with the viewport option.`,
+            },
+          ]
+        : [];
     const strangers = group.values.filter((value) => !values.includes(value));
-    if (strangers.length > 0) {
-      problems.push({
-        kind: "notAnOption",
-        message: `${where} declares ${strangers.join(", ")} alike, but ${strangers.length === 1 ? "it is" : "they are"} not among the values it shows: ${values.join(", ")}.`,
-      });
-    }
-  }
+    const notOptions: Problem[] =
+      strangers.length > 0
+        ? [
+            {
+              kind: "notAnOption",
+              message: `${where} declares ${strangers.join(", ")} alike, but ${strangers.length === 1 ? "it is" : "they are"} not among the values it shows: ${values.join(", ")}.`,
+            },
+          ]
+        : [];
+    return [...withoutViewport, ...notOptions];
+  });
+}
+
+function comparisonProblems(where: string, judged: JudgedValues): Problem[] {
+  const { values, observe, observed, alike, surroundings } = judged;
   const shown = (value: string) => JSON.stringify(observed[values.indexOf(value)]);
   const inForceGroups = alike.filter(({ because }) => inForce(because, surroundings));
   const joined = joinedBy(inForceGroups);
   const unexplained = pairsOf(values).filter(
     ([value, other]) => shown(value) === shown(other) && joined(value) !== joined(other),
   );
-  if (unexplained.length > 0 && observed.length === values.length) {
-    const sets = [...new Set(unexplained.map(([value]) => shown(value)))].map(
-      (look) => `{${values.filter((value) => shown(value) === look).join(", ")}}`,
-    );
-    problems.push({
-      kind: "alike",
-      message: `${where}: ${sets.join(" and ")} render alike in ${observe}, and no group in force declares them alike. Give the story the args that make each value show, or declare why.`,
-    });
-  }
-  for (const group of inForceGroups) {
+  const sets = [...new Set(unexplained.map(([value]) => shown(value)))].map(
+    (look) => `{${values.filter((value) => shown(value) === look).join(", ")}}`,
+  );
+  const alikeProblems: Problem[] =
+    sets.length > 0
+      ? [
+          {
+            kind: "alike",
+            message: `${where}: ${sets.join(" and ")} render alike in ${observe}, and no group in force declares them alike. Give the story the args that make each value show, or declare why.`,
+          },
+        ]
+      : [];
+  const staleProblems = inForceGroups.flatMap((group): Problem[] => {
     const apart = pairsOf(group.values.filter((value) => values.includes(value))).filter(
       (pair) => shown(pair[0]) !== shown(pair[1]),
     );
-    if (apart.length > 0 && observed.length === values.length) {
-      problems.push({
-        kind: "noLongerNeeded",
-        message: `${where} declares ${group.values.join(", ")} alike ${describeBecause(group.because)}, but ${apart.map(named).join("; ")} differ in ${observe}. The group is no longer needed: remove those values from it.`,
-      });
-    }
-  }
-  return problems;
+    return apart.length > 0
+      ? [
+          {
+            kind: "noLongerNeeded",
+            message: `${where} declares ${group.values.join(", ")} alike ${describeBecause(group.because)}, but ${apart.map(named).join("; ")} differ in ${observe}. The group is no longer needed: remove those values from it.`,
+          },
+        ]
+      : [];
+  });
+  return [...alikeProblems, ...staleProblems];
+}
+
+export function judgeEveryValue(judged: JudgedValues): readonly Problem[] {
+  const { prop, values, observed, viewport, alike, surroundings } = judged;
+  const where = `everyValueOf(meta, "${prop}")`;
+  const complete = observed.length === values.length;
+  const countProblems: Problem[] = complete
+    ? []
+    : [
+        {
+          kind: "count",
+          message: `${where} renders ${observed.length} of ${values.length} values.`,
+        },
+      ];
+  const widthProblems: Problem[] =
+    viewport !== undefined && surroundings.width !== viewport
+      ? [
+          {
+            kind: "viewport",
+            message: `${where} sets a viewport ${viewport}px wide, but the page is ${surroundings.width}px wide. Run the story at the viewport it sets.`,
+          },
+        ]
+      : [];
+  return [
+    ...countProblems,
+    ...widthProblems,
+    ...declarationProblems(where, values, viewport, alike),
+    ...(complete ? comparisonProblems(where, judged) : []),
+  ];
+}
+
+export type PseudoElementFacts = {
+  readonly tagName: string;
+  readonly display: string;
+  readonly beforeContent: string;
+  readonly afterContent: string;
+};
+
+const notGenerated = new Set(["none", "normal"]);
+
+export function generatedPseudoElements(facts: PseudoElementFacts): string[] {
+  const boxes = [
+    ["::before", facts.beforeContent],
+    ["::after", facts.afterContent],
+  ].flatMap(([pseudo, content]) => (notGenerated.has(content) ? [] : [pseudo]));
+  const marker = facts.display.includes("list-item") ? ["::marker"] : [];
+  const placeholder = ["INPUT", "TEXTAREA"].includes(facts.tagName) ? ["::placeholder"] : [];
+  return [...boxes, ...marker, ...placeholder];
 }

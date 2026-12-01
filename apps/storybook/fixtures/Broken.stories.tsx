@@ -1,4 +1,4 @@
-import { Button, type ButtonProps, colorSchemeAttribute } from "@solix/core";
+import { Box, Button, type ButtonProps, colorSchemeAttribute } from "@solix/core";
 import { createEffect, createSignal, onCleanup, untrack } from "solid-js";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 import { expect } from "storybook/test";
@@ -160,6 +160,22 @@ function LabelledByASignal(props: { unstyled?: ButtonProps["unstyled"] }) {
 export const ReadsASignalInItsBody = everyValueOf(
   { component: LabelledByASignal, argTypes: argTypesOf(Button) },
   "unstyled",
+);
+
+const pseudoElementRule = "[data-tinted-before='true']::before { color: rgb(200, 0, 0); }";
+
+function TintedOnlyBeforeItsContent(props: { lightHidden?: boolean }) {
+  return (
+    <>
+      <style>{pseudoElementRule}</style>
+      <span data-tinted-before={String(props.lightHidden)}>Save</span>
+    </>
+  );
+}
+
+export const LightHiddenOnlyInAnUngeneratedPseudoElement = everyValueOf(
+  { component: TintedOnlyBeforeItsContent, argTypes: argTypesOf(Box) },
+  "lightHidden",
 );
 
 export const SetsTheOtherScheme: Story = {

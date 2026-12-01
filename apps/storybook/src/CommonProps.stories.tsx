@@ -3,8 +3,8 @@ import { argTypesOf } from "virtual:story-controls";
 import {
   everyBreakpointValueAt,
   everyValueOf,
-  keywordsReachOnlyTheCustomProperty,
-  keywordsResetAPropertyThatIsNotInherited,
+  keywordGroupsOfAnInheritedProperty,
+  keywordGroupsOfAPropertyNotInherited,
 } from "#/every-value.tsx";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 
@@ -211,10 +211,7 @@ export const ConsumerStyling: Story = {
 export const EveryTextAlign: Story = everyValueOf(meta, "ta", {
   within: { "text-align": "center" },
   alike: [
-    {
-      values: ["center", "inherit", "unset", "revert", "revert-layer", "match-parent"],
-      because: { kind: "design", reason: "text-align is inherited, so each takes the parent's" },
-    },
+    ...keywordGroupsOfAnInheritedProperty("center"),
     {
       values: ["center", "-webkit-match-parent", "match-parent"],
       because: { kind: "design", reason: "-webkit-match-parent is match-parent in every engine" },
@@ -223,7 +220,6 @@ export const EveryTextAlign: Story = everyValueOf(meta, "ta", {
       values: ["center", "-khtml-center", "-khtml-left", "-khtml-right"],
       because: { kind: "design", reason: "no engine reads a -khtml- value, so the parent's stays" },
     },
-    { values: ["center", "initial", "-moz-initial"], because: keywordsReachOnlyTheCustomProperty },
     {
       values: ["center", "-moz-center", "-moz-left", "-moz-right"],
       because: {
@@ -246,11 +242,7 @@ export const EveryTextAlign: Story = everyValueOf(meta, "ta", {
 export const EveryPosition: Story = everyValueOf(meta, "pos", {
   within: { position: "relative" },
   alike: [
-    {
-      values: ["static", "initial", "unset", "revert", "revert-layer", "-moz-initial"],
-      because: keywordsResetAPropertyThatIsNotInherited,
-    },
-    { values: ["inherit", "static"], because: keywordsReachOnlyTheCustomProperty },
+    ...keywordGroupsOfAPropertyNotInherited("static"),
     {
       values: ["static", "-webkit-sticky"],
       because: {

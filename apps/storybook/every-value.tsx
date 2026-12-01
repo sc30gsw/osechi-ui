@@ -4,9 +4,12 @@ import { createComponent, For, merge } from "solid-js";
 import { breakpointsAlikeAt } from "#/every-breakpoint.ts";
 import {
   type AlikeGroup,
+  type Because,
   type Engine,
+  generatedPseudoElements,
   judgeEveryValue,
   type Observed,
+  type PseudoElementFacts,
   type Scheme,
 } from "#/every-value-judge.ts";
 import type { ComponentStory } from "#/story-meta.ts";
@@ -14,7 +17,7 @@ import { playOfEveryValueStarted } from "#/story-run.ts";
 
 type Args = Record<string, unknown>;
 type Option = string | number | boolean;
-type Context = { readonly component?: unknown };
+type Context = { readonly component?: unknown; readonly args?: Args };
 type Render = (args: Args, context: Context) => JSX.Element;
 type Component = (props: never) => unknown;
 type Scalar<V> = Exclude<NonNullable<V>, object>;
@@ -44,7 +47,7 @@ type Closed<V> = [Scalar<V>] extends [never]
     ? EveryLiteral<Scalar<V>>
     : false;
 
-export type ClosedProps<P> = {
+type ClosedProps<P> = {
   [Key in keyof P & string]-?: Closed<P[Key]> extends true ? Key : never;
 }[keyof P & string];
 
@@ -69,7 +72,7 @@ export type Observation = {
   readonly of: (container: Element) => Observed;
 };
 
-export type EveryValueOptions<P, V extends string> = {
+type EveryValueOptions<P, V extends string> = {
   readonly args?: Partial<P>;
   readonly within?: JSX.CSSProperties;
   readonly viewport?: number;
@@ -77,24 +80,62 @@ export type EveryValueOptions<P, V extends string> = {
   readonly alike?: readonly AlikeGroup<V>[];
 };
 
-type GivenOptions = {
-  readonly args?: Args;
-  readonly within?: JSX.CSSProperties;
-  readonly viewport?: number;
-  readonly observe?: Observation;
-  readonly alike?: readonly AlikeGroup[];
-};
+type GivenOptions = EveryValueOptions<Args, string>;
 
-export const keywordsReachOnlyTheCustomProperty = {
+const cssWideKeywords = [
+  "initial",
+  "inherit",
+  "unset",
+  "revert",
+  "revert-layer",
+  "-moz-initial",
+] as const;
+
+export type CssWideKeyword = (typeof cssWideKeywords)[number];
+
+const keywordsReachOnlyTheCustomProperty = {
   kind: "openUntil",
   followUp: "style props apply CSS-wide keywords to the property itself, not through var()",
-} as const;
+} as const satisfies Because;
 
-export const keywordsResetAPropertyThatIsNotInherited = {
-  kind: "design",
-  reason:
-    "initial, unset, revert and revert-layer give a property that is not inherited its initial value, as -moz-initial does where an engine reads it and where it ignores it",
-} as const;
+export function keywordGroupsOfAPropertyNotInherited<B extends string>(
+  initialValue: B,
+): AlikeGroup<B | CssWideKeyword>[] {
+  return [
+    {
+      values: [initialValue, "initial", "unset", "revert", "revert-layer", "-moz-initial"],
+      because: {
+        kind: "design",
+        reason:
+          "initial, unset, revert and revert-layer give a property that is not inherited its initial value, as -moz-initial does where an engine reads it and where it ignores it",
+      },
+    },
+    { values: ["inherit", initialValue], because: keywordsReachOnlyTheCustomProperty },
+  ];
+}
+
+export function keywordGroupsOfAnInheritedProperty<B extends string>(
+  parentValue: B,
+): AlikeGroup<B | CssWideKeyword>[] {
+  return [
+    {
+      values: [parentValue, "inherit", "unset", "revert", "revert-layer"],
+      because: {
+        kind: "design",
+        reason:
+          "the property is inherited, so inherit, unset, revert and revert-layer take the parent's value",
+      },
+    },
+    {
+      values: [parentValue, "initial", "-moz-initial"],
+      because: keywordsReachOnlyTheCustomProperty,
+    },
+  ];
+}
+
+export function isCssWideKeyword(value: string): value is CssWideKeyword {
+  return cssWideKeywords.some((keyword) => keyword === value);
+}
 
 const valueMark = "data-every-value";
 const viewportHeight = 900;
@@ -106,21 +147,19 @@ function declarationsOf(style: CSSStyleDeclaration, pseudo = ""): string[] {
     .map((property) => `${pseudo}${property}:${style.getPropertyValue(property)}`);
 }
 
-const notGenerated = new Set(["none", "normal"]);
-
-function generatedPseudoElements(element: Element): string[] {
-  const boxes = ["::before", "::after"].filter(
-    (pseudo) => !notGenerated.has(getComputedStyle(element, pseudo).content),
-  );
-  const marker = getComputedStyle(element).display.includes("list-item") ? ["::marker"] : [];
-  const placeholder = ["INPUT", "TEXTAREA"].includes(element.tagName) ? ["::placeholder"] : [];
-  return [...boxes, ...marker, ...placeholder];
+function factsOf(element: Element): PseudoElementFacts {
+  return {
+    tagName: element.tagName,
+    display: getComputedStyle(element).display,
+    beforeContent: getComputedStyle(element, "::before").content,
+    afterContent: getComputedStyle(element, "::after").content,
+  };
 }
 
 function lookOf(element: Element): string[] {
   return [
     ...declarationsOf(getComputedStyle(element)),
-    ...generatedPseudoElements(element).flatMap((pseudo) =>
+    ...generatedPseudoElements(factsOf(element)).flatMap((pseudo) =>
       declarationsOf(getComputedStyle(element, pseudo), pseudo),
     ),
   ];
@@ -204,25 +243,28 @@ function storyOfEveryValue(meta: ValuesMeta, prop: string, options: GivenOptions
   const set = viewport === undefined ? undefined : viewportOf(viewport);
   return {
     parameters: {
-      everyValue: { prop, viewport },
+      everyValue: { prop, viewport, alike },
       ...(set === undefined ? {} : { viewport: set.parameter }),
     },
     ...(set === undefined ? {} : { globals: { viewport: set.global } }),
     args,
-    render: (given: Args, context: Context) => (
-      <ul aria-label={label}>
-        <For each={valuesOf(meta, prop)}>
-          {(value) => (
-            <li>
-              <p>{`${prop}: ${String(value)}`}</p>
-              <div {...{ [valueMark]: String(value) }} style={within}>
-                {renderOne(merge(given, { [prop]: value }), context)}
-              </div>
-            </li>
-          )}
-        </For>
-      </ul>
-    ),
+    render: (given: Args, context: Context) => {
+      const rowOf = (merged: Args) => renderOne(merged, { ...context, args: merged });
+      return (
+        <ul aria-label={label}>
+          <For each={valuesOf(meta, prop)}>
+            {(value) => (
+              <li>
+                <p>{`${prop}: ${String(value)}`}</p>
+                <div data-every-value={String(value)} style={within}>
+                  {rowOf(merge(given, { [prop]: value }))}
+                </div>
+              </li>
+            )}
+          </For>
+        </ul>
+      );
+    },
     play: ({ canvasElement }: { readonly canvasElement: Element }) => {
       playOfEveryValueStarted();
       const containers = [

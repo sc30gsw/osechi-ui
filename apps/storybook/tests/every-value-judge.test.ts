@@ -1,8 +1,11 @@
+import fc from "fast-check";
 import { expect, test } from "vite-plus/test";
+import { assertProperty } from "../../../tests/support/properties.ts";
 import {
   type AlikeGroup,
   type Because,
   describeBecause,
+  generatedPseudoElements,
   type JudgedValues,
   judgeEveryValue,
   type ProblemKind,
@@ -177,4 +180,56 @@ test("groups in force join their values, so two groups that share a value cover 
       alike: [chained[0], { ...chained[1], because: dark }],
     }),
   ).toEqual(["alike"]);
+});
+
+const contentThatGeneratesNothing = fc.constantFrom("none", "normal");
+const contentThatGenerates = fc.oneof(
+  fc.constantFrom('""', '"x"', "counter(item)", "attr(title)", 'url("a.png")', "open-quote"),
+  fc.string({ minLength: 1 }).filter((content) => content !== "none" && content !== "normal"),
+);
+const anyContent = fc.oneof(contentThatGeneratesNothing, contentThatGenerates);
+const aTagName = fc.constantFrom("DIV", "SPAN", "LI", "INPUT", "TEXTAREA", "BUTTON", "P");
+const aDisplay = fc.constantFrom(
+  "block",
+  "inline",
+  "flex",
+  "list-item",
+  "inline list-item",
+  "none",
+);
+
+test("the look reads ::before and ::after only when their content generates a box, ::marker only on a list item and ::placeholder only on an input or a text area, for generated elements", async (context) => {
+  await assertProperty(
+    context,
+    fc.property(aTagName, aDisplay, anyContent, anyContent, (tagName, display, before, after) => {
+      const read = generatedPseudoElements({
+        tagName,
+        display,
+        beforeContent: before,
+        afterContent: after,
+      });
+      expect(read.includes("::before")).toBe(before !== "none" && before !== "normal");
+      expect(read.includes("::after")).toBe(after !== "none" && after !== "normal");
+      expect(read.includes("::marker")).toBe(display.includes("list-item"));
+      expect(read.includes("::placeholder")).toBe(tagName === "INPUT" || tagName === "TEXTAREA");
+    }),
+  );
+});
+
+test("an element whose ::before and ::after generate nothing has no pseudo-element in its look, and one whose content generates a box has it", async (context) => {
+  await assertProperty(
+    context,
+    fc.property(contentThatGeneratesNothing, contentThatGenerates, (nothing, something) => {
+      const facts = { tagName: "SPAN", display: "inline" };
+      expect(
+        generatedPseudoElements({ ...facts, beforeContent: nothing, afterContent: nothing }),
+      ).toEqual([]);
+      expect(
+        generatedPseudoElements({ ...facts, beforeContent: something, afterContent: nothing }),
+      ).toEqual(["::before"]);
+      expect(
+        generatedPseudoElements({ ...facts, beforeContent: nothing, afterContent: something }),
+      ).toEqual(["::after"]);
+    }),
+  );
 });

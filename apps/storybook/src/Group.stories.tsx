@@ -1,10 +1,6 @@
 import { Button, Group } from "@solix/core";
 import { argTypesOf } from "virtual:story-controls";
-import {
-  everyValueOf,
-  keywordsReachOnlyTheCustomProperty,
-  keywordsResetAPropertyThatIsNotInherited,
-} from "#/every-value.tsx";
+import { everyValueOf, keywordGroupsOfAPropertyNotInherited } from "#/every-value.tsx";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 
 const meta = {
@@ -32,13 +28,7 @@ export const Grown: Story = {
 
 export const EveryWrap: Story = everyValueOf(meta, "wrap", {
   within: { "flex-wrap": "wrap-reverse" },
-  alike: [
-    {
-      values: ["nowrap", "initial", "unset", "revert", "revert-layer", "-moz-initial"],
-      because: keywordsResetAPropertyThatIsNotInherited,
-    },
-    { values: ["inherit", "nowrap"], because: keywordsReachOnlyTheCustomProperty },
-  ],
+  alike: keywordGroupsOfAPropertyNotInherited("nowrap"),
 });
 
 export const KeptToItsShare: Story = {

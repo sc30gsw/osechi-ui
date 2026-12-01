@@ -21,7 +21,7 @@ function consoleProblems(browser: Browser): Promise<string[]> {
   return browser.evaluate(recordedConsoleProblems, [consoleProblemsKey, recorderDidNotRun]);
 }
 
-export async function openedHydrated(app: App, browser: Browser): Promise<void> {
+async function openedHydrated(app: App, browser: Browser): Promise<void> {
   await browser.addInitScript(recordConsoleProblems, consoleProblemsKey);
   await app.open("/");
   try {

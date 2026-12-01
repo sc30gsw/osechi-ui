@@ -3,7 +3,7 @@ import { type ExpectedReport, isExpected } from "../../../../tests/support/conso
 import { hydratedMark } from "#/src/hydrated-mark.ts";
 import { hydrationTimeout, notReady, pageDidNotBecomeReady } from "#/tests/support/readiness.ts";
 
-export type OpenedUntil = "hydrated" | "stylesheetsLoaded" | "commit" | "load";
+type OpenedUntil = "hydrated" | "stylesheetsLoaded" | "commit" | "load";
 
 type Heard = { problems: string[]; asked: number; expected?: ExpectedReport };
 
@@ -69,7 +69,7 @@ function withWhatThePageSaid(said: string[], cause: unknown): Error {
   return new Error(`${String(cause)} The page said: ${said.join(" | ") || "nothing"}`, { cause });
 }
 
-export type StylesheetSnapshot = {
+type StylesheetSnapshot = {
   href: string;
   outcome: "loaded" | "failed" | "pending" | "not watched";
   rules: number | "no sheet" | "unreadable";

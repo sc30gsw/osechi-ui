@@ -18,7 +18,7 @@ export const skillDirectories = [".agents/skills", ".claude/skills"];
 const skillFile = "SKILL.md";
 
 export type PackageSkill = { pack: string; name: string };
-export type ReviewedHashes = Record<string, Record<string, string>>;
+type ReviewedHashes = Record<string, Record<string, string>>;
 
 export function approvedSkills(): PackageSkill[] {
   return Object.entries(pnpmSettings().approvedSkills).flatMap(([pack, names]) =>

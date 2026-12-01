@@ -1,13 +1,13 @@
 import { seedVariable } from "#/tests/support/property-seed.ts";
 
 export type Runner = "vitest" | "e2e";
-export type TestCommand = {
+type TestCommand = {
   runner: Runner;
   written: string;
   seed: number | undefined;
   filters: string[];
 };
-export type MutationEntry = { text: string; commands: TestCommand[] };
+type MutationEntry = { text: string; commands: TestCommand[] };
 
 const word = /"[^"]*"|'[^']*'|\S+/g;
 const item = /^(\s*)(?:[-*]|\d+\.)\s+/;

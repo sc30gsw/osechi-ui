@@ -1,4 +1,4 @@
-export type TargetRole =
+type TargetRole =
   | "button"
   | "checkbox"
   | "dialog"
@@ -11,7 +11,7 @@ export type TargetRole =
 
 export type Target = { role: TargetRole; name: string } | { text: string };
 
-export type TargetRead = { target: Target; style: string } | { target: Target; mark: string };
+type TargetRead = { target: Target; style: string } | { target: Target; mark: string };
 
 export const targetMark = "data-target-mark";
 

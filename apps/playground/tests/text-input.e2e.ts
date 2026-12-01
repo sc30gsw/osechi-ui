@@ -1,13 +1,23 @@
 import { describe } from "@e2e-dev/web";
-import { expect } from "e2e";
+import { expect, type Screen } from "e2e";
 import { paletteToken, primaryPalette } from "../../../packages/core/src/color-table.ts";
-import { committed, located, test } from "#/tests/support/e2e-playground.ts";
+import type { Expected } from "../../../scripts/expected-values.ts";
+import { committed, located, type StyleOf, test } from "#/tests/support/e2e-playground.ts";
 import type { Target } from "#/tests/support/targets.ts";
 
 const email: Target = { role: "textbox", name: "Email" };
 const overridden: Target = { role: "textbox", name: "Overridden input" };
 const disabled: Target = { role: "textbox", name: "Disabled input" };
 const invalidAddress = "not an address";
+
+async function errorBorderOnceCommitted(
+  screen: Screen,
+  expected: Expected,
+  styleOf: StyleOf,
+): Promise<void> {
+  await committed(screen, email, invalidAddress);
+  await expect.poll(() => styleOf(email, "border-top-color")).toBe(expected("--solix-color-error"));
+}
 
 describe("a text input in a freshly hydrated page", () => {
   test("has the library's border, height, background and text colour", async ({
@@ -49,11 +59,7 @@ describe("a text input in a freshly hydrated page", () => {
     styleOf,
     screen,
   }) => {
-    await committed(screen, email, invalidAddress);
-
-    await expect
-      .poll(() => styleOf(email, "border-top-color"))
-      .toBe(expected("--solix-color-error"));
+    await errorBorderOnceCommitted(screen, expected, styleOf);
   });
 
   test("takes the library's border back once the user commits a valid value", async ({
@@ -61,10 +67,7 @@ describe("a text input in a freshly hydrated page", () => {
     styleOf,
     screen,
   }) => {
-    await committed(screen, email, invalidAddress);
-    await expect
-      .poll(() => styleOf(email, "border-top-color"))
-      .toBe(expected("--solix-color-error"));
+    await errorBorderOnceCommitted(screen, expected, styleOf);
 
     await committed(screen, email, "someone@example.com");
 

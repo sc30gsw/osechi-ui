@@ -56,7 +56,7 @@ function sentinelValues(names: string[]): Record<string, string> {
   ]);
 }
 
-export type ProbeInput = { written: Probe[]; injected: string };
+type ProbeInput = { written: Probe[]; injected: string };
 
 function computedValues({ written, injected }: ProbeInput): Record<string, string> {
   if (injected) {

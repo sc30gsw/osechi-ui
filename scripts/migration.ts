@@ -1,7 +1,7 @@
 export const migrationFile = "MIGRATION.md";
-export const migrationStatuses = ["ported", "stays", "todo"] as const;
+const migrationStatuses = ["ported", "stays", "todo"] as const;
 
-export type MigrationStatus = (typeof migrationStatuses)[number];
+type MigrationStatus = (typeof migrationStatuses)[number];
 
 export type MigrationRow = {
   source: string;
@@ -113,7 +113,7 @@ export const migrationRows: readonly MigrationRow[] = [
   { source: "apps/stylex-consumer/tests/stylex-consumer.test.ts", status: "todo", note: ownConfig },
 ];
 
-export type MigrationFacts = {
+type MigrationFacts = {
   sourceFiles: readonly string[];
   sourceText: (file: string) => string | undefined;
   e2eTestsOnEachTarget: (file: string) => Readonly<Record<string, number>> | undefined;

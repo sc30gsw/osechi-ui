@@ -202,7 +202,7 @@ function everyClickReachesItsTabOrSaysSoOn(page: Page) {
   );
 }
 
-const positions = ["top", "middle", "bottom", "theList"] as const;
+const positions = ["top", "halfway", "bottom", "theList"] as const;
 type Position = (typeof positions)[number];
 type KeyCase = { list: NamedRovingList; key: Key; at: Position };
 const settleWindow = 400;
@@ -219,7 +219,7 @@ async function placed(page: Page, { list, at }: KeyCase): Promise<void> {
     const focused = document.activeElement?.getBoundingClientRect();
     const onTheList =
       focused === undefined ? 0 : window.scrollY + focused.top - box.clientHeight / 2;
-    const top = { top: 0, middle: Math.round(bottom / 2), bottom, theList: onTheList }[at];
+    const top = { top: 0, halfway: Math.round(bottom / 2), bottom, theList: onTheList }[at];
     window.scrollTo({ top, behavior: "instant" });
   }, at);
 }
@@ -349,12 +349,12 @@ inEveryEngine((browser) => {
       await assertProperty(context, theKeysScrollHasEndedWhenItsStepReturnsOn(page), {
         numRuns: keyRuns,
         examples: [
-          [{ list: optionalList, key: "ArrowUp", at: "middle" }],
+          [{ list: optionalList, key: "ArrowUp", at: "halfway" }],
           [{ list: optionalList, key: "ArrowUp", at: "bottom" }],
           [{ list: optionalList, key: "ArrowDown", at: "top" }],
-          [{ list: verticalList, key: "ArrowLeft", at: "middle" }],
+          [{ list: verticalList, key: "ArrowLeft", at: "halfway" }],
           [{ list: verticalList, key: "ArrowDown", at: "theList" }],
-          [{ list: optionalList, key: "End", at: "middle" }],
+          [{ list: optionalList, key: "End", at: "halfway" }],
         ],
       });
 

@@ -8,6 +8,7 @@ export const verificationFiles = [
   "**/tests/**",
   "apps/storybook/fixtures/**",
   "packages/*/fixtures/**",
+  "packages/*/spec/**",
   "scripts/expected-values.ts",
 ] as const;
 

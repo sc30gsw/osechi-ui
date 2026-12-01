@@ -7,7 +7,7 @@ export const colors = {
   "Before the click": "tan",
   Clicking: "blue",
   "On its tab": "teal",
-  Reported: "red",
+  Reported: "orange",
 } as const;
 
 type Drive = {

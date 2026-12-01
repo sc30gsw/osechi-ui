@@ -21,7 +21,14 @@ vp test <files>
 4. A page is usable, not merely answering, when `opened` in `apps/playground/tests/support/opening.ts` sees `data-hydrated` on `<html>` and the document has finished arriving, both within `hydrationTimeout`, 10 s. It waits for the document because a part the server streams after the mark could move the page under a click. Otherwise it fails with `the page did not become ready` and what the page said.
 5. Teardown happens on its own. The supervisor stops the server's process group when the run ends, however it ends, and kills the group 5 s after SIGTERM.
 
-The e2e tests, `apps/playground/tests/**/*.e2e.ts`, run under e2e rather than Vitest. `vp run test:e2e` builds the packages and runs them all. Each target of `e2e.config.ts`, one for each engine, starts `node dist/server/node.js` in `apps/playground` on a port the runner picks, waits until it answers, and stops it after the run.
+The e2e tests, `apps/playground/tests/**/*.e2e.ts`, run under e2e rather than Vitest. Run them through the root `e2e` script, which turns e2e's telemetry off:
+
+```bash
+vp run build:packages
+vp run e2e run <files>
+```
+
+`vp run test:e2e` builds the packages and runs every e2e test. `e2e.config.ts` has one target for each engine that `enginesToVerify()` in `scripts/browser-engines.mjs` gives. Each target starts `node dist/server/node.js` in `apps/playground` on a port the runner picks, with `HOST=127.0.0.1`, waits until it answers, logs the server to `.e2e/logs/playground-<engine>.log`, and stops it after the run. A page is usable when the `hydrated` fixture of `apps/playground/tests/support/e2e-playground.ts` sees `data-hydrated` on `<html>` within `hydrationTimeout` from `apps/playground/tests/support/readiness.ts`. Otherwise it fails with `the page did not become ready` and what the console recorder heard.
 
 `apps/playground/tests/dev-diagnostics.test.ts` starts the development server with `vp dev --force` on `viteOnAFreePort` and `NODE_ENV=development`. `apps/stylex-consumer/tests/stylex-consumer.test.ts` starts the StyleX consumer with `vp preview` on `viteOnAFreePort`. Both start through `serveApp` in `tests/support/served-app.ts`, under the same supervisor.
 
@@ -48,6 +55,8 @@ node --input-type=module -e 'const { enginesToVerify } = await import("./scripts
 
 Node must match `engines` in `package.json`. The second line prints the installed engines. With `CI` set and an engine missing, it throws with the install command, `vp exec playwright install --with-deps <engines>`. A drive always builds first, so the build it drives is always the checkout's own.
 
+For e2e, `vp run e2e list apps/playground/tests/text-input.e2e.ts` loads the config and starts nothing. It must exit 0 and list each test once on each target. `vp run e2e doctor` checks the config and the engines without starting a server, and reports that no model is configured, which the e2e suite intends.
+
 For a server you started by hand, check the URL that it printed:
 
 ```bash
@@ -58,7 +67,7 @@ Both lines must show. When a drive fails before any test, the global setup print
 
 ## Drive
 
-The drive is the playground's Playwright tests and the StyleX consumer's test, which each feature file names. The repository already holds them, and its rules refuse the screenshots and drive scripts of an earlier skill, so this skill adds no drive script of its own. The tests reach the page through these handles:
+The drive is the playground's Playwright tests, its e2e tests and the StyleX consumer's test, which each feature file names. The repository already holds them, and its rules refuse the screenshots and drive scripts of an earlier skill, so this skill adds no drive script of its own. The tests reach the page through these handles:
 
 - Roles and accessible names from the sections in `apps/playground/src/sections`.
 - Names read from the setups modules beside the sections. `tests/rules/playground-verification-conventions.test.ts` refuses a test that writes one of those names itself.
@@ -66,6 +75,8 @@ The drive is the playground's Playwright tests and the StyleX consumer's test, w
 - `inEveryEngine` and `computed` from `tests/support/served-app.ts`, and `openPage` from `apps/playground/tests/support/playground.ts`.
 - `stateOf` and `clickTab` from `apps/playground/tests/support/tabs.ts`.
 - The engines that `enginesToVerify()` in `scripts/browser-engines.mjs` gives.
+
+An e2e test imports `test` from `apps/playground/tests/support/e2e-playground.ts`. Its `hydrated` fixture opens `/`, waits for hydration, and fails the test on any console problem that `tests/support/console-recorder.ts` recorded, unless the file overrides `reportsToTheConsole` with that exact report. The test addresses an element by a target from `apps/playground/tests/support/targets.ts`, a role and an accessible name or, for an element with no role, its text. `located` acts on it, `styleOf` reads its computed style from the same element, `expected` gives the value the library's tokens should give, and `committed` fills a field and moves focus away. A test that moves to e2e leaves its Vitest file in the same change. `MIGRATION.md`, generated by `node scripts/write-migration.ts` from `scripts/migration.ts`, says which tests moved and which stay.
 
 The drive reads values, never pixels: a computed colour, an attribute, the markup's bytes, a header.
 
@@ -81,14 +92,16 @@ vp test <files> --reporter=default --reporter=json --outputFile.json="${TMPDIR:-
 
 The report records each test's name, its engine block, its status and its failure message. Each test's name states a user action and the state it leads to, and each assertion compares the value the page shows with the value the promise gives. The tests read side effects beside what is visible: the stored scheme in `localStorage`, the app's own record of the modal, the `Controlled value` and `Held requests` outputs, and the policy header.
 
-No evidence is an image. `tests/rules/script-files.test.ts` refuses every Playwright capture in a script file, and people see the components in the Storybook build that CI uploads.
+An e2e run writes `.e2e/report.json`. A failed e2e test gets `.e2e/results/<test>/trace.md`, and e2e always saves a screenshot of the failed screen beside it. The next run clears `.e2e/results/`, so a proof that must outlive it runs with `--output .e2e/proof/<name>`. Git ignores `.e2e`, and no workflow uploads it.
+
+No other evidence is an image. `tests/rules/script-files.test.ts` refuses every Playwright capture in a script file, and people see the components in the Storybook build that CI uploads.
 
 Keep the evidence outside the checkout, under `${TMPDIR:-/tmp}/solix-verify/verify-playground/<run>/`. No cleanup touches it.
 
 ## Cleanup
 
-Nothing that a `vp test` run starts outlives it, because the supervisor stops each server's process group. To confirm, run `pgrep -af "dist/server/node.js"` and kill nothing by name. For a server you started by hand, stop the supervisor that you started, with Ctrl-C or `kill -INT <its pid>`. The supervisor then stops the group. Leave `dist`, the build and the evidence directory alone.
+Nothing that a `vp test` run starts outlives it, because the supervisor stops each server's process group. The e2e runner stops each server that a target started. To confirm, run `pgrep -af "dist/server/node.js"` and kill nothing by name. For a server you started by hand, stop the supervisor that you started, with Ctrl-C or `kill -INT <its pid>`. The supervisor then stops the group. Leave `dist`, the build and the evidence directory alone.
 
 ## Helpers
 
-The skill ships no script. A new drive uses the repository's test support: `opened`, `openPage`, `serveApp`, `inEveryEngine`, `computed`, `startServer`, `viteOnAFreePort`, `stateOf` and `clickTab`.
+The skill ships no script. A new drive uses the repository's test support: `opened`, `openPage`, `serveApp`, `inEveryEngine`, `computed`, `startServer`, `viteOnAFreePort`, `stateOf` and `clickTab`. A new e2e drive uses `test`, `located` and `committed` from `apps/playground/tests/support/e2e-playground.ts`.

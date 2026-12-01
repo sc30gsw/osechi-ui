@@ -22,10 +22,10 @@ Step 3 of `open-pull-request` reads this list.
 ## Driving conventions
 
 - Find elements by role and accessible name first.
-- Open a page only through `opened`.
+- Open a page only through `opened`, or in an e2e test through the `hydrated` fixture.
 - Read the names a test shares with a section from its setups module.
 - Compare values, never pixels.
-- Merge the files of the features you drive into one `vp test` run, so that one server serves them all.
+- Merge the files of the features you drive into one `vp test` run, so that one server serves them all, and the e2e files into one `vp run e2e run`.
 
 ## Proof and skip reporting
 

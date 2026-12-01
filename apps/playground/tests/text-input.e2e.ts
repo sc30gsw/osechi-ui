@@ -19,7 +19,7 @@ async function errorBorderOnceCommitted(
   await expect.poll(() => styleOf(email, "border-top-color")).toBe(expected("--solix-color-error"));
 }
 
-describe("a text input in a freshly hydrated page", () => {
+describe("a text input in a freshly hydrated page", { tags: ["ported"] }, () => {
   test("has the library's border, height, background and text colour", async ({
     expected,
     styleOf,

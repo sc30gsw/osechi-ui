@@ -1,4 +1,3 @@
-import { spawnSync } from "node:child_process";
 import { existsSync, globSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
@@ -9,22 +8,15 @@ import {
   type MigrationRow,
   migrationRows,
 } from "#/scripts/migration.ts";
+import { e2eListing } from "#/tests/support/e2e-listing.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 const sourceTests = "apps/*/tests/**/*.test.ts";
-const listedTest = /^(\S+\.e2e\.ts) › .* \[([\w.-]+)\]$/;
-
 function e2eTestsOfEachFile(): Map<string, Record<string, number>> {
-  const listing = spawnSync(join(repositoryRoot, "node_modules/.bin/e2e"), ["list"], {
-    cwd: repositoryRoot,
-    encoding: "utf8",
-    env: { ...process.env, E2E_TELEMETRY_DISABLED: "1" },
-  });
-  if (listing.status !== 0) throw new Error(`e2e list failed: ${listing.stderr}`);
+  const listing = e2eListing([]);
+  if ("refused" in listing) throw new Error(`e2e list failed: ${listing.refused}`);
   const counted = new Map<string, Record<string, number>>();
-  for (const line of listing.stdout.split("\n")) {
-    const [, file, target] = listedTest.exec(line.trim()) ?? [];
-    if (file === undefined || target === undefined) continue;
+  for (const { file, target } of listing.pairs.filter(({ kind }) => kind === "test")) {
     const counts = counted.get(file) ?? {};
     counts[target] = (counts[target] ?? 0) + 1;
     counted.set(file, counts);

@@ -13,7 +13,7 @@ import { anyFreePort } from "#/tests/support/server-process.ts";
 import { specCommands } from "#/packages/core/spec/commands.ts";
 
 const filesOwnedByOtherTools = [".agents/**", ".claude/**", "skills-lock.json"];
-const tablesKeptCompact = ["AGENTS.md"];
+const tablesKeptCompact = ["AGENTS.md", "MIGRATION.md"];
 const e2eModules = [
   "**/*.e2e.ts",
   "apps/playground/tests/support/e2e-playground.ts",

@@ -820,7 +820,7 @@ test("every row of the rules table in AGENTS.md is compact, so a rule edit chang
   ).toEqual([]);
 });
 
-test("every check in the repository runs through vp run verify, and every workflow that runs it installs every browser engine and gives it the private-term list", () => {
+test("every check in the repository runs through vp run verify, and every workflow but ci.yml that runs it, whose verify job tests/ci-workflow.test.ts holds, installs every browser engine and gives it the private-term list", () => {
   const verify = rootManifest().scripts?.verify ?? "";
 
   expect(verify.split(" && ")).toEqual([
@@ -831,7 +831,7 @@ test("every check in the repository runs through vp run verify, and every workfl
     "vp test",
   ]);
   const everyEngine = `playwright install --with-deps ${engineNames.join(" ")}`;
-  for (const file of workflowFiles) {
+  for (const file of workflowFiles.filter((file) => file !== ".github/workflows/ci.yml")) {
     const workflow = read(file);
     const installs = workflow.split("\n").filter((line) => line.includes("playwright install"));
     if (/vp run verify/.test(workflow)) {

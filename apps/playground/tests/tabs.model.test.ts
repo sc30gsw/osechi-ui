@@ -25,6 +25,8 @@ import {
 } from "#/tests/support/formal.ts";
 import {
   clickTab,
+  keyDefaultDisagreement,
+  type NamedRovingList,
   pressKey,
   type ControlledSetup,
   controlled,
@@ -115,7 +117,12 @@ function clickIn(list: string, names: string[]) {
   return (page: Page, parameters: TlaValue[]) => clickTab(page, list, names[tabIn(parameters)]);
 }
 
-const press = (page: Page, parameters: TlaValue[]) => pressKey(page, keyIn(parameters));
+function pressIn(list: NamedRovingList) {
+  return async (page: Page, parameters: TlaValue[]) => {
+    const key = keyIn(parameters);
+    expect(keyDefaultDisagreement(list, key, await pressKey(page, key))).toBeUndefined();
+  };
+}
 
 function keyLabels(focused: number | null): string[] {
   return focused === null ? [] : keys.map((key) => actionLabel("press", [key]));
@@ -153,7 +160,7 @@ function rovingReplay(setup: TabsSetup): GraphReplay<Seen> {
       click: clickIn(setup.list, names),
       clickDisabled: (page, parameters) =>
         tabNamed(page, setup.list, names[tabIn(parameters)]).click({ force: true }),
-      press,
+      press: pressIn({ name: setup.list, names, list: roving }),
     },
     alsoFrom: ({ focused }) => [
       ...setup.tabs.map(({ disabled }, index) =>
@@ -209,7 +216,7 @@ function controlledReplay(setup: ControlledSetup, app: AppReading): GraphReplay<
     ),
     actions: {
       click: clickIn(setup.list, names),
-      press,
+      press: pressIn({ name: setup.list, names, list: roving }),
       appSelectsNone: (page) => page.getByRole("button", { name: "Select none" }).click(),
     },
     alsoFrom: ({ focused }) => [

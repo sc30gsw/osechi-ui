@@ -1,11 +1,12 @@
 import type { Locator, Page } from "playwright";
 import { tabNamesOf, type TabsSetup, tabsSetups } from "#/src/sections/tabs-setups.ts";
 import { type DocumentSnapshot, snapshotOfDocument } from "#/tests/support/opening.ts";
-import { type Room, scrollTheKeyStarts } from "#/tests/support/key-scroll.ts";
 import {
   afterClick,
   afterKey,
   indexIn,
+  isAcross,
+  isPress,
   type Key,
   named,
   type RovingList,
@@ -36,9 +37,6 @@ export {
 
 export const tabsRegion = 'section[aria-label="Tabs"]';
 export const clickMissedItsTab = "the click did not reach the tab";
-export const scrollDidNotEnd = "the scroll that the key started did not end";
-export const keyNotSeen = "the page saw no keydown of the key";
-export const scrollEndTimeout = 5_000;
 
 const pressEvents = ["mousedown", "mouseup", "click"];
 
@@ -243,123 +241,43 @@ export function elementsNamedBy(page: Page, list: string): Promise<Named[]> {
   });
 }
 
-type KeySeen = { prevented: boolean; room: Room; from: string };
+const keysThatScroll = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"];
 
-function afterARenderingUpdate(): Promise<void> {
-  return new Promise((resolve) =>
-    requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-  );
-}
-
-type KeyWatch = {
-  seen: () => KeySeen | undefined;
-  ended: (timeout: number) => Promise<string | undefined>;
-  stop: () => void;
-};
-
-function watchTheKey(): KeyWatch {
-  type Scroller = { target: Element | Document; x: number; y: number };
-  let keydown: KeyboardEvent | undefined;
-  let room: Room = { up: false, down: false, left: false, right: false };
-  let scrollers: Scroller[] = [];
-  const ends: string[] = [];
-  let ended = false;
-  let wake = () => {};
-  const position = (target: Element | Document) =>
-    target instanceof Element
-      ? { x: target.scrollLeft, y: target.scrollTop }
-      : { x: window.scrollX, y: window.scrollY };
-  const roomOf = (target: Element | Document): Room => {
-    const box =
-      target instanceof Element ? target : (document.scrollingElement ?? document.documentElement);
-    const style = getComputedStyle(box);
-    const scrolls = (overflow: string) => target === document || /^(auto|scroll)$/.test(overflow);
-    const { x, y } = position(target);
-    const maxX = box.scrollWidth - box.clientWidth;
-    const maxY = box.scrollHeight - box.clientHeight;
-    const [left, right] = style.direction === "rtl" ? [x + maxX, -x] : [x, maxX - x];
-    return {
-      up: scrolls(style.overflowY) && y > 1,
-      down: scrolls(style.overflowY) && maxY - y > 1,
-      left: scrolls(style.overflowX) && left > 1,
-      right: scrolls(style.overflowX) && right > 1,
-    };
-  };
+function holdTheKeysScroll(scrollKeys: readonly string[]) {
+  let prevented: boolean | undefined;
   const onKeyDown = (event: KeyboardEvent) => {
-    if (keydown !== undefined) return;
-    keydown = event;
-    const chain: (Element | Document)[] = [];
-    const [first] = event.composedPath();
-    for (let node = first instanceof Element ? first : null; node !== null;) {
-      if (node !== document.documentElement && node !== document.body) chain.push(node);
-      const root = node.getRootNode();
-      node = node.parentElement ?? (root instanceof ShadowRoot ? root.host : null);
-    }
-    chain.push(document);
-    scrollers = chain.map((target) => ({ target, ...position(target) }));
-    for (const each of chain.map(roomOf)) {
-      room = {
-        up: room.up || each.up,
-        down: room.down || each.down,
-        left: room.left || each.left,
-        right: room.right || each.right,
-      };
-    }
+    prevented = event.defaultPrevented;
+    if (!prevented && scrollKeys.includes(event.key)) event.preventDefault();
   };
-  const onScrollEnd = (event: Event) => {
-    const scroller = scrollers.find(({ target }) => target === event.target);
-    if (scroller === undefined) return;
-    const { x, y } = position(scroller.target);
-    ends.push(`scrollend at (${x}, ${y}) from (${scroller.x}, ${scroller.y})`);
-    ended = true;
-    wake();
-  };
-  window.addEventListener("keydown", onKeyDown, true);
-  window.addEventListener("scrollend", onScrollEnd, true);
+  window.addEventListener("keydown", onKeyDown, { once: true });
   return {
-    seen: () =>
-      keydown === undefined
-        ? undefined
-        : {
-            prevented: keydown.defaultPrevented,
-            room,
-            from: `(${window.scrollX}, ${window.scrollY})`,
-          },
-    ended: (timeout) =>
-      new Promise((resolve) => {
-        const report = () =>
-          `The page was scrolled to (${window.scrollX}, ${window.scrollY}) and saw ${ends.join(", ") || "no scrollend"}.`;
-        if (ended) return resolve(undefined);
-        const timer = setTimeout(() => resolve(report()), timeout);
-        wake = () => {
-          clearTimeout(timer);
-          resolve(undefined);
-        };
-      }),
-    stop: () => {
-      window.removeEventListener("keydown", onKeyDown, true);
-      window.removeEventListener("scrollend", onScrollEnd, true);
+    end: () => {
+      window.removeEventListener("keydown", onKeyDown);
+      return prevented;
     },
   };
 }
 
-export async function pressKey(page: Page, key: Key): Promise<void> {
-  await page.evaluate(afterARenderingUpdate);
-  const watch = await page.evaluateHandle(watchTheKey);
+export async function pressKey(page: Page, key: Key): Promise<boolean> {
+  const hold = await page.evaluateHandle(holdTheKeysScroll, keysThatScroll);
   await page.keyboard.press(key);
-  const seen = await watch.evaluate(({ seen }) => seen());
-  if (seen === undefined)
-    throw new Error(`${keyNotSeen} ${key}, so it cannot tell what the key did.`);
-  const way = scrollTheKeyStarts(key, seen.prevented, seen.room);
-  const failure =
-    way === null
-      ? undefined
-      : await watch.evaluate(({ ended }, timeout) => ended(timeout), scrollEndTimeout);
-  await watch.evaluate(({ stop }) => stop());
-  await watch.dispose();
-  if (failure !== undefined) {
+  const prevented = await hold.evaluate(({ end }) => end());
+  await hold.dispose();
+  if (prevented === undefined) {
     throw new Error(
-      `${scrollDidNotEnd} within ${scrollEndTimeout} ms: the page left ${key} to the browser with room to scroll ${way} from ${seen.from}. ${failure}`,
+      `${key} never reached the window as a keydown, so the drive cannot tell whether the page handled it.`,
     );
   }
+  return prevented;
+}
+
+export function keyDefaultDisagreement(
+  { name, list }: NamedRovingList,
+  key: Key,
+  prevented: boolean,
+): string | undefined {
+  if (isPress(key) || prevented !== isAcross(list, key)) return undefined;
+  return prevented
+    ? `${name}: the list prevented the default of ${key}, a key across it, which the tabs pattern leaves to the browser.`
+    : `${name}: the list left ${key}, a key along it, to the browser, where the tabs pattern has the list handle it and prevent its default.`;
 }

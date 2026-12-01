@@ -19,6 +19,7 @@ import {
   type NamedRovingList,
   type NamedSelection,
   namedLists,
+  keyDefaultDisagreement,
   pressKey,
   tabList,
   tabNames,
@@ -38,7 +39,7 @@ const scrollAwayFromThePointer = 200;
 const notATab = "a tab the list does not have";
 const unrenderedList = "<main><p>no list of tabs yet</p></main>";
 const failsWithin = 5_000;
-type Model = NamedSelection & { list: NamedRovingList; missed?: true };
+type Model = NamedSelection & { list: NamedRovingList };
 type Real = { page: Page; readyAt: number };
 
 function become(model: Model, next: NamedSelection): void {
@@ -81,8 +82,7 @@ async function expectAgreement(model: Model, { page, readyAt }: Real): Promise<v
 }
 
 abstract class Step implements fc.AsyncCommand<Model, Real> {
-  abstract fits(model: Model): boolean;
-  check = (model: Model) => model.missed === undefined && this.fits(model);
+  abstract check(model: Model): boolean;
   abstract act(model: Model, real: Real): Promise<void>;
   abstract toString(): string;
   async run(model: Model, real: Real): Promise<void> {
@@ -98,7 +98,7 @@ class ClickTab extends Step {
     this.position = position;
   }
   index = ({ list }: Model) => this.position % list.names.length;
-  fits = (model: Model) => !model.list.list.disabled.has(this.index(model));
+  check = (model: Model) => !model.list.list.disabled.has(this.index(model));
   async act(model: Model, { page }: Real) {
     const name = model.list.names[this.index(model)];
     await clickTab(page, model.list.name, name);
@@ -113,9 +113,10 @@ class PressKey extends Step {
     super();
     this.key = key;
   }
-  fits = (model: Model) => model.focused !== null;
+  check = (model: Model) => model.focused !== null;
   async act(model: Model, { page }: Real) {
-    await pressKey(page, this.key);
+    const prevented = await pressKey(page, this.key);
+    expect(keyDefaultDisagreement(model.list, this.key, prevented)).toBeUndefined();
     become(model, afterKeyByName(model.list, model, this.key));
   }
   toString = () => `press ${this.key}`;
@@ -133,23 +134,34 @@ class ClickTabAsThePageMoves extends ClickTab {
   override async run(model: Model, real: Real) {
     const { page } = real;
     const moving = await page.evaluateHandle(({ at, by }) => {
-      const moveThePage = () => window.scrollBy({ top: by, behavior: "instant" });
+      const made = { moved: false };
+      const moveThePage = () => {
+        const from = window.scrollY;
+        window.scrollBy({ top: by, behavior: "instant" });
+        made.moved = window.scrollY !== from;
+      };
       window.addEventListener(at, moveThePage, { capture: true, once: true });
-      return { stop: () => window.removeEventListener(at, moveThePage, true) };
+      return {
+        end: () => {
+          window.removeEventListener(at, moveThePage, true);
+          return made.moved;
+        },
+      };
     }, this.move);
     const missed = await this.act(model, real).then(
       () => undefined,
       (error: unknown) => error,
     );
-    await moving.evaluate(({ stop }) => stop());
+    const moved = await moving.evaluate(({ end }) => end());
     await moving.dispose();
     if (missed === undefined) {
       await expectAgreement(model, real);
       return;
     }
     const said = missed instanceof Error ? missed.message : "";
-    if (this.move.by === 0 || !said.includes(clickMissedItsTab)) throw missed;
-    model.missed = true;
+    if (!moved || !said.includes(clickMissedItsTab)) throw missed;
+    await opened(page, url, "hydrated");
+    become(model, atTheStartOf(model.list));
   }
   override toString = () =>
     `click the enabled tab at position ${this.position}, counted round the list, as the page moves by ${this.move.by} px at ${this.move.at}`;
@@ -161,10 +173,6 @@ function theList(name: string): NamedRovingList {
   const list = namedLists.find((each) => each.name === name);
   if (!list) throw new Error(`${name}: the playground describes no list of tabs so.`);
   return list;
-}
-
-function theOptionalList(): NamedRovingList {
-  return theList(optional);
 }
 
 function atTheStartOf(list: NamedRovingList): Model {
@@ -204,37 +212,79 @@ function everyClickReachesItsTabOrSaysSoOn(page: Page) {
 
 const positions = ["top", "halfway", "bottom", "theList"] as const;
 type Position = (typeof positions)[number];
-type KeyCase = { list: NamedRovingList; key: Key; at: Position };
+type KeyCase = { list: NamedRovingList; key: Key; at: Position; wide: boolean };
 const settleWindow = 400;
+const widerThanThePage = "a box that makes the page wider than its viewport";
 
-async function placed(page: Page, { list, at }: KeyCase): Promise<void> {
+async function placed(page: Page, { list, at, wide }: KeyCase): Promise<void> {
   await tabList(page, list.name)
     .locator('[role="tab"][tabindex="0"]')
     .evaluate((tab) => {
       if (tab instanceof HTMLElement) tab.focus({ preventScroll: true });
     });
-  await page.evaluate((at) => {
-    const box = document.scrollingElement ?? document.documentElement;
-    const bottom = box.scrollHeight - box.clientHeight;
-    const focused = document.activeElement?.getBoundingClientRect();
-    const onTheList =
-      focused === undefined ? 0 : window.scrollY + focused.top - box.clientHeight / 2;
-    const top = { top: 0, halfway: Math.round(bottom / 2), bottom, theList: onTheList }[at];
-    window.scrollTo({ top, behavior: "instant" });
-  }, at);
+  await page.evaluate(
+    ({ at, wide, label }) => {
+      const spacer = document.querySelector(`[aria-label="${label}"]`);
+      if (wide && spacer === null) {
+        const box = document.createElement("div");
+        box.setAttribute("aria-label", label);
+        box.style.width = "300vw";
+        box.style.height = "1px";
+        document.body.append(box);
+      }
+      if (!wide) spacer?.remove();
+      const page = document.scrollingElement ?? document.documentElement;
+      const bottom = page.scrollHeight - page.clientHeight;
+      const focused = document.activeElement?.getBoundingClientRect();
+      const onTheList =
+        focused === undefined ? 0 : window.scrollY + focused.top - page.clientHeight / 2;
+      const top = { top: 0, halfway: Math.round(bottom / 2), bottom, theList: onTheList }[at];
+      const left = wide ? Math.round((page.scrollWidth - page.clientWidth) / 2) : 0;
+      window.scrollTo({ top, left, behavior: "instant" });
+    },
+    { at, wide, label: widerThanThePage },
+  );
 }
 
 function scrollsSeenWithin(page: Page, milliseconds: number) {
   return page.evaluate(
     (milliseconds) =>
-      new Promise<{ from: number; seen: number[] }>((resolve) => {
-        const from = window.scrollY;
-        const seen: number[] = [];
-        const note = () => seen.push(window.scrollY);
+      new Promise<string[]>((resolve) => {
+        const positionOf = (target: EventTarget | null) =>
+          target instanceof Element
+            ? `(${target.scrollLeft}, ${target.scrollTop})`
+            : `(${window.scrollX}, ${window.scrollY})`;
+        const nameOf = (target: EventTarget | null) =>
+          target instanceof Element ? `<${target.localName}>` : "the page";
+        const scrollers = [
+          document,
+          ...[...document.querySelectorAll("*")].filter(
+            (element) =>
+              element.scrollHeight > element.clientHeight ||
+              element.scrollWidth > element.clientWidth,
+          ),
+        ];
+        const from = new Map<EventTarget, string>(
+          scrollers.map((target) => [target, positionOf(target)]),
+        );
+        const moved: string[] = [];
+        const note = ({ target }: Event) => {
+          const at = positionOf(target);
+          if (from.get(target ?? document) !== at) {
+            moved.push(
+              `${nameOf(target)} to ${at} from ${from.get(target ?? document) ?? "where it was"}`,
+            );
+          }
+        };
         window.addEventListener("scroll", note, true);
         setTimeout(() => {
           window.removeEventListener("scroll", note, true);
-          resolve({ from, seen: [...seen, window.scrollY] });
+          for (const [target, at] of from) {
+            if (positionOf(target) !== at) {
+              moved.push(`${nameOf(target)} ended at ${positionOf(target)} from ${at}`);
+            }
+          }
+          resolve(moved);
         }, milliseconds);
       }),
     milliseconds,
@@ -245,18 +295,19 @@ const keyCases = fc.record({
   list: fc.constantFrom(...namedLists),
   key: fc.constantFrom(...keys),
   at: fc.constantFrom(...positions),
+  wide: fc.boolean(),
 });
 
-function theKeysScrollHasEndedWhenItsStepReturnsOn(page: Page) {
+function nothingScrollsAfterTheKeyStepOn(page: Page) {
   return fc.asyncProperty(keyCases, async (keyCase) => {
     await placed(page, keyCase);
 
-    await pressKey(page, keyCase.key);
+    const prevented = await pressKey(page, keyCase.key);
 
-    const { from, seen } = await scrollsSeenWithin(page, settleWindow);
+    expect(keyDefaultDisagreement(keyCase.list, keyCase.key, prevented)).toBeUndefined();
     expect(
-      seen.filter((scrollY) => scrollY !== from),
-      `after ${keyCase.key} in ${keyCase.list.name} at the ${keyCase.at} of the page, the page went on scrolling from ${from}`,
+      await scrollsSeenWithin(page, settleWindow),
+      `after ${keyCase.key} in ${keyCase.list.name} at the ${keyCase.at} of the page${keyCase.wide ? ", wider than its viewport" : ""}, the page went on scrolling`,
     ).toEqual([]);
   });
 }
@@ -339,22 +390,23 @@ inEveryEngine((browser) => {
   );
 
   test(
-    "for a generated list, key and place on the page, the list itself in view or not, the drive's key step returns only once the scroll that the key started, as the browser's default action of a key the list leaves to the page, has ended, so nothing moves under the next click; an instant scroll just before the key, whose scrollend an engine may deliver only once the key's scroll has begun, does not end the wait, and a key that scrolls nothing makes it wait for nothing",
+    "for a generated list, key and place on the page, the list in view or not and the page wider than its viewport or not, the list prevents the default of the arrows along it, Home and End and leaves the arrows across it to the browser, as the tabs pattern says, and once the drive's key step returns nothing on the page scrolls, since the drive holds back the scroll of a key the page left to the browser",
     { timeout: generatedSequencesTimeout },
     async (context) => {
       const page = await browser().newPage();
       await opened(page, url, "hydrated");
       const [optionalList, verticalList] = [theList(optional), theList(vertical)];
 
-      await assertProperty(context, theKeysScrollHasEndedWhenItsStepReturnsOn(page), {
+      await assertProperty(context, nothingScrollsAfterTheKeyStepOn(page), {
         numRuns: keyRuns,
         examples: [
-          [{ list: optionalList, key: "ArrowUp", at: "halfway" }],
-          [{ list: optionalList, key: "ArrowUp", at: "bottom" }],
-          [{ list: optionalList, key: "ArrowDown", at: "top" }],
-          [{ list: verticalList, key: "ArrowLeft", at: "halfway" }],
-          [{ list: verticalList, key: "ArrowDown", at: "theList" }],
-          [{ list: optionalList, key: "End", at: "halfway" }],
+          [{ list: optionalList, key: "ArrowUp", at: "halfway", wide: false }],
+          [{ list: optionalList, key: "ArrowDown", at: "theList", wide: false }],
+          [{ list: verticalList, key: "ArrowLeft", at: "theList", wide: true }],
+          [{ list: verticalList, key: "ArrowRight", at: "halfway", wide: true }],
+          [{ list: verticalList, key: "ArrowDown", at: "theList", wide: false }],
+          [{ list: optionalList, key: "End", at: "bottom", wide: true }],
+          [{ list: optionalList, key: "Enter", at: "theList", wide: false }],
         ],
       });
 
@@ -473,7 +525,7 @@ inEveryEngine((browser) => {
   test("a click that does not reach its tab, because the page moves under the pointer, fails by saying so and not as a disagreement with the model", async () => {
     const page = await browser().newPage();
     await opened(page, url, "hydrated");
-    const list = theOptionalList();
+    const list = theList(optional);
     const model = atTheStartOf(list);
     const real = { page, readyAt: performance.now() };
     await clickOn(list, files).run(model, real);

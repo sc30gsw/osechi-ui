@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { readFileSync, renameSync, mkdirSync, writeFileSync } from "node:fs";
+import { chmodSync, readFileSync, renameSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, matchesGlob } from "node:path";
 import { describe, expect, test } from "vite-plus/test";
 import { fixesWithoutATest, verificationFiles } from "#/scripts/fixes-carry-tests.ts";
@@ -964,6 +964,27 @@ describe("a fix carries its test", () => {
       expect(run.stderr).toContain("git rev-list a..b could not run:");
       expect(run.stderr).toContain("ENOENT");
       expect(run.stderr).not.toContain("TypeError");
+    });
+  });
+
+  test("the check says that git's output outgrew the buffer, instead of saying git could not start", async () => {
+    await inTemporaryTree({ "bin/.keep": "" }, (root) => {
+      const git = join(root, "bin/git");
+      writeFileSync(
+        git,
+        `#!/bin/sh\nexec "${process.execPath}" -e 'process.stdout.write(Buffer.alloc(65 * 1024 * 1024, 97))'\n`,
+      );
+      chmodSync(git, 0o755);
+      const run = spawnSync(process.execPath, [fixCheck, "a", "b"], {
+        cwd: root,
+        encoding: "utf8",
+        env: { PATH: join(root, "bin") },
+      });
+
+      expect(run.status).not.toBe(0);
+      expect(run.stderr).toContain(
+        "git rev-list a..b printed more than the 67108864 bytes its output buffer holds",
+      );
     });
   });
 

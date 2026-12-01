@@ -152,22 +152,14 @@ export const UnstyledOnlyAsAnUnreadCustomProperty = everyValueOf(
 
 const [tone] = createSignal("Save");
 
-function LabelledByASignal(props: { variant?: ButtonProps["variant"] }) {
+function LabelledByASignal(props: { unstyled?: ButtonProps["unstyled"] }) {
   const label = tone();
-  return <Button variant={props.variant}>{label}</Button>;
+  return <Button unstyled={props.unstyled}>{label}</Button>;
 }
 
 export const ReadsASignalInItsBody = everyValueOf(
   { component: LabelledByASignal, argTypes: argTypesOf(Button) },
-  "variant",
-  {
-    alike: [
-      {
-        values: ["subtle", "transparent"],
-        because: { kind: "design", reason: "subtle differs from transparent only while hovered" },
-      },
-    ],
-  },
+  "unstyled",
 );
 
 export const SetsTheOtherScheme: Story = {

@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
-export type ListedPair = { file: string; target: string; kind: string };
+export type ListedPair = { file: string; title: string; target: string; kind: string };
 export type E2eListing = { pairs: readonly ListedPair[] } | { refused: string };
 
 type OptionValue = "none" | "required" | "optional";
@@ -62,7 +62,9 @@ export function listArgumentsOf(runArguments: readonly string[]): string[] {
 
 function isPair(value: unknown): value is ListedPair {
   if (typeof value !== "object" || value === null) return false;
-  return ["file", "target", "kind"].every((key) => typeof Reflect.get(value, key) === "string");
+  return ["file", "title", "target", "kind"].every(
+    (key) => typeof Reflect.get(value, key) === "string",
+  );
 }
 
 function pairsIn(output: string): ListedPair[] | undefined {
@@ -78,4 +80,41 @@ export function e2eListing(runArguments: readonly string[]): E2eListing {
   const listed = e2e(["list", ...listArgumentsOf(runArguments), "--reporter", "json"]);
   const pairs = listed.status === 0 ? pairsIn(listed.stdout) : undefined;
   return pairs === undefined ? { refused: `${listed.stderr}${listed.stdout}`.trim() } : { pairs };
+}
+
+const pathLike = /^[^-].*[./]/;
+const leadingDotSlash = /^\.\//;
+export const stateSelections = [
+  "--last-failed",
+  "--changed-since",
+  "--shard",
+  "--pass-with-no-tests",
+];
+
+export type E2eSelection = { files: string[] } | { why: string };
+
+export function e2eSelectionOf(
+  runArguments: readonly string[],
+  select: (args: readonly string[]) => E2eListing = e2eListing,
+): E2eSelection {
+  const state = stateSelections.find((flag) =>
+    runArguments.some((word) => word === flag || word.startsWith(`${flag}=`)),
+  );
+  if (state !== undefined) {
+    return {
+      why: `whose ${state} selects tests by the state of a run, not by the files it names. Drop it.`,
+    };
+  }
+  const listing = select(runArguments);
+  if ("refused" in listing)
+    return { why: `which selects no test: ${listing.refused.split("\n")[0]}` };
+  const files = [...new Set(listing.pairs.map(({ file }) => file))];
+  if (files.length === 0) return { why: "which selects no test." };
+  const namesAFile = runArguments.some(
+    (word) =>
+      pathLike.test(word) && files.some((file) => file.includes(word.replace(leadingDotSlash, ""))),
+  );
+  return namesAFile
+    ? { files }
+    : { why: "which names no e2e file, so it runs every e2e test. Name the files it runs." };
 }

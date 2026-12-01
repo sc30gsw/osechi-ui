@@ -49,7 +49,7 @@ import {
   type TestCommand,
 } from "#/tests/support/skill-commands.ts";
 import { nodeTestFiles } from "#/tests/support/project-setups.ts";
-import { type E2eListing, e2eListing } from "#/tests/support/e2e-listing.ts";
+import { type E2eListing, e2eListing, e2eSelectionOf } from "#/tests/support/e2e-listing.ts";
 
 const skillsDirectory = join(repositoryRoot, ".agents/skills");
 const linkedSkillsDirectory = join(repositoryRoot, ".claude/skills");
@@ -521,8 +521,6 @@ const runsAProperty = /\bassertProperty\(/;
 const leadingDotSlash = /^\.\//;
 const testOrStory = /\.(?:test|stories)\.(?:ts|tsx|mts)$/;
 const narrowingFlags = ["--changed", "--sinceLastRun", "--since-last-run"];
-const pathLike = /^[^-].*[./]/;
-const stateSelections = ["--last-failed", "--changed-since", "--shard", "--pass-with-no-tests"];
 
 function vitestTestFiles(): string[] {
   return trackedFiles().filter((file) => testOrStory.test(file));
@@ -544,29 +542,8 @@ function selectionOf(
 ): Selection {
   const { written } = command;
   if (command.runner === "e2e") {
-    const state = givesFlag(written, stateSelections);
-    if (state !== undefined) {
-      return {
-        problem: `${runs}, whose ${state} selects tests by the state of a run, not by the files it names. Drop it.`,
-      };
-    }
-    const listing = select(command.args);
-    if ("refused" in listing) {
-      return {
-        problem: `${runs}, which selects no test: ${listing.refused.split("\n")[0]}`,
-      };
-    }
-    const files = [...new Set(listing.pairs.map(({ file }) => file))];
-    const namesAFile = command.args.some(
-      (word) =>
-        pathLike.test(word) &&
-        files.some((file) => file.includes(word.replace(leadingDotSlash, ""))),
-    );
-    return namesAFile
-      ? { files }
-      : {
-          problem: `${runs}, which names no e2e file, so it runs every e2e test. Name the files it runs.`,
-        };
+    const selection = e2eSelectionOf(command.args, select);
+    return "why" in selection ? { problem: `${runs}, ${selection.why}` } : selection;
   }
   const narrowing = givesFlag(written, narrowingFlags);
   if (narrowing !== undefined) {

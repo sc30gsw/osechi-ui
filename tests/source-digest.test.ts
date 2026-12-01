@@ -154,13 +154,16 @@ test("a dist with no digest, or one of other inputs, is refused with the command
   });
 });
 
-test("the plugin refuses a stale dist when a build starts and when a module of the dist loads, and takes a fresh one", async () => {
+test("the plugin refuses a stale dist when a build starts, in a project whose config has no test block too, and when a module of the dist loads, and takes a fresh one", async () => {
   await inTemporaryTree(library, async (root) => {
     const lib = join(root, "lib");
     await built(recipeIn(root));
     expect(() => handlerOf(builtFromItsSources([lib]).buildStart)()).not.toThrow();
     appendFileSync(join(lib, "src/a.ts"), "\n");
     expect(() => handlerOf(builtFromItsSources([lib]).buildStart)()).toThrow(staleBuild);
+    const inAProjectWithNoTestBlock = builtFromItsSources([lib]);
+    handlerOf(inAProjectWithNoTestBlock.configResolved)({ build: {} });
+    expect(() => handlerOf(inAProjectWithNoTestBlock.buildStart)()).toThrow(staleBuild);
     const load = handlerOf(builtFromItsSources([lib]).load);
     expect(() => load(join(lib, "src/a.ts"))).not.toThrow();
     expect(() => load(join(lib, "dist/a.js"))).toThrow(staleBuild);

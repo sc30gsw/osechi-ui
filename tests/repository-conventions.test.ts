@@ -44,7 +44,6 @@ import {
 import { tlaTsRunsOf } from "#/tests/support/formal-verification.ts";
 import { commandsOf, mutationEntriesOf } from "#/tests/support/skill-commands.ts";
 import { nodeTestFiles } from "#/tests/support/project-setups.ts";
-import { actionOf, workflowAt } from "#/tests/support/workflows.ts";
 
 const skillsDirectory = join(repositoryRoot, ".agents/skills");
 const linkedSkillsDirectory = join(repositoryRoot, ".claude/skills");
@@ -821,7 +820,7 @@ test("every row of the rules table in AGENTS.md is compact, so a rule edit chang
   ).toEqual([]);
 });
 
-test("every check in the repository runs through vp run verify, and CI's verify job installs every engine and then runs exactly vp run verify with the private-term secret", () => {
+test("every check in the repository runs through vp run verify, and every workflow that runs it installs every browser engine and gives it the private-term list", () => {
   const verify = rootManifest().scripts?.verify ?? "";
 
   expect(verify.split(" && ")).toEqual([
@@ -845,21 +844,6 @@ test("every check in the repository runs through vp run verify, and CI's verify 
       expect(line, `${file} installs every browser engine, as verify needs`).toContain(everyEngine);
     }
   }
-  const ciSteps = workflowAt(".github/workflows/ci.yml").jobs?.verify?.steps ?? [];
-  const verifyAt = ciSteps.findIndex((step) => step.run === "vp run verify");
-  expect(
-    ciSteps.slice(0, verifyAt + 1 || undefined).map((step) => actionOf(step) ?? step.run),
-    "CI's verify job checks out, sets up Vite+, installs every engine and runs vp run verify, in that order",
-  ).toEqual([
-    "actions/checkout",
-    "voidzero-dev/setup-vp",
-    `vp exec ${everyEngine}`,
-    "vp run verify",
-  ]);
-  expect(ciSteps[verifyAt]).toEqual({
-    run: "vp run verify",
-    env: { SOLIX_PRIVATE_TERMS: "${{ secrets.SOLIX_PRIVATE_TERMS }}" },
-  });
   expect(read("AGENTS.md")).toContain("`vp run verify`");
 });
 

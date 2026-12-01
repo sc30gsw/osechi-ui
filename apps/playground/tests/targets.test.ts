@@ -125,11 +125,68 @@ function agreesWithPlaywright(page: Page) {
   );
 }
 
+const shown = (word: string): Piece => ({ word, hidden: false });
+const hidden = (word: string): Piece => ({ word, hidden: true });
+const gapsFound: [Named[], { role: (typeof roles)[number]; name: string }[]][] = [
+  [
+    [
+      {
+        tag: "a",
+        pieces: [hidden("Close"), shown("Save")],
+        naming: { by: "content" },
+        insideHidden: false,
+      },
+    ],
+    [{ role: "link", name: "Save" }],
+  ],
+  [
+    [{ tag: "button", pieces: [shown("Save")], naming: { by: "content" }, insideHidden: true }],
+    [{ role: "button", name: "Save" }],
+  ],
+  [
+    [
+      {
+        tag: "button",
+        pieces: [shown("Close")],
+        naming: { by: "label around", pieces: [shown("Open")] },
+        insideHidden: false,
+      },
+    ],
+    [{ role: "button", name: "Open" }],
+  ],
+  [
+    [
+      {
+        tag: "input",
+        pieces: [],
+        naming: { by: "label around", pieces: [hidden("Open"), shown("Save")] },
+        insideHidden: false,
+      },
+    ],
+    [{ role: "textbox", name: "Save" }],
+  ],
+  [
+    [
+      {
+        tag: "input",
+        pieces: [],
+        naming: {
+          by: "aria-labelledby",
+          pieces: [hidden("Open"), shown("Save")],
+          referencedHidden: true,
+        },
+        insideHidden: false,
+      },
+    ],
+    [{ role: "textbox", name: "Open Save" }],
+  ],
+];
+
 inEveryEngine((browser) => {
   test("the in-page resolver that styleOf uses finds, for generated markup and names, exactly the element Playwright's getByRole finds, and fails when it finds none or several", async (context) => {
     const page = await browser().newPage();
 
-    await assertProperty(context, agreesWithPlaywright(page), { numRuns: 40 });
+    await assertProperty(context, agreesWithPlaywright(page), { numRuns: 40, examples: gapsFound });
 
     await page.close();
   }, 180_000);

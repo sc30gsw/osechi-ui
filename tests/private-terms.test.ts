@@ -10,7 +10,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, expect, test, vi } from "vite-plus/test";
+import { expect, test } from "vite-plus/test";
 import { repositoryRoot, trackedFiles } from "#/tests/support/workspace.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 
@@ -19,10 +19,6 @@ const commitMessageHook = join(repositoryRoot, ".vite-hooks/commit-msg");
 const madeUpTerm = "zorblax";
 const otherMadeUpTerm = "quindle widgets";
 const scissors = "# ------------------------ >8 ------------------------";
-
-afterEach(() => {
-  vi.unstubAllEnvs();
-});
 
 function environment(terms: string | undefined): NodeJS.ProcessEnv {
   const inherited = Object.entries(process.env).filter(([name]) => name !== "SOLIX_PRIVATE_TERMS");
@@ -115,12 +111,12 @@ function repositoryCommittingThroughTheHook(): {
           message,
         ],
         expectedStatus,
+        environment(madeUpTerm),
       ),
   };
 }
 
 test("a commit through commit-msg in a scratch repository is refused for a term in its message and made without one", () => {
-  vi.stubEnv("SOLIX_PRIVATE_TERMS", madeUpTerm);
   const { repository, commit } = repositoryCommittingThroughTheHook();
 
   commit("feat: built like zorblax", 1);
@@ -131,7 +127,6 @@ test("a commit through commit-msg in a scratch repository is refused for a term 
 });
 
 test("a commit through commit-msg in a scratch repository is refused for a term in a staged file or a file name, and made when neither names one", () => {
-  vi.stubEnv("SOLIX_PRIVATE_TERMS", madeUpTerm);
   const { repository, commit } = repositoryCommittingThroughTheHook();
   const git = (...args: string[]) => gitInScratchRepository(repository, args);
   const refusedWith = (file: string, content: string) => {
@@ -160,7 +155,6 @@ test("commit-msg runs the check once, so without the variable it says it skipped
 });
 
 test("an amend through commit-msg that takes a term out of the last message is made, since the hook reads no earlier message", () => {
-  vi.stubEnv("SOLIX_PRIVATE_TERMS", madeUpTerm);
   const { repository, commit } = repositoryCommittingThroughTheHook();
   gitInScratchRepository(repository, ["commit", "-q", "--allow-empty", "-m", "feat: like zorblax"]);
 

@@ -1,31 +1,41 @@
 # Colour scheme
 
-The colour-scheme section of `apps/playground/src/sections/ColorSchemeSection.tsx`: buttons that set, toggle and clear the page's scheme, outputs that show the chosen scheme, and a section whose provider forces the dark scheme. The names are in `apps/playground/src/sections/color-scheme-setups.ts`.
+A user picks the light or the dark scheme, follows the system's, toggles or clears the stored choice, and keeps it across pages of the same origin. The scheme is set before the page paints, and a section can force its own scheme.
 
 ## Sub-features
 
-- The page follows the system's scheme until the user picks one, and keeps the pick in local storage.
-- Set, toggle and clear change `data-color-scheme` on `<html>` and what the outputs read.
-- The forced section stays dark, and its buttons change nothing.
+- `scheme-buttons` sets, stores, toggles and clears the scheme from each button of the section.
+- `scheme-system` follows the system's scheme while the choice is `auto`, with scripts on and off.
+- `scheme-stored` reads a stored scheme on load, and lets a change of the system's scheme move `auto`.
+- `scheme-other-page` brings a scheme set or cleared on another page of the same origin to this one, and ignores a change of another key.
+- `scheme-pre-paint` writes the scheme on `<html>` from the pre-paint script and then once from the provider, never the default between them, with the page's nonce on that script.
+- `scheme-forced-section` writes the forced scheme on the `Forced dark scheme` section's own element, and its controls change nothing.
+- `scheme-hidden-boxes` shows and hides `lightHidden` and `darkHidden` by the nearest `data-color-scheme`, and resets a consumer's token override inside a nested scheme.
 
 ## How to get to it (user POV)
 
-Open `/` and scroll to the colour-scheme section.
+- Press `Light scheme`, `Dark scheme`, `Scheme of the system`, `Toggle the scheme` and `Clear the stored scheme`.
+- Read the outputs `Chosen scheme` and `Computed scheme`.
+- Read the `Forced dark scheme` section.
+- Open the page in a second tab of the same origin.
 
-## Driving it with e2e
+## Driving it with the playground's tests
 
-No e2e test yet. `apps/playground/tests/color-scheme.test.ts` drives it in Playwright, with scripts on and off and a second page of the same origin. `browser.emulateMedia({ colorScheme })` sets the system's scheme; `browser.newTab()` opens the second page. Read names from `schemeButtons`, `schemeTexts` and `forcedSection`, never as strings.
+Preconditions:
 
-## Proof
+- The Doctor in `../SKILL.md` passes.
+- Each test starts with empty storage in a context of its own.
 
-`<html>`'s `data-color-scheme`, the outputs, and the value under `playgroundColorSchemeKey` in local storage agree after each button.
-
-## Charters
-
-```
-color-scheme-picks|chromium|skeptic|On /, set, toggle and clear the scheme in every order, with the system in light and in dark; report a page whose scheme, outputs or stored value disagree
-```
+- **Buttons.** Press each button of the section on a page with nothing stored. `apps/playground/tests/color-scheme.test.ts` drives "hydrated with nothing stored, the provider keeps auto and writes the system's scheme; each button sets, stores, toggles and clears it".
+- **System.** Emulate each system scheme. `apps/playground/tests/color-scheme.test.ts` drives "with scripts off, auto follows the system: the tokens, color-scheme and lightHidden or darkHidden".
+- **Stored.** Store a scheme, then open the page. `apps/playground/tests/color-scheme.test.ts` drives "hydrated with a scheme stored, the provider reads it, and a change of the system's scheme moves auto".
+- **Other page.** Change the scheme on a second page. `apps/playground/tests/color-scheme.test.ts` drives "a scheme set, cleared, or cleared with the whole storage on another page of the same origin reaches this one through the storage event, and a change of another key does not".
+- **Pre-paint.** Read the server's markup and block the client script. `apps/playground/tests/color-scheme.test.ts` drives "the server writes the page's scheme on <html> and, in <head>, one script with the page's nonce that sets the scheme before the page paints", "with the client blocked, the pre-paint script alone sets the stored scheme" and "the scheme on <html> is written by the pre-paint script and then once by the provider".
+- **Forced section.** `apps/playground/tests/color-scheme.test.ts` drives "a provider given forceColorScheme and getRootElement writes the forced scheme on its own element, its controls neither change, store nor clear a scheme, and it leaves <html> to the page's provider".
+- **Hidden boxes.** Load the built stylesheet alone. `apps/playground/tests/color-scheme.test.ts` drives "with the built stylesheet alone, lightHidden and darkHidden follow the nearest data-color-scheme" and "with the built stylesheet alone, a consumer's override of a colour token on :root is reset inside a nested scheme".
 
 ## Gotchas
 
-- The Playwright test blocks the client script to check the pre-paint script alone; e2e has no `javaScriptEnabled`, so a route that aborts the client script is the nearest port.
+- A wait of 30 s on the `data-color-scheme` attribute means the provider never wrote it.
+- `revert-layer` in Firefox and WebKit is confirmed only where those engines are installed, which CI does.
+- `verify-color-scheme` holds the token contrast in both schemes and the pre-paint script against a model.

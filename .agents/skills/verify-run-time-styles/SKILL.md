@@ -7,11 +7,15 @@ description: Checks that every `<style>` the library or UI SDK adds to a page at
 
 ## The promise
 
+Every `<style>` that the library or the SDK adds at run time carries the page's nonce, and the theme reaches the library's tokens.
+
 `SolixProvider` takes `theme`, `getStyleNonce`, `cssVariablesSelector` and `withCssVariables`, and the colour-scheme props that `verify-color-scheme` covers, which add no `<style>`. It writes one `<style>` for its theme: the layer order `@layer ui-sdk, solix;`, then the library's sub-layer order, then, directly inside `@layer solix`, one rule under `cssVariablesSelector`, `:root` by default, that sets each `--solix-*` token the theme's keys and sizes name, and for a `primaryColor` that names a palette, `@scope (<selector>)` holding one rule at no specificity, `:where(:scope,[data-color-scheme])`, that points every shade of the primary at that palette, so the nearest provider's primary wins on a scope that is itself a scheme island, on an island inside it, and under an outer selector with an id. A value or selector that is an empty or blank string, holds `;`, `{`, `}`, `<`, `!`, `\` or `/*`, or leaves a bracket or a quote open, a `null`, and a key or size that names no token write nothing, so no value can end its rule, close the `<style>`, mark itself `!important` or swallow the declarations after it. A provider given no `getStyleNonce`, or one that gives `undefined`, `null` or an empty or blank string, takes the nonce of the provider around it. It writes no style when nothing is left or `withCssVariables` is `false`. The theme sits in the library's layer, so a consumer's own token override outside any layer still beats it.
 
 Every `<style>` the library adds at run time is rendered by `LibraryStyle`, which takes the nonce from the provider and marks the element with `data-solix-rules`. UI SDK reads its nonce only from a `<meta property="csp-nonce">` in the head, once per document, at its first style; `createBehaviour` writes that meta with the provider's nonce before the SDK can write, when the head holds none. So on a page whose policy refuses a style without the nonce, the server's markup and every engine after hydration show every `<style>` with the page's nonce, the theme's and the SDK's alike, and the policy refuses none.
 
 ## The harm when it breaks
+
+Under a strict Content Security Policy the page loses its theme or the SDK's rules.
 
 Under a Content Security Policy that names a nonce in `style-src`, a `<style>` without it is dropped. A theme style without the nonce leaves the page in the default theme. The SDK's style without it loses the rule that keeps a hidden slot hidden after hydration, so a panel the user did not select shows when a consumer gives it a `display`. A theme value that holds `;` or `}` would end its declaration or its rule and write CSS of its own, and one that holds `<` could close the `<style>` element. A theme outside the library's layer would beat a consumer's own token override.
 
@@ -35,7 +39,7 @@ Under a Content Security Policy that names a nonce in `style-src`, a `<style>` w
 | `scripts/expected-values.ts` | The token sentinels it writes into a page carry the page's nonce, so the policy lets every other playground test read them. |
 | `@ui-sdk/core` in the catalog in `pnpm-workspace.yaml` | At the version the catalog pins, `writeStyle` in `dist/foundation/platform/style.js` takes its nonce from `meta[property="csp-nonce"]`, through its `nonce` property or attribute, caches it per document at the first write, and appends a `<style>` with that nonce. |
 
-Last confirmed against commit `c0fecfa`. Run `git diff c0fecfa -- packages/core/src/solix-provider.tsx packages/core/src/Grid.tsx packages/core/src/GridCol.tsx packages/core/src/SimpleGrid.tsx packages/core/src/create-theme.ts packages/core/src/library-style.tsx packages/core/src/run-time-style.ts packages/core/src/headless.ts packages/core/tests/solix-provider.test.tsx apps/playground/src/middleware.ts apps/playground/src/style-nonce.ts apps/playground/src/App.tsx apps/playground/src/sections/theme-setups.ts apps/playground/src/sections/ThemeSection.tsx apps/playground/tests/style-nonce.test.ts scripts/expected-values.ts pnpm-workspace.yaml tests/rules/library-modules.test.ts packages/core/src/layers.ts packages/core/src/style-prop-table.ts packages/core/src/tokens.stylex.ts packages/core/src/css-syntax.ts`. If it shows changes to the covered code, read them against the table before you trust a pass. Move the commit forward only after you have confirmed that the table and the checks still describe the code at the new commit.
+Last confirmed against commit `5744bb6`. Run `git diff 5744bb6 -- packages/core/src/solix-provider.tsx packages/core/src/Grid.tsx packages/core/src/GridCol.tsx packages/core/src/SimpleGrid.tsx packages/core/src/create-theme.ts packages/core/src/library-style.tsx packages/core/src/run-time-style.ts packages/core/src/headless.ts packages/core/tests/solix-provider.test.tsx apps/playground/src/middleware.ts apps/playground/src/style-nonce.ts apps/playground/src/App.tsx apps/playground/src/sections/theme-setups.ts apps/playground/src/sections/ThemeSection.tsx apps/playground/tests/style-nonce.test.ts scripts/expected-values.ts pnpm-workspace.yaml tests/rules/library-modules.test.ts packages/core/src/layers.ts packages/core/src/style-prop-table.ts packages/core/src/tokens.stylex.ts packages/core/src/css-syntax.ts`. If it shows changes to the covered code, read them against the table before you trust a pass. Move the commit forward only after you have confirmed that the table and the checks still describe the code at the new commit.
 
 ## Run it
 
@@ -64,6 +68,7 @@ No verifier runs on a Solid component or on a browser's policy, so this is not a
 - A `<style>` written through `dynamic`, `<Dynamic>`, `innerHTML` or `insertRule`. The convention test finds only a JSX `<style>`, a created element and a style sheet, and no library source does these.
 - A refusal with scripts off. The listener needs a script, so that row proves the theme by its computed value instead.
 - Firefox and WebKit where they are not installed.
+- The journey a user takes through it on the served page, which `verify-playground` drives in `.agents/skills/verify-playground/features/theme-and-nonce.md`.
 
 ## Reading a failure
 

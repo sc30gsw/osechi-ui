@@ -20,9 +20,9 @@ import {
   ts,
 } from "#/scripts/syntax.ts";
 import { anyFreePort } from "#/tests/support/server-process.ts";
-import { repositoryRoot } from "#/tests/support/workspace.ts";
+import { outsideGeneratedOrInstalled, repositoryRoot } from "#/tests/support/workspace.ts";
+import { verificationSkillPrefix } from "#/scripts/verification-skills.ts";
 
-const servedPageSkill = ".agents/skills/verify-served-page";
 const portHolders = [
   "vite.config.ts",
   "e2e.config.ts",
@@ -31,7 +31,7 @@ const portHolders = [
   "apps/*/.storybook/*.ts",
   "apps/*/fixtures/**/*.ts",
 ];
-const portTexts = [`${servedPageSkill}/**/*.md`];
+const portTexts = [`.agents/skills/${verificationSkillPrefix}*/**/*.md`];
 const setupsModules = "apps/playground/src/sections/*-setups.ts";
 const namesObject = /Names$/;
 const letterOrDigit = /[\p{L}\p{N}]/u;
@@ -96,8 +96,11 @@ function portsWrittenIn(text: string, written: RegExp): string[] {
     .filter((port) => Number(port) >= portNumbers.lowest);
 }
 
-test("no test server, test configuration or document of the served-page skill names a fixed port: each listens on a port the system gives it, so two runs never meet", () => {
-  const codePaths = globSync(portHolders, { cwd: repositoryRoot }).sort();
+test("no test server, test configuration or document of a verification skill names a fixed port: each listens on a port the system gives it, so two runs never meet", () => {
+  const codePaths = globSync(portHolders, {
+    cwd: repositoryRoot,
+    exclude: outsideGeneratedOrInstalled,
+  }).sort();
   const sources = parseAll(codePaths.map((path) => join(repositoryRoot, path)));
   const textPaths = globSync(portTexts, { cwd: repositoryRoot }).sort();
   const violations = [

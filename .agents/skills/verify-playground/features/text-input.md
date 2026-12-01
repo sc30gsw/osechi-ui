@@ -1,35 +1,35 @@
 # Text input
 
-Three `TextInput`s, each named by its `aria-label`, rendered by `apps/playground/src/sections/TextInputSection.tsx`.
+A user types in a text input that has the library's look, sees the error border only after committing an invalid value, sees the primary border while it has keyboard focus, and cannot type in a disabled one.
 
 ## Sub-features
 
-- `Email`, an email field with the placeholder `Email`: the library's border, height, radius, background and text colour.
-- `Overridden input`, which carries the playground's `danger` class: the consumer's background beats the library's, and the height stays the library's.
-- The error border, which shows only once the user leaves `Email` holding an invalid address, and goes once the address is valid.
-- The primary border while `Email` has keyboard focus.
-- `Disabled input`: dimmed, a not-allowed cursor, and no typing.
+- `input-look` gives the input the library's border, height, background and text colour.
+- `input-error` shows the error border only after the user has committed an invalid value.
+- `input-focus` gives the input the primary border while it has keyboard focus.
+- `input-disabled` makes a disabled input look disabled and refuse typing.
+- `input-scripts-off` keeps the library's border with scripts off.
 
 ## How to get to it (user POV)
 
-Open `/` and scroll to the inputs below the disclosure. No account.
+- Read the textbox `Email`.
+- Type an invalid address into `Email` and leave the field.
+- Tab into `Email`, or try to type into `Disabled input`.
 
-## Driving it with e2e
+## Driving it with the playground's tests
 
-`apps/playground/tests/text-input.e2e.ts` pins every sub-feature in each engine. Locators: `screen.getByRole('textbox', 'Email')`, `screen.getByRole('textbox', 'Overridden input')`, `screen.getByRole('textbox', 'Disabled input')`, and `screen.getByRole('button', 'Default')`, the first button, which takes focus to commit a value. Styles: `styleOf(labelled('Email'), 'border-top-color')` against `expected('--solix-color-error')`, and the other tokens the test names.
+Preconditions:
 
-## Proof
+- The Doctor in `../SKILL.md` passes.
 
-`Email`'s computed `border-top-color` is the error token's sentinel after an invalid address is committed, and the border token's after a valid one, read from the hydrated page with nothing in the console. The input keeps nothing beyond the page.
-
-## Charters
-
-```
-text-input-values|chromium|skeptic|On /, type into Email an invalid address, a valid one, an empty value and a very long one, moving focus away after each; report any border that disagrees with whether the value is a valid address
-```
+- **Look.** Read the input's computed style. `apps/playground/tests/text-input.test.ts` drives "has the library's border, height, background and text colour".
+- **Error.** Type an invalid value and commit it. `apps/playground/tests/text-input.test.ts` drives "shows the error border only after the user has committed an invalid value".
+- **Focus.** Tab into the input. `apps/playground/tests/text-input.test.ts` drives "takes the primary border while it has keyboard focus".
+- **Disabled.** Try to type into the disabled input. `apps/playground/tests/text-input.test.ts` drives "looks disabled and cannot be typed in when disabled".
+- **Under e2e.** `apps/playground/tests/text-input.e2e.ts` drives the look, the error and focus borders and the disabled input in each engine, through `vp run test:e2e`.
+- **Scripts off.** `apps/playground/tests/text-input.test.ts` drives "a text input has the library's border with scripts turned off".
 
 ## Gotchas
 
-- The error border waits for `:user-invalid`, so it does not show while the user types; a test must move focus away, as a user does, before it reads the border.
-- `Email`'s border under keyboard focus needs a key press after the focus, since `:focus-visible` follows the keyboard.
-- With scripts off the input keeps the library's border; that check stays in the Playwright suite.
+- The error border waits for a committed value, so typing alone shows no error.
+- The `Overridden input` belongs to `consumer-styling.md`.

@@ -1,31 +1,32 @@
 # Disclosure
 
-A `Disclosure` labelled `Toggle` holding `Hidden content` and a nested one labelled `Inner`, rendered by `apps/playground/src/sections/DisclosureSection.tsx`.
+A user opens and closes a disclosure by its summary, with a click or with Enter and Space, and a closed disclosure inside an open one stays closed. With scripts off it still opens.
 
 ## Sub-features
 
-- A click on the summary `Toggle` opens it, and another closes it.
-- The nested `Inner` opens on its own.
-- The open summary takes the primary background.
+- `disclosure-click` opens on a click of the summary and closes on the next click.
+- `disclosure-keys` opens on Enter and closes on Space while the summary has focus.
+- `disclosure-nested` keeps a closed disclosure inside an open one looking closed.
+- `disclosure-scripts-off` opens on a click of its summary with scripts off.
 
 ## How to get to it (user POV)
 
-Open `/`; the disclosure sits after the buttons.
+- Click the summary `Toggle`.
+- Focus the summary and press Enter or Space.
+- Open `Toggle` and read the disclosure `Inner` inside it.
 
-## Driving it with e2e
+## Driving it with the playground's tests
 
-No e2e test yet. `apps/playground/tests/disclosure.test.ts` drives it in Playwright, with scripts on and off. Locators: the summary by its text `Toggle`, the content by `Hidden content`.
+Preconditions:
 
-## Proof
+- The Doctor in `../SKILL.md` passes.
 
-The content shows after the click and hides after the second, and `Inner`'s content shows only once `Inner` is opened.
-
-## Charters
-
-```
-disclosure-toggle|chromium|skeptic|On /, open and close Toggle and Inner by mouse and by keyboard in every order; report content that shows when its disclosure is closed or hides when it is open
-```
+- **Click.** Click the summary twice. `apps/playground/tests/disclosure.test.ts` drives "starts closed, opens on a click of its summary and closes on the next click".
+- **Keys.** Focus the summary and press Enter, then Space. `apps/playground/tests/disclosure.test.ts` drives "opens on Enter and closes on Space while its summary has focus".
+- **Nested.** Open the outer disclosure. `apps/playground/tests/disclosure.test.ts` drives "keeps a closed disclosure inside an open one looking closed".
+- **Scripts off.** Open the page with JavaScript disabled and click the summary. `apps/playground/tests/disclosure.test.ts` drives "a disclosure opens with scripts turned off".
 
 ## Gotchas
 
-- It is a native `<details>`, so it opens with scripts off too; that check stays in the Playwright suite.
+- The disclosure is a native `<details>`, so the test reads its `open` property, not a class.
+- `styles` and `classes` on its parts belong to `consumer-styling.md`.

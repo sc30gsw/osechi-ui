@@ -9,8 +9,10 @@
     "e2e.config.ts",
     "tests",
     "scripts",
+    "formal",
     "packages/*/tests",
     "packages/*/fixtures",
+    "packages/*/spec",
     "apps/*/tests",
     "packages/*/build-pipeline.mjs"
   ],

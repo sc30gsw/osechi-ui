@@ -7,6 +7,8 @@ description: Checks the merge order of a part bound to a UI SDK slot, for genera
 
 ## The promise
 
+A part bound to a behaviour slot merges the consumer's, the component's and the SDK's props in one fixed order, whatever they hold.
+
 A part bound to a slot is given three sets of props: the consumer's and the styles' (`styled`, what `createParts` returns for the part), the component's own (`component`, the `own` entry of the map given to `bind`), and the SDK's for the slot. `bindSlot` in `packages/core/src/headless.ts` merges them in one order, whatever they hold:
 
 - The SDK is told only attributes, the consumer's over the component's, and the id that is the consumer's, else the component's. It is told no handler, ref, class or style.
@@ -23,6 +25,8 @@ The type of `bind` takes a slot for the root and for each part the styles name, 
 
 ## The harm when it breaks
 
+A consumer's handler, ref, id, class or style on a behaviour component is lost or runs in the wrong order.
+
 A consumer's `onClick` runs after the SDK already selected, or cannot stop it. A ref points at nothing, a label points at an id no element has, the SDK's class or inline style replaces the look a consumer set. A component binds a part that does not exist and nothing says so until a user meets an element with no behaviour.
 
 ## Does your change touch it?
@@ -35,11 +39,11 @@ A consumer's `onClick` runs after the SDK already selected, or cannot stop it. A
 | `packages/core/tests/headless.test.tsx` | The check. Its first test draws three sets of props and a stand-in slot. Another binds a probe component to the SDK's tabs slots and renders it with Solid's server renderer from `packages/core/dist`. The tests whose names start `bind takes` or `bind refuses` hold the type of `bind`, which `vp check` evaluates. |
 | `apps/playground/tests/behaviour-seam.test.ts` | It holds, in a browser, what the server renderer cannot show: a handler given to a tab after the first render reaches it; every tab of the controlled list stays the element it was, and an element passed as a section is created once, across a click, an arrow key and a handler given to the list later; tabs in a shadow root keep focus and their arrow keys; the ids `partId` makes from generated values can be referenced; and, after hydration and again after clicks and keys on the tabs, the parts carry no `style` attribute or class and the page no `style` on `<html>` and no `inert` element but what the library and the app give, as `runTimeWrites` in `apps/playground/tests/support/run-time-writes.ts` reads them. |
 | `apps/playground/tests/support/run-time-writes.ts`: `runTimeWrites` | It reads what the page carries at run time: the rules the SDK added outside its layer, the library's rules that name no library layer, `!important` rules outside the SDK's layer, the hidden rule, `style` attributes on the `Tabs` parts and on `<html>`, `inert` elements, and classes on the `Tabs` parts that neither the library nor the app gave. |
-| `tests/support` | It builds the library and the app in production mode before any test. |
-| `vite.config.ts` | It sets the test include globs, the global setup and the Solid plugin. |
+| `tests/support` | It builds the library and the app in production mode before any test. `solid-diagnostics-check.ts`, a setup file of the node project, holds each test, and what runs between tests, to no Solid development diagnostic through `tests/support/solid-diagnostics.ts`. |
+| `vite.config.ts` | It sets the test include globs, the global setup, the node project's setup files and the Solid plugin. |
 | `@ui-sdk/core`, `@ui-sdk/solid`, `solid-js`, `@solidjs/signals`, `@solidjs/web`, `@solidjs/compiler`, `@solidjs/vite-plugin` and `fast-check` in the catalog in `pnpm-workspace.yaml` | At the versions the catalog pins. |
 
-Last confirmed against commit `c0fecfa`. Run `git diff c0fecfa -- packages/core/src/headless.ts packages/core/src/parts.ts packages/core/src/style-props.ts packages/core/tests/headless.test.tsx apps/playground/tests/behaviour-seam.test.ts tests/support vite.config.ts pnpm-workspace.yaml apps/playground/tests/support/run-time-writes.ts`. If it shows changes to the covered code, read them against the table before you trust a pass. Move the commit forward only after you have confirmed that the table and the checks still describe the code at the new commit.
+Last confirmed against commit `e0d871a`. Run `git diff e0d871a -- packages/core/src/headless.ts packages/core/src/parts.ts packages/core/src/style-props.ts packages/core/tests/headless.test.tsx apps/playground/tests/behaviour-seam.test.ts tests/support vite.config.ts pnpm-workspace.yaml apps/playground/tests/support/run-time-writes.ts`. If it shows changes to the covered code, read them against the table before you trust a pass. Move the commit forward only after you have confirmed that the table and the checks still describe the code at the new commit.
 
 ## Run it
 
@@ -68,8 +72,9 @@ No model checker or verifier runs on a Solid component or on the SDK, so this is
 - A ref given after the first render. `bindSlot` reads the refs once, when it binds.
 - An SDK slot whose attributes include a style. No tabs slot has one, so the style order is checked against the stand-in only.
 - A part repeated inside one component, such as an option rendered from data. `bind` binds each part of its map once, and no component binds one per item.
-- The selection of `Tabs`. `.agents/skills/verify-behaviour-protocol` covers that.
+- The selection of `Tabs`. `.agents/skills/verify-formal-tabs` covers that.
 - Firefox and WebKit where they are not installed.
+- The journey a user takes through it on the served page, which `verify-playground` drives in `.agents/skills/verify-playground/features/tabs.md`.
 
 ## Reading a failure
 

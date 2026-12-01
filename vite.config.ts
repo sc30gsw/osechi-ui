@@ -1,13 +1,16 @@
 import solid from "@solidjs/vite-plugin";
 import { defineConfig, lazyPlugins } from "vite-plus";
+import type { BrowserCommand } from "vite-plus/test/node";
 import { join } from "node:path";
 import { storiesProject } from "#/apps/storybook/stories-project.ts";
 import { storiesServers } from "#/apps/storybook/tests/support/test-servers.ts";
 import { browserInEveryEngine } from "#/scripts/browser-instances.ts";
+import { allowedRuntimeDependencyNames } from "#/scripts/runtime-dependencies.ts";
 import { storyControls } from "#/scripts/story-controls.ts";
 import { nodeTestFiles, packagesBuiltFirst } from "#/tests/support/project-setups.ts";
 import { seedNotice, seedVariable } from "#/tests/support/property-seed.ts";
 import { anyFreePort } from "#/tests/support/server-process.ts";
+import { specCommands } from "#/packages/core/spec/commands.ts";
 
 const filesOwnedByOtherTools = [".agents/**", ".claude/**", "skills-lock.json"];
 const tablesKeptCompact = ["AGENTS.md"];
@@ -16,15 +19,16 @@ const mutationInputsKeptAsWritten = ["apps/storybook/fixtures/mutation-inputs/**
 const storySpec = "apps/storybook/tests/story-spec.test.ts";
 const storyRecordsSetup = "apps/storybook/story-records-command.ts";
 const browserTests = "packages/primitives/tests/**/*.browser.test.{ts,tsx}";
+const specRoot = join(import.meta.dirname, "packages/core");
+const specTestsInTheirRoot = "tests/**/*.browser.test.{ts,tsx}";
+const specTests = `packages/core/${specTestsInTheirRoot}`;
 const checkerRules = "tests/rules/**/*.test.ts";
-const programOpeners = [
-  "tests/rules/**",
-  "tests/support/**",
-  "scripts/**",
-  "packages/core/tests/built-library.ts",
-];
+const coreProgramOpener = "packages/core/tests/built-library.ts";
+const workspaceProgramOpeners = ["tests/rules/**", "tests/support/**", "scripts/**"];
+const programOpeners = [...workspaceProgramOpeners, coreProgramOpener];
 const storybookConfigDirectory = join(import.meta.dirname, "apps/storybook/.storybook");
 const preBundledForBrowserTests = ["axe-core", "fast-check", "vite-plus/test/browser"];
+const preBundledForSpecTests = ["@stylexjs/stylex", "axe-core", "vite-plus/test/browser"];
 const propertyRunner = "tests/support/properties.ts";
 const fastCheckRunners = [
   "assert",
@@ -43,11 +47,135 @@ const programModules = [
 const openProgramsInTheRules = `Open a TypeScript program only in a test under tests/rules, which the rules project runs before every browser engine, or in a module under ${programOpeners.slice(1).join(", ")}.`;
 const runPropertiesThroughTheWrapper = `Run a property with assertProperty from ${propertyRunner}, which gives it the time limit of the test that runs it and makes a failure report its seed, path and counterexample.`;
 
+const functionSpecDocuments = ["packages/core/spec/[A-Z]*.ts", "packages/core/spec/foundations.ts"];
+const lookSpecDocuments = [
+  "packages/core/spec/look/[A-Z]*.ts",
+  "packages/core/spec/look/foundations.ts",
+];
+const specNodeModules = [
+  "format",
+  "gaps",
+  "registry",
+  "shared",
+  "fixtures",
+  "commands",
+  "look/reference",
+].map((module) => `packages/core/spec/${module}.ts`);
+const specRunnerModuleNames = ["spec/runner.ts", "spec/computed.ts"];
+const specRunnerModules = specRunnerModuleNames.map((name) => `packages/core/${name}`);
+const specRunnerImporters = [
+  "packages/core/tests/component-spec.browser.test.ts",
+  "packages/core/tests/visual-spec.browser.test.ts",
+  "packages/core/tests/spec-runner.browser.test.ts",
+];
+
+function inEverySpelling(nameInThePackage: string): string[] {
+  const afterRoot = nameInThePackage.slice(nameInThePackage.indexOf("/") + 1);
+  const sibling = nameInThePackage.slice(nameInThePackage.lastIndexOf("/") + 1);
+  return [
+    ...new Set([
+      `**/${nameInThePackage}`,
+      `\\#/${nameInThePackage}`,
+      `./${afterRoot}`,
+      `../${afterRoot}`,
+      `./${sibling}`,
+      `../${sibling}`,
+    ]),
+  ];
+}
+
+const functionSpecDocumentImports = [
+  "vite-plus/test",
+  ...["format", "fixtures", "shared", "gaps"].map((module) => `\\#/spec/${module}.ts`),
+];
+const lookSpecDocumentImports = [...functionSpecDocumentImports, "\\#/spec/look/reference.ts"];
+const specBrowserModules = [
+  "@solidjs/web",
+  "axe-core",
+  "solid-js",
+  "vite-plus/test/browser",
+  ...[...specRunnerModuleNames, "spec/commands.ts"].flatMap(inEverySpelling),
+];
+const lookReference = {
+  group: inEverySpelling("spec/look/reference.ts"),
+  message:
+    "Only a look spec document under packages/core/spec/look imports the reference's literal values.",
+};
+const sourceValues = {
+  regex: "^(#/|\\./|(\\.\\./)+)src/|(^|/)core/src/",
+  allowTypeImports: true,
+  message:
+    "A spec module takes only types from packages/core/src; the runner reaches the library through packages/core/dist.",
+};
+const runnerOnlyInItsTests = {
+  group: specRunnerModuleNames.flatMap(inEverySpelling),
+  message: `Only ${specRunnerImporters.join(", ")} import the spec runner and its comparison.`,
+};
+
 const fastCheckRunnersOnlyThroughTheWrapper = {
   name: "fast-check",
   importNames: fastCheckRunners,
   message: runPropertiesThroughTheWrapper,
 };
+const openProgramsOnlyInTheirOwn = {
+  group: programModules,
+  importNames: ["openProgram"],
+  message: openProgramsInTheRules,
+};
+type RestrictedPath = {
+  name: string;
+  importNames?: string[];
+  allowImportNames?: string[];
+  message: string;
+};
+type RestrictedPattern = {
+  group?: string[];
+  regex?: string;
+  importNames?: string[];
+  allowTypeImports?: boolean;
+  message: string;
+};
+type ImportsRestricted = {
+  paths?: RestrictedPath[];
+  patterns?: RestrictedPattern[];
+  opensPrograms?: boolean;
+};
+type ImportRestrictions = ["error", { paths: RestrictedPath[]; patterns: RestrictedPattern[] }];
+
+function specDocumentImports(imports: readonly string[], why: string): ImportRestrictions {
+  return restrictedImports({
+    paths: [
+      {
+        name: "vite-plus/test",
+        allowImportNames: ["expect", "vi"],
+        message: "A spec document takes only expect and vi from vite-plus/test.",
+      },
+    ],
+    patterns: [
+      {
+        group: ["*", ...imports.map((module) => `!${module}`)],
+        message: `${why} imports only ${imports.join(", ").replaceAll("\\", "")}.`,
+      },
+    ],
+  });
+}
+
+const restrictedPaths: RestrictedPath[] = [fastCheckRunnersOnlyThroughTheWrapper];
+const restrictedPatterns: RestrictedPattern[] = [openProgramsOnlyInTheirOwn];
+
+function restrictedImports({
+  paths = [],
+  patterns = [],
+  opensPrograms = false,
+}: ImportsRestricted): ImportRestrictions {
+  return [
+    "error",
+    {
+      paths: [...restrictedPaths, ...paths],
+      patterns: [...(opensPrograms ? [] : restrictedPatterns), ...patterns],
+    },
+  ];
+}
 
 const seedNoticeShown = `${seedVariable}_NOTICE_SHOWN`;
 const seedNoticeText = seedNotice(process.env[seedVariable]);
@@ -57,6 +185,7 @@ if (seedNoticeText !== undefined && process.env[seedNoticeShown] === undefined) 
 }
 
 const sequenceGroup = { browser: 1, others: 2, storySpec: 3 } as const;
+const timeouts = { testTimeout: 30_000, hookTimeout: 30_000 } as const;
 
 function inGroup(groupOrder: number) {
   return <P extends { test?: object }>(project: P) => ({
@@ -75,6 +204,45 @@ function withPackagesBuiltFirst<P extends { test?: object }>(project: P) {
   return { ...project, test: { ...project.test, globalSetup } };
 }
 
+function withoutRefresh<P extends { test: object }>(project: P) {
+  return {
+    ...project,
+    extends: false as const,
+    plugins: lazyPlugins(() => [solid({ refresh: false })]),
+    test: { ...project.test, ...timeouts },
+  };
+}
+
+type InEveryEngine = {
+  name: string;
+  include: string;
+  preBundled: readonly string[];
+  root?: string;
+  leftToTheLinkedBuild?: readonly string[];
+  commands?: Readonly<Record<string, BrowserCommand<never[]>>>;
+};
+
+function inEveryEngine({
+  name,
+  include,
+  preBundled,
+  root,
+  leftToTheLinkedBuild = [],
+  commands = {},
+}: InEveryEngine) {
+  return {
+    extends: true,
+    ...(root === undefined ? {} : { root }),
+    optimizeDeps: { include: [...preBundled], exclude: [...leftToTheLinkedBuild] },
+    test: {
+      name,
+      include: [include],
+      api: { port: anyFreePort, strictPort: true },
+      browser: Object.assign(browserInEveryEngine(), { commands }),
+    },
+  };
+}
+
 const projects = [
   {
     extends: true,
@@ -84,16 +252,13 @@ const projects = [
       include: [checkerRules],
     },
   },
-  inGroup(sequenceGroup.browser)({
-    extends: true,
-    optimizeDeps: { include: preBundledForBrowserTests },
-    test: {
+  inGroup(sequenceGroup.browser)(
+    inEveryEngine({
       name: "browser",
-      include: [browserTests],
-      api: { port: anyFreePort, strictPort: true },
-      browser: browserInEveryEngine(),
-    },
-  }),
+      include: browserTests,
+      preBundled: preBundledForBrowserTests,
+    }),
+  ),
   ...[
     {
       extends: true,
@@ -102,11 +267,31 @@ const projects = [
         name: "node",
         environment: "node",
         include: [...nodeTestFiles],
-        exclude: ["**/node_modules/**", browserTests, ...ruleFixtures, checkerRules, storySpec],
+        exclude: [
+          "**/node_modules/**",
+          browserTests,
+          specTests,
+          ...ruleFixtures,
+          checkerRules,
+          storySpec,
+        ],
         globalSetup: ["tests/support/global-setup.ts"],
-        setupFiles: ["apps/playground/tests/support/console-check.ts"],
+        setupFiles: [
+          "apps/playground/tests/support/console-check.ts",
+          "tests/support/solid-diagnostics-check.ts",
+        ],
       },
     },
+    withoutRefresh(
+      inEveryEngine({
+        name: "component spec",
+        root: specRoot,
+        include: specTestsInTheirRoot,
+        preBundled: preBundledForSpecTests,
+        leftToTheLinkedBuild: allowedRuntimeDependencyNames(),
+        commands: specCommands,
+      }),
+    ),
     ...storiesServers.map((server) => ({
       extends: false as const,
       ...storiesProject(server, storybookConfigDirectory),
@@ -170,19 +355,7 @@ export default defineConfig({
       "import/no-default-export": "error",
       "import/no-duplicates": "error",
       "unicorn/no-array-for-each": "error",
-      "no-restricted-imports": [
-        "error",
-        {
-          paths: [fastCheckRunnersOnlyThroughTheWrapper],
-          patterns: [
-            {
-              group: programModules,
-              importNames: ["openProgram"],
-              message: openProgramsInTheRules,
-            },
-          ],
-        },
-      ],
+      "no-restricted-imports": restrictedImports({}),
       "no-restricted-properties": [
         "error",
         ...fastCheckRunners.map((property) => ({
@@ -194,18 +367,83 @@ export default defineConfig({
     },
     overrides: [
       {
+        files: ["packages/core/**"],
+        rules: {
+          "no-restricted-imports": restrictedImports({ patterns: [runnerOnlyInItsTests] }),
+        },
+      },
+      {
+        files: [...functionSpecDocuments],
+        rules: {
+          "no-restricted-imports": specDocumentImports(
+            functionSpecDocumentImports,
+            "A function spec compares no value with the reference's literal, which the look spec under packages/core/spec/look holds, so a function spec document",
+          ),
+        },
+      },
+      {
+        files: [...lookSpecDocuments],
+        rules: {
+          "no-restricted-imports": specDocumentImports(
+            lookSpecDocumentImports,
+            "A look spec document",
+          ),
+        },
+      },
+      {
+        files: [...specNodeModules],
+        rules: {
+          "no-restricted-imports": restrictedImports({
+            patterns: [
+              sourceValues,
+              runnerOnlyInItsTests,
+              lookReference,
+              {
+                group: specBrowserModules,
+                message: "A spec module that Node loads imports no browser module.",
+              },
+            ],
+          }),
+        },
+      },
+      {
+        files: [...specRunnerModules],
+        rules: {
+          "no-restricted-imports": restrictedImports({ patterns: [sourceValues] }),
+        },
+      },
+      {
+        files: [...specRunnerImporters],
+        rules: {
+          "no-restricted-imports": restrictedImports({}),
+        },
+      },
+      {
+        files: [...workspaceProgramOpeners],
+        rules: {
+          "no-restricted-imports": restrictedImports({ opensPrograms: true }),
+        },
+      },
+      {
+        files: [coreProgramOpener],
+        rules: {
+          "no-restricted-imports": restrictedImports({
+            opensPrograms: true,
+            patterns: [runnerOnlyInItsTests],
+          }),
+        },
+      },
+      {
         files: [propertyRunner],
         rules: { "no-restricted-imports": "off", "no-restricted-properties": "off" },
       },
       {
-        files: programOpeners,
-        rules: {
-          "no-restricted-imports": ["error", { paths: [fastCheckRunnersOnlyThroughTheWrapper] }],
-        },
-      },
-      {
         files: ["scripts/**", "packages/*/build.mjs"],
         rules: { "no-console": "off" },
+      },
+      {
+        files: ["**/*.model.ts"],
+        rules: { "no-unassigned-vars": "off" },
       },
       {
         files: ["packages/core/src/development-warning.ts"],
@@ -231,8 +469,7 @@ export default defineConfig({
   },
   test: {
     env: { [seedVariable]: process.env[seedVariable] ?? "" },
-    testTimeout: 30_000,
-    hookTimeout: 30_000,
+    ...timeouts,
     projects,
   },
 });

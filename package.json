@@ -9,6 +9,7 @@
   "scripts": {
     "check:lockfile": "pnpm install --frozen-lockfile --lockfile-only",
     "check:private-terms": "node scripts/check-private-terms.mjs",
+    "fallow:audit": "node scripts/check-fallow-audit.ts",
     "lint:solid": "solid2-kit check . apps/storybook/.storybook apps/storybook/fixtures/.storybook && solid2-kit doctor",
     "migrate:subpath-imports": "node scripts/migrate-to-subpath-imports.ts",
     "prepare": "vp config --no-agent",
@@ -25,6 +26,7 @@
     "@vitest/browser-playwright": "catalog:",
     "axe-core": "catalog:",
     "e2e": "catalog:",
+    "fallow": "catalog:",
     "fast-check": "catalog:",
     "modern-web-guidance": "catalog:",
     "playwright": "catalog:",
@@ -33,12 +35,13 @@
     "semver": "catalog:",
     "solid-js": "catalog:",
     "solid2-agent-kit": "catalog:",
+    "tla-ts": "catalog:",
     "typescript": "catalog:",
     "vite-plus": "catalog:",
     "yaml": "catalog:"
   },
   "engines": {
-    "node": "^26.13.1"
+    "node": "^26.14.0"
   },
-  "packageManager": "pnpm@12.22.0"
+  "packageManager": "pnpm@12.25.1"
 }

@@ -3,25 +3,25 @@ import type { Page } from "playwright";
 import { expect, inject, test } from "vite-plus/test";
 import { hydrationTimeout, opened, pageDidNotBecomeReady } from "#/tests/support/opening.ts";
 import { inEveryEngine } from "#/tests/support/playground.ts";
+import { serveApp } from "../../../tests/support/served-app.ts";
+import { hydratedMark } from "#/src/hydrated-mark.ts";
 import {
   clickMissedItsTab,
   clickTab,
   optional,
   panelOf,
+  setupOf,
   snapshotOf,
   stateFrom,
   type TabsSnapshot,
-  tabLists,
+  afterClickByName,
+  afterKeyByName,
+  type NamedRovingList,
+  type NamedSelection,
+  namedLists,
   tabNames,
 } from "#/tests/support/tabs.ts";
-import {
-  afterKey,
-  afterPressOn,
-  type Key,
-  keys,
-  type RovingList,
-  type RovingListState,
-} from "#/tests/support/roving-list-model.ts";
+import { type Key, keys } from "#/tests/support/formal.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 
 const url = inject("playgroundUrl");
@@ -32,10 +32,10 @@ const scrollAwayFromThePointer = 200;
 const notATab = "a tab the list does not have";
 const unrenderedList = "<main><p>no list of tabs yet</p></main>";
 const failsWithin = 5_000;
-type Model = RovingListState & { list: RovingList };
+type Model = NamedSelection & { list: NamedRovingList };
 type Real = { page: Page; readyAt: number };
 
-function become(model: Model, next: RovingListState): void {
+function become(model: Model, next: NamedSelection): void {
   model.selected = next.selected;
   model.focused = next.focused;
 }
@@ -90,12 +90,12 @@ class ClickTab extends Step {
     super();
     this.position = position;
   }
-  tab = ({ list }: Model) => list.items[this.position % list.items.length];
-  check = (model: Model) => !this.tab(model).disabled;
+  index = ({ list }: Model) => this.position % list.names.length;
+  check = (model: Model) => !model.list.list.disabled.has(this.index(model));
   async act(model: Model, { page }: Real) {
-    const { name } = this.tab(model);
+    const name = model.list.names[this.index(model)];
     await clickTab(page, model.list.name, name);
-    become(model, afterPressOn(model.list, model, name));
+    become(model, afterClickByName(model.list, model, name));
   }
   toString = () => `click the enabled tab at position ${this.position}, counted round the list`;
 }
@@ -109,25 +109,25 @@ class PressKey extends Step {
   check = (model: Model) => model.focused !== null;
   async act(model: Model, { page }: Real) {
     await page.keyboard.press(this.key);
-    become(model, afterKey(model.list, model, this.key));
+    become(model, afterKeyByName(model.list, model, this.key));
   }
   toString = () => `press ${this.key}`;
 }
 
 const { notes, files } = tabNames.optional;
 
-function theOptionalList(): RovingList {
-  const list = tabLists.find(({ name }) => name === optional);
+function theOptionalList(): NamedRovingList {
+  const list = namedLists.find(({ name }) => name === optional);
   if (!list) throw new Error(`${optional}: the playground describes no list of tabs so.`);
   return list;
 }
 
-function atTheStartOf(list: RovingList): Model {
-  return { list, selected: list.initial, focused: null };
+function atTheStartOf(list: NamedRovingList): Model {
+  return { list, selected: setupOf(list.name).initial, focused: null };
 }
 
-function clickOn(list: RovingList, tab: string): ClickTab {
-  return new ClickTab(list.items.findIndex(({ name }) => name === tab));
+function clickOn(list: NamedRovingList, tab: string): ClickTab {
+  return new ClickTab(list.names.indexOf(tab));
 }
 
 const steps = [
@@ -137,7 +137,7 @@ const steps = [
 
 function everySequenceAgreesOn(page: Page) {
   return fc.asyncProperty(
-    fc.constantFrom(...tabLists),
+    fc.constantFrom(...namedLists),
     fc.commands(steps, { maxCommands: longestSequence }),
     async (list, sequence) => {
       await opened(page, url, "hydrated");
@@ -160,6 +160,18 @@ const thrownBeforeHydrating = "the client script threw before it hydrated the pa
 const refusingAddress = "http://127.0.0.1:9/";
 const throwsBeforeHydrating = `throw new Error(${JSON.stringify(thrownBeforeHydrating)});`;
 const waitForAPageThatNeverHydrates = 1_000;
+const streamedAfterTheMark = "streamed after the page was marked hydrated";
+const streamsAfterItsMark = 1_000;
+const marksItselfThenStreams = [
+  'require("node:http").createServer((_, response) => {',
+  `  response.write(${JSON.stringify(`<!doctype html><html><head><meta charset="utf-8"></head><body><p>${"A shell long enough that every engine paints it before the rest arrives. ".repeat(20)}</p><script>document.documentElement.setAttribute("${hydratedMark}", "")</script>`)});`,
+  `  setTimeout(() => response.end(${JSON.stringify(`<p>${streamedAfterTheMark}</p></body></html>`)}), ${streamsAfterItsMark});`,
+  '}).listen(0, "127.0.0.1", function () { console.log(`Listening on http://127.0.0.1:${this.address().port}`); });',
+].join("\n");
+const streamingUrl = serveApp({
+  directory: import.meta.dirname,
+  command: [process.execPath, "-e", marksItselfThenStreams],
+});
 
 async function withItsClientScriptAfter(page: Page, delay: string): Promise<void> {
   await page.route("**/*.js", async (route) => {
@@ -211,6 +223,15 @@ inEveryEngine((browser) => {
     await page.close();
   });
 
+  test("on a page that streams the rest of its document after its client script has marked it hydrated, the drive acts only once the document has arrived, so no late chunk moves the page under a click", async () => {
+    const page = await browser().newPage();
+
+    await opened(page, streamingUrl(), "hydrated");
+
+    expect(await page.getByText(streamedAfterTheMark).count()).toBe(1);
+    await page.close();
+  });
+
   test("on a page whose client script throws before it hydrates it, the drive fails by saying that the page did not become ready, with the error the page raised", async () => {
     const page = await browser().newPage();
     await withItsClientScriptAfter(page, throwsBeforeHydrating);
@@ -239,7 +260,7 @@ inEveryEngine((browser) => {
 
   test("a disagreement with the model says what the page showed: each tab and panel, the document's state, its stylesheets and its scroll", async () => {
     const page = await browser().newPage();
-    const [list] = tabLists;
+    const [list] = namedLists;
     if (list === undefined) throw new Error("the playground renders no list of tabs.");
     const model = atTheStartOf(list);
     model.focused = notATab;
@@ -269,7 +290,7 @@ inEveryEngine((browser) => {
   test("a disagreement on a page that renders no such list of tabs says what the page showed, well within the test's timeout", async () => {
     const page = await browser().newPage();
     await page.setContent(unrenderedList);
-    const [list] = tabLists;
+    const [list] = namedLists;
     if (list === undefined) throw new Error("the playground renders no list of tabs.");
     const asked = performance.now();
 

@@ -25,6 +25,7 @@ import {
   vendoredSkillProblems,
 } from "#/scripts/package-skills.ts";
 import { repositoryRoot, workflowFiles, workspaceFile } from "#/tests/support/workspace.ts";
+import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 
 const packageSkillIgnoreFile = ".gitignore";
@@ -205,8 +206,32 @@ test("a vendored skill without its SKILL.md, without its link, with a file the l
         expect.stringContaining(
           ".agents/skills/shipped: it differs from the copy the installed e2e package ships",
         ),
-        ".agents/skills/gone: skills-lock.json vendors this skill, but its SKILL.md is missing. Install it again with npx skills add.",
+        ".agents/skills/gone: skills-lock.json vendors this skill, but its SKILL.md is missing. Copy skills/gone from someone/skills at the commit skills-lock.json records into .agents/skills/gone, then write lockHashOf of that folder, from scripts/package-skills.ts, as its computedHash.",
       ]);
+    },
+  );
+});
+
+test("a file git does not track inside a vendored skill, such as one an editor or a file manager leaves, does not change the skill's hash", async () => {
+  await inTemporaryTree(
+    {
+      ".agents/skills/kept/SKILL.md": skillText,
+      ".agents/skills/kept/references/more.md": "More.",
+    },
+    (root) => {
+      const hash = lockHashOf(join(root, ".agents/skills/kept"));
+      writeFileSync(
+        join(root, "skills-lock.json"),
+        JSON.stringify({ skills: { kept: { source: "someone/skills", computedHash: hash } } }),
+      );
+      mkdirSync(join(root, ".claude/skills"), { recursive: true });
+      symlinkSync("../../.agents/skills/kept", join(root, ".claude/skills/kept"));
+      gitInScratchRepository(root, ["init", "-q"]);
+      gitInScratchRepository(root, ["add", "."]);
+      gitInScratchRepository(root, ["commit", "-q", "-m", "Vendor kept"]);
+      writeFileSync(join(root, ".agents/skills/kept/.DS_Store"), "Left by a file manager.");
+
+      expect(vendoredSkillProblems(root)).toEqual([]);
     },
   );
 });

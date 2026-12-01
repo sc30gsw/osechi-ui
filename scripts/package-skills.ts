@@ -8,6 +8,7 @@ import {
   realpathSync,
 } from "node:fs";
 import { join } from "node:path";
+import { gitRun, pathsIn } from "#/scripts/git.ts";
 import { pnpmSettings, workspaceFile } from "#/scripts/pnpm-settings.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
 
@@ -28,7 +29,7 @@ export function approvedSkills(): PackageSkill[] {
 
 type OutsideSkill = { name: string; source: "package" | "vendored" | "kit" };
 
-type LockedSkill = { source: string; computedHash: string };
+type LockedSkill = { source: string; commit?: string; computedHash: string };
 
 const lockedSourcePackages: Readonly<Record<string, string>> = { "e2e-inc/e2e": "e2e" };
 const lockExcludedFiles = ["metadata.json"];
@@ -52,6 +53,22 @@ export function outsideSkills(): OutsideSkill[] {
   ];
 }
 
+function lockedPath(path: string): boolean {
+  const parts = path.split("/");
+  return (
+    !lockExcludedFiles.includes(parts.at(-1) ?? "") &&
+    !parts.slice(0, -1).some((part) => lockExcludedFolders.includes(part))
+  );
+}
+
+function trackedFilesOf(root: string, folder: string): string[] {
+  const listed = gitRun(["-C", root, "ls-files", "-z", "--", folder]);
+  if (listed.status !== 0) return [];
+  return pathsIn(listed.stdout)
+    .map((path) => path.slice(folder.length + 1))
+    .filter(lockedPath);
+}
+
 function lockFilesOf(folder: string, prefix = ""): string[] {
   return readdirSync(join(folder, prefix), { withFileTypes: true }).flatMap((entry) => {
     const path = `${prefix}${entry.name}`;
@@ -68,8 +85,8 @@ function withUnixLineEnds(content: Buffer): Buffer {
   return Buffer.from(content.toString("latin1").replaceAll("\r\n", "\n"), "latin1");
 }
 
-export function lockHashOf(folder: string): string {
-  const entries = lockFilesOf(folder)
+export function lockHashOf(folder: string, files: readonly string[] = lockFilesOf(folder)): string {
+  const entries = files
     .map((path) => ({
       path: Buffer.from(path),
       content: withUnixLineEnds(readFileSync(join(folder, path))),
@@ -92,11 +109,12 @@ export function lockHashOf(folder: string): string {
 
 export function vendoredSkillProblems(root: string): string[] {
   const [agentsDirectory, linksDirectory] = skillDirectories;
-  return Object.entries(lockedSkills(root)).flatMap(([name, { source, computedHash }]) => {
+  return Object.entries(lockedSkills(root)).flatMap(([name, { source, commit, computedHash }]) => {
     const folder = join(root, agentsDirectory, name);
+    const revendor = `Copy skills/${name} from ${source} at ${commit ?? "the commit"} ${skillsLockFile} records into ${agentsDirectory}/${name}, then write lockHashOf of that folder, from scripts/package-skills.ts, as its computedHash.`;
     if (!existsSync(join(folder, skillFile))) {
       return [
-        `${agentsDirectory}/${name}: ${skillsLockFile} vendors this skill, but its ${skillFile} is missing. Install it again with npx skills add.`,
+        `${agentsDirectory}/${name}: ${skillsLockFile} vendors this skill, but its ${skillFile} is missing. ${revendor}`,
       ];
     }
     const link = join(root, linksDirectory, name);
@@ -104,7 +122,8 @@ export function vendoredSkillProblems(root: string): string[] {
       existsSync(link) &&
       lstatSync(link).isSymbolicLink() &&
       readlinkSync(link) === `../../${agentsDirectory}/${name}`;
-    const hash = lockHashOf(folder);
+    const tracked = trackedFilesOf(root, `${agentsDirectory}/${name}`);
+    const hash = tracked.length > 0 ? lockHashOf(folder, tracked) : lockHashOf(folder);
     const pack = lockedSourcePackages[source];
     const shipped = pack === undefined ? "" : join(root, "node_modules", pack, "skills", name);
     return [
@@ -116,11 +135,11 @@ export function vendoredSkillProblems(root: string): string[] {
       ...(hash === computedHash
         ? []
         : [
-            `${agentsDirectory}/${name}: its files hash to ${hash}, not the ${computedHash} ${skillsLockFile} records, so it changed since it was vendored. Install it again with npx skills add, never by hand.`,
+            `${agentsDirectory}/${name}: its files hash to ${hash}, not the ${computedHash} ${skillsLockFile} records, so it changed since it was vendored. ${revendor}`,
           ]),
       ...(shipped !== "" && existsSync(shipped) && lockHashOf(shipped) !== hash
         ? [
-            `${agentsDirectory}/${name}: it differs from the copy the installed ${pack} package ships, so it documents another release. Vendor it from the upstream commit of the pinned release.`,
+            `${agentsDirectory}/${name}: it differs from the copy the installed ${pack} package ships, so it documents another release. Record the upstream commit of the pinned release in ${skillsLockFile}, then: ${revendor}`,
           ]
         : []),
     ];

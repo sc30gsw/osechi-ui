@@ -42,6 +42,11 @@ export function readTarget(request: TargetRead): string {
     const labels: unknown = Reflect.get(element, "labels");
     return labels instanceof NodeList ? [...labels].filter((node) => node instanceof Element) : [];
   };
+  const contentOf = (node: Node): string => {
+    if (node instanceof Element && node.getAttribute("aria-hidden") === "true") return "";
+    if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? "";
+    return [...node.childNodes].map(contentOf).join("");
+  };
   const nameOf = (element: Element): string => {
     const labelledBy = element.getAttribute("aria-labelledby");
     if (labelledBy) {
@@ -60,7 +65,7 @@ export function readTarget(request: TargetRead): string {
     if (label) return label;
     const labels = labelsOf(element);
     if (labels.length > 0) return normalized(labels.map((each) => each.textContent).join(" "));
-    return namedByContent.includes(roleOf(element) ?? "") ? normalized(element.textContent) : "";
+    return namedByContent.includes(roleOf(element) ?? "") ? normalized(contentOf(element)) : "";
   };
   const shown = (element: Element) =>
     typeof element.checkVisibility === "function" ? element.checkVisibility() : true;

@@ -43,6 +43,13 @@ describe("an element addressed by its role and accessible name", () => {
     await bothAddress(hydrated, screen, { role: "button", name: "Default" });
   });
 
+  test("finds a link named by its text, leaving out the arrow it hides from assistive technology", async ({
+    hydrated,
+    screen,
+  }) => {
+    await bothAddress(hydrated, screen, { role: "link", name: "Inline centered link" });
+  });
+
   test("finds the disclosure's summary, which has no role, by its text", async ({
     hydrated,
     screen,

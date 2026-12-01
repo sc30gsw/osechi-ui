@@ -16,11 +16,11 @@
     },
     "e2e": {
       "source": "e2e-inc/e2e",
-      "ref": "1642ef238634d1269650b8aa5df2fa0a91086e4b",
-      "commit": "1642ef238634d1269650b8aa5df2fa0a91086e4b",
+      "ref": "c0ba2b45d849acfbcb2321ea6cfcb005ed044dfe",
+      "commit": "c0ba2b45d849acfbcb2321ea6cfcb005ed044dfe",
       "sourceType": "github",
       "skillPath": "skills/e2e/SKILL.md",
-      "computedHash": "a87c4c99dfbbd00f52a1c06c59c186499cd12541030488070f49aedb133e48d8"
+      "computedHash": "923471e3415a59693e64049c74821a540ac2aa3e948a4f6347cea1e17d517a5c"
     },
     "grill-with-docs": {
       "source": "mattpocock/skills",

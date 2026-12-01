@@ -13,6 +13,7 @@
     "scripts/spec-ledger.ts",
     "scripts/chart-model.ts",
     "scripts/write-migration.ts",
+    "scripts/vendor-skill.ts",
     "formal/tabs/controlled-tabs.chart.ts",
     "formal/tabs/controlled-tabs.model.ts",
     "formal/tabs/controlled-tabs.view.ts",

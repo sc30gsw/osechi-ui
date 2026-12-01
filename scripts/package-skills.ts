@@ -1,14 +1,21 @@
 import { createHash } from "node:crypto";
 import {
+  cpSync,
   existsSync,
   lstatSync,
+  mkdirSync,
+  mkdtempSync,
   readdirSync,
   readFileSync,
   readlinkSync,
   realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
 } from "node:fs";
-import { join } from "node:path";
-import { gitRun, pathsIn } from "#/scripts/git.ts";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { git, gitRun, pathsIn } from "#/scripts/git.ts";
 import { pnpmSettings, workspaceFile } from "#/scripts/pnpm-settings.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
 
@@ -29,17 +36,21 @@ export function approvedSkills(): PackageSkill[] {
 
 type OutsideSkill = { name: string; source: "package" | "vendored" | "kit" };
 
-type LockedSkill = { source: string; commit?: string; computedHash: string };
+type LockedSkill = { source: string; commit?: string; skillPath: string; computedHash: string };
+export const vendorScript = "scripts/vendor-skill.ts";
 
 const lockedSourcePackages: Readonly<Record<string, string>> = { "e2e-inc/e2e": "e2e" };
 const lockExcludedFiles = ["metadata.json"];
 const lockExcludedFolders = [".git", "__pycache__", "__pypackages__"];
 
+type SkillsLock = { skills: Record<string, LockedSkill> };
+
+function readLock(root: string): SkillsLock {
+  return JSON.parse(readFileSync(join(root, skillsLockFile), "utf8"));
+}
+
 function lockedSkills(root: string): Record<string, LockedSkill> {
-  const lock: { skills: Record<string, LockedSkill> } = JSON.parse(
-    readFileSync(join(root, skillsLockFile), "utf8"),
-  );
-  return lock.skills;
+  return readLock(root).skills;
 }
 
 export function outsideSkills(): OutsideSkill[] {
@@ -111,7 +122,7 @@ export function vendoredSkillProblems(root: string): string[] {
   const [agentsDirectory, linksDirectory] = skillDirectories;
   return Object.entries(lockedSkills(root)).flatMap(([name, { source, commit, computedHash }]) => {
     const folder = join(root, agentsDirectory, name);
-    const revendor = `Copy skills/${name} from ${source} at ${commit ?? "the commit"} ${skillsLockFile} records into ${agentsDirectory}/${name}, then write lockHashOf of that folder, from scripts/package-skills.ts, as its computedHash.`;
+    const revendor = `Run node ${vendorScript} ${name}, which copies the skill from ${source} at ${commit ?? "the commit"} ${skillsLockFile} records and records its hash.`;
     if (!existsSync(join(folder, skillFile))) {
       return [
         `${agentsDirectory}/${name}: ${skillsLockFile} vendors this skill, but its ${skillFile} is missing. ${revendor}`,
@@ -144,6 +155,44 @@ export function vendoredSkillProblems(root: string): string[] {
         : []),
     ];
   });
+}
+
+export function vendorSkill(root: string, name: string, repository?: string): string {
+  const [agentsDirectory, linksDirectory] = skillDirectories;
+  const lock = readLock(root);
+  const entry = lock.skills[name];
+  if (entry === undefined) throw new Error(`${skillsLockFile} vendors no skill named ${name}.`);
+  if (entry.commit === undefined) {
+    throw new Error(
+      `${skillsLockFile} records no commit for ${name}, so no release says which files to copy. Write the upstream commit as its commit first.`,
+    );
+  }
+  const folder = dirname(entry.skillPath);
+  const target = join(root, agentsDirectory, name);
+  const scratch = mkdtempSync(join(tmpdir(), "vendor-skill-"));
+  try {
+    git([
+      "clone",
+      "--quiet",
+      "--no-checkout",
+      "--filter=blob:none",
+      repository ?? `https://github.com/${entry.source}.git`,
+      scratch,
+    ]);
+    git(["-C", scratch, "checkout", "--quiet", entry.commit, "--", folder]);
+    rmSync(target, { recursive: true, force: true });
+    cpSync(join(scratch, folder), target, { recursive: true });
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+  const link = join(root, linksDirectory, name);
+  if (!existsSync(link)) {
+    mkdirSync(join(root, linksDirectory), { recursive: true });
+    symlinkSync(`../../${agentsDirectory}/${name}`, link);
+  }
+  entry.computedHash = lockHashOf(target);
+  writeFileSync(join(root, skillsLockFile), `${JSON.stringify(lock, null, 2)}\n`);
+  return entry.computedHash;
 }
 
 export function reviewedHashes(): ReviewedHashes {

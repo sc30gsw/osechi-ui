@@ -23,6 +23,8 @@ import {
   skillDirectories,
   lockHashOf,
   vendoredSkillProblems,
+  vendorScript,
+  vendorSkill,
 } from "#/scripts/package-skills.ts";
 import { repositoryRoot, workflowFiles, workspaceFile } from "#/tests/support/workspace.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
@@ -206,7 +208,7 @@ test("a vendored skill without its SKILL.md, without its link, with a file the l
         expect.stringContaining(
           ".agents/skills/shipped: it differs from the copy the installed e2e package ships",
         ),
-        ".agents/skills/gone: skills-lock.json vendors this skill, but its SKILL.md is missing. Copy skills/gone from someone/skills at the commit skills-lock.json records into .agents/skills/gone, then write lockHashOf of that folder, from scripts/package-skills.ts, as its computedHash.",
+        ".agents/skills/gone: skills-lock.json vendors this skill, but its SKILL.md is missing. Run node scripts/vendor-skill.ts gone, which copies the skill from someone/skills at the commit skills-lock.json records and records its hash.",
       ]);
     },
   );
@@ -232,6 +234,40 @@ test("a file git does not track inside a vendored skill, such as one an editor o
       writeFileSync(join(root, ".agents/skills/kept/.DS_Store"), "Left by a file manager.");
 
       expect(vendoredSkillProblems(root)).toEqual([]);
+    },
+  );
+});
+
+test("the step a failed vendored-skill check names restores the files of the commit skills-lock.json records, not the newest upstream, and the hash it records then passes the check", async () => {
+  await inTemporaryTree(
+    {
+      "upstream/skills/kept/SKILL.md": skillText,
+      "upstream/skills/kept/references/more.md": "The pinned release.",
+      "vendored/.agents/skills/kept/SKILL.md": skillText,
+      "vendored/.agents/skills/kept/references/more.md": "Edited by hand.",
+    },
+    (root) => {
+      const upstream = join(root, "upstream");
+      gitInScratchRepository(upstream, ["init", "-q"]);
+      gitInScratchRepository(upstream, ["add", "."]);
+      gitInScratchRepository(upstream, ["commit", "-q", "-m", "Release"]);
+      const pinned = gitInScratchRepository(upstream, ["rev-parse", "HEAD"]).trim();
+      writeFileSync(join(upstream, "skills/kept/references/more.md"), "A later change.");
+      gitInScratchRepository(upstream, ["commit", "-q", "-am", "After the release"]);
+      const vendored = join(root, "vendored");
+      const entry = { source: "someone/skills", commit: pinned, skillPath: "skills/kept/SKILL.md" };
+      writeFileSync(
+        join(vendored, "skills-lock.json"),
+        JSON.stringify({ skills: { kept: { ...entry, computedHash: "0" } } }),
+      );
+      const problems = vendoredSkillProblems(vendored);
+
+      expect(problems).toContainEqual(expect.stringContaining(`Run node ${vendorScript} kept`));
+      vendorSkill(vendored, "kept", upstream);
+      expect(vendoredSkillProblems(vendored)).toEqual([]);
+      expect(readFileSync(join(vendored, ".agents/skills/kept/references/more.md"), "utf8")).toBe(
+        "The pinned release.",
+      );
     },
   );
 });

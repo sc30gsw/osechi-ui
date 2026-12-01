@@ -1,0 +1,60 @@
+# Playground verification map
+
+This directory is the maintained source for verifying what a user and a consumer's code meet in the playground. Read the index before you drive, then use the matching feature file as the recipe.
+
+## Baseline preconditions
+
+- Launch and teardown follow `Launch` in `../SKILL.md`. A `vp test` run builds the packages and starts the production server on a port the system gives.
+- Run `Doctor` in `../SKILL.md` first, and again after any failed drive.
+- Never drive a server that this run did not start.
+
+## A change to any of these reaches this map
+
+- `apps/playground`
+- `apps/stylex-consumer`
+- `packages/core/src`
+- `packages/primitives/src`
+- `tests/support`
+
+Step 3 of `open-pull-request` reads this list.
+
+## Driving conventions
+
+- Find elements by role and accessible name first.
+- Open a page only through `opened`.
+- Read the names a test shares with a section from its setups module.
+- Compare values, never pixels.
+- Merge the files of the features you drive into one `vp test` run, so that one server serves them all.
+
+## Proof and skip reporting
+
+- A feature is driven when each of its sub-features maps to a test that passed in each installed engine.
+- Record the report's path and the files you ran with the outcome.
+- An engine that is not installed is `verified-unreachable`, with `vp exec playwright install --with-deps <engine>` as its prerequisite.
+- Do not report a skipped entry point as verified through a different path.
+
+## Noted apps
+
+- The library installed from its tarball outside the workspace, which `tests/tarball-consumer.test.ts` checks. No feature here drives it.
+
+## Feature entry contract
+
+Each feature file starts with an H1 title and one paragraph that describes what the user sees. Then come exactly four H2 sections in this order:
+
+1. `Sub-features` lists short IDs, with one line for each behaviour.
+2. `How to get to it (user POV)` lists every way a user reaches the feature.
+3. `Driving it with the playground's tests` starts with `Preconditions:`, then pairs each user action with the test file that drives it and the result a user sees.
+4. `Gotchas` lists traps that can waste or invalidate a run, and what the drive leaves out.
+
+## Features
+
+- [Page load](./page-load.md) covers the server's markup, the page with scripts off, hydration, stylesheets, the console and the development build.
+- [Consumer styling](./consumer-styling.md) covers a consumer's class, `classes`, `styles`, `unstyled`, changed props, refs, a retheme and the StyleX consumer.
+- [Theme and nonce](./theme-and-nonce.md) covers the policy's nonce on every `<style>` and the theme under its selector.
+- [Colour scheme](./color-scheme.md) covers the scheme buttons, the system's scheme, storage, the pre-paint script and a forced section.
+- [Disclosure](./disclosure.md) covers opening and closing by click and keys, a nested disclosure and scripts off.
+- [Text input](./text-input.md) covers the input's look, the error and focus borders and a disabled input.
+- [Modal](./modal.md) covers opening, every way to close, focus, typing and the light-dismiss fallback.
+- [Tabs](./tabs.md) covers clicks, keys, disabled tabs, controlled and held lists, generated ids and a shadow root.
+- [Primitives](./primitives.md) covers each primitive's value on the server, while the page hydrates and after.
+- [Layout](./layout.md) covers `Box`'s style props and the layout components at each breakpoint.

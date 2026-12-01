@@ -8,12 +8,13 @@ export const verificationFiles = [
   "**/tests/**",
   "apps/storybook/fixtures/**",
   "packages/*/fixtures/**",
+  "packages/*/spec/**",
   "scripts/expected-values.ts",
 ] as const;
 
 const fixType = /^fix(\([^()]*\))?!?:/;
 
-export function isVerificationFile(path: string): boolean {
+function isVerificationFile(path: string): boolean {
   return verificationFiles.some((pattern) => matchesGlob(path, pattern));
 }
 

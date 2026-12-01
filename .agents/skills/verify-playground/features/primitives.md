@@ -1,0 +1,37 @@
+# Primitives
+
+The primitives section shows a value from each primitive of `@solix/primitives`: the server's value in the markup, the same value while the page hydrates, and the browser's value after. Its regions count presses outside them and call the headroom callbacks.
+
+## Sub-features
+
+- `primitives-server-value` renders the regions and lines the page shows on the server, with probes the client has not claimed yet.
+- `primitives-hydrating-value` gives, while the page hydrates, each value the server's markup shows, and the client claims each probe with the server's id.
+- `primitives-browser-value` reads the browser's value from each `BrowserValue` after hydration.
+- `primitives-commands-once` makes a browser command called while the page hydrates do nothing, but from the first run of an effect created after its primitive.
+- `primitives-scrolled-headroom` calls no headroom callback on a page that hydrates scrolled past `fixedAt`, and calls `onPin` and `onFix` on one that hydrates at the top.
+- `primitives-press-outside` counts a press outside the click-outside region and a click on the listening region, and not a press inside.
+
+## How to get to it (user POV)
+
+- Read the section under the heading `Primitives`.
+- Press inside and outside the region with the text "A region that counts presses outside it".
+- Open the page scrolled down, or at the top.
+
+## Driving it with the playground's tests
+
+Preconditions:
+
+- The Doctor in `../SKILL.md` passes.
+
+- **Server value.** Read the server's markup. `apps/playground/tests/primitives-hydration.test.ts` drives "the server renders the regions and lines the page shows, and probes the client has not claimed yet".
+- **While hydrating.** Hold the page in hydration. `apps/playground/tests/primitives-hydration.test.ts` drives "after each primitive, the client claims the probe the server sent, with the server's id" and "each value its server case reads gives, while the page hydrates, what the server's markup shows".
+- **Browser value.** `apps/playground/tests/primitives-hydration.test.ts` drives "each BrowserValue then reads the browser's value".
+- **Commands.** `apps/playground/tests/primitives-hydration.test.ts` drives "while the page hydrates, a browser command called in a component's body or from the first run of an effect created before its primitive does nothing, and called from the first run of an effect created after it acts".
+- **Headroom.** `apps/playground/tests/primitives-hydration.test.ts` drives "a page that hydrates scrolled past fixedAt calls no headroom callback, and one that hydrates at the top calls onPin and onFix".
+- **Press outside.** `apps/playground/tests/primitives-hydration.test.ts` drives "the primitives attached after hydration: a press inside the click-outside region does nothing and one outside counts, and a click on the listening region counts".
+- **Development build.** `apps/playground/tests/dev-diagnostics.test.ts` drives the same page under Solid's development build, which reports no diagnostic of our own code.
+
+## Gotchas
+
+- A `500` from the server means a primitive throws on the server.
+- `verify-primitives` holds each primitive on the server, in each engine and against its model, beyond the values the section shows.

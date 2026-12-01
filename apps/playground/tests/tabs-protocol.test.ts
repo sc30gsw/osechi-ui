@@ -69,8 +69,9 @@ async function expectAgreement(model: Model, { page, readyAt }: Real): Promise<v
     "the tabs that carry data-active are the ones whose aria-selected is true",
   ).toEqual(ariaSelected);
   expect(tabStops, "the list has one tab stop").toHaveLength(1);
-  if (model.selected !== null) {
-    expect(tabStops, "the tab stop is the selected tab").toEqual([model.selected]);
+  const stop = model.focused ?? model.selected;
+  if (stop !== null) {
+    expect(tabStops, "the tab stop is the focused tab, else the selected tab").toEqual([stop]);
   }
 }
 

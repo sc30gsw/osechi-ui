@@ -13,6 +13,7 @@ let refused!: Tab | null;
 let value!: Tab | null;
 let focused: Tab | null = null;
 let asked: Tab | undefined = undefined;
+let stop!: Tab;
 
 function list(): RovingList {
   return {
@@ -26,6 +27,10 @@ function list(): RovingList {
   };
 }
 
+function stopOnTheValue() {
+  stop = value ?? tabAt(0);
+}
+
 function ask(tab: Tab) {
   if (tab !== value) asked = tab;
 }
@@ -36,10 +41,13 @@ function pressOn(tab: Tab) {
 
 /** @initially */
 export const isAControlledList = () =>
-  (refused === null || refused < size) && (value === null || isEnabled(list(), value));
+  (refused === null || refused < size) &&
+  (value === null || isEnabled(list(), value)) &&
+  stop === (value ?? 0);
 
 export const click = (tab: Tab) => {
   if (asked !== undefined || !isEnabled(list(), tab)) return;
+  if (tab !== focused) stopOnTheValue();
   focused = tab;
   pressOn(tab);
 };
@@ -52,6 +60,7 @@ export const press = (key: Key) => {
     const to = tabAt(destinationOf(list(), focused, key));
     if (to === focused) return;
     focused = to;
+    stop = to;
     ask(to);
   }
 };
@@ -60,18 +69,24 @@ export const appSelectsNone = () => {
   if (asked !== undefined || !follows || value === null) return;
   value = null;
   focused = null;
+  stopOnTheValue();
 };
 
 /** @fair */
 export const appHearsTheRequest = () => {
   if (asked === undefined) return;
-  if (follows) value = asked;
+  if (follows) {
+    value = asked;
+    if (focused !== null) stop = focused;
+  }
   asked = undefined;
 };
 
 export const focusRestsOnATabOfTheList = () => focused === null || isEnabled(list(), focused);
 
 export const theValueIsATabOfTheList = () => value === null || isEnabled(list(), value);
+
+export const theTabStopIsATabOfTheList = () => isEnabled(list(), stop);
 
 type Before = { value: Tab | null; focused: Tab | null; asked: Tab | undefined };
 

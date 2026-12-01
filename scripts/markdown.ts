@@ -5,7 +5,13 @@ export type FencedBlock = {
   closed: boolean;
 };
 
-export type Section = { level: 1 | 2; heading: string; prose: string[]; blocks: FencedBlock[] };
+export type Section = {
+  level: 1 | 2;
+  heading: string;
+  prose: string[];
+  blocks: FencedBlock[];
+  lastProseLine: number | undefined;
+};
 
 export type Markdown = { sections: Section[]; blocks: FencedBlock[]; lines: string[] };
 
@@ -53,13 +59,19 @@ function liesWhollyOutsideComments(text: string, line: string): boolean {
   return text === line;
 }
 
+function appendProse(section: Section | undefined, text: string, index: number): void {
+  if (section === undefined) return;
+  section.prose.push(text);
+  if (showsText(text)) section.lastProseLine = index;
+}
+
 export function parseMarkdown(text: string): Markdown {
   const lines = text.replaceAll("\r\n", "\n").split("\n");
   const blocks: FencedBlock[] = [];
   const sections: Section[] = [];
   let open: FencedBlock | undefined;
   let inComment = false;
-  for (const line of lines) {
+  for (const [index, line] of lines.entries()) {
     if (open !== undefined) {
       if (closes(line, open)) {
         open.closed = true;
@@ -81,9 +93,15 @@ export function parseMarkdown(text: string): Markdown {
     }
     const title = heading.exec(outside.text);
     if (title !== null) {
-      sections.push({ level: title[1] === "#" ? 1 : 2, heading: title[2], prose: [], blocks: [] });
+      sections.push({
+        level: title[1] === "#" ? 1 : 2,
+        heading: title[2],
+        prose: [],
+        blocks: [],
+        lastProseLine: undefined,
+      });
     } else if (showsText(outside.text) || liesWhollyOutsideComments(outside.text, line)) {
-      sections.at(-1)?.prose.push(outside.text);
+      appendProse(sections.at(-1), outside.text, index);
     }
   }
   return { sections, blocks, lines };

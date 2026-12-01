@@ -5,7 +5,7 @@ import {
   coversPath,
   verificationSkillPrefix,
 } from "#/scripts/verification-skills.ts";
-import type { ChangedLines } from "#/scripts/git.ts";
+import { type ChangedLines, sessionTrailerKey } from "#/scripts/git.ts";
 import {
   type FencedBlock,
   type Markdown,
@@ -16,7 +16,10 @@ import {
 export type PullRequestText = { title: string; body: string };
 export type PullRequestCommit = {
   sha: string;
+  subject: string;
   parents: readonly string[];
+  committerEmail: string;
+  sessions: readonly string[];
   files: readonly string[];
   linesOf: (file: string) => ChangedLines;
 };
@@ -45,12 +48,41 @@ export const reviewLines = {
 const filesAfterReview = `.agents/skills/${verificationSkillPrefix}*/SKILL.md`;
 export const breakLine = "- Still breaks: ";
 export const footer = "🤖 Generated with [Claude Code](https://claude.com/claude-code)";
+export const sessionTrailer = `${sessionTrailerKey}: `;
 
 type SectionName = (typeof sectionOrder)[number];
 
 const conventionalTitle =
   /^(build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\([^()\s][^()]*\))?!?: \S/;
 const sessionUrl = /^https:\/\/claude\.ai\/code\/session_[A-Za-z0-9]+$/;
+
+type AgentTool = {
+  name: string;
+  committerEmail: string;
+  footer: readonly [line: string, then: RegExp];
+  footerText: string;
+};
+
+export const claudeCode: AgentTool = {
+  name: "Claude Code",
+  committerEmail: "noreply@anthropic.com",
+  footer: [footer, sessionUrl],
+  footerText: `the line "${footer}" and then the session URL, https://claude.ai/code/session_<id>`,
+};
+export const agentTools: readonly AgentTool[] = [
+  claudeCode,
+  {
+    name: "Cursor",
+    committerEmail: "cursoragent@cursor.com",
+    footer: [
+      "<!-- CURSOR_AGENT_PR_BODY_END -->",
+      /^<div><a href="https:\/\/cursor\.com\/agents\/bc-[0-9a-f-]+\?cursor_ref=pr_footer&cursor_cta=open_in_web">.*<\/div>$/,
+    ],
+    footerText:
+      'the line "<!-- CURSOR_AGENT_PR_BODY_END -->" and then the agent\'s links, <div><a href="https://cursor.com/agents/bc-<id>?cursor_ref=pr_footer&cursor_cta=open_in_web">…</div>',
+  },
+];
+
 const writtenCommit = /^(`?)([0-9a-fA-F]{7,40})\1(?![0-9a-fA-F])/;
 const confirmedLine = /Last confirmed against commit `[0-9a-f]{7,40}`/;
 const confirmedCommits = /(Last confirmed against commit `|git diff )[0-9a-f]{7,40}\b/g;
@@ -261,6 +293,21 @@ function confirmationProblems(changes: PullRequestChanges | undefined): string[]
   });
 }
 
+function carriesTheSession({ sessions }: PullRequestCommit): boolean {
+  return sessions.some((session) => sessionUrl.test(session));
+}
+
+function trailerProblems(changes: PullRequestChanges | undefined): string[] {
+  return (changes?.commits ?? [])
+    .filter(
+      (commit) => commit.committerEmail === claudeCode.committerEmail && !carriesTheSession(commit),
+    )
+    .map(
+      ({ sha, subject }) =>
+        `The commit ${sha.slice(0, 8)} "${subject}", committed as ${claudeCode.committerEmail}, has no "${sessionTrailer}https://claude.ai/code/session_<id>" trailer in the last paragraph of its message, the only one git reads trailers from. End the message of each commit with it after a blank line, as in \`git commit -m "<subject>" -m "${sessionTrailer}<url>"\`, and of each merge, as in \`git merge -m "<subject>" -m "${sessionTrailer}<url>" <branch>\`.`,
+    );
+}
+
 function marksABreak({ lines }: FencedBlock): boolean {
   return lines.some((line) => breakMark.test(line));
 }
@@ -312,16 +359,27 @@ function chartProblems(markdown: Markdown, changes: PullRequestChanges | undefin
   ];
 }
 
-function footerProblems({ sections, lines }: Markdown): string[] {
-  const [beforeLast, last] = (sections.at(-1)?.prose ?? [])
-    .map((line) => line.trim())
-    .filter((line) => line !== "")
+function endsWithFooter({ sections, lines }: Markdown, [line, then]: AgentTool["footer"]): boolean {
+  const [beforeLast, last] = lines
+    .map((each, index) => ({ text: each.trim(), index }))
+    .filter(({ text }) => text !== "")
     .slice(-2);
-  const lastLine = lines.findLast((line) => line.trim() !== "")?.trim();
-  return beforeLast === footer && sessionUrl.test(last ?? "") && lastLine === last
+  return (
+    beforeLast?.text === line &&
+    last !== undefined &&
+    then.test(last.text) &&
+    sections.at(-1)?.lastProseLine === last.index
+  );
+}
+
+function footerProblems(markdown: Markdown, changes: PullRequestChanges | undefined): string[] {
+  const tools = agentTools.filter(({ committerEmail }) =>
+    (changes?.commits ?? []).some((commit) => commit.committerEmail === committerEmail),
+  );
+  return tools.length === 0 || tools.some(({ footer }) => endsWithFooter(markdown, footer))
     ? []
     : [
-        `The body does not end with the line "${footer}" followed by the session URL, https://claude.ai/code/session_<id>.`,
+        `The body does not end with the footer of ${tools.map(({ name }) => name).join(" or ")}, whose commits the pull request holds: ${tools.map(({ footerText }) => footerText).join(", or ")}. \`agentTools\` in scripts/pull-request-text.ts gives each tool's footer by the email it commits as, and lists only the tools with a real pull request in this repository. Add a tool's entry from its first real pull request.`,
       ];
 }
 
@@ -336,8 +394,9 @@ export function problemsOf(
     ...lengthProblems(markdown),
     ...reviewProblems(markdown, changes),
     ...confirmationProblems(changes),
+    ...trailerProblems(changes),
     ...breakProblems(markdown, verificationOf(markdown)),
     ...chartProblems(markdown, changes),
-    ...footerProblems(markdown),
+    ...footerProblems(markdown, changes),
   ];
 }

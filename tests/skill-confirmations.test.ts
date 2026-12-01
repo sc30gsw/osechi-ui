@@ -3,11 +3,13 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import {
+  claudeCode,
   footer,
   type PullRequestChanges,
   type PullRequestCommit,
   problemsOf,
   reviewLines,
+  sessionTrailer,
 } from "#/scripts/pull-request-text.ts";
 import { workspaceFile } from "#/scripts/pnpm-settings.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
@@ -19,17 +21,26 @@ const title = "build(deps): bump the catalog";
 const skill = ".agents/skills/verify-primitives/SKILL.md";
 const covered = ["packages/primitives", workspaceFile];
 const lagging = "was last confirmed against";
+const session = "https://claude.ai/code/session_01AbCdEf";
 
 function skillConfirmedAt(commit: string): string {
   return `# Verify primitives\n\nLast confirmed against commit \`${commit}\`. Run \`git diff ${commit} -- ${covered.join(" ")}\`. Move the commit forward only after you have confirmed the table.\n`;
 }
 
 function bodyReviewedAt(commit: string): string {
-  return `## Scope\n\nText.\n\n## Verification\n\n${reviewLines["comment-sicko"]}${commit}.\n${reviewLines.Thermos}${commit}.\n\n${footer}\n\nhttps://claude.ai/code/session_01AbCdEf\n`;
+  return `## Scope\n\nText.\n\n## Verification\n\n${reviewLines["comment-sicko"]}${commit}.\n${reviewLines.Thermos}${commit}.\n\n${footer}\n\n${session}\n`;
 }
 
 function commitOf(sha: string, parent: string, files: readonly string[]): PullRequestCommit {
-  return { sha, parents: [parent], files, linesOf: () => ({ removed: [], added: [] }) };
+  return {
+    sha,
+    subject: "change",
+    parents: [parent],
+    committerEmail: claudeCode.committerEmail,
+    sessions: [session],
+    files,
+    linesOf: () => ({ removed: [], added: [] }),
+  };
 }
 
 function laggingProblems(confirmedAt: string, commits: readonly PullRequestCommit[]): string[] {
@@ -78,7 +89,7 @@ test("the text check refuses the state #54 was pushed in at 5a31471c, and passes
       mkdirSync(dirname(join(root, file)), { recursive: true });
       writeFileSync(join(root, file), text);
       git("add", "--all");
-      git("commit", "--quiet", `--message=${message}`);
+      git("commit", "--quiet", `--message=${message}\n\n${sessionTrailer}${session}`);
       return git("rev-parse", "--short=8", "HEAD");
     };
     const check = (body: string) => {

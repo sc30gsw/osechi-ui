@@ -1,9 +1,17 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
-import { repositoryRoot } from "#/tests/support/workspace.ts";
+import { repositoryRoot, trackedFiles } from "#/tests/support/workspace.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 
 const script = join(repositoryRoot, "scripts/check-private-terms.mjs");
@@ -61,6 +69,48 @@ test("the commit-msg hook rejects a term anywhere above the scissors line, comme
   expect(run("sh", [commitMessageHook, inBody], madeUpTerm).status).toBe(1);
   expect(run("sh", [commitMessageHook, onHashLine], madeUpTerm).status).toBe(1);
   expect(run("sh", [commitMessageHook, belowScissors], madeUpTerm).status).toBe(0);
+});
+
+test("commit-msg is the only git hook, and a commit through it in a scratch repository is refused for a term in its message and made without one", () => {
+  const repository = temporaryDirectory();
+  gitInScratchRepository(repository, ["init", "-q"]);
+  const hooks = join(repository, ".git/test-hooks");
+  const hook = join(hooks, "commit-msg");
+  mkdirSync(hooks);
+  mkdirSync(join(repository, "scripts"));
+  copyFileSync(script, join(repository, "scripts/check-private-terms.mjs"));
+  writeFileSync(hook, `#!/bin/sh -e\n${readFileSync(commitMessageHook, "utf8")}`);
+  chmodSync(hook, 0o755);
+  const commit = (message: string) =>
+    run(
+      "git",
+      [
+        "-c",
+        "user.name=Test",
+        "-c",
+        "user.email=test@example.com",
+        "-c",
+        `core.hooksPath=${hooks}`,
+        "-c",
+        "commit.gpgsign=false",
+        "commit",
+        "-q",
+        "--allow-empty",
+        "-m",
+        message,
+      ],
+      madeUpTerm,
+      repository,
+    );
+
+  expect(trackedFiles().filter((file) => file.startsWith(".vite-hooks/"))).toEqual([
+    ".vite-hooks/commit-msg",
+  ]);
+  expect(commit("feat: built like zorblax").status).toBe(1);
+  expect(commit("feat: built plainly").status).toBe(0);
+  expect(gitInScratchRepository(repository, ["log", "--format=%s"]).trim()).toBe(
+    "feat: built plainly",
+  );
 });
 
 test("a repository scan reads what is staged, file names and commit messages, and masks the term", () => {

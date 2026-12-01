@@ -91,7 +91,7 @@ const cssWideKeywords = [
   "-moz-initial",
 ] as const;
 
-export type CssWideKeyword = (typeof cssWideKeywords)[number];
+type CssWideKeyword = (typeof cssWideKeywords)[number];
 
 const keywordsReachOnlyTheCustomProperty = {
   kind: "openUntil",

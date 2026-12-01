@@ -1,10 +1,10 @@
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import type { Plugin, ViteDevServer } from "vite-plus";
 import { compiledSourcesOf, libraryLayout, type SourceLayout } from "#/scripts/dist-specifiers.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
-import { insideOf, isRelative, posix, subpathPrefix } from "#/scripts/subpath.ts";
+import { fileNamedBy, insideOf, posix } from "#/scripts/subpath.ts";
 
 export type BuildRecipe = {
   readonly layout: SourceLayout;
@@ -18,7 +18,7 @@ type Recorded = {
 };
 
 export const sourceDigestFile = "source-digest.json";
-export const rebuildCommand = "vp run -r build";
+const rebuildCommand = "vp run -r build";
 export const staleBuild = /was built from other sources than it holds now/;
 export const consumedLibraries: readonly string[] = [
   join(repositoryRoot, "packages/core"),
@@ -31,21 +31,6 @@ function shown(path: string): string {
   return insideOf(repositoryRoot, path) ? posix(relative(repositoryRoot, path)) : path;
 }
 
-function nearestManifest(directory: string): string {
-  const manifest = join(directory, "package.json");
-  if (existsSync(manifest)) return manifest;
-  if (dirname(directory) === directory) {
-    throw new Error(`${directory}: no package.json holds this directory.`);
-  }
-  return nearestManifest(dirname(directory));
-}
-
-function resolvedFile(specifier: string, importer: string): string | undefined {
-  if (isRelative(specifier)) return join(dirname(importer), specifier);
-  if (!specifier.startsWith(subpathPrefix)) return undefined;
-  return join(dirname(nearestManifest(dirname(importer))), specifier.slice(subpathPrefix.length));
-}
-
 export function buildInputsOf(buildScript: string): string[] {
   const seen = new Set<string>();
   const visit = (file: string): void => {
@@ -55,7 +40,7 @@ export function buildInputsOf(buildScript: string): string[] {
     }
     seen.add(file);
     for (const [, , specifier] of readFileSync(file, "utf8").matchAll(moduleSpecifier)) {
-      const target = resolvedFile(specifier, file);
+      const target = fileNamedBy(file, specifier);
       if (target !== undefined) visit(target);
     }
   };
@@ -119,6 +104,32 @@ function digestFileOf(packageRoot: string): string {
   return join(packageRoot, "dist", sourceDigestFile);
 }
 
+function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isStringRecord(value: unknown): value is Readonly<Record<string, string>> {
+  return isRecord(value) && Object.values(value).every((each) => typeof each === "string");
+}
+
+function recordedIn(file: string, packageRoot: string): Recorded | undefined {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(readFileSync(file, "utf8"));
+  } catch {
+    return undefined;
+  }
+  if (!isRecord(parsed)) return undefined;
+  const { outputExtensions, buildScript, digest } = parsed;
+  if (!isStringRecord(outputExtensions) || typeof digest !== "string") return undefined;
+  if (typeof buildScript !== "string") return undefined;
+  const script = join(packageRoot, buildScript);
+  if (!insideOf(packageRoot, script) || !statSync(script, { throwIfNoEntry: false })?.isFile()) {
+    return undefined;
+  }
+  return { outputExtensions, buildScript, digest };
+}
+
 export function assertBuiltFromItsSources(packageRoot: string): void {
   const file = digestFileOf(packageRoot);
   const dist = shown(dirname(file));
@@ -127,7 +138,12 @@ export function assertBuiltFromItsSources(packageRoot: string): void {
       `${dist} holds no ${sourceDigestFile}, so nothing tells which sources it was built from; run \`${rebuildCommand}\`.`,
     );
   }
-  const recorded: Recorded = JSON.parse(readFileSync(file, "utf8"));
+  const recorded = recordedIn(file, packageRoot);
+  if (recorded === undefined) {
+    throw new Error(
+      `${dist}/${sourceDigestFile} is not a digest this build writes, so nothing tells which sources it was built from; run \`${rebuildCommand}\`.`,
+    );
+  }
   const recipe = {
     layout: libraryLayout(packageRoot, recorded.outputExtensions),
     buildScript: join(packageRoot, recorded.buildScript),

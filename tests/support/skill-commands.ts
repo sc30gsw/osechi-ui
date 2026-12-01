@@ -1,12 +1,10 @@
 import { seedVariable } from "#/tests/support/property-seed.ts";
 
 export type Runner = "vitest" | "e2e";
-type TestCommand = {
-  runner: Runner;
-  written: string;
-  seed: number | undefined;
-  filters: string[];
-};
+export type TestCommand = { written: string; seed: number | undefined } & (
+  | { runner: "vitest"; filters: string[] }
+  | { runner: "e2e"; args: string[] }
+);
 type MutationEntry = { text: string; commands: TestCommand[] };
 
 const word = /"[^"]*"|'[^']*'|\S+/g;
@@ -23,10 +21,7 @@ const testCommand = new RegExp(
   `\`(?:${seedVariable}=(-?\\d+) )?(${Object.keys(runnerOfCommand).join("|")}) ([^\`]+)\``,
   "g",
 );
-const optionsWithAValue: Readonly<Record<Runner, readonly string[]>> = {
-  vitest: ["--project", "-t", "--testNamePattern"],
-  e2e: ["--output", "--trace", "--target"],
-};
+const vitestOptionsWithAValue = ["--project", "-t", "--testNamePattern"];
 const subcommand = "run";
 
 const separator = /(&&|\|\||\||;|&)/;
@@ -48,13 +43,13 @@ export function commandsOf(line: string): string[][] {
   return commands.filter((command) => command.length > 0);
 }
 
-function filtersOf(command: string, runner: Runner): string[] {
+function filtersOf(command: string): string[] {
   const words = commandsOf(command)[0] ?? [];
   return words.filter(
     (each, index) =>
-      !(runner === "vitest" && index === 0 && each === subcommand) &&
+      !(index === 0 && each === subcommand) &&
       !each.startsWith("-") &&
-      !optionsWithAValue[runner].includes(words[index - 1] ?? ""),
+      !vitestOptionsWithAValue.includes(words[index - 1] ?? ""),
   );
 }
 
@@ -74,15 +69,17 @@ export function mutationEntriesOf(skill: string): MutationEntry[] {
   return lines.flatMap((line, start) => {
     if (!mutationItem.test(line)) return [];
     const text = entryLines(lines, start).join("\n");
-    const commands = [...text.matchAll(testCommand)].map(([written, seed, command, rest]) => {
-      const runner = runnerOfCommand[command] ?? "vitest";
-      return {
-        runner,
-        written: written.slice(1, -1),
-        seed: seed === undefined ? undefined : Number(seed),
-        filters: filtersOf(rest, runner),
-      };
-    });
+    const commands = [...text.matchAll(testCommand)].map(
+      ([written, seed, command, rest]): TestCommand => {
+        const shared = {
+          written: written.slice(1, -1),
+          seed: seed === undefined ? undefined : Number(seed),
+        };
+        return runnerOfCommand[command] === "e2e"
+          ? { ...shared, runner: "e2e", args: commandsOf(rest)[0] ?? [] }
+          : { ...shared, runner: "vitest", filters: filtersOf(rest) };
+      },
+    );
     return [{ text, commands }];
   });
 }

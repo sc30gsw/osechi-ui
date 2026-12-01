@@ -46,10 +46,10 @@ import {
   commandsOf,
   e2eRunCommand,
   mutationEntriesOf,
-  type Runner,
+  type TestCommand,
 } from "#/tests/support/skill-commands.ts";
-import e2eConfig from "#/e2e.config.ts";
 import { nodeTestFiles } from "#/tests/support/project-setups.ts";
+import { type E2eListing, e2eListing } from "#/tests/support/e2e-listing.ts";
 
 const skillsDirectory = join(repositoryRoot, ".agents/skills");
 const linkedSkillsDirectory = join(repositoryRoot, ".claude/skills");
@@ -521,27 +521,82 @@ const runsAProperty = /\bassertProperty\(/;
 const leadingDotSlash = /^\.\//;
 const testOrStory = /\.(?:test|stories)\.(?:ts|tsx|mts)$/;
 const narrowingFlags = ["--changed", "--sinceLastRun", "--since-last-run"];
-const e2eTest = /\.e2e\.ts$/;
+const pathLike = /^[^-].*[./]/;
+const stateSelections = ["--last-failed", "--changed-since", "--shard", "--pass-with-no-tests"];
 
-type FilesOfEachRunner = Readonly<Record<Runner, readonly string[]>>;
-
-function testFiles(): FilesOfEachRunner {
-  return {
-    vitest: trackedFiles().filter((file) => testOrStory.test(file) && !e2eTest.test(file)),
-    e2e: globSync(e2eConfig.tests, { cwd: repositoryRoot }).filter((file) => e2eTest.test(file)),
-  };
+function vitestTestFiles(): string[] {
+  return trackedFiles().filter((file) => testOrStory.test(file));
 }
 
-const runnerFiles: Readonly<Record<Runner, string>> = {
-  vitest: "Vitest test or story file",
-  e2e: "e2e test file that the tests glob of e2e.config.ts takes",
-};
+function givesFlag(written: string, flags: readonly string[]): string | undefined {
+  return flags.find((flag) =>
+    written.split(/\s+/).some((word) => word === flag || word.startsWith(`${flag}=`)),
+  );
+}
+
+type Selection = { files: string[] } | { problem: string };
+
+function selectionOf(
+  command: TestCommand,
+  runs: string,
+  vitestFiles: readonly string[],
+  select: (args: readonly string[]) => E2eListing,
+): Selection {
+  const { written } = command;
+  if (command.runner === "e2e") {
+    const state = givesFlag(written, stateSelections);
+    if (state !== undefined) {
+      return {
+        problem: `${runs}, whose ${state} selects tests by the state of a run, not by the files it names. Drop it.`,
+      };
+    }
+    const listing = select(command.args);
+    if ("refused" in listing) {
+      return {
+        problem: `${runs}, which selects no test: ${listing.refused.split("\n")[0]}`,
+      };
+    }
+    const files = [...new Set(listing.pairs.map(({ file }) => file))];
+    const namesAFile = command.args.some(
+      (word) =>
+        pathLike.test(word) &&
+        files.some((file) => file.includes(word.replace(leadingDotSlash, ""))),
+    );
+    return namesAFile
+      ? { files }
+      : {
+          problem: `${runs}, which names no e2e file, so it runs every e2e test. Name the files it runs.`,
+        };
+  }
+  const narrowing = givesFlag(written, narrowingFlags);
+  if (narrowing !== undefined) {
+    return {
+      problem: `${runs}, whose ${narrowing} runs only the tests Vitest links to a change. Drop it, so the check runs every test of the files it names.`,
+    };
+  }
+  if (command.filters.length === 0) {
+    return {
+      problem: `${runs}, which names no file, so it runs every test of its projects. Name the files it runs.`,
+    };
+  }
+  const resolved = command.filters.map((filter) => {
+    const sought = filter.replace(leadingDotSlash, "").toLowerCase();
+    return vitestFiles.filter((file) => file.toLowerCase().includes(sought));
+  });
+  const unmatched = command.filters.filter((_, index) => resolved[index].length === 0);
+  return unmatched.length === 0
+    ? { files: resolved.flat() }
+    : {
+        problem: `${runs}, whose ${unmatched.join(", ")} is in the path of no Vitest test or story file.`,
+      };
+}
 
 function mutationCommandProblems(
   name: string,
   text: string,
-  files: FilesOfEachRunner,
+  vitestFiles: readonly string[],
   read: (file: string) => string,
+  select: (args: readonly string[]) => E2eListing = e2eListing,
 ): string[] {
   const where = `.agents/skills/${name}/SKILL.md`;
   return mutationEntriesOf(text).flatMap(({ text: entry, commands }) => {
@@ -551,31 +606,16 @@ function mutationCommandProblems(
         `${where}: ${named} gives no \`vp test <files>\` or \`${e2eRunCommand} <files>\` command. Write the command it runs.`,
       ];
     }
-    return commands.flatMap(({ runner, written, seed, filters }) => {
-      const narrowing = narrowingFlags.find((flag) =>
-        written.split(/\s+/).some((word) => word === flag || word.startsWith(`${flag}=`)),
+    return commands.flatMap((command) => {
+      const { written, seed } = command;
+      const selectedOrProblem = selectionOf(
+        command,
+        `${where}: ${named} runs \`${written}\``,
+        vitestFiles,
+        select,
       );
-      if (narrowing !== undefined) {
-        return [
-          `${where}: ${named} runs \`${written}\`, whose ${narrowing} runs only the tests Vitest links to a change. Drop it, so the check runs every test of the files it names.`,
-        ];
-      }
-      if (filters.length === 0) {
-        return [
-          `${where}: ${named} runs \`${written}\`, which names no file, so it runs every test of its projects. Name the files it runs.`,
-        ];
-      }
-      const resolved = filters.map((filter) => {
-        const sought = filter.replace(leadingDotSlash, "").toLowerCase();
-        return files[runner].filter((file) => file.toLowerCase().includes(sought));
-      });
-      const unmatched = filters.filter((_, index) => resolved[index].length === 0);
-      if (unmatched.length > 0) {
-        return [
-          `${where}: ${named} runs \`${written}\`, whose ${unmatched.join(", ")} is in the path of no ${runnerFiles[runner]}.`,
-        ];
-      }
-      const property = resolved.flat().some((file) => runsAProperty.test(read(file)));
+      if ("problem" in selectedOrProblem) return [selectedOrProblem.problem];
+      const property = selectedOrProblem.files.some((file) => runsAProperty.test(read(file)));
       if (property && seed === undefined) {
         return [
           `${where}: ${named} runs \`${written}\`, which runs a generated property, with no \`${seedVariable}=<n>\`. Run it once without the variable, then write the command with a seed it failed with, so the check cannot pass by the luck of the draw.`,
@@ -595,12 +635,9 @@ test(`a mutation entry of any name and list marker runs \`vp test <files>\` or \
   const fixtureFiles: Record<string, string> = {
     "packages/a/tests/a.test.ts": "await assertProperty(context, property);\n",
     "packages/b/tests/b.test.ts": 'test("fixed", () => {});\n',
-    "apps/c/tests/c.e2e.ts": 'test("served", async () => {});\n',
   };
-  const files = {
-    vitest: Object.keys(fixtureFiles).filter((file) => !e2eTest.test(file)),
-    e2e: Object.keys(fixtureFiles).filter((file) => e2eTest.test(file)),
-  };
+  const served = "apps/playground/tests/text-input.e2e.ts";
+  const files = Object.keys(fixtureFiles);
   const readFixture = (file: string) => fixtureFiles[file] ?? "";
   const problems = (entry: string) => mutationCommandProblems(plain, entry, files, readFixture);
   const seeded = (filter: string) => `\`${seedVariable}=-42 vp test ${filter}\``;
@@ -619,10 +656,17 @@ test(`a mutation entry of any name and list marker runs \`vp test <files>\` or \
     `- Focus mutation: run ${seeded("packages/b/tests/b.test.ts")}.`,
     "- Focus mutation: run `vp test packages/c/tests/c.test.ts`.",
     "- Served mutation: run `vp run e2e run apps/d/tests/d.e2e.ts`.",
-    `- Served mutation: run \`${seedVariable}=-42 vp run e2e run apps/c/tests/c.e2e.ts\`.`,
-    "- Bare mutation: run `npx e2e run apps/c/tests/c.e2e.ts`.",
-    "- Crossed mutation: run `vp test apps/c/tests/c.e2e.ts`.",
+    `- Served mutation: run \`${seedVariable}=-42 vp run e2e run ${served}\`.`,
+    `- Bare mutation: run \`npx e2e run ${served}\`.`,
+    `- Crossed mutation: run \`vp test ${served}\`.`,
     "- Crossed mutation: run `vp run e2e run packages/b/tests/b.test.ts`.",
+    `- Last failed mutation: run \`vp run e2e run ${served} --last-failed\`.`,
+    `- Changed since mutation: run \`vp run e2e run ${served} --changed-since origin/main\`.`,
+    `- Shard mutation: run \`vp run e2e run ${served} --shard 2/3\`.`,
+    `- Empty mutation: run \`vp run e2e run ${served} --pass-with-no-tests\`.`,
+    `- Unmatched title mutation: run \`vp run e2e run ${served} --grep "no such title"\`.`,
+    `- Unknown target mutation: run \`vp run e2e run ${served} --target nowhere\`.`,
+    "- Every e2e test mutation: run `vp run e2e run --grep border`.",
     "- Changed mutation: run `vp test packages/b/tests/b.test.ts --changed`.",
     "- Changed mutation: run `vp test --changed=origin/main packages/b/tests/b.test.ts`.",
     "- Last run mutation: run `vp test packages/b/tests/b.test.ts --sinceLastRun`.",
@@ -637,11 +681,14 @@ test(`a mutation entry of any name and list marker runs \`vp test <files>\` or \
     '- Story mutation: run `vp test --project "stories*" packages/b`.',
     `- Case mutation: run ${seeded("./Packages/A/tests/a.test.ts")}.`,
     "- Chained mutation: run `vp test packages/b/tests/b.test.ts && echo done`.",
-    "- Served mutation: run `vp run e2e run apps/c/tests/c.e2e.ts --target webkit`.",
+    `- Served mutation: run \`vp run e2e run ${served} --target chromium\`.`,
+    `- Title mutation: run \`vp run e2e run ${served} --grep "keyboard focus"\`.`,
+    `- Repeated mutation: run \`vp run e2e run ${served} --repeat-each 3 --retries 0\`.`,
+    `- Traced mutation: run \`vp run e2e run --trace on ${served} --output .e2e/proof/x\`.`,
   ]) {
     expect(problems(passed), passed).toEqual([]);
   }
-  const tracked = testFiles();
+  const tracked = vitestTestFiles();
   expect(
     checkSkillNames.flatMap((name) =>
       mutationCommandProblems(name, skillText(name), tracked, read),

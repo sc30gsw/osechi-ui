@@ -1,5 +1,14 @@
-import { existsSync, globSync, readFileSync } from "node:fs";
+import {
+  existsSync,
+  globSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
+import fc from "fast-check";
 import { expect, test } from "vite-plus/test";
 import {
   migrationFile,
@@ -9,11 +18,12 @@ import {
   migrationRows,
 } from "#/scripts/migration.ts";
 import { e2eListing } from "#/tests/support/e2e-listing.ts";
+import { assertProperty } from "#/tests/support/properties.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 const sourceTests = "apps/*/tests/**/*.test.ts";
-function e2eTestsOfEachFile(): Map<string, Record<string, number>> {
-  const listing = e2eListing([]);
+function e2eTestsOfEachFile(args: readonly string[] = []): Map<string, Record<string, number>> {
+  const listing = e2eListing(args);
   if ("refused" in listing) throw new Error(`e2e list failed: ${listing.refused}`);
   const counted = new Map<string, Record<string, number>>();
   for (const { file, target } of listing.pairs.filter(({ kind }) => kind === "test")) {
@@ -93,4 +103,91 @@ test("the migration ledger holds every source test file, each ported test only i
 
 test(`${migrationFile} is the table the ledger in scripts/migration.ts generates, so the file and the ledger never disagree; node scripts/write-migration.ts writes it`, () => {
   expect(readFileSync(join(repositoryRoot, migrationFile), "utf8")).toBe(migrationMarkdown());
+});
+
+type Declared =
+  | { kind: "test"; mode: "runs" | "skipped" | "todo"; tags: readonly string[] }
+  | { kind: "describe"; tags: readonly string[]; children: readonly Declared[] };
+
+const tagsOf = fc.subarray(["smoke", "slow", "ported"]);
+const { declared } = fc.letrec<{ declared: Declared }>((tie) => ({
+  declared: fc.oneof(
+    { depthSize: "small", withCrossShrink: true },
+    fc.record({
+      kind: fc.constant("test" as const),
+      mode: fc.constantFrom("runs" as const, "skipped" as const, "todo" as const),
+      tags: tagsOf,
+    }),
+    fc.record({
+      kind: fc.constant("describe" as const),
+      tags: tagsOf,
+      children: fc.array(tie("declared"), { maxLength: 3 }),
+    }),
+  ),
+}));
+
+function testsIn(nodes: readonly Declared[]): number {
+  return nodes.reduce((sum, node) => sum + (node.kind === "test" ? 1 : testsIn(node.children)), 0);
+}
+
+function sourceOf(nodes: readonly Declared[], path: string): string {
+  return nodes
+    .map((node, index) => {
+      const title = JSON.stringify(`${path}${index}`);
+      const tagged = node.tags.length === 0 ? {} : { tags: node.tags };
+      if (node.kind === "describe") {
+        return `describe(${title}, ${JSON.stringify(tagged)}, () => {\n${sourceOf(node.children, `${path}${index}.`)}\n});`;
+      }
+      if (node.mode === "todo") return `test.todo(${title});`;
+      const options = node.mode === "skipped" ? { ...tagged, skip: true } : tagged;
+      return `test(${title}, ${JSON.stringify(options)}, async () => {});`;
+    })
+    .join("\n");
+}
+
+test("the ledger counts every test e2e list gives for a file on each target, for generated files of nested describes, tags, skipped tests and todos", async (context) => {
+  const cache = join(repositoryRoot, "node_modules/.cache");
+  mkdirSync(cache, { recursive: true });
+  const folder = mkdtempSync(join(cache, "e2e-ledger-"));
+  try {
+    await assertProperty(
+      context,
+      fc.property(
+        fc.array(fc.array(declared, { maxLength: 4 }), { minLength: 1, maxLength: 2 }),
+        fc.integer({ min: 1, max: 3 }),
+        (files, targetCount) => {
+          for (const entry of globSync("*", { cwd: folder })) rmSync(join(folder, entry));
+          const targets = Array.from({ length: targetCount }, (_, index) => `t${index}`);
+          writeFileSync(
+            join(folder, "e2e.config.ts"),
+            `import { web } from "@e2e-dev/web";\nexport default { tests: "*.e2e.ts", targets: ${JSON.stringify(targets)}.map((name) => ({ name, engine: web({ browser: "chromium" }), app: { url: "http://127.0.0.1:1" } })) };\n`,
+          );
+          for (const [index, nodes] of files.entries()) {
+            writeFileSync(
+              join(folder, `f${index}.e2e.ts`),
+              `import { describe, test } from "@e2e-dev/web";\n${sourceOf(nodes, "")}\n`,
+            );
+          }
+          const expected = new Map(
+            files.flatMap((nodes, index) =>
+              testsIn(nodes) === 0
+                ? []
+                : [
+                    [
+                      `f${index}.e2e.ts`,
+                      Object.fromEntries(targets.map((target) => [target, testsIn(nodes)])),
+                    ] as const,
+                  ],
+            ),
+          );
+          const args = ["--config", join(folder, "e2e.config.ts"), "--pass-with-no-tests"];
+
+          expect(e2eTestsOfEachFile(args)).toEqual(expected);
+        },
+      ),
+      { numRuns: 25 },
+    );
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
 });

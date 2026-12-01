@@ -31,7 +31,7 @@ A ported test leaves the old runner in the same change. The repository allows no
 | apps/playground/tests/primitives-hydration.test.ts | all | todo | - | - | - |
 | apps/playground/tests/style-nonce.test.ts | all | todo | - | - | Opens a page with scripts off in some cases, which `web()` cannot; those cases stay |
 | apps/playground/tests/tabs-protocol.test.ts | all | todo | - | - | Generated sequences with fast-check, which have no e2e counterpart yet |
-| apps/playground/tests/targets.test.ts | all | stays | - | - | It holds the e2e resolver to Playwright's own accessible names, so it needs Playwright itself |
+| apps/playground/tests/targets.test.ts | all | stays | - | - | It checks the element numbering that styleOf reads through against Playwright's own locators, so it needs Playwright itself |
 | apps/playground/tests/tabs.model.test.ts | all | todo | - | - | Replays the state graph of the Tabs models step by step, which has no e2e counterpart yet |
 | apps/playground/tests/tabs.test.ts | all | todo | - | - | Opens a page with scripts off in some cases, which `web()` cannot; those cases stay |
 | apps/playground/tests/text-input.test.ts | "has the library's border, height, background and text colour"; "a consumer's plain class beats the library's background, and the height stays the library's"; "shows the error border only after the user has committed an invalid value"; "takes the primary border while it has keyboard focus"; "looks disabled and cannot be typed in when disabled" | ported | apps/playground/tests/text-input.e2e.ts | 7 | The commit test splits into three, one per outcome. Defect check: `:user-invalid` given the border token, both suites fail |
@@ -64,7 +64,7 @@ A ported test leaves the old runner in the same change. The repository allows no
 
 - `web()` takes no `javaScriptEnabled`, and the guide does not list it, so every test that opens a page with scripts off stays in the old runner.
 - `page.on('console')` and `page.on('pageerror')` are "Planned" in the guide. An init script records `console.error`, `console.warn`, uncaught errors, unhandled rejections, resources that fail to load and refusals of the page's content security policy. A message the browser itself logs for any other reason reaches only the old runner.
-- `locator.evaluate()` is "Planned". A computed style is read in the page from the element a target's role and accessible name give, the same element `screen.getByRole` finds, as `apps/playground/tests/targets.e2e.ts` holds.
+- `locator.evaluate()` is "Planned". `styleOf` numbers the page's elements, asks the runner's own `getByRole` or `getByText` for the number of the one element it finds, and reads the computed style of that element.
 - e2e saves a screenshot of every failed test under `.e2e/results/<test>/attempt-<n>/screenshots`, and no option turns it off. `.e2e` is ignored by git, and no workflow uploads it.
 - When a test fails, e2e's capture of the failed screen adds a stylesheet that the playground's policy refuses, so the trace's App log shows `Refused to apply a stylesheet` at the failing step. It is e2e's, not the app's.
 - e2e sends anonymous telemetry unless `E2E_TELEMETRY_DISABLED=1` is set, which the root `e2e` script does: run it as `vp run e2e <command>`.

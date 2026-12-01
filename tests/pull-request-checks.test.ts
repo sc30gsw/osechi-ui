@@ -1,11 +1,13 @@
 import { spawnSync } from "node:child_process";
-import { readFileSync, renameSync, mkdirSync, writeFileSync } from "node:fs";
-import { dirname, join, matchesGlob } from "node:path";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join, matchesGlob } from "node:path";
 import { describe, expect, test } from "vite-plus/test";
 import { fixesWithoutATest, verificationFiles } from "#/scripts/fixes-carry-tests.ts";
 import type { ChangedLines } from "#/scripts/git.ts";
 import { parseMarkdown } from "#/scripts/markdown.ts";
 import {
+  agentTools,
+  claudeCode,
   breakLine,
   chartLineCap,
   chartLinesCap,
@@ -18,34 +20,21 @@ import {
   sectionOrder,
 } from "#/scripts/pull-request-text.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
+import {
+  bodyWith,
+  fixCheck,
+  minimal,
+  reviewed,
+  session,
+  title,
+  withoutSession,
+} from "#/tests/pull-request-text-cases.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import { repositoryRoot, trackedFiles } from "#/tests/support/workspace.ts";
 
 const workflowFile = ".github/workflows/pull-request.yml";
-const textCheck = join(repositoryRoot, "scripts/check-pull-request-text.ts");
-const fixCheck = join(repositoryRoot, "scripts/check-fixes-carry-tests.ts");
-const session = "https://claude.ai/code/session_01AbCdEf";
-const title = "ci: check the text of every pull request";
-const fakeTerm = "zorblax";
-const reviewed = "0123abc";
 const chart =
   "```mermaid\nstateDiagram-v2\n  [*] --> Closed\n  Closed --> Open: you press open\n```";
-
-function reviewsAt(commit: string): string {
-  return `${reviewLines["comment-sicko"]}${commit}.\n${reviewLines.Thermos}${commit}, after 2 rounds.\n`;
-}
-
-function bodyWith(
-  sections: readonly string[],
-  ending = `${footer}\n\n${session}\n`,
-  commit = reviewed,
-): string {
-  const text = (section: string) =>
-    section === "Verification" ? `Text.\n\n${reviewsAt(commit)}` : "Text.\n";
-  return `${sections.map((section) => `## ${section}\n\n${text(section)}`).join("\n")}\n${ending}`;
-}
-
-const minimal = ["Scope", "Verification"] as const;
 
 function inVerification(body: string, text: string): string {
   return body.replace("## Verification\n\n", `## Verification\n\n${text}\n`);
@@ -60,23 +49,38 @@ type After = readonly string[] | { merge: readonly string[] } | Edit;
 
 const noLines = () => ({ removed: [], added: [] });
 
+function pullRequestCommit(
+  sha: string,
+  parents: readonly string[],
+  files: readonly string[],
+  linesOf: PullRequestCommit["linesOf"] = noLines,
+): PullRequestCommit {
+  return {
+    sha,
+    subject: "change",
+    parents,
+    committerEmail: claudeCode.committerEmail,
+    sessions: [session],
+    files,
+    linesOf,
+  };
+}
+
 function changesOf(
   files: readonly string[],
   after: readonly After[] = [],
   extra: readonly PullRequestCommit[] = [],
 ): PullRequestChanges {
-  const commits: PullRequestCommit[] = [
-    { sha: shaOf(reviewed), parents: [shaOf("b")], files: [...files], linesOf: noLines },
-  ];
+  const commits: PullRequestCommit[] = [pullRequestCommit(shaOf(reviewed), [shaOf("b")], files)];
   for (const [index, changed] of after.entries()) {
     const sha = shaOf(`a${index}`);
     const parent = commits.at(-1)?.sha ?? "";
     if ("merge" in changed) {
-      commits.push({ sha, parents: [parent, shaOf("c")], files: changed.merge, linesOf: noLines });
+      commits.push(pullRequestCommit(sha, [parent, shaOf("c")], changed.merge));
     } else if ("file" in changed) {
-      commits.push({ sha, parents: [parent], files: [changed.file], linesOf: () => changed });
+      commits.push(pullRequestCommit(sha, [parent], [changed.file], () => changed));
     } else {
-      commits.push({ sha, parents: [parent], files: [...changed], linesOf: noLines });
+      commits.push(pullRequestCommit(sha, [parent], changed));
     }
   }
   const touched = after.flatMap((each) =>
@@ -90,6 +94,30 @@ function changesOf(
 }
 
 const unchanged = changesOf([]);
+
+function changesBy(...committerEmails: readonly string[]): PullRequestChanges {
+  const changes = changesOf(
+    [],
+    committerEmails.slice(1).map(() => []),
+  );
+  return {
+    ...changes,
+    commits: changes.commits.map((commit, index) => ({
+      ...commit,
+      committerEmail: committerEmails[index] ?? "",
+    })),
+  };
+}
+
+function realEnding(file: string): string {
+  return readFileSync(join(repositoryRoot, "tests/fixtures/pull-request-footers", file), "utf8");
+}
+
+const claudeCodeEnding = realEnding("claude-code-55.txt");
+const cursorEnding = realEnding("cursor-27.txt");
+const cursorEmail = "cursoragent@cursor.com";
+const footerOf = (tool: string) =>
+  `The body does not end with the footer of ${tool}, whose commits`;
 
 describe("the markdown of a body", () => {
   test("is read once into sections, fenced blocks of either fence and the prose outside them", () => {
@@ -197,31 +225,31 @@ describe("the text of a pull request", () => {
     ],
     ["a section of its own", bodyWith([...minimal, "Notes"]), 'the section "## Notes"'],
     ["a section twice", bodyWith(["Scope", ...minimal]), 'has "## Scope" more than once'],
-    ["no footer", bodyWith(minimal, ""), "does not end with the line"],
+    ["no footer", bodyWith(minimal, ""), "does not end with the footer of Claude Code"],
     [
       "the footer without the session URL",
       bodyWith(minimal, `${footer}\n`),
-      "does not end with the line",
+      "does not end with the footer of Claude Code",
     ],
     [
       "the session URL with no footer",
       bodyWith(minimal, `${session}\n`),
-      "does not end with the line",
+      "does not end with the footer of Claude Code",
     ],
     [
       "the footer and then a link that is not a session URL",
       bodyWith(minimal, `${footer}\n\nhttps://claude.ai/code\n`),
-      "does not end with the line",
+      "does not end with the footer of Claude Code",
     ],
     [
       "the session URL before the footer",
       bodyWith(minimal, `${session}\n\n${footer}\n`),
-      "does not end with the line",
+      "does not end with the footer of Claude Code",
     ],
     [
       "text after the footer",
       bodyWith(minimal, `${footer}\n\n${session}\n\nMore.\n`),
-      "does not end with the line",
+      "does not end with the footer of Claude Code",
     ],
   ])("fails a body with %s", (_, body, said) => {
     expect(problemsOf({ title, body }, unchanged).join("\n")).toContain(said);
@@ -305,6 +333,34 @@ describe("the text of a pull request", () => {
     },
   );
 
+  test("fails each commit the agent made whose session trailers give no session URL, a merge commit among them, and names it", () => {
+    const body = bodyWith(minimal);
+    const subject = "Merge branch 'main' into topic";
+    const mergeWith = (sessions: readonly string[], committerEmail = claudeCode.committerEmail) =>
+      changesOf(
+        [],
+        [],
+        [
+          {
+            ...pullRequestCommit(shaOf("d1"), [shaOf("b"), shaOf("c")], []),
+            subject,
+            committerEmail,
+            sessions,
+          },
+        ],
+      );
+
+    expect(problemsOf({ title, body }, mergeWith([session]))).toEqual([]);
+    for (const sessions of [[], ["https://example.com/code/session_01AbCdEf"]]) {
+      expect(problemsOf({ title, body }, mergeWith(sessions))).toEqual([
+        withoutSession(shaOf("d1"), subject),
+      ]);
+    }
+    for (const committerEmail of ["noreply@github.com", "owner@example.com"]) {
+      expect(problemsOf({ title, body }, mergeWith([], committerEmail))).toEqual([]);
+    }
+  });
+
   test("reads a reviewed commit written in backticks or upper case", () => {
     for (const written of [`\`${reviewed}\``, reviewed.toUpperCase()]) {
       expect(problemsOf({ title, body: bodyWith(minimal, undefined, written) }, unchanged)).toEqual(
@@ -317,12 +373,9 @@ describe("the text of a pull request", () => {
     const twins = changesOf(
       [],
       [],
-      [`${reviewed}1`, `${reviewed}2`].map((prefix) => ({
-        sha: shaOf(prefix),
-        parents: [shaOf("b")],
-        files: [],
-        linesOf: noLines,
-      })),
+      [`${reviewed}1`, `${reviewed}2`].map((prefix) =>
+        pullRequestCommit(shaOf(prefix), [shaOf("b")], []),
+      ),
     );
 
     expect(
@@ -400,12 +453,67 @@ describe("the text of a pull request", () => {
       .replace(footer, `<!--\n${footer}`)
       .replace(session, `${session}\n-->`);
     const unclosed = bodyWith(minimal).replace(footer, `\`\`\`\n${footer}`);
+    const repeatedBeforeComment = bodyWith(minimal).replace(
+      footer,
+      `${session}\n\n<!--\n${footer}`,
+    );
+    const repeatedBeforeFence = bodyWith(minimal).replace(
+      footer,
+      `${session}\n\n\`\`\`\n${footer}`,
+    );
 
-    for (const body of [commented, unclosed]) {
+    for (const body of [commented, unclosed, repeatedBeforeComment, repeatedBeforeFence]) {
       expect(problemsOf({ title, body }, unchanged).join("\n")).toContain(
-        "does not end with the line",
+        "does not end with the footer of Claude Code",
       );
     }
+
+    const cursorDiv = cursorEnding.trim().split("\n").at(-1) ?? "";
+    const cursorRepeatedBeforeFence = bodyWith(minimal, `${cursorDiv}\n\n\`\`\`\n${cursorEnding}`);
+    expect(
+      problemsOf({ title, body: cursorRepeatedBeforeFence }, changesBy(cursorEmail)).join("\n"),
+    ).toContain("does not end with the footer of Cursor");
+  });
+
+  test("asks for the footer of each tool whose commits the pull request holds, read by the email it commits as, from the endings of #55 and #27", () => {
+    const footerProblems = (ending: string, changes: PullRequestChanges) =>
+      problemsOf({ title, body: bodyWith(minimal, ending) }, changes).filter((problem) =>
+        problem.startsWith("The body does not end with the footer"),
+      );
+    const claudeOnly = changesBy(claudeCode.committerEmail);
+    const cursorOnly = changesBy(cursorEmail);
+    const both = changesBy(claudeCode.committerEmail, cursorEmail);
+
+    expect(footerProblems(claudeCodeEnding, claudeOnly)).toEqual([]);
+    expect(footerProblems(cursorEnding, claudeOnly)).toEqual([
+      expect.stringContaining(footerOf("Claude Code")),
+    ]);
+    expect(footerProblems(cursorEnding, cursorOnly)).toEqual([]);
+    expect(footerProblems(claudeCodeEnding, cursorOnly)).toEqual([
+      expect.stringContaining(footerOf("Cursor")),
+    ]);
+    for (const ending of [claudeCodeEnding, cursorEnding]) {
+      expect(footerProblems(ending, both)).toEqual([]);
+    }
+    expect(footerProblems("_Generated by an agent_\n", both)).toEqual([
+      `${footerOf("Claude Code or Cursor")} the pull request holds: ${agentTools.map(({ footerText }) => footerText).join(", or ")}. \`agentTools\` in scripts/pull-request-text.ts gives each tool's footer by the email it commits as, and lists only the tools with a real pull request in this repository. Add a tool's entry from its first real pull request.`,
+    ]);
+  });
+
+  test("asks for no footer when no tool of agentTools made a commit, as on a person's own pull request or one by a tool not in the table", () => {
+    for (const committerEmail of ["owner@example.com", "devin@example.invalid"]) {
+      expect(problemsOf({ title, body: bodyWith(minimal, "") }, changesBy(committerEmail))).toEqual(
+        [],
+      );
+    }
+  });
+
+  test("keeps the section, length and review rules for a body with Cursor's footer", () => {
+    const body = bodyWith(["Scope", "Verification"], cursorEnding).replace("## Scope", "## Notes");
+
+    expect(problemsOf({ title, body }, changesBy(cursorEmail)).join("\n")).toContain(
+      'the section "## Notes"',
+    );
   });
 
   test.each([
@@ -573,337 +681,6 @@ describe("the text of a pull request", () => {
         changes,
       ),
     ).toEqual([]);
-  });
-});
-
-type Run = { status: number | null; stdout: string; stderr: string };
-
-type ScratchPullRequest = {
-  root: string;
-  git: (...args: string[]) => string;
-  base: string;
-  head: string;
-  commit: (file: string) => string;
-  check: (pullRequest: object, head?: string, environment?: NodeJS.ProcessEnv) => Run;
-};
-
-const withTerms: NodeJS.ProcessEnv = { ...process.env, SOLIX_PRIVATE_TERMS: fakeTerm };
-
-async function inScratchPullRequest(use: (repository: ScratchPullRequest) => void): Promise<void> {
-  await inTemporaryTree({ "src/a.ts": "a\n" }, (root) => {
-    const git = (...args: string[]) => gitInScratchRepository(root, args).trim();
-    const commit = (file: string) => {
-      mkdirSync(dirname(join(root, file)), { recursive: true });
-      writeFileSync(join(root, file), `${file} ${git("rev-list", "--all", "--count")}\n`);
-      git("add", "--all");
-      git("commit", "--quiet", `--message=change ${file}`);
-      return git("rev-parse", "HEAD");
-    };
-    git("init", "--quiet", "--initial-branch=main");
-    git("add", ".");
-    git("commit", "--quiet", "--message=base");
-    const base = git("rev-parse", "HEAD");
-    git("update-ref", "refs/remotes/origin/main", "main");
-    git("switch", "--quiet", "--create", "topic");
-    const head = commit("src/a.ts");
-    const check = (pullRequest: object, to = head, environment = withTerms) => {
-      const event = join(root, ".git", "event.json");
-      writeFileSync(
-        event,
-        JSON.stringify({
-          pull_request: { base: { sha: base, ref: "main" }, head: { sha: to }, ...pullRequest },
-        }),
-      );
-      return spawnSync(process.execPath, [textCheck, event], {
-        cwd: root,
-        encoding: "utf8",
-        env: environment,
-      });
-    };
-    use({ root, git, base, head, commit, check });
-  });
-}
-
-describe("the text check", () => {
-  test("reads the pull_request event, and fails on a private term in the title or the body without printing it", async () => {
-    await inScratchPullRequest(({ head, check }) => {
-      const body = bodyWith(sectionOrder, undefined, head.slice(0, 7));
-      const clean = check({ title, body });
-      const named = check({ title, body: body.replace("Text.", `Like ${fakeTerm}.`) });
-      const badTitle = check({ title: `ci: like ${fakeTerm}`, body });
-
-      expect([clean.status, clean.stderr]).toEqual([0, ""]);
-      for (const failed of [named, badTitle]) {
-        expect(failed.status).toBe(1);
-        expect(failed.stderr).toContain("names a private term");
-        expect(failed.stderr).not.toContain(fakeTerm);
-      }
-    });
-  });
-
-  test("reads the pull request's own commits from git: a commit after the reviewed one fails, and a chart is asked for when a model changes", async () => {
-    await inScratchPullRequest(({ base, head, commit, check }) => {
-      const body = bodyWith(minimal, undefined, head);
-
-      expect(check({ title, body }).status).toBe(0);
-      const afterReview = check({ title, body }, commit("docs/notes.md"));
-      expect(afterReview.status).toBe(1);
-      expect(afterReview.stderr).toContain("own commits after it change docs/notes.md");
-      const notInThePullRequest = check({ title, body: bodyWith(minimal, undefined, base) }, head);
-      expect(notInThePullRequest.stderr).toContain("which is not a commit of this pull request");
-      const model = commit("Tabs.tla");
-      const uncharted = check({ title, body: bodyWith(minimal, undefined, model) }, model);
-      expect(uncharted.stderr).toContain(
-        "changes Tabs.tla, but ## Verification has no mermaid chart",
-      );
-    });
-  });
-
-  test("counts nothing that a merge from the base branch brings in after the review, read from the base branch's tip, not the event's base commit", async () => {
-    await inScratchPullRequest(({ git, head, commit, check }) => {
-      git("switch", "--quiet", "main");
-      commit("src/main.ts");
-      git("update-ref", "refs/remotes/origin/main", "main");
-      git("switch", "--quiet", "topic");
-      git("merge", "--quiet", "--no-ff", "--message=merge main", "main");
-      const merged = git("rev-parse", "HEAD");
-
-      expect(check({ title, body: bodyWith(minimal, undefined, head) }, merged).stderr).toBe("");
-    });
-  });
-
-  test("counts what a merge after the review resolves on its own, and a verification skill's edit beyond its Last confirmed commit", async () => {
-    await inScratchPullRequest(({ root, git, head, commit, check }) => {
-      git("switch", "--quiet", "main");
-      commit("src/main.ts");
-      git("update-ref", "refs/remotes/origin/main", "main");
-      git("switch", "--quiet", "topic");
-      git("merge", "--quiet", "--no-ff", "--no-commit", "main");
-      writeFileSync(join(root, "src/a.ts"), "unreviewed\n");
-      git("add", "--all");
-      git("commit", "--quiet", "--message=merge main");
-      const evil = git("rev-parse", "HEAD");
-      const skill = join(root, ".agents/skills/verify-tabs/SKILL.md");
-      const body = bodyWith(minimal, undefined, head);
-
-      expect(check({ title, body }, evil).stderr).toContain("own commits after it change src/a.ts");
-      git("reset", "--quiet", "--hard", head);
-      mkdirSync(dirname(skill), { recursive: true });
-      writeFileSync(skill, "Last confirmed against commit `1111111`.\nRun it.\n");
-      git("add", "--all");
-      git("commit", "--quiet", "--message=add skill");
-      const reviewedWithSkill = git("rev-parse", "HEAD");
-      writeFileSync(skill, "Last confirmed against commit `2222222`.\nRun it.\n");
-      git("commit", "--quiet", "--all", "--message=confirm");
-      const confirmed = git("rev-parse", "HEAD");
-      const withSkill = bodyWith(minimal, undefined, reviewedWithSkill);
-      expect(check({ title, body: withSkill }, confirmed).stderr).toBe("");
-      writeFileSync(skill, "Last confirmed against commit `2222222`.\nRun it twice.\n");
-      git("commit", "--quiet", "--all", "--message=edit");
-      expect(check({ title, body: withSkill }, git("rev-parse", "HEAD")).stderr).toContain(
-        "own commits after it change .agents/skills/verify-tabs/SKILL.md",
-      );
-    });
-  });
-
-  test("counts a conflict that a merge after the review resolves with one side whole, and a skill's line edited after the review whatever it starts with", async () => {
-    await inScratchPullRequest(({ root, git, head, check }) => {
-      git("switch", "--quiet", "main");
-      writeFileSync(join(root, "src/a.ts"), "from main\n");
-      git("commit", "--quiet", "--all", "--message=main changes a");
-      git("update-ref", "refs/remotes/origin/main", "main");
-      git("switch", "--quiet", "topic");
-      const conflicted = 1;
-      gitInScratchRepository(root, ["merge", "--no-ff", "--no-edit", "main"], conflicted);
-      git("checkout", "--ours", "src/a.ts");
-      git("add", "--all");
-      git("commit", "--quiet", "--no-edit");
-      const body = bodyWith(minimal, undefined, head);
-
-      expect(check({ title, body }, git("rev-parse", "HEAD")).stderr).toContain(
-        "own commits after it change src/a.ts",
-      );
-
-      git("reset", "--quiet", "--hard", head);
-      git("update-ref", "refs/remotes/origin/main", "main~1");
-      const skill = join(root, ".agents/skills/verify-tabs/SKILL.md");
-      mkdirSync(dirname(skill), { recursive: true });
-      writeFileSync(skill, "---\nname: verify-tabs\n---\n--flag one\n");
-      git("add", "--all");
-      git("commit", "--quiet", "--message=add skill");
-      const reviewedWithSkill = git("rev-parse", "HEAD");
-      writeFileSync(skill, "---\nname: verify-tabs\n---\n--flag two\n");
-      git("commit", "--quiet", "--all", "--message=edit a line that starts with --");
-      expect(
-        check(
-          { title, body: bodyWith(minimal, undefined, reviewedWithSkill) },
-          git("rev-parse", "HEAD"),
-        ).stderr,
-      ).toContain("own commits after it change .agents/skills/verify-tabs/SKILL.md");
-    });
-  });
-
-  test("counts what an octopus merge after the review resolves on its own", async () => {
-    await inScratchPullRequest(({ root, git, head, commit, check }) => {
-      const body = bodyWith(minimal, undefined, head);
-      for (const branch of ["one", "two"]) {
-        git("switch", "--quiet", "--create", branch, head);
-        commit(`src/${branch}.ts`);
-      }
-      git("switch", "--quiet", "topic");
-      git("merge", "--quiet", "--no-ff", "--no-commit", "one", "two");
-      writeFileSync(join(root, "src/a.ts"), "unreviewed in the octopus\n");
-      git("add", "--all");
-      git("commit", "--quiet", "--message=octopus");
-      expect(check({ title, body }, git("rev-parse", "HEAD")).stderr).toContain(
-        "own commits after it change src/a.ts",
-      );
-    });
-  });
-
-  test("reads a signed commit the same when the user's git shows signatures: its change after the review counts, and the fix check reads its subject", async () => {
-    await inScratchPullRequest(({ root, git, base, head, check }) => {
-      writeFileSync(join(root, "src/a.ts"), "changed in a signed commit\n");
-      git("add", "--all");
-      const commitObject = [
-        `tree ${git("write-tree")}`,
-        `parent ${head}`,
-        "author Test <test@example.com> 1700000000 +0000",
-        "committer Test <test@example.com> 1700000000 +0000",
-        "gpgsig -----BEGIN SSH SIGNATURE-----",
-        " U1NIU0lH",
-        " -----END SSH SIGNATURE-----",
-        "",
-        "fix: a signed change",
-        "",
-      ].join("\n");
-      const objectFile = join(root, ".git", "signed-commit.txt");
-      writeFileSync(objectFile, commitObject);
-      const signed = git("hash-object", "-t", "commit", "-w", objectFile);
-      git("update-ref", "refs/heads/topic", signed);
-      git("reset", "--quiet", "--hard");
-      git("config", "log.showSignature", "true");
-      expect(check({ title, body: bodyWith(minimal, undefined, head) }, signed).stderr).toContain(
-        "own commits after it change src/a.ts",
-      );
-      const fixes = spawnSync(process.execPath, [fixCheck, base, signed], {
-        cwd: root,
-        encoding: "utf8",
-      });
-      expect([fixes.status, fixes.stderr]).toEqual([
-        1,
-        expect.stringContaining('"fix: a signed change" is a fix that changes no file'),
-      ]);
-    });
-  });
-
-  test("reads the base only from its remote-tracking branch, says so when it is missing, and still checks the text", async () => {
-    await inScratchPullRequest(({ git, head, check }) => {
-      git("tag", "release", "main");
-      const run = check({
-        title: "no type",
-        body: bodyWith(minimal, undefined, head),
-        base: { ref: "release" },
-      });
-
-      expect(run.stderr).toContain(
-        'The base branch "release" has no refs/remotes/origin/release in this clone',
-      );
-      expect(run.stderr).toContain("is not a Conventional Commit");
-      expect(check({ title, body: bodyWith(minimal, undefined, head), base: {} }).stderr).toContain(
-        "The event names no base branch, so the changes cannot be read.",
-      );
-    });
-  });
-
-  test("counts a reviewed file renamed after the review into a verification skill", async () => {
-    await inScratchPullRequest(({ root, git, head, check }) => {
-      const skill = ".agents/skills/verify-tabs/SKILL.md";
-      mkdirSync(dirname(join(root, skill)), { recursive: true });
-      renameSync(join(root, "src/a.ts"), join(root, skill));
-      git("add", "--all");
-      git("commit", "--quiet", "--message=move");
-      const moved = git("rev-parse", "HEAD");
-
-      expect(check({ title, body: bodyWith(minimal, undefined, head) }, moved).stderr).toMatch(
-        /own commits after it change \.agents\/skills\/verify-tabs\/SKILL\.md, src\/a\.ts,/,
-      );
-    });
-  });
-
-  test("checks a file with the title on line 1, a blank line 2 and the body from line 3 against HEAD, as it would the opened pull request", async () => {
-    await inScratchPullRequest(({ root, head }) => {
-      const file = join(root, ".git", "pull-request.md");
-      const run = (text: string, args = ["--file", file, "--base", "main"], env = withTerms) => {
-        writeFileSync(file, text);
-        return spawnSync(process.execPath, [textCheck, ...args], {
-          cwd: root,
-          encoding: "utf8",
-          env,
-        });
-      };
-      const text = `${title}\n\n${bodyWith(minimal, undefined, head)}`;
-      const withoutTerms: NodeJS.ProcessEnv = { ...process.env };
-      delete withoutTerms.SOLIX_PRIVATE_TERMS;
-
-      expect([run(text).status, run(text).stderr]).toEqual([0, ""]);
-      expect(run(text.replace(head, "main")).stderr).toContain('gives "main."');
-      const noBlank = run(text.replace("\n\n", "\nX\n"));
-      expect([noBlank.status, noBlank.stderr]).toEqual([1, expect.stringContaining("line 2")]);
-      const local = run(text, undefined, withoutTerms);
-      expect([local.status, local.stdout]).toEqual([
-        0,
-        expect.stringContaining("were not checked"),
-      ]);
-      expect(run(text, ["--file", file]).status).toBe(2);
-      expect(run(text, ["--base", "main"]).status).toBe(2);
-    });
-  });
-});
-
-describe("the text check where the private terms are not given", () => {
-  const sameRepository = {
-    head: { repo: { full_name: "owner/solix-ui" } },
-    base: { repo: { full_name: "owner/solix-ui" } },
-  };
-  const fork = {
-    head: { repo: { full_name: "someone/solix-ui" } },
-    base: { repo: { full_name: "owner/solix-ui" } },
-  };
-
-  test.each([
-    [
-      "from this repository fails, since CI gives it the terms",
-      sameRepository,
-      1,
-      "stderr",
-      "is not set",
-    ],
-    [
-      "from a fork passes and says the terms were not checked",
-      fork,
-      0,
-      "stdout",
-      "were not checked",
-    ],
-  ] as const)("a pull request %s", async (_, repositories, status, stream, said) => {
-    await inScratchPullRequest(({ base, head, check }) => {
-      const environment = { ...process.env };
-      delete environment.SOLIX_PRIVATE_TERMS;
-      const run = check(
-        {
-          title,
-          body: bodyWith(sectionOrder, undefined, head),
-          base: { ...repositories.base, sha: base, ref: "main" },
-          head: { ...repositories.head, sha: head },
-        },
-        head,
-        environment,
-      );
-
-      expect(run.status).toBe(status);
-      expect(run[stream]).toContain(said);
-    });
   });
 });
 

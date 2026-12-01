@@ -110,11 +110,9 @@ function changesOf({ baseBranch, head }: PullRequest): ChangesReading {
   }
   const diff = gitRun(["diff", "--name-only", "--no-renames", "-z", `${base}...${head}`]);
   if (diff.status !== 0) return cannotRead(`git cannot compare ${remote} with ${head}`);
-  const commits = commitsBetween(base, head).map(({ sha, parents, files }) => ({
-    sha,
-    parents,
-    files,
-    linesOf: (file: string) => changedLinesOf(sha, file),
+  const commits = commitsBetween(base, head).map((commit) => ({
+    ...commit,
+    linesOf: (file: string) => changedLinesOf(commit.sha, file),
   }));
   return {
     changes: { files: pathsIn(diff.stdout), commits, confirmations: confirmationsAt(head) },

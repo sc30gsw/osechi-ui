@@ -140,6 +140,17 @@ const gapsFound: [Named[], { role: (typeof roles)[number]; name: string }[]][] =
     [{ role: "link", name: "Save" }],
   ],
   [
+    [
+      {
+        tag: "button",
+        pieces: [shown("Save")],
+        naming: { by: "aria-labelledby", pieces: [hidden("Save")], referencedHidden: false },
+        insideHidden: false,
+      },
+    ],
+    [{ role: "button", name: "Save" }],
+  ],
+  [
     [{ tag: "button", pieces: [shown("Save")], naming: { by: "content" }, insideHidden: true }],
     [{ role: "button", name: "Save" }],
   ],

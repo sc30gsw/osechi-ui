@@ -1,6 +1,6 @@
 import { seedVariable } from "#/tests/support/property-seed.ts";
 
-export type Runner = "vitest" | "e2e";
+type Runner = "vitest" | "e2e";
 export type TestCommand = { written: string; seed: number | undefined } & (
   | { runner: "vitest"; filters: string[] }
   | { runner: "e2e"; args: string[] }

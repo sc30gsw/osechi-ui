@@ -55,7 +55,7 @@ export function readTarget(request: TargetRead): string {
       const root = element.getRootNode();
       const byId = (id: string) =>
         root instanceof Document || root instanceof ShadowRoot ? root.getElementById(id) : null;
-      return normalized(
+      const fromReferences = normalized(
         labelledBy
           .trim()
           .split(/\s+/)
@@ -65,6 +65,7 @@ export function readTarget(request: TargetRead): string {
           })
           .join(" "),
       );
+      if (fromReferences) return fromReferences;
     }
     const label = normalized(element.getAttribute("aria-label"));
     if (label) return label;

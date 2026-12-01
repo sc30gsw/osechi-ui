@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
-export type ListedPair = { file: string; title: string; target: string; kind: string };
+type ListedPair = { file: string; title: string; target: string; kind: string };
 export type E2eListing = { pairs: readonly ListedPair[] } | { refused: string };
 
 type OptionValue = "none" | "required" | "optional";
@@ -38,7 +38,7 @@ function cachedOptionsOf(command: string): ReadonlyMap<string, OptionValue> {
   return known;
 }
 
-export function listArgumentsOf(runArguments: readonly string[]): string[] {
+function listArgumentsOf(runArguments: readonly string[]): string[] {
   const run = cachedOptionsOf("run");
   const list = cachedOptionsOf("list");
   const kept: string[] = [];
@@ -84,14 +84,9 @@ export function e2eListing(runArguments: readonly string[]): E2eListing {
 
 const pathLike = /^[^-].*[./]/;
 const leadingDotSlash = /^\.\//;
-export const stateSelections = [
-  "--last-failed",
-  "--changed-since",
-  "--shard",
-  "--pass-with-no-tests",
-];
+const stateSelections = ["--last-failed", "--changed-since", "--shard", "--pass-with-no-tests"];
 
-export type E2eSelection = { files: string[] } | { why: string };
+type E2eSelection = { files: string[] } | { why: string };
 
 export function e2eSelectionOf(
   runArguments: readonly string[],

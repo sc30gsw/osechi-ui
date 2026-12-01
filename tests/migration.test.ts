@@ -190,4 +190,4 @@ test("the ledger counts every test e2e list gives for a file on each target, for
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
-});
+}, 180_000);

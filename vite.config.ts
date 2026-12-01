@@ -14,6 +14,13 @@ import { specCommands } from "#/packages/core/spec/commands.ts";
 
 const filesOwnedByOtherTools = [".agents/**", ".claude/**", "skills-lock.json"];
 const tablesKeptCompact = ["AGENTS.md"];
+const e2eModules = [
+  "**/*.e2e.ts",
+  "apps/playground/tests/support/e2e-playground.ts",
+  "apps/playground/tests/support/readiness.ts",
+  "apps/playground/tests/support/targets.ts",
+  "tests/support/console-recorder.ts",
+];
 const ruleFixtures = ["tests/fixtures/**"];
 const mutationInputsKeptAsWritten = ["apps/storybook/fixtures/mutation-inputs/**"];
 const storySpec = "apps/storybook/tests/story-spec.test.ts";
@@ -463,6 +470,13 @@ export default defineConfig({
           "apps/storybook/tests/support/story-reporter.ts",
         ],
         rules: { "import/no-default-export": "off" },
+      },
+      {
+        files: e2eModules,
+        rules: {
+          "import/extensions": ["error", "always", { ignorePackages: true }],
+          "import/no-duplicates": ["error", { preferInline: true }],
+        },
       },
     ],
     options: { typeAware: true, typeCheck: true },

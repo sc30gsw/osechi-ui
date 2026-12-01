@@ -1,14 +1,10 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, globSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { globSync, readFileSync, symlinkSync } from "node:fs";
+import { join, matchesGlob } from "node:path";
 import { beforeAll, expect, test } from "vite-plus/test";
-import {
-  installedVp,
-  lintProbeDirectory,
-  repositoryRoot,
-  scriptFilesIn,
-  scriptFilesInDotDirectoriesIn,
-} from "#/scripts/repository.ts";
+import { installedVp, repositoryRoot } from "#/scripts/repository.ts";
+import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
+import { withoutTestRunnerVariables } from "#/tests/support/test-runner-environment.ts";
 import config from "#/vite.config.ts";
 
 type Planted = {
@@ -19,11 +15,13 @@ type Planted = {
   readonly refused: boolean;
 };
 
-type Boundary = { readonly boundary: string; readonly plants: readonly Planted[] };
+type Boundary = {
+  readonly boundary: string;
+  readonly file: string;
+  readonly plants: readonly Planted[];
+};
 
 const restrictedImport = "no-restricted-imports";
-const probeDirectory = lintProbeDirectory;
-const probeRoot = join(repositoryRoot, probeDirectory);
 const theProgramOpener = "packages/core/tests/built-library.ts";
 const rootRule = "root";
 const programs = "a program opened outside the modules that may";
@@ -33,12 +31,37 @@ const aBrowserModule = "a browser module";
 const aSourceValue = "a value of packages/core/src";
 const aSourceType = "a type of packages/core/src";
 const theReference = "the reference's literal values";
-const functionSpecDocument = "function-spec-document";
 
 function openProgramPlants(refused: boolean): Planted[] {
   return [
     { name: "openProgram", from: "#/scripts/syntax.ts", pins: programs, refused },
     { name: "openProgram", from: "../../scripts/syntax.ts", pins: programs, refused },
+  ];
+}
+
+function runnerPlants(refused: boolean): Planted[] {
+  return [
+    { name: "mount", from: "#/spec/runner.ts", pins: theRunner, refused },
+    { name: "mount", from: "../spec/runner.ts", pins: theRunner, refused },
+    { name: "mount", from: "./runner.ts", pins: theRunner, refused },
+    { name: "mount", from: "../runner.ts", pins: theRunner, refused },
+  ];
+}
+
+function comparisonPlants(refused: boolean): Planted[] {
+  return [
+    { name: "sameColour", from: "#/spec/computed.ts", pins: theComparison, refused },
+    { name: "sameColour", from: "../spec/computed.ts", pins: theComparison, refused },
+    { name: "sameColour", from: "./computed.ts", pins: theComparison, refused },
+    { name: "sameColour", from: "../computed.ts", pins: theComparison, refused },
+  ];
+}
+
+function referencePlants(refused: boolean): Planted[] {
+  return [
+    { name: "accent", from: "#/spec/look/reference.ts", pins: theReference, refused },
+    { name: "accent", from: "../spec/look/reference.ts", pins: theReference, refused },
+    { name: "accent", from: "./look/reference.ts", pins: theReference, refused },
   ];
 }
 
@@ -64,24 +87,26 @@ const sourcePlants: Planted[] = [
 ];
 
 const boundaries: readonly Boundary[] = [
-  { boundary: rootRule, plants: [runnersPlant, ...openProgramPlants(true)] },
+  {
+    boundary: rootRule,
+    file: "apps/playground/src/probe.ts",
+    plants: [runnersPlant, ...openProgramPlants(true)],
+  },
   {
     boundary: "packages-core",
+    file: "packages/core/tests/probe.ts",
     plants: [
       runnersPlant,
       ...openProgramPlants(true),
-      { name: "mount", from: "#/spec/runner.ts", pins: theRunner, refused: true },
-      { name: "mount", from: "../spec/runner.ts", pins: theRunner, refused: true },
-      { name: "mount", from: "./runner.ts", pins: theRunner, refused: true },
-      { name: "mount", from: "../runner.ts", pins: theRunner, refused: true },
+      ...runnerPlants(true),
+      ...comparisonPlants(true),
     ],
   },
   {
-    boundary: functionSpecDocument,
+    boundary: "function-spec-document",
+    file: "packages/core/spec/Button.ts",
     plants: [
-      { name: "accent", from: "#/spec/look/reference.ts", pins: theReference, refused: true },
-      { name: "accent", from: "../spec/look/reference.ts", pins: theReference, refused: true },
-      { name: "accent", from: "./look/reference.ts", pins: theReference, refused: true },
+      ...referencePlants(true),
       ...openProgramPlants(true),
       {
         name: "fixture",
@@ -107,14 +132,12 @@ const boundaries: readonly Boundary[] = [
         pins: "a name no document may take from the runner",
         refused: true,
       },
-      { name: "mount", from: "#/spec/runner.ts", pins: theRunner, refused: true },
-      { name: "mount", from: "../spec/runner.ts", pins: theRunner, refused: true },
-      { name: "mount", from: "./runner.ts", pins: theRunner, refused: true },
-      { name: "mount", from: "../runner.ts", pins: theRunner, refused: true },
+      ...runnerPlants(true),
     ],
   },
   {
     boundary: "look-spec-document",
+    file: "packages/core/spec/look/Button.ts",
     plants: [
       ...openProgramPlants(true),
       { name: "accent", from: "#/spec/look/reference.ts", pins: theReference, refused: false },
@@ -124,30 +147,50 @@ const boundaries: readonly Boundary[] = [
   },
   {
     boundary: "spec-node-module",
+    file: "packages/core/spec/shared.ts",
     plants: [
       runnersPlant,
       ...openProgramPlants(true),
-      { name: "mount", from: "#/spec/runner.ts", pins: theRunner, refused: true },
-      { name: "mount", from: "../spec/runner.ts", pins: theRunner, refused: true },
-      { name: "mount", from: "./runner.ts", pins: theRunner, refused: true },
-      { name: "mount", from: "../runner.ts", pins: theRunner, refused: true },
-      { name: "sameColour", from: "#/spec/computed.ts", pins: theComparison, refused: true },
-      { name: "sameColour", from: "../spec/computed.ts", pins: theComparison, refused: true },
-      { name: "sameColour", from: "./computed.ts", pins: theComparison, refused: true },
-      { name: "sameColour", from: "../computed.ts", pins: theComparison, refused: true },
+      ...runnerPlants(true),
+      ...comparisonPlants(true),
       { name: "specCommands", from: "#/spec/commands.ts", pins: aBrowserModule, refused: true },
       { name: "specCommands", from: "../spec/commands.ts", pins: aBrowserModule, refused: true },
       { name: "specCommands", from: "./commands.ts", pins: aBrowserModule, refused: true },
       { name: "specCommands", from: "../commands.ts", pins: aBrowserModule, refused: true },
+      ...referencePlants(true),
+      ...sourcePlants,
+    ],
+  },
+  {
+    boundary: "spec-node-commands",
+    file: "packages/core/spec/commands.ts",
+    plants: [
+      runnersPlant,
+      ...openProgramPlants(true),
+      { name: "render", from: "@solidjs/web", pins: aBrowserModule, refused: true },
+      ...referencePlants(true),
+      ...sourcePlants,
+    ],
+  },
+  {
+    boundary: "spec-node-reference",
+    file: "packages/core/spec/look/reference.ts",
+    plants: [
+      runnersPlant,
+      ...openProgramPlants(true),
+      { name: "render", from: "@solidjs/web", pins: aBrowserModule, refused: true },
+      { name: "mount", from: "#/spec/runner.ts", pins: theRunner, refused: true },
       ...sourcePlants,
     ],
   },
   {
     boundary: "spec-runner-module",
+    file: "packages/core/spec/runner.ts",
     plants: [runnersPlant, ...openProgramPlants(true), ...sourcePlants],
   },
   {
     boundary: "spec-runner-importer",
+    file: "packages/core/tests/component-spec.browser.test.ts",
     plants: [
       runnersPlant,
       ...openProgramPlants(true),
@@ -156,7 +199,21 @@ const boundaries: readonly Boundary[] = [
       { name: "mount", from: "../runner.ts", pins: theRunner, refused: false },
     ],
   },
-  { boundary: "program-opener", plants: [runnersPlant, ...openProgramPlants(false)] },
+  {
+    boundary: "workspace-program-opener",
+    file: "scripts/probe.ts",
+    plants: [runnersPlant, ...openProgramPlants(false)],
+  },
+  {
+    boundary: "core-program-opener",
+    file: theProgramOpener,
+    plants: [
+      runnersPlant,
+      ...openProgramPlants(false),
+      ...runnerPlants(true),
+      ...comparisonPlants(true),
+    ],
+  },
 ];
 
 type Override = { files?: string | readonly string[]; rules?: Record<string, unknown> };
@@ -177,13 +234,10 @@ const restricting = overrides.filter(
 );
 const rootOptions = optionsOf(config.lint?.rules?.[restrictedImport]);
 
-function probesOf(override: Override): string[] {
-  return filesOf(override).filter((file) => file.startsWith(`${probeDirectory}/`));
-}
-
-function probeFile(boundary: string): string {
-  const named = restricting.flatMap(probesOf).find((file) => file.endsWith(`/${boundary}.ts`));
-  return named ?? `${probeDirectory}/${boundary}.ts`;
+function effectiveOverride(file: string): Override | undefined {
+  return restricting.findLast((override) =>
+    filesOf(override).some((pattern) => matchesGlob(file, pattern)),
+  );
 }
 
 function sourceOf(plants: readonly Planted[]): string {
@@ -195,9 +249,9 @@ function sourceOf(plants: readonly Planted[]): string {
     .join("\n")}\n`;
 }
 
-const planted = boundaries.map(({ boundary, plants }) => ({
+const planted = boundaries.map(({ boundary, file, plants }) => ({
   boundary,
-  file: probeFile(boundary),
+  file,
   cases: plants.map((plant, index) => ({ ...plant, line: index + 1 })),
 }));
 
@@ -208,21 +262,14 @@ type Diagnostic = {
   readonly labels?: readonly { readonly span: { readonly line: number } }[];
 };
 
-const variablesOfThisRun = /^VITEST/;
-
-function outsideThisRun(): Record<string, string | undefined> {
-  return Object.fromEntries(
-    Object.entries(process.env).filter(([name]) => !variablesOfThisRun.test(name)),
-  );
-}
-
-function reportOn(files: readonly string[]): Diagnostic[] {
+function reportOn(cwd: string, files: readonly string[]): Diagnostic[] {
   const run = spawnSync(installedVp, ["lint", "-f", "json", ...files], {
-    cwd: repositoryRoot,
+    cwd,
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,
-    env: outsideThisRun(),
+    env: withoutTestRunnerVariables(),
   });
+  if (run.error) throw run.error;
   const printed = run.stdout ?? "";
   let read: { diagnostics?: Diagnostic[] };
   try {
@@ -233,27 +280,25 @@ function reportOn(files: readonly string[]): Diagnostic[] {
   return read.diagnostics ?? [];
 }
 
-function removeProbes(): void {
-  rmSync(probeRoot, { recursive: true, force: true });
-}
-
-function reportOnProbes(): Diagnostic[] {
-  removeProbes();
-  mkdirSync(probeRoot, { recursive: true });
-  try {
-    for (const { file, cases } of planted) {
-      writeFileSync(join(repositoryRoot, file), sourceOf(cases));
-    }
-    return reportOn(planted.map(({ file }) => file));
-  } finally {
-    removeProbes();
-  }
+async function reportOnProbes(): Promise<Diagnostic[]> {
+  const tree: Record<string, string> = {
+    "package.json": JSON.stringify({ name: "lint-boundary-probes", type: "module" }),
+    "vite.config.ts": `export default { lint: ${JSON.stringify(config.lint)} };\n`,
+    ...Object.fromEntries(planted.map(({ file, cases }) => [file, sourceOf(cases)])),
+  };
+  return inTemporaryTree(tree, (root) => {
+    symlinkSync(join(repositoryRoot, "node_modules"), join(root, "node_modules"));
+    return reportOn(
+      root,
+      planted.map(({ file }) => file),
+    );
+  });
 }
 
 let reported: readonly Diagnostic[] = [];
 
-beforeAll(() => {
-  reported = reportOnProbes();
+beforeAll(async () => {
+  reported = await reportOnProbes();
 });
 
 function helpsAt(file: string, line: number): string[] {
@@ -264,52 +309,34 @@ function helpsAt(file: string, line: number): string[] {
     .sort();
 }
 
-test(`the lint run left no probe behind, and a file under ${probeDirectory} is in none of the file lists the other rules tests read, so a probe on disk fails none of them`, () => {
-  expect(existsSync(probeRoot)).toBe(false);
-
-  const left = `${probeDirectory}/left-behind.ts`;
-  mkdirSync(probeRoot, { recursive: true });
-  try {
-    writeFileSync(
-      join(repositoryRoot, left),
-      'import { assert } from "fast-check";\nexport { assert };\n',
-    );
-
-    expect(existsSync(join(repositoryRoot, left))).toBe(true);
-    expect(scriptFilesIn()).not.toContain(left);
-    expect(scriptFilesInDotDirectoriesIn()).not.toContain(left);
-  } finally {
-    removeProbes();
-  }
-  expect(existsSync(probeRoot)).toBe(false);
-});
-
 test("the lint run read every probe, so a boundary with no diagnostic refused nothing instead of never being read", () => {
-  expect(planted.map(({ file }) => file)).toEqual(
-    boundaries.map(({ boundary }) => `${probeDirectory}/${boundary}.ts`),
-  );
   expect([...new Set(reported.map(({ filename }) => filename))].sort()).toEqual(
     planted.map(({ file }) => file).sort(),
   );
 });
 
-test(`every override that restricts imports names one probe under ${probeDirectory}, no two the same, and the root rule's probe is named by none`, () => {
+test("every override that restricts imports is reached by at least one real-path probe, and the root probe matches none", () => {
   expect(restricting.length).toBeGreaterThan(1);
-  expect(restricting.map((override) => probesOf(override).length)).toEqual(
-    restricting.map(() => 1),
-  );
+  const rootProbe = planted.find(({ boundary }) => boundary === rootRule);
+  expect(rootProbe).toBeDefined();
+  if (rootProbe !== undefined) {
+    expect(effectiveOverride(rootProbe.file)).toBeUndefined();
+  }
 
-  const named = restricting.flatMap(probesOf).sort();
-  expect([...new Set(named)]).toEqual(named);
-  expect(named).toEqual(
-    boundaries
+  const reached = new Set(
+    planted
       .filter(({ boundary }) => boundary !== rootRule)
-      .map(({ boundary }) => `${probeDirectory}/${boundary}.ts`)
-      .sort(),
+      .map(({ file }) => effectiveOverride(file)),
+  );
+  for (const override of restricting) {
+    expect(reached.has(override), `override for ${filesOf(override).join(", ")}`).toBe(true);
+  }
+  expect(effectiveOverride("packages/core/spec/look/reference.ts")).toBe(
+    effectiveOverride("packages/core/spec/shared.ts"),
   );
 });
 
-test("no override drops the paths the root rule restricts, and only the program openers' override drops its patterns", () => {
+test("no override drops the paths the root rule restricts, and only the program openers' overrides drop its patterns", () => {
   const rootPaths = rootOptions?.paths ?? [];
   const rootPatterns = rootOptions?.patterns ?? [];
 
@@ -324,8 +351,14 @@ test("no override drops the paths the root rule restricts, and only the program 
         ({ rules }) =>
           !(optionsOf(rules?.[restrictedImport])?.patterns ?? []).includes(rootPatterns[0]),
       )
-      .map(filesOf),
-  ).toEqual([expect.arrayContaining([theProgramOpener])]);
+      .flatMap(filesOf)
+      .sort(),
+  ).toEqual([
+    "packages/core/tests/built-library.ts",
+    "scripts/**",
+    "tests/rules/**",
+    "tests/support/**",
+  ]);
 });
 
 const token = /--solix-[\w-]+/g;
@@ -339,14 +372,14 @@ function tokensNamedIn(files: readonly string[]): string[] {
   );
 }
 
-test("no function spec document names a --solix-* token, so no function entry compares a computed value with one", () => {
-  const documents = restricting
-    .filter((override) => probesOf(override).includes(probeFile(functionSpecDocument)))
-    .flatMap(filesOf)
-    .filter((file) => !file.startsWith(`${probeDirectory}/`));
-  const files = globSync(documents, { cwd: repositoryRoot });
+test("no function spec document or shared suite names a --solix-* token, so no function entry compares a computed value with one", () => {
+  const functionOverride = effectiveOverride("packages/core/spec/Button.ts");
+  expect(functionOverride).toBeDefined();
+  const documents = functionOverride === undefined ? [] : filesOf(functionOverride);
+  const files = globSync([...documents, "packages/core/spec/shared.ts"], { cwd: repositoryRoot });
 
   expect(files).toContain("packages/core/spec/Button.ts");
+  expect(files).toContain("packages/core/spec/shared.ts");
   expect(tokensNamedIn(files)).toEqual([]);
 });
 

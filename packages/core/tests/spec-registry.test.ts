@@ -67,3 +67,46 @@ test("no two entries of a document share a test name", () => {
     ...lookSpecs.flatMap(([section, spec]) => repeated(`look ${section}`, spec.map(describeLook))),
   ]).toEqual([]);
 });
+
+type CoverageRow = { readonly function?: unknown; readonly coveredBy?: string };
+
+function invalidCoveredBy(entries: Readonly<Record<string, CoverageRow>>): string[] {
+  return Object.entries(entries).flatMap(([section, registered]) => {
+    const target = registered.coveredBy;
+    if (target === undefined) return [];
+    if (target === section) {
+      return [`${section}: coveredBy names itself.`];
+    }
+    const owner = entries[target];
+    if (owner?.function === undefined) {
+      return [`${section}: coveredBy "${target}" does not own a function spec.`];
+    }
+    return [];
+  });
+}
+
+test("every coveredBy row names another section that owns a function spec", () => {
+  expect(invalidCoveredBy(registry)).toEqual([]);
+});
+
+test("the coveredBy check refuses a self-reference, a cycle and a chain through another coveredBy", () => {
+  expect(invalidCoveredBy({ Alpha: { coveredBy: "Alpha" } })).toEqual([
+    "Alpha: coveredBy names itself.",
+  ]);
+  expect(
+    invalidCoveredBy({
+      Alpha: { coveredBy: "Beta" },
+      Beta: { coveredBy: "Alpha" },
+    }),
+  ).toEqual([
+    'Alpha: coveredBy "Beta" does not own a function spec.',
+    'Beta: coveredBy "Alpha" does not own a function spec.',
+  ]);
+  expect(
+    invalidCoveredBy({
+      Alpha: { function: {} },
+      Beta: { coveredBy: "Alpha" },
+      Gamma: { coveredBy: "Beta" },
+    }),
+  ).toEqual(['Gamma: coveredBy "Beta" does not own a function spec.']);
+});

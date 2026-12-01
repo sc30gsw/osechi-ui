@@ -5,7 +5,6 @@ import { join } from "node:path";
 import { storiesProject } from "#/apps/storybook/stories-project.ts";
 import { storiesServers } from "#/apps/storybook/tests/support/test-servers.ts";
 import { browserInEveryEngine } from "#/scripts/browser-instances.ts";
-import { lintProbeDirectory } from "#/scripts/repository.ts";
 import { allowedRuntimeDependencyNames } from "#/scripts/runtime-dependencies.ts";
 import { storyControls } from "#/scripts/story-controls.ts";
 import { nodeTestFiles, packagesBuiltFirst } from "#/tests/support/project-setups.ts";
@@ -24,12 +23,9 @@ const specRoot = join(import.meta.dirname, "packages/core");
 const specTestsInTheirRoot = "tests/**/*.browser.test.{ts,tsx}";
 const specTests = `packages/core/${specTestsInTheirRoot}`;
 const checkerRules = "tests/rules/**/*.test.ts";
-const programOpeners = [
-  "tests/rules/**",
-  "tests/support/**",
-  "scripts/**",
-  "packages/core/tests/built-library.ts",
-];
+const coreProgramOpener = "packages/core/tests/built-library.ts";
+const workspaceProgramOpeners = ["tests/rules/**", "tests/support/**", "scripts/**"];
+const programOpeners = [...workspaceProgramOpeners, coreProgramOpener];
 const storybookConfigDirectory = join(import.meta.dirname, "apps/storybook/.storybook");
 const preBundledForBrowserTests = ["axe-core", "fast-check", "vite-plus/test/browser"];
 const preBundledForSpecTests = ["@stylexjs/stylex", "axe-core", "vite-plus/test/browser"];
@@ -52,10 +48,19 @@ const openProgramsInTheRules = `Open a TypeScript program only in a test under t
 const runPropertiesThroughTheWrapper = `Run a property with assertProperty from ${propertyRunner}, which gives it the time limit of the test that runs it and makes a failure report its seed, path and counterexample.`;
 
 const functionSpecDocuments = ["packages/core/spec/[A-Z]*.ts", "packages/core/spec/foundations.ts"];
-const lookSpecDocuments = ["packages/core/spec/look/*.ts"];
-const specNodeModules = ["format", "gaps", "registry", "shared", "fixtures"].map(
-  (module) => `packages/core/spec/${module}.ts`,
-);
+const lookSpecDocuments = [
+  "packages/core/spec/look/[A-Z]*.ts",
+  "packages/core/spec/look/foundations.ts",
+];
+const specNodeModules = [
+  "format",
+  "gaps",
+  "registry",
+  "shared",
+  "fixtures",
+  "commands",
+  "look/reference",
+].map((module) => `packages/core/spec/${module}.ts`);
 const specRunnerModuleNames = ["spec/runner.ts", "spec/computed.ts"];
 const specRunnerModules = specRunnerModuleNames.map((name) => `packages/core/${name}`);
 const specRunnerImporters = [
@@ -65,8 +70,18 @@ const specRunnerImporters = [
 ];
 
 function inEverySpelling(nameInThePackage: string): string[] {
+  const afterRoot = nameInThePackage.slice(nameInThePackage.indexOf("/") + 1);
   const sibling = nameInThePackage.slice(nameInThePackage.lastIndexOf("/") + 1);
-  return [`**/${nameInThePackage}`, `\\#/${nameInThePackage}`, `./${sibling}`, `../${sibling}`];
+  return [
+    ...new Set([
+      `**/${nameInThePackage}`,
+      `\\#/${nameInThePackage}`,
+      `./${afterRoot}`,
+      `../${afterRoot}`,
+      `./${sibling}`,
+      `../${sibling}`,
+    ]),
+  ];
 }
 
 const functionSpecDocumentImports = [
@@ -81,6 +96,11 @@ const specBrowserModules = [
   "vite-plus/test/browser",
   ...[...specRunnerModuleNames, "spec/commands.ts"].flatMap(inEverySpelling),
 ];
+const lookReference = {
+  group: inEverySpelling("spec/look/reference.ts"),
+  message:
+    "Only a look spec document under packages/core/spec/look imports the reference's literal values.",
+};
 const sourceValues = {
   regex: "^(#/|\\./|(\\.\\./)+)src/|(^|/)core/src/",
   allowTypeImports: true,
@@ -155,10 +175,6 @@ function restrictedImports({
       patterns: [...(opensPrograms ? [] : restrictedPatterns), ...patterns],
     },
   ];
-}
-
-function lintProbe(boundary: string): string {
-  return `${lintProbeDirectory}/${boundary}.ts`;
 }
 
 const seedNoticeShown = `${seedVariable}_NOTICE_SHOWN`;
@@ -351,13 +367,13 @@ export default defineConfig({
     },
     overrides: [
       {
-        files: ["packages/core/**", lintProbe("packages-core")],
+        files: ["packages/core/**"],
         rules: {
           "no-restricted-imports": restrictedImports({ patterns: [runnerOnlyInItsTests] }),
         },
       },
       {
-        files: [...functionSpecDocuments, lintProbe("function-spec-document")],
+        files: [...functionSpecDocuments],
         rules: {
           "no-restricted-imports": specDocumentImports(
             functionSpecDocumentImports,
@@ -366,7 +382,7 @@ export default defineConfig({
         },
       },
       {
-        files: [...lookSpecDocuments, lintProbe("look-spec-document")],
+        files: [...lookSpecDocuments],
         rules: {
           "no-restricted-imports": specDocumentImports(
             lookSpecDocumentImports,
@@ -375,12 +391,13 @@ export default defineConfig({
         },
       },
       {
-        files: [...specNodeModules, lintProbe("spec-node-module")],
+        files: [...specNodeModules],
         rules: {
           "no-restricted-imports": restrictedImports({
             patterns: [
               sourceValues,
               runnerOnlyInItsTests,
+              lookReference,
               {
                 group: specBrowserModules,
                 message: "A spec module that Node loads imports no browser module.",
@@ -390,26 +407,35 @@ export default defineConfig({
         },
       },
       {
-        files: [...specRunnerModules, lintProbe("spec-runner-module")],
+        files: [...specRunnerModules],
         rules: {
           "no-restricted-imports": restrictedImports({ patterns: [sourceValues] }),
         },
       },
       {
-        files: [...specRunnerImporters, lintProbe("spec-runner-importer")],
+        files: [...specRunnerImporters],
         rules: {
           "no-restricted-imports": restrictedImports({}),
         },
       },
       {
-        files: [propertyRunner],
-        rules: { "no-restricted-imports": "off", "no-restricted-properties": "off" },
-      },
-      {
-        files: [...programOpeners, lintProbe("program-opener")],
+        files: [...workspaceProgramOpeners],
         rules: {
           "no-restricted-imports": restrictedImports({ opensPrograms: true }),
         },
+      },
+      {
+        files: [coreProgramOpener],
+        rules: {
+          "no-restricted-imports": restrictedImports({
+            opensPrograms: true,
+            patterns: [runnerOnlyInItsTests],
+          }),
+        },
+      },
+      {
+        files: [propertyRunner],
+        rules: { "no-restricted-imports": "off", "no-restricted-properties": "off" },
       },
       {
         files: ["scripts/**", "packages/*/build.mjs"],

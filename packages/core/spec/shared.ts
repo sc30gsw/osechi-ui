@@ -1,13 +1,14 @@
 import { expect } from "vite-plus/test";
 import { testColours } from "#/spec/fixtures.ts";
-import type {
-  ComponentName,
-  Fixture,
-  FunctionEntry,
-  GapItem,
-  Pinned,
-  Props,
-  Reference,
+import {
+  type ComponentName,
+  type Fixture,
+  type FunctionEntry,
+  type GapItem,
+  linkRoot,
+  type Pinned,
+  type Props,
+  type Reference,
 } from "#/spec/format.ts";
 
 const sharedPromises = [
@@ -45,23 +46,6 @@ export type SharedSuite<R extends Reference> = {
 type Shared = Pick<FunctionEntry, "says" | "fixture" | "assert"> & { readonly pin: Pinned };
 
 const { salmon, olive } = testColours;
-
-function classNames(value: unknown): string[] {
-  if (typeof value === "string") return value.split(" ").filter((name) => name !== "");
-  if (Array.isArray(value)) return value.flatMap(classNames);
-  if (typeof value !== "object" || value === null) return [];
-  return Object.entries(value).flatMap(([name, given]) => (given === true ? [name] : []));
-}
-
-function linkGiven(props: Props): HTMLAnchorElement {
-  const link = document.createElement("a");
-  for (const [name, value] of Object.entries(props)) {
-    if (typeof value === "string" && name !== "class") link.setAttribute(name, value);
-  }
-  link.classList.add(...classNames(props.class));
-  link.href = "#test-link";
-  return link;
-}
 
 function sharedChecks<R extends Reference>({
   component,
@@ -184,7 +168,7 @@ function sharedChecks<R extends Reference>({
     },
     renderRoot: {
       says: "renderRoot is given the root's props, and the root it returns renders with the root's classes",
-      fixture: fixture({ renderRoot: linkGiven }),
+      fixture: fixture({ renderRoot: linkRoot }),
       assert: ({ root, classOf }) => {
         expect(root.localName, "renderRoot").toBe("a");
         expect(root.classList.contains(classOf({ part: "root" })), "renderRoot's root class").toBe(

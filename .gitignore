@@ -6,7 +6,6 @@ docs/verification
 .ADR
 docs/adr
 GLOSSARY.md
-/tests/lint-probes/
 formal/tabs/ControlledTabsModel.tla
 formal/tabs/ControlledTabsModel.cfg
 formal/tabs/RovingListModel.tla

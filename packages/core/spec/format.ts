@@ -1,7 +1,6 @@
 import type { ColorSchemeOptions } from "#/src/color-schemes.ts";
 import type * as Library from "#/src/index.ts";
 import type { ComponentName, GapItem } from "#/spec/gaps.ts";
-import { breakpoints } from "#/spec/look/reference.ts";
 import type { SharedPromise } from "#/spec/shared.ts";
 
 export type { ComponentName, GapItem } from "#/spec/gaps.ts";
@@ -15,6 +14,8 @@ export type OneOf<T, All = T> = T extends unknown
 export type ComponentPath = ComponentName | `${ComponentName}.${string}`;
 
 export type Props = { readonly [name: string]: unknown };
+
+export const linkRoot = Symbol("solix.spec.linkRoot");
 
 export type Scheme = "light" | "dark";
 
@@ -141,6 +142,8 @@ export const lookProperties = {
 } as const satisfies Readonly<Record<string, "colour" | "text">>;
 
 export type LookProperty = keyof typeof lookProperties;
+
+export const breakpoints = { narrow: 414, md: 768, wide: 1024 } as const;
 
 type Breakpoint = keyof typeof breakpoints;
 

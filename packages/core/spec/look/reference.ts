@@ -51,8 +51,6 @@ export const statuses = {
   hoveredOpacity: "0.7",
 } as const;
 
-export const breakpoints = { narrow: 414, md: 768, wide: 1024 } as const;
-
 export const functionalReference = {
   defaultGradient: { from: "#228be6", to: "#15aabf", deg: "45deg" },
 } as const;

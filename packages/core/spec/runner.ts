@@ -1,4 +1,4 @@
-import { createComponent, type JSX, render } from "@solidjs/web";
+import { createComponent, type JSX, render, spread } from "@solidjs/web";
 import axe from "axe-core";
 import { createStore, flush, merge } from "solid-js";
 import { describe, test } from "vite-plus/test";
@@ -9,6 +9,7 @@ import { sameColour } from "#/spec/computed.ts";
 import {
   type Address,
   type Attribute,
+  breakpoints,
   type ComponentPath,
   describeLook,
   type Fixture,
@@ -16,6 +17,7 @@ import {
   type FunctionSpec,
   givenProps,
   held,
+  linkRoot,
   LookDiffers,
   type LookEntry,
   type LookFixture,
@@ -30,7 +32,6 @@ import {
   SpecError,
   type State,
 } from "#/spec/format.ts";
-import { breakpoints } from "#/spec/look/reference.ts";
 import type { Named } from "#/spec/registry.ts";
 import { wcag2AAndAATags } from "../../../tests/support/browser-gates.ts";
 import {
@@ -130,12 +131,25 @@ export const specTest = test.extend<{ scope: Scope }>({
     async ({ task }, use) => {
       const gate = openSolidDiagnosticsGate({ exclusive: true });
       const cleanups: Cleanup[] = [];
-      await use({ defer: (cleanup) => void cleanups.push(cleanup) });
-      await runCleanups(task.name, cleanups, gate.finishDescribed);
+      try {
+        await use({ defer: (cleanup) => void cleanups.push(cleanup) });
+      } finally {
+        await runCleanups(task.name, cleanups, gate.finishDescribed);
+      }
     },
     { auto: true },
   ],
 });
+
+function renderLinkRoot(props: Props): HTMLAnchorElement {
+  const link = document.createElement("a");
+  spread(link, [props, { href: "#test-link" }]);
+  return link;
+}
+
+export function resolveProps(props: Props): Props {
+  return props.renderRoot === linkRoot ? { ...props, renderRoot: renderLinkRoot } : props;
+}
 
 function exportAt(path: ComponentPath): Component {
   const [name, ...members] = path.split(".");
@@ -160,7 +174,7 @@ function resolve(node: Node<ComponentPath> | Fixture | LookFixture): Resolved {
   return {
     path: node.component,
     component: exportAt(node.component),
-    props: givenProps(node),
+    props: resolveProps(givenProps(node)),
     ...(children === undefined
       ? {}
       : { children: typeof children === "string" ? children : children.map(resolve) }),

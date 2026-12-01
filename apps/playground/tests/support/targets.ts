@@ -42,10 +42,12 @@ export function readTarget(request: TargetRead): string {
     const labels: unknown = Reflect.get(element, "labels");
     return labels instanceof NodeList ? [...labels].filter((node) => node instanceof Element) : [];
   };
-  const contentOf = (node: Node): string => {
-    if (node instanceof Element && node.getAttribute("aria-hidden") === "true") return "";
+  const isHidden = (node: Node) =>
+    node instanceof Element && node.getAttribute("aria-hidden") === "true";
+  const contentOf = (node: Node, withHidden = false, leftOut?: Element): string => {
+    if (node === leftOut || (!withHidden && isHidden(node))) return "";
     if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? "";
-    return [...node.childNodes].map(contentOf).join("");
+    return [...node.childNodes].map((child) => contentOf(child, withHidden, leftOut)).join("");
   };
   const nameOf = (element: Element): string => {
     const labelledBy = element.getAttribute("aria-labelledby");
@@ -57,18 +59,23 @@ export function readTarget(request: TargetRead): string {
         labelledBy
           .trim()
           .split(/\s+/)
-          .map((id) => byId(id)?.textContent ?? "")
+          .map((id) => {
+            const referenced = byId(id);
+            return referenced === null ? "" : contentOf(referenced, isHidden(referenced));
+          })
           .join(" "),
       );
     }
     const label = normalized(element.getAttribute("aria-label"));
     if (label) return label;
     const labels = labelsOf(element);
-    if (labels.length > 0) return normalized(labels.map((each) => each.textContent).join(" "));
+    if (labels.length > 0)
+      return normalized(labels.map((each) => contentOf(each, false, element)).join(" "));
     return namedByContent.includes(roleOf(element) ?? "") ? normalized(contentOf(element)) : "";
   };
   const shown = (element: Element) =>
-    typeof element.checkVisibility === "function" ? element.checkVisibility() : true;
+    element.closest('[aria-hidden="true"]') === null &&
+    (typeof element.checkVisibility === "function" ? element.checkVisibility() : true);
   const everyElement = (root: Document | ShadowRoot): Element[] =>
     [...root.querySelectorAll("*")].flatMap((element) =>
       element.shadowRoot ? [element, ...everyElement(element.shadowRoot)] : [element],

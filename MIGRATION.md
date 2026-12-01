@@ -31,6 +31,7 @@ A ported test leaves the old runner in the same change. The repository allows no
 | apps/playground/tests/primitives-hydration.test.ts | all | todo | - | - | - |
 | apps/playground/tests/style-nonce.test.ts | all | todo | - | - | Opens a page with scripts off in some cases, which `web()` cannot; those cases stay |
 | apps/playground/tests/tabs-protocol.test.ts | all | todo | - | - | Generated sequences with fast-check, which have no e2e counterpart yet |
+| apps/playground/tests/targets.test.ts | all | stays | - | - | It holds the e2e resolver to Playwright's own accessible names, so it needs Playwright itself |
 | apps/playground/tests/tabs.model.test.ts | all | todo | - | - | Replays the state graph of the Tabs models step by step, which has no e2e counterpart yet |
 | apps/playground/tests/tabs.test.ts | all | todo | - | - | Opens a page with scripts off in some cases, which `web()` cannot; those cases stay |
 | apps/playground/tests/text-input.test.ts | "has the library's border, height, background and text colour"; "a consumer's plain class beats the library's background, and the height stays the library's"; "shows the error border only after the user has committed an invalid value"; "takes the primary border while it has keyboard focus"; "looks disabled and cannot be typed in when disabled" | ported | apps/playground/tests/text-input.e2e.ts | 7 | The commit test splits into three, one per outcome. Defect check: `:user-invalid` given the border token, both suites fail |
@@ -45,7 +46,7 @@ A ported test leaves the old runner in the same change. The repository allows no
 | apps/storybook/tests/storybook-interface.test.ts | all | todo | - | - | Serves another app, so it needs an e2e config of its own |
 | apps/stylex-consumer/tests/stylex-consumer.test.ts | all | todo | - | - | Serves another app, so it needs an e2e config of its own |
 
-30 rows: 1 ported, 11 stays, 18 todo.
+31 rows: 1 ported, 12 stays, 18 todo.
 
 ## Shared helpers
 

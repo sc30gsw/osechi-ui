@@ -65,6 +65,11 @@ export const migrationRows: readonly MigrationRow[] = [
     note: "Generated sequences with fast-check, which have no e2e counterpart yet",
   },
   {
+    source: "apps/playground/tests/targets.test.ts",
+    status: "stays",
+    note: "It holds the e2e resolver to Playwright's own accessible names, so it needs Playwright itself",
+  },
+  {
     source: "apps/playground/tests/tabs.model.test.ts",
     status: "todo",
     note: "Replays the state graph of the Tabs models step by step, which has no e2e counterpart yet",

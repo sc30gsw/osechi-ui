@@ -8,6 +8,8 @@ docs/adr
 GLOSSARY.md
 formal/tabs/ControlledTabsModel.tla
 formal/tabs/ControlledTabsModel.cfg
+formal/tabs/DriveClickModel.tla
+formal/tabs/DriveClickModel.cfg
 formal/tabs/RovingListModel.tla
 formal/tabs/RovingListModel.cfg
 formal/tabs/StepOverModel.tla

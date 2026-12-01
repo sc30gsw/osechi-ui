@@ -19,7 +19,10 @@ import {
   type NamedRovingList,
   type NamedSelection,
   namedLists,
+  pressKey,
+  tabList,
   tabNames,
+  vertical,
 } from "#/tests/support/tabs.ts";
 import { type Key, keys } from "#/tests/support/formal.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
@@ -28,11 +31,14 @@ const url = inject("playgroundUrl");
 const generatedRuns = 15;
 const longestSequence = 12;
 const generatedSequencesTimeout = 55_000;
+const runsAsThePageMoves = 8;
+const longestSequenceAsThePageMoves = 8;
+const keyRuns = 12;
 const scrollAwayFromThePointer = 200;
 const notATab = "a tab the list does not have";
 const unrenderedList = "<main><p>no list of tabs yet</p></main>";
 const failsWithin = 5_000;
-type Model = NamedSelection & { list: NamedRovingList };
+type Model = NamedSelection & { list: NamedRovingList; missed?: true };
 type Real = { page: Page; readyAt: number };
 
 function become(model: Model, next: NamedSelection): void {
@@ -75,7 +81,8 @@ async function expectAgreement(model: Model, { page, readyAt }: Real): Promise<v
 }
 
 abstract class Step implements fc.AsyncCommand<Model, Real> {
-  abstract check(model: Model): boolean;
+  abstract fits(model: Model): boolean;
+  check = (model: Model) => model.missed === undefined && this.fits(model);
   abstract act(model: Model, real: Real): Promise<void>;
   abstract toString(): string;
   async run(model: Model, real: Real): Promise<void> {
@@ -91,7 +98,7 @@ class ClickTab extends Step {
     this.position = position;
   }
   index = ({ list }: Model) => this.position % list.names.length;
-  check = (model: Model) => !model.list.list.disabled.has(this.index(model));
+  fits = (model: Model) => !model.list.list.disabled.has(this.index(model));
   async act(model: Model, { page }: Real) {
     const name = model.list.names[this.index(model)];
     await clickTab(page, model.list.name, name);
@@ -106,20 +113,58 @@ class PressKey extends Step {
     super();
     this.key = key;
   }
-  check = (model: Model) => model.focused !== null;
+  fits = (model: Model) => model.focused !== null;
   async act(model: Model, { page }: Real) {
-    await page.keyboard.press(this.key);
+    await pressKey(page, this.key);
     become(model, afterKeyByName(model.list, model, this.key));
   }
   toString = () => `press ${this.key}`;
 }
 
+const movesAt = ["mousemove", "mousedown", "mouseup"] as const;
+type MoveUnderThePointer = { at: (typeof movesAt)[number]; by: number };
+
+class ClickTabAsThePageMoves extends ClickTab {
+  readonly move: MoveUnderThePointer;
+  constructor(position: number, move: MoveUnderThePointer) {
+    super(position);
+    this.move = move;
+  }
+  override async run(model: Model, real: Real) {
+    const { page } = real;
+    const moving = await page.evaluateHandle(({ at, by }) => {
+      const moveThePage = () => window.scrollBy({ top: by, behavior: "instant" });
+      window.addEventListener(at, moveThePage, { capture: true, once: true });
+      return { stop: () => window.removeEventListener(at, moveThePage, true) };
+    }, this.move);
+    const missed = await this.act(model, real).then(
+      () => undefined,
+      (error: unknown) => error,
+    );
+    await moving.evaluate(({ stop }) => stop());
+    await moving.dispose();
+    if (missed === undefined) {
+      await expectAgreement(model, real);
+      return;
+    }
+    const said = missed instanceof Error ? missed.message : "";
+    if (this.move.by === 0 || !said.includes(clickMissedItsTab)) throw missed;
+    model.missed = true;
+  }
+  override toString = () =>
+    `click the enabled tab at position ${this.position}, counted round the list, as the page moves by ${this.move.by} px at ${this.move.at}`;
+}
+
 const { notes, files } = tabNames.optional;
 
-function theOptionalList(): NamedRovingList {
-  const list = namedLists.find(({ name }) => name === optional);
-  if (!list) throw new Error(`${optional}: the playground describes no list of tabs so.`);
+function theList(name: string): NamedRovingList {
+  const list = namedLists.find((each) => each.name === name);
+  if (!list) throw new Error(`${name}: the playground describes no list of tabs so.`);
   return list;
+}
+
+function theOptionalList(): NamedRovingList {
+  return theList(optional);
 }
 
 function atTheStartOf(list: NamedRovingList): Model {
@@ -134,6 +179,84 @@ const steps = [
   fc.nat({ max: 11 }).map((position) => new ClickTab(position)),
   fc.constantFrom(...keys).map((key) => new PressKey(key)),
 ];
+
+const stepsAsThePageMoves = [
+  ...steps,
+  fc
+    .tuple(
+      fc.nat({ max: 11 }),
+      fc.record({ at: fc.constantFrom(...movesAt), by: fc.integer({ min: -120, max: 120 }) }),
+    )
+    .map(([position, move]) => new ClickTabAsThePageMoves(position, move)),
+];
+
+function everyClickReachesItsTabOrSaysSoOn(page: Page) {
+  return fc.asyncProperty(
+    fc.constantFrom(...namedLists),
+    fc.commands(stepsAsThePageMoves, { maxCommands: longestSequenceAsThePageMoves }),
+    async (list, sequence) => {
+      await opened(page, url, "hydrated");
+      const real = { page, readyAt: performance.now() };
+      await fc.asyncModelRun(() => ({ model: atTheStartOf(list), real }), sequence);
+    },
+  );
+}
+
+const positions = ["top", "middle", "bottom"] as const;
+type Position = (typeof positions)[number];
+type KeyCase = { list: NamedRovingList; key: Key; at: Position };
+const settleWindow = 400;
+
+async function placed(page: Page, { list, at }: KeyCase): Promise<void> {
+  await tabList(page, list.name)
+    .locator('[role="tab"][tabindex="0"]')
+    .evaluate((tab) => {
+      if (tab instanceof HTMLElement) tab.focus({ preventScroll: true });
+    });
+  await page.evaluate((at) => {
+    const box = document.scrollingElement ?? document.documentElement;
+    const bottom = box.scrollHeight - box.clientHeight;
+    const top = at === "top" ? 0 : at === "bottom" ? bottom : Math.round(bottom / 2);
+    window.scrollTo({ top, behavior: "instant" });
+  }, at);
+}
+
+function scrollsSeenWithin(page: Page, milliseconds: number) {
+  return page.evaluate(
+    (milliseconds) =>
+      new Promise<{ from: number; seen: number[] }>((resolve) => {
+        const from = window.scrollY;
+        const seen: number[] = [];
+        const note = () => seen.push(window.scrollY);
+        window.addEventListener("scroll", note, true);
+        setTimeout(() => {
+          window.removeEventListener("scroll", note, true);
+          resolve({ from, seen: [...seen, window.scrollY] });
+        }, milliseconds);
+      }),
+    milliseconds,
+  );
+}
+
+const keyCases = fc.record({
+  list: fc.constantFrom(...namedLists),
+  key: fc.constantFrom(...keys),
+  at: fc.constantFrom(...positions),
+});
+
+function theKeysScrollHasEndedWhenItsStepReturnsOn(page: Page) {
+  return fc.asyncProperty(keyCases, async (keyCase) => {
+    await placed(page, keyCase);
+
+    await pressKey(page, keyCase.key);
+
+    const { from, seen } = await scrollsSeenWithin(page, settleWindow);
+    expect(
+      seen.filter((scrollY) => scrollY !== from),
+      `after ${keyCase.key} in ${keyCase.list.name} at the ${keyCase.at} of the page, the page went on scrolling from ${from}`,
+    ).toEqual([]);
+  });
+}
 
 function everySequenceAgreesOn(page: Page) {
   return fc.asyncProperty(
@@ -193,6 +316,44 @@ inEveryEngine((browser) => {
       const page = await browser().newPage();
 
       await assertProperty(context, everySequenceAgreesOn(page), { numRuns: generatedRuns });
+
+      await page.close();
+    },
+  );
+
+  test(
+    "for generated sequences of clicks and keys in which the page moves under the pointer at a generated moment of a click, each click either reaches its tab, and the page then agrees with the model, or fails by saying that it did not reach its tab, and a click with no move always reaches it",
+    { timeout: generatedSequencesTimeout },
+    async (context) => {
+      const page = await browser().newPage();
+
+      await assertProperty(context, everyClickReachesItsTabOrSaysSoOn(page), {
+        numRuns: runsAsThePageMoves,
+      });
+
+      await page.close();
+    },
+  );
+
+  test(
+    "for a generated list, key and place on the page, the drive's key step returns only once the scroll that the key started, as the browser's default action of a key the list leaves to the page, has ended, so nothing moves under the next click; an instant scroll just before the key, whose scrollend an engine may deliver only once the key's scroll has begun, does not end the wait, and a key that scrolls nothing makes it wait for nothing",
+    { timeout: generatedSequencesTimeout },
+    async (context) => {
+      const page = await browser().newPage();
+      await opened(page, url, "hydrated");
+      const [optionalList, verticalList] = [theList(optional), theList(vertical)];
+
+      await assertProperty(context, theKeysScrollHasEndedWhenItsStepReturnsOn(page), {
+        numRuns: keyRuns,
+        examples: [
+          [{ list: optionalList, key: "ArrowUp", at: "middle" }],
+          [{ list: optionalList, key: "ArrowUp", at: "bottom" }],
+          [{ list: optionalList, key: "ArrowDown", at: "top" }],
+          [{ list: verticalList, key: "ArrowLeft", at: "middle" }],
+          [{ list: verticalList, key: "ArrowDown", at: "middle" }],
+          [{ list: optionalList, key: "End", at: "middle" }],
+        ],
+      });
 
       await page.close();
     },

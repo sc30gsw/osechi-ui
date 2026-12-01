@@ -10,6 +10,7 @@ import {
   indexIn,
   indexOrNoneIn,
   initialStateWhere,
+  type Key,
   keys,
   named,
   parseAction,
@@ -24,6 +25,7 @@ import {
 } from "#/tests/support/formal.ts";
 import {
   clickTab,
+  pressKey,
   type ControlledSetup,
   controlled,
   controlledSetupOf,
@@ -55,7 +57,7 @@ function tabIn(parameters: readonly TlaValue[]): number {
   return index;
 }
 
-function keyIn(parameters: readonly TlaValue[]): string {
+function keyIn(parameters: readonly TlaValue[]): Key {
   const [key] = parameters;
   const found = keys.find((each) => each === key);
   if (found === undefined) throw new Error(`${JSON.stringify(parameters)} names no key.`);
@@ -113,7 +115,7 @@ function clickIn(list: string, names: string[]) {
   return (page: Page, parameters: TlaValue[]) => clickTab(page, list, names[tabIn(parameters)]);
 }
 
-const press = (page: Page, parameters: TlaValue[]) => page.keyboard.press(keyIn(parameters));
+const press = (page: Page, parameters: TlaValue[]) => pressKey(page, keyIn(parameters));
 
 function keyLabels(focused: number | null): string[] {
   return focused === null ? [] : keys.map((key) => actionLabel("press", [key]));

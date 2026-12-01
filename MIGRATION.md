@@ -4,7 +4,7 @@ Source: Playwright driven directly from Vitest, `apps/playground/tests/**/*.test
 e2e: `e2e.config.ts`, tests `apps/playground/tests/**/*.e2e.ts`
 Start dependencies: none; `vp run test:e2e` builds the packages, and each target's `app.command` starts the built playground with `node dist/server/node.js` on a free port
 Run old: `vp test <file>`
-Run new: `vp run test:e2e`, or `NODE_ENV=production vp run -r build` and then `E2E_TELEMETRY_DISABLED=1 npx e2e run <file>`
+Run new: `vp run test:e2e`, or `vp run build:packages` and then `vp run e2e run <file>`
 Harness: done, smoke `apps/playground/tests/text-input.e2e.ts` on chromium, firefox and webkit
 Defect check: on
 
@@ -56,7 +56,7 @@ In all, 111 source tests and 395 assertions. 5 tests are ported, 1 stays and 105
 - `locator.evaluate()` is "Planned". Computed styles are read with `browser.evaluate` on an `aria-label` selector that must match one element, beside the role query the test acts on.
 - e2e saves a screenshot of every failed test under `.e2e/results/<test>/attempt-<n>/screenshots`, and no option turns it off ("Failure screenshots are always captured when the engine can"). The old runner's rule is that nothing saves a screenshot of a failed test. Here `.e2e` is ignored by git and no workflow uploads it.
 - When a test fails, e2e's capture of the failed screen adds a stylesheet that the playground's policy refuses, so the trace's App log shows `Refused to apply a stylesheet` at the failing step. It is e2e's, not the app's. The console recorder does hear the app's own refusals: with the nonce taken off `LibraryStyle`, every test fails on its console check.
-- e2e sends anonymous telemetry unless `E2E_TELEMETRY_DISABLED=1` is set. `vp run test:e2e` sets it; a bare `npx e2e` does not.
+- e2e sends anonymous telemetry unless `E2E_TELEMETRY_DISABLED=1` is set, which the root `e2e` script does: run it as `vp run e2e <command>`.
 - color-scheme's storage-event test opens a second page in the same context. e2e's `browser.newTab()` covers that; it has not been tried yet.
 - Generated sequences with fast-check (tabs-protocol, modal-protocol) have no e2e counterpart and have not been tried.
 

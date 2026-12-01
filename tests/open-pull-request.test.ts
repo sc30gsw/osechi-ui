@@ -170,7 +170,7 @@ const ownersRules = [
     part: "What this skill does not cover",
     names: [
       "before the first poll, declare its mode in that first reply",
-      "when GitHub reports the branch `behind` it and the merge has no conflict: make a merge commit through the commit hook (when committing as Claude Code, end its message with the `Claude-Session:` and `Co-Authored-By:` lines in one last paragraph)",
+      "when GitHub reports the branch `behind` it and the merge has no conflict: make a merge commit through the commit-msg hook (no `--no-verify`; when committing as Claude Code, end its message with the `Claude-Session:` and `Co-Authored-By:` lines in one last paragraph)",
       "run the text check of step 7 with `--file` before you push it, push it, and give the CI verdict on that head",
       "Never rebase.",
       "Resolve a conflict with a merge too. That merge adds a review round",

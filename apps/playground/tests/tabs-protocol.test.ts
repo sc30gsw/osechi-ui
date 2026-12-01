@@ -202,7 +202,7 @@ function everyClickReachesItsTabOrSaysSoOn(page: Page) {
   );
 }
 
-const positions = ["top", "middle", "bottom"] as const;
+const positions = ["top", "middle", "bottom", "theList"] as const;
 type Position = (typeof positions)[number];
 type KeyCase = { list: NamedRovingList; key: Key; at: Position };
 const settleWindow = 400;
@@ -216,7 +216,10 @@ async function placed(page: Page, { list, at }: KeyCase): Promise<void> {
   await page.evaluate((at) => {
     const box = document.scrollingElement ?? document.documentElement;
     const bottom = box.scrollHeight - box.clientHeight;
-    const top = at === "top" ? 0 : at === "bottom" ? bottom : Math.round(bottom / 2);
+    const focused = document.activeElement?.getBoundingClientRect();
+    const onTheList =
+      focused === undefined ? 0 : window.scrollY + focused.top - box.clientHeight / 2;
+    const top = { top: 0, middle: Math.round(bottom / 2), bottom, theList: onTheList }[at];
     window.scrollTo({ top, behavior: "instant" });
   }, at);
 }
@@ -336,7 +339,7 @@ inEveryEngine((browser) => {
   );
 
   test(
-    "for a generated list, key and place on the page, the drive's key step returns only once the scroll that the key started, as the browser's default action of a key the list leaves to the page, has ended, so nothing moves under the next click; an instant scroll just before the key, whose scrollend an engine may deliver only once the key's scroll has begun, does not end the wait, and a key that scrolls nothing makes it wait for nothing",
+    "for a generated list, key and place on the page, the list itself in view or not, the drive's key step returns only once the scroll that the key started, as the browser's default action of a key the list leaves to the page, has ended, so nothing moves under the next click; an instant scroll just before the key, whose scrollend an engine may deliver only once the key's scroll has begun, does not end the wait, and a key that scrolls nothing makes it wait for nothing",
     { timeout: generatedSequencesTimeout },
     async (context) => {
       const page = await browser().newPage();
@@ -350,7 +353,7 @@ inEveryEngine((browser) => {
           [{ list: optionalList, key: "ArrowUp", at: "bottom" }],
           [{ list: optionalList, key: "ArrowDown", at: "top" }],
           [{ list: verticalList, key: "ArrowLeft", at: "middle" }],
-          [{ list: verticalList, key: "ArrowDown", at: "middle" }],
+          [{ list: verticalList, key: "ArrowDown", at: "theList" }],
           [{ list: optionalList, key: "End", at: "middle" }],
         ],
       });

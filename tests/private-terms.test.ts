@@ -71,9 +71,11 @@ test("the commit-msg hook rejects a term anywhere above the scissors line, comme
     ["feat: add a thing", scissors, "- zorblax in the diff"].join("\n"),
   );
 
-  expect(run("sh", [commitMessageHook, inBody], madeUpTerm).status).toBe(1);
-  expect(run("sh", [commitMessageHook, onHashLine], madeUpTerm).status).toBe(1);
-  expect(run("sh", [commitMessageHook, belowScissors], madeUpTerm).status).toBe(0);
+  const { repository, hook } = repositoryCommittingThroughTheHook();
+
+  expect(run("sh", [hook, inBody], madeUpTerm, repository).status).toBe(1);
+  expect(run("sh", [hook, onHashLine], madeUpTerm, repository).status).toBe(1);
+  expect(run("sh", [hook, belowScissors], madeUpTerm, repository).status).toBe(0);
 });
 
 test("commit-msg is the only git hook", () => {
@@ -84,6 +86,7 @@ test("commit-msg is the only git hook", () => {
 
 function repositoryCommittingThroughTheHook(): {
   repository: string;
+  hook: string;
   commit: (message: string, expectedStatus?: number) => string;
 } {
   const repository = temporaryDirectory();
@@ -97,6 +100,7 @@ function repositoryCommittingThroughTheHook(): {
   chmodSync(hook, 0o755);
   return {
     repository,
+    hook,
     commit: (message, expectedStatus = 0) =>
       gitInScratchRepository(
         repository,
@@ -115,6 +119,26 @@ test("a commit through commit-msg in a scratch repository is refused for a term 
   expect(gitInScratchRepository(repository, ["log", "--format=%s"]).trim()).toBe(
     "feat: built plainly",
   );
+});
+
+test("a commit through commit-msg in a scratch repository is refused for a term in a staged file or a file name, and made when neither names one", () => {
+  vi.stubEnv("SOLIX_PRIVATE_TERMS", madeUpTerm);
+  const { repository, commit } = repositoryCommittingThroughTheHook();
+  const git = (...args: string[]) => gitInScratchRepository(repository, args);
+  const refusedWith = (file: string, content: string) => {
+    writeFileSync(join(repository, file), content);
+    git("add", file);
+    commit(`feat: add ${file.replace(madeUpTerm, "a page")}`, 1);
+    git("rm", "-q", "--cached", file);
+    rmSync(join(repository, file));
+  };
+
+  refusedWith("notes.txt", "made like zorblax\n");
+  refusedWith("zorblax.md", "plain\n");
+  writeFileSync(join(repository, "plain.txt"), "plain\n");
+  git("add", "plain.txt");
+  commit("feat: add plain.txt");
+  expect(git("log", "--format=%s").trim()).toBe("feat: add plain.txt");
 });
 
 test("a repository scan reads what is staged, file names and commit messages, and masks the term", () => {

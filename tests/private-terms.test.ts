@@ -87,7 +87,7 @@ test("commit-msg is the only git hook", () => {
 function repositoryCommittingThroughTheHook(): {
   repository: string;
   hook: string;
-  commit: (message: string, expectedStatus?: number) => string;
+  commit: (message: string, expectedStatus?: number, options?: string[]) => string;
 } {
   const repository = temporaryDirectory();
   gitInScratchRepository(repository, ["init", "-q"]);
@@ -101,10 +101,19 @@ function repositoryCommittingThroughTheHook(): {
   return {
     repository,
     hook,
-    commit: (message, expectedStatus = 0) =>
+    commit: (message, expectedStatus = 0, options = []) =>
       gitInScratchRepository(
         repository,
-        ["-c", `core.hooksPath=${hooks}`, "commit", "-q", "--allow-empty", "-m", message],
+        [
+          "-c",
+          `core.hooksPath=${hooks}`,
+          "commit",
+          "-q",
+          "--allow-empty",
+          ...options,
+          "-m",
+          message,
+        ],
         expectedStatus,
       ),
   };
@@ -139,6 +148,26 @@ test("a commit through commit-msg in a scratch repository is refused for a term 
   git("add", "plain.txt");
   commit("feat: add plain.txt");
   expect(git("log", "--format=%s").trim()).toBe("feat: add plain.txt");
+});
+
+test("commit-msg runs the check once, so without the variable it says it skipped once", () => {
+  const { repository, hook } = repositoryCommittingThroughTheHook();
+
+  const result = run("sh", [hook, textFile("feat: add a thing")], undefined, repository);
+
+  expect(result.status).toBe(0);
+  expect(result.stderr.split("SOLIX_PRIVATE_TERMS is not set")).toHaveLength(2);
+});
+
+test("an amend through commit-msg that takes a term out of the last message is made, since the hook reads no earlier message", () => {
+  vi.stubEnv("SOLIX_PRIVATE_TERMS", madeUpTerm);
+  const { repository, commit } = repositoryCommittingThroughTheHook();
+  gitInScratchRepository(repository, ["commit", "-q", "--allow-empty", "-m", "feat: like zorblax"]);
+
+  commit("feat: built plainly", 0, ["--amend"]);
+  expect(gitInScratchRepository(repository, ["log", "--format=%s"]).trim()).toBe(
+    "feat: built plainly",
+  );
 });
 
 test("a repository scan reads what is staged, file names and commit messages, and masks the term", () => {

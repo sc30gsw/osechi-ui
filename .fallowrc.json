@@ -10,6 +10,7 @@
     "scripts/check-private-terms.mjs",
     "scripts/refuse-kill-by-name.mjs",
     "scripts/copy-kit-skills.ts",
+    "scripts/spec-ledger.ts",
     "scripts/chart-model.ts",
     "formal/tabs/controlled-tabs.chart.ts",
     "formal/tabs/controlled-tabs.model.ts",

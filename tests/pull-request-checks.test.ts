@@ -919,6 +919,7 @@ describe("a fix carries its test", () => {
     ["docs: fix a typo", ["README.md"], false],
     ['Revert "fix: a"', ["src/a.ts"], false],
     ["fix(tests): a", ["scripts/expected-values.ts"], false],
+    ["fix(spec): a", ["packages/core/spec/Button.ts"], false],
     [
       "fix(tabs): a",
       ["packages/core/src/TabsTab.tsx", "apps/playground/tests/support/tabs.ts"],

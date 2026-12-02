@@ -34,7 +34,7 @@ The copied snippet drops a prop, writes text JSX collapses, or orders a style ob
 | `apps/configurator/src/controls.tsx`: `ControlOf` | Each control is a native element named after its prop by a label or a legend; the radios of a group share a `name`. |
 | `apps/configurator/src/code-view.tsx`, `apps/configurator/src/groups.ts`, `apps/configurator/src/scenes.ts`, `apps/configurator/src/spec.ts` and `apps/configurator/src/index.ts` | The code view, the groups of shared props, the scene of each component and the types. |
 | `apps/configurator/scenes` | One module per scene, named for the export, whose `Demo` spreads its props once. |
-| `scripts/configurator-scenes.ts`: `sceneTextOf`, `scenesIn`, `tokensOf` | The generator cuts each scene at its spread and refuses one that spreads its props other than once or reads them elsewhere. |
+| `scripts/configurator-scenes.ts`: `sceneTextOf`, `scenesIn`, `sceneFilesIn` | The generator cuts each scene at its spread and refuses one that spreads its props other than once or reads them elsewhere. |
 | `scripts/story-controls.ts`: `specsOfEachComponent`, `storyControls` | `virtual:story-controls` serves `specOf`, `sceneOf`, `exportNameOf` and `configuredComponents` from the same read as the argTypes. |
 | `scripts/component-props.ts`: `componentsIn` | Each prop carries its literals, what else it takes, whether it is shared, its token scale and its colour facts. |
 | `apps/configurator/tests` | The checks: the printer and kinds on Node, the block in each engine, the round trip in Chromium and on the server, the scenes and the imports. |
@@ -42,7 +42,7 @@ The copied snippet drops a prop, writes text JSX collapses, or orders a style ob
 | `tests/support` | The property runner, the build before every run and the Solid diagnostics gate. |
 | `solid-js`, `@solidjs/web`, `@solidjs/vite-plugin`, `fast-check`, `axe-core` and `playwright` in the catalog in `pnpm-workspace.yaml` | At the versions the catalog pins. |
 
-Last confirmed against commit `8294d06`. Run `git diff 8294d06 -- apps/configurator/src apps/configurator/scenes scripts/configurator-scenes.ts scripts/story-controls.ts scripts/component-props.ts apps/configurator/tests vite.config.ts tests/support pnpm-workspace.yaml`. If it shows changes to the covered code, read them against the table before you trust a pass. Move the commit forward only after you have confirmed that the table and the checks still describe the code at the new commit.
+Last confirmed against commit `a6fe1a5`. Run `git diff a6fe1a5 -- apps/configurator/src apps/configurator/scenes scripts/configurator-scenes.ts scripts/story-controls.ts scripts/component-props.ts apps/configurator/tests vite.config.ts tests/support pnpm-workspace.yaml`. If it shows changes to the covered code, read them against the table before you trust a pass. Move the commit forward only after you have confirmed that the table and the checks still describe the code at the new commit.
 
 ## Run it
 

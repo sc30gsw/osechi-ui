@@ -33,7 +33,7 @@ async function compiled(name: string, code: string): Promise<Component> {
   const fromTheRoot = `${packageDirectory}/${file}`;
   await commands.writeFile(fromTheRoot, code);
   written.push(fromTheRoot);
-  const module: { Demo?: Component } = await import(/* @vite-ignore */ `../${file}`);
+  const module: { Demo?: Component } = await import(`../${file}`);
   if (module.Demo === undefined) throw new Error(`${file} exports no Demo:\n${code}`);
   return module.Demo;
 }

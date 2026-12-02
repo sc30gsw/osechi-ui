@@ -26,7 +26,7 @@ async function compiled(name: string, code: string): Promise<Component> {
   count += 1;
   const file = join(directory, `server-${name}-${count}.tsx`);
   writeFileSync(file, code);
-  const module: { Demo?: Component } = await import(/* @vite-ignore */ file);
+  const module: { Demo?: Component } = await import(file);
   if (module.Demo === undefined) throw new Error(`${file} exports no Demo:\n${code}`);
   return module.Demo;
 }

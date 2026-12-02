@@ -511,6 +511,34 @@ test("every check skill says which commit it was last confirmed against", () => 
   expect(violations).toEqual([]);
 });
 
+const diffSince = /Run `git diff ([0-9a-f]{7,40}) -- /;
+
+function diffFromAnotherCommit(name: string, text: string): string[] {
+  const confirmed = confirmedCommit.exec(text)?.[1];
+  const since = diffSince.exec(text)?.[1];
+  return confirmed === undefined || since === undefined || since === confirmed
+    ? []
+    : [
+        `.agents/skills/${name}/SKILL.md: it was last confirmed against ${confirmed}, but its git diff line starts from ${since}. Start the diff from ${confirmed}, so it shows what changed since the confirmation.`,
+      ];
+}
+
+test("every check skill's git diff line starts from the commit it was last confirmed against", () => {
+  expect(
+    checkSkillNames.flatMap((name) =>
+      diffFromAnotherCommit(name, readFileSync(join(skillsDirectory, name, "SKILL.md"), "utf8")),
+    ),
+  ).toEqual([]);
+});
+
+test("the git diff rule refuses a diff from another commit and allows one from the confirmed commit", () => {
+  const confirmedAt = (since: string) =>
+    `Last confirmed against commit \`4010bb6\`. Run \`git diff ${since} -- apps/storybook/src\`.`;
+
+  expect(diffFromAnotherCommit("verify-x", confirmedAt("419e3d6"))).toHaveLength(1);
+  expect(diffFromAnotherCommit("verify-x", confirmedAt("4010bb6"))).toEqual([]);
+});
+
 const runsAProperty = /\bassertProperty\(/;
 const leadingDotSlash = /^\.\//;
 const testOrStory = /\.(?:test|stories)\.(?:ts|tsx|mts)$/;

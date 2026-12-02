@@ -30,6 +30,7 @@ import { seedVariable } from "#/tests/support/property-seed.ts";
 import { isModelFile, modelFilePatterns } from "#/scripts/formal-verification.ts";
 import {
   buildOutputs,
+  confirmationOf,
   confirmedCommit,
   coveredCodeHeader,
   coversPath,
@@ -511,15 +512,14 @@ test("every check skill says which commit it was last confirmed against", () => 
   expect(violations).toEqual([]);
 });
 
-const diffSince = /Run `git diff ([0-9a-f]{7,40}) -- /;
-
 function diffFromAnotherCommit(name: string, text: string): string[] {
-  const confirmed = confirmedCommit.exec(text)?.[1];
-  const since = diffSince.exec(text)?.[1];
-  return confirmed === undefined || since === undefined || since === confirmed
+  const confirmation = confirmationOf(name, text);
+  if (confirmation === undefined) return [];
+  const { commit, diffCommit } = confirmation;
+  return diffCommit === undefined || diffCommit === commit
     ? []
     : [
-        `.agents/skills/${name}/SKILL.md: it was last confirmed against ${confirmed}, but its git diff line starts from ${since}. Start the diff from ${confirmed}, so it shows what changed since the confirmation.`,
+        `.agents/skills/${name}/SKILL.md: it was last confirmed against ${commit}, but its git diff line starts from ${diffCommit}. Start the diff from ${commit}, so it shows what changed since the confirmation.`,
       ];
 }
 

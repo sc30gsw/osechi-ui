@@ -1,4 +1,3 @@
-import { enginesToVerify } from "#/scripts/browser-engines.mjs";
 import { e2eSelectionOf } from "#/tests/support/e2e-listing.ts";
 import { seedVariable } from "#/tests/support/property-seed.ts";
 
@@ -105,7 +104,7 @@ function selectionOf(
 ): Selection {
   const { written } = command;
   if (command.runner === "e2e") {
-    const selection = e2eSelectionOf(command.args, enginesToVerify());
+    const selection = e2eSelectionOf(command.args);
     return "why" in selection ? { problem: `${runs}, ${selection.why}` } : selection;
   }
   const narrowing = givesFlag(written, narrowingFlags);

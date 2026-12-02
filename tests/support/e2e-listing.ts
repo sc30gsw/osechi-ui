@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
+import * as reporterFactories from "e2e/reporters";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 type ListedPair = { file: string; title: string; target: string; kind: string };
@@ -37,17 +38,19 @@ export function e2eListing(args: readonly string[]): E2eListing {
 
 type E2eSelection = { files: string[] } | { why: string };
 
+const shippedReporters = Object.keys(reporterFactories);
 const optionsTaken = ["--target", "--grep", "--reporter"];
 
-type Parsed = { files: string[]; options: Record<string, string> } | { why: string };
+type Parsed = { files: string[]; listed: string[] } | { why: string };
 
 function parsedCommandOf(runArguments: readonly string[]): Parsed {
   const files: string[] = [];
-  const options: Record<string, string> = {};
+  const listed: string[] = [];
   for (let index = 0; index < runArguments.length; index += 1) {
     const word = runArguments[index] ?? "";
     if (!word.startsWith("-")) {
       files.push(word);
+      listed.push(word);
       continue;
     }
     const [option = "", inline] = word.split(/=(.*)/s);
@@ -58,39 +61,32 @@ function parsedCommandOf(runArguments: readonly string[]): Parsed {
     }
     const value = inline ?? runArguments[index + 1];
     if (value === undefined) return { why: `whose ${option} has no value.` };
+    const words = inline === undefined ? [word, value] : [word];
     if (inline === undefined) index += 1;
-    options[option] = value;
+    if (option !== "--reporter") {
+      listed.push(...words);
+      continue;
+    }
+    const unknown = value.split(",").find((id) => !shippedReporters.includes(id));
+    if (unknown !== undefined) {
+      return {
+        why: `whose --reporter ${unknown} is no reporter e2e ships: ${shippedReporters.join(", ")}.`,
+      };
+    }
   }
-  return { files, options };
+  return { files, listed };
 }
 
-export function e2eSelectionOf(
-  runArguments: readonly string[],
-  installedEngines: readonly string[],
-): E2eSelection {
+export function e2eSelectionOf(runArguments: readonly string[]): E2eSelection {
   const parsed = parsedCommandOf(runArguments);
   if ("why" in parsed) return parsed;
-  const { files, options } = parsed;
+  const { files, listed } = parsed;
   if (files.length === 0) {
     return { why: "which names no e2e file, so it runs every e2e test. Name the files it runs." };
   }
   const notAFile = files.find((word) => "refused" in e2eListing([word]));
   if (notAFile !== undefined) return { why: `whose ${notAFile} names no e2e file.` };
-  const targets = options["--target"]?.split(",") ?? [];
-  const notInstalled = targets.find((target) => !installedEngines.includes(target));
-  if (notInstalled !== undefined) {
-    return {
-      why: `whose --target ${notInstalled} is no installed engine: ${installedEngines.join(", ")}.`,
-    };
-  }
-  const selection = [
-    ...files,
-    ...["--target", "--grep"].flatMap((option) => {
-      const value = options[option];
-      return value === undefined ? [] : [option, value];
-    }),
-  ];
-  const listing = e2eListing(selection);
+  const listing = e2eListing(listed);
   if ("refused" in listing) {
     return { why: `which selects no test: ${listing.refused.split("\n")[0]}` };
   }

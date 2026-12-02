@@ -4,7 +4,6 @@ import { basename, join } from "node:path";
 import fc from "fast-check";
 import { expect, test } from "vite-plus/test";
 import e2eConfig from "#/e2e.config.ts";
-import { enginesToVerify } from "#/scripts/browser-engines.mjs";
 import { e2eSelectionOf } from "#/tests/support/e2e-listing.ts";
 import { assertProperty } from "#/tests/support/properties.ts";
 import { mutationCommandProblems, mutationEntriesOf } from "#/tests/support/skill-commands.ts";
@@ -12,6 +11,7 @@ import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 const e2eFiles = globSync(e2eConfig.tests, { cwd: repositoryRoot }).sort();
 const served = "apps/playground/tests/text-input.e2e.ts";
+const recorder = "apps/playground/tests/console-recorder.e2e.ts";
 const firstTestLine =
   readFileSync(join(repositoryRoot, served), "utf8")
     .split("\n")
@@ -55,7 +55,7 @@ function e2eArgumentsOf(entry: string): string[] {
 }
 
 function selectionOf(written: string) {
-  return e2eSelectionOf(e2eArgumentsOf(`- Mutation: run \`${written}\`.`), enginesToVerify());
+  return e2eSelectionOf(e2eArgumentsOf(`- Mutation: run \`${written}\`.`));
 }
 
 function gateProblems(written: string): string[] {
@@ -63,18 +63,27 @@ function gateProblems(written: string): string[] {
 }
 
 test.each([
-  [`vp run e2e run ${served}:${firstTestLine}`],
-  ["vp run e2e run text-input"],
-  ['vp run e2e run "apps/**/text-*.e2e.ts"'],
-  [`vp run e2e run ${served} --reporter dot`],
-  [`vp run e2e run ${served} --reporter line`],
-  [`vp run e2e run ${served} --reporter list,junit`],
-  [`vp run e2e run --reporter=line ${served}`],
-  [`vp run e2e run ${served} --target chromium`],
-  [`vp run e2e run ${served} --grep "keyboard focus"`],
-])("the mutation-command gate takes `%s`", (written) => {
+  [`vp run e2e run ${served}:${firstTestLine}`, [served]],
+  ["vp run e2e run text-input", [served]],
+  ['vp run e2e run "apps/**/text-*.e2e.ts"', [served]],
+  [`vp run e2e run ${served} --reporter dot`, [served]],
+  [`vp run e2e run ${served} --reporter line`, [served]],
+  [`vp run e2e run ${served} --reporter list,junit`, [served]],
+  [`vp run e2e run --reporter=line ${served}`, [served]],
+  [`vp run e2e run ${served} --target chromium`, [served]],
+  [`vp run e2e run ${served} --grep "keyboard focus"`, [served]],
+  [`vp run e2e run ${served} --target chromium --target webkit`, [served]],
+  [
+    `vp run e2e run ${recorder} ${served} --grep "records a warning" --grep "keyboard focus"`,
+    [recorder, served],
+  ],
+  [
+    `vp run e2e run ${recorder} ${served} --grep "keyboard focus" --grep "records a warning"`,
+    [recorder, served],
+  ],
+])("the mutation-command gate takes `%s`", (written, files) => {
   expect(gateProblems(written)).toEqual([]);
-  expect(selectionOf(written)).toEqual({ files: [served] });
+  expect(selectionOf(written)).toEqual({ files });
 });
 
 test.each([
@@ -88,7 +97,15 @@ test.each([
   [`vp run e2e run ${served} --shard 2/3`, "whose --shard is no option"],
   [`vp run e2e run ${served} --pass-with-no-tests`, "whose --pass-with-no-tests is no option"],
   [`vp run e2e run ${served} --grep "no such title"`, "which selects no test"],
-  [`vp run e2e run ${served} --target nowhere`, "whose --target nowhere is no installed engine"],
+  [`vp run e2e run ${served} --target nowhere`, "UNKNOWN_TARGET"],
+  [`vp run e2e run ${served} --target nowhere --target chromium`, "UNKNOWN_TARGET"],
+  [`vp run e2e run ${served} --target chromium --target nowhere`, "UNKNOWN_TARGET"],
+  [`vp run e2e run ${served} --reporter bogus`, "whose --reporter bogus is no reporter e2e ships"],
+  [`vp run e2e run ${served} --reporter=html`, "whose --reporter html is no reporter e2e ships"],
+  [
+    `vp run e2e run ${served} --reporter dot,html`,
+    "whose --reporter html is no reporter e2e ships",
+  ],
   ["vp run e2e run --grep border", "which names no e2e file"],
   [`vp run e2e run ${served} --repeat-each 3`, "whose --repeat-each is no option"],
   [`vp run e2e run --trace ${served}`, "whose --trace is no option"],
@@ -128,47 +145,71 @@ function commands(titles: readonly string[]) {
       { weight: 1, arbitrary: fc.subarray(notAnE2eFile, { minLength: 1 }) },
     ),
     spelling: fc.nat({ max: spellings.length - 1 }),
-    selection: fc
-      .tuple(
-        fc.option(
-          fc.oneof(
-            { weight: 3, arbitrary: fc.constantFrom(...titles) },
-            { weight: 1, arbitrary: fc.constant("no such title") },
-          ),
-        ),
-        fc.option(
-          fc.oneof(
-            { weight: 2, arbitrary: fc.constantFrom("chromium", "chromium,webkit") },
-            { weight: 1, arbitrary: fc.constant("nowhere") },
-          ),
-        ),
-      )
-      .map(([grep, target]) => [
-        ...(grep === null ? [] : [["--grep", grep]]),
-        ...(target === null ? [] : [["--target", target]]),
-      ]),
+    greps: fc.array(
+      fc.oneof(
+        { weight: 3, arbitrary: fc.constantFrom(...titles) },
+        { weight: 1, arbitrary: fc.constant("no such title") },
+      ),
+      { maxLength: 2 },
+    ),
+    targets: fc.array(
+      fc.oneof(
+        { weight: 2, arbitrary: fc.constantFrom("chromium", "chromium,webkit", "firefox") },
+        { weight: 1, arbitrary: fc.constant("nowhere") },
+      ),
+      { maxLength: 2 },
+    ),
     reporter: fc.option(
-      fc.constantFrom(["--reporter", "dot"], ["--reporter=line"], ["--reporter", "list,junit"]),
+      fc.oneof(
+        {
+          weight: 3,
+          arbitrary: fc.constantFrom(
+            ["--reporter", "dot"],
+            ["--reporter=line"],
+            ["--reporter", "list,junit"],
+          ),
+        },
+        {
+          weight: 1,
+          arbitrary: fc.constantFrom(
+            ["--reporter", "bogus"],
+            ["--reporter=html"],
+            ["--reporter", "dot,html"],
+          ),
+        },
+      ),
     ),
     notTaken: fc.oneof(
-      { weight: 4, arbitrary: fc.constant<string[][]>([]) },
+      { weight: 6, arbitrary: fc.constant<string[][]>([]) },
       { weight: 1, arbitrary: fc.subarray(optionsNotTaken, { minLength: 1, maxLength: 2 }) },
     ),
     order: fc.nat({ max: 1000 }),
   });
 }
 
-test("for generated e2e mutation commands, the check refuses any option but --target, --grep and --reporter, and otherwise selects the files e2e list gives for the files and the selection alone, or refuses for the reason the parts give, and every outcome occurs", async (context) => {
+const shippedReporters = ["list", "dot", "line", "json", "junit", "markdown", "ctrf"];
+
+test("for generated e2e mutation commands, the check refuses any option but --target, --grep and --reporter and any reporter e2e does not ship, and otherwise selects the files e2e list gives for the files, every --target and every --grep, or refuses for the reason the parts give, and every outcome occurs", async (context) => {
   const titles = titleWordsOf();
-  const installed = enginesToVerify();
-  const outcomes = { notTaken: 0, namesNoFile: 0, notInstalled: 0, selectsNothing: 0, selects: 0 };
+  const outcomes = {
+    notTaken: 0,
+    unknownReporter: 0,
+    namesNoFile: 0,
+    unknownTarget: 0,
+    selectsNothing: 0,
+    selects: 0,
+  };
 
   await assertProperty(
     context,
     fc.property(
       commands(titles),
-      ({ files, strays, spelling, selection, reporter, notTaken, order }) => {
+      ({ files, strays, spelling, greps, targets, reporter, notTaken, order }) => {
         const spell = spellings[spelling] ?? ((path: string) => path);
+        const selection = [
+          ...greps.map((grep) => ["--grep", grep]),
+          ...targets.map((target) => ["--target", target]),
+        ];
         const segments = [
           ...files.map((file) => [spell(file)]),
           ...strays.map((file) => [file]),
@@ -179,27 +220,29 @@ test("for generated e2e mutation commands, the check refuses any option but --ta
         fc.pre(segments.length > 0);
         const shuffled = segments.map((_, index) => segments[(index + order) % segments.length]);
         const entry = `- Generated mutation: run \`vp run e2e run ${shuffled.flat().join(" ")}\`.`;
-        const verdict = e2eSelectionOf(e2eArgumentsOf(entry), installed);
-        const target = selection.find(([flag]) => flag === "--target")?.[1];
-        const uninstalled = target?.split(",").find((engine) => !installed.includes(engine));
+        const verdict = e2eSelectionOf(e2eArgumentsOf(entry));
+        const reporterIds = reporter?.join("=").split("=").at(-1)?.split(",") ?? [];
+        const badReporter = reporterIds.some((id) => !shippedReporters.includes(id));
 
-        if (notTaken.length > 0) {
-          outcomes.notTaken += 1;
-          const named = notTaken.map(([option]) => option);
-          expect(verdict, entry).toEqual({ why: expect.stringContaining("is no option") });
+        if (notTaken.length > 0 || badReporter) {
+          const named = [
+            ...notTaken.map(([option]) => option),
+            ...(badReporter ? ["--reporter"] : []),
+          ];
+          if (badReporter && notTaken.length === 0) outcomes.unknownReporter += 1;
+          else outcomes.notTaken += 1;
+          expect(verdict, entry).toEqual({
+            why: expect.stringMatching(/is no option|is no reporter e2e ships/),
+          });
           expect(named, entry).toContain("why" in verdict ? verdict.why.split(" ")[1] : "");
         } else if (files.length === 0 || strays.length > 0) {
           outcomes.namesNoFile += 1;
           expect(verdict, entry).toEqual({ why: expect.stringContaining("names no e2e file") });
-        } else if (uninstalled !== undefined) {
-          outcomes.notInstalled += 1;
-          expect(verdict, entry).toEqual({
-            why: expect.stringContaining(`whose --target ${uninstalled} is no installed engine`),
-          });
         } else {
           const listed = listedByTheRunner([...files, ...selection.flat()]);
           if (listed === undefined || listed.length === 0) {
-            outcomes.selectsNothing += 1;
+            if (targets.includes("nowhere")) outcomes.unknownTarget += 1;
+            else outcomes.selectsNothing += 1;
             expect(verdict, entry).toEqual({
               why: expect.stringContaining("which selects no test"),
             });
@@ -210,7 +253,7 @@ test("for generated e2e mutation commands, the check refuses any option but --ta
         }
       },
     ),
-    { numRuns: 40 },
+    { numRuns: 60 },
   );
 
   expect(

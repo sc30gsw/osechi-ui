@@ -38,6 +38,8 @@ A ported test leaves the old runner in the same change. The repository allows no
 | apps/playground/tests/text-input.test.ts | "a text input has the library's border with scripts turned off" | stays | - | - | `web()` has no `javaScriptEnabled` |
 | apps/storybook/tests/accessibility-scan.test.ts | all | stays | - | - | Vitest runs it without driving Playwright itself, so it stays outside the migration |
 | apps/storybook/tests/broken-stories.test.ts | all | stays | - | - | Vitest runs it without driving Playwright itself, so it stays outside the migration |
+| apps/storybook/tests/every-value-judge.test.ts | all | stays | - | - | Vitest runs it without driving Playwright itself, so it stays outside the migration |
+| apps/storybook/tests/every-value-stories.test.ts | all | stays | - | - | Vitest runs it without driving Playwright itself, so it stays outside the migration |
 | apps/storybook/tests/stories-in-verify.test.ts | all | stays | - | - | Vitest runs it without driving Playwright itself, so it stays outside the migration |
 | apps/storybook/tests/story-controls-watch.test.ts | all | stays | - | - | Vitest runs it without driving Playwright itself, so it stays outside the migration |
 | apps/storybook/tests/story-controls.test.ts | all | stays | - | - | Vitest runs it without driving Playwright itself, so it stays outside the migration |
@@ -46,7 +48,7 @@ A ported test leaves the old runner in the same change. The repository allows no
 | apps/storybook/tests/storybook-interface.test.ts | all | todo | - | - | Serves another app, so it needs an e2e config of its own |
 | apps/stylex-consumer/tests/stylex-consumer.test.ts | all | todo | - | - | Serves another app, so it needs an e2e config of its own |
 
-31 rows: 1 ported, 12 stays, 18 todo.
+33 rows: 1 ported, 14 stays, 18 todo.
 
 ## Shared helpers
 

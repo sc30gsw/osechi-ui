@@ -102,6 +102,16 @@ export const migrationRows: readonly MigrationRow[] = [
   },
   { source: "apps/storybook/tests/broken-stories.test.ts", status: "stays", note: notPlaywright },
   {
+    source: "apps/storybook/tests/every-value-judge.test.ts",
+    status: "stays",
+    note: notPlaywright,
+  },
+  {
+    source: "apps/storybook/tests/every-value-stories.test.ts",
+    status: "stays",
+    note: notPlaywright,
+  },
+  {
     source: "apps/storybook/tests/stories-in-verify.test.ts",
     status: "stays",
     note: notPlaywright,

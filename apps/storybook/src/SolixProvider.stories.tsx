@@ -93,6 +93,79 @@ export const ThemedSpacing: Story = {
   },
 };
 
+const themedFont = "Georgia, serif";
+const fontScope = "data-themed-font";
+const textIn = { page: "Text in the page's font", theme: "Text in the theme's font" };
+
+function fontFamilyAs(written: string): string {
+  const probe = document.createElement("div");
+  probe.style.fontFamily = written;
+  document.body.append(probe);
+  const computed = getComputedStyle(probe).fontFamily;
+  probe.remove();
+  return computed;
+}
+
+export const ThemedFontFamily: Story = {
+  render: () => (
+    <>
+      <p>{textIn.page}</p>
+      <OnItsOwnElement
+        label="Themed font"
+        theme={createTheme({ fontFamily: themedFont })}
+        cssVariablesSelector={`[${fontScope}]`}
+      >
+        <p {...{ [fontScope]: "" }}>{textIn.theme}</p>
+      </OnItsOwnElement>
+    </>
+  ),
+  play: async ({ canvas }) => {
+    const token = getComputedStyle(document.documentElement).getPropertyValue(
+      "--solix-font-family",
+    );
+    const fontOf = (text: string) => getComputedStyle(canvas.getByText(text)).fontFamily;
+
+    await expect(fontOf(textIn.page)).toBe(fontFamilyAs(token));
+    await expect(fontOf(textIn.page)).not.toBe(fontFamilyAs("initial"));
+    await expect(fontOf(textIn.theme)).toBe(fontFamilyAs(themedFont));
+  },
+};
+
+const ownFont = "monospace";
+const ownFontClass = "story-own-font";
+const ownFontBy = { ff: "Font from ff", classes: "Font from classes", styles: "Font from styles" };
+
+export const OwnFontBeatsTheThemedFont: Story = {
+  render: () => (
+    <>
+      <style>{`.${ownFontClass}{font-family:${ownFont}}`}</style>
+      <OnItsOwnElement
+        label="Own font"
+        theme={createTheme({ fontFamily: themedFont })}
+        cssVariablesSelector={`[${fontScope}]`}
+      >
+        <Box {...{ [fontScope]: "" }} ff={ownFont}>
+          {ownFontBy.ff}
+        </Box>
+        <Box {...{ [fontScope]: "" }} classes={{ root: ownFontClass }}>
+          {ownFontBy.classes}
+        </Box>
+        <Box {...{ [fontScope]: "" }} styles={{ root: { "font-family": ownFont } }}>
+          {ownFontBy.styles}
+        </Box>
+      </OnItsOwnElement>
+    </>
+  ),
+  play: async ({ canvas }) => {
+    for (const text of Object.values(ownFontBy)) {
+      await expect({ text, font: getComputedStyle(canvas.getByText(text)).fontFamily }).toEqual({
+        text,
+        font: fontFamilyAs(ownFont),
+      });
+    }
+  },
+};
+
 const notPalettes = ["bleu", "red.6"];
 
 function themeWithPrimary(primaryColor: string): SolixTheme {

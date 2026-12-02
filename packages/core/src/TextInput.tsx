@@ -19,6 +19,7 @@ const styles = stylex.create({
       default: "text",
       ":disabled": "not-allowed",
     },
+    fontFamily: "inherit",
     fontSize: "0.875rem",
     height: tokens["--solix-control-height-md"],
     opacity: {

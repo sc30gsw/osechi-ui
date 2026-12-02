@@ -1,0 +1,5 @@
+export const fontFamilyToken = "--solix-font-family";
+
+export const pageFontFamily = `font-family:var(${fontFamilyToken})`;
+
+export const pageFontRule = `:root{${pageFontFamily}}`;

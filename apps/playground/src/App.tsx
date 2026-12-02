@@ -21,13 +21,17 @@ import { StylesApiSection } from "#/src/sections/StylesApiSection.tsx";
 import { TabsSection } from "#/src/sections/TabsSection.tsx";
 import { TextInputSection } from "#/src/sections/TextInputSection.tsx";
 import { pageColorScheme, pageColorSchemeManager } from "#/src/page-color-scheme.ts";
-import { themedByTheProvider, themedSpacing } from "#/src/sections/theme-setups.ts";
+import {
+  themedByTheProvider,
+  themedFontFamily,
+  themedSpacing,
+} from "#/src/sections/theme-setups.ts";
 import { ThemeSection } from "#/src/sections/ThemeSection.tsx";
 import { styleNonce } from "#/src/style-nonce.ts";
 import "#/src/app.css";
 import "@solix/core/styles.css";
 
-const playgroundTheme = createTheme({ spacing: themedSpacing });
+const playgroundTheme = createTheme({ spacing: themedSpacing, fontFamily: themedFontFamily });
 
 export default function App() {
   createEffect(

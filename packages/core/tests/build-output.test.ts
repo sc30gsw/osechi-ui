@@ -26,6 +26,7 @@ import { builtComponents, builtSource, dist } from "#/tests/built-library.ts";
 import { schemeValues, tokenKind, tokenValues } from "../../../scripts/tokens";
 import { layersAroundDeclaration, nestedLayerOrder } from "#/tests/cascade-layers.ts";
 import { rulesThatStyleThePage } from "#/tests/page-rules.ts";
+import { pageFontFamily } from "#/src/page-font.ts";
 
 import {
   stylesheet,
@@ -97,7 +98,7 @@ test("every declaration marked important sits in the SDK's layer and none in the
   expect(outsideTheSdkLayer).toEqual([]);
 });
 
-test("no selector of the stylesheet names an element type in its subject, and one that requires no class belongs to a rule that declares only custom properties and color-scheme, so the library sets nothing else on a page's own <html> and <body>", () => {
+test("no selector of the stylesheet names an element type in its subject, and one that requires no class belongs to a rule that declares only custom properties and color-scheme, or, on :root alone and not important, the page font from --solix-font-family, so the library sets nothing else on a page's own <html> and <body>", () => {
   expect(rulesThatStyleThePage(postcss.parse(stylesheet))).toEqual([]);
 });
 
@@ -156,6 +157,32 @@ test("the build takes the SDK's hidden rule when its writer holds one closed lay
 test("a token keeps its public custom property name", () => {
   expect(stylesheet).toContain("--solix-color-text:");
   expect(readFileSync(join(dist, "tokens.stylex.js"), "utf8")).toContain("var(--solix-color-text)");
+});
+
+test("the stylesheet declares each font token with its default on :root, and sets the page's font family from the --solix-font-family token in one rule on :root, in the library's layer", () => {
+  const values = tokenValues();
+  const fontTokens = Object.keys(values).filter((token) => token.startsWith("--solix-font-family"));
+  const onTheRoot = placedRules()
+    .filter(({ selector }) => selector.split(",").some((part) => part.trim() === pageRoot))
+    .flatMap(({ declarations }) => declarations);
+
+  expect(fontTokens).toHaveLength(3);
+  expect(fontTokens.filter((token) => !onTheRoot.includes(`${token}:${values[token]}`))).toEqual(
+    [],
+  );
+  expect(
+    placedRules()
+      .filter(({ declarations }) =>
+        declarations.some((declaration) => declaration.startsWith("font-family:")),
+      )
+      .filter(({ selector }) => !selector.startsWith(".")),
+  ).toEqual([
+    expect.objectContaining({
+      selector: pageRoot,
+      media: undefined,
+      declarations: [pageFontFamily],
+    }),
+  ]);
 });
 
 test("open state compiles to a selector on the element's own open attribute", () => {

@@ -4,6 +4,7 @@ import { expect, test } from "vite-plus/test";
 import { sharedSkills } from "#/scripts/agent-kit.ts";
 import { modelFilePatterns } from "#/scripts/formal-verification.ts";
 import { formalSkillPrefix, skillDocuments } from "#/scripts/verification-skills.ts";
+import { failureLines } from "#/scripts/newest-releases.ts";
 import { kitSkills, outsideSkills } from "#/scripts/package-skills.ts";
 import { lineLimit } from "#/scripts/pull-request-text.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
@@ -152,7 +153,10 @@ const ownersRules = [
     names: [
       "for the whole pull request against its base branch",
       "from the report of the run at the head the body names",
-      "Once the pull request it builds on has merged, merge `main` into the branch before you open it, with a merge commit",
+      "Once the pull request it builds on has merged, target `main`, and do not merge `main` into the branch for that alone",
+      "main's own CI on the push of the merge is the check of the combination",
+      "Merge `main` in only when GitHub reports a conflict with it, or when a required check's failure asks for `main`'s newer state, such as `newest-releases` failing on a pin behind once its `build(deps)` pull request has landed",
+      "a re-run of a check uses the commit of the event that started it, the pull request's old merge with `main`, so the check needs a new test merge. A new push, or closing and reopening the pull request, also makes GitHub build one; this repository merges `main`.",
       "When committing as Claude Code, end its message with the `Claude-Session:` and `Co-Authored-By:` lines in one last paragraph",
       "correct it in every section of the body that repeats it",
     ],
@@ -170,13 +174,119 @@ const ownersRules = [
     part: "What this skill does not cover",
     names: [
       "before the first poll, declare its mode in that first reply",
-      "when GitHub reports the branch `behind` it and the merge has no conflict: make a merge commit through the commit-msg hook (no `--no-verify`; when committing as Claude Code, end its message with the `Claude-Session:` and `Co-Authored-By:` lines in one last paragraph)",
+      "a branch GitHub reports only `behind` its base needs nothing",
+      "Merge the base branch in only when GitHub reports a conflict with it, or when a required check's failure asks for the base's newer state, as `newest-releases` does once the `build(deps)` pull request it names has landed, since a re-run tests the old test merge (a new push or closing and reopening the pull request would also build a new one; this repository merges): make a merge commit through the commit-msg hook (no `--no-verify`; when committing as Claude Code, end its message with the `Claude-Session:` and `Co-Authored-By:` lines in one last paragraph), resolve any conflict in it",
       "run the text check of step 7 with `--file` before you push it, push it, and give the CI verdict on that head",
       "Never rebase.",
-      "Resolve a conflict with a merge too. That merge adds a review round",
+      "That merge adds a review round",
     ],
   },
 ];
+
+test("open-pull-request merges main into a pull request whose required newest-releases check failed on a pin behind, which is what that check's failure asks for once its build(deps) pull request lands", () => {
+  const behind = { kind: "behind", message: "playwright: 1.63.0 is behind 1.65.1." } as const;
+  const advice = failureLines([behind], {
+    GITHUB_EVENT_NAME: "pull_request",
+    GITHUB_BASE_REF: "main",
+  });
+  const parts = partsOf(read(openPullRequest));
+
+  expect(advice.at(-1)).toContain("then merge main into this branch");
+  expect(parts.get("7. Open it")).toContain(
+    "`newest-releases` failing on a pin behind once its `build(deps)` pull request has landed",
+  );
+  expect(parts.get("What this skill does not cover")).toContain(
+    "as `newest-releases` does once the `build(deps)` pull request it names has landed",
+  );
+});
+
+const staleness =
+  /\bup[ -]to[ -]date\b|\bout[ -]of[ -]date\b|\blag(?:s|ged|ging)?\b|(?<!\bpin `?)\bbehind\b/i;
+const mergesTheBaseIn =
+  /\b(?:merg(?:e|es|ing)\s+(?:in\s+)?(?:`main`|main\b|the base\b)|bring(?:s|ing)?\b[^.]*?\bup[ -]to[ -]date\b)/i;
+const onlyWhenUpToDate =
+  /\b(?:merges? only|only merges?)\b[^.]*?\bup[ -]to[ -]date\b|\b(?:must|has to|have to|needs? to) be\s+up[ -]to[ -]date\b/i;
+const negationRightBefore = /\b(?:do not|don't|does not|need not|never|not)\s+(?:\S+\s+){0,2}$/i;
+
+function negated(sentence: string, rule: RegExp): boolean {
+  const found = rule.exec(sentence);
+  if (found === null) return false;
+  return negationRightBefore.test(sentence.slice(0, found.index));
+}
+
+function sentencesOf(text: string): string[] {
+  return text
+    .replace(/```[\s\S]*?```/g, "")
+    .split(/(?<=[.!?])\s+|\n+/)
+    .map((sentence) => sentence.trim())
+    .filter((sentence) => sentence !== "");
+}
+
+function asksToMergeTheBase(sentence: string): boolean {
+  return (
+    staleness.test(sentence) &&
+    mergesTheBaseIn.test(sentence) &&
+    !negated(sentence, mergesTheBaseIn)
+  );
+}
+
+function asksToBeUpToDate(sentence: string): boolean {
+  return onlyWhenUpToDate.test(sentence) && !negated(sentence, onlyWhenUpToDate);
+}
+
+function upToDateRules(text: string): string[] {
+  return sentencesOf(text).filter(
+    (sentence) => asksToMergeTheBase(sentence) || asksToBeUpToDate(sentence),
+  );
+}
+
+test("open-pull-request no longer asks a branch to be up to date with main, which main's ruleset does not require: outside code blocks, no sentence that speaks of a branch behind, lagging, out of date or up to date merges main or the base into it or brings it up to date, and none says a branch must or may only merge up to date, unless a negation stands right before", () => {
+  expect(upToDateRules(read(openPullRequest))).toEqual([]);
+});
+
+const upToDateSentences: [sentence: string, refused: boolean][] = [
+  [
+    "Before you open it, bring the branch up to date: merge `main` into it whenever GitHub reports it behind.",
+    true,
+  ],
+  [
+    "The parent's merge commit leaves the branch behind `main` even though the diff shows only the branch's own commits, and `main` merges only a branch that is up to date with it.",
+    true,
+  ],
+  [
+    "Where babysit reports a stale base and stops, merge the base branch in instead when GitHub reports the branch `behind` it and the merge has no conflict.",
+    true,
+  ],
+  ["Keep the branch up to date by merging main every morning.", true],
+  ["Keep the branch up-to-date: merge main into it.", true],
+  ["Bring the branch up-to-date before you open it.", true],
+  ["When the branch lags main, merge main into it.", true],
+  ["If the branch is out of date, merging the base is not optional.", true],
+  ["If the branch is behind `main`, merge `main` into it; this step is not optional.", true],
+  ["A pull request must be up to date with `main` before it merges.", true],
+  ["Never merge `main` into a branch only because it is behind.", false],
+  [
+    "Where babysit reports a stale base and stops, a branch GitHub reports only `behind` its base needs nothing: main's ruleset does not require branches to be up to date, so it merges as it is, and main's own CI on the push of the merge is the check of the combination.",
+    false,
+  ],
+  [
+    "Once the pull request it builds on has merged, target `main`, and do not merge `main` into the branch for that alone: main's ruleset does not require a branch to be up to date.",
+    false,
+  ],
+  [
+    "Where babysit reports a stale base and stops, a branch GitHub reports only `behind` its base needs nothing.",
+    false,
+  ],
+  ["Merge `main` in only when GitHub reports a conflict with it.", false],
+  [
+    "Merge `main` in only when a required check's failure asks for it, such as `newest-releases` failing on a pin behind.",
+    false,
+  ],
+];
+
+test.for(upToDateSentences)("the up-to-date rule, on %s, refuses it: %s", ([sentence, refused]) => {
+  expect(upToDateRules(sentence).length > 0).toBe(refused);
+});
 
 test("open-pull-request holds the owner's rules for opening, the body, the merge status and the watch, in the part each applies to", () => {
   const parts = partsOf(read(openPullRequest));

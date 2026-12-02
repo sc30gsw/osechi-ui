@@ -8,17 +8,24 @@ export const formalSkillPrefix = `${verificationSkillPrefix}formal-`;
 export const featureMapIndex = "features/README.md";
 export const confirmedCommit = /Last confirmed against commit `([0-9a-f]{7,40})`/;
 export const coveredCodeHeader = "Covered code";
-const diffPathList = /Run `git diff [0-9a-f]{7,40} -- ([^`]+)`/;
+const diffLine = /Run `git diff ([0-9a-f]{7,40}) -- ([^`]+)`/;
 
-export type Confirmation = { skill: string; commit: string; paths: readonly string[] };
+export type Confirmation = {
+  skill: string;
+  commit: string;
+  diffCommit: string | undefined;
+  paths: readonly string[];
+};
 
 export function diffPathsOf(text: string): string[] {
-  return diffPathList.exec(text)?.[1]?.split(" ") ?? [];
+  return diffLine.exec(text)?.[2]?.split(" ") ?? [];
 }
 
 export function confirmationOf(skill: string, text: string): Confirmation | undefined {
   const commit = confirmedCommit.exec(text)?.[1];
-  return commit === undefined ? undefined : { skill, commit, paths: diffPathsOf(text) };
+  return commit === undefined
+    ? undefined
+    : { skill, commit, diffCommit: diffLine.exec(text)?.[1], paths: diffPathsOf(text) };
 }
 
 export function coversPath(listed: string, path: string): boolean {

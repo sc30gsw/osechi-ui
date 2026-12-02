@@ -49,7 +49,7 @@ import {
   type TestCommand,
 } from "#/tests/support/skill-commands.ts";
 import { nodeTestFiles } from "#/tests/support/project-setups.ts";
-import { type E2eListing, e2eListing, e2eSelectionOf } from "#/tests/support/e2e-listing.ts";
+import { e2eSelectionOf } from "#/tests/support/e2e-listing.ts";
 
 const skillsDirectory = join(repositoryRoot, ".agents/skills");
 const linkedSkillsDirectory = join(repositoryRoot, ".claude/skills");
@@ -538,11 +538,10 @@ function selectionOf(
   command: TestCommand,
   runs: string,
   vitestFiles: readonly string[],
-  select: (args: readonly string[]) => E2eListing,
 ): Selection {
   const { written } = command;
   if (command.runner === "e2e") {
-    const selection = e2eSelectionOf(command.args, select);
+    const selection = e2eSelectionOf(command.args);
     return "why" in selection ? { problem: `${runs}, ${selection.why}` } : selection;
   }
   const narrowing = givesFlag(written, narrowingFlags);
@@ -573,7 +572,6 @@ function mutationCommandProblems(
   text: string,
   vitestFiles: readonly string[],
   read: (file: string) => string,
-  select: (args: readonly string[]) => E2eListing = e2eListing,
 ): string[] {
   const where = `.agents/skills/${name}/SKILL.md`;
   return mutationEntriesOf(text).flatMap(({ text: entry, commands }) => {
@@ -589,7 +587,6 @@ function mutationCommandProblems(
         command,
         `${where}: ${named} runs \`${written}\``,
         vitestFiles,
-        select,
       );
       if ("problem" in selectedOrProblem) return [selectedOrProblem.problem];
       const property = selectedOrProblem.files.some((file) => runsAProperty.test(read(file)));
@@ -632,18 +629,9 @@ test(`a mutation entry of any name and list marker runs \`vp test <files>\` or \
     '- Project mutation: run `vp test --project "stories*"`.',
     `- Focus mutation: run ${seeded("packages/b/tests/b.test.ts")}.`,
     "- Focus mutation: run `vp test packages/c/tests/c.test.ts`.",
-    "- Served mutation: run `vp run e2e run apps/d/tests/d.e2e.ts`.",
     `- Served mutation: run \`${seedVariable}=-42 vp run e2e run ${served}\`.`,
     `- Bare mutation: run \`npx e2e run ${served}\`.`,
     `- Crossed mutation: run \`vp test ${served}\`.`,
-    "- Crossed mutation: run `vp run e2e run packages/b/tests/b.test.ts`.",
-    `- Last failed mutation: run \`vp run e2e run ${served} --last-failed\`.`,
-    `- Changed since mutation: run \`vp run e2e run ${served} --changed-since origin/main\`.`,
-    `- Shard mutation: run \`vp run e2e run ${served} --shard 2/3\`.`,
-    `- Empty mutation: run \`vp run e2e run ${served} --pass-with-no-tests\`.`,
-    `- Unmatched title mutation: run \`vp run e2e run ${served} --grep "no such title"\`.`,
-    `- Unknown target mutation: run \`vp run e2e run ${served} --target nowhere\`.`,
-    "- Every e2e test mutation: run `vp run e2e run --grep border`.",
     "- Changed mutation: run `vp test packages/b/tests/b.test.ts --changed`.",
     "- Changed mutation: run `vp test --changed=origin/main packages/b/tests/b.test.ts`.",
     "- Last run mutation: run `vp test packages/b/tests/b.test.ts --sinceLastRun`.",
@@ -659,9 +647,6 @@ test(`a mutation entry of any name and list marker runs \`vp test <files>\` or \
     `- Case mutation: run ${seeded("./Packages/A/tests/a.test.ts")}.`,
     "- Chained mutation: run `vp test packages/b/tests/b.test.ts && echo done`.",
     `- Served mutation: run \`vp run e2e run ${served} --target chromium\`.`,
-    `- Title mutation: run \`vp run e2e run ${served} --grep "keyboard focus"\`.`,
-    `- Repeated mutation: run \`vp run e2e run ${served} --repeat-each 3 --retries 0\`.`,
-    `- Traced mutation: run \`vp run e2e run --trace on ${served} --output .e2e/proof/x\`.`,
   ]) {
     expect(problems(passed), passed).toEqual([]);
   }

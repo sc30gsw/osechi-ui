@@ -30,6 +30,7 @@ import { seedVariable } from "#/tests/support/property-seed.ts";
 import { isModelFile, modelFilePatterns } from "#/scripts/formal-verification.ts";
 import {
   buildOutputs,
+  confirmationOf,
   confirmedCommit,
   coveredCodeHeader,
   coversPath,
@@ -515,6 +516,32 @@ test("every check skill says which commit it was last confirmed against", () => 
   expect(violations).toEqual([]);
 });
 
+function diffFromAnotherCommit(name: string, text: string): string[] {
+  const confirmation = confirmationOf(name, text);
+  if (confirmation === undefined) return [];
+  const { commit, diffCommit } = confirmation;
+  return diffCommit === undefined || diffCommit === commit
+    ? []
+    : [
+        `.agents/skills/${name}/SKILL.md: it was last confirmed against ${commit}, but its git diff line starts from ${diffCommit}. Start the diff from ${commit}, so it shows what changed since the confirmation.`,
+      ];
+}
+
+test("every check skill's git diff line starts from the commit it was last confirmed against", () => {
+  expect(
+    checkSkillNames.flatMap((name) =>
+      diffFromAnotherCommit(name, readFileSync(join(skillsDirectory, name, "SKILL.md"), "utf8")),
+    ),
+  ).toEqual([]);
+});
+
+test("the git diff rule refuses a diff from another commit and allows one from the confirmed commit", () => {
+  const confirmedAt = (since: string) =>
+    `Last confirmed against commit \`4010bb6\`. Run \`git diff ${since} -- apps/storybook/src\`.`;
+
+  expect(diffFromAnotherCommit("verify-x", confirmedAt("419e3d6"))).toHaveLength(1);
+  expect(diffFromAnotherCommit("verify-x", confirmedAt("4010bb6"))).toEqual([]);
+});
 const testOrStory = /\.(?:test|stories)\.(?:ts|tsx|mts)$/;
 
 function vitestTestFiles(): string[] {

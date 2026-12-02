@@ -18,7 +18,7 @@ const ownConfig = "Serves another app, so it needs an e2e config of its own";
 const scriptsOff =
   "Opens a page with scripts off in some cases, which `web()` cannot; those cases stay";
 
-export const migrationRows: readonly MigrationRow[] = [
+const rows: readonly MigrationRow[] = [
   {
     source: "apps/playground/tests/behaviour-seam.test.ts",
     status: "todo",
@@ -38,16 +38,10 @@ export const migrationRows: readonly MigrationRow[] = [
     status: "todo",
     note: "Serves the development build with `vp dev`, so it needs a target of its own",
   },
-  { source: "apps/playground/tests/dev-server.test.ts", status: "stays", note: notPlaywright },
   {
     source: "apps/playground/tests/disclosure.test.ts",
     status: "todo",
     note: `${scriptsOff}. Next: its summary has no role, so a \`{ text }\` target addresses it, as \`apps/playground/tests/targets.e2e.ts\` shows`,
-  },
-  {
-    source: "apps/playground/tests/keyboard-table.test.ts",
-    status: "stays",
-    note: notPlaywright,
   },
   { source: "apps/playground/tests/layer-order.test.ts", status: "todo", note: "" },
   { source: "apps/playground/tests/layout.test.ts", status: "todo", note: scriptsOff },
@@ -95,38 +89,32 @@ export const migrationRows: readonly MigrationRow[] = [
     status: "stays",
     note: "`web()` has no `javaScriptEnabled`",
   },
-  {
-    source: "apps/storybook/tests/accessibility-scan.test.ts",
-    status: "stays",
-    note: notPlaywright,
-  },
-  { source: "apps/storybook/tests/broken-stories.test.ts", status: "stays", note: notPlaywright },
-  {
-    source: "apps/storybook/tests/every-value-judge.test.ts",
-    status: "stays",
-    note: notPlaywright,
-  },
-  {
-    source: "apps/storybook/tests/every-value-stories.test.ts",
-    status: "stays",
-    note: notPlaywright,
-  },
-  {
-    source: "apps/storybook/tests/stories-in-verify.test.ts",
-    status: "stays",
-    note: notPlaywright,
-  },
-  {
-    source: "apps/storybook/tests/story-controls-watch.test.ts",
-    status: "stays",
-    note: notPlaywright,
-  },
-  { source: "apps/storybook/tests/story-controls.test.ts", status: "stays", note: notPlaywright },
-  { source: "apps/storybook/tests/story-coverage.test.ts", status: "stays", note: notPlaywright },
-  { source: "apps/storybook/tests/story-spec.test.ts", status: "stays", note: notPlaywright },
   { source: "apps/storybook/tests/storybook-interface.test.ts", status: "todo", note: ownConfig },
   { source: "apps/stylex-consumer/tests/stylex-consumer.test.ts", status: "todo", note: ownConfig },
 ];
+
+const outsideTheMigration = [
+  "apps/playground/tests/dev-server.test.ts",
+  "apps/playground/tests/keyboard-table.test.ts",
+  "apps/storybook/tests/accessibility-scan.test.ts",
+  "apps/storybook/tests/broken-stories.test.ts",
+  "apps/storybook/tests/every-value-judge.test.ts",
+  "apps/storybook/tests/every-value-stories.test.ts",
+  "apps/storybook/tests/stories-in-verify.test.ts",
+  "apps/storybook/tests/story-controls-watch.test.ts",
+  "apps/storybook/tests/story-controls.test.ts",
+  "apps/storybook/tests/story-coverage.test.ts",
+  "apps/storybook/tests/story-spec.test.ts",
+];
+
+export const migrationRows: readonly MigrationRow[] = [
+  ...rows,
+  ...outsideTheMigration.map((source): MigrationRow => ({
+    source,
+    status: "stays",
+    note: notPlaywright,
+  })),
+].sort((one, other) => (one.source < other.source ? -1 : one.source > other.source ? 1 : 0));
 
 type MigrationFacts = {
   sourceFiles: readonly string[];

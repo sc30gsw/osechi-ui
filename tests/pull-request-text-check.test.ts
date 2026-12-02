@@ -456,7 +456,7 @@ describe("the text check", () => {
     });
   });
 
-  test("checks a file with the title on line 1, a blank line 2 and the body from line 3 against HEAD, as it would the opened pull request", async () => {
+  test("checks a file with the title on line 1, a blank line 2 and the body from line 3 against HEAD, as it would the opened pull request, and passes without SOLIX_PRIVATE_TERMS but says the private terms were not checked", async () => {
     await inScratchPullRequest(({ root, head }) => {
       const file = join(root, ".git", "pull-request.md");
       const run = (text: string, args = ["--file", file, "--base", "main"], env = withTerms) => {

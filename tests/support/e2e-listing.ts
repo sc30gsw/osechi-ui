@@ -37,7 +37,7 @@ export function e2eListing(args: readonly string[]): E2eListing {
   return pairs === undefined ? { refused: `${run.stderr}${run.stdout}`.trim() } : { pairs };
 }
 
-export type E2eRefusal =
+type E2eRefusal =
   | { kind: "optionNotTaken"; option: string }
   | { kind: "optionWithoutValue"; option: string }
   | { kind: "reporterNotShipped"; reporter: string }

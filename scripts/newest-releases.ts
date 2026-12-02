@@ -566,7 +566,12 @@ export function changeScopeOf(
     ...(typeof baseSha === "string" && commitSha.test(baseSha) ? [] : ["base_sha"]),
     ...(typeof headSha === "string" && commitSha.test(headSha) ? [] : ["head_sha"]),
   ];
-  if (wrong.length > 0 || typeof baseRef !== "string") {
+  if (
+    wrong.length > 0 ||
+    typeof baseRef !== "string" ||
+    typeof baseSha !== "string" ||
+    typeof headSha !== "string"
+  ) {
     throw new Error(
       `The merge_group event at ${run.GITHUB_EVENT_PATH ?? "GITHUB_EVENT_PATH"} needs a branch ref in merge_group.base_ref and a commit SHA in merge_group.base_sha and merge_group.head_sha, but ${wrong.map((field) => `merge_group.${field} is ${JSON.stringify(group[field])}`).join(", ")}.`,
     );

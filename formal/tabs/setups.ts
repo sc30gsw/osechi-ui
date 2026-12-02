@@ -72,6 +72,7 @@ export function controlledStartOf(setup: ControlledSetup): Record<string, TlaVal
     value: indexIn(tabNamesOf(setup.list), setup.value),
     focused: null,
     asked: undefined,
+    stop: indexIn(tabNamesOf(setup.list), setup.value) ?? 0,
   };
 }
 

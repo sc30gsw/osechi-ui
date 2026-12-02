@@ -1,4 +1,4 @@
-import { e2eSelectionOf } from "#/tests/support/e2e-listing.ts";
+import { e2eSelectionOf, whyRefused } from "#/tests/support/e2e-listing.ts";
 import { seedVariable } from "#/tests/support/property-seed.ts";
 
 type Runner = "vitest" | "e2e";
@@ -104,7 +104,9 @@ function selectionOf(
   const { written } = command;
   if (command.runner === "e2e") {
     const selection = e2eSelectionOf(command.args);
-    return "why" in selection ? { problem: `${runs}, ${selection.why}` } : selection;
+    return "refusal" in selection
+      ? { problem: `${runs}, ${whyRefused(selection.refusal)}` }
+      : selection;
   }
   const narrowing = givesFlag(written, narrowingFlags);
   if (narrowing !== undefined) {

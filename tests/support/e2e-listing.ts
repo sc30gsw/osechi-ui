@@ -37,12 +37,43 @@ export function e2eListing(args: readonly string[]): E2eListing {
   return pairs === undefined ? { refused: `${run.stderr}${run.stdout}`.trim() } : { pairs };
 }
 
-type E2eSelection = { files: string[] } | { why: string };
+export type E2eRefusal =
+  | { kind: "optionNotTaken"; option: string }
+  | { kind: "optionWithoutValue"; option: string }
+  | { kind: "reporterNotShipped"; reporter: string }
+  | { kind: "namesNoFile" }
+  | { kind: "directory"; word: string }
+  | { kind: "notAnE2eFile"; word: string }
+  | { kind: "listRefused"; said: string }
+  | { kind: "selectsNothing" };
+
+type E2eSelection = { files: string[] } | { refusal: E2eRefusal };
 
 const shippedReporters = Object.keys(reporterFactories);
 const optionsTaken = ["--target", "--grep", "--reporter"];
 
-type Parsed = { files: string[]; listed: string[] } | { why: string };
+export function whyRefused(refusal: E2eRefusal): string {
+  switch (refusal.kind) {
+    case "optionNotTaken":
+      return `whose ${refusal.option} is no option an e2e mutation command takes: it takes e2e files, --target, --grep and --reporter. Drop it.`;
+    case "optionWithoutValue":
+      return `whose ${refusal.option} has no value.`;
+    case "reporterNotShipped":
+      return `whose --reporter ${refusal.reporter} is no reporter e2e ships: ${shippedReporters.join(", ")}.`;
+    case "namesNoFile":
+      return "which names no e2e file, so it runs every e2e test. Name the files it runs.";
+    case "directory":
+      return `whose ${refusal.word} is a directory, so it runs every e2e file under it. Name the files it runs.`;
+    case "notAnE2eFile":
+      return `whose ${refusal.word} names no e2e file.`;
+    case "listRefused":
+      return `which selects no test: ${refusal.said.split("\n")[0]}`;
+    case "selectsNothing":
+      return "which selects no test.";
+  }
+}
+
+type Parsed = { files: string[]; listed: string[] } | { refusal: E2eRefusal };
 
 function parsedCommandOf(runArguments: readonly string[]): Parsed {
   const files: string[] = [];
@@ -55,51 +86,36 @@ function parsedCommandOf(runArguments: readonly string[]): Parsed {
       continue;
     }
     const [option = "", inline] = word.split(/=(.*)/s);
-    if (!optionsTaken.includes(option)) {
-      return {
-        why: `whose ${option} is no option an e2e mutation command takes: it takes e2e files, --target, --grep and --reporter. Drop it.`,
-      };
-    }
+    if (!optionsTaken.includes(option)) return { refusal: { kind: "optionNotTaken", option } };
     const value = inline ?? runArguments[index + 1];
-    if (value === undefined) return { why: `whose ${option} has no value.` };
+    if (value === undefined) return { refusal: { kind: "optionWithoutValue", option } };
     const words = inline === undefined ? [word, value] : [word];
     if (inline === undefined) index += 1;
     if (option !== "--reporter") {
       listed.push(...words);
       continue;
     }
-    const unknown = value.split(",").find((id) => !shippedReporters.includes(id));
-    if (unknown !== undefined) {
-      return {
-        why: `whose --reporter ${unknown} is no reporter e2e ships: ${shippedReporters.join(", ")}.`,
-      };
-    }
+    const reporter = value.split(",").find((id) => !shippedReporters.includes(id));
+    if (reporter !== undefined) return { refusal: { kind: "reporterNotShipped", reporter } };
   }
   return { files, listed };
 }
 
+function isDirectory(word: string): boolean {
+  return statSync(join(repositoryRoot, word), { throwIfNoEntry: false })?.isDirectory() ?? false;
+}
+
 export function e2eSelectionOf(runArguments: readonly string[]): E2eSelection {
   const parsed = parsedCommandOf(runArguments);
-  if ("why" in parsed) return parsed;
+  if ("refusal" in parsed) return parsed;
   const { files, listed } = parsed;
-  if (files.length === 0) {
-    return { why: "which names no e2e file, so it runs every e2e test. Name the files it runs." };
-  }
-  const directory = files.find(
-    (word) =>
-      statSync(join(repositoryRoot, word), { throwIfNoEntry: false })?.isDirectory() ?? false,
-  );
-  if (directory !== undefined) {
-    return {
-      why: `whose ${directory} is a directory, so it runs every e2e file under it. Name the files it runs.`,
-    };
-  }
+  if (files.length === 0) return { refusal: { kind: "namesNoFile" } };
+  const directory = files.find(isDirectory);
+  if (directory !== undefined) return { refusal: { kind: "directory", word: directory } };
   const notAFile = files.find((word) => "refused" in e2eListing([word]));
-  if (notAFile !== undefined) return { why: `whose ${notAFile} names no e2e file.` };
+  if (notAFile !== undefined) return { refusal: { kind: "notAnE2eFile", word: notAFile } };
   const listing = e2eListing(listed);
-  if ("refused" in listing) {
-    return { why: `which selects no test: ${listing.refused.split("\n")[0]}` };
-  }
+  if ("refused" in listing) return { refusal: { kind: "listRefused", said: listing.refused } };
   const selected = [...new Set(listing.pairs.map(({ file }) => file))];
-  return selected.length === 0 ? { why: "which selects no test." } : { files: selected };
+  return selected.length === 0 ? { refusal: { kind: "selectsNothing" } } : { files: selected };
 }

@@ -259,33 +259,53 @@ test("for generated e2e mutation commands, the check refuses any option but --ta
         const entry = `- Generated mutation: run \`vp run e2e run ${shuffled.flat().join(" ")}\`.`;
         const verdict = e2eSelectionOf(e2eArgumentsOf(entry));
         const reporterIds = reporter?.join("=").split("=").at(-1)?.split(",") ?? [];
-        const badReporter = reporterIds.some((id) => !shippedReporters.includes(id));
 
-        if (notTaken.length > 0 || badReporter) {
-          const named = [
-            ...notTaken.map(([option]) => option),
-            ...(badReporter ? ["--reporter"] : []),
-          ];
-          if (badReporter && notTaken.length === 0) outcomes.unknownReporter += 1;
+        const positional = [...files, ...strays];
+        const reporterRefused = reporterIds.find((id) => !shippedReporters.includes(id));
+
+        if (notTaken.length > 0 || reporterRefused !== undefined) {
+          if (notTaken.length === 0) outcomes.unknownReporter += 1;
           else outcomes.notTaken += 1;
           expect(verdict, entry).toEqual({
-            why: expect.stringMatching(/is no option|is no reporter e2e ships/),
+            refusal: expect.toBeOneOf([
+              ...notTaken.map(([option]) => ({ kind: "optionNotTaken", option })),
+              ...(reporterRefused === undefined
+                ? []
+                : [{ kind: "reporterNotShipped", reporter: reporterRefused }]),
+            ]),
           });
-          expect(named, entry).toContain("why" in verdict ? verdict.why.split(" ")[1] : "");
+        } else if (positional.length === 0) {
+          outcomes.namesNoFile += 1;
+          expect(verdict, entry).toEqual({ refusal: { kind: "namesNoFile" } });
         } else if (strays.some((stray) => directories.has(stray))) {
           outcomes.directory += 1;
-          expect(verdict, entry).toEqual({ why: expect.stringContaining("is a directory") });
-        } else if (files.length === 0 || strays.length > 0) {
+          expect(verdict, entry).toEqual({
+            refusal: {
+              kind: "directory",
+              word: expect.toBeOneOf(strays.filter((stray) => directories.has(stray))),
+            },
+          });
+        } else if (strays.length > 0) {
           outcomes.namesNoFile += 1;
-          expect(verdict, entry).toEqual({ why: expect.stringContaining("names no e2e file") });
+          expect(verdict, entry).toEqual({
+            refusal: { kind: "notAnE2eFile", word: expect.toBeOneOf(strays) },
+          });
         } else {
           const listed = listedByTheRunner([...files, ...selection.flat()]);
           if (listed === undefined || listed.length === 0) {
             if (targets.includes("nowhere")) outcomes.unknownTarget += 1;
             else outcomes.selectsNothing += 1;
             expect(verdict, entry).toEqual({
-              why: expect.stringContaining("which selects no test"),
+              refusal: expect.toBeOneOf([
+                { kind: "listRefused", said: expect.any(String) },
+                { kind: "selectsNothing" },
+              ]),
             });
+            if (targets.includes("nowhere")) {
+              expect(verdict, entry).toEqual({
+                refusal: { kind: "listRefused", said: expect.stringContaining("UNKNOWN_TARGET") },
+              });
+            }
           } else {
             outcomes.selects += 1;
             expect(verdict, entry).toEqual({ files: [...new Set(listed.map(({ file }) => file))] });

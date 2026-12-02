@@ -1,8 +1,16 @@
 import { dynamic, type JSX } from "@solidjs/web";
 import { Box, Disclosure, Flex, SimpleGrid, Stack } from "@solix/core";
-import { type Component, createMemo, createStore, createUniqueId, For, Show } from "solid-js";
+import {
+  type Component,
+  createMemo,
+  createSignal,
+  createStore,
+  createUniqueId,
+  For,
+  Show,
+} from "solid-js";
 import { CodeView } from "#/src/code-view.tsx";
-import { ControlOf } from "#/src/controls.tsx";
+import { ControlOf, ResetCount } from "#/src/controls.tsx";
 import { argSpecsOf, elementOf, propsOf } from "#/src/element.ts";
 import { firstProps, groupsOf } from "#/src/groups.ts";
 import { snippetTokens } from "#/src/print-element.ts";
@@ -48,8 +56,15 @@ function SchemeSwitch(props: {
                   type="radio"
                   name={group}
                   value={scheme}
+                  aria-label={`${scheme} scheme`}
                   checked={props.scheme === scheme}
-                  style={{ width: "1.5rem", height: "1.5rem", margin: 0, "flex-shrink": 0 }}
+                  style={{
+                    width: "1.5rem",
+                    height: "1.5rem",
+                    margin: 0,
+                    "flex-shrink": 0,
+                    font: "inherit",
+                  }}
                   onChange={() => props.onScheme(scheme)}
                 />
                 <Box component="label" for={id} fz="xs" c="text">
@@ -86,75 +101,91 @@ export function Configurator(props: ConfiguratorProps) {
     const declared = new Set(props.input.props.map(({ name }) => name));
     return element().props.filter(([name]) => declared.has(name)).length;
   };
+  const resettable = () =>
+    [...props.input.props, ...args()].some(
+      ({ name }) => props.values[name] !== props.input.initial[name],
+    );
+  const [resets, setResets] = createSignal(0);
+  const reset = () => {
+    setResets((count) => count + 1);
+    props.onReset();
+  };
   const control = (spec: PropSpec): JSX.Element => (
     <ControlOf spec={spec} value={props.values[spec.name]} onChange={props.onChange} />
   );
   return (
-    <Box
-      component="section"
-      aria-label={`${props.input.name} configurator`}
-      bd="1px solid var(--solix-color-border)"
-      bdrs="md"
-      bg="surface"
-      c="text"
-      style={{ overflow: "hidden" }}
-    >
-      <Flex wrap="wrap">
-        <Stack flex="999 1 22rem" miw={0} gap={0}>
-          <Box
-            role="group"
-            aria-label={previewLabel}
-            data-color-scheme={view.scheme === "page" ? undefined : view.scheme}
-            bg="body"
-            c="text"
-            p="xl"
-            mih="10rem"
-            display="flex"
-            style={{ "align-items": "center", "justify-content": "center" }}
-          >
-            <PreviewOf input={props.input} element={element()} />
-          </Box>
-          <Show when={props.schemeSwitch === true}>
-            <Box px="sm" py={6}>
-              <SchemeSwitch
-                scheme={view.scheme}
-                onScheme={(scheme) => setView((draft) => void (draft.scheme = scheme))}
+    <ResetCount value={resets}>
+      <Box
+        component="section"
+        aria-label={`${props.input.name} configurator`}
+        bd="1px solid var(--solix-color-border)"
+        bdrs="md"
+        bg="surface"
+        c="text"
+        style={{ overflow: "hidden" }}
+      >
+        <Flex wrap="wrap">
+          <Stack flex="999 1 22rem" miw={0} gap={0}>
+            <Box
+              role="group"
+              aria-label={previewLabel}
+              data-color-scheme={view.scheme === "page" ? undefined : view.scheme}
+              bg="body"
+              c="text"
+              p="xl"
+              mih="10rem"
+              display="flex"
+              style={{ "align-items": "center", "justify-content": "center" }}
+            >
+              <PreviewOf input={props.input} element={element()} />
+            </Box>
+            <Show when={props.schemeSwitch === true}>
+              <Box px="sm" py={6}>
+                <SchemeSwitch
+                  scheme={view.scheme}
+                  onScheme={(scheme) => setView((draft) => void (draft.scheme = scheme))}
+                />
+              </Box>
+            </Show>
+            <Box bd="0 solid var(--solix-color-border)" style={{ "border-top-width": "1px" }}>
+              <CodeView
+                tokens={tokens()}
+                changed={changed()}
+                resettable={resettable()}
+                onReset={reset}
               />
             </Box>
-          </Show>
-          <Box bd="0 solid var(--solix-color-border)" style={{ "border-top-width": "1px" }}>
-            <CodeView tokens={tokens()} changed={changed()} onReset={props.onReset} />
-          </Box>
-        </Stack>
-        <Box
-          component="section"
-          aria-label="Props"
-          flex="1 0 15rem"
-          miw={0}
-          p="sm"
-          bd="0 solid var(--solix-color-border)"
-          style={{ "border-inline-start-width": "1px" }}
-        >
-          <Stack gap="sm">
-            <SimpleGrid type="container" cols={{ base: 1, "22.5rem": 2 }} spacing="sm">
-              <For each={firstProps(props.input.props, props.input.first)}>
-                {(spec) => control(spec)}
-              </For>
-              <For each={args()}>{(spec) => control(spec)}</For>
-            </SimpleGrid>
-            <For each={groupsOf(props.input.props, props.input.first)}>
-              {(group) => (
-                <Disclosure label={`${group.label} (${group.props.length})`}>
-                  <SimpleGrid type="container" cols={{ base: 1, "22.5rem": 2 }} spacing="sm">
-                    <For each={group.props}>{(spec) => control(spec)}</For>
-                  </SimpleGrid>
-                </Disclosure>
-              )}
-            </For>
           </Stack>
-        </Box>
-      </Flex>
-    </Box>
+          <Box
+            component="section"
+            aria-label="Props"
+            flex="1 0 15rem"
+            miw={0}
+            p="sm"
+            bd="0 solid var(--solix-color-border)"
+            style={{ "border-inline-start-width": "1px" }}
+          >
+            <Stack gap="sm">
+              <SimpleGrid type="container" cols={{ base: 1, "22.5rem": 2 }} spacing="sm">
+                <For each={firstProps(props.input.props, props.input.first)}>
+                  {(spec) => control(spec)}
+                </For>
+                <For each={args()}>{(spec) => control(spec)}</For>
+              </SimpleGrid>
+              <For each={groupsOf(props.input.props, props.input.first)}>
+                {(group) => (
+                  <Disclosure label={`${group.label} (${group.props.length})`}>
+                    <SimpleGrid type="container" cols={{ base: 1, "22.5rem": 2 }} spacing="sm">
+                      <For each={group.props}>{(spec) => control(spec)}</For>
+                    </SimpleGrid>
+                  </Disclosure>
+                )}
+              </For>
+            </Stack>
+          </Box>
+        </Flex>
+      </Box>
+    </ResetCount>
   );
 }
 

@@ -17,7 +17,7 @@ import {
 import { assertProperty } from "../../../tests/support/properties.ts";
 import { compileErrorsOf } from "../../../scripts/configurator-scenes.ts";
 
-const directory = join(import.meta.dirname, "..", snippetDirectory);
+const directory = join(import.meta.dirname, "..", snippetDirectory, "server");
 let count = 0;
 const written = new Map<string, string>();
 /**

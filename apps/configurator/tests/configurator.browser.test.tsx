@@ -5,7 +5,7 @@ import { page, userEvent } from "vite-plus/test/browser";
 import { copiedLabel, copyFailedLabel, copyLabel, resetLabel } from "#/src/code-view.tsx";
 import { schemeLabel } from "#/src/Configurator.tsx";
 import { argSpecsOf } from "#/src/element.ts";
-import { customColor, customSuffix, shadeSuffix } from "#/src/controls.tsx";
+import { customChoice, customSuffix, shadeSuffix } from "#/src/controls.tsx";
 import { kindOf } from "#/src/kind-of.ts";
 import { configuredComponents, inputOf } from "#/tests/support/inputs.ts";
 import {
@@ -133,7 +133,7 @@ test("a scale's slider says the step it is on, not its position, moves the code 
   expect(freeField()).toEqual([]);
   await userEvent.keyboard("{End}");
   flush();
-  expect(slider.element().getAttribute("aria-valuetext")).toBe(customColor);
+  expect(slider.element().getAttribute("aria-valuetext")).toBe(customChoice);
   expect(freeField()).toHaveLength(1);
   await userEvent.keyboard("{ArrowLeft}");
   flush();
@@ -175,7 +175,7 @@ test("the colour's swatches are one radio group with the chosen one checked, and
   expect(checked()).toEqual(["red"]);
   expect(code(host)).toContain('color="red.7"');
 
-  await userEvent.click(within.getByRole("radio", { name: customColor, exact: true }));
+  await userEvent.click(within.getByRole("radio", { name: customChoice, exact: true }));
   flush();
   const field = page
     .elementLocator(host)
@@ -183,7 +183,7 @@ test("the colour's swatches are one radio group with the chosen one checked, and
   await userEvent.fill(field, "#7a3cff");
   await userEvent.keyboard("{Enter}");
   flush();
-  expect(checked()).toEqual([customColor]);
+  expect(checked()).toEqual([customChoice]);
   expect((field.element() as HTMLInputElement).value).toBe("#7a3cff");
   expect(code(host)).toContain('color="#7a3cff"');
 });
@@ -200,7 +200,7 @@ function tabStopsFrom(start: HTMLElement, count: number): Promise<Element[]> {
   })();
 }
 
-test("each control is one tab stop: the swatches, the radios of a closed union and the slider each take one, and a reader reaches every control of the first set by Tab alone", async () => {
+test("each control is one tab stop and nothing else takes one between them: the swatches, the radios of a closed union and the slider each take one, and Tab goes from one prop's control to the next", async () => {
   const host = mount("Button");
   const color = page.elementLocator(host).getByRole("group", { name: "color", exact: true });
   const first = color.getByRole("radio").elements()[0] as HTMLElement;
@@ -208,12 +208,11 @@ test("each control is one tab stop: the swatches, the radios of a closed union a
   const stops = await tabStopsFrom(first, 4);
   const inColor = stops.filter((stop) => color.element().contains(stop));
 
+  const names = controlsOf(host);
+  const nameOf = (stop: Element) => names.find(({ element }) => element === stop)?.name;
+
   expect(inColor).toEqual([]);
-  expect(
-    stops.map(
-      (stop) => stop.getAttribute("aria-label") ?? stop.getAttribute("role") ?? stop.tagName,
-    ),
-  ).toContain("About color");
+  expect(stops.map(nameOf)).toEqual(["variant", "size", "radius", "autoContrast"]);
 
   const tabs = mount("Tabs");
   const orientation = page
@@ -305,7 +304,7 @@ test("the preview's scheme switch sets the scheme on the preview alone, never on
     page
       .elementLocator(host)
       .getByRole("group", { name: schemeLabel, exact: true })
-      .getByRole("radio", { name: "dark", exact: true }),
+      .getByRole("radio", { name: "dark scheme", exact: true }),
   );
   flush();
 
@@ -391,3 +390,145 @@ test("a closed union that can be unset shows default checked while it is, and ch
   expect(checked()).toEqual(["default"]);
   expect(code(host)).not.toContain("orientation=");
 });
+
+test("every control is described by its prop's type and description, which its label shows as a tooltip, with no button of its own", () => {
+  const host = mount("Button");
+  const variant = page.elementLocator(host).getByRole("combobox", { name: "variant", exact: true });
+  const described = variant.element().getAttribute("aria-describedby") ?? "";
+  const about = host.querySelector(`[id="${described}"]`)?.textContent ?? "";
+  const spec = inputOf("Button").props.find(({ name }) => name === "variant");
+
+  expect(about).toContain(spec?.type ?? "?");
+  expect(host.querySelector(`label[for="${variant.element().id}"]`)?.getAttribute("title")).toBe(
+    about,
+  );
+  expect(controlsOf(host).filter(({ name }) => name.startsWith("About "))).toEqual([]);
+});
+
+test("each colour choice is one mark, the radio drawn as the swatch, its choice shown by a ring, and the native controls take the page's font", () => {
+  const host = mount("Button");
+  const red = page.elementLocator(host).getByRole("radio", { name: "red", exact: true });
+  const swatch = red.element() as HTMLElement;
+  const style = getComputedStyle(swatch);
+
+  expect(style.appearance).toBe("none");
+  expect(style.backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+  expect(swatch.parentElement?.querySelectorAll("label").length ?? 0).toBe(0);
+  for (const control of host.querySelectorAll("select, input[type=text], button")) {
+    expect(getComputedStyle(control).fontFamily).toBe(getComputedStyle(host).fontFamily);
+  }
+  const unquoted = (family: string) => family.replaceAll('"', "").trim();
+  for (const code of host.querySelectorAll("pre, textarea")) {
+    expect(unquoted(getComputedStyle(code).fontFamily)).toBe(
+      getComputedStyle(document.documentElement)
+        .getPropertyValue("--solix-font-family-monospace")
+        .replaceAll('"', "")
+        .trim(),
+    );
+  }
+});
+
+test("the scheme switch's choices are named apart from the colour's, so dark names one radio", () => {
+  const host = mount("Button");
+  const named = (name: string) =>
+    page.elementLocator(host).getByRole("radio", { name, exact: true }).elements();
+
+  expect(named("dark")).toHaveLength(1);
+  expect(named("dark scheme")).toHaveLength(1);
+});
+
+test("Copy says it failed where the page has no clipboard, and Copied gives way to Copy code again", async () => {
+  const host = mount("Button");
+  const copy = () =>
+    [...host.querySelectorAll("button")].find(
+      (button) => button.textContent === copyLabel || button.textContent === copiedLabel,
+    );
+  const status = () => host.querySelector('[role="status"]')?.textContent;
+  const clipboard = Object.getOwnPropertyDescriptor(Navigator.prototype, "clipboard");
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: undefined });
+  try {
+    copy()?.click();
+    await expect.poll(status).toBe(copyFailedLabel);
+  } finally {
+    Reflect.deleteProperty(navigator, "clipboard");
+    if (clipboard !== undefined) Object.defineProperty(Navigator.prototype, "clipboard", clipboard);
+  }
+  const writes = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
+  copy()?.click();
+  await expect.poll(() => copy()?.textContent).toBe(copiedLabel);
+  await expect.poll(() => copy()?.textContent, { timeout: 5000 }).toBe(copyLabel);
+  expect(status()).toBe("");
+  writes.mockRestore();
+});
+
+test("Reset drops a custom colour the reader chose but has not typed, and is offered while any value differs from the start, a text one included", async () => {
+  const host = mount("Button");
+  const within = page.elementLocator(host);
+  const reset = () =>
+    [...host.querySelectorAll("button")].find((b) => b.textContent === resetLabel);
+
+  expect(reset()?.disabled).toBe(true);
+  await userEvent.click(within.getByRole("radio", { name: customChoice, exact: true }));
+  await userEvent.fill(within.getByRole("textbox", { name: "children", exact: true }), "Go");
+  flush();
+  expect(reset()?.disabled).toBe(false);
+  reset()?.click();
+  flush();
+  const checked = (within.getByRole("radio").elements() as HTMLInputElement[])
+    .filter(({ checked: on, name }) => on && name !== "")
+    .map(({ value }) => value);
+  expect(checked).toContain("default");
+  expect(checked).not.toContain(customChoice);
+});
+
+test("a free field gives its value as it is typed, a number field keeps only what it takes and shows the default, and a JSON field's error follows its text", async () => {
+  const host = mount("Grid");
+  const within = page.elementLocator(host);
+  const columns = within.getByRole("spinbutton", { name: "columns", exact: true });
+  const spec = inputOf("Grid").props.find(({ name }) => name === "columns");
+
+  expect((columns.element() as HTMLInputElement).value).toBe(String(spec?.defaultValue ?? ""));
+  await userEvent.fill(columns, "8");
+  flush();
+  expect(code(host)).toContain("columns={8}");
+
+  const button = mount("Button");
+  const size = page.elementLocator(button).getByRole("slider", { name: "size", exact: true });
+  (size.element() as HTMLElement).focus();
+  await userEvent.keyboard("{End}");
+  flush();
+  const free = page
+    .elementLocator(button)
+    .getByRole("textbox", { name: `size ${customSuffix}`, exact: true });
+  (free.element() as HTMLElement).focus();
+  await userEvent.keyboard("3rem");
+  flush();
+  expect(code(button)).toContain('size="3rem"');
+
+  const breakpoints = within.getByRole("textbox", { name: "breakpoints", exact: true });
+  await userEvent.fill(breakpoints, "{");
+  flush();
+  expect(breakpoints.element().getAttribute("aria-invalid")).toBe("true");
+  await userEvent.fill(breakpoints, '{"xs":"20em"}');
+  flush();
+  expect(breakpoints.element().getAttribute("aria-invalid")).toBeNull();
+});
+
+test(
+  "every component's groups come in one order",
+  () => {
+    const order = ["Styles API", "Style props", "Visibility", "Element"];
+    const problems = configuredComponents.flatMap((name) => {
+      const host = mount(name);
+      const labels = [...host.querySelectorAll("summary")].map((summary) =>
+        (summary.textContent ?? "").replace(/ \(\d+\)$/, ""),
+      );
+      const known = labels.filter((label) => order.includes(label));
+      const sorted = [...known].sort((one, other) => order.indexOf(one) - order.indexOf(other));
+      return known.join() === sorted.join() ? [] : [`${name}: ${labels.join(", ")}`];
+    });
+
+    expect(problems).toEqual([]);
+  },
+  everyComponentTimeout,
+);

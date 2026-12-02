@@ -29,7 +29,7 @@ afterAll(async () => {
 
 async function compiled(name: string, code: string): Promise<Component> {
   count += 1;
-  const file = `${snippetDirectory}/browser-${name}-${count}.tsx`;
+  const file = `${snippetDirectory}/browser/${name}-${count}.tsx`;
   const fromTheRoot = `${packageDirectory}/${file}`;
   await commands.writeFile(fromTheRoot, code);
   written.push(fromTheRoot);

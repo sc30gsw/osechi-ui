@@ -1,5 +1,6 @@
 import { Box, Group } from "@solix/core";
-import { createSignal, For } from "solid-js";
+import { createSignal, For, onCleanup } from "solid-js";
+import { monospace } from "#/src/controls.tsx";
 import { codeOf } from "#/src/print-element.ts";
 import type { Token, TokenKind } from "#/src/spec.ts";
 
@@ -19,9 +20,14 @@ export const copiedLabel = "Copied";
 export const copyFailedLabel = "Copy failed";
 export const resetLabel = "Reset";
 
+/** How long the button says it copied before it offers to copy again. */
+const copiedFor = 2000;
+const buttonFont = { font: "inherit" } as const;
+
 type CodeViewProps = {
   readonly tokens: readonly Token[];
   readonly changed: number;
+  readonly resettable: boolean;
   readonly onReset: () => void;
 };
 
@@ -32,11 +38,22 @@ export function CodeView(props: CodeViewProps) {
     code();
     return "";
   });
+  let shownSince: ReturnType<typeof setTimeout> | undefined;
+  onCleanup(() => clearTimeout(shownSince));
+  const say = (said: string) => {
+    setCopied(said);
+    clearTimeout(shownSince);
+    shownSince = setTimeout(() => setCopied(""), copiedFor);
+  };
   const copy = () => {
-    const text = code();
-    navigator.clipboard.writeText(text).then(
-      () => setCopied(copiedLabel),
-      () => setCopied(copyFailedLabel),
+    const clipboard: Clipboard | undefined = navigator.clipboard;
+    if (clipboard === undefined) {
+      say(copyFailedLabel);
+      return;
+    }
+    clipboard.writeText(code()).then(
+      () => say(copiedLabel),
+      () => say(copyFailedLabel),
     );
   };
   return (
@@ -63,7 +80,8 @@ export function CodeView(props: CodeViewProps) {
             bd="1px solid var(--solix-color-border)"
             bg="surface"
             c="text"
-            disabled={props.changed === 0}
+            disabled={!props.resettable}
+            style={buttonFont}
             onClick={() => props.onReset()}
           >
             {resetLabel}
@@ -78,6 +96,7 @@ export function CodeView(props: CodeViewProps) {
             bd="1px solid var(--solix-color-border)"
             bg="surface"
             c="text"
+            style={buttonFont}
             onClick={copy}
           >
             {copied() === copiedLabel ? copiedLabel : copyLabel}
@@ -89,7 +108,7 @@ export function CodeView(props: CodeViewProps) {
         m={0}
         p="sm"
         fz="sm"
-        ff="monospace"
+        ff={monospace}
         style={{ "white-space": "pre-wrap", "overflow-wrap": "anywhere" }}
       >
         <code>

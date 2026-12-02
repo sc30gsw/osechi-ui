@@ -1,6 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { Box, Group, Stack } from "@solix/core";
-import { createSignal, createUniqueId, For, Show } from "solid-js";
+import { createContext, createSignal, createUniqueId, For, Show, useContext } from "solid-js";
 import { isValue } from "#/src/element.ts";
 import { canBeUnset, kindOf } from "#/src/kind-of.ts";
 import type { ControlKind, Literal, Open, PropSpec, Value } from "#/src/spec.ts";
@@ -14,6 +14,7 @@ type ControlProps = {
 type KindProps<K extends ControlKind["kind"]> = ControlProps & {
   readonly kind: Extract<ControlKind, { kind: K }>;
   readonly id: string;
+  readonly about: string;
 };
 
 /** The word a control shows for a prop left unset, which then takes the component's own value. */
@@ -23,10 +24,31 @@ export const customSuffix = "custom value";
 /** The name of the shade select beside the swatches. */
 export const shadeSuffix = "shade";
 /** The choice, among swatches or a slider's steps, that takes a value they do not offer. */
-export const customColor = "custom";
+export const customChoice = "custom";
 
+/** How many times the reader pressed Reset, so a control drops a choice it holds on its own. */
+export const ResetCount = createContext<() => number>(() => 0);
+
+export const monospace = "var(--solix-font-family-monospace)";
 const controlSize = "1.5rem";
-const swatchSize = "1.5rem";
+const squareControl = {
+  width: controlSize,
+  height: controlSize,
+  margin: 0,
+  "flex-shrink": 0,
+  font: "inherit",
+} as const;
+const inheritedFont = { font: "inherit" } as const;
+const visuallyHidden = {
+  position: "absolute",
+  width: "1px",
+  height: "1px",
+  overflow: "hidden",
+  clip: "rect(0 0 0 0)",
+  "white-space": "nowrap",
+} as const;
+const swatchRing = "0 0 0 2px var(--solix-color-surface), 0 0 0 4px var(--solix-color-text)";
+const swatchEdge = "inset 0 0 0 1px var(--solix-color-muted)";
 const numeric = /^-?(?:\d+(?:\.\d+)?|\.\d+)$/;
 
 function shown(value: unknown): string {
@@ -40,18 +62,49 @@ function freeValue(text: string, free: Open): Value | undefined {
   return free === "text-or-number" && numeric.test(text) ? Number(text) : text;
 }
 
-function Label(props: { readonly for: string; readonly children: JSX.Element }) {
+function current(props: ControlProps): unknown {
+  return props.value ?? props.spec.defaultValue;
+}
+
+/** What the reader is told about a prop: its type, then its description. */
+export function aboutOf(spec: PropSpec): string {
+  return spec.description ? `${spec.type}. ${spec.description}` : spec.type;
+}
+
+function Label(props: {
+  readonly for: string;
+  readonly spec: PropSpec;
+  readonly children: JSX.Element;
+}) {
   return (
-    <Box component="label" for={props.for} fz="sm" fw="600" c="text" ff="monospace">
+    <Box
+      component="label"
+      for={props.for}
+      title={aboutOf(props.spec)}
+      fz="sm"
+      fw="600"
+      c="text"
+      ff={monospace}
+      style={{ "overflow-wrap": "anywhere" }}
+    >
       {props.children}
     </Box>
   );
 }
 
-function Legend(props: { readonly children: JSX.Element }) {
+function Legend(props: { readonly spec: PropSpec }) {
   return (
-    <Box component="legend" fz="sm" fw="600" c="text" ff="monospace" p={0}>
-      {props.children}
+    <Box
+      component="legend"
+      title={aboutOf(props.spec)}
+      fz="sm"
+      fw="600"
+      c="text"
+      ff={monospace}
+      p={0}
+      style={{ "overflow-wrap": "anywhere" }}
+    >
+      {props.spec.name}
     </Box>
   );
 }
@@ -65,17 +118,16 @@ function SwitchControl(props: KindProps<"switch">) {
         id={props.id}
         type="checkbox"
         role="switch"
+        aria-describedby={props.about}
         checked={checked()}
-        style={{ width: controlSize, height: controlSize, margin: 0, "flex-shrink": 0 }}
+        style={squareControl}
         onChange={(event) => props.onChange(props.spec.name, event.currentTarget.checked)}
       />
-      <Label for={props.id}>{props.spec.name}</Label>
+      <Label for={props.id} spec={props.spec}>
+        {props.spec.name}
+      </Label>
     </Group>
   );
-}
-
-function current(props: ControlProps): unknown {
-  return props.value ?? props.spec.defaultValue;
 }
 
 function SegmentedControl(props: KindProps<"segmented">) {
@@ -83,8 +135,8 @@ function SegmentedControl(props: KindProps<"segmented">) {
   const choices = (): readonly (Literal | undefined)[] =>
     canBeUnset(props.spec) ? [undefined, ...props.kind.options] : props.kind.options;
   return (
-    <Box component="fieldset" m={0} p={0} bd="none" miw={0}>
-      <Legend>{props.spec.name}</Legend>
+    <Box component="fieldset" aria-describedby={props.about} m={0} p={0} bd="none" miw={0}>
+      <Legend spec={props.spec} />
       <Group gap="sm" mt={4}>
         <For each={choices()}>
           {(option) => {
@@ -97,7 +149,7 @@ function SegmentedControl(props: KindProps<"segmented">) {
                   name={group}
                   value={String(option ?? unsetLabel)}
                   checked={current(props) === option}
-                  style={{ width: controlSize, height: controlSize, margin: 0, "flex-shrink": 0 }}
+                  style={squareControl}
                   onChange={() => props.onChange(props.spec.name, option)}
                 />
                 <Box component="label" for={id} fz="sm" c="text">
@@ -116,13 +168,17 @@ function SelectControl(props: KindProps<"select">) {
   const chosen = () => props.kind.options.indexOf(current(props) as Literal);
   return (
     <Stack gap={4}>
-      <Label for={props.id}>{props.spec.name}</Label>
+      <Label for={props.id} spec={props.spec}>
+        {props.spec.name}
+      </Label>
       <Box
         component="select"
         id={props.id}
+        aria-describedby={props.about}
         fz="sm"
         h={controlSize}
         miw={0}
+        style={inheritedFont}
         onChange={(event: Event & { currentTarget: HTMLSelectElement }) => {
           const at = Number(event.currentTarget.value);
           props.onChange(props.spec.name, at < 0 ? undefined : props.kind.options[at]);
@@ -159,8 +215,9 @@ function FreeField(props: ControlProps & { readonly free: Open; readonly shows: 
         fz="sm"
         h={controlSize}
         miw={0}
+        style={inheritedFont}
         value={props.shows ? shown(props.value) : ""}
-        onChange={(event: Event & { currentTarget: HTMLInputElement }) =>
+        onInput={(event: InputEvent & { currentTarget: HTMLInputElement }) =>
           props.onChange(props.spec.name, freeValue(event.currentTarget.value, props.free))
         }
       />
@@ -169,13 +226,17 @@ function FreeField(props: ControlProps & { readonly free: Open; readonly shows: 
 }
 
 function ScaleControl(props: KindProps<"scale">) {
+  const resets = useContext(ResetCount);
   const custom = () =>
     props.value !== undefined && !props.kind.steps.includes(props.value as string);
-  const [customChosen, setCustomChosen] = createSignal(() => custom());
+  const [customChosen, setCustomChosen] = createSignal(() => {
+    resets();
+    return custom();
+  });
   const steps = (): readonly (string | undefined)[] => [
     ...(canBeUnset(props.spec) ? [undefined] : []),
     ...props.kind.steps,
-    ...(props.kind.free === false ? [] : [customColor]),
+    ...(props.kind.free === false ? [] : [customChoice]),
   ];
   const position = () => {
     if (customChosen()) return steps().length - 1;
@@ -186,8 +247,10 @@ function ScaleControl(props: KindProps<"scale">) {
   return (
     <Stack gap={4}>
       <Group gap="xs" justify="space-between" wrap="nowrap">
-        <Label for={props.id}>{props.spec.name}</Label>
-        <Box component="span" fz="sm" c="text" ff="monospace">
+        <Label for={props.id} spec={props.spec}>
+          {props.spec.name}
+        </Label>
+        <Box component="span" fz="sm" c="text" ff={monospace}>
           {step()}
         </Box>
       </Group>
@@ -199,10 +262,11 @@ function ScaleControl(props: KindProps<"scale">) {
         step="1"
         value={String(position())}
         aria-valuetext={step()}
+        aria-describedby={props.about}
         style={{ width: "100%", height: controlSize, margin: 0 }}
         onInput={(event) => {
           const chosen = steps()[Number(event.currentTarget.value)];
-          const isCustom = props.kind.free !== false && chosen === customColor;
+          const isCustom = props.kind.free !== false && chosen === customChoice;
           setCustomChosen(isCustom);
           if (!isCustom) props.onChange(props.spec.name, chosen);
         }}
@@ -224,71 +288,69 @@ function colorParts(value: unknown, palettes: readonly string[]) {
 }
 
 function ColorControl(props: KindProps<"color">) {
+  const resets = useContext(ResetCount);
   const group = createUniqueId();
   const shadeId = createUniqueId();
   const parts = () => colorParts(props.value, props.kind.palettes);
   const custom = () => props.value !== undefined && parts().palette === undefined;
-  const [customChosen, setCustomChosen] = createSignal(() => custom());
-  const choices = () => [unsetLabel, ...props.kind.palettes, customColor];
+  const [customChosen, setCustomChosen] = createSignal(() => {
+    resets();
+    return custom();
+  });
   const isChosen = (choice: string) => {
-    if (choice === customColor) return custom() || customChosen();
+    if (choice === customChoice) return custom() || customChosen();
     if (customChosen()) return false;
     return choice === unsetLabel ? props.value === undefined : parts().palette === choice;
   };
   const choose = (choice: string) => {
-    setCustomChosen(choice === customColor);
-    if (choice === customColor) return;
+    setCustomChosen(choice === customChoice);
+    if (choice === customChoice) return;
     const shade = parts().shade;
     props.onChange(
       props.spec.name,
       choice === unsetLabel ? undefined : shade === undefined ? choice : `${choice}.${shade}`,
     );
   };
+  const radio = (choice: string, swatch: boolean) => (
+    <Box
+      component="input"
+      type="radio"
+      name={group}
+      value={choice}
+      aria-label={choice}
+      title={swatch ? choice : undefined}
+      checked={isChosen(choice)}
+      bg={swatch ? choice : undefined}
+      bdrs={swatch ? "xl" : undefined}
+      style={{
+        ...squareControl,
+        ...(swatch
+          ? {
+              appearance: "none",
+              "box-shadow": isChosen(choice) ? `${swatchEdge}, ${swatchRing}` : swatchEdge,
+            }
+          : {}),
+      }}
+      onChange={() => choose(choice)}
+    />
+  );
   return (
-    <Box component="fieldset" m={0} p={0} bd="none" miw={0}>
-      <Legend>{props.spec.name}</Legend>
-      <Group gap={6} mt={4}>
-        <For each={choices()}>
-          {(choice) => {
-            const id = createUniqueId();
-            const palette = choice === unsetLabel || choice === customColor ? undefined : choice;
-            return (
-              <Group gap={2} wrap="nowrap">
-                <input
-                  id={id}
-                  type="radio"
-                  name={group}
-                  value={choice}
-                  aria-label={choice}
-                  checked={isChosen(choice)}
-                  style={{ width: controlSize, height: controlSize, margin: 0, "flex-shrink": 0 }}
-                  onChange={() => choose(choice)}
-                />
-                <Show
-                  when={palette}
-                  fallback={
-                    <Box component="label" for={id} fz="xs" c="text">
-                      {choice}
-                    </Box>
-                  }
-                >
-                  {(named) => (
-                    <Box
-                      component="label"
-                      for={id}
-                      title={named()}
-                      w={swatchSize}
-                      h={swatchSize}
-                      bdrs="xl"
-                      bg={named()}
-                      bd="1px solid var(--solix-color-border)"
-                    />
-                  )}
-                </Show>
-              </Group>
-            );
-          }}
-        </For>
+    <Box component="fieldset" aria-describedby={props.about} m={0} p={0} bd="none" miw={0}>
+      <Legend spec={props.spec} />
+      <Group gap={8} mt={4}>
+        <Group gap={2} wrap="nowrap">
+          {radio(unsetLabel, false)}
+          <Box component="span" fz="xs" c="text" aria-hidden="true">
+            {unsetLabel}
+          </Box>
+        </Group>
+        <For each={props.kind.palettes}>{(palette) => radio(palette, true)}</For>
+        <Group gap={2} wrap="nowrap">
+          {radio(customChoice, false)}
+          <Box component="span" fz="xs" c="text" aria-hidden="true">
+            {customChoice}
+          </Box>
+        </Group>
       </Group>
       <Show when={parts().palette !== undefined && props.kind.shades.length > 0}>
         <Stack gap={2} mt={4}>
@@ -300,6 +362,7 @@ function ColorControl(props: KindProps<"color">) {
             id={shadeId}
             fz="sm"
             h={controlSize}
+            style={inheritedFont}
             onChange={(event: Event & { currentTarget: HTMLSelectElement }) => {
               const shade = event.currentTarget.value;
               const palette = parts().palette;
@@ -328,25 +391,37 @@ function ColorControl(props: KindProps<"color">) {
 }
 
 function TextControl(props: KindProps<"text" | "number">) {
-  const [draft, setDraft] = createSignal(() => shown(props.value));
+  const [draft, setDraft] = createSignal(() => shown(current(props)));
   return (
     <Stack gap={4}>
-      <Label for={props.id}>{props.spec.name}</Label>
+      <Label for={props.id} spec={props.spec}>
+        {props.spec.name}
+      </Label>
       <Box
         component="input"
         id={props.id}
+        aria-describedby={props.about}
         type={props.kind.kind === "number" ? "number" : "text"}
         fz="sm"
         h={controlSize}
         miw={0}
+        style={inheritedFont}
         value={draft()}
         onInput={(event: InputEvent & { currentTarget: HTMLInputElement }) => {
-          const text = event.currentTarget.value;
+          const field = event.currentTarget;
+          const text = field.value;
+          if (props.kind.kind === "text") {
+            setDraft(text);
+            props.onChange(props.spec.name, text);
+            return;
+          }
+          const number = freeValue(text, "number");
+          if (text.length > 0 && number === undefined) {
+            field.value = draft();
+            return;
+          }
           setDraft(text);
-          props.onChange(
-            props.spec.name,
-            props.kind.kind === "number" ? freeValue(text, "number") : text,
-          );
+          props.onChange(props.spec.name, number);
         }}
       />
     </Stack>
@@ -370,25 +445,26 @@ function JsonControl(props: KindProps<"json">) {
   const [draft, setDraft] = createSignal(() =>
     props.value === undefined ? "" : JSON.stringify(props.value),
   );
-  const [error, setError] = createSignal("");
+  const error = () => parsed(draft()).error;
   return (
     <Stack gap={4}>
-      <Label for={props.id}>{props.spec.name}</Label>
+      <Label for={props.id} spec={props.spec}>
+        {props.spec.name}
+      </Label>
       <Box
         component="textarea"
         id={props.id}
         fz="sm"
-        ff="monospace"
+        ff={monospace}
         rows={2}
         miw={0}
         value={draft()}
         aria-invalid={error() ? "true" : undefined}
-        aria-describedby={error() ? errorId : undefined}
+        aria-describedby={error() ? `${props.about} ${errorId}` : props.about}
         onInput={(event: InputEvent & { currentTarget: HTMLTextAreaElement }) => {
           const text = event.currentTarget.value;
           setDraft(text);
           const read = parsed(text);
-          setError(read.error ?? "");
           if (read.error === undefined) props.onChange(props.spec.name, read.value);
         }}
       />
@@ -405,80 +481,52 @@ function JsonControl(props: KindProps<"json">) {
 
 function FixedProp(props: ControlProps) {
   return (
-    <Box fz="sm" c="text">
-      <Box component="span" fw="600" ff="monospace">
+    <Box fz="sm" c="text" style={{ "overflow-wrap": "anywhere" }}>
+      <Box component="span" fw="600" ff={monospace}>
         {props.spec.name}
       </Box>{" "}
-      <Box component="span" ff="monospace">
+      <Box component="span" ff={monospace}>
         {props.spec.type}
       </Box>
     </Box>
   );
 }
 
-function About(props: { readonly spec: PropSpec; readonly children: JSX.Element }) {
-  const [open, setOpen] = createSignal(false);
-  const id = createUniqueId();
-  return (
-    <Stack gap={2}>
-      <Group gap="xs" wrap="nowrap" align="flex-start" justify="space-between">
-        <Box flex="1 1 auto" miw={0}>
-          {props.children}
-        </Box>
-        <Box
-          component="button"
-          type="button"
-          aria-label={`About ${props.spec.name}`}
-          aria-expanded={open() ? "true" : "false"}
-          aria-controls={id}
-          miw={controlSize}
-          h={controlSize}
-          p={0}
-          fz="xs"
-          bdrs="xl"
-          bd="1px solid var(--solix-color-border)"
-          bg="surface"
-          c="text"
-          onClick={() => setOpen((was) => !was)}
-        >
-          ?
-        </Box>
-      </Group>
-      <Box id={id} hidden={!open()} fz="xs" c="text">
-        <Box component="span" ff="monospace">
-          {props.spec.type}
-        </Box>
-        <Show when={props.spec.description}>{(description) => <Box>{description()}</Box>}</Show>
-      </Box>
-    </Stack>
-  );
-}
-
-/** The control of one prop, named after it, with a toggle that tells its type and description. */
+/**
+ * The control of one prop, named after it and described by its type and description, which the
+ * label also shows as a tooltip.
+ */
 export function ControlOf(props: ControlProps) {
   const id = createUniqueId();
-  const kind = () => kindOf(props.spec);
+  const about = createUniqueId();
   const drawn = () => {
-    const chosen = kind();
-    switch (chosen.kind) {
+    const kind = kindOf(props.spec);
+    switch (kind.kind) {
       case "switch":
-        return <SwitchControl {...props} kind={chosen} id={id} />;
+        return <SwitchControl {...props} kind={kind} id={id} about={about} />;
       case "segmented":
-        return <SegmentedControl {...props} kind={chosen} id={id} />;
+        return <SegmentedControl {...props} kind={kind} id={id} about={about} />;
       case "select":
-        return <SelectControl {...props} kind={chosen} id={id} />;
+        return <SelectControl {...props} kind={kind} id={id} about={about} />;
       case "scale":
-        return <ScaleControl {...props} kind={chosen} id={id} />;
+        return <ScaleControl {...props} kind={kind} id={id} about={about} />;
       case "color":
-        return <ColorControl {...props} kind={chosen} id={id} />;
+        return <ColorControl {...props} kind={kind} id={id} about={about} />;
       case "text":
       case "number":
-        return <TextControl {...props} kind={chosen} id={id} />;
+        return <TextControl {...props} kind={kind} id={id} about={about} />;
       case "json":
-        return <JsonControl {...props} kind={chosen} id={id} />;
+        return <JsonControl {...props} kind={kind} id={id} about={about} />;
       case "fixed":
         return <FixedProp {...props} />;
     }
   };
-  return <About spec={props.spec}>{drawn()}</About>;
+  return (
+    <Box miw={0} pos="relative">
+      {drawn()}
+      <Box component="span" id={about} style={visuallyHidden}>
+        {aboutOf(props.spec)}
+      </Box>
+    </Box>
+  );
 }

@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, expect, test } from "vite-plus/test";
 import { claudeCode, sectionOrder, sessionTrailer } from "#/scripts/pull-request-text.ts";
@@ -27,13 +28,29 @@ const asTheAgent = ["-c", "user.name=Claude", "-c", `user.email=${claudeCode.com
 
 type Run = { status: number | null; stdout: string; stderr: string };
 
+type PullRequestFile = { title: string; body: string; base?: string };
+
+function checkFile(
+  root: string,
+  { title: titleLine, body, base = "main" }: PullRequestFile,
+  environment: NodeJS.ProcessEnv,
+  file = join(root, ".git", "pull-request.md"),
+): Run {
+  writeFileSync(file, `${titleLine}\n\n${body}`);
+  return spawnSync(process.execPath, [textCheck, "--file", file, "--base", base], {
+    cwd: root,
+    encoding: "utf8",
+    env: environment,
+  });
+}
+
 type ScratchPullRequest = {
   root: string;
   git: (...args: string[]) => string;
   base: string;
   head: string;
   commit: (file: string) => string;
-  check: (pullRequest: object, head?: string, environment?: NodeJS.ProcessEnv) => Run;
+  check: (pullRequest: PullRequestFile, head?: string, environment?: NodeJS.ProcessEnv) => Run;
 };
 
 const withTerms: NodeJS.ProcessEnv = { ...process.env, SOLIX_PRIVATE_TERMS: fakeTerm };
@@ -55,26 +72,23 @@ async function inScratchPullRequest(use: (repository: ScratchPullRequest) => voi
     git("update-ref", "refs/remotes/origin/main", "main");
     git("switch", "--quiet", "--create", "topic");
     const head = commit("src/a.ts");
-    const check = (pullRequest: object, to = head, environment = withTerms) => {
-      const event = join(root, ".git", "event.json");
-      writeFileSync(
-        event,
-        JSON.stringify({
-          pull_request: { base: { sha: base, ref: "main" }, head: { sha: to }, ...pullRequest },
-        }),
-      );
-      return spawnSync(process.execPath, [textCheck, event], {
-        cwd: root,
-        encoding: "utf8",
-        env: environment,
-      });
+    const check = (pullRequest: PullRequestFile, to = head, environment = withTerms) => {
+      const outside = mkdtempSync(join(tmpdir(), "pull-request-head-"));
+      const atTheHead = join(outside, "head");
+      git("worktree", "add", "--quiet", "--detach", atTheHead, to);
+      try {
+        return checkFile(atTheHead, pullRequest, environment, join(outside, "pull-request.md"));
+      } finally {
+        git("worktree", "remove", "--force", atTheHead);
+        rmSync(outside, { recursive: true, force: true });
+      }
     };
     use({ root, git, base, head, commit, check });
   });
 }
 
 describe("the text check", () => {
-  test("reads the pull_request event, and fails on a private term in the title or the body without printing it", async () => {
+  test("fails on a private term in the title or the body without printing it", async () => {
     await inScratchPullRequest(({ head, check }) => {
       const body = bodyWith(sectionOrder, undefined, head.slice(0, 7));
       const clean = check({ title, body });
@@ -108,7 +122,7 @@ describe("the text check", () => {
     });
   });
 
-  test("counts nothing that a merge from the base branch brings in after the review, read from the base branch's tip, not the event's base commit", async () => {
+  test("counts nothing that a merge from the base branch brings in after the review, read from the base branch's tip", async () => {
     await inScratchPullRequest(({ git, head, commit, check }) => {
       git("switch", "--quiet", "main");
       commit("src/main.ts");
@@ -246,8 +260,8 @@ describe("the text check", () => {
     });
   });
 
-  test("refuses the agent's merge made with --no-edit, and its session line above the last paragraph of a message or directly under prose, from the event and with --file", async () => {
-    await inScratchPullRequest(({ root, git, head, commit, check }) => {
+  test("refuses the agent's merge made with --no-edit, and its session line above the last paragraph of a message or directly under prose", async () => {
+    await inScratchPullRequest(({ git, head, commit, check }) => {
       git("switch", "--quiet", "main");
       commit("src/main.ts");
       git("update-ref", "refs/remotes/origin/main", "main");
@@ -255,20 +269,12 @@ describe("the text check", () => {
       git(...asTheAgent, "merge", "--quiet", "--no-ff", "--no-edit", "main");
       const merged = git("rev-parse", "HEAD");
       const body = bodyWith(minimal, undefined, head);
-      const file = join(root, ".git", "pull-request.md");
-      writeFileSync(file, `${title}\n\n${body}`);
-      const local = spawnSync(process.execPath, [textCheck, "--file", file, "--base", "main"], {
-        cwd: root,
-        encoding: "utf8",
-        env: withTerms,
-      });
+      const run = check({ title, body }, merged);
 
-      for (const run of [check({ title, body }, merged), local]) {
-        expect([run.status, run.stderr]).toEqual([
-          1,
-          `${withoutSession(merged, "Merge branch 'main' into topic")}\n`,
-        ]);
-      }
+      expect([run.status, run.stderr]).toEqual([
+        1,
+        `${withoutSession(merged, "Merge branch 'main' into topic")}\n`,
+      ]);
       git(
         ...asTheAgent,
         "commit",
@@ -345,8 +351,8 @@ describe("the text check", () => {
     });
   });
 
-  test("passes a commit without the trailer that another identity made, a person's or GitHub's, from the event and with --file", async () => {
-    await inScratchPullRequest(({ root, git, head, check }) => {
+  test("passes a commit without the trailer that another identity made, a person's or GitHub's", async () => {
+    await inScratchPullRequest(({ git, head, check }) => {
       git(
         "-c",
         "user.name=Owner",
@@ -358,18 +364,9 @@ describe("the text check", () => {
         "--message=docs: a note by hand",
       );
       const byHand = git("rev-parse", "HEAD");
-      const body = bodyWith(minimal, undefined, head);
-      const file = join(root, ".git", "pull-request.md");
-      writeFileSync(file, `${title}\n\n${body}`);
-      const local = spawnSync(process.execPath, [textCheck, "--file", file, "--base", "main"], {
-        cwd: root,
-        encoding: "utf8",
-        env: withTerms,
-      });
+      const run = check({ title, body: bodyWith(minimal, undefined, head) }, byHand);
 
-      for (const run of [check({ title, body }, byHand), local]) {
-        expect([run.status, run.stderr]).toEqual([0, ""]);
-      }
+      expect([run.status, run.stderr]).toEqual([0, ""]);
     });
   });
 
@@ -399,23 +396,8 @@ describe("the text check", () => {
         gitInScratchRepository(root, ["init", "--quiet", "--initial-branch=topic"]);
         writeFileSync(join(root, ".git", "objects", "info", "alternates"), `${objects}\n`);
         gitInScratchRepository(root, ["update-ref", "refs/remotes/origin/main", base]);
-        const event = join(root, ".git", "event.json");
-        writeFileSync(
-          event,
-          JSON.stringify({
-            pull_request: {
-              title,
-              body: bodyWith(minimal, undefined, head),
-              base: { ref: "main" },
-              head: { sha: head },
-            },
-          }),
-        );
-        const run = spawnSync(process.execPath, [textCheck, event], {
-          cwd: root,
-          encoding: "utf8",
-          env: withTerms,
-        });
+        gitInScratchRepository(root, ["update-ref", "refs/heads/topic", head]);
+        const run = checkFile(root, { title, body: bodyWith(minimal, undefined, head) }, withTerms);
 
         expect([run.status, run.stderr]).toEqual(expected);
       });
@@ -428,16 +410,13 @@ describe("the text check", () => {
       const run = check({
         title: "no type",
         body: bodyWith(minimal, undefined, head),
-        base: { ref: "release" },
+        base: "release",
       });
 
       expect(run.stderr).toContain(
         'The base branch "release" has no refs/remotes/origin/release in this clone',
       );
       expect(run.stderr).toContain("is not a Conventional Commit");
-      expect(check({ title, body: bodyWith(minimal, undefined, head), base: {} }).stderr).toContain(
-        "The event names no base branch, so the changes cannot be read.",
-      );
     });
   });
 
@@ -456,7 +435,7 @@ describe("the text check", () => {
     });
   });
 
-  test("checks a file with the title on line 1, a blank line 2 and the body from line 3 against HEAD, as it would the opened pull request, and passes without SOLIX_PRIVATE_TERMS but says the private terms were not checked", async () => {
+  test("checks a file with the title on line 1, a blank line 2 and the body from line 3 against HEAD, as it would the opened pull request, and passes without SOLIX_PRIVATE_TERMS but says the private terms were not checked; it reads no event file, which only the removed CI job gave it", async () => {
     await inScratchPullRequest(({ root, head }) => {
       const file = join(root, ".git", "pull-request.md");
       const run = (text: string, args = ["--file", file, "--base", "main"], env = withTerms) => {
@@ -482,52 +461,22 @@ describe("the text check", () => {
       ]);
       expect(run(text, ["--file", file]).status).toBe(2);
       expect(run(text, ["--base", "main"]).status).toBe(2);
-    });
-  });
-});
-
-describe("the text check where the private terms are not given", () => {
-  const sameRepository = {
-    head: { repo: { full_name: "owner/solix-ui" } },
-    base: { repo: { full_name: "owner/solix-ui" } },
-  };
-  const fork = {
-    head: { repo: { full_name: "someone/solix-ui" } },
-    base: { repo: { full_name: "owner/solix-ui" } },
-  };
-
-  test.each([
-    [
-      "from this repository fails, since CI gives it the terms",
-      sameRepository,
-      1,
-      "stderr",
-      "is not set",
-    ],
-    [
-      "from a fork passes and says the terms were not checked",
-      fork,
-      0,
-      "stdout",
-      "were not checked",
-    ],
-  ] as const)("a pull request %s", async (_, repositories, status, stream, said) => {
-    await inScratchPullRequest(({ base, head, check }) => {
-      const environment = { ...process.env };
-      delete environment.SOLIX_PRIVATE_TERMS;
-      const run = check(
-        {
-          title,
-          body: bodyWith(sectionOrder, undefined, head),
-          base: { ...repositories.base, sha: base, ref: "main" },
-          head: { ...repositories.head, sha: head },
-        },
-        head,
-        environment,
+      const eventFile = join(root, ".git", "event.json");
+      writeFileSync(
+        eventFile,
+        JSON.stringify({
+          pull_request: { title, body: text, base: { ref: "main" }, head: { sha: head } },
+        }),
       );
-
-      expect(run.status).toBe(status);
-      expect(run[stream]).toContain(said);
+      const fromAnEvent = spawnSync(process.execPath, [textCheck, eventFile], {
+        cwd: root,
+        encoding: "utf8",
+        env: withTerms,
+      });
+      expect([fromAnEvent.status, fromAnEvent.stderr]).toEqual([
+        2,
+        expect.stringContaining("usage: check-pull-request-text.ts --file"),
+      ]);
     });
   });
 });

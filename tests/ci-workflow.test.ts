@@ -7,7 +7,6 @@ import { newestReleasesCheck } from "#/tests/support/release-checks.ts";
 import {
   actionOf,
   catalogVitePlus,
-  checksMainRequires,
   gateJobProblems,
   permissionsLeftOut,
   secretsNamedIn,
@@ -28,6 +27,7 @@ const pullRequestEvent = "pull_request";
 const mergeGroupEvent = "merge_group";
 const runsDespiteAFailure = /\b(?:always|failure|cancelled)\s*\(/;
 const secretsTheWorkflowsRead = ["SOLIX_PRIVATE_TERMS"];
+const checksMainRequires = ["verify", "newest-releases"];
 
 function runsVerify(step: Step): boolean {
   return step.run?.trim() === verifyCommand;

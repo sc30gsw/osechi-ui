@@ -25,8 +25,6 @@ export function workflowAt<On = unknown>(file: string): Workflow<On> {
   return parseYaml(readFileSync(join(repositoryRoot, file), "utf8")) as Workflow<On>;
 }
 
-export const checksMainRequires = ["verify", "newest-releases"];
-
 const keysOfAGateWorkflow = ["name", "on", "permissions", "jobs"];
 const keysOfAGateJob = ["runs-on", "timeout-minutes", "steps", "permissions"];
 const keysOfASetUpStep = ["uses", "with", "name"];

@@ -172,7 +172,18 @@ function systemPrefers(scheme: SolixComputedColorScheme): () => void {
 }
 
 export const EveryDefaultColorScheme: Story = {
-  ...everyValueOf(meta, "defaultColorScheme", {}, { auto: "dark" }),
+  ...everyValueOf(meta, "defaultColorScheme", {
+    alike: [
+      {
+        values: ["auto", "dark"],
+        because: {
+          kind: "systemScheme",
+          scheme: "dark",
+          reason: "auto takes the scheme the system prefers",
+        },
+      },
+    ],
+  }),
   beforeEach: () => systemPrefers("dark"),
 };
 
@@ -180,33 +191,30 @@ export const EveryForcedColorScheme: Story = everyValueOf(meta, "forceColorSchem
 
 const unusedManager = localStorageColorSchemeManager({ key: storageKeys.unused });
 
-export const DefaultsToLight: Story = {
-  render: () => (
-    <OnItsOwnElement colorSchemeManager={unusedManager}>
-      <SchemeButtons of="the provider" />
-    </OnItsOwnElement>
-  ),
-  play: async ({ canvas }) => {
-    await waitFor(() =>
-      expect(canvas.getByRole("region")).toHaveAttribute(colorSchemeAttribute, "light"),
-    );
-    await expect(canvas.getByRole("status")).toHaveTextContent("light");
-  },
-};
+function settlesOnLight(
+  given: Pick<SolixProviderProps, "defaultColorScheme">,
+  shown: string,
+): Story {
+  return {
+    render: () => (
+      <OnItsOwnElement colorSchemeManager={unusedManager} {...given}>
+        <SchemeButtons of="the provider" />
+      </OnItsOwnElement>
+    ),
+    play: async ({ canvas }) => {
+      await waitFor(() =>
+        expect(canvas.getByRole("region")).toHaveAttribute(colorSchemeAttribute, "light"),
+      );
+      await expect(canvas.getByRole("status")).toHaveTextContent(shown);
+    },
+  };
+}
+
+export const DefaultsToLight: Story = settlesOnLight({}, "light");
 
 export const FollowsTheSystemWhenItsDefaultIsAuto: Story = {
+  ...settlesOnLight({ defaultColorScheme: "auto" }, "auto"),
   beforeEach: () => systemPrefers("light"),
-  render: () => (
-    <OnItsOwnElement colorSchemeManager={unusedManager} defaultColorScheme="auto">
-      <SchemeButtons of="the provider" />
-    </OnItsOwnElement>
-  ),
-  play: async ({ canvas }) => {
-    await waitFor(() =>
-      expect(canvas.getByRole("region")).toHaveAttribute(colorSchemeAttribute, "light"),
-    );
-    await expect(canvas.getByRole("status")).toHaveTextContent("auto");
-  },
 };
 
 const managerOfTheChangingDefault = localStorageColorSchemeManager({

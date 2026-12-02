@@ -1,7 +1,9 @@
-import { Button, colorSchemeAttribute } from "@solix/core";
+import { Box, Button, type ButtonProps, colorSchemeAttribute } from "@solix/core";
 import { createEffect, createSignal, onCleanup, untrack } from "solid-js";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 import { expect } from "storybook/test";
+import { argTypesOf } from "virtual:story-controls";
+import { everyValueOf } from "#/every-value.tsx";
 
 const meta = {
   component: Button,
@@ -116,6 +118,65 @@ export const PlayTurnsTheCheckOff: Story = {
 export const NamelessLinkAfterAWrite: Story = {
   render: () => <a href="#after-a-write" />,
 };
+
+const withControls = { ...meta, argTypes: argTypesOf(Button) };
+
+const ignoringItsVariant = {
+  ...withControls,
+  render: (args: Readonly<Record<string, unknown>>) => (
+    <Button ref={(element: Element) => element.setAttribute("variant", String(args.variant))}>
+      Save
+    </Button>
+  ),
+};
+
+export const VariantOnlyAsAnAttribute = everyValueOf(ignoringItsVariant, "variant");
+
+export const KnownOpenThatNoLongerHolds = everyValueOf(withControls, "unstyled", {
+  alike: [
+    { values: ["true", "false"], because: { kind: "openUntil", followUp: "a merged follow-up" } },
+  ],
+});
+
+const markedByAnUnreadProperty = {
+  ...withControls,
+  render: (args: Readonly<Record<string, unknown>>) => (
+    <Button style={{ "--unread-unstyled": String(args.unstyled) }}>Save</Button>
+  ),
+};
+
+export const UnstyledOnlyAsAnUnreadCustomProperty = everyValueOf(
+  markedByAnUnreadProperty,
+  "unstyled",
+);
+
+const [tone] = createSignal("Save");
+
+function LabelledByASignal(props: { unstyled?: ButtonProps["unstyled"] }) {
+  const label = tone();
+  return <Button unstyled={props.unstyled}>{label}</Button>;
+}
+
+export const ReadsASignalInItsBody = everyValueOf(
+  { component: LabelledByASignal, argTypes: argTypesOf(Button) },
+  "unstyled",
+);
+
+const pseudoElementRule = "[data-tinted-before='true']::before { color: rgb(200, 0, 0); }";
+
+function TintedOnlyBeforeItsContent(props: { lightHidden?: boolean }) {
+  return (
+    <>
+      <style>{pseudoElementRule}</style>
+      <span data-tinted-before={String(props.lightHidden)}>Save</span>
+    </>
+  );
+}
+
+export const LightHiddenOnlyInAnUngeneratedPseudoElement = everyValueOf(
+  { component: TintedOnlyBeforeItsContent, argTypes: argTypesOf(Box) },
+  "lightHidden",
+);
 
 export const SetsTheOtherScheme: Story = {
   play: async () => {

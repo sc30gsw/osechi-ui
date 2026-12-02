@@ -1,11 +1,23 @@
 import type { JSX } from "@solidjs/web";
-import { For } from "solid-js";
+import { colorSchemeAttribute } from "@solix/core";
+import { createComponent, For, merge } from "solid-js";
+import { breakpointsAlikeAt } from "#/every-breakpoint.ts";
+import {
+  type AlikeGroup,
+  type Because,
+  type Engine,
+  generatedPseudoElements,
+  judgeEveryValue,
+  type Observed,
+  type PseudoElementFacts,
+  type Scheme,
+} from "#/every-value-judge.ts";
 import type { ComponentStory } from "#/story-meta.ts";
 import { playOfEveryValueStarted } from "#/story-run.ts";
 
 type Args = Record<string, unknown>;
 type Option = string | number | boolean;
-type Context = { readonly component?: unknown };
+type Context = { readonly component?: unknown; readonly args?: Args };
 type Render = (args: Args, context: Context) => JSX.Element;
 type Component = (props: never) => unknown;
 type Scalar<V> = Exclude<NonNullable<V>, object>;
@@ -35,7 +47,7 @@ type Closed<V> = [Scalar<V>] extends [never]
     ? EveryLiteral<Scalar<V>>
     : false;
 
-export type ClosedProps<P> = {
+type ClosedProps<P> = {
   [Key in keyof P & string]-?: Closed<P[Key]> extends true ? Key : never;
 }[keyof P & string];
 
@@ -55,31 +67,126 @@ type ValuesMeta = {
   readonly render?: Render;
 };
 
-const generatedIdentities = new Set([
-  "id",
-  "for",
-  "aria-controls",
-  "aria-labelledby",
-  "aria-describedby",
-]);
+export type Observation = {
+  readonly name: string;
+  readonly of: (container: Element) => Observed;
+};
 
-function lookOf(element: Element): string {
-  const attributes = [...element.attributes]
-    .filter(({ name }) => !generatedIdentities.has(name))
-    .map(({ name, value }) => `${name}=${value}`)
-    .toSorted();
-  const style = getComputedStyle(element);
-  const computed = [...style].map((property) => `${property}:${style.getPropertyValue(property)}`);
-  const script = element instanceof HTMLScriptElement ? [element.text] : [];
-  return [element.tagName, ...attributes, ...script, ...computed].join(";");
+type EveryValueOptions<P, V extends string> = {
+  readonly args?: Partial<P>;
+  readonly within?: JSX.CSSProperties;
+  readonly viewport?: number;
+  readonly observe?: Observation;
+  readonly alike?: readonly AlikeGroup<V>[];
+};
+
+type GivenOptions = EveryValueOptions<Args, string>;
+
+const cssWideKeywords = [
+  "initial",
+  "inherit",
+  "unset",
+  "revert",
+  "revert-layer",
+  "-moz-initial",
+] as const;
+
+type CssWideKeyword = (typeof cssWideKeywords)[number];
+
+const keywordsReachOnlyTheCustomProperty = {
+  kind: "openUntil",
+  followUp: "style props apply CSS-wide keywords to the property itself, not through var()",
+} as const satisfies Because;
+
+export function keywordGroupsOfAPropertyNotInherited<B extends string>(
+  initialValue: B,
+): AlikeGroup<B | CssWideKeyword>[] {
+  return [
+    {
+      values: [initialValue, "initial", "unset", "revert", "revert-layer", "-moz-initial"],
+      because: {
+        kind: "design",
+        reason:
+          "initial, unset, revert and revert-layer give a property that is not inherited its initial value, as -moz-initial does where an engine reads it and where it ignores it",
+      },
+    },
+    { values: ["inherit", initialValue], because: keywordsReachOnlyTheCustomProperty },
+  ];
 }
 
-function renderedLooks(item: Element): string {
-  return [...item.children]
-    .slice(1)
-    .flatMap((rendered) => [rendered, ...rendered.querySelectorAll("*")])
-    .map(lookOf)
-    .join("|");
+export function keywordGroupsOfAnInheritedProperty<B extends string>(
+  parentValue: B,
+): AlikeGroup<B | CssWideKeyword>[] {
+  return [
+    {
+      values: [parentValue, "inherit", "unset", "revert", "revert-layer"],
+      because: {
+        kind: "design",
+        reason:
+          "the property is inherited, so inherit, unset, revert and revert-layer take the parent's value",
+      },
+    },
+    {
+      values: [parentValue, "initial", "-moz-initial"],
+      because: keywordsReachOnlyTheCustomProperty,
+    },
+  ];
+}
+
+export function isCssWideKeyword(value: string): value is CssWideKeyword {
+  return cssWideKeywords.some((keyword) => keyword === value);
+}
+
+const valueMark = "data-every-value";
+const viewportHeight = 900;
+const systemPrefersDark = "(prefers-color-scheme: dark)";
+
+function declarationsOf(style: CSSStyleDeclaration, pseudo = ""): string[] {
+  return [...style]
+    .filter((property) => !property.startsWith("--"))
+    .map((property) => `${pseudo}${property}:${style.getPropertyValue(property)}`);
+}
+
+function factsOf(element: Element): PseudoElementFacts {
+  return {
+    tagName: element.tagName,
+    display: getComputedStyle(element).display,
+    beforeContent: getComputedStyle(element, "::before").content,
+    afterContent: getComputedStyle(element, "::after").content,
+  };
+}
+
+function lookOf(element: Element): string[] {
+  return [
+    ...declarationsOf(getComputedStyle(element)),
+    ...generatedPseudoElements(factsOf(element)).flatMap((pseudo) =>
+      declarationsOf(getComputedStyle(element, pseudo), pseudo),
+    ),
+  ];
+}
+
+const look: Observation = {
+  name: "the computed style of every element they render",
+  of: (container) => [...container.querySelectorAll("*")].map(lookOf),
+};
+
+function engineOfThePage(): Engine {
+  const agent = navigator.userAgent;
+  if (agent.includes("Firefox/")) return "firefox";
+  return agent.includes("Chrome/") ? "chromium" : "webkit";
+}
+
+function schemeOfThePage(): Scheme {
+  return document.documentElement.getAttribute(colorSchemeAttribute) === "dark" ? "dark" : "light";
+}
+
+function viewportOf(width: number) {
+  const name = `${width}px`;
+  const styles = { width: name, height: `${viewportHeight}px` };
+  return {
+    parameter: { options: { [name]: { name, styles, type: "desktop" } } },
+    global: { value: name, isRotated: false },
+  };
 }
 
 const bothBooleans = [true, false];
@@ -109,14 +216,12 @@ function isRendered(component: unknown): component is (props: Args) => JSX.Eleme
 }
 
 function renderOf(meta: ValuesMeta): Render {
-  return (
-    meta.render ??
-    ((args, { component }) => {
-      if (!isRendered(component))
-        throw new Error("everyValueOf: the story context has no component.");
-      return component(args);
-    })
-  );
+  if (meta.render !== undefined) return meta.render;
+  const { component } = meta;
+  if (!isRendered(component)) {
+    throw new Error("everyValueOf: the meta has no component to render.");
+  }
+  return (args) => createComponent(component, args);
 }
 
 export function everyValueOf<
@@ -125,57 +230,77 @@ export function everyValueOf<
 >(
   meta: M,
   prop: K,
-  args?: Partial<PropsOf<M["component"]>>,
-  rendersAs?: Partial<Record<ValueOf<M["component"], K>, ValueOf<M["component"], K>>>,
+  options?: EveryValueOptions<PropsOf<M["component"]>, ValueOf<M["component"], K>>,
 ): ComponentStory<M>;
-export function everyValueOf(
-  meta: ValuesMeta,
-  prop: string,
-  args: Args = {},
-  rendersAs: Readonly<Record<string, string | undefined>> = {},
-): object {
+export function everyValueOf(meta: ValuesMeta, prop: string, options?: GivenOptions): object {
+  return storyOfEveryValue(meta, prop, options);
+}
+
+function storyOfEveryValue(meta: ValuesMeta, prop: string, options: GivenOptions = {}): object {
   const label = `Every ${prop}`;
   const renderOne = renderOf(meta);
+  const { args = {}, within, viewport, observe = look, alike = [] } = options;
+  const set = viewport === undefined ? undefined : viewportOf(viewport);
   return {
+    parameters: {
+      everyValue: { prop, viewport, alike },
+      ...(set === undefined ? {} : { viewport: set.parameter }),
+    },
+    ...(set === undefined ? {} : { globals: { viewport: set.global } }),
     args,
-    render: (given: Args, context: Context) => (
-      <ul aria-label={label}>
-        <For each={valuesOf(meta, prop)}>
-          {(value) => (
-            <li>
-              <p>{`${prop}: ${String(value)}`}</p>
-              {renderOne({ ...given, [prop]: value }, context)}
-            </li>
-          )}
-        </For>
-      </ul>
-    ),
+    render: (given: Args, context: Context) => {
+      const rowOf = (merged: Args) => renderOne(merged, { ...context, args: merged });
+      return (
+        <ul aria-label={label}>
+          <For each={valuesOf(meta, prop)}>
+            {(value) => (
+              <li>
+                <p>{`${prop}: ${String(value)}`}</p>
+                <div data-every-value={String(value)} style={within}>
+                  {rowOf(merge(given, { [prop]: value }))}
+                </div>
+              </li>
+            )}
+          </For>
+        </ul>
+      );
+    },
     play: ({ canvasElement }: { readonly canvasElement: Element }) => {
       playOfEveryValueStarted();
-      const values = valuesOf(meta, prop);
-      const items = [...canvasElement.querySelectorAll(`ul[aria-label="${label}"] > li`)];
-      const looks = items.map(renderedLooks);
-      const lookOfValue = (value: Option) => looks[values.indexOf(value)];
-      const alike = values.flatMap((value, at) =>
-        values
-          .slice(at + 1)
-          .filter((other) => looks[at] === lookOfValue(other))
-          .filter((other) => rendersAs[String(value)] !== String(other))
-          .filter((other) => rendersAs[String(other)] !== String(value))
-          .map((other) => `${String(value)} and ${String(other)}`),
-      );
-      const unlike = Object.entries(rendersAs)
-        .filter(
-          ([value, as]) =>
-            as !== undefined &&
-            looks[values.map(String).indexOf(value)] !== looks[values.map(String).indexOf(as)],
-        )
-        .map(([value, as]) => `${value} as ${as}`);
-      if (items.length !== values.length || alike.length > 0 || unlike.length > 0) {
-        throw new Error(
-          `everyValueOf(meta, "${prop}") renders ${items.length} of ${values.length} values; alike in every attribute and computed style: ${alike.join("; ") || "none"}; not rendered as given: ${unlike.join("; ") || "none"}. Give the story, as its third argument, the args that make each value show.`,
-        );
+      const containers = [
+        ...canvasElement.querySelectorAll(`ul[aria-label="${label}"] > li > [${valueMark}]`),
+      ];
+      const problems = judgeEveryValue({
+        prop,
+        values: valuesOf(meta, prop).map(String),
+        observe: observe.name,
+        observed: containers.map(observe.of),
+        viewport,
+        alike,
+        surroundings: {
+          engine: engineOfThePage(),
+          scheme: schemeOfThePage(),
+          systemScheme: matchMedia(systemPrefersDark).matches ? "dark" : "light",
+          width: window.innerWidth,
+        },
+      });
+      if (problems.length > 0) {
+        throw new Error(problems.map(({ message }) => message).join("\n"));
       }
     },
   };
+}
+
+export function everyBreakpointValueAt<
+  M extends { readonly component: Component; readonly argTypes: object },
+  K extends ClosedPropsOf<M["component"]> & keyof M["argTypes"],
+>(meta: M, prop: K, width: number): ComponentStory<M>;
+export function everyBreakpointValueAt(meta: ValuesMeta, prop: string, width: number): object {
+  return storyOfEveryValue(meta, prop, {
+    viewport: width,
+    alike: breakpointsAlikeAt(width).map((values) => ({
+      values,
+      because: { kind: "viewport", reason: "their breakpoints all lie on one side of its width" },
+    })),
+  });
 }

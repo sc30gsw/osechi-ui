@@ -10,6 +10,7 @@ import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 
 const meta = {
   title: "Common props",
+  tags: ["!autodocs"],
   component: Box,
   argTypes: argTypesOf(Box),
   args: { children: "A box" },

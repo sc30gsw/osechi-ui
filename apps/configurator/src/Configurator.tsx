@@ -67,7 +67,7 @@ function SchemeSwitch(props: {
                   name={group}
                   value={scheme}
                   checked={props.scheme === scheme}
-                  style={{ width: "1.5rem", height: "1.5rem", margin: 0 }}
+                  style={{ width: "1.5rem", height: "1.5rem", margin: 0, "flex-shrink": 0 }}
                   onChange={() => props.onScheme(scheme)}
                 />
                 <Box component="label" for={id} fz="xs" c="text">

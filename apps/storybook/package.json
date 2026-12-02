@@ -20,6 +20,7 @@
   "devDependencies": {
     "@solidjs/vite-plugin": "catalog:",
     "@storybook/addon-a11y": "catalog:",
+    "@storybook/addon-docs": "catalog:",
     "@storybook/addon-vitest": "catalog:",
     "@vitest/browser-playwright": "catalog:",
     "axe-core": "catalog:",

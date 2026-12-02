@@ -14,6 +14,7 @@ catalog:
   "@solidjs/vite-plugin": 3.0.1
   "@solidjs/web": 2.0.4
   "@storybook/addon-a11y": 11.0.0-rc.3
+  "@storybook/addon-docs": 11.0.0-rc.3
   "@storybook/addon-vitest": 11.0.0-rc.3
   "@stylexjs/babel-plugin": 0.19.2
   "@stylexjs/stylex": 0.19.2
@@ -48,7 +49,6 @@ overrides:
   "@solidjs/start": "-"
   eslint-plugin-solid: "-"
   next: "-"
-  react-dom: "-"
   solid-app-router: "-"
   solid-start: "-"
   vinxi: "-"

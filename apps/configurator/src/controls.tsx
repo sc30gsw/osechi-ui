@@ -66,7 +66,7 @@ function SwitchControl(props: KindProps<"switch">) {
         type="checkbox"
         role="switch"
         checked={checked()}
-        style={{ width: controlSize, height: controlSize, margin: 0 }}
+        style={{ width: controlSize, height: controlSize, margin: 0, "flex-shrink": 0 }}
         onChange={(event) => props.onChange(props.spec.name, event.currentTarget.checked)}
       />
       <Label for={props.id}>{props.spec.name}</Label>
@@ -95,7 +95,7 @@ function SegmentedControl(props: KindProps<"segmented">) {
                   name={group}
                   value={String(option)}
                   checked={current(props) === option}
-                  style={{ width: controlSize, height: controlSize, margin: 0 }}
+                  style={{ width: controlSize, height: controlSize, margin: 0, "flex-shrink": 0 }}
                   onChange={() => props.onChange(props.spec.name, option)}
                 />
                 <Box component="label" for={id} fz="sm" c="text">
@@ -252,7 +252,7 @@ function ColorControl(props: KindProps<"color">) {
                   value={choice}
                   aria-label={choice}
                   checked={isChosen(choice)}
-                  style={{ width: controlSize, height: controlSize, margin: 0 }}
+                  style={{ width: controlSize, height: controlSize, margin: 0, "flex-shrink": 0 }}
                   onChange={() => choose(choice)}
                 />
                 <Show

@@ -8,6 +8,8 @@ import { storybookAppManifest } from "../../../scripts/release-sources.ts";
 import { manifestAt } from "../../../scripts/repository.ts";
 import { variantAttribute } from "../../../packages/core/src/color-table.ts";
 import { inEveryEngine } from "../../../tests/support/served-app.ts";
+import { wcag2AAndAATags } from "../../../tests/support/browser-gates.ts";
+import { colorContrastRule } from "../../../tests/support/contrast-exceptions.ts";
 import { childRunMargin, runVp } from "#/tests/support/child-runs.ts";
 import { serveDirectory } from "#/tests/support/static-server.ts";
 import { collectTelemetry, telemetryUrlVariable } from "#/tests/support/telemetry-collector.ts";
@@ -29,17 +31,27 @@ const typedArg = "Saved again";
 const selectedProp = "variant";
 const configuratorStory = "button--configurator";
 const switchedArg = "autoContrast";
+const docsEntry = "docs";
+const docsOfTheConfigurator = "button--docs";
+const pagesWithoutDocs = ["common-props"];
+const axeSource = join(import.meta.dirname, "../../../node_modules/axe-core/axe.min.js");
+const schemes = ["light", "dark"] as const;
+let docs: StoryIndexEntry[] = [];
 
 const telemetry = collectTelemetry();
 const site = serveDirectory(staticStorybookDirectory);
 let build: { exitCode: number | null; output: string } = { exitCode: null, output: "" };
 let stories: StoryIndexEntry[] = [];
 
-function builtStories(): StoryIndexEntry[] {
+function builtEntries(type: string): StoryIndexEntry[] {
   const index = JSON.parse(readFileSync(join(staticStorybookDirectory, "index.json"), "utf8")) as {
     entries: Record<string, StoryIndexEntry>;
   };
-  return Object.values(index.entries).filter(({ type }) => type === "story");
+  return Object.values(index.entries).filter((entry) => entry.type === type);
+}
+
+function builtStories(): StoryIndexEntry[] {
+  return builtEntries("story");
 }
 
 function componentIdOf({ id }: StoryIndexEntry): string {
@@ -58,6 +70,7 @@ beforeAll(async () => {
     buildTimeout,
   );
   stories = build.exitCode === 0 ? builtStories() : [];
+  docs = build.exitCode === 0 ? builtEntries(docsEntry) : [];
 }, buildTimeout + childRunMargin);
 
 test("the scripts of the Storybook package are the ones this test runs under the telemetry collector", () => {
@@ -71,6 +84,25 @@ test("the static build succeeds and sends no Storybook telemetry", () => {
   expect(stories.length).toBeGreaterThan(0);
   expect(telemetry.received()).toEqual([]);
 });
+
+test("every component of the story index has a docs page, and only the shared props' stories have none", () => {
+  const components = [...new Set(stories.map(componentIdOf))].filter(
+    (component) => !pagesWithoutDocs.includes(component),
+  );
+
+  expect(components.length).toBeGreaterThan(0);
+  expect(new Set(docs.map(componentIdOf))).toEqual(new Set(components));
+});
+
+type AxeOnThePage = {
+  axe: {
+    configure: (spec: { rules: object[] }) => void;
+    run: (
+      context: Document,
+      options: object,
+    ) => Promise<{ violations: { id: string; nodes: { target: string[] }[] }[] }>;
+  };
+};
 
 type InterfaceSetup = { name: string; withoutIdleCallbacks: boolean };
 
@@ -205,7 +237,9 @@ function checkTheInterface(
     test(
       "a control changed in the configurator's canvas changes the Controls panel, and a control changed in the panel changes the configurator's preview, code and field, one state",
       async () => {
-        await page.goto(`${site.url}?path=/story/${configuratorStory}`, { waitUntil: "load" });
+        await page.goto(`${site.url}?path=/story/${configuratorStory}`, {
+          waitUntil: "networkidle",
+        });
         await page.getByRole("tab", { name: /controls/i }).click();
         const canvas = page.frameLocator(previewFrame);
         const code = canvas.getByRole("region", { name: "Code" }).locator("pre");
@@ -216,7 +250,7 @@ function checkTheInterface(
             timeout: panelTimeout,
           })
           .toBe(true);
-        await expect.poll(() => code.innerText()).toContain(switchedArg);
+        await expect.poll(() => code.innerText(), { timeout: panelTimeout }).toContain(switchedArg);
 
         const control = page.locator(`#control-${textArg}`);
         await control.fill("");
@@ -227,10 +261,81 @@ function checkTheInterface(
             timeout: panelTimeout,
           })
           .toBe(typedArg);
-        await expect.poll(() => code.innerText()).toContain(`>${typedArg}</Button>`);
         await expect
-          .poll(() => canvas.getByRole("textbox", { name: textArg, exact: true }).inputValue())
+          .poll(() => code.innerText(), { timeout: panelTimeout })
+          .toContain(`>${typedArg}</Button>`);
+        await expect
+          .poll(() => canvas.getByRole("textbox", { name: textArg, exact: true }).inputValue(), {
+            timeout: panelTimeout,
+          })
           .toBe(typedArg);
+      },
+      interfaceTimeout,
+    );
+
+    test(
+      "on a component's docs page, which shows its configurator and no other story, a control changed in the configurator changes its preview and its code",
+      async () => {
+        await page.goto(`${site.url}?path=/docs/${docsOfTheConfigurator}`, {
+          waitUntil: "networkidle",
+        });
+        const frame = page.frameLocator(previewFrame);
+        const configurator = frame.getByRole("region", { name: "Button configurator" });
+        await configurator.waitFor({ timeout: panelTimeout });
+        await configurator.getByRole("switch", { name: switchedArg, exact: true }).click();
+
+        await expect
+          .poll(() => configurator.getByRole("region", { name: "Code" }).innerText(), {
+            timeout: panelTimeout,
+          })
+          .toContain(switchedArg);
+        await expect
+          .poll(
+            () =>
+              configurator
+                .getByRole("group", { name: "Preview", exact: true })
+                .getByRole("button")
+                .getAttribute("class"),
+            { timeout: panelTimeout },
+          )
+          .toContain("solixc-auto");
+        expect(await frame.locator("#stories").count()).toBe(0);
+      },
+      interfaceTimeout,
+    );
+
+    test.each(schemes)(
+      "axe finds no violation of WCAG 2 A or AA on a component's docs page in the %s scheme",
+      async (scheme) => {
+        await page.emulateMedia({ colorScheme: scheme });
+        await page.goto(`${site.url}?path=/docs/${docsOfTheConfigurator}`, {
+          waitUntil: "networkidle",
+        });
+        const frame = await (await page.locator(previewFrame).elementHandle())?.contentFrame();
+        if (frame === null || frame === undefined) {
+          throw new Error("The docs page has no preview frame.");
+        }
+        await frame.getByRole("region", { name: "Button configurator" }).waitFor({
+          timeout: panelTimeout,
+        });
+        await frame.evaluate((chosen) => {
+          document.documentElement.setAttribute("data-color-scheme", chosen);
+        }, scheme);
+        await frame.addScriptTag({ path: axeSource });
+        const violations = await frame.evaluate(
+          async ([tags, colorContrast]) => {
+            const { axe } = window as unknown as AxeOnThePage;
+            axe.configure({ rules: [colorContrast] });
+            const results = await axe.run(document, { runOnly: { type: "tag", values: tags } });
+            return results.violations.map(
+              ({ id, nodes }) => `${id}: ${nodes.map(({ target }) => target.join(" ")).join(", ")}`,
+            );
+          },
+          [wcag2AAndAATags, colorContrastRule] as const,
+        );
+        await page.emulateMedia({ colorScheme: null });
+
+        expect(violations).toEqual([]);
       },
       interfaceTimeout,
     );

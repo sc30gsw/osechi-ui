@@ -3,6 +3,7 @@ import { argTypesOf } from "virtual:story-controls";
 import { expect } from "storybook/test";
 import { everyValueOf, type Observation } from "#/every-value.tsx";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
+import { configuratorOf } from "#/configurator-story.tsx";
 
 const storageKey = "story-color-scheme";
 
@@ -15,6 +16,8 @@ const meta = {
 export default meta;
 
 type Story = ComponentStory<typeof meta>;
+
+export const Configurator: Story = configuratorOf(meta);
 
 export const NamesItsStorageKey: Story = {
   play: async ({ canvasElement }) => {

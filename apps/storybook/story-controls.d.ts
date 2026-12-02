@@ -12,6 +12,8 @@ declare module "virtual:story-controls" {
 
   export const configuredComponents: readonly string[];
 
+  export function exportNameOf<C>(component: C): string;
+
   export function specOf<C>(component: C): readonly PropSpec[];
 
   export function sceneOf<C>(

@@ -27,6 +27,8 @@ const storyWithATextArg = "button--default";
 const textArg = "children";
 const typedArg = "Saved again";
 const selectedProp = "variant";
+const configuratorStory = "button--configurator";
+const switchedArg = "autoContrast";
 
 const telemetry = collectTelemetry();
 const site = serveDirectory(staticStorybookDirectory);
@@ -196,6 +198,39 @@ function checkTheInterface(
             { timeout: panelTimeout },
           )
           .toBe(chosen);
+      },
+      interfaceTimeout,
+    );
+
+    test(
+      "a control changed in the configurator's canvas changes the Controls panel, and a control changed in the panel changes the configurator's preview, code and field, one state",
+      async () => {
+        await page.goto(`${site.url}?path=/story/${configuratorStory}`, { waitUntil: "load" });
+        await page.getByRole("tab", { name: /controls/i }).click();
+        const canvas = page.frameLocator(previewFrame);
+        const code = canvas.getByRole("region", { name: "Code" }).locator("pre");
+        await canvas.getByRole("switch", { name: switchedArg, exact: true }).click();
+
+        await expect
+          .poll(() => page.locator(`#control-${switchedArg}`).isChecked(), {
+            timeout: panelTimeout,
+          })
+          .toBe(true);
+        await expect.poll(() => code.innerText()).toContain(switchedArg);
+
+        const control = page.locator(`#control-${textArg}`);
+        await control.fill("");
+        await control.pressSequentially(typedArg);
+
+        await expect
+          .poll(() => canvas.getByRole("group", { name: "Preview", exact: true }).innerText(), {
+            timeout: panelTimeout,
+          })
+          .toBe(typedArg);
+        await expect.poll(() => code.innerText()).toContain(`>${typedArg}</Button>`);
+        await expect
+          .poll(() => canvas.getByRole("textbox", { name: textArg, exact: true }).inputValue())
+          .toBe(typedArg);
       },
       interfaceTimeout,
     );

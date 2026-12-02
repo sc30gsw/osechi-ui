@@ -126,6 +126,10 @@ export function argTypesOf(component) {
 
 export const configuredComponents = Object.keys(specsOfEachComponent);
 
+export function exportNameOf(component) {
+  return nameOf(component, "exportNameOf");
+}
+
 export function specOf(component) {
   return structuredClone(specsOfEachComponent[nameOf(component, "specOf")]);
 }

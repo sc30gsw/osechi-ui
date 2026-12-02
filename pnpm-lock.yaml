@@ -410,6 +410,9 @@ importers:
       '@solidjs/web':
         specifier: 'catalog:'
         version: 2.0.4(solid-js@2.0.4)
+      '@solix/configurator':
+        specifier: workspace:*
+        version: link:../configurator
       '@solix/core':
         specifier: workspace:*
         version: link:../../packages/core

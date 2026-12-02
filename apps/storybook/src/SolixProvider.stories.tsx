@@ -16,6 +16,7 @@ import { argTypesOf } from "virtual:story-controls";
 import { expect, spyOn, userEvent, waitFor } from "storybook/test";
 import { everyValueOf } from "#/every-value.tsx";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
+import { configuratorOf } from "#/configurator-story.tsx";
 
 const themedPadding = "3rem";
 const schemeRoot = "Scheme root";
@@ -77,6 +78,8 @@ const meta = {
 export default meta;
 
 type Story = ComponentStory<typeof meta>;
+
+export const Configurator: Story = configuratorOf(meta);
 
 export const ThemedSpacing: Story = {
   args: { withCssVariables: true },

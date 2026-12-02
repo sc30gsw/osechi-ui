@@ -39,3 +39,29 @@ test("every component the built library exports is the component of a story Stor
   expect(components.length).toBeGreaterThan(0);
   expect([...unstoried, ...strays]).toEqual([]);
 });
+
+const configuratorStory = "Configurator";
+
+test("every story file of a component opens with the story that shows its configurator", async () => {
+  const opening = await Promise.all(
+    indexed.map(async ({ file, stories }) => ({
+      file,
+      first: [...stories][0],
+      title: (
+        (await import(join(repositoryRoot, file))) as StoryModule & {
+          default?: { title?: string };
+        }
+      ).default?.title,
+    })),
+  );
+  const problems = opening
+    .filter(({ title }) => title === undefined)
+    .filter(({ first }) => first !== configuratorStory)
+    .map(
+      ({ file, first }) =>
+        `${file}: its first story is ${first}; export const ${configuratorStory}: Story = configuratorOf(meta) first, from "#/configurator-story.tsx".`,
+    );
+
+  expect(opening.length).toBeGreaterThan(0);
+  expect(problems).toEqual([]);
+});

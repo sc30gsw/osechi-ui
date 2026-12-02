@@ -104,12 +104,23 @@ function lockedPath(path: string): boolean {
   );
 }
 
-function trackedFilesOf(root: string, folder: string): string[] {
-  const listed = gitRun(["-C", root, "ls-files", "-z", "--", folder]);
-  if (listed.status !== 0) return [];
+function skillFilesOf(root: string, folder: string): string[] {
+  const absolute = join(root, folder);
+  const listed = gitRun([
+    "-C",
+    root,
+    "ls-files",
+    "-z",
+    "--cached",
+    "--others",
+    "--exclude-standard",
+    "--",
+    folder,
+  ]);
+  if (listed.status !== 0) return lockFilesOf(absolute);
   return pathsIn(listed.stdout)
     .map((path) => path.slice(folder.length + 1))
-    .filter(lockedPath);
+    .filter((path) => lockedPath(path) && existsSync(join(absolute, path)));
 }
 
 function lockFilesOf(folder: string, prefix = ""): string[] {
@@ -167,8 +178,7 @@ export function vendoredSkillProblems(root: string): string[] {
       existsSync(link) &&
       lstatSync(link).isSymbolicLink() &&
       readlinkSync(link) === `../../${agentsDirectory}/${name}`;
-    const tracked = trackedFilesOf(root, `${agentsDirectory}/${name}`);
-    const hash = tracked.length > 0 ? lockHashOf(folder, tracked) : lockHashOf(folder);
+    const hash = lockHashOf(folder, skillFilesOf(root, `${agentsDirectory}/${name}`));
     const pack = lockedSourcePackages[source];
     const shipped = pack === undefined ? "" : join(root, "node_modules", pack, "skills", name);
     return [
@@ -227,7 +237,7 @@ export function vendorSkill(root: string, name: string, repository?: string): st
     mkdirSync(join(root, linksDirectory), { recursive: true });
     symlinkSync(`../../${agentsDirectory}/${name}`, link);
   }
-  const computedHash = lockHashOf(target);
+  const computedHash = lockHashOf(target, skillFilesOf(root, `${agentsDirectory}/${name}`));
   lock.skills[name] = {
     ...entry,
     ...(entry.ref === undefined ? {} : { ref: commit }),

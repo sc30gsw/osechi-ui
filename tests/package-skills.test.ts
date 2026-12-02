@@ -221,7 +221,7 @@ test("a vendored skill without its SKILL.md, without its link, with a file the l
   );
 });
 
-test("a file git does not track inside a vendored skill, such as one an editor or a file manager leaves, does not change the skill's hash", async () => {
+test("a file git ignores inside a vendored skill, such as the one a file manager leaves, does not change the skill's hash", async () => {
   await inTemporaryTree(
     {
       ".agents/skills/kept/SKILL.md": skillText,
@@ -247,6 +247,7 @@ test("a file git does not track inside a vendored skill, such as one an editor o
       gitInScratchRepository(root, ["init", "-q"]);
       gitInScratchRepository(root, ["add", "."]);
       gitInScratchRepository(root, ["commit", "-q", "-m", "Vendor kept"]);
+      writeFileSync(join(root, ".git/info/exclude"), ".DS_Store\n");
       writeFileSync(join(root, ".agents/skills/kept/.DS_Store"), "Left by a file manager.");
 
       expect(vendoredSkillProblems(root)).toEqual([]);
@@ -314,6 +315,50 @@ test("a lock entry with no full commit, or with a ref beside its commit that is 
 
   expect(refused.status).toBe(2);
   expect(refused.stderr.trim()).toBe("skills-lock.json vendors no skill named no-such-skill.");
+});
+
+test("inside a git repository, the hash the vendoring step records is the hash the check computes, before and after the new files are added, when the release adds a file and drops another", async () => {
+  await inTemporaryTree(
+    {
+      "upstream/skills/kept/SKILL.md": skillText,
+      "upstream/skills/kept/references/old.md": "Dropped by the release.",
+      "vendored/.agents/skills/kept/SKILL.md": skillText,
+      "vendored/.agents/skills/kept/references/old.md": "Dropped by the release.",
+    },
+    (root) => {
+      const upstream = join(root, "upstream");
+      gitInScratchRepository(upstream, ["init", "-q"]);
+      gitInScratchRepository(upstream, ["add", "."]);
+      gitInScratchRepository(upstream, ["commit", "-q", "-m", "Before"]);
+      rmSync(join(upstream, "skills/kept/references/old.md"));
+      writeFileSync(join(upstream, "skills/kept/references/new.md"), "Added by the release.");
+      gitInScratchRepository(upstream, ["add", "-A"]);
+      gitInScratchRepository(upstream, ["commit", "-q", "-m", "Release"]);
+      const release = gitInScratchRepository(upstream, ["rev-parse", "HEAD"]).trim();
+      const vendored = join(root, "vendored");
+      const entry = {
+        source: "someone/skills",
+        commit: release,
+        skillPath: "skills/kept/SKILL.md",
+      };
+      writeFileSync(
+        join(vendored, "skills-lock.json"),
+        JSON.stringify({ skills: { kept: { ...entry, computedHash: "0" } } }),
+      );
+      mkdirSync(join(vendored, ".claude/skills"), { recursive: true });
+      symlinkSync("../../.agents/skills/kept", join(vendored, ".claude/skills/kept"));
+      gitInScratchRepository(vendored, ["init", "-q"]);
+      gitInScratchRepository(vendored, ["add", "."]);
+      gitInScratchRepository(vendored, ["commit", "-q", "-m", "Vendor the earlier release"]);
+
+      vendorSkill(vendored, "kept", upstream);
+      expect(vendoredSkillProblems(vendored)).toEqual([]);
+      gitInScratchRepository(vendored, ["add", "-A"]);
+      expect(vendoredSkillProblems(vendored)).toEqual([]);
+      gitInScratchRepository(vendored, ["commit", "-q", "-m", "Vendor the release"]);
+      expect(vendoredSkillProblems(vendored)).toEqual([]);
+    },
+  );
 });
 
 function trackedFiles(directory: string): string[] {

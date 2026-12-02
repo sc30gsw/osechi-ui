@@ -12,9 +12,12 @@ The configurator shows a component's preview, a control for every public prop, a
 - Every prop the generator serves with a control has exactly one control in the block, once every group is open, named exactly after the prop, and no two controls share a name. A prop the controls give none has no control.
 - A scale's slider says the step it is on, `default` while the prop is unset. The swatches, a `default` and a `custom` radio are one radio group, the chosen one checked; a colour outside them checks `custom` and shows its value.
 - Each control is one tab stop, the swatches and a closed union's radios included. By the keyboard alone, Space flips a switch, the arrows move radios and swatches, the arrows, Home and End move a slider, typing fills a field, Enter opens a group and copies exactly the shown code, and each change reaches the preview and the code.
+- An arg the page starts with that no public prop declares, such as a text input's `aria-label`, has a control named after it and reaches the preview and the code. Emptying a text field gives the empty string, never an unset a binding reads as a reset. A closed union that can be unset offers `default`. A scale shows its free field only on its `custom` step.
+- Each control is described by its prop's type and description, shown as its label's tooltip, with no tab stop of its own; each swatch is one mark, the radio drawn as it.
+- Reset is offered while any value differs from the start and drops a custom choice not yet typed; Copy says `Copy failed` without a clipboard, and `Copied` gives way to `Copy code` again.
 - The preview's scheme switch writes `data-color-scheme` on the preview alone.
 - axe finds no violation of WCAG 2 A or AA, colour contrast included, in any component's block, every group open, in either scheme.
-- For generated values of every component, the printed code, compiled as a module of its own, renders the markup the preview renders, in Chromium and on the server. A scene's code is its own module's text, with the printed attributes where it spreads its props.
+- For generated values of every component, the printed code, compiled as a module of its own, renders the markup the preview renders, in Chromium and on the server, and the type checker finds no error in the code each component starts with and none but a refused value in the generated modules. A scene's code is its own module's text, with the printed attributes where it spreads its props; the generator refuses a scene that writes an attribute a control prints.
 - The package imports nothing but the library, `solid-js` and `@solidjs/web`, so a page without Storybook mounts it.
 
 ## The harm when it breaks
@@ -42,7 +45,7 @@ The copied snippet drops a prop, writes text JSX collapses, or orders a style ob
 | `tests/support` | The property runner, the build before every run and the Solid diagnostics gate. |
 | `solid-js`, `@solidjs/web`, `@solidjs/vite-plugin`, `fast-check`, `axe-core` and `playwright` in the catalog in `pnpm-workspace.yaml` | At the versions the catalog pins. |
 
-Last confirmed against commit `a6fe1a5`. Run `git diff a6fe1a5 -- apps/configurator/src apps/configurator/scenes scripts/configurator-scenes.ts scripts/story-controls.ts scripts/component-props.ts apps/configurator/tests vite.config.ts tests/support pnpm-workspace.yaml`. If it shows changes to the covered code, read them against the table before you trust a pass. Move the commit forward only after you have confirmed that the table and the checks still describe the code at the new commit.
+Last confirmed against commit `755e584`. Run `git diff 755e584 -- apps/configurator/src apps/configurator/scenes scripts/configurator-scenes.ts scripts/story-controls.ts scripts/component-props.ts apps/configurator/tests vite.config.ts tests/support pnpm-workspace.yaml`. If it shows changes to the covered code, read them against the table before you trust a pass. Move the commit forward only after you have confirmed that the table and the checks still describe the code at the new commit.
 
 ## Run it
 

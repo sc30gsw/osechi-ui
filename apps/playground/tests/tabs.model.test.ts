@@ -49,7 +49,7 @@ const appHearsTheRequest = "appHearsTheRequest";
 
 type Seen = { selected: number | null; focused: number | null };
 type Asked = { value: number | null; focused: number | null; stop: number | null };
-type StopRule = { stop: (selection: Seen) => number | null | undefined; says: string };
+type StopRule = { stop: (selection: Seen) => number | null; says: string };
 
 const rovingGraph = await checkedGraph(rovingListModel);
 const controlledGraph = await checkedGraph(controlledTabsModel);
@@ -108,10 +108,7 @@ async function listAgrees(
   expect(reading.shown, "the panel shown is the selected tab's").toEqual(
     reading.selected === null ? [] : [panelOf(reading.selected)],
   );
-  const stop = rule.stop(selection);
-  expect(reading.tabStops, rule.says).toEqual(
-    stop === undefined ? [reading.tabStops[0]] : [named(names, stop)],
-  );
+  expect(reading.tabStops, rule.says).toEqual([named(names, rule.stop(selection))]);
   expect(
     reading.active,
     "the tabs that carry data-active are the ones whose aria-selected is true",
@@ -127,7 +124,7 @@ function rovingStop(roving: RovingList): StopRule {
 
 function controlledStop(shown: Partial<Asked>): StopRule {
   return {
-    stop: () => shown.stop,
+    stop: () => shown.stop ?? null,
     says: "the one tab stop is where the model keeps it: the tab a key or a taken request focused, else the app's value, else the first tab",
   };
 }
@@ -246,7 +243,7 @@ function controlledReplay(setup: ControlledSetup, app: AppReading): GraphReplay<
       ...names.map((_, index) => actionLabel("click", [index])),
       ...keyLabels(focused),
     ],
-    shown: (label, to) => (label === refusedClick ? { value: to.value } : to),
+    shown: (label, to) => (label === refusedClick ? { value: to.value, stop: to.stop } : to),
     reset: open,
     read: async (page) => ({
       value: await app.value(page, names),

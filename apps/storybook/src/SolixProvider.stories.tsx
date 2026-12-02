@@ -128,6 +128,41 @@ export const ThemedFontFamily: Story = {
   },
 };
 
+const ownFont = "monospace";
+const ownFontClass = "story-own-font";
+const ownFontBy = { ff: "Font from ff", classes: "Font from classes", styles: "Font from styles" };
+
+export const OwnFontBeatsTheThemedFont: Story = {
+  render: () => (
+    <>
+      <style>{`.${ownFontClass}{font-family:${ownFont}}`}</style>
+      <OnItsOwnElement
+        label="Own font"
+        theme={createTheme({ fontFamily: themedFont })}
+        cssVariablesSelector={`[${fontScope}]`}
+      >
+        <Box {...{ [fontScope]: "" }} ff={ownFont}>
+          {ownFontBy.ff}
+        </Box>
+        <Box {...{ [fontScope]: "" }} classes={{ root: ownFontClass }}>
+          {ownFontBy.classes}
+        </Box>
+        <Box {...{ [fontScope]: "" }} styles={{ root: { "font-family": ownFont } }}>
+          {ownFontBy.styles}
+        </Box>
+      </OnItsOwnElement>
+    </>
+  ),
+  play: async ({ canvas }) => {
+    for (const text of Object.values(ownFontBy)) {
+      await expect({ text, font: getComputedStyle(canvas.getByText(text)).fontFamily }).toEqual({
+        text,
+        font: fontFamilyAs(ownFont),
+      });
+    }
+  },
+};
+
 const notPalettes = ["bleu", "red.6"];
 
 function themeWithPrimary(primaryColor: string): SolixTheme {

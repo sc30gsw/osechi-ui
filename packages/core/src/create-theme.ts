@@ -9,7 +9,7 @@ import {
 import { colorSchemeAttribute } from "#/src/color-schemes.ts";
 import { warnInTheBrowserDuringDevelopment } from "#/src/development-warning.ts";
 import { type Scale } from "#/src/style-prop-table.ts";
-import { layerOrder, libraryCascadeLayer } from "#/src/layers.ts";
+import { componentLayer, layerOrder, libraryCascadeLayer } from "#/src/layers.ts";
 import { declarable } from "#/src/css-syntax.ts";
 import { fontFamilyToken, pageFontFamily } from "#/src/page-font.ts";
 import { type ScaleKey, tokenOf } from "#/src/style-props.ts";
@@ -92,13 +92,9 @@ function fontDeclarationsOf(theme: SolixTheme): string[] {
     [tokenOfFontKey.fontFamilyMonospace, theme.fontFamilyMonospace],
     [headingsFontToken, theme.headings?.fontFamily],
   ] as const;
-  const written = given.flatMap(([token, value]) =>
+  return given.flatMap(([token, value]) =>
     typeof value === "string" && isWritable(value) ? [`${token}:${value};`] : [],
   );
-  const setsThePageFont = written.some((declaration) =>
-    declaration.startsWith(`${fontFamilyToken}:`),
-  );
-  return setsThePageFont ? [...written, `${pageFontFamily};`] : written;
 }
 
 function scaleDeclarationsOf(theme: SolixTheme): string[] {
@@ -118,6 +114,12 @@ export function themeStyleSheet(theme: SolixTheme, selector: string): string | u
     [
       (block) => `${selector}${block}`,
       [...scaleDeclarationsOf(theme), ...fontDeclarationsOf(theme)],
+    ],
+    [
+      (block) => `@layer ${componentLayer}{${selector}${block}}`,
+      typeof theme.fontFamily === "string" && isWritable(theme.fontFamily)
+        ? [`${pageFontFamily};`]
+        : [],
     ],
     [
       (block) => `@scope (${selector}){:where(:scope,[${colorSchemeAttribute}])${block}}`,

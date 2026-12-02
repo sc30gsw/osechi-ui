@@ -16,7 +16,7 @@ import {
 import { colorSchemeAttribute } from "#/src/color-schemes.ts";
 import type * as CreateTheme from "#/src/create-theme.ts";
 import { libraryStyleMark } from "#/src/style-prop-table.ts";
-import { layerOrder, libraryCascadeLayer } from "#/src/layers.ts";
+import { componentLayer, layerOrder, libraryCascadeLayer } from "#/src/layers.ts";
 import { pageFontFamily } from "#/src/page-font.ts";
 import { dist, library } from "#/tests/built-library.ts";
 import { elementsOf, valuesOf } from "#/tests/markup.ts";
@@ -124,7 +124,16 @@ function fontDeclarations(given: Record<string, unknown>): string[] {
         : undefined,
     ],
   ].flatMap(([token, declared]) => (isWritten(declared) ? [`${String(token)}:${declared}`] : []));
-  return isWritten(given.fontFamily) ? [...written, pageFontFamily] : written;
+  return written;
+}
+
+function shown(node: postcss.ChildNode): string {
+  if (node.type === "rule") {
+    return `${node.selector}{${node.nodes.map((child) => (child.type === "decl" ? `${child.prop}:${child.value}` : shown(child))).join(";")}}`;
+  }
+  return node.type === "atrule"
+    ? `@${node.name} ${node.params}{${(node.nodes ?? []).map(shown).join("")}}`
+    : node.type;
 }
 
 function expectedDeclarations({ theme: given }: Pick<Drawn, "theme">): string[] {
@@ -200,7 +209,15 @@ test("on the server, the provider writes its theme as one marked style with the 
           libraryCascadeLayer,
         ]);
         expect(rules.map((found) => (found.type === "rule" ? found.selector : found.type))).toEqual(
-          [drawn.selector],
+          isWritten(drawn.theme.fontFamily) ? [drawn.selector, "atrule"] : [drawn.selector],
+        );
+        expect(
+          rules.filter((found) => found.type === "atrule").map(shown),
+          "the theme's font family sits in the components layer, below the style props",
+        ).toEqual(
+          isWritten(drawn.theme.fontFamily)
+            ? [`@layer ${componentLayer}{${drawn.selector}{${pageFontFamily}}}`]
+            : [],
         );
         expect(
           rule?.type === "rule"
@@ -226,7 +243,11 @@ test("given no cssVariablesSelector, the provider writes its theme under a selec
         rules.push(rule);
       });
 
-      expect(rules).toHaveLength(expectedDeclarations({ theme: given }).length > 0 ? 1 : 0);
+      expect(rules).toHaveLength(
+        expectedDeclarations({ theme: given }).length > 0
+          ? 1 + Number(isWritten(given.fontFamily))
+          : 0,
+      );
       expect(rulesThatStyleThePage(written)).toEqual([]);
     }),
     { numRuns: generatedRuns },

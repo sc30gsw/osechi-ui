@@ -11,6 +11,7 @@ import {
   named,
   type RovingList,
   rovingListOf,
+  tabStopOf,
 } from "#/tests/support/formal.ts";
 
 export {
@@ -69,6 +70,10 @@ export function afterClickByName(
   const tab = indexIn(list.names, name);
   if (tab === null) throw new Error(`${list.name}: a click needs a tab.`);
   return namesOf(list, afterClick(list.list, indexesOf(list, state), tab));
+}
+
+export function tabStopByName(list: NamedRovingList, state: NamedSelection): string | null {
+  return named(list.names, tabStopOf(list.list, indexesOf(list, state)));
 }
 
 export function afterKeyByName(

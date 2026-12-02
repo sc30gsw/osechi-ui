@@ -297,6 +297,7 @@ test("a lock entry with no full commit, or with a ref beside its commit that is 
         skills: {
           floating: { ...entry, ref: "main" },
           moved: { ...entry, ref: "main", commit: aCommit },
+          short: { ...entry, commit: aCommit.slice(0, 7) },
         },
       }),
     },
@@ -304,6 +305,7 @@ test("a lock entry with no full commit, or with a ref beside its commit that is 
       expect(vendoredSkillProblems(root)).toEqual([
         expect.stringContaining("records no full commit for floating"),
         expect.stringContaining('gives moved the ref "main" beside the commit'),
+        expect.stringContaining("records no full commit for short"),
       ]);
       expect(() => vendorSkill(root, "floating")).toThrow(VendorRefusal);
     },
@@ -317,7 +319,7 @@ test("a lock entry with no full commit, or with a ref beside its commit that is 
   expect(refused.stderr.trim()).toBe("skills-lock.json vendors no skill named no-such-skill.");
 });
 
-test("inside a git repository, the hash the vendoring step records is the hash the check computes, before and after the new files are added, when the release adds a file and drops another", async () => {
+test("inside a git repository, the hash the vendoring step records is the hash the check computes, before and after the new files are added, when the release adds a file, drops another and ships one the repository ignores", async () => {
   await inTemporaryTree(
     {
       "upstream/skills/kept/SKILL.md": skillText,
@@ -332,6 +334,10 @@ test("inside a git repository, the hash the vendoring step records is the hash t
       gitInScratchRepository(upstream, ["commit", "-q", "-m", "Before"]);
       rmSync(join(upstream, "skills/kept/references/old.md"));
       writeFileSync(join(upstream, "skills/kept/references/new.md"), "Added by the release.");
+      writeFileSync(
+        join(upstream, "skills/kept/references/build.tmp"),
+        "A file this repository ignores.",
+      );
       gitInScratchRepository(upstream, ["add", "-A"]);
       gitInScratchRepository(upstream, ["commit", "-q", "-m", "Release"]);
       const release = gitInScratchRepository(upstream, ["rev-parse", "HEAD"]).trim();
@@ -348,6 +354,7 @@ test("inside a git repository, the hash the vendoring step records is the hash t
       mkdirSync(join(vendored, ".claude/skills"), { recursive: true });
       symlinkSync("../../.agents/skills/kept", join(vendored, ".claude/skills/kept"));
       gitInScratchRepository(vendored, ["init", "-q"]);
+      writeFileSync(join(vendored, ".git/info/exclude"), "*.tmp\n");
       gitInScratchRepository(vendored, ["add", "."]);
       gitInScratchRepository(vendored, ["commit", "-q", "-m", "Vendor the earlier release"]);
 

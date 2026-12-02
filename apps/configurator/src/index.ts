@@ -2,6 +2,8 @@ export { copiedLabel, copyFailedLabel, copyLabel, resetLabel } from "#/src/code-
 export {
   Configurator,
   type ConfiguratorProps,
+  PreviewOf,
+  type PreviewOfProps,
   previewLabel,
   schemeLabel,
   StandaloneConfigurator,
@@ -20,6 +22,7 @@ export {
   lineWidth,
   printElement,
   sceneTokens,
+  snippetTokens,
 } from "#/src/print-element.ts";
 export { sceneRenders } from "#/src/scenes.ts";
 export type {

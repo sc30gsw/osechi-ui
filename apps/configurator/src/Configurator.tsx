@@ -5,8 +5,8 @@ import { CodeView } from "#/src/code-view.tsx";
 import { ControlOf } from "#/src/controls.tsx";
 import { contentProp, elementOf, propsOf } from "#/src/element.ts";
 import { firstProps, groupsOf } from "#/src/groups.ts";
-import { attributesOf, printElement, sceneTokens } from "#/src/print-element.ts";
-import type { ConfiguratorInput, PropSpec, Renders, Value, Values } from "#/src/spec.ts";
+import { snippetTokens } from "#/src/print-element.ts";
+import type { ConfiguratorInput, Element, PropSpec, Renders, Value, Values } from "#/src/spec.ts";
 
 export type ConfiguratorProps = {
   readonly input: ConfiguratorInput;
@@ -82,6 +82,14 @@ function SchemeSwitch(props: {
   );
 }
 
+export type PreviewOfProps = { readonly input: ConfiguratorInput; readonly element: Element };
+
+/** What the preview renders: the component, or its scene, given the element's props. */
+export function PreviewOf(props: PreviewOfProps) {
+  const Shown = dynamic(() => givenValues(props.input.scene?.render ?? props.input.component));
+  return <Shown {...propsOf(props.element)} />;
+}
+
 /**
  * A component's prop configurator: its preview, a control for every public prop, and the code
  * that renders the preview. It holds no values of its own: the page binds `values` and the two
@@ -89,14 +97,7 @@ function SchemeSwitch(props: {
  */
 export function Configurator(props: ConfiguratorProps) {
   const element = createMemo(() => elementOf(props.input, props.values));
-  const given = () => propsOf(element());
-  const tokens = createMemo(() => {
-    const scene = props.input.scene;
-    return scene === undefined
-      ? printElement(element())
-      : sceneTokens(scene.before, attributesOf(element()), scene.after);
-  });
-  const Shown = dynamic(() => givenValues(props.input.scene?.render ?? props.input.component));
+  const tokens = createMemo(() => snippetTokens(props.input, element()));
   const [view, setView] = createStore<{ scheme: PreviewScheme }>({ scheme: "page" });
   const content = () => contentSpec(props.input);
   const changed = () =>
@@ -129,7 +130,7 @@ export function Configurator(props: ConfiguratorProps) {
             display="flex"
             style={{ "align-items": "center", "justify-content": "center" }}
           >
-            <Shown {...given()} />
+            <PreviewOf input={props.input} element={element()} />
           </Box>
           <Show when={props.schemeSwitch === true}>
             <Box px="sm" py={6}>

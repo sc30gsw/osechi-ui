@@ -2,6 +2,8 @@ import fc from "fast-check";
 import { kindOf } from "#/src/kind-of.ts";
 import type { ControlKind, PlainData, PropSpec, Value } from "#/src/spec.ts";
 
+/** A tag the browser runs the text of, so rendering it with words as children throws on the page. */
+const runsItsText = "script";
 const hexDigit = fc.constantFrom(..."0123456789abcdef".split(""));
 const hexColour = fc
   .array(hexDigit, { minLength: 6, maxLength: 6 })
@@ -36,7 +38,7 @@ export function controlValue(kind: ControlKind, text = fc.string({ maxLength: 24
         return fc.boolean();
       case "segmented":
       case "select":
-        return fc.constantFrom(...kind.options);
+        return fc.constantFrom(...kind.options.filter((option) => option !== runsItsText));
       case "scale": {
         const free =
           kind.free === "number"

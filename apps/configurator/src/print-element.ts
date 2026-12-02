@@ -1,4 +1,4 @@
-import type { Element, PlainData, Token, TokenKind, Value } from "#/src/spec.ts";
+import type { ConfiguratorInput, Element, PlainData, Token, TokenKind, Value } from "#/src/spec.ts";
 
 export const libraryModule = "@solix/core";
 export const demoName = "Demo";
@@ -209,4 +209,12 @@ export function sceneTokens(
   after: readonly Token[],
 ): Token[] {
   return [...before, ...attributes.flatMap((attribute) => [space, ...attribute]), ...after];
+}
+
+/** The code the configurator shows for an element: its scene's text, or a module of its own. */
+export function snippetTokens(input: ConfiguratorInput, element: Element): Token[] {
+  const scene = input.scene;
+  return scene === undefined
+    ? printElement(element)
+    : sceneTokens(scene.before, attributesOf(element), scene.after);
 }

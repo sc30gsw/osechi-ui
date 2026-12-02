@@ -152,7 +152,9 @@ const ownersRules = [
     names: [
       "for the whole pull request against its base branch",
       "from the report of the run at the head the body names",
-      "Once the pull request it builds on has merged, merge `main` into the branch before you open it, with a merge commit",
+      "Once the pull request it builds on has merged, target `main`, and do not merge `main` into the branch for that alone",
+      "main's own CI on the push of the merge is the check of the combination",
+      "Merge `main` in only when GitHub reports a conflict with it, with a merge commit made through the commit-msg hook (no `--no-verify`)",
       "When committing as Claude Code, end its message with the `Claude-Session:` and `Co-Authored-By:` lines in one last paragraph",
       "correct it in every section of the body that repeats it",
     ],
@@ -170,13 +172,26 @@ const ownersRules = [
     part: "What this skill does not cover",
     names: [
       "before the first poll, declare its mode in that first reply",
-      "when GitHub reports the branch `behind` it and the merge has no conflict: make a merge commit through the commit-msg hook (no `--no-verify`; when committing as Claude Code, end its message with the `Claude-Session:` and `Co-Authored-By:` lines in one last paragraph)",
+      "a branch GitHub reports only `behind` its base needs nothing",
+      "Merge the base branch in only when GitHub reports a conflict with it: make a merge commit through the commit-msg hook (no `--no-verify`; when committing as Claude Code, end its message with the `Claude-Session:` and `Co-Authored-By:` lines in one last paragraph), resolve the conflict in it",
       "run the text check of step 7 with `--file` before you push it, push it, and give the CI verdict on that head",
       "Never rebase.",
-      "Resolve a conflict with a merge too. That merge adds a review round",
+      "That merge adds a review round",
     ],
   },
 ];
+
+const rulesOfAnUpToDateBranch = [
+  "merges only a branch that is up to date",
+  "merge `main` into the branch before you open it",
+  "when GitHub reports the branch `behind` it and the merge has no conflict",
+];
+
+test("open-pull-request no longer asks a branch to be up to date with main, which main's ruleset does not require: no rule merges main into a branch only because it is behind", () => {
+  const text = read(openPullRequest);
+
+  expect(rulesOfAnUpToDateBranch.filter((rule) => text.includes(rule))).toEqual([]);
+});
 
 test("open-pull-request holds the owner's rules for opening, the body, the merge status and the watch, in the part each applies to", () => {
   const parts = partsOf(read(openPullRequest));

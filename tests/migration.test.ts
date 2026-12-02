@@ -126,6 +126,31 @@ const { declared } = fc.letrec<{ declared: Declared }>((tie) => ({
   ),
 }));
 
+type Branches = Record<
+  | "runs"
+  | "skipped"
+  | "todo"
+  | "taggedTest"
+  | "taggedDescribe"
+  | "nested"
+  | "twoFiles"
+  | "twoTargets",
+  number
+>;
+
+function countBranches(nodes: readonly Declared[], branches: Branches, depth = 0): void {
+  for (const node of nodes) {
+    if (node.kind === "test") {
+      branches[node.mode] += 1;
+      if (node.tags.length > 0 && node.mode !== "todo") branches.taggedTest += 1;
+    } else {
+      if (node.tags.length > 0) branches.taggedDescribe += 1;
+      if (depth > 0) branches.nested += 1;
+      countBranches(node.children, branches, depth + 1);
+    }
+  }
+}
+
 function testsIn(nodes: readonly Declared[]): number {
   return nodes.reduce((sum, node) => sum + (node.kind === "test" ? 1 : testsIn(node.children)), 0);
 }
@@ -149,6 +174,16 @@ test("the ledger counts every test e2e list gives for a file on each target, for
   const cache = join(repositoryRoot, "node_modules/.cache");
   mkdirSync(cache, { recursive: true });
   const folder = mkdtempSync(join(cache, "e2e-ledger-"));
+  const branches: Branches = {
+    runs: 0,
+    skipped: 0,
+    todo: 0,
+    taggedTest: 0,
+    taggedDescribe: 0,
+    nested: 0,
+    twoFiles: 0,
+    twoTargets: 0,
+  };
   try {
     await assertProperty(
       context,
@@ -183,10 +218,17 @@ test("the ledger counts every test e2e list gives for a file on each target, for
           const args = ["--config", join(folder, "e2e.config.ts"), "--pass-with-no-tests"];
 
           expect(e2eTestsOfEachFile(args)).toEqual(expected);
+          for (const nodes of files) countBranches(nodes, branches);
+          if (files.length > 1) branches.twoFiles += 1;
+          if (targetCount > 1) branches.twoTargets += 1;
         },
       ),
       { numRuns: 25 },
     );
+    expect(
+      Object.values(branches).every((count) => count > 0),
+      JSON.stringify(branches),
+    ).toBe(true);
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }

@@ -37,15 +37,16 @@ The copied snippet drops a prop, writes text JSX collapses, or orders a style ob
 | `apps/configurator/src/controls.tsx`: `ControlOf` | Each control is a native element named after its prop by a label or a legend; the radios of a group share a `name`. |
 | `apps/configurator/src/code-view.tsx`, `apps/configurator/src/groups.ts`, `apps/configurator/src/scenes.ts`, `apps/configurator/src/spec.ts` and `apps/configurator/src/index.ts` | The code view, the groups of shared props, the scene of each component and the types. |
 | `apps/configurator/scenes` | One module per scene, named for the export, whose `Demo` spreads its props once. |
-| `scripts/configurator-scenes.ts`: `sceneTextOf`, `scenesIn`, `sceneFilesIn` | The generator cuts each scene at its spread and refuses one that spreads its props other than once or reads them elsewhere. |
-| `scripts/story-controls.ts`: `specsOfEachComponent`, `storyControls` | `virtual:story-controls` serves `specOf`, `sceneOf`, `exportNameOf` and `configuredComponents` from the same read as the argTypes. |
-| `scripts/component-props.ts`: `componentsIn` | Each prop carries its literals, what else it takes, whether it is shared, its token scale and its colour facts. |
+| `scripts/configurator-scenes.ts`: `sceneTextOf`, `scenesIn`, `sceneFilesIn` | The generator cuts each scene at its spread and refuses one that spreads its props other than once, reads them elsewhere or writes a printed attribute. |
+| `scripts/syntax/program.ts`: `compileErrorsOf` and `scripts/syntax.ts` | The round-trip check type-checks the printed modules together through `compileErrorsOf`, re-exported by `scripts/syntax.ts`. |
+| `scripts/story-controls.ts`: `specsOfEachComponent`, `unprintedPropsOf`, `storyControls` | `virtual:story-controls` serves `specOf`, `sceneOf`, `exportNameOf` and `configuredComponents` from the same read as the argTypes. |
+| `scripts/component-props.ts`: `componentsIn` | Each prop carries its literals, what else it takes, whether it is shared (attributing redeclared shared props to their shared owner), its token scale and its colour facts. |
 | `apps/configurator/tests` | The checks: the printer and kinds on Node, the block in each engine, the round trip in Chromium and on the server, the scenes and the imports. |
 | `vite.config.ts` | It gives the configurator's browser tests a project in every engine with the generator's plugin, and keeps them out of the node project. |
 | `tests/support` | The property runner, the build before every run and the Solid diagnostics gate. |
 | `solid-js`, `@solidjs/web`, `@solidjs/vite-plugin`, `fast-check`, `axe-core` and `playwright` in the catalog in `pnpm-workspace.yaml` | At the versions the catalog pins. |
 
-Last confirmed against commit `c0695c9`. Run `git diff c0695c9 -- apps/configurator/src apps/configurator/scenes scripts/configurator-scenes.ts scripts/story-controls.ts scripts/component-props.ts apps/configurator/tests vite.config.ts tests/support pnpm-workspace.yaml`. If it shows changes to the covered code, read them against the table before you trust a pass. Move the commit forward only after you have confirmed that the table and the checks still describe the code at the new commit.
+Last confirmed against commit `0e3621a`. Run `git diff 0e3621a -- apps/configurator/src apps/configurator/scenes scripts/configurator-scenes.ts scripts/syntax/program.ts scripts/syntax.ts scripts/story-controls.ts scripts/component-props.ts apps/configurator/tests vite.config.ts tests/support pnpm-workspace.yaml`. If it shows changes to the covered code, read them against the table before you trust a pass. Move the commit forward only after you have confirmed that the table and the checks still describe the code at the new commit.
 
 ## Run it
 

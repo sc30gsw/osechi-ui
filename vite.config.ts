@@ -19,6 +19,7 @@ const mutationInputsKeptAsWritten = ["apps/storybook/fixtures/mutation-inputs/**
 const storySpec = "apps/storybook/tests/story-spec.test.ts";
 const storyRecordsSetup = "apps/storybook/story-records-command.ts";
 const browserTests = "packages/primitives/tests/**/*.browser.test.{ts,tsx}";
+const configuratorTests = "apps/configurator/tests/**/*.browser.test.{ts,tsx}";
 const specRoot = join(import.meta.dirname, "packages/core");
 const specTestsInTheirRoot = "tests/**/*.browser.test.{ts,tsx}";
 const specTests = `packages/core/${specTestsInTheirRoot}`;
@@ -29,6 +30,7 @@ const programOpeners = [...workspaceProgramOpeners, coreProgramOpener];
 const storybookConfigDirectory = join(import.meta.dirname, "apps/storybook/.storybook");
 const preBundledForBrowserTests = ["axe-core", "fast-check", "vite-plus/test/browser"];
 const preBundledForSpecTests = ["@stylexjs/stylex", "axe-core", "vite-plus/test/browser"];
+const preBundledForConfiguratorTests = [...preBundledForSpecTests, "fast-check"];
 const propertyRunner = "tests/support/properties.ts";
 const fastCheckRunners = [
   "assert",
@@ -270,6 +272,7 @@ const projects = [
         exclude: [
           "**/node_modules/**",
           browserTests,
+          configuratorTests,
           specTests,
           ...ruleFixtures,
           checkerRules,
@@ -292,6 +295,15 @@ const projects = [
         commands: specCommands,
       }),
     ),
+    {
+      ...inEveryEngine({
+        name: "configurator",
+        include: configuratorTests,
+        preBundled: preBundledForConfiguratorTests,
+        leftToTheLinkedBuild: allowedRuntimeDependencyNames(),
+      }),
+      plugins: [storyControls()],
+    },
     ...storiesServers.map((server) => ({
       extends: false as const,
       ...storiesProject(server, storybookConfigDirectory),

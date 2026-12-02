@@ -1,5 +1,4 @@
 import type { JSX } from "@solidjs/web";
-import type { Component } from "solid-js";
 
 /** A value a control can give a prop and the printer can write as a literal. */
 export type Literal = string | number | boolean;
@@ -48,6 +47,9 @@ export type ControlKind =
   | { readonly kind: "json" }
   | { readonly kind: "fixed" };
 
+/** A component, or a scene, of any props: the configurator gives it the props it is set to. */
+export type Renders = (props: never) => JSX.Element;
+
 /** The values a configurator shows, by prop name. */
 export type Values = Readonly<Record<string, unknown>>;
 
@@ -57,14 +59,14 @@ export type Values = Readonly<Record<string, unknown>>;
  * either side of the spread, split into tokens.
  */
 export type Scene = {
-  readonly render: (props: Values) => JSX.Element;
+  readonly render: Renders;
   readonly before: readonly Token[];
   readonly after: readonly Token[];
 };
 
 /** What a page gives the configurator of one component. */
 export type ConfiguratorInput = {
-  readonly component: Component<Values>;
+  readonly component: Renders;
   readonly name: string;
   readonly props: readonly PropSpec[];
   readonly initial: Values;

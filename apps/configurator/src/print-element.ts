@@ -202,3 +202,12 @@ export function printElement(element: Element): Token[] {
 export function codeOf(tokens: readonly Token[]): string {
   return textOf(tokens);
 }
+
+/** The code of a scene: its own text, with the printed attributes where it spreads its props. */
+export function sceneTokens(
+  before: readonly Token[],
+  attributes: readonly (readonly Token[])[],
+  after: readonly Token[],
+): Token[] {
+  return [...before, ...attributes.flatMap((attribute) => [space, ...attribute]), ...after];
+}

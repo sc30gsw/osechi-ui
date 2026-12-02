@@ -1,6 +1,6 @@
 declare module "virtual:story-controls" {
   import type { Meta } from "storybook-solidjs-vite";
-  import type { PropSpec } from "../configurator/src/spec.ts";
+  import type { PropSpec, Token } from "../configurator/src/spec.ts";
 
   const generatedFor: unique symbol;
 
@@ -10,5 +10,11 @@ declare module "virtual:story-controls" {
 
   export function argTypesOf<C>(component: C): GeneratedControls<C>;
 
+  export const configuredComponents: readonly string[];
+
   export function specOf<C>(component: C): readonly PropSpec[];
+
+  export function sceneOf<C>(
+    component: C,
+  ): { readonly before: readonly Token[]; readonly after: readonly Token[] } | undefined;
 }

@@ -34,7 +34,7 @@ export function elementOf(input: ConfiguratorInput, values: Values): Element {
     const value = values[spec.name];
     return isValue(value) && value !== spec.defaultValue ? [[spec.name, value]] : [];
   });
-  const content = values[contentProp];
+  const content = input.scene === undefined ? values[contentProp] : undefined;
   return {
     name: input.name,
     props,

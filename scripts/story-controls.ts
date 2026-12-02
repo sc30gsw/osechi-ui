@@ -11,6 +11,7 @@ import {
   librarySources,
 } from "#/scripts/component-props.ts";
 import { insideOf } from "#/scripts/subpath.ts";
+import { sceneDirectory, sceneFilesIn, scenesIn } from "#/scripts/configurator-scenes.ts";
 import { storybookAppManifest } from "#/scripts/release-sources.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
 import type { PropSpec } from "#/apps/configurator/src/spec.ts";
@@ -102,12 +103,14 @@ export function argTypesOfEachComponent(
   );
 }
 
-function storyControlsSource(library: string, entry: string): string {
+function storyControlsSource(library: string, entry: string, scenes: string): string {
   return `import * as library from ${JSON.stringify(library)};
 
 const argTypesOfEachComponent = ${JSON.stringify(argTypesOfEachComponent(entry))};
 
 const specsOfEachComponent = ${JSON.stringify(specsOfEachComponent(entry))};
+
+const scenesOfEachComponent = ${JSON.stringify(scenesIn(scenes))};
 
 function nameOf(component, takenBy) {
   const name = Object.keys(argTypesOfEachComponent).find((exported) => library[exported] === component);
@@ -121,14 +124,25 @@ export function argTypesOf(component) {
   return structuredClone(argTypesOfEachComponent[nameOf(component, "argTypesOf")]);
 }
 
+export const configuredComponents = Object.keys(specsOfEachComponent);
+
 export function specOf(component) {
   return structuredClone(specsOfEachComponent[nameOf(component, "specOf")]);
+}
+
+export function sceneOf(component) {
+  const scene = scenesOfEachComponent[nameOf(component, "sceneOf")];
+  return scene === undefined ? undefined : structuredClone(scene);
 }
 `;
 }
 
-export function storyControls(entry: string = libraryEntry): Plugin {
+export function storyControls(
+  entry: string = libraryEntry,
+  scenes: string = sceneDirectory,
+): Plugin {
   const isLibrarySource = (file: string) => insideOf(dirname(entry), file);
+  const isScene = (file: string) => insideOf(scenes, file);
   let server: ViteDevServer | undefined;
   return {
     name: "solix:story-controls",
@@ -141,12 +155,14 @@ export function storyControls(entry: string = libraryEntry): Plugin {
       const library = await this.resolve(libraryModule, storybookManifest);
       if (!library)
         throw new Error(`${storybookManifest}: ${libraryModule} does not resolve here.`);
-      for (const source of librarySources(entry)) this.addWatchFile(source);
-      return storyControlsSource(library.id, entry);
+      for (const source of [...librarySources(entry), ...sceneFilesIn(scenes)]) {
+        this.addWatchFile(source);
+      }
+      return storyControlsSource(library.id, entry, scenes);
     },
     watchChange(id) {
-      if (!isLibrarySource(id)) return;
-      forgetComponentProps([id]);
+      if (!isLibrarySource(id) && !isScene(id)) return;
+      if (isLibrarySource(id)) forgetComponentProps([id]);
       for (const environment of Object.values(server?.environments ?? {})) {
         const served = environment.moduleGraph.getModuleById(resolvedStoryControlsModule);
         if (served) environment.moduleGraph.invalidateModule(served);

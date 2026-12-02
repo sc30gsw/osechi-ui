@@ -1,0 +1,198 @@
+import { globSync, readFileSync } from "node:fs";
+import { basename, join } from "node:path";
+import type { Token, TokenKind } from "#/apps/configurator/src/spec.ts";
+import { repositoryRoot } from "#/scripts/repository.ts";
+import { descendants, parseText, ts } from "#/scripts/syntax.ts";
+
+/** The text of a scene on either side of where it spreads its props, split into tokens. */
+export type SceneText = { readonly before: readonly Token[]; readonly after: readonly Token[] };
+
+export const sceneDirectory = join(repositoryRoot, "apps/configurator/scenes");
+const scenePattern = "*.tsx";
+const demoName = "Demo";
+const propsName = "props";
+const keywords = new Set([
+  "as",
+  "const",
+  "else",
+  "export",
+  "false",
+  "from",
+  "function",
+  "if",
+  "import",
+  "let",
+  "new",
+  "null",
+  "return",
+  "true",
+  "type",
+  "typeof",
+  "undefined",
+]);
+const word = /[A-Za-z_$][\w$]*/y;
+const whitespace = /\s+/y;
+
+type Span = { readonly kind: TokenKind; readonly end: number };
+
+/** Where the TypeScript parser finds an attribute, a tag, a string, a number, a keyword literal or JSX text. */
+export function spansOf(text: string): Map<number, Span> {
+  const source = parseText(text, ".tsx");
+  const spans = new Map<number, Span>();
+  const mark = (node: ts.Node, kind: TokenKind) =>
+    spans.set(node.getStart(source), { kind, end: node.getEnd() });
+  for (const node of descendants(source)) {
+    if (ts.isJsxAttribute(node)) mark(node.name, "attribute");
+    if (
+      ts.isJsxOpeningElement(node) ||
+      ts.isJsxSelfClosingElement(node) ||
+      node.kind === ts.SyntaxKind.JsxClosingElement
+    ) {
+      if ("tagName" in node) mark(node.tagName as ts.Node, "tag");
+    }
+    if (ts.isStringLiteral(node)) mark(node, "string");
+    if (ts.isNumericLiteral(node)) mark(node, "number");
+    if (
+      node.kind === ts.SyntaxKind.TrueKeyword ||
+      node.kind === ts.SyntaxKind.FalseKeyword ||
+      node.kind === ts.SyntaxKind.NullKeyword
+    ) {
+      mark(node, "keyword");
+    }
+    if (ts.isJsxText(node) && node.text.trim().length > 0) {
+      const at = node.getEnd() - node.text.length + node.text.indexOf(node.text.trim());
+      spans.set(at, { kind: "text", end: at + node.text.trim().length });
+    }
+  }
+  return spans;
+}
+
+/** The text split into tokens of the kinds the parser gives, the rest as words and punctuation. */
+export function tokensOf(text: string): Token[] {
+  const spans = spansOf(text);
+  const tokens: Token[] = [];
+  let at = 0;
+  while (at < text.length) {
+    const span = spans.get(at);
+    if (span !== undefined) {
+      tokens.push({ kind: span.kind, text: text.slice(at, span.end) });
+      at = span.end;
+      continue;
+    }
+    whitespace.lastIndex = at;
+    word.lastIndex = at;
+    const blank = whitespace.exec(text)?.[0];
+    const named = blank === undefined ? word.exec(text)?.[0] : undefined;
+    const taken = blank ?? named ?? text.charAt(at);
+    const kind: TokenKind =
+      blank !== undefined
+        ? "text"
+        : named === undefined
+          ? "punctuation"
+          : keywords.has(named)
+            ? "keyword"
+            : "text";
+    tokens.push({ kind, text: taken });
+    at += taken.length;
+  }
+  return tokens;
+}
+
+function splitAt(tokens: readonly Token[], cut: number): SceneText {
+  const before: Token[] = [];
+  const after: Token[] = [];
+  let at = 0;
+  for (const token of tokens) {
+    const end = at + token.text.length;
+    if (end <= cut) before.push(token);
+    else if (at >= cut) after.push(token);
+    else {
+      before.push({ kind: token.kind, text: token.text.slice(0, cut - at) });
+      after.push({ kind: token.kind, text: token.text.slice(cut - at) });
+    }
+    at = end;
+  }
+  return { before, after };
+}
+
+function problem(file: string, message: string): Error {
+  return new Error(`${file}: ${message}`);
+}
+
+/**
+ * A scene's code as the configurator prints it: the module's own text, with `Demo` taking no
+ * props, the import of its props type dropped, and the spread of its props cut out, where the
+ * configurator puts the printed attributes.
+ */
+export function sceneTextOf(file: string, text: string = readFileSync(file, "utf8")): SceneText {
+  const source = parseText(text, ".tsx");
+  const nodes = descendants(source);
+  const spreads = nodes.filter(
+    (node) =>
+      ts.isJsxSpreadAttribute(node) &&
+      ts.isIdentifier(node.expression) &&
+      node.expression.text === propsName,
+  );
+  if (spreads.length !== 1) {
+    throw problem(
+      file,
+      `a scene spreads its props once, on the element the configurator sets, but this one spreads them ${spreads.length} times.`,
+    );
+  }
+  const demo = source.statements.find(
+    (statement): statement is ts.FunctionDeclaration =>
+      ts.isFunctionDeclaration(statement) && statement.name?.text === demoName,
+  );
+  const [parameter, ...others] = demo?.parameters ?? [];
+  if (demo === undefined || parameter === undefined || others.length > 0) {
+    throw problem(file, `a scene exports one function ${demoName} that takes its props.`);
+  }
+  const uses = nodes.filter(
+    (node) => ts.isIdentifier(node) && node.text === propsName && node !== parameter.name,
+  );
+  if (uses.length !== 1) {
+    throw problem(
+      file,
+      `${demoName} reads its props only in their spread, since the printed code takes none.`,
+    );
+  }
+  const typeName =
+    parameter.type !== undefined &&
+    ts.isTypeReferenceNode(parameter.type) &&
+    ts.isIdentifier(parameter.type.typeName)
+      ? parameter.type.typeName.text
+      : undefined;
+  const imported = nodes.find(
+    (node): node is ts.ImportSpecifier =>
+      ts.isImportSpecifier(node) && node.name.text === typeName && node.isTypeOnly,
+  );
+  const [spread] = spreads;
+  const edits = [
+    ...(imported === undefined ? [] : [{ start: imported.pos - 1, end: imported.end, text: "" }]),
+    { start: parameter.pos, end: parameter.end, text: "" },
+    { start: spread.pos, end: spread.end, text: "" },
+  ].sort((one, other) => other.start - one.start);
+  const printed = edits.reduce(
+    (edited, { start, end, text: written }) =>
+      `${edited.slice(0, start)}${written}${edited.slice(end)}`,
+    text,
+  );
+  const cut = edits
+    .filter(({ start }) => start < spread.pos)
+    .reduce((at, { start, end }) => at - (end - start), spread.pos);
+  return splitAt(tokensOf(printed), cut);
+}
+
+/** The scene of each component that has one, by its export name. */
+export function scenesIn(directory: string = sceneDirectory): Record<string, SceneText> {
+  return Object.fromEntries(
+    globSync(scenePattern, { cwd: directory }).map((file) => [
+      basename(file, ".tsx"),
+      sceneTextOf(join(directory, file)),
+    ]),
+  );
+}
+
+export function sceneFilesIn(directory: string = sceneDirectory): string[] {
+  return globSync(scenePattern, { cwd: directory }).map((file) => join(directory, file));
+}

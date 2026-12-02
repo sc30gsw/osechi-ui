@@ -7,7 +7,8 @@ export const lineWidth = 60;
 
 const identifier = /^[A-Za-z_$][\w$]*$/;
 const safeAttribute = /^[^"&\r\n]*$/;
-const safeText = /^[^\s{}<>&](?:[^{}<>&\r\n]*[^\s{}<>&])?$/;
+/** Text that JSX keeps as written: words split by single spaces, none of JSX's own characters. */
+const safeText = /^[^\s{}<>&]+(?: [^\s{}<>&]+)*$/;
 
 function token(kind: TokenKind, text: string): Token {
   return { kind, text };

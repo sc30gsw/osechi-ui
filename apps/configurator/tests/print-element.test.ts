@@ -229,3 +229,12 @@ test("a closed union is radios while it has at most five options whose labels fi
   expect(kindOf(spec({ color: { palettes: ["red"], shades: ["6"] } })).kind).toBe("color");
   expect(canBeUnset(spec({}))).toBe(true);
 });
+
+test("text that JSX would not keep as written, repeated spaces or a tab among them, is printed as a string in braces", () => {
+  const printed = (children: string) =>
+    codeOf(printElement({ name: "Button", props: [], children }));
+
+  expect(printed("Save it")).toContain(">Save it</Button>");
+  expect(printed("'  !")).toContain(`>{"'  !"}</Button>`);
+  expect(printed("a\tb")).toContain(`>{"a\\tb"}</Button>`);
+});

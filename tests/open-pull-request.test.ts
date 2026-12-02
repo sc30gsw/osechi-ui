@@ -200,27 +200,47 @@ test("open-pull-request merges main into a pull request whose required newest-re
   );
 });
 
-const staleness = /\bup[ -]to[ -]date\b|(?<!\bpin `?)\bbehind\b/i;
-const mergesTheBase =
-  /\bmerg(?:e|es|ing)\b[^.]*?(?:`main`|\bmain\b|\bthe base\b)|\bbring\b[^.]*\bup to date\b/i;
-const saysNot = /\b(?:do not|does not|need not|needs nothing|not)\b/i;
+const staleness =
+  /\bup[ -]to[ -]date\b|\bout[ -]of[ -]date\b|\blag(?:s|ged|ging)?\b|(?<!\bpin `?)\bbehind\b/i;
+const mergesTheBaseIn =
+  /\b(?:merg(?:e|es|ing)\s+(?:in\s+)?(?:`main`|main\b|the base\b)|bring(?:s|ing)?\b[^.]*?\bup[ -]to[ -]date\b)/i;
+const onlyWhenUpToDate =
+  /\b(?:merges? only|only merges?)\b[^.]*?\bup[ -]to[ -]date\b|\b(?:must|has to|have to|needs? to) be\s+up[ -]to[ -]date\b/i;
+const negationRightBefore = /\b(?:do not|don't|does not|need not|never|not)\s+(?:\S+\s+){0,2}$/i;
+
+function negated(sentence: string, rule: RegExp): boolean {
+  const found = rule.exec(sentence);
+  if (found === null) return false;
+  return negationRightBefore.test(sentence.slice(0, found.index));
+}
 
 function sentencesOf(text: string): string[] {
   return text
     .replace(/```[\s\S]*?```/g, "")
-    .split(/(?<=[.!?:])\s+|\n+/)
+    .split(/(?<=[.!?])\s+|\n+/)
     .map((sentence) => sentence.trim())
     .filter((sentence) => sentence !== "");
 }
 
-function upToDateRules(text: string): string[] {
-  return sentencesOf(text).filter(
-    (sentence) =>
-      staleness.test(sentence) && mergesTheBase.test(sentence) && !saysNot.test(sentence),
+function asksToMergeTheBase(sentence: string): boolean {
+  return (
+    staleness.test(sentence) &&
+    mergesTheBaseIn.test(sentence) &&
+    !negated(sentence, mergesTheBaseIn)
   );
 }
 
-test("open-pull-request no longer asks a branch to be up to date with main, which main's ruleset does not require: no sentence merges main or the base into a branch because it is behind or to bring it up to date, unless it says not to", () => {
+function asksToBeUpToDate(sentence: string): boolean {
+  return onlyWhenUpToDate.test(sentence) && !negated(sentence, onlyWhenUpToDate);
+}
+
+function upToDateRules(text: string): string[] {
+  return sentencesOf(text).filter(
+    (sentence) => asksToMergeTheBase(sentence) || asksToBeUpToDate(sentence),
+  );
+}
+
+test("open-pull-request no longer asks a branch to be up to date with main, which main's ruleset does not require: outside code blocks, no sentence that speaks of a branch behind, lagging, out of date or up to date merges main or the base into it or brings it up to date, and none says a branch must or may only merge up to date, unless a negation stands right before", () => {
   expect(upToDateRules(read(openPullRequest))).toEqual([]);
 });
 
@@ -238,6 +258,17 @@ const upToDateSentences: [sentence: string, refused: boolean][] = [
     true,
   ],
   ["Keep the branch up to date by merging main every morning.", true],
+  ["Keep the branch up-to-date: merge main into it.", true],
+  ["Bring the branch up-to-date before you open it.", true],
+  ["When the branch lags main, merge main into it.", true],
+  ["If the branch is out of date, merging the base is not optional.", true],
+  ["If the branch is behind `main`, merge `main` into it; this step is not optional.", true],
+  ["A pull request must be up to date with `main` before it merges.", true],
+  ["Never merge `main` into a branch only because it is behind.", false],
+  [
+    "Where babysit reports a stale base and stops, a branch GitHub reports only `behind` its base needs nothing: main's ruleset does not require branches to be up to date, so it merges as it is, and main's own CI on the push of the merge is the check of the combination.",
+    false,
+  ],
   [
     "Once the pull request it builds on has merged, target `main`, and do not merge `main` into the branch for that alone: main's ruleset does not require a branch to be up to date.",
     false,

@@ -195,12 +195,17 @@ const onEveryPushToMain: TriggerRule = {
   unlessRun: ", so nothing checks main once a pull request merges",
   skipped: `some merges to ${mainBranch} skip the check`,
   settings: {
-    branches: (branches) =>
-      isDeepStrictEqual(branches, [mainBranch])
+    branches: (branches) => {
+      if (branches === undefined)
+        return [
+          `${pushEvent} sets no branches, so it runs on every branch's push; give it branches: ${JSON.stringify([mainBranch])}.`,
+        ];
+      return isDeepStrictEqual(branches, [mainBranch])
         ? []
         : [
             `${pushEvent} branches are ${JSON.stringify(branches)}, not ${JSON.stringify([mainBranch])}: a pattern after ${mainBranch}, such as "!${mainBranch}" or "!**", can exclude it, and no other branch's push checks ${mainBranch}.`,
-          ],
+          ];
+    },
   },
 };
 
@@ -924,6 +929,18 @@ const verifySkipped: [string, Record<string, Workflow>][] = [
     },
   ],
 ];
+
+test.for([
+  ["no settings", { pull_request: null, push: null }],
+  ["no branches", { pull_request: null, push: {} }],
+] as const)(
+  "the push rule, on a push trigger with %s, says that it runs on every branch's push",
+  ([, on]) => {
+    expect(triggerProblems(on, onEveryPushToMain)).toEqual([
+      `push sets no branches, so it runs on every branch's push; give it branches: ["main"].`,
+    ]);
+  },
+);
 
 test.for(verifySkipped)("the verify job rule refuses %s", ([, workflows]) => {
   expect(verifyJobProblems(workflows)).not.toEqual([]);

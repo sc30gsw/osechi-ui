@@ -200,16 +200,61 @@ test("open-pull-request merges main into a pull request whose required newest-re
   );
 });
 
-const rulesOfAnUpToDateBranch = [
-  "merges only a branch that is up to date",
-  "merge `main` into the branch before you open it",
-  "when GitHub reports the branch `behind` it and the merge has no conflict",
+const staleness = /\bup[ -]to[ -]date\b|(?<!\bpin `?)\bbehind\b/i;
+const mergesTheBase =
+  /\bmerg(?:e|es|ing)\b[^.]*?(?:`main`|\bmain\b|\bthe base\b)|\bbring\b[^.]*\bup to date\b/i;
+const saysNot = /\b(?:do not|does not|need not|needs nothing|not)\b/i;
+
+function sentencesOf(text: string): string[] {
+  return text
+    .replace(/```[\s\S]*?```/g, "")
+    .split(/(?<=[.!?:])\s+|\n+/)
+    .map((sentence) => sentence.trim())
+    .filter((sentence) => sentence !== "");
+}
+
+function upToDateRules(text: string): string[] {
+  return sentencesOf(text).filter(
+    (sentence) =>
+      staleness.test(sentence) && mergesTheBase.test(sentence) && !saysNot.test(sentence),
+  );
+}
+
+test("open-pull-request no longer asks a branch to be up to date with main, which main's ruleset does not require: no sentence merges main or the base into a branch because it is behind or to bring it up to date, unless it says not to", () => {
+  expect(upToDateRules(read(openPullRequest))).toEqual([]);
+});
+
+const upToDateSentences: [sentence: string, refused: boolean][] = [
+  [
+    "Before you open it, bring the branch up to date: merge `main` into it whenever GitHub reports it behind.",
+    true,
+  ],
+  [
+    "The parent's merge commit leaves the branch behind `main` even though the diff shows only the branch's own commits, and `main` merges only a branch that is up to date with it.",
+    true,
+  ],
+  [
+    "Where babysit reports a stale base and stops, merge the base branch in instead when GitHub reports the branch `behind` it and the merge has no conflict.",
+    true,
+  ],
+  ["Keep the branch up to date by merging main every morning.", true],
+  [
+    "Once the pull request it builds on has merged, target `main`, and do not merge `main` into the branch for that alone: main's ruleset does not require a branch to be up to date.",
+    false,
+  ],
+  [
+    "Where babysit reports a stale base and stops, a branch GitHub reports only `behind` its base needs nothing.",
+    false,
+  ],
+  ["Merge `main` in only when GitHub reports a conflict with it.", false],
+  [
+    "Merge `main` in only when a required check's failure asks for it, such as `newest-releases` failing on a pin behind.",
+    false,
+  ],
 ];
 
-test("open-pull-request no longer asks a branch to be up to date with main, which main's ruleset does not require: no rule merges main into a branch only because it is behind", () => {
-  const text = read(openPullRequest);
-
-  expect(rulesOfAnUpToDateBranch.filter((rule) => text.includes(rule))).toEqual([]);
+test.for(upToDateSentences)("the up-to-date rule, on %s, refuses it: %s", ([sentence, refused]) => {
+  expect(upToDateRules(sentence).length > 0).toBe(refused);
 });
 
 test("open-pull-request holds the owner's rules for opening, the body, the merge status and the watch, in the part each applies to", () => {

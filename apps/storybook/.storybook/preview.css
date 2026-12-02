@@ -2,3 +2,18 @@ body {
   background-color: var(--solix-color-body);
   color: var(--solix-color-text);
 }
+
+.docblock-argstable {
+  table-layout: fixed;
+}
+
+.docblock-argstable td,
+.docblock-argstable th {
+  overflow-wrap: anywhere;
+}
+
+.docblock-argstable td * {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}

@@ -36,6 +36,12 @@ const docsOfTheConfigurator = "button--docs";
 const pagesWithoutDocs = ["common-props"];
 const axeSource = join(import.meta.dirname, "../../../node_modules/axe-core/axe.min.js");
 const schemes = ["light", "dark"] as const;
+const selectAll = process.platform === "darwin" ? "Meta" : "Control";
+const typedAfterEmptying = "Go";
+const interfaceViewport = { width: 1400, height: 900 };
+const wideScreen = { width: 1440, height: 1000 };
+const narrowScreen = { width: 600 };
+const layoutTimeout = 300_000;
 let docs: StoryIndexEntry[] = [];
 
 const telemetry = collectTelemetry();
@@ -122,7 +128,7 @@ function checkTheInterface(
     const consoleErrors: string[] = [];
 
     beforeAll(async () => {
-      const context = await browser().newContext({ viewport: { width: 1400, height: 900 } });
+      const context = await browser().newContext({ viewport: interfaceViewport });
       if (withoutIdleCallbacks) await context.addInitScript(removeIdleCallbacks, idleCallbacks);
       page = await context.newPage();
       page.on("console", (message) => {
@@ -269,6 +275,19 @@ function checkTheInterface(
             timeout: panelTimeout,
           })
           .toBe(typedArg);
+
+        const field = canvas.getByRole("textbox", { name: textArg, exact: true });
+        await field.click();
+        await field.press(`${selectAll}+a`);
+        await field.press("Backspace");
+        await expect
+          .poll(() => code.innerText(), { timeout: panelTimeout })
+          .toContain("<Button autoContrast />");
+        await expect.poll(() => page.locator(`#control-${textArg}`).inputValue()).toBe("");
+        await field.pressSequentially(typedAfterEmptying);
+        await expect
+          .poll(() => code.innerText(), { timeout: panelTimeout })
+          .toContain(`>${typedAfterEmptying}</Button>`);
       },
       interfaceTimeout,
     );
@@ -300,6 +319,9 @@ function checkTheInterface(
           )
           .toContain("solixc-auto");
         expect(await frame.locator("#stories").count()).toBe(0);
+        expect(
+          await frame.getByRole("button", { name: /copy|show code/i }).allInnerTexts(),
+        ).toEqual(["Copy code"]);
       },
       interfaceTimeout,
     );
@@ -338,6 +360,43 @@ function checkTheInterface(
         expect(violations).toEqual([]);
       },
       interfaceTimeout,
+    );
+
+    test(
+      "on every component's docs page at 1440 by 1000, the code's first line shows in the first screen beside the preview, and at 600 wide the page scrolls no sideways",
+      async () => {
+        const problems: string[] = [];
+        for (const { id } of docs) {
+          for (const width of [wideScreen.width, narrowScreen.width]) {
+            await page.setViewportSize({ width, height: wideScreen.height });
+            await page.goto(`${site.url}?path=/docs/${id}`, { waitUntil: "networkidle" });
+            const frame = page.frameLocator(previewFrame);
+            const code = frame.getByRole("region", { name: "Code" }).locator("pre");
+            await code.waitFor({ timeout: panelTimeout });
+            const box = await code.boundingBox();
+            const lineHeight = await code.evaluate((pre) =>
+              parseFloat(getComputedStyle(pre).lineHeight),
+            );
+            const sideways = await frame
+              .locator("html")
+              .evaluate((root) => root.scrollWidth - root.clientWidth);
+            if (
+              width === wideScreen.width &&
+              (box === null || box.y + lineHeight > wideScreen.height)
+            ) {
+              problems.push(`${id}: the code starts at ${box?.y} px, below the first screen`);
+            }
+            if (width === narrowScreen.width && sideways > 0) {
+              problems.push(`${id}: at ${width} px the page scrolls ${sideways} px sideways`);
+            }
+          }
+        }
+        await page.setViewportSize(interfaceViewport);
+
+        expect(docs.length).toBeGreaterThan(0);
+        expect(problems).toEqual([]);
+      },
+      layoutTimeout,
     );
 
     test("the interface has requestIdleCallback and cancelIdleCallback", async () => {

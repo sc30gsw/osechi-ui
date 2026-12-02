@@ -29,7 +29,11 @@ function configuratorInputOf(meta: ConfiguredMeta): ConfiguratorInput {
 
 type ConfiguratorStory = {
   readonly render: (args: Record<string, unknown>, context: { readonly id: string }) => JSX.Element;
+  readonly parameters: { readonly docs: { readonly canvas: object } };
 };
+
+/** The configurator prints and copies its own code, so the docs page's canvas shows no other. */
+const canvasWithoutItsSource = { sourceState: "none", withToolbar: false } as const;
 
 /**
  * A story that shows the configurator of the meta's component, its values bound to the story's
@@ -38,6 +42,7 @@ type ConfiguratorStory = {
 export function configuratorOf(meta: ConfiguredMeta): ConfiguratorStory {
   const input = configuratorInputOf(meta);
   return {
+    parameters: { docs: { canvas: canvasWithoutItsSource } },
     render: (args, context) => (
       <Configurator
         input={input}

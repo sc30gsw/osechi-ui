@@ -1,12 +1,11 @@
 import * as library from "@solix/core";
+import type * as Library from "../../../../packages/core/src/index.ts";
 import { configuredComponents, sceneOf, specOf } from "virtual:story-controls";
 import { sceneRenders } from "#/src/scenes.ts";
 import type { ConfiguratorInput, Renders, Values } from "#/src/spec.ts";
 
-type Initials = { readonly [Name in keyof typeof library]?: Values };
-
 /** What each component starts with in these tests, as its stories' meta gives it in Storybook. */
-export const initials: Initials = {
+export const initials: { readonly [Name in keyof typeof Library]?: Values } = {
   Box: { children: "A box" },
   Button: { children: "Save" },
   Center: { children: "Centred" },

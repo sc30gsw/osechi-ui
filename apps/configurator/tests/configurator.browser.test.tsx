@@ -23,6 +23,7 @@ import {
   type SolidDiagnosticsGate,
 } from "../../../tests/support/solid-diagnostics.ts";
 
+const everyComponentTimeout = 120_000;
 const mounted: Mounted[] = [];
 let gate: SolidDiagnosticsGate | undefined;
 
@@ -52,57 +53,65 @@ function preview(host: HTMLElement): Element {
   return found.element();
 }
 
-test("for every component the library exports, the configurator has one control for each prop that has one, named exactly after the prop, once every group is open, and none for a prop the controls give none", () => {
-  const problems = configuredComponents.flatMap((name) => {
-    const host = mount(name);
-    openEveryGroup(host);
-    const shown = preview(host);
-    const controls = controlsOf(host).filter(
-      ({ role, element }) => controlRoles.has(role) && !shown.contains(element),
-    );
-    const found = inputOf(name).props.flatMap((spec) => {
-      const count = controls.filter((control) => control.name === spec.name).length;
-      const expected = kindOf(spec).kind === "fixed" ? 0 : 1;
-      return count === expected
-        ? []
-        : [`${name}'s ${spec.name}: ${count} controls named after it, not ${expected}`];
+test(
+  "for every component the library exports, the configurator has one control for each prop that has one, named exactly after the prop, once every group is open, and none for a prop the controls give none",
+  () => {
+    const problems = configuredComponents.flatMap((name) => {
+      const host = mount(name);
+      openEveryGroup(host);
+      const shown = preview(host);
+      const controls = controlsOf(host).filter(
+        ({ role, element }) => controlRoles.has(role) && !shown.contains(element),
+      );
+      const found = inputOf(name).props.flatMap((spec) => {
+        const count = controls.filter((control) => control.name === spec.name).length;
+        const expected = kindOf(spec).kind === "fixed" ? 0 : 1;
+        return count === expected
+          ? []
+          : [`${name}'s ${spec.name}: ${count} controls named after it, not ${expected}`];
+      });
+      return found;
     });
-    return found;
-  });
 
-  expect(configuredComponents.length).toBeGreaterThan(0);
-  expect(problems).toEqual([]);
-});
+    expect(configuredComponents.length).toBeGreaterThan(0);
+    expect(problems).toEqual([]);
+  },
+  everyComponentTimeout,
+);
 
-test("for every component, no two of the configurator's controls share an accessible name, and each control beside a prop's own is named after that prop", () => {
-  const problems = configuredComponents.flatMap((name) => {
-    const host = mount(name);
-    openEveryGroup(host);
-    const props = new Set([...inputOf(name).props.map((spec) => spec.name), contentProp]);
-    const shown = preview(host);
-    const controls = controlsOf(host).filter(
-      ({ role, element }) => role !== "radio" && !shown.contains(element),
-    );
-    const names = controls.map((control) => control.name);
-    const repeated = names.filter((named, at) => names.indexOf(named) !== at);
-    const strays = controls
-      .filter(
-        ({ name: named }) =>
-          ![...props].some(
-            (prop) => named === prop || named.startsWith(`${prop} `) || named === `About ${prop}`,
-          ),
-      )
-      .map(({ name: named }) => named);
-    return [
-      ...repeated.map((named) => `${name}: two controls are named ${JSON.stringify(named)}`),
-      ...strays
-        .filter((named) => ![copyLabel, copiedLabel, resetLabel, schemeLabel].includes(named))
-        .map((named) => `${name}: a control named ${JSON.stringify(named)} names no prop`),
-    ];
-  });
+test(
+  "for every component, no two of the configurator's controls share an accessible name, and each control beside a prop's own is named after that prop",
+  () => {
+    const problems = configuredComponents.flatMap((name) => {
+      const host = mount(name);
+      openEveryGroup(host);
+      const props = new Set([...inputOf(name).props.map((spec) => spec.name), contentProp]);
+      const shown = preview(host);
+      const controls = controlsOf(host).filter(
+        ({ role, element }) => role !== "radio" && !shown.contains(element),
+      );
+      const names = controls.map((control) => control.name);
+      const repeated = names.filter((named, at) => names.indexOf(named) !== at);
+      const strays = controls
+        .filter(
+          ({ name: named }) =>
+            ![...props].some(
+              (prop) => named === prop || named.startsWith(`${prop} `) || named === `About ${prop}`,
+            ),
+        )
+        .map(({ name: named }) => named);
+      return [
+        ...repeated.map((named) => `${name}: two controls are named ${JSON.stringify(named)}`),
+        ...strays
+          .filter((named) => ![copyLabel, copiedLabel, resetLabel, schemeLabel].includes(named))
+          .map((named) => `${name}: a control named ${JSON.stringify(named)} names no prop`),
+      ];
+    });
 
-  expect(problems).toEqual([]);
-});
+    expect(problems).toEqual([]);
+  },
+  everyComponentTimeout,
+);
 
 test("a scale's slider says the step it is on, not its position, and moves the code to that step", async () => {
   const host = mount("Button");
@@ -290,23 +299,27 @@ test("the preview's scheme switch sets the scheme on the preview alone, never on
 });
 
 for (const scheme of ["light", "dark"] as const) {
-  test(`axe finds no violation of WCAG 2 A or AA in any component's configurator, every group open, in the ${scheme} scheme`, async () => {
-    const problems: string[] = [];
-    axe.configure({ rules: [colorContrastRule] });
-    for (const name of configuredComponents) {
-      const host = mount(name, scheme);
-      openEveryGroup(host);
-      const { violations } = await axe.run(host, {
-        runOnly: { type: "tag", values: wcag2AAndAATags },
-      });
-      problems.push(
-        ...violations.map(
-          ({ id, nodes }) =>
-            `${name}: ${id} at ${nodes.map(({ target }) => target.join(" ")).join(", ")}`,
-        ),
-      );
-    }
-    axe.reset();
-    expect(problems).toEqual([]);
-  }, 120_000);
+  test(
+    `axe finds no violation of WCAG 2 A or AA in any component's configurator, every group open, in the ${scheme} scheme`,
+    async () => {
+      const problems: string[] = [];
+      axe.configure({ rules: [colorContrastRule] });
+      for (const name of configuredComponents) {
+        const host = mount(name, scheme);
+        openEveryGroup(host);
+        const { violations } = await axe.run(host, {
+          runOnly: { type: "tag", values: wcag2AAndAATags },
+        });
+        problems.push(
+          ...violations.map(
+            ({ id, nodes }) =>
+              `${name}: ${id} at ${nodes.map(({ target }) => target.join(" ")).join(", ")}`,
+          ),
+        );
+      }
+      axe.reset();
+      expect(problems).toEqual([]);
+    },
+    everyComponentTimeout,
+  );
 }

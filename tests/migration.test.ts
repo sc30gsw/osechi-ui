@@ -17,13 +17,14 @@ import {
   type MigrationRow,
   migrationRows,
 } from "#/scripts/migration.ts";
-import { e2eListing } from "#/tests/support/e2e-listing.ts";
+import { type E2eListing, e2eListing } from "#/tests/support/e2e-listing.ts";
 import { assertProperty } from "#/tests/support/properties.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 const sourceTests = "apps/*/tests/**/*.test.ts";
-function e2eTestsOfEachFile(args: readonly string[] = []): Map<string, Record<string, number>> {
-  const listing = e2eListing(args);
+function e2eTestsOfEachFile(
+  listing: E2eListing = e2eListing([]),
+): Map<string, Record<string, number>> {
   if ("refused" in listing) throw new Error(`e2e list failed: ${listing.refused}`);
   const counted = new Map<string, Record<string, number>>();
   for (const { file, target } of listing.pairs.filter(({ kind }) => kind === "test")) {
@@ -217,7 +218,7 @@ test("the ledger counts every test e2e list gives for a file on each target, for
           );
           const args = ["--config", join(folder, "e2e.config.ts"), "--pass-with-no-tests"];
 
-          expect(e2eTestsOfEachFile(args)).toEqual(expected);
+          expect(e2eTestsOfEachFile(e2eListing(args))).toEqual(expected);
           for (const nodes of files) countBranches(nodes, branches);
           if (files.length > 1) branches.twoFiles += 1;
           if (targetCount > 1) branches.twoTargets += 1;

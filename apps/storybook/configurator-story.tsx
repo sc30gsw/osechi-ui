@@ -13,7 +13,6 @@ import type { ComponentMeta } from "#/story-meta.ts";
 
 type ConfiguredMeta = Pick<ComponentMeta<unknown>, "component" | "args">;
 
-/** What the configurator of a stories file's component is given: its specs, scene and meta's args. */
 function configuratorInputOf(meta: ConfiguredMeta): ConfiguratorInput {
   const name = exportNameOf(meta.component);
   const render = sceneRenders[name];
@@ -34,10 +33,6 @@ type ConfiguratorStory = {
 
 const canvasWithoutItsSource = { sourceState: "none", withToolbar: false } as const;
 
-/**
- * A story that shows the configurator of the meta's component, its values bound to the story's
- * args through the channel, so a control in the canvas and the Controls panel change one state.
- */
 export function configuratorOf(meta: ConfiguredMeta): ConfiguratorStory {
   const input = configuratorInputOf(meta);
   return {

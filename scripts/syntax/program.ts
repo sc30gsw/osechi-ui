@@ -2,7 +2,6 @@ import { resolve, sep } from "node:path";
 import { API, type Checker, type CompilerOptions } from "typescript/unstable/sync";
 import type { Node, SourceFile } from "#/scripts/syntax/ast.ts";
 
-/** A compiler error in a file: its code and its message. */
 export type CompileError = { readonly code: number; readonly text: string };
 
 export type Program = {
@@ -121,6 +120,15 @@ export function openProgram(
   project: TypeCheckedProject = "scripts",
 ): Program {
   return openProject(rootFiles.map(normalised), typeCheckedProjects[project]);
+}
+
+export function compileErrorsOf(files: readonly string[]): Map<string, readonly CompileError[]> {
+  const program = openProgram(files);
+  try {
+    return new Map(files.map((file) => [file, program.errorsIn(file)]));
+  } finally {
+    program.dispose();
+  }
 }
 
 export function stringLiteralTypesOf(checker: Checker, node: Node): string[] {

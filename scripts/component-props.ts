@@ -16,6 +16,7 @@ import {
   isPackageFile,
   nameOf,
   openProgram,
+  ownerName,
   type Program,
   propsOfComponent,
   rereadFiles,
@@ -35,17 +36,11 @@ export type {
   Substitute,
 } from "#/scripts/syntax.ts";
 
-/** The palettes and shades a prop typed as the library's colour takes, in the library's order. */
 type ColorFacts = {
   readonly palettes: readonly string[];
   readonly shades: readonly string[];
 };
 
-/**
- * A prop with what the library's own declarations tell about it: whether every element or
- * polymorphic component shares it, the token scale its literals are the keys of, and the
- * palettes and shades it takes when its type is the library's colour.
- */
 export type LibraryProp = ComponentProp & {
   readonly shared: boolean;
   readonly scale?: string;
@@ -91,7 +86,6 @@ type VariableArguments = {
   readonly value: number;
 };
 
-/** Where each alias of a variable's prop takes its variables, its row's name and its value. */
 const variablePropAliases: Readonly<Record<string, VariableArguments>> = {
   VariableProp: { variables: 0, row: 1, value: 2 },
   GridTypeVariableProp: { variables: 1, row: 2, value: 3 },
@@ -380,7 +374,6 @@ function stringsOfConstList(program: Program, file: string, name: string): strin
     : [];
 }
 
-/** Each token scale the library declares, with its keys in the order its tokens declare them. */
 function scalesOf(program: Program): Map<string, string[]> {
   const alias = declarationNamed(
     program,
@@ -466,10 +459,6 @@ function scaleOfRow(program: Program, variables: ts.TypeNode | undefined, row: s
     : undefined;
 }
 
-/**
- * The token scale of a prop typed as a variable's prop: the scale its value names through
- * `ScaleValue`, else the scale its variable's row declares.
- */
 function scaleOfVariable(program: Program, declaration: ts.Node): string | undefined {
   const type = ts.isPropertySignatureDeclaration(declaration) ? declaration.type : undefined;
   const alias = aliasOf(program, type, scaleDeclarations.props);
@@ -494,14 +483,17 @@ function scaleOfAliases(prop: ComponentProp): string | undefined {
 }
 
 function withFacts(program: Program, prop: ComponentProp, facts: Facts): LibraryProp {
-  const shared = prop.declarations.some((declaration) => facts.shared.has(declaration));
+  const sharedDeclaration = prop.declarations.find((declaration) => facts.shared.has(declaration));
+  const shared = sharedDeclaration !== undefined;
+  const sharedOwner = sharedDeclaration === undefined ? "" : ownerName(sharedDeclaration);
+  const declaredBy = sharedOwner.length > 0 ? sharedOwner : prop.declaredBy;
   if (prop.declarations.some((declaration) => isTheColorAlias(program, declaration))) {
     const taken = new Set(prop.literals);
     const palettes = facts.palettes.filter((palette) => taken.has(palette));
     const shades = facts.shades.filter((shade) =>
       palettes.some((palette) => taken.has(`${palette}.${shade}`)),
     );
-    return { ...prop, shared, color: { palettes, shades } };
+    return { ...prop, declaredBy, shared, color: { palettes, shades } };
   }
   const scale =
     scaleOfAliases(prop) ??
@@ -511,10 +503,10 @@ function withFacts(program: Program, prop: ComponentProp, facts: Facts): Library
   const keys = scale === undefined ? undefined : facts.scales.get(scale);
   const taken = new Set(prop.literals);
   if (scale === undefined || keys === undefined || !keys.every((key) => taken.has(key))) {
-    return { ...prop, shared };
+    return { ...prop, declaredBy, shared };
   }
   const others = prop.literals.filter((literal) => !keys.includes(String(literal)));
-  return { ...prop, shared, scale, literals: [...keys, ...others] };
+  return { ...prop, declaredBy, shared, scale, literals: [...keys, ...others] };
 }
 
 export function componentsIn(

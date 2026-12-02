@@ -313,7 +313,7 @@ export function nodesOfBrandedType<N extends ts.Node>(
   });
 }
 
-function ownerName(declaration: ts.Node): string {
+export function ownerName(declaration: ts.Node): string {
   const owner = findAncestor(
     declaration,
     (node) =>

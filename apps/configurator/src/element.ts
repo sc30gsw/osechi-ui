@@ -13,7 +13,6 @@ function isPlainData(value: unknown): value is PlainData {
   );
 }
 
-/** Whether the printer can write a value as a literal and the preview give it as one. */
 export function isValue(value: unknown): value is Value {
   return (
     typeof value === "string" ||
@@ -33,11 +32,6 @@ function isArgType(type: string): type is keyof typeof argControls {
   return Object.hasOwn(argControls, type);
 }
 
-/**
- * A spec for each literal arg the page starts with that no public prop declares, such as an
- * element's `aria-label` or text content, so its value has a control and reaches the preview and
- * the code like a prop's.
- */
 export function argSpecsOf(input: ConfiguratorInput): PropSpec[] {
   const declared = new Set(input.props.map(({ name }) => name));
   return Object.entries(input.initial).flatMap(([name, value]): PropSpec[] => {
@@ -59,11 +53,6 @@ export function argSpecsOf(input: ConfiguratorInput): PropSpec[] {
   });
 }
 
-/**
- * The element both the preview and the code are made from: every prop with a control whose value
- * is set and differs from its default, in the order the props are declared, then the args the
- * page started with that no prop declares, and the content as its children when it is text.
- */
 export function elementOf(input: ConfiguratorInput, values: Values): Element {
   const props = [...input.props, ...argSpecsOf(input)].flatMap(
     (spec): (readonly [string, Value])[] => {

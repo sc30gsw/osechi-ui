@@ -1,8 +1,6 @@
 import type { ControlKind, Literal, PropSpec } from "#/src/spec.ts";
 
-/** A closed union is drawn as radios while it has at most this many options... */
 const segmentedOptions = 5;
-/** ...whose labels together are at most this long, so they fit the controls column. */
 const segmentedLength = 24;
 
 function fitsSegments(options: readonly Literal[]): boolean {
@@ -11,12 +9,10 @@ function fitsSegments(options: readonly Literal[]): boolean {
   );
 }
 
-/** Whether a prop may be left unset: optional, with no default that would show instead. */
 export function canBeUnset(spec: PropSpec): boolean {
   return !spec.required && spec.defaultValue === undefined;
 }
 
-/** The control a prop gets, from its generated spec alone. */
 export function kindOf(spec: PropSpec): ControlKind {
   const { control } = spec;
   if (control === false) return { kind: "fixed" };
@@ -57,11 +53,6 @@ const kindRank: Readonly<Record<ControlKind["kind"], number>> = {
   fixed: 6,
 };
 
-/**
- * The component's own props in the order the controls column shows them: the look first
- * (colour, then the closed unions, then the scales), then the switches, then the free values,
- * each in declaration order.
- */
 export function inShowingOrder(specs: readonly PropSpec[]): PropSpec[] {
   return specs
     .map((spec, at) => ({ spec, at, rank: kindRank[kindOf(spec).kind] }))

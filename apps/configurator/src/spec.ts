@@ -1,6 +1,5 @@
 import type { JSX } from "@solidjs/web";
 
-/** A value a control can give a prop and the printer can write as a literal. */
 export type Literal = string | number | boolean;
 
 /** A value the configurator gives a prop: a literal, or plain data for an object prop. */
@@ -8,7 +7,6 @@ export type Value = Literal | PlainData;
 
 export type PlainData = { readonly [key: string]: Value | null } | readonly (Value | null)[];
 
-/** What else a prop's type takes beside its literals. */
 export type Open = false | "text" | "number" | "text-or-number";
 
 /**
@@ -31,7 +29,6 @@ export type PropSpec = {
   readonly color?: { readonly palettes: readonly string[]; readonly shades: readonly string[] };
 };
 
-/** How the configurator draws one prop. */
 export type ControlKind =
   | { readonly kind: "switch" }
   | { readonly kind: "segmented"; readonly options: readonly Literal[] }
@@ -52,18 +49,12 @@ export type Renders = (props: never) => JSX.Element;
 
 export type Values = Readonly<Record<string, unknown>>;
 
-/**
- * A module that renders a compound or stateful component around the configured one: `render`
- * spreads the props on that one element, and `before` and `after` are the module's own text on
- * either side of the spread, split into tokens.
- */
 type Scene = {
   readonly render: Renders;
   readonly before: readonly Token[];
   readonly after: readonly Token[];
 };
 
-/** What a page gives the configurator of one component. */
 export type ConfiguratorInput = {
   readonly component: Renders;
   readonly name: string;
@@ -73,7 +64,6 @@ export type ConfiguratorInput = {
   readonly scene?: Scene;
 };
 
-/** The one value both the preview and the printed code are made from. */
 export type Element = {
   readonly name: string;
   readonly props: readonly (readonly [string, Value])[];

@@ -6,7 +6,6 @@ import { inputOf } from "#/tests/support/inputs.ts";
 
 export type Mounted = { readonly host: HTMLElement; readonly dispose: () => void };
 
-/** Mounts a component's configurator with its values in a store of its own. */
 export function mountConfigurator(
   name: string,
   scheme?: "light" | "dark",
@@ -53,7 +52,6 @@ function roleOf(element: Element): string {
   return byType[element.type] ?? "textbox";
 }
 
-/** Every element a reader operates in the block, with its role and the name axe computes for it. */
 export function controlsOf(host: HTMLElement): Control[] {
   axe.setup(document);
   try {
@@ -69,7 +67,6 @@ export function controlsOf(host: HTMLElement): Control[] {
   }
 }
 
-/** The roles a control named after its prop takes, one per kind of control. */
 export const controlRoles = new Set([
   "switch",
   "group",
@@ -81,7 +78,6 @@ export const controlRoles = new Set([
 
 const libraryStylesheet = new URL("../../../../packages/core/dist/styles.css", import.meta.url);
 
-/** Links the library's built stylesheet, as a page that renders the configurator does. */
 export async function linkTheLibraryStylesheet(): Promise<void> {
   const link = document.createElement("link");
   link.rel = "stylesheet";

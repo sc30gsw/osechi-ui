@@ -34,6 +34,7 @@ export {
 } from "#/scripts/syntax/checker.ts";
 export {
   type CompileError,
+  compileErrorsOf,
   openProgram,
   parse,
   parseAll,
@@ -78,6 +79,7 @@ export {
   brandedValuesAt,
   nodesOfBrandedType,
   literalTypeAt,
+  ownerName,
   type BrandedValue,
   type BrandMembers,
   propsOfComponent,

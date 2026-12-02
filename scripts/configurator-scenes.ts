@@ -2,7 +2,7 @@ import { globSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import type { Token, TokenKind } from "#/apps/configurator/src/spec.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
-import { type CompileError, descendants, openProgram, parseText, ts } from "#/scripts/syntax.ts";
+import { descendants, parseText, ts } from "#/scripts/syntax.ts";
 
 type SceneText = { readonly before: readonly Token[]; readonly after: readonly Token[] };
 
@@ -69,7 +69,6 @@ function jsxTextSpan(node: ts.Node): [number, Span] | undefined {
   return [at, { kind: "text", end: at + words.length }];
 }
 
-/** Where the TypeScript parser finds an attribute, a tag, a string, a number, a keyword literal or JSX text. */
 function spansOf(text: string): Map<number, Span> {
   const source = parseText(text, ".tsx");
   const spans = new Map<number, Span>();
@@ -84,7 +83,6 @@ function spansOf(text: string): Map<number, Span> {
   return spans;
 }
 
-/** The text split into tokens of the kinds the parser gives, the rest as words and punctuation. */
 function tokensOf(text: string): Token[] {
   const spans = spansOf(text);
   const tokens: Token[] = [];
@@ -136,11 +134,6 @@ function problem(file: string, message: string): Error {
   return new Error(`${file}: ${message}`);
 }
 
-/**
- * A scene's code as the configurator prints it: the module's own text, with `Demo` taking no
- * props, the import of its props type dropped, and the spread of its props cut out, where the
- * configurator puts the printed attributes.
- */
 export function sceneTextOf(
   file: string,
   text: string = readFileSync(file, "utf8"),
@@ -231,14 +224,4 @@ export function scenesIn(
 
 export function sceneFilesIn(directory: string = sceneDirectory): string[] {
   return globSync(scenePattern, { cwd: directory }).map((file) => join(directory, file));
-}
-
-/** What the type checker finds wrong in each printed module, read together in one program. */
-export function compileErrorsOf(files: readonly string[]): Map<string, readonly CompileError[]> {
-  const program = openProgram(files);
-  try {
-    return new Map(files.map((file) => [file, program.errorsIn(file)]));
-  } finally {
-    program.dispose();
-  }
 }

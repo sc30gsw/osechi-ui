@@ -30,7 +30,6 @@ const plainData: fc.Arbitrary<PlainData> = fc.oneof(
   fc.array(scalar, { maxLength: 4 }),
 );
 
-/** Any value the configurator's control of a kind can give, or none. */
 export function controlValue(kind: ControlKind, text = fc.string({ maxLength: 24 })) {
   const given = ((): fc.Arbitrary<Value> => {
     switch (kind.kind) {
@@ -69,7 +68,6 @@ export function controlValue(kind: ControlKind, text = fc.string({ maxLength: 24
   return kind.kind === "fixed" ? fc.constant(undefined) : fc.option(given, { nil: undefined });
 }
 
-/** Values for every prop of a component that has a control, each set or not. */
 export function valuesOf(specs: readonly PropSpec[], text?: fc.Arbitrary<string>) {
   return fc.record(
     Object.fromEntries(specs.map((spec) => [spec.name, controlValue(kindOf(spec), text)])),

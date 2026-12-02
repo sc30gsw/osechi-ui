@@ -2,12 +2,10 @@ import type { ConfiguratorInput, Element, PlainData, Token, TokenKind, Value } f
 
 export const libraryPackage = "@solix/core";
 export const demoName = "Demo";
-/** Past this many characters of attributes, the code puts one attribute on each line. */
 export const lineWidth = 60;
 
 const identifier = /^[A-Za-z_$][\w$]*$/;
 const safeAttribute = /^[^"&\r\n]*$/;
-/** Text that JSX keeps as written: words split by single spaces, none of JSX's own characters. */
 const safeText = /^[^\s{}<>&]+(?: [^\s{}<>&]+)*$/;
 
 function token(kind: TokenKind, text: string): Token {
@@ -79,7 +77,6 @@ function dataTokens(value: PlainData): Token[] {
       ];
 }
 
-/** One attribute as JSX writes it: a bare name for `true`, quotes for a safe string, braces otherwise. */
 export function attributeTokens(name: string, value: Value): Token[] {
   const named = token("attribute", name);
   if (value === true) return [named];
@@ -95,7 +92,6 @@ function childrenTokens(children: string): Token[] {
     : [punctuation("{"), ...stringTokens(children), punctuation("}")];
 }
 
-/** The text the tokens spell, which is the code they were printed as. */
 export function codeOf(tokens: readonly Token[]): string {
   return tokens.map(({ text }) => text).join("");
 }
@@ -172,10 +168,6 @@ function importTokens(name: string): Token[] {
   ];
 }
 
-/**
- * The code of a module whose `Demo` renders the element: what the configurator shows and copies,
- * split into tokens so the code view can colour each kind.
- */
 export function printElement(element: Element): Token[] {
   return [
     ...importTokens(element.name),
@@ -196,7 +188,6 @@ export function printElement(element: Element): Token[] {
   ];
 }
 
-/** The code of a scene: its own text, with the printed attributes where it spreads its props. */
 export function sceneTokens(
   before: readonly Token[],
   attributes: readonly (readonly Token[])[],
@@ -205,7 +196,6 @@ export function sceneTokens(
   return [...before, ...attributes.flatMap((attribute) => [space, ...attribute]), ...after];
 }
 
-/** The code the configurator shows for an element: its scene's text, or a module of its own. */
 export function snippetTokens(input: ConfiguratorInput, element: Element): Token[] {
   const scene = input.scene;
   return scene === undefined

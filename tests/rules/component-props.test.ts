@@ -147,6 +147,13 @@ test("a prop keeps every literal of its type, open union or not, says what else 
   );
   expect(Shaped.filter(({ shared }) => !shared).map(({ name }) => name)).toEqual(["tone"]);
   expect(Shaped.find(({ name }) => name === "component")?.shared).toBe(true);
+  const gridProps = libraryComponentProps().Grid;
+  for (const name of ["classes", "styles", "unstyled"]) {
+    expect(gridProps.find((prop) => prop.name === name)).toMatchObject({
+      shared: true,
+      declaredBy: "StylesApiProps",
+    });
+  }
 });
 
 const statefulProbe = `import type { JSX } from "@solidjs/web";

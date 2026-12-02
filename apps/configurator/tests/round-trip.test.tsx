@@ -15,27 +15,38 @@ import {
   snippetDirectory,
 } from "#/tests/support/round-trip.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
-import { compileErrorsOf } from "../../../scripts/configurator-scenes.ts";
+import { compileErrorsOf } from "../../../scripts/syntax.ts";
 
 const directory = join(import.meta.dirname, "..", snippetDirectory, "server");
 let count = 0;
 const written = new Map<string, string>();
-/**
- * What a generated value may get wrong against its prop's type, since the values are drawn from
- * the controls and not from the type: a value, an object or a required prop the type refuses.
- */
-const valueErrors = new Set([2322, 2326, 2345, 2353, 2559, 2739, 2741, 2769]);
+const propValueErrorCodes = {
+  typeNotAssignable: 2322,
+  propertyTypesIncompatible: 2326,
+  argumentNotAssignable: 2345,
+  unknownObjectLiteralProperty: 2353,
+  noCommonProperties: 2559,
+  missingProperties: 2739,
+  missingProperty: 2741,
+  noMatchingOverload: 2769,
+} as const;
+const refusedByPropType = new Set<number>(Object.values(propValueErrorCodes));
 const typeCheckTimeout = 120_000;
 
 mkdirSync(directory, { recursive: true });
 
 afterAll(() => rmSync(directory, { recursive: true, force: true }));
 
-async function compiled(name: string, code: string): Promise<Component> {
+function writeSnippet(name: string, code: string): string {
   count += 1;
   const file = join(directory, `server-${name}-${count}.tsx`);
   writeFileSync(file, code);
   written.set(file, code);
+  return file;
+}
+
+async function compiled(name: string, code: string): Promise<Component> {
+  const file = writeSnippet(name, code);
   const module: { Demo?: Component } = await import(file);
   if (module.Demo === undefined) throw new Error(`${file} exports no Demo:\n${code}`);
   return module.Demo;
@@ -70,23 +81,33 @@ function errorsOf(files: readonly string[], kept: (code: number) => boolean): st
 
 test(
   "every printed module the generated values gave type-checks but for a value its prop's type refuses: no attribute twice, no name it does not import, no module it cannot find",
-  () => {
-    expect(written.size).toBeGreaterThan(0);
-    expect(errorsOf([...written.keys()], (code) => !valueErrors.has(code))).toEqual([]);
+  async (context) => {
+    if (written.size === 0) {
+      for (const name of configuredComponents) {
+        const input = inputOf(name);
+        await assertProperty(
+          context,
+          fc.property(elementsOf(input), (element) => {
+            writeSnippet(name, codeOf(snippetTokens(input, element)));
+          }),
+          { numRuns: runsPerComponent },
+        );
+      }
+    }
+    const files = [...written.keys()];
+    expect(files.length).toBeGreaterThan(0);
+    expect(errorsOf(files, (code) => !refusedByPropType.has(code))).toEqual([]);
   },
   typeCheckTimeout,
 );
 
 test(
   "the code every component starts with type-checks with no error at all",
-  async () => {
-    const files: string[] = [];
-    for (const name of configuredComponents) {
+  () => {
+    const files = configuredComponents.map((name) => {
       const input = inputOf(name);
-      const code = codeOf(snippetTokens(input, elementOf(input, input.initial)));
-      await compiled(name, code);
-      files.push(join(directory, `server-${name}-${count}.tsx`));
-    }
+      return writeSnippet(name, codeOf(snippetTokens(input, elementOf(input, input.initial))));
+    });
     expect(errorsOf(files, () => true)).toEqual([]);
   },
   typeCheckTimeout,

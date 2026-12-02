@@ -49,7 +49,6 @@ function valueOf(node: ts.Node): unknown {
   throw new Error(`The test cannot read ${node.getText()} as a literal.`);
 }
 
-/** JSX text as the compiler gives it: lines trimmed, empty lines dropped, the rest joined by a space. */
 function jsxText(raw: string): string {
   return raw
     .split(/\r?\n/)

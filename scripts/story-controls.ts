@@ -1,8 +1,11 @@
 import { dirname, join } from "node:path";
 import type { Plugin, ViteDevServer } from "vite-plus";
 import {
+  type ColorFacts,
   type ComponentProp,
   type Control,
+  type LibraryProp,
+  type Open,
   type Option,
   forgetComponentProps,
   libraryComponentProps,
@@ -30,6 +33,24 @@ export type GeneratedArgType = StoryControl & {
   };
 };
 
+/**
+ * What the configurator draws a prop from: the keys of its argType's control, and what its type
+ * tells beyond them. Each is plain data, so the virtual module serves it as JSON.
+ */
+export type PropSpec = StoryControl & {
+  readonly name: string;
+  readonly group: string;
+  readonly shared: boolean;
+  readonly type: string;
+  readonly description: string;
+  readonly required: boolean;
+  readonly defaultValue?: Option;
+  readonly literals: readonly Option[];
+  readonly open: Open;
+  readonly scale?: string;
+  readonly color?: ColorFacts;
+};
+
 export const storyControlsModule = "virtual:story-controls";
 export const libraryModule = "@solix/core";
 
@@ -55,6 +76,40 @@ function argTypeOf(prop: ComponentProp): GeneratedArgType {
   };
 }
 
+function specOf(prop: LibraryProp): PropSpec {
+  const defaultValue: unknown =
+    prop.defaultValue === undefined ? undefined : JSON.parse(prop.defaultValue);
+  return {
+    name: prop.name,
+    group: prop.declaredBy,
+    shared: prop.shared,
+    type: prop.type,
+    description: prop.description,
+    required: prop.required,
+    ...storyControlOf(prop),
+    ...(isOption(defaultValue) ? { defaultValue } : {}),
+    literals: prop.literals,
+    open: prop.open,
+    ...(prop.scale === undefined ? {} : { scale: prop.scale }),
+    ...(prop.color === undefined ? {} : { color: prop.color }),
+  };
+}
+
+function isOption(value: unknown): value is Option {
+  return typeof value === "string" || typeof value === "number" || typeof value === "boolean";
+}
+
+export function specsOfEachComponent(
+  entry: string = libraryEntry,
+): Record<string, readonly PropSpec[]> {
+  return Object.fromEntries(
+    Object.entries(libraryComponentProps(entry)).map(([component, props]) => [
+      component,
+      props.map(specOf),
+    ]),
+  );
+}
+
 export function argTypesOfEachComponent(
   entry: string = libraryEntry,
 ): Record<string, Record<string, GeneratedArgType>> {
@@ -71,12 +126,22 @@ function storyControlsSource(library: string, entry: string): string {
 
 const argTypesOfEachComponent = ${JSON.stringify(argTypesOfEachComponent(entry))};
 
-export function argTypesOf(component) {
+const specsOfEachComponent = ${JSON.stringify(specsOfEachComponent(entry))};
+
+function nameOf(component, takenBy) {
   const name = Object.keys(argTypesOfEachComponent).find((exported) => library[exported] === component);
   if (name === undefined) {
-    throw new Error(${JSON.stringify(`argTypesOf takes a component that ${libraryModule} exports.`)});
+    throw new Error(\`\${takenBy} takes a component that ${libraryModule} exports.\`);
   }
-  return structuredClone(argTypesOfEachComponent[name]);
+  return name;
+}
+
+export function argTypesOf(component) {
+  return structuredClone(argTypesOfEachComponent[nameOf(component, "argTypesOf")]);
+}
+
+export function specOf(component) {
+  return structuredClone(specsOfEachComponent[nameOf(component, "specOf")]);
 }
 `;
 }

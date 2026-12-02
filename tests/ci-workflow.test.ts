@@ -23,6 +23,8 @@ const ciWorkflow = ".github/workflows/ci.yml";
 const verifyCommand = "vp run verify";
 const uploadAction = "actions/upload-artifact";
 const pullRequestEvent = "pull_request";
+const pushEvent = "push";
+const mainBranch = "main";
 const runsDespiteAFailure = /\b(?:always|failure|cancelled)\s*\(/;
 const secretsTheWorkflowsRead = ["SOLIX_PRIVATE_TERMS"];
 
@@ -186,6 +188,26 @@ function pullRequestTriggerProblems(on: unknown): string[] {
       : pullRequestActivities
           .filter((activity) => !(Array.isArray(types) && types.includes(activity)))
           .map((activity) => `${pullRequestEvent} types leave out ${activity}.`);
+  return [...narrowed, ...missing];
+}
+
+function pushToMainProblems(on: unknown): string[] {
+  if (!events(on).includes(pushEvent))
+    return [
+      `the workflow does not run on ${pushEvent}, so nothing checks main once a pull request merges.`,
+    ];
+  if (typeof on !== "object" || on === null || Array.isArray(on)) return [];
+  const trigger: unknown = Reflect.get(on, pushEvent);
+  if (trigger === null || trigger === undefined) return [];
+  if (typeof trigger !== "object") return [`${pushEvent} is set to ${JSON.stringify(trigger)}.`];
+  const narrowed = Object.keys(trigger)
+    .filter((key) => key !== "branches")
+    .map((key) => `${pushEvent} sets ${key}, so some merges to ${mainBranch} skip the check.`);
+  const branches: unknown = Reflect.get(trigger, "branches");
+  const missing =
+    branches === undefined || (Array.isArray(branches) && branches.includes(mainBranch))
+      ? []
+      : [`${pushEvent} branches leave out ${mainBranch}.`];
   return [...narrowed, ...missing];
 }
 
@@ -701,6 +723,7 @@ function verifyJobProblems(workflows: Record<string, Workflow>): string[] {
           `${ciWorkflow}: the jobs that run ${verifyCommand} are ${JSON.stringify(running)}, not exactly one keyed ${verifyJob}, the check the branch rules require.`,
         ]),
     ...pullRequestTriggerProblems(ci.on).map((problem) => `${ciWorkflow}: ${problem}`),
+    ...pushToMainProblems(ci.on).map((problem) => `${ciWorkflow}: ${problem}`),
     ...gateJobProblems(ci, verifyJob, verifyCommand, verifyGateOptions).map(
       (problem) => `${ciWorkflow}: ${problem}`,
     ),
@@ -708,7 +731,7 @@ function verifyJobProblems(workflows: Record<string, Workflow>): string[] {
   ];
 }
 
-test(`on every pull request, the job keyed ${verifyJob} in ${ciWorkflow}, the check the branch rules require, is the one job that runs exactly ${verifyCommand}, with the private-term secret, after the checkout, the setup and the install of every browser engine, in a gate job and workflow that set nothing that could skip it or let it fail, and no other job of any workflow is keyed or named ${verifyJob}`, () => {
+test(`on every pull request and on every push to ${mainBranch}, which checks the combination once a pull request merges, the job keyed ${verifyJob} in ${ciWorkflow}, the check the branch rules require, is the one job that runs exactly ${verifyCommand}, with the private-term secret, after the checkout, the setup and the install of every browser engine, in a gate job and workflow that set nothing that could skip it or let it fail, and no other job of any workflow is keyed or named ${verifyJob}`, () => {
   expect(verifyJobProblems(theWorkflows())).toEqual([]);
 });
 
@@ -759,6 +782,24 @@ const verifySkipped: [string, Record<string, Workflow>][] = [
     "a pull_request trigger limited to branches no pull request targets",
     ciWith((workflow) =>
       Object.assign(workflow, { on: { pull_request: { branches: ["nothing"] } } }),
+    ),
+  ],
+  [
+    "no push trigger, so nothing checks main after a merge",
+    ciWith((workflow) => Object.assign(workflow, { on: { pull_request: null } })),
+  ],
+  [
+    "a push trigger for other branches only",
+    ciWith((workflow) =>
+      Object.assign(workflow, { on: { pull_request: null, push: { branches: ["release"] } } }),
+    ),
+  ],
+  [
+    "a push trigger that ignores every path",
+    ciWith((workflow) =>
+      Object.assign(workflow, {
+        on: { pull_request: null, push: { branches: ["main"], "paths-ignore": ["**"] } },
+      }),
     ),
   ],
   [

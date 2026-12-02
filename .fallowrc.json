@@ -36,7 +36,6 @@
     { "package": "@solidjs/start" },
     { "package": "eslint-plugin-solid" },
     { "package": "next" },
-    { "package": "react-dom" },
     { "package": "solid-app-router" },
     { "package": "solid-start" },
     { "package": "vinxi" },

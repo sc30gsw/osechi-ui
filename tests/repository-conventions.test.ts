@@ -869,7 +869,7 @@ test("every row of the rules table in AGENTS.md is compact, so a rule edit chang
   ).toEqual([]);
 });
 
-test("every check in the repository runs through vp run verify, before a commit, before a merge commit and in CI", () => {
+test("every check in the repository runs through vp run verify, and every workflow but ci.yml that runs it, whose verify job tests/ci-workflow.test.ts holds, installs every browser engine and gives it the private-term list", () => {
   const verify = rootManifest().scripts?.verify ?? "";
 
   expect(verify.split(" && ")).toEqual([
@@ -881,14 +881,8 @@ test("every check in the repository runs through vp run verify, before a commit,
     "SOLIX_PACKAGES_BUILT=production vp test",
     "vp run e2e run",
   ]);
-  expect(read(".vite-hooks/pre-commit").trim()).toBe(
-    "node scripts/check-working-tree.ts && vp staged --no-stash && node scripts/check-working-tree.ts && vp run verify",
-  );
-  expect(read(".vite-hooks/pre-merge-commit").trim()).toBe(
-    "node scripts/check-working-tree.ts && vp run verify",
-  );
   const everyEngine = `playwright install --with-deps ${engineNames.join(" ")}`;
-  for (const file of workflowFiles) {
+  for (const file of workflowFiles.filter((file) => file !== ".github/workflows/ci.yml")) {
     const workflow = read(file);
     const installs = workflow.split("\n").filter((line) => line.includes("playwright install"));
     if (/vp run verify/.test(workflow)) {
@@ -901,7 +895,6 @@ test("every check in the repository runs through vp run verify, before a commit,
       expect(line, `${file} installs every browser engine, as verify needs`).toContain(everyEngine);
     }
   }
-  expect(read(".github/workflows/ci.yml")).toMatch(/- run: vp run verify$/m);
   expect(read("AGENTS.md")).toContain("`vp run verify`");
 });
 

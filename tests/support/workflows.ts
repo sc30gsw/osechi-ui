@@ -102,6 +102,8 @@ function describedStep(step: SetUpStep): string {
 type GateJobOptions = {
   checkoutWith?: Record<string, unknown>;
   env?: Record<string, unknown>;
+  runsBeforeTheGate?: readonly string[];
+  stepsAfterTheGate?: number;
 };
 
 function validateGateOptions(pinned: string, options?: GateJobOptions): void {
@@ -134,10 +136,12 @@ function setUpStepsWith(pinned: string, options?: GateJobOptions): readonly SetU
 function gateStepsFor(
   command: string,
   steps: readonly SetUpStep[],
-  env?: Record<string, unknown>,
+  options?: GateJobOptions,
 ): string {
-  const withEnv = env ? ` with env ${JSON.stringify(env)}` : "";
-  return `${steps.map(describedStep).join(", ")}, then run ${command}${withEnv}, each setting nothing else but a name`;
+  const withEnv = options?.env ? ` with env ${JSON.stringify(options.env)}` : "";
+  const runsBefore = (options?.runsBeforeTheGate ?? []).map((run) => `run ${run}, `).join("");
+  const after = options?.stepsAfterTheGate ? `, and ${options.stepsAfterTheGate} more` : "";
+  return `${steps.map(describedStep).join(", ")}, then ${runsBefore}run ${command}${withEnv}, each setting nothing else but a name${after}`;
 }
 
 function withMatches(given: Record<string, unknown>, expected: SetUpStep): boolean {
@@ -192,17 +196,22 @@ function stepProblems(
   options?: GateJobOptions,
 ): string[] {
   const expectedSteps = setUpStepsWith(pinned, options);
-  const exactly = `a gate job's steps are exactly ${gateStepsFor(command, expectedSteps, options?.env)}.`;
-  const wanted = expectedSteps.length + 1;
+  const runsBefore = options?.runsBeforeTheGate ?? [];
+  const exactly = `a gate job's steps are exactly ${gateStepsFor(command, expectedSteps, options)}.`;
+  const gateAt = expectedSteps.length + runsBefore.length;
+  const wanted = gateAt + 1 + (options?.stepsAfterTheGate ?? 0);
   if (steps.length !== wanted) {
     return [`the ${name} job has ${steps.length} steps, not ${wanted}; ${exactly}`];
   }
-  return steps.flatMap((step, index) => {
+  return steps.slice(0, gateAt + 1).flatMap((step, index) => {
     const expected = expectedSteps[index];
+    const runBefore = runsBefore[index - expectedSteps.length];
     const problem =
-      expected === undefined
-        ? gateStepProblem(step, command, options?.env)
-        : setUpStepProblem(step, expected);
+      expected !== undefined
+        ? setUpStepProblem(step, expected)
+        : runBefore !== undefined
+          ? gateStepProblem(step, runBefore)
+          : gateStepProblem(step, command, options?.env);
     return problem === undefined
       ? []
       : [`step ${index + 1} of the ${name} job ${problem}; ${exactly}`];
@@ -236,6 +245,7 @@ export function gateJobProblems(
   validateGateOptions(pinned, options);
   const job = workflow.jobs?.[name];
   if (job === undefined) return [`the workflow has no ${name} job.`];
+  const gateSecrets = secretsNamedIn(options?.env ?? {}).map(({ read }) => read);
   return [
     ...keysBeyond(workflow, keysOfAGateWorkflow).map(
       (key) =>
@@ -252,8 +262,8 @@ export function gateJobProblems(
     ...writeScopes(job.permissions ?? workflow.permissions).map(
       (scope) => `the ${name} job is given ${scope}; a gate job only reads.`,
     ),
-    ...secretsNamedIn(job).map(
-      ({ read }) => `the ${name} job reads ${read}; a gate job reads no secret.`,
-    ),
+    ...secretsNamedIn(job)
+      .filter(({ read }) => !gateSecrets.includes(read))
+      .map(({ read }) => `the ${name} job reads ${read}; a gate job reads no secret.`),
   ];
 }

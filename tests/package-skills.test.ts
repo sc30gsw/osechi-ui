@@ -24,12 +24,14 @@ import {
   lockHashOf,
   vendoredSkillProblems,
   vendorScript,
+  VendorRefusal,
   vendorSkill,
 } from "#/scripts/package-skills.ts";
 import { repositoryRoot, workflowFiles, workspaceFile } from "#/tests/support/workspace.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 
+const aCommit = "0123456789abcdef0123456789abcdef01234567";
 const packageSkillIgnoreFile = ".gitignore";
 const skillFolders = skillDirectories.join(" and ");
 const installed = existsSync(join(repositoryRoot, "node_modules/.modules.yaml"));
@@ -183,7 +185,12 @@ test("a vendored skill without its SKILL.md, without its link, with a file the l
     },
     (root) => {
       const hash = lockHashOf(join(root, ".agents/skills/kept"));
-      const lock = (source: string) => ({ source, computedHash: hash });
+      const lock = (source: string) => ({
+        source,
+        commit: aCommit,
+        skillPath: "skills/x/SKILL.md",
+        computedHash: hash,
+      });
       writeFileSync(
         join(root, "skills-lock.json"),
         JSON.stringify({
@@ -208,7 +215,7 @@ test("a vendored skill without its SKILL.md, without its link, with a file the l
         expect.stringContaining(
           ".agents/skills/shipped: it differs from the copy the installed e2e package ships",
         ),
-        ".agents/skills/gone: skills-lock.json vendors this skill, but its SKILL.md is missing. Run node scripts/vendor-skill.ts gone, which copies the skill from someone/skills at the commit skills-lock.json records and records its hash.",
+        `.agents/skills/gone: skills-lock.json vendors this skill, but its SKILL.md is missing. Run node scripts/vendor-skill.ts gone, which copies the skill from someone/skills at ${aCommit}, the commit skills-lock.json records, and records its hash.`,
       ]);
     },
   );
@@ -224,7 +231,16 @@ test("a file git does not track inside a vendored skill, such as one an editor o
       const hash = lockHashOf(join(root, ".agents/skills/kept"));
       writeFileSync(
         join(root, "skills-lock.json"),
-        JSON.stringify({ skills: { kept: { source: "someone/skills", computedHash: hash } } }),
+        JSON.stringify({
+          skills: {
+            kept: {
+              source: "someone/skills",
+              commit: aCommit,
+              skillPath: "skills/kept/SKILL.md",
+              computedHash: hash,
+            },
+          },
+        }),
       );
       mkdirSync(join(root, ".claude/skills"), { recursive: true });
       symlinkSync("../../.agents/skills/kept", join(root, ".claude/skills/kept"));
@@ -270,6 +286,34 @@ test("the step a failed vendored-skill check names restores the files of the com
       );
     },
   );
+});
+
+test("a lock entry with no full commit, or with a ref beside its commit that is not the commit, is refused by the check and by the vendoring step, which says why without a stack trace", async () => {
+  const entry = { source: "someone/skills", skillPath: "skills/kept/SKILL.md", computedHash: "0" };
+  await inTemporaryTree(
+    {
+      "skills-lock.json": JSON.stringify({
+        skills: {
+          floating: { ...entry, ref: "main" },
+          moved: { ...entry, ref: "main", commit: aCommit },
+        },
+      }),
+    },
+    (root) => {
+      expect(vendoredSkillProblems(root)).toEqual([
+        expect.stringContaining("records no full commit for floating"),
+        expect.stringContaining('gives moved the ref "main" beside the commit'),
+      ]);
+      expect(() => vendorSkill(root, "floating")).toThrow(VendorRefusal);
+    },
+  );
+  const refused = spawnSync(process.execPath, [vendorScript, "no-such-skill"], {
+    cwd: repositoryRoot,
+    encoding: "utf8",
+  });
+
+  expect(refused.status).toBe(2);
+  expect(refused.stderr.trim()).toBe("skills-lock.json vendors no skill named no-such-skill.");
 });
 
 function trackedFiles(directory: string): string[] {

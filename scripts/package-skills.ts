@@ -9,6 +9,7 @@ import {
   readFileSync,
   readlinkSync,
   realpathSync,
+  renameSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -36,21 +37,52 @@ export function approvedSkills(): PackageSkill[] {
 
 type OutsideSkill = { name: string; source: "package" | "vendored" | "kit" };
 
-type LockedSkill = { source: string; commit?: string; skillPath: string; computedHash: string };
+type PinnedSkill = { source: string; commit: string; skillPath: string; computedHash: string };
+type LockedSkill = { pinned: PinnedSkill } | { unpinned: string };
+const fullCommit = /^[0-9a-f]{40}$/;
+
+export class VendorRefusal extends Error {}
 export const vendorScript = "scripts/vendor-skill.ts";
 
 const lockedSourcePackages: Readonly<Record<string, string>> = { "e2e-inc/e2e": "e2e" };
 const lockExcludedFiles = ["metadata.json"];
 const lockExcludedFolders = [".git", "__pycache__", "__pypackages__"];
 
-type SkillsLock = { skills: Record<string, LockedSkill> };
+type SkillsLock = { skills: Record<string, Record<string, unknown>> };
 
 function readLock(root: string): SkillsLock {
   return JSON.parse(readFileSync(join(root, skillsLockFile), "utf8"));
 }
 
+function lockedSkillOf(name: string, entry: Record<string, unknown>): LockedSkill {
+  const { source, commit, ref, skillPath, computedHash } = entry;
+  if (
+    typeof source !== "string" ||
+    typeof skillPath !== "string" ||
+    typeof computedHash !== "string"
+  ) {
+    return { unpinned: `${skillsLockFile} gives ${name} no source, skillPath or computedHash.` };
+  }
+  if (typeof commit !== "string" || !fullCommit.test(commit)) {
+    return {
+      unpinned: `${skillsLockFile} records no full commit for ${name}, so no release says which files it holds. Find the commit of ${source} whose ${dirname(skillPath)} hashes to ${computedHash} and record it as commit.`,
+    };
+  }
+  if (ref !== undefined && ref !== commit) {
+    return {
+      unpinned: `${skillsLockFile} gives ${name} the ref ${JSON.stringify(ref)} beside the commit ${commit}. Make the ref the commit, or drop it.`,
+    };
+  }
+  return { pinned: { source, commit, skillPath, computedHash } };
+}
+
 function lockedSkills(root: string): Record<string, LockedSkill> {
-  return readLock(root).skills;
+  return Object.fromEntries(
+    Object.entries(readLock(root).skills).map(([name, entry]) => [
+      name,
+      lockedSkillOf(name, entry),
+    ]),
+  );
 }
 
 export function outsideSkills(): OutsideSkill[] {
@@ -120,9 +152,11 @@ export function lockHashOf(folder: string, files: readonly string[] = lockFilesO
 
 export function vendoredSkillProblems(root: string): string[] {
   const [agentsDirectory, linksDirectory] = skillDirectories;
-  return Object.entries(lockedSkills(root)).flatMap(([name, { source, commit, computedHash }]) => {
+  return Object.entries(lockedSkills(root)).flatMap(([name, locked]) => {
+    if ("unpinned" in locked) return [locked.unpinned];
+    const { source, commit, computedHash } = locked.pinned;
     const folder = join(root, agentsDirectory, name);
-    const revendor = `Run node ${vendorScript} ${name}, which copies the skill from ${source} at ${commit ?? "the commit"} ${skillsLockFile} records and records its hash.`;
+    const revendor = `Run node ${vendorScript} ${name}, which copies the skill from ${source} at ${commit}, the commit ${skillsLockFile} records, and records its hash.`;
     if (!existsSync(join(folder, skillFile))) {
       return [
         `${agentsDirectory}/${name}: ${skillsLockFile} vendors this skill, but its ${skillFile} is missing. ${revendor}`,
@@ -161,38 +195,46 @@ export function vendorSkill(root: string, name: string, repository?: string): st
   const [agentsDirectory, linksDirectory] = skillDirectories;
   const lock = readLock(root);
   const entry = lock.skills[name];
-  if (entry === undefined) throw new Error(`${skillsLockFile} vendors no skill named ${name}.`);
-  if (entry.commit === undefined) {
-    throw new Error(
-      `${skillsLockFile} records no commit for ${name}, so no release says which files to copy. Write the upstream commit as its commit first.`,
-    );
-  }
-  const folder = dirname(entry.skillPath);
+  if (entry === undefined)
+    throw new VendorRefusal(`${skillsLockFile} vendors no skill named ${name}.`);
+  const locked = lockedSkillOf(name, entry);
+  if ("unpinned" in locked) throw new VendorRefusal(locked.unpinned);
+  const { source, commit, skillPath } = locked.pinned;
+  const folder = dirname(skillPath);
   const target = join(root, agentsDirectory, name);
   const scratch = mkdtempSync(join(tmpdir(), "vendor-skill-"));
+  const incoming = `${target}.vendoring`;
   try {
     git([
       "clone",
       "--quiet",
       "--no-checkout",
       "--filter=blob:none",
-      repository ?? `https://github.com/${entry.source}.git`,
+      repository ?? `https://github.com/${source}.git`,
       scratch,
     ]);
-    git(["-C", scratch, "checkout", "--quiet", entry.commit, "--", folder]);
+    git(["-C", scratch, "checkout", "--quiet", commit, "--", folder]);
+    rmSync(incoming, { recursive: true, force: true });
+    cpSync(join(scratch, folder), incoming, { recursive: true });
     rmSync(target, { recursive: true, force: true });
-    cpSync(join(scratch, folder), target, { recursive: true });
+    renameSync(incoming, target);
   } finally {
     rmSync(scratch, { recursive: true, force: true });
+    rmSync(incoming, { recursive: true, force: true });
   }
   const link = join(root, linksDirectory, name);
   if (!existsSync(link)) {
     mkdirSync(join(root, linksDirectory), { recursive: true });
     symlinkSync(`../../${agentsDirectory}/${name}`, link);
   }
-  entry.computedHash = lockHashOf(target);
+  const computedHash = lockHashOf(target);
+  lock.skills[name] = {
+    ...entry,
+    ...(entry.ref === undefined ? {} : { ref: commit }),
+    computedHash,
+  };
   writeFileSync(join(root, skillsLockFile), `${JSON.stringify(lock, null, 2)}\n`);
-  return entry.computedHash;
+  return computedHash;
 }
 
 export function reviewedHashes(): ReviewedHashes {

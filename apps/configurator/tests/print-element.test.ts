@@ -1,0 +1,231 @@
+import fc from "fast-check";
+import { expect, test } from "vite-plus/test";
+import { elementOf } from "#/src/element.ts";
+import { canBeUnset, kindOf } from "#/src/kind-of.ts";
+import { codeOf, printElement } from "#/src/print-element.ts";
+import type { ConfiguratorInput, PropSpec, Token, Value } from "#/src/spec.ts";
+import { valuesOf } from "#/tests/support/values.ts";
+import { descendants, parseText, ts } from "../../../scripts/syntax.ts";
+import { specsOfEachComponent } from "../../../scripts/story-controls.ts";
+import { assertProperty } from "../../../tests/support/properties.ts";
+
+const specs = specsOfEachComponent();
+const components = Object.keys(specs);
+
+function inputOf(name: string): ConfiguratorInput {
+  return { component: () => undefined, name, props: specs[name] ?? [], initial: {} };
+}
+
+type Read = { readonly attributes: Record<string, unknown>; readonly children?: string };
+
+function valueOf(node: ts.Node): unknown {
+  if (ts.isStringLiteral(node)) return node.text;
+  if (ts.isNumericLiteral(node)) return Number(node.text);
+  if (ts.isJsxExpression(node) && node.expression !== undefined) return valueOf(node.expression);
+  if (ts.isParenthesizedExpression(node)) return valueOf(node.expression);
+  if (ts.isPrefixUnaryExpression(node) && node.operator === ts.SyntaxKind.MinusToken) {
+    return -Number(valueOf(node.operand));
+  }
+  if (node.kind === ts.SyntaxKind.TrueKeyword) return true;
+  if (node.kind === ts.SyntaxKind.FalseKeyword) return false;
+  if (node.kind === ts.SyntaxKind.NullKeyword) return null;
+  if (ts.isArrayLiteralExpression(node)) return node.elements.map(valueOf);
+  if (ts.isObjectLiteralExpression(node)) {
+    const read: Record<string, unknown> = {};
+    for (const property of node.properties) {
+      if (!ts.isPropertyAssignment(property)) throw new Error(`unread ${property.getText()}`);
+      const { name } = property;
+      const key = ts.isComputedPropertyName(name) ? valueOf(name.expression) : name.getText();
+      const text = ts.isStringLiteral(name) ? name.text : String(key);
+      Object.defineProperty(read, text, {
+        value: valueOf(property.initializer),
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      });
+    }
+    return read;
+  }
+  throw new Error(`The test cannot read ${node.getText()} as a literal.`);
+}
+
+/** JSX text as the compiler gives it: lines trimmed, empty lines dropped, the rest joined by a space. */
+function jsxText(raw: string): string {
+  return raw
+    .split(/\r?\n/)
+    .map((line, at, lines) => {
+      const start = at === 0 ? line : line.trimStart();
+      return at === lines.length - 1 ? start : start.trimEnd();
+    })
+    .filter((line) => line.length > 0)
+    .join(" ");
+}
+
+function readBack(code: string): Read {
+  const source = parseText(code, ".tsx");
+  const nodes = descendants(source);
+  const opening = nodes.find(
+    (node) => ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node),
+  );
+  if (opening === undefined || !("attributes" in opening)) throw new Error(`No element in ${code}`);
+  const attributes: Record<string, unknown> = {};
+  for (const attribute of opening.attributes.properties) {
+    if (!ts.isJsxAttribute(attribute)) throw new Error(`unread ${attribute.getText()}`);
+    attributes[attribute.name.getText()] =
+      attribute.initializer === undefined ? true : valueOf(attribute.initializer);
+  }
+  const element = ts.isJsxOpeningElement(opening) ? opening.parent : undefined;
+  const children =
+    element !== undefined && ts.isJsxElement(element)
+      ? element.children
+          .map((child) => (ts.isJsxText(child) ? jsxText(child.text) : String(valueOf(child))))
+          .join("")
+      : "";
+  return { attributes, ...(children.length > 0 ? { children } : {}) };
+}
+
+test("every printed element reads back, through the TypeScript parser, as exactly the props it was printed from and its text, for generated values of every control of every component", async (context) => {
+  const generated = fc.constantFrom(...components).chain((name) =>
+    fc.record({
+      name: fc.constant(name),
+      values: valuesOf(specs[name] ?? [], fc.string({ maxLength: 40 })),
+      children: fc.option(fc.string({ maxLength: 30 }), { nil: undefined }),
+    }),
+  );
+  await assertProperty(
+    context,
+    fc.property(generated, ({ name, values, children }) => {
+      const element = elementOf(inputOf(name), { ...values, children });
+      const read = readBack(codeOf(printElement(element)));
+      expect(read.attributes).toEqual(Object.fromEntries(element.props));
+      expect(read.children).toBe(element.children);
+    }),
+    { numRuns: 300 },
+  );
+});
+
+function kindsOf(code: string) {
+  const source = parseText(code, ".tsx");
+  const spans = new Map<number, { kind: Token["kind"]; end: number }>();
+  const mark = (node: ts.Node, kind: Token["kind"]) =>
+    spans.set(node.getStart(source), { kind, end: node.getEnd() });
+  for (const node of descendants(source)) {
+    if (ts.isJsxAttribute(node)) mark(node.name, "attribute");
+    if (
+      ts.isJsxOpeningElement(node) ||
+      ts.isJsxSelfClosingElement(node) ||
+      node.kind === ts.SyntaxKind.JsxClosingElement
+    ) {
+      if ("tagName" in node) mark(node.tagName as ts.Node, "tag");
+    }
+    if (ts.isStringLiteral(node)) mark(node, "string");
+    if (ts.isNumericLiteral(node)) mark(node, "number");
+    if (ts.isJsxText(node) && node.text.trim().length > 0) {
+      const at = node.getEnd() - node.text.length + node.text.indexOf(node.text.trim());
+      spans.set(at, { kind: "text", end: at + node.text.trim().length });
+    }
+    if (
+      node.kind === ts.SyntaxKind.TrueKeyword ||
+      node.kind === ts.SyntaxKind.FalseKeyword ||
+      node.kind === ts.SyntaxKind.NullKeyword
+    ) {
+      mark(node, "keyword");
+    }
+  }
+  return spans;
+}
+
+const classified = new Set<Token["kind"]>(["attribute", "tag", "string", "number", "keyword"]);
+const statementKeywords = new Set(["import", "from", "export", "function", "return"]);
+
+test("the code's tokens join into its text, and each attribute, tag, string, number, keyword literal and text the TypeScript parser finds is one token of that kind, for generated values of every component", async (context) => {
+  const generated = fc
+    .constantFrom(...components)
+    .chain((name) => fc.record({ name: fc.constant(name), values: valuesOf(specs[name] ?? []) }));
+  await assertProperty(
+    context,
+    fc.property(generated, fc.option(fc.string({ maxLength: 20 })), ({ name, values }, text) => {
+      const tokens = printElement(
+        elementOf(inputOf(name), { ...values, children: text ?? undefined }),
+      );
+      const code = codeOf(tokens);
+      const spans = kindsOf(code);
+      let at = 0;
+      const found = new Map<number, { kind: Token["kind"]; end: number }>();
+      for (const { kind, text: written } of tokens) {
+        const span = spans.get(at);
+        if (kind === "keyword" && statementKeywords.has(written)) {
+          expect(span, `${written} at ${at} in ${code}`).toBeUndefined();
+        } else if (classified.has(kind) || (kind === "text" && span?.kind === "text")) {
+          found.set(at, { kind, end: at + written.length });
+        }
+        at += written.length;
+      }
+      expect(found).toEqual(spans);
+    }),
+    { numRuns: 200 },
+  );
+});
+
+test("a control's kind is the one its generated control allows for every prop of every component: a switch for a boolean, radios or a select of the same options for a select, a colour, a scale or a text field for text, a number field for a number, a JSON field for an object, and none where the controls have none", () => {
+  const allowed: Record<string, readonly string[]> = {
+    boolean: ["switch"],
+    select: ["segmented", "select"],
+    text: ["color", "scale", "text"],
+    number: ["number"],
+    object: ["json"],
+    none: ["fixed"],
+  };
+  const problems = components.flatMap((name) =>
+    (specs[name] ?? []).flatMap((spec: PropSpec) => {
+      const kind = kindOf(spec);
+      const control = spec.control === false ? "none" : spec.control.type;
+      const options = "options" in kind ? kind.options : spec.options;
+      return (allowed[control] ?? []).includes(kind.kind) &&
+        JSON.stringify(options) === JSON.stringify(spec.options)
+        ? []
+        : [`${name}'s ${spec.name}: a ${control} control drawn as ${JSON.stringify(kind)}`];
+    }),
+  );
+
+  expect(components.length).toBeGreaterThan(0);
+  expect(problems).toEqual([]);
+});
+
+const spec = (given: Partial<PropSpec>): PropSpec => ({
+  name: "prop",
+  group: "Props",
+  shared: false,
+  type: "string",
+  description: "",
+  required: false,
+  control: { type: "text" },
+  literals: [],
+  open: "text",
+  ...given,
+});
+
+test("a closed union is radios while it has at most five options whose labels fit 24 characters, else a select with a Default item only when the prop can be unset; a scale is a slider only with a scale and keys; a colour comes from the library's colour type", () => {
+  const select = (options: Value[], given: Partial<PropSpec> = {}) =>
+    kindOf(spec({ control: { type: "select" }, options: options as string[], ...given }));
+
+  expect(select(["default", "filled", "unstyled"]).kind).toBe("segmented");
+  expect(select(["a", "b", "c", "d", "e"]).kind).toBe("segmented");
+  expect(select(["a", "b", "c", "d", "e", "f"]).kind).toBe("select");
+  expect(select(["horizontal", "vertical", "diagonals"]).kind).toBe("select");
+  expect(select(["a", "b", "c", "d", "e", "f"])).toMatchObject({ unset: true });
+  expect(select(["a", "b", "c", "d", "e", "f"], { defaultValue: "a" })).toMatchObject({
+    unset: false,
+  });
+  expect(select(["a", "b", "c", "d", "e", "f"], { required: true })).toMatchObject({
+    unset: false,
+  });
+  expect(kindOf(spec({ literals: ["sm", "lg"], scale: "radius" }))).toEqual({
+    kind: "scale",
+    steps: ["sm", "lg"],
+    free: "text",
+  });
+  expect(kindOf(spec({ literals: ["sm", "lg"] })).kind).toBe("text");
+  expect(kindOf(spec({ color: { palettes: ["red"], shades: ["6"] } })).kind).toBe("color");
+  expect(canBeUnset(spec({}))).toBe(true);
+});

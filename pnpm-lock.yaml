@@ -358,6 +358,22 @@ importers:
         specifier: 'catalog:'
         version: 2.9.1
 
+  apps/configurator:
+    dependencies:
+      '@solidjs/web':
+        specifier: 'catalog:'
+        version: 2.0.4(solid-js@2.0.4)
+      '@solix/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      solid-js:
+        specifier: 'catalog:'
+        version: 2.0.4
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+
   apps/playground:
     dependencies:
       '@solidjs/web':

@@ -1,6 +1,6 @@
 declare module "virtual:story-controls" {
   import type { Meta } from "storybook-solidjs-vite";
-  import type { PropSpec } from "../../scripts/story-controls.ts";
+  import type { PropSpec } from "../configurator/src/spec.ts";
 
   const generatedFor: unique symbol;
 

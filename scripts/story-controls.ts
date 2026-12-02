@@ -1,11 +1,9 @@
 import { dirname, join } from "node:path";
 import type { Plugin, ViteDevServer } from "vite-plus";
 import {
-  type ColorFacts,
   type ComponentProp,
   type Control,
   type LibraryProp,
-  type Open,
   type Option,
   forgetComponentProps,
   libraryComponentProps,
@@ -15,6 +13,7 @@ import {
 import { insideOf } from "#/scripts/subpath.ts";
 import { storybookAppManifest } from "#/scripts/release-sources.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
+import type { PropSpec } from "#/apps/configurator/src/spec.ts";
 
 export type StoryControl = {
   readonly control: false | { readonly type: Exclude<Control["type"], false> };
@@ -31,24 +30,6 @@ export type GeneratedArgType = StoryControl & {
     readonly type: Summary;
     readonly defaultValue?: Summary;
   };
-};
-
-/**
- * What the configurator draws a prop from: the keys of its argType's control, and what its type
- * tells beyond them. Each is plain data, so the virtual module serves it as JSON.
- */
-export type PropSpec = StoryControl & {
-  readonly name: string;
-  readonly group: string;
-  readonly shared: boolean;
-  readonly type: string;
-  readonly description: string;
-  readonly required: boolean;
-  readonly defaultValue?: Option;
-  readonly literals: readonly Option[];
-  readonly open: Open;
-  readonly scale?: string;
-  readonly color?: ColorFacts;
 };
 
 export const storyControlsModule = "virtual:story-controls";

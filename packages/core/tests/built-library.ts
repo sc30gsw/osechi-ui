@@ -55,9 +55,8 @@ export const defaultColorClasses: ReadonlySet<string> = new Set(
   resolveColor({ variants: [], default: "filled" }, {}).classes,
 );
 
-export const { scaleOfThemeKey, themeStyleSheet } = (await import(
-  join(dist, "create-theme.js")
-)) as typeof CreateTheme;
+export const themeModule = (await import(join(dist, "create-theme.js"))) as typeof CreateTheme;
+export const { scaleOfThemeKey, themeStyleSheet } = themeModule;
 
 export const { stableClass } = (await import(join(dist, "stable-class.js"))) as typeof StableClass;
 

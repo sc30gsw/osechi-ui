@@ -185,6 +185,12 @@ export const tokens = stylex.defineVars({
   "--solix-spacing-md": "1rem",
   "--solix-spacing-lg": "1.25rem",
   "--solix-spacing-xl": "2rem",
+  "--solix-font-family":
+    '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji"',
+  "--solix-font-family-monospace":
+    'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
+  "--solix-font-family-headings":
+    '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji"',
   "--solix-font-size-xs": "0.75rem",
   "--solix-font-size-sm": "0.875rem",
   "--solix-font-size-md": "1rem",

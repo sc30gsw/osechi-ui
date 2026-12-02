@@ -9,6 +9,7 @@ import { distSpecifiers, libraryLayout } from "../../scripts/dist-specifiers.ts"
 import { tokensPerScheme } from "../../scripts/tokens-per-scheme.ts";
 import { colorClassPrefix } from "#/src/color-table.ts";
 import { colorSchemeRules, defaultColorScheme } from "#/src/color-schemes.ts";
+import { pageFontRule } from "#/src/page-font.ts";
 import { stableClassPrefix } from "#/src/stable-class.ts";
 
 import { stylePropClassPrefix } from "#/src/style-prop-table.ts";
@@ -173,7 +174,7 @@ export function libraryStylesheet(rules, rulesByLayer, behaviourSdkRules) {
   );
   const written = {
     ...rulesByLayer,
-    [componentLayer]: css,
+    [componentLayer]: `${pageFontRule}\n${css}`,
     [colorSchemeLayer]: colorSchemeRules(tokens),
     [HIDDEN_LAYER]: `${HIDDEN_PART_SELECTOR}{display:none}`,
   };

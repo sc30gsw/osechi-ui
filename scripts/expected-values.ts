@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import postcss from "postcss";
-import { themedSpacing } from "#/apps/playground/src/sections/theme-setups.ts";
+import { themedFontFamily, themedSpacing } from "#/apps/playground/src/sections/theme-setups.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
-import { type TokenKind, tokenKind, tokenValues } from "#/scripts/tokens.ts";
+import { isLengthToken, type TokenKind, tokenKind, tokenValues } from "#/scripts/tokens.ts";
 
 const playgroundStylesheet = "apps/playground/src/app.css";
 const probedProperty = {
@@ -12,6 +12,7 @@ const probedProperty = {
   spacing: "margin-top",
   length: "height",
   shadow: "box-shadow",
+  font: "font-family",
 } satisfies Record<TokenKind, string>;
 
 type Probe = [name: string, property: string, value: string];
@@ -42,10 +43,12 @@ function lengthNoEngineRounds(index: number): string {
   return `${(index + 1) * pixelInRem + quarterPixelsInRem}rem`;
 }
 
-function sentinelValues(names: string[]): Record<string, string> {
+function sentinelValues(tokens: Record<string, string>): Record<string, string> {
+  const names = Object.keys(tokens);
   const colours = names.filter((name) => tokenKind(name) === "colour");
   const shadows = names.filter((name) => tokenKind(name) === "shadow");
-  const lengths = names.filter((name) => !["colour", "shadow"].includes(tokenKind(name)));
+  const fonts = names.filter((name) => tokenKind(name) === "font");
+  const lengths = names.filter(isLengthToken);
   return Object.fromEntries([
     ...colours.map((name, index) => [
       name,
@@ -53,6 +56,7 @@ function sentinelValues(names: string[]): Record<string, string> {
     ]),
     ...lengths.map((name, index) => [name, lengthNoEngineRounds(index)]),
     ...shadows.map((name, index) => [name, `0 0 ${lengthNoEngineRounds(index)} oklch(0 0 0)`]),
+    ...fonts.map((name, index) => [name, `sentinel-font-${index}, ${tokens[name]}`]),
   ]);
 }
 
@@ -101,7 +105,7 @@ export async function expectedValues(
   { sentinels = true }: { sentinels?: boolean } = {},
 ): Promise<Expected> {
   const tokens = tokenValues();
-  const sentinelByName = sentinels ? sentinelValues(Object.keys(tokens)) : undefined;
+  const sentinelByName = sentinels ? sentinelValues(tokens) : undefined;
   const probes: Probe[] = [
     ...Object.entries(tokens).map(([name, value]): Probe => [
       name,
@@ -115,6 +119,7 @@ export async function expectedValues(
     ["partText", "color", playgroundValue(":root", "--playground-part-text")],
     ["zero", "margin-top", "0"],
     ["themedSpacingMd", "padding-top", themedSpacing.md],
+    ["themedFontFamily", "font-family", themedFontFamily],
   ];
   const rootRule =
     sentinelByName &&

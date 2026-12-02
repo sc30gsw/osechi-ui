@@ -38,6 +38,7 @@ const styles = stylex.create({
     backgroundColor: "transparent",
     borderWidth: 0,
     cursor: "pointer",
+    fontFamily: "inherit",
     fontSize: "1.25rem",
   },
   content: {

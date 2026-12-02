@@ -45,7 +45,7 @@ The copied snippet drops a prop, writes text JSX collapses, or orders a style ob
 | `tests/support` | The property runner, the build before every run and the Solid diagnostics gate. |
 | `solid-js`, `@solidjs/web`, `@solidjs/vite-plugin`, `fast-check`, `axe-core` and `playwright` in the catalog in `pnpm-workspace.yaml` | At the versions the catalog pins. |
 
-Last confirmed against commit `755e584`. Run `git diff 755e584 -- apps/configurator/src apps/configurator/scenes scripts/configurator-scenes.ts scripts/story-controls.ts scripts/component-props.ts apps/configurator/tests vite.config.ts tests/support pnpm-workspace.yaml`. If it shows changes to the covered code, read them against the table before you trust a pass. Move the commit forward only after you have confirmed that the table and the checks still describe the code at the new commit.
+Last confirmed against commit `c0695c9`. Run `git diff c0695c9 -- apps/configurator/src apps/configurator/scenes scripts/configurator-scenes.ts scripts/story-controls.ts scripts/component-props.ts apps/configurator/tests vite.config.ts tests/support pnpm-workspace.yaml`. If it shows changes to the covered code, read them against the table before you trust a pass. Move the commit forward only after you have confirmed that the table and the checks still describe the code at the new commit.
 
 ## Run it
 

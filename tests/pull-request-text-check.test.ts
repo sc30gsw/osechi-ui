@@ -435,7 +435,7 @@ describe("the text check", () => {
     });
   });
 
-  test("checks a file with the title on line 1, a blank line 2 and the body from line 3 against HEAD, as it would the opened pull request, and passes without SOLIX_PRIVATE_TERMS but says the private terms were not checked; it reads no event file, which only the removed CI job gave it", async () => {
+  test("checks a file with the title on line 1, a blank line 2 and the body from line 3 against HEAD, as it would the opened pull request, and passes without SOLIX_PRIVATE_TERMS but says the private terms were not checked", async () => {
     await inScratchPullRequest(({ root, head }) => {
       const file = join(root, ".git", "pull-request.md");
       const run = (text: string, args = ["--file", file, "--base", "main"], env = withTerms) => {
@@ -461,11 +461,21 @@ describe("the text check", () => {
       ]);
       expect(run(text, ["--file", file]).status).toBe(2);
       expect(run(text, ["--base", "main"]).status).toBe(2);
+    });
+  });
+
+  test("refuses a pull_request event file, which only the removed CI job gave it, with the usage line", async () => {
+    await inScratchPullRequest(({ root, head }) => {
       const eventFile = join(root, ".git", "event.json");
       writeFileSync(
         eventFile,
         JSON.stringify({
-          pull_request: { title, body: text, base: { ref: "main" }, head: { sha: head } },
+          pull_request: {
+            title,
+            body: bodyWith(minimal, undefined, head),
+            base: { ref: "main" },
+            head: { sha: head },
+          },
         }),
       );
       const fromAnEvent = spawnSync(process.execPath, [textCheck, eventFile], {
@@ -473,6 +483,7 @@ describe("the text check", () => {
         encoding: "utf8",
         env: withTerms,
       });
+
       expect([fromAnEvent.status, fromAnEvent.stderr]).toEqual([
         2,
         expect.stringContaining("usage: check-pull-request-text.ts --file"),

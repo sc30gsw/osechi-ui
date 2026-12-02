@@ -3,6 +3,7 @@ import { dirname, join } from "node:path";
 import fc from "fast-check";
 import { expect, test } from "vite-plus/test";
 import {
+  type ChangeScope,
   changedFilesIn,
   changeScopeOf,
   failureLines,
@@ -120,7 +121,7 @@ function write(root: string, path: string, text: string): void {
 
 type Run = { files: string[] | undefined; verdict: unknown; failure: string[]; warning: string[] };
 
-function runOf(scope: ReturnType<typeof changeScopeOf>, root: string): Run {
+function runOf(scope: ChangeScope | undefined, root: string): Run {
   const files = scope ? changedFilesIn(scope, root) : undefined;
   const verdict = verdictOf(problems, files);
   return {

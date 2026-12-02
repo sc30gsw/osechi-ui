@@ -238,3 +238,11 @@ test("text that JSX would not keep as written, repeated spaces or a tab among th
   expect(printed("'  !")).toContain(`>{"'  !"}</Button>`);
   expect(printed("a\tb")).toContain(`>{"a\\tb"}</Button>`);
 });
+
+test("an object's keys are printed in the object's own order, which decides the order of the declarations it gives", () => {
+  const printed = codeOf(
+    printElement({ name: "Box", props: [["styles", { root: { top: 0, left: 1 } }]] }),
+  );
+
+  expect(printed).toContain("styles={{ root: { top: 0, left: 1 } }}");
+});

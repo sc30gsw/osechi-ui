@@ -62,14 +62,12 @@ function dataTokens(value: PlainData): Token[] {
       punctuation("]"),
     ];
   }
-  const entries = Object.keys(value)
-    .sort()
-    .map((key) => [
-      ...keyTokens(key),
-      punctuation(":"),
-      space,
-      ...literalTokens(value[key] ?? null),
-    ]);
+  const entries = Object.keys(value).map((key) => [
+    ...keyTokens(key),
+    punctuation(":"),
+    space,
+    ...literalTokens(value[key] ?? null),
+  ]);
   return entries.length === 0
     ? [punctuation("{"), punctuation("}")]
     : [

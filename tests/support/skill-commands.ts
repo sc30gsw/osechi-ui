@@ -3,7 +3,7 @@ import { e2eSelectionOf } from "#/tests/support/e2e-listing.ts";
 import { seedVariable } from "#/tests/support/property-seed.ts";
 
 type Runner = "vitest" | "e2e";
-export type TestCommand = { written: string; seed: number | undefined } & (
+type TestCommand = { written: string; seed: number | undefined } & (
   | { runner: "vitest"; filters: string[] }
   | { runner: "e2e"; args: string[] }
 );

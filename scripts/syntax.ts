@@ -33,6 +33,7 @@ export {
   type Reach,
 } from "#/scripts/syntax/checker.ts";
 export {
+  type CompileError,
   openProgram,
   parse,
   parseAll,

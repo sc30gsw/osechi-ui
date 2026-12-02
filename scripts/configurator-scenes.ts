@@ -2,7 +2,7 @@ import { globSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import type { Token, TokenKind } from "#/apps/configurator/src/spec.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
-import { descendants, parseText, ts } from "#/scripts/syntax.ts";
+import { type CompileError, descendants, openProgram, parseText, ts } from "#/scripts/syntax.ts";
 
 /** The text of a scene on either side of where it spreads its props, split into tokens. */
 type SceneText = { readonly before: readonly Token[]; readonly after: readonly Token[] };
@@ -142,7 +142,11 @@ function problem(file: string, message: string): Error {
  * props, the import of its props type dropped, and the spread of its props cut out, where the
  * configurator puts the printed attributes.
  */
-export function sceneTextOf(file: string, text: string = readFileSync(file, "utf8")): SceneText {
+export function sceneTextOf(
+  file: string,
+  text: string = readFileSync(file, "utf8"),
+  printed: ReadonlySet<string> = new Set(),
+): SceneText {
   const source = parseText(text, ".tsx");
   const nodes = descendants(source);
   const spreads = nodes.filter(
@@ -155,6 +159,20 @@ export function sceneTextOf(file: string, text: string = readFileSync(file, "utf
     throw problem(
       file,
       `a scene spreads its props once, on the element the configurator sets, but this one spreads them ${spreads.length} times.`,
+    );
+  }
+  const [spread] = spreads;
+  const written = descendants(spread.parent).flatMap((attribute) =>
+    ts.isJsxAttribute(attribute) &&
+    attribute.parent === spread.parent &&
+    printed.has(attribute.name.getText())
+      ? [attribute.name.getText()]
+      : [],
+  );
+  if (written.length > 0) {
+    throw problem(
+      file,
+      `the element the configurator sets writes ${written.join(", ")}, which a control prints too, so the code would give it twice. Leave it to the control, and give a starting value in the stories' args.`,
     );
   }
   const demo = source.statements.find(
@@ -184,33 +202,45 @@ export function sceneTextOf(file: string, text: string = readFileSync(file, "utf
     (node): node is ts.ImportSpecifier =>
       ts.isImportSpecifier(node) && node.name.text === typeName && node.isTypeOnly,
   );
-  const [spread] = spreads;
   const edits = [
     ...(imported === undefined ? [] : [{ start: imported.pos - 1, end: imported.end, text: "" }]),
     { start: parameter.pos, end: parameter.end, text: "" },
     { start: spread.pos, end: spread.end, text: "" },
   ].sort((one, other) => other.start - one.start);
-  const printed = edits.reduce(
-    (edited, { start, end, text: written }) =>
-      `${edited.slice(0, start)}${written}${edited.slice(end)}`,
+  const shown = edits.reduce(
+    (edited, { start, end, text: replacement }) =>
+      `${edited.slice(0, start)}${replacement}${edited.slice(end)}`,
     text,
   );
   const cut = edits
     .filter(({ start }) => start < spread.pos)
     .reduce((at, { start, end }) => at - (end - start), spread.pos);
-  return splitAt(tokensOf(printed), cut);
+  return splitAt(tokensOf(shown), cut);
 }
 
-/** The scene of each component that has one, by its export name. */
-export function scenesIn(directory: string = sceneDirectory): Record<string, SceneText> {
+/** The scene of each component that has one, refusing an attribute a control of its props prints. */
+export function scenesIn(
+  directory: string = sceneDirectory,
+  printedOf: (component: string) => ReadonlySet<string> = () => new Set(),
+): Record<string, SceneText> {
   return Object.fromEntries(
-    globSync(scenePattern, { cwd: directory }).map((file) => [
-      basename(file, ".tsx"),
-      sceneTextOf(join(directory, file)),
-    ]),
+    globSync(scenePattern, { cwd: directory }).map((file) => {
+      const component = basename(file, ".tsx");
+      return [component, sceneTextOf(join(directory, file), undefined, printedOf(component))];
+    }),
   );
 }
 
 export function sceneFilesIn(directory: string = sceneDirectory): string[] {
   return globSync(scenePattern, { cwd: directory }).map((file) => join(directory, file));
+}
+
+/** What the type checker finds wrong in each printed module, read together in one program. */
+export function compileErrorsOf(files: readonly string[]): Map<string, readonly CompileError[]> {
+  const program = openProgram(files);
+  try {
+    return new Map(files.map((file) => [file, program.errorsIn(file)]));
+  } finally {
+    program.dispose();
+  }
 }

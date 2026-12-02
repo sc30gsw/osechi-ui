@@ -92,6 +92,15 @@ export function specsOfEachComponent(
   );
 }
 
+/** The props of a component whose control prints them, which a scene may not write itself. */
+export function printedPropsOf(component: string, entry: string = libraryEntry): Set<string> {
+  return new Set(
+    (libraryComponentProps(entry)[component] ?? [])
+      .filter(({ control }) => control.type !== false)
+      .map(({ name }) => name),
+  );
+}
+
 export function argTypesOfEachComponent(
   entry: string = libraryEntry,
 ): Record<string, Record<string, GeneratedArgType>> {
@@ -110,7 +119,7 @@ const argTypesOfEachComponent = ${JSON.stringify(argTypesOfEachComponent(entry))
 
 const specsOfEachComponent = ${JSON.stringify(specsOfEachComponent(entry))};
 
-const scenesOfEachComponent = ${JSON.stringify(scenesIn(scenes))};
+const scenesOfEachComponent = ${JSON.stringify(scenesIn(scenes, (component) => printedPropsOf(component, entry)))};
 
 function nameOf(component, takenBy) {
   const name = Object.keys(argTypesOfEachComponent).find((exported) => library[exported] === component);

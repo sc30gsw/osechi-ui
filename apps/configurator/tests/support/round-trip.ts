@@ -1,5 +1,5 @@
 import fc from "fast-check";
-import { elementOf } from "#/src/element.ts";
+import { contentProp, elementOf } from "#/src/element.ts";
 import type { ConfiguratorInput, Element } from "#/src/spec.ts";
 import { valuesOf } from "#/tests/support/values.ts";
 
@@ -32,12 +32,15 @@ export function normalised(html: string): string {
     );
 }
 
-/** Generated elements of a component: values for its props, each set or not, and text content. */
+/** Generated elements of a component: values for its props, each set or not, and text content where it starts with some. */
 export function elementsOf(input: ConfiguratorInput): fc.Arbitrary<Element> {
   return fc
     .record({
       values: valuesOf(input.props),
-      children: fc.option(fc.string({ minLength: 1, maxLength: 20 }), { nil: undefined }),
+      children:
+        typeof input.initial[contentProp] === "string"
+          ? fc.option(fc.string({ minLength: 1, maxLength: 20 }), { nil: undefined })
+          : fc.constant(undefined),
     })
     .map(({ values, children }) =>
       elementOf(input, {

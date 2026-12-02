@@ -13,7 +13,7 @@ export const initials: { readonly [Name in keyof typeof Library]?: Values } = {
   Disclosure: { label: "Details", children: "Shown when open" },
   Flex: { children: "In a row" },
   Group: { children: "In a group" },
-  Modal: { label: "Settings" },
+  Modal: { label: "Settings", opened: false },
   SimpleGrid: { children: "In a grid" },
   Stack: { children: "In a stack" },
   TabsPanel: { value: "profile" },

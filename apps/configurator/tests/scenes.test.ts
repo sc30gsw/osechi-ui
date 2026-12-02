@@ -3,7 +3,7 @@ import { expect, test } from "vite-plus/test";
 import { sceneRenders } from "#/src/scenes.ts";
 import { codeOf } from "#/src/print-element.ts";
 import { sceneFilesIn, sceneTextOf, scenesIn } from "../../../scripts/configurator-scenes.ts";
-import { specsOfEachComponent } from "../../../scripts/story-controls.ts";
+import { printedPropsOf, specsOfEachComponent } from "../../../scripts/story-controls.ts";
 
 const scene = (body: string) => `import { Box, type BoxProps } from "@solix/core";
 
@@ -15,10 +15,12 @@ export function Demo(props: BoxProps) {
 test("every scene is the scene of a component the library exports, the configurator renders each one, and the printed text of each is its module with Demo taking no props, no import of their type and no spread", () => {
   const files = sceneFilesIn().map((file) => basename(file, ".tsx"));
   const components = Object.keys(specsOfEachComponent());
-  const texts = Object.entries(scenesIn()).map(([name, { before, after }]) => ({
-    name,
-    text: codeOf([...before, ...after]),
-  }));
+  const texts = Object.entries(scenesIn(undefined, (component) => printedPropsOf(component))).map(
+    ([name, { before, after }]) => ({
+      name,
+      text: codeOf([...before, ...after]),
+    }),
+  );
 
   expect(files.filter((name) => !components.includes(name))).toEqual([]);
   expect(Object.keys(sceneRenders).sort()).toEqual([...files].sort());
@@ -40,4 +42,16 @@ test("a scene is refused when it does not spread its props exactly once, or read
   expect(codeOf(Object.values(sceneTextOf("Once.tsx", scene("<Box {...props} />"))).flat())).toBe(
     scene("<Box />").replace("props: BoxProps", "").replace(", type BoxProps", ""),
   );
+});
+
+test("a scene is refused when the element the configurator sets writes an attribute that a control prints, which the code would then give twice", () => {
+  expect(() =>
+    sceneTextOf("Writes.tsx", scene('<Box {...props} p="md" />'), new Set(["p"])),
+  ).toThrow("which a control prints too");
+  expect(() =>
+    sceneTextOf("Before.tsx", scene('<Box p="md" {...props} />'), new Set(["p"])),
+  ).toThrow("which a control prints too");
+  expect(() =>
+    sceneTextOf("Inner.tsx", scene('<Box {...props}><Box p="md" /></Box>'), new Set(["p"])),
+  ).not.toThrow();
 });

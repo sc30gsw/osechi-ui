@@ -4,11 +4,19 @@ import { basename, join } from "node:path";
 import fc from "fast-check";
 import { expect, test } from "vite-plus/test";
 import e2eConfig from "#/e2e.config.ts";
+import { enginesToVerify } from "#/scripts/browser-engines.mjs";
 import { e2eSelectionOf } from "#/tests/support/e2e-listing.ts";
 import { assertProperty } from "#/tests/support/properties.ts";
 import { mutationCommandProblems, mutationEntriesOf } from "#/tests/support/skill-commands.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
+const installedEngines = enginesToVerify();
+const firstEngine = installedEngines[0] ?? "chromium";
+const secondEngine = installedEngines[1] ?? firstEngine;
+const validTargets =
+  installedEngines.length > 1
+    ? [firstEngine, `${firstEngine},${secondEngine}`, secondEngine]
+    : [firstEngine];
 const e2eFiles = globSync(e2eConfig.tests, { cwd: repositoryRoot }).sort();
 const served = "apps/playground/tests/text-input.e2e.ts";
 const recorder = "apps/playground/tests/console-recorder.e2e.ts";
@@ -68,19 +76,23 @@ function gateProblems(written: string): string[] {
   return mutationCommandProblems("fixture", `- Mutation: run \`${written}\`.`, [], () => "");
 }
 
+const shippedReporters = ["list", "dot", "line", "json", "junit", "markdown", "ctrf"];
+
 test.each([
   [`vp run e2e run ${served}:${firstTestLine}`, [served]],
   ["vp run e2e run text-input", [served]],
   ['vp run e2e run "apps/**/text-*.e2e.ts"', [served]],
-  [`vp run e2e run ${served} --reporter dot`, [served]],
-  [`vp run e2e run ${served} --reporter line`, [served]],
+  ...shippedReporters.map((reporter): [string, string[]] => [
+    `vp run e2e run ${served} --reporter ${reporter}`,
+    [served],
+  ]),
   [`vp run e2e run ${served} --reporter list,junit`, [served]],
   [`vp run e2e run --reporter=line ${served}`, [served]],
-  [`vp run e2e run ${served} --target chromium`, [served]],
+  [`vp run e2e run ${served} --target ${firstEngine}`, [served]],
   [`vp run e2e run ${served} --grep "keyboard focus"`, [served]],
   [`vp run e2e run ${served} --grep="keyboard focus"`, [served]],
   [`vp run e2e run ${served} --grep='keyboard focus'`, [served]],
-  [`vp run e2e run ${served} --target chromium --target webkit`, [served]],
+  [`vp run e2e run ${served} --target ${firstEngine} --target ${secondEngine}`, [served]],
   [
     `vp run e2e run ${recorder} ${served} --grep "records a warning" --grep "keyboard focus"`,
     [recorder, served],
@@ -104,10 +116,13 @@ test.each([
   [`vp run e2e run ${served} --changed-since origin/main`, "whose --changed-since is no option"],
   [`vp run e2e run ${served} --shard 2/3`, "whose --shard is no option"],
   [`vp run e2e run ${served} --pass-with-no-tests`, "whose --pass-with-no-tests is no option"],
+  [`vp run e2e run ${served} --target`, "whose --target has no value"],
+  [`vp run e2e run ${served} --grep`, "whose --grep has no value"],
+  [`vp run e2e run ${served} --reporter`, "whose --reporter has no value"],
   [`vp run e2e run ${served} --grep "no such title"`, "which selects no test"],
   [`vp run e2e run ${served} --target nowhere`, "UNKNOWN_TARGET"],
-  [`vp run e2e run ${served} --target nowhere --target chromium`, "UNKNOWN_TARGET"],
-  [`vp run e2e run ${served} --target chromium --target nowhere`, "UNKNOWN_TARGET"],
+  [`vp run e2e run ${served} --target nowhere --target ${firstEngine}`, "UNKNOWN_TARGET"],
+  [`vp run e2e run ${served} --target ${firstEngine} --target nowhere`, "UNKNOWN_TARGET"],
   [`vp run e2e run ${served} --reporter bogus`, "whose --reporter bogus is no reporter e2e ships"],
   [`vp run e2e run ${served} --reporter=html`, "whose --reporter html is no reporter e2e ships"],
   [
@@ -149,12 +164,12 @@ const spellings = [
 function commands(titles: readonly string[]) {
   return fc.record({
     files: fc.oneof(
-      { weight: 7, arbitrary: fc.subarray(e2eFiles, { minLength: 1 }) },
-      { weight: 1, arbitrary: fc.constant<string[]>([]) },
+      { weight: 5, arbitrary: fc.subarray(e2eFiles, { minLength: 1 }) },
+      { weight: 2, arbitrary: fc.constant<string[]>([]) },
     ),
     strays: fc.oneof(
-      { weight: 7, arbitrary: fc.constant<string[]>([]) },
-      { weight: 2, arbitrary: fc.subarray(notAnE2eFile, { minLength: 1 }) },
+      { weight: 6, arbitrary: fc.constant<string[]>([]) },
+      { weight: 3, arbitrary: fc.subarray(notAnE2eFile, { minLength: 1 }) },
     ),
     spelling: fc.nat({ max: spellings.length - 1 }),
     greps: fc.array(
@@ -166,7 +181,7 @@ function commands(titles: readonly string[]) {
     ),
     targets: fc.array(
       fc.oneof(
-        { weight: 2, arbitrary: fc.constantFrom("chromium", "chromium,webkit", "firefox") },
+        { weight: 2, arbitrary: fc.constantFrom(...validTargets) },
         { weight: 1, arbitrary: fc.constant("nowhere") },
       ),
       { maxLength: 2 },
@@ -199,38 +214,13 @@ function commands(titles: readonly string[]) {
   });
 }
 
-type GeneratedCommand = ReturnType<typeof commands> extends fc.Arbitrary<infer T> ? T : never;
-
-const plain: GeneratedCommand = {
-  files: [served],
-  strays: [],
-  spelling: 0,
-  greps: [],
-  targets: [],
-  reporter: null,
-  notTaken: [],
-  order: 0,
-};
-const everyOutcome: [GeneratedCommand][] = (
-  [
-    { ...plain, notTaken: [["--last-failed"]] },
-    { ...plain, reporter: ["--reporter", "bogus"] },
-    { ...plain, files: [], strays: ["apps/playground/tests/nothing.e2e.ts"] },
-    { ...plain, strays: ["."] },
-    { ...plain, targets: ["nowhere"] },
-    { ...plain, greps: ["no such title"] },
-    plain,
-  ] satisfies GeneratedCommand[]
-).map((example) => [example]);
-
-const shippedReporters = ["list", "dot", "line", "json", "junit", "markdown", "ctrf"];
-
 test("for generated e2e mutation commands, the check refuses any option but --target, --grep and --reporter and any reporter e2e does not ship, and otherwise selects the files e2e list gives for the files, every --target and every --grep, or refuses for the reason the parts give, and every outcome occurs", async (context) => {
   const titles = titleWordsOf();
   const outcomes = {
     notTaken: 0,
     unknownReporter: 0,
     namesNoFile: 0,
+    notAnE2eFile: 0,
     directory: 0,
     unknownTarget: 0,
     selectsNothing: 0,
@@ -286,7 +276,7 @@ test("for generated e2e mutation commands, the check refuses any option but --ta
             },
           });
         } else if (strays.length > 0) {
-          outcomes.namesNoFile += 1;
+          outcomes.notAnE2eFile += 1;
           expect(verdict, entry).toEqual({
             refusal: { kind: "notAnE2eFile", word: expect.toBeOneOf(strays) },
           });
@@ -313,7 +303,7 @@ test("for generated e2e mutation commands, the check refuses any option but --ta
         }
       },
     ),
-    { numRuns: 60, examples: everyOutcome },
+    { numRuns: 60 },
   );
 
   expect(

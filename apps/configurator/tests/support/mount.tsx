@@ -7,12 +7,19 @@ import { inputOf } from "#/tests/support/inputs.ts";
 export type Mounted = { readonly host: HTMLElement; readonly dispose: () => void };
 
 /** Mounts a component's configurator with its values in a store of its own. */
-export function mountConfigurator(name: string, scheme?: "light" | "dark"): Mounted {
+export function mountConfigurator(
+  name: string,
+  scheme?: "light" | "dark",
+  onChange?: (name: string, value: unknown) => void,
+): Mounted {
   const host = document.createElement("div");
   if (scheme !== undefined) host.setAttribute("data-color-scheme", scheme);
   host.style.background = "var(--solix-color-body)";
   document.body.append(host);
-  const dispose = render(() => <StandaloneConfigurator input={inputOf(name)} schemeSwitch />, host);
+  const dispose = render(
+    () => <StandaloneConfigurator input={inputOf(name)} schemeSwitch onChange={onChange} />,
+    host,
+  );
   flush();
   return {
     host,

@@ -4,7 +4,7 @@ import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vite-plus/te
 import { page, userEvent } from "vite-plus/test/browser";
 import { copiedLabel, copyFailedLabel, copyLabel, resetLabel } from "#/src/code-view.tsx";
 import { schemeLabel } from "#/src/Configurator.tsx";
-import { contentProp } from "#/src/element.ts";
+import { argSpecsOf } from "#/src/element.ts";
 import { customColor, customSuffix, shadeSuffix } from "#/src/controls.tsx";
 import { kindOf } from "#/src/kind-of.ts";
 import { configuredComponents, inputOf } from "#/tests/support/inputs.ts";
@@ -38,8 +38,12 @@ afterEach(() => {
   expect(gate?.finishDescribed() ?? []).toEqual([]);
 });
 
-function mount(name: string, scheme?: "light" | "dark"): HTMLElement {
-  const made = mountConfigurator(name, scheme);
+function mount(
+  name: string,
+  scheme?: "light" | "dark",
+  onChange?: (name: string, value: unknown) => void,
+): HTMLElement {
+  const made = mountConfigurator(name, scheme, onChange);
   mounted.push(made);
   return made.host;
 }
@@ -85,7 +89,8 @@ test(
     const problems = configuredComponents.flatMap((name) => {
       const host = mount(name);
       openEveryGroup(host);
-      const props = new Set([...inputOf(name).props.map((spec) => spec.name), contentProp]);
+      const input = inputOf(name);
+      const props = new Set([...input.props, ...argSpecsOf(input)].map((spec) => spec.name));
       const shown = preview(host);
       const controls = controlsOf(host).filter(
         ({ role, element }) => role !== "radio" && !shown.contains(element),
@@ -323,3 +328,55 @@ for (const scheme of ["light", "dark"] as const) {
     everyComponentTimeout,
   );
 }
+
+test("emptying a text field gives the prop the empty string, never an unset that a binding would read as a reset, and typing after it reaches the code", async () => {
+  const given: [string, unknown][] = [];
+  const host = mount("Button", undefined, (name, value) => given.push([name, value]));
+  const field = page.elementLocator(host).getByRole("textbox", { name: "children", exact: true });
+  (field.element() as HTMLElement).focus();
+  await userEvent.keyboard("{Control>}a{/Control}{Backspace}");
+  flush();
+
+  expect(given.at(-1)).toEqual(["children", ""]);
+  expect(given.some(([, value]) => value === undefined)).toBe(false);
+  expect(code(host)).toContain("<Button />");
+  await userEvent.keyboard("Go");
+  flush();
+  expect(code(host)).toContain(">Go</Button>");
+});
+
+test("an arg the stories start with that no prop declares, such as a text input's label and placeholder, reaches the preview and the code, and its control changes both", async () => {
+  const host = mount("TextInput");
+  const field = () => preview(host).querySelector("input");
+
+  expect(field()?.getAttribute("aria-label")).toBe("Email");
+  expect(field()?.getAttribute("placeholder")).toBe("you@example.com");
+  expect(code(host)).toContain('placeholder="you@example.com"');
+  await userEvent.fill(
+    page.elementLocator(host).getByRole("textbox", { name: "placeholder", exact: true }),
+    "name@example.com",
+  );
+  flush();
+  expect(field()?.getAttribute("placeholder")).toBe("name@example.com");
+  expect(code(host)).toContain('placeholder="name@example.com"');
+});
+
+test("a closed union that can be unset shows default checked while it is, and choosing default again unsets it in the code", async () => {
+  const host = mount("Tabs");
+  const orientation = page
+    .elementLocator(host)
+    .getByRole("group", { name: "orientation", exact: true });
+  const checked = () =>
+    (orientation.getByRole("radio").elements() as HTMLInputElement[])
+      .filter(({ checked: on }) => on)
+      .map(({ value }) => value);
+
+  expect(checked()).toEqual(["default"]);
+  await userEvent.click(orientation.getByRole("radio", { name: "horizontal", exact: true }));
+  flush();
+  expect(code(host)).toContain('orientation="horizontal"');
+  await userEvent.click(orientation.getByRole("radio", { name: "default", exact: true }));
+  flush();
+  expect(checked()).toEqual(["default"]);
+  expect(code(host)).not.toContain("orientation=");
+});

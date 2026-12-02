@@ -6,7 +6,6 @@ import { Demo as Tabs } from "#/scenes/Tabs.tsx";
 import { Demo as TabsList } from "#/scenes/TabsList.tsx";
 import { Demo as TabsPanel } from "#/scenes/TabsPanel.tsx";
 import { Demo as TabsTab } from "#/scenes/TabsTab.tsx";
-import { Demo as TextInput } from "#/scenes/TextInput.tsx";
 import type { Renders } from "#/src/spec.ts";
 
 /**
@@ -22,5 +21,4 @@ export const sceneRenders: Readonly<Record<string, Renders>> = {
   TabsList,
   TabsPanel,
   TabsTab,
-  TextInput,
 };

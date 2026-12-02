@@ -18,6 +18,7 @@ export const initials: { readonly [Name in keyof typeof Library]?: Values } = {
   Stack: { children: "In a stack" },
   TabsPanel: { value: "profile" },
   TabsTab: { value: "security" },
+  TextInput: { "aria-label": "Email", type: "email", placeholder: "you@example.com" },
 };
 
 const exported: Readonly<Record<string, unknown>> = library;

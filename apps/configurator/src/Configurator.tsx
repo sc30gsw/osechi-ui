@@ -3,7 +3,7 @@ import { Box, Disclosure, Flex, SimpleGrid, Stack } from "@solix/core";
 import { type Component, createMemo, createStore, createUniqueId, For, Show } from "solid-js";
 import { CodeView } from "#/src/code-view.tsx";
 import { ControlOf } from "#/src/controls.tsx";
-import { contentProp, elementOf, propsOf } from "#/src/element.ts";
+import { argSpecsOf, elementOf, propsOf } from "#/src/element.ts";
 import { firstProps, groupsOf } from "#/src/groups.ts";
 import { snippetTokens } from "#/src/print-element.ts";
 import type { ConfiguratorInput, Element, PropSpec, Renders, Value, Values } from "#/src/spec.ts";
@@ -25,24 +25,6 @@ type PreviewScheme = (typeof schemes)[number];
 /** A component of any props, given the props the configurator is set to. */
 function givenValues(render: Renders): Component<Values> {
   return render as Component<Values>;
-}
-
-function contentSpec(input: ConfiguratorInput): PropSpec | undefined {
-  if (input.scene !== undefined || typeof input.initial[contentProp] !== "string") return undefined;
-  const declared = input.props.find(({ name }) => name === contentProp);
-  return (
-    declared ?? {
-      name: contentProp,
-      group: "Content",
-      shared: false,
-      type: "string",
-      description: "The content the component renders.",
-      required: false,
-      control: { type: "text" },
-      literals: [],
-      open: "text",
-    }
-  );
 }
 
 function SchemeSwitch(props: {
@@ -99,11 +81,11 @@ export function Configurator(props: ConfiguratorProps) {
   const element = createMemo(() => elementOf(props.input, props.values));
   const tokens = createMemo(() => snippetTokens(props.input, element()));
   const [view, setView] = createStore<{ scheme: PreviewScheme }>({ scheme: "page" });
-  const content = () => contentSpec(props.input);
-  const changed = () =>
-    [...props.input.props.map(({ name }) => name), contentProp].filter(
-      (name) => props.values[name] !== props.input.initial[name],
-    ).length;
+  const args = () => argSpecsOf(props.input);
+  const changed = () => {
+    const declared = new Set(props.input.props.map(({ name }) => name));
+    return element().props.filter(([name]) => declared.has(name)).length;
+  };
   const control = (spec: PropSpec): JSX.Element => (
     <ControlOf spec={spec} value={props.values[spec.name]} onChange={props.onChange} />
   );
@@ -155,15 +137,7 @@ export function Configurator(props: ConfiguratorProps) {
               <For each={firstProps(props.input.props, props.input.first)}>
                 {(spec) => control(spec)}
               </For>
-              <Show when={content()}>
-                {(spec) => (
-                  <ControlOf
-                    spec={spec()}
-                    value={props.values[contentProp]}
-                    onChange={props.onChange}
-                  />
-                )}
-              </Show>
+              <For each={args()}>{(spec) => control(spec)}</For>
             </SimpleGrid>
             <For each={groupsOf(props.input.props, props.input.first)}>
               {(group) => (
@@ -187,6 +161,8 @@ export function Configurator(props: ConfiguratorProps) {
 export type StandaloneConfiguratorProps = {
   readonly input: ConfiguratorInput;
   readonly schemeSwitch?: boolean;
+  /** Told of each value the controls give, after the store takes it. */
+  readonly onChange?: (name: string, value: Value | undefined) => void;
 };
 
 /** The configurator with its values in a store of its own, for a page with no other state. */
@@ -199,12 +175,13 @@ export function StandaloneConfigurator(props: StandaloneConfiguratorProps) {
       input={props.input}
       values={values}
       schemeSwitch={props.schemeSwitch}
-      onChange={(name, value) =>
+      onChange={(name, value) => {
         setValues((draft) => {
           if (value === undefined) delete draft[name];
           else draft[name] = value;
-        })
-      }
+        });
+        props.onChange?.(name, value);
+      }}
       onReset={() =>
         setValues((draft) => {
           for (const name of Object.keys(draft)) delete draft[name];

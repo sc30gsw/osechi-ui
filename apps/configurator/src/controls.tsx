@@ -80,11 +80,13 @@ function current(props: ControlProps): unknown {
 
 function SegmentedControl(props: KindProps<"segmented">) {
   const group = createUniqueId();
+  const choices = (): readonly (Literal | undefined)[] =>
+    canBeUnset(props.spec) ? [undefined, ...props.kind.options] : props.kind.options;
   return (
     <Box component="fieldset" m={0} p={0} bd="none" miw={0}>
       <Legend>{props.spec.name}</Legend>
       <Group gap="sm" mt={4}>
-        <For each={props.kind.options}>
+        <For each={choices()}>
           {(option) => {
             const id = createUniqueId();
             return (
@@ -93,13 +95,13 @@ function SegmentedControl(props: KindProps<"segmented">) {
                   id={id}
                   type="radio"
                   name={group}
-                  value={String(option)}
+                  value={String(option ?? unsetLabel)}
                   checked={current(props) === option}
                   style={{ width: controlSize, height: controlSize, margin: 0, "flex-shrink": 0 }}
                   onChange={() => props.onChange(props.spec.name, option)}
                 />
                 <Box component="label" for={id} fz="sm" c="text">
-                  {String(option)}
+                  {String(option ?? unsetLabel)}
                 </Box>
               </Group>
             );
@@ -336,7 +338,7 @@ function TextControl(props: KindProps<"text" | "number">) {
           setDraft(text);
           props.onChange(
             props.spec.name,
-            props.kind.kind === "number" ? freeValue(text, "number") : text || undefined,
+            props.kind.kind === "number" ? freeValue(text, "number") : text,
           );
         }}
       />

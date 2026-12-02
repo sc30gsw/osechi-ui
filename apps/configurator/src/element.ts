@@ -1,5 +1,5 @@
 import { kindOf } from "#/src/kind-of.ts";
-import type { ConfiguratorInput, Element, PlainData, Value, Values } from "#/src/spec.ts";
+import type { ConfiguratorInput, Element, PlainData, PropSpec, Value, Values } from "#/src/spec.ts";
 
 export const contentProp = "children";
 
@@ -23,17 +23,55 @@ export function isValue(value: unknown): value is Value {
   );
 }
 
+const argControls = {
+  string: { control: { type: "text" }, open: "text" },
+  number: { control: { type: "number" }, open: "number" },
+  boolean: { control: { type: "boolean" }, open: false },
+} as const;
+
+function isArgType(type: string): type is keyof typeof argControls {
+  return Object.hasOwn(argControls, type);
+}
+
+/**
+ * A spec for each literal arg the page starts with that no public prop declares, such as an
+ * element's `aria-label` or text content, so its value has a control and reaches the preview and
+ * the code like a prop's.
+ */
+export function argSpecsOf(input: ConfiguratorInput): PropSpec[] {
+  const declared = new Set(input.props.map(({ name }) => name));
+  return Object.entries(input.initial).flatMap(([name, value]): PropSpec[] => {
+    const type = typeof value;
+    if (declared.has(name) || !isArgType(type)) return [];
+    if (name === contentProp && input.scene !== undefined) return [];
+    return [
+      {
+        name,
+        group: "Args",
+        shared: false,
+        type,
+        description: "",
+        required: false,
+        literals: [],
+        ...argControls[type],
+      },
+    ];
+  });
+}
+
 /**
  * The element both the preview and the code are made from: every prop with a control whose value
- * is set and differs from its default, in the order the props are declared, and the content as
- * its children when it is text.
+ * is set and differs from its default, in the order the props are declared, then the args the
+ * page started with that no prop declares, and the content as its children when it is text.
  */
 export function elementOf(input: ConfiguratorInput, values: Values): Element {
-  const props = input.props.flatMap((spec): (readonly [string, Value])[] => {
-    if (spec.name === contentProp || kindOf(spec).kind === "fixed") return [];
-    const value = values[spec.name];
-    return isValue(value) && value !== spec.defaultValue ? [[spec.name, value]] : [];
-  });
+  const props = [...input.props, ...argSpecsOf(input)].flatMap(
+    (spec): (readonly [string, Value])[] => {
+      if (spec.name === contentProp || kindOf(spec).kind === "fixed") return [];
+      const value = values[spec.name];
+      return isValue(value) && value !== spec.defaultValue ? [[spec.name, value]] : [];
+    },
+  );
   const content = input.scene === undefined ? values[contentProp] : undefined;
   return {
     name: input.name,

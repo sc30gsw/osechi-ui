@@ -168,47 +168,57 @@ test.for(secretSpellings)("the secrets rule, on %s, refuses it: %s", ([, refused
 });
 
 const pullRequestActivities = ["opened", "synchronize", "reopened"];
-const keysOfAPullRequestTrigger = ["types"];
 
-function pullRequestTriggerProblems(on: unknown): string[] {
-  if (!events(on).includes(pullRequestEvent))
-    return [`the workflow does not run on ${pullRequestEvent}.`];
-  if (typeof on !== "object" || on === null || Array.isArray(on)) return [];
-  const trigger: unknown = Reflect.get(on, pullRequestEvent);
-  if (trigger === null || trigger === undefined) return [];
-  if (typeof trigger !== "object")
-    return [`${pullRequestEvent} is set to ${JSON.stringify(trigger)}.`];
-  const narrowed = Object.keys(trigger)
-    .filter((key) => !keysOfAPullRequestTrigger.includes(key))
-    .map((key) => `${pullRequestEvent} sets ${key}, so some pull requests skip the check.`);
-  const types: unknown = Reflect.get(trigger, "types");
-  const missing =
-    types === undefined
-      ? []
-      : pullRequestActivities
-          .filter((activity) => !(Array.isArray(types) && types.includes(activity)))
-          .map((activity) => `${pullRequestEvent} types leave out ${activity}.`);
-  return [...narrowed, ...missing];
-}
+type TriggerRule = {
+  event: string;
+  unlessRun: string;
+  skipped: string;
+  settings: Record<string, (value: unknown) => string[]>;
+};
 
-function pushToMainProblems(on: unknown): string[] {
-  if (!events(on).includes(pushEvent))
-    return [
-      `the workflow does not run on ${pushEvent}, so nothing checks main once a pull request merges.`,
-    ];
-  if (typeof on !== "object" || on === null || Array.isArray(on)) return [];
-  const trigger: unknown = Reflect.get(on, pushEvent);
-  if (trigger === null || trigger === undefined) return [];
-  if (typeof trigger !== "object") return [`${pushEvent} is set to ${JSON.stringify(trigger)}.`];
-  const narrowed = Object.keys(trigger)
-    .filter((key) => key !== "branches")
-    .map((key) => `${pushEvent} sets ${key}, so some merges to ${mainBranch} skip the check.`);
-  const branches: unknown = Reflect.get(trigger, "branches");
-  const missing =
-    branches === undefined || (Array.isArray(branches) && branches.includes(mainBranch))
-      ? []
-      : [`${pushEvent} branches leave out ${mainBranch}.`];
-  return [...narrowed, ...missing];
+const onEveryPullRequest: TriggerRule = {
+  event: pullRequestEvent,
+  unlessRun: "",
+  skipped: "some pull requests skip the check",
+  settings: {
+    types: (types) =>
+      types === undefined
+        ? []
+        : pullRequestActivities
+            .filter((activity) => !(Array.isArray(types) && types.includes(activity)))
+            .map((activity) => `${pullRequestEvent} types leave out ${activity}.`),
+  },
+};
+
+const onEveryPushToMain: TriggerRule = {
+  event: pushEvent,
+  unlessRun: ", so nothing checks main once a pull request merges",
+  skipped: `some merges to ${mainBranch} skip the check`,
+  settings: {
+    branches: (branches) =>
+      isDeepStrictEqual(branches, [mainBranch])
+        ? []
+        : [
+            `${pushEvent} branches are ${JSON.stringify(branches)}, not ${JSON.stringify([mainBranch])}: a pattern after ${mainBranch}, such as "!${mainBranch}" or "!**", can exclude it, and no other branch's push checks ${mainBranch}.`,
+          ],
+  },
+};
+
+function triggerProblems(
+  on: unknown,
+  { event, unlessRun, skipped, settings }: TriggerRule,
+): string[] {
+  if (!events(on).includes(event)) return [`the workflow does not run on ${event}${unlessRun}.`];
+  const trigger: unknown =
+    typeof on === "object" && on !== null && !Array.isArray(on) ? Reflect.get(on, event) : null;
+  if (trigger !== null && trigger !== undefined && typeof trigger !== "object")
+    return [`${event} is set to ${JSON.stringify(trigger)}.`];
+  const given: object = trigger ?? {};
+  const narrowed = Object.keys(given)
+    .filter((key) => !(key in settings))
+    .map((key) => `${event} sets ${key}, so ${skipped}.`);
+  const wrong = Object.entries(settings).flatMap(([key, check]) => check(Reflect.get(given, key)));
+  return [...narrowed, ...wrong];
 }
 
 function jobsRunningTheNewestCheck(workflow: Workflow): string[] {
@@ -223,7 +233,7 @@ function newestCheckProblems(workflow: Workflow): string[] {
   if (name === undefined) return [`no job runs ${newestReleasesCheck}.`];
   const others = Object.keys(workflow.jobs ?? {}).filter((other) => other !== name);
   return [
-    ...pullRequestTriggerProblems(workflow.on),
+    ...triggerProblems(workflow.on, onEveryPullRequest),
     ...others.map(
       (other) =>
         `the workflow of the ${name} job also holds the ${other} job; give the ${name} job a workflow of its own.`,
@@ -596,7 +606,7 @@ const fallowGateOptions = {
 
 function fallowJobProblems(workflow: Workflow): string[] {
   return [
-    ...pullRequestTriggerProblems(workflow.on),
+    ...triggerProblems(workflow.on, onEveryPullRequest),
     ...gateJobProblems(workflow, "fallow", fallowAudit, fallowGateOptions),
   ];
 }
@@ -722,8 +732,9 @@ function verifyJobProblems(workflows: Record<string, Workflow>): string[] {
       : [
           `${ciWorkflow}: the jobs that run ${verifyCommand} are ${JSON.stringify(running)}, not exactly one keyed ${verifyJob}, the check the branch rules require.`,
         ]),
-    ...pullRequestTriggerProblems(ci.on).map((problem) => `${ciWorkflow}: ${problem}`),
-    ...pushToMainProblems(ci.on).map((problem) => `${ciWorkflow}: ${problem}`),
+    ...[onEveryPullRequest, onEveryPushToMain]
+      .flatMap((rule) => triggerProblems(ci.on, rule))
+      .map((problem) => `${ciWorkflow}: ${problem}`),
     ...gateJobProblems(ci, verifyJob, verifyCommand, verifyGateOptions).map(
       (problem) => `${ciWorkflow}: ${problem}`,
     ),
@@ -792,6 +803,26 @@ const verifySkipped: [string, Record<string, Workflow>][] = [
     "a push trigger for other branches only",
     ciWith((workflow) =>
       Object.assign(workflow, { on: { pull_request: null, push: { branches: ["release"] } } }),
+    ),
+  ],
+  [
+    'a push trigger whose "!main" after main leaves main out',
+    ciWith((workflow) =>
+      Object.assign(workflow, {
+        on: { pull_request: null, push: { branches: ["main", "!main"] } },
+      }),
+    ),
+  ],
+  [
+    'a push trigger whose "!**" after main leaves every branch out',
+    ciWith((workflow) =>
+      Object.assign(workflow, { on: { pull_request: null, push: { branches: ["main", "!**"] } } }),
+    ),
+  ],
+  [
+    "a push trigger for main and every other branch",
+    ciWith((workflow) =>
+      Object.assign(workflow, { on: { pull_request: null, push: { branches: ["**"] } } }),
     ),
   ],
   [

@@ -156,7 +156,7 @@ const ownersRules = [
       "Once the pull request it builds on has merged, target `main`, and do not merge `main` into the branch for that alone",
       "main's own CI on the push of the merge is the check of the combination",
       "Merge `main` in only when GitHub reports a conflict with it, or when a required check's failure asks for `main`'s newer state, such as `newest-releases` failing on a pin behind once its `build(deps)` pull request has landed",
-      "a re-run of a check uses the commit of the event that started it, the pull request's old merge with `main`, so only a merge brings `main`'s fix in. Make it a merge commit through the commit-msg hook (no `--no-verify`)",
+      "a re-run of a check uses the commit of the event that started it, the pull request's old merge with `main`, so the check needs a new test merge. A new push, or closing and reopening the pull request, also makes GitHub build one; this repository merges `main`.",
       "When committing as Claude Code, end its message with the `Claude-Session:` and `Co-Authored-By:` lines in one last paragraph",
       "correct it in every section of the body that repeats it",
     ],
@@ -175,7 +175,7 @@ const ownersRules = [
     names: [
       "before the first poll, declare its mode in that first reply",
       "a branch GitHub reports only `behind` its base needs nothing",
-      "Merge the base branch in only when GitHub reports a conflict with it, or when a required check's failure asks for the base's newer state, as `newest-releases` does once the `build(deps)` pull request it names has landed: make a merge commit through the commit-msg hook (no `--no-verify`; when committing as Claude Code, end its message with the `Claude-Session:` and `Co-Authored-By:` lines in one last paragraph), resolve any conflict in it",
+      "Merge the base branch in only when GitHub reports a conflict with it, or when a required check's failure asks for the base's newer state, as `newest-releases` does once the `build(deps)` pull request it names has landed, since a re-run tests the old test merge (a new push or closing and reopening the pull request would also build a new one; this repository merges): make a merge commit through the commit-msg hook (no `--no-verify`; when committing as Claude Code, end its message with the `Claude-Session:` and `Co-Authored-By:` lines in one last paragraph), resolve any conflict in it",
       "run the text check of step 7 with `--file` before you push it, push it, and give the CI verdict on that head",
       "Never rebase.",
       "That merge adds a review round",

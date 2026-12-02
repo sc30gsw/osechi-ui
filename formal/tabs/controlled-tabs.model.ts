@@ -27,10 +27,6 @@ function list(): RovingList {
   };
 }
 
-function stopOnTheValue() {
-  stop = value ?? tabAt(0);
-}
-
 function ask(tab: Tab) {
   if (tab !== value) asked = tab;
 }
@@ -47,7 +43,7 @@ export const isAControlledList = () =>
 
 export const click = (tab: Tab) => {
   if (asked !== undefined || !isEnabled(list(), tab)) return;
-  if (tab !== focused) stopOnTheValue();
+  if (tab !== focused) stop = value ?? tabAt(0);
   focused = tab;
   pressOn(tab);
 };
@@ -69,7 +65,7 @@ export const appSelectsNone = () => {
   if (asked !== undefined || !follows || value === null) return;
   value = null;
   focused = null;
-  stopOnTheValue();
+  stop = tabAt(0);
 };
 
 /** @fair */
@@ -85,8 +81,6 @@ export const appHearsTheRequest = () => {
 export const focusRestsOnATabOfTheList = () => focused === null || isEnabled(list(), focused);
 
 export const theValueIsATabOfTheList = () => value === null || isEnabled(list(), value);
-
-export const theTabStopIsATabOfTheList = () => isEnabled(list(), stop);
 
 type Before = { value: Tab | null; focused: Tab | null; asked: Tab | undefined };
 

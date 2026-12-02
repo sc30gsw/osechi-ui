@@ -7,6 +7,13 @@ import { expect, inject, test } from "vite-plus/test";
 import e2eConfig from "#/e2e.config.ts";
 import { browserType, engineNames, enginesToVerify } from "#/scripts/browser-engines.mjs";
 import { pnpmSettings } from "#/scripts/pnpm-settings.ts";
+import {
+  isImportDeclaration,
+  isNamedImports,
+  isNamespaceImport,
+  isStringLiteral,
+} from "#/scripts/syntax/ast.ts";
+import { parseText } from "#/scripts/syntax/program.ts";
 import { repositoryRoot, rootManifest } from "#/tests/support/workspace.ts";
 
 const configKeys = ["retries", "targets", "tests"];
@@ -108,26 +115,30 @@ test("the playwright-core that @e2e-dev/web resolves is the release the catalog 
   expect(core.version).toBe(pnpmSettings().catalog.playwright);
 });
 
-const runnerImport = /import\s*(?:type\s*)?\{([^}]*)\}\s*from\s*"@e2e-dev\/web"/g;
+const runnerModules = ["@e2e-dev/web", "e2e"];
 
 function importsTheRunnersTest(source: string): boolean {
-  return [...source.matchAll(runnerImport)].some(([, names]) =>
-    names
-      .split(",")
-      .map(
-        (name) =>
-          name
-            .trim()
-            .replace(/^type\s+/, "")
-            .split(/\s+as\s+/)[0],
-      )
-      .includes("test"),
-  );
+  return parseText(source, ".ts").statements.some((statement) => {
+    if (!isImportDeclaration(statement) || !isStringLiteral(statement.moduleSpecifier)) {
+      return false;
+    }
+    if (!runnerModules.includes(statement.moduleSpecifier.text)) return false;
+    const bindings = statement.importClause?.namedBindings;
+    if (bindings === undefined) return false;
+    if (isNamespaceImport(bindings)) return true;
+    return (
+      isNamedImports(bindings) &&
+      bindings.elements.some((element) => (element.propertyName ?? element.name).text === "test")
+    );
+  });
 }
 
-test("every e2e test file takes test from apps/playground/tests/support/e2e-playground.ts, whose hydrated fixture checks the console after each test, and none takes it from @e2e-dev/web", () => {
+test("every e2e test file takes test from apps/playground/tests/support/e2e-playground.ts, whose hydrated fixture checks the console after each test, and none takes it from @e2e-dev/web or e2e, by name or through a namespace", () => {
   expect(importsTheRunnersTest('import { describe, test } from "@e2e-dev/web";')).toBe(true);
   expect(importsTheRunnersTest('import { test as plain } from "@e2e-dev/web";')).toBe(true);
+  expect(importsTheRunnersTest('import { test } from "e2e";')).toBe(true);
+  expect(importsTheRunnersTest('import * as web from "@e2e-dev/web";')).toBe(true);
+  expect(importsTheRunnersTest('import { expect, type Screen } from "e2e";')).toBe(false);
   expect(importsTheRunnersTest('import { type Browser, describe } from "@e2e-dev/web";')).toBe(
     false,
   );

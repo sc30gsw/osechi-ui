@@ -23,7 +23,7 @@ import { elementsOf, valuesOf } from "#/tests/markup.ts";
 import { rulesThatStyleThePage } from "#/tests/page-rules.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 
-const { headingsFontToken, scaleOfThemeKey, tokenOfFontKey } = (await import(
+const { scaleOfThemeKey, themeFonts } = (await import(
   join(dist, "create-theme.js")
 )) as typeof CreateTheme;
 
@@ -112,19 +112,21 @@ function isWritten(declared: unknown): declared is string {
   return typeof declared === "string" && !refusedValues.includes(declared);
 }
 
+function valueAtPath(given: Record<string, unknown>, path: string): unknown {
+  return path
+    .split(".")
+    .reduce<unknown>(
+      (value, key) =>
+        typeof value === "object" && value !== null ? Reflect.get(value, key) : undefined,
+      given,
+    );
+}
+
 function fontDeclarations(given: Record<string, unknown>): string[] {
-  const headings = given.headings;
-  const written = [
-    [tokenOfFontKey.fontFamily, given.fontFamily],
-    [tokenOfFontKey.fontFamilyMonospace, given.fontFamilyMonospace],
-    [
-      headingsFontToken,
-      typeof headings === "object" && headings !== null && "fontFamily" in headings
-        ? headings.fontFamily
-        : undefined,
-    ],
-  ].flatMap(([token, declared]) => (isWritten(declared) ? [`${String(token)}:${declared}`] : []));
-  return written;
+  return themeFonts.flatMap(({ path, token }) => {
+    const declared = valueAtPath(given, path);
+    return isWritten(declared) ? [`${token}:${declared}`] : [];
+  });
 }
 
 function shown(node: postcss.ChildNode): string {

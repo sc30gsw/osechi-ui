@@ -4,7 +4,7 @@ import type { Locator, Page } from "playwright";
 import postcss from "postcss";
 import { themedFontFamily, themedSpacing } from "#/apps/playground/src/sections/theme-setups.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
-import { type TokenKind, tokenKind, tokenValues } from "#/scripts/tokens.ts";
+import { isLengthToken, type TokenKind, tokenKind, tokenValues } from "#/scripts/tokens.ts";
 
 const playgroundStylesheet = "apps/playground/src/app.css";
 const sides = ["top", "right", "bottom", "left"];
@@ -60,7 +60,7 @@ function sentinelValues(tokens: Record<string, string>): Record<string, string> 
   const colours = names.filter((name) => tokenKind(name) === "colour");
   const shadows = names.filter((name) => tokenKind(name) === "shadow");
   const fonts = names.filter((name) => tokenKind(name) === "font");
-  const lengths = names.filter((name) => !["colour", "shadow", "font"].includes(tokenKind(name)));
+  const lengths = names.filter(isLengthToken);
   return Object.fromEntries([
     ...colours.map((name, index) => [
       name,

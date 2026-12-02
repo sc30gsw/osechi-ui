@@ -31,7 +31,13 @@ import {
 } from "../../../tests/support/oklch";
 import { stableClass } from "#/src/stable-class.ts";
 import { fileNamedBy } from "../../../scripts/subpath";
-import { schemeValues, tokenKind, tokensFile, tokenValues } from "../../../scripts/tokens";
+import {
+  isLengthToken,
+  schemeValues,
+  tokenKind,
+  tokensFile,
+  tokenValues,
+} from "../../../scripts/tokens";
 import { parse, ts } from "../../../scripts/syntax";
 
 type Minimum = { ratio: number; criterion: string };
@@ -74,9 +80,7 @@ const tokens: Record<string, string> = {
 const colourTokens = Object.keys(tokens).filter((name) => tokenKind(name) === "colour");
 const shadowTokens = Object.keys(tokens).filter((name) => tokenKind(name) === "shadow");
 const variants = Object.entries(colorVariantTable);
-const lengthTokens = Object.keys(tokens).filter(
-  (name) => !["colour", "shadow", "font"].includes(tokenKind(name)),
-);
+const lengthTokens = Object.keys(tokens).filter(isLengthToken);
 const shadowLength = String.raw`(?:0|-?${cssNumber}rem)`;
 const oneShadow = new RegExp(`^(?:${shadowLength} ){2,4}${oklchText}$`);
 const commaOutsideBrackets = /,\s*(?![^(]*\))/;

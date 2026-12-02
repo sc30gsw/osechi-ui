@@ -22,18 +22,27 @@ export const scaleOfThemeKey = {
   shadows: "shadow",
 } as const satisfies Record<string, Scale>;
 
-export const tokenOfFontKey = {
-  fontFamily: fontFamilyToken,
-  fontFamilyMonospace: "--solix-font-family-monospace",
-} as const;
-
-export const headingsFontToken = "--solix-font-family-headings";
+export const themeFonts = [
+  { path: "fontFamily", token: fontFamilyToken, of: (theme: SolixTheme) => theme.fontFamily },
+  {
+    path: "fontFamilyMonospace",
+    token: "--solix-font-family-monospace",
+    of: (theme: SolixTheme) => theme.fontFamilyMonospace,
+  },
+  {
+    path: "headings.fontFamily",
+    token: "--solix-font-family-headings",
+    of: (theme: SolixTheme) => theme.headings?.fontFamily,
+  },
+] as const;
 
 type ThemeKey = keyof typeof scaleOfThemeKey;
 
 export type SolixTheme = {
   [Key in ThemeKey]?: { [Size in ScaleKey<(typeof scaleOfThemeKey)[Key]>]?: string | null };
-} & { [Key in keyof typeof tokenOfFontKey]?: string | null } & {
+} & {
+  fontFamily?: string | null;
+  fontFamilyMonospace?: string | null;
   /** `fontFamily` defaults to the same stack as the page's, and does not follow a theme's `fontFamily`. */
   headings?: { fontFamily?: string | null };
   primaryColor?: Exclude<Palette, typeof primaryName>;
@@ -68,6 +77,10 @@ function isWritable(text: string): boolean {
   );
 }
 
+function isWritableValue(value: unknown): value is string {
+  return typeof value === "string" && isWritable(value);
+}
+
 function isThemeKey(key: string): key is ThemeKey {
   return Object.hasOwn(scaleOfThemeKey, key);
 }
@@ -87,14 +100,10 @@ function primaryDeclarationsOf(primaryColor: unknown): string[] {
 }
 
 function fontDeclarationsOf(theme: SolixTheme): string[] {
-  const given = [
-    [tokenOfFontKey.fontFamily, theme.fontFamily],
-    [tokenOfFontKey.fontFamilyMonospace, theme.fontFamilyMonospace],
-    [headingsFontToken, theme.headings?.fontFamily],
-  ] as const;
-  return given.flatMap(([token, value]) =>
-    typeof value === "string" && isWritable(value) ? [`${token}:${value};`] : [],
-  );
+  return themeFonts.flatMap(({ token, of }) => {
+    const value = of(theme);
+    return isWritableValue(value) ? [`${token}:${value};`] : [];
+  });
 }
 
 function scaleDeclarationsOf(theme: SolixTheme): string[] {
@@ -102,9 +111,7 @@ function scaleDeclarationsOf(theme: SolixTheme): string[] {
     if (!isThemeKey(key) || typeof sizes !== "object" || sizes === null) return [];
     return Object.entries(sizes).flatMap(([size, value]) => {
       const token = tokenOf(scaleOfThemeKey[key], size);
-      return token !== undefined && typeof value === "string" && isWritable(value)
-        ? [`${token}:${value};`]
-        : [];
+      return token !== undefined && isWritableValue(value) ? [`${token}:${value};`] : [];
     });
   });
 }
@@ -117,9 +124,7 @@ export function themeStyleSheet(theme: SolixTheme, selector: string): string | u
     ],
     [
       (block) => `@layer ${componentLayer}{${selector}${block}}`,
-      typeof theme.fontFamily === "string" && isWritable(theme.fontFamily)
-        ? [`${pageFontFamily};`]
-        : [],
+      isWritableValue(theme.fontFamily) ? [`${pageFontFamily};`] : [],
     ],
     [
       (block) => `@scope (${selector}){:where(:scope,[${colorSchemeAttribute}])${block}}`,

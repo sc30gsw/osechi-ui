@@ -387,8 +387,7 @@ test("every public token is named --solix-*, is used by a component or the scale
     );
     const used = [
       ...usedByStyleProps,
-      ...Object.values(themeModule.tokenOfFontKey),
-      themeModule.headingsFontToken,
+      ...themeModule.themeFonts.map(({ token }) => token),
       ...components
         .filter(({ file }) => file.startsWith(source))
         .flatMap(({ file }) =>

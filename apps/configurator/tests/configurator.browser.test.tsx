@@ -118,17 +118,28 @@ test(
   everyComponentTimeout,
 );
 
-test("a scale's slider says the step it is on, not its position, and moves the code to that step", async () => {
+test("a scale's slider says the step it is on, not its position, moves the code to that step, and shows its free field only on its custom step", async () => {
   const host = mount("Button");
   const slider = page.elementLocator(host).getByRole("slider", { name: "size", exact: true });
 
   expect(slider.element().getAttribute("aria-valuetext")).toBe("default");
   await userEvent.click(slider);
   slider.element().focus();
+  const freeField = () =>
+    page
+      .elementLocator(host)
+      .getByRole("textbox", { name: `size ${customSuffix}`, exact: true })
+      .elements();
+  expect(freeField()).toEqual([]);
   await userEvent.keyboard("{End}");
+  flush();
+  expect(slider.element().getAttribute("aria-valuetext")).toBe(customColor);
+  expect(freeField()).toHaveLength(1);
+  await userEvent.keyboard("{ArrowLeft}");
   flush();
 
   expect(slider.element().getAttribute("aria-valuetext")).toBe("xl");
+  expect(freeField()).toEqual([]);
   expect(code(host)).toContain('size="xl"');
   await userEvent.keyboard("{Home}");
   flush();
@@ -233,7 +244,7 @@ test("by the keyboard alone, Space flips a switch, arrows move a closed union's 
 
   const size = within.getByRole("slider", { name: "size", exact: true });
   (size.element() as HTMLElement).focus();
-  await userEvent.keyboard("{End}");
+  await userEvent.keyboard("{End}{ArrowLeft}");
   flush();
   expect(code(host)).toContain('size="xl"');
   const tall = button()?.getBoundingClientRect().height ?? 0;

@@ -22,7 +22,7 @@ export const unsetLabel = "default";
 export const customSuffix = "custom value";
 /** The name of the shade select beside the swatches. */
 export const shadeSuffix = "shade";
-/** The name of the radio that keeps a colour the swatches do not offer. */
+/** The choice, among swatches or a slider's steps, that takes a value they do not offer. */
 export const customColor = "custom";
 
 const controlSize = "1.5rem";
@@ -169,16 +169,20 @@ function FreeField(props: ControlProps & { readonly free: Open; readonly shows: 
 }
 
 function ScaleControl(props: KindProps<"scale">) {
-  const unset = () => canBeUnset(props.spec);
-  const steps = (): readonly (string | undefined)[] =>
-    unset() ? [undefined, ...props.kind.steps] : props.kind.steps;
+  const custom = () =>
+    props.value !== undefined && !props.kind.steps.includes(props.value as string);
+  const [customChosen, setCustomChosen] = createSignal(() => custom());
+  const steps = (): readonly (string | undefined)[] => [
+    ...(canBeUnset(props.spec) ? [undefined] : []),
+    ...props.kind.steps,
+    ...(props.kind.free === false ? [] : [customColor]),
+  ];
   const position = () => {
+    if (customChosen()) return steps().length - 1;
     const at = steps().indexOf(current(props) as string);
     return at < 0 ? 0 : at;
   };
-  const isStep = () =>
-    props.value === undefined || props.kind.steps.includes(props.value as string);
-  const step = () => (isStep() ? (steps()[position()] ?? unsetLabel) : customSuffix);
+  const step = () => steps()[position()] ?? unsetLabel;
   return (
     <Stack gap={4}>
       <Group gap="xs" justify="space-between" wrap="nowrap">
@@ -196,12 +200,15 @@ function ScaleControl(props: KindProps<"scale">) {
         value={String(position())}
         aria-valuetext={step()}
         style={{ width: "100%", height: controlSize, margin: 0 }}
-        onInput={(event) =>
-          props.onChange(props.spec.name, steps()[Number(event.currentTarget.value)])
-        }
+        onInput={(event) => {
+          const chosen = steps()[Number(event.currentTarget.value)];
+          const isCustom = props.kind.free !== false && chosen === customColor;
+          setCustomChosen(isCustom);
+          if (!isCustom) props.onChange(props.spec.name, chosen);
+        }}
       />
-      <Show when={props.kind.free !== false}>
-        <FreeField {...props} free={props.kind.free} shows={!isStep()} />
+      <Show when={props.kind.free !== false && customChosen()}>
+        <FreeField {...props} free={props.kind.free} shows={custom()} />
       </Show>
     </Stack>
   );

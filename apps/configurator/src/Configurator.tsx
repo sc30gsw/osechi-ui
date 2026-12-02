@@ -122,6 +122,9 @@ export function Configurator(props: ConfiguratorProps) {
               />
             </Box>
           </Show>
+          <Box bd="0 solid var(--solix-color-border)" style={{ "border-top-width": "1px" }}>
+            <CodeView tokens={tokens()} changed={changed()} onReset={props.onReset} />
+          </Box>
         </Stack>
         <Box
           component="section"
@@ -151,9 +154,6 @@ export function Configurator(props: ConfiguratorProps) {
           </Stack>
         </Box>
       </Flex>
-      <Box bd="0 solid var(--solix-color-border)" style={{ "border-top-width": "1px" }}>
-        <CodeView tokens={tokens()} changed={changed()} onReset={props.onReset} />
-      </Box>
     </Box>
   );
 }

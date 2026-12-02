@@ -1,6 +1,11 @@
 import { Box, Stack } from "@solix/core";
 import { argTypesOf } from "virtual:story-controls";
-import { everyValueOf } from "#/every-value.tsx";
+import {
+  everyBreakpointValueAt,
+  everyValueOf,
+  keywordGroupsOfAnInheritedProperty,
+  keywordGroupsOfAPropertyNotInherited,
+} from "#/every-value.tsx";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 
 const meta = {
@@ -203,14 +208,86 @@ export const ConsumerStyling: Story = {
   ),
 };
 
-export const EveryTextAlign: Story = everyValueOf(meta, "ta");
+export const EveryTextAlign: Story = everyValueOf(meta, "ta", {
+  within: { "text-align": "center" },
+  alike: [
+    ...keywordGroupsOfAnInheritedProperty("center"),
+    {
+      values: ["center", "-webkit-match-parent", "match-parent"],
+      because: { kind: "design", reason: "-webkit-match-parent is match-parent in every engine" },
+    },
+    {
+      values: ["center", "-khtml-center", "-khtml-left", "-khtml-right"],
+      because: { kind: "design", reason: "no engine reads a -khtml- value, so the parent's stays" },
+    },
+    {
+      values: ["center", "-moz-center", "-moz-left", "-moz-right"],
+      because: {
+        kind: "engine",
+        engines: ["chromium", "webkit"],
+        reason: "a -moz- value is not read, so the parent's stays",
+      },
+    },
+    ...(["center", "left", "right"] as const).map((side) => ({
+      values: [`-moz-${side}`, `-webkit-${side}`] as const,
+      because: {
+        kind: "engine",
+        engines: ["firefox"],
+        reason: "each -moz- value is read as its -webkit- one",
+      } as const,
+    })),
+  ],
+});
 
-export const EveryPosition: Story = everyValueOf(meta, "pos");
+export const EveryPosition: Story = everyValueOf(meta, "pos", {
+  within: { position: "relative" },
+  alike: [
+    ...keywordGroupsOfAPropertyNotInherited("static"),
+    {
+      values: ["static", "-webkit-sticky"],
+      because: {
+        kind: "engine",
+        engines: ["chromium", "firefox"],
+        reason: "-webkit-sticky is not read, so the position stays static",
+      },
+    },
+    {
+      values: ["sticky", "-webkit-sticky"],
+      because: { kind: "engine", engines: ["webkit"], reason: "-webkit-sticky is read as sticky" },
+    },
+  ],
+});
 
-export const EveryHiddenFrom: Story = everyValueOf(meta, "hiddenFrom");
+export const EveryHiddenFromAt672px: Story = everyBreakpointValueAt(meta, "hiddenFrom", 672);
 
-export const EveryVisibleFrom: Story = everyValueOf(meta, "visibleFrom");
+export const EveryHiddenFromAt880px: Story = everyBreakpointValueAt(meta, "hiddenFrom", 880);
 
-export const EveryLightHidden: Story = everyValueOf(meta, "lightHidden");
+export const EveryHiddenFromAt1096px: Story = everyBreakpointValueAt(meta, "hiddenFrom", 1096);
 
-export const EveryDarkHidden: Story = everyValueOf(meta, "darkHidden");
+export const EveryHiddenFromAt1304px: Story = everyBreakpointValueAt(meta, "hiddenFrom", 1304);
+
+export const EveryVisibleFromAt672px: Story = everyBreakpointValueAt(meta, "visibleFrom", 672);
+
+export const EveryVisibleFromAt880px: Story = everyBreakpointValueAt(meta, "visibleFrom", 880);
+
+export const EveryVisibleFromAt1096px: Story = everyBreakpointValueAt(meta, "visibleFrom", 1096);
+
+export const EveryVisibleFromAt1304px: Story = everyBreakpointValueAt(meta, "visibleFrom", 1304);
+
+export const EveryLightHidden: Story = everyValueOf(meta, "lightHidden", {
+  alike: [
+    {
+      values: ["true", "false"],
+      because: { kind: "scheme", scheme: "dark", reason: "lightHidden hides nothing there" },
+    },
+  ],
+});
+
+export const EveryDarkHidden: Story = everyValueOf(meta, "darkHidden", {
+  alike: [
+    {
+      values: ["true", "false"],
+      because: { kind: "scheme", scheme: "light", reason: "darkHidden hides nothing there" },
+    },
+  ],
+});

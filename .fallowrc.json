@@ -42,6 +42,9 @@
     { "package": "vinxi" },
     { "package": "vite-plugin-solid" }
   ],
-  "ignoreExports": [{ "file": "apps/storybook/story-records.ts", "exports": ["instrumented"] }],
+  "ignoreExports": [
+    { "file": "apps/storybook/story-records.ts", "exports": ["instrumented"] },
+    { "file": "apps/storybook/every-value.tsx", "exports": ["ClosedPropsOf"] }
+  ],
   "health": { "maxCrap": 0 }
 }

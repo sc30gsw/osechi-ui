@@ -44,7 +44,7 @@ node --version
 node --input-type=module -e 'const { enginesToVerify } = await import("./scripts/browser-engines.mjs"); console.log(enginesToVerify().join(" "))'
 ```
 
-Node must match `engines` in `package.json`. The second line prints the installed engines. With `CI` set and an engine missing, it throws with the install command, `vp exec playwright install --with-deps <engines>`. A drive always builds first, so the build it drives is always the checkout's own.
+Node must match `engines` in `package.json`. The second line prints the installed engines. With `CI` set and an engine missing, it throws with the install command, `vp exec playwright install --with-deps <engines>`. A drive always builds first, so the build it drives is always the checkout's own. The playground's config refuses, through `builtFromItsSources`, a `dist` of `packages/core` or `packages/primitives` built from other sources, in a development server or a build you started by hand too, and says to run `vp run -r build`.
 
 For a server you started by hand, check the URL that it printed:
 

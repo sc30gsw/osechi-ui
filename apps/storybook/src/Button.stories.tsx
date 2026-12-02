@@ -90,7 +90,14 @@ export const ColorFallsBack: Story = {
   },
 };
 
-export const EveryVariant: Story = everyValueOf(meta, "variant");
+export const EveryVariant: Story = everyValueOf(meta, "variant", {
+  alike: [
+    {
+      values: ["subtle", "transparent"],
+      because: { kind: "design", reason: "subtle differs from transparent only while hovered" },
+    },
+  ],
+});
 
 export const AsALink: Story = {
   render: () => (

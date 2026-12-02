@@ -17,12 +17,15 @@ import { colorSchemeAttribute } from "#/src/color-schemes.ts";
 import type * as CreateTheme from "#/src/create-theme.ts";
 import { libraryStyleMark } from "#/src/style-prop-table.ts";
 import { layerOrder, libraryCascadeLayer } from "#/src/layers.ts";
+import { pageFontFamily } from "#/src/page-font.ts";
 import { dist, library } from "#/tests/built-library.ts";
 import { elementsOf, valuesOf } from "#/tests/markup.ts";
 import { rulesThatStyleThePage } from "#/tests/page-rules.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 
-const { scaleOfThemeKey } = (await import(join(dist, "create-theme.js"))) as typeof CreateTheme;
+const { headingsFontToken, scaleOfThemeKey, tokenOfFontKey } = (await import(
+  join(dist, "create-theme.js")
+)) as typeof CreateTheme;
 
 const generatedRuns = 300;
 const tokens = Object.keys(tokenValues());
@@ -68,11 +71,26 @@ const value = fc.oneof(
   fc.constant(null),
   fc.constant(undefined),
 );
-const theme = fc.dictionary(
+const scaleTheme = fc.dictionary(
   fc.constantFrom(...themeKeys, "colors", "other"),
   fc.dictionary(fc.constantFrom(...sizes), value, { maxKeys: 4 }),
   { maxKeys: 5 },
 );
+const fontTheme = fc.record(
+  {
+    fontFamily: value,
+    fontFamilyMonospace: value,
+    headings: fc.oneof(
+      fc.record({ fontFamily: value }, { requiredKeys: [] }),
+      value,
+      fc.constant({ fontFamily: { fontFamily: "serif" } }),
+    ),
+  },
+  { requiredKeys: [] },
+);
+const theme = fc
+  .tuple(scaleTheme, fontTheme)
+  .map(([scales, fonts]): Record<string, unknown> => ({ ...scales, ...fonts }));
 const selector = fc.oneof(
   fc.constantFrom(":root", ".app", "[data-theme]", "#page > main"),
   fc.constantFrom(...refusedSelectors),
@@ -80,7 +98,7 @@ const selector = fc.oneof(
 const nonce = fc.option(fc.stringMatching(/^[A-Za-z0-9+/]{1,24}={0,2}$/), { nil: undefined });
 
 type Drawn = {
-  theme: Record<string, Record<string, string | null | undefined>>;
+  theme: Record<string, unknown>;
   selector: string;
   nonce: string | undefined;
   withCssVariables: boolean | undefined;
@@ -90,19 +108,35 @@ function isThemeKey(key: string): key is keyof typeof scaleOfThemeKey {
   return Object.hasOwn(scaleOfThemeKey, key);
 }
 
+function isWritten(declared: unknown): declared is string {
+  return typeof declared === "string" && !refusedValues.includes(declared);
+}
+
+function fontDeclarations(given: Record<string, unknown>): string[] {
+  const headings = given.headings;
+  const written = [
+    [tokenOfFontKey.fontFamily, given.fontFamily],
+    [tokenOfFontKey.fontFamilyMonospace, given.fontFamilyMonospace],
+    [
+      headingsFontToken,
+      typeof headings === "object" && headings !== null && "fontFamily" in headings
+        ? headings.fontFamily
+        : undefined,
+    ],
+  ].flatMap(([token, declared]) => (isWritten(declared) ? [`${String(token)}:${declared}`] : []));
+  return isWritten(given.fontFamily) ? [...written, pageFontFamily] : written;
+}
+
 function expectedDeclarations({ theme: given }: Pick<Drawn, "theme">): string[] {
-  return Object.entries(given).flatMap(([key, written]) =>
-    isThemeKey(key)
+  const scales = Object.entries(given).flatMap(([key, written]) =>
+    isThemeKey(key) && typeof written === "object" && written !== null
       ? Object.entries(written).flatMap(([size, declared]) => {
           const token = `--solix-${scaleOfThemeKey[key]}-${size}`;
-          return typeof declared === "string" &&
-            !refusedValues.includes(declared) &&
-            tokens.includes(token)
-            ? [`${token}:${declared}`]
-            : [];
+          return isWritten(declared) && tokens.includes(token) ? [`${token}:${declared}`] : [];
         })
       : [],
   );
+  return [...scales, ...fontDeclarations(given)];
 }
 
 function render(drawn: Drawn): string {

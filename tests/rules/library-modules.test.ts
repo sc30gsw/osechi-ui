@@ -3,7 +3,7 @@ import { basename, dirname, join, relative } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { VARIABLES_MODULE } from "#/packages/core/build-pipeline.mjs";
 import { stylePropKeys, stylePropTable } from "#/packages/core/src/style-prop-table.ts";
-import { scaleOfThemeKey, variableRows } from "#/packages/core/tests/built-library.ts";
+import { scaleOfThemeKey, themeModule, variableRows } from "#/packages/core/tests/built-library.ts";
 import { loads } from "#/scripts/runtime-dependencies.ts";
 import { fileNamedBy } from "#/scripts/subpath.ts";
 import { tokenValues } from "#/scripts/tokens.ts";
@@ -387,6 +387,8 @@ test("every public token is named --solix-*, is used by a component or the scale
     );
     const used = [
       ...usedByStyleProps,
+      ...Object.values(themeModule.tokenOfFontKey),
+      themeModule.headingsFontToken,
       ...components
         .filter(({ file }) => file.startsWith(source))
         .flatMap(({ file }) =>

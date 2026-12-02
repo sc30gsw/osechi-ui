@@ -1,5 +1,6 @@
 import type postcss from "postcss";
 import selectorParser from "postcss-selector-parser";
+import { pageFontFamily } from "#/src/page-font.ts";
 
 type Described = { text: string; namesAnElementType: boolean; requiresAClass: boolean };
 
@@ -47,7 +48,8 @@ function declaresMoreThanAnUnclassedElementMayTake(node: postcss.ChildNode): boo
   return (
     node.type === "decl" &&
     !node.prop.startsWith(customPropertyPrefix) &&
-    node.prop.toLowerCase() !== colorSchemeProperty
+    node.prop.toLowerCase() !== colorSchemeProperty &&
+    `${node.prop.toLowerCase()}:${node.value}` !== pageFontFamily
   );
 }
 
@@ -88,7 +90,7 @@ export function rulesThatStyleThePage(stylesheet: postcss.Root): string[] {
       }
       if (!selector.requiresAClass && more.length > 0) {
         problems.push(
-          `${selector.text}: it requires no class and declares ${more.map(String).join("; ")}. Without a class, declare only custom properties and ${colorSchemeProperty}, so the library sets nothing else on a page's own <html> and <body>.`,
+          `${selector.text}: it requires no class and declares ${more.map(String).join("; ")}. Without a class, declare only custom properties, ${colorSchemeProperty} and ${pageFontFamily}, so the library sets nothing else on a page's own <html> and <body>.`,
         );
       }
     }

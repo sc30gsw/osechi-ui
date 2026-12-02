@@ -42,6 +42,7 @@ const styles = stylex.create({
       ":disabled": "not-allowed",
     },
     display: "inline-flex",
+    fontFamily: "inherit",
     fontSize: tokens["--solix-font-size-md"],
     gap: tokens["--solix-spacing-xs"],
     lineHeight: tokens["--solix-line-height-md"],

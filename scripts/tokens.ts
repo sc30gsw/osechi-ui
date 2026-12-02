@@ -10,6 +10,7 @@ const kindByPrefix = [
   ["--solix-radius-", "radius"],
   ["--solix-spacing-", "spacing"],
   ["--solix-shadow-", "shadow"],
+  ["--solix-font-family", "font"],
 ] as const;
 const kindOfAnyOtherToken = "length";
 

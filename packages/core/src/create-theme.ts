@@ -11,6 +11,7 @@ import { warnInTheBrowserDuringDevelopment } from "#/src/development-warning.ts"
 import { type Scale } from "#/src/style-prop-table.ts";
 import { layerOrder, libraryCascadeLayer } from "#/src/layers.ts";
 import { declarable } from "#/src/css-syntax.ts";
+import { fontFamilyToken, pageFontFamily } from "#/src/page-font.ts";
 import { type ScaleKey, tokenOf } from "#/src/style-props.ts";
 
 export const scaleOfThemeKey = {
@@ -21,11 +22,22 @@ export const scaleOfThemeKey = {
   shadows: "shadow",
 } as const satisfies Record<string, Scale>;
 
+export const tokenOfFontKey = {
+  fontFamily: fontFamilyToken,
+  fontFamilyMonospace: "--solix-font-family-monospace",
+} as const;
+
+export const headingsFontToken = "--solix-font-family-headings";
+
 type ThemeKey = keyof typeof scaleOfThemeKey;
 
 export type SolixTheme = {
   [Key in ThemeKey]?: { [Size in ScaleKey<(typeof scaleOfThemeKey)[Key]>]?: string | null };
-} & { primaryColor?: Exclude<Palette, typeof primaryName> };
+} & { [Key in keyof typeof tokenOfFontKey]?: string | null } & {
+  /** `fontFamily` defaults to the same stack as the page's, and does not follow a theme's `fontFamily`. */
+  headings?: { fontFamily?: string | null };
+  primaryColor?: Exclude<Palette, typeof primaryName>;
+};
 
 const characterThatLeavesItsPlace = /[<!\\]|\/\*/;
 
@@ -74,7 +86,22 @@ function primaryDeclarationsOf(primaryColor: unknown): string[] {
   );
 }
 
-function declarationsOf(theme: SolixTheme): string[] {
+function fontDeclarationsOf(theme: SolixTheme): string[] {
+  const given = [
+    [tokenOfFontKey.fontFamily, theme.fontFamily],
+    [tokenOfFontKey.fontFamilyMonospace, theme.fontFamilyMonospace],
+    [headingsFontToken, theme.headings?.fontFamily],
+  ] as const;
+  const written = given.flatMap(([token, value]) =>
+    typeof value === "string" && isWritable(value) ? [`${token}:${value};`] : [],
+  );
+  const setsThePageFont = written.some((declaration) =>
+    declaration.startsWith(`${fontFamilyToken}:`),
+  );
+  return setsThePageFont ? [...written, `${pageFontFamily};`] : written;
+}
+
+function scaleDeclarationsOf(theme: SolixTheme): string[] {
   return Object.entries(theme).flatMap(([key, sizes]) => {
     if (!isThemeKey(key) || typeof sizes !== "object" || sizes === null) return [];
     return Object.entries(sizes).flatMap(([size, value]) => {
@@ -88,7 +115,10 @@ function declarationsOf(theme: SolixTheme): string[] {
 
 export function themeStyleSheet(theme: SolixTheme, selector: string): string | undefined {
   const placed: [rule: (block: string) => string, declarations: string[]][] = [
-    [(block) => `${selector}${block}`, declarationsOf(theme)],
+    [
+      (block) => `${selector}${block}`,
+      [...scaleDeclarationsOf(theme), ...fontDeclarationsOf(theme)],
+    ],
     [
       (block) => `@scope (${selector}){:where(:scope,[${colorSchemeAttribute}])${block}}`,
       primaryDeclarationsOf(theme.primaryColor),

@@ -75,7 +75,7 @@ const colourTokens = Object.keys(tokens).filter((name) => tokenKind(name) === "c
 const shadowTokens = Object.keys(tokens).filter((name) => tokenKind(name) === "shadow");
 const variants = Object.entries(colorVariantTable);
 const lengthTokens = Object.keys(tokens).filter(
-  (name) => !["colour", "shadow"].includes(tokenKind(name)),
+  (name) => !["colour", "shadow", "font"].includes(tokenKind(name)),
 );
 const shadowLength = String.raw`(?:0|-?${cssNumber}rem)`;
 const oneShadow = new RegExp(`^(?:${shadowLength} ){2,4}${oklchText}$`);

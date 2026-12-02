@@ -30,4 +30,21 @@ describe("styleOf reads the element the runner's own locator finds", () => {
       expect(await styleOf(target, "display"), JSON.stringify(target)).toBe(display);
     }
   });
+
+  test("styleOf waits for a target that renders after it is asked for, and reads that target", async ({
+    hydrated,
+    styleOf,
+  }) => {
+    await hydrated.evaluate(() => {
+      setTimeout(() => {
+        const late = document.createElement("button");
+        late.textContent = "Rendered late";
+        late.style.display = "inline-grid";
+        document.body.append(late);
+      }, 500);
+      return null;
+    });
+
+    expect(await styleOf({ role: "button", name: "Rendered late" }, "display")).toBe("inline-grid");
+  });
 });

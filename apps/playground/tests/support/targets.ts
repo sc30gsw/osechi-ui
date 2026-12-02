@@ -62,6 +62,7 @@ type Evaluate = <Result extends string | number | null, Argument extends string 
 ) => Promise<Result>;
 
 type NumberedTarget = {
+  waitFor(options: { state: "attached" }): Promise<unknown>;
   getAttribute(name: string): Promise<string | null>;
 };
 
@@ -70,6 +71,7 @@ export async function styleThroughTheNumber(
   target: NumberedTarget,
   property: string,
 ): Promise<string> {
+  await target.waitFor({ state: "attached" });
   await evaluate(numberEveryElement, nodeNumber);
   try {
     const number = await target.getAttribute(nodeNumber);

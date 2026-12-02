@@ -14,7 +14,15 @@ const flagged = [
   ":root{font-family:serif}",
   ":root{font-family:var(--solix-font-family-monospace)}",
   ":root{font-family:var(--solix-font-family, serif)}",
-  "body{font-family:var(--solix-font-family)}",
+  ".a>body{font-family:var(--solix-font-family)}",
+  "[data-theme]{--solix-font-family:serif;font-family:var(--solix-font-family)}",
+  "*{font-family:var(--solix-font-family)}",
+  ":root>*{font-family:var(--solix-font-family)}",
+  ":not(.a){font-family:var(--solix-font-family)}",
+  "[dir]{font-family:var(--solix-font-family)}",
+  ".a,*{font-family:var(--solix-font-family)}",
+  ":root{font-family:var(--solix-font-family)!important}",
+  ":root{font-family:var(--solix-font-family) !important}",
   "::selection{color:red}",
   ":not(.a){margin:0}",
   ":has(.a){margin:0}",
@@ -33,7 +41,6 @@ const flagged = [
 const passed = [
   ":root{--a:1;color-scheme:light dark}",
   ":root{font-family:var(--solix-font-family)}",
-  "[data-theme]{--solix-font-family:serif;font-family:var(--solix-font-family)}",
   '[data-color-scheme="dark"]{color-scheme:dark;--a:1}',
   ".a{margin:0}",
   ".a>*{margin:0}",
@@ -52,7 +59,7 @@ function problemsOf(css: string): string[] {
 }
 
 test.each(flagged)(
-  "the page rule flags %s once: a subject that names an element type, alone or in a branch of :is() or :where(), a selector that requires no class beside more than custom properties, color-scheme and the page font, or a rule or at-rule nested in a style rule",
+  "the page rule flags %s once: a subject that names an element type, alone or in a branch of :is() or :where(), a selector that requires no class beside more than custom properties, color-scheme and, on :root alone and not important, the page font, or a rule or at-rule nested in a style rule",
   (css) => {
     expect(problemsOf(css)).toHaveLength(1);
   },

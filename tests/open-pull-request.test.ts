@@ -4,6 +4,7 @@ import { expect, test } from "vite-plus/test";
 import { sharedSkills } from "#/scripts/agent-kit.ts";
 import { modelFilePatterns } from "#/scripts/formal-verification.ts";
 import { formalSkillPrefix, skillDocuments } from "#/scripts/verification-skills.ts";
+import { failureLines } from "#/scripts/newest-releases.ts";
 import { kitSkills, outsideSkills } from "#/scripts/package-skills.ts";
 import { lineLimit } from "#/scripts/pull-request-text.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
@@ -154,7 +155,8 @@ const ownersRules = [
       "from the report of the run at the head the body names",
       "Once the pull request it builds on has merged, target `main`, and do not merge `main` into the branch for that alone",
       "main's own CI on the push of the merge is the check of the combination",
-      "Merge `main` in only when GitHub reports a conflict with it, with a merge commit made through the commit-msg hook (no `--no-verify`)",
+      "Merge `main` in only when GitHub reports a conflict with it, or when a required check's failure asks for `main`'s newer state, such as `newest-releases` failing on a pin behind once its `build(deps)` pull request has landed",
+      "a re-run of a check uses the commit of the event that started it, the pull request's old merge with `main`, so only a merge brings `main`'s fix in. Make it a merge commit through the commit-msg hook (no `--no-verify`)",
       "When committing as Claude Code, end its message with the `Claude-Session:` and `Co-Authored-By:` lines in one last paragraph",
       "correct it in every section of the body that repeats it",
     ],
@@ -173,13 +175,30 @@ const ownersRules = [
     names: [
       "before the first poll, declare its mode in that first reply",
       "a branch GitHub reports only `behind` its base needs nothing",
-      "Merge the base branch in only when GitHub reports a conflict with it: make a merge commit through the commit-msg hook (no `--no-verify`; when committing as Claude Code, end its message with the `Claude-Session:` and `Co-Authored-By:` lines in one last paragraph), resolve the conflict in it",
+      "Merge the base branch in only when GitHub reports a conflict with it, or when a required check's failure asks for the base's newer state, as `newest-releases` does once the `build(deps)` pull request it names has landed: make a merge commit through the commit-msg hook (no `--no-verify`; when committing as Claude Code, end its message with the `Claude-Session:` and `Co-Authored-By:` lines in one last paragraph), resolve any conflict in it",
       "run the text check of step 7 with `--file` before you push it, push it, and give the CI verdict on that head",
       "Never rebase.",
       "That merge adds a review round",
     ],
   },
 ];
+
+test("open-pull-request merges main into a pull request whose required newest-releases check failed on a pin behind, which is what that check's failure asks for once its build(deps) pull request lands", () => {
+  const behind = { kind: "behind", message: "playwright: 1.63.0 is behind 1.65.1." } as const;
+  const advice = failureLines([behind], {
+    GITHUB_EVENT_NAME: "pull_request",
+    GITHUB_BASE_REF: "main",
+  });
+  const parts = partsOf(read(openPullRequest));
+
+  expect(advice.at(-1)).toContain("then merge main into this branch");
+  expect(parts.get("7. Open it")).toContain(
+    "`newest-releases` failing on a pin behind once its `build(deps)` pull request has landed",
+  );
+  expect(parts.get("What this skill does not cover")).toContain(
+    "as `newest-releases` does once the `build(deps)` pull request it names has landed",
+  );
+});
 
 const rulesOfAnUpToDateBranch = [
   "merges only a branch that is up to date",

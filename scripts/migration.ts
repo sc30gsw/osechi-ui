@@ -44,6 +44,7 @@ const rows: readonly MigrationRow[] = [
     note: `${scriptsOff}. Next: its summary has no role, so a \`{ text }\` target addresses it, as \`apps/playground/tests/targets.e2e.ts\` shows`,
   },
   { source: "apps/playground/tests/layer-order.test.ts", status: "todo", note: "" },
+  { source: "apps/playground/tests/font-family.test.ts", status: "todo", note: scriptsOff },
   { source: "apps/playground/tests/layout.test.ts", status: "todo", note: scriptsOff },
   {
     source: "apps/playground/tests/modal-protocol.test.ts",

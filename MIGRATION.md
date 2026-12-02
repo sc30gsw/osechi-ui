@@ -23,6 +23,7 @@ A ported test leaves the old runner in the same change. The repository allows no
 | apps/playground/tests/dev-diagnostics.test.ts | all | todo | - | - | Serves the development build with `vp dev`, so it needs a target of its own |
 | apps/playground/tests/dev-server.test.ts | all | stays | - | - | Vitest runs it without driving Playwright itself, so it stays outside the migration |
 | apps/playground/tests/disclosure.test.ts | all | todo | - | - | Opens a page with scripts off in some cases, which `web()` cannot; those cases stay. Next: its summary has no role, so a `{ text }` target addresses it, as `apps/playground/tests/targets.e2e.ts` shows |
+| apps/playground/tests/font-family.test.ts | all | todo | - | - | Opens a page with scripts off in some cases, which `web()` cannot; those cases stay |
 | apps/playground/tests/keyboard-table.test.ts | all | stays | - | - | Vitest runs it without driving Playwright itself, so it stays outside the migration |
 | apps/playground/tests/layer-order.test.ts | all | todo | - | - | - |
 | apps/playground/tests/layout.test.ts | all | todo | - | - | Opens a page with scripts off in some cases, which `web()` cannot; those cases stay |
@@ -48,7 +49,7 @@ A ported test leaves the old runner in the same change. The repository allows no
 | apps/storybook/tests/storybook-interface.test.ts | all | todo | - | - | Serves another app, so it needs an e2e config of its own |
 | apps/stylex-consumer/tests/stylex-consumer.test.ts | all | todo | - | - | Serves another app, so it needs an e2e config of its own |
 
-33 rows: 1 ported, 14 stays, 18 todo.
+34 rows: 1 ported, 14 stays, 19 todo.
 
 ## Shared helpers
 

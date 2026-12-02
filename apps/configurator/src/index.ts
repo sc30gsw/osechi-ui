@@ -18,7 +18,7 @@ export {
   attributeTokens,
   codeOf,
   demoName,
-  libraryModule,
+  libraryPackage,
   lineWidth,
   printElement,
   sceneTokens,

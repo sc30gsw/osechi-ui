@@ -30,7 +30,7 @@
     "apps/storybook/story-records-command.ts",
     "apps/storybook/tests/support/story-reporter.ts"
   ],
-  "ignoreFindings": ["tests/fixtures/tarball-consumer/**"],
+  "ignoreFindings": ["tests/fixtures/tarball-consumer/**", "apps/configurator/scenes/**"],
   "ignoreUnresolvedImports": ["#/tests/fixtures/primitive-rules/*/tests/support/*"],
   "ignoreDependencyOverrides": [
     { "package": "@solidjs/start" },

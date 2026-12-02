@@ -5,7 +5,7 @@ import { isValue } from "#/src/element.ts";
 import { canBeUnset, kindOf } from "#/src/kind-of.ts";
 import type { ControlKind, Literal, Open, PropSpec, Value } from "#/src/spec.ts";
 
-export type ControlProps = {
+type ControlProps = {
   readonly spec: PropSpec;
   readonly value: unknown;
   readonly onChange: (name: string, value: Value | undefined) => void;

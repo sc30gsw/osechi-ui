@@ -1,6 +1,6 @@
 import type { ConfiguratorInput, Element, PlainData, Token, TokenKind, Value } from "#/src/spec.ts";
 
-export const libraryModule = "@solix/core";
+export const libraryPackage = "@solix/core";
 export const demoName = "Demo";
 /** Past this many characters of attributes, the code puts one attribute on each line. */
 export const lineWidth = 60;
@@ -167,7 +167,7 @@ export function importTokens(name: string): Token[] {
     space,
     token("keyword", "from"),
     space,
-    ...stringTokens(libraryModule),
+    ...stringTokens(libraryPackage),
     punctuation(";"),
     token("text", "\n"),
   ];

@@ -27,7 +27,7 @@ export function openEveryGroup(host: HTMLElement): void {
   for (const group of host.querySelectorAll("details")) group.open = true;
 }
 
-export type Control = { readonly role: string; readonly name: string; readonly element: Element };
+type Control = { readonly role: string; readonly name: string; readonly element: Element };
 
 function roleOf(element: Element): string {
   if (element instanceof HTMLFieldSetElement) return "group";

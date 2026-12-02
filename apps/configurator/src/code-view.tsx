@@ -19,7 +19,7 @@ export const copiedLabel = "Copied";
 export const copyFailedLabel = "Copy failed";
 export const resetLabel = "Reset";
 
-export type CodeViewProps = {
+type CodeViewProps = {
   readonly tokens: readonly Token[];
   readonly changed: number;
   readonly onReset: () => void;

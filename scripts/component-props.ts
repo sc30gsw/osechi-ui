@@ -31,13 +31,12 @@ export type {
   Control,
   MemberKind,
   NoOp,
-  Open,
   Option,
   Substitute,
 } from "#/scripts/syntax.ts";
 
 /** The palettes and shades a prop typed as the library's colour takes, in the library's order. */
-export type ColorFacts = {
+type ColorFacts = {
   readonly palettes: readonly string[];
   readonly shades: readonly string[];
 };

@@ -5,7 +5,7 @@ import { repositoryRoot } from "#/scripts/repository.ts";
 import { descendants, parseText, ts } from "#/scripts/syntax.ts";
 
 /** The text of a scene on either side of where it spreads its props, split into tokens. */
-export type SceneText = { readonly before: readonly Token[]; readonly after: readonly Token[] };
+type SceneText = { readonly before: readonly Token[]; readonly after: readonly Token[] };
 
 export const sceneDirectory = join(repositoryRoot, "apps/configurator/scenes");
 const scenePattern = "*.tsx";
@@ -34,41 +34,59 @@ const word = /[A-Za-z_$][\w$]*/y;
 const whitespace = /\s+/y;
 
 type Span = { readonly kind: TokenKind; readonly end: number };
+type Marked = { readonly node: ts.Node; readonly kind: TokenKind };
+
+const keywordLiterals = new Set([
+  ts.SyntaxKind.TrueKeyword,
+  ts.SyntaxKind.FalseKeyword,
+  ts.SyntaxKind.NullKeyword,
+]);
+const tagHolders = new Set([
+  ts.SyntaxKind.JsxOpeningElement,
+  ts.SyntaxKind.JsxSelfClosingElement,
+  ts.SyntaxKind.JsxClosingElement,
+]);
+
+function literalKind(node: ts.Node): TokenKind | undefined {
+  if (ts.isStringLiteral(node)) return "string";
+  if (ts.isNumericLiteral(node)) return "number";
+  return keywordLiterals.has(node.kind) ? "keyword" : undefined;
+}
+
+function markedOf(node: ts.Node): Marked | undefined {
+  if (ts.isJsxAttribute(node)) return { node: node.name, kind: "attribute" };
+  if (tagHolders.has(node.kind) && "tagName" in node) {
+    return { node: node.tagName as ts.Node, kind: "tag" };
+  }
+  const kind = literalKind(node);
+  return kind === undefined ? undefined : { node, kind };
+}
+
+function jsxTextSpan(node: ts.Node): [number, Span] | undefined {
+  if (!ts.isJsxText(node)) return undefined;
+  const words = node.text.trim();
+  if (words.length === 0) return undefined;
+  const at = node.getEnd() - node.text.length + node.text.indexOf(words);
+  return [at, { kind: "text", end: at + words.length }];
+}
 
 /** Where the TypeScript parser finds an attribute, a tag, a string, a number, a keyword literal or JSX text. */
-export function spansOf(text: string): Map<number, Span> {
+function spansOf(text: string): Map<number, Span> {
   const source = parseText(text, ".tsx");
   const spans = new Map<number, Span>();
-  const mark = (node: ts.Node, kind: TokenKind) =>
-    spans.set(node.getStart(source), { kind, end: node.getEnd() });
   for (const node of descendants(source)) {
-    if (ts.isJsxAttribute(node)) mark(node.name, "attribute");
-    if (
-      ts.isJsxOpeningElement(node) ||
-      ts.isJsxSelfClosingElement(node) ||
-      node.kind === ts.SyntaxKind.JsxClosingElement
-    ) {
-      if ("tagName" in node) mark(node.tagName as ts.Node, "tag");
+    const marked = markedOf(node);
+    if (marked !== undefined) {
+      spans.set(marked.node.getStart(source), { kind: marked.kind, end: marked.node.getEnd() });
     }
-    if (ts.isStringLiteral(node)) mark(node, "string");
-    if (ts.isNumericLiteral(node)) mark(node, "number");
-    if (
-      node.kind === ts.SyntaxKind.TrueKeyword ||
-      node.kind === ts.SyntaxKind.FalseKeyword ||
-      node.kind === ts.SyntaxKind.NullKeyword
-    ) {
-      mark(node, "keyword");
-    }
-    if (ts.isJsxText(node) && node.text.trim().length > 0) {
-      const at = node.getEnd() - node.text.length + node.text.indexOf(node.text.trim());
-      spans.set(at, { kind: "text", end: at + node.text.trim().length });
-    }
+    const words = jsxTextSpan(node);
+    if (words !== undefined) spans.set(...words);
   }
   return spans;
 }
 
 /** The text split into tokens of the kinds the parser gives, the rest as words and punctuation. */
-export function tokensOf(text: string): Token[] {
+function tokensOf(text: string): Token[] {
   const spans = spansOf(text);
   const tokens: Token[] = [];
   let at = 0;

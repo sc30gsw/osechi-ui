@@ -14,7 +14,7 @@ import type { ComponentMeta } from "#/story-meta.ts";
 type ConfiguredMeta = Pick<ComponentMeta<unknown>, "component" | "args">;
 
 /** What the configurator of a stories file's component is given: its specs, scene and meta's args. */
-export function configuratorInputOf(meta: ConfiguredMeta): ConfiguratorInput {
+function configuratorInputOf(meta: ConfiguredMeta): ConfiguratorInput {
   const name = exportNameOf(meta.component);
   const render = sceneRenders[name];
   const text = sceneOf(meta.component);

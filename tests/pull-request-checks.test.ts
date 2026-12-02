@@ -778,7 +778,8 @@ test("the pull request workflow runs the fixes check on every open, edit, push a
       readFileSync(join(repositoryRoot, file), "utf8").includes(textCheck),
     ),
   ).toEqual([]);
-  expect(readFileSync(join(repositoryRoot, openPullRequestSkill), "utf8")).toContain(
-    `node ${textCheck} --file <file> --base <base branch>`,
-  );
+  const skill = readFileSync(join(repositoryRoot, openPullRequestSkill), "utf8");
+  expect(skill).toContain(`node ${textCheck} --file <file> --base <base branch>`);
+  expect(skill).toContain("This local run is the only text check: no CI job runs it");
+  expect(skill).not.toContain("as CI will check the opened pull request");
 });

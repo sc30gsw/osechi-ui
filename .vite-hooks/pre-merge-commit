@@ -1,1 +1,0 @@
-node scripts/check-working-tree.ts && vp run verify

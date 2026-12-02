@@ -32,7 +32,7 @@ import {
 
 const url = inject("playgroundUrl");
 const { overview, billing, members, security } = tabNames.account;
-const { two } = tabNames.manual;
+const { one, two } = tabNames.manual;
 const { notes, files } = tabNames.optional;
 const { inbox, drafts, locked } = tabNames.controlled;
 const { kept, asked, styled, classed } = tabNames.held;
@@ -274,6 +274,34 @@ inEveryEngine((browser) => {
       await page.keyboard.press("Tab");
 
       expect(await stateOf(page, manual)).toMatchObject({ focused: two });
+    });
+
+    test("in a list whose arrows only move focus, the tab an arrow focuses holds the tab stop, Shift+Tab from it leaves the list, and Tab comes back at the selected tab", async () => {
+      const { page } = onPage;
+      await tabNamed(page, manual, one).click();
+      await page.keyboard.press("ArrowDown");
+
+      await expect
+        .poll(() => stateOf(page, manual))
+        .toMatchObject({
+          selected: one,
+          focused: two,
+          tabStops: [two],
+        });
+
+      await page.keyboard.press("Shift+Tab");
+
+      await expect
+        .poll(() => stateOf(page, manual))
+        .toMatchObject({
+          selected: one,
+          focused: null,
+          tabStops: [one],
+        });
+
+      await page.keyboard.press("Tab");
+
+      expect(await stateOf(page, manual)).toMatchObject({ selected: one, focused: one });
     });
 
     test("Shift+Tab leaves a tab list from the selected tab that a click focused, whether or not it had focus before the click, Tab comes back to that tab and shows the focus ring in the primary colour, and the click shows no focus ring", async () => {

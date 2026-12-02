@@ -95,5 +95,5 @@ export function afterKey(list: RovingList, state: Selection, key: Key): Selectio
 }
 
 export function tabStopOf(list: RovingList, state: Selection): number {
-  return state.selected ?? firstEnabled(list);
+  return state.focused ?? state.selected ?? firstEnabled(list);
 }

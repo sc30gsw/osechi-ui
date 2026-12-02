@@ -1,6 +1,8 @@
 export {
   afterClick,
   afterKey,
+  isAcross,
+  isPress,
   type Key,
   keys,
   type RovingList,

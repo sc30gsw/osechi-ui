@@ -10,6 +10,7 @@ import {
   indexIn,
   indexOrNoneIn,
   initialStateWhere,
+  type Key,
   keys,
   named,
   parseAction,
@@ -24,6 +25,9 @@ import {
 } from "#/tests/support/formal.ts";
 import {
   clickTab,
+  keyDefaultDisagreement,
+  type NamedRovingList,
+  pressKey,
   type ControlledSetup,
   controlled,
   controlledSetupOf,
@@ -44,7 +48,8 @@ const controlledTabsModel = "formal/tabs/controlled-tabs.model.ts";
 const appHearsTheRequest = "appHearsTheRequest";
 
 type Seen = { selected: number | null; focused: number | null };
-type Asked = { value: number | null; focused: number | null };
+type Asked = { value: number | null; focused: number | null; stop: number | null };
+type StopRule = { stop: (selection: Seen) => number | null; says: string };
 
 const rovingGraph = await checkedGraph(rovingListModel);
 const controlledGraph = await checkedGraph(controlledTabsModel);
@@ -55,7 +60,7 @@ function tabIn(parameters: readonly TlaValue[]): number {
   return index;
 }
 
-function keyIn(parameters: readonly TlaValue[]): string {
+function keyIn(parameters: readonly TlaValue[]): Key {
   const [key] = parameters;
   const found = keys.find((each) => each === key);
   if (found === undefined) throw new Error(`${JSON.stringify(parameters)} names no key.`);
@@ -68,11 +73,18 @@ async function selectionOn(page: Page, list: string, names: string[]): Promise<S
   return { selected: indexIn(names, selected), focused: indexIn(names, focused) };
 }
 
+async function stopOn(page: Page, list: string, names: string[]): Promise<number | null> {
+  const { lists } = await snapshotOf(page, list);
+  const { tabStops } = stateFrom(lists, list, names);
+  const [only] = tabStops;
+  return tabStops.length === 1 && only !== undefined ? indexIn(names, only) : null;
+}
+
 async function listAgrees(
   page: Page,
   list: string,
   names: string[],
-  roving: RovingList,
+  rule: StopRule,
   shown: Partial<Seen>,
 ) {
   const expected = Object.fromEntries(
@@ -96,14 +108,25 @@ async function listAgrees(
   expect(reading.shown, "the panel shown is the selected tab's").toEqual(
     reading.selected === null ? [] : [panelOf(reading.selected)],
   );
-  expect(
-    reading.tabStops,
-    "the one tab stop is the selected tab, else the first enabled one",
-  ).toEqual([named(names, tabStopOf(roving, selection))]);
+  expect(reading.tabStops, rule.says).toEqual([named(names, rule.stop(selection))]);
   expect(
     reading.active,
     "the tabs that carry data-active are the ones whose aria-selected is true",
   ).toEqual(reading.ariaSelected);
+}
+
+function rovingStop(roving: RovingList): StopRule {
+  return {
+    stop: (selection) => tabStopOf(roving, selection),
+    says: "the one tab stop is the focused tab, else the selected tab, else the first enabled one",
+  };
+}
+
+function controlledStop(shown: Partial<Asked>): StopRule {
+  return {
+    stop: () => shown.stop ?? null,
+    says: "the one tab stop is where the model keeps it: the tab a key or a taken request focused, else the app's value, else the first tab",
+  };
 }
 
 const open = (page: Page) => opened(page, url, "hydrated");
@@ -113,7 +136,12 @@ function clickIn(list: string, names: string[]) {
   return (page: Page, parameters: TlaValue[]) => clickTab(page, list, names[tabIn(parameters)]);
 }
 
-const press = (page: Page, parameters: TlaValue[]) => page.keyboard.press(keyIn(parameters));
+function pressIn(list: NamedRovingList) {
+  return async (page: Page, parameters: TlaValue[]) => {
+    const key = keyIn(parameters);
+    expect(keyDefaultDisagreement(list, key, await pressKey(page, key))).toBeUndefined();
+  };
+}
 
 function keyLabels(focused: number | null): string[] {
   return focused === null ? [] : keys.map((key) => actionLabel("press", [key]));
@@ -151,7 +179,7 @@ function rovingReplay(setup: TabsSetup): GraphReplay<Seen> {
       click: clickIn(setup.list, names),
       clickDisabled: (page, parameters) =>
         tabNamed(page, setup.list, names[tabIn(parameters)]).click({ force: true }),
-      press,
+      press: pressIn({ name: setup.list, names, list: roving }),
     },
     alsoFrom: ({ focused }) => [
       ...setup.tabs.map(({ disabled }, index) =>
@@ -163,7 +191,7 @@ function rovingReplay(setup: TabsSetup): GraphReplay<Seen> {
       parseAction(label).action === "clickDisabled" ? { selected: to.selected } : to,
     reset: open,
     read: (page) => selectionOn(page, setup.list, names),
-    agrees: (page, shown) => listAgrees(page, setup.list, names, roving, shown),
+    agrees: (page, shown) => listAgrees(page, setup.list, names, rovingStop(roving), shown),
     count: noCount,
     countedPerInternalStep: 0,
     told: ({ selected, focused }) =>
@@ -202,35 +230,37 @@ function controlledReplay(setup: ControlledSetup, app: AppReading): GraphReplay<
       (vars) => ({
         value: indexOrNoneIn(vars.value, setup.list),
         focused: indexOrNoneIn(vars.focused, setup.list),
+        stop: indexOrNoneIn(vars.stop, setup.list),
       }),
       [appHearsTheRequest],
     ),
     actions: {
       click: clickIn(setup.list, names),
-      press,
+      press: pressIn({ name: setup.list, names, list: roving }),
       appSelectsNone: (page) => page.getByRole("button", { name: "Select none" }).click(),
     },
     alsoFrom: ({ focused }) => [
       ...names.map((_, index) => actionLabel("click", [index])),
       ...keyLabels(focused),
     ],
-    shown: (label, to) => (label === refusedClick ? { value: to.value } : to),
+    shown: (label, to) => (label === refusedClick ? { value: to.value, stop: to.stop } : to),
     reset: open,
     read: async (page) => ({
       value: await app.value(page, names),
       focused: (await selectionOn(page, setup.list, names)).focused,
+      stop: await stopOn(page, setup.list, names),
     }),
     agrees: async (page, shown) => {
       await expect.poll(() => app.value(page, names)).toBe(shown.value);
-      await listAgrees(page, setup.list, names, roving, {
+      await listAgrees(page, setup.list, names, controlledStop(shown), {
         selected: shown.value,
         ...(shown.focused === undefined ? {} : { focused: shown.focused }),
       });
     },
     count: app.count,
     countedPerInternalStep: app.countedPerInternalStep,
-    told: ({ value, focused }) =>
-      `with the app's value ${named(names, value ?? null) ?? "none"} and ${focusTold(names, focused)}`,
+    told: ({ value, focused, stop }) =>
+      `with the app's value ${named(names, value ?? null) ?? "none"}, ${focusTold(names, focused)}${stop === undefined ? "" : ` and the tab stop on ${named(names, stop) ?? "no tab"}`}`,
     toldAct: toldAct(names),
   };
 }

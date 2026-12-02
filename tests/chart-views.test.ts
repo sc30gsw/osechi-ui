@@ -147,3 +147,19 @@ test("a view that reads a key out of the action label tells the whole label and 
   expect(steps.some(({ label }) => cutAtFirstQuote(label) !== label)).toBe(true);
   expect(labelDisagreements(readsTheKey, steps)).not.toEqual([]);
 }, 60_000);
+
+const statechartColors = ["blue", "orange", "purple", "yellow", "teal", "tan", "pink"];
+
+test.each(chartModels)(
+  "the view of %s colours each group it has with a colour the statechart plugin draws",
+  async (model) => {
+    const view: { colors?: Readonly<Record<string, string>> } = await import(
+      pathToFileURL(join(repositoryRoot, besideModel(model, ".view.ts"))).href
+    );
+    const refused = Object.entries(view.colors ?? {}).filter(
+      ([, color]) => !statechartColors.includes(color),
+    );
+
+    expect(refused).toEqual([]);
+  },
+);

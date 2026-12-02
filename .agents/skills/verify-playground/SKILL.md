@@ -53,7 +53,7 @@ node --version
 node --input-type=module -e 'const { enginesToVerify } = await import("./scripts/browser-engines.mjs"); console.log(enginesToVerify().join(" "))'
 ```
 
-Node must match `engines` in `package.json`. The second line prints the installed engines. With `CI` set and an engine missing, it throws with the install command, `vp exec playwright install --with-deps <engines>`. A drive always builds first, so the build it drives is always the checkout's own.
+Node must match `engines` in `package.json`. The second line prints the installed engines. With `CI` set and an engine missing, it throws with the install command, `vp exec playwright install --with-deps <engines>`. A drive always builds first, so the build it drives is always the checkout's own. The playground's config refuses, through `builtFromItsSources`, a `dist` of `packages/core` or `packages/primitives` built from other sources, in a development server or a build you started by hand too, and says to run `vp run -r build`.
 
 For e2e, `vp run e2e list apps/playground/tests/text-input.e2e.ts` loads the config and starts nothing. It must exit 0 and list each test once on each target. `vp run e2e doctor` checks the config and the engines without starting a server, and reports that no model is configured, which the e2e suite intends.
 

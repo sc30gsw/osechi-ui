@@ -33,7 +33,7 @@ node --version
 node --input-type=module -e 'const { enginesToVerify } = await import("./scripts/browser-engines.mjs"); console.log(enginesToVerify().join(" "))'
 ```
 
-Node must match `engines` in `package.json`. The second line prints the installed engines. With `CI` set and an engine missing, it throws with the install command. For a development server you started by hand, run `curl -sS -o /dev/null -w "%{http_code}\n" "$URL"` on the URL it printed, which must print `200`. A run of the stories projects alone builds nothing, so trust no build that you did not see the drive make.
+Node must match `engines` in `package.json`. The second line prints the installed engines. With `CI` set and an engine missing, it throws with the install command. For a development server you started by hand, run `curl -sS -o /dev/null -w "%{http_code}\n" "$URL"` on the URL it printed, which must print `200`. Every test project builds the packages before its own setup, and `builtFromItsSources` refuses a `dist` of `packages/core` or `packages/primitives` built from other sources, in a development server you started by hand too, with the command that rebuilds it: `vp run -r build`.
 
 ## Drive
 

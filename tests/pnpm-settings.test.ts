@@ -110,7 +110,7 @@ test(`no YAML file under .github, no file in .vite-hooks and no script of a work
     );
 
   expect(githubFiles).toContain(".github/workflows/ci.yml");
-  expect(hookFiles).toContain(".vite-hooks/pre-commit");
+  expect(hookFiles).toContain(".vite-hooks/commit-msg");
   expect(scripts.length).toBeGreaterThan(1);
   expect(settingLines).toEqual([]);
 });
@@ -223,7 +223,7 @@ test("rewriteCatalog leaves the file as it was when it cannot find an entry's li
   }
 });
 
-test("vp run verify first checks the lockfile against the release age, without installing, so a younger release an install let in fails before a commit and in CI", () => {
+test("vp run verify first checks the lockfile against the release age, without installing, so a younger release an install let in fails it, locally and in CI", () => {
   const scripts = rootManifest().scripts ?? {};
 
   expect(scripts["check:lockfile"]).toBe("pnpm install --frozen-lockfile --lockfile-only");

@@ -1,6 +1,8 @@
 import { relative, resolve } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { expect, test } from "vite-plus/test";
 import { staticStorybookDirectory } from "#/apps/storybook/tests/support/test-servers.ts";
+import { engineNames } from "#/scripts/browser-engines.mjs";
 import { newestReleasesCheck } from "#/tests/support/release-checks.ts";
 import {
   actionOf,
@@ -8,6 +10,7 @@ import {
   gateJobProblems,
   permissionsLeftOut,
   secretsNamedIn,
+  type Job,
   type Step,
   vitePlusVersionProblems,
   type Workflow,
@@ -23,6 +26,14 @@ const pullRequestEvent = "pull_request";
 const runsDespiteAFailure = /\b(?:always|failure|cancelled)\s*\(/;
 const secretsTheWorkflowsRead = ["SOLIX_PRIVATE_TERMS"];
 
+function runsVerify(step: Step): boolean {
+  return step.run?.trim() === verifyCommand;
+}
+
+function verifyingJobs({ jobs = {} }: Workflow): [string, Job][] {
+  return Object.entries(jobs).filter(([, { steps = [] }]) => steps.some(runsVerify));
+}
+
 function events(on: unknown): string[] {
   if (typeof on === "string") return [on];
   if (Array.isArray(on)) return on.map(String);
@@ -30,12 +41,10 @@ function events(on: unknown): string[] {
 }
 
 test("on a pull request, once verify passes, the job that runs it uploads the Storybook static build that verify made, keeps it for a set number of days, and fails the step when there is none", () => {
-  const { on, jobs = {} } = workflowAt(ciWorkflow);
-  const verifying = Object.entries(jobs).filter(([, { steps = [] }]) =>
-    steps.some((step) => step.run?.trim() === verifyCommand),
-  );
+  const workflow = workflowAt(ciWorkflow);
+  const verifying = verifyingJobs(workflow);
 
-  expect(events(on), `${ciWorkflow}: run the workflow on ${pullRequestEvent}`).toContain(
+  expect(events(workflow.on), `${ciWorkflow}: run the workflow on ${pullRequestEvent}`).toContain(
     pullRequestEvent,
   );
   expect(
@@ -43,7 +52,7 @@ test("on a pull request, once verify passes, the job that runs it uploads the St
     `${ciWorkflow}: exactly one job runs ${verifyCommand}`,
   ).toHaveLength(1);
   const [name, { steps = [] }] = verifying[0];
-  const verifyAt = steps.findIndex((step) => step.run?.trim() === verifyCommand);
+  const verifyAt = steps.findIndex(runsVerify);
   const uploads = steps.flatMap((step, index) =>
     actionOf(step) === uploadAction ? [{ step, index }] : [],
   );
@@ -227,7 +236,7 @@ test(`on every pull request, at its opening, at each push and at its reopening, 
   expect(newestCheckProblemsIn(theWorkflows())).toEqual([]);
 });
 
-test(`${ciWorkflow}, which holds no gate job, may set concurrency with cancel-in-progress, env, defaults and run-name at the workflow level`, () => {
+test(`the newest-release rule lets ${ciWorkflow}, whose jobs do not run that check, set concurrency with cancel-in-progress, env, defaults and run-name at the workflow level`, () => {
   const workflows = theWorkflows();
   const ci = {
     ...workflows[ciWorkflow],
@@ -661,4 +670,189 @@ test("a setup-vp step with both a wrong version and an extra input reports both 
     `step 2 of the a job has with ${JSON.stringify(badWith)}, not ${setUpWith}; a gate job's steps are exactly ${gateSteps}.`,
     `step 2 of the a job sets up Vite+ with version "0.0.1"; give it version ${JSON.stringify(pinned)}, the vite-plus release the catalog pins.`,
   ]);
+});
+
+const verifyJob = "verify";
+const verifyGateOptions = {
+  env: { SOLIX_PRIVATE_TERMS: "${{ secrets.SOLIX_PRIVATE_TERMS }}" },
+  runsBeforeTheGate: [`vp exec playwright install --with-deps ${engineNames.join(" ")}`],
+  stepsAfterTheGate: 1,
+};
+
+function verifyJobProblems(workflows: Record<string, Workflow>): string[] {
+  const ci = workflows[ciWorkflow] ?? {};
+  const running = verifyingJobs(ci).map(([name]) => name);
+  const decoys = Object.entries(workflows).flatMap(([file, { jobs = {} }]) =>
+    Object.entries(jobs)
+      .filter(
+        ([key, job]) =>
+          (key === verifyJob || job.name === verifyJob) &&
+          !(file === ciWorkflow && key === verifyJob),
+      )
+      .map(
+        ([key]) =>
+          `${file}: the ${key} job is keyed or named ${verifyJob}; only the job of ${ciWorkflow} that runs ${verifyCommand} may be.`,
+      ),
+  );
+  return [
+    ...(isDeepStrictEqual(running, [verifyJob])
+      ? []
+      : [
+          `${ciWorkflow}: the jobs that run ${verifyCommand} are ${JSON.stringify(running)}, not exactly one keyed ${verifyJob}, the check the branch rules require.`,
+        ]),
+    ...pullRequestTriggerProblems(ci.on).map((problem) => `${ciWorkflow}: ${problem}`),
+    ...gateJobProblems(ci, verifyJob, verifyCommand, verifyGateOptions).map(
+      (problem) => `${ciWorkflow}: ${problem}`,
+    ),
+    ...decoys,
+  ];
+}
+
+test(`on every pull request, the job keyed ${verifyJob} in ${ciWorkflow}, the check the branch rules require, is the one job that runs exactly ${verifyCommand}, with the private-term secret, after the checkout, the setup and the install of every browser engine, in a gate job and workflow that set nothing that could skip it or let it fail, and no other job of any workflow is keyed or named ${verifyJob}`, () => {
+  expect(verifyJobProblems(theWorkflows())).toEqual([]);
+});
+
+function ciWith(
+  change: (workflow: Workflow, job: Job, verify: Step) => void,
+): Record<string, Workflow> {
+  const workflows = structuredClone(theWorkflows());
+  const workflow = workflows[ciWorkflow];
+  const [[, job] = []] = verifyingJobs(workflow);
+  const verify = job?.steps?.find(runsVerify);
+  if (job === undefined || verify === undefined) {
+    throw new Error(`${ciWorkflow}: no job runs ${verifyCommand}.`);
+  }
+  change(workflow, job, verify);
+  return workflows;
+}
+
+const decoyJob: Job = {
+  "timeout-minutes": 5,
+  "runs-on": "ubuntu-latest",
+  steps: [{ run: "true" }],
+};
+const runner = "ubuntu-latest";
+
+const verifySkipped: [string, Record<string, Workflow>][] = [
+  ["a job-level if: false", ciWith((_, job) => Object.assign(job, { if: false }))],
+  [
+    "a job-level if that skips every pull request",
+    ciWith((_, job) => Object.assign(job, { if: "github.event_name == 'push'" })),
+  ],
+  [
+    "a job-level continue-on-error",
+    ciWith((_, job) => Object.assign(job, { "continue-on-error": true })),
+  ],
+  [
+    "a matrix whose only entry is excluded",
+    ciWith((_, job) =>
+      Object.assign(job, { strategy: { matrix: { os: [runner], exclude: [{ os: runner }] } } }),
+    ),
+  ],
+  [
+    "a pull_request trigger that ignores every path",
+    ciWith((workflow) =>
+      Object.assign(workflow, { on: { pull_request: { "paths-ignore": ["**"] } } }),
+    ),
+  ],
+  [
+    "a pull_request trigger limited to branches no pull request targets",
+    ciWith((workflow) =>
+      Object.assign(workflow, { on: { pull_request: { branches: ["nothing"] } } }),
+    ),
+  ],
+  [
+    "a step-level continue-on-error on verify",
+    ciWith((_, __, verify) => Object.assign(verify, { "continue-on-error": true })),
+  ],
+  [
+    "a step-level if: false on verify",
+    ciWith((_, __, verify) => Object.assign(verify, { if: false })),
+  ],
+  [
+    "a step-level shell that ignores the command",
+    ciWith((_, __, verify) => Object.assign(verify, { shell: "true {0}" })),
+  ],
+  [
+    "a step-level working-directory",
+    ciWith((_, __, verify) => Object.assign(verify, { "working-directory": "apps/playground" })),
+  ],
+  [
+    "a job default shell that ignores the command",
+    ciWith((_, job) => Object.assign(job, { defaults: { run: { shell: "true {0}" } } })),
+  ],
+  [
+    "a workflow default shell that ignores the command",
+    ciWith((workflow) => Object.assign(workflow, { defaults: { run: { shell: "true {0}" } } })),
+  ],
+  ["a job-level needs", ciWith((_, job) => Object.assign(job, { needs: ["lint"] }))],
+  ["a job-level env", ciWith((_, job) => Object.assign(job, { env: { VP_SKIP: "1" } }))],
+  [
+    "a workflow-level env",
+    ciWith((workflow) => Object.assign(workflow, { env: { VP_SKIP: "1" } })),
+  ],
+  [
+    "a job-level concurrency that cancels in progress",
+    ciWith((_, job) =>
+      Object.assign(job, { concurrency: { group: "ci", "cancel-in-progress": true } }),
+    ),
+  ],
+  [
+    "a workflow-level concurrency that cancels in progress",
+    ciWith((workflow) =>
+      Object.assign(workflow, { concurrency: { group: "ci", "cancel-in-progress": true } }),
+    ),
+  ],
+  [
+    "a checkout of main instead of the pull request",
+    ciWith((_, job) => {
+      const [checkout] = job.steps ?? [];
+      Object.assign(checkout, { with: { ...checkout?.with, ref: "main" } });
+    }),
+  ],
+  [
+    "a verify step without the private-term secret",
+    ciWith((_, __, verify) => Reflect.deleteProperty(verify, "env")),
+  ],
+  [
+    "no install of the browser engines",
+    ciWith((_, job) => {
+      job.steps = job.steps?.filter((step) => !step.run?.includes("playwright install"));
+    }),
+  ],
+  [
+    "no checkout",
+    ciWith((_, job) => {
+      job.steps = job.steps?.filter((step) => actionOf(step) !== "actions/checkout");
+    }),
+  ],
+  [
+    "the job renamed, with a decoy keyed verify that runs true",
+    ciWith((workflow) => {
+      const { verify: real, ...others } = workflow.jobs ?? {};
+      workflow.jobs = { ...others, tests: real, verify: decoyJob };
+    }),
+  ],
+  [
+    "a decoy job named verify",
+    ciWith((workflow) => {
+      workflow.jobs = { ...workflow.jobs, decoy: { ...decoyJob, name: verifyJob } };
+    }),
+  ],
+  [
+    "a job keyed verify in another workflow",
+    {
+      ...ciWith(() => undefined),
+      ".github/workflows/decoy.yml": {
+        name: "Decoy",
+        on: { pull_request: null },
+        permissions: { contents: "read" },
+        jobs: { verify: decoyJob },
+      },
+    },
+  ],
+];
+
+test.for(verifySkipped)("the verify job rule refuses %s", ([, workflows]) => {
+  expect(verifyJobProblems(workflows)).not.toEqual([]);
 });

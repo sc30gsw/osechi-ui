@@ -8,7 +8,7 @@ const filesWhoseHashesLookLikeWords = ["pnpm-lock.yaml"];
 const verboseCommitScissors = / -{24} >8 -{24}/;
 const nulByte = "\0";
 const mask = "***";
-const usage = "usage: check-private-terms.mjs [--message <commit message file> | --text <file>]";
+const usage = "usage: check-private-terms.mjs [--commit <commit message file> | --text <file>]";
 
 function git(args) {
   return execFileSync("git", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
@@ -95,10 +95,13 @@ function findingsInCommitMessages(terms) {
 }
 
 const textModes = {
-  "--message": (path, terms) =>
-    lineNumbersNamingATerm(messageBeforeScissors(readFileSync(path, "utf8")), terms).length > 0
+  "--commit": (path, terms) => [
+    ...(lineNumbersNamingATerm(messageBeforeScissors(readFileSync(path, "utf8")), terms).length > 0
       ? [`${path}: the commit message`]
-      : [],
+      : []),
+    ...findingsInFileNames(terms),
+    ...findingsInStagedFiles(terms),
+  ],
   "--text": (path, terms) =>
     lineNumbersNamingATerm(readFileSync(path, "utf8"), terms).map((line) => `${path}:${line}`),
 };

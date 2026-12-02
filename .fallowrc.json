@@ -6,7 +6,6 @@
     "apps/playground/src/middleware.ts"
   ],
   "supportEntry": [
-    "scripts/check-working-tree.ts",
     "scripts/check-private-terms.mjs",
     "scripts/refuse-kill-by-name.mjs",
     "scripts/copy-kit-skills.ts",

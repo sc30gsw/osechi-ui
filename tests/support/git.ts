@@ -16,11 +16,12 @@ export function gitInScratchRepository(
   root: string,
   args: readonly string[],
   expectedStatus = 0,
+  env: NodeJS.ProcessEnv = process.env,
 ): string {
   const result = spawnSync("git", [...scratchSettings, ...args], {
     cwd: root,
     encoding: "utf8",
-    env: { ...process.env, ...withoutTheUsersConfig },
+    env: { ...env, ...withoutTheUsersConfig },
   });
   if (result.status !== expectedStatus) {
     const said = [result.stderr, result.stdout]

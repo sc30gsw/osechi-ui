@@ -12,7 +12,7 @@ import {
 } from "node:fs";
 import { basename, dirname, join, matchesGlob } from "node:path";
 import { expect, test } from "vite-plus/test";
-import { engineNames, enginesToVerify } from "#/scripts/browser-engines.mjs";
+import { engineNames } from "#/scripts/browser-engines.mjs";
 import { frontMatterOf, outsideSkills } from "#/scripts/package-skills.ts";
 import { pnpmSettings } from "#/scripts/pnpm-settings.ts";
 import {
@@ -45,11 +45,9 @@ import { tlaTsRunsOf } from "#/tests/support/formal-verification.ts";
 import {
   commandsOf,
   e2eRunCommand,
-  mutationEntriesOf,
-  type TestCommand,
+  mutationCommandProblems,
 } from "#/tests/support/skill-commands.ts";
 import { nodeTestFiles } from "#/tests/support/project-setups.ts";
-import { e2eSelectionOf } from "#/tests/support/e2e-listing.ts";
 
 const skillsDirectory = join(repositoryRoot, ".agents/skills");
 const linkedSkillsDirectory = join(repositoryRoot, ".claude/skills");
@@ -517,92 +515,10 @@ test("every check skill says which commit it was last confirmed against", () => 
   expect(violations).toEqual([]);
 });
 
-const runsAProperty = /\bassertProperty\(/;
-const leadingDotSlash = /^\.\//;
 const testOrStory = /\.(?:test|stories)\.(?:ts|tsx|mts)$/;
-const narrowingFlags = ["--changed", "--sinceLastRun", "--since-last-run"];
 
 function vitestTestFiles(): string[] {
   return trackedFiles().filter((file) => testOrStory.test(file));
-}
-
-function givesFlag(written: string, flags: readonly string[]): string | undefined {
-  return flags.find((flag) =>
-    written.split(/\s+/).some((word) => word === flag || word.startsWith(`${flag}=`)),
-  );
-}
-
-type Selection = { files: string[] } | { problem: string };
-
-function selectionOf(
-  command: TestCommand,
-  runs: string,
-  vitestFiles: readonly string[],
-): Selection {
-  const { written } = command;
-  if (command.runner === "e2e") {
-    const selection = e2eSelectionOf(command.args, enginesToVerify());
-    return "why" in selection ? { problem: `${runs}, ${selection.why}` } : selection;
-  }
-  const narrowing = givesFlag(written, narrowingFlags);
-  if (narrowing !== undefined) {
-    return {
-      problem: `${runs}, whose ${narrowing} runs only the tests Vitest links to a change. Drop it, so the check runs every test of the files it names.`,
-    };
-  }
-  if (command.filters.length === 0) {
-    return {
-      problem: `${runs}, which names no file, so it runs every test of its projects. Name the files it runs.`,
-    };
-  }
-  const resolved = command.filters.map((filter) => {
-    const sought = filter.replace(leadingDotSlash, "").toLowerCase();
-    return vitestFiles.filter((file) => file.toLowerCase().includes(sought));
-  });
-  const unmatched = command.filters.filter((_, index) => resolved[index].length === 0);
-  return unmatched.length === 0
-    ? { files: resolved.flat() }
-    : {
-        problem: `${runs}, whose ${unmatched.join(", ")} is in the path of no Vitest test or story file.`,
-      };
-}
-
-function mutationCommandProblems(
-  name: string,
-  text: string,
-  vitestFiles: readonly string[],
-  read: (file: string) => string,
-): string[] {
-  const where = `.agents/skills/${name}/SKILL.md`;
-  return mutationEntriesOf(text).flatMap(({ text: entry, commands }) => {
-    const named = `the mutation entry "${entry.trim().slice(0, 60)}…"`;
-    if (commands.length === 0) {
-      return [
-        `${where}: ${named} gives no \`vp test <files>\` or \`${e2eRunCommand} <files>\` command. Write the command it runs.`,
-      ];
-    }
-    return commands.flatMap((command) => {
-      const { written, seed } = command;
-      const selectedOrProblem = selectionOf(
-        command,
-        `${where}: ${named} runs \`${written}\``,
-        vitestFiles,
-      );
-      if ("problem" in selectedOrProblem) return [selectedOrProblem.problem];
-      const property = selectedOrProblem.files.some((file) => runsAProperty.test(read(file)));
-      if (property && seed === undefined) {
-        return [
-          `${where}: ${named} runs \`${written}\`, which runs a generated property, with no \`${seedVariable}=<n>\`. Run it once without the variable, then write the command with a seed it failed with, so the check cannot pass by the luck of the draw.`,
-        ];
-      }
-      if (!property && seed !== undefined) {
-        return [
-          `${where}: ${named} sets ${seedVariable} on \`${written}\`, which runs no generated property. Drop the variable.`,
-        ];
-      }
-      return [];
-    });
-  });
 }
 
 test(`a mutation entry of any name and list marker runs \`vp test <files>\` or \`${e2eRunCommand} <files>\`, the files read as Vitest and e2e read them, with \`${seedVariable}=<n>\` exactly when one of them runs a generated property, and never with --changed or --sinceLastRun`, () => {

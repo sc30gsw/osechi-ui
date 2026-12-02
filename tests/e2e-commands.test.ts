@@ -7,7 +7,7 @@ import e2eConfig from "#/e2e.config.ts";
 import { enginesToVerify } from "#/scripts/browser-engines.mjs";
 import { e2eSelectionOf } from "#/tests/support/e2e-listing.ts";
 import { assertProperty } from "#/tests/support/properties.ts";
-import { mutationEntriesOf } from "#/tests/support/skill-commands.ts";
+import { mutationCommandProblems, mutationEntriesOf } from "#/tests/support/skill-commands.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 const e2eFiles = globSync(e2eConfig.tests, { cwd: repositoryRoot }).sort();
@@ -58,6 +58,10 @@ function selectionOf(written: string) {
   return e2eSelectionOf(e2eArgumentsOf(`- Mutation: run \`${written}\`.`), enginesToVerify());
 }
 
+function gateProblems(written: string): string[] {
+  return mutationCommandProblems("fixture", `- Mutation: run \`${written}\`.`, [], () => "");
+}
+
 test.each([
   [`vp run e2e run ${served}:${firstTestLine}`],
   ["vp run e2e run text-input"],
@@ -68,7 +72,8 @@ test.each([
   [`vp run e2e run --reporter=line ${served}`],
   [`vp run e2e run ${served} --target chromium`],
   [`vp run e2e run ${served} --grep "keyboard focus"`],
-])("the e2e mutation check takes `%s`", (written) => {
+])("the mutation-command gate takes `%s`", (written) => {
+  expect(gateProblems(written)).toEqual([]);
   expect(selectionOf(written)).toEqual({ files: [served] });
 });
 
@@ -91,8 +96,11 @@ test.each([
   [`vp run e2e run ${served} --output apps/playground`, "whose --output is no option"],
   [`vp run e2e run ${served} --timings text-input`, "whose --timings is no option"],
   [`vp run e2e run -w ${served}`, "whose -w is no option"],
-])("the e2e mutation check refuses `%s`: %s", (written, why) => {
-  expect(selectionOf(written)).toEqual({ why: expect.stringContaining(why) });
+])("the mutation-command gate refuses `%s`: %s", (written, why) => {
+  const problems = gateProblems(written);
+
+  expect(problems).toHaveLength(1);
+  expect(problems[0]).toContain(why);
 });
 
 function titleWordsOf(): string[] {

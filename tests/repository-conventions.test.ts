@@ -671,7 +671,7 @@ test("no code file names an owner decision by its number, so a failure message g
   expect(filesNamingADecision(trackedFiles(), read)).toEqual([]);
 });
 
-test("a skill's command line splits at a separator written alone or glued to a word, and a quoted separator stays a word", () => {
+test("a skill's command line splits at a separator written alone or glued to a word, a quoted separator stays a word, and a quoted part of a word stays in that word", () => {
   expect(commandsOf('vp test -t ";" a.test.ts')).toEqual([["vp", "test", "-t", ";", "a.test.ts"]]);
   expect(commandsOf("vp test a.test.ts&&echo done|tee out.txt; ls")).toEqual([
     ["vp", "test", "a.test.ts"],
@@ -683,6 +683,10 @@ test("a skill's command line splits at a separator written alone or glued to a w
     ["npx", "tla-ts", "models/My Tabs.tla"],
     ["true"],
   ]);
+  expect(commandsOf(`vp run e2e run a.e2e.ts --grep="two words" --grep='a;b' -t"x y"z`)).toEqual([
+    ["vp", "run", "e2e", "run", "a.e2e.ts", "--grep=two words", "--grep=a;b", "-tx yz"],
+  ]);
+  expect(commandsOf(`echo don't`)).toEqual([["echo", "don't"]]);
 });
 
 function coveredPathsOf(text: string): string[] {

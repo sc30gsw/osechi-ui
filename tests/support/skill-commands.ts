@@ -8,7 +8,7 @@ type TestCommand = { written: string; seed: number | undefined } & (
 );
 type MutationEntry = { text: string; commands: TestCommand[] };
 
-const word = /"[^"]*"|'[^']*'|\S+/g;
+const token = /"([^"]*)"|'([^']*)'|(&&|\|\||[|;&])|(\s+)|([^\s"'|;&]+|["'])/g;
 const item = /^(\s*)(?:[-*]|\d+\.)\s+/;
 const mutationItem = new RegExp(
   `${item.source}(?:[^:\\n]*?\\s)?[Mm]utation(?: check)?\\b[^:\\n]*:`,
@@ -25,22 +25,21 @@ const testCommand = new RegExp(
 const vitestOptionsWithAValue = ["--project", "-t", "--testNamePattern"];
 const subcommand = "run";
 
-const separator = /(&&|\|\||\||;|&)/;
-const quoted = /^(["'])(.*)\1$/s;
-
 export function commandsOf(line: string): string[][] {
   const commands: string[][] = [[]];
-  for (const raw of line.match(word) ?? []) {
-    const unquoted = quoted.exec(raw);
-    if (unquoted !== null) {
-      commands.at(-1)?.push(unquoted[2]);
-      continue;
-    }
-    for (const piece of raw.split(separator).filter((each) => each !== "")) {
-      if (separator.test(piece)) commands.push([]);
-      else commands.at(-1)?.push(piece);
-    }
+  let word: string | undefined;
+  const endWord = () => {
+    if (word !== undefined) commands.at(-1)?.push(word);
+    word = undefined;
+  };
+  for (const [, double, single, separator, space, bare] of line.matchAll(token)) {
+    if (separator !== undefined) {
+      endWord();
+      commands.push([]);
+    } else if (space !== undefined) endWord();
+    else word = (word ?? "") + (double ?? single ?? bare ?? "");
   }
+  endWord();
   return commands.filter((command) => command.length > 0);
 }
 

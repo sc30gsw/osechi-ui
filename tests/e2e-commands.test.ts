@@ -78,6 +78,8 @@ test.each([
   [`vp run e2e run --reporter=line ${served}`, [served]],
   [`vp run e2e run ${served} --target chromium`, [served]],
   [`vp run e2e run ${served} --grep "keyboard focus"`, [served]],
+  [`vp run e2e run ${served} --grep="keyboard focus"`, [served]],
+  [`vp run e2e run ${served} --grep='keyboard focus'`, [served]],
   [`vp run e2e run ${served} --target chromium --target webkit`, [served]],
   [
     `vp run e2e run ${recorder} ${served} --grep "records a warning" --grep "keyboard focus"`,

@@ -5,6 +5,8 @@ import {
   afterClick,
   afterKey,
   indexIn,
+  isAcross,
+  isPress,
   type Key,
   named,
   type RovingList,
@@ -237,4 +239,45 @@ export function elementsNamedBy(page: Page, list: string): Promise<Named[]> {
       panel: named(panels[index], "aria-labelledby", tab),
     }));
   });
+}
+
+const keysThatScroll = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"];
+
+function holdTheKeysScroll(scrollKeys: readonly string[]) {
+  let prevented: boolean | undefined;
+  const onKeyDown = (event: KeyboardEvent) => {
+    prevented = event.defaultPrevented;
+    if (!prevented && scrollKeys.includes(event.key)) event.preventDefault();
+  };
+  window.addEventListener("keydown", onKeyDown, { once: true });
+  return {
+    end: () => {
+      window.removeEventListener("keydown", onKeyDown);
+      return prevented;
+    },
+  };
+}
+
+export async function pressKey(page: Page, key: Key): Promise<boolean> {
+  const hold = await page.evaluateHandle(holdTheKeysScroll, keysThatScroll);
+  await page.keyboard.press(key);
+  const prevented = await hold.evaluate(({ end }) => end());
+  await hold.dispose();
+  if (prevented === undefined) {
+    throw new Error(
+      `${key} never reached the window as a keydown, so the drive cannot tell whether the page handled it.`,
+    );
+  }
+  return prevented;
+}
+
+export function keyDefaultDisagreement(
+  { name, list }: NamedRovingList,
+  key: Key,
+  prevented: boolean,
+): string | undefined {
+  if (isPress(key) || prevented !== isAcross(list, key)) return undefined;
+  return prevented
+    ? `${name}: the list prevented the default of ${key}, a key across it, which the tabs pattern leaves to the browser.`
+    : `${name}: the list left ${key}, a key along it, to the browser, where the tabs pattern has the list handle it and prevent its default.`;
 }

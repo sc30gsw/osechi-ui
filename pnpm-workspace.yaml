@@ -13,8 +13,8 @@ catalog:
   "@solidjs/signals": 2.0.4
   "@solidjs/vite-plugin": 3.0.1
   "@solidjs/web": 2.0.4
-  "@storybook/addon-a11y": 11.0.0-rc.3
-  "@storybook/addon-vitest": 11.0.0-rc.3
+  "@storybook/addon-a11y": 11.0.0
+  "@storybook/addon-vitest": 11.0.0
   "@stylexjs/babel-plugin": 0.19.2
   "@stylexjs/stylex": 0.19.2
   "@stylexjs/unplugin": 0.19.2
@@ -24,17 +24,17 @@ catalog:
   "@ui-sdk/solid": 0.1.0-beta.23
   "@vitest/browser-playwright": 5.1.1
   axe-core: 4.14.1
-  fallow: 3.51.0
+  fallow: 3.52.0
   fast-check: 4.11.0
   modern-web-guidance: 1.0.3
-  playwright: 1.65.1
+  playwright: 1.65.2
   postcss: 8.5.34
   postcss-selector-parser: 7.2.1
   postcss-value-parser: 4.2.0
   semver: 7.8.6
   solid-js: 2.0.4
   solid2-agent-kit: 0.29.0
-  storybook: 11.0.0-rc.3
+  storybook: 11.0.0
   storybook-solidjs-vite: 11.0.0-next-20261130132538
   tla-ts: 0.0.10
   typescript: 7.0.2

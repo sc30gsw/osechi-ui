@@ -1,4 +1,4 @@
-import type { Locator, Page } from "playwright";
+import type { Page } from "playwright";
 import { expect, inject, test } from "vite-plus/test";
 import { opened } from "#/tests/support/opening.ts";
 import { inEveryEngine } from "#/tests/support/playground.ts";
@@ -30,12 +30,6 @@ function rolesAndNamesOf(snapshot: string): [string, string][] {
   return [...pairs].map((pair) => JSON.parse(pair));
 }
 
-function styleOf(page: Page, found: Locator, property: string): Promise<string> {
-  const evaluate = <Result, Argument>(probe: (argument: Argument) => Result, argument: Argument) =>
-    page.evaluate(probe as (argument: unknown) => Result, argument);
-  return styleThroughTheNumber(evaluate, found, property);
-}
-
 inEveryEngine((browser) => {
   test("for every role and name in the playground's accessibility tree, the style read through the element number is the style of the element getByRole finds, and the read fails where a locator finds several", async () => {
     const page = await browser().newPage();
@@ -49,7 +43,10 @@ inEveryEngine((browser) => {
       if (count === 1) {
         counts.one += 1;
         for (const property of properties) {
-          expect(await styleOf(page, found, property), `${role} "${name}" ${property}`).toBe(
+          expect(
+            await styleThroughTheNumber(page, found, property),
+            `${role} "${name}" ${property}`,
+          ).toBe(
             await found.evaluate(
               (element, wanted) => getComputedStyle(element).getPropertyValue(wanted),
               property,
@@ -58,14 +55,17 @@ inEveryEngine((browser) => {
         }
       } else {
         counts.several += 1;
-        await expect(styleOf(page, found, "display"), `${role} "${name}"`).rejects.toThrow();
+        await expect(
+          styleThroughTheNumber(page, found, "display"),
+          `${role} "${name}"`,
+        ).rejects.toThrow();
       }
     }
 
     expect(pairs.length).toBeGreaterThan(50);
     expect(counts.one).toBeGreaterThan(50);
     expect(await page.getByRole("tab").count()).toBeGreaterThan(1);
-    await expect(styleOf(page, page.getByRole("tab"), "display")).rejects.toThrow(
+    await expect(styleThroughTheNumber(page, page.getByRole("tab"), "display")).rejects.toThrow(
       /strict mode violation/,
     );
     await page.close();

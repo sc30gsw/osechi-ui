@@ -71,11 +71,7 @@ export const test = base.extend<{
   },
   styleOf: async ({ hydrated, screen }, use) => {
     await use((target, property) =>
-      styleThroughTheNumber(
-        (probe, argument) => hydrated.evaluate(probe, argument),
-        located(screen, target),
-        property,
-      ),
+      styleThroughTheNumber(hydrated, located(screen, target), property),
     );
   },
 });

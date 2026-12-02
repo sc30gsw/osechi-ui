@@ -56,10 +56,10 @@ function computedStyleOfNumbered([attribute, number, property]: string[]): strin
   return getComputedStyle(found).getPropertyValue(property);
 }
 
-type Evaluate = <Result extends string | number | null, Argument extends string | string[]>(
-  probe: (argument: Argument) => Result,
-  argument: Argument,
-) => Promise<Result>;
+type Evaluates = {
+  evaluate(probe: (attribute: string) => number | null, attribute: string): Promise<number | null>;
+  evaluate(probe: (request: string[]) => string, request: string[]): Promise<string>;
+};
 
 type NumberedTarget = {
   waitFor(options: { state: "attached" }): Promise<unknown>;
@@ -67,17 +67,17 @@ type NumberedTarget = {
 };
 
 export async function styleThroughTheNumber(
-  evaluate: Evaluate,
+  page: Evaluates,
   target: NumberedTarget,
   property: string,
 ): Promise<string> {
   await target.waitFor({ state: "attached" });
-  await evaluate(numberEveryElement, nodeNumber);
+  await page.evaluate(numberEveryElement, nodeNumber);
   try {
     const number = await target.getAttribute(nodeNumber);
     if (number === null) throw new Error(`the target carries no ${nodeNumber}.`);
-    return await evaluate(computedStyleOfNumbered, [nodeNumber, number, property]);
+    return await page.evaluate(computedStyleOfNumbered, [nodeNumber, number, property]);
   } finally {
-    await evaluate(unnumberEveryElement, nodeNumber);
+    await page.evaluate(unnumberEveryElement, nodeNumber);
   }
 }

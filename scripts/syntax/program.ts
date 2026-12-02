@@ -2,7 +2,7 @@ import { resolve, sep } from "node:path";
 import { API, type Checker, type CompilerOptions } from "typescript/unstable/sync";
 import type { Node, SourceFile } from "#/scripts/syntax/ast.ts";
 
-export type CompileError = { readonly code: number; readonly text: string };
+type CompileError = { readonly code: number; readonly text: string };
 
 export type Program = {
   sourceFile: (file: string) => SourceFile | undefined;

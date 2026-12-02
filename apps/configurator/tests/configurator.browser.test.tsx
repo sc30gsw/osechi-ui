@@ -596,3 +596,63 @@ test("PreviewOf tracks each prop independently so changing label does not reopen
   expect(dialog?.open).toBe(false);
   expect(dialog?.textContent).toContain("Preferences");
 });
+
+test("every component starts with 0 changed and Reset disabled, editing any control or arg updates both together, and returning to the default clears both", async () => {
+  const statusOf = (host: HTMLElement) =>
+    host.querySelector('section[aria-label="Code"]')?.textContent ?? "";
+  const resetOf = (host: HTMLElement) =>
+    [...host.querySelectorAll("button")].find((button) => button.textContent === resetLabel);
+
+  for (const name of configuredComponents) {
+    const host = mount(name);
+    expect(statusOf(host), name).toContain("0 changed");
+    expect(resetOf(host)?.disabled, name).toBe(true);
+  }
+
+  const inputHost = mount("TextInput");
+  const placeholder = page
+    .elementLocator(inputHost)
+    .getByRole("textbox", { name: "placeholder", exact: true });
+  await userEvent.fill(placeholder, "name@example.com");
+  flush();
+  expect(statusOf(inputHost)).toContain("1 changed");
+  expect(resetOf(inputHost)?.disabled).toBe(false);
+  resetOf(inputHost)?.click();
+  flush();
+  expect(statusOf(inputHost)).toContain("0 changed");
+  expect(resetOf(inputHost)?.disabled).toBe(true);
+
+  const buttonHost = mount("Button");
+  const variant = page
+    .elementLocator(buttonHost)
+    .getByRole("combobox", { name: "variant", exact: true });
+  await userEvent.selectOptions(variant, "outline");
+  flush();
+  expect(statusOf(buttonHost)).toContain("1 changed");
+  expect(resetOf(buttonHost)?.disabled).toBe(false);
+  await userEvent.selectOptions(variant, "filled");
+  flush();
+  expect(statusOf(buttonHost)).toContain("0 changed");
+  expect(resetOf(buttonHost)?.disabled).toBe(true);
+});
+
+test("in a narrow 220px container, the Props panel shrinks without clipping its controls and the code scrolls horizontally instead of breaking tags", () => {
+  const host = mount("Button");
+  host.style.width = "220px";
+  const box = host.querySelector('section[aria-label="Button configurator"]');
+  const propsPanel = host.querySelector('section[aria-label="Props"]');
+  const pre = host.querySelector("pre");
+  if (box === null || propsPanel === null || pre === null) {
+    throw new Error("Missing configurator sections.");
+  }
+  const boxRect = box.getBoundingClientRect();
+  const propsRect = propsPanel.getBoundingClientRect();
+  expect(propsRect.right).toBeLessThanOrEqual(boxRect.right + 1);
+  for (const field of propsPanel.querySelectorAll("select, input[type=text], input[type=range]")) {
+    const rect = field.getBoundingClientRect();
+    if (rect.width > 0) expect(rect.right).toBeLessThanOrEqual(boxRect.right + 1);
+  }
+  const preStyle = getComputedStyle(pre);
+  expect(preStyle.whiteSpace).toBe("pre");
+  expect(preStyle.overflowX).toBe("auto");
+});

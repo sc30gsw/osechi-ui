@@ -283,11 +283,44 @@ function checkTheInterface(
         await expect
           .poll(() => code.innerText(), { timeout: panelTimeout })
           .toContain("<Button autoContrast />");
-        await expect.poll(() => page.locator(`#control-${textArg}`).inputValue()).toBe("");
+        await expect
+          .poll(() => page.locator(`#control-${textArg}`).inputValue(), { timeout: panelTimeout })
+          .toBe("");
         await field.pressSequentially(typedAfterEmptying);
         await expect
           .poll(() => code.innerText(), { timeout: panelTimeout })
           .toContain(`>${typedAfterEmptying}</Button>`);
+
+        await page.goto(`${site.url}?path=/story/grid--configurator`, {
+          waitUntil: "networkidle",
+        });
+        const gridCode = canvas.getByRole("region", { name: "Code" }).locator("pre");
+        const gap = canvas.getByRole("slider", { name: "gap", exact: true });
+        await gap.waitFor({ timeout: panelTimeout });
+        expect(await gap.getAttribute("aria-valuetext")).toBe("md");
+        expect(await canvas.getByRole("region", { name: "Code" }).innerText()).toContain(
+          "0 changed",
+        );
+        expect(await canvas.getByRole("button", { name: "Reset", exact: true }).isDisabled()).toBe(
+          true,
+        );
+        await gap.focus();
+        await gap.press("Home");
+        await expect
+          .poll(() => gap.getAttribute("aria-valuetext"), { timeout: panelTimeout })
+          .toBe("default");
+        await expect
+          .poll(() => gridCode.innerText(), { timeout: panelTimeout })
+          .not.toContain("gap=");
+        await canvas.getByRole("button", { name: "Reset", exact: true }).click();
+        await expect
+          .poll(() => gap.getAttribute("aria-valuetext"), { timeout: panelTimeout })
+          .toBe("md");
+        await expect
+          .poll(() => canvas.getByRole("region", { name: "Code" }).innerText(), {
+            timeout: panelTimeout,
+          })
+          .toContain("0 changed");
       },
       interfaceTimeout,
     );
@@ -363,35 +396,78 @@ function checkTheInterface(
     );
 
     test(
-      "on every component's docs page at 1440 by 1000, the code's first line shows in the first screen beside the preview, and at 600 wide the page scrolls no sideways",
+      "on every component's docs page at 1440 by 1000, the code's first line shows in the first screen beside the preview, and at 600 wide the page scrolls no sideways and clips no props panel",
       async () => {
         const problems: string[] = [];
-        for (const { id } of docs) {
-          for (const width of [wideScreen.width, narrowScreen.width]) {
-            await page.setViewportSize({ width, height: wideScreen.height });
+        try {
+          for (const { id } of docs) {
+            await page.setViewportSize({ width: wideScreen.width, height: wideScreen.height });
             await page.goto(`${site.url}?path=/docs/${id}`, { waitUntil: "networkidle" });
             const frame = page.frameLocator(previewFrame);
             const code = frame.getByRole("region", { name: "Code" }).locator("pre");
             await code.waitFor({ timeout: panelTimeout });
             const box = await code.boundingBox();
-            const lineHeight = await code.evaluate((pre) =>
-              parseFloat(getComputedStyle(pre).lineHeight),
-            );
+            const codeStyle = await code.evaluate((pre) => {
+              const computed = getComputedStyle(pre);
+              return {
+                lineHeight: parseFloat(computed.lineHeight),
+                whiteSpace: computed.whiteSpace,
+                overflowX: computed.overflowX,
+              };
+            });
+            if (
+              box === null ||
+              !Number.isFinite(codeStyle.lineHeight) ||
+              box.y + codeStyle.lineHeight > wideScreen.height
+            ) {
+              problems.push(
+                `${id}: the code starts at ${box?.y} px (lineHeight ${codeStyle.lineHeight}), below the first screen`,
+              );
+            }
+            if (codeStyle.whiteSpace !== "pre" || codeStyle.overflowX !== "auto") {
+              problems.push(
+                `${id}: code pre uses whiteSpace=${codeStyle.whiteSpace} overflowX=${codeStyle.overflowX}`,
+              );
+            }
+            await page.setViewportSize({ width: narrowScreen.width, height: wideScreen.height });
             const sideways = await frame
               .locator("html")
               .evaluate((root) => root.scrollWidth - root.clientWidth);
-            if (
-              width === wideScreen.width &&
-              (box === null || box.y + lineHeight > wideScreen.height)
-            ) {
-              problems.push(`${id}: the code starts at ${box?.y} px, below the first screen`);
+            if (sideways > 0) {
+              problems.push(
+                `${id}: at ${narrowScreen.width} px the page scrolls ${sideways} px sideways`,
+              );
             }
-            if (width === narrowScreen.width && sideways > 0) {
-              problems.push(`${id}: at ${width} px the page scrolls ${sideways} px sideways`);
+            const clipped = await frame
+              .locator('section[aria-label$=" configurator"]')
+              .evaluate((section) => {
+                const sectionRight = section.getBoundingClientRect().right;
+                const propsPanel = section.querySelector('section[aria-label="Props"]');
+                if (propsPanel === null) return ["missing Props section"];
+                const issues: string[] = [];
+                const panelRight = propsPanel.getBoundingClientRect().right;
+                if (panelRight > sectionRight + 1) {
+                  issues.push(`Props right ${panelRight.toFixed(1)} > ${sectionRight.toFixed(1)}`);
+                }
+                for (const field of propsPanel.querySelectorAll(
+                  "select, input[type=text], input[type=range]",
+                )) {
+                  const rect = field.getBoundingClientRect();
+                  if (rect.width > 0 && rect.right > sectionRight + 1) {
+                    issues.push(
+                      `${field.tagName.toLowerCase()} right ${rect.right.toFixed(1)} > ${sectionRight.toFixed(1)}`,
+                    );
+                  }
+                }
+                return issues;
+              });
+            for (const issue of clipped) {
+              problems.push(`${id}: at ${narrowScreen.width} px ${issue}`);
             }
           }
+        } finally {
+          await page.setViewportSize(interfaceViewport);
         }
-        await page.setViewportSize(interfaceViewport);
 
         expect(docs.length).toBeGreaterThan(0);
         expect(problems).toEqual([]);

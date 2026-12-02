@@ -50,12 +50,7 @@ export function configuratorOf(meta: ConfiguredMeta): ConfiguratorStory {
         onChange={(name: string, value: Value | undefined) =>
           addons
             .getChannel()
-            .emit(
-              value === undefined ? RESET_STORY_ARGS : UPDATE_STORY_ARGS,
-              value === undefined
-                ? { storyId: context.id, argNames: [name] }
-                : { storyId: context.id, updatedArgs: { [name]: value } },
-            )
+            .emit(UPDATE_STORY_ARGS, { storyId: context.id, updatedArgs: { [name]: value } })
         }
         onReset={() => addons.getChannel().emit(RESET_STORY_ARGS, { storyId: context.id })}
       />

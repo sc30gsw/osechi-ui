@@ -107,8 +107,9 @@ export function CodeView(props: CodeViewProps) {
         m={0}
         p="sm"
         fz="sm"
+        lh={1.5}
         ff={monospace}
-        style={{ "white-space": "pre-wrap", "overflow-wrap": "anywhere" }}
+        style={{ "white-space": "pre", "overflow-x": "auto" }}
       >
         <code>
           <For each={props.tokens} keyed={false}>

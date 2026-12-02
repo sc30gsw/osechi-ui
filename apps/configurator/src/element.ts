@@ -80,10 +80,34 @@ export function elementOf(input: ConfiguratorInput, values: Values): Element {
   };
 }
 
-/** The props the preview gives the component, the same the code prints. */
 export function propsOf(element: Element): Values {
   return {
     ...Object.fromEntries(element.props),
     ...(element.children === undefined ? {} : { [contentProp]: element.children }),
   };
+}
+
+export function sameValue(one: unknown, other: unknown): boolean {
+  if (Object.is(one, other)) return true;
+  if (typeof one !== "object" || one === null || typeof other !== "object" || other === null) {
+    return false;
+  }
+  if (Array.isArray(one) || Array.isArray(other)) {
+    return (
+      Array.isArray(one) &&
+      Array.isArray(other) &&
+      one.length === other.length &&
+      one.every((item, at) => sameValue(item, other[at]))
+    );
+  }
+  const keys = Object.keys(one);
+  if (keys.length !== Object.keys(other).length) return false;
+  return keys.every(
+    (key) =>
+      Object.hasOwn(other, key) &&
+      sameValue(
+        (one as Readonly<Record<string, unknown>>)[key],
+        (other as Readonly<Record<string, unknown>>)[key],
+      ),
+  );
 }

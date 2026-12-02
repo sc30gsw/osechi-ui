@@ -12,8 +12,9 @@ import {
 } from "solid-js";
 import { CodeView } from "#/src/code-view.tsx";
 import { ControlOf, ResetCount, squareControl } from "#/src/controls.tsx";
-import { argSpecsOf, elementOf, propsOf } from "#/src/element.ts";
+import { argSpecsOf, elementOf, propsOf, sameValue } from "#/src/element.ts";
 import { firstProps, groupsOf } from "#/src/groups.ts";
+import { kindOf } from "#/src/kind-of.ts";
 import { snippetTokens } from "#/src/print-element.ts";
 import type { ConfiguratorInput, Element, PropSpec, Renders, Value, Values } from "#/src/spec.ts";
 
@@ -33,6 +34,11 @@ type PreviewScheme = (typeof schemes)[number];
 
 function givenValues(render: Renders): Component<Values> {
   return render as Component<Values>;
+}
+
+function effective(spec: PropSpec, values: Values): unknown {
+  const value = values[spec.name];
+  return value === undefined ? spec.defaultValue : value;
 }
 
 function SchemeSwitch(props: {
@@ -106,15 +112,16 @@ export function Configurator(props: ConfiguratorProps) {
   const element = createMemo(() => elementOf(props.input, props.values));
   const tokens = createMemo(() => snippetTokens(props.input, element()));
   const [view, setView] = createStore<{ scheme: PreviewScheme }>({ scheme: "page" });
-  const args = () => argSpecsOf(props.input);
-  const changed = () => {
-    const declared = new Set(props.input.props.map(({ name }) => name));
-    return element().props.filter(([name]) => declared.has(name)).length;
-  };
-  const resettable = () =>
-    [...props.input.props, ...args()].some(
-      ({ name }) => props.values[name] !== props.input.initial[name],
-    );
+  const args = createMemo(() => argSpecsOf(props.input));
+  const changed = createMemo(
+    () =>
+      [...props.input.props, ...args()].filter(
+        (spec) =>
+          kindOf(spec).kind !== "fixed" &&
+          !sameValue(effective(spec, props.values), effective(spec, props.input.initial)),
+      ).length,
+  );
+  const resettable = () => changed() > 0;
   const [resets, setResets] = createSignal(0);
   const reset = () => {
     setResets((count) => count + 1);
@@ -157,7 +164,11 @@ export function Configurator(props: ConfiguratorProps) {
                 />
               </Box>
             </Show>
-            <Box bd="0 solid var(--solix-color-border)" style={{ "border-top-width": "1px" }}>
+            <Box
+              miw={0}
+              bd="0 solid var(--solix-color-border)"
+              style={{ "border-top-width": "1px" }}
+            >
               <CodeView
                 tokens={tokens()}
                 changed={changed()}
@@ -169,11 +180,16 @@ export function Configurator(props: ConfiguratorProps) {
           <Box
             component="section"
             aria-label="Props"
-            flex="1 0 15rem"
+            flex="1 1 15rem"
             miw={0}
             p="sm"
             bd="0 solid var(--solix-color-border)"
-            style={{ "border-inline-start-width": "1px" }}
+            style={{
+              "border-inline-start-width": "1px",
+              "border-top-width": "1px",
+              "margin-inline-start": "-1px",
+              "margin-top": "-1px",
+            }}
           >
             <Stack gap="sm">
               <SimpleGrid type="container" cols={{ base: 1, "22.5rem": 2 }} spacing="sm">

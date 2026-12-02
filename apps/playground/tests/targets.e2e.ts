@@ -10,24 +10,24 @@ const sectioned = accountTabs.flatMap(({ name, leftSection, rightSection }) =>
     ? []
     : [[leftSection, name, rightSection].filter((part) => part !== undefined).join(" ")],
 );
-const targets: Target[] = [
-  { role: "textbox", name: "Email" },
-  { role: "button", name: "Default" },
-  { text: "Toggle" },
-  { role: "link", name: "Inline centered link" },
-  ...sectioned.map((name): Target => ({ role: "tab", name })),
-  { role: "tab", name: `In ${tabNames.controlled.inbox}` },
+const targets: [Target, string][] = [
+  [{ role: "textbox", name: "Email" }, "inline-block"],
+  [{ role: "button", name: "Default" }, "inline-block"],
+  [{ text: "Toggle" }, "list-item"],
+  [{ role: "link", name: "Inline centered link" }, "inline-flex"],
+  ...sectioned.map((name): [Target, string] => [{ role: "tab", name }, "flex"]),
+  [{ role: "tab", name: `In ${tabNames.controlled.inbox}` }, "flex"],
 ];
 
 describe("styleOf reads the element the runner's own locator finds", () => {
-  test("for a name from aria-label, from text, from flex children, beside a hidden arrow and for a role-less summary, the locator finds one element and styleOf reads its style", async ({
+  test("for a name from aria-label, from text, from flex children, beside a hidden arrow and for a role-less summary, the locator finds one element and styleOf reads its own display", async ({
     screen,
     styleOf,
   }) => {
     expect(sectioned.length).toBeGreaterThan(1);
-    for (const target of targets) {
+    for (const [target, display] of targets) {
       await expect(located(screen, target)).toHaveCount(1);
-      expect(await styleOf(target, "display")).not.toBe("");
+      expect(await styleOf(target, "display"), JSON.stringify(target)).toBe(display);
     }
   });
 });

@@ -2,12 +2,7 @@ import type { Locator, Page } from "playwright";
 import { expect, inject, test } from "vite-plus/test";
 import { opened } from "#/tests/support/opening.ts";
 import { inEveryEngine } from "#/tests/support/playground.ts";
-import {
-  computedStyleOfNumbered,
-  nodeNumber,
-  numberEveryElement,
-  unnumberEveryElement,
-} from "#/tests/support/targets.ts";
+import { styleThroughTheNumber } from "#/tests/support/targets.ts";
 
 const url = inject("playgroundUrl");
 const targetRoles = new Set([
@@ -35,20 +30,10 @@ function rolesAndNamesOf(snapshot: string): [string, string][] {
   return [...pairs].map((pair) => JSON.parse(pair));
 }
 
-async function styleThroughTheNumber(
-  page: Page,
-  found: Locator,
-  property: string,
-): Promise<string> {
-  await page.evaluate(numberEveryElement, nodeNumber);
-  try {
-    const number = await found.getAttribute(nodeNumber, { timeout: 1_000 });
-    if (number === null) throw new Error(`the element carries no ${nodeNumber}.`);
-    const request: [string, string, string] = [nodeNumber, number, property];
-    return await page.evaluate(computedStyleOfNumbered, request);
-  } finally {
-    await page.evaluate(unnumberEveryElement, nodeNumber);
-  }
+function styleOf(page: Page, found: Locator, property: string): Promise<string> {
+  const evaluate = <Result, Argument>(probe: (argument: Argument) => Result, argument: Argument) =>
+    page.evaluate(probe as (argument: unknown) => Result, argument);
+  return styleThroughTheNumber(evaluate, found, property);
 }
 
 inEveryEngine((browser) => {
@@ -64,10 +49,7 @@ inEveryEngine((browser) => {
       if (count === 1) {
         counts.one += 1;
         for (const property of properties) {
-          expect(
-            await styleThroughTheNumber(page, found, property),
-            `${role} "${name}" ${property}`,
-          ).toBe(
+          expect(await styleOf(page, found, property), `${role} "${name}" ${property}`).toBe(
             await found.evaluate(
               (element, wanted) => getComputedStyle(element).getPropertyValue(wanted),
               property,
@@ -76,17 +58,14 @@ inEveryEngine((browser) => {
         }
       } else {
         counts.several += 1;
-        await expect(
-          styleThroughTheNumber(page, found, "display"),
-          `${role} "${name}"`,
-        ).rejects.toThrow();
+        await expect(styleOf(page, found, "display"), `${role} "${name}"`).rejects.toThrow();
       }
     }
 
     expect(pairs.length).toBeGreaterThan(50);
     expect(counts.one).toBeGreaterThan(50);
     expect(await page.getByRole("tab").count()).toBeGreaterThan(1);
-    await expect(styleThroughTheNumber(page, page.getByRole("tab"), "display")).rejects.toThrow(
+    await expect(styleOf(page, page.getByRole("tab"), "display")).rejects.toThrow(
       /strict mode violation/,
     );
     await page.close();

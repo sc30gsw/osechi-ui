@@ -11,13 +11,7 @@ import {
 } from "../../../../tests/support/console-recorder.ts";
 import { hydratedMark } from "#/src/hydrated-mark.ts";
 import { hydrationTimeout, notReady } from "#/tests/support/readiness.ts";
-import {
-  computedStyleOfNumbered,
-  nodeNumber,
-  numberEveryElement,
-  type Target,
-  unnumberEveryElement,
-} from "#/tests/support/targets.ts";
+import { styleThroughTheNumber, type Target } from "#/tests/support/targets.ts";
 
 export type StyleOf = (target: Target, property: string) => Promise<string>;
 
@@ -76,16 +70,12 @@ export const test = base.extend<{
     await use(await expectedValues((probe, input) => hydrated.evaluate(probe, input)));
   },
   styleOf: async ({ hydrated, screen }, use) => {
-    await use(async (target, property) => {
-      await hydrated.evaluate(numberEveryElement, nodeNumber);
-      try {
-        const number = await located(screen, target).getAttribute(nodeNumber);
-        if (number === null)
-          throw new Error(`the target ${JSON.stringify(target)} carries no ${nodeNumber}.`);
-        return await hydrated.evaluate(computedStyleOfNumbered, [nodeNumber, number, property]);
-      } finally {
-        await hydrated.evaluate(unnumberEveryElement, nodeNumber);
-      }
-    });
+    await use((target, property) =>
+      styleThroughTheNumber(
+        (probe, argument) => hydrated.evaluate(probe, argument),
+        located(screen, target),
+        property,
+      ),
+    );
   },
 });

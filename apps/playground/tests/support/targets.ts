@@ -11,9 +11,9 @@ type TargetRole =
 
 export type Target = { role: TargetRole; name: string } | { text: string };
 
-export const nodeNumber = "data-e2e-node";
+const nodeNumber = "data-e2e-node";
 
-export function numberEveryElement(attribute: string): number {
+function numberEveryElement(attribute: string): number {
   let next = 0;
   const visit = (root: Document | ShadowRoot) => {
     for (const element of root.querySelectorAll("*")) {
@@ -26,7 +26,7 @@ export function numberEveryElement(attribute: string): number {
   return next;
 }
 
-export function unnumberEveryElement(attribute: string): null {
+function unnumberEveryElement(attribute: string): null {
   const visit = (root: Document | ShadowRoot) => {
     for (const element of root.querySelectorAll("*")) {
       element.removeAttribute(attribute);
@@ -37,11 +37,7 @@ export function unnumberEveryElement(attribute: string): null {
   return null;
 }
 
-export function computedStyleOfNumbered([attribute, number, property]: [
-  string,
-  string,
-  string,
-]): string {
+function computedStyleOfNumbered([attribute, number, property]: string[]): string {
   const find = (root: Document | ShadowRoot): Element | null => {
     const here = root.querySelector(`[${attribute}="${number}"]`);
     if (here !== null) return here;
@@ -58,4 +54,28 @@ export function computedStyleOfNumbered([attribute, number, property]: [
     );
   }
   return getComputedStyle(found).getPropertyValue(property);
+}
+
+type Evaluate = <Result extends string | number | null, Argument extends string | string[]>(
+  probe: (argument: Argument) => Result,
+  argument: Argument,
+) => Promise<Result>;
+
+type NumberedTarget = {
+  getAttribute(name: string): Promise<string | null>;
+};
+
+export async function styleThroughTheNumber(
+  evaluate: Evaluate,
+  target: NumberedTarget,
+  property: string,
+): Promise<string> {
+  await evaluate(numberEveryElement, nodeNumber);
+  try {
+    const number = await target.getAttribute(nodeNumber);
+    if (number === null) throw new Error(`the target carries no ${nodeNumber}.`);
+    return await evaluate(computedStyleOfNumbered, [nodeNumber, number, property]);
+  } finally {
+    await evaluate(unnumberEveryElement, nodeNumber);
+  }
 }

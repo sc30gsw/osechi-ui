@@ -30,9 +30,11 @@ import {
   withoutSession,
 } from "#/tests/pull-request-text-cases.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
-import { repositoryRoot, trackedFiles } from "#/tests/support/workspace.ts";
+import { repositoryRoot, trackedFiles, workflowFiles } from "#/tests/support/workspace.ts";
 
 const workflowFile = ".github/workflows/pull-request.yml";
+const textCheck = "scripts/check-pull-request-text.ts";
+const openPullRequestSkill = ".agents/skills/open-pull-request/SKILL.md";
 const chart =
   "```mermaid\nstateDiagram-v2\n  [*] --> Closed\n  Closed --> Open: you press open\n```";
 
@@ -762,16 +764,21 @@ describe("a fix carries its test", () => {
   });
 });
 
-test("the pull request workflow runs both checks on every open, edit, push and reopening, in steps that only call the scripts", () => {
+test("the pull request workflow runs the fixes check on every open, edit, push and reopening, in a step that only calls the script, and no workflow runs the text check, which open-pull-request step 7 runs locally", () => {
   const workflow = readFileSync(join(repositoryRoot, workflowFile), "utf8");
 
   expect(workflow).toContain(
     "  pull_request:\n    types: [opened, edited, synchronize, reopened]\n",
   );
   expect(workflow).toContain(
-    '      - run: node scripts/check-pull-request-text.ts "$GITHUB_EVENT_PATH"\n        env:\n          SOLIX_PRIVATE_TERMS: ${{ secrets.SOLIX_PRIVATE_TERMS }}\n',
-  );
-  expect(workflow).toContain(
     '      - run: node scripts/check-fixes-carry-tests.ts "$PULL_REQUEST_BASE" "$PULL_REQUEST_HEAD"\n        env:\n          PULL_REQUEST_BASE: ${{ github.event.pull_request.base.sha }}\n          PULL_REQUEST_HEAD: ${{ github.event.pull_request.head.sha }}\n',
+  );
+  expect(
+    workflowFiles.filter((file) =>
+      readFileSync(join(repositoryRoot, file), "utf8").includes(textCheck),
+    ),
+  ).toEqual([]);
+  expect(readFileSync(join(repositoryRoot, openPullRequestSkill), "utf8")).toContain(
+    `node ${textCheck} --file <file> --base <base branch>`,
   );
 });

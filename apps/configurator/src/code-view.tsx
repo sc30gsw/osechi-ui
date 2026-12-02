@@ -1,10 +1,9 @@
 import { Box, Group } from "@solix/core";
-import { createSignal, For, onCleanup } from "solid-js";
-import { monospace } from "#/src/controls.tsx";
+import { createSignal, For, onSettled } from "solid-js";
+import { inheritedFont, monospace } from "#/src/controls.tsx";
 import { codeOf } from "#/src/print-element.ts";
 import type { Token, TokenKind } from "#/src/spec.ts";
 
-/** Each token kind's colour: a shade dark in the light scheme and light in the dark one. */
 const tokenColors: Readonly<Record<TokenKind, string>> = {
   keyword: "var(--solix-color-grape-8)",
   tag: "var(--solix-color-blue-8)",
@@ -21,7 +20,6 @@ export const copyFailedLabel = "Copy failed";
 export const resetLabel = "Reset";
 
 const copiedFor = 2000;
-const buttonFont = { font: "inherit" } as const;
 
 type CodeViewProps = {
   readonly tokens: readonly Token[];
@@ -30,7 +28,6 @@ type CodeViewProps = {
   readonly onReset: () => void;
 };
 
-/** The printed code, coloured by its tokens, with a copy button that says when it copied. */
 export function CodeView(props: CodeViewProps) {
   const code = () => codeOf(props.tokens);
   const [copied, setCopied] = createSignal(() => {
@@ -38,8 +35,13 @@ export function CodeView(props: CodeViewProps) {
     return "";
   });
   let shownSince: ReturnType<typeof setTimeout> | undefined;
-  onCleanup(() => clearTimeout(shownSince));
+  let disposed = false;
+  onSettled(() => () => {
+    disposed = true;
+    clearTimeout(shownSince);
+  });
   const say = (said: string) => {
+    if (disposed) return;
     setCopied(said);
     clearTimeout(shownSince);
     shownSince = setTimeout(() => setCopied(""), copiedFor);
@@ -80,7 +82,7 @@ export function CodeView(props: CodeViewProps) {
             bg="surface"
             c="text"
             disabled={!props.resettable}
-            style={buttonFont}
+            style={inheritedFont}
             onClick={() => props.onReset()}
           >
             {resetLabel}
@@ -95,7 +97,7 @@ export function CodeView(props: CodeViewProps) {
             bd="1px solid var(--solix-color-border)"
             bg="surface"
             c="text"
-            style={buttonFont}
+            style={inheritedFont}
             onClick={copy}
           >
             {copied() === copiedLabel ? copiedLabel : copyLabel}
@@ -104,6 +106,7 @@ export function CodeView(props: CodeViewProps) {
       </Group>
       <Box
         component="pre"
+        tabindex={0}
         m={0}
         p="sm"
         fz="sm"

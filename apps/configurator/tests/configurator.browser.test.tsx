@@ -101,9 +101,7 @@ test(
       const strays = controls
         .filter(
           ({ name: named }) =>
-            ![...props].some(
-              (prop) => named === prop || named.startsWith(`${prop} `) || named === `About ${prop}`,
-            ),
+            ![...props].some((prop) => named === prop || named.startsWith(`${prop} `)),
         )
         .map(({ name: named }) => named);
       return [
@@ -254,8 +252,10 @@ test("by the keyboard alone, Space flips a switch, arrows move a closed union's 
   expect(button()?.getBoundingClientRect().height ?? 0).toBeLessThan(tall);
 
   const children = within.getByRole("textbox", { name: "children", exact: true });
-  (children.element() as HTMLElement).focus();
-  await userEvent.keyboard("{Control>}a{/Control}Send{Enter}");
+  const childrenField = children.element() as HTMLInputElement;
+  childrenField.focus();
+  childrenField.select();
+  await userEvent.keyboard("Send{Enter}");
   flush();
   expect(code(host)).toContain(">Send</Button>");
   expect(button()?.textContent).toBe("Send");
@@ -344,8 +344,10 @@ test("emptying a text field gives the prop the empty string, never an unset that
   const given: [string, unknown][] = [];
   const host = mount("Button", undefined, (name, value) => given.push([name, value]));
   const field = page.elementLocator(host).getByRole("textbox", { name: "children", exact: true });
-  (field.element() as HTMLElement).focus();
-  await userEvent.keyboard("{Control>}a{/Control}{Backspace}");
+  const fieldElement = field.element() as HTMLInputElement;
+  fieldElement.focus();
+  fieldElement.select();
+  await userEvent.keyboard("{Backspace}");
   flush();
 
   expect(given.at(-1)).toEqual(["children", ""]);
@@ -406,15 +408,19 @@ test("every control is described by its prop's type and description, which its l
   expect(controlsOf(host).filter(({ name }) => name.startsWith("About "))).toEqual([]);
 });
 
-test("each colour choice is one mark, the radio drawn as the swatch, its choice shown by a ring, and the native controls take the page's font", () => {
+test("each colour choice is one mark, the radio drawn as the swatch, its choice shown by a ring, and the native controls take the page's font", async () => {
   const host = mount("Button");
   const red = page.elementLocator(host).getByRole("radio", { name: "red", exact: true });
-  const swatch = red.element() as HTMLElement;
+  const swatch = red.element() as HTMLInputElement;
   const style = getComputedStyle(swatch);
+  const unchosenShadow = style.boxShadow;
 
   expect(style.appearance).toBe("none");
   expect(style.backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
-  expect(swatch.parentElement?.querySelectorAll("label").length ?? 0).toBe(0);
+  expect(swatch.labels?.length ?? 0).toBe(0);
+  await userEvent.click(red);
+  flush();
+  expect(getComputedStyle(swatch).boxShadow).not.toBe(unchosenShadow);
   for (const control of host.querySelectorAll("select, input[type=text], button")) {
     expect(getComputedStyle(control).fontFamily).toBe(getComputedStyle(host).fontFamily);
   }
@@ -655,4 +661,140 @@ test("in a narrow 220px container, the Props panel shrinks without clipping its 
   const preStyle = getComputedStyle(pre);
   expect(preStyle.whiteSpace).toBe("pre");
   expect(preStyle.overflowX).toBe("auto");
+});
+
+test("FreeField stays mounted across palette/step prefixes, decimal/negative typing, and clearing to empty, and color default/custom labels select their radios", async () => {
+  const host = mount("Button");
+  const within = page.elementLocator(host);
+  const colorGroup = within.getByRole("group", { name: "color", exact: true });
+  const customLabel = [...colorGroup.element().querySelectorAll("label")].find(
+    (label) => label.textContent === customChoice,
+  );
+  expect(customLabel).toBeDefined();
+  await userEvent.click(customLabel as HTMLElement);
+  flush();
+  const colorField = within.getByRole("textbox", { name: `color ${customSuffix}`, exact: true });
+  (colorField.element() as HTMLInputElement).focus();
+  await userEvent.keyboard("darkred");
+  flush();
+  expect((colorField.element() as HTMLInputElement).value).toBe("darkred");
+  expect(code(host)).toContain('color="darkred"');
+
+  (colorField.element() as HTMLInputElement).select();
+  await userEvent.keyboard("{Backspace}");
+  flush();
+  expect(
+    within.getByRole("textbox", { name: `color ${customSuffix}`, exact: true }).elements(),
+  ).toHaveLength(1);
+  await userEvent.keyboard("#00aa00");
+  flush();
+  expect(code(host)).toContain('color="#00aa00"');
+
+  const defaultLabel = [...colorGroup.element().querySelectorAll("label")].find(
+    (label) => label.textContent === "default",
+  );
+  expect(defaultLabel).toBeDefined();
+  await userEvent.click(defaultLabel as HTMLElement);
+  flush();
+  expect(code(host)).not.toContain("color=");
+
+  const size = within.getByRole("slider", { name: "size", exact: true });
+  (size.element() as HTMLElement).focus();
+  await userEvent.keyboard("{End}");
+  flush();
+  const sizeField = within.getByRole("textbox", { name: `size ${customSuffix}`, exact: true });
+  (sizeField.element() as HTMLInputElement).focus();
+  await userEvent.keyboard("small");
+  flush();
+  expect((sizeField.element() as HTMLInputElement).value).toBe("small");
+  expect(code(host)).toContain('size="small"');
+
+  (sizeField.element() as HTMLInputElement).select();
+  await userEvent.keyboard("{Backspace}1.05rem");
+  flush();
+  expect((sizeField.element() as HTMLInputElement).value).toBe("1.05rem");
+  expect(code(host)).toContain('size="1.05rem"');
+
+  (sizeField.element() as HTMLInputElement).select();
+  await userEvent.keyboard("{Backspace}-0.5rem");
+  flush();
+  expect((sizeField.element() as HTMLInputElement).value).toBe("-0.5rem");
+  expect(code(host)).toContain('size="-0.5rem"');
+});
+
+test("a number field stays empty when cleared after editing, accepts negative and decimal input, ignores non-numeric input, and restores its default on Reset", async () => {
+  const host = mount("Grid");
+  const within = page.elementLocator(host);
+  const columns = within.getByRole("spinbutton", { name: "columns", exact: true });
+  const input = columns.element() as HTMLInputElement;
+  const reset = () =>
+    [...host.querySelectorAll("button")].find((button) => button.textContent === resetLabel);
+
+  await userEvent.fill(columns, "8");
+  flush();
+  expect(code(host)).toContain("columns={8}");
+
+  input.focus();
+  input.select();
+  await userEvent.keyboard("{Backspace}");
+  flush();
+  expect(input.value).toBe("");
+  await userEvent.keyboard("6");
+  flush();
+  expect(input.value).toBe("6");
+  expect(code(host)).toContain("columns={6}");
+
+  reset()?.click();
+  flush();
+  expect(input.value).toBe("12");
+
+  input.focus();
+  input.select();
+  await userEvent.keyboard("{Backspace}abc");
+  flush();
+  expect(code(host)).not.toContain("columns={NaN}");
+  input.blur();
+  flush();
+  expect(input.value).toBe("12");
+
+  const colHost = mount("GridCol");
+  const orderInput = page
+    .elementLocator(colHost)
+    .getByRole("spinbutton", { name: "order", exact: true })
+    .element() as HTMLInputElement;
+  orderInput.focus();
+  await userEvent.keyboard("-1");
+  flush();
+  expect(code(colHost)).toContain("order={-1}");
+  orderInput.select();
+  await userEvent.keyboard("{Backspace}1.5");
+  flush();
+  expect(code(colHost)).toContain("order={1.5}");
+});
+
+test("JsonControl clears invalid JSON and aria-invalid on Reset and preserves formatted whitespace while typing valid JSON", async () => {
+  const host = mount("Grid");
+  const within = page.elementLocator(host);
+  const columns = within.getByRole("spinbutton", { name: "columns", exact: true });
+  const breakpoints = within.getByRole("textbox", { name: "breakpoints", exact: true });
+  const textarea = breakpoints.element() as HTMLTextAreaElement;
+  const reset = () =>
+    [...host.querySelectorAll("button")].find((button) => button.textContent === resetLabel);
+
+  await userEvent.fill(columns, "8");
+  await userEvent.fill(breakpoints, "{");
+  flush();
+  expect(textarea.getAttribute("aria-invalid")).toBe("true");
+
+  reset()?.click();
+  flush();
+  expect(textarea.value).toBe("");
+  expect(textarea.getAttribute("aria-invalid")).toBeNull();
+
+  textarea.focus();
+  await userEvent.keyboard('{{"xs": "20em"}');
+  flush();
+  expect(textarea.value).toBe('{"xs": "20em"}');
+  expect(textarea.getAttribute("aria-invalid")).toBeNull();
+  expect(code(host)).toContain('breakpoints={{ xs: "20em" }}');
 });

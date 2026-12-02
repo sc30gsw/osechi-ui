@@ -1,4 +1,3 @@
-import type { JSX } from "@solidjs/web";
 import { Box, Disclosure, Flex, SimpleGrid, Stack } from "@solix/core";
 import {
   type Component,
@@ -111,8 +110,10 @@ export function PreviewOf(props: PreviewOfProps) {
 export function Configurator(props: ConfiguratorProps) {
   const element = createMemo(() => elementOf(props.input, props.values));
   const tokens = createMemo(() => snippetTokens(props.input, element()));
-  const [view, setView] = createStore<{ scheme: PreviewScheme }>({ scheme: "page" });
+  const [scheme, setScheme] = createSignal<PreviewScheme>("page");
   const args = createMemo(() => argSpecsOf(props.input));
+  const first = createMemo(() => firstProps(props.input.props, props.input.first));
+  const groups = createMemo(() => groupsOf(props.input.props, props.input.first));
   const changed = createMemo(
     () =>
       [...props.input.props, ...args()].filter(
@@ -127,9 +128,6 @@ export function Configurator(props: ConfiguratorProps) {
     setResets((count) => count + 1);
     props.onReset();
   };
-  const control = (spec: PropSpec): JSX.Element => (
-    <ControlOf spec={spec} value={props.values[spec.name]} onChange={props.onChange} />
-  );
   return (
     <ResetCount value={resets}>
       <Box
@@ -146,7 +144,7 @@ export function Configurator(props: ConfiguratorProps) {
             <Box
               role="group"
               aria-label={previewLabel}
-              data-color-scheme={view.scheme === "page" ? undefined : view.scheme}
+              data-color-scheme={scheme() === "page" ? undefined : scheme()}
               bg="body"
               c="text"
               p="xl"
@@ -158,10 +156,7 @@ export function Configurator(props: ConfiguratorProps) {
             </Box>
             <Show when={props.schemeSwitch === true}>
               <Box px="sm" py={6}>
-                <SchemeSwitch
-                  scheme={view.scheme}
-                  onScheme={(scheme) => setView((draft) => void (draft.scheme = scheme))}
-                />
+                <SchemeSwitch scheme={scheme()} onScheme={(next) => setScheme(next)} />
               </Box>
             </Show>
             <Box
@@ -193,16 +188,38 @@ export function Configurator(props: ConfiguratorProps) {
           >
             <Stack gap="sm">
               <SimpleGrid type="container" cols={{ base: 1, "22.5rem": 2 }} spacing="sm">
-                <For each={firstProps(props.input.props, props.input.first)}>
-                  {(spec) => control(spec)}
+                <For each={first()} keyed={(spec) => spec.name}>
+                  {(spec) => (
+                    <ControlOf
+                      spec={spec()}
+                      value={props.values[spec().name]}
+                      onChange={props.onChange}
+                    />
+                  )}
                 </For>
-                <For each={args()}>{(spec) => control(spec)}</For>
+                <For each={args()} keyed={(spec) => spec.name}>
+                  {(spec) => (
+                    <ControlOf
+                      spec={spec()}
+                      value={props.values[spec().name]}
+                      onChange={props.onChange}
+                    />
+                  )}
+                </For>
               </SimpleGrid>
-              <For each={groupsOf(props.input.props, props.input.first)}>
+              <For each={groups()} keyed={(group) => group.label}>
                 {(group) => (
-                  <Disclosure label={`${group.label} (${group.props.length})`}>
+                  <Disclosure label={`${group().label} (${group().props.length})`}>
                     <SimpleGrid type="container" cols={{ base: 1, "22.5rem": 2 }} spacing="sm">
-                      <For each={group.props}>{(spec) => control(spec)}</For>
+                      <For each={group().props} keyed={(spec) => spec.name}>
+                        {(spec) => (
+                          <ControlOf
+                            spec={spec()}
+                            value={props.values[spec().name]}
+                            onChange={props.onChange}
+                          />
+                        )}
+                      </For>
                     </SimpleGrid>
                   </Disclosure>
                 )}

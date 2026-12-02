@@ -1,7 +1,6 @@
-import type { JSX } from "@solidjs/web";
 import { Box, Group, Stack } from "@solix/core";
 import { createContext, createSignal, createUniqueId, For, Show, useContext } from "solid-js";
-import { isValue } from "#/src/element.ts";
+import { isValue, sameValue } from "#/src/element.ts";
 import { canBeUnset, kindOf } from "#/src/kind-of.ts";
 import type { ControlKind, Literal, Open, PropSpec, Value } from "#/src/spec.ts";
 
@@ -17,16 +16,12 @@ type KindProps<K extends ControlKind["kind"]> = ControlProps & {
   readonly about: string;
 };
 
-/** The word a control shows for a prop left unset, which then takes the component's own value. */
 export const unsetLabel = "default";
-/** The name of the field beside a slider or swatches that takes any other value. */
 export const customSuffix = "custom value";
-/** The name of the shade select beside the swatches. */
 export const shadeSuffix = "shade";
-/** The choice, among swatches or a slider's steps, that takes a value they do not offer. */
 export const customChoice = "custom";
+const fallbackUnsetLabel = "unset";
 
-/** How many times the reader pressed Reset, so a control drops a choice it holds on its own. */
 export const ResetCount = createContext<() => number>(() => 0);
 
 export const monospace = "var(--solix-font-family-monospace)";
@@ -38,7 +33,7 @@ export const squareControl = {
   "flex-shrink": 0,
   font: "inherit",
 } as const;
-const inheritedFont = { font: "inherit" } as const;
+export const inheritedFont = { font: "inherit" } as const;
 const visuallyHidden = {
   position: "absolute",
   width: "1px",
@@ -50,6 +45,7 @@ const visuallyHidden = {
 const swatchRing = "0 0 0 2px var(--solix-color-surface), 0 0 0 4px var(--solix-color-text)";
 const swatchEdge = "inset 0 0 0 1px var(--solix-color-muted)";
 const numeric = /^-?(?:\d+(?:\.\d+)?|\.\d+)$/;
+const partialNumber = /^-?(?:\d+\.?|\.\d*)?$/;
 
 function shown(value: unknown): string {
   if (value === undefined) return "";
@@ -66,16 +62,43 @@ function current(props: ControlProps): unknown {
   return props.value ?? props.spec.defaultValue;
 }
 
-/** What the reader is told about a prop: its type, then its description. */
+function createCustomMode(resets: () => number, value: () => unknown, isCustom: () => boolean) {
+  const emitted = new Set<unknown>();
+  let seenResets: number | undefined;
+  const [chosen, setChosen] = createSignal<boolean>((prev) => {
+    const reset = resets();
+    const currentValue = value();
+    const custom = isCustom();
+    if (seenResets !== undefined && reset !== seenResets) {
+      seenResets = reset;
+      emitted.clear();
+      return custom;
+    }
+    seenResets = reset;
+    if (emitted.has(currentValue)) return prev ?? true;
+    emitted.clear();
+    return custom;
+  });
+  return {
+    chosen,
+    choose: (custom: boolean) => {
+      emitted.clear();
+      setChosen(custom);
+    },
+    markOwn: (next: Value | undefined) => {
+      emitted.add(next);
+    },
+    clearOwn: () => {
+      emitted.clear();
+    },
+  };
+}
+
 export function aboutOf(spec: PropSpec): string {
   return spec.description ? `${spec.type}. ${spec.description}` : spec.type;
 }
 
-function Label(props: {
-  readonly for: string;
-  readonly spec: PropSpec;
-  readonly children: JSX.Element;
-}) {
+function Label(props: { readonly for: string; readonly spec: PropSpec }) {
   return (
     <Box
       component="label"
@@ -87,7 +110,7 @@ function Label(props: {
       ff={monospace}
       style={{ "overflow-wrap": "anywhere" }}
     >
-      {props.children}
+      {props.spec.name}
     </Box>
   );
 }
@@ -110,8 +133,7 @@ function Legend(props: { readonly spec: PropSpec }) {
 }
 
 function SwitchControl(props: KindProps<"switch">) {
-  const checked = () =>
-    typeof props.value === "boolean" ? props.value : props.spec.defaultValue === true;
+  const checked = () => current(props) === true;
   return (
     <Group gap="xs" wrap="nowrap">
       <input
@@ -123,15 +145,15 @@ function SwitchControl(props: KindProps<"switch">) {
         style={squareControl}
         onChange={(event) => props.onChange(props.spec.name, event.currentTarget.checked)}
       />
-      <Label for={props.id} spec={props.spec}>
-        {props.spec.name}
-      </Label>
+      <Label for={props.id} spec={props.spec} />
     </Group>
   );
 }
 
 function SegmentedControl(props: KindProps<"segmented">) {
   const group = createUniqueId();
+  const unsetText = () =>
+    props.kind.options.includes(unsetLabel) ? fallbackUnsetLabel : unsetLabel;
   const choices = (): readonly (Literal | undefined)[] =>
     canBeUnset(props.spec) ? [undefined, ...props.kind.options] : props.kind.options;
   return (
@@ -147,13 +169,13 @@ function SegmentedControl(props: KindProps<"segmented">) {
                   id={id}
                   type="radio"
                   name={group}
-                  value={String(option ?? unsetLabel)}
+                  value={String(option ?? unsetText())}
                   checked={current(props) === option}
                   style={squareControl}
                   onChange={() => props.onChange(props.spec.name, option)}
                 />
                 <Box component="label" for={id} fz="sm" c="text">
-                  {String(option ?? unsetLabel)}
+                  {String(option ?? unsetText())}
                 </Box>
               </Group>
             );
@@ -168,9 +190,7 @@ function SelectControl(props: KindProps<"select">) {
   const chosen = () => props.kind.options.indexOf(current(props) as Literal);
   return (
     <Stack gap={4}>
-      <Label for={props.id} spec={props.spec}>
-        {props.spec.name}
-      </Label>
+      <Label for={props.id} spec={props.spec} />
       <Box
         component="select"
         id={props.id}
@@ -201,8 +221,32 @@ function SelectControl(props: KindProps<"select">) {
   );
 }
 
-function FreeField(props: ControlProps & { readonly free: Open; readonly shows: boolean }) {
+function FreeField(
+  props: ControlProps & {
+    readonly free: Open;
+    readonly shows: boolean;
+    readonly onOwnChange?: (value: Value | undefined) => void;
+    readonly onOwnBlur?: () => void;
+  },
+) {
+  const resets = useContext(ResetCount);
   const id = createUniqueId();
+  const emitted = new Set<unknown>();
+  let seenResets: number | undefined;
+  const [draft, setDraft] = createSignal<string>((prev) => {
+    const reset = resets();
+    const currentValue = props.value;
+    const shows = props.shows;
+    if (seenResets !== undefined && reset !== seenResets) {
+      seenResets = reset;
+      emitted.clear();
+      return shows ? shown(currentValue) : "";
+    }
+    seenResets = reset;
+    if (prev !== undefined && emitted.has(currentValue)) return prev;
+    emitted.clear();
+    return shows ? shown(currentValue) : "";
+  });
   return (
     <Stack gap={2}>
       <Box component="label" for={id} fz="xs" c="text">
@@ -216,10 +260,42 @@ function FreeField(props: ControlProps & { readonly free: Open; readonly shows: 
         h={controlSize}
         miw={0}
         style={inheritedFont}
-        value={props.shows ? shown(props.value) : ""}
-        onInput={(event: InputEvent & { currentTarget: HTMLInputElement }) =>
-          props.onChange(props.spec.name, freeValue(event.currentTarget.value, props.free))
-        }
+        value={draft()}
+        onBlur={(event: FocusEvent & { currentTarget: HTMLInputElement }) => {
+          emitted.clear();
+          props.onOwnBlur?.();
+          if (props.free === "number") {
+            const field = event.currentTarget;
+            if (field.validity.badInput || (field.value.length > 0 && !numeric.test(field.value))) {
+              const fallback = props.shows ? shown(props.value) : "";
+              field.value = fallback;
+              setDraft(fallback);
+            }
+          }
+        }}
+        onInput={(event: InputEvent & { currentTarget: HTMLInputElement }) => {
+          const field = event.currentTarget;
+          const text = field.value;
+          if (props.free === "number") {
+            if (field.validity.badInput) return;
+            const next = freeValue(text, "number");
+            if (text.length > 0 && next === undefined) {
+              if (partialNumber.test(text)) setDraft(text);
+              else field.value = draft();
+              return;
+            }
+            emitted.add(next);
+            props.onOwnChange?.(next);
+            setDraft(text);
+            props.onChange(props.spec.name, next);
+            return;
+          }
+          const next = freeValue(text, props.free);
+          emitted.add(next);
+          props.onOwnChange?.(next);
+          setDraft(text);
+          props.onChange(props.spec.name, next);
+        }}
       />
     </Stack>
   );
@@ -229,17 +305,14 @@ function ScaleControl(props: KindProps<"scale">) {
   const resets = useContext(ResetCount);
   const custom = () =>
     props.value !== undefined && !props.kind.steps.includes(props.value as string);
-  const [customChosen, setCustomChosen] = createSignal(() => {
-    resets();
-    return custom();
-  });
+  const mode = createCustomMode(resets, () => props.value, custom);
   const steps = (): readonly (string | undefined)[] => [
     ...(canBeUnset(props.spec) ? [undefined] : []),
     ...props.kind.steps,
     ...(props.kind.free === false ? [] : [customChoice]),
   ];
   const position = () => {
-    if (customChosen()) return steps().length - 1;
+    if (mode.chosen()) return steps().length - 1;
     const at = steps().indexOf(current(props) as string);
     return at < 0 ? 0 : at;
   };
@@ -247,9 +320,7 @@ function ScaleControl(props: KindProps<"scale">) {
   return (
     <Stack gap={4}>
       <Group gap="xs" justify="space-between" wrap="nowrap">
-        <Label for={props.id} spec={props.spec}>
-          {props.spec.name}
-        </Label>
+        <Label for={props.id} spec={props.spec} />
         <Box component="span" fz="sm" c="text" ff={monospace}>
           {step()}
         </Box>
@@ -267,12 +338,18 @@ function ScaleControl(props: KindProps<"scale">) {
         onInput={(event) => {
           const chosen = steps()[Number(event.currentTarget.value)];
           const isCustom = props.kind.free !== false && chosen === customChoice;
-          setCustomChosen(isCustom);
+          mode.choose(isCustom);
           if (!isCustom) props.onChange(props.spec.name, chosen);
         }}
       />
-      <Show when={props.kind.free !== false && customChosen()}>
-        <FreeField {...props} free={props.kind.free} shows={custom()} />
+      <Show when={props.kind.free !== false && mode.chosen()}>
+        <FreeField
+          {...props}
+          free={props.kind.free}
+          shows={custom()}
+          onOwnChange={mode.markOwn}
+          onOwnBlur={mode.clearOwn}
+        />
       </Show>
     </Stack>
   );
@@ -290,20 +367,19 @@ function colorParts(value: unknown, palettes: readonly string[]) {
 function ColorControl(props: KindProps<"color">) {
   const resets = useContext(ResetCount);
   const group = createUniqueId();
+  const defaultId = createUniqueId();
+  const customId = createUniqueId();
   const shadeId = createUniqueId();
   const parts = () => colorParts(props.value, props.kind.palettes);
   const custom = () => props.value !== undefined && parts().palette === undefined;
-  const [customChosen, setCustomChosen] = createSignal(() => {
-    resets();
-    return custom();
-  });
+  const mode = createCustomMode(resets, () => props.value, custom);
   const isChosen = (choice: string) => {
-    if (choice === customChoice) return custom() || customChosen();
-    if (customChosen()) return false;
+    if (choice === customChoice) return mode.chosen();
+    if (mode.chosen()) return false;
     return choice === unsetLabel ? props.value === undefined : parts().palette === choice;
   };
   const choose = (choice: string) => {
-    setCustomChosen(choice === customChoice);
+    mode.choose(choice === customChoice);
     if (choice === customChoice) return;
     const shade = parts().shade;
     props.onChange(
@@ -311,13 +387,14 @@ function ColorControl(props: KindProps<"color">) {
       choice === unsetLabel ? undefined : shade === undefined ? choice : `${choice}.${shade}`,
     );
   };
-  const radio = (choice: string, swatch: boolean) => (
+  const radio = (choice: string, swatch: boolean, id?: string) => (
     <Box
       component="input"
+      id={id}
       type="radio"
       name={group}
       value={choice}
-      aria-label={choice}
+      aria-label={id === undefined ? choice : undefined}
       title={swatch ? choice : undefined}
       checked={isChosen(choice)}
       bg={swatch ? choice : undefined}
@@ -339,20 +416,20 @@ function ColorControl(props: KindProps<"color">) {
       <Legend spec={props.spec} />
       <Group gap={8} mt={4}>
         <Group gap={2} wrap="nowrap">
-          {radio(unsetLabel, false)}
-          <Box component="span" fz="xs" c="text" aria-hidden="true">
+          {radio(unsetLabel, false, defaultId)}
+          <Box component="label" for={defaultId} fz="xs" c="text">
             {unsetLabel}
           </Box>
         </Group>
         <For each={props.kind.palettes}>{(palette) => radio(palette, true)}</For>
         <Group gap={2} wrap="nowrap">
-          {radio(customChoice, false)}
-          <Box component="span" fz="xs" c="text" aria-hidden="true">
+          {radio(customChoice, false, customId)}
+          <Box component="label" for={customId} fz="xs" c="text">
             {customChoice}
           </Box>
         </Group>
       </Group>
-      <Show when={parts().palette !== undefined && props.kind.shades.length > 0}>
+      <Show when={!mode.chosen() && parts().palette !== undefined && props.kind.shades.length > 0}>
         <Stack gap={2} mt={4}>
           <Box component="label" for={shadeId} fz="xs" c="text">
             {`${props.spec.name} ${shadeSuffix}`}
@@ -383,20 +460,40 @@ function ColorControl(props: KindProps<"color">) {
           </Box>
         </Stack>
       </Show>
-      <Show when={custom() || customChosen()}>
-        <FreeField {...props} free="text" shows={custom()} />
+      <Show when={mode.chosen()}>
+        <FreeField
+          {...props}
+          free="text"
+          shows={custom()}
+          onOwnChange={mode.markOwn}
+          onOwnBlur={mode.clearOwn}
+        />
       </Show>
     </Box>
   );
 }
 
 function TextControl(props: KindProps<"text" | "number">) {
-  const [draft, setDraft] = createSignal(() => shown(current(props)));
+  const resets = useContext(ResetCount);
+  const emitted = new Set<unknown>();
+  let seenResets: number | undefined;
+  const [draft, setDraft] = createSignal<string>((prev) => {
+    const reset = resets();
+    const raw = props.value;
+    const shownValue = shown(current(props));
+    if (seenResets !== undefined && reset !== seenResets) {
+      seenResets = reset;
+      emitted.clear();
+      return shownValue;
+    }
+    seenResets = reset;
+    if (prev !== undefined && emitted.has(raw)) return prev;
+    emitted.clear();
+    return shownValue;
+  });
   return (
     <Stack gap={4}>
-      <Label for={props.id} spec={props.spec}>
-        {props.spec.name}
-      </Label>
+      <Label for={props.id} spec={props.spec} />
       <Box
         component="input"
         id={props.id}
@@ -407,19 +504,34 @@ function TextControl(props: KindProps<"text" | "number">) {
         miw={0}
         style={inheritedFont}
         value={draft()}
+        onBlur={(event: FocusEvent & { currentTarget: HTMLInputElement }) => {
+          emitted.clear();
+          if (props.kind.kind === "number") {
+            const field = event.currentTarget;
+            if (field.validity.badInput || field.value.length === 0 || !numeric.test(field.value)) {
+              const fallback = shown(current(props));
+              field.value = fallback;
+              setDraft(fallback);
+            }
+          }
+        }}
         onInput={(event: InputEvent & { currentTarget: HTMLInputElement }) => {
           const field = event.currentTarget;
           const text = field.value;
           if (props.kind.kind === "text") {
+            emitted.add(text);
             setDraft(text);
             props.onChange(props.spec.name, text);
             return;
           }
+          if (field.validity.badInput) return;
           const number = freeValue(text, "number");
           if (text.length > 0 && number === undefined) {
-            field.value = draft();
+            if (partialNumber.test(text)) setDraft(text);
+            else field.value = draft();
             return;
           }
+          emitted.add(number);
           setDraft(text);
           props.onChange(props.spec.name, number);
         }}
@@ -441,16 +553,29 @@ function parsed(text: string): { readonly value?: Value; readonly error?: string
 }
 
 function JsonControl(props: KindProps<"json">) {
+  const resets = useContext(ResetCount);
   const errorId = createUniqueId();
-  const [draft, setDraft] = createSignal(() =>
-    props.value === undefined ? "" : JSON.stringify(props.value),
-  );
+  const emitted = new Set<unknown>();
+  let seenResets: number | undefined;
+  const [draft, setDraft] = createSignal<string>((prev) => {
+    const reset = resets();
+    const currentValue = props.value;
+    if (seenResets !== undefined && reset !== seenResets) {
+      seenResets = reset;
+      emitted.clear();
+      return currentValue === undefined ? "" : JSON.stringify(currentValue);
+    }
+    seenResets = reset;
+    if (prev !== undefined && [...emitted].some((sent) => sameValue(sent, currentValue))) {
+      return prev;
+    }
+    emitted.clear();
+    return currentValue === undefined ? "" : JSON.stringify(currentValue);
+  });
   const error = () => parsed(draft()).error;
   return (
     <Stack gap={4}>
-      <Label for={props.id} spec={props.spec}>
-        {props.spec.name}
-      </Label>
+      <Label for={props.id} spec={props.spec} />
       <Box
         component="textarea"
         id={props.id}
@@ -461,10 +586,12 @@ function JsonControl(props: KindProps<"json">) {
         value={draft()}
         aria-invalid={error() ? "true" : undefined}
         aria-describedby={error() ? `${props.about} ${errorId}` : props.about}
+        onBlur={() => emitted.clear()}
         onInput={(event: InputEvent & { currentTarget: HTMLTextAreaElement }) => {
           const text = event.currentTarget.value;
-          setDraft(text);
           const read = parsed(text);
+          if (read.error === undefined) emitted.add(read.value);
+          setDraft(text);
           if (read.error === undefined) props.onChange(props.spec.name, read.value);
         }}
       />
@@ -492,10 +619,6 @@ function FixedProp(props: ControlProps) {
   );
 }
 
-/**
- * The control of one prop, named after it and described by its type and description, which the
- * label also shows as a tooltip.
- */
 export function ControlOf(props: ControlProps) {
   const id = createUniqueId();
   const about = createUniqueId();

@@ -13,31 +13,6 @@ function e2e(args: readonly string[]): { status: number | null; stdout: string; 
   });
 }
 
-const unknownOption = /unknown option '([^']+)'/;
-const listReporterRefused = /option '--reporter <id>' argument '([^']*)' is invalid/;
-const noFile = "no-e2e-file-has-this-name";
-const noFileMatched = `no test file matched ${noFile}`;
-
-function withoutOption(words: readonly string[], option: string, value?: string): string[] {
-  const at = words.findIndex((word) => word === option || word.startsWith(`${option}=`));
-  if (at === -1) return [...words];
-  const takesNext = value !== undefined && words[at] === option && words[at + 1] === value;
-  return [...words.slice(0, at), ...words.slice(at + (takesNext ? 2 : 1))];
-}
-
-function listableArgumentsOf(runArguments: readonly string[]): string[] {
-  let kept = [...runArguments];
-  for (let tries = 0; tries < runArguments.length; tries += 1) {
-    const said = e2e(["list", noFile, ...kept, "--reporter", "json"]).stderr;
-    const unknown = unknownOption.exec(said)?.[1];
-    const reporter = listReporterRefused.exec(said)?.[1];
-    if (unknown !== undefined) kept = withoutOption(kept, unknown);
-    else if (reporter !== undefined) kept = withoutOption(kept, "--reporter", reporter);
-    else break;
-  }
-  return kept;
-}
-
 function isPair(value: unknown): value is ListedPair {
   if (typeof value !== "object" || value === null) return false;
   return ["file", "title", "target", "kind"].every(
@@ -54,38 +29,71 @@ function pairsIn(output: string): ListedPair[] | undefined {
   }
 }
 
-function listed(args: readonly string[]): E2eListing {
+export function e2eListing(args: readonly string[]): E2eListing {
   const run = e2e(["list", ...args, "--reporter", "json"]);
   const pairs = run.status === 0 ? pairsIn(run.stdout) : undefined;
   return pairs === undefined ? { refused: `${run.stderr}${run.stdout}`.trim() } : { pairs };
 }
 
-export function e2eListing(listArguments: readonly string[]): E2eListing {
-  return listed(listArguments);
-}
-
-const stateSelections = ["--last-failed", "--changed-since", "--shard", "--pass-with-no-tests"];
-
 type E2eSelection = { files: string[] } | { why: string };
 
-export function e2eSelectionOf(runArguments: readonly string[]): E2eSelection {
-  const state = stateSelections.find((flag) =>
-    runArguments.some((word) => word === flag || word.startsWith(`${flag}=`)),
-  );
-  if (state !== undefined) {
-    return {
-      why: `whose ${state} selects tests by the state of a run, not by the files it names. Drop it.`,
-    };
+const optionsTaken = ["--target", "--grep", "--reporter"];
+
+type Parsed = { files: string[]; options: Record<string, string> } | { why: string };
+
+function parsedCommandOf(runArguments: readonly string[]): Parsed {
+  const files: string[] = [];
+  const options: Record<string, string> = {};
+  for (let index = 0; index < runArguments.length; index += 1) {
+    const word = runArguments[index] ?? "";
+    if (!word.startsWith("-")) {
+      files.push(word);
+      continue;
+    }
+    const [option = "", inline] = word.split(/=(.*)/s);
+    if (!optionsTaken.includes(option)) {
+      return {
+        why: `whose ${option} is no option an e2e mutation command takes: it takes e2e files, --target, --grep and --reporter. Drop it.`,
+      };
+    }
+    const value = inline ?? runArguments[index + 1];
+    if (value === undefined) return { why: `whose ${option} has no value.` };
+    if (inline === undefined) index += 1;
+    options[option] = value;
   }
-  const listable = listableArgumentsOf(runArguments);
-  const besideNoFile = listed([noFile, ...listable]);
-  if ("refused" in besideNoFile && besideNoFile.refused.includes(noFileMatched)) {
+  return { files, options };
+}
+
+export function e2eSelectionOf(
+  runArguments: readonly string[],
+  installedEngines: readonly string[],
+): E2eSelection {
+  const parsed = parsedCommandOf(runArguments);
+  if ("why" in parsed) return parsed;
+  const { files, options } = parsed;
+  if (files.length === 0) {
     return { why: "which names no e2e file, so it runs every e2e test. Name the files it runs." };
   }
-  const listing = listed(listable);
+  const notAFile = files.find((word) => "refused" in e2eListing([word]));
+  if (notAFile !== undefined) return { why: `whose ${notAFile} names no e2e file.` };
+  const targets = options["--target"]?.split(",") ?? [];
+  const notInstalled = targets.find((target) => !installedEngines.includes(target));
+  if (notInstalled !== undefined) {
+    return {
+      why: `whose --target ${notInstalled} is no installed engine: ${installedEngines.join(", ")}.`,
+    };
+  }
+  const selection = [
+    ...files,
+    ...["--target", "--grep"].flatMap((option) => {
+      const value = options[option];
+      return value === undefined ? [] : [option, value];
+    }),
+  ];
+  const listing = e2eListing(selection);
   if ("refused" in listing) {
     return { why: `which selects no test: ${listing.refused.split("\n")[0]}` };
   }
-  const files = [...new Set(listing.pairs.map(({ file }) => file))];
-  return files.length === 0 ? { why: "which selects no test." } : { files };
+  const selected = [...new Set(listing.pairs.map(({ file }) => file))];
+  return selected.length === 0 ? { why: "which selects no test." } : { files: selected };
 }

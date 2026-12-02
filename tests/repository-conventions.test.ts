@@ -12,7 +12,7 @@ import {
 } from "node:fs";
 import { basename, dirname, join, matchesGlob } from "node:path";
 import { expect, test } from "vite-plus/test";
-import { engineNames } from "#/scripts/browser-engines.mjs";
+import { engineNames, enginesToVerify } from "#/scripts/browser-engines.mjs";
 import { frontMatterOf, outsideSkills } from "#/scripts/package-skills.ts";
 import { pnpmSettings } from "#/scripts/pnpm-settings.ts";
 import {
@@ -541,7 +541,7 @@ function selectionOf(
 ): Selection {
   const { written } = command;
   if (command.runner === "e2e") {
-    const selection = e2eSelectionOf(command.args);
+    const selection = e2eSelectionOf(command.args, enginesToVerify());
     return "why" in selection ? { problem: `${runs}, ${selection.why}` } : selection;
   }
   const narrowing = givesFlag(written, narrowingFlags);

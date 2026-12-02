@@ -764,7 +764,7 @@ describe("a fix carries its test", () => {
   });
 });
 
-test("the pull request workflow runs the fixes check on every open, edit, push and reopening, in a step that only calls the script, and no workflow runs the text check, which open-pull-request step 7 runs locally", () => {
+test("the pull request workflow runs the fixes check on every open, edit, push and reopening, in a step that only calls the script, and no workflow runs the text check, which open-pull-request step 7 runs locally before the pull request opens and again before every later push and every edit of its text", () => {
   const workflow = readFileSync(join(repositoryRoot, workflowFile), "utf8");
 
   expect(workflow).toContain(
@@ -781,5 +781,8 @@ test("the pull request workflow runs the fixes check on every open, edit, push a
   const skill = readFileSync(join(repositoryRoot, openPullRequestSkill), "utf8");
   expect(skill).toContain(`node ${textCheck} --file <file> --base <base branch>`);
   expect(skill).toContain("This local run is the only text check: no CI job runs it");
+  expect(skill).toContain(
+    "So run it again, on the text the pull request will carry, before every later push to it, a review round's fixes and a merge of `main` among them, and before every edit of its title or body.",
+  );
   expect(skill).not.toContain("as CI will check the opened pull request");
 });

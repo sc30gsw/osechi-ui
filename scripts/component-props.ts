@@ -85,10 +85,16 @@ const scaleDeclarations = {
   value: "ScaleValue",
   rowScale: "scale",
 } as const;
-/** Each alias of a variable's prop, with the place of its variables, its row's name and its value among its type arguments. */
-const variablePropAliases: Readonly<Record<string, readonly [number, number, number]>> = {
-  VariableProp: [0, 1, 2],
-  GridTypeVariableProp: [1, 2, 3],
+type VariableArguments = {
+  readonly variables: number;
+  readonly row: number;
+  readonly value: number;
+};
+
+/** Where each alias of a variable's prop takes its variables, its row's name and its value. */
+const variablePropAliases: Readonly<Record<string, VariableArguments>> = {
+  VariableProp: { variables: 0, row: 1, value: 2 },
+  GridTypeVariableProp: { variables: 1, row: 2, value: 3 },
 };
 const sharedProbes = { element: "SharedByEveryElement", polymorphic: "SharedByEveryPolymorphic" };
 const librarySourcePattern = "**/*.{ts,tsx}";
@@ -469,7 +475,9 @@ function scaleOfVariable(program: Program, declaration: ts.Node): string | undef
   const alias = aliasOf(program, type, scaleDeclarations.props);
   const places = alias && variablePropAliases[alias.name];
   if (alias === undefined || places === undefined) return undefined;
-  const [variables, row, value] = places.map((at) => alias.arguments[at]);
+  const variables = alias.arguments[places.variables];
+  const row = alias.arguments[places.row];
+  const value = alias.arguments[places.value];
   const valueAlias = aliasOf(program, value, scaleDeclarations.props);
   if (valueAlias?.name === scaleDeclarations.value) return literalTextOf(valueAlias.arguments[0]);
   const rowName = literalTextOf(row);

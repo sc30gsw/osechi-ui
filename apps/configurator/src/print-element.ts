@@ -95,12 +95,12 @@ function childrenTokens(children: string): Token[] {
     : [punctuation("{"), ...stringTokens(children), punctuation("}")];
 }
 
-function textOf(tokens: readonly Token[]): string {
+/** The text the tokens spell, which is the code they were printed as. */
+export function codeOf(tokens: readonly Token[]): string {
   return tokens.map(({ text }) => text).join("");
 }
 
-/** The attributes of an element, one line or one per line as they are long. */
-export function attributesOf(element: Element): Token[][] {
+function attributesOf(element: Element): Token[][] {
   return element.props.map(([name, value]) => attributeTokens(name, value));
 }
 
@@ -112,7 +112,7 @@ function elementTokens(element: Element): Token[] {
   const attributes = attributesOf(element);
   const tag = token("tag", element.name);
   const children = element.children === undefined ? undefined : childrenTokens(element.children);
-  const inline = textOf(attributes.flat()).length + attributes.length <= lineWidth;
+  const inline = codeOf(attributes.flat()).length + attributes.length <= lineWidth;
   if (inline) {
     const opening = [
       punctuation("<"),
@@ -154,8 +154,7 @@ function elementTokens(element: Element): Token[] {
   ];
 }
 
-/** The import line of a snippet: the component from the library. */
-export function importTokens(name: string): Token[] {
+function importTokens(name: string): Token[] {
   return [
     token("keyword", "import"),
     space,
@@ -195,11 +194,6 @@ export function printElement(element: Element): Token[] {
     punctuation("}"),
     token("text", "\n"),
   ];
-}
-
-/** The text of a list of tokens. */
-export function codeOf(tokens: readonly Token[]): string {
-  return textOf(tokens);
 }
 
 /** The code of a scene: its own text, with the printed attributes where it spreads its props. */

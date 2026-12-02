@@ -4,7 +4,6 @@ import type { Token, TokenKind } from "#/apps/configurator/src/spec.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
 import { type CompileError, descendants, openProgram, parseText, ts } from "#/scripts/syntax.ts";
 
-/** The text of a scene on either side of where it spreads its props, split into tokens. */
 type SceneText = { readonly before: readonly Token[]; readonly after: readonly Token[] };
 
 export const sceneDirectory = join(repositoryRoot, "apps/configurator/scenes");

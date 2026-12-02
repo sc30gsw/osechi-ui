@@ -50,7 +50,6 @@ export type ControlKind =
 /** A component, or a scene, of any props: the configurator gives it the props it is set to. */
 export type Renders = (props: never) => JSX.Element;
 
-/** The values a configurator shows, by prop name. */
 export type Values = Readonly<Record<string, unknown>>;
 
 /**

@@ -10,7 +10,7 @@ import {
   Show,
 } from "solid-js";
 import { CodeView } from "#/src/code-view.tsx";
-import { ControlOf, ResetCount } from "#/src/controls.tsx";
+import { ControlOf, ResetCount, squareControl } from "#/src/controls.tsx";
 import { argSpecsOf, elementOf, propsOf } from "#/src/element.ts";
 import { firstProps, groupsOf } from "#/src/groups.ts";
 import { snippetTokens } from "#/src/print-element.ts";
@@ -30,7 +30,6 @@ export const schemeLabel = "Preview scheme";
 const schemes = ["page", "light", "dark"] as const;
 type PreviewScheme = (typeof schemes)[number];
 
-/** A component of any props, given the props the configurator is set to. */
 function givenValues(render: Renders): Component<Values> {
   return render as Component<Values>;
 }
@@ -58,13 +57,7 @@ function SchemeSwitch(props: {
                   value={scheme}
                   aria-label={`${scheme} scheme`}
                   checked={props.scheme === scheme}
-                  style={{
-                    width: "1.5rem",
-                    height: "1.5rem",
-                    margin: 0,
-                    "flex-shrink": 0,
-                    font: "inherit",
-                  }}
+                  style={squareControl}
                   onChange={() => props.onScheme(scheme)}
                 />
                 <Box component="label" for={id} fz="xs" c="text">

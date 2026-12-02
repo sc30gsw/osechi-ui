@@ -13,7 +13,6 @@ const sharedGroupLabels: Readonly<Record<string, string>> = {
 /** The props of the Styles API, which a component may declare itself, as `Grid` does `classes`. */
 const stylesApiProps = new Set(["classes", "styles", "unstyled"]);
 const stylesApi = "Styles API";
-/** The order the groups take on every component. */
 const groupOrder = ["Styles API", "Style props", "Visibility", "Element"];
 
 export type PropGroup = { readonly label: string; readonly props: readonly PropSpec[] };

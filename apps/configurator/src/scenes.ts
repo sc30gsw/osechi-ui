@@ -8,10 +8,7 @@ import { Demo as TabsPanel } from "#/scenes/TabsPanel.tsx";
 import { Demo as TabsTab } from "#/scenes/TabsTab.tsx";
 import type { Renders } from "#/src/spec.ts";
 
-/**
- * The scene each compound or stateful component is shown in, by its export name: a part inside
- * its carrier, a modal behind the button that opens it, a provider around content of its own.
- */
+/** The scene each part, compound or stateful component is shown in, by its export name. */
 export const sceneRenders: Readonly<Record<string, Renders>> = {
   Grid,
   GridCol,

@@ -31,7 +31,7 @@ export const ResetCount = createContext<() => number>(() => 0);
 
 export const monospace = "var(--solix-font-family-monospace)";
 const controlSize = "1.5rem";
-const squareControl = {
+export const squareControl = {
   width: controlSize,
   height: controlSize,
   margin: 0,

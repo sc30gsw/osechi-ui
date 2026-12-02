@@ -32,7 +32,6 @@ type ConfiguratorStory = {
   readonly parameters: { readonly docs: { readonly canvas: object } };
 };
 
-/** The configurator prints and copies its own code, so the docs page's canvas shows no other. */
 const canvasWithoutItsSource = { sourceState: "none", withToolbar: false } as const;
 
 /**

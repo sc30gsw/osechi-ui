@@ -20,7 +20,6 @@ export const copiedLabel = "Copied";
 export const copyFailedLabel = "Copy failed";
 export const resetLabel = "Reset";
 
-/** How long the button says it copied before it offers to copy again. */
 const copiedFor = 2000;
 const buttonFont = { font: "inherit" } as const;
 

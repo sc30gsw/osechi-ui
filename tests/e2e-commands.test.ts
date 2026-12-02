@@ -24,13 +24,9 @@ const firstTestLine =
   readFileSync(join(repositoryRoot, served), "utf8")
     .split("\n")
     .findIndex((line) => line.trimStart().startsWith("test(")) + 1;
-const notAnE2eFile = [
-  "apps/playground/tests/nothing.e2e.ts",
-  "packages/core/tests/box.test.tsx",
-  ".",
-  "apps/playground/tests",
-];
-const directories = new Set([".", "apps/playground/tests"]);
+const nonE2eFiles = ["apps/playground/tests/nothing.e2e.ts", "packages/core/tests/box.test.tsx"];
+const directoryWords = [".", "apps/playground/tests"];
+const directories = new Set(directoryWords);
 const optionsNotTaken = [
   ["--repeat-each", "3"],
   ["--retries", "0"],
@@ -164,17 +160,18 @@ const spellings = [
 function commands(titles: readonly string[]) {
   return fc.record({
     files: fc.oneof(
-      { weight: 5, arbitrary: fc.subarray(e2eFiles, { minLength: 1 }) },
-      { weight: 2, arbitrary: fc.constant<string[]>([]) },
+      { weight: 3, arbitrary: fc.subarray(e2eFiles, { minLength: 1 }) },
+      { weight: 1, arbitrary: fc.constant<string[]>([]) },
     ),
     strays: fc.oneof(
-      { weight: 6, arbitrary: fc.constant<string[]>([]) },
-      { weight: 3, arbitrary: fc.subarray(notAnE2eFile, { minLength: 1 }) },
+      { weight: 4, arbitrary: fc.constant<string[]>([]) },
+      { weight: 1, arbitrary: fc.subarray(nonE2eFiles, { minLength: 1 }) },
+      { weight: 1, arbitrary: fc.subarray(directoryWords, { minLength: 1 }) },
     ),
     spelling: fc.nat({ max: spellings.length - 1 }),
     greps: fc.array(
       fc.oneof(
-        { weight: 2, arbitrary: fc.constantFrom(...titles) },
+        { weight: 1, arbitrary: fc.constantFrom(...titles) },
         { weight: 1, arbitrary: fc.constant("no such title") },
       ),
       { maxLength: 2 },
@@ -205,14 +202,40 @@ function commands(titles: readonly string[]) {
           ),
         },
       ),
+      { freq: 2 },
     ),
     notTaken: fc.oneof(
-      { weight: 5, arbitrary: fc.constant<string[][]>([]) },
+      { weight: 7, arbitrary: fc.constant<string[][]>([]) },
       { weight: 1, arbitrary: fc.subarray(optionsNotTaken, { minLength: 1, maxLength: 2 }) },
     ),
     order: fc.nat({ max: 1000 }),
   });
 }
+
+type GeneratedCommand = ReturnType<typeof commands> extends fc.Arbitrary<infer T> ? T : never;
+
+const plain: GeneratedCommand = {
+  files: [served],
+  strays: [],
+  spelling: 0,
+  greps: [],
+  targets: [],
+  reporter: null,
+  notTaken: [],
+  order: 0,
+};
+const everyOutcome: [GeneratedCommand][] = (
+  [
+    { ...plain, notTaken: [["--last-failed"]] },
+    { ...plain, reporter: ["--reporter", "bogus"] },
+    { ...plain, files: [], greps: ["keyboard focus"] },
+    { ...plain, files: [], strays: ["apps/playground/tests/nothing.e2e.ts"] },
+    { ...plain, strays: ["."] },
+    { ...plain, targets: ["nowhere"] },
+    { ...plain, greps: ["no such title"] },
+    plain,
+  ] satisfies GeneratedCommand[]
+).map((example) => [example]);
 
 test("for generated e2e mutation commands, the check refuses any option but --target, --grep and --reporter and any reporter e2e does not ship, and otherwise selects the files e2e list gives for the files, every --target and every --grep, or refuses for the reason the parts give, and every outcome occurs", async (context) => {
   const titles = titleWordsOf();
@@ -303,7 +326,7 @@ test("for generated e2e mutation commands, the check refuses any option but --ta
         }
       },
     ),
-    { numRuns: 60 },
+    { numRuns: 60, examples: everyOutcome },
   );
 
   expect(

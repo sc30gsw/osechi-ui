@@ -57,7 +57,7 @@ export type Values = Readonly<Record<string, unknown>>;
  * spreads the props on that one element, and `before` and `after` are the module's own text on
  * either side of the spread, split into tokens.
  */
-export type Scene = {
+type Scene = {
   readonly render: Renders;
   readonly before: readonly Token[];
   readonly after: readonly Token[];

@@ -72,7 +72,7 @@ function SchemeSwitch(props: {
   );
 }
 
-export type PreviewOfProps = { readonly input: ConfiguratorInput; readonly element: Element };
+type PreviewOfProps = { readonly input: ConfiguratorInput; readonly element: Element };
 
 /** What the preview renders: the component, or its scene, given the element's props. */
 export function PreviewOf(props: PreviewOfProps) {

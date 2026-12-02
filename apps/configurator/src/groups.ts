@@ -15,7 +15,7 @@ const stylesApiProps = new Set(["classes", "styles", "unstyled"]);
 const stylesApi = "Styles API";
 const groupOrder = ["Styles API", "Style props", "Visibility", "Element"];
 
-export type PropGroup = { readonly label: string; readonly props: readonly PropSpec[] };
+type PropGroup = { readonly label: string; readonly props: readonly PropSpec[] };
 
 function labelOf(spec: PropSpec): string {
   if (stylesApiProps.has(spec.name)) return stylesApi;

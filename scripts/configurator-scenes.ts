@@ -144,7 +144,7 @@ function problem(file: string, message: string): Error {
 export function sceneTextOf(
   file: string,
   text: string = readFileSync(file, "utf8"),
-  printed: ReadonlySet<string> = new Set(),
+  unprinted: ReadonlySet<string> = new Set(),
 ): SceneText {
   const source = parseText(text, ".tsx");
   const nodes = descendants(source);
@@ -161,19 +161,6 @@ export function sceneTextOf(
     );
   }
   const [spread] = spreads;
-  const written = descendants(spread.parent).flatMap((attribute) =>
-    ts.isJsxAttribute(attribute) &&
-    attribute.parent === spread.parent &&
-    printed.has(attribute.name.getText())
-      ? [attribute.name.getText()]
-      : [],
-  );
-  if (written.length > 0) {
-    throw problem(
-      file,
-      `the element the configurator sets writes ${written.join(", ")}, which a control prints too, so the code would give it twice. Leave it to the control, and give a starting value in the stories' args.`,
-    );
-  }
   const demo = source.statements.find(
     (statement): statement is ts.FunctionDeclaration =>
       ts.isFunctionDeclaration(statement) && statement.name?.text === demoName,
@@ -189,6 +176,19 @@ export function sceneTextOf(
     throw problem(
       file,
       `${demoName} reads its props only in their spread, since the printed code takes none.`,
+    );
+  }
+  const written = ts.isJsxAttributes(spread.parent)
+    ? spread.parent.properties.flatMap((attribute) =>
+        ts.isJsxAttribute(attribute) && !unprinted.has(attribute.name.getText())
+          ? [attribute.name.getText()]
+          : [],
+      )
+    : [];
+  if (written.length > 0) {
+    throw problem(
+      file,
+      `the element the configurator sets writes ${written.join(", ")}, which a control or arg may print too, so the code would give it twice. Leave it to the control, and give a starting value in the stories' args.`,
     );
   }
   const typeName =
@@ -217,15 +217,14 @@ export function sceneTextOf(
   return splitAt(tokensOf(shown), cut);
 }
 
-/** The scene of each component that has one, refusing an attribute a control of its props prints. */
 export function scenesIn(
   directory: string = sceneDirectory,
-  printedOf: (component: string) => ReadonlySet<string> = () => new Set(),
+  unprintedOf: (component: string) => ReadonlySet<string> = () => new Set(),
 ): Record<string, SceneText> {
   return Object.fromEntries(
     globSync(scenePattern, { cwd: directory }).map((file) => {
       const component = basename(file, ".tsx");
-      return [component, sceneTextOf(join(directory, file), undefined, printedOf(component))];
+      return [component, sceneTextOf(join(directory, file), undefined, unprintedOf(component))];
     }),
   );
 }

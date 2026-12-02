@@ -3,7 +3,7 @@ import { expect, test } from "vite-plus/test";
 import { sceneRenders } from "#/src/scenes.ts";
 import { codeOf } from "#/src/print-element.ts";
 import { sceneFilesIn, sceneTextOf, scenesIn } from "../../../scripts/configurator-scenes.ts";
-import { printedPropsOf, specsOfEachComponent } from "../../../scripts/story-controls.ts";
+import { unprintedPropsOf, specsOfEachComponent } from "../../../scripts/story-controls.ts";
 
 const scene = (body: string) => `import { Box, type BoxProps } from "@solix/core";
 
@@ -15,7 +15,7 @@ export function Demo(props: BoxProps) {
 test("every scene is the scene of a component the library exports, the configurator renders each one, and the printed text of each is its module with Demo taking no props, no import of their type and no spread", () => {
   const files = sceneFilesIn().map((file) => basename(file, ".tsx"));
   const components = Object.keys(specsOfEachComponent());
-  const texts = Object.entries(scenesIn(undefined, (component) => printedPropsOf(component))).map(
+  const texts = Object.entries(scenesIn(undefined, (component) => unprintedPropsOf(component))).map(
     ([name, { before, after }]) => ({
       name,
       text: codeOf([...before, ...after]),
@@ -44,14 +44,24 @@ test("a scene is refused when it does not spread its props exactly once, or read
   );
 });
 
-test("a scene is refused when the element the configurator sets writes an attribute that a control prints, which the code would then give twice", () => {
+test("a scene is refused when the element the configurator sets writes any attribute that is not an unprinted prop, declared or not, which the code could then give twice", () => {
+  expect(() => sceneTextOf("Writes.tsx", scene('<Box {...props} p="md" />'))).toThrow(
+    "which a control or arg may print too",
+  );
+  expect(() => sceneTextOf("Before.tsx", scene('<Box p="md" {...props} />'))).toThrow(
+    "which a control or arg may print too",
+  );
   expect(() =>
-    sceneTextOf("Writes.tsx", scene('<Box {...props} p="md" />'), new Set(["p"])),
-  ).toThrow("which a control prints too");
+    sceneTextOf("Undeclared.tsx", scene('<Box aria-label="Account" {...props} />')),
+  ).toThrow("which a control or arg may print too");
   expect(() =>
-    sceneTextOf("Before.tsx", scene('<Box p="md" {...props} />'), new Set(["p"])),
-  ).toThrow("which a control prints too");
+    sceneTextOf(
+      "Unprinted.tsx",
+      scene("<Box {...props} onClick={() => {}} />"),
+      new Set(["onClick"]),
+    ),
+  ).not.toThrow();
   expect(() =>
-    sceneTextOf("Inner.tsx", scene('<Box {...props}><Box p="md" /></Box>'), new Set(["p"])),
+    sceneTextOf("Inner.tsx", scene('<Box {...props}><Box p="md" /></Box>')),
   ).not.toThrow();
 });

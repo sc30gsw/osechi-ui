@@ -33,6 +33,7 @@ export {
   isInterfaceDeclaration,
   isIntersectionTypeNode,
   isJsxAttribute,
+  isJsxAttributes,
   isJsxElement,
   isJsxExpression,
   isJsxFragment,

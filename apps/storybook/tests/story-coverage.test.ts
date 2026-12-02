@@ -2,9 +2,13 @@ import { join } from "node:path";
 import { beforeAll, expect, test } from "vite-plus/test";
 import { repositoryRoot } from "../../../scripts/repository.ts";
 import { componentExports, library } from "../../../packages/core/tests/built-library.ts";
+import { isValue } from "../../configurator/src/element.ts";
+import { initials } from "../../configurator/tests/support/inputs.ts";
 import { type IndexedStoryFile, indexedStoryFiles } from "#/tests/support/stories.ts";
 
-type StoryModule = { default?: { component?: unknown } };
+type StoryModule = {
+  default?: { component?: unknown; title?: string; args?: Record<string, unknown> };
+};
 
 const builtByName: Record<string, unknown> = library;
 const indexTimeout = 60_000;
@@ -42,25 +46,41 @@ test("every component the built library exports is the component of a story Stor
 
 const configuratorStory = "Configurator";
 
-test("every story file of a component opens with the story that shows its configurator", async () => {
+test("every story file of a component opens with the story that shows its configurator, and its value args match the configurator's test initials", async () => {
+  const components = componentExports();
   const opening = await Promise.all(
-    indexed.map(async ({ file, stories }) => ({
-      file,
-      first: [...stories][0],
-      title: (
-        (await import(join(repositoryRoot, file))) as StoryModule & {
-          default?: { title?: string };
-        }
-      ).default?.title,
-    })),
+    indexed.map(async ({ file, stories }) => {
+      const meta = ((await import(join(repositoryRoot, file))) as StoryModule).default;
+      const name = components.find((exported) => builtByName[exported] === meta?.component);
+      return {
+        file,
+        name,
+        first: [...stories][0],
+        title: meta?.title,
+        args: Object.fromEntries(
+          Object.entries(meta?.args ?? {}).filter(([, value]) => isValue(value)),
+        ),
+      };
+    }),
   );
-  const problems = opening
-    .filter(({ title }) => title === undefined)
-    .filter(({ first }) => first !== configuratorStory)
-    .map(
-      ({ file, first }) =>
-        `${file}: its first story is ${first}; export const ${configuratorStory}: Story = configuratorOf(meta) first, from "#/configurator-story.tsx".`,
-    );
+  const componentFiles = opening.filter(({ title }) => title === undefined);
+  const problems = [
+    ...componentFiles
+      .filter(({ first }) => first !== configuratorStory)
+      .map(
+        ({ file, first }) =>
+          `${file}: its first story is ${first}; export const ${configuratorStory}: Story = configuratorOf(meta) first, from "#/configurator-story.tsx".`,
+      ),
+    ...componentFiles.flatMap(({ file, name, args }) => {
+      if (name === undefined) return [];
+      const expected = Reflect.get(initials, name) ?? {};
+      return JSON.stringify(expected) === JSON.stringify(args)
+        ? []
+        : [
+            `${file} (${name}): initials in apps/configurator/tests/support/inputs.ts (${JSON.stringify(expected)}) differ from meta.args (${JSON.stringify(args)}).`,
+          ];
+    }),
+  ];
 
   expect(opening.length).toBeGreaterThan(0);
   expect(problems).toEqual([]);

@@ -1,4 +1,4 @@
-import { dynamic, type JSX } from "@solidjs/web";
+import type { JSX } from "@solidjs/web";
 import { Box, Disclosure, Flex, SimpleGrid, Stack } from "@solix/core";
 import {
   type Component,
@@ -6,6 +6,7 @@ import {
   createSignal,
   createStore,
   createUniqueId,
+  dynamicComponent,
   For,
   Show,
 } from "solid-js";
@@ -72,12 +73,28 @@ function SchemeSwitch(props: {
   );
 }
 
-type PreviewOfProps = { readonly input: ConfiguratorInput; readonly element: Element };
+type PreviewOfProps = {
+  readonly input: ConfiguratorInput;
+  readonly element: Element;
+  readonly onChange?: (name: string, value: Value | undefined) => void;
+};
 
-/** What the preview renders: the component, or its scene, given the element's props. */
 export function PreviewOf(props: PreviewOfProps) {
-  const Shown = dynamic(() => givenValues(props.input.scene?.render ?? props.input.component));
-  return <Shown {...propsOf(props.element)} />;
+  const Shown = dynamicComponent(() =>
+    givenValues(props.input.scene?.render ?? props.input.component),
+  );
+  const close = () => {
+    if (props.element.props.some(([name, value]) => name === "opened" && value === true)) {
+      props.onChange?.("opened", false);
+    }
+  };
+  const [shownProps] = createStore(() => {
+    const base = propsOf(props.element);
+    return props.onChange !== undefined && props.input.props.some(({ name }) => name === "opened")
+      ? { ...base, onClose: close }
+      : base;
+  });
+  return <Shown {...shownProps} />;
 }
 
 /**
@@ -130,7 +147,7 @@ export function Configurator(props: ConfiguratorProps) {
               display="flex"
               style={{ "align-items": "center", "justify-content": "center" }}
             >
-              <PreviewOf input={props.input} element={element()} />
+              <PreviewOf input={props.input} element={element()} onChange={props.onChange} />
             </Box>
             <Show when={props.schemeSwitch === true}>
               <Box px="sm" py={6}>

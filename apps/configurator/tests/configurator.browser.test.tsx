@@ -1,9 +1,10 @@
+import { render } from "@solidjs/web";
 import axe from "axe-core";
-import { flush } from "solid-js";
+import { createSignal, flush } from "solid-js";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { copiedLabel, copyFailedLabel, copyLabel, resetLabel } from "#/src/code-view.tsx";
-import { schemeLabel } from "#/src/Configurator.tsx";
+import { PreviewOf, schemeLabel } from "#/src/Configurator.tsx";
 import { argSpecsOf } from "#/src/element.ts";
 import { customChoice, customSuffix, shadeSuffix } from "#/src/controls.tsx";
 import { kindOf } from "#/src/kind-of.ts";
@@ -532,3 +533,66 @@ test(
   },
   everyComponentTimeout,
 );
+
+test("dismissing an opened Modal turns opened off and typing its label does not reopen it", async () => {
+  const host = mount("Modal");
+  const within = page.elementLocator(host);
+  const opened = within.getByRole("switch", { name: "opened", exact: true });
+  const label = within.getByRole("textbox", { name: "label", exact: true });
+  const dialog = () => preview(host).querySelector("dialog");
+
+  await userEvent.click(opened);
+  flush();
+  expect(dialog()?.open).toBe(true);
+  expect((opened.element() as HTMLInputElement).checked).toBe(true);
+
+  await userEvent.keyboard("{Escape}");
+  flush();
+  await expect.poll(() => dialog()?.open).toBe(false);
+  expect((opened.element() as HTMLInputElement).checked).toBe(false);
+  expect(code(host)).toContain("opened={false}");
+
+  await userEvent.fill(label, "Account");
+  flush();
+  expect(dialog()?.open).toBe(false);
+  expect(code(host)).toContain('label="Account"');
+});
+
+test("PreviewOf tracks each prop independently so changing label does not reopen a closed dialog", () => {
+  const input = inputOf("Modal");
+  const [label, setLabel] = createSignal("Settings");
+  const host = document.createElement("div");
+  document.body.append(host);
+  const dispose = render(
+    () => (
+      <PreviewOf
+        input={input}
+        element={{
+          name: "Modal",
+          props: [
+            ["label", label()],
+            ["opened", true],
+          ],
+        }}
+      />
+    ),
+    host,
+  );
+  mounted.push({
+    host,
+    dispose: () => {
+      dispose();
+      host.remove();
+    },
+  });
+  flush();
+  const dialog = host.querySelector("dialog");
+  expect(dialog?.open).toBe(true);
+  dialog?.close();
+  expect(dialog?.open).toBe(false);
+
+  setLabel("Preferences");
+  flush();
+  expect(dialog?.open).toBe(false);
+  expect(dialog?.textContent).toContain("Preferences");
+});

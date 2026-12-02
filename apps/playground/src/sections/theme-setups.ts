@@ -6,6 +6,8 @@ export const themedByTheProvider = "data-provider-theme";
 
 export const themedSpacing = { md: "2.25rem" } as const;
 
+export const themedFontFamily = "Georgia, serif";
+
 export const brandSubtree = "brand";
 
 export const brandPrimaryColor = "grape" satisfies SolixTheme["primaryColor"];

@@ -9,8 +9,9 @@ import {
 import { colorSchemeAttribute } from "#/src/color-schemes.ts";
 import { warnInTheBrowserDuringDevelopment } from "#/src/development-warning.ts";
 import { type Scale } from "#/src/style-prop-table.ts";
-import { layerOrder, libraryCascadeLayer } from "#/src/layers.ts";
+import { componentLayer, layerOrder, libraryCascadeLayer } from "#/src/layers.ts";
 import { declarable } from "#/src/css-syntax.ts";
+import { fontFamilyToken, pageFontFamily } from "#/src/page-font.ts";
 import { type ScaleKey, tokenOf } from "#/src/style-props.ts";
 
 export const scaleOfThemeKey = {
@@ -21,11 +22,31 @@ export const scaleOfThemeKey = {
   shadows: "shadow",
 } as const satisfies Record<string, Scale>;
 
+export const themeFonts = [
+  { path: "fontFamily", token: fontFamilyToken, of: (theme: SolixTheme) => theme.fontFamily },
+  {
+    path: "fontFamilyMonospace",
+    token: "--solix-font-family-monospace",
+    of: (theme: SolixTheme) => theme.fontFamilyMonospace,
+  },
+  {
+    path: "headings.fontFamily",
+    token: "--solix-font-family-headings",
+    of: (theme: SolixTheme) => theme.headings?.fontFamily,
+  },
+] as const;
+
 type ThemeKey = keyof typeof scaleOfThemeKey;
 
 export type SolixTheme = {
   [Key in ThemeKey]?: { [Size in ScaleKey<(typeof scaleOfThemeKey)[Key]>]?: string | null };
-} & { primaryColor?: Exclude<Palette, typeof primaryName> };
+} & {
+  fontFamily?: string | null;
+  fontFamilyMonospace?: string | null;
+  /** `fontFamily` defaults to the same stack as the page's, and does not follow a theme's `fontFamily`. */
+  headings?: { fontFamily?: string | null };
+  primaryColor?: Exclude<Palette, typeof primaryName>;
+};
 
 const characterThatLeavesItsPlace = /[<!\\]|\/\*/;
 
@@ -56,6 +77,10 @@ function isWritable(text: string): boolean {
   );
 }
 
+function isWritableValue(value: unknown): value is string {
+  return typeof value === "string" && isWritable(value);
+}
+
 function isThemeKey(key: string): key is ThemeKey {
   return Object.hasOwn(scaleOfThemeKey, key);
 }
@@ -74,21 +99,33 @@ function primaryDeclarationsOf(primaryColor: unknown): string[] {
   );
 }
 
-function declarationsOf(theme: SolixTheme): string[] {
+function fontDeclarationsOf(theme: SolixTheme): string[] {
+  return themeFonts.flatMap(({ token, of }) => {
+    const value = of(theme);
+    return isWritableValue(value) ? [`${token}:${value};`] : [];
+  });
+}
+
+function scaleDeclarationsOf(theme: SolixTheme): string[] {
   return Object.entries(theme).flatMap(([key, sizes]) => {
     if (!isThemeKey(key) || typeof sizes !== "object" || sizes === null) return [];
     return Object.entries(sizes).flatMap(([size, value]) => {
       const token = tokenOf(scaleOfThemeKey[key], size);
-      return token !== undefined && typeof value === "string" && isWritable(value)
-        ? [`${token}:${value};`]
-        : [];
+      return token !== undefined && isWritableValue(value) ? [`${token}:${value};`] : [];
     });
   });
 }
 
 export function themeStyleSheet(theme: SolixTheme, selector: string): string | undefined {
   const placed: [rule: (block: string) => string, declarations: string[]][] = [
-    [(block) => `${selector}${block}`, declarationsOf(theme)],
+    [
+      (block) => `${selector}${block}`,
+      [...scaleDeclarationsOf(theme), ...fontDeclarationsOf(theme)],
+    ],
+    [
+      (block) => `@layer ${componentLayer}{${selector}${block}}`,
+      isWritableValue(theme.fontFamily) ? [`${pageFontFamily};`] : [],
+    ],
     [
       (block) => `@scope (${selector}){:where(:scope,[${colorSchemeAttribute}])${block}}`,
       primaryDeclarationsOf(theme.primaryColor),

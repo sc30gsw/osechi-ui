@@ -10,6 +10,7 @@ const kindByPrefix = [
   ["--solix-radius-", "radius"],
   ["--solix-spacing-", "spacing"],
   ["--solix-shadow-", "shadow"],
+  ["--solix-font-family", "font"],
 ] as const;
 const kindOfAnyOtherToken = "length";
 
@@ -105,4 +106,10 @@ export function schemeValues(value: string): SchemeValues | undefined {
 
 export function tokenKind(name: string): TokenKind {
   return kindByPrefix.find(([prefix]) => name.startsWith(prefix))?.[1] ?? kindOfAnyOtherToken;
+}
+
+const lengthKinds: readonly TokenKind[] = ["radius", "spacing", kindOfAnyOtherToken];
+
+export function isLengthToken(name: string): boolean {
+  return lengthKinds.includes(tokenKind(name));
 }

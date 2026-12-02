@@ -25,6 +25,7 @@ const styles = stylex.create({
     borderWidth: "0.0625rem",
     color: variantColors.color,
     cursor: "pointer",
+    fontFamily: "inherit",
     fontSize: "var(--button-fz)",
     fontWeight: 500,
     height: "var(--button-height)",

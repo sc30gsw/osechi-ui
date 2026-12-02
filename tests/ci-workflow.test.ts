@@ -7,9 +7,11 @@ import { newestReleasesCheck } from "#/tests/support/release-checks.ts";
 import {
   actionOf,
   catalogVitePlus,
+  checksMainRequires,
   gateJobProblems,
   permissionsLeftOut,
   secretsNamedIn,
+  stringsOf,
   type Job,
   type Step,
   vitePlusVersionProblems,
@@ -23,6 +25,7 @@ const ciWorkflow = ".github/workflows/ci.yml";
 const verifyCommand = "vp run verify";
 const uploadAction = "actions/upload-artifact";
 const pullRequestEvent = "pull_request";
+const mergeGroupEvent = "merge_group";
 const runsDespiteAFailure = /\b(?:always|failure|cancelled)\s*\(/;
 const secretsTheWorkflowsRead = ["SOLIX_PRIVATE_TERMS"];
 
@@ -189,6 +192,69 @@ function pullRequestTriggerProblems(on: unknown): string[] {
   return [...narrowed, ...missing];
 }
 
+const mergeGroupActivity = "checks_requested";
+const keysOfAMergeGroupTrigger = ["types"];
+
+function mergeGroupTriggerProblems(on: unknown): string[] {
+  if (!events(on).includes(mergeGroupEvent))
+    return [
+      `the workflow does not run on ${mergeGroupEvent}, so the merge queue waits for its check until it times out.`,
+    ];
+  if (typeof on !== "object" || on === null || Array.isArray(on)) return [];
+  const trigger: unknown = Reflect.get(on, mergeGroupEvent);
+  if (trigger === null || trigger === undefined) return [];
+  if (typeof trigger !== "object")
+    return [`${mergeGroupEvent} is set to ${JSON.stringify(trigger)}.`];
+  const narrowed = Object.keys(trigger)
+    .filter((key) => !keysOfAMergeGroupTrigger.includes(key))
+    .map((key) => `${mergeGroupEvent} sets ${key}, so some merge groups skip the check.`);
+  const types: unknown = Reflect.get(trigger, "types");
+  const missing =
+    types === undefined || (Array.isArray(types) && types.includes(mergeGroupActivity))
+      ? []
+      : [`${mergeGroupEvent} types leave out ${mergeGroupActivity}.`];
+  return [...narrowed, ...missing];
+}
+
+function requiredCheckTriggerProblems(on: unknown): string[] {
+  return [...pullRequestTriggerProblems(on), ...mergeGroupTriggerProblems(on)];
+}
+
+function checkNameOf(key: string, job: Job): string {
+  return typeof job.name === "string" ? job.name : key;
+}
+
+function requiredCheckProblems(workflows: Record<string, Workflow>): string[] {
+  return checksMainRequires.flatMap((check) => {
+    const reporters = Object.entries(workflows).flatMap(([file, workflow]) =>
+      Object.entries(workflow.jobs ?? {})
+        .filter(([key, job]) => checkNameOf(key, job) === check)
+        .map(([key]) => ({ file, workflow, key })),
+    );
+    if (reporters.length === 0) return [`no job of any workflow reports ${check}.`];
+    return reporters.flatMap(({ file, workflow, key }) =>
+      requiredCheckTriggerProblems(workflow.on).map(
+        (problem) =>
+          `${file}: the ${key} job reports ${check}, a check main requires, but ${problem}`,
+      ),
+    );
+  });
+}
+
+const givenOnlyOnAPullRequest =
+  /github\.event\.pull_request\b|github\.(?:base|head)_ref\b|\bGITHUB_(?:BASE|HEAD)_REF\b/g;
+
+function pullRequestOnlyReads(workflow: Workflow): string[] {
+  if (!events(workflow.on).includes(mergeGroupEvent)) return [];
+  const read = new Set(
+    stringsOf(workflow).flatMap((text) => text.match(givenOnlyOnAPullRequest) ?? []),
+  );
+  return [...read].map(
+    (value) =>
+      `it runs on ${mergeGroupEvent} but reads ${value}, which only a ${pullRequestEvent} run gives; read github.event.merge_group in a merge group.`,
+  );
+}
+
 function jobsRunningTheNewestCheck(workflow: Workflow): string[] {
   if (!events(workflow.on).includes(pullRequestEvent)) return [];
   return Object.entries(workflow.jobs ?? {}).flatMap(([name, job]) =>
@@ -201,7 +267,7 @@ function newestCheckProblems(workflow: Workflow): string[] {
   if (name === undefined) return [`no job runs ${newestReleasesCheck}.`];
   const others = Object.keys(workflow.jobs ?? {}).filter((other) => other !== name);
   return [
-    ...pullRequestTriggerProblems(workflow.on),
+    ...requiredCheckTriggerProblems(workflow.on),
     ...others.map(
       (other) =>
         `the workflow of the ${name} job also holds the ${other} job; give the ${name} job a workflow of its own.`,
@@ -232,9 +298,115 @@ function theWorkflows(): Record<string, Workflow> {
   return Object.fromEntries(workflowFiles.map((file) => [file, workflowAt(file)]));
 }
 
-test(`on every pull request, at its opening, at each push and at its reopening, one job, in a workflow of its own, runs ${newestReleasesCheck} and fails the run when the check fails: the pull_request trigger sets only types, the workflow sets only name, on, permissions and jobs, the job sets only runs-on, timeout-minutes, steps and permissions, which only read, its steps are exactly the checkout, the setup and the check, setting nothing else but a name, and nothing reads a secret`, () => {
+test(`on every pull request, at its opening, at each push and at its reopening, and on every merge group, one job, in a workflow of its own, runs ${newestReleasesCheck} and fails the run when the check fails: the pull_request trigger sets only types, the merge_group trigger sets only types, which hold checks_requested, the workflow sets only name, on, permissions and jobs, the job sets only runs-on, timeout-minutes, steps and permissions, which only read, its steps are exactly the checkout, the setup and the check, setting nothing else but a name, and nothing reads a secret`, () => {
   expect(newestCheckProblemsIn(theWorkflows())).toEqual([]);
 });
+
+test(`every job that reports a check main requires (${checksMainRequires.join(", ")}) runs on every pull request and every merge group, so the merge queue gets each check it waits for`, () => {
+  expect(requiredCheckProblems(theWorkflows())).toEqual([]);
+});
+
+const requiredCheckRuns: [what: string, workflows: Record<string, Workflow>, refused: boolean][] = [
+  ["the workflows as they are", theWorkflows(), false],
+  [
+    `${ciWorkflow} without its merge_group trigger`,
+    { ...theWorkflows(), [ciWorkflow]: { ...workflowAt(ciWorkflow), on: { pull_request: null } } },
+    true,
+  ],
+  [
+    "the newest-releases job's workflow without its merge_group trigger",
+    Object.fromEntries(
+      Object.entries(theWorkflows()).map(([file, workflow]) => [
+        file,
+        workflow.jobs?.["newest-releases"] ? { ...workflow, on: { pull_request: null } } : workflow,
+      ]),
+    ),
+    true,
+  ],
+  [
+    "a required check renamed away, so no job reports it",
+    Object.fromEntries(
+      Object.entries(theWorkflows()).map(([file, workflow]) => {
+        const { "newest-releases": job, ...others } = workflow.jobs ?? {};
+        return [file, job ? { ...workflow, jobs: { ...others, renamed: job } } : workflow];
+      }),
+    ),
+    true,
+  ],
+  [
+    "a second job named verify in a workflow that runs only on pull_request",
+    {
+      ...theWorkflows(),
+      ".github/workflows/other.yml": {
+        on: { pull_request: null },
+        jobs: { other: { name: "verify", steps: [{ run: "true" }] } },
+      },
+    },
+    true,
+  ],
+];
+
+test.for(requiredCheckRuns)(
+  "the required-check trigger rule, on %s, refuses it: %s",
+  ([, workflows, refused]) => {
+    expect(requiredCheckProblems(workflows).length > 0).toBe(refused);
+  },
+);
+
+test(`no workflow that runs on ${mergeGroupEvent} reads a value that only a ${pullRequestEvent} run gives`, () => {
+  expect(
+    workflowFiles.flatMap((file) =>
+      pullRequestOnlyReads(workflowAt(file)).map((problem) => `${file}: ${problem}`),
+    ),
+  ).toEqual([]);
+});
+
+const eventReads: [what: string, workflow: Workflow, refused: boolean][] = [
+  [
+    "a step guarded by github.event_name",
+    {
+      on: { merge_group: null },
+      jobs: { a: { steps: [{ if: "github.event_name == 'pull_request'", run: "true" }] } },
+    },
+    false,
+  ],
+  [
+    "the pull request's head SHA",
+    {
+      on: { merge_group: null },
+      jobs: { a: { steps: [{ with: { ref: "${{ github.event.pull_request.head.sha }}" } }] } },
+    },
+    true,
+  ],
+  [
+    "github.base_ref",
+    { on: { merge_group: null }, jobs: { a: { steps: [{ run: "echo ${{ github.base_ref }}" }] } } },
+    true,
+  ],
+  [
+    "GITHUB_BASE_REF in a run",
+    {
+      on: { merge_group: null },
+      jobs: { a: { steps: [{ run: 'git diff "origin/$GITHUB_BASE_REF"' }] } },
+    },
+    true,
+  ],
+  [
+    "the pull request's head SHA in a workflow that does not run on merge_group",
+    {
+      on: { pull_request: null },
+      jobs: { a: { steps: [{ with: { ref: "${{ github.event.pull_request.head.sha }}" } }] } },
+    },
+    false,
+  ],
+];
+
+test.for(eventReads)(
+  "the merge-group read rule, on %s, refuses it: %s",
+  ([, workflow, refused]) => {
+    expect(pullRequestOnlyReads(workflow).length > 0).toBe(refused);
+  },
+);
 
 test(`the newest-release rule lets ${ciWorkflow}, whose jobs do not run that check, set concurrency with cancel-in-progress, env, defaults and run-name at the workflow level`, () => {
   const workflows = theWorkflows();
@@ -267,7 +439,7 @@ function aWorkflow(changes: {
   steps?: Step[];
 }): Workflow {
   return {
-    on: changes.on ?? { pull_request: null },
+    on: changes.on ?? { pull_request: null, merge_group: null },
     permissions: readOnly,
     ...changes.workflow,
     jobs: {
@@ -288,6 +460,21 @@ const wrongRuns: [what: string, workflow: Workflow, problem: string][] = [
     "pull_request types that leave out reopened",
     aWorkflow({ on: { pull_request: { types: ["opened", "synchronize"] } } }),
     "pull_request types leave out reopened.",
+  ],
+  [
+    "no merge_group trigger, the shape before the merge queue",
+    aWorkflow({ on: { pull_request: null } }),
+    "the workflow does not run on merge_group, so the merge queue waits for its check until it times out.",
+  ],
+  [
+    "merge_group branches",
+    aWorkflow({ on: { pull_request: null, merge_group: { branches: ["main"] } } }),
+    "merge_group sets branches, so some merge groups skip the check.",
+  ],
+  [
+    "merge_group types that leave out checks_requested",
+    aWorkflow({ on: { pull_request: null, merge_group: { types: ["destroyed"] } } }),
+    "merge_group types leave out checks_requested.",
   ],
   [
     "pull_request paths",
@@ -476,7 +663,10 @@ const wrongRuns: [what: string, workflow: Workflow, problem: string][] = [
   ],
   [
     "no permissions written out",
-    { on: { pull_request: null }, jobs: { a: { ...gate, steps: [checkout, setUpVp, check] } } },
+    {
+      on: { pull_request: null, merge_group: null },
+      jobs: { a: { ...gate, steps: [checkout, setUpVp, check] } },
+    },
     `the a job is given ${permissionsLeftOut}; a gate job only reads.`,
   ],
   [
@@ -510,6 +700,12 @@ const rightRuns: [what: string, workflow: Workflow][] = [
         setUpVp,
         check,
       ],
+    }),
+  ],
+  [
+    "a merge_group trigger that names checks_requested",
+    aWorkflow({
+      on: { pull_request: null, merge_group: { types: ["checks_requested"] } },
     }),
   ],
   [
@@ -700,7 +896,7 @@ function verifyJobProblems(workflows: Record<string, Workflow>): string[] {
       : [
           `${ciWorkflow}: the jobs that run ${verifyCommand} are ${JSON.stringify(running)}, not exactly one keyed ${verifyJob}, the check the branch rules require.`,
         ]),
-    ...pullRequestTriggerProblems(ci.on).map((problem) => `${ciWorkflow}: ${problem}`),
+    ...requiredCheckTriggerProblems(ci.on).map((problem) => `${ciWorkflow}: ${problem}`),
     ...gateJobProblems(ci, verifyJob, verifyCommand, verifyGateOptions).map(
       (problem) => `${ciWorkflow}: ${problem}`,
     ),
@@ -708,7 +904,7 @@ function verifyJobProblems(workflows: Record<string, Workflow>): string[] {
   ];
 }
 
-test(`on every pull request, the job keyed ${verifyJob} in ${ciWorkflow}, the check the branch rules require, is the one job that runs exactly ${verifyCommand}, with the private-term secret, after the checkout, the setup and the install of every browser engine, in a gate job and workflow that set nothing that could skip it or let it fail, and no other job of any workflow is keyed or named ${verifyJob}`, () => {
+test(`on every pull request and every merge group, the job keyed ${verifyJob} in ${ciWorkflow}, the check the branch rules require, is the one job that runs exactly ${verifyCommand}, with the private-term secret, after the checkout, the setup and the install of every browser engine, in a gate job and workflow that set nothing that could skip it or let it fail, and no other job of any workflow is keyed or named ${verifyJob}`, () => {
   expect(verifyJobProblems(theWorkflows())).toEqual([]);
 });
 
@@ -759,6 +955,20 @@ const verifySkipped: [string, Record<string, Workflow>][] = [
     "a pull_request trigger limited to branches no pull request targets",
     ciWith((workflow) =>
       Object.assign(workflow, { on: { pull_request: { branches: ["nothing"] } } }),
+    ),
+  ],
+  [
+    "no merge_group trigger, the shape before the merge queue",
+    ciWith((workflow) =>
+      Object.assign(workflow, { on: { pull_request: null, push: { branches: ["main"] } } }),
+    ),
+  ],
+  [
+    "a merge_group trigger limited to branches",
+    ciWith((workflow) =>
+      Object.assign(workflow, {
+        on: { pull_request: null, merge_group: { branches: ["release"] } },
+      }),
     ),
   ],
   [

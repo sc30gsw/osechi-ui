@@ -1,5 +1,6 @@
 import { matchesGlob } from "node:path";
 import semver from "semver";
+import { gitRun, pathsIn } from "#/scripts/git.ts";
 import { workspaceFile } from "#/scripts/pnpm-settings.ts";
 
 export const heldBackFile = "scripts/held-back-releases.json";
@@ -542,15 +543,56 @@ export function warningLines(warnings: readonly Problem[], base: string): string
   ].map((line) => `::warning::${line}`);
 }
 
-export function failureLines(problems: readonly Problem[], run: RunEnvironment): string[] {
-  const messages = problems.map(({ message }) => message);
-  if (run.GITHUB_EVENT_NAME !== "pull_request" || !problems.some(({ kind }) => kind === "behind")) {
-    return messages;
+export type ChangeScope = { base: string; range: string };
+
+const branchRefPrefix = "refs/heads/";
+const commitSha = /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/;
+
+export function changeScopeOf(
+  run: RunEnvironment,
+  readEvent: () => unknown,
+): ChangeScope | undefined {
+  if (run.GITHUB_EVENT_NAME === "pull_request") {
+    const base = run.GITHUB_BASE_REF;
+    if (!base) throw new Error("A pull_request run gives no GITHUB_BASE_REF to diff against.");
+    return { base, range: `refs/remotes/origin/${base}...HEAD` };
   }
-  const base = run.GITHUB_BASE_REF || "main";
+  if (run.GITHUB_EVENT_NAME !== "merge_group") return undefined;
+  const event = readEvent();
+  const group = isRecord(event) && isRecord(event.merge_group) ? event.merge_group : {};
+  const { base_ref: baseRef, base_sha: baseSha, head_sha: headSha } = group;
+  const wrong = [
+    ...(typeof baseRef === "string" && baseRef.startsWith(branchRefPrefix) ? [] : ["base_ref"]),
+    ...(typeof baseSha === "string" && commitSha.test(baseSha) ? [] : ["base_sha"]),
+    ...(typeof headSha === "string" && commitSha.test(headSha) ? [] : ["head_sha"]),
+  ];
+  if (wrong.length > 0 || typeof baseRef !== "string") {
+    throw new Error(
+      `The merge_group event at ${run.GITHUB_EVENT_PATH ?? "GITHUB_EVENT_PATH"} needs a branch ref in merge_group.base_ref and a commit SHA in merge_group.base_sha and merge_group.head_sha, but ${wrong.map((field) => `merge_group.${field} is ${JSON.stringify(group[field])}`).join(", ")}.`,
+    );
+  }
+  return { base: baseRef.slice(branchRefPrefix.length), range: `${baseSha}...${headSha}` };
+}
+
+export function changedFilesIn(scope: ChangeScope, root = "."): string[] | undefined {
+  const run = gitRun(["-C", root, "diff", "--name-only", "--no-renames", "-z", scope.range]);
+  if (run.status === 0) return pathsIn(run.stdout);
+  console.error(
+    `git diff ${scope.range} failed, so the check treats this change as changing the pins:\n${(run.stderr ?? "").trim()}`,
+  );
+  return undefined;
+}
+
+export function failureLines(
+  problems: readonly Problem[],
+  scope: ChangeScope | undefined,
+): string[] {
+  const messages = problems.map(({ message }) => message);
+  if (scope === undefined || !problems.some(({ kind }) => kind === "behind")) return messages;
+  const { base } = scope;
   return [
     ...messages,
-    `On a pull request the check reads the registry as it is now, so a pin it names as behind is behind on ${base} too, unless this pull request moved it.`,
+    `On a pull request and in the merge queue the check reads the registry as it is now, so a pin it names as behind is behind on ${base} too, unless this pull request moved it.`,
     `Move it in a build(deps) pull request of its own to ${base}, or hold it back there with a reason, then merge ${base} into this branch.`,
   ];
 }

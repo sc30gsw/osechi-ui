@@ -16,7 +16,13 @@ const firstTestLine =
   readFileSync(join(repositoryRoot, served), "utf8")
     .split("\n")
     .findIndex((line) => line.trimStart().startsWith("test(")) + 1;
-const notAnE2eFile = ["apps/playground/tests/nothing.e2e.ts", "packages/core/tests/box.test.tsx"];
+const notAnE2eFile = [
+  "apps/playground/tests/nothing.e2e.ts",
+  "packages/core/tests/box.test.tsx",
+  ".",
+  "apps/playground/tests",
+];
+const directories = new Set([".", "apps/playground/tests"]);
 const optionsNotTaken = [
   ["--repeat-each", "3"],
   ["--retries", "0"],
@@ -107,6 +113,10 @@ test.each([
     "whose --reporter html is no reporter e2e ships",
   ],
   ["vp run e2e run --grep border", "which names no e2e file"],
+  ["vp run e2e run .", "whose . is a directory"],
+  ["vp run e2e run apps", "whose apps is a directory"],
+  ["vp run e2e run ./apps/playground/tests/", "whose ./apps/playground/tests/ is a directory"],
+  [`vp run e2e run apps --grep "keyboard focus"`, "whose apps is a directory"],
   [`vp run e2e run ${served} --repeat-each 3`, "whose --repeat-each is no option"],
   [`vp run e2e run --trace ${served}`, "whose --trace is no option"],
   [`vp run e2e run --video ${served}`, "whose --video is no option"],
@@ -142,12 +152,12 @@ function commands(titles: readonly string[]) {
     ),
     strays: fc.oneof(
       { weight: 7, arbitrary: fc.constant<string[]>([]) },
-      { weight: 1, arbitrary: fc.subarray(notAnE2eFile, { minLength: 1 }) },
+      { weight: 2, arbitrary: fc.subarray(notAnE2eFile, { minLength: 1 }) },
     ),
     spelling: fc.nat({ max: spellings.length - 1 }),
     greps: fc.array(
       fc.oneof(
-        { weight: 3, arbitrary: fc.constantFrom(...titles) },
+        { weight: 2, arbitrary: fc.constantFrom(...titles) },
         { weight: 1, arbitrary: fc.constant("no such title") },
       ),
       { maxLength: 2 },
@@ -180,12 +190,36 @@ function commands(titles: readonly string[]) {
       ),
     ),
     notTaken: fc.oneof(
-      { weight: 6, arbitrary: fc.constant<string[][]>([]) },
+      { weight: 5, arbitrary: fc.constant<string[][]>([]) },
       { weight: 1, arbitrary: fc.subarray(optionsNotTaken, { minLength: 1, maxLength: 2 }) },
     ),
     order: fc.nat({ max: 1000 }),
   });
 }
+
+type GeneratedCommand = ReturnType<typeof commands> extends fc.Arbitrary<infer T> ? T : never;
+
+const plain: GeneratedCommand = {
+  files: [served],
+  strays: [],
+  spelling: 0,
+  greps: [],
+  targets: [],
+  reporter: null,
+  notTaken: [],
+  order: 0,
+};
+const everyOutcome: [GeneratedCommand][] = (
+  [
+    { ...plain, notTaken: [["--last-failed"]] },
+    { ...plain, reporter: ["--reporter", "bogus"] },
+    { ...plain, files: [], strays: ["apps/playground/tests/nothing.e2e.ts"] },
+    { ...plain, strays: ["."] },
+    { ...plain, targets: ["nowhere"] },
+    { ...plain, greps: ["no such title"] },
+    plain,
+  ] satisfies GeneratedCommand[]
+).map((example) => [example]);
 
 const shippedReporters = ["list", "dot", "line", "json", "junit", "markdown", "ctrf"];
 
@@ -195,6 +229,7 @@ test("for generated e2e mutation commands, the check refuses any option but --ta
     notTaken: 0,
     unknownReporter: 0,
     namesNoFile: 0,
+    directory: 0,
     unknownTarget: 0,
     selectsNothing: 0,
     selects: 0,
@@ -235,6 +270,9 @@ test("for generated e2e mutation commands, the check refuses any option but --ta
             why: expect.stringMatching(/is no option|is no reporter e2e ships/),
           });
           expect(named, entry).toContain("why" in verdict ? verdict.why.split(" ")[1] : "");
+        } else if (strays.some((stray) => directories.has(stray))) {
+          outcomes.directory += 1;
+          expect(verdict, entry).toEqual({ why: expect.stringContaining("is a directory") });
         } else if (files.length === 0 || strays.length > 0) {
           outcomes.namesNoFile += 1;
           expect(verdict, entry).toEqual({ why: expect.stringContaining("names no e2e file") });
@@ -253,7 +291,7 @@ test("for generated e2e mutation commands, the check refuses any option but --ta
         }
       },
     ),
-    { numRuns: 60 },
+    { numRuns: 60, examples: everyOutcome },
   );
 
   expect(

@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { statSync } from "node:fs";
 import { join } from "node:path";
 import * as reporterFactories from "e2e/reporters";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
@@ -83,6 +84,15 @@ export function e2eSelectionOf(runArguments: readonly string[]): E2eSelection {
   const { files, listed } = parsed;
   if (files.length === 0) {
     return { why: "which names no e2e file, so it runs every e2e test. Name the files it runs." };
+  }
+  const directory = files.find(
+    (word) =>
+      statSync(join(repositoryRoot, word), { throwIfNoEntry: false })?.isDirectory() ?? false,
+  );
+  if (directory !== undefined) {
+    return {
+      why: `whose ${directory} is a directory, so it runs every e2e file under it. Name the files it runs.`,
+    };
   }
   const notAFile = files.find((word) => "refused" in e2eListing([word]));
   if (notAFile !== undefined) return { why: `whose ${notAFile} names no e2e file.` };

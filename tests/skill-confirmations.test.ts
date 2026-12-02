@@ -47,7 +47,7 @@ function laggingProblems(confirmedAt: string, commits: readonly PullRequestCommi
   const changes: PullRequestChanges = {
     files: [...new Set(commits.flatMap(({ files }) => files))],
     commits,
-    confirmations: [{ skill, commit: confirmedAt, paths: covered }],
+    confirmations: [{ skill, commit: confirmedAt, diffCommit: confirmedAt, paths: covered }],
   };
   return problemsOf({ title, body: "" }, changes).filter((problem) => problem.includes(lagging));
 }

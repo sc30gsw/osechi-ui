@@ -2,7 +2,7 @@ import { fixesWithoutATest } from "./fixes-carry-tests.ts";
 import { sessionTrailerKey } from "./git.ts";
 import { carriesTheSession, claudeCode, missingSessionTrailer } from "./session-trailer.ts";
 
-export type PendingCommit = {
+type PendingCommit = {
   subject: string;
   committerEmail: string;
   isMerge: boolean;

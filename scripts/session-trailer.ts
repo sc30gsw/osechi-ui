@@ -2,7 +2,7 @@ import { sessionTrailerKey } from "./git.ts";
 
 export const footer = "🤖 Generated with [Claude Code](https://claude.com/claude-code)";
 export const sessionTrailer = `${sessionTrailerKey}: `;
-export const sessionUrl = /^https:\/\/claude\.ai\/code\/session_[A-Za-z0-9]+$/;
+const sessionUrl = /^https:\/\/claude\.ai\/code\/session_[A-Za-z0-9]+$/;
 
 export type AgentTool = {
   name: string;

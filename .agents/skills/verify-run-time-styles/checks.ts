@@ -10,7 +10,7 @@ const quickFiles = [
 export default skillChecks({
   run: [
     { tool: "vitest", files: quickFiles, seed: 1976741352 },
-    { tool: "e2e", files: ["apps/playground/tests/font-family.e2e.ts"] },
+    { tool: "e2e", files: ["apps/playground/tests/font-family.e2e.ts", "apps/playground/tests/style-nonce.e2e.ts"] },
   ],
   breaks: [
     {
@@ -25,8 +25,8 @@ export default skillChecks({
       ],
       steps: [
         {
-          run: { tool: "vitest", files: ["apps/playground/tests/style-nonce.test.ts"] },
-          expect: { fail: [{ file: "apps/playground/tests/style-nonce.test.ts" }] },
+          run: { tool: "e2e", files: ["apps/playground/tests/style-nonce.e2e.ts"] },
+          expect: { fail: [{ file: "apps/playground/tests/style-nonce.e2e.ts" }] },
         },
       ],
     },

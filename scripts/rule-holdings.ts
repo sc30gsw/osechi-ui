@@ -257,24 +257,29 @@ function addEnabledRules(target: Set<string>, rules: unknown): void {
   }
 }
 
+function addOverrideRules(target: Set<string>, overrides: unknown): void {
+  if (!Array.isArray(overrides)) return;
+  for (const override of overrides) {
+    if (typeof override === "object" && override !== null) {
+      addEnabledRules(target, Reflect.get(override, "rules"));
+    }
+  }
+}
+
+function addTrueCompilerOptions(target: Set<string>, compilerOptions: unknown): void {
+  if (typeof compilerOptions !== "object" || compilerOptions === null) return;
+  for (const [key, value] of Object.entries(compilerOptions)) {
+    if (value === true) target.add(key);
+  }
+}
+
 export function enabledLintRulesOf(lintConfig: unknown, compilerOptions: unknown): Set<string> {
   const configured = new Set<string>();
   if (typeof lintConfig === "object" && lintConfig !== null) {
     addEnabledRules(configured, Reflect.get(lintConfig, "rules"));
-    const overrides: unknown = Reflect.get(lintConfig, "overrides");
-    if (Array.isArray(overrides)) {
-      for (const override of overrides) {
-        if (typeof override === "object" && override !== null) {
-          addEnabledRules(configured, Reflect.get(override, "rules"));
-        }
-      }
-    }
+    addOverrideRules(configured, Reflect.get(lintConfig, "overrides"));
   }
-  if (typeof compilerOptions === "object" && compilerOptions !== null) {
-    for (const [key, value] of Object.entries(compilerOptions)) {
-      if (value === true) configured.add(key);
-    }
-  }
+  addTrueCompilerOptions(configured, compilerOptions);
   return configured;
 }
 

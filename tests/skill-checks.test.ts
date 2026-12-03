@@ -1,7 +1,8 @@
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, linkSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, linkSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { pathToFileURL } from "node:url";
 import fc from "fast-check";
 import { expect, test } from "vite-plus/test";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
@@ -9,6 +10,7 @@ import {
   replaceFileAtomically,
   receiptOfSkillRun,
   repositoryTree,
+  runCommand,
   runSkillChecksInWorktree,
 } from "#/scripts/run-skill-checks.ts";
 import {
@@ -449,6 +451,8 @@ test(
         const seenSeeds: (string | undefined)[] = [];
         const seenBuilt: (string | undefined)[] = [];
         let sawEditedWorktree = false;
+        let sawMutatedDependency = false;
+        let sawRestoredDependency = false;
 
         try {
           const checks = skillChecks({
@@ -460,11 +464,23 @@ test(
                 edits: [
                   { file: "src/code.ts", replace: "value = 1", with: "value = 2" },
                   { file: "src/copied.ts", copy: "fixtures/extra.ts" },
+                  { file: "node_modules/pkg/index.js", replace: "original", with: "mutated" },
                 ],
                 steps: [
                   {
                     run: { tool: "vitest", files: ["tests/a.test.ts"], seed: 42 },
                     expect: { fail: [{ file: "tests/a.test.ts", saying: "seed=42" }] },
+                  },
+                ],
+              },
+              {
+                name: "see no leaked dependency mutation",
+                why: "A break must start from the dependency file as HEAD installed it.",
+                edits: [{ file: "src/code.ts", replace: "value = 1", with: "value = 3" }],
+                steps: [
+                  {
+                    run: { tool: "vitest", files: ["tests/a.test.ts"], seed: 43 },
+                    expect: { fail: [{ file: "tests/a.test.ts", saying: "seed=43" }] },
                   },
                 ],
               },
@@ -480,12 +496,30 @@ test(
               seenSeeds.push(env.SOLIX_PROPERTY_SEED);
               seenBuilt.push(env.SOLIX_PACKAGES_BUILT);
               if (run.tool === "vitest" && run.seed === undefined) {
+                mkdirSync(join(worktree, "node_modules/pkg-real"), { recursive: true });
+                mkdirSync(join(worktree, "node_modules/pkg"), { recursive: true });
+                writeFileSync(join(worktree, "node_modules/pkg-real/index.js"), "original\n");
+                symlinkSync("../pkg-real/index.js", join(worktree, "node_modules/pkg/index.js"));
                 return { exit: 0, output: "", tests: [] };
               }
-              sawEditedWorktree =
-                readFileSync(join(worktree, "src/code.ts"), "utf8").includes("value = 2") &&
-                existsSync(join(worktree, "src/copied.ts"));
-              const failed = env.SOLIX_PROPERTY_SEED === "42";
+              const dependency = readFileSync(
+                join(worktree, "node_modules/pkg-real/index.js"),
+                "utf8",
+              );
+              if (env.SOLIX_PROPERTY_SEED === "42") {
+                sawEditedWorktree =
+                  readFileSync(join(worktree, "src/code.ts"), "utf8").includes("value = 2") &&
+                  existsSync(join(worktree, "src/copied.ts"));
+                sawMutatedDependency = dependency.includes("mutated");
+              }
+              if (env.SOLIX_PROPERTY_SEED === "43") {
+                sawRestoredDependency = dependency === "original\n";
+              }
+              const failed = env.SOLIX_PROPERTY_SEED === "42" || env.SOLIX_PROPERTY_SEED === "43";
+              const message =
+                env.SOLIX_PROPERTY_SEED === "43" && !sawRestoredDependency
+                  ? "mutation remained"
+                  : `seed=${env.SOLIX_PROPERTY_SEED}`;
               return {
                 exit: failed ? 1 : 0,
                 output: "",
@@ -494,7 +528,7 @@ test(
                     file: "tests/a.test.ts",
                     name: "checks value",
                     state: failed ? "failed" : "passed",
-                    messages: failed ? ["seed=42"] : [],
+                    messages: failed ? [message] : [],
                     ms: 5,
                   },
                 ],
@@ -504,8 +538,10 @@ test(
 
           expect(result.ok, result.problems.join("\n")).toBe(true);
           expect(sawEditedWorktree).toBe(true);
-          expect(seenSeeds).toEqual([undefined, "42"]);
-          expect(seenBuilt).toEqual([undefined, undefined]);
+          expect(sawMutatedDependency).toBe(true);
+          expect(sawRestoredDependency).toBe(true);
+          expect(seenSeeds).toEqual([undefined, "42", "43"]);
+          expect(seenBuilt).toEqual([undefined, undefined, undefined]);
 
           expect(git(["status", "--porcelain"]).trim()).toBe("");
           expect(git(["worktree", "list", "--porcelain"]).match(/^worktree /gm)).toHaveLength(1);
@@ -521,7 +557,22 @@ test(
           const timedOutResult = await runSkillChecksInWorktree({
             repoRoot: directory,
             skill: "verify-scratch",
-            checks,
+            checks: skillChecks({
+              run: [],
+              breaks: [
+                {
+                  name: "time out",
+                  why: "A killed run never counts as proof.",
+                  edits: [{ file: "src/code.ts", replace: "value = 1", with: "value = 2" }],
+                  steps: [
+                    {
+                      run: { tool: "vitest", files: ["tests/a.test.ts"] },
+                      expect: { fail: [{ file: "tests/a.test.ts" }] },
+                    },
+                  ],
+                },
+              ],
+            }),
             mode: "breaks",
             execute: () => ({ exit: null, timedOut: true, output: "", tests: [] }),
           });
@@ -594,6 +645,81 @@ test(
       expect(mostActive).toBe(2);
       expect(worktrees.size).toBe(2);
       expect(git(["worktree", "list", "--porcelain"]).match(/^worktree /gm)).toHaveLength(1);
+    });
+  },
+);
+
+test(
+  "runCommand kills a timed-out command's process group",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    await inTemporaryTree({}, async (root) => {
+      writeFileSync(
+        join(root, "child.sh"),
+        `${process.execPath} -e 'setTimeout(() => undefined, 10000)' &\necho $! > "$1"\nwait\n`,
+      );
+      const pidFile = join(root, "child.pid");
+      const started = Date.now();
+      const result = await runCommand("sh", [join(root, "child.sh"), pidFile], root, {}, 100);
+
+      expect(result.timedOut).toBe(true);
+      expect(Date.now() - started).toBeLessThan(2_000);
+      const pid = Number(readFileSync(pidFile, "utf8"));
+      const alive = () => {
+        try {
+          process.kill(pid, 0);
+          return true;
+        } catch {
+          return false;
+        }
+      };
+      for (let attempt = 0; attempt < 20 && alive(); attempt += 1) {
+        await new Promise((resolvePromise) => setTimeout(resolvePromise, 25));
+      }
+      expect(alive()).toBe(false);
+    });
+  },
+);
+
+test(
+  "runCommand kills a command's process group when interrupted",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    await inTemporaryTree({}, async (root) => {
+      writeFileSync(
+        join(root, "child.sh"),
+        `${process.execPath} -e 'setTimeout(() => undefined, 10000)' &\necho $! > "$1"\nwait\n`,
+      );
+      const pidFile = join(root, "child.pid");
+      const runnerUrl = pathToFileURL(join(repositoryRoot, "scripts/run-skill-checks.ts")).href;
+      const helper = spawn(
+        process.execPath,
+        [
+          "--input-type=module",
+          "--eval",
+          `const { runCommand } = await import(${JSON.stringify(runnerUrl)});\nconst running = runCommand("sh", [process.argv[1], process.argv[2]], process.cwd(), {}, 30000);\nsetTimeout(() => process.kill(process.pid, "SIGINT"), 50);\nawait running;`,
+          join(root, "child.sh"),
+          pidFile,
+        ],
+        { stdio: ["ignore", "ignore", "pipe"] },
+      );
+      const errors: Buffer[] = [];
+      helper.stderr.on("data", (chunk: Buffer) => errors.push(chunk));
+      await new Promise((resolvePromise) => helper.on("close", resolvePromise));
+
+      const pid = Number(readFileSync(pidFile, "utf8"));
+      const alive = () => {
+        try {
+          process.kill(pid, 0);
+          return true;
+        } catch {
+          return false;
+        }
+      };
+      for (let attempt = 0; attempt < 20 && alive(); attempt += 1) {
+        await new Promise((resolvePromise) => setTimeout(resolvePromise, 25));
+      }
+      expect(alive(), Buffer.concat(errors).toString("utf8")).toBe(false);
     });
   },
 );

@@ -265,6 +265,139 @@ export default skillChecks({
       ],
     },
     {
+      name: "a Flex prop coverage story is missing",
+      why: "Every public prop must be received by a component in an indexed story.",
+      edits: [
+        {
+          file: "apps/storybook/src/Flex.stories.tsx",
+          replace: '      rowGap="xs"\n',
+          with: "",
+        },
+      ],
+      steps: [
+        {
+          run: { tool: "vitest", files: storyFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 600_000 },
+          expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "Flex's prop rowGap" }] },
+        },
+      ],
+    },
+    {
+      name: "a shared prop coverage story is missing",
+      why: "Every shared public prop must be received by a component in an indexed story.",
+      edits: [
+        {
+          file: "apps/storybook/src/CommonProps.stories.tsx",
+          replace: '      <Box tt="uppercase">tt</Box>\n',
+          with: "",
+        },
+      ],
+      steps: [
+        {
+          run: { tool: "vitest", files: storyFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 600_000 },
+          expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "the shared prop tt" }] },
+        },
+      ],
+    },
+    {
+      name: "a closed-union value story is missing",
+      why: "Every value of a closed-union prop must be shown or explained.",
+      edits: [{ file: "apps/storybook/every-value.tsx", replace: "<For each={valuesOf(meta, prop)}>", with: '<For each={valuesOf(meta, prop).filter((value) => prop !== "strategy" || value !== "grid")}>' }],
+      steps: [
+        {
+          run: { tool: "vitest", files: storyFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 600_000 },
+          expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "Container's prop strategy as grid" }] },
+        },
+      ],
+    },
+    {
+      name: "a behaviour prop play does not check its callback",
+      why: "A behaviour prop counts as played only when the story fails after its value is substituted.",
+      edits: [
+        {
+          file: "apps/storybook/src/Tabs.stories.tsx",
+          replace: `  play: async ({ args, canvas }) => {
+    await userEvent.click(canvas.getByRole("tab", { name: "Inbox" }));
+    await expect(args.onChange).toHaveBeenCalledWith("inbox");
+    await expect(canvas.getByRole("tab", { name: "Drafts" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+  },
+`,
+          with: `  play: async () => {},
+`,
+        },
+      ],
+      steps: [
+        {
+          run: { tool: "vitest", files: storyFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 600_000 },
+          expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "Tabs's prop onChange" }] },
+        },
+      ],
+    },
+    {
+      name: "a callback prop play does not read the nonce style",
+      why: "A callback prop counts as played only when its substituted value makes the story fail.",
+      edits: [
+        {
+          file: "apps/storybook/src/SolixProvider.stories.tsx",
+          replace: `  play: async ({ canvasElement }) => {
+    const styles = [...canvasElement.ownerDocument.querySelectorAll("style")];
+    await expect(styles.find((style) => style.nonce === providerNonce)).toBeInstanceOf(
+      HTMLStyleElement,
+    );
+  },
+`,
+          with: `  play: async () => {},
+`,
+        },
+      ],
+      steps: [
+        {
+          run: { tool: "vitest", files: storyFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 600_000 },
+          expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "SolixProvider's prop getStyleNonce" }] },
+        },
+      ],
+    },
+    {
+      name: "a substituted callback run ends at the story timeout",
+      why: "A story that can finish only when its callback runs must time out under the substitute, and that timeout must still record no behaviour as played.",
+      edits: [
+        {
+          file: "apps/storybook/src/Tabs.stories.tsx",
+          replace: "    await expect(args.onChange).toHaveBeenCalledWith(\"inbox\");\n",
+          with: "",
+        },
+        {
+          file: "apps/storybook/src/Tabs.stories.tsx",
+          replace: `export const WrapsToTheFirstTab: Story = {`,
+          with: `export const AwaitsTheCallback: Story = {
+  args: { onChange: fn() },
+  play: async ({ args, canvas }) => {
+    let resolve = () => {};
+    const called = new Promise<void>((done) => {
+      resolve = done;
+    });
+    (args.onChange as { mockImplementation: (callback: () => void) => void }).mockImplementation(() => resolve());
+    await userEvent.click(canvas.getByRole("tab", { name: "Drafts" }));
+    await called;
+  },
+};
+
+export const WrapsToTheFirstTab: Story = {`,
+        },
+      ],
+      steps: [
+        {
+          run: { tool: "vitest", files: ["apps/storybook/src/Tabs.stories.tsx"], projects: ["stories (chromium)"], timeoutMs: 600_000 },
+          expect: {
+            pass: [{ file: "apps/storybook/src/Tabs.stories.tsx", test: "Awaits The Callback" }],
+            slowerThanMs: 30_000,
+          },
+        },
+      ],
+    },
+    {
       name: "the configurator is not the first story",
       why: "Every component page must open with its configurator before examples.",
       edits: [{ file: buttonStories, replace: "export const Configurator: Story = configuratorOf(meta);\n\nexport const Default: Story = {};", with: "export const Default: Story = {};\n\nexport const Configurator: Story = configuratorOf(meta);" }],

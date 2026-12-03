@@ -24,7 +24,25 @@ const rows: readonly MigrationRow[] = [
     status: "todo",
     note: scriptsOff,
   },
-  { source: "apps/playground/tests/box.test.ts", status: "todo", note: scriptsOff },
+  {
+    source: "apps/playground/tests/box.test.ts",
+    tests: [
+      "one pixel below the md breakpoint with scripts on, ranks component default < style prop < consumer class < consumer style, lets a longhand beat its shorthand, inherits nothing, and switches at md",
+      "at the md breakpoint with scripts on, ranks component default < style prop < consumer class < consumer style, lets a longhand beat its shorthand, inherits nothing, and switches at md",
+    ],
+    status: "ported",
+    e2e: "apps/playground/tests/box.e2e.ts",
+    e2eTestsPerTarget: 2,
+    note: "The scripts-on cascade cases port. Defect check: the Box root props removed, both suites fail",
+  },
+  {
+    source: "apps/playground/tests/box.test.ts",
+    tests: [
+      "with scripts off, ranks component default < style prop < consumer class < consumer style, lets a longhand beat its shorthand, inherits nothing, and switches at md",
+    ],
+    status: "stays",
+    note: "`web()` has no `javaScriptEnabled`",
+  },
   { source: "apps/playground/tests/button.test.ts", status: "todo", note: scriptsOff },
   { source: "apps/playground/tests/color-scheme.test.ts", status: "todo", note: scriptsOff },
   {
@@ -32,7 +50,28 @@ const rows: readonly MigrationRow[] = [
     status: "stays",
     note: "It tests the console check of the Vitest runner, which the `hydrated` fixture takes over in e2e, so it goes when the last playground test leaves Vitest",
   },
-  { source: "apps/playground/tests/consumer.test.ts", status: "todo", note: "" },
+  {
+    source: "apps/playground/tests/consumer.test.ts",
+    tests: [
+      "a class and an attribute that change after the first render reach each component's root, and a class that classes names reaches its part",
+      "a consumer's ref receives the root element of every component",
+      "a consumer rethemes a subtree by a provider whose theme's primaryColor names another palette, scoped by cssVariablesSelector",
+    ],
+    status: "ported",
+    e2e: "apps/playground/tests/consumer.e2e.ts",
+    e2eTestsPerTarget: 3,
+    note: "The browser-driven consumer cases port. Defect check: the summary part props removed, both suites fail",
+  },
+  {
+    source: "apps/playground/tests/consumer.test.ts",
+    tests: [
+      "depends on no StyleX build plugin",
+      "gets server-rendered markup whose parts carry their stable classes, and a closed dialog",
+      "gets its own stylesheet before the library layer in the bundle",
+    ],
+    status: "stays",
+    note: "Manifest, server-renderer bytes and built-bundle checks run without driving a browser",
+  },
   {
     source: "apps/playground/tests/dev-diagnostics.test.ts",
     status: "todo",
@@ -60,7 +99,11 @@ const rows: readonly MigrationRow[] = [
     status: "stays",
     note: "`web()` has no `javaScriptEnabled`",
   },
-  { source: "apps/playground/tests/layer-order.test.ts", status: "todo", note: "" },
+  {
+    source: "apps/playground/tests/layer-order.test.ts",
+    status: "stays",
+    note: "It server-renders the built components in the test process; e2e compiles their preserved JSX as React because Solid has no automatic jsx runtime",
+  },
   { source: "apps/playground/tests/font-family.test.ts", status: "todo", note: scriptsOff },
   { source: "apps/playground/tests/layout.test.ts", status: "todo", note: scriptsOff },
   {
@@ -245,7 +288,7 @@ const gaps = [
   "",
   "## Next",
   "",
-  "apps/playground/tests/consumer.test.ts, whose browser-driven rows use the ported helpers; its manifest and built-library checks stay in Vitest.",
+  "apps/playground/tests/button.test.ts, whose browser-driven rows use the ported helpers.",
 ];
 
 function cell(text: string): string {

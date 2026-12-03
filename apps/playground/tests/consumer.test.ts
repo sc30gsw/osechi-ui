@@ -1,17 +1,9 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { ownPaletteOf, paletteToken, primaryPalette } from "../../../packages/core/src/color-table";
-import { brandPrimaryColor } from "#/src/sections/theme-setups.ts";
 import { join } from "node:path";
-import { afterAll, beforeAll, describe, expect, inject, test } from "vite-plus/test";
+import { describe, expect, inject, test } from "vite-plus/test";
 import { LIBRARY_CASCADE_LAYER } from "../../../packages/core/build-pipeline.mjs";
-import { builtComponents, rootPart, stableClass } from "../../../packages/core/tests/built-library";
-import {
-  appDirectory,
-  computed,
-  inEveryEngine,
-  openPage,
-  type OpenPage,
-} from "#/tests/support/playground.ts";
+import { rootPart, stableClass } from "../../../packages/core/tests/built-library";
+import { appDirectory } from "#/tests/support/playground.ts";
 
 const url = inject("playgroundUrl");
 
@@ -59,89 +51,4 @@ describe("a consumer with no StyleX build setup", () => {
       expect(libraryLayer).toBeGreaterThan(consumerRule);
     },
   );
-});
-
-inEveryEngine((browser) => {
-  describe("in the hydrated page", () => {
-    let opened: OpenPage;
-
-    beforeAll(async () => {
-      opened = await openPage(browser(), url);
-    });
-
-    afterAll(async () => {
-      await opened.close();
-    });
-
-    test("a class and an attribute that change after the first render reach each component's root, and a class that classes names reaches its part", async () => {
-      const { page, expected } = opened;
-      const emphasise = page.getByRole("button", { name: "Emphasise" });
-      const follower = page.locator("details").filter({ hasText: "Follows the Emphasise button" });
-      const followerSummary = follower.locator("summary");
-      expect(await computed(emphasise, "background-color")).toBe(
-        expected(paletteToken(primaryPalette, "6")),
-      );
-      expect(await emphasise.getAttribute("aria-pressed")).toBe("false");
-      expect(await computed(follower, "outline-style")).toBe("none");
-      expect(await computed(followerSummary, "background-color")).toBe(
-        expected("--solix-color-surface"),
-      );
-
-      await emphasise.click();
-
-      await expect.poll(() => computed(emphasise, "background-color")).toBe(expected("danger"));
-      expect(await emphasise.getAttribute("aria-pressed")).toBe("true");
-      expect(await computed(follower, "outline-style")).toBe("solid");
-      expect(
-        await computed(followerSummary, "background-color"),
-        "the class that classes.summary now names",
-      ).toBe(expected("danger"));
-
-      await emphasise.click();
-      await page.getByRole("heading").first().hover();
-
-      await expect
-        .poll(() => computed(emphasise, "background-color"))
-        .toBe(expected(paletteToken(primaryPalette, "6")));
-      expect(await computed(follower, "outline-style")).toBe("none");
-      expect(await computed(followerSummary, "background-color")).toBe(
-        expected("--solix-color-surface"),
-      );
-    });
-
-    test(
-      "a consumer's ref receives the root element of every component",
-      {
-        tags: [
-          "rule:check-covers-component-reads",
-          "rule:component-rendered-app-source",
-          "rule:exported-component-passes-consumer",
-        ],
-      },
-      async () => {
-        const received = await opened.page.evaluate(() =>
-          [...document.querySelectorAll("[data-ref]")].map((node) => ({
-            component: node.getAttribute("data-ref"),
-            classes: [...node.classList],
-          })),
-        );
-
-        for (const name of builtComponents) {
-          const rootClass = stableClass(name, rootPart);
-          expect(
-            received
-              .filter(({ component }) => component === name)
-              .map(({ classes }) => classes.includes(rootClass)),
-            `${name}: render it in the app, and give the consumer's ref the element that carries ${rootClass}, once, next to any ref of its own. apps/playground/src/sections pass ref={refOf("${name}")} to one <${name}>, which marks the node it receives with data-ref.`,
-          ).toEqual([true]);
-        }
-      },
-    );
-
-    test("a consumer rethemes a subtree by a provider whose theme's primaryColor names another palette, scoped by cssVariablesSelector", async () => {
-      expect(await computed(opened.page.getByTestId("themed"), "background-color")).toBe(
-        opened.expected(paletteToken(ownPaletteOf(brandPrimaryColor), "6")),
-      );
-    });
-  });
 });

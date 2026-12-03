@@ -43,7 +43,7 @@ It does if it edits any of these:
 | `vite.config.ts` | It sets the test include globs, the global setup and the node project's setup files. |
 | `@stylexjs/babel-plugin`, `@stylexjs/stylex`, `@ui-sdk/core`, `@babel/core`, `@babel/plugin-syntax-jsx`, `@babel/preset-typescript`, `postcss` and `postcss-selector-parser` in the catalog in `pnpm-workspace.yaml` | Each at the version the catalog pins. The module and function that `sdkHiddenRuleSource` names hold for that version of the SDK. `@babel/core` runs the build pipeline with `@babel/preset-typescript`, and with `@babel/plugin-syntax-jsx` for a `.tsx` file, `postcss` parses the SDK's rule in the build and the stylesheet in the tests, and `postcss-selector-parser` parses each selector for `page-rules.ts`, which reads its type guards, `isTag`, `isClassName`, `isAttribute`, `isCombinator` and `isPseudoClass`. |
 
-Last confirmed against commit `a219aa43`. Run `git diff a219aa43 -- packages/core scripts/dist-specifiers.ts scripts/subpath.ts apps/playground/tests tests/support scripts/syntax.ts scripts/syntax scripts/browser-engines.mjs vite.config.ts pnpm-workspace.yaml`. If it shows changes to the covered code, read them against the table before you trust a pass. Move the commit forward only after you have confirmed that the table and the checks still describe the code at the new commit.
+Last confirmed against commit `95d72b34`. Run `git diff 95d72b34 -- packages/core scripts/dist-specifiers.ts scripts/subpath.ts apps/playground/tests tests/support scripts/syntax.ts scripts/syntax scripts/browser-engines.mjs vite.config.ts pnpm-workspace.yaml`. If it shows changes to the covered code, read them against the table before you trust a pass. Move the commit forward only after you have confirmed that the table and the checks still describe the code at the new commit.
 
 ## Run it
 
@@ -67,7 +67,7 @@ No verifier runs on a JavaScript build script, so this is not a proof. `styleshe
 ## What a pass does not cover
 
 - `stylex.keyframes`, `stylex.createTheme`, pseudo-elements other than `::backdrop`, conditions inside a `::backdrop` block, and styles whose values are only known at run time. The container rules a component renders at run time are not in the stylesheet; `packages/core/tests/component-contract.test.tsx` checks their layer, their registrations and their classes.
-- The browser's cascade itself. That an unlayered rule beats a layered one comes from the CSS specification; `apps/playground/tests/button.test.ts` and `apps/playground/tests/box.test.ts` check it in each installed engine for a few cases.
+- The browser's cascade itself. That an unlayered rule beats a layered one comes from the CSS specification; `apps/playground/tests/button.test.ts`, `apps/playground/tests/box.e2e.ts` and `apps/playground/tests/box.test.ts` check it in each installed engine for a few cases.
 - A consumer who puts their own CSS in a layer declared before `solix`. That consumer loses to the library.
 - The stylesheet imported into a consumer's own layer, as `@import url(...) layer(vendor)`, beside a component's run-time `<style>`, which orders and adds to a top-level `ui-sdk` and `solix`. `packages/core/README.md` says what that does, and `apps/playground/tests/layer-order.test.ts` pins it.
 - A consumer who names `solix` in a layer order of its own before the library's stylesheet, or imports the stylesheet into a layer. That consumer decides where `ui-sdk` falls, and `packages/core/README.md` says to name it before `solix`.

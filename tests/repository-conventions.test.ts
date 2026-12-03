@@ -358,7 +358,7 @@ function isFormalRun(run: Run): boolean {
 }
 
 function formalNamingProblems(name: string, text: string, checks: SkillChecks): string[] {
-  const formalRuns = checks.run.filter(isFormalRun);
+  const formalRuns = runsOf(checks).filter(isFormalRun);
   const formalNamed = name.startsWith(formalSkillPrefix);
   const where = `.agents/skills/${name}/SKILL.md`;
   const problems: string[] = [];
@@ -384,6 +384,20 @@ function checksWithRuns(run: readonly Run[]): SkillChecks {
   return { run, breaks: [] };
 }
 
+function checksWithBreakRun(run: Run): SkillChecks {
+  return {
+    run: [],
+    breaks: [
+      {
+        name: "fixture",
+        why: "fixture",
+        edits: [{ file: "fixture.ts", replace: "old", with: "new" }],
+        steps: [{ run, expect: { fail: [{ file: "fixture.ts" }] } }],
+      },
+    ],
+  };
+}
+
 test("the formal-verification naming rule reads a skill's typed runs, not shell text", () => {
   const model = { tool: "tla-ts", model: "formal/tabs/roving-list.model.ts" } as const;
   const vitest = { tool: "vitest", files: ["packages/core/tests/tabs.test.ts"] } as const;
@@ -394,6 +408,9 @@ test("the formal-verification naming rule reads a skill's typed runs, not shell 
     "runs no model file",
   );
   expect(formalNamingProblems(formal, "", checksWithRuns([model]))).toEqual([]);
+  expect(formalNamingProblems(plain, "", checksWithBreakRun(model)).join("\n")).toContain(
+    `name it ${formal}`,
+  );
   expect(
     formalNamingProblems(
       "tabs-check",

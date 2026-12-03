@@ -110,3 +110,43 @@ test("an agent operates a controlled Solix Tabs through its onChange contract", 
     host.remove();
   }
 });
+
+test("data-agent-hidden keeps Solix Tabs out of the agent snapshot", () => {
+  const host = document.createElement("div");
+  host.setAttribute("data-agent-hidden", "");
+  document.body.append(host);
+  const agent = createAgent();
+  const dispose = render(() => tabsProbe(() => undefined), host);
+  try {
+    expect(
+      agent.snapshot().filter((entry) => entry.component === "tabs" && entry.offPage !== true),
+    ).toEqual([]);
+  } finally {
+    dispose();
+    host.remove();
+  }
+});
+
+test("data-agent-confirm refuses an unapproved agent step before it changes Solix Tabs", async () => {
+  const host = document.createElement("div");
+  host.setAttribute("data-agent-confirm", "change the tab");
+  document.body.append(host);
+  const agent = createAgent();
+  const changes: (string | null)[] = [];
+  const dispose = render(() => tabsProbe((value) => changes.push(value)), host);
+  try {
+    const component = agent
+      .snapshot()
+      .find((entry) => entry.component === "tabs" && entry.offPage !== true);
+    const result = await agent.act({
+      steps: [{ ref: component?.ref ?? "", action: "setValue", args: ["two"] }],
+    });
+
+    expect(result.ok).toBe(false);
+    expect(changes).toEqual([]);
+    expect(host.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe("One");
+  } finally {
+    dispose();
+    host.remove();
+  }
+});

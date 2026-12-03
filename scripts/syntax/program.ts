@@ -2,9 +2,12 @@ import { resolve, sep } from "node:path";
 import { API, type Checker, type CompilerOptions } from "typescript/unstable/sync";
 import type { Node, SourceFile } from "#/scripts/syntax/ast.ts";
 
+type CompileError = { readonly code: number; readonly text: string };
+
 export type Program = {
   sourceFile: (file: string) => SourceFile | undefined;
   checker: Checker;
+  errorsIn: (file: string) => readonly CompileError[];
   dispose: () => void;
 };
 
@@ -56,6 +59,16 @@ function openProject(rootFiles: readonly string[], compilerOptions: CompilerOpti
   return {
     sourceFile: (file) => project.program.getSourceFile(normalised(file)),
     checker: project.checker,
+    errorsIn: (file) => {
+      const read = normalised(file);
+      if (!project.program.getSourceFile(read)) {
+        throw new Error(`${file}: TypeScript did not read this file.`);
+      }
+      return [
+        ...project.program.getSyntacticDiagnostics(read),
+        ...project.program.getSemanticDiagnostics(read),
+      ].map(({ code, text }) => ({ code, text }));
+    },
     dispose: () => {
       api.updateSnapshot({ closeProjects: [config] }).dispose();
       snapshot.dispose();
@@ -107,6 +120,15 @@ export function openProgram(
   project: TypeCheckedProject = "scripts",
 ): Program {
   return openProject(rootFiles.map(normalised), typeCheckedProjects[project]);
+}
+
+export function compileErrorsOf(files: readonly string[]): Map<string, readonly CompileError[]> {
+  const program = openProgram(files);
+  try {
+    return new Map(files.map((file) => [file, program.errorsIn(file)]));
+  } finally {
+    program.dispose();
+  }
 }
 
 export function stringLiteralTypesOf(checker: Checker, node: Node): string[] {

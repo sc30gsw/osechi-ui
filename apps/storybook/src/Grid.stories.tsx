@@ -4,6 +4,7 @@ import { expect, userEvent, waitFor } from "storybook/test";
 import { argTypesOf } from "virtual:story-controls";
 import { everyValueOf } from "#/every-value.tsx";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
+import { configuratorOf } from "#/configurator-story.tsx";
 
 const meta = {
   component: Grid,
@@ -24,6 +25,8 @@ const meta = {
 export default meta;
 
 type Story = ComponentStory<typeof meta>;
+
+export const Configurator: Story = configuratorOf(meta);
 
 const narrowContainerBreakpoints = {
   xs: "10em",

@@ -1,0 +1,45 @@
+import fc from "fast-check";
+import { contentProp, elementOf } from "#/src/element.ts";
+import type { ConfiguratorInput, Element } from "#/src/spec.ts";
+import { valuesOf } from "#/tests/support/values.ts";
+
+export const snippetDirectory = ".round-trip";
+
+export const runsPerComponent = 50;
+
+const pairedIds = /\b(id|for|aria-controls|aria-labelledby|aria-describedby)="([^"]*)"/g;
+const hydrationKey = /\s(?:data-hk|_hk)=(?:"[^"]*"|[^\s>]*)/g;
+
+export function normalised(html: string): string {
+  const ids = new Map<string, string>();
+  const named = (id: string) => {
+    const known = ids.get(id) ?? `id-${ids.size}`;
+    ids.set(id, known);
+    return known;
+  };
+  return html
+    .replace(hydrationKey, "")
+    .replace(
+      pairedIds,
+      (_, attribute: string, value: string) =>
+        `${attribute}="${value.split(" ").map(named).join(" ")}"`,
+    );
+}
+
+export function elementsOf(input: ConfiguratorInput): fc.Arbitrary<Element> {
+  return fc
+    .record({
+      values: valuesOf(input.props),
+      children:
+        typeof input.initial[contentProp] === "string"
+          ? fc.option(fc.string({ minLength: 1, maxLength: 20 }), { nil: undefined })
+          : fc.constant(undefined),
+    })
+    .map(({ values, children }) =>
+      elementOf(input, {
+        ...input.initial,
+        ...values,
+        ...(children === undefined ? {} : { children }),
+      }),
+    );
+}

@@ -5,7 +5,7 @@ import { storyControls } from "../../../scripts/story-controls.ts";
 const config: StorybookConfig = {
   framework: { name: "storybook-solidjs-vite", options: { docgen: false } },
   stories: ["../src/**/*.stories.tsx"],
-  addons: ["@storybook/addon-a11y", "@storybook/addon-vitest"],
+  addons: ["@storybook/addon-a11y", "@storybook/addon-docs", "@storybook/addon-vitest"],
   core: { disableTelemetry: true },
   viteFinal: (viteConfig) => ({
     ...viteConfig,

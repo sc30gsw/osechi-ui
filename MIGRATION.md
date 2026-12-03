@@ -14,6 +14,9 @@ A ported test leaves the old runner in the same change. The repository allows no
 
 | Source | Tests | Status | e2e | e2e tests on each target | Notes |
 | --- | --- | --- | --- | --- | --- |
+| apps/configurator/tests/imports.test.ts | all | stays | - | - | Vitest runs it without driving Playwright itself, so it stays outside the migration |
+| apps/configurator/tests/print-element.test.ts | all | stays | - | - | Vitest runs it without driving Playwright itself, so it stays outside the migration |
+| apps/configurator/tests/scenes.test.ts | all | stays | - | - | Vitest runs it without driving Playwright itself, so it stays outside the migration |
 | apps/playground/tests/behaviour-seam.test.ts | all | todo | - | - | Opens a page with scripts off in some cases, which `web()` cannot; those cases stay |
 | apps/playground/tests/box.test.ts | all | todo | - | - | Opens a page with scripts off in some cases, which `web()` cannot; those cases stay |
 | apps/playground/tests/button.test.ts | all | todo | - | - | Opens a page with scripts off in some cases, which `web()` cannot; those cases stay |
@@ -49,7 +52,7 @@ A ported test leaves the old runner in the same change. The repository allows no
 | apps/storybook/tests/storybook-interface.test.ts | all | todo | - | - | Serves another app, so it needs an e2e config of its own |
 | apps/stylex-consumer/tests/stylex-consumer.test.ts | all | todo | - | - | Serves another app, so it needs an e2e config of its own |
 
-34 rows: 1 ported, 14 stays, 19 todo.
+37 rows: 1 ported, 17 stays, 19 todo.
 
 ## Shared helpers
 

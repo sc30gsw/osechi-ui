@@ -14,3 +14,6 @@ formal/tabs/StepOverModel.tla
 formal/tabs/StepOverModel.cfg
 formal/**/*_TTrace_*.tla
 .e2e
+
+# Snippets the configurator's round trip compiles
+apps/configurator/.round-trip

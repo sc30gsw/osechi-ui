@@ -1,0 +1,54 @@
+import {
+  Configurator,
+  type ConfiguratorInput,
+  type Renders,
+  sceneRenders,
+  type Value,
+} from "@solix/configurator";
+import { RESET_STORY_ARGS, UPDATE_STORY_ARGS } from "storybook/internal/core-events";
+import { addons } from "storybook/preview-api";
+import { exportNameOf, sceneOf, specOf } from "virtual:story-controls";
+import type { JSX } from "@solidjs/web";
+import type { ComponentMeta } from "#/story-meta.ts";
+
+type ConfiguredMeta = Pick<ComponentMeta<unknown>, "component" | "args">;
+
+function configuratorInputOf(meta: ConfiguredMeta): ConfiguratorInput {
+  const name = exportNameOf(meta.component);
+  const render = sceneRenders[name];
+  const text = sceneOf(meta.component);
+  return {
+    component: meta.component as Renders,
+    name,
+    props: specOf(meta.component),
+    initial: { ...meta.args },
+    ...(render === undefined || text === undefined ? {} : { scene: { render, ...text } }),
+  };
+}
+
+type ConfiguratorStory = {
+  readonly render: (args: Record<string, unknown>, context: { readonly id: string }) => JSX.Element;
+  readonly parameters: { readonly docs: { readonly canvas: object } };
+};
+
+const canvasWithoutItsSource = { sourceState: "none", withToolbar: false } as const;
+
+export function configuratorOf(meta: ConfiguredMeta): ConfiguratorStory {
+  const input = configuratorInputOf(meta);
+  return {
+    parameters: { docs: { canvas: canvasWithoutItsSource } },
+    render: (args, context) => (
+      <Configurator
+        input={input}
+        values={args}
+        schemeSwitch
+        onChange={(name: string, value: Value | undefined) =>
+          addons
+            .getChannel()
+            .emit(UPDATE_STORY_ARGS, { storyId: context.id, updatedArgs: { [name]: value } })
+        }
+        onReset={() => addons.getChannel().emit(RESET_STORY_ARGS, { storyId: context.id })}
+      />
+    ),
+  };
+}

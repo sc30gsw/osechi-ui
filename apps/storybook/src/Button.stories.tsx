@@ -3,6 +3,7 @@ import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, spyOn, userEvent } from "storybook/test";
 import { everyValueOf } from "#/every-value.tsx";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
+import { configuratorOf } from "#/configurator-story.tsx";
 
 const meta = {
   component: Button,
@@ -13,6 +14,8 @@ const meta = {
 export default meta;
 
 type Story = ComponentStory<typeof meta>;
+
+export const Configurator: Story = configuratorOf(meta);
 
 export const Default: Story = {};
 

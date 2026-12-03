@@ -3,6 +3,7 @@ import type { Plugin, ViteDevServer } from "vite-plus";
 import {
   type ComponentProp,
   type Control,
+  type LibraryProp,
   type Option,
   forgetComponentProps,
   libraryComponentProps,
@@ -10,8 +11,10 @@ import {
   librarySources,
 } from "#/scripts/component-props.ts";
 import { insideOf } from "#/scripts/subpath.ts";
+import { sceneDirectory, sceneFilesIn, scenesIn } from "#/scripts/configurator-scenes.ts";
 import { storybookAppManifest } from "#/scripts/release-sources.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
+import type { PropSpec } from "#/apps/configurator/src/spec.ts";
 
 export type StoryControl = {
   readonly control: false | { readonly type: Exclude<Control["type"], false> };
@@ -55,6 +58,48 @@ function argTypeOf(prop: ComponentProp): GeneratedArgType {
   };
 }
 
+function specOf(prop: LibraryProp): PropSpec {
+  const defaultValue: unknown =
+    prop.defaultValue === undefined ? undefined : JSON.parse(prop.defaultValue);
+  return {
+    name: prop.name,
+    group: prop.declaredBy,
+    shared: prop.shared,
+    type: prop.type,
+    description: prop.description,
+    required: prop.required,
+    ...storyControlOf(prop),
+    ...(isOption(defaultValue) ? { defaultValue } : {}),
+    literals: prop.literals,
+    open: prop.open,
+    ...(prop.scale === undefined ? {} : { scale: prop.scale }),
+    ...(prop.color === undefined ? {} : { color: prop.color }),
+  };
+}
+
+function isOption(value: unknown): value is Option {
+  return typeof value === "string" || typeof value === "number" || typeof value === "boolean";
+}
+
+export function specsOfEachComponent(
+  entry: string = libraryEntry,
+): Record<string, readonly PropSpec[]> {
+  return Object.fromEntries(
+    Object.entries(libraryComponentProps(entry)).map(([component, props]) => [
+      component,
+      props.map(specOf),
+    ]),
+  );
+}
+
+export function unprintedPropsOf(component: string, entry: string = libraryEntry): Set<string> {
+  return new Set(
+    (libraryComponentProps(entry)[component] ?? [])
+      .filter(({ control }) => control.type === false)
+      .map(({ name }) => name),
+  );
+}
+
 export function argTypesOfEachComponent(
   entry: string = libraryEntry,
 ): Record<string, Record<string, GeneratedArgType>> {
@@ -66,23 +111,51 @@ export function argTypesOfEachComponent(
   );
 }
 
-function storyControlsSource(library: string, entry: string): string {
+function storyControlsSource(library: string, entry: string, scenes: string): string {
+  const specs = specsOfEachComponent(entry);
   return `import * as library from ${JSON.stringify(library)};
 
 const argTypesOfEachComponent = ${JSON.stringify(argTypesOfEachComponent(entry))};
 
-export function argTypesOf(component) {
+const specsOfEachComponent = ${JSON.stringify(specs)};
+
+const scenesOfEachComponent = ${JSON.stringify(scenesIn(scenes, (component) => unprintedPropsOf(component, entry), new Set(Object.keys(specs))))};
+
+function nameOf(component, takenBy) {
   const name = Object.keys(argTypesOfEachComponent).find((exported) => library[exported] === component);
   if (name === undefined) {
-    throw new Error(${JSON.stringify(`argTypesOf takes a component that ${libraryModule} exports.`)});
+    throw new Error(\`\${takenBy} takes a component that ${libraryModule} exports.\`);
   }
-  return structuredClone(argTypesOfEachComponent[name]);
+  return name;
+}
+
+export function argTypesOf(component) {
+  return structuredClone(argTypesOfEachComponent[nameOf(component, "argTypesOf")]);
+}
+
+export const configuredComponents = Object.keys(specsOfEachComponent);
+
+export function exportNameOf(component) {
+  return nameOf(component, "exportNameOf");
+}
+
+export function specOf(component) {
+  return structuredClone(specsOfEachComponent[nameOf(component, "specOf")]);
+}
+
+export function sceneOf(component) {
+  const scene = scenesOfEachComponent[nameOf(component, "sceneOf")];
+  return scene === undefined ? undefined : structuredClone(scene);
 }
 `;
 }
 
-export function storyControls(entry: string = libraryEntry): Plugin {
+export function storyControls(
+  entry: string = libraryEntry,
+  scenes: string = sceneDirectory,
+): Plugin {
   const isLibrarySource = (file: string) => insideOf(dirname(entry), file);
+  const isScene = (file: string) => insideOf(scenes, file);
   let server: ViteDevServer | undefined;
   return {
     name: "solix:story-controls",
@@ -95,12 +168,14 @@ export function storyControls(entry: string = libraryEntry): Plugin {
       const library = await this.resolve(libraryModule, storybookManifest);
       if (!library)
         throw new Error(`${storybookManifest}: ${libraryModule} does not resolve here.`);
-      for (const source of librarySources(entry)) this.addWatchFile(source);
-      return storyControlsSource(library.id, entry);
+      for (const source of [...librarySources(entry), ...sceneFilesIn(scenes)]) {
+        this.addWatchFile(source);
+      }
+      return storyControlsSource(library.id, entry, scenes);
     },
     watchChange(id) {
-      if (!isLibrarySource(id)) return;
-      forgetComponentProps([id]);
+      if (!isLibrarySource(id) && !isScene(id)) return;
+      if (isLibrarySource(id)) forgetComponentProps([id]);
       for (const environment of Object.values(server?.environments ?? {})) {
         const served = environment.moduleGraph.getModuleById(resolvedStoryControlsModule);
         if (served) environment.moduleGraph.invalidateModule(served);

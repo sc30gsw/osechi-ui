@@ -1,0 +1,115 @@
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { renderToString } from "@solidjs/web";
+import fc from "fast-check";
+import { afterAll, expect, test } from "vite-plus/test";
+import { PreviewOf } from "#/src/Configurator.tsx";
+import { elementOf } from "#/src/element.ts";
+import { codeOf, snippetTokens } from "#/src/print-element.ts";
+import type { Component } from "solid-js";
+import { configuredComponents, inputOf } from "#/tests/support/inputs.ts";
+import {
+  elementsOf,
+  normalised,
+  runsPerComponent,
+  snippetDirectory,
+} from "#/tests/support/round-trip.ts";
+import { assertProperty } from "../../../tests/support/properties.ts";
+import { compileErrorsOf } from "../../../scripts/syntax.ts";
+
+const directory = join(import.meta.dirname, "..", snippetDirectory, "server");
+let count = 0;
+const written = new Map<string, string>();
+const generatedFiles: string[] = [];
+const propValueErrorCodes = {
+  typeNotAssignable: 2322,
+  propertyTypesIncompatible: 2326,
+  argumentNotAssignable: 2345,
+  unknownObjectLiteralProperty: 2353,
+  noCommonProperties: 2559,
+  missingProperties: 2739,
+  missingProperty: 2741,
+  noMatchingOverload: 2769,
+} as const;
+const refusedByPropType = new Set<number>(Object.values(propValueErrorCodes));
+const typeCheckTimeout = 120_000;
+
+mkdirSync(directory, { recursive: true });
+
+afterAll(() => rmSync(directory, { recursive: true, force: true }));
+
+function writeSnippet(name: string, code: string): string {
+  count += 1;
+  const file = join(directory, `server-${name}-${count}.tsx`);
+  writeFileSync(file, code);
+  written.set(file, code);
+  return file;
+}
+
+async function compiled(name: string, code: string): Promise<Component> {
+  const file = writeSnippet(name, code);
+  generatedFiles.push(file);
+  const module: { Demo?: Component } = await import(file);
+  if (module.Demo === undefined) throw new Error(`${file} exports no Demo:\n${code}`);
+  return module.Demo;
+}
+
+test("for generated values of every component, the printed code, compiled as a module of its own, renders on the server exactly the markup the configurator's preview renders, hydration keys aside", async (context) => {
+  for (const name of configuredComponents) {
+    const input = inputOf(name);
+    await assertProperty(
+      context,
+      fc.asyncProperty(elementsOf(input), async (element) => {
+        const code = codeOf(snippetTokens(input, element));
+        const Demo = await compiled(name, code);
+        const printed = normalised(renderToString(() => <Demo />));
+        const previewed = normalised(
+          renderToString(() => <PreviewOf input={input} element={element} />),
+        );
+        expect(printed, code).toBe(previewed);
+      }),
+      { numRuns: runsPerComponent },
+    );
+  }
+}, 600_000);
+
+function errorsOf(files: readonly string[], kept: (code: number) => boolean): string[] {
+  return [...compileErrorsOf(files)].flatMap(([file, errors]) =>
+    errors
+      .filter(({ code }) => kept(code))
+      .map(({ code, text }) => `TS${code} ${text}\n${written.get(file) ?? file}`),
+  );
+}
+
+test(
+  "every printed module the generated values gave type-checks but for a value its prop's type refuses: no attribute twice, no name it does not import, no module it cannot find",
+  async (context) => {
+    if (generatedFiles.length === 0) {
+      for (const name of configuredComponents) {
+        const input = inputOf(name);
+        await assertProperty(
+          context,
+          fc.property(elementsOf(input), (element) => {
+            generatedFiles.push(writeSnippet(name, codeOf(snippetTokens(input, element))));
+          }),
+          { numRuns: runsPerComponent },
+        );
+      }
+    }
+    expect(generatedFiles.length).toBeGreaterThan(0);
+    expect(errorsOf(generatedFiles, (code) => !refusedByPropType.has(code))).toEqual([]);
+  },
+  typeCheckTimeout,
+);
+
+test(
+  "the code every component starts with type-checks with no error at all",
+  () => {
+    const files = configuredComponents.map((name) => {
+      const input = inputOf(name);
+      return writeSnippet(name, codeOf(snippetTokens(input, elementOf(input, input.initial))));
+    });
+    expect(errorsOf(files, () => true)).toEqual([]);
+  },
+  typeCheckTimeout,
+);

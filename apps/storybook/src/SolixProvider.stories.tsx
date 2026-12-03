@@ -16,6 +16,7 @@ import { argTypesOf } from "virtual:story-controls";
 import { expect, spyOn, userEvent, waitFor } from "storybook/test";
 import { everyValueOf } from "#/every-value.tsx";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
+import { configuratorOf } from "#/configurator-story.tsx";
 
 const themedPadding = "3rem";
 const schemeRoot = "Scheme root";
@@ -77,6 +78,17 @@ const meta = {
 export default meta;
 
 type Story = ComponentStory<typeof meta>;
+
+const configuratorArgs = { cssVariablesSelector: "[data-solix-provider-demo]" };
+
+export const Configurator: Story = {
+  ...configuratorOf({ ...meta, args: { ...meta.args, ...configuratorArgs } }),
+  args: configuratorArgs,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("0 changed")).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Reset" })).toBeDisabled();
+  },
+};
 
 export const ThemedSpacing: Story = {
   args: { withCssVariables: true },

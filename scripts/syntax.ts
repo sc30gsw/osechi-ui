@@ -33,6 +33,7 @@ export {
   type Reach,
 } from "#/scripts/syntax/checker.ts";
 export {
+  compileErrorsOf,
   openProgram,
   parse,
   parseAll,
@@ -77,6 +78,7 @@ export {
   brandedValuesAt,
   nodesOfBrandedType,
   literalTypeAt,
+  ownerName,
   type BrandedValue,
   type BrandMembers,
   propsOfComponent,

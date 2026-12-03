@@ -1,0 +1,91 @@
+import { render } from "@solidjs/web";
+import axe from "axe-core";
+import { flush } from "solid-js";
+import { StandaloneConfigurator } from "#/src/Configurator.tsx";
+import { inputOf } from "#/tests/support/inputs.ts";
+
+export type Mounted = { readonly host: HTMLElement; readonly dispose: () => void };
+
+export function mountConfigurator(
+  name: string,
+  scheme?: "light" | "dark",
+  onChange?: (name: string, value: unknown) => void,
+): Mounted {
+  const host = document.createElement("div");
+  if (scheme !== undefined) host.setAttribute("data-color-scheme", scheme);
+  host.style.background = "var(--solix-color-body)";
+  document.body.append(host);
+  const dispose = render(
+    () => <StandaloneConfigurator input={inputOf(name)} schemeSwitch onChange={onChange} />,
+    host,
+  );
+  flush();
+  return {
+    host,
+    dispose: () => {
+      dispose();
+      host.remove();
+    },
+  };
+}
+
+export function openEveryGroup(host: HTMLElement): void {
+  for (const group of host.querySelectorAll("details")) group.open = true;
+}
+
+type Control = { readonly role: string; readonly name: string; readonly element: Element };
+
+function roleOf(element: Element): string {
+  if (element instanceof HTMLFieldSetElement) return "group";
+  if (element instanceof HTMLSelectElement) return "combobox";
+  if (element instanceof HTMLTextAreaElement) return "textbox";
+  if (element instanceof HTMLButtonElement) return "button";
+  if (!(element instanceof HTMLInputElement)) return element.tagName.toLowerCase();
+  const declared = element.getAttribute("role");
+  if (declared !== null) return declared;
+  const byType: Readonly<Record<string, string>> = {
+    checkbox: "checkbox",
+    radio: "radio",
+    range: "slider",
+    number: "spinbutton",
+  };
+  return byType[element.type] ?? "textbox";
+}
+
+export function controlsOf(host: HTMLElement): Control[] {
+  axe.setup(document);
+  try {
+    return [...host.querySelectorAll("input, select, textarea, fieldset, button")].map(
+      (element) => ({
+        role: roleOf(element),
+        name: axe.commons.text.accessibleText(element),
+        element,
+      }),
+    );
+  } finally {
+    axe.teardown();
+  }
+}
+
+export const controlRoles = new Set([
+  "switch",
+  "group",
+  "slider",
+  "combobox",
+  "textbox",
+  "spinbutton",
+]);
+
+const libraryStylesheet = new URL("../../../../packages/core/dist/styles.css", import.meta.url);
+
+export async function linkTheLibraryStylesheet(): Promise<void> {
+  const link = document.createElement("link");
+  link.rel = "stylesheet";
+  link.href = libraryStylesheet.href;
+  const loaded = new Promise<void>((resolve, reject) => {
+    link.addEventListener("load", () => resolve());
+    link.addEventListener("error", () => reject(new Error(`${link.href} did not load.`)));
+  });
+  document.head.append(link);
+  await loaded;
+}

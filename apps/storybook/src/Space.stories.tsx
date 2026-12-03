@@ -1,6 +1,7 @@
 import { Box, Space } from "@solix/core";
 import { argTypesOf } from "virtual:story-controls";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
+import { configuratorOf } from "#/configurator-story.tsx";
 
 const meta = {
   component: Space,
@@ -18,5 +19,7 @@ const meta = {
 export default meta;
 
 type Story = ComponentStory<typeof meta>;
+
+export const Configurator: Story = configuratorOf(meta);
 
 export const Vertical: Story = {};

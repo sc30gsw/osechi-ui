@@ -2,10 +2,11 @@ import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { getCoreAnnotations } from "storybook/internal/csf";
 import { composeConfigs, composeStory } from "storybook/preview-api";
+import { argTypesOf, specOf } from "virtual:story-controls";
 import { beforeAll, expect, test } from "vite-plus/test";
 import { libraryComponentProps } from "../../../scripts/component-props.ts";
 import { repositoryRoot } from "../../../scripts/repository.ts";
-import { argTypesOfEachComponent } from "../../../scripts/story-controls.ts";
+import { argTypesOfEachComponent, type GeneratedArgType } from "../../../scripts/story-controls.ts";
 import { library } from "../../../packages/core/tests/built-library.ts";
 import { indexedStoryFiles } from "#/tests/support/stories.ts";
 
@@ -138,4 +139,48 @@ test("no indexed story or meta writes afterEach, so the play phase the story spe
 
   expect(indexed.flatMap(({ stories }) => stories).length).toBeGreaterThan(0);
   expect(written).toEqual([]);
+});
+
+test("the configurator is served a spec of every public prop of every component the library exports, the same props in the same order as the generated argTypes, each with its argType's control, options, type, description, requirement and default", () => {
+  const components = Object.keys(argTypesOfEachComponent());
+  const problems = components.flatMap((name) => {
+    const component = builtByName[name];
+    const specs = specOf(component);
+    const argTypes: Record<string, GeneratedArgType> = argTypesOf(component);
+    const named = specs.map((spec) => spec.name);
+    const order = isDeepStrictEqual(named, Object.keys(argTypes))
+      ? []
+      : [
+          `${name}: the configurator is served the props ${named.join(", ")}, not ${Object.keys(argTypes).join(", ")}, which the controls are.`,
+        ];
+    const unlike = specs.flatMap((spec) => {
+      const argType = argTypes[spec.name];
+      const served = {
+        control: spec.control,
+        options: spec.options,
+        type: spec.type,
+        description: spec.description,
+        required: spec.required,
+        defaultValue:
+          spec.defaultValue === undefined ? undefined : JSON.stringify(spec.defaultValue),
+      };
+      const controlled = {
+        control: argType?.control,
+        options: argType?.options,
+        type: argType?.table.type.summary,
+        description: argType?.description,
+        required: argType?.type.required,
+        defaultValue: argType?.table.defaultValue?.summary,
+      };
+      return isDeepStrictEqual(served, controlled)
+        ? []
+        : [
+            `${name}'s prop ${spec.name}: the configurator is served ${JSON.stringify(served)}, where its argType gives ${JSON.stringify(controlled)}.`,
+          ];
+    });
+    return [...order, ...unlike];
+  });
+
+  expect(components.length).toBeGreaterThan(0);
+  expect(problems).toEqual([]);
 });

@@ -91,7 +91,7 @@ function changesOf(
   return {
     files: [...new Set([...files, ...touched])],
     commits: [...commits, ...extra],
-    confirmations: [],
+    coverage: [],
   };
 }
 

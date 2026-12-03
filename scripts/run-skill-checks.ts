@@ -33,7 +33,6 @@ import {
   coveredPathsForDigest,
   coveredPathsOf,
   coversPath,
-  diffPathsOf,
   verificationSkillKind,
 } from "#/scripts/verification-skills.ts";
 
@@ -516,7 +515,7 @@ function affectedSkills(root: string, ref: string): string[] {
       const skillFile = join(directory, "SKILL.md");
       if (!existsSync(skillFile) || !existsSync(join(directory, "checks.ts"))) return false;
       const text = readFileSync(skillFile, "utf8");
-      const covered = [...new Set([...diffPathsOf(text), ...coveredPathsOf(text, root)])];
+      const covered = coveredPathsOf(text, root);
       return changed.some((file) => covered.some((path) => coversPath(path, file)));
     })
     .sort();

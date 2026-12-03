@@ -29,7 +29,7 @@ const steps = [
   "8. Reflect",
 ];
 const pointers = [
-  "`filesAfterReview` in `scripts/pull-request-text.ts`",
+  "`receiptLine` in `scripts/pull-request-text.ts`",
   "`modelFilePatterns` in `scripts/formal-verification.ts`",
   "`verificationSkillKind` in `scripts/verification-skills.ts`",
   "`reviewLines` in `scripts/pull-request-text.ts`",

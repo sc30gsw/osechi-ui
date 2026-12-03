@@ -7,24 +7,28 @@ import { repositoryRoot } from "#/scripts/repository-root.ts";
 export const verificationSkillPrefix = "verify-";
 export const formalSkillPrefix = `${verificationSkillPrefix}formal-`;
 export const featureMapIndex = "features/README.md";
-export const confirmedCommit = /Last confirmed against commit `([0-9a-f]{7,40})`/;
 export const coveredCodeHeader = "Covered code";
-const diffLine = /Run `git diff ([0-9a-f]{7,40}) -- ([^`]+)`/;
 
 declare const digestBrand: unique symbol;
 export type CoveredDigest = string & { readonly [digestBrand]: true };
 
 const globCharacter = /[*?[\]{}]/;
 
-function pathEntry(entry: string): boolean {
-  return entry.includes("/") || globCharacter.test(entry);
+function pathEntry(entry: string, root: string): boolean {
+  return (
+    entry.includes("/") ||
+    entry.includes(".") ||
+    globCharacter.test(entry) ||
+    existsSync(join(root, entry))
+  );
 }
 
 export function coveredPathsForDigest(text: string, root: string, skill: string): string[] {
   const entries = [
     ...new Set([
-      ...diffPathsOf(text),
-      ...coveredCellsOf(text).flat().filter(pathEntry),
+      ...coveredCellsOf(text).flatMap((cell) =>
+        cell.flatMap((entry, index) => (index === 0 || pathEntry(entry, root) ? [entry] : [])),
+      ),
       `.agents/skills/${skill}/checks.ts`,
     ]),
   ];
@@ -45,24 +49,6 @@ export function coveredDigest(
 ): CoveredDigest {
   const lines = [...paths].sort().map((path) => `${path}\t${objectIdAt(path) ?? "absent"}`);
   return createHash("sha256").update(lines.join("\n")).digest("hex").slice(0, 12) as CoveredDigest;
-}
-
-export type Confirmation = {
-  skill: string;
-  commit: string;
-  diffCommit: string | undefined;
-  paths: readonly string[];
-};
-
-export function diffPathsOf(text: string): string[] {
-  return diffLine.exec(text)?.[2]?.split(" ") ?? [];
-}
-
-export function confirmationOf(skill: string, text: string): Confirmation | undefined {
-  const commit = confirmedCommit.exec(text)?.[1];
-  return commit === undefined
-    ? undefined
-    : { skill, commit, diffCommit: diffLine.exec(text)?.[1], paths: diffPathsOf(text) };
 }
 
 const backticked = /`([^`]+)`/g;

@@ -161,17 +161,21 @@ const rows: readonly MigrationRow[] = [
     tests: [
       "a Space keeps the height and width it is given as its minimum, unless mih or miw replaces it",
       "a Center puts its content in its middle, and an inline Center is an inline flex container that component makes a link",
+      "a Stack lays its children out in a column with the md gap, or the gap and alignment it is given",
+      "a Group lays its children out in a wrapping row with the md gap, and with grow gives each an equal share, or lets one take more when preventGrowOverflow is false",
     ],
     status: "ported",
     e2e: "apps/playground/tests/layout.e2e.ts",
-    e2eTestsPerTarget: 4,
-    note: "The scripts-on Space and Center cases port. Defect check: Center justifyContent removed, both suites fail",
+    e2eTestsPerTarget: 8,
+    note: "The scripts-on Space, Center, Stack and Group cases port. Defect check: Group gap declaration removed, both suites fail",
   },
   {
     source: "apps/playground/tests/layout.test.ts",
     tests: [
       "a Space with scripts off keeps the height and width it is given as its minimum, unless mih or miw replaces it",
       "a Center with scripts off puts its content in its middle, and an inline Center is an inline flex container that component makes a link",
+      "a Stack with scripts off lays its children out in a column with the md gap, or the gap and alignment it is given",
+      "a Group with scripts off lays its children out in a wrapping row with the md gap, and with grow gives each an equal share, or lets one take more when preventGrowOverflow is false",
     ],
     status: "stays",
     note: "`web()` has no `javaScriptEnabled`",
@@ -179,8 +183,6 @@ const rows: readonly MigrationRow[] = [
   {
     source: "apps/playground/tests/layout.test.ts",
     tests: [
-      "a Stack lays its children out in a column with the md gap, or the gap and alignment it is given",
-      "a Group lays its children out in a wrapping row with the md gap, and with grow gives each an equal share, or lets one take more when preventGrowOverflow is false",
       "a Flex sets each flexbox property it is given, switches the responsive ones at md, keeps rowGap over gap, and renders the element component names",
       "a Container centres its content up to its size, takes the whole width when fluid, and with the grid strategy puts its children in a middle column that a breakout child leaves",
       "a SimpleGrid takes the columns and spacing its breakpoints name, or with container queries the columns its container's width names, and fills a row with columns at least minColWidth wide",
@@ -391,7 +393,7 @@ const gaps = [
   "",
   "## Next",
   "",
-  "apps/playground/tests/button.test.ts, whose browser-driven rows use the ported helpers.",
+  "the remaining rows of apps/playground/tests/layout.test.ts, whose first cases use the ported helpers.",
 ];
 
 function cell(text: string): string {

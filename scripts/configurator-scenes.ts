@@ -213,12 +213,15 @@ export function sceneTextOf(
 export function scenesIn(
   directory: string = sceneDirectory,
   unprintedOf: (component: string) => ReadonlySet<string> = () => new Set(),
+  components?: ReadonlySet<string>,
 ): Record<string, SceneText> {
   return Object.fromEntries(
-    globSync(scenePattern, { cwd: directory }).map((file) => {
-      const component = basename(file, ".tsx");
-      return [component, sceneTextOf(join(directory, file), undefined, unprintedOf(component))];
-    }),
+    globSync(scenePattern, { cwd: directory })
+      .filter((file) => components === undefined || components.has(basename(file, ".tsx")))
+      .map((file) => {
+        const component = basename(file, ".tsx");
+        return [component, sceneTextOf(join(directory, file), undefined, unprintedOf(component))];
+      }),
   );
 }
 

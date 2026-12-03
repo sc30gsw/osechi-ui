@@ -112,13 +112,14 @@ export function argTypesOfEachComponent(
 }
 
 function storyControlsSource(library: string, entry: string, scenes: string): string {
+  const specs = specsOfEachComponent(entry);
   return `import * as library from ${JSON.stringify(library)};
 
 const argTypesOfEachComponent = ${JSON.stringify(argTypesOfEachComponent(entry))};
 
-const specsOfEachComponent = ${JSON.stringify(specsOfEachComponent(entry))};
+const specsOfEachComponent = ${JSON.stringify(specs)};
 
-const scenesOfEachComponent = ${JSON.stringify(scenesIn(scenes, (component) => unprintedPropsOf(component, entry)))};
+const scenesOfEachComponent = ${JSON.stringify(scenesIn(scenes, (component) => unprintedPropsOf(component, entry), new Set(Object.keys(specs))))};
 
 function nameOf(component, takenBy) {
   const name = Object.keys(argTypesOfEachComponent).find((exported) => library[exported] === component);

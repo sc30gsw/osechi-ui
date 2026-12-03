@@ -65,3 +65,8 @@ test("a scene is refused when the element the configurator sets writes any attri
     sceneTextOf("Inner.tsx", scene('<Box {...props}><Box p="md" /></Box>')),
   ).not.toThrow();
 });
+
+test("scenesIn skips scene files whose component is not in the given components set", () => {
+  const only = scenesIn(undefined, () => new Set(), new Set(["Modal"]));
+  expect(Object.keys(only)).toEqual(["Modal"]);
+});

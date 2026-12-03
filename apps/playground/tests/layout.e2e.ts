@@ -1,6 +1,6 @@
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
-import { breakpointWidths } from "../../../packages/core/src/style-prop-table.ts";
+import { breakpointWidths, libraryStyleMark } from "../../../packages/core/src/style-prop-table.ts";
 import { located, test } from "#/tests/support/e2e-playground.ts";
 import { evaluateThroughTheNumbers } from "#/tests/support/targets.ts";
 
@@ -323,6 +323,251 @@ function inspectContainerNumbered(request: string[]): ContainerInspection {
   };
 }
 
+type SimpleGridInspection = {
+  mediaDisplay: string;
+  mediaColumns: number;
+  mediaColumnGap: string;
+  mediaRowGap: string;
+  narrowColumns: number;
+  wideColumns: number;
+  nestedColumns: number;
+  pastMdColumns: number;
+  largerTypeColumns: number;
+  shortMdColumns: number;
+  narrowRowGap: string;
+  autoCellWidth: number;
+  filledColumns: number;
+};
+
+function inspectSimpleGridNumbered(request: string[]): SimpleGridInspection {
+  const [
+    attribute,
+    mediaNumber,
+    narrowNumber,
+    wideNumber,
+    nestedNumber,
+    pastMdNumber,
+    largerTypeNumber,
+    shortMdNumber,
+    autoNumber,
+  ] = request;
+  const numbered = (number: string | undefined) => {
+    const wanted = number ?? "";
+    const find = (root: Document | ShadowRoot): Element | null => {
+      const here = root.querySelector(`[${attribute}="${wanted}"]`);
+      if (here !== null) return here;
+      for (const item of root.querySelectorAll("*")) {
+        const inside = item.shadowRoot === null ? null : find(item.shadowRoot);
+        if (inside !== null) return inside;
+      }
+      return null;
+    };
+    const found = find(document);
+    if (found === null) throw new Error(`no element carries ${attribute}="${wanted}".`);
+    return found;
+  };
+  const around = (number: string | undefined) => {
+    const element = numbered(number).parentElement;
+    if (element === null) throw new Error("a grid cell has no parent.");
+    return element;
+  };
+  const columns = (grid: Element) =>
+    getComputedStyle(grid).gridTemplateColumns.split(" ").filter(Boolean).length;
+  const media = around(mediaNumber);
+  const narrow = around(narrowNumber);
+  const filled = around(autoNumber);
+  return {
+    mediaDisplay: getComputedStyle(media).getPropertyValue("display"),
+    mediaColumns: columns(media),
+    mediaColumnGap: getComputedStyle(media).getPropertyValue("column-gap"),
+    mediaRowGap: getComputedStyle(media).getPropertyValue("row-gap"),
+    narrowColumns: columns(narrow),
+    wideColumns: columns(around(wideNumber)),
+    nestedColumns: columns(around(nestedNumber)),
+    pastMdColumns: columns(around(pastMdNumber)),
+    largerTypeColumns: columns(around(largerTypeNumber)),
+    shortMdColumns: columns(around(shortMdNumber)),
+    narrowRowGap: getComputedStyle(narrow).getPropertyValue("row-gap"),
+    autoCellWidth: numbered(autoNumber).getBoundingClientRect().width,
+    filledColumns: columns(filled),
+  };
+}
+
+type GridInspection = {
+  halfColumnGap: string;
+  halfWidth: number;
+  halfExpected: number;
+  thirdWidth: number;
+  thirdExpected: number;
+  offsetDistance: number;
+  offsetExpected: number;
+  orderedOneTop: number;
+  orderedOneLeft: number;
+  orderedTwoTop: number;
+  orderedTwoLeft: number;
+  contentWidth: string;
+  contentGridWidth: string;
+  contentFlexBasis: string;
+  autoFlexGrow: string;
+  tallWidth: number;
+  tallExpected: number;
+  tallTop: number;
+  tallBottom: number;
+  otherWidth: number;
+  otherTop: number;
+  otherBottom: number;
+  grownJustify: string;
+  grownRootOverflow: string;
+  wideWidth: number;
+  wideExpected: number;
+  narrowWidth: number;
+  narrowExpected: number;
+  pastMdWidth: number;
+  pastMdExpected: number;
+  shortMdWidth: number;
+  shortMdExpected: number;
+  afterWidth: number;
+  afterExpected: number;
+  beforeWidth: number;
+  beforeExpected: number;
+  streamedWidth: number;
+  streamedExpected: number;
+  lastStreamedWidth: number;
+  lastStreamedExpected: number;
+  afterSharedStyles: number;
+  beforeSharedStyles: number;
+};
+
+function inspectGridNumbered(request: string[]): GridInspection {
+  const [
+    attribute,
+    halfNumber,
+    thirdNumber,
+    offsetNumber,
+    orderedOneNumber,
+    orderedTwoNumber,
+    contentNumber,
+    autoNumber,
+    tallNumber,
+    otherNumber,
+    wideNumber,
+    narrowNumber,
+    pastMdNumber,
+    shortMdNumber,
+    afterNumber,
+    beforeNumber,
+    streamedNumber,
+    lastStreamedNumber,
+    halfSpanText,
+    mark,
+  ] = request;
+  const numbered = (number: string | undefined) => {
+    const wanted = number ?? "";
+    const find = (root: Document | ShadowRoot): Element | null => {
+      const here = root.querySelector(`[${attribute}="${wanted}"]`);
+      if (here !== null) return here;
+      for (const item of root.querySelectorAll("*")) {
+        const inside = item.shadowRoot === null ? null : find(item.shadowRoot);
+        if (inside !== null) return inside;
+      }
+      return null;
+    };
+    const found = find(document);
+    if (found === null) throw new Error(`no element carries ${attribute}="${wanted}".`);
+    return found;
+  };
+  const innerOf = (element: Element) => {
+    const inner = element.parentElement;
+    if (inner === null) throw new Error("a grid column has no parent.");
+    return inner;
+  };
+  const spanWidth = (column: Element, span: number, columns: number) => {
+    const inner = innerOf(column);
+    const width = inner.getBoundingClientRect().width;
+    const gap = Number.parseFloat(getComputedStyle(inner).columnGap);
+    return ((width + gap) * span) / columns - gap;
+  };
+  const measured = (number: string | undefined, span: number, columns: number) => {
+    const column = numbered(number);
+    return {
+      width: column.getBoundingClientRect().width,
+      expected: spanWidth(column, span, columns),
+    };
+  };
+  const half = numbered(halfNumber);
+  const third = numbered(thirdNumber);
+  const offset = numbered(offsetNumber);
+  const orderedOne = numbered(orderedOneNumber);
+  const orderedTwo = numbered(orderedTwoNumber);
+  const content = numbered(contentNumber);
+  const tall = numbered(tallNumber);
+  const other = numbered(otherNumber);
+  const grownInner = innerOf(tall);
+  const grownRoot = grownInner.parentElement;
+  if (grownRoot === null) throw new Error("the growing grid has no root.");
+  const thirdBox = third.getBoundingClientRect();
+  const offsetBox = offset.getBoundingClientRect();
+  const orderedOneBox = orderedOne.getBoundingClientRect();
+  const orderedTwoBox = orderedTwo.getBoundingClientRect();
+  const tallBox = tall.getBoundingClientRect();
+  const otherBox = other.getBoundingClientRect();
+  const wide = measured(wideNumber, 6, 12);
+  const narrow = measured(narrowNumber, 12, 12);
+  const pastMd = measured(pastMdNumber, 6, 12);
+  const shortMd = measured(shortMdNumber, 12, 12);
+  const after = measured(afterNumber, 6, 12);
+  const before = measured(beforeNumber, 6, 12);
+  const streamed = measured(streamedNumber, 6, 12);
+  const lastStreamed = measured(lastStreamedNumber, 6, 12);
+  const sharedStyles = (number: string | undefined) =>
+    innerOf(numbered(number)).querySelectorAll(`:scope > style[${mark ?? ""}]`).length;
+  return {
+    halfColumnGap: getComputedStyle(innerOf(half)).getPropertyValue("column-gap"),
+    halfWidth: half.getBoundingClientRect().width,
+    halfExpected: spanWidth(half, Number(halfSpanText), 12),
+    thirdWidth: thirdBox.width,
+    thirdExpected: spanWidth(third, 4, 12),
+    offsetDistance: offsetBox.left - (thirdBox.left + thirdBox.width),
+    offsetExpected:
+      spanWidth(third, 4, 12) + 2 * Number.parseFloat(getComputedStyle(innerOf(third)).columnGap),
+    orderedOneTop: orderedOneBox.top,
+    orderedOneLeft: orderedOneBox.left,
+    orderedTwoTop: orderedTwoBox.top,
+    orderedTwoLeft: orderedTwoBox.left,
+    contentWidth: getComputedStyle(content).getPropertyValue("width"),
+    contentGridWidth: getComputedStyle(innerOf(content)).getPropertyValue("width"),
+    contentFlexBasis: getComputedStyle(content).getPropertyValue("flex-basis"),
+    autoFlexGrow: getComputedStyle(numbered(autoNumber)).getPropertyValue("flex-grow"),
+    tallWidth: tallBox.width,
+    tallExpected: spanWidth(tall, 12, 24),
+    tallTop: tallBox.top,
+    tallBottom: tallBox.bottom,
+    otherWidth: otherBox.width,
+    otherTop: otherBox.top,
+    otherBottom: otherBox.bottom,
+    grownJustify: getComputedStyle(grownInner).getPropertyValue("justify-content"),
+    grownRootOverflow: getComputedStyle(grownRoot).getPropertyValue("overflow"),
+    wideWidth: wide.width,
+    wideExpected: wide.expected,
+    narrowWidth: narrow.width,
+    narrowExpected: narrow.expected,
+    pastMdWidth: pastMd.width,
+    pastMdExpected: pastMd.expected,
+    shortMdWidth: shortMd.width,
+    shortMdExpected: shortMd.expected,
+    afterWidth: after.width,
+    afterExpected: after.expected,
+    beforeWidth: before.width,
+    beforeExpected: before.expected,
+    streamedWidth: streamed.width,
+    streamedExpected: streamed.expected,
+    lastStreamedWidth: lastStreamed.width,
+    lastStreamedExpected: lastStreamed.expected,
+    afterSharedStyles: sharedStyles(afterNumber),
+    beforeSharedStyles: sharedStyles(beforeNumber),
+  };
+}
+
 describe("layout", { tags: ["ported"] }, () => {
   for (const [label, width, fromMd] of viewports) {
     test(`${label} with scripts on, a Space keeps the height and width it is given as its minimum, unless mih or miw replaces it`, async ({
@@ -524,6 +769,167 @@ describe("layout", { tags: ["ported"] }, () => {
       ).toBeLessThanOrEqual(1);
       expect(inspection.backMaxWidth).toBe(expected("--solix-container-size-xs"));
       expect(inspection.backCentred).toBe(true);
+    });
+
+    test(`${label} with scripts on, a SimpleGrid takes the columns and spacing its breakpoints name, or with container queries the columns its container's width names, and fills a row with columns at least minColWidth wide`, async ({
+      browser,
+      expected,
+      hydrated,
+      screen,
+    }) => {
+      await browser.setViewport({ width, height: viewportHeight });
+      const inspection = await evaluateThroughTheNumbers(
+        hydrated,
+        [
+          located(screen, { text: "First cell" }),
+          located(screen, { text: "Cell of the narrow container" }),
+          located(screen, { text: "Cell of the wide container" }),
+          located(screen, { text: "Cell of the nested container" }),
+          located(screen, { text: "Cell of a container past md" }),
+          located(screen, { text: "Cell of a container past md in larger type" }),
+          located(screen, { text: "Cell of a container short of md" }),
+          located(screen, { text: "Auto-filled cell" }),
+        ],
+        inspectSimpleGridNumbered,
+      );
+
+      expect(inspection.mediaDisplay).toBe("grid");
+      expect(inspection.mediaColumns).toBe(fromMd ? 3 : 2);
+      expect(inspection.mediaColumnGap).toBe(
+        expected(fromMd ? "--solix-spacing-lg" : "--solix-spacing-xs"),
+      );
+      expect(inspection.mediaRowGap).toBe(expected("--solix-spacing-xl"));
+      expect(inspection.narrowColumns, "a 320 pixel container is past 18em").toBe(2);
+      expect(inspection.wideColumns, "a 560 pixel container is past 30em").toBe(4);
+      expect(inspection.nestedColumns, "a grid in one cell queries its own container").toBe(1);
+      expect(
+        inspection.pastMdColumns,
+        `a 1024 pixel container is past the library's md, ${breakpointWidths.md}, whatever the viewport`,
+      ).toBe(2);
+      expect(
+        inspection.largerTypeColumns,
+        "a 1100 pixel container whose type is 20 pixels is past md, as a media query measures it",
+      ).toBe(2);
+      expect(
+        inspection.shortMdColumns,
+        `a 960 pixel container is short of the library's md, ${breakpointWidths.md}, whatever the viewport`,
+      ).toBe(1);
+      expect(inspection.narrowRowGap, "verticalSpacing follows spacing").toBe(
+        expected("--solix-spacing-md"),
+      );
+      expect(
+        inspection.autoCellWidth >= 160 && inspection.filledColumns > 2,
+        "auto-fill makes as many columns of at least 160 pixels as fit",
+      ).toBe(true);
+    });
+
+    test(`${label} with scripts on, a Grid gives each column the share of its row that span names, at each breakpoint or container width, after an offset and in the order given, with auto and content spans, columns and grow`, async ({
+      browser,
+      expected,
+      hydrated,
+      screen,
+    }) => {
+      await browser.setViewport({ width, height: viewportHeight });
+      const inspection = await evaluateThroughTheNumbers(
+        hydrated,
+        [
+          located(screen, { text: "Half from md" }),
+          located(screen, { text: "A third" }),
+          located(screen, { text: "A third after an offset" }),
+          located(screen, { text: "Ordered one" }),
+          located(screen, { text: "Ordered two" }),
+          located(screen, { text: "Content column" }),
+          located(screen, { text: "Auto column" }),
+          located(screen, { text: "Grows to half" }),
+          located(screen, { text: "Grows to the other half" }),
+          located(screen, { text: "Half of a wide container" }),
+          located(screen, { text: "All of a narrow container" }),
+          located(screen, { text: "Half of a container past md" }),
+          located(screen, { text: "All of a container short of md" }),
+          located(screen, { text: "After a streamed column" }),
+          located(screen, { text: "Before a streamed column" }),
+          located(screen, { text: "Streamed half" }),
+          located(screen, { text: "Last streamed half" }),
+        ],
+        inspectGridNumbered,
+        [String(fromMd ? 6 : 12), libraryStyleMark],
+      );
+      const near = (actual: number, wanted: number) => Math.abs(actual - wanted) <= 1;
+
+      expect(inspection.halfColumnGap).toBe(
+        expected(fromMd ? "--solix-spacing-lg" : "--solix-spacing-xs"),
+      );
+      expect(
+        near(inspection.halfWidth, inspection.halfExpected),
+        "span 12 below md and 6 from md",
+      ).toBe(true);
+      expect(near(inspection.thirdWidth, inspection.thirdExpected)).toBe(true);
+      expect(
+        near(inspection.offsetDistance, inspection.offsetExpected),
+        "an offset of 4 leaves four columns and their gaps empty",
+      ).toBe(true);
+      expect(
+        inspection.orderedOneTop === inspection.orderedTwoTop &&
+          (fromMd
+            ? inspection.orderedOneLeft < inspection.orderedTwoLeft
+            : inspection.orderedTwoLeft < inspection.orderedOneLeft),
+        "order puts two first below md and one first from md, in one row",
+      ).toBe(true);
+      expect(inspection.contentWidth).not.toBe(inspection.contentGridWidth);
+      expect(inspection.contentFlexBasis).toBe("auto");
+      expect(inspection.autoFlexGrow).toBe("1");
+      expect(
+        near(inspection.tallWidth, inspection.otherWidth) &&
+          near(inspection.tallWidth, inspection.tallExpected),
+        "with grow, two columns of 6 out of 24 fill the row",
+      ).toBe(true);
+      expect(
+        near(inspection.otherBottom, inspection.tallBottom) &&
+          inspection.otherTop > inspection.tallTop + 1,
+        "align flex-end puts the shorter column level with the bottom of the taller one",
+      ).toBe(true);
+      expect(inspection.grownJustify).toBe("center");
+      expect(inspection.grownRootOverflow).toBe("hidden");
+      expect(
+        near(inspection.wideWidth, inspection.wideExpected),
+        "a 480 pixel container is past md, 20em",
+      ).toBe(true);
+      expect(
+        near(inspection.narrowWidth, inspection.narrowExpected),
+        "a 240 pixel container is short of md",
+      ).toBe(true);
+      expect(
+        near(inspection.pastMdWidth, inspection.pastMdExpected),
+        `without breakpoints, a 1024 pixel container is past the library's md, ${breakpointWidths.md}, whatever the viewport`,
+      ).toBe(true);
+      expect(
+        near(inspection.shortMdWidth, inspection.shortMdExpected),
+        `without breakpoints, a 960 pixel container is short of the library's md, ${breakpointWidths.md}, whatever the viewport`,
+      ).toBe(true);
+      expect(
+        near(inspection.afterWidth, inspection.afterExpected),
+        "a column after a streamed Loading boundary keeps its container-query width",
+      ).toBe(true);
+      expect(
+        near(inspection.beforeWidth, inspection.beforeExpected),
+        "a column before a streamed Loading boundary keeps its container-query width",
+      ).toBe(true);
+      expect(
+        near(inspection.streamedWidth, inspection.streamedExpected),
+        "a column that streams in before a synchronous sibling keeps its container-query width after hydration",
+      ).toBe(true);
+      expect(
+        near(inspection.lastStreamedWidth, inspection.lastStreamedExpected),
+        "a column that streams in after a synchronous sibling, as the last column of its grid, keeps its container-query width after hydration",
+      ).toBe(true);
+      expect(
+        inspection.afterSharedStyles,
+        "once the page has hydrated, the like columns of the streamed grid with a streamed column before a synchronous one write the rules they share once",
+      ).toBe(1);
+      expect(
+        inspection.beforeSharedStyles,
+        "once the page has hydrated, the like columns of the streamed grid with a synchronous column before a streamed one write the rules they share once",
+      ).toBe(1);
     });
   }
 });

@@ -165,11 +165,13 @@ const rows: readonly MigrationRow[] = [
       "a Group lays its children out in a wrapping row with the md gap, and with grow gives each an equal share, or lets one take more when preventGrowOverflow is false",
       "a Flex sets each flexbox property it is given, switches the responsive ones at md, keeps rowGap over gap, and renders the element component names",
       "a Container centres its content up to its size, takes the whole width when fluid, and with the grid strategy puts its children in a middle column that a breakout child leaves",
+      "a SimpleGrid takes the columns and spacing its breakpoints name, or with container queries the columns its container's width names, and fills a row with columns at least minColWidth wide",
+      "a Grid gives each column the share of its row that span names, at each breakpoint or container width, after an offset and in the order given, with auto and content spans, columns and grow",
     ],
     status: "ported",
     e2e: "apps/playground/tests/layout.e2e.ts",
-    e2eTestsPerTarget: 12,
-    note: "The scripts-on Space, Center, Stack, Group, Flex and Container cases port. Defect check: Flex rowGap declaration removed, both suites fail",
+    e2eTestsPerTarget: 16,
+    note: "The scripts-on layout component cases port. Defect check: Grid gap declaration removed, both suites fail",
   },
   {
     source: "apps/playground/tests/layout.test.ts",
@@ -180,6 +182,8 @@ const rows: readonly MigrationRow[] = [
       "a Group with scripts off lays its children out in a wrapping row with the md gap, and with grow gives each an equal share, or lets one take more when preventGrowOverflow is false",
       "a Flex with scripts off sets each flexbox property it is given, switches the responsive ones at md, keeps rowGap over gap, and renders the element component names",
       "a Container with scripts off centres its content up to its size, takes the whole width when fluid, and with the grid strategy puts its children in a middle column that a breakout child leaves",
+      "a SimpleGrid with scripts off takes the columns and spacing its breakpoints name, or with container queries the columns its container's width names, and fills a row with columns at least minColWidth wide",
+      "a Grid with scripts off gives each column the share of its row that span names, at each breakpoint or container width, after an offset and in the order given, with auto and content spans, columns and grow",
     ],
     status: "stays",
     note: "`web()` has no `javaScriptEnabled`",
@@ -187,8 +191,6 @@ const rows: readonly MigrationRow[] = [
   {
     source: "apps/playground/tests/layout.test.ts",
     tests: [
-      "a SimpleGrid takes the columns and spacing its breakpoints name, or with container queries the columns its container's width names, and fills a row with columns at least minColWidth wide",
-      "a Grid gives each column the share of its row that span names, at each breakpoint or container width, after an offset and in the order given, with auto and content spans, columns and grow",
       "past the lg breakpoint, a Space's mih or miw from md still holds over its h or w",
       "the Grid section is as tall while its last streamed column is still on its way, as the page shows it with scripts off, as once the column has arrived, so nothing below it moves",
       "a page widened from one pixel below md to md passes the Box's checks and every layout check at md",

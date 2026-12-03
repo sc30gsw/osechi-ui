@@ -253,11 +253,8 @@ const scriptsOffChecks: [behaviour: string, check: (opened: Opened) => Promise<v
       expect(await horizontallyCentredIn(grid, back)).toBe(true);
     },
   ],
-];
-
-const checks: [behaviour: string, check: (opened: Opened) => Promise<void>][] = [
   [
-    "a SimpleGrid takes the columns and spacing its breakpoints name, or with container queries the columns its container's width names, and fills a row with columns at least minColWidth wide",
+    "a SimpleGrid with scripts off takes the columns and spacing its breakpoints name, or with container queries the columns its container's width names, and fills a row with columns at least minColWidth wide",
     async ({ page, expected, fromMd }) => {
       const media = page.getByText("First cell", { exact: true }).locator("xpath=..");
       const narrow = gridAround(page, "Cell of the narrow container");
@@ -297,7 +294,7 @@ const checks: [behaviour: string, check: (opened: Opened) => Promise<void>][] = 
     },
   ],
   [
-    "a Grid gives each column the share of its row that span names, at each breakpoint or container width, after an offset and in the order given, with auto and content spans, columns and grow",
+    "a Grid with scripts off gives each column the share of its row that span names, at each breakpoint or container width, after an offset and in the order given, with auto and content spans, columns and grow",
     async ({ page, expected, fromMd, javaScriptEnabled }) => {
       const column = (text: string) => page.getByText(text, { exact: true });
       const half = column("Half from md");
@@ -451,32 +448,32 @@ async function placeOfTheGrid(page: Page): Promise<GridPlace> {
 
 inEveryEngine((browser) => {
   describe.each(viewports)("%s", (_, width, fromMd) => {
-    describe.each(scriptModes)("with scripts %s", (__, javaScriptEnabled) => {
-      let opened: OpenPage;
+    describe.each(scriptModes.filter(([, enabled]) => !enabled))(
+      "with scripts %s",
+      (__, javaScriptEnabled) => {
+        let opened: OpenPage;
 
-      beforeAll(async () => {
-        opened = await openPage(browser(), url, {
-          javaScriptEnabled,
-          viewport: { width, height: viewportHeight },
+        beforeAll(async () => {
+          opened = await openPage(browser(), url, {
+            javaScriptEnabled,
+            viewport: { width, height: viewportHeight },
+          });
         });
-      });
 
-      afterAll(async () => {
-        await opened.close();
-      });
+        afterAll(async () => {
+          await opened.close();
+        });
 
-      test.each(javaScriptEnabled ? checks : [...scriptsOffChecks, ...checks])(
-        "%s",
-        async (___, check) => {
+        test.each(scriptsOffChecks)("%s", async (___, check) => {
           await check({
             page: opened.page,
             expected: opened.expected,
             fromMd,
             javaScriptEnabled,
           });
-        },
-      );
-    });
+        });
+      },
+    );
   });
 
   test("past the lg breakpoint, a Space's mih or miw from md still holds over its h or w", async () => {
@@ -521,7 +518,7 @@ inEveryEngine((browser) => {
       await page.setViewportSize({ width: mdBreakpointInPixels, height: viewportHeight });
 
       await expectTheBoxCascade({ page, expected, fromMd: true });
-      for (const [, check] of checks) {
+      for (const [, check] of scriptsOffChecks) {
         await check({ page, expected, fromMd: true, javaScriptEnabled: true });
       }
     } finally {

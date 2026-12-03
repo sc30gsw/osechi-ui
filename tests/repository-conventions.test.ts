@@ -510,20 +510,30 @@ function shellCommandProblems(name: string, text: string): string[] {
     .map((line) => `${where}: shell command \`${line}\` is not a typed skill-check runner line.`);
 }
 
-test("every check skill has a checks.ts whose typed runs and breaks validate against the repository tree", async () => {
-  const tree = repositoryTree(repositoryRoot);
-  const violations = (await checksOfEverySkill()).flatMap(
-    ([name, checks]) => validateChecks(name, checks, tree).problems,
-  );
+test(
+  "every check skill has a checks.ts whose typed runs and breaks validate against the repository tree",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    const tree = repositoryTree(repositoryRoot);
+    const violations = (await checksOfEverySkill()).flatMap(
+      ([name, checks]) => validateChecks(name, checks, tree).problems,
+    );
 
-  expect(violations).toEqual([]);
-});
+    expect(violations).toEqual([]);
+  },
+);
 
-test("every fenced shell block of a check skill holds only typed skill-check runner lines", () => {
-  const violations = checkSkillNames.flatMap((name) => shellCommandProblems(name, skillText(name)));
+test(
+  "every fenced shell block of a check skill holds only typed skill-check runner lines",
+  { tags: ["rule:skill-checks-data-runner"] },
+  () => {
+    const violations = checkSkillNames.flatMap((name) =>
+      shellCommandProblems(name, skillText(name)),
+    );
 
-  expect(violations).toEqual([]);
-});
+    expect(violations).toEqual([]);
+  },
+);
 
 function seedProblemsOf(
   name: string,

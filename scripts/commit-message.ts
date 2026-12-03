@@ -10,7 +10,7 @@ type PendingCommit = {
   sessions: readonly string[];
 };
 
-const scissorsLine = /^# -{24,} >8 -{24,}\r?$/m;
+const scissorsLine = /^\S+ -{24,} >8 -{24,}[ \t]*\r?$/m;
 const trailerPrefix = `${sessionTrailerKey.toLowerCase()}:`;
 
 export function aboveScissors(message: string): string {

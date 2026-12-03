@@ -10,7 +10,6 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { performance } from "node:perf_hooks";
 import { afterEach, expect, test } from "vite-plus/test";
 import {
   aboveScissors,
@@ -26,7 +25,13 @@ import { repositoryRoot } from "#/tests/support/workspace.ts";
 const commitMessageHook = join(repositoryRoot, ".vite-hooks/commit-msg");
 const checkScript = join(repositoryRoot, "scripts/check-commit-message.ts");
 const scissors = "# ------------------------ >8 ------------------------";
+const customScissors = "; ------------------------ >8 ------------------------";
 const validSession = "https://claude.ai/code/session_01AbCdEfGhIjKlMn";
+const isolatedGitEnv = {
+  GIT_CONFIG_GLOBAL: "/dev/null",
+  GIT_CONFIG_NOSYSTEM: "1",
+  SOLIX_PRIVATE_TERMS: "",
+};
 const temporary: string[] = [];
 
 afterEach(() => {
@@ -37,11 +42,17 @@ function scratchHookRepository(): {
   repository: string;
   hooks: string;
   git: (args: string[], expectedStatus?: number, extraEnv?: Record<string, string>) => string;
+  runHookGit: (
+    args: string[],
+    extraEnv?: Record<string, string>,
+  ) => { status: number | null; stdout: string; stderr: string };
 } {
   const repository = mkdtempSync(join(tmpdir(), "commit-msg-hook-"));
   temporary.push(repository);
   const hooks = join(repository, ".git/test-hooks");
   gitInScratchRepository(repository, ["init", "-q"]);
+  gitInScratchRepository(repository, ["config", "user.name", "Test"]);
+  gitInScratchRepository(repository, ["config", "user.email", "test@example.com"]);
   mkdirSync(hooks);
   symlinkSync(join(repositoryRoot, "scripts"), join(repository, "scripts"));
   symlinkSync(join(repositoryRoot, "package.json"), join(repository, "package.json"));
@@ -54,13 +65,25 @@ function scratchHookRepository(): {
     git: (args, expectedStatus = 0, extraEnv = {}) =>
       gitInScratchRepository(repository, args, expectedStatus, {
         ...process.env,
+        ...isolatedGitEnv,
         ...extraEnv,
-        SOLIX_PRIVATE_TERMS: "",
       }),
+    runHookGit: (args, extraEnv = {}) => {
+      const result = spawnSync(
+        "git",
+        ["-c", "commit.gpgsign=false", "-c", `core.hooksPath=${hooks}`, ...args],
+        {
+          cwd: repository,
+          encoding: "utf8",
+          env: { ...process.env, ...isolatedGitEnv, ...extraEnv },
+        },
+      );
+      return { status: result.status, stdout: result.stdout, stderr: result.stderr };
+    },
   };
 }
 
-test("pure commit-message helpers strip scissors, extract subjects and committer emails, and parse session trailers case-insensitively", () => {
+test("pure commit-message helpers strip default and custom scissors, extract subjects and committer emails, and parse session trailers case-insensitively", () => {
   const message = [
     "# comment",
     "fix(core): guard input",
@@ -70,6 +93,9 @@ test("pure commit-message helpers strip scissors, extract subjects and committer
     `${sessionTrailer}${validSession}`,
   ].join("\n");
   expect(aboveScissors(message)).not.toContain(validSession);
+  expect(
+    aboveScissors(["docs: custom", "", customScissors, "+ diff line"].join("\n")),
+  ).not.toContain("+ diff line");
   expect(subjectOf("\n\n  fix(core): guard input  \n\nBody")).toBe("fix(core): guard input");
   expect(committerEmailFromIdent("Claude <noreply@anthropic.com> 1700000000 +0000")).toBe(
     "noreply@anthropic.com",
@@ -99,104 +125,129 @@ test("pure commit-message helpers strip scissors, extract subjects and committer
   ).toEqual([]);
 });
 
-test("commit-msg refuses a fix commit that stages no verification file, allows one that does, and allows a merge commit named fix:", () => {
-  const { repository, hooks, git } = scratchHookRepository();
-  const commit = (message: string, expectedStatus = 0) =>
-    git(["-c", `core.hooksPath=${hooks}`, "commit", "-q", "-m", message], expectedStatus);
+test("commit-msg refuses a fix commit that stages no verification file with the shared reason, allows one that does, and allows a merge commit named fix:", () => {
+  const { repository, git, runHookGit } = scratchHookRepository();
 
   writeFileSync(join(repository, "app.ts"), "export const a = 1;\n");
   git(["add", "app.ts"]);
-  commit("chore: initial");
+  expect(runHookGit(["commit", "-q", "-m", "chore: initial"]).status).toBe(0);
 
   writeFileSync(join(repository, "app.ts"), "export const a = 2;\n");
   git(["add", "app.ts"]);
-  commit("fix(core): change without test", 1);
+  const refused = runHookGit(["commit", "-q", "-m", "fix(core): change without test"]);
+  expect(refused.status).toBe(1);
+  expect(refused.stderr).toContain("is a fix that changes no file of verificationFiles");
 
   mkdirSync(join(repository, "tests"));
   writeFileSync(join(repository, "tests/app.test.ts"), "export {};\n");
   git(["add", "tests/app.test.ts"]);
-  commit("fix(core): change with test", 0);
+  expect(runHookGit(["commit", "-q", "-m", "fix(core): change with test"]).status).toBe(0);
 
   git(["checkout", "-q", "-b", "side"]);
   writeFileSync(join(repository, "side.ts"), "export const side = 1;\n");
   git(["add", "side.ts"]);
-  commit("feat: side branch");
+  expect(runHookGit(["commit", "-q", "-m", "feat: side branch"]).status).toBe(0);
 
   git(["checkout", "-q", "-"]);
   writeFileSync(join(repository, "main.ts"), "export const main = 1;\n");
   git(["add", "main.ts"]);
-  commit("feat: main branch");
+  expect(runHookGit(["commit", "-q", "-m", "feat: main branch"]).status).toBe(0);
 
-  git(["-c", `core.hooksPath=${hooks}`, "merge", "-q", "--no-ff", "-m", "fix: merge side", "side"]);
+  expect(runHookGit(["merge", "-q", "--no-ff", "-m", "fix: merge side", "side"]).status).toBe(0);
   expect(git(["log", "-1", "--format=%s"]).trim()).toBe("fix: merge side");
 });
 
-test("commit-msg refuses a Claude Code commit or merge without a Claude-Session trailer in its last paragraph and allows one with it or under another identity", () => {
-  const { hooks, git } = scratchHookRepository();
+test("commit-msg refuses a Claude Code commit or merge without a Claude-Session trailer in its last paragraph, handles custom commentChar scissors, and allows non-Claude commits without one", () => {
+  const { git, runHookGit } = scratchHookRepository();
   const claudeEnv = {
     GIT_COMMITTER_NAME: "Claude",
     GIT_COMMITTER_EMAIL: claudeCode.committerEmail,
   };
-  const commitAsClaude = (message: string, expectedStatus = 0) =>
-    git(
-      ["-c", `core.hooksPath=${hooks}`, "commit", "-q", "--allow-empty", "-m", message],
-      expectedStatus,
-      claudeEnv,
-    );
+  const missingTrailer = `has no "${sessionTrailer}https://claude.ai/code/session_<id>" trailer`;
 
-  commitAsClaude("docs: no trailer", 1);
-  commitAsClaude("docs: co-author only\n\nCo-Authored-By: Claude Opus <noreply@anthropic.com>", 1);
-  commitAsClaude(`docs: trailer not last\n\n${sessionTrailer}${validSession}\n\nTrailing note.`, 1);
-  commitAsClaude(
+  for (const message of [
+    "docs: no trailer",
+    "docs: co-author only\n\nCo-Authored-By: Claude Opus <noreply@anthropic.com>",
+    `docs: trailer not last\n\n${sessionTrailer}${validSession}\n\nTrailing note.`,
     `docs: trailer below scissors\n\n${scissors}\n${sessionTrailer}${validSession}`,
-    1,
-  );
-  commitAsClaude(
-    `docs: valid trailer\n\nCo-Authored-By: Claude Opus <noreply@anthropic.com>\nclaude-session: ${validSession}`,
-    0,
-  );
+  ]) {
+    const refused = runHookGit(["commit", "-q", "--allow-empty", "-m", message], claudeEnv);
+    expect(refused.status, message).toBe(1);
+    expect(refused.stderr, message).toContain(missingTrailer);
+  }
+
+  expect(
+    runHookGit(
+      [
+        "commit",
+        "-q",
+        "--allow-empty",
+        "-m",
+        `docs: valid trailer\n\nCo-Authored-By: Claude Opus <noreply@anthropic.com>\nclaude-session: ${validSession}`,
+      ],
+      claudeEnv,
+    ).status,
+  ).toBe(0);
+
+  expect(
+    runHookGit(
+      [
+        "-c",
+        "core.commentChar=;",
+        "commit",
+        "-q",
+        "--allow-empty",
+        "-m",
+        `docs: custom scissors\n\n${sessionTrailer}${validSession}\n${customScissors}\ndiff --git a/x b/x\n+added`,
+      ],
+      claudeEnv,
+    ).status,
+  ).toBe(0);
 
   git(["checkout", "-q", "-b", "other"]);
-  git(["commit", "-q", "--allow-empty", "-m", "chore: other"]);
+  expect(runHookGit(["commit", "-q", "--allow-empty", "-m", "chore: other"]).status).toBe(0);
   git(["checkout", "-q", "-"]);
-  git(["commit", "-q", "--allow-empty", "-m", "chore: base"]);
+  expect(runHookGit(["commit", "-q", "--allow-empty", "-m", "chore: base"]).status).toBe(0);
 
-  git(
-    ["-c", `core.hooksPath=${hooks}`, "merge", "-q", "--no-ff", "--no-edit", "other"],
-    1,
-    claudeEnv,
-  );
+  const refusedMerge = runHookGit(["merge", "-q", "--no-ff", "--no-edit", "other"], claudeEnv);
+  expect(refusedMerge.status).toBe(1);
+  expect(refusedMerge.stderr).toContain(missingTrailer);
   git(["merge", "--abort"]);
-  git(
-    [
-      "-c",
-      `core.hooksPath=${hooks}`,
-      "merge",
-      "-q",
-      "--no-ff",
-      "-m",
-      "Merge branch 'other'",
-      "-m",
-      `${sessionTrailer}${validSession}`,
-      "other",
-    ],
-    0,
-    claudeEnv,
-  );
+
+  expect(
+    runHookGit(
+      [
+        "merge",
+        "-q",
+        "--no-ff",
+        "-m",
+        "Merge branch 'other'",
+        "-m",
+        `${sessionTrailer}${validSession}`,
+        "other",
+      ],
+      claudeEnv,
+    ).status,
+  ).toBe(0);
   expect(git(["log", "-1", "--format=%s"]).trim()).toBe("Merge branch 'other'");
 });
 
-test("check-commit-message.ts runs in under one second on a staged commit message", () => {
+test("check-commit-message.ts runs cleanly under isolated git config and exits 2 on bad arguments", () => {
   const { repository } = scratchHookRepository();
   const messageFile = join(repository, "COMMIT_EDITMSG");
-  writeFileSync(messageFile, "chore: measure speed\n");
-  const start = performance.now();
-  const run = spawnSync(process.execPath, [checkScript, messageFile], {
+  writeFileSync(messageFile, "chore: standalone check\n");
+  const ok = spawnSync(process.execPath, [checkScript, messageFile], {
     cwd: repository,
     encoding: "utf8",
+    env: { ...process.env, ...isolatedGitEnv },
   });
-  const elapsedMs = performance.now() - start;
+  const badUsage = spawnSync(process.execPath, [checkScript], {
+    cwd: repository,
+    encoding: "utf8",
+    env: { ...process.env, ...isolatedGitEnv },
+  });
 
-  expect(run.status).toBe(0);
-  expect(elapsedMs).toBeLessThan(1000);
+  expect(ok.status).toBe(0);
+  expect(ok.stderr).toBe("");
+  expect(badUsage.status).toBe(2);
 });

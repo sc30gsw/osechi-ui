@@ -4,7 +4,7 @@ import type * as Headless from "#/src/headless.ts";
 import type * as Library from "#/src/index.ts";
 
 const headless = (await import("#/dist/headless.js")) as typeof Headless;
-const library = (await import("#/dist/index.js")) as unknown as typeof Library;
+const library = (await import("#/dist/index.js")) as typeof Library;
 
 function setStrict(strict: boolean): void {
   Reflect.set(globalThis, "__UI_SDK_STRICT__", strict);

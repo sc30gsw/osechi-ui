@@ -1,0 +1,63 @@
+import { skillChecks } from "#/scripts/skill-checks.ts";
+
+const visualFiles = [
+  "packages/core/tests/visual-spec.browser.test.ts",
+  "packages/core/tests/spec-runner.browser.test.ts",
+  "packages/core/tests/spec-registry.test.ts",
+];
+const visualOnly = ["packages/core/tests/visual-spec.browser.test.ts"];
+const failVisual = { fail: [{ file: "packages/core/tests/visual-spec.browser.test.ts" }] };
+
+export default skillChecks({
+  run: [{ tool: "vitest", files: visualFiles }],
+  breaks: [
+    {
+      name: "Button's focus outline moves",
+      why: "The visual spec must catch a change to the focus ring offset in every variant.",
+      edits: [{ file: "packages/core/src/Button.tsx", replace: 'outlineOffset: "0.125rem",', with: 'outlineOffset: "0.25rem",' }],
+      steps: [{ run: { tool: "vitest", files: visualOnly }, expect: { fail: [{ file: visualOnly[0], saying: "outline-offset is 2px" }] } }],
+    },
+    {
+      name: "Button's disabled opacity becomes explicit",
+      why: "A disabled look that newly matches its pending spec must fail as now holding so the ledger is moved.",
+      edits: [{ file: "packages/core/src/Button.tsx", replace: '    outlineColor: primaryColors["6"],\n', with: '    opacity: { default: 1, ":disabled": 0.5 },\n    outlineColor: primaryColors["6"],\n' }],
+      steps: [{ run: { tool: "vitest", files: visualOnly }, expect: { fail: [{ file: visualOnly[0], saying: "now holds: mark it holds" }] } }],
+    },
+    {
+      name: "Button's radius prop is disconnected",
+      why: "The radius scale must reach the component's radius variable.",
+      edits: [{ file: "packages/core/src/Button.tsx", replace: '      "button-radius": "radius",\n', with: "" }],
+      steps: [{ run: { tool: "vitest", files: visualOnly }, expect: { fail: [{ file: visualOnly[0], saying: "border-top-left-radius: expected 0.5rem" }] } }],
+    },
+    {
+      name: "Button's size prop is disconnected",
+      why: "The size scale must reach the component's height, padding and font-size variables.",
+      edits: [
+        {
+          file: "packages/core/src/Button.tsx",
+          replace: '      "button-fz": "size",\n      "button-height": "size",\n      "button-padding-x": "size",\n',
+          with: "",
+        },
+      ],
+      steps: [{ run: { tool: "vitest", files: visualOnly }, expect: failVisual }],
+    },
+    {
+      name: "a waiting cell is removed early",
+      why: "A waiting entry that starts holding must fail until its parity-gap pin is removed with intent.",
+      edits: [{ file: "packages/core/spec/look/Button.ts", replace: '  [{ variant: "default", state: "rest", property: "background-color" }, "Button 22"],\n', with: "" }],
+      steps: [{ run: { tool: "vitest", files: visualOnly }, expect: { fail: [{ file: visualOnly[0], saying: "background-color: expected" }] } }],
+    },
+    {
+      name: "colour comparison rejects every equal colour",
+      why: "The comparison must catch even a one-channel difference above tolerance, not reject equal colours.",
+      edits: [{ file: "packages/core/spec/computed.ts", replace: "const channelTolerance = 2;", with: "const channelTolerance = -1;" }],
+      steps: [{ run: { tool: "vitest", files: visualOnly }, expect: failVisual }],
+    },
+    {
+      name: "the reference accent is indirection",
+      why: "A visual reference value must be literal so a wrong spec fails before any fixture mounts.",
+      edits: [{ file: "packages/core/spec/look/reference.ts", replace: 'const accent = "oklch(0.6204 0.195 253.83)";', with: 'const accent = "var(--solix-color-blue-6)";' }],
+      steps: [{ run: { tool: "vitest", files: visualOnly }, expect: { fail: [{ file: visualOnly[0], saying: "custom property" }] } }],
+    },
+  ],
+});

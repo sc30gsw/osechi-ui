@@ -11,6 +11,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { basename, dirname, join, matchesGlob } from "node:path";
+import { pathToFileURL } from "node:url";
 import { expect, test } from "vite-plus/test";
 import { engineNames } from "#/scripts/browser-engines.mjs";
 import { frontMatterOf, outsideSkills } from "#/scripts/package-skills.ts";
@@ -26,8 +27,7 @@ import {
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { exportsOf, parse } from "#/scripts/syntax.ts";
-import { seedVariable } from "#/tests/support/property-seed.ts";
-import { isModelFile, modelFilePatterns } from "#/scripts/formal-verification.ts";
+import { isModelFile } from "#/scripts/formal-verification.ts";
 import {
   buildOutputs,
   confirmationOf,
@@ -43,18 +43,16 @@ import {
   verificationSkillKind,
   verificationSkillPrefix,
 } from "#/scripts/verification-skills.ts";
-import { tlaTsRunsOf } from "#/tests/support/formal-verification.ts";
-import {
-  commandsOf,
-  e2eRunCommand,
-  mutationCommandProblems,
-} from "#/tests/support/skill-commands.ts";
 import { nodeTestFiles } from "#/tests/support/project-setups.ts";
 import { tableLinesOf, uncompactRowsOf } from "#/scripts/rules-table.ts";
+import { parseMarkdown } from "#/scripts/markdown.ts";
+import { validateChecks, type Run, type SkillChecks } from "#/scripts/skill-checks.ts";
+import { repositoryTree } from "#/scripts/run-skill-checks.ts";
 
 const skillsDirectory = join(repositoryRoot, ".agents/skills");
 const linkedSkillsDirectory = join(repositoryRoot, ".claude/skills");
 const agentsDirectory = join(repositoryRoot, ".claude/agents");
+const e2eRunCommand = "vp run e2e run";
 const verifyWithPrivateTerms =
   /- run: vp run verify\n\s+env:\n\s+SOLIX_PRIVATE_TERMS: \$\{\{ secrets\.SOLIX_PRIVATE_TERMS \}\}$/m;
 const backticked = /`([^`]+)`/g;
@@ -340,165 +338,97 @@ test("every name a check skill's covered-code cell gives after a source file and
   expect(violations).toEqual([]);
 });
 
-type Skill = { name: string; text: string };
-
 function readRepositoryFile(path: string): string | undefined {
   const file = join(repositoryRoot, path);
   return existsSync(file) && statSync(file).isFile() ? readFileSync(file, "utf8") : undefined;
 }
 
-function formalNamingProblems(
-  skills: readonly Skill[],
-  readFile: (path: string) => string | undefined,
-): string[] {
-  return skills.flatMap(({ name, text }) => {
-    const runs = tlaTsRunsOf(text, readFile);
-    const formal = name.startsWith(formalSkillPrefix);
-    const where = `.agents/skills/${name}/SKILL.md`;
-    const problems: string[] = [];
-    if (runs.length > 0 && !formal)
-      problems.push(
-        `${where}: it runs tla-ts in \`${runs[0].line.trim()}\`, so it is formal verification. Name it ${formalSkillPrefix}${name.replace(verificationSkillPrefix, "")}.`,
-      );
-    if (formal && runs.length === 0)
-      problems.push(
-        `${where}: a ${formalSkillPrefix}* skill runs tla-ts in a fenced command, as \`npx tla-ts <model>\` or a script that imports from "tla-ts". Run it, or name the skill ${verificationSkillPrefix}*.`,
-      );
-    if (confirmedCommit.test(text) && !name.startsWith(verificationSkillPrefix))
-      problems.push(
-        `${where}: it records the commit it was last confirmed against, so it is a verification skill. Name it ${verificationSkillPrefix}*, or ${formalSkillPrefix}* if it runs tla-ts.`,
-      );
-    for (const run of runs.filter(({ kind, files }) => kind === "command" && files.length === 0))
-      problems.push(
-        `${where}: \`${run.line.trim()}\` runs tla-ts on no model. Give it the model file it checks.`,
-      );
-    for (const run of runs)
-      for (const file of run.files.filter((each) => !isModelFile(each)))
-        problems.push(
-          run.kind === "command"
-            ? `${where}: it gives tla-ts ${file}. Name the model ${modelFilePatterns.join(", ")}, so the pull request check asks for its chart.`
-            : `${where}: it runs ${file}, which imports tla-ts. Name that script ${modelFilePatterns.join(", ")}, so the pull request check asks for its chart.`,
-        );
-    return problems;
-  });
-}
-
 const plain = `${verificationSkillPrefix}tabs`;
 const formal = `${formalSkillPrefix}tabs`;
-const scripts: Record<string, string> = {
-  "models/tabs.test.ts": 'import { check } from "tla-ts";\n',
-  "models/deep.test.ts": 'import { check } from "tla-ts/check";\n',
-  "models/lazy.test.ts": 'const { check } = await import("tla-ts");\n',
-  "models/tabs.model.ts": 'import { check } from "tla-ts";\n',
-  "models/required.test.ts": 'const { check } = require("tla-ts");\n',
-  "models/bare.test.ts": 'import "tla-ts";\n',
-  "tests/tabs.test.ts": 'import { test } from "vite-plus/test";\n',
-};
 
-test.each([
-  ["runs npx tla-ts", plain, "npx tla-ts models/tabs.model.ts", `Name it ${formal}`],
-  ["runs pnpm tla-ts", plain, "pnpm tla-ts models/Tabs.tla", `Name it ${formal}`],
-  ["runs bunx tla-ts", plain, "bunx tla-ts models/Tabs.tla", `Name it ${formal}`],
-  ["runs npx --yes tla-ts", plain, "npx --yes tla-ts models/Tabs.tla", `Name it ${formal}`],
-  [
-    "runs a test importing from tla-ts",
-    plain,
-    "vp test run models/tabs.test.ts",
-    `Name it ${formal}`,
-  ],
-  [
-    "runs a test importing tla-ts/check",
-    plain,
-    "vp test run models/deep.test.ts",
-    `Name it ${formal}`,
-  ],
-  [
-    'runs a test with import("tla-ts")',
-    plain,
-    "vp test run models/lazy.test.ts",
-    `Name it ${formal}`,
-  ],
-  [
-    "only names tla-ts in prose",
-    formal,
-    "vp test run tests/tabs.test.ts",
-    "runs tla-ts in a fenced command",
-  ],
-  [
-    "gives tla-ts a file that is no model",
-    formal,
-    "npx tla-ts models/tabs.ts",
-    "it gives tla-ts models/tabs.ts",
-  ],
-  [
-    "runs a script that is no model",
-    formal,
-    "vp test run models/tabs.test.ts",
-    "it runs models/tabs.test.ts, which imports tla-ts",
-  ],
-  ["runs a versioned tla-ts", plain, "npx tla-ts@0.0.10 models/Tabs.tla", `Name it ${formal}`],
-  [
-    "runs tla-ts from node_modules/.bin",
-    plain,
-    "node_modules/.bin/tla-ts models/Tabs.tla",
-    `Name it ${formal}`,
-  ],
-  [
-    'runs a test with require("tla-ts")',
-    plain,
-    "vp test run models/required.test.ts",
-    `Name it ${formal}`,
-  ],
-  [
-    'runs a test with a bare import "tla-ts"',
-    plain,
-    "vp test run models/bare.test.ts",
-    `Name it ${formal}`,
-  ],
-  ["runs tla-ts in a zsh block", plain, "zsh:npx tla-ts models/Tabs.tla", `Name it ${formal}`],
-  [
-    "gives tla-ts a quoted file that is no model",
-    formal,
-    'npx tla-ts "models/tabs.ts"',
-    "it gives tla-ts models/tabs.ts",
-  ],
-  ["runs tla-ts on no file", formal, "npx tla-ts", "runs tla-ts on no model"],
-])(
-  "the formal-verification naming rule fails a skill that %s",
-  { tags: ["rule:skill-check-runs-tla-ts"] },
-  (_, name, written, said) => {
-    const [fence, command] = written.startsWith("zsh:")
-      ? ["zsh", written.slice(4)]
-      : ["sh", written];
-    const skill = { name, text: `Run tla-ts on the model.\n\`\`\`${fence}\n${command}\n\`\`\`\n` };
+function runsOf(checks: SkillChecks): readonly Run[] {
+  return [...checks.run, ...checks.breaks.flatMap((entry) => entry.steps.map((step) => step.run))];
+}
 
-    expect(formalNamingProblems([skill], (path) => scripts[path]).join("\n")).toContain(said);
-  },
-);
+function isFormalRun(run: Run): boolean {
+  return (
+    run.tool === "tla-ts" ||
+    ((run.tool === "vitest" || run.tool === "e2e") && run.files.some((file) => isModelFile(file)))
+  );
+}
 
-test("the formal-verification naming rule fails a skill confirmed against a commit but not named for verification, and passes a formal skill on a model and a plain one with no tla-ts", () => {
-  const skills = [
-    {
-      name: formal,
-      text: "```sh\nnpx tla-ts models/tabs.model.ts\nnode models/tabs.model.ts\nnpx tla-ts models/Tabs.tla -workers 4 -dump dot,actionlabels states.dot > out.txt\nnpx tla-ts models/Tabs.tla; echo done.txt\n```\n",
-    },
-    { name: plain, text: "No model checker, so tla-ts is not run.\n```sh\nvp test run\n```\n" },
-  ];
+function formalNamingProblems(name: string, text: string, checks: SkillChecks): string[] {
+  const formalRuns = checks.run.filter(isFormalRun);
+  const formalNamed = name.startsWith(formalSkillPrefix);
+  const where = `.agents/skills/${name}/SKILL.md`;
+  const problems: string[] = [];
+  if (formalRuns.length > 0 && !formalNamed) {
+    problems.push(
+      `${where}: its checks.ts runs formal verification, so name it ${formalSkillPrefix}${name.replace(verificationSkillPrefix, "")}.`,
+    );
+  }
+  if (formalNamed && formalRuns.length === 0) {
+    problems.push(
+      `${where}: a ${formalSkillPrefix}* skill's checks.ts runs no model file and no tla-ts model. Run one, or name the skill ${verificationSkillPrefix}*.`,
+    );
+  }
+  if (confirmedCommit.test(text) && !name.startsWith(verificationSkillPrefix)) {
+    problems.push(
+      `${where}: it records the commit it was last confirmed against, so it is a verification skill. Name it ${verificationSkillPrefix}*, or ${formalSkillPrefix}* if it runs tla-ts.`,
+    );
+  }
+  return problems;
+}
 
+function checksWithRuns(run: readonly Run[]): SkillChecks {
+  return { run, breaks: [] };
+}
+
+test("the formal-verification naming rule reads a skill's typed runs, not shell text", () => {
+  const model = { tool: "tla-ts", model: "formal/tabs/roving-list.model.ts" } as const;
+  const vitest = { tool: "vitest", files: ["packages/core/tests/tabs.test.ts"] } as const;
+  expect(formalNamingProblems(plain, "", checksWithRuns([model])).join("\n")).toContain(
+    `name it ${formal}`,
+  );
+  expect(formalNamingProblems(formal, "", checksWithRuns([vitest])).join("\n")).toContain(
+    "runs no model file",
+  );
+  expect(formalNamingProblems(formal, "", checksWithRuns([model]))).toEqual([]);
   expect(
     formalNamingProblems(
-      [{ name: "tabs-check", text: "Last confirmed against commit `0123abc`.\n" }],
-      () => undefined,
+      "tabs-check",
+      "Last confirmed against commit `0123abc`.\n",
+      checksWithRuns([]),
     ).join("\n"),
   ).toContain(`Name it ${verificationSkillPrefix}*`);
-  expect(formalNamingProblems(skills, (path) => scripts[path])).toEqual([]);
 });
 
-test(`a skill whose check runs tla-ts is named ${formalSkillPrefix}*, a ${formalSkillPrefix}* skill runs tla-ts on a model file, and every other verification skill is named ${verificationSkillPrefix}*`, () => {
-  const skills = skillNames.map((name) => ({ name, text: skillText(name) }));
+async function checksOfSkill(name: string): Promise<SkillChecks> {
+  const modulePath = join(skillsDirectory, name, "checks.ts");
+  const loaded: unknown = await import(pathToFileURL(modulePath).href);
+  const checks =
+    typeof loaded === "object" && loaded !== null ? Reflect.get(loaded, "default") : undefined;
+  if (checks === undefined) throw new Error(`${modulePath} has no default export.`);
+  return checks as SkillChecks;
+}
 
-  expect(formalNamingProblems(skills, readRepositoryFile)).toEqual([]);
-});
+async function checksOfEverySkill(): Promise<readonly (readonly [string, SkillChecks])[]> {
+  return Promise.all(
+    checkSkillNames.map(async (name) => [name, await checksOfSkill(name)] as const),
+  );
+}
+
+test(
+  `a skill whose typed check runs a model file or tla-ts is named ${formalSkillPrefix}*, and every other verification skill is named ${verificationSkillPrefix}*`,
+  { tags: ["rule:skill-check-runs-tla-ts"] },
+  async () => {
+    const violations = (await checksOfEverySkill()).flatMap(([name, checks]) =>
+      formalNamingProblems(name, skillText(name), checks),
+    );
+
+    expect(violations).toEqual([]);
+  },
+);
 
 test.each([
   "packages/core/tests/tabs.model.test.ts",
@@ -557,66 +487,83 @@ test("the git diff rule refuses a diff from another commit and allows one from t
   expect(diffFromAnotherCommit("verify-x", confirmedAt("419e3d6"))).toHaveLength(1);
   expect(diffFromAnotherCommit("verify-x", confirmedAt("4010bb6"))).toEqual([]);
 });
-const testOrStory = /\.(?:test|stories)\.(?:ts|tsx|mts)$/;
+const shellBlockInfos = new Set([
+  "",
+  "bash",
+  "sh",
+  "shell",
+  "console",
+  "zsh",
+  "fish",
+  "ksh",
+  "terminal",
+]);
 
-function vitestTestFiles(): string[] {
-  return trackedFiles().filter((file) => testOrStory.test(file));
+function shellCommandProblems(name: string, text: string): string[] {
+  const where = `.agents/skills/${name}/SKILL.md`;
+  return parseMarkdown(text)
+    .blocks.filter(({ info }) => shellBlockInfos.has(info))
+    .flatMap(({ lines }) => lines)
+    .map((line) => line.trim())
+    .filter((line) => line !== "")
+    .filter((line) => !line.startsWith("node scripts/run-skill-checks.ts "))
+    .map((line) => `${where}: shell command \`${line}\` is not a typed skill-check runner line.`);
+}
+
+test("every check skill has a checks.ts whose typed runs and breaks validate against the repository tree", async () => {
+  const tree = repositoryTree(repositoryRoot);
+  const violations = (await checksOfEverySkill()).flatMap(
+    ([name, checks]) => validateChecks(name, checks, tree).problems,
+  );
+
+  expect(violations).toEqual([]);
+});
+
+test("every fenced shell block of a check skill holds only typed skill-check runner lines", () => {
+  const violations = checkSkillNames.flatMap((name) => shellCommandProblems(name, skillText(name)));
+
+  expect(violations).toEqual([]);
+});
+
+function seedProblemsOf(
+  name: string,
+  checks: SkillChecks,
+  readFile: (path: string) => string | undefined,
+): string[] {
+  return runsOf(checks).flatMap((run) => {
+    if (run.tool !== "vitest") return [];
+    const generated = run.files.some((file) => readFile(file)?.includes("assertProperty("));
+    const seeded = run.seed !== undefined;
+    return generated === seeded
+      ? []
+      : [
+          `.agents/skills/${name}/checks.ts: a Vitest run ${seeded ? "sets a seed although none of its files" : "sets no seed although one of its files"} calls assertProperty.`,
+        ];
+  });
 }
 
 test(
-  `a mutation entry of any name and list marker runs \`vp test <files>\` or \`${e2eRunCommand} <files>\`, the files read as Vitest and e2e read them, with \`${seedVariable}=<n>\` exactly when one of them runs a generated property, and never with --changed or --sinceLastRun`,
+  "a typed Vitest run sets SOLIX_PROPERTY_SEED exactly when one of its files runs a generated property",
   { tags: ["rule:rules-browser-node-story"] },
-  () => {
-    const fixtureFiles: Record<string, string> = {
-      "packages/a/tests/a.test.ts": "await assertProperty(context, property);\n",
-      "packages/b/tests/b.test.ts": 'test("fixed", () => {});\n',
+  async () => {
+    const fixture: Record<string, string> = {
+      "a.test.ts": "await assertProperty(context, property);\n",
+      "b.test.ts": 'test("fixed", () => {});\n',
     };
-    const served = "apps/playground/tests/text-input.e2e.ts";
-    const files = Object.keys(fixtureFiles);
-    const readFixture = (file: string) => fixtureFiles[file] ?? "";
-    const problems = (entry: string) => mutationCommandProblems(plain, entry, files, readFixture);
-    const seeded = (filter: string) => `\`${seedVariable}=-42 vp test ${filter}\``;
-
-    for (const refused of [
-      "- Mutation check after editing covered code: run the command.",
-      "- Late layout read mutation: run `vp test packages/a/tests/a.test.ts`.",
-      "- Scroll mutation: change the line,\n  and run `vp test packages/a/tests/a.test.ts`.",
-      '- Quoted mutation: run `vp test "packages/a/tests/a.test.ts"`.',
-      "- Quoted mutation: run `vp test 'packages/a/tests/a.test.ts'`.",
-      "- Substring mutation: run `vp test a.test`.",
-      "* Starred mutation: run `vp test a.test`.",
-      "1. Numbered mutation: run `vp test a.test`.",
-      "- Steps:\n  - Nested mutation: run `vp test a.test`.",
-      '- Project mutation: run `vp test --project "stories*"`.',
-      `- Focus mutation: run ${seeded("packages/b/tests/b.test.ts")}.`,
-      "- Focus mutation: run `vp test packages/c/tests/c.test.ts`.",
-      `- Served mutation: run \`${seedVariable}=-42 vp run e2e run ${served}\`.`,
-      `- Bare mutation: run \`npx e2e run ${served}\`.`,
-      `- Crossed mutation: run \`vp test ${served}\`.`,
-      "- Changed mutation: run `vp test packages/b/tests/b.test.ts --changed`.",
-      "- Changed mutation: run `vp test --changed=origin/main packages/b/tests/b.test.ts`.",
-      "- Last run mutation: run `vp test packages/b/tests/b.test.ts --sinceLastRun`.",
-      "- Last run mutation: run `vp test --since-last-run packages/b/tests/b.test.ts`.",
-    ]) {
-      expect(problems(refused), refused).toHaveLength(1);
-    }
-    for (const passed of [
-      `- Scroll mutation: change the line,\n  and run ${seeded("packages/a/tests/a.test.ts")}.`,
-      `* Quoted mutation: run ${seeded('"packages/a/tests/a.test.ts"')}.`,
-      "1. Hydration mutation: run `vp test packages/b/tests/b.test.ts --project node`.",
-      '- Story mutation: run `vp test --project "stories*" packages/b`.',
-      `- Case mutation: run ${seeded("./Packages/A/tests/a.test.ts")}.`,
-      "- Chained mutation: run `vp test packages/b/tests/b.test.ts && echo done`.",
-      `- Served mutation: run \`vp run e2e run ${served} --target chromium\`.`,
-    ]) {
-      expect(problems(passed), passed).toEqual([]);
-    }
-    const tracked = vitestTestFiles();
+    const readFixture = (file: string) => fixture[file];
+    const generated = { tool: "vitest", files: ["a.test.ts"], seed: -1 } as const;
+    const unseeded = { tool: "vitest", files: ["a.test.ts"] } as const;
+    const fixed = { tool: "vitest", files: ["b.test.ts"] } as const;
+    expect(seedProblemsOf("verify-x", checksWithRuns([generated]), readFixture)).toEqual([]);
+    expect(seedProblemsOf("verify-x", checksWithRuns([unseeded]), readFixture)).toHaveLength(1);
     expect(
-      checkSkillNames.flatMap((name) =>
-        mutationCommandProblems(name, skillText(name), tracked, read),
-      ),
-    ).toEqual([]);
+      seedProblemsOf("verify-x", checksWithRuns([{ ...fixed, seed: 1 }]), readFixture),
+    ).toHaveLength(1);
+    const violations = (await checksOfEverySkill()).flatMap(([name, checks]) =>
+      seedProblemsOf(name, checks, readRepositoryFile),
+    );
+
+    expect(violations).toEqual([]);
   },
 );
 
@@ -724,24 +671,6 @@ test(
     expect(filesNamingADecision(trackedFiles(), read)).toEqual([]);
   },
 );
-
-test("a skill's command line splits at a separator written alone or glued to a word, a quoted separator stays a word, and a quoted part of a word stays in that word", () => {
-  expect(commandsOf('vp test -t ";" a.test.ts')).toEqual([["vp", "test", "-t", ";", "a.test.ts"]]);
-  expect(commandsOf("vp test a.test.ts&&echo done|tee out.txt; ls")).toEqual([
-    ["vp", "test", "a.test.ts"],
-    ["echo", "done"],
-    ["tee", "out.txt"],
-    ["ls"],
-  ]);
-  expect(commandsOf("npx tla-ts 'models/My Tabs.tla' || true")).toEqual([
-    ["npx", "tla-ts", "models/My Tabs.tla"],
-    ["true"],
-  ]);
-  expect(commandsOf(`vp run e2e run a.e2e.ts --grep="two words" --grep='a;b' -t"x y"z`)).toEqual([
-    ["vp", "run", "e2e", "run", "a.e2e.ts", "--grep=two words", "--grep=a;b", "-tx yz"],
-  ]);
-  expect(commandsOf(`echo don't`)).toEqual([["echo", "don't"]]);
-});
 
 function filesUnder(path: string): string[] {
   const matched = globSync(path, { cwd: repositoryRoot, exclude: outsideGeneratedOrInstalled });

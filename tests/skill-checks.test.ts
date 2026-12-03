@@ -8,6 +8,7 @@ import { repositoryRoot } from "#/scripts/repository-root.ts";
 import {
   replaceFileAtomically,
   repositoryTree,
+  runCommand,
   runSkillChecksInWorktree,
 } from "#/scripts/run-skill-checks.ts";
 import {
@@ -641,6 +642,38 @@ test(
       expect(mostActive).toBe(2);
       expect(worktrees.size).toBe(2);
       expect(git(["worktree", "list", "--porcelain"]).match(/^worktree /gm)).toHaveLength(1);
+    });
+  },
+);
+
+test(
+  "runCommand kills a timed-out command's process group",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    await inTemporaryTree({}, async (root) => {
+      writeFileSync(
+        join(root, "child.sh"),
+        `${process.execPath} -e 'setTimeout(() => undefined, 10000)' &\necho $! > "$1"\nwait\n`,
+      );
+      const pidFile = join(root, "child.pid");
+      const started = Date.now();
+      const result = await runCommand("sh", [join(root, "child.sh"), pidFile], root, {}, 100);
+
+      expect(result.timedOut).toBe(true);
+      expect(Date.now() - started).toBeLessThan(2_000);
+      const pid = Number(readFileSync(pidFile, "utf8"));
+      const alive = () => {
+        try {
+          process.kill(pid, 0);
+          return true;
+        } catch {
+          return false;
+        }
+      };
+      for (let attempt = 0; attempt < 20 && alive(); attempt += 1) {
+        await new Promise((resolvePromise) => setTimeout(resolvePromise, 25));
+      }
+      expect(alive()).toBe(false);
     });
   },
 );

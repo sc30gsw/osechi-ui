@@ -113,7 +113,7 @@ function applyEdit(worktreeDirectory: string, edit: Edit): void {
   replaceFileAtomically(target, (temporary) => writeFileSync(temporary, updated));
 }
 
-function runCommand(
+export function runCommand(
   command: string,
   args: readonly string[],
   cwd: string,
@@ -125,7 +125,24 @@ function runCommand(
   readonly output: string;
 }> {
   return new Promise((resolvePromise) => {
-    const child = spawn(command, args, { cwd, env, stdio: ["ignore", "pipe", "pipe"] });
+    const grouped = process.platform !== "win32";
+    const child = spawn(command, args, {
+      cwd,
+      env,
+      stdio: ["ignore", "pipe", "pipe"],
+      detached: grouped,
+    });
+    const killProcessTree = () => {
+      if (!grouped || child.pid === undefined) {
+        child.kill("SIGKILL");
+        return;
+      }
+      try {
+        process.kill(-child.pid, "SIGKILL");
+      } catch {
+        child.kill("SIGKILL");
+      }
+    };
     const chunks: Buffer[] = [];
     const errors: Buffer[] = [];
     const outputLimit = 32 * 1024 * 1024;
@@ -135,14 +152,14 @@ function runCommand(
     let timedOut = false;
     const timer = setTimeout(() => {
       timedOut = true;
-      child.kill("SIGKILL");
+      killProcessTree();
     }, timeoutMs);
     const collect = (target: Buffer[], chunk: Buffer) => {
       if (outputError !== undefined) return;
       outputBytes += chunk.length;
       if (outputBytes > outputLimit) {
         outputError = new Error("Command output exceeded 32 MiB.");
-        child.kill("SIGKILL");
+        killProcessTree();
         return;
       }
       target.push(chunk);

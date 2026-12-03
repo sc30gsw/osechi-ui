@@ -15,7 +15,6 @@ export type Rule = {
 type TableLine = { readonly line: number; readonly text: string };
 
 const kebabCaseId = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const notOneSpaceAtACellBorder = /(?:[^ ]| {2,})\||\|(?:[^ ]| {2,})/;
 const separatorCell = /^-{3,}$/;
 const levelSet: ReadonlySet<string> = new Set(levels);
 
@@ -23,25 +22,70 @@ export function ruleTag(id: RuleId): `rule:${string}` {
   return `rule:${id}`;
 }
 
+function sourceLinesOf(markdown: string): readonly TableLine[] {
+  return markdown.split(/\r?\n/).map((text, index) => ({ line: index + 1, text }));
+}
+
 export function tableLinesOf(markdown: string): readonly TableLine[] {
-  return markdown
-    .split(/\r?\n/)
-    .map((text, index) => ({ line: index + 1, text }))
-    .filter(({ text }) => text.startsWith("|"));
+  return sourceLinesOf(markdown).filter(({ text }) => text.startsWith("|"));
+}
+
+function isEscapedPipe(text: string, index: number): boolean {
+  let backslashes = 0;
+  for (let position = index - 1; position >= 0 && text[position] === "\\"; position -= 1) {
+    backslashes += 1;
+  }
+  return backslashes % 2 === 1;
+}
+
+function unescapedPipeIndexesOf(text: string): readonly number[] {
+  const indexes: number[] = [];
+  for (let index = 0; index < text.length; index += 1) {
+    if (text[index] === "|" && !isEscapedPipe(text, index)) indexes.push(index);
+  }
+  return indexes;
+}
+
+function hasOneSpaceBefore(text: string, index: number): boolean {
+  return index === 0 || (text[index - 1] === " " && text[index - 2] !== " ");
+}
+
+function hasOneSpaceAfter(text: string, index: number): boolean {
+  return index === text.length - 1 || (text[index + 1] === " " && text[index + 2] !== " ");
+}
+
+function hasCompactCellBorders(text: string): boolean {
+  return unescapedPipeIndexesOf(text).every(
+    (index) => hasOneSpaceBefore(text, index) && hasOneSpaceAfter(text, index),
+  );
 }
 
 export function uncompactRowsOf(markdown: string, file: string): string[] {
   return tableLinesOf(markdown)
-    .filter(({ text }) => notOneSpaceAtACellBorder.test(text))
+    .filter(({ text }) => !hasCompactCellBorders(text))
     .map(({ line }) => `${file}:${line}`);
 }
 
 function splitCells(row: string): string[] | undefined {
   if (!row.startsWith("|") || !row.endsWith("|")) return undefined;
-  return row
-    .slice(1, -1)
-    .split("|")
-    .map((cell) => cell.trim());
+  const pipes = unescapedPipeIndexesOf(row);
+  if (pipes[0] !== 0 || pipes[pipes.length - 1] !== row.length - 1) return undefined;
+  return pipes.slice(0, -1).map((start, index) => row.slice(start + 1, pipes[index + 1]).trim());
+}
+
+function contiguousTableLinesOf(markdown: string): {
+  readonly table: readonly TableLine[];
+  readonly afterTable: readonly TableLine[];
+} {
+  const lines = sourceLinesOf(markdown);
+  const start = lines.findIndex(({ text }) => text.startsWith("|"));
+  if (start === -1) return { table: [], afterTable: [] };
+  let end = start;
+  while (end < lines.length && lines[end]?.text.startsWith("|")) end += 1;
+  return {
+    table: lines.slice(start, end),
+    afterTable: lines.slice(end).filter(({ text }) => text.startsWith("|")),
+  };
 }
 
 function isSeparatorRow(cells: readonly string[]): boolean {
@@ -117,12 +161,19 @@ function parseRuleRow(
   };
 }
 
+function looksLikeRuleRow(text: string): boolean {
+  const cells = splitCells(text);
+  if (cells === undefined || cells.length !== 4) return false;
+  const [id = "", , level = ""] = cells;
+  return kebabCaseId.test(id) && isLevel(level);
+}
+
 export function rulesOf(markdown: string): {
   readonly rules: readonly Rule[];
   readonly problems: readonly string[];
 } {
-  const lines = tableLinesOf(markdown);
-  const [header, separator, ...body] = lines;
+  const { table, afterTable } = contiguousTableLinesOf(markdown);
+  const [header, separator, ...body] = table;
   if (header === undefined || separator === undefined) {
     return { rules: [], problems: ["AGENTS.md has no rules table."] };
   }
@@ -139,6 +190,11 @@ export function rulesOf(markdown: string): {
     const parsed = parseRuleRow(row, seen);
     if (parsed.problem !== undefined) problems.push(parsed.problem);
     if (parsed.rule !== undefined) rules.push(parsed.rule);
+  }
+  for (const row of afterTable) {
+    if (looksLikeRuleRow(row.text)) {
+      problems.push(`AGENTS.md:${row.line}: rule row is outside the contiguous rules table.`);
+    }
   }
 
   return { rules, problems };

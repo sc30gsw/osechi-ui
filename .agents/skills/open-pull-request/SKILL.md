@@ -25,6 +25,8 @@ vp run verify
 
 Then run the `Run it` command of each check skill whose covered-code table covers a file the branch changes. `vp run verify` already runs the drive of every app skill.
 
+Use `SOLIX_PACKAGES_BUILT=production` only after a run of the current source has built the packages once. Setting it before that reuses the previous `dist`, so the result does not describe the branch.
+
 Last, with everything committed, run fallow's audit of the branch against its merge-base with its base branch:
 
 ```bash

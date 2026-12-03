@@ -126,7 +126,7 @@ test(
 
 test(
   `${settingsFile} holds only the plugins, their marketplaces, the environment and the one hook that runs ${killByNameHook} before each Bash call, and enables exactly the plugins this project names, from exactly their marketplaces and sources`,
-  { tags: ["rule:claude-settings-json-holds"] },
+  { tags: ["rule:agent-stops-processes-it", "rule:claude-settings-json-holds"] },
   () => {
     const settings = JSON.parse(read(settingsFile));
 
@@ -362,25 +362,21 @@ const writtenForOneAgent = [
   ".cursor/rules",
 ];
 
-test(
-  "no command, hook or rule file written for one agent is in the repository, committed or not",
-  { tags: ["rule:agent-stops-processes-it"] },
-  () => {
-    const found = execFileSync(
-      "git",
-      ["ls-files", "--cached", "--others", "--exclude-standard", "--", ...writtenForOneAgent],
-      { cwd: repositoryRoot, encoding: "utf8" },
-    )
-      .split("\n")
-      .filter((path) => path !== "")
-      .map(
-        (path) =>
-          `${path}: it is written for one agent. Hold its rule with a check every agent runs, or in a skill under ${sharedSkills}.`,
-      );
+test("no command, hook or rule file written for one agent is in the repository, committed or not", () => {
+  const found = execFileSync(
+    "git",
+    ["ls-files", "--cached", "--others", "--exclude-standard", "--", ...writtenForOneAgent],
+    { cwd: repositoryRoot, encoding: "utf8" },
+  )
+    .split("\n")
+    .filter((path) => path !== "")
+    .map(
+      (path) =>
+        `${path}: it is written for one agent. Hold its rule with a check every agent runs, or in a skill under ${sharedSkills}.`,
+    );
 
-    expect(found).toEqual([]);
-  },
-);
+  expect(found).toEqual([]);
+});
 
 const whereAPluginIsInstalled = "plugins[/]cache[/]|[.](claude|cursor)[/]plugins[/]";
 const whichReleaseOfAPlugin = "pstack[/@ ]v?[0-9]+[.][0-9]+[.][0-9]+";

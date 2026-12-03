@@ -48,7 +48,7 @@ function manifestAt(path: string): Manifest {
 
 test(
   `${workspaceFile} has pnpm remove from any install every package the kit's doctor bans, but react and react-dom, which Storybook's icons and docs pages need`,
-  { tags: ["rule:workspace-manifest-passes-solid2-age"] },
+  { tags: ["rule:workspace-manifest-passes-kit-doctor"] },
   () => {
     const { overrides } = pnpmSettings();
     const removed = Object.keys(overrides).filter((name) => overrides[name] === removedByPnpm);

@@ -48,7 +48,7 @@ test(
       "rule:movefocus-internal-focus-ts",
       "rule:nothing-packages-form-src",
       "rule:nothing-packages-primitives",
-      "rule:package-packages-library-registeredl",
+      "rule:packages-registered-libraries",
       "rule:source-primitives-package-refers-2",
     ],
   },
@@ -74,9 +74,20 @@ test.each(
   checked.flatMap(({ name, kind, library }) =>
     rulesOfKind(kind).map((rule) => ({ name, library, ...primitiveRules[rule] })),
   ),
-)("$name: $description", ({ library, rule }) => {
-  expect(rule(library)).toEqual([]);
-});
+)(
+  "$name: $description",
+  {
+    tags: [
+      "rule:internal-browser-value-ts-refers",
+      "rule:primitive-browser-test-tests",
+      "rule:primitives-browser-test-writes",
+      "rule:request-decides-value-staged",
+    ],
+  },
+  ({ library, rule }) => {
+    expect(rule(library)).toEqual([]);
+  },
+);
 
 function located(fixture: string, file: string, snippet?: string): string {
   const path = join(fixtureDirectory, fixture, file);
@@ -467,7 +478,7 @@ test(
 
 test(
   "each rule flags every line of a fixture that breaks it, and nothing else",
-  { tags: ["rule:request-decides-value-staged", "rule:rule-tests-support-primitive-rules-2"] },
+  { tags: ["rule:rule-tests-support-primitive-rules-2"] },
   () => {
     const fixture = loadLibrary(join(fixtureDirectory, "forbidden"), fixtureRegistration);
     const findings = Object.fromEntries(
@@ -525,14 +536,7 @@ function bareImportsReachedFrom(entries: readonly string[]): string[] {
 
 test(
   `${preBundledName} in ${viteConfig} names every package the browser tests import that Vitest and the Solid plugin do not serve themselves, and nothing else`,
-  {
-    tags: [
-      "rule:browser-project-pre-bundles",
-      "rule:internal-browser-value-ts-refers",
-      "rule:primitive-browser-test-tests",
-      "rule:primitives-browser-test-writes",
-    ],
-  },
+  { tags: ["rule:browser-project-pre-bundles"] },
   () => {
     const entries = globSync(browserTests, { cwd: repositoryRoot }).map((file) =>
       join(repositoryRoot, file),

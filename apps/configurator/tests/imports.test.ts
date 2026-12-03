@@ -10,7 +10,7 @@ const ownFile = /^#\//;
 
 test(
   "the configurator and its scenes import only the library, Solid and their own modules, never Storybook, so a page without Storybook mounts them",
-  { tags: ["rule:component-library-exports-configurat"] },
+  { tags: ["rule:component-exports-configurator"] },
   () => {
     const files = sources.flatMap((pattern) => globSync(pattern, { cwd: packageRoot }));
     const imported = files.flatMap((file) =>

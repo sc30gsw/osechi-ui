@@ -493,27 +493,33 @@ function pathsOfTheWorkspaceFile(file: string, source: ts.SourceFile): string[] 
   );
 }
 
-test(`no script or test but ${pnpmSettingsReader} writes the path of ${workspaceFile} as a string`, () => {
-  const files = scriptFiles.filter((file) => file !== pnpmSettingsReader);
-  const sources = parseAll(files.map((file) => join(repositoryRoot, file)));
-  const violations = files.flatMap((file, index) => pathsOfTheWorkspaceFile(file, sources[index]));
-  const flagged = pathsOfTheWorkspaceFile(
-    "tests/a-second-parser.ts",
-    parseText(
-      [
-        'const file = "../pnpm-workspace.yaml";',
-        'const text = readFileSync(join(repositoryRoot, "pnpm-workspace.yaml"), "utf8");',
-        "const quoted = `pnpm-workspace.yaml`;",
-        'const message = "set minimumReleaseAge in pnpm-workspace.yaml";',
-      ].join("\n"),
-      ".ts",
-    ),
-  ).map((violation) => /^[^:]+:(\d+):/.exec(violation)?.[1]);
+test(
+  `no script or test but ${pnpmSettingsReader} writes the path of ${workspaceFile} as a string`,
+  { tags: ["rule:scripts-tests-take-what"] },
+  () => {
+    const files = scriptFiles.filter((file) => file !== pnpmSettingsReader);
+    const sources = parseAll(files.map((file) => join(repositoryRoot, file)));
+    const violations = files.flatMap((file, index) =>
+      pathsOfTheWorkspaceFile(file, sources[index]),
+    );
+    const flagged = pathsOfTheWorkspaceFile(
+      "tests/a-second-parser.ts",
+      parseText(
+        [
+          'const file = "../pnpm-workspace.yaml";',
+          'const text = readFileSync(join(repositoryRoot, "pnpm-workspace.yaml"), "utf8");',
+          "const quoted = `pnpm-workspace.yaml`;",
+          'const message = "set minimumReleaseAge in pnpm-workspace.yaml";',
+        ].join("\n"),
+        ".ts",
+      ),
+    ).map((violation) => /^[^:]+:(\d+):/.exec(violation)?.[1]);
 
-  expect(scriptFiles).toContain(pnpmSettingsReader);
-  expect(violations).toEqual([]);
-  expect(flagged).toEqual(["1", "2", "3"]);
-});
+    expect(scriptFiles).toContain(pnpmSettingsReader);
+    expect(violations).toEqual([]);
+    expect(flagged).toEqual(["1", "2", "3"]);
+  },
+);
 
 test("commentsIn finds each comment, and nothing inside a regular expression, a template, a string or JSX text", () => {
   const source = parseText(
@@ -606,7 +612,7 @@ function installAdvice(
 
 test(
   "every package on the Solid 2 channel is pinned to a stable Solid 2 release that the ranges of the other Solid packages accept, and installed only at it",
-  { tags: ["rule:package-solid-channel-scripts", "rule:scripts-tests-take-what"] },
+  { tags: ["rule:package-solid-channel-scripts"] },
   () => {
     const settings = pnpmSettings();
     const { catalog } = settings;
@@ -647,7 +653,7 @@ test(
 
 test(
   "the catalog pins vite to the Vite+ core that the pinned vite-plus depends on",
-  { tags: ["rule:catalog-pins-vite-core", "rule:react-react-dom-installed-dependenci"] },
+  { tags: ["rule:catalog-pins-vite-core"] },
   () => {
     const { catalog } = pnpmSettings();
     const manifestPath = findPackageJSON("vite-plus", join(repositoryRoot, packageManifest)) ?? "";
@@ -846,15 +852,19 @@ test.each(storybookInterfaceLibraries)(
   },
 );
 
-test.each(storybookInterfaceLibraries)("no workspace manifest names %s", (library) => {
-  expect(
-    packages.flatMap(({ path, manifest }) =>
-      dependencyLists
-        .filter((list) => manifest[list]?.[library] !== undefined)
-        .map((list) => `${path} names ${library} in ${list}.`),
-    ),
-  ).toEqual([]);
-});
+test.each(storybookInterfaceLibraries)(
+  "no workspace manifest names %s",
+  { tags: ["rule:react-only-for-storybook"] },
+  (library) => {
+    expect(
+      packages.flatMap(({ path, manifest }) =>
+        dependencyLists
+          .filter((list) => manifest[list]?.[library] !== undefined)
+          .map((list) => `${path} names ${library} in ${list}.`),
+      ),
+    ).toEqual([]);
+  },
+);
 
 test("the resolver finds every package that a workspace package names, from that package's directory", () => {
   expect(

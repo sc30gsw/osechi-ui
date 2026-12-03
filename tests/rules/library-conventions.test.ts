@@ -634,20 +634,24 @@ test("the library has components to check", () => {
   expect(components.length).toBeGreaterThan(1);
 });
 
-test("every component is written the one way: one function, and its root and every other part from one createParts call, which a behaviour binds only as the first argument of its bind, and every reference to that bind is the callee of a component's one binding", () => {
-  const componentFiles = components.map(({ file }) => file);
-  const boundElsewhere = librarySourceFiles
-    .filter((file) => !componentFiles.includes(file) && !seams.includes(relativePath(file)))
-    .flatMap((file) =>
-      referencesToTheBinder(typedSource(file)).map(
-        (reference) =>
-          `${relativePath(file)}:${lineOf(reference)}: ${reference.parent.getText().split("\n")[0]} refers to ${behaviourBinder} outside a component. Only a component binds a behaviour, to its own ${partsHelper} call.`,
-      ),
-    );
+test(
+  "every component is written the one way: one function, and its root and every other part from one createParts call, which a behaviour binds only as the first argument of its bind, and every reference to that bind is the callee of a component's one binding",
+  { tags: ["rule:component-one-shape-function", "rule:component-variables-sit-beside"] },
+  () => {
+    const componentFiles = components.map(({ file }) => file);
+    const boundElsewhere = librarySourceFiles
+      .filter((file) => !componentFiles.includes(file) && !seams.includes(relativePath(file)))
+      .flatMap((file) =>
+        referencesToTheBinder(typedSource(file)).map(
+          (reference) =>
+            `${relativePath(file)}:${lineOf(reference)}: ${reference.parent.getText().split("\n")[0]} refers to ${behaviourBinder} outside a component. Only a component binds a behaviour, to its own ${partsHelper} call.`,
+        ),
+      );
 
-  expect(components.filter(({ source }) => behaviourBindings(source).length > 0)).not.toEqual([]);
-  expect([...components.flatMap(problemsWith), ...boundElsewhere]).toEqual([]);
-});
+    expect(components.filter(({ source }) => behaviourBindings(source).length > 0)).not.toEqual([]);
+    expect([...components.flatMap(problemsWith), ...boundElsewhere]).toEqual([]);
+  },
+);
 
 function callsCreateParts(node: ts.Node): boolean {
   if (!ts.isCallExpression(node)) return false;
@@ -764,13 +768,7 @@ function fallbacksIn(program: Program, source: ts.SourceFile, isProp: (node: ts.
 
 test(
   "a component's defaults have one source: each withDefaults call of the library takes a Defaults that defaultsOf made, whose type gives one literal for each prop, and merges it into the first parameter of a component's implementation or of a library function such an implementation passes its own first parameter to; each default is a prop of that component, and a variable that holds a Defaults is read only as the first argument of withDefaults, so the controls read every default from the type at those calls",
-  {
-    tags: [
-      "rule:component-defaults-props-defaultsof",
-      "rule:component-one-shape-function",
-      "rule:component-variables-sit-beside",
-    ],
-  },
+  { tags: ["rule:component-defaults-props-defaultsof"] },
   () => {
     const { program, elementFile } = openLibraryProgram();
     try {

@@ -215,12 +215,16 @@ function withPackagesBuiltFirst<P extends { test?: object }>(project: P) {
   return { ...project, test: { ...project.test, globalSetup } };
 }
 
+const ruleTags = rulesOf(readFileSync(join(import.meta.dirname, "AGENTS.md"), "utf8")).rules.map(
+  ({ id }) => ({ name: ruleTag(id) }),
+);
+
 function withoutRefresh<P extends { test: object }>(project: P) {
   return {
     ...project,
     extends: false as const,
     plugins: lazyPlugins(() => [solid({ refresh: false })]),
-    test: { ...project.test, ...timeouts },
+    test: { ...project.test, ...timeouts, tags: ruleTags },
   };
 }
 
@@ -497,9 +501,7 @@ export default defineConfig({
   },
   test: {
     env: { [seedVariable]: process.env[seedVariable] ?? "" },
-    tags: rulesOf(readFileSync(join(import.meta.dirname, "AGENTS.md"), "utf8")).rules.map(
-      ({ id }) => ({ name: ruleTag(id) }),
-    ),
+    tags: ruleTags,
     ...timeouts,
     projects,
   },

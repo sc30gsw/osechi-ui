@@ -67,7 +67,7 @@ function userConfigWith(lines: readonly string[]): string {
 
 test(
   `${workspaceFile} sets minimumReleaseAge and minimumReleaseAgeStrict: true, exempts no release from them, ignores every pnpmfile, loads no config dependency, and does not trust the lockfile past the release-age check`,
-  { tags: ["rule:pnpm-workspace-yaml-sets-minimumrele"] },
+  { tags: ["rule:pnpm-minimum-release-age"] },
   () => {
     expect(pnpmSettings().minimumReleaseAge).toBeGreaterThan(0);
     expect(pnpmSettings().minimumReleaseAgeStrict).toBe(true);

@@ -28,10 +28,10 @@ type StoryReference = {
 };
 
 const backtickedSpan = /`([^`]+)`/g;
-const concreteTestFile = /^(?:[a-z0-9_.-]+\/)*[a-z0-9_.-]+\.(?:test|e2e)\.(?:ts|tsx|mjs|js)$/;
+const concreteTestFile = /^(?:[A-Za-z0-9_.-]+\/)*[A-Za-z0-9_.-]+\.(?:test|e2e)\.(?:ts|tsx|mjs|js)$/;
 const verifySkillName = /^verify-[a-z0-9-]+$/;
 const storyListInFile =
-  /stor(?:y|ies)\s+((?:`[A-Z][A-Za-z0-9]*`(?:,\s*|\s+and\s+)?)+)\s+in\s+`([^`]+\.stories\.tsx)`/gi;
+  /stor(?:y|ies)\s+((?:`[A-Z][A-Za-z0-9]*`(?:,\s*and\s+|,\s*|\s+and\s+)?)+)\s+in\s+`([^`]+\.stories\.tsx)`/gi;
 const prosePrefix = "Prose, because ";
 const testRoots = new Set(["test", "it", "describe"]);
 const parameterisedTestModifiers = new Set(["each", "for", "runIf", "skipIf"]);
@@ -231,7 +231,58 @@ function tagsInOptions(node: ts.Expression): string[] | undefined {
   return undefined;
 }
 
-function hasTypeAssertion(body: ts.Expression, source: ts.SourceFile): boolean {
+function hasIgnoredTestModifier(expression: ts.Expression): boolean {
+  const inner = unwrapped(expression);
+  if (ts.isPropertyAccessExpression(inner)) {
+    return ignoredTestModifiers.has(inner.name.text) || hasIgnoredTestModifier(inner.expression);
+  }
+  if (ts.isCallExpression(inner) && ts.isPropertyAccessExpression(inner.expression)) {
+    return hasIgnoredTestModifier(inner.expression);
+  }
+  if (ts.isTaggedTemplateExpression(inner) && ts.isPropertyAccessExpression(inner.tag)) {
+    return hasIgnoredTestModifier(inner.tag);
+  }
+  return false;
+}
+
+function isRuleEnabled(value: unknown): boolean {
+  const severity = Array.isArray(value) ? value[0] : value;
+  return severity !== "off" && severity !== 0 && severity !== undefined;
+}
+
+function addEnabledRules(target: Set<string>, rules: unknown): void {
+  if (typeof rules !== "object" || rules === null) return;
+  for (const [key, value] of Object.entries(rules)) {
+    if (isRuleEnabled(value)) target.add(key);
+  }
+}
+
+export function enabledLintRulesOf(lintConfig: unknown, compilerOptions: unknown): Set<string> {
+  const configured = new Set<string>();
+  if (typeof lintConfig === "object" && lintConfig !== null) {
+    addEnabledRules(configured, Reflect.get(lintConfig, "rules"));
+    const overrides: unknown = Reflect.get(lintConfig, "overrides");
+    if (Array.isArray(overrides)) {
+      for (const override of overrides) {
+        if (typeof override === "object" && override !== null) {
+          addEnabledRules(configured, Reflect.get(override, "rules"));
+        }
+      }
+    }
+  }
+  if (typeof compilerOptions === "object" && compilerOptions !== null) {
+    for (const [key, value] of Object.entries(compilerOptions)) {
+      if (value === true) configured.add(key);
+    }
+  }
+  return configured;
+}
+
+function hasTypeAssertion(
+  body: ts.Expression,
+  source: ts.SourceFile,
+  comments: readonly { readonly pos: number; readonly end: number; readonly text: string }[],
+): boolean {
   const hasCall = descendants(body).some(
     (node) =>
       ts.isCallExpression(node) &&
@@ -239,36 +290,48 @@ function hasTypeAssertion(body: ts.Expression, source: ts.SourceFile): boolean {
       typeAssertionCallees.has(node.expression.text),
   );
   if (hasCall) return true;
-  return commentsIn(source).some(
+  const start = body.getStart(source);
+  return comments.some(
     (comment) =>
-      comment.pos >= body.pos &&
-      comment.end <= body.end &&
-      comment.text.includes("@ts-expect-error"),
+      comment.pos >= start && comment.end <= body.end && comment.text.includes("@ts-expect-error"),
   );
+}
+
+function collectTaggedTests(
+  node: ts.Node,
+  file: string,
+  source: ts.SourceFile,
+  comments: readonly { readonly pos: number; readonly end: number; readonly text: string }[],
+  found: TaggedTest[],
+): void {
+  if (ts.isCallExpression(node) && hasIgnoredTestModifier(node.expression)) {
+    return;
+  }
+  if (ts.isCallExpression(node) && node.arguments.length >= 3 && isTestCallee(node.expression)) {
+    const [titleArgument, optionsArgument, bodyArgument] = node.arguments;
+    if (
+      titleArgument !== undefined &&
+      optionsArgument !== undefined &&
+      bodyArgument !== undefined
+    ) {
+      const tags = tagsInOptions(optionsArgument);
+      if (tags !== undefined) {
+        found.push({
+          file,
+          title: literalTextOf(titleArgument) ?? titleArgument.getText(source),
+          tags,
+          assertsTypes: hasTypeAssertion(bodyArgument, source, comments),
+        });
+      }
+    }
+  }
+  node.forEachChild((child) => collectTaggedTests(child, file, source, comments, found));
 }
 
 export function taggedTestsIn(file: string, text: string): TaggedTest[] {
   const source = parseText(text, file.endsWith(".tsx") ? ".tsx" : ".ts");
+  const comments = commentsIn(source);
   const found: TaggedTest[] = [];
-  for (const node of descendants(source)) {
-    if (!ts.isCallExpression(node) || node.arguments.length < 3) continue;
-    if (!isTestCallee(node.expression)) continue;
-    const [titleArgument, optionsArgument, bodyArgument] = node.arguments;
-    if (
-      titleArgument === undefined ||
-      optionsArgument === undefined ||
-      bodyArgument === undefined
-    ) {
-      continue;
-    }
-    const tags = tagsInOptions(optionsArgument);
-    if (tags === undefined) continue;
-    found.push({
-      file,
-      title: literalTextOf(titleArgument) ?? titleArgument.getText(source),
-      tags,
-      assertsTypes: hasTypeAssertion(bodyArgument, source),
-    });
-  }
+  collectTaggedTests(source, file, source, comments, found);
   return found;
 }

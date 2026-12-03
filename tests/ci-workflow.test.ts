@@ -44,7 +44,7 @@ function events(on: unknown): string[] {
 
 test(
   "on a pull request, once verify passes, the job that runs it uploads the Storybook static build that verify made, keeps it for a set number of days, and fails the step when there is none",
-  { tags: ["rule:component-primitive-behaves", "rule:pull-request-after-vp"] },
+  { tags: ["rule:pull-request-after-vp"] },
   () => {
     const workflow = workflowAt(ciWorkflow);
     const verifying = verifyingJobs(workflow);
@@ -279,7 +279,7 @@ function theWorkflows(): Record<string, Workflow> {
 
 test(
   `on every pull request, at its opening, at each push and at its reopening, one job, in a workflow of its own, runs ${newestReleasesCheck} and fails the run when the check fails: the pull_request trigger sets only types, the workflow sets only name, on, permissions and jobs, the job sets only runs-on, timeout-minutes, steps and permissions, which only read, its steps are exactly the checkout, the setup and the check, setting nothing else but a name, and nothing reads a secret`,
-  { tags: ["rule:pull-request-opening-push", "rule:pull-request-push-main"] },
+  { tags: ["rule:pull-request-opening-push"] },
   () => {
     expect(newestCheckProblemsIn(theWorkflows())).toEqual([]);
   },
@@ -767,9 +767,13 @@ function verifyJobProblems(workflows: Record<string, Workflow>): string[] {
   ];
 }
 
-test(`on every pull request and on every push to ${mainBranch}, which checks the combination once a pull request merges, the job keyed ${verifyJob} in ${ciWorkflow}, the check the branch rules require, is the one job that runs exactly ${verifyCommand}, with the private-term secret, after the checkout, the setup and the install of every browser engine, in a gate job and workflow that set nothing that could skip it or let it fail, and no other job of any workflow is keyed or named ${verifyJob}`, () => {
-  expect(verifyJobProblems(theWorkflows())).toEqual([]);
-});
+test(
+  `on every pull request and on every push to ${mainBranch}, which checks the combination once a pull request merges, the job keyed ${verifyJob} in ${ciWorkflow}, the check the branch rules require, is the one job that runs exactly ${verifyCommand}, with the private-term secret, after the checkout, the setup and the install of every browser engine, in a gate job and workflow that set nothing that could skip it or let it fail, and no other job of any workflow is keyed or named ${verifyJob}`,
+  { tags: ["rule:component-primitive-behaves", "rule:pull-request-push-main"] },
+  () => {
+    expect(verifyJobProblems(theWorkflows())).toEqual([]);
+  },
+);
 
 function ciWith(
   change: (workflow: Workflow, job: Job, verify: Step) => void,

@@ -25,7 +25,7 @@ export function ruleTag(id: RuleId): `rule:${string}` {
 
 export function tableLinesOf(markdown: string): readonly TableLine[] {
   return markdown
-    .split("\n")
+    .split(/\r?\n/)
     .map((text, index) => ({ line: index + 1, text }))
     .filter(({ text }) => text.startsWith("|"));
 }

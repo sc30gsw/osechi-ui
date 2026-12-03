@@ -7,7 +7,7 @@ const markup = /<[^>]*>/g;
 
 test(
   "the configurator of every component the library exports renders on the server, with its preview, a control for its first prop and its code",
-  { tags: ["rule:component-library-exports-configurat"] },
+  { tags: ["rule:component-exports-configurator"] },
   () => {
     const problems = configuredComponents.flatMap((name) => {
       const input = inputOf(name);

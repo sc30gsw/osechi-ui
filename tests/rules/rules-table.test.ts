@@ -3,6 +3,7 @@ import { join } from "node:path";
 import fc from "fast-check";
 import { expect, test } from "vite-plus/test";
 import {
+  enabledLintRulesOf,
   holdingProblems,
   taggedTestsIn,
   untaggedRootTestFiles,
@@ -244,17 +245,20 @@ test(
   },
 );
 
-test("taggedTestsIn reads test, it, test.each, test.for, ignores comments, strings, and skipped tests, and detects type assertions", () => {
+test("taggedTestsIn reads test, it, describe, test.each, test.for, test.runIf, ignores comments, strings, skipped suites/tests, and leading @ts-expect-error", () => {
   const source = [
-    'import { expect, expectTypeOf, it, test } from "vite-plus/test";',
+    'import { describe, expect, expectTypeOf, it, test } from "vite-plus/test";',
     '// test("commented", { tags: ["rule:fake-comment"] }, () => {});',
     'const decoy = `test("in string", { tags: ["rule:fake-string"] }, () => {})`;',
     "// @ts-expect-error outside any test",
-    'test("plain", { tags: ["rule:one"] }, () => { expect(1).toBe(1); });',
+    'test("plain", { tags: ["rule:one"] }, /* @ts-expect-error before body */ () => { expect(1).toBe(1); });',
     'it("with expectTypeOf", { tags: ["rule:two"] }, () => { expectTypeOf(1).toBeNumber(); });',
     'test.each([1, 2])("each %s", { tags: ["rule:three"] }, () => { /* @ts-expect-error ok */ });',
     'test.for([1])("for %s", { tags: ["rule:four"] }, () => { assertType<number>(1); });',
     'test.each`a\n${1}`("template each", { tags: ["rule:five"] }, () => {});',
+    'test.runIf(true)("conditional", { tags: ["rule:six"] }, () => {});',
+    'describe("suite", { tags: ["rule:seven"] }, () => {});',
+    'describe.skip("skipped suite", () => { test("nested", { tags: ["rule:nested-skip"] }, () => {}); });',
     'test.skip("skipped", { tags: ["rule:skipped"] }, () => {});',
     'test.todo("todo", { tags: ["rule:todo"] }, () => {});',
   ].join("\n");
@@ -275,8 +279,93 @@ test("taggedTestsIn reads test, it, test.each, test.for, ignores comments, strin
       tags: ["rule:five"],
       assertsTypes: false,
     },
+    {
+      file: "tests/sample.test.ts",
+      title: "conditional",
+      tags: ["rule:six"],
+      assertsTypes: false,
+    },
+    { file: "tests/sample.test.ts", title: "suite", tags: ["rule:seven"], assertsTypes: false },
   ]);
 });
+
+test("enabledLintRulesOf excludes disabled rules and storyListInFile handles Oxford commas and CRLF", () => {
+  const enabled = enabledLintRulesOf(
+    {
+      rules: {
+        eqeqeq: "error",
+        "no-var": "off",
+        "no-console": 0,
+        "func-style": ["error", "declaration"],
+      },
+      overrides: [
+        {
+          rules: {
+            "no-unassigned-vars": "off",
+            "import/extensions": ["error", "always"],
+            "no-alert": ["off"],
+          },
+        },
+      ],
+    },
+    { erasableSyntaxOnly: true, skipLibCheck: false },
+  );
+  expect([...enabled].sort()).toEqual([
+    "eqeqeq",
+    "erasableSyntaxOnly",
+    "func-style",
+    "import/extensions",
+  ]);
+
+  const oxford = rule(
+    "oxford-stories",
+    "test",
+    "The stories `First`, `Second`, and `Third` in `apps/storybook/src/Demo.stories.tsx`.",
+    10,
+  );
+  expect(holdingProblems(oxford, worldOf({ storyExports: () => ["First", "Second"] }))).toEqual([
+    expect.stringContaining("names story `Third`"),
+  ]);
+
+  const crlf = validTable.replaceAll("\n", "\r\n");
+  expect(rulesOf(crlf).problems).toEqual([]);
+  expect(rulesOf(crlf).rules).toHaveLength(2);
+});
+
+function expectedHoldingCount(
+  level: Level,
+  enforcedBy: string,
+  namedFiles: readonly string[],
+  namedStories: readonly string[],
+  namedLints: readonly string[],
+  namedSkills: readonly string[],
+  matching: readonly TaggedTest[],
+  configuredLints: readonly string[],
+  existingSkills: readonly string[],
+  exportedStories: readonly string[],
+): number {
+  if (level === "test" || level === "type") {
+    let count = namedStories.filter((name) => !exportedStories.includes(name)).length;
+    const heldOnlyByStories =
+      level === "test" && namedFiles.length === 0 && namedStories.length > 0;
+    if (matching.length === 0 && !heldOnlyByStories) count += 1;
+    count += namedFiles.filter((file) => !matching.some((entry) => entry.file === file)).length;
+    if (level === "type" && matching.length > 0 && !matching.some((entry) => entry.assertsTypes)) {
+      count += 1;
+    }
+    return count;
+  }
+  if (level === "lint") {
+    return namedLints.some((name) => configuredLints.includes(name)) ? 0 : 1;
+  }
+  if (level === "verification") {
+    return namedSkills.some((name) => existingSkills.includes(name)) ? 0 : 1;
+  }
+  const hasReason =
+    enforcedBy.startsWith("Prose, because ") &&
+    enforcedBy.slice("Prose, because ".length).trim().length > 0;
+  return (hasReason ? 0 : 1) + namedFiles.length + (matching.length > 0 ? 1 : 0);
+}
 
 test("holdingProblems agrees with the set-membership model across generated rules and worlds", async (context) => {
   const idArb = fc.constantFrom("rule-a", "rule-b", "rule-c");
@@ -315,24 +404,17 @@ test("holdingProblems agrees with the set-membership model across generated rule
         existingSkills,
         exportedStories,
       ) => {
-        const parts: string[] = [];
-        if (level === "prose") {
-          parts.push(proseText);
-        }
-        if (namedFiles.length > 0) {
-          parts.push(namedFiles.map((file) => `\`${file}\``).join(", "));
-        }
-        if (namedStories.length > 0) {
-          parts.push(
-            `the stories ${namedStories.map((name) => `\`${name}\``).join(", ")} in \`apps/storybook/src/Demo.stories.tsx\``,
-          );
-        }
-        if (namedLints.length > 0) {
-          parts.push(namedLints.map((name) => `\`${name}\``).join(", "));
-        }
-        if (namedSkills.length > 0) {
-          parts.push(namedSkills.map((name) => `\`${name}\``).join(", "));
-        }
+        const parts = [
+          ...(level === "prose" ? [proseText] : []),
+          ...(namedFiles.length > 0 ? [namedFiles.map((file) => `\`${file}\``).join(", ")] : []),
+          ...(namedStories.length > 0
+            ? [
+                `the stories ${namedStories.map((name) => `\`${name}\``).join(", ")} in \`apps/storybook/src/Demo.stories.tsx\``,
+              ]
+            : []),
+          ...(namedLints.length > 0 ? [namedLints.map((name) => `\`${name}\``).join(", ")] : []),
+          ...(namedSkills.length > 0 ? [namedSkills.map((name) => `\`${name}\``).join(", ")] : []),
+        ];
         const enforcedBy = parts.join(" ");
         const candidate = rule(id, level, enforcedBy, 25);
         const world = worldOf({
@@ -341,40 +423,19 @@ test("holdingProblems agrees with the set-membership model across generated rule
           skills: new Set(existingSkills),
           storyExports: () => exportedStories,
         });
-
-        const tag = ruleTag(candidate.id);
-        const matching = tagged.filter((entry) => entry.tags.includes(tag));
-        let expectedCount = 0;
-
-        if (level === "test" || level === "type") {
-          const missingStories = namedStories.filter((name) => !exportedStories.includes(name));
-          expectedCount += missingStories.length;
-          const heldOnlyByStories =
-            level === "test" && namedFiles.length === 0 && namedStories.length > 0;
-          if (matching.length === 0 && !heldOnlyByStories) expectedCount += 1;
-          for (const file of namedFiles) {
-            if (!matching.some((entry) => entry.file === file)) expectedCount += 1;
-          }
-          if (
-            level === "type" &&
-            matching.length > 0 &&
-            !matching.some((entry) => entry.assertsTypes)
-          ) {
-            expectedCount += 1;
-          }
-        } else if (level === "lint") {
-          if (!namedLints.some((name) => configuredLints.includes(name))) expectedCount += 1;
-        } else if (level === "verification") {
-          if (!namedSkills.some((name) => existingSkills.includes(name))) expectedCount += 1;
-        } else {
-          const hasReason =
-            enforcedBy.startsWith("Prose, because ") &&
-            enforcedBy.slice("Prose, because ".length).trim().length > 0;
-          if (!hasReason) expectedCount += 1;
-          expectedCount += namedFiles.length;
-          if (matching.length > 0) expectedCount += 1;
-        }
-
+        const matching = tagged.filter((entry) => entry.tags.includes(ruleTag(candidate.id)));
+        const expectedCount = expectedHoldingCount(
+          level,
+          enforcedBy,
+          namedFiles,
+          namedStories,
+          namedLints,
+          namedSkills,
+          matching,
+          configuredLints,
+          existingSkills,
+          exportedStories,
+        );
         expect(holdingProblems(candidate, world)).toHaveLength(expectedCount);
       },
     ),
@@ -383,32 +444,28 @@ test("holdingProblems agrees with the set-membership model across generated rule
 });
 
 function configuredLintRules(): Set<string> {
-  const configured = new Set<string>();
-  const lint = viteConfig.lint;
-  if (lint && typeof lint === "object") {
-    for (const key of Object.keys(lint.rules ?? {})) configured.add(key);
-    for (const override of lint.overrides ?? []) {
-      for (const key of Object.keys(override.rules ?? {})) configured.add(key);
-    }
-  }
   const tsconfig: unknown = JSON.parse(
     readFileSync(join(repositoryRoot, "tsconfig.base.json"), "utf8"),
   );
-  const options: unknown =
+  const compilerOptions: unknown =
     typeof tsconfig === "object" && tsconfig !== null
       ? Reflect.get(tsconfig, "compilerOptions")
       : undefined;
-  if (typeof options === "object" && options !== null) {
-    for (const [key, value] of Object.entries(options)) {
-      if (value === true) configured.add(key);
-    }
-  }
-  return configured;
+  return enabledLintRulesOf(viteConfig.lint, compilerOptions);
 }
 
 function existingVerifySkills(): Set<string> {
   const directory = join(repositoryRoot, ".agents/skills");
-  return new Set(readdirSync(directory).filter((name) => name.startsWith("verify-")));
+  return new Set(
+    readdirSync(directory, { withFileTypes: true })
+      .filter(
+        (entry) =>
+          entry.isDirectory() &&
+          entry.name.startsWith("verify-") &&
+          existsSync(join(directory, entry.name, "SKILL.md")),
+      )
+      .map((entry) => entry.name),
+  );
 }
 
 test(

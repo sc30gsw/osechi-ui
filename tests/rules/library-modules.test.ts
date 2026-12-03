@@ -148,7 +148,7 @@ test("every module a source of a library loads resolves to a file, no source but
 
 test(
   "no file but its seam loads a runtime dependency the allow-list names with one, by an import, an export, a dynamic import, a require or an import type",
-  { tags: ["rule:file-seam-names-runtime", "rule:what-public-primitive-runs"] },
+  { tags: ["rule:file-seam-names-runtime"] },
   () => {
     const sources = parseAll(scriptFiles.map((file) => join(repositoryRoot, file)));
     const violations = scriptFiles.flatMap((file, index) =>
@@ -292,21 +292,25 @@ function layoutReadsIn(file: string): string[] {
     );
 }
 
-test("no source of a library reads a layout member but the modules that read it at the event that needs it, each with its reason, and each of those reads one", () => {
-  const atTheEvent = layoutReadsAtTheEvent.map(({ file }) => file);
+test(
+  "no source of a library reads a layout member but the modules that read it at the event that needs it, each with its reason, and each of those reads one",
+  { tags: ["rule:what-public-primitive-runs"] },
+  () => {
+    const atTheEvent = layoutReadsAtTheEvent.map(({ file }) => file);
 
-  expect(
-    librarySourceFiles
-      .filter((file) => !atTheEvent.includes(relativePath(file)))
-      .flatMap(layoutReadsIn),
-  ).toEqual([]);
-  for (const { file, reason } of layoutReadsAtTheEvent) {
     expect(
-      layoutReadsIn(join(repositoryRoot, file)),
-      `${file} is listed because ${reason}, so it reads a layout member, or its entry goes`,
-    ).not.toEqual([]);
-  }
-});
+      librarySourceFiles
+        .filter((file) => !atTheEvent.includes(relativePath(file)))
+        .flatMap(layoutReadsIn),
+    ).toEqual([]);
+    for (const { file, reason } of layoutReadsAtTheEvent) {
+      expect(
+        layoutReadsIn(join(repositoryRoot, file)),
+        `${file} is listed because ${reason}, so it reads a layout member, or its entry goes`,
+      ).not.toEqual([]);
+    }
+  },
+);
 
 test("every other source file is the barrel, a component's variables, a StyleX definition, or a kebab-case module, with JSX or without", () => {
   const violations = libraries.flatMap(({ source }) =>
@@ -517,7 +521,7 @@ function componentListsIn(
 
 test(
   "no array or object in a test file lists the components by hand, unless the object is typed as a mapped type over the keys of the library's exports",
-  { tags: ["rule:check-covers-component-reads", "rule:component-rendered-app-source"] },
+  { tags: ["rule:check-covers-component-reads"] },
   () => {
     const names = components.map(({ name }) => name);
     const testFiles = scriptFiles.filter((file) => file.split("/").includes(testDirectory));
@@ -537,7 +541,7 @@ test(
 
 test(
   "each Component.variables.ts sits beside its Component.tsx, imports at run time only the variables module, and exports one constant, the variables that defineVariables gives for that component",
-  { tags: ["rule:component-variables-sit-beside"] },
+  { tags: ["rule:component-rendered-app-source", "rule:component-variables-sit-beside"] },
   () => {
     const variablesFiles = libraries.flatMap(({ source }) =>
       readdirSync(source)

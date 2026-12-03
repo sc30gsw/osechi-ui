@@ -665,7 +665,7 @@ test("in a narrow 220px container, the Props panel shrinks without clipping its 
 
 test(
   "FreeField stays mounted across palette/step prefixes, decimal/negative typing, and clearing to empty, and color default/custom labels select their radios",
-  { tags: ["rule:component-library-exports-configurat"] },
+  { tags: ["rule:component-exports-configurator"] },
   async () => {
     const host = mount("Button");
     const within = page.elementLocator(host);

@@ -16,7 +16,7 @@ const ownLibraryLink = "workspace:*";
 
 test(
   `every package in ${libraryHome} is a library that ${libraryList} lists with its kind, and the list names no other directory`,
-  { tags: ["rule:package-packages-library-registeredl"] },
+  { tags: ["rule:packages-registered-libraries"] },
   () => {
     expect([
       ...unlistedLibraries.map(

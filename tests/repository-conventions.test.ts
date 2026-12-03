@@ -96,36 +96,42 @@ function read(path: string): string {
   return readFileSync(join(repositoryRoot, path), "utf8");
 }
 
-test("every skill is named for its directory, described, and linked from .claude/skills", () => {
-  const violations = skillNames.flatMap((name) => {
-    const file = join(skillsDirectory, name, "SKILL.md");
-    const problems: string[] = [];
-    if (!existsSync(file)) return [`.agents/skills/${name}: add a SKILL.md.`];
-    const front = frontMatterOf(readFileSync(file, "utf8"));
-    if (front.name !== name)
-      problems.push(
-        `.agents/skills/${name}/SKILL.md: name must be "${name}", not "${front.name}".`,
-      );
-    if (!front.description)
-      problems.push(`.agents/skills/${name}/SKILL.md: add a description that says when to use it.`);
-    const link = join(linkedSkillsDirectory, name);
-    const linked =
-      existsSync(link) &&
-      lstatSync(link).isSymbolicLink() &&
-      readlinkSync(link) === `../../.agents/skills/${name}`;
-    if (!linked)
-      problems.push(
-        `.claude/skills/${name}: make it a symbolic link to ../../.agents/skills/${name}.`,
-      );
-    return problems;
-  });
-  const dangling = readdirSync(linkedSkillsDirectory)
-    .filter((name) => !skillNames.includes(name) && !packageSkillEntries.includes(name))
-    .map((name) => `.claude/skills/${name}: remove it, there is no .agents/skills/${name}.`);
+test(
+  "every skill is named for its directory, described, and linked from .claude/skills",
+  { tags: ["rule:skill-outside-repository-one"] },
+  () => {
+    const violations = skillNames.flatMap((name) => {
+      const file = join(skillsDirectory, name, "SKILL.md");
+      const problems: string[] = [];
+      if (!existsSync(file)) return [`.agents/skills/${name}: add a SKILL.md.`];
+      const front = frontMatterOf(readFileSync(file, "utf8"));
+      if (front.name !== name)
+        problems.push(
+          `.agents/skills/${name}/SKILL.md: name must be "${name}", not "${front.name}".`,
+        );
+      if (!front.description)
+        problems.push(
+          `.agents/skills/${name}/SKILL.md: add a description that says when to use it.`,
+        );
+      const link = join(linkedSkillsDirectory, name);
+      const linked =
+        existsSync(link) &&
+        lstatSync(link).isSymbolicLink() &&
+        readlinkSync(link) === `../../.agents/skills/${name}`;
+      if (!linked)
+        problems.push(
+          `.claude/skills/${name}: make it a symbolic link to ../../.agents/skills/${name}.`,
+        );
+      return problems;
+    });
+    const dangling = readdirSync(linkedSkillsDirectory)
+      .filter((name) => !skillNames.includes(name) && !packageSkillEntries.includes(name))
+      .map((name) => `.claude/skills/${name}: remove it, there is no .agents/skills/${name}.`);
 
-  expect(skillNames.length).toBeGreaterThan(0);
-  expect([...violations, ...dangling]).toEqual([]);
-});
+    expect(skillNames.length).toBeGreaterThan(0);
+    expect([...violations, ...dangling]).toEqual([]);
+  },
+);
 
 const inBackticks = /`([^`\s]+)`/g;
 const trailingMarks = /[:.,;…]+$/;
@@ -162,27 +168,23 @@ function existsInTheRepository(path: string): boolean {
   return existsSync(join(repositoryRoot, path));
 }
 
-test(
-  "a path a skill or a rule names is checked when it starts with a folder git tracks at the top of the repository, after its line number, symbol or anchor, and a glob or a placeholder is no path",
-  { tags: ["rule:row-table-compact-one"] },
-  () => {
-    const topLevelFolders = ["apps/", "packages/", "tests/"];
-    const text = [
-      "`tests/support/model.ts`, `apps/x/README.md`.",
-      "`packages/a/src/b.ts:12`, `packages/a/src/b.ts:12-20`, `packages/a/src/b.ts:3:4`,",
-      "`packages/a/src/b.ts#L10`, `packages/a/src/b.ts#L10-L20`, `packages/a/src/b.ts:` and `packages/a/src/b.ts...`;",
-      "`packages/a/src/b.ts:declarable`, `packages/a/src/b.ts#usage`;",
-      "`packages/*/src`, `tests/<file>.test.ts`, `packages/a/src/{a,b}.ts`, `tests/[name].ts`, `tests/$file.ts`;",
-      "`docs/x.md` is under no tracked folder, and `vite.config.ts` and `preview.ts` are under no folder.",
-    ].join("\n");
-    const exists = (path: string) => path === "packages/a/src/b.ts";
+test("a path a skill or a rule names is checked when it starts with a folder git tracks at the top of the repository, after its line number, symbol or anchor, and a glob or a placeholder is no path", () => {
+  const topLevelFolders = ["apps/", "packages/", "tests/"];
+  const text = [
+    "`tests/support/model.ts`, `apps/x/README.md`.",
+    "`packages/a/src/b.ts:12`, `packages/a/src/b.ts:12-20`, `packages/a/src/b.ts:3:4`,",
+    "`packages/a/src/b.ts#L10`, `packages/a/src/b.ts#L10-L20`, `packages/a/src/b.ts:` and `packages/a/src/b.ts...`;",
+    "`packages/a/src/b.ts:declarable`, `packages/a/src/b.ts#usage`;",
+    "`packages/*/src`, `tests/<file>.test.ts`, `packages/a/src/{a,b}.ts`, `tests/[name].ts`, `tests/$file.ts`;",
+    "`docs/x.md` is under no tracked folder, and `vite.config.ts` and `preview.ts` are under no folder.",
+  ].join("\n");
+  const exists = (path: string) => path === "packages/a/src/b.ts";
 
-    expect(missingPathsOf(text, topLevelFolders, exists)).toEqual([
-      "tests/support/model.ts",
-      "apps/x/README.md",
-    ]);
-  },
-);
+  expect(missingPathsOf(text, topLevelFolders, exists)).toEqual([
+    "tests/support/model.ts",
+    "apps/x/README.md",
+  ]);
+});
 
 test("a path under a folder git ignores counts as named only inside a build output the repository declares, so the check gives the same result before and after the build writes it", async () => {
   const text = [
@@ -650,7 +652,7 @@ function filesUnderFolder(folder: string): string[] {
 
 test(
   `every e2e command a project skill or MIGRATION.md gives runs through the root e2e script, \`${e2eRunCommand}\` and its siblings, which turns e2e's telemetry off`,
-  { tags: ["rule:skill-outside-repository-one"] },
+  { tags: ["rule:e2e-suite-config-ts"] },
   () => {
     for (const refused of [
       "Run `npx e2e run apps/a.e2e.ts`.",
@@ -915,49 +917,47 @@ test("no project-owned skill copies a version from the catalog", () => {
   expect(violations).toEqual([]);
 });
 
-test("every row of the rules table in AGENTS.md is compact, so a rule edit changes one line", () => {
-  const padded = uncompactRowsOf(read("AGENTS.md"), "AGENTS.md");
-
-  expect(
-    padded,
-    "Write each row as `| Id | Rule | Level | Enforced by |`, with one space on each side of every |. Compact rows keep each rule edit to one line.",
-  ).toEqual([]);
-});
-
 test(
-  "every check in the repository runs through vp run verify, and every workflow but ci.yml that runs it, whose verify job tests/ci-workflow.test.ts holds, installs every browser engine and gives it the private-term list",
-  { tags: ["rule:e2e-suite-config-ts"] },
+  "every row of the rules table in AGENTS.md is compact, so a rule edit changes one line",
+  { tags: ["rule:row-table-compact-one"] },
   () => {
-    const verify = rootManifest().scripts?.verify ?? "";
+    const padded = uncompactRowsOf(read("AGENTS.md"), "AGENTS.md");
 
-    expect(verify.split(" && ")).toEqual([
-      "vp run check:lockfile",
-      "vp check --deny-warnings",
-      "vp run lint:solid",
-      "vp run check:private-terms",
-      "vp run build:packages",
-      "SOLIX_PACKAGES_BUILT=production vp test",
-      "vp run e2e run",
-    ]);
-    const everyEngine = `playwright install --with-deps ${engineNames.join(" ")}`;
-    for (const file of workflowFiles.filter((file) => file !== ".github/workflows/ci.yml")) {
-      const workflow = read(file);
-      const installs = workflow.split("\n").filter((line) => line.includes("playwright install"));
-      if (/vp run verify/.test(workflow)) {
-        expect(installs.length, `${file} installs the browser engines`).toBeGreaterThan(0);
-        expect(workflow, `${file} gives verify the private-term list`).toMatch(
-          verifyWithPrivateTerms,
-        );
-      }
-      for (const line of installs) {
-        expect(line, `${file} installs every browser engine, as verify needs`).toContain(
-          everyEngine,
-        );
-      }
-    }
-    expect(read("AGENTS.md")).toContain("`vp run verify`");
+    expect(
+      padded,
+      "Write each row as `| Id | Rule | Level | Enforced by |`, with one space on each side of every |. Compact rows keep each rule edit to one line.",
+    ).toEqual([]);
   },
 );
+
+test("every check in the repository runs through vp run verify, and every workflow but ci.yml that runs it, whose verify job tests/ci-workflow.test.ts holds, installs every browser engine and gives it the private-term list", () => {
+  const verify = rootManifest().scripts?.verify ?? "";
+
+  expect(verify.split(" && ")).toEqual([
+    "vp run check:lockfile",
+    "vp check --deny-warnings",
+    "vp run lint:solid",
+    "vp run check:private-terms",
+    "vp run build:packages",
+    "SOLIX_PACKAGES_BUILT=production vp test",
+    "vp run e2e run",
+  ]);
+  const everyEngine = `playwright install --with-deps ${engineNames.join(" ")}`;
+  for (const file of workflowFiles.filter((file) => file !== ".github/workflows/ci.yml")) {
+    const workflow = read(file);
+    const installs = workflow.split("\n").filter((line) => line.includes("playwright install"));
+    if (/vp run verify/.test(workflow)) {
+      expect(installs.length, `${file} installs the browser engines`).toBeGreaterThan(0);
+      expect(workflow, `${file} gives verify the private-term list`).toMatch(
+        verifyWithPrivateTerms,
+      );
+    }
+    for (const line of installs) {
+      expect(line, `${file} installs every browser engine, as verify needs`).toContain(everyEngine);
+    }
+  }
+  expect(read("AGENTS.md")).toContain("`vp run verify`");
+});
 
 test(
   "the process that runs the global setups and starts the test workers has no GIT_ variable, and a child that a test worker starts with the environment it inherits sees none, so a hook's GIT_DIR cannot point its git at this repository",

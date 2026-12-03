@@ -270,31 +270,14 @@ export default skillChecks({
       edits: [
         {
           file: "apps/storybook/src/Flex.stories.tsx",
-          replace: `export const WrappedInASection: Story = {
-  render: () => (
-    <Flex
-      component="section"
-      aria-label="Wrapped items"
-      wrap="wrap"
-      rowGap="xs"
-      columnGap="xl"
-      justify="space-between"
-    >
-      <Box>First</Box>
-      <Box>Second</Box>
-      <Box>Third</Box>
-    </Flex>
-  ),
-};
-
-`,
+          replace: '      rowGap="xs"\n',
           with: "",
         },
       ],
       steps: [
         {
           run: { tool: "vitest", files: storyFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 600_000 },
-          expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts" }] },
+          expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "Flex's prop rowGap" }] },
         },
       ],
     },
@@ -304,38 +287,25 @@ export default skillChecks({
       edits: [
         {
           file: "apps/storybook/src/CommonProps.stories.tsx",
-          replace: `export const Border: Story = {
-  render: () => (
-    <Stack gap="xs">
-      <Box bd="1px solid #495057" p="xs">
-        bd
-      </Box>
-      <Box bd="1px solid #495057" bdrs="md" p="xs">
-        bdrs
-      </Box>
-    </Stack>
-  ),
-};
-
-`,
+          replace: '      <Box tt="uppercase">tt</Box>\n',
           with: "",
         },
       ],
       steps: [
         {
-          run: { tool: "vitest", files: ["apps/storybook/src/CommonProps.stories.tsx", "apps/storybook/tests/story-spec.test.ts"], projects: ["stories (chromium)", "story spec"], timeoutMs: 600_000 },
-          expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "bd" }] },
+          run: { tool: "vitest", files: storyFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 600_000 },
+          expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "the shared prop tt" }] },
         },
       ],
     },
     {
       name: "a closed-union value story is missing",
       why: "Every value of a closed-union prop must be shown or explained.",
-      edits: [{ file: "apps/storybook/src/Container.stories.tsx", replace: "export const EveryStrategy: Story = everyValueOf(meta, \"strategy\");\n\n", with: "" }],
+      edits: [{ file: "apps/storybook/every-value.tsx", replace: "<For each={valuesOf(meta, prop)}>", with: '<For each={valuesOf(meta, prop).filter((value) => prop !== "strategy" || value !== "grid")}>' }],
       steps: [
         {
           run: { tool: "vitest", files: storyFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 600_000 },
-          expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts" }] },
+          expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "Container's prop strategy as grid" }] },
         },
       ],
     },
@@ -361,7 +331,7 @@ export default skillChecks({
       steps: [
         {
           run: { tool: "vitest", files: storyFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 600_000 },
-          expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts" }] },
+          expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "Tabs's prop onChange" }] },
         },
       ],
     },
@@ -385,7 +355,7 @@ export default skillChecks({
       steps: [
         {
           run: { tool: "vitest", files: storyFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 600_000 },
-          expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts" }] },
+          expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "SolixProvider's prop getStyleNonce" }] },
         },
       ],
     },

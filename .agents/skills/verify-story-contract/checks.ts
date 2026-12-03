@@ -293,7 +293,7 @@ export default skillChecks({
       ],
       steps: [
         {
-          run: { tool: "vitest", files: ["apps/storybook/src/CommonProps.stories.tsx", "apps/storybook/tests/story-spec.test.ts"], projects: ["stories (chromium)", "story spec"], timeoutMs: 600_000 },
+          run: { tool: "vitest", files: storyFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 600_000 },
           expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "the shared prop bd" }] },
         },
       ],

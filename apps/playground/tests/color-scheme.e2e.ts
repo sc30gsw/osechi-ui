@@ -181,6 +181,24 @@ function storageEntriesProbe(): Record<string, string> {
   return Object.fromEntries(Object.entries(localStorage));
 }
 
+function watchOutputText(label: string): null {
+  const output = document.querySelector(`output[aria-label="${label}"]`);
+  if (!(output instanceof HTMLOutputElement)) throw new Error(`no output is labelled ${label}`);
+  const texts: (string | null)[] = [];
+  new MutationObserver(() => texts.push(output.textContent)).observe(output, {
+    characterData: true,
+    childList: true,
+    subtree: true,
+  });
+  Object.assign(window, { storageEventOutputTexts: texts });
+  return null;
+}
+
+function outputTextWrites(): (string | null)[] {
+  const texts = Reflect.get(window, "storageEventOutputTexts") as (string | null)[];
+  return [...texts];
+}
+
 function chosen(screen: Screen, label: string = schemeTexts.chosen) {
   return screen.getByRole("status", label).textContent();
 }
@@ -300,6 +318,62 @@ describe("the colour scheme", { tags: ["ported"] }, () => {
               .poll(() => hydrated.evaluate(writeOrderProbe, ownerAttribute))
               .toEqual([scheme, scheme]);
           }
+        },
+      );
+
+      test(
+        "a scheme set, cleared, or cleared with the whole storage on another page of the same origin reaches this one through the storage event, and a change of another key does not",
+        { tags: ["rule:colour-scheme-manager-gives"] },
+        async ({ hydrated, screen, app }) => {
+          if (app.baseUrl === undefined) throw new Error("the playground target has no baseUrl");
+          await prepareSystem(hydrated, system);
+          const firstTab = hydrated.tabs()[0];
+          if (firstTab === undefined) throw new Error("the hydrated page is not a tab");
+          const secondTab = await hydrated.newTab();
+
+          await hydrated.goto(`${app.baseUrl}/`, { waitUntil: "load" });
+          await hydrated
+            .locator(`html[${hydratedMark}]`)
+            .waitFor({ state: "attached", timeout: hydrationTimeout });
+          await settledOn(hydrated, system);
+
+          await firstTab.activate();
+          await press(screen, schemeButtons[other]);
+          await secondTab.activate();
+          await settledOn(hydrated, other);
+          expect(await chosen(screen)).toBe(other);
+          await hydrated.evaluate(watchOutputText, schemeTexts.chosen);
+
+          await firstTab.activate();
+          await hydrated.evaluate(
+            ([key, value]) => {
+              localStorage.setItem(key, value);
+              return null;
+            },
+            [`${playgroundColorSchemeKey}-of-another-app`, system],
+          );
+          await press(screen, schemeButtons.clear);
+          await secondTab.activate();
+          await settledOn(hydrated, system);
+          expect(await chosen(screen)).toBe(pageColorScheme);
+          expect(
+            await hydrated.evaluate(outputTextWrites),
+            "another key's change shows nothing",
+          ).toEqual([pageColorScheme]);
+
+          await firstTab.activate();
+          await press(screen, schemeButtons[other]);
+          await secondTab.activate();
+          await settledOn(hydrated, other);
+          await firstTab.activate();
+          await hydrated.evaluate(() => {
+            localStorage.clear();
+            return null;
+          });
+          await secondTab.activate();
+          await settledOn(hydrated, system);
+          expect(await chosen(screen)).toBe(pageColorScheme);
+          await secondTab.close();
         },
       );
 

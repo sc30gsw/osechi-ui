@@ -1,23 +1,11 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Locator, Page } from "playwright";
 import postcss from "postcss";
 import { themedFontFamily, themedSpacing } from "#/apps/playground/src/sections/theme-setups.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
 import { isLengthToken, type TokenKind, tokenKind, tokenValues } from "#/scripts/tokens.ts";
 
 const playgroundStylesheet = "apps/playground/src/app.css";
-const sides = ["top", "right", "bottom", "left"];
-const corners = ["top-left", "top-right", "bottom-right", "bottom-left"];
-const lookProperties = [
-  "background-color",
-  "color",
-  ...sides.flatMap((side) => ["width", "style", "color"].map((part) => `border-${side}-${part}`)),
-  ...corners.map((corner) => `border-${corner}-radius`),
-  "height",
-  ...sides.map((side) => `padding-${side}`),
-];
-
 const probedProperty = {
   colour: "color",
   radius: "border-top-left-radius",
@@ -72,35 +60,33 @@ function sentinelValues(tokens: Record<string, string>): Record<string, string> 
   ]);
 }
 
-function computedValues(
-  page: Page,
-  probes: Probe[],
-  rootRule: string | undefined,
-): Promise<Record<string, string>> {
-  return page.evaluate(
-    ({ written, injected }) => {
-      if (injected) {
-        const style = document.createElement("style");
-        style.nonce = document.querySelector<HTMLElement>("[nonce]")?.nonce ?? "";
-        style.textContent = injected;
-        document.head.append(style);
-      }
-      const computed: Record<string, string> = {};
-      for (const [name, property, value] of written) {
-        const probe = document.createElement("div");
-        probe.style.setProperty(property, value);
-        if (probe.style.getPropertyValue(property) === "") {
-          throw new Error(`${name}: "${value}" is not a valid ${property} in this browser.`);
-        }
-        document.body.append(probe);
-        computed[name] = getComputedStyle(probe).getPropertyValue(property);
-        probe.remove();
-      }
-      return computed;
-    },
-    { written: probes, injected: rootRule },
-  );
+type ProbeInput = { written: Probe[]; injected: string };
+
+function computedValues({ written, injected }: ProbeInput): Record<string, string> {
+  if (injected) {
+    const style = document.createElement("style");
+    style.nonce = document.querySelector<HTMLElement>("[nonce]")?.nonce ?? "";
+    style.textContent = injected;
+    document.head.append(style);
+  }
+  const computed: Record<string, string> = {};
+  for (const [name, property, value] of written) {
+    const probe = document.createElement("div");
+    probe.style.setProperty(property, value);
+    if (probe.style.getPropertyValue(property) === "") {
+      throw new Error(`${name}: "${value}" is not a valid ${property} in this browser.`);
+    }
+    document.body.append(probe);
+    computed[name] = getComputedStyle(probe).getPropertyValue(property);
+    probe.remove();
+  }
+  return computed;
 }
+
+export type ProbeReader = (
+  probe: typeof computedValues,
+  input: ProbeInput,
+) => Promise<Record<string, string>>;
 
 function sameValues(values: Record<string, string>): string[] {
   const names = Object.keys(values);
@@ -112,10 +98,12 @@ function sameValues(values: Record<string, string>): string[] {
   );
 }
 
+export type Expected = (name: string) => string;
+
 export async function expectedValues(
-  page: Page,
-  { sentinels = false }: { sentinels?: boolean } = {},
-): Promise<(name: string) => string> {
+  read: ProbeReader,
+  { sentinels = true }: { sentinels?: boolean } = {},
+): Promise<Expected> {
   const tokens = tokenValues();
   const sentinelByName = sentinels ? sentinelValues(tokens) : undefined;
   const probes: Probe[] = [
@@ -138,7 +126,7 @@ export async function expectedValues(
     `:root { ${Object.entries(sentinelByName)
       .map(([name, value]) => `${name}: ${value};`)
       .join(" ")} }`;
-  const values = await computedValues(page, probes, rootRule);
+  const values = await read(computedValues, { written: probes, injected: rootRule ?? "" });
 
   const collisions = sentinels ? sameValues(values) : [];
   if (collisions.length > 0) {
@@ -154,14 +142,4 @@ export async function expectedValues(
     }
     return values[name];
   };
-}
-
-export function lookOf(element: Locator): Promise<Record<string, string>> {
-  return element.evaluate(
-    (node, properties) =>
-      Object.fromEntries(
-        properties.map((property) => [property, getComputedStyle(node).getPropertyValue(property)]),
-      ),
-    lookProperties,
-  );
 }

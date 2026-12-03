@@ -31,7 +31,7 @@ Preconditions:
 - The StyleX consumer builds, which the run's build step does.
 
 - **Default look.** Read the `Default` button. `apps/playground/tests/button.test.ts` drives "a <button> named exactly Default is on the page and has the library's background, text colour and height", and `apps/playground/tests/consumer.test.ts` drives "depends on no StyleX build plugin".
-- **Plain class.** Read the button and the text input that a consumer's class targets. `apps/playground/tests/button.test.ts` drives "a consumer's plain class beats the library default it targets, and nothing else", and `apps/playground/tests/text-input.test.ts` drives "a consumer's plain class beats the library's background, and the height stays the library's".
+- **Plain class.** Read the button and the text input that a consumer's class targets. `apps/playground/tests/button.test.ts` drives "a consumer's plain class beats the library default it targets, and nothing else", and `apps/playground/tests/text-input.e2e.ts` drives "a consumer's plain class beats the library's background, and the height stays the library's".
 - **Class for a part.** Read the button that `classes.root` names. `apps/playground/tests/button.test.ts` drives "a consumer's rule for the class that classes.root names beats the library's style it targets, and nothing else".
 - **Styles on a part.** Open and close `Styled parts`. `apps/playground/tests/disclosure.test.ts` drives "styles on a part beats the library's style and the consumer's class on that part, closed and open".
 - **Unstyled.** Compare `Unstyled` with `Plain button`. `apps/playground/tests/button.test.ts` drives "unstyled leaves a button that looks like a button the library does not style, and keeps the stable class".

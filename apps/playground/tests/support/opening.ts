@@ -1,20 +1,11 @@
 import type { ConsoleMessage, Page } from "playwright";
+import { type ExpectedReport, isExpected } from "../../../../tests/support/console-recorder.ts";
 import { hydratedMark } from "#/src/hydrated-mark.ts";
+import { hydrationTimeout, notReady, pageDidNotBecomeReady } from "#/tests/support/readiness.ts";
 
-export type OpenedUntil = "hydrated" | "stylesheetsLoaded" | "commit" | "load";
-
-export const pageDidNotBecomeReady = "the page did not become ready";
-
-export const hydrationTimeout = 10_000;
-
-export type ExpectedReport = string | RegExp;
+type OpenedUntil = "hydrated" | "stylesheetsLoaded" | "commit" | "load";
 
 type Heard = { problems: string[]; asked: number; expected?: ExpectedReport };
-
-function isExpected(problem: string, expected: ExpectedReport | undefined): boolean {
-  if (expected === undefined) return false;
-  return typeof expected === "string" ? problem === expected : expected.test(problem);
-}
 
 const heardOnEachPage = new Map<Page, Heard>();
 
@@ -67,13 +58,6 @@ function heardFrom(page: Page): { said: string[]; stop: () => void } {
   };
 }
 
-function notReady(timeout: number, said: string[], cause: unknown): Error {
-  return new Error(
-    `${pageDidNotBecomeReady}: its client script has not marked <html> with ${hydratedMark} within ${timeout} ms, so it has not hydrated the page. The page said: ${said.join(" | ") || "nothing"}`,
-    { cause },
-  );
-}
-
 function notArrived(timeout: number, said: string[], cause: unknown): Error {
   return new Error(
     `${pageDidNotBecomeReady}: it hydrated, but its document had not finished arriving within ${timeout} ms, so a part the server streams late could still move the page. The page said: ${said.join(" | ") || "nothing"}`,
@@ -85,7 +69,7 @@ function withWhatThePageSaid(said: string[], cause: unknown): Error {
   return new Error(`${String(cause)} The page said: ${said.join(" | ") || "nothing"}`, { cause });
 }
 
-export type StylesheetSnapshot = {
+type StylesheetSnapshot = {
   href: string;
   outcome: "loaded" | "failed" | "pending" | "not watched";
   rules: number | "no sheet" | "unreadable";

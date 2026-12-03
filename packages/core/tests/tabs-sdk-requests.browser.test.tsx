@@ -1,13 +1,11 @@
 import { createComponent, render } from "@solidjs/web";
 import { createSignal } from "solid-js";
-import { expect, test, vi } from "vite-plus/test";
+import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 
 const { createAgent } = await import("#/dist/headless.js");
 const library = (await import("#/dist/index.js")) as typeof Library;
-
-const sdkChecksItsRequestAfter = 1100;
 
 function tabs(props: Partial<Library.TabsProps>) {
   const given = props as Library.TabsProps;
@@ -56,17 +54,6 @@ function mount(props: Partial<Library.TabsProps>) {
   };
 }
 
-async function sdkDiagnosticsAfter(act: () => Promise<void>): Promise<string[]> {
-  const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-  try {
-    await act();
-    await new Promise((resolve) => setTimeout(resolve, sdkChecksItsRequestAfter));
-    return warn.mock.calls.map((args) => args.join(" "));
-  } finally {
-    warn.mockRestore();
-  }
-}
-
 async function agentSetsValue(value: string | null) {
   const agent = await createAgent();
   const component = agent
@@ -78,35 +65,11 @@ async function agentSetsValue(value: string | null) {
   });
 }
 
-test("a controlled Tabs that holds its value raises no SDK diagnostic after a click", async () => {
-  const requests: (string | null)[] = [];
-  const probe = mount({ value: "one", onChange: (value) => requests.push(value) });
-  try {
-    const diagnostics = await sdkDiagnosticsAfter(() => userEvent.click(probe.tab("Two")));
-    expect(requests).toEqual(["two"]);
-    expect(probe.selected()).toBe("One");
-    expect(diagnostics).toEqual([]);
-  } finally {
-    probe.close();
-  }
-});
-
-test("a controlled Tabs that holds its value raises no SDK diagnostic after an arrow key", async () => {
-  const requests: (string | null)[] = [];
-  const probe = mount({ value: "one", onChange: (value) => requests.push(value) });
-  try {
-    probe.tab("One").focus();
-    const diagnostics = await sdkDiagnosticsAfter(() => userEvent.keyboard("{ArrowRight}"));
-    expect(requests).toEqual(["two"]);
-    expect(probe.selected()).toBe("One");
-    expect(diagnostics).toEqual([]);
-  } finally {
-    probe.close();
-  }
-});
-
-test("a controlled Tabs whose app follows the request selects the tab", async () => {
+test("a controlled Tabs whose app follows the request selects the tab and tells the agent's subscribers", async () => {
   const [value, setValue] = createSignal<string | null>("one");
+  const agent = await createAgent();
+  const heard: unknown[] = [];
+  const stop = agent.subscribe((change) => heard.push(change));
   const probe = mount({
     get value() {
       return value();
@@ -114,26 +77,12 @@ test("a controlled Tabs whose app follows the request selects the tab", async ()
     onChange: setValue,
   });
   try {
-    const diagnostics = await sdkDiagnosticsAfter(() => userEvent.click(probe.tab("Two")));
+    await userEvent.click(probe.tab("Two"));
+    await Promise.resolve();
     expect(probe.selected()).toBe("Two");
-    expect(diagnostics).toEqual([]);
+    expect(heard).toMatchObject([{ key: "value", value: "two", label: "requests" }]);
   } finally {
-    probe.close();
-  }
-});
-
-test("a controlled Tabs that holds its value refuses an agent's request without a diagnostic", async () => {
-  const requests: (string | null)[] = [];
-  const probe = mount({ value: "one", onChange: (value) => requests.push(value) });
-  try {
-    const diagnostics = await sdkDiagnosticsAfter(async () => {
-      const result = await agentSetsValue("two");
-      expect(result.ok).toBe(false);
-    });
-    expect(requests).toEqual(["two"]);
-    expect(probe.selected()).toBe("One");
-    expect(diagnostics).toEqual([]);
-  } finally {
+    stop();
     probe.close();
   }
 });

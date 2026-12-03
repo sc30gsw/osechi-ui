@@ -62,9 +62,8 @@ export function Tabs(rawProps: TabsProps) {
   const behaviour = createBehaviour(tabs, () => ({
     value: value(),
     onValueChange: (selected: string | null, details: { cancel: () => void }) => {
-      if (selected === null && !props.allowTabDeactivation) return details.cancel();
-      if (props.value !== undefined) details.cancel();
-      setValue(selected);
+      if (selected === null && !props.allowTabDeactivation) details.cancel();
+      else setValue(selected);
     },
     orientation: props.orientation,
     activation: activateTabWithKeyboard() ? ("automatic" as const) : ("manual" as const),

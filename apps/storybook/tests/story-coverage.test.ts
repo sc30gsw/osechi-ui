@@ -8,6 +8,7 @@ import { type IndexedStoryFile, indexedStoryFiles } from "#/tests/support/storie
 
 type StoryModule = {
   default?: { component?: unknown; title?: string; args?: Record<string, unknown> };
+  Configurator?: { args?: Record<string, unknown> };
 };
 
 const builtByName: Record<string, unknown> = library;
@@ -50,7 +51,8 @@ test("every story file of a component opens with the story that shows its config
   const components = componentExports();
   const opening = await Promise.all(
     indexed.map(async ({ file, stories }) => {
-      const meta = ((await import(join(repositoryRoot, file))) as StoryModule).default;
+      const module = (await import(join(repositoryRoot, file))) as StoryModule;
+      const meta = module.default;
       const name = components.find((exported) => builtByName[exported] === meta?.component);
       return {
         file,
@@ -58,7 +60,9 @@ test("every story file of a component opens with the story that shows its config
         first: [...stories][0],
         title: meta?.title,
         args: Object.fromEntries(
-          Object.entries(meta?.args ?? {}).filter(([, value]) => isValue(value)),
+          Object.entries({ ...meta?.args, ...module.Configurator?.args }).filter(([, value]) =>
+            isValue(value),
+          ),
         ),
       };
     }),
@@ -77,7 +81,7 @@ test("every story file of a component opens with the story that shows its config
       return sameValue(expected, args)
         ? []
         : [
-            `${file} (${name}): initials in apps/configurator/tests/support/inputs.ts (${JSON.stringify(expected)}) differ from meta.args (${JSON.stringify(args)}).`,
+            `${file} (${name}): initials in apps/configurator/tests/support/inputs.ts (${JSON.stringify(expected)}) differ from the Configurator story's effective args (${JSON.stringify(args)}).`,
           ];
     }),
   ];

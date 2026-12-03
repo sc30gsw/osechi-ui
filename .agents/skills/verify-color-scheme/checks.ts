@@ -79,7 +79,7 @@ export default skillChecks({
       "apps/storybook/src/TabsTab.stories.tsx",
       "apps/storybook/src/TextInput.stories.tsx",
     ],
-            projects: ["stories in the dark scheme*", "stories (chromium)"],
+            projects: ["stories in the dark scheme*"],
           },
           expect: { fail: [{ file: "apps/storybook/src/Button.stories.tsx" }] },
         },

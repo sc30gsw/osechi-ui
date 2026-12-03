@@ -236,7 +236,34 @@ const rows: readonly MigrationRow[] = [
     status: "stays",
     note: "`web()` has no `javaScriptEnabled`",
   },
-  { source: "apps/playground/tests/primitives-hydration.test.ts", status: "todo", note: "" },
+  {
+    source: "apps/playground/tests/primitives-hydration.test.ts",
+    tests: [
+      "after each primitive, the client claims the probe the server sent, with the server's id",
+      "each value its server case reads gives, while the page hydrates, what the server's markup shows",
+      "each BrowserValue then reads the browser's value",
+      "the primitives attached after hydration: a press inside the click-outside region does nothing and one outside counts, and a click on the listening region counts",
+      "while the page hydrates, a browser command called in a component's body or from the first run of an effect created before its primitive does nothing, and called from the first run of an effect created after it acts",
+      "a page that hydrates scrolled past fixedAt calls no headroom callback, and one that hydrates at the top calls onPin and onFix",
+      "a page opened until stylesheetsLoaded has every stylesheet loaded, so a test that reads its layout reads it styled, however late the stylesheet arrives",
+      "opening until stylesheetsLoaded fails at once, saying so, on a page that links no stylesheet",
+      "opening until stylesheetsLoaded fails at once, naming it, when a stylesheet answers with an error",
+      "opening until stylesheetsLoaded fails at once, naming it, when a stylesheet from another origin loads but cannot be read",
+      "opening until stylesheetsLoaded fails at its timeout with what the page said, when a stylesheet never arrives",
+    ],
+    status: "ported",
+    e2e: "apps/playground/tests/primitives-hydration.e2e.ts",
+    e2eTestsPerTarget: 11,
+    note: "The browser-driven hydration and stylesheet cases port. Defect check: the server hydration probe attribute removed, both suites fail",
+  },
+  {
+    source: "apps/playground/tests/primitives-hydration.test.ts",
+    tests: [
+      "the server renders the regions and lines the page shows, and probes the client has not claimed yet",
+    ],
+    status: "stays",
+    note: "notPlaywright",
+  },
   {
     source: "apps/playground/tests/style-nonce.test.ts",
     tests: [

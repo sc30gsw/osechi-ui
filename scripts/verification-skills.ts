@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, globSync, readFileSync } from "node:fs";
 import { basename, join, relative } from "node:path";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
@@ -9,6 +10,17 @@ export const featureMapIndex = "features/README.md";
 export const confirmedCommit = /Last confirmed against commit `([0-9a-f]{7,40})`/;
 export const coveredCodeHeader = "Covered code";
 const diffLine = /Run `git diff ([0-9a-f]{7,40}) -- ([^`]+)`/;
+
+declare const digestBrand: unique symbol;
+export type CoveredDigest = string & { readonly [digestBrand]: true };
+
+export function coveredDigest(
+  paths: readonly string[],
+  objectIdAt: (path: string) => string | undefined,
+): CoveredDigest {
+  const lines = [...paths].sort().map((path) => `${path}\t${objectIdAt(path) ?? "absent"}`);
+  return createHash("sha256").update(lines.join("\n")).digest("hex").slice(0, 12) as CoveredDigest;
+}
 
 export type Confirmation = {
   skill: string;

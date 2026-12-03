@@ -20,6 +20,7 @@ import {
   type Observed,
   type ObservedTest,
 } from "#/scripts/skill-checks.ts";
+import { coveredDigest } from "#/scripts/verification-skills.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { assertProperty } from "#/tests/support/properties.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
@@ -607,5 +608,34 @@ test(
 
     expect(run.status).not.toBe(0);
     expect(`${run.stdout}${run.stderr}`).toContain("--jobs requires a positive integer");
+  },
+);
+
+test(
+  "a covered digest names the same object ids in any order and changes when one object changes",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async (context) => {
+    const path = fc.stringMatching(/^src(\/[a-z][a-z0-9-]*){1,3}$/);
+    const objectId = fc.stringMatching(/^[0-9a-f]{8,40}$/);
+    await assertProperty(
+      context,
+      fc.property(
+        fc.uniqueArray(fc.tuple(path, objectId), { minLength: 1, maxLength: 12 }),
+        (entries) => {
+          const ids = new Map<string, string>(entries);
+          const at = (name: string) => ids.get(name);
+          const paths = entries.map(([name]) => name);
+          const forward = coveredDigest(paths, at);
+          const reversed = coveredDigest([...paths].reverse(), at);
+          expect(reversed).toBe(forward);
+          expect(forward).toMatch(/^[0-9a-f]{12}$/);
+          const [first, id] = entries[0] ?? ["", ""];
+          const changed = new Map<string, string>(entries);
+          changed.set(first, `${id}0`);
+          expect(coveredDigest(paths, (name) => changed.get(name))).not.toBe(forward);
+        },
+      ),
+      { numRuns: 50 },
+    );
   },
 );

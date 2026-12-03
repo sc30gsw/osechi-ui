@@ -1,7 +1,8 @@
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, linkSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import fc from "fast-check";
 import { expect, test } from "vite-plus/test";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
@@ -674,6 +675,49 @@ test(
         await new Promise((resolvePromise) => setTimeout(resolvePromise, 25));
       }
       expect(alive()).toBe(false);
+    });
+  },
+);
+
+test(
+  "runCommand kills a command's process group when interrupted",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    await inTemporaryTree({}, async (root) => {
+      writeFileSync(
+        join(root, "child.sh"),
+        `${process.execPath} -e 'setTimeout(() => undefined, 10000)' &\necho $! > "$1"\nwait\n`,
+      );
+      const pidFile = join(root, "child.pid");
+      const runnerUrl = pathToFileURL(join(repositoryRoot, "scripts/run-skill-checks.ts")).href;
+      const helper = spawn(
+        process.execPath,
+        [
+          "--input-type=module",
+          "--eval",
+          `const { runCommand } = await import(${JSON.stringify(runnerUrl)});\nconst running = runCommand("sh", [process.argv[1], process.argv[2]], process.cwd(), {}, 30000);\nsetTimeout(() => process.kill(process.pid, "SIGINT"), 50);\nawait running;`,
+          join(root, "child.sh"),
+          pidFile,
+        ],
+        { stdio: ["ignore", "ignore", "pipe"] },
+      );
+      const errors: Buffer[] = [];
+      helper.stderr.on("data", (chunk: Buffer) => errors.push(chunk));
+      await new Promise((resolvePromise) => helper.on("close", resolvePromise));
+
+      const pid = Number(readFileSync(pidFile, "utf8"));
+      const alive = () => {
+        try {
+          process.kill(pid, 0);
+          return true;
+        } catch {
+          return false;
+        }
+      };
+      for (let attempt = 0; attempt < 20 && alive(); attempt += 1) {
+        await new Promise((resolvePromise) => setTimeout(resolvePromise, 25));
+      }
+      expect(alive(), Buffer.concat(errors).toString("utf8")).toBe(false);
     });
   },
 );

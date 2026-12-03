@@ -143,6 +143,17 @@ export function runCommand(
         child.kill("SIGKILL");
       }
     };
+    const interruptOn = (signal: NodeJS.Signals) => {
+      const interrupt = () => {
+        killProcessTree();
+        process.kill(process.pid, signal);
+      };
+      process.once(signal, interrupt);
+      return () => {
+        process.removeListener(signal, interrupt);
+      };
+    };
+    const removeInterrupts = (["SIGINT", "SIGTERM", "SIGHUP"] as const).map(interruptOn);
     const chunks: Buffer[] = [];
     const errors: Buffer[] = [];
     const outputLimit = 32 * 1024 * 1024;
@@ -168,6 +179,7 @@ export function runCommand(
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      for (const removeInterrupt of removeInterrupts) removeInterrupt();
       const failure = spawnError ?? outputError;
       const spawnMessage = failure === undefined ? "" : `\n${failure.message}`;
       resolvePromise({

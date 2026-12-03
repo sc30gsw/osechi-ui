@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import fc from "fast-check";
 import { expect, test } from "vite-plus/test";
-import { runSkillChecksInWorktree } from "#/scripts/run-skill-checks.ts";
+import { repositoryTree, runSkillChecksInWorktree } from "#/scripts/run-skill-checks.ts";
 import {
   parseVitestJsonReport,
   skillChecks,
@@ -408,6 +408,12 @@ test(
           expect(git(["worktree", "list", "--porcelain"]).match(/^worktree /gm)).toHaveLength(1);
           expect(digestOf(join(directory, "src/code.ts"))).toBe(originalHash);
           expect(existsSync(join(directory, "src/copied.ts"))).toBe(false);
+
+          const repoTree = repositoryTree(directory);
+          expect(repoTree.read("")).toBeUndefined();
+          expect(repoTree.read("src")).toBeUndefined();
+          expect(repoTree.isVitestTestFile("apps/storybook/src/Tabs.stories.tsx")).toBe(true);
+          expect(repoTree.isVitestTestFile("apps/playground/tests/a.e2e.ts")).toBe(false);
 
           const timedOutResult = runSkillChecksInWorktree({
             repoRoot: directory,

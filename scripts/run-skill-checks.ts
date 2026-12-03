@@ -8,6 +8,7 @@ import {
   readFileSync,
   realpathSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -280,15 +281,17 @@ export function runSkillChecksInWorktree({
   }
 }
 
-function repositoryTree(root: string): CheckTree {
+export function repositoryTree(root: string): CheckTree {
   const tracked = new Set(git(root, ["ls-files"]).split("\n").filter(Boolean));
   return {
     read: (path) => {
       const full = join(root, path);
-      return existsSync(full) ? readFileSync(full, "utf8") : undefined;
+      return statSync(full, { throwIfNoEntry: false })?.isFile()
+        ? readFileSync(full, "utf8")
+        : undefined;
     },
     isTracked: (path) => tracked.has(path),
-    isVitestTestFile: (path) => /\.test\.tsx?$/.test(path),
+    isVitestTestFile: (path) => /\.(?:test|stories)\.tsx?$/.test(path),
   };
 }
 

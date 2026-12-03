@@ -394,6 +394,12 @@ test(
 
     expect(result.status).toBe(0);
     expect(result.stdout).toContain("No affected skills with checks.ts.");
+
+    const empty = spawnSync(process.execPath, ["scripts/run-skill-checks.ts", "--affected", ""], {
+      cwd: repositoryRoot,
+      encoding: "utf8",
+    });
+    expect(empty.status).not.toBe(0);
   },
 );
 

@@ -7,6 +7,7 @@ import {
   libraryEntry,
 } from "#/scripts/component-props.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
+import { palettes, shades } from "#/packages/core/src/color-table.ts";
 import { openSpecProgram } from "#/scripts/component-spec.ts";
 import { openProgram, stringLiteralTypesOf, ts, virtualFile } from "#/scripts/syntax.ts";
 
@@ -64,6 +65,96 @@ test("a prop's control is a select only for a closed union of literals or litera
 });
 
 const sharedPropTypes = join(repositoryRoot, "packages/core/src/parts.ts");
+const librarySource = join(repositoryRoot, "packages/core/src");
+
+const factsProbe = `import type { JSX } from "@solidjs/web";
+import type { ElementProps, PolymorphicProps } from ${JSON.stringify(sharedPropTypes)};
+import type { SolixColor } from ${JSON.stringify(join(librarySource, "colors.ts"))};
+import type { ScaleValue, StyleProp, VariableProp } from ${JSON.stringify(join(librarySource, "style-props.ts"))};
+import { defineVariables } from ${JSON.stringify(join(librarySource, "variables.ts"))};
+
+const probeVariables = defineVariables("Probe", {
+  "probe-height": { kind: "length", scale: "control-height", responsive: false },
+  "probe-radius": { kind: "length", scale: "radius", responsive: false },
+});
+
+type Size = "xs" | "sm" | "md" | "lg" | "xl";
+
+type ProbeProps = ElementProps<
+  "div",
+  { root: object },
+  {
+    tint?: SolixColor;
+    height?: VariableProp<typeof probeVariables, "probe-height", ScaleValue<"spacing">>;
+    radius?: VariableProp<typeof probeVariables, "probe-radius">;
+    gap?: StyleProp<ScaleValue<"spacing">>;
+    look?: Size | (string & {});
+    count?: number;
+    either?: "auto" | number | (string & {});
+    closed?: "start" | "end";
+  }
+>;
+
+function Probe(props: ProbeProps): JSX.Element {
+  return <div>{String(props.closed)}</div>;
+}
+
+function Shaped(props: PolymorphicProps<"div", { root: object }, { tone?: "calm" }>): JSX.Element {
+  return <div>{String(props.tone)}</div>;
+}
+
+export { Probe, Shaped };
+`;
+
+test("a prop keeps every literal of its type, open union or not, says what else it takes, names the token scale its type takes the keys of, by the variable row or the ScaleValue that types it and not by its literals alone, with the keys in the order the tokens declare them, gives the palettes and shades of a prop typed as the library's colour, and is shared when every element or polymorphic component takes it", () => {
+  const { Probe, Shaped } = componentPropsOf(virtualFile(factsProbe, ".tsx"));
+  const facts = Object.fromEntries(
+    Probe.filter(({ shared }) => !shared).map(({ name, literals, open, scale, color }) => [
+      name,
+      {
+        literals: name === "tint" ? literals.length : literals,
+        open,
+        ...(scale === undefined ? {} : { scale }),
+        ...(color === undefined ? {} : { color }),
+      },
+    ]),
+  );
+  const size = ["xs", "sm", "md", "lg", "xl"];
+
+  expect(facts).toEqual({
+    tint: {
+      literals: expect.any(Number),
+      open: "text",
+      color: {
+        palettes: [...palettes],
+        shades: [...shades],
+      },
+    },
+    height: { literals: size, open: "text-or-number", scale: "spacing" },
+    radius: {
+      literals: ["xs", "sm", "md", "lg", "xl", "2xl", "3xl", "4xl"],
+      open: "text-or-number",
+      scale: "radius",
+    },
+    gap: { literals: size, open: "text-or-number", scale: "spacing" },
+    look: { literals: expect.arrayContaining(size), open: "text" },
+    count: { literals: [], open: "number" },
+    either: { literals: ["auto"], open: "text-or-number" },
+    closed: { literals: expect.arrayContaining(["start", "end"]), open: false },
+  });
+  expect(Probe.filter(({ shared }) => shared).map(({ name }) => name)).toEqual(
+    expect.arrayContaining(["classes", "styles", "unstyled", "class", "style", "m", "hiddenFrom"]),
+  );
+  expect(Shaped.filter(({ shared }) => !shared).map(({ name }) => name)).toEqual(["tone"]);
+  expect(Shaped.find(({ name }) => name === "component")?.shared).toBe(true);
+  const gridProps = libraryComponentProps().Grid;
+  for (const name of ["classes", "styles", "unstyled"]) {
+    expect(gridProps.find((prop) => prop.name === name)).toMatchObject({
+      shared: true,
+      declaredBy: "StylesApiProps",
+    });
+  }
+});
 
 const statefulProbe = `import type { JSX } from "@solidjs/web";
 import { type ControlledProps, defaultsOf, type ElementProps, withDefaults } from ${JSON.stringify(sharedPropTypes)};

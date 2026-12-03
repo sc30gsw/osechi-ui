@@ -15,7 +15,7 @@ const dependencyLists = [
 ] as const;
 const catalogVersion = "catalog:";
 const removedByPnpm = "-";
-const neededByStorybook = "react";
+const neededByStorybook = ["react", "react-dom"];
 const fixtures = "tests/fixtures/solid-dependencies";
 
 type Manifest = Partial<Record<(typeof dependencyLists)[number], Record<string, string>>>;
@@ -46,13 +46,13 @@ function manifestAt(path: string): Manifest {
   return JSON.parse(readFileSync(join(repositoryRoot, path), "utf8"));
 }
 
-test(`${workspaceFile} has pnpm remove from any install every package the kit's doctor bans, but react, which Storybook's icons need`, () => {
+test(`${workspaceFile} has pnpm remove from any install every package the kit's doctor bans, but react and react-dom, which Storybook's icons and docs pages need`, () => {
   const { overrides } = pnpmSettings();
   const removed = Object.keys(overrides).filter((name) => overrides[name] === removedByPnpm);
 
   expect(
     Object.keys(BANNED_DEPS).filter(
-      (name) => name !== neededByStorybook && !removed.includes(name),
+      (name) => !neededByStorybook.includes(name) && !removed.includes(name),
     ),
   ).toEqual([]);
 });

@@ -14,6 +14,7 @@ This directory is the maintained source for verifying the Storybook interface th
 - `packages/primitives/src`
 - `scripts/story-controls.ts`
 - `scripts/component-props.ts`
+- `apps/configurator`
 
 Step 3 of `open-pull-request` reads this list.
 
@@ -45,3 +46,4 @@ Each feature file starts with an H1 title and one paragraph that describes what 
 - [Browse stories](./browse-stories.md) covers the sidebar, a story picked in it, the idle callbacks and the console.
 - [Controls](./controls.md) covers a text arg and a select typed or picked in the Controls panel.
 - [Addon panels](./addon-panels.md) covers the Interactions and Accessibility panels for a story.
+- [Configurator and docs pages](./configurator.md) covers the configurator story, its one state with the Controls panel, and each component's docs page.

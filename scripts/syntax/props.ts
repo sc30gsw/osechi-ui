@@ -40,9 +40,22 @@ export type Substitute =
   | { readonly kind: "null" }
   | { readonly kind: "no-op"; readonly noOp: NoOp };
 
+/** What a prop takes beside its literals: free text, a number, both, or nothing. */
+type Open = false | "text" | "number" | "text-or-number";
+
+/** A type alias that a prop's type was instantiated from, with its string literal arguments. */
+type InstantiatedAlias = {
+  readonly name: string;
+  readonly declarations: readonly ts.Node[];
+  readonly literalArguments: readonly string[];
+};
+
 export type ComponentProp = {
   readonly name: string;
   readonly control: Control;
+  readonly literals: readonly Option[];
+  readonly open: Open;
+  readonly aliases: readonly InstantiatedAlias[];
   readonly type: string;
   readonly required: boolean;
   readonly declaredBy: string;
@@ -65,6 +78,7 @@ type Chosen = { readonly control: Control; readonly values?: readonly Option[] }
 
 const whitespace = /\s+/;
 const maxCallbackDepth = 2;
+const maxAliasDepth = 4;
 const literalTypes = TypeFlags.StringLiteral | TypeFlags.NumberLiteral | TypeFlags.BooleanLiteral;
 const absent = TypeFlags.Undefined | TypeFlags.Null | TypeFlags.Void;
 const stringLike = TypeFlags.String | TypeFlags.TemplateLiteral | TypeFlags.StringMapping;
@@ -181,6 +195,39 @@ function oneLine(text: string): string {
   return text.split(whitespace).filter(Boolean).join(" ");
 }
 
+function literalsOf(members: readonly Member[]): Option[] {
+  return [
+    ...new Set(members.flatMap((member) => (member.kind === "literal" ? [member.value] : []))),
+  ];
+}
+
+function openOf(members: readonly Member[]): Open {
+  const text = members.some(({ kind }) => kind === "text" || kind === "suggested");
+  const number = members.some(({ kind }) => kind === "number");
+  if (text && number) return "text-or-number";
+  if (text) return "text";
+  return number ? "number" : false;
+}
+
+function aliasesOf(type: Type, depth = 0): InstantiatedAlias[] {
+  if (depth > maxAliasDepth) return [];
+  const alias = type.getAliasSymbol();
+  const typeArguments = type.getAliasTypeArguments();
+  const own: InstantiatedAlias[] = alias
+    ? [
+        {
+          name: alias.name,
+          declarations: declarationsOfSymbol(alias),
+          literalArguments: typeArguments.flatMap((argument) =>
+            argument.isStringLiteralType() ? [String(argument.value)] : [],
+          ),
+        },
+      ]
+    : [];
+  const inner = [...typeArguments, ...(type.isUnionType() ? (type.getTypes() ?? []) : [])];
+  return [...own, ...inner.flatMap((part) => aliasesOf(part, depth + 1))];
+}
+
 function chosenFor(members: readonly Member[]): Chosen {
   const options = members.flatMap((member) => (member.kind === "literal" ? [member.value] : []));
   const has = (...kinds: Member["kind"][]) => members.some(({ kind }) => kinds.includes(kind));
@@ -266,7 +313,7 @@ export function nodesOfBrandedType<N extends ts.Node>(
   });
 }
 
-function ownerName(declaration: ts.Node): string {
+export function ownerName(declaration: ts.Node): string {
   const owner = findAncestor(
     declaration,
     (node) =>
@@ -296,6 +343,9 @@ function propOf(
   return {
     name: symbol.name,
     control,
+    literals: literalsOf(members),
+    open: openOf(members),
+    aliases: aliasesOf(declared),
     type: program.checker.typeToString(constrained(program, present)),
     required: (symbol.flags & SymbolFlags.Optional) === 0,
     declaredBy: ownerName(declarations[0]),

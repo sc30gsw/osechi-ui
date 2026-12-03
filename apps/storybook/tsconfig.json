@@ -15,6 +15,7 @@
     "story-color-scheme.setup.ts",
     "story-controls.d.ts",
     "story-meta.ts",
+    "configurator-story.tsx",
     "every-value.tsx",
     "story-records.ts",
     "story-records.setup.ts",

@@ -82,8 +82,13 @@ const optionsOfTheProjectWithNodeTypes = ["allowJs", "types"];
 const pnpmSettingsReader = "scripts/pnpm-settings.ts";
 const jobHeader = /^ {2}[\w-]+:$/;
 const jobTimeout = /^ {4}timeout-minutes: \d+$/;
-const storybookInterfaceLibrary = "react";
-const storybookInterfaceLibraryDeclarer = "@storybook/icons";
+const storybookInterfaceLibraries = ["react", "react-dom"];
+const storybookInterfaceLibraryDeclarers = [
+  "@storybook/icons",
+  "@storybook/addon-docs",
+  "@mdx-js/react",
+  "react-dom",
+];
 const storybookDirectory = join(repositoryRoot, dirname(storybookAppManifest));
 const packageManifest = "package.json";
 const dependencyLists = [
@@ -766,37 +771,43 @@ function namedPackages(manifest: Manifest): string[] {
   return [...new Set(dependencyLists.flatMap((list) => Object.keys(manifest[list] ?? {})))];
 }
 
-test(`${storybookInterfaceLibrary} is installed only as a dependency of ${storybookInterfaceLibraryDeclarer}`, () => {
-  const installed = whyInstalled([storybookInterfaceLibrary]);
+test.each(storybookInterfaceLibraries)(
+  `%s is installed only as a dependency of ${storybookInterfaceLibraryDeclarers.join(", ")}, Storybook's icons and its docs pages`,
+  (library) => {
+    const installed = whyInstalled([library]);
 
-  expect(installed.length).toBeGreaterThan(0);
-  expect(
-    installed.flatMap(({ dependents = [] }) =>
-      dependents
-        .filter(({ name }) => name !== storybookInterfaceLibraryDeclarer)
-        .map(({ name }) => name),
-    ),
-  ).toEqual([]);
-});
+    expect(installed.length).toBeGreaterThan(0);
+    expect(
+      installed.flatMap(({ dependents = [] }) =>
+        dependents
+          .filter(({ name }) => !storybookInterfaceLibraryDeclarers.includes(name))
+          .map(({ name }) => name),
+      ),
+    ).toEqual([]);
+  },
+);
 
-test(`only the Storybook app reaches ${storybookInterfaceLibrary} through what it installs`, () => {
-  const storybookApp = packages.find(({ directory }) => directory === storybookDirectory);
-  const reachedBy = new Set(
-    whyInstalled([storybookInterfaceLibrary]).flatMap(({ dependents = [] }) =>
-      workspacePackagesReaching(dependents),
-    ),
-  );
+test.each(storybookInterfaceLibraries)(
+  "only the Storybook app reaches %s through what it installs",
+  (library) => {
+    const storybookApp = packages.find(({ directory }) => directory === storybookDirectory);
+    const reachedBy = new Set(
+      whyInstalled([library]).flatMap(({ dependents = [] }) =>
+        workspacePackagesReaching(dependents),
+      ),
+    );
 
-  expect(storybookApp?.manifest.name).toBeDefined();
-  expect([...reachedBy]).toEqual([storybookApp?.manifest.name]);
-});
+    expect(storybookApp?.manifest.name).toBeDefined();
+    expect([...reachedBy]).toEqual([storybookApp?.manifest.name]);
+  },
+);
 
-test(`no workspace manifest names ${storybookInterfaceLibrary}`, () => {
+test.each(storybookInterfaceLibraries)("no workspace manifest names %s", (library) => {
   expect(
     packages.flatMap(({ path, manifest }) =>
       dependencyLists
-        .filter((list) => manifest[list]?.[storybookInterfaceLibrary] !== undefined)
-        .map((list) => `${path} names ${storybookInterfaceLibrary} in ${list}.`),
+        .filter((list) => manifest[list]?.[library] !== undefined)
+        .map((list) => `${path} names ${library} in ${list}.`),
     ),
   ).toEqual([]);
 });
@@ -811,10 +822,10 @@ test("the resolver finds every package that a workspace package names, from that
   ).toEqual([]);
 });
 
-test(`no workspace package resolves ${storybookInterfaceLibrary}`, () => {
+test.each(storybookInterfaceLibraries)("no workspace package resolves %s", (library) => {
   expect(
     packages
-      .filter(({ directory }) => resolvesFrom(directory, storybookInterfaceLibrary))
-      .map(({ path }) => `${storybookInterfaceLibrary} resolves from the directory of ${path}.`),
+      .filter(({ directory }) => resolvesFrom(directory, library))
+      .map(({ path }) => `${library} resolves from the directory of ${path}.`),
   ).toEqual([]);
 });

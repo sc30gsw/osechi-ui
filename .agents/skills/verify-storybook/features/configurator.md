@@ -1,0 +1,34 @@
+# Configurator and docs pages
+
+A reader opens a component's first story, or its docs page, and changes its props in the configurator beside the preview: the preview, the printed code and the Controls panel follow one state, and the docs page shows the configurator with no other story.
+
+## Sub-features
+
+- `configurator-to-panel` checks the `autoContrast` control in the Controls panel after the reader flips its switch in the canvas of `button--configurator`.
+- `panel-to-configurator` brings `Saved again`, typed into the panel's `children` control, to the configurator's preview, its code and its `children` field.
+- `docs-entries` gives every component a docs page and the shared props' stories none.
+- `docs-configurator` brings the `autoContrast` switch flipped on `button--docs` to the preview's class and the code, and lists no other story there.
+- `docs-axe` leaves axe with no WCAG 2 A or AA violation on `button--docs` in the light and the dark scheme.
+
+## How to get to it (user POV)
+
+- Open a component in the sidebar; its first story is `Configurator`, and the `Docs` entry above it is its docs page.
+- Open `?path=/story/button--configurator` or `?path=/docs/button--docs` directly.
+
+## Driving it with the interface test
+
+Preconditions:
+
+- The Doctor in `../SKILL.md` passes.
+
+- **Canvas to panel and back.** Flip `autoContrast` in the canvas, then type into the panel's `children`. `apps/storybook/tests/storybook-interface.test.ts` drives "a control changed in the configurator's canvas changes the Controls panel, and a control changed in the panel changes the configurator's preview, code and field, one state".
+- **Docs entries.** `apps/storybook/tests/storybook-interface.test.ts` drives "every component of the story index has a docs page, and only the shared props' stories have none".
+- **Docs page.** Flip `autoContrast` on `button--docs`. `apps/storybook/tests/storybook-interface.test.ts` drives "on a component's docs page, which shows its configurator and no other story, a control changed in the configurator changes its preview and its code".
+- **Docs page axe.** `apps/storybook/tests/storybook-interface.test.ts` drives "axe finds no violation of WCAG 2 A or AA on a component's docs page in the %s scheme" for `light` and `dark`.
+
+## Gotchas
+
+- The docs page renders in the preview frame, so the drive reads it through `#storybook-preview-iframe`.
+- The dark scheme is the page's `data-color-scheme`; Storybook's own docs chrome keeps its light theme.
+- WebKit logs an access-control error when a navigation cuts a pending `index.json` fetch, so the drive waits for the network to settle before it moves on.
+- What the configurator prints and how its controls work is `verify-configurator`'s.

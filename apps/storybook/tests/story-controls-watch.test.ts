@@ -28,8 +28,9 @@ export { Probe };
 
 const servedWithin = 20_000;
 const optionsOfTone = /"tone":\{"control":\{"type":"select"\},"options":(\[[^\]]*\])/;
+const literalsOfTone = /const specsOfEachComponent = .*?"name":"tone",.*?"literals":(\[[^\]]*\])/;
 
-test("the served controls follow the library's source outside the server's root: a change to a prop's type under a running server reaches the next load of the controls module, with no restart", async () => {
+test("the served controls and the configurator's specs follow the library's source outside the server's root: a change to a prop's type under a running server reaches the next load of the controls module, with no restart", async () => {
   await inTemporaryTree(
     {
       "app/package.json": JSON.stringify({ name: "watched", type: "module" }),
@@ -45,14 +46,17 @@ test("the served controls follow the library's source outside the server's root:
         plugins: [storyControls(entry)],
         server: { middlewareMode: true, hmr: false },
       });
-      const served = async () =>
-        optionsOfTone.exec(
-          (await server.transformRequest(storyControlsModule, { ssr: true }))?.code ?? "",
-        )?.[1];
+      const served = async () => {
+        const code =
+          (await server.transformRequest(storyControlsModule, { ssr: true }))?.code ?? "";
+        return [optionsOfTone.exec(code)?.[1], literalsOfTone.exec(code)?.[1]];
+      };
       try {
-        expect(await served()).toBe('["calm"]');
+        expect(await served()).toEqual(['["calm"]', '["calm"]']);
         writeFileSync(entry, libraryWith('"calm" | "loud"'));
-        await expect.poll(served, { timeout: servedWithin }).toBe('["calm","loud"]');
+        await expect
+          .poll(served, { timeout: servedWithin })
+          .toEqual(['["calm","loud"]', '["calm","loud"]']);
       } finally {
         await server.close();
       }

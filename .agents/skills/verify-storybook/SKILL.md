@@ -1,6 +1,6 @@
 ---
 name: verify-storybook
-description: Drives the static build of the repository's Storybook, the one CI uploads for people to read, in Chromium, Firefox and WebKit. It drives the sidebar, a story's preview, and the Controls, Interactions and Accessibility panels. Use to prove a change people see in Storybook, and when a change touches a path that `features/README.md` lists.
+description: Drives the static build of the repository's Storybook, the one CI uploads for people to read, in Chromium, Firefox and WebKit. It drives the sidebar, a story's preview, the Controls, Interactions and Accessibility panels, and the configurator story and docs page of a component. Use to prove a change people see in Storybook, and when a change touches a path that `features/README.md` lists.
 ---
 
 # Verify the Storybook interface
@@ -43,6 +43,7 @@ The drive is the interface test, which the repository already holds, so this ski
 - The frame `#storybook-preview-iframe` and its root `#storybook-root`.
 - The tabs named `Controls`, `Interactions` and `Accessibility`.
 - `#control-children` and `#control-variant` on the story `button--default`, and the preview root's `data-variant`.
+- On `button--configurator` and `button--docs`, the configurator's region `Button configurator`, its `Preview` group, its `Code` region and the switch and field named after each prop.
 
 The drive reads values, never pixels. A reader's path that no test drives is a gap in the drive. Fix it as a test commit of its own, as step 3 of `open-pull-request` asks, and then name the new test in the feature file.
 

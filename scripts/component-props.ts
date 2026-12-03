@@ -14,13 +14,16 @@ import {
   findAncestor,
   hasCallSignature,
   isPackageFile,
+  nameOf,
   openProgram,
+  ownerName,
   type Program,
   propsOfComponent,
   rereadFiles,
   staticPropertyName,
   symbolOf,
   ts,
+  unwrapped,
   virtualFile,
 } from "#/scripts/syntax.ts";
 
@@ -33,15 +36,26 @@ export type {
   Substitute,
 } from "#/scripts/syntax.ts";
 
+type ColorFacts = {
+  readonly palettes: readonly string[];
+  readonly shades: readonly string[];
+};
+
+export type LibraryProp = ComponentProp & {
+  readonly shared: boolean;
+  readonly scale?: string;
+  readonly color?: ColorFacts;
+};
+
 export type LibraryComponent = {
   readonly name: string;
   readonly declarations: readonly ts.Node[];
-  readonly props: readonly ComponentProp[];
+  readonly props: readonly LibraryProp[];
   readonly staticParts: readonly string[];
   readonly partDeclarations: readonly ts.Node[];
 };
 
-export type ComponentProps = Readonly<Record<string, readonly ComponentProp[]>>;
+export type ComponentProps = Readonly<Record<string, readonly LibraryProp[]>>;
 
 export type StaticParts = Readonly<Record<string, readonly string[]>>;
 
@@ -49,8 +63,47 @@ type Library = { readonly props: ComponentProps; readonly staticParts: StaticPar
 
 export const libraryEntry = join(repositoryRoot, "packages/core/src/index.ts");
 export const sharedPropTypes = join(repositoryRoot, "packages/core/src/parts.ts");
+const librarySource = dirname(sharedPropTypes);
+const colorDeclarations = {
+  file: join(librarySource, "colors.ts"),
+  alias: "SolixColor",
+  table: join(librarySource, "color-table.ts"),
+  palettes: "palettes",
+  shades: "shades",
+} as const;
+const scaleDeclarations = {
+  file: join(librarySource, "style-prop-table.ts"),
+  alias: "Scale",
+  tokens: join(librarySource, "tokens.stylex.ts"),
+  tokenPrefix: "--solix-",
+  props: join(librarySource, "style-props.ts"),
+  value: "ScaleValue",
+  rowScale: "scale",
+} as const;
+type VariableArguments = {
+  readonly variables: number;
+  readonly row: number;
+  readonly value: number;
+};
+
+const variablePropAliases: Readonly<Record<string, VariableArguments>> = {
+  VariableProp: { variables: 0, row: 1, value: 2 },
+  GridTypeVariableProp: { variables: 1, row: 2, value: 3 },
+};
+const sharedProbes = { element: "SharedByEveryElement", polymorphic: "SharedByEveryPolymorphic" };
 const librarySourcePattern = "**/*.{ts,tsx}";
-const jsxElementSource = "export const jsxElement = <></>;\n";
+const jsxElementSource = `import type { ElementProps, PolymorphicProps } from ${JSON.stringify(sharedPropTypes)};
+
+export const jsxElement = <></>;
+
+export function ${sharedProbes.element}(props: ElementProps<"div", { root: object }>) {
+  return jsxElement;
+}
+
+export function ${sharedProbes.polymorphic}(props: PolymorphicProps<"div", { root: object }>) {
+  return jsxElement;
+}
+`;
 const row = { property: "property", kind: "kind", scale: "scale", aliasOf: "aliasOf" } as const;
 const lengthRow = "length";
 const withDefaultsName = "withDefaults";
@@ -286,18 +339,194 @@ function partDeclarationsOf(program: Program, component: ts.Identifier): ts.Node
   );
 }
 
+function sharedDeclarations(program: Program, elementFile: string): Set<ts.Node> {
+  const probes = sourceFileOf(program, elementFile).statements.flatMap((statement) =>
+    ts.isFunctionDeclaration(statement) &&
+    statement.name !== undefined &&
+    Object.values(sharedProbes).includes(statement.name.text)
+      ? [statement.name]
+      : [],
+  );
+  return new Set(
+    probes.flatMap((probe) =>
+      propsOfComponent(program, probe).flatMap(({ declarations }) => declarations),
+    ),
+  );
+}
+
+function declarationNamed<T extends ts.Node>(
+  program: Program,
+  file: string,
+  name: string,
+  test: (node: ts.Node) => node is T,
+): T | undefined {
+  const source = program.sourceFile(file);
+  return (
+    source && descendants(source).find((node): node is T => test(node) && nameOf(node) === name)
+  );
+}
+
+function stringsOfConstList(program: Program, file: string, name: string): string[] {
+  const declaration = declarationNamed(program, file, name, ts.isVariableDeclaration);
+  const list = declaration?.initializer && unwrapped(declaration.initializer);
+  return list && ts.isArrayLiteralExpression(list)
+    ? list.elements.flatMap((element) => (ts.isStringLiteral(element) ? [element.text] : []))
+    : [];
+}
+
+function scalesOf(program: Program): Map<string, string[]> {
+  const alias = declarationNamed(
+    program,
+    scaleDeclarations.file,
+    scaleDeclarations.alias,
+    ts.isTypeAliasDeclaration,
+  );
+  const names = alias
+    ? descendants(alias.type).flatMap((node) =>
+        ts.isLiteralTypeNode(node) && ts.isStringLiteral(node.literal) ? [node.literal.text] : [],
+      )
+    : [];
+  const source = program.sourceFile(scaleDeclarations.tokens);
+  const tokens = source
+    ? descendants(source).flatMap((node) =>
+        ts.isPropertyAssignment(node) && ts.isStringLiteral(node.name) ? [node.name.text] : [],
+      )
+    : [];
+  return new Map(
+    names.map((scale) => {
+      const prefix = `${scaleDeclarations.tokenPrefix}${scale}-`;
+      const keys = tokens.flatMap((token) =>
+        token.startsWith(prefix) ? [token.slice(prefix.length)] : [],
+      );
+      return [scale, keys];
+    }),
+  );
+}
+
+function isTheColorAlias(program: Program, declaration: ts.Node): boolean {
+  const type = ts.isPropertySignatureDeclaration(declaration) ? declaration.type : undefined;
+  return (
+    type !== undefined &&
+    ts.isTypeReferenceNode(type) &&
+    declarationsOfSymbol(symbolOf(program, type.typeName)).some(
+      (aliased) =>
+        ts.isTypeAliasDeclaration(aliased) &&
+        aliased.name.text === colorDeclarations.alias &&
+        fileOf(aliased) === colorDeclarations.file,
+    )
+  );
+}
+
+type Facts = {
+  readonly shared: ReadonlySet<ts.Node>;
+  readonly scales: ReadonlyMap<string, readonly string[]>;
+  readonly palettes: readonly string[];
+  readonly shades: readonly string[];
+};
+
+function aliasOf(program: Program, type: ts.TypeNode | undefined, file: string) {
+  if (type === undefined || !ts.isTypeReferenceNode(type)) return undefined;
+  const alias = declarationsOfSymbol(symbolOf(program, type.typeName)).find(
+    (declaration) => ts.isTypeAliasDeclaration(declaration) && fileOf(declaration) === file,
+  );
+  return alias && ts.isTypeAliasDeclaration(alias)
+    ? { name: alias.name.text, arguments: type.typeArguments ?? [] }
+    : undefined;
+}
+
+function literalTextOf(type: ts.TypeNode | undefined): string | undefined {
+  return type !== undefined && ts.isLiteralTypeNode(type) && ts.isStringLiteral(type.literal)
+    ? type.literal.text
+    : undefined;
+}
+
+function scaleOfRow(program: Program, variables: ts.TypeNode | undefined, row: string) {
+  if (variables === undefined || !ts.isTypeQueryNode(variables)) return undefined;
+  const declared = declarationsOfSymbol(symbolOf(program, variables.exprName)).find(
+    ts.isVariableDeclaration,
+  );
+  const call = declared?.initializer && unwrapped(declared.initializer);
+  const rows = call && ts.isCallExpression(call) ? call.arguments.at(-1) : undefined;
+  if (rows === undefined || !ts.isObjectLiteralExpression(rows)) return undefined;
+  const found = rows.properties.find((property) => nameOf(property) === row);
+  const fields =
+    found && ts.isPropertyAssignment(found) && ts.isObjectLiteralExpression(found.initializer)
+      ? found.initializer.properties
+      : [];
+  const scale = fields.find((field) => nameOf(field) === scaleDeclarations.rowScale);
+  return scale && ts.isPropertyAssignment(scale) && ts.isStringLiteral(scale.initializer)
+    ? scale.initializer.text
+    : undefined;
+}
+
+function scaleOfVariable(program: Program, declaration: ts.Node): string | undefined {
+  const type = ts.isPropertySignatureDeclaration(declaration) ? declaration.type : undefined;
+  const alias = aliasOf(program, type, scaleDeclarations.props);
+  const places = alias && variablePropAliases[alias.name];
+  if (alias === undefined || places === undefined) return undefined;
+  const variables = alias.arguments[places.variables];
+  const row = alias.arguments[places.row];
+  const value = alias.arguments[places.value];
+  const valueAlias = aliasOf(program, value, scaleDeclarations.props);
+  if (valueAlias?.name === scaleDeclarations.value) return literalTextOf(valueAlias.arguments[0]);
+  const rowName = literalTextOf(row);
+  return rowName === undefined ? undefined : scaleOfRow(program, variables, rowName);
+}
+
+function scaleOfAliases(prop: ComponentProp): string | undefined {
+  return prop.aliases.find(
+    ({ name, declarations, literalArguments }) =>
+      name === scaleDeclarations.value &&
+      literalArguments.length === 1 &&
+      declarations.some((declaration) => fileOf(declaration) === scaleDeclarations.props),
+  )?.literalArguments[0];
+}
+
+function withFacts(program: Program, prop: ComponentProp, facts: Facts): LibraryProp {
+  const sharedDeclaration = prop.declarations.find((declaration) => facts.shared.has(declaration));
+  const shared = sharedDeclaration !== undefined;
+  const sharedOwner = sharedDeclaration === undefined ? "" : ownerName(sharedDeclaration);
+  const declaredBy = sharedOwner.length > 0 ? sharedOwner : prop.declaredBy;
+  if (prop.declarations.some((declaration) => isTheColorAlias(program, declaration))) {
+    const taken = new Set(prop.literals);
+    const palettes = facts.palettes.filter((palette) => taken.has(palette));
+    const shades = facts.shades.filter((shade) =>
+      palettes.some((palette) => taken.has(`${palette}.${shade}`)),
+    );
+    return { ...prop, declaredBy, shared, color: { palettes, shades } };
+  }
+  const scale =
+    scaleOfAliases(prop) ??
+    prop.declarations
+      .map((declaration) => scaleOfVariable(program, declaration))
+      .find((found) => found !== undefined);
+  const keys = scale === undefined ? undefined : facts.scales.get(scale);
+  const taken = new Set(prop.literals);
+  if (scale === undefined || keys === undefined || !keys.every((key) => taken.has(key))) {
+    return { ...prop, declaredBy, shared };
+  }
+  const others = prop.literals.filter((literal) => !keys.includes(String(literal)));
+  return { ...prop, declaredBy, shared, scale, literals: [...keys, ...others] };
+}
+
 export function componentsIn(
   program: Program,
   elementFile: string,
   entry: string = libraryEntry,
 ): LibraryComponent[] {
+  const facts: Facts = {
+    shared: sharedDeclarations(program, elementFile),
+    scales: scalesOf(program),
+    palettes: stringsOfConstList(program, colorDeclarations.table, colorDeclarations.palettes),
+    shades: stringsOfConstList(program, colorDeclarations.table, colorDeclarations.shades),
+  };
   return exportsReturningAJsxElement(program, elementFile, entry).map((name) => ({
     name: name.text,
     declarations: declarationsOfSymbol(symbolOf(program, name)),
     props: propsOfComponent(program, name, {
       describe: rowDescription,
       defaults: defaultsGivenBy(program, name),
-    }),
+    }).map((prop) => withFacts(program, prop, facts)),
     staticParts: staticPartMembers(program, name).map((member) => member.name),
     partDeclarations: partDeclarationsOf(program, name),
   }));

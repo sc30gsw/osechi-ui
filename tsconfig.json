@@ -14,6 +14,7 @@
     "packages/*/fixtures",
     "packages/*/spec",
     "apps/*/tests",
+    "apps/storybook/story-controls.d.ts",
     "packages/*/build-pipeline.mjs"
   ],
   "exclude": ["tests/fixtures"]

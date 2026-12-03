@@ -6,6 +6,7 @@ import {
   type ProbeReader,
 } from "../../../../scripts/expected-values.ts";
 import { opened } from "#/tests/support/opening.ts";
+import { lookProperties } from "#/tests/support/look-properties.ts";
 
 export { computed, inEveryEngine } from "../../../../tests/support/served-app.ts";
 
@@ -16,17 +17,6 @@ export const appDirectory = join(import.meta.dirname, "../..");
 export const scriptModes: [label: string, javaScriptEnabled: boolean][] = [
   ["on", true],
   ["off", false],
-];
-
-const sides = ["top", "right", "bottom", "left"];
-const corners = ["top-left", "top-right", "bottom-right", "bottom-left"];
-const lookProperties = [
-  "background-color",
-  "color",
-  ...sides.flatMap((side) => ["width", "style", "color"].map((part) => `border-${side}-${part}`)),
-  ...corners.map((corner) => `border-${corner}-radius`),
-  "height",
-  ...sides.map((side) => `padding-${side}`),
 ];
 
 export type OpenPage = {

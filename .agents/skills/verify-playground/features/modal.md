@@ -26,9 +26,9 @@ Preconditions:
 
 - The Doctor in `../SKILL.md` passes.
 
-- **Open.** Press `Open modal`. `apps/playground/tests/modal.test.ts` drives "starts closed and opens as a modal over the page when the app asks".
-- **Close each way.** Press Escape, press outside, and press `Close`. `apps/playground/tests/modal.test.ts` drives "tells the app it closed, whichever way the user closed it".
-- **Press inside.** `apps/playground/tests/modal.test.ts` drives "stays open when the user presses inside it".
+- **Open.** Press `Open modal`. `apps/playground/tests/modal.e2e.ts` drives "starts closed and opens as a modal over the page when the app asks".
+- **Close each way.** Press Escape, press outside, and press `Close`. `apps/playground/tests/modal.e2e.ts` drives "tells the app it closed, whichever way the user closed it".
+- **Press inside.** `apps/playground/tests/modal.e2e.ts` drives "stays open when the user presses inside it".
 - **Every sequence.** Run fixed and generated sequences of presses, keys and typing. `apps/playground/tests/modal-protocol.test.ts` drives "for fixed sequences that take every action, and for every generated sequence of user actions, the modal agrees with a model of open and closed", which covers focus and the typed value.
 - **Fallback.** `apps/playground/tests/modal-protocol.test.ts` drives "the fallback alone closes on a press outside, and not on a press inside or a drag that ends outside".
 

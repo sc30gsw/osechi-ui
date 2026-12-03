@@ -48,6 +48,7 @@ export const test = base.extend<{
   reportsToTheConsole: ExpectedReport | undefined;
   hydrated: Browser;
   expected: Expected;
+  expectedLiteral: Expected;
   styleOf: StyleOf;
 }>({
   reportsToTheConsole: async ({ platform: _platform }, use) => {
@@ -68,6 +69,13 @@ export const test = base.extend<{
   ],
   expected: async ({ hydrated }, use) => {
     await use(await expectedValues((probe, input) => hydrated.evaluate(probe, input)));
+  },
+  expectedLiteral: async ({ hydrated }, use) => {
+    await use(
+      await expectedValues((probe, input) => hydrated.evaluate(probe, input), {
+        sentinels: false,
+      }),
+    );
   },
   styleOf: async ({ hydrated, screen }, use) => {
     await use((target, property) =>

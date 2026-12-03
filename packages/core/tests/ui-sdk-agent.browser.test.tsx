@@ -138,6 +138,7 @@ test("data-agent-confirm refuses an unapproved agent step before it changes Soli
     const component = agent
       .snapshot()
       .find((entry) => entry.component === "tabs" && entry.offPage !== true);
+    expect(component).toMatchObject({ confirm: "change the tab" });
     const result = await agent.act({
       steps: [{ ref: component?.ref ?? "", action: "setValue", args: ["two"] }],
     });
@@ -148,6 +149,46 @@ test("data-agent-confirm refuses an unapproved agent step before it changes Soli
     );
     expect(changes).toEqual([]);
     expect(host.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe("One");
+  } finally {
+    dispose();
+    host.remove();
+  }
+});
+
+test("an allow callback can approve a confirmed agent step with its evidence", async () => {
+  const host = document.createElement("div");
+  host.setAttribute("data-agent-confirm", "change the tab");
+  document.body.append(host);
+  const steps: unknown[] = [];
+  const agent = await createAgent({
+    allow: (step) => {
+      steps.push(step);
+      return true;
+    },
+  });
+  const changes: (string | null)[] = [];
+  const dispose = render(() => tabsProbe((value) => changes.push(value)), host);
+  try {
+    const component = agent
+      .snapshot()
+      .find((entry) => entry.component === "tabs" && entry.offPage !== true);
+    const result = await agent.act({
+      steps: [{ ref: component?.ref ?? "", action: "setValue", args: ["two"] }],
+    });
+
+    expect(result.ok).toBe(true);
+    expect(steps).toEqual([
+      {
+        ref: component?.ref,
+        component: "tabs",
+        label: "agent probe",
+        action: "setValue",
+        args: ["two"],
+        confirm: "change the tab",
+      },
+    ]);
+    expect(changes).toEqual(["two"]);
+    expect(host.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe("Two");
   } finally {
     dispose();
     host.remove();

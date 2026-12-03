@@ -65,7 +65,7 @@ No verifier runs on a Solid component or on a browser's policy, so this is not a
 - A theme that changes after the first render. The provider's style follows it, and the browser keeps applying an element whose nonce it accepted once, but no test changes the theme.
 - A page that renders a behaviour component outside every `SolixProvider` before the first one inside it. The SDK caches the page's nonce at its first style, so a later meta comes too late.
 - An adopted style sheet the SDK constructs, which it does only where the meta carries an empty nonce; no policy restricts one.
-- The nonce of nested providers in a browser. The server test renders an inner provider with no `getStyleNonce` inside one that has it. Their primary, which `apps/playground/tests/button.test.ts` holds in the browser, is not a nonce matter.
+- The nonce of nested providers in a browser. The server test renders an inner provider with no `getStyleNonce` inside one that has it. Their primary, which `apps/playground/tests/button.e2e.ts` holds in the browser, is not a nonce matter.
 - A theme style first created in the browser, after a theme or `withCssVariables` changes or on a client-side navigation. It takes what `getStyleNonce` gives in the browser, so a getter that reads only the request gives none there.
 - A `<style>` written through `dynamic`, `<Dynamic>`, `innerHTML` or `insertRule`. The convention test finds only a JSX `<style>`, a created element and a style sheet, and no library source does these.
 - A refusal with scripts off. The listener needs a script, so that row proves the theme by its computed value instead.

@@ -91,7 +91,7 @@ No verifier runs on Solid components, so this is not a proof. The test uses fast
 - Which CSS property a style prop sets, and how the browser ranks a style prop against a component default, a consumer class and a consumer `style`. `packages/core/tests/style-prop-output.test.ts` checks the rules and their layer, and `apps/playground/tests/box.e2e.ts` with `apps/playground/tests/box.test.ts` checks the cascade in each installed engine.
 - The same class name switched on in one place and off in another.
 - A style-prop value that holds a comment opener `/*` or an unclosed quote. It is kept, and `packages/core/README.md` lists what it can do to the declarations after it.
-- How the browser ranks a class from `classes` and a declaration from `styles` against the library's styles. `apps/playground/tests/button.test.ts` and `apps/playground/tests/disclosure.e2e.ts` check one case of each, and `unstyled` on `Button`, in each installed engine, and `apps/playground/tests/box.e2e.ts` with `apps/playground/tests/box.test.ts` checks a style prop on `Button`.
+- How the browser ranks a class from `classes` and a declaration from `styles` against the library's styles. `apps/playground/tests/button.e2e.ts` and `apps/playground/tests/disclosure.e2e.ts` check one case of each, and `unstyled` on `Button`, in each installed engine, and `apps/playground/tests/box.e2e.ts` with `apps/playground/tests/box.test.ts` checks a style prop on `Button`.
 - What the browser does with the markup. The tests in `apps/playground/tests` cover that for the cases in the app.
 - The journey a user takes through it on the served page, which `verify-playground` drives in `.agents/skills/verify-playground/features/consumer-styling.md`.
 

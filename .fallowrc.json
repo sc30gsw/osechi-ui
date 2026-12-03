@@ -32,6 +32,7 @@
     "apps/playground/tests/support/console-check.ts",
     "apps/playground/tests/console-recorder.e2e.ts",
     "apps/playground/tests/box.e2e.ts",
+    "apps/playground/tests/button.e2e.ts",
     "apps/playground/tests/consumer.e2e.ts",
     "apps/playground/tests/disclosure.e2e.ts",
     "apps/playground/tests/font-family.e2e.ts",

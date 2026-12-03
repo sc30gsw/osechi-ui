@@ -36,6 +36,7 @@
     "apps/playground/tests/consumer.e2e.ts",
     "apps/playground/tests/disclosure.e2e.ts",
     "apps/playground/tests/font-family.e2e.ts",
+    "apps/playground/tests/layout.e2e.ts",
     "apps/playground/tests/modal.e2e.ts",
     "apps/playground/tests/targets.e2e.ts",
     "apps/playground/tests/text-input.e2e.ts",

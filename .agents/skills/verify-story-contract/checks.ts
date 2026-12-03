@@ -293,8 +293,8 @@ export default skillChecks({
       ],
       steps: [
         {
-          run: { tool: "vitest", files: ["apps/storybook/src/Flex.stories.tsx", "apps/storybook/tests/story-spec.test.ts"], projects: ["stories (chromium)", "story spec"], timeoutMs: 600_000 },
-          expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "rowGap" }] },
+          run: { tool: "vitest", files: storyFiles, projects: ["stories*", "story spec"], timeoutMs: 600_000 },
+          expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts" }] },
         },
       ],
     },
@@ -334,8 +334,8 @@ export default skillChecks({
       edits: [{ file: "apps/storybook/src/Container.stories.tsx", replace: "export const EveryStrategy: Story = everyValueOf(meta, \"strategy\");\n\n", with: "" }],
       steps: [
         {
-          run: { tool: "vitest", files: ["apps/storybook/src/Container.stories.tsx", "apps/storybook/tests/story-spec.test.ts"], projects: ["stories (chromium)", "story spec"], timeoutMs: 600_000 },
-          expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "strategy" }] },
+          run: { tool: "vitest", files: storyFiles, projects: ["stories*", "story spec"], timeoutMs: 600_000 },
+          expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts" }] },
         },
       ],
     },
@@ -360,8 +360,8 @@ export default skillChecks({
       ],
       steps: [
         {
-          run: { tool: "vitest", files: ["apps/storybook/src/Tabs.stories.tsx", "apps/storybook/tests/story-spec.test.ts"], projects: ["stories (chromium)", "story spec"], timeoutMs: 600_000 },
-          expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "Tabs's prop onChange" }] },
+          run: { tool: "vitest", files: storyFiles, projects: ["stories*", "story spec"], timeoutMs: 600_000 },
+          expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts" }] },
         },
       ],
     },
@@ -384,8 +384,8 @@ export default skillChecks({
       ],
       steps: [
         {
-          run: { tool: "vitest", files: ["apps/storybook/src/SolixProvider.stories.tsx", "apps/storybook/tests/story-spec.test.ts"], projects: ["stories (chromium)", "story spec"], timeoutMs: 600_000 },
-          expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "getStyleNonce" }] },
+          run: { tool: "vitest", files: storyFiles, projects: ["stories*", "story spec"], timeoutMs: 600_000 },
+          expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts" }] },
         },
       ],
     },

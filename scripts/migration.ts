@@ -21,8 +21,30 @@ const scriptsOff =
 const rows: readonly MigrationRow[] = [
   {
     source: "apps/playground/tests/behaviour-seam.test.ts",
-    status: "todo",
-    note: scriptsOff,
+    tests: [
+      "the library's stylesheet alone, with no behaviour component mounted, leaves a hidden element of another library, whose class holds the stable class prefix only inside a word, to the display its style gives, and keeps hidden a part with a class that starts with the stable class prefix, first or after another class, when its style gives it a display",
+      "a hidden element that a style prop gives a display stays hidden, and one hidden until found is left to the browser",
+      "before a script runs the page adds no style but the library's own, which it marks, and after it the page holds no rule, style, class or inert element but what the library, the SDK in its own layer, among them the hidden rule as the build reads it from the SDK, and the app give, and the linked stylesheet orders the SDK's layer before the library's",
+      "after clicks and keys on the tabs, the page still holds no rule, style, class or inert element but what the library, the SDK in its own layer and the app give",
+      "a handler the app gives a tab after the first render, of an event neither the component nor the SDK handles, reaches the tab",
+      "every tab stays the element it was, and an element passed as a section is created once, across a click on another tab, an arrow key, and a handler given to the list after the first render",
+      "tabs rendered in a shadow root keep focus and their arrow keys across a selection that steps over a disabled tab",
+      "typing tab values while the generated list wraps over several rows moves neither the page nor the field",
+      "for generated tab values under a root id, every tab's aria-controls names exactly one element, its panel, and every panel's aria-labelledby names exactly one element, its tab",
+    ],
+    status: "ported",
+    e2e: "apps/playground/tests/behaviour-seam.e2e.ts",
+    e2eTestsPerTarget: 9,
+    note: "The scripts-on behaviour seam cases port. Defect check: the hidden rule removed, both suites fail",
+  },
+  {
+    source: "apps/playground/tests/behaviour-seam.test.ts",
+    tests: [
+      "a hidden element that a style prop gives a display with scripts off stays hidden, and one hidden until found is left to the browser",
+      "before a script runs with scripts off, the page adds no style but the library's own, which it marks, and after it the page holds no rule, style, class or inert element but what the library, the SDK in its own layer, among them the hidden rule as the build reads it from the SDK, and the app give, and the linked stylesheet orders the SDK's layer before the library's",
+    ],
+    status: "stays",
+    note: "`web()` has no `javaScriptEnabled`",
   },
   {
     source: "apps/playground/tests/box.test.ts",
@@ -415,7 +437,7 @@ const gaps = [
   "",
   "## Next",
   "",
-  "apps/playground/tests/behaviour-seam.test.ts.",
+  "apps/playground/tests/color-scheme.test.ts.",
 ];
 
 function cell(text: string): string {

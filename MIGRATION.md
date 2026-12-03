@@ -22,7 +22,8 @@ A ported test leaves the old runner in the same change. The repository allows no
 | apps/playground/tests/button.test.ts | all | todo | - | - | Opens a page with scripts off in some cases, which `web()` cannot; those cases stay |
 | apps/playground/tests/color-scheme.test.ts | all | todo | - | - | Opens a page with scripts off in some cases, which `web()` cannot; those cases stay |
 | apps/playground/tests/console-check.test.ts | all | stays | - | - | It tests the console check of the Vitest runner, which the `hydrated` fixture takes over in e2e, so it goes when the last playground test leaves Vitest |
-| apps/playground/tests/consumer.test.ts | all | todo | - | - | - |
+| apps/playground/tests/consumer.test.ts | "a class and an attribute that change after the first render reach each component's root, and a class that classes names reaches its part"; "a consumer's ref receives the root element of every component"; "a consumer rethemes a subtree by a provider whose theme's primaryColor names another palette, scoped by cssVariablesSelector" | ported | apps/playground/tests/consumer.e2e.ts | 3 | The browser-driven consumer cases port. Defect check: the summary part props removed, both suites fail |
+| apps/playground/tests/consumer.test.ts | "depends on no StyleX build plugin"; "gets server-rendered markup whose parts carry their stable classes, and a closed dialog"; "gets its own stylesheet before the library layer in the bundle" | stays | - | - | Manifest, server-renderer bytes and built-bundle checks run without driving a browser |
 | apps/playground/tests/dev-diagnostics.test.ts | all | todo | - | - | Serves the development build with `vp dev`, so it needs a target of its own |
 | apps/playground/tests/dev-server.test.ts | all | stays | - | - | Vitest runs it without driving Playwright itself, so it stays outside the migration |
 | apps/playground/tests/disclosure.test.ts | "starts closed, opens on a click of its summary and closes on the next click"; "opens on Enter and closes on Space while its summary has focus"; "keeps a closed disclosure inside an open one looking closed"; "styles on a part beats the library's style and the consumer's class on that part, closed and open" | ported | apps/playground/tests/disclosure.e2e.ts | 4 | The scripts-on cases port. Defect check: the open summary background forced to the surface token, both suites fail |
@@ -54,7 +55,7 @@ A ported test leaves the old runner in the same change. The repository allows no
 | apps/storybook/tests/storybook-interface.test.ts | all | todo | - | - | Serves another app, so it needs an e2e config of its own |
 | apps/stylex-consumer/tests/stylex-consumer.test.ts | all | todo | - | - | Serves another app, so it needs an e2e config of its own |
 
-39 rows: 2 ported, 18 stays, 19 todo.
+40 rows: 3 ported, 19 stays, 18 todo.
 
 ## Shared helpers
 
@@ -81,4 +82,4 @@ A ported test leaves the old runner in the same change. The repository allows no
 
 ## Next
 
-apps/playground/tests/consumer.test.ts, whose browser-driven rows use the ported helpers; its manifest and built-library checks stay in Vitest.
+apps/playground/tests/layer-order.test.ts, whose browser-driven rows use the ported helpers.

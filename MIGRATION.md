@@ -22,10 +22,12 @@ A ported test leaves the old runner in the same change. The repository allows no
 | apps/playground/tests/button.test.ts | all | todo | - | - | Opens a page with scripts off in some cases, which `web()` cannot; those cases stay |
 | apps/playground/tests/color-scheme.test.ts | all | todo | - | - | Opens a page with scripts off in some cases, which `web()` cannot; those cases stay |
 | apps/playground/tests/console-check.test.ts | all | stays | - | - | It tests the console check of the Vitest runner, which the `hydrated` fixture takes over in e2e, so it goes when the last playground test leaves Vitest |
-| apps/playground/tests/consumer.test.ts | all | todo | - | - | - |
+| apps/playground/tests/consumer.test.ts | "a class and an attribute that change after the first render reach each component's root, and a class that classes names reaches its part"; "a consumer's ref receives the root element of every component"; "a consumer rethemes a subtree by a provider whose theme's primaryColor names another palette, scoped by cssVariablesSelector" | ported | apps/playground/tests/consumer.e2e.ts | 3 | The browser-driven consumer cases port. Defect check: the summary part props removed, both suites fail |
+| apps/playground/tests/consumer.test.ts | "depends on no StyleX build plugin"; "gets server-rendered markup whose parts carry their stable classes, and a closed dialog"; "gets its own stylesheet before the library layer in the bundle" | stays | - | - | Manifest, server-renderer bytes and built-bundle checks run without driving a browser |
 | apps/playground/tests/dev-diagnostics.test.ts | all | todo | - | - | Serves the development build with `vp dev`, so it needs a target of its own |
 | apps/playground/tests/dev-server.test.ts | all | stays | - | - | Vitest runs it without driving Playwright itself, so it stays outside the migration |
-| apps/playground/tests/disclosure.test.ts | all | todo | - | - | Opens a page with scripts off in some cases, which `web()` cannot; those cases stay. Next: its summary has no role, so a `{ text }` target addresses it, as `apps/playground/tests/targets.e2e.ts` shows |
+| apps/playground/tests/disclosure.test.ts | "starts closed, opens on a click of its summary and closes on the next click"; "opens on Enter and closes on Space while its summary has focus"; "keeps a closed disclosure inside an open one looking closed"; "styles on a part beats the library's style and the consumer's class on that part, closed and open" | ported | apps/playground/tests/disclosure.e2e.ts | 4 | The scripts-on cases port. Defect check: the open summary background forced to the surface token, both suites fail |
+| apps/playground/tests/disclosure.test.ts | "a disclosure opens with scripts turned off"; "scripts off: a part's styles beat the library and the consumer's class, closed and open" | stays | - | - | `web()` has no `javaScriptEnabled` |
 | apps/playground/tests/font-family.test.ts | all | todo | - | - | Opens a page with scripts off in some cases, which `web()` cannot; those cases stay |
 | apps/playground/tests/keyboard-table.test.ts | all | stays | - | - | Vitest runs it without driving Playwright itself, so it stays outside the migration |
 | apps/playground/tests/layer-order.test.ts | all | todo | - | - | - |
@@ -40,6 +42,7 @@ A ported test leaves the old runner in the same change. The repository allows no
 | apps/playground/tests/targets.test.ts | all | stays | - | - | It checks the element numbering that styleOf reads through against Playwright's own locators, so it needs Playwright itself |
 | apps/playground/tests/text-input.test.ts | "has the library's border, height, background and text colour"; "a consumer's plain class beats the library's background, and the height stays the library's"; "shows the error border only after the user has committed an invalid value"; "takes the primary border while it has keyboard focus"; "looks disabled and cannot be typed in when disabled" | ported | apps/playground/tests/text-input.e2e.ts | 7 | The commit test splits into three, one per outcome. Defect check: `:user-invalid` given the border token, both suites fail |
 | apps/playground/tests/text-input.test.ts | "a text input has the library's border with scripts turned off" | stays | - | - | `web()` has no `javaScriptEnabled` |
+| apps/playground/tests/ui-sdk-strict.test.ts | all | todo | - | - | Serves the development build with `vp dev`, so it needs a target of its own |
 | apps/storybook/tests/accessibility-scan.test.ts | all | stays | - | - | Vitest runs it without driving Playwright itself, so it stays outside the migration |
 | apps/storybook/tests/broken-stories.test.ts | all | stays | - | - | Vitest runs it without driving Playwright itself, so it stays outside the migration |
 | apps/storybook/tests/every-value-judge.test.ts | all | stays | - | - | Vitest runs it without driving Playwright itself, so it stays outside the migration |
@@ -52,7 +55,7 @@ A ported test leaves the old runner in the same change. The repository allows no
 | apps/storybook/tests/storybook-interface.test.ts | all | todo | - | - | Serves another app, so it needs an e2e config of its own |
 | apps/stylex-consumer/tests/stylex-consumer.test.ts | all | todo | - | - | Serves another app, so it needs an e2e config of its own |
 
-37 rows: 1 ported, 17 stays, 19 todo.
+40 rows: 3 ported, 19 stays, 18 todo.
 
 ## Shared helpers
 
@@ -62,8 +65,8 @@ A ported test leaves the old runner in the same change. The repository allows no
 | tests/support/served-app.ts `inEveryEngine()` | one target per engine of `enginesToVerify()` in `e2e.config.ts` | every e2e test |
 | apps/playground/tests/support/opening.ts `opened()` until `hydrated` | apps/playground/tests/support/e2e-playground.ts `openedHydrated()`, with apps/playground/tests/support/readiness.ts, which both share | every e2e test |
 | the console listening of opening.ts and console-check.ts | tests/support/console-recorder.ts, an init script whose records the `hydrated` fixture checks after each test, matched against `reportsToTheConsole` as `opened` matches | every e2e test |
-| apps/playground/tests/support/playground.ts `openPage()` and `computed()` | the `expected` and `styleOf` fixtures of e2e-playground.ts, with apps/playground/tests/support/targets.ts | text-input |
-| scripts/expected-values.ts `expectedValues()` | the same function, given each runner's reader | text-input |
+| apps/playground/tests/support/playground.ts `openPage()` and `computed()` | the `expected` and `styleOf` fixtures of e2e-playground.ts, with apps/playground/tests/support/targets.ts | text-input, disclosure |
+| scripts/expected-values.ts `expectedValues()` | the same function, given each runner's reader | text-input, disclosure |
 | tests/support/server-process.ts | not ported: `app.command` of each target takes its place | |
 
 ## Gaps
@@ -79,4 +82,4 @@ A ported test leaves the old runner in the same change. The repository allows no
 
 ## Next
 
-apps/playground/tests/disclosure.test.ts, whose helpers are all ported.
+apps/playground/tests/layer-order.test.ts, whose browser-driven rows use the ported helpers.

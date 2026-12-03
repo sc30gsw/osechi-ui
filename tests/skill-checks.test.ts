@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, linkSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, linkSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import fc from "fast-check";
 import { expect, test } from "vite-plus/test";
@@ -447,6 +447,8 @@ test(
         const seenSeeds: (string | undefined)[] = [];
         const seenBuilt: (string | undefined)[] = [];
         let sawEditedWorktree = false;
+        let sawMutatedDependency = false;
+        let sawRestoredDependency = false;
 
         try {
           const checks = skillChecks({
@@ -458,11 +460,23 @@ test(
                 edits: [
                   { file: "src/code.ts", replace: "value = 1", with: "value = 2" },
                   { file: "src/copied.ts", copy: "fixtures/extra.ts" },
+                  { file: "node_modules/pkg/index.js", replace: "original", with: "mutated" },
                 ],
                 steps: [
                   {
                     run: { tool: "vitest", files: ["tests/a.test.ts"], seed: 42 },
                     expect: { fail: [{ file: "tests/a.test.ts", saying: "seed=42" }] },
+                  },
+                ],
+              },
+              {
+                name: "see no leaked dependency mutation",
+                why: "A break must start from the dependency file as HEAD installed it.",
+                edits: [{ file: "src/code.ts", replace: "value = 1", with: "value = 3" }],
+                steps: [
+                  {
+                    run: { tool: "vitest", files: ["tests/a.test.ts"], seed: 43 },
+                    expect: { fail: [{ file: "tests/a.test.ts", saying: "seed=43" }] },
                   },
                 ],
               },
@@ -478,12 +492,30 @@ test(
               seenSeeds.push(env.SOLIX_PROPERTY_SEED);
               seenBuilt.push(env.SOLIX_PACKAGES_BUILT);
               if (run.tool === "vitest" && run.seed === undefined) {
+                mkdirSync(join(worktree, "node_modules/pkg-real"), { recursive: true });
+                mkdirSync(join(worktree, "node_modules/pkg"), { recursive: true });
+                writeFileSync(join(worktree, "node_modules/pkg-real/index.js"), "original\n");
+                symlinkSync("../pkg-real/index.js", join(worktree, "node_modules/pkg/index.js"));
                 return { exit: 0, output: "", tests: [] };
               }
-              sawEditedWorktree =
-                readFileSync(join(worktree, "src/code.ts"), "utf8").includes("value = 2") &&
-                existsSync(join(worktree, "src/copied.ts"));
-              const failed = env.SOLIX_PROPERTY_SEED === "42";
+              const dependency = readFileSync(
+                join(worktree, "node_modules/pkg-real/index.js"),
+                "utf8",
+              );
+              if (env.SOLIX_PROPERTY_SEED === "42") {
+                sawEditedWorktree =
+                  readFileSync(join(worktree, "src/code.ts"), "utf8").includes("value = 2") &&
+                  existsSync(join(worktree, "src/copied.ts"));
+                sawMutatedDependency = dependency.includes("mutated");
+              }
+              if (env.SOLIX_PROPERTY_SEED === "43") {
+                sawRestoredDependency = dependency === "original\n";
+              }
+              const failed = env.SOLIX_PROPERTY_SEED === "42" || env.SOLIX_PROPERTY_SEED === "43";
+              const message =
+                env.SOLIX_PROPERTY_SEED === "43" && !sawRestoredDependency
+                  ? "mutation remained"
+                  : `seed=${env.SOLIX_PROPERTY_SEED}`;
               return {
                 exit: failed ? 1 : 0,
                 output: "",
@@ -492,7 +524,7 @@ test(
                     file: "tests/a.test.ts",
                     name: "checks value",
                     state: failed ? "failed" : "passed",
-                    messages: failed ? ["seed=42"] : [],
+                    messages: failed ? [message] : [],
                     ms: 5,
                   },
                 ],
@@ -502,8 +534,10 @@ test(
 
           expect(result.ok, result.problems.join("\n")).toBe(true);
           expect(sawEditedWorktree).toBe(true);
-          expect(seenSeeds).toEqual([undefined, "42"]);
-          expect(seenBuilt).toEqual([undefined, undefined]);
+          expect(sawMutatedDependency).toBe(true);
+          expect(sawRestoredDependency).toBe(true);
+          expect(seenSeeds).toEqual([undefined, "42", "43"]);
+          expect(seenBuilt).toEqual([undefined, undefined, undefined]);
 
           expect(git(["status", "--porcelain"]).trim()).toBe("");
           expect(git(["worktree", "list", "--porcelain"]).match(/^worktree /gm)).toHaveLength(1);
@@ -519,7 +553,22 @@ test(
           const timedOutResult = await runSkillChecksInWorktree({
             repoRoot: directory,
             skill: "verify-scratch",
-            checks,
+            checks: skillChecks({
+              run: [],
+              breaks: [
+                {
+                  name: "time out",
+                  why: "A killed run never counts as proof.",
+                  edits: [{ file: "src/code.ts", replace: "value = 1", with: "value = 2" }],
+                  steps: [
+                    {
+                      run: { tool: "vitest", files: ["tests/a.test.ts"] },
+                      expect: { fail: [{ file: "tests/a.test.ts" }] },
+                    },
+                  ],
+                },
+              ],
+            }),
             mode: "breaks",
             execute: () => ({ exit: null, timedOut: true, output: "", tests: [] }),
           });

@@ -43,7 +43,7 @@ A consumer's `onClick` runs after the SDK already selected, or cannot stop it. A
 | `vite.config.ts` | It sets the test include globs, the global setup, the node project's setup files and the Solid plugin. |
 | `@ui-sdk/core`, `@ui-sdk/solid`, `solid-js`, `@solidjs/signals`, `@solidjs/web`, `@solidjs/compiler`, `@solidjs/vite-plugin` and `fast-check` in the catalog in `pnpm-workspace.yaml` | At the versions the catalog pins. |
 
-Last confirmed against commit `10ff695`. Run `git diff 10ff695 -- packages/core/src/headless.ts packages/core/src/parts.ts packages/core/src/style-props.ts packages/core/tests/headless.test.tsx apps/playground/tests/behaviour-seam.test.ts tests/support vite.config.ts pnpm-workspace.yaml apps/playground/tests/support/run-time-writes.ts`. If it shows changes to the covered code, read them against the table before you trust a pass. Move the commit forward only after you have confirmed that the table and the checks still describe the code at the new commit.
+Last confirmed against commit `a219aa43`. Run `git diff a219aa43 -- packages/core/src/headless.ts packages/core/src/parts.ts packages/core/src/style-props.ts packages/core/tests/headless.test.tsx apps/playground/tests/behaviour-seam.test.ts tests/support vite.config.ts pnpm-workspace.yaml apps/playground/tests/support/run-time-writes.ts`. If it shows changes to the covered code, read them against the table before you trust a pass. Move the commit forward only after you have confirmed that the table and the checks still describe the code at the new commit.
 
 ## Run it
 
@@ -67,7 +67,7 @@ No model checker or verifier runs on a Solid component or on the SDK, so this is
 
 ## What a pass does not cover
 
-- Handlers and refs of the generated props in a browser. The stand-in test calls merged handlers with a stand-in event, and the SDK test calls the tab's click handler directly in Node. `behaviour-seam.test.ts` holds one handler given after the first render; `consumer.test.ts` each root's ref.
+- Handlers and refs of the generated props in a browser. The stand-in test calls merged handlers with a stand-in event, and the SDK test calls the tab's click handler directly in Node. `behaviour-seam.test.ts` holds one handler given after the first render; `consumer.e2e.ts` each root's ref.
 - A ref given after the first render. `bindSlot` reads the refs once, when it binds.
 - An SDK slot whose attributes include a style. No tabs slot has one, so the style order is checked against the stand-in only.
 - A part repeated inside one component, such as an option rendered from data. `bind` binds each part of its map once, and no component binds one per item.
@@ -82,6 +82,7 @@ No model checker or verifier runs on a Solid component or on the SDK, so this is
 - **The SDK test fails on `aria-labelledby`.** The SDK no longer labels the panel by the id it was told. A component's own id reaches the SDK only through `bindSlot`'s attributes.
 - **`vp check` fails in `headless.test.tsx` with `Expected: literal boolean`.** The type of `bind` began to take a map it refused, or to refuse one it took. The line names which.
 - **The browser test fails on `its own`.** An `aria-controls` or `aria-labelledby` names no element, or more than one. fast-check prints the tab values; a value with a space or a `%` points at `partId`.
+- **A probe fails because a component is outside its context.** Check which package instance made the context before changing the component: a context imported from source is not the one a built component reads. Probe the built public API, or keep a test-local miniature and its context in the same test harness.
 - To replay one failure, add the printed `seed` and `path` to the parameters passed to `assertProperty`, run again, and remove them afterwards.
 
 ## When the change is intended

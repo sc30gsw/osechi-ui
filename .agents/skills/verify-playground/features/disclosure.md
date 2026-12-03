@@ -21,9 +21,9 @@ Preconditions:
 
 - The Doctor in `../SKILL.md` passes.
 
-- **Click.** Click the summary twice. `apps/playground/tests/disclosure.test.ts` drives "starts closed, opens on a click of its summary and closes on the next click".
-- **Keys.** Focus the summary and press Enter, then Space. `apps/playground/tests/disclosure.test.ts` drives "opens on Enter and closes on Space while its summary has focus".
-- **Nested.** Open the outer disclosure. `apps/playground/tests/disclosure.test.ts` drives "keeps a closed disclosure inside an open one looking closed".
+- **Click.** Click the summary twice. `apps/playground/tests/disclosure.e2e.ts` drives "starts closed, opens on a click of its summary and closes on the next click".
+- **Keys.** Focus the summary and press Enter, then Space. `apps/playground/tests/disclosure.e2e.ts` drives "opens on Enter and closes on Space while its summary has focus".
+- **Nested.** Open the outer disclosure. `apps/playground/tests/disclosure.e2e.ts` drives "keeps a closed disclosure inside an open one looking closed".
 - **Scripts off.** Open the page with JavaScript disabled and click the summary. `apps/playground/tests/disclosure.test.ts` drives "a disclosure opens with scripts turned off".
 
 ## Gotchas

@@ -8,7 +8,7 @@ const kernelFiles = [
 ];
 const protocolFiles = ["apps/playground/tests/tabs-protocol.test.ts", "apps/playground/tests/tabs.test.ts"];
 const replayFiles = ["apps/playground/tests/tabs-protocol.test.ts", "apps/playground/tests/tabs.model.test.ts"];
-const sdkRovingFocus = "node_modules/.pnpm/@ui-sdk+core@0.1.0-beta.23/node_modules/@ui-sdk/core/dist/foundation/focus/roving-focus.js";
+const sdkRovingFocus = "packages/core/node_modules/@ui-sdk/core/dist/foundation/focus/roving-focus.js";
 
 export default skillChecks({
   run: [

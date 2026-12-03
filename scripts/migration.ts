@@ -32,7 +32,28 @@ const rows: readonly MigrationRow[] = [
     status: "stays",
     note: "It tests the console check of the Vitest runner, which the `hydrated` fixture takes over in e2e, so it goes when the last playground test leaves Vitest",
   },
-  { source: "apps/playground/tests/consumer.test.ts", status: "todo", note: "" },
+  {
+    source: "apps/playground/tests/consumer.test.ts",
+    tests: [
+      "a class and an attribute that change after the first render reach each component's root, and a class that classes names reaches its part",
+      "a consumer's ref receives the root element of every component",
+      "a consumer rethemes a subtree by a provider whose theme's primaryColor names another palette, scoped by cssVariablesSelector",
+    ],
+    status: "ported",
+    e2e: "apps/playground/tests/consumer.e2e.ts",
+    e2eTestsPerTarget: 3,
+    note: "The browser-driven consumer cases port. Defect check: the summary part props removed, both suites fail",
+  },
+  {
+    source: "apps/playground/tests/consumer.test.ts",
+    tests: [
+      "depends on no StyleX build plugin",
+      "gets server-rendered markup whose parts carry their stable classes, and a closed dialog",
+      "gets its own stylesheet before the library layer in the bundle",
+    ],
+    status: "stays",
+    note: "Manifest, server-renderer bytes and built-bundle checks run without driving a browser",
+  },
   {
     source: "apps/playground/tests/dev-diagnostics.test.ts",
     status: "todo",
@@ -40,8 +61,25 @@ const rows: readonly MigrationRow[] = [
   },
   {
     source: "apps/playground/tests/disclosure.test.ts",
-    status: "todo",
-    note: `${scriptsOff}. Next: its summary has no role, so a \`{ text }\` target addresses it, as \`apps/playground/tests/targets.e2e.ts\` shows`,
+    tests: [
+      "starts closed, opens on a click of its summary and closes on the next click",
+      "opens on Enter and closes on Space while its summary has focus",
+      "keeps a closed disclosure inside an open one looking closed",
+      "styles on a part beats the library's style and the consumer's class on that part, closed and open",
+    ],
+    status: "ported",
+    e2e: "apps/playground/tests/disclosure.e2e.ts",
+    e2eTestsPerTarget: 4,
+    note: "The scripts-on cases port. Defect check: the open summary background forced to the surface token, both suites fail",
+  },
+  {
+    source: "apps/playground/tests/disclosure.test.ts",
+    tests: [
+      "a disclosure opens with scripts turned off",
+      "scripts off: a part's styles beat the library and the consumer's class, closed and open",
+    ],
+    status: "stays",
+    note: "`web()` has no `javaScriptEnabled`",
   },
   { source: "apps/playground/tests/layer-order.test.ts", status: "todo", note: "" },
   { source: "apps/playground/tests/font-family.test.ts", status: "todo", note: scriptsOff },
@@ -70,6 +108,11 @@ const rows: readonly MigrationRow[] = [
     note: "Replays the state graph of the Tabs models step by step, which has no e2e counterpart yet",
   },
   { source: "apps/playground/tests/tabs.test.ts", status: "todo", note: scriptsOff },
+  {
+    source: "apps/playground/tests/ui-sdk-strict.test.ts",
+    status: "todo",
+    note: "Serves the development build with `vp dev`, so it needs a target of its own",
+  },
   {
     source: "apps/playground/tests/text-input.test.ts",
     tests: [
@@ -203,8 +246,8 @@ const helpers = [
   "| tests/support/served-app.ts `inEveryEngine()` | one target per engine of `enginesToVerify()` in `e2e.config.ts` | every e2e test |",
   "| apps/playground/tests/support/opening.ts `opened()` until `hydrated` | apps/playground/tests/support/e2e-playground.ts `openedHydrated()`, with apps/playground/tests/support/readiness.ts, which both share | every e2e test |",
   "| the console listening of opening.ts and console-check.ts | tests/support/console-recorder.ts, an init script whose records the `hydrated` fixture checks after each test, matched against `reportsToTheConsole` as `opened` matches | every e2e test |",
-  "| apps/playground/tests/support/playground.ts `openPage()` and `computed()` | the `expected` and `styleOf` fixtures of e2e-playground.ts, with apps/playground/tests/support/targets.ts | text-input |",
-  "| scripts/expected-values.ts `expectedValues()` | the same function, given each runner's reader | text-input |",
+  "| apps/playground/tests/support/playground.ts `openPage()` and `computed()` | the `expected` and `styleOf` fixtures of e2e-playground.ts, with apps/playground/tests/support/targets.ts | text-input, disclosure |",
+  "| scripts/expected-values.ts `expectedValues()` | the same function, given each runner's reader | text-input, disclosure |",
   "| tests/support/server-process.ts | not ported: `app.command` of each target takes its place | |",
   "",
 ];
@@ -223,7 +266,7 @@ const gaps = [
   "",
   "## Next",
   "",
-  "apps/playground/tests/disclosure.test.ts, whose helpers are all ported.",
+  "apps/playground/tests/layer-order.test.ts, whose browser-driven rows use the ported helpers.",
 ];
 
 function cell(text: string): string {

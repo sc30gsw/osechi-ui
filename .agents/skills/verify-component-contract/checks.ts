@@ -10,6 +10,11 @@ const componentTests = [
   "packages/core/tests/solix-provider.test.tsx",
   "packages/core/tests/streaming.test.tsx",
   "packages/core/tests/tabs.test.tsx",
+  "packages/core/tests/ui-sdk-agent.browser.test.tsx",
+  "packages/core/tests/ui-sdk-cancel.browser.test.tsx",
+  "packages/core/tests/ui-sdk-indicator.browser.test.tsx",
+  "packages/core/tests/ui-sdk-strict.browser.test.tsx",
+  "packages/core/tests/ui-sdk-strict.test.tsx",
 ];
 
 export default skillChecks({

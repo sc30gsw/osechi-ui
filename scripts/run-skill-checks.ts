@@ -92,8 +92,13 @@ export function replaceFileAtomically(target: string, write: (temporary: string)
   renameSync(temporary, target);
 }
 
+function mutationTarget(worktreeDirectory: string, file: string): string {
+  const target = join(worktreeDirectory, file);
+  return existsSync(target) ? realpathSync(target) : target;
+}
+
 function applyEdit(worktreeDirectory: string, edit: Edit): void {
-  const target = join(worktreeDirectory, edit.file);
+  const target = mutationTarget(worktreeDirectory, edit.file);
   if ("copy" in edit) {
     const source = join(worktreeDirectory, edit.copy);
     replaceFileAtomically(target, (temporary) => copyFileSync(source, temporary));
@@ -289,6 +294,15 @@ async function runQuickChecks(
   return problems;
 }
 
+function restoreEditedFiles(
+  originals: readonly { target: string; text: string | undefined }[],
+): void {
+  for (const { target, text } of [...originals].reverse()) {
+    if (text === undefined) rmSync(target, { force: true });
+    else replaceFileAtomically(target, (temporary) => writeFileSync(temporary, text));
+  }
+}
+
 async function runBreak(
   skill: string,
   entry: Break,
@@ -296,18 +310,29 @@ async function runBreak(
   execute: ExecuteCommand,
 ): Promise<string[]> {
   resetWorktree(worktreeDirectory);
-  for (const edit of entry.edits) {
-    applyEdit(worktreeDirectory, edit);
-  }
-  const problems: string[] = [];
-  for (const [index, step] of entry.steps.entries()) {
-    const env = cleanEnvironment(step.run.tool === "vitest" ? step.run.seed : undefined);
-    const observed = await execute(step.run, worktreeDirectory, env);
-    for (const verdict of verdictOf(step.expect, observed)) {
-      problems.push(`${skill} break "${entry.name}" step ${index + 1}: ${verdict}`);
+  const originals = entry.edits.map((edit) => {
+    const target = mutationTarget(worktreeDirectory, edit.file);
+    return {
+      target,
+      text: existsSync(target) ? readFileSync(target, "utf8") : undefined,
+    };
+  });
+  try {
+    for (const edit of entry.edits) {
+      applyEdit(worktreeDirectory, edit);
     }
+    const problems: string[] = [];
+    for (const [index, step] of entry.steps.entries()) {
+      const env = cleanEnvironment(step.run.tool === "vitest" ? step.run.seed : undefined);
+      const observed = await execute(step.run, worktreeDirectory, env);
+      for (const verdict of verdictOf(step.expect, observed)) {
+        problems.push(`${skill} break "${entry.name}" step ${index + 1}: ${verdict}`);
+      }
+    }
+    return problems;
+  } finally {
+    restoreEditedFiles(originals);
   }
-  return problems;
 }
 
 async function runBreaksInParallel(

@@ -47,7 +47,7 @@ It does if it edits any of these:
 | `vite.config.ts` | It sets the test include globs, the global setup, the node project's setup files, and the Solid plugin. |
 | `solid-js`, `@solidjs/web`, `@solidjs/compiler` and `@solidjs/vite-plugin` in the catalog in `pnpm-workspace.yaml` | At the versions the catalog pins, they decide how a `class` value becomes a class attribute. |
 
-Last confirmed against commit `10ff695`. Run `git diff 10ff695 -- packages/core scripts/dist-specifiers.ts scripts/subpath.ts tests/support scripts/syntax.ts scripts/syntax scripts/browser-engines.mjs tests/rules/library-conventions.test.ts vite.config.ts pnpm-workspace.yaml`. If it shows changes to the covered code, read them against the table before you trust a pass. Move the commit forward only after you have confirmed that the table and the check still describe the code at the new commit.
+Last confirmed against commit `a219aa43`. Run `git diff a219aa43 -- packages/core scripts/dist-specifiers.ts scripts/subpath.ts tests/support scripts/syntax.ts scripts/syntax scripts/browser-engines.mjs tests/rules/library-conventions.test.ts vite.config.ts pnpm-workspace.yaml`. If it shows changes to the covered code, read them against the table before you trust a pass. Move the commit forward only after you have confirmed that the table and the check still describe the code at the new commit.
 
 ## Run it
 
@@ -61,7 +61,7 @@ No verifier runs on Solid components, so this is not a proof. The test uses fast
 
 ## What a pass covers
 
-- `generatedRuns` generated cases per component per run, as `component-contract.test.tsx` sets it, a different set each run.
+- `generatedRuns` generated cases per component per run, as `component-contract.test.tsx` sets it, drawn from the fixed seed in `checks.ts`.
 - Distinct class names per case, as many as `arbitraries.ts` draws. Each is switched on or off, and written as part of a string, as an array item, or as an object key, all inside one nested `class` value.
 - Any subset of `id`, `title`, `aria-label` and `data-state`, plus the component's boolean attribute set to true or false.
 - Every component exported from `index.ts`. A component that is exported and missing from `fixtures` fails the type checker and the first test.
@@ -83,15 +83,15 @@ No verifier runs on Solid components, so this is not a proof. The test uses fast
 ## What a pass does not cover
 
 - A `Modal` that a polymorphic component wraps and gives a display prop. Their type refuses it, and nothing refuses it at run time.
-- A class or attribute that changes after the first render. The check renders once on the server. `apps/playground/tests/consumer.test.ts` drives the `Emphasise` button and the `Follows` disclosure in a browser, including a class that `classes.summary` names on `Follows`. Only those two are driven, and no `styles` or `unstyled` value that changes is driven.
-- Event handlers and any attribute outside the four listed. For a part bound to a behaviour slot, `packages/core/tests/headless.test.tsx` checks the order of handlers, refs and ids, and `.agents/skills/verify-headless-seam` describes it. The attributes a slot adds to a part, such as `role`, `tabindex` and `aria-selected`, are not part of this contract; it checks only that they displace no class, style or consumer attribute. `apps/playground/tests/consumer.test.ts` checks `ref` in a browser, for one instance of each component.
+- A class or attribute that changes after the first render. The check renders once on the server. `apps/playground/tests/consumer.e2e.ts` drives the `Emphasise` button and the `Follows` disclosure in a browser, including a class that `classes.summary` names on `Follows`. Only those two are driven, and no `styles` or `unstyled` value that changes is driven.
+- Event handlers and any attribute outside the four listed. For a part bound to a behaviour slot, `packages/core/tests/headless.test.tsx` checks the order of handlers, refs and ids, and `.agents/skills/verify-headless-seam` describes it. The attributes a slot adds to a part, such as `role`, `tabindex` and `aria-selected`, are not part of this contract; it checks only that they displace no class, style or consumer attribute. `apps/playground/tests/consumer.e2e.ts` checks `ref` in a browser, for one instance of each component.
 - A part that a component renders only for props its fixture does not give.
 - A `classes` or `styles` key that names no part of the component itself, such as `Grid`'s `col`, which `Grid` hands to the root of each `Grid.Col`. `packages/core/tests/layout.test.tsx` checks that one, and its order against the column's own `classes.root` and `styles.root`.
 - How often a browser reads an element-valued prop. The count is taken in a server render; `apps/playground/tests/dev-diagnostics.test.ts` fails on the hydration key miss that a second read causes for the elements the playground passes to `Tabs.Tab`.
 - Which CSS property a style prop sets, and how the browser ranks a style prop against a component default, a consumer class and a consumer `style`. `packages/core/tests/style-prop-output.test.ts` checks the rules and their layer, and `apps/playground/tests/box.test.ts` checks the cascade in each installed engine.
 - The same class name switched on in one place and off in another.
 - A style-prop value that holds a comment opener `/*` or an unclosed quote. It is kept, and `packages/core/README.md` lists what it can do to the declarations after it.
-- How the browser ranks a class from `classes` and a declaration from `styles` against the library's styles. `apps/playground/tests/button.test.ts` and `apps/playground/tests/disclosure.test.ts` check one case of each, and `unstyled` on `Button`, in each installed engine, and `apps/playground/tests/box.test.ts` checks a style prop on `Button`.
+- How the browser ranks a class from `classes` and a declaration from `styles` against the library's styles. `apps/playground/tests/button.test.ts` and `apps/playground/tests/disclosure.e2e.ts` check one case of each, and `unstyled` on `Button`, in each installed engine, and `apps/playground/tests/box.test.ts` checks a style prop on `Button`.
 - What the browser does with the markup. The tests in `apps/playground/tests` cover that for the cases in the app.
 - The journey a user takes through it on the served page, which `verify-playground` drives in `.agents/skills/verify-playground/features/consumer-styling.md`.
 

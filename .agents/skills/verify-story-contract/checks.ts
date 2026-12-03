@@ -170,10 +170,99 @@ export default skillChecks({
       steps: [{ run: { tool: "vitest", files: [judgeFile], seed: 1 }, expect: { fail: [{ file: judgeFile }] } }],
     },
     {
+      name: "alike values outside the shown options are accepted",
+      why: "An alike group may not declare a value the story never shows.",
+      edits: [
+        {
+          file: "apps/storybook/every-value-judge.ts",
+          replace: "      strangers.length > 0\n",
+          with: "      false\n",
+        },
+      ],
+      steps: [
+        {
+          run: { tool: "vitest", files: [judgeFile], seed: 1 },
+          expect: { fail: [{ file: judgeFile }] },
+        },
+      ],
+    },
+    {
       name: "every pseudo-element is always read",
       why: "The judge must read only pseudo-elements the element generates.",
       edits: [{ file: "apps/storybook/every-value-judge.ts", replace: "  ].flatMap(([pseudo, content]) => (notGenerated.has(content) ? [] : [pseudo]));", with: "  ].map(([pseudo]) => pseudo);" }],
       steps: [{ run: { tool: "vitest", files: [judgeFile], seed: 1 }, expect: { fail: [{ file: judgeFile }] } }],
+    },
+    {
+      name: "a breakpoint value story is missing",
+      why: "Every value of a public prop must be shown or explained, including values shown only at a story viewport.",
+      edits: [
+        {
+          file: "apps/storybook/src/CommonProps.stories.tsx",
+          replace: 'export const EveryHiddenFromAt880px: Story = everyBreakpointValueAt(meta, "hiddenFrom", 880);\n\n',
+          with: "",
+        },
+      ],
+      steps: [
+        {
+          run: { tool: "vitest", files: ["apps/storybook/tests/every-value-stories.test.ts"] },
+          expect: {
+            fail: [
+              {
+                file: "apps/storybook/tests/every-value-stories.test.ts",
+                test: "every prop that takes a breakpoint has an everyValueOf story at each width",
+              },
+            ],
+          },
+        },
+      ],
+    },
+    {
+      name: "every pseudo-element is read for every element",
+      why: "The every-value judge must read only pseudo-elements the element generates, not pseudo-elements that cannot carry the value.",
+      edits: [
+        {
+          file: "apps/storybook/every-value.tsx",
+          replace: "    ...generatedPseudoElements(factsOf(element)).flatMap((pseudo) =>\n",
+          with: '    ...["::before", "::after", "::marker", "::placeholder"].flatMap((pseudo) =>\n',
+        },
+      ],
+      steps: [
+        {
+          run: { tool: "vitest", files: ["apps/storybook/tests/broken-stories.test.ts"] },
+          expect: {
+            fail: [
+              {
+                file: "apps/storybook/tests/broken-stories.test.ts",
+                test: "fails LightHiddenOnlyInAnUngeneratedPseudoElement",
+              },
+            ],
+          },
+        },
+      ],
+    },
+    {
+      name: "an alike group explains sameness with the wrong reason",
+      why: "Alike groups must carry the reason the values render alike, so a wrong explanation is not accepted as coverage.",
+      edits: [
+        {
+          file: "apps/storybook/src/Group.stories.tsx",
+          replace: '  alike: keywordGroupsOfAPropertyNotInherited("nowrap"),\n',
+          with: '  alike: keywordGroupsOfAPropertyNotInherited("nowrap").map((group) => ({ ...group, because: { ...group.because, reason: "another because" } })),\n',
+        },
+      ],
+      steps: [
+        {
+          run: { tool: "vitest", files: ["apps/storybook/tests/every-value-stories.test.ts"] },
+          expect: {
+            fail: [
+              {
+                file: "apps/storybook/tests/every-value-stories.test.ts",
+                test: "declares them alike only through one of the two keyword helpers",
+              },
+            ],
+          },
+        },
+      ],
     },
     {
       name: "the configurator is not the first story",

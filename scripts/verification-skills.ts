@@ -28,6 +28,32 @@ export function confirmationOf(skill: string, text: string): Confirmation | unde
     : { skill, commit, diffCommit: diffLine.exec(text)?.[1], paths: diffPathsOf(text) };
 }
 
+const backticked = /`([^`]+)`/g;
+
+function tableColumnMatches(text: string, fallbackFirstColumn: boolean): string[][] {
+  const rows = text.split("\n").map((line) => (line.startsWith("| ") ? line : undefined));
+  return rows.flatMap((row, index) => {
+    if (row === undefined || row.startsWith("| ---")) return [];
+    const header = rows.slice(0, index + 1).findLastIndex((line) => line === undefined) + 1;
+    if (header === index) return [];
+    const cells = (rows[header] ?? "").replace(/^\| | \|$/g, "").split(" | ");
+    const found = cells.indexOf(coveredCodeHeader);
+    if (found === -1 && !fallbackFirstColumn) return [];
+    const column = found === -1 ? 0 : found;
+    return [[...(row.split(" | ")[column] ?? "").matchAll(backticked)].map(([, path]) => path)];
+  });
+}
+
+export function coveredPathsOf(text: string, root = repositoryRoot): string[] {
+  return tableColumnMatches(text, true)
+    .flat()
+    .filter((path) => existsSync(join(root, path)));
+}
+
+export function coveredCellsOf(text: string): string[][] {
+  return tableColumnMatches(text, false);
+}
+
 export function coversPath(listed: string, path: string): boolean {
   return path === listed || path.startsWith(`${listed}/`);
 }

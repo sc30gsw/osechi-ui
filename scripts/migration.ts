@@ -156,7 +156,42 @@ const rows: readonly MigrationRow[] = [
     status: "stays",
     note: "`web()` has no `javaScriptEnabled`",
   },
-  { source: "apps/playground/tests/layout.test.ts", status: "todo", note: scriptsOff },
+  {
+    source: "apps/playground/tests/layout.test.ts",
+    tests: [
+      "a Space keeps the height and width it is given as its minimum, unless mih or miw replaces it",
+      "a Center puts its content in its middle, and an inline Center is an inline flex container that component makes a link",
+    ],
+    status: "ported",
+    e2e: "apps/playground/tests/layout.e2e.ts",
+    e2eTestsPerTarget: 4,
+    note: "The scripts-on Space and Center cases port. Defect check: Center justifyContent removed, both suites fail",
+  },
+  {
+    source: "apps/playground/tests/layout.test.ts",
+    tests: [
+      "a Space with scripts off keeps the height and width it is given as its minimum, unless mih or miw replaces it",
+      "a Center with scripts off puts its content in its middle, and an inline Center is an inline flex container that component makes a link",
+    ],
+    status: "stays",
+    note: "`web()` has no `javaScriptEnabled`",
+  },
+  {
+    source: "apps/playground/tests/layout.test.ts",
+    tests: [
+      "a Stack lays its children out in a column with the md gap, or the gap and alignment it is given",
+      "a Group lays its children out in a wrapping row with the md gap, and with grow gives each an equal share, or lets one take more when preventGrowOverflow is false",
+      "a Flex sets each flexbox property it is given, switches the responsive ones at md, keeps rowGap over gap, and renders the element component names",
+      "a Container centres its content up to its size, takes the whole width when fluid, and with the grid strategy puts its children in a middle column that a breakout child leaves",
+      "a SimpleGrid takes the columns and spacing its breakpoints name, or with container queries the columns its container's width names, and fills a row with columns at least minColWidth wide",
+      "a Grid gives each column the share of its row that span names, at each breakpoint or container width, after an offset and in the order given, with auto and content spans, columns and grow",
+      "past the lg breakpoint, a Space's mih or miw from md still holds over its h or w",
+      "the Grid section is as tall while its last streamed column is still on its way, as the page shows it with scripts off, as once the column has arrived, so nothing below it moves",
+      "a page widened from one pixel below md to md passes the Box's checks and every layout check at md",
+    ],
+    status: "todo",
+    note: scriptsOff,
+  },
   {
     source: "apps/playground/tests/modal-protocol.test.ts",
     status: "todo",

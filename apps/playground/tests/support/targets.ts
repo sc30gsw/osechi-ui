@@ -83,6 +83,27 @@ export async function evaluateThroughTheNumber<Result>(
   }
 }
 
+export async function evaluateThroughTheNumbers<Result>(
+  page: Evaluates,
+  targets: readonly NumberedTarget[],
+  probe: (request: string[]) => Result,
+  values: readonly string[] = [],
+): Promise<Result> {
+  await Promise.all(targets.map((target) => target.waitFor({ state: "attached" })));
+  await page.evaluate(numberEveryElement, nodeNumber);
+  try {
+    const numbers: string[] = [];
+    for (const target of targets) {
+      const number = await target.getAttribute(nodeNumber);
+      if (number === null) throw new Error(`a target carries no ${nodeNumber}.`);
+      numbers.push(number);
+    }
+    return await page.evaluate(probe, [nodeNumber, ...numbers, ...values]);
+  } finally {
+    await page.evaluate(unnumberEveryElement, nodeNumber);
+  }
+}
+
 export function styleThroughTheNumber(
   page: Evaluates,
   target: NumberedTarget,

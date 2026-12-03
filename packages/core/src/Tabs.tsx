@@ -36,7 +36,7 @@ export type TabsProps = ElementProps<
     loop?: boolean;
     /** Selects a tab when the arrow keys, Home or End move focus to it; otherwise Enter or Space selects it. */
     activateTabWithKeyboard?: boolean;
-    /** A press on the selected tab deselects it. */
+    /** A press on the selected tab, or a request for no tab, deselects it. */
     allowTabDeactivation?: boolean;
     keepMounted?: boolean;
   }

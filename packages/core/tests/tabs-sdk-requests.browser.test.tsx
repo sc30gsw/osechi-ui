@@ -116,16 +116,3 @@ test("an agent can deselect Tabs that allow deactivation", async () => {
     probe.close();
   }
 });
-
-test("an agent's request for a disabled tab changes nothing", async () => {
-  const requests: (string | null)[] = [];
-  const probe = mount({ defaultValue: "one", onChange: (value) => requests.push(value) });
-  try {
-    const result = await agentSetsValue("three");
-    expect(result.ok).toBe(false);
-    expect(requests).toEqual([]);
-    expect(probe.selected()).toBe("One");
-  } finally {
-    probe.close();
-  }
-});

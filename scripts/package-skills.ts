@@ -273,6 +273,43 @@ function ensureCleanTarget(root: string, folder: string, name: string): void {
   }
 }
 
+function restoreBackup(backup: string, target: string): void {
+  if (existsSync(backup) && !existsSync(target)) renameSync(backup, target);
+}
+
+function replaceVendoredSkill(
+  root: string,
+  relativeTarget: string,
+  name: string,
+  incoming: string,
+  firstSnapshot: string,
+): void {
+  const target = join(root, relativeTarget);
+  const backup = `${target}.vendored-backup`;
+  if (lstatSync(backup, { throwIfNoEntry: false }) !== undefined) {
+    throw new VendorRefusal(
+      `${relativeTarget}: ${backup.slice(root.length + 1)} already exists. Inspect it, move it away, then run node ${vendorScript} ${name}.`,
+    );
+  }
+  const targetExists = lstatSync(target, { throwIfNoEntry: false }) !== undefined;
+  if (targetExists) {
+    renameSync(target, backup);
+    if (lockHashOf(backup, lockFilesOf(backup)) !== firstSnapshot) {
+      renameSync(backup, target);
+      throw new VendorRefusal(
+        `${relativeTarget}: its files changed while it was being replaced, so the replacement was stopped before any edit was discarded.`,
+      );
+    }
+  }
+  try {
+    renameSync(incoming, target);
+  } catch (error) {
+    if (targetExists) restoreBackup(backup, target);
+    throw error;
+  }
+  if (targetExists) rmSync(backup, { recursive: true, force: true });
+}
+
 export function vendorSkill(root: string, name: string, repository?: string): string {
   const [agentsDirectory, linksDirectory] = skillDirectories;
   const lock = readLock(root);
@@ -290,8 +327,6 @@ export function vendorSkill(root: string, name: string, repository?: string): st
   const firstSnapshot = targetExists ? lockHashOf(target, lockFilesOf(target)) : "";
   const scratch = mkdtempSync(join(tmpdir(), "vendor-skill-"));
   const incoming = `${target}.vendoring`;
-  const backup = `${target}.vendored-backup`;
-  let backupMoved = false;
   try {
     git([
       "clone",
@@ -305,41 +340,7 @@ export function vendorSkill(root: string, name: string, repository?: string): st
     rmSync(incoming, { recursive: true, force: true });
     cpSync(join(scratch, folder), incoming, { recursive: true });
     ensureCleanTarget(root, relativeTarget, name);
-    if (lstatSync(backup, { throwIfNoEntry: false }) !== undefined) {
-      throw new VendorRefusal(
-        `${relativeTarget}: ${backup.slice(root.length + 1)} already exists. Inspect it, move it away, then run node ${vendorScript} ${name}.`,
-      );
-    }
-    if (targetExists) {
-      const secondSnapshot = lockHashOf(target, lockFilesOf(target));
-      if (secondSnapshot !== firstSnapshot) {
-        throw new VendorRefusal(
-          `${relativeTarget}: its files changed while the upstream skill was being fetched, so replacing it could discard an edit. Move, commit or discard that change, then run node ${vendorScript} ${name}.`,
-        );
-      }
-      renameSync(target, backup);
-      backupMoved = true;
-      if (lockHashOf(backup, lockFilesOf(backup)) !== firstSnapshot) {
-        renameSync(backup, target);
-        backupMoved = false;
-        throw new VendorRefusal(
-          `${relativeTarget}: its files changed while it was being replaced, so the replacement was stopped before any edit was discarded.`,
-        );
-      }
-    }
-    try {
-      renameSync(incoming, target);
-    } catch (error) {
-      if (backupMoved && existsSync(backup) && !existsSync(target)) {
-        renameSync(backup, target);
-        backupMoved = false;
-      }
-      throw error;
-    }
-    if (backupMoved) {
-      rmSync(backup, { recursive: true, force: true });
-      backupMoved = false;
-    }
+    replaceVendoredSkill(root, relativeTarget, name, incoming, firstSnapshot);
   } finally {
     rmSync(scratch, { recursive: true, force: true });
     rmSync(incoming, { recursive: true, force: true });

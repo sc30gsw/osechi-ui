@@ -503,7 +503,7 @@ export function receiptOfSkillRun(
 }
 
 export function affectedSkills(root: string, ref: string): string[] {
-  const changed = git(root, ["diff", "--name-only", `${ref}..HEAD`])
+  const changed = git(root, ["diff", "--name-only", `${ref}...HEAD`])
     .split("\n")
     .filter(Boolean);
   const skillsRoot = join(root, ".agents/skills");

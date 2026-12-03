@@ -726,6 +726,41 @@ test(
 );
 
 test(
+  "affected skill selection ignores a covered change only the base made",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    await inTemporaryTree(
+      {
+        ".agents/skills/verify-x/SKILL.md": `# Verify x
+
+| Covered code | What it assumes |
+| --- | --- |
+| \`src\` | It holds. |
+`,
+        ".agents/skills/verify-x/checks.ts": "export default { run: [], breaks: [] };\n",
+        "src/index.ts": "export const x = 1;\n",
+      },
+      (root) => {
+        const git = (...args: string[]) => gitInScratchRepository(root, args).trim();
+        const commit = (message: string) => {
+          git("add", "--all");
+          git("commit", "--quiet", `--message=${message}`);
+        };
+        git("init", "--quiet", "--initial-branch=main");
+        commit("add the skill");
+        git("switch", "--quiet", "--create", "topic");
+        git("switch", "--quiet", "main");
+        writeFileSync(join(root, "src/index.ts"), "export const x = 2;\n");
+        commit("change covered code only on the base");
+        git("switch", "--quiet", "topic");
+
+        expect(affectedSkills(root, "main")).toEqual([]);
+      },
+    );
+  },
+);
+
+test(
   "affected skill selection follows covered globs, including a deleted match",
   { tags: ["rule:skill-checks-data-runner"] },
   async () => {

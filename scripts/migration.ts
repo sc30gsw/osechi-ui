@@ -32,7 +32,28 @@ const rows: readonly MigrationRow[] = [
     status: "stays",
     note: "It tests the console check of the Vitest runner, which the `hydrated` fixture takes over in e2e, so it goes when the last playground test leaves Vitest",
   },
-  { source: "apps/playground/tests/consumer.test.ts", status: "todo", note: "" },
+  {
+    source: "apps/playground/tests/consumer.test.ts",
+    tests: [
+      "a class and an attribute that change after the first render reach each component's root, and a class that classes names reaches its part",
+      "a consumer's ref receives the root element of every component",
+      "a consumer rethemes a subtree by a provider whose theme's primaryColor names another palette, scoped by cssVariablesSelector",
+    ],
+    status: "ported",
+    e2e: "apps/playground/tests/consumer.e2e.ts",
+    e2eTestsPerTarget: 3,
+    note: "The browser-driven consumer cases port. Defect check: the summary part props removed, both suites fail",
+  },
+  {
+    source: "apps/playground/tests/consumer.test.ts",
+    tests: [
+      "depends on no StyleX build plugin",
+      "gets server-rendered markup whose parts carry their stable classes, and a closed dialog",
+      "gets its own stylesheet before the library layer in the bundle",
+    ],
+    status: "stays",
+    note: "Manifest, server-renderer bytes and built-bundle checks run without driving a browser",
+  },
   {
     source: "apps/playground/tests/dev-diagnostics.test.ts",
     status: "todo",
@@ -245,7 +266,7 @@ const gaps = [
   "",
   "## Next",
   "",
-  "apps/playground/tests/consumer.test.ts, whose browser-driven rows use the ported helpers; its manifest and built-library checks stay in Vitest.",
+  "apps/playground/tests/layer-order.test.ts, whose browser-driven rows use the ported helpers.",
 ];
 
 function cell(text: string): string {

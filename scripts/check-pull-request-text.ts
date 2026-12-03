@@ -76,6 +76,7 @@ function checkSkillsAt(commit: string): string[] {
 
 function digestOfSkill(commit: string, tree: TreeRead, skill: string) {
   const path = `${sharedSkills}/${skill}/SKILL.md`;
+  if (!tree.objectIds.has(path)) return coveredDigest([], () => undefined);
   const text = git(["show", `${commit}:${path}`]);
   const paths = coveredPathsForDigest(text, tree.directory, skill);
   return coveredDigest(paths, (covered) => tree.objectIds.get(covered));

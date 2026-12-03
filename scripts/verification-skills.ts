@@ -1,31 +1,57 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, globSync, readFileSync } from "node:fs";
-import { basename, join, relative } from "node:path";
+import { createHash } from "node:crypto";
+import { existsSync, globSync, readFileSync, statSync } from "node:fs";
+import { basename, join, matchesGlob, relative } from "node:path";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 
 export const verificationSkillPrefix = "verify-";
 export const formalSkillPrefix = `${verificationSkillPrefix}formal-`;
 export const featureMapIndex = "features/README.md";
-export const confirmedCommit = /Last confirmed against commit `([0-9a-f]{7,40})`/;
 export const coveredCodeHeader = "Covered code";
-const diffLine = /Run `git diff ([0-9a-f]{7,40}) -- ([^`]+)`/;
 
-export type Confirmation = {
-  skill: string;
-  commit: string;
-  diffCommit: string | undefined;
-  paths: readonly string[];
-};
+declare const digestBrand: unique symbol;
+export type CoveredDigest = string & { readonly [digestBrand]: true };
 
-export function diffPathsOf(text: string): string[] {
-  return diffLine.exec(text)?.[2]?.split(" ") ?? [];
+const globCharacter = /[*?[\]{}]/;
+
+function pathEntry(entry: string, root: string): boolean {
+  return (
+    entry.includes("/") ||
+    entry.includes(".") ||
+    globCharacter.test(entry) ||
+    existsSync(join(root, entry))
+  );
 }
 
-export function confirmationOf(skill: string, text: string): Confirmation | undefined {
-  const commit = confirmedCommit.exec(text)?.[1];
-  return commit === undefined
-    ? undefined
-    : { skill, commit, diffCommit: diffLine.exec(text)?.[1], paths: diffPathsOf(text) };
+export function coveredEntriesOf(text: string, root: string, skill: string): string[] {
+  return [
+    ...new Set([
+      ...coveredCellsOf(text).flatMap((cell) =>
+        cell.flatMap((entry, index) => (index === 0 || pathEntry(entry, root) ? [entry] : [])),
+      ),
+      `.agents/skills/${skill}/checks.ts`,
+    ]),
+  ];
+}
+
+export function coveredPathsForDigest(text: string, root: string, skill: string): string[] {
+  return [
+    ...new Set(
+      coveredEntriesOf(text, root, skill).flatMap((entry) =>
+        globCharacter.test(entry)
+          ? globSync(entry, { cwd: root }).filter((file) => statSync(join(root, file)).isFile())
+          : [entry],
+      ),
+    ),
+  ];
+}
+
+export function coveredDigest(
+  paths: readonly string[],
+  objectIdAt: (path: string) => string | undefined,
+): CoveredDigest {
+  const lines = [...paths].sort().map((path) => `${path}\t${objectIdAt(path) ?? "absent"}`);
+  return createHash("sha256").update(lines.join("\n")).digest("hex").slice(0, 12) as CoveredDigest;
 }
 
 const backticked = /`([^`]+)`/g;
@@ -44,17 +70,12 @@ function tableColumnMatches(text: string, fallbackFirstColumn: boolean): string[
   });
 }
 
-export function coveredPathsOf(text: string, root = repositoryRoot): string[] {
-  return tableColumnMatches(text, true)
-    .flat()
-    .filter((path) => existsSync(join(root, path)));
-}
-
 export function coveredCellsOf(text: string): string[][] {
   return tableColumnMatches(text, false);
 }
 
 export function coversPath(listed: string, path: string): boolean {
+  if (globCharacter.test(listed)) return matchesGlob(path, listed);
   return path === listed || path.startsWith(`${listed}/`);
 }
 

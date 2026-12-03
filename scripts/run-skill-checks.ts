@@ -27,10 +27,12 @@ import {
   type Run,
   type SkillChecks,
 } from "#/scripts/skill-checks.ts";
+import { receiptLine } from "#/scripts/pull-request-text.ts";
 import {
-  coveredPathsOf,
+  coveredDigest,
+  coveredEntriesOf,
+  coveredPathsForDigest,
   coversPath,
-  diffPathsOf,
   verificationSkillKind,
 } from "#/scripts/verification-skills.ts";
 
@@ -454,8 +456,54 @@ export function repositoryTree(root: string): CheckTree {
   };
 }
 
-function affectedSkills(root: string, ref: string): string[] {
-  const changed = git(root, ["diff", "--name-only", `${ref}..HEAD`])
+function objectIdAtHead(root: string, path: string): string | undefined {
+  const run = spawnSync("git", ["rev-parse", "--verify", "--quiet", `HEAD:${path}`], {
+    cwd: root,
+    env: cleanEnvironment(),
+    encoding: "utf8",
+  });
+  return run.status === 0 ? run.stdout.trim() : undefined;
+}
+
+export function coveredDigestForSkill(root: string, skill: string) {
+  const text = git(root, ["show", `HEAD:${join(".agents/skills", skill, "SKILL.md")}`]);
+  const paths = coveredPathsForDigest(text, root, skill);
+  return {
+    paths,
+    digest: coveredDigest(paths, (path) => objectIdAtHead(root, path)),
+  };
+}
+
+function hasDirtyPath(root: string, paths: readonly string[]): boolean {
+  const run = spawnSync("git", ["status", "--porcelain", "-z", "--", ...paths], {
+    cwd: root,
+    env: cleanEnvironment(),
+    encoding: "utf8",
+  });
+  if (run.status !== 0) {
+    throw new Error(`git status failed in ${root}: ${run.stderr || run.stdout}`);
+  }
+  return run.stdout.length > 0;
+}
+
+export function receiptOfSkillRun(
+  root: string,
+  skill: string,
+  mode: RunMode,
+  ok: boolean,
+): { receipt?: string; problem?: string } {
+  if (!ok || mode === "run") return {};
+  const coverage = coveredDigestForSkill(root, skill);
+  if (hasDirtyPath(root, coverage.paths)) {
+    return {
+      problem: `${skill}: a covered path is dirty, so no receipt names HEAD's covered tree.`,
+    };
+  }
+  return { receipt: `${skill} ${coverage.digest}` };
+}
+
+export function affectedSkills(root: string, ref: string): string[] {
+  const changed = git(root, ["diff", "--name-only", `${ref}...HEAD`])
     .split("\n")
     .filter(Boolean);
   const skillsRoot = join(root, ".agents/skills");
@@ -467,7 +515,7 @@ function affectedSkills(root: string, ref: string): string[] {
       const skillFile = join(directory, "SKILL.md");
       if (!existsSync(skillFile) || !existsSync(join(directory, "checks.ts"))) return false;
       const text = readFileSync(skillFile, "utf8");
-      const covered = [...new Set([...diffPathsOf(text), ...coveredPathsOf(text, root)])];
+      const covered = coveredEntriesOf(text, root, name);
       return changed.some((file) => covered.some((path) => coversPath(path, file)));
     })
     .sort();
@@ -522,20 +570,20 @@ async function runSingleSkill(
   mode: RunMode,
   tree: CheckTree,
   jobs: number,
-): Promise<boolean> {
+): Promise<{ ok: boolean; receipt?: string }> {
   const modulePath = join(repositoryRoot, ".agents/skills", skill, "checks.ts");
   const loaded: unknown = await import(pathToFileURL(modulePath).href);
   const checks: unknown =
     typeof loaded === "object" && loaded !== null ? Reflect.get(loaded, "default") : undefined;
   if (checks === undefined) {
     console.error(`${skill}: ${modulePath} has no default export.`);
-    return false;
+    return { ok: false };
   }
   const validated = validateChecks(skill, checks as SkillChecks, tree);
   if (validated.problems.length > 0) {
     console.error(`${skill}: invalid checks.ts:`);
     for (const problem of validated.problems) console.error(`  - ${problem}`);
-    return false;
+    return { ok: false };
   }
   const result = await runSkillChecksInWorktree({
     repoRoot: repositoryRoot,
@@ -546,7 +594,12 @@ async function runSingleSkill(
   });
   console.log(`${skill}: ${result.ok ? "PASS" : "FAIL"} (worktree install ${result.installMs}ms)`);
   for (const problem of result.problems) console.error(`  - ${problem}`);
-  return result.ok;
+  const receipt = receiptOfSkillRun(repositoryRoot, skill, mode, result.ok);
+  if (receipt.problem !== undefined) console.error(receipt.problem);
+  return {
+    ok: result.ok && receipt.problem === undefined,
+    ...(receipt.receipt === undefined ? {} : { receipt: receipt.receipt }),
+  };
 }
 
 async function main(): Promise<void> {
@@ -565,8 +618,14 @@ async function main(): Promise<void> {
   }
   const tree = repositoryTree(repositoryRoot);
   let failed = false;
+  const receipts: string[] = [];
   for (const skill of selected) {
-    if (!(await runSingleSkill(skill, parsed.mode, tree, parsed.jobs))) failed = true;
+    const result = await runSingleSkill(skill, parsed.mode, tree, parsed.jobs);
+    if (!result.ok) failed = true;
+    if (result.receipt !== undefined) receipts.push(result.receipt);
+  }
+  if (!failed && receipts.length === selected.length) {
+    console.log(`${receiptLine}${receipts.join(", ")}`);
   }
   if (failed) process.exit(1);
 }

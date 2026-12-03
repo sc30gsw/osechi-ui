@@ -1,14 +1,15 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { tmpdir } from "node:os";
 import { sharedSkills } from "#/scripts/agent-kit.ts";
 import { changedLinesOf, commitsBetween, git, gitRun, pathsIn } from "#/scripts/git.ts";
-import { type Confirmation, confirmationOf } from "#/scripts/verification-skills.ts";
+import { coveredDigest, coveredPathsForDigest } from "#/scripts/verification-skills.ts";
 import {
   type PullRequestChanges,
   type PullRequestText,
+  type SkillCoverage,
   problemsOf,
 } from "#/scripts/pull-request-text.ts";
 
@@ -40,10 +41,60 @@ function readFile(file: string, baseBranch: string): Reading {
   };
 }
 
-function confirmationsAt(head: string): Confirmation[] {
-  return pathsIn(git(["ls-tree", "-r", "--name-only", "-z", head, "--", sharedSkills]))
-    .filter((path) => path.endsWith("/SKILL.md"))
-    .flatMap((path) => confirmationOf(path, git(["show", `${head}:${path}`])) ?? []);
+type TreeRead = { directory: string; objectIds: Map<string, string> };
+
+function readTree(commit: string): TreeRead {
+  const temporary = mkdtempSync(join(tmpdir(), "covered-tree-"));
+  const archive = join(temporary, "tree.tar.gz");
+  const directory = join(temporary, "tree");
+  mkdirSync(directory);
+  git(["archive", "--format=tar.gz", `--output=${archive}`, commit]);
+  const extracted = spawnSync("tar", ["-xzf", archive, "-C", directory], { encoding: "utf8" });
+  if (extracted.status !== 0) {
+    rmSync(temporary, { recursive: true, force: true });
+    throw new Error(`git archive of ${commit} cannot be extracted: ${extracted.stderr}`);
+  }
+  const objectIds = new Map(
+    pathsIn(git(["ls-tree", "-r", "-t", "-z", commit])).flatMap((entry) => {
+      const match = /^[0-7]+ \w+ ([0-9a-f]{40})\t(.+)$/.exec(entry);
+      return match === null ? [] : [[match[2] ?? "", match[1] ?? ""] as const];
+    }),
+  );
+  return { directory, objectIds };
+}
+
+function checkSkillsAt(commit: string): string[] {
+  return pathsIn(git(["ls-tree", "-r", "--name-only", "-z", commit, "--", sharedSkills]))
+    .flatMap((path) => {
+      const parts = path.split("/");
+      return parts.length === 4 && parts[3] === "checks.ts" && parts[2]?.startsWith("verify-")
+        ? [parts[2]]
+        : [];
+    })
+    .sort();
+}
+
+function digestOfSkill(commit: string, tree: TreeRead, skill: string) {
+  const path = `${sharedSkills}/${skill}/SKILL.md`;
+  if (!tree.objectIds.has(path)) return coveredDigest([], () => undefined);
+  const text = git(["show", `${commit}:${path}`]);
+  const paths = coveredPathsForDigest(text, tree.directory, skill);
+  return coveredDigest(paths, (covered) => tree.objectIds.get(covered));
+}
+
+function coverageOfSkills(base: string, head: string): SkillCoverage[] {
+  const baseTree = readTree(base);
+  const headTree = readTree(head);
+  try {
+    return checkSkillsAt(head).map((skill) => ({
+      skill,
+      base: digestOfSkill(base, baseTree, skill),
+      head: digestOfSkill(head, headTree, skill),
+    }));
+  } finally {
+    rmSync(join(baseTree.directory, ".."), { recursive: true, force: true });
+    rmSync(join(headTree.directory, ".."), { recursive: true, force: true });
+  }
 }
 
 type ChangesReading = { changes: PullRequestChanges } | { cannotRead: string };
@@ -66,12 +117,20 @@ function changesOf({ baseBranch, head }: PullRequest): ChangesReading {
   }
   const diff = gitRun(["diff", "--name-only", "--no-renames", "-z", `${base}...${head}`]);
   if (diff.status !== 0) return cannotRead(`git cannot compare ${remote} with ${head}`);
+  const mergeBase = gitRun(["merge-base", base, head]);
+  if (mergeBase.status !== 0 || mergeBase.stdout.trim() === "") {
+    return cannotRead(`git cannot find the merge-base of ${remote} and ${head}`);
+  }
   const commits = commitsBetween(base, head).map((commit) => ({
     ...commit,
     linesOf: (file: string) => changedLinesOf(commit.sha, file),
   }));
   return {
-    changes: { files: pathsIn(diff.stdout), commits, confirmations: confirmationsAt(head) },
+    changes: {
+      files: pathsIn(diff.stdout),
+      commits,
+      coverage: coverageOfSkills(mergeBase.stdout.trim(), head),
+    },
   };
 }
 

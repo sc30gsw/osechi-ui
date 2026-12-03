@@ -3,7 +3,6 @@ import { join, relative } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { parseMarkdown } from "#/scripts/markdown.ts";
 import {
-  confirmedCommit,
   coveredCodeHeader,
   featureMapIndex,
   formalSkillPrefix,
@@ -28,6 +27,7 @@ const featureSections = [
 ];
 const preconditions = "Preconditions:";
 const featureLink = /\]\(\.\/([^)/]+\.md)\)/g;
+const recordedCommit = /Last confirmed against commit `[0-9a-f]{7,40}`/;
 
 function headingsOf(text: string): string[] {
   return parseMarkdown(text)
@@ -82,9 +82,9 @@ function documentProblems({ where, text }: SkillFiles, path: string): string[] {
     .split("\n")
     .some((line) => line.startsWith("|") && line.includes(coveredCodeHeader));
   return [
-    ...(confirmedCommit.test(text(path))
+    ...(recordedCommit.test(text(path))
       ? [
-          `${where(path)}: an app skill records no commit it was last confirmed against. The feature map is kept by maintain-verification-skill.`,
+          `${where(path)}: This repository records a check run as the receipt that \`run-skill-checks\` prints into the pull request. Drop the line.`,
         ]
       : []),
     ...(hasTable
@@ -197,7 +197,7 @@ test.each([
   [
     "records a commit",
     { "SKILL.md": `${appSkill["SKILL.md"]}\nLast confirmed against commit \`0123abc\`.\n` },
-    "records no commit",
+    "the receipt that `run-skill-checks` prints",
   ],
   [
     "has a covered-code table",
@@ -215,6 +215,18 @@ test.each([
     });
   },
 );
+
+test("no verify-* skill records a confirmation commit", () => {
+  expect(
+    readdirSync(skillsDirectory)
+      .filter((name) => name.startsWith(verificationSkillPrefix))
+      .flatMap((name) =>
+        skillDocuments(join(skillsDirectory, name)).flatMap(({ path, text }) =>
+          recordedCommit.test(text) ? [path] : [],
+        ),
+      ),
+  ).toEqual([]);
+});
 
 test("the app-skill rule passes an app skill with its six sections and a feature map that indexes each feature, and every app skill of the repository has that shape", async () => {
   await inTemporaryTree(appSkill, (root) => {

@@ -1,13 +1,15 @@
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, linkSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import fc from "fast-check";
 import { expect, test } from "vite-plus/test";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 import {
   replaceFileAtomically,
+  affectedSkills,
+  receiptOfSkillRun,
   repositoryTree,
   runCommand,
   runSkillChecksInWorktree,
@@ -22,6 +24,7 @@ import {
   type Observed,
   type ObservedTest,
 } from "#/scripts/skill-checks.ts";
+import { coveredDigest } from "#/scripts/verification-skills.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { assertProperty } from "#/tests/support/properties.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
@@ -723,6 +726,78 @@ test(
 );
 
 test(
+  "affected skill selection ignores a covered change only the base made",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    await inTemporaryTree(
+      {
+        ".agents/skills/verify-x/SKILL.md": `# Verify x
+
+| Covered code | What it assumes |
+| --- | --- |
+| \`src\` | It holds. |
+`,
+        ".agents/skills/verify-x/checks.ts": "export default { run: [], breaks: [] };\n",
+        "src/index.ts": "export const x = 1;\n",
+      },
+      (root) => {
+        const git = (...args: string[]) => gitInScratchRepository(root, args).trim();
+        const commit = (message: string) => {
+          git("add", "--all");
+          git("commit", "--quiet", `--message=${message}`);
+        };
+        git("init", "--quiet", "--initial-branch=main");
+        commit("add the skill");
+        git("switch", "--quiet", "--create", "topic");
+        git("switch", "--quiet", "main");
+        writeFileSync(join(root, "src/index.ts"), "export const x = 2;\n");
+        commit("change covered code only on the base");
+        git("switch", "--quiet", "topic");
+
+        expect(affectedSkills(root, "main")).toEqual([]);
+      },
+    );
+  },
+);
+
+test(
+  "affected skill selection follows covered globs, including a deleted match",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    await inTemporaryTree(
+      {
+        ".agents/skills/verify-formal-tabs/SKILL.md": `# Verify formal tabs
+
+| Covered code | What it assumes |
+| --- | --- |
+| \`packages/core/src/Tabs*.tsx\` | It holds. |
+`,
+        ".agents/skills/verify-formal-tabs/checks.ts": "export default { run: [], breaks: [] };\n",
+        "packages/core/src/Tabs.tsx": "export const tabs = 1;\n",
+      },
+      (root) => {
+        const git = (...args: string[]) => gitInScratchRepository(root, args).trim();
+        const commit = (message: string) => {
+          git("add", "--all");
+          git("commit", "--quiet", `--message=${message}`);
+        };
+        git("init", "--quiet", "--initial-branch=main");
+        commit("add the skill");
+        git("switch", "--quiet", "--create", "topic");
+
+        writeFileSync(join(root, "packages/core/src/Tabs.tsx"), "export const tabs = 2;\n");
+        commit("change a globbed component");
+        expect(affectedSkills(root, "main")).toEqual(["verify-formal-tabs"]);
+
+        git("rm", "--quiet", "packages/core/src/Tabs.tsx");
+        commit("delete a globbed component");
+        expect(affectedSkills(root, "main")).toEqual(["verify-formal-tabs"]);
+      },
+    );
+  },
+);
+
+test(
   "the runner refuses a jobs count that is not a positive integer",
   { tags: ["rule:skill-checks-data-runner"] },
   () => {
@@ -733,5 +808,90 @@ test(
 
     expect(run.status).not.toBe(0);
     expect(`${run.stdout}${run.stderr}`).toContain("--jobs requires a positive integer");
+  },
+);
+
+test(
+  "a covered digest names the same object ids in any order and changes when one object changes",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async (context) => {
+    const path = fc.stringMatching(/^src(\/[a-z][a-z0-9-]*){1,3}$/);
+    const objectId = fc.stringMatching(/^[0-9a-f]{8,40}$/);
+    await assertProperty(
+      context,
+      fc.property(
+        fc.uniqueArray(fc.tuple(path, objectId), { minLength: 1, maxLength: 12 }),
+        (entries) => {
+          const ids = new Map<string, string>(entries);
+          const at = (name: string) => ids.get(name);
+          const paths = entries.map(([name]) => name);
+          const forward = coveredDigest(paths, at);
+          const reversed = coveredDigest([...paths].reverse(), at);
+          expect(reversed).toBe(forward);
+          expect(forward).toMatch(/^[0-9a-f]{12}$/);
+          const [first, id] = entries[0] ?? ["", ""];
+          const changed = new Map<string, string>(entries);
+          changed.set(first, `${id}0`);
+          expect(coveredDigest(paths, (name) => changed.get(name))).not.toBe(forward);
+        },
+      ),
+      { numRuns: 50 },
+    );
+  },
+);
+
+test(
+  "a successful break run receipts HEAD's covered tree, including checks.ts, and refuses a dirty covered path",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    await inTemporaryTree(
+      {
+        ".agents/skills/verify-x/SKILL.md": `# Verify x
+
+| Covered code | What it assumes |
+| --- | --- |
+| \`src\` | It holds. |
+
+Last confirmed against commit \`0000000\`. Run \`git diff 0000000 -- src\`. Move it forward.
+`,
+        ".agents/skills/verify-x/checks.ts": "export default { run: [], breaks: [] };\n",
+        "src/a.ts": "export const a = 1;\n",
+      },
+      (root) => {
+        const git = (...args: string[]) => gitInScratchRepository(root, args).trim();
+        const commit = (message: string) => {
+          git("add", "--all");
+          git("commit", "--quiet", `--message=${message}`);
+        };
+        git("init", "--quiet", "--initial-branch=main");
+        commit("add the skill");
+
+        const first = receiptOfSkillRun(root, "verify-x", "all", true);
+        expect(first.problem).toBeUndefined();
+        expect(first.receipt).toMatch(/^verify-x [0-9a-f]{12}$/);
+        expect(receiptOfSkillRun(root, "verify-x", "run", true).receipt).toBeUndefined();
+        expect(receiptOfSkillRun(root, "verify-x", "all", false).receipt).toBeUndefined();
+
+        writeFileSync(
+          join(root, ".agents/skills/verify-x/checks.ts"),
+          "export default { run: [], breaks: [] } as const;\n",
+        );
+        commit("change only the checks");
+        const second = receiptOfSkillRun(root, "verify-x", "all", true);
+        expect(second.receipt).toMatch(/^verify-x [0-9a-f]{12}$/);
+        expect(second.receipt).not.toBe(first.receipt);
+
+        writeFileSync(join(root, "src/a.ts"), "export const a = 2;\n");
+        commit("change a covered file");
+        expect(receiptOfSkillRun(root, "verify-x", "all", true).receipt).not.toBe(second.receipt);
+
+        mkdirSync(dirname(join(root, "src/dirty.ts")), { recursive: true });
+        writeFileSync(join(root, "src/dirty.ts"), "export const dirty = true;\n");
+        expect(receiptOfSkillRun(root, "verify-x", "all", true).receipt).toBeUndefined();
+        expect(receiptOfSkillRun(root, "verify-x", "all", true).problem).toContain(
+          "covered path is dirty",
+        );
+      },
+    );
   },
 );

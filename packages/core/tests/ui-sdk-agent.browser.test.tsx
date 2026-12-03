@@ -1,0 +1,112 @@
+import { createComponent, render } from "@solidjs/web";
+import { createSignal } from "solid-js";
+import { expect, test } from "vite-plus/test";
+import type * as Library from "#/src/index.ts";
+
+const { createAgent } = await import("#/dist/headless.js");
+const library = (await import("#/dist/index.js")) as typeof Library;
+
+function tabsProbe(onChange: (value: string | null) => void, controlled?: () => string | null) {
+  const props: Library.TabsProps = {
+    onChange,
+    get children() {
+      return [
+        createComponent(library.Tabs.List, {
+          "aria-label": "agent probe",
+          get children() {
+            return [
+              createComponent(library.Tabs.Tab, { value: "one", children: "One" }),
+              createComponent(library.Tabs.Tab, { value: "two", children: "Two" }),
+              createComponent(library.Tabs.Tab, { value: "three", children: "Three" }),
+            ];
+          },
+        }),
+        createComponent(library.Tabs.Panel, { value: "one", children: "One panel" }),
+        createComponent(library.Tabs.Panel, { value: "two", children: "Two panel" }),
+        createComponent(library.Tabs.Panel, { value: "three", children: "Three panel" }),
+      ];
+    },
+  };
+  if (controlled === undefined) props.defaultValue = "one";
+  else Object.defineProperty(props, "value", { enumerable: true, get: controlled });
+  return createComponent(library.Tabs, props);
+}
+
+function mount(agentBeforeRender: boolean) {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const changes: (string | null)[] = [];
+  const agent = agentBeforeRender ? createAgent() : undefined;
+  const dispose = render(() => tabsProbe((value) => changes.push(value)), host);
+  return {
+    host,
+    changes,
+    agent: agent ?? createAgent(),
+    close: () => {
+      dispose();
+      host.remove();
+    },
+  };
+}
+
+for (const agentBeforeRender of [true, false]) {
+  test(`an agent ${agentBeforeRender ? "created before" : "created after"} render sees and operates Solix Tabs`, async () => {
+    const probe = mount(agentBeforeRender);
+    try {
+      const component = probe.agent.snapshot().find((entry) => entry.component === "tabs");
+      expect(component).toMatchObject({ value: "one", actions: ["setValue"] });
+      expect(component?.items).toEqual([
+        { value: "one", label: "One" },
+        { value: "two", label: "Two" },
+        { value: "three", label: "Three" },
+      ]);
+
+      const result = await probe.agent.act({
+        steps: [{ ref: component?.ref ?? "", action: "setValue", args: ["three"] }],
+      });
+
+      expect(result.error).toBeUndefined();
+      expect(result.ok).toBe(true);
+      expect(probe.changes).toEqual(["three"]);
+      expect(probe.host.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe(
+        "Three",
+      );
+      expect(probe.host.textContent).toContain("Three panel");
+      expect(result.steps[0]?.changes).toEqual([
+        { component: "tabs", label: "agent probe", key: "value", value: "three" },
+      ]);
+    } finally {
+      probe.close();
+    }
+  });
+}
+
+test("an agent operates a controlled Solix Tabs through its onChange contract", async () => {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const agent = createAgent();
+  const changes: (string | null)[] = [];
+  const [value, setValue] = createSignal<string | null>("one");
+  const dispose = render(
+    () =>
+      tabsProbe((next) => {
+        changes.push(next);
+        setValue(next);
+      }, value),
+    host,
+  );
+  try {
+    const component = agent.snapshot().find((entry) => entry.component === "tabs");
+    const result = await agent.act({
+      steps: [{ ref: component?.ref ?? "", action: "setValue", args: ["two"] }],
+    });
+
+    expect(result.ok).toBe(true);
+    expect(changes).toEqual(["two"]);
+    expect(value()).toBe("two");
+    expect(host.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe("Two");
+  } finally {
+    dispose();
+    host.remove();
+  }
+});

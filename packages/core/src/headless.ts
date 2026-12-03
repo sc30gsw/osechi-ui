@@ -13,6 +13,7 @@ import { rootPart } from "#/src/parts.ts";
 import { PageNonceContext } from "#/src/run-time-style.ts";
 import { withConsumerStyle } from "#/src/style-props.ts";
 
+export { createAgent } from "@ui-sdk/core/agent";
 export { tabs } from "@ui-sdk/core/tabs";
 
 export type AnyProps = Readonly<Record<string, unknown>>;

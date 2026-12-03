@@ -214,17 +214,6 @@ const rows: readonly MigrationRow[] = [
     note: "`web()` has no `javaScriptEnabled`",
   },
   {
-    source: "apps/playground/tests/modal-protocol.test.ts",
-    tests: [
-      "for fixed sequences that take every action, and for every generated sequence of user actions, the modal agrees with a model of open and closed",
-      "the fallback alone closes on a press outside, and not on a press inside or a drag that ends outside",
-    ],
-    status: "ported",
-    e2e: "apps/playground/tests/modal-protocol.e2e.ts",
-    e2eTestsPerTarget: 2,
-    note: "Generated sequences with fast-check port. Defect check: the dialog closedby behaviour removed, both suites fail",
-  },
-  {
     source: "apps/playground/tests/modal.test.ts",
     tests: [
       "starts closed and opens as a modal over the page when the app asks",

@@ -191,46 +191,47 @@ describe("the colour scheme", { tags: ["ported"] }, () => {
         expect(await chosen(screen, schemeTexts.computed)).toBe(other);
       });
 
-      test("a provider given forceColorScheme and getRootElement writes the forced scheme on its own element, its controls neither change, store nor clear a scheme, and it leaves <html> to the page's provider", async ({
-        hydrated,
-        screen,
-      }) => {
-        await prepareSystem(hydrated, system, other);
-        await settledOn(hydrated, other);
-        const forced = screen.getByRole("region", forcedSection);
-        const input = forced.getByRole("textbox", schemeTexts.forcedInput);
-        const forcedAttribute = () =>
-          hydrated.evaluate(forcedAttributeProbe, [forcedSection, ownerAttribute]);
+      test(
+        "a provider given forceColorScheme and getRootElement writes the forced scheme on its own element, its controls neither change, store nor clear a scheme, and it leaves <html> to the page's provider",
+        { tags: ["rule:provider-given-forcecolorscheme"] },
+        async ({ hydrated, screen }) => {
+          await prepareSystem(hydrated, system, other);
+          await settledOn(hydrated, other);
+          const forced = screen.getByRole("region", forcedSection);
+          const input = forced.getByRole("textbox", schemeTexts.forcedInput);
+          const forcedAttribute = () =>
+            hydrated.evaluate(forcedAttributeProbe, [forcedSection, ownerAttribute]);
 
-        await expect.poll(forcedAttribute).toBe("dark");
-        expect(await chosen(screen, schemeTexts.forcedChosen)).toBe("dark");
-        expect(
-          await styleThroughTheNumber(
-            hydrated,
-            forced.getByText(schemeTexts.forcedShownInDark),
-            "display",
-          ),
-          "lightHidden follows the section's dark scheme, not the page's, and keeps its display",
-        ).toBe("flex");
-        expect(await forced.getByText(schemeTexts.forcedShownInLight).isVisible()).toBe(false);
-        expect(await styleThroughTheNumber(hydrated, input, "background-color")).toBe(
-          await colourOf(hydrated, written("--solix-color-body", "dark")),
-        );
-        expect(await attributeOf(hydrated)).toBe(other);
+          await expect.poll(forcedAttribute).toBe("dark");
+          expect(await chosen(screen, schemeTexts.forcedChosen)).toBe("dark");
+          expect(
+            await styleThroughTheNumber(
+              hydrated,
+              forced.getByText(schemeTexts.forcedShownInDark),
+              "display",
+            ),
+            "lightHidden follows the section's dark scheme, not the page's, and keeps its display",
+          ).toBe("flex");
+          expect(await forced.getByText(schemeTexts.forcedShownInLight).isVisible()).toBe(false);
+          expect(await styleThroughTheNumber(hydrated, input, "background-color")).toBe(
+            await colourOf(hydrated, written("--solix-color-body", "dark")),
+          );
+          expect(await attributeOf(hydrated)).toBe(other);
 
-        for (const control of ["forcedLight", "forcedToggle", "forcedClear"] as const) {
-          await forced.getByRole("button", schemeButtons[control]).click();
-        }
-        expect(await storedIn(hydrated)).toBe(other);
-        expect(await chosen(screen)).toBe(other);
-        expect(await attributeOf(hydrated)).toBe(other);
-        expect(await chosen(screen, schemeTexts.forcedChosen)).toBe("dark");
-        expect(await forcedAttribute()).toBe("dark");
-        expect(
-          await hydrated.evaluate(storageEntriesProbe),
-          "a forced provider stores and clears nothing",
-        ).toEqual({ [playgroundColorSchemeKey]: other });
-      });
+          for (const control of ["forcedLight", "forcedToggle", "forcedClear"] as const) {
+            await forced.getByRole("button", schemeButtons[control]).click();
+          }
+          expect(await storedIn(hydrated)).toBe(other);
+          expect(await chosen(screen)).toBe(other);
+          expect(await attributeOf(hydrated)).toBe(other);
+          expect(await chosen(screen, schemeTexts.forcedChosen)).toBe("dark");
+          expect(await forcedAttribute()).toBe("dark");
+          expect(
+            await hydrated.evaluate(storageEntriesProbe),
+            "a forced provider stores and clears nothing",
+          ).toEqual({ [playgroundColorSchemeKey]: other });
+        },
+      );
     });
   }
 });

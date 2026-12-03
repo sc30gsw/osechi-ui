@@ -26,7 +26,7 @@ test("every scene is the scene of a component the library exports, the configura
   expect(Object.keys(sceneRenders).sort()).toEqual([...files].sort());
   for (const { name, text } of texts) {
     expect(text, name).toContain("export function Demo()");
-    expect(text, name).not.toMatch(/\bprops\b/);
+    expect(text.replace(/\bprops\.[A-Za-z_$][\w$]*/g, ""), name).not.toMatch(/\bprops\b/);
     expect(text, name).not.toContain(`type ${name}Props`);
   }
 });
@@ -36,9 +36,15 @@ test("a scene is refused when it does not spread its props exactly once, or read
     "spreads them 2 times",
   );
   expect(() => sceneTextOf("None.tsx", scene("<Box />"))).toThrow("spreads them 0 times");
+  expect(() => sceneTextOf("Reads.tsx", scene("<Box {...props} title={String(props)} />"))).toThrow(
+    "reads its props only in their spread",
+  );
+  expect(() => sceneTextOf("Computed.tsx", scene('<Box {...props} title={props["p"]} />'))).toThrow(
+    "reads its props only in their spread",
+  );
   expect(() =>
-    sceneTextOf("Reads.tsx", scene("<Box {...props} title={String(props.p)} />")),
-  ).toThrow("reads its props only in their spread");
+    sceneTextOf("Member.tsx", scene("<Box {...props}><Box title={props.p} /></Box>")),
+  ).not.toThrow();
   expect(codeOf(Object.values(sceneTextOf("Once.tsx", scene("<Box {...props} />"))).flat())).toBe(
     scene("<Box />").replace("props: BoxProps", "").replace(", type BoxProps", ""),
   );

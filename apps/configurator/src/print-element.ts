@@ -188,17 +188,54 @@ export function printElement(element: Element): Token[] {
   ];
 }
 
+/**
+ * Writes each `props.<name>` a scene reads as the value the control gives it, since the printed
+ * code takes no props: the same value the spread gives the element the configurator sets, or
+ * `undefined` when no control gives it. A read the generator refused never reaches here.
+ */
+function substituteReads(
+  tokens: readonly Token[],
+  values: Readonly<Record<string, Value>>,
+): Token[] {
+  const out: Token[] = [];
+  for (let at = 0; at < tokens.length; at += 1) {
+    const [first, dot, name] = tokens.slice(at, at + 3);
+    if (
+      first?.kind === "text" &&
+      first.text === "props" &&
+      dot?.kind === "punctuation" &&
+      dot.text === "." &&
+      name?.kind === "text" &&
+      identifier.test(name.text)
+    ) {
+      const value = values[name.text];
+      out.push(...(value === undefined ? [token("keyword", "undefined")] : literalTokens(value)));
+      at += 2;
+    } else {
+      out.push(tokens[at] as Token);
+    }
+  }
+  return out;
+}
+
 export function sceneTokens(
   before: readonly Token[],
   attributes: readonly (readonly Token[])[],
   after: readonly Token[],
+  values: Readonly<Record<string, Value>>,
 ): Token[] {
-  return [...before, ...attributes.flatMap((attribute) => [space, ...attribute]), ...after];
+  return substituteReads(
+    [...before, ...attributes.flatMap((attribute) => [space, ...attribute]), ...after],
+    values,
+  );
 }
 
 export function snippetTokens(input: ConfiguratorInput, element: Element): Token[] {
   const scene = input.scene;
   return scene === undefined
     ? printElement(element)
-    : sceneTokens(scene.before, attributesOf(element), scene.after);
+    : sceneTokens(scene.before, attributesOf(element), scene.after, {
+        ...Object.fromEntries(element.props),
+        ...(element.children === undefined ? {} : { children: element.children }),
+      });
 }

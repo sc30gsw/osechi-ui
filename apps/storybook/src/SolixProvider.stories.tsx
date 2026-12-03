@@ -79,7 +79,16 @@ export default meta;
 
 type Story = ComponentStory<typeof meta>;
 
-export const Configurator: Story = configuratorOf(meta);
+const configuratorArgs = { cssVariablesSelector: "[data-solix-provider-demo]" };
+
+export const Configurator: Story = {
+  ...configuratorOf({ ...meta, args: { ...meta.args, ...configuratorArgs } }),
+  args: configuratorArgs,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("0 changed")).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Reset" })).toBeDisabled();
+  },
+};
 
 export const ThemedSpacing: Story = {
   args: { withCssVariables: true },

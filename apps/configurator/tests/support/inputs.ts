@@ -17,7 +17,10 @@ export const initials: { readonly [Name in keyof typeof Library]?: Values } = {
   Group: { gap: "sm" },
   Modal: { label: "Settings", opened: false },
   SimpleGrid: { cols: 3, spacing: "md" },
-  SolixProvider: { theme: library.createTheme({ spacing: { md: "3rem" } }) },
+  SolixProvider: {
+    theme: library.createTheme({ spacing: { md: "3rem" } }),
+    cssVariablesSelector: "[data-solix-provider-demo]",
+  },
   Space: { h: "xl" },
   Stack: { gap: "md" },
   Tabs: { defaultValue: "inbox" },

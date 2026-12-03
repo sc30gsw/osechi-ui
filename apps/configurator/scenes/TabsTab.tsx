@@ -8,7 +8,7 @@ export function Demo(props: TabsTabProps) {
         <Tabs.Tab {...props}>Security</Tabs.Tab>
       </Tabs.List>
       <Tabs.Panel value="profile">Profile panel</Tabs.Panel>
-      <Tabs.Panel value="security">Security panel</Tabs.Panel>
+      <Tabs.Panel value={props.value}>Security panel</Tabs.Panel>
     </Tabs>
   );
 }

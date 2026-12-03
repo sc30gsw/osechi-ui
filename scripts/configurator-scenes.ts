@@ -165,10 +165,19 @@ export function sceneTextOf(
   const uses = nodes.filter(
     (node) => ts.isIdentifier(node) && node.text === propsName && node !== parameter.name,
   );
-  if (uses.length !== 1) {
+  const misuses = uses.filter((node) => {
+    if (!ts.isJsxSpreadAttribute(spread) || node === spread.expression) return false;
+    const parent = node.parent;
+    return !(
+      ts.isPropertyAccessExpression(parent) &&
+      parent.expression === node &&
+      ts.isIdentifier(parent.name)
+    );
+  });
+  if (misuses.length > 0) {
     throw problem(
       file,
-      `${demoName} reads its props only in their spread, since the printed code takes none.`,
+      `${demoName} reads its props only in their spread or as props.<name>, which the printed code writes as the value the control gives, since the printed code takes none.`,
     );
   }
   const written = ts.isJsxAttributes(spread.parent)

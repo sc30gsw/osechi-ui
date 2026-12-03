@@ -14,10 +14,10 @@ The configurator shows a component's preview, a control for every public prop, a
 - Each control is one tab stop, the swatches and a closed union's radios included. By the keyboard alone, Space flips a switch, the arrows move radios and swatches, the arrows, Home and End move a slider, typing fills a field, Enter opens a group and copies exactly the shown code, and each change reaches the preview and the code.
 - An arg the page starts with that no public prop declares, such as a text input's `aria-label`, has a control named after it and reaches the preview and the code. Emptying a text field gives the empty string, never an unset a binding reads as a reset. A closed union that can be unset offers `default`. A scale shows its free field only on its `custom` step.
 - Each control is described by its prop's type and description, shown as its label's tooltip, with no tab stop of its own; each swatch is one mark, the radio drawn as it.
-- Reset is offered while any value differs from the start and drops a custom choice not yet typed; Copy says `Copy failed` without a clipboard, and `Copied` gives way to `Copy code` again.
+- Reset is offered while any value differs from the start, and while a custom choice is chosen but not yet typed or a JSON field does not parse even when no committed value differs, and drops them all; Copy says `Copy failed` without a clipboard, and `Copied` gives way to `Copy code` again.
 - The preview's scheme switch writes `data-color-scheme` on the preview alone.
 - axe finds no violation of WCAG 2 A or AA, colour contrast included, in any component's block, every group open, in either scheme.
-- For generated values of every component, the printed code, compiled as a module of its own, renders the markup the preview renders, in Chromium and on the server, and the type checker finds no error in the code each component starts with and none but a refused value in the generated modules. A scene's code is its own module's text, with the printed attributes where it spreads its props; the generator refuses a scene that writes an attribute a control prints.
+- For generated values of every component, the printed code, compiled as a module of its own, renders the markup the preview renders, in Chromium and on the server, and the type checker finds no error in the code each component starts with and none but a refused value in the generated modules. A scene's code is its own module's text, with the printed attributes where it spreads its props and each read of `props.<name>` written as the value the control gives; the generator refuses a scene that writes an attribute a control prints or reads its props other than as `props.<name>`. Editing `defaultValue` remounts the preview so the new initial state shows; editing any other prop keeps the preview's own state.
 - The package imports nothing but the library, `solid-js` and `@solidjs/web`, so a page without Storybook mounts it.
 
 ## The harm when it breaks
@@ -32,12 +32,12 @@ The copied snippet drops a prop, writes text JSX collapses, or orders a style ob
 | --- | --- |
 | `apps/configurator/src/kind-of.ts`: `kindOf`, `inShowingOrder` | The control of a prop is a pure function of its served spec. |
 | `apps/configurator/src/element.ts`: `elementOf`, `propsOf` | The preview and the code are made from one element: the props with a control whose value is set and is not the default, in declaration order, and text children outside a scene. |
-| `apps/configurator/src/print-element.ts`: `printElement`, `snippetTokens`, `sceneTokens` | The printer returns tokens whose text is the code; a scene's code is its served text around the printed attributes. |
-| `apps/configurator/src/Configurator.tsx`: `Configurator`, `PreviewOf`, `StandaloneConfigurator` | The block renders `PreviewOf` and `snippetTokens` of the same element; the standalone binding keeps the values in a store. |
-| `apps/configurator/src/controls.tsx`: `ControlOf` | Each control is a native element named after its prop by a label or a legend; the radios of a group share a `name`. |
+| `apps/configurator/src/print-element.ts`: `printElement`, `snippetTokens`, `sceneTokens` | The printer returns tokens whose text is the code; a scene's code is its served text around the printed attributes, each read of `props.<name>` written as the value the control gives, and `undefined` when it gives none. |
+| `apps/configurator/src/Configurator.tsx`: `Configurator`, `PreviewOf`, `StandaloneConfigurator` | The block renders `PreviewOf` and `snippetTokens` of the same element; the standalone binding keeps the values in a store. The preview remounts when `defaultValue` changes and only then, and Reset is offered while a control reports an uncommitted edit. |
+| `apps/configurator/src/controls.tsx`: `ControlOf` | Each control is a native element named after its prop by a label or a legend; the radios of a group share a `name`. A custom choice not yet typed and text that does not parse are reported as pending edits. |
 | `apps/configurator/src/code-view.tsx`, `apps/configurator/src/groups.ts`, `apps/configurator/src/scenes.ts`, `apps/configurator/src/spec.ts` and `apps/configurator/src/index.ts` | The code view, the groups of shared props, the scene of each component and the types. |
-| `apps/configurator/scenes` | One module per scene, named for the export, whose `Demo` spreads its props once. |
-| `scripts/configurator-scenes.ts`: `sceneTextOf`, `scenesIn`, `sceneFilesIn` | The generator cuts each scene at its spread and refuses one that spreads its props other than once, reads them elsewhere or writes a printed attribute. |
+| `apps/configurator/scenes` | One module per scene, named for the export, whose `Demo` spreads its props once and reads them only as `props.<name>`. |
+| `scripts/configurator-scenes.ts`: `sceneTextOf`, `scenesIn`, `sceneFilesIn` | The generator cuts each scene at its spread and refuses one that spreads its props other than once, reads them other than as `props.<name>` or writes a printed attribute. |
 | `scripts/syntax/program.ts`: `compileErrorsOf` and `scripts/syntax.ts` | The round-trip check type-checks the printed modules together through `compileErrorsOf`, re-exported by `scripts/syntax.ts`. |
 | `scripts/story-controls.ts`: `specsOfEachComponent`, `unprintedPropsOf`, `storyControls` | `virtual:story-controls` serves `specOf`, `sceneOf`, `exportNameOf` and `configuredComponents` from the same read as the argTypes. |
 | `scripts/component-props.ts`: `componentsIn` | Each prop carries its literals, what else it takes, whether it is shared (attributing redeclared shared props to their shared owner), its token scale and its colour facts. |
@@ -82,7 +82,7 @@ No model checker runs on a Solid component, so this is not a proof. The printer'
 - **Two controls share a name.** A control beside a prop's own lost its suffix.
 - **A tab stop test finds focus inside the swatches after Tab.** The radios no longer share a `name`.
 - **axe fails.** The message names the component, the rule and the element.
-- **A scene is refused.** It spreads its props other than once, or reads them elsewhere.
+- **A scene is refused.** It spreads its props other than once, or reads them other than as `props.<name>`.
 
 ## When the change is intended
 

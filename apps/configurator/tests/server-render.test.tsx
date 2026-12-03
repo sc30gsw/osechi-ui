@@ -19,3 +19,9 @@ test("the configurator of every component the library exports renders on the ser
   expect(configuredComponents.length).toBeGreaterThan(0);
   expect(problems).toEqual([]);
 });
+
+test("a JSON control does not report its pending edit during a server render", () => {
+  const html = renderToString(() => <StandaloneConfigurator input={inputOf("Grid")} />);
+
+  expect(html.replaceAll(markup, "")).toContain("breakpoints");
+});

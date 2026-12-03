@@ -894,3 +894,157 @@ test("external updates to a previously emitted value during the same focus sessi
   flush();
   expect(jsonArea.value).toBe('{"xs":"10em"}');
 });
+
+test("changing Tabs defaultValue remounts the preview so the new initial tab shows, while other prop edits keep the chosen tab and focus behaviour", async () => {
+  const host = mount("Tabs");
+  const within = page.elementLocator(host);
+  const panel = () => preview(host).querySelector('[role="tabpanel"]:not([hidden])')?.textContent;
+
+  expect(panel()).toBe("Inbox panel");
+  const drafts = preview(host).querySelector('[role="tab"][data-value], [role="tab"]');
+  void drafts;
+  const draftsTab = () =>
+    [...preview(host).querySelectorAll('[role="tab"]')].find((tab) => tab.textContent === "Drafts");
+  await userEvent.click(draftsTab() as HTMLElement);
+  flush();
+  expect(panel()).toBe("Drafts panel");
+
+  const orientation = within.getByRole("group", { name: "orientation", exact: true });
+  await userEvent.click(orientation.getByRole("radio", { name: "horizontal", exact: true }));
+  flush();
+  expect(panel()).toBe("Drafts panel");
+
+  const defaultValue = within.getByRole("textbox", { name: "defaultValue", exact: true });
+  await userEvent.fill(defaultValue, "drafts");
+  flush();
+  expect(panel()).toBe("Drafts panel");
+  await userEvent.fill(defaultValue, "inbox");
+  flush();
+  expect(panel()).toBe("Inbox panel");
+  expect(code(host)).toContain('defaultValue="inbox"');
+});
+
+test("a theme edited in the SolixProvider configurator styles the demo's wrapper alone and never the page, and the printed code carries the wrapper's selector", async () => {
+  const host = mount("SolixProvider");
+  const within = page.elementLocator(host);
+  const probe = document.createElement("div");
+  probe.textContent = "Page text";
+  host.append(probe);
+  const pageFontBefore = getComputedStyle(probe).fontFamily;
+  const rootTokenBefore = getComputedStyle(document.documentElement).getPropertyValue(
+    "--solix-font-family",
+  );
+
+  expect(code(host)).toContain('cssVariablesSelector="[data-solix-provider-demo]"');
+  const theme = within.getByRole("textbox", { name: "theme", exact: true });
+  await userEvent.fill(theme, '{"fontFamily":"Georgia, serif"}');
+  flush();
+
+  const inside = [...preview(host).querySelectorAll("*")].find(
+    (element) => element.textContent === "Inside the provider",
+  );
+  expect(inside).toBeDefined();
+  expect(getComputedStyle(inside as Element).fontFamily).toContain("Georgia");
+  expect(getComputedStyle(probe).fontFamily).toBe(pageFontBefore);
+  expect(getComputedStyle(document.documentElement).getPropertyValue("--solix-font-family")).toBe(
+    rootTokenBefore,
+  );
+  probe.remove();
+});
+
+test("the layout configurators show child elements in the preview and the copied code, and changing cols rearranges them", async () => {
+  const host = mount("SimpleGrid");
+  const within = page.elementLocator(host);
+  const cells = () =>
+    [...preview(host).querySelectorAll("*")].filter(
+      (element) => element.textContent === "One" || element.textContent === "Four",
+    );
+
+  expect(cells().length).toBeGreaterThanOrEqual(2);
+  expect(code(host)).toContain("<Box>One</Box>");
+  const one = cells().find((element) => element.textContent === "One");
+  const four = cells().find((element) => element.textContent === "Four");
+  expect(one).toBeDefined();
+  expect(four).toBeDefined();
+  const rowOf = (element: Element) => element.getBoundingClientRect().top;
+  expect(rowOf(one as Element)).not.toBe(rowOf(four as Element));
+
+  const cols = within.getByRole("spinbutton", { name: "cols", exact: true });
+  await userEvent.fill(cols, "4");
+  flush();
+  expect(code(host)).toContain("cols={4}");
+  expect(rowOf(one as Element)).toBe(rowOf(four as Element));
+  for (const text of ["First", "Second"]) {
+    expect(preview(mount("Flex")).textContent).toContain(text);
+    expect(preview(mount("Group")).textContent).toContain(text);
+    expect(preview(mount("Stack")).textContent).toContain(text);
+  }
+  const flexHosts = mounted.slice(-3);
+  void flexHosts;
+});
+
+test("Reset is offered for a custom colour chosen but not typed, and for JSON that does not parse, with no other prop changed", async () => {
+  const host = mount("Button");
+  const within = page.elementLocator(host);
+  const reset = () =>
+    [...host.querySelectorAll("button")].find((button) => button.textContent === resetLabel);
+
+  expect(reset()?.disabled).toBe(true);
+  await userEvent.click(
+    within.getByRole("group", { name: "color", exact: true }).getByRole("radio", {
+      name: customChoice,
+      exact: true,
+    }),
+  );
+  flush();
+  expect(reset()?.disabled).toBe(false);
+  expect(host.querySelector('section[aria-label="Code"]')?.textContent).toContain("0 changed");
+  reset()?.click();
+  flush();
+  expect(reset()?.disabled).toBe(true);
+  const chosen = (within.getByRole("radio").elements() as HTMLInputElement[])
+    .filter(({ checked: on, name }) => on && name !== "")
+    .map(({ value }) => value);
+  expect(chosen).not.toContain(customChoice);
+
+  const grid = mount("Grid");
+  const breakpoints = page
+    .elementLocator(grid)
+    .getByRole("textbox", { name: "breakpoints", exact: true });
+  const gridReset = () =>
+    [...grid.querySelectorAll("button")].find((button) => button.textContent === resetLabel);
+  expect(gridReset()?.disabled).toBe(true);
+  await userEvent.fill(breakpoints, "{");
+  flush();
+  expect(breakpoints.element().getAttribute("aria-invalid")).toBe("true");
+  expect(gridReset()?.disabled).toBe(false);
+  gridReset()?.click();
+  flush();
+  expect((breakpoints.element() as HTMLTextAreaElement).value).toBe("");
+  expect(gridReset()?.disabled).toBe(true);
+});
+
+test("editing a Tabs.Tab value keeps its panel paired so the renamed tab still opens its panel, in the preview and the code", async () => {
+  const host = mount("TabsTab");
+  const within = page.elementLocator(host);
+  const panel = () => preview(host).querySelector('[role="tabpanel"]:not([hidden])')?.textContent;
+  const security = () =>
+    [...preview(host).querySelectorAll('[role="tab"]')].find(
+      (tab) => tab.textContent === "Security",
+    );
+
+  expect(security()).toBeDefined();
+  await userEvent.click(security() as HTMLElement);
+  flush();
+  expect(panel()).toBe("Security panel");
+
+  const value = within.getByRole("textbox", { name: "value", exact: true });
+  await userEvent.fill(value, "billing");
+  flush();
+  expect(code(host)).toContain('value="billing"');
+  await userEvent.click(security() as HTMLElement);
+  flush();
+  expect(panel()).toBe("Security panel");
+  const visible = [...preview(host).querySelectorAll('[role="tabpanel"]:not([hidden])')];
+  expect(visible).toHaveLength(1);
+});

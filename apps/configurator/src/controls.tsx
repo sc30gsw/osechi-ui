@@ -1,5 +1,15 @@
 import { Box, Group, Stack } from "@solix/core";
-import { createContext, createSignal, createUniqueId, For, Show, useContext } from "solid-js";
+import {
+  createContext,
+  createEffect,
+  createSignal,
+  createUniqueId,
+  For,
+  onCleanup,
+  Show,
+  useContext,
+} from "solid-js";
+import { isServer } from "@solidjs/web";
 import { isValue, sameValue } from "#/src/element.ts";
 import { canBeUnset, kindOf } from "#/src/kind-of.ts";
 import type { ControlKind, Literal, Open, PropSpec, Value } from "#/src/spec.ts";
@@ -23,6 +33,19 @@ export const customChoice = "custom";
 const fallbackUnsetLabel = "unset";
 
 export const ResetCount = createContext<() => number>(() => 0);
+
+/**
+ * Reports a control's uncommitted edit — a custom choice not yet typed or text that does not
+ * parse — so Reset is offered for it even while no committed value differs from the start.
+ */
+export const PendingEdits = createContext<(id: string, pending: boolean) => void>(() => {});
+
+function reportPending(id: string, pending: () => boolean): void {
+  const report = useContext(PendingEdits);
+  if (isServer) return;
+  createEffect(pending, (isPending) => report(id, isPending));
+  onCleanup(() => report(id, false));
+}
 
 export const monospace = "var(--solix-font-family-monospace)";
 const controlSize = "1.5rem";
@@ -349,6 +372,7 @@ function ScaleControl(props: KindProps<"scale">) {
   const custom = () =>
     props.value !== undefined && !props.kind.steps.includes(props.value as string);
   const mode = createCustomMode(() => props.value, custom);
+  reportPending(props.id, () => mode.chosen() !== custom());
   const steps = (): readonly (string | undefined)[] => [
     ...(canBeUnset(props.spec) ? [undefined] : []),
     ...props.kind.steps,
@@ -415,6 +439,7 @@ function ColorControl(props: KindProps<"color">) {
   const parts = () => colorParts(props.value, props.kind.palettes);
   const custom = () => props.value !== undefined && parts().palette === undefined;
   const mode = createCustomMode(() => props.value, custom);
+  reportPending(props.id, () => mode.chosen() !== custom());
   const isChosen = (choice: string) => {
     if (choice === customChoice) return mode.chosen();
     if (mode.chosen()) return false;
@@ -553,6 +578,10 @@ function JsonControl(props: KindProps<"json">) {
     sameValue,
   );
   const error = () => parsed(draft.get()).error;
+  reportPending(props.id, () => {
+    const message = error();
+    return message !== undefined;
+  });
   return (
     <Stack gap={4}>
       <Label for={props.id} spec={props.spec} />

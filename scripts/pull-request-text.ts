@@ -5,7 +5,15 @@ import {
   coversPath,
   verificationSkillPrefix,
 } from "#/scripts/verification-skills.ts";
-import { type ChangedLines, sessionTrailerKey } from "#/scripts/git.ts";
+import { type ChangedLines } from "#/scripts/git.ts";
+import {
+  type AgentTool,
+  carriesTheSession,
+  claudeCode,
+  footer,
+  missingSessionTrailer,
+  sessionTrailer,
+} from "#/scripts/session-trailer.ts";
 import {
   type FencedBlock,
   type Markdown,
@@ -47,28 +55,13 @@ export const reviewLines = {
 } as const;
 const filesAfterReview = `.agents/skills/${verificationSkillPrefix}*/SKILL.md`;
 export const breakLine = "- Still breaks: ";
-export const footer = "🤖 Generated with [Claude Code](https://claude.com/claude-code)";
-export const sessionTrailer = `${sessionTrailerKey}: `;
+export { claudeCode, footer, sessionTrailer };
 
 type SectionName = (typeof sectionOrder)[number];
 
 const conventionalTitle =
   /^(build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\([^()\s][^()]*\))?!?: \S/;
-const sessionUrl = /^https:\/\/claude\.ai\/code\/session_[A-Za-z0-9]+$/;
 
-type AgentTool = {
-  name: string;
-  committerEmail: string;
-  footer: readonly [line: string, then: RegExp];
-  footerText: string;
-};
-
-export const claudeCode: AgentTool = {
-  name: "Claude Code",
-  committerEmail: "noreply@anthropic.com",
-  footer: [footer, sessionUrl],
-  footerText: `the line "${footer}" and then the session URL, https://claude.ai/code/session_<id>`,
-};
 export const agentTools: readonly AgentTool[] = [
   claudeCode,
   {
@@ -293,19 +286,13 @@ function confirmationProblems(changes: PullRequestChanges | undefined): string[]
   });
 }
 
-function carriesTheSession({ sessions }: PullRequestCommit): boolean {
-  return sessions.some((session) => sessionUrl.test(session));
-}
-
 function trailerProblems(changes: PullRequestChanges | undefined): string[] {
   return (changes?.commits ?? [])
     .filter(
-      (commit) => commit.committerEmail === claudeCode.committerEmail && !carriesTheSession(commit),
+      (commit) =>
+        commit.committerEmail === claudeCode.committerEmail && !carriesTheSession(commit.sessions),
     )
-    .map(
-      ({ sha, subject }) =>
-        `The commit ${sha.slice(0, 8)} "${subject}", committed as ${claudeCode.committerEmail}, has no "${sessionTrailer}https://claude.ai/code/session_<id>" trailer in the last paragraph of its message, the only one git reads trailers from. End the message of each commit with it after a blank line, as in \`git commit -m "<subject>" -m "${sessionTrailer}<url>"\`, and of each merge, as in \`git merge -m "<subject>" -m "${sessionTrailer}<url>" <branch>\`.`,
-    );
+    .map(({ sha, subject }) => missingSessionTrailer(sha.slice(0, 8), subject));
 }
 
 function marksABreak({ lines }: FencedBlock): boolean {

@@ -307,7 +307,8 @@ test(
               refusal: { kind: "notAnE2eFile", word: expect.toBeOneOf(strays) },
             });
           } else {
-            const listed = listedByTheRunner([...files, ...selection.flat()]);
+            const spelledFiles = files.map((file) => spell(file).replace(/^"|"$/g, ""));
+            const listed = listedByTheRunner([...spelledFiles, ...selection.flat()]);
             if (listed === undefined || listed.length === 0) {
               if (targets.includes("nowhere")) outcomes.unknownTarget += 1;
               else outcomes.selectsNothing += 1;

@@ -32,7 +32,8 @@ import {
   buildOutputs,
   confirmationOf,
   confirmedCommit,
-  coveredCodeHeader,
+  coveredCellsOf,
+  coveredPathsOf,
   coversPath,
   diffPathsOf,
   formalSkillPrefix,
@@ -741,33 +742,6 @@ test("a skill's command line splits at a separator written alone or glued to a w
   ]);
   expect(commandsOf(`echo don't`)).toEqual([["echo", "don't"]]);
 });
-
-function coveredPathsOf(text: string): string[] {
-  const rows = text.split("\n").map((line) => (line.startsWith("| ") ? line : undefined));
-  return rows
-    .flatMap((row, index) => {
-      if (row === undefined || row.startsWith("| ---")) return [];
-      const header = rows.slice(0, index + 1).findLastIndex((line) => line === undefined) + 1;
-      if (header === index) return [];
-      const cells = (rows[header] ?? "").replace(/^\| | \|$/g, "").split(" | ");
-      const column = Math.max(cells.indexOf(coveredCodeHeader), 0);
-      return [...(row.split(" | ")[column] ?? "").matchAll(backticked)].map(([, path]) => path);
-    })
-    .filter((path) => existsSync(join(repositoryRoot, path)));
-}
-
-function coveredCellsOf(text: string): string[][] {
-  const rows = text.split("\n").map((line) => (line.startsWith("| ") ? line : undefined));
-  return rows.flatMap((row, index) => {
-    if (row === undefined || row.startsWith("| ---")) return [];
-    const header = rows.slice(0, index + 1).findLastIndex((line) => line === undefined) + 1;
-    if (header === index) return [];
-    const cells = (rows[header] ?? "").replace(/^\| | \|$/g, "").split(" | ");
-    const column = cells.indexOf(coveredCodeHeader);
-    if (column === -1) return [];
-    return [[...(row.split(" | ")[column] ?? "").matchAll(backticked)].map(([, path]) => path)];
-  });
-}
 
 function filesUnder(path: string): string[] {
   const matched = globSync(path, { cwd: repositoryRoot, exclude: outsideGeneratedOrInstalled });

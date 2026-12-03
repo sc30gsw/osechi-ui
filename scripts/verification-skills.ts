@@ -28,6 +28,35 @@ export function confirmationOf(skill: string, text: string): Confirmation | unde
     : { skill, commit, diffCommit: diffLine.exec(text)?.[1], paths: diffPathsOf(text) };
 }
 
+const backticked = /`([^`]+)`/g;
+
+export function coveredPathsOf(text: string, root = repositoryRoot): string[] {
+  const rows = text.split("\n").map((line) => (line.startsWith("| ") ? line : undefined));
+  return rows
+    .flatMap((row, index) => {
+      if (row === undefined || row.startsWith("| ---")) return [];
+      const header = rows.slice(0, index + 1).findLastIndex((line) => line === undefined) + 1;
+      if (header === index) return [];
+      const cells = (rows[header] ?? "").replace(/^\| | \|$/g, "").split(" | ");
+      const column = Math.max(cells.indexOf(coveredCodeHeader), 0);
+      return [...(row.split(" | ")[column] ?? "").matchAll(backticked)].map(([, path]) => path);
+    })
+    .filter((path) => existsSync(join(root, path)));
+}
+
+export function coveredCellsOf(text: string): string[][] {
+  const rows = text.split("\n").map((line) => (line.startsWith("| ") ? line : undefined));
+  return rows.flatMap((row, index) => {
+    if (row === undefined || row.startsWith("| ---")) return [];
+    const header = rows.slice(0, index + 1).findLastIndex((line) => line === undefined) + 1;
+    if (header === index) return [];
+    const cells = (rows[header] ?? "").replace(/^\| | \|$/g, "").split(" | ");
+    const column = cells.indexOf(coveredCodeHeader);
+    if (column === -1) return [];
+    return [[...(row.split(" | ")[column] ?? "").matchAll(backticked)].map(([, path]) => path)];
+  });
+}
+
 export function coversPath(listed: string, path: string): boolean {
   return path === listed || path.startsWith(`${listed}/`);
 }

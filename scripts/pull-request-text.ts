@@ -249,16 +249,15 @@ function receiptProblems(markdown: Markdown, changes: PullRequestChanges | undef
   if (changes === undefined) return [];
   const owed = changes.coverage.filter(({ base, head }) => base !== head);
   const prose = verificationOf(markdown)?.prose ?? [];
-  const line = prose.find((each) => each.startsWith(receiptLine));
-  if (line === undefined) {
+  const lines = prose.filter((each) => each.startsWith(receiptLine));
+  if (lines.length === 0) {
     return owed.map(
       ({ skill, head }) =>
         `${skill} owes a skill-check receipt because its covered tree changed. Run \`node scripts/run-skill-checks.ts ${skill}\` and write its receipt for ${head}.`,
     );
   }
-  const entries = line
-    .slice(receiptLine.length)
-    .split(",")
+  const entries = lines
+    .flatMap((line) => line.slice(receiptLine.length).split(","))
     .map((entry) => entry.trim())
     .filter((entry) => entry.length > 0)
     .map((entry) => {

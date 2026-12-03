@@ -62,6 +62,13 @@ test("receiptProblems refuses a missing, stale or unneeded receipt and accepts t
       `${receiptLine}verify-primitives aaaaaaaaaaaa, verify-story-contract bbbbbbbbbbbb`,
     ),
   ).toEqual([]);
+  expect(
+    problems(
+      coverage,
+      `${receiptLine}verify-primitives aaaaaaaaaaaa
+${receiptLine}verify-story-contract bbbbbbbbbbbb`,
+    ),
+  ).toEqual([]);
 });
 
 test(

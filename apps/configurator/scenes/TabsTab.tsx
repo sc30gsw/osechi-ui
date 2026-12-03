@@ -1,14 +1,22 @@
 import { Tabs, type TabsTabProps } from "@solix/core";
+import { createSignal } from "solid-js";
 
 export function Demo(props: TabsTabProps) {
-  const otherValue = () => `${props.value}-profile`;
+  const [selected, setSelected] = createSignal<"profile" | "security">("profile");
+  const values = () => ({
+    profile: `${props.value}-profile`,
+    security: props.value,
+  });
   return (
-    <Tabs defaultValue={otherValue()}>
+    <Tabs
+      value={values()[selected()]}
+      onChange={(value) => setSelected(value === props.value ? "security" : "profile")}
+    >
       <Tabs.List aria-label="Account">
-        <Tabs.Tab value={otherValue()}>Profile</Tabs.Tab>
+        <Tabs.Tab value={values().profile}>Profile</Tabs.Tab>
         <Tabs.Tab {...props}>Security</Tabs.Tab>
       </Tabs.List>
-      <Tabs.Panel value={otherValue()}>Profile panel</Tabs.Panel>
+      <Tabs.Panel value={values().profile}>Profile panel</Tabs.Panel>
       <Tabs.Panel value={props.value}>Security panel</Tabs.Panel>
     </Tabs>
   );

@@ -122,7 +122,7 @@ test("every own prop of every component was received by that component, mounted 
         `No indexed story mounted a component that received ${named(entry)}. Give it in ${where(entry)}.`,
     );
 
-  if (unused.length > 0) throw new Error(unused.join("\n"));
+  expect(unused, unused.join("\n")).toEqual([]);
 });
 
 test(
@@ -143,7 +143,7 @@ test(
           ];
     });
 
-    if (missing.length > 0) throw new Error(missing.join("\n"));
+    expect(missing, missing.join("\n")).toEqual([]);
   },
 );
 
@@ -157,5 +157,5 @@ test("every prop with behaviour, which its type tells, played: a component in it
     );
 
   expect(behaviour.length).toBeGreaterThan(0);
-  if (unplayed.length > 0) throw new Error(unplayed.join("\n"));
+  expect(unplayed, unplayed.join("\n")).toEqual([]);
 });

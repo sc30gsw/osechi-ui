@@ -382,6 +382,10 @@ async function main(): Promise<void> {
   const selected =
     parsed.affected === undefined ? parsed.skills : affectedSkills(repositoryRoot, parsed.affected);
   if (selected.length === 0) {
+    if (parsed.affected !== undefined) {
+      console.log("No affected skills with checks.ts.");
+      return;
+    }
     console.error(
       "Usage: node scripts/run-skill-checks.ts <skill...> [--run | --breaks] [--affected <ref>]",
     );

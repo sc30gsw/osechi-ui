@@ -444,6 +444,24 @@ function affectedSkills(root: string, ref: string): string[] {
     .sort();
 }
 
+function flagValue(argv: readonly string[], index: number, flag: string): string {
+  const value = argv[index + 1];
+  if (value === undefined || value.startsWith("-")) throw new Error(`${flag} requires a value.`);
+  return value;
+}
+
+function affectedRefOf(value: string): string {
+  if (value.trim().length === 0) throw new Error("--affected requires a git ref.");
+  return value;
+}
+
+function jobCountOf(value: string): number {
+  if (!/^\d+$/.test(value) || Number(value) < 1) {
+    throw new Error("--jobs requires a positive integer.");
+  }
+  return Number(value);
+}
+
 function parseCliArguments(argv: readonly string[]): {
   readonly skills: string[];
   readonly mode: RunMode;
@@ -459,24 +477,13 @@ function parseCliArguments(argv: readonly string[]): {
     if (arg === "--run") mode = "run";
     else if (arg === "--breaks") mode = "breaks";
     else if (arg === "--affected") {
-      const ref = argv[index + 1];
-      if (ref === undefined || ref.trim().length === 0 || ref.startsWith("-")) {
-        throw new Error("--affected requires a git ref.");
-      }
-      affected = ref;
+      affected = affectedRefOf(flagValue(argv, index, "--affected"));
       index += 1;
     } else if (arg === "--jobs") {
-      const value = argv[index + 1];
-      if (value === undefined || !/^\d+$/.test(value) || Number(value) < 1) {
-        throw new Error("--jobs requires a positive integer.");
-      }
-      jobs = Number(value);
+      jobs = jobCountOf(flagValue(argv, index, "--jobs"));
       index += 1;
-    } else if (arg.startsWith("-")) {
-      throw new Error(`Unknown flag: ${arg}`);
-    } else {
-      skills.push(arg);
-    }
+    } else if (arg.startsWith("-")) throw new Error(`Unknown flag: ${arg}`);
+    else skills.push(arg);
   }
   return { skills, mode, jobs, ...(affected === undefined ? {} : { affected }) };
 }

@@ -162,6 +162,26 @@ test("rulesOf reports malformed rule rows left outside an interrupted table", ()
   ]);
 });
 
+test("rulesOf reports arity-malformed rule rows left outside an interrupted table", () => {
+  const interrupted = [
+    "| Id | Rule | Level | Enforced by |",
+    "| --- | --- | --- | --- |",
+    "| one-rule | A rule. | test | `tests/a.test.ts`. |",
+    "",
+    "| missing-cell | Only three cells. | test |",
+    "| extra-pipe | Has | extra pipe. | test | `tests/e.test.ts`. |",
+  ].join("\n");
+
+  const { rules, problems } = rulesOf(interrupted);
+  expect(rules.map((entry) => entry.id)).toEqual(["one-rule"]);
+  expect(problems).toEqual([
+    "AGENTS.md:5: rule row is outside the contiguous rules table.",
+    expect.stringContaining("AGENTS.md:5: expected 4 cells"),
+    "AGENTS.md:6: rule row is outside the contiguous rules table.",
+    expect.stringContaining("AGENTS.md:6: expected 4 cells"),
+  ]);
+});
+
 test("holdingProblems enforces refusal 2: per-file tag coverage (the 16cb85e chart-row proof) and exported stories", () => {
   const chartRow = rule("formal-no-copy", "test", "`tests/chart-model.test.ts`.", 42);
   const onlyElsewhere = worldOf({

@@ -185,12 +185,9 @@ export function rulesOf(markdown: string): {
     if (parsed.rule !== undefined) rules.push(parsed.rule);
   }
   for (const row of afterTable) {
-    const cells = splitCells(row.text);
-    if (cells !== undefined && cells.length === 4) {
-      problems.push(`AGENTS.md:${row.line}: rule row is outside the contiguous rules table.`);
-      const parsed = parseRuleRow(row, seen);
-      if (parsed.problem !== undefined) problems.push(parsed.problem);
-    }
+    problems.push(`AGENTS.md:${row.line}: rule row is outside the contiguous rules table.`);
+    const parsed = parseRuleRow(row, seen);
+    if (parsed.problem !== undefined) problems.push(parsed.problem);
   }
 
   return { rules, problems };

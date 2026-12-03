@@ -1,11 +1,11 @@
 import { spawnSync } from "node:child_process";
 import {
   chmodSync,
-  copyFileSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -90,8 +90,8 @@ function repositoryCommittingThroughTheHook(): {
   const hooks = join(repository, ".git/test-hooks");
   const hook = join(hooks, "commit-msg");
   mkdirSync(hooks);
-  mkdirSync(join(repository, "scripts"));
-  copyFileSync(script, join(repository, "scripts/check-private-terms.mjs"));
+  symlinkSync(join(repositoryRoot, "scripts"), join(repository, "scripts"));
+  symlinkSync(join(repositoryRoot, "package.json"), join(repository, "package.json"));
   writeFileSync(hook, `#!/bin/sh -e\n${readFileSync(commitMessageHook, "utf8")}`);
   chmodSync(hook, 0o755);
   return {

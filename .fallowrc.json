@@ -7,6 +7,7 @@
   ],
   "supportEntry": [
     "scripts/check-private-terms.mjs",
+    "scripts/check-commit-message.ts",
     "scripts/check-pull-request-text.ts",
     "scripts/refuse-kill-by-name.mjs",
     "scripts/copy-kit-skills.ts",

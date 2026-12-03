@@ -1,9 +1,13 @@
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, linkSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import fc from "fast-check";
 import { expect, test } from "vite-plus/test";
-import { repositoryTree, runSkillChecksInWorktree } from "#/scripts/run-skill-checks.ts";
+import {
+  replaceFileAtomically,
+  repositoryTree,
+  runSkillChecksInWorktree,
+} from "#/scripts/run-skill-checks.ts";
 import {
   parseVitestJsonReport,
   skillChecks,
@@ -322,6 +326,23 @@ test(
 function digestOf(file: string): string {
   return createHash("sha256").update(readFileSync(file)).digest("hex");
 }
+
+test(
+  "replaceFileAtomically replaces a hardlinked file without writing its other link",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    await inTemporaryTree({ "target.txt": "original\n" }, (root) => {
+      const target = join(root, "target.txt");
+      const linked = join(root, "linked.txt");
+      linkSync(target, linked);
+
+      replaceFileAtomically(target, (temporary) => writeFileSync(temporary, "updated\n"));
+
+      expect(readFileSync(target, "utf8")).toBe("updated\n");
+      expect(readFileSync(linked, "utf8")).toBe("original\n");
+    });
+  },
+);
 
 test(
   "runSkillChecksInWorktree isolates edits from the caller checkout, cleans up worktrees, controls SOLIX_PROPERTY_SEED and SOLIX_PACKAGES_BUILT, and rejects timeouts",

@@ -84,7 +84,7 @@ function vpBinaryIn(worktreeDirectory: string): string {
   return existsSync(local) ? local : "vp";
 }
 
-function replaceFile(target: string, write: (temporary: string) => void): void {
+export function replaceFileAtomically(target: string, write: (temporary: string) => void): void {
   mkdirSync(dirname(target), { recursive: true });
   const temporary = join(dirname(target), `.${basename(target)}.${process.pid}.tmp`);
   write(temporary);
@@ -95,7 +95,7 @@ function applyEdit(worktreeDirectory: string, edit: Edit): void {
   const target = join(worktreeDirectory, edit.file);
   if ("copy" in edit) {
     const source = join(worktreeDirectory, edit.copy);
-    replaceFile(target, (temporary) => copyFileSync(source, temporary));
+    replaceFileAtomically(target, (temporary) => copyFileSync(source, temporary));
     return;
   }
   const current = readFileSync(target, "utf8");
@@ -104,7 +104,7 @@ function applyEdit(worktreeDirectory: string, edit: Edit): void {
     throw new Error(`Anchor in ${edit.file} did not occur exactly once.`);
   }
   const updated = current.slice(0, index) + edit.with + current.slice(index + edit.replace.length);
-  replaceFile(target, (temporary) => writeFileSync(temporary, updated));
+  replaceFileAtomically(target, (temporary) => writeFileSync(temporary, updated));
 }
 
 function runCommand(

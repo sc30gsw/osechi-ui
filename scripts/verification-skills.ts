@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, globSync, readFileSync, statSync } from "node:fs";
-import { basename, join, relative } from "node:path";
+import { basename, join, matchesGlob, relative } from "node:path";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 
 export const verificationSkillPrefix = "verify-";
@@ -70,68 +70,12 @@ function tableColumnMatches(text: string, fallbackFirstColumn: boolean): string[
   });
 }
 
-export function coveredPathsOf(text: string, root = repositoryRoot): string[] {
-  return tableColumnMatches(text, true)
-    .flat()
-    .filter((path) => existsSync(join(root, path)));
-}
-
 export function coveredCellsOf(text: string): string[][] {
   return tableColumnMatches(text, false);
 }
 
-function expandBraces(pattern: string): string[] {
-  const open = pattern.indexOf("{");
-  if (open === -1) return [pattern];
-  const close = pattern.indexOf("}", open + 1);
-  if (close === -1) return [pattern];
-  return pattern
-    .slice(open + 1, close)
-    .split(",")
-    .flatMap((part) => expandBraces(`${pattern.slice(0, open)}${part}${pattern.slice(close + 1)}`));
-}
-
-function globSource(pattern: string): string {
-  let source = "";
-  for (let index = 0; index < pattern.length; index += 1) {
-    const character = pattern[index] ?? "";
-    if (character === "*") {
-      if (pattern[index + 1] === "*") {
-        if (pattern[index + 2] === "/") {
-          source += "(?:.*/)?";
-          index += 2;
-        } else {
-          source += ".*";
-          index += 1;
-        }
-      } else {
-        source += "[^/]*";
-      }
-    } else if (character === "?") {
-      source += "[^/]";
-    } else if (character === "[") {
-      const close = pattern.indexOf("]", index + 1);
-      if (close === -1) source += "\\[";
-      else {
-        const content = pattern.slice(index + 1, close);
-        source += `[${content.startsWith("!") ? `^${content.slice(1)}` : content}]`;
-        index = close;
-      }
-    } else {
-      source += character.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
-    }
-  }
-  return source;
-}
-
-function matchesGlob(pattern: string, path: string): boolean {
-  return expandBraces(pattern).some((expanded) =>
-    new RegExp(`^${globSource(expanded)}$`).test(path),
-  );
-}
-
 export function coversPath(listed: string, path: string): boolean {
-  if (globCharacter.test(listed)) return matchesGlob(listed, path);
+  if (globCharacter.test(listed)) return matchesGlob(path, listed);
   return path === listed || path.startsWith(`${listed}/`);
 }
 

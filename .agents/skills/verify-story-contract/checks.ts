@@ -287,19 +287,14 @@ export default skillChecks({
       edits: [
         {
           file: "apps/storybook/src/CommonProps.stories.tsx",
-          replace: '      <Box bd="1px solid #495057" p="xs">\n        bd\n      </Box>\n',
+          replace: '      <Box tt="uppercase">tt</Box>\n',
           with: "",
-        },
-        {
-          file: "apps/storybook/src/CommonProps.stories.tsx",
-          replace: '      <Box bd="1px solid #495057" bdrs="md" p="xs">\n',
-          with: '      <Box bdrs="md" p="xs">\n',
         },
       ],
       steps: [
         {
           run: { tool: "vitest", files: storyFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 600_000 },
-          expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "the shared prop bd" }] },
+          expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "the shared prop tt" }] },
         },
       ],
     },

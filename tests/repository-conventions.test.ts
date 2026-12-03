@@ -43,7 +43,11 @@ import {
   verificationSkillPrefix,
 } from "#/scripts/verification-skills.ts";
 import { tlaTsRunsOf } from "#/tests/support/formal-verification.ts";
-import { commandsOf, mutationEntriesOf } from "#/tests/support/skill-commands.ts";
+import {
+  commandsOf,
+  e2eRunCommand,
+  mutationCommandProblems,
+} from "#/tests/support/skill-commands.ts";
 import { nodeTestFiles } from "#/tests/support/project-setups.ts";
 
 const skillsDirectory = join(repositoryRoot, ".agents/skills");
@@ -538,75 +542,18 @@ test("the git diff rule refuses a diff from another commit and allows one from t
   expect(diffFromAnotherCommit("verify-x", confirmedAt("419e3d6"))).toHaveLength(1);
   expect(diffFromAnotherCommit("verify-x", confirmedAt("4010bb6"))).toEqual([]);
 });
-
-const runsAProperty = /\bassertProperty\(/;
-const leadingDotSlash = /^\.\//;
 const testOrStory = /\.(?:test|stories)\.(?:ts|tsx|mts)$/;
-const narrowingFlags = ["--changed", "--sinceLastRun", "--since-last-run"];
 
-function testFiles(): string[] {
+function vitestTestFiles(): string[] {
   return trackedFiles().filter((file) => testOrStory.test(file));
 }
 
-function mutationCommandProblems(
-  name: string,
-  text: string,
-  files: readonly string[],
-  read: (file: string) => string,
-): string[] {
-  const where = `.agents/skills/${name}/SKILL.md`;
-  return mutationEntriesOf(text).flatMap(({ text: entry, commands }) => {
-    const named = `the mutation entry "${entry.trim().slice(0, 60)}…"`;
-    if (commands.length === 0) {
-      return [
-        `${where}: ${named} gives no \`vp test <files>\` command. Write the command it runs.`,
-      ];
-    }
-    return commands.flatMap(({ written, seed, filters }) => {
-      const narrowing = narrowingFlags.find((flag) =>
-        written.split(/\s+/).some((word) => word === flag || word.startsWith(`${flag}=`)),
-      );
-      if (narrowing !== undefined) {
-        return [
-          `${where}: ${named} runs \`${written}\`, whose ${narrowing} runs only the tests Vitest links to a change. Drop it, so the check runs every test of the files it names.`,
-        ];
-      }
-      if (filters.length === 0) {
-        return [
-          `${where}: ${named} runs \`${written}\`, which names no file, so it runs every test of its projects. Name the files it runs.`,
-        ];
-      }
-      const resolved = filters.map((filter) => {
-        const sought = filter.replace(leadingDotSlash, "").toLowerCase();
-        return files.filter((file) => file.toLowerCase().includes(sought));
-      });
-      const unmatched = filters.filter((_, index) => resolved[index].length === 0);
-      if (unmatched.length > 0) {
-        return [
-          `${where}: ${named} runs \`${written}\`, whose ${unmatched.join(", ")} is in no test file's path.`,
-        ];
-      }
-      const property = resolved.flat().some((file) => runsAProperty.test(read(file)));
-      if (property && seed === undefined) {
-        return [
-          `${where}: ${named} runs \`${written}\`, which runs a generated property, with no \`${seedVariable}=<n>\`. Run it once without the variable, then write the command with a seed it failed with, so the check cannot pass by the luck of the draw.`,
-        ];
-      }
-      if (!property && seed !== undefined) {
-        return [
-          `${where}: ${named} sets ${seedVariable} on \`${written}\`, which runs no generated property. Drop the variable.`,
-        ];
-      }
-      return [];
-    });
-  });
-}
-
-test(`a mutation entry of any name and list marker runs \`vp test <files>\`, the files read as Vitest reads them, with \`${seedVariable}=<n>\` exactly when one of them runs a generated property, and never with --changed or --sinceLastRun`, () => {
+test(`a mutation entry of any name and list marker runs \`vp test <files>\` or \`${e2eRunCommand} <files>\`, the files read as Vitest and e2e read them, with \`${seedVariable}=<n>\` exactly when one of them runs a generated property, and never with --changed or --sinceLastRun`, () => {
   const fixtureFiles: Record<string, string> = {
     "packages/a/tests/a.test.ts": "await assertProperty(context, property);\n",
     "packages/b/tests/b.test.ts": 'test("fixed", () => {});\n',
   };
+  const served = "apps/playground/tests/text-input.e2e.ts";
   const files = Object.keys(fixtureFiles);
   const readFixture = (file: string) => fixtureFiles[file] ?? "";
   const problems = (entry: string) => mutationCommandProblems(plain, entry, files, readFixture);
@@ -625,6 +572,9 @@ test(`a mutation entry of any name and list marker runs \`vp test <files>\`, the
     '- Project mutation: run `vp test --project "stories*"`.',
     `- Focus mutation: run ${seeded("packages/b/tests/b.test.ts")}.`,
     "- Focus mutation: run `vp test packages/c/tests/c.test.ts`.",
+    `- Served mutation: run \`${seedVariable}=-42 vp run e2e run ${served}\`.`,
+    `- Bare mutation: run \`npx e2e run ${served}\`.`,
+    `- Crossed mutation: run \`vp test ${served}\`.`,
     "- Changed mutation: run `vp test packages/b/tests/b.test.ts --changed`.",
     "- Changed mutation: run `vp test --changed=origin/main packages/b/tests/b.test.ts`.",
     "- Last run mutation: run `vp test packages/b/tests/b.test.ts --sinceLastRun`.",
@@ -639,10 +589,11 @@ test(`a mutation entry of any name and list marker runs \`vp test <files>\`, the
     '- Story mutation: run `vp test --project "stories*" packages/b`.',
     `- Case mutation: run ${seeded("./Packages/A/tests/a.test.ts")}.`,
     "- Chained mutation: run `vp test packages/b/tests/b.test.ts && echo done`.",
+    `- Served mutation: run \`vp run e2e run ${served} --target chromium\`.`,
   ]) {
     expect(problems(passed), passed).toEqual([]);
   }
-  const tracked = testFiles();
+  const tracked = vitestTestFiles();
   expect(
     checkSkillNames.flatMap((name) =>
       mutationCommandProblems(name, skillText(name), tracked, read),
@@ -650,7 +601,104 @@ test(`a mutation entry of any name and list marker runs \`vp test <files>\`, the
   ).toEqual([]);
 });
 
-test("a skill's command line splits at a separator written alone or glued to a word, and a quoted separator stays a word", () => {
+const inlineCode = /`([^`\n]+)`/g;
+const fence = /^\s*```/;
+const commandSeparator = /&&|\|\||;|\|/;
+const leadingAssignments = /^(?:[A-Z][A-Z0-9_]*=\S*\s+)*/;
+const bareE2eCommand = /^(?:(?:npx|bunx)\s+(?:--yes\s+)?|pnpm\s+(?:exec\s+|dlx\s+)?)?e2e\s+\S/;
+
+function codeOf(text: string): string[] {
+  let fenced = false;
+  return text.split("\n").flatMap((line) => {
+    if (fence.test(line)) {
+      fenced = !fenced;
+      return [];
+    }
+    return fenced ? [line] : [...line.matchAll(inlineCode)].map(([, code]) => code);
+  });
+}
+
+function bareE2eCommandsIn(text: string): string[] {
+  return codeOf(text).filter((code) =>
+    code
+      .split(commandSeparator)
+      .some((command) => bareE2eCommand.test(command.trim().replace(leadingAssignments, ""))),
+  );
+}
+
+function filesUnderFolder(folder: string): string[] {
+  return readdirSync(join(repositoryRoot, folder), { recursive: true, encoding: "utf8" })
+    .map((path) => `${folder}/${path}`)
+    .filter((path) => statSync(join(repositoryRoot, path)).isFile());
+}
+
+test(`every e2e command a project skill or MIGRATION.md gives runs through the root e2e script, \`${e2eRunCommand}\` and its siblings, which turns e2e's telemetry off`, () => {
+  for (const refused of [
+    "Run `npx e2e run apps/a.e2e.ts`.",
+    "Run `npx --yes e2e list`.",
+    "Run `pnpm exec e2e doctor`.",
+    "Run `E2E_TELEMETRY_DISABLED=1 npx e2e guide setup`.",
+    "Bug bash it with `e2e explore`.",
+    "```bash\nnpx e2e run apps/a.e2e.ts\n```",
+  ]) {
+    expect(bareE2eCommandsIn(refused), refused).toHaveLength(1);
+  }
+  for (const passed of [
+    "Run `vp run e2e run apps/a.e2e.ts`.",
+    "Run `vp run e2e doctor`.",
+    "The e2e run needs all three engines, and `@e2e-dev/web` drives them.",
+    "Read `.agents/skills/e2e/SKILL.md`.",
+    "Read the `e2e` skill first.",
+    "```bash\nvp run e2e list\n```",
+  ]) {
+    expect(bareE2eCommandsIn(passed), passed).toEqual([]);
+  }
+  const copied = copiedOutsideSkills();
+  const files = [
+    ...skillNames
+      .filter((name) => !copied.includes(name))
+      .flatMap((name) => filesUnderFolder(`.agents/skills/${name}`)),
+    "MIGRATION.md",
+  ];
+  const violations = files.flatMap((file) =>
+    bareE2eCommandsIn(read(file)).map(
+      (line) =>
+        `${file}: run e2e through the root script, as \`vp run e2e <command>\`, which turns its telemetry off: ${line.trim()}`,
+    ),
+  );
+
+  expect(violations).toEqual([]);
+});
+
+const decisionNumber = /\bQ\d{3}\b/;
+const codeFile = /\.(?:ts|tsx|mts|mjs)$/;
+const decisionRecords = "packages/*/spec/**";
+
+function filesNamingADecision(files: readonly string[], text: (file: string) => string): string[] {
+  return files.filter(
+    (file) =>
+      codeFile.test(file) && !matchesGlob(file, decisionRecords) && decisionNumber.test(text(file)),
+  );
+}
+
+test("no code file names an owner decision by its number, so a failure message gives its reason and the number stays in AGENTS.md, but the spec entries that record the decision they follow", () => {
+  const decision = ["Q", "186"].join("");
+  const fixture: Record<string, string> = {
+    "tests/a.test.ts": `expect(given, "runs deterministic steps only (${decision})").toEqual([]);`,
+    "apps/b/tests/b.e2e.ts": `test("${decision}", () => {});`,
+    "packages/core/spec/Tabs.ts": `decision: "${decision}",`,
+    "tests/c.test.ts": 'expect(given, "runs deterministic steps only").toEqual([]);',
+    "AGENTS.md": `(${decision})`,
+  };
+
+  expect(filesNamingADecision(Object.keys(fixture), (file) => fixture[file] ?? "")).toEqual([
+    "tests/a.test.ts",
+    "apps/b/tests/b.e2e.ts",
+  ]);
+  expect(filesNamingADecision(trackedFiles(), read)).toEqual([]);
+});
+
+test("a skill's command line splits at a separator written alone or glued to a word, a quoted separator stays a word, and a quoted part of a word stays in that word", () => {
   expect(commandsOf('vp test -t ";" a.test.ts')).toEqual([["vp", "test", "-t", ";", "a.test.ts"]]);
   expect(commandsOf("vp test a.test.ts&&echo done|tee out.txt; ls")).toEqual([
     ["vp", "test", "a.test.ts"],
@@ -662,6 +710,10 @@ test("a skill's command line splits at a separator written alone or glued to a w
     ["npx", "tla-ts", "models/My Tabs.tla"],
     ["true"],
   ]);
+  expect(commandsOf(`vp run e2e run a.e2e.ts --grep="two words" --grep='a;b' -t"x y"z`)).toEqual([
+    ["vp", "run", "e2e", "run", "a.e2e.ts", "--grep=two words", "--grep=a;b", "-tx yz"],
+  ]);
+  expect(commandsOf(`echo don't`)).toEqual([["echo", "don't"]]);
 });
 
 function coveredPathsOf(text: string): string[] {
@@ -856,7 +908,9 @@ test("every check in the repository runs through vp run verify, and every workfl
     "vp check --deny-warnings",
     "vp run lint:solid",
     "vp run check:private-terms",
-    "vp test",
+    "vp run build:packages",
+    "SOLIX_PACKAGES_BUILT=production vp test",
+    "vp run e2e run",
   ]);
   const everyEngine = `playwright install --with-deps ${engineNames.join(" ")}`;
   for (const file of workflowFiles.filter((file) => file !== ".github/workflows/ci.yml")) {

@@ -24,6 +24,15 @@ const schemes = ["light", "dark"] as const;
 type Scheme = (typeof schemes)[number];
 const tokens = tokenValues();
 const ownerAttribute = "data-color-scheme";
+const clientScript = "**/assets/**/*.js";
+const theBlockedClientScript =
+  /^error: <script type="module" nonce="[^"]*" src="\/assets\/[^"]+\.js" async=""><\/script> did not load$/;
+
+const blockedClientTest = test.extend({
+  reportsToTheConsole: async ({ platform: _platform }, use) => {
+    await use(theBlockedClientScript);
+  },
+});
 
 function written(token: string, scheme: Scheme): string {
   const values = schemeValues(tokens[token] ?? "");
@@ -126,6 +135,42 @@ async function prepareBrokenStorage(
   await reloadHydrated(browser);
 }
 
+async function prepareBlockedClient(
+  browser: Browser,
+  system: Scheme,
+  stored: Scheme,
+): Promise<void> {
+  await browser.emulateMedia({ colorScheme: system });
+  await browser.evaluate(
+    ([key, value]) => {
+      localStorage.setItem(key, value);
+      return null;
+    },
+    [playgroundColorSchemeKey, stored],
+  );
+  await browser.route(clientScript, (route) => route.abort());
+  await browser.reload();
+}
+
+function watchSchemeWrites(name: string): void {
+  const valuesBeforeEachWrite: (string | null)[] = [];
+  new MutationObserver((records) => {
+    for (const { target, oldValue } of records) {
+      if (target === document.documentElement) valuesBeforeEachWrite.push(oldValue);
+    }
+  }).observe(document, {
+    subtree: true,
+    attributeFilter: [name],
+    attributeOldValue: true,
+  });
+  Object.assign(window, { valuesBeforeEachWrite });
+}
+
+function writeOrderProbe(name: string): (string | null)[] {
+  const values = Reflect.get(window, "valuesBeforeEachWrite") as (string | null)[];
+  return [...values.slice(1), document.documentElement.getAttribute(name)];
+}
+
 function forcedAttributeProbe([label, name]: string[]): string | null {
   const node = document.querySelector(`section[aria-label="${label}"]`);
   if (node === null) throw new Error(`no section is labelled ${label}`);
@@ -216,6 +261,47 @@ describe("the colour scheme", { tags: ["ported"] }, () => {
         await settledOn(hydrated, other);
         expect(await chosen(screen, schemeTexts.computed)).toBe(other);
       });
+
+      blockedClientTest(
+        "with the client blocked, the pre-paint script alone sets the stored scheme",
+        async ({ hydrated, screen }) => {
+          await prepareBlockedClient(hydrated, system, other);
+          try {
+            expect(await attributeOf(hydrated)).toBe(other);
+            await expectTheScheme(hydrated, screen, other);
+          } finally {
+            await hydrated.unroute(clientScript);
+          }
+        },
+      );
+
+      test(
+        "the scheme on <html> is written by the pre-paint script and then once by the provider, both times the stored scheme, or with nothing stored the system's, and never the default between them",
+        { tags: ["rule:engine-system-scheme-playground", "rule:hydrated-playground-provider"] },
+        async ({ hydrated }) => {
+          await hydrated.emulateMedia({ colorScheme: system });
+          await hydrated.addInitScript(watchSchemeWrites, ownerAttribute);
+          for (const stored of [other, undefined]) {
+            await hydrated.evaluate(
+              ([key, value]: [string, string | null]) => {
+                if (value === null) {
+                  localStorage.removeItem(key);
+                } else {
+                  localStorage.setItem(key, value);
+                }
+                return null;
+              },
+              [playgroundColorSchemeKey, stored ?? null],
+            );
+            await reloadHydrated(hydrated);
+            const scheme = stored ?? system;
+
+            await expect
+              .poll(() => hydrated.evaluate(writeOrderProbe, ownerAttribute))
+              .toEqual([scheme, scheme]);
+          }
+        },
+      );
 
       test("a provider given forceColorScheme and getRootElement writes the forced scheme on its own element, its controls neither change, store nor clear a scheme, and it leaves <html> to the page's provider", async ({
         hydrated,

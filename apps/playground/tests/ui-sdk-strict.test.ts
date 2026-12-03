@@ -27,13 +27,7 @@ const { notes } = tabNames.optional;
 const { asked, kept } = tabNames.held;
 const appDirectory = join(import.meta.dirname, "..");
 
-function escaped(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-const controlledRefusal = new RegExp(
-  `\\bvalue\\b.*"${escaped(valueOf(asked))}".*details\\.cancel\\(\\)`,
-);
+const sdkChecksItsRequestAfter = 1100;
 
 let server: RunningServer | undefined;
 
@@ -88,7 +82,11 @@ async function drive(page: Page): Promise<DriveResult> {
   const optionalState = await stateOf(page, optional);
 
   await tabNamed(page, held, asked).click();
-  await expect.poll(() => consoleMessages.length + pageErrors.length, { timeout: 3000 }).toBe(1);
+  await expect.poll(() => page.getByLabel("Held requests").textContent()).toBe("1");
+  await page.evaluate(
+    (wait) => new Promise((resolve) => setTimeout(resolve, wait)),
+    sdkChecksItsRequestAfter,
+  );
   const heldState = await stateOf(page, held);
   const heldRequests = await page.getByLabel("Held requests").textContent();
 
@@ -142,7 +140,7 @@ describe.each(enginesToVerify())("in %s", (engine) => {
     await browser.close();
   });
 
-  test("strict mode keeps the hydrated Tabs behavior unchanged and turns the controlled-refusal warning into a page error", async () => {
+  test("strict mode keeps the hydrated Tabs behavior unchanged and a held controlled Tabs raises no warning or page error", async () => {
     const off = await openDrivenPage(browser, "off");
     const beforeHydration = await openDrivenPage(browser, "before hydration");
     const afterHydration = await openDrivenPage(browser, "after hydration");
@@ -157,37 +155,13 @@ describe.each(enginesToVerify())("in %s", (engine) => {
       expect(result.styles.count).toBeGreaterThan(0);
       expect(result.styles.everyPresent).toBe(true);
       expect(result.styles.allTheSame).toBe(true);
-      expect(
-        result.consoleMessages.filter((message) => !controlledRefusal.test(message.text)),
-      ).toEqual([]);
-      expect(result.pageErrors.filter((error) => !controlledRefusal.test(error))).toEqual([]);
+      expect(result.consoleMessages).toEqual([]);
+      expect(result.pageErrors).toEqual([]);
     }
 
-    expect(
-      off.consoleMessages.filter(
-        (message) => message.type === "warning" && controlledRefusal.test(message.text),
-      ),
-    ).toHaveLength(1);
-    expect(off.pageErrors).toEqual([]);
-    for (const result of [beforeHydration, afterHydration]) {
-      expect(
-        result.consoleMessages.filter(
-          (message) => message.type === "warning" && controlledRefusal.test(message.text),
-        ),
-      ).toEqual([]);
-      expect(result.pageErrors.filter((error) => controlledRefusal.test(error))).toHaveLength(1);
-    }
-
-    const withoutReports = ({
-      consoleMessages: _consoleMessages,
-      pageErrors: _pageErrors,
-      ...rest
-    }: DriveResult) => rest;
-    expect(withoutReports(beforeHydration)).toEqual(withoutReports(off));
-    expect(withoutReports(afterHydration)).toEqual(withoutReports(off));
-    expect(
-      consoleProblemsSinceLastAsked().filter((problem) => !controlledRefusal.test(problem)),
-    ).toEqual([]);
+    expect(beforeHydration).toEqual(off);
+    expect(afterHydration).toEqual(off);
+    expect(consoleProblemsSinceLastAsked()).toEqual([]);
   });
 });
 

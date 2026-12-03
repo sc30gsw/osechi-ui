@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { type Browser, describe } from "@e2e-dev/web";
 import { expect, type Screen } from "e2e";
 import {
@@ -5,6 +7,7 @@ import {
   paletteToken,
   primaryPalette,
 } from "../../../packages/core/src/color-table.ts";
+import { stylePropClass, visibilityClass } from "../../../packages/core/src/style-prop-table.ts";
 import { schemeValues, tokenValues } from "../../../scripts/tokens.ts";
 import { pageColorScheme } from "#/src/page-color-scheme.ts";
 import {
@@ -27,6 +30,41 @@ const ownerAttribute = "data-color-scheme";
 const clientScript = "**/assets/**/*.js";
 const theBlockedClientScript =
   /^error: <script type="module" nonce="[^"]*" src="\/assets\/[^"]+\.js" async=""><\/script> did not load$/;
+const builtStylesheet = readFileSync(
+  join(import.meta.dirname, "../../../packages/core/dist/styles.css"),
+  "utf8",
+);
+const attributeValues = [undefined, "light", "dark", "auto"] as const;
+type AttributeValue = (typeof attributeValues)[number];
+const displayClass = stylePropClass("display", "base");
+const shownAs = "flex";
+const stylesheetOrigin = "http://color-scheme-stylesheet.test";
+
+function schemeUnder(outer: AttributeValue, inner: AttributeValue, system: Scheme): Scheme {
+  const nearest = inner ?? outer ?? "light";
+  return nearest === "auto" ? system : nearest;
+}
+
+function withScheme(value: AttributeValue): string {
+  return value === undefined ? "" : ` ${ownerAttribute}="${value}"`;
+}
+
+function nestedSchemes(outer: AttributeValue): string {
+  const box = (hides: Scheme, inner: AttributeValue) =>
+    `<div data-hides="${hides}" data-inner="${inner}" class="${displayClass} ${visibilityClass(`${hides}Hidden`, true)}" style="--${displayClass}:${shownAs}">box</div>`;
+  const sections = attributeValues.map(
+    (inner) =>
+      `<section${withScheme(inner)}>${schemes.map((hides) => box(hides, inner)).join("")}</section>`,
+  );
+  return `<!doctype html><html${withScheme(outer)}><head><style>${builtStylesheet}</style></head><body>${sections.join("")}</body></html>`;
+}
+
+function overridePage(selector: string, system: Scheme, other: Scheme): string {
+  const token = "--solix-color-text";
+  const overridden = "rgb(0, 128, 0)";
+  const text = (id: string) => `<p id="${id}" style="color:var(${token})">text</p>`;
+  return `<!doctype html><html${withScheme(system)}><head><style>${selector}{${token}:${overridden}}</style><style>${builtStylesheet}</style></head><body>${text("outer")}<section${withScheme(other)}>${text("inner")}</section></body></html>`;
+}
 
 const blockedClientTest = test.extend({
   reportsToTheConsole: async ({ platform: _platform }, use) => {
@@ -197,6 +235,39 @@ function watchOutputText(label: string): null {
 function outputTextWrites(): (string | null)[] {
   const texts = Reflect.get(window, "storageEventOutputTexts") as (string | null)[];
   return [...texts];
+}
+
+function hiddenDisplays(): {
+  boxes: { hides: string; inner: string; display: string }[];
+} {
+  return {
+    boxes: [...document.querySelectorAll<HTMLElement>("[data-hides]")].map((box) => ({
+      hides: box.dataset.hides ?? "",
+      inner: box.dataset.inner ?? "",
+      display: getComputedStyle(box).display,
+    })),
+  };
+}
+
+function overrideColours(): { outer: string; inner: string } {
+  const colourOf = (id: string) => {
+    const node = document.querySelector(`#${id}`);
+    if (node === null) throw new Error(`no element has id ${id}`);
+    return getComputedStyle(node).color;
+  };
+  return { outer: colourOf("outer"), inner: colourOf("inner") };
+}
+
+async function openStylesheetPage(browser: Browser, system: Scheme, html: string): Promise<void> {
+  await browser.emulateMedia({ colorScheme: system });
+  await browser.route(`${stylesheetOrigin}/**`, (route) =>
+    route.fulfill({ contentType: "text/html", body: html }),
+  );
+  try {
+    await browser.goto(stylesheetOrigin, { waitUntil: "load" });
+  } finally {
+    await browser.unroute(`${stylesheetOrigin}/**`);
+  }
 }
 
 function chosen(screen: Screen, label: string = schemeTexts.chosen) {
@@ -374,6 +445,57 @@ describe("the colour scheme", { tags: ["ported"] }, () => {
           await settledOn(hydrated, system);
           expect(await chosen(screen)).toBe(pageColorScheme);
           await secondTab.close();
+        },
+      );
+
+      test(
+        "with the built stylesheet alone, lightHidden and darkHidden follow the nearest data-color-scheme, the light scheme where no ancestor has one, and an element that is shown keeps the display a style prop gives it",
+        { tags: ["rule:lighthidden-darkhidden-hide"] },
+        async ({ browser }) => {
+          const wrong: string[] = [];
+          for (const outer of attributeValues) {
+            await openStylesheetPage(browser, system, nestedSchemes(outer));
+            const found = await browser.evaluate(hiddenDisplays);
+            for (const inner of attributeValues) {
+              for (const hides of schemes) {
+                const display = found.boxes.find(
+                  (box) => box.hides === hides && box.inner === String(inner),
+                )?.display;
+                const expected = schemeUnder(outer, inner, system) === hides ? "none" : shownAs;
+                if (display !== expected) {
+                  wrong.push(
+                    `${hides}Hidden inside ${inner} inside ${outer}: display is ${display}, not ${expected}`,
+                  );
+                }
+              }
+            }
+          }
+
+          expect(wrong).toEqual([]);
+        },
+      );
+
+      test(
+        "with the built stylesheet alone, a consumer's override of a colour token on :root is reset inside a nested scheme, and reaches it once the consumer sets it on [data-color-scheme] too",
+        { tags: ["rule:consumer-override-colour-token"] },
+        async ({ browser }) => {
+          const overridden = "rgb(0, 128, 0)";
+
+          await openStylesheetPage(browser, system, overridePage(":root", system, other));
+          expect(await browser.evaluate(overrideColours)).toEqual({
+            outer: overridden,
+            inner: await colourOf(browser, written("--solix-color-text", other)),
+          });
+
+          await openStylesheetPage(
+            browser,
+            system,
+            overridePage(`:root, [${ownerAttribute}]`, system, other),
+          );
+          expect(await browser.evaluate(overrideColours)).toEqual({
+            outer: overridden,
+            inner: overridden,
+          });
         },
       );
 

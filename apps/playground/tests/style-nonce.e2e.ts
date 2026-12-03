@@ -1,0 +1,137 @@
+import { join } from "node:path";
+import { type Browser, describe } from "@e2e-dev/web";
+import { expect } from "e2e";
+import { behaviourSdkHiddenRule } from "../../../packages/core/build-pipeline.mjs";
+import { libraryStyleMark } from "../../../packages/core/src/style-prop-table.ts";
+import { themedByTheProvider, themedSpacing, themeNames } from "#/src/sections/theme-setups.ts";
+import { test } from "#/tests/support/e2e-playground.ts";
+
+const sdkHiddenRule = behaviourSdkHiddenRule(join(import.meta.dirname, "../../../packages/core"));
+
+type NonceInspection = {
+  libraryThemeTexts: string[];
+  metaNonce: string | null;
+  styleNonces: string[];
+  styleTexts: string[];
+  uniqueStyleNonces: string[];
+};
+
+function inspectNonceStyles([mark, themeAttribute]: [string, string]): NonceInspection {
+  const libraryStyles = [...document.querySelectorAll(`style[${mark}]`)];
+  return {
+    libraryThemeTexts: libraryStyles
+      .map((element) => element.textContent ?? "")
+      .filter((text) => text.includes(themeAttribute)),
+    metaNonce: (document.querySelector("meta[nonce]") as HTMLMetaElement | null)?.nonce ?? null,
+    styleNonces: [...document.querySelectorAll("style")].map((element) => element.nonce),
+    styleTexts: [...document.querySelectorAll("style")].map((element) => element.textContent ?? ""),
+    uniqueStyleNonces: [
+      ...new Set([...document.querySelectorAll("style")].map((element) => element.nonce)),
+    ],
+  };
+}
+
+async function inPixels(browser: Browser, length: string): Promise<string> {
+  return browser.evaluate((value) => {
+    const probe = document.createElement("div");
+    probe.style.width = value;
+    document.body.append(probe);
+    const width = getComputedStyle(probe).width;
+    probe.remove();
+    return width;
+  }, length);
+}
+
+function cssText(pattern: string): string {
+  return pattern.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+async function expectNonceState(
+  browser: Browser,
+  nonce: string,
+  metaNonce: string | null,
+): Promise<void> {
+  const inspection = await browser.evaluate(inspectNonceStyles, [
+    libraryStyleMark,
+    themedByTheProvider,
+  ]);
+  expect(inspection.metaNonce).toEqual(metaNonce);
+  expect(
+    inspection.uniqueStyleNonces,
+    "every style nonce is the page's nonce, whether the server or the UI SDK added the element",
+  ).toEqual([nonce]);
+  expect(
+    inspection.libraryThemeTexts.length,
+    "exactly one library style element is in the page",
+  ).toEqual(1);
+  expect(
+    inspection.styleTexts.some((text) => text === sdkHiddenRule),
+    "the SDK hidden rule is in the library layer with scripts on",
+  ).toEqual(true);
+  const selector = `[${themedByTheProvider}]`;
+  expect(
+    new RegExp(
+      `${cssText(selector)}\\s*\\{\\s*--solix-spacing-md:\\s*${cssText(themedSpacing.md)}`,
+    ).test(inspection.libraryThemeTexts[0] ?? ""),
+    "the selector the provider configures scopes the themed spacing token in the library's style",
+  ).toBe(true);
+}
+
+describe("style nonce", () => {
+  test("every <style> on it carries the page's nonce, the policy refuses none, and the theme stays under its selector, where it sets a Box's padding", async ({
+    expectedLiteral,
+    hydrated,
+    styleOf,
+  }) => {
+    const inspection = await hydrated.evaluate(inspectNonceStyles, [
+      libraryStyleMark,
+      themedByTheProvider,
+    ]);
+    const nonce = inspection.metaNonce;
+    if (nonce === null) throw new Error("the served page has no meta nonce");
+    await expectNonceState(hydrated, nonce, nonce);
+
+    expect(await styleOf({ text: themeNames.themed }, "--solix-spacing-md")).toBe(themedSpacing.md);
+    expect(await styleOf({ text: themeNames.themed }, "padding-top")).toBe(
+      await inPixels(hydrated, themedSpacing.md),
+    );
+    expect(await styleOf({ text: themeNames.untouched }, "padding-top")).toBe(
+      await inPixels(hydrated, expectedLiteral("--solix-spacing-md")),
+    );
+  });
+
+  test("a hydrated page without a meta nonce still nonces every runtime style", async ({
+    app,
+    browser,
+    expectedLiteral,
+    hydrated,
+    styleOf,
+  }) => {
+    if (app.baseUrl === undefined) throw new Error("the playground target has no base URL");
+    let nonce: string | undefined;
+    await browser.route(`${app.baseUrl}/`, async (route) => {
+      const response = await route.fetch();
+      const header = response.headers["content-security-policy"] ?? "";
+      nonce = /style-src[^;]*'nonce-([^']+)'/.exec(header)?.[1];
+      const body = (await response.text()).replace(/<meta [^>]*\bnonce="[^"]*"[^>]*>/g, "");
+      await route.fulfill({
+        body,
+        contentType: response.headers["content-type"],
+        headers: response.headers,
+        status: response.status,
+      });
+    });
+    await browser.reload();
+    await browser.locator("html[data-hydrated]").waitFor({ state: "attached" });
+    if (nonce === undefined) throw new Error("the served page has no nonce in its CSP");
+
+    await expectNonceState(hydrated, nonce, null);
+    expect(await styleOf({ text: themeNames.themed }, "--solix-spacing-md")).toBe(themedSpacing.md);
+    expect(await styleOf({ text: themeNames.themed }, "padding-top")).toBe(
+      await inPixels(hydrated, themedSpacing.md),
+    );
+    expect(await styleOf({ text: themeNames.untouched }, "padding-top")).toBe(
+      await inPixels(hydrated, expectedLiteral("--solix-spacing-md")),
+    );
+  });
+});

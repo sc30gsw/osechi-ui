@@ -40,7 +40,9 @@ A ported test leaves the old runner in the same change. The repository allows no
 | apps/playground/tests/modal.test.ts | "starts closed and opens as a modal over the page when the app asks"; "tells the app it closed, whichever way the user closed it"; "stays open when the user presses inside it" | ported | apps/playground/tests/modal.e2e.ts | 3 | The scripts-on Modal cases port. Defect check: the dialog forced open with hydration close removed, both suites fail |
 | apps/playground/tests/modal.test.ts | "a modal stays closed with scripts turned off" | stays | - | - | `web()` has no `javaScriptEnabled` |
 | apps/playground/tests/primitives-hydration.test.ts | all | todo | - | - | - |
-| apps/playground/tests/style-nonce.test.ts | all | todo | - | - | Opens a page with scripts off in some cases, which `web()` cannot; those cases stay |
+| apps/playground/tests/style-nonce.test.ts | "every <style> on it carries the page's nonce, the policy refuses none, and the theme stays under its selector, where it sets a Box's padding" | ported | apps/playground/tests/style-nonce.e2e.ts | 2 | The hydrated and hydrated-without-meta-nonce cases port. Defect check: the library style nonce removed, both suites fail |
+| apps/playground/tests/style-nonce.test.ts | "every <style> on it carries the page's nonce with scripts off, the policy refuses none, and the theme stays under its selector, where it sets a Box's padding" | stays | - | - | `web()` has no `javaScriptEnabled` |
+| apps/playground/tests/style-nonce.test.ts | "the server gives each page a nonce of its own, and every <style> in its markup carries it" | stays | - | - | Vitest runs it without driving Playwright itself, so it stays outside the migration |
 | apps/playground/tests/tabs-protocol.test.ts | all | todo | - | - | Generated sequences with fast-check, which have no e2e counterpart yet |
 | apps/playground/tests/tabs.model.test.ts | all | todo | - | - | Replays the state graph of the Tabs models step by step, which has no e2e counterpart yet |
 | apps/playground/tests/tabs.test.ts | all | todo | - | - | Opens a page with scripts off in some cases, which `web()` cannot; those cases stay |
@@ -60,7 +62,7 @@ A ported test leaves the old runner in the same change. The repository allows no
 | apps/storybook/tests/storybook-interface.test.ts | all | todo | - | - | Serves another app, so it needs an e2e config of its own |
 | apps/stylex-consumer/tests/stylex-consumer.test.ts | all | todo | - | - | Serves another app, so it needs an e2e config of its own |
 
-45 rows: 8 ported, 25 stays, 12 todo.
+47 rows: 9 ported, 27 stays, 11 todo.
 
 ## Shared helpers
 

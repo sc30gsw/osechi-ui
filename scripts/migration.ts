@@ -215,7 +215,32 @@ const rows: readonly MigrationRow[] = [
     note: "`web()` has no `javaScriptEnabled`",
   },
   { source: "apps/playground/tests/primitives-hydration.test.ts", status: "todo", note: "" },
-  { source: "apps/playground/tests/style-nonce.test.ts", status: "todo", note: scriptsOff },
+  {
+    source: "apps/playground/tests/style-nonce.test.ts",
+    tests: [
+      "every <style> on it carries the page's nonce, the policy refuses none, and the theme stays under its selector, where it sets a Box's padding",
+    ],
+    status: "ported",
+    e2e: "apps/playground/tests/style-nonce.e2e.ts",
+    e2eTestsPerTarget: 2,
+    note: "The hydrated and hydrated-without-meta-nonce cases port. Defect check: the library style nonce removed, both suites fail",
+  },
+  {
+    source: "apps/playground/tests/style-nonce.test.ts",
+    tests: [
+      "every <style> on it carries the page's nonce with scripts off, the policy refuses none, and the theme stays under its selector, where it sets a Box's padding",
+    ],
+    status: "stays",
+    note: "`web()` has no `javaScriptEnabled`",
+  },
+  {
+    source: "apps/playground/tests/style-nonce.test.ts",
+    tests: [
+      "the server gives each page a nonce of its own, and every <style> in its markup carries it",
+    ],
+    status: "stays",
+    note: notPlaywright,
+  },
   {
     source: "apps/playground/tests/tabs-protocol.test.ts",
     status: "todo",

@@ -31,6 +31,7 @@
     "tests/support/solid-diagnostics-check.ts",
     "apps/playground/tests/support/console-check.ts",
     "apps/playground/tests/console-recorder.e2e.ts",
+    "apps/playground/tests/consumer.e2e.ts",
     "apps/playground/tests/disclosure.e2e.ts",
     "apps/playground/tests/targets.e2e.ts",
     "apps/playground/tests/text-input.e2e.ts",

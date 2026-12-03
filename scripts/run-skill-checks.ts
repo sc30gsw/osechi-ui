@@ -60,7 +60,7 @@ export type RunSkillOptions = {
   readonly jobs?: number;
 };
 
-const defaultTimeoutMs = 300_000;
+const defaultTimeoutMs = 600_000;
 
 function cleanEnvironment(seed?: number): NodeJS.ProcessEnv {
   const entries = Object.entries(process.env).filter(

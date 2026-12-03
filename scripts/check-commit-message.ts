@@ -23,7 +23,7 @@ if (cleaned.status !== 0) {
   process.exit(1);
 }
 const trailers = gitRun(
-  ["interpret-trailers", "--parse", "--unfold"],
+  ["interpret-trailers", "--parse", "--unfold", "--no-divider"],
   Buffer.from(cleaned.stdout, "utf8"),
 );
 if (trailers.status !== 0) {

@@ -448,19 +448,27 @@ function measured({ where, part, foreground, background, minimum }: Pairing): st
 
 const violations = pairings.flatMap(measured);
 
-test("in every stylex.create block and condition, in the light and the dark scheme, text and borders meet their contrast against the background, but for a pair contrastExceptions lists", () => {
-  expect(pairings.length).toBeGreaterThan(0);
-  expect(violations).toEqual([]);
-});
+test(
+  "in every stylex.create block and condition, in the light and the dark scheme, text and borders meet their contrast against the background, but for a pair contrastExceptions lists",
+  { tags: ["rule:colour-token-written-light-dark"] },
+  () => {
+    expect(pairings.length).toBeGreaterThan(0);
+    expect(violations).toEqual([]);
+  },
+);
 
-test("every pair contrastExceptions lists is drawn by a component and still falls below its minimum, so the list cannot hold a pair that passes", () => {
-  expect(contrastExceptions.length).toBeGreaterThan(0);
-  expect(
-    [...excepted]
-      .filter((key) => !belowItsMinimum.has(key))
-      .map(
-        (key) =>
-          `${key} is in contrastExceptions in ${exceptionsFile}, but no component draws it below its minimum any more. Take it off the list.`,
-      ),
-  ).toEqual([]);
-});
+test(
+  "every pair contrastExceptions lists is drawn by a component and still falls below its minimum, so the list cannot hold a pair that passes",
+  { tags: ["rule:contrastexceptions-tests-support"] },
+  () => {
+    expect(contrastExceptions.length).toBeGreaterThan(0);
+    expect(
+      [...excepted]
+        .filter((key) => !belowItsMinimum.has(key))
+        .map(
+          (key) =>
+            `${key} is in contrastExceptions in ${exceptionsFile}, but no component draws it below its minimum any more. Take it off the list.`,
+        ),
+    ).toEqual([]);
+  },
+);

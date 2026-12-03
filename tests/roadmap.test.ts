@@ -118,39 +118,45 @@ test("a leaving component that is gone, or whose replacement no step plans, fail
   ]);
 });
 
-test("the roadmap refuses every step, leaving or duplicate line it cannot read, by line number, instead of passing over it", () => {
-  const refusals: [string, string, string][] = [
-    ["**Docs** (not started)", "**Docs** (Merged)", ':5: Docs has the status "Merged".'],
-    ["**Docs** (not started)", "**Docs** (merged)", ":5: Docs adds no component"],
-    ["Widget, Sprocket.", "Widget, sprocket.", ':4: "sprocket" is not a component name.'],
-    ["3. **Docs**", "4. **Docs**", ":5: number the steps in order; this one is 3."],
-    ["3. **Docs** (not started).", "- **Docs** (merged): Whatsit.", ":5: write a step"],
-    ["- `@solix/thing`.", "1. **Extras** (merged): Whatsit.", ":13: write a step"],
-    ["- `@solix/thing`.", "- **Extras** (merged): Whatsit.", ":13: write a step"],
-    [
-      "**Doohickey** will",
-      "**Doohickey and Gadget** will",
-      ":9: a leaving entry names exactly one",
-    ],
-    ["**Doohickey** will leave", "**Doohickey** leaves", ":9: write a leaving component"],
-    ["Widget, Sprocket.", "Widget, Widget.", ":4 and ROADMAP.md:4: Widget is placed twice."],
-    ["Widget, Sprocket.", "Gadget, Sprocket.", ":3 and ROADMAP.md:4: Gadget is placed twice."],
-    ["**Doohickey** will", "**Sprocket** will", ":4 and ROADMAP.md:9: Sprocket is placed twice."],
-  ];
+test(
+  "the roadmap refuses every step, leaving or duplicate line it cannot read, by line number, instead of passing over it",
+  { tags: ["rule:roadmap-md-places-component"] },
+  () => {
+    const refusals: [string, string, string][] = [
+      ["**Docs** (not started)", "**Docs** (Merged)", ':5: Docs has the status "Merged".'],
+      ["**Docs** (not started)", "**Docs** (merged)", ":5: Docs adds no component"],
+      ["Widget, Sprocket.", "Widget, sprocket.", ':4: "sprocket" is not a component name.'],
+      ["3. **Docs**", "4. **Docs**", ":5: number the steps in order; this one is 3."],
+      ["3. **Docs** (not started).", "- **Docs** (merged): Whatsit.", ":5: write a step"],
+      ["- `@solix/thing`.", "1. **Extras** (merged): Whatsit.", ":13: write a step"],
+      ["- `@solix/thing`.", "- **Extras** (merged): Whatsit.", ":13: write a step"],
+      [
+        "**Doohickey** will",
+        "**Doohickey and Gadget** will",
+        ":9: a leaving entry names exactly one",
+      ],
+      ["**Doohickey** will leave", "**Doohickey** leaves", ":9: write a leaving component"],
+      ["Widget, Sprocket.", "Widget, Widget.", ":4 and ROADMAP.md:4: Widget is placed twice."],
+      ["Widget, Sprocket.", "Gadget, Sprocket.", ":3 and ROADMAP.md:4: Gadget is placed twice."],
+      ["**Doohickey** will", "**Sprocket** will", ":4 and ROADMAP.md:9: Sprocket is placed twice."],
+    ];
 
-  for (const [from, to, refusal] of refusals) {
-    expect(() => parseRoadmap(withLine(fixture, from, to)), to).toThrow(`${roadmapFile}${refusal}`);
-  }
-  expect(() =>
-    parseRoadmap(
-      withLine(
-        fixture,
-        "- **Doohickey** will leave once Widget is in the built library.",
-        "- **Doohickey** will leave once Widget is in the built library.\n- **Doohickey** will leave once Gizmo is in the built library.",
+    for (const [from, to, refusal] of refusals) {
+      expect(() => parseRoadmap(withLine(fixture, from, to)), to).toThrow(
+        `${roadmapFile}${refusal}`,
+      );
+    }
+    expect(() =>
+      parseRoadmap(
+        withLine(
+          fixture,
+          "- **Doohickey** will leave once Widget is in the built library.",
+          "- **Doohickey** will leave once Widget is in the built library.\n- **Doohickey** will leave once Gizmo is in the built library.",
+        ),
       ),
-    ),
-  ).toThrow(`${roadmapFile}:9 and ${roadmapFile}:10: Doohickey is placed twice.`);
-});
+    ).toThrow(`${roadmapFile}:9 and ${roadmapFile}:10: Doohickey is placed twice.`);
+  },
+);
 
 const withCondition = [
   "## v1.0",

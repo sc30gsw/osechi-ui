@@ -85,66 +85,70 @@ const generatedPackage = outputExtensions.chain((extensions) =>
   }),
 );
 
-test(`for generated layouts, the build rewrites every ${subpathPrefix} specifier in dist to a relative one that reaches the output of the file the original reached`, async (context) => {
-  await assertProperty(
-    context,
-    fc.asyncProperty(generatedPackage, async (generated) => {
-      const { extensions, sourceDirectory, outputDirectory, files, loads } = generated;
-      const sources = files.map((file, index): [string, string] => {
-        const statements = loads[index].map((load, at) =>
-          statementFor(
-            load,
-            `${subpathPrefix}${sourceDirectory}/${files[load.target % files.length]}`,
-            at,
-          ),
-        );
-        return [
-          `${sourceDirectory}/${file}`,
-          [...statements, "export const marker = 1;", ""].join("\n"),
-        ];
-      });
-      await inTemporaryTree(
-        { "package.json": manifest, ...Object.fromEntries(sources) },
-        async (root) => {
-          const layout: SourceLayout = {
-            packageRoot: root,
-            sourceDirectory: join(root, sourceDirectory),
-            outputDirectory: join(root, outputDirectory),
-            outputExtensions: extensions,
-          };
-          await buildSources(
-            layout,
-            async (filename, source) =>
-              (
-                await transformAsync(source, {
-                  filename,
-                  babelrc: false,
-                  configFile: false,
-                  presets: [presetTypescript],
-                  plugins: [distSpecifiers(layout)],
-                })
-              )?.code ?? "",
-            () => {},
+test(
+  `for generated layouts, the build rewrites every ${subpathPrefix} specifier in dist to a relative one that reaches the output of the file the original reached`,
+  { tags: ["rule:library-build-rewrites-specifier"] },
+  async (context) => {
+    await assertProperty(
+      context,
+      fc.asyncProperty(generatedPackage, async (generated) => {
+        const { extensions, sourceDirectory, outputDirectory, files, loads } = generated;
+        const sources = files.map((file, index): [string, string] => {
+          const statements = loads[index].map((load, at) =>
+            statementFor(
+              load,
+              `${subpathPrefix}${sourceDirectory}/${files[load.target % files.length]}`,
+              at,
+            ),
           );
-          for (const [path, text] of sources) {
-            const filename = join(root, path);
-            const output = outputPathOf(filename, layout);
-            const originals = specifiersIn(text);
-            const rewritten = specifiersIn(readFileSync(output, "utf8"));
-            const fromSource = createRequire(filename).resolve;
-            const fromOutput = createRequire(output).resolve;
-
-            expect(rewritten.length).toBe(originals.length);
-            expect(rewritten.map((specifier) => fromOutput(specifier))).toEqual(
-              originals.map((specifier) => outputPathOf(fromSource(specifier), layout)),
+          return [
+            `${sourceDirectory}/${file}`,
+            [...statements, "export const marker = 1;", ""].join("\n"),
+          ];
+        });
+        await inTemporaryTree(
+          { "package.json": manifest, ...Object.fromEntries(sources) },
+          async (root) => {
+            const layout: SourceLayout = {
+              packageRoot: root,
+              sourceDirectory: join(root, sourceDirectory),
+              outputDirectory: join(root, outputDirectory),
+              outputExtensions: extensions,
+            };
+            await buildSources(
+              layout,
+              async (filename, source) =>
+                (
+                  await transformAsync(source, {
+                    filename,
+                    babelrc: false,
+                    configFile: false,
+                    presets: [presetTypescript],
+                    plugins: [distSpecifiers(layout)],
+                  })
+                )?.code ?? "",
+              () => {},
             );
-          }
-        },
-      );
-    }),
-    { numRuns: generatedLayouts },
-  );
-});
+            for (const [path, text] of sources) {
+              const filename = join(root, path);
+              const output = outputPathOf(filename, layout);
+              const originals = specifiersIn(text);
+              const rewritten = specifiersIn(readFileSync(output, "utf8"));
+              const fromSource = createRequire(filename).resolve;
+              const fromOutput = createRequire(output).resolve;
+
+              expect(rewritten.length).toBe(originals.length);
+              expect(rewritten.map((specifier) => fromOutput(specifier))).toEqual(
+                originals.map((specifier) => outputPathOf(fromSource(specifier), layout)),
+              );
+            }
+          },
+        );
+      }),
+      { numRuns: generatedLayouts },
+    );
+  },
+);
 
 test(`the build refuses a relative specifier, and a ${subpathPrefix} specifier that reaches a file outside the sources it compiles, since dist would hold no file for it`, async () => {
   await inTemporaryTree({ "package.json": manifest }, (root) => {

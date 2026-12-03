@@ -33,28 +33,33 @@ test.each([["props-destructure.txt", "[props-destructure-body]"]])(
   },
 );
 
-test("lint:solid runs the kit's gate over every tracked source file, those under a dot directory included, as the kit's own walk finds them", () => {
-  const command = rootManifest().scripts?.[lintScript]?.split("&&")[0] ?? "";
-  const paths = command
-    .trim()
-    .split(/\s+/)
-    .slice(2)
-    .filter((arg) => !arg.startsWith("-"));
-  const walked = new Set(
-    paths.flatMap((path) =>
-      [...walk(join(repositoryRoot, path))].map((file) => relative(repositoryRoot, file)),
-    ),
-  );
-  const unchecked = execFileSync("git", ["ls-files", "*.ts", "*.tsx", "*.jsx"], {
-    cwd: repositoryRoot,
-    encoding: "utf8",
-  })
-    .split("\n")
-    .filter((file) => SOURCE_FILE.test(file) && !walked.has(file))
-    .map(
-      (file) => `${file}: lint:solid does not check it. Name its directory after solid2-kit check.`,
+test(
+  "lint:solid runs the kit's gate over every tracked source file, those under a dot directory included, as the kit's own walk finds them",
+  { tags: ["rule:code-follows-solid-react"] },
+  () => {
+    const command = rootManifest().scripts?.[lintScript]?.split("&&")[0] ?? "";
+    const paths = command
+      .trim()
+      .split(/\s+/)
+      .slice(2)
+      .filter((arg) => !arg.startsWith("-"));
+    const walked = new Set(
+      paths.flatMap((path) =>
+        [...walk(join(repositoryRoot, path))].map((file) => relative(repositoryRoot, file)),
+      ),
     );
+    const unchecked = execFileSync("git", ["ls-files", "*.ts", "*.tsx", "*.jsx"], {
+      cwd: repositoryRoot,
+      encoding: "utf8",
+    })
+      .split("\n")
+      .filter((file) => SOURCE_FILE.test(file) && !walked.has(file))
+      .map(
+        (file) =>
+          `${file}: lint:solid does not check it. Name its directory after solid2-kit check.`,
+      );
 
-  expect(command.trim().startsWith("solid2-kit check")).toBe(true);
-  expect(unchecked).toEqual([]);
-});
+    expect(command.trim().startsWith("solid2-kit check")).toBe(true);
+    expect(unchecked).toEqual([]);
+  },
+);

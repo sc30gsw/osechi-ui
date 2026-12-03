@@ -372,20 +372,24 @@ function packageManagerCallProblemsIn(source: ts.SourceFile, file: string): stri
   return [...imports, ...runs, ...facade];
 }
 
-test("no script or test asks the package manager itself or runs a vp but the repository's own: a question goes through askPackageManager, which alone imports the internal module, and every other run uses installedVp", () => {
-  const files = [...scriptFiles, ...scriptFilesInDotDirectories].filter((file) =>
-    mayRunVp.test(readFileSync(join(repositoryRoot, file), "utf8")),
-  );
+test(
+  "no script or test asks the package manager itself or runs a vp but the repository's own: a question goes through askPackageManager, which alone imports the internal module, and every other run uses installedVp",
+  { tags: ["rule:other-vp-run-script"] },
+  () => {
+    const files = [...scriptFiles, ...scriptFilesInDotDirectories].filter((file) =>
+      mayRunVp.test(readFileSync(join(repositoryRoot, file), "utf8")),
+    );
 
-  expect(files).toEqual(
-    expect.arrayContaining(["scripts/repository.ts", ...mayImportTheInternalModule]),
-  );
-  expect(
-    parseAll(files.map((file) => join(repositoryRoot, file))).flatMap((source, index) =>
-      packageManagerCallProblemsIn(source, files[index] ?? ""),
-    ),
-  ).toEqual([]);
-});
+    expect(files).toEqual(
+      expect.arrayContaining(["scripts/repository.ts", ...mayImportTheInternalModule]),
+    );
+    expect(
+      parseAll(files.map((file) => join(repositoryRoot, file))).flatMap((source, index) =>
+        packageManagerCallProblemsIn(source, files[index] ?? ""),
+      ),
+    ).toEqual([]);
+  },
+);
 
 const imports =
   'import * as childProcess from "node:child_process";\nimport { exec, execFile, execFileSync, execSync, spawn, spawnSync } from "node:child_process";\n';
@@ -574,75 +578,79 @@ test.for(allowed)("the package-manager rule allows %s", ([, code]) => {
   ).toEqual([]);
 });
 
-test("the package-manager rule lets the public module and its test import the internal one, and holds the public facade's surface and parameter counts", () => {
-  const validFacadeLines = [
-    'import { askWith } from "#/scripts/package-manager.internal.ts";',
-    "export function installedVitePlusVersion() { return undefined; }",
-    "export function askPackageManager(args: readonly string[], options: object) { return askWith(args, options); }",
-  ];
-  const validFacade = parseText(`${validFacadeLines.join("\n")}\n`, ".ts");
+test(
+  "the package-manager rule lets the public module and its test import the internal one, and holds the public facade's surface and parameter counts",
+  { tags: ["rule:script-test-asks-package"] },
+  () => {
+    const validFacadeLines = [
+      'import { askWith } from "#/scripts/package-manager.internal.ts";',
+      "export function installedVitePlusVersion() { return undefined; }",
+      "export function askPackageManager(args: readonly string[], options: object) { return askWith(args, options); }",
+    ];
+    const validFacade = parseText(`${validFacadeLines.join("\n")}\n`, ".ts");
 
-  for (const file of mayImportTheInternalModule) {
-    expect(packageManagerCallProblemsIn(validFacade, file)).toEqual([]);
-  }
+    for (const file of mayImportTheInternalModule) {
+      expect(packageManagerCallProblemsIn(validFacade, file)).toEqual([]);
+    }
 
-  for (const [code, problem] of [
-    [
-      "export function installedVitePlusVersion() { return undefined; }\nexport function askPackageManager(a: unknown, b: unknown, seam?: unknown) {}",
-      "askPackageManager must take exactly 2 parameters and nothing else.",
-    ],
-    [
-      "export function installedVitePlusVersion() { return undefined; }\nexport function askPackageManager(a: unknown, ...rest: unknown[]) {}",
-      "askPackageManager must take exactly 2 parameters and nothing else.",
-    ],
-    [
+    for (const [code, problem] of [
       [
-        "export function installedVitePlusVersion() { return undefined; }",
-        "export function askPackageManager(a: unknown, b: unknown): string;",
-        "export function askPackageManager(a: unknown, b: unknown, seam?: unknown): string;",
-        'export function askPackageManager(a: unknown, b: unknown, seam?: unknown) { return ""; }',
-      ].join("\n"),
-      "askPackageManager must take exactly 2 parameters and nothing else.",
-    ],
-    [
-      `${validFacadeLines.join("\n")}\nexport { askWith } from "#/scripts/package-manager.internal.ts";`,
-      "must not re-export askWith from the public facade.",
-    ],
-    [
-      `${validFacadeLines.join("\n")}\nexport { askWith as run } from "#/scripts/package-manager.internal.ts";`,
-      "must not re-export askWith from the public facade.",
-    ],
-    [
-      `${validFacadeLines.join("\n")}\nexport * from "#/scripts/package-manager.internal.ts";`,
-      "must not wildcard-re-export from the public facade.",
-    ],
-    [
-      `${validFacadeLines.join("\n")}\nexport const leak = askWith;`,
-      "exports a declaration beyond the public facade.",
-    ],
-    [
-      `${validFacadeLines.join("\n")}\nexport default askWith;`,
-      "must not export default or export = from the public facade.",
-    ],
-  ] as const) {
-    const problems = packageManagerCallProblemsIn(parseText(`${code}\n`, ".ts"), publicModule);
-    expect(problems).toHaveLength(1);
-    expect(problems[0]).toContain(problem);
-  }
+        "export function installedVitePlusVersion() { return undefined; }\nexport function askPackageManager(a: unknown, b: unknown, seam?: unknown) {}",
+        "askPackageManager must take exactly 2 parameters and nothing else.",
+      ],
+      [
+        "export function installedVitePlusVersion() { return undefined; }\nexport function askPackageManager(a: unknown, ...rest: unknown[]) {}",
+        "askPackageManager must take exactly 2 parameters and nothing else.",
+      ],
+      [
+        [
+          "export function installedVitePlusVersion() { return undefined; }",
+          "export function askPackageManager(a: unknown, b: unknown): string;",
+          "export function askPackageManager(a: unknown, b: unknown, seam?: unknown): string;",
+          'export function askPackageManager(a: unknown, b: unknown, seam?: unknown) { return ""; }',
+        ].join("\n"),
+        "askPackageManager must take exactly 2 parameters and nothing else.",
+      ],
+      [
+        `${validFacadeLines.join("\n")}\nexport { askWith } from "#/scripts/package-manager.internal.ts";`,
+        "must not re-export askWith from the public facade.",
+      ],
+      [
+        `${validFacadeLines.join("\n")}\nexport { askWith as run } from "#/scripts/package-manager.internal.ts";`,
+        "must not re-export askWith from the public facade.",
+      ],
+      [
+        `${validFacadeLines.join("\n")}\nexport * from "#/scripts/package-manager.internal.ts";`,
+        "must not wildcard-re-export from the public facade.",
+      ],
+      [
+        `${validFacadeLines.join("\n")}\nexport const leak = askWith;`,
+        "exports a declaration beyond the public facade.",
+      ],
+      [
+        `${validFacadeLines.join("\n")}\nexport default askWith;`,
+        "must not export default or export = from the public facade.",
+      ],
+    ] as const) {
+      const problems = packageManagerCallProblemsIn(parseText(`${code}\n`, ".ts"), publicModule);
+      expect(problems).toHaveLength(1);
+      expect(problems[0]).toContain(problem);
+    }
 
-  const reExportedVersionProblems = packageManagerCallProblemsIn(
-    parseText(
-      'export { installedVitePlusVersion } from "#/scripts/package-manager.internal.ts";\nexport function askPackageManager(a: unknown, b: unknown) {}\n',
-      ".ts",
-    ),
-    publicModule,
-  );
-  expect(reExportedVersionProblems).toEqual(
-    expect.arrayContaining([
-      expect.stringContaining("must export function installedVitePlusVersion with 0 parameters."),
-      expect.stringContaining(
-        "must not re-export installedVitePlusVersion from the public facade.",
+    const reExportedVersionProblems = packageManagerCallProblemsIn(
+      parseText(
+        'export { installedVitePlusVersion } from "#/scripts/package-manager.internal.ts";\nexport function askPackageManager(a: unknown, b: unknown) {}\n',
+        ".ts",
       ),
-    ]),
-  );
-});
+      publicModule,
+    );
+    expect(reExportedVersionProblems).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining("must export function installedVitePlusVersion with 0 parameters."),
+        expect.stringContaining(
+          "must not re-export installedVitePlusVersion from the public facade.",
+        ),
+      ]),
+    );
+  },
+);

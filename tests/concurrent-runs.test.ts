@@ -68,6 +68,7 @@ test(
 
 test(
   "a test run killed outright takes its playground server with it",
+  { tags: ["rule:two-test-runs-meet"], timeout: runTimeout + serverGoneTimeout },
   async () => {
     await inTemporaryTree({}, async (directory) => {
       const report = join(directory, "held.json");
@@ -86,5 +87,4 @@ test(
         .toBe(false);
     });
   },
-  runTimeout + serverGoneTimeout,
 );

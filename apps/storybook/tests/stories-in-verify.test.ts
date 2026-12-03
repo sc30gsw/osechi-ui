@@ -36,18 +36,26 @@ describe.each(
 )("in $label", ({ engine, server }) => {
   const project = storiesProjectIn(engine, server);
 
-  test("the stories project of vp run verify lists every file of a story Storybook indexes, and no other", () => {
-    const indexed = [...new Set(stories.map(storyFileOf))].sort();
+  test(
+    "the stories project of vp run verify lists every file of a story Storybook indexes, and no other",
+    { tags: ["rule:engine-stories-project-vp"] },
+    () => {
+      const indexed = [...new Set(stories.map(storyFileOf))].sort();
 
-    expect(indexed.length).toBeGreaterThan(0);
-    expect([...(run.listing[project] ?? [])].sort()).toEqual(indexed);
-  });
+      expect(indexed.length).toBeGreaterThan(0);
+      expect([...(run.listing[project] ?? [])].sort()).toEqual(indexed);
+    },
+  );
 
-  test("the stories project provides the colour scheme it runs every story in", () => {
-    const provided: Partial<ProvidedContext> = run.settings[project]?.provided ?? {};
+  test(
+    "the stories project provides the colour scheme it runs every story in",
+    { tags: ["rule:engine-there-stories-project"] },
+    () => {
+      const provided: Partial<ProvidedContext> = run.settings[project]?.provided ?? {};
 
-    expect(provided.storyColorScheme).toBe(server.colorScheme);
-  });
+      expect(provided.storyColorScheme).toBe(server.colorScheme);
+    },
+  );
 
   test("the stories project runs every story Storybook indexes: no tag of the test plugin leaves one out, and the project narrows test names no further than the run", () => {
     const settings = run.settings[project];

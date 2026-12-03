@@ -92,15 +92,23 @@ test(`every revisit in ${roadmapFile} has a reason and one condition`, () => {
   expect(revisitsWithoutReasonOrCondition(revisits)).toEqual([]);
 });
 
-test(`no revisit in ${roadmapFile} is met by the registry fixture in ${fixtureFile}, which holds solid-js, @reactivescript/compiler and storybook's releases on majors 10 and 11 as of 2026-11-16`, () => {
-  const report = evaluated(registryFixture, readRevisits());
+test(
+  `no revisit in ${roadmapFile} is met by the registry fixture in ${fixtureFile}, which holds solid-js, @reactivescript/compiler and storybook's releases on majors 10 and 11 as of 2026-11-16`,
+  { tags: ["rule:revisit-roadmap-md-reason"] },
+  () => {
+    const report = evaluated(registryFixture, readRevisits());
 
-  expect(report.problems).toEqual([]);
-});
+    expect(report.problems).toEqual([]);
+  },
+);
 
-test(`the ${revisitJob} job is a gate job that runs the revisit check: its steps are exactly the checkout, the setup and the check, it sets only runs-on, timeout-minutes, steps and permissions, which only read, its workflow sets only name, on, permissions and jobs, and it reads no secret`, () => {
-  expect(gateJobProblems(workflowAt(weeklyWorkflow), revisitJob, revisitsCheck)).toEqual([]);
-});
+test(
+  `the ${revisitJob} job is a gate job that runs the revisit check: its steps are exactly the checkout, the setup and the check, it sets only runs-on, timeout-minutes, steps and permissions, which only read, its workflow sets only name, on, permissions and jobs, and it reads no secret`,
+  { tags: ["rule:pull-request-opening-push"] },
+  () => {
+    expect(gateJobProblems(workflowAt(weeklyWorkflow), revisitJob, revisitsCheck)).toEqual([]);
+  },
+);
 
 test("the revisits read the reason and the condition of each revisit", () => {
   expect(parseRevisits(revisitText)).toEqual([
@@ -188,23 +196,27 @@ test("once every release the condition names is stable and old enough to install
   ]);
 });
 
-test("a revisit without a condition or a reason is never met and fails the check, and so do a package with no registry document and a release with no publish time", () => {
-  const unexplained: Revisit = { name: "Unexplained", reason: "", condition: [] };
-  const elsewhere: Revisit = {
-    name: "Elsewhere",
-    reason: "Not yet.",
-    condition: [{ name: "not-in-the-fixture", range: ">=1.0.0" }],
-  };
-  const timeless = { ...registryFixture, "solid-js": { versions: { "2.0.0": {} }, time: {} } };
+test(
+  "a revisit without a condition or a reason is never met and fails the check, and so do a package with no registry document and a release with no publish time",
+  { tags: ["rule:week-revisit-condition-roadmap"] },
+  () => {
+    const unexplained: Revisit = { name: "Unexplained", reason: "", condition: [] };
+    const elsewhere: Revisit = {
+      name: "Elsewhere",
+      reason: "Not yet.",
+      condition: [{ name: "not-in-the-fixture", range: ">=1.0.0" }],
+    };
+    const timeless = { ...registryFixture, "solid-js": { versions: { "2.0.0": {} }, time: {} } };
 
-  expect(evaluated(registryFixture, [unexplained]).evaluations[0].met).toBe(false);
-  expect(evaluated(registryFixture, [unexplained]).problems).toEqual([
-    `${roadmapFile}: give the revisit Unexplained a "- Why not now:" reason and a "- Condition:" the weekly check can evaluate.`,
-  ]);
-  expect(evaluated(registryFixture, [elsewhere]).problems).toEqual([
-    "Elsewhere: the registry answer holds no document for not-in-the-fixture.",
-  ]);
-  expect(evaluated(timeless).problems).toEqual([
-    "ReactiveScript: the registry gives no publish time for solid-js@2.0.0, so its age cannot be told.",
-  ]);
-});
+    expect(evaluated(registryFixture, [unexplained]).evaluations[0].met).toBe(false);
+    expect(evaluated(registryFixture, [unexplained]).problems).toEqual([
+      `${roadmapFile}: give the revisit Unexplained a "- Why not now:" reason and a "- Condition:" the weekly check can evaluate.`,
+    ]);
+    expect(evaluated(registryFixture, [elsewhere]).problems).toEqual([
+      "Elsewhere: the registry answer holds no document for not-in-the-fixture.",
+    ]);
+    expect(evaluated(timeless).problems).toEqual([
+      "ReactiveScript: the registry gives no publish time for solid-js@2.0.0, so its age cannot be told.",
+    ]);
+  },
+);

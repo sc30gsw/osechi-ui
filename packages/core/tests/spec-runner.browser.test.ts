@@ -61,24 +61,28 @@ specTest(
   },
 );
 
-test("every cleanup of a test runs, last deferred first, even when one throws, and the test then fails", async () => {
-  const ran: string[] = [];
-  const thrown = new Error("the second cleanup throws");
-  const cleanups: Cleanup[] = [
-    () => void ran.push("first"),
-    () => {
-      ran.push("second");
-      throw thrown;
-    },
-    () => void ran.push("third"),
-  ];
+test(
+  "every cleanup of a test runs, last deferred first, even when one throws, and the test then fails",
+  { tags: ["rule:function-spec-shared-foundations"] },
+  async () => {
+    const ran: string[] = [];
+    const thrown = new Error("the second cleanup throws");
+    const cleanups: Cleanup[] = [
+      () => void ran.push("first"),
+      () => {
+        ran.push("second");
+        throw thrown;
+      },
+      () => void ran.push("third"),
+    ];
 
-  const closing = runCleanups("three cleanups", cleanups, () => []);
+    const closing = runCleanups("three cleanups", cleanups, () => []);
 
-  await expect(closing).rejects.toBeInstanceOf(AggregateError);
-  await expect(closing).rejects.toHaveProperty("errors", [thrown]);
-  expect(ran).toEqual(["third", "second", "first"]);
-});
+    await expect(closing).rejects.toBeInstanceOf(AggregateError);
+    await expect(closing).rejects.toHaveProperty("errors", [thrown]);
+    expect(ran).toEqual(["third", "second", "first"]);
+  },
+);
 
 function readUntracked(): void {
   const [count] = createSignal(0);
@@ -235,10 +239,14 @@ test("an expected value that reads a custom property, in any case, is a SpecErro
   expect(() => expected("color", "var(--solix-color-blue-6)")).toThrow(SpecError);
 });
 
-test("an expected value the engine does not take for the property is a SpecError, even where a probe's baseline would answer", () => {
-  expect(() => expected("outline-style", "wavy")).toThrow(SpecError);
-  expect(() => expected("opacity", "half")).toThrow(SpecError);
-});
+test(
+  "an expected value the engine does not take for the property is a SpecError, even where a probe's baseline would answer",
+  { tags: ["rule:look-spec-component-packages"] },
+  () => {
+    expect(() => expected("outline-style", "wavy")).toThrow(SpecError);
+    expect(() => expected("opacity", "half")).toThrow(SpecError);
+  },
+);
 
 test("an expected value that follows its context's font, colour or size is a SpecError", () => {
   expect(() => expected("font-size", "2em")).toThrow(SpecError);

@@ -85,20 +85,28 @@ test("the scripts of the Storybook package are the ones this test runs under the
   );
 });
 
-test("the static build succeeds and sends no Storybook telemetry", () => {
-  expect(build.exitCode, build.output).toBe(0);
-  expect(stories.length).toBeGreaterThan(0);
-  expect(telemetry.received()).toEqual([]);
-});
+test(
+  "the static build succeeds and sends no Storybook telemetry",
+  { tags: ["rule:static-build-broken-story-run"] },
+  () => {
+    expect(build.exitCode, build.output).toBe(0);
+    expect(stories.length).toBeGreaterThan(0);
+    expect(telemetry.received()).toEqual([]);
+  },
+);
 
-test("every component of the story index has a docs page, and only the shared props' stories have none", () => {
-  const components = [...new Set(stories.map(componentIdOf))].filter(
-    (component) => !pagesWithoutDocs.includes(component),
-  );
+test(
+  "every component of the story index has a docs page, and only the shared props' stories have none",
+  { tags: ["rule:public-prop-component-library"] },
+  () => {
+    const components = [...new Set(stories.map(componentIdOf))].filter(
+      (component) => !pagesWithoutDocs.includes(component),
+    );
 
-  expect(components.length).toBeGreaterThan(0);
-  expect(new Set(docs.map(componentIdOf))).toEqual(new Set(components));
-});
+    expect(components.length).toBeGreaterThan(0);
+    expect(new Set(docs.map(componentIdOf))).toEqual(new Set(components));
+  },
+);
 
 type AxeOnThePage = {
   axe: {
@@ -158,6 +166,7 @@ function checkTheInterface(
 
     test(
       "a story picked in the sidebar renders in the preview, and its play function passes in the interactions panel",
+      { tags: ["rule:scripts-storybook-app-ones"], timeout: interfaceTimeout },
       async () => {
         const story = stories.find(({ tags = [] }) => tags.includes(playFunctionTag));
         if (story === undefined) throw new Error("No story in the index has a play function.");
@@ -177,7 +186,6 @@ function checkTheInterface(
           .poll(() => panelText(page), { timeout: panelTimeout })
           .toMatch(/pass[\s\S]*interaction steps/i);
       },
-      interfaceTimeout,
     );
 
     test(
@@ -242,6 +250,7 @@ function checkTheInterface(
 
     test(
       "a control changed in the configurator's canvas changes the Controls panel, and a control changed in the panel changes the configurator's preview, code and field, one state",
+      { tags: ["rule:component-story-index-shared"], timeout: interfaceTimeout },
       async () => {
         await page.goto(`${site.url}?path=/story/${configuratorStory}`, {
           waitUntil: "networkidle",
@@ -322,11 +331,11 @@ function checkTheInterface(
           })
           .toContain("0 changed");
       },
-      interfaceTimeout,
     );
 
     test(
       "on a component's docs page, which shows its configurator and no other story, a control changed in the configurator changes its preview and its code",
+      { tags: ["rule:story-file-component-opens"], timeout: interfaceTimeout },
       async () => {
         await page.goto(`${site.url}?path=/docs/${docsOfTheConfigurator}`, {
           waitUntil: "networkidle",
@@ -356,7 +365,6 @@ function checkTheInterface(
           await frame.getByRole("button", { name: /copy|show code/i }).allInnerTexts(),
         ).toEqual(["Copy code"]);
       },
-      interfaceTimeout,
     );
 
     test.each(schemes)(

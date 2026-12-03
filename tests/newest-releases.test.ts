@@ -414,37 +414,41 @@ test("a pin behind its channel fails the check, unless the held-back list holds 
   ).toBe(false);
 });
 
-test("a hold that names a condition lasts only while that condition is true: while the pin it names, at the version the catalog pins, requires the named release exactly", () => {
-  const hold: HeldBack = {
-    name: "playwright",
-    reason: "The runner requires playwright-core 1.63.0 exactly.",
-    liftWhen: "the runner the catalog pins no longer requires playwright-core 1.63.0 exactly.",
-    while: { pin: "semver", requiresExactly: { name: "playwright-core", version: "1.63.0" } },
-  };
-  const requiring = (version: string) =>
-    registryDocument([
-      ["7.8.5", 30],
-      ["7.8.6", 10, { dependencies: { "playwright-core": version } }],
-      ["7.8.7", 0.25],
-    ]);
-  const held = (version: string) =>
-    check({ heldBack: [hold], documents: { ...documents, semver: requiring(version) } }).problems;
+test(
+  "a hold that names a condition lasts only while that condition is true: while the pin it names, at the version the catalog pins, requires the named release exactly",
+  { tags: ["rule:week-catalog-entry-packagemanager"] },
+  () => {
+    const hold: HeldBack = {
+      name: "playwright",
+      reason: "The runner requires playwright-core 1.63.0 exactly.",
+      liftWhen: "the runner the catalog pins no longer requires playwright-core 1.63.0 exactly.",
+      while: { pin: "semver", requiresExactly: { name: "playwright-core", version: "1.63.0" } },
+    };
+    const requiring = (version: string) =>
+      registryDocument([
+        ["7.8.5", 30],
+        ["7.8.6", 10, { dependencies: { "playwright-core": version } }],
+        ["7.8.7", 0.25],
+      ]);
+    const held = (version: string) =>
+      check({ heldBack: [hold], documents: { ...documents, semver: requiring(version) } }).problems;
 
-  expect(held("1.63.0").filter((problem) => problem.startsWith("playwright:"))).toEqual([]);
-  expect(held("1.65.1")).toContain(
-    "playwright: it is held back while semver 7.8.6 requires playwright-core 1.63.0 exactly, and semver 7.8.6 no longer does; move playwright and drop or rewrite its entry in scripts/held-back-releases.json.",
-  );
-  expect(held("^1.63.0")).toContain(
-    "playwright: it is held back while semver 7.8.6 requires playwright-core 1.63.0 exactly, and semver 7.8.6 no longer does; move playwright and drop or rewrite its entry in scripts/held-back-releases.json.",
-  );
-  expect(
-    check({
-      heldBack: [{ ...hold, while: { ...hold.while, pin: "not-a-pin" } }] as HeldBack[],
-    }).problems,
-  ).toContain(
-    "playwright: its hold names not-a-pin, which is not a pin of the catalog; name a registry pin.",
-  );
-});
+    expect(held("1.63.0").filter((problem) => problem.startsWith("playwright:"))).toEqual([]);
+    expect(held("1.65.1")).toContain(
+      "playwright: it is held back while semver 7.8.6 requires playwright-core 1.63.0 exactly, and semver 7.8.6 no longer does; move playwright and drop or rewrite its entry in scripts/held-back-releases.json.",
+    );
+    expect(held("^1.63.0")).toContain(
+      "playwright: it is held back while semver 7.8.6 requires playwright-core 1.63.0 exactly, and semver 7.8.6 no longer does; move playwright and drop or rewrite its entry in scripts/held-back-releases.json.",
+    );
+    expect(
+      check({
+        heldBack: [{ ...hold, while: { ...hold.while, pin: "not-a-pin" } }] as HeldBack[],
+      }).problems,
+    ).toContain(
+      "playwright: its hold names not-a-pin, which is not a pin of the catalog; name a registry pin.",
+    );
+  },
+);
 
 const conditionedHold: HeldBack = {
   name: "playwright",
@@ -622,13 +626,21 @@ test(`${heldBackFile} names only pins of this repository, and holds each back wi
   expect(holdsWithoutReason(heldBack)).toEqual([]);
 });
 
-test("every job of the weekly workflow runs each week and fails the run when it fails: a schedule GitHub can run has * for day-of-month and month, and no job sets if, needs or continue-on-error or lacks a timeout", () => {
-  expectEveryJobToRunWeeklyAndFailTheRun();
-});
+test(
+  "every job of the weekly workflow runs each week and fails the run when it fails: a schedule GitHub can run has * for day-of-month and month, and no job sets if, needs or continue-on-error or lacks a timeout",
+  { tags: ["rule:job-weekly-newest-releases"] },
+  () => {
+    expectEveryJobToRunWeeklyAndFailTheRun();
+  },
+);
 
-test("the pins job is a gate job that runs the pin check: its steps are exactly the checkout, the setup and the check, it sets only runs-on, timeout-minutes, steps and permissions, which only read, its workflow sets only name, on, permissions and jobs, and it reads no secret", () => {
-  expect(gateJobProblems(workflowAt(weeklyWorkflow), "pins", newestReleasesCheck)).toEqual([]);
-});
+test(
+  "the pins job is a gate job that runs the pin check: its steps are exactly the checkout, the setup and the check, it sets only runs-on, timeout-minutes, steps and permissions, which only read, its workflow sets only name, on, permissions and jobs, and it reads no secret",
+  { tags: ["rule:pull-request-opening-push"] },
+  () => {
+    expect(gateJobProblems(workflowAt(weeklyWorkflow), "pins", newestReleasesCheck)).toEqual([]);
+  },
+);
 
 test("a UI SDK pin follows the release the latest dist-tag names, once it is old enough to install: a release ahead of latest is not newer, a pin ahead of latest fails by name, and a document with no latest tag fails by name", () => {
   const betas: Listing[] = [

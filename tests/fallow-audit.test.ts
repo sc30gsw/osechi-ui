@@ -35,13 +35,17 @@ function audited(root: string, ...args: string[]) {
 }
 
 describe("emptyChangesetProblems", () => {
-  test("fails an audit that read no changed file while git names some, and passes any other", () => {
-    expect(emptyChangesetProblems(0, ["src/a.ts", "README.md"])).toEqual([
-      "fallow audited no changed file, but git diff names 2: src/a.ts, README.md. The audit would pass without reading the change. Check the base it was given.",
-    ]);
-    expect(emptyChangesetProblems(0, [])).toEqual([]);
-    expect(emptyChangesetProblems(2, ["src/a.ts", "README.md"])).toEqual([]);
-  });
+  test(
+    "fails an audit that read no changed file while git names some, and passes any other",
+    { tags: ["rule:pull-request-brings-error"] },
+    () => {
+      expect(emptyChangesetProblems(0, ["src/a.ts", "README.md"])).toEqual([
+        "fallow audited no changed file, but git diff names 2: src/a.ts, README.md. The audit would pass without reading the change. Check the base it was given.",
+      ]);
+      expect(emptyChangesetProblems(0, [])).toEqual([]);
+      expect(emptyChangesetProblems(2, ["src/a.ts", "README.md"])).toEqual([]);
+    },
+  );
 });
 
 describe("unusedFilesIn", () => {

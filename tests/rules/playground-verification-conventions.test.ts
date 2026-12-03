@@ -96,30 +96,36 @@ function portsWrittenIn(text: string, written: RegExp): string[] {
     .filter((port) => Number(port) >= portNumbers.lowest);
 }
 
-test("no test server, test configuration or document of a verification skill names a fixed port: each listens on a port the system gives it, so two runs never meet", () => {
-  const codePaths = globSync(portHolders, {
-    cwd: repositoryRoot,
-    exclude: outsideGeneratedOrInstalled,
-  }).sort();
-  const sources = parseAll(codePaths.map((path) => join(repositoryRoot, path)));
-  const textPaths = globSync(portTexts, { cwd: repositoryRoot }).sort();
-  const violations = [
-    ...codePaths.flatMap((path, index) => portsIn(sources[index]).map((port) => ({ path, port }))),
-    ...codePaths.flatMap((path) =>
-      portsWrittenIn(read(path), portInCode).map((port) => ({ path, port })),
-    ),
-    ...textPaths.flatMap((path) =>
-      portsWrittenIn(read(path), portInScriptsAndDocs).map((port) => ({ path, port })),
-    ),
-  ].map(
-    ({ path, port }) =>
-      `${path}: port ${port} is fixed. Listen on port ${anyFreePort} through startServer, listening or viteOnAFreePort, and read the port the server got.`,
-  );
+test(
+  "no test server, test configuration or document of a verification skill names a fixed port: each listens on a port the system gives it, so two runs never meet",
+  { tags: ["rule:two-test-runs-meet"] },
+  () => {
+    const codePaths = globSync(portHolders, {
+      cwd: repositoryRoot,
+      exclude: outsideGeneratedOrInstalled,
+    }).sort();
+    const sources = parseAll(codePaths.map((path) => join(repositoryRoot, path)));
+    const textPaths = globSync(portTexts, { cwd: repositoryRoot }).sort();
+    const violations = [
+      ...codePaths.flatMap((path, index) =>
+        portsIn(sources[index]).map((port) => ({ path, port })),
+      ),
+      ...codePaths.flatMap((path) =>
+        portsWrittenIn(read(path), portInCode).map((port) => ({ path, port })),
+      ),
+      ...textPaths.flatMap((path) =>
+        portsWrittenIn(read(path), portInScriptsAndDocs).map((port) => ({ path, port })),
+      ),
+    ].map(
+      ({ path, port }) =>
+        `${path}: port ${port} is fixed. Listen on port ${anyFreePort} through startServer, listening or viteOnAFreePort, and read the port the server got.`,
+    );
 
-  expect(codePaths.length).toBeGreaterThan(0);
-  expect(textPaths.length).toBeGreaterThan(0);
-  expect([...new Set(violations)]).toEqual([]);
-});
+    expect(codePaths.length).toBeGreaterThan(0);
+    expect(textPaths.length).toBeGreaterThan(0);
+    expect([...new Set(violations)]).toEqual([]);
+  },
+);
 
 type HeldName = { name: string; module: string };
 
@@ -186,23 +192,27 @@ function heldIn(node: ts.Node, held: HeldName[]): HeldName | undefined {
   );
 }
 
-test("no playground test or helper they share writes a name that a setups module holds, a list's name, an item's name in an exported *Names object, or what its panelOf or valueOf gives for an item, as a string, as a word of a string with no whitespace, or as a word of a regular expression: each reads it from that module", async () => {
-  const held = await namesTheSetupsHold();
-  const violations = playgroundVerificationFiles.flatMap((file) => {
-    const source = parse(join(repositoryRoot, file));
-    return descendants(source).flatMap((node) => {
-      const found = heldIn(node, held);
-      return found
-        ? [
-            `${file}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1}: ${node.getText()} holds ${JSON.stringify(found.name)}, a name ${found.module} holds. Read it from that module.`,
-          ]
-        : [];
+test(
+  "no playground test or helper they share writes a name that a setups module holds, a list's name, an item's name in an exported *Names object, or what its panelOf or valueOf gives for an item, as a string, as a word of a string with no whitespace, or as a word of a regular expression: each reads it from that module",
+  { tags: ["rule:playground-test-helper-they"] },
+  async () => {
+    const held = await namesTheSetupsHold();
+    const violations = playgroundVerificationFiles.flatMap((file) => {
+      const source = parse(join(repositoryRoot, file));
+      return descendants(source).flatMap((node) => {
+        const found = heldIn(node, held);
+        return found
+          ? [
+              `${file}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1}: ${node.getText()} holds ${JSON.stringify(found.name)}, a name ${found.module} holds. Read it from that module.`,
+            ]
+          : [];
+      });
     });
-  });
 
-  expect(held).not.toEqual([]);
-  expect(violations).toEqual([]);
-});
+    expect(held).not.toEqual([]);
+    expect(violations).toEqual([]);
+  },
+);
 
 function isPlaywrightsNavigation(declaration: ts.Node): boolean {
   return (
@@ -269,22 +279,26 @@ afterAll(() => {
   opening.dispose();
 });
 
-test(`no playground test or helper they share reaches Playwright's ${navigation} but through ${opener}, by a member the type checker resolves or by a member of a value typed any, named or not`, () => {
-  const violations = playgroundVerificationFiles.flatMap((file) =>
-    navigationsIn(opening, file)
-      .filter(({ node }) => !insideTheOpener(node))
-      .map(
-        ({ node, how }) =>
-          `${file}:${lineOf(node)}: ${node.getText()} ${how}. Open the page with ${opener} from ${openingModule}.`,
-      ),
-  );
+test(
+  `no playground test or helper they share reaches Playwright's ${navigation} but through ${opener}, by a member the type checker resolves or by a member of a value typed any, named or not`,
+  { tags: ["rule:e2e-suite-config-ts", "rule:playground-test-shared-helper"] },
+  () => {
+    const violations = playgroundVerificationFiles.flatMap((file) =>
+      navigationsIn(opening, file)
+        .filter(({ node }) => !insideTheOpener(node))
+        .map(
+          ({ node, how }) =>
+            `${file}:${lineOf(node)}: ${node.getText()} ${how}. Open the page with ${opener} from ${openingModule}.`,
+        ),
+    );
 
-  expect(playgroundVerificationFiles).toEqual(expect.arrayContaining([openingModule]));
-  expect(
-    navigationsIn(opening, openingModule).filter(({ node }) => insideTheOpener(node)),
-  ).not.toEqual([]);
-  expect(violations).toEqual([]);
-});
+    expect(playgroundVerificationFiles).toEqual(expect.arrayContaining([openingModule]));
+    expect(
+      navigationsIn(opening, openingModule).filter(({ node }) => insideTheOpener(node)),
+    ).not.toEqual([]);
+    expect(violations).toEqual([]);
+  },
+);
 
 const pageSpellings = (body: string) =>
   virtualFile(

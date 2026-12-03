@@ -62,6 +62,7 @@ const synthetic = targets.flatMap((target) =>
 
 test.each(synthetic)(
   "watchEvents on $on sees $event exactly when a bubble-phase listener there would, and still sees it when a descendant stops its propagation",
+  { tags: ["rule:watchevents-delivers-exactly"] },
   ({ arrange, bubbles, atTarget }) => {
     const { target, descendant } = arrange();
     const control = record(target, ping);

@@ -35,15 +35,19 @@ function renderOnTheServer(name: Primitive) {
   return { ...rendered, touched };
 }
 
-test("the build exports exactly the primitives the server cases cover", () => {
-  const built = Object.entries(library)
-    .filter(([name, value]) => name.startsWith(primitivePrefix) && typeof value === "function")
-    .map(([name]) => name)
-    .sort();
+test(
+  "the build exports exactly the primitives the server cases cover",
+  { tags: ["rule:primitive-server-render-case"] },
+  () => {
+    const built = Object.entries(library)
+      .filter(([name, value]) => name.startsWith(primitivePrefix) && typeof value === "function")
+      .map(([name]) => name)
+      .sort();
 
-  expect(serverPrimitives.length).toBeGreaterThan(0);
-  expect(built).toEqual(serverPrimitives);
-});
+    expect(serverPrimitives.length).toBeGreaterThan(0);
+    expect(built).toEqual(serverPrimitives);
+  },
+);
 
 test("a primitive that returns nothing, or only functions, passes; one that returns a value fails", () => {
   const command = () => undefined;
@@ -55,6 +59,13 @@ test("a primitive that returns nothing, or only functions, passes; one that retu
 
 test.each(serverPrimitives)(
   "%s, built and called inside a server render, reads none of the browser resources, gives its server value, keeps it when a browser command is called there and returns nothing or only functions",
+  {
+    tags: [
+      "rule:browser-only-global-one-declared",
+      "rule:read-build-primitive-renders",
+      "rule:state-command-runs-whenever",
+    ],
+  },
   (name) => {
     const { returned, value, expected, afterBrowserCommands, touched } = renderOnTheServer(name);
 

@@ -20,16 +20,17 @@ const targets: [Target, string][] = [
 ];
 
 describe("styleOf reads the element the runner's own locator finds", () => {
-  test("for a name from aria-label, from text, from flex children, beside a hidden arrow and for a role-less summary, the locator finds one element and styleOf reads its own display", async ({
-    screen,
-    styleOf,
-  }) => {
-    expect(sectioned.length).toBeGreaterThan(1);
-    for (const [target, display] of targets) {
-      await expect(located(screen, target)).toHaveCount(1);
-      expect(await styleOf(target, "display"), JSON.stringify(target)).toBe(display);
-    }
-  });
+  test(
+    "for a name from aria-label, from text, from flex children, beside a hidden arrow and for a role-less summary, the locator finds one element and styleOf reads its own display",
+    { tags: ["rule:e2e-suite-config-ts"] },
+    async ({ screen, styleOf }) => {
+      expect(sectioned.length).toBeGreaterThan(1);
+      for (const [target, display] of targets) {
+        await expect(located(screen, target)).toHaveCount(1);
+        expect(await styleOf(target, "display"), JSON.stringify(target)).toBe(display);
+      }
+    },
+  );
 
   test("styleOf waits for a target that renders after it is asked for, and reads that target", async ({
     hydrated,

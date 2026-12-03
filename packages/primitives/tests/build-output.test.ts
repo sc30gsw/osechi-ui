@@ -21,9 +21,13 @@ console.log(JSON.stringify(Object.keys(built).filter((name) => typeof built[name
   return JSON.parse(printed) as string[];
 }
 
-test("Node's own loader, outside Vite, imports the built package and finds every function Vite finds", () => {
-  const seenByVite = functionNames({ ...library });
+test(
+  "Node's own loader, outside Vite, imports the built package and finds every function Vite finds",
+  { tags: ["rule:node-own-loader-imports"] },
+  () => {
+    const seenByVite = functionNames({ ...library });
 
-  expect(seenByVite.length).toBeGreaterThan(0);
-  expect(functionNamesSeenByNode()).toEqual(seenByVite);
-});
+    expect(seenByVite.length).toBeGreaterThan(0);
+    expect(functionNamesSeenByNode()).toEqual(seenByVite);
+  },
+);

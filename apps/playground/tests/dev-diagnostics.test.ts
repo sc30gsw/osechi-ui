@@ -160,28 +160,40 @@ describe("the development server", () => {
     printed.problems = readServerProblems();
   });
 
-  test("prints its address, and the report Solid's development build makes of the diagnostic probe, so what it printed is read and its render runs that build", () => {
-    const { stderrDiagnostics } = serverProblems();
+  test(
+    "prints its address, and the report Solid's development build makes of the diagnostic probe, so what it printed is read and its render runs that build",
+    { tags: ["rule:playground-renders-create-export"] },
+    () => {
+      const { stderrDiagnostics } = serverProblems();
 
-    expect(stderrDiagnostics.filter(isTheProbe)).toHaveLength(1);
-  });
+      expect(stderrDiagnostics.filter(isTheProbe)).toHaveLength(1);
+    },
+  );
 
-  test("prints no error, warning or diagnostic of Solid's from our own code while it renders the page", () => {
-    const { diagnostics, otherErrors } = serverProblems();
+  test(
+    "prints no error, warning or diagnostic of Solid's from our own code while it renders the page",
+    { tags: ["rule:our-code-raises-solid", "rule:style-component-renders-carries"] },
+    () => {
+      const { diagnostics, otherErrors } = serverProblems();
 
-    expect([...unexpectedDiagnostics(diagnostics), ...otherErrors]).toEqual([]);
-  });
+      expect([...unexpectedDiagnostics(diagnostics), ...otherErrors]).toEqual([]);
+    },
+  );
 });
 
-test("every upstream exception still describes a diagnostic that is reported, in a browser or by the development server", () => {
-  const reported = [...reportedInEveryEngine, ...serverProblems().diagnostics];
+test(
+  "every upstream exception still describes a diagnostic that is reported, in a browser or by the development server",
+  { tags: ["rule:playground-reaches-library"] },
+  () => {
+    const reported = [...reportedInEveryEngine, ...serverProblems().diagnostics];
 
-  expect(
-    upstreamExceptions.filter(
-      (exception) => !reported.some((diagnostic) => isCoveredBy(exception, diagnostic)),
-    ),
-  ).toEqual([]);
-});
+    expect(
+      upstreamExceptions.filter(
+        (exception) => !reported.some((diagnostic) => isCoveredBy(exception, diagnostic)),
+      ),
+    ).toEqual([]);
+  },
+);
 
 test("no upstream exception is past its expiry date", () => {
   const today = new Date().toISOString().slice(0, 10);

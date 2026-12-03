@@ -51,6 +51,7 @@ function rendered(view: () => unknown): string {
 
 test.runIf(server.browser === onlyIn)(
   "for generated values of every component, the printed code, compiled as a module of its own, renders in the browser exactly the markup the configurator's preview renders",
+  { tags: ["rule:code-configurator-prints-renders"], timeout: 600_000 },
   async (context) => {
     for (const name of configuredComponents) {
       const input = inputOf(name);
@@ -67,5 +68,4 @@ test.runIf(server.browser === onlyIn)(
       );
     }
   },
-  600_000,
 );

@@ -288,33 +288,41 @@ inEveryEngine((browser) => {
       }
     });
 
-    test("each value its server case reads gives, while the page hydrates, what the server's markup shows", async () => {
-      const html = await (await fetch(url)).text();
-      const shown = shownInMarkup(html);
+    test(
+      "each value its server case reads gives, while the page hydrates, what the server's markup shows",
+      { tags: ["rule:playground-renders-create-export"] },
+      async () => {
+        const html = await (await fetch(url)).text();
+        const shown = shownInMarkup(html);
 
-      expect(shown.size).toBeGreaterThan(0);
-      for (const [name, text] of shown) {
-        const hydrating = await onPage.page
-          .locator(`${probe}[data-after="${name}"]`)
-          .getAttribute("data-read-while-hydrating");
-        expect(hydrating, `${name}: what it read while the page hydrated`).toBe(text);
-      }
-    });
-
-    test("each BrowserValue then reads the browser's value", async () => {
-      const { page } = onPage;
-
-      for (const [name, revealed] of Object.entries<(page: Page) => Promise<Revealed>>(reveal)) {
-        const { expected, restore } = await revealed(page);
-        try {
-          await expect
-            .poll(() => page.locator(`[data-case-value="${name}"]`).textContent(), revealWait)
-            .toBe(expected);
-        } finally {
-          await restore();
+        expect(shown.size).toBeGreaterThan(0);
+        for (const [name, text] of shown) {
+          const hydrating = await onPage.page
+            .locator(`${probe}[data-after="${name}"]`)
+            .getAttribute("data-read-while-hydrating");
+          expect(hydrating, `${name}: what it read while the page hydrated`).toBe(text);
         }
-      }
-    });
+      },
+    );
+
+    test(
+      "each BrowserValue then reads the browser's value",
+      { tags: ["rule:onchange-browser-value-called"] },
+      async () => {
+        const { page } = onPage;
+
+        for (const [name, revealed] of Object.entries<(page: Page) => Promise<Revealed>>(reveal)) {
+          const { expected, restore } = await revealed(page);
+          try {
+            await expect
+              .poll(() => page.locator(`[data-case-value="${name}"]`).textContent(), revealWait)
+              .toBe(expected);
+          } finally {
+            await restore();
+          }
+        }
+      },
+    );
 
     test("the primitives attached after hydration: a press inside the click-outside region does nothing and one outside counts, and a click on the listening region counts", async () => {
       const { page } = onPage;
@@ -330,72 +338,88 @@ inEveryEngine((browser) => {
     });
   });
 
-  test("while the page hydrates, a browser command called in a component's body or from the first run of an effect created before its primitive does nothing, and called from the first run of an effect created after it acts", async () => {
-    expect(await scrollCommandsWhileLoading(browser())).toEqual([
-      `an effect created after the primitive: ${JSON.stringify([{ behavior: "smooth" }])}`,
-    ]);
-  });
+  test(
+    "while the page hydrates, a browser command called in a component's body or from the first run of an effect created before its primitive does nothing, and called from the first run of an effect created after it acts",
+    { tags: ["rule:state-command-runs-whenever"] },
+    async () => {
+      expect(await scrollCommandsWhileLoading(browser())).toEqual([
+        `an effect created after the primitive: ${JSON.stringify([{ behavior: "smooth" }])}`,
+      ]);
+    },
+  );
 
-  test("a page that hydrates scrolled past fixedAt calls no headroom callback, and one that hydrates at the top calls onPin and onFix", async () => {
-    expect(await hydratedWhileScrolled(browser(), 400)).toBe("none");
-    expect(await hydratedWhileScrolled(browser(), 0)).toBe("pin fix");
-  });
+  test(
+    "a page that hydrates scrolled past fixedAt calls no headroom callback, and one that hydrates at the top calls onPin and onFix",
+    { tags: ["rule:page-hydrates-scrolled-past"] },
+    async () => {
+      expect(await hydratedWhileScrolled(browser(), 400)).toBe("none");
+      expect(await hydratedWhileScrolled(browser(), 0)).toBe("pin fix");
+    },
+  );
 });
 
 inEveryEngine((browser) => {
-  test("a page opened until stylesheetsLoaded has every stylesheet loaded, so a test that reads its layout reads it styled, however late the stylesheet arrives", async () => {
-    const context = await browser().newContext();
-    try {
-      const page = await context.newPage();
-      await page.route("**/*.css", async (route) => {
-        await new Promise((resolve) => setTimeout(resolve, lateStylesheet));
-        await route.continue();
-      });
-      await opened(page, url, "stylesheetsLoaded");
-
-      expect(
-        (await snapshotOfDocument(page)).stylesheets.map(
-          ({ rules }) => typeof rules === "number" && rules > 0,
-        ),
-      ).toEqual([true]);
-    } finally {
-      await context.close();
-    }
-  });
-
-  for (const { what, html, failure, said } of stylesheetFailures) {
-    test(`opening until stylesheetsLoaded ${what}`, async () => {
+  test(
+    "a page opened until stylesheetsLoaded has every stylesheet loaded, so a test that reads its layout reads it styled, however late the stylesheet arrives",
+    { tags: ["rule:playground-test-shared-helper"] },
+    async () => {
       const context = await browser().newContext();
       try {
         const page = await context.newPage();
-        await page.route(url, (route) => route.fulfill({ contentType: "text/html", body: html }));
         await page.route("**/*.css", async (route) => {
-          if (route.request().url() === missingSheet) await route.fulfill({ status: 404 });
-          else if (route.request().url() === foreignSheet) {
-            await route.fulfill({ contentType: "text/css", body: "p { color: red; }" });
-          } else await new Promise(() => undefined);
+          await new Promise((resolve) => setTimeout(resolve, lateStylesheet));
+          await route.continue();
         });
-        const started = performance.now();
+        await opened(page, url, "stylesheetsLoaded");
 
-        const opening = opened(page, url, "stylesheetsLoaded", {
-          timeout: stylesheetTimeout,
-          reportsToTheConsole: said,
-        }).then(
-          () => "",
-          (error: unknown) => String(error),
-        );
-
-        expect(await opening).toContain(failure);
-        if (failure === notEveryStylesheetLoaded) {
-          expect(await opening).toContain(spokeFirst);
-          expect(await opening).toContain(`"href":"${neverSheet}","outcome":"pending"`);
-        }
-        expect(performance.now() - started).toBeLessThan(
-          failure === notEveryStylesheetLoaded ? stylesheetTimeout * 2 : stylesheetTimeout,
-        );
+        expect(
+          (await snapshotOfDocument(page)).stylesheets.map(
+            ({ rules }) => typeof rules === "number" && rules > 0,
+          ),
+        ).toEqual([true]);
       } finally {
         await context.close();
       }
-    });
+    },
+  );
+
+  for (const { what, html, failure, said } of stylesheetFailures) {
+    test(
+      `opening until stylesheetsLoaded ${what}`,
+      { tags: ["rule:opening-playground-page-until"] },
+      async () => {
+        const context = await browser().newContext();
+        try {
+          const page = await context.newPage();
+          await page.route(url, (route) => route.fulfill({ contentType: "text/html", body: html }));
+          await page.route("**/*.css", async (route) => {
+            if (route.request().url() === missingSheet) await route.fulfill({ status: 404 });
+            else if (route.request().url() === foreignSheet) {
+              await route.fulfill({ contentType: "text/css", body: "p { color: red; }" });
+            } else await new Promise(() => undefined);
+          });
+          const started = performance.now();
+
+          const opening = opened(page, url, "stylesheetsLoaded", {
+            timeout: stylesheetTimeout,
+            reportsToTheConsole: said,
+          }).then(
+            () => "",
+            (error: unknown) => String(error),
+          );
+
+          expect(await opening).toContain(failure);
+          if (failure === notEveryStylesheetLoaded) {
+            expect(await opening).toContain(spokeFirst);
+            expect(await opening).toContain(`"href":"${neverSheet}","outcome":"pending"`);
+          }
+          expect(performance.now() - started).toBeLessThan(
+            failure === notEveryStylesheetLoaded ? stylesheetTimeout * 2 : stylesheetTimeout,
+          );
+        } finally {
+          await context.close();
+        }
+      },
+    );
   }
 });

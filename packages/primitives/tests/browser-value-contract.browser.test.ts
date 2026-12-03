@@ -115,16 +115,20 @@ describe.each(Object.keys(contracts) as PageValuePrimitive[])("%s", (name) => {
     expect(registered > 0).toBe(live === true);
   });
 
-  test("where its browser API is missing, it gives its loading value and throws nothing, after a scroll too", async () => {
-    const restore = missingApis[name]();
-    try {
-      const { value } = mount(() => startValueCase(name, primitives));
-      window.dispatchEvent(new Event("scroll"));
-      await applied();
+  test(
+    "where its browser API is missing, it gives its loading value and throws nothing, after a scroll too",
+    { tags: ["rule:browser-value-takes-ref"] },
+    async () => {
+      const restore = missingApis[name]();
+      try {
+        const { value } = mount(() => startValueCase(name, primitives));
+        window.dispatchEvent(new Event("scroll"));
+        await applied();
 
-      expect(value.read()).toEqual(value.expected);
-    } finally {
-      restore();
-    }
-  });
+        expect(value.read()).toEqual(value.expected);
+      } finally {
+        restore();
+      }
+    },
+  );
 });

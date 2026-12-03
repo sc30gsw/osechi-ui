@@ -298,58 +298,66 @@ describe("the text check", () => {
     });
   });
 
-  test("reads the session trailer's key in any case, as git does, and refuses a commit whose last paragraph has only other trailers", async () => {
-    await inScratchPullRequest(({ git, head, check }) => {
-      const body = bodyWith(minimal, undefined, head);
-      const commitAsTheAgent = (message: string) => {
-        git(...asTheAgent, "commit", "--quiet", "--allow-empty", `--message=${message}`);
-        return git("rev-parse", "HEAD");
-      };
+  test(
+    "reads the session trailer's key in any case, as git does, and refuses a commit whose last paragraph has only other trailers",
+    { tags: ["rule:commit-pull-request-adds"] },
+    async () => {
+      await inScratchPullRequest(({ git, head, check }) => {
+        const body = bodyWith(minimal, undefined, head);
+        const commitAsTheAgent = (message: string) => {
+          git(...asTheAgent, "commit", "--quiet", "--allow-empty", `--message=${message}`);
+          return git("rev-parse", "HEAD");
+        };
 
-      const lowerCase = commitAsTheAgent(`docs: lower case\n\nclaude-session: ${session}`);
-      const passed = check({ title, body }, lowerCase);
-      expect([passed.status, passed.stderr]).toEqual([0, ""]);
-      const coAuthorOnly = commitAsTheAgent(
-        "docs: co-author only\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
-      );
-      expect(check({ title, body }, coAuthorOnly).stderr).toBe(
-        `${withoutSession(coAuthorOnly, "docs: co-author only")}\n`,
-      );
-    });
-  });
+        const lowerCase = commitAsTheAgent(`docs: lower case\n\nclaude-session: ${session}`);
+        const passed = check({ title, body }, lowerCase);
+        expect([passed.status, passed.stderr]).toEqual([0, ""]);
+        const coAuthorOnly = commitAsTheAgent(
+          "docs: co-author only\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+        );
+        expect(check({ title, body }, coAuthorOnly).stderr).toBe(
+          `${withoutSession(coAuthorOnly, "docs: co-author only")}\n`,
+        );
+      });
+    },
+  );
 
-  test("reads from git which tool committed, and asks for that tool's footer, Cursor's from the ending of #27", async () => {
-    await inScratchPullRequest(({ git, check }) => {
-      git(
-        "-c",
-        "user.name=Cursor Agent",
-        "-c",
-        "user.email=cursoragent@cursor.com",
-        "commit",
-        "--quiet",
-        "--allow-empty",
-        "--message=docs: a note by Cursor",
-      );
-      const byCursor = git("rev-parse", "HEAD");
-      const cursorEnding = readFileSync(
-        join(repositoryRoot, "tests/fixtures/pull-request-footers/cursor-27.txt"),
-        "utf8",
-      );
-      const withCursorFooter = check(
-        { title, body: bodyWith(minimal, cursorEnding, byCursor) },
-        byCursor,
-      );
-      const withClaudeCodeFooterOnly = check(
-        { title, body: bodyWith(minimal, undefined, byCursor) },
-        byCursor,
-      );
+  test(
+    "reads from git which tool committed, and asks for that tool's footer, Cursor's from the ending of #27",
+    { tags: ["rule:pull-request-body-ends"] },
+    async () => {
+      await inScratchPullRequest(({ git, check }) => {
+        git(
+          "-c",
+          "user.name=Cursor Agent",
+          "-c",
+          "user.email=cursoragent@cursor.com",
+          "commit",
+          "--quiet",
+          "--allow-empty",
+          "--message=docs: a note by Cursor",
+        );
+        const byCursor = git("rev-parse", "HEAD");
+        const cursorEnding = readFileSync(
+          join(repositoryRoot, "tests/fixtures/pull-request-footers/cursor-27.txt"),
+          "utf8",
+        );
+        const withCursorFooter = check(
+          { title, body: bodyWith(minimal, cursorEnding, byCursor) },
+          byCursor,
+        );
+        const withClaudeCodeFooterOnly = check(
+          { title, body: bodyWith(minimal, undefined, byCursor) },
+          byCursor,
+        );
 
-      expect([withCursorFooter.status, withCursorFooter.stderr]).toEqual([0, ""]);
-      expect(withClaudeCodeFooterOnly.stderr).toContain(
-        "The body does not end with the footer of Cursor, whose commits",
-      );
-    });
-  });
+        expect([withCursorFooter.status, withCursorFooter.stderr]).toEqual([0, ""]);
+        expect(withClaudeCodeFooterOnly.stderr).toContain(
+          "The body does not end with the footer of Cursor, whose commits",
+        );
+      });
+    },
+  );
 
   test("passes a commit without the trailer that another identity made, a person's or GitHub's", async () => {
     await inScratchPullRequest(({ git, head, check }) => {
@@ -382,6 +390,7 @@ describe("the text check", () => {
     ],
   ])(
     "finds no commit without the trailer in %s, whose branch GitHub's Update branch button merged main into",
+    { tags: ["rule:pull-request-text-one-minute"] },
     async (_, merge, expected) => {
       const inRepository = (...args: string[]) =>
         gitInScratchRepository(repositoryRoot, args).trim();

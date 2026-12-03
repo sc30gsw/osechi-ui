@@ -8,14 +8,18 @@ import { createCleanupInCommand } from "#/tests/fixtures/raises-diagnostic.ts";
 import { flush, mount, reportAfterDispose } from "#/tests/support/browser-harness.ts";
 import { attached } from "#/tests/support/dom.ts";
 
-test("it reports a listener that an effect added on a later flush and never removed", () => {
-  const [target, setTarget] = createSignal<EventTarget | undefined>(undefined);
-  mount(() => createLeakyListener(target));
+test(
+  "it reports a listener that an effect added on a later flush and never removed",
+  { tags: ["rule:leak-harness-records-listener"] },
+  () => {
+    const [target, setTarget] = createSignal<EventTarget | undefined>(undefined);
+    mount(() => createLeakyListener(target));
 
-  setTarget(window);
-  flush();
-  expect(reportAfterDispose()).toEqual(["a resize listener on Window"]);
-});
+    setTarget(window);
+    flush();
+    expect(reportAfterDispose()).toEqual(["a resize listener on Window"]);
+  },
+);
 
 test("it reports a timer that a returned command started and never cleared", () => {
   const start = mount(() => createLeakyTimer());
@@ -37,19 +41,23 @@ test("it reports a listener that a browser value's subscription added and its te
   expect(reportAfterDispose()).toEqual(["a change listener on MediaQueryList"]);
 });
 
-test("it reports an on<event> handler that an effect set and never cleared", () => {
-  const target = attached(document.createElement("div"));
-  mount(() =>
-    createEffect(
-      () => target,
-      (element) => {
-        Reflect.set(element, "onfocus", () => undefined);
-      },
-    ),
-  );
+test(
+  "it reports an on<event> handler that an effect set and never cleared",
+  { tags: ["rule:source-primitives-package-refers-2"] },
+  () => {
+    const target = attached(document.createElement("div"));
+    mount(() =>
+      createEffect(
+        () => target,
+        (element) => {
+          Reflect.set(element, "onfocus", () => undefined);
+        },
+      ),
+    );
 
-  expect(reportAfterDispose()).toEqual(["an onfocus handler on HTMLDivElement"]);
-});
+    expect(reportAfterDispose()).toEqual(["an onfocus handler on HTMLDivElement"]);
+  },
+);
 
 test("it reports a Solid development diagnostic", () => {
   const command = mount(() => createCleanupInCommand());

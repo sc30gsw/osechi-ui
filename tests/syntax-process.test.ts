@@ -39,6 +39,7 @@ test.each([
   { ending: "is killed", end: (parent: ReturnType<typeof spawn>) => parent.kill("SIGKILL") },
 ])(
   "the TypeScript API process ends when the process that parsed with it $ending",
+  { tags: ["rule:scripts-syntax-imports-typescript"] },
   async ({ end }) => {
     const parent = spawn(process.execPath, ["--input-type=module", "-e", parentScript], {
       cwd: repositoryRoot,

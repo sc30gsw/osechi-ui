@@ -5,9 +5,13 @@ import { observers } from "#/tests/support/browser-resources.ts";
 import { box, nextTask } from "#/tests/support/dom.ts";
 import { withoutGlobal } from "#/tests/support/replace.ts";
 
-test("the leak harness and the server trap read the observer classes from observerNames", () => {
-  expect(observers).toBe(observerNames);
-});
+test(
+  "the leak harness and the server trap read the observer classes from observerNames",
+  { tags: ["rule:internal-dom-observer-ts-constructs"] },
+  () => {
+    expect(observers).toBe(observerNames);
+  },
+);
 
 test("observe reports entries to the callback and disconnects when torn down", async () => {
   const target = box("observed");

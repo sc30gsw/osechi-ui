@@ -152,6 +152,7 @@ const statechartColors = ["blue", "orange", "purple", "yellow", "teal", "tan", "
 
 test.each(chartModels)(
   "the view of %s colours each group it has with a colour the statechart plugin draws",
+  { tags: ["rule:model-chart-drawn-pstack"] },
   async (model) => {
     const view: { colors?: Readonly<Record<string, string>> } = await import(
       pathToFileURL(join(repositoryRoot, besideModel(model, ".view.ts"))).href

@@ -183,22 +183,26 @@ const ownersRules = [
   },
 ];
 
-test("open-pull-request merges main into a pull request whose required newest-releases check failed on a pin behind, which is what that check's failure asks for once its build(deps) pull request lands", () => {
-  const behind = { kind: "behind", message: "playwright: 1.63.0 is behind 1.65.1." } as const;
-  const advice = failureLines([behind], {
-    GITHUB_EVENT_NAME: "pull_request",
-    GITHUB_BASE_REF: "main",
-  });
-  const parts = partsOf(read(openPullRequest));
+test(
+  "open-pull-request merges main into a pull request whose required newest-releases check failed on a pin behind, which is what that check's failure asks for once its build(deps) pull request lands",
+  { tags: ["rule:agents-skills-open-pull-request"] },
+  () => {
+    const behind = { kind: "behind", message: "playwright: 1.63.0 is behind 1.65.1." } as const;
+    const advice = failureLines([behind], {
+      GITHUB_EVENT_NAME: "pull_request",
+      GITHUB_BASE_REF: "main",
+    });
+    const parts = partsOf(read(openPullRequest));
 
-  expect(advice.at(-1)).toContain("then merge main into this branch");
-  expect(parts.get("7. Open it")).toContain(
-    "`newest-releases` failing on a pin behind once its `build(deps)` pull request has landed",
-  );
-  expect(parts.get("What this skill does not cover")).toContain(
-    "as `newest-releases` does once the `build(deps)` pull request it names has landed",
-  );
-});
+    expect(advice.at(-1)).toContain("then merge main into this branch");
+    expect(parts.get("7. Open it")).toContain(
+      "`newest-releases` failing on a pin behind once its `build(deps)` pull request has landed",
+    );
+    expect(parts.get("What this skill does not cover")).toContain(
+      "as `newest-releases` does once the `build(deps)` pull request it names has landed",
+    );
+  },
+);
 
 const staleness =
   /\bup[ -]to[ -]date\b|\bout[ -]of[ -]date\b|\blag(?:s|ged|ging)?\b|(?<!\bpin `?)\bbehind\b/i;
@@ -308,18 +312,22 @@ function projectSkillDocuments(): { path: string; text: string }[] {
     .flatMap(({ name }) => skillDocuments(join(repositoryRoot, sharedSkills, name)));
 }
 
-test("no skill but open-pull-request names a script that charts a model, so its Statechart step is the one place that says how", () => {
-  const documents = projectSkillDocuments();
-  const named = documents
-    .filter(({ path }) => path !== openPullRequest)
-    .flatMap(({ path, text }) =>
-      [...new Set(text.match(chartScript))].map(
-        (script) =>
-          `${path} names ${script}. Say only that pstack's statechart skill reads the result, and leave how a model is charted to the Statechart step of ${openPullRequest}.`,
-      ),
-    );
+test(
+  "no skill but open-pull-request names a script that charts a model, so its Statechart step is the one place that says how",
+  { tags: ["rule:model-chart-drawn-pstack"] },
+  () => {
+    const documents = projectSkillDocuments();
+    const named = documents
+      .filter(({ path }) => path !== openPullRequest)
+      .flatMap(({ path, text }) =>
+        [...new Set(text.match(chartScript))].map(
+          (script) =>
+            `${path} names ${script}. Say only that pstack's statechart skill reads the result, and leave how a model is charted to the Statechart step of ${openPullRequest}.`,
+        ),
+      );
 
-  expect(documents.map(({ path }) => path)).toContain(openPullRequest);
-  expect(read(openPullRequest).match(chartScript)).not.toBeNull();
-  expect(named).toEqual([]);
-});
+    expect(documents.map(({ path }) => path)).toContain(openPullRequest);
+    expect(read(openPullRequest).match(chartScript)).not.toBeNull();
+    expect(named).toEqual([]);
+  },
+);

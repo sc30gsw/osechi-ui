@@ -50,31 +50,35 @@ inEveryEngine((browser) => {
       await onPage.close();
     });
 
-    test("arrive with the default tab selected, its panel shown and every other panel hidden, by the library's own stylesheet, a panel that a style prop, the consumer's style or the consumer's class gives a display included", async () => {
-      const { page } = onPage;
+    test(
+      "arrive with the default tab selected, its panel shown and every other panel hidden, by the library's own stylesheet, a panel that a style prop, the consumer's style or the consumer's class gives a display included",
+      { tags: ["rule:library-stylesheet-first-orders"] },
+      async () => {
+        const { page } = onPage;
 
-      expect(await stateOf(page, account)).toEqual({
-        selected: overview,
-        focused: null,
-        shown: [panelOf(overview)],
-        tabStops: [overview],
-      });
-      expect(await stateOf(page, optional)).toMatchObject({
-        selected: null,
-        focused: null,
-        shown: [],
-      });
-      expect(await page.getByText(panelOf(members)).getAttribute("class")).toContain(
-        stylePropClass("display", baseKey),
-      );
-      expect(await stateOf(page, held)).toMatchObject({ shown: [panelOf(kept)] });
-      expect(await page.getByText(panelOf(styled)).getAttribute("style")).toBe(
-        displayedByTheApp.style,
-      );
-      expect(await page.getByText(panelOf(classed)).getAttribute("class")).toContain(
-        displayedByTheApp.class,
-      );
-    });
+        expect(await stateOf(page, account)).toEqual({
+          selected: overview,
+          focused: null,
+          shown: [panelOf(overview)],
+          tabStops: [overview],
+        });
+        expect(await stateOf(page, optional)).toMatchObject({
+          selected: null,
+          focused: null,
+          shown: [],
+        });
+        expect(await page.getByText(panelOf(members)).getAttribute("class")).toContain(
+          stylePropClass("display", baseKey),
+        );
+        expect(await stateOf(page, held)).toMatchObject({ shown: [panelOf(kept)] });
+        expect(await page.getByText(panelOf(styled)).getAttribute("style")).toBe(
+          displayedByTheApp.style,
+        );
+        expect(await page.getByText(panelOf(classed)).getAttribute("class")).toContain(
+          displayedByTheApp.class,
+        );
+      },
+    );
   });
 
   describe("Tabs in the hydrated page", () => {
@@ -471,46 +475,50 @@ inEveryEngine((browser) => {
       await expect.poll(() => elementsNamedBy(page, generated)).toEqual(mounted);
     });
 
-    test("axe-core finds no WCAG 2.2 A or AA violation in the Tabs region, but the colour contrast of a pair contrastExceptions lists", async () => {
-      const context = await browser().newContext();
-      const page = await context.newPage();
-      await opened(page, url, "hydrated");
-      await tabNamed(page, account, members).click();
-      await tabNamed(page, optional, notes).click();
-      await page.addScriptTag({ path: axeSource });
-      const found = await page.evaluate(
-        async ([region, tags, colorContrast]) => {
-          const { axe } = window as unknown as {
-            axe: {
-              configure: (spec: { rules: object[] }) => void;
-              run: (
-                context: Element | null,
-                options: object,
-              ) => Promise<{
-                violations: {
-                  id: string;
-                  help: string;
-                  nodes: { target: string[]; failureSummary: string }[];
-                }[];
-              }>;
+    test(
+      "axe-core finds no WCAG 2.2 A or AA violation in the Tabs region, but the colour contrast of a pair contrastExceptions lists",
+      { tags: ["rule:contrastexceptions-tests-support"] },
+      async () => {
+        const context = await browser().newContext();
+        const page = await context.newPage();
+        await opened(page, url, "hydrated");
+        await tabNamed(page, account, members).click();
+        await tabNamed(page, optional, notes).click();
+        await page.addScriptTag({ path: axeSource });
+        const found = await page.evaluate(
+          async ([region, tags, colorContrast]) => {
+            const { axe } = window as unknown as {
+              axe: {
+                configure: (spec: { rules: object[] }) => void;
+                run: (
+                  context: Element | null,
+                  options: object,
+                ) => Promise<{
+                  violations: {
+                    id: string;
+                    help: string;
+                    nodes: { target: string[]; failureSummary: string }[];
+                  }[];
+                }>;
+              };
             };
-          };
-          axe.configure({ rules: [colorContrast] });
-          const results = await axe.run(document.querySelector(region), {
-            runOnly: { type: "tag", values: tags },
-          });
-          return results.violations.map(
-            ({ id, help, nodes }) =>
-              `${id}: ${help} (${nodes.map(({ target, failureSummary }) => `${target.join(" ")}: ${failureSummary}`).join(", ")})`,
-          );
-        },
-        [tabsRegion, wcag2AAndAATags, colorContrastRule] as const,
-      );
+            axe.configure({ rules: [colorContrast] });
+            const results = await axe.run(document.querySelector(region), {
+              runOnly: { type: "tag", values: tags },
+            });
+            return results.violations.map(
+              ({ id, help, nodes }) =>
+                `${id}: ${help} (${nodes.map(({ target, failureSummary }) => `${target.join(" ")}: ${failureSummary}`).join(", ")})`,
+            );
+          },
+          [tabsRegion, wcag2AAndAATags, colorContrastRule] as const,
+        );
 
-      await context.close();
+        await context.close();
 
-      expect(found).toEqual([]);
-    });
+        expect(found).toEqual([]);
+      },
+    );
   });
 
   describe("Tabs for a user who asks for less motion or forced colours", () => {

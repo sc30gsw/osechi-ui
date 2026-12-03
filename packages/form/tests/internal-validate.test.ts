@@ -264,35 +264,39 @@ test("validateValues answers at once when every rule does, and with a promise wh
   expect(isThenable(validateValues(async () => ({}), { a: 0 }))).toBe(true);
 });
 
-test("a rule that throws or rejects gives the error resolveValidationError makes of it, the message of an Error by default", async () => {
-  const failing = {
-    thrown: () => {
-      throw new Error("thrown");
-    },
-    rejected: () => Promise.reject(new Error("rejected")),
-    other: () => Promise.reject("plain"),
-  };
-  const failingValues = { thrown: 0, rejected: 0, other: 0 };
+test(
+  "a rule that throws or rejects gives the error resolveValidationError makes of it, the message of an Error by default",
+  { tags: ["rule:nothing-packages-form-src"] },
+  async () => {
+    const failing = {
+      thrown: () => {
+        throw new Error("thrown");
+      },
+      rejected: () => Promise.reject(new Error("rejected")),
+      other: () => Promise.reject("plain"),
+    };
+    const failingValues = { thrown: 0, rejected: 0, other: 0 };
 
-  expect(await validateValues(failing, failingValues)).toStrictEqual({
-    hasErrors: true,
-    errors: { thrown: "thrown", rejected: "rejected", other: "plain" },
-  });
-  expect(
-    await validateValues(failing, failingValues, (error) => `resolved ${messageOf(error)}`),
-  ).toStrictEqual({
-    hasErrors: true,
-    errors: { thrown: "resolved thrown", rejected: "resolved rejected", other: "resolved plain" },
-  });
-  expect(await validateFieldValue("thrown", failing, failingValues)).toStrictEqual({
-    hasError: true,
-    error: "thrown",
-  });
-  expect(await validateFieldValue("rejected", failing, failingValues, () => null)).toStrictEqual({
-    hasError: false,
-    error: null,
-  });
-});
+    expect(await validateValues(failing, failingValues)).toStrictEqual({
+      hasErrors: true,
+      errors: { thrown: "thrown", rejected: "rejected", other: "plain" },
+    });
+    expect(
+      await validateValues(failing, failingValues, (error) => `resolved ${messageOf(error)}`),
+    ).toStrictEqual({
+      hasErrors: true,
+      errors: { thrown: "resolved thrown", rejected: "resolved rejected", other: "resolved plain" },
+    });
+    expect(await validateFieldValue("thrown", failing, failingValues)).toStrictEqual({
+      hasError: true,
+      error: "thrown",
+    });
+    expect(await validateFieldValue("rejected", failing, failingValues, () => null)).toStrictEqual({
+      hasError: false,
+      error: null,
+    });
+  },
+);
 
 test("messageOf gives an Error's or a DOMException's message, a primitive as a string, and any other object its tag without calling it", () => {
   const unprintable = {

@@ -24,15 +24,19 @@ function outside(keys: readonly string[], allowed: readonly string[]): string[] 
   return keys.filter((key) => !allowed.includes(key));
 }
 
-test("the e2e config sets only the tests glob, the retries and the targets, and each target only its name, engine and app, so no model, agent or key reaches a run and every step stays deterministic", () => {
-  expect(
-    outside(Object.keys(e2eConfig), configKeys),
-    "e2e.config.ts: CI runs only deterministic e2e steps. Run agent.act, explore and bug bashes locally, with a config of their own.",
-  ).toEqual([]);
-  expect(e2eConfig.targets.flatMap((target) => outside(Object.keys(target), targetKeys))).toEqual(
-    [],
-  );
-});
+test(
+  "the e2e config sets only the tests glob, the retries and the targets, and each target only its name, engine and app, so no model, agent or key reaches a run and every step stays deterministic",
+  { tags: ["rule:e2e-suite-config-ts"] },
+  () => {
+    expect(
+      outside(Object.keys(e2eConfig), configKeys),
+      "e2e.config.ts: CI runs only deterministic e2e steps. Run agent.act, explore and bug bashes locally, with a config of their own.",
+    ).toEqual([]);
+    expect(e2eConfig.targets.flatMap((target) => outside(Object.keys(target), targetKeys))).toEqual(
+      [],
+    );
+  },
+);
 
 test("the e2e config has a target for each engine the run verifies, so a local run skips a missing engine and downloads none", () => {
   expect(e2eConfig.targets.map(({ name }) => name)).toEqual(enginesToVerify());

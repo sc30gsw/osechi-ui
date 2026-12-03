@@ -206,11 +206,15 @@ test.each([
     },
     "has no covered-code table",
   ],
-])("the app-skill rule fails an app skill that %s", async (_, changed, said) => {
-  await inTemporaryTree({ ...appSkill, ...changed }, (root) => {
-    expect(appSkillProblems(root).join("\n")).toContain(said);
-  });
-});
+])(
+  "the app-skill rule fails an app skill that %s",
+  { tags: ["rule:verify-skill-one-kinds"] },
+  async (_, changed, said) => {
+    await inTemporaryTree({ ...appSkill, ...changed }, (root) => {
+      expect(appSkillProblems(root).join("\n")).toContain(said);
+    });
+  },
+);
 
 test("the app-skill rule passes an app skill with its six sections and a feature map that indexes each feature, and every app skill of the repository has that shape", async () => {
   await inTemporaryTree(appSkill, (root) => {

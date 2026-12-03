@@ -96,53 +96,57 @@ const probe: Tree = {
   "packages/inner/src/c.ts": 'import { a } from "../../../src/a.ts";\nexport const inner = a;\n',
 };
 
-test(`the rule flags every way a file can reach a file of its own package without ${subpathPrefix}, leaves a file outside the package and a package's name alone, and the codemod rewrites each to a specifier that reaches the same file`, async () => {
-  await inTemporaryTree(probe, (root) => {
-    mkdirSync(join(root, "node_modules"));
-    symlinkSync(join(root, "packages/inner"), join(root, "node_modules/inner"), "dir");
-    const before = moduleReferences(filesTheRuleCovers(root));
-    const flagged = misspelt(before, root).map(
-      ({ file, line, wanted }) => `${relative(root, file)}:${line} ${wanted}`,
-    );
-
-    expect(flagged.toSorted()).toEqual([
-      "src/nested/b.ts:1 #/src/a.ts",
-      "src/nested/b.ts:2 #/src/a.ts",
-      "src/nested/b.ts:3 #/src/a.ts",
-      "src/nested/b.ts:4 #/src/a.ts",
-      "src/nested/b.ts:5 #/src/a.ts",
-      "src/nested/b.ts:6 #/src/a.ts",
-      "src/nested/b.ts:7 #/src/a.ts",
-      "src/nested/b.ts:8 #/packages/inner/src/c.ts",
-      "src/required.cjs:1 #/src/a.ts",
-    ]);
-
-    const migrated = migrateToSubpathImports(root);
-    const changed = migrated.map((file) => relative(root, file));
-    const after = moduleReferences(filesTheRuleCovers(root));
-    const reachedAt = (references: readonly ModuleReference[]) =>
-      references.map(
-        ({ file, line, reach }) =>
-          `${relative(root, file)}:${line} ${reach.kind === "file" ? reach.path : reach.kind}`,
+test(
+  `the rule flags every way a file can reach a file of its own package without ${subpathPrefix}, leaves a file outside the package and a package's name alone, and the codemod rewrites each to a specifier that reaches the same file`,
+  { tags: ["rule:module-specifier-names-path"] },
+  async () => {
+    await inTemporaryTree(probe, (root) => {
+      mkdirSync(join(root, "node_modules"));
+      symlinkSync(join(root, "packages/inner"), join(root, "node_modules/inner"), "dir");
+      const before = moduleReferences(filesTheRuleCovers(root));
+      const flagged = misspelt(before, root).map(
+        ({ file, line, wanted }) => `${relative(root, file)}:${line} ${wanted}`,
       );
 
-    expect(changed.toSorted()).toEqual([
-      "package.json",
-      "packages/inner/package.json",
-      "src/nested/b.ts",
-      "src/required.cjs",
-    ]);
-    expect(problems(after, root)).toEqual([]);
-    expect(reachedAt(after)).toEqual(reachedAt(before));
-    expect(reachedAt(before)).toContain(
-      `src/through-a-package.ts:1 ${join(root, "packages/inner/src/c.ts")}`,
-    );
-    expect(readFileSync(join(root, "packages/inner/src/c.ts"), "utf8")).toBe(
-      probe["packages/inner/src/c.ts"],
-    );
-    expect(migrateToSubpathImports(root)).toEqual([]);
-  });
-});
+      expect(flagged.toSorted()).toEqual([
+        "src/nested/b.ts:1 #/src/a.ts",
+        "src/nested/b.ts:2 #/src/a.ts",
+        "src/nested/b.ts:3 #/src/a.ts",
+        "src/nested/b.ts:4 #/src/a.ts",
+        "src/nested/b.ts:5 #/src/a.ts",
+        "src/nested/b.ts:6 #/src/a.ts",
+        "src/nested/b.ts:7 #/src/a.ts",
+        "src/nested/b.ts:8 #/packages/inner/src/c.ts",
+        "src/required.cjs:1 #/src/a.ts",
+      ]);
+
+      const migrated = migrateToSubpathImports(root);
+      const changed = migrated.map((file) => relative(root, file));
+      const after = moduleReferences(filesTheRuleCovers(root));
+      const reachedAt = (references: readonly ModuleReference[]) =>
+        references.map(
+          ({ file, line, reach }) =>
+            `${relative(root, file)}:${line} ${reach.kind === "file" ? reach.path : reach.kind}`,
+        );
+
+      expect(changed.toSorted()).toEqual([
+        "package.json",
+        "packages/inner/package.json",
+        "src/nested/b.ts",
+        "src/required.cjs",
+      ]);
+      expect(problems(after, root)).toEqual([]);
+      expect(reachedAt(after)).toEqual(reachedAt(before));
+      expect(reachedAt(before)).toContain(
+        `src/through-a-package.ts:1 ${join(root, "packages/inner/src/c.ts")}`,
+      );
+      expect(readFileSync(join(root, "packages/inner/src/c.ts"), "utf8")).toBe(
+        probe["packages/inner/src/c.ts"],
+      );
+      expect(migrateToSubpathImports(root)).toEqual([]);
+    });
+  },
+);
 
 test(`a file outside its package keeps its relative specifier, because Node refuses an "imports" target that leaves the package`, async () => {
   await inTemporaryTree(

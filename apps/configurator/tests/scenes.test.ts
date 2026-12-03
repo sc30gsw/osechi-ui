@@ -12,24 +12,28 @@ export function Demo(props: BoxProps) {
 }
 `;
 
-test("every scene is the scene of a component the library exports, the configurator renders each one, and the printed text of each is its module with Demo taking no props, no import of their type and no spread", () => {
-  const files = sceneFilesIn().map((file) => basename(file, ".tsx"));
-  const components = Object.keys(specsOfEachComponent());
-  const texts = Object.entries(scenesIn(undefined, (component) => unprintedPropsOf(component))).map(
-    ([name, { before, after }]) => ({
+test(
+  "every scene is the scene of a component the library exports, the configurator renders each one, and the printed text of each is its module with Demo taking no props, no import of their type and no spread",
+  { tags: ["rule:part-compound-stateful-component"] },
+  () => {
+    const files = sceneFilesIn().map((file) => basename(file, ".tsx"));
+    const components = Object.keys(specsOfEachComponent());
+    const texts = Object.entries(
+      scenesIn(undefined, (component) => unprintedPropsOf(component)),
+    ).map(([name, { before, after }]) => ({
       name,
       text: codeOf([...before, ...after]),
-    }),
-  );
+    }));
 
-  expect(files.filter((name) => !components.includes(name))).toEqual([]);
-  expect(Object.keys(sceneRenders).sort()).toEqual([...files].sort());
-  for (const { name, text } of texts) {
-    expect(text, name).toContain("export function Demo()");
-    expect(text.replace(/\bprops\.[A-Za-z_$][\w$]*/g, ""), name).not.toMatch(/\bprops\b/);
-    expect(text, name).not.toContain(`type ${name}Props`);
-  }
-});
+    expect(files.filter((name) => !components.includes(name))).toEqual([]);
+    expect(Object.keys(sceneRenders).sort()).toEqual([...files].sort());
+    for (const { name, text } of texts) {
+      expect(text, name).toContain("export function Demo()");
+      expect(text.replace(/\bprops\.[A-Za-z_$][\w$]*/g, ""), name).not.toMatch(/\bprops\b/);
+      expect(text, name).not.toContain(`type ${name}Props`);
+    }
+  },
+);
 
 test("a scene is refused when it does not spread its props exactly once, or reads them anywhere else", () => {
   expect(() => sceneTextOf("Twice.tsx", scene("<Box {...props}><Box {...props} /></Box>"))).toThrow(

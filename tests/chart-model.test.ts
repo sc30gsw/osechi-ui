@@ -197,26 +197,30 @@ const scriptFiles = ["*.ts", "*.tsx", "*.mjs", "*.js"];
 const testFolder = /(^|\/)tests\//;
 const writesAStatechart = /["'`]stateDiagram/;
 
-test("no module outside the tests writes a statechart, so pstack's statechart plugin draws every chart", () => {
-  const listed = spawnSync(
-    "git",
-    ["ls-files", "--cached", "--others", "--exclude-standard", "--", ...scriptFiles],
-    { cwd: repositoryRoot, encoding: "utf8" },
-  );
-  const drawing = listed.stdout
-    .split("\n")
-    .filter(
-      (path) => path !== "" && !testFolder.test(path) && existsSync(join(repositoryRoot, path)),
-    )
-    .filter((path) => writesAStatechart.test(readFileSync(join(repositoryRoot, path), "utf8")))
-    .map(
-      (path) =>
-        `${path} writes a Mermaid statechart. Delete it: pstack's statechart plugin draws each model's chart, through scripts/chart-model.ts and the Statechart step of open-pull-request.`,
+test(
+  "no module outside the tests writes a statechart, so pstack's statechart plugin draws every chart",
+  { tags: ["rule:model-chart-drawn-pstack"] },
+  () => {
+    const listed = spawnSync(
+      "git",
+      ["ls-files", "--cached", "--others", "--exclude-standard", "--", ...scriptFiles],
+      { cwd: repositoryRoot, encoding: "utf8" },
     );
+    const drawing = listed.stdout
+      .split("\n")
+      .filter(
+        (path) => path !== "" && !testFolder.test(path) && existsSync(join(repositoryRoot, path)),
+      )
+      .filter((path) => writesAStatechart.test(readFileSync(join(repositoryRoot, path), "utf8")))
+      .map(
+        (path) =>
+          `${path} writes a Mermaid statechart. Delete it: pstack's statechart plugin draws each model's chart, through scripts/chart-model.ts and the Statechart step of open-pull-request.`,
+      );
 
-  expect(listed.status).toBe(0);
-  expect(drawing).toEqual([]);
-});
+    expect(listed.status).toBe(0);
+    expect(drawing).toEqual([]);
+  },
+);
 
 const chartSetups = globSync("formal/**/*.chart.ts", { cwd: repositoryRoot });
 

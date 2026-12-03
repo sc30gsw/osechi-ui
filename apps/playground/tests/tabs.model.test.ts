@@ -1,5 +1,5 @@
 import type { Page } from "playwright";
-import { expect, inject } from "vite-plus/test";
+import { describe, expect, inject } from "vite-plus/test";
 import { opened } from "#/tests/support/opening.ts";
 import { inEveryEngine } from "#/tests/support/playground.ts";
 import {
@@ -282,7 +282,13 @@ const controlledReplays = [
   }),
 ];
 
-inEveryEngine((browser) => {
-  for (const replay of tabsSetups.map(rovingReplay)) replayGraph(browser, replay);
-  for (const replay of controlledReplays) replayGraph(browser, replay);
-});
+describe(
+  "Tabs model replay",
+  { tags: ["rule:drive-generated-check-replay", "rule:restated-model-tabs-tied"] },
+  () => {
+    inEveryEngine((browser) => {
+      for (const replay of tabsSetups.map(rovingReplay)) replayGraph(browser, replay);
+      for (const replay of controlledReplays) replayGraph(browser, replay);
+    });
+  },
+);

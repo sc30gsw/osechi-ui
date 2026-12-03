@@ -51,59 +51,67 @@ inEveryEngine((browser) => {
       expect(await computed(button, "height")).toBe(expected("--solix-control-height-sm"));
     });
 
-    test("a consumer's plain class beats the library default it targets, and nothing else", async () => {
-      const { page, expected } = opened;
-      const overridden = page.getByTestId("overridden");
+    test(
+      "a consumer's plain class beats the library default it targets, and nothing else",
+      { tags: ["rule:consumer-needs-stylex-build"] },
+      async () => {
+        const { page, expected } = opened;
+        const overridden = page.getByTestId("overridden");
 
-      expect(await computed(overridden, "background-color")).toBe(expected("danger"));
-      expect(await computed(overridden, "color")).toBe(
-        expected(paletteToken(primaryPalette, "contrast")),
-      );
-      expect(await computed(overridden, "height")).toBe(expected("--solix-control-height-sm"));
-      expect(await computed(overridden, "border-top-left-radius")).toBe(
-        expected("--solix-radius-3xl"),
-      );
-    });
+        expect(await computed(overridden, "background-color")).toBe(expected("danger"));
+        expect(await computed(overridden, "color")).toBe(
+          expected(paletteToken(primaryPalette, "contrast")),
+        );
+        expect(await computed(overridden, "height")).toBe(expected("--solix-control-height-sm"));
+        expect(await computed(overridden, "border-top-left-radius")).toBe(
+          expected("--solix-radius-3xl"),
+        );
+      },
+    );
 
-    test("a theme's primaryColor re-themes the Button, its hover and its light variant, the selected tab, the open disclosure, the focused text input and the focus ring", async () => {
-      const { page, expected } = opened;
-      const other = palettes.find((palette) => palette !== primaryPalette) ?? primaryPalette;
-      const shade = (name: Parameters<typeof paletteToken>[1]) =>
-        expected(paletteToken(other, name));
-      const rule = themeStyleSheet(library.createTheme({ primaryColor: other }), ":root");
-      await page.evaluate((text) => {
-        const style = document.createElement("style");
-        style.nonce = document.querySelector<HTMLElement>("[nonce]")?.nonce ?? "";
-        style.id = "primary-override";
-        style.textContent = text;
-        document.head.append(style);
-      }, rule ?? "");
-      const button = page.getByTestId("default");
-      const selectedTab = page.getByRole("tab", { selected: true }).first();
-      const summary = page.locator("summary", { hasText: "Toggle" });
+    test(
+      "a theme's primaryColor re-themes the Button, its hover and its light variant, the selected tab, the open disclosure, the focused text input and the focus ring",
+      { tags: ["rule:palettes-shades-const-lists"] },
+      async () => {
+        const { page, expected } = opened;
+        const other = palettes.find((palette) => palette !== primaryPalette) ?? primaryPalette;
+        const shade = (name: Parameters<typeof paletteToken>[1]) =>
+          expected(paletteToken(other, name));
+        const rule = themeStyleSheet(library.createTheme({ primaryColor: other }), ":root");
+        await page.evaluate((text) => {
+          const style = document.createElement("style");
+          style.nonce = document.querySelector<HTMLElement>("[nonce]")?.nonce ?? "";
+          style.id = "primary-override";
+          style.textContent = text;
+          document.head.append(style);
+        }, rule ?? "");
+        const button = page.getByTestId("default");
+        const selectedTab = page.getByRole("tab", { selected: true }).first();
+        const summary = page.locator("summary", { hasText: "Toggle" });
 
-      try {
-        await expect.poll(() => computed(button, "background-color")).toBe(shade("6"));
-        expect(await computed(button, "outline-color")).toBe(shade("6"));
-        await expect
-          .poll(() => computed(page.getByTestId("light"), "background-color"))
-          .toBe(shade("1"));
-        await expect.poll(() => computed(selectedTab, "border-bottom-color")).toBe(shade("6"));
-        await expect.poll(() => computed(selectedTab, "color")).toBe(shade("9"));
-        await button.hover();
-        await expect.poll(() => computed(button, "background-color")).toBe(shade("7"));
-        await summary.click();
-        await expect.poll(() => computed(summary, "background-color")).toBe(shade("6"));
-        await summary.click();
-        const email = page.getByRole("textbox", { name: "Email" });
-        await email.focus();
-        await page.keyboard.press("ArrowRight");
-        await expect.poll(() => computed(email, "border-top-color")).toBe(shade("6"));
-      } finally {
-        await page.evaluate(() => document.getElementById("primary-override")?.remove());
-        await page.getByRole("heading").first().hover();
-      }
-    });
+        try {
+          await expect.poll(() => computed(button, "background-color")).toBe(shade("6"));
+          expect(await computed(button, "outline-color")).toBe(shade("6"));
+          await expect
+            .poll(() => computed(page.getByTestId("light"), "background-color"))
+            .toBe(shade("1"));
+          await expect.poll(() => computed(selectedTab, "border-bottom-color")).toBe(shade("6"));
+          await expect.poll(() => computed(selectedTab, "color")).toBe(shade("9"));
+          await button.hover();
+          await expect.poll(() => computed(button, "background-color")).toBe(shade("7"));
+          await summary.click();
+          await expect.poll(() => computed(summary, "background-color")).toBe(shade("6"));
+          await summary.click();
+          const email = page.getByRole("textbox", { name: "Email" });
+          await email.focus();
+          await page.keyboard.press("ArrowRight");
+          await expect.poll(() => computed(email, "border-top-color")).toBe(shade("6"));
+        } finally {
+          await page.evaluate(() => document.getElementById("primary-override")?.remove());
+          await page.getByRole("heading").first().hover();
+        }
+      },
+    );
 
     test.each([
       [nestedThemeNames.outerIsland, nestedThemes.outer, nestedThemes.inner],

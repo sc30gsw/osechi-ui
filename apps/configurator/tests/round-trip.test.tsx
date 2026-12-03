@@ -54,24 +54,28 @@ async function compiled(name: string, code: string): Promise<Component> {
   return module.Demo;
 }
 
-test("for generated values of every component, the printed code, compiled as a module of its own, renders on the server exactly the markup the configurator's preview renders, hydration keys aside", async (context) => {
-  for (const name of configuredComponents) {
-    const input = inputOf(name);
-    await assertProperty(
-      context,
-      fc.asyncProperty(elementsOf(input), async (element) => {
-        const code = codeOf(snippetTokens(input, element));
-        const Demo = await compiled(name, code);
-        const printed = normalised(renderToString(() => <Demo />));
-        const previewed = normalised(
-          renderToString(() => <PreviewOf input={input} element={element} />),
-        );
-        expect(printed, code).toBe(previewed);
-      }),
-      { numRuns: runsPerComponent },
-    );
-  }
-}, 600_000);
+test(
+  "for generated values of every component, the printed code, compiled as a module of its own, renders on the server exactly the markup the configurator's preview renders, hydration keys aside",
+  { tags: ["rule:code-configurator-prints-renders"], timeout: 600_000 },
+  async (context) => {
+    for (const name of configuredComponents) {
+      const input = inputOf(name);
+      await assertProperty(
+        context,
+        fc.asyncProperty(elementsOf(input), async (element) => {
+          const code = codeOf(snippetTokens(input, element));
+          const Demo = await compiled(name, code);
+          const printed = normalised(renderToString(() => <Demo />));
+          const previewed = normalised(
+            renderToString(() => <PreviewOf input={input} element={element} />),
+          );
+          expect(printed, code).toBe(previewed);
+        }),
+        { numRuns: runsPerComponent },
+      );
+    }
+  },
+);
 
 function errorsOf(files: readonly string[], kept: (code: number) => boolean): string[] {
   return [...compileErrorsOf(files)].flatMap(([file, errors]) =>

@@ -55,30 +55,34 @@ test(
   gracePeriodAndMargin * 3,
 );
 
-test("a running server gives each line it has printed so far with the stream it went to, without colour codes, whole when another stream wrote between its pieces, including what it printed after it started", async () => {
-  await inTemporaryTree({}, async (directory) => {
-    const server = await startServer({
-      directory,
-      command: [process.execPath, "-e", printsEachRequest],
-    });
-
-    try {
-      expect(await answers(`${server.url}after-start`)).toBe(true);
-      await expect
-        .poll(() => server.printedLines())
-        .toContainEqual({ stream: "stderr", text: "warned for /after-start ✓" });
-      expect(server.printedLines()).toContainEqual({
-        stream: "stdout",
-        text: "served /after-start",
+test(
+  "a running server gives each line it has printed so far with the stream it went to, without colour codes, whole when another stream wrote between its pieces, including what it printed after it started",
+  { tags: ["rule:two-test-runs-meet"] },
+  async () => {
+    await inTemporaryTree({}, async (directory) => {
+      const server = await startServer({
+        directory,
+        command: [process.execPath, "-e", printsEachRequest],
       });
-      expect(server.printedLines().map(({ text }) => text)).toContainEqual(
-        expect.stringContaining("Listening on http://127.0.0.1:"),
-      );
-    } finally {
-      await server.stop();
-    }
-  });
-});
+
+      try {
+        expect(await answers(`${server.url}after-start`)).toBe(true);
+        await expect
+          .poll(() => server.printedLines())
+          .toContainEqual({ stream: "stderr", text: "warned for /after-start ✓" });
+        expect(server.printedLines()).toContainEqual({
+          stream: "stdout",
+          text: "served /after-start",
+        });
+        expect(server.printedLines().map(({ text }) => text)).toContainEqual(
+          expect.stringContaining("Listening on http://127.0.0.1:"),
+        );
+      } finally {
+        await server.stop();
+      }
+    });
+  },
+);
 
 test("a server counts as started only once the page that checked it has been read to its end, so no response the check began is left for the garbage collector to cancel mid-stream", async () => {
   await inTemporaryTree({}, async (directory) => {

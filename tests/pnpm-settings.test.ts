@@ -65,17 +65,21 @@ function userConfigWith(lines: readonly string[]): string {
   return configHome;
 }
 
-test(`${workspaceFile} sets minimumReleaseAge and minimumReleaseAgeStrict: true, exempts no release from them, ignores every pnpmfile, loads no config dependency, and does not trust the lockfile past the release-age check`, () => {
-  expect(pnpmSettings().minimumReleaseAge).toBeGreaterThan(0);
-  expect(pnpmSettings().minimumReleaseAgeStrict).toBe(true);
-  expect(
-    pnpmSettings().minimumReleaseAgeExclude,
-    `${workspaceFile}: remove every minimumReleaseAgeExclude entry; a release younger than minimumReleaseAge is not installed.`,
-  ).toEqual([]);
-  expect(pnpmSettings().trustLockfile).toBe(false);
-  expect(pnpmSettings().ignorePnpmfile).toBe(true);
-  expect(pnpmSettings().configDependencies).toEqual({});
-});
+test(
+  `${workspaceFile} sets minimumReleaseAge and minimumReleaseAgeStrict: true, exempts no release from them, ignores every pnpmfile, loads no config dependency, and does not trust the lockfile past the release-age check`,
+  { tags: ["rule:pnpm-minimum-release-age"] },
+  () => {
+    expect(pnpmSettings().minimumReleaseAge).toBeGreaterThan(0);
+    expect(pnpmSettings().minimumReleaseAgeStrict).toBe(true);
+    expect(
+      pnpmSettings().minimumReleaseAgeExclude,
+      `${workspaceFile}: remove every minimumReleaseAgeExclude entry; a release younger than minimumReleaseAge is not installed.`,
+    ).toEqual([]);
+    expect(pnpmSettings().trustLockfile).toBe(false);
+    expect(pnpmSettings().ignorePnpmfile).toBe(true);
+    expect(pnpmSettings().configDependencies).toEqual({});
+  },
+);
 
 function logicalLines(text: string): { number: number; line: string }[] {
   const lines = text.split("\n");
@@ -115,27 +119,31 @@ test(`no YAML file under .github, no file in .vite-hooks and no script of a work
   expect(settingLines).toEqual([]);
 });
 
-test("the settings are the workspace file's own: the user's pnpm config and pnpm_config_* variables do not reach them", () => {
-  const checkout = checkoutWith(catalogOnly);
-  vi.stubEnv("XDG_CONFIG_HOME", userConfigWith(agePolicy));
-  vi.stubEnv("pnpm_config_minimum_release_age_exclude", "solid-js");
-  vi.stubEnv("pnpm_config_trust_lockfile", "true");
+test(
+  "the settings are the workspace file's own: the user's pnpm config and pnpm_config_* variables do not reach them",
+  { tags: ["rule:scripts-tests-take-what"] },
+  () => {
+    const checkout = checkoutWith(catalogOnly);
+    vi.stubEnv("XDG_CONFIG_HOME", userConfigWith(agePolicy));
+    vi.stubEnv("pnpm_config_minimum_release_age_exclude", "solid-js");
+    vi.stubEnv("pnpm_config_trust_lockfile", "true");
 
-  expect(readPnpmSettings(checkout)).toEqual({
-    catalog: { "@solidjs/web": "2.0.0-rc.21", "solid-js": "2.0.0-rc.21" },
-    overrides: {},
-    minimumReleaseAge: undefined,
-    minimumReleaseAgeStrict: false,
-    minimumReleaseAgeExclude: [],
-    trustLockfile: false,
-    ignorePnpmfile: false,
-    configDependencies: {},
-    approvedSkills: {},
-  });
-  vi.stubEnv("XDG_CONFIG_HOME", userConfigWith([]));
-  vi.stubEnv("PNPM_CONFIG_MINIMUM_RELEASE_AGE", "7");
-  expect(readPnpmSettings(checkout).minimumReleaseAge).toBeUndefined();
-});
+    expect(readPnpmSettings(checkout)).toEqual({
+      catalog: { "@solidjs/web": "2.0.0-rc.21", "solid-js": "2.0.0-rc.21" },
+      overrides: {},
+      minimumReleaseAge: undefined,
+      minimumReleaseAgeStrict: false,
+      minimumReleaseAgeExclude: [],
+      trustLockfile: false,
+      ignorePnpmfile: false,
+      configDependencies: {},
+      approvedSkills: {},
+    });
+    vi.stubEnv("XDG_CONFIG_HOME", userConfigWith([]));
+    vi.stubEnv("PNPM_CONFIG_MINIMUM_RELEASE_AGE", "7");
+    expect(readPnpmSettings(checkout).minimumReleaseAge).toBeUndefined();
+  },
+);
 
 test("a workspace-dir variable does not point the reader at another checkout", () => {
   const checkout = checkoutWith(catalogOnly);
@@ -148,40 +156,44 @@ test("a workspace-dir variable does not point the reader at another checkout", (
   }
 });
 
-test("readPnpmSettings asks the vp on PATH, which is checked before every answer, and hides only pnpm's user config from it, so a global vp keeps its own", () => {
-  const checkout = checkoutWith(catalogOnly);
-  const configHome = userConfigWith(agePolicy);
-  mkdirSync(join(configHome, "vite-plus"));
-  writeFileSync(join(configHome, "vite-plus/config.json"), "{}");
-  const bin = temporaryDirectory();
-  const vp = writeVpShim(bin, "vp", {
-    version: installedVitePlusRelease(),
-    configScript: [
-      `if [ -f "$XDG_CONFIG_HOME/vite-plus/config.json" ]; then vp=seen; else vp=hidden; fi`,
-      `if [ -e "$XDG_CONFIG_HOME/pnpm" ]; then pnpm=seen; else pnpm=hidden; fi`,
-      `printf '{"userAgent":"pnpm/%s","catalog":{"vite-plus config":"%s","pnpm config":"%s"}}' ${shellQuoted(pinnedPnpmVersion())} "$vp" "$pnpm"`,
-      `exit 0`,
-    ],
-  });
-  vi.stubEnv("XDG_CONFIG_HOME", configHome);
-  vi.stubEnv("PATH", `${bin}${delimiter}${process.env.PATH ?? ""}`);
+test(
+  "readPnpmSettings asks the vp on PATH, which is checked before every answer, and hides only pnpm's user config from it, so a global vp keeps its own",
+  { tags: ["rule:script-test-asks-package"] },
+  () => {
+    const checkout = checkoutWith(catalogOnly);
+    const configHome = userConfigWith(agePolicy);
+    mkdirSync(join(configHome, "vite-plus"));
+    writeFileSync(join(configHome, "vite-plus/config.json"), "{}");
+    const bin = temporaryDirectory();
+    const vp = writeVpShim(bin, "vp", {
+      version: installedVitePlusRelease(),
+      configScript: [
+        `if [ -f "$XDG_CONFIG_HOME/vite-plus/config.json" ]; then vp=seen; else vp=hidden; fi`,
+        `if [ -e "$XDG_CONFIG_HOME/pnpm" ]; then pnpm=seen; else pnpm=hidden; fi`,
+        `printf '{"userAgent":"pnpm/%s","catalog":{"vite-plus config":"%s","pnpm config":"%s"}}' ${shellQuoted(pinnedPnpmVersion())} "$vp" "$pnpm"`,
+        `exit 0`,
+      ],
+    });
+    vi.stubEnv("XDG_CONFIG_HOME", configHome);
+    vi.stubEnv("PATH", `${bin}${delimiter}${process.env.PATH ?? ""}`);
 
-  expect(readPnpmSettings(checkout).catalog).toEqual({
-    "vite-plus config": "seen",
-    "pnpm config": "hidden",
-  });
-  expect(callsOf(vp)).toEqual(["--version", configQuery]);
-  expect(readFileSync(join(configHome, "vite-plus/config.json"), "utf8")).toBe("{}");
-  expect(readFileSync(join(configHome, "pnpm/config.yaml"), "utf8")).toBe(agePolicy.join("\n"));
+    expect(readPnpmSettings(checkout).catalog).toEqual({
+      "vite-plus config": "seen",
+      "pnpm config": "hidden",
+    });
+    expect(callsOf(vp)).toEqual(["--version", configQuery]);
+    expect(readFileSync(join(configHome, "vite-plus/config.json"), "utf8")).toBe("{}");
+    expect(readFileSync(join(configHome, "pnpm/config.yaml"), "utf8")).toBe(agePolicy.join("\n"));
 
-  const notADirectory = join(temporaryDirectory(), "file-config-home");
-  writeFileSync(notADirectory, "");
-  vi.stubEnv("XDG_CONFIG_HOME", notADirectory);
-  expect(readPnpmSettings(checkout).catalog).toEqual({
-    "vite-plus config": "hidden",
-    "pnpm config": "hidden",
-  });
-});
+    const notADirectory = join(temporaryDirectory(), "file-config-home");
+    writeFileSync(notADirectory, "");
+    vi.stubEnv("XDG_CONFIG_HOME", notADirectory);
+    expect(readPnpmSettings(checkout).catalog).toEqual({
+      "vite-plus config": "hidden",
+      "pnpm config": "hidden",
+    });
+  },
+);
 
 test("settingsFrom refuses pnpm settings with no catalog entry, and skills: true in place of names", () => {
   expect(() => settingsFrom({})).toThrow(/no catalog entries/);

@@ -136,14 +136,18 @@ function expectCompiledClassesFirst(name: string, part: string, element: Element
   ).toEqual([...own, stableClass(name, part)]);
 }
 
-test("every component the library exports is held to the root contract", () => {
-  const exportedComponents = Object.entries(library)
-    .filter(([, exported]) => isBuiltComponent(exported))
-    .map(([name]) => name);
+test(
+  "every component the library exports is held to the root contract",
+  { tags: ["rule:check-covers-component-reads"] },
+  () => {
+    const exportedComponents = Object.entries(library)
+      .filter(([, exported]) => isBuiltComponent(exported))
+      .map(([name]) => name);
 
-  expect(exportedComponents.sort()).toEqual(Object.keys(fixtures).sort());
-  expect(builtComponents).toEqual(Object.keys(fixtures).sort());
-});
+    expect(exportedComponents.sort()).toEqual(Object.keys(fixtures).sort());
+    expect(builtComponents).toEqual(Object.keys(fixtures).sort());
+  },
+);
 
 test.for(components)(
   "%s starts its root with exactly the classes of its compiled root styles and then its own stable root class, its only one, and puts every class and attribute a consumer passes on it",
@@ -209,17 +213,21 @@ test.each(builtComponents)(
   },
 );
 
-test("a component that another export carries as a static member is exported under the carrier's name followed by the member's, and rendered outside its carrier it throws an error that names the carrier", () => {
-  const carried = Object.entries(carriedComponents);
+test(
+  "a component that another export carries as a static member is exported under the carrier's name followed by the member's, and rendered outside its carrier it throws an error that names the carrier",
+  { tags: ["rule:component-rendered-app-source"] },
+  () => {
+    const carried = Object.entries(carriedComponents);
 
-  expect(carried).not.toEqual([]);
-  for (const [name, { carrier, member }] of carried) {
-    expect(name).toBe(`${carrier}${member}`);
-    expect(() => renderBuilt(name, {}), name).toThrow(
-      new RegExp(`must be rendered inside ${carrier}\\.$`),
-    );
-  }
-});
+    expect(carried).not.toEqual([]);
+    for (const [name, { carrier, member }] of carried) {
+      expect(name).toBe(`${carrier}${member}`);
+      expect(() => renderBuilt(name, {}), name).toThrow(
+        new RegExp(`must be rendered inside ${carrier}\\.$`),
+      );
+    }
+  },
+);
 
 test.each(components)(
   "%s reads each prop of its type that takes an element once in a server render of its fixture, so an element a consumer passes is created once",
@@ -237,6 +245,7 @@ const valuesThePlatformRendersNothingFor = [null, undefined, false, true, "", []
 
 test.each(components)(
   "%s renders a 0 given to a prop of its type that takes an element, and renders for null, undefined, false, true, an empty string and an empty list what it renders without the prop",
+  { tags: ["rule:exported-component-reads-prop"] },
   (name, { elementProps, props }) => {
     const rendered = Object.keys(elementProps);
     for (const prop of rendered) {
@@ -303,6 +312,7 @@ test.for(builtComponents)(
 
 test.for(builtComponents)(
   "%s puts the declarations styles names for a part in exactly that part's style, beside the custom property of each of its own variables, leaves out an undefined or null one, and puts the consumer's style after styles.root, where an undefined or null one replaces nothing",
+  { tags: ["rule:exported-component-puts-consumer"] },
   async (name, context) => {
     await assertProperty(
       context,
@@ -529,6 +539,13 @@ function Card(props: JSX.HTMLAttributes<HTMLElement>) {
 
 test.each(polymorphicComponents)(
   "%s resolves every style prop, display ones included, for a function component its component prop names, which gets the sx- classes and custom properties and no display, hiddenFrom or darkHidden attribute",
+  {
+    tags: [
+      "rule:component-takes-style-prop",
+      "rule:library-stylesheet-first-orders",
+      "rule:lighthidden-darkhidden-hide",
+    ],
+  },
   (name) => {
     const root = rootOf(
       name,
@@ -706,6 +723,7 @@ function containerRuleProblems(name: string, html: string): string[] {
 
 test.each(builtComponents)(
   "%s marks each style element it renders as the library's, and starts it with the library's layer order, then writes, in the container-queries layer, registrations not inherited and, in ascending container widths, rules that each set a variable's custom property from its own class, for one instance's classes",
+  { tags: ["rule:style-component-renders-carries", "rule:stylesheet-starts-one-order"] },
   (name) => {
     expect(containerRuleProblems(name, render(name))).toEqual([]);
   },
@@ -713,6 +731,7 @@ test.each(builtComponents)(
 
 test.each(builtComponents)(
   "%s renders no rule that styles a page's own <html> or <body>: none whose subject names an element type, and none that requires no class beside more than custom properties, color-scheme and, on :root alone and not important, the page font",
+  { tags: ["rule:library-styles-page-own"] },
   (name) => {
     expect(
       rulesOf(render(name)).flatMap((rules) => rulesThatStyleThePage(postcss.parse(rules))),

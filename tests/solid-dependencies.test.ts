@@ -46,16 +46,20 @@ function manifestAt(path: string): Manifest {
   return JSON.parse(readFileSync(join(repositoryRoot, path), "utf8"));
 }
 
-test(`${workspaceFile} has pnpm remove from any install every package the kit's doctor bans, but react and react-dom, which Storybook's icons and docs pages need`, () => {
-  const { overrides } = pnpmSettings();
-  const removed = Object.keys(overrides).filter((name) => overrides[name] === removedByPnpm);
+test(
+  `${workspaceFile} has pnpm remove from any install every package the kit's doctor bans, but react and react-dom, which Storybook's icons and docs pages need`,
+  { tags: ["rule:workspace-manifest-passes-kit-doctor"] },
+  () => {
+    const { overrides } = pnpmSettings();
+    const removed = Object.keys(overrides).filter((name) => overrides[name] === removedByPnpm);
 
-  expect(
-    Object.keys(BANNED_DEPS).filter(
-      (name) => !neededByStorybook.includes(name) && !removed.includes(name),
-    ),
-  ).toEqual([]);
-});
+    expect(
+      Object.keys(BANNED_DEPS).filter(
+        (name) => !neededByStorybook.includes(name) && !removed.includes(name),
+      ),
+    ).toEqual([]);
+  },
+);
 
 test("every workspace manifest passes the kit's doctor, one dependency list at a time, with the catalog's versions", () => {
   const problems = manifestPaths().flatMap((path) =>

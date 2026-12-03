@@ -1,10 +1,12 @@
 import solid from "@solidjs/vite-plugin";
 import { defineConfig, lazyPlugins } from "vite-plus";
 import type { BrowserCommand } from "vite-plus/test/node";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { storiesProject } from "#/apps/storybook/stories-project.ts";
 import { storiesServers } from "#/apps/storybook/tests/support/test-servers.ts";
 import { browserInEveryEngine } from "#/scripts/browser-instances.ts";
+import { ruleTag, rulesOf } from "#/scripts/rules-table.ts";
 import { allowedRuntimeDependencyNames } from "#/scripts/runtime-dependencies.ts";
 import { storyControls } from "#/scripts/story-controls.ts";
 import { nodeTestFiles, packagesBuiltFirst } from "#/tests/support/project-setups.ts";
@@ -213,12 +215,16 @@ function withPackagesBuiltFirst<P extends { test?: object }>(project: P) {
   return { ...project, test: { ...project.test, globalSetup } };
 }
 
+const ruleTags = rulesOf(readFileSync(join(import.meta.dirname, "AGENTS.md"), "utf8")).rules.map(
+  ({ id }) => ({ name: ruleTag(id) }),
+);
+
 function withoutRefresh<P extends { test: object }>(project: P) {
   return {
     ...project,
     extends: false as const,
     plugins: lazyPlugins(() => [solid({ refresh: false })]),
-    test: { ...project.test, ...timeouts },
+    test: { ...project.test, ...timeouts, tags: ruleTags },
   };
 }
 
@@ -495,6 +501,7 @@ export default defineConfig({
   },
   test: {
     env: { [seedVariable]: process.env[seedVariable] ?? "" },
+    tags: ruleTags,
     ...timeouts,
     projects,
   },

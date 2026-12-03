@@ -91,57 +91,61 @@ function declared(style: unknown): Record<string, string> {
     : { ...(style as Record<string, string> | undefined) };
 }
 
-test("bindSlot gives the behaviour only attributes, the consumer's over the component's, and merges what it returns in one order: each event reaches the consumer's handler, then the component's, then the behaviour's, until one prevents its default; refs run in that order; the id is the first of them given; the class is ours alone; a declaration of the behaviour's style gives way to ours", async (context) => {
-  await assertProperty(
-    context,
-    fc.property(drawn, drawn, drawn, (consumer, component, behaviour) => {
-      const calls: string[] = [];
-      const given = { consumer, component, behaviour };
-      const [ours, own, theirs] = sources.map((source) => propsOf(source, given[source], calls));
-      const seen: Record<string, unknown>[] = [];
-      const bound = bindSlot(ours, own, (attributes) => {
-        seen.push({ ...attributes });
-        return theirs;
-      });
+test(
+  "bindSlot gives the behaviour only attributes, the consumer's over the component's, and merges what it returns in one order: each event reaches the consumer's handler, then the component's, then the behaviour's, until one prevents its default; refs run in that order; the id is the first of them given; the class is ours alone; a declaration of the behaviour's style gives way to ours",
+  { tags: ["rule:part-bound-behaviour-slot"] },
+  async (context) => {
+    await assertProperty(
+      context,
+      fc.property(drawn, drawn, drawn, (consumer, component, behaviour) => {
+        const calls: string[] = [];
+        const given = { consumer, component, behaviour };
+        const [ours, own, theirs] = sources.map((source) => propsOf(source, given[source], calls));
+        const seen: Record<string, unknown>[] = [];
+        const bound = bindSlot(ours, own, (attributes) => {
+          seen.push({ ...attributes });
+          return theirs;
+        });
 
-      expect(seen).toEqual([
-        {
-          ...component.attributes,
-          ...consumer.attributes,
-          id: consumer.id ?? component.id,
-        },
-      ]);
-      for (const name of events) {
-        calls.length = 0;
-        const handled = event();
-        const expected: string[] = [];
-        for (const source of sources) {
-          const handler = given[source].handlers[name];
-          if (handler === undefined) continue;
-          expected.push(`${source} ${name}`);
-          if (handler.prevents) break;
+        expect(seen).toEqual([
+          {
+            ...component.attributes,
+            ...consumer.attributes,
+            id: consumer.id ?? component.id,
+          },
+        ]);
+        for (const name of events) {
+          calls.length = 0;
+          const handled = event();
+          const expected: string[] = [];
+          for (const source of sources) {
+            const handler = given[source].handlers[name];
+            if (handler === undefined) continue;
+            expected.push(`${source} ${name}`);
+            if (handler.prevents) break;
+          }
+          (bound[name] as ((handled: Handled) => void) | undefined)?.(handled);
+          expect(calls, name).toEqual(expected);
         }
-        (bound[name] as ((handled: Handled) => void) | undefined)?.(handled);
-        expect(calls, name).toEqual(expected);
-      }
-      calls.length = 0;
-      for (const ref of bound.ref as (() => void)[]) ref();
-      expect(calls).toEqual(
-        sources.filter((source) => given[source].hasRef).map((source) => `${source} ref`),
-      );
-      expect(bound.id).toBe(consumer.id ?? component.id ?? behaviour.id);
-      expect(bound.class).toBe(consumer.class);
-      expect(declared(bound.style)).toEqual({
-        ...declared(behaviour.style),
-        ...declared(consumer.style),
-      });
-      for (const [name, value] of Object.entries(behaviour.attributes)) {
-        expect(bound[name], `the behaviour's ${name}`).toBe(value);
-      }
-    }),
-    { numRuns: generatedRuns },
-  );
-});
+        calls.length = 0;
+        for (const ref of bound.ref as (() => void)[]) ref();
+        expect(calls).toEqual(
+          sources.filter((source) => given[source].hasRef).map((source) => `${source} ref`),
+        );
+        expect(bound.id).toBe(consumer.id ?? component.id ?? behaviour.id);
+        expect(bound.class).toBe(consumer.class);
+        expect(declared(bound.style)).toEqual({
+          ...declared(behaviour.style),
+          ...declared(consumer.style),
+        });
+        for (const [name, value] of Object.entries(behaviour.attributes)) {
+          expect(bound[name], `the behaviour's ${name}`).toBe(value);
+        }
+      }),
+      { numRuns: generatedRuns },
+    );
+  },
+);
 
 function compiledAs(name: string): CompiledStyles {
   return { $$css: true, display: `probe-${name}` } as unknown as CompiledStyles;
@@ -286,17 +290,21 @@ test("bind refuses, in its type, parts whose root still takes children, and take
   expectTypeOf<BindsARootOf<{ children: string }>>().toEqualTypeOf<false>();
 });
 
-test("bind takes, in its type, a slot for the root and for each part the styles name, with the props that slot needs, and refuses a part the styles do not name, a slot the behaviour does not have, and a slot given without the props it needs", () => {
-  expectTypeOf<Binds<{ root: { slot: "root" } }>>().toEqualTypeOf<true>();
-  expectTypeOf<Binds<{ list: { slot: "list" } }>>().toEqualTypeOf<true>();
-  expectTypeOf<
-    Binds<{ tab: { slot: "tab"; props: () => { value: string } } }>
-  >().toEqualTypeOf<true>();
-  expectTypeOf<Binds<{ lst: { slot: "list" } }>>().toEqualTypeOf<false>();
-  expectTypeOf<Binds<{ root: { slot: "root" }; lst: { slot: "list" } }>>().toEqualTypeOf<false>();
-  expectTypeOf<Binds<{ list: { slot: "nonsense" } }>>().toEqualTypeOf<false>();
-  expectTypeOf<Binds<{ tab: { slot: "tab" } }>>().toEqualTypeOf<false>();
-});
+test(
+  "bind takes, in its type, a slot for the root and for each part the styles name, with the props that slot needs, and refuses a part the styles do not name, a slot the behaviour does not have, and a slot given without the props it needs",
+  { tags: ["rule:file-seam-names-runtime"] },
+  () => {
+    expectTypeOf<Binds<{ root: { slot: "root" } }>>().toEqualTypeOf<true>();
+    expectTypeOf<Binds<{ list: { slot: "list" } }>>().toEqualTypeOf<true>();
+    expectTypeOf<
+      Binds<{ tab: { slot: "tab"; props: () => { value: string } } }>
+    >().toEqualTypeOf<true>();
+    expectTypeOf<Binds<{ lst: { slot: "list" } }>>().toEqualTypeOf<false>();
+    expectTypeOf<Binds<{ root: { slot: "root" }; lst: { slot: "list" } }>>().toEqualTypeOf<false>();
+    expectTypeOf<Binds<{ list: { slot: "nonsense" } }>>().toEqualTypeOf<false>();
+    expectTypeOf<Binds<{ tab: { slot: "tab" } }>>().toEqualTypeOf<false>();
+  },
+);
 
 test("bind refuses, in its type, a component's own props that carry a class or a style, which the bound part would drop", () => {
   expectTypeOf<Binds<{ list: { slot: "list"; own: { title: string } } }>>().toEqualTypeOf<true>();

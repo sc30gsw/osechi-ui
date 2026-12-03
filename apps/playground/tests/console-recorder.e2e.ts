@@ -21,11 +21,17 @@ function recorded(browser: Browser): Promise<string[]> {
 }
 
 describe("the console recorder of a hydrated page", () => {
-  test("records a warning the page logs after its own scripts ran", async ({ hydrated }) => {
-    await hydrated.evaluate(`(() => { console.warn(${JSON.stringify(logged)}); return null; })()`);
+  test(
+    "records a warning the page logs after its own scripts ran",
+    { tags: ["rule:e2e-suite-config-ts"] },
+    async ({ hydrated }) => {
+      await hydrated.evaluate(
+        `(() => { console.warn(${JSON.stringify(logged)}); return null; })()`,
+      );
 
-    expect(await recorded(hydrated)).toContain(`warning: ${logged}`);
-  });
+      expect(await recorded(hydrated)).toContain(`warning: ${logged}`);
+    },
+  );
 
   test("records a console argument that cannot be printed as unprintable, and the call returns", async ({
     hydrated,

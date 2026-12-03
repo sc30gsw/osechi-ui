@@ -56,13 +56,19 @@ inEveryEngine((browser) => {
       expect(await computed(styled, "cursor")).toBe(await computed(libraryDefault, "cursor"));
     });
 
-    test("a provider whose theme's primaryColor names another palette, scoped to a wrapper by cssVariablesSelector, themes the library's components inside it, as a StyleX block that reads the primary's alias there sees", async () => {
-      const themed = page.getByRole("button", { name: "Themed by primaryColor" });
+    test(
+      "a provider whose theme's primaryColor names another palette, scoped to a wrapper by cssVariablesSelector, themes the library's components inside it, as a StyleX block that reads the primary's alias there sees",
+      { tags: ["rule:consumer-own-stylex-classes"] },
+      async () => {
+        const themed = page.getByRole("button", { name: "Themed by primaryColor" });
 
-      expect(await background(themed)).toBe(await background(page.getByTestId("theme reference")));
-      expect(await background(themed)).not.toBe(
-        await background(page.getByRole("button", { name: "Library default" })),
-      );
-    });
+        expect(await background(themed)).toBe(
+          await background(page.getByTestId("theme reference")),
+        );
+        expect(await background(themed)).not.toBe(
+          await background(page.getByRole("button", { name: "Library default" })),
+        );
+      },
+    );
   });
 });

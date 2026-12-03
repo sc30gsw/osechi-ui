@@ -91,16 +91,20 @@ test("the selectors the preview refuses in a canvas are the ones the accessibili
   ]);
 });
 
-test("the global switches the preview refuses are the globals the accessibility addon reads before it scans", () => {
-  const read = [
-    ...new Set(
-      addonSources()
-        .flatMap(globalPathsReadIn)
-        .map((path) => path.join(".")),
-    ),
-  ].sort();
+test(
+  "the global switches the preview refuses are the globals the accessibility addon reads before it scans",
+  { tags: ["rule:story-fails-play-function"] },
+  () => {
+    const read = [
+      ...new Set(
+        addonSources()
+          .flatMap(globalPathsReadIn)
+          .map((path) => path.join(".")),
+      ),
+    ].sort();
 
-  expect(read, reRead).toEqual(
-    globalSwitchesThatSkipTheAccessibilityScan.map((path) => path.join(".")).sort(),
-  );
-});
+    expect(read, reRead).toEqual(
+      globalSwitchesThatSkipTheAccessibilityScan.map((path) => path.join(".")).sort(),
+    );
+  },
+);

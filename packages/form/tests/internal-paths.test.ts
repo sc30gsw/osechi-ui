@@ -60,20 +60,24 @@ test("splitPath gives no segments for a path with a __proto__ segment", () => {
   }
 });
 
-test("a field named constructor or prototype is read and written as its own property", () => {
-  const target = { constructor: "made", prototype: { shape: "round" }, list: [1] };
+test(
+  "a field named constructor or prototype is read and written as its own property",
+  { tags: ["rule:generated-properties-form-path"] },
+  () => {
+    const target = { constructor: "made", prototype: { shape: "round" }, list: [1] };
 
-  expect(splitPath("constructor.prototype")).toStrictEqual(["constructor", "prototype"]);
-  expect(getPath("constructor", target)).toBe("made");
-  expect(getPath("prototype.shape", target)).toBe("round");
-  expect(setPath("constructor", "changed", target)).toStrictEqual({
-    ...target,
-    constructor: "changed",
-  });
-  expect(setPath("prototype.shape", "flat", target).prototype).toStrictEqual({ shape: "flat" });
-  expect(getPath("constructor", {})).toBeUndefined();
-  expect(getPath("list.constructor", target)).toBeUndefined();
-});
+    expect(splitPath("constructor.prototype")).toStrictEqual(["constructor", "prototype"]);
+    expect(getPath("constructor", target)).toBe("made");
+    expect(getPath("prototype.shape", target)).toBe("round");
+    expect(setPath("constructor", "changed", target)).toStrictEqual({
+      ...target,
+      constructor: "changed",
+    });
+    expect(setPath("prototype.shape", "flat", target).prototype).toStrictEqual({ shape: "flat" });
+    expect(getPath("constructor", {})).toBeUndefined();
+    expect(getPath("list.constructor", target)).toBeUndefined();
+  },
+);
 
 test("a path through constructor or prototype writes nothing outside the copy it gives", () => {
   const owned = { constructor: { prototype: { kept: true } }, list: [1] };

@@ -41,62 +41,74 @@ test("every project builds the packages, with no GIT_ variable left, before any 
   expect(unbuilt).toEqual([]);
 });
 
-test("no browser project saves a screenshot when a test fails: every project whose browser is enabled resolves screenshotFailures to false", () => {
-  const settings = allProjectSettings(
-    "whether every project whose browser is enabled saves no screenshot",
-  );
-  const inABrowser = Object.entries(settings).filter(([, { browser }]) => browser.enabled);
-  const screenshotting = inABrowser
-    .filter(([, { browser }]) => browser.screenshotFailures)
-    .map(
-      ([name]) =>
-        `${name}: it saves a screenshot of each failed test. Set screenshotFailures: false in the browser block of scripts/browser-instances.ts; a failure reports values, not pixels.`,
+test(
+  "no browser project saves a screenshot when a test fails: every project whose browser is enabled resolves screenshotFailures to false",
+  { tags: ["rule:browser-project-saves-screenshot"] },
+  () => {
+    const settings = allProjectSettings(
+      "whether every project whose browser is enabled saves no screenshot",
+    );
+    const inABrowser = Object.entries(settings).filter(([, { browser }]) => browser.enabled);
+    const screenshotting = inABrowser
+      .filter(([, { browser }]) => browser.screenshotFailures)
+      .map(
+        ([name]) =>
+          `${name}: it saves a screenshot of each failed test. Set screenshotFailures: false in the browser block of scripts/browser-instances.ts; a failure reports values, not pixels.`,
+      );
+
+    expect(inABrowser.length).toBeGreaterThan(0);
+    expect(screenshotting).toEqual([]);
+  },
+);
+
+test(
+  `the ${browserProject} project's instances run in a sequence group no other project shares, so no other project's engines load the machine while its timed properties run`,
+  { tags: ["rule:rules-project-runs-test"] },
+  () => {
+    const settings = allProjectSettings(
+      `whether the ${browserProject} project's instances share a sequence group with another project`,
+    );
+    const isBrowser = (name: string) => isOf(name, browserProject);
+    const browserGroups = new Set(
+      Object.entries(settings)
+        .filter(([name]) => isBrowser(name))
+        .map(([, { groupOrder }]) => groupOrder),
+    );
+    const sharing = Object.entries(settings)
+      .filter(([name, { groupOrder }]) => !isBrowser(name) && browserGroups.has(groupOrder))
+      .map(
+        ([name, { groupOrder }]) =>
+          `${name}: it runs in sequence group ${groupOrder} beside the ${browserProject} project. Give the ${browserProject} project a group of its own in vite.config.ts.`,
+      );
+
+    expect(browserGroups.size).toBeGreaterThan(0);
+    expect(sharing).toEqual([]);
+  },
+);
+
+test(
+  `the build setup skips the build when ${packagesBuiltVariable} says that vp run verify has built the packages, so verify builds them once`,
+  { tags: ["rule:test-reads-stale-build"] },
+  () => {
+    const built = join(repositoryRoot, "packages/core/dist/index.js");
+    const before = statSync(built).mtimeMs;
+    const run = spawnSync(
+      process.execPath,
+      [
+        "--input-type=module",
+        "-e",
+        'const { setup } = await import("#/tests/support/build-packages.ts"); setup();',
+      ],
+      {
+        cwd: repositoryRoot,
+        env: { ...process.env, [packagesBuiltVariable]: "production" },
+        encoding: "utf8",
+      },
     );
 
-  expect(inABrowser.length).toBeGreaterThan(0);
-  expect(screenshotting).toEqual([]);
-});
-
-test(`the ${browserProject} project's instances run in a sequence group no other project shares, so no other project's engines load the machine while its timed properties run`, () => {
-  const settings = allProjectSettings(
-    `whether the ${browserProject} project's instances share a sequence group with another project`,
-  );
-  const isBrowser = (name: string) => isOf(name, browserProject);
-  const browserGroups = new Set(
-    Object.entries(settings)
-      .filter(([name]) => isBrowser(name))
-      .map(([, { groupOrder }]) => groupOrder),
-  );
-  const sharing = Object.entries(settings)
-    .filter(([name, { groupOrder }]) => !isBrowser(name) && browserGroups.has(groupOrder))
-    .map(
-      ([name, { groupOrder }]) =>
-        `${name}: it runs in sequence group ${groupOrder} beside the ${browserProject} project. Give the ${browserProject} project a group of its own in vite.config.ts.`,
+    expect(run.status, run.stderr).toBe(0);
+    expect(statSync(built).mtimeMs, "tests/support/build-packages.ts rebuilt the packages").toBe(
+      before,
     );
-
-  expect(browserGroups.size).toBeGreaterThan(0);
-  expect(sharing).toEqual([]);
-});
-
-test(`the build setup skips the build when ${packagesBuiltVariable} says that vp run verify has built the packages, so verify builds them once`, () => {
-  const built = join(repositoryRoot, "packages/core/dist/index.js");
-  const before = statSync(built).mtimeMs;
-  const run = spawnSync(
-    process.execPath,
-    [
-      "--input-type=module",
-      "-e",
-      'const { setup } = await import("#/tests/support/build-packages.ts"); setup();',
-    ],
-    {
-      cwd: repositoryRoot,
-      env: { ...process.env, [packagesBuiltVariable]: "production" },
-      encoding: "utf8",
-    },
-  );
-
-  expect(run.status, run.stderr).toBe(0);
-  expect(statSync(built).mtimeMs, "tests/support/build-packages.ts rebuilt the packages").toBe(
-    before,
-  );
-});
+  },
+);

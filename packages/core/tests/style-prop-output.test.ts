@@ -148,27 +148,31 @@ test("every rule of a shorthand style prop, at every breakpoint, comes before ev
   expect(violations).toEqual([]);
 });
 
-test("the built style-prop table imports only the layer registry, which imports nothing, and each built Component.variables.js imports only defineVariables from the variables module, which imports nothing, so build.mjs can load them in plain Node", () => {
-  const variablesModules = readdirSync(dist).filter((entry) => VARIABLES_MODULE.test(entry));
+test(
+  "the built style-prop table imports only the layer registry, which imports nothing, and each built Component.variables.js imports only defineVariables from the variables module, which imports nothing, so build.mjs can load them in plain Node",
+  { tags: ["rule:component-variables-sit-beside"] },
+  () => {
+    const variablesModules = readdirSync(dist).filter((entry) => VARIABLES_MODULE.test(entry));
 
-  expect(
-    runTimeImportsOf(join(dist, builtStylePropTable)),
-    "packages/core/src/style-prop-table.ts: import only the layer registry at run time. build.mjs loads this module in plain Node, before the rest of the library is bundled.",
-  ).toEqual([`import { childRuleLayer } from "./${builtLayers}";`]);
-  for (const plain of [builtLayers, builtVariablesModule]) {
     expect(
-      runTimeImportsOf(join(dist, plain)),
-      `packages/core/src/${plain.replace(/\.js$/, ".ts")}: remove each import that stays at run time. build.mjs loads this module in plain Node, before the rest of the library is bundled.`,
-    ).toEqual([]);
-  }
-  expect(variablesModules.length).toBeGreaterThan(0);
-  for (const entry of variablesModules) {
-    expect(
-      runTimeImportsOf(join(dist, entry)),
-      `packages/core/src/${entry.replace(/\.js$/, ".ts")}: import only defineVariables from the variables module at run time. build.mjs loads this module in plain Node, before the rest of the library is bundled.`,
-    ).toEqual([`import { defineVariables } from "./${builtVariablesModule}";`]);
-  }
-});
+      runTimeImportsOf(join(dist, builtStylePropTable)),
+      "packages/core/src/style-prop-table.ts: import only the layer registry at run time. build.mjs loads this module in plain Node, before the rest of the library is bundled.",
+    ).toEqual([`import { childRuleLayer } from "./${builtLayers}";`]);
+    for (const plain of [builtLayers, builtVariablesModule]) {
+      expect(
+        runTimeImportsOf(join(dist, plain)),
+        `packages/core/src/${plain.replace(/\.js$/, ".ts")}: remove each import that stays at run time. build.mjs loads this module in plain Node, before the rest of the library is bundled.`,
+      ).toEqual([]);
+    }
+    expect(variablesModules.length).toBeGreaterThan(0);
+    for (const entry of variablesModules) {
+      expect(
+        runTimeImportsOf(join(dist, entry)),
+        `packages/core/src/${entry.replace(/\.js$/, ".ts")}: import only defineVariables from the variables module at run time. build.mjs loads this module in plain Node, before the rest of the library is bundled.`,
+      ).toEqual([`import { defineVariables } from "./${builtVariablesModule}";`]);
+    }
+  },
+);
 
 test("each style prop reads its own custom property, at its base and then at each breakpoint in ascending order", () => {
   const { inside } = stylePropLayerRules();
@@ -209,42 +213,46 @@ test("each style prop reads its own custom property, at its base and then at eac
   expect(violations).toEqual([]);
 });
 
-test("hiddenFrom and visibleFrom hide the element from, or below, each breakpoint, after every style-prop rule", () => {
-  const { inside } = stylePropLayerRules();
-  const stylePropSelectors = canonicalStylePropNames.flatMap((name) => [
-    `${stylePropClass}${name}`,
-    ...ownerBreakpoints.map(([breakpoint]) => `${stylePropClass}${name}-${breakpoint}`),
-  ]);
-  const lastStyleProp = inside.findLastIndex(({ selector }) =>
-    stylePropSelectors.includes(selector),
-  );
-  const expected = ownerBreakpoints.flatMap(([breakpoint, width]) => [
-    { selector: `${stylePropClass}hidden-from-${breakpoint}`, media: `(min-width: ${width})` },
-    { selector: `${stylePropClass}visible-from-${breakpoint}`, media: `(width < ${width})` },
-  ]);
-  const violations = expected.flatMap(({ selector, media }) => {
-    const index = inside.findIndex((rule) => rule.selector === selector);
-    const rule = inside[index];
-    if (!rule) return [`packages/core/src/style-prop-table.ts: emit ${selector}.`];
-    return [
-      ...(rule.media === media
-        ? []
-        : [`${selector}: put it in @media ${media}, not ${rule.media}.`]),
-      ...(JSON.stringify(rule.declarations) === JSON.stringify(["display:none"])
-        ? []
-        : [
-            `${selector}: declare display:none and nothing else, not ${rule.declarations.join("; ")}.`,
-          ]),
-      ...(index > lastStyleProp
-        ? []
-        : [
-            `${selector}: emit it after every style-prop rule, so the display prop cannot undo it.`,
-          ]),
-    ];
-  });
+test(
+  "hiddenFrom and visibleFrom hide the element from, or below, each breakpoint, after every style-prop rule",
+  { tags: ["rule:component-takes-style-prop"] },
+  () => {
+    const { inside } = stylePropLayerRules();
+    const stylePropSelectors = canonicalStylePropNames.flatMap((name) => [
+      `${stylePropClass}${name}`,
+      ...ownerBreakpoints.map(([breakpoint]) => `${stylePropClass}${name}-${breakpoint}`),
+    ]);
+    const lastStyleProp = inside.findLastIndex(({ selector }) =>
+      stylePropSelectors.includes(selector),
+    );
+    const expected = ownerBreakpoints.flatMap(([breakpoint, width]) => [
+      { selector: `${stylePropClass}hidden-from-${breakpoint}`, media: `(min-width: ${width})` },
+      { selector: `${stylePropClass}visible-from-${breakpoint}`, media: `(width < ${width})` },
+    ]);
+    const violations = expected.flatMap(({ selector, media }) => {
+      const index = inside.findIndex((rule) => rule.selector === selector);
+      const rule = inside[index];
+      if (!rule) return [`packages/core/src/style-prop-table.ts: emit ${selector}.`];
+      return [
+        ...(rule.media === media
+          ? []
+          : [`${selector}: put it in @media ${media}, not ${rule.media}.`]),
+        ...(JSON.stringify(rule.declarations) === JSON.stringify(["display:none"])
+          ? []
+          : [
+              `${selector}: declare display:none and nothing else, not ${rule.declarations.join("; ")}.`,
+            ]),
+        ...(index > lastStyleProp
+          ? []
+          : [
+              `${selector}: emit it after every style-prop rule, so the display prop cannot undo it.`,
+            ]),
+      ];
+    });
 
-  expect(violations).toEqual([]);
-});
+    expect(violations).toEqual([]);
+  },
+);
 
 test("every variable is named apart from every other variable and every style-prop class, so its class and custom property are its own", () => {
   const stylePropClasses = [
@@ -305,39 +313,43 @@ test("each variable sets the custom property named for it from its own --sx- cus
   expect(violations).toEqual([]);
 });
 
-test("each child rule is one selector, from an element that carries a variable's class to its children, or to the children of a child one attribute selector names, joined by > alone, in a layer nested first in the style-prop layer, so a style prop on a child beats it", () => {
-  let styleProps: postcss.AtRule | undefined;
-  libraryLayer().walkAtRules("layer", (rule) => {
-    if (rule.params === STYLE_PROP_LAYER) styleProps = rule;
-  });
-  const { childRules } = stylePropLayerRules();
-  const variableClasses = variableNames.map((name) => variableClass(name, "base"));
-  const problems = childRules.flatMap(({ selector }) => {
-    const { compounds, combinators, list } = parseSelector(selector);
-    const [owner = "", child, grandchild] = compounds;
-    const carrier = /^\.([\w-]+)/.exec(owner)?.[1];
-    return [
-      ...(list ? [`${selector}: write one selector, not a list.`] : []),
-      ...(combinators.every((combinator) => combinator === ">")
-        ? []
-        : [`${selector}: join its compound selectors with > alone.`]),
-      ...(carrier !== undefined && variableClasses.includes(carrier)
-        ? []
-        : [`${selector}: start from the class of a variable.`]),
-      ...(child === undefined ||
-      compounds.length > 3 ||
-      (grandchild !== undefined && !/^\[[^\]]+\]$/.test(child))
-        ? [
-            `${selector}: style the children, or the children of a child one attribute selector names, and no deeper.`,
-          ]
-        : []),
-    ];
-  });
+test(
+  "each child rule is one selector, from an element that carries a variable's class to its children, or to the children of a child one attribute selector names, joined by > alone, in a layer nested first in the style-prop layer, so a style prop on a child beats it",
+  { tags: ["rule:variable-component-variables"] },
+  () => {
+    let styleProps: postcss.AtRule | undefined;
+    libraryLayer().walkAtRules("layer", (rule) => {
+      if (rule.params === STYLE_PROP_LAYER) styleProps = rule;
+    });
+    const { childRules } = stylePropLayerRules();
+    const variableClasses = variableNames.map((name) => variableClass(name, "base"));
+    const problems = childRules.flatMap(({ selector }) => {
+      const { compounds, combinators, list } = parseSelector(selector);
+      const [owner = "", child, grandchild] = compounds;
+      const carrier = /^\.([\w-]+)/.exec(owner)?.[1];
+      return [
+        ...(list ? [`${selector}: write one selector, not a list.`] : []),
+        ...(combinators.every((combinator) => combinator === ">")
+          ? []
+          : [`${selector}: join its compound selectors with > alone.`]),
+        ...(carrier !== undefined && variableClasses.includes(carrier)
+          ? []
+          : [`${selector}: start from the class of a variable.`]),
+        ...(child === undefined ||
+        compounds.length > 3 ||
+        (grandchild !== undefined && !/^\[[^\]]+\]$/.test(child))
+          ? [
+              `${selector}: style the children, or the children of a child one attribute selector names, and no deeper.`,
+            ]
+          : []),
+      ];
+    });
 
-  expect(styleProps && nestedLayerOrder(styleProps)).toEqual([childRuleLayer]);
-  expect(childRules.length).toBeGreaterThan(0);
-  expect(problems).toEqual([]);
-});
+    expect(styleProps && nestedLayerOrder(styleProps)).toEqual([childRuleLayer]);
+    expect(childRules.length).toBeGreaterThan(0);
+    expect(problems).toEqual([]);
+  },
+);
 
 test("every variable's custom property is read by a component's compiled styles or by a child rule", () => {
   const { outside, childRules } = stylePropLayerRules();

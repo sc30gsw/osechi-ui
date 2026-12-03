@@ -30,24 +30,28 @@ test("the Solid 2 canary takes each Solid package's own newest release old enoug
   });
 });
 
-test("the Solid 2 canary steps a package down while a release it needs is too young, or while its own range refuses the release another Solid package takes", () => {
-  const signalsTooYoung = solidLine((version) => `^${version}`, releases);
-  signalsTooYoung["solid-js"] = registryDocument([
-    ["2.0.0", 20, { dependencies: { "@solidjs/signals": "^2.0.0" } }],
-    ["2.0.1", 3, { dependencies: { "@solidjs/signals": "^2.0.1" } }],
-  ]);
-  signalsTooYoung["@solidjs/signals"] = registryDocument([
-    ["2.0.0", 20],
-    ["2.0.1", 0.25],
-  ]);
+test(
+  "the Solid 2 canary steps a package down while a release it needs is too young, or while its own range refuses the release another Solid package takes",
+  { tags: ["rule:week-project-runs-vp"] },
+  () => {
+    const signalsTooYoung = solidLine((version) => `^${version}`, releases);
+    signalsTooYoung["solid-js"] = registryDocument([
+      ["2.0.0", 20, { dependencies: { "@solidjs/signals": "^2.0.0" } }],
+      ["2.0.1", 3, { dependencies: { "@solidjs/signals": "^2.0.1" } }],
+    ]);
+    signalsTooYoung["@solidjs/signals"] = registryDocument([
+      ["2.0.0", 20],
+      ["2.0.1", 0.25],
+    ]);
 
-  expect(newestSolidReleases(signalsTooYoung, policy, now)).toEqual({
-    "solid-js": "2.0.0",
-    "@solidjs/web": "2.0.0",
-    "@solidjs/compiler": "2.0.1",
-    "@solidjs/signals": "2.0.0",
-  });
-});
+    expect(newestSolidReleases(signalsTooYoung, policy, now)).toEqual({
+      "solid-js": "2.0.0",
+      "@solidjs/web": "2.0.0",
+      "@solidjs/compiler": "2.0.1",
+      "@solidjs/signals": "2.0.0",
+    });
+  },
+);
 
 test("the Solid 2 canary refuses a range it cannot read, fails by name when the registry answer holds no document for a Solid package, and says when a package has no release that will do", () => {
   const unreadable = solidLine((version) => (version === "2.0.1" ? "workspace:^" : "*"), releases);

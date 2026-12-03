@@ -8,16 +8,21 @@ const sources = ["src/**/*.{ts,tsx}", "scenes/**/*.{ts,tsx}"];
 const allowed = ["@solix/core", "solid-js", "@solidjs/web"];
 const ownFile = /^#\//;
 
-test("the configurator and its scenes import only the library, Solid and their own modules, never Storybook, so a page without Storybook mounts them", () => {
-  const files = sources.flatMap((pattern) => globSync(pattern, { cwd: packageRoot }));
-  const imported = files.flatMap((file) =>
-    importsOf(parseText(readFileSync(join(packageRoot, file), "utf8"), ".tsx"))
-      .filter(({ specifier }) => !ownFile.test(specifier) && !allowed.includes(specifier))
-      .map(
-        ({ specifier }) => `${relative(packageRoot, join(packageRoot, file))} imports ${specifier}`,
-      ),
-  );
+test(
+  "the configurator and its scenes import only the library, Solid and their own modules, never Storybook, so a page without Storybook mounts them",
+  { tags: ["rule:component-exports-configurator"] },
+  () => {
+    const files = sources.flatMap((pattern) => globSync(pattern, { cwd: packageRoot }));
+    const imported = files.flatMap((file) =>
+      importsOf(parseText(readFileSync(join(packageRoot, file), "utf8"), ".tsx"))
+        .filter(({ specifier }) => !ownFile.test(specifier) && !allowed.includes(specifier))
+        .map(
+          ({ specifier }) =>
+            `${relative(packageRoot, join(packageRoot, file))} imports ${specifier}`,
+        ),
+    );
 
-  expect(files.length).toBeGreaterThan(0);
-  expect(imported).toEqual([]);
-});
+    expect(files.length).toBeGreaterThan(0);
+    expect(imported).toEqual([]);
+  },
+);

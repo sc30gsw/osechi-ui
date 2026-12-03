@@ -425,23 +425,27 @@ function valuesWith(path: string, items: readonly unknown[]): Record<string, unk
   return { group: [{ list: items, sibling }, sibling], sibling };
 }
 
-test("each list operation in range changes the list at its path as a plain list operation does, shares every other branch, and leaves its input as it was", async (context) => {
-  await assertProperty(
-    context,
-    fc.property(listCase, ({ path, bags, operation }) => {
-      const items = bags.map((bag) => bag[0]);
-      const values = valuesWith(path, items);
-      const before = structuredClone(values);
-      const changed = changeListAt(path, operation, values);
-      const inserted =
-        operation.kind === "insert" || operation.kind === "replace" ? operation.item : undefined;
+test(
+  "each list operation in range changes the list at its path as a plain list operation does, shares every other branch, and leaves its input as it was",
+  { tags: ["rule:generated-properties-form-path"] },
+  async (context) => {
+    await assertProperty(
+      context,
+      fc.property(listCase, ({ path, bags, operation }) => {
+        const items = bags.map((bag) => bag[0]);
+        const values = valuesWith(path, items);
+        const before = structuredClone(values);
+        const changed = changeListAt(path, operation, values);
+        const inserted =
+          operation.kind === "insert" || operation.kind === "replace" ? operation.item : undefined;
 
-      expect(getPath(path, changed)).toStrictEqual(modelled(items, operation, inserted));
-      expect(values).toStrictEqual(before);
-      expect(changed.sibling).toBe(values.sibling);
-    }),
-  );
-});
+        expect(getPath(path, changed)).toStrictEqual(modelled(items, operation, inserted));
+        expect(values).toStrictEqual(before);
+        expect(changed.sibling).toBe(values.sibling);
+      }),
+    );
+  },
+);
 
 function anyOperationFor(length: number): fc.Arbitrary<ListOperation> {
   const anyIndex = fc.integer({ min: -1, max: length + 2 });

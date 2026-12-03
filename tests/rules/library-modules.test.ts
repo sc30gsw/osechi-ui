@@ -146,64 +146,72 @@ test("every module a source of a library loads resolves to a file, no source but
   expect(librarySourceFiles.flatMap(resolvesOutsideTheSeam)).toEqual([]);
 });
 
-test("no file but its seam loads a runtime dependency the allow-list names with one, by an import, an export, a dynamic import, a require or an import type", () => {
-  const sources = parseAll(scriptFiles.map((file) => join(repositoryRoot, file)));
-  const violations = scriptFiles.flatMap((file, index) =>
-    loadsOutsideTheSeam(file, sources[index]),
-  );
-  const [{ dependency }] = importedThroughASeam;
-  const flagged = loadsOutsideTheSeam(
-    "packages/core/src/Elsewhere.tsx",
-    parseText(
-      [
-        `import { tabs } from "${dependency}/tabs";`,
-        `import type { Primitive } from "${dependency}";`,
-        `export { usePrimitive } from "${dependency}/primitive";`,
-        `const later = await import("${dependency}");`,
-        `const required = require("${dependency}");`,
-        `type Handle = import("${dependency}/primitive").PrimitiveHandle<never>;`,
-        'import { createBehaviour } from "#/src/headless.ts";',
-        `const named = "${dependency}";`,
-        `import { other } from "${dependency}-and-more";`,
-      ].join("\n"),
-      ".tsx",
-    ),
-  ).map((violation) => /^[^:]+:(\d+):/.exec(violation)?.[1]);
+test(
+  "no file but its seam loads a runtime dependency the allow-list names with one, by an import, an export, a dynamic import, a require or an import type",
+  { tags: ["rule:file-seam-names-runtime"] },
+  () => {
+    const sources = parseAll(scriptFiles.map((file) => join(repositoryRoot, file)));
+    const violations = scriptFiles.flatMap((file, index) =>
+      loadsOutsideTheSeam(file, sources[index]),
+    );
+    const [{ dependency }] = importedThroughASeam;
+    const flagged = loadsOutsideTheSeam(
+      "packages/core/src/Elsewhere.tsx",
+      parseText(
+        [
+          `import { tabs } from "${dependency}/tabs";`,
+          `import type { Primitive } from "${dependency}";`,
+          `export { usePrimitive } from "${dependency}/primitive";`,
+          `const later = await import("${dependency}");`,
+          `const required = require("${dependency}");`,
+          `type Handle = import("${dependency}/primitive").PrimitiveHandle<never>;`,
+          'import { createBehaviour } from "#/src/headless.ts";',
+          `const named = "${dependency}";`,
+          `import { other } from "${dependency}-and-more";`,
+        ].join("\n"),
+        ".tsx",
+      ),
+    ).map((violation) => /^[^:]+:(\d+):/.exec(violation)?.[1]);
 
-  for (const { dependency: imported, seam } of importedThroughASeam) {
-    expect(
-      descendants(parse(join(repositoryRoot, seam))).some((node) => {
-        const specifier = moduleSpecifierOf(node);
-        return (
-          specifier !== undefined &&
-          ts.isStringLiteralLikeNode(specifier) &&
-          loads(imported, specifier.text)
-        );
-      }),
-      `${seam} imports ${imported}`,
-    ).toBe(true);
-  }
-  expect(violations).toEqual([]);
-  expect(flagged).toEqual(["1", "2", "3", "4", "5", "6"]);
-});
+    for (const { dependency: imported, seam } of importedThroughASeam) {
+      expect(
+        descendants(parse(join(repositoryRoot, seam))).some((node) => {
+          const specifier = moduleSpecifierOf(node);
+          return (
+            specifier !== undefined &&
+            ts.isStringLiteralLikeNode(specifier) &&
+            loads(imported, specifier.text)
+          );
+        }),
+        `${seam} imports ${imported}`,
+      ).toBe(true);
+    }
+    expect(violations).toEqual([]);
+    expect(flagged).toEqual(["1", "2", "3", "4", "5", "6"]);
+  },
+);
 
-test("no source file of the library but parts.ts calls stylex.attrs or stylex.props", () => {
-  const files = libraries.flatMap(({ source }) =>
-    globSync("**/*.{ts,tsx}", { cwd: source })
-      .filter((entry) => entry !== partsModule)
-      .map((entry) => join(source, entry)),
-  );
-  const sources = parseAll(files);
-  const violations = files.flatMap((file, index) =>
-    stylexRuntimeCalls(sources[index]).map(
-      (callee) =>
-        `${relativePath(file)}: call no ${callee}. ${partsHelper} in ${partsHelperFile} gives each part the classes of its ${stylesVariable} entry, and no other file calls the StyleX runtime.`,
-    ),
-  );
+test(
+  "no source file of the library but parts.ts calls stylex.attrs or stylex.props",
+  { tags: ["rule:component-one-shape-function"] },
+  () => {
+    const files = libraries.flatMap(({ source }) =>
+      globSync("**/*.{ts,tsx}", { cwd: source })
+        .filter((entry) => entry !== partsModule)
+        .map((entry) => join(source, entry)),
+    );
+    const sources = parseAll(files);
+    const violations = files.flatMap((file, index) =>
+      stylexRuntimeCalls(sources[index]).map(
+        (callee) =>
+          `${relativePath(file)}: call no ${callee}. ${partsHelper} in ${partsHelperFile} gives each part the classes of its ${stylesVariable} entry, and no other file calls the StyleX runtime.`,
+      ),
+    );
 
-  expect(files.length).toBeGreaterThan(components.length);
-  expect(violations).toEqual([]);
-});
+    expect(files.length).toBeGreaterThan(components.length);
+    expect(violations).toEqual([]);
+  },
+);
 
 const styleElement = "style";
 const styleSheetClass = "CSSStyleSheet";
@@ -249,16 +257,20 @@ function styleWritesIn(file: string, source: ts.SourceFile): string[] {
     );
 }
 
-test("no source of a library but library-style.tsx renders a <style>, creates a style element, or constructs or adopts a style sheet", () => {
-  expect(
-    librarySourceFiles
-      .filter((file) => relativePath(file) !== libraryStyleModule)
-      .flatMap((file) => styleWritesIn(file, typedSource(file))),
-  ).toEqual([]);
-  expect(
-    styleWritesIn(libraryStyleModule, typedSource(join(repositoryRoot, libraryStyleModule))),
-  ).toHaveLength(1);
-});
+test(
+  "no source of a library but library-style.tsx renders a <style>, creates a style element, or constructs or adopts a style sheet",
+  { tags: ["rule:source-library-packages-core"] },
+  () => {
+    expect(
+      librarySourceFiles
+        .filter((file) => relativePath(file) !== libraryStyleModule)
+        .flatMap((file) => styleWritesIn(file, typedSource(file))),
+    ).toEqual([]);
+    expect(
+      styleWritesIn(libraryStyleModule, typedSource(join(repositoryRoot, libraryStyleModule))),
+    ).toHaveLength(1);
+  },
+);
 
 const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
   {
@@ -280,21 +292,25 @@ function layoutReadsIn(file: string): string[] {
     );
 }
 
-test("no source of a library reads a layout member but the modules that read it at the event that needs it, each with its reason, and each of those reads one", () => {
-  const atTheEvent = layoutReadsAtTheEvent.map(({ file }) => file);
+test(
+  "no source of a library reads a layout member but the modules that read it at the event that needs it, each with its reason, and each of those reads one",
+  { tags: ["rule:what-public-primitive-runs"] },
+  () => {
+    const atTheEvent = layoutReadsAtTheEvent.map(({ file }) => file);
 
-  expect(
-    librarySourceFiles
-      .filter((file) => !atTheEvent.includes(relativePath(file)))
-      .flatMap(layoutReadsIn),
-  ).toEqual([]);
-  for (const { file, reason } of layoutReadsAtTheEvent) {
     expect(
-      layoutReadsIn(join(repositoryRoot, file)),
-      `${file} is listed because ${reason}, so it reads a layout member, or its entry goes`,
-    ).not.toEqual([]);
-  }
-});
+      librarySourceFiles
+        .filter((file) => !atTheEvent.includes(relativePath(file)))
+        .flatMap(layoutReadsIn),
+    ).toEqual([]);
+    for (const { file, reason } of layoutReadsAtTheEvent) {
+      expect(
+        layoutReadsIn(join(repositoryRoot, file)),
+        `${file} is listed because ${reason}, so it reads a layout member, or its entry goes`,
+      ).not.toEqual([]);
+    }
+  },
+);
 
 test("every other source file is the barrel, a component's variables, a StyleX definition, or a kebab-case module, with JSX or without", () => {
   const violations = libraries.flatMap(({ source }) =>
@@ -318,59 +334,63 @@ function moduleNameOf(file: string): string {
   return basename(file).replace(/\.tsx?$/, "");
 }
 
-test("the barrel exports every component and its props type once, and by name what other modules give consumers, one line per module in the order of the module names, and nothing else", () => {
-  for (const { source } of libraries) {
-    const barrel = join(source, "index.ts");
-    const where = relativePath(barrel);
-    const names = components
-      .filter(({ file }) => file.startsWith(source))
-      .map(({ name }) => name)
-      .sort();
-    const lines = readFileSync(barrel, "utf8").trim().split("\n");
-    const files = lines.map((line) => {
-      const specifier = barrelLine.exec(line)?.[1];
-      return specifier === undefined ? undefined : fileNamedBy(barrel, specifier);
-    });
-    const modules = files.map((file) => (file === undefined ? undefined : moduleNameOf(file)));
-    const notModules = files.filter(
-      (file) =>
-        file !== undefined &&
-        (dirname(file) !== source ||
-          (!names.includes(moduleNameOf(file)) && !helperFile.test(basename(file)))),
-    );
+test(
+  "the barrel exports every component and its props type once, and by name what other modules give consumers, one line per module in the order of the module names, and nothing else",
+  { tags: ["rule:component-rendered-app-source"] },
+  () => {
+    for (const { source } of libraries) {
+      const barrel = join(source, "index.ts");
+      const where = relativePath(barrel);
+      const names = components
+        .filter(({ file }) => file.startsWith(source))
+        .map(({ name }) => name)
+        .sort();
+      const lines = readFileSync(barrel, "utf8").trim().split("\n");
+      const files = lines.map((line) => {
+        const specifier = barrelLine.exec(line)?.[1];
+        return specifier === undefined ? undefined : fileNamedBy(barrel, specifier);
+      });
+      const modules = files.map((file) => (file === undefined ? undefined : moduleNameOf(file)));
+      const notModules = files.filter(
+        (file) =>
+          file !== undefined &&
+          (dirname(file) !== source ||
+            (!names.includes(moduleNameOf(file)) && !helperFile.test(basename(file)))),
+      );
 
-    expect(
-      lines.filter((_, index) => files[index] === undefined),
-      `${where}: write each line as export { names } from "<specifier of a module in src>";`,
-    ).toEqual([]);
-    expect(modules, `${where}: order the lines by module name`).toEqual(
-      modules.toSorted(
-        (one, other) => Number((one ?? "") > (other ?? "")) - Number((one ?? "") < (other ?? "")),
-      ),
-    );
-    expect(new Set(modules).size, `${where}: re-export each module on one line`).toBe(
-      modules.length,
-    );
-    expect(
-      notModules.map((file) => (file === undefined ? "" : relativePath(file))),
-      `${where}: re-export only components and kebab-case modules of src`,
-    ).toEqual([]);
-    expect(
-      lines.flatMap((line, index) => {
-        const module = modules[index];
-        return module !== undefined && names.includes(module) ? [[module, line]] : [];
-      }),
-      where,
-    ).toEqual(
-      names.map((name) => [
-        name,
-        expect.stringMatching(
-          new RegExp(`^export \\{ ${name}, type ${name}Props \\} from "[^"]+";$`),
+      expect(
+        lines.filter((_, index) => files[index] === undefined),
+        `${where}: write each line as export { names } from "<specifier of a module in src>";`,
+      ).toEqual([]);
+      expect(modules, `${where}: order the lines by module name`).toEqual(
+        modules.toSorted(
+          (one, other) => Number((one ?? "") > (other ?? "")) - Number((one ?? "") < (other ?? "")),
         ),
-      ]),
-    );
-  }
-});
+      );
+      expect(new Set(modules).size, `${where}: re-export each module on one line`).toBe(
+        modules.length,
+      );
+      expect(
+        notModules.map((file) => (file === undefined ? "" : relativePath(file))),
+        `${where}: re-export only components and kebab-case modules of src`,
+      ).toEqual([]);
+      expect(
+        lines.flatMap((line, index) => {
+          const module = modules[index];
+          return module !== undefined && names.includes(module) ? [[module, line]] : [];
+        }),
+        where,
+      ).toEqual(
+        names.map((name) => [
+          name,
+          expect.stringMatching(
+            new RegExp(`^export \\{ ${name}, type ${name}Props \\} from "[^"]+";$`),
+          ),
+        ]),
+      );
+    }
+  },
+);
 
 test("every public token is named --solix-*, is used by a component or the scale of a style prop, a variable or a theme key, and is defined once", () => {
   const scalesOfStyleProps = [
@@ -503,65 +523,73 @@ function componentListsIn(
   });
 }
 
-test("no array or object in a test file lists the components by hand, unless the object is typed as a mapped type over the keys of the library's exports", () => {
-  const names = components.map(({ name }) => name);
-  const testFiles = scriptFiles.filter((file) => file.split("/").includes(testDirectory));
-  const sources = parseAll(testFiles.map((file) => join(repositoryRoot, file)));
-  const violations = testFiles.flatMap((file, index) =>
-    componentListsIn(sources[index], names).map(
-      ({ line, listed, kind }) =>
-        `${file}:${line}: this ${kind} lists the components ${listed.join(", ")} by hand. Read the components from the build with builtComponents in ${builtLibraryFile}, and write a per-component table as a mapped type over the library's exports, as fixtures does in ${fixturesFile}, so a flag in it says what sets the ones a test picks out apart.`,
-    ),
-  );
-
-  expect(names.length).toBeGreaterThan(0);
-  expect(testFiles.length).toBeGreaterThan(0);
-  expect(violations).toEqual([]);
-});
-
-test("each Component.variables.ts sits beside its Component.tsx, imports at run time only the variables module, and exports one constant, the variables that defineVariables gives for that component", () => {
-  const variablesFiles = libraries.flatMap(({ source }) =>
-    readdirSync(source)
-      .filter((entry) => VARIABLES_MODULE.test(entry))
-      .map((entry) => join(source, entry)),
-  );
-  const violations = variablesFiles.flatMap((file) => {
-    const name = basename(file, ".variables.ts");
-    const source = typedSource(file);
-    const { functions, types, others } = exportsOf(source);
-    const runTimeImports = source.statements.filter((statement) => {
-      const specifier = moduleSpecifierOf(statement);
-      return (
-        ts.isImportDeclaration(statement) &&
-        !isTypeOnlyImport(statement.importClause) &&
-        (!specifier ||
-          !ts.isStringLiteralLikeNode(specifier) ||
-          fileNamedBy(file, specifier.text) !== join(repositoryRoot, variablesFile))
-      );
-    });
-    const defined = source.statements.flatMap((statement) =>
-      ts.isVariableStatement(statement)
-        ? statement.declarationList.declarations.map(definedVariablesOf)
-        : [],
-    );
-    return [
-      ...(components.some((component) => component.file === join(dirname(file), `${name}.tsx`))
-        ? []
-        : [`name it for a component beside it, as ${name}.tsx is no component`]),
-      ...(defined.length === 1 &&
-      defined[0] === name &&
-      functions.length + types.length + others.length === 1
-        ? []
-        : [
-            `export one constant, \`${variablesDefiner}("${name}", { ... })\` from ${variablesFile}, and nothing else`,
-          ]),
-      ...runTimeImports.map(
-        (statement) =>
-          `import only ${variablesFile} at run time, so build.mjs loads this module in plain Node: ${firstLine(statement)}`,
+test(
+  "no array or object in a test file lists the components by hand, unless the object is typed as a mapped type over the keys of the library's exports",
+  { tags: ["rule:check-covers-component-reads"] },
+  () => {
+    const names = components.map(({ name }) => name);
+    const testFiles = scriptFiles.filter((file) => file.split("/").includes(testDirectory));
+    const sources = parseAll(testFiles.map((file) => join(repositoryRoot, file)));
+    const violations = testFiles.flatMap((file, index) =>
+      componentListsIn(sources[index], names).map(
+        ({ line, listed, kind }) =>
+          `${file}:${line}: this ${kind} lists the components ${listed.join(", ")} by hand. Read the components from the build with builtComponents in ${builtLibraryFile}, and write a per-component table as a mapped type over the library's exports, as fixtures does in ${fixturesFile}, so a flag in it says what sets the ones a test picks out apart.`,
       ),
-    ].map((problem) => `${relativePath(file)}: ${problem}.`);
-  });
+    );
 
-  expect(variablesFiles.length).toBeGreaterThan(0);
-  expect(violations).toEqual([]);
-});
+    expect(names.length).toBeGreaterThan(0);
+    expect(testFiles.length).toBeGreaterThan(0);
+    expect(violations).toEqual([]);
+  },
+);
+
+test(
+  "each Component.variables.ts sits beside its Component.tsx, imports at run time only the variables module, and exports one constant, the variables that defineVariables gives for that component",
+  { tags: ["rule:component-variables-sit-beside"] },
+  () => {
+    const variablesFiles = libraries.flatMap(({ source }) =>
+      readdirSync(source)
+        .filter((entry) => VARIABLES_MODULE.test(entry))
+        .map((entry) => join(source, entry)),
+    );
+    const violations = variablesFiles.flatMap((file) => {
+      const name = basename(file, ".variables.ts");
+      const source = typedSource(file);
+      const { functions, types, others } = exportsOf(source);
+      const runTimeImports = source.statements.filter((statement) => {
+        const specifier = moduleSpecifierOf(statement);
+        return (
+          ts.isImportDeclaration(statement) &&
+          !isTypeOnlyImport(statement.importClause) &&
+          (!specifier ||
+            !ts.isStringLiteralLikeNode(specifier) ||
+            fileNamedBy(file, specifier.text) !== join(repositoryRoot, variablesFile))
+        );
+      });
+      const defined = source.statements.flatMap((statement) =>
+        ts.isVariableStatement(statement)
+          ? statement.declarationList.declarations.map(definedVariablesOf)
+          : [],
+      );
+      return [
+        ...(components.some((component) => component.file === join(dirname(file), `${name}.tsx`))
+          ? []
+          : [`name it for a component beside it, as ${name}.tsx is no component`]),
+        ...(defined.length === 1 &&
+        defined[0] === name &&
+        functions.length + types.length + others.length === 1
+          ? []
+          : [
+              `export one constant, \`${variablesDefiner}("${name}", { ... })\` from ${variablesFile}, and nothing else`,
+            ]),
+        ...runTimeImports.map(
+          (statement) =>
+            `import only ${variablesFile} at run time, so build.mjs loads this module in plain Node: ${firstLine(statement)}`,
+        ),
+      ].map((problem) => `${relativePath(file)}: ${problem}.`);
+    });
+
+    expect(variablesFiles.length).toBeGreaterThan(0);
+    expect(violations).toEqual([]);
+  },
+);

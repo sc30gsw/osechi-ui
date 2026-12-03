@@ -232,29 +232,33 @@ test("on the server, the provider writes its theme as one marked style with the 
   );
 });
 
-test("given no cssVariablesSelector, the provider writes its theme under a selector whose subject names no element type, so it styles no <html> or <body> by name, for generated themes", async (context) => {
-  await assertProperty(
-    context,
-    fc.property(theme, (given) => {
-      const css = styleOf(
-        renderToString(() => createComponent(library.SolixProvider, { theme: given })),
-      );
-      const rules: postcss.Rule[] = [];
-      const written = postcss.parse(css ?? "");
-      written.walkRules((rule) => {
-        rules.push(rule);
-      });
+test(
+  "given no cssVariablesSelector, the provider writes its theme under a selector whose subject names no element type, so it styles no <html> or <body> by name, for generated themes",
+  { tags: ["rule:library-styles-page-own"] },
+  async (context) => {
+    await assertProperty(
+      context,
+      fc.property(theme, (given) => {
+        const css = styleOf(
+          renderToString(() => createComponent(library.SolixProvider, { theme: given })),
+        );
+        const rules: postcss.Rule[] = [];
+        const written = postcss.parse(css ?? "");
+        written.walkRules((rule) => {
+          rules.push(rule);
+        });
 
-      expect(rules).toHaveLength(
-        expectedDeclarations({ theme: given }).length > 0
-          ? 1 + Number(isWritten(given.fontFamily))
-          : 0,
-      );
-      expect(rulesThatStyleThePage(written)).toEqual([]);
-    }),
-    { numRuns: generatedRuns },
-  );
-});
+        expect(rules).toHaveLength(
+          expectedDeclarations({ theme: given }).length > 0
+            ? 1 + Number(isWritten(given.fontFamily))
+            : 0,
+        );
+        expect(rulesThatStyleThePage(written)).toEqual([]);
+      }),
+      { numRuns: generatedRuns },
+    );
+  },
+);
 
 test.each([
   ["no getStyleNonce", {}],
@@ -286,52 +290,56 @@ test.each([
   },
 );
 
-test("a theme's primaryColor writes every shade of the primary's alias from that palette, at no specificity in a scope rooted at the selector, on the root and on every element with a colour scheme inside it, so the nearest provider wins, and nothing for a value that names no palette or names the primary itself", async (context) => {
-  const named = [...palettes, ...Object.keys(paletteAliases)];
-  await assertProperty(
-    context,
-    fc.property(
-      fc.constantFrom(...named, "red.6", "#f00", "toString", "__proto__", "", "1rem;color:red"),
-      fc.constantFrom(":root", ".app", "[data-theme]", "#page > main"),
-      (primaryColor, selector) => {
-        const written: CreateTheme.SolixTheme = {};
-        Reflect.set(written, "primaryColor", primaryColor);
-        const css = styleOf(
-          renderToString(() =>
-            createComponent(library.SolixProvider, {
-              theme: written,
-              cssVariablesSelector: selector,
-            }),
-          ),
-        );
-        if (!isPalette(primaryColor) || primaryColor === primaryName) {
-          expect(css).toBeUndefined();
-          return;
-        }
-        const rules: [scope: string, selector: string, declarations: string[]][] = [];
-        postcss.parse(css ?? "").walkRules((rule) => {
-          rules.push([
-            rule.parent?.type === "atrule" ? `@${rule.parent.name} ${rule.parent.params}` : "",
-            rule.selector,
-            rule.nodes.map((node) => (node.type === "decl" ? `${node.prop}:${node.value}` : "")),
-          ]);
-        });
-
-        expect(rules).toEqual([
-          [
-            `@scope (${selector})`,
-            `:where(:scope,[${colorSchemeAttribute}])`,
-            shades.map(
-              (shade) =>
-                `${paletteToken(primaryName, shade)}:var(${paletteToken(ownPaletteOf(primaryColor), shade)})`,
+test(
+  "a theme's primaryColor writes every shade of the primary's alias from that palette, at no specificity in a scope rooted at the selector, on the root and on every element with a colour scheme inside it, so the nearest provider wins, and nothing for a value that names no palette or names the primary itself",
+  { tags: ["rule:solixprovider-writes-generated"] },
+  async (context) => {
+    const named = [...palettes, ...Object.keys(paletteAliases)];
+    await assertProperty(
+      context,
+      fc.property(
+        fc.constantFrom(...named, "red.6", "#f00", "toString", "__proto__", "", "1rem;color:red"),
+        fc.constantFrom(":root", ".app", "[data-theme]", "#page > main"),
+        (primaryColor, selector) => {
+          const written: CreateTheme.SolixTheme = {};
+          Reflect.set(written, "primaryColor", primaryColor);
+          const css = styleOf(
+            renderToString(() =>
+              createComponent(library.SolixProvider, {
+                theme: written,
+                cssVariablesSelector: selector,
+              }),
             ),
-          ],
-        ]);
-      },
-    ),
-    { numRuns: generatedRuns },
-  );
-});
+          );
+          if (!isPalette(primaryColor) || primaryColor === primaryName) {
+            expect(css).toBeUndefined();
+            return;
+          }
+          const rules: [scope: string, selector: string, declarations: string[]][] = [];
+          postcss.parse(css ?? "").walkRules((rule) => {
+            rules.push([
+              rule.parent?.type === "atrule" ? `@${rule.parent.name} ${rule.parent.params}` : "",
+              rule.selector,
+              rule.nodes.map((node) => (node.type === "decl" ? `${node.prop}:${node.value}` : "")),
+            ]);
+          });
+
+          expect(rules).toEqual([
+            [
+              `@scope (${selector})`,
+              `:where(:scope,[${colorSchemeAttribute}])`,
+              shades.map(
+                (shade) =>
+                  `${paletteToken(primaryName, shade)}:var(${paletteToken(ownPaletteOf(primaryColor), shade)})`,
+              ),
+            ],
+          ]);
+        },
+      ),
+      { numRuns: generatedRuns },
+    );
+  },
+);
 
 test("on the server a theme's primaryColor that names no palette writes nothing without a warning, which only the browser's development build gives", () => {
   const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);

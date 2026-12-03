@@ -557,46 +557,50 @@ function columnIn(grid: GridProps, column: GridColProps): Rendered & { html: str
 const basisOf = (share: string) =>
   `calc((100% + var(--grid-column-gap)) * ${share} - var(--grid-column-gap))`;
 
-test("Grid gives classes.col and styles.col to each column, before the column's own classes and styles, so a column's own value wins", () => {
-  expectTypeOf<{
-    classes: { col: string; inner: string };
-    styles: { col: { color: string } };
-  }>().toExtend<GridProps>();
-  const html = renderToString(() =>
-    createComponent(library.Grid, {
-      classes: { col: "from-grid" },
-      styles: { col: { color: "red", "font-weight": "bold" } },
-      get children() {
-        return [
-          createComponent(library.GridCol, {}),
-          createComponent(library.GridCol, {
-            classes: { root: "own" },
-            styles: { root: { color: "blue" } },
-          }),
-        ];
-      },
-    }),
-  );
-  const [plain, own] = elementsOf(html)
-    .filter((element) => classesOf(element).includes("solix-GridCol-root"))
-    .map((element) => ({
-      classes: classesOf(element).filter((found) => !found.startsWith(LIBRARY_CLASS_PREFIX)),
-      style: Object.fromEntries(
-        declarationsIn(valuesOf(element, "style")[0]).filter(
-          ([property]) => !property.startsWith("--"),
+test(
+  "Grid gives classes.col and styles.col to each column, before the column's own classes and styles, so a column's own value wins",
+  { tags: ["rule:grid-puts-classes-col"] },
+  () => {
+    expectTypeOf<{
+      classes: { col: string; inner: string };
+      styles: { col: { color: string } };
+    }>().toExtend<GridProps>();
+    const html = renderToString(() =>
+      createComponent(library.Grid, {
+        classes: { col: "from-grid" },
+        styles: { col: { color: "red", "font-weight": "bold" } },
+        get children() {
+          return [
+            createComponent(library.GridCol, {}),
+            createComponent(library.GridCol, {
+              classes: { root: "own" },
+              styles: { root: { color: "blue" } },
+            }),
+          ];
+        },
+      }),
+    );
+    const [plain, own] = elementsOf(html)
+      .filter((element) => classesOf(element).includes("solix-GridCol-root"))
+      .map((element) => ({
+        classes: classesOf(element).filter((found) => !found.startsWith(LIBRARY_CLASS_PREFIX)),
+        style: Object.fromEntries(
+          declarationsIn(valuesOf(element, "style")[0]).filter(
+            ([property]) => !property.startsWith("--"),
+          ),
         ),
-      ),
-    }));
+      }));
 
-  expect(plain).toEqual({
-    classes: ["solix-GridCol-root", "from-grid"],
-    style: { color: "red", "font-weight": "bold" },
-  });
-  expect(own).toEqual({
-    classes: ["solix-GridCol-root", "from-grid", "own"],
-    style: { color: "blue", "font-weight": "bold" },
-  });
-});
+    expect(plain).toEqual({
+      classes: ["solix-GridCol-root", "from-grid"],
+      style: { color: "red", "font-weight": "bold" },
+    });
+    expect(own).toEqual({
+      classes: ["solix-GridCol-root", "from-grid", "own"],
+      style: { color: "blue", "font-weight": "bold" },
+    });
+  },
+);
 
 test("Grid carries GridCol as Grid.Col", () => {
   expect(Reflect.get(library.Grid, "Col")).toBe(library.GridCol);
@@ -797,23 +801,27 @@ test("in renderToString, each of the 12 columns of a container grid writes the r
   expect(rules.filter((written) => written.includes(offsetRule))).toEqual(rules.slice(11));
 });
 
-test("a grid with container queries and no value keyed by a width renders its container part and no style element", () => {
-  const simple = render("SimpleGrid", { type: "container", cols: 2, spacing: "md" });
-  const grid = renderToString(() =>
-    createComponent(library.Grid, {
-      type: "container",
-      breakpoints: { xs: "10em", sm: "15em", md: "20em", lg: "25em", xl: "30em" },
-      get children() {
-        return createComponent(library.GridCol, { span: 6 });
-      },
-    }),
-  );
+test(
+  "a grid with container queries and no value keyed by a width renders its container part and no style element",
+  { tags: ["rule:type-container-breakpoint-key"] },
+  () => {
+    const simple = render("SimpleGrid", { type: "container", cols: 2, spacing: "md" });
+    const grid = renderToString(() =>
+      createComponent(library.Grid, {
+        type: "container",
+        breakpoints: { xs: "10em", sm: "15em", md: "20em", lg: "25em", xl: "30em" },
+        get children() {
+          return createComponent(library.GridCol, { span: 6 });
+        },
+      }),
+    );
 
-  expect(simple).toContain("solix-SimpleGrid-container");
-  expect(grid).toContain("solix-Grid-container");
-  expect(rulesOf(simple)).toEqual([]);
-  expect(rulesOf(grid)).toEqual([]);
-});
+    expect(simple).toContain("solix-SimpleGrid-container");
+    expect(grid).toContain("solix-Grid-container");
+    expect(rulesOf(simple)).toEqual([]);
+    expect(rulesOf(grid)).toEqual([]);
+  },
+);
 
 const widthCases = [
   ["30em", true],
@@ -869,10 +877,14 @@ type TakenWithoutOptions<Of extends string | Variables> =
     ? true
     : false;
 
-test("createParts refuses, by type, a component's variables called without its options", () => {
-  expectTypeOf<TakenWithoutOptions<"Center">>().toEqualTypeOf<true>();
-  expectTypeOf<TakenWithoutOptions<typeof spaceVariables>>().toEqualTypeOf<false>();
-});
+test(
+  "createParts refuses, by type, a component's variables called without its options",
+  { tags: ["rule:component-variables-sit-beside"] },
+  () => {
+    expectTypeOf<TakenWithoutOptions<"Center">>().toEqualTypeOf<true>();
+    expectTypeOf<TakenWithoutOptions<typeof spaceVariables>>().toEqualTypeOf<false>();
+  },
+);
 
 test("a Grid with container queries and one with media queries, each with two like columns, render on the server, and each container column writes the rule they share", () => {
   const twoLikeColumns = (type: "container" | "media") =>
@@ -933,30 +945,34 @@ function neverSettlingColumn(): ReturnType<typeof createComponent> {
   });
 }
 
-test("in renderToString, a column after a column with a synchronous span whose children wait inside Loading writes the rules they share", () => {
-  const html = renderToString(() =>
-    createComponent(library.Grid, {
-      type: "container",
-      get children() {
-        return [
-          createComponent(Loading, {
-            fallback: "Waiting",
-            get children() {
-              return neverSettlingColumn();
-            },
-          }),
-          createComponent(library.GridCol, { span: { base: 12, md: 6 }, children: "After" }),
-        ];
-      },
-    }),
-  );
-  const waiting = html.indexOf("Waiting");
-  const after = html.indexOf("After");
+test(
+  "in renderToString, a column after a column with a synchronous span whose children wait inside Loading writes the rules they share",
+  { tags: ["rule:style-component-renders-carries"] },
+  () => {
+    const html = renderToString(() =>
+      createComponent(library.Grid, {
+        type: "container",
+        get children() {
+          return [
+            createComponent(Loading, {
+              fallback: "Waiting",
+              get children() {
+                return neverSettlingColumn();
+              },
+            }),
+            createComponent(library.GridCol, { span: { base: 12, md: 6 }, children: "After" }),
+          ];
+        },
+      }),
+    );
+    const waiting = html.indexOf("Waiting");
+    const after = html.indexOf("After");
 
-  expect(waiting).toBeGreaterThan(-1);
-  expect(after).toBeGreaterThan(waiting);
-  expect(rulesOf(html.slice(waiting, after)).join("")).toContain(mdFlexBasisRule);
-});
+    expect(waiting).toBeGreaterThan(-1);
+    expect(after).toBeGreaterThan(waiting);
+    expect(rulesOf(html.slice(waiting, after)).join("")).toContain(mdFlexBasisRule);
+  },
+);
 
 test("in renderToString, a Grid.Col that is the fallback of a column waiting inside Loading writes its own rules", () => {
   const html = renderToString(() =>

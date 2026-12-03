@@ -71,33 +71,37 @@ test.each(["media", "container"] as const)(
 const flexBasisRule = ".sx-col-flex-basis-c0-2{";
 const offsetRule = ".sx-col-offset-c0-2{";
 
-test("in a streaming render, each column of a container Grid writes its own rules, in the shell and in the chunk that brings a waiting column", async () => {
-  const chunks = await chunksFrom(() =>
-    createComponent(library.Grid, {
-      type: "container",
-      breakpoints,
-      get children() {
-        return [
-          createComponent(library.GridCol, { span: { base: 12, md: 6 }, children: "First" }),
-          createComponent(Loading, {
-            fallback,
-            get children() {
-              return createComponent(AsyncColumn, {});
-            },
-          }),
-        ];
-      },
-    }),
-  );
-  const [shell = "", ...rest] = chunks;
-  const later = rest.join("");
+test(
+  "in a streaming render, each column of a container Grid writes its own rules, in the shell and in the chunk that brings a waiting column",
+  { tags: ["rule:style-component-renders-carries"] },
+  async () => {
+    const chunks = await chunksFrom(() =>
+      createComponent(library.Grid, {
+        type: "container",
+        breakpoints,
+        get children() {
+          return [
+            createComponent(library.GridCol, { span: { base: 12, md: 6 }, children: "First" }),
+            createComponent(Loading, {
+              fallback,
+              get children() {
+                return createComponent(AsyncColumn, {});
+              },
+            }),
+          ];
+        },
+      }),
+    );
+    const [shell = "", ...rest] = chunks;
+    const later = rest.join("");
 
-  expect(shell).toContain(fallback);
-  expect(shell).toContain(flexBasisRule);
-  expect(later).toContain("Half");
-  expect(later).toContain(flexBasisRule);
-  expect(later).toContain(offsetRule);
-});
+    expect(shell).toContain(fallback);
+    expect(shell).toContain(flexBasisRule);
+    expect(later).toContain("Half");
+    expect(later).toContain(flexBasisRule);
+    expect(later).toContain(offsetRule);
+  },
+);
 
 test("a responsive fallback column inside Loading does not suppress a later shell column or the resolved column", async () => {
   const chunks = await chunksFrom(() =>

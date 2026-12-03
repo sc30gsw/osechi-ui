@@ -25,26 +25,30 @@ test.each(refused)(
   },
 );
 
-test("the build gives each scheme the value a custom property on :root names for it in one light-dark(), in any letter case and inside any layer, and leaves the default scheme's value in its place", () => {
-  const css =
-    "@layer a{:root, .x{--a:light-dark(oklch(1 0 0), oklch(0.2 0.03 268 / 0.5));--b:1rem}}:root{--c: LIGHT-DARK( red ,  blue )}.y{color:var(--a)}";
-  const tokens = {
-    light: [
-      ["--a", "oklch(1 0 0)"],
-      ["--c", "red"],
-    ],
-    dark: [
-      ["--a", "oklch(0.2 0.03 268 / 0.5)"],
-      ["--c", "blue"],
-    ],
-  };
+test(
+  "the build gives each scheme the value a custom property on :root names for it in one light-dark(), in any letter case and inside any layer, and leaves the default scheme's value in its place",
+  { tags: ["rule:build-gives-scheme-value"] },
+  () => {
+    const css =
+      "@layer a{:root, .x{--a:light-dark(oklch(1 0 0), oklch(0.2 0.03 268 / 0.5));--b:1rem}}:root{--c: LIGHT-DARK( red ,  blue )}.y{color:var(--a)}";
+    const tokens = {
+      light: [
+        ["--a", "oklch(1 0 0)"],
+        ["--c", "red"],
+      ],
+      dark: [
+        ["--a", "oklch(0.2 0.03 268 / 0.5)"],
+        ["--c", "blue"],
+      ],
+    };
 
-  expect(tokensPerScheme(css, "light")).toEqual({
-    css: "@layer a{:root, .x{--a:oklch(1 0 0);--b:1rem}}:root{--c: red}.y{color:var(--a)}",
-    tokens,
-  });
-  expect(tokensPerScheme(css, "dark")).toEqual({
-    css: "@layer a{:root, .x{--a:oklch(0.2 0.03 268 / 0.5);--b:1rem}}:root{--c: blue}.y{color:var(--a)}",
-    tokens,
-  });
-});
+    expect(tokensPerScheme(css, "light")).toEqual({
+      css: "@layer a{:root, .x{--a:oklch(1 0 0);--b:1rem}}:root{--c: red}.y{color:var(--a)}",
+      tokens,
+    });
+    expect(tokensPerScheme(css, "dark")).toEqual({
+      css: "@layer a{:root, .x{--a:oklch(0.2 0.03 268 / 0.5);--b:1rem}}:root{--c: blue}.y{color:var(--a)}",
+      tokens,
+    });
+  },
+);

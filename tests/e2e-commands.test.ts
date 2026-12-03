@@ -237,100 +237,106 @@ const everyOutcome: [GeneratedCommand][] = (
   ] satisfies GeneratedCommand[]
 ).map((example) => [example]);
 
-test("for generated e2e mutation commands, the check refuses any option but --target, --grep and --reporter and any reporter e2e does not ship, and otherwise selects the files e2e list gives for the files, every --target and every --grep, or refuses for the reason the parts give, and every outcome occurs", async (context) => {
-  const titles = titleWordsOf();
-  const outcomes = {
-    notTaken: 0,
-    unknownReporter: 0,
-    namesNoFile: 0,
-    notAnE2eFile: 0,
-    directory: 0,
-    unknownTarget: 0,
-    selectsNothing: 0,
-    selects: 0,
-  };
+test(
+  "for generated e2e mutation commands, the check refuses any option but --target, --grep and --reporter and any reporter e2e does not ship, and otherwise selects the files e2e list gives for the files, every --target and every --grep, or refuses for the reason the parts give, and every outcome occurs",
+  { tags: ["rule:rules-browser-node-story"], timeout: 300_000 },
+  async (context) => {
+    const titles = titleWordsOf();
+    const outcomes = {
+      notTaken: 0,
+      unknownReporter: 0,
+      namesNoFile: 0,
+      notAnE2eFile: 0,
+      directory: 0,
+      unknownTarget: 0,
+      selectsNothing: 0,
+      selects: 0,
+    };
 
-  await assertProperty(
-    context,
-    fc.property(
-      commands(titles),
-      ({ files, strays, spelling, greps, targets, reporter, notTaken, order }) => {
-        const spell = spellings[spelling] ?? ((path: string) => path);
-        const selection = [
-          ...greps.map((grep) => ["--grep", grep]),
-          ...targets.map((target) => ["--target", target]),
-        ];
-        const segments = [
-          ...files.map((file) => [spell(file)]),
-          ...strays.map((file) => [file]),
-          ...selection.map(([flag, value]) => [flag, `"${value}"`]),
-          ...(reporter === null ? [] : [reporter]),
-          ...notTaken,
-        ];
-        fc.pre(segments.length > 0);
-        const shuffled = segments.map((_, index) => segments[(index + order) % segments.length]);
-        const entry = `- Generated mutation: run \`vp run e2e run ${shuffled.flat().join(" ")}\`.`;
-        const verdict = e2eSelectionOf(e2eArgumentsOf(entry));
-        const reporterIds = reporter?.join("=").split("=").at(-1)?.split(",") ?? [];
+    await assertProperty(
+      context,
+      fc.property(
+        commands(titles),
+        ({ files, strays, spelling, greps, targets, reporter, notTaken, order }) => {
+          const spell = spellings[spelling] ?? ((path: string) => path);
+          const selection = [
+            ...greps.map((grep) => ["--grep", grep]),
+            ...targets.map((target) => ["--target", target]),
+          ];
+          const segments = [
+            ...files.map((file) => [spell(file)]),
+            ...strays.map((file) => [file]),
+            ...selection.map(([flag, value]) => [flag, `"${value}"`]),
+            ...(reporter === null ? [] : [reporter]),
+            ...notTaken,
+          ];
+          fc.pre(segments.length > 0);
+          const shuffled = segments.map((_, index) => segments[(index + order) % segments.length]);
+          const entry = `- Generated mutation: run \`vp run e2e run ${shuffled.flat().join(" ")}\`.`;
+          const verdict = e2eSelectionOf(e2eArgumentsOf(entry));
+          const reporterIds = reporter?.join("=").split("=").at(-1)?.split(",") ?? [];
 
-        const positional = [...files, ...strays];
-        const reporterRefused = reporterIds.find((id) => !shippedReporters.includes(id));
+          const positional = [...files, ...strays];
+          const reporterRefused = reporterIds.find((id) => !shippedReporters.includes(id));
 
-        if (notTaken.length > 0 || reporterRefused !== undefined) {
-          if (notTaken.length === 0) outcomes.unknownReporter += 1;
-          else outcomes.notTaken += 1;
-          expect(verdict, entry).toEqual({
-            refusal: expect.toBeOneOf([
-              ...notTaken.map(([option]) => ({ kind: "optionNotTaken", option })),
-              ...(reporterRefused === undefined
-                ? []
-                : [{ kind: "reporterNotShipped", reporter: reporterRefused }]),
-            ]),
-          });
-        } else if (positional.length === 0) {
-          outcomes.namesNoFile += 1;
-          expect(verdict, entry).toEqual({ refusal: { kind: "namesNoFile" } });
-        } else if (strays.some((stray) => directories.has(stray))) {
-          outcomes.directory += 1;
-          expect(verdict, entry).toEqual({
-            refusal: {
-              kind: "directory",
-              word: expect.toBeOneOf(strays.filter((stray) => directories.has(stray))),
-            },
-          });
-        } else if (strays.length > 0) {
-          outcomes.notAnE2eFile += 1;
-          expect(verdict, entry).toEqual({
-            refusal: { kind: "notAnE2eFile", word: expect.toBeOneOf(strays) },
-          });
-        } else {
-          const listed = listedByTheRunner([...files, ...selection.flat()]);
-          if (listed === undefined || listed.length === 0) {
-            if (targets.includes("nowhere")) outcomes.unknownTarget += 1;
-            else outcomes.selectsNothing += 1;
+          if (notTaken.length > 0 || reporterRefused !== undefined) {
+            if (notTaken.length === 0) outcomes.unknownReporter += 1;
+            else outcomes.notTaken += 1;
             expect(verdict, entry).toEqual({
               refusal: expect.toBeOneOf([
-                { kind: "listRefused", said: expect.any(String) },
-                { kind: "selectsNothing" },
+                ...notTaken.map(([option]) => ({ kind: "optionNotTaken", option })),
+                ...(reporterRefused === undefined
+                  ? []
+                  : [{ kind: "reporterNotShipped", reporter: reporterRefused }]),
               ]),
             });
-            if (targets.includes("nowhere")) {
+          } else if (positional.length === 0) {
+            outcomes.namesNoFile += 1;
+            expect(verdict, entry).toEqual({ refusal: { kind: "namesNoFile" } });
+          } else if (strays.some((stray) => directories.has(stray))) {
+            outcomes.directory += 1;
+            expect(verdict, entry).toEqual({
+              refusal: {
+                kind: "directory",
+                word: expect.toBeOneOf(strays.filter((stray) => directories.has(stray))),
+              },
+            });
+          } else if (strays.length > 0) {
+            outcomes.notAnE2eFile += 1;
+            expect(verdict, entry).toEqual({
+              refusal: { kind: "notAnE2eFile", word: expect.toBeOneOf(strays) },
+            });
+          } else {
+            const listed = listedByTheRunner([...files, ...selection.flat()]);
+            if (listed === undefined || listed.length === 0) {
+              if (targets.includes("nowhere")) outcomes.unknownTarget += 1;
+              else outcomes.selectsNothing += 1;
               expect(verdict, entry).toEqual({
-                refusal: { kind: "listRefused", said: expect.stringContaining("UNKNOWN_TARGET") },
+                refusal: expect.toBeOneOf([
+                  { kind: "listRefused", said: expect.any(String) },
+                  { kind: "selectsNothing" },
+                ]),
+              });
+              if (targets.includes("nowhere")) {
+                expect(verdict, entry).toEqual({
+                  refusal: { kind: "listRefused", said: expect.stringContaining("UNKNOWN_TARGET") },
+                });
+              }
+            } else {
+              outcomes.selects += 1;
+              expect(verdict, entry).toEqual({
+                files: [...new Set(listed.map(({ file }) => file))],
               });
             }
-          } else {
-            outcomes.selects += 1;
-            expect(verdict, entry).toEqual({ files: [...new Set(listed.map(({ file }) => file))] });
           }
-        }
-      },
-    ),
-    { numRuns: 60, examples: everyOutcome },
-  );
+        },
+      ),
+      { numRuns: 60, examples: everyOutcome },
+    );
 
-  expect(
-    Object.values(outcomes).every((count) => count > 0),
-    JSON.stringify(outcomes),
-  ).toBe(true);
-}, 300_000);
+    expect(
+      Object.values(outcomes).every((count) => count > 0),
+      JSON.stringify(outcomes),
+    ).toBe(true);
+  },
+);

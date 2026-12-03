@@ -168,59 +168,69 @@ test("every skill skills-lock.json vendors has its SKILL.md, a link from .claude
   expect(vendoredSkillProblems(repositoryRoot)).toEqual([]);
 });
 
-test("a vendored skill without its SKILL.md, without its link, with a file the lock's hash does not hold, or unlike the copy its package ships, fails", async () => {
-  const skill = { "SKILL.md": skillText, "references/more.md": "More." };
-  const folder = (name: string, files: Record<string, string>) =>
-    Object.fromEntries(
-      Object.entries(files).map(([path, text]) => [`.agents/skills/${name}/${path}`, text]),
-    );
-  await inTemporaryTree(
-    {
-      ...folder("kept", skill),
-      ...folder("unlinked", skill),
-      ...folder("edited", skill),
-      ...folder("shipped", skill),
-      ".agents/skills/gone/references/more.md": "More.",
-      "node_modules/e2e/skills/shipped/SKILL.md": `${skillText}Another release.\n`,
-      "node_modules/e2e/skills/shipped/references/more.md": "More.",
-    },
-    (root) => {
-      const hash = lockHashOf(join(root, ".agents/skills/kept"));
-      const lock = (source: string) => ({
-        source,
-        commit: aCommit,
-        skillPath: "skills/x/SKILL.md",
-        computedHash: hash,
-      });
-      writeFileSync(
-        join(root, "skills-lock.json"),
-        JSON.stringify({
-          skills: {
-            kept: lock("someone/skills"),
-            unlinked: lock("someone/skills"),
-            edited: lock("someone/skills"),
-            shipped: lock("e2e-inc/e2e"),
-            gone: lock("someone/skills"),
-          },
-        }),
+test(
+  "a vendored skill without its SKILL.md, without its link, with a file the lock's hash does not hold, or unlike the copy its package ships, fails",
+  {
+    tags: [
+      "rule:skill-outside-repository-one",
+      "rule:solid2-agent-kit-solid-2-skill",
+      "rule:week-project-runs-vp",
+    ],
+  },
+  async () => {
+    const skill = { "SKILL.md": skillText, "references/more.md": "More." };
+    const folder = (name: string, files: Record<string, string>) =>
+      Object.fromEntries(
+        Object.entries(files).map(([path, text]) => [`.agents/skills/${name}/${path}`, text]),
       );
-      mkdirSync(join(root, ".claude/skills"), { recursive: true });
-      for (const name of ["kept", "edited", "shipped", "gone"]) {
-        symlinkSync(`../../.agents/skills/${name}`, join(root, ".claude/skills", name));
-      }
-      writeFileSync(join(root, ".agents/skills/edited/references/more.md"), "Edited.");
+    await inTemporaryTree(
+      {
+        ...folder("kept", skill),
+        ...folder("unlinked", skill),
+        ...folder("edited", skill),
+        ...folder("shipped", skill),
+        ".agents/skills/gone/references/more.md": "More.",
+        "node_modules/e2e/skills/shipped/SKILL.md": `${skillText}Another release.\n`,
+        "node_modules/e2e/skills/shipped/references/more.md": "More.",
+      },
+      (root) => {
+        const hash = lockHashOf(join(root, ".agents/skills/kept"));
+        const lock = (source: string) => ({
+          source,
+          commit: aCommit,
+          skillPath: "skills/x/SKILL.md",
+          computedHash: hash,
+        });
+        writeFileSync(
+          join(root, "skills-lock.json"),
+          JSON.stringify({
+            skills: {
+              kept: lock("someone/skills"),
+              unlinked: lock("someone/skills"),
+              edited: lock("someone/skills"),
+              shipped: lock("e2e-inc/e2e"),
+              gone: lock("someone/skills"),
+            },
+          }),
+        );
+        mkdirSync(join(root, ".claude/skills"), { recursive: true });
+        for (const name of ["kept", "edited", "shipped", "gone"]) {
+          symlinkSync(`../../.agents/skills/${name}`, join(root, ".claude/skills", name));
+        }
+        writeFileSync(join(root, ".agents/skills/edited/references/more.md"), "Edited.");
 
-      expect(vendoredSkillProblems(root)).toEqual([
-        ".claude/skills/unlinked: make it a symbolic link to ../../.agents/skills/unlinked.",
-        expect.stringContaining(".agents/skills/edited: its files hash to"),
-        expect.stringContaining(
-          ".agents/skills/shipped: it differs from the copy the installed e2e package ships",
-        ),
-        `.agents/skills/gone: skills-lock.json vendors this skill, but its SKILL.md is missing. Run node scripts/vendor-skill.ts gone, which copies the skill from someone/skills at ${aCommit}, the commit skills-lock.json records, and records its hash.`,
-      ]);
-    },
-  );
-});
+        expect(vendoredSkillProblems(root)).toEqual([
+          ".claude/skills/unlinked: make it a symbolic link to ../../.agents/skills/unlinked.",
+          expect.stringContaining(".agents/skills/edited: its files hash to"),
+          expect.stringContaining(
+            ".agents/skills/shipped: it differs from the copy the installed e2e package ships",
+          ),
+          `.agents/skills/gone: skills-lock.json vendors this skill, but its SKILL.md is missing. Run node scripts/vendor-skill.ts gone, which copies the skill from someone/skills at ${aCommit}, the commit skills-lock.json records, and records its hash.`,
+        ]);
+      },
+    );
+  },
+);
 
 test("a file git ignores inside a vendored skill, such as the one a file manager leaves, does not change the skill's hash", async () => {
   await inTemporaryTree(

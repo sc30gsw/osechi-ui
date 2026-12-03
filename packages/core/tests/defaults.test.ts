@@ -36,12 +36,16 @@ test("defaultsOf takes one literal for a prop, beside an index signature too", (
   expectTypeOf<{ loop: true }>().toExtend<TakenBesideAnIndexSignature<{ loop: true }>>();
 });
 
-test("withDefaults takes only defaults that defaultsOf made: not an object literal, a plain object or a Defaults whose type widens a value, and no value can be read from a Defaults", () => {
-  expectTypeOf<TakenAsDefaults<Made<{ loop: true; label: "Mail" }>>>().toEqualTypeOf<true>();
-  expectTypeOf<TakenAsDefaults<{ readonly loop: true }>>().toEqualTypeOf<false>();
-  expectTypeOf<TakenAsDefaults<{ loop: boolean }>>().toEqualTypeOf<false>();
-  expectTypeOf<TakenAsDefaults<Partial<Props>>>().toEqualTypeOf<false>();
-  expectTypeOf<TakenAsDefaults<Defaults<Props, Partial<Props>>>>().toEqualTypeOf<false>();
-  expectTypeOf<TakenAsDefaults<Defaults<Props, { loop: boolean }>>>().toEqualTypeOf<false>();
-  expectTypeOf<Made<{ loop: true }>>().not.toHaveProperty("loop");
-});
+test(
+  "withDefaults takes only defaults that defaultsOf made: not an object literal, a plain object or a Defaults whose type widens a value, and no value can be read from a Defaults",
+  { tags: ["rule:component-defaults-props-defaultsof"] },
+  () => {
+    expectTypeOf<TakenAsDefaults<Made<{ loop: true; label: "Mail" }>>>().toEqualTypeOf<true>();
+    expectTypeOf<TakenAsDefaults<{ readonly loop: true }>>().toEqualTypeOf<false>();
+    expectTypeOf<TakenAsDefaults<{ loop: boolean }>>().toEqualTypeOf<false>();
+    expectTypeOf<TakenAsDefaults<Partial<Props>>>().toEqualTypeOf<false>();
+    expectTypeOf<TakenAsDefaults<Defaults<Props, Partial<Props>>>>().toEqualTypeOf<false>();
+    expectTypeOf<TakenAsDefaults<Defaults<Props, { loop: boolean }>>>().toEqualTypeOf<false>();
+    expectTypeOf<Made<{ loop: true }>>().not.toHaveProperty("loop");
+  },
+);

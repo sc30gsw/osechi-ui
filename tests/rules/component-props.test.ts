@@ -106,55 +106,67 @@ function Shaped(props: PolymorphicProps<"div", { root: object }, { tone?: "calm"
 export { Probe, Shaped };
 `;
 
-test("a prop keeps every literal of its type, open union or not, says what else it takes, names the token scale its type takes the keys of, by the variable row or the ScaleValue that types it and not by its literals alone, with the keys in the order the tokens declare them, gives the palettes and shades of a prop typed as the library's colour, and is shared when every element or polymorphic component takes it", () => {
-  const { Probe, Shaped } = componentPropsOf(virtualFile(factsProbe, ".tsx"));
-  const facts = Object.fromEntries(
-    Probe.filter(({ shared }) => !shared).map(({ name, literals, open, scale, color }) => [
-      name,
-      {
-        literals: name === "tint" ? literals.length : literals,
-        open,
-        ...(scale === undefined ? {} : { scale }),
-        ...(color === undefined ? {} : { color }),
-      },
-    ]),
-  );
-  const size = ["xs", "sm", "md", "lg", "xl"];
+test(
+  "a prop keeps every literal of its type, open union or not, says what else it takes, names the token scale its type takes the keys of, by the variable row or the ScaleValue that types it and not by its literals alone, with the keys in the order the tokens declare them, gives the palettes and shades of a prop typed as the library's colour, and is shared when every element or polymorphic component takes it",
+  { tags: ["rule:configurator-served-specof"] },
+  () => {
+    const { Probe, Shaped } = componentPropsOf(virtualFile(factsProbe, ".tsx"));
+    const facts = Object.fromEntries(
+      Probe.filter(({ shared }) => !shared).map(({ name, literals, open, scale, color }) => [
+        name,
+        {
+          literals: name === "tint" ? literals.length : literals,
+          open,
+          ...(scale === undefined ? {} : { scale }),
+          ...(color === undefined ? {} : { color }),
+        },
+      ]),
+    );
+    const size = ["xs", "sm", "md", "lg", "xl"];
 
-  expect(facts).toEqual({
-    tint: {
-      literals: expect.any(Number),
-      open: "text",
-      color: {
-        palettes: [...palettes],
-        shades: [...shades],
+    expect(facts).toEqual({
+      tint: {
+        literals: expect.any(Number),
+        open: "text",
+        color: {
+          palettes: [...palettes],
+          shades: [...shades],
+        },
       },
-    },
-    height: { literals: size, open: "text-or-number", scale: "spacing" },
-    radius: {
-      literals: ["xs", "sm", "md", "lg", "xl", "2xl", "3xl", "4xl"],
-      open: "text-or-number",
-      scale: "radius",
-    },
-    gap: { literals: size, open: "text-or-number", scale: "spacing" },
-    look: { literals: expect.arrayContaining(size), open: "text" },
-    count: { literals: [], open: "number" },
-    either: { literals: ["auto"], open: "text-or-number" },
-    closed: { literals: expect.arrayContaining(["start", "end"]), open: false },
-  });
-  expect(Probe.filter(({ shared }) => shared).map(({ name }) => name)).toEqual(
-    expect.arrayContaining(["classes", "styles", "unstyled", "class", "style", "m", "hiddenFrom"]),
-  );
-  expect(Shaped.filter(({ shared }) => !shared).map(({ name }) => name)).toEqual(["tone"]);
-  expect(Shaped.find(({ name }) => name === "component")?.shared).toBe(true);
-  const gridProps = libraryComponentProps().Grid;
-  for (const name of ["classes", "styles", "unstyled"]) {
-    expect(gridProps.find((prop) => prop.name === name)).toMatchObject({
-      shared: true,
-      declaredBy: "StylesApiProps",
+      height: { literals: size, open: "text-or-number", scale: "spacing" },
+      radius: {
+        literals: ["xs", "sm", "md", "lg", "xl", "2xl", "3xl", "4xl"],
+        open: "text-or-number",
+        scale: "radius",
+      },
+      gap: { literals: size, open: "text-or-number", scale: "spacing" },
+      look: { literals: expect.arrayContaining(size), open: "text" },
+      count: { literals: [], open: "number" },
+      either: { literals: ["auto"], open: "text-or-number" },
+      closed: { literals: expect.arrayContaining(["start", "end"]), open: false },
     });
-  }
-});
+    expect(Probe.filter(({ shared }) => shared).map(({ name }) => name)).toEqual(
+      expect.arrayContaining([
+        "classes",
+        "styles",
+        "unstyled",
+        "class",
+        "style",
+        "m",
+        "hiddenFrom",
+      ]),
+    );
+    expect(Shaped.filter(({ shared }) => !shared).map(({ name }) => name)).toEqual(["tone"]);
+    expect(Shaped.find(({ name }) => name === "component")?.shared).toBe(true);
+    const gridProps = libraryComponentProps().Grid;
+    for (const name of ["classes", "styles", "unstyled"]) {
+      expect(gridProps.find((prop) => prop.name === name)).toMatchObject({
+        shared: true,
+        declaredBy: "StylesApiProps",
+      });
+    }
+  },
+);
 
 const statefulProbe = `import type { JSX } from "@solidjs/web";
 import { type ControlledProps, defaultsOf, type ElementProps, withDefaults } from ${JSON.stringify(sharedPropTypes)};
@@ -185,36 +197,48 @@ function Stateful(rawProps: StatefulProps): JSX.Element {
 export { Stateful };
 `;
 
-test("a prop carries its doc comment as its description, and none where it has no doc comment, the literal its component's defaults object declares as its default, every value of a closed union, whether the props every element component shares declare it, and whether it is behaviour: a callback, a prop ControlledProps declares, or an own boolean or closed union of a component that has one of those", () => {
-  const { program, components } = openSpecProgram(virtualFile(statefulProbe, ".tsx"));
-  program.dispose();
-  const [{ props }] = components;
-  const own = props.filter(({ common }) => !common);
-  const facts = Object.fromEntries(
-    own.map(({ name, description, defaultValue, values, behaviour }) => [
-      name,
-      { description, defaultValue, values, behaviour },
-    ]),
-  );
+test(
+  "a prop carries its doc comment as its description, and none where it has no doc comment, the literal its component's defaults object declares as its default, every value of a closed union, whether the props every element component shares declare it, and whether it is behaviour: a callback, a prop ControlledProps declares, or an own boolean or closed union of a component that has one of those",
+  { tags: ["rule:public-prop-component-library"] },
+  () => {
+    const { program, components } = openSpecProgram(virtualFile(statefulProbe, ".tsx"));
+    program.dispose();
+    const [{ props }] = components;
+    const own = props.filter(({ common }) => !common);
+    const facts = Object.fromEntries(
+      own.map(({ name, description, defaultValue, values, behaviour }) => [
+        name,
+        { description, defaultValue, values, behaviour },
+      ]),
+    );
 
-  expect(props.filter(({ common }) => common).map(({ name }) => name)).toEqual(
-    expect.arrayContaining(["classes", "styles", "unstyled", "class", "style", "m", "hiddenFrom"]),
-  );
-  expect(facts).toEqual({
-    value: { description: expect.any(String), behaviour: true },
-    defaultValue: { description: expect.any(String), behaviour: true },
-    onChange: { description: expect.any(String), behaviour: true },
-    tone: {
-      description: "The tone it speaks in. It never shouts.",
-      defaultValue: '"calm"',
-      values: ["calm", "loud"],
-      behaviour: true,
-    },
-    loop: { description: "", defaultValue: "true", values: [false, true], behaviour: true },
-    renderTone: { description: "", behaviour: true },
-    label: { description: "", behaviour: false },
-  });
-});
+    expect(props.filter(({ common }) => common).map(({ name }) => name)).toEqual(
+      expect.arrayContaining([
+        "classes",
+        "styles",
+        "unstyled",
+        "class",
+        "style",
+        "m",
+        "hiddenFrom",
+      ]),
+    );
+    expect(facts).toEqual({
+      value: { description: expect.any(String), behaviour: true },
+      defaultValue: { description: expect.any(String), behaviour: true },
+      onChange: { description: expect.any(String), behaviour: true },
+      tone: {
+        description: "The tone it speaks in. It never shouts.",
+        defaultValue: '"calm"',
+        values: ["calm", "loud"],
+        behaviour: true,
+      },
+      loop: { description: "", defaultValue: "true", values: [false, true], behaviour: true },
+      renderTone: { description: "", behaviour: true },
+      label: { description: "", behaviour: false },
+    });
+  },
+);
 
 const docComment = /^\s*\/\*\*/;
 
@@ -285,90 +309,98 @@ test("a declared default belongs to the component that gives its defaults object
   expect(defaults).toEqual({ Calm: '"calm"', Loud: '"loud"', Plain: undefined });
 });
 
-test("the defaults the controls show are exactly these, each read from the Defaults type a component's withDefaults call takes, the colour variant of Button, ColorSchemeScript, whose script text reads the props through its own options type, and Group, which is on unless set to false, among them", () => {
-  const shown = Object.fromEntries(
-    Object.entries(libraryComponentProps()).flatMap(([component, props]) => {
-      const defaults = props.flatMap(({ name, defaultValue }) =>
-        defaultValue === undefined ? [] : [[name, defaultValue]],
-      );
-      return defaults.length === 0 ? [] : [[component, Object.fromEntries(defaults)]];
-    }),
-  );
+test(
+  "the defaults the controls show are exactly these, each read from the Defaults type a component's withDefaults call takes, the colour variant of Button, ColorSchemeScript, whose script text reads the props through its own options type, and Group, which is on unless set to false, among them",
+  { tags: ["rule:component-defaults-props-defaultsof"] },
+  () => {
+    const shown = Object.fromEntries(
+      Object.entries(libraryComponentProps()).flatMap(([component, props]) => {
+        const defaults = props.flatMap(({ name, defaultValue }) =>
+          defaultValue === undefined ? [] : [[name, defaultValue]],
+        );
+        return defaults.length === 0 ? [] : [[component, Object.fromEntries(defaults)]];
+      }),
+    );
 
-  expect(shown).toEqual({
-    Box: { component: '"div"' },
-    Button: { component: '"button"', variant: '"filled"' },
-    Center: { component: '"div"' },
-    ColorSchemeScript: {
-      defaultColorScheme: '"light"',
-      localStorageKey: '"solix-color-scheme-value"',
-    },
-    Container: { size: '"md"', strategy: '"block"' },
-    Flex: { component: '"div"' },
-    Grid: { columns: "12", grow: "false" },
-    Group: { preventGrowOverflow: "true" },
-    SimpleGrid: { autoFlow: '"auto-fill"' },
-    SolixProvider: {
-      cssVariablesSelector: '":root"',
-      defaultColorScheme: '"light"',
-      withCssVariables: "true",
-    },
-    Tabs: {
-      activateTabWithKeyboard: "true",
-      allowTabDeactivation: "false",
-      keepMounted: "true",
-      loop: "true",
-    },
-  });
-});
+    expect(shown).toEqual({
+      Box: { component: '"div"' },
+      Button: { component: '"button"', variant: '"filled"' },
+      Center: { component: '"div"' },
+      ColorSchemeScript: {
+        defaultColorScheme: '"light"',
+        localStorageKey: '"solix-color-scheme-value"',
+      },
+      Container: { size: '"md"', strategy: '"block"' },
+      Flex: { component: '"div"' },
+      Grid: { columns: "12", grow: "false" },
+      Group: { preventGrowOverflow: "true" },
+      SimpleGrid: { autoFlow: '"auto-fill"' },
+      SolixProvider: {
+        cssVariablesSelector: '":root"',
+        defaultColorScheme: '"light"',
+        withCssVariables: "true",
+      },
+      Tabs: {
+        activateTabWithKeyboard: "true",
+        allowTabDeactivation: "false",
+        keepMounted: "true",
+        loop: "true",
+      },
+    });
+  },
+);
 
 const everyValue = join(repositoryRoot, "apps/storybook/every-value.tsx");
 
-test("everyValueOf takes exactly the public props whose spec holds every value: for every exported component, ClosedPropsOf names, among its public props, those that carry values, booleans among them", () => {
-  const { program: specProgram, components } = openSpecProgram();
-  specProgram.dispose();
-  const closedOf = (name: string) => `Closed${name}`;
-  const probe = virtualFile(
-    [
-      `import type { ClosedPropsOf } from ${JSON.stringify(everyValue)};`,
-      `import type * as library from ${JSON.stringify(libraryEntry)};`,
-      ...components.map(
-        ({ name }) => `export type ${closedOf(name)} = ClosedPropsOf<typeof library.${name}>;`,
-      ),
-      "",
-    ].join("\n"),
-    ".ts",
-  );
-  const program = openProgram([probe]);
-  try {
-    const aliases = new Map(
-      (program.sourceFile(probe)?.statements ?? []).flatMap((statement) =>
-        ts.isTypeAliasDeclaration(statement) ? [[statement.name.text, statement.name]] : [],
-      ),
+test(
+  "everyValueOf takes exactly the public props whose spec holds every value: for every exported component, ClosedPropsOf names, among its public props, those that carry values, booleans among them",
+  { tags: ["rule:stories-component-specification"] },
+  () => {
+    const { program: specProgram, components } = openSpecProgram();
+    specProgram.dispose();
+    const closedOf = (name: string) => `Closed${name}`;
+    const probe = virtualFile(
+      [
+        `import type { ClosedPropsOf } from ${JSON.stringify(everyValue)};`,
+        `import type * as library from ${JSON.stringify(libraryEntry)};`,
+        ...components.map(
+          ({ name }) => `export type ${closedOf(name)} = ClosedPropsOf<typeof library.${name}>;`,
+        ),
+        "",
+      ].join("\n"),
+      ".ts",
     );
-    const disagreements = components.flatMap(({ name, props }) => {
-      const alias = aliasesOrThrow(aliases, closedOf(name));
-      const publicProps = new Set(props.map((prop) => prop.name));
-      const typed = stringLiteralTypesOf(program.checker, alias)
-        .filter((prop) => publicProps.has(prop))
-        .toSorted();
-      const spec = props
-        .filter(({ values }) => values !== undefined)
-        .map((prop) => prop.name)
-        .toSorted();
-      return typed.join() === spec.join()
-        ? []
-        : [
-            `${name}: ClosedPropsOf names ${typed.join(", ") || "nothing"}, but the spec holds every value of ${spec.join(", ") || "nothing"}. Make the type in apps/storybook/every-value.tsx and the values in scripts/syntax/props.ts tell closed unions alike.`,
-          ];
-    });
+    const program = openProgram([probe]);
+    try {
+      const aliases = new Map(
+        (program.sourceFile(probe)?.statements ?? []).flatMap((statement) =>
+          ts.isTypeAliasDeclaration(statement) ? [[statement.name.text, statement.name]] : [],
+        ),
+      );
+      const disagreements = components.flatMap(({ name, props }) => {
+        const alias = aliasesOrThrow(aliases, closedOf(name));
+        const publicProps = new Set(props.map((prop) => prop.name));
+        const typed = stringLiteralTypesOf(program.checker, alias)
+          .filter((prop) => publicProps.has(prop))
+          .toSorted();
+        const spec = props
+          .filter(({ values }) => values !== undefined)
+          .map((prop) => prop.name)
+          .toSorted();
+        return typed.join() === spec.join()
+          ? []
+          : [
+              `${name}: ClosedPropsOf names ${typed.join(", ") || "nothing"}, but the spec holds every value of ${spec.join(", ") || "nothing"}. Make the type in apps/storybook/every-value.tsx and the values in scripts/syntax/props.ts tell closed unions alike.`,
+            ];
+      });
 
-    expect(components.length).toBeGreaterThan(0);
-    expect(disagreements).toEqual([]);
-  } finally {
-    program.dispose();
-  }
-});
+      expect(components.length).toBeGreaterThan(0);
+      expect(disagreements).toEqual([]);
+    } finally {
+      program.dispose();
+    }
+  },
+);
 
 function aliasesOrThrow(aliases: ReadonlyMap<string, ts.Node>, name: string): ts.Node {
   const alias = aliases.get(name);

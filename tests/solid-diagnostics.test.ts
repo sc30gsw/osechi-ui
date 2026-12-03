@@ -86,15 +86,19 @@ test("a diagnostic is described by its code, the first line of its message and i
   ).toBe("SERVER_WRITE: Written. (in <Box>)");
 });
 
-test("an allowance made while no test holds the gate throws, one whose code raised nothing fails, and an async callback is refused", () => {
-  expect(String(outsideATest.thrown)).toContain("while no test held Solid's diagnostics gate");
-  expect(() => expectingSolidDiagnostic("SERVER_WRITE", () => undefined)).toThrow(
-    "raised no SERVER_WRITE",
-  );
-  expect(() =>
-    expectingSolidDiagnostic("SERVER_WRITE", (() => Promise.resolve()) as unknown as () => void),
-  ).toThrow("synchronous");
-});
+test(
+  "an allowance made while no test holds the gate throws, one whose code raised nothing fails, and an async callback is refused",
+  { tags: ["rule:our-code-raises-solid"] },
+  () => {
+    expect(String(outsideATest.thrown)).toContain("while no test held Solid's diagnostics gate");
+    expect(() => expectingSolidDiagnostic("SERVER_WRITE", () => undefined)).toThrow(
+      "raised no SERVER_WRITE",
+    );
+    expect(() =>
+      expectingSolidDiagnostic("SERVER_WRITE", (() => Promise.resolve()) as unknown as () => void),
+    ).toThrow("synchronous");
+  },
+);
 
 test("expectingSolidDiagnostic allows only the code it names inside its callback, leaving other codes reported to the outer gate, and finish is idempotent", () => {
   const { captured, secondFinish } = expectingSolidDiagnostic("SSR_RENDER_ERROR_CONTAINED", () => {

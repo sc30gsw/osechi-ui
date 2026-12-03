@@ -63,11 +63,15 @@ test("disposing the owner before a resize settles clears the timer", async () =>
   await applied();
 });
 
-test("on the real window, once the scroll that put the page at 3000 has reported, a stylesheet that shortens the page clamps the window's position, the engine fires scroll for that move, and the fold steps to where the position went", async () => {
-  const spacer = await scrolledDownATallPage(3000);
-  const seen = moves();
+test(
+  "on the real window, once the scroll that put the page at 3000 has reported, a stylesheet that shortens the page clamps the window's position, the engine fires scroll for that move, and the fold steps to where the position went",
+  { tags: ["rule:position-createwindowscroll"] },
+  async () => {
+    const spacer = await scrolledDownATallPage(3000);
+    const seen = moves();
 
-  await theEngineScrollsAsAStylesheetShortens(spacer);
-  await expect.poll(seen, engineWait).toEqual([{ from: 3000, to: 0 }]);
-  expect(window.scrollY).toBe(0);
-});
+    await theEngineScrollsAsAStylesheetShortens(spacer);
+    await expect.poll(seen, engineWait).toEqual([{ from: 3000, to: 0 }]);
+    expect(window.scrollY).toBe(0);
+  },
+);

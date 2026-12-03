@@ -102,30 +102,34 @@ test("the retry waits a short while after the first try fails", async () => {
   expect(started[1] - started[0]).toBeGreaterThanOrEqual(shortDelay - 5);
 });
 
-test("the registry documents and Node's release index are fetched together, not one after the other", async () => {
-  const asked: string[] = [];
-  const answers: (() => void)[] = [];
-  vi.stubGlobal(
-    "fetch",
-    (input: string) =>
-      new Promise<Response>((resolve) => {
-        asked.push(input);
-        answers.push(() =>
-          resolve(input.endsWith("index.json") ? Response.json([]) : Response.json({})),
-        );
-      }),
-  );
+test(
+  "the registry documents and Node's release index are fetched together, not one after the other",
+  { tags: ["rule:week-catalog-entry-packagemanager"] },
+  async () => {
+    const asked: string[] = [];
+    const answers: (() => void)[] = [];
+    vi.stubGlobal(
+      "fetch",
+      (input: string) =>
+        new Promise<Response>((resolve) => {
+          asked.push(input);
+          answers.push(() =>
+            resolve(input.endsWith("index.json") ? Response.json([]) : Response.json({})),
+          );
+        }),
+    );
 
-  const sources = releaseSources(["a-package"]);
-  await vi.waitFor(() => expect(asked).toHaveLength(2));
-  for (const answer of answers) answer();
+    const sources = releaseSources(["a-package"]);
+    await vi.waitFor(() => expect(asked).toHaveLength(2));
+    for (const answer of answers) answer();
 
-  await expect(sources).resolves.toEqual({
-    documents: { "a-package": {} },
-    nodeReleases: [],
-  });
-  expect(asked.toSorted()).toEqual([
-    "https://nodejs.org/dist/index.json",
-    "https://registry.npmjs.org/a-package",
-  ]);
-});
+    await expect(sources).resolves.toEqual({
+      documents: { "a-package": {} },
+      nodeReleases: [],
+    });
+    expect(asked.toSorted()).toEqual([
+      "https://nodejs.org/dist/index.json",
+      "https://registry.npmjs.org/a-package",
+    ]);
+  },
+);

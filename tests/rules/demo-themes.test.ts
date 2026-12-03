@@ -81,33 +81,37 @@ function themesMadeIn(file: string): Chosen[] {
 
 const chosen = appSources.flatMap(themesMadeIn);
 
-test("every primaryColor a demo in apps writes in a theme, given to createTheme or straight to a provider's theme, is a palette whose solid shade meets 3:1 against the page in both schemes, since the library promises contrast only for its default primary", () => {
-  const violations = chosen.flatMap(({ where, written }) => {
-    const names = stringsIn(program, written);
-    if (names.length === 0) {
-      return [
-        `${where}: write the theme as an object literal whose ${themedKey} names a palette, so this check can read it.`,
-      ];
-    }
-    return names.flatMap((name) => {
-      if (!isPalette(name)) return [`${where}: ${themedKey} ${name} names no palette.`];
-      const token = paletteToken(ownPaletteOf(name), solidShade);
-      return schemes.flatMap((scheme) => {
-        const front = colourIn(token, scheme);
-        const page = colourIn(pageBackground, scheme);
-        if (front === undefined || page === undefined) {
-          return [`${where}: ${token} or ${pageBackground} cannot be measured in ${scheme}.`];
-        }
-        const ratio = contrastOn(front, page, page);
-        return ratio >= minimum
-          ? []
-          : [
-              `${where}: ${themedKey} ${name} draws ${token} at ${ratio.toFixed(2)}:1 against ${pageBackground} in the ${scheme} scheme, below ${minimum}:1. Choose a palette whose solid shade meets it in both schemes.`,
-            ];
+test(
+  "every primaryColor a demo in apps writes in a theme, given to createTheme or straight to a provider's theme, is a palette whose solid shade meets 3:1 against the page in both schemes, since the library promises contrast only for its default primary",
+  { tags: ["rule:library-promises-contrast-default"] },
+  () => {
+    const violations = chosen.flatMap(({ where, written }) => {
+      const names = stringsIn(program, written);
+      if (names.length === 0) {
+        return [
+          `${where}: write the theme as an object literal whose ${themedKey} names a palette, so this check can read it.`,
+        ];
+      }
+      return names.flatMap((name) => {
+        if (!isPalette(name)) return [`${where}: ${themedKey} ${name} names no palette.`];
+        const token = paletteToken(ownPaletteOf(name), solidShade);
+        return schemes.flatMap((scheme) => {
+          const front = colourIn(token, scheme);
+          const page = colourIn(pageBackground, scheme);
+          if (front === undefined || page === undefined) {
+            return [`${where}: ${token} or ${pageBackground} cannot be measured in ${scheme}.`];
+          }
+          const ratio = contrastOn(front, page, page);
+          return ratio >= minimum
+            ? []
+            : [
+                `${where}: ${themedKey} ${name} draws ${token} at ${ratio.toFixed(2)}:1 against ${pageBackground} in the ${scheme} scheme, below ${minimum}:1. Choose a palette whose solid shade meets it in both schemes.`,
+              ];
+        });
       });
     });
-  });
 
-  expect(chosen.length).toBeGreaterThan(0);
-  expect(violations).toEqual([]);
-});
+    expect(chosen.length).toBeGreaterThan(0);
+    expect(violations).toEqual([]);
+  },
+);

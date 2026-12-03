@@ -170,17 +170,21 @@ test("the plugin refuses a stale dist when a build starts, in a project whose co
   });
 });
 
-test("in a Vitest project, whose global setup builds the libraries only after its server starts, the plugin leaves a stale dist to the first load of one of its modules", async () => {
-  await inTemporaryTree(library, async (root) => {
-    const lib = join(root, "lib");
-    await built(recipeIn(root));
-    appendFileSync(join(lib, "src/a.ts"), "\n");
-    const plugin = builtFromItsSources([lib]);
-    handlerOf(plugin.configResolved)({ test: {} });
-    expect(() => handlerOf(plugin.buildStart)()).not.toThrow();
-    expect(() => handlerOf(plugin.load)(join(lib, "dist/a.js"))).toThrow(staleBuild);
-  });
-});
+test(
+  "in a Vitest project, whose global setup builds the libraries only after its server starts, the plugin leaves a stale dist to the first load of one of its modules",
+  { tags: ["rule:build-library-app-consumes"] },
+  async () => {
+    await inTemporaryTree(library, async (root) => {
+      const lib = join(root, "lib");
+      await built(recipeIn(root));
+      appendFileSync(join(lib, "src/a.ts"), "\n");
+      const plugin = builtFromItsSources([lib]);
+      handlerOf(plugin.configResolved)({ test: {} });
+      expect(() => handlerOf(plugin.buildStart)()).not.toThrow();
+      expect(() => handlerOf(plugin.load)(join(lib, "dist/a.js"))).toThrow(staleBuild);
+    });
+  },
+);
 
 test("a running server that serves the dist refuses it once a source changes, until the library is built again", async () => {
   await inTemporaryTree(library, async (root) => {

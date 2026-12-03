@@ -1047,4 +1047,43 @@ test("editing a Tabs.Tab value keeps its panel paired so the renamed tab still o
   expect(panel()).toBe("Security panel");
   const visible = [...preview(host).querySelectorAll('[role="tabpanel"]:not([hidden])')];
   expect(visible).toHaveLength(1);
+
+  await userEvent.fill(value, "profile");
+  flush();
+  await userEvent.click(security() as HTMLElement);
+  flush();
+  expect(panel()).toBe("Security panel");
+  const visibleAtTheOtherTab = [
+    ...preview(host).querySelectorAll('[role="tabpanel"]:not([hidden])'),
+  ];
+  expect(visibleAtTheOtherTab).toHaveLength(1);
+});
+
+test("editing a Tabs.Panel value keeps its tab paired so the renamed panel still opens, without duplicating the other tab", async () => {
+  const host = mount("TabsPanel");
+  const within = page.elementLocator(host);
+  const panel = () => preview(host).querySelector('[role="tabpanel"]:not([hidden])')?.textContent;
+  const profile = () =>
+    [...preview(host).querySelectorAll('[role="tab"]')].find(
+      (tab) => tab.textContent === "Profile",
+    );
+
+  expect(profile()).toBeDefined();
+  expect(panel()).toBe("Profile panel");
+
+  const value = within.getByRole("textbox", { name: "value", exact: true });
+  await userEvent.fill(value, "billing");
+  flush();
+  expect(code(host)).toContain('value="billing"');
+  await userEvent.click(profile() as HTMLElement);
+  flush();
+  expect(panel()).toBe("Profile panel");
+
+  await userEvent.fill(value, "security");
+  flush();
+  await userEvent.click(profile() as HTMLElement);
+  flush();
+  expect(panel()).toBe("Profile panel");
+  const visible = [...preview(host).querySelectorAll('[role="tabpanel"]:not([hidden])')];
+  expect(visible).toHaveLength(1);
 });

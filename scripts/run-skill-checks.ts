@@ -6,6 +6,7 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -15,8 +16,10 @@ import { pathToFileURL } from "node:url";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 import {
   parseVitestJsonReport,
+  validateChecks,
   verdictOf,
   type Break,
+  type CheckTree,
   type Edit,
   type Observed,
   type Run,
@@ -25,6 +28,7 @@ import {
 import {
   coveredPathsOf,
   coversPath,
+  diffPathsOf,
   verificationSkillKind,
 } from "#/scripts/verification-skills.ts";
 
@@ -53,23 +57,29 @@ export type RunSkillOptions = {
 
 const defaultTimeoutMs = 300_000;
 
-function git(cwd: string, args: readonly string[]): string {
-  const result = spawnSync("git", args, { cwd, encoding: "utf8" });
-  if (result.status !== 0) {
-    throw new Error(`git ${args.join(" ")} failed in ${cwd}: ${result.stderr || result.stdout}`);
-  }
-  return result.stdout;
-}
-
 function cleanEnvironment(seed?: number): NodeJS.ProcessEnv {
   const entries = Object.entries(process.env).filter(
-    ([key]) => !key.startsWith("GIT_") && key !== "SOLIX_PACKAGES_BUILT",
+    ([key]) =>
+      !key.startsWith("GIT_") && key !== "SOLIX_PACKAGES_BUILT" && key !== "SOLIX_PROPERTY_SEED",
   );
   const env: NodeJS.ProcessEnv = Object.fromEntries(entries);
   if (seed !== undefined) {
     env.SOLIX_PROPERTY_SEED = String(seed);
   }
   return env;
+}
+
+function git(cwd: string, args: readonly string[]): string {
+  const result = spawnSync("git", args, { cwd, env: cleanEnvironment(), encoding: "utf8" });
+  if (result.status !== 0) {
+    throw new Error(`git ${args.join(" ")} failed in ${cwd}: ${result.stderr || result.stdout}`);
+  }
+  return result.stdout;
+}
+
+function vpBinaryIn(worktreeDirectory: string): string {
+  const local = join(worktreeDirectory, "node_modules/.bin/vp");
+  return existsSync(local) ? local : "vp";
 }
 
 function applyEdit(worktreeDirectory: string, edit: Edit): void {
@@ -105,15 +115,41 @@ function runCommand(
   });
   const timedOut =
     result.error !== undefined && "code" in result.error && result.error.code === "ETIMEDOUT";
-  const output = `${result.stdout ?? ""}\n${result.stderr ?? ""}`;
+  const spawnMessage = result.error === undefined ? "" : `\n${result.error.message}`;
+  const output = `${result.stdout ?? ""}\n${result.stderr ?? ""}${spawnMessage}`;
   return { status: timedOut ? null : result.status, timedOut, output };
+}
+
+function runE2eWithBuild(
+  vp: string,
+  run: Extract<Run, { readonly tool: "e2e" }>,
+  worktreeDirectory: string,
+  env: NodeJS.ProcessEnv,
+  timeoutMs: number,
+): Observed {
+  const build = runCommand(vp, ["run", "build:packages"], worktreeDirectory, env, timeoutMs);
+  if (build.timedOut || build.status !== 0) {
+    return {
+      exit: build.status,
+      timedOut: build.timedOut,
+      diagnosticRun: true,
+      output: build.output,
+      tests: [],
+    };
+  }
+  const args = ["run", "e2e", "run", ...run.files];
+  if (run.target !== undefined) args.push("--target", run.target);
+  if (run.grep !== undefined) args.push("--grep", run.grep);
+  const { status, timedOut, output } = runCommand(vp, args, worktreeDirectory, env, timeoutMs);
+  return { exit: status, timedOut, diagnosticRun: true, output, tests: [] };
 }
 
 function defaultExecute(run: Run, worktreeDirectory: string, env: NodeJS.ProcessEnv): Observed {
   const timeoutMs = run.timeoutMs ?? defaultTimeoutMs;
+  const vp = vpBinaryIn(worktreeDirectory);
   if (run.tool === "check") {
     const { status, timedOut, output } = runCommand(
-      "vp",
+      vp,
       ["check", "--deny-warnings"],
       worktreeDirectory,
       env,
@@ -123,8 +159,8 @@ function defaultExecute(run: Run, worktreeDirectory: string, env: NodeJS.Process
   }
   if (run.tool === "tla-ts") {
     const { status, timedOut, output } = runCommand(
-      "vp",
-      ["exec", "tla-ts", "check", run.model],
+      vp,
+      ["exec", "tla-ts", "-noGenerateSpecTE", run.model],
       worktreeDirectory,
       env,
       timeoutMs,
@@ -132,11 +168,7 @@ function defaultExecute(run: Run, worktreeDirectory: string, env: NodeJS.Process
     return { exit: status, timedOut, diagnosticRun: true, output, tests: [] };
   }
   if (run.tool === "e2e") {
-    const args = ["run", "e2e", "run", ...run.files];
-    if (run.target !== undefined) args.push("--target", run.target);
-    if (run.grep !== undefined) args.push("--grep", run.grep);
-    const { status, timedOut, output } = runCommand("vp", args, worktreeDirectory, env, timeoutMs);
-    return { exit: status, timedOut, diagnosticRun: true, output, tests: [] };
+    return runE2eWithBuild(vp, run, worktreeDirectory, env, timeoutMs);
   }
   const reportDirectory = mkdtempSync(join(tmpdir(), "solix-skill-report-"));
   const reportFile = join(reportDirectory, "vitest.json");
@@ -144,10 +176,11 @@ function defaultExecute(run: Run, worktreeDirectory: string, env: NodeJS.Process
     const args = ["test", "run", "--reporter=json", `--outputFile=${reportFile}`];
     for (const project of run.projects ?? []) args.push("--project", project);
     args.push(...run.files);
-    const { status, timedOut, output } = runCommand("vp", args, worktreeDirectory, env, timeoutMs);
-    const tests = existsSync(reportFile)
-      ? parseVitestJsonReport(readFileSync(reportFile, "utf8"), worktreeDirectory)
-      : [];
+    const { status, timedOut, output } = runCommand(vp, args, worktreeDirectory, env, timeoutMs);
+    const tests =
+      !timedOut && existsSync(reportFile)
+        ? parseVitestJsonReport(readFileSync(reportFile, "utf8"), worktreeDirectory)
+        : [];
     return { exit: status, timedOut, output, tests };
   } finally {
     rmSync(reportDirectory, { recursive: true, force: true });
@@ -219,10 +252,12 @@ export function runSkillChecksInWorktree({
   mode,
   execute = defaultExecute,
 }: RunSkillOptions): SkillRunResult {
-  const parentDirectory = mkdtempSync(join(tmpdir(), "solix-skill-wt-"));
+  const parentDirectory = realpathSync(mkdtempSync(join(tmpdir(), "solix-skill-wt-")));
   const worktreeDirectory = join(parentDirectory, "wt");
-  git(repoRoot, ["worktree", "add", "--detach", worktreeDirectory, "HEAD"]);
+  let worktreeAdded = false;
   try {
+    git(repoRoot, ["worktree", "add", "--detach", worktreeDirectory, "HEAD"]);
+    worktreeAdded = true;
     const installMs = installIfNeeded(worktreeDirectory);
     const problems: string[] = [];
     if (mode === "all" || mode === "run") {
@@ -235,9 +270,26 @@ export function runSkillChecksInWorktree({
     }
     return { skill, ok: problems.length === 0, problems, installMs };
   } finally {
-    spawnSync("git", ["worktree", "remove", "--force", worktreeDirectory], { cwd: repoRoot });
+    if (worktreeAdded) {
+      spawnSync("git", ["worktree", "remove", "--force", worktreeDirectory], {
+        cwd: repoRoot,
+        env: cleanEnvironment(),
+      });
+    }
     rmSync(parentDirectory, { recursive: true, force: true });
   }
+}
+
+function repositoryTree(root: string): CheckTree {
+  const tracked = new Set(git(root, ["ls-files"]).split("\n").filter(Boolean));
+  return {
+    read: (path) => {
+      const full = join(root, path);
+      return existsSync(full) ? readFileSync(full, "utf8") : undefined;
+    },
+    isTracked: (path) => tracked.has(path),
+    isVitestTestFile: (path) => /\.test\.tsx?$/.test(path),
+  };
 }
 
 function affectedSkills(root: string, ref: string): string[] {
@@ -252,7 +304,8 @@ function affectedSkills(root: string, ref: string): string[] {
       if (kind !== "check" && kind !== "formal") return false;
       const skillFile = join(directory, "SKILL.md");
       if (!existsSync(skillFile) || !existsSync(join(directory, "checks.ts"))) return false;
-      const covered = coveredPathsOf(readFileSync(skillFile, "utf8"), root);
+      const text = readFileSync(skillFile, "utf8");
+      const covered = [...new Set([...diffPathsOf(text), ...coveredPathsOf(text, root)])];
       return changed.some((file) => covered.some((path) => coversPath(path, file)));
     })
     .sort();
@@ -271,11 +324,15 @@ function parseCliArguments(argv: readonly string[]): {
     if (arg === "--run") mode = "run";
     else if (arg === "--breaks") mode = "breaks";
     else if (arg === "--affected") {
-      affected = argv[index + 1];
+      const ref = argv[index + 1];
+      if (ref === undefined || ref.startsWith("-")) {
+        throw new Error("--affected requires a git ref.");
+      }
+      affected = ref;
       index += 1;
-    } else if (arg === "--jobs") {
-      index += 1;
-    } else if (!arg.startsWith("-")) {
+    } else if (arg.startsWith("-")) {
+      throw new Error(`Unknown flag: ${arg}`);
+    } else {
       skills.push(arg);
     }
   }
@@ -292,6 +349,7 @@ async function main(): Promise<void> {
     );
     process.exit(1);
   }
+  const tree = repositoryTree(repositoryRoot);
   let failed = false;
   for (const skill of selected) {
     const modulePath = join(repositoryRoot, ".agents/skills", skill, "checks.ts");
@@ -303,10 +361,17 @@ async function main(): Promise<void> {
       failed = true;
       continue;
     }
+    const validated = validateChecks(skill, checks as SkillChecks, tree);
+    if (validated.problems.length > 0) {
+      console.error(`${skill}: invalid checks.ts:`);
+      for (const problem of validated.problems) console.error(`  - ${problem}`);
+      failed = true;
+      continue;
+    }
     const result = runSkillChecksInWorktree({
       repoRoot: repositoryRoot,
       skill,
-      checks: checks as SkillChecks,
+      checks: validated.checks,
       mode: parsed.mode,
     });
     console.log(

@@ -124,21 +124,18 @@ function countOccurrences(text: string, needle: string): number {
 function validateEdit(prefix: string, edit: Edit, tree: CheckTree): string[] {
   if ("copy" in edit) {
     const problems: string[] = [];
-    if (!tree.isTracked(edit.copy)) {
+    if (edit.file.trim().length === 0) problems.push(`${prefix}: copy target path is empty.`);
+    if (edit.copy.trim().length === 0 || !tree.isTracked(edit.copy)) {
       problems.push(`${prefix}: copy source \`${edit.copy}\` is not a tracked file.`);
     }
-    if (tree.read(edit.file) !== undefined) {
+    if (edit.file.trim().length > 0 && tree.read(edit.file) !== undefined) {
       problems.push(`${prefix}: copy target \`${edit.file}\` already exists.`);
     }
     return problems;
   }
   const content = tree.read(edit.file);
-  if (content === undefined) {
-    return [`${prefix}: edit target \`${edit.file}\` does not exist.`];
-  }
-  if (edit.replace.length === 0) {
-    return [`${prefix}: replace anchor in \`${edit.file}\` is empty.`];
-  }
+  if (content === undefined) return [`${prefix}: edit target \`${edit.file}\` does not exist.`];
+  if (edit.replace.length === 0) return [`${prefix}: replace anchor in \`${edit.file}\` is empty.`];
   if (edit.replace === edit.with) {
     return [`${prefix}: replace and with in \`${edit.file}\` are identical.`];
   }
@@ -158,9 +155,7 @@ function validateRun(prefix: string, run: Run, tree: CheckTree): string[] {
     if (!tree.isTracked(run.model)) {
       problems.push(`${prefix}: tla-ts model \`${run.model}\` is not tracked.`);
     }
-    if (!isModelFile(run.model)) {
-      problems.push(`${prefix}: \`${run.model}\` is not a model file.`);
-    }
+    if (!isModelFile(run.model)) problems.push(`${prefix}: \`${run.model}\` is not a model file.`);
     return problems;
   }
   if (run.tool === "e2e") {
@@ -168,8 +163,9 @@ function validateRun(prefix: string, run: Run, tree: CheckTree): string[] {
     return run.files.flatMap((file) => {
       const problems: string[] = [];
       if (!tree.isTracked(file)) problems.push(`${prefix}: e2e file \`${file}\` is not tracked.`);
-      if (!file.endsWith(".e2e.ts"))
+      if (!file.endsWith(".e2e.ts")) {
         problems.push(`${prefix}: \`${file}\` is not an *.e2e.ts file.`);
+      }
       return problems;
     });
   }
@@ -184,37 +180,81 @@ function validateRun(prefix: string, run: Run, tree: CheckTree): string[] {
   });
 }
 
-function validateExpectedFiles(
+function validateFailureEntry(
   prefix: string,
-  files: readonly string[],
+  entry: Failure,
   runFiles: ReadonlySet<string> | undefined,
-  label: string,
+  isDiagnostic: boolean,
 ): string[] {
-  if (files.length === 0) return [`${prefix}: ${label} expectation lists no entries.`];
-  if (runFiles === undefined) return [];
-  return files
-    .filter((file) => !runFiles.has(file))
-    .map((file) => `${prefix}: expected ${label} file \`${file}\` is not in the step's run files.`);
+  const problems: string[] = [];
+  if (entry.file.trim().length === 0) problems.push(`${prefix}: failure file is empty.`);
+  if (entry.test !== undefined && entry.test.trim().length === 0) {
+    problems.push(`${prefix}: failure test filter is empty.`);
+  }
+  if (entry.saying !== undefined && entry.saying.trim().length === 0) {
+    problems.push(`${prefix}: failure saying filter is empty.`);
+  }
+  if (isDiagnostic && entry.test !== undefined) {
+    problems.push(`${prefix}: failure test filter is only supported for Vitest runs.`);
+  }
+  if (runFiles !== undefined && !runFiles.has(entry.file)) {
+    problems.push(
+      `${prefix}: expected failure file \`${entry.file}\` is not in the step's run files.`,
+    );
+  }
+  return problems;
+}
+
+function validateFailureEntries(
+  prefix: string,
+  expectation: FailExpect,
+  runFiles: ReadonlySet<string> | undefined,
+  isDiagnostic: boolean,
+): string[] {
+  if (expectation.fail.length === 0) return [`${prefix}: failure expectation lists no entries.`];
+  const problems: string[] =
+    isDiagnostic && expectation.othersPass
+      ? [`${prefix}: othersPass is only supported for Vitest runs.`]
+      : [];
+  for (const entry of expectation.fail) {
+    problems.push(...validateFailureEntry(prefix, entry, runFiles, isDiagnostic));
+  }
+  return problems;
+}
+
+function validatePassEntries(
+  prefix: string,
+  expectation: PassExpect,
+  runFiles: ReadonlySet<string> | undefined,
+  isDiagnostic: boolean,
+): string[] {
+  if (isDiagnostic) return [`${prefix}: pass expectations are only supported for Vitest runs.`];
+  if (expectation.pass.length === 0) return [`${prefix}: passing expectation lists no entries.`];
+  const problems: string[] =
+    expectation.printing !== undefined && expectation.printing.trim().length === 0
+      ? [`${prefix}: printing expectation is empty.`]
+      : [];
+  for (const target of expectation.pass) {
+    if (target.file.trim().length === 0) problems.push(`${prefix}: passing file is empty.`);
+    if (target.test.trim().length === 0) problems.push(`${prefix}: passing test name is empty.`);
+    if (runFiles !== undefined && !runFiles.has(target.file)) {
+      problems.push(
+        `${prefix}: expected passing file \`${target.file}\` is not in the step's run files.`,
+      );
+    }
+  }
+  return problems;
 }
 
 function validateStep(prefix: string, step: Step, tree: CheckTree): string[] {
   const problems = validateRun(prefix, step.run, tree);
+  const isDiagnostic = step.run.tool !== "vitest";
   const runFiles =
     step.run.tool === "vitest" || step.run.tool === "e2e" ? new Set(step.run.files) : undefined;
   const expectProblems =
     "fail" in step.expect
-      ? validateExpectedFiles(
-          prefix,
-          step.expect.fail.map((entry) => entry.file),
-          runFiles,
-          "failure",
-        )
-      : validateExpectedFiles(
-          prefix,
-          step.expect.pass.map((entry) => entry.file),
-          runFiles,
-          "passing",
-        );
+      ? validateFailureEntries(prefix, step.expect, runFiles, isDiagnostic)
+      : validatePassEntries(prefix, step.expect, runFiles, isDiagnostic);
   return [...problems, ...expectProblems];
 }
 
@@ -396,7 +436,12 @@ function parseSuiteAssertions(suite: unknown, rootDirectory: string): ObservedTe
 }
 
 export function parseVitestJsonReport(jsonText: string, rootDirectory: string): ObservedTest[] {
-  const parsed: unknown = JSON.parse(jsonText);
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(jsonText);
+  } catch {
+    return [];
+  }
   if (typeof parsed !== "object" || parsed === null) return [];
   const suites: unknown = Reflect.get(parsed, "testResults");
   if (!Array.isArray(suites)) return [];

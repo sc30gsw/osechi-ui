@@ -30,7 +30,7 @@ function memoryTree(
 }
 
 test(
-  "validateChecks enforces proofs (b), (c), unique anchors, copy targets, and failure files",
+  "validateChecks enforces proofs (b), (c), unique anchors, copy targets, diagnostic restrictions, empty filters, and e2e/tla-ts files",
   { tags: ["rule:skill-checks-data-runner"] },
   () => {
     const tree = memoryTree(
@@ -39,12 +39,17 @@ test(
         "packages/core/tests/a.test.ts": "test('a', () => {});",
         "apps/playground/tests/a.e2e.ts": "test('e2e', () => {});",
         "apps/storybook/fixtures/ZRound5.stories.tsx": "export const A = {};",
+        "apps/storybook/fixtures/Tracked.stories.tsx": "export const B = {};",
       },
       new Set(["apps/storybook/fixtures/ZRound5.stories.tsx"]),
     );
 
     const invalid = skillChecks({
-      run: [{ tool: "vitest", files: ["apps/playground/tests/a.e2e.ts"] }],
+      run: [
+        { tool: "vitest", files: ["apps/playground/tests/a.e2e.ts"] },
+        { tool: "tla-ts", model: "packages/core/src/a.ts" },
+        { tool: "e2e", files: ["packages/core/tests/a.test.ts"] },
+      ],
       breaks: [
         {
           name: "duplicate anchor",
@@ -53,23 +58,31 @@ test(
           steps: [
             {
               run: { tool: "vitest", files: ["packages/core/tests/a.test.ts"] },
-              expect: { fail: [{ file: "packages/core/tests/other.test.ts" }] },
+              expect: { fail: [{ file: "packages/core/tests/other.test.ts", saying: "  " }] },
             },
           ],
         },
         {
-          name: "untracked copy",
-          why: "Fixture is not tracked (proof b).",
+          name: "untracked and existing copy",
+          why: "Fixture is not tracked (proof b) and target already exists.",
           edits: [
             {
               file: "apps/storybook/src/ZRound5.stories.tsx",
               copy: "apps/storybook/fixtures/ZRound5.stories.tsx",
             },
+            {
+              file: "packages/core/src/a.ts",
+              copy: "apps/storybook/fixtures/Tracked.stories.tsx",
+            },
           ],
           steps: [
             {
-              run: { tool: "vitest", files: ["packages/core/tests/a.test.ts"] },
-              expect: { fail: [{ file: "packages/core/tests/a.test.ts" }] },
+              run: { tool: "check" },
+              expect: { fail: [{ file: "packages/core/src/a.ts", test: "x" }], othersPass: true },
+            },
+            {
+              run: { tool: "check" },
+              expect: { pass: [{ file: "packages/core/src/a.ts", test: "x" }] },
             },
           ],
         },
@@ -79,20 +92,26 @@ test(
     const { problems } = validateChecks("verify-demo", invalid, tree);
     expect(problems).toEqual([
       expect.stringContaining("`apps/playground/tests/a.e2e.ts` is not a Vitest test file"),
+      expect.stringContaining("`packages/core/src/a.ts` is not a model file"),
+      expect.stringContaining("`packages/core/tests/a.test.ts` is not an *.e2e.ts file"),
       expect.stringContaining("occurred 2 times (expected exactly 1)"),
+      expect.stringContaining("failure saying filter is empty"),
       expect.stringContaining("`packages/core/tests/other.test.ts` is not in the step's run files"),
       expect.stringContaining(
         "copy source `apps/storybook/fixtures/ZRound5.stories.tsx` is not a tracked file",
       ),
+      expect.stringContaining("copy target `packages/core/src/a.ts` already exists"),
+      expect.stringContaining("othersPass is only supported for Vitest runs"),
+      expect.stringContaining("failure test filter is only supported for Vitest runs"),
+      expect.stringContaining("pass expectations are only supported for Vitest runs"),
     ]);
   },
 );
 
 test(
-  "verdictOf enforces proofs (a), (c), othersPass, slowerThanMs, timeouts, and diagnostic runs",
+  "verdictOf enforces proofs (a), (c), othersPass, slowerThanMs, timeouts, diagnostic runs, and malformed JSON reports",
   { tags: ["rule:skill-checks-data-runner"] },
   () => {
-    // Proof (a): missing printed output on a passing run
     expect(
       verdictOf(
         {
@@ -116,7 +135,6 @@ test(
       ),
     ).toEqual(["The run printed no `Tabs's onChange`."]);
 
-    // Proof (c): non-zero exit with 0 tests must not match an expected failure
     expect(
       verdictOf(
         { fail: [{ file: "packages/core/tests/a.test.ts" }] },
@@ -124,7 +142,6 @@ test(
       ),
     ).toEqual([expect.stringContaining("No failed test matched expected failure")]);
 
-    // Timed-out or killed run never holds
     expect(
       verdictOf(
         { fail: [{ file: "packages/core/tests/a.test.ts" }] },
@@ -132,7 +149,6 @@ test(
       ),
     ).toEqual([expect.stringContaining("timed out or was killed")]);
 
-    // Diagnostic run (vp check)
     expect(
       verdictOf(
         { fail: [{ file: "packages/core/src/a.ts", saying: "TS2322" }] },
@@ -140,7 +156,16 @@ test(
       ),
     ).toEqual([]);
 
-    // parseVitestJsonReport
+    expect(
+      verdictOf(
+        { fail: [{ file: "packages/core/src/a.ts", saying: "TS2322" }] },
+        { exit: 1, diagnosticRun: true, output: "other.ts: TS9999", tests: [] },
+      ),
+    ).toEqual([
+      "Expected diagnostic output to name `packages/core/src/a.ts`.",
+      "Expected diagnostic output to contain `TS2322`.",
+    ]);
+
     const report = JSON.stringify({
       testResults: [
         {
@@ -165,6 +190,7 @@ test(
         ms: 42,
       },
     ]);
+    expect(parseVitestJsonReport("{truncated", "/repo")).toEqual([]);
   },
 );
 
@@ -265,7 +291,6 @@ test(
         expect(verdict.length === 0).toBe(expectedHold);
 
         if (expectedHold && observed.tests.length > 0) {
-          // Removing every test that matches the first expectation must break the verdict
           const remaining = observed.tests.filter((entry) => {
             if ("fail" in expectation) {
               const first = expectation.fail[0];
@@ -299,7 +324,7 @@ function digestOf(file: string): string {
 }
 
 test(
-  "runSkillChecksInWorktree isolates edits from the caller checkout, passes SOLIX_PROPERTY_SEED, strips SOLIX_PACKAGES_BUILT, and rejects timeouts",
+  "runSkillChecksInWorktree isolates edits from the caller checkout, cleans up worktrees, controls SOLIX_PROPERTY_SEED and SOLIX_PACKAGES_BUILT, and rejects timeouts",
   { tags: ["rule:skill-checks-data-runner"] },
   async () => {
     await inTemporaryTree(
@@ -315,7 +340,9 @@ test(
 
         const originalHash = digestOf(join(directory, "src/code.ts"));
         const previousBuilt = process.env.SOLIX_PACKAGES_BUILT;
+        const previousSeed = process.env.SOLIX_PROPERTY_SEED;
         process.env.SOLIX_PACKAGES_BUILT = "production";
+        process.env.SOLIX_PROPERTY_SEED = "999";
         const seenSeeds: (string | undefined)[] = [];
         const seenBuilt: (string | undefined)[] = [];
         let sawEditedWorktree = false;
@@ -345,10 +372,13 @@ test(
             repoRoot: directory,
             skill: "verify-scratch",
             checks,
-            mode: "breaks",
-            execute: (_run, worktree, env) => {
+            mode: "all",
+            execute: (run, worktree, env) => {
               seenSeeds.push(env.SOLIX_PROPERTY_SEED);
               seenBuilt.push(env.SOLIX_PACKAGES_BUILT);
+              if (run.tool === "vitest" && run.seed === undefined) {
+                return { exit: 0, output: "", tests: [] };
+              }
               sawEditedWorktree =
                 readFileSync(join(worktree, "src/code.ts"), "utf8").includes("value = 2") &&
                 existsSync(join(worktree, "src/copied.ts"));
@@ -371,15 +401,14 @@ test(
 
           expect(result.ok, result.problems.join("\n")).toBe(true);
           expect(sawEditedWorktree).toBe(true);
-          expect(seenSeeds).toEqual(["42"]);
-          expect(seenBuilt).toEqual([undefined]);
+          expect(seenSeeds).toEqual([undefined, "42"]);
+          expect(seenBuilt).toEqual([undefined, undefined]);
 
-          // Caller checkout is completely untouched
           expect(git(["status", "--porcelain"]).trim()).toBe("");
+          expect(git(["worktree", "list", "--porcelain"]).match(/^worktree /gm)).toHaveLength(1);
           expect(digestOf(join(directory, "src/code.ts"))).toBe(originalHash);
           expect(existsSync(join(directory, "src/copied.ts"))).toBe(false);
 
-          // A timed-out run never counts as a holding failure
           const timedOutResult = runSkillChecksInWorktree({
             repoRoot: directory,
             skill: "verify-scratch",
@@ -392,6 +421,8 @@ test(
         } finally {
           if (previousBuilt === undefined) delete process.env.SOLIX_PACKAGES_BUILT;
           else process.env.SOLIX_PACKAGES_BUILT = previousBuilt;
+          if (previousSeed === undefined) delete process.env.SOLIX_PROPERTY_SEED;
+          else process.env.SOLIX_PROPERTY_SEED = previousSeed;
         }
       },
     );

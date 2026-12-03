@@ -1,20 +1,20 @@
 import { relative } from "node:path";
 import { isModelFile } from "#/scripts/formal-verification.ts";
 
-export type ReplaceEdit = {
+type ReplaceEdit = {
   readonly file: string;
   readonly replace: string;
   readonly with: string;
 };
 
-export type CopyEdit = {
+type CopyEdit = {
   readonly file: string;
   readonly copy: string;
 };
 
 export type Edit = ReplaceEdit | CopyEdit;
 
-export type VitestRun = {
+type VitestRun = {
   readonly tool: "vitest";
   readonly files: readonly string[];
   readonly projects?: readonly string[];
@@ -22,18 +22,18 @@ export type VitestRun = {
   readonly timeoutMs?: number;
 };
 
-export type CheckRun = {
+type CheckRun = {
   readonly tool: "check";
   readonly timeoutMs?: number;
 };
 
-export type TlaTsRun = {
+type TlaTsRun = {
   readonly tool: "tla-ts";
   readonly model: string;
   readonly timeoutMs?: number;
 };
 
-export type E2eRun = {
+type E2eRun = {
   readonly tool: "e2e";
   readonly files: readonly string[];
   readonly target?: string;
@@ -43,23 +43,23 @@ export type E2eRun = {
 
 export type Run = VitestRun | CheckRun | TlaTsRun | E2eRun;
 
-export type Failure = {
+type Failure = {
   readonly file: string;
   readonly test?: string;
   readonly saying?: string;
 };
 
-export type PassTarget = {
+type PassTarget = {
   readonly file: string;
   readonly test: string;
 };
 
-export type FailExpect = {
+type FailExpect = {
   readonly fail: readonly Failure[];
   readonly othersPass?: true;
 };
 
-export type PassExpect = {
+type PassExpect = {
   readonly pass: readonly PassTarget[];
   readonly printing?: string;
   readonly slowerThanMs?: number;
@@ -67,7 +67,7 @@ export type PassExpect = {
 
 export type Expect = FailExpect | PassExpect;
 
-export type Step = {
+type Step = {
   readonly run: Run;
   readonly expect: Expect;
 };
@@ -184,34 +184,38 @@ function validateRun(prefix: string, run: Run, tree: CheckTree): string[] {
   });
 }
 
+function validateExpectedFiles(
+  prefix: string,
+  files: readonly string[],
+  runFiles: ReadonlySet<string> | undefined,
+  label: string,
+): string[] {
+  if (files.length === 0) return [`${prefix}: ${label} expectation lists no entries.`];
+  if (runFiles === undefined) return [];
+  return files
+    .filter((file) => !runFiles.has(file))
+    .map((file) => `${prefix}: expected ${label} file \`${file}\` is not in the step's run files.`);
+}
+
 function validateStep(prefix: string, step: Step, tree: CheckTree): string[] {
   const problems = validateRun(prefix, step.run, tree);
   const runFiles =
     step.run.tool === "vitest" || step.run.tool === "e2e" ? new Set(step.run.files) : undefined;
-  if ("fail" in step.expect) {
-    if (step.expect.fail.length === 0) {
-      problems.push(`${prefix}: fail expectation lists no failures.`);
-    }
-    for (const failure of step.expect.fail) {
-      if (runFiles !== undefined && !runFiles.has(failure.file)) {
-        problems.push(
-          `${prefix}: expected failure file \`${failure.file}\` is not in the step's run files.`,
+  const expectProblems =
+    "fail" in step.expect
+      ? validateExpectedFiles(
+          prefix,
+          step.expect.fail.map((entry) => entry.file),
+          runFiles,
+          "failure",
+        )
+      : validateExpectedFiles(
+          prefix,
+          step.expect.pass.map((entry) => entry.file),
+          runFiles,
+          "passing",
         );
-      }
-    }
-  } else {
-    if (step.expect.pass.length === 0) {
-      problems.push(`${prefix}: pass expectation lists no tests.`);
-    }
-    for (const target of step.expect.pass) {
-      if (runFiles !== undefined && !runFiles.has(target.file)) {
-        problems.push(
-          `${prefix}: expected passing file \`${target.file}\` is not in the step's run files.`,
-        );
-      }
-    }
-  }
-  return problems;
+  return [...problems, ...expectProblems];
 }
 
 function validateBreak(
@@ -269,43 +273,54 @@ function matchesFailure(test: ObservedTest, failure: Failure): boolean {
   return true;
 }
 
-function judgeFailureExpect(expectation: FailExpect, observed: Observed): string[] {
+function judgeDiagnosticFailures(failures: readonly Failure[], output: string): string[] {
   const problems: string[] = [];
-  if (observed.exit === 0) {
-    problems.push("Expected the run to fail (non-zero exit), but it exited 0.");
-  }
-  if (observed.diagnosticRun) {
-    for (const failure of expectation.fail) {
-      if (!observed.output.includes(failure.file)) {
-        problems.push(`Expected diagnostic output to name \`${failure.file}\`.`);
-      }
-      if (failure.saying !== undefined && !observed.output.includes(failure.saying)) {
-        problems.push(`Expected diagnostic output to contain \`${failure.saying}\`.`);
-      }
+  for (const failure of failures) {
+    if (!output.includes(failure.file)) {
+      problems.push(`Expected diagnostic output to name \`${failure.file}\`.`);
     }
-    return problems;
+    if (failure.saying !== undefined && !output.includes(failure.saying)) {
+      problems.push(`Expected diagnostic output to contain \`${failure.saying}\`.`);
+    }
+  }
+  return problems;
+}
+
+function formatFailureDetail(failure: Failure): string {
+  return [
+    failure.file,
+    failure.test === undefined ? undefined : `test "${failure.test}"`,
+    failure.saying === undefined ? undefined : `saying "${failure.saying}"`,
+  ]
+    .filter((part) => part !== undefined)
+    .join(" ");
+}
+
+function unexpectedFailureProblems(
+  failures: readonly Failure[],
+  tests: readonly ObservedTest[],
+): string[] {
+  return tests
+    .filter(
+      (test) =>
+        test.state === "failed" && !failures.some((failure) => matchesFailure(test, failure)),
+    )
+    .map((extra) => `Unexpected failure in ${extra.file} > ${extra.name}.`);
+}
+
+function judgeFailureExpect(expectation: FailExpect, observed: Observed): string[] {
+  const problems: string[] =
+    observed.exit === 0 ? ["Expected the run to fail (non-zero exit), but it exited 0."] : [];
+  if (observed.diagnosticRun) {
+    return [...problems, ...judgeDiagnosticFailures(expectation.fail, observed.output)];
   }
   for (const failure of expectation.fail) {
     if (!observed.tests.some((test) => matchesFailure(test, failure))) {
-      const detail = [
-        failure.file,
-        failure.test === undefined ? undefined : `test "${failure.test}"`,
-        failure.saying === undefined ? undefined : `saying "${failure.saying}"`,
-      ]
-        .filter((part) => part !== undefined)
-        .join(" ");
-      problems.push(`No failed test matched expected failure: ${detail}.`);
+      problems.push(`No failed test matched expected failure: ${formatFailureDetail(failure)}.`);
     }
   }
   if (expectation.othersPass) {
-    const unexpected = observed.tests.filter(
-      (test) =>
-        test.state === "failed" &&
-        !expectation.fail.some((failure) => matchesFailure(test, failure)),
-    );
-    for (const extra of unexpected) {
-      problems.push(`Unexpected failure in ${extra.file} > ${extra.name}.`);
-    }
+    problems.push(...unexpectedFailureProblems(expectation.fail, observed.tests));
   }
   return problems;
 }
@@ -316,15 +331,19 @@ function judgePassExpect(expectation: PassExpect, observed: Observed): string[] 
     problems.push(`Expected the run to pass (exit 0), but it exited ${observed.exit}.`);
   }
   for (const target of expectation.pass) {
-    const matched = observed.tests.find(
+    const matched = observed.tests.filter(
       (test) =>
         test.state === "passed" && test.file === target.file && test.name.includes(target.test),
     );
-    if (matched === undefined) {
+    if (matched.length === 0) {
       problems.push(`Expected passing test \`${target.file}\` > "${target.test}" was not found.`);
-    } else if (expectation.slowerThanMs !== undefined && matched.ms < expectation.slowerThanMs) {
+    } else if (
+      expectation.slowerThanMs !== undefined &&
+      !matched.some((test) => test.ms >= (expectation.slowerThanMs ?? 0))
+    ) {
+      const slowest = Math.max(...matched.map((test) => test.ms));
       problems.push(
-        `Expected \`${target.file}\` > "${target.test}" to take at least ${expectation.slowerThanMs}ms, but it took ${matched.ms}ms.`,
+        `Expected \`${target.file}\` > "${target.test}" to take at least ${expectation.slowerThanMs}ms, but it took ${slowest}ms.`,
       );
     }
   }
@@ -364,23 +383,22 @@ function assertionToObserved(file: string, entry: unknown): ObservedTest | undef
   return { file, name, state, messages, ms };
 }
 
+function parseSuiteAssertions(suite: unknown, rootDirectory: string): ObservedTest[] {
+  if (typeof suite !== "object" || suite === null) return [];
+  const rawName: unknown = Reflect.get(suite, "name");
+  const assertions: unknown = Reflect.get(suite, "assertionResults");
+  if (typeof rawName !== "string" || !Array.isArray(assertions)) return [];
+  const file = relative(rootDirectory, rawName).replaceAll("\\", "/");
+  return assertions.flatMap((assertion) => {
+    const observed = assertionToObserved(file, assertion);
+    return observed === undefined ? [] : [observed];
+  });
+}
+
 export function parseVitestJsonReport(jsonText: string, rootDirectory: string): ObservedTest[] {
   const parsed: unknown = JSON.parse(jsonText);
   if (typeof parsed !== "object" || parsed === null) return [];
   const suites: unknown = Reflect.get(parsed, "testResults");
   if (!Array.isArray(suites)) return [];
-  const results: ObservedTest[] = [];
-  for (const suite of suites) {
-    if (typeof suite !== "object" || suite === null) continue;
-    const rawName: unknown = Reflect.get(suite, "name");
-    if (typeof rawName !== "string") continue;
-    const file = relative(rootDirectory, rawName).replaceAll("\\", "/");
-    const assertions: unknown = Reflect.get(suite, "assertionResults");
-    if (!Array.isArray(assertions)) continue;
-    for (const assertion of assertions) {
-      const observed = assertionToObserved(file, assertion);
-      if (observed !== undefined) results.push(observed);
-    }
-  }
-  return results;
+  return suites.flatMap((suite) => parseSuiteAssertions(suite, rootDirectory));
 }

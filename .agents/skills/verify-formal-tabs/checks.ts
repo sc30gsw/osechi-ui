@@ -75,7 +75,7 @@ export default skillChecks({
       name: "controlled Tabs never notify the app",
       why: "A controlled or held Tabs root must forward every selection request to its consumer.",
       edits: [{ file: "packages/core/src/Tabs.tsx", replace: "    onChange: (selected) => props.onChange?.(selected),", with: "    onChange: () => {}," }],
-      steps: [{ run: { tool: "vitest", files: ["apps/playground/tests/tabs.model.test.ts"] }, expect: { fail: [{ file: "apps/playground/tests/tabs.model.test.ts" }] } }],
+      steps: [{ run: { tool: "vitest", files: ["apps/playground/tests/tabs.model.test.ts"], timeoutMs: 600_000 }, expect: { fail: [{ file: "apps/playground/tests/tabs.model.test.ts" }] } }],
     },
   ],
 });

@@ -51,7 +51,7 @@ Last confirmed against commit `10ff695`. Run `git diff 10ff695 -- apps/configura
 ## Run it
 
 ```bash
-vp test apps/configurator/tests
+node scripts/run-skill-checks.ts verify-configurator --run
 ```
 
 It runs the Node tests and the browser tests in every installed engine, about two minutes, most of it the block's tests in three engines. With `CI` set, all three engines must be installed.
@@ -88,7 +88,4 @@ No model checker runs on a Solid component, so this is not a proof. The printer'
 
 - A new component: nothing to edit unless it is a part or compound; then add its scene to `apps/configurator/scenes` and `sceneRenders`.
 - A new control kind: add it to `kindOf`, `ControlOf` and the generated values in `apps/configurator/tests/support/values.ts`.
-- Printer mutation: copy `apps/configurator/src/print-element.ts`, make `safeText` accept any single-line text, and run `SOLIX_PROPERTY_SEED=1 vp test apps/configurator/tests/round-trip.test.tsx apps/configurator/tests/print-element.test.ts`, which must fail the example test for text JSX would collapse; at that seed the round trip draws no such text, which is why the example test is there. Restore it and confirm with `cmp`. Then sort the keys in `dataTokens` and run the same command, which must fail the round trip on the server with an object whose declarations come out in another order, and the example test for the order of an object's keys.
-- Snippet mutation: copy `apps/configurator/src/print-element.ts`, make `snippetTokens` print the element without its last prop, and run `SOLIX_PROPERTY_SEED=1 vp test apps/configurator/tests/round-trip.test.tsx`, which must fail. Restore it and confirm with `cmp`.
-- Name mutation: copy `apps/configurator/src/controls.tsx`, give the slider's label the text `size` whatever the prop, and run `vp test apps/configurator/tests/configurator.browser.test.tsx`, which must fail, in every engine, the control-per-prop, shared-name, slider and keyboard tests. Restore it, then make the slider's `aria-valuetext` its position, which must fail the slider test, and then give each swatch radio a `name` of its own, which must fail the swatch, tab-stop and keyboard tests. Restore it and confirm with `cmp`.
-- Scene mutation: copy `scripts/configurator-scenes.ts`, make `sceneTextOf` refuse only a scene that never spreads its props, and run `vp test apps/configurator/tests/scenes.test.ts`, which must fail the refusal test. Restore it and confirm with `cmp`.
+- Mutation check after editing covered code: run `node scripts/run-skill-checks.ts verify-configurator --breaks`. Each break and why it must fail is in `checks.ts` beside this file.

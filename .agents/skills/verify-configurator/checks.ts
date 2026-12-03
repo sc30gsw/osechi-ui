@@ -1,0 +1,73 @@
+import { skillChecks } from "#/scripts/skill-checks.ts";
+
+const allTests = [
+  "apps/configurator/tests/configurator.browser.test.tsx",
+  "apps/configurator/tests/imports.test.ts",
+  "apps/configurator/tests/print-element.test.ts",
+  "apps/configurator/tests/round-trip.browser.test.tsx",
+  "apps/configurator/tests/round-trip.test.tsx",
+  "apps/configurator/tests/scenes.test.ts",
+  "apps/configurator/tests/server-render.test.tsx",
+];
+const printFiles = ["apps/configurator/tests/round-trip.test.tsx", "apps/configurator/tests/print-element.test.ts"];
+const browserFile = "apps/configurator/tests/configurator.browser.test.tsx";
+
+export default skillChecks({
+  run: [{ tool: "vitest", files: allTests, seed: 1 }],
+  breaks: [
+    {
+      name: "text printing accepts collapsible JSX text",
+      why: "The printer must escape or reject text whose whitespace JSX collapses, or the printed code renders different text.",
+      edits: [{ file: "apps/configurator/src/print-element.ts", replace: 'const safeText = /^[^\\s{}<>&]+(?: [^\\s{}<>&]+)*$/;', with: 'const safeText = /^[^\\r\\n]*$/;' }],
+      steps: [{ run: { tool: "vitest", files: printFiles, seed: 1 }, expect: { fail: [{ file: "apps/configurator/tests/print-element.test.ts" }] } }],
+    },
+    {
+      name: "object keys print in sorted order",
+      why: "The printer must preserve the object declaration order so the printed snippet renders the same object the controls hold.",
+      edits: [{ file: "apps/configurator/src/print-element.ts", replace: "Object.keys(value).map", with: "Object.keys(value).sort().map" }],
+      steps: [{ run: { tool: "vitest", files: printFiles, seed: 1 }, expect: { fail: [{ file: "apps/configurator/tests/round-trip.test.tsx" }, { file: "apps/configurator/tests/print-element.test.ts" }] } }],
+    },
+    {
+      name: "the printed element drops its last prop",
+      why: "The snippet must print every prop whose value rendered the preview.",
+      edits: [{ file: "apps/configurator/src/print-element.ts", replace: "sceneTokens(scene.before, attributesOf(element), scene.after", with: "sceneTokens(scene.before, attributesOf(element).slice(0, -1), scene.after" }],
+      steps: [{ run: { tool: "vitest", files: ["apps/configurator/tests/round-trip.test.tsx"], seed: 1 }, expect: { fail: [{ file: "apps/configurator/tests/round-trip.test.tsx" }] } }],
+    },
+    {
+      name: "every slider is named size",
+      why: "Each control must be named after the public prop it sets.",
+      edits: [
+        {
+          file: "apps/configurator/src/controls.tsx",
+          replace: "        <Label for={props.id} spec={props.spec} />\n        <Box component=\"span\" fz=\"sm\" c=\"text\" ff={monospace}>",
+          with: "        <Label for={props.id} spec={{ ...props.spec, name: \"size\" }} />\n        <Box component=\"span\" fz=\"sm\" c=\"text\" ff={monospace}>",
+        },
+      ],
+      steps: [{ run: { tool: "vitest", files: [browserFile] }, expect: { fail: [{ file: browserFile }] } }],
+    },
+    {
+      name: "the slider announces its position",
+      why: "A slider must announce the value it sets, not only where its thumb sits.",
+      edits: [{ file: "apps/configurator/src/controls.tsx", replace: "aria-valuetext={step()}", with: "aria-valuetext={String(position())}" }],
+      steps: [{ run: { tool: "vitest", files: [browserFile] }, expect: { fail: [{ file: browserFile }] } }],
+    },
+    {
+      name: "swatch radios do not share a group",
+      why: "Swatches of one control form one radio group so keyboard arrows move within the choice.",
+      edits: [
+        {
+          file: "apps/configurator/src/controls.tsx",
+          replace: "      type=\"radio\"\n      name={group}\n      value={choice}",
+          with: "      type=\"radio\"\n      name={`${group}-${choice}`}\n      value={choice}",
+        },
+      ],
+      steps: [{ run: { tool: "vitest", files: [browserFile] }, expect: { fail: [{ file: browserFile }] } }],
+    },
+    {
+      name: "a scene may write duplicate props",
+      why: "The scene contract must refuse fixed props that the printed code can also write.",
+      edits: [{ file: "scripts/configurator-scenes.ts", replace: "  if (spreads.length !== 1) {", with: "  if (spreads.length === 0) {" }],
+      steps: [{ run: { tool: "vitest", files: ["apps/configurator/tests/scenes.test.ts"] }, expect: { fail: [{ file: "apps/configurator/tests/scenes.test.ts" }] } }],
+    },
+  ],
+});

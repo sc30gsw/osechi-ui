@@ -43,13 +43,12 @@ A consumer's `onClick` runs after the SDK already selected, or cannot stop it. A
 | `vite.config.ts` | It sets the test include globs, the global setup, the node project's setup files and the Solid plugin. |
 | `@ui-sdk/core`, `@ui-sdk/solid`, `solid-js`, `@solidjs/signals`, `@solidjs/web`, `@solidjs/compiler`, `@solidjs/vite-plugin` and `fast-check` in the catalog in `pnpm-workspace.yaml` | At the versions the catalog pins. |
 
-Last confirmed against commit `5e0c9da5`. Run `git diff 5e0c9da5 -- packages/core/src/headless.ts packages/core/src/parts.ts packages/core/src/style-props.ts packages/core/tests/headless.test.tsx apps/playground/tests/behaviour-seam.test.ts tests/support vite.config.ts pnpm-workspace.yaml apps/playground/tests/support/run-time-writes.ts`. If it shows changes to the covered code, read them against the table before you trust a pass. Move the commit forward only after you have confirmed that the table and the checks still describe the code at the new commit.
+Last confirmed against commit `a219aa43`. Run `git diff a219aa43 -- packages/core/src/headless.ts packages/core/src/parts.ts packages/core/src/style-props.ts packages/core/tests/headless.test.tsx apps/playground/tests/behaviour-seam.test.ts tests/support vite.config.ts pnpm-workspace.yaml apps/playground/tests/support/run-time-writes.ts`. If it shows changes to the covered code, read them against the table before you trust a pass. Move the commit forward only after you have confirmed that the table and the checks still describe the code at the new commit.
 
 ## Run it
 
 ```bash
-vp check --deny-warnings
-vp test packages/core/tests/headless.test.tsx apps/playground/tests/behaviour-seam.test.ts
+node scripts/run-skill-checks.ts verify-headless-seam --run
 ```
 
 The first evaluates the type test. The second takes about ten seconds with one engine installed, most of it the build that every test run starts with. With `CI` set, all three engines must be installed.
@@ -91,4 +90,4 @@ No model checker or verifier runs on a Solid component or on the SDK, so this is
 - A new source of props in the order, or a new kind of prop: change `bindSlot`, then the sources and the expectations in the first test, from the rule you intend, before you rerun.
 - A new shape of the map given to `bind`, such as a part bound once per item: add it to the type test with the answer you intend.
 - Upgrading the SDK, Solid or fast-check: run both commands.
-- Mutation check after editing covered code: in `packages/core/src/headless.ts` change `const inOrder: AnyProps[] = [styled, component, behaviour];` to put `behaviour` first and run `SOLIX_PROPERTY_SEED=2129404205 vp test packages/core/tests/headless.test.tsx`. The stand-in property must fail with a counterexample in which the slot and the consumer or the component handle the same event, and the SDK property must fail too. Then change the type of `slots` in `Behaviour` to `{ [Part in keyof Slots]: Bound<P> }` and run `vp check`, which must fail in `headless.test.tsx`. Restore both afterwards.
+- Mutation check after editing covered code: run `node scripts/run-skill-checks.ts verify-headless-seam --breaks`. Each break and why it must fail is in `checks.ts` beside this file.

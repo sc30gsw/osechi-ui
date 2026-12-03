@@ -52,91 +52,93 @@ function isLevel(value: string): value is Level {
   return levelSet.has(value);
 }
 
-export function rulesOf(markdown: string): {
-  readonly rules: readonly Rule[];
-  readonly problems: readonly string[];
-} {
-  const lines = tableLinesOf(markdown);
-  if (lines.length < 2) {
-    return { rules: [], problems: ["AGENTS.md has no rules table."] };
+function isExpectedHeader(cells: readonly string[] | undefined): boolean {
+  return (
+    cells !== undefined &&
+    cells.length === 4 &&
+    cells[0] === "Id" &&
+    cells[1] === "Rule" &&
+    cells[2] === "Level" &&
+    cells[3] === "Enforced by"
+  );
+}
+
+function headerProblem(header: TableLine, separator: TableLine): string | undefined {
+  if (!isExpectedHeader(splitCells(header.text))) {
+    return `AGENTS.md:${header.line}: header must be \`| Id | Rule | Level | Enforced by |\`.`;
   }
-  const [header, separator, ...body] = lines;
-  const headerCells = header === undefined ? undefined : splitCells(header.text);
-  const separatorCells = separator === undefined ? undefined : splitCells(separator.text);
-  if (
-    headerCells === undefined ||
-    headerCells.length !== 4 ||
-    headerCells[0] !== "Id" ||
-    headerCells[1] !== "Rule" ||
-    headerCells[2] !== "Level" ||
-    headerCells[3] !== "Enforced by"
-  ) {
-    return {
-      rules: [],
-      problems: [
-        `AGENTS.md:${header?.line ?? 1}: header must be \`| Id | Rule | Level | Enforced by |\`.`,
-      ],
-    };
-  }
+  const separatorCells = splitCells(separator.text);
   if (
     separatorCells === undefined ||
     separatorCells.length !== 4 ||
     !isSeparatorRow(separatorCells)
   ) {
+    return `AGENTS.md:${separator.line}: separator row must have 4 \`---\` cells.`;
+  }
+  return undefined;
+}
+
+function parseRuleRow(
+  { line, text }: TableLine,
+  seen: Map<string, number>,
+): { readonly rule?: Rule; readonly problem?: string } {
+  const cells = splitCells(text);
+  if (cells === undefined || cells.length !== 4) {
     return {
-      rules: [],
-      problems: [`AGENTS.md:${separator?.line ?? 2}: separator row must have 4 \`---\` cells.`],
+      problem: `AGENTS.md:${line}: expected 4 cells (\`| Id | Rule | Level | Enforced by |\`), got ${cells?.length ?? 0}.`,
     };
+  }
+  const [rawId = "", rule = "", rawLevel = "", enforcedBy = ""] = cells;
+  if (!kebabCaseId.test(rawId)) {
+    return {
+      problem: `AGENTS.md:${line}: invalid rule id "${rawId}" (must be kebab-case, e.g. \`rule-name\`).`,
+    };
+  }
+  const previous = seen.get(rawId);
+  if (previous !== undefined) {
+    return {
+      problem: `AGENTS.md:${line}: duplicate rule id \`${rawId}\` (already used on line ${previous}).`,
+    };
+  }
+  seen.set(rawId, line);
+  if (!isLevel(rawLevel)) {
+    return {
+      problem: `AGENTS.md:${line} (\`${rawId}\`): invalid level "${rawLevel}" (expected one of ${levels.join(", ")}).`,
+    };
+  }
+  if (rule.length === 0) {
+    return { problem: `AGENTS.md:${line} (\`${rawId}\`): empty Rule cell.` };
+  }
+  if (enforcedBy.length === 0) {
+    return { problem: `AGENTS.md:${line} (\`${rawId}\`): empty Enforced by cell.` };
+  }
+  return {
+    rule: { id: rawId as RuleId, line, rule, level: rawLevel, enforcedBy },
+  };
+}
+
+export function rulesOf(markdown: string): {
+  readonly rules: readonly Rule[];
+  readonly problems: readonly string[];
+} {
+  const lines = tableLinesOf(markdown);
+  const [header, separator, ...body] = lines;
+  if (header === undefined || separator === undefined) {
+    return { rules: [], problems: ["AGENTS.md has no rules table."] };
+  }
+  const badHeader = headerProblem(header, separator);
+  if (badHeader !== undefined) {
+    return { rules: [], problems: [badHeader] };
   }
 
   const rules: Rule[] = [];
   const problems: string[] = [];
   const seen = new Map<string, number>();
 
-  for (const { line, text } of body) {
-    const cells = splitCells(text);
-    if (cells === undefined || cells.length !== 4) {
-      problems.push(
-        `AGENTS.md:${line}: expected 4 cells (\`| Id | Rule | Level | Enforced by |\`), got ${cells?.length ?? 0}.`,
-      );
-      continue;
-    }
-    const [rawId = "", rule = "", rawLevel = "", enforcedBy = ""] = cells;
-    if (!kebabCaseId.test(rawId)) {
-      problems.push(
-        `AGENTS.md:${line}: invalid rule id "${rawId}" (must be kebab-case, e.g. \`rule-name\`).`,
-      );
-      continue;
-    }
-    const previous = seen.get(rawId);
-    if (previous !== undefined) {
-      problems.push(
-        `AGENTS.md:${line}: duplicate rule id \`${rawId}\` (already used on line ${previous}).`,
-      );
-      continue;
-    }
-    seen.set(rawId, line);
-    if (!isLevel(rawLevel)) {
-      problems.push(
-        `AGENTS.md:${line} (\`${rawId}\`): invalid level "${rawLevel}" (expected one of ${levels.join(", ")}).`,
-      );
-      continue;
-    }
-    if (rule.length === 0) {
-      problems.push(`AGENTS.md:${line} (\`${rawId}\`): empty Rule cell.`);
-      continue;
-    }
-    if (enforcedBy.length === 0) {
-      problems.push(`AGENTS.md:${line} (\`${rawId}\`): empty Enforced by cell.`);
-      continue;
-    }
-    rules.push({
-      id: rawId as RuleId,
-      line,
-      rule,
-      level: rawLevel,
-      enforcedBy,
-    });
+  for (const row of body) {
+    const parsed = parseRuleRow(row, seen);
+    if (parsed.problem !== undefined) problems.push(parsed.problem);
+    if (parsed.rule !== undefined) rules.push(parsed.rule);
   }
 
   return { rules, problems };

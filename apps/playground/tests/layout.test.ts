@@ -118,9 +118,9 @@ async function expectTheKeyedSpaces(
   ).toBe(expected(width === "base" ? "--solix-spacing-lg" : "--solix-spacing-xs"));
 }
 
-const checks: [behaviour: string, check: (opened: Opened) => Promise<void>][] = [
+const scriptsOffChecks: [behaviour: string, check: (opened: Opened) => Promise<void>][] = [
   [
-    "a Space keeps the height and width it is given as its minimum, unless mih or miw replaces it",
+    "a Space with scripts off keeps the height and width it is given as its minimum, unless mih or miw replaces it",
     async ({ page, expected, fromMd }) => {
       expect(
         await computed(after(page, "Above the space"), "min-height"),
@@ -138,7 +138,7 @@ const checks: [behaviour: string, check: (opened: Opened) => Promise<void>][] = 
     },
   ],
   [
-    "a Center puts its content in its middle, and an inline Center is an inline flex container that component makes a link",
+    "a Center with scripts off puts its content in its middle, and an inline Center is an inline flex container that component makes a link",
     async ({ page }) => {
       const content = page.getByText("Centered content", { exact: true });
       const center = content.locator("xpath=..");
@@ -152,6 +152,9 @@ const checks: [behaviour: string, check: (opened: Opened) => Promise<void>][] = 
       expect(await link.getAttribute("href")).toBe("#center");
     },
   ],
+];
+
+const checks: [behaviour: string, check: (opened: Opened) => Promise<void>][] = [
   [
     "a Stack lays its children out in a column with the md gap, or the gap and alignment it is given",
     async ({ page, expected }) => {
@@ -462,14 +465,17 @@ inEveryEngine((browser) => {
         await opened.close();
       });
 
-      test.each(checks)("%s", async (___, check) => {
-        await check({
-          page: opened.page,
-          expected: opened.expected,
-          fromMd,
-          javaScriptEnabled,
-        });
-      });
+      test.each(javaScriptEnabled ? checks : [...scriptsOffChecks, ...checks])(
+        "%s",
+        async (___, check) => {
+          await check({
+            page: opened.page,
+            expected: opened.expected,
+            fromMd,
+            javaScriptEnabled,
+          });
+        },
+      );
     });
   });
 

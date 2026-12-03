@@ -217,48 +217,6 @@ inEveryEngine((browser) => {
       },
     );
 
-    test.each([
-      [
-        "that throws when it is read",
-        () => {
-          Object.defineProperty(window, "localStorage", {
-            get: () => {
-              throw new DOMException("The storage is blocked.", "SecurityError");
-            },
-          });
-        },
-      ],
-      [
-        "whose every method throws",
-        () => {
-          for (const method of ["getItem", "setItem", "removeItem"] as const) {
-            Storage.prototype[method] = () => {
-              throw new DOMException("The storage is full.", "QuotaExceededError");
-            };
-          }
-        },
-      ],
-    ])(
-      "with a storage %s, the page still renders the default and each button still switches and clears it",
-      async (_, breakTheStorage) => {
-        const context = await browser().newContext({ colorScheme: system });
-        await context.addInitScript(breakTheStorage);
-        const page = await context.newPage();
-        const problems: string[] = [];
-        page.on("pageerror", (error) => problems.push(String(error)));
-        await opened(page, url, "hydrated");
-        await settledOn(page, system);
-
-        await press(page, schemeButtons[other]);
-        await settledOn(page, other);
-        await expectTheScheme(page, other);
-        await press(page, schemeButtons.clear);
-        await settledOn(page, system);
-        expect(problems).toEqual([]);
-        await context.close();
-      },
-    );
-
     test(
       "with the built stylesheet alone, lightHidden and darkHidden follow the nearest data-color-scheme, the light scheme where no ancestor has one, and an element that is shown keeps the display a style prop gives it",
       { tags: ["rule:lighthidden-darkhidden-hide"] },

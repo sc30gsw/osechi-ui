@@ -23,8 +23,8 @@ function pathEntry(entry: string, root: string): boolean {
   );
 }
 
-export function coveredPathsForDigest(text: string, root: string, skill: string): string[] {
-  const entries = [
+export function coveredEntriesOf(text: string, root: string, skill: string): string[] {
+  return [
     ...new Set([
       ...coveredCellsOf(text).flatMap((cell) =>
         cell.flatMap((entry, index) => (index === 0 || pathEntry(entry, root) ? [entry] : [])),
@@ -32,9 +32,12 @@ export function coveredPathsForDigest(text: string, root: string, skill: string)
       `.agents/skills/${skill}/checks.ts`,
     ]),
   ];
+}
+
+export function coveredPathsForDigest(text: string, root: string, skill: string): string[] {
   return [
     ...new Set(
-      entries.flatMap((entry) =>
+      coveredEntriesOf(text, root, skill).flatMap((entry) =>
         globCharacter.test(entry)
           ? globSync(entry, { cwd: root }).filter((file) => statSync(join(root, file)).isFile())
           : [entry],
@@ -77,7 +80,58 @@ export function coveredCellsOf(text: string): string[][] {
   return tableColumnMatches(text, false);
 }
 
+function expandBraces(pattern: string): string[] {
+  const open = pattern.indexOf("{");
+  if (open === -1) return [pattern];
+  const close = pattern.indexOf("}", open + 1);
+  if (close === -1) return [pattern];
+  return pattern
+    .slice(open + 1, close)
+    .split(",")
+    .flatMap((part) => expandBraces(`${pattern.slice(0, open)}${part}${pattern.slice(close + 1)}`));
+}
+
+function globSource(pattern: string): string {
+  let source = "";
+  for (let index = 0; index < pattern.length; index += 1) {
+    const character = pattern[index] ?? "";
+    if (character === "*") {
+      if (pattern[index + 1] === "*") {
+        if (pattern[index + 2] === "/") {
+          source += "(?:.*/)?";
+          index += 2;
+        } else {
+          source += ".*";
+          index += 1;
+        }
+      } else {
+        source += "[^/]*";
+      }
+    } else if (character === "?") {
+      source += "[^/]";
+    } else if (character === "[") {
+      const close = pattern.indexOf("]", index + 1);
+      if (close === -1) source += "\\[";
+      else {
+        const content = pattern.slice(index + 1, close);
+        source += `[${content.startsWith("!") ? `^${content.slice(1)}` : content}]`;
+        index = close;
+      }
+    } else {
+      source += character.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
+    }
+  }
+  return source;
+}
+
+function matchesGlob(pattern: string, path: string): boolean {
+  return expandBraces(pattern).some((expanded) =>
+    new RegExp(`^${globSource(expanded)}$`).test(path),
+  );
+}
+
 export function coversPath(listed: string, path: string): boolean {
+  if (globCharacter.test(listed)) return matchesGlob(listed, path);
   return path === listed || path.startsWith(`${listed}/`);
 }
 

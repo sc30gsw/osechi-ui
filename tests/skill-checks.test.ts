@@ -8,6 +8,7 @@ import { expect, test } from "vite-plus/test";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 import {
   replaceFileAtomically,
+  affectedSkills,
   receiptOfSkillRun,
   repositoryTree,
   runCommand,
@@ -721,6 +722,43 @@ test(
       }
       expect(alive(), Buffer.concat(errors).toString("utf8")).toBe(false);
     });
+  },
+);
+
+test(
+  "affected skill selection follows covered globs, including a deleted match",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    await inTemporaryTree(
+      {
+        ".agents/skills/verify-formal-tabs/SKILL.md": `# Verify formal tabs
+
+| Covered code | What it assumes |
+| --- | --- |
+| \`packages/core/src/Tabs*.tsx\` | It holds. |
+`,
+        ".agents/skills/verify-formal-tabs/checks.ts": "export default { run: [], breaks: [] };\n",
+        "packages/core/src/Tabs.tsx": "export const tabs = 1;\n",
+      },
+      (root) => {
+        const git = (...args: string[]) => gitInScratchRepository(root, args).trim();
+        const commit = (message: string) => {
+          git("add", "--all");
+          git("commit", "--quiet", `--message=${message}`);
+        };
+        git("init", "--quiet", "--initial-branch=main");
+        commit("add the skill");
+        git("switch", "--quiet", "--create", "topic");
+
+        writeFileSync(join(root, "packages/core/src/Tabs.tsx"), "export const tabs = 2;\n");
+        commit("change a globbed component");
+        expect(affectedSkills(root, "main")).toEqual(["verify-formal-tabs"]);
+
+        git("rm", "--quiet", "packages/core/src/Tabs.tsx");
+        commit("delete a globbed component");
+        expect(affectedSkills(root, "main")).toEqual(["verify-formal-tabs"]);
+      },
+    );
   },
 );
 

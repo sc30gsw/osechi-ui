@@ -30,8 +30,8 @@ import {
 import { receiptLine } from "#/scripts/pull-request-text.ts";
 import {
   coveredDigest,
+  coveredEntriesOf,
   coveredPathsForDigest,
-  coveredPathsOf,
   coversPath,
   verificationSkillKind,
 } from "#/scripts/verification-skills.ts";
@@ -502,7 +502,7 @@ export function receiptOfSkillRun(
   return { receipt: `${skill} ${coverage.digest}` };
 }
 
-function affectedSkills(root: string, ref: string): string[] {
+export function affectedSkills(root: string, ref: string): string[] {
   const changed = git(root, ["diff", "--name-only", `${ref}..HEAD`])
     .split("\n")
     .filter(Boolean);
@@ -515,7 +515,7 @@ function affectedSkills(root: string, ref: string): string[] {
       const skillFile = join(directory, "SKILL.md");
       if (!existsSync(skillFile) || !existsSync(join(directory, "checks.ts"))) return false;
       const text = readFileSync(skillFile, "utf8");
-      const covered = coveredPathsOf(text, root);
+      const covered = coveredEntriesOf(text, root, name);
       return changed.some((file) => covered.some((path) => coversPath(path, file)));
     })
     .sort();

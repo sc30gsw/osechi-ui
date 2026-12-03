@@ -6,7 +6,6 @@ import { basename, dirname, join } from "node:path";
 import { expect, inject, test } from "vite-plus/test";
 import e2eConfig from "#/e2e.config.ts";
 import { browserType, engineNames, enginesToVerify } from "#/scripts/browser-engines.mjs";
-import { pnpmSettings } from "#/scripts/pnpm-settings.ts";
 import {
   isImportDeclaration,
   isNamedImports,
@@ -106,13 +105,28 @@ test("every e2e run goes through the root e2e script, which turns e2e's telemetr
   expect(scripts["test:e2e"]).toBe("vp run build:packages && vp run e2e run");
 });
 
-test("the playwright-core that @e2e-dev/web resolves is the release the catalog pins for playwright, so both runners share the installed browsers", () => {
-  const web = realpathSync(join(repositoryRoot, "node_modules/@e2e-dev/web/package.json"));
-  const core: { version: string } = JSON.parse(
-    readFileSync(createRequire(web).resolve("playwright-core/package.json"), "utf8"),
-  );
+const sharedBrowsers = [...engineNames, "chromium-headless-shell"];
 
-  expect(core.version).toBe(pnpmSettings().catalog.playwright);
+function browserRevisionsOf(fromPackage: string): Record<string, string> {
+  const packageJson = realpathSync(
+    join(repositoryRoot, "node_modules", fromPackage, "package.json"),
+  );
+  const coreDirectory = dirname(createRequire(packageJson).resolve("playwright-core/package.json"));
+  const manifest: { browsers: { name: string; revision: string }[] } = JSON.parse(
+    readFileSync(join(coreDirectory, "browsers.json"), "utf8"),
+  );
+  const byName = new Map(manifest.browsers.map(({ name, revision }) => [name, revision]));
+  return Object.fromEntries(sharedBrowsers.map((name) => [name, byName.get(name) ?? ""]));
+}
+
+test("the playwright-core that @e2e-dev/web resolves uses the same browser revisions as playwright's, so both runners share the installed browsers", () => {
+  const webRevisions = browserRevisionsOf("@e2e-dev/web");
+  const playwrightRevisions = browserRevisionsOf("playwright");
+
+  for (const name of sharedBrowsers) {
+    expect(webRevisions[name], name).not.toBe("");
+  }
+  expect(webRevisions).toEqual(playwrightRevisions);
 });
 
 const runnerModules = ["@e2e-dev/web", "e2e"];

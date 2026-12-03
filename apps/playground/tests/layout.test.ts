@@ -197,11 +197,8 @@ const scriptsOffChecks: [behaviour: string, check: (opened: Opened) => Promise<v
       expect((await widthOf(wide)) > (await widthOf(short)) + 1).toBe(true);
     },
   ],
-];
-
-const checks: [behaviour: string, check: (opened: Opened) => Promise<void>][] = [
   [
-    "a Flex sets each flexbox property it is given, switches the responsive ones at md, keeps rowGap over gap, and renders the element component names",
+    "a Flex with scripts off sets each flexbox property it is given, switches the responsive ones at md, keeps rowGap over gap, and renders the element component names",
     async ({ page, expected, fromMd }) => {
       const flex = page.getByRole("button", { name: "First in the flex" }).locator("xpath=..");
       const list = page.getByRole("list", { name: "Flex list" });
@@ -222,7 +219,7 @@ const checks: [behaviour: string, check: (opened: Opened) => Promise<void>][] = 
     },
   ],
   [
-    "a Container centres its content up to its size, takes the whole width when fluid, and with the grid strategy puts its children in a middle column that a breakout child leaves",
+    "a Container with scripts off centres its content up to its size, takes the whole width when fluid, and with the grid strategy puts its children in a middle column that a breakout child leaves",
     async ({ page, expected }) => {
       const container = (text: string) => page.getByText(text, { exact: true }).locator("xpath=..");
       const plain = container("Inside the default container");
@@ -256,6 +253,9 @@ const checks: [behaviour: string, check: (opened: Opened) => Promise<void>][] = 
       expect(await horizontallyCentredIn(grid, back)).toBe(true);
     },
   ],
+];
+
+const checks: [behaviour: string, check: (opened: Opened) => Promise<void>][] = [
   [
     "a SimpleGrid takes the columns and spacing its breakpoints name, or with container queries the columns its container's width names, and fills a row with columns at least minColWidth wide",
     async ({ page, expected, fromMd }) => {

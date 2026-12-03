@@ -203,6 +203,126 @@ function inspectGroupNumbered(request: string[]): GroupInspection {
   };
 }
 
+type FlexInspection = {
+  display: string;
+  direction: string;
+  columnGap: string;
+  rowGap: string;
+  align: string;
+  justify: string;
+  wrap: string;
+  listDisplay: string;
+  listColumnGap: string;
+};
+
+function inspectFlexNumbered(request: string[]): FlexInspection {
+  const [attribute, flexNumber, listNumber] = request;
+  const numbered = (number: string | undefined) => {
+    const wanted = number ?? "";
+    const find = (root: Document | ShadowRoot): Element | null => {
+      const here = root.querySelector(`[${attribute}="${wanted}"]`);
+      if (here !== null) return here;
+      for (const item of root.querySelectorAll("*")) {
+        const inside = item.shadowRoot === null ? null : find(item.shadowRoot);
+        if (inside !== null) return inside;
+      }
+      return null;
+    };
+    const found = find(document);
+    if (found === null) throw new Error(`no element carries ${attribute}="${wanted}".`);
+    return found;
+  };
+  const first = numbered(flexNumber);
+  const list = numbered(listNumber);
+  const flex = first.parentElement;
+  if (flex === null) throw new Error("the flex child has no parent.");
+  return {
+    display: getComputedStyle(flex).getPropertyValue("display"),
+    direction: getComputedStyle(flex).getPropertyValue("flex-direction"),
+    columnGap: getComputedStyle(flex).getPropertyValue("column-gap"),
+    rowGap: getComputedStyle(flex).getPropertyValue("row-gap"),
+    align: getComputedStyle(flex).getPropertyValue("align-items"),
+    justify: getComputedStyle(flex).getPropertyValue("justify-content"),
+    wrap: getComputedStyle(flex).getPropertyValue("flex-wrap"),
+    listDisplay: getComputedStyle(list).getPropertyValue("display"),
+    listColumnGap: getComputedStyle(list).getPropertyValue("column-gap"),
+  };
+}
+
+type ContainerInspection = {
+  plainMaxWidth: string;
+  plainPaddingLeft: string;
+  plainCentred: boolean;
+  plainStrategy: string | null;
+  xsMaxWidth: string;
+  fluidMaxWidth: string;
+  fluid: string | null;
+  gridDisplay: string;
+  gridMaxWidth: string;
+  middleVsBackWidth: number;
+  breakoutVsGridWidth: number;
+  backMaxWidth: string;
+  backCentred: boolean;
+};
+
+function inspectContainerNumbered(request: string[]): ContainerInspection {
+  const [attribute, plainNumber, xsNumber, fluidNumber, middleNumber, breakoutNumber, backNumber] =
+    request;
+  const numbered = (number: string | undefined) => {
+    const wanted = number ?? "";
+    const find = (root: Document | ShadowRoot): Element | null => {
+      const here = root.querySelector(`[${attribute}="${wanted}"]`);
+      if (here !== null) return here;
+      for (const item of root.querySelectorAll("*")) {
+        const inside = item.shadowRoot === null ? null : find(item.shadowRoot);
+        if (inside !== null) return inside;
+      }
+      return null;
+    };
+    const found = find(document);
+    if (found === null) throw new Error(`no element carries ${attribute}="${wanted}".`);
+    return found;
+  };
+  const parent = (number: string | undefined) => {
+    const element = numbered(number).parentElement;
+    if (element === null) throw new Error("a container child has no parent.");
+    return element;
+  };
+  const plain = parent(plainNumber);
+  const xs = parent(xsNumber);
+  const fluid = parent(fluidNumber);
+  const middleText = numbered(middleNumber);
+  const grid = middleText.parentElement;
+  const breakout = parent(breakoutNumber);
+  const back = parent(backNumber);
+  const outside = plain.parentElement;
+  if (grid === null || outside === null) throw new Error("a container has no parent.");
+  const centred = (outer: Element, inner: Element) => {
+    const around = outer.getBoundingClientRect();
+    const within = inner.getBoundingClientRect();
+    return Math.abs(within.left - around.left - (around.right - within.right)) <= 1;
+  };
+  return {
+    plainMaxWidth: getComputedStyle(plain).getPropertyValue("max-width"),
+    plainPaddingLeft: getComputedStyle(plain).getPropertyValue("padding-left"),
+    plainCentred: centred(outside, plain),
+    plainStrategy: plain.getAttribute("data-strategy"),
+    xsMaxWidth: getComputedStyle(xs).getPropertyValue("max-width"),
+    fluidMaxWidth: getComputedStyle(fluid).getPropertyValue("max-width"),
+    fluid: fluid.getAttribute("data-fluid"),
+    gridDisplay: getComputedStyle(grid).getPropertyValue("display"),
+    gridMaxWidth: getComputedStyle(grid).getPropertyValue("max-width"),
+    middleVsBackWidth: Math.abs(
+      middleText.getBoundingClientRect().width - back.getBoundingClientRect().width,
+    ),
+    breakoutVsGridWidth: Math.abs(
+      breakout.getBoundingClientRect().width - grid.getBoundingClientRect().width,
+    ),
+    backMaxWidth: getComputedStyle(back).getPropertyValue("max-width"),
+    backCentred: centred(grid, back),
+  };
+}
+
 describe("layout", { tags: ["ported"] }, () => {
   for (const [label, width, fromMd] of viewports) {
     test(`${label} with scripts on, a Space keeps the height and width it is given as its minimum, unless mih or miw replaces it`, async ({
@@ -332,6 +452,78 @@ describe("layout", { tags: ["ported"] }, () => {
       expect(inspection.flexGrow).toBe("1");
       expect(inspection.wideMaxWidth).toBe("none");
       expect(inspection.wideWidth > inspection.shortWidth + 1).toBe(true);
+    });
+
+    test(`${label} with scripts on, a Flex sets each flexbox property it is given, switches the responsive ones at md, keeps rowGap over gap, and renders the element component names`, async ({
+      browser,
+      expected,
+      hydrated,
+      screen,
+    }) => {
+      await browser.setViewport({ width, height: viewportHeight });
+      const inspection = await evaluateThroughTheNumbers(
+        hydrated,
+        [
+          located(screen, { role: "button", name: "First in the flex" }),
+          located(screen, { role: "list", name: "Flex list" }),
+        ],
+        inspectFlexNumbered,
+      );
+
+      expect(inspection.display).toBe("flex");
+      expect(inspection.direction).toBe(fromMd ? "row" : "column");
+      expect(inspection.columnGap).toBe(
+        expected(fromMd ? "--solix-spacing-xl" : "--solix-spacing-xs"),
+      );
+      expect(inspection.rowGap, "rowGap, a longhand, beats gap at md").toBe(
+        expected("--solix-spacing-sm"),
+      );
+      expect(inspection.align).toBe("center");
+      expect(inspection.justify).toBe("space-between");
+      expect(inspection.wrap).toBe("wrap");
+      expect(inspection.listDisplay).toBe("flex");
+      expect(inspection.listColumnGap).toBe(expected("--solix-spacing-lg"));
+    });
+
+    test(`${label} with scripts on, a Container centres its content up to its size, takes the whole width when fluid, and with the grid strategy puts its children in a middle column that a breakout child leaves`, async ({
+      browser,
+      expected,
+      hydrated,
+      screen,
+    }) => {
+      await browser.setViewport({ width, height: viewportHeight });
+      const inspection = await evaluateThroughTheNumbers(
+        hydrated,
+        [
+          located(screen, { text: "Inside the default container" }),
+          located(screen, { text: "Inside the extra small container" }),
+          located(screen, { text: "Inside the fluid container" }),
+          located(screen, { text: "In the middle column of the grid container" }),
+          located(screen, { text: "Breaks out of the grid container" }),
+          located(screen, { text: "Back to the width of the grid container" }),
+        ],
+        inspectContainerNumbered,
+      );
+
+      expect(inspection.plainMaxWidth).toBe(expected("--solix-container-size-md"));
+      expect(inspection.plainPaddingLeft).toBe(expected("--solix-spacing-md"));
+      expect(inspection.plainCentred).toBe(true);
+      expect(inspection.plainStrategy).toBe("block");
+      expect(inspection.xsMaxWidth).toBe(expected("--solix-container-size-xs"));
+      expect(inspection.fluidMaxWidth).toBe("100%");
+      expect(inspection.fluid).toBe("true");
+      expect(inspection.gridDisplay).toBe("grid");
+      expect(inspection.gridMaxWidth).toBe("none");
+      expect(
+        inspection.middleVsBackWidth,
+        "a child of the grid takes the middle column, as wide as the size",
+      ).toBeLessThanOrEqual(1);
+      expect(
+        inspection.breakoutVsGridWidth,
+        "a breakout child spans the whole grid",
+      ).toBeLessThanOrEqual(1);
+      expect(inspection.backMaxWidth).toBe(expected("--solix-container-size-xs"));
+      expect(inspection.backCentred).toBe(true);
     });
   }
 });

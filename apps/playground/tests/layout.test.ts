@@ -152,11 +152,8 @@ const scriptsOffChecks: [behaviour: string, check: (opened: Opened) => Promise<v
       expect(await link.getAttribute("href")).toBe("#center");
     },
   ],
-];
-
-const checks: [behaviour: string, check: (opened: Opened) => Promise<void>][] = [
   [
-    "a Stack lays its children out in a column with the md gap, or the gap and alignment it is given",
+    "a Stack with scripts off lays its children out in a column with the md gap, or the gap and alignment it is given",
     async ({ page, expected }) => {
       const first = page.getByRole("button", { name: "First in the stack" });
       const stack = first.locator("xpath=..");
@@ -175,7 +172,7 @@ const checks: [behaviour: string, check: (opened: Opened) => Promise<void>][] = 
     },
   ],
   [
-    "a Group lays its children out in a wrapping row with the md gap, and with grow gives each an equal share, or lets one take more when preventGrowOverflow is false",
+    "a Group with scripts off lays its children out in a wrapping row with the md gap, and with grow gives each an equal share, or lets one take more when preventGrowOverflow is false",
     async ({ page, expected }) => {
       const first = page.getByRole("button", { name: "First in the group" });
       const group = first.locator("xpath=..");
@@ -200,6 +197,9 @@ const checks: [behaviour: string, check: (opened: Opened) => Promise<void>][] = 
       expect((await widthOf(wide)) > (await widthOf(short)) + 1).toBe(true);
     },
   ],
+];
+
+const checks: [behaviour: string, check: (opened: Opened) => Promise<void>][] = [
   [
     "a Flex sets each flexbox property it is given, switches the responsive ones at md, keeps rowGap over gap, and renders the element component names",
     async ({ page, expected, fromMd }) => {

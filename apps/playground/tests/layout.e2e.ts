@@ -99,6 +99,110 @@ function inspectCenterNumbered(request: string[]): CenterInspection {
   };
 }
 
+type StackInspection = {
+  direction: string;
+  rowGap: string;
+  align: string;
+  secondBelowFirst: boolean;
+  centredRowGap: string;
+  centredAlign: string;
+};
+
+function inspectStackNumbered(request: string[]): StackInspection {
+  const [attribute, firstNumber, secondNumber, centredNumber] = request;
+  const numbered = (number: string | undefined) => {
+    const wanted = number ?? "";
+    const find = (root: Document | ShadowRoot): Element | null => {
+      const here = root.querySelector(`[${attribute}="${wanted}"]`);
+      if (here !== null) return here;
+      for (const item of root.querySelectorAll("*")) {
+        const inside = item.shadowRoot === null ? null : find(item.shadowRoot);
+        if (inside !== null) return inside;
+      }
+      return null;
+    };
+    const found = find(document);
+    if (found === null) throw new Error(`no element carries ${attribute}="${wanted}".`);
+    return found;
+  };
+  const first = numbered(firstNumber);
+  const second = numbered(secondNumber);
+  const centredContent = numbered(centredNumber);
+  const stack = first.parentElement;
+  const centred = centredContent.parentElement;
+  if (stack === null || centred === null) throw new Error("a stack child has no parent.");
+  const firstBox = first.getBoundingClientRect();
+  const secondBox = second.getBoundingClientRect();
+  return {
+    direction: getComputedStyle(stack).getPropertyValue("flex-direction"),
+    rowGap: getComputedStyle(stack).getPropertyValue("row-gap"),
+    align: getComputedStyle(stack).getPropertyValue("align-items"),
+    secondBelowFirst: secondBox.top >= firstBox.bottom,
+    centredRowGap: getComputedStyle(centred).getPropertyValue("row-gap"),
+    centredAlign: getComputedStyle(centred).getPropertyValue("align-items"),
+  };
+}
+
+type GroupInspection = {
+  direction: string;
+  wrap: string;
+  columnGap: string;
+  align: string;
+  grow: string | null;
+  widths: number[];
+  flexGrow: string;
+  wideMaxWidth: string;
+  wideWidth: number;
+  shortWidth: number;
+};
+
+function inspectGroupNumbered(request: string[]): GroupInspection {
+  const [
+    attribute,
+    firstNumber,
+    growOneNumber,
+    growTwoNumber,
+    growThreeNumber,
+    wideNumber,
+    shortNumber,
+  ] = request;
+  const numbered = (number: string | undefined) => {
+    const wanted = number ?? "";
+    const find = (root: Document | ShadowRoot): Element | null => {
+      const here = root.querySelector(`[${attribute}="${wanted}"]`);
+      if (here !== null) return here;
+      for (const item of root.querySelectorAll("*")) {
+        const inside = item.shadowRoot === null ? null : find(item.shadowRoot);
+        if (inside !== null) return inside;
+      }
+      return null;
+    };
+    const found = find(document);
+    if (found === null) throw new Error(`no element carries ${attribute}="${wanted}".`);
+    return found;
+  };
+  const first = numbered(firstNumber);
+  const growOne = numbered(growOneNumber);
+  const growing = [growOne, numbered(growTwoNumber), numbered(growThreeNumber)];
+  const wide = numbered(wideNumber);
+  const short = numbered(shortNumber);
+  const group = first.parentElement;
+  const growingGroup = growOne.parentElement;
+  if (group === null || growingGroup === null) throw new Error("a group child has no parent.");
+  return {
+    direction: getComputedStyle(group).getPropertyValue("flex-direction"),
+    wrap: getComputedStyle(group).getPropertyValue("flex-wrap"),
+    columnGap: getComputedStyle(group).getPropertyValue("column-gap"),
+    align: getComputedStyle(group).getPropertyValue("align-items"),
+    grow: growingGroup.getAttribute("data-grow"),
+    widths: growing.map((element) => element.getBoundingClientRect().width),
+    flexGrow: getComputedStyle(growOne).getPropertyValue("flex-grow"),
+    wideMaxWidth: getComputedStyle(wide).getPropertyValue("max-width"),
+    wideWidth: wide.getBoundingClientRect().width,
+    shortWidth: short.getBoundingClientRect().width,
+  };
+}
+
 describe("layout", { tags: ["ported"] }, () => {
   for (const [label, width, fromMd] of viewports) {
     test(`${label} with scripts on, a Space keeps the height and width it is given as its minimum, unless mih or miw replaces it`, async ({
@@ -166,6 +270,68 @@ describe("layout", { tags: ["ported"] }, () => {
       expect(inspection.centred, "the content's margins to each edge are even").toBe(true);
       expect(inspection.linkDisplay).toBe("inline-flex");
       expect(inspection.href).toBe("#center");
+    });
+
+    test(`${label} with scripts on, a Stack lays its children out in a column with the md gap, or the gap and alignment it is given`, async ({
+      browser,
+      expected,
+      hydrated,
+      screen,
+    }) => {
+      await browser.setViewport({ width, height: viewportHeight });
+      const inspection = await evaluateThroughTheNumbers(
+        hydrated,
+        [
+          located(screen, { role: "button", name: "First in the stack" }),
+          located(screen, { role: "button", name: "Second in the stack" }),
+          located(screen, { text: "Top of the centred stack" }),
+        ],
+        inspectStackNumbered,
+      );
+
+      expect(inspection.direction).toBe("column");
+      expect(inspection.rowGap).toBe(expected("--solix-spacing-md"));
+      expect(inspection.align).toBe("stretch");
+      expect(inspection.secondBelowFirst).toBe(true);
+      expect(inspection.centredRowGap).toBe(expected("--solix-spacing-xl"));
+      expect(inspection.centredAlign).toBe("center");
+    });
+
+    test(`${label} with scripts on, a Group lays its children out in a wrapping row with the md gap, and with grow gives each an equal share, or lets one take more when preventGrowOverflow is false`, async ({
+      browser,
+      expected,
+      hydrated,
+      screen,
+    }) => {
+      await browser.setViewport({ width, height: viewportHeight });
+      const inspection = await evaluateThroughTheNumbers(
+        hydrated,
+        [
+          located(screen, { role: "button", name: "First in the group" }),
+          located(screen, { role: "button", name: "Grows" }),
+          located(screen, { role: "button", name: "Grows too" }),
+          located(screen, { role: "button", name: "Grows as well" }),
+          located(screen, {
+            role: "button",
+            name: "A label wide enough to take more than its share of the row",
+          }),
+          located(screen, { role: "button", name: "Short" }),
+        ],
+        inspectGroupNumbered,
+      );
+
+      expect(inspection.direction).toBe("row");
+      expect(inspection.wrap).toBe("wrap");
+      expect(inspection.columnGap).toBe(expected("--solix-spacing-md"));
+      expect(inspection.align).toBe("center");
+      expect(inspection.grow).toBe("true");
+      expect(
+        Math.max(...inspection.widths) - Math.min(...inspection.widths),
+        "each growing child takes the same share of the row",
+      ).toBeLessThanOrEqual(1);
+      expect(inspection.flexGrow).toBe("1");
+      expect(inspection.wideMaxWidth).toBe("none");
+      expect(inspection.wideWidth > inspection.shortWidth + 1).toBe(true);
     });
   }
 });

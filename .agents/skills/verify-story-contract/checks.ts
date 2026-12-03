@@ -293,7 +293,7 @@ export default skillChecks({
       ],
       steps: [
         {
-          run: { tool: "vitest", files: storyFiles, projects: ["stories*", "story spec"], timeoutMs: 600_000 },
+          run: { tool: "vitest", files: storyFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 600_000 },
           expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts" }] },
         },
       ],
@@ -334,7 +334,7 @@ export default skillChecks({
       edits: [{ file: "apps/storybook/src/Container.stories.tsx", replace: "export const EveryStrategy: Story = everyValueOf(meta, \"strategy\");\n\n", with: "" }],
       steps: [
         {
-          run: { tool: "vitest", files: storyFiles, projects: ["stories*", "story spec"], timeoutMs: 600_000 },
+          run: { tool: "vitest", files: storyFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 600_000 },
           expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts" }] },
         },
       ],
@@ -360,7 +360,7 @@ export default skillChecks({
       ],
       steps: [
         {
-          run: { tool: "vitest", files: storyFiles, projects: ["stories*", "story spec"], timeoutMs: 600_000 },
+          run: { tool: "vitest", files: storyFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 600_000 },
           expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts" }] },
         },
       ],
@@ -384,7 +384,7 @@ export default skillChecks({
       ],
       steps: [
         {
-          run: { tool: "vitest", files: storyFiles, projects: ["stories*", "story spec"], timeoutMs: 600_000 },
+          run: { tool: "vitest", files: storyFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 600_000 },
           expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts" }] },
         },
       ],

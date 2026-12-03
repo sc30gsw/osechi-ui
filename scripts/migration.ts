@@ -95,7 +95,47 @@ const rows: readonly MigrationRow[] = [
     status: "stays",
     note: "`web()` has no `javaScriptEnabled`",
   },
-  { source: "apps/playground/tests/color-scheme.test.ts", status: "todo", note: scriptsOff },
+  {
+    source: "apps/playground/tests/color-scheme.test.ts",
+    tests: [
+      "the server writes the page's scheme on <html> and, in <head>, one script with the page's nonce that sets the scheme before the page paints",
+    ],
+    status: "stays",
+    note: notPlaywright,
+  },
+  {
+    source: "apps/playground/tests/color-scheme.test.ts",
+    tests: [
+      "with scripts off, auto follows the system: the tokens, color-scheme and lightHidden or darkHidden",
+    ],
+    status: "stays",
+    note: "`web()` has no `javaScriptEnabled`",
+  },
+  {
+    source: "apps/playground/tests/color-scheme.test.ts",
+    tests: [
+      "hydrated with nothing stored, the provider keeps auto and writes the system's scheme; each button sets, stores, toggles and clears it",
+      "hydrated with a scheme stored, the provider reads it, and a change of the system's scheme moves auto",
+    ],
+    status: "ported",
+    e2e: "apps/playground/tests/color-scheme.e2e.ts",
+    e2eTestsPerTarget: 4,
+    note: "The hydrated provider cases port. Defect check: the provider's storage subscription removed, both suites fail",
+  },
+  {
+    source: "apps/playground/tests/color-scheme.test.ts",
+    tests: [
+      "with the client blocked, the pre-paint script alone sets the stored scheme",
+      "a scheme set, cleared, or cleared with the whole storage on another page of the same origin reaches this one through the storage event, and a change of another key does not",
+      "with a storage %s, the page still renders the default and each button still switches and clears it",
+      "with the built stylesheet alone, lightHidden and darkHidden follow the nearest data-color-scheme, the light scheme where no ancestor has one, and an element that is shown keeps the display a style prop gives it",
+      "with the built stylesheet alone, a consumer's override of a colour token on :root is reset inside a nested scheme, and reaches it once the consumer sets it on [data-color-scheme] too",
+      "the scheme on <html> is written by the pre-paint script and then once by the provider, both times the stored scheme, or with nothing stored the system's, and never the default between them",
+      "a provider given forceColorScheme and getRootElement writes the forced scheme on its own element, its controls neither change, store nor clear a scheme, and it leaves <html> to the page's provider",
+    ],
+    status: "todo",
+    note: "The remaining pre-paint, storage and stylesheet-only cases still need ports or specific stays",
+  },
   {
     source: "apps/playground/tests/console-check.test.ts",
     status: "stays",

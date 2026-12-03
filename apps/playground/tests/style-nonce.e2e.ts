@@ -3,6 +3,7 @@ import { type Browser, describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { behaviourSdkHiddenRule } from "../../../packages/core/build-pipeline.mjs";
 import { libraryStyleMark } from "../../../packages/core/src/style-prop-table.ts";
+import { policyHeader } from "#/src/middleware.ts";
 import { themedByTheProvider, themedSpacing, themeNames } from "#/src/sections/theme-setups.ts";
 import { type Expected } from "../../../scripts/expected-values.ts";
 import { type StyleOf, test } from "#/tests/support/e2e-playground.ts";
@@ -124,7 +125,7 @@ describe("style nonce", () => {
     let nonce: string | undefined;
     await browser.route(`${app.baseUrl}/`, async (route) => {
       const response = await route.fetch();
-      const header = response.headers["content-security-policy"] ?? "";
+      const header = response.headers[policyHeader.toLowerCase()] ?? "";
       nonce = /style-src[^;]*'nonce-([^']+)'/.exec(header)?.[1];
       const body = (await response.text()).replace(/<meta [^>]*\bnonce="[^"]*"[^>]*>/g, "");
       await route.fulfill({

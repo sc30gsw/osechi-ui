@@ -15,7 +15,7 @@ export default skillChecks({
       name: "Button's focus outline moves",
       why: "The visual spec must catch a change to the focus ring offset in every variant.",
       edits: [{ file: "packages/core/src/Button.tsx", replace: 'outlineOffset: "0.125rem",', with: 'outlineOffset: "0.25rem",' }],
-      steps: [{ run: { tool: "vitest", files: visualOnly }, expect: { fail: [{ file: visualOnly[0], test: "outline-offset is 2px" }] } }],
+      steps: [{ run: { tool: "vitest", files: visualOnly }, expect: { fail: [{ file: visualOnly[0], test: "Button" }] } }],
     },
     {
       name: "Button's disabled opacity becomes explicit",

@@ -140,7 +140,7 @@ export default skillChecks({
       edits: [{ file: "packages/core/spec/Button.ts", replace: 'about: "prop fullWidth",', with: 'about: "behaviour",' }],
       steps: [
         { run: { tool: "check" }, expect: { fail: [{ file: "packages/core/spec/Button.ts" }] } },
-        { run: { tool: "vitest", files: [registryFile] }, expect: { fail: [{ file: registryFile, test: "no entry promises its prop fullWidth" }] } },
+        { run: { tool: "vitest", files: [registryFile] }, expect: { fail: [{ file: registryFile, test: "every prop, part, variable and export" }] } },
       ],
     },
     {

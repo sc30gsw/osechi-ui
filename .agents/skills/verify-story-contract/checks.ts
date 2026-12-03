@@ -286,7 +286,7 @@ export default skillChecks({
       name: "every configurator change resets the story",
       why: "Editing one control must update its own arg, not reset every control.",
       edits: [{ file: "apps/storybook/configurator-story.tsx", replace: ".emit(UPDATE_STORY_ARGS, { storyId: context.id, updatedArgs: { [name]: value } })", with: ".emit(RESET_STORY_ARGS, { storyId: context.id })" }],
-      steps: [{ run: { tool: "vitest", files: [interfaceFile], timeoutMs: 600_000 }, expect: { fail: [{ file: interfaceFile, test: "one state" }] } }],
+      steps: [{ run: { tool: "vitest", files: [interfaceFile], timeoutMs: 600_000 }, expect: { fail: [{ file: interfaceFile, test: "a control changed in the configurator" }] } }],
     },
   ],
 });

@@ -56,7 +56,15 @@ export default skillChecks({
         },
         {
           run: { tool: "vitest", files: ["packages/core/tests/streaming.test.tsx"] },
-          expect: { fail: [{ file: "packages/core/tests/streaming.test.tsx", saying: "SERVER_WRITE" }] },
+          expect: {
+            fail: [
+              {
+                file: "packages/core/tests/streaming.test.tsx",
+                test: "a Grid with media queries streams its shell",
+                saying: "the Solid development diagnostics this test raised",
+              },
+            ],
+          },
         },
       ],
     },

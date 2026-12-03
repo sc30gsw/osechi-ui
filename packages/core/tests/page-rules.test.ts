@@ -60,6 +60,7 @@ function problemsOf(css: string): string[] {
 
 test.each(flagged)(
   "the page rule flags %s once: a subject that names an element type, alone or in a branch of :is() or :where(), a selector that requires no class beside more than custom properties, color-scheme and, on :root alone and not important, the page font, or a rule or at-rule nested in a style rule",
+  { tags: ["rule:library-styles-page-own"] },
   (css) => {
     expect(problemsOf(css)).toHaveLength(1);
   },

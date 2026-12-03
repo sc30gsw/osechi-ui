@@ -151,27 +151,31 @@ test("the stops inside a shadow root and an editable element are the browser's, 
   expect(seen).toEqual(["s2", "a", "editor", "s1", "editor", "a"]);
 });
 
-test("focus that a click, a script or a frame moves outside comes back: to the first stop from after the container, to the last from before it", async () => {
-  const before = button("before");
-  const region = html(`<div><button id="a">A</button><button id="b">B</button></div>`);
-  const after = button("after");
-  const frame = attached(document.createElement("iframe"));
-  frame.srcdoc = `<button id="inner">Inner</button>`;
-  await new Promise((resolve) => frame.addEventListener("load", resolve, { once: true }));
-  await trapped(region);
-  const seen: string[] = [];
+test(
+  "focus that a click, a script or a frame moves outside comes back: to the first stop from after the container, to the last from before it",
+  { tags: ["rule:what-public-primitive-runs"] },
+  async () => {
+    const before = button("before");
+    const region = html(`<div><button id="a">A</button><button id="b">B</button></div>`);
+    const after = button("after");
+    const frame = attached(document.createElement("iframe"));
+    frame.srcdoc = `<button id="inner">Inner</button>`;
+    await new Promise((resolve) => frame.addEventListener("load", resolve, { once: true }));
+    await trapped(region);
+    const seen: string[] = [];
 
-  await userEvent.click(after);
-  seen.push(focusedId());
-  document.getElementById("b")?.focus();
-  before.focus();
-  seen.push(focusedId());
-  after.focus();
-  seen.push(focusedId());
-  expect(seen).toEqual(["a", "b", "a"]);
-  frame.contentDocument?.getElementById("inner")?.focus();
-  await expect.poll(focusedId, engineWait).toBe("a");
-});
+    await userEvent.click(after);
+    seen.push(focusedId());
+    document.getElementById("b")?.focus();
+    before.focus();
+    seen.push(focusedId());
+    after.focus();
+    seen.push(focusedId());
+    expect(seen).toEqual(["a", "b", "a"]);
+    frame.contentDocument?.getElementById("inner")?.focus();
+    await expect.poll(focusedId, engineWait).toBe("a");
+  },
+);
 
 test("focus that enters the page with nothing focused before it, as when it comes back from the browser's own controls, lands on the first stop", async () => {
   const before = button("before");
@@ -519,19 +523,23 @@ async function followTheEngineOrder(
   }
 }
 
-test("for generated Tab and Shift+Tab presses among stops that are added, removed, disabled, hidden and made inert, focus stays in the trap and lands where the engine's own Tab order says, except that, in an engine listed as doing so, while focus is on the container itself and the document selection lies inside it, Shift+Tab with no tab stop before the selection may take focus out of the trap's document, from which the next Tab or Shift+Tab brings it back into the trap, and past a tab stop either key keeps focus in the trap without saying where", async (context) => {
-  await assertProperty(
-    context,
-    fc.asyncProperty(
-      fc.array(fc.constantFrom(...kinds), { minLength: 0, maxLength: 4 }),
-      fc.array(step, { minLength: 1, maxLength: 12 }),
-      fc.boolean(),
-      (initial, steps, comeBackBackwards) =>
-        followTheEngineOrder(initial, steps, comeBackBackwards),
-    ),
-    { numRuns: 25 },
-  );
-});
+test(
+  "for generated Tab and Shift+Tab presses among stops that are added, removed, disabled, hidden and made inert, focus stays in the trap and lands where the engine's own Tab order says, except that, in an engine listed as doing so, while focus is on the container itself and the document selection lies inside it, Shift+Tab with no tab stop before the selection may take focus out of the trap's document, from which the next Tab or Shift+Tab brings it back into the trap, and past a tab stop either key keeps focus in the trap without saying where",
+  { tags: ["rule:focus-trap-keeps-off"] },
+  async (context) => {
+    await assertProperty(
+      context,
+      fc.asyncProperty(
+        fc.array(fc.constantFrom(...kinds), { minLength: 0, maxLength: 4 }),
+        fc.array(step, { minLength: 1, maxLength: 12 }),
+        fc.boolean(),
+        (initial, steps, comeBackBackwards) =>
+          followTheEngineOrder(initial, steps, comeBackBackwards),
+      ),
+      { numRuns: 25 },
+    );
+  },
+);
 
 const showsAgain: Step[] = [
   { type: "toggle", at: 0, change: "disabled" },

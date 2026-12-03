@@ -108,19 +108,23 @@ test("an error a subscription throws reaches the caller, and what it registered 
   expect(reportAfterDispose()).toEqual([]);
 });
 
-test("a SecurityError, as a sandboxed frame throws, gives the loading value, and what was registered is removed", () => {
-  const target = new EventTarget();
-  const blocked: Subscription<number, undefined> = (_deliver, keep) => {
-    const onPing = () => undefined;
-    target.addEventListener(ping, onPing);
-    keep(() => target.removeEventListener(ping, onPing));
-    throw new DOMException("blocked", "SecurityError");
-  };
-  const value = mount(() => createBrowserValue(blocked, { loadingValue: 7 }));
+test(
+  "a SecurityError, as a sandboxed frame throws, gives the loading value, and what was registered is removed",
+  { tags: ["rule:browser-value-loading-server", "rule:nothing-packages-primitives"] },
+  () => {
+    const target = new EventTarget();
+    const blocked: Subscription<number, undefined> = (_deliver, keep) => {
+      const onPing = () => undefined;
+      target.addEventListener(ping, onPing);
+      keep(() => target.removeEventListener(ping, onPing));
+      throw new DOMException("blocked", "SecurityError");
+    };
+    const value = mount(() => createBrowserValue(blocked, { loadingValue: 7 }));
 
-  expect(value()).toBe(7);
-  expect(reportAfterDispose()).toEqual([]);
-});
+    expect(value()).toBe(7);
+    expect(reportAfterDispose()).toEqual([]);
+  },
+);
 
 test("a value equal by value to the one before changes nothing, and equals false reports every value", async () => {
   const target = new EventTarget();
@@ -140,31 +144,35 @@ test("a value equal by value to the one before changes nothing, and equals false
   expect([byValue.length, every.length]).toEqual([1, 3]);
 });
 
-test("onChange is called with each value the subscription delivers and the one delivered before it, and never for the loading value", async () => {
-  const target = new EventTarget();
-  const changes: [number, number | undefined][] = [];
-  const blocked: number[] = [];
-  mount(() => {
-    createBrowserValue(counter(5), {
-      loadingValue: 0,
-      config: () => target,
-      onChange: (current, previous) => changes.push([current, previous]),
+test(
+  "onChange is called with each value the subscription delivers and the one delivered before it, and never for the loading value",
+  { tags: ["rule:onchange-browser-value-called"] },
+  async () => {
+    const target = new EventTarget();
+    const changes: [number, number | undefined][] = [];
+    const blocked: number[] = [];
+    mount(() => {
+      createBrowserValue(counter(5), {
+        loadingValue: 0,
+        config: () => target,
+        onChange: (current, previous) => changes.push([current, previous]),
+      });
+      createBrowserValue<number>(
+        () => {
+          throw Object.assign(new Error("blocked"), { name: "SecurityError" });
+        },
+        { loadingValue: 0, onChange: (current) => blocked.push(current) },
+      );
     });
-    createBrowserValue<number>(
-      () => {
-        throw Object.assign(new Error("blocked"), { name: "SecurityError" });
-      },
-      { loadingValue: 0, onChange: (current) => blocked.push(current) },
-    );
-  });
 
-  await pinged(target);
-  expect(changes).toEqual([
-    [5, undefined],
-    [6, 5],
-  ]);
-  expect(blocked).toEqual([]);
-});
+    await pinged(target);
+    expect(changes).toEqual([
+      [5, undefined],
+      [6, 5],
+    ]);
+    expect(blocked).toEqual([]);
+  },
+);
 
 test("mapBrowserValue keeps its projection until the projected value changes", async () => {
   const target = new EventTarget();

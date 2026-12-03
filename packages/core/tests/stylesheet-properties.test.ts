@@ -152,7 +152,15 @@ function sourceFor(definitions: Definition[]): string {
 
 test(
   "for every generated style definition, the stylesheet orders the behaviour SDK's layer first, holds the SDK's own hidden rule there, and stays inside the library layer with prefixed classes and registered custom properties, its components, its style props, its colour-scheme rules, its container queries and then the hidden layer last, nothing important in the library's layer, and no rule that styles a page's own <html> or <body>",
-  { timeout: generatedDefinitionsTimeout },
+  {
+    tags: [
+      "rule:component-takes-style-prop",
+      "rule:library-styles-page-own",
+      "rule:library-stylesheet-first-orders",
+      "rule:stylesheet-starts-one-order",
+    ],
+    timeout: generatedDefinitionsTimeout,
+  },
   async (context) => {
     await assertProperty(
       context,

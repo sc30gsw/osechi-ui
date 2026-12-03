@@ -367,7 +367,10 @@ const firstRunsThatFailedInCi = [
 inEveryEngine((browser) => {
   test(
     "for every generated sequence of clicks and keys on a list of tabs, the selected tab, the focused tab, the panel shown and the one tab stop agree with a model of that list, and the selected tab alone carries data-active",
-    { timeout: generatedSequencesTimeout },
+    {
+      tags: ["rule:generated-check-tabs-click", "rule:tab-carries-data-active-tabs"],
+      timeout: generatedSequencesTimeout,
+    },
     async (context) => {
       const page = await browser().newPage();
 
@@ -393,7 +396,7 @@ inEveryEngine((browser) => {
 
   test(
     "for a generated list, key and place on the page, the list in view or not and the page wider than its viewport or not, the list prevents the default of the arrows along it, Home and End and leaves the arrows across it to the browser, as the tabs pattern says, and once the drive's key step returns nothing on the page scrolls, since the drive holds back the scroll of a key the page left to the browser",
-    { timeout: generatedSequencesTimeout },
+    { tags: ["rule:drive-generated-check-replay"], timeout: generatedSequencesTimeout },
     async (context) => {
       const page = await browser().newPage();
       await opened(page, url, "hydrated");
@@ -429,17 +432,21 @@ inEveryEngine((browser) => {
     });
   }
 
-  test("on a page whose client script never hydrates it, the drive fails by saying that the page did not become ready, and by default it says so before the test's own timeout", async (context) => {
-    const page = await browser().newPage();
-    await withItsClientScriptAfter(page, neverHydrates);
+  test(
+    "on a page whose client script never hydrates it, the drive fails by saying that the page did not become ready, and by default it says so before the test's own timeout",
+    { tags: ["rule:generated-check-tabs-acts", "rule:playground-test-shared-helper"] },
+    async (context) => {
+      const page = await browser().newPage();
+      await withItsClientScriptAfter(page, neverHydrates);
 
-    await expect(
-      opened(page, url, "hydrated", { timeout: waitForAPageThatNeverHydrates }),
-    ).rejects.toThrow(pageDidNotBecomeReady);
-    expect(hydrationTimeout).toBeLessThan(context.task.timeout);
+      await expect(
+        opened(page, url, "hydrated", { timeout: waitForAPageThatNeverHydrates }),
+      ).rejects.toThrow(pageDidNotBecomeReady);
+      expect(hydrationTimeout).toBeLessThan(context.task.timeout);
 
-    await page.close();
-  });
+      await page.close();
+    },
+  );
 
   test("on a page that streams the rest of its document after its client script has marked it hydrated, the drive acts only once the document has arrived, so no late chunk moves the page under a click", async () => {
     const page = await browser().newPage();
@@ -505,24 +512,28 @@ inEveryEngine((browser) => {
     await page.close();
   });
 
-  test("a disagreement on a page that renders no such list of tabs says what the page showed, well within the test's timeout", async () => {
-    const page = await browser().newPage();
-    await page.setContent(unrenderedList);
-    const [list] = namedLists;
-    if (list === undefined) throw new Error("the playground renders no list of tabs.");
-    const asked = performance.now();
+  test(
+    "a disagreement on a page that renders no such list of tabs says what the page showed, well within the test's timeout",
+    { tags: ["rule:generated-check-tabs-disagreement"] },
+    async () => {
+      const page = await browser().newPage();
+      await page.setContent(unrenderedList);
+      const [list] = namedLists;
+      if (list === undefined) throw new Error("the playground renders no list of tabs.");
+      const asked = performance.now();
 
-    const failure = await expectAgreement(atTheStartOf(list), { page, readyAt: asked }).then(
-      () => "",
-      (error: unknown) => String(error),
-    );
+      const failure = await expectAgreement(atTheStartOf(list), { page, readyAt: asked }).then(
+        () => "",
+        (error: unknown) => String(error),
+      );
 
-    expect(performance.now() - asked).toBeLessThan(failsWithin);
-    for (const shown of [list.name, "readyState", "stylesheets", "scrollY", "lists"]) {
-      expect(failure).toContain(shown);
-    }
-    await page.close();
-  });
+      expect(performance.now() - asked).toBeLessThan(failsWithin);
+      for (const shown of [list.name, "readyState", "stylesheets", "scrollY", "lists"]) {
+        expect(failure).toContain(shown);
+      }
+      await page.close();
+    },
+  );
 
   test("a click that does not reach its tab, because the page moves under the pointer, fails by saying so and not as a disagreement with the model", async () => {
     const page = await browser().newPage();

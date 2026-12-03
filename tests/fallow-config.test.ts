@@ -173,23 +173,27 @@ test(`${configFile} ignores exactly the overrides that pnpm-workspace.yaml sets 
   expect(ignored.toSorted()).toEqual(removed.toSorted());
 });
 
-test(`supportEntry in ${configFile} holds the agent kit's copy script, every file outside node_modules/ that a test project of vp run verify names in globalSetup or setupFiles, every e2e test file the tests glob of e2e.config.ts takes, and every script scriptsRunByNodeIn finds in a tracked ${hooksDirectory}* hook`, () => {
-  const settings = allProjectSettings(
-    `whether supportEntry in ${configFile} holds every test project's globalSetup and setupFiles`,
-  );
-  const projectSetups = Object.values(settings)
-    .flatMap(({ globalSetup, setupFiles }) => [...globalSetup, ...setupFiles])
-    .filter((file) => !file.split("/").includes("node_modules"));
-  const hooks = trackedFiles().filter((file) => file.startsWith(hooksDirectory));
-  const e2eTests = globSync(e2eConfig.tests, { cwd: repositoryRoot });
-  const named = new Set([...projectSetups, copyScript, ...e2eTests, ...runByTheHooks(hooks)]);
-  const support = fallowConfig.supportEntry ?? [];
+test(
+  `supportEntry in ${configFile} holds the agent kit's copy script, every file outside node_modules/ that a test project of vp run verify names in globalSetup or setupFiles, every e2e test file the tests glob of e2e.config.ts takes, and every script scriptsRunByNodeIn finds in a tracked ${hooksDirectory}* hook`,
+  { tags: ["rule:fallowrc-json-file-entry"] },
+  () => {
+    const settings = allProjectSettings(
+      `whether supportEntry in ${configFile} holds every test project's globalSetup and setupFiles`,
+    );
+    const projectSetups = Object.values(settings)
+      .flatMap(({ globalSetup, setupFiles }) => [...globalSetup, ...setupFiles])
+      .filter((file) => !file.split("/").includes("node_modules"));
+    const hooks = trackedFiles().filter((file) => file.startsWith(hooksDirectory));
+    const e2eTests = globSync(e2eConfig.tests, { cwd: repositoryRoot });
+    const named = new Set([...projectSetups, copyScript, ...e2eTests, ...runByTheHooks(hooks)]);
+    const support = fallowConfig.supportEntry ?? [];
 
-  expect(hooks.length).toBeGreaterThan(0);
-  expect(named.size).toBeGreaterThan(0);
-  expect(e2eTests.length).toBeGreaterThan(0);
-  expect([...named].filter((file) => !support.includes(file))).toEqual([]);
-});
+    expect(hooks.length).toBeGreaterThan(0);
+    expect(named.size).toBeGreaterThan(0);
+    expect(e2eTests.length).toBeGreaterThan(0);
+    expect([...named].filter((file) => !support.includes(file))).toEqual([]);
+  },
+);
 
 test(`fallow reports no tracked file that an override in vite.config.ts turning ${defaultExportRule} off lists as unused, so each file a tool loads by convention is an entry point or imported`, () => {
   const patterns = defaultExportFiles();

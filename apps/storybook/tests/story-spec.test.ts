@@ -125,23 +125,27 @@ test("every own prop of every component was received by that component, mounted 
   expect(unused).toEqual([]);
 });
 
-test("every value of every prop whose type is a closed union of literals was received by a component mounted in its story's canvas, and every value of one with behaviour played: its story's play function passed as written and failed with another value substituted for it", () => {
-  const missing = held(({ values }) => values !== undefined).flatMap((entry) => {
-    const seen = new Set(
-      receivedBy(entry, entry.prop.behaviour ? played : received).map(({ value }) => value),
-    );
-    const unseen = (entry.prop.values ?? []).filter((value: Option) => !seen.has(value));
-    return unseen.length === 0
-      ? []
-      : [
-          entry.prop.behaviour
-            ? `No story's play function failed when ${named(entry)} as ${unseen.join(", ")}, received by a component mounted in its canvas, was substituted with another value, while it passed as written. Give it as each in ${where(entry)} whose play function checks what that value does, so another value fails it.`
-            : `No indexed story mounted a component that received ${named(entry)} as ${unseen.join(", ")}. Export everyValueOf(meta, "${entry.prop.name}") from "#/every-value.tsx" in ${where(entry)}.`,
-        ];
-  });
+test(
+  "every value of every prop whose type is a closed union of literals was received by a component mounted in its story's canvas, and every value of one with behaviour played: its story's play function passed as written and failed with another value substituted for it",
+  { tags: ["rule:stories-component-specification"] },
+  () => {
+    const missing = held(({ values }) => values !== undefined).flatMap((entry) => {
+      const seen = new Set(
+        receivedBy(entry, entry.prop.behaviour ? played : received).map(({ value }) => value),
+      );
+      const unseen = (entry.prop.values ?? []).filter((value: Option) => !seen.has(value));
+      return unseen.length === 0
+        ? []
+        : [
+            entry.prop.behaviour
+              ? `No story's play function failed when ${named(entry)} as ${unseen.join(", ")}, received by a component mounted in its canvas, was substituted with another value, while it passed as written. Give it as each in ${where(entry)} whose play function checks what that value does, so another value fails it.`
+              : `No indexed story mounted a component that received ${named(entry)} as ${unseen.join(", ")}. Export everyValueOf(meta, "${entry.prop.name}") from "#/every-value.tsx" in ${where(entry)}.`,
+          ];
+    });
 
-  expect(missing).toEqual([]);
-});
+    expect(missing).toEqual([]);
+  },
+);
 
 test("every prop with behaviour, which its type tells, played: a component in its story's canvas received it, and the story's play function passed as written and failed with another value substituted for it", () => {
   const behaviour = held(({ behaviour }) => behaviour);

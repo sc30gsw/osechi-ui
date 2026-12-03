@@ -43,18 +43,22 @@ describe("a consumer with no StyleX build setup", () => {
     );
   });
 
-  test("gets its own stylesheet before the library layer in the bundle", () => {
-    const assets = join(appDirectory, "dist/client/assets");
-    const bundle = readdirSync(assets)
-      .filter((file) => file.endsWith(".css"))
-      .map((file) => readFileSync(join(assets, file), "utf8"))
-      .join("\n");
-    const consumerRule = bundle.indexOf(".danger");
-    const libraryLayer = bundle.indexOf(`@layer ${LIBRARY_CASCADE_LAYER}`);
+  test(
+    "gets its own stylesheet before the library layer in the bundle",
+    { tags: ["rule:consumer-needs-stylex-build"] },
+    () => {
+      const assets = join(appDirectory, "dist/client/assets");
+      const bundle = readdirSync(assets)
+        .filter((file) => file.endsWith(".css"))
+        .map((file) => readFileSync(join(assets, file), "utf8"))
+        .join("\n");
+      const consumerRule = bundle.indexOf(".danger");
+      const libraryLayer = bundle.indexOf(`@layer ${LIBRARY_CASCADE_LAYER}`);
 
-    expect(consumerRule).toBeGreaterThanOrEqual(0);
-    expect(libraryLayer).toBeGreaterThan(consumerRule);
-  });
+      expect(consumerRule).toBeGreaterThanOrEqual(0);
+      expect(libraryLayer).toBeGreaterThan(consumerRule);
+    },
+  );
 });
 
 inEveryEngine((browser) => {
@@ -105,24 +109,34 @@ inEveryEngine((browser) => {
       );
     });
 
-    test("a consumer's ref receives the root element of every component", async () => {
-      const received = await opened.page.evaluate(() =>
-        [...document.querySelectorAll("[data-ref]")].map((node) => ({
-          component: node.getAttribute("data-ref"),
-          classes: [...node.classList],
-        })),
-      );
+    test(
+      "a consumer's ref receives the root element of every component",
+      {
+        tags: [
+          "rule:check-covers-component-reads",
+          "rule:component-rendered-app-source",
+          "rule:exported-component-passes-consumer",
+        ],
+      },
+      async () => {
+        const received = await opened.page.evaluate(() =>
+          [...document.querySelectorAll("[data-ref]")].map((node) => ({
+            component: node.getAttribute("data-ref"),
+            classes: [...node.classList],
+          })),
+        );
 
-      for (const name of builtComponents) {
-        const rootClass = stableClass(name, rootPart);
-        expect(
-          received
-            .filter(({ component }) => component === name)
-            .map(({ classes }) => classes.includes(rootClass)),
-          `${name}: render it in the app, and give the consumer's ref the element that carries ${rootClass}, once, next to any ref of its own. apps/playground/src/sections pass ref={refOf("${name}")} to one <${name}>, which marks the node it receives with data-ref.`,
-        ).toEqual([true]);
-      }
-    });
+        for (const name of builtComponents) {
+          const rootClass = stableClass(name, rootPart);
+          expect(
+            received
+              .filter(({ component }) => component === name)
+              .map(({ classes }) => classes.includes(rootClass)),
+            `${name}: render it in the app, and give the consumer's ref the element that carries ${rootClass}, once, next to any ref of its own. apps/playground/src/sections pass ref={refOf("${name}")} to one <${name}>, which marks the node it receives with data-ref.`,
+          ).toEqual([true]);
+        }
+      },
+    );
 
     test("a consumer rethemes a subtree by a provider whose theme's primaryColor names another palette, scoped by cssVariablesSelector", async () => {
       expect(await computed(opened.page.getByTestId("themed"), "background-color")).toBe(

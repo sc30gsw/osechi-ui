@@ -1,10 +1,12 @@
 import solid from "@solidjs/vite-plugin";
 import { defineConfig, lazyPlugins } from "vite-plus";
 import type { BrowserCommand } from "vite-plus/test/node";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { storiesProject } from "#/apps/storybook/stories-project.ts";
 import { storiesServers } from "#/apps/storybook/tests/support/test-servers.ts";
 import { browserInEveryEngine } from "#/scripts/browser-instances.ts";
+import { ruleTag, rulesOf } from "#/scripts/rules-table.ts";
 import { allowedRuntimeDependencyNames } from "#/scripts/runtime-dependencies.ts";
 import { storyControls } from "#/scripts/story-controls.ts";
 import { nodeTestFiles, packagesBuiltFirst } from "#/tests/support/project-setups.ts";
@@ -495,6 +497,9 @@ export default defineConfig({
   },
   test: {
     env: { [seedVariable]: process.env[seedVariable] ?? "" },
+    tags: rulesOf(readFileSync(join(import.meta.dirname, "AGENTS.md"), "utf8")).rules.map(
+      ({ id }) => ({ name: ruleTag(id) }),
+    ),
     ...timeouts,
     projects,
   },

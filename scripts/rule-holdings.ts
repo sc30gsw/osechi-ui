@@ -33,7 +33,8 @@ const verifySkillName = /^verify-[a-z0-9-]+$/;
 const storyListInFile =
   /stor(?:y|ies)\s+((?:`[A-Z][A-Za-z0-9]*`(?:,\s*|\s+and\s+)?)+)\s+in\s+`([^`]+\.stories\.tsx)`/gi;
 const prosePrefix = "Prose, because ";
-const testRoots = new Set(["test", "it"]);
+const testRoots = new Set(["test", "it", "describe"]);
+const parameterisedTestModifiers = new Set(["each", "for", "runIf", "skipIf"]);
 const typeAssertionCallees = new Set(["expectTypeOf", "assertType"]);
 
 function backtickedIn(text: string): string[] {
@@ -201,7 +202,7 @@ function isTestCallee(expression: ts.Expression): boolean {
   }
   if (ts.isCallExpression(inner) && ts.isPropertyAccessExpression(inner.expression)) {
     const method = inner.expression.name.text;
-    return (method === "each" || method === "for") && isTestCallee(inner.expression.expression);
+    return parameterisedTestModifiers.has(method) && isTestCallee(inner.expression.expression);
   }
   if (ts.isTaggedTemplateExpression(inner) && ts.isPropertyAccessExpression(inner.tag)) {
     const method = inner.tag.name.text;

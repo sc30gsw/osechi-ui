@@ -46,19 +46,23 @@ test("disposeAll returns one function that runs every disposer in order", () => 
   expect(seen).toEqual([1, 2]);
 });
 
-test("watchEvents listens to each type in the capture phase, and its disposer removes them all", () => {
-  const target = new EventTarget();
-  const seen: string[] = [];
-  const remove = watchEvents(target, ["ping", "pong"], (event: Event) => seen.push(event.type), {
-    passive: true,
-  });
+test(
+  "watchEvents listens to each type in the capture phase, and its disposer removes them all",
+  { tags: ["rule:watchevents-delivers-exactly"] },
+  () => {
+    const target = new EventTarget();
+    const seen: string[] = [];
+    const remove = watchEvents(target, ["ping", "pong"], (event: Event) => seen.push(event.type), {
+      passive: true,
+    });
 
-  target.dispatchEvent(new Event("ping"));
-  target.dispatchEvent(new Event("pong"));
-  remove();
-  target.dispatchEvent(new Event("ping"));
-  expect(seen).toEqual(["ping", "pong"]);
-});
+    target.dispatchEvent(new Event("ping"));
+    target.dispatchEvent(new Event("pong"));
+    remove();
+    target.dispatchEvent(new Event("ping"));
+    expect(seen).toEqual(["ping", "pong"]);
+  },
+);
 
 test("handleEvent listens on any target and skips an event whose default is already prevented", () => {
   const target = new EventTarget();

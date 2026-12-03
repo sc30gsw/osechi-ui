@@ -268,20 +268,24 @@ describe.each(Object.keys(contracts) as ElementPrimitive[])("%s", (name) => {
     expect(await result.actsOn(element("first"))).toBe(false);
   });
 
-  test("the attachment moves to each element the ref receives, and right after a move no value describes the old element", async () => {
-    const { ref, actsOn, read } = mounted();
-    const first = element("first");
-    const second = element("second");
+  test(
+    "the attachment moves to each element the ref receives, and right after a move no value describes the old element",
+    { tags: ["rule:element-primitive-returns-value"] },
+    async () => {
+      const { ref, actsOn, read } = mounted();
+      const first = element("first");
+      const second = element("second");
 
-    ref(first);
-    flush();
-    const onFirst = await actsOn(first);
-    ref(second);
-    flush();
-    const afterTheMove = read?.();
-    expect([onFirst, await actsOn(first), await actsOn(second)]).toEqual([true, false, true]);
-    expect(afterTheMove).toEqual(initialOf(name));
-  });
+      ref(first);
+      flush();
+      const onFirst = await actsOn(first);
+      ref(second);
+      flush();
+      const afterTheMove = read?.();
+      expect([onFirst, await actsOn(first), await actsOn(second)]).toEqual([true, false, true]);
+      expect(afterTheMove).toEqual(initialOf(name));
+    },
+  );
 
   test.runIf(contract.alreadyOn)(
     "a ref put on an element already in the state it reports reads it at once",
@@ -349,19 +353,23 @@ describe.each(Object.keys(contracts) as ElementPrimitive[])("%s", (name) => {
     expect(await actsOn(first)).toBe(true);
   });
 
-  test("a child that stops the propagation of every event type the primitive listens to changes nothing it reads", async () => {
-    const first = element("first");
-    const { result, listened } = await attachmentsDuring(() => {
-      const contracted = mounted();
-      contracted.ref(first);
-      flush();
-      return contracted;
-    });
-    const child = first.querySelector("button");
-    for (const type of new Set(listened)) {
-      child?.addEventListener(type, (event) => event.stopPropagation());
-    }
+  test(
+    "a child that stops the propagation of every event type the primitive listens to changes nothing it reads",
+    { tags: ["rule:element-primitive-mapped-type"] },
+    async () => {
+      const first = element("first");
+      const { result, listened } = await attachmentsDuring(() => {
+        const contracted = mounted();
+        contracted.ref(first);
+        flush();
+        return contracted;
+      });
+      const child = first.querySelector("button");
+      for (const type of new Set(listened)) {
+        child?.addEventListener(type, (event) => event.stopPropagation());
+      }
 
-    expect(await result.actsOn(first)).toBe(true);
-  });
+      expect(await result.actsOn(first)).toBe(true);
+    },
+  );
 });

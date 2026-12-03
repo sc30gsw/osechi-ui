@@ -363,52 +363,56 @@ test("a config probe that exits non-zero or answers invalid or non-object JSON f
   }
 });
 
-test("PackageManagerMismatch stops without asking the query or next candidate, tailors its advice to whether PATH or the local vp answered, separates command and directory, and distinguishes missing from non-pnpm packageManager", () => {
-  const directory = temporaryDirectory();
-  const pathVp = writeVpShim(directory, "vp", { version: release, pnpm: "10.28.0" });
-  const pathSeam = seamIn(directory, pathVp);
-  const pathError = thrownBy(() => ask(pathSeam));
+test(
+  "PackageManagerMismatch stops without asking the query or next candidate, tailors its advice to whether PATH or the local vp answered, separates command and directory, and distinguishes missing from non-pnpm packageManager",
+  { tags: ["rule:script-test-asks-package"] },
+  () => {
+    const directory = temporaryDirectory();
+    const pathVp = writeVpShim(directory, "vp", { version: release, pnpm: "10.28.0" });
+    const pathSeam = seamIn(directory, pathVp);
+    const pathError = thrownBy(() => ask(pathSeam));
 
-  expect(pathError).toBeInstanceOf(PackageManagerMismatch);
-  expect(pathError).toMatchObject({
-    command: `${pathVp} ${configQuery}`,
-    directory,
-    found: "10.28.0",
-    pinned: pinnedPnpm,
-  });
-  expect((pathError as Error).message).toBe(
-    `${pathVp} ${configQuery} in ${directory} was answered by pnpm 10.28.0, but packageManager is pnpm@${pinnedPnpm}. Give ${directory} the repository's packageManager (pnpm@${pinnedPnpm}), or install the global vp at the repository's vite-plus release so vp switches to it.`,
-  );
-  expect(callsOf(pathVp)).toEqual(["--version", configQuery]);
-  expect(callsOf(scriptOf(pathSeam))).toEqual([]);
+    expect(pathError).toBeInstanceOf(PackageManagerMismatch);
+    expect(pathError).toMatchObject({
+      command: `${pathVp} ${configQuery}`,
+      directory,
+      found: "10.28.0",
+      pinned: pinnedPnpm,
+    });
+    expect((pathError as Error).message).toBe(
+      `${pathVp} ${configQuery} in ${directory} was answered by pnpm 10.28.0, but packageManager is pnpm@${pinnedPnpm}. Give ${directory} the repository's packageManager (pnpm@${pinnedPnpm}), or install the global vp at the repository's vite-plus release so vp switches to it.`,
+    );
+    expect(callsOf(pathVp)).toEqual(["--version", configQuery]);
+    expect(callsOf(scriptOf(pathSeam))).toEqual([]);
 
-  const localDir = temporaryDirectory();
-  const localSeam = seamIn(localDir, join(localDir, "missing-vp"));
-  const localError = thrownBy(() => ask({ ...localSeam, packageManager: "pnpm@12.99.0" }));
-  expect(localError).toBeInstanceOf(PackageManagerMismatch);
-  expect((localError as Error).message).toBe(
-    `${process.execPath} ${scriptOf(localSeam)} ${configQuery} in ${localDir} was answered by pnpm ${pinnedPnpm}, but packageManager is pnpm@12.99.0. Install the global vp at the repository's vite-plus release, and give ${localDir} the repository's packageManager (pnpm@12.99.0); the repository's own vp does not switch pnpm by packageManager.`,
-  );
+    const localDir = temporaryDirectory();
+    const localSeam = seamIn(localDir, join(localDir, "missing-vp"));
+    const localError = thrownBy(() => ask({ ...localSeam, packageManager: "pnpm@12.99.0" }));
+    expect(localError).toBeInstanceOf(PackageManagerMismatch);
+    expect((localError as Error).message).toBe(
+      `${process.execPath} ${scriptOf(localSeam)} ${configQuery} in ${localDir} was answered by pnpm ${pinnedPnpm}, but packageManager is pnpm@12.99.0. Install the global vp at the repository's vite-plus release, and give ${localDir} the repository's packageManager (pnpm@12.99.0); the repository's own vp does not switch pnpm by packageManager.`,
+    );
 
-  const missingPm = thrownBy(() =>
-    ask({ ...seamIn(directory, pathVp), packageManager: undefined }),
-  );
-  expect((missingPm as Error).message).toContain(
-    "the repository's package.json names no packageManager",
-  );
+    const missingPm = thrownBy(() =>
+      ask({ ...seamIn(directory, pathVp), packageManager: undefined }),
+    );
+    expect((missingPm as Error).message).toContain(
+      "the repository's package.json names no packageManager",
+    );
 
-  const yarnPm = thrownBy(() =>
-    ask({ ...seamIn(directory, pathVp), packageManager: "yarn@4.0.0" }),
-  );
-  expect((yarnPm as Error).message).toContain(
-    'the repository\'s package.json sets packageManager to "yarn@4.0.0", not pnpm@<version>',
-  );
+    const yarnPm = thrownBy(() =>
+      ask({ ...seamIn(directory, pathVp), packageManager: "yarn@4.0.0" }),
+    );
+    expect((yarnPm as Error).message).toContain(
+      'the repository\'s package.json sets packageManager to "yarn@4.0.0", not pnpm@<version>',
+    );
 
-  const barePnpm = thrownBy(() => ask({ ...seamIn(directory, pathVp), packageManager: "pnpm" }));
-  expect((barePnpm as Error).message).toContain(
-    'the repository\'s package.json sets packageManager to "pnpm", not pnpm@<version>',
-  );
-});
+    const barePnpm = thrownBy(() => ask({ ...seamIn(directory, pathVp), packageManager: "pnpm" }));
+    expect((barePnpm as Error).message).toContain(
+      'the repository\'s package.json sets packageManager to "pnpm", not pnpm@<version>',
+    );
+  },
+);
 
 test("the bare-name PATH reason, EACCES, and a broken shebang interpreter are distinguished without silently falling back", () => {
   const directory = temporaryDirectory();

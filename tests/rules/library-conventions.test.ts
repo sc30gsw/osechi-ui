@@ -762,81 +762,91 @@ function fallbacksIn(program: Program, source: ts.SourceFile, isProp: (node: ts.
   });
 }
 
-test("a component's defaults have one source: each withDefaults call of the library takes a Defaults that defaultsOf made, whose type gives one literal for each prop, and merges it into the first parameter of a component's implementation or of a library function such an implementation passes its own first parameter to; each default is a prop of that component, and a variable that holds a Defaults is read only as the first argument of withDefaults, so the controls read every default from the type at those calls", () => {
-  const { program, elementFile } = openLibraryProgram();
-  try {
-    const sources = librarySourcesOf().flatMap((file) => program.sourceFile(file) ?? []);
-    const where = (node: ts.Node) => `${relativePath(fileOf(node))}:${lineOf(node)}`;
-    const calls = sources.flatMap((source) =>
-      descendants(source).filter(
-        (node): node is ts.CallExpression =>
-          ts.isCallExpression(node) && isWithDefaults(program, node),
-      ),
-    );
-    const given = componentsIn(program, elementFile).flatMap(({ name, declarations, props }) => {
-      const own = new Set(props.flatMap((prop) => prop.declarations));
-      return declarations.flatMap((declaration) =>
-        ts.isFunctionDeclaration(declaration)
-          ? defaultsGivenIn(program, declaration).map((defaults) => ({ name, own, ...defaults }))
-          : [],
-      );
-    });
-    const merged = new Set(given.map(({ call }) => call));
-    const unread = calls
-      .filter((call) => !merged.has(call))
-      .map(
-        (call) =>
-          `${where(call)}: this withDefaults call does not merge into the first parameter of a component's implementation, or of a library function that one passes its own first parameter to, so the controls show none of its defaults.`,
-      );
-    const wrong = given.flatMap(({ name, own, call, values, problems }) => [
-      ...problems.map((problem) => `${where(call)}: ${name}: ${problem}`),
-      ...[...values.keys()]
-        .filter((declaration) => !own.has(declaration))
-        .map(
-          (declaration) =>
-            `${where(call)}: ${name}: it gives a default to ${where(declaration)}, which is not one of its props, so the controls cannot show it.`,
+test(
+  "a component's defaults have one source: each withDefaults call of the library takes a Defaults that defaultsOf made, whose type gives one literal for each prop, and merges it into the first parameter of a component's implementation or of a library function such an implementation passes its own first parameter to; each default is a prop of that component, and a variable that holds a Defaults is read only as the first argument of withDefaults, so the controls read every default from the type at those calls",
+  {
+    tags: [
+      "rule:component-defaults-props-defaultsof",
+      "rule:component-one-shape-function",
+      "rule:component-variables-sit-beside",
+    ],
+  },
+  () => {
+    const { program, elementFile } = openLibraryProgram();
+    try {
+      const sources = librarySourcesOf().flatMap((file) => program.sourceFile(file) ?? []);
+      const where = (node: ts.Node) => `${relativePath(fileOf(node))}:${lineOf(node)}`;
+      const calls = sources.flatMap((source) =>
+        descendants(source).filter(
+          (node): node is ts.CallExpression =>
+            ts.isCallExpression(node) && isWithDefaults(program, node),
         ),
-    ]);
-    const identifiers = sources.flatMap((source) =>
-      descendants(source).filter(
-        (node): node is ts.Identifier => ts.isIdentifier(node) && !isInTypePosition(node),
-      ),
-    );
-    const holding = nodesHoldingDefaults(program, identifiers);
-    const isDeclaredHere = (node: ts.Identifier) =>
-      (ts.isVariableDeclaration(node.parent) ||
-        ts.isParameterDeclaration(node.parent) ||
-        ts.isTypeAliasDeclaration(node.parent)) &&
-      node.parent.name === node;
-    const isInWithDefaults = (node: ts.Identifier) => {
-      const fn = findAncestor(node, ts.isFunctionDeclaration);
-      return (
-        fn !== undefined &&
-        fileOf(fn) === sharedPropTypes &&
-        calls.some((call) => calledDeclaration(program, call) === fn)
       );
-    };
-    const isMerged = (node: ts.Identifier) =>
-      ts.isCallExpression(node.parent) &&
-      node.parent.arguments[0] === node &&
-      isWithDefaults(program, node.parent);
-    const readElsewhere = holding
-      .filter((node) => !isDeclaredHere(node) && !isMerged(node) && !isInWithDefaults(node))
-      .map((node) =>
-        ts.isImportSpecifier(node.parent) ||
-        ts.isExportSpecifier(node.parent) ||
-        ts.isImportClause(node.parent)
-          ? `${where(node)}: ${node.text} is a Defaults ${ts.isExportSpecifier(node.parent) ? "exported" : "imported"} here. A component's defaults are declared in its own module, by defaultsOf of its own props type, and merged there, so the controls and a reader find them beside the component; declare them there instead of sharing them across modules.`
-          : `${where(node)}: ${node.text} holds a Defaults and is read here, not as the first argument of withDefaults, so whatever it gives the component is a default the controls cannot see. Read the defaults from the props withDefaults returns.`,
+      const given = componentsIn(program, elementFile).flatMap(({ name, declarations, props }) => {
+        const own = new Set(props.flatMap((prop) => prop.declarations));
+        return declarations.flatMap((declaration) =>
+          ts.isFunctionDeclaration(declaration)
+            ? defaultsGivenIn(program, declaration).map((defaults) => ({ name, own, ...defaults }))
+            : [],
+        );
+      });
+      const merged = new Set(given.map(({ call }) => call));
+      const unread = calls
+        .filter((call) => !merged.has(call))
+        .map(
+          (call) =>
+            `${where(call)}: this withDefaults call does not merge into the first parameter of a component's implementation, or of a library function that one passes its own first parameter to, so the controls show none of its defaults.`,
+        );
+      const wrong = given.flatMap(({ name, own, call, values, problems }) => [
+        ...problems.map((problem) => `${where(call)}: ${name}: ${problem}`),
+        ...[...values.keys()]
+          .filter((declaration) => !own.has(declaration))
+          .map(
+            (declaration) =>
+              `${where(call)}: ${name}: it gives a default to ${where(declaration)}, which is not one of its props, so the controls cannot show it.`,
+          ),
+      ]);
+      const identifiers = sources.flatMap((source) =>
+        descendants(source).filter(
+          (node): node is ts.Identifier => ts.isIdentifier(node) && !isInTypePosition(node),
+        ),
       );
+      const holding = nodesHoldingDefaults(program, identifiers);
+      const isDeclaredHere = (node: ts.Identifier) =>
+        (ts.isVariableDeclaration(node.parent) ||
+          ts.isParameterDeclaration(node.parent) ||
+          ts.isTypeAliasDeclaration(node.parent)) &&
+        node.parent.name === node;
+      const isInWithDefaults = (node: ts.Identifier) => {
+        const fn = findAncestor(node, ts.isFunctionDeclaration);
+        return (
+          fn !== undefined &&
+          fileOf(fn) === sharedPropTypes &&
+          calls.some((call) => calledDeclaration(program, call) === fn)
+        );
+      };
+      const isMerged = (node: ts.Identifier) =>
+        ts.isCallExpression(node.parent) &&
+        node.parent.arguments[0] === node &&
+        isWithDefaults(program, node.parent);
+      const readElsewhere = holding
+        .filter((node) => !isDeclaredHere(node) && !isMerged(node) && !isInWithDefaults(node))
+        .map((node) =>
+          ts.isImportSpecifier(node.parent) ||
+          ts.isExportSpecifier(node.parent) ||
+          ts.isImportClause(node.parent)
+            ? `${where(node)}: ${node.text} is a Defaults ${ts.isExportSpecifier(node.parent) ? "exported" : "imported"} here. A component's defaults are declared in its own module, by defaultsOf of its own props type, and merged there, so the controls and a reader find them beside the component; declare them there instead of sharing them across modules.`
+            : `${where(node)}: ${node.text} holds a Defaults and is read here, not as the first argument of withDefaults, so whatever it gives the component is a default the controls cannot see. Read the defaults from the props withDefaults returns.`,
+        );
 
-    expect(calls.length).toBeGreaterThan(0);
-    expect(holding.length).toBeGreaterThan(0);
-    expect([...unread, ...wrong, ...readElsewhere]).toEqual([]);
-  } finally {
-    program.dispose();
-  }
-});
+      expect(calls.length).toBeGreaterThan(0);
+      expect(holding.length).toBeGreaterThan(0);
+      expect([...unread, ...wrong, ...readElsewhere]).toEqual([]);
+    } finally {
+      program.dispose();
+    }
+  },
+);
 
 test("no component falls back to a literal for a prop, with ??, ||, ??=, ||=, a conditional on whether it is given or one that spells || or a destructuring default, since the controls read a default only from withDefaults", () => {
   const { program, elementFile } = openLibraryProgram();

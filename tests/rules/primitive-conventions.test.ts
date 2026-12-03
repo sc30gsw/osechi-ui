@@ -39,13 +39,29 @@ afterAll(() => {
   for (const { library } of checked) library.dispose();
 });
 
-test("these rules skip only a library of a kind libraryKinds gives no rule, the components kind, which the component contract checks instead", () => {
-  expect(libraryKindNames.filter((kind) => rulesOfKind(kind).length === 0)).toEqual(["components"]);
-  expect(libraryKinds.components.rules).toBe("none");
-  expect(
-    libraryPackages.filter(({ kind }) => rulesOfKind(kind).length === 0).map(({ kind }) => kind),
-  ).toEqual(["components"]);
-});
+test(
+  "these rules skip only a library of a kind libraryKinds gives no rule, the components kind, which the component contract checks instead",
+  {
+    tags: [
+      "rule:browservalue-carries-required",
+      "rule:internal-listener-ts-refers",
+      "rule:movefocus-internal-focus-ts",
+      "rule:nothing-packages-form-src",
+      "rule:nothing-packages-primitives",
+      "rule:package-packages-library-registeredl",
+      "rule:source-primitives-package-refers-2",
+    ],
+  },
+  () => {
+    expect(libraryKindNames.filter((kind) => rulesOfKind(kind).length === 0)).toEqual([
+      "components",
+    ]);
+    expect(libraryKinds.components.rules).toBe("none");
+    expect(
+      libraryPackages.filter(({ kind }) => rulesOfKind(kind).length === 0).map(({ kind }) => kind),
+    ).toEqual(["components"]);
+  },
+);
 
 test.each(checked)(
   "$name, a library of the $kind kind, has public modules to check",
@@ -341,17 +357,21 @@ const forbiddenFindings: Record<PrimitiveRuleName, string[]> = {
   serverRenderTest: [forbiddenAt("tests/server-render.test.ts")],
 };
 
-test("each rule passes a fixture that holds only what it allows", () => {
-  const fixture = loadLibrary(join(fixtureDirectory, "allowed"), fixtureRegistration);
-  const findings = Object.fromEntries(
-    Object.entries(primitiveRules).map(([name, { rule }]) => [name, rule(fixture)]),
-  );
-  fixture.dispose();
+test(
+  "each rule passes a fixture that holds only what it allows",
+  { tags: ["rule:internal-dom-observer-ts-constructs", "rule:public-primitive-returns-refsetter"] },
+  () => {
+    const fixture = loadLibrary(join(fixtureDirectory, "allowed"), fixtureRegistration);
+    const findings = Object.fromEntries(
+      Object.entries(primitiveRules).map(([name, { rule }]) => [name, rule(fixture)]),
+    );
+    fixture.dispose();
 
-  expect(findings).toEqual(
-    Object.fromEntries(Object.keys(primitiveRules).map((name) => [name, []])),
-  );
-});
+    expect(findings).toEqual(
+      Object.fromEntries(Object.keys(primitiveRules).map((name) => [name, []])),
+    );
+  },
+);
 
 function caughtErrorsWith(errorBoundaries: readonly Required<Home>[]): string[] {
   const fixture = loadLibrary(join(fixtureDirectory, "forbidden"), {
@@ -363,27 +383,41 @@ function caughtErrorsWith(errorBoundaries: readonly Required<Home>[]): string[] 
   return locationsOf(found);
 }
 
-test("the layout-reads rule stops at a function an exemption names, so no read in it or in what it calls is flagged, and flags an exemption whose function reads no layout as a primitive goes live", () => {
-  const fixture = loadLibrary(join(fixtureDirectory, "forbidden"), fixtureRegistration);
-  const found = layoutReadsRuleWith([
-    { file: "create-respelled.ts", fn: "shown", reason: "reads only at the moment of use" },
-    { file: "create-respelled.ts", fn: "handlerFor", reason: "reads only at the moment of use" },
-  ]).rule(fixture);
-  fixture.dispose();
+test(
+  "the layout-reads rule stops at a function an exemption names, so no read in it or in what it calls is flagged, and flags an exemption whose function reads no layout as a primitive goes live",
+  {
+    tags: [
+      "rule:function-typed-statecommandbody",
+      "rule:primitive-writes-style-class",
+      "rule:public-primitive-calls-helper",
+      "rule:public-primitive-reaches-movefocus",
+      "rule:rule-forbids-dom-member",
+      "rule:rule-tests-support-primitive-rules",
+      "rule:what-public-primitive-runs",
+    ],
+  },
+  () => {
+    const fixture = loadLibrary(join(fixtureDirectory, "forbidden"), fixtureRegistration);
+    const found = layoutReadsRuleWith([
+      { file: "create-respelled.ts", fn: "shown", reason: "reads only at the moment of use" },
+      { file: "create-respelled.ts", fn: "handlerFor", reason: "reads only at the moment of use" },
+    ]).rule(fixture);
+    fixture.dispose();
 
-  expect(locationsOf(found).sort()).toEqual(
-    [
-      ...forbiddenFindings.layoutReads.filter(
-        (location) =>
-          location !== forbiddenAt("src/create-respelled.ts", "return element.checkVisibility()"),
-      ),
-      "create-respelled.ts",
-    ].sort(),
-  );
-  expect(found.find((finding) => finding.startsWith("create-respelled.ts: "))).toBe(
-    "create-respelled.ts: handlerFor reads no layout as a primitive goes live, so drop its entry from layoutReadExemptions.",
-  );
-});
+    expect(locationsOf(found).sort()).toEqual(
+      [
+        ...forbiddenFindings.layoutReads.filter(
+          (location) =>
+            location !== forbiddenAt("src/create-respelled.ts", "return element.checkVisibility()"),
+        ),
+        "create-respelled.ts",
+      ].sort(),
+    );
+    expect(found.find((finding) => finding.startsWith("create-respelled.ts: "))).toBe(
+      "create-respelled.ts: handlerFor reads no layout as a primitive goes live, so drop its entry from layoutReadExemptions.",
+    );
+  },
+);
 
 test("the caught errors rule passes an error boundary that catches, and flags one that is missing or holds no catch", () => {
   const catching = { file: "create-misbehaving.ts", fn: "createMisbehaving" };
@@ -398,37 +432,58 @@ test("the caught errors rule passes an error boundary that catches, and flags on
   ).toEqual([forbiddenAt("src/create-gone.ts"), forbiddenAt("src/create-sized.ts")]);
 });
 
-test("the rules of the logic kind read a logic fixture with Node's types, so a global Node declares too is no browser-only read", () => {
-  const asLogic = loadLibrary(join(fixtureDirectory, "logic"), logicRegistration);
-  const findings = Object.fromEntries(
-    rulesOfKind("logic").map((name) => [name, primitiveRules[name].rule(asLogic)]),
-  );
-  asLogic.dispose();
-  const asPrimitives = loadLibrary(join(fixtureDirectory, "logic"), fixtureRegistration);
-  const withoutNodeTypes = primitiveRules.browserGlobalReads.rule(asPrimitives);
-  asPrimitives.dispose();
+test(
+  "the rules of the logic kind read a logic fixture with Node's types, so a global Node declares too is no browser-only read",
+  {
+    tags: [
+      "rule:barrel-primitives-package-logic",
+      "rule:body-module-level-function",
+      "rule:browser-only-global-one-declared",
+      "rule:function-primitives-package",
+      "rule:module-primitives-package-logic",
+      "rule:public-module-primitives-package",
+      "rule:public-primitive-reaches-branded",
+      "rule:source-primitives-package-logic",
+      "rule:source-primitives-package-logic-2",
+      "rule:source-primitives-package-refers",
+    ],
+  },
+  () => {
+    const asLogic = loadLibrary(join(fixtureDirectory, "logic"), logicRegistration);
+    const findings = Object.fromEntries(
+      rulesOfKind("logic").map((name) => [name, primitiveRules[name].rule(asLogic)]),
+    );
+    asLogic.dispose();
+    const asPrimitives = loadLibrary(join(fixtureDirectory, "logic"), fixtureRegistration);
+    const withoutNodeTypes = primitiveRules.browserGlobalReads.rule(asPrimitives);
+    asPrimitives.dispose();
 
-  expect(findings).toEqual(Object.fromEntries(rulesOfKind("logic").map((name) => [name, []])));
-  expect(locationsOf(withoutNodeTypes)).toEqual([
-    located("logic", "src/get-abort-signal.ts", "new AbortController()"),
-  ]);
-});
+    expect(findings).toEqual(Object.fromEntries(rulesOfKind("logic").map((name) => [name, []])));
+    expect(locationsOf(withoutNodeTypes)).toEqual([
+      located("logic", "src/get-abort-signal.ts", "new AbortController()"),
+    ]);
+  },
+);
 
-test("each rule flags every line of a fixture that breaks it, and nothing else", () => {
-  const fixture = loadLibrary(join(fixtureDirectory, "forbidden"), fixtureRegistration);
-  const findings = Object.fromEntries(
-    Object.entries(primitiveRules).map(([name, { rule }]) => [
-      name,
-      locationsOf(rule(fixture)).sort(),
-    ]),
-  );
-  fixture.dispose();
-  const expected = Object.fromEntries(
-    Object.entries(forbiddenFindings).map(([name, locations]) => [name, [...locations].sort()]),
-  );
+test(
+  "each rule flags every line of a fixture that breaks it, and nothing else",
+  { tags: ["rule:request-decides-value-staged", "rule:rule-tests-support-primitive-rules-2"] },
+  () => {
+    const fixture = loadLibrary(join(fixtureDirectory, "forbidden"), fixtureRegistration);
+    const findings = Object.fromEntries(
+      Object.entries(primitiveRules).map(([name, { rule }]) => [
+        name,
+        locationsOf(rule(fixture)).sort(),
+      ]),
+    );
+    fixture.dispose();
+    const expected = Object.fromEntries(
+      Object.entries(forbiddenFindings).map(([name, locations]) => [name, [...locations].sort()]),
+    );
 
-  expect(findings).toEqual(expected);
-});
+    expect(findings).toEqual(expected);
+  },
+);
 
 function preBundledInConfig(): string[] {
   const path = join(repositoryRoot, viteConfig);
@@ -468,14 +523,25 @@ function bareImportsReachedFrom(entries: readonly string[]): string[] {
   return [...bare].sort();
 }
 
-test(`${preBundledName} in ${viteConfig} names every package the browser tests import that Vitest and the Solid plugin do not serve themselves, and nothing else`, () => {
-  const entries = globSync(browserTests, { cwd: repositoryRoot }).map((file) =>
-    join(repositoryRoot, file),
-  );
-  const imported = bareImportsReachedFrom(entries).filter(
-    (specifier) => !servedByVitestOrTheSolidPlugin.includes(specifier),
-  );
+test(
+  `${preBundledName} in ${viteConfig} names every package the browser tests import that Vitest and the Solid plugin do not serve themselves, and nothing else`,
+  {
+    tags: [
+      "rule:browser-project-pre-bundles",
+      "rule:internal-browser-value-ts-refers",
+      "rule:primitive-browser-test-tests",
+      "rule:primitives-browser-test-writes",
+    ],
+  },
+  () => {
+    const entries = globSync(browserTests, { cwd: repositoryRoot }).map((file) =>
+      join(repositoryRoot, file),
+    );
+    const imported = bareImportsReachedFrom(entries).filter(
+      (specifier) => !servedByVitestOrTheSolidPlugin.includes(specifier),
+    );
 
-  expect(entries.length).toBeGreaterThan(0);
-  expect([...preBundledInConfig()].sort()).toEqual(imported);
-});
+    expect(entries.length).toBeGreaterThan(0);
+    expect([...preBundledInConfig()].sort()).toEqual(imported);
+  },
+);

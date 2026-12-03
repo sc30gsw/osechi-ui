@@ -13,6 +13,7 @@ const withCommands = names.filter(
 
 test.each(withStateCommands)(
   "%s: a state command called after the owner is created and before its effects run changes the value",
+  { tags: ["rule:state-command-runs-whenever"] },
   (name) => {
     const created = createRoot((dispose) => ({ started: startCase(name, primitives), dispose }));
     try {

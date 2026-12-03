@@ -124,17 +124,21 @@ test("the workspace has packages to check", () => {
   expect(packages.length).toBeGreaterThan(1);
 });
 
-test("no package installs a tool that Vite+ already provides", () => {
-  const violations = packages.flatMap(({ path, manifest }) =>
-    installedDependencies(manifest)
-      .filter(([name]) => name in vitePlusCommandFor)
-      .map(
-        ([name]) => `${path}: remove "${name}" and run \`${vitePlusCommandFor[name]}\` instead.`,
-      ),
-  );
+test(
+  "no package installs a tool that Vite+ already provides",
+  { tags: ["rule:use-vite-development-builds"] },
+  () => {
+    const violations = packages.flatMap(({ path, manifest }) =>
+      installedDependencies(manifest)
+        .filter(([name]) => name in vitePlusCommandFor)
+        .map(
+          ([name]) => `${path}: remove "${name}" and run \`${vitePlusCommandFor[name]}\` instead.`,
+        ),
+    );
 
-  expect(violations).toEqual([]);
-});
+    expect(violations).toEqual([]);
+  },
+);
 
 test("no script calls Vite or a replaced tool directly", () => {
   const directCall = new RegExp(
@@ -152,18 +156,22 @@ test("no script calls Vite or a replaced tool directly", () => {
   expect(violations).toEqual([]);
 });
 
-test("every dependency version comes from the catalog or the workspace", () => {
-  const violations = packages.flatMap(({ path, manifest }) =>
-    installedDependencies(manifest)
-      .filter(([, version]) => version !== catalogReference && !version.startsWith("workspace:"))
-      .map(
-        ([name, version]) =>
-          `${path}: "${name}" is pinned to "${version}". Add it to the catalog in pnpm-workspace.yaml and write "catalog:" here.`,
-      ),
-  );
+test(
+  "every dependency version comes from the catalog or the workspace",
+  { tags: ["rule:dependency-version-written"] },
+  () => {
+    const violations = packages.flatMap(({ path, manifest }) =>
+      installedDependencies(manifest)
+        .filter(([, version]) => version !== catalogReference && !version.startsWith("workspace:"))
+        .map(
+          ([name, version]) =>
+            `${path}: "${name}" is pinned to "${version}". Add it to the catalog in pnpm-workspace.yaml and write "catalog:" here.`,
+        ),
+    );
 
-  expect(violations).toEqual([]);
-});
+    expect(violations).toEqual([]);
+  },
+);
 
 type ProjectSettings = { extends?: string; compilerOptions?: Record<string, unknown> };
 
@@ -180,35 +188,41 @@ function optionsTheSharedSettingsOwn(where: string, options: object): string[] {
     );
 }
 
-test(`every package with TypeScript sources has a tsconfig.json, and every tsconfig*.json but ${sharedSettingsFile} extends it and sets no option it sets`, () => {
-  const withoutProject = packages
-    .filter(
-      ({ directory }) =>
-        globSync("src/**/*.{ts,tsx}", { cwd: directory }).length > 0 &&
-        !existsSync(join(directory, "tsconfig.json")),
-    )
-    .map(
-      ({ path }) =>
-        `${path}: add a tsconfig.json that extends ${sharedSettingsFile} at the repository root.`,
-    );
-  const projects = globSync("**/tsconfig*.json", {
-    cwd: repositoryRoot,
-    exclude: outsideGeneratedOrInstalled,
-  }).filter((path) => path !== sharedSettingsFile);
-  const violations = projects.flatMap((path) => {
-    const project = JSON.parse(readFileSync(join(repositoryRoot, path), "utf8")) as ProjectSettings;
-    return [
-      ...(project.extends?.endsWith(sharedSettingsFile)
-        ? []
-        : [`${path} must extend ${sharedSettingsFile} at the repository root.`]),
-      ...optionsTheSharedSettingsOwn(path, project.compilerOptions ?? {}),
-    ];
-  });
+test(
+  `every package with TypeScript sources has a tsconfig.json, and every tsconfig*.json but ${sharedSettingsFile} extends it and sets no option it sets`,
+  { tags: ["rule:package-typescript-sources"] },
+  () => {
+    const withoutProject = packages
+      .filter(
+        ({ directory }) =>
+          globSync("src/**/*.{ts,tsx}", { cwd: directory }).length > 0 &&
+          !existsSync(join(directory, "tsconfig.json")),
+      )
+      .map(
+        ({ path }) =>
+          `${path}: add a tsconfig.json that extends ${sharedSettingsFile} at the repository root.`,
+      );
+    const projects = globSync("**/tsconfig*.json", {
+      cwd: repositoryRoot,
+      exclude: outsideGeneratedOrInstalled,
+    }).filter((path) => path !== sharedSettingsFile);
+    const violations = projects.flatMap((path) => {
+      const project = JSON.parse(
+        readFileSync(join(repositoryRoot, path), "utf8"),
+      ) as ProjectSettings;
+      return [
+        ...(project.extends?.endsWith(sharedSettingsFile)
+          ? []
+          : [`${path} must extend ${sharedSettingsFile} at the repository root.`]),
+        ...optionsTheSharedSettingsOwn(path, project.compilerOptions ?? {}),
+      ];
+    });
 
-  expect(sharedOptions.length).toBeGreaterThan(0);
-  expect(projects.length).toBeGreaterThan(packages.length / 2);
-  expect([...withoutProject, ...violations]).toEqual([]);
-});
+    expect(sharedOptions.length).toBeGreaterThan(0);
+    expect(projects.length).toBeGreaterThan(packages.length / 2);
+    expect([...withoutProject, ...violations]).toEqual([]);
+  },
+);
 
 function hasProperty(name: string): (property: ts.ObjectLiteralElementLike) => boolean {
   return (property) => staticPropertyName(property) === name;
@@ -305,59 +319,63 @@ function runtimeDependencyProblems(
   ];
 }
 
-test(`a library has no runtime dependency, in any list that installs with it, but a package from outside the repository that ${runtimeDependencyList} allows with a reason, pinned to one exact version, naming an existing file as its seam`, () => {
-  const library = { path: "packages/a/package.json", manifest: { name: "a" } };
-  const withB = (list: Partial<Manifest>) => ({ ...library, manifest: { name: "a", ...list } });
-  const dependsOnB = withB({ dependencies: { b: "catalog:" } });
-  const entry = {
-    library: "a",
-    dependency: "b",
-    seam: "packages/a/src/b.ts",
-    reason: "A decision.",
-  };
-  const own = { path: "packages/b/package.json", manifest: { name: "b" } };
-  const present = (file: string) => file === entry.seam;
-  const problems = (
-    libraries: Parameters<typeof runtimeDependencyProblems>[0],
-    allowed: AllowedRuntimeDependency[],
-    catalog: Record<string, string>,
-  ) => runtimeDependencyProblems(libraries, allowed, catalog, present);
-  const unlisted = expect.stringContaining('has the runtime dependency "b"');
+test(
+  `a library has no runtime dependency, in any list that installs with it, but a package from outside the repository that ${runtimeDependencyList} allows with a reason, pinned to one exact version, naming an existing file as its seam`,
+  { tags: ["rule:library-runtime-dependency"] },
+  () => {
+    const library = { path: "packages/a/package.json", manifest: { name: "a" } };
+    const withB = (list: Partial<Manifest>) => ({ ...library, manifest: { name: "a", ...list } });
+    const dependsOnB = withB({ dependencies: { b: "catalog:" } });
+    const entry = {
+      library: "a",
+      dependency: "b",
+      seam: "packages/a/src/b.ts",
+      reason: "A decision.",
+    };
+    const own = { path: "packages/b/package.json", manifest: { name: "b" } };
+    const present = (file: string) => file === entry.seam;
+    const problems = (
+      libraries: Parameters<typeof runtimeDependencyProblems>[0],
+      allowed: AllowedRuntimeDependency[],
+      catalog: Record<string, string>,
+    ) => runtimeDependencyProblems(libraries, allowed, catalog, present);
+    const unlisted = expect.stringContaining('has the runtime dependency "b"');
 
-  expect(
-    runtimeDependencyProblems(
-      libraryPackages,
-      allowedRuntimeDependencies(),
-      pnpmSettings().catalog,
-      (file) => existsSync(join(repositoryRoot, file)),
-    ),
-  ).toEqual([]);
-  expect(problems([dependsOnB], [entry], { b: "1.0.0-beta.1" })).toEqual([]);
-  expect(problems([dependsOnB], [], {})).toEqual([unlisted]);
-  expect(problems([withB({ optionalDependencies: { b: "catalog:" } })], [], {})).toEqual([
-    unlisted,
-  ]);
-  expect(problems([withB({ bundledDependencies: ["b"] })], [], {})).toEqual([unlisted]);
-  expect(problems([withB({ bundleDependencies: ["b"] })], [], {})).toEqual([unlisted]);
-  expect(problems([dependsOnB], [{ ...entry, reason: " " }], { b: "1.0.0" })).toEqual([
-    expect.stringContaining('give "b" of "a" a reason'),
-  ]);
-  expect(problems([library], [entry], { b: "1.0.0" })).toEqual([
-    expect.stringContaining('remove "b" of "a"'),
-  ]);
-  expect(problems([dependsOnB], [entry], { b: "^1.0.0" })).toEqual([
-    expect.stringContaining('pin "b" to one exact version'),
-  ]);
-  expect(
-    problems([dependsOnB], [{ ...entry, seam: "packages/a/src/gone.ts" }], { b: "1.0.0" }),
-  ).toEqual([expect.stringContaining('name the seam of "b" in "a"')]);
-  expect(problems([withB({ dependencies: { b: "workspace:*" } }), own], [], {})).toEqual([
-    unlisted,
-  ]);
-  expect(problems([withB({ dependencies: { b: "workspace:*" } }), own], [entry], {})).toEqual([
-    expect.stringContaining("It is a library of this repository"),
-  ]);
-});
+    expect(
+      runtimeDependencyProblems(
+        libraryPackages,
+        allowedRuntimeDependencies(),
+        pnpmSettings().catalog,
+        (file) => existsSync(join(repositoryRoot, file)),
+      ),
+    ).toEqual([]);
+    expect(problems([dependsOnB], [entry], { b: "1.0.0-beta.1" })).toEqual([]);
+    expect(problems([dependsOnB], [], {})).toEqual([unlisted]);
+    expect(problems([withB({ optionalDependencies: { b: "catalog:" } })], [], {})).toEqual([
+      unlisted,
+    ]);
+    expect(problems([withB({ bundledDependencies: ["b"] })], [], {})).toEqual([unlisted]);
+    expect(problems([withB({ bundleDependencies: ["b"] })], [], {})).toEqual([unlisted]);
+    expect(problems([dependsOnB], [{ ...entry, reason: " " }], { b: "1.0.0" })).toEqual([
+      expect.stringContaining('give "b" of "a" a reason'),
+    ]);
+    expect(problems([library], [entry], { b: "1.0.0" })).toEqual([
+      expect.stringContaining('remove "b" of "a"'),
+    ]);
+    expect(problems([dependsOnB], [entry], { b: "^1.0.0" })).toEqual([
+      expect.stringContaining('pin "b" to one exact version'),
+    ]);
+    expect(
+      problems([dependsOnB], [{ ...entry, seam: "packages/a/src/gone.ts" }], { b: "1.0.0" }),
+    ).toEqual([expect.stringContaining('name the seam of "b" in "a"')]);
+    expect(problems([withB({ dependencies: { b: "workspace:*" } }), own], [], {})).toEqual([
+      unlisted,
+    ]);
+    expect(problems([withB({ dependencies: { b: "workspace:*" } }), own], [entry], {})).toEqual([
+      expect.stringContaining("It is a library of this repository"),
+    ]);
+  },
+);
 
 function lineOf(source: ts.SourceFile, position: number): number {
   return source.getLineAndCharacterOfPosition(position).line + 1;
@@ -432,20 +450,24 @@ function tsMembersNamedIn(source: ts.SourceFile): string[] {
   });
 }
 
-test(`${typeScriptApiList} lists no member of ts that no file names`, () => {
-  const listed = typeScriptApiNames();
-  const sources = parseAll(scriptFiles.map((file) => join(repositoryRoot, file)));
-  const named = new Set(sources.flatMap(tsMembersNamedIn));
-  const unused = listed
-    .filter((name) => !named.has(name))
-    .map(
-      (name) =>
-        `${typeScriptApiList}: no file names ts.${name}; remove it from the list, so the list stays what a TypeScript upgrade has to keep working.`,
-    );
+test(
+  `${typeScriptApiList} lists no member of ts that no file names`,
+  { tags: ["rule:scripts-syntax-imports-typescript"] },
+  () => {
+    const listed = typeScriptApiNames();
+    const sources = parseAll(scriptFiles.map((file) => join(repositoryRoot, file)));
+    const named = new Set(sources.flatMap(tsMembersNamedIn));
+    const unused = listed
+      .filter((name) => !named.has(name))
+      .map(
+        (name) =>
+          `${typeScriptApiList}: no file names ts.${name}; remove it from the list, so the list stays what a TypeScript upgrade has to keep working.`,
+      );
 
-  expect(listed.length).toBeGreaterThan(10);
-  expect(unused).toEqual([]);
-});
+    expect(listed.length).toBeGreaterThan(10);
+    expect(unused).toEqual([]);
+  },
+);
 
 test("parse gives a file's text as this process first read it, and does not see the file rewritten afterwards", () => {
   const directory = mkdtempSync(join(tmpdir(), "syntax-"));
@@ -582,57 +604,67 @@ function installAdvice(
   return `Override it in ${workspaceFile} with "${catalogReference}", so a package that brings it in cannot hold a different release.`;
 }
 
-test("every package on the Solid 2 channel is pinned to a stable Solid 2 release that the ranges of the other Solid packages accept, and installed only at it", () => {
-  const settings = pnpmSettings();
-  const { catalog } = settings;
-  const installed = installedVersions(solidPackages);
-  const violations = [
-    ...solidPackages
-      .filter((name) => !isStableOnMajor(semver.valid(catalog[name]) ?? "0.0.0", solidMajor))
-      .map(
-        (name) =>
-          `${workspaceFile}: pin ${name} to a stable Solid ${solidMajor} release, not ${catalog[name] ?? "nothing"}. Run node scripts/solid-2-canary.ts, which takes each Solid package's own newest.`,
+test(
+  "every package on the Solid 2 channel is pinned to a stable Solid 2 release that the ranges of the other Solid packages accept, and installed only at it",
+  { tags: ["rule:package-solid-channel-scripts", "rule:scripts-tests-take-what"] },
+  () => {
+    const settings = pnpmSettings();
+    const { catalog } = settings;
+    const installed = installedVersions(solidPackages);
+    const violations = [
+      ...solidPackages
+        .filter((name) => !isStableOnMajor(semver.valid(catalog[name]) ?? "0.0.0", solidMajor))
+        .map(
+          (name) =>
+            `${workspaceFile}: pin ${name} to a stable Solid ${solidMajor} release, not ${catalog[name] ?? "nothing"}. Run node scripts/solid-2-canary.ts, which takes each Solid package's own newest.`,
+        ),
+      ...installed.flatMap(({ name, version, path }) =>
+        path === undefined
+          ? [
+              `${name}@${version}: the package manager gives no path for it, so its ranges cannot be read.`,
+            ]
+          : solidRanges(JSON.parse(readFileSync(join(path, packageManifest), "utf8")))
+              .filter(([other, range]) => !semver.satisfies(catalog[other] ?? "", range))
+              .map(
+                ([other, range]) =>
+                  `${name}@${version} asks for ${other} ${range}, and ${workspaceFile} pins ${other} to ${catalog[other] ?? "nothing"}. Run node scripts/solid-2-canary.ts, which steps a package back while its own range refuses the release another Solid package takes.`,
+              ),
       ),
-    ...installed.flatMap(({ name, version, path }) =>
-      path === undefined
-        ? [
-            `${name}@${version}: the package manager gives no path for it, so its ranges cannot be read.`,
-          ]
-        : solidRanges(JSON.parse(readFileSync(join(path, packageManifest), "utf8")))
-            .filter(([other, range]) => !semver.satisfies(catalog[other] ?? "", range))
-            .map(
-              ([other, range]) =>
-                `${name}@${version} asks for ${other} ${range}, and ${workspaceFile} pins ${other} to ${catalog[other] ?? "nothing"}. Run node scripts/solid-2-canary.ts, which steps a package back while its own range refuses the release another Solid package takes.`,
-            ),
-    ),
-    ...solidPackages
-      .filter((name) => !installed.some((each) => each.name === name))
-      .map((name) => `${name} is not installed, so nothing tells which release it is.`),
-    ...installed
-      .filter(({ name, version }) => version !== catalog[name])
-      .map(
-        ({ name, version }) =>
-          `${name} is installed at ${version}, not ${catalog[name] ?? "a version"}, which the catalog in ${workspaceFile} pins. ${installAdvice(name, settings, installed)}`,
-      ),
-  ];
+      ...solidPackages
+        .filter((name) => !installed.some((each) => each.name === name))
+        .map((name) => `${name} is not installed, so nothing tells which release it is.`),
+      ...installed
+        .filter(({ name, version }) => version !== catalog[name])
+        .map(
+          ({ name, version }) =>
+            `${name} is installed at ${version}, not ${catalog[name] ?? "a version"}, which the catalog in ${workspaceFile} pins. ${installAdvice(name, settings, installed)}`,
+        ),
+    ];
 
-  expect(violations).toEqual([]);
-});
+    expect(violations).toEqual([]);
+  },
+);
 
-test("the catalog pins vite to the Vite+ core that the pinned vite-plus depends on", () => {
-  const { catalog } = pnpmSettings();
-  const manifestPath = findPackageJSON("vite-plus", join(repositoryRoot, packageManifest)) ?? "";
-  const vitePlus = JSON.parse(readFileSync(manifestPath, "utf8")) as Manifest & { version: string };
-  const core = vitePlus.dependencies?.vite;
+test(
+  "the catalog pins vite to the Vite+ core that the pinned vite-plus depends on",
+  { tags: ["rule:catalog-pins-vite-core", "rule:react-react-dom-installed-dependenci"] },
+  () => {
+    const { catalog } = pnpmSettings();
+    const manifestPath = findPackageJSON("vite-plus", join(repositoryRoot, packageManifest)) ?? "";
+    const vitePlus = JSON.parse(readFileSync(manifestPath, "utf8")) as Manifest & {
+      version: string;
+    };
+    const core = vitePlus.dependencies?.vite;
 
-  expect(vitePlus.version, "run `vp install`, so vite-plus is at the catalog's release").toBe(
-    catalog["vite-plus"],
-  );
-  expect(
-    catalog.vite,
-    `${workspaceFile}: pin vite to ${core}, the core vite-plus ${vitePlus.version} depends on. The vite@* override gives every package the catalog's vite, so another core would run under this vite-plus with no warning.`,
-  ).toBe(core);
-});
+    expect(vitePlus.version, "run `vp install`, so vite-plus is at the catalog's release").toBe(
+      catalog["vite-plus"],
+    );
+    expect(
+      catalog.vite,
+      `${workspaceFile}: pin vite to ${core}, the core vite-plus ${vitePlus.version} depends on. The vite@* override gives every package the catalog's vite, so another core would run under this vite-plus with no warning.`,
+    ).toBe(core);
+  },
+);
 
 function prereleasesNamedBy(range: string): string[] {
   return new semver.Range(range).set
@@ -646,55 +678,63 @@ function prereleasesNamedBy(range: string): string[] {
     .map(({ value }) => value);
 }
 
-test("every peer range of a library package accepts the version the catalog pins, and where the catalog pins a stable release, names no prerelease and accepts nothing below the pinned major", () => {
-  const { catalog } = pnpmSettings();
-  const violations = libraryPackages.flatMap(({ path, manifest }) =>
-    Object.entries(manifest.peerDependencies ?? {}).flatMap(([name, range]) => {
-      if (libraryNames.includes(name)) return [];
-      const pinned = catalog[name];
-      if (pinned === undefined)
-        return [`${workspaceFile}: add "${name}" to the catalog, which ${path} names as a peer.`];
-      if (!semver.satisfies(pinned, range, { includePrerelease: true })) {
+test(
+  "every peer range of a library package accepts the version the catalog pins, and where the catalog pins a stable release, names no prerelease and accepts nothing below the pinned major",
+  { tags: ["rule:library-peer-range-accepts"] },
+  () => {
+    const { catalog } = pnpmSettings();
+    const violations = libraryPackages.flatMap(({ path, manifest }) =>
+      Object.entries(manifest.peerDependencies ?? {}).flatMap(([name, range]) => {
+        if (libraryNames.includes(name)) return [];
+        const pinned = catalog[name];
+        if (pinned === undefined)
+          return [`${workspaceFile}: add "${name}" to the catalog, which ${path} names as a peer.`];
+        if (!semver.satisfies(pinned, range, { includePrerelease: true })) {
+          return [
+            `${path}: widen the peer range "${range}" of "${name}" so it accepts ${pinned}, the version the catalog in ${workspaceFile} pins.`,
+          ];
+        }
+        if (semver.prerelease(pinned) !== null) return [];
+        const lowest = semver.minVersion(range)?.version ?? "";
         return [
-          `${path}: widen the peer range "${range}" of "${name}" so it accepts ${pinned}, the version the catalog in ${workspaceFile} pins.`,
+          ...prereleasesNamedBy(range).map(
+            (comparator) =>
+              `${path}: the peer range "${range}" of "${name}" names the prerelease ${comparator}; the catalog pins ${pinned}, a stable release, so name stable releases only.`,
+          ),
+          ...(semver.major(lowest) === semver.major(pinned)
+            ? []
+            : [
+                `${path}: the lowest version the peer range "${range}" of "${name}" accepts, ${lowest}, is not on major ${semver.major(pinned)} of ${pinned}, which the catalog pins.`,
+              ]),
         ];
-      }
-      if (semver.prerelease(pinned) !== null) return [];
-      const lowest = semver.minVersion(range)?.version ?? "";
-      return [
-        ...prereleasesNamedBy(range).map(
-          (comparator) =>
-            `${path}: the peer range "${range}" of "${name}" names the prerelease ${comparator}; the catalog pins ${pinned}, a stable release, so name stable releases only.`,
-        ),
-        ...(semver.major(lowest) === semver.major(pinned)
-          ? []
-          : [
-              `${path}: the lowest version the peer range "${range}" of "${name}" accepts, ${lowest}, is not on major ${semver.major(pinned)} of ${pinned}, which the catalog pins.`,
-            ]),
-      ];
-    }),
-  );
-
-  expect(violations).toEqual([]);
-});
-
-test("the project is MIT-licensed in its licence text, its root manifest and every library package", () => {
-  const licenceText = readFileSync(join(repositoryRoot, "LICENSE"), "utf8");
-  const violations = libraryPackages
-    .filter(({ manifest }) => manifest.license !== projectLicence)
-    .map(
-      ({ path, manifest }) =>
-        `${path}: set "license" to "${projectLicence}", not "${manifest.license}".`,
+      }),
     );
 
-  expect(rootManifest().license, `package.json: set "license" to "${projectLicence}"`).toBe(
-    projectLicence,
-  );
-  expect(licenceText.split("\n")[0], `LICENSE: start with "${projectLicence} License"`).toBe(
-    `${projectLicence} License`,
-  );
-  expect(violations).toEqual([]);
-});
+    expect(violations).toEqual([]);
+  },
+);
+
+test(
+  "the project is MIT-licensed in its licence text, its root manifest and every library package",
+  { tags: ["rule:project-mit-licensed-library"] },
+  () => {
+    const licenceText = readFileSync(join(repositoryRoot, "LICENSE"), "utf8");
+    const violations = libraryPackages
+      .filter(({ manifest }) => manifest.license !== projectLicence)
+      .map(
+        ({ path, manifest }) =>
+          `${path}: set "license" to "${projectLicence}", not "${manifest.license}".`,
+      );
+
+    expect(rootManifest().license, `package.json: set "license" to "${projectLicence}"`).toBe(
+      projectLicence,
+    );
+    expect(licenceText.split("\n")[0], `LICENSE: start with "${projectLicence} License"`).toBe(
+      `${projectLicence} License`,
+    );
+    expect(violations).toEqual([]);
+  },
+);
 
 test("in every workflow, each node-version-file is package.json, no line names node-version, and node-version-file lines are at least as many as runs-on lines", () => {
   const readFromHome = `Set \`node-version-file: ${nodeVersionHome}\`, so CI runs the Node that engines.node in ${nodeVersionHome} names (${nodeRange}).`;
@@ -726,30 +766,34 @@ test("in every workflow, each node-version-file is package.json, no line names n
   expect(violations).toEqual([]);
 });
 
-test("no .node-version, .nvmrc or .tool-versions file, devEngines.runtime or engines.node outside package.json exists, and @types/node shares the lowest major of engines.node", () => {
-  const typesRange = pnpmSettings().catalog["@types/node"] ?? "";
-  const writtenAgain = [
-    ...globSync(nodeVersionFilesThatCompete, {
-      cwd: repositoryRoot,
-      exclude: outsideGeneratedOrInstalled,
-    }),
-    ...packages.flatMap(({ path, manifest }) => [
-      ...(manifest.devEngines?.runtime === undefined ? [] : [`${path} devEngines.runtime`]),
-      ...(manifest.engines?.node === undefined || path === nodeVersionHome
-        ? []
-        : [`${path} engines.node`]),
-    ]),
-  ];
+test(
+  "no .node-version, .nvmrc or .tool-versions file, devEngines.runtime or engines.node outside package.json exists, and @types/node shares the lowest major of engines.node",
+  { tags: ["rule:root-package-json-sets"] },
+  () => {
+    const typesRange = pnpmSettings().catalog["@types/node"] ?? "";
+    const writtenAgain = [
+      ...globSync(nodeVersionFilesThatCompete, {
+        cwd: repositoryRoot,
+        exclude: outsideGeneratedOrInstalled,
+      }),
+      ...packages.flatMap(({ path, manifest }) => [
+        ...(manifest.devEngines?.runtime === undefined ? [] : [`${path} devEngines.runtime`]),
+        ...(manifest.engines?.node === undefined || path === nodeVersionHome
+          ? []
+          : [`${path} engines.node`]),
+      ]),
+    ];
 
-  expect(
-    writtenAgain,
-    `Remove these. The Node version lives only in engines.node in ${nodeVersionHome}, which Vite+, pnpm and CI all read.`,
-  ).toEqual([]);
-  expect(
-    lowestMajorOf(typesRange),
-    `${workspaceFile}: set "@types/node" (now ${typesRange}) to Node ${nodeMajor}, the major that engines.node in ${nodeVersionHome} names (${nodeRange}).`,
-  ).toBe(nodeMajor);
-});
+    expect(
+      writtenAgain,
+      `Remove these. The Node version lives only in engines.node in ${nodeVersionHome}, which Vite+, pnpm and CI all read.`,
+    ).toEqual([]);
+    expect(
+      lowestMajorOf(typesRange),
+      `${workspaceFile}: set "@types/node" (now ${typesRange}) to Node ${nodeMajor}, the major that engines.node in ${nodeVersionHome} names (${nodeRange}).`,
+    ).toBe(nodeMajor);
+  },
+);
 
 function workspacePackagesReaching(dependents: readonly Dependent[]): string[] {
   return dependents.flatMap((dependent) =>

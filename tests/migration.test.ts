@@ -56,36 +56,45 @@ const fixtureRows: MigrationRow[] = [
   { source: "apps/b/tests/b.test.ts", status: "todo", note: "" },
 ];
 
-test("the migration ledger fails a test file with no row, a split file with a row that names no tests, a row for a file that is gone, a status outside the list, a ported test still in its source, an e2e file that does not exist, and an e2e count that is not what e2e list gives", () => {
-  expect(migrationProblems(fixtureRows, fixtureFacts)).toEqual([]);
-  const problemsWith = (rows: MigrationRow[]) => migrationProblems(rows, fixtureFacts);
+test(
+  "the migration ledger fails a test file with no row, a split file with a row that names no tests, a row for a file that is gone, a status outside the list, a ported test still in its source, an e2e file that does not exist, and an e2e count that is not what e2e list gives",
+  { tags: ["rule:migration-md-generated-ledger"] },
+  () => {
+    expect(migrationProblems(fixtureRows, fixtureFacts)).toEqual([]);
+    const problemsWith = (rows: MigrationRow[]) => migrationProblems(rows, fixtureFacts);
 
-  expect(problemsWith(fixtureRows.slice(0, 2))).toEqual([
-    "MIGRATION.md: apps/b/tests/b.test.ts has no row. Add one to scripts/migration.ts.",
-  ]);
-  expect(problemsWith([...fixtureRows.slice(1), { ...ported, tests: undefined }])).toContainEqual(
-    expect.stringContaining("has several rows, and one of them names no tests"),
-  );
-  expect(
-    problemsWith([...fixtureRows, { source: "apps/c/tests/c.test.ts", status: "todo", note: "" }]),
-  ).toContainEqual(expect.stringContaining("names a test file that does not exist"));
-  expect(
-    problemsWith([
-      ...fixtureRows.slice(0, 2),
-      { source: "apps/b/tests/b.test.ts", status: JSON.parse('"done"'), note: "" },
-    ]),
-  ).toContainEqual(expect.stringContaining("has a status that is not one of ported, stays, todo"));
-  expect(problemsWith([{ ...ported, tests: ["moved"] }, ...fixtureRows.slice(1)])).toContainEqual(
-    expect.stringContaining('still finds "moved" in the source'),
-  );
-  expect(
-    problemsWith([{ ...ported, e2e: "apps/a/tests/missing.e2e.ts" }, ...fixtureRows.slice(1)]),
-  ).toContainEqual(expect.stringContaining("names no e2e file that exists"));
-  expect(problemsWith([{ ...ported, e2eTestsPerTarget: 3 }, ...fixtureRows.slice(1)])).toEqual([
-    "MIGRATION.md: the ported row of apps/a/tests/a.test.ts says 3 e2e tests on each target, but e2e list gives 2 on chromium.",
-    "MIGRATION.md: the ported row of apps/a/tests/a.test.ts says 3 e2e tests on each target, but e2e list gives 2 on webkit.",
-  ]);
-});
+    expect(problemsWith(fixtureRows.slice(0, 2))).toEqual([
+      "MIGRATION.md: apps/b/tests/b.test.ts has no row. Add one to scripts/migration.ts.",
+    ]);
+    expect(problemsWith([...fixtureRows.slice(1), { ...ported, tests: undefined }])).toContainEqual(
+      expect.stringContaining("has several rows, and one of them names no tests"),
+    );
+    expect(
+      problemsWith([
+        ...fixtureRows,
+        { source: "apps/c/tests/c.test.ts", status: "todo", note: "" },
+      ]),
+    ).toContainEqual(expect.stringContaining("names a test file that does not exist"));
+    expect(
+      problemsWith([
+        ...fixtureRows.slice(0, 2),
+        { source: "apps/b/tests/b.test.ts", status: JSON.parse('"done"'), note: "" },
+      ]),
+    ).toContainEqual(
+      expect.stringContaining("has a status that is not one of ported, stays, todo"),
+    );
+    expect(problemsWith([{ ...ported, tests: ["moved"] }, ...fixtureRows.slice(1)])).toContainEqual(
+      expect.stringContaining('still finds "moved" in the source'),
+    );
+    expect(
+      problemsWith([{ ...ported, e2e: "apps/a/tests/missing.e2e.ts" }, ...fixtureRows.slice(1)]),
+    ).toContainEqual(expect.stringContaining("names no e2e file that exists"));
+    expect(problemsWith([{ ...ported, e2eTestsPerTarget: 3 }, ...fixtureRows.slice(1)])).toEqual([
+      "MIGRATION.md: the ported row of apps/a/tests/a.test.ts says 3 e2e tests on each target, but e2e list gives 2 on chromium.",
+      "MIGRATION.md: the ported row of apps/a/tests/a.test.ts says 3 e2e tests on each target, but e2e list gives 2 on webkit.",
+    ]);
+  },
+);
 
 test("the migration ledger holds every source test file, each ported test only in e2e, and the e2e count on each target that e2e list gives", () => {
   const counted = e2eTestsOfEachFile();

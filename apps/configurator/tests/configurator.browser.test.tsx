@@ -663,64 +663,68 @@ test("in a narrow 220px container, the Props panel shrinks without clipping its 
   expect(preStyle.overflowX).toBe("auto");
 });
 
-test("FreeField stays mounted across palette/step prefixes, decimal/negative typing, and clearing to empty, and color default/custom labels select their radios", async () => {
-  const host = mount("Button");
-  const within = page.elementLocator(host);
-  const colorGroup = within.getByRole("group", { name: "color", exact: true });
-  const customLabel = [...colorGroup.element().querySelectorAll("label")].find(
-    (label) => label.textContent === customChoice,
-  );
-  expect(customLabel).toBeDefined();
-  await userEvent.click(customLabel as HTMLElement);
-  flush();
-  const colorField = within.getByRole("textbox", { name: `color ${customSuffix}`, exact: true });
-  (colorField.element() as HTMLInputElement).focus();
-  await userEvent.keyboard("darkred");
-  flush();
-  expect((colorField.element() as HTMLInputElement).value).toBe("darkred");
-  expect(code(host)).toContain('color="darkred"');
+test(
+  "FreeField stays mounted across palette/step prefixes, decimal/negative typing, and clearing to empty, and color default/custom labels select their radios",
+  { tags: ["rule:component-library-exports-configurat"] },
+  async () => {
+    const host = mount("Button");
+    const within = page.elementLocator(host);
+    const colorGroup = within.getByRole("group", { name: "color", exact: true });
+    const customLabel = [...colorGroup.element().querySelectorAll("label")].find(
+      (label) => label.textContent === customChoice,
+    );
+    expect(customLabel).toBeDefined();
+    await userEvent.click(customLabel as HTMLElement);
+    flush();
+    const colorField = within.getByRole("textbox", { name: `color ${customSuffix}`, exact: true });
+    (colorField.element() as HTMLInputElement).focus();
+    await userEvent.keyboard("darkred");
+    flush();
+    expect((colorField.element() as HTMLInputElement).value).toBe("darkred");
+    expect(code(host)).toContain('color="darkred"');
 
-  (colorField.element() as HTMLInputElement).select();
-  await userEvent.keyboard("{Backspace}");
-  flush();
-  expect(
-    within.getByRole("textbox", { name: `color ${customSuffix}`, exact: true }).elements(),
-  ).toHaveLength(1);
-  await userEvent.keyboard("#00aa00");
-  flush();
-  expect(code(host)).toContain('color="#00aa00"');
+    (colorField.element() as HTMLInputElement).select();
+    await userEvent.keyboard("{Backspace}");
+    flush();
+    expect(
+      within.getByRole("textbox", { name: `color ${customSuffix}`, exact: true }).elements(),
+    ).toHaveLength(1);
+    await userEvent.keyboard("#00aa00");
+    flush();
+    expect(code(host)).toContain('color="#00aa00"');
 
-  const defaultLabel = [...colorGroup.element().querySelectorAll("label")].find(
-    (label) => label.textContent === "default",
-  );
-  expect(defaultLabel).toBeDefined();
-  await userEvent.click(defaultLabel as HTMLElement);
-  flush();
-  expect(code(host)).not.toContain("color=");
+    const defaultLabel = [...colorGroup.element().querySelectorAll("label")].find(
+      (label) => label.textContent === "default",
+    );
+    expect(defaultLabel).toBeDefined();
+    await userEvent.click(defaultLabel as HTMLElement);
+    flush();
+    expect(code(host)).not.toContain("color=");
 
-  const size = within.getByRole("slider", { name: "size", exact: true });
-  (size.element() as HTMLElement).focus();
-  await userEvent.keyboard("{End}");
-  flush();
-  const sizeField = within.getByRole("textbox", { name: `size ${customSuffix}`, exact: true });
-  (sizeField.element() as HTMLInputElement).focus();
-  await userEvent.keyboard("small");
-  flush();
-  expect((sizeField.element() as HTMLInputElement).value).toBe("small");
-  expect(code(host)).toContain('size="small"');
+    const size = within.getByRole("slider", { name: "size", exact: true });
+    (size.element() as HTMLElement).focus();
+    await userEvent.keyboard("{End}");
+    flush();
+    const sizeField = within.getByRole("textbox", { name: `size ${customSuffix}`, exact: true });
+    (sizeField.element() as HTMLInputElement).focus();
+    await userEvent.keyboard("small");
+    flush();
+    expect((sizeField.element() as HTMLInputElement).value).toBe("small");
+    expect(code(host)).toContain('size="small"');
 
-  (sizeField.element() as HTMLInputElement).select();
-  await userEvent.keyboard("{Backspace}1.05rem");
-  flush();
-  expect((sizeField.element() as HTMLInputElement).value).toBe("1.05rem");
-  expect(code(host)).toContain('size="1.05rem"');
+    (sizeField.element() as HTMLInputElement).select();
+    await userEvent.keyboard("{Backspace}1.05rem");
+    flush();
+    expect((sizeField.element() as HTMLInputElement).value).toBe("1.05rem");
+    expect(code(host)).toContain('size="1.05rem"');
 
-  (sizeField.element() as HTMLInputElement).select();
-  await userEvent.keyboard("{Backspace}-0.5rem");
-  flush();
-  expect((sizeField.element() as HTMLInputElement).value).toBe("-0.5rem");
-  expect(code(host)).toContain('size="-0.5rem"');
-});
+    (sizeField.element() as HTMLInputElement).select();
+    await userEvent.keyboard("{Backspace}-0.5rem");
+    flush();
+    expect((sizeField.element() as HTMLInputElement).value).toBe("-0.5rem");
+    expect(code(host)).toContain('size="-0.5rem"');
+  },
+);
 
 test("a number field stays empty when cleared after editing, accepts negative and decimal input, ignores non-numeric input, and restores its default on Reset", async () => {
   const host = mount("Grid");

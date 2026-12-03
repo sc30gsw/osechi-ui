@@ -70,28 +70,32 @@ function emptyOrBlankTests(source: ts.SourceFile, file: string): string[] {
     );
 }
 
-test("no component tests a value for being empty or blank itself, so a fix for an empty value lands in the shared layer, for every component", () => {
-  const pastMistakes = parseText(
-    [
-      "function hasMinColWidth(props: { minColWidth?: string | null }): boolean {",
-      '  return props.minColWidth !== undefined && props.minColWidth !== null && props.minColWidth !== "";',
-      "}",
-      "const nonce = (given: string) => given.trim();",
-      'const on = (props: { disabled?: boolean | "" }) => props.disabled === "";',
-      "const none = (given: string) => given === ``;",
-      "const unset = (given: string) => 0 == given.length;",
-      'const kept = (given: string) => given.length === 1 || given === "a" || given.length > 1;',
-      "const falsy = (given: string) => !given.length;",
-      "const short = (given: string) => given.length < 1 || 1 > given.length;",
-      'const which = (given: string) => { switch (given) { case "": return 0; default: return 1; } };',
-    ].join("\n"),
-    ".tsx",
-  );
+test(
+  "no component tests a value for being empty or blank itself, so a fix for an empty value lands in the shared layer, for every component",
+  { tags: ["rule:component-tests-value-being"] },
+  () => {
+    const pastMistakes = parseText(
+      [
+        "function hasMinColWidth(props: { minColWidth?: string | null }): boolean {",
+        '  return props.minColWidth !== undefined && props.minColWidth !== null && props.minColWidth !== "";',
+        "}",
+        "const nonce = (given: string) => given.trim();",
+        'const on = (props: { disabled?: boolean | "" }) => props.disabled === "";',
+        "const none = (given: string) => given === ``;",
+        "const unset = (given: string) => 0 == given.length;",
+        'const kept = (given: string) => given.length === 1 || given === "a" || given.length > 1;',
+        "const falsy = (given: string) => !given.length;",
+        "const short = (given: string) => given.length < 1 || 1 > given.length;",
+        'const which = (given: string) => { switch (given) { case "": return 0; default: return 1; } };',
+      ].join("\n"),
+      ".tsx",
+    );
 
-  expect(
-    emptyOrBlankTests(pastMistakes, "SimpleGrid.tsx").map((problem) => problem.split(":")[1]),
-  ).toEqual(["2", "4", "5", "6", "7", "9", "10", "10", "11"]);
-  expect(
-    components.flatMap(({ file, source }) => emptyOrBlankTests(source, relativePath(file))),
-  ).toEqual([]);
-});
+    expect(
+      emptyOrBlankTests(pastMistakes, "SimpleGrid.tsx").map((problem) => problem.split(":")[1]),
+    ).toEqual(["2", "4", "5", "6", "7", "9", "10", "10", "11"]);
+    expect(
+      components.flatMap(({ file, source }) => emptyOrBlankTests(source, relativePath(file))),
+    ).toEqual([]);
+  },
+);

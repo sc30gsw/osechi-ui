@@ -87,25 +87,31 @@ function typeVerdicts(): Map<string, boolean> {
   }
 }
 
-test("SolixColor takes every value the run-time parser takes, and refuses every value it refuses but where the type cannot look, which the README names", () => {
-  const verdicts = typeVerdicts();
+test(
+  "SolixColor takes every value the run-time parser takes, and refuses every value it refuses but where the type cannot look, which the README names",
+  { tags: ["rule:solixcolor-takes-value-parsecolor"] },
+  () => {
+    const verdicts = typeVerdicts();
 
-  expect(verdicts.size).toBe(candidates.length);
-  const disagreements = candidates.flatMap((written) => {
-    const byType = verdicts.get(written);
-    const atRunTime = parseColor(written) !== undefined;
-    if (byType === atRunTime) return [];
-    if (byType && gapsOfTheType.some(([, inGap]) => inGap(written))) return [];
-    return [
-      `${JSON.stringify(written)}: the type ${byType ? "takes" : "refuses"} it, the run time ${atRunTime ? "takes" : "refuses"} it.`,
-    ];
-  });
+    expect(verdicts.size).toBe(candidates.length);
+    const disagreements = candidates.flatMap((written) => {
+      const byType = verdicts.get(written);
+      const atRunTime = parseColor(written) !== undefined;
+      if (byType === atRunTime) return [];
+      if (byType && gapsOfTheType.some(([, inGap]) => inGap(written))) return [];
+      return [
+        `${JSON.stringify(written)}: the type ${byType ? "takes" : "refuses"} it, the run time ${atRunTime ? "takes" : "refuses"} it.`,
+      ];
+    });
 
-  expect(disagreements).toEqual([]);
-  expect(
-    gapsOfTheType.map(([reason, inGap]) => [
-      reason,
-      candidates.some((written) => verdicts.get(written) && !parseColor(written) && inGap(written)),
-    ]),
-  ).toEqual(gapsOfTheType.map(([reason]) => [reason, true]));
-});
+    expect(disagreements).toEqual([]);
+    expect(
+      gapsOfTheType.map(([reason, inGap]) => [
+        reason,
+        candidates.some(
+          (written) => verdicts.get(written) && !parseColor(written) && inGap(written),
+        ),
+      ]),
+    ).toEqual(gapsOfTheType.map(([reason]) => [reason, true]));
+  },
+);

@@ -48,24 +48,28 @@ import {
   colorSchemeLayerRules,
 } from "#/tests/built-stylesheet.ts";
 
-test("the stylesheet first orders the behaviour SDK's layer before the library's, then holds the rule the SDK writes at run time to keep a hidden part hidden, read from the SDK's package and narrowed to an element with a class that starts with the stable class prefix, and then every other rule inside the one library cascade layer", () => {
-  const [selector, ...others] = sdkSelectors();
-  const narrowed = realHiddenRule.replace(selector, `${selector}${libraryPartCondition}`);
-  const order = `@layer ${BEHAVIOUR_SDK_LAYER}, ${LIBRARY_CASCADE_LAYER};\n${narrowed}\n`;
-  const layer = stylesheet.slice(order.length);
+test(
+  "the stylesheet first orders the behaviour SDK's layer before the library's, then holds the rule the SDK writes at run time to keep a hidden part hidden, read from the SDK's package and narrowed to an element with a class that starts with the stable class prefix, and then every other rule inside the one library cascade layer",
+  { tags: ["rule:library-stylesheet-first-orders"] },
+  () => {
+    const [selector, ...others] = sdkSelectors();
+    const narrowed = realHiddenRule.replace(selector, `${selector}${libraryPartCondition}`);
+    const order = `@layer ${BEHAVIOUR_SDK_LAYER}, ${LIBRARY_CASCADE_LAYER};\n${narrowed}\n`;
+    const layer = stylesheet.slice(order.length);
 
-  expect(others).toEqual([]);
-  expect(stylesheet.startsWith(order)).toBe(true);
-  expect(layer.startsWith(`@layer ${LIBRARY_CASCADE_LAYER} {`)).toBe(true);
+    expect(others).toEqual([]);
+    expect(stylesheet.startsWith(order)).toBe(true);
+    expect(layer.startsWith(`@layer ${LIBRARY_CASCADE_LAYER} {`)).toBe(true);
 
-  const depths = depthAfterEachCharacter(layer);
-  const firstBrace = layer.indexOf("{");
-  const positionsBackAtTopLevel = depths
-    .map((depth, position) => (position >= firstBrace && depth === 0 ? position : -1))
-    .filter((position) => position !== -1);
+    const depths = depthAfterEachCharacter(layer);
+    const firstBrace = layer.indexOf("{");
+    const positionsBackAtTopLevel = depths
+      .map((depth, position) => (position >= firstBrace && depth === 0 ? position : -1))
+      .filter((position) => position !== -1);
 
-  expect(positionsBackAtTopLevel).toEqual([layer.length - 1]);
-});
+    expect(positionsBackAtTopLevel).toEqual([layer.length - 1]);
+  },
+);
 
 test("every class name carries one of the library's own prefixes", () => {
   const classNames = stylesheet.match(/\.[A-Za-z_][\w-]*/g) ?? [];
@@ -98,9 +102,13 @@ test("every declaration marked important sits in the SDK's layer and none in the
   expect(outsideTheSdkLayer).toEqual([]);
 });
 
-test("no selector of the stylesheet names an element type in its subject, and one that requires no class belongs to a rule that declares only custom properties and color-scheme, or, on :root alone and not important, the page font from --solix-font-family, so the library sets nothing else on a page's own <html> and <body>", () => {
-  expect(rulesThatStyleThePage(postcss.parse(stylesheet))).toEqual([]);
-});
+test(
+  "no selector of the stylesheet names an element type in its subject, and one that requires no class belongs to a rule that declares only custom properties and color-scheme, or, on :root alone and not important, the page font from --solix-font-family, so the library sets nothing else on a page's own <html> and <body>",
+  { tags: ["rule:library-styles-page-own"] },
+  () => {
+    expect(rulesThatStyleThePage(postcss.parse(stylesheet))).toEqual([]);
+  },
+);
 
 test.each([
   [
@@ -159,31 +167,37 @@ test("a token keeps its public custom property name", () => {
   expect(readFileSync(join(dist, "tokens.stylex.js"), "utf8")).toContain("var(--solix-color-text)");
 });
 
-test("the stylesheet declares each font token with its default on :root, and sets the page's font family from the --solix-font-family token in one rule on :root, in the library's layer", () => {
-  const values = tokenValues();
-  const fontTokens = Object.keys(values).filter((token) => token.startsWith("--solix-font-family"));
-  const onTheRoot = placedRules()
-    .filter(({ selector }) => selector.split(",").some((part) => part.trim() === pageRoot))
-    .flatMap(({ declarations }) => declarations);
+test(
+  "the stylesheet declares each font token with its default on :root, and sets the page's font family from the --solix-font-family token in one rule on :root, in the library's layer",
+  { tags: ["rule:page-text-takes-solix-font-family"] },
+  () => {
+    const values = tokenValues();
+    const fontTokens = Object.keys(values).filter((token) =>
+      token.startsWith("--solix-font-family"),
+    );
+    const onTheRoot = placedRules()
+      .filter(({ selector }) => selector.split(",").some((part) => part.trim() === pageRoot))
+      .flatMap(({ declarations }) => declarations);
 
-  expect(fontTokens).toHaveLength(3);
-  expect(fontTokens.filter((token) => !onTheRoot.includes(`${token}:${values[token]}`))).toEqual(
-    [],
-  );
-  expect(
-    placedRules()
-      .filter(({ declarations }) =>
-        declarations.some((declaration) => declaration.startsWith("font-family:")),
-      )
-      .filter(({ selector }) => !selector.startsWith(".")),
-  ).toEqual([
-    expect.objectContaining({
-      selector: pageRoot,
-      media: undefined,
-      declarations: [pageFontFamily],
-    }),
-  ]);
-});
+    expect(fontTokens).toHaveLength(3);
+    expect(fontTokens.filter((token) => !onTheRoot.includes(`${token}:${values[token]}`))).toEqual(
+      [],
+    );
+    expect(
+      placedRules()
+        .filter(({ declarations }) =>
+          declarations.some((declaration) => declaration.startsWith("font-family:")),
+        )
+        .filter(({ selector }) => !selector.startsWith(".")),
+    ).toEqual([
+      expect.objectContaining({
+        selector: pageRoot,
+        media: undefined,
+        declarations: [pageFontFamily],
+      }),
+    ]);
+  },
+);
 
 test("open state compiles to a selector on the element's own open attribute", () => {
   expect(stylesheet).toMatch(new RegExp(`\\.${LIBRARY_CLASS_PREFIX}\\w+\\[open\\]\\{`));
@@ -192,6 +206,7 @@ test("open state compiles to a selector on the element's own open attribute", ()
 
 test.each(builtComponents)(
   "%s ships as JSX source with its styles compiled to class names",
+  { tags: ["rule:check-covers-component-reads"] },
   (name) => {
     expect(
       builtSource(name),
@@ -205,17 +220,21 @@ test("input validity and the modal backdrop compile to the platform's own select
   expect(stylesheet).toMatch(new RegExp(`\\.${LIBRARY_CLASS_PREFIX}\\w+::backdrop\\{`));
 });
 
-test("the library layer ranks its colours, then its components, then its style props, then the colour-scheme rules, then the container queries a component writes at run time, and the hidden layer last", () => {
-  expect(libraryLayers).toEqual([
-    colorLayer,
-    componentLayer,
-    STYLE_PROP_LAYER,
-    colorSchemeLayer,
-    containerQueryLayer,
-    HIDDEN_LAYER,
-  ]);
-  expect(nestedLayerOrder(libraryLayer())).toEqual([...libraryLayers]);
-});
+test(
+  "the library layer ranks its colours, then its components, then its style props, then the colour-scheme rules, then the container queries a component writes at run time, and the hidden layer last",
+  { tags: ["rule:stylesheet-starts-one-order"] },
+  () => {
+    expect(libraryLayers).toEqual([
+      colorLayer,
+      componentLayer,
+      STYLE_PROP_LAYER,
+      colorSchemeLayer,
+      containerQueryLayer,
+      HIDDEN_LAYER,
+    ]);
+    expect(nestedLayerOrder(libraryLayer())).toEqual([...libraryLayers]);
+  },
+);
 
 test("the hidden layer holds one rule, display none on a hidden element with a class that starts with the stable class prefix, unless it is hidden until found", () => {
   const rules: string[] = [];
@@ -249,109 +268,121 @@ test("each value of data-color-scheme sets color-scheme on its element, both sch
   expect(outside.filter((rule) => colorSchemeOf(rule).length > 0)).toEqual([]);
 });
 
-test("the colour-scheme layer holds every rule that names data-color-scheme, beside the defaults on :root and the classes of lightHidden and darkHidden, and no other layer holds one but the rule that points the primary's tokens at the primary palette in each scheme", () => {
-  const { inside, outside } = colorSchemeLayerRules();
-  const others = [pageRoot, ...ownerSchemeHiding.map(([className]) => `.${className}`)];
-  const primaryTokens = shades.map((shade) => paletteToken(primaryName, shade));
-  const setsOnlyThePrimary = ({ declarations }: PlacedRule) =>
-    declarations.every((declaration) =>
-      primaryTokens.some((token) => declaration.startsWith(`${token}:`)),
+test(
+  "the colour-scheme layer holds every rule that names data-color-scheme, beside the defaults on :root and the classes of lightHidden and darkHidden, and no other layer holds one but the rule that points the primary's tokens at the primary palette in each scheme",
+  { tags: ["rule:data-color-scheme-light-dark", "rule:palettes-shades-const-lists"] },
+  () => {
+    const { inside, outside } = colorSchemeLayerRules();
+    const others = [pageRoot, ...ownerSchemeHiding.map(([className]) => `.${className}`)];
+    const primaryTokens = shades.map((shade) => paletteToken(primaryName, shade));
+    const setsOnlyThePrimary = ({ declarations }: PlacedRule) =>
+      declarations.every((declaration) =>
+        primaryTokens.some((token) => declaration.startsWith(`${token}:`)),
+      );
+
+    expect(inside.length).toBeGreaterThan(0);
+    expect(
+      inside.filter(
+        ({ selector }) => !selector.includes(ownerAttribute) && !others.includes(selector),
+      ),
+    ).toEqual([]);
+    expect(
+      outside.filter((rule) => rule.selector.includes(ownerAttribute) && !setsOnlyThePrimary(rule)),
+    ).toEqual([]);
+  },
+);
+
+test(
+  "no light-dark() reaches the stylesheet: each colour token's default is its light value, and an element whose data-color-scheme is light or dark, or auto under each prefers-color-scheme, sets every colour token to that scheme's value, in the colour-scheme layer",
+  { tags: ["rule:light-dark-reaches-built-stylesheet"] },
+  () => {
+    const tokens = tokenValues();
+    const colours = Object.keys(tokens).filter((name) => tokenKind(name) === "colour");
+    const valuesOf = (scheme: "light" | "dark") =>
+      colours.map((name) => `${name}:${schemeValues(tokens[name])?.[scheme]}`);
+    const placed = placedRules();
+    const tokenDeclarations = (rule: PlacedRule) =>
+      rule.declarations.filter((declaration) =>
+        colours.some((name) => declaration.startsWith(`${name}:`)),
+      );
+    const rootDefaults = placed.filter((rule) => rule.selector.split(/,\s*/).includes(":root"));
+    const perScheme = placed
+      .filter(
+        (rule) =>
+          rule.selector.startsWith(`[${ownerAttribute}`) && tokenDeclarations(rule).length > 0,
+      )
+      .map((rule) => ({
+        selector: rule.selector,
+        media: rule.media,
+        inColorSchemeLayer: rule.inColorSchemeLayer,
+        declarations: tokenDeclarations(rule),
+      }));
+
+    expect(colours.length).toBeGreaterThan(0);
+    expect(stylesheet.toLowerCase()).not.toContain("light-dark(");
+    expect(rootDefaults.flatMap(tokenDeclarations)).toEqual(valuesOf("light"));
+    expect(perScheme).toEqual(
+      (["light", "dark"] as const).flatMap((scheme) => [
+        {
+          selector: whereSchemeIs(scheme),
+          media: undefined,
+          inColorSchemeLayer: true,
+          declarations: valuesOf(scheme),
+        },
+        {
+          selector: whereSchemeIs("auto"),
+          media: `(prefers-color-scheme: ${scheme})`,
+          inColorSchemeLayer: true,
+          declarations: valuesOf(scheme),
+        },
+      ]),
     );
+  },
+);
 
-  expect(inside.length).toBeGreaterThan(0);
-  expect(
-    inside.filter(
-      ({ selector }) => !selector.includes(ownerAttribute) && !others.includes(selector),
-    ),
-  ).toEqual([]);
-  expect(
-    outside.filter((rule) => rule.selector.includes(ownerAttribute) && !setsOnlyThePrimary(rule)),
-  ).toEqual([]);
-});
+test(
+  "lightHidden and darkHidden each read one inherited custom property with the style props' prefix in the colour-scheme layer, which ranks after every style prop: none where the scheme hides the element, set by :root for the light scheme, by data-color-scheme for its own, and by auto under each prefers-color-scheme, and elsewhere a value that leaves the display to the layers before",
+  { tags: ["rule:lighthidden-darkhidden-hide"] },
+  () => {
+    const { inside } = colorSchemeLayerRules();
+    const hidingIn = (scheme: string) =>
+      ownerSchemeHiding.map(
+        ([, hiddenIn, property]) => `${property}:${hiddenIn === scheme ? "none" : "initial"}`,
+      );
+    const hidingOf = ({ declarations }: PlacedRule) =>
+      declarations.filter((declaration) =>
+        ownerSchemeHiding.some(([, , property]) => declaration.startsWith(`${property}:`)),
+      );
+    const set = inside
+      .filter((rule) => hidingOf(rule).length > 0)
+      .map((rule) => ({ selector: rule.selector, media: rule.media, hiding: hidingOf(rule) }));
+    const read = inside
+      .filter(({ selector }) => selector.startsWith(stylePropClass))
+      .map(({ selector, media, declarations }) => ({ selector, media, declarations }));
 
-test("no light-dark() reaches the stylesheet: each colour token's default is its light value, and an element whose data-color-scheme is light or dark, or auto under each prefers-color-scheme, sets every colour token to that scheme's value, in the colour-scheme layer", () => {
-  const tokens = tokenValues();
-  const colours = Object.keys(tokens).filter((name) => tokenKind(name) === "colour");
-  const valuesOf = (scheme: "light" | "dark") =>
-    colours.map((name) => `${name}:${schemeValues(tokens[name])?.[scheme]}`);
-  const placed = placedRules();
-  const tokenDeclarations = (rule: PlacedRule) =>
-    rule.declarations.filter((declaration) =>
-      colours.some((name) => declaration.startsWith(`${name}:`)),
-    );
-  const rootDefaults = placed.filter((rule) => rule.selector.split(/,\s*/).includes(":root"));
-  const perScheme = placed
-    .filter(
-      (rule) =>
-        rule.selector.startsWith(`[${ownerAttribute}`) && tokenDeclarations(rule).length > 0,
-    )
-    .map((rule) => ({
-      selector: rule.selector,
-      media: rule.media,
-      inColorSchemeLayer: rule.inColorSchemeLayer,
-      declarations: tokenDeclarations(rule),
-    }));
-
-  expect(colours.length).toBeGreaterThan(0);
-  expect(stylesheet.toLowerCase()).not.toContain("light-dark(");
-  expect(rootDefaults.flatMap(tokenDeclarations)).toEqual(valuesOf("light"));
-  expect(perScheme).toEqual(
-    (["light", "dark"] as const).flatMap((scheme) => [
-      {
-        selector: whereSchemeIs(scheme),
+    expect(set).toEqual([
+      { selector: pageRoot, media: undefined, hiding: hidingIn(ownerDefaultScheme) },
+      ...(["light", "dark"] as const).flatMap((scheme) => [
+        { selector: whereSchemeIs(scheme), media: undefined, hiding: hidingIn(scheme) },
+        {
+          selector: whereSchemeIs("auto"),
+          media: `(prefers-color-scheme: ${scheme})`,
+          hiding: hidingIn(scheme),
+        },
+      ]),
+    ]);
+    expect(read).toEqual(
+      ownerSchemeHiding.map(([className, , property]) => ({
+        selector: `.${className}`,
         media: undefined,
-        inColorSchemeLayer: true,
-        declarations: valuesOf(scheme),
-      },
-      {
-        selector: whereSchemeIs("auto"),
-        media: `(prefers-color-scheme: ${scheme})`,
-        inColorSchemeLayer: true,
-        declarations: valuesOf(scheme),
-      },
-    ]),
-  );
-});
-
-test("lightHidden and darkHidden each read one inherited custom property with the style props' prefix in the colour-scheme layer, which ranks after every style prop: none where the scheme hides the element, set by :root for the light scheme, by data-color-scheme for its own, and by auto under each prefers-color-scheme, and elsewhere a value that leaves the display to the layers before", () => {
-  const { inside } = colorSchemeLayerRules();
-  const hidingIn = (scheme: string) =>
-    ownerSchemeHiding.map(
-      ([, hiddenIn, property]) => `${property}:${hiddenIn === scheme ? "none" : "initial"}`,
+        declarations: [`display:var(${property},revert-layer)`],
+      })),
     );
-  const hidingOf = ({ declarations }: PlacedRule) =>
-    declarations.filter((declaration) =>
-      ownerSchemeHiding.some(([, , property]) => declaration.startsWith(`${property}:`)),
+    expect(libraryLayers.indexOf(colorSchemeLayer)).toBeGreaterThan(
+      libraryLayers.indexOf(STYLE_PROP_LAYER),
     );
-  const set = inside
-    .filter((rule) => hidingOf(rule).length > 0)
-    .map((rule) => ({ selector: rule.selector, media: rule.media, hiding: hidingOf(rule) }));
-  const read = inside
-    .filter(({ selector }) => selector.startsWith(stylePropClass))
-    .map(({ selector, media, declarations }) => ({ selector, media, declarations }));
-
-  expect(set).toEqual([
-    { selector: pageRoot, media: undefined, hiding: hidingIn(ownerDefaultScheme) },
-    ...(["light", "dark"] as const).flatMap((scheme) => [
-      { selector: whereSchemeIs(scheme), media: undefined, hiding: hidingIn(scheme) },
-      {
-        selector: whereSchemeIs("auto"),
-        media: `(prefers-color-scheme: ${scheme})`,
-        hiding: hidingIn(scheme),
-      },
-    ]),
-  ]);
-  expect(read).toEqual(
-    ownerSchemeHiding.map(([className, , property]) => ({
-      selector: `.${className}`,
-      media: undefined,
-      declarations: [`display:var(${property},revert-layer)`],
-    })),
-  );
-  expect(libraryLayers.indexOf(colorSchemeLayer)).toBeGreaterThan(
-    libraryLayers.indexOf(STYLE_PROP_LAYER),
-  );
-});
+  },
+);
 
 test("the stylesheet first ranks the SDK's layer before the library's, and the library layer first names its sub-layers in the order it ranks them, the hidden layer last: the two statements a component's run-time rules start with. StyleX's layers sit in the first sub-layer", () => {
   const statement = (node: postcss.ChildNode | undefined) =>

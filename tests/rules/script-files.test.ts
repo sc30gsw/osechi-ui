@@ -246,14 +246,18 @@ test("the lint rule that refuses fast-check's runners exempts exactly one module
   expect(waysRoundTheRunner(program, exempt[0])).not.toEqual([]);
 });
 
-test("outside the property runner, no script file names one of fast-check's runners, gives the package's name to a call, or uses what holds its runners as a whole", () => {
-  expect(
-    checkedFiles
-      .map((file) => join(repositoryRoot, file))
-      .filter((file) => !exempt.includes(file))
-      .flatMap((file) => waysRoundTheRunner(program, file)),
-  ).toEqual([]);
-});
+test(
+  "outside the property runner, no script file names one of fast-check's runners, gives the package's name to a call, or uses what holds its runners as a whole",
+  { tags: ["rule:test-runs-generated-property"] },
+  () => {
+    expect(
+      checkedFiles
+        .map((file) => join(repositoryRoot, file))
+        .filter((file) => !exempt.includes(file))
+        .flatMap((file) => waysRoundTheRunner(program, file)),
+    ).toEqual([]);
+  },
+);
 
 test("every file git tracks whose name ends as a script's does, .mts and .jsx included, is one that rule reads, in a dot directory or not", () => {
   const tracked = execFileSync("git", ["ls-files", "-z"], { cwd: repositoryRoot, encoding: "utf8" })
@@ -272,11 +276,15 @@ test.for(allowed)("the rule passes %s", ([, file]) => {
   expect(waysRoundTheRunner(spellings, file)).toEqual([]);
 });
 
-test(`no script file captures an image or a recording through Playwright: it reaches none of ${captures.join(", ")} as a member the type checker resolves, as an option it gives, or by name on a value typed any`, () => {
-  expect(checkedFiles.flatMap((file) => capturesIn(program, join(repositoryRoot, file)))).toEqual(
-    [],
-  );
-});
+test(
+  `no script file captures an image or a recording through Playwright: it reaches none of ${captures.join(", ")} as a member the type checker resolves, as an option it gives, or by name on a value typed any`,
+  { tags: ["rule:script-file-captures-image"] },
+  () => {
+    expect(checkedFiles.flatMap((file) => capturesIn(program, join(repositoryRoot, file)))).toEqual(
+      [],
+    );
+  },
+);
 
 test.for(refusedCaptures)("the capture rule refuses %s", ([, file]) => {
   expect(capturesIn(spellings, file)).not.toEqual([]);

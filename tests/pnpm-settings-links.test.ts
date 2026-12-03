@@ -34,23 +34,27 @@ function temporaryDirectory(): string {
   return directory;
 }
 
-test("when an entry of the user's config home cannot be linked, readPnpmSettings leaves it out and still reads the settings", () => {
-  const checkout = temporaryDirectory();
-  writeFileSync(join(checkout, workspaceFile), "catalog:\n  solid-js: 2.0.0-rc.21\n");
-  const configHome = temporaryDirectory();
-  mkdirSync(join(configHome, "vite-plus"));
-  writeFileSync(join(configHome, "vite-plus/config.json"), "{}");
-  const bin = temporaryDirectory();
-  writeVpShim(bin, "vp", {
-    version: installedVitePlusRelease(),
-    configScript: [
-      `if [ -f "$XDG_CONFIG_HOME/vite-plus/config.json" ]; then vp=seen; else vp=left-out; fi`,
-      `printf '{"userAgent":"pnpm/%s","catalog":{"vite-plus config":"%s"}}' ${shellQuoted(pinnedPnpmVersion())} "$vp"`,
-      `exit 0`,
-    ],
-  });
-  vi.stubEnv("XDG_CONFIG_HOME", configHome);
-  vi.stubEnv("PATH", `${bin}${delimiter}${process.env.PATH ?? ""}`);
+test(
+  "when an entry of the user's config home cannot be linked, readPnpmSettings leaves it out and still reads the settings",
+  { tags: ["rule:scripts-tests-take-what"] },
+  () => {
+    const checkout = temporaryDirectory();
+    writeFileSync(join(checkout, workspaceFile), "catalog:\n  solid-js: 2.0.0-rc.21\n");
+    const configHome = temporaryDirectory();
+    mkdirSync(join(configHome, "vite-plus"));
+    writeFileSync(join(configHome, "vite-plus/config.json"), "{}");
+    const bin = temporaryDirectory();
+    writeVpShim(bin, "vp", {
+      version: installedVitePlusRelease(),
+      configScript: [
+        `if [ -f "$XDG_CONFIG_HOME/vite-plus/config.json" ]; then vp=seen; else vp=left-out; fi`,
+        `printf '{"userAgent":"pnpm/%s","catalog":{"vite-plus config":"%s"}}' ${shellQuoted(pinnedPnpmVersion())} "$vp"`,
+        `exit 0`,
+      ],
+    });
+    vi.stubEnv("XDG_CONFIG_HOME", configHome);
+    vi.stubEnv("PATH", `${bin}${delimiter}${process.env.PATH ?? ""}`);
 
-  expect(readPnpmSettings(checkout).catalog).toEqual({ "vite-plus config": "left-out" });
-});
+    expect(readPnpmSettings(checkout).catalog).toEqual({ "vite-plus config": "left-out" });
+  },
+);

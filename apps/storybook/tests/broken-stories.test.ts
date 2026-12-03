@@ -85,6 +85,7 @@ describe.each(enginesToVerify())("in %s, one run of every broken story", (engine
 
   test.each(Object.entries(reasonOf))(
     "fails %s for its own reason, %s, and for no other broken story's",
+    { tags: ["rule:story-everyvalueof-apps-storybook"] },
     (story, reason) => {
       const outcome = outcomes.get(storyIdOf(story));
       const otherReasons = Object.values(reasonOf).filter((other) => other !== reason);
@@ -95,37 +96,49 @@ describe.each(enginesToVerify())("in %s, one run of every broken story", (engine
     },
   );
 
-  test(`passes ${raisesAfterItsGate}, whose diagnostic is raised after the preview's gate on it closed, so that the story after it fails for it`, () => {
-    expect(outcomes.get(storyIdOf(raisesAfterItsGate))?.status, runOutput).toBe("passed");
-  });
+  test(
+    `passes ${raisesAfterItsGate}, whose diagnostic is raised after the preview's gate on it closed, so that the story after it fails for it`,
+    { tags: ["rule:story-fails-play-function"] },
+    () => {
+      expect(outcomes.get(storyIdOf(raisesAfterItsGate))?.status, runOutput).toBe("passed");
+    },
+  );
 
-  test("the page of every broken story that ran ends in the project's colour scheme, and in the other for the one that sets it, read from the page after each story", () => {
-    const { colorScheme } = brokenStoriesServer;
-    const other = storiesServers
-      .map((server) => server.colorScheme)
-      .find((scheme) => scheme !== colorScheme);
-    const setsTheOther: BrokenStory = "SetsTheOtherScheme";
+  test(
+    "the page of every broken story that ran ends in the project's colour scheme, and in the other for the one that sets it, read from the page after each story",
+    { tags: ["rule:story-fails-reason-names"] },
+    () => {
+      const { colorScheme } = brokenStoriesServer;
+      const other = storiesServers
+        .map((server) => server.colorScheme)
+        .find((scheme) => scheme !== colorScheme);
+      const setsTheOther: BrokenStory = "SetsTheOtherScheme";
 
-    expect(
-      Object.fromEntries(
-        everyBrokenStory.map((story) => [
-          story,
-          outcomes.get(storyIdOf(story))?.colorSchemeAtTheEnd,
-        ]),
-      ),
-      runOutput,
-    ).toEqual(
-      Object.fromEntries(
-        everyBrokenStory.map((story) => [story, story === setsTheOther ? other : colorScheme]),
-      ),
-    );
-  });
+      expect(
+        Object.fromEntries(
+          everyBrokenStory.map((story) => [
+            story,
+            outcomes.get(storyIdOf(story))?.colorSchemeAtTheEnd,
+          ]),
+        ),
+        runOutput,
+      ).toEqual(
+        Object.fromEntries(
+          everyBrokenStory.map((story) => [story, story === setsTheOther ? other : colorScheme]),
+        ),
+      );
+    },
+  );
 
   test("runs every broken story Storybook indexes, and no other", () => {
     expect([...outcomes.keys()].sort(), runOutput).toEqual(everyBrokenStory.map(storyIdOf).sort());
   });
 });
 
-test("no broken-story run sends Storybook telemetry", () => {
-  expect(telemetry.received()).toEqual([]);
-});
+test(
+  "no broken-story run sends Storybook telemetry",
+  { tags: ["rule:static-build-broken-story-run"] },
+  () => {
+    expect(telemetry.received()).toEqual([]);
+  },
+);

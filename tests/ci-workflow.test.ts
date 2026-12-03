@@ -42,67 +42,75 @@ function events(on: unknown): string[] {
   return typeof on === "object" && on !== null ? Object.keys(on) : [];
 }
 
-test("on a pull request, once verify passes, the job that runs it uploads the Storybook static build that verify made, keeps it for a set number of days, and fails the step when there is none", () => {
-  const workflow = workflowAt(ciWorkflow);
-  const verifying = verifyingJobs(workflow);
+test(
+  "on a pull request, once verify passes, the job that runs it uploads the Storybook static build that verify made, keeps it for a set number of days, and fails the step when there is none",
+  { tags: ["rule:component-primitive-behaves", "rule:pull-request-after-vp"] },
+  () => {
+    const workflow = workflowAt(ciWorkflow);
+    const verifying = verifyingJobs(workflow);
 
-  expect(events(workflow.on), `${ciWorkflow}: run the workflow on ${pullRequestEvent}`).toContain(
-    pullRequestEvent,
-  );
-  expect(
-    verifying.map(([name]) => name),
-    `${ciWorkflow}: exactly one job runs ${verifyCommand}`,
-  ).toHaveLength(1);
-  const [name, { steps = [] }] = verifying[0];
-  const verifyAt = steps.findIndex(runsVerify);
-  const uploads = steps.flatMap((step, index) =>
-    actionOf(step) === uploadAction ? [{ step, index }] : [],
-  );
+    expect(events(workflow.on), `${ciWorkflow}: run the workflow on ${pullRequestEvent}`).toContain(
+      pullRequestEvent,
+    );
+    expect(
+      verifying.map(([name]) => name),
+      `${ciWorkflow}: exactly one job runs ${verifyCommand}`,
+    ).toHaveLength(1);
+    const [name, { steps = [] }] = verifying[0];
+    const verifyAt = steps.findIndex(runsVerify);
+    const uploads = steps.flatMap((step, index) =>
+      actionOf(step) === uploadAction ? [{ step, index }] : [],
+    );
 
-  expect(
-    uploads.map(({ index, step }) => ({
-      afterVerify: index > verifyAt,
-      path: resolve(repositoryRoot, String(step.with?.path)),
-      ifNoFilesFound: step.with?.["if-no-files-found"],
-      keptForDays: Number.isInteger(step.with?.["retention-days"])
-        ? Number(step.with?.["retention-days"]) > 0
-        : false,
-      runsOnlyAfterSuccess: !runsDespiteAFailure.test(JSON.stringify(step.if ?? "")),
-      continuesOnError: (step["continue-on-error"] ?? false) !== false,
-    })),
-    `${ciWorkflow}: the ${name} job uploads ${relative(repositoryRoot, staticStorybookDirectory)}, which verify builds, in one ${uploadAction} step after ${verifyCommand}, with if-no-files-found: error, a whole number of retention-days, an if that calls none of always(), failure() or cancelled(), so it runs only once verify passed, and no continue-on-error`,
-  ).toEqual([
-    {
-      afterVerify: true,
-      path: staticStorybookDirectory,
-      ifNoFilesFound: "error",
-      keptForDays: true,
-      runsOnlyAfterSuccess: true,
-      continuesOnError: false,
-    },
-  ]);
-});
+    expect(
+      uploads.map(({ index, step }) => ({
+        afterVerify: index > verifyAt,
+        path: resolve(repositoryRoot, String(step.with?.path)),
+        ifNoFilesFound: step.with?.["if-no-files-found"],
+        keptForDays: Number.isInteger(step.with?.["retention-days"])
+          ? Number(step.with?.["retention-days"]) > 0
+          : false,
+        runsOnlyAfterSuccess: !runsDespiteAFailure.test(JSON.stringify(step.if ?? "")),
+        continuesOnError: (step["continue-on-error"] ?? false) !== false,
+      })),
+      `${ciWorkflow}: the ${name} job uploads ${relative(repositoryRoot, staticStorybookDirectory)}, which verify builds, in one ${uploadAction} step after ${verifyCommand}, with if-no-files-found: error, a whole number of retention-days, an if that calls none of always(), failure() or cancelled(), so it runs only once verify passed, and no continue-on-error`,
+    ).toEqual([
+      {
+        afterVerify: true,
+        path: staticStorybookDirectory,
+        ifNoFilesFound: "error",
+        keptForDays: true,
+        runsOnlyAfterSuccess: true,
+        continuesOnError: false,
+      },
+    ]);
+  },
+);
 
-test("no job of any workflow can push to the repository or write to its pull requests or issues: each job's permissions, its own or its workflow's, are written out and grant nothing but read", () => {
-  const violations = workflowFiles.flatMap((file) => {
-    const { permissions, jobs = {} } = workflowAt(file);
-    return Object.entries(jobs).flatMap(([name, job]) => {
-      const given = job.permissions ?? permissions;
-      if (given === undefined) {
-        return [
-          `${file}: the ${name} job takes the repository's default token permissions, which may write. Give the workflow or the job permissions that only read.`,
-        ];
-      }
-      return writeScopes(given).map(
-        (scope) =>
-          `${file}: the ${name} job is given ${scope}. A check reads; it does not push, comment or label.`,
-      );
+test(
+  "no job of any workflow can push to the repository or write to its pull requests or issues: each job's permissions, its own or its workflow's, are written out and grant nothing but read",
+  { tags: ["rule:workflow-job-push-repository"] },
+  () => {
+    const violations = workflowFiles.flatMap((file) => {
+      const { permissions, jobs = {} } = workflowAt(file);
+      return Object.entries(jobs).flatMap(([name, job]) => {
+        const given = job.permissions ?? permissions;
+        if (given === undefined) {
+          return [
+            `${file}: the ${name} job takes the repository's default token permissions, which may write. Give the workflow or the job permissions that only read.`,
+          ];
+        }
+        return writeScopes(given).map(
+          (scope) =>
+            `${file}: the ${name} job is given ${scope}. A check reads; it does not push, comment or label.`,
+        );
+      });
     });
-  });
 
-  expect(workflowFiles.length).toBeGreaterThan(0);
-  expect(violations).toEqual([]);
-});
+    expect(workflowFiles.length).toBeGreaterThan(0);
+    expect(violations).toEqual([]);
+  },
+);
 
 const everySecret = "inherit";
 
@@ -269,9 +277,13 @@ function theWorkflows(): Record<string, Workflow> {
   return Object.fromEntries(workflowFiles.map((file) => [file, workflowAt(file)]));
 }
 
-test(`on every pull request, at its opening, at each push and at its reopening, one job, in a workflow of its own, runs ${newestReleasesCheck} and fails the run when the check fails: the pull_request trigger sets only types, the workflow sets only name, on, permissions and jobs, the job sets only runs-on, timeout-minutes, steps and permissions, which only read, its steps are exactly the checkout, the setup and the check, setting nothing else but a name, and nothing reads a secret`, () => {
-  expect(newestCheckProblemsIn(theWorkflows())).toEqual([]);
-});
+test(
+  `on every pull request, at its opening, at each push and at its reopening, one job, in a workflow of its own, runs ${newestReleasesCheck} and fails the run when the check fails: the pull_request trigger sets only types, the workflow sets only name, on, permissions and jobs, the job sets only runs-on, timeout-minutes, steps and permissions, which only read, its steps are exactly the checkout, the setup and the check, setting nothing else but a name, and nothing reads a secret`,
+  { tags: ["rule:pull-request-opening-push", "rule:pull-request-push-main"] },
+  () => {
+    expect(newestCheckProblemsIn(theWorkflows())).toEqual([]);
+  },
+);
 
 test(`the newest-release rule lets ${ciWorkflow}, whose jobs do not run that check, set concurrency with cancel-in-progress, env, defaults and run-name at the workflow level`, () => {
   const workflows = theWorkflows();
@@ -555,13 +567,17 @@ const rightRuns: [what: string, workflow: Workflow][] = [
   ],
 ];
 
-test("every step of every workflow that sets up Vite+ installs the vite-plus release the catalog pins, so a script that a job runs with plain Node asks the vp that the repository installs", () => {
-  expect(
-    workflowFiles.flatMap((file) =>
-      vitePlusVersionProblems(workflowAt(file)).map((problem) => `${file}: ${problem}`),
-    ),
-  ).toEqual([]);
-});
+test(
+  "every step of every workflow that sets up Vite+ installs the vite-plus release the catalog pins, so a script that a job runs with plain Node asks the vp that the repository installs",
+  { tags: ["rule:workflow-step-sets-up"] },
+  () => {
+    expect(
+      workflowFiles.flatMap((file) =>
+        vitePlusVersionProblems(workflowAt(file)).map((problem) => `${file}: ${problem}`),
+      ),
+    ).toEqual([]);
+  },
+);
 
 const unpinnedSetUps: [what: string, step: Step, problem: string][] = [
   [
@@ -636,9 +652,13 @@ function aFallowWorkflow(changes: { checkout?: Step; audit?: Step }): Workflow {
   };
 }
 
-test(`on every pull request, the fallow job of ${pullRequestWorkflow} is a read-only gate job running ${fallowAudit} against the event's base, reading no secret`, () => {
-  expect(fallowJobProblems(workflowAt(pullRequestWorkflow))).toEqual([]);
-});
+test(
+  `on every pull request, the fallow job of ${pullRequestWorkflow} is a read-only gate job running ${fallowAudit} against the event's base, reading no secret`,
+  { tags: ["rule:pull-request-brings-error"] },
+  () => {
+    expect(fallowJobProblems(workflowAt(pullRequestWorkflow))).toEqual([]);
+  },
+);
 
 const wrongFallowWorkflows: [string, Workflow, string][] = [
   [

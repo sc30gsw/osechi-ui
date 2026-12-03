@@ -112,29 +112,33 @@ test("every value a kernel module exports is compiled into a model that tla-ts p
   ]);
 });
 
-test("a model takes from a library's sources only kernel modules, by a subpath, a relative path or the package's name, and every kernel module is called by a source of its library", () => {
-  const libraryOf = (file: string) => file.split("/").slice(0, 2).join("/");
-  const callers = (kernel: string) =>
-    sources.filter(
-      (source) =>
-        source !== kernel &&
-        libraryOf(source) === libraryOf(kernel) &&
-        importsOfFile(source).includes(kernel),
-    );
+test(
+  "a model takes from a library's sources only kernel modules, by a subpath, a relative path or the package's name, and every kernel module is called by a source of its library",
+  { tags: ["rule:tla-ts-model-specification"] },
+  () => {
+    const libraryOf = (file: string) => file.split("/").slice(0, 2).join("/");
+    const callers = (kernel: string) =>
+      sources.filter(
+        (source) =>
+          source !== kernel &&
+          libraryOf(source) === libraryOf(kernel) &&
+          importsOfFile(source).includes(kernel),
+      );
 
-  expect(models.flatMap(librarySourcesTakenBy)).toEqual([]);
-  expect(librarySourcesTakenBy(takesTheBarrel)).toEqual([
-    `${takesTheBarrel} imports packages/core/src/index.ts, which kernelModules does not list.`,
-  ]);
-  expect(librarySourcesTakenBy(takesARelativeSource)).toEqual([
-    `${takesARelativeSource} imports packages/core/src/stable-class.ts, which kernelModules does not list.`,
-  ]);
-  expect(
-    kernelModules
-      .filter((kernel) => callers(kernel).length === 0)
-      .map((kernel) => `${kernel}: no source of its library calls it.`),
-  ).toEqual([]);
-});
+    expect(models.flatMap(librarySourcesTakenBy)).toEqual([]);
+    expect(librarySourcesTakenBy(takesTheBarrel)).toEqual([
+      `${takesTheBarrel} imports packages/core/src/index.ts, which kernelModules does not list.`,
+    ]);
+    expect(librarySourcesTakenBy(takesARelativeSource)).toEqual([
+      `${takesARelativeSource} imports packages/core/src/stable-class.ts, which kernelModules does not list.`,
+    ]);
+    expect(
+      kernelModules
+        .filter((kernel) => callers(kernel).length === 0)
+        .map((kernel) => `${kernel}: no source of its library calls it.`),
+    ).toEqual([]);
+  },
+);
 
 test("git ignores the spec and config tla-ts writes beside each model, named for the module in its MODULE header, and a trace's spec, and no hand-written spec", () => {
   const ignored = (path: string) =>

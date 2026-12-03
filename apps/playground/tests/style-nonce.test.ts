@@ -108,35 +108,39 @@ function spacingOf(page: Page, text: string): Promise<string> {
 
 inEveryEngine((browser) => {
   describe.each(howItIsServed)("a page %s", (_, served) => {
-    test("every <style> on it carries the page's nonce, the policy refuses none, and the theme stays under its selector, where it sets a Box's padding", async () => {
-      const { page, nonce, refused, close } = await openServed(browser(), served);
-      const styles = await stylesOn(page);
-      const themed = await spacingOf(page, themeNames.themed);
-      const untouched = await spacingOf(page, themeNames.untouched);
-      const padding = {
-        themed: await computed(page.getByText(themeNames.themed, { exact: true }), "padding-top"),
-        untouched: await computed(
-          page.getByText(themeNames.untouched, { exact: true }),
-          "padding-top",
-        ),
-      };
-      const expected = await expectedValues(readerOf(page), { sentinels: false });
-      await close();
+    test(
+      "every <style> on it carries the page's nonce, the policy refuses none, and the theme stays under its selector, where it sets a Box's padding",
+      { tags: ["rule:solixprovider-writes-generated"] },
+      async () => {
+        const { page, nonce, refused, close } = await openServed(browser(), served);
+        const styles = await stylesOn(page);
+        const themed = await spacingOf(page, themeNames.themed);
+        const untouched = await spacingOf(page, themeNames.untouched);
+        const padding = {
+          themed: await computed(page.getByText(themeNames.themed, { exact: true }), "padding-top"),
+          untouched: await computed(
+            page.getByText(themeNames.untouched, { exact: true }),
+            "padding-top",
+          ),
+        };
+        const expected = await expectedValues(readerOf(page), { sentinels: false });
+        await close();
 
-      expect(styles.map((style) => style.nonce)).toEqual(styles.map(() => nonce));
-      expect(
-        styles.filter((style) => style.byTheLibrary && style.text.includes(themedByTheProvider)),
-      ).toHaveLength(1);
-      expect(styles.some((style) => style.text === sdkHiddenRule)).toBe(served.javaScriptEnabled);
-      if (served.javaScriptEnabled) expect(refused).toEqual([]);
-      expect(themed).toBe(themedSpacing.md);
-      expect(untouched).not.toBe(themed);
-      expect(padding.themed, "p=md under the provider's selector reads the theme's spacing").toBe(
-        expected("themedSpacingMd"),
-      );
-      expect(padding.untouched, "p=md outside it keeps the library's spacing").toBe(
-        expected("--solix-spacing-md"),
-      );
-    });
+        expect(styles.map((style) => style.nonce)).toEqual(styles.map(() => nonce));
+        expect(
+          styles.filter((style) => style.byTheLibrary && style.text.includes(themedByTheProvider)),
+        ).toHaveLength(1);
+        expect(styles.some((style) => style.text === sdkHiddenRule)).toBe(served.javaScriptEnabled);
+        if (served.javaScriptEnabled) expect(refused).toEqual([]);
+        expect(themed).toBe(themedSpacing.md);
+        expect(untouched).not.toBe(themed);
+        expect(padding.themed, "p=md under the provider's selector reads the theme's spacing").toBe(
+          expected("themedSpacingMd"),
+        );
+        expect(padding.untouched, "p=md outside it keeps the library's spacing").toBe(
+          expected("--solix-spacing-md"),
+        );
+      },
+    );
   });
 });

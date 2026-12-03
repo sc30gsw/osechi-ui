@@ -45,6 +45,7 @@ function pageWith({ before = "", after = "" }: Placement): string {
 inEveryEngine((browser) => {
   test.each(scriptModes)(
     "with scripts %s, the page's text, a Button and a TextInput take the --solix-font-family token's default and not the browser's own font, and the provider's fontFamily reaches only what its selector names",
+    { tags: ["rule:page-text-takes-solix-font-family"] },
     async (_, javaScriptEnabled) => {
       const { page, expected, close } = await openPage(
         browser(),

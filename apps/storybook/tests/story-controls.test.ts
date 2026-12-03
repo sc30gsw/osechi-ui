@@ -58,51 +58,55 @@ function componentOf(module: StoryModule): string | undefined {
   );
 }
 
-test("every story of every component the library exports is composed with exactly the controls the generated argTypes give each public prop, with no controls parameters, no argType that names no prop, and no table.disable, if or other change", () => {
-  const problems = indexed.flatMap(({ file, stories, module }) => {
-    const component = componentOf(module);
-    if (component === undefined) return [];
-    const generated = argTypesOfEachComponent()[component];
-    const written = [module.default, ...stories.map((story) => module[story] ?? {})].flatMap(
-      ({ argTypes }) => Object.keys(argTypes ?? {}),
-    );
-    const strays = [...new Set(written)]
-      .filter((name) => !(name in generated))
-      .map(
-        (name) =>
-          `${file}: an argType names ${name}, which is no prop of ${component}. Write no argTypes: argTypesOf gives them.`,
+test(
+  "every story of every component the library exports is composed with exactly the controls the generated argTypes give each public prop, with no controls parameters, no argType that names no prop, and no table.disable, if or other change",
+  { tags: ["rule:public-prop-component-library", "rule:stories-component-specification"] },
+  () => {
+    const problems = indexed.flatMap(({ file, stories, module }) => {
+      const component = componentOf(module);
+      if (component === undefined) return [];
+      const generated = argTypesOfEachComponent()[component];
+      const written = [module.default, ...stories.map((story) => module[story] ?? {})].flatMap(
+        ({ argTypes }) => Object.keys(argTypes ?? {}),
       );
-    return [
-      ...strays,
-      ...stories.flatMap((story) => {
-        const { parameters, argTypes } = composed(module, story);
-        const meta = { ...withTheGeneratedControlsOnly(module.default), argTypes: generated };
-        const expected = composed(
-          { default: meta, [story]: withTheGeneratedControlsOnly(module[story] ?? {}) },
-          story,
-        ).argTypes;
-        const controls =
-          "controls" in parameters
-            ? [
-                `${file}: the story ${story} is composed with the controls parameters ${JSON.stringify(parameters.controls)}, which can hide or filter its controls. Write no parameters.controls: a meta typed ComponentMeta and a story typed ComponentStory from "#/story-meta.ts" take none.`,
-              ]
-            : [];
-        const changed = Object.keys(generated).flatMap((name) =>
-          isDeepStrictEqual(argTypes[name], expected[name])
-            ? []
-            : [
-                `${file}: the story ${story} composes ${component}'s prop ${name} to the argType ${JSON.stringify(argTypes[name])}, not ${JSON.stringify(expected[name])}, which argTypesOf gives. Set the meta's argTypes to argTypesOf(${component}) from "virtual:story-controls", type it satisfies ComponentMeta<typeof ${component}>, and write no other argTypes or spread over them.`,
-              ],
+      const strays = [...new Set(written)]
+        .filter((name) => !(name in generated))
+        .map(
+          (name) =>
+            `${file}: an argType names ${name}, which is no prop of ${component}. Write no argTypes: argTypesOf gives them.`,
         );
-        return [...controls, ...changed];
-      }),
-    ];
-  });
+      return [
+        ...strays,
+        ...stories.flatMap((story) => {
+          const { parameters, argTypes } = composed(module, story);
+          const meta = { ...withTheGeneratedControlsOnly(module.default), argTypes: generated };
+          const expected = composed(
+            { default: meta, [story]: withTheGeneratedControlsOnly(module[story] ?? {}) },
+            story,
+          ).argTypes;
+          const controls =
+            "controls" in parameters
+              ? [
+                  `${file}: the story ${story} is composed with the controls parameters ${JSON.stringify(parameters.controls)}, which can hide or filter its controls. Write no parameters.controls: a meta typed ComponentMeta and a story typed ComponentStory from "#/story-meta.ts" take none.`,
+                ]
+              : [];
+          const changed = Object.keys(generated).flatMap((name) =>
+            isDeepStrictEqual(argTypes[name], expected[name])
+              ? []
+              : [
+                  `${file}: the story ${story} composes ${component}'s prop ${name} to the argType ${JSON.stringify(argTypes[name])}, not ${JSON.stringify(expected[name])}, which argTypesOf gives. Set the meta's argTypes to argTypesOf(${component}) from "virtual:story-controls", type it satisfies ComponentMeta<typeof ${component}>, and write no other argTypes or spread over them.`,
+                ],
+          );
+          return [...controls, ...changed];
+        }),
+      ];
+    });
 
-  expect(Object.values(libraryComponentProps()).flat().length).toBeGreaterThan(0);
-  expect(indexed.length).toBeGreaterThan(0);
-  expect(problems).toEqual([]);
-});
+    expect(Object.values(libraryComponentProps()).flat().length).toBeGreaterThan(0);
+    expect(indexed.length).toBeGreaterThan(0);
+    expect(problems).toEqual([]);
+  },
+);
 
 test("the controls add no arg: each composed story's args are the args its file writes", () => {
   const added = indexed.flatMap(({ file, stories, module }) =>
@@ -141,46 +145,50 @@ test("no indexed story or meta writes afterEach, so the play phase the story spe
   expect(written).toEqual([]);
 });
 
-test("the configurator is served a spec of every public prop of every component the library exports, the same props in the same order as the generated argTypes, each with its argType's control, options, type, description, requirement and default", () => {
-  const components = Object.keys(argTypesOfEachComponent());
-  const problems = components.flatMap((name) => {
-    const component = builtByName[name];
-    const specs = specOf(component);
-    const argTypes: Record<string, GeneratedArgType> = argTypesOf(component);
-    const named = specs.map((spec) => spec.name);
-    const order = isDeepStrictEqual(named, Object.keys(argTypes))
-      ? []
-      : [
-          `${name}: the configurator is served the props ${named.join(", ")}, not ${Object.keys(argTypes).join(", ")}, which the controls are.`,
-        ];
-    const unlike = specs.flatMap((spec) => {
-      const argType = argTypes[spec.name];
-      const served = {
-        control: spec.control,
-        options: spec.options,
-        type: spec.type,
-        description: spec.description,
-        required: spec.required,
-        defaultValue:
-          spec.defaultValue === undefined ? undefined : JSON.stringify(spec.defaultValue),
-      };
-      const controlled = {
-        control: argType?.control,
-        options: argType?.options,
-        type: argType?.table.type.summary,
-        description: argType?.description,
-        required: argType?.type.required,
-        defaultValue: argType?.table.defaultValue?.summary,
-      };
-      return isDeepStrictEqual(served, controlled)
+test(
+  "the configurator is served a spec of every public prop of every component the library exports, the same props in the same order as the generated argTypes, each with its argType's control, options, type, description, requirement and default",
+  { tags: ["rule:configurator-served-specof"] },
+  () => {
+    const components = Object.keys(argTypesOfEachComponent());
+    const problems = components.flatMap((name) => {
+      const component = builtByName[name];
+      const specs = specOf(component);
+      const argTypes: Record<string, GeneratedArgType> = argTypesOf(component);
+      const named = specs.map((spec) => spec.name);
+      const order = isDeepStrictEqual(named, Object.keys(argTypes))
         ? []
         : [
-            `${name}'s prop ${spec.name}: the configurator is served ${JSON.stringify(served)}, where its argType gives ${JSON.stringify(controlled)}.`,
+            `${name}: the configurator is served the props ${named.join(", ")}, not ${Object.keys(argTypes).join(", ")}, which the controls are.`,
           ];
+      const unlike = specs.flatMap((spec) => {
+        const argType = argTypes[spec.name];
+        const served = {
+          control: spec.control,
+          options: spec.options,
+          type: spec.type,
+          description: spec.description,
+          required: spec.required,
+          defaultValue:
+            spec.defaultValue === undefined ? undefined : JSON.stringify(spec.defaultValue),
+        };
+        const controlled = {
+          control: argType?.control,
+          options: argType?.options,
+          type: argType?.table.type.summary,
+          description: argType?.description,
+          required: argType?.type.required,
+          defaultValue: argType?.table.defaultValue?.summary,
+        };
+        return isDeepStrictEqual(served, controlled)
+          ? []
+          : [
+              `${name}'s prop ${spec.name}: the configurator is served ${JSON.stringify(served)}, where its argType gives ${JSON.stringify(controlled)}.`,
+            ];
+      });
+      return [...order, ...unlike];
     });
-    return [...order, ...unlike];
-  });
 
-  expect(components.length).toBeGreaterThan(0);
-  expect(problems).toEqual([]);
-});
+    expect(components.length).toBeGreaterThan(0);
+    expect(problems).toEqual([]);
+  },
+);

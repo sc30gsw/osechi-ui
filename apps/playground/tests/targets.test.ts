@@ -31,43 +31,50 @@ function rolesAndNamesOf(snapshot: string): [string, string][] {
 }
 
 inEveryEngine((browser) => {
-  test("for every role and name in the playground's accessibility tree, the style read through the element number is the style of the element getByRole finds, and the read fails where a locator finds several", async () => {
-    const page = await browser().newPage();
-    await opened(page, url, "hydrated");
-    const pairs = rolesAndNamesOf(await page.locator("body").ariaSnapshot());
-    const counts = { one: 0, several: 0 };
+  test(
+    "for every role and name in the playground's accessibility tree, the style read through the element number is the style of the element getByRole finds, and the read fails where a locator finds several",
+    { tags: ["rule:e2e-suite-config-ts"], timeout: 180_000 },
+    async () => {
+      const page = await browser().newPage();
+      await opened(page, url, "hydrated");
+      const pairs = rolesAndNamesOf(await page.locator("body").ariaSnapshot());
+      const counts = { one: 0, several: 0 };
 
-    for (const [role, name] of pairs) {
-      const found = page.getByRole(role as Parameters<Page["getByRole"]>[0], { name, exact: true });
-      const count = await found.count();
-      if (count === 1) {
-        counts.one += 1;
-        for (const property of properties) {
-          expect(
-            await styleThroughTheNumber(page, found, property),
-            `${role} "${name}" ${property}`,
-          ).toBe(
-            await found.evaluate(
-              (element, wanted) => getComputedStyle(element).getPropertyValue(wanted),
-              property,
-            ),
-          );
+      for (const [role, name] of pairs) {
+        const found = page.getByRole(role as Parameters<Page["getByRole"]>[0], {
+          name,
+          exact: true,
+        });
+        const count = await found.count();
+        if (count === 1) {
+          counts.one += 1;
+          for (const property of properties) {
+            expect(
+              await styleThroughTheNumber(page, found, property),
+              `${role} "${name}" ${property}`,
+            ).toBe(
+              await found.evaluate(
+                (element, wanted) => getComputedStyle(element).getPropertyValue(wanted),
+                property,
+              ),
+            );
+          }
+        } else {
+          counts.several += 1;
+          await expect(
+            styleThroughTheNumber(page, found, "display"),
+            `${role} "${name}"`,
+          ).rejects.toThrow();
         }
-      } else {
-        counts.several += 1;
-        await expect(
-          styleThroughTheNumber(page, found, "display"),
-          `${role} "${name}"`,
-        ).rejects.toThrow();
       }
-    }
 
-    expect(pairs.length).toBeGreaterThan(50);
-    expect(counts.one).toBeGreaterThan(50);
-    expect(await page.getByRole("tab").count()).toBeGreaterThan(1);
-    await expect(styleThroughTheNumber(page, page.getByRole("tab"), "display")).rejects.toThrow(
-      /strict mode violation/,
-    );
-    await page.close();
-  }, 180_000);
+      expect(pairs.length).toBeGreaterThan(50);
+      expect(counts.one).toBeGreaterThan(50);
+      expect(await page.getByRole("tab").count()).toBeGreaterThan(1);
+      await expect(styleThroughTheNumber(page, page.getByRole("tab"), "display")).rejects.toThrow(
+        /strict mode violation/,
+      );
+      await page.close();
+    },
+  );
 });

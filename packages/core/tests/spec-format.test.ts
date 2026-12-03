@@ -81,11 +81,15 @@ test('a pending look pinned to "differs" passes on LookDiffers and fails on a Mi
   await expect(held("look", differs, throwing(innerMissing))).rejects.toThrow("but not with");
 });
 
-test(`a pending entry whose check passes fails with "${nowHolds}" and the item it waited for`, async () => {
-  await expect(held("pending", pinned, passes)).rejects.toThrow(
-    `${nowHolds}. "pending" is pending until Button 1, and its check passes.`,
-  );
-});
+test(
+  `a pending entry whose check passes fails with "${nowHolds}" and the item it waited for`,
+  { tags: ["rule:function-spec-shared-foundations"] },
+  async () => {
+    await expect(held("pending", pinned, passes)).rejects.toThrow(
+      `${nowHolds}. "pending" is pending until Button 1, and its check passes.`,
+    );
+  },
+);
 
 test("an error that says the spec is wrong fails a pending entry and a holds entry alike", async () => {
   await expect(held("pending", pinned, throwing(wrongSpec))).rejects.toBe(wrongSpec);

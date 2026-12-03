@@ -82,35 +82,39 @@ test("a confirmation that names the start of two commits of the pull request ask
   ]);
 });
 
-test("the text check refuses the state #54 was pushed in at 5a31471c, and passes once the skill is confirmed after review", async () => {
-  await inTemporaryTree({ [workspaceFile]: "catalog: {}\n" }, (root) => {
-    const git = (...args: string[]) => gitInScratchRepository(root, args).trim();
-    const write = (file: string, text: string, message: string) => {
-      mkdirSync(dirname(join(root, file)), { recursive: true });
-      writeFileSync(join(root, file), text);
-      git("add", "--all");
-      git("commit", "--quiet", `--message=${message}\n\n${sessionTrailer}${session}`);
-      return git("rev-parse", "--short=8", "HEAD");
-    };
-    const check = (body: string) => {
-      writeFileSync(join(root, ".git/pull-request.md"), `${title}\n\n${body}`);
-      return spawnSync(
-        process.execPath,
-        [textCheck, "--file", join(root, ".git/pull-request.md"), "--base", "main"],
-        { cwd: root, encoding: "utf8", env: { ...process.env, SOLIX_PRIVATE_TERMS: "" } },
-      ).stderr;
-    };
-    git("init", "--quiet", "--initial-branch=main");
-    const base = write(skill, skillConfirmedAt("0000000"), "add the skill");
-    write(skill, skillConfirmedAt(base), "confirm the skill");
-    git("update-ref", "refs/remotes/origin/main", "main");
-    git("switch", "--quiet", "--create", "topic");
-    const bumped = write(workspaceFile, "catalog: { a: 2 }\n", "bump a");
+test(
+  "the text check refuses the state #54 was pushed in at 5a31471c, and passes once the skill is confirmed after review",
+  { tags: ["rule:pull-request-text-one-minute"] },
+  async () => {
+    await inTemporaryTree({ [workspaceFile]: "catalog: {}\n" }, (root) => {
+      const git = (...args: string[]) => gitInScratchRepository(root, args).trim();
+      const write = (file: string, text: string, message: string) => {
+        mkdirSync(dirname(join(root, file)), { recursive: true });
+        writeFileSync(join(root, file), text);
+        git("add", "--all");
+        git("commit", "--quiet", `--message=${message}\n\n${sessionTrailer}${session}`);
+        return git("rev-parse", "--short=8", "HEAD");
+      };
+      const check = (body: string) => {
+        writeFileSync(join(root, ".git/pull-request.md"), `${title}\n\n${body}`);
+        return spawnSync(
+          process.execPath,
+          [textCheck, "--file", join(root, ".git/pull-request.md"), "--base", "main"],
+          { cwd: root, encoding: "utf8", env: { ...process.env, SOLIX_PRIVATE_TERMS: "" } },
+        ).stderr;
+      };
+      git("init", "--quiet", "--initial-branch=main");
+      const base = write(skill, skillConfirmedAt("0000000"), "add the skill");
+      write(skill, skillConfirmedAt(base), "confirm the skill");
+      git("update-ref", "refs/remotes/origin/main", "main");
+      git("switch", "--quiet", "--create", "topic");
+      const bumped = write(workspaceFile, "catalog: { a: 2 }\n", "bump a");
 
-    expect(check(bodyReviewedAt(bumped))).toContain(
-      `${skill} was last confirmed against ${base}, but the pull request's commits after it change ${workspaceFile}, which it covers.`,
-    );
-    write(skill, skillConfirmedAt(bumped), "confirm the skill at the bump");
-    expect(check(bodyReviewedAt(bumped))).toBe("");
-  });
-});
+      expect(check(bodyReviewedAt(bumped))).toContain(
+        `${skill} was last confirmed against ${base}, but the pull request's commits after it change ${workspaceFile}, which it covers.`,
+      );
+      write(skill, skillConfirmedAt(bumped), "confirm the skill at the bump");
+      expect(check(bodyReviewedAt(bumped))).toBe("");
+    });
+  },
+);

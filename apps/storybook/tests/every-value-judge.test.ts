@@ -97,15 +97,19 @@ test("a story that sets a viewport fails on a page of another width, and a viewp
   ).toEqual([]);
 });
 
-test("a group that names a value the story does not show fails with its own message", () => {
-  const problems = judgeEveryValue(
-    judged({ observed: [red, red], alike: [{ values: ["a", "b", "c"], because: open }] }),
-  );
-  expect(problems.map(({ kind }) => kind)).toEqual(["notAnOption"]);
-  expect(problems[0]?.message).toContain(
-    "declares c alike, but it is not among the values it shows: a, b",
-  );
-});
+test(
+  "a group that names a value the story does not show fails with its own message",
+  { tags: ["rule:story-everyvalueof-apps-storybook"] },
+  () => {
+    const problems = judgeEveryValue(
+      judged({ observed: [red, red], alike: [{ values: ["a", "b", "c"], because: open }] }),
+    );
+    expect(problems.map(({ kind }) => kind)).toEqual(["notAnOption"]);
+    expect(problems[0]?.message).toContain(
+      "declares c alike, but it is not among the values it shows: a, b",
+    );
+  },
+);
 
 test("groups of several kinds combine: each pair needs one group in force, and each group in force must still be needed", () => {
   const values = ["a", "b", "c", "d"];

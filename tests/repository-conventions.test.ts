@@ -162,23 +162,27 @@ function existsInTheRepository(path: string): boolean {
   return existsSync(join(repositoryRoot, path));
 }
 
-test("a path a skill or a rule names is checked when it starts with a folder git tracks at the top of the repository, after its line number, symbol or anchor, and a glob or a placeholder is no path", () => {
-  const topLevelFolders = ["apps/", "packages/", "tests/"];
-  const text = [
-    "`tests/support/model.ts`, `apps/x/README.md`.",
-    "`packages/a/src/b.ts:12`, `packages/a/src/b.ts:12-20`, `packages/a/src/b.ts:3:4`,",
-    "`packages/a/src/b.ts#L10`, `packages/a/src/b.ts#L10-L20`, `packages/a/src/b.ts:` and `packages/a/src/b.ts...`;",
-    "`packages/a/src/b.ts:declarable`, `packages/a/src/b.ts#usage`;",
-    "`packages/*/src`, `tests/<file>.test.ts`, `packages/a/src/{a,b}.ts`, `tests/[name].ts`, `tests/$file.ts`;",
-    "`docs/x.md` is under no tracked folder, and `vite.config.ts` and `preview.ts` are under no folder.",
-  ].join("\n");
-  const exists = (path: string) => path === "packages/a/src/b.ts";
+test(
+  "a path a skill or a rule names is checked when it starts with a folder git tracks at the top of the repository, after its line number, symbol or anchor, and a glob or a placeholder is no path",
+  { tags: ["rule:row-table-compact-one"] },
+  () => {
+    const topLevelFolders = ["apps/", "packages/", "tests/"];
+    const text = [
+      "`tests/support/model.ts`, `apps/x/README.md`.",
+      "`packages/a/src/b.ts:12`, `packages/a/src/b.ts:12-20`, `packages/a/src/b.ts:3:4`,",
+      "`packages/a/src/b.ts#L10`, `packages/a/src/b.ts#L10-L20`, `packages/a/src/b.ts:` and `packages/a/src/b.ts...`;",
+      "`packages/a/src/b.ts:declarable`, `packages/a/src/b.ts#usage`;",
+      "`packages/*/src`, `tests/<file>.test.ts`, `packages/a/src/{a,b}.ts`, `tests/[name].ts`, `tests/$file.ts`;",
+      "`docs/x.md` is under no tracked folder, and `vite.config.ts` and `preview.ts` are under no folder.",
+    ].join("\n");
+    const exists = (path: string) => path === "packages/a/src/b.ts";
 
-  expect(missingPathsOf(text, topLevelFolders, exists)).toEqual([
-    "tests/support/model.ts",
-    "apps/x/README.md",
-  ]);
-});
+    expect(missingPathsOf(text, topLevelFolders, exists)).toEqual([
+      "tests/support/model.ts",
+      "apps/x/README.md",
+    ]);
+  },
+);
 
 test("a path under a folder git ignores counts as named only inside a build output the repository declares, so the check gives the same result before and after the build writes it", async () => {
   const text = [
@@ -242,29 +246,33 @@ test("every path a project-owned skill names in any of its documents in backtick
 
 const pathsTheTableForbids = [".claude/commands", ".claude/hooks"];
 
-test("every path under a folder git tracks at the top of the repository that the rules table in AGENTS.md names exists, but for the paths it forbids, which it names and which do not exist", () => {
-  const rows = tableLinesOf(read("AGENTS.md"));
-  const table = rows.map(({ text }) => text).join("\n");
-  const missing = missingPathsOf(
-    table,
-    trackedTopLevelFolders(),
-    namedPathIsThere(repositoryRoot, buildOutputs),
-  );
-  const violations = [
-    ...missing
-      .filter((path) => !pathsTheTableForbids.includes(path))
-      .map((path) => `AGENTS.md: the table names ${path}, which does not exist.`),
-    ...pathsTheTableForbids
-      .filter((path) => !table.includes(`\`${path}\``) || existsInTheRepository(path))
-      .map(
-        (path) =>
-          `${path}: pathsTheTableForbids holds it, so the table must name it and it must not exist.`,
-      ),
-  ];
+test(
+  "every path under a folder git tracks at the top of the repository that the rules table in AGENTS.md names exists, but for the paths it forbids, which it names and which do not exist",
+  { tags: ["rule:path-document-project-owned"] },
+  () => {
+    const rows = tableLinesOf(read("AGENTS.md"));
+    const table = rows.map(({ text }) => text).join("\n");
+    const missing = missingPathsOf(
+      table,
+      trackedTopLevelFolders(),
+      namedPathIsThere(repositoryRoot, buildOutputs),
+    );
+    const violations = [
+      ...missing
+        .filter((path) => !pathsTheTableForbids.includes(path))
+        .map((path) => `AGENTS.md: the table names ${path}, which does not exist.`),
+      ...pathsTheTableForbids
+        .filter((path) => !table.includes(`\`${path}\``) || existsInTheRepository(path))
+        .map(
+          (path) =>
+            `${path}: pathsTheTableForbids holds it, so the table must name it and it must not exist.`,
+        ),
+    ];
 
-  expect(rows.length).toBeGreaterThan(3);
-  expect(violations).toEqual([]);
-});
+    expect(rows.length).toBeGreaterThan(3);
+    expect(violations).toEqual([]);
+  },
+);
 
 test("every agent is named for its file and is started by an installed skill", () => {
   const agentFiles = readdirSync(agentsDirectory).filter((file) => file.endsWith(".md"));
@@ -452,12 +460,18 @@ test.each([
     "it gives tla-ts models/tabs.ts",
   ],
   ["runs tla-ts on no file", formal, "npx tla-ts", "runs tla-ts on no model"],
-])("the formal-verification naming rule fails a skill that %s", (_, name, written, said) => {
-  const [fence, command] = written.startsWith("zsh:") ? ["zsh", written.slice(4)] : ["sh", written];
-  const skill = { name, text: `Run tla-ts on the model.\n\`\`\`${fence}\n${command}\n\`\`\`\n` };
+])(
+  "the formal-verification naming rule fails a skill that %s",
+  { tags: ["rule:skill-check-runs-tla-ts"] },
+  (_, name, written, said) => {
+    const [fence, command] = written.startsWith("zsh:")
+      ? ["zsh", written.slice(4)]
+      : ["sh", written];
+    const skill = { name, text: `Run tla-ts on the model.\n\`\`\`${fence}\n${command}\n\`\`\`\n` };
 
-  expect(formalNamingProblems([skill], (path) => scripts[path]).join("\n")).toContain(said);
-});
+    expect(formalNamingProblems([skill], (path) => scripts[path]).join("\n")).toContain(said);
+  },
+);
 
 test("the formal-verification naming rule fails a skill confirmed against a commit but not named for verification, and passes a formal skill on a model and a plain one with no tla-ts", () => {
   const skills = [
@@ -546,58 +560,62 @@ function vitestTestFiles(): string[] {
   return trackedFiles().filter((file) => testOrStory.test(file));
 }
 
-test(`a mutation entry of any name and list marker runs \`vp test <files>\` or \`${e2eRunCommand} <files>\`, the files read as Vitest and e2e read them, with \`${seedVariable}=<n>\` exactly when one of them runs a generated property, and never with --changed or --sinceLastRun`, () => {
-  const fixtureFiles: Record<string, string> = {
-    "packages/a/tests/a.test.ts": "await assertProperty(context, property);\n",
-    "packages/b/tests/b.test.ts": 'test("fixed", () => {});\n',
-  };
-  const served = "apps/playground/tests/text-input.e2e.ts";
-  const files = Object.keys(fixtureFiles);
-  const readFixture = (file: string) => fixtureFiles[file] ?? "";
-  const problems = (entry: string) => mutationCommandProblems(plain, entry, files, readFixture);
-  const seeded = (filter: string) => `\`${seedVariable}=-42 vp test ${filter}\``;
+test(
+  `a mutation entry of any name and list marker runs \`vp test <files>\` or \`${e2eRunCommand} <files>\`, the files read as Vitest and e2e read them, with \`${seedVariable}=<n>\` exactly when one of them runs a generated property, and never with --changed or --sinceLastRun`,
+  { tags: ["rule:rules-browser-node-story"] },
+  () => {
+    const fixtureFiles: Record<string, string> = {
+      "packages/a/tests/a.test.ts": "await assertProperty(context, property);\n",
+      "packages/b/tests/b.test.ts": 'test("fixed", () => {});\n',
+    };
+    const served = "apps/playground/tests/text-input.e2e.ts";
+    const files = Object.keys(fixtureFiles);
+    const readFixture = (file: string) => fixtureFiles[file] ?? "";
+    const problems = (entry: string) => mutationCommandProblems(plain, entry, files, readFixture);
+    const seeded = (filter: string) => `\`${seedVariable}=-42 vp test ${filter}\``;
 
-  for (const refused of [
-    "- Mutation check after editing covered code: run the command.",
-    "- Late layout read mutation: run `vp test packages/a/tests/a.test.ts`.",
-    "- Scroll mutation: change the line,\n  and run `vp test packages/a/tests/a.test.ts`.",
-    '- Quoted mutation: run `vp test "packages/a/tests/a.test.ts"`.',
-    "- Quoted mutation: run `vp test 'packages/a/tests/a.test.ts'`.",
-    "- Substring mutation: run `vp test a.test`.",
-    "* Starred mutation: run `vp test a.test`.",
-    "1. Numbered mutation: run `vp test a.test`.",
-    "- Steps:\n  - Nested mutation: run `vp test a.test`.",
-    '- Project mutation: run `vp test --project "stories*"`.',
-    `- Focus mutation: run ${seeded("packages/b/tests/b.test.ts")}.`,
-    "- Focus mutation: run `vp test packages/c/tests/c.test.ts`.",
-    `- Served mutation: run \`${seedVariable}=-42 vp run e2e run ${served}\`.`,
-    `- Bare mutation: run \`npx e2e run ${served}\`.`,
-    `- Crossed mutation: run \`vp test ${served}\`.`,
-    "- Changed mutation: run `vp test packages/b/tests/b.test.ts --changed`.",
-    "- Changed mutation: run `vp test --changed=origin/main packages/b/tests/b.test.ts`.",
-    "- Last run mutation: run `vp test packages/b/tests/b.test.ts --sinceLastRun`.",
-    "- Last run mutation: run `vp test --since-last-run packages/b/tests/b.test.ts`.",
-  ]) {
-    expect(problems(refused), refused).toHaveLength(1);
-  }
-  for (const passed of [
-    `- Scroll mutation: change the line,\n  and run ${seeded("packages/a/tests/a.test.ts")}.`,
-    `* Quoted mutation: run ${seeded('"packages/a/tests/a.test.ts"')}.`,
-    "1. Hydration mutation: run `vp test packages/b/tests/b.test.ts --project node`.",
-    '- Story mutation: run `vp test --project "stories*" packages/b`.',
-    `- Case mutation: run ${seeded("./Packages/A/tests/a.test.ts")}.`,
-    "- Chained mutation: run `vp test packages/b/tests/b.test.ts && echo done`.",
-    `- Served mutation: run \`vp run e2e run ${served} --target chromium\`.`,
-  ]) {
-    expect(problems(passed), passed).toEqual([]);
-  }
-  const tracked = vitestTestFiles();
-  expect(
-    checkSkillNames.flatMap((name) =>
-      mutationCommandProblems(name, skillText(name), tracked, read),
-    ),
-  ).toEqual([]);
-});
+    for (const refused of [
+      "- Mutation check after editing covered code: run the command.",
+      "- Late layout read mutation: run `vp test packages/a/tests/a.test.ts`.",
+      "- Scroll mutation: change the line,\n  and run `vp test packages/a/tests/a.test.ts`.",
+      '- Quoted mutation: run `vp test "packages/a/tests/a.test.ts"`.',
+      "- Quoted mutation: run `vp test 'packages/a/tests/a.test.ts'`.",
+      "- Substring mutation: run `vp test a.test`.",
+      "* Starred mutation: run `vp test a.test`.",
+      "1. Numbered mutation: run `vp test a.test`.",
+      "- Steps:\n  - Nested mutation: run `vp test a.test`.",
+      '- Project mutation: run `vp test --project "stories*"`.',
+      `- Focus mutation: run ${seeded("packages/b/tests/b.test.ts")}.`,
+      "- Focus mutation: run `vp test packages/c/tests/c.test.ts`.",
+      `- Served mutation: run \`${seedVariable}=-42 vp run e2e run ${served}\`.`,
+      `- Bare mutation: run \`npx e2e run ${served}\`.`,
+      `- Crossed mutation: run \`vp test ${served}\`.`,
+      "- Changed mutation: run `vp test packages/b/tests/b.test.ts --changed`.",
+      "- Changed mutation: run `vp test --changed=origin/main packages/b/tests/b.test.ts`.",
+      "- Last run mutation: run `vp test packages/b/tests/b.test.ts --sinceLastRun`.",
+      "- Last run mutation: run `vp test --since-last-run packages/b/tests/b.test.ts`.",
+    ]) {
+      expect(problems(refused), refused).toHaveLength(1);
+    }
+    for (const passed of [
+      `- Scroll mutation: change the line,\n  and run ${seeded("packages/a/tests/a.test.ts")}.`,
+      `* Quoted mutation: run ${seeded('"packages/a/tests/a.test.ts"')}.`,
+      "1. Hydration mutation: run `vp test packages/b/tests/b.test.ts --project node`.",
+      '- Story mutation: run `vp test --project "stories*" packages/b`.',
+      `- Case mutation: run ${seeded("./Packages/A/tests/a.test.ts")}.`,
+      "- Chained mutation: run `vp test packages/b/tests/b.test.ts && echo done`.",
+      `- Served mutation: run \`vp run e2e run ${served} --target chromium\`.`,
+    ]) {
+      expect(problems(passed), passed).toEqual([]);
+    }
+    const tracked = vitestTestFiles();
+    expect(
+      checkSkillNames.flatMap((name) =>
+        mutationCommandProblems(name, skillText(name), tracked, read),
+      ),
+    ).toEqual([]);
+  },
+);
 
 const inlineCode = /`([^`\n]+)`/g;
 const fence = /^\s*```/;
@@ -630,43 +648,47 @@ function filesUnderFolder(folder: string): string[] {
     .filter((path) => statSync(join(repositoryRoot, path)).isFile());
 }
 
-test(`every e2e command a project skill or MIGRATION.md gives runs through the root e2e script, \`${e2eRunCommand}\` and its siblings, which turns e2e's telemetry off`, () => {
-  for (const refused of [
-    "Run `npx e2e run apps/a.e2e.ts`.",
-    "Run `npx --yes e2e list`.",
-    "Run `pnpm exec e2e doctor`.",
-    "Run `E2E_TELEMETRY_DISABLED=1 npx e2e guide setup`.",
-    "Bug bash it with `e2e explore`.",
-    "```bash\nnpx e2e run apps/a.e2e.ts\n```",
-  ]) {
-    expect(bareE2eCommandsIn(refused), refused).toHaveLength(1);
-  }
-  for (const passed of [
-    "Run `vp run e2e run apps/a.e2e.ts`.",
-    "Run `vp run e2e doctor`.",
-    "The e2e run needs all three engines, and `@e2e-dev/web` drives them.",
-    "Read `.agents/skills/e2e/SKILL.md`.",
-    "Read the `e2e` skill first.",
-    "```bash\nvp run e2e list\n```",
-  ]) {
-    expect(bareE2eCommandsIn(passed), passed).toEqual([]);
-  }
-  const copied = copiedOutsideSkills();
-  const files = [
-    ...skillNames
-      .filter((name) => !copied.includes(name))
-      .flatMap((name) => filesUnderFolder(`.agents/skills/${name}`)),
-    "MIGRATION.md",
-  ];
-  const violations = files.flatMap((file) =>
-    bareE2eCommandsIn(read(file)).map(
-      (line) =>
-        `${file}: run e2e through the root script, as \`vp run e2e <command>\`, which turns its telemetry off: ${line.trim()}`,
-    ),
-  );
+test(
+  `every e2e command a project skill or MIGRATION.md gives runs through the root e2e script, \`${e2eRunCommand}\` and its siblings, which turns e2e's telemetry off`,
+  { tags: ["rule:skill-outside-repository-one"] },
+  () => {
+    for (const refused of [
+      "Run `npx e2e run apps/a.e2e.ts`.",
+      "Run `npx --yes e2e list`.",
+      "Run `pnpm exec e2e doctor`.",
+      "Run `E2E_TELEMETRY_DISABLED=1 npx e2e guide setup`.",
+      "Bug bash it with `e2e explore`.",
+      "```bash\nnpx e2e run apps/a.e2e.ts\n```",
+    ]) {
+      expect(bareE2eCommandsIn(refused), refused).toHaveLength(1);
+    }
+    for (const passed of [
+      "Run `vp run e2e run apps/a.e2e.ts`.",
+      "Run `vp run e2e doctor`.",
+      "The e2e run needs all three engines, and `@e2e-dev/web` drives them.",
+      "Read `.agents/skills/e2e/SKILL.md`.",
+      "Read the `e2e` skill first.",
+      "```bash\nvp run e2e list\n```",
+    ]) {
+      expect(bareE2eCommandsIn(passed), passed).toEqual([]);
+    }
+    const copied = copiedOutsideSkills();
+    const files = [
+      ...skillNames
+        .filter((name) => !copied.includes(name))
+        .flatMap((name) => filesUnderFolder(`.agents/skills/${name}`)),
+      "MIGRATION.md",
+    ];
+    const violations = files.flatMap((file) =>
+      bareE2eCommandsIn(read(file)).map(
+        (line) =>
+          `${file}: run e2e through the root script, as \`vp run e2e <command>\`, which turns its telemetry off: ${line.trim()}`,
+      ),
+    );
 
-  expect(violations).toEqual([]);
-});
+    expect(violations).toEqual([]);
+  },
+);
 
 const decisionNumber = /\bQ\d{3}\b/;
 const codeFile = /\.(?:ts|tsx|mts|mjs)$/;
@@ -679,22 +701,26 @@ function filesNamingADecision(files: readonly string[], text: (file: string) => 
   );
 }
 
-test("no code file names an owner decision by its number, so a failure message gives its reason and the number stays in AGENTS.md, but the spec entries that record the decision they follow", () => {
-  const decision = ["Q", "186"].join("");
-  const fixture: Record<string, string> = {
-    "tests/a.test.ts": `expect(given, "runs deterministic steps only (${decision})").toEqual([]);`,
-    "apps/b/tests/b.e2e.ts": `test("${decision}", () => {});`,
-    "packages/core/spec/Tabs.ts": `decision: "${decision}",`,
-    "tests/c.test.ts": 'expect(given, "runs deterministic steps only").toEqual([]);',
-    "AGENTS.md": `(${decision})`,
-  };
+test(
+  "no code file names an owner decision by its number, so a failure message gives its reason and the number stays in AGENTS.md, but the spec entries that record the decision they follow",
+  { tags: ["rule:code-file-names-owner"] },
+  () => {
+    const decision = ["Q", "186"].join("");
+    const fixture: Record<string, string> = {
+      "tests/a.test.ts": `expect(given, "runs deterministic steps only (${decision})").toEqual([]);`,
+      "apps/b/tests/b.e2e.ts": `test("${decision}", () => {});`,
+      "packages/core/spec/Tabs.ts": `decision: "${decision}",`,
+      "tests/c.test.ts": 'expect(given, "runs deterministic steps only").toEqual([]);',
+      "AGENTS.md": `(${decision})`,
+    };
 
-  expect(filesNamingADecision(Object.keys(fixture), (file) => fixture[file] ?? "")).toEqual([
-    "tests/a.test.ts",
-    "apps/b/tests/b.e2e.ts",
-  ]);
-  expect(filesNamingADecision(trackedFiles(), read)).toEqual([]);
-});
+    expect(filesNamingADecision(Object.keys(fixture), (file) => fixture[file] ?? "")).toEqual([
+      "tests/a.test.ts",
+      "apps/b/tests/b.e2e.ts",
+    ]);
+    expect(filesNamingADecision(trackedFiles(), read)).toEqual([]);
+  },
+);
 
 test("a skill's command line splits at a separator written alone or glued to a word, a quoted separator stays a word, and a quoted part of a word stays in that word", () => {
   expect(commandsOf('vp test -t ";" a.test.ts')).toEqual([["vp", "test", "-t", ";", "a.test.ts"]]);
@@ -838,30 +864,34 @@ test("while a merge is being committed, a commit that HEAD or the merged commit 
   });
 });
 
-test("every check skill was last confirmed against a commit that HEAD contains, or, while a merge is being committed, that the merged commit contains, and CI checks out the history to tell", () => {
-  const violations = checkSkillNames.flatMap((name) => {
-    const commit = confirmedCommit.exec(skillText(name))?.[1];
-    if (commit === undefined) return [];
-    const ancestry = ancestryOf(commit);
-    if (ancestry === "ancestor") return [];
-    return [
-      ancestry === "unknown"
-        ? `.agents/skills/${name}/SKILL.md: it was last confirmed against ${commit}, which this clone does not hold. Name a commit of this branch.`
-        : `.agents/skills/${name}/SKILL.md: it was last confirmed against ${commit}, which neither HEAD nor, during a merge, the merged commit contains. Confirm the skill against a commit of this branch and name that one.`,
-    ];
-  });
-  const shallow = workflowFiles
-    .filter((file) => {
-      const text = read(file);
-      return (text.match(fullHistory) ?? []).length < (text.match(checkoutSteps) ?? []).length;
-    })
-    .map(
-      (file) =>
-        `${file}: give every actions/checkout step \`fetch-depth: 0\`, so the tests can tell whether a skill's commit is in the history.`,
-    );
+test(
+  "every check skill was last confirmed against a commit that HEAD contains, or, while a merge is being committed, that the merged commit contains, and CI checks out the history to tell",
+  { tags: ["rule:skills-agents-table-stay"] },
+  () => {
+    const violations = checkSkillNames.flatMap((name) => {
+      const commit = confirmedCommit.exec(skillText(name))?.[1];
+      if (commit === undefined) return [];
+      const ancestry = ancestryOf(commit);
+      if (ancestry === "ancestor") return [];
+      return [
+        ancestry === "unknown"
+          ? `.agents/skills/${name}/SKILL.md: it was last confirmed against ${commit}, which this clone does not hold. Name a commit of this branch.`
+          : `.agents/skills/${name}/SKILL.md: it was last confirmed against ${commit}, which neither HEAD nor, during a merge, the merged commit contains. Confirm the skill against a commit of this branch and name that one.`,
+      ];
+    });
+    const shallow = workflowFiles
+      .filter((file) => {
+        const text = read(file);
+        return (text.match(fullHistory) ?? []).length < (text.match(checkoutSteps) ?? []).length;
+      })
+      .map(
+        (file) =>
+          `${file}: give every actions/checkout step \`fetch-depth: 0\`, so the tests can tell whether a skill's commit is in the history.`,
+      );
 
-  expect([...violations, ...shallow]).toEqual([]);
-});
+    expect([...violations, ...shallow]).toEqual([]);
+  },
+);
 
 test("no project-owned skill copies a version from the catalog", () => {
   const copied = copiedOutsideSkills();
@@ -894,40 +924,50 @@ test("every row of the rules table in AGENTS.md is compact, so a rule edit chang
   ).toEqual([]);
 });
 
-test("every check in the repository runs through vp run verify, and every workflow but ci.yml that runs it, whose verify job tests/ci-workflow.test.ts holds, installs every browser engine and gives it the private-term list", () => {
-  const verify = rootManifest().scripts?.verify ?? "";
+test(
+  "every check in the repository runs through vp run verify, and every workflow but ci.yml that runs it, whose verify job tests/ci-workflow.test.ts holds, installs every browser engine and gives it the private-term list",
+  { tags: ["rule:e2e-suite-config-ts"] },
+  () => {
+    const verify = rootManifest().scripts?.verify ?? "";
 
-  expect(verify.split(" && ")).toEqual([
-    "vp run check:lockfile",
-    "vp check --deny-warnings",
-    "vp run lint:solid",
-    "vp run check:private-terms",
-    "vp run build:packages",
-    "SOLIX_PACKAGES_BUILT=production vp test",
-    "vp run e2e run",
-  ]);
-  const everyEngine = `playwright install --with-deps ${engineNames.join(" ")}`;
-  for (const file of workflowFiles.filter((file) => file !== ".github/workflows/ci.yml")) {
-    const workflow = read(file);
-    const installs = workflow.split("\n").filter((line) => line.includes("playwright install"));
-    if (/vp run verify/.test(workflow)) {
-      expect(installs.length, `${file} installs the browser engines`).toBeGreaterThan(0);
-      expect(workflow, `${file} gives verify the private-term list`).toMatch(
-        verifyWithPrivateTerms,
-      );
+    expect(verify.split(" && ")).toEqual([
+      "vp run check:lockfile",
+      "vp check --deny-warnings",
+      "vp run lint:solid",
+      "vp run check:private-terms",
+      "vp run build:packages",
+      "SOLIX_PACKAGES_BUILT=production vp test",
+      "vp run e2e run",
+    ]);
+    const everyEngine = `playwright install --with-deps ${engineNames.join(" ")}`;
+    for (const file of workflowFiles.filter((file) => file !== ".github/workflows/ci.yml")) {
+      const workflow = read(file);
+      const installs = workflow.split("\n").filter((line) => line.includes("playwright install"));
+      if (/vp run verify/.test(workflow)) {
+        expect(installs.length, `${file} installs the browser engines`).toBeGreaterThan(0);
+        expect(workflow, `${file} gives verify the private-term list`).toMatch(
+          verifyWithPrivateTerms,
+        );
+      }
+      for (const line of installs) {
+        expect(line, `${file} installs every browser engine, as verify needs`).toContain(
+          everyEngine,
+        );
+      }
     }
-    for (const line of installs) {
-      expect(line, `${file} installs every browser engine, as verify needs`).toContain(everyEngine);
-    }
-  }
-  expect(read("AGENTS.md")).toContain("`vp run verify`");
-});
+    expect(read("AGENTS.md")).toContain("`vp run verify`");
+  },
+);
 
-test("the process that runs the global setups and starts the test workers has no GIT_ variable, and a child that a test worker starts with the environment it inherits sees none, so a hook's GIT_DIR cannot point its git at this repository", () => {
-  const inherited = spawnSync("sh", ["-c", "env"], { encoding: "utf8" })
-    .stdout.split("\n")
-    .filter((line) => line.startsWith("GIT_"))
-    .map((line) => line.slice(0, line.indexOf("=")));
+test(
+  "the process that runs the global setups and starts the test workers has no GIT_ variable, and a child that a test worker starts with the environment it inherits sees none, so a hook's GIT_DIR cannot point its git at this repository",
+  { tags: ["rule:process-runs-node-project"] },
+  () => {
+    const inherited = spawnSync("sh", ["-c", "env"], { encoding: "utf8" })
+      .stdout.split("\n")
+      .filter((line) => line.startsWith("GIT_"))
+      .map((line) => line.slice(0, line.indexOf("=")));
 
-  expect(inherited).toEqual([]);
-});
+    expect(inherited).toEqual([]);
+  },
+);

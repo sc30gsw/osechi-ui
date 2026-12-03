@@ -58,13 +58,17 @@ const resolvedCases: [
   ],
 ];
 
-test.each(resolvedCases)("Box: %s", (_, props, expectedClasses, expectedStyle) => {
-  const root = rootElementOf(render("Box", props));
+test.each(resolvedCases)(
+  "Box: %s",
+  { tags: ["rule:lighthidden-darkhidden-hide"] },
+  (_, props, expectedClasses, expectedStyle) => {
+    const root = rootElementOf(render("Box", props));
 
-  expect(
-    classesOf(root)
-      .filter((found) => found.startsWith(`${LIBRARY_CLASS_PREFIX}-`))
-      .sort(),
-  ).toEqual([...expectedClasses].sort());
-  expect(Object.fromEntries(declarationsIn(valuesOf(root, "style")[0]))).toEqual(expectedStyle);
-});
+    expect(
+      classesOf(root)
+        .filter((found) => found.startsWith(`${LIBRARY_CLASS_PREFIX}-`))
+        .sort(),
+    ).toEqual([...expectedClasses].sort());
+    expect(Object.fromEntries(declarationsIn(valuesOf(root, "style")[0]))).toEqual(expectedStyle);
+  },
+);

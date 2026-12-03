@@ -20,12 +20,16 @@ function browserResourcesReadByItsStateCommand(name: Primitive): string[] {
   });
 }
 
-test("every state command, called inside a server render, reads none of the browser resources, and writes the signal it writes there, which Solid reports as SERVER_WRITE", () => {
-  expect(withStateCommands.length).toBeGreaterThan(0);
+test(
+  "every state command, called inside a server render, reads none of the browser resources, and writes the signal it writes there, which Solid reports as SERVER_WRITE",
+  { tags: ["rule:state-command-runs-whenever"] },
+  () => {
+    expect(withStateCommands.length).toBeGreaterThan(0);
 
-  const read = expectingSolidDiagnostic("SERVER_WRITE", () =>
-    withStateCommands.map((name) => [name, browserResourcesReadByItsStateCommand(name)]),
-  );
+    const read = expectingSolidDiagnostic("SERVER_WRITE", () =>
+      withStateCommands.map((name) => [name, browserResourcesReadByItsStateCommand(name)]),
+    );
 
-  expect(read.filter(([, touched]) => touched.length > 0)).toEqual([]);
-});
+    expect(read.filter(([, touched]) => touched.length > 0)).toEqual([]);
+  },
+);

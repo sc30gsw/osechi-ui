@@ -28,9 +28,13 @@ const steps = graph.edges
     };
   });
 
-test("tla-ts passes the step-over model, which imports the kernel, and its graph has one step for every list of up to four tabs, every enabled starting tab and every move", () => {
-  expect(steps).toHaveLength(everyListTabAndMove);
-});
+test(
+  "tla-ts passes the step-over model, which imports the kernel, and its graph has one step for every list of up to four tabs, every enabled starting tab and every move",
+  { tags: ["rule:restated-model-tabs-tied"] },
+  () => {
+    expect(steps).toHaveLength(everyListTabAndMove);
+  },
+);
 
 test("the kernel run as JavaScript steps where tla-ts's reading of it steps, for every list, starting tab and move of the model", () => {
   const disagreements = steps.flatMap(({ disabled, from, key, layout, stepped }) => {

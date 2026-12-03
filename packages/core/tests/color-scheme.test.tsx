@@ -94,20 +94,24 @@ function runScript(drawn: Page, before = ""): Run {
   };
 }
 
-test("the pre-paint script sets data-color-scheme on <html> to the forced scheme, else to the stored scheme, else, and when the storage throws, to the default, with auto resolved by prefers-color-scheme, and reads the storage key it is given, for generated pages", async (context) => {
-  await assertProperty(
-    context,
-    fc.property(page, (drawn) => {
-      const { attributes, keysRead } = runScript(drawn);
+test(
+  "the pre-paint script sets data-color-scheme on <html> to the forced scheme, else to the stored scheme, else, and when the storage throws, to the default, with auto resolved by prefers-color-scheme, and reads the storage key it is given, for generated pages",
+  { tags: ["rule:pre-paint-script-colorschemescript"] },
+  async (context) => {
+    await assertProperty(
+      context,
+      fc.property(page, (drawn) => {
+        const { attributes, keysRead } = runScript(drawn);
 
-      expect(Object.fromEntries(attributes)).toEqual({ [ownerAttribute]: expectedScheme(drawn) });
-      expect(keysRead).toEqual(
-        drawn.forceColorScheme === undefined ? [drawn.localStorageKey ?? ownerStorageKey] : [],
-      );
-    }),
-    { numRuns: generatedRuns },
-  );
-});
+        expect(Object.fromEntries(attributes)).toEqual({ [ownerAttribute]: expectedScheme(drawn) });
+        expect(keysRead).toEqual(
+          drawn.forceColorScheme === undefined ? [drawn.localStorageKey ?? ownerStorageKey] : [],
+        );
+      }),
+      { numRuns: generatedRuns },
+    );
+  },
+);
 
 test("the pre-paint script leaves no global behind, and runs on a page whose own script declared every one-letter name before it", async (context) => {
   const declared = `let ${"abcdefghijklmnopqrstuvwxyz".split("").join(",")};`;
@@ -138,119 +142,133 @@ test("the pre-paint script never holds the text that would end its <script> elem
   );
 });
 
-test("ColorSchemeScript renders one <script> with that text and nothing else in it, with its own nonce when that is a non-blank string, none when it is false, and otherwise the nonce of the provider around it, and the attributes it is given", () => {
-  const options = { defaultColorScheme: "auto" as const, localStorageKey: "theme" };
-  const inside = renderToString(() =>
-    createComponent(library.SolixProvider, {
-      getStyleNonce: () => "page",
-      get children() {
-        return createComponent(library.ColorSchemeScript, options);
-      },
-    }),
-  );
-  const own = renderToString(() =>
-    createComponent(library.ColorSchemeScript, { ...options, nonce: "own", id: "scheme" }),
-  );
-  const withUndefined = renderToString(() =>
-    createComponent(library.SolixProvider, {
-      getStyleNonce: () => "page",
-      get children() {
-        return createComponent(builtNamed("ColorSchemeScript"), {
-          ...options,
-          nonce: undefined,
-          children: "alert(1)",
-          textContent: "alert(2)",
-        });
-      },
-    }),
-  );
-  const withBlank = ["", " ", null].map((blank) =>
-    renderToString(() =>
+test(
+  "ColorSchemeScript renders one <script> with that text and nothing else in it, with its own nonce when that is a non-blank string, none when it is false, and otherwise the nonce of the provider around it, and the attributes it is given",
+  { tags: ["rule:colorschemescript-renders-one"] },
+  () => {
+    const options = { defaultColorScheme: "auto" as const, localStorageKey: "theme" };
+    const inside = renderToString(() =>
       createComponent(library.SolixProvider, {
         getStyleNonce: () => "page",
         get children() {
-          return createComponent(library.ColorSchemeScript, { ...options, nonce: blank });
-        },
-      }),
-    ),
-  );
-  const withFalse = [true, false].map((inAProvider) => {
-    const script = () => createComponent(library.ColorSchemeScript, { ...options, nonce: false });
-    const html = renderToString(() =>
-      inAProvider
-        ? createComponent(library.SolixProvider, {
-            getStyleNonce: () => "page",
-            get children() {
-              return script();
-            },
-          })
-        : script(),
-    );
-    return elementsOf(html)
-      .filter(({ tag }) => tag === "script")
-      .map((found) => valuesOf(found, "nonce"));
-  });
-  const [script] = elementsOf(inside).filter(({ tag }) => tag === "script");
-  const [ownScript] = elementsOf(own).filter(({ tag }) => tag === "script");
-
-  expect(elementsOf(inside).filter(({ tag }) => tag === "script")).toHaveLength(1);
-  expect(withUndefined, "a nonce of undefined, children and textContent change nothing").toBe(
-    inside,
-  );
-  expect(valuesOf(script, "nonce")).toEqual(["page"]);
-  expect(withBlank, "a null, empty or blank nonce is no nonce").toEqual([inside, inside, inside]);
-  expect(withFalse, "false renders no nonce, in a provider or not").toEqual([[[]], [[]]]);
-  expect(valuesOf(ownScript, "nonce")).toEqual(["own"]);
-  expect(valuesOf(ownScript, "id")).toEqual(["scheme"]);
-  expect(valuesOf(script, "defaultcolorscheme")).toEqual([]);
-  expect(inside).toContain(`>${colorSchemeScriptText(options)}</script>`);
-});
-
-test("the provider writes nothing of the colour scheme on the server: its markup is the same whatever scheme it is given", () => {
-  const rendered = (props: Record<string, unknown>) =>
-    renderToString(() =>
-      createComponent(library.SolixProvider, {
-        ...props,
-        get children() {
-          return createComponent(library.Button, { children: "Inside" });
+          return createComponent(library.ColorSchemeScript, options);
         },
       }),
     );
-
-  for (const props of [
-    { defaultColorScheme: "dark" },
-    { defaultColorScheme: "auto" },
-    { forceColorScheme: "dark" },
-  ]) {
-    expect(rendered(props)).toBe(rendered({}));
-  }
-});
-
-test("a provider inside another passes the outer provider's scheme on when it is given no getRootElement, and refuses a scheme prop without one, naming getRootElement", () => {
-  const nested = (props: Record<string, unknown>) =>
-    renderToString(() =>
+    const own = renderToString(() =>
+      createComponent(library.ColorSchemeScript, { ...options, nonce: "own", id: "scheme" }),
+    );
+    const withUndefined = renderToString(() =>
       createComponent(library.SolixProvider, {
+        getStyleNonce: () => "page",
         get children() {
-          return createComponent(library.SolixProvider, {
-            ...props,
-            get children() {
-              return createComponent(library.Button, { children: "Inside" });
-            },
+          return createComponent(builtNamed("ColorSchemeScript"), {
+            ...options,
+            nonce: undefined,
+            children: "alert(1)",
+            textContent: "alert(2)",
           });
         },
       }),
     );
+    const withBlank = ["", " ", null].map((blank) =>
+      renderToString(() =>
+        createComponent(library.SolixProvider, {
+          getStyleNonce: () => "page",
+          get children() {
+            return createComponent(library.ColorSchemeScript, { ...options, nonce: blank });
+          },
+        }),
+      ),
+    );
+    const withFalse = [true, false].map((inAProvider) => {
+      const script = () => createComponent(library.ColorSchemeScript, { ...options, nonce: false });
+      const html = renderToString(() =>
+        inAProvider
+          ? createComponent(library.SolixProvider, {
+              getStyleNonce: () => "page",
+              get children() {
+                return script();
+              },
+            })
+          : script(),
+      );
+      return elementsOf(html)
+        .filter(({ tag }) => tag === "script")
+        .map((found) => valuesOf(found, "nonce"));
+    });
+    const [script] = elementsOf(inside).filter(({ tag }) => tag === "script");
+    const [ownScript] = elementsOf(own).filter(({ tag }) => tag === "script");
 
-  expect(() => nested({})).not.toThrow();
-  expect(() => nested({ forceColorScheme: "dark", getRootElement: () => undefined })).not.toThrow();
-  for (const props of [
-    { forceColorScheme: "dark" },
-    { defaultColorScheme: "auto" },
-    { colorSchemeManager: library.localStorageColorSchemeManager() },
-  ]) {
-    expect(() => nested(props)).toThrow("getRootElement");
-  }
-});
+    expect(elementsOf(inside).filter(({ tag }) => tag === "script")).toHaveLength(1);
+    expect(withUndefined, "a nonce of undefined, children and textContent change nothing").toBe(
+      inside,
+    );
+    expect(valuesOf(script, "nonce")).toEqual(["page"]);
+    expect(withBlank, "a null, empty or blank nonce is no nonce").toEqual([inside, inside, inside]);
+    expect(withFalse, "false renders no nonce, in a provider or not").toEqual([[[]], [[]]]);
+    expect(valuesOf(ownScript, "nonce")).toEqual(["own"]);
+    expect(valuesOf(ownScript, "id")).toEqual(["scheme"]);
+    expect(valuesOf(script, "defaultcolorscheme")).toEqual([]);
+    expect(inside).toContain(`>${colorSchemeScriptText(options)}</script>`);
+  },
+);
+
+test(
+  "the provider writes nothing of the colour scheme on the server: its markup is the same whatever scheme it is given",
+  { tags: ["rule:solixprovider-writes-nothing"] },
+  () => {
+    const rendered = (props: Record<string, unknown>) =>
+      renderToString(() =>
+        createComponent(library.SolixProvider, {
+          ...props,
+          get children() {
+            return createComponent(library.Button, { children: "Inside" });
+          },
+        }),
+      );
+
+    for (const props of [
+      { defaultColorScheme: "dark" },
+      { defaultColorScheme: "auto" },
+      { forceColorScheme: "dark" },
+    ]) {
+      expect(rendered(props)).toBe(rendered({}));
+    }
+  },
+);
+
+test(
+  "a provider inside another passes the outer provider's scheme on when it is given no getRootElement, and refuses a scheme prop without one, naming getRootElement",
+  { tags: ["rule:solixprovider-inside-another"] },
+  () => {
+    const nested = (props: Record<string, unknown>) =>
+      renderToString(() =>
+        createComponent(library.SolixProvider, {
+          get children() {
+            return createComponent(library.SolixProvider, {
+              ...props,
+              get children() {
+                return createComponent(library.Button, { children: "Inside" });
+              },
+            });
+          },
+        }),
+      );
+
+    expect(() => nested({})).not.toThrow();
+    expect(() =>
+      nested({ forceColorScheme: "dark", getRootElement: () => undefined }),
+    ).not.toThrow();
+    for (const props of [
+      { forceColorScheme: "dark" },
+      { defaultColorScheme: "auto" },
+      { colorSchemeManager: library.localStorageColorSchemeManager() },
+    ]) {
+      expect(() => nested(props)).toThrow("getRootElement");
+    }
+  },
+);
 
 test("the library exports the name of the attribute that carries the scheme", () => {
   expect(library.colorSchemeAttribute).toBe(ownerAttribute);
@@ -270,22 +288,26 @@ test("isColorScheme is true for light, dark and auto, and false for any other va
   );
 });
 
-test("on the server, the local-storage manager has nothing stored, tells its subscribers of a set and a clear until they leave, and touches no storage", () => {
-  const manager = library.localStorageColorSchemeManager({ key: "theme" });
-  const told: unknown[] = [];
-  const others: unknown[] = [];
-  const leave = manager.subscribe((scheme) => told.push(scheme));
-  manager.subscribe((scheme) => others.push(scheme));
+test(
+  "on the server, the local-storage manager has nothing stored, tells its subscribers of a set and a clear until they leave, and touches no storage",
+  { tags: ["rule:colour-scheme-manager-gives"] },
+  () => {
+    const manager = library.localStorageColorSchemeManager({ key: "theme" });
+    const told: unknown[] = [];
+    const others: unknown[] = [];
+    const leave = manager.subscribe((scheme) => told.push(scheme));
+    manager.subscribe((scheme) => others.push(scheme));
 
-  expect(manager.get()).toBeUndefined();
-  manager.set("dark");
-  manager.clear();
-  leave();
-  manager.set("light");
-  expect(told).toEqual(["dark", undefined]);
-  expect(others).toEqual(["dark", undefined, "light"]);
-  expect(Object.keys(manager).sort()).toEqual(["clear", "get", "set", "subscribe"]);
-});
+    expect(manager.get()).toBeUndefined();
+    manager.set("dark");
+    manager.clear();
+    leave();
+    manager.set("light");
+    expect(told).toEqual(["dark", undefined]);
+    expect(others).toEqual(["dark", undefined, "light"]);
+    expect(Object.keys(manager).sort()).toEqual(["clear", "get", "set", "subscribe"]);
+  },
+);
 
 test("createColorScheme and createComputedColorScheme outside a SolixProvider throw, naming themselves", () => {
   for (const [name, create] of [

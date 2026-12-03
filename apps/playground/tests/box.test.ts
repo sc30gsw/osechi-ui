@@ -8,6 +8,7 @@ inEveryEngine((browser) => {
   describe.each(viewports)("a Box %s", (_, width, fromMd) => {
     test.each(scriptModes)(
       "with scripts %s, ranks component default < style prop < consumer class < consumer style, lets a longhand beat its shorthand, inherits nothing, and switches at md",
+      { tags: ["rule:component-takes-style-prop"] },
       async (__, javaScriptEnabled) => {
         const { page, expected, close } = await openPage(browser(), url, {
           javaScriptEnabled,

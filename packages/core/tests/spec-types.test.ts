@@ -69,13 +69,19 @@ test("an entry cannot act as a user, so a sequence of actions is a model's to sp
   expectTypeOf<Rendered>().not.toHaveProperty("user");
 });
 
-test("a shared suite states the status of every shared promise its reference takes", () => {
-  type Statuses = SharedSuite<ButtonReference>["statuses"];
-  expectTypeOf<Record<SharedPromise, "holds">>().toExtend<Statuses>();
-  expectTypeOf<Omit<Record<SharedPromise, "holds">, "mod">>().not.toExtend<Statuses>();
-  expectTypeOf<"vars">().not.toExtend<keyof SharedSuite<NoVariables>["statuses"]>();
-  expectTypeOf<"static varsResolver">().not.toExtend<keyof SharedSuite<NoVariables>["statuses"]>();
-});
+test(
+  "a shared suite states the status of every shared promise its reference takes",
+  { tags: ["rule:function-spec-shared-foundations"] },
+  () => {
+    type Statuses = SharedSuite<ButtonReference>["statuses"];
+    expectTypeOf<Record<SharedPromise, "holds">>().toExtend<Statuses>();
+    expectTypeOf<Omit<Record<SharedPromise, "holds">, "mod">>().not.toExtend<Statuses>();
+    expectTypeOf<"vars">().not.toExtend<keyof SharedSuite<NoVariables>["statuses"]>();
+    expectTypeOf<"static varsResolver">().not.toExtend<
+      keyof SharedSuite<NoVariables>["statuses"]
+    >();
+  },
+);
 
 test("a behaviour gap item is never a parity gap item an entry can wait on", () => {
   expectTypeOf<Extract<keyof typeof behaviourGapItems, GapItem>>().toBeNever();
@@ -117,12 +123,18 @@ test("a look spec is not a function spec", () => {
   expectTypeOf<LookSpec>().not.toExtend<FunctionSpec>();
 });
 
-test("a registry slot is written, or waits on the gap item that writes it, never both", () => {
-  expectTypeOf<{ written: FunctionSpec; completedBy: "step 8" }>().toExtend<Slot<FunctionSpec>>();
-  expectTypeOf<{ writtenBy: "step 1" }>().toExtend<Slot<FunctionSpec>>();
-  expectTypeOf<{ written: FunctionSpec; writtenBy: "step 1" }>().not.toExtend<Slot<FunctionSpec>>();
-  expectTypeOf<{ written: LookSpec }>().not.toExtend<Slot<FunctionSpec>>();
-});
+test(
+  "a registry slot is written, or waits on the gap item that writes it, never both",
+  { tags: ["rule:registry-packages-core-spec"] },
+  () => {
+    expectTypeOf<{ written: FunctionSpec; completedBy: "step 8" }>().toExtend<Slot<FunctionSpec>>();
+    expectTypeOf<{ writtenBy: "step 1" }>().toExtend<Slot<FunctionSpec>>();
+    expectTypeOf<{ written: FunctionSpec; writtenBy: "step 1" }>().not.toExtend<
+      Slot<FunctionSpec>
+    >();
+    expectTypeOf<{ written: LookSpec }>().not.toExtend<Slot<FunctionSpec>>();
+  },
+);
 
 test("a section has its documents or the section whose spec covers it, never both", () => {
   expectTypeOf<{ coveredBy: "Tabs" }>().toExtend<Registered>();

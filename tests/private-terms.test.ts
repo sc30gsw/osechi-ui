@@ -149,14 +149,18 @@ test("a commit through commit-msg in a scratch repository is refused for a term 
   expect(git("log", "--format=%s").trim()).toBe("feat: add plain.txt");
 });
 
-test("commit-msg runs the check once, so without the variable it says it skipped once", () => {
-  const { repository, hook } = repositoryCommittingThroughTheHook();
+test(
+  "commit-msg runs the check once, so without the variable it says it skipped once",
+  { tags: ["rule:tracked-file-name-commit"] },
+  () => {
+    const { repository, hook } = repositoryCommittingThroughTheHook();
 
-  const result = run("sh", [hook, textFile("feat: add a thing")], undefined, repository);
+    const result = run("sh", [hook, textFile("feat: add a thing")], undefined, repository);
 
-  expect(result.status).toBe(0);
-  expect(result.stderr.split("SOLIX_PRIVATE_TERMS is not set")).toHaveLength(2);
-});
+    expect(result.status).toBe(0);
+    expect(result.stderr.split("SOLIX_PRIVATE_TERMS is not set")).toHaveLength(2);
+  },
+);
 
 test("an amend through commit-msg that takes a term out of the last message is made, since the hook reads no earlier message", () => {
   const { repository, commit } = repositoryCommittingThroughTheHook();

@@ -336,30 +336,36 @@ test("every override that restricts imports is reached by at least one real-path
   );
 });
 
-test("no override drops the paths the root rule restricts, and only the program openers' overrides drop its patterns", () => {
-  const rootPaths = rootOptions?.paths ?? [];
-  const rootPatterns = rootOptions?.patterns ?? [];
+test(
+  "no override drops the paths the root rule restricts, and only the program openers' overrides drop its patterns",
+  { tags: ["rule:rules-project-runs-test"] },
+  () => {
+    const rootPaths = rootOptions?.paths ?? [];
+    const rootPatterns = rootOptions?.patterns ?? [];
 
-  expect(rootPaths).toHaveLength(1);
-  expect(rootPatterns).toHaveLength(1);
-  for (const { rules } of restricting) {
-    expect(optionsOf(rules?.[restrictedImport])?.paths).toEqual(expect.arrayContaining(rootPaths));
-  }
-  expect(
-    restricting
-      .filter(
-        ({ rules }) =>
-          !(optionsOf(rules?.[restrictedImport])?.patterns ?? []).includes(rootPatterns[0]),
-      )
-      .flatMap(filesOf)
-      .sort(),
-  ).toEqual([
-    "packages/core/tests/built-library.ts",
-    "scripts/**",
-    "tests/rules/**",
-    "tests/support/**",
-  ]);
-});
+    expect(rootPaths).toHaveLength(1);
+    expect(rootPatterns).toHaveLength(1);
+    for (const { rules } of restricting) {
+      expect(optionsOf(rules?.[restrictedImport])?.paths).toEqual(
+        expect.arrayContaining(rootPaths),
+      );
+    }
+    expect(
+      restricting
+        .filter(
+          ({ rules }) =>
+            !(optionsOf(rules?.[restrictedImport])?.patterns ?? []).includes(rootPatterns[0]),
+        )
+        .flatMap(filesOf)
+        .sort(),
+    ).toEqual([
+      "packages/core/tests/built-library.ts",
+      "scripts/**",
+      "tests/rules/**",
+      "tests/support/**",
+    ]);
+  },
+);
 
 const token = /--solix-[\w-]+/g;
 
@@ -372,16 +378,20 @@ function tokensNamedIn(files: readonly string[]): string[] {
   );
 }
 
-test("no function spec document or shared suite names a --solix-* token, so no function entry compares a computed value with one", () => {
-  const functionOverride = effectiveOverride("packages/core/spec/Button.ts");
-  expect(functionOverride).toBeDefined();
-  const documents = functionOverride === undefined ? [] : filesOf(functionOverride);
-  const files = globSync([...documents, "packages/core/spec/shared.ts"], { cwd: repositoryRoot });
+test(
+  "no function spec document or shared suite names a --solix-* token, so no function entry compares a computed value with one",
+  { tags: ["rule:function-spec-shared-foundations"] },
+  () => {
+    const functionOverride = effectiveOverride("packages/core/spec/Button.ts");
+    expect(functionOverride).toBeDefined();
+    const documents = functionOverride === undefined ? [] : filesOf(functionOverride);
+    const files = globSync([...documents, "packages/core/spec/shared.ts"], { cwd: repositoryRoot });
 
-  expect(files).toContain("packages/core/spec/Button.ts");
-  expect(files).toContain("packages/core/spec/shared.ts");
-  expect(tokensNamedIn(files)).toEqual([]);
-});
+    expect(files).toContain("packages/core/spec/Button.ts");
+    expect(files).toContain("packages/core/spec/shared.ts");
+    expect(tokensNamedIn(files)).toEqual([]);
+  },
+);
 
 const cases = planted.flatMap(({ boundary, file, cases: plants }) =>
   plants.map(({ from, line, pins, refused }) => ({ boundary, file, from, line, pins, refused })),

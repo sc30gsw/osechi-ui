@@ -71,12 +71,16 @@ function hookOn(command: string): { status: number | null; said: string } {
   return { status: run.status, said: run.stderr };
 }
 
-test.each(refused)("the Bash hook refuses %j and says to stop processes by pid", (command) => {
-  const { status, said } = hookOn(command);
+test.each(refused)(
+  "the Bash hook refuses %j and says to stop processes by pid",
+  { tags: ["rule:agent-stops-processes-it"] },
+  (command) => {
+    const { status, said } = hookOn(command);
 
-  expect(status).toBe(2);
-  expect(said).toContain(byPid);
-});
+    expect(status).toBe(2);
+    expect(said).toContain(byPid);
+  },
+);
 
 test.each(allowed)("the Bash hook lets %j run", (command) => {
   expect(hookOn(command)).toEqual({ status: 0, said: "" });

@@ -181,24 +181,28 @@ afterAll(() => {
   rmSync(app, { recursive: true, force: true });
 });
 
-test("every library exports a file, and the tarball the consumer installs holds every file its exports name and every file in their folders", () => {
-  const violations = packed.flatMap(({ path, directory, manifest, files }) => {
-    const exported = [...new Set(exportedFiles(manifest.exports))];
-    const needed = [...new Set([...exported, ...filesBeside(directory, exported)])];
-    return [
-      ...(exported.length === 0 ? [`${path}: package "${manifest.name}" exports no file.`] : []),
-      ...needed
-        .filter((file) => !files.includes(file))
-        .map(
-          (file) =>
-            `${path}: the packed tarball of "${manifest.name}" leaves out ${file}, which "exports" names or which sits in the folder of a file they name.`,
-        ),
-    ];
-  });
+test(
+  "every library exports a file, and the tarball the consumer installs holds every file its exports name and every file in their folders",
+  { tags: ["rule:library-exports-file-packed"] },
+  () => {
+    const violations = packed.flatMap(({ path, directory, manifest, files }) => {
+      const exported = [...new Set(exportedFiles(manifest.exports))];
+      const needed = [...new Set([...exported, ...filesBeside(directory, exported)])];
+      return [
+        ...(exported.length === 0 ? [`${path}: package "${manifest.name}" exports no file.`] : []),
+        ...needed
+          .filter((file) => !files.includes(file))
+          .map(
+            (file) =>
+              `${path}: the packed tarball of "${manifest.name}" leaves out ${file}, which "exports" names or which sits in the folder of a file they name.`,
+          ),
+      ];
+    });
 
-  expect(packed.length).toBeGreaterThan(1);
-  expect(violations).toEqual([]);
-});
+    expect(packed.length).toBeGreaterThan(1);
+    expect(violations).toEqual([]);
+  },
+);
 
 describe("installed into a consumer outside the workspace", () => {
   beforeAll(() => {
@@ -298,45 +302,50 @@ describe("installed into a consumer outside the workspace", () => {
     }
   });
 
-  test("the consumer installs one copy of every package on the Solid 2 channel: each it names at the release the catalog pins, and each other one inside the range the installed packages it names give for it", () => {
-    const { catalog } = pnpmSettings();
-    const manifestIn = (path: string) =>
-      JSON.parse(readFileSync(join(path, "package.json"), "utf8")) as Manifest;
-    const own = manifestIn(app);
-    const named = Object.keys({ ...own.dependencies, ...own.devDependencies });
-    const requirers = installedVersions(named, app).map(({ name, version, path }) => {
-      if (path === undefined)
-        throw new Error(`${name}@${version}: the package manager gives no path for it.`);
-      return manifestIn(path);
-    });
-    const installed = installedVersions(solidPackages, app);
-    const problems = solidPackages.flatMap((name) => {
-      const copies = installed.filter((each) => each.name === name).map(({ version }) => version);
-      const [version] = copies;
-      if (version === undefined || copies.length > 1) {
-        return [`${name}: ${copies.length} copies (${copies.join(", ")}), not one`];
-      }
-      if (named.includes(name)) {
-        return version === catalog[name]
-          ? []
-          : [
-              `${name} ${version}, not ${catalog[name] ?? "a pinned release"}, which the catalog pins`,
-            ];
-      }
-      const ranges = requirers.flatMap(
-        (manifest) => manifest.dependencies?.[name] ?? manifest.optionalDependencies?.[name] ?? [],
-      );
-      if (ranges.length === 0) return [`${name}: no package the consumer names requires it`];
-      return ranges
-        .filter((range) => !semver.satisfies(version, range))
-        .map(
-          (range) =>
-            `${name} ${version}, outside ${range}, which a package the consumer names gives`,
+  test(
+    "the consumer installs one copy of every package on the Solid 2 channel: each it names at the release the catalog pins, and each other one inside the range the installed packages it names give for it",
+    { tags: ["rule:consumer-outside-workspace"] },
+    () => {
+      const { catalog } = pnpmSettings();
+      const manifestIn = (path: string) =>
+        JSON.parse(readFileSync(join(path, "package.json"), "utf8")) as Manifest;
+      const own = manifestIn(app);
+      const named = Object.keys({ ...own.dependencies, ...own.devDependencies });
+      const requirers = installedVersions(named, app).map(({ name, version, path }) => {
+        if (path === undefined)
+          throw new Error(`${name}@${version}: the package manager gives no path for it.`);
+        return manifestIn(path);
+      });
+      const installed = installedVersions(solidPackages, app);
+      const problems = solidPackages.flatMap((name) => {
+        const copies = installed.filter((each) => each.name === name).map(({ version }) => version);
+        const [version] = copies;
+        if (version === undefined || copies.length > 1) {
+          return [`${name}: ${copies.length} copies (${copies.join(", ")}), not one`];
+        }
+        if (named.includes(name)) {
+          return version === catalog[name]
+            ? []
+            : [
+                `${name} ${version}, not ${catalog[name] ?? "a pinned release"}, which the catalog pins`,
+              ];
+        }
+        const ranges = requirers.flatMap(
+          (manifest) =>
+            manifest.dependencies?.[name] ?? manifest.optionalDependencies?.[name] ?? [],
         );
-    });
+        if (ranges.length === 0) return [`${name}: no package the consumer names requires it`];
+        return ranges
+          .filter((range) => !semver.satisfies(version, range))
+          .map(
+            (range) =>
+              `${name} ${version}, outside ${range}, which a package the consumer names gives`,
+          );
+      });
 
-    expect(problems).toEqual([]);
-  });
+      expect(problems).toEqual([]);
+    },
+  );
 
   test("the consumer's Vite configuration sets nothing but the Solid plugin: no dependency optimisation, no StyleX plugin, no alias", () => {
     const config = readFileSync(join(app, "vite.config.ts"), "utf8");
@@ -350,28 +359,32 @@ describe("installed into a consumer outside the workspace", () => {
     expect(typeErrors()).toBe("");
   });
 
-  test("no module a library ships in dist names a subpath import, and each relative one names a file the tarball holds", () => {
-    const violations = libraryPackages.flatMap(({ manifest }) => {
-      const installed = realpathSync(join(app, "node_modules", manifest.name ?? ""));
-      const files = globSync("dist/**/*.{js,jsx,mjs}", { cwd: installed });
-      return files.flatMap((file) =>
-        descendants(parse(join(installed, file))).flatMap((node) => {
-          const specifier = moduleSpecifierOf(node);
-          if (!specifier || !ts.isStringLiteralLikeNode(specifier)) return [];
-          const where = `${manifest.name}/${file}: ${firstLine(node)}`;
-          if (specifier.text.startsWith(subpathImportPrefix)) {
-            return [`${where} names a subpath import, which a consumer's tools may not resolve.`];
-          }
-          return isRelative(specifier.text) &&
-            !existsSync(resolve(installed, dirname(file), specifier.text))
-            ? [`${where} names a file the tarball does not hold.`]
-            : [];
-        }),
-      );
-    });
+  test(
+    "no module a library ships in dist names a subpath import, and each relative one names a file the tarball holds",
+    { tags: ["rule:library-build-rewrites-specifier"] },
+    () => {
+      const violations = libraryPackages.flatMap(({ manifest }) => {
+        const installed = realpathSync(join(app, "node_modules", manifest.name ?? ""));
+        const files = globSync("dist/**/*.{js,jsx,mjs}", { cwd: installed });
+        return files.flatMap((file) =>
+          descendants(parse(join(installed, file))).flatMap((node) => {
+            const specifier = moduleSpecifierOf(node);
+            if (!specifier || !ts.isStringLiteralLikeNode(specifier)) return [];
+            const where = `${manifest.name}/${file}: ${firstLine(node)}`;
+            if (specifier.text.startsWith(subpathImportPrefix)) {
+              return [`${where} names a subpath import, which a consumer's tools may not resolve.`];
+            }
+            return isRelative(specifier.text) &&
+              !existsSync(resolve(installed, dirname(file), specifier.text))
+              ? [`${where} names a file the tarball does not hold.`]
+              : [];
+          }),
+        );
+      });
 
-    expect(violations).toEqual([]);
-  });
+      expect(violations).toEqual([]);
+    },
+  );
 
   test("a consumer that renders only a Button bundles no module of the SDK's packages into its client scripts, by the source maps of its build, and one that renders Tabs bundles some", () => {
     expect(clientModulesWithButtonOnly).not.toEqual([]);

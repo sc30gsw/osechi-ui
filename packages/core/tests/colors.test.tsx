@@ -158,17 +158,21 @@ test("the primary's tokens point at the primary palette's only in the colours la
   ).toEqual([]);
 });
 
-test("an element with a colour class resets every slot to its default in slotDefaults, which variant-colors.stylex.ts only names, so a variant the table does not hold falls back to the default variant and a custom variant that sets only its background and colour hovers on its background with no border", () => {
-  const reset = ruleFor(`.${colorClass}`);
+test(
+  "an element with a colour class resets every slot to its default in slotDefaults, which variant-colors.stylex.ts only names, so a variant the table does not hold falls back to the default variant and a custom variant that sets only its background and colour hovers on its background with no border",
+  { tags: ["rule:palettes-shades-const-lists"] },
+  () => {
+    const reset = ruleFor(`.${colorClass}`);
 
-  const written = tokenValues(variantColorsFile);
+    const written = tokenValues(variantColorsFile);
 
-  expect(Object.keys(reset)).toEqual(slots);
-  expect(reset).toEqual(slotDefaults);
-  expect(Object.values(written)).toEqual(slots.map((slot) => `var(${slot})`));
-  expect(reset["--solixc-variant-hover"]).toBe("var(--solixc-variant-background)");
-  expect(valuesOf(rootOf({ variant: "nonsense" }), variantAttribute)).toEqual(["filled"]);
-});
+    expect(Object.keys(reset)).toEqual(slots);
+    expect(reset).toEqual(slotDefaults);
+    expect(Object.values(written)).toEqual(slots.map((slot) => `var(${slot})`));
+    expect(reset["--solixc-variant-hover"]).toBe("var(--solixc-variant-background)");
+    expect(valuesOf(rootOf({ variant: "nonsense" }), variantAttribute)).toEqual(["filled"]);
+  },
+);
 
 test.each(variants)(
   "the variant %s sets every slot for a palette, and for a given shade or colour reads that colour",
@@ -545,14 +549,18 @@ test("createParts refuses, by type, the props of a component that takes ColorPro
   >();
 });
 
-test("createParts refuses, by type, a component whose variant takes one its color option does not list, and lets a component without the color option have a variant of its own", () => {
-  expectTypeOf<Probe<ColorProps<Listed | "outline">>>().not.toExtend<
-    PropsTaken<ColorProps<Listed | "outline">, { color: ListedOption }>
-  >();
-  expectTypeOf<Probe<{ variant?: "pills" }>>().toExtend<
-    PropsTaken<{ variant?: "pills" }, { keep: ["variant"] }>
-  >();
-});
+test(
+  "createParts refuses, by type, a component whose variant takes one its color option does not list, and lets a component without the color option have a variant of its own",
+  { tags: ["rule:component-one-shape-function"] },
+  () => {
+    expectTypeOf<Probe<ColorProps<Listed | "outline">>>().not.toExtend<
+      PropsTaken<ColorProps<Listed | "outline">, { color: ListedOption }>
+    >();
+    expectTypeOf<Probe<{ variant?: "pills" }>>().toExtend<
+      PropsTaken<{ variant?: "pills" }, { keep: ["variant"] }>
+    >();
+  },
+);
 
 test("a variant the component's color option does not list falls back to its default", () => {
   const option: ListedOption = { variants: ["filled", "light"], default: "filled" };

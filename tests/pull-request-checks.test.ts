@@ -335,33 +335,37 @@ describe("the text of a pull request", () => {
     },
   );
 
-  test("fails each commit the agent made whose session trailers give no session URL, a merge commit among them, and names it", () => {
-    const body = bodyWith(minimal);
-    const subject = "Merge branch 'main' into topic";
-    const mergeWith = (sessions: readonly string[], committerEmail = claudeCode.committerEmail) =>
-      changesOf(
-        [],
-        [],
-        [
-          {
-            ...pullRequestCommit(shaOf("d1"), [shaOf("b"), shaOf("c")], []),
-            subject,
-            committerEmail,
-            sessions,
-          },
-        ],
-      );
+  test(
+    "fails each commit the agent made whose session trailers give no session URL, a merge commit among them, and names it",
+    { tags: ["rule:commit-pull-request-adds"] },
+    () => {
+      const body = bodyWith(minimal);
+      const subject = "Merge branch 'main' into topic";
+      const mergeWith = (sessions: readonly string[], committerEmail = claudeCode.committerEmail) =>
+        changesOf(
+          [],
+          [],
+          [
+            {
+              ...pullRequestCommit(shaOf("d1"), [shaOf("b"), shaOf("c")], []),
+              subject,
+              committerEmail,
+              sessions,
+            },
+          ],
+        );
 
-    expect(problemsOf({ title, body }, mergeWith([session]))).toEqual([]);
-    for (const sessions of [[], ["https://example.com/code/session_01AbCdEf"]]) {
-      expect(problemsOf({ title, body }, mergeWith(sessions))).toEqual([
-        withoutSession(shaOf("d1"), subject),
-      ]);
-    }
-    for (const committerEmail of ["noreply@github.com", "owner@example.com"]) {
-      expect(problemsOf({ title, body }, mergeWith([], committerEmail))).toEqual([]);
-    }
-  });
+      expect(problemsOf({ title, body }, mergeWith([session]))).toEqual([]);
+      for (const sessions of [[], ["https://example.com/code/session_01AbCdEf"]]) {
+        expect(problemsOf({ title, body }, mergeWith(sessions))).toEqual([
+          withoutSession(shaOf("d1"), subject),
+        ]);
+      }
+      for (const committerEmail of ["noreply@github.com", "owner@example.com"]) {
+        expect(problemsOf({ title, body }, mergeWith([], committerEmail))).toEqual([]);
+      }
+    },
+  );
 
   test("reads a reviewed commit written in backticks or upper case", () => {
     for (const written of [`\`${reviewed}\``, reviewed.toUpperCase()]) {
@@ -388,43 +392,47 @@ describe("the text of a pull request", () => {
     );
   });
 
-  test("fails a pull request whose own commits after the reviewed one change more than a verification skill's Last confirmed commit, a merge's own resolution included, and leaves out files the pull request does not change", () => {
-    const body = bodyWith(minimal);
-    const skill = ".agents/skills/verify-tabs/SKILL.md";
-    const confirmed = (commit: string) =>
-      `Last confirmed against commit \`${commit}\`. Run \`git diff ${commit} -- packages/core/src\` to see what changed since.`;
-    const moved = { file: skill, removed: [confirmed("1111111")], added: [confirmed("2222222")] };
-    const reworded = {
-      file: skill,
-      removed: [confirmed("1111111")],
-      added: [confirmed("2222222").replace("what changed", "what moved")],
-    };
-    const prose = { file: skill, removed: ["Run it."], added: ["Run it twice."] };
-    const nothing = { file: skill, removed: [], added: [] };
-    const otherHash = {
-      file: skill,
-      removed: [`${confirmed("1111111")} See abcdef1.`],
-      added: [`${confirmed("2222222")} See abcdef2.`],
-    };
-    const notInTheDiff = changesOf(["src/a.ts"], [["src/a.ts"]]);
-    const after = (changes: PullRequestChanges) => problemsOf({ title, body }, changes);
+  test(
+    "fails a pull request whose own commits after the reviewed one change more than a verification skill's Last confirmed commit, a merge's own resolution included, and leaves out files the pull request does not change",
+    { tags: ["rule:pull-request-text-one-minute"] },
+    () => {
+      const body = bodyWith(minimal);
+      const skill = ".agents/skills/verify-tabs/SKILL.md";
+      const confirmed = (commit: string) =>
+        `Last confirmed against commit \`${commit}\`. Run \`git diff ${commit} -- packages/core/src\` to see what changed since.`;
+      const moved = { file: skill, removed: [confirmed("1111111")], added: [confirmed("2222222")] };
+      const reworded = {
+        file: skill,
+        removed: [confirmed("1111111")],
+        added: [confirmed("2222222").replace("what changed", "what moved")],
+      };
+      const prose = { file: skill, removed: ["Run it."], added: ["Run it twice."] };
+      const nothing = { file: skill, removed: [], added: [] };
+      const otherHash = {
+        file: skill,
+        removed: [`${confirmed("1111111")} See abcdef1.`],
+        added: [`${confirmed("2222222")} See abcdef2.`],
+      };
+      const notInTheDiff = changesOf(["src/a.ts"], [["src/a.ts"]]);
+      const after = (changes: PullRequestChanges) => problemsOf({ title, body }, changes);
 
-    expect(after(changesOf(["src/a.ts"], [moved]))).toEqual([]);
-    expect(after(changesOf(["src/a.ts"], [{ merge: [] }]))).toEqual([]);
-    expect(after({ ...notInTheDiff, files: [] })).toEqual([]);
-    for (const edit of [reworded, prose, nothing, otherHash, [skill]]) {
-      expect(after(changesOf(["src/a.ts"], [edit])).join("\n")).toContain(
-        `own commits after it change ${skill}`,
+      expect(after(changesOf(["src/a.ts"], [moved]))).toEqual([]);
+      expect(after(changesOf(["src/a.ts"], [{ merge: [] }]))).toEqual([]);
+      expect(after({ ...notInTheDiff, files: [] })).toEqual([]);
+      for (const edit of [reworded, prose, nothing, otherHash, [skill]]) {
+        expect(after(changesOf(["src/a.ts"], [edit])).join("\n")).toContain(
+          `own commits after it change ${skill}`,
+        );
+      }
+      expect(after(changesOf(["src/a.ts"], [{ merge: ["src/a.ts"] }])).join("\n")).toContain(
+        "own commits after it change src/a.ts",
       );
-    }
-    expect(after(changesOf(["src/a.ts"], [{ merge: ["src/a.ts"] }])).join("\n")).toContain(
-      "own commits after it change src/a.ts",
-    );
-    expect(after(changesOf(["src/a.ts"], [["src/a.ts", "AGENTS.md"]]))).toEqual([
-      "The comment-sicko line names 0123abc, but the pull request's own commits after it change src/a.ts, AGENTS.md, beyond moving a verification skill's Last confirmed commit. Run comment-sicko again on those commits and name the last one.",
-      "The Thermos line names 0123abc, but the pull request's own commits after it change src/a.ts, AGENTS.md, beyond moving a verification skill's Last confirmed commit. Run Thermos again on those commits and name the last one.",
-    ]);
-  });
+      expect(after(changesOf(["src/a.ts"], [["src/a.ts", "AGENTS.md"]]))).toEqual([
+        "The comment-sicko line names 0123abc, but the pull request's own commits after it change src/a.ts, AGENTS.md, beyond moving a verification skill's Last confirmed commit. Run comment-sicko again on those commits and name the last one.",
+        "The Thermos line names 0123abc, but the pull request's own commits after it change src/a.ts, AGENTS.md, beyond moving a verification skill's Last confirmed commit. Run Thermos again on those commits and name the last one.",
+      ]);
+    },
+  );
 
   test("still runs every check of the text alone when git cannot read the changes", () => {
     const problems = problemsOf(
@@ -477,30 +485,34 @@ describe("the text of a pull request", () => {
     ).toContain("does not end with the footer of Cursor");
   });
 
-  test("asks for the footer of each tool whose commits the pull request holds, read by the email it commits as, from the endings of #55 and #27", () => {
-    const footerProblems = (ending: string, changes: PullRequestChanges) =>
-      problemsOf({ title, body: bodyWith(minimal, ending) }, changes).filter((problem) =>
-        problem.startsWith("The body does not end with the footer"),
-      );
-    const claudeOnly = changesBy(claudeCode.committerEmail);
-    const cursorOnly = changesBy(cursorEmail);
-    const both = changesBy(claudeCode.committerEmail, cursorEmail);
+  test(
+    "asks for the footer of each tool whose commits the pull request holds, read by the email it commits as, from the endings of #55 and #27",
+    { tags: ["rule:pull-request-body-ends"] },
+    () => {
+      const footerProblems = (ending: string, changes: PullRequestChanges) =>
+        problemsOf({ title, body: bodyWith(minimal, ending) }, changes).filter((problem) =>
+          problem.startsWith("The body does not end with the footer"),
+        );
+      const claudeOnly = changesBy(claudeCode.committerEmail);
+      const cursorOnly = changesBy(cursorEmail);
+      const both = changesBy(claudeCode.committerEmail, cursorEmail);
 
-    expect(footerProblems(claudeCodeEnding, claudeOnly)).toEqual([]);
-    expect(footerProblems(cursorEnding, claudeOnly)).toEqual([
-      expect.stringContaining(footerOf("Claude Code")),
-    ]);
-    expect(footerProblems(cursorEnding, cursorOnly)).toEqual([]);
-    expect(footerProblems(claudeCodeEnding, cursorOnly)).toEqual([
-      expect.stringContaining(footerOf("Cursor")),
-    ]);
-    for (const ending of [claudeCodeEnding, cursorEnding]) {
-      expect(footerProblems(ending, both)).toEqual([]);
-    }
-    expect(footerProblems("_Generated by an agent_\n", both)).toEqual([
-      `${footerOf("Claude Code or Cursor")} the pull request holds: ${agentTools.map(({ footerText }) => footerText).join(", or ")}. \`agentTools\` in scripts/pull-request-text.ts gives each tool's footer by the email it commits as, and lists only the tools with a real pull request in this repository. Add a tool's entry from its first real pull request.`,
-    ]);
-  });
+      expect(footerProblems(claudeCodeEnding, claudeOnly)).toEqual([]);
+      expect(footerProblems(cursorEnding, claudeOnly)).toEqual([
+        expect.stringContaining(footerOf("Claude Code")),
+      ]);
+      expect(footerProblems(cursorEnding, cursorOnly)).toEqual([]);
+      expect(footerProblems(claudeCodeEnding, cursorOnly)).toEqual([
+        expect.stringContaining(footerOf("Cursor")),
+      ]);
+      for (const ending of [claudeCodeEnding, cursorEnding]) {
+        expect(footerProblems(ending, both)).toEqual([]);
+      }
+      expect(footerProblems("_Generated by an agent_\n", both)).toEqual([
+        `${footerOf("Claude Code or Cursor")} the pull request holds: ${agentTools.map(({ footerText }) => footerText).join(", or ")}. \`agentTools\` in scripts/pull-request-text.ts gives each tool's footer by the email it commits as, and lists only the tools with a real pull request in this repository. Add a tool's entry from its first real pull request.`,
+      ]);
+    },
+  );
 
   test("asks for no footer when no tool of agentTools made a commit, as on a person's own pull request or one by a tool not in the table", () => {
     for (const committerEmail of ["owner@example.com", "devin@example.invalid"]) {
@@ -767,37 +779,41 @@ describe("a fix carries its test", () => {
     });
   });
 
-  test("the check reads the commits a pull request adds, and passes over merge commits whatever their message", async () => {
-    await inTemporaryTree({ "src/a.ts": "a\n" }, (root) => {
-      const git = (...args: string[]) => gitInScratchRepository(root, args).trim();
-      const commit = (file: string, subject: string) => {
-        writeFileSync(join(root, file), `${subject}\n`);
+  test(
+    "the check reads the commits a pull request adds, and passes over merge commits whatever their message",
+    { tags: ["rule:commit-conventional-type-fix"] },
+    async () => {
+      await inTemporaryTree({ "src/a.ts": "a\n" }, (root) => {
+        const git = (...args: string[]) => gitInScratchRepository(root, args).trim();
+        const commit = (file: string, subject: string) => {
+          writeFileSync(join(root, file), `${subject}\n`);
+          git("add", ".");
+          git("commit", "--quiet", `--message=${subject}`);
+        };
+        git("init", "--quiet", "--initial-branch=main");
         git("add", ".");
-        git("commit", "--quiet", `--message=${subject}`);
-      };
-      git("init", "--quiet", "--initial-branch=main");
-      git("add", ".");
-      git("commit", "--quiet", "--message=base");
-      const base = git("rev-parse", "HEAD");
-      git("switch", "--quiet", "--create", "side");
-      commit("side.ts", "feat: side");
-      git("switch", "--quiet", "main");
-      commit("src/b.test.ts", "fix: b, with its test");
-      git("merge", "--quiet", "--no-ff", "--message=fix: merge the side branch", "side");
-      const carried = git("rev-parse", "HEAD");
-      commit("src/a.ts", "fix: a, with no test");
-      const run = (head: string) =>
-        spawnSync(process.execPath, [fixCheck, base, head], { cwd: root, encoding: "utf8" });
+        git("commit", "--quiet", "--message=base");
+        const base = git("rev-parse", "HEAD");
+        git("switch", "--quiet", "--create", "side");
+        commit("side.ts", "feat: side");
+        git("switch", "--quiet", "main");
+        commit("src/b.test.ts", "fix: b, with its test");
+        git("merge", "--quiet", "--no-ff", "--message=fix: merge the side branch", "side");
+        const carried = git("rev-parse", "HEAD");
+        commit("src/a.ts", "fix: a, with no test");
+        const run = (head: string) =>
+          spawnSync(process.execPath, [fixCheck, base, head], { cwd: root, encoding: "utf8" });
 
-      expect([run(carried).status, run(carried).stderr]).toEqual([0, ""]);
-      const flagged = run("HEAD");
-      expect(flagged.status).toBe(1);
-      expect(flagged.stderr).toContain(
-        '"fix: a, with no test" is a fix that changes no file of verificationFiles',
-      );
-      expect(flagged.stderr).not.toContain("merge the side branch");
-    });
-  });
+        expect([run(carried).status, run(carried).stderr]).toEqual([0, ""]);
+        const flagged = run("HEAD");
+        expect(flagged.status).toBe(1);
+        expect(flagged.stderr).toContain(
+          '"fix: a, with no test" is a fix that changes no file of verificationFiles',
+        );
+        expect(flagged.stderr).not.toContain("merge the side branch");
+      });
+    },
+  );
 });
 
 test("the pull request workflow runs the fixes check on every open, edit, push and reopening, in a step that only calls the script, and no workflow runs the text check, which open-pull-request step 7 runs locally before the pull request opens and again before every later push and every edit of its text", () => {

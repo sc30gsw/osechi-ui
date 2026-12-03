@@ -89,45 +89,53 @@ test(`each skill the kit ships sits in ${sharedSkills} exactly as the kit ships 
   expect(problems).toEqual([]);
 });
 
-test("nothing the kit's installer writes, for Claude Code or Cursor, is in the repository but the skill it shares, so no agent gets a rule of its own", async () => {
-  const outputs = await inTemporaryTree({}, (root) => {
-    symlinkSync(join(repositoryRoot, installed), join(root, installed));
-    cpSync(join(repositoryRoot, manifest), join(root, manifest));
-    const sync = spawnSync(process.execPath, [join(root, kitBin), "sync"], {
-      cwd: root,
-      encoding: "utf8",
+test(
+  "nothing the kit's installer writes, for Claude Code or Cursor, is in the repository but the skill it shares, so no agent gets a rule of its own",
+  { tags: ["rule:what-solid2-agent-kit-installs"] },
+  async () => {
+    const outputs = await inTemporaryTree({}, (root) => {
+      symlinkSync(join(repositoryRoot, installed), join(root, installed));
+      cpSync(join(repositoryRoot, manifest), join(root, manifest));
+      const sync = spawnSync(process.execPath, [join(root, kitBin), "sync"], {
+        cwd: root,
+        encoding: "utf8",
+      });
+      expect(sync.status, sync.stderr).toBe(0);
+      return filesIn(root).filter((path) => path !== manifest && path !== installed);
     });
-    expect(sync.status, sync.stderr).toBe(0);
-    return filesIn(root).filter((path) => path !== manifest && path !== installed);
-  });
-  const shared = kitSkillNames(repositoryRoot).map((name) => `${claudeSkills}/${name}/`);
-  const leftOver = outputs.flatMap((path) => {
-    if (shared.some((skill) => path.startsWith(skill))) return [];
-    if (filesTheKitEdits.includes(path)) {
-      return kitTraces.some((trace) => read(path).includes(trace))
-        ? [`${path}: it holds what the kit's installer writes. Remove it.`]
+    const shared = kitSkillNames(repositoryRoot).map((name) => `${claudeSkills}/${name}/`);
+    const leftOver = outputs.flatMap((path) => {
+      if (shared.some((skill) => path.startsWith(skill))) return [];
+      if (filesTheKitEdits.includes(path)) {
+        return kitTraces.some((trace) => read(path).includes(trace))
+          ? [`${path}: it holds what the kit's installer writes. Remove it.`]
+          : [];
+      }
+      return existsSync(join(repositoryRoot, path))
+        ? [
+            `${path}: the kit's installer writes it for one agent. Remove it; ${copyScript} copies only the kit's skills.`,
+          ]
         : [];
-    }
-    return existsSync(join(repositoryRoot, path))
-      ? [
-          `${path}: the kit's installer writes it for one agent. Remove it; ${copyScript} copies only the kit's skills.`,
-        ]
-      : [];
-  });
+    });
 
-  expect(outputs).toContain("CLAUDE.md");
-  expect(outputs.some((path) => path.startsWith(".cursor/"))).toBe(true);
-  expect(leftOver).toEqual([]);
-});
+    expect(outputs).toContain("CLAUDE.md");
+    expect(outputs.some((path) => path.startsWith(".cursor/"))).toBe(true);
+    expect(leftOver).toEqual([]);
+  },
+);
 
-test(`${settingsFile} holds only the plugins, their marketplaces, the environment and the one hook that runs ${killByNameHook} before each Bash call, and enables exactly the plugins this project names, from exactly their marketplaces and sources`, () => {
-  const settings = JSON.parse(read(settingsFile));
+test(
+  `${settingsFile} holds only the plugins, their marketplaces, the environment and the one hook that runs ${killByNameHook} before each Bash call, and enables exactly the plugins this project names, from exactly their marketplaces and sources`,
+  { tags: ["rule:claude-settings-json-holds"] },
+  () => {
+    const settings = JSON.parse(read(settingsFile));
 
-  expect(Object.keys(settings).sort()).toEqual(settingsKeys);
-  expect(settings.enabledPlugins).toEqual(enabledPlugins);
-  expect(settings.extraKnownMarketplaces).toEqual(marketplaces);
-  expect(settings.hooks).toEqual(hooks);
-});
+    expect(Object.keys(settings).sort()).toEqual(settingsKeys);
+    expect(settings.enabledPlugins).toEqual(enabledPlugins);
+    expect(settings.extraKnownMarketplaces).toEqual(marketplaces);
+    expect(settings.hooks).toEqual(hooks);
+  },
+);
 
 type Settings = {
   enabledPlugins: Record<string, boolean>;
@@ -151,34 +159,42 @@ function enabledPluginHolding(skill: LockedSkill, settings: Settings): string | 
     });
 }
 
-test(`${skillsLockFile} vendors no skill of a plugin that ${settingsFile} enables, so each runs from its plugin and loads once`, () => {
-  const settings: Settings = JSON.parse(read(settingsFile));
-  const lock: { skills: Record<string, LockedSkill> } = JSON.parse(read(skillsLockFile));
-  const vendored = Object.entries(lock.skills).flatMap(([name, skill]) => {
-    const plugin = enabledPluginHolding(skill, settings);
-    return plugin === undefined
-      ? []
-      : [
-          `${skillsLockFile}: ${name} comes from ${skill.source}, whose plugin ${plugin} ${settingsFile} enables. Remove it from ${skillsLockFile} and ${sharedSkills}, and read the plugin's own skill by name, as open-pull-request says.`,
-        ];
-  });
+test(
+  `${skillsLockFile} vendors no skill of a plugin that ${settingsFile} enables, so each runs from its plugin and loads once`,
+  { tags: ["rule:skills-lock-json-vendors-skill"] },
+  () => {
+    const settings: Settings = JSON.parse(read(settingsFile));
+    const lock: { skills: Record<string, LockedSkill> } = JSON.parse(read(skillsLockFile));
+    const vendored = Object.entries(lock.skills).flatMap(([name, skill]) => {
+      const plugin = enabledPluginHolding(skill, settings);
+      return plugin === undefined
+        ? []
+        : [
+            `${skillsLockFile}: ${name} comes from ${skill.source}, whose plugin ${plugin} ${settingsFile} enables. Remove it from ${skillsLockFile} and ${sharedSkills}, and read the plugin's own skill by name, as open-pull-request says.`,
+          ];
+    });
 
-  expect(Object.keys(lock.skills).length).toBeGreaterThan(0);
-  expect(vendored).toEqual([]);
-});
+    expect(Object.keys(lock.skills).length).toBeGreaterThan(0);
+    expect(vendored).toEqual([]);
+  },
+);
 
-test(`${workspaceFile} approves neither skill of solid-js's that the kit's solid-2 skill replaces`, () => {
-  const replaced = approvedSkills()
-    .filter(({ pack, name }) =>
-      replacedByTheKit.some((skill) => skill.pack === pack && skill.name === name),
-    )
-    .map(
-      ({ pack, name }) =>
-        `${pack} ${name}: the kit's solid-2 skill says what it says. Leave it out of permissions in ${workspaceFile}.`,
-    );
+test(
+  `${workspaceFile} approves neither skill of solid-js's that the kit's solid-2 skill replaces`,
+  { tags: ["rule:solid2-agent-kit-solid-2-skill"] },
+  () => {
+    const replaced = approvedSkills()
+      .filter(({ pack, name }) =>
+        replacedByTheKit.some((skill) => skill.pack === pack && skill.name === name),
+      )
+      .map(
+        ({ pack, name }) =>
+          `${pack} ${name}: the kit's solid-2 skill says what it says. Leave it out of permissions in ${workspaceFile}.`,
+      );
 
-  expect(replaced).toEqual([]);
-});
+    expect(replaced).toEqual([]);
+  },
+);
 
 test("kitSkills in scripts/package-skills.ts names exactly the skills the kit ships", () => {
   expect([...kitSkills].sort()).toEqual(kitSkillNames(repositoryRoot).sort());
@@ -258,32 +274,36 @@ test(`${copyScript} never removes a folder git does not hold as committed: a for
   });
 });
 
-test(`${copyScript} refuses a skill the kit ships under the name of a skill the project holds, its own or a package's, and changes nothing`, async () => {
-  const projectSkill = { [`${sharedSkills}/own/SKILL.md`]: "the project's own" };
-  await inTemporaryTree({ ...shippedByTheKit(["own"]), ...projectSkill }, (root) => {
-    expect(() => copyKitSkills(root, [])).toThrow(
-      `${sharedSkills}/own: the kit ships a skill of this name, and it is the project's.`,
-    );
-    expect(readFileSync(join(root, sharedSkills, "own/SKILL.md"), "utf8")).toBe(
-      "the project's own",
-    );
-  });
-  await inTemporaryTree(shippedByTheKit(["packaged"]), (root) => {
-    mkdirSync(join(root, claudeSkills), { recursive: true });
-    symlinkSync(
-      "../../node_modules/a-package/skills/packaged",
-      join(root, claudeSkills, "packaged"),
-    );
+test(
+  `${copyScript} refuses a skill the kit ships under the name of a skill the project holds, its own or a package's, and changes nothing`,
+  { tags: ["rule:skill-outside-repository-one"] },
+  async () => {
+    const projectSkill = { [`${sharedSkills}/own/SKILL.md`]: "the project's own" };
+    await inTemporaryTree({ ...shippedByTheKit(["own"]), ...projectSkill }, (root) => {
+      expect(() => copyKitSkills(root, [])).toThrow(
+        `${sharedSkills}/own: the kit ships a skill of this name, and it is the project's.`,
+      );
+      expect(readFileSync(join(root, sharedSkills, "own/SKILL.md"), "utf8")).toBe(
+        "the project's own",
+      );
+    });
+    await inTemporaryTree(shippedByTheKit(["packaged"]), (root) => {
+      mkdirSync(join(root, claudeSkills), { recursive: true });
+      symlinkSync(
+        "../../node_modules/a-package/skills/packaged",
+        join(root, claudeSkills, "packaged"),
+      );
 
-    expect(() => copyKitSkills(root, [])).toThrow(
-      `${claudeSkills}/packaged: the kit ships a skill of this name, and it is the project's.`,
-    );
-    expect(readlinkSync(join(root, claudeSkills, "packaged"))).toBe(
-      "../../node_modules/a-package/skills/packaged",
-    );
-    expect(existsSync(join(root, sharedSkills, "packaged"))).toBe(false);
-  });
-});
+      expect(() => copyKitSkills(root, [])).toThrow(
+        `${claudeSkills}/packaged: the kit ships a skill of this name, and it is the project's.`,
+      );
+      expect(readlinkSync(join(root, claudeSkills, "packaged"))).toBe(
+        "../../node_modules/a-package/skills/packaged",
+      );
+      expect(existsSync(join(root, sharedSkills, "packaged"))).toBe(false);
+    });
+  },
+);
 
 const keptByTheKit = { ...shippedByTheKit(["kept"]), ...formerKitCopy("kept") };
 const keptCopy = `${sharedSkills}/kept/SKILL.md`;
@@ -342,47 +362,55 @@ const writtenForOneAgent = [
   ".cursor/rules",
 ];
 
-test("no command, hook or rule file written for one agent is in the repository, committed or not", () => {
-  const found = execFileSync(
-    "git",
-    ["ls-files", "--cached", "--others", "--exclude-standard", "--", ...writtenForOneAgent],
-    { cwd: repositoryRoot, encoding: "utf8" },
-  )
-    .split("\n")
-    .filter((path) => path !== "")
-    .map(
-      (path) =>
-        `${path}: it is written for one agent. Hold its rule with a check every agent runs, or in a skill under ${sharedSkills}.`,
-    );
+test(
+  "no command, hook or rule file written for one agent is in the repository, committed or not",
+  { tags: ["rule:agent-stops-processes-it"] },
+  () => {
+    const found = execFileSync(
+      "git",
+      ["ls-files", "--cached", "--others", "--exclude-standard", "--", ...writtenForOneAgent],
+      { cwd: repositoryRoot, encoding: "utf8" },
+    )
+      .split("\n")
+      .filter((path) => path !== "")
+      .map(
+        (path) =>
+          `${path}: it is written for one agent. Hold its rule with a check every agent runs, or in a skill under ${sharedSkills}.`,
+      );
 
-  expect(found).toEqual([]);
-});
+    expect(found).toEqual([]);
+  },
+);
 
 const whereAPluginIsInstalled = "plugins[/]cache[/]|[.](claude|cursor)[/]plugins[/]";
 const whichReleaseOfAPlugin = "pstack[/@ ]v?[0-9]+[.][0-9]+[.][0-9]+";
 
-test("no file in the repository, committed or not, names where a plugin is installed or which release of it runs", () => {
-  const found = spawnSync(
-    "git",
-    [
-      "grep",
-      "--line-number",
-      "-I",
-      "--untracked",
-      "-E",
-      `${whereAPluginIsInstalled}|${whichReleaseOfAPlugin}`,
-    ],
-    { cwd: repositoryRoot, encoding: "utf8" },
-  );
-  const named = found.stdout
-    .split("\n")
-    .filter((line) => line !== "")
-    .map((line) => line.split(":"))
-    .map(
-      ([path, number]) =>
-        `${path}:${number}: it names where a plugin is installed or which release of it runs, and both change with each install. Name the plugin's skill by name instead, as open-pull-request says.`,
+test(
+  "no file in the repository, committed or not, names where a plugin is installed or which release of it runs",
+  { tags: ["rule:file-repository-committed-names"] },
+  () => {
+    const found = spawnSync(
+      "git",
+      [
+        "grep",
+        "--line-number",
+        "-I",
+        "--untracked",
+        "-E",
+        `${whereAPluginIsInstalled}|${whichReleaseOfAPlugin}`,
+      ],
+      { cwd: repositoryRoot, encoding: "utf8" },
     );
+    const named = found.stdout
+      .split("\n")
+      .filter((line) => line !== "")
+      .map((line) => line.split(":"))
+      .map(
+        ([path, number]) =>
+          `${path}:${number}: it names where a plugin is installed or which release of it runs, and both change with each install. Name the plugin's skill by name instead, as open-pull-request says.`,
+      );
 
-  expect([0, 1], found.stderr).toContain(found.status);
-  expect(named).toEqual([]);
-});
+    expect([0, 1], found.stderr).toContain(found.status);
+    expect(named).toEqual([]);
+  },
+);

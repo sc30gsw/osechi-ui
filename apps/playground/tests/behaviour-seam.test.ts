@@ -49,25 +49,29 @@ const tabValues = fc.uniqueArray(
 );
 
 inEveryEngine((browser) => {
-  test("the library's stylesheet alone, with no behaviour component mounted, leaves a hidden element of another library, whose class holds the stable class prefix only inside a word, to the display its style gives, and keeps hidden a part with a class that starts with the stable class prefix, first or after another class, when its style gives it a display", async () => {
-    const page = await browser().newPage();
-    await page.setContent(
-      [
-        `<style>${stylesheet}</style>`,
-        '<div data-slot="x" hidden class="notsolix-thing tp-flex" style="display:block">Another library</div>',
-        `<div data-slot="tabs-panel" hidden class="${stableClass("TabsPanel", rootPart)}" style="display:grid">A part</div>`,
-        `<div data-slot="tabs-panel" hidden class="app-grid ${stableClass("TabsPanel", rootPart)}" style="display:grid">A part after a class of the app's</div>`,
-      ].join(""),
-    );
+  test(
+    "the library's stylesheet alone, with no behaviour component mounted, leaves a hidden element of another library, whose class holds the stable class prefix only inside a word, to the display its style gives, and keeps hidden a part with a class that starts with the stable class prefix, first or after another class, when its style gives it a display",
+    { tags: ["rule:library-stylesheet-first-orders"] },
+    async () => {
+      const page = await browser().newPage();
+      await page.setContent(
+        [
+          `<style>${stylesheet}</style>`,
+          '<div data-slot="x" hidden class="notsolix-thing tp-flex" style="display:block">Another library</div>',
+          `<div data-slot="tabs-panel" hidden class="${stableClass("TabsPanel", rootPart)}" style="display:grid">A part</div>`,
+          `<div data-slot="tabs-panel" hidden class="app-grid ${stableClass("TabsPanel", rootPart)}" style="display:grid">A part after a class of the app's</div>`,
+        ].join(""),
+      );
 
-    expect(await computed(page.getByText("Another library"), "display")).toBe("block");
-    expect(await computed(page.getByText("A part", { exact: true }), "display")).toBe("none");
-    expect(await computed(page.getByText("A part after a class of the app's"), "display")).toBe(
-      "none",
-    );
+      expect(await computed(page.getByText("Another library"), "display")).toBe("block");
+      expect(await computed(page.getByText("A part", { exact: true }), "display")).toBe("none");
+      expect(await computed(page.getByText("A part after a class of the app's"), "display")).toBe(
+        "none",
+      );
 
-    await page.close();
-  });
+      await page.close();
+    },
+  );
 
   describe.each(scriptModes)("with scripts %s", (_, javaScriptEnabled) => {
     let onPage: OpenPage;
@@ -146,57 +150,65 @@ inEveryEngine((browser) => {
       await onPage.close();
     });
 
-    test("a handler the app gives a tab after the first render, of an event neither the component nor the SDK handles, reaches the tab", async () => {
-      const { page } = onPage;
-      const hovers = page.getByRole("status", { name: "Drafts hovers" });
-      const draftsTab = tabNamed(page, controlled, drafts);
+    test(
+      "a handler the app gives a tab after the first render, of an event neither the component nor the SDK handles, reaches the tab",
+      { tags: ["rule:part-bound-behaviour-slot"] },
+      async () => {
+        const { page } = onPage;
+        const hovers = page.getByRole("status", { name: "Drafts hovers" });
+        const draftsTab = tabNamed(page, controlled, drafts);
 
-      await draftsTab.hover();
+        await draftsTab.hover();
 
-      expect(await hovers.textContent()).toBe("0");
+        expect(await hovers.textContent()).toBe("0");
 
-      await page.getByRole("button", { name: "Count hovers over Drafts" }).click();
-      await draftsTab.hover();
+        await page.getByRole("button", { name: "Count hovers over Drafts" }).click();
+        await draftsTab.hover();
 
-      await expect.poll(() => hovers.textContent()).toBe("1");
-    });
+        await expect.poll(() => hovers.textContent()).toBe("1");
+      },
+    );
 
-    test("every tab stays the element it was, and an element passed as a section is created once, across a click on another tab, an arrow key, and a handler given to the list after the first render", async () => {
-      const { page } = onPage;
-      const list = tabList(page, controlled);
-      const created = page.getByRole("status", { name: "Section elements created" });
-      const hovers = page.getByRole("status", { name: "List hovers" });
-      const kept = () =>
-        list.evaluate((node) =>
-          [...node.querySelectorAll('[role="tab"]')].map(
-            (tab) => (tab as Element & { keptSince?: string }).keptSince ?? "a new element",
-          ),
-        );
-      const sinceTheStart = ["the start", "the start", "the start"];
-      await list.evaluate((node) => {
-        for (const tab of node.querySelectorAll('[role="tab"]')) {
-          (tab as Element & { keptSince?: string }).keptSince = "the start";
-        }
-      });
+    test(
+      "every tab stays the element it was, and an element passed as a section is created once, across a click on another tab, an arrow key, and a handler given to the list after the first render",
+      { tags: ["rule:playground-controlled-tabs"] },
+      async () => {
+        const { page } = onPage;
+        const list = tabList(page, controlled);
+        const created = page.getByRole("status", { name: "Section elements created" });
+        const hovers = page.getByRole("status", { name: "List hovers" });
+        const kept = () =>
+          list.evaluate((node) =>
+            [...node.querySelectorAll('[role="tab"]')].map(
+              (tab) => (tab as Element & { keptSince?: string }).keptSince ?? "a new element",
+            ),
+          );
+        const sinceTheStart = ["the start", "the start", "the start"];
+        await list.evaluate((node) => {
+          for (const tab of node.querySelectorAll('[role="tab"]')) {
+            (tab as Element & { keptSince?: string }).keptSince = "the start";
+          }
+        });
 
-      await tabNamed(page, controlled, inbox).click();
+        await tabNamed(page, controlled, inbox).click();
 
-      await expect.poll(() => stateOf(page, controlled)).toMatchObject({ selected: inbox });
-      expect(await kept(), "after a click on another tab").toEqual(sinceTheStart);
+        await expect.poll(() => stateOf(page, controlled)).toMatchObject({ selected: inbox });
+        expect(await kept(), "after a click on another tab").toEqual(sinceTheStart);
 
-      await page.keyboard.press("ArrowRight");
+        await page.keyboard.press("ArrowRight");
 
-      await expect.poll(() => stateOf(page, controlled)).toMatchObject({ selected: drafts });
-      expect(await kept(), "after an arrow key").toEqual(sinceTheStart);
+        await expect.poll(() => stateOf(page, controlled)).toMatchObject({ selected: drafts });
+        expect(await kept(), "after an arrow key").toEqual(sinceTheStart);
 
-      await page.getByRole("button", { name: "Count hovers over the list" }).click();
-      await page.mouse.move(0, 0);
-      await tabNamed(page, controlled, locked).hover();
+        await page.getByRole("button", { name: "Count hovers over the list" }).click();
+        await page.mouse.move(0, 0);
+        await tabNamed(page, controlled, locked).hover();
 
-      await expect.poll(() => hovers.textContent()).toBe("1");
-      expect(await kept(), "after the list is given a handler").toEqual(sinceTheStart);
-      expect(await created.textContent()).toBe("1");
-    });
+        await expect.poll(() => hovers.textContent()).toBe("1");
+        expect(await kept(), "after the list is given a handler").toEqual(sinceTheStart);
+        expect(await created.textContent()).toBe("1");
+      },
+    );
 
     test("tabs rendered in a shadow root keep focus and their arrow keys across a selection that steps over a disabled tab", async () => {
       const { page } = onPage;
@@ -216,53 +228,61 @@ inEveryEngine((browser) => {
         .toMatchObject({ selected: near, focused: near, shown: [panelOf(near)] });
     });
 
-    test("typing tab values while the generated list wraps over several rows moves neither the page nor the field", async () => {
-      const { page } = onPage;
-      const field = page.getByRole("textbox", { name: "Tab values" });
-      const list = tabList(page, generated);
-      const wrapping = Array.from(
-        { length: 12 },
-        (_, index) => `a wide tab number ${index} of a list that wraps`,
-      );
-      const where = () =>
-        field.evaluate((element) => ({
-          scrolled: window.scrollY,
-          fieldTop: element.getBoundingClientRect().top,
-        }));
-      const listHeight = () => list.evaluate((element) => element.getBoundingClientRect().height);
-      const show = async (labels: string[]) => {
-        await field.fill(JSON.stringify(labels));
-        await expect.poll(() => list.getByRole("tab").count()).toBe(labels.length);
-      };
-      await show(["x"]);
-      const oneTabHigh = await listHeight();
-      await show(wrapping);
-      const before = await where();
+    test(
+      "typing tab values while the generated list wraps over several rows moves neither the page nor the field",
+      { tags: ["rule:typing-playground-tab-values"] },
+      async () => {
+        const { page } = onPage;
+        const field = page.getByRole("textbox", { name: "Tab values" });
+        const list = tabList(page, generated);
+        const wrapping = Array.from(
+          { length: 12 },
+          (_, index) => `a wide tab number ${index} of a list that wraps`,
+        );
+        const where = () =>
+          field.evaluate((element) => ({
+            scrolled: window.scrollY,
+            fieldTop: element.getBoundingClientRect().top,
+          }));
+        const listHeight = () => list.evaluate((element) => element.getBoundingClientRect().height);
+        const show = async (labels: string[]) => {
+          await field.fill(JSON.stringify(labels));
+          await expect.poll(() => list.getByRole("tab").count()).toBe(labels.length);
+        };
+        await show(["x"]);
+        const oneTabHigh = await listHeight();
+        await show(wrapping);
+        const before = await where();
 
-      expect(await listHeight()).toBeGreaterThan(oneTabHigh);
+        expect(await listHeight()).toBeGreaterThan(oneTabHigh);
 
-      for (const labels of [["x"], wrapping, ["y"], wrapping]) {
-        await show(labels);
+        for (const labels of [["x"], wrapping, ["y"], wrapping]) {
+          await show(labels);
 
-        expect(await where(), JSON.stringify(labels)).toEqual(before);
-      }
-    });
+          expect(await where(), JSON.stringify(labels)).toEqual(before);
+        }
+      },
+    );
 
-    test("for generated tab values under a root id, every tab's aria-controls names exactly one element, its panel, and every panel's aria-labelledby names exactly one element, its tab", async (context) => {
-      const { page } = onPage;
-      const values = page.getByRole("textbox", { name: "Tab values" });
+    test(
+      "for generated tab values under a root id, every tab's aria-controls names exactly one element, its panel, and every panel's aria-labelledby names exactly one element, its tab",
+      { tags: ["rule:generated-tab-values-them"] },
+      async (context) => {
+        const { page } = onPage;
+        const values = page.getByRole("textbox", { name: "Tab values" });
 
-      await assertProperty(
-        context,
-        fc.asyncProperty(tabValues, async (drawn) => {
-          await values.fill(JSON.stringify(drawn));
+        await assertProperty(
+          context,
+          fc.asyncProperty(tabValues, async (drawn) => {
+            await values.fill(JSON.stringify(drawn));
 
-          await expect
-            .poll(() => elementsNamedBy(page, generated))
-            .toEqual(drawn.map(() => ({ tab: [["its own"]], panel: [["its own"]] })));
-        }),
-        { numRuns: generatedRuns, examples: [[["my tab"]]] },
-      );
-    });
+            await expect
+              .poll(() => elementsNamedBy(page, generated))
+              .toEqual(drawn.map(() => ({ tab: [["its own"]], panel: [["its own"]] })));
+          }),
+          { numRuns: generatedRuns, examples: [[["my tab"]]] },
+        );
+      },
+    );
   });
 });

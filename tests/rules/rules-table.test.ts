@@ -1,3 +1,5 @@
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import fc from "fast-check";
 import { expect, test } from "vite-plus/test";
 import {
@@ -16,7 +18,10 @@ import {
   type Rule,
   type RuleId,
 } from "#/scripts/rules-table.ts";
+import { exportsOf, parse } from "#/scripts/syntax.ts";
 import { assertProperty } from "#/tests/support/properties.ts";
+import { repositoryRoot, trackedFiles } from "#/tests/support/workspace.ts";
+import viteConfig from "#/vite.config.ts";
 
 const validTable = [
   "# AGENTS.md",
@@ -155,85 +160,89 @@ test("holdingProblems enforces refusal 2: per-file tag coverage (the 16cb85e cha
   ]);
 });
 
-test("holdingProblems enforces refusals 3, 4, 5, 6, 7 and untaggedRootTestFiles enforces refusal 8", () => {
-  const typeRule = rule("type-only", "type", "`packages/core/tests/colors.test.tsx`.");
-  expect(
-    holdingProblems(
-      typeRule,
-      worldOf({
-        tagged: [
-          {
-            file: "packages/core/tests/colors.test.tsx",
-            title: "runtime only",
-            tags: ["rule:type-only"],
-            assertsTypes: false,
-          },
-        ],
-      }),
-    ),
-  ).toEqual([expect.stringContaining("holds a type assertion")]);
-  expect(
-    holdingProblems(
-      typeRule,
-      worldOf({
-        tagged: [
-          {
-            file: "packages/core/tests/colors.test.tsx",
-            title: "checks types",
-            tags: ["rule:type-only"],
-            assertsTypes: true,
-          },
-        ],
-      }),
-    ),
-  ).toEqual([]);
+test(
+  "holdingProblems enforces refusals 3, 4, 5, 6, 7 and untaggedRootTestFiles enforces refusal 8",
+  { tags: ["rule:rules-table-holdings"] },
+  () => {
+    const typeRule = rule("type-only", "type", "`packages/core/tests/colors.test.tsx`.");
+    expect(
+      holdingProblems(
+        typeRule,
+        worldOf({
+          tagged: [
+            {
+              file: "packages/core/tests/colors.test.tsx",
+              title: "runtime only",
+              tags: ["rule:type-only"],
+              assertsTypes: false,
+            },
+          ],
+        }),
+      ),
+    ).toEqual([expect.stringContaining("holds a type assertion")]);
+    expect(
+      holdingProblems(
+        typeRule,
+        worldOf({
+          tagged: [
+            {
+              file: "packages/core/tests/colors.test.tsx",
+              title: "checks types",
+              tags: ["rule:type-only"],
+              assertsTypes: true,
+            },
+          ],
+        }),
+      ),
+    ).toEqual([]);
 
-  const lintRule = rule("no-var-rule", "lint", "`no-var` in `vite.config.ts`.");
-  expect(holdingProblems(lintRule, worldOf({ lintRules: new Set(["eqeqeq"]) }))).toEqual([
-    expect.stringContaining("names no configured lint rule or true compiler option"),
-  ]);
-  expect(holdingProblems(lintRule, worldOf({ lintRules: new Set(["no-var"]) }))).toEqual([]);
+    const lintRule = rule("no-var-rule", "lint", "`no-var` in `vite.config.ts`.");
+    expect(holdingProblems(lintRule, worldOf({ lintRules: new Set(["eqeqeq"]) }))).toEqual([
+      expect.stringContaining("names no configured lint rule or true compiler option"),
+    ]);
+    expect(holdingProblems(lintRule, worldOf({ lintRules: new Set(["no-var"]) }))).toEqual([]);
 
-  const verifyRule = rule("tabs-formal", "verification", "`verify-formal-tabs`.");
-  expect(holdingProblems(verifyRule, worldOf({ skills: new Set(["verify-playground"]) }))).toEqual([
-    expect.stringContaining("names no existing `verify-*` skill"),
-  ]);
-  expect(holdingProblems(verifyRule, worldOf({ skills: new Set(["verify-formal-tabs"]) }))).toEqual(
-    [],
-  );
+    const verifyRule = rule("tabs-formal", "verification", "`verify-formal-tabs`.");
+    expect(
+      holdingProblems(verifyRule, worldOf({ skills: new Set(["verify-playground"]) })),
+    ).toEqual([expect.stringContaining("names no existing `verify-*` skill")]);
+    expect(
+      holdingProblems(verifyRule, worldOf({ skills: new Set(["verify-formal-tabs"]) })),
+    ).toEqual([]);
 
-  expect(holdingProblems(rule("empty-prose", "prose", "Prose, because "), worldOf())).toEqual([
-    expect.stringContaining('must start with "Prose, because " followed by a reason'),
-  ]);
-  expect(
-    holdingProblems(
-      rule("prose-names-test", "prose", "Prose, because reasons in `tests/a.test.ts`."),
-      worldOf(),
-    ),
-  ).toEqual([expect.stringContaining("may not name test file `tests/a.test.ts`")]);
-  expect(
-    holdingProblems(
-      rule("prose-has-tag", "prose", "Prose, because it happens outside the repository."),
-      worldOf({
-        tagged: [
-          {
-            file: "tests/a.test.ts",
-            title: "holds it",
-            tags: ["rule:prose-has-tag"],
-            assertsTypes: false,
-          },
-        ],
-      }),
-    ),
-  ).toEqual([expect.stringContaining("set its level to `test`")]);
+    expect(holdingProblems(rule("empty-prose", "prose", "Prose, because "), worldOf())).toEqual([
+      expect.stringContaining('must start with "Prose, because " followed by a reason'),
+    ]);
+    expect(
+      holdingProblems(
+        rule("prose-names-test", "prose", "Prose, because reasons in `tests/a.test.ts`."),
+        worldOf(),
+      ),
+    ).toEqual([expect.stringContaining("may not name test file `tests/a.test.ts`")]);
+    expect(
+      holdingProblems(
+        rule("prose-has-tag", "prose", "Prose, because it happens outside the repository."),
+        worldOf({
+          tagged: [
+            {
+              file: "tests/a.test.ts",
+              title: "holds it",
+              tags: ["rule:prose-has-tag"],
+              assertsTypes: false,
+            },
+          ],
+        }),
+      ),
+    ).toEqual([expect.stringContaining("set its level to `test`")]);
 
-  expect(
-    untaggedRootTestFiles(
-      ["tests/private-terms.test.ts", "tests/a.test.ts"],
-      [{ file: "tests/a.test.ts", title: "ok", tags: ["rule:one"], assertsTypes: false }],
-    ),
-  ).toEqual([expect.stringContaining("tests/private-terms.test.ts: holds no test tagged")]);
-});
+    expect(
+      untaggedRootTestFiles(
+        ["tests/private-terms.test.ts", "tests/a.test.ts"],
+        [{ file: "tests/a.test.ts", title: "ok", tags: ["rule:one"], assertsTypes: false }],
+      ),
+    ).toEqual([expect.stringContaining("tests/private-terms.test.ts: holds no test tagged")]);
+  },
+);
 
 test("taggedTestsIn reads test, it, test.each, test.for, ignores comments, strings, and skipped tests, and detects type assertions", () => {
   const source = [
@@ -372,3 +381,78 @@ test("holdingProblems agrees with the set-membership model across generated rule
     { numRuns: 300 },
   );
 });
+
+function configuredLintRules(): Set<string> {
+  const configured = new Set<string>();
+  const lint = viteConfig.lint;
+  if (lint && typeof lint === "object") {
+    for (const key of Object.keys(lint.rules ?? {})) configured.add(key);
+    for (const override of lint.overrides ?? []) {
+      for (const key of Object.keys(override.rules ?? {})) configured.add(key);
+    }
+  }
+  const tsconfig: unknown = JSON.parse(
+    readFileSync(join(repositoryRoot, "tsconfig.base.json"), "utf8"),
+  );
+  const options: unknown =
+    typeof tsconfig === "object" && tsconfig !== null
+      ? Reflect.get(tsconfig, "compilerOptions")
+      : undefined;
+  if (typeof options === "object" && options !== null) {
+    for (const [key, value] of Object.entries(options)) {
+      if (value === true) configured.add(key);
+    }
+  }
+  return configured;
+}
+
+function existingVerifySkills(): Set<string> {
+  const directory = join(repositoryRoot, ".agents/skills");
+  return new Set(readdirSync(directory).filter((name) => name.startsWith("verify-")));
+}
+
+test(
+  "every row of AGENTS.md has a valid id, level, and holder at that level, and every root test file holds a tagged test",
+  { tags: ["rule:rules-table-holdings"] },
+  () => {
+    const markdown = readFileSync(join(repositoryRoot, "AGENTS.md"), "utf8");
+    const { rules, problems } = rulesOf(markdown);
+    expect(problems).toEqual([]);
+    expect(rules.length).toBeGreaterThan(0);
+
+    const testFilePattern = /\.(?:test|e2e)\.(?:ts|tsx|mjs|js)$/;
+    const allTestFiles = trackedFiles().filter(
+      (file) => testFilePattern.test(file) && !file.startsWith("tests/fixtures/"),
+    );
+    const tagged = allTestFiles.flatMap((file) =>
+      taggedTestsIn(file, readFileSync(join(repositoryRoot, file), "utf8")),
+    );
+    const storyCache = new Map<string, readonly string[]>();
+    const storyExports = (file: string): readonly string[] => {
+      const cached = storyCache.get(file);
+      if (cached !== undefined) return cached;
+      const fullPath = join(repositoryRoot, file);
+      if (!existsSync(fullPath)) return [];
+      const found = exportsOf(parse(fullPath));
+      const names = [...found.functions, ...found.others];
+      storyCache.set(file, names);
+      return names;
+    };
+
+    const world: HoldingWorld = {
+      tagged,
+      lintRules: configuredLintRules(),
+      skills: existingVerifySkills(),
+      storyExports,
+    };
+
+    const ruleProblems = rules.flatMap((entry) => holdingProblems(entry, world));
+    const rootTestFiles = allTestFiles.filter(
+      (file) => file.startsWith("tests/") && file.endsWith(".test.ts"),
+    );
+    const untaggedRoot = untaggedRootTestFiles(rootTestFiles, tagged);
+
+    expect(ruleProblems).toEqual([]);
+    expect(untaggedRoot).toEqual([]);
+  },
+);

@@ -204,30 +204,34 @@ const spec = (given: Partial<PropSpec>): PropSpec => ({
   ...given,
 });
 
-test("a closed union is radios while it has at most five options whose labels fit 24 characters, else a select with a Default item only when the prop can be unset; a scale is a slider only with a scale and keys; a colour comes from the library's colour type", () => {
-  const select = (options: Value[], given: Partial<PropSpec> = {}) =>
-    kindOf(spec({ control: { type: "select" }, options: options as string[], ...given }));
+test(
+  "a closed union is radios while it has at most five options whose labels fit 24 characters, else a select with a Default item only when the prop can be unset; a scale is a slider only with a scale and keys; a colour comes from the library's colour type",
+  { tags: ["rule:configurator-draws-prop-control"] },
+  () => {
+    const select = (options: Value[], given: Partial<PropSpec> = {}) =>
+      kindOf(spec({ control: { type: "select" }, options: options as string[], ...given }));
 
-  expect(select(["default", "filled", "unstyled"]).kind).toBe("segmented");
-  expect(select(["a", "b", "c", "d", "e"]).kind).toBe("segmented");
-  expect(select(["a", "b", "c", "d", "e", "f"]).kind).toBe("select");
-  expect(select(["horizontal", "vertical", "diagonals"]).kind).toBe("select");
-  expect(select(["a", "b", "c", "d", "e", "f"])).toMatchObject({ unset: true });
-  expect(select(["a", "b", "c", "d", "e", "f"], { defaultValue: "a" })).toMatchObject({
-    unset: false,
-  });
-  expect(select(["a", "b", "c", "d", "e", "f"], { required: true })).toMatchObject({
-    unset: false,
-  });
-  expect(kindOf(spec({ literals: ["sm", "lg"], scale: "radius" }))).toEqual({
-    kind: "scale",
-    steps: ["sm", "lg"],
-    free: "text",
-  });
-  expect(kindOf(spec({ literals: ["sm", "lg"] })).kind).toBe("text");
-  expect(kindOf(spec({ color: { palettes: ["red"], shades: ["6"] } })).kind).toBe("color");
-  expect(canBeUnset(spec({}))).toBe(true);
-});
+    expect(select(["default", "filled", "unstyled"]).kind).toBe("segmented");
+    expect(select(["a", "b", "c", "d", "e"]).kind).toBe("segmented");
+    expect(select(["a", "b", "c", "d", "e", "f"]).kind).toBe("select");
+    expect(select(["horizontal", "vertical", "diagonals"]).kind).toBe("select");
+    expect(select(["a", "b", "c", "d", "e", "f"])).toMatchObject({ unset: true });
+    expect(select(["a", "b", "c", "d", "e", "f"], { defaultValue: "a" })).toMatchObject({
+      unset: false,
+    });
+    expect(select(["a", "b", "c", "d", "e", "f"], { required: true })).toMatchObject({
+      unset: false,
+    });
+    expect(kindOf(spec({ literals: ["sm", "lg"], scale: "radius" }))).toEqual({
+      kind: "scale",
+      steps: ["sm", "lg"],
+      free: "text",
+    });
+    expect(kindOf(spec({ literals: ["sm", "lg"] })).kind).toBe("text");
+    expect(kindOf(spec({ color: { palettes: ["red"], shades: ["6"] } })).kind).toBe("color");
+    expect(canBeUnset(spec({}))).toBe(true);
+  },
+);
 
 test("text that JSX would not keep as written, repeated spaces or a tab among them, is printed as a string in braces", () => {
   const printed = (children: string) =>

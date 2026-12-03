@@ -1,11 +1,14 @@
 import { describe } from "@e2e-dev/web";
-import { expect } from "e2e";
+import { expect, type Screen } from "e2e";
 import { breakpointWidths, libraryStyleMark } from "../../../packages/core/src/style-prop-table.ts";
+import type { Expected } from "../../../scripts/expected-values.ts";
 import { located, test } from "#/tests/support/e2e-playground.ts";
+import { expectTheBoxCascade } from "#/tests/support/box-cascade-e2e.ts";
 import { evaluateThroughTheNumbers } from "#/tests/support/targets.ts";
 
 const pixelsPerMediaQueryEm = 16;
 const mdBreakpointInPixels = Number.parseFloat(breakpointWidths.md) * pixelsPerMediaQueryEm;
+const lgBreakpointInPixels = Number.parseFloat(breakpointWidths.lg) * pixelsPerMediaQueryEm;
 const viewportHeight = 800;
 
 const viewports: [label: string, width: number, fromMd: boolean][] = [
@@ -568,6 +571,318 @@ function inspectGridNumbered(request: string[]): GridInspection {
   };
 }
 
+function expectSpaceInspection(
+  inspection: SpaceInspection,
+  expected: Expected,
+  fromMd: boolean,
+): void {
+  expect(inspection.above, "the minimum height follows h at each breakpoint").toBe(
+    expected(fromMd ? "--solix-spacing-xl" : "--solix-spacing-md"),
+  );
+  expect(inspection.before, "the minimum width follows w, so a flex row cannot shrink it").toBe(
+    expected("--solix-spacing-lg"),
+  );
+  expect(inspection.pinned, "mih replaces h as the minimum height").toBe(
+    expected("--solix-spacing-xs"),
+  );
+  expect(inspection.blankMih, "a blank mih leaves h as the minimum height").toBe(
+    expected("--solix-spacing-xl"),
+  );
+  expect(
+    inspection.mihFromMd,
+    "h is the minimum height below the breakpoint mih names, and mih from it up",
+  ).toBe(expected(fromMd ? "--solix-spacing-xs" : "--solix-spacing-xl"));
+  expect(inspection.mihOverH, "mih from md holds over an h that changes at lg").toBe(
+    expected(fromMd ? "--solix-spacing-xs" : "--solix-spacing-md"),
+  );
+  expect(
+    inspection.miwFromMd,
+    "w is the minimum width below the breakpoint miw names, and miw from it up",
+  ).toBe(expected(fromMd ? "--solix-spacing-xs" : "--solix-spacing-lg"));
+}
+
+function expectCenterInspection(inspection: CenterInspection): void {
+  expect(inspection.display).toBe("flex");
+  expect(inspection.centred, "the content's margins to each edge are even").toBe(true);
+  expect(inspection.linkDisplay).toBe("inline-flex");
+  expect(inspection.href).toBe("#center");
+}
+
+function expectStackInspection(inspection: StackInspection, expected: Expected): void {
+  expect(inspection.direction).toBe("column");
+  expect(inspection.rowGap).toBe(expected("--solix-spacing-md"));
+  expect(inspection.align).toBe("stretch");
+  expect(inspection.secondBelowFirst).toBe(true);
+  expect(inspection.centredRowGap).toBe(expected("--solix-spacing-xl"));
+  expect(inspection.centredAlign).toBe("center");
+}
+
+function expectGroupInspection(inspection: GroupInspection, expected: Expected): void {
+  expect(inspection.direction).toBe("row");
+  expect(inspection.wrap).toBe("wrap");
+  expect(inspection.columnGap).toBe(expected("--solix-spacing-md"));
+  expect(inspection.align).toBe("center");
+  expect(inspection.grow).toBe("true");
+  expect(
+    Math.max(...inspection.widths) - Math.min(...inspection.widths),
+    "each growing child takes the same share of the row",
+  ).toBeLessThanOrEqual(1);
+  expect(inspection.flexGrow).toBe("1");
+  expect(inspection.wideMaxWidth).toBe("none");
+  expect(inspection.wideWidth > inspection.shortWidth + 1).toBe(true);
+}
+
+function expectFlexInspection(
+  inspection: FlexInspection,
+  expected: Expected,
+  fromMd: boolean,
+): void {
+  expect(inspection.display).toBe("flex");
+  expect(inspection.direction).toBe(fromMd ? "row" : "column");
+  expect(inspection.columnGap).toBe(expected(fromMd ? "--solix-spacing-xl" : "--solix-spacing-xs"));
+  expect(inspection.rowGap, "rowGap, a longhand, beats gap at md").toBe(
+    expected("--solix-spacing-sm"),
+  );
+  expect(inspection.align).toBe("center");
+  expect(inspection.justify).toBe("space-between");
+  expect(inspection.wrap).toBe("wrap");
+  expect(inspection.listDisplay).toBe("flex");
+  expect(inspection.listColumnGap).toBe(expected("--solix-spacing-lg"));
+}
+
+function expectContainerInspection(inspection: ContainerInspection, expected: Expected): void {
+  expect(inspection.plainMaxWidth).toBe(expected("--solix-container-size-md"));
+  expect(inspection.plainPaddingLeft).toBe(expected("--solix-spacing-md"));
+  expect(inspection.plainCentred).toBe(true);
+  expect(inspection.plainStrategy).toBe("block");
+  expect(inspection.xsMaxWidth).toBe(expected("--solix-container-size-xs"));
+  expect(inspection.fluidMaxWidth).toBe("100%");
+  expect(inspection.fluid).toBe("true");
+  expect(inspection.gridDisplay).toBe("grid");
+  expect(inspection.gridMaxWidth).toBe("none");
+  expect(
+    inspection.middleVsBackWidth,
+    "a child of the grid takes the middle column, as wide as the size",
+  ).toBeLessThanOrEqual(1);
+  expect(
+    inspection.breakoutVsGridWidth,
+    "a breakout child spans the whole grid",
+  ).toBeLessThanOrEqual(1);
+  expect(inspection.backMaxWidth).toBe(expected("--solix-container-size-xs"));
+}
+
+function expectSimpleGridInspection(
+  inspection: SimpleGridInspection,
+  expected: Expected,
+  fromMd: boolean,
+): void {
+  expect(inspection.mediaDisplay).toBe("grid");
+  expect(inspection.mediaColumns).toBe(fromMd ? 3 : 2);
+  expect(inspection.mediaColumnGap).toBe(
+    expected(fromMd ? "--solix-spacing-lg" : "--solix-spacing-xs"),
+  );
+  expect(inspection.mediaRowGap).toBe(expected("--solix-spacing-xl"));
+  expect(inspection.narrowColumns, "a 320 pixel container is past 18em").toBe(2);
+  expect(inspection.wideColumns, "a 560 pixel container is past 30em").toBe(4);
+  expect(inspection.nestedColumns, "a grid in one cell queries its own container").toBe(1);
+  expect(
+    inspection.pastMdColumns,
+    `a 1024 pixel container is past the library's md, ${breakpointWidths.md}, whatever the viewport`,
+  ).toBe(2);
+  expect(
+    inspection.largerTypeColumns,
+    "a 1100 pixel container whose type is 20 pixels is past md, as a media query measures it",
+  ).toBe(2);
+  expect(
+    inspection.shortMdColumns,
+    `a 960 pixel container is short of the library's md, ${breakpointWidths.md}, whatever the viewport`,
+  ).toBe(1);
+  expect(inspection.narrowRowGap, "verticalSpacing follows spacing").toBe(
+    expected("--solix-spacing-md"),
+  );
+  expect(
+    inspection.autoCellWidth >= 160 && inspection.filledColumns > 2,
+    "auto-fill makes as many columns of at least 160 pixels as fit",
+  ).toBe(true);
+}
+
+function expectGridInspection(
+  inspection: GridInspection,
+  expected: Expected,
+  fromMd: boolean,
+): void {
+  const near = (actual: number, wanted: number) => Math.abs(actual - wanted) <= 1;
+
+  expect(inspection.halfColumnGap).toBe(
+    expected(fromMd ? "--solix-spacing-lg" : "--solix-spacing-xs"),
+  );
+  expect(
+    near(inspection.halfWidth, inspection.halfExpected),
+    "span 12 below md and 6 from md",
+  ).toBe(true);
+  expect(near(inspection.thirdWidth, inspection.thirdExpected)).toBe(true);
+  expect(
+    near(inspection.offsetDistance, inspection.offsetExpected),
+    "an offset of 4 leaves four columns and their gaps empty",
+  ).toBe(true);
+  expect(
+    inspection.orderedOneTop === inspection.orderedTwoTop &&
+      (fromMd
+        ? inspection.orderedOneLeft < inspection.orderedTwoLeft
+        : inspection.orderedTwoLeft < inspection.orderedOneLeft),
+    "order puts two first below md and one first from md, in one row",
+  ).toBe(true);
+  expect(inspection.contentWidth).not.toBe(inspection.contentGridWidth);
+  expect(inspection.contentFlexBasis).toBe("auto");
+  expect(inspection.autoFlexGrow).toBe("1");
+  expect(
+    near(inspection.tallWidth, inspection.otherWidth) &&
+      near(inspection.tallWidth, inspection.tallExpected),
+    "with grow, two columns of 6 out of 24 fill the row",
+  ).toBe(true);
+  expect(
+    near(inspection.otherBottom, inspection.tallBottom) &&
+      inspection.otherTop > inspection.tallTop + 1,
+    "align flex-end puts the shorter column level with the bottom of the taller one",
+  ).toBe(true);
+  expect(inspection.grownJustify).toBe("center");
+  expect(inspection.grownRootOverflow).toBe("hidden");
+  expect(
+    near(inspection.wideWidth, inspection.wideExpected),
+    "a 480 pixel container is past md, 20em",
+  ).toBe(true);
+  expect(
+    near(inspection.narrowWidth, inspection.narrowExpected),
+    "a 240 pixel container is short of md",
+  ).toBe(true);
+  expect(
+    near(inspection.pastMdWidth, inspection.pastMdExpected),
+    `without breakpoints, a 1024 pixel container is past the library's md, ${breakpointWidths.md}, whatever the viewport`,
+  ).toBe(true);
+  expect(
+    near(inspection.shortMdWidth, inspection.shortMdExpected),
+    `without breakpoints, a 960 pixel container is short of the library's md, ${breakpointWidths.md}, whatever the viewport`,
+  ).toBe(true);
+  expect(
+    near(inspection.afterWidth, inspection.afterExpected),
+    "a column after a streamed Loading boundary keeps its container-query width",
+  ).toBe(true);
+  expect(
+    near(inspection.beforeWidth, inspection.beforeExpected),
+    "a column before a streamed Loading boundary keeps its container-query width",
+  ).toBe(true);
+  expect(
+    near(inspection.streamedWidth, inspection.streamedExpected),
+    "a column that streams in before a synchronous sibling keeps its container-query width after hydration",
+  ).toBe(true);
+  expect(
+    near(inspection.lastStreamedWidth, inspection.lastStreamedExpected),
+    "a column that streams in after a synchronous sibling, as the last column of its grid, keeps its container-query width after hydration",
+  ).toBe(true);
+  expect(
+    inspection.afterSharedStyles,
+    "once the page has hydrated, the like columns of the streamed grid with a streamed column before a synchronous one write the rules they share once",
+  ).toBe(1);
+  expect(
+    inspection.beforeSharedStyles,
+    "once the page has hydrated, the like columns of the streamed grid with a synchronous column before a streamed one write the rules they share once",
+  ).toBe(1);
+}
+
+function spaceTargets(screen: Screen) {
+  return [
+    located(screen, { text: "Above the space" }),
+    located(screen, { text: "Before the space" }),
+    located(screen, { text: "Above the pinned space" }),
+    located(screen, { text: "Above the space with a blank mih" }),
+    located(screen, { text: "Above the space with mih from md" }),
+    located(screen, { text: "Above the space with mih from md over h from lg" }),
+    located(screen, { text: "Before the space with miw from md" }),
+  ];
+}
+
+function centerTargets(screen: Screen) {
+  return [
+    located(screen, { text: "Centered content" }),
+    located(screen, { role: "link", name: "Inline centered link" }),
+  ];
+}
+
+function stackTargets(screen: Screen) {
+  return [
+    located(screen, { role: "button", name: "First in the stack" }),
+    located(screen, { role: "button", name: "Second in the stack" }),
+    located(screen, { text: "Top of the centred stack" }),
+  ];
+}
+
+function groupTargets(screen: Screen) {
+  return [
+    located(screen, { role: "button", name: "First in the group" }),
+    located(screen, { role: "button", name: "Grows" }),
+    located(screen, { role: "button", name: "Grows too" }),
+    located(screen, { role: "button", name: "Grows as well" }),
+    located(screen, {
+      role: "button",
+      name: "A label wide enough to take more than its share of the row",
+    }),
+    located(screen, { role: "button", name: "Short" }),
+  ];
+}
+
+function flexTargets(screen: Screen) {
+  return [
+    located(screen, { role: "button", name: "First in the flex" }),
+    located(screen, { role: "list", name: "Flex list" }),
+  ];
+}
+
+function containerTargets(screen: Screen) {
+  return [
+    located(screen, { text: "Inside the default container" }),
+    located(screen, { text: "Inside the extra small container" }),
+    located(screen, { text: "Inside the fluid container" }),
+    located(screen, { text: "In the middle column of the grid container" }),
+    located(screen, { text: "Breaks out of the grid container" }),
+    located(screen, { text: "Back to the width of the grid container" }),
+  ];
+}
+
+function simpleGridTargets(screen: Screen) {
+  return [
+    located(screen, { text: "First cell" }),
+    located(screen, { text: "Cell of the narrow container" }),
+    located(screen, { text: "Cell of the wide container" }),
+    located(screen, { text: "Cell of the nested container" }),
+    located(screen, { text: "Cell of a container past md" }),
+    located(screen, { text: "Cell of a container past md in larger type" }),
+    located(screen, { text: "Cell of a container short of md" }),
+    located(screen, { text: "Auto-filled cell" }),
+  ];
+}
+
+function gridTargets(screen: Screen) {
+  return [
+    located(screen, { text: "Half from md" }),
+    located(screen, { text: "A third" }),
+    located(screen, { text: "A third after an offset" }),
+    located(screen, { text: "Ordered one" }),
+    located(screen, { text: "Ordered two" }),
+    located(screen, { text: "Content column" }),
+    located(screen, { text: "Auto column" }),
+    located(screen, { text: "Grows to half" }),
+    located(screen, { text: "Grows to the other half" }),
+    located(screen, { text: "Half of a wide container" }),
+    located(screen, { text: "All of a narrow container" }),
+    located(screen, { text: "Half of a container past md" }),
+    located(screen, { text: "All of a container short of md" }),
+    located(screen, { text: "After a streamed column" }),
+    located(screen, { text: "Before a streamed column" }),
+    located(screen, { text: "Streamed half" }),
+    located(screen, { text: "Last streamed half" }),
+  ];
+}
+
 describe("layout", { tags: ["ported"] }, () => {
   for (const [label, width, fromMd] of viewports) {
     test(`${label} with scripts on, a Space keeps the height and width it is given as its minimum, unless mih or miw replaces it`, async ({
@@ -579,41 +894,11 @@ describe("layout", { tags: ["ported"] }, () => {
       await browser.setViewport({ width, height: viewportHeight });
       const inspection = await evaluateThroughTheNumbers(
         hydrated,
-        [
-          located(screen, { text: "Above the space" }),
-          located(screen, { text: "Before the space" }),
-          located(screen, { text: "Above the pinned space" }),
-          located(screen, { text: "Above the space with a blank mih" }),
-          located(screen, { text: "Above the space with mih from md" }),
-          located(screen, { text: "Above the space with mih from md over h from lg" }),
-          located(screen, { text: "Before the space with miw from md" }),
-        ],
+        spaceTargets(screen),
         inspectSpacesNumbered,
       );
 
-      expect(inspection.above, "the minimum height follows h at each breakpoint").toBe(
-        expected(fromMd ? "--solix-spacing-xl" : "--solix-spacing-md"),
-      );
-      expect(inspection.before, "the minimum width follows w, so a flex row cannot shrink it").toBe(
-        expected("--solix-spacing-lg"),
-      );
-      expect(inspection.pinned, "mih replaces h as the minimum height").toBe(
-        expected("--solix-spacing-xs"),
-      );
-      expect(inspection.blankMih, "a blank mih leaves h as the minimum height").toBe(
-        expected("--solix-spacing-xl"),
-      );
-      expect(
-        inspection.mihFromMd,
-        "h is the minimum height below the breakpoint mih names, and mih from it up",
-      ).toBe(expected(fromMd ? "--solix-spacing-xs" : "--solix-spacing-xl"));
-      expect(inspection.mihOverH, "mih from md holds over an h that changes at lg").toBe(
-        expected(fromMd ? "--solix-spacing-xs" : "--solix-spacing-md"),
-      );
-      expect(
-        inspection.miwFromMd,
-        "w is the minimum width below the breakpoint miw names, and miw from it up",
-      ).toBe(expected(fromMd ? "--solix-spacing-xs" : "--solix-spacing-lg"));
+      expectSpaceInspection(inspection, expected, fromMd);
     });
 
     test(`${label} with scripts on, a Center puts its content in its middle, and an inline Center is an inline flex container that component makes a link`, async ({
@@ -624,17 +909,11 @@ describe("layout", { tags: ["ported"] }, () => {
       await browser.setViewport({ width, height: viewportHeight });
       const inspection = await evaluateThroughTheNumbers(
         hydrated,
-        [
-          located(screen, { text: "Centered content" }),
-          located(screen, { role: "link", name: "Inline centered link" }),
-        ],
+        centerTargets(screen),
         inspectCenterNumbered,
       );
 
-      expect(inspection.display).toBe("flex");
-      expect(inspection.centred, "the content's margins to each edge are even").toBe(true);
-      expect(inspection.linkDisplay).toBe("inline-flex");
-      expect(inspection.href).toBe("#center");
+      expectCenterInspection(inspection);
     });
 
     test(`${label} with scripts on, a Stack lays its children out in a column with the md gap, or the gap and alignment it is given`, async ({
@@ -646,20 +925,11 @@ describe("layout", { tags: ["ported"] }, () => {
       await browser.setViewport({ width, height: viewportHeight });
       const inspection = await evaluateThroughTheNumbers(
         hydrated,
-        [
-          located(screen, { role: "button", name: "First in the stack" }),
-          located(screen, { role: "button", name: "Second in the stack" }),
-          located(screen, { text: "Top of the centred stack" }),
-        ],
+        stackTargets(screen),
         inspectStackNumbered,
       );
 
-      expect(inspection.direction).toBe("column");
-      expect(inspection.rowGap).toBe(expected("--solix-spacing-md"));
-      expect(inspection.align).toBe("stretch");
-      expect(inspection.secondBelowFirst).toBe(true);
-      expect(inspection.centredRowGap).toBe(expected("--solix-spacing-xl"));
-      expect(inspection.centredAlign).toBe("center");
+      expectStackInspection(inspection, expected);
     });
 
     test(`${label} with scripts on, a Group lays its children out in a wrapping row with the md gap, and with grow gives each an equal share, or lets one take more when preventGrowOverflow is false`, async ({
@@ -671,32 +941,11 @@ describe("layout", { tags: ["ported"] }, () => {
       await browser.setViewport({ width, height: viewportHeight });
       const inspection = await evaluateThroughTheNumbers(
         hydrated,
-        [
-          located(screen, { role: "button", name: "First in the group" }),
-          located(screen, { role: "button", name: "Grows" }),
-          located(screen, { role: "button", name: "Grows too" }),
-          located(screen, { role: "button", name: "Grows as well" }),
-          located(screen, {
-            role: "button",
-            name: "A label wide enough to take more than its share of the row",
-          }),
-          located(screen, { role: "button", name: "Short" }),
-        ],
+        groupTargets(screen),
         inspectGroupNumbered,
       );
 
-      expect(inspection.direction).toBe("row");
-      expect(inspection.wrap).toBe("wrap");
-      expect(inspection.columnGap).toBe(expected("--solix-spacing-md"));
-      expect(inspection.align).toBe("center");
-      expect(inspection.grow).toBe("true");
-      expect(
-        Math.max(...inspection.widths) - Math.min(...inspection.widths),
-        "each growing child takes the same share of the row",
-      ).toBeLessThanOrEqual(1);
-      expect(inspection.flexGrow).toBe("1");
-      expect(inspection.wideMaxWidth).toBe("none");
-      expect(inspection.wideWidth > inspection.shortWidth + 1).toBe(true);
+      expectGroupInspection(inspection, expected);
     });
 
     test(`${label} with scripts on, a Flex sets each flexbox property it is given, switches the responsive ones at md, keeps rowGap over gap, and renders the element component names`, async ({
@@ -708,26 +957,11 @@ describe("layout", { tags: ["ported"] }, () => {
       await browser.setViewport({ width, height: viewportHeight });
       const inspection = await evaluateThroughTheNumbers(
         hydrated,
-        [
-          located(screen, { role: "button", name: "First in the flex" }),
-          located(screen, { role: "list", name: "Flex list" }),
-        ],
+        flexTargets(screen),
         inspectFlexNumbered,
       );
 
-      expect(inspection.display).toBe("flex");
-      expect(inspection.direction).toBe(fromMd ? "row" : "column");
-      expect(inspection.columnGap).toBe(
-        expected(fromMd ? "--solix-spacing-xl" : "--solix-spacing-xs"),
-      );
-      expect(inspection.rowGap, "rowGap, a longhand, beats gap at md").toBe(
-        expected("--solix-spacing-sm"),
-      );
-      expect(inspection.align).toBe("center");
-      expect(inspection.justify).toBe("space-between");
-      expect(inspection.wrap).toBe("wrap");
-      expect(inspection.listDisplay).toBe("flex");
-      expect(inspection.listColumnGap).toBe(expected("--solix-spacing-lg"));
+      expectFlexInspection(inspection, expected, fromMd);
     });
 
     test(`${label} with scripts on, a Container centres its content up to its size, takes the whole width when fluid, and with the grid strategy puts its children in a middle column that a breakout child leaves`, async ({
@@ -739,35 +973,11 @@ describe("layout", { tags: ["ported"] }, () => {
       await browser.setViewport({ width, height: viewportHeight });
       const inspection = await evaluateThroughTheNumbers(
         hydrated,
-        [
-          located(screen, { text: "Inside the default container" }),
-          located(screen, { text: "Inside the extra small container" }),
-          located(screen, { text: "Inside the fluid container" }),
-          located(screen, { text: "In the middle column of the grid container" }),
-          located(screen, { text: "Breaks out of the grid container" }),
-          located(screen, { text: "Back to the width of the grid container" }),
-        ],
+        containerTargets(screen),
         inspectContainerNumbered,
       );
 
-      expect(inspection.plainMaxWidth).toBe(expected("--solix-container-size-md"));
-      expect(inspection.plainPaddingLeft).toBe(expected("--solix-spacing-md"));
-      expect(inspection.plainCentred).toBe(true);
-      expect(inspection.plainStrategy).toBe("block");
-      expect(inspection.xsMaxWidth).toBe(expected("--solix-container-size-xs"));
-      expect(inspection.fluidMaxWidth).toBe("100%");
-      expect(inspection.fluid).toBe("true");
-      expect(inspection.gridDisplay).toBe("grid");
-      expect(inspection.gridMaxWidth).toBe("none");
-      expect(
-        inspection.middleVsBackWidth,
-        "a child of the grid takes the middle column, as wide as the size",
-      ).toBeLessThanOrEqual(1);
-      expect(
-        inspection.breakoutVsGridWidth,
-        "a breakout child spans the whole grid",
-      ).toBeLessThanOrEqual(1);
-      expect(inspection.backMaxWidth).toBe(expected("--solix-container-size-xs"));
+      expectContainerInspection(inspection, expected);
       expect(inspection.backCentred).toBe(true);
     });
 
@@ -780,47 +990,11 @@ describe("layout", { tags: ["ported"] }, () => {
       await browser.setViewport({ width, height: viewportHeight });
       const inspection = await evaluateThroughTheNumbers(
         hydrated,
-        [
-          located(screen, { text: "First cell" }),
-          located(screen, { text: "Cell of the narrow container" }),
-          located(screen, { text: "Cell of the wide container" }),
-          located(screen, { text: "Cell of the nested container" }),
-          located(screen, { text: "Cell of a container past md" }),
-          located(screen, { text: "Cell of a container past md in larger type" }),
-          located(screen, { text: "Cell of a container short of md" }),
-          located(screen, { text: "Auto-filled cell" }),
-        ],
+        simpleGridTargets(screen),
         inspectSimpleGridNumbered,
       );
 
-      expect(inspection.mediaDisplay).toBe("grid");
-      expect(inspection.mediaColumns).toBe(fromMd ? 3 : 2);
-      expect(inspection.mediaColumnGap).toBe(
-        expected(fromMd ? "--solix-spacing-lg" : "--solix-spacing-xs"),
-      );
-      expect(inspection.mediaRowGap).toBe(expected("--solix-spacing-xl"));
-      expect(inspection.narrowColumns, "a 320 pixel container is past 18em").toBe(2);
-      expect(inspection.wideColumns, "a 560 pixel container is past 30em").toBe(4);
-      expect(inspection.nestedColumns, "a grid in one cell queries its own container").toBe(1);
-      expect(
-        inspection.pastMdColumns,
-        `a 1024 pixel container is past the library's md, ${breakpointWidths.md}, whatever the viewport`,
-      ).toBe(2);
-      expect(
-        inspection.largerTypeColumns,
-        "a 1100 pixel container whose type is 20 pixels is past md, as a media query measures it",
-      ).toBe(2);
-      expect(
-        inspection.shortMdColumns,
-        `a 960 pixel container is short of the library's md, ${breakpointWidths.md}, whatever the viewport`,
-      ).toBe(1);
-      expect(inspection.narrowRowGap, "verticalSpacing follows spacing").toBe(
-        expected("--solix-spacing-md"),
-      );
-      expect(
-        inspection.autoCellWidth >= 160 && inspection.filledColumns > 2,
-        "auto-fill makes as many columns of at least 160 pixels as fit",
-      ).toBe(true);
+      expectSimpleGridInspection(inspection, expected, fromMd);
     });
 
     test(`${label} with scripts on, a Grid gives each column the share of its row that span names, at each breakpoint or container width, after an offset and in the order given, with auto and content spans, columns and grow`, async ({
@@ -832,104 +1006,109 @@ describe("layout", { tags: ["ported"] }, () => {
       await browser.setViewport({ width, height: viewportHeight });
       const inspection = await evaluateThroughTheNumbers(
         hydrated,
-        [
-          located(screen, { text: "Half from md" }),
-          located(screen, { text: "A third" }),
-          located(screen, { text: "A third after an offset" }),
-          located(screen, { text: "Ordered one" }),
-          located(screen, { text: "Ordered two" }),
-          located(screen, { text: "Content column" }),
-          located(screen, { text: "Auto column" }),
-          located(screen, { text: "Grows to half" }),
-          located(screen, { text: "Grows to the other half" }),
-          located(screen, { text: "Half of a wide container" }),
-          located(screen, { text: "All of a narrow container" }),
-          located(screen, { text: "Half of a container past md" }),
-          located(screen, { text: "All of a container short of md" }),
-          located(screen, { text: "After a streamed column" }),
-          located(screen, { text: "Before a streamed column" }),
-          located(screen, { text: "Streamed half" }),
-          located(screen, { text: "Last streamed half" }),
-        ],
+        gridTargets(screen),
         inspectGridNumbered,
         [String(fromMd ? 6 : 12), libraryStyleMark],
       );
-      const near = (actual: number, wanted: number) => Math.abs(actual - wanted) <= 1;
-
-      expect(inspection.halfColumnGap).toBe(
-        expected(fromMd ? "--solix-spacing-lg" : "--solix-spacing-xs"),
-      );
-      expect(
-        near(inspection.halfWidth, inspection.halfExpected),
-        "span 12 below md and 6 from md",
-      ).toBe(true);
-      expect(near(inspection.thirdWidth, inspection.thirdExpected)).toBe(true);
-      expect(
-        near(inspection.offsetDistance, inspection.offsetExpected),
-        "an offset of 4 leaves four columns and their gaps empty",
-      ).toBe(true);
-      expect(
-        inspection.orderedOneTop === inspection.orderedTwoTop &&
-          (fromMd
-            ? inspection.orderedOneLeft < inspection.orderedTwoLeft
-            : inspection.orderedTwoLeft < inspection.orderedOneLeft),
-        "order puts two first below md and one first from md, in one row",
-      ).toBe(true);
-      expect(inspection.contentWidth).not.toBe(inspection.contentGridWidth);
-      expect(inspection.contentFlexBasis).toBe("auto");
-      expect(inspection.autoFlexGrow).toBe("1");
-      expect(
-        near(inspection.tallWidth, inspection.otherWidth) &&
-          near(inspection.tallWidth, inspection.tallExpected),
-        "with grow, two columns of 6 out of 24 fill the row",
-      ).toBe(true);
-      expect(
-        near(inspection.otherBottom, inspection.tallBottom) &&
-          inspection.otherTop > inspection.tallTop + 1,
-        "align flex-end puts the shorter column level with the bottom of the taller one",
-      ).toBe(true);
-      expect(inspection.grownJustify).toBe("center");
-      expect(inspection.grownRootOverflow).toBe("hidden");
-      expect(
-        near(inspection.wideWidth, inspection.wideExpected),
-        "a 480 pixel container is past md, 20em",
-      ).toBe(true);
-      expect(
-        near(inspection.narrowWidth, inspection.narrowExpected),
-        "a 240 pixel container is short of md",
-      ).toBe(true);
-      expect(
-        near(inspection.pastMdWidth, inspection.pastMdExpected),
-        `without breakpoints, a 1024 pixel container is past the library's md, ${breakpointWidths.md}, whatever the viewport`,
-      ).toBe(true);
-      expect(
-        near(inspection.shortMdWidth, inspection.shortMdExpected),
-        `without breakpoints, a 960 pixel container is short of the library's md, ${breakpointWidths.md}, whatever the viewport`,
-      ).toBe(true);
-      expect(
-        near(inspection.afterWidth, inspection.afterExpected),
-        "a column after a streamed Loading boundary keeps its container-query width",
-      ).toBe(true);
-      expect(
-        near(inspection.beforeWidth, inspection.beforeExpected),
-        "a column before a streamed Loading boundary keeps its container-query width",
-      ).toBe(true);
-      expect(
-        near(inspection.streamedWidth, inspection.streamedExpected),
-        "a column that streams in before a synchronous sibling keeps its container-query width after hydration",
-      ).toBe(true);
-      expect(
-        near(inspection.lastStreamedWidth, inspection.lastStreamedExpected),
-        "a column that streams in after a synchronous sibling, as the last column of its grid, keeps its container-query width after hydration",
-      ).toBe(true);
-      expect(
-        inspection.afterSharedStyles,
-        "once the page has hydrated, the like columns of the streamed grid with a streamed column before a synchronous one write the rules they share once",
-      ).toBe(1);
-      expect(
-        inspection.beforeSharedStyles,
-        "once the page has hydrated, the like columns of the streamed grid with a synchronous column before a streamed one write the rules they share once",
-      ).toBe(1);
+      expectGridInspection(inspection, expected, fromMd);
     });
   }
+  test("past the lg breakpoint, a Space's mih or miw from md still holds over its h or w", async ({
+    browser,
+    expected,
+    hydrated,
+    screen,
+  }) => {
+    await browser.setViewport({ width: lgBreakpointInPixels + 100, height: viewportHeight });
+    const inspection = await evaluateThroughTheNumbers(
+      hydrated,
+      spaceTargets(screen),
+      inspectSpacesNumbered,
+    );
+
+    expect(inspection.blankMih, "a blank mih leaves h as the minimum height").toBe(
+      expected("--solix-spacing-xl"),
+    );
+    expect(
+      inspection.mihFromMd,
+      "h is the minimum height below the breakpoint mih names, and mih from it up",
+    ).toBe(expected("--solix-spacing-xs"));
+    expect(inspection.mihOverH, "mih from md holds over an h that changes at lg").toBe(
+      expected("--solix-spacing-xs"),
+    );
+    expect(
+      inspection.miwFromMd,
+      "w is the minimum width below the breakpoint miw names, and miw from it up",
+    ).toBe(expected("--solix-spacing-xs"));
+  });
+
+  test("a page widened from one pixel below md to md passes the Box's checks and every layout check at md", async ({
+    browser,
+    expected,
+    hydrated,
+    screen,
+    styleOf,
+  }) => {
+    await browser.setViewport({ width: mdBreakpointInPixels - 1, height: viewportHeight });
+    await browser.setViewport({ width: mdBreakpointInPixels, height: viewportHeight });
+
+    await expectTheBoxCascade({ expected, fromMd: true, screen, styleOf });
+
+    const space = await evaluateThroughTheNumbers(
+      hydrated,
+      spaceTargets(screen),
+      inspectSpacesNumbered,
+    );
+    expectSpaceInspection(space, expected, true);
+
+    const center = await evaluateThroughTheNumbers(
+      hydrated,
+      centerTargets(screen),
+      inspectCenterNumbered,
+    );
+    expectCenterInspection(center);
+
+    const stack = await evaluateThroughTheNumbers(
+      hydrated,
+      stackTargets(screen),
+      inspectStackNumbered,
+    );
+    expectStackInspection(stack, expected);
+
+    const group = await evaluateThroughTheNumbers(
+      hydrated,
+      groupTargets(screen),
+      inspectGroupNumbered,
+    );
+    expectGroupInspection(group, expected);
+
+    const flex = await evaluateThroughTheNumbers(
+      hydrated,
+      flexTargets(screen),
+      inspectFlexNumbered,
+    );
+    expectFlexInspection(flex, expected, true);
+
+    const container = await evaluateThroughTheNumbers(
+      hydrated,
+      containerTargets(screen),
+      inspectContainerNumbered,
+    );
+    expectContainerInspection(container, expected);
+
+    const simpleGrid = await evaluateThroughTheNumbers(
+      hydrated,
+      simpleGridTargets(screen),
+      inspectSimpleGridNumbered,
+    );
+    expectSimpleGridInspection(simpleGrid, expected, true);
+
+    const grid = await evaluateThroughTheNumbers(
+      hydrated,
+      gridTargets(screen),
+      inspectGridNumbered,
+      ["6", libraryStyleMark],
+    );
+    expectGridInspection(grid, expected, true);
+  });
 });

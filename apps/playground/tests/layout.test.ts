@@ -9,13 +9,7 @@ import {
   type OpenPage,
   scriptModes,
 } from "#/tests/support/playground.ts";
-import {
-  expectTheBoxCascade,
-  lgBreakpointInPixels,
-  mdBreakpointInPixels,
-  viewportHeight,
-  viewports,
-} from "#/tests/support/box-cascade.ts";
+import { viewportHeight, viewports } from "#/tests/support/box-cascade.ts";
 
 const url = inject("playgroundUrl");
 
@@ -476,17 +470,6 @@ inEveryEngine((browser) => {
     );
   });
 
-  test("past the lg breakpoint, a Space's mih or miw from md still holds over its h or w", async () => {
-    const { page, expected, close } = await openPage(browser(), url, {
-      viewport: { width: lgBreakpointInPixels + 100, height: viewportHeight },
-    });
-    try {
-      await expectTheKeyedSpaces(page, expected, "lg");
-    } finally {
-      await close();
-    }
-  });
-
   test(
     "the Grid section is as tall while its last streamed column is still on its way, as the page shows it with scripts off, as once the column has arrived, so nothing below it moves",
     { tags: ["rule:style-component-renders-carries", "rule:type-container-breakpoint-key"] },
@@ -509,20 +492,4 @@ inEveryEngine((browser) => {
       expect({ ...waiting, waits: false }).toEqual(arrived);
     },
   );
-
-  test("a page widened from one pixel below md to md passes the Box's checks and every layout check at md", async () => {
-    const { page, expected, close } = await openPage(browser(), url, {
-      viewport: { width: mdBreakpointInPixels - 1, height: viewportHeight },
-    });
-    try {
-      await page.setViewportSize({ width: mdBreakpointInPixels, height: viewportHeight });
-
-      await expectTheBoxCascade({ page, expected, fromMd: true });
-      for (const [, check] of scriptsOffChecks) {
-        await check({ page, expected, fromMd: true, javaScriptEnabled: true });
-      }
-    } finally {
-      await close();
-    }
-  });
 });

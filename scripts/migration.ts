@@ -167,11 +167,13 @@ const rows: readonly MigrationRow[] = [
       "a Container centres its content up to its size, takes the whole width when fluid, and with the grid strategy puts its children in a middle column that a breakout child leaves",
       "a SimpleGrid takes the columns and spacing its breakpoints name, or with container queries the columns its container's width names, and fills a row with columns at least minColWidth wide",
       "a Grid gives each column the share of its row that span names, at each breakpoint or container width, after an offset and in the order given, with auto and content spans, columns and grow",
+      "past the lg breakpoint, a Space's mih or miw from md still holds over its h or w",
+      "a page widened from one pixel below md to md passes the Box's checks and every layout check at md",
     ],
     status: "ported",
     e2e: "apps/playground/tests/layout.e2e.ts",
-    e2eTestsPerTarget: 16,
-    note: "The scripts-on layout component cases port. Defect check: Grid gap declaration removed, both suites fail",
+    e2eTestsPerTarget: 18,
+    note: "The scripts-on layout component and breakpoint cases port. Defect check: Grid gap declaration removed, both suites fail",
   },
   {
     source: "apps/playground/tests/layout.test.ts",
@@ -184,19 +186,10 @@ const rows: readonly MigrationRow[] = [
       "a Container with scripts off centres its content up to its size, takes the whole width when fluid, and with the grid strategy puts its children in a middle column that a breakout child leaves",
       "a SimpleGrid with scripts off takes the columns and spacing its breakpoints name, or with container queries the columns its container's width names, and fills a row with columns at least minColWidth wide",
       "a Grid with scripts off gives each column the share of its row that span names, at each breakpoint or container width, after an offset and in the order given, with auto and content spans, columns and grow",
+      "the Grid section is as tall while its last streamed column is still on its way, as the page shows it with scripts off, as once the column has arrived, so nothing below it moves",
     ],
     status: "stays",
     note: "`web()` has no `javaScriptEnabled`",
-  },
-  {
-    source: "apps/playground/tests/layout.test.ts",
-    tests: [
-      "past the lg breakpoint, a Space's mih or miw from md still holds over its h or w",
-      "the Grid section is as tall while its last streamed column is still on its way, as the page shows it with scripts off, as once the column has arrived, so nothing below it moves",
-      "a page widened from one pixel below md to md passes the Box's checks and every layout check at md",
-    ],
-    status: "todo",
-    note: scriptsOff,
   },
   {
     source: "apps/playground/tests/modal-protocol.test.ts",
@@ -397,7 +390,7 @@ const gaps = [
   "",
   "## Next",
   "",
-  "the remaining rows of apps/playground/tests/layout.test.ts, whose first cases use the ported helpers.",
+  "apps/playground/tests/behaviour-seam.test.ts.",
 ];
 
 function cell(text: string): string {

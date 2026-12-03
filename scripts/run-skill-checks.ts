@@ -339,6 +339,32 @@ function parseCliArguments(argv: readonly string[]): {
   return { skills, mode, ...(affected === undefined ? {} : { affected }) };
 }
 
+async function runSingleSkill(skill: string, mode: RunMode, tree: CheckTree): Promise<boolean> {
+  const modulePath = join(repositoryRoot, ".agents/skills", skill, "checks.ts");
+  const loaded: unknown = await import(pathToFileURL(modulePath).href);
+  const checks: unknown =
+    typeof loaded === "object" && loaded !== null ? Reflect.get(loaded, "default") : undefined;
+  if (checks === undefined) {
+    console.error(`${skill}: ${modulePath} has no default export.`);
+    return false;
+  }
+  const validated = validateChecks(skill, checks as SkillChecks, tree);
+  if (validated.problems.length > 0) {
+    console.error(`${skill}: invalid checks.ts:`);
+    for (const problem of validated.problems) console.error(`  - ${problem}`);
+    return false;
+  }
+  const result = runSkillChecksInWorktree({
+    repoRoot: repositoryRoot,
+    skill,
+    checks: validated.checks,
+    mode,
+  });
+  console.log(`${skill}: ${result.ok ? "PASS" : "FAIL"} (worktree install ${result.installMs}ms)`);
+  for (const problem of result.problems) console.error(`  - ${problem}`);
+  return result.ok;
+}
+
 async function main(): Promise<void> {
   const parsed = parseCliArguments(process.argv.slice(2));
   const selected =
@@ -352,33 +378,7 @@ async function main(): Promise<void> {
   const tree = repositoryTree(repositoryRoot);
   let failed = false;
   for (const skill of selected) {
-    const modulePath = join(repositoryRoot, ".agents/skills", skill, "checks.ts");
-    const loaded: unknown = await import(pathToFileURL(modulePath).href);
-    const checks: unknown =
-      typeof loaded === "object" && loaded !== null ? Reflect.get(loaded, "default") : undefined;
-    if (checks === undefined) {
-      console.error(`${skill}: ${modulePath} has no default export.`);
-      failed = true;
-      continue;
-    }
-    const validated = validateChecks(skill, checks as SkillChecks, tree);
-    if (validated.problems.length > 0) {
-      console.error(`${skill}: invalid checks.ts:`);
-      for (const problem of validated.problems) console.error(`  - ${problem}`);
-      failed = true;
-      continue;
-    }
-    const result = runSkillChecksInWorktree({
-      repoRoot: repositoryRoot,
-      skill,
-      checks: validated.checks,
-      mode: parsed.mode,
-    });
-    console.log(
-      `${skill}: ${result.ok ? "PASS" : "FAIL"} (worktree install ${result.installMs}ms)`,
-    );
-    for (const problem of result.problems) console.error(`  - ${problem}`);
-    if (!result.ok) failed = true;
+    if (!(await runSingleSkill(skill, parsed.mode, tree))) failed = true;
   }
   if (failed) process.exit(1);
 }

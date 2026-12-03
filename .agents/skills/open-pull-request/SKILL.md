@@ -45,8 +45,8 @@ Bring the skills that verify the changed code in line with it before anyone revi
 
 - For each check skill whose covered-code table covers a changed file, follow pstack `maintain-formal-verification-skill`. That includes each `verify-formal-*` skill. For the break its step 5 asks for, run `node scripts/run-skill-checks.ts <skill> --breaks` once, on the last code commit. Follow `create-formal-verification-skill` when the branch adds code whose promise a model, a prover or generated inputs can check and no skill checks it.
 - For each app skill whose `features/README.md` lists a path the branch changes, follow pstack `maintain-verification-skill`. Its live pass is the drive that the skill's Launch section gives. Follow `create-verification-skill` when the branch adds an app a user touches and no skill drives it.
-- Diff the covered files against `origin/<base branch>`. Run `node scripts/run-skill-checks.ts <skill>` on the last code commit and put the line it prints in `## Verification`. This is the sync commit that pstack's step 6 asks for; the skill records none. The text check of step 7 refuses a missing or stale receipt for each skill whose covered tree changed.
 - Commit each skill's corrections in a commit of its own. A bug a skill finds is a fix commit of its own, with its test, and sends you back to step 1. So is a user path that the drive cannot reach. Add the test that drives it, then map it.
+- Diff the covered files against `origin/<base branch>`. Run `node scripts/run-skill-checks.ts <skill>` on the last code commit and put the line it prints in `## Verification`. This is the sync commit that pstack's step 6 asks for; the skill records none. The text check of step 7 refuses a missing or stale receipt for each skill whose covered tree changed.
 
 ## 4. No comments
 

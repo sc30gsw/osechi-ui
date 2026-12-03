@@ -111,6 +111,20 @@ function partsOf(text: string): Map<string, string> {
   );
 }
 
+test("open-pull-request commits skill corrections before it asks for their receipt", () => {
+  const text = read(openPullRequest);
+  const step = text.slice(
+    text.indexOf("## 3. Verification skills"),
+    text.indexOf("## 4. No comments"),
+  );
+  const corrections = step.indexOf("Commit each skill's corrections");
+  const receipt = step.indexOf("put the line it prints in `## Verification`");
+
+  expect(corrections).not.toBe(-1);
+  expect(receipt).not.toBe(-1);
+  expect(corrections).toBeLessThan(receipt);
+});
+
 test("open-pull-request runs each skill that pstack's playbooks ask of a pull request, in the part that asks for it, and names pstack's model rule only by its name", () => {
   const text = read(openPullRequest);
   const parts = partsOf(text);

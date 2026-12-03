@@ -337,7 +337,7 @@ function parseCliArguments(argv: readonly string[]): {
     else if (arg === "--breaks") mode = "breaks";
     else if (arg === "--affected") {
       const ref = argv[index + 1];
-      if (ref === undefined || ref.startsWith("-")) {
+      if (ref === undefined || ref.trim().length === 0 || ref.startsWith("-")) {
         throw new Error("--affected requires a git ref.");
       }
       affected = ref;

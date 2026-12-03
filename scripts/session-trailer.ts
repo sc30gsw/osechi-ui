@@ -1,4 +1,4 @@
-import { sessionTrailerKey } from "./git.ts";
+import { sessionTrailerKey } from "#/scripts/git.ts";
 
 export const footer = "🤖 Generated with [Claude Code](https://claude.com/claude-code)";
 export const sessionTrailer = `${sessionTrailerKey}: `;

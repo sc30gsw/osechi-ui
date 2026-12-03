@@ -5,8 +5,8 @@ import {
   committerEmailFromIdent,
   parseSessionTrailers,
   subjectOf,
-} from "./commit-message.ts";
-import { git, gitRun, pathsIn } from "./git.ts";
+} from "#/scripts/commit-message.ts";
+import { git, gitRun, pathsIn } from "#/scripts/git.ts";
 
 const usage = "usage: check-commit-message.ts <commit message file>";
 
@@ -23,7 +23,7 @@ if (cleaned.status !== 0) {
   process.exit(1);
 }
 const trailers = gitRun(
-  ["interpret-trailers", "--parse", "--unfold"],
+  ["interpret-trailers", "--parse", "--unfold", "--no-divider"],
   Buffer.from(cleaned.stdout, "utf8"),
 );
 if (trailers.status !== 0) {

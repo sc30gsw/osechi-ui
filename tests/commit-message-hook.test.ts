@@ -192,6 +192,19 @@ test("commit-msg refuses a Claude Code commit or merge without a Claude-Session 
   expect(
     runHookGit(
       [
+        "commit",
+        "-q",
+        "--allow-empty",
+        "-m",
+        `docs: divider before trailer\n\n---\n\n${sessionTrailer}${validSession}`,
+      ],
+      claudeEnv,
+    ).status,
+  ).toBe(0);
+
+  expect(
+    runHookGit(
+      [
         "-c",
         "core.commentChar=;",
         "commit",

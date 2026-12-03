@@ -1,6 +1,6 @@
-import { fixesWithoutATest } from "./fixes-carry-tests.ts";
-import { sessionTrailerKey } from "./git.ts";
-import { carriesTheSession, claudeCode, missingSessionTrailer } from "./session-trailer.ts";
+import { fixesWithoutATest } from "#/scripts/fixes-carry-tests.ts";
+import { sessionTrailerKey } from "#/scripts/git.ts";
+import { carriesTheSession, claudeCode, missingSessionTrailer } from "#/scripts/session-trailer.ts";
 
 type PendingCommit = {
   subject: string;

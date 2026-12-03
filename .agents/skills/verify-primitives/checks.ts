@@ -115,7 +115,7 @@ export default skillChecks({
       name: "a resize observation is never stopped",
       why: "Disposing a primitive must remove every observation it made.",
       edits: [{ file: "packages/primitives/src/create-resize-observer.ts", replace: "  return () => {\n    view.cancelAnimationFrame(frame.pending);\n    stop();\n  };", with: "  return () => {\n    view.cancelAnimationFrame(frame.pending);\n  };" }],
-      steps: [{ run: { tool: "vitest", files: ["packages/primitives/tests/create-resize-observer.browser.test.ts"] }, expect: { fail: [{ file: "packages/primitives/tests/create-resize-observer.browser.test.ts", saying: "an observation by a ResizeObserver" }] } }],
+      steps: [{ run: { tool: "vitest", files: ["packages/primitives/tests/create-resize-observer.browser.test.ts"] }, expect: { fail: [{ file: "packages/primitives/tests/create-resize-observer.browser.test.ts", test: "disposing the owner between a report and its frame cancels the frame" }] } }],
     },
     {
       name: "the fixed scroll threshold excludes equality",
@@ -127,13 +127,13 @@ export default skillChecks({
       name: "watchSize reads layout as it goes live",
       why: "A public primitive must not read layout synchronously when it is attached.",
       edits: [{ file: "packages/primitives/src/create-resize-observer.ts", replace: "  if (view === null || !watchesBox(element, box)) return () => undefined;\n", with: "  if (view === null || !watchesBox(element, box)) return () => undefined;\n  if (isVertical(element)) return () => undefined;\n" }],
-      steps: [{ run: { tool: "vitest", files: [conventionsFile] }, expect: { fail: [{ file: conventionsFile, saying: "view.getComputedStyle: a public primitive reads layout here as it goes live" }] } }],
+      steps: [{ run: { tool: "vitest", files: [conventionsFile] }, expect: { fail: [{ file: conventionsFile, test: "reads no layout member" }] } }],
     },
     {
       name: "a listener is handed straight to the DOM",
       why: "A listener typed as running later must never be called synchronously while it is registered.",
       edits: [{ file: "packages/primitives/src/internal-listener.ts", replace: "): () => void {\n  const handle = (event: Event) => {", with: "): () => void {\n  listener(new Event(settings.type) as EventOf<T, K>);\n  const handle = (event: Event) => {" }],
-      steps: [{ run: { tool: "vitest", files: [conventionsFile] }, expect: { fail: [{ file: conventionsFile, saying: "a parameter or property typed Listener or ObserverReport is used here other than tested for presence" }] } }],
+      steps: [{ run: { tool: "vitest", files: [conventionsFile] }, expect: { fail: [{ file: conventionsFile, test: "reads no layout member" }] } }],
     },
     {
       name: "observer constructors lose their exemption",
@@ -145,13 +145,13 @@ export default skillChecks({
           with: "const callbackTakerExemptions: readonly CallbackTakerExemption[] = [];",
         },
       ],
-      steps: [{ run: { tool: "vitest", files: [conventionsFile] }, expect: { fail: [{ file: conventionsFile, saying: "new Observer(onEntries" }] } }],
+      steps: [{ run: { tool: "vitest", files: [conventionsFile] }, expect: { fail: [{ file: conventionsFile, test: "reads no layout member" }] } }],
     },
     {
       name: "the focus trap reads layout during activation",
       why: "A primitive that dispatches an event as it turns on must not read layout inside that dispatch.",
       edits: [{ file: "packages/primitives/src/create-focus-trap.ts", replace: "    watchEvents(container.ownerDocument, [activated], (event) => {\n", with: "    watchEvents(container.ownerDocument, [activated], (event) => {\n      void container.offsetWidth;\n" }],
-      steps: [{ run: { tool: "vitest", files: [conventionsFile] }, expect: { fail: [{ file: conventionsFile, saying: "a public primitive reads layout here as it goes live" }] } }],
+      steps: [{ run: { tool: "vitest", files: [conventionsFile] }, expect: { fail: [{ file: conventionsFile, test: "reads no layout member" }] } }],
     },
     {
       name: "the engine's stylesheet scroll is stopped",

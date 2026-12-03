@@ -36,7 +36,8 @@ A ported test leaves the old runner in the same change. The repository allows no
 | apps/playground/tests/layer-order.test.ts | all | stays | - | - | It server-renders the built components in the test process; e2e compiles their preserved JSX as React because Solid has no automatic jsx runtime |
 | apps/playground/tests/layout.test.ts | all | todo | - | - | Opens a page with scripts off in some cases, which `web()` cannot; those cases stay |
 | apps/playground/tests/modal-protocol.test.ts | all | todo | - | - | Generated sequences with fast-check, which have no e2e counterpart yet |
-| apps/playground/tests/modal.test.ts | all | todo | - | - | Opens a page with scripts off in some cases, which `web()` cannot; those cases stay |
+| apps/playground/tests/modal.test.ts | "starts closed and opens as a modal over the page when the app asks"; "tells the app it closed, whichever way the user closed it"; "stays open when the user presses inside it" | ported | apps/playground/tests/modal.e2e.ts | 3 | The scripts-on Modal cases port. Defect check: the dialog forced open with hydration close removed, both suites fail |
+| apps/playground/tests/modal.test.ts | "a modal stays closed with scripts turned off" | stays | - | - | `web()` has no `javaScriptEnabled` |
 | apps/playground/tests/primitives-hydration.test.ts | all | todo | - | - | - |
 | apps/playground/tests/style-nonce.test.ts | all | todo | - | - | Opens a page with scripts off in some cases, which `web()` cannot; those cases stay |
 | apps/playground/tests/tabs-protocol.test.ts | all | todo | - | - | Generated sequences with fast-check, which have no e2e counterpart yet |
@@ -58,7 +59,7 @@ A ported test leaves the old runner in the same change. The repository allows no
 | apps/storybook/tests/storybook-interface.test.ts | all | todo | - | - | Serves another app, so it needs an e2e config of its own |
 | apps/stylex-consumer/tests/stylex-consumer.test.ts | all | todo | - | - | Serves another app, so it needs an e2e config of its own |
 
-43 rows: 6 ported, 23 stays, 14 todo.
+44 rows: 7 ported, 24 stays, 13 todo.
 
 ## Shared helpers
 

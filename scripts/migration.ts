@@ -162,7 +162,24 @@ const rows: readonly MigrationRow[] = [
     status: "todo",
     note: "Generated sequences with fast-check, which have no e2e counterpart yet",
   },
-  { source: "apps/playground/tests/modal.test.ts", status: "todo", note: scriptsOff },
+  {
+    source: "apps/playground/tests/modal.test.ts",
+    tests: [
+      "starts closed and opens as a modal over the page when the app asks",
+      "tells the app it closed, whichever way the user closed it",
+      "stays open when the user presses inside it",
+    ],
+    status: "ported",
+    e2e: "apps/playground/tests/modal.e2e.ts",
+    e2eTestsPerTarget: 3,
+    note: "The scripts-on Modal cases port. Defect check: the dialog forced open with hydration close removed, both suites fail",
+  },
+  {
+    source: "apps/playground/tests/modal.test.ts",
+    tests: ["a modal stays closed with scripts turned off"],
+    status: "stays",
+    note: "`web()` has no `javaScriptEnabled`",
+  },
   { source: "apps/playground/tests/primitives-hydration.test.ts", status: "todo", note: "" },
   { source: "apps/playground/tests/style-nonce.test.ts", status: "todo", note: scriptsOff },
   {

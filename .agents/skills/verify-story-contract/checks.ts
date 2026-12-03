@@ -287,6 +287,11 @@ export default skillChecks({
       edits: [
         {
           file: "apps/storybook/src/CommonProps.stories.tsx",
+          replace: '      <Box bd="1px solid #495057" p="xs">\n        bd\n      </Box>\n',
+          with: "",
+        },
+        {
+          file: "apps/storybook/src/CommonProps.stories.tsx",
           replace: '      <Box bd="1px solid #495057" bdrs="md" p="xs">\n',
           with: '      <Box bdrs="md" p="xs">\n',
         },

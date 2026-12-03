@@ -15,6 +15,7 @@ import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { assertProperty } from "#/tests/support/properties.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
+import { workspaceFile } from "#/scripts/pnpm-settings.ts";
 
 const textCheck = join(repositoryRoot, "scripts/check-pull-request-text.ts");
 const digest = (hex: string) => hex as CoveredDigest;
@@ -95,7 +96,7 @@ test(
   "the text check refuses the #54 lag, a stale receipt, and accepts the receipt at the head",
   { tags: ["rule:pull-request-text-one-minute"] },
   async () => {
-    await inTemporaryTree({ "pnpm-workspace.yaml": "catalog: {}\n" }, (root) => {
+    await inTemporaryTree({ workspaceFile: "catalog: {}\n" }, (root) => {
       const git = (...args: string[]) => gitInScratchRepository(root, args).trim();
       const skill = "verify-primitives";
       const skillFile = `.agents/skills/${skill}/SKILL.md`;
@@ -129,7 +130,7 @@ test(
       write("packages/primitives/index.ts", "export const x = 1;\n", "add code");
       git("update-ref", "refs/remotes/origin/main", "main");
       git("switch", "--quiet", "--create", "topic");
-      write("pnpm-workspace.yaml", "catalog: { a: 2 }\n", "bump");
+      write(workspaceFile, "catalog: { a: 2 }\n", "bump");
       const reviewed = git("rev-parse", "--short=8", "HEAD");
       const body = (line = "") =>
         `## Scope\n\nText.\n\n## Verification\n\n${reviewLines["comment-sicko"]}${reviewed}.\n${reviewLines.Thermos}${reviewed}.\n${line}\n\n${footer}\n`;
@@ -143,9 +144,8 @@ test(
             return match === null ? [] : [[match[2] as string, match[1] as string] as const];
           }),
       );
-      const headDigest = coveredDigest(
-        ["packages/primitives", "pnpm-workspace.yaml", checksFile],
-        (path) => objectIds.get(path),
+      const headDigest = coveredDigest(["packages/primitives", workspaceFile, checksFile], (path) =>
+        objectIds.get(path),
       );
       expect(check(body(`${receiptLine}${skill} 111111111111`))).toContain(
         "was checked at 111111111111",

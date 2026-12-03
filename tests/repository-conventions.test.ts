@@ -651,24 +651,28 @@ function filesUnder(path: string): string[] {
   );
 }
 
-test("every file a check skill covers sits in one covered-code cell of its tables, so a change to it is described in one place", () => {
-  const violations = checkSkillNames.flatMap((name) => {
-    const cells = coveredCellsOf(skillText(name)).map((paths) => [
-      ...new Set(paths.flatMap(filesUnder)),
-    ]);
-    const files = [...new Set(cells.flat())];
-    return files.flatMap((file) => {
-      const holding = cells.flatMap((cell, index) => (cell.includes(file) ? [index + 1] : []));
-      return holding.length > 1
-        ? [
-            `.agents/skills/${name}/SKILL.md: ${file} sits in covered-code cells ${holding.join(" and ")}, counted down the tables. Describe it in one of them.`,
-          ]
-        : [];
+test(
+  "every file a check skill covers sits in one covered-code cell of its tables, so a change to it is described in one place",
+  { tags: ["rule:skills-agents-table-stay"] },
+  () => {
+    const violations = checkSkillNames.flatMap((name) => {
+      const cells = coveredCellsOf(skillText(name)).map((paths) => [
+        ...new Set(paths.flatMap(filesUnder)),
+      ]);
+      const files = [...new Set(cells.flat())];
+      return files.flatMap((file) => {
+        const holding = cells.flatMap((cell, index) => (cell.includes(file) ? [index + 1] : []));
+        return holding.length > 1
+          ? [
+              `.agents/skills/${name}/SKILL.md: ${file} sits in covered-code cells ${holding.join(" and ")}, counted down the tables. Describe it in one of them.`,
+            ]
+          : [];
+      });
     });
-  });
 
-  expect(violations).toEqual([]);
-});
+    expect(violations).toEqual([]);
+  },
+);
 
 test("no project-owned skill copies a version from the catalog", () => {
   const copied = copiedOutsideSkills();

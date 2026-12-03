@@ -176,7 +176,7 @@ function reachableFrom(sha: string, commits: readonly PullRequestCommit[]): Set<
 }
 
 function unreviewedFilesOf({ files }: PullRequestCommit): string[] {
-  return [...files];
+  return files.filter((file) => file.length > 0);
 }
 
 type NamedCommit =

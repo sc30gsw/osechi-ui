@@ -393,7 +393,7 @@ describe("the text of a pull request", () => {
   });
 
   test(
-    "fails a pull request whose own commits after the reviewed one change more than a verification skill's Last confirmed commit, a merge's own resolution included, and leaves out files the pull request does not change",
+    "fails a pull request whose own commits after the reviewed one change anything, a merge's own resolution included, and leaves out files the pull request does not change",
     { tags: ["rule:pull-request-text-one-minute"] },
     () => {
       const body = bodyWith(minimal);
@@ -416,7 +416,7 @@ describe("the text of a pull request", () => {
       const notInTheDiff = changesOf(["src/a.ts"], [["src/a.ts"]]);
       const after = (changes: PullRequestChanges) => problemsOf({ title, body }, changes);
 
-      expect(after(changesOf(["src/a.ts"], [moved]))).toEqual([]);
+      expect(after(changesOf(["src/a.ts"], [moved]))).toHaveLength(2);
       expect(after(changesOf(["src/a.ts"], [{ merge: [] }]))).toEqual([]);
       expect(after({ ...notInTheDiff, files: [] })).toEqual([]);
       for (const edit of [reworded, prose, nothing, otherHash, [skill]]) {
@@ -428,8 +428,8 @@ describe("the text of a pull request", () => {
         "own commits after it change src/a.ts",
       );
       expect(after(changesOf(["src/a.ts"], [["src/a.ts", "AGENTS.md"]]))).toEqual([
-        "The comment-sicko line names 0123abc, but the pull request's own commits after it change src/a.ts, AGENTS.md, beyond moving a verification skill's Last confirmed commit. Run comment-sicko again on those commits and name the last one.",
-        "The Thermos line names 0123abc, but the pull request's own commits after it change src/a.ts, AGENTS.md, beyond moving a verification skill's Last confirmed commit. Run Thermos again on those commits and name the last one.",
+        "The comment-sicko line names 0123abc, but the pull request's own commits after it change src/a.ts, AGENTS.md,. Run comment-sicko again on those commits and name the last one.",
+        "The Thermos line names 0123abc, but the pull request's own commits after it change src/a.ts, AGENTS.md,. Run Thermos again on those commits and name the last one.",
       ]);
     },
   );

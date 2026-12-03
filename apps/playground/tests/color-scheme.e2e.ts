@@ -100,6 +100,32 @@ async function expectTheScheme(browser: Browser, screen: Screen, scheme: Scheme)
   expect(await section.getByText(schemeTexts.shownInLight).isVisible()).toBe(scheme === "light");
 }
 
+function storageReadThrows(): void {
+  Object.defineProperty(window, "localStorage", {
+    get: () => {
+      throw new DOMException("The storage is blocked.", "SecurityError");
+    },
+  });
+}
+
+function storageMethodsThrow(): void {
+  for (const method of ["getItem", "setItem", "removeItem"] as const) {
+    Storage.prototype[method] = () => {
+      throw new DOMException("The storage is full.", "QuotaExceededError");
+    };
+  }
+}
+
+async function prepareBrokenStorage(
+  browser: Browser,
+  system: Scheme,
+  breakTheStorage: () => void,
+): Promise<void> {
+  await browser.emulateMedia({ colorScheme: system });
+  await browser.addInitScript(breakTheStorage);
+  await reloadHydrated(browser);
+}
+
 function forcedAttributeProbe([label, name]: string[]): string | null {
   const node = document.querySelector(`section[aria-label="${label}"]`);
   if (node === null) throw new Error(`no section is labelled ${label}`);
@@ -231,6 +257,25 @@ describe("the colour scheme", { tags: ["ported"] }, () => {
           "a forced provider stores and clears nothing",
         ).toEqual({ [playgroundColorSchemeKey]: other });
       });
+
+      for (const [label, breakTheStorage] of [
+        ["that throws when it is read", storageReadThrows],
+        ["whose every method throws", storageMethodsThrow],
+      ] as const) {
+        test(`with a storage ${label}, the page still renders the default and each button still switches and clears it`, async ({
+          hydrated,
+          screen,
+        }) => {
+          await prepareBrokenStorage(hydrated, system, breakTheStorage);
+          await settledOn(hydrated, system);
+
+          await press(screen, schemeButtons[other]);
+          await settledOn(hydrated, other);
+          await expectTheScheme(hydrated, screen, other);
+          await press(screen, schemeButtons.clear);
+          await settledOn(hydrated, system);
+        });
+      }
     });
   }
 });

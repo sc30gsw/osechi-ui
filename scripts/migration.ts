@@ -95,10 +95,12 @@ const rows: readonly MigrationRow[] = [
       "hydrated with nothing stored, the provider keeps auto and writes the system's scheme; each button sets, stores, toggles and clears it",
       "hydrated with a scheme stored, the provider reads it, and a change of the system's scheme moves auto",
       "a provider given forceColorScheme and getRootElement writes the forced scheme on its own element, its controls neither change, store nor clear a scheme, and it leaves <html> to the page's provider",
+      "with a storage that throws when it is read, the page still renders the default and each button still switches and clears it",
+      "with a storage whose every method throws, the page still renders the default and each button still switches and clears it",
     ],
     status: "ported",
     e2e: "apps/playground/tests/color-scheme.e2e.ts",
-    e2eTestsPerTarget: 6,
+    e2eTestsPerTarget: 10,
     note: "The hydrated provider cases port. Defect check: the provider's storage subscription removed, both suites fail",
   },
   {
@@ -106,7 +108,6 @@ const rows: readonly MigrationRow[] = [
     tests: [
       "with the client blocked, the pre-paint script alone sets the stored scheme",
       "a scheme set, cleared, or cleared with the whole storage on another page of the same origin reaches this one through the storage event, and a change of another key does not",
-      "with a storage %s, the page still renders the default and each button still switches and clears it",
       "with the built stylesheet alone, lightHidden and darkHidden follow the nearest data-color-scheme, the light scheme where no ancestor has one, and an element that is shown keeps the display a style prop gives it",
       "with the built stylesheet alone, a consumer's override of a colour token on :root is reset inside a nested scheme, and reaches it once the consumer sets it on [data-color-scheme] too",
       "the scheme on <html> is written by the pre-paint script and then once by the provider, both times the stored scheme, or with nothing stored the system's, and never the default between them",

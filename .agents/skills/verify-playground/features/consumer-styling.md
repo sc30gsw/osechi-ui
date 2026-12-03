@@ -30,11 +30,11 @@ Preconditions:
 - The Doctor in `../SKILL.md` passes.
 - The StyleX consumer builds, which the run's build step does.
 
-- **Default look.** Read the `Default` button. `apps/playground/tests/button.test.ts` drives "a <button> named exactly Default is on the page and has the library's background, text colour and height", and `apps/playground/tests/consumer.test.ts` drives "depends on no StyleX build plugin".
-- **Plain class.** Read the button and the text input that a consumer's class targets. `apps/playground/tests/button.test.ts` drives "a consumer's plain class beats the library default it targets, and nothing else", and `apps/playground/tests/text-input.e2e.ts` drives "a consumer's plain class beats the library's background, and the height stays the library's".
-- **Class for a part.** Read the button that `classes.root` names. `apps/playground/tests/button.test.ts` drives "a consumer's rule for the class that classes.root names beats the library's style it targets, and nothing else".
+- **Default look.** Read the `Default` button. `apps/playground/tests/button.e2e.ts` drives "a <button> named exactly Default is on the page and has the library's background, text colour and height", and `apps/playground/tests/consumer.test.ts` drives "depends on no StyleX build plugin".
+- **Plain class.** Read the button and the text input that a consumer's class targets. `apps/playground/tests/button.e2e.ts` drives "a consumer's plain class beats the library default it targets, and nothing else", and `apps/playground/tests/text-input.e2e.ts` drives "a consumer's plain class beats the library's background, and the height stays the library's".
+- **Class for a part.** Read the button that `classes.root` names. `apps/playground/tests/button.e2e.ts` drives "a consumer's rule for the class that classes.root names beats the library's style it targets, and nothing else".
 - **Styles on a part.** Open and close `Styled parts`. `apps/playground/tests/disclosure.e2e.ts` drives "styles on a part beats the library's style and the consumer's class on that part, closed and open".
-- **Unstyled.** Compare `Unstyled` with `Plain button`. `apps/playground/tests/button.test.ts` drives "unstyled leaves a button that looks like a button the library does not style, and keeps the stable class".
+- **Unstyled.** Compare `Unstyled` with `Plain button`. `apps/playground/tests/button.e2e.ts` drives "unstyled leaves a button that looks like a button the library does not style, and keeps the stable class".
 - **Changed props.** Press `Emphasise`. `apps/playground/tests/consumer.e2e.ts` drives "a class and an attribute that change after the first render reach each component's root, and a class that classes names reaches its part".
 - **Ref.** `apps/playground/tests/consumer.e2e.ts` drives "a consumer's ref receives the root element of every component".
 - **Token override.** `apps/playground/tests/consumer.e2e.ts` drives "a consumer rethemes a subtree by a provider whose theme's primaryColor names another palette, scoped by cssVariablesSelector".

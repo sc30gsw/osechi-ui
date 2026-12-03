@@ -27,8 +27,8 @@ Preconditions:
 
 - **Nonce per response.** Fetch the page twice. `apps/playground/tests/style-nonce.test.ts` drives "the server gives each page a nonce of its own, and every <style> in its markup carries it".
 - **Every style on the page.** Open the page with scripts off, hydrated, and hydrated with the nonce's `<meta>` taken out of its head. `apps/playground/tests/style-nonce.test.ts` drives "every <style> on it carries the page's nonce, the policy refuses none, and the theme stays under its selector, where it sets a Box's padding".
-- **Page font and theme font.** Open the page with scripts on and off and read the font families. `apps/playground/tests/font-family.test.ts` drives "with scripts %s, the page's text, a Button and a TextInput take the --solix-font-family token's default and not the browser's own font, and the provider's fontFamily reaches only what its selector names".
-- **Nested primary.** Read the components in a nested theme. `apps/playground/tests/button.test.ts` drives "a theme's primaryColor re-themes the Button, its hover and its light variant, the selected tab, the open disclosure, the focused text input and the focus ring".
+- **Page font and theme font.** Open the page with scripts on and off and read the font families. `apps/playground/tests/font-family.e2e.ts` drives the scripts-on case, and `apps/playground/tests/font-family.test.ts` keeps the scripts-off case.
+- **Nested primary.** Read the components in a nested theme. `apps/playground/tests/button.e2e.ts` drives "a theme's primaryColor re-themes the Button, its hover and its light variant, the selected tab, the open disclosure, the focused text input and the focus ring".
 
 ## Gotchas
 

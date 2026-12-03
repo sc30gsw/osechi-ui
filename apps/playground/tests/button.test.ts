@@ -19,24 +19,23 @@ import {
   lookOf,
   openPage,
   type OpenPage,
-  scriptModes,
 } from "#/tests/support/playground.ts";
 
 const url = inject("playgroundUrl");
 
 inEveryEngine((browser) => {
-  describe.each(scriptModes)("a Button with scripts %s", (_, javaScriptEnabled) => {
+  describe("a Button with scripts off", () => {
     let opened: OpenPage;
 
     beforeAll(async () => {
-      opened = await openPage(browser(), url, { javaScriptEnabled });
+      opened = await openPage(browser(), url, { javaScriptEnabled: false });
     });
 
     afterAll(async () => {
       await opened.close();
     });
 
-    test("a <button> named exactly Default is on the page and has the library's background, text colour and height", async () => {
+    test("the <button> named exactly Default is on the page with scripts off and has the library's background, text colour and height", async () => {
       const { page, expected } = opened;
       const button = page.getByRole("button", { name: "Default", exact: true });
 
@@ -52,7 +51,7 @@ inEveryEngine((browser) => {
     });
 
     test(
-      "a consumer's plain class beats the library default it targets, and nothing else",
+      "a consumer's plain class beats the library default it targets with scripts off, and nothing else",
       { tags: ["rule:consumer-needs-stylex-build"] },
       async () => {
         const { page, expected } = opened;
@@ -70,7 +69,7 @@ inEveryEngine((browser) => {
     );
 
     test(
-      "a theme's primaryColor re-themes the Button, its hover and its light variant, the selected tab, the open disclosure, the focused text input and the focus ring",
+      "with scripts off, the theme's primaryColor re-themes the Button, its hover and its light variant, the selected tab, the open disclosure, the focused text input and the focus ring",
       { tags: ["rule:palettes-shades-const-lists"] },
       async () => {
         const { page, expected } = opened;
@@ -118,7 +117,7 @@ inEveryEngine((browser) => {
       [nestedThemeNames.innerScope, nestedThemes.inner, nestedThemes.outer],
       [nestedThemeNames.innerIsland, nestedThemes.inner, nestedThemes.outer],
     ])(
-      "the nearest provider's primaryColor paints %s, in that element's own scheme, under an outer provider whose selector is an id",
+      "with scripts off, %s is painted by the nearest provider's primaryColor in that element's own scheme, under an outer provider whose selector is an id",
       async (name, nearest, outer) => {
         const button = opened.page.getByRole("button", { name });
         const paletteHere = (primaryColor: Palette) =>
@@ -140,7 +139,7 @@ inEveryEngine((browser) => {
       },
     );
 
-    test("a consumer's rule for the class that classes.root names beats the library's style it targets, and nothing else", async () => {
+    test("with scripts off, the consumer's rule for the class that classes.root names beats the library's style it targets, and nothing else", async () => {
       const { page, expected } = opened;
       const button = page.getByRole("button", { name: "Class from classes.root" });
 
@@ -151,7 +150,7 @@ inEveryEngine((browser) => {
       expect(await computed(button, "height")).toBe(expected("--solix-control-height-sm"));
     });
 
-    test("unstyled leaves a button that looks like a button the library does not style, and keeps the stable class", async () => {
+    test("with scripts off, unstyled leaves a button looking like a button the library does not style, and keeps the stable class", async () => {
       const button = opened.page.getByRole("button", { name: "Unstyled" });
 
       expect(

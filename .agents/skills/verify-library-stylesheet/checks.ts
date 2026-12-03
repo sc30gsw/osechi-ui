@@ -10,7 +10,10 @@ const quickFiles = [
 ];
 
 export default skillChecks({
-  run: [{ tool: "vitest", files: quickFiles, seed: 1953358219 }],
+  run: [
+    { tool: "vitest", files: quickFiles, seed: 1953358219 },
+    { tool: "e2e", files: ["apps/playground/tests/font-family.e2e.ts"] },
+  ],
   breaks: [
     {
       name: "the library layer precedes the SDK layer",

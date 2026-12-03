@@ -8,7 +8,10 @@ const quickFiles = [
 ];
 
 export default skillChecks({
-  run: [{ tool: "vitest", files: quickFiles, seed: 1976741352 }],
+  run: [
+    { tool: "vitest", files: quickFiles, seed: 1976741352 },
+    { tool: "e2e", files: ["apps/playground/tests/font-family.e2e.ts"] },
+  ],
   breaks: [
     {
       name: "the SDK never receives the page nonce",

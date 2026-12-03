@@ -291,11 +291,6 @@ const rows: readonly MigrationRow[] = [
     note: "It checks the element numbering that styleOf reads through against Playwright's own locators, so it needs Playwright itself",
   },
   {
-    source: "apps/playground/tests/tabs.model.test.ts",
-    status: "todo",
-    note: "Replays the state graph of the Tabs models step by step, which has no e2e counterpart yet",
-  },
-  {
     source: "apps/playground/tests/tabs.test.ts",
     tests: [
       "a click selects a tab, shows its panel alone and points the tab at it by the ids the root's id starts",
@@ -486,6 +481,7 @@ const gaps = [
   "- e2e sends anonymous telemetry unless `E2E_TELEMETRY_DISABLED=1` is set, which the root `e2e` script does: run it as `vp run e2e <command>`.",
   "- color-scheme's storage-event test opens a second page in the same context. `browser.newTab()` covers that; it has not been tried yet.",
   "- Generated sequences with fast-check port to e2e. `expect.poll` needs Vitest's defaults, timeout 1000 ms and a 50 ms interval, passed explicitly because e2e defaults differ.",
+  "- Stateful model replays port to e2e serial groups, whose members share one ordered session. The first member opens the app through `app.open` before the live Playwright page exists, then `opened` performs the same hydration-checked navigation.",
   "",
   "## Next",
   "",

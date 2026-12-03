@@ -23,4 +23,3 @@ export {
 } from "../../../../scripts/formal/state-graph.ts";
 export { stepTable } from "../../../../scripts/formal/step-table.ts";
 export { indexOrNoneIn, type TlaValue, varsMatch } from "../../../../scripts/formal/tla-value.ts";
-export { type GraphReplay, replayGraph } from "../../../../tests/support/graph-replay.ts";

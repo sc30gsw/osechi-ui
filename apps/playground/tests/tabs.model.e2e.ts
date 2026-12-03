@@ -1,28 +1,29 @@
 import type { Page } from "playwright";
-import { describe, expect, inject } from "vite-plus/test";
-import { opened } from "#/tests/support/opening.ts";
-import { inEveryEngine } from "#/tests/support/playground.ts";
+import { afterEach, describe, test } from "@e2e-dev/web";
+import { type App, expect } from "e2e";
+import { type Key, keys, type RovingList, tabStopOf } from "../../../formal/tabs/roving-list.ts";
 import {
-  actionLabel,
-  checkedGraph,
   controlledStartOf,
-  type GraphReplay,
   indexIn,
-  indexOrNoneIn,
-  initialStateWhere,
-  type Key,
-  keys,
   named,
-  parseAction,
-  replayGraph,
-  type RovingList,
   rovingListOf,
   rovingStartOf,
-  stepTable,
-  tabStopOf,
+} from "../../../formal/tabs/setups.ts";
+import { checkedGraph } from "../../../scripts/formal/run.ts";
+import {
+  actionLabel,
+  initialStateWhere,
+  parseAction,
+} from "../../../scripts/formal/state-graph.ts";
+import { pathBetween, stepTable, type StepTable } from "../../../scripts/formal/step-table.ts";
+import {
+  indexOrNoneIn,
+  keyOf,
   type TlaValue,
   varsMatch,
-} from "#/tests/support/formal.ts";
+} from "../../../scripts/formal/tla-value.ts";
+import { consoleProblemsSinceLastAsked, opened } from "#/tests/support/opening.ts";
+import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import {
   clickTab,
   keyDefaultDisagreement,
@@ -42,7 +43,155 @@ import {
   valueOf,
 } from "#/tests/support/tabs.ts";
 
-const url = inject("playgroundUrl");
+function playgroundUrl(app: App): string {
+  if (app.baseUrl === undefined) throw new Error("the playground target has no base URL");
+  return `${app.baseUrl}/`;
+}
+
+type GraphReplay<State extends object> = {
+  name: string;
+  table: StepTable<State>;
+  actions: Readonly<Record<string, (page: Page, parameters: TlaValue[]) => Promise<void>>>;
+  alsoFrom: (state: State) => string[];
+  shown: (label: string, to: State) => Partial<State>;
+  reset: (page: Page, url: string) => Promise<void>;
+  read: (page: Page) => Promise<State>;
+  agrees: (page: Page, shown: Partial<State>) => Promise<void>;
+  count: (page: Page) => Promise<number>;
+  countedPerInternalStep: 0 | 1;
+  told: (state: Partial<State>) => string;
+  toldAct: (label: string) => string;
+};
+
+type Replay<State> = { from: State; label: string; to: State; internal: number; name: string };
+
+function settled(page: Page): Promise<void> {
+  return page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(() => resolve())), 0);
+      }),
+  );
+}
+
+function agreesOn<State extends object>(state: State, shown: Partial<State>): boolean {
+  const picked = Object.fromEntries(
+    Object.keys(shown).map((key) => [key, Reflect.get(state, key)]),
+  );
+  return keyOf(picked) === keyOf(shown);
+}
+
+function replaysOf<State extends object>(replay: GraphReplay<State>): Replay<State>[] {
+  return [...replay.table.states.values()].flatMap((from) => {
+    const steps = replay.table.steps.get(keyOf(from)) ?? new Map();
+    const labels = [...new Set([...steps.keys(), ...replay.alsoFrom(from)])].sort((one, other) =>
+      one.localeCompare(other),
+    );
+    return labels.map((label) => {
+      const step = steps.get(label);
+      const to = step?.to ?? from;
+      return {
+        from,
+        label,
+        to,
+        internal: step?.internal ?? 0,
+        name: `in ${replay.name}, ${replay.told(from)}, ${replay.toldAct(label)}: ${replay.told(replay.shown(label, to))}`,
+      };
+    });
+  });
+}
+
+function replayGraph<State extends object>(replay: GraphReplay<State>): void {
+  describe(
+    `every step of the model of ${replay.name}`,
+    {
+      serial: true,
+      tags: ["rule:drive-generated-check-replay", "rule:restated-model-tabs-tied"],
+    },
+    () => {
+      let page: Page;
+      let url: string;
+      let started = false;
+      let reached: Partial<State> = replay.table.start;
+
+      const perform = async (label: string) => {
+        const { action, parameters } = parseAction(label);
+        const act = replay.actions[action];
+        if (act === undefined) throw new Error(`${replay.name}: the replay cannot ${label}.`);
+        await act(page, parameters);
+      };
+
+      const startOver = async () => {
+        await replay.reset(page, url);
+        await replay.agrees(page, replay.table.start);
+        return replay.table.start;
+      };
+
+      const bringTo = async (from: State) => {
+        const now = await replay.read(page);
+        if (!agreesOn(now, reached)) {
+          throw new Error(
+            `${replay.name}: the page left the state the last step reached. It shows ${keyOf(now)}, and the model reached ${keyOf(reached)}.`,
+          );
+        }
+        reached = {};
+        const known = replay.table.states.has(keyOf(now)) ? now : await startOver();
+        const path =
+          pathBetween(replay.table, known, from) ??
+          pathBetween(replay.table, await startOver(), from);
+        if (path === undefined) {
+          throw new Error(`${replay.name}: the model reaches no ${keyOf(from)} from its start.`);
+        }
+        for (const label of path) await perform(label);
+        await replay.agrees(page, from);
+      };
+
+      test(`the replay performs every action the model of ${replay.name} takes`, async ({
+        platform: _platform,
+      }) => {
+        const taken = [...replay.table.steps.values()].flatMap((steps) =>
+          [...steps.keys()].map((label) => parseAction(label).action),
+        );
+        expect(
+          [...new Set(taken)].filter((action) => replay.actions[action] === undefined),
+        ).toEqual([]);
+      });
+
+      for (const { from, label, to, internal, name } of replaysOf(replay)) {
+        test(name, async ({ browser, app }) => {
+          url = playgroundUrl(app);
+          if (!started) await app.open("/");
+          page = playwrightPage(browser);
+          if (!started) {
+            await replay.reset(page, url);
+            started = true;
+            reached = replay.table.start;
+          }
+          await bringTo(from);
+          const counted = await replay.count(page);
+          await perform(label);
+          const shown = replay.shown(label, to);
+          await replay.agrees(page, shown);
+          await settled(page);
+          await replay.agrees(page, shown);
+          expect(
+            (await replay.count(page)) - counted,
+            "the app heard each request the model's internal steps deliver, once",
+          ).toBe(internal * replay.countedPerInternalStep);
+          reached = shown;
+        });
+      }
+    },
+  );
+}
+
+afterEach(() => {
+  expect(
+    consoleProblemsSinceLastAsked(),
+    "the console errors, warnings and page errors that the pages opened through opened reported during this test, or before it in a hook. Fix their cause, or give opened the message a page must report as reportsToTheConsole.",
+  ).toEqual([]);
+});
+
 const rovingListModel = "formal/tabs/roving-list.model.ts";
 const controlledTabsModel = "formal/tabs/controlled-tabs.model.ts";
 const appHearsTheRequest = "appHearsTheRequest";
@@ -91,13 +240,16 @@ async function listAgrees(
     Object.entries(shown).map(([key, index]) => [key, named(names, index ?? null)]),
   );
   await expect
-    .poll(async () => {
-      const { lists } = await snapshotOf(page, list);
-      const reading = stateFrom(lists, list, names);
-      return Object.fromEntries(
-        Object.keys(expected).map((key) => [key, Reflect.get(reading, key)]),
-      );
-    })
+    .poll(
+      async () => {
+        const { lists } = await snapshotOf(page, list);
+        const reading = stateFrom(lists, list, names);
+        return Object.fromEntries(
+          Object.keys(expected).map((key) => [key, Reflect.get(reading, key)]),
+        );
+      },
+      { timeout: 1_000, intervals: [50] },
+    )
     .toEqual(expected);
   const { lists } = await snapshotOf(page, list);
   const reading = stateFrom(lists, list, names);
@@ -129,7 +281,7 @@ function controlledStop(shown: Partial<Asked>): StopRule {
   };
 }
 
-const open = (page: Page) => opened(page, url, "hydrated");
+const open = (page: Page, url: string) => opened(page, url, "hydrated");
 const noCount = () => Promise.resolve(0);
 
 function clickIn(list: string, names: string[]) {
@@ -251,7 +403,9 @@ function controlledReplay(setup: ControlledSetup, app: AppReading): GraphReplay<
       stop: await stopOn(page, setup.list, names),
     }),
     agrees: async (page, shown) => {
-      await expect.poll(() => app.value(page, names)).toBe(shown.value);
+      await expect
+        .poll(() => app.value(page, names), { timeout: 1_000, intervals: [50] })
+        .toEqual(shown.value);
       await listAgrees(page, setup.list, names, controlledStop(shown), {
         selected: shown.value,
         ...(shown.focused === undefined ? {} : { focused: shown.focused }),
@@ -282,13 +436,5 @@ const controlledReplays = [
   }),
 ];
 
-describe(
-  "Tabs model replay",
-  { tags: ["rule:drive-generated-check-replay", "rule:restated-model-tabs-tied"] },
-  () => {
-    inEveryEngine((browser) => {
-      for (const replay of tabsSetups.map(rovingReplay)) replayGraph(browser, replay);
-      for (const replay of controlledReplays) replayGraph(browser, replay);
-    });
-  },
-);
+for (const replay of tabsSetups.map(rovingReplay)) replayGraph(replay);
+for (const replay of controlledReplays) replayGraph(replay);

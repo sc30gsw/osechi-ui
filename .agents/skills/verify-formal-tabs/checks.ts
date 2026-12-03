@@ -2,14 +2,13 @@ import { skillChecks } from "#/scripts/skill-checks.ts";
 
 const kernelFiles = [
   "tests/roving-step.model.test.ts",
-  "apps/playground/tests/tabs.model.test.ts",
   "apps/playground/tests/keyboard-table.test.ts",
   "tests/formal-kernels.test.ts",
 ];
 const protocolFiles = ["apps/playground/tests/tabs.test.ts"];
 const protocolE2eFiles = ["apps/playground/tests/tabs-protocol.e2e.ts"];
 const generatedKeyAndPlace = "for a generated list, key and place on the page";
-const replayFiles = ["apps/playground/tests/tabs.model.test.ts"];
+const replayFiles = ["apps/playground/tests/tabs.model.e2e.ts"];
 const sdkRovingFocus = "packages/core/node_modules/@ui-sdk/core/dist/foundation/focus/roving-focus.js";
 
 export default skillChecks({
@@ -21,6 +20,7 @@ export default skillChecks({
     { tool: "vitest", files: protocolFiles },
     { tool: "e2e", files: protocolE2eFiles, seed: -742600836 },
     { tool: "e2e", files: ["apps/playground/tests/tabs.e2e.ts"] },
+    { tool: "e2e", files: replayFiles, timeoutMs: 600_000 },
   ],
   breaks: [
     {
@@ -28,7 +28,7 @@ export default skillChecks({
       why: "The DOM shell must call the kernel and move focus past disabled tabs.",
       edits: [{ file: "packages/core/src/step-over-disabled.ts", replace: "  const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }) => {\n", with: "  const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }) => {\n    return;\n" }],
       steps: [
-        { run: { tool: "vitest", files: replayFiles, timeoutMs: 600_000 }, expect: { fail: [{ file: "apps/playground/tests/tabs.model.test.ts" }] } },
+        { run: { tool: "e2e", files: replayFiles, timeoutMs: 600_000 }, expect: { fail: [{ file: "apps/playground/tests/tabs.model.e2e.ts" }] } },
         { run: { tool: "e2e", files: protocolE2eFiles, seed: -742600836, timeoutMs: 600_000 }, expect: { fail: [{ file: "apps/playground/tests/tabs-protocol.e2e.ts" }] } },
       ],
     },
@@ -38,7 +38,7 @@ export default skillChecks({
       edits: [{ file: "packages/core/src/roving-step.ts", replace: "  if (disabled[index]) return walkPast(disabled, from, walk, walked + 1);\n", with: "" }],
       steps: [
         { run: { tool: "tla-ts", model: "formal/tabs/step-over.model.ts" }, expect: { fail: [{ file: "formal/tabs/StepOverModel.tla", saying: "Invariant theKeyMovesFocusWhereTheRovingListSays is violated" }] } },
-        { run: { tool: "vitest", files: ["apps/playground/tests/tabs.model.test.ts"], timeoutMs: 600_000 }, expect: { fail: [{ file: "apps/playground/tests/tabs.model.test.ts" }] } },
+        { run: { tool: "e2e", files: replayFiles, timeoutMs: 600_000 }, expect: { fail: [{ file: "apps/playground/tests/tabs.model.e2e.ts" }] } },
       ],
     },
     {
@@ -53,7 +53,7 @@ export default skillChecks({
       name: "the drive prevents Enter and Space",
       why: "The drive may prevent only keys the browser would scroll for, never keys that activate a tab.",
       edits: [{ file: "apps/playground/tests/support/tabs.ts", replace: 'const keysThatScroll = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"];', with: 'const keysThatScroll = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "Enter", " "];' }],
-      steps: [{ run: { tool: "vitest", files: replayFiles, timeoutMs: 600_000 }, expect: { fail: [{ file: "apps/playground/tests/tabs.model.test.ts" }] } }],
+      steps: [{ run: { tool: "e2e", files: replayFiles, timeoutMs: 600_000 }, expect: { fail: [{ file: "apps/playground/tests/tabs.model.e2e.ts" }] } }],
     },
     {
       name: "the drive records after preventing",
@@ -89,7 +89,7 @@ export default skillChecks({
       name: "controlled Tabs never notify the app",
       why: "A controlled or held Tabs root must forward every selection request to its consumer.",
       edits: [{ file: "packages/core/src/Tabs.tsx", replace: "    onChange: (selected) => props.onChange?.(selected),", with: "    onChange: () => {}," }],
-      steps: [{ run: { tool: "vitest", files: ["apps/playground/tests/tabs.model.test.ts"], timeoutMs: 600_000 }, expect: { fail: [{ file: "apps/playground/tests/tabs.model.test.ts" }] } }],
+      steps: [{ run: { tool: "e2e", files: replayFiles, timeoutMs: 600_000 }, expect: { fail: [{ file: "apps/playground/tests/tabs.model.e2e.ts" }] } }],
     },
   ],
 });

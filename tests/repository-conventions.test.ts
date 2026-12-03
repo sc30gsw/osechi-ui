@@ -30,12 +30,7 @@ import { exportsOf, parse } from "#/scripts/syntax.ts";
 import { isModelFile } from "#/scripts/formal-verification.ts";
 import {
   buildOutputs,
-  confirmationOf,
-  confirmedCommit,
   coveredCellsOf,
-  coveredPathsOf,
-  coversPath,
-  diffPathsOf,
   formalSkillPrefix,
   ignoredByGit,
   namedPathIsThere,
@@ -56,8 +51,6 @@ const e2eRunCommand = "vp run e2e run";
 const verifyWithPrivateTerms =
   /- run: vp run verify\n\s+env:\n\s+SOLIX_PRIVATE_TERMS: \$\{\{ secrets\.SOLIX_PRIVATE_TERMS \}\}$/m;
 const backticked = /`([^`]+)`/g;
-const checkoutSteps = /- uses: actions\/checkout@/g;
-const fullHistory = /^\s+fetch-depth: 0$/gm;
 const versionPrefix = /^[\^~]/;
 
 const packageSkillIgnoreFile = ".gitignore";
@@ -372,11 +365,6 @@ function formalNamingProblems(name: string, text: string, checks: SkillChecks): 
       `${where}: a ${formalSkillPrefix}* skill's checks.ts runs no model file and no tla-ts model. Run one, or name the skill ${verificationSkillPrefix}*.`,
     );
   }
-  if (confirmedCommit.test(text) && !name.startsWith(verificationSkillPrefix)) {
-    problems.push(
-      `${where}: it records the commit it was last confirmed against, so it is a verification skill. Name it ${verificationSkillPrefix}*, or ${formalSkillPrefix}* if it runs tla-ts.`,
-    );
-  }
   return problems;
 }
 
@@ -411,13 +399,6 @@ test("the formal-verification naming rule reads a skill's typed runs, not shell 
   expect(formalNamingProblems(plain, "", checksWithBreakRun(model)).join("\n")).toContain(
     `name it ${formal}`,
   );
-  expect(
-    formalNamingProblems(
-      "tabs-check",
-      "Last confirmed against commit `0123abc`.\n",
-      checksWithRuns([]),
-    ).join("\n"),
-  ).toContain(`Name it ${verificationSkillPrefix}*`);
 });
 
 async function checksOfSkill(name: string): Promise<SkillChecks> {
@@ -463,47 +444,6 @@ test.each([
   },
 );
 
-test("every check skill says which commit it was last confirmed against", () => {
-  const violations = checkSkillNames
-    .filter(
-      (name) =>
-        !/Last confirmed against commit `[0-9a-f]{7,40}`/.test(
-          readFileSync(join(skillsDirectory, name, "SKILL.md"), "utf8"),
-        ),
-    )
-    .map(
-      (name) => `.agents/skills/${name}/SKILL.md: add "Last confirmed against commit \`<hash>\`."`,
-    );
-
-  expect(violations).toEqual([]);
-});
-
-function diffFromAnotherCommit(name: string, text: string): string[] {
-  const confirmation = confirmationOf(name, text);
-  if (confirmation === undefined) return [];
-  const { commit, diffCommit } = confirmation;
-  return diffCommit === undefined || diffCommit === commit
-    ? []
-    : [
-        `.agents/skills/${name}/SKILL.md: it was last confirmed against ${commit}, but its git diff line starts from ${diffCommit}. Start the diff from ${commit}, so it shows what changed since the confirmation.`,
-      ];
-}
-
-test("every check skill's git diff line starts from the commit it was last confirmed against", () => {
-  expect(
-    checkSkillNames.flatMap((name) =>
-      diffFromAnotherCommit(name, readFileSync(join(skillsDirectory, name, "SKILL.md"), "utf8")),
-    ),
-  ).toEqual([]);
-});
-
-test("the git diff rule refuses a diff from another commit and allows one from the confirmed commit", () => {
-  const confirmedAt = (since: string) =>
-    `Last confirmed against commit \`4010bb6\`. Run \`git diff ${since} -- apps/storybook/src\`.`;
-
-  expect(diffFromAnotherCommit("verify-x", confirmedAt("419e3d6"))).toHaveLength(1);
-  expect(diffFromAnotherCommit("verify-x", confirmedAt("4010bb6"))).toEqual([]);
-});
 const shellBlockInfos = new Set([
   "",
   "bash",
@@ -711,117 +651,26 @@ function filesUnder(path: string): string[] {
   );
 }
 
-test("every file a check skill covers sits in one covered-code cell of its tables, so a change to it is described in one place", () => {
-  const violations = checkSkillNames.flatMap((name) => {
-    const cells = coveredCellsOf(skillText(name)).map((paths) => [
-      ...new Set(paths.flatMap(filesUnder)),
-    ]);
-    const files = [...new Set(cells.flat())];
-    return files.flatMap((file) => {
-      const holding = cells.flatMap((cell, index) => (cell.includes(file) ? [index + 1] : []));
-      return holding.length > 1
-        ? [
-            `.agents/skills/${name}/SKILL.md: ${file} sits in covered-code cells ${holding.join(" and ")}, counted down the tables. Describe it in one of them.`,
-          ]
-        : [];
-    });
-  });
-
-  expect(violations).toEqual([]);
-});
-
-test("every path a check skill tells you to diff is in its covered-code table, and every path in the table is in the diff", () => {
-  const violations = checkSkillNames.flatMap((name) => {
-    const text = skillText(name);
-    const listed = diffPathsOf(text);
-    if (listed.length === 0) return [];
-    const covered = coveredPathsOf(text);
-    return [
-      ...covered
-        .filter((path) => !listed.some((entry) => coversPath(entry, path)))
-        .map(
-          (path) =>
-            `.agents/skills/${name}/SKILL.md: the table covers ${path}, which the git diff command leaves out.`,
-        ),
-      ...listed
-        .filter((entry) => !covered.some((path) => coversPath(entry, path)))
-        .map(
-          (entry) =>
-            `.agents/skills/${name}/SKILL.md: the git diff command names ${entry}, which no row of the table covers.`,
-        ),
-    ];
-  });
-
-  expect(violations).toEqual([]);
-});
-
-function gitStatus(directory: string, args: readonly string[]): number | null {
-  return spawnSync("git", args, { cwd: directory, stdio: "ignore" }).status;
-}
-
-function ancestryOf(
-  commit: string,
-  directory: string = repositoryRoot,
-): "ancestor" | "not an ancestor" | "unknown" {
-  const merging = gitStatus(directory, ["rev-parse", "--verify", "--quiet", "MERGE_HEAD"]) === 0;
-  const statuses = (merging ? ["HEAD", "MERGE_HEAD"] : ["HEAD"]).map((head) =>
-    gitStatus(directory, ["merge-base", "--is-ancestor", commit, head]),
-  );
-  if (statuses.includes(0)) return "ancestor";
-  return statuses.every((status) => status === 1) ? "not an ancestor" : "unknown";
-}
-
-test("while a merge is being committed, a commit that HEAD or the merged commit contains counts as one HEAD contains, and one only the merged commit contains stops counting once the merge is aborted", async () => {
-  await inTemporaryTree({ "file.txt": "base\n" }, (root) => {
-    const probe = (...args: string[]) => gitInScratchRepository(root, args).trim();
-    probe("init", "--quiet", "--initial-branch=main");
-    probe("add", "file.txt");
-    probe("commit", "--quiet", "--message=base");
-    probe("switch", "--quiet", "--create", "incoming");
-    writeFileSync(join(root, "incoming.txt"), "incoming\n");
-    probe("add", "incoming.txt");
-    probe("commit", "--quiet", "--message=incoming");
-    const incoming = probe("rev-parse", "HEAD");
-    probe("switch", "--quiet", "main");
-    writeFileSync(join(root, "file.txt"), "main\n");
-    probe("commit", "--quiet", "--all", "--message=main");
-    const own = probe("rev-parse", "HEAD");
-
-    expect(ancestryOf(incoming, root)).toBe("not an ancestor");
-    probe("merge", "--quiet", "--no-commit", "--no-ff", "incoming");
-    expect(ancestryOf(incoming, root)).toBe("ancestor");
-    expect(ancestryOf(own, root)).toBe("ancestor");
-    probe("merge", "--abort");
-    expect(ancestryOf(incoming, root)).toBe("not an ancestor");
-  });
-});
-
 test(
-  "every check skill was last confirmed against a commit that HEAD contains, or, while a merge is being committed, that the merged commit contains, and CI checks out the history to tell",
+  "every file a check skill covers sits in one covered-code cell of its tables, so a change to it is described in one place",
   { tags: ["rule:skills-agents-table-stay"] },
   () => {
     const violations = checkSkillNames.flatMap((name) => {
-      const commit = confirmedCommit.exec(skillText(name))?.[1];
-      if (commit === undefined) return [];
-      const ancestry = ancestryOf(commit);
-      if (ancestry === "ancestor") return [];
-      return [
-        ancestry === "unknown"
-          ? `.agents/skills/${name}/SKILL.md: it was last confirmed against ${commit}, which this clone does not hold. Name a commit of this branch.`
-          : `.agents/skills/${name}/SKILL.md: it was last confirmed against ${commit}, which neither HEAD nor, during a merge, the merged commit contains. Confirm the skill against a commit of this branch and name that one.`,
-      ];
+      const cells = coveredCellsOf(skillText(name)).map((paths) => [
+        ...new Set(paths.flatMap(filesUnder)),
+      ]);
+      const files = [...new Set(cells.flat())];
+      return files.flatMap((file) => {
+        const holding = cells.flatMap((cell, index) => (cell.includes(file) ? [index + 1] : []));
+        return holding.length > 1
+          ? [
+              `.agents/skills/${name}/SKILL.md: ${file} sits in covered-code cells ${holding.join(" and ")}, counted down the tables. Describe it in one of them.`,
+            ]
+          : [];
+      });
     });
-    const shallow = workflowFiles
-      .filter((file) => {
-        const text = read(file);
-        return (text.match(fullHistory) ?? []).length < (text.match(checkoutSteps) ?? []).length;
-      })
-      .map(
-        (file) =>
-          `${file}: give every actions/checkout step \`fetch-depth: 0\`, so the tests can tell whether a skill's commit is in the history.`,
-      );
 
-    expect([...violations, ...shallow]).toEqual([]);
+    expect(violations).toEqual([]);
   },
 );
 

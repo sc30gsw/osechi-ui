@@ -1,0 +1,42 @@
+name: Skill checks
+
+on:
+  schedule:
+    - cron: "41 2 * * 3"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    timeout-minutes: 90
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        skill:
+          - verify-color-scheme
+          - verify-component-contract
+          - verify-component-spec
+          - verify-configurator
+          - verify-formal-tabs
+          - verify-headless-seam
+          - verify-library-stylesheet
+          - verify-modal-protocol
+          - verify-primitives
+          - verify-run-time-styles
+          - verify-story-contract
+          - verify-visual-spec
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          version: "1.8.0"
+          node-version-file: package.json
+          cache: true
+      - run: vp install
+      - run: vp exec playwright install --with-deps chromium firefox webkit
+      - run: node scripts/run-skill-checks.ts ${{ matrix.skill }} --jobs 2

@@ -1,13 +1,17 @@
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, linkSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { pathToFileURL } from "node:url";
 import fc from "fast-check";
 import { expect, test } from "vite-plus/test";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 import {
   replaceFileAtomically,
+  affectedSkills,
+  receiptOfSkillRun,
   repositoryTree,
+  runCommand,
   runSkillChecksInWorktree,
 } from "#/scripts/run-skill-checks.ts";
 import {
@@ -20,6 +24,7 @@ import {
   type Observed,
   type ObservedTest,
 } from "#/scripts/skill-checks.ts";
+import { coveredDigest } from "#/scripts/verification-skills.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { assertProperty } from "#/tests/support/properties.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
@@ -433,7 +438,7 @@ test(
         "src/code.ts": "export const value = 1;\n",
         "fixtures/extra.ts": "export const extra = 2;\n",
       },
-      (directory) => {
+      async (directory) => {
         const git = (args: readonly string[]): string => gitInScratchRepository(directory, args);
         git(["init"]);
         git(["add", "."]);
@@ -483,7 +488,7 @@ test(
             ],
           });
 
-          const result = runSkillChecksInWorktree({
+          const result = await runSkillChecksInWorktree({
             repoRoot: directory,
             skill: "verify-scratch",
             checks,
@@ -550,7 +555,7 @@ test(
           expect(repoTree.isVitestTestFile("apps/storybook/src/Tabs.stories.tsx")).toBe(true);
           expect(repoTree.isVitestTestFile("apps/playground/tests/a.e2e.ts")).toBe(false);
 
-          const timedOutResult = runSkillChecksInWorktree({
+          const timedOutResult = await runSkillChecksInWorktree({
             repoRoot: directory,
             skill: "verify-scratch",
             checks: skillChecks({
@@ -580,6 +585,312 @@ test(
           if (previousSeed === undefined) delete process.env.SOLIX_PROPERTY_SEED;
           else process.env.SOLIX_PROPERTY_SEED = previousSeed;
         }
+      },
+    );
+  },
+);
+
+test(
+  "jobs run breaks at once in separate worktrees",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    await inTemporaryTree({ "src/code.ts": "export const value = 1;\n" }, async (directory) => {
+      const git = (args: readonly string[]): string => gitInScratchRepository(directory, args);
+      git(["init"]);
+      git(["add", "."]);
+      git(["commit", "-m", "chore: init"]);
+
+      const entry = (name: string) => ({
+        name,
+        why: "Proves parallel execution.",
+        edits: [{ file: "src/code.ts", replace: "value = 1", with: "value = 2" }],
+        steps: [
+          {
+            run: { tool: "vitest" as const, files: ["tests/a.test.ts"] },
+            expect: { fail: [{ file: "tests/a.test.ts" }] },
+          },
+        ],
+      });
+      let active = 0;
+      let mostActive = 0;
+      const worktrees = new Set<string>();
+      const result = await runSkillChecksInWorktree({
+        repoRoot: directory,
+        skill: "verify-scratch",
+        checks: skillChecks({ run: [], breaks: [entry("one"), entry("two")] }),
+        mode: "breaks",
+        jobs: 2,
+        execute: async (_run, worktree) => {
+          worktrees.add(worktree);
+          active += 1;
+          mostActive = Math.max(mostActive, active);
+          await new Promise((resolvePromise) => setTimeout(resolvePromise, 25));
+          active -= 1;
+          return {
+            exit: 1,
+            output: "",
+            tests: [
+              {
+                file: "tests/a.test.ts",
+                name: "fails",
+                state: "failed",
+                messages: [],
+                ms: 1,
+              },
+            ],
+          };
+        },
+      });
+
+      expect(result.ok, result.problems.join("\n")).toBe(true);
+      expect(mostActive).toBe(2);
+      expect(worktrees.size).toBe(2);
+      expect(git(["worktree", "list", "--porcelain"]).match(/^worktree /gm)).toHaveLength(1);
+    });
+  },
+);
+
+test(
+  "runCommand kills a timed-out command's process group",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    await inTemporaryTree({}, async (root) => {
+      writeFileSync(
+        join(root, "child.sh"),
+        `${process.execPath} -e 'setTimeout(() => undefined, 10000)' &\necho $! > "$1"\nwait\n`,
+      );
+      const pidFile = join(root, "child.pid");
+      const started = Date.now();
+      const result = await runCommand("sh", [join(root, "child.sh"), pidFile], root, {}, 100);
+
+      expect(result.timedOut).toBe(true);
+      expect(Date.now() - started).toBeLessThan(2_000);
+      const pid = Number(readFileSync(pidFile, "utf8"));
+      const alive = () => {
+        try {
+          process.kill(pid, 0);
+          return true;
+        } catch {
+          return false;
+        }
+      };
+      for (let attempt = 0; attempt < 20 && alive(); attempt += 1) {
+        await new Promise((resolvePromise) => setTimeout(resolvePromise, 25));
+      }
+      expect(alive()).toBe(false);
+    });
+  },
+);
+
+test(
+  "runCommand kills a command's process group when interrupted",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    await inTemporaryTree({}, async (root) => {
+      writeFileSync(
+        join(root, "child.sh"),
+        `${process.execPath} -e 'setTimeout(() => undefined, 10000)' &\necho $! > "$1"\nwait\n`,
+      );
+      const pidFile = join(root, "child.pid");
+      const runnerUrl = pathToFileURL(join(repositoryRoot, "scripts/run-skill-checks.ts")).href;
+      const helper = spawn(
+        process.execPath,
+        [
+          "--input-type=module",
+          "--eval",
+          `const { runCommand } = await import(${JSON.stringify(runnerUrl)});\nconst running = runCommand("sh", [process.argv[1], process.argv[2]], process.cwd(), {}, 30000);\nsetTimeout(() => process.kill(process.pid, "SIGINT"), 50);\nawait running;`,
+          join(root, "child.sh"),
+          pidFile,
+        ],
+        { stdio: ["ignore", "ignore", "pipe"] },
+      );
+      const errors: Buffer[] = [];
+      helper.stderr.on("data", (chunk: Buffer) => errors.push(chunk));
+      await new Promise((resolvePromise) => helper.on("close", resolvePromise));
+
+      const pid = Number(readFileSync(pidFile, "utf8"));
+      const alive = () => {
+        try {
+          process.kill(pid, 0);
+          return true;
+        } catch {
+          return false;
+        }
+      };
+      for (let attempt = 0; attempt < 20 && alive(); attempt += 1) {
+        await new Promise((resolvePromise) => setTimeout(resolvePromise, 25));
+      }
+      expect(alive(), Buffer.concat(errors).toString("utf8")).toBe(false);
+    });
+  },
+);
+
+test(
+  "affected skill selection ignores a covered change only the base made",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    await inTemporaryTree(
+      {
+        ".agents/skills/verify-x/SKILL.md": `# Verify x
+
+| Covered code | What it assumes |
+| --- | --- |
+| \`src\` | It holds. |
+`,
+        ".agents/skills/verify-x/checks.ts": "export default { run: [], breaks: [] };\n",
+        "src/index.ts": "export const x = 1;\n",
+      },
+      (root) => {
+        const git = (...args: string[]) => gitInScratchRepository(root, args).trim();
+        const commit = (message: string) => {
+          git("add", "--all");
+          git("commit", "--quiet", `--message=${message}`);
+        };
+        git("init", "--quiet", "--initial-branch=main");
+        commit("add the skill");
+        git("switch", "--quiet", "--create", "topic");
+        git("switch", "--quiet", "main");
+        writeFileSync(join(root, "src/index.ts"), "export const x = 2;\n");
+        commit("change covered code only on the base");
+        git("switch", "--quiet", "topic");
+
+        expect(affectedSkills(root, "main")).toEqual([]);
+      },
+    );
+  },
+);
+
+test(
+  "affected skill selection follows covered globs, including a deleted match",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    await inTemporaryTree(
+      {
+        ".agents/skills/verify-formal-tabs/SKILL.md": `# Verify formal tabs
+
+| Covered code | What it assumes |
+| --- | --- |
+| \`packages/core/src/Tabs*.tsx\` | It holds. |
+`,
+        ".agents/skills/verify-formal-tabs/checks.ts": "export default { run: [], breaks: [] };\n",
+        "packages/core/src/Tabs.tsx": "export const tabs = 1;\n",
+      },
+      (root) => {
+        const git = (...args: string[]) => gitInScratchRepository(root, args).trim();
+        const commit = (message: string) => {
+          git("add", "--all");
+          git("commit", "--quiet", `--message=${message}`);
+        };
+        git("init", "--quiet", "--initial-branch=main");
+        commit("add the skill");
+        git("switch", "--quiet", "--create", "topic");
+
+        writeFileSync(join(root, "packages/core/src/Tabs.tsx"), "export const tabs = 2;\n");
+        commit("change a globbed component");
+        expect(affectedSkills(root, "main")).toEqual(["verify-formal-tabs"]);
+
+        git("rm", "--quiet", "packages/core/src/Tabs.tsx");
+        commit("delete a globbed component");
+        expect(affectedSkills(root, "main")).toEqual(["verify-formal-tabs"]);
+      },
+    );
+  },
+);
+
+test(
+  "the runner refuses a jobs count that is not a positive integer",
+  { tags: ["rule:skill-checks-data-runner"] },
+  () => {
+    const run = spawnSync(process.execPath, ["scripts/run-skill-checks.ts", "--jobs", "0"], {
+      cwd: repositoryRoot,
+      encoding: "utf8",
+    });
+
+    expect(run.status).not.toBe(0);
+    expect(`${run.stdout}${run.stderr}`).toContain("--jobs requires a positive integer");
+  },
+);
+
+test(
+  "a covered digest names the same object ids in any order and changes when one object changes",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async (context) => {
+    const path = fc.stringMatching(/^src(\/[a-z][a-z0-9-]*){1,3}$/);
+    const objectId = fc.stringMatching(/^[0-9a-f]{8,40}$/);
+    await assertProperty(
+      context,
+      fc.property(
+        fc.uniqueArray(fc.tuple(path, objectId), { minLength: 1, maxLength: 12 }),
+        (entries) => {
+          const ids = new Map<string, string>(entries);
+          const at = (name: string) => ids.get(name);
+          const paths = entries.map(([name]) => name);
+          const forward = coveredDigest(paths, at);
+          const reversed = coveredDigest([...paths].reverse(), at);
+          expect(reversed).toBe(forward);
+          expect(forward).toMatch(/^[0-9a-f]{12}$/);
+          const [first, id] = entries[0] ?? ["", ""];
+          const changed = new Map<string, string>(entries);
+          changed.set(first, `${id}0`);
+          expect(coveredDigest(paths, (name) => changed.get(name))).not.toBe(forward);
+        },
+      ),
+      { numRuns: 50 },
+    );
+  },
+);
+
+test(
+  "a successful break run receipts HEAD's covered tree, including checks.ts, and refuses a dirty covered path",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    await inTemporaryTree(
+      {
+        ".agents/skills/verify-x/SKILL.md": `# Verify x
+
+| Covered code | What it assumes |
+| --- | --- |
+| \`src\` | It holds. |
+
+Last confirmed against commit \`0000000\`. Run \`git diff 0000000 -- src\`. Move it forward.
+`,
+        ".agents/skills/verify-x/checks.ts": "export default { run: [], breaks: [] };\n",
+        "src/a.ts": "export const a = 1;\n",
+      },
+      (root) => {
+        const git = (...args: string[]) => gitInScratchRepository(root, args).trim();
+        const commit = (message: string) => {
+          git("add", "--all");
+          git("commit", "--quiet", `--message=${message}`);
+        };
+        git("init", "--quiet", "--initial-branch=main");
+        commit("add the skill");
+
+        const first = receiptOfSkillRun(root, "verify-x", "all", true);
+        expect(first.problem).toBeUndefined();
+        expect(first.receipt).toMatch(/^verify-x [0-9a-f]{12}$/);
+        expect(receiptOfSkillRun(root, "verify-x", "run", true).receipt).toBeUndefined();
+        expect(receiptOfSkillRun(root, "verify-x", "all", false).receipt).toBeUndefined();
+
+        writeFileSync(
+          join(root, ".agents/skills/verify-x/checks.ts"),
+          "export default { run: [], breaks: [] } as const;\n",
+        );
+        commit("change only the checks");
+        const second = receiptOfSkillRun(root, "verify-x", "all", true);
+        expect(second.receipt).toMatch(/^verify-x [0-9a-f]{12}$/);
+        expect(second.receipt).not.toBe(first.receipt);
+
+        writeFileSync(join(root, "src/a.ts"), "export const a = 2;\n");
+        commit("change a covered file");
+        expect(receiptOfSkillRun(root, "verify-x", "all", true).receipt).not.toBe(second.receipt);
+
+        mkdirSync(dirname(join(root, "src/dirty.ts")), { recursive: true });
+        writeFileSync(join(root, "src/dirty.ts"), "export const dirty = true;\n");
+        expect(receiptOfSkillRun(root, "verify-x", "all", true).receipt).toBeUndefined();
+        expect(receiptOfSkillRun(root, "verify-x", "all", true).problem).toContain(
+          "covered path is dirty",
+        );
       },
     );
   },

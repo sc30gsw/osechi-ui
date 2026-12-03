@@ -135,7 +135,7 @@ describe("the text check", () => {
     });
   });
 
-  test("counts what a merge after the review resolves on its own, and a verification skill's edit beyond its Last confirmed commit", async () => {
+  test("counts what a merge after the review resolves on its own, and refuses any later edit", async () => {
     await inScratchPullRequest(({ root, git, head, commit, check }) => {
       git("switch", "--quiet", "main");
       commit("src/main.ts");
@@ -160,7 +160,9 @@ describe("the text check", () => {
       git("commit", "--quiet", "--all", messageWithSession("confirm"));
       const confirmed = git("rev-parse", "HEAD");
       const withSkill = bodyWith(minimal, undefined, reviewedWithSkill);
-      expect(check({ title, body: withSkill }, confirmed).stderr).toBe("");
+      expect(check({ title, body: withSkill }, confirmed).stderr).toContain(
+        "change .agents/skills/verify-tabs/SKILL.md",
+      );
       writeFileSync(skill, "Last confirmed against commit `2222222`.\nRun it twice.\n");
       git("commit", "--quiet", "--all", messageWithSession("edit"));
       expect(check({ title, body: withSkill }, git("rev-parse", "HEAD")).stderr).toContain(
@@ -380,14 +382,7 @@ describe("the text check", () => {
 
   test.each([
     ["#49", "8042d91b", [0, ""]],
-    [
-      "#51",
-      "b96fe903",
-      [
-        1,
-        ".agents/skills/verify-storybook/SKILL.md was last confirmed against 0069a71, but the pull request's commits after it change scripts/check-newest-releases.ts, scripts/newest-releases.ts, which it covers. Confirm it against the last commit that changes them, as step 3 of open-pull-request says, and name that commit.\n",
-      ],
-    ],
+    ["#51", "b96fe903", [0, ""]],
   ])(
     "finds no commit without the trailer in %s, whose branch GitHub's Update branch button merged main into",
     { tags: ["rule:pull-request-text-one-minute"] },

@@ -1,10 +1,5 @@
-import { matchesGlob } from "node:path";
 import { isFormalVerificationFile, isModelFile } from "#/scripts/formal-verification.ts";
-import {
-  type Confirmation,
-  coversPath,
-  verificationSkillPrefix,
-} from "#/scripts/verification-skills.ts";
+import { type CoveredDigest } from "#/scripts/verification-skills.ts";
 import { type ChangedLines } from "#/scripts/git.ts";
 import {
   type AgentTool,
@@ -31,10 +26,15 @@ export type PullRequestCommit = {
   files: readonly string[];
   linesOf: (file: string) => ChangedLines;
 };
+export type SkillCoverage = {
+  skill: string;
+  base: CoveredDigest;
+  head: CoveredDigest;
+};
 export type PullRequestChanges = {
   files: readonly string[];
   commits: readonly PullRequestCommit[];
-  confirmations: readonly Confirmation[];
+  coverage: readonly SkillCoverage[];
 };
 
 export const sectionOrder = [
@@ -53,7 +53,7 @@ export const reviewLines = {
   "comment-sicko": "- comment-sicko: clean at ",
   Thermos: "- Thermos: no Medium or higher at ",
 } as const;
-const filesAfterReview = `.agents/skills/${verificationSkillPrefix}*/SKILL.md`;
+export const receiptLine = "- Skill checks: ";
 export const breakLine = "- Still breaks: ";
 export { claudeCode, footer, sessionTrailer };
 
@@ -77,8 +77,6 @@ export const agentTools: readonly AgentTool[] = [
 ];
 
 const writtenCommit = /^(`?)([0-9a-fA-F]{7,40})\1(?![0-9a-fA-F])/;
-const confirmedLine = /Last confirmed against commit `[0-9a-f]{7,40}`/;
-const confirmedCommits = /(Last confirmed against commit `|git diff )[0-9a-f]{7,40}\b/g;
 const frontmatterFence = /^\s*---\s*$/;
 const directive = /^\s*%%/;
 const directiveStart = /^\s*%%\{/;
@@ -177,29 +175,8 @@ function reachableFrom(sha: string, commits: readonly PullRequestCommit[]): Set<
   return reached;
 }
 
-function isSkillConfirmationFile(file: string): boolean {
-  return matchesGlob(file, filesAfterReview);
-}
-
-function onlyMovesItsConfirmation({ removed, added }: ChangedLines): boolean {
-  const same = (line: string) => line.replace(confirmedCommits, "$1<commit>");
-  return (
-    removed.length > 0 &&
-    removed.length === added.length &&
-    removed.every(
-      (line, index) =>
-        confirmedLine.test(line) &&
-        confirmedLine.test(added[index] ?? "") &&
-        same(line) === same(added[index] ?? ""),
-    )
-  );
-}
-
-function unreviewedFilesOf({ parents, files, linesOf }: PullRequestCommit): string[] {
-  return files.filter((file) => {
-    if (parents.length > 1 || !isSkillConfirmationFile(file)) return true;
-    return !onlyMovesItsConfirmation(linesOf(file));
-  });
+function unreviewedFilesOf({ files }: PullRequestCommit): string[] {
+  return files.filter((file) => file.length > 0);
 }
 
 type NamedCommit =
@@ -263,27 +240,74 @@ function reviewProblems(markdown: Markdown, changes: PullRequestChanges | undefi
     return after.length === 0
       ? []
       : [
-          `The ${review} line names ${written}, but the pull request's own commits after it change ${after.join(", ")}, beyond moving a verification skill's Last confirmed commit. Run ${review} again on those commits and name the last one.`,
+          `The ${review} line names ${written}, but the pull request's own commits after it change ${after.join(", ")},. Run ${review} again on those commits and name the last one.`,
         ];
   });
 }
 
-function confirmationProblems(changes: PullRequestChanges | undefined): string[] {
+function receiptProblems(markdown: Markdown, changes: PullRequestChanges | undefined): string[] {
   if (changes === undefined) return [];
-  return changes.confirmations.flatMap(({ skill, commit, paths }) => {
-    const named = commitNamed(`${skill} was last confirmed against`, commit, changes.commits);
-    if (named.kind === "ambiguous") return [named.problem];
-    const after =
-      named.kind === "commit"
-        ? changedAfter(named.sha, changes)
-        : changedBy(changes.commits, changes.files);
-    const covered = after.filter((file) => paths.some((path) => coversPath(path, file)));
-    return covered.length === 0
-      ? []
-      : [
-          `${skill} was last confirmed against ${commit}, but the pull request's commits after it change ${covered.join(", ")}, which it covers. Confirm it against the last commit that changes them, as step 3 of open-pull-request says, and name that commit.`,
-        ];
+  const owed = changes.coverage.filter(({ base, head }) => base !== head);
+  const prose = verificationOf(markdown)?.prose ?? [];
+  const lines = prose.filter((each) => each.startsWith(receiptLine));
+  if (lines.length === 0) {
+    return owed.map(
+      ({ skill, head }) =>
+        `${skill} owes a skill-check receipt because its covered tree changed. Run \`node scripts/run-skill-checks.ts ${skill}\` and write its receipt for ${head}.`,
+    );
+  }
+  const entries = lines
+    .flatMap((line) => line.slice(receiptLine.length).split(","))
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0)
+    .map((entry) => {
+      const match = /^(\S+) ([0-9a-f]{12})$/.exec(entry);
+      return match === null ? { malformed: entry } : { skill: match[1], digest: match[2] };
+    });
+  const malformed = entries.flatMap((entry) =>
+    "malformed" in entry
+      ? [
+          `The skill-check receipt entry "${entry.malformed}" is not "<skill> <12 hex digits>". Replace it with the line \`run-skill-checks\` prints.`,
+        ]
+      : [],
+  );
+  const valid = entries.flatMap((entry) =>
+    "skill" in entry && entry.skill !== undefined && entry.digest !== undefined
+      ? [{ skill: entry.skill, digest: entry.digest }]
+      : [],
+  );
+  const repeated = [
+    ...new Set(
+      valid
+        .map(({ skill }) => skill)
+        .filter((skill, index, skills) => skills.indexOf(skill) !== index),
+    ),
+  ].map(
+    (skill) =>
+      `${skill} has more than one skill-check receipt. Keep only the receipt that run-skill-checks prints for the head.`,
+  );
+  const receipts = new Map(valid.map(({ skill, digest }) => [skill, digest] as const));
+  const missing = owed
+    .filter(({ skill }) => !receipts.has(skill))
+    .map(
+      ({ skill, head }) =>
+        `${skill} owes a skill-check receipt because its covered tree changed. Run \`node scripts/run-skill-checks.ts ${skill}\` and write its receipt for ${head}.`,
+    );
+  const wrong = owed.flatMap(({ skill, head }) => {
+    const digest = receipts.get(skill);
+    return digest !== undefined && digest !== head
+      ? [
+          `${skill} was checked at ${digest}, but its covered tree at the head digests to ${head}. Run \`node scripts/run-skill-checks.ts ${skill}\` and replace the line with the one it prints.`,
+        ]
+      : [];
   });
+  const unneeded = [...receipts.keys()]
+    .filter((skill) => !owed.some((owedSkill) => owedSkill.skill === skill))
+    .map(
+      (skill) =>
+        `${skill} has a skill-check receipt, but its covered tree did not change. Drop it, so the body states nothing stale.`,
+    );
+  return [...malformed, ...repeated, ...missing, ...wrong, ...unneeded];
 }
 
 function trailerProblems(changes: PullRequestChanges | undefined): string[] {
@@ -380,7 +404,7 @@ export function problemsOf(
     ...sectionProblems(markdown),
     ...lengthProblems(markdown),
     ...reviewProblems(markdown, changes),
-    ...confirmationProblems(changes),
+    ...receiptProblems(markdown, changes),
     ...trailerProblems(changes),
     ...breakProblems(markdown, verificationOf(markdown)),
     ...chartProblems(markdown, changes),

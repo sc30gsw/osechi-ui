@@ -1,13 +1,15 @@
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, linkSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import fc from "fast-check";
 import { expect, test } from "vite-plus/test";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 import {
   replaceFileAtomically,
   repositoryTree,
+  runCommand,
   runSkillChecksInWorktree,
 } from "#/scripts/run-skill-checks.ts";
 import {
@@ -433,7 +435,7 @@ test(
         "src/code.ts": "export const value = 1;\n",
         "fixtures/extra.ts": "export const extra = 2;\n",
       },
-      (directory) => {
+      async (directory) => {
         const git = (args: readonly string[]): string => gitInScratchRepository(directory, args);
         git(["init"]);
         git(["add", "."]);
@@ -483,7 +485,7 @@ test(
             ],
           });
 
-          const result = runSkillChecksInWorktree({
+          const result = await runSkillChecksInWorktree({
             repoRoot: directory,
             skill: "verify-scratch",
             checks,
@@ -550,7 +552,7 @@ test(
           expect(repoTree.isVitestTestFile("apps/storybook/src/Tabs.stories.tsx")).toBe(true);
           expect(repoTree.isVitestTestFile("apps/playground/tests/a.e2e.ts")).toBe(false);
 
-          const timedOutResult = runSkillChecksInWorktree({
+          const timedOutResult = await runSkillChecksInWorktree({
             repoRoot: directory,
             skill: "verify-scratch",
             checks: skillChecks({
@@ -582,5 +584,154 @@ test(
         }
       },
     );
+  },
+);
+
+test(
+  "jobs run breaks at once in separate worktrees",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    await inTemporaryTree({ "src/code.ts": "export const value = 1;\n" }, async (directory) => {
+      const git = (args: readonly string[]): string => gitInScratchRepository(directory, args);
+      git(["init"]);
+      git(["add", "."]);
+      git(["commit", "-m", "chore: init"]);
+
+      const entry = (name: string) => ({
+        name,
+        why: "Proves parallel execution.",
+        edits: [{ file: "src/code.ts", replace: "value = 1", with: "value = 2" }],
+        steps: [
+          {
+            run: { tool: "vitest" as const, files: ["tests/a.test.ts"] },
+            expect: { fail: [{ file: "tests/a.test.ts" }] },
+          },
+        ],
+      });
+      let active = 0;
+      let mostActive = 0;
+      const worktrees = new Set<string>();
+      const result = await runSkillChecksInWorktree({
+        repoRoot: directory,
+        skill: "verify-scratch",
+        checks: skillChecks({ run: [], breaks: [entry("one"), entry("two")] }),
+        mode: "breaks",
+        jobs: 2,
+        execute: async (_run, worktree) => {
+          worktrees.add(worktree);
+          active += 1;
+          mostActive = Math.max(mostActive, active);
+          await new Promise((resolvePromise) => setTimeout(resolvePromise, 25));
+          active -= 1;
+          return {
+            exit: 1,
+            output: "",
+            tests: [
+              {
+                file: "tests/a.test.ts",
+                name: "fails",
+                state: "failed",
+                messages: [],
+                ms: 1,
+              },
+            ],
+          };
+        },
+      });
+
+      expect(result.ok, result.problems.join("\n")).toBe(true);
+      expect(mostActive).toBe(2);
+      expect(worktrees.size).toBe(2);
+      expect(git(["worktree", "list", "--porcelain"]).match(/^worktree /gm)).toHaveLength(1);
+    });
+  },
+);
+
+test(
+  "runCommand kills a timed-out command's process group",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    await inTemporaryTree({}, async (root) => {
+      writeFileSync(
+        join(root, "child.sh"),
+        `${process.execPath} -e 'setTimeout(() => undefined, 10000)' &\necho $! > "$1"\nwait\n`,
+      );
+      const pidFile = join(root, "child.pid");
+      const started = Date.now();
+      const result = await runCommand("sh", [join(root, "child.sh"), pidFile], root, {}, 100);
+
+      expect(result.timedOut).toBe(true);
+      expect(Date.now() - started).toBeLessThan(2_000);
+      const pid = Number(readFileSync(pidFile, "utf8"));
+      const alive = () => {
+        try {
+          process.kill(pid, 0);
+          return true;
+        } catch {
+          return false;
+        }
+      };
+      for (let attempt = 0; attempt < 20 && alive(); attempt += 1) {
+        await new Promise((resolvePromise) => setTimeout(resolvePromise, 25));
+      }
+      expect(alive()).toBe(false);
+    });
+  },
+);
+
+test(
+  "runCommand kills a command's process group when interrupted",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    await inTemporaryTree({}, async (root) => {
+      writeFileSync(
+        join(root, "child.sh"),
+        `${process.execPath} -e 'setTimeout(() => undefined, 10000)' &\necho $! > "$1"\nwait\n`,
+      );
+      const pidFile = join(root, "child.pid");
+      const runnerUrl = pathToFileURL(join(repositoryRoot, "scripts/run-skill-checks.ts")).href;
+      const helper = spawn(
+        process.execPath,
+        [
+          "--input-type=module",
+          "--eval",
+          `const { runCommand } = await import(${JSON.stringify(runnerUrl)});\nconst running = runCommand("sh", [process.argv[1], process.argv[2]], process.cwd(), {}, 30000);\nsetTimeout(() => process.kill(process.pid, "SIGINT"), 50);\nawait running;`,
+          join(root, "child.sh"),
+          pidFile,
+        ],
+        { stdio: ["ignore", "ignore", "pipe"] },
+      );
+      const errors: Buffer[] = [];
+      helper.stderr.on("data", (chunk: Buffer) => errors.push(chunk));
+      await new Promise((resolvePromise) => helper.on("close", resolvePromise));
+
+      const pid = Number(readFileSync(pidFile, "utf8"));
+      const alive = () => {
+        try {
+          process.kill(pid, 0);
+          return true;
+        } catch {
+          return false;
+        }
+      };
+      for (let attempt = 0; attempt < 20 && alive(); attempt += 1) {
+        await new Promise((resolvePromise) => setTimeout(resolvePromise, 25));
+      }
+      expect(alive(), Buffer.concat(errors).toString("utf8")).toBe(false);
+    });
+  },
+);
+
+test(
+  "the runner refuses a jobs count that is not a positive integer",
+  { tags: ["rule:skill-checks-data-runner"] },
+  () => {
+    const run = spawnSync(process.execPath, ["scripts/run-skill-checks.ts", "--jobs", "0"], {
+      cwd: repositoryRoot,
+      encoding: "utf8",
+    });
+
+    expect(run.status).not.toBe(0);
+    expect(`${run.stdout}${run.stderr}`).toContain("--jobs requires a positive integer");
   },
 );

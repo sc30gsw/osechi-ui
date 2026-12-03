@@ -514,7 +514,7 @@ test("inside a git repository, the vendoring step refuses to replace a skill fol
       const marker = join(root, "hash-object-delayed");
       writeFileSync(
         shim,
-        `#!/bin/sh\nfor argument in "$@"; do\n  if [ "$argument" = hash-object ]; then\n    echo x >> ${JSON.stringify(countFile)}\n    if [ "$(wc -l < ${JSON.stringify(countFile)})" -ge 3 ]; then\n      touch ${JSON.stringify(marker)}\n      sleep 1\n    fi\n  fi\ndone\nexec /usr/bin/git "$@"\n`,
+        `#!/bin/sh\nfor argument in "$@"; do\n  if [ "$argument" = .agents/skills/kept/references/more.md ]; then\n    echo x >> ${JSON.stringify(countFile)}\n    if [ "$(wc -l < ${JSON.stringify(countFile)})" -ge 2 ]; then\n      touch ${JSON.stringify(marker)}\n      sleep 1\n    fi\n  fi\ndone\nexec /usr/bin/git "$@"\n`,
       );
       chmodSync(shim, 0o755);
       const tracked = join(vendored, ".agents/skills/kept/references/more.md");
@@ -528,7 +528,9 @@ test("inside a git repository, the vendoring step refuses to replace a skill fol
       const path = process.env.PATH;
       process.env.PATH = `${shimDirectory}:${path}`;
       try {
-        expect(() => vendorSkill(vendored, "kept", upstream)).toThrow(VendorRefusal);
+        expect(() => vendorSkill(vendored, "kept", upstream)).toThrow(
+          "its files changed while it was being replaced",
+        );
       } finally {
         process.env.PATH = path;
         child.kill();

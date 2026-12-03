@@ -54,6 +54,7 @@ export const reviewLines = {
   Thermos: "- Thermos: no Medium or higher at ",
 } as const;
 const filesAfterReview = `.agents/skills/${verificationSkillPrefix}*/SKILL.md`;
+export const receiptLine = "- Skill checks: ";
 export const breakLine = "- Still breaks: ";
 export { claudeCode, footer, sessionTrailer };
 

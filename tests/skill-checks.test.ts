@@ -1,12 +1,13 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, linkSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, linkSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import fc from "fast-check";
 import { expect, test } from "vite-plus/test";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 import {
   replaceFileAtomically,
+  receiptOfSkillRun,
   repositoryTree,
   runSkillChecksInWorktree,
 } from "#/scripts/run-skill-checks.ts";
@@ -636,6 +637,58 @@ test(
         },
       ),
       { numRuns: 50 },
+    );
+  },
+);
+
+test(
+  "a successful break run receipts HEAD's covered tree, including checks.ts, and refuses a dirty covered path",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    await inTemporaryTree(
+      {
+        ".agents/skills/verify-x/SKILL.md": `# Verify x
+
+| Covered code | What it assumes |
+| --- | --- |
+| \`src\` | It holds. |
+
+Last confirmed against commit \`0000000\`. Run \`git diff 0000000 -- src\`. Move it forward.
+`,
+        ".agents/skills/verify-x/checks.ts": "export default { run: [], breaks: [] };\n",
+        "src/a.ts": "export const a = 1;\n",
+      },
+      (root) => {
+        const git = (...args: string[]) => gitInScratchRepository(root, args).trim();
+        const commit = (message: string) => {
+          git("add", "--all");
+          git("commit", "--quiet", `--message=${message}`);
+        };
+        git("init", "--quiet", "--initial-branch=main");
+        commit("add the skill");
+
+        const first = receiptOfSkillRun(root, "verify-x", "all", true);
+        expect(first.problem).toBeUndefined();
+        expect(first.receipt).toMatch(/^verify-x [0-9a-f]{12}$/);
+        expect(receiptOfSkillRun(root, "verify-x", "run", true).receipt).toBeUndefined();
+        expect(receiptOfSkillRun(root, "verify-x", "all", false).receipt).toBeUndefined();
+
+        writeFileSync(
+          join(root, ".agents/skills/verify-x/checks.ts"),
+          "export default { run: [], breaks: [] } as const;\n",
+        );
+        commit("change only the checks");
+        const second = receiptOfSkillRun(root, "verify-x", "all", true);
+        expect(second.receipt).toMatch(/^verify-x [0-9a-f]{12}$/);
+        expect(second.receipt).not.toBe(first.receipt);
+
+        mkdirSync(dirname(join(root, "src/dirty.ts")), { recursive: true });
+        writeFileSync(join(root, "src/dirty.ts"), "export const dirty = true;\n");
+        expect(receiptOfSkillRun(root, "verify-x", "all", true).receipt).toBeUndefined();
+        expect(receiptOfSkillRun(root, "verify-x", "all", true).problem).toContain(
+          "covered path is dirty",
+        );
+      },
     );
   },
 );

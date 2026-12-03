@@ -52,7 +52,15 @@ export default skillChecks({
       steps: [
         {
           run: { tool: "vitest", files: ["packages/core/tests/layout.test.tsx"] },
-          expect: { fail: [{ file: "packages/core/tests/layout.test.tsx", saying: "SERVER_WRITE" }] },
+          expect: {
+            fail: [
+              { file: "packages/core/tests/layout.test.tsx", saying: "SERVER_WRITE" },
+              {
+                file: "packages/core/tests/layout.test.tsx",
+                test: "a signal written in a server render at the end of this file",
+              },
+            ],
+          },
         },
         {
           run: { tool: "vitest", files: ["packages/core/tests/streaming.test.tsx"] },
@@ -61,7 +69,7 @@ export default skillChecks({
               {
                 file: "packages/core/tests/streaming.test.tsx",
                 test: "a Grid with media queries streams its shell",
-                saying: "the Solid development diagnostics this test raised",
+                saying: "SERVER_WRITE",
               },
             ],
           },

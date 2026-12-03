@@ -332,6 +332,23 @@ test("enabledLintRulesOf excludes disabled rules and storyListInFile handles Oxf
   expect(rulesOf(crlf).rules).toHaveLength(2);
 });
 
+function expectedTestHoldingCount(
+  level: "test" | "type",
+  namedFiles: readonly string[],
+  namedStories: readonly string[],
+  matching: readonly TaggedTest[],
+  exportedStories: readonly string[],
+): number {
+  let count = namedStories.filter((name) => !exportedStories.includes(name)).length;
+  const heldOnlyByStories = level === "test" && namedFiles.length === 0 && namedStories.length > 0;
+  if (matching.length === 0 && !heldOnlyByStories) count += 1;
+  count += namedFiles.filter((file) => !matching.some((entry) => entry.file === file)).length;
+  if (level === "type" && matching.length > 0 && !matching.some((entry) => entry.assertsTypes)) {
+    count += 1;
+  }
+  return count;
+}
+
 function expectedHoldingCount(
   level: Level,
   enforcedBy: string,
@@ -345,15 +362,7 @@ function expectedHoldingCount(
   exportedStories: readonly string[],
 ): number {
   if (level === "test" || level === "type") {
-    let count = namedStories.filter((name) => !exportedStories.includes(name)).length;
-    const heldOnlyByStories =
-      level === "test" && namedFiles.length === 0 && namedStories.length > 0;
-    if (matching.length === 0 && !heldOnlyByStories) count += 1;
-    count += namedFiles.filter((file) => !matching.some((entry) => entry.file === file)).length;
-    if (level === "type" && matching.length > 0 && !matching.some((entry) => entry.assertsTypes)) {
-      count += 1;
-    }
-    return count;
+    return expectedTestHoldingCount(level, namedFiles, namedStories, matching, exportedStories);
   }
   if (level === "lint") {
     return namedLints.some((name) => configuredLints.includes(name)) ? 0 : 1;

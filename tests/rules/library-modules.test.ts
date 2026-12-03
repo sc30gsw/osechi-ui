@@ -334,59 +334,63 @@ function moduleNameOf(file: string): string {
   return basename(file).replace(/\.tsx?$/, "");
 }
 
-test("the barrel exports every component and its props type once, and by name what other modules give consumers, one line per module in the order of the module names, and nothing else", () => {
-  for (const { source } of libraries) {
-    const barrel = join(source, "index.ts");
-    const where = relativePath(barrel);
-    const names = components
-      .filter(({ file }) => file.startsWith(source))
-      .map(({ name }) => name)
-      .sort();
-    const lines = readFileSync(barrel, "utf8").trim().split("\n");
-    const files = lines.map((line) => {
-      const specifier = barrelLine.exec(line)?.[1];
-      return specifier === undefined ? undefined : fileNamedBy(barrel, specifier);
-    });
-    const modules = files.map((file) => (file === undefined ? undefined : moduleNameOf(file)));
-    const notModules = files.filter(
-      (file) =>
-        file !== undefined &&
-        (dirname(file) !== source ||
-          (!names.includes(moduleNameOf(file)) && !helperFile.test(basename(file)))),
-    );
+test(
+  "the barrel exports every component and its props type once, and by name what other modules give consumers, one line per module in the order of the module names, and nothing else",
+  { tags: ["rule:component-rendered-app-source"] },
+  () => {
+    for (const { source } of libraries) {
+      const barrel = join(source, "index.ts");
+      const where = relativePath(barrel);
+      const names = components
+        .filter(({ file }) => file.startsWith(source))
+        .map(({ name }) => name)
+        .sort();
+      const lines = readFileSync(barrel, "utf8").trim().split("\n");
+      const files = lines.map((line) => {
+        const specifier = barrelLine.exec(line)?.[1];
+        return specifier === undefined ? undefined : fileNamedBy(barrel, specifier);
+      });
+      const modules = files.map((file) => (file === undefined ? undefined : moduleNameOf(file)));
+      const notModules = files.filter(
+        (file) =>
+          file !== undefined &&
+          (dirname(file) !== source ||
+            (!names.includes(moduleNameOf(file)) && !helperFile.test(basename(file)))),
+      );
 
-    expect(
-      lines.filter((_, index) => files[index] === undefined),
-      `${where}: write each line as export { names } from "<specifier of a module in src>";`,
-    ).toEqual([]);
-    expect(modules, `${where}: order the lines by module name`).toEqual(
-      modules.toSorted(
-        (one, other) => Number((one ?? "") > (other ?? "")) - Number((one ?? "") < (other ?? "")),
-      ),
-    );
-    expect(new Set(modules).size, `${where}: re-export each module on one line`).toBe(
-      modules.length,
-    );
-    expect(
-      notModules.map((file) => (file === undefined ? "" : relativePath(file))),
-      `${where}: re-export only components and kebab-case modules of src`,
-    ).toEqual([]);
-    expect(
-      lines.flatMap((line, index) => {
-        const module = modules[index];
-        return module !== undefined && names.includes(module) ? [[module, line]] : [];
-      }),
-      where,
-    ).toEqual(
-      names.map((name) => [
-        name,
-        expect.stringMatching(
-          new RegExp(`^export \\{ ${name}, type ${name}Props \\} from "[^"]+";$`),
+      expect(
+        lines.filter((_, index) => files[index] === undefined),
+        `${where}: write each line as export { names } from "<specifier of a module in src>";`,
+      ).toEqual([]);
+      expect(modules, `${where}: order the lines by module name`).toEqual(
+        modules.toSorted(
+          (one, other) => Number((one ?? "") > (other ?? "")) - Number((one ?? "") < (other ?? "")),
         ),
-      ]),
-    );
-  }
-});
+      );
+      expect(new Set(modules).size, `${where}: re-export each module on one line`).toBe(
+        modules.length,
+      );
+      expect(
+        notModules.map((file) => (file === undefined ? "" : relativePath(file))),
+        `${where}: re-export only components and kebab-case modules of src`,
+      ).toEqual([]);
+      expect(
+        lines.flatMap((line, index) => {
+          const module = modules[index];
+          return module !== undefined && names.includes(module) ? [[module, line]] : [];
+        }),
+        where,
+      ).toEqual(
+        names.map((name) => [
+          name,
+          expect.stringMatching(
+            new RegExp(`^export \\{ ${name}, type ${name}Props \\} from "[^"]+";$`),
+          ),
+        ]),
+      );
+    }
+  },
+);
 
 test("every public token is named --solix-*, is used by a component or the scale of a style prop, a variable or a theme key, and is defined once", () => {
   const scalesOfStyleProps = [
@@ -541,7 +545,7 @@ test(
 
 test(
   "each Component.variables.ts sits beside its Component.tsx, imports at run time only the variables module, and exports one constant, the variables that defineVariables gives for that component",
-  { tags: ["rule:component-rendered-app-source", "rule:component-variables-sit-beside"] },
+  { tags: ["rule:component-variables-sit-beside"] },
   () => {
     const variablesFiles = libraries.flatMap(({ source }) =>
       readdirSync(source)

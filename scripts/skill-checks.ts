@@ -97,6 +97,7 @@ export type ObservedTest = {
   readonly state: "passed" | "failed" | "skipped";
   readonly messages: readonly string[];
   readonly ms: number;
+  readonly collectionError?: true;
 };
 
 export type Observed = {
@@ -303,6 +304,7 @@ export function validateChecks(
 }
 
 function matchesFailure(test: ObservedTest, failure: Failure): boolean {
+  if (test.collectionError) return false;
   if (test.state !== "failed") return false;
   if (test.file !== failure.file) return false;
   if (failure.test !== undefined && !test.name.includes(failure.test)) return false;
@@ -399,7 +401,7 @@ export function verdictOf(expectation: Expect, observed: Observed): string[] {
   if (observed.timedOut || observed.exit === null) {
     return ["The run timed out or was killed by a signal, which never counts as a holding result."];
   }
-  if (observed.infrastructureFailure) {
+  if (observed.infrastructureFailure || observed.tests.some((test) => test.collectionError)) {
     return [
       "The run failed in its infrastructure or collection, which never counts as a holding result.",
     ];
@@ -434,8 +436,22 @@ function parseSuiteAssertions(suite: unknown, rootDirectory: string): ObservedTe
   if (typeof suite !== "object" || suite === null) return [];
   const rawName: unknown = Reflect.get(suite, "name");
   const assertions: unknown = Reflect.get(suite, "assertionResults");
-  if (typeof rawName !== "string" || !Array.isArray(assertions)) return [];
+  if (typeof rawName !== "string") return [];
   const file = relative(rootDirectory, rawName).replaceAll("\\", "/");
+  if (!Array.isArray(assertions)) return [];
+  if (assertions.length === 0 && Reflect.get(suite, "status") === "failed") {
+    const message: unknown = Reflect.get(suite, "message");
+    return [
+      {
+        file,
+        name: "the file's collection",
+        state: "failed",
+        messages: typeof message === "string" ? [message] : [],
+        ms: 0,
+        collectionError: true,
+      },
+    ];
+  }
   return assertions.flatMap((assertion) => {
     const observed = assertionToObserved(file, assertion);
     return observed === undefined ? [] : [observed];

@@ -1,8 +1,10 @@
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, linkSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import fc from "fast-check";
 import { expect, test } from "vite-plus/test";
+import { repositoryRoot } from "#/scripts/repository-root.ts";
 import {
   replaceFileAtomically,
   repositoryTree,
@@ -213,6 +215,44 @@ test(
         ms: 42,
       },
     ]);
+    const mixed = JSON.stringify({
+      testResults: [
+        {
+          name: "/repo/packages/core/tests/a.test.ts",
+          assertionResults: [
+            {
+              fullName: "checks a",
+              status: "failed",
+              failureMessages: ["Counterexample: [1]"],
+              duration: 42,
+            },
+          ],
+        },
+        {
+          name: "/repo/packages/core/tests/b.test.ts",
+          status: "failed",
+          message: "Cannot read properties of undefined",
+          assertionResults: [],
+        },
+      ],
+    });
+    const collection = parseVitestJsonReport(mixed, "/repo").find(
+      (test) => test.file === "packages/core/tests/b.test.ts",
+    );
+    expect(collection).toMatchObject({ collectionError: true, state: "failed" });
+    expect(
+      verdictOf(
+        { fail: [{ file: "packages/core/tests/a.test.ts" }], othersPass: true },
+        { exit: 1, output: "", tests: parseVitestJsonReport(mixed, "/repo") },
+      ),
+    ).toEqual([expect.stringContaining("infrastructure or collection")]);
+    expect(
+      verdictOf(
+        { fail: [{ file: "packages/core/tests/b.test.ts" }] },
+        { exit: 1, output: "", tests: parseVitestJsonReport(mixed, "/repo") },
+      ),
+    ).toEqual([expect.stringContaining("infrastructure or collection")]);
+
     expect(parseVitestJsonReport("{truncated", "/repo")).toEqual([]);
   },
 );
@@ -339,6 +379,21 @@ test(
       }),
       { numRuns: 300 },
     );
+  },
+);
+
+test(
+  "an affected run with no typed skill succeeds without running checks",
+  { tags: ["rule:skill-checks-data-runner"] },
+  () => {
+    const result = spawnSync(
+      process.execPath,
+      ["scripts/run-skill-checks.ts", "--affected", "HEAD"],
+      { cwd: repositoryRoot, encoding: "utf8" },
+    );
+
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("No affected skills with checks.ts.");
   },
 );
 

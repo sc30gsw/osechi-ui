@@ -65,6 +65,50 @@ test("receiptProblems refuses a missing, stale or unneeded receipt and accepts t
 });
 
 test(
+  "the text check asks for no receipt from a deleted skill",
+  { tags: ["rule:pull-request-text-one-minute"] },
+  async () => {
+    await inTemporaryTree({ workspaceFile: "catalog: {}\n" }, (root) => {
+      const git = (...args: string[]) => gitInScratchRepository(root, args).trim();
+      const skill = "verify-old";
+      const write = (file: string, text: string, message: string) => {
+        mkdirSync(dirname(join(root, file)), { recursive: true });
+        writeFileSync(join(root, file), text);
+        git("add", "--all");
+        git("commit", "--quiet", `--message=${message}`);
+      };
+      const check = (body: string) => {
+        writeFileSync(join(root, ".git/pull-request.md"), `test: delete a skill\n\n${body}`);
+        return spawnSync(
+          process.execPath,
+          [textCheck, "--file", join(root, ".git/pull-request.md"), "--base", "main"],
+          {
+            cwd: root,
+            encoding: "utf8",
+            env: { ...process.env, SOLIX_PRIVATE_TERMS: "" },
+          },
+        ).stderr;
+      };
+      git("init", "--quiet", "--initial-branch=main");
+      write(
+        `.agents/skills/${skill}/SKILL.md`,
+        `# Verify old\n\n| Covered code | What the checks assume about it |\n| --- | --- |\n| \`src\` | fixture |\n`,
+        "add skill",
+      );
+      write(`.agents/skills/${skill}/checks.ts`, "export default {};\n", "add checks");
+      write("src/index.ts", "export const x = 1;\n", "add code");
+      git("update-ref", "refs/remotes/origin/main", "main");
+      git("switch", "--quiet", "--create", "topic");
+      git("rm", "--quiet", "-r", `.agents/skills/${skill}`);
+      git("commit", "--quiet", "--message=delete the skill");
+      const reviewed = git("rev-parse", "--short=8", "HEAD");
+      const body = `## Scope\n\nText.\n\n## Verification\n\n${reviewLines["comment-sicko"]}${reviewed}.\n${reviewLines.Thermos}${reviewed}.\n\n${footer}\n`;
+      expect(check(body)).toBe("");
+    });
+  },
+);
+
+test(
   "coveredDigest is insensitive to order, sensitive to covered object ids, and blind outside the covered set",
   { tags: ["rule:skill-checks-data-runner"] },
   async (context) => {

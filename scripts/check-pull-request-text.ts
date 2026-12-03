@@ -86,8 +86,7 @@ function coverageOfSkills(base: string, head: string): SkillCoverage[] {
   const baseTree = readTree(base);
   const headTree = readTree(head);
   try {
-    const skills = [...new Set([...checkSkillsAt(base), ...checkSkillsAt(head)])].sort();
-    return skills.map((skill) => ({
+    return checkSkillsAt(head).map((skill) => ({
       skill,
       base: digestOfSkill(base, baseTree, skill),
       head: digestOfSkill(head, headTree, skill),

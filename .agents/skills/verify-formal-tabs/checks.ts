@@ -17,6 +17,7 @@ export default skillChecks({
     { tool: "tla-ts", model: "formal/tabs/controlled-tabs.model.ts" },
     { tool: "vitest", files: kernelFiles },
     { tool: "vitest", files: protocolFiles, seed: -742600836 },
+    { tool: "e2e", files: ["apps/playground/tests/tabs.e2e.ts"] },
   ],
   breaks: [
     {

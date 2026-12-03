@@ -18,7 +18,8 @@ A ported test leaves the old runner in the same change. The repository allows no
 | apps/configurator/tests/print-element.test.ts | all | stays | - | - | Vitest runs it without driving Playwright itself, so it stays outside the migration |
 | apps/configurator/tests/scenes.test.ts | all | stays | - | - | Vitest runs it without driving Playwright itself, so it stays outside the migration |
 | apps/playground/tests/behaviour-seam.test.ts | all | todo | - | - | Opens a page with scripts off in some cases, which `web()` cannot; those cases stay |
-| apps/playground/tests/box.test.ts | all | todo | - | - | Opens a page with scripts off in some cases, which `web()` cannot; those cases stay |
+| apps/playground/tests/box.test.ts | "one pixel below the md breakpoint with scripts on, ranks component default < style prop < consumer class < consumer style, lets a longhand beat its shorthand, inherits nothing, and switches at md"; "at the md breakpoint with scripts on, ranks component default < style prop < consumer class < consumer style, lets a longhand beat its shorthand, inherits nothing, and switches at md" | ported | apps/playground/tests/box.e2e.ts | 2 | The scripts-on cascade cases port. Defect check: the Box root props removed, both suites fail |
+| apps/playground/tests/box.test.ts | "with scripts off, ranks component default < style prop < consumer class < consumer style, lets a longhand beat its shorthand, inherits nothing, and switches at md" | stays | - | - | `web()` has no `javaScriptEnabled` |
 | apps/playground/tests/button.test.ts | all | todo | - | - | Opens a page with scripts off in some cases, which `web()` cannot; those cases stay |
 | apps/playground/tests/color-scheme.test.ts | all | todo | - | - | Opens a page with scripts off in some cases, which `web()` cannot; those cases stay |
 | apps/playground/tests/console-check.test.ts | all | stays | - | - | It tests the console check of the Vitest runner, which the `hydrated` fixture takes over in e2e, so it goes when the last playground test leaves Vitest |
@@ -30,7 +31,7 @@ A ported test leaves the old runner in the same change. The repository allows no
 | apps/playground/tests/disclosure.test.ts | "a disclosure opens with scripts turned off"; "scripts off: a part's styles beat the library and the consumer's class, closed and open" | stays | - | - | `web()` has no `javaScriptEnabled` |
 | apps/playground/tests/font-family.test.ts | all | todo | - | - | Opens a page with scripts off in some cases, which `web()` cannot; those cases stay |
 | apps/playground/tests/keyboard-table.test.ts | all | stays | - | - | Vitest runs it without driving Playwright itself, so it stays outside the migration |
-| apps/playground/tests/layer-order.test.ts | all | todo | - | - | - |
+| apps/playground/tests/layer-order.test.ts | all | stays | - | - | It server-renders the built components in the test process; e2e compiles their preserved JSX as React because Solid has no automatic jsx runtime |
 | apps/playground/tests/layout.test.ts | all | todo | - | - | Opens a page with scripts off in some cases, which `web()` cannot; those cases stay |
 | apps/playground/tests/modal-protocol.test.ts | all | todo | - | - | Generated sequences with fast-check, which have no e2e counterpart yet |
 | apps/playground/tests/modal.test.ts | all | todo | - | - | Opens a page with scripts off in some cases, which `web()` cannot; those cases stay |
@@ -55,7 +56,7 @@ A ported test leaves the old runner in the same change. The repository allows no
 | apps/storybook/tests/storybook-interface.test.ts | all | todo | - | - | Serves another app, so it needs an e2e config of its own |
 | apps/stylex-consumer/tests/stylex-consumer.test.ts | all | todo | - | - | Serves another app, so it needs an e2e config of its own |
 
-40 rows: 3 ported, 19 stays, 18 todo.
+41 rows: 4 ported, 21 stays, 16 todo.
 
 ## Shared helpers
 
@@ -82,4 +83,4 @@ A ported test leaves the old runner in the same change. The repository allows no
 
 ## Next
 
-apps/playground/tests/layer-order.test.ts, whose browser-driven rows use the ported helpers.
+apps/playground/tests/button.test.ts, whose browser-driven rows use the ported helpers.

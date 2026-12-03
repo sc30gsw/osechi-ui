@@ -26,7 +26,7 @@ Preconditions:
 
 - The Doctor in `../SKILL.md` passes.
 
-- **Style props.** Open the page at each width with scripts on and off. `apps/playground/tests/box.test.ts` drives "with scripts %s, ranks component default < style prop < consumer class < consumer style, lets a longhand beat its shorthand, inherits nothing, and switches at md".
+- **Style props.** Open the page at each width with scripts on and off. `apps/playground/tests/box.e2e.ts` drives the scripts-on cascade cases, and `apps/playground/tests/box.test.ts` keeps the scripts-off case.
 - **Each layout component.** `apps/playground/tests/layout.test.ts` drives one check per component at each width with scripts on and off, from "a Space keeps the height and width it is given as its minimum" through "a Grid gives each column the share of its row that span names".
 - **Streamed column.** Open the page with scripts off, where the fallback stays, and with scripts on, once the column has arrived. `apps/playground/tests/layout.test.ts` drives "the Grid section is as tall while its last streamed column is still on its way, as the page shows it with scripts off, as once the column has arrived, so nothing below it moves".
 - **Breakpoints.** `apps/playground/tests/layout.test.ts` drives "past the lg breakpoint, a Space's mih or miw from md still holds over its h or w" and "a page widened from one pixel below md to md passes the Box's checks and every layout check at md".

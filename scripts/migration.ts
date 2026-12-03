@@ -24,7 +24,25 @@ const rows: readonly MigrationRow[] = [
     status: "todo",
     note: scriptsOff,
   },
-  { source: "apps/playground/tests/box.test.ts", status: "todo", note: scriptsOff },
+  {
+    source: "apps/playground/tests/box.test.ts",
+    tests: [
+      "one pixel below the md breakpoint with scripts on, ranks component default < style prop < consumer class < consumer style, lets a longhand beat its shorthand, inherits nothing, and switches at md",
+      "at the md breakpoint with scripts on, ranks component default < style prop < consumer class < consumer style, lets a longhand beat its shorthand, inherits nothing, and switches at md",
+    ],
+    status: "ported",
+    e2e: "apps/playground/tests/box.e2e.ts",
+    e2eTestsPerTarget: 2,
+    note: "The scripts-on cascade cases port. Defect check: the Box root props removed, both suites fail",
+  },
+  {
+    source: "apps/playground/tests/box.test.ts",
+    tests: [
+      "with scripts off, ranks component default < style prop < consumer class < consumer style, lets a longhand beat its shorthand, inherits nothing, and switches at md",
+    ],
+    status: "stays",
+    note: "`web()` has no `javaScriptEnabled`",
+  },
   { source: "apps/playground/tests/button.test.ts", status: "todo", note: scriptsOff },
   { source: "apps/playground/tests/color-scheme.test.ts", status: "todo", note: scriptsOff },
   {
@@ -81,7 +99,11 @@ const rows: readonly MigrationRow[] = [
     status: "stays",
     note: "`web()` has no `javaScriptEnabled`",
   },
-  { source: "apps/playground/tests/layer-order.test.ts", status: "todo", note: "" },
+  {
+    source: "apps/playground/tests/layer-order.test.ts",
+    status: "stays",
+    note: "It server-renders the built components in the test process; e2e compiles their preserved JSX as React because Solid has no automatic jsx runtime",
+  },
   { source: "apps/playground/tests/font-family.test.ts", status: "todo", note: scriptsOff },
   { source: "apps/playground/tests/layout.test.ts", status: "todo", note: scriptsOff },
   {
@@ -266,7 +288,7 @@ const gaps = [
   "",
   "## Next",
   "",
-  "apps/playground/tests/layer-order.test.ts, whose browser-driven rows use the ported helpers.",
+  "apps/playground/tests/button.test.ts, whose browser-driven rows use the ported helpers.",
 ];
 
 function cell(text: string): string {

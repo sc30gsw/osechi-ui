@@ -271,13 +271,22 @@ function receiptProblems(markdown: Markdown, changes: PullRequestChanges | undef
         ]
       : [],
   );
-  const receipts = new Map(
-    entries.flatMap((entry) =>
-      "skill" in entry && entry.skill !== undefined && entry.digest !== undefined
-        ? [[entry.skill, entry.digest] as const]
-        : [],
-    ),
+  const valid = entries.flatMap((entry) =>
+    "skill" in entry && entry.skill !== undefined && entry.digest !== undefined
+      ? [{ skill: entry.skill, digest: entry.digest }]
+      : [],
   );
+  const repeated = [
+    ...new Set(
+      valid
+        .map(({ skill }) => skill)
+        .filter((skill, index, skills) => skills.indexOf(skill) !== index),
+    ),
+  ].map(
+    (skill) =>
+      `${skill} has more than one skill-check receipt. Keep only the receipt that run-skill-checks prints for the head.`,
+  );
+  const receipts = new Map(valid.map(({ skill, digest }) => [skill, digest] as const));
   const missing = owed
     .filter(({ skill }) => !receipts.has(skill))
     .map(
@@ -298,7 +307,7 @@ function receiptProblems(markdown: Markdown, changes: PullRequestChanges | undef
       (skill) =>
         `${skill} has a skill-check receipt, but its covered tree did not change. Drop it, so the body states nothing stale.`,
     );
-  return [...malformed, ...missing, ...wrong, ...unneeded];
+  return [...malformed, ...repeated, ...missing, ...wrong, ...unneeded];
 }
 
 function trailerProblems(changes: PullRequestChanges | undefined): string[] {

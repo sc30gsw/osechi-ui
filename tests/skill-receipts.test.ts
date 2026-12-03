@@ -30,7 +30,7 @@ function problems(coverage: PullRequestChanges["coverage"], receipt = "") {
   ).filter((problem) => problem.includes("receipt") || problem.includes("covered tree"));
 }
 
-test("receiptProblems refuses a missing, stale or unneeded receipt and accepts the head digest", () => {
+test("receiptProblems refuses missing, duplicate, stale or unneeded receipts and accepts the head digest", () => {
   const coverage = [
     { skill: "verify-primitives", base: digest("111111111111"), head: digest("aaaaaaaaaaaa") },
     { skill: "verify-story-contract", base: digest("222222222222"), head: digest("bbbbbbbbbbbb") },
@@ -69,6 +69,15 @@ test("receiptProblems refuses a missing, stale or unneeded receipt and accepts t
 ${receiptLine}verify-story-contract bbbbbbbbbbbb`,
     ),
   ).toEqual([]);
+  expect(
+    problems(
+      coverage,
+      `${receiptLine}verify-primitives 111111111111
+${receiptLine}verify-primitives aaaaaaaaaaaa, verify-story-contract bbbbbbbbbbbb`,
+    ),
+  ).toEqual([
+    "verify-primitives has more than one skill-check receipt. Keep only the receipt that run-skill-checks prints for the head.",
+  ]);
 });
 
 test(

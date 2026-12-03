@@ -215,8 +215,14 @@ const rows: readonly MigrationRow[] = [
   },
   {
     source: "apps/playground/tests/modal-protocol.test.ts",
-    status: "todo",
-    note: "Generated sequences with fast-check, which have no e2e counterpart yet",
+    tests: [
+      "for fixed sequences that take every action, and for every generated sequence of user actions, the modal agrees with a model of open and closed",
+      "the fallback alone closes on a press outside, and not on a press inside or a drag that ends outside",
+    ],
+    status: "ported",
+    e2e: "apps/playground/tests/modal-protocol.e2e.ts",
+    e2eTestsPerTarget: 2,
+    note: "Generated sequences with fast-check port. Defect check: the dialog closedby behaviour removed, both suites fail",
   },
   {
     source: "apps/playground/tests/modal.test.ts",
@@ -495,7 +501,7 @@ const gaps = [
   "- When a test fails, e2e's capture of the failed screen adds a stylesheet that the playground's policy refuses, so the trace's App log shows `Refused to apply a stylesheet` at the failing step. It is e2e's, not the app's.",
   "- e2e sends anonymous telemetry unless `E2E_TELEMETRY_DISABLED=1` is set, which the root `e2e` script does: run it as `vp run e2e <command>`.",
   "- color-scheme's storage-event test opens a second page in the same context. `browser.newTab()` covers that; it has not been tried yet.",
-  "- Generated sequences with fast-check (tabs-protocol, modal-protocol) have no e2e counterpart and have not been tried.",
+  "- Generated sequences with fast-check port to e2e; tabs-protocol has not been migrated yet.",
   "",
   "## Next",
   "",

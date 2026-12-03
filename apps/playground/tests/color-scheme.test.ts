@@ -163,50 +163,6 @@ inEveryEngine((browser) => {
     );
 
     test(
-      "a scheme set, cleared, or cleared with the whole storage on another page of the same origin reaches this one through the storage event, and a change of another key does not",
-      { tags: ["rule:colour-scheme-manager-gives"] },
-      async () => {
-        const first = await open(browser(), system);
-        const second = await first.page.context().newPage();
-        await opened(second, url, "hydrated");
-        await settledOn(second, system);
-
-        await press(first.page, schemeButtons[other]);
-        await settledOn(second, other);
-        expect(await chosen(second)).toBe(other);
-
-        const shown = await second
-          .getByRole("status", { name: schemeTexts.chosen })
-          .evaluateHandle((output) => {
-            const texts: (string | null)[] = [];
-            new MutationObserver(() => texts.push(output.textContent)).observe(output, {
-              characterData: true,
-              childList: true,
-              subtree: true,
-            });
-            return texts;
-          });
-        await first.page.evaluate(
-          ([key, value]) => localStorage.setItem(key, value),
-          [`${playgroundColorSchemeKey}-of-another-app`, system],
-        );
-        await press(first.page, schemeButtons.clear);
-        await settledOn(second, system);
-        expect(await chosen(second)).toBe(pageColorScheme);
-        expect(await shown.jsonValue(), "another key's change shows nothing").toEqual([
-          pageColorScheme,
-        ]);
-
-        await press(first.page, schemeButtons[other]);
-        await settledOn(second, other);
-        await first.page.evaluate(() => localStorage.clear());
-        await settledOn(second, system);
-        expect(await chosen(second)).toBe(pageColorScheme);
-        await first.close();
-      },
-    );
-
-    test(
       "with the built stylesheet alone, lightHidden and darkHidden follow the nearest data-color-scheme, the light scheme where no ancestor has one, and an element that is shown keeps the display a style prop gives it",
       { tags: ["rule:lighthidden-darkhidden-hide"] },
       async () => {

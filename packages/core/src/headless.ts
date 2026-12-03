@@ -13,7 +13,15 @@ import { rootPart } from "#/src/parts.ts";
 import { PageNonceContext } from "#/src/run-time-style.ts";
 import { withConsumerStyle } from "#/src/style-props.ts";
 
-export { createAgent } from "@ui-sdk/core/agent";
+import type { createAgent as createSdkAgent } from "@ui-sdk/core/agent";
+
+export async function createAgent(
+  options?: Parameters<typeof createSdkAgent>[0],
+): Promise<ReturnType<typeof createSdkAgent>> {
+  const { createAgent: create } = await import("@ui-sdk/core/agent");
+  return create(options);
+}
+
 export { tabs } from "@ui-sdk/core/tabs";
 
 export type AnyProps = Readonly<Record<string, unknown>>;

@@ -32,16 +32,16 @@ function tabsProbe(onChange: (value: string | null) => void, controlled?: () => 
   return createComponent(library.Tabs, props);
 }
 
-function mount(agentBeforeRender: boolean) {
+async function mount(agentBeforeRender: boolean) {
   const host = document.createElement("div");
   document.body.append(host);
   const changes: (string | null)[] = [];
-  const agent = agentBeforeRender ? createAgent() : undefined;
+  const agent = agentBeforeRender ? await createAgent() : undefined;
   const dispose = render(() => tabsProbe((value) => changes.push(value)), host);
   return {
     host,
     changes,
-    agent: agent ?? createAgent(),
+    agent: agent ?? (await createAgent()),
     close: () => {
       dispose();
       host.remove();
@@ -51,7 +51,7 @@ function mount(agentBeforeRender: boolean) {
 
 for (const agentBeforeRender of [true, false]) {
   test(`an agent ${agentBeforeRender ? "created before" : "created after"} render sees and operates Solix Tabs`, async () => {
-    const probe = mount(agentBeforeRender);
+    const probe = await mount(agentBeforeRender);
     try {
       const component = probe.agent.snapshot().find((entry) => entry.component === "tabs");
       expect(component).toMatchObject({ value: "one", actions: ["setValue"] });
@@ -84,7 +84,7 @@ for (const agentBeforeRender of [true, false]) {
 test("an agent operates a controlled Solix Tabs through its onChange contract", async () => {
   const host = document.createElement("div");
   document.body.append(host);
-  const agent = createAgent();
+  const agent = await createAgent();
   const changes: (string | null)[] = [];
   const [value, setValue] = createSignal<string | null>("one");
   const dispose = render(
@@ -111,11 +111,11 @@ test("an agent operates a controlled Solix Tabs through its onChange contract", 
   }
 });
 
-test("data-agent-hidden keeps Solix Tabs out of the agent snapshot", () => {
+test("data-agent-hidden keeps Solix Tabs out of the agent snapshot", async () => {
   const host = document.createElement("div");
   host.setAttribute("data-agent-hidden", "");
   document.body.append(host);
-  const agent = createAgent();
+  const agent = await createAgent();
   const dispose = render(() => tabsProbe(() => undefined), host);
   try {
     expect(
@@ -131,7 +131,7 @@ test("data-agent-confirm refuses an unapproved agent step before it changes Soli
   const host = document.createElement("div");
   host.setAttribute("data-agent-confirm", "change the tab");
   document.body.append(host);
-  const agent = createAgent();
+  const agent = await createAgent();
   const changes: (string | null)[] = [];
   const dispose = render(() => tabsProbe((value) => changes.push(value)), host);
   try {
@@ -143,6 +143,9 @@ test("data-agent-confirm refuses an unapproved agent step before it changes Soli
     });
 
     expect(result.ok).toBe(false);
+    expect(result.error?.message).toBe(
+      'Needs a person: "change the tab". Ask them to make this change themselves.',
+    );
     expect(changes).toEqual([]);
     expect(host.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe("One");
   } finally {

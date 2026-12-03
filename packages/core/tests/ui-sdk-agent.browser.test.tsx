@@ -163,7 +163,7 @@ test("an allow callback can approve a confirmed agent step with its evidence", a
   const agent = await createAgent({
     allow: (step) => {
       steps.push(step);
-      return true;
+      return step.confirm === "change the tab";
     },
   });
   const changes: (string | null)[] = [];

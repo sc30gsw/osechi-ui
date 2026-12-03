@@ -5,9 +5,7 @@ import { computed, type Expected } from "#/tests/support/playground.ts";
 
 const pixelsPerMediaQueryEm = 16;
 
-export const mdBreakpointInPixels = Number.parseFloat(breakpointWidths.md) * pixelsPerMediaQueryEm;
-
-export const lgBreakpointInPixels = Number.parseFloat(breakpointWidths.lg) * pixelsPerMediaQueryEm;
+const mdBreakpointInPixels = Number.parseFloat(breakpointWidths.md) * pixelsPerMediaQueryEm;
 
 export const viewportHeight = 800;
 

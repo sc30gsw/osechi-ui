@@ -32,7 +32,7 @@ It does if it edits any of these:
 | `vite.config.ts` | It sets the test include globs, the global setup and the node project's setup files. |
 | `playwright`, `solid-js`, `@solidjs/signals`, `@solidjs/web`, `@solidjs/compiler`, `@solidjs/vite-plugin` and `fast-check` in the catalog in `pnpm-workspace.yaml` | At the versions the catalog pins. |
 
-Last confirmed against commit `10ff695`. Run `git diff 10ff695 -- packages/core apps/playground tests/support scripts/browser-engines.mjs vite.config.ts pnpm-workspace.yaml`. If it shows changes to the covered code, read them against the table before you trust a pass. Move the commit forward only after you have confirmed that the table and the check still describe the code at the new commit.
+Last confirmed against commit `a219aa43`. Run `git diff a219aa43 -- packages/core apps/playground tests/support scripts/browser-engines.mjs vite.config.ts pnpm-workspace.yaml`. If it shows changes to the covered code, read them against the table before you trust a pass. Move the commit forward only after you have confirmed that the table and the check still describe the code at the new commit.
 
 ## Run it
 
@@ -49,7 +49,7 @@ No model checker runs on a Solid component, so this is not a proof. The test use
 ## What a pass covers
 
 - Three fixed sequences per engine per run, the same each run, so every action runs in every run: open and press outside, open and press Escape, and open, press inside, Tab, Shift+Tab, type `ab`, press Close and open again.
-- Then 15 generated sequences per engine per run, a different set each run. Each sequence starts from a fresh page load.
+- Then 15 generated sequences per engine per run, drawn from the fixed seed in `checks.ts`. Each sequence starts from a fresh page load.
 - Seven actions: press Open modal, Escape, press outside, press inside, Close button, Tab and Shift+Tab, typing up to six letters in the Name field.
 - The fallback alone: with `closedBy` removed from the prototype and the attribute removed from the element, a press outside closes it, a press inside does not, and a drag that starts inside and ends outside does not.
 

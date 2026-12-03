@@ -119,6 +119,69 @@ test("uncompactRowsOf flags padded, tight, or tabbed cell borders", () => {
   ]);
 });
 
+test("rulesOf treats escaped pipes as cell content, and compaction ignores them", () => {
+  const escaped = validTable.replace("A rule.", "Use string\\|number.");
+  const { rules, problems } = rulesOf(escaped);
+
+  expect(problems).toEqual([]);
+  expect(rules[0]?.rule).toBe("Use string\\|number.");
+  expect(uncompactRowsOf(escaped, "AGENTS.md")).toEqual([]);
+});
+
+test("rulesOf reports rule rows left outside an interrupted table", () => {
+  const interrupted = [
+    "| Id | Rule | Level | Enforced by |",
+    "| --- | --- | --- | --- |",
+    "| one-rule | A rule. | test | `tests/a.test.ts`. |",
+    "",
+    "| two-rule | Another rule. | prose | Prose, because it happens outside the repository. |",
+  ].join("\n");
+
+  const { rules, problems } = rulesOf(interrupted);
+  expect(rules.map((entry) => entry.id)).toEqual(["one-rule"]);
+  expect(problems).toEqual(["AGENTS.md:5: rule row is outside the contiguous rules table."]);
+});
+
+test("rulesOf reports malformed rule rows left outside an interrupted table", () => {
+  const interrupted = [
+    "| Id | Rule | Level | Enforced by |",
+    "| --- | --- | --- | --- |",
+    "| one-rule | A rule. | test | `tests/a.test.ts`. |",
+    "",
+    "| Bad_Id | Invalid id. | test | `tests/c.test.ts`. |",
+    "| bad-level | Bad level. | magic | `tests/d.test.ts`. |",
+  ].join("\n");
+
+  const { rules, problems } = rulesOf(interrupted);
+  expect(rules.map((entry) => entry.id)).toEqual(["one-rule"]);
+  expect(problems).toEqual([
+    "AGENTS.md:5: rule row is outside the contiguous rules table.",
+    expect.stringContaining('AGENTS.md:5: invalid rule id "Bad_Id"'),
+    "AGENTS.md:6: rule row is outside the contiguous rules table.",
+    expect.stringContaining('AGENTS.md:6 (`bad-level`): invalid level "magic"'),
+  ]);
+});
+
+test("rulesOf reports arity-malformed rule rows left outside an interrupted table", () => {
+  const interrupted = [
+    "| Id | Rule | Level | Enforced by |",
+    "| --- | --- | --- | --- |",
+    "| one-rule | A rule. | test | `tests/a.test.ts`. |",
+    "",
+    "| missing-cell | Only three cells. | test |",
+    "| extra-pipe | Has | extra pipe. | test | `tests/e.test.ts`. |",
+  ].join("\n");
+
+  const { rules, problems } = rulesOf(interrupted);
+  expect(rules.map((entry) => entry.id)).toEqual(["one-rule"]);
+  expect(problems).toEqual([
+    "AGENTS.md:5: rule row is outside the contiguous rules table.",
+    expect.stringContaining("AGENTS.md:5: expected 4 cells"),
+    "AGENTS.md:6: rule row is outside the contiguous rules table.",
+    expect.stringContaining("AGENTS.md:6: expected 4 cells"),
+  ]);
+});
+
 test("holdingProblems enforces refusal 2: per-file tag coverage (the 16cb85e chart-row proof) and exported stories", () => {
   const chartRow = rule("formal-no-copy", "test", "`tests/chart-model.test.ts`.", 42);
   const onlyElsewhere = worldOf({

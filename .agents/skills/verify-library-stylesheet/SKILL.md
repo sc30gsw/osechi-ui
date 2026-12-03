@@ -43,7 +43,7 @@ It does if it edits any of these:
 | `vite.config.ts` | It sets the test include globs, the global setup and the node project's setup files. |
 | `@stylexjs/babel-plugin`, `@stylexjs/stylex`, `@ui-sdk/core`, `@babel/core`, `@babel/plugin-syntax-jsx`, `@babel/preset-typescript`, `postcss` and `postcss-selector-parser` in the catalog in `pnpm-workspace.yaml` | Each at the version the catalog pins. The module and function that `sdkHiddenRuleSource` names hold for that version of the SDK. `@babel/core` runs the build pipeline with `@babel/preset-typescript`, and with `@babel/plugin-syntax-jsx` for a `.tsx` file, `postcss` parses the SDK's rule in the build and the stylesheet in the tests, and `postcss-selector-parser` parses each selector for `page-rules.ts`, which reads its type guards, `isTag`, `isClassName`, `isAttribute`, `isCombinator` and `isPseudoClass`. |
 
-Last confirmed against commit `10ff695`. Run `git diff 10ff695 -- packages/core scripts/dist-specifiers.ts scripts/subpath.ts apps/playground/tests tests/support scripts/syntax.ts scripts/syntax scripts/browser-engines.mjs vite.config.ts pnpm-workspace.yaml`. If it shows changes to the covered code, read them against the table before you trust a pass. Move the commit forward only after you have confirmed that the table and the checks still describe the code at the new commit.
+Last confirmed against commit `a219aa43`. Run `git diff a219aa43 -- packages/core scripts/dist-specifiers.ts scripts/subpath.ts apps/playground/tests tests/support scripts/syntax.ts scripts/syntax scripts/browser-engines.mjs vite.config.ts pnpm-workspace.yaml`. If it shows changes to the covered code, read them against the table before you trust a pass. Move the commit forward only after you have confirmed that the table and the checks still describe the code at the new commit.
 
 ## Run it
 
@@ -59,7 +59,7 @@ No verifier runs on a JavaScript build script, so this is not a proof. `styleshe
 
 ## What a pass covers
 
-- `generatedRuns` generated definitions per run, as `stylesheet-properties.test.ts` sets it, a different set each run.
+- `generatedRuns` generated definitions per run, as `stylesheet-properties.test.ts` sets it, drawn from the fixed seed in `checks.ts`.
 - Style namespaces whose properties come from `valuesByProperty` in that file, its CSS properties and the two private custom properties, and sometimes a `::backdrop` block of properties with plain values, each as many as the generator there draws.
 - Values that are plain, or conditional on pseudo-classes (including `:user-invalid` and `:disabled`), `data-*` attribute selectors, the `open` attribute, `@media`, `@supports`, and `stylex.when.ancestor`, `siblingBefore` and `descendant`, nested as deep as the generator allows.
 - For each of those definitions, that the stylesheet starts with the order statement and then the SDK's rule, that no declaration in `solix` is `!important`, and that the layers nested in `solix` are exactly `libraryLayers`, in order `components`, which holds whatever layers StyleX emits, `style-props`, `color-scheme`, `container-queries` and `hidden`, that every `@property` registration carries the library prefix, and that no selector's subject names an element type and none that requires no class declares more than custom properties and `color-scheme`, but the page font on `:root`. `@property` is a global rule, not a class, so the tests that walk classes leave it alone, and the test that says what the `style-props` layer holds allows it next to the classes and the media blocks.

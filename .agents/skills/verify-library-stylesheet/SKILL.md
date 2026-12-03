@@ -48,7 +48,7 @@ Last confirmed against commit `10ff695`. Run `git diff 10ff695 -- packages/core 
 ## Run it
 
 ```bash
-vp test packages/core/tests/stylesheet-properties.test.ts packages/core/tests/build-output.test.ts packages/core/tests/style-prop-output.test.ts packages/core/tests/page-rules.test.ts apps/playground/tests/behaviour-seam.test.ts apps/playground/tests/font-family.test.ts
+node scripts/run-skill-checks.ts verify-library-stylesheet --run
 ```
 
 It takes about ten seconds with one engine installed. The first file is the generated check. The second checks the stylesheet that the real library sources build to, including that the SDK's rule comes from the SDK's package, that the build refuses a malformed one, that every `!important` declaration sits in `ui-sdk`, that no rule styles a page's own `<html>` or `<body>`, the nested-layer order, the order of the breakpoint rules against the owner's breakpoints, `ownerBreakpoints` in that file, the order of shorthand rules before longhand rules, the `@property` registrations, the aliases, and that the built table imports nothing. The third holds the written rules the page rule must flag and must pass. The fourth opens the built playground in each installed engine and reads what the hidden rule, the rules the SDK adds and the layer order do there, and the fifth reads the font family the page's text and the library's controls compute there.
@@ -99,4 +99,4 @@ No verifier runs on a JavaScript build script, so this is not a proof. `styleshe
 - Upgrading StyleX: change the version in the catalog in `pnpm-workspace.yaml`, then run the check.
 - Upgrading the SDK: if the build fails in `behaviourSdkHiddenRule`, find where the new version writes its hidden rule, point `sdkHiddenRuleSource` at it, and run the check; `behaviour-seam.test.ts` fails if the rule the SDK writes at run time differs from the one the build read.
 - Using a StyleX feature listed under "does not cover": add it to the generator first.
-- Mutation check after editing covered code: copy `packages/core/src/layers.ts`, reverse `outerLayers` in `outerLayerOrder`, so the stylesheet orders `solix` before `ui-sdk`, and run `SOLIX_PROPERTY_SEED=1953358219 vp test packages/core/tests/stylesheet-properties.test.ts packages/core/tests/build-output.test.ts packages/core/tests/style-prop-output.test.ts packages/core/tests/page-rules.test.ts apps/playground/tests/behaviour-seam.test.ts`. The built stylesheet's first-statement check and the generated check must fail, and so must the playground's seam check in each installed engine. Restore the file and confirm with `cmp`.
+- Mutation check after editing covered code: run `node scripts/run-skill-checks.ts verify-library-stylesheet --breaks`. Each break and why it must fail is in `checks.ts` beside this file.

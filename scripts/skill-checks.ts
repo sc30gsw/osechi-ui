@@ -38,6 +38,7 @@ type E2eRun = {
   readonly files: readonly string[];
   readonly target?: string;
   readonly grep?: string;
+  readonly seed?: number;
   readonly timeoutMs?: number;
 };
 

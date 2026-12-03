@@ -286,11 +286,6 @@ const rows: readonly MigrationRow[] = [
     note: notPlaywright,
   },
   {
-    source: "apps/playground/tests/tabs-protocol.test.ts",
-    status: "todo",
-    note: "Generated sequences with fast-check, which have no e2e counterpart yet",
-  },
-  {
     source: "apps/playground/tests/targets.test.ts",
     status: "stays",
     note: "It checks the element numbering that styleOf reads through against Playwright's own locators, so it needs Playwright itself",
@@ -490,7 +485,7 @@ const gaps = [
   "- When a test fails, e2e's capture of the failed screen adds a stylesheet that the playground's policy refuses, so the trace's App log shows `Refused to apply a stylesheet` at the failing step. It is e2e's, not the app's.",
   "- e2e sends anonymous telemetry unless `E2E_TELEMETRY_DISABLED=1` is set, which the root `e2e` script does: run it as `vp run e2e <command>`.",
   "- color-scheme's storage-event test opens a second page in the same context. `browser.newTab()` covers that; it has not been tried yet.",
-  "- Generated sequences with fast-check port to e2e; tabs-protocol has not been migrated yet.",
+  "- Generated sequences with fast-check port to e2e. `expect.poll` needs Vitest's defaults, timeout 1000 ms and a 50 ms interval, passed explicitly because e2e defaults differ.",
   "",
   "## Next",
   "",

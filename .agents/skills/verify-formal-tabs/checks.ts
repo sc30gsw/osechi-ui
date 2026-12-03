@@ -6,8 +6,9 @@ const kernelFiles = [
   "apps/playground/tests/keyboard-table.test.ts",
   "tests/formal-kernels.test.ts",
 ];
-const protocolFiles = ["apps/playground/tests/tabs-protocol.test.ts", "apps/playground/tests/tabs.test.ts"];
-const replayFiles = ["apps/playground/tests/tabs-protocol.test.ts", "apps/playground/tests/tabs.model.test.ts"];
+const protocolFiles = ["apps/playground/tests/tabs.test.ts"];
+const protocolE2eFiles = ["apps/playground/tests/tabs-protocol.e2e.ts"];
+const replayFiles = ["apps/playground/tests/tabs.model.test.ts"];
 const sdkRovingFocus = "packages/core/node_modules/@ui-sdk/core/dist/foundation/focus/roving-focus.js";
 
 export default skillChecks({
@@ -16,7 +17,8 @@ export default skillChecks({
     { tool: "tla-ts", model: "formal/tabs/step-over.model.ts" },
     { tool: "tla-ts", model: "formal/tabs/controlled-tabs.model.ts" },
     { tool: "vitest", files: kernelFiles },
-    { tool: "vitest", files: protocolFiles, seed: -742600836 },
+    { tool: "vitest", files: protocolFiles },
+    { tool: "e2e", files: protocolE2eFiles, seed: -742600836 },
     { tool: "e2e", files: ["apps/playground/tests/tabs.e2e.ts"] },
   ],
   breaks: [
@@ -24,7 +26,10 @@ export default skillChecks({
       name: "the shell does not step over disabled tabs",
       why: "The DOM shell must call the kernel and move focus past disabled tabs.",
       edits: [{ file: "packages/core/src/step-over-disabled.ts", replace: "  const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }) => {\n", with: "  const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }) => {\n    return;\n" }],
-      steps: [{ run: { tool: "vitest", files: replayFiles, seed: -742600836, timeoutMs: 1_200_000 }, expect: { fail: [{ file: "apps/playground/tests/tabs.model.test.ts" }, { file: "apps/playground/tests/tabs-protocol.test.ts" }] } }],
+      steps: [
+        { run: { tool: "vitest", files: replayFiles, timeoutMs: 600_000 }, expect: { fail: [{ file: "apps/playground/tests/tabs.model.test.ts" }] } },
+        { run: { tool: "e2e", files: protocolE2eFiles, seed: -742600836, timeoutMs: 600_000 }, expect: { fail: [{ file: "apps/playground/tests/tabs-protocol.e2e.ts" }] } },
+      ],
     },
     {
       name: "the kernel stops on a disabled tab",
@@ -39,7 +44,9 @@ export default skillChecks({
       name: "the drive lets the page scroll",
       why: "The drive must hold back the browser scroll of a key the list leaves alone so later clicks reach their tab.",
       edits: [{ file: "apps/playground/tests/support/tabs.ts", replace: "    if (!prevented && scrollKeys.includes(event.key)) event.preventDefault();\n", with: "" }],
-      steps: [{ run: { tool: "vitest", files: replayFiles, seed: -742600836, timeoutMs: 1_200_000 }, expect: { fail: [{ file: "apps/playground/tests/tabs-protocol.test.ts", test: "for a generated list, key and place on the page" }] } }],
+      steps: [
+        { run: { tool: "e2e", files: protocolE2eFiles, seed: -742600836, timeoutMs: 600_000 }, expect: { fail: [{ file: "apps/playground/tests/tabs-protocol.e2e.ts" }] } },
+      ],
     },
     {
       name: "the drive prevents Enter and Space",
@@ -57,19 +64,25 @@ export default skillChecks({
           with: "    if (!prevented && scrollKeys.includes(event.key)) event.preventDefault();\n    prevented = event.defaultPrevented;",
         },
       ],
-      steps: [{ run: { tool: "vitest", files: replayFiles, seed: -742600836, timeoutMs: 1_200_000 }, expect: { fail: [{ file: "apps/playground/tests/tabs-protocol.test.ts", test: "for a generated list, key and place on the page" }] } }],
+      steps: [
+        { run: { tool: "e2e", files: protocolE2eFiles, seed: -742600836, timeoutMs: 600_000 }, expect: { fail: [{ file: "apps/playground/tests/tabs-protocol.e2e.ts" }] } },
+      ],
     },
     {
       name: "the shell prevents a key across the list",
       why: "A key across the list belongs to the browser and must not be prevented.",
       edits: [{ file: "packages/core/src/step-over-disabled.ts", replace: "    if (!step.handled) return;\n    event.preventDefault();", with: "    event.preventDefault();\n    if (!step.handled) return;" }],
-      steps: [{ run: { tool: "vitest", files: replayFiles, seed: -742600836, timeoutMs: 1_200_000 }, expect: { fail: [{ file: "apps/playground/tests/tabs-protocol.test.ts", test: "for a generated list, key and place on the page" }] } }],
+      steps: [
+        { run: { tool: "e2e", files: protocolE2eFiles, seed: -742600836, timeoutMs: 600_000 }, expect: { fail: [{ file: "apps/playground/tests/tabs-protocol.e2e.ts" }] } },
+      ],
     },
     {
       name: "the SDK leaves the keys it moves on unprevented",
       why: "The SDK must prevent exactly the keys that move along the list so the drive and replay can check the contract.",
       edits: [{ file: sdkRovingFocus, replace: "      event.preventDefault();\n      const next = list.find((item) => item.key === to);", with: "      const next = list.find((item) => item.key === to);" }],
-      steps: [{ run: { tool: "vitest", files: replayFiles, seed: -742600836, timeoutMs: 1_200_000 }, expect: { fail: [{ file: "apps/playground/tests/tabs-protocol.test.ts", test: "for a generated list, key and place on the page" }] } }],
+      steps: [
+        { run: { tool: "e2e", files: protocolE2eFiles, seed: -742600836, timeoutMs: 600_000 }, expect: { fail: [{ file: "apps/playground/tests/tabs-protocol.e2e.ts" }] } },
+      ],
     },
     {
       name: "controlled Tabs never notify the app",

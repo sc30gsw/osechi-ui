@@ -37,7 +37,7 @@ Preconditions:
 - **Before any script.** Open the page with scripts off. `apps/playground/tests/tabs.test.ts` drives "arrive with the default tab selected, its panel shown and every other panel hidden, by the library's own stylesheet".
 - **Click.** Click a tab. `apps/playground/tests/tabs.test.ts` drives "a click selects a tab, shows its panel alone and points the tab at it by the ids the root's id starts".
 - **Every step from every state.** Press each key and click each tab from each state the models reach. `apps/playground/tests/tabs.model.test.ts` replays every step of the graphs that tla-ts checks, on every list of `tabsSetups` and on `Controlled` and `Held`, and `apps/playground/tests/keyboard-table.test.ts` drives "the keyboard table has rows for every list of tabs the playground renders from its setups, and for no other".
-- **Long sequences.** Run generated sequences of clicks and keys from a fresh page load. `apps/playground/tests/tabs-protocol.test.ts` compares the page with the spec after every action.
+- **Long sequences.** Run generated sequences of clicks and keys from a fresh page load. `apps/playground/tests/tabs-protocol.e2e.ts` compares the page with the spec after every action.
 - **Disabled.** Click a disabled tab. `apps/playground/tests/tabs.test.ts` drives "a disabled tab is disabled, and a click on it selects nothing".
 - **Deselect.** Click the selected tab of `Optional`. `apps/playground/tests/tabs.test.ts` drives "with allowTabDeactivation a click on the selected tab selects none, and with keepMounted false a panel keeps its content only while it shows, unless the panel itself keeps it".
 - **Controlled and held.** Click the tabs of `Controlled` and `Held`. `apps/playground/tests/tabs.test.ts` drives "a controlled Tabs shows the value the app holds, tells the app each selection, and a tab whose own click handler prevents the default is never selected" and "a controlled Tabs whose app changes nothing keeps showing the app's value, and tells the app each request".
@@ -52,5 +52,5 @@ Preconditions:
 ## Gotchas
 
 - Focus after a click on a disabled tab differs by engine. The tests compare the selection there.
-- A click that misses its tab fails with `the click did not reach the tab`, which is a fault of the drive, not of `Tabs`. `apps/playground/tests/tabs-protocol.test.ts` holds that report and what a disagreement says, which are the drive's own checks and not user paths.
+- A click that misses its tab fails with `the click did not reach the tab`, which is a fault of the drive, not of `Tabs`. `apps/playground/tests/tabs-protocol.e2e.ts` holds that report and what a disagreement says, which are the drive's own checks and not user paths.
 - `verify-formal-tabs` holds every step from every state and the generated sequences against the models, and `verify-headless-seam` the merge order of the parts.

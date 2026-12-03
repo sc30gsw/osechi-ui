@@ -61,7 +61,7 @@ No verifier runs on Solid components, so this is not a proof. The test uses fast
 
 ## What a pass covers
 
-- `generatedRuns` generated cases per component per run, as `component-contract.test.tsx` sets it, a different set each run.
+- `generatedRuns` generated cases per component per run, as `component-contract.test.tsx` sets it, drawn from the fixed seed in `checks.ts`.
 - Distinct class names per case, as many as `arbitraries.ts` draws. Each is switched on or off, and written as part of a string, as an array item, or as an object key, all inside one nested `class` value.
 - Any subset of `id`, `title`, `aria-label` and `data-state`, plus the component's boolean attribute set to true or false.
 - Every component exported from `index.ts`. A component that is exported and missing from `fixtures` fails the type checker and the first test.

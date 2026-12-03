@@ -49,7 +49,7 @@ No model checker runs on a Solid component, so this is not a proof. The test use
 ## What a pass covers
 
 - Three fixed sequences per engine per run, the same each run, so every action runs in every run: open and press outside, open and press Escape, and open, press inside, Tab, Shift+Tab, type `ab`, press Close and open again.
-- Then 15 generated sequences per engine per run, a different set each run. Each sequence starts from a fresh page load.
+- Then 15 generated sequences per engine per run, drawn from the fixed seed in `checks.ts`. Each sequence starts from a fresh page load.
 - Seven actions: press Open modal, Escape, press outside, press inside, Close button, Tab and Shift+Tab, typing up to six letters in the Name field.
 - The fallback alone: with `closedBy` removed from the prototype and the attribute removed from the element, a press outside closes it, a press inside does not, and a drag that starts inside and ends outside does not.
 

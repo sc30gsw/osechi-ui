@@ -5,6 +5,7 @@ A user types in a text input that has the library's look, sees the error border 
 ## Sub-features
 
 - `input-look` gives the input the library's border, height, background and text colour.
+- `input-typing` keeps the primary border, not the error border, while the user types an invalid value.
 - `input-error` shows the error border only after the user has committed an invalid value.
 - `input-focus` gives the input the primary border while it has keyboard focus.
 - `input-disabled` makes a disabled input look disabled and refuse typing.
@@ -20,15 +21,19 @@ A user types in a text input that has the library's look, sees the error border 
 
 Preconditions:
 
-- The Doctor in `../SKILL.md` passes.
+- The Doctor in `../SKILL.md` passes, for e2e too.
 
-- **Look.** Read the input's computed style. `apps/playground/tests/text-input.test.ts` drives "has the library's border, height, background and text colour".
-- **Error.** Type an invalid value and commit it. `apps/playground/tests/text-input.test.ts` drives "shows the error border only after the user has committed an invalid value".
-- **Focus.** Tab into the input. `apps/playground/tests/text-input.test.ts` drives "takes the primary border while it has keyboard focus".
-- **Disabled.** Try to type into the disabled input. `apps/playground/tests/text-input.test.ts` drives "looks disabled and cannot be typed in when disabled".
-- **Scripts off.** `apps/playground/tests/text-input.test.ts` drives "a text input has the library's border with scripts turned off".
+- **Look.** Read the input's computed style. `apps/playground/tests/text-input.e2e.ts` drives "has the library's border, height, background and text colour".
+- **Typing.** Type an invalid value and keep focus in the field. `apps/playground/tests/text-input.e2e.ts` drives "keeps the primary border, not the error border, while an invalid value is typed and not yet committed".
+- **Error.** Type an invalid value and leave the field. `apps/playground/tests/text-input.e2e.ts` drives "shows the error border once the user commits an invalid value".
+- **Fixed.** Commit a valid value after an invalid one. `apps/playground/tests/text-input.e2e.ts` drives "takes the library's border back once the user commits a valid value".
+- **Focus.** Tab into the input. `apps/playground/tests/text-input.e2e.ts` drives "takes the primary border while it has keyboard focus".
+- **Disabled.** Try to type into the disabled input. `apps/playground/tests/text-input.e2e.ts` drives "looks disabled and cannot be typed in when disabled".
+- **Scripts off.** `apps/playground/tests/text-input.test.ts` drives "a text input has the library's border with scripts turned off". It stays in Vitest, because e2e's `web()` takes no `javaScriptEnabled`.
 
 ## Gotchas
 
-- The error border waits for a committed value, so typing alone shows no error.
+- The error border waits for a committed value, so typing alone shows no error. `committed` in `apps/playground/tests/support/e2e-playground.ts` fills the field and moves focus to the `Default` button, as a user leaves a field.
+- The primary border under focus follows `:focus-visible`, so the focus test presses a key after it focuses the field.
 - The `Overridden input` belongs to `consumer-styling.md`.
+- When an e2e test fails, the trace's App log shows `Refused to apply a stylesheet` at the failing step. e2e's capture of the failed screen adds that stylesheet, and the playground's policy refuses it. The app did not cause it.

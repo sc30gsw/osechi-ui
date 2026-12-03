@@ -9,6 +9,7 @@ catalog:
   "@babel/core": ^8.1.4
   "@babel/plugin-syntax-jsx": ^8.0.1
   "@babel/preset-typescript": ^8.0.7
+  "@e2e-dev/web": 0.17.1
   "@solidjs/compiler": 2.0.3
   "@solidjs/signals": 2.0.4
   "@solidjs/vite-plugin": 3.0.1
@@ -25,6 +26,7 @@ catalog:
   "@ui-sdk/solid": 0.1.0-beta.23
   "@vitest/browser-playwright": 5.1.1
   axe-core: 4.14.1
+  e2e: 0.26.0
   fallow: 3.52.0
   fast-check: 4.11.0
   modern-web-guidance: 1.0.3
@@ -70,6 +72,8 @@ permissions:
     skills:
       - reactivity-diagnostics
   modern-web-guidance:
+    skills: false
+  e2e:
     skills: false
 allowBuilds:
   esbuild: false

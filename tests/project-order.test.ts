@@ -1,5 +1,10 @@
+import { spawnSync } from "node:child_process";
+import { statSync } from "node:fs";
+import { join } from "node:path";
 import { expect, inject, test } from "vite-plus/test";
+import { packagesBuiltVariable } from "#/tests/support/build-packages.ts";
 import { packagesBuiltFirst } from "#/tests/support/project-setups.ts";
+import { repositoryRoot } from "#/tests/support/workspace.ts";
 import { allProjectSettings } from "#/tests/support/run-settings.ts";
 
 const checkerProject = "rules";
@@ -71,4 +76,27 @@ test(`the ${browserProject} project's instances run in a sequence group no other
 
   expect(browserGroups.size).toBeGreaterThan(0);
   expect(sharing).toEqual([]);
+});
+
+test(`the build setup skips the build when ${packagesBuiltVariable} says that vp run verify has built the packages, so verify builds them once`, () => {
+  const built = join(repositoryRoot, "packages/core/dist/index.js");
+  const before = statSync(built).mtimeMs;
+  const run = spawnSync(
+    process.execPath,
+    [
+      "--input-type=module",
+      "-e",
+      'const { setup } = await import("#/tests/support/build-packages.ts"); setup();',
+    ],
+    {
+      cwd: repositoryRoot,
+      env: { ...process.env, [packagesBuiltVariable]: "production" },
+      encoding: "utf8",
+    },
+  );
+
+  expect(run.status, run.stderr).toBe(0);
+  expect(statSync(built).mtimeMs, "tests/support/build-packages.ts rebuilt the packages").toBe(
+    before,
+  );
 });

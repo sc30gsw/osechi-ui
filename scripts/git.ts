@@ -15,13 +15,17 @@ const nulByte = "\0";
 const signaturesHidden = ["-c", "log.showSignature=false"];
 const outputBuffer = 64 * 1024 * 1024;
 
-export function gitRun(args: readonly string[]): {
+export function gitRun(
+  args: readonly string[],
+  input?: Buffer,
+): {
   status: number | null;
   stdout: string;
   stderr: string;
 } {
   const run = spawnSync("git", [...signaturesHidden, ...args], {
     encoding: "utf8",
+    input,
     maxBuffer: outputBuffer,
   });
   if (run.error !== undefined) {

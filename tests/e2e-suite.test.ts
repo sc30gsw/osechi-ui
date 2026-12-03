@@ -1,0 +1,167 @@
+import { spawnSync } from "node:child_process";
+import { globSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { basename, dirname, join } from "node:path";
+import { expect, inject, test } from "vite-plus/test";
+import e2eConfig from "#/e2e.config.ts";
+import { browserType, engineNames, enginesToVerify } from "#/scripts/browser-engines.mjs";
+import {
+  isImportDeclaration,
+  isNamedImports,
+  isNamespaceImport,
+  isStringLiteral,
+} from "#/scripts/syntax/ast.ts";
+import { parseText } from "#/scripts/syntax/program.ts";
+import { repositoryRoot, rootManifest } from "#/tests/support/workspace.ts";
+
+const configKeys = ["retries", "targets", "tests"];
+const targetKeys = ["app", "engine", "name"];
+const anyFreePortUrl = /^http:\/\/127\.0\.0\.1:0$/;
+const playgroundDirectory = "apps/playground";
+
+function outside(keys: readonly string[], allowed: readonly string[]): string[] {
+  return keys.filter((key) => !allowed.includes(key));
+}
+
+test("the e2e config sets only the tests glob, the retries and the targets, and each target only its name, engine and app, so no model, agent or key reaches a run and every step stays deterministic", () => {
+  expect(
+    outside(Object.keys(e2eConfig), configKeys),
+    "e2e.config.ts: CI runs only deterministic e2e steps. Run agent.act, explore and bug bashes locally, with a config of their own.",
+  ).toEqual([]);
+  expect(e2eConfig.targets.flatMap((target) => outside(Object.keys(target), targetKeys))).toEqual(
+    [],
+  );
+});
+
+test("the e2e config has a target for each engine the run verifies, so a local run skips a missing engine and downloads none", () => {
+  expect(e2eConfig.targets.map(({ name }) => name)).toEqual(enginesToVerify());
+});
+
+function buildFolderOf(executable: string): string {
+  const folder = dirname(executable);
+  return basename(folder).startsWith("chromium-") ? folder : buildFolderOf(folder);
+}
+
+test("where only Chromium is installed, the e2e config has a Chromium target alone, so a local run skips the other engines and downloads none", () => {
+  const browsers = mkdtempSync(join(tmpdir(), "e2e-engines-"));
+  const chromium = buildFolderOf(browserType("chromium").executablePath());
+  symlinkSync(chromium, join(browsers, basename(chromium)));
+  try {
+    const run = spawnSync(
+      process.execPath,
+      [
+        "--input-type=module",
+        "-e",
+        'const { default: config } = await import("#/e2e.config.ts"); console.log(JSON.stringify(config.targets.map(({ name }) => name)));',
+      ],
+      {
+        cwd: repositoryRoot,
+        env: { ...process.env, PLAYWRIGHT_BROWSERS_PATH: browsers, CI: "" },
+        encoding: "utf8",
+      },
+    );
+
+    expect(run.status, run.stderr).toBe(0);
+    expect(JSON.parse(run.stdout)).toEqual(["chromium"]);
+  } finally {
+    rmSync(browsers, { recursive: true, force: true });
+  }
+});
+
+test.runIf(Boolean(process.env.CI))("in CI the e2e config has a target for every engine", () => {
+  expect(e2eConfig.targets.map(({ name }) => name)).toEqual(engineNames);
+});
+
+test("each e2e target serves the built playground from its folder on a port the system gives, so two runs never meet", () => {
+  for (const { app } of e2eConfig.targets) {
+    expect(app.url).toMatch(anyFreePortUrl);
+    expect(app.command.cwd).toBe(playgroundDirectory);
+    expect(app.command.env.PORT).toBe("{port}");
+  }
+});
+
+test("each e2e target logs its server to a file of its own, so the logs of two engines never mix", () => {
+  const logs = e2eConfig.targets.map(({ app }) => app.command.log);
+
+  expect(logs.length).toBeGreaterThan(0);
+  expect(new Set(logs).size).toBe(logs.length);
+});
+
+test("the e2e runner and the Vitest projects collect no file of each other's", () => {
+  const e2eFiles = globSync(e2eConfig.tests, { cwd: repositoryRoot });
+  const vitestFiles = Object.values(inject("testFilesOfEachProject")).flat();
+
+  expect(e2eFiles.length).toBeGreaterThan(0);
+  expect(e2eFiles.filter((file) => vitestFiles.includes(file))).toEqual([]);
+  expect(e2eFiles.filter((file) => !file.endsWith(".e2e.ts"))).toEqual([]);
+  expect(vitestFiles.filter((file) => file.endsWith(".e2e.ts"))).toEqual([]);
+});
+
+test("every e2e run goes through the root e2e script, which turns e2e's telemetry off, and vp run test:e2e builds the packages before it, so the suite never reads a stale build", () => {
+  const scripts = rootManifest().scripts ?? {};
+
+  expect(scripts.e2e).toBe("E2E_TELEMETRY_DISABLED=1 e2e");
+  expect(scripts["test:e2e"]).toBe("vp run build:packages && vp run e2e run");
+});
+
+const sharedBrowsers = [...engineNames, "chromium-headless-shell"];
+
+function browserRevisionsOf(fromPackage: string): Record<string, string> {
+  const packageJson = realpathSync(
+    join(repositoryRoot, "node_modules", fromPackage, "package.json"),
+  );
+  const coreDirectory = dirname(createRequire(packageJson).resolve("playwright-core/package.json"));
+  const manifest: { browsers: { name: string; revision: string }[] } = JSON.parse(
+    readFileSync(join(coreDirectory, "browsers.json"), "utf8"),
+  );
+  const byName = new Map(manifest.browsers.map(({ name, revision }) => [name, revision]));
+  return Object.fromEntries(sharedBrowsers.map((name) => [name, byName.get(name) ?? ""]));
+}
+
+test("the playwright-core that @e2e-dev/web resolves uses the same browser revisions as playwright's, so both runners share the installed browsers", () => {
+  const webRevisions = browserRevisionsOf("@e2e-dev/web");
+  const playwrightRevisions = browserRevisionsOf("playwright");
+
+  for (const name of sharedBrowsers) {
+    expect(webRevisions[name], name).not.toBe("");
+  }
+  expect(webRevisions).toEqual(playwrightRevisions);
+});
+
+const runnerModules = ["@e2e-dev/web", "e2e"];
+
+function importsTheRunnersTest(source: string): boolean {
+  return parseText(source, ".ts").statements.some((statement) => {
+    if (!isImportDeclaration(statement) || !isStringLiteral(statement.moduleSpecifier)) {
+      return false;
+    }
+    if (!runnerModules.includes(statement.moduleSpecifier.text)) return false;
+    const bindings = statement.importClause?.namedBindings;
+    if (bindings === undefined) return false;
+    if (isNamespaceImport(bindings)) return true;
+    return (
+      isNamedImports(bindings) &&
+      bindings.elements.some((element) => (element.propertyName ?? element.name).text === "test")
+    );
+  });
+}
+
+test("every e2e test file takes test from apps/playground/tests/support/e2e-playground.ts, whose hydrated fixture checks the console after each test, and none takes it from @e2e-dev/web or e2e, by name or through a namespace", () => {
+  expect(importsTheRunnersTest('import { describe, test } from "@e2e-dev/web";')).toBe(true);
+  expect(importsTheRunnersTest('import { test as plain } from "@e2e-dev/web";')).toBe(true);
+  expect(importsTheRunnersTest('import { test } from "e2e";')).toBe(true);
+  expect(importsTheRunnersTest('import * as web from "@e2e-dev/web";')).toBe(true);
+  expect(importsTheRunnersTest('import { expect, type Screen } from "e2e";')).toBe(false);
+  expect(importsTheRunnersTest('import { type Browser, describe } from "@e2e-dev/web";')).toBe(
+    false,
+  );
+  const e2eFiles = globSync(e2eConfig.tests, { cwd: repositoryRoot });
+
+  expect(e2eFiles.length).toBeGreaterThan(0);
+  expect(
+    e2eFiles.filter((file) =>
+      importsTheRunnersTest(readFileSync(join(repositoryRoot, file), "utf8")),
+    ),
+  ).toEqual([]);
+});

@@ -270,14 +270,14 @@ export default skillChecks({
       edits: [
         {
           file: "apps/storybook/src/Flex.stories.tsx",
-          replace: '      wrap="wrap"\n',
+          replace: '      rowGap="xs"\n',
           with: "",
         },
       ],
       steps: [
         {
           run: { tool: "vitest", files: storyFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 600_000 },
-          expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "Flex's prop wrap" }] },
+          expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "Flex's prop rowGap" }] },
         },
       ],
     },
@@ -287,8 +287,8 @@ export default skillChecks({
       edits: [
         {
           file: "apps/storybook/src/CommonProps.stories.tsx",
-          replace: '      <Box bd="1px solid #495057" p="xs">\n        bd\n      </Box>\n',
-          with: "",
+          replace: '      <Box bd="1px solid #495057" bdrs="md" p="xs">\n',
+          with: '      <Box bdrs="md" p="xs">\n',
         },
       ],
       steps: [

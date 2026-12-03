@@ -368,6 +368,58 @@ test("inside a git repository, the hash the vendoring step records is the hash t
   );
 });
 
+test("inside a git repository, the vendoring step refuses to replace a skill folder that holds uncommitted, untracked or ignored files, leaving them untouched", async () => {
+  await inTemporaryTree(
+    {
+      "upstream/skills/kept/SKILL.md": skillText,
+      "upstream/skills/kept/references/more.md": "Upstream.",
+      "vendored/.agents/skills/kept/SKILL.md": skillText,
+      "vendored/.agents/skills/kept/references/more.md": "Committed.",
+    },
+    (root) => {
+      const upstream = join(root, "upstream");
+      gitInScratchRepository(upstream, ["init", "-q"]);
+      gitInScratchRepository(upstream, ["add", "."]);
+      gitInScratchRepository(upstream, ["commit", "-q", "-m", "Release"]);
+      const pinned = gitInScratchRepository(upstream, ["rev-parse", "HEAD"]).trim();
+      const vendored = join(root, "vendored");
+      const lockText = JSON.stringify({
+        skills: {
+          kept: {
+            source: "someone/skills",
+            commit: pinned,
+            skillPath: "skills/kept/SKILL.md",
+            computedHash: "0",
+          },
+        },
+      });
+      writeFileSync(join(vendored, "skills-lock.json"), lockText);
+      gitInScratchRepository(vendored, ["init", "-q"]);
+      writeFileSync(join(vendored, ".git/info/exclude"), "*.tmp\n");
+      gitInScratchRepository(vendored, ["add", "."]);
+      gitInScratchRepository(vendored, ["commit", "-q", "-m", "Initial"]);
+
+      const untracked = join(vendored, ".agents/skills/kept/notes.md");
+      writeFileSync(untracked, "Keep me.");
+      expect(() => vendorSkill(vendored, "kept", upstream)).toThrow(VendorRefusal);
+      expect(readFileSync(untracked, "utf8")).toBe("Keep me.");
+      expect(readFileSync(join(vendored, "skills-lock.json"), "utf8")).toBe(lockText);
+      rmSync(untracked);
+
+      const ignored = join(vendored, ".agents/skills/kept/local.tmp");
+      writeFileSync(ignored, "Ignored but local.");
+      expect(() => vendorSkill(vendored, "kept", upstream)).toThrow(VendorRefusal);
+      expect(readFileSync(ignored, "utf8")).toBe("Ignored but local.");
+      rmSync(ignored);
+
+      const tracked = join(vendored, ".agents/skills/kept/references/more.md");
+      writeFileSync(tracked, "Uncommitted edit.");
+      expect(() => vendorSkill(vendored, "kept", upstream)).toThrow(VendorRefusal);
+      expect(readFileSync(tracked, "utf8")).toBe("Uncommitted edit.");
+    },
+  );
+});
+
 function trackedFiles(directory: string): string[] {
   return spawnSync("git", ["ls-files", "--", directory], { cwd: repositoryRoot, encoding: "utf8" })
     .stdout.split("\n")

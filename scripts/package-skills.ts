@@ -201,6 +201,32 @@ export function vendoredSkillProblems(root: string): string[] {
   });
 }
 
+function ensureCleanTarget(root: string, folder: string, name: string): void {
+  if (lstatSync(join(root, folder), { throwIfNoEntry: false }) === undefined) return;
+  const inside = gitRun(["-C", root, "rev-parse", "--is-inside-work-tree"]);
+  if (inside.status !== 0 || inside.stdout.trim() !== "true") return;
+  const status = gitRun([
+    "-C",
+    root,
+    "status",
+    "--porcelain",
+    "--untracked-files=all",
+    "--ignored",
+    "--",
+    folder,
+  ]);
+  if (status.status !== 0) {
+    throw new VendorRefusal(
+      `${folder}: git status failed, so the existing files cannot be checked before replacing them.`,
+    );
+  }
+  if (status.stdout.trim() !== "") {
+    throw new VendorRefusal(
+      `${folder}: it holds uncommitted, untracked or ignored files. Move, commit or discard them, then run node ${vendorScript} ${name}.`,
+    );
+  }
+}
+
 export function vendorSkill(root: string, name: string, repository?: string): string {
   const [agentsDirectory, linksDirectory] = skillDirectories;
   const lock = readLock(root);
@@ -211,7 +237,9 @@ export function vendorSkill(root: string, name: string, repository?: string): st
   if ("unpinned" in locked) throw new VendorRefusal(locked.unpinned);
   const { source, commit, skillPath } = locked.pinned;
   const folder = dirname(skillPath);
-  const target = join(root, agentsDirectory, name);
+  const relativeTarget = `${agentsDirectory}/${name}`;
+  ensureCleanTarget(root, relativeTarget, name);
+  const target = join(root, relativeTarget);
   const scratch = mkdtempSync(join(tmpdir(), "vendor-skill-"));
   const incoming = `${target}.vendoring`;
   try {

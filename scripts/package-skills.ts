@@ -201,6 +201,46 @@ export function vendoredSkillProblems(root: string): string[] {
   });
 }
 
+function gitBlobHashOf(content: Buffer): string {
+  const hash = createHash("sha1");
+  hash.update(`blob ${content.length}\0`);
+  hash.update(content);
+  return hash.digest("hex");
+}
+
+function trackedContentProblems(root: string, folder: string): string[] {
+  const listed = gitRun(["-C", root, "ls-files", "-s", "-z", "--", folder]);
+  if (listed.status !== 0) {
+    return [
+      `${folder}: git ls-files failed, so the existing files cannot be compared with the index.`,
+    ];
+  }
+  return pathsIn(listed.stdout).flatMap((record) => {
+    const tab = record.indexOf("\t");
+    const metadata = record.slice(0, tab).split(" ");
+    const object = metadata[1] ?? "";
+    const stage = metadata[2] ?? "";
+    const path = record.slice(tab + 1);
+    if (stage !== "0") {
+      return [
+        `${path}: its index entry is unmerged, so replacing ${folder} could discard an edit.`,
+      ];
+    }
+    const absolute = join(root, path);
+    const entry = lstatSync(absolute, { throwIfNoEntry: false });
+    if (entry?.isFile() !== true) {
+      return [
+        `${path}: it is missing or is not a file in the working tree, so replacing ${folder} could discard an edit git does not report.`,
+      ];
+    }
+    return gitBlobHashOf(readFileSync(absolute)) === object
+      ? []
+      : [
+          `${path}: its contents differ from the index although git status may not report them, so replacing ${folder} could discard them.`,
+        ];
+  });
+}
+
 function ensureCleanTarget(root: string, folder: string, name: string): void {
   if (lstatSync(join(root, folder), { throwIfNoEntry: false }) === undefined) return;
   const inside = gitRun(["-C", root, "rev-parse", "--is-inside-work-tree"]);
@@ -225,6 +265,12 @@ function ensureCleanTarget(root: string, folder: string, name: string): void {
       `${folder}: it holds uncommitted, untracked or ignored files. Move, commit or discard them, then run node ${vendorScript} ${name}.`,
     );
   }
+  const incomparable = trackedContentProblems(root, folder);
+  if (incomparable.length > 0) {
+    throw new VendorRefusal(
+      `${folder}: git cannot prove every tracked file is unchanged: ${incomparable.join(" ")} Move, commit or discard those changes, then run node ${vendorScript} ${name}.`,
+    );
+  }
 }
 
 export function vendorSkill(root: string, name: string, repository?: string): string {
@@ -240,8 +286,12 @@ export function vendorSkill(root: string, name: string, repository?: string): st
   const relativeTarget = `${agentsDirectory}/${name}`;
   ensureCleanTarget(root, relativeTarget, name);
   const target = join(root, relativeTarget);
+  const targetExists = lstatSync(target, { throwIfNoEntry: false }) !== undefined;
+  const firstSnapshot = targetExists ? lockHashOf(target, lockFilesOf(target)) : "";
   const scratch = mkdtempSync(join(tmpdir(), "vendor-skill-"));
   const incoming = `${target}.vendoring`;
+  const backup = `${target}.vendored-backup`;
+  let backupMoved = false;
   try {
     git([
       "clone",
@@ -254,8 +304,42 @@ export function vendorSkill(root: string, name: string, repository?: string): st
     git(["-C", scratch, "checkout", "--quiet", commit, "--", folder]);
     rmSync(incoming, { recursive: true, force: true });
     cpSync(join(scratch, folder), incoming, { recursive: true });
-    rmSync(target, { recursive: true, force: true });
-    renameSync(incoming, target);
+    ensureCleanTarget(root, relativeTarget, name);
+    if (lstatSync(backup, { throwIfNoEntry: false }) !== undefined) {
+      throw new VendorRefusal(
+        `${relativeTarget}: ${backup.slice(root.length + 1)} already exists. Inspect it, move it away, then run node ${vendorScript} ${name}.`,
+      );
+    }
+    if (targetExists) {
+      const secondSnapshot = lockHashOf(target, lockFilesOf(target));
+      if (secondSnapshot !== firstSnapshot) {
+        throw new VendorRefusal(
+          `${relativeTarget}: its files changed while the upstream skill was being fetched, so replacing it could discard an edit. Move, commit or discard that change, then run node ${vendorScript} ${name}.`,
+        );
+      }
+      renameSync(target, backup);
+      backupMoved = true;
+      if (lockHashOf(backup, lockFilesOf(backup)) !== firstSnapshot) {
+        renameSync(backup, target);
+        backupMoved = false;
+        throw new VendorRefusal(
+          `${relativeTarget}: its files changed while it was being replaced, so the replacement was stopped before any edit was discarded.`,
+        );
+      }
+    }
+    try {
+      renameSync(incoming, target);
+    } catch (error) {
+      if (backupMoved && existsSync(backup) && !existsSync(target)) {
+        renameSync(backup, target);
+        backupMoved = false;
+      }
+      throw error;
+    }
+    if (backupMoved) {
+      rmSync(backup, { recursive: true, force: true });
+      backupMoved = false;
+    }
   } finally {
     rmSync(scratch, { recursive: true, force: true });
     rmSync(incoming, { recursive: true, force: true });

@@ -1,5 +1,6 @@
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import {
+  chmodSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -416,6 +417,97 @@ test("inside a git repository, the vendoring step refuses to replace a skill fol
       writeFileSync(tracked, "Uncommitted edit.");
       expect(() => vendorSkill(vendored, "kept", upstream)).toThrow(VendorRefusal);
       expect(readFileSync(tracked, "utf8")).toBe("Uncommitted edit.");
+
+      gitInScratchRepository(vendored, [
+        "checkout",
+        "--",
+        ".agents/skills/kept/references/more.md",
+      ]);
+      gitInScratchRepository(vendored, [
+        "update-index",
+        "--assume-unchanged",
+        ".agents/skills/kept/references/more.md",
+      ]);
+      writeFileSync(tracked, "Edit hidden from git status.");
+      expect(
+        gitInScratchRepository(vendored, [
+          "status",
+          "--porcelain",
+          "--",
+          ".agents/skills/kept",
+        ]).trim(),
+      ).toBe("");
+      expect(() => vendorSkill(vendored, "kept", upstream)).toThrow(VendorRefusal);
+      expect(readFileSync(tracked, "utf8")).toBe("Edit hidden from git status.");
+      expect(
+        gitInScratchRepository(vendored, [
+          "ls-files",
+          "-v",
+          "--",
+          ".agents/skills/kept/references/more.md",
+        ]),
+      ).toMatch(/^h /);
+    },
+  );
+});
+
+test("inside a git repository, the vendoring step refuses to replace a skill folder edited while the upstream skill is fetched", async () => {
+  await inTemporaryTree(
+    {
+      "upstream/skills/kept/SKILL.md": skillText,
+      "upstream/skills/kept/references/more.md": "Upstream.",
+      "vendored/.agents/skills/kept/SKILL.md": skillText,
+      "vendored/.agents/skills/kept/references/more.md": "Committed.",
+    },
+    (root) => {
+      const upstream = join(root, "upstream");
+      gitInScratchRepository(upstream, ["init", "-q"]);
+      gitInScratchRepository(upstream, ["add", "."]);
+      gitInScratchRepository(upstream, ["commit", "-q", "-m", "Release"]);
+      const pinned = gitInScratchRepository(upstream, ["rev-parse", "HEAD"]).trim();
+      const vendored = join(root, "vendored");
+      writeFileSync(
+        join(vendored, "skills-lock.json"),
+        JSON.stringify({
+          skills: {
+            kept: {
+              source: "someone/skills",
+              commit: pinned,
+              skillPath: "skills/kept/SKILL.md",
+              computedHash: "0",
+            },
+          },
+        }),
+      );
+      gitInScratchRepository(vendored, ["init", "-q"]);
+      gitInScratchRepository(vendored, ["add", "."]);
+      gitInScratchRepository(vendored, ["commit", "-q", "-m", "Initial"]);
+
+      const shimDirectory = join(root, "git-shim");
+      mkdirSync(shimDirectory);
+      const shim = join(shimDirectory, "git");
+      writeFileSync(
+        shim,
+        '#!/bin/sh\nfor argument in "$@"; do\n  if [ "$argument" = clone ]; then sleep 1; fi\ndone\nexec /usr/bin/git "$@"\n',
+      );
+      chmodSync(shim, 0o755);
+      const tracked = join(vendored, ".agents/skills/kept/references/more.md");
+      const writer = join(root, "writer.mjs");
+      writeFileSync(
+        writer,
+        `import { writeFileSync } from "node:fs";\nsetTimeout(() => writeFileSync(${JSON.stringify(tracked)}, "Written while fetching."), 100);\n`,
+      );
+      const child = spawn(process.execPath, [writer], { stdio: "ignore" });
+      const path = process.env.PATH;
+      process.env.PATH = `${shimDirectory}:${path}`;
+      try {
+        expect(() => vendorSkill(vendored, "kept", upstream)).toThrow(VendorRefusal);
+      } finally {
+        process.env.PATH = path;
+        child.kill();
+      }
+      expect(readFileSync(tracked, "utf8")).toBe("Written while fetching.");
+      expect(existsSync(join(vendored, ".agents/skills/kept.vendored-backup"))).toBe(false);
     },
   );
 });

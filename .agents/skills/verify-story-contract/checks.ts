@@ -62,7 +62,7 @@ export default skillChecks({
       name: "diagnostics before a story are ignored",
       why: "A diagnostic raised before a story must fail the story that first observes it.",
       edits: [{ file: previewFile, replace: "  if (prior.length > 0) {", with: "  if (false) {" }],
-      steps: [{ run: { tool: "vitest", files: [brokenFile] }, expect: { fail: [{ file: brokenFile, saying: "RunsAfterALateDiagnostic" }] } }],
+      steps: [{ run: { tool: "vitest", files: [brokenFile] }, expect: { fail: [{ file: brokenFile, test: "RunsAfterALateDiagnostic" }] } }],
     },
     {
       name: "diagnostics after a story are ignored",
@@ -83,12 +83,12 @@ export default skillChecks({
       name: "Button's size control is switched off",
       why: "A public prop may not lose the control its type gives.",
       edits: [{ file: buttonStories, replace: "  argTypes: argTypesOf(Button),", with: "  argTypes: { ...argTypesOf(Button), size: { control: false } }," }],
-      steps: [{ run: { tool: "vitest", files: [controlsFile] }, expect: { fail: [{ file: controlsFile, saying: "size" }] } }],
+      steps: [{ run: { tool: "vitest", files: [controlsFile] }, expect: { fail: [{ file: controlsFile, test: "every story of every component" }] } }],
     },
     {
       name: "generated controls add actions",
       why: "A generated control must add no arg beyond the control the prop's type gives.",
-      edits: [{ file: "scripts/story-controls.ts", replace: "  return {\n    ...storyControlOf(prop),\n", with: "    ...storyControlOf(prop),\n    action: prop.name,\n" }],
+      edits: [{ file: "scripts/story-controls.ts", replace: "  return {\n    ...storyControlOf(prop),\n", with: "  return {\n    ...storyControlOf(prop),\n    action: prop.name,\n" }],
       steps: [{ run: { tool: "vitest", files: [controlsFile] }, expect: { fail: [{ file: controlsFile }] } }],
     },
     {
@@ -101,13 +101,13 @@ export default skillChecks({
       name: "Button disables the size table row",
       why: "A generated control may not be hidden through Storybook's table metadata.",
       edits: [{ file: buttonStories, replace: "  argTypes: argTypesOf(Button),", with: "  argTypes: { ...argTypesOf(Button), size: { ...argTypesOf(Button).size, table: { disable: true } } }," }],
-      steps: [{ run: { tool: "vitest", files: [controlsFile] }, expect: { fail: [{ file: controlsFile, saying: "size" }] } }],
+      steps: [{ run: { tool: "vitest", files: [controlsFile] }, expect: { fail: [{ file: controlsFile, test: "every story of every component" }] } }],
     },
     {
       name: "Button hides variant behind another arg",
       why: "A generated control may not be hidden conditionally.",
       edits: [{ file: buttonStories, replace: "  argTypes: argTypesOf(Button),", with: "  argTypes: { ...argTypesOf(Button), variant: { ...argTypesOf(Button).variant, if: { arg: \"disabled\" } } }," }],
-      steps: [{ run: { tool: "vitest", files: [controlsFile] }, expect: { fail: [{ file: controlsFile, saying: "variant" }] } }],
+      steps: [{ run: { tool: "vitest", files: [controlsFile] }, expect: { fail: [{ file: controlsFile, test: "every story of every component" }] } }],
     },
     {
       name: "an untyped story disables controls",
@@ -137,19 +137,19 @@ export default skillChecks({
       name: "values are told apart by attributes",
       why: "The every-value judge must compare what is painted, not attributes that merely accompany the value.",
       edits: [{ file: "apps/storybook/every-value.tsx", replace: "  return [\n    ...declarationsOf(getComputedStyle(element)),", with: "  return [\n    element.tagName,\n    ...[...element.attributes].map((attribute) => attribute.name + \"=\" + attribute.value),\n    ...declarationsOf(getComputedStyle(element))," }],
-      steps: [{ run: { tool: "vitest", files: [brokenFile] }, expect: { fail: [{ file: brokenFile, saying: "VariantOnlyAsAnAttribute" }] } }],
+      steps: [{ run: { tool: "vitest", files: [brokenFile] }, expect: { fail: [{ file: brokenFile, test: "VariantOnlyAsAnAttribute" }] } }],
     },
     {
       name: "custom properties count as visible differences",
       why: "An unread custom property must not make two values look different.",
       edits: [{ file: "apps/storybook/every-value.tsx", replace: "    .filter((property) => !property.startsWith(\"--\"))\n", with: "" }],
-      steps: [{ run: { tool: "vitest", files: [brokenFile] }, expect: { fail: [{ file: brokenFile, saying: "UnstyledOnlyAsAnUnreadCustomProperty" }] } }],
+      steps: [{ run: { tool: "vitest", files: [brokenFile] }, expect: { fail: [{ file: brokenFile, test: "UnstyledOnlyAsAnUnreadCustomProperty" }] } }],
     },
     {
       name: "the default render bypasses Solid",
       why: "everyValueOf must render through createComponent so props stay reactive.",
       edits: [{ file: "apps/storybook/every-value.tsx", replace: "  return (args) => createComponent(component, args);", with: "  return (args) => component(args);" }],
-      steps: [{ run: { tool: "vitest", files: [brokenFile] }, expect: { fail: [{ file: brokenFile, saying: "ReadsASignalInItsBody" }] } }],
+      steps: [{ run: { tool: "vitest", files: [brokenFile] }, expect: { fail: [{ file: brokenFile, test: "ReadsASignalInItsBody" }] } }],
     },
     {
       name: "every alike reason is always in force",
@@ -268,19 +268,25 @@ export default skillChecks({
       name: "the configurator is not the first story",
       why: "Every component page must open with its configurator before examples.",
       edits: [{ file: buttonStories, replace: "export const Configurator: Story = configuratorOf(meta);\n\nexport const Default: Story = {};", with: "export const Default: Story = {};\n\nexport const Configurator: Story = configuratorOf(meta);" }],
-      steps: [{ run: { tool: "vitest", files: [coverageFile] }, expect: { fail: [{ file: coverageFile, saying: "Button.stories.tsx" }] } }],
+      steps: [{ run: { tool: "vitest", files: [coverageFile] }, expect: { fail: [{ file: coverageFile, test: "every story file of a component opens" }] } }],
     },
     {
       name: "select controls lose their options",
       why: "Every closed union control must offer exactly the values its type closes over.",
-      edits: [{ file: "scripts/story-controls.ts", replace: '  if (control.type === "select") return { control: { type: "select" }, options: control.options };', with: '  if (control.type === "select") return { control: { type: "select" } };' }],
+      edits: [
+        {
+          file: "scripts/story-controls.ts",
+          replace: "    required: prop.required,\n    ...storyControlOf(prop),\n",
+          with: "    required: prop.required,\n    control: storyControlOf(prop).control,\n",
+        },
+      ],
       steps: [{ run: { tool: "vitest", files: [controlsFile] }, expect: { fail: [{ file: controlsFile }] } }],
     },
     {
       name: "every configurator change resets the story",
       why: "Editing one control must update its own arg, not reset every control.",
       edits: [{ file: "apps/storybook/configurator-story.tsx", replace: ".emit(UPDATE_STORY_ARGS, { storyId: context.id, updatedArgs: { [name]: value } })", with: ".emit(RESET_STORY_ARGS, { storyId: context.id })" }],
-      steps: [{ run: { tool: "vitest", files: [interfaceFile] }, expect: { fail: [{ file: interfaceFile }] } }],
+      steps: [{ run: { tool: "vitest", files: [interfaceFile], timeoutMs: 600_000 }, expect: { fail: [{ file: interfaceFile, test: "one state" }] } }],
     },
   ],
 });

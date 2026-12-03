@@ -1,7 +1,7 @@
 import type { WebEngine } from "@e2e-dev/web";
 import type { E2EConfig } from "e2e";
 import { enginesToVerify } from "#/scripts/browser-engines.mjs";
-import { playgroundEngines } from "./apps/playground/e2e-engines.ts";
+import { playgroundEngines } from "#/apps/playground/e2e-engines.ts";
 
 function servedPlayground(engine: string) {
   return {

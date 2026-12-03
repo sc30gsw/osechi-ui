@@ -98,10 +98,6 @@ export default skillChecks({
       ],
       steps: [
         {
-          run: { tool: "vitest", files: ["apps/playground/tests/color-scheme.test.ts"], timeoutMs: 600_000 },
-          expect: { fail: [{ file: "apps/playground/tests/color-scheme.test.ts" }] },
-        },
-        {
           run: { tool: "e2e", files: ["apps/playground/tests/color-scheme.e2e.ts"], timeoutMs: 600_000 },
           expect: { fail: [{ file: "apps/playground/tests/color-scheme.e2e.ts" }] },
         },

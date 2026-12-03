@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, globSync, readFileSync } from "node:fs";
+import { existsSync, globSync, readFileSync, statSync } from "node:fs";
 import { basename, join, relative } from "node:path";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 
@@ -13,6 +13,31 @@ const diffLine = /Run `git diff ([0-9a-f]{7,40}) -- ([^`]+)`/;
 
 declare const digestBrand: unique symbol;
 export type CoveredDigest = string & { readonly [digestBrand]: true };
+
+const globCharacter = /[*?[\]{}]/;
+
+function pathEntry(entry: string): boolean {
+  return entry.includes("/") || globCharacter.test(entry);
+}
+
+export function coveredPathsForDigest(text: string, root: string, skill: string): string[] {
+  const entries = [
+    ...new Set([
+      ...diffPathsOf(text),
+      ...coveredCellsOf(text).flat().filter(pathEntry),
+      `.agents/skills/${skill}/checks.ts`,
+    ]),
+  ];
+  return [
+    ...new Set(
+      entries.flatMap((entry) =>
+        globCharacter.test(entry)
+          ? globSync(entry, { cwd: root }).filter((file) => statSync(join(root, file)).isFile())
+          : [entry],
+      ),
+    ),
+  ];
+}
 
 export function coveredDigest(
   paths: readonly string[],

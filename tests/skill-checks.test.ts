@@ -682,6 +682,10 @@ Last confirmed against commit \`0000000\`. Run \`git diff 0000000 -- src\`. Move
         expect(second.receipt).toMatch(/^verify-x [0-9a-f]{12}$/);
         expect(second.receipt).not.toBe(first.receipt);
 
+        writeFileSync(join(root, "src/a.ts"), "export const a = 2;\n");
+        commit("change a covered file");
+        expect(receiptOfSkillRun(root, "verify-x", "all", true).receipt).not.toBe(second.receipt);
+
         mkdirSync(dirname(join(root, "src/dirty.ts")), { recursive: true });
         writeFileSync(join(root, "src/dirty.ts"), "export const dirty = true;\n");
         expect(receiptOfSkillRun(root, "verify-x", "all", true).receipt).toBeUndefined();

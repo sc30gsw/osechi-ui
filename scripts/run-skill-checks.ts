@@ -30,6 +30,7 @@ import {
 import { receiptLine } from "#/scripts/pull-request-text.ts";
 import {
   coveredDigest,
+  coveredPathsForDigest,
   coveredPathsOf,
   coversPath,
   diffPathsOf,
@@ -413,13 +414,7 @@ function objectIdAtHead(root: string, path: string): string | undefined {
 
 export function coveredDigestForSkill(root: string, skill: string) {
   const text = git(root, ["show", `HEAD:${join(".agents/skills", skill, "SKILL.md")}`]);
-  const paths = [
-    ...new Set([
-      ...diffPathsOf(text),
-      ...coveredPathsOf(text, root),
-      `.agents/skills/${skill}/checks.ts`,
-    ]),
-  ];
+  const paths = coveredPathsForDigest(text, root, skill);
   return {
     paths,
     digest: coveredDigest(paths, (path) => objectIdAtHead(root, path)),

@@ -134,6 +134,7 @@ function runE2eWithBuild(
       exit: build.status,
       timedOut: build.timedOut,
       diagnosticRun: true,
+      infrastructureFailure: true,
       output: build.output,
       tests: [],
     };
@@ -142,7 +143,14 @@ function runE2eWithBuild(
   if (run.target !== undefined) args.push("--target", run.target);
   if (run.grep !== undefined) args.push("--grep", run.grep);
   const { status, timedOut, output } = runCommand(vp, args, worktreeDirectory, env, timeoutMs);
-  return { exit: status, timedOut, diagnosticRun: true, output, tests: [] };
+  return {
+    exit: status,
+    timedOut,
+    diagnosticRun: true,
+    infrastructureFailure: status !== 0 && status !== 1,
+    output,
+    tests: [],
+  };
 }
 
 function defaultExecute(run: Run, worktreeDirectory: string, env: NodeJS.ProcessEnv): Observed {

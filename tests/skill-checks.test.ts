@@ -157,6 +157,19 @@ test(
 
     expect(
       verdictOf(
+        { fail: [{ file: "apps/playground/tests/a.e2e.ts" }] },
+        {
+          exit: 2,
+          diagnosticRun: true,
+          infrastructureFailure: true,
+          output: "apps/playground/tests/a.e2e.ts: collection failed",
+          tests: [],
+        },
+      ),
+    ).toEqual([expect.stringContaining("infrastructure or collection")]);
+
+    expect(
+      verdictOf(
         { fail: [{ file: "packages/core/src/a.ts", saying: "TS2322" }] },
         { exit: 1, diagnosticRun: true, output: "packages/core/src/a.ts: TS2322", tests: [] },
       ),

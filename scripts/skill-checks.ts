@@ -103,6 +103,7 @@ export type Observed = {
   readonly exit: number | null;
   readonly timedOut?: boolean;
   readonly diagnosticRun?: boolean;
+  readonly infrastructureFailure?: boolean;
   readonly output: string;
   readonly tests: readonly ObservedTest[];
 };
@@ -397,6 +398,11 @@ function judgePassExpect(expectation: PassExpect, observed: Observed): string[] 
 export function verdictOf(expectation: Expect, observed: Observed): string[] {
   if (observed.timedOut || observed.exit === null) {
     return ["The run timed out or was killed by a signal, which never counts as a holding result."];
+  }
+  if (observed.infrastructureFailure) {
+    return [
+      "The run failed in its infrastructure or collection, which never counts as a holding result.",
+    ];
   }
   return "fail" in expectation
     ? judgeFailureExpect(expectation, observed)

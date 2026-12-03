@@ -4,6 +4,7 @@ import { type Browser, describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { themeNames } from "#/src/sections/theme-setups.ts";
 import { test } from "#/tests/support/e2e-playground.ts";
+import { styleThroughTheNumber } from "#/tests/support/targets.ts";
 
 const builtStylesheet = readFileSync(
   join(import.meta.dirname, "../../../packages/core/dist/styles.css"),
@@ -93,8 +94,16 @@ describe("the page font", { tags: ["ported"] }, () => {
     async ({ browser, expectedLiteral, styleOf }) => {
       const fonts = {
         body: await browser.evaluate(bodyFont),
-        button: await styleOf({ role: "button", name: "Default" }, "font-family"),
-        textInput: await styleOf({ role: "textbox", name: "Email" }, "font-family"),
+        button: await styleThroughTheNumber(
+          browser,
+          browser.locator('[data-testid="default"]'),
+          "font-family",
+        ),
+        textInput: await styleThroughTheNumber(
+          browser,
+          browser.locator("input").first(),
+          "font-family",
+        ),
         untouched: await styleOf({ text: themeNames.untouched }, "font-family"),
         themed: await styleOf({ text: themeNames.themed }, "font-family"),
         browsersOwn: await browser.evaluate(browserFont),

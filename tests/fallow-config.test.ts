@@ -7,7 +7,6 @@ import { unusedFilesIn } from "#/scripts/fallow-audit.ts";
 import { pnpmSettings } from "#/scripts/pnpm-settings.ts";
 import { exportsOf, parse } from "#/scripts/syntax.ts";
 import { allProjectSettings } from "#/tests/support/run-settings.ts";
-import { commandsOf } from "#/tests/support/skill-commands.ts";
 import { repositoryRoot, trackedFiles } from "#/tests/support/workspace.ts";
 import config from "#/vite.config.ts";
 
@@ -36,6 +35,25 @@ const nodeOtherValueFlags = new Set([
   "--input-type",
 ]);
 const shellCommentOrQuote = /"[^"]*"|'[^']*'|(^|[\s;|&])#.*$/g;
+
+function commandsOf(line: string): string[][] {
+  const token = /"([^"]*)"|'([^']*)'|(&&|\|\||[|;&])|(\s+)|([^\s"'|;&]+|["'])/g;
+  const commands: string[][] = [[]];
+  let word: string | undefined;
+  const endWord = () => {
+    if (word !== undefined) commands.at(-1)?.push(word);
+    word = undefined;
+  };
+  for (const [, double, single, separator, space, bare] of line.matchAll(token)) {
+    if (separator !== undefined) {
+      endWord();
+      commands.push([]);
+    } else if (space !== undefined) endWord();
+    else word = (word ?? "") + (double ?? single ?? bare ?? "");
+  }
+  endWord();
+  return commands.filter((command) => command.length > 0);
+}
 
 const fallowConfig: FallowConfig = JSON.parse(
   readFileSync(join(repositoryRoot, configFile), "utf8"),
@@ -135,6 +153,24 @@ test("scriptsRunByNodeIn finds scripts run with node across hook forms and ignor
     "scripts/after-dash.tsx",
     "scripts/continued.mts",
   ]);
+});
+
+test("a hook command line splits at a separator written alone or glued to a word, a quoted separator stays a word, and a quoted part of a word stays in that word", () => {
+  expect(commandsOf('vp test -t ";" a.test.ts')).toEqual([["vp", "test", "-t", ";", "a.test.ts"]]);
+  expect(commandsOf("vp test a.test.ts&&echo done|tee out.txt; ls")).toEqual([
+    ["vp", "test", "a.test.ts"],
+    ["echo", "done"],
+    ["tee", "out.txt"],
+    ["ls"],
+  ]);
+  expect(commandsOf("npx tla-ts 'models/My Tabs.tla' || true")).toEqual([
+    ["npx", "tla-ts", "models/My Tabs.tla"],
+    ["true"],
+  ]);
+  expect(commandsOf(`vp run e2e run a.e2e.ts --grep="two words" --grep='a;b' -t"x y"z`)).toEqual([
+    ["vp", "run", "e2e", "run", "a.e2e.ts", "--grep=two words", "--grep=a;b", "-tx yz"],
+  ]);
+  expect(commandsOf(`echo don't`)).toEqual([["echo", "don't"]]);
 });
 
 test(`every file ${configFile} lists in entry, supportEntry and ignoreExports is tracked, every ignoreExports name is exported by its file, and every ignoreFindings pattern matches a tracked file`, () => {

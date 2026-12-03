@@ -45,7 +45,7 @@ Last confirmed against commit `5e0c9da5`. Run `git diff 5e0c9da5 -- packages/cor
 ## Run it
 
 ```bash
-vp test packages/core/tests/solix-provider.test.tsx apps/playground/tests/style-nonce.test.ts apps/playground/tests/font-family.test.ts tests/rules/library-modules.test.ts
+node scripts/run-skill-checks.ts verify-run-time-styles --run
 ```
 
 It takes about fifteen seconds with one engine installed, most of it the build that every test run starts with. With `CI` set, all three engines must be installed.
@@ -86,4 +86,4 @@ No verifier runs on a Solid component or on a browser's policy, so this is not a
 - A new theme key for one token, as the font keys are: add a row to `themeFonts`, with its path, its token and how it is read from the theme, and add it to the generator in `solix-provider.test.tsx`, whose model reads `themeFonts`.
 - A new run-time style in the library: render it with `LibraryStyle`, and add what it styles to the playground so the browser test sees it.
 - Upgrading the SDK: read how `writeStyle` finds its nonce in the new version, and change `createBehaviour` with it before you rerun.
-- Mutation check after editing covered code: in `packages/core/src/headless.ts` remove the call to `giveTheSdkThePageNonce` and run `vp test apps/playground/tests/style-nonce.test.ts`, which must fail for the page without the meta. Then remove `nonce={nonce()}` from `LibraryStyle` and run `SOLIX_PROPERTY_SEED=1976741352 vp test packages/core/tests/solix-provider.test.tsx apps/playground/tests/style-nonce.test.ts`, which must fail on the server's markup and in every engine. Restore both afterwards and confirm with `cmp`.
+- Mutation check after editing covered code: run `node scripts/run-skill-checks.ts verify-run-time-styles --breaks`. Each break and why it must fail is in `checks.ts` beside this file.

@@ -3,6 +3,47 @@
     "name": "@vitest/browser-playwright",
     "reason": "vite-plus, at the version the catalog pins, depends on vitest 5.1.1 and its @vitest packages exactly, and asks for @vitest/browser-playwright 5.1.1 as its peer, so a newer @vitest/browser-playwright installs a second vitest beside the one vp test runs.",
     "liftWhen": "the vite-plus that the catalog pins no longer requires vitest 5.1.1 exactly; the check then fails on this entry by name.",
-    "while": { "pin": "vite-plus", "requiresExactly": { "name": "vitest", "version": "5.1.1" } }
+    "while": {
+      "pin": "vite-plus",
+      "requiresExactly": {
+        "name": "vitest",
+        "version": "5.1.1"
+      }
+    }
+  },
+  {
+    "name": "@e2e-dev/web",
+    "reason": "newest-releases requires a separate dependency pull request before PR80 can merge, while a catalog bump now would reconfirm every check skill through the Last confirmed machinery that the correct pass is replacing",
+    "liftWhen": "PR80 and the K4 verification migration land, when the dependency bump can be verified without reconfirming the machinery being deleted"
+  },
+  {
+    "name": "@storybook/addon-a11y",
+    "reason": "newest-releases requires a separate dependency pull request before PR80 can merge, while a catalog bump now would reconfirm every check skill through the Last confirmed machinery that the correct pass is replacing",
+    "liftWhen": "PR80 and the K4 verification migration land, when the dependency bump can be verified without reconfirming the machinery being deleted"
+  },
+  {
+    "name": "@storybook/addon-docs",
+    "reason": "newest-releases requires a separate dependency pull request before PR80 can merge, while a catalog bump now would reconfirm every check skill through the Last confirmed machinery that the correct pass is replacing",
+    "liftWhen": "PR80 and the K4 verification migration land, when the dependency bump can be verified without reconfirming the machinery being deleted"
+  },
+  {
+    "name": "@storybook/addon-vitest",
+    "reason": "newest-releases requires a separate dependency pull request before PR80 can merge, while a catalog bump now would reconfirm every check skill through the Last confirmed machinery that the correct pass is replacing",
+    "liftWhen": "PR80 and the K4 verification migration land, when the dependency bump can be verified without reconfirming the machinery being deleted"
+  },
+  {
+    "name": "e2e",
+    "reason": "newest-releases requires a separate dependency pull request before PR80 can merge, while a catalog bump now would reconfirm every check skill through the Last confirmed machinery that the correct pass is replacing",
+    "liftWhen": "PR80 and the K4 verification migration land, when the dependency bump can be verified without reconfirming the machinery being deleted"
+  },
+  {
+    "name": "storybook",
+    "reason": "newest-releases requires a separate dependency pull request before PR80 can merge, while a catalog bump now would reconfirm every check skill through the Last confirmed machinery that the correct pass is replacing",
+    "liftWhen": "PR80 and the K4 verification migration land, when the dependency bump can be verified without reconfirming the machinery being deleted"
+  },
+  {
+    "name": "storybook-solidjs-vite",
+    "reason": "newest-releases requires a separate dependency pull request before PR80 can merge, while a catalog bump now would reconfirm every check skill through the Last confirmed machinery that the correct pass is replacing",
+    "liftWhen": "PR80 and the K4 verification migration land, when the dependency bump can be verified without reconfirming the machinery being deleted"
   }
 ]

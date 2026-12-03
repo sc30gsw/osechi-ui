@@ -6,13 +6,14 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  renameSync,
   realpathSync,
   rmSync,
   statSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 import {
@@ -83,12 +84,23 @@ function vpBinaryIn(worktreeDirectory: string): string {
   return existsSync(local) ? local : "vp";
 }
 
+export function replaceFileAtomically(target: string, write: (temporary: string) => void): void {
+  mkdirSync(dirname(target), { recursive: true });
+  const temporary = join(dirname(target), `.${basename(target)}.${process.pid}.tmp`);
+  write(temporary);
+  renameSync(temporary, target);
+}
+
+function mutationTarget(worktreeDirectory: string, file: string): string {
+  const target = join(worktreeDirectory, file);
+  return existsSync(target) ? realpathSync(target) : target;
+}
+
 function applyEdit(worktreeDirectory: string, edit: Edit): void {
-  const target = join(worktreeDirectory, edit.file);
+  const target = mutationTarget(worktreeDirectory, edit.file);
   if ("copy" in edit) {
     const source = join(worktreeDirectory, edit.copy);
-    mkdirSync(dirname(target), { recursive: true });
-    copyFileSync(source, target);
+    replaceFileAtomically(target, (temporary) => copyFileSync(source, temporary));
     return;
   }
   const current = readFileSync(target, "utf8");
@@ -97,7 +109,7 @@ function applyEdit(worktreeDirectory: string, edit: Edit): void {
     throw new Error(`Anchor in ${edit.file} did not occur exactly once.`);
   }
   const updated = current.slice(0, index) + edit.with + current.slice(index + edit.replace.length);
-  writeFileSync(target, updated);
+  replaceFileAtomically(target, (temporary) => writeFileSync(temporary, updated));
 }
 
 function runCommand(
@@ -233,6 +245,15 @@ function runQuickChecks(
   return problems;
 }
 
+function restoreEditedFiles(
+  originals: readonly { target: string; text: string | undefined }[],
+): void {
+  for (const { target, text } of [...originals].reverse()) {
+    if (text === undefined) rmSync(target, { force: true });
+    else replaceFileAtomically(target, (temporary) => writeFileSync(temporary, text));
+  }
+}
+
 function runBreak(
   skill: string,
   entry: Break,
@@ -240,18 +261,29 @@ function runBreak(
   execute: ExecuteCommand,
 ): string[] {
   resetWorktree(worktreeDirectory);
-  for (const edit of entry.edits) {
-    applyEdit(worktreeDirectory, edit);
-  }
-  const problems: string[] = [];
-  for (const [index, step] of entry.steps.entries()) {
-    const env = cleanEnvironment(step.run.tool === "vitest" ? step.run.seed : undefined);
-    const observed = execute(step.run, worktreeDirectory, env);
-    for (const verdict of verdictOf(step.expect, observed)) {
-      problems.push(`${skill} break "${entry.name}" step ${index + 1}: ${verdict}`);
+  const originals = entry.edits.map((edit) => {
+    const target = mutationTarget(worktreeDirectory, edit.file);
+    return {
+      target,
+      text: existsSync(target) ? readFileSync(target, "utf8") : undefined,
+    };
+  });
+  try {
+    for (const edit of entry.edits) {
+      applyEdit(worktreeDirectory, edit);
     }
+    const problems: string[] = [];
+    for (const [index, step] of entry.steps.entries()) {
+      const env = cleanEnvironment(step.run.tool === "vitest" ? step.run.seed : undefined);
+      const observed = execute(step.run, worktreeDirectory, env);
+      for (const verdict of verdictOf(step.expect, observed)) {
+        problems.push(`${skill} break "${entry.name}" step ${index + 1}: ${verdict}`);
+      }
+    }
+    return problems;
+  } finally {
+    restoreEditedFiles(originals);
   }
-  return problems;
 }
 
 export function runSkillChecksInWorktree({

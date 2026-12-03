@@ -706,6 +706,7 @@ describe("a fix carries its test", () => {
     ["fix: a", ["src/a.ts", "packages/core/tests/a.test.ts"], false],
     ["fix: a", ["apps/storybook/src/A.stories.tsx"], false],
     ["fix: a", ["tests/support/served-app.ts"], false],
+    ["fix(skills): a", [".agents/skills/verify-x/checks.ts"], false],
     ["feat: a", ["src/a.ts"], false],
     ["docs: fix a typo", ["README.md"], false],
     ['Revert "fix: a"', ["src/a.ts"], false],

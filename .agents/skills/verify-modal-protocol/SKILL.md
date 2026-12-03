@@ -32,12 +32,12 @@ It does if it edits any of these:
 | `vite.config.ts` | It sets the test include globs, the global setup and the node project's setup files. |
 | `playwright`, `solid-js`, `@solidjs/signals`, `@solidjs/web`, `@solidjs/compiler`, `@solidjs/vite-plugin` and `fast-check` in the catalog in `pnpm-workspace.yaml` | At the versions the catalog pins. |
 
-Last confirmed against commit `0c5a1d0d`. Run `git diff 0c5a1d0d -- packages/core apps/playground tests/support scripts/browser-engines.mjs vite.config.ts pnpm-workspace.yaml`. If it shows changes to the covered code, read them against the table before you trust a pass. Move the commit forward only after you have confirmed that the table and the check still describe the code at the new commit.
+Last confirmed against commit `566c36b7`. Run `git diff 566c36b7 -- packages/core apps/playground tests/support scripts/browser-engines.mjs vite.config.ts pnpm-workspace.yaml`. If it shows changes to the covered code, read them against the table before you trust a pass. Move the commit forward only after you have confirmed that the table and the check still describe the code at the new commit.
 
 ## Run it
 
 ```bash
-vp test apps/playground/tests/modal-protocol.test.ts
+node scripts/run-skill-checks.ts verify-modal-protocol --run
 ```
 
 It takes about fifteen seconds per installed engine, most of it the library and app build that every test run starts with. With `CI` set, all three engines must be installed.
@@ -49,7 +49,7 @@ No model checker runs on a Solid component, so this is not a proof. The test use
 ## What a pass covers
 
 - Three fixed sequences per engine per run, the same each run, so every action runs in every run: open and press outside, open and press Escape, and open, press inside, Tab, Shift+Tab, type `ab`, press Close and open again.
-- Then 15 generated sequences per engine per run, a different set each run. Each sequence starts from a fresh page load.
+- Then 15 generated sequences per engine per run, drawn from the fixed seed in `checks.ts`. Each sequence starts from a fresh page load.
 - Seven actions: press Open modal, Escape, press outside, press inside, Close button, Tab and Shift+Tab, typing up to six letters in the Name field.
 - The fallback alone: with `closedBy` removed from the prototype and the attribute removed from the element, a press outside closes it, a press inside does not, and a drag that starts inside and ends outside does not.
 
@@ -75,4 +75,4 @@ No model checker runs on a Solid component, so this is not a proof. The test use
 - A new way to close the modal: add a command class to `steps`, with its precondition and the model change, and a fixed sequence to `everyActionInEachRun` that opens the modal and closes it that way.
 - A new element in the dialog that takes focus: keep the focus assertion as it is. It only forbids focus on the page behind.
 - Upgrading Solid, Playwright or fast-check: change the versions in the catalog in `pnpm-workspace.yaml`, then run the check.
-- Mutation check after editing the skill's covered code: remove `closedby="any"` from `Modal.tsx` and run `SOLIX_PROPERTY_SEED=-2145203684 vp test apps/playground/tests/modal-protocol.test.ts`. It must fail on every run, in every installed engine whose dialog supports `closedby` (Chromium, Firefox and WebKit at the pinned Playwright), with `[[press the Open modal button,press outside the dialog]]`, the first fixed sequence. Restore the attribute afterwards.
+- Mutation check after editing covered code: run `node scripts/run-skill-checks.ts verify-modal-protocol --breaks`. Each break and why it must fail is in `checks.ts` beside this file.

@@ -1,7 +1,8 @@
 import { type Browser, describe } from "@e2e-dev/web";
 import { expect, type Locator } from "e2e";
 import { paletteToken, primaryPalette } from "../../../packages/core/src/color-table.ts";
-import { located, test } from "#/tests/support/e2e-playground.ts";
+import type { Expected } from "../../../scripts/expected-values.ts";
+import { type StyleOf, located, test } from "#/tests/support/e2e-playground.ts";
 import { styleThroughTheNumber } from "#/tests/support/targets.ts";
 
 const toggle = { text: "Toggle" } as const;
@@ -27,6 +28,23 @@ async function expectClosed(
   await expect(content).toBeHidden();
 }
 
+async function expectOpen(
+  browser: Browser,
+  expected: Expected,
+  styleOf: StyleOf,
+  content: Locator,
+): Promise<void> {
+  await expect.poll(() => detailsOpen(browser, "Toggle")).toBe(true);
+  expect(await styleOf(toggle, "background-color")).toBe(
+    expected(paletteToken(primaryPalette, "6")),
+  );
+  expect(await styleOf(toggle, "color")).toBe(expected(paletteToken(primaryPalette, "contrast")));
+  await expect(content).toBeVisible();
+  expect(await styleThroughTheNumber(browser, content, "border-left-color")).toBe(
+    expected(paletteToken(primaryPalette, "6")),
+  );
+}
+
 describe("a disclosure in a freshly hydrated page", { tags: ["ported"] }, () => {
   test("starts closed, opens on a click of its summary and closes on the next click", async ({
     browser,
@@ -46,15 +64,7 @@ describe("a disclosure in a freshly hydrated page", { tags: ["ported"] }, () => 
     );
 
     await summary.click();
-    await expect.poll(() => detailsOpen(browser, "Toggle")).toBe(true);
-    expect(await styleOf(toggle, "background-color")).toBe(
-      expected(paletteToken(primaryPalette, "6")),
-    );
-    expect(await styleOf(toggle, "color")).toBe(expected(paletteToken(primaryPalette, "contrast")));
-    await expect(content).toBeVisible();
-    expect(await styleThroughTheNumber(browser, content, "border-left-color")).toBe(
-      expected(paletteToken(primaryPalette, "6")),
-    );
+    await expectOpen(browser, expected, styleOf, content);
 
     await summary.click();
     await expectClosed(
@@ -85,15 +95,7 @@ describe("a disclosure in a freshly hydrated page", { tags: ["ported"] }, () => 
 
     await summary.focus();
     await browser.keyboard.press("Enter");
-    await expect.poll(() => detailsOpen(browser, "Toggle")).toBe(true);
-    expect(await styleOf(toggle, "background-color")).toBe(
-      expected(paletteToken(primaryPalette, "6")),
-    );
-    expect(await styleOf(toggle, "color")).toBe(expected(paletteToken(primaryPalette, "contrast")));
-    await expect(content).toBeVisible();
-    expect(await styleThroughTheNumber(browser, content, "border-left-color")).toBe(
-      expected(paletteToken(primaryPalette, "6")),
-    );
+    await expectOpen(browser, expected, styleOf, content);
 
     await browser.keyboard.press("Space");
     await expectClosed(
@@ -116,15 +118,7 @@ describe("a disclosure in a freshly hydrated page", { tags: ["ported"] }, () => 
     const content = screen.getByText(/^Hidden content/);
 
     await outer.click();
-    await expect.poll(() => detailsOpen(browser, "Toggle")).toBe(true);
-    expect(await styleOf(toggle, "background-color")).toBe(
-      expected(paletteToken(primaryPalette, "6")),
-    );
-    expect(await styleOf(toggle, "color")).toBe(expected(paletteToken(primaryPalette, "contrast")));
-    await expect(content).toBeVisible();
-    expect(await styleThroughTheNumber(browser, content, "border-left-color")).toBe(
-      expected(paletteToken(primaryPalette, "6")),
-    );
+    await expectOpen(browser, expected, styleOf, content);
     expect(await styleOf(inner, "background-color")).toBe(expected("--solix-color-surface"));
     expect(await styleOf(inner, "color")).toBe(expected("--solix-color-text"));
 

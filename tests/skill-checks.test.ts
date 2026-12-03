@@ -433,7 +433,7 @@ test(
         "src/code.ts": "export const value = 1;\n",
         "fixtures/extra.ts": "export const extra = 2;\n",
       },
-      (directory) => {
+      async (directory) => {
         const git = (args: readonly string[]): string => gitInScratchRepository(directory, args);
         git(["init"]);
         git(["add", "."]);
@@ -469,7 +469,7 @@ test(
             ],
           });
 
-          const result = runSkillChecksInWorktree({
+          const result = await runSkillChecksInWorktree({
             repoRoot: directory,
             skill: "verify-scratch",
             checks,
@@ -516,7 +516,7 @@ test(
           expect(repoTree.isVitestTestFile("apps/storybook/src/Tabs.stories.tsx")).toBe(true);
           expect(repoTree.isVitestTestFile("apps/playground/tests/a.e2e.ts")).toBe(false);
 
-          const timedOutResult = runSkillChecksInWorktree({
+          const timedOutResult = await runSkillChecksInWorktree({
             repoRoot: directory,
             skill: "verify-scratch",
             checks,
@@ -533,5 +533,79 @@ test(
         }
       },
     );
+  },
+);
+
+test(
+  "jobs run breaks at once in separate worktrees",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    await inTemporaryTree({ "src/code.ts": "export const value = 1;\n" }, async (directory) => {
+      const git = (args: readonly string[]): string => gitInScratchRepository(directory, args);
+      git(["init"]);
+      git(["add", "."]);
+      git(["commit", "-m", "chore: init"]);
+
+      const entry = (name: string) => ({
+        name,
+        why: "Proves parallel execution.",
+        edits: [{ file: "src/code.ts", replace: "value = 1", with: "value = 2" }],
+        steps: [
+          {
+            run: { tool: "vitest" as const, files: ["tests/a.test.ts"] },
+            expect: { fail: [{ file: "tests/a.test.ts" }] },
+          },
+        ],
+      });
+      let active = 0;
+      let mostActive = 0;
+      const worktrees = new Set<string>();
+      const result = await runSkillChecksInWorktree({
+        repoRoot: directory,
+        skill: "verify-scratch",
+        checks: skillChecks({ run: [], breaks: [entry("one"), entry("two")] }),
+        mode: "breaks",
+        jobs: 2,
+        execute: async (_run, worktree) => {
+          worktrees.add(worktree);
+          active += 1;
+          mostActive = Math.max(mostActive, active);
+          await new Promise((resolvePromise) => setTimeout(resolvePromise, 25));
+          active -= 1;
+          return {
+            exit: 1,
+            output: "",
+            tests: [
+              {
+                file: "tests/a.test.ts",
+                name: "fails",
+                state: "failed",
+                messages: [],
+                ms: 1,
+              },
+            ],
+          };
+        },
+      });
+
+      expect(result.ok, result.problems.join("\n")).toBe(true);
+      expect(mostActive).toBe(2);
+      expect(worktrees.size).toBe(2);
+      expect(git(["worktree", "list", "--porcelain"]).match(/^worktree /gm)).toHaveLength(1);
+    });
+  },
+);
+
+test(
+  "the runner refuses a jobs count that is not a positive integer",
+  { tags: ["rule:skill-checks-data-runner"] },
+  () => {
+    const run = spawnSync(process.execPath, ["scripts/run-skill-checks.ts", "--jobs", "0"], {
+      cwd: repositoryRoot,
+      encoding: "utf8",
+    });
+
+    expect(run.status).not.toBe(0);
+    expect(`${run.stdout}${run.stderr}`).toContain("--jobs requires a positive integer");
   },
 );

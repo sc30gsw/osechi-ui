@@ -24,6 +24,7 @@ function memoryTree(
 ): CheckTree {
   return {
     read: (path) => files[path],
+    exists: (path) => path in files || path === "apps/storybook/src",
     isTracked: (path) => path in files && !untracked.has(path),
     isVitestTestFile: (path) => /\.test\.tsx?$/.test(path),
   };
@@ -74,6 +75,10 @@ test(
               file: "packages/core/src/a.ts",
               copy: "apps/storybook/fixtures/Tracked.stories.tsx",
             },
+            {
+              file: "apps/storybook/src",
+              copy: "apps/storybook/fixtures/Tracked.stories.tsx",
+            },
           ],
           steps: [
             {
@@ -101,6 +106,7 @@ test(
         "copy source `apps/storybook/fixtures/ZRound5.stories.tsx` is not a tracked file",
       ),
       expect.stringContaining("copy target `packages/core/src/a.ts` already exists"),
+      expect.stringContaining("copy target `apps/storybook/src` already exists"),
       expect.stringContaining("othersPass is only supported for Vitest runs"),
       expect.stringContaining("failure test filter is only supported for Vitest runs"),
       expect.stringContaining("pass expectations are only supported for Vitest runs"),

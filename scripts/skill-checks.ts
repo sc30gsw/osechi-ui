@@ -86,6 +86,7 @@ export type SkillChecks = {
 
 export type CheckTree = {
   read(path: string): string | undefined;
+  exists(path: string): boolean;
   isTracked(path: string): boolean;
   isVitestTestFile(path: string): boolean;
 };
@@ -128,7 +129,7 @@ function validateEdit(prefix: string, edit: Edit, tree: CheckTree): string[] {
     if (edit.copy.trim().length === 0 || !tree.isTracked(edit.copy)) {
       problems.push(`${prefix}: copy source \`${edit.copy}\` is not a tracked file.`);
     }
-    if (edit.file.trim().length > 0 && tree.read(edit.file) !== undefined) {
+    if (edit.file.trim().length > 0 && tree.exists(edit.file)) {
       problems.push(`${prefix}: copy target \`${edit.file}\` already exists.`);
     }
     return problems;

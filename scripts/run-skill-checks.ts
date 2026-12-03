@@ -290,6 +290,7 @@ export function repositoryTree(root: string): CheckTree {
         ? readFileSync(full, "utf8")
         : undefined;
     },
+    exists: (path) => statSync(join(root, path), { throwIfNoEntry: false }) !== undefined,
     isTracked: (path) => tracked.has(path),
     isVitestTestFile: (path) => /\.(?:test|stories)\.tsx?$/.test(path),
   };

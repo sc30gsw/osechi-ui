@@ -54,43 +54,70 @@ function shown(value: unknown): string {
 
 function freeValue(text: string, free: Open): Value | undefined {
   if (text.length === 0) return undefined;
-  if (free === "number") return numeric.test(text) ? Number(text) : undefined;
-  return free === "text-or-number" && numeric.test(text) ? Number(text) : text;
+  if (free === "number") {
+    if (!numeric.test(text)) return undefined;
+    const parsedNumber = Number(text);
+    return Number.isFinite(parsedNumber) ? parsedNumber : undefined;
+  }
+  if (free === "text-or-number" && numeric.test(text)) {
+    const parsedNumber = Number(text);
+    if (Number.isFinite(parsedNumber)) return parsedNumber;
+  }
+  return text;
 }
 
 function current(props: ControlProps): unknown {
   return props.value ?? props.spec.defaultValue;
 }
 
-function createCustomMode(resets: () => number, value: () => unknown, isCustom: () => boolean) {
-  const emitted = new Set<unknown>();
+function createOwnState<T>(
+  value: () => unknown,
+  derive: () => T,
+  same: (a: unknown, b: unknown) => boolean = Object.is,
+) {
+  const resets = useContext(ResetCount);
+  const pending: unknown[] = [];
   let seenResets: number | undefined;
-  const [chosen, setChosen] = createSignal<boolean>((prev) => {
+  const [state, setState] = createSignal<T>((prev) => {
     const reset = resets();
     const currentValue = value();
-    const custom = isCustom();
+    const derived = derive();
     if (seenResets !== undefined && reset !== seenResets) {
       seenResets = reset;
-      emitted.clear();
-      return custom;
+      pending.length = 0;
+      return derived;
     }
     seenResets = reset;
-    if (emitted.has(currentValue)) return prev ?? true;
-    emitted.clear();
-    return custom;
+    const at = pending.findIndex((sent) => same(sent, currentValue));
+    if (prev !== undefined && at >= 0) {
+      pending.splice(0, at + 1);
+      return prev;
+    }
+    pending.length = 0;
+    return derived;
   });
   return {
-    chosen,
-    choose: (custom: boolean) => {
-      emitted.clear();
-      setChosen(custom);
-    },
+    get: state,
+    set: setState,
     markOwn: (next: Value | undefined) => {
-      emitted.add(next);
+      pending.push(next);
     },
     clearOwn: () => {
-      emitted.clear();
+      pending.length = 0;
     },
+  };
+}
+
+function createCustomMode(value: () => unknown, isCustom: () => boolean) {
+  const state = createOwnState(value, isCustom);
+  return {
+    chosen: state.get,
+    choose: (custom: boolean) => {
+      state.clearOwn();
+      state.set(custom);
+    },
+    markOwn: state.markOwn,
+    clearOwn: state.clearOwn,
   };
 }
 
@@ -221,6 +248,74 @@ function SelectControl(props: KindProps<"select">) {
   );
 }
 
+function DraftInput(props: {
+  readonly id: string;
+  readonly name: string;
+  readonly value: unknown;
+  readonly free: Open;
+  readonly ariaDescribedBy?: string;
+  readonly allowEmptyText?: boolean;
+  readonly allowEmptyNumberOnBlur?: boolean;
+  readonly derive: () => string;
+  readonly onChange: (name: string, value: Value | undefined) => void;
+  readonly onOwnChange?: (value: Value | undefined) => void;
+  readonly onOwnBlur?: () => void;
+}) {
+  const draft = createOwnState(
+    () => props.value,
+    () => props.derive(),
+  );
+  const commit = (text: string, next: Value | undefined) => {
+    draft.markOwn(next);
+    props.onOwnChange?.(next);
+    draft.set(text);
+    props.onChange(props.name, next);
+  };
+  return (
+    <Box
+      component="input"
+      id={props.id}
+      aria-describedby={props.ariaDescribedBy}
+      type={props.free === "number" ? "number" : "text"}
+      fz="sm"
+      h={controlSize}
+      miw={0}
+      style={inheritedFont}
+      value={draft.get()}
+      onBlur={(event: FocusEvent & { currentTarget: HTMLInputElement }) => {
+        draft.clearOwn();
+        props.onOwnBlur?.();
+        if (props.free === "number") {
+          const field = event.currentTarget;
+          const emptyInvalid = !props.allowEmptyNumberOnBlur && field.value.length === 0;
+          const badText = field.value.length > 0 && freeValue(field.value, "number") === undefined;
+          if (field.validity.badInput || emptyInvalid || badText) {
+            const fallback = props.derive();
+            field.value = fallback;
+            draft.set(fallback);
+          }
+        }
+      }}
+      onInput={(event: InputEvent & { currentTarget: HTMLInputElement }) => {
+        const field = event.currentTarget;
+        const text = field.value;
+        if (props.free === "number") {
+          if (field.validity.badInput) return;
+          const next = freeValue(text, "number");
+          if (text.length > 0 && next === undefined) {
+            if (partialNumber.test(text)) draft.set(text);
+            else field.value = draft.get();
+            return;
+          }
+          commit(text, next);
+          return;
+        }
+        commit(text, props.allowEmptyText && text.length === 0 ? "" : freeValue(text, props.free));
+      }}
+    />
+  );
+}
+
 function FreeField(
   props: ControlProps & {
     readonly free: Open;
@@ -229,83 +324,31 @@ function FreeField(
     readonly onOwnBlur?: () => void;
   },
 ) {
-  const resets = useContext(ResetCount);
   const id = createUniqueId();
-  const emitted = new Set<unknown>();
-  let seenResets: number | undefined;
-  const [draft, setDraft] = createSignal<string>((prev) => {
-    const reset = resets();
-    const currentValue = props.value;
-    const shows = props.shows;
-    if (seenResets !== undefined && reset !== seenResets) {
-      seenResets = reset;
-      emitted.clear();
-      return shows ? shown(currentValue) : "";
-    }
-    seenResets = reset;
-    if (prev !== undefined && emitted.has(currentValue)) return prev;
-    emitted.clear();
-    return shows ? shown(currentValue) : "";
-  });
   return (
     <Stack gap={2}>
       <Box component="label" for={id} fz="xs" c="text">
         {`${props.spec.name} ${customSuffix}`}
       </Box>
-      <Box
-        component="input"
+      <DraftInput
         id={id}
-        type={props.free === "number" ? "number" : "text"}
-        fz="sm"
-        h={controlSize}
-        miw={0}
-        style={inheritedFont}
-        value={draft()}
-        onBlur={(event: FocusEvent & { currentTarget: HTMLInputElement }) => {
-          emitted.clear();
-          props.onOwnBlur?.();
-          if (props.free === "number") {
-            const field = event.currentTarget;
-            if (field.validity.badInput || (field.value.length > 0 && !numeric.test(field.value))) {
-              const fallback = props.shows ? shown(props.value) : "";
-              field.value = fallback;
-              setDraft(fallback);
-            }
-          }
-        }}
-        onInput={(event: InputEvent & { currentTarget: HTMLInputElement }) => {
-          const field = event.currentTarget;
-          const text = field.value;
-          if (props.free === "number") {
-            if (field.validity.badInput) return;
-            const next = freeValue(text, "number");
-            if (text.length > 0 && next === undefined) {
-              if (partialNumber.test(text)) setDraft(text);
-              else field.value = draft();
-              return;
-            }
-            emitted.add(next);
-            props.onOwnChange?.(next);
-            setDraft(text);
-            props.onChange(props.spec.name, next);
-            return;
-          }
-          const next = freeValue(text, props.free);
-          emitted.add(next);
-          props.onOwnChange?.(next);
-          setDraft(text);
-          props.onChange(props.spec.name, next);
-        }}
+        name={props.spec.name}
+        value={props.value}
+        free={props.free}
+        allowEmptyNumberOnBlur
+        derive={() => (props.shows ? shown(props.value) : "")}
+        onChange={props.onChange}
+        onOwnChange={props.onOwnChange}
+        onOwnBlur={props.onOwnBlur}
       />
     </Stack>
   );
 }
 
 function ScaleControl(props: KindProps<"scale">) {
-  const resets = useContext(ResetCount);
   const custom = () =>
     props.value !== undefined && !props.kind.steps.includes(props.value as string);
-  const mode = createCustomMode(resets, () => props.value, custom);
+  const mode = createCustomMode(() => props.value, custom);
   const steps = (): readonly (string | undefined)[] => [
     ...(canBeUnset(props.spec) ? [undefined] : []),
     ...props.kind.steps,
@@ -365,14 +408,13 @@ function colorParts(value: unknown, palettes: readonly string[]) {
 }
 
 function ColorControl(props: KindProps<"color">) {
-  const resets = useContext(ResetCount);
   const group = createUniqueId();
   const defaultId = createUniqueId();
   const customId = createUniqueId();
   const shadeId = createUniqueId();
   const parts = () => colorParts(props.value, props.kind.palettes);
   const custom = () => props.value !== undefined && parts().palette === undefined;
-  const mode = createCustomMode(resets, () => props.value, custom);
+  const mode = createCustomMode(() => props.value, custom);
   const isChosen = (choice: string) => {
     if (choice === customChoice) return mode.chosen();
     if (mode.chosen()) return false;
@@ -474,67 +516,18 @@ function ColorControl(props: KindProps<"color">) {
 }
 
 function TextControl(props: KindProps<"text" | "number">) {
-  const resets = useContext(ResetCount);
-  const emitted = new Set<unknown>();
-  let seenResets: number | undefined;
-  const [draft, setDraft] = createSignal<string>((prev) => {
-    const reset = resets();
-    const raw = props.value;
-    const shownValue = shown(current(props));
-    if (seenResets !== undefined && reset !== seenResets) {
-      seenResets = reset;
-      emitted.clear();
-      return shownValue;
-    }
-    seenResets = reset;
-    if (prev !== undefined && emitted.has(raw)) return prev;
-    emitted.clear();
-    return shownValue;
-  });
   return (
     <Stack gap={4}>
       <Label for={props.id} spec={props.spec} />
-      <Box
-        component="input"
+      <DraftInput
         id={props.id}
-        aria-describedby={props.about}
-        type={props.kind.kind === "number" ? "number" : "text"}
-        fz="sm"
-        h={controlSize}
-        miw={0}
-        style={inheritedFont}
-        value={draft()}
-        onBlur={(event: FocusEvent & { currentTarget: HTMLInputElement }) => {
-          emitted.clear();
-          if (props.kind.kind === "number") {
-            const field = event.currentTarget;
-            if (field.validity.badInput || field.value.length === 0 || !numeric.test(field.value)) {
-              const fallback = shown(current(props));
-              field.value = fallback;
-              setDraft(fallback);
-            }
-          }
-        }}
-        onInput={(event: InputEvent & { currentTarget: HTMLInputElement }) => {
-          const field = event.currentTarget;
-          const text = field.value;
-          if (props.kind.kind === "text") {
-            emitted.add(text);
-            setDraft(text);
-            props.onChange(props.spec.name, text);
-            return;
-          }
-          if (field.validity.badInput) return;
-          const number = freeValue(text, "number");
-          if (text.length > 0 && number === undefined) {
-            if (partialNumber.test(text)) setDraft(text);
-            else field.value = draft();
-            return;
-          }
-          emitted.add(number);
-          setDraft(text);
-          props.onChange(props.spec.name, number);
-        }}
+        name={props.spec.name}
+        value={props.value}
+        free={props.kind.kind === "number" ? "number" : "text"}
+        ariaDescribedBy={props.about}
+        allowEmptyText
+        derive={() => shown(current(props))}
+        onChange={props.onChange}
       />
     </Stack>
   );
@@ -553,26 +546,13 @@ function parsed(text: string): { readonly value?: Value; readonly error?: string
 }
 
 function JsonControl(props: KindProps<"json">) {
-  const resets = useContext(ResetCount);
   const errorId = createUniqueId();
-  const emitted = new Set<unknown>();
-  let seenResets: number | undefined;
-  const [draft, setDraft] = createSignal<string>((prev) => {
-    const reset = resets();
-    const currentValue = props.value;
-    if (seenResets !== undefined && reset !== seenResets) {
-      seenResets = reset;
-      emitted.clear();
-      return currentValue === undefined ? "" : JSON.stringify(currentValue);
-    }
-    seenResets = reset;
-    if (prev !== undefined && [...emitted].some((sent) => sameValue(sent, currentValue))) {
-      return prev;
-    }
-    emitted.clear();
-    return currentValue === undefined ? "" : JSON.stringify(currentValue);
-  });
-  const error = () => parsed(draft()).error;
+  const draft = createOwnState(
+    () => props.value,
+    () => (props.value === undefined ? "" : JSON.stringify(props.value)),
+    sameValue,
+  );
+  const error = () => parsed(draft.get()).error;
   return (
     <Stack gap={4}>
       <Label for={props.id} spec={props.spec} />
@@ -583,15 +563,15 @@ function JsonControl(props: KindProps<"json">) {
         ff={monospace}
         rows={2}
         miw={0}
-        value={draft()}
+        value={draft.get()}
         aria-invalid={error() ? "true" : undefined}
         aria-describedby={error() ? `${props.about} ${errorId}` : props.about}
-        onBlur={() => emitted.clear()}
+        onBlur={() => draft.clearOwn()}
         onInput={(event: InputEvent & { currentTarget: HTMLTextAreaElement }) => {
           const text = event.currentTarget.value;
           const read = parsed(text);
-          if (read.error === undefined) emitted.add(read.value);
-          setDraft(text);
+          if (read.error === undefined) draft.markOwn(read.value);
+          draft.set(text);
           if (read.error === undefined) props.onChange(props.spec.name, read.value);
         }}
       />

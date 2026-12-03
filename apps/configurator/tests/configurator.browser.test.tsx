@@ -1,10 +1,10 @@
 import { render } from "@solidjs/web";
 import axe from "axe-core";
-import { createSignal, flush } from "solid-js";
+import { createSignal, createStore, flush } from "solid-js";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { copiedLabel, copyFailedLabel, copyLabel, resetLabel } from "#/src/code-view.tsx";
-import { PreviewOf, schemeLabel } from "#/src/Configurator.tsx";
+import { Configurator, PreviewOf, schemeLabel } from "#/src/Configurator.tsx";
 import { argSpecsOf } from "#/src/element.ts";
 import { customChoice, customSuffix, shadeSuffix } from "#/src/controls.tsx";
 import { kindOf } from "#/src/kind-of.ts";
@@ -797,4 +797,100 @@ test("JsonControl clears invalid JSON and aria-invalid on Reset and preserves fo
   expect(textarea.value).toBe('{"xs": "20em"}');
   expect(textarea.getAttribute("aria-invalid")).toBeNull();
   expect(code(host)).toContain('breakpoints={{ xs: "20em" }}');
+});
+
+test("external updates to a previously emitted value during the same focus session are not masked as echoes", async () => {
+  const mountControlled = (name: (typeof configuredComponents)[number]) => {
+    const input = inputOf(name);
+    const [values, setValues] = createStore<Record<string, unknown>>({ ...input.initial });
+    const host = document.createElement("div");
+    document.body.append(host);
+    const dispose = render(
+      () => (
+        <Configurator
+          input={input}
+          values={values}
+          onChange={(prop, value) => {
+            setValues((draft) => {
+              if (value === undefined) delete draft[prop];
+              else draft[prop] = value;
+            });
+          }}
+          onReset={() => {
+            setValues((draft) => {
+              for (const key of Object.keys(draft)) delete draft[key];
+              Object.assign(draft, input.initial);
+            });
+          }}
+        />
+      ),
+      host,
+    );
+    mounted.push({
+      host,
+      dispose: () => {
+        dispose();
+        host.remove();
+      },
+    });
+    return { host, setValues };
+  };
+
+  const text = mountControlled("TextInput");
+  const placeholderInput = page
+    .elementLocator(text.host)
+    .getByRole("textbox", { name: "placeholder", exact: true })
+    .element() as HTMLInputElement;
+  placeholderInput.focus();
+  placeholderInput.select();
+  await userEvent.keyboard("a");
+  await userEvent.keyboard("b");
+  await userEvent.keyboard("c");
+  flush();
+  expect(placeholderInput.value).toBe("abc");
+  text.setValues((draft) => {
+    draft.placeholder = "a";
+  });
+  flush();
+  expect(placeholderInput.value).toBe("a");
+
+  const color = mountControlled("Button");
+  await userEvent.click(
+    page
+      .elementLocator(color.host)
+      .getByRole("group", { name: "color", exact: true })
+      .getByRole("radio", { name: customChoice, exact: true }),
+  );
+  const customInput = page
+    .elementLocator(color.host)
+    .getByRole("textbox", { name: `color ${customSuffix}`, exact: true })
+    .element() as HTMLInputElement;
+  customInput.focus();
+  await userEvent.keyboard("#111");
+  await userEvent.keyboard("2");
+  flush();
+  expect(customInput.value).toBe("#1112");
+  color.setValues((draft) => {
+    draft.color = "#111";
+  });
+  flush();
+  expect(customInput.value).toBe("#111");
+
+  const grid = mountControlled("Grid");
+  const jsonArea = page
+    .elementLocator(grid.host)
+    .getByRole("textbox", { name: "breakpoints", exact: true })
+    .element() as HTMLTextAreaElement;
+  jsonArea.focus();
+  await userEvent.keyboard('{{"xs": "10em"}');
+  flush();
+  jsonArea.select();
+  await userEvent.keyboard('{{"xs": "20em"}');
+  flush();
+  expect(jsonArea.value).toBe('{"xs": "20em"}');
+  grid.setValues((draft) => {
+    draft.breakpoints = { xs: "10em" };
+  });
+  flush();
+  expect(jsonArea.value).toBe('{"xs":"10em"}');
 });

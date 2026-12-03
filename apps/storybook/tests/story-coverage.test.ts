@@ -2,7 +2,7 @@ import { join } from "node:path";
 import { beforeAll, expect, test } from "vite-plus/test";
 import { repositoryRoot } from "../../../scripts/repository.ts";
 import { componentExports, library } from "../../../packages/core/tests/built-library.ts";
-import { isValue } from "../../configurator/src/element.ts";
+import { isValue, sameValue } from "../../configurator/src/element.ts";
 import { initials } from "../../configurator/tests/support/inputs.ts";
 import { type IndexedStoryFile, indexedStoryFiles } from "#/tests/support/stories.ts";
 
@@ -74,7 +74,7 @@ test("every story file of a component opens with the story that shows its config
     ...componentFiles.flatMap(({ file, name, args }) => {
       if (name === undefined) return [];
       const expected = Reflect.get(initials, name) ?? {};
-      return JSON.stringify(expected) === JSON.stringify(args)
+      return sameValue(expected, args)
         ? []
         : [
             `${file} (${name}): initials in apps/configurator/tests/support/inputs.ts (${JSON.stringify(expected)}) differ from meta.args (${JSON.stringify(args)}).`,

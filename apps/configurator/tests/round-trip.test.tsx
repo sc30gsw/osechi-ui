@@ -20,6 +20,7 @@ import { compileErrorsOf } from "../../../scripts/syntax.ts";
 const directory = join(import.meta.dirname, "..", snippetDirectory, "server");
 let count = 0;
 const written = new Map<string, string>();
+const generatedFiles: string[] = [];
 const propValueErrorCodes = {
   typeNotAssignable: 2322,
   propertyTypesIncompatible: 2326,
@@ -47,6 +48,7 @@ function writeSnippet(name: string, code: string): string {
 
 async function compiled(name: string, code: string): Promise<Component> {
   const file = writeSnippet(name, code);
+  generatedFiles.push(file);
   const module: { Demo?: Component } = await import(file);
   if (module.Demo === undefined) throw new Error(`${file} exports no Demo:\n${code}`);
   return module.Demo;
@@ -82,21 +84,20 @@ function errorsOf(files: readonly string[], kept: (code: number) => boolean): st
 test(
   "every printed module the generated values gave type-checks but for a value its prop's type refuses: no attribute twice, no name it does not import, no module it cannot find",
   async (context) => {
-    if (written.size === 0) {
+    if (generatedFiles.length === 0) {
       for (const name of configuredComponents) {
         const input = inputOf(name);
         await assertProperty(
           context,
           fc.property(elementsOf(input), (element) => {
-            writeSnippet(name, codeOf(snippetTokens(input, element)));
+            generatedFiles.push(writeSnippet(name, codeOf(snippetTokens(input, element))));
           }),
           { numRuns: runsPerComponent },
         );
       }
     }
-    const files = [...written.keys()];
-    expect(files.length).toBeGreaterThan(0);
-    expect(errorsOf(files, (code) => !refusedByPropType.has(code))).toEqual([]);
+    expect(generatedFiles.length).toBeGreaterThan(0);
+    expect(errorsOf(generatedFiles, (code) => !refusedByPropType.has(code))).toEqual([]);
   },
   typeCheckTimeout,
 );

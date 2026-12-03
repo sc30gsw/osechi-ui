@@ -40,6 +40,7 @@ A ported test leaves the old runner in the same change. The repository allows no
 | apps/playground/tests/targets.test.ts | all | stays | - | - | It checks the element numbering that styleOf reads through against Playwright's own locators, so it needs Playwright itself |
 | apps/playground/tests/text-input.test.ts | "has the library's border, height, background and text colour"; "a consumer's plain class beats the library's background, and the height stays the library's"; "shows the error border only after the user has committed an invalid value"; "takes the primary border while it has keyboard focus"; "looks disabled and cannot be typed in when disabled" | ported | apps/playground/tests/text-input.e2e.ts | 7 | The commit test splits into three, one per outcome. Defect check: `:user-invalid` given the border token, both suites fail |
 | apps/playground/tests/text-input.test.ts | "a text input has the library's border with scripts turned off" | stays | - | - | `web()` has no `javaScriptEnabled` |
+| apps/playground/tests/ui-sdk-strict.test.ts | all | todo | - | - | Serves the development build with `vp dev`, so it needs a target of its own |
 | apps/storybook/tests/accessibility-scan.test.ts | all | stays | - | - | Vitest runs it without driving Playwright itself, so it stays outside the migration |
 | apps/storybook/tests/broken-stories.test.ts | all | stays | - | - | Vitest runs it without driving Playwright itself, so it stays outside the migration |
 | apps/storybook/tests/every-value-judge.test.ts | all | stays | - | - | Vitest runs it without driving Playwright itself, so it stays outside the migration |
@@ -52,7 +53,7 @@ A ported test leaves the old runner in the same change. The repository allows no
 | apps/storybook/tests/storybook-interface.test.ts | all | todo | - | - | Serves another app, so it needs an e2e config of its own |
 | apps/stylex-consumer/tests/stylex-consumer.test.ts | all | todo | - | - | Serves another app, so it needs an e2e config of its own |
 
-37 rows: 1 ported, 17 stays, 19 todo.
+38 rows: 1 ported, 17 stays, 20 todo.
 
 ## Shared helpers
 

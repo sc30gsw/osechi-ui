@@ -71,6 +71,11 @@ const rows: readonly MigrationRow[] = [
   },
   { source: "apps/playground/tests/tabs.test.ts", status: "todo", note: scriptsOff },
   {
+    source: "apps/playground/tests/ui-sdk-strict.test.ts",
+    status: "todo",
+    note: "Serves the development build with `vp dev`, so it needs a target of its own",
+  },
+  {
     source: "apps/playground/tests/text-input.test.ts",
     tests: [
       "has the library's border, height, background and text colour",

@@ -4,7 +4,8 @@ import { expect } from "e2e";
 import { behaviourSdkHiddenRule } from "../../../packages/core/build-pipeline.mjs";
 import { libraryStyleMark } from "../../../packages/core/src/style-prop-table.ts";
 import { themedByTheProvider, themedSpacing, themeNames } from "#/src/sections/theme-setups.ts";
-import { test } from "#/tests/support/e2e-playground.ts";
+import { type Expected } from "../../../scripts/expected-values.ts";
+import { type StyleOf, test } from "#/tests/support/e2e-playground.ts";
 
 const sdkHiddenRule = behaviourSdkHiddenRule(join(import.meta.dirname, "../../../packages/core"));
 
@@ -77,6 +78,24 @@ async function expectNonceState(
   ).toBe(true);
 }
 
+async function expectThemeSpacing({
+  browser,
+  expected,
+  styleOf,
+}: {
+  browser: Browser;
+  expected: Expected;
+  styleOf: StyleOf;
+}): Promise<void> {
+  expect(await styleOf({ text: themeNames.themed }, "--solix-spacing-md")).toBe(themedSpacing.md);
+  expect(await styleOf({ text: themeNames.themed }, "padding-top")).toBe(
+    await inPixels(browser, themedSpacing.md),
+  );
+  expect(await styleOf({ text: themeNames.untouched }, "padding-top")).toBe(
+    await inPixels(browser, expected("--solix-spacing-md")),
+  );
+}
+
 describe("style nonce", () => {
   test("every <style> on it carries the page's nonce, the policy refuses none, and the theme stays under its selector, where it sets a Box's padding", async ({
     expectedLiteral,
@@ -91,13 +110,7 @@ describe("style nonce", () => {
     if (nonce === null) throw new Error("the served page has no meta nonce");
     await expectNonceState(hydrated, nonce, nonce);
 
-    expect(await styleOf({ text: themeNames.themed }, "--solix-spacing-md")).toBe(themedSpacing.md);
-    expect(await styleOf({ text: themeNames.themed }, "padding-top")).toBe(
-      await inPixels(hydrated, themedSpacing.md),
-    );
-    expect(await styleOf({ text: themeNames.untouched }, "padding-top")).toBe(
-      await inPixels(hydrated, expectedLiteral("--solix-spacing-md")),
-    );
+    await expectThemeSpacing({ browser: hydrated, expected: expectedLiteral, styleOf });
   });
 
   test("a hydrated page without a meta nonce still nonces every runtime style", async ({
@@ -126,12 +139,6 @@ describe("style nonce", () => {
     if (nonce === undefined) throw new Error("the served page has no nonce in its CSP");
 
     await expectNonceState(hydrated, nonce, null);
-    expect(await styleOf({ text: themeNames.themed }, "--solix-spacing-md")).toBe(themedSpacing.md);
-    expect(await styleOf({ text: themeNames.themed }, "padding-top")).toBe(
-      await inPixels(hydrated, themedSpacing.md),
-    );
-    expect(await styleOf({ text: themeNames.untouched }, "padding-top")).toBe(
-      await inPixels(hydrated, expectedLiteral("--solix-spacing-md")),
-    );
+    await expectThemeSpacing({ browser: hydrated, expected: expectedLiteral, styleOf });
   });
 });

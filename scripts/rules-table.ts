@@ -161,13 +161,6 @@ function parseRuleRow(
   };
 }
 
-function looksLikeRuleRow(text: string): boolean {
-  const cells = splitCells(text);
-  if (cells === undefined || cells.length !== 4) return false;
-  const [id = "", , level = ""] = cells;
-  return kebabCaseId.test(id) && isLevel(level);
-}
-
 export function rulesOf(markdown: string): {
   readonly rules: readonly Rule[];
   readonly problems: readonly string[];
@@ -192,8 +185,11 @@ export function rulesOf(markdown: string): {
     if (parsed.rule !== undefined) rules.push(parsed.rule);
   }
   for (const row of afterTable) {
-    if (looksLikeRuleRow(row.text)) {
+    const cells = splitCells(row.text);
+    if (cells !== undefined && cells.length === 4) {
       problems.push(`AGENTS.md:${row.line}: rule row is outside the contiguous rules table.`);
+      const parsed = parseRuleRow(row, seen);
+      if (parsed.problem !== undefined) problems.push(parsed.problem);
     }
   }
 

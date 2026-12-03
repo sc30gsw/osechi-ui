@@ -1,0 +1,42 @@
+import { skillChecks } from "#/scripts/skill-checks.ts";
+
+const quickFiles = [
+  "packages/core/tests/stylesheet-properties.test.ts",
+  "packages/core/tests/build-output.test.ts",
+  "packages/core/tests/style-prop-output.test.ts",
+  "packages/core/tests/page-rules.test.ts",
+  "apps/playground/tests/behaviour-seam.test.ts",
+  "apps/playground/tests/font-family.test.ts",
+];
+
+export default skillChecks({
+  run: [
+    { tool: "vitest", files: quickFiles, seed: 1953358219 },
+    { tool: "e2e", files: ["apps/playground/tests/font-family.e2e.ts"] },
+  ],
+  breaks: [
+    {
+      name: "the library layer precedes the SDK layer",
+      why: "A consumer must be able to override the library, and the library must override the SDK's hidden rule only through the cascade order the contract states.",
+      edits: [
+        {
+          file: "packages/core/src/layers.ts",
+          replace: "const outerLayers = [behaviourSdkLayer, libraryCascadeLayer] as const;",
+          with: "const outerLayers = [libraryCascadeLayer, behaviourSdkLayer] as const;",
+        },
+      ],
+      steps: [
+        {
+          run: { tool: "vitest", files: quickFiles.slice(0, 5), seed: 1953358219 },
+          expect: {
+            fail: [
+              { file: "packages/core/tests/stylesheet-properties.test.ts" },
+              { file: "packages/core/tests/build-output.test.ts" },
+              { file: "apps/playground/tests/behaviour-seam.test.ts" },
+            ],
+          },
+        },
+      ],
+    },
+  ],
+});

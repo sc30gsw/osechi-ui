@@ -12,7 +12,7 @@
     "check:private-terms": "node scripts/check-private-terms.mjs",
     "e2e": "E2E_TELEMETRY_DISABLED=1 e2e",
     "fallow:audit": "node scripts/check-fallow-audit.ts",
-    "lint:solid": "solid2-kit check . apps/storybook/.storybook apps/storybook/fixtures/.storybook && solid2-kit doctor",
+    "lint:solid": "solid2-kit check . .agents apps/storybook/.storybook apps/storybook/fixtures/.storybook && solid2-kit doctor",
     "migrate:subpath-imports": "node scripts/migrate-to-subpath-imports.ts",
     "prepare": "vp config --no-agent",
     "test:e2e": "vp run build:packages && vp run e2e run",

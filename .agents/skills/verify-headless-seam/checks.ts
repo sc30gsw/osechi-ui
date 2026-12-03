@@ -1,0 +1,45 @@
+import { skillChecks } from "#/scripts/skill-checks.ts";
+
+const seamTests = ["packages/core/tests/headless.test.tsx", "apps/playground/tests/behaviour-seam.test.ts"];
+
+export default skillChecks({
+  run: [{ tool: "check" }, { tool: "vitest", files: seamTests, seed: 2129404205 }],
+  breaks: [
+    {
+      name: "the SDK's props merge first",
+      why: "bindSlot must merge the consumer's, the component's and the SDK's props in that order.",
+      edits: [
+        {
+          file: "packages/core/src/headless.ts",
+          replace: "const inOrder: AnyProps[] = [styled, component, behaviour];",
+          with: "const inOrder: AnyProps[] = [behaviour, styled, component];",
+        },
+      ],
+      steps: [
+        {
+          run: { tool: "vitest", files: ["packages/core/tests/headless.test.tsx"], seed: 2129404205 },
+          expect: {
+            fail: [{ file: "packages/core/tests/headless.test.tsx", saying: "Counterexample" }],
+          },
+        },
+      ],
+    },
+    {
+      name: "every slot accepts its bound part",
+      why: "The seam's type must refuse a slot whose props do not satisfy the SDK slot.",
+      edits: [
+        {
+          file: "packages/core/src/headless.ts",
+          replace: "slots: { [Part in keyof Slots]: Part extends typeof rootPart | Name ? Bound<P> : never },",
+          with: "slots: { [Part in keyof Slots]: Bound<P> },",
+        },
+      ],
+      steps: [
+        {
+          run: { tool: "check" },
+          expect: { fail: [{ file: "packages/core/tests/headless.test.tsx" }] },
+        },
+      ],
+    },
+  ],
+});

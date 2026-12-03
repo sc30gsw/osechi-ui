@@ -201,13 +201,6 @@ export function vendoredSkillProblems(root: string): string[] {
   });
 }
 
-function gitBlobHashOf(content: Buffer): string {
-  const hash = createHash("sha1");
-  hash.update(`blob ${content.length}\0`);
-  hash.update(content);
-  return hash.digest("hex");
-}
-
 function trackedContentProblems(root: string, folder: string): string[] {
   const listed = gitRun(["-C", root, "ls-files", "-s", "-z", "--", folder]);
   if (listed.status !== 0) {
@@ -233,7 +226,16 @@ function trackedContentProblems(root: string, folder: string): string[] {
         `${path}: it is missing or is not a file in the working tree, so replacing ${folder} could discard an edit git does not report.`,
       ];
     }
-    return gitBlobHashOf(readFileSync(absolute)) === object
+    const hashed = gitRun(
+      ["-C", root, "hash-object", "--path", path, "--stdin"],
+      readFileSync(absolute),
+    );
+    if (hashed.status !== 0) {
+      return [
+        `${path}: git hash-object failed, so replacing ${folder} could discard an edit git does not report.`,
+      ];
+    }
+    return hashed.stdout.trim() === object
       ? []
       : [
           `${path}: its contents differ from the index although git status may not report them, so replacing ${folder} could discard them.`,

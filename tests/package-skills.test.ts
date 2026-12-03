@@ -375,7 +375,8 @@ test("inside a git repository, the vendoring step refuses to replace a skill fol
       "upstream/skills/kept/SKILL.md": skillText,
       "upstream/skills/kept/references/more.md": "Upstream.",
       "vendored/.agents/skills/kept/SKILL.md": skillText,
-      "vendored/.agents/skills/kept/references/more.md": "Committed.",
+      "vendored/.agents/skills/kept/references/more.md": "Committed.\n",
+      "vendored/.gitattributes": "* text=auto\n",
     },
     (root) => {
       const upstream = join(root, "upstream");
@@ -396,6 +397,7 @@ test("inside a git repository, the vendoring step refuses to replace a skill fol
       });
       writeFileSync(join(vendored, "skills-lock.json"), lockText);
       gitInScratchRepository(vendored, ["init", "-q"]);
+      gitInScratchRepository(vendored, ["config", "core.autocrlf", "true"]);
       writeFileSync(join(vendored, ".git/info/exclude"), "*.tmp\n");
       gitInScratchRepository(vendored, ["add", "."]);
       gitInScratchRepository(vendored, ["commit", "-q", "-m", "Initial"]);
@@ -447,6 +449,28 @@ test("inside a git repository, the vendoring step refuses to replace a skill fol
           ".agents/skills/kept/references/more.md",
         ]),
       ).toMatch(/^h /);
+
+      gitInScratchRepository(vendored, [
+        "update-index",
+        "--no-assume-unchanged",
+        ".agents/skills/kept/references/more.md",
+      ]);
+      gitInScratchRepository(vendored, [
+        "checkout",
+        "--",
+        ".agents/skills/kept/references/more.md",
+      ]);
+      writeFileSync(tracked, "Committed.\r\n");
+      expect(
+        gitInScratchRepository(vendored, [
+          "status",
+          "--porcelain",
+          "--",
+          ".agents/skills/kept",
+        ]).trim(),
+      ).toBe("");
+      vendorSkill(vendored, "kept", upstream);
+      expect(readFileSync(tracked, "utf8")).toBe("Upstream.");
     },
   );
 });
@@ -486,18 +510,21 @@ test("inside a git repository, the vendoring step refuses to replace a skill fol
       const shimDirectory = join(root, "git-shim");
       mkdirSync(shimDirectory);
       const shim = join(shimDirectory, "git");
+      const countFile = join(root, "hash-object-count");
+      const marker = join(root, "hash-object-delayed");
       writeFileSync(
         shim,
-        '#!/bin/sh\nfor argument in "$@"; do\n  if [ "$argument" = clone ]; then sleep 1; fi\ndone\nexec /usr/bin/git "$@"\n',
+        `#!/bin/sh\nfor argument in "$@"; do\n  if [ "$argument" = hash-object ]; then\n    echo x >> ${JSON.stringify(countFile)}\n    if [ "$(wc -l < ${JSON.stringify(countFile)})" -ge 3 ]; then\n      touch ${JSON.stringify(marker)}\n      sleep 1\n    fi\n  fi\ndone\nexec /usr/bin/git "$@"\n`,
       );
       chmodSync(shim, 0o755);
       const tracked = join(vendored, ".agents/skills/kept/references/more.md");
-      const writer = join(root, "writer.mjs");
+      const writer = join(root, "writer.sh");
       writeFileSync(
         writer,
-        `import { writeFileSync } from "node:fs";\nsetTimeout(() => writeFileSync(${JSON.stringify(tracked)}, "Written while fetching."), 100);\n`,
+        `#!/bin/sh\nwhile [ ! -e ${JSON.stringify(marker)} ]; do sleep 0.05; done\nprintf %s "Written while fetching." > ${JSON.stringify(tracked)}\n`,
       );
-      const child = spawn(process.execPath, [writer], { stdio: "ignore" });
+      chmodSync(writer, 0o755);
+      const child = spawn(writer, [], { stdio: "ignore" });
       const path = process.env.PATH;
       process.env.PATH = `${shimDirectory}:${path}`;
       try {

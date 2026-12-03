@@ -15,7 +15,7 @@ beforeEach(() => {
   onTestFinished(() => {
     const raised = gate.finishDescribed();
     outsideTests.reopen();
-    expect.soft(raised, inTestMessage).toEqual([]);
+    expect.soft(raised, `${inTestMessage}: ${raised.join("\n")}`).toEqual([]);
   });
   expect(
     solidDevelopmentBuildLoaded(),

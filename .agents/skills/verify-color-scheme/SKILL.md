@@ -45,8 +45,7 @@ Last confirmed against commit `10ff695`. Run `git diff 10ff695 -- packages/core/
 ## Run it
 
 ```bash
-vp test packages/core/tests/token-contrast.test.ts packages/core/tests/color-scheme.test.tsx packages/core/tests/build-output.test.ts tests/tokens-per-scheme.test.ts apps/playground/tests/color-scheme.test.ts apps/storybook/tests/broken-stories.test.ts apps/storybook/tests/stories-in-verify.test.ts
-vp test --project "stories*"
+node scripts/run-skill-checks.ts verify-color-scheme --run
 ```
 
 The first line builds the library and the playground and runs the token, script, stylesheet, expansion, playground and broken-story checks, and the check that each stories project provides its scheme; run it without `--project`, so the listing holds every project. The second runs every story in both schemes against that build; run the first line first, since the stories projects alone build nothing. With `CI` set, all three engines must be installed.
@@ -82,4 +81,4 @@ Contrast is arithmetic on the token values, so a node test computes it from the 
 
 - A new colour token: write it `light-dark(<light>, <dark>)`; the contrast test measures both, and the build writes both.
 - A new scheme-dependent prop: add its row to the visibility table; `colorSchemeRules` writes its custom property and class.
-- Mutation check after editing covered code: change the dark value of `--solix-color-text` to `oklch(0.42 0.01 268)`, run `SOLIX_PROPERTY_SEED=1 vp test packages/core/tests/token-contrast.test.ts packages/core/tests/color-scheme.test.tsx packages/core/tests/build-output.test.ts tests/tokens-per-scheme.test.ts apps/playground/tests/color-scheme.test.ts apps/storybook/tests/broken-stories.test.ts apps/storybook/tests/stories-in-verify.test.ts`, which must fail in the contrast test, and run `vp test --project "stories in the dark scheme*" --project "stories (chromium)" apps/storybook/src`, which must fail in axe on stories of the dark project only. Then delete the `return store.subscribe` line from `color-scheme.ts` and run `vp test apps/playground/tests/color-scheme.test.ts`, which must fail on every button. Confirm the files are restored with `cmp`.
+- Mutation check after editing covered code: run `node scripts/run-skill-checks.ts verify-color-scheme --breaks`. Each break and why it must fail is in `checks.ts` beside this file.

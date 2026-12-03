@@ -3,6 +3,7 @@ import { matchesGlob } from "node:path";
 export type Commit = { sha: string; subject: string; files: string[] };
 
 export const verificationFiles = [
+  ".agents/skills/*/checks.ts",
   "**/*.test.{ts,tsx,mjs}",
   "**/*.stories.tsx",
   "**/tests/**",

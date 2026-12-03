@@ -49,13 +49,13 @@ import {
   mutationCommandProblems,
 } from "#/tests/support/skill-commands.ts";
 import { nodeTestFiles } from "#/tests/support/project-setups.ts";
+import { tableLinesOf, uncompactRowsOf } from "#/scripts/rules-table.ts";
 
 const skillsDirectory = join(repositoryRoot, ".agents/skills");
 const linkedSkillsDirectory = join(repositoryRoot, ".claude/skills");
 const agentsDirectory = join(repositoryRoot, ".claude/agents");
 const verifyWithPrivateTerms =
   /- run: vp run verify\n\s+env:\n\s+SOLIX_PRIVATE_TERMS: \$\{\{ secrets\.SOLIX_PRIVATE_TERMS \}\}$/m;
-const notOneSpaceAtACellBorder = / {2,}\||\| {2,}|\S\||\|\S/;
 const backticked = /`([^`]+)`/g;
 const checkoutSteps = /- uses: actions\/checkout@/g;
 const fullHistory = /^\s+fetch-depth: 0$/gm;
@@ -243,10 +243,8 @@ test("every path a project-owned skill names in any of its documents in backtick
 const pathsTheTableForbids = [".claude/commands", ".claude/hooks"];
 
 test("every path under a folder git tracks at the top of the repository that the rules table in AGENTS.md names exists, but for the paths it forbids, which it names and which do not exist", () => {
-  const rows = read("AGENTS.md")
-    .split("\n")
-    .filter((line) => line.startsWith("|"));
-  const table = rows.join("\n");
+  const rows = tableLinesOf(read("AGENTS.md"));
+  const table = rows.map(({ text }) => text).join("\n");
   const missing = missingPathsOf(
     table,
     trackedTopLevelFolders(),
@@ -888,11 +886,7 @@ test("no project-owned skill copies a version from the catalog", () => {
 });
 
 test("every row of the rules table in AGENTS.md is compact, so a rule edit changes one line", () => {
-  const padded = read("AGENTS.md")
-    .split("\n")
-    .map((line, index) => ({ line, number: index + 1 }))
-    .filter(({ line }) => line.startsWith("|") && notOneSpaceAtACellBorder.test(line))
-    .map(({ number }) => `AGENTS.md:${number}`);
+  const padded = uncompactRowsOf(read("AGENTS.md"), "AGENTS.md");
 
   expect(
     padded,

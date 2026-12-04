@@ -93,6 +93,30 @@ function unjudgeable(
   );
 }
 
+function failureAtCommit(plan: RunPlan, { exit, tests }: Observed): string {
+  const failed = tests.filter(({ state }) => state === "failed");
+  const ofPlan = new Set(
+    failed
+      .filter(({ file }) => plan.tests.includes(file))
+      .map(({ file, name }) => `${file} > ${name}`),
+  );
+  if (ofPlan.size > 0) {
+    return `not every one of its ${testsIn(plan)} passes at the commit, where ${[...ofPlan].join(", ")} fails.`;
+  }
+  const beside = new Set(
+    failed.flatMap(({ file, name }) => {
+      const takenFor = plan.tests.filter((test) => file.toLowerCase().includes(test.toLowerCase()));
+      return takenFor.length === 0
+        ? []
+        : [`${file} > ${name}, in a file Vitest's path filter took for ${takenFor.join(" and ")}`];
+    }),
+  );
+  const run = `the run of its ${testsIn(plan)} exited ${exit} at the commit`;
+  return beside.size > 0
+    ? `${run}, where none of them failed, but these tests did: ${[...beside].join("; ")}.`
+    : `${run}, though none of them failed.`;
+}
+
 export function commitFindingOf(
   named: string,
   plan: RunPlan,
@@ -107,17 +131,7 @@ export function commitFindingOf(
   const unjudged = unjudgeable(named, plan, "at the commit", atCommit);
   if (unjudged !== undefined) return unjudged;
   if (atCommit.exit !== 0) {
-    const failing = new Set(
-      ranIn(plan, atCommit)
-        .filter(({ state }) => state === "failed")
-        .map(({ file, name }) => `${file} > ${name}`),
-    );
-    return flaggedWithOutput(
-      failing.size > 0
-        ? `${named}: not every one of its ${testsIn(plan)} passes at the commit, where ${[...failing].join(", ")} fails.`
-        : `${named}: the run of its ${testsIn(plan)} exited ${atCommit.exit} at the commit, though none of them failed.`,
-      atCommit,
-    );
+    return flaggedWithOutput(`${named}: ${failureAtCommit(plan, atCommit)}`, atCommit);
   }
   if (!ranIn(plan, atCommit).some(({ state }) => state === "passed")) {
     return {

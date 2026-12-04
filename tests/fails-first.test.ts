@@ -19,13 +19,13 @@ import { repositoryRoot } from "#/tests/support/workspace.ts";
 const failsFirstCheck = join(repositoryRoot, "scripts/check-fails-first.ts");
 
 const vitestStandIn = `
-const { existsSync, readFileSync, writeFileSync } = require("node:fs");
+const { existsSync, readFileSync, readdirSync, writeFileSync } = require("node:fs");
 const { join } = require("node:path");
 const [, , , , ...args] = process.argv;
 let report = "";
 let filtered = false;
 let passWithNoTests = false;
-const files = [];
+const filters = [];
 for (let index = 0; index < args.length; index += 1) {
   const arg = args[index];
   if (arg === "--project") {
@@ -33,7 +33,7 @@ for (let index = 0; index < args.length; index += 1) {
     index += 1;
   } else if (arg.startsWith("--outputFile=")) report = arg.slice("--outputFile=".length);
   else if (arg === "--passWithNoTests") passWithNoTests = true;
-  else if (!arg.startsWith("-")) files.push(arg);
+  else if (!arg.startsWith("-")) filters.push(arg.toLowerCase());
 }
 if (existsSync("build.fails")) {
   console.error("Error: the packages did not build");
@@ -46,8 +46,10 @@ const outcomeOf = (claim) => {
   const holds = textOf(path).includes(text) === (verb === "has");
   return holds ? undefined : "expected " + claim;
 };
-const suites = files
-  .filter((file) => existsSync(file) && !file.startsWith("tests/fixtures/"))
+const suites = readdirSync(".", { recursive: true })
+  .filter((file) => /\.test\.(ts|tsx|mjs)$/.test(file) && !file.startsWith("tests/fixtures/"))
+  .filter((file) => filters.some((filter) => file.toLowerCase().includes(filter)))
+  .sort()
   .flatMap((file) => {
     const projects = [JSON.parse(readFileSync(file, "utf8"))].flat();
     const name = join(process.cwd(), file);
@@ -301,6 +303,28 @@ test(
         flagged: ["fix: c", "fix: b"],
       });
     });
+  },
+);
+
+test(
+  "a test that fails at the commit in a file Vitest's path filter takes for the fix's test file, in any letter case, flags the fix by its name",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    await inScratchRepository(
+      { ...brokenSources, "pkg/tests/A.test.ts": testOf({ "a is never": "src/a.ts has never" }) },
+      ({ base, commit, check }) => {
+        const head = commit("fix: a", {
+          "src/a.ts": "fixed\n",
+          "tests/a.test.ts": testOf({ "a is fixed": "src/a.ts has fixed" }),
+        });
+        const run = check(base, head);
+
+        expect(run).toMatchObject({ status: 1, held: [], flagged: ["fix: a"] });
+        expect(run.stderr).toContain(
+          '"fix: a": the run of its tests (tests/a.test.ts) exited 1 at the commit, where none of them failed, but these tests did: pkg/tests/A.test.ts > a is never, in a file Vitest\'s path filter took for tests/a.test.ts. The end of its output:',
+        );
+      },
+    );
   },
 );
 

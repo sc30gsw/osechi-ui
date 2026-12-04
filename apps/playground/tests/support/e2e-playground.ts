@@ -67,6 +67,9 @@ export async function openedHydrated(app: App, browser: Browser): Promise<void> 
       })
       .toBe(true);
     await documentArrived;
+    await browser
+      .locator("xpath=//*[normalize-space(text())='Last streamed half']")
+      .waitFor({ state: "attached", timeout: hydrationTimeout });
   } catch (cause) {
     throw new Error(
       `${pageDidNotBecomeReady}: it hydrated, but its document had not finished arriving within ${hydrationTimeout} ms, so a part the server streams late could still move the page. The page said: ${(await consoleProblems(browser)).join(" | ") || "nothing"}`,

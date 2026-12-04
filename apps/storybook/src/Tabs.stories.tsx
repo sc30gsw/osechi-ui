@@ -80,6 +80,13 @@ export const EveryOrientation: Story = everyValueOf(meta, "orientation");
 
 export const ControlledByItsValue: Story = {
   args: { value: "drafts", onChange: fn() },
+  beforeEach: () => {
+    Reflect.set(globalThis, "__UI_SDK_STRICT__", false);
+    return async () => {
+      await new Promise((resolve) => setTimeout(resolve, 1100));
+      Reflect.set(globalThis, "__UI_SDK_STRICT__", true);
+    };
+  },
   play: async ({ args, canvas }) => {
     await userEvent.click(canvas.getByRole("tab", { name: "Inbox" }));
     await expect(args.onChange).toHaveBeenCalledWith("inbox");

@@ -17,7 +17,7 @@ function servedPlayground(engine: string) {
 }
 
 export default {
-  tests: "apps/playground/tests/**/*.e2e.ts",
+  tests: "apps/playground/tests/*.e2e.ts",
   retries: 0,
   targets: enginesToVerify().map((engine: string) => ({
     name: engine,

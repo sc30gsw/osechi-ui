@@ -68,7 +68,6 @@ const quickFiles = [
   ...primitiveTests,
   "tests/rules/primitive-conventions.test.ts",
   "apps/playground/tests/primitives-hydration.test.ts",
-  "apps/playground/tests/dev-diagnostics.test.ts",
 ];
 const conventionsFile = "tests/rules/primitive-conventions.test.ts";
 
@@ -76,6 +75,12 @@ export default skillChecks({
   run: [
     { tool: "vitest", files: quickFiles, seed: 1049353790 },
     { tool: "e2e", files: ["apps/playground/tests/primitives-hydration.e2e.ts"] },
+    {
+      tool: "e2e",
+      files: ["apps/playground/tests/dev/dev-diagnostics.e2e.ts"],
+      config: "e2e.dev.config.ts",
+      timeoutMs: 600_000,
+    },
   ],
   breaks: [
     {

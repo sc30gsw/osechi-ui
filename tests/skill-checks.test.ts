@@ -1,6 +1,14 @@
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, linkSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  linkSync,
+  mkdirSync,
+  readFileSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import fc from "fast-check";
@@ -15,6 +23,7 @@ import {
 } from "#/scripts/run-skill-checks.ts";
 import {
   parseVitestJsonReport,
+  runFailureOf,
   skillChecks,
   validateChecks,
   verdictOf,
@@ -24,7 +33,7 @@ import {
   type ObservedTest,
 } from "#/scripts/skill-checks.ts";
 import { coveredDigest } from "#/scripts/verification-skills.ts";
-import { runCommand } from "#/scripts/worktree-run.ts";
+import { defaultExecute, runCommand } from "#/scripts/worktree-run.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { assertProperty } from "#/tests/support/properties.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
@@ -724,6 +733,45 @@ test(
       }
       expect(alive(), Buffer.concat(errors).toString("utf8")).toBe(false);
     });
+  },
+);
+
+test(
+  "an e2e run names a build or a run killed by a signal as killed, and one that cannot start, a build that fails or an e2e exit other than 0 or 1 as a failure in its infrastructure",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    await inTemporaryTree(
+      {
+        "node_modules/.bin/vp": `#!/bin/sh
+if [ "$2" = build:packages ]; then outcome=$BUILD; else outcome=$E2E; fi
+if [ "$outcome" = kill ]; then kill -KILL $$; fi
+if [ "$outcome" = unrunnable ]; then chmod -x "$0"; exit 0; fi
+exit "$outcome"
+`,
+      },
+      async (root) => {
+        const standIn = join(root, "node_modules/.bin/vp");
+        chmodSync(standIn, 0o755);
+        const failureOf = async (build: string, e2e: string) =>
+          runFailureOf(
+            await defaultExecute({ tool: "e2e", files: ["apps/playground/tests/a.e2e.ts"] }, root, {
+              BUILD: build,
+              E2E: e2e,
+            }),
+          );
+
+        expect(await failureOf("kill", "0")).toBe("was killed by a signal");
+        expect(await failureOf("0", "kill")).toBe("was killed by a signal");
+        expect(await failureOf("1", "0")).toBe("could not start or failed in its infrastructure");
+        expect(await failureOf("0", "2")).toBe("could not start or failed in its infrastructure");
+        expect(await failureOf("0", "1")).toBeUndefined();
+        expect(await failureOf("unrunnable", "0")).toBe(
+          "could not start or failed in its infrastructure",
+        );
+        chmodSync(standIn, 0o644);
+        expect(await failureOf("0", "0")).toBe("could not start or failed in its infrastructure");
+      },
+    );
   },
 );
 

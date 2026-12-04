@@ -134,7 +134,7 @@ async function runE2eWithBuild(
       exit: build.status,
       timedOut: build.timedOut,
       diagnosticRun: true,
-      infrastructureFailure: true,
+      infrastructureFailure: !build.started || build.status !== null,
       output: build.output,
       tests: [],
     };
@@ -142,7 +142,7 @@ async function runE2eWithBuild(
   const args = ["run", "e2e", "run", ...run.files];
   if (run.target !== undefined) args.push("--target", run.target);
   if (run.grep !== undefined) args.push("--grep", run.grep);
-  const { status, timedOut, output } = await runCommand(
+  const { status, timedOut, started, output } = await runCommand(
     vp,
     args,
     worktreeDirectory,
@@ -153,7 +153,7 @@ async function runE2eWithBuild(
     exit: status,
     timedOut,
     diagnosticRun: true,
-    infrastructureFailure: status !== 0 && status !== 1,
+    infrastructureFailure: !started || (status !== null && status !== 0 && status !== 1),
     output,
     tests: [],
   };

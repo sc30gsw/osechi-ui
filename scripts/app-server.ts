@@ -29,7 +29,7 @@ function supervisorIn(pidfile: string): number | undefined {
   if (!Number.isInteger(pid) || pid <= 1) fail(`${pidfile} holds no pid. Remove it.`);
   let command: string;
   try {
-    command = execFileSync("ps", ["-o", "args=", "-p", String(pid)], { encoding: "utf8" });
+    command = execFileSync("ps", ["-ww", "-o", "args=", "-p", String(pid)], { encoding: "utf8" });
   } catch (error) {
     if (Reflect.get(Object(error), "status") === noSuchProcess) return undefined;
     throw error;

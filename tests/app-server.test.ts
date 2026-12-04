@@ -14,9 +14,13 @@ const printsItsAddress = [
 const announcedUrl = /http:\/\/127\.0\.0\.1:\d+\//;
 const signalReachesIt = 1_000;
 
-function launch(...args: string[]): SpawnSyncReturns<string> {
+function launch(
+  args: string[],
+  environment: Record<string, string> = {},
+): SpawnSyncReturns<string> {
   return spawnSync(process.execPath, [launcher, ...args], {
     cwd: repositoryRoot,
+    env: { ...process.env, ...environment },
     encoding: "utf8",
   });
 }
@@ -46,20 +50,38 @@ test(
   async () => {
     const name = `started-${process.pid}`;
     try {
-      expect(launch("start", name, process.execPath, "-e", printsItsAddress).status).toBe(0);
+      expect(launch(["start", name, process.execPath, "-e", printsItsAddress]).status).toBe(0);
       await expect.poll(() => announcedUrl.test(logged(name))).toBe(true);
       const url = announcedUrl.exec(logged(name))?.[0] ?? "";
       expect(await answers(url)).toBe(true);
 
-      const again = launch("start", name, process.execPath, "-e", printsItsAddress);
+      const again = launch(["start", name, process.execPath, "-e", printsItsAddress]);
       expect(again.status).toBe(1);
       expect(again.stderr).toContain(`${name} already runs under pid`);
 
-      expect(launch("stop", name).status).toBe(0);
+      expect(launch(["stop", name]).status).toBe(0);
       expect(await answers(url)).toBe(false);
       expect(existsSync(join(serversDirectory, `${name}.pid`))).toBe(false);
     } finally {
-      launch("stop", name);
+      launch(["stop", name]);
+      removeFilesOf(name);
+    }
+  },
+);
+
+test(
+  "start and stop find the supervisor in a terminal too narrow for its command line",
+  { tags: ["rule:app-server-stops-by-pidfile"] },
+  () => {
+    const name = `narrow-${process.pid}`;
+    const narrow = { COLUMNS: "40" };
+    try {
+      expect(launch(["start", name, process.execPath, "-e", printsItsAddress], narrow).status).toBe(
+        0,
+      );
+      expect(launch(["stop", name], narrow).stdout).toContain(`${name} (pid `);
+    } finally {
+      launch(["stop", name]);
       removeFilesOf(name);
     }
   },
@@ -78,7 +100,7 @@ test(
       mkdirSync(serversDirectory, { recursive: true });
       writeFileSync(join(serversDirectory, `${name}.pid`), `${bystander.pid}\n`);
 
-      const stopped = launch("stop", name);
+      const stopped = launch(["stop", name]);
 
       expect(stopped.stdout).toContain(`No server named ${name} runs.`);
       expect(await Promise.race([exited, delay(signalReachesIt, "still runs")])).toBe("still runs");

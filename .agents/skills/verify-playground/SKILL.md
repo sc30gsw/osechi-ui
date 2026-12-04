@@ -94,7 +94,7 @@ The report records each test's name, its engine block, its status and its failur
 
 An e2e run writes `.e2e/report.json`. A failed e2e test gets `.e2e/results/<test>/trace.md`, and e2e always saves a screenshot of the failed screen beside it. The next run clears `.e2e/results/`, so a proof that must outlive it runs with `--output .e2e/proof/<name>`. Git ignores `.e2e`, and no workflow uploads it.
 
-A pull request that changes a path `features/README.md` lists carries a video of the e2e drive. `ffmpeg -version` must work, because the packer needs a full `ffmpeg` and `ffprobe` on PATH. e2e masks nothing in a video, so keep every secret off the screen while it records. Commit every change before you record, because the packer refuses a run of a checkout with uncommitted changes. Record the drive into a directory inside the checkout, then pack it:
+A pull request that changes a path `features/README.md` lists carries a video of the e2e drive. `ffmpeg -version` must work, because the packer needs a full `ffmpeg` and `ffprobe` on PATH. e2e masks nothing in a video, so keep every secret off the screen while it records. Commit every change to a tracked file before you record, because the packer refuses a report that names no commit or that marks the checkout dirty. e2e counts only tracked files when it marks a checkout dirty, so the packer does not see a new file that you have not added. e2e also leaves the mark out when `git status` does not answer within one second, and the packer accepts a report without the mark. Record the drive into a directory inside the checkout, then pack it:
 
 ```bash
 vp run build:packages
@@ -102,11 +102,11 @@ vp run e2e run <files> --video on --output .e2e/proof/<name>
 node scripts/pack-video-evidence.ts .e2e/proof/<name>
 ```
 
-The packer clears `.e2e/proof/<name>/evidence/` and writes `<target>.mp4` and `<target>.txt` there for each target. The `.txt` file gives the offset of each test in the video. The packer prints each file with its size and sha256, then `commit <sha7>`, the commit the run recorded.
+The packer clears `.e2e/proof/<name>/evidence/` and writes `<target>.mp4` and `<target>.txt` there for each target. The `.txt` file gives one line per test, with the offset where its video starts, and a retried attempt gets a line of its own. A serial group gets one line, with the group's title path, and no line for each member. The packer prints each file with its size and sha256, then `commit <sha7>`, the commit the run recorded.
 
 Put the packed `.mp4` and `.txt` files in one folder, in the place the project's own instructions name for evidence. Then write the line that `videoLine` in `scripts/pull-request-text.ts` begins in `## Verification`, with the printed commit and one https URL of that folder or of an index of it. When the project's instructions name no place for the files, write the line as `not recorded` with that reason.
 
-The video shows only the e2e tests. A test that runs under Vitest (`vp test`) records no video. A run that prints `video segment ... could not be finalized` lost the video of one test, so the packed file has no clip for that test. The other tests keep theirs. Write the line as `not recorded` and name the lost test only when the change needs that test's drive.
+The video shows only the e2e tests. A test that runs under Vitest (`vp test`) records no video. A run that prints `video segment ... could not be finalized` lost the video of that whole attempt. e2e then reports none of the attempt's segments, so the packer leaves out even the segments that did finish. A serial group runs all its members in one shared session, so a lost segment there loses the video of every member. The group `every step of the model of …` in `apps/playground/tests/tabs.model.e2e.ts` is one. Read `<target>.txt` to see which drives the packed video holds. When the change needs a drive that is missing there, write the line as `not recorded: <reason>` and name that drive in the reason.
 
 Only e2e captures the screen, in the screenshot of a failed test and in the video that `--video on` asks for. `tests/rules/script-files.test.ts` refuses every Playwright capture in a script file, and people see the components in the Storybook build that CI uploads.
 

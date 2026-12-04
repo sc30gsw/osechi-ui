@@ -1,11 +1,22 @@
 import semver from "semver";
 import { rootManifest } from "#/scripts/repository.ts";
 
+type SupportedNode = { range: string; lowest: string };
+
+export function supportedNode(): SupportedNode {
+  const range = rootManifest().engines?.node;
+  const valid = range === undefined ? null : semver.validRange(range);
+  const lowest = valid === null || valid === "*" ? undefined : semver.minVersion(valid)?.version;
+  if (range === undefined || lowest === undefined)
+    throw new Error(`package.json: set "engines.node" to the Node range the project runs on`);
+  return { range, lowest };
+}
+
 const running = process.versions.node;
-const range = rootManifest().engines?.node ?? "*";
+const { range, lowest } = supportedNode();
 
 if (!semver.satisfies(running, range)) {
   throw new Error(
-    `Node ${running} is running, and engines.node in package.json asks for ${range}. Put Node ${semver.minVersion(range)?.major ?? range} first on PATH, then run the command again.`,
+    `Node ${running} is running, and engines.node in package.json asks for ${range}. Put Node ${semver.major(lowest)} first on PATH, then run the command again.`,
   );
 }

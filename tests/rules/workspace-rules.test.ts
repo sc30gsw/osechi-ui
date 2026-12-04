@@ -21,6 +21,7 @@ import {
 import { isStableOnMajor, solidMajor, solidPackages } from "#/scripts/newest-releases.ts";
 import { solidRanges } from "#/scripts/solid-2-release.ts";
 import { type PnpmSettings, pnpmSettings } from "#/scripts/pnpm-settings.ts";
+import { supportedNode } from "#/scripts/supported-node.ts";
 import { storybookAppManifest } from "#/scripts/release-sources.ts";
 import {
   type AllowedRuntimeDependency,
@@ -110,16 +111,8 @@ function lowestMajorOf(range: string): number | undefined {
   return semver.validRange(range) === null ? undefined : semver.minVersion(range)?.major;
 }
 
-function nodeRangeAndLowestMajor(): [string, number] {
-  const range = rootManifest().engines?.node;
-  const major =
-    range === undefined || semver.validRange(range) === "*" ? undefined : lowestMajorOf(range);
-  if (range === undefined || major === undefined)
-    throw new Error(`${nodeVersionHome}: set "engines.node" to the Node range the project runs on`);
-  return [range, major];
-}
-
-const [nodeRange, nodeMajor] = nodeRangeAndLowestMajor();
+const { range: nodeRange, lowest: lowestNode } = supportedNode();
+const nodeMajor = semver.major(lowestNode);
 
 test("the workspace has packages to check", () => {
   expect(packages.length).toBeGreaterThan(1);

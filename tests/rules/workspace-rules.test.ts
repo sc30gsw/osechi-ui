@@ -1,4 +1,5 @@
 import { existsSync, globSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { findPackageJSON } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -798,6 +799,25 @@ test(
       lowestMajorOf(typesRange),
       `${workspaceFile}: set "@types/node" (now ${typesRange}) to Node ${nodeMajor}, the major that engines.node in ${nodeVersionHome} names (${nodeRange}).`,
     ).toBe(nodeMajor);
+  },
+);
+
+test(
+  "under a Node older than engines.node, loading vite.config.ts fails with the major to put first on PATH",
+  { tags: ["rule:vite-config-refuses-older-node"] },
+  () => {
+    const reportsNode22 = `data:text/javascript,${encodeURIComponent(
+      'Object.defineProperty(process.versions, "node", { value: "22.23.5" });',
+    )}`;
+    const loaded = spawnSync(process.execPath, ["--import", reportsNode22, "vite.config.ts"], {
+      cwd: repositoryRoot,
+      encoding: "utf8",
+    });
+
+    expect(loaded.status).not.toBe(0);
+    expect(loaded.stderr).toContain(
+      `Node 22.23.5 is running, and engines.node in ${nodeVersionHome} asks for ${nodeRange}. Put Node ${nodeMajor} first on PATH, then run the command again.`,
+    );
   },
 );
 

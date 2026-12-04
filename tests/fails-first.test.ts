@@ -2,9 +2,9 @@ import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { expect, test } from "vite-plus/test";
+import { engineNames } from "#/scripts/browser-engines.mjs";
 import { findingOf, type RunPlan } from "#/scripts/fails-first.ts";
 import type { Observed } from "#/scripts/skill-checks.ts";
-import { engineNames } from "#/scripts/browser-engines.mjs";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import { gateJobProblems, workflowAt } from "#/tests/support/workflows.ts";
@@ -112,11 +112,15 @@ async function inScratchRepository(
 ): Promise<void> {
   await inTemporaryTree({ "repository/.keep": "", "tmp/.keep": "" }, (root) => {
     const repository = join(root, "repository");
-    const vp = join(root, "bin/vp");
-    mkdirSync(dirname(vp));
-    writeFileSync(vp, `#!${process.execPath}\n${vitestStandIn}`);
-    writeFileSync(join(dirname(vp), "pnpm"), pnpmStandIn);
-    for (const stand of ["vp", "pnpm"]) chmodSync(join(dirname(vp), stand), 0o755);
+    const bin = join(root, "bin");
+    mkdirSync(bin);
+    for (const [name, text] of [
+      ["vp", `#!${process.execPath}\n${vitestStandIn}`],
+      ["pnpm", pnpmStandIn],
+    ]) {
+      writeFileSync(join(bin, name), text);
+      chmodSync(join(bin, name), 0o755);
+    }
     const git = (...args: string[]) => gitInScratchRepository(repository, args).trim();
     const commit = (subject: string, change: Change) => {
       for (const [path, text] of Object.entries(change)) {
@@ -140,7 +144,7 @@ async function inScratchRepository(
         encoding: "utf8",
         env: {
           ...process.env,
-          PATH: `${dirname(vp)}:${process.env.PATH}`,
+          PATH: `${bin}:${process.env.PATH}`,
           TMPDIR: join(root, "tmp"),
         },
       });

@@ -672,7 +672,6 @@ test(
     expect(workflow.jobs?.["fails-first"]?.["timeout-minutes"]).toBe(30);
     expect(
       gateJobProblems(workflow, "fails-first", failsFirstStep, {
-        checkoutWith: { ref: "${{ github.event.pull_request.head.sha }}" },
         env: {
           PULL_REQUEST_BASE: "${{ github.event.pull_request.base.sha }}",
           PULL_REQUEST_HEAD: "${{ github.event.pull_request.head.sha }}",

@@ -272,6 +272,7 @@ async function defaultExecute(
   try {
     const args = ["test", "run", "--reporter=json", `--outputFile=${reportFile}`];
     for (const project of run.projects ?? []) args.push("--project", project);
+    if (run.testNamePattern !== undefined) args.push("--testNamePattern", run.testNamePattern);
     args.push(...run.files);
     const { status, timedOut, output } = await runCommand(
       vp,

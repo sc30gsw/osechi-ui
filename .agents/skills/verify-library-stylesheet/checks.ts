@@ -12,7 +12,10 @@ const quickFiles = [
 export default skillChecks({
   run: [
     { tool: "vitest", files: quickFiles, seed: 1953358219 },
-    { tool: "e2e", files: ["apps/playground/tests/font-family.e2e.ts"] },
+    {
+      tool: "e2e",
+      files: ["apps/playground/tests/behaviour-seam.e2e.ts", "apps/playground/tests/font-family.e2e.ts"],
+    },
   ],
   breaks: [
     {
@@ -35,6 +38,10 @@ export default skillChecks({
               { file: "apps/playground/tests/behaviour-seam.test.ts" },
             ],
           },
+        },
+        {
+          run: { tool: "e2e", files: ["apps/playground/tests/behaviour-seam.e2e.ts"] },
+          expect: { fail: [{ file: "apps/playground/tests/behaviour-seam.e2e.ts" }] },
         },
       ],
     },

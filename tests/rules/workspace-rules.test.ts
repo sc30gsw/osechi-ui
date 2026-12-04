@@ -1,4 +1,5 @@
 import { existsSync, globSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { findPackageJSON } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -20,6 +21,7 @@ import {
 import { isStableOnMajor, solidMajor, solidPackages } from "#/scripts/newest-releases.ts";
 import { solidRanges } from "#/scripts/solid-2-release.ts";
 import { type PnpmSettings, pnpmSettings } from "#/scripts/pnpm-settings.ts";
+import { supportedNode } from "#/scripts/supported-node.ts";
 import { storybookAppManifest } from "#/scripts/release-sources.ts";
 import {
   type AllowedRuntimeDependency,
@@ -109,16 +111,8 @@ function lowestMajorOf(range: string): number | undefined {
   return semver.validRange(range) === null ? undefined : semver.minVersion(range)?.major;
 }
 
-function nodeRangeAndLowestMajor(): [string, number] {
-  const range = rootManifest().engines?.node;
-  const major =
-    range === undefined || semver.validRange(range) === "*" ? undefined : lowestMajorOf(range);
-  if (range === undefined || major === undefined)
-    throw new Error(`${nodeVersionHome}: set "engines.node" to the Node range the project runs on`);
-  return [range, major];
-}
-
-const [nodeRange, nodeMajor] = nodeRangeAndLowestMajor();
+const { range: nodeRange, lowest: lowestNode } = supportedNode();
+const nodeMajor = semver.major(lowestNode);
 
 test("the workspace has packages to check", () => {
   expect(packages.length).toBeGreaterThan(1);
@@ -798,6 +792,45 @@ test(
       lowestMajorOf(typesRange),
       `${workspaceFile}: set "@types/node" (now ${typesRange}) to Node ${nodeMajor}, the major that engines.node in ${nodeVersionHome} names (${nodeRange}).`,
     ).toBe(nodeMajor);
+  },
+);
+
+function loadViteConfigUnder(node: string) {
+  const reportsNode = `data:text/javascript,${encodeURIComponent(
+    `Object.defineProperty(process.versions, "node", { value: ${JSON.stringify(node)} });`,
+  )}`;
+  const load =
+    'import { loadConfigFromFile } from "vite-plus"; await loadConfigFromFile({ command: "serve", mode: "test" }, "vite.config.ts");';
+  return spawnSync(
+    process.execPath,
+    ["--import", reportsNode, "--input-type=module", "--eval", load],
+    { cwd: repositoryRoot, encoding: "utf8" },
+  );
+}
+
+test.for(["22.23.5", "26.13.0", "27.0.0"])(
+  "under Node %s, which engines.node does not accept, loading vite.config.ts names the lowest Node it accepts",
+  { tags: ["rule:vite-config-refuses-unaccepted-node"] },
+  (running) => {
+    expect(semver.satisfies(running, nodeRange)).toBe(false);
+
+    const loaded = loadViteConfigUnder(running);
+
+    expect(loaded.status).not.toBe(0);
+    expect(loaded.stderr).toContain(
+      `Node ${running} is running, and engines.node in ${nodeVersionHome} asks for ${nodeRange}. Put a Node that ${nodeRange} accepts, such as ${lowestNode}, first on PATH, then run the command again.`,
+    );
+  },
+);
+
+test(
+  "under a nightly build of a Node release that engines.node accepts, vite.config.ts loads",
+  { tags: ["rule:vite-config-refuses-unaccepted-node"] },
+  () => {
+    const loaded = loadViteConfigUnder(`${nodeMajor}.99.0-nightly20261201a1b2c3d4e5`);
+
+    expect(loaded.stderr).not.toContain("is running, and engines.node");
+    expect(loaded.status).toBe(0);
   },
 );
 

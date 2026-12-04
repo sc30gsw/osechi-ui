@@ -496,42 +496,132 @@ function mergesItsParameterFirst(fn: ts.FunctionDeclaration): boolean {
   );
 }
 
-function problemsWith({ name, file, source }: Component): string[] {
-  const where = relativePath(file);
-  const problems: string[] = [];
-  const report = (message: string) => problems.push(`${where}: ${message}`);
-
+function exportProblems(name: string, source: ts.SourceFile): string[] {
   const propsType = `${name}Props`;
   const exported = exportedNames(source);
-  if (exported.filter((found) => found !== name).join() !== propsType || !exported.includes(name)) {
-    report(
-      `export one function named "${name}", its props type "${propsType}", and nothing else (found: ${exported.join(", ") || "nothing"}).`,
-    );
-  }
+  return exported.filter((found) => found !== name).join() === propsType && exported.includes(name)
+    ? []
+    : [
+        `export one function named "${name}", its props type "${propsType}", and nothing else (found: ${exported.join(", ") || "nothing"}).`,
+      ];
+}
 
+function parameterProblems(name: string, fn: ts.FunctionDeclaration): string[] {
+  const propsType = `${name}Props`;
+  const parameter = fn.parameters[0];
+  const merged = mergesItsParameterFirst(fn);
+  const named = parameter?.name.getText();
+  const typeParameter = fn.typeParameters?.[0]?.name.text;
+  const parameterType = typeParameter === undefined ? propsType : `${propsType}<${typeParameter}>`;
+  return [
+    ...(fn.parameters.length === 1 && (named === "props" || (named === "rawProps" && merged))
+      ? []
+      : [
+          'take one parameter named "props", or one named "rawProps" that its first statement merges as `const props = withDefaults(defaults, rawProps);`: one const named props, given by withDefaults of parts.ts with that parameter.',
+        ]),
+    ...(parameter?.type?.getText() === parameterType ? [] : [`type props as ${parameterType}.`]),
+  ];
+}
+
+function stylesProblems(source: ts.SourceFile, shape: PropsShape): string[] {
+  const initializer = variableNamed(source, stylesVariable)?.initializer;
+  return [
+    ...(shape.stylesApi?.getText() === stylesApiTypeArgument
+      ? []
+      : [
+          `pass ${stylesApiTypeArgument} as the second type argument of ${shape.kind}, so classes and styles name exactly the parts of ${stylesVariable}.`,
+        ]),
+    ...(initializer !== undefined &&
+    ts.isCallExpression(initializer) &&
+    initializer.expression.getText() === stylesFactory
+      ? []
+      : [
+          `declare the styles once, as \`const ${stylesVariable} = ${stylesFactory}({ ... })\`, keyed by part.`,
+        ]),
+  ];
+}
+
+function behaviourBindingOf(call: ts.CallExpression | undefined): ts.CallExpression | undefined {
+  const holder = call?.parent;
+  return holder !== undefined &&
+    ts.isCallExpression(holder) &&
+    holder.arguments[0] === call &&
+    bindsABehaviour(holder)
+    ? holder
+    : undefined;
+}
+
+function boundNames(declaration: ts.Node | undefined): string[] {
+  return declaration !== undefined &&
+    ts.isVariableDeclaration(declaration) &&
+    isConst(declaration) &&
+    ts.isObjectBindingPattern(declaration.name)
+    ? declaration.name.elements.map((element) => element.getText())
+    : [];
+}
+
+function callsPartsOnce(
+  name: string,
+  fn: ts.FunctionDeclaration,
+  calls: ts.CallExpression[],
+  binding: ts.CallExpression | undefined,
+): boolean {
+  const [call] = calls;
+  const declaration = (binding ?? call)?.parent;
+  const bound = boundNames(declaration);
+  const [componentName, compiled, consumer] = call?.arguments ?? [];
+  const statement = declaration?.parent.parent;
+  return (
+    calls.length === 1 &&
+    statement?.parent === fn.body &&
+    bound.includes(rootBinding) &&
+    !bound.some((found) => found !== rootBinding && found !== partBinding) &&
+    componentName !== undefined &&
+    takesItsVariables(componentName, name, fn) &&
+    compiled?.getText() === stylesVariable &&
+    consumer?.getText() === "props"
+  );
+}
+
+function strayBinderProblems(
+  source: ts.SourceFile,
+  binding: ts.CallExpression | undefined,
+): string[] {
+  return referencesToTheBinder(source)
+    .filter((found) => found !== binding?.expression)
+    .map(
+      (stray) =>
+        `call ${behaviourBinder} only as the component's one binding, with its ${partsHelper} call as the first argument, written there, and bind every part in that one call: line ${lineOf(stray)} refers to ${behaviourBinder} in ${stray.parent.getText().split("\n")[0]}.`,
+    );
+}
+
+function handSetProblems(fn: ts.FunctionDeclaration): string[] {
+  return descendants(fn)
+    .filter(
+      (node): node is ts.JsxAttribute =>
+        ts.isJsxAttribute(node) && ["class", "style"].includes(node.name.getText()),
+    )
+    .map(
+      (attribute) =>
+        `set no ${attribute.name.getText()} by hand: ${partsHelper} gives the root and each part its class and style.`,
+    );
+}
+
+function componentProblems(name: string, source: ts.SourceFile): string[] {
+  const propsType = `${name}Props`;
   const declarations = source.statements.filter(
     (statement): statement is ts.FunctionDeclaration =>
       ts.isFunctionDeclaration(statement) && statement.name?.text === name,
   );
   const fn = declarations.find((declaration) => declaration.body !== undefined);
+  const exported = exportProblems(name, source);
   if (!fn?.body) {
-    report(`declare "export function ${name}(props ...)" and nothing that replaces it.`);
-    return problems;
+    return [
+      ...exported,
+      `declare "export function ${name}(props ...)" and nothing that replaces it.`,
+    ];
   }
-
-  const parameter = fn.parameters[0];
-  const merged = mergesItsParameterFirst(fn);
-  const named = parameter?.name.getText();
-  if (fn.parameters.length !== 1 || !(named === "props" || (named === "rawProps" && merged))) {
-    report(
-      'take one parameter named "props", or one named "rawProps" that its first statement merges as `const props = withDefaults(defaults, rawProps);`: one const named props, given by withDefaults of parts.ts with that parameter.',
-    );
-  }
-  const typeParameter = fn.typeParameters?.[0]?.name.text;
-  const parameterType = typeParameter === undefined ? propsType : `${propsType}<${typeParameter}>`;
-  if (parameter?.type?.getText() !== parameterType) {
-    report(`type props as ${parameterType}.`);
-  }
+  const typed = [...exported, ...parameterProblems(name, fn)];
   const shape = propsShapeOf(
     source.statements.find(
       (statement): statement is ts.TypeAliasDeclaration =>
@@ -539,94 +629,40 @@ function problemsWith({ name, file, source }: Component): string[] {
     ),
   );
   if (!shape) {
-    report(
+    return [
+      ...typed,
       `declare \`export type ${propsType}\` as ${polymorphicPropsType}<T, ${stylesApiTypeArgument}, OwnProps> for a root that \`component\` picks, or as ${elementPropsType}<"element", ${stylesApiTypeArgument}, OwnProps> for a root that is always one element, both from ${partsHelperFile}.`,
-    );
-    return problems;
+    ];
   }
-  if (shape.stylesApi?.getText() !== stylesApiTypeArgument) {
-    report(
-      `pass ${stylesApiTypeArgument} as the second type argument of ${shape.kind}, so classes and styles name exactly the parts of ${stylesVariable}.`,
-    );
-  }
-
-  const stylesDeclaration = variableNamed(source, stylesVariable);
-  if (
-    !stylesDeclaration?.initializer ||
-    !ts.isCallExpression(stylesDeclaration.initializer) ||
-    stylesDeclaration.initializer.expression.getText() !== stylesFactory
-  ) {
-    report(
-      `declare the styles once, as \`const ${stylesVariable} = ${stylesFactory}({ ... })\`, keyed by part.`,
-    );
-  }
-
+  const styled = [...typed, ...stylesProblems(source, shape)];
   const calls = callsOf(fn, partsHelper);
   const [call] = calls;
-  const holder = call?.parent;
-  const binding =
-    holder !== undefined &&
-    ts.isCallExpression(holder) &&
-    holder.arguments[0] === call &&
-    bindsABehaviour(holder)
-      ? holder
-      : undefined;
-  const declaration = (binding ?? call)?.parent;
-  const bound =
-    declaration !== undefined &&
-    ts.isVariableDeclaration(declaration) &&
-    isConst(declaration) &&
-    ts.isObjectBindingPattern(declaration.name)
-      ? declaration.name.elements.map((element) => element.getText())
-      : [];
-  const [componentName, compiled, consumer] = call?.arguments ?? [];
-  const statement = declaration?.parent.parent;
-  if (
-    calls.length !== 1 ||
-    statement?.parent !== fn.body ||
-    !bound.includes(rootBinding) ||
-    bound.some((binding) => binding !== rootBinding && binding !== partBinding) ||
-    !componentName ||
-    !takesItsVariables(componentName, name, fn) ||
-    compiled?.getText() !== stylesVariable ||
-    consumer?.getText() !== "props"
-  ) {
-    report(
+  const binding = behaviourBindingOf(call);
+  if (!callsPartsOnce(name, fn, calls, binding)) {
+    return [
+      ...styled,
       `call ${partsHelper} once, in a statement of the component's own body, as \`const { ${rootBinding}, ${partBinding} } = ${partsHelper}(<"${name}", or the variables ${variablesDefiner}("${name}", ...) gives in ${variablesFileOf(name)} when that file exists>, ${stylesVariable}, props, ...keptOffRoot)\` from ${partsHelperFile}, or as \`const { ${rootBinding}, ${partBinding} } = behaviour.${behaviourBinder}(${partsHelper}(...), { ... })\` with a behaviour from ${seams.join(" or ")}, so each bound part takes its slot there and none inline in JSX.`,
-    );
-    return problems;
+    ];
   }
-  for (const stray of referencesToTheBinder(source).filter(
-    (found) => found !== binding?.expression,
-  )) {
-    report(
-      `call ${behaviourBinder} only as the component's one binding, with its ${partsHelper} call as the first argument, written there, and bind every part in that one call: line ${lineOf(stray)} refers to ${behaviourBinder} in ${stray.parent.getText().split("\n")[0]}.`,
-    );
-  }
-
   return [
-    ...problems,
-    ...[
-      ...overloadProblems(
-        name,
-        fn,
-        declarations.filter((declaration) => declaration !== fn),
-        shape,
-      ),
-      ...keptOffRootProblems(name, fn, call, shape),
-      ...rootProblems(name, fn, shape),
-      ...partProblems(fn),
-      ...descendants(fn)
-        .filter(
-          (node): node is ts.JsxAttribute =>
-            ts.isJsxAttribute(node) && ["class", "style"].includes(node.name.getText()),
-        )
-        .map(
-          (attribute) =>
-            `set no ${attribute.name.getText()} by hand: ${partsHelper} gives the root and each part its class and style.`,
-        ),
-    ].map((problem) => `${where}: ${problem}`),
+    ...styled,
+    ...strayBinderProblems(source, binding),
+    ...overloadProblems(
+      name,
+      fn,
+      declarations.filter((declaration) => declaration !== fn),
+      shape,
+    ),
+    ...keptOffRootProblems(name, fn, call, shape),
+    ...rootProblems(name, fn, shape),
+    ...partProblems(fn),
+    ...handSetProblems(fn),
   ];
+}
+
+function problemsWith({ name, file, source }: Component): string[] {
+  const where = relativePath(file);
+  return componentProblems(name, source).map((problem) => `${where}: ${problem}`);
 }
 
 test("the library has components to check", () => {
@@ -739,28 +775,50 @@ function sameRead(program: Program, one: ts.Expression, other: ts.Expression): b
   );
 }
 
+type ReadsAProp = (expression: ts.Expression) => boolean;
+
+function comparedToAbsent(test: ts.BinaryExpression): ts.Expression | undefined {
+  if (isAbsent(test.right)) return test.left;
+  return isAbsent(test.left) ? test.right : undefined;
+}
+
+function comparedBranch(
+  readsAProp: ReadsAProp,
+  test: ts.BinaryExpression,
+  whenTrue: ts.Expression,
+  whenFalse: ts.Expression,
+): ts.Expression | undefined {
+  const read = comparedToAbsent(test);
+  if (read === undefined || !readsAProp(read)) return undefined;
+  return presentWhen.has(test.operatorToken.kind) ? whenFalse : whenTrue;
+}
+
+function absentBranch(
+  program: Program,
+  readsAProp: ReadsAProp,
+  { condition, whenTrue, whenFalse }: ts.ConditionalExpression,
+): ts.Expression | undefined {
+  const test = peeled(condition);
+  if (ts.isPrefixUnaryExpression(test) && test.operator === ts.SyntaxKind.ExclamationToken) {
+    return readsAProp(test.operand) && sameRead(program, test.operand, whenFalse)
+      ? whenTrue
+      : undefined;
+  }
+  if (ts.isBinaryExpression(test) && absenceComparisons.has(test.operatorToken.kind)) {
+    return comparedBranch(readsAProp, test, whenTrue, whenFalse);
+  }
+  return readsAProp(test) && sameRead(program, test, whenTrue) ? whenFalse : undefined;
+}
+
 function fallbacksIn(program: Program, source: ts.SourceFile, isProp: (node: ts.Node) => boolean) {
-  const readsAProp = (expression: ts.Expression) => isProp(peeled(expression));
+  const readsAProp: ReadsAProp = (expression) => isProp(peeled(expression));
   const isLiteral = (expression: ts.Expression | undefined) =>
     expression !== undefined && literalTypeAt(program, expression) !== undefined;
-  const absentBranch = ({ condition, whenTrue, whenFalse }: ts.ConditionalExpression) => {
-    const test = peeled(condition);
-    const same = (one: ts.Expression, other: ts.Expression) => sameRead(program, one, other);
-    if (ts.isPrefixUnaryExpression(test) && test.operator === ts.SyntaxKind.ExclamationToken) {
-      return readsAProp(test.operand) && same(test.operand, whenFalse) ? whenTrue : undefined;
-    }
-    if (ts.isBinaryExpression(test) && absenceComparisons.has(test.operatorToken.kind)) {
-      const read = isAbsent(test.right) ? test.left : isAbsent(test.left) ? test.right : undefined;
-      if (read === undefined || !readsAProp(read)) return undefined;
-      return presentWhen.has(test.operatorToken.kind) ? whenFalse : whenTrue;
-    }
-    return readsAProp(test) && same(test, whenTrue) ? whenFalse : undefined;
-  };
   return descendants(source).filter((node) => {
     if (ts.isBinaryExpression(node) && fallbackOperators.has(node.operatorToken.kind)) {
       return readsAProp(node.left) && isLiteral(node.right);
     }
-    if (ts.isConditionalExpression(node)) return isLiteral(absentBranch(node));
+    if (ts.isConditionalExpression(node)) return isLiteral(absentBranch(program, readsAProp, node));
     if (ts.isBindingElement(node)) return isProp(node) && isLiteral(node.initializer);
     return false;
   });

@@ -1,5 +1,4 @@
 import { join } from "node:path";
-import { ownPaletteOf, paletteToken, primaryPalette } from "../../../packages/core/src/color-table";
 import type { Browser, BrowserContextOptions, Page } from "playwright";
 import { describe, expect, inject, test } from "vite-plus/test";
 import { schemeValues, tokenValues } from "../../../scripts/tokens";
@@ -9,12 +8,10 @@ import { policyHeader } from "#/src/middleware.ts";
 import { pageColorScheme } from "#/src/page-color-scheme.ts";
 import {
   colorSchemeSection,
-  forcedSection,
   playgroundColorSchemeKey,
   schemeButtons,
   schemeTexts,
 } from "#/src/sections/color-scheme-setups.ts";
-import { brandPrimaryColor } from "#/src/sections/theme-setups.ts";
 import { opened } from "#/tests/support/opening.ts";
 import { computed, inEveryEngine } from "#/tests/support/playground.ts";
 
@@ -140,10 +137,6 @@ function press(page: Page, name: string): Promise<void> {
     .click();
 }
 
-function storedIn(page: Page): Promise<string | null> {
-  return page.evaluate((key) => localStorage.getItem(key), playgroundColorSchemeKey);
-}
-
 test("the server writes the page's scheme on <html> and, in <head>, one script with the page's nonce that sets the scheme before the page paints", async () => {
   const response = await fetch(url);
   const nonce = /'nonce-([^']+)'/.exec(response.headers.get(policyHeader) ?? "")?.[1];
@@ -177,66 +170,6 @@ inEveryEngine((browser) => {
 
       expect(await attributeOf(page)).toBe(other);
       await expectTheScheme(page, other);
-      await close();
-    });
-
-    test(
-      "hydrated with nothing stored, the provider keeps auto and writes the system's scheme; each button sets, stores, toggles and clears it",
-      { tags: ["rule:hydrated-engine-playground"] },
-      async () => {
-        const { page, problems, close } = await open(browser(), system);
-        await settledOn(page, system);
-
-        expect(await chosen(page)).toBe(pageColorScheme);
-        expect(await chosen(page, schemeTexts.computed)).toBe(system);
-        await expectTheScheme(page, system);
-        const brandSolid = paletteToken(ownPaletteOf(brandPrimaryColor), "6");
-        expect(await computed(page.getByTestId("themed"), "background-color")).toBe(
-          await colourOf(page, written(brandSolid, system)),
-        );
-
-        await press(page, schemeButtons.toggle);
-        await settledOn(page, other);
-        expect(await chosen(page)).toBe(other);
-        expect(await storedIn(page)).toBe(other);
-        await expectTheScheme(page, other);
-        expect(
-          await computed(page.getByTestId("themed"), "background-color"),
-          "a provider's primaryColor follows the scheme of its subtree",
-        ).toBe(await colourOf(page, written(brandSolid, other)));
-        expect(await computed(page.getByTestId("default"), "background-color")).toBe(
-          await colourOf(page, written(paletteToken(primaryPalette, "6"), other)),
-        );
-
-        await press(page, schemeButtons[system]);
-        await settledOn(page, system);
-        expect(await storedIn(page)).toBe(system);
-
-        await press(page, schemeButtons.auto);
-        expect(await storedIn(page)).toBe("auto");
-        await settledOn(page, system);
-
-        await press(page, schemeButtons[other]);
-        await settledOn(page, other);
-        await press(page, schemeButtons.clear);
-        await settledOn(page, system);
-        expect(await chosen(page)).toBe(pageColorScheme);
-        expect(await storedIn(page)).toBeNull();
-        expect(problems).toEqual([]);
-        await close();
-      },
-    );
-
-    test("hydrated with a scheme stored, the provider reads it, and a change of the system's scheme moves auto", async () => {
-      const { page, close } = await open(browser(), system, { stored: other });
-      await settledOn(page, other);
-
-      expect(await chosen(page)).toBe(other);
-      await press(page, schemeButtons.auto);
-      await settledOn(page, system);
-      await page.emulateMedia({ colorScheme: other });
-      await settledOn(page, other);
-      expect(await chosen(page, schemeTexts.computed)).toBe(other);
       await close();
     });
 
@@ -437,47 +370,6 @@ inEveryEngine((browser) => {
             .toEqual([scheme, scheme]);
           await context.close();
         }
-      },
-    );
-
-    test(
-      "a provider given forceColorScheme and getRootElement writes the forced scheme on its own element, its controls neither change, store nor clear a scheme, and it leaves <html> to the page's provider",
-      { tags: ["rule:provider-given-forcecolorscheme"] },
-      async () => {
-        const { page, close } = await open(browser(), system, { stored: other });
-        await settledOn(page, other);
-        const forced = page.getByRole("region", { name: forcedSection });
-        const input = forced.getByRole("textbox", { name: schemeTexts.forcedInput });
-
-        await expect
-          .poll(() => forced.evaluate((node, name) => node.getAttribute(name), ownerAttribute))
-          .toBe("dark");
-        expect(await chosen(page, schemeTexts.forcedChosen)).toBe("dark");
-        expect(
-          await computed(forced.getByText(schemeTexts.forcedShownInDark), "display"),
-          "lightHidden follows the section's dark scheme, not the page's, and keeps its display",
-        ).toBe("flex");
-        expect(await forced.getByText(schemeTexts.forcedShownInLight).isVisible()).toBe(false);
-        expect(await computed(input, "background-color")).toBe(
-          await colourOf(page, written("--solix-color-body", "dark")),
-        );
-        expect(await attributeOf(page)).toBe(other);
-
-        for (const control of ["forcedLight", "forcedToggle", "forcedClear"] as const) {
-          await forced.getByRole("button", { name: schemeButtons[control] }).click();
-        }
-        expect(await storedIn(page)).toBe(other);
-        expect(await chosen(page)).toBe(other);
-        expect(await attributeOf(page)).toBe(other);
-        expect(await chosen(page, schemeTexts.forcedChosen)).toBe("dark");
-        expect(await forced.evaluate((node, name) => node.getAttribute(name), ownerAttribute)).toBe(
-          "dark",
-        );
-        expect(
-          await page.evaluate(() => Object.fromEntries(Object.entries(localStorage))),
-          "a forced provider stores and clears nothing",
-        ).toEqual({ [playgroundColorSchemeKey]: other });
-        await close();
       },
     );
   });

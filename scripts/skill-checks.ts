@@ -18,6 +18,7 @@ type VitestRun = {
   readonly tool: "vitest";
   readonly files: readonly string[];
   readonly projects?: readonly string[];
+  readonly passWithNoTests?: true;
   readonly seed?: number;
   readonly timeoutMs?: number;
 };
@@ -398,14 +399,23 @@ function judgePassExpect(expectation: PassExpect, observed: Observed): string[] 
   return problems;
 }
 
+export function runFailureOf({
+  timedOut,
+  infrastructureFailure,
+  exit,
+}: Observed): string | undefined {
+  if (timedOut) return "timed out";
+  if (infrastructureFailure) return "could not start or failed in its infrastructure";
+  if (exit === null) return "was killed by a signal";
+  return undefined;
+}
+
 export function verdictOf(expectation: Expect, observed: Observed): string[] {
-  if (observed.timedOut || observed.exit === null) {
-    return ["The run timed out or was killed by a signal, which never counts as a holding result."];
-  }
-  if (observed.infrastructureFailure || observed.tests.some((test) => test.collectionError)) {
-    return [
-      "The run failed in its infrastructure or collection, which never counts as a holding result.",
-    ];
+  const failure =
+    runFailureOf(observed) ??
+    (observed.tests.some((test) => test.collectionError) ? "failed in its collection" : undefined);
+  if (failure !== undefined) {
+    return [`The run ${failure}, which never counts as a holding result.`];
   }
   return "fail" in expectation
     ? judgeFailureExpect(expectation, observed)

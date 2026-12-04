@@ -36,6 +36,7 @@ export default skillChecks({
       "apps/storybook/src/TabsTab.stories.tsx",
       "apps/storybook/src/TextInput.stories.tsx",
     ], projects: ["stories*"] },
+    { tool: "e2e", files: ["apps/playground/tests/color-scheme.e2e.ts"] },
   ],
   breaks: [
     {
@@ -99,6 +100,10 @@ export default skillChecks({
         {
           run: { tool: "vitest", files: ["apps/playground/tests/color-scheme.test.ts"], timeoutMs: 1_200_000 },
           expect: { fail: [{ file: "apps/playground/tests/color-scheme.test.ts" }] },
+        },
+        {
+          run: { tool: "e2e", files: ["apps/playground/tests/color-scheme.e2e.ts"], timeoutMs: 600_000 },
+          expect: { fail: [{ file: "apps/playground/tests/color-scheme.e2e.ts" }] },
         },
       ],
     },

@@ -1,9 +1,7 @@
-import { type App, expect, type Screen } from "e2e";
+import { expect, type Screen } from "e2e";
 import type { Browser } from "@e2e-dev/web";
 import type config from "../../../../e2e.dev.config.ts";
-import { hydratedMark } from "#/src/hydrated-mark.ts";
-import { consoleProblems, test } from "#/tests/support/e2e-playground.ts";
-import { hydrationTimeout } from "#/tests/support/readiness.ts";
+import { consoleProblems, openHydrated, test } from "#/tests/support/e2e-playground.ts";
 import {
   account,
   controlled,
@@ -90,14 +88,7 @@ function setStrictMode(): null {
   return null;
 }
 
-async function openActiveTab(app: App, browser: Browser): Promise<void> {
-  await app.open("/");
-  await browser
-    .locator(`html[${hydratedMark}]`)
-    .waitFor({ state: "attached", timeout: hydrationTimeout });
-}
-
-async function drive(app: App, browser: Browser, screen: Screen): Promise<DriveResult> {
+async function drive(browser: Browser, screen: Screen): Promise<DriveResult> {
   const tabIn = (list: string, name: string) =>
     screen
       .getByRole("tablist", list)
@@ -135,17 +126,17 @@ async function drive(app: App, browser: Browser, screen: Screen): Promise<DriveR
 strictTest(
   "strict mode keeps the hydrated Tabs behavior unchanged and turns the controlled-refusal warning into a page error",
   async ({ app, browser, screen }) => {
-    const off = await drive(app, browser, screen);
+    const off = await drive(browser, screen);
 
     const afterTab = await browser.newTab();
-    await openActiveTab(app, browser);
+    await openHydrated(app, browser);
     await browser.evaluate(setStrictMode);
-    const afterHydration = await drive(app, browser, screen);
+    const afterHydration = await drive(browser, screen);
 
     await browser.addInitScript(setStrictMode);
     const beforeTab = await browser.newTab();
-    await openActiveTab(app, browser);
-    const beforeHydration = await drive(app, browser, screen);
+    await openHydrated(app, browser);
+    const beforeHydration = await drive(browser, screen);
 
     for (const result of [off, beforeHydration, afterHydration]) {
       expect(result.controlledValue).toBe(valueOf(drafts));

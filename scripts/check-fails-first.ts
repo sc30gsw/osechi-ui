@@ -11,8 +11,8 @@ import {
 } from "#/scripts/fails-first.ts";
 import { isFix } from "#/scripts/fixes-carry-tests.ts";
 import { commitsBetween, git } from "#/scripts/git.ts";
-import { cleanEnvironment, installIfNeeded, runCommand } from "#/scripts/run-skill-checks.ts";
 import { parseVitestJsonReport } from "#/scripts/skill-checks.ts";
+import { cleanEnvironment, installIfNeeded, runCommand } from "#/scripts/worktree-run.ts";
 
 const usage = "usage: check-fails-first.ts <base commit> <head commit>";
 const trialTimeoutMs = 600_000;

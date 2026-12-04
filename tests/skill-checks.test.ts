@@ -11,7 +11,6 @@ import {
   affectedSkills,
   receiptOfSkillRun,
   repositoryTree,
-  runCommand,
   runSkillChecksInWorktree,
 } from "#/scripts/run-skill-checks.ts";
 import {
@@ -25,6 +24,7 @@ import {
   type ObservedTest,
 } from "#/scripts/skill-checks.ts";
 import { coveredDigest } from "#/scripts/verification-skills.ts";
+import { runCommand } from "#/scripts/worktree-run.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { assertProperty } from "#/tests/support/properties.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
@@ -692,7 +692,7 @@ test(
         `${process.execPath} -e 'setTimeout(() => undefined, 10000)' &\necho $! > "$1"\nwait\n`,
       );
       const pidFile = join(root, "child.pid");
-      const runnerUrl = pathToFileURL(join(repositoryRoot, "scripts/run-skill-checks.ts")).href;
+      const runnerUrl = pathToFileURL(join(repositoryRoot, "scripts/worktree-run.ts")).href;
       const helper = spawn(
         process.execPath,
         [

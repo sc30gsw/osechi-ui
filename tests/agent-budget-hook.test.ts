@@ -8,27 +8,40 @@ const refused = [
   {
     name: "no model and no effort",
     input: { subagent_type: "general-purpose", prompt: "go" },
-    said: "no model and effort",
+    lacks: "no model and effort",
   },
   {
     name: "no effort",
     input: { subagent_type: "pstack:poteto-agent", model: "opus" },
-    said: "no effort.",
+    lacks: "no effort.",
   },
   {
     name: "no model",
     input: { subagent_type: "pstack:comment-sicko", effort: "high" },
-    said: "no model.",
+    lacks: "no model.",
   },
-  { name: "an empty model", input: { model: "", effort: "high" }, said: "no model." },
-  { name: "a blank effort", input: { model: "opus", effort: "  " }, said: "no effort." },
-  { name: "a model that is not text", input: { model: 5, effort: "high" }, said: "no model." },
-  { name: "no subagent type", input: {}, said: "no model and effort" },
+  { name: "an empty model", input: { model: "", effort: "high" }, lacks: "no model." },
+  { name: "a blank effort", input: { model: "opus", effort: "  " }, lacks: "no effort." },
+  { name: "a model that is not text", input: { model: 5, effort: "high" }, lacks: "no model." },
+  { name: "no subagent type", input: {}, lacks: "no model and effort" },
 ];
 const fixedBySession = [
-  { field: "model", variable: "CLAUDE_CODE_SUBAGENT_MODEL_FORCE", input: { effort: "high" } },
-  { field: "effort", variable: "CLAUDE_CODE_EFFORT_LEVEL", input: { model: "opus" } },
+  {
+    field: "model",
+    kept: "effort",
+    variable: "CLAUDE_CODE_SUBAGENT_MODEL_FORCE",
+    value: "1",
+    input: { effort: "high" },
+  },
+  {
+    field: "effort",
+    kept: "model",
+    variable: "CLAUDE_CODE_EFFORT_LEVEL",
+    value: "high",
+    input: { model: "opus" },
+  },
 ];
+const notForcing = ["0", "false", "no", "off", "high", ""];
 const sessionVariables = fixedBySession.map(({ variable }) => variable);
 const allowed = [
   { name: "a model and an effort", input: { model: "opus", effort: "high" } },
@@ -58,7 +71,7 @@ function hookOn(
 test.each(refused)(
   "the Agent hook refuses a call with $name and says to pass both",
   { tags: ["rule:agent-call-names-model-effort"] },
-  ({ input, said: lacks }) => {
+  ({ input, lacks }) => {
     const { status, said } = hookOn("Agent", input);
 
     expect(status).toBe(2);
@@ -76,23 +89,37 @@ test.each(allowed)(
 );
 
 test.each(fixedBySession)(
-  "the Agent hook asks for no $field while $variable fixes it, since the tool then has no such field",
+  "the Agent hook asks for no $field while $variable is $value, since the tool then has no such field",
   { tags: ["rule:agent-call-names-model-effort"] },
-  ({ variable, input }) => {
-    expect(hookOn("Agent", input, { [variable]: "high" })).toEqual({ status: 0, said: "" });
+  ({ variable, value, input }) => {
+    expect(hookOn("Agent", input, { [variable]: value })).toEqual({ status: 0, said: "" });
+  },
+);
+
+test.each(notForcing)(
+  "the Agent hook still asks for a model while CLAUDE_CODE_SUBAGENT_MODEL_FORCE is %j, which Claude Code reads as off",
+  { tags: ["rule:agent-call-names-model-effort"] },
+  (value) => {
+    const { status, said } = hookOn(
+      "Agent",
+      { effort: "high" },
+      { CLAUDE_CODE_SUBAGENT_MODEL_FORCE: value },
+    );
+
+    expect(status).toBe(2);
+    expect(said).toContain("no model.");
   },
 );
 
 test.each(fixedBySession)(
-  "the Agent hook, with $variable set, still asks for the field the tool keeps and does not ask for $field",
+  "the Agent hook, with $variable at $value, still asks for the field the tool keeps and does not ask for $field",
   { tags: ["rule:agent-call-names-model-effort"] },
-  ({ variable, field }) => {
-    const other = field === "model" ? "effort" : "model";
-    const { status, said } = hookOn("Agent", {}, { [variable]: "high" });
+  ({ variable, value, field, kept }) => {
+    const { status, said } = hookOn("Agent", {}, { [variable]: value });
 
     expect(status).toBe(2);
-    expect(said).toContain(`no ${other}.`);
-    expect(said).toContain(`Pass ${other} on every agent call`);
+    expect(said).toContain(`no ${kept}.`);
+    expect(said).toContain(`Pass ${kept} on every agent call`);
     expect(said).not.toContain(`no ${field}`);
   },
 );

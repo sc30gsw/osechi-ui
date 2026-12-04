@@ -76,10 +76,10 @@ export function changeListAt<Values>(
   return resolved === undefined ? values : setPath(path, changed(list, resolved), values);
 }
 
-function reorderedIndex(index: number, { from, to }: ReorderPayload): number {
-  if (index === from) return to;
-  if (index < Math.min(from, to) || index > Math.max(from, to)) return index;
-  return from < to ? index - 1 : index + 1;
+function reorderedIndex(index: number, move: ReorderPayload): number {
+  if (index === move.from) return move.to;
+  if (index < Math.min(move.from, move.to) || index > Math.max(move.from, move.to)) return index;
+  return move.from < move.to ? index - 1 : index + 1;
 }
 
 function movedIndex(index: number, operation: ListOperation): number | undefined {

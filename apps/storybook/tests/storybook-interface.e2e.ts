@@ -7,7 +7,7 @@ import { wcag2AAndAATags } from "../../../tests/support/browser-gates.ts";
 import { colorContrastRule } from "../../../tests/support/contrast-exceptions.ts";
 import {
   idleCallbacks,
-  interfaceTest,
+  interfaceTest as test,
   interfaceViewport,
   openInterface,
   panelText,
@@ -153,25 +153,26 @@ async function openPlayStory(
 
 for (const mode of interfaceModes) {
   describe(mode.name, () => {
-    interfaceTest(
-      "the sidebar lists every component the story index holds",
-      async ({ app, browser, services }) => {
-        const components = [...new Set(services.staticStorybook.stories.map(componentIdOf))];
-        await openInterface(app, browser, {
-          withoutIdleCallbacks: mode.withoutIdleCallbacks,
-        });
-        await browser.locator(`[data-item-id="${components[0]}"]`).waitFor();
-        const listed = await browser.evaluate(() =>
-          [...document.querySelectorAll('[data-nodetype="component"]')].map((node) =>
-            node.getAttribute("data-item-id"),
-          ),
-        );
+    test("the sidebar lists every component the story index holds", async ({
+      app,
+      browser,
+      services,
+    }) => {
+      const components = [...new Set(services.staticStorybook.stories.map(componentIdOf))];
+      await openInterface(app, browser, {
+        withoutIdleCallbacks: mode.withoutIdleCallbacks,
+      });
+      await browser.locator(`[data-item-id="${components[0]}"]`).waitFor();
+      const listed = await browser.evaluate(() =>
+        [...document.querySelectorAll('[data-nodetype="component"]')].map((node) =>
+          node.getAttribute("data-item-id"),
+        ),
+      );
 
-        expect(new Set(listed)).toEqual(new Set(components));
-      },
-    );
+      expect(new Set(listed)).toEqual(new Set(components));
+    });
 
-    interfaceTest(
+    test(
       "a story picked in the sidebar renders in the preview, and its play function passes in the interactions panel",
       { tags: ["rule:scripts-storybook-app-ones"], timeout: 90_000 },
       async ({ app, browser, screen, services }) => {
@@ -188,72 +189,77 @@ for (const mode of interfaceModes) {
       },
     );
 
-    interfaceTest(
-      "the accessibility panel opens and reports no violation of the story picked in the sidebar",
-      async ({ app, browser, screen, services }) => {
-        const story = storyWithAPlayFunction(services.staticStorybook.stories);
-        await openPlayStory(app, browser, story, mode.withoutIdleCallbacks);
+    test("the accessibility panel opens and reports no violation of the story picked in the sidebar", async ({
+      app,
+      browser,
+      screen,
+      services,
+    }) => {
+      const story = storyWithAPlayFunction(services.staticStorybook.stories);
+      await openPlayStory(app, browser, story, mode.withoutIdleCallbacks);
 
-        await screen.getByRole("tab", /accessibility/i).click();
-        await expect
-          .poll(() => panelText(browser), { timeout: panelTimeout })
-          .toMatch(/violations\s*0[\s\S]*passes\s*[1-9]/i);
-      },
-    );
+      await screen.getByRole("tab", /accessibility/i).click();
+      await expect
+        .poll(() => panelText(browser), { timeout: panelTimeout })
+        .toMatch(/violations\s*0[\s\S]*passes\s*[1-9]/i);
+    });
 
-    interfaceTest(
-      "a story's text arg changed through the controls panel reaches the preview",
-      async ({ app, browser, screen }) => {
-        await openInterface(app, browser, {
-          path: storybookPath(`/story/${storyWithATextArg}`),
-          withoutIdleCallbacks: mode.withoutIdleCallbacks,
-        });
-        await screen.getByRole("tab", /controls/i).click();
-        const control = browser.locator(`#control-${textArg}`);
-        await control.fill("");
-        await control.pressSequentially(typedArg);
+    test("a story's text arg changed through the controls panel reaches the preview", async ({
+      app,
+      browser,
+      screen,
+    }) => {
+      await openInterface(app, browser, {
+        path: storybookPath(`/story/${storyWithATextArg}`),
+        withoutIdleCallbacks: mode.withoutIdleCallbacks,
+      });
+      await screen.getByRole("tab", /controls/i).click();
+      const control = browser.locator(`#control-${textArg}`);
+      await control.fill("");
+      await control.pressSequentially(typedArg);
 
-        await expect
-          .poll(() => browser.frameLocator(previewFrame).locator(storyRoot).textContent(), {
-            timeout: panelTimeout,
-          })
-          .toBe(typedArg);
-      },
-    );
+      await expect
+        .poll(() => browser.frameLocator(previewFrame).locator(storyRoot).textContent(), {
+          timeout: panelTimeout,
+        })
+        .toBe(typedArg);
+    });
 
-    interfaceTest(
-      "a select the type checker gives a prop of the story's component, in the controls panel, reaches the preview",
-      async ({ app, browser, screen, services }) => {
-        const story = services.staticStorybook.stories.find(({ id }) => id === storyWithATextArg);
-        const prop = libraryComponentProps()[story?.title ?? ""]?.find(
-          ({ name }) => name === selectedProp,
-        );
-        if (prop?.control.type !== "select") {
-          throw new Error(`${storyWithATextArg}: its component gives ${selectedProp} no select.`);
-        }
-        const chosen = String(prop.control.options.at(-1));
-        await openInterface(app, browser, {
-          path: storybookPath(`/story/${storyWithATextArg}`),
-          withoutIdleCallbacks: mode.withoutIdleCallbacks,
-        });
-        await screen.getByRole("tab", /controls/i).click();
-        await browser.locator(`#control-${selectedProp}`).selectOption(chosen);
+    test("a select the type checker gives a prop of the story's component, in the controls panel, reaches the preview", async ({
+      app,
+      browser,
+      screen,
+      services,
+    }) => {
+      const story = services.staticStorybook.stories.find(({ id }) => id === storyWithATextArg);
+      const prop = libraryComponentProps()[story?.title ?? ""]?.find(
+        ({ name }) => name === selectedProp,
+      );
+      if (prop?.control.type !== "select") {
+        throw new Error(`${storyWithATextArg}: its component gives ${selectedProp} no select.`);
+      }
+      const chosen = String(prop.control.options.at(-1));
+      await openInterface(app, browser, {
+        path: storybookPath(`/story/${storyWithATextArg}`),
+        withoutIdleCallbacks: mode.withoutIdleCallbacks,
+      });
+      await screen.getByRole("tab", /controls/i).click();
+      await browser.locator(`#control-${selectedProp}`).selectOption(chosen);
 
-        await expect
-          .poll(
-            () =>
-              browser
-                .frameLocator(previewFrame)
-                .locator(`${storyRoot} > *`)
-                .first()
-                .getAttribute(variantAttribute),
-            { timeout: panelTimeout },
-          )
-          .toBe(chosen);
-      },
-    );
+      await expect
+        .poll(
+          () =>
+            browser
+              .frameLocator(previewFrame)
+              .locator(`${storyRoot} > *`)
+              .first()
+              .getAttribute(variantAttribute),
+          { timeout: panelTimeout },
+        )
+        .toBe(chosen);
+    });
 
-    interfaceTest(
+    test(
       "a control changed in the configurator's canvas changes the Controls panel, and a control changed in the panel changes the configurator's preview, code and field, one state",
       { tags: ["rule:component-story-index-shared"], timeout: 90_000 },
       async ({ app, browser, screen }) => {
@@ -338,7 +344,7 @@ for (const mode of interfaceModes) {
       },
     );
 
-    interfaceTest(
+    test(
       "on a component's docs page, which shows its configurator and no other story, a control changed in the configurator changes its preview and its code",
       { tags: ["rule:story-file-component-opens"], timeout: 90_000 },
       async ({ app, browser }) => {
@@ -375,32 +381,32 @@ for (const mode of interfaceModes) {
     );
 
     for (const scheme of schemes) {
-      interfaceTest(
-        `axe finds no violation of WCAG 2 A or AA on a component's docs page in the ${scheme} scheme`,
-        async ({ app, browser }) => {
-          await browser.emulateMedia({ colorScheme: scheme });
-          await browser.addInitScript({ path: "node_modules/axe-core/axe.min.js" });
-          await openInterface(app, browser, {
-            path: storybookPath(`/docs/${docsOfTheConfigurator}`),
-            waitUntil: "networkidle",
-            withoutIdleCallbacks: mode.withoutIdleCallbacks,
-          });
-          const frame = browser.frameLocator(previewFrame);
-          await frame.getByRole("region", "Button configurator").waitFor({ timeout: panelTimeout });
-          await browser.evaluate(setFrameColorScheme, scheme);
+      test(`axe finds no violation of WCAG 2 A or AA on a component's docs page in the ${scheme} scheme`, async ({
+        app,
+        browser,
+      }) => {
+        await browser.emulateMedia({ colorScheme: scheme });
+        await browser.addInitScript({ path: "node_modules/axe-core/axe.min.js" });
+        await openInterface(app, browser, {
+          path: storybookPath(`/docs/${docsOfTheConfigurator}`),
+          waitUntil: "networkidle",
+          withoutIdleCallbacks: mode.withoutIdleCallbacks,
+        });
+        const frame = browser.frameLocator(previewFrame);
+        await frame.getByRole("region", "Button configurator").waitFor({ timeout: panelTimeout });
+        await browser.evaluate(setFrameColorScheme, scheme);
 
-          const violations = await browser.evaluate(axeViolationsInTheFrame, [
-            wcag2AAndAATags,
-            colorContrastRule,
-          ]);
-          await browser.emulateMedia({ colorScheme: "no-preference" });
+        const violations = await browser.evaluate(axeViolationsInTheFrame, [
+          wcag2AAndAATags,
+          colorContrastRule,
+        ]);
+        await browser.emulateMedia({ colorScheme: "no-preference" });
 
-          expect(violations).toEqual([]);
-        },
-      );
+        expect(violations).toEqual([]);
+      });
     }
 
-    interfaceTest(
+    test(
       "on every component's docs page at 1440 by 1000, the code's first line shows in the first screen beside the preview, and at 600 wide the page scrolls no sideways and clips no props panel",
       { timeout: layoutTimeout },
       async ({ app, browser, services }) => {
@@ -459,21 +465,21 @@ for (const mode of interfaceModes) {
       },
     );
 
-    interfaceTest(
-      "the interface has requestIdleCallback and cancelIdleCallback",
-      async ({ app, browser }) => {
-        await openInterface(app, browser, { withoutIdleCallbacks: mode.withoutIdleCallbacks });
+    test("the interface has requestIdleCallback and cancelIdleCallback", async ({
+      app,
+      browser,
+    }) => {
+      await openInterface(app, browser, { withoutIdleCallbacks: mode.withoutIdleCallbacks });
 
-        expect(
-          await browser.evaluate(
-            (names) => names.map((name) => typeof Reflect.get(window, name)),
-            idleCallbacks,
-          ),
-        ).toEqual(idleCallbacks.map(() => "function"));
-      },
-    );
+      expect(
+        await browser.evaluate(
+          (names) => names.map((name) => typeof Reflect.get(window, name)),
+          idleCallbacks,
+        ),
+      ).toEqual(idleCallbacks.map(() => "function"));
+    });
 
-    interfaceTest("the interface reports no console error", async ({ app, browser }) => {
+    test("the interface reports no console error", async ({ app, browser }) => {
       await openInterface(app, browser, { withoutIdleCallbacks: mode.withoutIdleCallbacks });
     });
   });

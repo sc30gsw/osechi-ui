@@ -119,6 +119,13 @@ function testInProjects(...projects: readonly Record<string, string>[]): string 
   return JSON.stringify(projects.map((tests) => ({ tests })));
 }
 
+function skipLinesIn(stdout: string): string[] {
+  return stdout
+    .split("\n")
+    .filter((line) => line.includes(": skipped, because"))
+    .map((line) => line.replace(/^[0-9a-f]{7} /, ""));
+}
+
 function subjectsIn(text: string, kept: (line: string) => boolean): string[] {
   return text
     .split("\n")
@@ -324,28 +331,43 @@ test(
 );
 
 test(
-  "a fix is skipped, each with its own reason, when its only test file is a skill's checks.ts or the story spec",
+  "a fix is skipped with the reason its tests cannot run: it changes no Vitest test file, it deletes its only one, or its only one is the story spec",
   { tags: ["rule:commit-fix-fails-first"] },
   async () => {
-    await inScratchRepository(brokenSources, ({ base, commit, check }) => {
-      commit("fix(skills): prove a", {
-        "src/a.ts": "fixed\n",
-        ".agents/skills/verify-a/checks.ts": "a\n",
-      });
-      const head = commit("fix(stories): prove b", {
-        "src/b.ts": "new\n",
-        [storySpec]: testOf({ "b is new": "src/b.ts has new" }),
-      });
-      const run = check(base, head);
+    await inScratchRepository(
+      { ...brokenSources, "tests/c.test.ts": testOf({ "c is old": "src/c.ts has old" }) },
+      ({ base, commit, check }) => {
+        commit("fix(skills): prove a", {
+          "src/a.ts": "fixed\n",
+          ".agents/skills/verify-a/checks.ts": "a\n",
+        });
+        commit("fix(stories): prove b", {
+          "src/b.ts": "new\n",
+          [storySpec]: testOf({ "b is new": "src/b.ts has new" }),
+        });
+        const head = commit("fix: c, without its old test", {
+          "src/c.ts": "new\n",
+          "tests/c.test.ts": null,
+        });
+        const run = check(base, head);
 
-      expect(run).toMatchObject({
-        status: 0,
-        held: [],
-        flagged: [],
-        skipped: ["fix(skills): prove a", "fix(stories): prove b"],
-      });
-      expect(run.stdout).toContain("no test file that Vitest runs alone");
-    });
+        expect(run).toMatchObject({
+          status: 0,
+          held: [],
+          flagged: [],
+          skipped: [
+            "fix(skills): prove a",
+            "fix(stories): prove b",
+            "fix: c, without its old test",
+          ],
+        });
+        expect(skipLinesIn(run.stdout)).toEqual([
+          '"fix(skills): prove a": skipped, because it adds or changes no Vitest test file.',
+          `"fix(stories): prove b": skipped, because it changes no test file the check can run: ${storySpec} runs only after the stories projects.`,
+          '"fix: c, without its old test": skipped, because it changes no test file the check can run: it deletes tests/c.test.ts.',
+        ]);
+      },
+    );
   },
 );
 
@@ -405,28 +427,6 @@ test(
           '"fix: a": the run of its tests (tests/a.test.ts) could not start or failed in its infrastructure at the commit',
         );
         expect(run.stderr).toContain("ERR_PNPM_NO_MATCHING_VERSION");
-      },
-    );
-  },
-);
-
-test(
-  "a test file the fix deletes is no test of it, so a fix that only deletes one is skipped as one that changes no test file",
-  { tags: ["rule:commit-fix-fails-first"] },
-  async () => {
-    await inScratchRepository(
-      { ...brokenSources, "tests/a.test.ts": testOf({ "a is broken": "src/a.ts has broken" }) },
-      ({ base, commit, check }) => {
-        const head = commit("fix: a, without its old test", {
-          "src/a.ts": "fixed\n",
-          "tests/a.test.ts": null,
-        });
-        const run = check(base, head);
-
-        expect(run).toMatchObject({ status: 0, skipped: ["fix: a, without its old test"] });
-        expect(run.stdout).toContain(
-          '"fix: a, without its old test": skipped, because it adds or changes no test file that Vitest runs alone',
-        );
       },
     );
   },

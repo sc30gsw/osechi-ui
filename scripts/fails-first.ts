@@ -17,6 +17,12 @@ export type Finding = { readonly kind: "held" | "skipped" | "flagged"; readonly 
 export const storySpec = "apps/storybook/tests/story-spec.test.ts";
 const outputLinesShown = 20;
 
+function whyNotRun(path: string, deleted: readonly string[]): string | undefined {
+  if (deleted.includes(path)) return `it deletes ${path}`;
+  if (path === storySpec) return `${path} runs only after the stories projects`;
+  return undefined;
+}
+
 export function planOf({ files }: Commit, deleted: readonly string[]): Plan {
   if (files.every(isVerificationFile)) {
     return {
@@ -25,13 +31,15 @@ export function planOf({ files }: Commit, deleted: readonly string[]): Plan {
     };
   }
   const verification = files.filter(isVerificationFile);
-  const tests = verification.filter(
-    (path) => matchesGlob(path, testFiles) && path !== storySpec && !deleted.includes(path),
-  );
+  const touched = verification.filter((path) => matchesGlob(path, testFiles));
+  const tests = touched.filter((path) => whyNotRun(path, deleted) === undefined);
   if (tests.length === 0) {
     return {
       kind: "skip",
-      reason: `it adds or changes no test file that Vitest runs alone (deleting one does not count, and ${storySpec} runs only after the stories projects)`,
+      reason:
+        touched.length === 0
+          ? "it adds or changes no Vitest test file"
+          : `it changes no test file the check can run: ${touched.map((path) => whyNotRun(path, deleted)).join(", and ")}`,
     };
   }
   return { kind: "run", tests, verification };

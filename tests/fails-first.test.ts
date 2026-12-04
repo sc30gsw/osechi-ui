@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { chmodSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { findingOf, type RunPlan } from "#/scripts/fails-first.ts";
@@ -7,21 +7,6 @@ import type { Observed } from "#/scripts/skill-checks.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
-
-test(
-  "the pull request workflow runs the fails-first check over the commits the pull request adds, in a step that only calls the script",
-  { tags: ["rule:commit-fix-fails-first"] },
-  () => {
-    const workflow = readFileSync(
-      join(repositoryRoot, ".github/workflows/pull-request.yml"),
-      "utf8",
-    );
-
-    expect(workflow).toContain(
-      '      - run: node scripts/check-fails-first.ts "$PULL_REQUEST_BASE" "$PULL_REQUEST_HEAD"\n        env:\n          PULL_REQUEST_BASE: ${{ github.event.pull_request.base.sha }}\n          PULL_REQUEST_HEAD: ${{ github.event.pull_request.head.sha }}\n',
-    );
-  },
-);
 
 const failsFirstCheck = join(repositoryRoot, "scripts/check-fails-first.ts");
 

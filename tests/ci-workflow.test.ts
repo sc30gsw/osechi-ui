@@ -702,6 +702,34 @@ test.for(wrongFallowWorkflows)(
   },
 );
 
+const failsFirstWorkflow = ".github/workflows/fails-first.yml";
+const failsFirstCheck =
+  'node scripts/check-fails-first.ts "$PULL_REQUEST_BASE" "$PULL_REQUEST_HEAD"';
+
+test(
+  `on every pull request, and not on an edit of its text, ${failsFirstWorkflow} is a read-only gate job that installs every browser engine and runs ${failsFirstCheck} over the commits the pull request adds`,
+  { tags: ["rule:commit-fix-fails-first"] },
+  () => {
+    const workflow = workflowAt(failsFirstWorkflow);
+
+    expect([
+      ...triggerProblems(workflow.on, onEveryPullRequest),
+      ...gateJobProblems(workflow, "fails-first", failsFirstCheck, {
+        checkoutWith: { ref: "${{ github.event.pull_request.head.sha }}" },
+        env: {
+          PULL_REQUEST_BASE: "${{ github.event.pull_request.base.sha }}",
+          PULL_REQUEST_HEAD: "${{ github.event.pull_request.head.sha }}",
+        },
+        runsBeforeTheGate: [
+          "vp install",
+          `vp exec playwright install --with-deps ${engineNames.join(" ")}`,
+        ],
+      }),
+    ]).toEqual([]);
+    expect(JSON.stringify(workflow.on)).not.toContain("edited");
+  },
+);
+
 test("gateJobProblems refuses empty env, empty checkoutWith, and checkoutWith overriding reserved checkout inputs", () => {
   const empty: Workflow = {};
   expect(() => gateJobProblems(empty, "fallow", fallowAudit, { env: {} })).toThrow("env");

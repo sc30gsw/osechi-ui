@@ -3,7 +3,8 @@
   "entry": [
     "apps/playground/src/App.tsx",
     "apps/playground/src/Document.tsx",
-    "apps/playground/src/middleware.ts"
+    "apps/playground/src/middleware.ts",
+    "apps/stylex-consumer/tests/stylex-consumer.e2e.ts"
   ],
   "supportEntry": [
     "scripts/check-private-terms.mjs",

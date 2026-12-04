@@ -64,9 +64,8 @@ A ported test leaves the old runner in the same change. The repository allows no
 | apps/storybook/tests/story-spec.test.ts | all | stays | - | - | Vitest runs it without driving Playwright itself, so it stays outside the migration |
 | apps/storybook/tests/storybook-interface.test.ts | "the sidebar lists every component the story index holds"; "a story picked in the sidebar renders in the preview, and its play function passes in the interactions panel"; "the accessibility panel opens and reports no violation of the story picked in the sidebar"; "a story's text arg changed through the controls panel reaches the preview"; "a select the type checker gives a prop of the story's component, in the controls panel, reaches the preview"; "a control changed in the configurator's canvas changes the Controls panel, and a control changed in the panel changes the configurator's preview, code and field, one state"; "on a component's docs page, which shows its configurator and no other story, a control changed in the configurator changes its preview and its code"; "axe finds no violation of WCAG 2 A or AA on a component's docs page in the light scheme"; "axe finds no violation of WCAG 2 A or AA on a component's docs page in the dark scheme"; "on every component's docs page at 1440 by 1000, the code's first line shows in the first screen beside the preview, and at 600 wide the page scrolls no sideways and clips no props panel"; "the interface has requestIdleCallback and cancelIdleCallback"; "the interface reports no console error" | ported | apps/storybook/tests/storybook-interface.e2e.ts | 24 | The browser-driven interface cases port to the static Storybook target, in normal and no-idle-callback modes |
 | apps/storybook/tests/storybook-interface.test.ts | "the scripts of the Storybook package are the ones this test runs under the telemetry collector"; "the static build succeeds and sends no Storybook telemetry"; "every component of the story index has a docs page, and only the shared props' stories have none" | stays | - | - | Vitest runs it without driving Playwright itself, so it stays outside the migration |
-| apps/stylex-consumer/tests/stylex-consumer.test.ts | all | todo | - | - | Serves another app, so it needs an e2e config of its own |
 
-51 rows: 16 ported, 34 stays, 1 todo.
+50 rows: 16 ported, 34 stays, 0 todo.
 
 ## Shared helpers
 
@@ -93,4 +92,4 @@ A ported test leaves the old runner in the same change. The repository allows no
 
 ## Next
 
-apps/stylex-consumer/tests/stylex-consumer.test.ts.
+None.

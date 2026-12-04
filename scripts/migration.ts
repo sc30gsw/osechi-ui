@@ -286,11 +286,6 @@ const rows: readonly MigrationRow[] = [
     note: notPlaywright,
   },
   {
-    source: "apps/playground/tests/targets.test.ts",
-    status: "stays",
-    note: "It checks the element numbering that styleOf reads through against Playwright's own locators, so it needs Playwright itself",
-  },
-  {
     source: "apps/playground/tests/tabs.test.ts",
     tests: [
       "a click selects a tab, shows its panel alone and points the tab at it by the ids the root's id starts",

@@ -130,6 +130,12 @@ function narrowLayoutProblems(): { sideways: number; clipped: string[] } {
   return { sideways: root.scrollWidth - root.clientWidth, clipped };
 }
 
+function storyWithAPlayFunction(stories: readonly StoryIndexEntry[]): StoryIndexEntry {
+  const story = stories.find(({ tags = [] }) => tags.includes(playFunctionTag));
+  if (story === undefined) throw new Error("No story in the index has a play function.");
+  return story;
+}
+
 async function openPlayStory(
   app: App,
   browser: Browser,
@@ -168,10 +174,7 @@ for (const mode of interfaceModes) {
       "a story picked in the sidebar renders in the preview, and its play function passes in the interactions panel",
       { tags: ["rule:scripts-storybook-app-ones"], timeout: 90_000 },
       async ({ app, browser, screen, services }) => {
-        const story = services.staticStorybook.stories.find(({ tags = [] }) =>
-          tags.includes(playFunctionTag),
-        );
-        if (story === undefined) throw new Error("No story in the index has a play function.");
+        const story = storyWithAPlayFunction(services.staticStorybook.stories);
         await openPlayStory(app, browser, story, mode.withoutIdleCallbacks);
 
         await expect
@@ -187,10 +190,7 @@ for (const mode of interfaceModes) {
     interfaceTest(
       "the accessibility panel opens and reports no violation of the story picked in the sidebar",
       async ({ app, browser, screen, services }) => {
-        const story = services.staticStorybook.stories.find(({ tags = [] }) =>
-          tags.includes(playFunctionTag),
-        );
-        if (story === undefined) throw new Error("No story in the index has a play function.");
+        const story = storyWithAPlayFunction(services.staticStorybook.stories);
         await openPlayStory(app, browser, story, mode.withoutIdleCallbacks);
 
         await screen.getByRole("tab", /accessibility/i).click();

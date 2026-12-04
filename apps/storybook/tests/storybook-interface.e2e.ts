@@ -17,6 +17,7 @@ import {
 } from "#/tests/support/e2e-storybook.ts";
 
 const componentAndStorySeparator = "--";
+const pagesWithoutDocs = ["common-props"];
 const playFunctionTag = "play-fn";
 const storyWithATextArg = "button--default";
 const textArg = "children";
@@ -403,6 +404,14 @@ for (const mode of interfaceModes) {
       "on every component's docs page at 1440 by 1000, the code's first line shows in the first screen beside the preview, and at 600 wide the page scrolls no sideways and clips no props panel",
       { timeout: layoutTimeout },
       async ({ app, browser, services }) => {
+        const components = [...new Set(services.staticStorybook.stories.map(componentIdOf))].filter(
+          (component) => !pagesWithoutDocs.includes(component),
+        );
+        expect(components.length).toBeGreaterThan(0);
+        expect(new Set(services.staticStorybook.docs.map(componentIdOf))).toEqual(
+          new Set(components),
+        );
+
         const problems: string[] = [];
         await openInterface(app, browser, { withoutIdleCallbacks: mode.withoutIdleCallbacks });
         try {

@@ -760,15 +760,22 @@ describe("the video lines of a pull request", () => {
     { tags: ["rule:pull-request-text-one-minute"] },
     () => {
       const skills = join(repositoryRoot, ".agents/skills");
-      const listed = readdirSync(skills)
+      const maps = readdirSync(skills)
         .filter((skill) => verificationSkillKind(join(skills, skill)) === "app")
-        .map((skill) =>
-          pathsReachingTheMap(readFileSync(join(skills, skill, featureMapIndex), "utf8")),
-        );
+        .map((skill) => readFileSync(join(skills, skill, featureMapIndex), "utf8"));
 
-      expect(listed.length).toBeGreaterThan(0);
-      for (const paths of listed) {
+      expect(maps.length).toBeGreaterThan(0);
+      for (const map of maps) {
+        const paths = pathsReachingTheMap(map);
+        const bullets = (
+          parseMarkdown(map).sections.find(
+            ({ level, heading }) =>
+              level === 2 && heading === "A change to any of these reaches this map",
+          )?.prose ?? []
+        ).filter((line) => line.trimStart().startsWith("- "));
+
         expect(paths.length).toBeGreaterThan(0);
+        expect(paths).toHaveLength(bullets.length);
         expect(paths.filter((path) => !existsSync(join(repositoryRoot, path)))).toEqual([]);
       }
     },
@@ -780,7 +787,7 @@ describe("the video lines of a pull request", () => {
     [
       "links over http",
       `verify-playground ${reviewed} http://example.com/v.mp4`,
-      "which is not an https URL",
+      "which is not an https URL. Give one https URL of the folder or index that holds the packed .mp4 and .txt files",
     ],
     ["links no URL", `verify-playground ${reviewed} https://`, "which is not an https URL"],
     ["gives no reason", "verify-playground not recorded: ", "gives no reason"],
@@ -791,6 +798,15 @@ describe("the video lines of a pull request", () => {
     ],
   ])("fails a video line that %s", (_, line, said) => {
     expect(videoProblems([`${videoLine}${line}`], changing(core)).join("\n")).toContain(said);
+  });
+
+  test.each([
+    [`\`verify-playground\` ${reviewed} ${url}`],
+    ["`verify-playground` not recorded: its drive runs under Vitest"],
+  ])("fails a video line that writes the skill name in backticks with one message: %s", (line) => {
+    expect(videoProblems([`${videoLine}${line}`], changing(core))).toEqual([
+      `The video line "${videoLine}${line}" writes verify-playground in backticks. Write the skill name without backticks, as "${videoLine}<skill> <commit> <https URL>" or "${videoLine}<skill> not recorded: <reason>".`,
+    ]);
   });
 
   test("fails two video lines for one skill, and a prefix that more than one commit has", () => {

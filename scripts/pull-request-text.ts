@@ -315,11 +315,12 @@ function receiptProblems(markdown: Markdown, changes: PullRequestChanges | undef
 type VideoEntry =
   | { kind: "recorded"; skill: string; commit: string }
   | { kind: "not recorded"; skill: string }
-  | { kind: "malformed"; problem: string };
+  | { kind: "malformed"; skill?: string; problem: string };
 
 const videoForms = `"${videoLine}<skill> <commit> <https URL>" or "${videoLine}<skill> not recorded: <reason>"`;
 const notRecorded = /^(\S+) not recorded:(.*)$/;
 const recorded = /^(\S+) (`?)([0-9a-fA-F]{7,40})\2 (\S+)$/;
+const quotedSkill = /^`([^`\s]+)`(?:\s|$)/;
 
 function isHttps(url: string): boolean {
   return URL.parse(url)?.protocol === "https:";
@@ -327,12 +328,21 @@ function isHttps(url: string): boolean {
 
 function videoEntryOf(line: string): VideoEntry {
   const rest = line.slice(videoLine.length).trim();
+  const quoted = quotedSkill.exec(rest)?.[1];
+  if (quoted !== undefined) {
+    return {
+      kind: "malformed",
+      skill: quoted,
+      problem: `The video line "${line.trim()}" writes ${quoted} in backticks. Write the skill name without backticks, as ${videoForms}.`,
+    };
+  }
   const unrecorded = notRecorded.exec(rest);
   if (unrecorded !== null) {
     const [, skill, reason] = unrecorded;
     return reason.trim() === ""
       ? {
           kind: "malformed",
+          skill,
           problem: `The video line of ${skill} says it was not recorded but gives no reason. Say why, as the skill's Evidence section asks.`,
         }
       : { kind: "not recorded", skill };
@@ -349,7 +359,8 @@ function videoEntryOf(line: string): VideoEntry {
     ? { kind: "recorded", skill, commit }
     : {
         kind: "malformed",
-        problem: `The video line of ${skill} links ${url}, which is not an https URL. Link the packed videos where the project keeps its evidence.`,
+        skill,
+        problem: `The video line of ${skill} links ${url}, which is not an https URL. Give one https URL of the folder or index that holds the packed .mp4 and .txt files, in the place the project's instructions name. If they name no place, write "${videoLine}${skill} not recorded: <reason>".`,
       };
 }
 
@@ -391,7 +402,7 @@ function videoProblems(markdown: Markdown, changes: PullRequestChanges | undefin
     (skill) => `${skill} has more than one video line. Keep the one for the last recording.`,
   );
   const missing = owed
-    .filter(({ app }) => !named.some(({ skill }) => skill === app.skill))
+    .filter(({ app }) => !entries.some(({ skill }) => skill === app.skill))
     .map(
       ({ app, reaching }) =>
         `${app.skill} owes a video line, because the pull request changes ${reaching.join(", ")}, which its features/README.md lists. Record its drive as its Evidence section says and write ${videoForms.replaceAll("<skill>", app.skill)}.`,

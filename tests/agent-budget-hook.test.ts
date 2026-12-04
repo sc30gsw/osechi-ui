@@ -83,6 +83,20 @@ test.each(fixedBySession)(
   },
 );
 
+test.each(fixedBySession)(
+  "the Agent hook, with $variable set, still asks for the field the tool keeps and does not ask for $field",
+  { tags: ["rule:agent-call-names-model-effort"] },
+  ({ variable, field }) => {
+    const other = field === "model" ? "effort" : "model";
+    const { status, said } = hookOn("Agent", {}, { [variable]: "high" });
+
+    expect(status).toBe(2);
+    expect(said).toContain(`no ${other}.`);
+    expect(said).toContain(`Pass ${other} on every agent call`);
+    expect(said).not.toContain(`no ${field}`);
+  },
+);
+
 test(
   "the Agent hook refuses the call under the tool's earlier name too",
   { tags: ["rule:agent-call-names-model-effort"] },

@@ -18,9 +18,10 @@ const absent = "ENOENT";
 const usage =
   "Usage: node scripts/app-server.ts start <name> <command…> | node scripts/app-server.ts stop <name>";
 
+class Refusal extends Error {}
+
 function fail(message: string): never {
-  process.stderr.write(`${message}\n`);
-  process.exit(1);
+  throw new Refusal(message);
 }
 
 function pidfileOf(name: string | undefined): string {
@@ -55,12 +56,19 @@ function supervisorIn(pidfile: string): number | undefined {
 }
 
 function claim(name: string, pidfile: string): number {
-  for (;;) {
-    try {
-      return openSync(pidfile, "wx");
-    } catch (error) {
-      if (errorCode(error) !== alreadyThere) throw error;
-    }
+  try {
+    return openSync(pidfile, "wx");
+  } catch (error) {
+    if (errorCode(error) !== alreadyThere) throw error;
+  }
+  const lock = `${pidfile}.lock`;
+  try {
+    closeSync(openSync(lock, "wx"));
+  } catch (error) {
+    if (errorCode(error) !== alreadyThere) throw error;
+    fail(`Another start of ${name} runs at once. Remove ${lock} if none does.`);
+  }
+  try {
     const running = supervisorIn(pidfile);
     if (running !== undefined) {
       fail(
@@ -68,6 +76,9 @@ function claim(name: string, pidfile: string): number {
       );
     }
     rmSync(pidfile, { force: true });
+    return claim(name, pidfile);
+  } finally {
+    rmSync(lock);
   }
 }
 
@@ -120,6 +131,12 @@ async function stop(name: string | undefined): Promise<void> {
 }
 
 const [action, name, ...command] = process.argv.slice(2);
-if (action === "start") await start(name, command);
-else if (action === "stop") await stop(name);
-else fail(usage);
+try {
+  if (action === "start") await start(name, command);
+  else if (action === "stop") await stop(name);
+  else fail(usage);
+} catch (error) {
+  if (!(error instanceof Refusal)) throw error;
+  process.stderr.write(`${error.message}\n`);
+  process.exitCode = 1;
+}

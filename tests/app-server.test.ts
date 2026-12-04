@@ -163,6 +163,67 @@ test(
 );
 
 test(
+  "of two starts of one name at once over a pidfile left behind, one runs its server and the other starts nothing",
+  { tags: ["rule:app-server-stops-by-pidfile"] },
+  async () => {
+    const name = `left-${process.pid}`;
+    const scratch = mkdtempSync(join(tmpdir(), "app-server-"));
+    const addresses = join(scratch, "addresses");
+    const gone = spawnSync(process.execPath, ["-e", "process.stdout.write(String(process.pid))"], {
+      encoding: "utf8",
+    }).stdout;
+    try {
+      mkdirSync(serversDirectory, { recursive: true });
+      writeFileSync(pidfileOf(name), `${gone}\n`);
+
+      const statuses = await launchedAtOnce(
+        ["start", name, process.execPath, "-e", servesFromAChild, addresses],
+        2,
+      );
+      expect(statuses).toEqual(expect.arrayContaining([0, 1]));
+
+      expect(launch(["stop", name]).status).toBe(0);
+      const urls = readFileSync(addresses, "utf8").trim().split("\n");
+      expect(urls).toHaveLength(1);
+      expect(await answers(urls[0])).toBe(false);
+    } finally {
+      launch(["stop", name]);
+      removeFilesOf(name);
+      rmSync(scratch, { recursive: true, force: true });
+    }
+  },
+);
+
+test.each([
+  ["holds no pid yet", "", false, "holds no pid"],
+  ["was left behind while another start holds its lock", "999999999\n", true, "runs at once"],
+])(
+  "start runs nothing when the name's pidfile %s",
+  { tags: ["rule:app-server-stops-by-pidfile"] },
+  async (_, held, locked, refusal) => {
+    const name = `refused-${process.pid}`;
+    const scratch = mkdtempSync(join(tmpdir(), "app-server-"));
+    const addresses = join(scratch, "addresses");
+    try {
+      mkdirSync(serversDirectory, { recursive: true });
+      writeFileSync(pidfileOf(name), held);
+      if (locked) writeFileSync(`${pidfileOf(name)}.lock`, "");
+
+      const started = launch(["start", name, process.execPath, "-e", servesFromAChild, addresses]);
+
+      expect(started.status).toBe(1);
+      expect(started.stderr).toContain(refusal);
+      expect(existsSync(addresses)).toBe(false);
+      expect(readFileSync(pidfileOf(name), "utf8")).toBe(held);
+    } finally {
+      rmSync(`${pidfileOf(name)}.lock`, { force: true });
+      removeFilesOf(name);
+      rmSync(scratch, { recursive: true, force: true });
+    }
+  },
+);
+
+test(
   "stop signals nothing when its pidfile holds the pid of a process that is not its supervisor",
   { tags: ["rule:app-server-stops-by-pidfile"] },
   async () => {

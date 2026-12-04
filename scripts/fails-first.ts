@@ -17,7 +17,7 @@ export type Finding = { readonly kind: "held" | "skipped" | "flagged"; readonly 
 const storySpec = "apps/storybook/tests/story-spec.test.ts";
 const outputLinesShown = 20;
 
-export function planOf({ files }: Commit): Plan {
+export function planOf({ files }: Commit, deleted: readonly string[]): Plan {
   if (files.every(isVerificationFile)) {
     return {
       kind: "skip",
@@ -25,11 +25,13 @@ export function planOf({ files }: Commit): Plan {
     };
   }
   const verification = files.filter(isVerificationFile);
-  const tests = verification.filter((path) => matchesGlob(path, testFiles) && path !== storySpec);
+  const tests = verification.filter(
+    (path) => matchesGlob(path, testFiles) && path !== storySpec && !deleted.includes(path),
+  );
   if (tests.length === 0) {
     return {
       kind: "skip",
-      reason: `it adds or changes no test file that Vitest runs alone (${storySpec} runs only after the stories projects)`,
+      reason: `it adds or changes no test file that Vitest runs alone (deleting one does not count, and ${storySpec} runs only after the stories projects)`,
     };
   }
   return { kind: "run", tests, verification };

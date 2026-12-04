@@ -9,7 +9,7 @@ import {
   type RunPlan,
 } from "#/scripts/fails-first.ts";
 import { nonMergeFixesBetween, type Commit } from "#/scripts/fixes-carry-tests.ts";
-import { git } from "#/scripts/git.ts";
+import { git, pathsIn } from "#/scripts/git.ts";
 import type { Observed } from "#/scripts/skill-checks.ts";
 import {
   cleanEnvironment,
@@ -63,7 +63,19 @@ function checkOut(tree: string, ref: string): void {
 async function findingFor(tree: string, commit: Commit): Promise<Finding> {
   const { sha } = commit;
   const named = `${sha.slice(0, 7)} "${commit.subject}"`;
-  const plan = planOf(commit);
+  const deleted = pathsIn(
+    git([
+      "diff-tree",
+      "-r",
+      "--no-commit-id",
+      "--no-renames",
+      "--diff-filter=D",
+      "-z",
+      "--name-only",
+      sha,
+    ]),
+  );
+  const plan = planOf(commit, deleted);
   if (plan.kind === "skip") {
     return { kind: "skipped", line: `${named}: skipped, because ${plan.reason}.` };
   }

@@ -400,6 +400,28 @@ test(
 );
 
 test(
+  "a test file the fix deletes is no test of it, so a fix that only deletes one is skipped as one that changes no test file",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    await inScratchRepository(
+      { ...brokenSources, "tests/a.test.ts": testOf({ "a is broken": "src/a.ts has broken" }) },
+      ({ base, commit, check }) => {
+        const head = commit("fix: a, without its old test", {
+          "src/a.ts": "fixed\n",
+          "tests/a.test.ts": null,
+        });
+        const run = check(base, head);
+
+        expect(run).toMatchObject({ status: 0, skipped: ["fix: a, without its old test"] });
+        expect(run.stdout).toContain(
+          '"fix: a, without its old test": skipped, because it adds or changes no test file that Vitest runs alone',
+        );
+      },
+    );
+  },
+);
+
+test(
   "a fix whose only test file Vitest does not run, a fixture, is skipped",
   { tags: ["rule:commit-fix-fails-first"] },
   async () => {

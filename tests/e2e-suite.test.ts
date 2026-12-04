@@ -214,19 +214,19 @@ test("the playwright-core that @e2e-dev/web resolves uses the same browser revis
 
 const runnerModules = ["@e2e-dev/web", "e2e"];
 
-const playgroundTestModule = "#/tests/support/e2e-playground.ts";
-const playgroundTestNames = ["test", "manuallyOpenedTest"];
+const fixtureModule = /^#\/tests\/support\/e2e-.+\.ts$/;
+const fixtureTestNames = ["test", "manuallyOpenedTest", "interfaceTest"];
 
-function takesTestFromPlayground(source: string): boolean {
+function takesTestFromFixture(source: string): boolean {
   return parseText(source, ".ts").statements.some((statement) => {
     if (!isImportDeclaration(statement) || !isStringLiteral(statement.moduleSpecifier)) {
       return false;
     }
-    if (statement.moduleSpecifier.text !== playgroundTestModule) return false;
+    if (!fixtureModule.test(statement.moduleSpecifier.text)) return false;
     const bindings = statement.importClause?.namedBindings;
     if (bindings === undefined || !isNamedImports(bindings)) return false;
     return bindings.elements.some((element) =>
-      playgroundTestNames.includes((element.propertyName ?? element.name).text),
+      fixtureTestNames.includes((element.propertyName ?? element.name).text),
     );
   });
 }
@@ -247,7 +247,7 @@ function importsTheRunnersTest(source: string): boolean {
   });
 }
 
-test("every e2e test file takes test from apps/playground/tests/support/e2e-playground.ts, whose hydrated fixture checks the console after each test, and none takes it from @e2e-dev/web or e2e, by name or through a namespace", () => {
+test("every e2e test file takes test as test from a target fixture under tests/support, and none takes it from @e2e-dev/web or e2e, by name or through a namespace", () => {
   expect(importsTheRunnersTest('import { describe, test } from "@e2e-dev/web";')).toBe(true);
   expect(importsTheRunnersTest('import { test as plain } from "@e2e-dev/web";')).toBe(true);
   expect(importsTheRunnersTest('import { test } from "e2e";')).toBe(true);
@@ -256,15 +256,15 @@ test("every e2e test file takes test from apps/playground/tests/support/e2e-play
   expect(importsTheRunnersTest('import { type Browser, describe } from "@e2e-dev/web";')).toBe(
     false,
   );
-  expect(takesTestFromPlayground('import { test } from "#/tests/support/e2e-playground.ts";')).toBe(
+  expect(takesTestFromFixture('import { test } from "#/tests/support/e2e-playground.ts";')).toBe(
     true,
   );
   expect(
-    takesTestFromPlayground(
+    takesTestFromFixture(
       'import { manuallyOpenedTest as test } from "#/tests/support/e2e-playground.ts";',
     ),
   ).toBe(true);
-  expect(takesTestFromPlayground('import { test } from "@e2e-dev/web";')).toBe(false);
+  expect(takesTestFromFixture('import { test } from "@e2e-dev/web";')).toBe(false);
   const e2eFiles = [
     ...globSync(e2eConfig.tests, { cwd: repositoryRoot }),
     ...globSync(devE2eConfig.tests, { cwd: repositoryRoot }),
@@ -276,7 +276,7 @@ test("every e2e test file takes test from apps/playground/tests/support/e2e-play
   expect(
     e2eFiles.filter((file) => {
       const source = readFileSync(join(repositoryRoot, file), "utf8");
-      return importsTheRunnersTest(source) || !takesTestFromPlayground(source);
+      return importsTheRunnersTest(source) || !takesTestFromFixture(source);
     }),
   ).toEqual([]);
 });

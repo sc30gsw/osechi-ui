@@ -362,7 +362,7 @@ const rows: readonly MigrationRow[] = [
     status: "ported",
     e2e: "apps/storybook/tests/storybook-interface.e2e.ts",
     e2eTestsPerTarget: 24,
-    note: "The browser-driven interface cases port to the static Storybook target, in normal and no-idle-callback modes. Defect evidence is e2e-only because the cases leave the old runner",
+    note: "The browser-driven interface cases port to the static Storybook target, in normal and no-idle-callback modes",
   },
   {
     source: "apps/storybook/tests/storybook-interface.test.ts",

@@ -23,7 +23,11 @@ import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 const sourceTests = "apps/*/tests/**/*.test.ts";
 function everyE2eListing(): E2eListing {
-  const listings = [e2eListing([]), e2eListing(["--config", "e2e.dev.config.ts"])];
+  const listings = [
+    e2eListing([]),
+    e2eListing(["--config", "e2e.dev.config.ts"]),
+    e2eListing(["--config", "e2e.storybook.config.ts"]),
+  ];
   const refused = listings.flatMap((listing) => ("refused" in listing ? [listing.refused] : []));
   if (refused.length > 0) return { refused: refused.join("\n") };
   return {

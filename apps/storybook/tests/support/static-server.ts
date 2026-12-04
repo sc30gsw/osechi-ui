@@ -1,8 +1,6 @@
-import { createReadStream, existsSync, statSync } from "node:fs";
+import { createReadStream, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, normalize } from "node:path";
-import { afterAll, beforeAll } from "vite-plus/test";
-import { closed, type Listening, listening, urlOnceListening } from "#/tests/support/listening.ts";
 
 const contentTypes: Readonly<Record<string, string>> = {
   ".html": "text/html",
@@ -15,29 +13,30 @@ const contentTypes: Readonly<Record<string, string>> = {
   ".woff2": "font/woff2",
 };
 
-export function serveDirectory(root: string): Listening {
-  let url: string | undefined;
-  const server = createServer((request, response) => {
+export function directoryServer(root: string) {
+  return createServer((request, response) => {
     const path = normalize(decodeURIComponent(new URL(request.url ?? "/", "http://host").pathname));
     const file = join(root, path.endsWith("/") ? `${path}index.html` : path);
-    if (!file.startsWith(root) || !existsSync(file) || !statSync(file).isFile()) {
+    let fileStat;
+    try {
+      fileStat = statSync(file);
+    } catch {
+      fileStat = undefined;
+    }
+    if (!file.startsWith(root) || fileStat === undefined || !fileStat.isFile()) {
       response.writeHead(404).end();
       return;
     }
-    response.writeHead(200, {
-      "content-type": contentTypes[extname(file)] ?? "application/octet-stream",
+    const stream = createReadStream(file);
+    stream.once("open", () => {
+      response.writeHead(200, {
+        "content-type": contentTypes[extname(file)] ?? "application/octet-stream",
+      });
+      stream.pipe(response);
     });
-    createReadStream(file).pipe(response);
+    stream.once("error", () => {
+      if (!response.headersSent) response.writeHead(404);
+      response.end();
+    });
   });
-
-  beforeAll(async () => {
-    url = await listening(server);
-  });
-  afterAll(() => closed(server));
-
-  return {
-    get url() {
-      return urlOnceListening(url);
-    },
-  };
 }

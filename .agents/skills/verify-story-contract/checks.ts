@@ -42,6 +42,7 @@ const controlsFile = "apps/storybook/tests/story-controls.test.ts";
 const coverageFile = "apps/storybook/tests/story-coverage.test.ts";
 const judgeFile = "apps/storybook/tests/every-value-judge.test.ts";
 const interfaceFile = "apps/storybook/tests/storybook-interface.test.ts";
+const interfaceE2eFile = "apps/storybook/tests/storybook-interface.e2e.ts";
 const sourceDigestFile = "tests/source-digest.test.ts";
 const buttonStories = "apps/storybook/src/Button.stories.tsx";
 const previewFile = "apps/storybook/.storybook/preview.ts";
@@ -419,7 +420,19 @@ export const WrapsToTheFirstTab: Story = {`,
       name: "every configurator change resets the story",
       why: "Editing one control must update its own arg, not reset every control.",
       edits: [{ file: "apps/storybook/configurator-story.tsx", replace: ".emit(UPDATE_STORY_ARGS, { storyId: context.id, updatedArgs: { [name]: value } })", with: ".emit(RESET_STORY_ARGS, { storyId: context.id })" }],
-      steps: [{ run: { tool: "vitest", files: [interfaceFile], testNamePattern: "a control changed in the configurator's canvas changes the Controls panel, and a control changed in the panel changes the configurator's preview, code and field, one state", timeoutMs: 900_000 }, expect: { fail: [{ file: interfaceFile, test: "a control changed in the configurator" }] } }],
+      steps: [
+        {
+          run: {
+            tool: "e2e",
+            files: [interfaceE2eFile],
+            config: "e2e.storybook.config.ts",
+            target: "chromium",
+            grep: "a control changed in the configurator",
+            timeoutMs: 600_000,
+          },
+          expect: { fail: [{ file: interfaceE2eFile }] },
+        },
+      ],
     },
   ],
 });

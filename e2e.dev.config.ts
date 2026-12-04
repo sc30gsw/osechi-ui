@@ -21,6 +21,7 @@ function browserNamed(engine: string): BrowserName {
 function developmentPlayground(engine: string) {
   return {
     url: "http://127.0.0.1:0",
+    readyUrl: "http://127.0.0.1:{port}/@vite/client",
     command: {
       executable: process.execPath,
       args: [

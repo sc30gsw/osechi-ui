@@ -52,6 +52,8 @@
     "apps/playground/tests/tabs.e2e.ts",
     "apps/playground/tests/targets.e2e.ts",
     "apps/playground/tests/text-input.e2e.ts",
+    "apps/storybook/tests/storybook-interface.e2e.ts",
+    "apps/storybook/tests/support/static-file-server.ts",
     "apps/storybook/story-color-scheme.setup.ts",
     "apps/storybook/story-records.setup.ts",
     "apps/storybook/story-records-command.ts",

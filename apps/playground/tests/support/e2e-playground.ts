@@ -41,8 +41,7 @@ export function unexpectedConsoleProblems(problems: readonly string[]): string[]
   return problems.flatMap(unexpectedInConsole);
 }
 
-export async function openedHydrated(app: App, browser: Browser): Promise<void> {
-  await browser.addInitScript(recordConsoleProblems, consoleProblemsKey);
+export async function openHydrated(app: App, browser: Browser): Promise<void> {
   const pageUrl = new URL("/", app.baseUrl).toString();
   const documentArrived = browser
     .waitForResponse((response) => response.url === pageUrl, { timeout: hydrationTimeout })
@@ -67,12 +66,20 @@ export async function openedHydrated(app: App, browser: Browser): Promise<void> 
       })
       .toBe(true);
     await documentArrived;
+    await browser
+      .locator("xpath=//*[normalize-space(text())='Last streamed half']")
+      .waitFor({ state: "attached", timeout: hydrationTimeout });
   } catch (cause) {
     throw new Error(
       `${pageDidNotBecomeReady}: it hydrated, but its document had not finished arriving within ${hydrationTimeout} ms, so a part the server streams late could still move the page. The page said: ${(await consoleProblems(browser)).join(" | ") || "nothing"}`,
       { cause },
     );
   }
+}
+
+export async function openedHydrated(app: App, browser: Browser): Promise<void> {
+  await browser.addInitScript(recordConsoleProblems, consoleProblemsKey);
+  await openHydrated(app, browser);
 }
 
 export function located(screen: Screen, target: Target): Locator {

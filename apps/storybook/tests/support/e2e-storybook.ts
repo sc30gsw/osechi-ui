@@ -14,20 +14,20 @@ export const previewFrame = "#storybook-preview-iframe";
 export const storyRoot = "#storybook-root";
 export const idleCallbacks = ["requestIdleCallback", "cancelIdleCallback"];
 
-export const staticTest = base.extend<{}, {}, typeof config>({});
+const staticTest = base.extend<{}, {}, typeof config>({});
 
-export function removeIdleCallbacks(names: readonly string[]): void {
+function removeIdleCallbacks(names: readonly string[]): void {
   for (const name of names) {
     Reflect.deleteProperty(Window.prototype, name);
     Reflect.deleteProperty(window, name);
   }
 }
 
-export async function consoleProblems(browser: Browser): Promise<string[]> {
+async function consoleProblems(browser: Browser): Promise<string[]> {
   return browser.evaluate(recordedConsoleProblems, [consoleProblemsKey, recorderDidNotRun]);
 }
 
-export async function interfaceConsoleProblems(browser: Browser): Promise<string[]> {
+async function interfaceConsoleProblems(browser: Browser): Promise<string[]> {
   return (await consoleProblems(browser)).filter((problem) => !problem.startsWith("warning: "));
 }
 

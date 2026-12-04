@@ -88,8 +88,11 @@ export function verificationSkillKind(directory: string): VerificationSkillKind 
   return existsSync(join(directory, featureMapIndex)) ? "app" : "check";
 }
 
-export function skillDocuments(directory: string): { file: string; path: string; text: string }[] {
-  return globSync("**/*.md", { cwd: directory })
+export function skillDocuments(
+  directory: string,
+  pattern = "**/*.md",
+): { file: string; path: string; text: string }[] {
+  return globSync(pattern, { cwd: directory })
     .sort()
     .map((file) => ({
       file,

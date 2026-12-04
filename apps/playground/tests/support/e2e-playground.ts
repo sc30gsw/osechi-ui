@@ -14,7 +14,7 @@ import {
   unexpectedDiagnostics,
 } from "../../../../tests/support/solid-diagnostics.ts";
 import { hydratedMark } from "#/src/hydrated-mark.ts";
-import { hydrationTimeout, notReady } from "#/tests/support/readiness.ts";
+import { hydrationTimeout, notReady, pageDidNotBecomeReady } from "#/tests/support/readiness.ts";
 import { styleThroughTheNumber, type Target } from "#/tests/support/targets.ts";
 
 export type StyleOf = (target: Target, property: string) => Promise<string>;
@@ -49,6 +49,18 @@ export async function openedHydrated(app: App, browser: Browser): Promise<void> 
       .waitFor({ state: "attached", timeout: hydrationTimeout });
   } catch (cause) {
     throw notReady(hydrationTimeout, await consoleProblems(browser), cause);
+  }
+  try {
+    await expect
+      .poll(() => browser.evaluate(() => document.readyState !== "loading"), {
+        timeout: hydrationTimeout,
+      })
+      .toBe(true);
+  } catch (cause) {
+    throw new Error(
+      `${pageDidNotBecomeReady}: it hydrated, but its document had not finished arriving within ${hydrationTimeout} ms, so a part the server streams late could still move the page. The page said: ${(await consoleProblems(browser)).join(" | ") || "nothing"}`,
+      { cause },
+    );
   }
 }
 

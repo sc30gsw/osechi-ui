@@ -30,6 +30,15 @@
             "command": "node \"$CLAUDE_PROJECT_DIR\"/scripts/refuse-kill-by-name.mjs"
           }
         ]
+      },
+      {
+        "matcher": "Agent|Task",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR\"/scripts/require-agent-budget.mjs"
+          }
+        ]
       }
     ]
   }

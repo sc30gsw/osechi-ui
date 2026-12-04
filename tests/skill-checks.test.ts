@@ -19,11 +19,11 @@ import {
   affectedSkills,
   receiptOfSkillRun,
   repositoryTree,
-  runCommand,
   runSkillChecksInWorktree,
 } from "#/scripts/run-skill-checks.ts";
 import {
   parseVitestJsonReport,
+  runFailureOf,
   skillChecks,
   validateChecks,
   verdictOf,
@@ -33,6 +33,7 @@ import {
   type ObservedTest,
 } from "#/scripts/skill-checks.ts";
 import { coveredDigest } from "#/scripts/verification-skills.ts";
+import { defaultExecute, runCommand } from "#/scripts/worktree-run.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { assertProperty } from "#/tests/support/properties.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
@@ -176,7 +177,7 @@ test(
         { fail: [{ file: "packages/core/tests/a.test.ts" }] },
         { exit: null, timedOut: true, output: "", tests: [] },
       ),
-    ).toEqual([expect.stringContaining("timed out or was killed")]);
+    ).toEqual(["The run timed out, which never counts as a holding result."]);
 
     expect(
       verdictOf(
@@ -189,7 +190,9 @@ test(
           tests: [],
         },
       ),
-    ).toEqual([expect.stringContaining("infrastructure or collection")]);
+    ).toEqual([
+      "The run could not start or failed in its infrastructure, which never counts as a holding result.",
+    ]);
 
     expect(
       verdictOf(
@@ -262,13 +265,13 @@ test(
         { fail: [{ file: "packages/core/tests/a.test.ts" }], othersPass: true },
         { exit: 1, output: "", tests: parseVitestJsonReport(mixed, "/repo") },
       ),
-    ).toEqual([expect.stringContaining("infrastructure or collection")]);
+    ).toEqual(["The run failed in its collection, which never counts as a holding result."]);
     expect(
       verdictOf(
         { fail: [{ file: "packages/core/tests/b.test.ts" }] },
         { exit: 1, output: "", tests: parseVitestJsonReport(mixed, "/repo") },
       ),
-    ).toEqual([expect.stringContaining("infrastructure or collection")]);
+    ).toEqual(["The run failed in its collection, which never counts as a holding result."]);
 
     expect(parseVitestJsonReport("{truncated", "/repo")).toEqual([]);
   },
@@ -590,7 +593,7 @@ test(
             execute: () => ({ exit: null, timedOut: true, output: "", tests: [] }),
           });
           expect(timedOutResult.ok).toBe(false);
-          expect(timedOutResult.problems[0]).toContain("timed out or was killed");
+          expect(timedOutResult.problems[0]).toContain("The run timed out, which never counts");
         } finally {
           if (previousBuilt === undefined) delete process.env.SOLIX_PACKAGES_BUILT;
           else process.env.SOLIX_PACKAGES_BUILT = previousBuilt;
@@ -763,7 +766,7 @@ test(
         `${process.execPath} -e 'setTimeout(() => undefined, 10000)' &\necho $! > "$1"\nwait\n`,
       );
       const pidFile = join(root, "child.pid");
-      const runnerUrl = pathToFileURL(join(repositoryRoot, "scripts/run-skill-checks.ts")).href;
+      const runnerUrl = pathToFileURL(join(repositoryRoot, "scripts/worktree-run.ts")).href;
       const helper = spawn(
         process.execPath,
         [
@@ -793,6 +796,45 @@ test(
       }
       expect(alive(), Buffer.concat(errors).toString("utf8")).toBe(false);
     });
+  },
+);
+
+test(
+  "an e2e run names a build or a run killed by a signal as killed, and one that cannot start, a build that fails or an e2e exit other than 0 or 1 as a failure in its infrastructure",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    await inTemporaryTree(
+      {
+        "node_modules/.bin/vp": `#!/bin/sh
+if [ "$2" = build:packages ]; then outcome=$BUILD; else outcome=$E2E; fi
+if [ "$outcome" = kill ]; then kill -KILL $$; fi
+if [ "$outcome" = unrunnable ]; then chmod -x "$0"; exit 0; fi
+exit "$outcome"
+`,
+      },
+      async (root) => {
+        const standIn = join(root, "node_modules/.bin/vp");
+        chmodSync(standIn, 0o755);
+        const failureOf = async (build: string, e2e: string) =>
+          runFailureOf(
+            await defaultExecute({ tool: "e2e", files: ["apps/playground/tests/a.e2e.ts"] }, root, {
+              BUILD: build,
+              E2E: e2e,
+            }),
+          );
+
+        expect(await failureOf("kill", "0")).toBe("was killed by a signal");
+        expect(await failureOf("0", "kill")).toBe("was killed by a signal");
+        expect(await failureOf("1", "0")).toBe("could not start or failed in its infrastructure");
+        expect(await failureOf("0", "2")).toBe("could not start or failed in its infrastructure");
+        expect(await failureOf("0", "1")).toBeUndefined();
+        expect(await failureOf("unrunnable", "0")).toBe(
+          "could not start or failed in its infrastructure",
+        );
+        chmodSync(standIn, 0o644);
+        expect(await failureOf("0", "0")).toBe("could not start or failed in its infrastructure");
+      },
+    );
   },
 );
 

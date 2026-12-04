@@ -43,7 +43,13 @@ export function unexpectedConsoleProblems(problems: readonly string[]): string[]
 
 export async function openedHydrated(app: App, browser: Browser): Promise<void> {
   await browser.addInitScript(recordConsoleProblems, consoleProblemsKey);
-  await browser.goto(new URL("/", app.baseUrl).toString(), {
+  const pageUrl = new URL("/", app.baseUrl).toString();
+  const documentArrived = browser
+    .waitForResponse((response) => response.url === pageUrl, { timeout: hydrationTimeout })
+    .then(async (response) => {
+      await response.text();
+    });
+  await browser.goto(pageUrl, {
     waitUntil: "networkidle",
     timeout: hydrationTimeout,
   });
@@ -60,6 +66,7 @@ export async function openedHydrated(app: App, browser: Browser): Promise<void> 
         timeout: hydrationTimeout,
       })
       .toBe(true);
+    await documentArrived;
   } catch (cause) {
     throw new Error(
       `${pageDidNotBecomeReady}: it hydrated, but its document had not finished arriving within ${hydrationTimeout} ms, so a part the server streams late could still move the page. The page said: ${(await consoleProblems(browser)).join(" | ") || "nothing"}`,

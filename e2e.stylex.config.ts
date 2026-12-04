@@ -1,21 +1,9 @@
 import { globSync } from "node:fs";
-import { web } from "@e2e-dev/web";
 import { defineConfig } from "e2e";
 import { stylexConsumerBuild } from "#/apps/stylex-consumer/tests/support/stylex-consumer-service.ts";
 import { enginesToVerify } from "#/scripts/browser-engines.mjs";
+import { webEngine } from "#/tests/support/e2e-browser.ts";
 import { installedVp, repositoryRoot } from "#/scripts/repository.ts";
-
-const browsers = ["chromium", "firefox", "webkit"] as const;
-
-type BrowserName = (typeof browsers)[number];
-
-function browserNamed(engine: string): BrowserName {
-  const browser = browsers.find((each) => each === engine);
-  if (browser === undefined) {
-    throw new Error(`e2e.stylex.config.ts: web() drives no browser named ${engine}.`);
-  }
-  return browser;
-}
 
 function servedStylexConsumer(engine: string) {
   return {
@@ -40,7 +28,7 @@ export default defineConfig({
   services: { stylexConsumerBuild },
   targets: engines.map((engine: string) => ({
     name: engine,
-    engine: web({ browser: browserNamed(engine) }),
+    engine: webEngine(engine, "e2e.stylex.config.ts"),
     app: servedStylexConsumer(engine),
   })),
 });

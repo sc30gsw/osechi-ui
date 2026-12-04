@@ -55,11 +55,7 @@
     "apps/storybook/story-color-scheme.setup.ts",
     "apps/storybook/story-records.setup.ts",
     "apps/storybook/story-records-command.ts",
-    "apps/storybook/tests/support/story-reporter.ts",
-    "apps/stylex-consumer/tests/stylex-consumer.e2e.ts",
-    "apps/stylex-consumer/tests/support/e2e-stylex.ts",
-    "apps/stylex-consumer/tests/support/stylex-consumer-service.ts",
-    "e2e.stylex.config.ts"
+    "apps/storybook/tests/support/story-reporter.ts"
   ],
   "ignoreFindings": ["tests/fixtures/tarball-consumer/**", "apps/configurator/scenes/**"],
   "ignoreUnresolvedImports": ["#/tests/fixtures/primitive-rules/*/tests/support/*"],

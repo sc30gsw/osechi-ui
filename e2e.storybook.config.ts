@@ -1,22 +1,10 @@
 import { join } from "node:path";
-import { web } from "@e2e-dev/web";
 import { defineConfig } from "e2e";
 import { staticStorybook } from "#/apps/storybook/tests/support/static-storybook-service.ts";
 import { staticStorybookDirectory } from "#/apps/storybook/tests/support/test-servers.ts";
 import { enginesToVerify } from "#/scripts/browser-engines.mjs";
+import { webEngine } from "#/tests/support/e2e-browser.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
-
-const browsers = ["chromium", "firefox", "webkit"] as const;
-
-type BrowserName = (typeof browsers)[number];
-
-function browserNamed(engine: string): BrowserName {
-  const browser = browsers.find((each) => each === engine);
-  if (browser === undefined) {
-    throw new Error(`e2e.storybook.config.ts: web() drives no browser named ${engine}.`);
-  }
-  return browser;
-}
 
 function builtStorybook(engine: string) {
   return {
@@ -42,7 +30,7 @@ export default defineConfig({
   services: { staticStorybook },
   targets: engines.map((engine: string) => ({
     name: engine,
-    engine: web({ browser: browserNamed(engine) }),
+    engine: webEngine(engine, "e2e.storybook.config.ts"),
     app: builtStorybook(engine),
   })),
 });

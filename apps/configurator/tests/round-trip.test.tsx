@@ -22,6 +22,7 @@ let count = 0;
 const written = new Map<string, string>();
 const generatedFiles: string[] = [];
 const propValueErrorCodes = {
+  excessObjectLiteralProperty: 2561,
   typeNotAssignable: 2322,
   propertyTypesIncompatible: 2326,
   argumentNotAssignable: 2345,

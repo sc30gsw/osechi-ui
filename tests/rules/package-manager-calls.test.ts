@@ -295,9 +295,8 @@ function resolvesToInternalModule(file: string, specifier: string): boolean {
   return normalized.replace(/\.(?:mts|mjs|ts|js)$/, "") === internalModuleStem;
 }
 
-function publicFacadeProblemsIn(source: ts.SourceFile, file: string): string[] {
-  const problems: string[] = [];
-  for (const [name, expected] of Object.entries(publicArities)) {
+function arityProblemsIn(source: ts.SourceFile): string[] {
+  return Object.entries(publicArities).flatMap(([name, expected]) => {
     const declarations = source.statements.filter(
       (statement): statement is ts.FunctionDeclaration =>
         ts.isFunctionDeclaration(statement) &&
@@ -305,47 +304,49 @@ function publicFacadeProblemsIn(source: ts.SourceFile, file: string): string[] {
         statement.name?.text === name,
     );
     if (declarations.length === 0) {
-      problems.push(`${file}: must export function ${name} with ${expected} parameters.`);
-      continue;
+      return [`must export function ${name} with ${expected} parameters.`];
     }
     const invalid = declarations.some(
       (declaration) =>
         declaration.parameters.length !== expected ||
         declaration.parameters.some((parameter) => parameter.dotDotDotToken !== undefined),
     );
-    if (invalid) {
-      problems.push(`${file}: ${name} must take exactly ${expected} parameters and nothing else.`);
-    }
+    return invalid ? [`${name} must take exactly ${expected} parameters and nothing else.`] : [];
+  });
+}
+
+function reExportProblemsOf(clause: ts.Node | undefined): string[] {
+  if (clause === undefined || !ts.isNamedExports(clause)) {
+    return ["must not wildcard-re-export from the public facade."];
   }
-  for (const statement of source.statements) {
-    if (ts.isExportAssignment(statement)) {
-      problems.push(`${file}: must not export default or export = from the public facade.`);
-      continue;
-    }
-    if (ts.isExportDeclaration(statement)) {
-      if (statement.exportClause === undefined || !ts.isNamedExports(statement.exportClause)) {
-        problems.push(`${file}: must not wildcard-re-export from the public facade.`);
-        continue;
-      }
-      for (const element of statement.exportClause.elements) {
-        const exported = (element.propertyName ?? element.name).text;
-        if (!allowedPublicReExports.has(exported)) {
-          problems.push(`${file}: must not re-export ${exported} from the public facade.`);
-        }
-      }
-      continue;
-    }
-    if (isExported(statement)) {
-      const allowed =
-        ts.isFunctionDeclaration(statement) &&
-        statement.name !== undefined &&
-        Object.hasOwn(publicArities, statement.name.text);
-      if (!allowed) {
-        problems.push(`${file}: exports a declaration beyond the public facade.`);
-      }
-    }
+  return clause.elements
+    .map((element) => (element.propertyName ?? element.name).text)
+    .filter((exported) => !allowedPublicReExports.has(exported))
+    .map((exported) => `must not re-export ${exported} from the public facade.`);
+}
+
+function isPublicFunction(statement: ts.Statement): boolean {
+  return (
+    ts.isFunctionDeclaration(statement) &&
+    statement.name !== undefined &&
+    Object.hasOwn(publicArities, statement.name.text)
+  );
+}
+
+function facadeStatementProblemsOf(statement: ts.Statement): string[] {
+  if (ts.isExportAssignment(statement)) {
+    return ["must not export default or export = from the public facade."];
   }
-  return problems;
+  if (ts.isExportDeclaration(statement)) return reExportProblemsOf(statement.exportClause);
+  return isExported(statement) && !isPublicFunction(statement)
+    ? ["exports a declaration beyond the public facade."]
+    : [];
+}
+
+function publicFacadeProblemsIn(source: ts.SourceFile, file: string): string[] {
+  return [...arityProblemsIn(source), ...source.statements.flatMap(facadeStatementProblemsOf)].map(
+    (problem) => `${file}: ${problem}`,
+  );
 }
 
 function packageManagerCallProblemsIn(source: ts.SourceFile, file: string): string[] {

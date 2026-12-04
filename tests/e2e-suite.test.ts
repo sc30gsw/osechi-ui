@@ -65,6 +65,12 @@ test("the development e2e config adds only services and a worker for every file 
   }
 });
 
+test("the development e2e readiness probe asks for Vite's client, not the streamed page", () => {
+  for (const { app } of devE2eConfig.targets) {
+    expect(app.readyUrl).toBe("http://127.0.0.1:{port}/@vite/client");
+  }
+});
+
 test("the Storybook e2e config adds only services and one worker for every engine, collects only Storybook e2e files, and gives every engine a static server whose log is its own", () => {
   expect(outside(Object.keys(storybookE2eConfig), [...configKeys, "services", "workers"])).toEqual(
     [],

@@ -3,7 +3,12 @@ import { chmodSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs
 import { dirname, join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { engineNames } from "#/scripts/browser-engines.mjs";
-import { commitFindingOf, parentFindingOf, type RunPlan } from "#/scripts/fails-first.ts";
+import {
+  commitFindingOf,
+  parentFindingOf,
+  storySpec,
+  type RunPlan,
+} from "#/scripts/fails-first.ts";
 import type { Observed } from "#/scripts/skill-checks.ts";
 import { defaultExecute } from "#/scripts/worktree-run.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
@@ -175,8 +180,6 @@ async function inScratchRepository(
     use({ base, temporary: join(root, "tmp"), commit, git, check });
   });
 }
-
-const storySpec = "apps/storybook/tests/story-spec.test.ts";
 
 const brokenSources = { "src/a.ts": "broken\n", "src/b.ts": "old\n" };
 
@@ -494,19 +497,21 @@ test(
 );
 
 test(
-  "the story spec the check skips is the one file the story spec project of vite.config.ts runs",
+  "the story spec the check skips is the one file the story spec project of vite.config.ts runs, and the node project leaves out tests/fixtures, as the stand-in for vp does",
   { tags: ["rule:commit-fix-fails-first"] },
   async () => {
     const { default: config } = await import("#/vite.config.ts");
     const projects: unknown[] = config.test?.projects ?? [];
-    const includes = projects.flatMap((project) => {
-      const settings: unknown = Reflect.get(Object(project), "test");
-      return Reflect.get(Object(settings), "name") === "story spec"
-        ? [Reflect.get(Object(settings), "include")]
-        : [];
-    });
+    const settingOf = (name: string, key: string) =>
+      projects.flatMap((project) => {
+        const settings: unknown = Reflect.get(Object(project), "test");
+        return Reflect.get(Object(settings), "name") === name
+          ? [Reflect.get(Object(settings), key)]
+          : [];
+      });
 
-    expect(includes).toEqual([[storySpec]]);
+    expect(settingOf("story spec", "include")).toEqual([[storySpec]]);
+    expect(settingOf("node", "exclude")).toEqual([expect.arrayContaining(["tests/fixtures/**"])]);
   },
 );
 

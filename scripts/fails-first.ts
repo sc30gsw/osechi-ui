@@ -14,7 +14,7 @@ export type RunPlan = Extract<Plan, { kind: "run" }>;
 
 export type Finding = { readonly kind: "held" | "skipped" | "flagged"; readonly line: string };
 
-const storySpec = "apps/storybook/tests/story-spec.test.ts";
+export const storySpec = "apps/storybook/tests/story-spec.test.ts";
 const outputLinesShown = 20;
 
 export function planOf({ files }: Commit, deleted: readonly string[]): Plan {

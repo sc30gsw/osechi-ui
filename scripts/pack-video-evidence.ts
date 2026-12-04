@@ -6,8 +6,14 @@ import { join, relative, resolve } from "node:path";
 
 type Artifact = { kind: string; path?: string; startedAt?: string };
 type Attempt = { index: number; startedAt: string; artifacts?: readonly Artifact[] };
-type Result = { titlePath: readonly string[]; targetId: string; attempts?: readonly Attempt[] };
-type E2eReport = { run: { results: readonly Result[] } };
+type Recorded = { titlePath: readonly string[]; targetId: string; attempts?: readonly Attempt[] };
+type E2eReport = {
+  run: {
+    vcs?: { commit: string; dirty?: boolean };
+    results: readonly Recorded[];
+    serialGroups: readonly Recorded[];
+  };
+};
 
 type Clip = { file: string; title: string };
 type TargetPlan = { target: string; clips: Clip[] };
@@ -30,21 +36,22 @@ const encoding = [
 ];
 
 function planOf(report: E2eReport, output: string): TargetPlan[] {
-  const clips = report.run.results.flatMap(({ titlePath, targetId, attempts = [] }) =>
-    attempts.flatMap((attempt) =>
-      (attempt.artifacts ?? []).flatMap(({ kind, path, startedAt }) =>
-        kind === "video" && path !== undefined
-          ? [
-              {
-                target: targetId,
-                startedAt: startedAt ?? attempt.startedAt,
-                file: join(output, "results", path),
-                title: `${titlePath.join(" > ")}${attempt.index > 0 ? ` (attempt ${attempt.index + 1})` : ""}`,
-              },
-            ]
-          : [],
+  const clips = [...report.run.results, ...report.run.serialGroups].flatMap(
+    ({ titlePath, targetId, attempts = [] }) =>
+      attempts.flatMap((attempt) =>
+        (attempt.artifacts ?? []).flatMap(({ kind, path, startedAt }) =>
+          kind === "video" && path !== undefined
+            ? [
+                {
+                  target: targetId,
+                  startedAt: startedAt ?? attempt.startedAt,
+                  file: join(output, "results", path),
+                  title: `${titlePath.join(" > ")}${attempt.index > 0 ? ` (attempt ${attempt.index + 1})` : ""}`,
+                },
+              ]
+            : [],
+        ),
       ),
-    ),
   );
   const plans = new Map<string, Clip[]>();
   for (const { target, file, title } of clips.toSorted((one, other) =>
@@ -56,8 +63,9 @@ function planOf(report: E2eReport, output: string): TargetPlan[] {
 }
 
 function offset(seconds: number): string {
-  const minutes = Math.floor(seconds / 60);
-  return `${minutes}:${(seconds - minutes * 60).toFixed(1).padStart(4, "0")}`;
+  const tenths = Math.round(seconds * 10);
+  const minutes = Math.floor(tenths / 600);
+  return `${minutes}:${((tenths - minutes * 600) / 10).toFixed(1).padStart(4, "0")}`;
 }
 
 function indexOf(clips: readonly Clip[], durations: readonly number[]): string {
@@ -108,7 +116,15 @@ function listOf(clips: readonly Clip[], durations: readonly number[]): string {
     .join("");
 }
 
-function problemsBefore(plan: readonly TargetPlan[], report: string): string[] {
+function shownCommit({ run: { vcs } }: E2eReport): string | undefined {
+  return vcs === undefined || vcs.dirty === true ? undefined : vcs.commit;
+}
+
+function problemsBefore(
+  plan: readonly TargetPlan[],
+  commit: string | undefined,
+  report: string,
+): string[] {
   const tools = ["ffmpeg", "ffprobe"]
     .filter((tool) => spawnSync(tool, ["-version"]).status !== 0)
     .map(
@@ -126,21 +142,19 @@ function problemsBefore(plan: readonly TargetPlan[], report: string): string[] {
         ]
       : []),
     ...missing,
+    ...(commit === undefined
+      ? [
+          `${report} names no commit or records uncommitted changes, so the recording does not show a commit. Commit the changes and record the drive again.`,
+        ]
+      : []),
     ...tools,
   ];
 }
 
-function pack(output: string): string[] {
-  const report = join(output, "report.json");
-  if (!existsSync(report)) return [`${report} is not there. Give the directory of --output.`];
-  const plan = planOf(JSON.parse(readFileSync(report, "utf8")) as E2eReport, output);
-  const problems = problemsBefore(plan, report);
-  if (problems.length > 0) return problems;
-  const evidence = join(output, "evidence");
-  mkdirSync(evidence, { recursive: true });
+function packed(plan: readonly TargetPlan[], evidence: string): string[] {
   const scratch = mkdtempSync(join(tmpdir(), "video-evidence-"));
   try {
-    for (const { target, clips } of plan) {
+    return plan.flatMap(({ target, clips }) => {
       const durations = clips.map(({ file }) => durationOf(file));
       const list = join(scratch, `${target}.txt`);
       writeFileSync(list, listOf(clips, durations));
@@ -151,15 +165,35 @@ function pack(output: string): string[] {
         ["-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", list].concat(encoding, [video]),
       );
       writeFileSync(index, indexOf(clips, durations));
-      for (const file of [video, index]) {
-        const bytes = readFileSync(file);
-        const sha256 = createHash("sha256").update(bytes).digest("hex");
-        console.log(`${relative(process.cwd(), file)} ${bytes.length} bytes sha256 ${sha256}`);
-      }
-    }
-    return [];
+      return [video, index];
+    });
   } finally {
     rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
+function pack(output: string): string[] {
+  const report = join(output, "report.json");
+  if (!existsSync(report)) return [`${report} is not there. Give the directory of --output.`];
+  const evidence = join(output, "evidence");
+  rmSync(evidence, { recursive: true, force: true });
+  const read = JSON.parse(readFileSync(report, "utf8")) as E2eReport;
+  const plan = planOf(read, output);
+  const commit = shownCommit(read);
+  const problems = problemsBefore(plan, commit, report);
+  if (problems.length > 0 || commit === undefined) return problems;
+  mkdirSync(evidence);
+  try {
+    const files = packed(plan, evidence).map((file) => {
+      const bytes = readFileSync(file);
+      const sha256 = createHash("sha256").update(bytes).digest("hex");
+      return `${relative(process.cwd(), file)} ${bytes.length} bytes sha256 ${sha256}`;
+    });
+    console.log([...files, `commit ${commit.slice(0, 7)}`].join("\n"));
+    return [];
+  } catch (error) {
+    rmSync(evidence, { recursive: true, force: true });
+    return [error instanceof Error ? error.message : String(error)];
   }
 }
 

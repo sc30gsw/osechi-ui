@@ -44,11 +44,14 @@ function developmentPlayground(engine: string) {
   };
 }
 
+const engines = enginesToVerify();
+
 export default defineConfig({
   tests: "apps/playground/tests/dev/**/*.e2e.ts",
   retries: 0,
+  workers: engines.length,
   services: { developmentDiagnostics },
-  targets: enginesToVerify().map((engine: string) => ({
+  targets: engines.map((engine: string) => ({
     name: engine,
     engine: web({ browser: browserNamed(engine) }),
     app: developmentPlayground(engine),

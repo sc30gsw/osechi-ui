@@ -26,7 +26,7 @@ function problems(coverage: PullRequestChanges["coverage"], receipt = "") {
       title: "build(deps): bump the catalog",
       body: `## Scope\n\nText.\n\n## Verification\n\n${receipt}\n\n${footer}\n`,
     },
-    { files: [], commits: [], coverage },
+    { files: [], commits: [], coverage, appSkills: [] },
   ).filter((problem) => problem.includes("receipt") || problem.includes("covered tree"));
 }
 

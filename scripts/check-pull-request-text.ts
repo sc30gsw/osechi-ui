@@ -1,12 +1,27 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { tmpdir } from "node:os";
 import { sharedSkills } from "#/scripts/agent-kit.ts";
 import { changedLinesOf, commitsBetween, git, gitRun, pathsIn } from "#/scripts/git.ts";
-import { coveredDigest, coveredPathsForDigest } from "#/scripts/verification-skills.ts";
 import {
+  coveredDigest,
+  coveredPathsForDigest,
+  featureMapIndex,
+  pathsReachingTheMap,
+  verificationSkillKind,
+} from "#/scripts/verification-skills.ts";
+import {
+  type AppSkill,
   type PullRequestChanges,
   type PullRequestText,
   type SkillCoverage,
@@ -82,15 +97,33 @@ function digestOfSkill(commit: string, tree: TreeRead, skill: string) {
   return coveredDigest(paths, (covered) => tree.objectIds.get(covered));
 }
 
-function coverageOfSkills(base: string, head: string): SkillCoverage[] {
+function appSkillsIn({ directory }: TreeRead): AppSkill[] {
+  const skills = join(directory, sharedSkills);
+  if (!existsSync(skills)) return [];
+  return readdirSync(skills)
+    .filter((skill) => verificationSkillKind(join(skills, skill)) === "app")
+    .sort()
+    .map((skill) => ({
+      skill,
+      paths: pathsReachingTheMap(readFileSync(join(skills, skill, featureMapIndex), "utf8")),
+    }));
+}
+
+function skillsOf(
+  base: string,
+  head: string,
+): { coverage: SkillCoverage[]; appSkills: AppSkill[] } {
   const baseTree = readTree(base);
   const headTree = readTree(head);
   try {
-    return checkSkillsAt(head).map((skill) => ({
-      skill,
-      base: digestOfSkill(base, baseTree, skill),
-      head: digestOfSkill(head, headTree, skill),
-    }));
+    return {
+      coverage: checkSkillsAt(head).map((skill) => ({
+        skill,
+        base: digestOfSkill(base, baseTree, skill),
+        head: digestOfSkill(head, headTree, skill),
+      })),
+      appSkills: appSkillsIn(headTree),
+    };
   } finally {
     rmSync(join(baseTree.directory, ".."), { recursive: true, force: true });
     rmSync(join(headTree.directory, ".."), { recursive: true, force: true });
@@ -129,7 +162,7 @@ function changesOf({ baseBranch, head }: PullRequest): ChangesReading {
     changes: {
       files: pathsIn(diff.stdout),
       commits,
-      coverage: coverageOfSkills(mergeBase.stdout.trim(), head),
+      ...skillsOf(mergeBase.stdout.trim(), head),
     },
   };
 }

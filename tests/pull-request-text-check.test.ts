@@ -3,11 +3,17 @@ import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, expect, test } from "vite-plus/test";
-import { claudeCode, sectionOrder, sessionTrailer } from "#/scripts/pull-request-text.ts";
+import {
+  claudeCode,
+  sectionOrder,
+  sessionTrailer,
+  videoLine,
+} from "#/scripts/pull-request-text.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import {
   bodyWith,
   fixCheck,
+  inVerification,
   minimal,
   session,
   title,
@@ -121,6 +127,37 @@ describe("the text check", () => {
       );
     });
   });
+
+  test(
+    "reads at the head the paths each app skill's feature map lists: a change under them asks a video line of that skill, which passes at the head and goes stale with a later change under them",
+    { tags: ["rule:pull-request-text-one-minute"] },
+    async () => {
+      await inScratchPullRequest(({ root, git, commit, check }) => {
+        const skill = join(root, ".agents/skills/verify-page");
+        mkdirSync(join(skill, "features"), { recursive: true });
+        writeFileSync(join(skill, "SKILL.md"), "# Verify the page\n");
+        writeFileSync(
+          join(skill, "features/README.md"),
+          "# Map\n\n## A change to any of these reaches this map\n\n- `src`\n\n## Features\n",
+        );
+        git("add", "--all");
+        git("commit", "--quiet", messageWithSession("add an app skill"));
+        const recorded = git("rev-parse", "HEAD");
+        const body = bodyWith(minimal, undefined, recorded);
+        const video = `${videoLine}verify-page ${recorded.slice(0, 7)} https://example.com/page.mp4`;
+
+        expect(check({ title, body }, recorded).stderr).toContain(
+          "verify-page owes a video line, because the pull request changes src/a.ts,",
+        );
+        expect(check({ title, body: inVerification(body, video) }, recorded).stderr).toBe("");
+        expect(
+          check({ title, body: inVerification(body, video) }, commit("src/b.ts")).stderr,
+        ).toContain(
+          `The video line of verify-page names ${recorded.slice(0, 7)}, but the pull request's own commits after it change src/b.ts,`,
+        );
+      });
+    },
+  );
 
   test("counts nothing that a merge from the base branch brings in after the review, read from the base branch's tip", async () => {
     await inScratchPullRequest(({ git, head, commit, check }) => {

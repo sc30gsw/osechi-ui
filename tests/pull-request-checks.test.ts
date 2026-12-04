@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { chmodSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, matchesGlob } from "node:path";
 import { describe, expect, test } from "vite-plus/test";
 import { fixesWithoutATest, verificationFiles } from "#/scripts/fixes-carry-tests.ts";
@@ -18,11 +18,18 @@ import {
   problemsOf,
   reviewLines,
   sectionOrder,
+  videoLine,
 } from "#/scripts/pull-request-text.ts";
+import {
+  featureMapIndex,
+  pathsReachingTheMap,
+  verificationSkillKind,
+} from "#/scripts/verification-skills.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import {
   bodyWith,
   fixCheck,
+  inVerification,
   minimal,
   reviewed,
   session,
@@ -37,10 +44,6 @@ const textCheck = "scripts/check-pull-request-text.ts";
 const openPullRequestSkill = ".agents/skills/open-pull-request/SKILL.md";
 const chart =
   "```mermaid\nstateDiagram-v2\n  [*] --> Closed\n  Closed --> Open: you press open\n```";
-
-function inVerification(body: string, text: string): string {
-  return body.replace("## Verification\n\n", `## Verification\n\n${text}\n`);
-}
 
 function shaOf(prefix: string): string {
   return prefix.padEnd(40, "0");
@@ -92,6 +95,7 @@ function changesOf(
     files: [...new Set([...files, ...touched])],
     commits: [...commits, ...extra],
     coverage: [],
+    appSkills: [],
   };
 }
 
@@ -696,6 +700,136 @@ describe("the text of a pull request", () => {
       ),
     ).toEqual([]);
   });
+});
+
+describe("the video lines of a pull request", () => {
+  const url = "https://example.com/evidence/0123abc/chromium.mp4";
+  const appSkills = [
+    { skill: "verify-playground", paths: ["packages/core/src", "e2e.config.ts"] },
+    { skill: "verify-storybook", paths: ["apps/storybook"] },
+  ];
+  const changing = (files: readonly string[], after: readonly After[] = []) => ({
+    ...changesOf(files, after),
+    appSkills,
+  });
+  const videoProblems = (lines: readonly string[], changes: PullRequestChanges) =>
+    problemsOf(
+      { title, body: inVerification(bodyWith(minimal), lines.join("\n")) },
+      changes,
+    ).filter((problem) => /video/i.test(problem));
+  const core = ["packages/core/src/Tabs.tsx"];
+
+  test(
+    "asks a video line of each app skill whose listed paths the pull request changes, and of no other",
+    { tags: ["rule:pull-request-text-one-minute"] },
+    () => {
+      expect(videoProblems([], changing(core))).toEqual([
+        expect.stringMatching(
+          /^verify-playground owes a video line, because the pull request changes packages\/core\/src\/Tabs.tsx/,
+        ),
+      ]);
+      expect(videoProblems([], changing(["e2e.config.ts", "apps/storybook/main.ts"]))).toHaveLength(
+        2,
+      );
+      expect(videoProblems([], changing(["docs/notes.md"]))).toEqual([]);
+      expect(
+        videoProblems([`${videoLine}verify-playground ${reviewed} ${url}`], changing(core)),
+      ).toEqual([]);
+      expect(
+        videoProblems(
+          [`${videoLine}verify-playground not recorded: the segment could not be finalized`],
+          changing(core),
+        ),
+      ).toEqual([]);
+      expect(
+        videoProblems(
+          [
+            `${videoLine}verify-playground ${reviewed} ${url}`,
+            `${videoLine}verify-storybook not recorded: its drive runs under Vitest`,
+          ],
+          changing(core),
+        ),
+      ).toEqual([
+        "verify-storybook has a video line, but the pull request changes no path that its features/README.md lists. Drop the line, so the body states nothing stale.",
+      ]);
+    },
+  );
+
+  test(
+    "reads the paths that each app skill of the repository lists as reaching its map, each a path that exists",
+    { tags: ["rule:pull-request-text-one-minute"] },
+    () => {
+      const skills = join(repositoryRoot, ".agents/skills");
+      const listed = readdirSync(skills)
+        .filter((skill) => verificationSkillKind(join(skills, skill)) === "app")
+        .map((skill) =>
+          pathsReachingTheMap(readFileSync(join(skills, skill, featureMapIndex), "utf8")),
+        );
+
+      expect(listed.length).toBeGreaterThan(0);
+      for (const paths of listed) {
+        expect(paths.length).toBeGreaterThan(0);
+        expect(paths.filter((path) => !existsSync(join(repositoryRoot, path)))).toEqual([]);
+      }
+    },
+  );
+
+  test.each([
+    ["names no commit", `verify-playground ${url}`, "is not written as"],
+    ["gives no link", `verify-playground ${reviewed}`, "is not written as"],
+    [
+      "links over http",
+      `verify-playground ${reviewed} http://example.com/v.mp4`,
+      "which is not an https URL",
+    ],
+    ["links no URL", `verify-playground ${reviewed} https://`, "which is not an https URL"],
+    ["gives no reason", "verify-playground not recorded: ", "gives no reason"],
+    [
+      "names a commit outside the pull request",
+      `verify-playground fedcba9 ${url}`,
+      "names fedcba9, which is not a commit of this pull request",
+    ],
+  ])("fails a video line that %s", (_, line, said) => {
+    expect(videoProblems([`${videoLine}${line}`], changing(core)).join("\n")).toContain(said);
+  });
+
+  test("fails two video lines for one skill, and a prefix that more than one commit has", () => {
+    const twins = {
+      ...changesOf(
+        core,
+        [],
+        [`${reviewed}1`, `${reviewed}2`].map((prefix) =>
+          pullRequestCommit(shaOf(prefix), [shaOf("b")], []),
+        ),
+      ),
+      appSkills,
+    };
+    const line = `${videoLine}verify-playground ${reviewed} ${url}`;
+
+    expect(videoProblems([line, line], changing(core))).toEqual([
+      "verify-playground has more than one video line. Keep the one for the last recording.",
+    ]);
+    expect(videoProblems([line], twins).join("\n")).toContain(
+      "names 0123abc, which is the start of 3 commits of this pull request",
+    );
+  });
+
+  test(
+    "fails a video whose commit is older than a later change to a path its skill lists, and keeps a video that no such change follows",
+    { tags: ["rule:pull-request-text-one-minute"] },
+    () => {
+      const line = `${videoLine}verify-playground ${reviewed} ${url}`;
+      const reason = `${videoLine}verify-playground not recorded: its drive runs under Vitest`;
+
+      expect(videoProblems([line], changing(core, [["packages/core/src/Modal.tsx"]]))).toEqual([
+        "The video line of verify-playground names 0123abc, but the pull request's own commits after it change packages/core/src/Modal.tsx, which its features/README.md lists. Record the drive again on the last of those commits and name it.",
+      ]);
+      expect(videoProblems([line], changing(core, [["docs/notes.md"]]))).toEqual([]);
+      expect(videoProblems([reason], changing(core, [["packages/core/src/Modal.tsx"]]))).toEqual(
+        [],
+      );
+    },
+  );
 });
 
 describe("a fix carries its test", () => {

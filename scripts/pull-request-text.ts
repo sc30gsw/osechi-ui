@@ -1,5 +1,5 @@
 import { isFormalVerificationFile, isModelFile } from "#/scripts/formal-verification.ts";
-import { type CoveredDigest } from "#/scripts/verification-skills.ts";
+import { type CoveredDigest, coversPath } from "#/scripts/verification-skills.ts";
 import { type ChangedLines } from "#/scripts/git.ts";
 import {
   type AgentTool,
@@ -31,10 +31,12 @@ export type SkillCoverage = {
   base: CoveredDigest;
   head: CoveredDigest;
 };
+export type AppSkill = { skill: string; paths: readonly string[] };
 export type PullRequestChanges = {
   files: readonly string[];
   commits: readonly PullRequestCommit[];
   coverage: readonly SkillCoverage[];
+  appSkills: readonly AppSkill[];
 };
 
 export const sectionOrder = [
@@ -54,6 +56,7 @@ export const reviewLines = {
   Thermos: "- Thermos: no Medium or higher at ",
 } as const;
 export const receiptLine = "- Skill checks: ";
+export const videoLine = "- Video: ";
 export const breakLine = "- Still breaks: ";
 export { claudeCode, footer, sessionTrailer };
 
@@ -245,6 +248,11 @@ function reviewProblems(markdown: Markdown, changes: PullRequestChanges | undefi
   });
 }
 
+function repeatedSkills(entries: readonly { skill: string }[]): string[] {
+  const skills = entries.map(({ skill }) => skill);
+  return [...new Set(skills.filter((skill, index) => skills.indexOf(skill) !== index))];
+}
+
 function receiptProblems(markdown: Markdown, changes: PullRequestChanges | undefined): string[] {
   if (changes === undefined) return [];
   const owed = changes.coverage.filter(({ base, head }) => base !== head);
@@ -276,13 +284,7 @@ function receiptProblems(markdown: Markdown, changes: PullRequestChanges | undef
       ? [{ skill: entry.skill, digest: entry.digest }]
       : [],
   );
-  const repeated = [
-    ...new Set(
-      valid
-        .map(({ skill }) => skill)
-        .filter((skill, index, skills) => skills.indexOf(skill) !== index),
-    ),
-  ].map(
+  const repeated = repeatedSkills(valid).map(
     (skill) =>
       `${skill} has more than one skill-check receipt. Keep only the receipt that run-skill-checks prints for the head.`,
   );
@@ -308,6 +310,105 @@ function receiptProblems(markdown: Markdown, changes: PullRequestChanges | undef
         `${skill} has a skill-check receipt, but its covered tree did not change. Drop it, so the body states nothing stale.`,
     );
   return [...malformed, ...repeated, ...missing, ...wrong, ...unneeded];
+}
+
+type VideoEntry =
+  | { kind: "recorded"; skill: string; commit: string }
+  | { kind: "not recorded"; skill: string }
+  | { kind: "malformed"; problem: string };
+
+const videoForms = `"${videoLine}<skill> <commit> <https URL>" or "${videoLine}<skill> not recorded: <reason>"`;
+const notRecorded = /^(\S+) not recorded:(.*)$/;
+const recorded = /^(\S+) (`?)([0-9a-fA-F]{7,40})\2 (\S+)$/;
+
+function isHttps(url: string): boolean {
+  return URL.parse(url)?.protocol === "https:";
+}
+
+function videoEntryOf(line: string): VideoEntry {
+  const rest = line.slice(videoLine.length).trim();
+  const unrecorded = notRecorded.exec(rest);
+  if (unrecorded !== null) {
+    const [, skill, reason] = unrecorded;
+    return reason.trim() === ""
+      ? {
+          kind: "malformed",
+          problem: `The video line of ${skill} says it was not recorded but gives no reason. Say why, as the skill's Evidence section asks.`,
+        }
+      : { kind: "not recorded", skill };
+  }
+  const written = recorded.exec(rest);
+  if (written === null) {
+    return {
+      kind: "malformed",
+      problem: `The line "${line.trim()}" is not written as ${videoForms}.`,
+    };
+  }
+  const [, skill, , commit, url] = written;
+  return isHttps(url)
+    ? { kind: "recorded", skill, commit }
+    : {
+        kind: "malformed",
+        problem: `The video line of ${skill} links ${url}, which is not an https URL. Link the packed videos where the project keeps its evidence.`,
+      };
+}
+
+function staleVideoProblems(
+  { skill, commit }: Extract<VideoEntry, { kind: "recorded" }>,
+  reaching: readonly string[],
+  changes: PullRequestChanges,
+): string[] {
+  const subject = `The video line of ${skill} names`;
+  const named = commitNamed(subject, commit, changes.commits);
+  if (named.kind === "ambiguous") return [named.problem];
+  if (named.kind === "outside") {
+    return [
+      `${subject} ${commit}, which is not a commit of this pull request. Name the commit the drive recorded.`,
+    ];
+  }
+  const after = changedAfter(named.sha, { ...changes, files: reaching });
+  return after.length === 0
+    ? []
+    : [
+        `${subject} ${commit}, but the pull request's own commits after it change ${after.join(", ")}, which its features/README.md lists. Record the drive again on the last of those commits and name it.`,
+      ];
+}
+
+function videoProblems(markdown: Markdown, changes: PullRequestChanges | undefined): string[] {
+  const entries = (verificationOf(markdown)?.prose ?? [])
+    .filter((line) => line.startsWith(videoLine))
+    .map(videoEntryOf);
+  const malformed = entries.flatMap((entry) => (entry.kind === "malformed" ? [entry.problem] : []));
+  if (changes === undefined) return malformed;
+  const named = entries.flatMap((entry) => (entry.kind === "malformed" ? [] : [entry]));
+  const owed = changes.appSkills.flatMap((app) => {
+    const reaching = changes.files.filter((file) =>
+      app.paths.some((path) => coversPath(path, file)),
+    );
+    return reaching.length === 0 ? [] : [{ app, reaching }];
+  });
+  const repeated = repeatedSkills(named).map(
+    (skill) => `${skill} has more than one video line. Keep the one for the last recording.`,
+  );
+  const missing = owed
+    .filter(({ app }) => !named.some(({ skill }) => skill === app.skill))
+    .map(
+      ({ app, reaching }) =>
+        `${app.skill} owes a video line, because the pull request changes ${reaching.join(", ")}, which its features/README.md lists. Record its drive as its Evidence section says and write ${videoForms.replaceAll("<skill>", app.skill)}.`,
+    );
+  const unneeded = [...new Set(named.map(({ skill }) => skill))]
+    .filter((skill) => !owed.some(({ app }) => app.skill === skill))
+    .map(
+      (skill) =>
+        `${skill} has a video line, but the pull request changes no path that its features/README.md lists. Drop the line, so the body states nothing stale.`,
+    );
+  const stale = named.flatMap((entry) => {
+    const owing = owed.find(({ app }) => app.skill === entry.skill);
+    return entry.kind === "recorded" && owing !== undefined
+      ? staleVideoProblems(entry, owing.reaching, changes)
+      : [];
+  });
+  return [...malformed, ...repeated, ...missing, ...unneeded, ...stale];
 }
 
 function trailerProblems(changes: PullRequestChanges | undefined): string[] {
@@ -405,6 +506,7 @@ export function problemsOf(
     ...lengthProblems(markdown),
     ...reviewProblems(markdown, changes),
     ...receiptProblems(markdown, changes),
+    ...videoProblems(markdown, changes),
     ...trailerProblems(changes),
     ...breakProblems(markdown, verificationOf(markdown)),
     ...chartProblems(markdown, changes),

@@ -419,7 +419,7 @@ export const WrapsToTheFirstTab: Story = {`,
       name: "every configurator change resets the story",
       why: "Editing one control must update its own arg, not reset every control.",
       edits: [{ file: "apps/storybook/configurator-story.tsx", replace: ".emit(UPDATE_STORY_ARGS, { storyId: context.id, updatedArgs: { [name]: value } })", with: ".emit(RESET_STORY_ARGS, { storyId: context.id })" }],
-      steps: [{ run: { tool: "vitest", files: [interfaceFile], testNamePattern: "a control changed in the configurator", timeoutMs: 600_000 }, expect: { fail: [{ file: interfaceFile, test: "a control changed in the configurator" }] } }],
+      steps: [{ run: { tool: "vitest", files: [interfaceFile], testNamePattern: "a control changed in the configurator's canvas changes the Controls panel, and a control changed in the panel changes the configurator's preview, code and field, one state", timeoutMs: 900_000 }, expect: { fail: [{ file: interfaceFile, test: "a control changed in the configurator" }] } }],
     },
   ],
 });

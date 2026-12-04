@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { chmodSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { findingOf, type RunPlan } from "#/scripts/fails-first.ts";
@@ -87,6 +87,7 @@ type CheckRun = {
 
 type Scratch = {
   readonly base: string;
+  readonly temporary: string;
   readonly commit: (subject: string, change: Change) => string;
   readonly git: (...args: string[]) => string;
   readonly check: (base: string, head: string) => CheckRun;
@@ -150,7 +151,7 @@ async function inScratchRepository(
         stderr: run.stderr,
       };
     };
-    use({ base, commit, git, check });
+    use({ base, temporary: join(root, "tmp"), commit, git, check });
   });
 }
 
@@ -357,6 +358,27 @@ test(
 
       expect(run).toMatchObject({ status: 0, skipped: ["fix: a, with a rule fixture"] });
       expect(run.stdout).toContain("Vitest runs none of its tests (tests/fixtures/rule/a.test.ts)");
+    });
+  },
+);
+
+test(
+  "the check removes the worktree a check left when it was stopped, once that check has ended, and keeps a running check's",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    await inScratchRepository(brokenSources, ({ base, temporary, git, check }) => {
+      const ended = join(temporary, "solix-fails-first-999999999-left");
+      const running = join(temporary, `solix-fails-first-${process.pid}-running`);
+      for (const tree of [ended, running]) git("worktree", "add", "--quiet", "--detach", tree);
+      const trees = () =>
+        git("worktree", "list", "--porcelain")
+          .split("\n")
+          .filter((line) => line.startsWith("worktree "))
+          .map((line) => line.slice("worktree ".length));
+
+      expect(check(base, "HEAD")).toMatchObject({ status: 0 });
+      expect(trees().slice(1)).toEqual([running]);
+      expect(existsSync(ended)).toBe(false);
     });
   },
 );

@@ -14,6 +14,27 @@ import {
 } from "#/scripts/worktree-run.ts";
 
 const usage = "usage: check-fails-first.ts <base commit> <head commit>";
+const treePrefix = "solix-fails-first-";
+const treeOfAProcess = new RegExp(`/${treePrefix}(\\d+)-[^/]*$`);
+
+function isRunning(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return Reflect.get(Object(error), "code") !== "ESRCH";
+  }
+}
+
+function removeTreesOfEndedChecks(): void {
+  for (const line of git(["worktree", "list", "--porcelain"]).split("\n")) {
+    const tree = line.startsWith("worktree ") ? line.slice("worktree ".length) : "";
+    const pid = treeOfAProcess.exec(tree)?.[1];
+    if (pid === undefined || isRunning(Number(pid))) continue;
+    removeWorktree(process.cwd(), tree);
+    rmSync(tree, { recursive: true, force: true });
+  }
+}
 
 async function runIn(tree: string, { tests }: RunPlan): Promise<Observed> {
   try {
@@ -55,7 +76,8 @@ if (base === undefined || head === undefined || extra.length > 0) {
   console.error(usage);
   process.exit(2);
 }
-const tree = realpathSync(mkdtempSync(join(tmpdir(), "solix-fails-first-")));
+removeTreesOfEndedChecks();
+const tree = realpathSync(mkdtempSync(join(tmpdir(), `${treePrefix}${process.pid}-`)));
 let problems = 0;
 try {
   git(["worktree", "add", "--quiet", "--detach", tree, head]);

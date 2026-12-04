@@ -1,21 +1,13 @@
-import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
+import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import {
-  findingOf,
-  otherEngines,
-  trialOf,
-  type FixCommit,
-  type RunTrial,
-  type TrialRun,
-} from "#/scripts/fails-first.ts";
+import { findingOf, trialOf, type FixCommit, type RunTrial } from "#/scripts/fails-first.ts";
 import { isFix } from "#/scripts/fixes-carry-tests.ts";
 import { commitsBetween, git } from "#/scripts/git.ts";
-import { parseVitestJsonReport } from "#/scripts/skill-checks.ts";
-import { cleanEnvironment, installIfNeeded, runCommand } from "#/scripts/worktree-run.ts";
+import type { Observed } from "#/scripts/skill-checks.ts";
+import { cleanEnvironment, defaultExecute, installIfNeeded } from "#/scripts/worktree-run.ts";
 
 const usage = "usage: check-fails-first.ts <base commit> <head commit>";
-const trialTimeoutMs = 600_000;
 
 function fixCommitsBetween(base: string, head: string): FixCommit[] {
   return commitsBetween(base, head)
@@ -34,33 +26,14 @@ function fixCommitsBetween(base: string, head: string): FixCommit[] {
     });
 }
 
-async function runOnParent(sha: string, trial: RunTrial): Promise<TrialRun> {
+async function runOnParent(sha: string, trial: RunTrial): Promise<Observed> {
   const tree = realpathSync(mkdtempSync(join(tmpdir(), "solix-fails-first-")));
-  const report = join(tree, "fails-first-report.json");
   git(["worktree", "add", "--quiet", "--detach", tree, `${sha}^`]);
   try {
     if (trial.written.length > 0) git(["-C", tree, "checkout", sha, "--", ...trial.written]);
     if (trial.deleted.length > 0) git(["-C", tree, "rm", "--quiet", "--", ...trial.deleted]);
     installIfNeeded(tree);
-    const { timedOut } = await runCommand(
-      join(tree, "node_modules/.bin/vp"),
-      [
-        "test",
-        "run",
-        "--reporter=json",
-        `--outputFile=${report}`,
-        ...otherEngines.flatMap((engine) => ["--project", engine]),
-        ...trial.tests,
-      ],
-      tree,
-      cleanEnvironment(),
-      trialTimeoutMs,
-    );
-    const tests =
-      !timedOut && existsSync(report)
-        ? parseVitestJsonReport(readFileSync(report, "utf8"), tree)
-        : undefined;
-    return { timedOut, tests };
+    return await defaultExecute({ tool: "vitest", files: trial.tests }, tree, cleanEnvironment());
   } finally {
     git(["worktree", "remove", "--force", tree]);
     rmSync(tree, { recursive: true, force: true });

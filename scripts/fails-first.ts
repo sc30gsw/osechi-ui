@@ -1,6 +1,6 @@
 import { matchesGlob } from "node:path";
 import { isVerificationFile } from "#/scripts/fixes-carry-tests.ts";
-import type { ObservedTest } from "#/scripts/skill-checks.ts";
+import type { Observed } from "#/scripts/skill-checks.ts";
 
 export type FixCommit = {
   readonly sha: string;
@@ -21,16 +21,10 @@ type Trial =
 
 export type RunTrial = Extract<Trial, { kind: "run" }>;
 
-export type TrialRun = {
-  readonly timedOut: boolean;
-  readonly tests: readonly ObservedTest[] | undefined;
-};
-
 type Finding = { readonly ok: boolean; readonly line: string };
 
 const testFile = "**/*.test.{ts,tsx,mjs}";
 const testsThatNeedTheirWholeRun = ["apps/storybook/tests/story-spec.test.ts"];
-export const otherEngines = ["!*(firefox)", "!*(webkit)"] as const;
 
 export function trialOf({ kept, deleted }: FixCommit): Trial {
   const sources = [...kept, ...deleted].filter((path) => !isVerificationFile(path));
@@ -58,12 +52,9 @@ export function trialOf({ kept, deleted }: FixCommit): Trial {
   };
 }
 
-export function findingOf(named: string, trial: RunTrial, { timedOut, tests }: TrialRun): Finding {
+export function findingOf(named: string, trial: RunTrial, { timedOut, tests }: Observed): Finding {
   const files = `tests (${trial.tests.join(", ")})`;
   if (timedOut) return { ok: false, line: `${named}: its ${files} timed out on its parent.` };
-  if (tests === undefined) {
-    return { ok: false, line: `${named}: its ${files} wrote no Vitest report on its parent.` };
-  }
   if (tests.some(({ state }) => state === "failed")) {
     return { ok: true, line: `${named}: its ${files} fail on its parent.` };
   }

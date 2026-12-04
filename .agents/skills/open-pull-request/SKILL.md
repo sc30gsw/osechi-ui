@@ -39,6 +39,8 @@ Fix every error it reports. CI's `fallow` job runs the same check on the pull re
 
 Follow pstack `correct`. It reads the repository's recent commits and reverts, this branch's review findings, `AGENTS.md`, the skills in `.agents/skills`, the comments that explain a workaround, and every correction the operator gave. Fix each class it finds at the highest level that works, in a commit of its own, and prove that its check fails on a real past mistake. A rule you add or change gets a row in `AGENTS.md` that names its check. Drop a row once its mistake cannot happen. Report each class to the person who started you with its evidence, the level you picked, and why a higher level did not work.
 
+Then follow pstack `no-prose` in every pull request, over the project-owned agent-facing text the branch adds or changes. Leave out the skills `outsideSkills` and `kitSkills` name in `scripts/package-skills.ts`, whose files a lock pins by hash, every row of the `AGENTS.md` table and any skill text a test pins, since each states what its check holds. Run its ablation only over that text. When the branch changes no such text, report an empty scope and do nothing more. Commit what it changes in a commit of its own.
+
 ## 3. Verification skills
 
 Bring the skills that verify the changed code in line with it before anyone reviews it, so the review covers them too. `verificationSkillKind` in `scripts/verification-skills.ts` says which kind each `verify-*` skill is.

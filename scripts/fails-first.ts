@@ -1,6 +1,6 @@
 import { matchesGlob } from "node:path";
 import { isVerificationFile, testFiles, type Commit } from "#/scripts/fixes-carry-tests.ts";
-import type { Observed, ObservedTest } from "#/scripts/skill-checks.ts";
+import { runFailureOf, type Observed, type ObservedTest } from "#/scripts/skill-checks.ts";
 
 type Plan =
   | { readonly kind: "skip"; readonly reason: string }
@@ -52,6 +52,10 @@ function ranIn({ tests }: RunPlan, observed: Observed): ObservedTest[] {
   return observed.tests.filter(({ file }) => tests.includes(file));
 }
 
+function flaggedWithOutput(line: string, { output }: Observed): Finding {
+  return { kind: "flagged", line: `${line} The end of its output:\n${tailOf(output)}` };
+}
+
 function unjudgeable(
   named: string,
   plan: RunPlan,
@@ -59,19 +63,19 @@ function unjudgeable(
   observed: Observed,
 ): Finding | undefined {
   const files = testsIn(plan);
-  if (observed.timedOut || observed.exit === null) {
-    return { kind: "flagged", line: `${named}: its ${files} timed out ${where}.` };
-  }
-  if (observed.infrastructureFailure || ranIn(plan, observed).length === 0) {
-    const what = observed.infrastructureFailure
-      ? `could not install the dependencies of its ${files} ${where}`
-      : `the run of its ${files} errored before any test ran ${where}`;
-    return {
-      kind: "flagged",
-      line: `${named}: ${what}, so nothing shows the tests fail without the fix. The end of its output:\n${tailOf(observed.output)}`,
-    };
-  }
-  return undefined;
+  const failure = runFailureOf(observed);
+  const nothingRan = ranIn(plan, observed).length === 0;
+  if (failure === undefined && !nothingRan) return undefined;
+  const what =
+    failure !== undefined
+      ? `the run of its ${files} ${failure}`
+      : observed.exit === 0
+        ? `Vitest ran none of its ${files}`
+        : `the run of its ${files} errored before any test ran`;
+  return flaggedWithOutput(
+    `${named}: ${what} ${where}, so nothing shows the tests fail without the fix.`,
+    observed,
+  );
 }
 
 export function commitFindingOf(
@@ -79,11 +83,7 @@ export function commitFindingOf(
   plan: RunPlan,
   atCommit: Observed,
 ): Finding | undefined {
-  if (
-    !atCommit.infrastructureFailure &&
-    atCommit.exit === 0 &&
-    ranIn(plan, atCommit).length === 0
-  ) {
+  if (atCommit.exit === 0 && ranIn(plan, atCommit).length === 0) {
     return {
       kind: "skipped",
       line: `${named}: skipped, because Vitest runs none of its ${testsIn(plan)}.`,
@@ -92,10 +92,10 @@ export function commitFindingOf(
   const unjudged = unjudgeable(named, plan, "at the commit", atCommit);
   if (unjudged !== undefined) return unjudged;
   if (atCommit.exit !== 0) {
-    return {
-      kind: "flagged",
-      line: `${named}: the run of its ${testsIn(plan)} exited ${atCommit.exit} at the commit, so not every test of them passes with the fix. The end of its output:\n${tailOf(atCommit.output)}`,
-    };
+    return flaggedWithOutput(
+      `${named}: the run of its ${testsIn(plan)} exited ${atCommit.exit} at the commit, so not every test of them passes with the fix.`,
+      atCommit,
+    );
   }
   if (!ranIn(plan, atCommit).some(({ state }) => state === "passed")) {
     return {

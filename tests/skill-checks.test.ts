@@ -164,7 +164,7 @@ test(
         { fail: [{ file: "packages/core/tests/a.test.ts" }] },
         { exit: null, timedOut: true, output: "", tests: [] },
       ),
-    ).toEqual([expect.stringContaining("timed out or was killed")]);
+    ).toEqual(["The run timed out, which never counts as a holding result."]);
 
     expect(
       verdictOf(
@@ -177,7 +177,9 @@ test(
           tests: [],
         },
       ),
-    ).toEqual([expect.stringContaining("infrastructure or collection")]);
+    ).toEqual([
+      "The run could not start or failed in its infrastructure, which never counts as a holding result.",
+    ]);
 
     expect(
       verdictOf(
@@ -250,13 +252,13 @@ test(
         { fail: [{ file: "packages/core/tests/a.test.ts" }], othersPass: true },
         { exit: 1, output: "", tests: parseVitestJsonReport(mixed, "/repo") },
       ),
-    ).toEqual([expect.stringContaining("infrastructure or collection")]);
+    ).toEqual(["The run failed in its collection, which never counts as a holding result."]);
     expect(
       verdictOf(
         { fail: [{ file: "packages/core/tests/b.test.ts" }] },
         { exit: 1, output: "", tests: parseVitestJsonReport(mixed, "/repo") },
       ),
-    ).toEqual([expect.stringContaining("infrastructure or collection")]);
+    ).toEqual(["The run failed in its collection, which never counts as a holding result."]);
 
     expect(parseVitestJsonReport("{truncated", "/repo")).toEqual([]);
   },
@@ -578,7 +580,7 @@ test(
             execute: () => ({ exit: null, timedOut: true, output: "", tests: [] }),
           });
           expect(timedOutResult.ok).toBe(false);
-          expect(timedOutResult.problems[0]).toContain("timed out or was killed");
+          expect(timedOutResult.problems[0]).toContain("The run timed out, which never counts");
         } finally {
           if (previousBuilt === undefined) delete process.env.SOLIX_PACKAGES_BUILT;
           else process.env.SOLIX_PACKAGES_BUILT = previousBuilt;

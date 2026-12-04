@@ -46,6 +46,7 @@ export function runCommand(
 ): Promise<{
   readonly status: number | null;
   readonly timedOut: boolean;
+  readonly started: boolean;
   readonly output: string;
 }> {
   return new Promise((resolvePromise) => {
@@ -109,6 +110,7 @@ export function runCommand(
       resolvePromise({
         status: timedOut ? null : status,
         timedOut,
+        started: child.pid !== undefined,
         output: `${Buffer.concat(chunks).toString("utf8")}\n${Buffer.concat(errors).toString("utf8")}${spawnMessage}`,
       });
     };
@@ -165,24 +167,38 @@ export async function defaultExecute(
   const timeoutMs = run.timeoutMs ?? defaultTimeoutMs;
   const vp = vpBinaryIn(worktreeDirectory);
   if (run.tool === "check") {
-    const { status, timedOut, output } = await runCommand(
+    const { status, timedOut, started, output } = await runCommand(
       vp,
       ["check", "--deny-warnings"],
       worktreeDirectory,
       env,
       timeoutMs,
     );
-    return { exit: status, timedOut, diagnosticRun: true, output, tests: [] };
+    return {
+      exit: status,
+      timedOut,
+      diagnosticRun: true,
+      infrastructureFailure: !started,
+      output,
+      tests: [],
+    };
   }
   if (run.tool === "tla-ts") {
-    const { status, timedOut, output } = await runCommand(
+    const { status, timedOut, started, output } = await runCommand(
       vp,
       ["exec", "tla-ts", "-noGenerateSpecTE", run.model],
       worktreeDirectory,
       env,
       timeoutMs,
     );
-    return { exit: status, timedOut, diagnosticRun: true, output, tests: [] };
+    return {
+      exit: status,
+      timedOut,
+      diagnosticRun: true,
+      infrastructureFailure: !started,
+      output,
+      tests: [],
+    };
   }
   if (run.tool === "e2e") {
     return runE2eWithBuild(vp, run, worktreeDirectory, env, timeoutMs);
@@ -194,7 +210,7 @@ export async function defaultExecute(
     for (const project of run.projects ?? []) args.push("--project", project);
     if (run.passWithNoTests) args.push("--passWithNoTests");
     args.push(...run.files);
-    const { status, timedOut, output } = await runCommand(
+    const { status, timedOut, started, output } = await runCommand(
       vp,
       args,
       worktreeDirectory,
@@ -205,7 +221,7 @@ export async function defaultExecute(
       !timedOut && existsSync(reportFile)
         ? parseVitestJsonReport(readFileSync(reportFile, "utf8"), worktreeDirectory)
         : [];
-    return { exit: status, timedOut, output, tests };
+    return { exit: status, timedOut, infrastructureFailure: !started, output, tests };
   } finally {
     rmSync(reportDirectory, { recursive: true, force: true });
   }

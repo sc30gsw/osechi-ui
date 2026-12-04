@@ -5,6 +5,7 @@ import { expect, test } from "vite-plus/test";
 import { engineNames } from "#/scripts/browser-engines.mjs";
 import { commitFindingOf, parentFindingOf, type RunPlan } from "#/scripts/fails-first.ts";
 import type { Observed } from "#/scripts/skill-checks.ts";
+import { defaultExecute } from "#/scripts/worktree-run.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import { gateJobProblems, workflowAt } from "#/tests/support/workflows.ts";
@@ -390,7 +391,7 @@ test(
 
         expect(run).toMatchObject({ status: 1, held: ["fix: b"], flagged: ["fix: a"] });
         expect(run.stderr).toContain(
-          '"fix: a": could not install the dependencies of its tests (tests/a.test.ts) at the commit',
+          '"fix: a": the run of its tests (tests/a.test.ts) could not start or failed in its infrastructure at the commit',
         );
         expect(run.stderr).toContain("ERR_PNPM_NO_OFFLINE_TARBALL");
       },
@@ -475,6 +476,65 @@ test(
     expect(commitFindingOf("a", plan, timedOut)?.kind).toBe("flagged");
     expect(commitFindingOf("a", plan, { ...passed, exit: 1 })?.kind).toBe("flagged");
     expect(parentFindingOf("a", plan, passed, timedOut).kind).toBe("flagged");
+  },
+);
+
+test(
+  "a run that cannot be judged flags the fix with the end of its output and what stopped it: a timeout, a signal, a command that could not start, or Vitest running none of the tests",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    const plan: RunPlan = { kind: "run", tests: ["tests/a.test.ts"], verification: [] };
+    const passed: Observed = {
+      exit: 0,
+      output: "",
+      tests: [{ file: "tests/a.test.ts", name: "a", state: "passed", messages: [], ms: 1 }],
+    };
+    const stopped: Observed = {
+      exit: null,
+      output: "the first words\nthe last words\n",
+      tests: [],
+    };
+    const unjudged = (what: string, where: string, lastLine: string) =>
+      `a: ${what} ${where}, so nothing shows the tests fail without the fix. The end of its output:\n${lastLine}`;
+
+    expect(parentFindingOf("a", plan, passed, { ...stopped, timedOut: true }).line).toBe(
+      unjudged(
+        "the run of its tests (tests/a.test.ts) timed out",
+        "on its parent",
+        "  the first words\n  the last words",
+      ),
+    );
+    expect(commitFindingOf("a", plan, stopped)?.line).toBe(
+      unjudged(
+        "the run of its tests (tests/a.test.ts) was killed by a signal",
+        "at the commit",
+        "  the first words\n  the last words",
+      ),
+    );
+    expect(
+      parentFindingOf("a", plan, passed, { exit: 0, output: "No test files found", tests: [] })
+        .line,
+    ).toBe(
+      unjudged(
+        "Vitest ran none of its tests (tests/a.test.ts)",
+        "on its parent",
+        "  No test files found",
+      ),
+    );
+    await inTemporaryTree({ ".keep": "" }, async (root) => {
+      const notStarted = await defaultExecute({ tool: "vitest", files: [] }, root, {
+        PATH: join(root, "no-bin"),
+      });
+
+      expect(parentFindingOf("a", plan, passed, notStarted).line).toContain(
+        unjudged(
+          "the run of its tests (tests/a.test.ts) could not start or failed in its infrastructure",
+          "on its parent",
+          "",
+        ),
+      );
+      expect(notStarted.output).toContain("spawn vp ENOENT");
+    });
   },
 );
 

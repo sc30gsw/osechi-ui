@@ -46,7 +46,7 @@ async function runIn(tree: string, { tests }: RunPlan): Promise<Observed> {
   try {
     installIfNeeded(tree);
   } catch (error) {
-    return { exit: 1, infrastructureFailure: true, output: String(error), tests: [] };
+    return { exit: null, infrastructureFailure: true, output: String(error), tests: [] };
   }
   return defaultExecute(
     { tool: "vitest", files: tests, passWithNoTests: true },

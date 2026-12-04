@@ -40,6 +40,7 @@ type E2eRun = {
   readonly config?: string;
   readonly target?: string;
   readonly grep?: string;
+  readonly seed?: number;
   readonly timeoutMs?: number;
 };
 

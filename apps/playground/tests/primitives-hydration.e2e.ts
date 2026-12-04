@@ -1,0 +1,439 @@
+import { describe } from "@e2e-dev/web";
+import { type App, expect } from "e2e";
+import type { Browser, Page } from "playwright";
+import type { BrowserValuePrimitive } from "../../../packages/primitives/fixtures/primitive-kinds";
+import {
+  linksNoStylesheet,
+  notEveryStylesheetLoaded,
+  opened,
+  snapshotOfDocument,
+  stylesheetDidNotLoad,
+  stylesheetUnreadable,
+} from "#/tests/support/opening.ts";
+import { playwrightBrowser, playwrightPage } from "#/tests/support/e2e-page.ts";
+import { test } from "#/tests/support/e2e-playground.ts";
+
+const probe = "output[data-hydration-probe]";
+const revealWait = { timeout: 5_000 };
+const headroomCalls = '[data-case-calls="createHeadroom"]';
+const lateStylesheet = 1_500;
+const stylesheetTimeout = 4_000;
+const foreignSheet = "http://other.example/sheet.css";
+const spokeFirst = "the page spoke before its stylesheet arrived";
+const documentWith = (head: string) =>
+  `<!doctype html><html><head><title>A page</title>${head}</head><body><p>A page</p></body></html>`;
+
+function playgroundUrl(app: App): string {
+  if (app.baseUrl === undefined) throw new Error("the playground target has no base URL");
+  return `${app.baseUrl}/`;
+}
+
+function missingSheet(url: string): string {
+  return new URL("/missing.css", url).href;
+}
+
+function neverSheet(url: string): string {
+  return new URL("/never.css", url).href;
+}
+
+function stylesheetFailures() {
+  return [
+    {
+      what: "fails at once, saying so, on a page that links no stylesheet",
+      html: documentWith(""),
+      failure: linksNoStylesheet,
+      said: undefined,
+    },
+    {
+      what: "fails at once, naming it, when a stylesheet answers with an error",
+      html: documentWith(`<link rel="stylesheet" href="/missing.css">`),
+      failure: stylesheetDidNotLoad,
+      said: /missing\.css|404/,
+    },
+    {
+      what: "fails at once, naming it, when a stylesheet from another origin loads but cannot be read",
+      html: documentWith(`<link rel="stylesheet" href="${foreignSheet}">`),
+      failure: stylesheetUnreadable,
+      said: undefined,
+    },
+    {
+      what: "fails at its timeout with what the page said, when a stylesheet never arrives",
+      html: documentWith(
+        `<script>console.error(${JSON.stringify(spokeFirst)})</script><link rel="stylesheet" href="/never.css">`,
+      ),
+      failure: notEveryStylesheetLoaded,
+      said: new RegExp(spokeFirst),
+    },
+  ] as const;
+}
+
+type Revealed = { expected: string; restore: () => Promise<unknown> };
+
+function scrolledTo(page: Page, y: number): Promise<void> {
+  return page.evaluate(
+    (top) =>
+      new Promise<void>((resolve) => {
+        if (Math.round(window.scrollY) === top) {
+          resolve();
+          return;
+        }
+        document.addEventListener("scroll", () => resolve(), { once: true });
+        window.scrollTo({ top, behavior: "instant" });
+      }),
+    y,
+  );
+}
+
+function region(page: Page, name: string) {
+  return page.locator(`[data-case-region="${name}"]`);
+}
+
+async function sized(page: Page, name: string): Promise<() => Promise<unknown>> {
+  await region(page, name).evaluate((element) => {
+    if (!(element instanceof HTMLElement)) return;
+    Object.assign(element.style, {
+      boxSizing: "border-box",
+      width: "200px",
+      height: "50px",
+      padding: "10px",
+      border: "0",
+    });
+  });
+  return () => region(page, name).evaluate((element) => element.removeAttribute("style"));
+}
+
+async function scrolledIntoView(page: Page, name: string): Promise<Revealed> {
+  await region(page, name).scrollIntoViewIfNeeded();
+  return { expected: "true", restore: () => scrolledTo(page, 0) };
+}
+
+const reveal: { [K in BrowserValuePrimitive]: (page: Page) => Promise<Revealed> } = {
+  createActiveElement: async (page) => {
+    await page.evaluate(() => document.querySelector("h1")?.focus());
+    return { expected: '"body"', restore: async () => undefined };
+  },
+  createDocumentVisibility: async (page) => {
+    await page.evaluate(() => {
+      Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    return {
+      expected: '"hidden"',
+      restore: () =>
+        page.evaluate(() => {
+          Reflect.deleteProperty(document, "visibilityState");
+          document.dispatchEvent(new Event("visibilitychange"));
+        }),
+    };
+  },
+  createElementSize: async (page) => ({
+    expected: "[200,50]",
+    restore: await sized(page, "createElementSize"),
+  }),
+  createFocusWithin: async (page) => {
+    await region(page, "createFocusWithin").focus();
+    return {
+      expected: "true",
+      restore: async () => {
+        await region(page, "createFocusWithin").blur();
+        await scrolledTo(page, 0);
+      },
+    };
+  },
+  createHeadroom: async (page) => {
+    await scrolledTo(page, 0);
+    await scrolledTo(page, 200);
+    return { expected: "[false,0]", restore: () => scrolledTo(page, 0) };
+  },
+  createHover: async (page) => {
+    await region(page, "createHover").hover();
+    return {
+      expected: "true",
+      restore: async () => {
+        await page.mouse.move(0, 0);
+        await scrolledTo(page, 0);
+      },
+    };
+  },
+  createInViewport: (page) => scrolledIntoView(page, "createInViewport"),
+  createIntersection: (page) => scrolledIntoView(page, "createIntersection"),
+  createMediaQuery: async () => ({ expected: "[true,true]", restore: async () => undefined }),
+  createResizeObserver: async (page) => ({
+    expected: JSON.stringify({
+      x: 10,
+      y: 10,
+      width: 180,
+      height: 30,
+      top: 10,
+      left: 10,
+      bottom: 40,
+      right: 190,
+    }),
+    restore: await sized(page, "createResizeObserver"),
+  }),
+  createScrollDirection: async (page) => {
+    await scrolledTo(page, 120);
+    await scrolledTo(page, 80);
+    return { expected: '"up"', restore: () => scrolledTo(page, 0) };
+  },
+  createTextSelection: async (page) => {
+    await page.evaluate(() => {
+      const heading = document.querySelector("h1");
+      if (heading) document.getSelection()?.selectAllChildren(heading);
+    });
+    return {
+      expected: '"Range"',
+      restore: () => page.evaluate(() => document.getSelection()?.removeAllRanges()),
+    };
+  },
+  createViewportSize: async (page) => ({
+    expected: await page.evaluate(() => JSON.stringify([window.innerWidth, window.innerHeight])),
+    restore: async () => undefined,
+  }),
+  createWindowScroll: async (page) => {
+    await scrolledTo(page, 40);
+    return { expected: JSON.stringify({ x: 0, y: 40 }), restore: () => scrolledTo(page, 0) };
+  },
+};
+
+function line(page: Page, start: string): Promise<string | null> {
+  return page.getByText(new RegExp(`^${start}: `)).textContent();
+}
+
+function decoded(markup: string): string {
+  return markup
+    .replace(/<!--.*?-->/gs, "")
+    .replaceAll("&quot;", '"')
+    .replaceAll("&#39;", "'")
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">")
+    .replaceAll("&amp;", "&");
+}
+
+function shownInMarkup(html: string): Map<string, string> {
+  const outputs = html.matchAll(/<output[^>]*data-case-value="([^"]+)"[^>]*>(.*?)<\/output>/gs);
+  return new Map([...outputs].map(([, name, text]) => [name, decoded(text)]));
+}
+
+async function hydratedWhileScrolled(
+  browser: Browser,
+  url: string,
+  y: number,
+): Promise<string | null> {
+  const context = await browser.newContext({ viewport: { width: 800, height: 600 } });
+  try {
+    const page = await context.newPage();
+    const gate: { open: () => void } = { open: () => undefined };
+    const released = new Promise<void>((resolve) => {
+      gate.open = resolve;
+    });
+    await page.route("**/*.js", async (route) => {
+      await released;
+      await route.continue();
+    });
+    await opened(page, url, "stylesheetsLoaded");
+    await page.locator(headroomCalls).waitFor({ state: "attached" });
+    await scrolledTo(page, y);
+    gate.open();
+    await page.waitForFunction(() =>
+      document.querySelector("output[data-hydration-probe][data-hydrated-as]"),
+    );
+    await page.waitForLoadState("networkidle");
+    return await page.locator(headroomCalls).textContent();
+  } finally {
+    await context.close();
+  }
+}
+
+async function scrollCommandsWhileLoading(browser: Browser, url: string): Promise<string[]> {
+  const context = await browser.newContext({ viewport: { width: 800, height: 600 } });
+  try {
+    await context.addInitScript(() => {
+      const calls: string[] = [];
+      const scrollTo = window.scrollTo.bind(window);
+      Reflect.set(window, "scrollCommands", calls);
+      window.scrollTo = (...args: [ScrollToOptions?] | [number, number]) => {
+        const caller =
+          document.documentElement.getAttribute("data-commands-called-from") ??
+          "the component's body";
+        calls.push(`${caller}: ${JSON.stringify(args)}`);
+        Reflect.apply(scrollTo, window, args);
+      };
+    });
+    const page = await context.newPage();
+    await opened(page, url, "hydrated");
+    return await page.evaluate((): string[] => Reflect.get(window, "scrollCommands"));
+  } finally {
+    await context.close();
+  }
+}
+
+describe("primitives hydration", () => {
+  test("after each primitive, the client claims the probe the server sent, with the server's id", async ({
+    hydrated,
+  }) => {
+    const page = playwrightPage(hydrated);
+    const probes = await page.locator(probe).evaluateAll((elements) =>
+      elements.map((element) => ({
+        after: element.getAttribute("data-after"),
+        server: element.getAttribute("data-hydration-probe"),
+        client: element.getAttribute("data-hydrated-as"),
+      })),
+    );
+
+    expect(probes.length).toBeGreaterThan(0);
+    for (const { after, server, client } of probes) {
+      expect(
+        client,
+        `after ${after}, the client claimed the server's element with the server's id`,
+      ).toBe(server);
+    }
+  });
+
+  test(
+    "each value its server case reads gives, while the page hydrates, what the server's markup shows",
+    { tags: ["rule:playground-renders-create-export"] },
+    async ({ app, hydrated }) => {
+      const url = playgroundUrl(app);
+      const html = await (await fetch(url)).text();
+      const shown = shownInMarkup(html);
+      const page = playwrightPage(hydrated);
+
+      expect(shown.size).toBeGreaterThan(0);
+      for (const [name, text] of shown) {
+        const hydrating = await page
+          .locator(`${probe}[data-after="${name}"]`)
+          .getAttribute("data-read-while-hydrating");
+        expect(hydrating, `${name}: what it read while the page hydrated`).toBe(text);
+      }
+    },
+  );
+
+  test(
+    "each BrowserValue then reads the browser's value",
+    { tags: ["rule:onchange-browser-value-called"] },
+    async ({ hydrated }) => {
+      const page = playwrightPage(hydrated);
+
+      for (const [name, revealed] of Object.entries<(page: Page) => Promise<Revealed>>(reveal)) {
+        const { expected, restore } = await revealed(page);
+        try {
+          await expect
+            .poll(() => page.locator(`[data-case-value="${name}"]`).textContent(), revealWait)
+            .toBe(expected);
+        } finally {
+          await restore();
+        }
+      }
+    },
+  );
+
+  test("the primitives attached after hydration: a press inside the click-outside region does nothing and one outside counts, and a click on the listening region counts", async ({
+    hydrated,
+  }) => {
+    const page = playwrightPage(hydrated);
+
+    await page.getByText("A region that counts presses outside it").click();
+    expect(await line(page, "Presses outside the region")).toBe("Presses outside the region: 0");
+    await page.getByRole("heading", { name: "Primitives" }).click();
+    await expect
+      .poll(() => line(page, "Presses outside the region"))
+      .toBe("Presses outside the region: 1");
+    await page.getByText("A region that counts clicks on it").click();
+    await expect.poll(() => line(page, "Clicks on the region")).toBe("Clicks on the region: 1");
+  });
+
+  test(
+    "while the page hydrates, a browser command called in a component's body or from the first run of an effect created before its primitive does nothing, and called from the first run of an effect created after it acts",
+    { tags: ["rule:state-command-runs-whenever"] },
+    async ({ app, browser }) => {
+      const url = playgroundUrl(app);
+      expect(await scrollCommandsWhileLoading(playwrightBrowser(browser), url)).toEqual([
+        `an effect created after the primitive: ${JSON.stringify([{ behavior: "smooth" }])}`,
+      ]);
+    },
+  );
+
+  test(
+    "a page that hydrates scrolled past fixedAt calls no headroom callback, and one that hydrates at the top calls onPin and onFix",
+    { tags: ["rule:page-hydrates-scrolled-past"] },
+    async ({ app, browser }) => {
+      const url = playgroundUrl(app);
+      expect(await hydratedWhileScrolled(playwrightBrowser(browser), url, 400)).toBe("none");
+      expect(await hydratedWhileScrolled(playwrightBrowser(browser), url, 0)).toBe("pin fix");
+    },
+  );
+
+  test(
+    "a page opened until stylesheetsLoaded has every stylesheet loaded, so a test that reads its layout reads it styled, however late the stylesheet arrives",
+    { tags: ["rule:playground-test-shared-helper"] },
+    async ({ app, browser }) => {
+      const url = playgroundUrl(app);
+      const context = await playwrightBrowser(browser).newContext();
+      try {
+        const page = await context.newPage();
+        await page.route("**/*.css", async (route) => {
+          await new Promise((resolve) => setTimeout(resolve, lateStylesheet));
+          await route.continue();
+        });
+        await opened(page, url, "stylesheetsLoaded");
+
+        expect(
+          (await snapshotOfDocument(page)).stylesheets.map(
+            ({ rules }) => typeof rules === "number" && rules > 0,
+          ),
+        ).toEqual([true]);
+      } finally {
+        await context.close();
+      }
+    },
+  );
+
+  for (const { what, html, failure, said } of stylesheetFailures()) {
+    test(
+      `opening until stylesheetsLoaded ${what}`,
+      { tags: ["rule:opening-playground-page-until"] },
+      async ({ app, browser }) => {
+        const url = playgroundUrl(app);
+        const missing = missingSheet(url);
+        const never = neverSheet(url);
+        const context = await playwrightBrowser(browser).newContext();
+        try {
+          const page = await context.newPage();
+          await page.route(url, (route) =>
+            route.fulfill({
+              body: html,
+              contentType: "text/html",
+            }),
+          );
+          await page.route("**/*.css", async (route) => {
+            if (route.request().url() === missing) await route.fulfill({ status: 404 });
+            else if (route.request().url() === foreignSheet) {
+              await route.fulfill({ contentType: "text/css", body: "p { color: red; }" });
+            } else await new Promise(() => undefined);
+          });
+          const started = performance.now();
+
+          const opening = opened(page, url, "stylesheetsLoaded", {
+            timeout: stylesheetTimeout,
+            reportsToTheConsole: said,
+          }).then(
+            () => "",
+            (error: unknown) => String(error),
+          );
+
+          expect(await opening).toContain(failure);
+          if (failure === notEveryStylesheetLoaded) {
+            expect(await opening).toContain(spokeFirst);
+            expect(await opening).toContain(`"href":"${never}","outcome":"pending"`);
+          }
+          expect(performance.now() - started).toBeLessThan(
+            failure === notEveryStylesheetLoaded ? stylesheetTimeout * 2 : stylesheetTimeout,
+          );
+        } finally {
+          await context.close();
+        }
+      },
+    );
+  }
+});

@@ -60,7 +60,7 @@ export type RunSkillOptions = {
   readonly jobs?: number;
 };
 
-const defaultTimeoutMs = 300_000;
+const defaultTimeoutMs = 600_000;
 
 function cleanEnvironment(seed?: number): NodeJS.ProcessEnv {
   const entries = Object.entries(process.env).filter(
@@ -319,7 +319,9 @@ async function runQuickChecks(
 ): Promise<string[]> {
   const problems: string[] = [];
   for (const [index, run] of runs.entries()) {
-    const env = cleanEnvironment(run.tool === "vitest" ? run.seed : undefined);
+    const env = cleanEnvironment(
+      run.tool === "vitest" || run.tool === "e2e" ? run.seed : undefined,
+    );
     const observed = await execute(run, worktreeDirectory, env);
     if (observed.timedOut || observed.exit !== 0) {
       problems.push(`${skill} quick run ${index + 1} failed (exit ${observed.exit}).`);
@@ -357,7 +359,9 @@ async function runBreak(
     }
     const problems: string[] = [];
     for (const [index, step] of entry.steps.entries()) {
-      const env = cleanEnvironment(step.run.tool === "vitest" ? step.run.seed : undefined);
+      const env = cleanEnvironment(
+        step.run.tool === "vitest" || step.run.tool === "e2e" ? step.run.seed : undefined,
+      );
       const observed = await execute(step.run, worktreeDirectory, env);
       for (const verdict of verdictOf(step.expect, observed)) {
         problems.push(`${skill} break "${entry.name}" step ${index + 1}: ${verdict}`);

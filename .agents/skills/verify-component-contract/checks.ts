@@ -9,6 +9,7 @@ const componentTests = [
   "packages/core/tests/layout.test.tsx",
   "packages/core/tests/solix-provider.test.tsx",
   "packages/core/tests/streaming.test.tsx",
+  "packages/core/tests/tabs-sdk-requests.browser.test.tsx",
   "packages/core/tests/tabs.test.tsx",
   "packages/core/tests/ui-sdk-agent.browser.test.tsx",
   "packages/core/tests/ui-sdk-cancel.browser.test.tsx",

@@ -34,11 +34,16 @@ const filesTheKitEdits = ["AGENTS.md", ".claude/settings.json"];
 const settingsFile = ".claude/settings.json";
 const settingsKeys = ["enabledPlugins", "env", "extraKnownMarketplaces", "hooks"];
 const killByNameHook = "scripts/refuse-kill-by-name.mjs";
+const agentBudgetHook = "scripts/require-agent-budget.mjs";
 const hooks = {
   PreToolUse: [
     {
       matcher: "Bash",
       hooks: [{ type: "command", command: `node "$CLAUDE_PROJECT_DIR"/${killByNameHook}` }],
+    },
+    {
+      matcher: "Agent|Task",
+      hooks: [{ type: "command", command: `node "$CLAUDE_PROJECT_DIR"/${agentBudgetHook}` }],
     },
   ],
 };
@@ -125,8 +130,14 @@ test(
 );
 
 test(
-  `${settingsFile} holds only the plugins, their marketplaces, the environment and the one hook that runs ${killByNameHook} before each Bash call, and enables exactly the plugins this project names, from exactly their marketplaces and sources`,
-  { tags: ["rule:agent-stops-processes-it", "rule:claude-settings-json-holds"] },
+  `${settingsFile} holds only the plugins, their marketplaces, the environment and the two hooks that run ${killByNameHook} before each Bash call and ${agentBudgetHook} before each agent call, and enables exactly the plugins this project names, from exactly their marketplaces and sources`,
+  {
+    tags: [
+      "rule:agent-stops-processes-it",
+      "rule:agent-call-names-model-effort",
+      "rule:claude-settings-json-holds",
+    ],
+  },
   () => {
     const settings = JSON.parse(read(settingsFile));
 

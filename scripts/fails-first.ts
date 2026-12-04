@@ -100,6 +100,6 @@ export function findingOf(
   }
   return {
     ok: false,
-    line: `${named} is a fix with no test that passes at the commit and fails on its parent with only the commit's verification files applied: none of the ${passing.length} of its ${files} that pass at the commit fails there, and a file that cannot load there never counts. Add a test that fails without the fix's change to its sources.`,
+    line: `${named} is a fix with no test that passes at the commit and fails on its parent with only the commit's verification files applied: each of its ${files} that passes at the commit passes on its parent too, or its file cannot load there, which never counts. Add a test that fails without the fix's change to its sources.`,
   };
 }

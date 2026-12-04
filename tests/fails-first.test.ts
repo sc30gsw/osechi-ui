@@ -173,12 +173,12 @@ test(
         "tests/b.test.ts": testOf({ "a is still fixed": "src/a.ts has fixed" }),
       });
 
-      expect(check(base, vacuous)).toMatchObject({
-        status: 1,
-        held: ["fix: a"],
-        flagged: ["fix: b"],
-        skipped: [],
-      });
+      const run = check(base, vacuous);
+
+      expect(run).toMatchObject({ status: 1, held: ["fix: a"], flagged: ["fix: b"], skipped: [] });
+      expect(run.stderr).toContain(
+        '"fix: b" is a fix with no test that passes at the commit and fails on its parent with only the commit\'s verification files applied: each of its tests (tests/b.test.ts) that passes at the commit passes on its parent too',
+      );
     });
   },
 );

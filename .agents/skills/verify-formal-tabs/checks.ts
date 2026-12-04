@@ -53,7 +53,7 @@ export default skillChecks({
       name: "the drive prevents Enter and Space",
       why: "The drive may prevent only keys the browser would scroll for, never keys that activate a tab.",
       edits: [{ file: "apps/playground/tests/support/tabs.ts", replace: 'const keysThatScroll = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"];', with: 'const keysThatScroll = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "Enter", " "];' }],
-      steps: [{ run: { tool: "vitest", files: replayFiles, seed: -742600836, timeoutMs: 1_200_000 }, expect: { fail: [{ file: "apps/playground/tests/tabs.model.test.ts" }] } }],
+      steps: [{ run: { tool: "vitest", files: replayFiles, timeoutMs: 600_000 }, expect: { fail: [{ file: "apps/playground/tests/tabs.model.test.ts" }] } }],
     },
     {
       name: "the drive records after preventing",

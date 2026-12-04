@@ -1,3 +1,4 @@
+import "#/scripts/supported-node.ts";
 import solid from "@solidjs/vite-plugin";
 import { defineConfig, lazyPlugins } from "vite-plus";
 import type { BrowserCommand } from "vite-plus/test/node";
@@ -9,7 +10,7 @@ import { browserInEveryEngine } from "#/scripts/browser-instances.ts";
 import { ruleTag, rulesOf } from "#/scripts/rules-table.ts";
 import { allowedRuntimeDependencyNames } from "#/scripts/runtime-dependencies.ts";
 import { storyControls } from "#/scripts/story-controls.ts";
-import { nodeTestFiles, packagesBuiltFirst } from "#/tests/support/project-setups.ts";
+import { nodeTestFiles, packagesBuiltFirst, uiSdkStrict } from "#/tests/support/project-setups.ts";
 import { seedNotice, seedVariable } from "#/tests/support/property-seed.ts";
 import { anyFreePort } from "#/tests/support/server-process.ts";
 import { specCommands } from "#/packages/core/spec/commands.ts";
@@ -217,6 +218,14 @@ function withPackagesBuiltFirst<P extends { test?: object }>(project: P) {
   return { ...project, test: { ...project.test, globalSetup } };
 }
 
+function withUiSdkStrict<P extends { test?: object }>(project: P) {
+  const own: unknown =
+    project.test !== undefined && "setupFiles" in project.test ? project.test.setupFiles : [];
+  const ownSetups = [own].flat().filter((file) => typeof file === "string");
+  const setupFiles = [join(import.meta.dirname, uiSdkStrict), ...ownSetups];
+  return { ...project, test: { ...project.test, setupFiles } };
+}
+
 const ruleTags = rulesOf(readFileSync(join(import.meta.dirname, "AGENTS.md"), "utf8")).rules.map(
   ({ id }) => ({ name: ruleTag(id) }),
 );
@@ -333,7 +342,9 @@ const projects = [
       globalSetup: [storyRecordsSetup],
     },
   }),
-].map(withPackagesBuiltFirst);
+]
+  .map(withPackagesBuiltFirst)
+  .map(withUiSdkStrict);
 
 type NamedProject = { test?: { name?: unknown; browser?: unknown } };
 

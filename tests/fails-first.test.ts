@@ -329,6 +329,27 @@ test(
 );
 
 test(
+  "a fix whose own test fails at the commit is flagged by that test alone, even when a test in another file the path filter took fails too",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    await inScratchRepository(
+      { ...brokenSources, "pkg/tests/A.test.ts": testOf({ "a is never": "src/a.ts has never" }) },
+      ({ base, commit, check }) => {
+        const head = commit("fix: a", {
+          "src/a.ts": "still broken\n",
+          "tests/a.test.ts": testOf({ "a is fixed": "src/a.ts has fixed" }),
+        });
+        const run = check(base, head);
+
+        expect(run).toMatchObject({ status: 1, held: [], flagged: ["fix: a"] });
+        expect(run.stderr).toContain("tests/a.test.ts > a is fixed");
+        expect(run.stderr).not.toContain("pkg/tests/A.test.ts");
+      },
+    );
+  },
+);
+
+test(
   "a fix whose other files are only Markdown runs like any other, so a test that reads the Markdown holds it",
   { tags: ["rule:commit-fix-fails-first"] },
   async () => {

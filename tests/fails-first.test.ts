@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { engineNames } from "#/scripts/browser-engines.mjs";
@@ -78,6 +78,7 @@ process.exit(failed || (suites.length === 0 && !passWithNoTests) ? 1 : 0);
 `;
 
 const pnpmStandIn = `#!/bin/sh
+echo "$*" >> "$(dirname "$0")/pnpm.calls"
 if grep -q "unresolvable" pnpm-lock.yaml; then
   echo "ERR_PNPM_NO_MATCHING_VERSION No version of a matches" >&2
   exit 1
@@ -99,6 +100,7 @@ type CheckRun = {
   readonly held: readonly string[];
   readonly skipped: readonly string[];
   readonly flagged: readonly string[];
+  readonly installs: readonly string[];
   readonly stdout: string;
   readonly stderr: string;
 };
@@ -175,11 +177,15 @@ async function inScratchRepository(
           TMPDIR: join(root, "tmp"),
         },
       });
+      const calls = join(bin, "pnpm.calls");
+      const installs = existsSync(calls) ? readFileSync(calls, "utf8").trim().split("\n") : [];
+      rmSync(calls, { force: true });
       return {
         status: run.status,
         held: subjectsIn(run.stdout, (line) => !line.includes(": skipped, because")),
         skipped: subjectsIn(run.stdout, (line) => line.includes(": skipped, because")),
         flagged: subjectsIn(run.stderr, () => true),
+        installs,
         stdout: run.stdout,
         stderr: run.stderr,
       };
@@ -433,7 +439,7 @@ test(
 );
 
 test(
-  "a fix that changes the lockfile installs its parent's packages, which the head's store lacks, from the registry",
+  "a fix that changes the lockfile installs its parent's packages, which the head's store lacks, from the registry, and every install prefers the store and keeps the lockfile",
   { tags: ["rule:commit-fix-fails-first"] },
   async () => {
     await inScratchRepository(
@@ -448,6 +454,10 @@ test(
         expect(check(base, head)).toMatchObject({
           status: 0,
           held: ["fix(deps): take the a that is fixed"],
+          installs: [
+            "install --prefer-offline --frozen-lockfile",
+            "install --prefer-offline --frozen-lockfile",
+          ],
         });
       },
     );

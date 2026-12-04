@@ -9,7 +9,7 @@ import { browserInEveryEngine } from "#/scripts/browser-instances.ts";
 import { ruleTag, rulesOf } from "#/scripts/rules-table.ts";
 import { allowedRuntimeDependencyNames } from "#/scripts/runtime-dependencies.ts";
 import { storyControls } from "#/scripts/story-controls.ts";
-import { nodeTestFiles, packagesBuiltFirst } from "#/tests/support/project-setups.ts";
+import { nodeTestFiles, packagesBuiltFirst, uiSdkStrict } from "#/tests/support/project-setups.ts";
 import { seedNotice, seedVariable } from "#/tests/support/property-seed.ts";
 import { anyFreePort } from "#/tests/support/server-process.ts";
 import { specCommands } from "#/packages/core/spec/commands.ts";
@@ -27,7 +27,6 @@ const ruleFixtures = ["tests/fixtures/**"];
 const mutationInputsKeptAsWritten = ["apps/storybook/fixtures/mutation-inputs/**"];
 const storySpec = "apps/storybook/tests/story-spec.test.ts";
 const storyRecordsSetup = "apps/storybook/story-records-command.ts";
-const uiSdkStrictSetup = "tests/support/ui-sdk-strict.ts";
 const browserTests = "packages/primitives/tests/**/*.browser.test.{ts,tsx}";
 const configuratorTests = "apps/configurator/tests/**/*.browser.test.{ts,tsx}";
 const specRoot = join(import.meta.dirname, "packages/core");
@@ -216,6 +215,14 @@ function withPackagesBuiltFirst<P extends { test?: object }>(project: P) {
   return { ...project, test: { ...project.test, globalSetup } };
 }
 
+function withUiSdkStrict<P extends { test?: object }>(project: P) {
+  const own: unknown =
+    project.test !== undefined && "setupFiles" in project.test ? project.test.setupFiles : [];
+  const ownSetups = [own].flat().filter((file) => typeof file === "string");
+  const setupFiles = [join(import.meta.dirname, uiSdkStrict), ...ownSetups];
+  return { ...project, test: { ...project.test, setupFiles } };
+}
+
 const ruleTags = rulesOf(readFileSync(join(import.meta.dirname, "AGENTS.md"), "utf8")).rules.map(
   ({ id }) => ({ name: ruleTag(id) }),
 );
@@ -253,7 +260,6 @@ function inEveryEngine({
     test: {
       name,
       include: [include],
-      setupFiles: [join(import.meta.dirname, uiSdkStrictSetup)],
       api: { port: anyFreePort, strictPort: true },
       browser: Object.assign(browserInEveryEngine(), { commands }),
     },
@@ -295,7 +301,6 @@ const projects = [
         ],
         globalSetup: ["tests/support/global-setup.ts"],
         setupFiles: [
-          uiSdkStrictSetup,
           "apps/playground/tests/support/console-check.ts",
           "tests/support/solid-diagnostics-check.ts",
         ],
@@ -334,7 +339,9 @@ const projects = [
       globalSetup: [storyRecordsSetup],
     },
   }),
-].map(withPackagesBuiltFirst);
+]
+  .map(withPackagesBuiltFirst)
+  .map(withUiSdkStrict);
 
 type NamedProject = { test?: { name?: unknown; browser?: unknown } };
 

@@ -73,11 +73,11 @@ test("cancel refuses an uncontrolled SDK Tabs change before the store moves", ()
 });
 
 test("cancel refuses a controlled request without the controlled-component warning", async () => {
-  Reflect.set(globalThis, "__UI_SDK_STRICT__", false);
   const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
   const held = mount({ value: () => "one" });
   const canceled = mount({ value: () => "one", cancel: true });
   try {
+    vi.stubGlobal("__UI_SDK_STRICT__", false);
     expect(held.api.setValue("two")).toBe(true);
     expect(canceled.api.setValue("two")).toBe(false);
     expect(held.api.getValue()).toBe("one");
@@ -90,7 +90,7 @@ test("cancel refuses a controlled request without the controlled-component warni
     expect(warnings[0]).toContain('asked for `value` "two"');
     expect(warnings[0]).toContain("call `details.cancel()`");
   } finally {
-    Reflect.set(globalThis, "__UI_SDK_STRICT__", true);
+    vi.unstubAllGlobals();
     warn.mockRestore();
     held.close();
     canceled.close();

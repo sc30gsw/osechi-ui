@@ -12,7 +12,6 @@ import { anyFreePort } from "../../tests/support/server-process.ts";
 
 const schemeOfEachStory = join(import.meta.dirname, "story-color-scheme.setup.ts");
 const recordOfEachStory = join(import.meta.dirname, "story-records.setup.ts");
-const uiSdkStrict = join(import.meta.dirname, "../../tests/support/ui-sdk-strict.ts");
 
 const preBundledForStories = ["@stylexjs/stylex"];
 const storyTimeout = 30_000;
@@ -28,7 +27,7 @@ export function storiesProject({ project, colorScheme }: StoriesServer, configDi
     test: {
       name: project,
       provide: { storyColorScheme: colorScheme },
-      setupFiles: [uiSdkStrict, schemeOfEachStory, recordOfEachStory],
+      setupFiles: [schemeOfEachStory, recordOfEachStory],
       testTimeout: storyTimeout,
       hookTimeout: storyTimeout,
       api: { port: anyFreePort, strictPort: true },

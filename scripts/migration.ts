@@ -343,7 +343,37 @@ const rows: readonly MigrationRow[] = [
     status: "stays",
     note: "`web()` has no `javaScriptEnabled`",
   },
-  { source: "apps/storybook/tests/storybook-interface.test.ts", status: "todo", note: ownConfig },
+  {
+    source: "apps/storybook/tests/storybook-interface.test.ts",
+    tests: [
+      "the sidebar lists every component the story index holds",
+      "a story picked in the sidebar renders in the preview, and its play function passes in the interactions panel",
+      "the accessibility panel opens and reports no violation of the story picked in the sidebar",
+      "a story's text arg changed through the controls panel reaches the preview",
+      "a select the type checker gives a prop of the story's component, in the controls panel, reaches the preview",
+      "a control changed in the configurator's canvas changes the Controls panel, and a control changed in the panel changes the configurator's preview, code and field, one state",
+      "on a component's docs page, which shows its configurator and no other story, a control changed in the configurator changes its preview and its code",
+      "axe finds no violation of WCAG 2 A or AA on a component's docs page in the light scheme",
+      "axe finds no violation of WCAG 2 A or AA on a component's docs page in the dark scheme",
+      "on every component's docs page at 1440 by 1000, the code's first line shows in the first screen beside the preview, and at 600 wide the page scrolls no sideways and clips no props panel",
+      "the interface has requestIdleCallback and cancelIdleCallback",
+      "the interface reports no console error",
+    ],
+    status: "ported",
+    e2e: "apps/storybook/tests/storybook-interface.e2e.ts",
+    e2eTestsPerTarget: 24,
+    note: "The browser-driven interface cases port to the static Storybook target, in normal and no-idle-callback modes. Defect evidence is e2e-only because the cases leave the old runner",
+  },
+  {
+    source: "apps/storybook/tests/storybook-interface.test.ts",
+    tests: [
+      "the scripts of the Storybook package are the ones this test runs under the telemetry collector",
+      "the static build succeeds and sends no Storybook telemetry",
+      "every component of the story index has a docs page, and only the shared props' stories have none",
+    ],
+    status: "stays",
+    note: notPlaywright,
+  },
   { source: "apps/stylex-consumer/tests/stylex-consumer.test.ts", status: "todo", note: ownConfig },
 ];
 

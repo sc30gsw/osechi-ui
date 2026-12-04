@@ -6,6 +6,7 @@ import { basename, dirname, join } from "node:path";
 import { expect, inject, test } from "vite-plus/test";
 import e2eConfig from "#/e2e.config.ts";
 import devE2eConfig from "#/e2e.dev.config.ts";
+import storybookE2eConfig from "#/e2e.storybook.config.ts";
 import { browserType, engineNames, enginesToVerify } from "#/scripts/browser-engines.mjs";
 import {
   isImportDeclaration,
@@ -64,6 +65,25 @@ test("the development e2e config adds only services and a worker for every file 
   }
 });
 
+test("the Storybook e2e config adds only services and one worker for every engine, collects only Storybook e2e files, and gives every engine a static server whose log is its own", () => {
+  expect(outside(Object.keys(storybookE2eConfig), [...configKeys, "services", "workers"])).toEqual(
+    [],
+  );
+  expect(storybookE2eConfig.workers).toBe(storybookE2eConfig.targets.length);
+  expect(storybookE2eConfig.tests).toBe("apps/storybook/tests/**/*.e2e.ts");
+  expect(storybookE2eConfig.targets.map(({ name }) => name)).toEqual(enginesToVerify());
+  expect(
+    storybookE2eConfig.targets.flatMap((target) => outside(Object.keys(target), targetKeys)),
+  ).toEqual([]);
+  const logs = storybookE2eConfig.targets.map(({ app }) => app.command.log);
+
+  expect(new Set(logs).size).toBe(logs.length);
+  for (const { app } of storybookE2eConfig.targets) {
+    expect(app.url).toMatch(anyFreePortUrl);
+    expect(app.command.executable).toBe(process.execPath);
+  }
+});
+
 function buildFolderOf(executable: string): string {
   const folder = dirname(executable);
   return basename(folder).startsWith("chromium-") ? folder : buildFolderOf(folder);
@@ -118,6 +138,7 @@ test("the e2e runner and the Vitest projects collect no file of each other's", (
   const e2eFiles = [
     ...globSync(e2eConfig.tests, { cwd: repositoryRoot }),
     ...globSync(devE2eConfig.tests, { cwd: repositoryRoot }),
+    ...globSync(storybookE2eConfig.tests, { cwd: repositoryRoot }),
   ];
   const vitestFiles = Object.values(inject("testFilesOfEachProject")).flat();
 
@@ -132,8 +153,13 @@ test("every e2e run goes through the root e2e script, which turns e2e's telemetr
   const scripts = rootManifest().scripts ?? {};
 
   expect(scripts.e2e).toBe("E2E_TELEMETRY_DISABLED=1 e2e");
-  expect(scripts["test:e2e"]).toBe("vp run build:packages && vp run e2e run && vp run e2e:dev");
+  expect(scripts["test:e2e"]).toBe(
+    "vp run build:packages && vp run e2e run && vp run e2e:dev && vp run e2e:storybook",
+  );
   expect(scripts["e2e:dev"]).toBe("E2E_TELEMETRY_DISABLED=1 e2e run --config e2e.dev.config.ts");
+  expect(scripts["e2e:storybook"]).toBe(
+    "E2E_TELEMETRY_DISABLED=1 e2e run --config e2e.storybook.config.ts",
+  );
 });
 
 const sharedBrowsers = [...engineNames, "chromium-headless-shell"];
@@ -190,6 +216,7 @@ test("every e2e test file takes test from apps/playground/tests/support/e2e-play
   const e2eFiles = [
     ...globSync(e2eConfig.tests, { cwd: repositoryRoot }),
     ...globSync(devE2eConfig.tests, { cwd: repositoryRoot }),
+    ...globSync(storybookE2eConfig.tests, { cwd: repositoryRoot }),
   ];
 
   expect(e2eFiles.length).toBeGreaterThan(0);

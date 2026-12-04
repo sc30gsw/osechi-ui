@@ -38,6 +38,7 @@
     "apps/playground/tests/font-family.e2e.ts",
     "apps/playground/tests/layout.e2e.ts",
     "apps/playground/tests/modal.e2e.ts",
+    "apps/playground/tests/style-nonce.e2e.ts",
     "apps/playground/tests/targets.e2e.ts",
     "apps/playground/tests/text-input.e2e.ts",
     "apps/storybook/story-color-scheme.setup.ts",

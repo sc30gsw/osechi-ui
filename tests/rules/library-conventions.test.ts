@@ -775,28 +775,50 @@ function sameRead(program: Program, one: ts.Expression, other: ts.Expression): b
   );
 }
 
+type ReadsAProp = (expression: ts.Expression) => boolean;
+
+function comparedToAbsent(test: ts.BinaryExpression): ts.Expression | undefined {
+  if (isAbsent(test.right)) return test.left;
+  return isAbsent(test.left) ? test.right : undefined;
+}
+
+function comparedBranch(
+  readsAProp: ReadsAProp,
+  test: ts.BinaryExpression,
+  whenTrue: ts.Expression,
+  whenFalse: ts.Expression,
+): ts.Expression | undefined {
+  const read = comparedToAbsent(test);
+  if (read === undefined || !readsAProp(read)) return undefined;
+  return presentWhen.has(test.operatorToken.kind) ? whenFalse : whenTrue;
+}
+
+function absentBranch(
+  program: Program,
+  readsAProp: ReadsAProp,
+  { condition, whenTrue, whenFalse }: ts.ConditionalExpression,
+): ts.Expression | undefined {
+  const test = peeled(condition);
+  if (ts.isPrefixUnaryExpression(test) && test.operator === ts.SyntaxKind.ExclamationToken) {
+    return readsAProp(test.operand) && sameRead(program, test.operand, whenFalse)
+      ? whenTrue
+      : undefined;
+  }
+  if (ts.isBinaryExpression(test) && absenceComparisons.has(test.operatorToken.kind)) {
+    return comparedBranch(readsAProp, test, whenTrue, whenFalse);
+  }
+  return readsAProp(test) && sameRead(program, test, whenTrue) ? whenFalse : undefined;
+}
+
 function fallbacksIn(program: Program, source: ts.SourceFile, isProp: (node: ts.Node) => boolean) {
-  const readsAProp = (expression: ts.Expression) => isProp(peeled(expression));
+  const readsAProp: ReadsAProp = (expression) => isProp(peeled(expression));
   const isLiteral = (expression: ts.Expression | undefined) =>
     expression !== undefined && literalTypeAt(program, expression) !== undefined;
-  const absentBranch = ({ condition, whenTrue, whenFalse }: ts.ConditionalExpression) => {
-    const test = peeled(condition);
-    const same = (one: ts.Expression, other: ts.Expression) => sameRead(program, one, other);
-    if (ts.isPrefixUnaryExpression(test) && test.operator === ts.SyntaxKind.ExclamationToken) {
-      return readsAProp(test.operand) && same(test.operand, whenFalse) ? whenTrue : undefined;
-    }
-    if (ts.isBinaryExpression(test) && absenceComparisons.has(test.operatorToken.kind)) {
-      const read = isAbsent(test.right) ? test.left : isAbsent(test.left) ? test.right : undefined;
-      if (read === undefined || !readsAProp(read)) return undefined;
-      return presentWhen.has(test.operatorToken.kind) ? whenFalse : whenTrue;
-    }
-    return readsAProp(test) && same(test, whenTrue) ? whenFalse : undefined;
-  };
   return descendants(source).filter((node) => {
     if (ts.isBinaryExpression(node) && fallbackOperators.has(node.operatorToken.kind)) {
       return readsAProp(node.left) && isLiteral(node.right);
     }
-    if (ts.isConditionalExpression(node)) return isLiteral(absentBranch(node));
+    if (ts.isConditionalExpression(node)) return isLiteral(absentBranch(program, readsAProp, node));
     if (ts.isBindingElement(node)) return isProp(node) && isLiteral(node.initializer);
     return false;
   });

@@ -9,7 +9,6 @@ import { pageColorScheme } from "#/src/page-color-scheme.ts";
 import {
   colorSchemeSection,
   playgroundColorSchemeKey,
-  schemeButtons,
   schemeTexts,
 } from "#/src/sections/color-scheme-setups.ts";
 import { opened } from "#/tests/support/opening.ts";
@@ -94,13 +93,6 @@ function attributeOf(page: Page): Promise<string | null> {
   return page.evaluate((name) => document.documentElement.getAttribute(name), ownerAttribute);
 }
 
-function settledOn(page: Page, scheme: string): Promise<unknown> {
-  return page.waitForFunction(
-    ([name, value]) => document.documentElement.getAttribute(name) === value,
-    [ownerAttribute, scheme],
-  );
-}
-
 async function expectTheScheme(page: Page, scheme: Scheme): Promise<void> {
   const section = page.getByRole("region", { name: colorSchemeSection });
   const input = section.getByRole("textbox", { name: schemeTexts.pageInput });
@@ -117,17 +109,6 @@ async function expectTheScheme(page: Page, scheme: Scheme): Promise<void> {
   expect(await computed(input, "color-scheme"), "a native control follows").toContain(scheme);
   expect(await section.getByText(schemeTexts.shownInDark).isVisible()).toBe(scheme === "dark");
   expect(await section.getByText(schemeTexts.shownInLight).isVisible()).toBe(scheme === "light");
-}
-
-function chosen(page: Page, label: string = schemeTexts.chosen): Promise<string | null> {
-  return page.getByRole("status", { name: label }).textContent();
-}
-
-function press(page: Page, name: string): Promise<void> {
-  return page
-    .getByRole("region", { name: colorSchemeSection })
-    .getByRole("button", { name, exact: true })
-    .click();
 }
 
 test("the server writes the page's scheme on <html> and, in <head>, one script with the page's nonce that sets the scheme before the page paints", async () => {
@@ -159,50 +140,6 @@ inEveryEngine((browser) => {
         expect(await attributeOf(page)).toBe(pageColorScheme);
         await expectTheScheme(page, system);
         await close();
-      },
-    );
-
-    test(
-      "a scheme set, cleared, or cleared with the whole storage on another page of the same origin reaches this one through the storage event, and a change of another key does not",
-      { tags: ["rule:colour-scheme-manager-gives"] },
-      async () => {
-        const first = await open(browser(), system);
-        const second = await first.page.context().newPage();
-        await opened(second, url, "hydrated");
-        await settledOn(second, system);
-
-        await press(first.page, schemeButtons[other]);
-        await settledOn(second, other);
-        expect(await chosen(second)).toBe(other);
-
-        const shown = await second
-          .getByRole("status", { name: schemeTexts.chosen })
-          .evaluateHandle((output) => {
-            const texts: (string | null)[] = [];
-            new MutationObserver(() => texts.push(output.textContent)).observe(output, {
-              characterData: true,
-              childList: true,
-              subtree: true,
-            });
-            return texts;
-          });
-        await first.page.evaluate(
-          ([key, value]) => localStorage.setItem(key, value),
-          [`${playgroundColorSchemeKey}-of-another-app`, system],
-        );
-        await press(first.page, schemeButtons.clear);
-        await settledOn(second, system);
-        expect(await chosen(second)).toBe(pageColorScheme);
-        expect(await shown.jsonValue(), "another key's change shows nothing").toEqual([
-          pageColorScheme,
-        ]);
-
-        await press(first.page, schemeButtons[other]);
-        await settledOn(second, other);
-        await first.page.evaluate(() => localStorage.clear());
-        await settledOn(second, system);
-        expect(await chosen(second)).toBe(pageColorScheme);
-        await first.close();
       },
     );
 

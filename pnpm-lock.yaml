@@ -274,8 +274,8 @@ catalogs:
       specifier: 11.0.0
       version: 11.0.0
     storybook-solidjs-vite:
-      specifier: 11.0.0-next-20261201212654
-      version: 11.0.0-next-20261201212654
+      specifier: 11.0.1
+      version: 11.0.1
     tla-ts:
       specifier: 0.0.10
       version: 0.0.10
@@ -466,7 +466,7 @@ importers:
         version: 11.0.0(@types/react@19.3.3)(react@19.3.1)
       storybook-solidjs-vite:
         specifier: 'catalog:'
-        version: 11.0.0-next-20261201212654(@solidjs/vite-plugin@3.0.1(@babel/core@8.1.4)(@solidjs/web@2.0.4(solid-js@2.0.4))(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(esbuild@0.28.2)(typescript@7.0.2)(yaml@2.9.1))(solid-js@2.0.4))(@solidjs/web@2.0.4(solid-js@2.0.4))(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(esbuild@0.28.2)(typescript@7.0.2)(yaml@2.9.1))(solid-js@2.0.4)(storybook@11.0.0(@types/react@19.3.3)(react@19.3.1))(typescript@7.0.2)
+        version: 11.0.1(@solidjs/vite-plugin@3.0.1(@babel/core@8.1.4)(@solidjs/web@2.0.4(solid-js@2.0.4))(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(esbuild@0.28.2)(typescript@7.0.2)(yaml@2.9.1))(solid-js@2.0.4))(@solidjs/web@2.0.4(solid-js@2.0.4))(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(esbuild@0.28.2)(typescript@7.0.2)(yaml@2.9.1))(solid-js@2.0.4)(storybook@11.0.0(@types/react@19.3.3)(react@19.3.1))(typescript@7.0.2)
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -3061,8 +3061,8 @@ packages:
   std-env@4.3.0:
     resolution: {integrity: sha512-OtU/EgQ1kIm5KwqQpBC6ZEMXrZRui11w8zgfTWp8cdO9B8OaPsbA8bTHO2P+HNo1VlUTGMVBwPhydu6poeXiag==}
 
-  storybook-solidjs-vite@11.0.0-next-20261201212654:
-    resolution: {integrity: sha512-owBQ4WrGY0NECKe4MzYOwc2EpW5yD2Z87ymul4RiSg8N/yjPpnW+PWTATXlnac5+DWOWCKRZsLCp2LIwQ1Bagw==}
+  storybook-solidjs-vite@11.0.1:
+    resolution: {integrity: sha512-oouMyOORAlyFyVG5x2artI25Y4UHpmk3Jft2y8mn/MuxFgXGXUvNbz7/YbJp5QrqXKRY+qlGY7ScwXF09fqUKw==}
     engines: {node: '>=22.12.0'}
     peerDependencies:
       '@solidjs/vite-plugin': ^3.0.0-0
@@ -5230,7 +5230,7 @@ snapshots:
 
   std-env@4.3.0: {}
 
-  storybook-solidjs-vite@11.0.0-next-20261201212654(@solidjs/vite-plugin@3.0.1(@babel/core@8.1.4)(@solidjs/web@2.0.4(solid-js@2.0.4))(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(esbuild@0.28.2)(typescript@7.0.2)(yaml@2.9.1))(solid-js@2.0.4))(@solidjs/web@2.0.4(solid-js@2.0.4))(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(esbuild@0.28.2)(typescript@7.0.2)(yaml@2.9.1))(solid-js@2.0.4)(storybook@11.0.0(@types/react@19.3.3)(react@19.3.1))(typescript@7.0.2):
+  storybook-solidjs-vite@11.0.1(@solidjs/vite-plugin@3.0.1(@babel/core@8.1.4)(@solidjs/web@2.0.4(solid-js@2.0.4))(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(esbuild@0.28.2)(typescript@7.0.2)(yaml@2.9.1))(solid-js@2.0.4))(@solidjs/web@2.0.4(solid-js@2.0.4))(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(esbuild@0.28.2)(typescript@7.0.2)(yaml@2.9.1))(solid-js@2.0.4)(storybook@11.0.0(@types/react@19.3.3)(react@19.3.1))(typescript@7.0.2):
     dependencies:
       '@storybook/builder-vite': 11.0.0(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(esbuild@0.28.2)(typescript@7.0.2)(yaml@2.9.1))(storybook@11.0.0(@types/react@19.3.3)(react@19.3.1))
       '@storybook/global': 5.0.0

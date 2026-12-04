@@ -116,25 +116,19 @@ const rows: readonly MigrationRow[] = [
     tests: [
       "hydrated with nothing stored, the provider keeps auto and writes the system's scheme; each button sets, stores, toggles and clears it",
       "hydrated with a scheme stored, the provider reads it, and a change of the system's scheme moves auto",
+      "with the client blocked, the pre-paint script alone sets the stored scheme",
+      "the scheme on <html> is written by the pre-paint script and then once by the provider, both times the stored scheme, or with nothing stored the system's, and never the default between them",
       "a provider given forceColorScheme and getRootElement writes the forced scheme on its own element, its controls neither change, store nor clear a scheme, and it leaves <html> to the page's provider",
+      "with a storage that throws when it is read, the page still renders the default and each button still switches and clears it",
+      "with a storage whose every method throws, the page still renders the default and each button still switches and clears it",
+      "a scheme set, cleared, or cleared with the whole storage on another page of the same origin reaches this one through the storage event, and a change of another key does not",
+      "with the built stylesheet alone, lightHidden and darkHidden follow the nearest data-color-scheme, the light scheme where no ancestor has one, and an element that is shown keeps the display a style prop gives it",
+      "with the built stylesheet alone, a consumer's override of a colour token on :root is reset inside a nested scheme, and reaches it once the consumer sets it on [data-color-scheme] too",
     ],
     status: "ported",
     e2e: "apps/playground/tests/color-scheme.e2e.ts",
-    e2eTestsPerTarget: 6,
-    note: "The hydrated provider cases port. Defect check: the provider's storage subscription removed, both suites fail",
-  },
-  {
-    source: "apps/playground/tests/color-scheme.test.ts",
-    tests: [
-      "with the client blocked, the pre-paint script alone sets the stored scheme",
-      "a scheme set, cleared, or cleared with the whole storage on another page of the same origin reaches this one through the storage event, and a change of another key does not",
-      "with a storage %s, the page still renders the default and each button still switches and clears it",
-      "with the built stylesheet alone, lightHidden and darkHidden follow the nearest data-color-scheme, the light scheme where no ancestor has one, and an element that is shown keeps the display a style prop gives it",
-      "with the built stylesheet alone, a consumer's override of a colour token on :root is reset inside a nested scheme, and reaches it once the consumer sets it on [data-color-scheme] too",
-      "the scheme on <html> is written by the pre-paint script and then once by the provider, both times the stored scheme, or with nothing stored the system's, and never the default between them",
-    ],
-    status: "todo",
-    note: "The remaining pre-paint, storage and stylesheet-only cases still need ports or specific stays",
+    e2eTestsPerTarget: 20,
+    note: "The browser-driven color scheme cases port",
   },
   {
     source: "apps/playground/tests/console-check.test.ts",
@@ -165,8 +159,22 @@ const rows: readonly MigrationRow[] = [
   },
   {
     source: "apps/playground/tests/dev-diagnostics.test.ts",
-    status: "todo",
-    note: "Serves the development build with `vp dev`, so it needs a target of its own",
+    tests: [
+      "the page reports no console error or warning, nor a diagnostic of Solid's development build from our own code",
+      "the development server prints its address, and the report Solid's development build makes of the diagnostic probe, so what it printed is read and its render runs that build",
+      "the development server prints no error, warning or diagnostic of Solid's from our own code while it renders the page",
+      "every upstream exception still describes a diagnostic that is reported, in a browser or by the development server",
+    ],
+    status: "ported",
+    e2e: "apps/playground/tests/dev/dev-diagnostics.e2e.ts",
+    e2eTestsPerTarget: 4,
+    note: "The browser and development-server cases port. Each target gets a development server of its own because e2e assigns free ports per target",
+  },
+  {
+    source: "apps/playground/tests/dev-diagnostics.test.ts",
+    tests: ["no upstream exception is past its expiry date"],
+    status: "stays",
+    note: notPlaywright,
   },
   {
     source: "apps/playground/tests/disclosure.test.ts",
@@ -363,8 +371,21 @@ const rows: readonly MigrationRow[] = [
   },
   {
     source: "apps/playground/tests/ui-sdk-strict.test.ts",
-    status: "todo",
-    note: "Serves the development build with `vp dev`, so it needs a target of its own",
+    tests: [
+      "strict mode keeps the hydrated Tabs behavior unchanged and turns the controlled-refusal warning into a page error",
+    ],
+    status: "ported",
+    e2e: "apps/playground/tests/dev/ui-sdk-strict.e2e.ts",
+    e2eTestsPerTarget: 1,
+    note: "The browser-driven strict-mode case ports to the development target. Defect check: the page nonce removed, both suites fail",
+  },
+  {
+    source: "apps/playground/tests/ui-sdk-strict.test.ts",
+    tests: [
+      "the development server's SSR markup carries Tabs and the style nonce before hydration",
+    ],
+    status: "stays",
+    note: notPlaywright,
   },
   {
     source: "apps/playground/tests/text-input.test.ts",
@@ -479,10 +500,10 @@ const header = [
   "This file is generated from `scripts/migration.ts` by `node scripts/write-migration.ts`; edit the ledger there. `tests/migration.test.ts` fails when the ledger and the repository drift.",
   "",
   "Source: Playwright driven directly from Vitest, in `apps/playground/tests`, `apps/stylex-consumer/tests` and `apps/storybook/tests/storybook-interface.test.ts`, with their helpers in `tests/support` (guide: https://e2e.com/docs/migrate/playwright.md, engine: https://e2e.com/docs/web.md)",
-  "e2e: `e2e.config.ts`, tests `apps/playground/tests/**/*.e2e.ts`",
+  "e2e: `e2e.config.ts`, tests `apps/playground/tests/**/*.e2e.ts` in its first level, and `e2e.dev.config.ts`, tests `apps/playground/tests/dev/**/*.e2e.ts`",
   "Start dependencies: none; `vp run test:e2e` builds the packages, and each target's `app.command` starts the built playground with `node dist/server/node.js` on a free port",
   "Run old: `vp test <file>`",
-  "Run new: `vp run test:e2e`, or `vp run build:packages` and then `vp run e2e run <file>`",
+  "Run new: `vp run test:e2e`, or `vp run build:packages` and then `vp run e2e run <file>` and `vp run e2e:dev`",
   "Harness: done, smoke `apps/playground/tests/text-input.e2e.ts` on every engine `enginesToVerify()` gives",
   "Defect check: on",
   "",
@@ -501,7 +522,7 @@ const helpers = [
   "| the console listening of opening.ts and console-check.ts | tests/support/console-recorder.ts, an init script whose records the `hydrated` fixture checks after each test, matched against `reportsToTheConsole` as `opened` matches | every e2e test |",
   "| apps/playground/tests/support/playground.ts `openPage()` and `computed()` | the `expected` and `styleOf` fixtures of e2e-playground.ts, with apps/playground/tests/support/targets.ts | text-input, disclosure |",
   "| scripts/expected-values.ts `expectedValues()` | the same function, given each runner's reader | text-input, disclosure |",
-  "| tests/support/server-process.ts | not ported: `app.command` of each target takes its place | |",
+  "| tests/support/server-process.ts | tests/support/server-supervisor.ts, which `app.command` of each development target runs so stdout, stderr and their order are separate files | dev-diagnostics |",
   "",
 ];
 
@@ -514,13 +535,12 @@ const gaps = [
   "- e2e saves a screenshot of every failed test under `.e2e/results/<test>/attempt-<n>/screenshots`, and no option turns it off. `.e2e` is ignored by git, and no workflow uploads it.",
   "- When a test fails, e2e's capture of the failed screen adds a stylesheet that the playground's policy refuses, so the trace's App log shows `Refused to apply a stylesheet` at the failing step. It is e2e's, not the app's.",
   "- e2e sends anonymous telemetry unless `E2E_TELEMETRY_DISABLED=1` is set, which the root `e2e` script does: run it as `vp run e2e <command>`.",
-  "- color-scheme's storage-event test opens a second page in the same context. `browser.newTab()` covers that; it has not been tried yet.",
   "- Generated sequences with fast-check port to e2e. `expect.poll` needs Vitest's defaults, timeout 1000 ms and a 50 ms interval, passed explicitly because e2e defaults differ.",
   "- Stateful model replays port to e2e serial groups, whose members share one ordered session. The first member opens the app through `app.open` before the live Playwright page exists, then `opened` performs the same hydration-checked navigation.",
   "",
   "## Next",
   "",
-  "apps/playground/tests/color-scheme.test.ts.",
+  "apps/playground/tests/ui-sdk-strict.test.ts.",
 ];
 
 function cell(text: string): string {

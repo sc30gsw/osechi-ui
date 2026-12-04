@@ -1,3 +1,4 @@
+import "#/scripts/supported-node.ts";
 import solid from "@solidjs/vite-plugin";
 import { defineConfig, lazyPlugins } from "vite-plus";
 import type { BrowserCommand } from "vite-plus/test/node";
@@ -22,6 +23,8 @@ const e2eModules = [
   "apps/playground/tests/support/readiness.ts",
   "apps/playground/tests/support/targets.ts",
   "tests/support/console-recorder.ts",
+  "tests/support/development-diagnostics-service.ts",
+  "e2e.dev.config.ts",
 ];
 const ruleFixtures = ["tests/fixtures/**"];
 const mutationInputsKeptAsWritten = ["apps/storybook/fixtures/mutation-inputs/**"];
@@ -488,6 +491,7 @@ export default defineConfig({
         files: [
           "vite.config.ts",
           "e2e.config.ts",
+          "e2e.dev.config.ts",
           "apps/*/vite.config.ts",
           "apps/*/src/App.tsx",
           "apps/playground/src/Document.tsx",

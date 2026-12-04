@@ -1,6 +1,14 @@
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, linkSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  linkSync,
+  mkdirSync,
+  readFileSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import fc from "fast-check";
@@ -11,11 +19,11 @@ import {
   affectedSkills,
   receiptOfSkillRun,
   repositoryTree,
-  runCommand,
   runSkillChecksInWorktree,
 } from "#/scripts/run-skill-checks.ts";
 import {
   parseVitestJsonReport,
+  runFailureOf,
   skillChecks,
   validateChecks,
   verdictOf,
@@ -25,6 +33,7 @@ import {
   type ObservedTest,
 } from "#/scripts/skill-checks.ts";
 import { coveredDigest } from "#/scripts/verification-skills.ts";
+import { defaultExecute, runCommand } from "#/scripts/worktree-run.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { assertProperty } from "#/tests/support/properties.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
@@ -50,6 +59,7 @@ test(
         "packages/core/src/a.ts": "const x = 1;\nconst y = 1;\n",
         "packages/core/tests/a.test.ts": "test('a', () => {});",
         "apps/playground/tests/a.e2e.ts": "test('e2e', () => {});",
+        "e2e.other.config.ts": "export default {};",
         "apps/storybook/fixtures/ZRound5.stories.tsx": "export const A = {};",
         "apps/storybook/fixtures/Tracked.stories.tsx": "export const B = {};",
       },
@@ -58,9 +68,10 @@ test(
 
     const invalid = skillChecks({
       run: [
-        { tool: "vitest", files: ["apps/playground/tests/a.e2e.ts"] },
+        { tool: "vitest", files: ["apps/playground/tests/a.e2e.ts"], testNamePattern: "  " },
         { tool: "tla-ts", model: "packages/core/src/a.ts" },
         { tool: "e2e", files: ["packages/core/tests/a.test.ts"] },
+        { tool: "e2e", files: ["apps/playground/tests/a.e2e.ts"], config: "e2e.missing.config.ts" },
       ],
       breaks: [
         {
@@ -107,9 +118,11 @@ test(
 
     const { problems } = validateChecks("verify-demo", invalid, tree);
     expect(problems).toEqual([
+      expect.stringContaining("vitest test name pattern is empty"),
       expect.stringContaining("`apps/playground/tests/a.e2e.ts` is not a Vitest test file"),
       expect.stringContaining("`packages/core/src/a.ts` is not a model file"),
       expect.stringContaining("`packages/core/tests/a.test.ts` is not an *.e2e.ts file"),
+      expect.stringContaining("e2e config `e2e.missing.config.ts` is not a tracked file"),
       expect.stringContaining("occurred 2 times (expected exactly 1)"),
       expect.stringContaining("failure saying filter is empty"),
       expect.stringContaining("`packages/core/tests/other.test.ts` is not in the step's run files"),
@@ -164,7 +177,7 @@ test(
         { fail: [{ file: "packages/core/tests/a.test.ts" }] },
         { exit: null, timedOut: true, output: "", tests: [] },
       ),
-    ).toEqual([expect.stringContaining("timed out or was killed")]);
+    ).toEqual(["The run timed out, which never counts as a holding result."]);
 
     expect(
       verdictOf(
@@ -177,7 +190,9 @@ test(
           tests: [],
         },
       ),
-    ).toEqual([expect.stringContaining("infrastructure or collection")]);
+    ).toEqual([
+      "The run could not start or failed in its infrastructure, which never counts as a holding result.",
+    ]);
 
     expect(
       verdictOf(
@@ -250,13 +265,13 @@ test(
         { fail: [{ file: "packages/core/tests/a.test.ts" }], othersPass: true },
         { exit: 1, output: "", tests: parseVitestJsonReport(mixed, "/repo") },
       ),
-    ).toEqual([expect.stringContaining("infrastructure or collection")]);
+    ).toEqual(["The run failed in its collection, which never counts as a holding result."]);
     expect(
       verdictOf(
         { fail: [{ file: "packages/core/tests/b.test.ts" }] },
         { exit: 1, output: "", tests: parseVitestJsonReport(mixed, "/repo") },
       ),
-    ).toEqual([expect.stringContaining("infrastructure or collection")]);
+    ).toEqual(["The run failed in its collection, which never counts as a holding result."]);
 
     expect(parseVitestJsonReport("{truncated", "/repo")).toEqual([]);
   },
@@ -578,12 +593,71 @@ test(
             execute: () => ({ exit: null, timedOut: true, output: "", tests: [] }),
           });
           expect(timedOutResult.ok).toBe(false);
-          expect(timedOutResult.problems[0]).toContain("timed out or was killed");
+          expect(timedOutResult.problems[0]).toContain("The run timed out, which never counts");
         } finally {
           if (previousBuilt === undefined) delete process.env.SOLIX_PACKAGES_BUILT;
           else process.env.SOLIX_PACKAGES_BUILT = previousBuilt;
           if (previousSeed === undefined) delete process.env.SOLIX_PROPERTY_SEED;
           else process.env.SOLIX_PROPERTY_SEED = previousSeed;
+        }
+      },
+    );
+  },
+);
+
+test(
+  "the runner passes a Vitest test-name filter to vp",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    const fakeVp = `#!/bin/sh
+{
+  for arg do printf '%s\\n' "$arg"; done
+} > "$SOLIX_FAKE_VP_ARGS"
+out=""
+for arg do
+  case "$arg" in
+    --outputFile=*) out=\${arg#--outputFile=} ;;
+  esac
+done
+printf '{"testResults":[]}' > "$out"
+`;
+    await inTemporaryTree(
+      {
+        "tests/a.test.ts": "test('a', () => {});\n",
+        "node_modules/.bin/vp": fakeVp,
+      },
+      async (directory) => {
+        chmodSync(join(directory, "node_modules/.bin/vp"), 0o755);
+        const git = (args: readonly string[]): string => gitInScratchRepository(directory, args);
+        git(["init"]);
+        git(["add", "-f", "."]);
+        git(["commit", "-m", "chore: init"]);
+        const argsFile = join(directory, "vp-args.txt");
+        const previousArgsFile = process.env.SOLIX_FAKE_VP_ARGS;
+        process.env.SOLIX_FAKE_VP_ARGS = argsFile;
+        try {
+          const result = await runSkillChecksInWorktree({
+            repoRoot: directory,
+            skill: "verify-scratch",
+            checks: skillChecks({
+              run: [
+                {
+                  tool: "vitest",
+                  files: ["tests/a.test.ts"],
+                  testNamePattern: "in Held,",
+                },
+              ],
+              breaks: [],
+            }),
+            mode: "run",
+          });
+
+          expect(result.ok, result.problems.join("\n")).toBe(true);
+          const args = readFileSync(argsFile, "utf8").split("\n");
+          expect(args[args.indexOf("--testNamePattern") + 1]).toBe("in Held,");
+        } finally {
+          if (previousArgsFile === undefined) delete process.env.SOLIX_FAKE_VP_ARGS;
+          else process.env.SOLIX_FAKE_VP_ARGS = previousArgsFile;
         }
       },
     );
@@ -692,7 +766,7 @@ test(
         `${process.execPath} -e 'setTimeout(() => undefined, 10000)' &\necho $! > "$1"\nwait\n`,
       );
       const pidFile = join(root, "child.pid");
-      const runnerUrl = pathToFileURL(join(repositoryRoot, "scripts/run-skill-checks.ts")).href;
+      const runnerUrl = pathToFileURL(join(repositoryRoot, "scripts/worktree-run.ts")).href;
       const helper = spawn(
         process.execPath,
         [
@@ -722,6 +796,45 @@ test(
       }
       expect(alive(), Buffer.concat(errors).toString("utf8")).toBe(false);
     });
+  },
+);
+
+test(
+  "an e2e run names a build or a run killed by a signal as killed, and one that cannot start, a build that fails or an e2e exit other than 0 or 1 as a failure in its infrastructure",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    await inTemporaryTree(
+      {
+        "node_modules/.bin/vp": `#!/bin/sh
+if [ "$2" = build:packages ]; then outcome=$BUILD; else outcome=$E2E; fi
+if [ "$outcome" = kill ]; then kill -KILL $$; fi
+if [ "$outcome" = unrunnable ]; then chmod -x "$0"; exit 0; fi
+exit "$outcome"
+`,
+      },
+      async (root) => {
+        const standIn = join(root, "node_modules/.bin/vp");
+        chmodSync(standIn, 0o755);
+        const failureOf = async (build: string, e2e: string) =>
+          runFailureOf(
+            await defaultExecute({ tool: "e2e", files: ["apps/playground/tests/a.e2e.ts"] }, root, {
+              BUILD: build,
+              E2E: e2e,
+            }),
+          );
+
+        expect(await failureOf("kill", "0")).toBe("was killed by a signal");
+        expect(await failureOf("0", "kill")).toBe("was killed by a signal");
+        expect(await failureOf("1", "0")).toBe("could not start or failed in its infrastructure");
+        expect(await failureOf("0", "2")).toBe("could not start or failed in its infrastructure");
+        expect(await failureOf("0", "1")).toBeUndefined();
+        expect(await failureOf("unrunnable", "0")).toBe(
+          "could not start or failed in its infrastructure",
+        );
+        chmodSync(standIn, 0o644);
+        expect(await failureOf("0", "0")).toBe("could not start or failed in its infrastructure");
+      },
+    );
   },
 );
 

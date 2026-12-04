@@ -9,28 +9,69 @@ import {
   recordedConsoleProblems,
   recorderDidNotRun,
 } from "../../../../tests/support/console-recorder.ts";
+import {
+  problemsPrinted,
+  unexpectedDiagnostics,
+} from "../../../../tests/support/solid-diagnostics.ts";
 import { hydratedMark } from "#/src/hydrated-mark.ts";
 import { consoleProblemsSinceLastAsked } from "#/tests/support/opening.ts";
-import { hydrationTimeout, notReady } from "#/tests/support/readiness.ts";
+import { hydrationTimeout, notReady, pageDidNotBecomeReady } from "#/tests/support/readiness.ts";
 import { styleThroughTheNumber, type Target } from "#/tests/support/targets.ts";
 
 export type StyleOf = (target: Target, property: string) => Promise<string>;
 
 const commitTarget: Target = { role: "button", name: "Default" };
 
-function consoleProblems(browser: Browser): Promise<string[]> {
+export function consoleProblems(browser: Browser): Promise<string[]> {
   return browser.evaluate(recordedConsoleProblems, [consoleProblemsKey, recorderDidNotRun]);
 }
 
-async function openedHydrated(app: App, browser: Browser): Promise<void> {
+const reportKind = /^(?:error|warning|pageerror): /;
+
+export function diagnosticsInConsole(problem: string) {
+  return problemsPrinted(problem.replace(reportKind, "")).diagnostics;
+}
+
+export function unexpectedInConsole(problem: string): string[] {
+  const { diagnostics, otherLines } = problemsPrinted(problem.replace(reportKind, ""));
+  return [...unexpectedDiagnostics(diagnostics), ...otherLines];
+}
+
+export function unexpectedConsoleProblems(problems: readonly string[]): string[] {
+  return problems.flatMap(unexpectedInConsole);
+}
+
+export async function openedHydrated(app: App, browser: Browser): Promise<void> {
   await browser.addInitScript(recordConsoleProblems, consoleProblemsKey);
-  await app.open("/");
+  const pageUrl = new URL("/", app.baseUrl).toString();
+  const documentArrived = browser
+    .waitForResponse((response) => response.url === pageUrl, { timeout: hydrationTimeout })
+    .then(async (response) => {
+      await response.text();
+    });
+  await browser.goto(pageUrl, {
+    waitUntil: "networkidle",
+    timeout: hydrationTimeout,
+  });
   try {
     await browser
       .locator(`html[${hydratedMark}]`)
       .waitFor({ state: "attached", timeout: hydrationTimeout });
   } catch (cause) {
     throw notReady(hydrationTimeout, await consoleProblems(browser), cause);
+  }
+  try {
+    await expect
+      .poll(() => browser.evaluate(() => document.readyState === "complete"), {
+        timeout: hydrationTimeout,
+      })
+      .toBe(true);
+    await documentArrived;
+  } catch (cause) {
+    throw new Error(
+      `${pageDidNotBecomeReady}: it hydrated, but its document had not finished arriving within ${hydrationTimeout} ms, so a part the server streams late could still move the page. The page said: ${(await consoleProblems(browser)).join(" | ") || "nothing"}`,
+      { cause },
+    );
   }
 }
 

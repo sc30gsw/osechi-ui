@@ -1,0 +1,687 @@
+import { spawnSync } from "node:child_process";
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { expect, test } from "vite-plus/test";
+import { engineNames } from "#/scripts/browser-engines.mjs";
+import {
+  commitFindingOf,
+  parentFindingOf,
+  storySpec,
+  type RunPlan,
+} from "#/scripts/fails-first.ts";
+import type { Observed } from "#/scripts/skill-checks.ts";
+import { defaultExecute } from "#/scripts/worktree-run.ts";
+import { gitInScratchRepository } from "#/tests/support/git.ts";
+import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
+import { gateJobProblems, workflowAt } from "#/tests/support/workflows.ts";
+import { repositoryRoot } from "#/tests/support/workspace.ts";
+
+const failsFirstCheck = join(repositoryRoot, "scripts/check-fails-first.ts");
+
+const vitestStandIn = `
+const { existsSync, readFileSync, readdirSync, writeFileSync } = require("node:fs");
+const { join } = require("node:path");
+const [, , , , ...args] = process.argv;
+let report = "";
+let filtered = false;
+let passWithNoTests = false;
+const filters = [];
+for (let index = 0; index < args.length; index += 1) {
+  const arg = args[index];
+  if (arg === "--project") {
+    filtered = true;
+    index += 1;
+  } else if (arg.startsWith("--outputFile=")) report = arg.slice("--outputFile=".length);
+  else if (arg === "--passWithNoTests") passWithNoTests = true;
+  else if (!arg.startsWith("-")) filters.push(arg.toLowerCase());
+}
+if (existsSync("build.fails")) {
+  console.error("Error: the packages did not build");
+  process.exit(1);
+}
+const textOf = (path) => (existsSync(path) ? readFileSync(path, "utf8") : "");
+const outcomeOf = (claim) => {
+  if (filtered) return "The run is filtered: it cannot tell the order of every project.";
+  const [path, verb, text] = claim.split(" ");
+  const holds = textOf(path).includes(text) === (verb === "has");
+  return holds ? undefined : "expected " + claim;
+};
+const suites = readdirSync(".", { recursive: true })
+  .filter((file) => /\\.test\\.(ts|tsx|mjs)$/.test(file) && !file.startsWith("tests/fixtures/"))
+  .filter((file) => filters.some((filter) => file.toLowerCase().includes(filter)))
+  .sort()
+  .flatMap((file) => {
+    const projects = [JSON.parse(readFileSync(file, "utf8"))].flat();
+    const name = join(process.cwd(), file);
+    return projects.map(({ loads = [], tests }) => {
+      if (loads.some((path) => !existsSync(path))) {
+        return { name, status: "failed", message: "Cannot find module", assertionResults: [] };
+      }
+      return {
+        name,
+        status: "passed",
+        assertionResults: Object.entries(tests).map(([title, claim]) => {
+          const failure = outcomeOf(claim);
+          return {
+            fullName: title,
+            title,
+            status: failure === undefined ? "passed" : "failed",
+            failureMessages: failure === undefined ? [] : [failure],
+          };
+        }),
+      };
+    });
+  });
+writeFileSync(report, JSON.stringify({ testResults: suites }));
+const failed = suites.some(
+  (suite) => suite.status === "failed" || suite.assertionResults.some((test) => test.status === "failed"),
+);
+process.exit(failed || (suites.length === 0 && !passWithNoTests) ? 1 : 0);
+`;
+
+const pnpmStandIn = `#!/bin/sh
+echo "$*" >> "$(dirname "$0")/pnpm.calls"
+if grep -q "unresolvable" pnpm-lock.yaml; then
+  echo "ERR_PNPM_NO_MATCHING_VERSION No version of a matches" >&2
+  exit 1
+fi
+`;
+
+type Change = Record<string, string | null>;
+
+type CheckRun = {
+  readonly status: number | null;
+  readonly held: readonly string[];
+  readonly skipped: readonly string[];
+  readonly flagged: readonly string[];
+  readonly installs: readonly string[];
+  readonly stdout: string;
+  readonly stderr: string;
+};
+
+type Scratch = {
+  readonly base: string;
+  readonly temporary: string;
+  readonly commit: (subject: string, change: Change) => string;
+  readonly git: (...args: string[]) => string;
+  readonly check: (base: string, head: string) => CheckRun;
+};
+
+function testOf(tests: Record<string, string>, loads: readonly string[] = []): string {
+  return JSON.stringify({ loads, tests });
+}
+
+function testInProjects(...projects: readonly Record<string, string>[]): string {
+  return JSON.stringify(projects.map((tests) => ({ tests })));
+}
+
+function skipLinesIn(stdout: string): string[] {
+  return stdout
+    .split("\n")
+    .filter((line) => line.includes(": skipped, because"))
+    .map((line) => line.replace(/^[0-9a-f]{7} /, ""));
+}
+
+function subjectsIn(text: string, kept: (line: string) => boolean): string[] {
+  return text
+    .split("\n")
+    .filter(kept)
+    .flatMap((line) => /^[0-9a-f]{7} "([^"]+)"/.exec(line)?.slice(1) ?? []);
+}
+
+async function inScratchRepository(
+  baseFiles: Change,
+  use: (scratch: Scratch) => void,
+): Promise<void> {
+  await inTemporaryTree({ "repository/.keep": "", "tmp/.keep": "" }, (root) => {
+    const repository = join(root, "repository");
+    const bin = join(root, "bin");
+    mkdirSync(bin);
+    for (const [name, text] of [
+      ["vp", `#!${process.execPath}\n${vitestStandIn}`],
+      ["pnpm", pnpmStandIn],
+    ]) {
+      writeFileSync(join(bin, name), text);
+      chmodSync(join(bin, name), 0o755);
+    }
+    const git = (...args: string[]) => gitInScratchRepository(repository, args).trim();
+    const commit = (subject: string, change: Change) => {
+      for (const [path, text] of Object.entries(change)) {
+        const file = join(repository, path);
+        if (text === null) {
+          rmSync(file);
+          continue;
+        }
+        mkdirSync(dirname(file), { recursive: true });
+        writeFileSync(file, text);
+      }
+      git("add", "--all");
+      git("commit", "--quiet", `--message=${subject}`);
+      return git("rev-parse", "HEAD");
+    };
+    git("init", "--quiet", "--initial-branch=main");
+    const base = commit("base", baseFiles);
+    const check = (from: string, to: string): CheckRun => {
+      const run = spawnSync(process.execPath, [failsFirstCheck, from, to], {
+        cwd: repository,
+        encoding: "utf8",
+        env: {
+          ...process.env,
+          PATH: `${bin}:${process.env.PATH}`,
+          TMPDIR: join(root, "tmp"),
+        },
+      });
+      const calls = join(bin, "pnpm.calls");
+      const installs = existsSync(calls) ? readFileSync(calls, "utf8").trim().split("\n") : [];
+      rmSync(calls, { force: true });
+      return {
+        status: run.status,
+        held: subjectsIn(run.stdout, (line) => !line.includes(": skipped, because")),
+        skipped: subjectsIn(run.stdout, (line) => line.includes(": skipped, because")),
+        flagged: subjectsIn(run.stderr, () => true),
+        installs,
+        stdout: run.stdout,
+        stderr: run.stderr,
+      };
+    };
+    use({ base, temporary: join(root, "tmp"), commit, git, check });
+  });
+}
+
+const brokenSources = { "src/a.ts": "broken\n", "src/b.ts": "old\n" };
+
+test(
+  "the check runs a fix's tests in every project and holds a fix only when its parent, with only the commit's verification files applied, fails them",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    await inScratchRepository(brokenSources, ({ base, commit, check }) => {
+      commit("fix: a", {
+        "src/a.ts": "fixed\n",
+        "tests/a.test.ts": testOf({ "a is fixed": "src/a.ts has fixed" }),
+      });
+      const vacuous = commit("fix: b", {
+        "src/b.ts": "new\n",
+        "tests/b.test.ts": testOf({ "a is still fixed": "src/a.ts has fixed" }),
+      });
+
+      const run = check(base, vacuous);
+
+      expect(run).toMatchObject({ status: 1, held: ["fix: a"], flagged: ["fix: b"], skipped: [] });
+      expect(run.stderr).toContain(
+        '"fix: b" is a fix with no test that passes at the commit and fails on its parent with only the commit\'s verification files applied: each of its tests (tests/b.test.ts) that passes at the commit passes on its parent too',
+      );
+    });
+  },
+);
+
+test(
+  "a test that fails in one project at the commit never holds a fix, though its copy in another project passes there",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    await inScratchRepository(brokenSources, ({ base, commit, check }) => {
+      const head = commit("fix: b", {
+        "src/b.ts": "new\n",
+        "tests/b.test.ts": testInProjects(
+          { "b is new": "src/a.ts has broken" },
+          { "b is new": "src/a.ts has fixed" },
+        ),
+      });
+      const run = check(base, head);
+
+      expect(run).toMatchObject({ status: 1, held: [], flagged: ["fix: b"] });
+      expect(run.stderr).toContain(
+        '"fix: b": not every one of its tests (tests/b.test.ts) passes at the commit, where tests/b.test.ts > b is new fails. The end of its output:',
+      );
+    });
+  },
+);
+
+test(
+  "the check applies a verification file the fix deletes to its parent, and flags a test that passes there",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    await inScratchRepository(
+      { ...brokenSources, "tests/support/legacy.ts": "legacy\n" },
+      ({ base, commit, check }) => {
+        const head = commit("fix: b", {
+          "src/b.ts": "new\n",
+          "tests/support/legacy.ts": null,
+          "tests/b.test.ts": testOf({
+            "the legacy support is gone": "tests/support/legacy.ts lacks legacy",
+          }),
+        });
+
+        expect(check(base, head)).toMatchObject({ status: 1, held: [], flagged: ["fix: b"] });
+      },
+    );
+  },
+);
+
+test(
+  "the check reads no merge commit, whatever its message, and skips a fix that changes only verification files",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    await inScratchRepository(brokenSources, ({ base, commit, git, check }) => {
+      git("switch", "--quiet", "--create", "side");
+      commit("feat: side", { "src/c.ts": "side\n" });
+      git("switch", "--quiet", "main");
+      commit("feat: tests", {
+        "tests/a.test.ts": testOf({ "a is broken": "src/a.ts has broken" }),
+      });
+      git("merge", "--quiet", "--no-ff", "--message=fix: merge the side branch", "side");
+      const head = commit("fix(tests): name the broken source", {
+        "tests/a.test.ts": testOf({ "a is still broken": "src/a.ts has broken" }),
+      });
+
+      expect(check(base, head)).toMatchObject({
+        status: 0,
+        held: [],
+        skipped: ["fix(tests): name the broken source"],
+        flagged: [],
+      });
+    });
+  },
+);
+
+test(
+  "a test file that cannot load on the parent, and a test that fails at the commit too, never hold a fix",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    await inScratchRepository(brokenSources, ({ base, commit, check }) => {
+      commit("fix: c", {
+        "src/c.ts": "fixed\n",
+        "tests/c.test.ts": testOf({ "c is fixed": "src/c.ts has fixed" }, ["src/c.ts"]),
+      });
+      const head = commit("fix: b", {
+        "src/b.ts": "new\n",
+        "tests/b.test.ts": testOf({ "b is newest": "src/b.ts has newest" }),
+      });
+
+      expect(check(base, head)).toMatchObject({
+        status: 1,
+        held: [],
+        flagged: ["fix: c", "fix: b"],
+      });
+    });
+  },
+);
+
+test(
+  "a test that fails at the commit in a file Vitest's path filter takes for the fix's test file, in any letter case, flags the fix by its name",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    await inScratchRepository(
+      { ...brokenSources, "pkg/tests/A.test.ts": testOf({ "a is never": "src/a.ts has never" }) },
+      ({ base, commit, check }) => {
+        const head = commit("fix: a", {
+          "src/a.ts": "fixed\n",
+          "tests/a.test.ts": testOf({ "a is fixed": "src/a.ts has fixed" }),
+        });
+        const run = check(base, head);
+
+        expect(run).toMatchObject({ status: 1, held: [], flagged: ["fix: a"] });
+        expect(run.stderr).toContain(
+          '"fix: a": the run of its tests (tests/a.test.ts) exited 1 at the commit, where none of them failed, but these tests did: pkg/tests/A.test.ts > a is never, in a file Vitest\'s path filter took for tests/a.test.ts. The end of its output:',
+        );
+      },
+    );
+  },
+);
+
+test(
+  "a fix whose own test fails at the commit is flagged by that test alone, even when a test in another file the path filter took fails too",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    await inScratchRepository(
+      { ...brokenSources, "pkg/tests/A.test.ts": testOf({ "a is never": "src/a.ts has never" }) },
+      ({ base, commit, check }) => {
+        const head = commit("fix: a", {
+          "src/a.ts": "still broken\n",
+          "tests/a.test.ts": testOf({ "a is fixed": "src/a.ts has fixed" }),
+        });
+        const run = check(base, head);
+
+        expect(run).toMatchObject({ status: 1, held: [], flagged: ["fix: a"] });
+        expect(run.stderr).toContain("tests/a.test.ts > a is fixed");
+        expect(run.stderr).not.toContain("pkg/tests/A.test.ts");
+      },
+    );
+  },
+);
+
+test(
+  "a fix whose other files are only Markdown runs like any other, so a test that reads the Markdown holds it",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    await inScratchRepository(brokenSources, ({ base, commit, check }) => {
+      commit("fix(docs): say a is fixed", {
+        "docs/a.md": "a is fixed\n",
+        "tests/a.test.ts": testOf({ "the docs say a is fixed": "docs/a.md has fixed" }),
+      });
+      const head = commit("fix(docs): say b is new", {
+        "docs/b.md": "b is new\n",
+        "tests/b.test.ts": testOf({ "b is old": "src/b.ts has old" }),
+      });
+
+      expect(check(base, head)).toMatchObject({
+        status: 1,
+        held: ["fix(docs): say a is fixed"],
+        flagged: ["fix(docs): say b is new"],
+        skipped: [],
+      });
+    });
+  },
+);
+
+test(
+  "a fix is skipped with the reason its tests cannot run: it changes no Vitest test file, its only one is a story, it deletes its only one, or its only one is the story spec",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    await inScratchRepository(
+      { ...brokenSources, "tests/c.test.ts": testOf({ "c is old": "src/c.ts has old" }) },
+      ({ base, commit, check }) => {
+        commit("fix(skills): prove a", {
+          "src/a.ts": "fixed\n",
+          ".agents/skills/verify-a/checks.ts": "a\n",
+        });
+        commit("fix(stories): show a", {
+          "src/a.ts": "shown\n",
+          "apps/storybook/src/A.stories.tsx": "a\n",
+        });
+        commit("fix(stories): fixture d", {
+          "src/d.ts": "new\n",
+          "apps/storybook/fixtures/mutation-inputs/D.stories.tsx": "d\n",
+        });
+        commit("fix(stories): prove b", {
+          "src/b.ts": "new\n",
+          [storySpec]: testOf({ "b is new": "src/b.ts has new" }),
+        });
+        const head = commit("fix: c, without its old test", {
+          "src/c.ts": "new\n",
+          "tests/c.test.ts": null,
+        });
+        const run = check(base, head);
+
+        expect(run).toMatchObject({
+          status: 0,
+          held: [],
+          flagged: [],
+          skipped: [
+            "fix(skills): prove a",
+            "fix(stories): show a",
+            "fix(stories): fixture d",
+            "fix(stories): prove b",
+            "fix: c, without its old test",
+          ],
+        });
+        expect(skipLinesIn(run.stdout)).toEqual([
+          '"fix(skills): prove a": skipped, because it adds or changes no Vitest test file.',
+          '"fix(stories): show a": skipped, because it changes no test file the check can run: apps/storybook/src/A.stories.tsx runs only in the stories projects.',
+          '"fix(stories): fixture d": skipped, because it adds or changes no Vitest test file.',
+          `"fix(stories): prove b": skipped, because it changes no test file the check can run: ${storySpec} runs only after the stories projects.`,
+          '"fix: c, without its old test": skipped, because it changes no test file the check can run: it deletes tests/c.test.ts.',
+        ]);
+      },
+    );
+  },
+);
+
+test(
+  "a run that errors before any test runs, at the commit or on the parent, flags the fix with the end of its output",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    await inScratchRepository(
+      { ...brokenSources, "build.fails": "yes\n" },
+      ({ base, commit, check }) => {
+        commit("fix: the build", {
+          "build.fails": null,
+          "tests/a.test.ts": testOf({ "a is broken": "src/a.ts has broken" }),
+        });
+        const head = commit("fix: break the build again", {
+          "build.fails": "yes\n",
+          "tests/b.test.ts": testOf({ "b is old": "src/b.ts has old" }),
+        });
+        const run = check(base, head);
+
+        expect(run).toMatchObject({
+          status: 1,
+          flagged: ["fix: the build", "fix: break the build again"],
+        });
+        expect(run.stderr).toContain(
+          '"fix: the build": the run of its tests (tests/a.test.ts) errored before any test ran on its parent',
+        );
+        expect(run.stderr).toContain(
+          '"fix: break the build again": the run of its tests (tests/b.test.ts) errored before any test ran at the commit',
+        );
+        expect(run.stderr).toContain("  Error: the packages did not build");
+      },
+    );
+  },
+);
+
+test(
+  "a fix whose dependencies cannot be installed is flagged with the install's output, and the check goes on to the next fix",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    await inScratchRepository(
+      { ...brokenSources, "pnpm-lock.yaml": "a: unresolvable\n" },
+      ({ base, commit, check }) => {
+        commit("fix: a", {
+          "src/a.ts": "fixed\n",
+          "tests/a.test.ts": testOf({ "a is fixed": "src/a.ts has fixed" }),
+        });
+        commit("build(deps): bump a", { "pnpm-lock.yaml": "a: 2\n" });
+        const head = commit("fix: b", {
+          "src/b.ts": "new\n",
+          "tests/b.test.ts": testOf({ "b is new": "src/b.ts has new" }),
+        });
+        const run = check(base, head);
+
+        expect(run).toMatchObject({ status: 1, held: ["fix: b"], flagged: ["fix: a"] });
+        expect(run.stderr).toContain(
+          '"fix: a": the run of its tests (tests/a.test.ts) could not start or failed in its infrastructure at the commit',
+        );
+        expect(run.stderr).toContain("ERR_PNPM_NO_MATCHING_VERSION");
+      },
+    );
+  },
+);
+
+test(
+  "a fix that changes the lockfile is held, and every install the check runs prefers the store and keeps the lockfile",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    await inScratchRepository(
+      { ...brokenSources, "pnpm-lock.yaml": "a: 1\n" },
+      ({ base, commit, check }) => {
+        const head = commit("fix(deps): take the a that is fixed", {
+          "pnpm-lock.yaml": "a: 2\n",
+          "src/a.ts": "fixed\n",
+          "tests/a.test.ts": testOf({ "a is fixed": "src/a.ts has fixed" }),
+        });
+        const run = check(base, head);
+
+        expect(run).toMatchObject({ status: 0, held: ["fix(deps): take the a that is fixed"] });
+        expect(run.installs).toEqual(Array(2).fill("install --prefer-offline --frozen-lockfile"));
+      },
+    );
+  },
+);
+
+test(
+  "a fix whose only test file Vitest does not run, a fixture, is skipped",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    await inScratchRepository(brokenSources, ({ base, commit, check }) => {
+      const head = commit("fix: a, with a rule fixture", {
+        "src/a.ts": "fixed\n",
+        "tests/fixtures/rule/a.test.ts": testOf({ "a is fixed": "src/a.ts has fixed" }),
+      });
+      const run = check(base, head);
+
+      expect(run).toMatchObject({ status: 0, skipped: ["fix: a, with a rule fixture"] });
+      expect(run.stdout).toContain("Vitest runs none of its tests (tests/fixtures/rule/a.test.ts)");
+    });
+  },
+);
+
+test(
+  "the check removes the worktree a check left when it was stopped, once that check has ended, with its record when its folder is gone, and keeps a running check's",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    await inScratchRepository(brokenSources, ({ base, temporary, git, check }) => {
+      const ended = join(temporary, "solix-fails-first-999999999-left");
+      const gone = join(temporary, "solix-fails-first-999999998-gone");
+      const running = join(temporary, `solix-fails-first-${process.pid}-running`);
+      for (const tree of [ended, gone, running]) {
+        git("worktree", "add", "--quiet", "--detach", tree);
+      }
+      rmSync(gone, { recursive: true });
+      const trees = () =>
+        git("worktree", "list", "--porcelain")
+          .split("\n")
+          .filter((line) => line.startsWith("worktree "))
+          .map((line) => line.slice("worktree ".length));
+
+      expect(check(base, "HEAD")).toMatchObject({ status: 0 });
+      expect(trees().slice(1)).toEqual([running]);
+      expect(existsSync(ended)).toBe(false);
+    });
+  },
+);
+
+test(
+  "the story spec the check skips is the one file the story spec project of vite.config.ts runs, and the node project leaves out tests/fixtures, as the stand-in for vp does",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    const { default: config } = await import("#/vite.config.ts");
+    const projects: unknown[] = config.test?.projects ?? [];
+    const settingOf = (name: string, key: string) =>
+      projects.flatMap((project) => {
+        const settings: unknown = Reflect.get(Object(project), "test");
+        return Reflect.get(Object(settings), "name") === name
+          ? [Reflect.get(Object(settings), key)]
+          : [];
+      });
+
+    expect(settingOf("story spec", "include")).toEqual([[storySpec]]);
+    expect(settingOf("node", "exclude")).toEqual([expect.arrayContaining(["tests/fixtures/**"])]);
+  },
+);
+
+test(
+  "a run that timed out at the commit or on the parent, or exited 1 at the commit with every test passed, as Vitest does on an unhandled error, never holds a fix",
+  { tags: ["rule:commit-fix-fails-first"] },
+  () => {
+    const plan: RunPlan = { kind: "run", tests: ["tests/a.test.ts"], verification: [] };
+    const passed: Observed = {
+      exit: 0,
+      output: "",
+      tests: [{ file: "tests/a.test.ts", name: "a", state: "passed", messages: [], ms: 1 }],
+    };
+    const failed: Observed = {
+      exit: 1,
+      output: "",
+      tests: [{ ...passed.tests[0], state: "failed" }],
+    };
+    const timedOut: Observed = { exit: null, timedOut: true, output: "", tests: [] };
+
+    expect(commitFindingOf("a", plan, passed)).toBeUndefined();
+    expect(parentFindingOf("a", plan, passed, failed).kind).toBe("held");
+    expect(commitFindingOf("a", plan, timedOut)?.kind).toBe("flagged");
+    expect(
+      commitFindingOf("a", plan, { ...passed, exit: 1, output: "Unhandled Rejection" }),
+    ).toEqual({
+      kind: "flagged",
+      line: "a: the run of its tests (tests/a.test.ts) exited 1 at the commit, though none of them failed. The end of its output:\n  Unhandled Rejection",
+    });
+    expect(parentFindingOf("a", plan, passed, timedOut).kind).toBe("flagged");
+  },
+);
+
+test(
+  "a run that cannot be judged flags the fix with the end of its output and what stopped it: a timeout, a signal, a command that could not start, or Vitest running none of the tests",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    const plan: RunPlan = { kind: "run", tests: ["tests/a.test.ts"], verification: [] };
+    const passed: Observed = {
+      exit: 0,
+      output: "",
+      tests: [{ file: "tests/a.test.ts", name: "a", state: "passed", messages: [], ms: 1 }],
+    };
+    const stopped: Observed = {
+      exit: null,
+      output: "the first words\nthe last words\n",
+      tests: [],
+    };
+    const unjudged = (what: string, where: string, lastLine: string) =>
+      `a: ${what} ${where}, so nothing shows the tests fail without the fix. The end of its output:\n${lastLine}`;
+
+    expect(parentFindingOf("a", plan, passed, { ...stopped, timedOut: true }).line).toBe(
+      unjudged(
+        "the run of its tests (tests/a.test.ts) timed out",
+        "on its parent",
+        "  the first words\n  the last words",
+      ),
+    );
+    expect(commitFindingOf("a", plan, stopped)?.line).toBe(
+      unjudged(
+        "the run of its tests (tests/a.test.ts) was killed by a signal",
+        "at the commit",
+        "  the first words\n  the last words",
+      ),
+    );
+    expect(
+      parentFindingOf("a", plan, passed, { exit: 0, output: "No test files found", tests: [] })
+        .line,
+    ).toBe(
+      unjudged(
+        "Vitest ran none of its tests (tests/a.test.ts)",
+        "on its parent",
+        "  No test files found",
+      ),
+    );
+    await inTemporaryTree({ ".keep": "" }, async (root) => {
+      const notStarted = await defaultExecute({ tool: "vitest", files: [] }, root, {
+        PATH: join(root, "no-bin"),
+      });
+
+      expect(parentFindingOf("a", plan, passed, notStarted).line).toContain(
+        unjudged(
+          "the run of its tests (tests/a.test.ts) could not start or failed in its infrastructure",
+          "on its parent",
+          "",
+        ),
+      );
+      expect(notStarted.output).toContain("spawn vp ENOENT");
+    });
+  },
+);
+
+const failsFirstWorkflow = ".github/workflows/fails-first.yml";
+const failsFirstStep =
+  'node scripts/check-fails-first.ts "$PULL_REQUEST_BASE" "$PULL_REQUEST_HEAD"';
+
+test(
+  `${failsFirstWorkflow} runs on each pull request's opening, push and reopening, not on an edit of its text, in a read-only gate job of at most 30 minutes that installs every browser engine and then runs the check over the commits the pull request adds`,
+  { tags: ["rule:commit-fix-fails-first"] },
+  () => {
+    const workflow = workflowAt(failsFirstWorkflow);
+
+    expect(workflow.on).toEqual({ pull_request: null });
+    expect(workflow.jobs?.["fails-first"]?.["timeout-minutes"]).toBe(30);
+    expect(
+      gateJobProblems(workflow, "fails-first", failsFirstStep, {
+        checkoutWith: { ref: "${{ github.event.pull_request.head.sha }}" },
+        env: {
+          PULL_REQUEST_BASE: "${{ github.event.pull_request.base.sha }}",
+          PULL_REQUEST_HEAD: "${{ github.event.pull_request.head.sha }}",
+        },
+        runsBeforeTheGate: [
+          "vp install",
+          `vp exec playwright install --with-deps ${engineNames.join(" ")}`,
+        ],
+      }),
+    ).toEqual([]);
+  },
+);

@@ -367,6 +367,10 @@ test(
           "src/a.ts": "shown\n",
           "apps/storybook/src/A.stories.tsx": "a\n",
         });
+        commit("fix(stories): fixture d", {
+          "src/d.ts": "new\n",
+          "apps/storybook/fixtures/mutation-inputs/D.stories.tsx": "d\n",
+        });
         commit("fix(stories): prove b", {
           "src/b.ts": "new\n",
           [storySpec]: testOf({ "b is new": "src/b.ts has new" }),
@@ -384,6 +388,7 @@ test(
           skipped: [
             "fix(skills): prove a",
             "fix(stories): show a",
+            "fix(stories): fixture d",
             "fix(stories): prove b",
             "fix: c, without its old test",
           ],
@@ -391,6 +396,7 @@ test(
         expect(skipLinesIn(run.stdout)).toEqual([
           '"fix(skills): prove a": skipped, because it adds or changes no Vitest test file.',
           '"fix(stories): show a": skipped, because it changes no test file the check can run: apps/storybook/src/A.stories.tsx runs only in the stories projects.',
+          '"fix(stories): fixture d": skipped, because it adds or changes no Vitest test file.',
           `"fix(stories): prove b": skipped, because it changes no test file the check can run: ${storySpec} runs only after the stories projects.`,
           '"fix: c, without its old test": skipped, because it changes no test file the check can run: it deletes tests/c.test.ts.',
         ]);

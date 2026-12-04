@@ -15,7 +15,7 @@ export type RunPlan = Extract<Plan, { kind: "run" }>;
 export type Finding = { readonly kind: "held" | "skipped" | "flagged"; readonly line: string };
 
 export const storySpec = "apps/storybook/tests/story-spec.test.ts";
-const stories = "apps/storybook/**/*.stories.tsx";
+const stories = "apps/storybook/src/**/*.stories.tsx";
 const outputLinesShown = 20;
 
 function whyNotRun(path: string, deleted: readonly string[]): string | undefined {

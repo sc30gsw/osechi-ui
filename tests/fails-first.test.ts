@@ -260,14 +260,34 @@ test(
 );
 
 test(
-  "a fix is skipped, each with its own reason, when outside verification files it changes only Markdown, or its only test file is a skill's checks.ts or the story spec",
+  "a fix whose other files are only Markdown runs like any other, so a test that reads the Markdown holds it",
   { tags: ["rule:commit-fix-fails-first"] },
   async () => {
     await inScratchRepository(brokenSources, ({ base, commit, check }) => {
       commit("fix(docs): say a is fixed", {
         "docs/a.md": "a is fixed\n",
-        "tests/a.test.ts": testOf({ "a is broken": "src/a.ts has broken" }),
+        "tests/a.test.ts": testOf({ "the docs say a is fixed": "docs/a.md has fixed" }),
       });
+      const head = commit("fix(docs): say b is new", {
+        "docs/b.md": "b is new\n",
+        "tests/b.test.ts": testOf({ "b is old": "src/b.ts has old" }),
+      });
+
+      expect(check(base, head)).toMatchObject({
+        status: 1,
+        held: ["fix(docs): say a is fixed"],
+        flagged: ["fix(docs): say b is new"],
+        skipped: [],
+      });
+    });
+  },
+);
+
+test(
+  "a fix is skipped, each with its own reason, when its only test file is a skill's checks.ts or the story spec",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    await inScratchRepository(brokenSources, ({ base, commit, check }) => {
       commit("fix(skills): prove a", {
         "src/a.ts": "fixed\n",
         ".agents/skills/verify-a/checks.ts": "a\n",
@@ -282,9 +302,8 @@ test(
         status: 0,
         held: [],
         flagged: [],
-        skipped: ["fix(docs): say a is fixed", "fix(skills): prove a", "fix(stories): prove b"],
+        skipped: ["fix(skills): prove a", "fix(stories): prove b"],
       });
-      expect(run.stdout).toContain("changes only Markdown");
       expect(run.stdout).toContain("no test file that Vitest runs alone");
     });
   },

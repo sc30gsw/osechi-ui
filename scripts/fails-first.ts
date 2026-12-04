@@ -20,17 +20,10 @@ const storySpec = "apps/storybook/tests/story-spec.test.ts";
 const outputLinesShown = 20;
 
 export function planOf({ files }: Commit): Plan {
-  const sources = files.filter((path) => !isVerificationFile(path));
-  if (sources.length === 0) {
+  if (files.every(isVerificationFile)) {
     return {
       kind: "skip",
       reason: "it changes only verification files, so its parent has the same sources",
-    };
-  }
-  if (sources.every((path) => path.endsWith(".md"))) {
-    return {
-      kind: "skip",
-      reason: "outside verification files it changes only Markdown, which no test need read",
     };
   }
   const verification = files.filter(isVerificationFile);

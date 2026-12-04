@@ -2,139 +2,11 @@ import { spawnSync } from "node:child_process";
 import { chmodSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { expect, test } from "vite-plus/test";
-import { findingOf, trialOf, type FixCommit } from "#/scripts/fails-first.ts";
-import type { Observed, ObservedTest } from "#/scripts/skill-checks.ts";
+import { findingOf, type RunPlan } from "#/scripts/fails-first.ts";
+import type { Observed } from "#/scripts/skill-checks.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
-
-function fix(kept: readonly string[], deleted: readonly string[] = []): FixCommit {
-  return {
-    sha: "5b1089723a4e",
-    subject: "fix(skills): hash the trees a skill covers",
-    kept,
-    deleted,
-  };
-}
-
-function observed(...states: ObservedTest["state"][]): Observed {
-  return {
-    exit: states.includes("failed") ? 1 : 0,
-    output: "",
-    tests: states.map((state, index) => ({
-      file: "tests/skill-checks.test.ts",
-      name: `test ${index}`,
-      state,
-      messages: [],
-      ms: 1,
-    })),
-  };
-}
-
-test(
-  "a fix runs its changed test files on its parent with every verification file it adds, changes or deletes applied, and none of its sources",
-  { tags: ["rule:commit-fix-fails-first"] },
-  () => {
-    expect(
-      trialOf(
-        fix(
-          [
-            "apps/playground/tests/support/tabs.ts",
-            "apps/playground/tests/tabs-protocol.test.ts",
-            "formal/tabs/drive-click.chart.ts",
-            "AGENTS.md",
-          ],
-          ["apps/playground/tests/support/key-scroll.ts", "formal/tabs/drive-click.model.ts"],
-        ),
-      ),
-    ).toEqual({
-      kind: "run",
-      written: [
-        "apps/playground/tests/support/tabs.ts",
-        "apps/playground/tests/tabs-protocol.test.ts",
-      ],
-      deleted: ["apps/playground/tests/support/key-scroll.ts"],
-      tests: ["apps/playground/tests/tabs-protocol.test.ts"],
-      sources: "code",
-    });
-  },
-);
-
-test(
-  "a fix that changes only verification files is skipped, because its parent has the same sources",
-  { tags: ["rule:commit-fix-fails-first"] },
-  () => {
-    expect(
-      trialOf(
-        fix(
-          ["tests/support/git.ts", "tests/pull-request-checks.test.ts"],
-          ["tests/support/old.ts"],
-        ),
-      ),
-    ).toMatchObject({ kind: "skip", reason: expect.stringContaining("only verification files") });
-  },
-);
-
-test(
-  "a fix with no test file that Vitest runs alone is skipped: a skill's checks.ts, or the story spec that runs after the stories projects",
-  { tags: ["rule:commit-fix-fails-first"] },
-  () => {
-    for (const kept of [
-      [".agents/skills/verify-color-scheme/checks.ts", "scripts/run-skill-checks.ts"],
-      ["apps/storybook/tests/story-spec.test.ts", "scripts/story-controls.ts"],
-    ]) {
-      expect(trialOf(fix(kept))).toMatchObject({
-        kind: "skip",
-        reason: expect.stringContaining("no test file that Vitest runs alone"),
-      });
-    }
-  },
-);
-
-test(
-  "a fix's tests hold it when one fails on its parent, and are a problem when all pass, none runs or they time out",
-  { tags: ["rule:commit-fix-fails-first"] },
-  () => {
-    const trial = trialOf(fix(["scripts/run-skill-checks.ts", "tests/skill-checks.test.ts"]));
-    if (trial.kind !== "run") throw new Error("expected a run");
-
-    expect(findingOf("5b10897", trial, observed("passed", "failed"))).toEqual({
-      ok: true,
-      line: "5b10897: its tests (tests/skill-checks.test.ts) fail on its parent.",
-    });
-    expect(findingOf("5b10897", trial, observed("passed", "skipped"))).toEqual({
-      ok: false,
-      line: "5b10897 is a fix whose tests (tests/skill-checks.test.ts) pass on its parent with only the commit's verification files applied: all 1 passed. Add a test that fails without the fix's change to its sources.",
-    });
-    for (const run of [
-      observed("skipped"),
-      { ...observed(), exit: null, timedOut: true },
-      observed(),
-    ]) {
-      expect(findingOf("5b10897", trial, run).ok).toBe(false);
-    }
-  },
-);
-
-test(
-  "a fix whose tests pass on its parent holds when outside verification files it changes only Markdown, and a Markdown fix a test reads still runs",
-  { tags: ["rule:commit-fix-fails-first"] },
-  () => {
-    const trial = trialOf(
-      fix([
-        ".agents/skills/verify-served-page/SKILL.md",
-        "AGENTS.md",
-        "apps/playground/tests/support/opening.ts",
-        "apps/playground/tests/tabs-protocol.test.ts",
-      ]),
-    );
-
-    if (trial.kind !== "run") throw new Error("expected a run");
-
-    expect(trial.sources).toBe("Markdown");
-    expect(findingOf("f7dac3c", trial, observed("passed")).ok).toBe(true);
-  },
-);
 
 test(
   "the pull request workflow runs the fails-first check over the commits the pull request adds, in a step that only calls the script",
@@ -217,6 +89,7 @@ type CheckRun = {
   readonly held: readonly string[];
   readonly skipped: readonly string[];
   readonly flagged: readonly string[];
+  readonly stdout: string;
   readonly stderr: string;
 };
 
@@ -280,6 +153,7 @@ async function inScratchRepository(
         held: subjectsIn(run.stdout, (line) => !line.includes(": skipped, because")),
         skipped: subjectsIn(run.stdout, (line) => line.includes(": skipped, because")),
         flagged: subjectsIn(run.stderr, () => true),
+        stdout: run.stdout,
         stderr: run.stderr,
       };
     };
@@ -357,5 +231,82 @@ test(
         flagged: [],
       });
     });
+  },
+);
+
+test(
+  "a test file that cannot load on the parent, and a test that fails at the commit too, never hold a fix",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    await inScratchRepository(brokenSources, ({ base, commit, check }) => {
+      commit("fix: c", {
+        "src/c.ts": "fixed\n",
+        "tests/c.test.ts": testOf({ "c is fixed": "src/c.ts has fixed" }, ["src/c.ts"]),
+      });
+      const head = commit("fix: b", {
+        "src/b.ts": "new\n",
+        "tests/b.test.ts": testOf({ "b is newest": "src/b.ts has newest" }),
+      });
+
+      expect(check(base, head)).toMatchObject({
+        status: 1,
+        held: [],
+        flagged: ["fix: c", "fix: b"],
+      });
+    });
+  },
+);
+
+test(
+  "a fix is skipped, each with its own reason, when outside verification files it changes only Markdown, or its only test file is a skill's checks.ts or the story spec",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    await inScratchRepository(brokenSources, ({ base, commit, check }) => {
+      commit("fix(docs): say a is fixed", {
+        "docs/a.md": "a is fixed\n",
+        "tests/a.test.ts": testOf({ "a is broken": "src/a.ts has broken" }),
+      });
+      commit("fix(skills): prove a", {
+        "src/a.ts": "fixed\n",
+        ".agents/skills/verify-a/checks.ts": "a\n",
+      });
+      const head = commit("fix(stories): prove b", {
+        "src/b.ts": "new\n",
+        "apps/storybook/tests/story-spec.test.ts": testOf({ "b is new": "src/b.ts has new" }),
+      });
+      const run = check(base, head);
+
+      expect(run).toMatchObject({
+        status: 0,
+        held: [],
+        flagged: [],
+        skipped: ["fix(docs): say a is fixed", "fix(skills): prove a", "fix(stories): prove b"],
+      });
+      expect(run.stdout).toContain("changes only Markdown");
+      expect(run.stdout).toContain("no test file that Vitest runs alone");
+    });
+  },
+);
+
+test(
+  "a run that timed out at the commit or on the parent never holds a fix",
+  { tags: ["rule:commit-fix-fails-first"] },
+  () => {
+    const plan: RunPlan = { kind: "run", tests: ["tests/a.test.ts"], verification: [] };
+    const passed: Observed = {
+      exit: 0,
+      output: "",
+      tests: [{ file: "tests/a.test.ts", name: "a", state: "passed", messages: [], ms: 1 }],
+    };
+    const failed: Observed = {
+      exit: 1,
+      output: "",
+      tests: [{ ...passed.tests[0], state: "failed" }],
+    };
+    const timedOut: Observed = { exit: null, timedOut: true, output: "", tests: [] };
+
+    expect(findingOf("a", plan, { atCommit: passed, onParent: failed }).ok).toBe(true);
+    expect(findingOf("a", plan, { atCommit: timedOut, onParent: failed }).ok).toBe(false);
+    expect(findingOf("a", plan, { atCommit: passed, onParent: timedOut }).ok).toBe(false);
   },
 );

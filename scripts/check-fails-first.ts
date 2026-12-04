@@ -1,43 +1,51 @@
 import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { findingOf, trialOf, type FixCommit, type RunTrial } from "#/scripts/fails-first.ts";
-import { isFix } from "#/scripts/fixes-carry-tests.ts";
+import { findingOf, planOf, type RunPlan, type Trial } from "#/scripts/fails-first.ts";
+import { isFix, type Commit } from "#/scripts/fixes-carry-tests.ts";
 import { commitsBetween, git } from "#/scripts/git.ts";
 import type { Observed } from "#/scripts/skill-checks.ts";
-import { cleanEnvironment, defaultExecute, installIfNeeded } from "#/scripts/worktree-run.ts";
+import {
+  cleanEnvironment,
+  defaultExecute,
+  installIfNeeded,
+  removeWorktree,
+  resetWorktree,
+} from "#/scripts/worktree-run.ts";
 
 const usage = "usage: check-fails-first.ts <base commit> <head commit>";
 
-function fixCommitsBetween(base: string, head: string): FixCommit[] {
+function fixCommitsBetween(base: string, head: string): Commit[] {
   return commitsBetween(base, head)
     .filter(({ subject, parents }) => parents.length < 2 && isFix(subject))
-    .reverse()
-    .map(({ sha, subject, files }) => {
-      const present = new Set(
-        git(["ls-tree", "-r", "-z", "--name-only", sha, "--", ...files]).split("\0"),
-      );
-      return {
-        sha,
-        subject,
-        kept: files.filter((file) => present.has(file)),
-        deleted: files.filter((file) => !present.has(file)),
-      };
-    });
+    .reverse();
 }
 
-async function runOnParent(sha: string, trial: RunTrial): Promise<Observed> {
-  const tree = realpathSync(mkdtempSync(join(tmpdir(), "solix-fails-first-")));
-  git(["worktree", "add", "--quiet", "--detach", tree, `${sha}^`]);
-  try {
-    if (trial.written.length > 0) git(["-C", tree, "checkout", sha, "--", ...trial.written]);
-    if (trial.deleted.length > 0) git(["-C", tree, "rm", "--quiet", "--", ...trial.deleted]);
-    installIfNeeded(tree);
-    return await defaultExecute({ tool: "vitest", files: trial.tests }, tree, cleanEnvironment());
-  } finally {
-    git(["worktree", "remove", "--force", tree]);
-    rmSync(tree, { recursive: true, force: true });
-  }
+async function runIn(tree: string, { tests }: RunPlan): Promise<Observed> {
+  installIfNeeded(tree);
+  return defaultExecute({ tool: "vitest", files: tests }, tree, cleanEnvironment());
+}
+
+function checkOut(tree: string, ref: string): void {
+  resetWorktree(tree);
+  git(["-C", tree, "checkout", "--quiet", "--detach", ref]);
+}
+
+async function trialOf(tree: string, sha: string, plan: RunPlan): Promise<Trial> {
+  checkOut(tree, sha);
+  const atCommit = await runIn(tree, plan);
+  checkOut(tree, `${sha}^`);
+  git([
+    "-C",
+    tree,
+    "restore",
+    `--source=${sha}`,
+    "--staged",
+    "--worktree",
+    "--",
+    ...plan.verification,
+  ]);
+  return { atCommit, onParent: await runIn(tree, plan) };
 }
 
 const [base, head, ...extra] = process.argv.slice(2);
@@ -45,20 +53,27 @@ if (base === undefined || head === undefined || extra.length > 0) {
   console.error(usage);
   process.exit(2);
 }
+const tree = realpathSync(mkdtempSync(join(tmpdir(), "solix-fails-first-")));
 let problems = 0;
-for (const commit of fixCommitsBetween(base, head)) {
-  const named = `${commit.sha.slice(0, 7)} "${commit.subject}"`;
-  const trial = trialOf(commit);
-  if (trial.kind === "skip") {
-    console.log(`${named}: skipped, because ${trial.reason}.`);
-    continue;
+try {
+  git(["worktree", "add", "--quiet", "--detach", tree, head]);
+  for (const commit of fixCommitsBetween(base, head)) {
+    const named = `${commit.sha.slice(0, 7)} "${commit.subject}"`;
+    const plan = planOf(commit);
+    if (plan.kind === "skip") {
+      console.log(`${named}: skipped, because ${plan.reason}.`);
+      continue;
+    }
+    const { ok, line } = findingOf(named, plan, await trialOf(tree, commit.sha, plan));
+    if (ok) {
+      console.log(line);
+    } else {
+      problems += 1;
+      console.error(line);
+    }
   }
-  const { ok, line } = findingOf(named, trial, await runOnParent(commit.sha, trial));
-  if (ok) {
-    console.log(line);
-  } else {
-    problems += 1;
-    console.error(line);
-  }
+} finally {
+  removeWorktree(process.cwd(), tree);
+  rmSync(tree, { recursive: true, force: true });
 }
 process.exit(problems === 0 ? 0 : 1);

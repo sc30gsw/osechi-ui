@@ -1,40 +1,40 @@
 import { matchesGlob } from "node:path";
-import { isVerificationFile } from "#/scripts/fixes-carry-tests.ts";
-import type { Observed } from "#/scripts/skill-checks.ts";
+import { isVerificationFile, type Commit } from "#/scripts/fixes-carry-tests.ts";
+import type { Observed, ObservedTest } from "#/scripts/skill-checks.ts";
 
-export type FixCommit = {
-  readonly sha: string;
-  readonly subject: string;
-  readonly kept: readonly string[];
-  readonly deleted: readonly string[];
-};
-
-type Trial =
+type Plan =
+  | { readonly kind: "skip"; readonly reason: string }
   | {
       readonly kind: "run";
-      readonly written: readonly string[];
-      readonly deleted: readonly string[];
       readonly tests: readonly string[];
-      readonly sources: "code" | "Markdown";
-    }
-  | { readonly kind: "skip"; readonly reason: string };
+      readonly verification: readonly string[];
+    };
 
-export type RunTrial = Extract<Trial, { kind: "run" }>;
+export type RunPlan = Extract<Plan, { kind: "run" }>;
+
+export type Trial = { readonly atCommit: Observed; readonly onParent: Observed };
 
 type Finding = { readonly ok: boolean; readonly line: string };
 
 const testFile = "**/*.test.{ts,tsx,mjs}";
 const testsThatNeedTheirWholeRun = ["apps/storybook/tests/story-spec.test.ts"];
 
-export function trialOf({ kept, deleted }: FixCommit): Trial {
-  const sources = [...kept, ...deleted].filter((path) => !isVerificationFile(path));
+export function planOf({ files }: Commit): Plan {
+  const sources = files.filter((path) => !isVerificationFile(path));
   if (sources.length === 0) {
     return {
       kind: "skip",
       reason: "it changes only verification files, so its parent has the same sources",
     };
   }
-  const tests = kept.filter(
+  if (sources.every((path) => path.endsWith(".md"))) {
+    return {
+      kind: "skip",
+      reason: "outside verification files it changes only Markdown, which no test need read",
+    };
+  }
+  const verification = files.filter(isVerificationFile);
+  const tests = verification.filter(
     (path) => matchesGlob(path, testFile) && !testsThatNeedTheirWholeRun.includes(path),
   );
   if (tests.length === 0) {
@@ -43,31 +43,40 @@ export function trialOf({ kept, deleted }: FixCommit): Trial {
       reason: `it adds or changes no test file that Vitest runs alone (${testsThatNeedTheirWholeRun.join(", ")} runs only after the stories projects)`,
     };
   }
-  return {
-    kind: "run",
-    written: kept.filter(isVerificationFile),
-    deleted: deleted.filter(isVerificationFile),
-    tests,
-    sources: sources.every((path) => path.endsWith(".md")) ? "Markdown" : "code",
-  };
+  return { kind: "run", tests, verification };
 }
 
-export function findingOf(named: string, trial: RunTrial, { timedOut, tests }: Observed): Finding {
-  const files = `tests (${trial.tests.join(", ")})`;
-  if (timedOut) return { ok: false, line: `${named}: its ${files} timed out on its parent.` };
-  if (tests.some(({ state }) => state === "failed")) {
-    return { ok: true, line: `${named}: its ${files} fail on its parent.` };
+export function findingOf(named: string, { tests }: RunPlan, trial: Trial): Finding {
+  const files = `tests (${tests.join(", ")})`;
+  const ran = (observed: Observed) => observed.tests.filter(({ file }) => tests.includes(file));
+  const sameTest = (one: ObservedTest, other: ObservedTest) =>
+    one.file === other.file && one.name === other.name;
+  for (const [where, observed] of [
+    ["at the commit", trial.atCommit],
+    ["on its parent", trial.onParent],
+  ] as const) {
+    if (observed.timedOut || observed.exit === null) {
+      return { ok: false, line: `${named}: its ${files} timed out ${where}.` };
+    }
   }
-  const passed = tests.filter(({ state }) => state === "passed").length;
-  if (passed === 0) return { ok: false, line: `${named}: its ${files} ran no test on its parent.` };
-  if (trial.sources === "Markdown") {
+  const passing = ran(trial.atCommit).filter(({ state }) => state === "passed");
+  if (passing.length === 0) {
+    return { ok: false, line: `${named}: none of its ${files} passes at the commit.` };
+  }
+  const proof = ran(trial.onParent).find(
+    (test) =>
+      test.state === "failed" &&
+      test.collectionError !== true &&
+      passing.some((passed) => sameTest(passed, test)),
+  );
+  if (proof !== undefined) {
     return {
       ok: true,
-      line: `${named}: its ${files} pass on its parent, and outside verification files it changes only Markdown.`,
+      line: `${named}: ${proof.file} > ${proof.name} passes at the commit and fails on its parent.`,
     };
   }
   return {
     ok: false,
-    line: `${named} is a fix whose ${files} pass on its parent with only the commit's verification files applied: all ${passed} passed. Add a test that fails without the fix's change to its sources.`,
+    line: `${named} is a fix with no test that passes at the commit and fails on its parent with only the commit's verification files applied: none of the ${passing.length} of its ${files} that pass at the commit fails there, and a file that cannot load there never counts. Add a test that fails without the fix's change to its sources.`,
   };
 }

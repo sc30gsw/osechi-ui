@@ -8,6 +8,7 @@ const kernelFiles = [
 ];
 const protocolFiles = ["apps/playground/tests/tabs.test.ts"];
 const protocolE2eFiles = ["apps/playground/tests/tabs-protocol.e2e.ts"];
+const generatedKeyAndPlace = "for a generated list, key and place on the page";
 const replayFiles = ["apps/playground/tests/tabs.model.test.ts"];
 const sdkRovingFocus = "packages/core/node_modules/@ui-sdk/core/dist/foundation/focus/roving-focus.js";
 
@@ -45,7 +46,7 @@ export default skillChecks({
       why: "The drive must hold back the browser scroll of a key the list leaves alone so later clicks reach their tab.",
       edits: [{ file: "apps/playground/tests/support/tabs.ts", replace: "    if (!prevented && scrollKeys.includes(event.key)) event.preventDefault();\n", with: "" }],
       steps: [
-        { run: { tool: "e2e", files: protocolE2eFiles, seed: -742600836, timeoutMs: 600_000 }, expect: { fail: [{ file: "apps/playground/tests/tabs-protocol.e2e.ts" }] } },
+        { run: { tool: "e2e", files: protocolE2eFiles, grep: generatedKeyAndPlace, seed: -742600836, timeoutMs: 600_000 }, expect: { fail: [{ file: "apps/playground/tests/tabs-protocol.e2e.ts" }] } },
       ],
     },
     {
@@ -65,7 +66,7 @@ export default skillChecks({
         },
       ],
       steps: [
-        { run: { tool: "e2e", files: protocolE2eFiles, seed: -742600836, timeoutMs: 600_000 }, expect: { fail: [{ file: "apps/playground/tests/tabs-protocol.e2e.ts" }] } },
+        { run: { tool: "e2e", files: protocolE2eFiles, grep: generatedKeyAndPlace, seed: -742600836, timeoutMs: 600_000 }, expect: { fail: [{ file: "apps/playground/tests/tabs-protocol.e2e.ts" }] } },
       ],
     },
     {
@@ -73,7 +74,7 @@ export default skillChecks({
       why: "A key across the list belongs to the browser and must not be prevented.",
       edits: [{ file: "packages/core/src/step-over-disabled.ts", replace: "    if (!step.handled) return;\n    event.preventDefault();", with: "    event.preventDefault();\n    if (!step.handled) return;" }],
       steps: [
-        { run: { tool: "e2e", files: protocolE2eFiles, seed: -742600836, timeoutMs: 600_000 }, expect: { fail: [{ file: "apps/playground/tests/tabs-protocol.e2e.ts" }] } },
+        { run: { tool: "e2e", files: protocolE2eFiles, grep: generatedKeyAndPlace, seed: -742600836, timeoutMs: 600_000 }, expect: { fail: [{ file: "apps/playground/tests/tabs-protocol.e2e.ts" }] } },
       ],
     },
     {
@@ -81,7 +82,7 @@ export default skillChecks({
       why: "The SDK must prevent exactly the keys that move along the list so the drive and replay can check the contract.",
       edits: [{ file: sdkRovingFocus, replace: "      event.preventDefault();\n      const next = list.find((item) => item.key === to);", with: "      const next = list.find((item) => item.key === to);" }],
       steps: [
-        { run: { tool: "e2e", files: protocolE2eFiles, seed: -742600836, timeoutMs: 600_000 }, expect: { fail: [{ file: "apps/playground/tests/tabs-protocol.e2e.ts" }] } },
+        { run: { tool: "e2e", files: protocolE2eFiles, grep: generatedKeyAndPlace, seed: -742600836, timeoutMs: 600_000 }, expect: { fail: [{ file: "apps/playground/tests/tabs-protocol.e2e.ts" }] } },
       ],
     },
     {

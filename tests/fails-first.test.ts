@@ -289,6 +289,39 @@ test(
 );
 
 test(
+  "a run that errors before any test runs, at the commit or on the parent, flags the fix with the end of its output",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    await inScratchRepository(
+      { ...brokenSources, "build.fails": "yes\n" },
+      ({ base, commit, check }) => {
+        commit("fix: the build", {
+          "build.fails": null,
+          "tests/a.test.ts": testOf({ "a is broken": "src/a.ts has broken" }),
+        });
+        const head = commit("fix: break the build again", {
+          "build.fails": "yes\n",
+          "tests/b.test.ts": testOf({ "b is old": "src/b.ts has old" }),
+        });
+        const run = check(base, head);
+
+        expect(run).toMatchObject({
+          status: 1,
+          flagged: ["fix: the build", "fix: break the build again"],
+        });
+        expect(run.stderr).toContain(
+          '"fix: the build": the run of its tests (tests/a.test.ts) errored before any test ran on its parent',
+        );
+        expect(run.stderr).toContain(
+          '"fix: break the build again": the run of its tests (tests/b.test.ts) errored before any test ran at the commit',
+        );
+        expect(run.stderr).toContain("  Error: the packages did not build");
+      },
+    );
+  },
+);
+
+test(
   "a run that timed out at the commit or on the parent never holds a fix",
   { tags: ["rule:commit-fix-fails-first"] },
   () => {

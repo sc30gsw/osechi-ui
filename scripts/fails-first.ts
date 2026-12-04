@@ -18,6 +18,7 @@ type Finding = { readonly ok: boolean; readonly line: string };
 
 const testFile = "**/*.test.{ts,tsx,mjs}";
 const testsThatNeedTheirWholeRun = ["apps/storybook/tests/story-spec.test.ts"];
+const outputLinesShown = 20;
 
 export function planOf({ files }: Commit): Plan {
   const sources = files.filter((path) => !isVerificationFile(path));
@@ -46,6 +47,15 @@ export function planOf({ files }: Commit): Plan {
   return { kind: "run", tests, verification };
 }
 
+function tailOf(output: string): string {
+  return output
+    .split("\n")
+    .filter((line) => line.trim().length > 0)
+    .slice(-outputLinesShown)
+    .map((line) => `  ${line}`)
+    .join("\n");
+}
+
 export function findingOf(named: string, { tests }: RunPlan, trial: Trial): Finding {
   const files = `tests (${tests.join(", ")})`;
   const ran = (observed: Observed) => observed.tests.filter(({ file }) => tests.includes(file));
@@ -57,6 +67,12 @@ export function findingOf(named: string, { tests }: RunPlan, trial: Trial): Find
   ] as const) {
     if (observed.timedOut || observed.exit === null) {
       return { ok: false, line: `${named}: its ${files} timed out ${where}.` };
+    }
+    if (ran(observed).length === 0) {
+      return {
+        ok: false,
+        line: `${named}: the run of its ${files} errored before any test ran ${where}, so nothing shows the tests fail without the fix. The end of its output:\n${tailOf(observed.output)}`,
+      };
     }
   }
   const passing = ran(trial.atCommit).filter(({ state }) => state === "passed");

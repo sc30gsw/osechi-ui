@@ -1,5 +1,5 @@
 import type { Page } from "playwright";
-import { afterEach, describe, test } from "@e2e-dev/web";
+import { afterEach, describe } from "@e2e-dev/web";
 import { type App, expect } from "e2e";
 import { type Key, keys, type RovingList, tabStopOf } from "../../../formal/tabs/roving-list.ts";
 import {
@@ -24,6 +24,7 @@ import {
 } from "../../../scripts/formal/tla-value.ts";
 import { consoleProblemsSinceLastAsked, opened } from "#/tests/support/opening.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
+import { manuallyOpenedTest as test } from "#/tests/support/e2e-playground.ts";
 import {
   clickTab,
   keyDefaultDisagreement,

@@ -823,6 +823,17 @@ test.for(["22.23.5", "26.13.0", "27.0.0"])(
   },
 );
 
+test(
+  "under a nightly build of a Node release that engines.node accepts, vite.config.ts loads",
+  { tags: ["rule:vite-config-refuses-older-node"] },
+  () => {
+    const loaded = loadViteConfigUnder(`${nodeMajor}.99.0-nightly20261201a1b2c3d4e5`);
+
+    expect(loaded.stderr).not.toContain("is running, and engines.node");
+    expect(loaded.status).toBe(0);
+  },
+);
+
 function workspacePackagesReaching(dependents: readonly Dependent[]): string[] {
   return dependents.flatMap((dependent) =>
     dependent.depField === undefined

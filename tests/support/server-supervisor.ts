@@ -16,7 +16,10 @@ if (process.platform === "win32") {
 const given = process.argv.slice(2);
 const untilSignal = given[0] === "--until-signal";
 const [program, ...args] = untilSignal ? given.slice(2) : given;
-const server = spawn(program, args, { stdio: ["ignore", "pipe", "pipe"], detached: true });
+const server = spawn(program, args, {
+  stdio: ["ignore", untilSignal ? "inherit" : "pipe", untilSignal ? "inherit" : "pipe"],
+  detached: true,
+});
 const logBase = process.env.SOLIX_SERVER_LOG_BASE;
 
 const combinedLog = logBase === undefined ? undefined : `${logBase}.lines.log`;
@@ -42,6 +45,7 @@ function flushLines(stream: "stdout" | "stderr"): void {
 
 for (const stream of ["stdout", "stderr"] as const) {
   const output = server[stream];
+  if (output === null) continue;
   const log = logBase === undefined ? undefined : `${logBase}.${stream}.log`;
   if (log !== undefined) {
     mkdirSync(dirname(log), { recursive: true });

@@ -19,6 +19,7 @@ const serversDirectory = join(repositoryRoot, ".app-servers");
 const outlivesNoTest = 60_000;
 const listens = [
   `setTimeout(() => process.exit(), ${outlivesNoTest});`,
+  'if (process.env.TICKS) setInterval(() => console.log("tick"), 100);',
   'require("node:http").createServer((_, response) => { response.statusCode = Number(process.env.ANSWERS ?? 200); response.end("ok"); }).listen(0, "127.0.0.1", function () {',
   "  const url = `http://127.0.0.1:${this.address().port}/`;",
   "  console.log(`Listening on ${url}`);",
@@ -289,7 +290,9 @@ test(
     const name = `orphan-${process.pid}`;
     let serverGroup = 0;
     try {
-      const started = launch(["start", name, process.execPath, "-e", servesFromAChild]);
+      const started = launch(["start", name, process.execPath, "-e", servesFromAChild], {
+        TICKS: "1",
+      });
       const url = announcedUrl.exec(started.stdout)?.[0] ?? "";
       const supervisor = Number(readFileSync(pidfileOf(name), "utf8"));
       serverGroup = Number(

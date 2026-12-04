@@ -20,8 +20,30 @@ const scriptsOff =
 const rows: readonly MigrationRow[] = [
   {
     source: "apps/playground/tests/behaviour-seam.test.ts",
-    status: "todo",
-    note: scriptsOff,
+    tests: [
+      "the library's stylesheet alone, with no behaviour component mounted, leaves a hidden element of another library, whose class holds the stable class prefix only inside a word, to the display its style gives, and keeps hidden a part with a class that starts with the stable class prefix, first or after another class, when its style gives it a display",
+      "a hidden element that a style prop gives a display stays hidden, and one hidden until found is left to the browser",
+      "before a script runs the page adds no style but the library's own, which it marks, and after it the page holds no rule, style, class or inert element but what the library, the SDK in its own layer, among them the hidden rule as the build reads it from the SDK, and the app give, and the linked stylesheet orders the SDK's layer before the library's",
+      "after clicks and keys on the tabs, the page still holds no rule, style, class or inert element but what the library, the SDK in its own layer and the app give",
+      "a handler the app gives a tab after the first render, of an event neither the component nor the SDK handles, reaches the tab",
+      "every tab stays the element it was, and an element passed as a section is created once, across a click on another tab, an arrow key, and a handler given to the list after the first render",
+      "tabs rendered in a shadow root keep focus and their arrow keys across a selection that steps over a disabled tab",
+      "typing tab values while the generated list wraps over several rows moves neither the page nor the field",
+      "for generated tab values under a root id, every tab's aria-controls names exactly one element, its panel, and every panel's aria-labelledby names exactly one element, its tab",
+    ],
+    status: "ported",
+    e2e: "apps/playground/tests/behaviour-seam.e2e.ts",
+    e2eTestsPerTarget: 9,
+    note: "The scripts-on behaviour seam cases port. Defect check: the hidden rule removed, both suites fail",
+  },
+  {
+    source: "apps/playground/tests/behaviour-seam.test.ts",
+    tests: [
+      "a hidden element that a style prop gives a display with scripts off stays hidden, and one hidden until found is left to the browser",
+      "before a script runs with scripts off, the page adds no style but the library's own, which it marks, and after it the page holds no rule, style, class or inert element but what the library, the SDK in its own layer, among them the hidden rule as the build reads it from the SDK, and the app give, and the linked stylesheet orders the SDK's layer before the library's",
+    ],
+    status: "stays",
+    note: "`web()` has no `javaScriptEnabled`",
   },
   {
     source: "apps/playground/tests/box.test.ts",
@@ -239,11 +261,6 @@ const rows: readonly MigrationRow[] = [
     note: "`web()` has no `javaScriptEnabled`",
   },
   {
-    source: "apps/playground/tests/modal-protocol.test.ts",
-    status: "todo",
-    note: "Generated sequences with fast-check, which have no e2e counterpart yet",
-  },
-  {
     source: "apps/playground/tests/modal.test.ts",
     tests: [
       "starts closed and opens as a modal over the page when the app asks",
@@ -261,7 +278,34 @@ const rows: readonly MigrationRow[] = [
     status: "stays",
     note: "`web()` has no `javaScriptEnabled`",
   },
-  { source: "apps/playground/tests/primitives-hydration.test.ts", status: "todo", note: "" },
+  {
+    source: "apps/playground/tests/primitives-hydration.test.ts",
+    tests: [
+      "after each primitive, the client claims the probe the server sent, with the server's id",
+      "each value its server case reads gives, while the page hydrates, what the server's markup shows",
+      "each BrowserValue then reads the browser's value",
+      "the primitives attached after hydration: a press inside the click-outside region does nothing and one outside counts, and a click on the listening region counts",
+      "while the page hydrates, a browser command called in a component's body or from the first run of an effect created before its primitive does nothing, and called from the first run of an effect created after it acts",
+      "a page that hydrates scrolled past fixedAt calls no headroom callback, and one that hydrates at the top calls onPin and onFix",
+      "a page opened until stylesheetsLoaded has every stylesheet loaded, so a test that reads its layout reads it styled, however late the stylesheet arrives",
+      "opening until stylesheetsLoaded fails at once, saying so, on a page that links no stylesheet",
+      "opening until stylesheetsLoaded fails at once, naming it, when a stylesheet answers with an error",
+      "opening until stylesheetsLoaded fails at once, naming it, when a stylesheet from another origin loads but cannot be read",
+      "opening until stylesheetsLoaded fails at its timeout with what the page said, when a stylesheet never arrives",
+    ],
+    status: "ported",
+    e2e: "apps/playground/tests/primitives-hydration.e2e.ts",
+    e2eTestsPerTarget: 11,
+    note: "The browser-driven hydration and stylesheet cases port. Defect check: the server hydration probe attribute removed, both suites fail",
+  },
+  {
+    source: "apps/playground/tests/primitives-hydration.test.ts",
+    tests: [
+      "the server renders the regions and lines the page shows, and probes the client has not claimed yet",
+    ],
+    status: "stays",
+    note: "notPlaywright",
+  },
   {
     source: "apps/playground/tests/style-nonce.test.ts",
     tests: [
@@ -289,21 +333,41 @@ const rows: readonly MigrationRow[] = [
     note: notPlaywright,
   },
   {
-    source: "apps/playground/tests/tabs-protocol.test.ts",
-    status: "todo",
-    note: "Generated sequences with fast-check, which have no e2e counterpart yet",
+    source: "apps/playground/tests/tabs.test.ts",
+    tests: [
+      "a click selects a tab, shows its panel alone and points the tab at it by the ids the root's id starts",
+      "the colour of a tab runs its transition when the selection moves to it",
+      "a disabled tab is disabled, and a click on it selects nothing",
+      "the selected tab takes the primary text colour, and every other enabled tab the text colour",
+      "every tab with a panel names it, and a tab with none names no panel",
+      "a list, its tabs and its panels carry the orientation, and only a vertical list says so to assistive technology",
+      "every horizontal list and its selected tab draw their edge under the tabs, and every vertical list and its selected tab draw it at their inline end",
+      "a list wider than its container wraps, so every tab of every list outside a shadow root lies inside a narrow container, in either direction",
+      "the Tab key enters a tab list at its selected tab and leaves it for the panel, which is focusable",
+      "in a list whose arrows only move focus, the tab an arrow focuses holds the tab stop, Shift+Tab from it leaves the list, and Tab comes back at the selected tab",
+      "Shift+Tab leaves a tab list from the selected tab that a click focused, whether or not it had focus before the click, Tab comes back to that tab and shows the focus ring in the primary colour, and the click shows no focus ring",
+      "a click on the tab that has focus fires no blur, focusout, focus or focusin",
+      "with allowTabDeactivation a click on the selected tab selects none, and with keepMounted false a panel keeps its content only while it shows, unless the panel itself keeps it",
+      "a controlled Tabs shows the value the app holds, tells the app each selection, and a tab whose own click handler prevents the default is never selected",
+      "a controlled Tabs whose app changes nothing keeps showing the app's value, and tells the app each request",
+      "a tab names its panel only while the panel is in the page: with the panels unmounted no tab has aria-controls, and mounted again each tab names its own",
+      "axe-core finds no WCAG 2.2 A or AA violation in the Tabs region, but the colour contrast of a pair contrastExceptions lists",
+      "a tab animates its colour, and does not where the user asks for reduced motion",
+      "with forced colours the selected tab still differs from the others by a border, which forced colours keep",
+    ],
+    status: "ported",
+    e2e: "apps/playground/tests/tabs.e2e.ts",
+    e2eTestsPerTarget: 19,
+    note: "The hydrated, reduced-motion and forced-colours Tabs cases port. Defect check: the SDK hidden rule made visible, both suites fail",
   },
   {
-    source: "apps/playground/tests/targets.test.ts",
+    source: "apps/playground/tests/tabs.test.ts",
+    tests: [
+      "arrive with the default tab selected, its panel shown and every other panel hidden, by the library's own stylesheet, a panel that a style prop, the consumer's style or the consumer's class gives a display included",
+    ],
     status: "stays",
-    note: "It checks the element numbering that styleOf reads through against Playwright's own locators, so it needs Playwright itself",
+    note: scriptsOff,
   },
-  {
-    source: "apps/playground/tests/tabs.model.test.ts",
-    status: "todo",
-    note: "Replays the state graph of the Tabs models step by step, which has no e2e counterpart yet",
-  },
-  { source: "apps/playground/tests/tabs.test.ts", status: "todo", note: scriptsOff },
   {
     source: "apps/playground/tests/ui-sdk-strict.test.ts",
     tests: [
@@ -499,11 +563,12 @@ const gaps = [
   "- e2e saves a screenshot of every failed test under `.e2e/results/<test>/attempt-<n>/screenshots`, and no option turns it off. `.e2e` is ignored by git, and no workflow uploads it.",
   "- When a test fails, e2e's capture of the failed screen adds a stylesheet that the playground's policy refuses, so the trace's App log shows `Refused to apply a stylesheet` at the failing step. It is e2e's, not the app's.",
   "- e2e sends anonymous telemetry unless `E2E_TELEMETRY_DISABLED=1` is set, which the root `e2e` script does: run it as `vp run e2e <command>`.",
-  "- Generated sequences with fast-check (tabs-protocol, modal-protocol) have no e2e counterpart and have not been tried.",
+  "- Generated sequences with fast-check port to e2e. `expect.poll` needs Vitest's defaults, timeout 1000 ms and a 50 ms interval, passed explicitly because e2e defaults differ.",
+  "- Stateful model replays port to e2e serial groups, whose members share one ordered session. The first member opens the app through `app.open` before the live Playwright page exists, then `opened` performs the same hydration-checked navigation.",
   "",
   "## Next",
   "",
-  "apps/playground/tests/behaviour-seam.test.ts.",
+  "None.",
 ];
 
 function cell(text: string): string {

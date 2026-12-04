@@ -1,8 +1,10 @@
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
+import type { Page } from "playwright";
 import { tabNames, tabsSetups } from "#/src/sections/tabs-setups.ts";
+import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { located, test } from "#/tests/support/e2e-playground.ts";
-import type { Target } from "#/tests/support/targets.ts";
+import { styleThroughTheNumber, type Target } from "#/tests/support/targets.ts";
 
 const accountTabs = tabsSetups[0]?.tabs ?? [];
 const sectioned = accountTabs.flatMap(({ name, leftSection, rightSection }) =>
@@ -49,3 +51,85 @@ describe("styleOf reads the element the runner's own locator finds", () => {
     expect(await styleOf({ role: "button", name: "Rendered late" }, "display")).toBe("inline-grid");
   });
 });
+
+const targetRoles = new Set([
+  "button",
+  "checkbox",
+  "dialog",
+  "heading",
+  "link",
+  "region",
+  "tab",
+  "tabpanel",
+  "textbox",
+]);
+const properties = ["display", "color", "border-top-color", "font-weight", "width"];
+const snapshotLine = /^\s*- (\w+) "((?:[^"\\]|\\.)*)"/;
+
+function rolesAndNamesOf(snapshot: string): [string, string][] {
+  const pairs = new Set<string>();
+  for (const line of snapshot.split("\n")) {
+    const [, role, quoted] = snapshotLine.exec(line) ?? [];
+    if (role !== undefined && quoted !== undefined && targetRoles.has(role)) {
+      pairs.add(JSON.stringify([role, JSON.parse(`"${quoted}"`)]));
+    }
+  }
+  return [...pairs].map((pair) => JSON.parse(pair));
+}
+
+async function failureOf(
+  run: () => Promise<unknown>,
+): Promise<{ failed: true; error: unknown } | { failed: false }> {
+  try {
+    await run();
+  } catch (error) {
+    return { failed: true, error };
+  }
+  return { failed: false };
+}
+
+test(
+  "for every role and name in the playground's accessibility tree, the style read through the element number is the style of the element getByRole finds, and the read fails where a locator finds several",
+  { tags: ["rule:e2e-suite-config-ts"], timeout: 180_000 },
+  async ({ hydrated }) => {
+    const page = playwrightPage(hydrated);
+    const pairs = rolesAndNamesOf(await page.locator("body").ariaSnapshot());
+    const counts = { one: 0, several: 0 };
+
+    for (const [role, name] of pairs) {
+      const found = page.getByRole(role as Parameters<Page["getByRole"]>[0], {
+        name,
+        exact: true,
+      });
+      const count = await found.count();
+      if (count === 1) {
+        counts.one += 1;
+        for (const property of properties) {
+          expect(
+            await styleThroughTheNumber(page, found, property),
+            `${role} "${name}" ${property}`,
+          ).toBe(
+            await found.evaluate(
+              (element, wanted) => getComputedStyle(element).getPropertyValue(wanted),
+              property,
+            ),
+          );
+        }
+      } else {
+        counts.several += 1;
+        expect((await failureOf(() => styleThroughTheNumber(page, found, "display"))).failed).toBe(
+          true,
+        );
+      }
+    }
+
+    expect(pairs.length).toBeGreaterThan(50);
+    expect(counts.one).toBeGreaterThan(50);
+    expect(await page.getByRole("tab").count()).toBeGreaterThan(1);
+    const failure = await failureOf(() =>
+      styleThroughTheNumber(page, page.getByRole("tab"), "display"),
+    );
+    expect(failure.failed).toBe(true);
+    expect(failure.failed ? String(failure.error) : "").toContain("strict mode violation");
+  },
+);

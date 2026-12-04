@@ -9,6 +9,7 @@ function e2e(args: readonly string[]): { status: number | null; stdout: string; 
   return spawnSync(join(repositoryRoot, "node_modules/.bin/e2e"), args, {
     cwd: repositoryRoot,
     encoding: "utf8",
+    maxBuffer: 32 * 1024 * 1024,
     env: { ...process.env, E2E_TELEMETRY_DISABLED: "1" },
   });
 }

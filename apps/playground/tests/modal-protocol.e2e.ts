@@ -1,14 +1,20 @@
+import { describe } from "@e2e-dev/web";
+import { type App, expect } from "e2e";
 import fc from "fast-check";
 import type { Locator, Page } from "playwright";
-import { expect, inject, test } from "vite-plus/test";
+import { assertPropertyWithin } from "../../../tests/support/properties.ts";
+import { seedFrom } from "../../../tests/support/property-seed.ts";
+import { playwrightBrowser, playwrightPage } from "#/tests/support/e2e-page.ts";
+import { test } from "#/tests/support/e2e-playground.ts";
 import { opened } from "#/tests/support/opening.ts";
-import { inEveryEngine } from "#/tests/support/playground.ts";
-import { assertProperty } from "../../../tests/support/properties.ts";
-
-const url = inject("playgroundUrl");
 const generatedRuns = 15;
 const longestSequence = 10;
 const generatedSequencesTimeout = 70_000;
+
+function playgroundUrl(app: App): string {
+  if (app.baseUrl === undefined) throw new Error("the playground target has no base URL");
+  return `${app.baseUrl}/`;
+}
 
 type Model = { open: boolean; name: string };
 type Real = { page: Page; dialog: Locator; opener: Locator; readout: Locator };
@@ -169,17 +175,16 @@ const everyActionInEachRun: Step[][] = [
   ],
 ];
 
-inEveryEngine((browser) => {
+describe("the modal protocol", { tags: ["ported"] }, () => {
   test(
     "for fixed sequences that take every action, and for every generated sequence of user actions, the modal agrees with a model of open and closed",
     { timeout: generatedSequencesTimeout },
-    async (context) => {
-      const page = await browser().newPage();
+    async ({ app, hydrated }) => {
+      const page = playwrightPage(hydrated);
 
-      await assertProperty(
-        context,
+      await assertPropertyWithin(
         fc.asyncProperty(fc.commands(steps, { maxCommands: longestSequence }), async (sequence) => {
-          await opened(page, url, "hydrated");
+          await opened(page, playgroundUrl(app), "hydrated");
           const real: Real = {
             page,
             dialog: page.locator("dialog"),
@@ -194,20 +199,24 @@ inEveryEngine((browser) => {
         {
           numRuns: everyActionInEachRun.length + generatedRuns,
           examples: everyActionInEachRun.map((sequence): [Step[]] => [sequence]),
+          seed: seedFrom(process.env.SOLIX_PROPERTY_SEED),
+          startedAt: Date.now(),
+          timeout: generatedSequencesTimeout,
         },
       );
-
-      await page.close();
     },
   );
 
-  test("the fallback alone closes on a press outside, and not on a press inside or a drag that ends outside", async () => {
-    const context = await browser().newContext();
+  test("the fallback alone closes on a press outside, and not on a press inside or a drag that ends outside", async ({
+    app,
+    hydrated,
+  }) => {
+    const context = await playwrightBrowser(hydrated).newContext();
     await context.addInitScript(() => {
       Reflect.deleteProperty(HTMLDialogElement.prototype, "closedBy");
     });
     const page = await context.newPage();
-    await opened(page, url, "hydrated");
+    await opened(page, playgroundUrl(app), "hydrated");
     const dialog = page.locator("dialog");
     await dialog.evaluate((node) => node.removeAttribute("closedby"));
     const opener = page.getByRole("button", { name: "Open modal" });

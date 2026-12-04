@@ -223,7 +223,7 @@ test(
 
       expect(run).toMatchObject({ status: 1, held: [], flagged: ["fix: b"] });
       expect(run.stderr).toContain(
-        '"fix: b": the run of its tests (tests/b.test.ts) exited 1 at the commit, so not every test of them passes with the fix. The end of its output:',
+        '"fix: b": not every one of its tests (tests/b.test.ts) passes at the commit, where tests/b.test.ts > b is new fails. The end of its output:',
       );
     });
   },
@@ -535,7 +535,12 @@ test(
     expect(commitFindingOf("a", plan, passed)).toBeUndefined();
     expect(parentFindingOf("a", plan, passed, failed).kind).toBe("held");
     expect(commitFindingOf("a", plan, timedOut)?.kind).toBe("flagged");
-    expect(commitFindingOf("a", plan, { ...passed, exit: 1 })?.kind).toBe("flagged");
+    expect(
+      commitFindingOf("a", plan, { ...passed, exit: 1, output: "Unhandled Rejection" }),
+    ).toEqual({
+      kind: "flagged",
+      line: "a: the run of its tests (tests/a.test.ts) exited 1 at the commit, though none of them failed. The end of its output:\n  Unhandled Rejection",
+    });
     expect(parentFindingOf("a", plan, passed, timedOut).kind).toBe("flagged");
   },
 );

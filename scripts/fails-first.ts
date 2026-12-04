@@ -94,8 +94,15 @@ export function commitFindingOf(
   const unjudged = unjudgeable(named, plan, "at the commit", atCommit);
   if (unjudged !== undefined) return unjudged;
   if (atCommit.exit !== 0) {
+    const failing = new Set(
+      ranIn(plan, atCommit)
+        .filter(({ state }) => state === "failed")
+        .map(({ file, name }) => `${file} > ${name}`),
+    );
     return flaggedWithOutput(
-      `${named}: the run of its ${testsIn(plan)} exited ${atCommit.exit} at the commit, so not every test of them passes with the fix.`,
+      failing.size > 0
+        ? `${named}: not every one of its ${testsIn(plan)} passes at the commit, where ${[...failing].join(", ")} fails.`
+        : `${named}: the run of its ${testsIn(plan)} exited ${atCommit.exit} at the commit, though none of them failed.`,
       atCommit,
     );
   }

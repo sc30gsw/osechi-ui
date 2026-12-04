@@ -469,13 +469,17 @@ test(
 );
 
 test(
-  "the check removes the worktree a check left when it was stopped, once that check has ended, and keeps a running check's",
+  "the check removes the worktree a check left when it was stopped, once that check has ended, with its record when its folder is gone, and keeps a running check's",
   { tags: ["rule:commit-fix-fails-first"] },
   async () => {
     await inScratchRepository(brokenSources, ({ base, temporary, git, check }) => {
       const ended = join(temporary, "solix-fails-first-999999999-left");
+      const gone = join(temporary, "solix-fails-first-999999998-gone");
       const running = join(temporary, `solix-fails-first-${process.pid}-running`);
-      for (const tree of [ended, running]) git("worktree", "add", "--quiet", "--detach", tree);
+      for (const tree of [ended, gone, running]) {
+        git("worktree", "add", "--quiet", "--detach", tree);
+      }
+      rmSync(gone, { recursive: true });
       const trees = () =>
         git("worktree", "list", "--porcelain")
           .split("\n")

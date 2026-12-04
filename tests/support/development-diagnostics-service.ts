@@ -1,6 +1,6 @@
 import { setTimeout as delay } from "node:timers/promises";
 import { defineService } from "e2e";
-import type { SolidDiagnostic } from "./solid-diagnostics.ts";
+import type { SolidDiagnostic } from "#/tests/support/solid-diagnostics.ts";
 
 type ProbeResult = {
   pageStatus: number;

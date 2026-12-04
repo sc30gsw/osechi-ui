@@ -1,5 +1,4 @@
 import { spawn } from "node:child_process";
-import { rmSync, writeFileSync } from "node:fs";
 
 const gracePeriod = 5_000;
 const groupAlreadyGone = "ESRCH";
@@ -12,8 +11,8 @@ if (process.platform === "win32") {
 }
 
 const given = process.argv.slice(2);
-const pidfile = given[0] === "--pidfile" ? given[1] : undefined;
-const [program, ...args] = pidfile === undefined ? given : given.slice(2);
+const untilSignal = given[0] === "--until-signal";
+const [program, ...args] = untilSignal ? given.slice(1) : given;
 const server = spawn(program, args, { stdio: ["ignore", "inherit", "inherit"], detached: true });
 
 function signalTheServer(signal: NodeJS.Signals): void {
@@ -36,12 +35,9 @@ function stop(): void {
   }, gracePeriod);
 }
 
-if (pidfile === undefined) {
+if (!untilSignal) {
   process.stdin.on("end", stop);
   process.stdin.resume();
-} else {
-  writeFileSync(pidfile, `${process.pid}\n`);
-  process.on("exit", () => rmSync(pidfile, { force: true }));
 }
 for (const signal of ["SIGINT", "SIGHUP", "SIGTERM"] as const) process.on(signal, stop);
 server.on("exit", (code) => {

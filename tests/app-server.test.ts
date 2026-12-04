@@ -1,5 +1,6 @@
 import { spawn, spawnSync, type SpawnSyncReturns } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { expect, test } from "vite-plus/test";
@@ -7,10 +8,16 @@ import { repositoryRoot } from "#/scripts/repository-root.ts";
 
 const launcher = join(repositoryRoot, "scripts/app-server.ts");
 const serversDirectory = join(repositoryRoot, ".app-servers");
-const printsItsAddress = [
-  'require("node:http").createServer((_, response) => response.end("ok"))',
-  '.listen(0, "127.0.0.1", function () { console.log(`Listening on http://127.0.0.1:${this.address().port}/`); });',
+const outlivesNoTest = 60_000;
+const listens = [
+  `setTimeout(() => process.exit(), ${outlivesNoTest});`,
+  'require("node:http").createServer((_, response) => response.end("ok")).listen(0, "127.0.0.1", function () {',
+  "  const url = `http://127.0.0.1:${this.address().port}/`;",
+  "  console.log(`Listening on ${url}`);",
+  '  if (process.argv[1] !== undefined) require("node:fs").appendFileSync(process.argv[1], `${url}\\n`);',
+  "});",
 ].join("\n");
+const servesFromAChild = `require("node:child_process").spawn(process.execPath, ["-e", ${JSON.stringify(listens)}, ...process.argv.slice(1)], { stdio: "inherit" });`;
 const announcedUrl = /http:\/\/127\.0\.0\.1:\d+\//;
 const signalReachesIt = 1_000;
 
@@ -25,15 +32,29 @@ function launch(
   });
 }
 
+function launchedAtOnce(args: string[], times: number): Promise<(number | null)[]> {
+  return Promise.all(
+    Array.from(
+      { length: times },
+      () =>
+        new Promise<number | null>((resolve) => {
+          spawn(process.execPath, [launcher, ...args], {
+            cwd: repositoryRoot,
+            stdio: "ignore",
+          }).once("close", resolve);
+        }),
+    ),
+  );
+}
+
+function pidfileOf(name: string): string {
+  return join(serversDirectory, `${name}.pid`);
+}
+
 function removeFilesOf(name: string): void {
   for (const suffix of [".pid", ".log"]) {
     rmSync(join(serversDirectory, `${name}${suffix}`), { force: true });
   }
-}
-
-function logged(name: string): string {
-  const log = join(serversDirectory, `${name}.log`);
-  return existsSync(log) ? readFileSync(log, "utf8") : "";
 }
 
 async function answers(url: string): Promise<boolean> {
@@ -45,23 +66,27 @@ async function answers(url: string): Promise<boolean> {
 }
 
 test(
-  "a server started through app-server outlives the start, refuses a second start of its name, and stop ends it and removes its pidfile",
+  "start returns once the server answers and prints its address, the supervisor leads a session of its own, a second start of the name is refused, and stop ends the server's whole process group and removes its pidfile",
   { tags: ["rule:app-server-stops-by-pidfile"] },
   async () => {
     const name = `started-${process.pid}`;
     try {
-      expect(launch(["start", name, process.execPath, "-e", printsItsAddress]).status).toBe(0);
-      await expect.poll(() => announcedUrl.test(logged(name))).toBe(true);
-      const url = announcedUrl.exec(logged(name))?.[0] ?? "";
+      const started = launch(["start", name, process.execPath, "-e", servesFromAChild]);
+      expect(started.status).toBe(0);
+      const url = announcedUrl.exec(started.stdout)?.[0] ?? "";
       expect(await answers(url)).toBe(true);
+      const supervisor = readFileSync(pidfileOf(name), "utf8").trim();
+      expect(
+        spawnSync("ps", ["-o", "sid=", "-p", supervisor], { encoding: "utf8" }).stdout.trim(),
+      ).toBe(supervisor);
 
-      const again = launch(["start", name, process.execPath, "-e", printsItsAddress]);
+      const again = launch(["start", name, process.execPath, "-e", servesFromAChild]);
       expect(again.status).toBe(1);
-      expect(again.stderr).toContain(`${name} already runs under pid`);
+      expect(again.stderr).toContain(`${name} already runs under pid ${supervisor}`);
 
       expect(launch(["stop", name]).status).toBe(0);
       expect(await answers(url)).toBe(false);
-      expect(existsSync(join(serversDirectory, `${name}.pid`))).toBe(false);
+      expect(existsSync(pidfileOf(name))).toBe(false);
     } finally {
       launch(["stop", name]);
       removeFilesOf(name);
@@ -76,13 +101,63 @@ test(
     const name = `narrow-${process.pid}`;
     const narrow = { COLUMNS: "40" };
     try {
-      expect(launch(["start", name, process.execPath, "-e", printsItsAddress], narrow).status).toBe(
+      expect(launch(["start", name, process.execPath, "-e", servesFromAChild], narrow).status).toBe(
         0,
       );
       expect(launch(["stop", name], narrow).stdout).toContain(`${name} (pid `);
     } finally {
       launch(["stop", name]);
       removeFilesOf(name);
+    }
+  },
+);
+
+test.each([
+  ["at once", 'console.error("no build to serve"); process.exit(3);'],
+  [
+    "before it answers",
+    'setTimeout(() => { console.error("no build to serve"); process.exit(3); }, 300);',
+  ],
+])(
+  "start fails with what the server printed and leaves no pidfile when the server exits %s",
+  { tags: ["rule:app-server-stops-by-pidfile"] },
+  (_, exits) => {
+    const name = `exits-${process.pid}`;
+    try {
+      const started = launch(["start", name, process.execPath, "-e", exits]);
+
+      expect(started.status).toBe(1);
+      expect(started.stderr).toContain("the server exited before it answered");
+      expect(started.stderr).toContain("no build to serve");
+      expect(existsSync(pidfileOf(name))).toBe(false);
+    } finally {
+      removeFilesOf(name);
+    }
+  },
+);
+
+test(
+  "of two starts of one name at once, one runs its server and the other starts nothing",
+  { tags: ["rule:app-server-stops-by-pidfile"] },
+  async () => {
+    const name = `twice-${process.pid}`;
+    const scratch = mkdtempSync(join(tmpdir(), "app-server-"));
+    const addresses = join(scratch, "addresses");
+    try {
+      const statuses = await launchedAtOnce(
+        ["start", name, process.execPath, "-e", servesFromAChild, addresses],
+        2,
+      );
+      expect(statuses).toEqual(expect.arrayContaining([0, 1]));
+
+      expect(launch(["stop", name]).status).toBe(0);
+      const urls = readFileSync(addresses, "utf8").trim().split("\n");
+      expect(urls).toHaveLength(1);
+      expect(await answers(urls[0])).toBe(false);
+    } finally {
+      launch(["stop", name]);
+      removeFilesOf(name);
+      rmSync(scratch, { recursive: true, force: true });
     }
   },
 );
@@ -98,7 +173,7 @@ test(
     );
     try {
       mkdirSync(serversDirectory, { recursive: true });
-      writeFileSync(join(serversDirectory, `${name}.pid`), `${bystander.pid}\n`);
+      writeFileSync(pidfileOf(name), `${bystander.pid}\n`);
 
       const stopped = launch(["stop", name]);
 

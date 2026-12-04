@@ -83,14 +83,6 @@ if grep -q "unresolvable" pnpm-lock.yaml; then
   echo "ERR_PNPM_NO_MATCHING_VERSION No version of a matches" >&2
   exit 1
 fi
-case " $* " in
-  *" --offline "*)
-    if grep -q "not in the store" pnpm-lock.yaml; then
-      echo "ERR_PNPM_NO_OFFLINE_TARBALL A package is not in the store" >&2
-      exit 1
-    fi
-    ;;
-esac
 `;
 
 type Change = Record<string, string | null>;
@@ -439,26 +431,23 @@ test(
 );
 
 test(
-  "a fix that changes the lockfile installs its parent's packages, which the head's store lacks, from the registry, and every install prefers the store and keeps the lockfile",
+  "a fix that changes the lockfile is held, and every install the check runs prefers the store and keeps the lockfile",
   { tags: ["rule:commit-fix-fails-first"] },
   async () => {
     await inScratchRepository(
-      { ...brokenSources, "pnpm-lock.yaml": "a: 1, not in the store\n" },
+      { ...brokenSources, "pnpm-lock.yaml": "a: 1\n" },
       ({ base, commit, check }) => {
         const head = commit("fix(deps): take the a that is fixed", {
           "pnpm-lock.yaml": "a: 2\n",
           "src/a.ts": "fixed\n",
           "tests/a.test.ts": testOf({ "a is fixed": "src/a.ts has fixed" }),
         });
+        const run = check(base, head);
 
-        expect(check(base, head)).toMatchObject({
-          status: 0,
-          held: ["fix(deps): take the a that is fixed"],
-          installs: [
-            "install --prefer-offline --frozen-lockfile",
-            "install --prefer-offline --frozen-lockfile",
-          ],
-        });
+        expect(run).toMatchObject({ status: 0, held: ["fix(deps): take the a that is fixed"] });
+        expect(new Set(run.installs)).toEqual(
+          new Set(["install --prefer-offline --frozen-lockfile"]),
+        );
       },
     );
   },

@@ -37,7 +37,7 @@ export default skillChecks({
       edits: [{ file: "packages/core/src/roving-step.ts", replace: "  if (disabled[index]) return walkPast(disabled, from, walk, walked + 1);\n", with: "" }],
       steps: [
         { run: { tool: "tla-ts", model: "formal/tabs/step-over.model.ts" }, expect: { fail: [{ file: "formal/tabs/StepOverModel.tla", saying: "Invariant theKeyMovesFocusWhereTheRovingListSays is violated" }] } },
-        { run: { tool: "vitest", files: ["apps/playground/tests/tabs.model.test.ts"] }, expect: { fail: [{ file: "apps/playground/tests/tabs.model.test.ts" }] } },
+        { run: { tool: "vitest", files: ["apps/playground/tests/tabs.model.test.ts"], timeoutMs: 600_000 }, expect: { fail: [{ file: "apps/playground/tests/tabs.model.test.ts" }] } },
       ],
     },
     {

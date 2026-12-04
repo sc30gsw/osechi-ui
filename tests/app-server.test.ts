@@ -19,7 +19,7 @@ const serversDirectory = join(repositoryRoot, ".app-servers");
 const outlivesNoTest = 60_000;
 const listens = [
   `setTimeout(() => process.exit(), ${outlivesNoTest});`,
-  'require("node:http").createServer((_, response) => response.end("ok")).listen(0, "127.0.0.1", function () {',
+  'require("node:http").createServer((_, response) => { response.statusCode = Number(process.env.ANSWERS ?? 200); response.end("ok"); }).listen(0, "127.0.0.1", function () {',
   "  const url = `http://127.0.0.1:${this.address().port}/`;",
   "  console.log(`Listening on ${url}`);",
   '  if (process.argv[1] !== undefined) require("node:fs").appendFileSync(process.argv[1], `${url}\\n`);',
@@ -83,6 +83,7 @@ test(
       expect(started.status).toBe(0);
       const url = announcedUrl.exec(started.stdout)?.[0] ?? "";
       expect(await answers(url)).toBe(true);
+      expect(readFileSync(join(serversDirectory, `${name}.log`), "utf8")).toContain(url);
       const supervisor = readFileSync(pidfileOf(name), "utf8").trim();
       expect(
         spawnSync("ps", ["-o", "sid=", "-p", supervisor], { encoding: "utf8" }).stdout.trim(),
@@ -140,6 +141,32 @@ test.each([
       expect(existsSync(pidfileOf(name))).toBe(false);
     } finally {
       removeFilesOf(name);
+    }
+  },
+);
+
+test(
+  "start fails with the status and stops the server's whole process group when the server answers with an error",
+  { tags: ["rule:app-server-stops-by-pidfile"] },
+  async () => {
+    const name = `errs-${process.pid}`;
+    const scratch = mkdtempSync(join(tmpdir(), "app-server-"));
+    const addresses = join(scratch, "addresses");
+    try {
+      const started = launch(["start", name, process.execPath, "-e", servesFromAChild, addresses], {
+        ANSWERS: "500",
+      });
+
+      expect(started.status).toBe(1);
+      expect(started.stderr).toContain("answered 500");
+      expect(existsSync(pidfileOf(name))).toBe(false);
+      const url = readFileSync(addresses, "utf8").trim();
+      expect(url).toMatch(announcedUrl);
+      await expect(fetch(url)).rejects.toThrow();
+    } finally {
+      launch(["stop", name]);
+      removeFilesOf(name);
+      rmSync(scratch, { recursive: true, force: true });
     }
   },
 );
@@ -251,6 +278,35 @@ test(
       launch(["stop", alpha]);
       removeFilesOf(alpha);
       removeFilesOf(beta);
+    }
+  },
+);
+
+test(
+  "a supervisor killed outright leaves its server answering and stop finding no server",
+  { tags: ["rule:app-server-stops-by-pidfile"] },
+  async () => {
+    const name = `orphan-${process.pid}`;
+    let serverGroup = 0;
+    try {
+      const started = launch(["start", name, process.execPath, "-e", servesFromAChild]);
+      const url = announcedUrl.exec(started.stdout)?.[0] ?? "";
+      const supervisor = Number(readFileSync(pidfileOf(name), "utf8"));
+      serverGroup = Number(
+        spawnSync("ps", ["-A", "-o", "pid=,ppid="], { encoding: "utf8" })
+          .stdout.split("\n")
+          .map((line) => line.trim().split(/\s+/).map(Number))
+          .find(([, parent]) => parent === supervisor)?.[0],
+      );
+
+      process.kill(supervisor, "SIGKILL");
+      await delay(signalReachesIt);
+
+      expect(launch(["stop", name]).stdout).toContain(`No server named ${name} runs.`);
+      expect(await answers(url)).toBe(true);
+    } finally {
+      if (serverGroup > 1) process.kill(-serverGroup, "SIGKILL");
+      removeFilesOf(name);
     }
   },
 );

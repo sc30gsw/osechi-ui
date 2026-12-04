@@ -62,7 +62,7 @@ export default skillChecks({
       name: "the shell prevents a key across the list",
       why: "A key across the list belongs to the browser and must not be prevented.",
       edits: [{ file: "packages/core/src/step-over-disabled.ts", replace: "    if (!step.handled) return;\n    event.preventDefault();", with: "    event.preventDefault();\n    if (!step.handled) return;" }],
-      steps: [{ run: { tool: "vitest", files: replayFiles, seed: -742600836, timeoutMs: 600_000 }, expect: { fail: [{ file: "apps/playground/tests/tabs-protocol.test.ts", test: "for a generated list, key and place on the page" }] } }],
+      steps: [{ run: { tool: "vitest", files: replayFiles, testNamePattern: "for a generated list, key and place on the page", seed: -742600836, timeoutMs: 600_000 }, expect: { fail: [{ file: "apps/playground/tests/tabs-protocol.test.ts", test: "for a generated list, key and place on the page" }] } }],
     },
     {
       name: "the SDK leaves the keys it moves on unprevented",
@@ -74,7 +74,7 @@ export default skillChecks({
       name: "controlled Tabs never notify the app",
       why: "A controlled or held Tabs root must forward every selection request to its consumer.",
       edits: [{ file: "packages/core/src/Tabs.tsx", replace: "    onChange: (selected) => props.onChange?.(selected),", with: "    onChange: () => {}," }],
-      steps: [{ run: { tool: "vitest", files: ["apps/playground/tests/tabs.model.test.ts"] }, expect: { fail: [{ file: "apps/playground/tests/tabs.model.test.ts" }] } }],
+      steps: [{ run: { tool: "vitest", files: ["apps/playground/tests/tabs.model.test.ts"], testNamePattern: "in Held," }, expect: { fail: [{ file: "apps/playground/tests/tabs.model.test.ts" }] } }],
     },
   ],
 });

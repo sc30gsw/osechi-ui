@@ -18,6 +18,7 @@ type VitestRun = {
   readonly tool: "vitest";
   readonly files: readonly string[];
   readonly projects?: readonly string[];
+  readonly testNamePattern?: string;
   readonly seed?: number;
   readonly timeoutMs?: number;
 };
@@ -181,14 +182,22 @@ function validateRun(prefix: string, run: Run, tree: CheckTree): string[] {
     ];
   }
   if (run.files.length === 0) return [`${prefix}: vitest run names no files.`];
-  return run.files.flatMap((file) => {
-    const problems: string[] = [];
-    if (!tree.isTracked(file)) problems.push(`${prefix}: vitest file \`${file}\` is not tracked.`);
-    if (!tree.isVitestTestFile(file)) {
-      problems.push(`${prefix}: \`${file}\` is not a Vitest test file.`);
-    }
-    return problems;
-  });
+  const patternProblems =
+    run.testNamePattern !== undefined && run.testNamePattern.trim().length === 0
+      ? [`${prefix}: vitest test name pattern is empty.`]
+      : [];
+  return [
+    ...patternProblems,
+    ...run.files.flatMap((file) => {
+      const problems: string[] = [];
+      if (!tree.isTracked(file))
+        problems.push(`${prefix}: vitest file \`${file}\` is not tracked.`);
+      if (!tree.isVitestTestFile(file)) {
+        problems.push(`${prefix}: \`${file}\` is not a Vitest test file.`);
+      }
+      return problems;
+    }),
+  ];
 }
 
 function validateFailureEntry(

@@ -91,6 +91,12 @@ export function commitFindingOf(
   }
   const unjudged = unjudgeable(named, plan, "at the commit", atCommit);
   if (unjudged !== undefined) return unjudged;
+  if (atCommit.exit !== 0) {
+    return {
+      kind: "flagged",
+      line: `${named}: the run of its ${testsIn(plan)} exited ${atCommit.exit} at the commit, so not every test of them passes with the fix. The end of its output:\n${tailOf(atCommit.output)}`,
+    };
+  }
   if (!ranIn(plan, atCommit).some(({ state }) => state === "passed")) {
     return {
       kind: "flagged",

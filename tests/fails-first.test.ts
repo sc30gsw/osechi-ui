@@ -42,25 +42,27 @@ const outcomeOf = (claim) => {
 };
 const suites = files
   .filter((file) => existsSync(file) && !file.startsWith("tests/fixtures/"))
-  .map((file) => {
-    const { loads = [], tests } = JSON.parse(readFileSync(file, "utf8"));
+  .flatMap((file) => {
+    const projects = [JSON.parse(readFileSync(file, "utf8"))].flat();
     const name = join(process.cwd(), file);
-    if (loads.some((path) => !existsSync(path))) {
-      return { name, status: "failed", message: "Cannot find module", assertionResults: [] };
-    }
-    return {
-      name,
-      status: "passed",
-      assertionResults: Object.entries(tests).map(([title, claim]) => {
-        const failure = outcomeOf(claim);
-        return {
-          fullName: title,
-          title,
-          status: failure === undefined ? "passed" : "failed",
-          failureMessages: failure === undefined ? [] : [failure],
-        };
-      }),
-    };
+    return projects.map(({ loads = [], tests }) => {
+      if (loads.some((path) => !existsSync(path))) {
+        return { name, status: "failed", message: "Cannot find module", assertionResults: [] };
+      }
+      return {
+        name,
+        status: "passed",
+        assertionResults: Object.entries(tests).map(([title, claim]) => {
+          const failure = outcomeOf(claim);
+          return {
+            fullName: title,
+            title,
+            status: failure === undefined ? "passed" : "failed",
+            failureMessages: failure === undefined ? [] : [failure],
+          };
+        }),
+      };
+    });
   });
 writeFileSync(report, JSON.stringify({ testResults: suites }));
 const failed = suites.some(
@@ -97,6 +99,10 @@ type Scratch = {
 
 function testOf(tests: Record<string, string>, loads: readonly string[] = []): string {
   return JSON.stringify({ loads, tests });
+}
+
+function testInProjects(...projects: readonly Record<string, string>[]): string {
+  return JSON.stringify(projects.map((tests) => ({ tests })));
 }
 
 function subjectsIn(text: string, kept: (line: string) => boolean): string[] {
@@ -184,6 +190,28 @@ test(
       expect(run).toMatchObject({ status: 1, held: ["fix: a"], flagged: ["fix: b"], skipped: [] });
       expect(run.stderr).toContain(
         '"fix: b" is a fix with no test that passes at the commit and fails on its parent with only the commit\'s verification files applied: each of its tests (tests/b.test.ts) that passes at the commit passes on its parent too',
+      );
+    });
+  },
+);
+
+test(
+  "a test that fails in one project at the commit never holds a fix, though its copy in another project passes there",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    await inScratchRepository(brokenSources, ({ base, commit, check }) => {
+      const head = commit("fix: b", {
+        "src/b.ts": "new\n",
+        "tests/b.test.ts": testInProjects(
+          { "b is new": "src/a.ts has broken" },
+          { "b is new": "src/a.ts has fixed" },
+        ),
+      });
+      const run = check(base, head);
+
+      expect(run).toMatchObject({ status: 1, held: [], flagged: ["fix: b"] });
+      expect(run.stderr).toContain(
+        '"fix: b": the run of its tests (tests/b.test.ts) exited 1 at the commit, so not every test of them passes with the fix. The end of its output:',
       );
     });
   },
@@ -426,7 +454,7 @@ test(
 );
 
 test(
-  "a run that timed out at the commit or on the parent never holds a fix",
+  "a run that timed out at the commit or on the parent, or exited 1 at the commit with every test passed, as Vitest does on an unhandled error, never holds a fix",
   { tags: ["rule:commit-fix-fails-first"] },
   () => {
     const plan: RunPlan = { kind: "run", tests: ["tests/a.test.ts"], verification: [] };
@@ -445,6 +473,7 @@ test(
     expect(commitFindingOf("a", plan, passed)).toBeUndefined();
     expect(parentFindingOf("a", plan, passed, failed).kind).toBe("held");
     expect(commitFindingOf("a", plan, timedOut)?.kind).toBe("flagged");
+    expect(commitFindingOf("a", plan, { ...passed, exit: 1 })?.kind).toBe("flagged");
     expect(parentFindingOf("a", plan, passed, timedOut).kind).toBe("flagged");
   },
 );

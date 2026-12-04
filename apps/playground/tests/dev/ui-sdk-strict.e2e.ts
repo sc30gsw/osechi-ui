@@ -91,8 +91,7 @@ function setStrictMode(): null {
 }
 
 async function openActiveTab(app: App, browser: Browser): Promise<void> {
-  if (app.baseUrl === undefined) throw new Error("the playground target has no baseUrl");
-  await browser.goto(`${app.baseUrl}/`, { waitUntil: "load" });
+  await app.open("/");
   await browser
     .locator(`html[${hydratedMark}]`)
     .waitFor({ state: "attached", timeout: hydrationTimeout });

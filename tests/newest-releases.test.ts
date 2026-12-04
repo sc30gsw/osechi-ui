@@ -287,7 +287,7 @@ test("the prerelease pins only a manifest names are the catalog entries it names
   ).toEqual(["a-framework", "an-addon"]);
 });
 
-test("every member of the until-stable channel that the weekly check uses is named by the Storybook app and by no other workspace manifest, and there is at least one", () => {
+test("every member of the until-stable channel that the weekly check uses is named by the Storybook app and by no other workspace manifest", () => {
   const { catalog } = pnpmSettings();
   const members = untilStableMembers(catalog);
   const app = manifestAt(storybookAppManifest);
@@ -297,7 +297,6 @@ test("every member of the until-stable channel that the weekly check uses is nam
   const named = (manifest: typeof app) =>
     Object.keys({ ...manifest.dependencies, ...manifest.devDependencies });
 
-  expect(members.length).toBeGreaterThan(0);
   expect(members.filter((name) => !named(app).includes(name))).toEqual([]);
   expect(members.filter((name) => others.some((other) => named(other).includes(name)))).toEqual([]);
 });

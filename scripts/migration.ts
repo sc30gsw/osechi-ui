@@ -371,8 +371,21 @@ const rows: readonly MigrationRow[] = [
   },
   {
     source: "apps/playground/tests/ui-sdk-strict.test.ts",
-    status: "todo",
-    note: "Serves the development build with `vp dev`, so it needs a target of its own",
+    tests: [
+      "strict mode keeps the hydrated Tabs behavior unchanged and turns the controlled-refusal warning into a page error",
+    ],
+    status: "ported",
+    e2e: "apps/playground/tests/dev/ui-sdk-strict.e2e.ts",
+    e2eTestsPerTarget: 1,
+    note: "The browser-driven strict-mode case ports to the development target. Defect check: the page nonce removed, both suites fail",
+  },
+  {
+    source: "apps/playground/tests/ui-sdk-strict.test.ts",
+    tests: [
+      "the development server's SSR markup carries Tabs and the style nonce before hydration",
+    ],
+    status: "stays",
+    note: notPlaywright,
   },
   {
     source: "apps/playground/tests/text-input.test.ts",

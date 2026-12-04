@@ -1,4 +1,7 @@
 import { spawn } from "node:child_process";
+import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
+import { stripVTControlCharacters } from "node:util";
 
 const gracePeriod = 5_000;
 const groupAlreadyGone = "ESRCH";
@@ -11,7 +14,45 @@ if (process.platform === "win32") {
 }
 
 const [program, ...args] = process.argv.slice(2);
-const server = spawn(program, args, { stdio: ["ignore", "inherit", "inherit"], detached: true });
+const server = spawn(program, args, { stdio: ["ignore", "pipe", "pipe"], detached: true });
+const logBase = process.env.SOLIX_SERVER_LOG_BASE;
+
+const combinedLog = logBase === undefined ? undefined : `${logBase}.lines.log`;
+if (combinedLog !== undefined) {
+  mkdirSync(dirname(combinedLog), { recursive: true });
+  writeFileSync(combinedLog, "");
+}
+const unfinished: Record<"stdout" | "stderr", string> = { stdout: "", stderr: "" };
+
+function clean(text: string): string {
+  return stripVTControlCharacters(text).replace(/\r$/, "");
+}
+
+function writeLines(stream: "stdout" | "stderr", text: string): void {
+  if (combinedLog === undefined || text === "") return;
+  appendFileSync(combinedLog, `${JSON.stringify({ stream, text })}\n`);
+}
+
+function flushLines(stream: "stdout" | "stderr"): void {
+  writeLines(stream, clean(unfinished[stream]));
+  unfinished[stream] = "";
+}
+
+for (const stream of ["stdout", "stderr"] as const) {
+  const output = server[stream];
+  const log = logBase === undefined ? undefined : `${logBase}.${stream}.log`;
+  if (log !== undefined) {
+    mkdirSync(dirname(log), { recursive: true });
+    writeFileSync(log, "");
+  }
+  output.on("data", (chunk: Buffer) => {
+    process[stream].write(chunk);
+    if (log !== undefined) appendFileSync(log, chunk);
+    const pieces = `${unfinished[stream]}${chunk.toString("utf8")}`.split("\n");
+    unfinished[stream] = pieces.pop() ?? "";
+    for (const piece of pieces) writeLines(stream, clean(piece));
+  });
+}
 
 function signalTheServer(signal: NodeJS.Signals): void {
   try {
@@ -33,10 +74,14 @@ function stop(): void {
   }, gracePeriod);
 }
 
-process.stdin.on("end", stop);
-process.stdin.resume();
+if (process.env.SOLIX_SERVER_IGNORE_STDIN !== "1") {
+  process.stdin.on("end", stop);
+  process.stdin.resume();
+}
 for (const signal of ["SIGINT", "SIGHUP", "SIGTERM"] as const) process.on(signal, stop);
 server.on("exit", (code) => {
+  flushLines("stdout");
+  flushLines("stderr");
   signalTheServer("SIGKILL");
   process.exit(code ?? 1);
 });

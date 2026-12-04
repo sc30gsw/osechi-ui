@@ -22,8 +22,17 @@ import { assertProperty } from "#/tests/support/properties.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 const sourceTests = "apps/*/tests/**/*.test.ts";
+function everyE2eListing(): E2eListing {
+  const listings = [e2eListing([]), e2eListing(["--config", "e2e.dev.config.ts"])];
+  const refused = listings.flatMap((listing) => ("refused" in listing ? [listing.refused] : []));
+  if (refused.length > 0) return { refused: refused.join("\n") };
+  return {
+    pairs: listings.flatMap((listing) => ("pairs" in listing ? listing.pairs : [])),
+  };
+}
+
 function e2eTestsOfEachFile(
-  listing: E2eListing = e2eListing([]),
+  listing: E2eListing = everyE2eListing(),
 ): Map<string, Record<string, number>> {
   if ("refused" in listing) throw new Error(`e2e list failed: ${listing.refused}`);
   const counted = new Map<string, Record<string, number>>();

@@ -9,6 +9,10 @@ import {
   recordedConsoleProblems,
   recorderDidNotRun,
 } from "../../../../tests/support/console-recorder.ts";
+import {
+  problemsPrinted,
+  unexpectedDiagnostics,
+} from "../../../../tests/support/solid-diagnostics.ts";
 import { hydratedMark } from "#/src/hydrated-mark.ts";
 import { hydrationTimeout, notReady } from "#/tests/support/readiness.ts";
 import { styleThroughTheNumber, type Target } from "#/tests/support/targets.ts";
@@ -17,11 +21,26 @@ export type StyleOf = (target: Target, property: string) => Promise<string>;
 
 const commitTarget: Target = { role: "button", name: "Default" };
 
-function consoleProblems(browser: Browser): Promise<string[]> {
+export function consoleProblems(browser: Browser): Promise<string[]> {
   return browser.evaluate(recordedConsoleProblems, [consoleProblemsKey, recorderDidNotRun]);
 }
 
-async function openedHydrated(app: App, browser: Browser): Promise<void> {
+const reportKind = /^(?:error|warning|pageerror): /;
+
+export function diagnosticsInConsole(problem: string) {
+  return problemsPrinted(problem.replace(reportKind, "")).diagnostics;
+}
+
+export function unexpectedInConsole(problem: string): string[] {
+  const { diagnostics, otherLines } = problemsPrinted(problem.replace(reportKind, ""));
+  return [...unexpectedDiagnostics(diagnostics), ...otherLines];
+}
+
+export function unexpectedConsoleProblems(problems: readonly string[]): string[] {
+  return problems.flatMap(unexpectedInConsole);
+}
+
+export async function openedHydrated(app: App, browser: Browser): Promise<void> {
   await browser.addInitScript(recordConsoleProblems, consoleProblemsKey);
   await app.open("/");
   try {

@@ -137,8 +137,22 @@ const rows: readonly MigrationRow[] = [
   },
   {
     source: "apps/playground/tests/dev-diagnostics.test.ts",
-    status: "todo",
-    note: "Serves the development build with `vp dev`, so it needs a target of its own",
+    tests: [
+      "the page reports no console error or warning, nor a diagnostic of Solid's development build from our own code",
+      "the development server prints its address, and the report Solid's development build makes of the diagnostic probe, so what it printed is read and its render runs that build",
+      "the development server prints no error, warning or diagnostic of Solid's from our own code while it renders the page",
+      "every upstream exception still describes a diagnostic that is reported, in a browser or by the development server",
+    ],
+    status: "ported",
+    e2e: "apps/playground/tests/dev/dev-diagnostics.e2e.ts",
+    e2eTestsPerTarget: 4,
+    note: "The browser and development-server cases port. Each target gets a development server of its own because e2e assigns free ports per target",
+  },
+  {
+    source: "apps/playground/tests/dev-diagnostics.test.ts",
+    tests: ["no upstream exception is past its expiry date"],
+    status: "stays",
+    note: notPlaywright,
   },
   {
     source: "apps/playground/tests/disclosure.test.ts",
@@ -409,10 +423,10 @@ const header = [
   "This file is generated from `scripts/migration.ts` by `node scripts/write-migration.ts`; edit the ledger there. `tests/migration.test.ts` fails when the ledger and the repository drift.",
   "",
   "Source: Playwright driven directly from Vitest, in `apps/playground/tests`, `apps/stylex-consumer/tests` and `apps/storybook/tests/storybook-interface.test.ts`, with their helpers in `tests/support` (guide: https://e2e.com/docs/migrate/playwright.md, engine: https://e2e.com/docs/web.md)",
-  "e2e: `e2e.config.ts`, tests `apps/playground/tests/**/*.e2e.ts`",
+  "e2e: `e2e.config.ts`, tests `apps/playground/tests/**/*.e2e.ts` in its first level, and `e2e.dev.config.ts`, tests `apps/playground/tests/dev/**/*.e2e.ts`",
   "Start dependencies: none; `vp run test:e2e` builds the packages, and each target's `app.command` starts the built playground with `node dist/server/node.js` on a free port",
   "Run old: `vp test <file>`",
-  "Run new: `vp run test:e2e`, or `vp run build:packages` and then `vp run e2e run <file>`",
+  "Run new: `vp run test:e2e`, or `vp run build:packages` and then `vp run e2e run <file>` and `vp run e2e:dev`",
   "Harness: done, smoke `apps/playground/tests/text-input.e2e.ts` on every engine `enginesToVerify()` gives",
   "Defect check: on",
   "",
@@ -431,7 +445,7 @@ const helpers = [
   "| the console listening of opening.ts and console-check.ts | tests/support/console-recorder.ts, an init script whose records the `hydrated` fixture checks after each test, matched against `reportsToTheConsole` as `opened` matches | every e2e test |",
   "| apps/playground/tests/support/playground.ts `openPage()` and `computed()` | the `expected` and `styleOf` fixtures of e2e-playground.ts, with apps/playground/tests/support/targets.ts | text-input, disclosure |",
   "| scripts/expected-values.ts `expectedValues()` | the same function, given each runner's reader | text-input, disclosure |",
-  "| tests/support/server-process.ts | not ported: `app.command` of each target takes its place | |",
+  "| tests/support/server-process.ts | tests/support/server-supervisor.ts, which `app.command` of each development target runs so stdout, stderr and their order are separate files | dev-diagnostics |",
   "",
 ];
 

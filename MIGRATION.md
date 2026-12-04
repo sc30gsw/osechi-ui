@@ -3,10 +3,10 @@
 This file is generated from `scripts/migration.ts` by `node scripts/write-migration.ts`; edit the ledger there. `tests/migration.test.ts` fails when the ledger and the repository drift.
 
 Source: Playwright driven directly from Vitest, in `apps/playground/tests`, `apps/stylex-consumer/tests` and `apps/storybook/tests/storybook-interface.test.ts`, with their helpers in `tests/support` (guide: https://e2e.com/docs/migrate/playwright.md, engine: https://e2e.com/docs/web.md)
-e2e: `e2e.config.ts`, tests `apps/playground/tests/**/*.e2e.ts`
+e2e: `e2e.config.ts`, tests `apps/playground/tests/**/*.e2e.ts` in its first level, and `e2e.dev.config.ts`, tests `apps/playground/tests/dev/**/*.e2e.ts`
 Start dependencies: none; `vp run test:e2e` builds the packages, and each target's `app.command` starts the built playground with `node dist/server/node.js` on a free port
 Run old: `vp test <file>`
-Run new: `vp run test:e2e`, or `vp run build:packages` and then `vp run e2e run <file>`
+Run new: `vp run test:e2e`, or `vp run build:packages` and then `vp run e2e run <file>` and `vp run e2e:dev`
 Harness: done, smoke `apps/playground/tests/text-input.e2e.ts` on every engine `enginesToVerify()` gives
 Defect check: on
 
@@ -28,7 +28,8 @@ A ported test leaves the old runner in the same change. The repository allows no
 | apps/playground/tests/console-check.test.ts | all | stays | - | - | It tests the console check of the Vitest runner, which the `hydrated` fixture takes over in e2e, so it goes when the last playground test leaves Vitest |
 | apps/playground/tests/consumer.test.ts | "a class and an attribute that change after the first render reach each component's root, and a class that classes names reaches its part"; "a consumer's ref receives the root element of every component"; "a consumer rethemes a subtree by a provider whose theme's primaryColor names another palette, scoped by cssVariablesSelector" | ported | apps/playground/tests/consumer.e2e.ts | 3 | The browser-driven consumer cases port. Defect check: the summary part props removed, both suites fail |
 | apps/playground/tests/consumer.test.ts | "depends on no StyleX build plugin"; "gets server-rendered markup whose parts carry their stable classes, and a closed dialog"; "gets its own stylesheet before the library layer in the bundle" | stays | - | - | Manifest, server-renderer bytes and built-bundle checks run without driving a browser |
-| apps/playground/tests/dev-diagnostics.test.ts | all | todo | - | - | Serves the development build with `vp dev`, so it needs a target of its own |
+| apps/playground/tests/dev-diagnostics.test.ts | "the page reports no console error or warning, nor a diagnostic of Solid's development build from our own code"; "the development server prints its address, and the report Solid's development build makes of the diagnostic probe, so what it printed is read and its render runs that build"; "the development server prints no error, warning or diagnostic of Solid's from our own code while it renders the page"; "every upstream exception still describes a diagnostic that is reported, in a browser or by the development server" | ported | apps/playground/tests/dev/dev-diagnostics.e2e.ts | 4 | The browser and development-server cases port. Each target gets a development server of its own because e2e assigns free ports per target |
+| apps/playground/tests/dev-diagnostics.test.ts | "no upstream exception is past its expiry date" | stays | - | - | Vitest runs it without driving Playwright itself, so it stays outside the migration |
 | apps/playground/tests/dev-server.test.ts | all | stays | - | - | Vitest runs it without driving Playwright itself, so it stays outside the migration |
 | apps/playground/tests/disclosure.test.ts | "starts closed, opens on a click of its summary and closes on the next click"; "opens on Enter and closes on Space while its summary has focus"; "keeps a closed disclosure inside an open one looking closed"; "styles on a part beats the library's style and the consumer's class on that part, closed and open" | ported | apps/playground/tests/disclosure.e2e.ts | 4 | The scripts-on cases port. Defect check: the open summary background forced to the surface token, both suites fail |
 | apps/playground/tests/disclosure.test.ts | "a disclosure opens with scripts turned off"; "scripts off: a part's styles beat the library and the consumer's class, closed and open" | stays | - | - | `web()` has no `javaScriptEnabled` |
@@ -64,7 +65,7 @@ A ported test leaves the old runner in the same change. The repository allows no
 | apps/storybook/tests/storybook-interface.test.ts | all | todo | - | - | Serves another app, so it needs an e2e config of its own |
 | apps/stylex-consumer/tests/stylex-consumer.test.ts | all | todo | - | - | Serves another app, so it needs an e2e config of its own |
 
-49 rows: 10 ported, 29 stays, 10 todo.
+50 rows: 11 ported, 30 stays, 9 todo.
 
 ## Shared helpers
 
@@ -76,7 +77,7 @@ A ported test leaves the old runner in the same change. The repository allows no
 | the console listening of opening.ts and console-check.ts | tests/support/console-recorder.ts, an init script whose records the `hydrated` fixture checks after each test, matched against `reportsToTheConsole` as `opened` matches | every e2e test |
 | apps/playground/tests/support/playground.ts `openPage()` and `computed()` | the `expected` and `styleOf` fixtures of e2e-playground.ts, with apps/playground/tests/support/targets.ts | text-input, disclosure |
 | scripts/expected-values.ts `expectedValues()` | the same function, given each runner's reader | text-input, disclosure |
-| tests/support/server-process.ts | not ported: `app.command` of each target takes its place | |
+| tests/support/server-process.ts | tests/support/server-supervisor.ts, which `app.command` of each development target runs so stdout, stderr and their order are separate files | dev-diagnostics |
 
 ## Gaps
 

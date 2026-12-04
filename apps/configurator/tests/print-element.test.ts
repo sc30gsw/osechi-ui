@@ -115,35 +115,39 @@ test("every printed element reads back, through the TypeScript parser, as exactl
   );
 });
 
+type Span = { kind: Token["kind"]; end: number };
+
+const tagKinds = new Set([
+  ts.SyntaxKind.JsxOpeningElement,
+  ts.SyntaxKind.JsxSelfClosingElement,
+  ts.SyntaxKind.JsxClosingElement,
+]);
+
+function markedOf(node: ts.Node): { node: ts.Node; kind: Token["kind"] } | undefined {
+  if (ts.isJsxAttribute(node)) return { node: node.name, kind: "attribute" };
+  if (tagKinds.has(node.kind) && "tagName" in node) {
+    return { node: node.tagName as ts.Node, kind: "tag" };
+  }
+  if (ts.isStringLiteral(node)) return { node, kind: "string" };
+  if (ts.isNumericLiteral(node)) return { node, kind: "number" };
+  if (keywordValues.has(node.kind)) return { node, kind: "keyword" };
+  return undefined;
+}
+
+function spansOf(node: ts.Node, source: ts.SourceFile): [number, Span][] {
+  const marked = markedOf(node);
+  if (marked !== undefined) {
+    return [[marked.node.getStart(source), { kind: marked.kind, end: marked.node.getEnd() }]];
+  }
+  if (!ts.isJsxText(node) || node.text.trim().length === 0) return [];
+  const text = node.text.trim();
+  const at = node.getEnd() - node.text.length + node.text.indexOf(text);
+  return [[at, { kind: "text", end: at + text.length }]];
+}
+
 function kindsOf(code: string) {
   const source = parseText(code, ".tsx");
-  const spans = new Map<number, { kind: Token["kind"]; end: number }>();
-  const mark = (node: ts.Node, kind: Token["kind"]) =>
-    spans.set(node.getStart(source), { kind, end: node.getEnd() });
-  for (const node of descendants(source)) {
-    if (ts.isJsxAttribute(node)) mark(node.name, "attribute");
-    if (
-      ts.isJsxOpeningElement(node) ||
-      ts.isJsxSelfClosingElement(node) ||
-      node.kind === ts.SyntaxKind.JsxClosingElement
-    ) {
-      if ("tagName" in node) mark(node.tagName as ts.Node, "tag");
-    }
-    if (ts.isStringLiteral(node)) mark(node, "string");
-    if (ts.isNumericLiteral(node)) mark(node, "number");
-    if (ts.isJsxText(node) && node.text.trim().length > 0) {
-      const at = node.getEnd() - node.text.length + node.text.indexOf(node.text.trim());
-      spans.set(at, { kind: "text", end: at + node.text.trim().length });
-    }
-    if (
-      node.kind === ts.SyntaxKind.TrueKeyword ||
-      node.kind === ts.SyntaxKind.FalseKeyword ||
-      node.kind === ts.SyntaxKind.NullKeyword
-    ) {
-      mark(node, "keyword");
-    }
-  }
-  return spans;
+  return new Map(descendants(source).flatMap((node) => spansOf(node, source)));
 }
 
 const classified = new Set<Token["kind"]>(["attribute", "tag", "string", "number", "keyword"]);

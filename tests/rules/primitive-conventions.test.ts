@@ -512,6 +512,23 @@ function preBundledInConfig(): string[] {
   );
 }
 
+function localFileNamedBy(file: string, specifier: string): string | undefined {
+  const target = fileNamedBy(file, specifier);
+  return target ? [target, `${target}.ts`, `${target}.tsx`].find(existsSync) : undefined;
+}
+
+function valueImportsOf(file: string): { bare: string[]; local: string[] } {
+  const specifiers = importsOf(parse(file))
+    .filter(({ node }) => !isTypeOnlyImport(node.importClause))
+    .map(({ specifier }) => specifier);
+  return {
+    bare: specifiers.filter((specifier) => namesAPackage(specifier)),
+    local: specifiers
+      .filter((specifier) => !namesAPackage(specifier))
+      .flatMap((specifier) => localFileNamedBy(file, specifier) ?? []),
+  };
+}
+
 function bareImportsReachedFrom(entries: readonly string[]): string[] {
   const seen = new Set<string>();
   const bare = new Set<string>();
@@ -520,16 +537,9 @@ function bareImportsReachedFrom(entries: readonly string[]): string[] {
     const file = queue.pop() ?? "";
     if (seen.has(file)) continue;
     seen.add(file);
-    const source = parse(file);
-    for (const { specifier, node } of importsOf(source)) {
-      if (isTypeOnlyImport(node.importClause)) continue;
-      const target = fileNamedBy(file, specifier);
-      if (namesAPackage(specifier)) bare.add(specifier);
-      else {
-        const found = target && [target, `${target}.ts`, `${target}.tsx`].find(existsSync);
-        if (found) queue.push(found);
-      }
-    }
+    const imports = valueImportsOf(file);
+    for (const specifier of imports.bare) bare.add(specifier);
+    queue.push(...imports.local);
   }
   return [...bare].sort();
 }

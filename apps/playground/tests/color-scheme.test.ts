@@ -9,7 +9,6 @@ import { pageColorScheme } from "#/src/page-color-scheme.ts";
 import {
   colorSchemeSection,
   playgroundColorSchemeKey,
-  schemeButtons,
   schemeTexts,
 } from "#/src/sections/color-scheme-setups.ts";
 import { opened } from "#/tests/support/opening.ts";
@@ -94,13 +93,6 @@ function attributeOf(page: Page): Promise<string | null> {
   return page.evaluate((name) => document.documentElement.getAttribute(name), ownerAttribute);
 }
 
-function settledOn(page: Page, scheme: string): Promise<unknown> {
-  return page.waitForFunction(
-    ([name, value]) => document.documentElement.getAttribute(name) === value,
-    [ownerAttribute, scheme],
-  );
-}
-
 async function expectTheScheme(page: Page, scheme: Scheme): Promise<void> {
   const section = page.getByRole("region", { name: colorSchemeSection });
   const input = section.getByRole("textbox", { name: schemeTexts.pageInput });
@@ -117,17 +109,6 @@ async function expectTheScheme(page: Page, scheme: Scheme): Promise<void> {
   expect(await computed(input, "color-scheme"), "a native control follows").toContain(scheme);
   expect(await section.getByText(schemeTexts.shownInDark).isVisible()).toBe(scheme === "dark");
   expect(await section.getByText(schemeTexts.shownInLight).isVisible()).toBe(scheme === "light");
-}
-
-function chosen(page: Page, label: string = schemeTexts.chosen): Promise<string | null> {
-  return page.getByRole("status", { name: label }).textContent();
-}
-
-function press(page: Page, name: string): Promise<void> {
-  return page
-    .getByRole("region", { name: colorSchemeSection })
-    .getByRole("button", { name, exact: true })
-    .click();
 }
 
 test("the server writes the page's scheme on <html> and, in <head>, one script with the page's nonce that sets the scheme before the page paints", async () => {

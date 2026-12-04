@@ -18,35 +18,47 @@ function inputOf(name: string): ConfiguratorInput {
 
 type Read = { readonly attributes: Record<string, unknown>; readonly children?: string };
 
+const keywordValues = new Map<ts.SyntaxKind, unknown>([
+  [ts.SyntaxKind.TrueKeyword, true],
+  [ts.SyntaxKind.FalseKeyword, false],
+  [ts.SyntaxKind.NullKeyword, null],
+]);
+
 function valueOf(node: ts.Node): unknown {
   if (ts.isStringLiteral(node)) return node.text;
   if (ts.isNumericLiteral(node)) return Number(node.text);
+  if (keywordValues.has(node.kind)) return keywordValues.get(node.kind);
+  if (ts.isArrayLiteralExpression(node)) return node.elements.map(valueOf);
+  if (ts.isObjectLiteralExpression(node)) return objectOf(node);
+  return wrappedValueOf(node);
+}
+
+function wrappedValueOf(node: ts.Node): unknown {
   if (ts.isJsxExpression(node) && node.expression !== undefined) return valueOf(node.expression);
   if (ts.isParenthesizedExpression(node)) return valueOf(node.expression);
   if (ts.isPrefixUnaryExpression(node) && node.operator === ts.SyntaxKind.MinusToken) {
     return -Number(valueOf(node.operand));
   }
-  if (node.kind === ts.SyntaxKind.TrueKeyword) return true;
-  if (node.kind === ts.SyntaxKind.FalseKeyword) return false;
-  if (node.kind === ts.SyntaxKind.NullKeyword) return null;
-  if (ts.isArrayLiteralExpression(node)) return node.elements.map(valueOf);
-  if (ts.isObjectLiteralExpression(node)) {
-    const read: Record<string, unknown> = {};
-    for (const property of node.properties) {
-      if (!ts.isPropertyAssignment(property)) throw new Error(`unread ${property.getText()}`);
-      const { name } = property;
-      const key = ts.isComputedPropertyName(name) ? valueOf(name.expression) : name.getText();
-      const text = ts.isStringLiteral(name) ? name.text : String(key);
-      Object.defineProperty(read, text, {
-        value: valueOf(property.initializer),
-        enumerable: true,
-        writable: true,
-        configurable: true,
-      });
-    }
-    return read;
-  }
   throw new Error(`The test cannot read ${node.getText()} as a literal.`);
+}
+
+function keyOf(name: ts.PropertyName): string {
+  if (ts.isStringLiteral(name)) return name.text;
+  return String(ts.isComputedPropertyName(name) ? valueOf(name.expression) : name.getText());
+}
+
+function objectOf(node: ts.ObjectLiteralExpression): Record<string, unknown> {
+  const read: Record<string, unknown> = {};
+  for (const property of node.properties) {
+    if (!ts.isPropertyAssignment(property)) throw new Error(`unread ${property.getText()}`);
+    Object.defineProperty(read, keyOf(property.name), {
+      value: valueOf(property.initializer),
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
+  }
+  return read;
 }
 
 function jsxText(raw: string): string {

@@ -68,12 +68,19 @@ const quickFiles = [
   ...primitiveTests,
   "tests/rules/primitive-conventions.test.ts",
   "apps/playground/tests/primitives-hydration.test.ts",
-  "apps/playground/tests/dev-diagnostics.test.ts",
 ];
 const conventionsFile = "tests/rules/primitive-conventions.test.ts";
 
 export default skillChecks({
-  run: [{ tool: "vitest", files: quickFiles, seed: 1049353790 }],
+  run: [
+    { tool: "vitest", files: quickFiles, seed: 1049353790 },
+    {
+      tool: "e2e",
+      files: ["apps/playground/tests/dev/dev-diagnostics.e2e.ts"],
+      config: "e2e.dev.config.ts",
+      timeoutMs: 600_000,
+    },
+  ],
   breaks: [
     {
       name: "toggle reads the committed index",
@@ -85,7 +92,7 @@ export default skillChecks({
       name: "the server claims a hydration ref",
       why: "An element attachment must not hand out a ref on the server, or hydration keys diverge.",
       edits: [{ file: "packages/primitives/src/internal-attachment.ts", replace: "  const [element, setElement] = createSignal<E | undefined>(undefined);\n  createAttachment(attach, () => config(element()));", with: "  const [element, setElement] = createSignal<E | undefined>(undefined);\n  if (typeof document === \"undefined\") {\n    return (next) => {\n      setElement(() => next);\n    };\n  }\n  createAttachment(attach, () => config(element()));" }],
-      steps: [{ run: { tool: "vitest", files: ["apps/playground/tests/primitives-hydration.test.ts", "apps/playground/tests/dev-diagnostics.test.ts"] }, expect: { fail: [{ file: "apps/playground/tests/primitives-hydration.test.ts", saying: "the client claimed the server's element with the server's id" }] } }],
+      steps: [{ run: { tool: "vitest", files: ["apps/playground/tests/primitives-hydration.test.ts"] }, expect: { fail: [{ file: "apps/playground/tests/primitives-hydration.test.ts", saying: "the client claimed the server's element with the server's id" }] } }],
     },
     {
       name: "server state commands run without the expected diagnostic",

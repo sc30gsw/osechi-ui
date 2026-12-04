@@ -215,7 +215,9 @@ async function runE2eWithBuild(
       tests: [],
     };
   }
-  const args = ["run", "e2e", "run", ...run.files];
+  const args = ["run", "e2e", "run"];
+  if (run.config !== undefined) args.push("--config", run.config);
+  args.push(...run.files);
   if (run.target !== undefined) args.push("--target", run.target);
   if (run.grep !== undefined) args.push("--grep", run.grep);
   const { status, timedOut, output } = await runCommand(

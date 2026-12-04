@@ -4,8 +4,10 @@ import { dirname, join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { findingOf, type RunPlan } from "#/scripts/fails-first.ts";
 import type { Observed } from "#/scripts/skill-checks.ts";
+import { engineNames } from "#/scripts/browser-engines.mjs";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
+import { gateJobProblems, workflowAt } from "#/tests/support/workflows.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 const failsFirstCheck = join(repositoryRoot, "scripts/check-fails-first.ts");
@@ -420,5 +422,32 @@ test(
     expect(findingOf("a", plan, { atCommit: passed, onParent: failed }).ok).toBe(true);
     expect(findingOf("a", plan, { atCommit: timedOut, onParent: failed }).ok).toBe(false);
     expect(findingOf("a", plan, { atCommit: passed, onParent: timedOut }).ok).toBe(false);
+  },
+);
+
+const failsFirstWorkflow = ".github/workflows/fails-first.yml";
+const failsFirstStep =
+  'node scripts/check-fails-first.ts "$PULL_REQUEST_BASE" "$PULL_REQUEST_HEAD"';
+
+test(
+  `${failsFirstWorkflow} runs on each pull request's opening, push and reopening, not on an edit of its text, in a read-only gate job that installs every browser engine and then runs the check over the commits the pull request adds`,
+  { tags: ["rule:commit-fix-fails-first"] },
+  () => {
+    const workflow = workflowAt(failsFirstWorkflow);
+
+    expect(workflow.on).toEqual({ pull_request: null });
+    expect(
+      gateJobProblems(workflow, "fails-first", failsFirstStep, {
+        checkoutWith: { ref: "${{ github.event.pull_request.head.sha }}" },
+        env: {
+          PULL_REQUEST_BASE: "${{ github.event.pull_request.base.sha }}",
+          PULL_REQUEST_HEAD: "${{ github.event.pull_request.head.sha }}",
+        },
+        runsBeforeTheGate: [
+          "vp install",
+          `vp exec playwright install --with-deps ${engineNames.join(" ")}`,
+        ],
+      }),
+    ).toEqual([]);
   },
 );

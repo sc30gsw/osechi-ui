@@ -81,8 +81,10 @@ const skillsOfThePlaybooks = [
     names: [
       "pstack `correct`",
       "in a commit of its own",
-      "pstack `no-prose`",
-      "every pull request",
+      "pstack `no-prose` in every pull request",
+      "`outsideSkills` and `kitSkills` name in `scripts/package-skills.ts`",
+      "every row of the `AGENTS.md` table and any skill text a test pins",
+      "report an empty scope",
     ],
   },
   { part: "4. No comments", names: ["pstack `no-comments`", "beside the `/deslop` pass"] },

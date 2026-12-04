@@ -1,11 +1,16 @@
+import { afterEach, describe } from "@e2e-dev/web";
+import { type App, expect } from "e2e";
 import fc from "fast-check";
 import type { Page } from "playwright";
-import { expect, inject, test } from "vite-plus/test";
-import { opened } from "#/tests/support/opening.ts";
-import { hydrationTimeout, pageDidNotBecomeReady } from "#/tests/support/readiness.ts";
-import { inEveryEngine } from "#/tests/support/playground.ts";
-import { serveApp } from "../../../tests/support/served-app.ts";
+import { startServer } from "../../../tests/support/server-process.ts";
+import { assertPropertyWithin } from "../../../tests/support/properties.ts";
+import { seedFrom } from "../../../tests/support/property-seed.ts";
 import { hydratedMark } from "#/src/hydrated-mark.ts";
+import { playwrightBrowser } from "#/tests/support/e2e-page.ts";
+import { manuallyOpenedTest as test } from "#/tests/support/e2e-playground.ts";
+import { type Key, keys } from "#/tests/support/formal.ts";
+import { consoleProblemsSinceLastAsked, opened } from "#/tests/support/opening.ts";
+import { hydrationTimeout, pageDidNotBecomeReady } from "#/tests/support/readiness.ts";
 import {
   clickMissedItsTab,
   clickTab,
@@ -27,10 +32,7 @@ import {
   tabNames,
   vertical,
 } from "#/tests/support/tabs.ts";
-import { type Key, keys } from "#/tests/support/formal.ts";
-import { assertProperty } from "../../../tests/support/properties.ts";
 
-const url = inject("playgroundUrl");
 const generatedRuns = 15;
 const longestSequence = 12;
 const generatedSequencesTimeout = 55_000;
@@ -41,12 +43,22 @@ const scrollAwayFromThePointer = 200;
 const notATab = "a tab the list does not have";
 const unrenderedList = "<main><p>no list of tabs yet</p></main>";
 const failsWithin = 5_000;
+const neverHydratesTestTimeout = 30_000;
 type Model = NamedSelection & { list: NamedRovingList };
-type Real = { page: Page; readyAt: number };
+type Real = { page: Page; readyAt: number; url: string };
 
 function become(model: Model, next: NamedSelection): void {
   model.selected = next.selected;
   model.focused = next.focused;
+}
+
+async function rejectionText(work: Promise<unknown>): Promise<string> {
+  try {
+    await work;
+    return "";
+  } catch (error) {
+    return String(error);
+  }
 }
 
 async function expectAgreement(model: Model, { page, readyAt }: Real): Promise<void> {
@@ -60,10 +72,13 @@ async function expectAgreement(model: Model, { page, readyAt }: Real): Promise<v
   let last: TabsSnapshot | undefined;
   try {
     await expect
-      .poll(async () => {
-        last = await snapshotOf(page, list);
-        return stateFrom(last.lists, list);
-      })
+      .poll(
+        async () => {
+          last = await snapshotOf(page, list);
+          return stateFrom(last.lists, list);
+        },
+        { timeout: 1_000, intervals: [50] },
+      )
       .toMatchObject(expected);
   } catch (cause) {
     throw new Error(
@@ -162,7 +177,7 @@ class ClickTabAsThePageMoves extends ClickTab {
     }
     const said = missed instanceof Error ? missed.message : "";
     if (!moved || !said.includes(clickMissedItsTab)) throw missed;
-    await opened(page, url, "hydrated");
+    await opened(page, real.url, "hydrated");
     become(model, atTheStartOf(model.list));
   }
   override toString = () =>
@@ -200,13 +215,13 @@ const stepsAsThePageMoves = [
     .map(([position, move]) => new ClickTabAsThePageMoves(position, move)),
 ];
 
-function everyClickReachesItsTabOrSaysSoOn(page: Page) {
+function everyClickReachesItsTabOrSaysSoOn(page: Page, url: string) {
   return fc.asyncProperty(
     fc.constantFrom(...namedLists),
     fc.commands(stepsAsThePageMoves, { maxCommands: longestSequenceAsThePageMoves }),
     async (list, sequence) => {
       await opened(page, url, "hydrated");
-      const real = { page, readyAt: performance.now() };
+      const real = { page, readyAt: performance.now(), url };
       await fc.asyncModelRun(() => ({ model: atTheStartOf(list), real }), sequence);
     },
   );
@@ -314,13 +329,13 @@ function nothingScrollsAfterTheKeyStepOn(page: Page) {
   });
 }
 
-function everySequenceAgreesOn(page: Page) {
+function everySequenceAgreesOn(page: Page, url: string) {
   return fc.asyncProperty(
     fc.constantFrom(...namedLists),
     fc.commands(steps, { maxCommands: longestSequence }),
     async (list, sequence) => {
       await opened(page, url, "hydrated");
-      const real = { page, readyAt: performance.now() };
+      const real = { page, readyAt: performance.now(), url };
       const model = atTheStartOf(list);
 
       await expectAgreement(model, real);
@@ -347,11 +362,6 @@ const marksItselfThenStreams = [
   `  setTimeout(() => response.end(${JSON.stringify(`<p>${streamedAfterTheMark}</p></body></html>`)}), ${streamsAfterItsMark});`,
   '}).listen(0, "127.0.0.1", function () { console.log(`Listening on http://127.0.0.1:${this.address().port}`); });',
 ].join("\n");
-const streamingUrl = serveApp({
-  directory: import.meta.dirname,
-  command: [process.execPath, "-e", marksItselfThenStreams],
-});
-
 async function withItsClientScriptAfter(page: Page, delay: string): Promise<void> {
   await page.route("**/*.js", async (route) => {
     const response = await route.fetch();
@@ -364,17 +374,34 @@ const firstRunsThatFailedInCi = [
   { seed: -2_077_914_389, path: "0" },
 ];
 
-inEveryEngine((browser) => {
+function playgroundUrl(app: App): string {
+  if (app.baseUrl === undefined) throw new Error("the playground target has no base URL");
+  return `${app.baseUrl}/`;
+}
+
+afterEach(() => {
+  expect(
+    consoleProblemsSinceLastAsked(),
+    "the console errors, warnings and page errors that the pages opened through opened reported during this test, or before it in a hook. Fix their cause, or give opened the message a page must report as reportsToTheConsole.",
+  ).toEqual([]);
+});
+
+describe("the tabs protocol", { tags: ["ported"] }, () => {
   test(
     "for every generated sequence of clicks and keys on a list of tabs, the selected tab, the focused tab, the panel shown and the one tab stop agree with a model of that list, and the selected tab alone carries data-active",
     {
       tags: ["rule:generated-check-tabs-click", "rule:tab-carries-data-active-tabs"],
       timeout: generatedSequencesTimeout,
     },
-    async (context) => {
-      const page = await browser().newPage();
+    async ({ app, browser }) => {
+      const page = await playwrightBrowser(browser).newPage();
 
-      await assertProperty(context, everySequenceAgreesOn(page), { numRuns: generatedRuns });
+      await assertPropertyWithin(everySequenceAgreesOn(page, playgroundUrl(app)), {
+        numRuns: generatedRuns,
+        seed: seedFrom(process.env.SOLIX_PROPERTY_SEED),
+        startedAt: Date.now(),
+        timeout: generatedSequencesTimeout,
+      });
 
       await page.close();
     },
@@ -383,11 +410,14 @@ inEveryEngine((browser) => {
   test(
     "for generated sequences of clicks and keys in which the page moves under the pointer at a generated moment of a click, each click either reaches its tab, and the page then agrees with the model, or fails by saying that it did not reach its tab, and a click with no move always reaches it",
     { timeout: generatedSequencesTimeout },
-    async (context) => {
-      const page = await browser().newPage();
+    async ({ app, browser }) => {
+      const page = await playwrightBrowser(browser).newPage();
 
-      await assertProperty(context, everyClickReachesItsTabOrSaysSoOn(page), {
+      await assertPropertyWithin(everyClickReachesItsTabOrSaysSoOn(page, playgroundUrl(app)), {
         numRuns: runsAsThePageMoves,
+        seed: seedFrom(process.env.SOLIX_PROPERTY_SEED),
+        startedAt: Date.now(),
+        timeout: generatedSequencesTimeout,
       });
 
       await page.close();
@@ -397,13 +427,16 @@ inEveryEngine((browser) => {
   test(
     "for a generated list, key and place on the page, the list in view or not and the page wider than its viewport or not, the list prevents the default of the arrows along it, Home and End and leaves the arrows across it to the browser, as the tabs pattern says, and once the drive's key step returns nothing on the page scrolls, since the drive holds back the scroll of a key the page left to the browser",
     { tags: ["rule:drive-generated-check-replay"], timeout: generatedSequencesTimeout },
-    async (context) => {
-      const page = await browser().newPage();
-      await opened(page, url, "hydrated");
+    async ({ app, browser }) => {
+      const page = await playwrightBrowser(browser).newPage();
+      await opened(page, playgroundUrl(app), "hydrated");
       const [optionalList, verticalList] = [theList(optional), theList(vertical)];
 
-      await assertProperty(context, nothingScrollsAfterTheKeyStepOn(page), {
+      await assertPropertyWithin(nothingScrollsAfterTheKeyStepOn(page), {
         numRuns: keyRuns,
+        seed: seedFrom(process.env.SOLIX_PROPERTY_SEED),
+        startedAt: Date.now(),
+        timeout: generatedSequencesTimeout,
         examples: [
           [{ list: optionalList, key: "ArrowUp", at: "halfway", wide: false }],
           [{ list: optionalList, key: "ArrowDown", at: "theList", wide: false }],
@@ -420,12 +453,21 @@ inEveryEngine((browser) => {
   );
 
   for (const [how, delay] of Object.entries(lateClientScripts)) {
-    test(`on a page whose client script ${how}, the sequences that failed in CI as the first run in a cold engine agree with the model`, async (context) => {
-      const page = await browser().newPage();
+    test(`on a page whose client script ${how}, the sequences that failed in CI as the first run in a cold engine agree with the model`, async ({
+      app,
+      browser,
+    }) => {
+      const page = await playwrightBrowser(browser).newPage();
       await withItsClientScriptAfter(page, delay);
 
       for (const { seed, path } of firstRunsThatFailedInCi) {
-        await assertProperty(context, everySequenceAgreesOn(page), { seed, path, numRuns: 1 });
+        await assertPropertyWithin(everySequenceAgreesOn(page, playgroundUrl(app)), {
+          seed,
+          path,
+          numRuns: 1,
+          startedAt: Date.now(),
+          timeout: generatedSequencesTimeout,
+        });
       }
 
       await page.close();
@@ -434,64 +476,94 @@ inEveryEngine((browser) => {
 
   test(
     "on a page whose client script never hydrates it, the drive fails by saying that the page did not become ready, and by default it says so before the test's own timeout",
-    { tags: ["rule:generated-check-tabs-acts", "rule:playground-test-shared-helper"] },
-    async (context) => {
-      const page = await browser().newPage();
+    {
+      tags: ["rule:generated-check-tabs-acts", "rule:playground-test-shared-helper"],
+      timeout: neverHydratesTestTimeout,
+    },
+    async ({ app, browser }) => {
+      const page = await playwrightBrowser(browser).newPage();
       await withItsClientScriptAfter(page, neverHydrates);
 
-      await expect(
-        opened(page, url, "hydrated", { timeout: waitForAPageThatNeverHydrates }),
-      ).rejects.toThrow(pageDidNotBecomeReady);
-      expect(hydrationTimeout).toBeLessThan(context.task.timeout);
+      const failure = await rejectionText(
+        opened(page, playgroundUrl(app), "hydrated", { timeout: waitForAPageThatNeverHydrates }),
+      );
+      expect(failure).toContain(pageDidNotBecomeReady);
+      expect(hydrationTimeout).toBeLessThan(neverHydratesTestTimeout);
 
       await page.close();
     },
   );
 
-  test("on a page that streams the rest of its document after its client script has marked it hydrated, the drive acts only once the document has arrived, so no late chunk moves the page under a click", async () => {
-    const page = await browser().newPage();
+  test("on a page that streams the rest of its document after its client script has marked it hydrated, the drive acts only once the document has arrived, so no late chunk moves the page under a click", async ({
+    browser,
+  }) => {
+    const page = await playwrightBrowser(browser).newPage();
 
-    await opened(page, streamingUrl(), "hydrated");
+    const server = await startServer({
+      directory: import.meta.dirname,
+      command: [process.execPath, "-e", marksItselfThenStreams],
+    });
+    try {
+      await opened(page, server.url, "hydrated");
 
-    expect(await page.getByText(streamedAfterTheMark).count()).toBe(1);
-    await page.close();
+      expect(await page.getByText(streamedAfterTheMark).count()).toBe(1);
+    } finally {
+      await server.stop();
+      await page.close();
+    }
   });
 
-  test("on a page whose client script throws before it hydrates it, the drive fails by saying that the page did not become ready, with the error the page raised", async () => {
-    const page = await browser().newPage();
+  test("on a page whose client script throws before it hydrates it, the drive fails by saying that the page did not become ready, with the error the page raised", async ({
+    app,
+    browser,
+  }) => {
+    const page = await playwrightBrowser(browser).newPage();
     await withItsClientScriptAfter(page, throwsBeforeHydrating);
 
-    const failure = opened(page, url, "hydrated", {
-      timeout: waitForAPageThatNeverHydrates,
-      reportsToTheConsole: `pageerror: Error: ${thrownBeforeHydrating}`,
-    });
-    await expect(failure).rejects.toThrow(pageDidNotBecomeReady);
-    await expect(failure).rejects.toThrow(thrownBeforeHydrating);
+    const failure = await rejectionText(
+      opened(page, playgroundUrl(app), "hydrated", {
+        timeout: waitForAPageThatNeverHydrates,
+        reportsToTheConsole: `pageerror: Error: ${thrownBeforeHydrating}`,
+      }),
+    );
+    expect(failure).toContain(pageDidNotBecomeReady);
+    expect(failure).toContain(thrownBeforeHydrating);
 
     await page.close();
   });
 
-  test("at an address that refuses the connection, opening fails with the navigation's own error and not as a page that did not become ready", async () => {
-    const page = await browser().newPage();
+  test("at an address that refuses the connection, opening fails with the navigation's own error and not as a page that did not become ready", async ({
+    browser,
+  }) => {
+    const page = await playwrightBrowser(browser).newPage();
 
-    const failure = opened(page, refusingAddress, "hydrated", {
-      reportsToTheConsole: `error: Not allowed to use restricted network port 9: ${refusingAddress}`,
-    });
-    await expect(failure).rejects.toThrow(/page\.goto/);
-    await expect(failure).rejects.not.toThrow(pageDidNotBecomeReady);
+    const failure = await rejectionText(
+      opened(page, refusingAddress, "hydrated", {
+        reportsToTheConsole: `error: Not allowed to use restricted network port 9: ${refusingAddress}`,
+      }),
+    );
+    expect(failure).toContain("page.goto");
+    expect(failure.includes(pageDidNotBecomeReady)).toBe(false);
 
     await page.close();
   });
 
-  test("a disagreement with the model says what the page showed: each tab and panel, the document's state, its stylesheets and its scroll", async () => {
-    const page = await browser().newPage();
+  test("a disagreement with the model says what the page showed: each tab and panel, the document's state, its stylesheets and its scroll", async ({
+    app,
+    browser,
+  }) => {
+    const page = await playwrightBrowser(browser).newPage();
     const [list] = namedLists;
     if (list === undefined) throw new Error("the playground renders no list of tabs.");
     const model = atTheStartOf(list);
     model.focused = notATab;
-    await opened(page, url, "hydrated");
+    await opened(page, playgroundUrl(app), "hydrated");
 
-    const failure = await expectAgreement(model, { page, readyAt: performance.now() }).then(
+    const failure = await expectAgreement(model, {
+      page,
+      readyAt: performance.now(),
+      url: playgroundUrl(app),
+    }).then(
       () => "",
       (error: unknown) => String(error),
     );
@@ -515,14 +587,18 @@ inEveryEngine((browser) => {
   test(
     "a disagreement on a page that renders no such list of tabs says what the page showed, well within the test's timeout",
     { tags: ["rule:generated-check-tabs-disagreement"] },
-    async () => {
-      const page = await browser().newPage();
+    async ({ browser }) => {
+      const page = await playwrightBrowser(browser).newPage();
       await page.setContent(unrenderedList);
       const [list] = namedLists;
       if (list === undefined) throw new Error("the playground renders no list of tabs.");
       const asked = performance.now();
 
-      const failure = await expectAgreement(atTheStartOf(list), { page, readyAt: asked }).then(
+      const failure = await expectAgreement(atTheStartOf(list), {
+        page,
+        readyAt: asked,
+        url: "",
+      }).then(
         () => "",
         (error: unknown) => String(error),
       );
@@ -535,12 +611,15 @@ inEveryEngine((browser) => {
     },
   );
 
-  test("a click that does not reach its tab, because the page moves under the pointer, fails by saying so and not as a disagreement with the model", async () => {
-    const page = await browser().newPage();
-    await opened(page, url, "hydrated");
+  test("a click that does not reach its tab, because the page moves under the pointer, fails by saying so and not as a disagreement with the model", async ({
+    app,
+    browser,
+  }) => {
+    const page = await playwrightBrowser(browser).newPage();
+    await opened(page, playgroundUrl(app), "hydrated");
     const list = theList(optional);
     const model = atTheStartOf(list);
-    const real = { page, readyAt: performance.now() };
+    const real = { page, readyAt: performance.now(), url: playgroundUrl(app) };
     await clickOn(list, files).run(model, real);
     await page.evaluate((distance) => {
       window.addEventListener(
@@ -550,7 +629,8 @@ inEveryEngine((browser) => {
       );
     }, scrollAwayFromThePointer);
 
-    await expect(clickOn(list, notes).run(model, real)).rejects.toThrow(clickMissedItsTab);
+    const failure = await rejectionText(clickOn(list, notes).run(model, real));
+    expect(failure).toContain(clickMissedItsTab);
     await page.close();
   });
 });

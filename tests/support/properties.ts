@@ -55,9 +55,7 @@ function isPending(outcome: unknown): outcome is PromiseLike<unknown> {
   return typeof outcome === "object" && outcome !== null && "then" in outcome;
 }
 
-function tracksEachRun({ task }: TestContext): fc.Plugin<unknown> {
-  const going = runsOfThisAttempt(task) ?? new Set<PromiseLike<unknown>>();
-  attempts.set(task, { key: attemptKey(task), going });
+function trackRunsIn(going: Set<PromiseLike<unknown>>): fc.Plugin<unknown> {
   return () => ({
     decorateRun: (nestedRun) => (value) => {
       const outcome = nestedRun(value);
@@ -69,6 +67,12 @@ function tracksEachRun({ task }: TestContext): fc.Plugin<unknown> {
       return outcome;
     },
   });
+}
+
+function tracksEachRun({ task }: TestContext): fc.Plugin<unknown> {
+  const going = runsOfThisAttempt(task) ?? new Set<PromiseLike<unknown>>();
+  attempts.set(task, { key: attemptKey(task), going });
+  return trackRunsIn(going);
 }
 
 function timeLeftUntil(endsAt: number): { elapsed: Promise<void>; cancel: () => void } {
@@ -101,22 +105,72 @@ function withTheRunsStillGoing(failure: unknown, going: number): unknown {
   );
 }
 
+type TimedPropertyParameters<Ts> = PropertyParameters<Ts> & {
+  startedAt: number;
+  timeout: number;
+};
+
+function parametersOf<Ts>(
+  { numRuns, examples, seed, path, endOnFailure, verbose }: PropertyParameters<Ts>,
+  plugins: fc.Parameters<Ts>["plugins"],
+): fc.Parameters<Ts> {
+  const fixedSeed = seed ?? seedFrom(seedOfThisRun());
+  return {
+    ...(numRuns === undefined ? {} : { numRuns }),
+    ...(examples === undefined ? {} : { examples }),
+    ...(fixedSeed === undefined ? {} : { seed: fixedSeed }),
+    ...(path === undefined ? {} : { path }),
+    ...(endOnFailure === undefined ? {} : { endOnFailure }),
+    ...(verbose === undefined ? {} : { verbose }),
+    plugins,
+  };
+}
+
+export async function assertPropertyWithin<Ts>(
+  property: fc.IRawProperty<Ts>,
+  {
+    startedAt,
+    timeout,
+    numRuns,
+    examples,
+    seed,
+    path,
+    endOnFailure,
+    verbose,
+  }: TimedPropertyParameters<Ts>,
+): Promise<void> {
+  const going = new Set<PromiseLike<unknown>>();
+  try {
+    await fc.assert(
+      property,
+      parametersOf({ numRuns, examples, seed, path, endOnFailure, verbose }, [
+        fc.interruptAfterTimeLimit(startedAt + timeout * shareOfTheTestTimeout - Date.now(), {
+          failOnInterrupt: true,
+        }),
+        trackRunsIn(going),
+      ]),
+    );
+  } catch (failure) {
+    const timeLeft = timeLeftUntil(startedAt + timeout * shareBeforeTheTestTimesOut);
+    await Promise.race([Promise.allSettled(going), timeLeft.elapsed]);
+    timeLeft.cancel();
+    throw withTheRunsStillGoing(failure, going.size);
+  }
+}
+
 export async function assertProperty<Ts>(
   context: TestContext,
   property: fc.IRawProperty<Ts>,
   { numRuns, examples, seed, path, endOnFailure, verbose }: PropertyParameters<Ts> = {},
 ): Promise<void> {
-  const fixedSeed = seed ?? seedFrom(seedOfThisRun());
   try {
-    await fc.assert(property, {
-      ...(numRuns === undefined ? {} : { numRuns }),
-      ...(examples === undefined ? {} : { examples }),
-      ...(fixedSeed === undefined ? {} : { seed: fixedSeed }),
-      ...(path === undefined ? {} : { path }),
-      ...(endOnFailure === undefined ? {} : { endOnFailure }),
-      ...(verbose === undefined ? {} : { verbose }),
-      plugins: [...timeLimit(context), tracksEachRun(context)],
-    });
+    await fc.assert(
+      property,
+      parametersOf({ numRuns, examples, seed, path, endOnFailure, verbose }, [
+        ...timeLimit(context),
+        tracksEachRun(context),
+      ]),
+    );
   } catch (failure) {
     throw withTheRunsStillGoing(failure, await runsEnded(context));
   }

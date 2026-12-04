@@ -135,6 +135,23 @@ test("the playwright-core that @e2e-dev/web resolves uses the same browser revis
 
 const runnerModules = ["@e2e-dev/web", "e2e"];
 
+const playgroundTestModule = "#/tests/support/e2e-playground.ts";
+const playgroundTestNames = ["test", "manuallyOpenedTest"];
+
+function takesTestFromPlayground(source: string): boolean {
+  return parseText(source, ".ts").statements.some((statement) => {
+    if (!isImportDeclaration(statement) || !isStringLiteral(statement.moduleSpecifier)) {
+      return false;
+    }
+    if (statement.moduleSpecifier.text !== playgroundTestModule) return false;
+    const bindings = statement.importClause?.namedBindings;
+    if (bindings === undefined || !isNamedImports(bindings)) return false;
+    return bindings.elements.some((element) =>
+      playgroundTestNames.includes((element.propertyName ?? element.name).text),
+    );
+  });
+}
+
 function importsTheRunnersTest(source: string): boolean {
   return parseText(source, ".ts").statements.some((statement) => {
     if (!isImportDeclaration(statement) || !isStringLiteral(statement.moduleSpecifier)) {
@@ -160,12 +177,22 @@ test("every e2e test file takes test from apps/playground/tests/support/e2e-play
   expect(importsTheRunnersTest('import { type Browser, describe } from "@e2e-dev/web";')).toBe(
     false,
   );
+  expect(takesTestFromPlayground('import { test } from "#/tests/support/e2e-playground.ts";')).toBe(
+    true,
+  );
+  expect(
+    takesTestFromPlayground(
+      'import { manuallyOpenedTest as test } from "#/tests/support/e2e-playground.ts";',
+    ),
+  ).toBe(true);
+  expect(takesTestFromPlayground('import { test } from "@e2e-dev/web";')).toBe(false);
   const e2eFiles = globSync(e2eConfig.tests, { cwd: repositoryRoot });
 
   expect(e2eFiles.length).toBeGreaterThan(0);
   expect(
-    e2eFiles.filter((file) =>
-      importsTheRunnersTest(readFileSync(join(repositoryRoot, file), "utf8")),
-    ),
+    e2eFiles.filter((file) => {
+      const source = readFileSync(join(repositoryRoot, file), "utf8");
+      return importsTheRunnersTest(source) || !takesTestFromPlayground(source);
+    }),
   ).toEqual([]);
 });

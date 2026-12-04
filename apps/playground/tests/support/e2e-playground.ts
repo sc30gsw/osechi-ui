@@ -10,6 +10,7 @@ import {
   recorderDidNotRun,
 } from "../../../../tests/support/console-recorder.ts";
 import { hydratedMark } from "#/src/hydrated-mark.ts";
+import { consoleProblemsSinceLastAsked } from "#/tests/support/opening.ts";
 import { hydrationTimeout, notReady } from "#/tests/support/readiness.ts";
 import { styleThroughTheNumber, type Target } from "#/tests/support/targets.ts";
 
@@ -82,4 +83,17 @@ export const test = base.extend<{
       styleThroughTheNumber(hydrated, located(screen, target), property),
     );
   },
+});
+
+export const manuallyOpenedTest = test.extend({
+  hydrated: [
+    async ({ browser }, use) => {
+      await use(browser);
+      expect(
+        consoleProblemsSinceLastAsked(),
+        "the console errors, warnings and page errors that pages opened through opened reported during this test. Fix their cause, or pass the message opened must report as reportsToTheConsole.",
+      ).toEqual([]);
+    },
+    { auto: true },
+  ],
 });

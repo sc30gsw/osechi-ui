@@ -81,10 +81,11 @@ export const EveryOrientation: Story = everyValueOf(meta, "orientation");
 export const ControlledByItsValue: Story = {
   args: { value: "drafts", onChange: fn() },
   beforeEach: () => {
+    const before = Reflect.get(globalThis, "__UI_SDK_STRICT__");
     Reflect.set(globalThis, "__UI_SDK_STRICT__", false);
     return async () => {
       await new Promise((resolve) => setTimeout(resolve, 1100));
-      Reflect.set(globalThis, "__UI_SDK_STRICT__", true);
+      Reflect.set(globalThis, "__UI_SDK_STRICT__", before);
     };
   },
   play: async ({ args, canvas }) => {

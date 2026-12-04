@@ -460,16 +460,13 @@ function runListenersACallRuns(
   }
 }
 
-function visit(walk: Walk, node: ts.Node, under: LayoutReadExemption | undefined): void {
-  if (isFunctionNode(node)) {
-    if (runsWhereItStands(walk.later, node)) runFunction(walk, node, under);
-    return;
-  }
-  if (ts.isClassLikeDeclaration(node)) return;
-  if (readsLayout(walk.library, node)) {
-    const bucket = under ? walk.readsOfExemptions.get(under) : walk.reads;
-    bucket?.add(node);
-  }
+function recordLayoutRead(walk: Walk, node: ts.Node, under: LayoutReadExemption | undefined): void {
+  if (!readsLayout(walk.library, node)) return;
+  const bucket = under ? walk.readsOfExemptions.get(under) : walk.reads;
+  bucket?.add(node);
+}
+
+function runWhatItInvokes(walk: Walk, node: ts.Node, under: LayoutReadExemption | undefined): void {
   if (ts.isCallExpression(node)) {
     const called = functionsRunBy(walk, node);
     runEach(walk, called, under);
@@ -486,7 +483,13 @@ function visit(walk: Walk, node: ts.Node, under: LayoutReadExemption | undefined
   ) {
     runEach(walk, accessorsRunBy(walk, node), under);
   }
-  runEach(walk, gettersDestructuredBy(walk, node), under);
+}
+
+function runWhatItHandsOnNow(
+  walk: Walk,
+  node: ts.Node,
+  under: LayoutReadExemption | undefined,
+): void {
   if (ts.isSpreadAssignment(node) || ts.isSpreadElement(node)) {
     runEach(walk, gettersSpreadBy(walk, node.expression), under);
   }
@@ -494,6 +497,18 @@ function visit(walk: Walk, node: ts.Node, under: LayoutReadExemption | undefined
   if (position !== undefined) {
     runEach(walk, functionsItMayBe(resolution(walk.library, position.pruned), node), under);
   }
+}
+
+function visit(walk: Walk, node: ts.Node, under: LayoutReadExemption | undefined): void {
+  if (isFunctionNode(node)) {
+    if (runsWhereItStands(walk.later, node)) runFunction(walk, node, under);
+    return;
+  }
+  if (ts.isClassLikeDeclaration(node)) return;
+  recordLayoutRead(walk, node, under);
+  runWhatItInvokes(walk, node, under);
+  runEach(walk, gettersDestructuredBy(walk, node), under);
+  runWhatItHandsOnNow(walk, node, under);
   node.forEachChild((child) => visit(walk, child, under));
 }
 

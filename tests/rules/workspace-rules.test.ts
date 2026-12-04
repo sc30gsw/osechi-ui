@@ -810,7 +810,7 @@ function loadViteConfigUnder(node: string) {
 
 test.for(["22.23.5", "26.13.0", "27.0.0"])(
   "under Node %s, which engines.node does not accept, loading vite.config.ts names the lowest Node it accepts",
-  { tags: ["rule:vite-config-refuses-older-node"] },
+  { tags: ["rule:vite-config-refuses-unaccepted-node"] },
   (running) => {
     expect(semver.satisfies(running, nodeRange)).toBe(false);
 
@@ -825,7 +825,7 @@ test.for(["22.23.5", "26.13.0", "27.0.0"])(
 
 test(
   "under a nightly build of a Node release that engines.node accepts, vite.config.ts loads",
-  { tags: ["rule:vite-config-refuses-older-node"] },
+  { tags: ["rule:vite-config-refuses-unaccepted-node"] },
   () => {
     const loaded = loadViteConfigUnder(`${nodeMajor}.99.0-nightly20261201a1b2c3d4e5`);
 

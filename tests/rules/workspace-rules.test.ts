@@ -795,21 +795,30 @@ test(
   },
 );
 
-test(
-  "under a Node older than engines.node, loading vite.config.ts fails with the major to put first on PATH",
+function loadViteConfigUnder(node: string) {
+  const reportsNode = `data:text/javascript,${encodeURIComponent(
+    `Object.defineProperty(process.versions, "node", { value: ${JSON.stringify(node)} });`,
+  )}`;
+  const load =
+    'import { loadConfigFromFile } from "vite-plus"; await loadConfigFromFile({ command: "serve", mode: "test" }, "vite.config.ts");';
+  return spawnSync(
+    process.execPath,
+    ["--import", reportsNode, "--input-type=module", "--eval", load],
+    { cwd: repositoryRoot, encoding: "utf8" },
+  );
+}
+
+test.for(["22.23.5", "26.13.0", "27.0.0"])(
+  "under Node %s, which engines.node does not accept, loading vite.config.ts names the lowest Node it accepts",
   { tags: ["rule:vite-config-refuses-older-node"] },
-  () => {
-    const reportsNode22 = `data:text/javascript,${encodeURIComponent(
-      'Object.defineProperty(process.versions, "node", { value: "22.23.5" });',
-    )}`;
-    const loaded = spawnSync(process.execPath, ["--import", reportsNode22, "vite.config.ts"], {
-      cwd: repositoryRoot,
-      encoding: "utf8",
-    });
+  (running) => {
+    expect(semver.satisfies(running, nodeRange)).toBe(false);
+
+    const loaded = loadViteConfigUnder(running);
 
     expect(loaded.status).not.toBe(0);
     expect(loaded.stderr).toContain(
-      `Node 22.23.5 is running, and engines.node in ${nodeVersionHome} asks for ${nodeRange}. Put Node ${nodeMajor} first on PATH, then run the command again.`,
+      `Node ${running} is running, and engines.node in ${nodeVersionHome} asks for ${nodeRange}. Put a Node that ${nodeRange} accepts, such as ${lowestNode}, first on PATH, then run the command again.`,
     );
   },
 );

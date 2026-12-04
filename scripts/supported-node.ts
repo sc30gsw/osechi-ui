@@ -17,6 +17,6 @@ const { range, lowest } = supportedNode();
 
 if (!semver.satisfies(running, range)) {
   throw new Error(
-    `Node ${running} is running, and engines.node in package.json asks for ${range}. Put Node ${semver.major(lowest)} first on PATH, then run the command again.`,
+    `Node ${running} is running, and engines.node in package.json asks for ${range}. Put a Node that ${range} accepts, such as ${lowest}, first on PATH, then run the command again.`,
   );
 }

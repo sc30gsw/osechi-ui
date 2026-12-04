@@ -47,7 +47,7 @@ const outcomeOf = (claim) => {
   return holds ? undefined : "expected " + claim;
 };
 const suites = readdirSync(".", { recursive: true })
-  .filter((file) => /\.test\.(ts|tsx|mjs)$/.test(file) && !file.startsWith("tests/fixtures/"))
+  .filter((file) => /\\.test\\.(ts|tsx|mjs)$/.test(file) && !file.startsWith("tests/fixtures/"))
   .filter((file) => filters.some((filter) => file.toLowerCase().includes(filter)))
   .sort()
   .flatMap((file) => {

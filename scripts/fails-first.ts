@@ -15,11 +15,13 @@ export type RunPlan = Extract<Plan, { kind: "run" }>;
 export type Finding = { readonly kind: "held" | "skipped" | "flagged"; readonly line: string };
 
 export const storySpec = "apps/storybook/tests/story-spec.test.ts";
+const stories = "apps/storybook/**/*.stories.tsx";
 const outputLinesShown = 20;
 
 function whyNotRun(path: string, deleted: readonly string[]): string | undefined {
   if (deleted.includes(path)) return `it deletes ${path}`;
   if (path === storySpec) return `${path} runs only after the stories projects`;
+  if (matchesGlob(path, stories)) return `${path} runs only in the stories projects`;
   return undefined;
 }
 
@@ -31,15 +33,18 @@ export function planOf({ files }: Commit, deleted: readonly string[]): Plan {
     };
   }
   const verification = files.filter(isVerificationFile);
-  const touched = verification.filter((path) => matchesGlob(path, testFiles));
-  const tests = touched.filter((path) => whyNotRun(path, deleted) === undefined);
+  const judged = verification
+    .filter((path) => matchesGlob(path, testFiles) || matchesGlob(path, stories))
+    .map((path) => ({ path, why: whyNotRun(path, deleted) }));
+  const tests = judged.flatMap(({ path, why }) => (why === undefined ? [path] : []));
+  const reasons = judged.flatMap(({ why }) => (why === undefined ? [] : [why]));
   if (tests.length === 0) {
     return {
       kind: "skip",
       reason:
-        touched.length === 0
+        reasons.length === 0
           ? "it adds or changes no Vitest test file"
-          : `it changes no test file the check can run: ${touched.map((path) => whyNotRun(path, deleted)).join(", and ")}`,
+          : `it changes no test file the check can run: ${reasons.join(", and ")}`,
     };
   }
   return { kind: "run", tests, verification };

@@ -329,7 +329,7 @@ test(
 );
 
 test(
-  "a fix is skipped with the reason its tests cannot run: it changes no Vitest test file, it deletes its only one, or its only one is the story spec",
+  "a fix is skipped with the reason its tests cannot run: it changes no Vitest test file, its only one is a story, it deletes its only one, or its only one is the story spec",
   { tags: ["rule:commit-fix-fails-first"] },
   async () => {
     await inScratchRepository(
@@ -338,6 +338,10 @@ test(
         commit("fix(skills): prove a", {
           "src/a.ts": "fixed\n",
           ".agents/skills/verify-a/checks.ts": "a\n",
+        });
+        commit("fix(stories): show a", {
+          "src/a.ts": "shown\n",
+          "apps/storybook/src/A.stories.tsx": "a\n",
         });
         commit("fix(stories): prove b", {
           "src/b.ts": "new\n",
@@ -355,12 +359,14 @@ test(
           flagged: [],
           skipped: [
             "fix(skills): prove a",
+            "fix(stories): show a",
             "fix(stories): prove b",
             "fix: c, without its old test",
           ],
         });
         expect(skipLinesIn(run.stdout)).toEqual([
           '"fix(skills): prove a": skipped, because it adds or changes no Vitest test file.',
+          '"fix(stories): show a": skipped, because it changes no test file the check can run: apps/storybook/src/A.stories.tsx runs only in the stories projects.',
           `"fix(stories): prove b": skipped, because it changes no test file the check can run: ${storySpec} runs only after the stories projects.`,
           '"fix: c, without its old test": skipped, because it changes no test file the check can run: it deletes tests/c.test.ts.',
         ]);

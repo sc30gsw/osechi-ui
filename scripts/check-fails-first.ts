@@ -27,7 +27,11 @@ async function runIn(tree: string, { tests }: RunPlan): Promise<Observed> {
   } catch (error) {
     return { exit: 1, infrastructureFailure: true, output: String(error), tests: [] };
   }
-  return defaultExecute({ tool: "vitest", files: tests }, tree, cleanEnvironment());
+  return defaultExecute(
+    { tool: "vitest", files: tests, passWithNoTests: true },
+    tree,
+    cleanEnvironment(),
+  );
 }
 
 function checkOut(tree: string, ref: string): void {

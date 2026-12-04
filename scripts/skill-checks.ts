@@ -18,6 +18,7 @@ type VitestRun = {
   readonly tool: "vitest";
   readonly files: readonly string[];
   readonly projects?: readonly string[];
+  readonly passWithNoTests?: true;
   readonly seed?: number;
   readonly timeoutMs?: number;
 };

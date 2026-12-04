@@ -169,6 +169,8 @@ async function inScratchRepository(
   });
 }
 
+const storySpec = "apps/storybook/tests/story-spec.test.ts";
+
 const brokenSources = { "src/a.ts": "broken\n", "src/b.ts": "old\n" };
 
 test(
@@ -280,7 +282,7 @@ test(
       });
       const head = commit("fix(stories): prove b", {
         "src/b.ts": "new\n",
-        "apps/storybook/tests/story-spec.test.ts": testOf({ "b is new": "src/b.ts has new" }),
+        [storySpec]: testOf({ "b is new": "src/b.ts has new" }),
       });
       const run = check(base, head);
 
@@ -354,6 +356,40 @@ test(
         expect(run.stderr).toContain("ERR_PNPM_NO_OFFLINE_TARBALL");
       },
     );
+  },
+);
+
+test(
+  "a fix whose only test file Vitest does not run, a fixture, is skipped",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    await inScratchRepository(brokenSources, ({ base, commit, check }) => {
+      const head = commit("fix: a, with a rule fixture", {
+        "src/a.ts": "fixed\n",
+        "tests/fixtures/rule/a.test.ts": testOf({ "a is fixed": "src/a.ts has fixed" }),
+      });
+      const run = check(base, head);
+
+      expect(run).toMatchObject({ status: 0, skipped: ["fix: a, with a rule fixture"] });
+      expect(run.stdout).toContain("Vitest runs none of its tests (tests/fixtures/rule/a.test.ts)");
+    });
+  },
+);
+
+test(
+  "the story spec the check skips is the one file the story spec project of vite.config.ts runs",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    const { default: config } = await import("#/vite.config.ts");
+    const projects: unknown[] = config.test?.projects ?? [];
+    const includes = projects.flatMap((project) => {
+      const settings: unknown = Reflect.get(Object(project), "test");
+      return Reflect.get(Object(settings), "name") === "story spec"
+        ? [Reflect.get(Object(settings), "include")]
+        : [];
+    });
+
+    expect(includes).toEqual([[storySpec]]);
   },
 );
 

@@ -1,5 +1,5 @@
 import { matchesGlob } from "node:path";
-import { isVerificationFile, type Commit } from "#/scripts/fixes-carry-tests.ts";
+import { isVerificationFile, testFiles, type Commit } from "#/scripts/fixes-carry-tests.ts";
 import type { Observed, ObservedTest } from "#/scripts/skill-checks.ts";
 
 type Plan =
@@ -16,8 +16,7 @@ export type Trial = { readonly atCommit: Observed; readonly onParent: Observed }
 
 type Finding = { readonly ok: boolean; readonly line: string };
 
-const testFile = "**/*.test.{ts,tsx,mjs}";
-const testsThatNeedTheirWholeRun = ["apps/storybook/tests/story-spec.test.ts"];
+const storySpec = "apps/storybook/tests/story-spec.test.ts";
 const outputLinesShown = 20;
 
 export function planOf({ files }: Commit): Plan {
@@ -35,13 +34,11 @@ export function planOf({ files }: Commit): Plan {
     };
   }
   const verification = files.filter(isVerificationFile);
-  const tests = verification.filter(
-    (path) => matchesGlob(path, testFile) && !testsThatNeedTheirWholeRun.includes(path),
-  );
+  const tests = verification.filter((path) => matchesGlob(path, testFiles) && path !== storySpec);
   if (tests.length === 0) {
     return {
       kind: "skip",
-      reason: `it adds or changes no test file that Vitest runs alone (${testsThatNeedTheirWholeRun.join(", ")} runs only after the stories projects)`,
+      reason: `it adds or changes no test file that Vitest runs alone (${storySpec} runs only after the stories projects)`,
     };
   }
   return { kind: "run", tests, verification };
@@ -56,14 +53,21 @@ function tailOf(output: string): string {
     .join("\n");
 }
 
-export function findingOf(named: string, { tests }: RunPlan, trial: Trial): Finding {
+export function findingOf(
+  named: string,
+  { tests }: RunPlan,
+  { atCommit, onParent }: Trial,
+): Finding {
   const files = `tests (${tests.join(", ")})`;
   const ran = (observed: Observed) => observed.tests.filter(({ file }) => tests.includes(file));
   const sameTest = (one: ObservedTest, other: ObservedTest) =>
     one.file === other.file && one.name === other.name;
+  if (!atCommit.infrastructureFailure && atCommit.exit === 0 && ran(atCommit).length === 0) {
+    return { ok: true, line: `${named}: skipped, because Vitest runs none of its ${files}.` };
+  }
   for (const [where, observed] of [
-    ["at the commit", trial.atCommit],
-    ["on its parent", trial.onParent],
+    ["at the commit", atCommit],
+    ["on its parent", onParent],
   ] as const) {
     if (observed.timedOut || observed.exit === null) {
       return { ok: false, line: `${named}: its ${files} timed out ${where}.` };
@@ -78,11 +82,11 @@ export function findingOf(named: string, { tests }: RunPlan, trial: Trial): Find
       };
     }
   }
-  const passing = ran(trial.atCommit).filter(({ state }) => state === "passed");
+  const passing = ran(atCommit).filter(({ state }) => state === "passed");
   if (passing.length === 0) {
     return { ok: false, line: `${named}: none of its ${files} passes at the commit.` };
   }
-  const proof = ran(trial.onParent).find(
+  const proof = ran(onParent).find(
     (test) =>
       test.state === "failed" &&
       test.collectionError !== true &&

@@ -722,6 +722,7 @@ test("every check in the repository runs through vp run verify, and every workfl
     "vp run e2e run",
     "vp run e2e:dev",
     "vp run e2e:storybook",
+    "vp run e2e:stylex",
   ]);
   const everyEngine = `playwright install --with-deps ${engineNames.join(" ")}`;
   for (const file of workflowFiles.filter((file) => file !== ".github/workflows/ci.yml")) {

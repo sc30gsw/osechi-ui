@@ -30,7 +30,7 @@ vp run e2e run <files>
 
 `vp run test:e2e` builds the packages and runs every e2e test. `e2e.config.ts` has one target for each engine that `enginesToVerify()` in `scripts/browser-engines.mjs` gives. Each target starts `node dist/server/node.js` in `apps/playground` on a port the runner picks, with `HOST=127.0.0.1`, waits until it answers, logs the server to `.e2e/logs/playground-<engine>.log`, and stops it after the run. A page is usable when the `hydrated` fixture of `apps/playground/tests/support/e2e-playground.ts` sees `data-hydrated` on `<html>` within `hydrationTimeout` from `apps/playground/tests/support/readiness.ts`. Otherwise it fails with `the page did not become ready` and what the console recorder heard.
 
-`apps/playground/tests/dev-diagnostics.test.ts` starts the development server with `vp dev --force` on `viteOnAFreePort` and `NODE_ENV=development`. `apps/stylex-consumer/tests/stylex-consumer.test.ts` starts the StyleX consumer with `vp preview` on `viteOnAFreePort`. Both start through `serveApp` in `tests/support/served-app.ts`, under the same supervisor.
+`apps/playground/tests/dev/dev-diagnostics.e2e.ts` drives the development server that `e2e.dev.config.ts` starts. `apps/stylex-consumer/tests/stylex-consumer.e2e.ts` drives the StyleX consumer that `e2e.stylex.config.ts` serves with `vp preview` after its build service finishes.
 
 To look at the page yourself, run these in a terminal of your own:
 

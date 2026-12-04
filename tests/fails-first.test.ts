@@ -475,9 +475,7 @@ test(
         const run = check(base, head);
 
         expect(run).toMatchObject({ status: 0, held: ["fix(deps): take the a that is fixed"] });
-        expect(new Set(run.installs)).toEqual(
-          new Set(["install --prefer-offline --frozen-lockfile"]),
-        );
+        expect(run.installs).toEqual(Array(2).fill("install --prefer-offline --frozen-lockfile"));
       },
     );
   },

@@ -2,8 +2,8 @@ import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { findingOf, planOf, type RunPlan, type Trial } from "#/scripts/fails-first.ts";
-import { isFix, type Commit } from "#/scripts/fixes-carry-tests.ts";
-import { commitsBetween, git } from "#/scripts/git.ts";
+import { nonMergeFixesBetween } from "#/scripts/fixes-carry-tests.ts";
+import { git } from "#/scripts/git.ts";
 import type { Observed } from "#/scripts/skill-checks.ts";
 import {
   cleanEnvironment,
@@ -14,12 +14,6 @@ import {
 } from "#/scripts/worktree-run.ts";
 
 const usage = "usage: check-fails-first.ts <base commit> <head commit>";
-
-function fixCommitsBetween(base: string, head: string): Commit[] {
-  return commitsBetween(base, head)
-    .filter(({ subject, parents }) => parents.length < 2 && isFix(subject))
-    .reverse();
-}
 
 async function runIn(tree: string, { tests }: RunPlan): Promise<Observed> {
   try {
@@ -65,7 +59,7 @@ const tree = realpathSync(mkdtempSync(join(tmpdir(), "solix-fails-first-")));
 let problems = 0;
 try {
   git(["worktree", "add", "--quiet", "--detach", tree, head]);
-  for (const commit of fixCommitsBetween(base, head)) {
+  for (const commit of nonMergeFixesBetween(base, head).reverse()) {
     const named = `${commit.sha.slice(0, 7)} "${commit.subject}"`;
     const plan = planOf(commit);
     if (plan.kind === "skip") {

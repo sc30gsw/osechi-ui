@@ -1,7 +1,10 @@
 export const seedVariable = "SOLIX_PROPERTY_SEED" satisfies keyof ImportMetaEnv;
 
 export function seedOfThisRun(): string | undefined {
-  return import.meta.env.SOLIX_PROPERTY_SEED;
+  return (
+    (import.meta.env as ImportMetaEnv | undefined)?.SOLIX_PROPERTY_SEED ??
+    process.env.SOLIX_PROPERTY_SEED
+  );
 }
 
 const integer = /^-?\d+$/;

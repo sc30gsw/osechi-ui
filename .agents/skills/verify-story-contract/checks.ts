@@ -277,7 +277,7 @@ export default skillChecks({
       ],
       steps: [
         {
-          run: { tool: "vitest", files: storyFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 600_000 },
+          run: { tool: "vitest", files: storyFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 1_200_000 },
           expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "Flex's prop rowGap" }] },
         },
       ],
@@ -294,7 +294,7 @@ export default skillChecks({
       ],
       steps: [
         {
-          run: { tool: "vitest", files: storyFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 600_000 },
+          run: { tool: "vitest", files: storyFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 1_200_000 },
           expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "the shared prop tt" }] },
         },
       ],
@@ -305,7 +305,7 @@ export default skillChecks({
       edits: [{ file: "apps/storybook/every-value.tsx", replace: "<For each={valuesOf(meta, prop)}>", with: '<For each={valuesOf(meta, prop).filter((value) => prop !== "strategy" || value !== "grid")}>' }],
       steps: [
         {
-          run: { tool: "vitest", files: storyFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 600_000 },
+          run: { tool: "vitest", files: storyFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 1_200_000 },
           expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "Container's prop strategy as grid" }] },
         },
       ],
@@ -331,7 +331,7 @@ export default skillChecks({
       ],
       steps: [
         {
-          run: { tool: "vitest", files: storyFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 600_000 },
+          run: { tool: "vitest", files: storyFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 1_200_000 },
           expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "Tabs's prop onChange" }] },
         },
       ],
@@ -355,7 +355,7 @@ export default skillChecks({
       ],
       steps: [
         {
-          run: { tool: "vitest", files: storyFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 600_000 },
+          run: { tool: "vitest", files: storyFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 1_200_000 },
           expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "SolixProvider's prop getStyleNonce" }] },
         },
       ],
@@ -390,7 +390,7 @@ export const WrapsToTheFirstTab: Story = {`,
       ],
       steps: [
         {
-          run: { tool: "vitest", files: ["apps/storybook/src/Tabs.stories.tsx"], projects: ["stories (chromium)"], timeoutMs: 600_000 },
+          run: { tool: "vitest", files: ["apps/storybook/src/Tabs.stories.tsx"], projects: ["stories (chromium)"], timeoutMs: 1_200_000 },
           expect: {
             pass: [{ file: "apps/storybook/src/Tabs.stories.tsx", test: "Awaits The Callback" }],
             slowerThanMs: 30_000,

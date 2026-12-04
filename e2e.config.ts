@@ -1,18 +1,7 @@
-import { web } from "@e2e-dev/web";
+import type { WebEngine } from "@e2e-dev/web";
 import type { E2EConfig } from "e2e";
 import { enginesToVerify } from "#/scripts/browser-engines.mjs";
-
-const browsers = ["chromium", "firefox", "webkit"] as const;
-
-type BrowserName = (typeof browsers)[number];
-
-function browserNamed(engine: string): BrowserName {
-  const browser = browsers.find((each) => each === engine);
-  if (browser === undefined) {
-    throw new Error(`e2e.config.ts: web() drives no browser named ${engine}.`);
-  }
-  return browser;
-}
+import { playgroundEngines } from "#/apps/playground/e2e-engines.ts";
 
 function servedPlayground(engine: string) {
   return {
@@ -32,7 +21,7 @@ export default {
   retries: 0,
   targets: enginesToVerify().map((engine: string) => ({
     name: engine,
-    engine: web({ browser: browserNamed(engine) }),
+    engine: playgroundEngines[engine] as WebEngine,
     app: servedPlayground(engine),
   })),
 } satisfies E2EConfig;

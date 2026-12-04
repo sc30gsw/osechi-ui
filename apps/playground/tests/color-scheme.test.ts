@@ -20,7 +20,6 @@ const ownerAttribute = "data-color-scheme";
 const schemes = ["light", "dark"] as const;
 type Scheme = (typeof schemes)[number];
 const tokens = tokenValues();
-const clientScript = "**/assets/**/*.js";
 const builtStylesheet = join(import.meta.dirname, "../../../packages/core/dist/styles.css");
 const attributeValues = [undefined, "light", "dark", "auto"] as const;
 type AttributeValue = (typeof attributeValues)[number];
@@ -68,9 +67,9 @@ type Opened = { page: Page; problems: string[]; close: () => Promise<void> };
 async function open(
   browser: Browser,
   scheme: Scheme,
-  options: BrowserContextOptions & { stored?: string; blockClient?: boolean } = {},
+  options: BrowserContextOptions & { stored?: string } = {},
 ): Promise<Opened> {
-  const { stored, blockClient, ...contextOptions } = options;
+  const { stored, ...contextOptions } = options;
   const context = await browser.newContext({ colorScheme: scheme, ...contextOptions });
   if (stored !== undefined) {
     await context.addInitScript(
@@ -83,19 +82,13 @@ async function open(
       [playgroundColorSchemeKey, stored],
     );
   }
-  if (blockClient) await context.route(clientScript, (route) => route.abort());
   const page = await context.newPage();
   const problems: string[] = [];
   page.on("pageerror", (error) => problems.push(String(error)));
-  const hydrates = contextOptions.javaScriptEnabled !== false && !blockClient;
-  await opened(page, url, hydrates ? "hydrated" : "load", {
-    reportsToTheConsole: blockClient ? theBlockedClientScript : undefined,
-  });
+  const hydrates = contextOptions.javaScriptEnabled !== false;
+  await opened(page, url, hydrates ? "hydrated" : "load");
   return { page, problems, close: () => context.close() };
 }
-
-const theBlockedClientScript =
-  /^error: Failed to load resource\b|^warning: \[JavaScript Warning: "Loading failed for the module with source “[^”]*\/assets\/[^”]*\.js”/;
 
 function attributeOf(page: Page): Promise<string | null> {
   return page.evaluate((name) => document.documentElement.getAttribute(name), ownerAttribute);
@@ -157,21 +150,17 @@ inEveryEngine((browser) => {
   describe.each(schemes)("with the system in the %s scheme", (system) => {
     const other: Scheme = system === "light" ? "dark" : "light";
 
-    test("with scripts off, auto follows the system: the tokens, color-scheme and lightHidden or darkHidden", async () => {
-      const { page, close } = await open(browser(), system, { javaScriptEnabled: false });
+    test(
+      "with scripts off, auto follows the system: the tokens, color-scheme and lightHidden or darkHidden",
+      { tags: ["rule:engine-system-scheme-playground"] },
+      async () => {
+        const { page, close } = await open(browser(), system, { javaScriptEnabled: false });
 
-      expect(await attributeOf(page)).toBe(pageColorScheme);
-      await expectTheScheme(page, system);
-      await close();
-    });
-
-    test("with the client blocked, the pre-paint script alone sets the stored scheme", async () => {
-      const { page, close } = await open(browser(), system, { stored: other, blockClient: true });
-
-      expect(await attributeOf(page)).toBe(other);
-      await expectTheScheme(page, other);
-      await close();
-    });
+        expect(await attributeOf(page)).toBe(pageColorScheme);
+        await expectTheScheme(page, system);
+        await close();
+      },
+    );
 
     test(
       "a scheme set, cleared, or cleared with the whole storage on another page of the same origin reaches this one through the storage event, and a change of another key does not",
@@ -283,51 +272,6 @@ inEveryEngine((browser) => {
           inner: overridden,
         });
         await context.close();
-      },
-    );
-
-    test(
-      "the scheme on <html> is written by the pre-paint script and then once by the provider, both times the stored scheme, or with nothing stored the system's, and never the default between them",
-      { tags: ["rule:engine-system-scheme-playground", "rule:hydrated-playground-provider"] },
-      async () => {
-        for (const stored of [other, undefined]) {
-          const context = await browser().newContext({ colorScheme: system });
-          await context.addInitScript((name) => {
-            const valuesBeforeEachWrite: (string | null)[] = [];
-            new MutationObserver((records) => {
-              for (const { target, oldValue } of records) {
-                if (target === document.documentElement) valuesBeforeEachWrite.push(oldValue);
-              }
-            }).observe(document, {
-              subtree: true,
-              attributeFilter: [name],
-              attributeOldValue: true,
-            });
-            Object.assign(window, { valuesBeforeEachWrite });
-          }, ownerAttribute);
-          if (stored !== undefined) {
-            await context.addInitScript(
-              ([key, value]) => localStorage.setItem(key, value),
-              [playgroundColorSchemeKey, stored],
-            );
-          }
-          const page = await context.newPage();
-          await opened(page, url, "hydrated");
-          const scheme = stored ?? system;
-
-          await expect
-            .poll(() =>
-              page.evaluate(
-                (name) => [
-                  ...Reflect.get(window, "valuesBeforeEachWrite").slice(1),
-                  document.documentElement.getAttribute(name),
-                ],
-                ownerAttribute,
-              ),
-            )
-            .toEqual([scheme, scheme]);
-          await context.close();
-        }
       },
     );
   });

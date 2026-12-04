@@ -27,6 +27,7 @@ const ruleFixtures = ["tests/fixtures/**"];
 const mutationInputsKeptAsWritten = ["apps/storybook/fixtures/mutation-inputs/**"];
 const storySpec = "apps/storybook/tests/story-spec.test.ts";
 const storyRecordsSetup = "apps/storybook/story-records-command.ts";
+const uiSdkStrictSetup = "tests/support/ui-sdk-strict.ts";
 const browserTests = "packages/primitives/tests/**/*.browser.test.{ts,tsx}";
 const configuratorTests = "apps/configurator/tests/**/*.browser.test.{ts,tsx}";
 const specRoot = join(import.meta.dirname, "packages/core");
@@ -252,6 +253,7 @@ function inEveryEngine({
     test: {
       name,
       include: [include],
+      setupFiles: [join(import.meta.dirname, uiSdkStrictSetup)],
       api: { port: anyFreePort, strictPort: true },
       browser: Object.assign(browserInEveryEngine(), { commands }),
     },
@@ -293,6 +295,7 @@ const projects = [
         ],
         globalSetup: ["tests/support/global-setup.ts"],
         setupFiles: [
+          uiSdkStrictSetup,
           "apps/playground/tests/support/console-check.ts",
           "tests/support/solid-diagnostics-check.ts",
         ],

@@ -42,7 +42,10 @@ export function unexpectedConsoleProblems(problems: readonly string[]): string[]
 
 export async function openedHydrated(app: App, browser: Browser): Promise<void> {
   await browser.addInitScript(recordConsoleProblems, consoleProblemsKey);
-  await app.open("/");
+  await browser.goto(new URL("/", app.baseUrl).toString(), {
+    waitUntil: "networkidle",
+    timeout: hydrationTimeout,
+  });
   try {
     await browser
       .locator(`html[${hydratedMark}]`)

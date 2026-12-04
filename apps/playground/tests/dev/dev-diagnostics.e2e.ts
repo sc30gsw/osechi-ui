@@ -18,14 +18,14 @@ import {
   consoleProblems,
   diagnosticsInConsole,
   openedHydrated,
-  test,
+  test as baseTest,
   unexpectedConsoleProblems,
   unexpectedInConsole,
 } from "#/tests/support/e2e-playground.ts";
 import { account, optional, panelOf, tabNames } from "#/tests/support/tabs.ts";
 
-const configuredTest = test.extend<{}, {}, typeof config>({});
-const devTest = configuredTest.extend({
+const configuredTest = baseTest.extend<{}, {}, typeof config>({});
+const test = configuredTest.extend({
   hydrated: [
     async ({ app, browser, reportsToTheConsole }, use) => {
       await openedHydrated(app, browser);
@@ -110,46 +110,48 @@ async function serverProblems(baseUrl: string): Promise<ServerProblems> {
   return readServerProblems(baseUrl);
 }
 
-devTest(
-  "the page reports no console error or warning, nor a diagnostic of Solid's development build from our own code",
-  async ({ browser, hydrated, screen, services }) => {
-    const tabIn = (list: string, name: string) =>
-      screen
-        .getByRole("tablist", list)
-        .getByRole("tab")
-        .filter({ has: screen.getByText(name) });
-    const summary = screen.getByText("Toggle");
-    const content = browser.locator("xpath=//div[normalize-space(text())='Hidden content']");
-    await summary.click();
-    await content.waitFor({ state: "visible" });
-    await summary.click();
-    await content.waitFor({ state: "hidden" });
+test("the page reports no console error or warning, nor a diagnostic of Solid's development build from our own code", async ({
+  browser,
+  hydrated,
+  screen,
+  services,
+}) => {
+  const tabIn = (list: string, name: string) =>
+    screen
+      .getByRole("tablist", list)
+      .getByRole("tab")
+      .filter({ has: screen.getByText(name) });
+  const summary = screen.getByText("Toggle");
+  const content = browser.locator("xpath=//div[normalize-space(text())='Hidden content']");
+  await summary.click();
+  await content.waitFor({ state: "visible" });
+  await summary.click();
+  await content.waitFor({ state: "hidden" });
 
-    const dialog = screen.getByRole("dialog", "Settings");
-    await screen.getByRole("button", "Open modal").click();
-    await dialog.waitFor({ state: "visible" });
-    await browser.keyboard.press("Escape");
-    await dialog.waitFor({ state: "hidden" });
-    await screen.getByRole("textbox", "Email").fill("someone@example.com");
-    await screen.getByText("A region that counts presses outside it").click();
-    await screen.getByRole("heading", "Primitives").click();
-    await tabIn(account, security).click();
-    await browser.keyboard.press("ArrowRight");
-    await screen.getByText(panelOf(overview)).waitFor({ state: "visible" });
-    await tabIn(optional, notes).click();
-    await screen.getByText(panelOf(notes)).waitFor({ state: "visible" });
+  const dialog = screen.getByRole("dialog", "Settings");
+  await screen.getByRole("button", "Open modal").click();
+  await dialog.waitFor({ state: "visible" });
+  await browser.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+  await screen.getByRole("textbox", "Email").fill("someone@example.com");
+  await screen.getByText("A region that counts presses outside it").click();
+  await screen.getByRole("heading", "Primitives").click();
+  await tabIn(account, security).click();
+  await browser.keyboard.press("ArrowRight");
+  await screen.getByText(panelOf(overview)).waitFor({ state: "visible" });
+  await tabIn(optional, notes).click();
+  await screen.getByText(panelOf(notes)).waitFor({ state: "visible" });
 
-    const reported = await consoleProblems(hydrated);
-    await services.developmentDiagnostics.reportBrowser(
-      browser.name,
-      reported.flatMap(diagnosticsInConsole),
-    );
+  const reported = await consoleProblems(hydrated);
+  await services.developmentDiagnostics.reportBrowser(
+    browser.name,
+    reported.flatMap(diagnosticsInConsole),
+  );
 
-    expect(reported.flatMap(unexpectedInConsole)).toEqual([]);
-  },
-);
+  expect(reported.flatMap(unexpectedInConsole)).toEqual([]);
+});
 
-devTest(
+test(
   "the development server prints its address, and the report Solid's development build makes of the diagnostic probe, so what it printed is read and its render runs that build",
   { tags: ["rule:playground-renders-create-export"] },
   async ({ app, services }) => {
@@ -167,7 +169,7 @@ devTest(
   },
 );
 
-devTest(
+test(
   "the development server prints no error, warning or diagnostic of Solid's from our own code while it renders the page",
   { tags: ["rule:our-code-raises-solid", "rule:style-component-renders-carries"] },
   async ({ app, services }) => {
@@ -179,7 +181,7 @@ devTest(
   },
 );
 
-devTest(
+test(
   "every upstream exception still describes a diagnostic that is reported, in a browser or by the development server",
   { tags: ["rule:playground-reaches-library"] },
   async ({ app, services }) => {

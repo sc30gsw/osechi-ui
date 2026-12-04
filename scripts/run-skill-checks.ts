@@ -62,7 +62,7 @@ export type RunSkillOptions = {
 
 const defaultTimeoutMs = 600_000;
 
-function cleanEnvironment(seed?: number): NodeJS.ProcessEnv {
+export function cleanEnvironment(seed?: number): NodeJS.ProcessEnv {
   const entries = Object.entries(process.env).filter(
     ([key]) =>
       !key.startsWith("GIT_") && key !== "SOLIX_PACKAGES_BUILT" && key !== "SOLIX_PROPERTY_SEED",
@@ -293,7 +293,7 @@ function resetWorktree(worktreeDirectory: string): void {
   git(worktreeDirectory, ["clean", "-fdx", "-e", "node_modules"]);
 }
 
-function installIfNeeded(worktreeDirectory: string): number {
+export function installIfNeeded(worktreeDirectory: string): number {
   if (!existsSync(join(worktreeDirectory, "pnpm-lock.yaml"))) return 0;
   const started = Date.now();
   const result = spawnSync("pnpm", ["install", "--offline", "--frozen-lockfile"], {

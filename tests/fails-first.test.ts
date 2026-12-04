@@ -619,12 +619,13 @@ const failsFirstStep =
   'node scripts/check-fails-first.ts "$PULL_REQUEST_BASE" "$PULL_REQUEST_HEAD"';
 
 test(
-  `${failsFirstWorkflow} runs on each pull request's opening, push and reopening, not on an edit of its text, in a read-only gate job that installs every browser engine and then runs the check over the commits the pull request adds`,
+  `${failsFirstWorkflow} runs on each pull request's opening, push and reopening, not on an edit of its text, in a read-only gate job of at most 30 minutes that installs every browser engine and then runs the check over the commits the pull request adds`,
   { tags: ["rule:commit-fix-fails-first"] },
   () => {
     const workflow = workflowAt(failsFirstWorkflow);
 
     expect(workflow.on).toEqual({ pull_request: null });
+    expect(workflow.jobs?.["fails-first"]?.["timeout-minutes"]).toBe(30);
     expect(
       gateJobProblems(workflow, "fails-first", failsFirstStep, {
         checkoutWith: { ref: "${{ github.event.pull_request.head.sha }}" },

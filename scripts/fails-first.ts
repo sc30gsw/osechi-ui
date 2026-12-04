@@ -68,10 +68,13 @@ export function findingOf(named: string, { tests }: RunPlan, trial: Trial): Find
     if (observed.timedOut || observed.exit === null) {
       return { ok: false, line: `${named}: its ${files} timed out ${where}.` };
     }
-    if (ran(observed).length === 0) {
+    if (observed.infrastructureFailure || ran(observed).length === 0) {
+      const what = observed.infrastructureFailure
+        ? `could not install the dependencies of its ${files} ${where}`
+        : `the run of its ${files} errored before any test ran ${where}`;
       return {
         ok: false,
-        line: `${named}: the run of its ${files} errored before any test ran ${where}, so nothing shows the tests fail without the fix. The end of its output:\n${tailOf(observed.output)}`,
+        line: `${named}: ${what}, so nothing shows the tests fail without the fix. The end of its output:\n${tailOf(observed.output)}`,
       };
     }
   }

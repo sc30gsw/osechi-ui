@@ -82,6 +82,13 @@ const failed = suites.some(
 process.exit(failed || (suites.length === 0 && !passWithNoTests) ? 1 : 0);
 `;
 
+const pnpmStandIn = `#!/bin/sh
+if grep -q "not in the store" pnpm-lock.yaml; then
+  echo "ERR_PNPM_NO_OFFLINE_TARBALL A package is not in the store" >&2
+  exit 1
+fi
+`;
+
 type Change = Record<string, string | null>;
 
 type CheckRun = {
@@ -120,7 +127,8 @@ async function inScratchRepository(
     const vp = join(root, "bin/vp");
     mkdirSync(dirname(vp));
     writeFileSync(vp, `#!${process.execPath}\n${vitestStandIn}`);
-    chmodSync(vp, 0o755);
+    writeFileSync(join(dirname(vp), "pnpm"), pnpmStandIn);
+    for (const stand of ["vp", "pnpm"]) chmodSync(join(dirname(vp), stand), 0o755);
     const git = (...args: string[]) => gitInScratchRepository(repository, args).trim();
     const commit = (subject: string, change: Change) => {
       for (const [path, text] of Object.entries(change)) {
@@ -316,6 +324,34 @@ test(
           '"fix: break the build again": the run of its tests (tests/b.test.ts) errored before any test ran at the commit',
         );
         expect(run.stderr).toContain("  Error: the packages did not build");
+      },
+    );
+  },
+);
+
+test(
+  "a fix whose dependencies cannot be installed is flagged with the install's output, and the check goes on to the next fix",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    await inScratchRepository(
+      { ...brokenSources, "pnpm-lock.yaml": "a: not in the store\n" },
+      ({ base, commit, check }) => {
+        commit("fix: a", {
+          "src/a.ts": "fixed\n",
+          "tests/a.test.ts": testOf({ "a is fixed": "src/a.ts has fixed" }),
+        });
+        commit("build(deps): bump a", { "pnpm-lock.yaml": "a: 2\n" });
+        const head = commit("fix: b", {
+          "src/b.ts": "new\n",
+          "tests/b.test.ts": testOf({ "b is new": "src/b.ts has new" }),
+        });
+        const run = check(base, head);
+
+        expect(run).toMatchObject({ status: 1, held: ["fix: b"], flagged: ["fix: a"] });
+        expect(run.stderr).toContain(
+          '"fix: a": could not install the dependencies of its tests (tests/a.test.ts) at the commit',
+        );
+        expect(run.stderr).toContain("ERR_PNPM_NO_OFFLINE_TARBALL");
       },
     );
   },

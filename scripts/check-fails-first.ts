@@ -22,7 +22,11 @@ function fixCommitsBetween(base: string, head: string): Commit[] {
 }
 
 async function runIn(tree: string, { tests }: RunPlan): Promise<Observed> {
-  installIfNeeded(tree);
+  try {
+    installIfNeeded(tree);
+  } catch (error) {
+    return { exit: 1, infrastructureFailure: true, output: String(error), tests: [] };
+  }
   return defaultExecute({ tool: "vitest", files: tests }, tree, cleanEnvironment());
 }
 

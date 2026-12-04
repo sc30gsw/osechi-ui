@@ -183,7 +183,10 @@ type ProbeProps = {
 function Probe(props: ProbeProps) {
   const behaviour = createBehaviour(tabs, () => ({
     value: null,
-    onValueChange: (value: string | null) => props.onChange(value),
+    onValueChange: (value: string | null, details: { cancel: () => void }) => {
+      props.onChange(value);
+      details.cancel();
+    },
   }));
   const { root, part } = behaviour.bind(
     createParts("Probe", compiled, props, {

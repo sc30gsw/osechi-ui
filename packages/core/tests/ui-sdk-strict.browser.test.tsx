@@ -45,7 +45,7 @@ function mountCorrect(strict: boolean): { html: string; warnings: string[]; clos
   const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
   const dispose = render(() => tabsProbe(), host);
   warn.mockRestore();
-  setStrict(false);
+  setStrict(true);
   return {
     html: host.innerHTML,
     warnings: warn.mock.calls.map((args) => args.join(" ")),
@@ -99,7 +99,7 @@ test("intentional SDK misuse warns with strict off and throws with strict on aft
     );
   } finally {
     warn.mockRestore();
-    setStrict(false);
+    setStrict(true);
     host.remove();
   }
 });

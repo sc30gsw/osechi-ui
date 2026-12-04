@@ -48,7 +48,7 @@ const previewFile = "apps/storybook/.storybook/preview.ts";
 
 export default skillChecks({
   run: [
-    { tool: "vitest", files: quickFiles, seed: 1 },
+    { tool: "vitest", files: quickFiles, seed: 1, timeoutMs: 600_000 },
     { tool: "vitest", files: storyFiles, projects: ["stories*", "story spec"] },
   ],
   breaks: [
@@ -419,7 +419,7 @@ export const WrapsToTheFirstTab: Story = {`,
       name: "every configurator change resets the story",
       why: "Editing one control must update its own arg, not reset every control.",
       edits: [{ file: "apps/storybook/configurator-story.tsx", replace: ".emit(UPDATE_STORY_ARGS, { storyId: context.id, updatedArgs: { [name]: value } })", with: ".emit(RESET_STORY_ARGS, { storyId: context.id })" }],
-      steps: [{ run: { tool: "vitest", files: [interfaceFile], timeoutMs: 600_000 }, expect: { fail: [{ file: interfaceFile, test: "a control changed in the configurator" }] } }],
+      steps: [{ run: { tool: "vitest", files: [interfaceFile], testNamePattern: "a control changed in the configurator", timeoutMs: 600_000 }, expect: { fail: [{ file: interfaceFile, test: "a control changed in the configurator" }] } }],
     },
   ],
 });

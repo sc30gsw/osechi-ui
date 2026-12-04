@@ -22,7 +22,7 @@ const vitestStandIn = `
 const { appendFileSync, existsSync, readFileSync, readdirSync, writeFileSync } = require("node:fs");
 const { join } = require("node:path");
 if (process.argv[2] === "exec") {
-  appendFileSync(join(__dirname, "vp.calls"), process.argv.slice(2).join(" ") + "\\n");
+  appendFileSync(join(__dirname, "vp.calls"), process.cwd() + " " + process.argv.slice(2).join(" ") + "\\n");
   process.exit(0);
 }
 const [, , , , ...args] = process.argv;
@@ -351,9 +351,10 @@ test(
       const run = check(base, head);
 
       expect(run).toMatchObject({ status: 0, held: ["fix: a"] });
-      expect(run.browserInstalls).toEqual(
-        Array(2).fill(`exec playwright install ${engineNames.join(" ")}`),
-      );
+      expect(
+        run.browserInstalls.map((call) => call.replace(/^\S+solix-fails-first-\S+ /, "")),
+      ).toEqual(Array(2).fill(`exec playwright install ${engineNames.join(" ")}`));
+      expect(run.browserInstalls.every((call) => call.includes("solix-fails-first-"))).toBe(true);
     });
   },
 );

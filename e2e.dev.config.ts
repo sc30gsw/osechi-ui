@@ -1,3 +1,4 @@
+import { globSync } from "node:fs";
 import { join } from "node:path";
 import { web } from "@e2e-dev/web";
 import { defineConfig } from "e2e";
@@ -45,11 +46,13 @@ function developmentPlayground(engine: string) {
 }
 
 const engines = enginesToVerify();
+const tests = "apps/playground/tests/dev/**/*.e2e.ts";
+const fileCount = globSync(tests, { cwd: repositoryRoot }).length;
 
 export default defineConfig({
-  tests: "apps/playground/tests/dev/**/*.e2e.ts",
+  tests,
   retries: 0,
-  workers: engines.length,
+  workers: engines.length * fileCount,
   services: { developmentDiagnostics },
   targets: engines.map((engine: string) => ({
     name: engine,

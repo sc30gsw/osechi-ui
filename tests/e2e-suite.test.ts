@@ -43,9 +43,11 @@ test("the e2e config has a target for each engine the run verifies, so a local r
   expect(e2eConfig.targets.map(({ name }) => name)).toEqual(enginesToVerify());
 });
 
-test("the development e2e config adds only services and enough workers for its engines, collects only development e2e files, and gives every engine a development server whose log is its own", () => {
+test("the development e2e config adds only services and a worker for every file in every engine, collects only development e2e files, and gives every engine a development server whose log is its own", () => {
   expect(outside(Object.keys(devE2eConfig), [...configKeys, "services", "workers"])).toEqual([]);
-  expect(devE2eConfig.workers).toBe(devE2eConfig.targets.length);
+  expect(devE2eConfig.workers).toBe(
+    devE2eConfig.targets.length * globSync(devE2eConfig.tests, { cwd: repositoryRoot }).length,
+  );
   expect(devE2eConfig.tests).toBe("apps/playground/tests/dev/**/*.e2e.ts");
   expect(devE2eConfig.targets.map(({ name }) => name)).toEqual(enginesToVerify());
   expect(

@@ -56,7 +56,7 @@ export async function openedHydrated(app: App, browser: Browser): Promise<void> 
   }
   try {
     await expect
-      .poll(() => browser.evaluate(() => document.readyState !== "loading"), {
+      .poll(() => browser.evaluate(() => document.readyState === "complete"), {
         timeout: hydrationTimeout,
       })
       .toBe(true);

@@ -314,6 +314,29 @@ function isTestedForPresence(node: ts.Node): boolean {
   );
 }
 
+function functionHolder(node: ts.Node, at: ts.Node): ts.VariableDeclaration | undefined {
+  const holder = at.parent;
+  return isFunctionNode(node) &&
+    holder !== undefined &&
+    ts.isVariableDeclaration(holder) &&
+    holder.initializer === at
+    ? holder
+    : undefined;
+}
+
+function plainBinding(node: ts.Node): ts.Node | undefined {
+  const binding = node.parent;
+  return binding !== undefined &&
+    ts.isBindingElement(binding) &&
+    ts.isObjectBindingPattern(binding.parent) &&
+    (binding.propertyName ?? binding.name) === node &&
+    binding.name !== undefined &&
+    ts.isIdentifier(binding.name) &&
+    binding.initializer === undefined
+    ? binding
+    : undefined;
+}
+
 function isOnlyHandedOn(
   later: Later,
   node: ts.Node,
@@ -325,27 +348,9 @@ function isOnlyHandedOn(
   const at = passedOnFrom(node);
   if (isTestedForPresence(at)) return true;
   if (runsLaterWhereItIs(later, at) || isHandedOnToTheDom(later.library, at)) return true;
-  const holder = at.parent;
-  if (
-    isFunctionNode(node) &&
-    holder !== undefined &&
-    ts.isVariableDeclaration(holder) &&
-    holder.initializer === at
-  ) {
-    const uses = referencesTo(later, holder);
-    return uses.length > 0 && uses.every((use) => isOnlyHandedOn(later, use, owner, followed));
-  }
-  const binding = node.parent;
-  if (
-    binding !== undefined &&
-    ts.isBindingElement(binding) &&
-    ts.isObjectBindingPattern(binding.parent) &&
-    (binding.propertyName ?? binding.name) === node &&
-    binding.name !== undefined &&
-    ts.isIdentifier(binding.name) &&
-    binding.initializer === undefined
-  ) {
-    const uses = referencesTo(later, binding);
+  const alias = functionHolder(node, at) ?? plainBinding(node);
+  if (alias !== undefined) {
+    const uses = referencesTo(later, alias);
     return uses.length > 0 && uses.every((use) => isOnlyHandedOn(later, use, owner, followed));
   }
   const nested = enclosingFunction(node);

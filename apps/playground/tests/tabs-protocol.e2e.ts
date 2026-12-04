@@ -1,4 +1,4 @@
-import { afterEach, describe, test } from "@e2e-dev/web";
+import { afterEach, describe } from "@e2e-dev/web";
 import { type App, expect } from "e2e";
 import fc from "fast-check";
 import type { Page } from "playwright";
@@ -7,6 +7,7 @@ import { assertPropertyWithin } from "../../../tests/support/properties.ts";
 import { seedFrom } from "../../../tests/support/property-seed.ts";
 import { hydratedMark } from "#/src/hydrated-mark.ts";
 import { playwrightBrowser } from "#/tests/support/e2e-page.ts";
+import { manuallyOpenedTest as test } from "#/tests/support/e2e-playground.ts";
 import { type Key, keys } from "#/tests/support/formal.ts";
 import { consoleProblemsSinceLastAsked, opened } from "#/tests/support/opening.ts";
 import { hydrationTimeout, pageDidNotBecomeReady } from "#/tests/support/readiness.ts";

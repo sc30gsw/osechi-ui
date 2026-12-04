@@ -16,6 +16,7 @@
     "scripts/write-migration.ts",
     "scripts/vendor-skill.ts",
     "scripts/run-skill-checks.ts",
+    "scripts/app-server.ts",
     "formal/tabs/controlled-tabs.chart.ts",
     "formal/tabs/controlled-tabs.model.ts",
     "formal/tabs/controlled-tabs.view.ts",

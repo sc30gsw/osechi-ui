@@ -88,6 +88,48 @@ function read(path: string): string {
   return readFileSync(join(repositoryRoot, path), "utf8");
 }
 
+const processByName = /\b(pkill|killall|pgrep|pidof)\b/;
+
+function processesByNameIn(file: string, text: string): string[] {
+  return text.split("\n").flatMap((line, index) => {
+    const command = processByName.exec(line)?.[1];
+    return command === undefined
+      ? []
+      : [
+          `${file}:${index + 1} finds or stops a process by its name with \`${command}\`. Start a server with \`node scripts/app-server.ts start <name> <command…>\` and stop it with \`node scripts/app-server.ts stop <name>\`, which signals only the pid its pidfile holds.`,
+        ];
+  });
+}
+
+test(
+  "no document of a project skill finds or stops a process by its name",
+  { tags: ["rule:project-skill-no-process-by-name"] },
+  () => {
+    const projectSkills = skillNames.filter((name) => !copiedOutsideSkills().includes(name));
+    const documents = projectSkills.flatMap((name) =>
+      globSync(`${name}/**/*.md`, { cwd: skillsDirectory }).map((file) => `.agents/skills/${file}`),
+    );
+
+    expect(documents).toContain(".agents/skills/verify-storybook/SKILL.md");
+    expect(documents.flatMap((file) => processesByNameIn(file, read(file)))).toEqual([]);
+  },
+);
+
+test(
+  "the Cleanup line verify-storybook once had, which matched the drive's own shell, is refused",
+  { tags: ["rule:project-skill-no-process-by-name"] },
+  () => {
+    const pastCleanup =
+      'The test closes its static server and its browsers. To confirm, run `pgrep -af "storybook"` and kill nothing by name.';
+
+    expect(processesByNameIn(".agents/skills/verify-storybook/SKILL.md", pastCleanup)).toEqual([
+      expect.stringContaining(
+        ".agents/skills/verify-storybook/SKILL.md:1 finds or stops a process by its name with `pgrep`",
+      ),
+    ]);
+  },
+);
+
 test(
   "every skill is named for its directory, described, and linked from .claude/skills",
   { tags: ["rule:skill-outside-repository-one"] },

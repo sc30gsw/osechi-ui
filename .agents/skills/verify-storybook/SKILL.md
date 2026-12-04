@@ -22,7 +22,7 @@ vp test apps/storybook/tests/storybook-interface.test.ts
 5. The test drives the interface in each engine twice: as it is, and with `requestIdleCallback` and `cancelIdleCallback` removed before the page loads.
 6. Teardown is the test's own `afterAll`, which closes the static server and the browsers.
 
-To look at the stories yourself, run `vp exec storybook dev --ci` in `apps/storybook`. `core.disableTelemetry` in `apps/storybook/.storybook/main.ts` keeps telemetry off there too.
+To look at the stories yourself, run `node ../../scripts/app-server.ts start storybook vp exec storybook dev --ci` in `apps/storybook`. It starts the development server under `tests/support/server-supervisor.ts`, in a session of its own, and returns. The supervisor writes its pid to `.app-servers/storybook.pid` at the repository root, and the server prints its address into `.app-servers/storybook.log` beside it. `core.disableTelemetry` in `apps/storybook/.storybook/main.ts` keeps telemetry off there too.
 
 ## Doctor
 
@@ -33,7 +33,7 @@ node --version
 node --input-type=module -e 'const { enginesToVerify } = await import("./scripts/browser-engines.mjs"); console.log(enginesToVerify().join(" "))'
 ```
 
-Node must match `engines` in `package.json`. The second line prints the installed engines. With `CI` set and an engine missing, it throws with the install command. For a development server you started by hand, run `curl -sS -o /dev/null -w "%{http_code}\n" "$URL"` on the URL it printed, which must print `200`. Every test project builds the packages before its own setup, and `builtFromItsSources` refuses a `dist` of `packages/core` or `packages/primitives` built from other sources, in a development server you started by hand too, with the command that rebuilds it: `vp run -r build`.
+Node must match `engines` in `package.json`. The second line prints the installed engines. With `CI` set and an engine missing, it throws with the install command. For a development server you started by hand, run `curl -sS -o /dev/null -w "%{http_code}\n" "$URL"` on the URL in its log, which must print `200`. Every test project builds the packages before its own setup, and `builtFromItsSources` refuses a `dist` of `packages/core` or `packages/primitives` built from other sources, in a development server you started by hand too, with the command that rebuilds it: `vp run -r build`.
 
 ## Drive
 
@@ -59,7 +59,7 @@ The report records each test's name, its engine and interface block, its status 
 
 ## Cleanup
 
-The test closes its static server and its browsers. To confirm, run `pgrep -af "storybook (dev|build)"` and kill nothing by name. A plain `storybook` pattern also matches the shell that ran the drive. For a development server you started by hand, stop the process that you started. Leave `apps/storybook/dist` and the evidence directory alone.
+The test closes its static server and its browsers. Stop a development server you started with `node scripts/app-server.ts stop storybook` at the repository root. It signals only the pid in the server's pidfile, and the supervisor then stops the server's process group. Leave `apps/storybook/dist` and the evidence directory alone.
 
 ## Helpers
 

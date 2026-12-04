@@ -3,6 +3,8 @@ export const packagesBuiltFirst = [
   "tests/support/build-packages.ts",
 ];
 
+export const uiSdkStrict = "tests/support/ui-sdk-strict.ts";
+
 export const nodeTestFiles = [
   "tests/**/*.test.{ts,tsx}",
   "packages/*/tests/**/*.test.{ts,tsx}",

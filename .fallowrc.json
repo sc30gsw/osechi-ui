@@ -28,6 +28,7 @@
     "tests/support/git-free-environment.ts",
     "tests/support/build-packages.ts",
     "tests/support/global-setup.ts",
+    "tests/support/ui-sdk-strict.ts",
     "tests/support/solid-diagnostics-check.ts",
     "apps/playground/tests/support/console-check.ts",
     "apps/playground/tests/console-recorder.e2e.ts",

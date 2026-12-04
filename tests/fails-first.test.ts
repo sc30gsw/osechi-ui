@@ -73,10 +73,18 @@ process.exit(failed || (suites.length === 0 && !passWithNoTests) ? 1 : 0);
 `;
 
 const pnpmStandIn = `#!/bin/sh
-if grep -q "not in the store" pnpm-lock.yaml; then
-  echo "ERR_PNPM_NO_OFFLINE_TARBALL A package is not in the store" >&2
+if grep -q "unresolvable" pnpm-lock.yaml; then
+  echo "ERR_PNPM_NO_MATCHING_VERSION No version of a matches" >&2
   exit 1
 fi
+case " $* " in
+  *" --offline "*)
+    if grep -q "not in the store" pnpm-lock.yaml; then
+      echo "ERR_PNPM_NO_OFFLINE_TARBALL A package is not in the store" >&2
+      exit 1
+    fi
+    ;;
+esac
 `;
 
 type Change = Record<string, string | null>;
@@ -376,7 +384,7 @@ test(
   { tags: ["rule:commit-fix-fails-first"] },
   async () => {
     await inScratchRepository(
-      { ...brokenSources, "pnpm-lock.yaml": "a: not in the store\n" },
+      { ...brokenSources, "pnpm-lock.yaml": "a: unresolvable\n" },
       ({ base, commit, check }) => {
         commit("fix: a", {
           "src/a.ts": "fixed\n",
@@ -393,7 +401,7 @@ test(
         expect(run.stderr).toContain(
           '"fix: a": the run of its tests (tests/a.test.ts) could not start or failed in its infrastructure at the commit',
         );
-        expect(run.stderr).toContain("ERR_PNPM_NO_OFFLINE_TARBALL");
+        expect(run.stderr).toContain("ERR_PNPM_NO_MATCHING_VERSION");
       },
     );
   },
@@ -416,6 +424,28 @@ test(
         expect(run.stdout).toContain(
           '"fix: a, without its old test": skipped, because it adds or changes no test file that Vitest runs alone',
         );
+      },
+    );
+  },
+);
+
+test(
+  "a fix that changes the lockfile installs its parent's packages, which the head's store lacks, from the registry",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    await inScratchRepository(
+      { ...brokenSources, "pnpm-lock.yaml": "a: 1, not in the store\n" },
+      ({ base, commit, check }) => {
+        const head = commit("fix(deps): take the a that is fixed", {
+          "pnpm-lock.yaml": "a: 2\n",
+          "src/a.ts": "fixed\n",
+          "tests/a.test.ts": testOf({ "a is fixed": "src/a.ts has fixed" }),
+        });
+
+        expect(check(base, head)).toMatchObject({
+          status: 0,
+          held: ["fix(deps): take the a that is fixed"],
+        });
       },
     );
   },

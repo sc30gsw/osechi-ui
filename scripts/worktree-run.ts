@@ -235,7 +235,7 @@ export function resetWorktree(worktreeDirectory: string): void {
 export function installIfNeeded(worktreeDirectory: string): number {
   if (!existsSync(join(worktreeDirectory, "pnpm-lock.yaml"))) return 0;
   const started = Date.now();
-  const result = spawnSync("pnpm", ["install", "--offline", "--frozen-lockfile"], {
+  const result = spawnSync("pnpm", ["install", "--prefer-offline", "--frozen-lockfile"], {
     cwd: worktreeDirectory,
     env: cleanEnvironment(),
     encoding: "utf8",

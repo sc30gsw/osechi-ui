@@ -27,6 +27,7 @@ function everyE2eListing(): E2eListing {
     e2eListing([]),
     e2eListing(["--config", "e2e.dev.config.ts"]),
     e2eListing(["--config", "e2e.storybook.config.ts"]),
+    e2eListing(["--config", "e2e.stylex.config.ts"]),
   ];
   const refused = listings.flatMap((listing) => ("refused" in listing ? [listing.refused] : []));
   if (refused.length > 0) return { refused: refused.join("\n") };

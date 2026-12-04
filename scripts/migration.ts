@@ -14,7 +14,6 @@ export type MigrationRow = {
 
 const notPlaywright =
   "Vitest runs it without driving Playwright itself, so it stays outside the migration";
-const ownConfig = "Serves another app, so it needs an e2e config of its own";
 const scriptsOff =
   "Opens a page with scripts off in some cases, which `web()` cannot; those cases stay";
 
@@ -374,7 +373,6 @@ const rows: readonly MigrationRow[] = [
     status: "stays",
     note: notPlaywright,
   },
-  { source: "apps/stylex-consumer/tests/stylex-consumer.test.ts", status: "todo", note: ownConfig },
 ];
 
 const outsideTheMigration = [

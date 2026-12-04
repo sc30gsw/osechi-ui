@@ -27,7 +27,8 @@ import { account, optional, panelOf, tabNames } from "#/tests/support/tabs.ts";
 const configuredTest = baseTest.extend<{}, {}, typeof config>({});
 const test = configuredTest.extend({
   hydrated: [
-    async ({ app, browser, reportsToTheConsole }, use) => {
+    async ({ app, browser, reportsToTheConsole, services }, use) => {
+      await services.developmentDiagnostics.serverProbe(app.baseUrl, diagnosticProbeParameter);
       await openedHydrated(app, browser);
       await use(browser);
       expect(

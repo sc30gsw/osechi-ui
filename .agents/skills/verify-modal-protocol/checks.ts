@@ -3,9 +3,8 @@ import { skillChecks } from "#/scripts/skill-checks.ts";
 export default skillChecks({
   run: [
     {
-      tool: "vitest",
-      files: ["apps/playground/tests/modal-protocol.test.ts"],
-      seed: -2145203684,
+      tool: "e2e",
+      files: ["apps/playground/tests/modal-protocol.e2e.ts"],
     },
   ],
   breaks: [
@@ -22,14 +21,13 @@ export default skillChecks({
       steps: [
         {
           run: {
-            tool: "vitest",
-            files: ["apps/playground/tests/modal-protocol.test.ts"],
-            seed: -2145203684,
+            tool: "e2e",
+            files: ["apps/playground/tests/modal-protocol.e2e.ts"],
           },
           expect: {
             fail: [
               {
-                file: "apps/playground/tests/modal-protocol.test.ts",
+                file: "apps/playground/tests/modal-protocol.e2e.ts",
                 saying: "[[press the Open modal button,press outside the dialog]]",
               },
             ],

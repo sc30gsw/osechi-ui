@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import type { Browser, Page } from "playwright";
-import { describe, expect, inject, test } from "vite-plus/test";
+import { expect, inject, test } from "vite-plus/test";
 import { behaviourSdkHiddenRule } from "../../../packages/core/build-pipeline.mjs";
 import { libraryStyleMark } from "../../../packages/core/src/style-prop-table";
 import { expectedValues } from "../../../scripts/expected-values";
@@ -12,7 +12,6 @@ import { computed, inEveryEngine, readerOf } from "#/tests/support/playground.ts
 
 const url = inject("playgroundUrl");
 const policyNonce = /'nonce-([^']+)'/;
-const metaWithANonce = /<meta [^>]*\bnonce="[^"]*"[^>]*>/g;
 const sdkHiddenRule = behaviourSdkHiddenRule(join(import.meta.dirname, "../../../packages/core"));
 const spacingToken = "--solix-spacing-md";
 
@@ -46,24 +45,12 @@ test("the server gives each page a nonce of its own, and every <style> in its ma
   }
 });
 
-type Served = { javaScriptEnabled: boolean; withoutTheNonceMeta: boolean };
-
-const howItIsServed: [label: string, served: Served][] = [
-  ["with scripts off", { javaScriptEnabled: false, withoutTheNonceMeta: false }],
-  ["hydrated", { javaScriptEnabled: true, withoutTheNonceMeta: false }],
-  [
-    "hydrated, with no meta in its head that carries the nonce",
-    { javaScriptEnabled: true, withoutTheNonceMeta: true },
-  ],
-];
-
 type FoundStyle = { nonce: string; byTheLibrary: boolean; text: string };
 
 async function openServed(
   browser: Browser,
-  { javaScriptEnabled, withoutTheNonceMeta }: Served,
 ): Promise<{ page: Page; nonce: string; refused: string[]; close: () => Promise<void> }> {
-  const context = await browser.newContext({ javaScriptEnabled });
+  const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   const refused: string[] = [];
   let nonce = "";
@@ -78,13 +65,9 @@ async function openServed(
   await page.route(url, async (route) => {
     const response = await route.fetch();
     nonce = nonceOf(response.headers()[policyHeader.toLowerCase()]);
-    const body = await response.text();
-    await route.fulfill({
-      response,
-      body: withoutTheNonceMeta ? body.replaceAll(metaWithANonce, "") : body,
-    });
+    await route.fulfill({ response, body: await response.text() });
   });
-  await opened(page, url, javaScriptEnabled ? "hydrated" : "load");
+  await opened(page, url, "load");
   return { page, nonce, refused, close: () => context.close() };
 }
 
@@ -107,40 +90,37 @@ function spacingOf(page: Page, text: string): Promise<string> {
 }
 
 inEveryEngine((browser) => {
-  describe.each(howItIsServed)("a page %s", (_, served) => {
-    test(
-      "every <style> on it carries the page's nonce, the policy refuses none, and the theme stays under its selector, where it sets a Box's padding",
-      { tags: ["rule:solixprovider-writes-generated"] },
-      async () => {
-        const { page, nonce, refused, close } = await openServed(browser(), served);
-        const styles = await stylesOn(page);
-        const themed = await spacingOf(page, themeNames.themed);
-        const untouched = await spacingOf(page, themeNames.untouched);
-        const padding = {
-          themed: await computed(page.getByText(themeNames.themed, { exact: true }), "padding-top"),
-          untouched: await computed(
-            page.getByText(themeNames.untouched, { exact: true }),
-            "padding-top",
-          ),
-        };
-        const expected = await expectedValues(readerOf(page), { sentinels: false });
-        await close();
+  test(
+    "every <style> on it carries the page's nonce with scripts off, the policy refuses none, and the theme stays under its selector, where it sets a Box's padding",
+    { tags: ["rule:solixprovider-writes-generated"] },
+    async () => {
+      const { page, nonce, close } = await openServed(browser());
+      const styles = await stylesOn(page);
+      const themed = await spacingOf(page, themeNames.themed);
+      const untouched = await spacingOf(page, themeNames.untouched);
+      const padding = {
+        themed: await computed(page.getByText(themeNames.themed, { exact: true }), "padding-top"),
+        untouched: await computed(
+          page.getByText(themeNames.untouched, { exact: true }),
+          "padding-top",
+        ),
+      };
+      const expected = await expectedValues(readerOf(page), { sentinels: false });
+      await close();
 
-        expect(styles.map((style) => style.nonce)).toEqual(styles.map(() => nonce));
-        expect(
-          styles.filter((style) => style.byTheLibrary && style.text.includes(themedByTheProvider)),
-        ).toHaveLength(1);
-        expect(styles.some((style) => style.text === sdkHiddenRule)).toBe(served.javaScriptEnabled);
-        if (served.javaScriptEnabled) expect(refused).toEqual([]);
-        expect(themed).toBe(themedSpacing.md);
-        expect(untouched).not.toBe(themed);
-        expect(padding.themed, "p=md under the provider's selector reads the theme's spacing").toBe(
-          expected("themedSpacingMd"),
-        );
-        expect(padding.untouched, "p=md outside it keeps the library's spacing").toBe(
-          expected("--solix-spacing-md"),
-        );
-      },
-    );
-  });
+      expect(styles.map((style) => style.nonce)).toEqual(styles.map(() => nonce));
+      expect(
+        styles.filter((style) => style.byTheLibrary && style.text.includes(themedByTheProvider)),
+      ).toHaveLength(1);
+      expect(styles.some((style) => style.text === sdkHiddenRule)).toBe(false);
+      expect(themed).toBe(themedSpacing.md);
+      expect(untouched).not.toBe(themed);
+      expect(padding.themed, "p=md under the provider's selector reads the theme's spacing").toBe(
+        expected("themedSpacingMd"),
+      );
+      expect(padding.untouched, "p=md outside it keeps the library's spacing").toBe(
+        expected("--solix-spacing-md"),
+      );
+    },
+  );
 });

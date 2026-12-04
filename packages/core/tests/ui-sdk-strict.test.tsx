@@ -61,7 +61,7 @@ function renderWithStrict(strict: boolean): { html: string; warnings: string[] }
     return { html: renderProbe(), warnings: warn.mock.calls.map((args) => args.join(" ")) };
   } finally {
     warn.mockRestore();
-    setStrict(false);
+    setStrict(true);
   }
 }
 
@@ -101,7 +101,7 @@ test("the strict flag is read when a warning is emitted, after the seam and SDK 
     );
   } finally {
     warn.mockRestore();
-    setStrict(false);
+    setStrict(true);
   }
 });
 

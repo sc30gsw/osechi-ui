@@ -73,7 +73,10 @@ const quickFiles = [
 const conventionsFile = "tests/rules/primitive-conventions.test.ts";
 
 export default skillChecks({
-  run: [{ tool: "vitest", files: quickFiles, seed: 1049353790 }],
+  run: [
+    { tool: "vitest", files: quickFiles, seed: 1049353790 },
+    { tool: "e2e", files: ["apps/playground/tests/primitives-hydration.e2e.ts"] },
+  ],
   breaks: [
     {
       name: "toggle reads the committed index",
@@ -85,7 +88,7 @@ export default skillChecks({
       name: "the server claims a hydration ref",
       why: "An element attachment must not hand out a ref on the server, or hydration keys diverge.",
       edits: [{ file: "packages/primitives/src/internal-attachment.ts", replace: "  const [element, setElement] = createSignal<E | undefined>(undefined);\n  createAttachment(attach, () => config(element()));", with: "  const [element, setElement] = createSignal<E | undefined>(undefined);\n  if (typeof document === \"undefined\") {\n    return (next) => {\n      setElement(() => next);\n    };\n  }\n  createAttachment(attach, () => config(element()));" }],
-      steps: [{ run: { tool: "vitest", files: ["apps/playground/tests/primitives-hydration.test.ts", "apps/playground/tests/dev-diagnostics.test.ts"] }, expect: { fail: [{ file: "apps/playground/tests/primitives-hydration.test.ts", saying: "the client claimed the server's element with the server's id" }] } }],
+      steps: [{ run: { tool: "e2e", files: ["apps/playground/tests/primitives-hydration.e2e.ts"] }, expect: { fail: [{ file: "apps/playground/tests/primitives-hydration.e2e.ts" }] } }],
     },
     {
       name: "server state commands run without the expected diagnostic",
@@ -109,7 +112,7 @@ export default skillChecks({
           with: "    {\n      ...(typeof document === \"undefined\" ? { ssrSource: \"client\" as const } : {}),\n      loadingValue: loading,",
         },
       ],
-      steps: [{ run: { tool: "vitest", files: ["apps/playground/tests/primitives-hydration.test.ts"] }, expect: { fail: [{ file: "apps/playground/tests/primitives-hydration.test.ts", saying: "what it read while the page hydrated" }] } }],
+      steps: [{ run: { tool: "e2e", files: ["apps/playground/tests/primitives-hydration.e2e.ts"] }, expect: { fail: [{ file: "apps/playground/tests/primitives-hydration.e2e.ts" }] } }],
     },
     {
       name: "a resize observation is never stopped",

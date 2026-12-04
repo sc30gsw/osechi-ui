@@ -4,6 +4,7 @@ type TargetRole =
   | "dialog"
   | "heading"
   | "link"
+  | "list"
   | "region"
   | "tab"
   | "tabpanel"

@@ -27,6 +27,7 @@ const propValueErrorCodes = {
   argumentNotAssignable: 2345,
   unknownObjectLiteralProperty: 2353,
   noCommonProperties: 2559,
+  unknownObjectLiteralPropertyWithSuggestion: 2561,
   missingProperties: 2739,
   missingProperty: 2741,
   noMatchingOverload: 2769,
@@ -102,6 +103,24 @@ test(
     }
     expect(generatedFiles.length).toBeGreaterThan(0);
     expect(errorsOf(generatedFiles, (code) => !refusedByPropType.has(code))).toEqual([]);
+  },
+  typeCheckTimeout,
+);
+
+test(
+  "a style part name one letter from the real one is a value its prop's type refuses, as is a name nothing like a real one",
+  () => {
+    const files = ["rot", "Dd9"].map((name) =>
+      writeSnippet(
+        "style-name",
+        `import { Space } from "@solix/core";\n\nexport function Demo() {\n  return <Space styles={{ ${name}: {} }} />;\n}\n`,
+      ),
+    );
+    expect(errorsOf(files, () => true).map((error) => error.split(" ")[0])).toEqual([
+      "TS2561",
+      "TS2353",
+    ]);
+    expect(errorsOf(files, (code) => !refusedByPropType.has(code))).toEqual([]);
   },
   typeCheckTimeout,
 );

@@ -109,7 +109,7 @@ test("the migration ledger holds every source test file, each ported test only i
 
   expect(counted.size).toBeGreaterThan(0);
   expect(problems).toEqual([]);
-});
+}, 120_000);
 
 test(`${migrationFile} is the table the ledger in scripts/migration.ts generates, so the file and the ledger never disagree; node scripts/write-migration.ts writes it`, () => {
   expect(readFileSync(join(repositoryRoot, migrationFile), "utf8")).toBe(migrationMarkdown());

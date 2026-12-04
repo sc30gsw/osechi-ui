@@ -36,7 +36,7 @@ export type TabsProps = ElementProps<
     loop?: boolean;
     /** Selects a tab when the arrow keys, Home or End move focus to it; otherwise Enter or Space selects it. */
     activateTabWithKeyboard?: boolean;
-    /** A press on the selected tab deselects it. */
+    /** A press on the selected tab, or a request for no tab, deselects it. */
     allowTabDeactivation?: boolean;
     keepMounted?: boolean;
   }
@@ -61,7 +61,10 @@ export function Tabs(rawProps: TabsProps) {
   const activateTabWithKeyboard = () => props.activateTabWithKeyboard;
   const behaviour = createBehaviour(tabs, () => ({
     value: value(),
-    onValueChange: (selected: string | null) => setValue(selected),
+    onValueChange: (selected: string | null, details: { cancel: () => void }) => {
+      if (selected === null && !props.allowTabDeactivation) details.cancel();
+      else setValue(selected);
+    },
     orientation: props.orientation,
     activation: activateTabWithKeyboard() ? ("automatic" as const) : ("manual" as const),
     loop: loop(),

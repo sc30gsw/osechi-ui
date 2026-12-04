@@ -303,6 +303,7 @@ test(
       await delay(signalReachesIt);
 
       expect(launch(["stop", name]).stdout).toContain(`No server named ${name} runs.`);
+      expect(existsSync(pidfileOf(name))).toBe(true);
       expect(await answers(url)).toBe(true);
     } finally {
       if (serverGroup > 1) process.kill(-serverGroup, "SIGKILL");

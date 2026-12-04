@@ -172,15 +172,25 @@ function packed(plan: readonly TargetPlan[], evidence: string): string[] {
   }
 }
 
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 function pack(output: string): string[] {
   const report = join(output, "report.json");
   if (!existsSync(report)) return [`${report} is not there. Give the directory of --output.`];
+  let plan: TargetPlan[];
+  let commit: string | undefined;
+  try {
+    const read = JSON.parse(readFileSync(report, "utf8")) as E2eReport;
+    plan = planOf(read, output);
+    commit = shownCommit(read);
+  } catch (error) {
+    return [`${report} cannot be read as an e2e report: ${messageOf(error)}`];
+  }
+  const problems = problemsBefore(plan, commit, report);
   const evidence = join(output, "evidence");
   rmSync(evidence, { recursive: true, force: true });
-  const read = JSON.parse(readFileSync(report, "utf8")) as E2eReport;
-  const plan = planOf(read, output);
-  const commit = shownCommit(read);
-  const problems = problemsBefore(plan, commit, report);
   if (problems.length > 0 || commit === undefined) return problems;
   mkdirSync(evidence);
   try {
@@ -193,7 +203,7 @@ function pack(output: string): string[] {
     return [];
   } catch (error) {
     rmSync(evidence, { recursive: true, force: true });
-    return [error instanceof Error ? error.message : String(error)];
+    return [messageOf(error)];
   }
 }
 

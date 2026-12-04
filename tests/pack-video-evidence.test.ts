@@ -247,3 +247,28 @@ test.each([
     });
   },
 );
+
+const withoutReport = Object.fromEntries(
+  Object.entries(tree).filter(([path]) => path !== "proof/report.json"),
+);
+
+test.each([
+  ["that is not JSON", { ...withoutReport, "proof/report.json": "{" }],
+  ["with no run", { ...withoutReport, "proof/report.json": "{}" }],
+  ["that is a directory", { ...withoutReport, "proof/report.json/run": "" }],
+])(
+  "the packer refuses a report %s, saying why and keeping the earlier evidence",
+  { tags: ["rule:pack-video-evidence-joins-videos"] },
+  async (_, written) => {
+    await inTemporaryTree(written, (root) => {
+      const packed = pack(root);
+
+      expect([packed.status, packed.stdout]).toEqual([1, ""]);
+      expect(packed.stderr).toContain(
+        `${join(root, "proof/report.json")} cannot be read as an e2e report`,
+      );
+      expect(packed.stderr).not.toContain("    at ");
+      expect(readdirSync(join(root, "proof/evidence"))).toEqual(["webkit.mp4"]);
+    });
+  },
+);

@@ -19,7 +19,7 @@ const appSkillNames = readdirSync(skillsDirectory).filter(
 );
 
 const appSkillSections = ["Launch", "Doctor", "Drive", "Evidence", "Cleanup", "Helpers"];
-const videoEvidence = ["--video", "scripts/pack-video-evidence.ts"];
+const videoEvidence = ["--video", "scripts/pack-video-evidence.ts", "rm -r .e2e/proof"];
 const featureSections = [
   "Sub-features",
   "How to get to it (user POV)",
@@ -108,7 +108,7 @@ function evidenceProblems({ where, text }: SkillFiles): string[] {
     .filter((name) => !said.includes(name))
     .map(
       (name) =>
-        `${where("SKILL.md")}: an app skill's Evidence section records the drive as video and packs it for the pull request, so it names \`${name}\`.`,
+        `${where("SKILL.md")}: an app skill's Evidence section records the drive as video, packs it for the pull request and then deletes the recording, so it names \`${name}\`.`,
     );
 }
 
@@ -161,7 +161,7 @@ const appSkill = {
   "SKILL.md": appSkillSections
     .map(
       (section) =>
-        `## ${section}\n\n${section === "Evidence" ? "Record with `--video on`, then run `node scripts/pack-video-evidence.ts`." : "Text."}\n`,
+        `## ${section}\n\n${section === "Evidence" ? "Record with `--video on`, run `node scripts/pack-video-evidence.ts`, then `rm -r .e2e/proof/<name>`." : "Text."}\n`,
     )
     .join("\n"),
   [featureMapIndex]: "# Map\n\n## Features\n\n- [Load](./load.md) covers the load.\n",
@@ -232,6 +232,13 @@ test.each([
         .replace("## Cleanup\n\nText.", "## Cleanup\n\nKeep `scripts/pack-video-evidence.ts`."),
     },
     "so it names `scripts/pack-video-evidence.ts`",
+  ],
+  [
+    "keeps the recording after it packs the video",
+    {
+      "SKILL.md": appSkill["SKILL.md"].replace("`rm -r .e2e/proof/<name>`", "keep the recording"),
+    },
+    "so it names `rm -r .e2e/proof`",
   ],
   [
     "records a commit",

@@ -1,8 +1,14 @@
 import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { findingOf, planOf, type RunPlan, type Trial } from "#/scripts/fails-first.ts";
-import { nonMergeFixesBetween } from "#/scripts/fixes-carry-tests.ts";
+import {
+  commitFindingOf,
+  parentFindingOf,
+  planOf,
+  type Finding,
+  type RunPlan,
+} from "#/scripts/fails-first.ts";
+import { nonMergeFixesBetween, type Commit } from "#/scripts/fixes-carry-tests.ts";
 import { git } from "#/scripts/git.ts";
 import type { Observed } from "#/scripts/skill-checks.ts";
 import {
@@ -54,9 +60,17 @@ function checkOut(tree: string, ref: string): void {
   git(["-C", tree, "checkout", "--quiet", "--detach", ref]);
 }
 
-async function trialOf(tree: string, sha: string, plan: RunPlan): Promise<Trial> {
+async function findingFor(tree: string, commit: Commit): Promise<Finding> {
+  const { sha } = commit;
+  const named = `${sha.slice(0, 7)} "${commit.subject}"`;
+  const plan = planOf(commit);
+  if (plan.kind === "skip") {
+    return { kind: "skipped", line: `${named}: skipped, because ${plan.reason}.` };
+  }
   checkOut(tree, sha);
   const atCommit = await runIn(tree, plan);
+  const decided = commitFindingOf(named, plan, atCommit);
+  if (decided !== undefined) return decided;
   checkOut(tree, `${sha}^`);
   git([
     "-C",
@@ -68,7 +82,7 @@ async function trialOf(tree: string, sha: string, plan: RunPlan): Promise<Trial>
     "--",
     ...plan.verification,
   ]);
-  return { atCommit, onParent: await runIn(tree, plan) };
+  return parentFindingOf(named, plan, atCommit, await runIn(tree, plan));
 }
 
 const [base, head, ...extra] = process.argv.slice(2);
@@ -82,18 +96,12 @@ let problems = 0;
 try {
   git(["worktree", "add", "--quiet", "--detach", tree, head]);
   for (const commit of nonMergeFixesBetween(base, head).reverse()) {
-    const named = `${commit.sha.slice(0, 7)} "${commit.subject}"`;
-    const plan = planOf(commit);
-    if (plan.kind === "skip") {
-      console.log(`${named}: skipped, because ${plan.reason}.`);
-      continue;
-    }
-    const { ok, line } = findingOf(named, plan, await trialOf(tree, commit.sha, plan));
-    if (ok) {
-      console.log(line);
-    } else {
+    const { kind, line } = await findingFor(tree, commit);
+    if (kind === "flagged") {
       problems += 1;
       console.error(line);
+    } else {
+      console.log(line);
     }
   }
 } finally {

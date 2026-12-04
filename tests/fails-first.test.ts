@@ -3,7 +3,7 @@ import { chmodSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs
 import { dirname, join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { engineNames } from "#/scripts/browser-engines.mjs";
-import { findingOf, type RunPlan } from "#/scripts/fails-first.ts";
+import { commitFindingOf, parentFindingOf, type RunPlan } from "#/scripts/fails-first.ts";
 import type { Observed } from "#/scripts/skill-checks.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
@@ -442,9 +442,10 @@ test(
     };
     const timedOut: Observed = { exit: null, timedOut: true, output: "", tests: [] };
 
-    expect(findingOf("a", plan, { atCommit: passed, onParent: failed }).ok).toBe(true);
-    expect(findingOf("a", plan, { atCommit: timedOut, onParent: failed }).ok).toBe(false);
-    expect(findingOf("a", plan, { atCommit: passed, onParent: timedOut }).ok).toBe(false);
+    expect(commitFindingOf("a", plan, passed)).toBeUndefined();
+    expect(parentFindingOf("a", plan, passed, failed).kind).toBe("held");
+    expect(commitFindingOf("a", plan, timedOut)?.kind).toBe("flagged");
+    expect(parentFindingOf("a", plan, passed, timedOut).kind).toBe("flagged");
   },
 );
 

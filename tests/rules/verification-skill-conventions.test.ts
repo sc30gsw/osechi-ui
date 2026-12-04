@@ -19,6 +19,7 @@ const appSkillNames = readdirSync(skillsDirectory).filter(
 );
 
 const appSkillSections = ["Launch", "Doctor", "Drive", "Evidence", "Cleanup", "Helpers"];
+const videoEvidence = ["--video", "scripts/pack-video-evidence.ts"];
 const featureSections = [
   "Sub-features",
   "How to get to it (user POV)",
@@ -95,6 +96,22 @@ function documentProblems({ where, text }: SkillFiles, path: string): string[] {
   ];
 }
 
+function evidenceProblems({ where, text }: SkillFiles): string[] {
+  const evidence = parseMarkdown(text("SKILL.md")).sections.find(
+    ({ level, heading }) => level === 2 && heading === "Evidence",
+  );
+  const said = [
+    ...(evidence?.prose ?? []),
+    ...(evidence?.blocks ?? []).flatMap(({ lines }) => lines),
+  ].join("\n");
+  return videoEvidence
+    .filter((name) => !said.includes(name))
+    .map(
+      (name) =>
+        `${where("SKILL.md")}: an app skill's Evidence section records the drive as video and packs it for the pull request, so it names \`${name}\`.`,
+    );
+}
+
 function appSkillProblems(directory: string): string[] {
   const texts = new Map(skillDocuments(directory).map(({ file, text }) => [file, text]));
   const files: SkillFiles = {
@@ -112,6 +129,7 @@ function appSkillProblems(directory: string): string[] {
       : [
           `${files.where("SKILL.md")}: an app skill has the sections ${appSkillSections.join(", ")}, in that order, and no other. It has ${sections.join(", ") || "none"}.`,
         ]),
+    ...evidenceProblems(files),
     ...indexProblems(files, features),
     ...features.flatMap((file) => featureProblems(files, file)),
     ...documents.flatMap((path) => documentProblems(files, path)),
@@ -140,7 +158,12 @@ test("a verify-formal-* skill is formal, a verify-* skill with a feature map is 
 });
 
 const appSkill = {
-  "SKILL.md": appSkillSections.map((section) => `## ${section}\n\nText.\n`).join("\n"),
+  "SKILL.md": appSkillSections
+    .map(
+      (section) =>
+        `## ${section}\n\n${section === "Evidence" ? "Record with `--video on`, then run `node scripts/pack-video-evidence.ts`." : "Text."}\n`,
+    )
+    .join("\n"),
   [featureMapIndex]: "# Map\n\n## Features\n\n- [Load](./load.md) covers the load.\n",
   "features/load.md": [
     "# Load",
@@ -193,6 +216,22 @@ test.each([
     "drives before its preconditions",
     { "features/load.md": appSkill["features/load.md"].replace("Preconditions:", "- Run it.") },
     'with "Preconditions:"',
+  ],
+  [
+    "names no video in its Evidence section",
+    {
+      "SKILL.md": appSkill["SKILL.md"].replace("Record with `--video on`", "Record it"),
+    },
+    "so it names `--video`",
+  ],
+  [
+    "names the packer only outside its Evidence section",
+    {
+      "SKILL.md": appSkill["SKILL.md"]
+        .replace("`node scripts/pack-video-evidence.ts`", "the packer")
+        .replace("## Cleanup\n\nText.", "## Cleanup\n\nKeep `scripts/pack-video-evidence.ts`."),
+    },
+    "so it names `scripts/pack-video-evidence.ts`",
   ],
   [
     "records a commit",

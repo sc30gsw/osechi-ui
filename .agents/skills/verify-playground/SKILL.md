@@ -94,9 +94,19 @@ The report records each test's name, its engine block, its status and its failur
 
 An e2e run writes `.e2e/report.json`. A failed e2e test gets `.e2e/results/<test>/trace.md`, and e2e always saves a screenshot of the failed screen beside it. The next run clears `.e2e/results/`, so a proof that must outlive it runs with `--output .e2e/proof/<name>`. Git ignores `.e2e`, and no workflow uploads it.
 
-No other evidence is an image. `tests/rules/script-files.test.ts` refuses every Playwright capture in a script file, and people see the components in the Storybook build that CI uploads.
+A pull request that changes a path `features/README.md` lists carries a video of the e2e drive. `ffmpeg -version` must work, because the packer needs a full `ffmpeg` and `ffprobe` on PATH. Record the drive into a directory inside the checkout, named for the first seven digits of the commit it drives, then pack it:
 
-Keep the evidence outside the checkout, under `${TMPDIR:-/tmp}/solix-verify/verify-playground/<run>/`. No cleanup touches it.
+```bash
+vp run build:packages
+vp run e2e run <files> --video on --output .e2e/proof/<head7>
+node scripts/pack-video-evidence.ts .e2e/proof/<head7>
+```
+
+The packer writes `.e2e/proof/<head7>/evidence/<target>.mp4` and `<target>.txt`, which gives the offset of each test in the video, and prints each file with its size and sha256. Put both files where the project keeps its evidence. Then write the line that `videoLine` in `scripts/pull-request-text.ts` begins in `## Verification`, with that commit and the files' URL. The video shows only the e2e tests. A test that runs under Vitest (`vp test`) records no video. A run that prints `video segment ... could not be finalized` recorded nothing, so its line says `not recorded` with that reason.
+
+Only e2e captures the screen, in the screenshot of a failed test and in the video that `--video on` asks for. `tests/rules/script-files.test.ts` refuses every Playwright capture in a script file, and people see the components in the Storybook build that CI uploads.
+
+Keep the Vitest report outside the checkout, under `${TMPDIR:-/tmp}/solix-verify/verify-playground/<run>/`. No cleanup touches it.
 
 ## Cleanup
 

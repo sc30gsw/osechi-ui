@@ -57,6 +57,8 @@ vp test apps/storybook/tests/storybook-interface.test.ts --reporter=default --re
 
 The report records each test's name, its engine and interface block, its status and its failure message. The test also fails on any console error in the interface and on any request that reaches the telemetry collector. No evidence is an image. Keep the evidence outside the checkout, under `${TMPDIR:-/tmp}/solix-verify/verify-storybook/<run>/`. No cleanup touches it.
 
+A pull request that changes a path `features/README.md` lists writes the line that `videoLine` in `scripts/pull-request-text.ts` begins in `## Verification` for this skill. A test that runs under Vitest (`vp test`) records no video, and this drive is one Vitest test, so today that line says `not recorded: its drive runs under Vitest`. This changes when the interface test moves to e2e. Then check that `ffmpeg -version` works, record the drive with `vp run e2e run <files> --video on --output .e2e/proof/<head7>`, named for the first seven digits of the commit it drives, and pack it with `node scripts/pack-video-evidence.ts .e2e/proof/<head7>`. Put the packed files where the project keeps its evidence, and write the commit and their URL in the line. A run that prints `video segment ... could not be finalized` recorded nothing, so its line says `not recorded` with that reason.
+
 ## Cleanup
 
 The test closes its static server and its browsers. To confirm, run `pgrep -af "storybook (dev|build)"` and kill nothing by name. A plain `storybook` pattern also matches the shell that ran the drive. For a development server you started by hand, stop the process that you started. Leave `apps/storybook/dist` and the evidence directory alone.

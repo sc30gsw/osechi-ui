@@ -1,5 +1,13 @@
 import { spawn, spawnSync, type SpawnSyncReturns } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -219,6 +227,30 @@ test.each([
       rmSync(`${pidfileOf(name)}.lock`, { force: true });
       removeFilesOf(name);
       rmSync(scratch, { recursive: true, force: true });
+    }
+  },
+);
+
+test(
+  "stop of one name leaves alone the server of another name whose pid its pidfile holds",
+  { tags: ["rule:app-server-stops-by-pidfile"] },
+  async () => {
+    const alpha = `alpha-${process.pid}`;
+    const beta = `beta-${process.pid}`;
+    try {
+      const started = launch(["start", alpha, process.execPath, "-e", servesFromAChild]);
+      expect(started.status).toBe(0);
+      const url = announcedUrl.exec(started.stdout)?.[0] ?? "";
+      copyFileSync(pidfileOf(alpha), pidfileOf(beta));
+
+      const stopped = launch(["stop", beta]);
+
+      expect(stopped.stdout).toContain(`No server named ${beta} runs.`);
+      expect(await answers(url)).toBe(true);
+    } finally {
+      launch(["stop", alpha]);
+      removeFilesOf(alpha);
+      removeFilesOf(beta);
     }
   },
 );

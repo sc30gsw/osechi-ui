@@ -8,7 +8,6 @@ import { repositoryRoot } from "#/scripts/repository-root.ts";
 import { answeringUrl, supervisor, whatItPrinted } from "#/tests/support/server-process.ts";
 
 const serversDirectory = join(repositoryRoot, ".app-servers");
-const supervisorUntilSignal = `${supervisor} --until-signal `;
 const serverName = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const stopLimit = 10_000;
 const pollInterval = 100;
@@ -24,8 +23,12 @@ function fail(message: string): never {
   throw new Refusal(message);
 }
 
-function pidfileOf(name: string | undefined): string {
+function serverNamed(name: string | undefined): string {
   if (name === undefined || !serverName.test(name)) fail(usage);
+  return name;
+}
+
+function pidfileOf(name: string): string {
   return join(serversDirectory, `${name}.pid`);
 }
 
@@ -33,7 +36,7 @@ function errorCode(error: unknown): unknown {
   return Reflect.get(Object(error), "code");
 }
 
-function supervisorIn(pidfile: string): number | undefined {
+function supervisorIn(name: string, pidfile: string): number | undefined {
   let held: string;
   try {
     held = readFileSync(pidfile, "utf8").trim();
@@ -52,7 +55,7 @@ function supervisorIn(pidfile: string): number | undefined {
     if (Reflect.get(Object(error), "status") === noSuchProcess) return undefined;
     throw error;
   }
-  return command.includes(supervisorUntilSignal) ? pid : undefined;
+  return command.includes(`${supervisor} --until-signal ${name} `) ? pid : undefined;
 }
 
 function claim(name: string, pidfile: string): number {
@@ -69,7 +72,7 @@ function claim(name: string, pidfile: string): number {
     fail(`Another start of ${name} runs at once. Remove ${lock} if none does.`);
   }
   try {
-    const running = supervisorIn(pidfile);
+    const running = supervisorIn(name, pidfile);
     if (running !== undefined) {
       fail(
         `${name} already runs under pid ${running}. Stop it: node scripts/app-server.ts stop ${name}`,
@@ -82,14 +85,14 @@ function claim(name: string, pidfile: string): number {
   }
 }
 
-async function start(name: string | undefined, command: string[]): Promise<void> {
-  if (name === undefined || command.length === 0) fail(usage);
+async function start(name: string, command: string[]): Promise<void> {
+  if (command.length === 0) fail(usage);
   const pidfile = pidfileOf(name);
   mkdirSync(serversDirectory, { recursive: true });
   const claimed = claim(name, pidfile);
   const log = join(serversDirectory, `${name}.log`);
   const output = openSync(log, "w");
-  const started = spawn(process.execPath, [supervisor, "--until-signal", ...command], {
+  const started = spawn(process.execPath, [supervisor, "--until-signal", name, ...command], {
     detached: true,
     stdio: ["ignore", output, output],
   });
@@ -113,16 +116,16 @@ async function start(name: string | undefined, command: string[]): Promise<void>
   );
 }
 
-async function stop(name: string | undefined): Promise<void> {
+async function stop(name: string): Promise<void> {
   const pidfile = pidfileOf(name);
-  const pid = supervisorIn(pidfile);
+  const pid = supervisorIn(name, pidfile);
   if (pid === undefined) {
     process.stdout.write(`No server named ${name} runs.\n`);
     return;
   }
   process.kill(pid, "SIGTERM");
   const deadline = Date.now() + stopLimit;
-  while (supervisorIn(pidfile) !== undefined) {
+  while (supervisorIn(name, pidfile) !== undefined) {
     if (Date.now() > deadline) fail(`${name} (pid ${pid}) did not stop within ${stopLimit} ms.`);
     await delay(pollInterval);
   }
@@ -132,8 +135,8 @@ async function stop(name: string | undefined): Promise<void> {
 
 const [action, name, ...command] = process.argv.slice(2);
 try {
-  if (action === "start") await start(name, command);
-  else if (action === "stop") await stop(name);
+  if (action === "start") await start(serverNamed(name), command);
+  else if (action === "stop") await stop(serverNamed(name));
   else fail(usage);
 } catch (error) {
   if (!(error instanceof Refusal)) throw error;

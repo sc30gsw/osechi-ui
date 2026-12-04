@@ -12,7 +12,7 @@ if (process.platform === "win32") {
 
 const given = process.argv.slice(2);
 const untilSignal = given[0] === "--until-signal";
-const [program, ...args] = untilSignal ? given.slice(1) : given;
+const [program, ...args] = untilSignal ? given.slice(2) : given;
 const server = spawn(program, args, { stdio: ["ignore", "inherit", "inherit"], detached: true });
 
 function signalTheServer(signal: NodeJS.Signals): void {

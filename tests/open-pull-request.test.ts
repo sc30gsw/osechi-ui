@@ -76,7 +76,15 @@ const skillsOfThePlaybooks = [
     ],
   },
   { part: "Each commit", names: ["`/deslop`", "pstack `technical-writing`", "pstack `unslop`"] },
-  { part: "2. Correct", names: ["pstack `correct`", "in a commit of its own"] },
+  {
+    part: "2. Correct",
+    names: [
+      "pstack `correct`",
+      "in a commit of its own",
+      "pstack `no-prose`",
+      "every pull request",
+    ],
+  },
   { part: "4. No comments", names: ["pstack `no-comments`", "beside the `/deslop` pass"] },
   {
     part: "7. Open it",

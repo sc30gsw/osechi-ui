@@ -23,7 +23,6 @@
     "@storybook/addon-docs": "catalog:",
     "@storybook/addon-vitest": "catalog:",
     "@vitest/browser-playwright": "catalog:",
-    "axe-core": "catalog:",
     "playwright": "catalog:",
     "storybook": "catalog:",
     "storybook-solidjs-vite": "catalog:",

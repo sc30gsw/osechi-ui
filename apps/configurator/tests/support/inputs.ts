@@ -24,6 +24,7 @@ export const initials: { readonly [Name in keyof typeof Library]?: Values } = {
   Space: { h: "xl" },
   Stack: { gap: "md" },
   Tabs: { defaultValue: "inbox" },
+  TabsIndicator: {},
   TabsList: { "aria-label": "Account" },
   TabsPanel: { value: "profile", children: "Profile panel" },
   TabsTab: { value: "security", children: "Security" },

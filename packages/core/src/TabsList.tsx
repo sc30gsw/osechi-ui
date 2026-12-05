@@ -24,6 +24,7 @@ const styles = stylex.create({
     },
     flexWrap: "wrap",
     gap: tokens["--solix-spacing-xs"],
+    position: "relative",
   },
 });
 

@@ -12,6 +12,7 @@ import {
 import type { TabsChangeDetails } from "#/src/tabs-change.ts";
 import { stepOverDisabled } from "#/src/step-over-disabled.ts";
 import { TabsContext, type TabsOrientation } from "#/src/tabs-context.ts";
+import { TabsIndicator } from "#/src/TabsIndicator.tsx";
 import { TabsList } from "#/src/TabsList.tsx";
 import { TabsPanel } from "#/src/TabsPanel.tsx";
 import { TabsTab } from "#/src/TabsTab.tsx";
@@ -124,6 +125,7 @@ export function Tabs(rawProps: TabsProps) {
   );
 }
 
+Tabs.Indicator = TabsIndicator;
 Tabs.List = TabsList;
 Tabs.Tab = TabsTab;
 Tabs.Panel = TabsPanel;

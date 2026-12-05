@@ -16,7 +16,7 @@ type Matches<T, Marker> = T extends unknown
       : never
   : never;
 
-export type PrimitivesReturning<Marker extends "ref" | "browser value"> = {
+type PrimitivesReturning<Marker extends "ref" | "browser value"> = {
   [K in keyof Library]: K extends `create${string}`
     ? Library[K] extends (...args: never[]) => infer R
       ? [Matches<R, Marker> | Matches<R[keyof R], Marker>] extends [never]

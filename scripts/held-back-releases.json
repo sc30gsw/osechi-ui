@@ -80,5 +80,10 @@
     "name": "vite-plus",
     "reason": "the target/config e2e migration stack is still under verification, and moving the build, test or audit toolchain now would restart long browser and mutation proofs without product need",
     "liftWhen": "the target/config e2e migration stack lands, when the toolchain bump can be verified once without invalidating its proofs"
+  },
+  {
+    "name": "tla-ts",
+    "reason": "tla-ts 0.0.11 no longer writes the spec it compiles from a TypeScript model, and it resolves `#/` imports only from a package scope outside node_modules, so the formal harness under scripts/formal reads no compiled spec and compiles nothing from its scratch folder",
+    "liftWhen": "the formal harness compiles through tla-ts's compile function and its scratch folder sits outside node_modules, when the bump can be verified once against every model and chart"
   }
 ]

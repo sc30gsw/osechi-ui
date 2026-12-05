@@ -1,5 +1,5 @@
 import { createComponent, render } from "@solidjs/web";
-import { createSignal, flush } from "solid-js";
+import { createSignal, flush, Show } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
@@ -165,6 +165,11 @@ test("a style the consumer takes away leaves the position the indicator measured
     flush();
     expect(probe.indicator.style.opacity).toBe("0.25");
     expect(probe.indicator.style.getPropertyValue("--active-tab-width")).toBe(before);
+    setStyle("border-color: var(--brand); --kept: url(data:a;b)");
+    flush();
+    expect(probe.indicator.style.getPropertyValue("border-color")).toBe("var(--brand)");
+    expect(probe.indicator.style.getPropertyValue("--kept")).toBe("url(data:a;b)");
+    expect(probe.indicator.style.getPropertyValue("--active-tab-width")).toBe(before);
   } finally {
     probe.close();
   }
@@ -201,9 +206,52 @@ test("each tab hands its selected line to the indicator for as long as one is mo
     without,
   );
   try {
+    await userEvent.click(without.querySelector('[role="tab"]') as HTMLElement);
     expect(without.querySelector('[role="tab"]')?.hasAttribute("data-indicated")).toBe(false);
   } finally {
     dispose();
     without.remove();
+  }
+});
+
+test("the tabs take their own selected line back when the indicator unmounts", async () => {
+  const [shown, setShown] = createSignal(true);
+  const host = document.createElement("div");
+  document.body.append(host);
+  const dispose = render(
+    () =>
+      createComponent(library.Tabs, {
+        defaultValue: "one",
+        get children() {
+          return createComponent(library.Tabs.List, {
+            "aria-label": "toggled",
+            get children() {
+              return [
+                createComponent(library.Tabs.Tab, { value: "one", children: "One" }),
+                createComponent(Show, {
+                  get when() {
+                    return shown();
+                  },
+                  children: () => createComponent(library.Tabs.Indicator, {}),
+                }),
+              ];
+            },
+          });
+        },
+      }),
+    host,
+  );
+  try {
+    const tab = host.querySelector('[role="tab"]') as HTMLElement;
+    await expect.poll(() => tab.hasAttribute("data-indicated")).toBe(true);
+    setShown(false);
+    flush();
+    expect(tab.hasAttribute("data-indicated")).toBe(false);
+    setShown(true);
+    flush();
+    await expect.poll(() => tab.hasAttribute("data-indicated")).toBe(true);
+  } finally {
+    dispose();
+    host.remove();
   }
 });

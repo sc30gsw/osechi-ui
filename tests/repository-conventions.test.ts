@@ -760,6 +760,7 @@ test("every check in the repository runs through vp run verify, and every workfl
     "vp check --deny-warnings",
     "vp run lint:solid",
     "vp run check:private-terms",
+    "vp run check:fallow",
     "vp run build:packages",
     "SOLIX_PACKAGES_BUILT=production vp test",
     "vp run e2e run",

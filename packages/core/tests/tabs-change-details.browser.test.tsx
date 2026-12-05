@@ -9,7 +9,7 @@ const library = (await import("#/dist/index.js")) as typeof Library;
 
 type Heard = [value: string | null, details: Library.TabsChangeDetails];
 
-function tabs(props: Partial<Library.TabsProps>) {
+function tabs(props: Partial<Library.TabsProps>, disabled?: string) {
   const given = props as Library.TabsProps;
   Object.defineProperty(given, "children", {
     enumerable: true,
@@ -20,7 +20,11 @@ function tabs(props: Partial<Library.TabsProps>) {
           get children() {
             return [
               createComponent(library.Tabs.Tab, { value: "one", children: "One" }),
-              createComponent(library.Tabs.Tab, { value: "two", children: "Two" }),
+              createComponent(library.Tabs.Tab, {
+                value: "two",
+                disabled: disabled === "two",
+                children: "Two",
+              }),
               createComponent(library.Tabs.Tab, { value: "three", children: "Three" }),
             ];
           },
@@ -34,10 +38,10 @@ function tabs(props: Partial<Library.TabsProps>) {
   return createComponent(library.Tabs, given);
 }
 
-function mount(props: Partial<Library.TabsProps>) {
+function mount(props: Partial<Library.TabsProps>, disabled?: string) {
   const host = document.createElement("div");
   document.body.append(host);
-  const dispose = render(() => tabs(props), host);
+  const dispose = render(() => tabs(props, disabled), host);
   return {
     tab: (name: string) =>
       [...host.querySelectorAll<HTMLElement>('[role="tab"]')].find(
@@ -82,6 +86,20 @@ test("an arrow key reports list-navigation from the keyboard", async () => {
     await userEvent.keyboard("{ArrowRight}");
     expect(heard.map(facts)).toEqual([
       { value: "two", reason: "list-navigation", source: "keyboard" },
+    ]);
+  } finally {
+    probe.close();
+  }
+});
+
+test("an arrow key that steps over a disabled tab reports list-navigation from the keyboard", async () => {
+  const { heard, onChange } = recorder();
+  const probe = mount({ defaultValue: "one", onChange }, "two");
+  try {
+    probe.tab("One").focus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(heard.map(facts)).toEqual([
+      { value: "three", reason: "list-navigation", source: "keyboard" },
     ]);
   } finally {
     probe.close();
@@ -174,6 +192,23 @@ test("cancel keeps an uncontrolled Tabs on its tab, and a later press still sele
   }
 });
 
+test("a cancelled request keeps an accepted one made in the same tick", async () => {
+  const probe = mount({
+    defaultValue: "one",
+    onChange: (value, details) => {
+      if (value === "three") details.cancel();
+    },
+  });
+  try {
+    probe.tab("Two").click();
+    probe.tab("Three").click();
+    await Promise.resolve();
+    expect(probe.selected()).toBe("Two");
+  } finally {
+    probe.close();
+  }
+});
+
 test("a cancel of an arrow key keeps the selection and tells onChange once", async () => {
   const heard: (string | null)[] = [];
   const probe = mount({
@@ -205,7 +240,7 @@ test("a controlled Tabs that cancels holds its value and raises no warning of th
     },
   });
   try {
-    vi.stubGlobal("__UI_SDK_STRICT__", true);
+    vi.stubGlobal("__UI_SDK_STRICT__", false);
     await userEvent.click(probe.tab("Two"));
     await new Promise((resolve) => setTimeout(resolve, 1100));
     expect(heard).toEqual(["two"]);

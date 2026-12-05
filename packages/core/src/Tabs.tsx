@@ -1,6 +1,5 @@
 import { createUncontrolled } from "@solix/primitives";
 import * as stylex from "@stylexjs/stylex";
-import { untrack } from "solid-js";
 import { changeDetailsOf, createBehaviour, tabs } from "#/src/headless.ts";
 import {
   type ControlledProps,
@@ -54,14 +53,10 @@ const defaults = defaultsOf<TabsProps>()({
 
 export function Tabs(rawProps: TabsProps) {
   const props = withDefaults(defaults, rawProps);
-  let restoring = false;
-  const [value, setValue, controlled] = createUncontrolled<string | null, [TabsChangeDetails]>({
+  const [value, setValue] = createUncontrolled<string | null>({
     value: () => props.value,
     defaultValue: () => props.defaultValue,
     finalValue: null,
-    onChange: (selected, details) => {
-      if (!restoring) props.onChange?.(selected, details);
-    },
   });
   const loop = () => props.loop;
   const activateTabWithKeyboard = () => props.activateTabWithKeyboard;
@@ -72,13 +67,8 @@ export function Tabs(rawProps: TabsProps) {
         sdk.cancel();
         return;
       }
-      const details = changeDetailsOf(sdk);
-      const before = untrack(value);
-      setValue(selected, details);
-      if (!sdk.canceled || untrack(controlled)) return;
-      restoring = true;
-      setValue(before, details);
-      restoring = false;
+      props.onChange?.(selected, changeDetailsOf(sdk));
+      if (!sdk.canceled) setValue(selected);
     },
     orientation: props.orientation,
     activation: activateTabWithKeyboard() ? ("automatic" as const) : ("manual" as const),
@@ -87,8 +77,10 @@ export function Tabs(rawProps: TabsProps) {
   const steps = stepOverDisabled({
     items: tab,
     loop,
-    activate: (selected: string) => {
-      if (activateTabWithKeyboard()) behaviour.api.setValue(selected);
+    activate: (selected: string, event) => {
+      if (activateTabWithKeyboard()) {
+        behaviour.api.setValue(selected, { reason: "list-navigation", event });
+      }
     },
   });
   const { root } = behaviour.bind(

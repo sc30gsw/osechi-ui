@@ -4,7 +4,7 @@ import type { SteppedList } from "#/src/step-over-disabled.ts";
 
 export type TabsOrientation = "horizontal" | "vertical";
 
-export type TabsContextValue = {
+type TabsContextValue = {
   behaviour: Behaviour<typeof tabs>;
   selected: () => string | null;
   baseId: () => string | undefined;

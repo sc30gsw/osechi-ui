@@ -2,7 +2,7 @@ import { isServer } from "@solidjs/web";
 import type { SolixColorSchemeManager } from "#/src/color-scheme-manager.ts";
 import { isColorScheme, type SolixColorScheme } from "#/src/color-schemes.ts";
 
-export type LocalStorageColorSchemeManagerOptions = { key?: string };
+type LocalStorageColorSchemeManagerOptions = { key?: string };
 
 type Stored = SolixColorScheme | undefined;
 

@@ -29,8 +29,10 @@ const styles = stylex.create({
       default: "none",
       "[data-selected]": {
         default: "none",
-        '[data-orientation="vertical"]': "solid",
-        "[data-indicated]": "none",
+        '[data-orientation="vertical"]': {
+          default: "solid",
+          "[data-indicated]": "none",
+        },
       },
     },
     borderInlineEndWidth: "0.125rem",
@@ -72,8 +74,10 @@ const styles = stylex.create({
       default: tokens["--solix-spacing-md"],
       "[data-selected]": {
         default: tokens["--solix-spacing-md"],
-        '[data-orientation="vertical"]': `calc(${tokens["--solix-spacing-md"]} - 0.125rem)`,
-        "[data-indicated]": tokens["--solix-spacing-md"],
+        '[data-orientation="vertical"]': {
+          default: `calc(${tokens["--solix-spacing-md"]} - 0.125rem)`,
+          "[data-indicated]": tokens["--solix-spacing-md"],
+        },
       },
     },
     paddingInlineStart: tokens["--solix-spacing-md"],

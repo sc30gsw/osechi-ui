@@ -54,3 +54,25 @@ export const DrawsTheLineInsteadOfTheTab: Story = {
     await expect(getComputedStyle(tab).borderBlockEndStyle).toBe("none");
   },
 };
+
+export const KeepsTheTabTheSameSize: Story = {
+  render: (args) => (
+    <Tabs defaultValue="profile" orientation="vertical">
+      <Tabs.List aria-label="Account">
+        <Tabs.Tab value="profile">Profile</Tabs.Tab>
+        <Tabs.Tab value="security">Security</Tabs.Tab>
+        <Tabs.Indicator {...args} />
+      </Tabs.List>
+      <Tabs.Panel value="profile">Profile panel</Tabs.Panel>
+      <Tabs.Panel value="security">Security panel</Tabs.Panel>
+    </Tabs>
+  ),
+  play: async ({ canvas }) => {
+    const tab = canvas.getByRole("tab", { name: "Profile" });
+    await waitFor(() => expect(tab).toHaveAttribute("data-indicated"));
+    await expect(getComputedStyle(tab).borderInlineEndStyle).toBe("none");
+    await expect(getComputedStyle(tab).paddingInlineEnd).toBe(
+      getComputedStyle(canvas.getByRole("tab", { name: "Security" })).paddingInlineEnd,
+    );
+  },
+};

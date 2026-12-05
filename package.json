@@ -22,6 +22,9 @@
     "verify": "vp run check:lockfile && vp check --deny-warnings && vp run lint:solid && vp run check:private-terms && vp run build:packages && SOLIX_PACKAGES_BUILT=production vp test && vp run e2e run && vp run e2e:dev && vp run e2e:storybook && vp run e2e:stylex",
     "web-guidance": "DISABLE_TELEMETRY=1 modern-web-guidance"
   },
+  "dependencies": {
+    "postcss-value-parser": "catalog:"
+  },
   "devDependencies": {
     "@e2e-dev/web": "catalog:",
     "@solidjs/vite-plugin": "catalog:",
@@ -36,7 +39,6 @@
     "modern-web-guidance": "catalog:",
     "playwright": "catalog:",
     "postcss": "catalog:",
-    "postcss-value-parser": "catalog:",
     "semver": "catalog:",
     "solid-js": "catalog:",
     "solid2-agent-kit": "catalog:",

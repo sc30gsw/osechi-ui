@@ -37,7 +37,7 @@ export function mixedInOklab(colour: Oklch, percent: number, toward: Oklch): Okl
   };
 }
 
-export type Rgb = readonly [red: number, green: number, blue: number];
+type Rgb = readonly [red: number, green: number, blue: number];
 
 function encoded(channel: number): number {
   const clamped = Math.min(1, Math.max(0, channel));
@@ -48,7 +48,7 @@ function decoded(channel: number): number {
   return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
 }
 
-export function over(top: Oklch, under: Rgb): Rgb {
+function over(top: Oklch, under: Rgb): Rgb {
   const [red, green, blue] = linearSrgb(top).map(encoded);
   return [
     red * top.alpha + under[0] * (1 - top.alpha),
@@ -57,7 +57,7 @@ export function over(top: Oklch, under: Rgb): Rgb {
   ];
 }
 
-export function opaque(colour: Oklch): Rgb {
+function opaque(colour: Oklch): Rgb {
   return over({ ...colour, alpha: 1 }, [0, 0, 0]);
 }
 
@@ -78,7 +78,7 @@ function relativeLuminance(colour: Rgb): number {
   return luminanceWeights.r * red + luminanceWeights.g * green + luminanceWeights.b * blue;
 }
 
-export function contrastRatio(first: Rgb, second: Rgb): number {
+function contrastRatio(first: Rgb, second: Rgb): number {
   const [lighter, darker] = [relativeLuminance(first), relativeLuminance(second)].sort(
     (x, y) => y - x,
   );

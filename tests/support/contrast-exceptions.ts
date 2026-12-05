@@ -13,10 +13,10 @@ import {
 import { colorSchemeAttribute, defaultColorScheme } from "#/packages/core/src/color-schemes.ts";
 import { stableClass } from "#/packages/core/src/stable-class.ts";
 
-export type Scheme = "light" | "dark";
+type Scheme = "light" | "dark";
 export type ContrastKind = "text" | "edge";
 
-export type ContrastException = {
+type ContrastException = {
   readonly foreground: string;
   readonly background: string;
   readonly scheme: Scheme;

@@ -8,7 +8,7 @@ export const resizeSettleMs = 300;
 
 export type ScrollMove = { from: number; to: number };
 
-export type ScrollFoldOptions<S> = {
+type ScrollFoldOptions<S> = {
   loadingValue: S;
   onChange?: (current: S, previous: S | undefined) => void;
 };

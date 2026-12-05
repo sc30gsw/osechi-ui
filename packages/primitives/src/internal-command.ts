@@ -3,7 +3,7 @@ import { type BrowserCallback, createBrowserMemo } from "#/src/internal-browser-
 
 type Command<Args extends unknown[], R> = (...args: Args) => R;
 
-export type StateCommandBody<Args extends unknown[], R> = (...args: Args) => R;
+type StateCommandBody<Args extends unknown[], R> = (...args: Args) => R;
 
 function whileOwned<Args extends unknown[], R>(
   ready: () => boolean,

@@ -4,13 +4,13 @@ import { type LiveConfig, sameValue } from "#/src/internal-equal.ts";
 import { watchEvents } from "#/src/internal-listener.ts";
 import type { BrowserValue, RefSetter } from "#/src/types.ts";
 
-export type Deliver<T> = (value: T) => void;
+type Deliver<T> = (value: T) => void;
 
-export type Keep = (teardown: () => void) => void;
+type Keep = (teardown: () => void) => void;
 
 export type BrowserCallback<Args extends unknown[], R> = (...args: Args) => R;
 
-export type BrowserCompute<T> = () => T;
+type BrowserCompute<T> = () => T;
 
 export type Subscription<T, C> = (deliver: Deliver<T>, keep: Keep, config: C) => void;
 

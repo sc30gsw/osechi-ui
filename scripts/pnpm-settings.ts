@@ -35,7 +35,7 @@ export type PnpmSettings = {
   approvedSkills: Record<string, string[]>;
 };
 
-export type RawSettings = {
+type RawSettings = {
   catalog?: Record<string, string>;
   overrides?: Record<string, string>;
   minimumReleaseAge?: number;

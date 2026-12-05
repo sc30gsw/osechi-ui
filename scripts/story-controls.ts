@@ -16,7 +16,7 @@ import { storybookAppManifest } from "#/scripts/release-sources.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
 import type { PropSpec } from "#/apps/configurator/src/spec.ts";
 
-export type StoryControl = {
+type StoryControl = {
   readonly control: false | { readonly type: Exclude<Control["type"], false> };
   readonly options?: readonly Option[];
 };

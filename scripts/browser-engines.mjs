@@ -14,7 +14,7 @@ export function browserType(name) {
   return engines[name];
 }
 
-export function installedEngines() {
+function installedEngines() {
   return engineNames.filter((name) => existsSync(browserType(name).executablePath()));
 }
 

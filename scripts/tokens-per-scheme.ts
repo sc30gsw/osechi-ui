@@ -3,7 +3,7 @@ import { holdsSchemeValues, type SchemeValues, schemeValues } from "#/scripts/to
 
 type Declarations = [property: string, value: string][];
 
-export type TokensPerScheme = {
+type TokensPerScheme = {
   css: string;
   tokens: { [Scheme in keyof SchemeValues]: Declarations };
 };

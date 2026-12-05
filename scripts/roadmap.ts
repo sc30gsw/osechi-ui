@@ -6,18 +6,18 @@ import type { TestFilesOfEachProject } from "#/tests/support/global-setup.ts";
 export const roadmapFile = "ROADMAP.md";
 const stepStatuses = ["not started", "in progress", "merged"] as const;
 
-export type StepStatus = (typeof stepStatuses)[number];
+type StepStatus = (typeof stepStatuses)[number];
 
-export type Step = {
+type Step = {
   name: string;
   status: StepStatus;
   components: string[];
   mergedWhen?: string;
 };
 
-export type Leaving = { component: string; replacedBy: string[] };
+type Leaving = { component: string; replacedBy: string[] };
 
-export type Roadmap = { steps: Step[]; leaving: Leaving[] };
+type Roadmap = { steps: Step[]; leaving: Leaving[] };
 
 export type Built = { components: readonly string[]; carriedBy: Readonly<Record<string, string>> };
 

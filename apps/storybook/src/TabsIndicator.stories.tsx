@@ -51,6 +51,6 @@ export const DrawsTheLineInsteadOfTheTab: Story = {
   play: async ({ canvas }) => {
     const tab = canvas.getByRole("tab", { name: "Profile" });
     await waitFor(() => expect(tab).toHaveAttribute("data-indicated"));
-    await expect(getComputedStyle(tab).borderBlockEndColor).toBe("rgba(0, 0, 0, 0)");
+    await expect(getComputedStyle(tab).borderBlockEndStyle).toBe("none");
   },
 };

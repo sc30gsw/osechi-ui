@@ -13,28 +13,24 @@ const styles = stylex.create({
   root: {
     alignItems: "center",
     backgroundColor: tokens["--solix-color-body"],
-    borderBlockEndColor: {
-      default: primaryColors["6"],
-      "[data-indicated]": "transparent",
-    },
+    borderBlockEndColor: primaryColors["6"],
     borderBlockEndStyle: {
       default: "none",
       "[data-selected]": {
         default: "solid",
         '[data-orientation="vertical"]': "none",
+        "[data-indicated]": "none",
       },
     },
     borderBlockEndWidth: "0.125rem",
     borderBlockStartWidth: 0,
-    borderInlineEndColor: {
-      default: primaryColors["6"],
-      "[data-indicated]": "transparent",
-    },
+    borderInlineEndColor: primaryColors["6"],
     borderInlineEndStyle: {
       default: "none",
       "[data-selected]": {
         default: "none",
         '[data-orientation="vertical"]': "solid",
+        "[data-indicated]": "none",
       },
     },
     borderInlineEndWidth: "0.125rem",
@@ -68,6 +64,7 @@ const styles = stylex.create({
       "[data-selected]": {
         default: "0.375rem",
         '[data-orientation="vertical"]': "0.5rem",
+        "[data-indicated]": "0.5rem",
       },
     },
     paddingBlockStart: "0.5rem",
@@ -76,6 +73,7 @@ const styles = stylex.create({
       "[data-selected]": {
         default: tokens["--solix-spacing-md"],
         '[data-orientation="vertical"]': `calc(${tokens["--solix-spacing-md"]} - 0.125rem)`,
+        "[data-indicated]": tokens["--solix-spacing-md"],
       },
     },
     paddingInlineStart: tokens["--solix-spacing-md"],

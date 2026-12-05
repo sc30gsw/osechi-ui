@@ -40,7 +40,7 @@ type SdkChangeDetails<Reason extends string> = {
 export function changeDetailsOf<Reason extends string>(
   sdk: SdkChangeDetails<Reason>,
 ): ChangeDetails<Reason> {
-  return { reason: sdk.reason, source: sdk.source, cancel: () => sdk.cancel() };
+  return { reason: sdk.reason, source: sdk.source, cancel: sdk.cancel };
 }
 
 export type AnyProps = Readonly<Record<string, unknown>>;

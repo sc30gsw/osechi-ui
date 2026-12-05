@@ -2,24 +2,22 @@ import { readdirSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
 import { expect, test } from "vite-plus/test";
 import {
-  colorClass,
   colorVariantTable,
   isShade,
   namedPalettes as palettes,
   ownPaletteOf,
   type Palette,
-  paletteClass,
   paletteToken,
   primaryName,
   primaryPalette,
-  shadeClass,
   shades,
-  variantAttribute,
 } from "#/src/color-table.ts";
 import {
+  componentPart,
   type ContrastKind,
   contrastExceptions,
   inScheme,
+  variantPart,
 } from "../../../tests/support/contrast-exceptions";
 import {
   contrastOn,
@@ -29,7 +27,6 @@ import {
   parsedOklch,
   type Oklch,
 } from "../../../tests/support/oklch";
-import { stableClass } from "#/src/stable-class.ts";
 import { fileNamedBy } from "../../../scripts/subpath";
 import {
   isLengthToken,
@@ -84,19 +81,6 @@ const lengthTokens = Object.keys(tokens).filter(isLengthToken);
 const shadowLength = String.raw`(?:0|-?${cssNumber}rem)`;
 const oneShadow = new RegExp(`^(?:${shadowLength} ){2,4}${oklchText}$`);
 const commaOutsideBrackets = /,\s*(?![^(]*\))/;
-
-function variantPart(palette: Palette | undefined, variant: string): string {
-  const named = palette === undefined ? colorClass : paletteClass(palette);
-  return `.${named}[${variantAttribute}="${variant}"]:not(.${shadeClass})`;
-}
-
-function componentPart(component: string, part: string, condition: string): string {
-  const own = `.${stableClass(component, part)}`;
-  if (condition === "default") return own;
-  return part === "root"
-    ? `${own}${condition}`
-    : `.${stableClass(component, "root")}${condition} ${own}`;
-}
 
 function valueIn(name: string, scheme: Scheme): string | undefined {
   return schemeValues(tokens[name])?.[scheme];

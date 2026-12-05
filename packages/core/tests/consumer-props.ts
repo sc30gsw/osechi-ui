@@ -2,7 +2,7 @@ import type { JSX } from "@solidjs/web";
 import type { StylePropName, VisibilityPropName, VisibilityValue } from "#/src/style-prop-table.ts";
 import type { ConsumerProps } from "#/tests/built-library.ts";
 
-export type ClassToken = { token: string; applied: boolean; writtenAs: string };
+type ClassToken = { token: string; applied: boolean; writtenAs: string };
 export type PartClassToken = ClassToken & { target: string };
 export type Declaration = [property: string, value: string];
 export type DrawnDeclaration = [property: string, value: string | null | undefined];

@@ -10,7 +10,7 @@ export type ScrollStub = {
   restore: () => void;
 };
 
-export const scrollGrid = 25;
+const scrollGrid = 25;
 
 export function onScrollGrid(steps: number): fc.Arbitrary<number> {
   return fc.integer({ min: 0, max: steps }).map((step) => step * scrollGrid);

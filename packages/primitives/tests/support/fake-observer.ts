@@ -2,7 +2,7 @@ import { replaced } from "#/tests/support/replace.ts";
 
 type Deliver = (entries: unknown[], observer: unknown) => void;
 
-export type FakeObserver = { deliver: (entries: unknown[]) => void; restore: () => void };
+type FakeObserver = { deliver: (entries: unknown[]) => void; restore: () => void };
 
 export function fakeObserver(name: string): FakeObserver {
   const made: { deliver: Deliver | undefined; observer: unknown } = {

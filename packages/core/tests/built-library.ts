@@ -45,11 +45,9 @@ export function isBuiltComponent(exported: unknown): boolean {
   return builtComponentModules.some((module) => Object.values(module).includes(exported));
 }
 
-export const { handledKeys, rootPart, stylesApiPropKeys } = (await import(
-  join(dist, "parts.js")
-)) as typeof Parts;
+export const { handledKeys, rootPart } = (await import(join(dist, "parts.js"))) as typeof Parts;
 
-export const { resolveColor } = (await import(join(dist, "colors.js"))) as typeof Colors;
+const { resolveColor } = (await import(join(dist, "colors.js"))) as typeof Colors;
 
 export const defaultColorClasses: ReadonlySet<string> = new Set(
   resolveColor({ variants: [], default: "filled" }, {}).classes,
@@ -114,7 +112,7 @@ export function builtNamed(name: string): Component<ConsumerProps> {
   return built as Component<ConsumerProps>;
 }
 
-export type Carried = { carrier: string; member: string };
+type Carried = { carrier: string; member: string };
 
 export const carriedComponents: Record<string, Carried> = Object.fromEntries(
   builtComponents.flatMap((carrier) =>

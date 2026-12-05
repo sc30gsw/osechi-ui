@@ -45,7 +45,7 @@ export type LibraryRegistration = {
 
 export const libraryList = "registeredLibraries in tests/support/workspace.ts";
 
-export const registeredLibraries: Readonly<Record<string, LibraryRegistration>> = {
+const registeredLibraries: Readonly<Record<string, LibraryRegistration>> = {
   "packages/primitives": {
     kind: "primitives",
     errorBoundaries: [{ file: "internal-browser-value.ts", fn: "whereAllowed" }],
@@ -113,13 +113,13 @@ function thePrimitivesPackageName(): string {
   return name;
 }
 
-export const primitivesPackageName = thePrimitivesPackageName();
+const primitivesPackageName = thePrimitivesPackageName();
 
 export const componentLibraries = librariesOfKind("components");
 
 const frameworkPeers = ["solid-js", "@solidjs/web", "@stylexjs/stylex"];
 
-export type LibraryKindTraits = {
+type LibraryKindTraits = {
   what: string;
   project: TypeCheckedProject;
   allowedNames: readonly string[];

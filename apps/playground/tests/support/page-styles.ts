@@ -19,7 +19,7 @@ export function stylesAddedToThePage(page: Page): Promise<string[]> {
   );
 }
 
-export type PageStyleRule = {
+type PageStyleRule = {
   addedAtRunTime: boolean;
   fromTheLibrary: boolean;
   layers: string[];

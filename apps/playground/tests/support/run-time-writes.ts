@@ -19,7 +19,7 @@ const sdkHiddenRule = behaviourSdkHiddenRule(
 );
 const classOfTheLibraryOrTheApp = `^(?:${LIBRARY_CLASS_PREFIX}|${stableClassPrefix}|${displayedByTheApp.class}$)`;
 
-export type RunTimeWrites = {
+type RunTimeWrites = {
   rulesTheSdkAddedOutsideItsLayer: string[];
   libraryRulesThatNameNoLibraryLayer: string[];
   importantRulesOutsideTheSdkLayer: string[];

@@ -47,8 +47,8 @@ export const pageRoot = ":root";
 export const builtStylePropTable = "style-prop-table.js";
 export const builtLayers = "layers.js";
 export const builtVariablesModule = "variables.js";
-export const boxSides = ["top", "right", "bottom", "left"];
-export const sidesOfLogicalPart: Record<string, string[]> = {
+const boxSides = ["top", "right", "bottom", "left"];
+const sidesOfLogicalPart: Record<string, string[]> = {
   inline: ["left", "right"],
   block: ["top", "bottom"],
   "inline-start": ["left"],
@@ -56,7 +56,7 @@ export const sidesOfLogicalPart: Record<string, string[]> = {
   "block-start": ["top"],
   "block-end": ["bottom"],
 };
-export const backgroundLonghands = [
+const backgroundLonghands = [
   "color",
   "image",
   "position",
@@ -123,7 +123,7 @@ export function descriptor(rule: postcss.AtRule, name: string): string | undefin
     ?.value.trim();
 }
 
-export function longhandsSetBy(property: string): string[] {
+function longhandsSetBy(property: string): string[] {
   const box = /^(margin|padding)(?:-([a-z-]+))?$/.exec(property);
   if (box) {
     const [, family, part] = box;
@@ -209,7 +209,7 @@ export function colorSchemeLayerRules(): { inside: PlacedRule[]; outside: Placed
   };
 }
 
-export type ParsedSelector = { compounds: string[]; combinators: string[]; list: boolean };
+type ParsedSelector = { compounds: string[]; combinators: string[]; list: boolean };
 
 type SelectorScan = ParsedSelector & {
   depth: number;

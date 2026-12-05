@@ -76,6 +76,12 @@ export function changeListAt<Values>(
   return resolved === undefined ? values : setPath(path, changed(list, resolved), values);
 }
 
+function reorderedIndex(index: number, move: ReorderPayload): number {
+  if (index === move.from) return move.to;
+  if (index < Math.min(move.from, move.to) || index > Math.max(move.from, move.to)) return index;
+  return move.from < move.to ? index - 1 : index + 1;
+}
+
 function movedIndex(index: number, operation: ListOperation): number | undefined {
   switch (operation.kind) {
     case "insert":
@@ -84,10 +90,7 @@ function movedIndex(index: number, operation: ListOperation): number | undefined
       if (index === operation.index) return undefined;
       return index > operation.index ? index - 1 : index;
     case "reorder":
-      if (index === operation.from) return operation.to;
-      if (index < Math.min(operation.from, operation.to)) return index;
-      if (index > Math.max(operation.from, operation.to)) return index;
-      return operation.from < operation.to ? index - 1 : index + 1;
+      return reorderedIndex(index, operation);
     case "replace":
       return index;
   }

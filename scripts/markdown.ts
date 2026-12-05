@@ -65,44 +65,57 @@ function appendProse(section: Section | undefined, text: string, index: number):
   if (showsText(text)) section.lastProseLine = index;
 }
 
+type MarkdownScan = {
+  blocks: FencedBlock[];
+  sections: Section[];
+  open: FencedBlock | undefined;
+  inComment: boolean;
+};
+
+function readFencedLine(scan: MarkdownScan, open: FencedBlock, line: string): void {
+  if (closes(line, open)) {
+    open.closed = true;
+    scan.open = undefined;
+  } else {
+    open.lines.push(line);
+  }
+}
+
+function openFence(scan: MarkdownScan, [, fence, info]: RegExpExecArray): void {
+  scan.open = { fence, info, lines: [], closed: false };
+  scan.blocks.push(scan.open);
+  scan.sections.at(-1)?.blocks.push(scan.open);
+}
+
+function sectionOf([, marks, title]: RegExpExecArray): Section {
+  return {
+    level: marks === "#" ? 1 : 2,
+    heading: title,
+    prose: [],
+    blocks: [],
+    lastProseLine: undefined,
+  };
+}
+
+function readOutsideFence(scan: MarkdownScan, line: string, index: number): void {
+  const outside = outsideComments(line, scan.inComment);
+  const fence = scan.inComment ? null : opening.exec(outside.text);
+  scan.inComment = outside.inComment;
+  if (fence !== null) return openFence(scan, fence);
+  const title = heading.exec(outside.text);
+  if (title !== null) {
+    scan.sections.push(sectionOf(title));
+  } else if (showsText(outside.text) || liesWhollyOutsideComments(outside.text, line)) {
+    appendProse(scan.sections.at(-1), outside.text, index);
+  }
+}
+
 export function parseMarkdown(text: string): Markdown {
   const lines = text.replaceAll("\r\n", "\n").split("\n");
-  const blocks: FencedBlock[] = [];
-  const sections: Section[] = [];
-  let open: FencedBlock | undefined;
-  let inComment = false;
+  const scan: MarkdownScan = { blocks: [], sections: [], open: undefined, inComment: false };
   for (const [index, line] of lines.entries()) {
-    if (open !== undefined) {
-      if (closes(line, open)) {
-        open.closed = true;
-        open = undefined;
-      } else {
-        open.lines.push(line);
-      }
-      continue;
-    }
-    const outside = outsideComments(line, inComment);
-    const wasInComment = inComment;
-    inComment = outside.inComment;
-    const fence = wasInComment ? null : opening.exec(outside.text);
-    if (fence !== null) {
-      open = { fence: fence[1], info: fence[2], lines: [], closed: false };
-      blocks.push(open);
-      sections.at(-1)?.blocks.push(open);
-      continue;
-    }
-    const title = heading.exec(outside.text);
-    if (title !== null) {
-      sections.push({
-        level: title[1] === "#" ? 1 : 2,
-        heading: title[2],
-        prose: [],
-        blocks: [],
-        lastProseLine: undefined,
-      });
-    } else if (showsText(outside.text) || liesWhollyOutsideComments(outside.text, line)) {
-      appendProse(sections.at(-1), outside.text, index);
-    }
+    if (scan.open === undefined) readOutsideFence(scan, line, index);
+    else readFencedLine(scan, scan.open, line);
   }
-  return { sections, blocks, lines };
+  return { sections: scan.sections, blocks: scan.blocks, lines };
 }

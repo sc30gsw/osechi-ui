@@ -351,6 +351,20 @@ test(
   },
 );
 
+test("the child rule check reads a selector's combinators outside quotes, brackets and parentheses, a run of spaces around one as that one, and a comma outside them as a list", () => {
+  expect(parseSelector(".a  >  .b .c+.d~.e")).toEqual({
+    compounds: [".a", ".b", ".c", ".d", ".e"],
+    combinators: [">", " ", "+", "~"],
+    list: false,
+  });
+  expect(parseSelector(`.a[data-x="b ] c, d"] > :is(.e .f, .g)[title='x ] y'] .h`)).toEqual({
+    compounds: ['.a[data-x="b ] c, d"]', ":is(.e .f, .g)[title='x ] y']", ".h"],
+    combinators: [">", " "],
+    list: false,
+  });
+  expect(parseSelector(".a > .b, .c").list).toBe(true);
+});
+
 test("every variable's custom property is read by a component's compiled styles or by a child rule", () => {
   const { outside, childRules } = stylePropLayerRules();
   const readers = [...outside, ...childRules].flatMap(({ declarations }) => declarations);

@@ -211,35 +211,58 @@ export function colorSchemeLayerRules(): { inside: PlacedRule[]; outside: Placed
 
 export type ParsedSelector = { compounds: string[]; combinators: string[]; list: boolean };
 
-export function parseSelector(selector: string): ParsedSelector {
-  const compounds = [""];
-  const combinators: string[] = [];
-  let depth = 0;
-  let quote: string | undefined;
-  let pending: string | undefined;
-  let list = false;
-  for (const character of selector) {
-    if (quote !== undefined) {
-      if (character === quote) quote = undefined;
-    } else if (character === '"' || character === "'") {
-      quote = character;
-    } else if (character === "[" || character === "(") {
-      depth += 1;
-    } else if (character === "]" || character === ")") {
-      depth -= 1;
-    } else if (depth === 0 && character === ",") {
-      list = true;
-      continue;
-    } else if (depth === 0 && /[\s>+~]/.test(character)) {
-      pending = (pending ?? "") + character;
-      continue;
-    }
-    if (pending !== undefined) {
-      combinators.push(pending.trim() === "" ? " " : pending.trim());
-      compounds.push("");
-      pending = undefined;
-    }
-    compounds[compounds.length - 1] += character;
+type SelectorScan = ParsedSelector & {
+  depth: number;
+  quote: string | undefined;
+  pending: string | undefined;
+};
+
+const depthChange = new Map([
+  ["[", 1],
+  ["(", 1],
+  ["]", -1],
+  [")", -1],
+]);
+
+function trackNesting(scan: SelectorScan, character: string): void {
+  if (scan.quote !== undefined) {
+    if (character === scan.quote) scan.quote = undefined;
+  } else if (character === '"' || character === "'") {
+    scan.quote = character;
+  } else {
+    scan.depth += depthChange.get(character) ?? 0;
   }
-  return { compounds, combinators, list };
+}
+
+function startPendingCompound(scan: SelectorScan): void {
+  if (scan.pending === undefined) return;
+  scan.combinators.push(scan.pending.trim() === "" ? " " : scan.pending.trim());
+  scan.compounds.push("");
+  scan.pending = undefined;
+}
+
+function scanCharacter(scan: SelectorScan, character: string): void {
+  const topLevel = scan.quote === undefined && scan.depth === 0;
+  if (topLevel && character === ",") {
+    scan.list = true;
+  } else if (topLevel && /[\s>+~]/.test(character)) {
+    scan.pending = (scan.pending ?? "") + character;
+  } else {
+    trackNesting(scan, character);
+    startPendingCompound(scan);
+    scan.compounds[scan.compounds.length - 1] += character;
+  }
+}
+
+export function parseSelector(selector: string): ParsedSelector {
+  const scan: SelectorScan = {
+    compounds: [""],
+    combinators: [],
+    list: false,
+    depth: 0,
+    quote: undefined,
+    pending: undefined,
+  };
+  for (const character of selector) scanCharacter(scan, character);
+  return { compounds: scan.compounds, combinators: scan.combinators, list: scan.list };
 }

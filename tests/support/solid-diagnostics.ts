@@ -69,6 +69,18 @@ function isFooter(message: string): boolean {
 
 type OpenReport = { code: string; message: string; owner?: string };
 
+function reportOpenedBy([, code = "", message = ""]: RegExpExecArray): OpenReport | undefined {
+  return isFooter(message) ? undefined : { code, message };
+}
+
+function readIntoReport(open: OpenReport | undefined, line: string): boolean {
+  if (open === undefined) return false;
+  const owner = open.owner === undefined ? ownerLine.exec(line)?.[1] : undefined;
+  if (owner === undefined) return continuedLine.test(line);
+  open.owner = owner;
+  return true;
+}
+
 export function problemsPrinted(text: string): PrintedProblems {
   const diagnostics: OpenReport[] = [];
   const otherLines: string[] = [];
@@ -76,20 +88,9 @@ export function problemsPrinted(text: string): PrintedProblems {
   for (const line of text.split("\n")) {
     const report = printedReport.exec(line);
     if (report !== null) {
-      const [, code = "", message = ""] = report;
-      if (isFooter(message)) {
-        open = undefined;
-      } else {
-        open = { code, message };
-        diagnostics.push(open);
-      }
-      continue;
-    }
-    const owner =
-      open !== undefined && open.owner === undefined ? ownerLine.exec(line)?.[1] : undefined;
-    if (open !== undefined && owner !== undefined) {
-      open.owner = owner;
-    } else if (open === undefined || !continuedLine.test(line)) {
+      open = reportOpenedBy(report);
+      if (open !== undefined) diagnostics.push(open);
+    } else if (!readIntoReport(open, line)) {
       open = undefined;
       if (line.trim() !== "") otherLines.push(line);
     }

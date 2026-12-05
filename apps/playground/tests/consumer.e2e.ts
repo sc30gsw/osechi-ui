@@ -7,8 +7,8 @@ import {
 } from "../../../packages/core/src/color-table.ts";
 import {
   builtComponents,
-  rootPart,
-  stableClass,
+  builtRootPart,
+  builtStableClass,
 } from "../../../packages/core/tests/built-library.ts";
 import { brandPrimaryColor } from "#/src/sections/theme-setups.ts";
 import { located, test } from "#/tests/support/e2e-playground.ts";
@@ -84,7 +84,7 @@ describe("a consumer in a freshly hydrated page", { tags: ["ported"] }, () => {
       const received = await browser.evaluate(recordsOfConsumerRefs);
 
       for (const name of builtComponents) {
-        const rootClass = stableClass(name, rootPart);
+        const rootClass = builtStableClass(name, builtRootPart);
         expect(
           received
             .filter(({ component }) => component === name)

@@ -22,14 +22,7 @@ export type Control =
   | { readonly type: "select"; readonly options: readonly Option[] }
   | { readonly type: false };
 
-export type MemberKind =
-  | "literal"
-  | "suggested"
-  | "text"
-  | "number"
-  | "object"
-  | "function"
-  | "absent";
+type MemberKind = "literal" | "suggested" | "text" | "number" | "object" | "function" | "absent";
 
 export type NoOp =
   | { readonly returns: "nothing" | NoOp }
@@ -67,7 +60,7 @@ export type ComponentProp = {
   readonly substitute?: Substitute;
 };
 
-export type PropsOptions = {
+type PropsOptions = {
   readonly describe?: (declarations: readonly ts.Node[]) => string;
   readonly defaults?: ReadonlyMap<ts.Node, string>;
 };
@@ -252,13 +245,13 @@ export function literalTypeAt(program: Program, node: ts.Node): string | undefin
   return type && (type.flags & literalTypes) !== 0 ? program.checker.typeToString(type) : undefined;
 }
 
-export type BrandedValue = {
+type BrandedValue = {
   readonly name: string;
   readonly literal: string | undefined;
   readonly declarations: readonly ts.Node[];
 };
 
-export type BrandMembers = { readonly props: string; readonly values: string };
+type BrandMembers = { readonly props: string; readonly values: string };
 
 export function brandedValuesAt(
   program: Program,

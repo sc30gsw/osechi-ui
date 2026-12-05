@@ -1,7 +1,7 @@
 import { tab } from "#/tests/support/dom.ts";
 
 export type Kind = "button" | "input" | "textarea" | "div";
-export type Change = "disabled" | "minus" | "hidden" | "inert";
+type Change = "disabled" | "minus" | "hidden" | "inert";
 export type Slot = { wrapper: HTMLElement; control: HTMLElement; kind: Kind };
 export type Step =
   | { type: "tab"; backwards: boolean }

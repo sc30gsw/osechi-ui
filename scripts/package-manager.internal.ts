@@ -12,19 +12,19 @@ export type Seam = {
   packageManager: string | undefined;
 };
 
-export type CandidateKind = "path" | "local";
+type CandidateKind = "path" | "local";
 
-export type PresentCandidate = {
+type PresentCandidate = {
   kind: CandidateKind;
   command: string;
   prefix: readonly string[];
 };
 
-export type AbsentCandidate = {
+type AbsentCandidate = {
   absent: string;
 };
 
-export type Candidate = PresentCandidate | AbsentCandidate;
+type Candidate = PresentCandidate | AbsentCandidate;
 
 type Budget = { readonly total: number; readonly deadline: number } | undefined;
 
@@ -176,7 +176,7 @@ export function installedSeam(): Seam {
   };
 }
 
-export function installedVitePlusVersion(seam: Seam): string | undefined {
+export function installedVitePlusVersionOf(seam: Seam): string | undefined {
   return stringField(manifestOf(seam.vitePlus), "version");
 }
 
@@ -326,7 +326,7 @@ function checkedAnswer(
   budget: Budget,
 ): string {
   const found = vpVersion.exec(versionAnswer)?.[1];
-  const installed = installedVitePlusVersion(seam);
+  const installed = installedVitePlusVersionOf(seam);
   if (found === undefined || found !== installed) {
     throw new VitePlusVersionMismatch(
       commandLine(candidate, ["--version"]),

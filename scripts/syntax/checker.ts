@@ -16,11 +16,11 @@ import {
 
 export type Alias = { name: string; file: string };
 
-export type AssertedType = { never: boolean; any: boolean; aliases: string[]; brands: string[] };
+type AssertedType = { never: boolean; any: boolean; aliases: string[]; brands: string[] };
 
 export type ClassRef = { name: string; file: string };
 
-export type Reach = { nodes: ts.Node[]; functions: Set<ts.Node> };
+type Reach = { nodes: ts.Node[]; functions: Set<ts.Node> };
 
 export type MemberRead = { owner: ts.Node; names: string[] };
 

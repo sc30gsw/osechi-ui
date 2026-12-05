@@ -1,7 +1,7 @@
 import { untrack } from "solid-js";
 import { createValue } from "#/src/internal-value.ts";
 
-export type Request<T> = (next: T) => boolean;
+type Request<T> = (next: T) => boolean;
 
 export function createRequest<T>(): Request<T> {
   const slot = createValue<{ value: T } | undefined>(undefined);

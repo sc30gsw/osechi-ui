@@ -5,7 +5,11 @@ import {
   BEHAVIOUR_SDK_LAYER,
   LIBRARY_CASCADE_LAYER,
 } from "../../../packages/core/build-pipeline.mjs";
-import { rootPart, stableClass, stylesheet } from "../../../packages/core/tests/built-library.ts";
+import {
+  builtRootPart,
+  builtStableClass,
+  builtStylesheet,
+} from "../../../packages/core/tests/built-library.ts";
 import { assertPropertyWithin } from "../../../tests/support/properties.ts";
 import { seedFrom } from "../../../tests/support/property-seed.ts";
 import { computed } from "#/tests/support/playground.ts";
@@ -56,10 +60,10 @@ describe("behaviour seam", () => {
       try {
         await page.setContent(
           [
-            `<style>${stylesheet}</style>`,
+            `<style>${builtStylesheet}</style>`,
             '<div data-slot="x" hidden class="notsolix-thing tp-flex" style="display:block">Another library</div>',
-            `<div data-slot="tabs-panel" hidden class="${stableClass("TabsPanel", rootPart)}" style="display:grid">A part</div>`,
-            `<div data-slot="tabs-panel" hidden class="app-grid ${stableClass("TabsPanel", rootPart)}" style="display:grid">A part after a class of the app's</div>`,
+            `<div data-slot="tabs-panel" hidden class="${builtStableClass("TabsPanel", builtRootPart)}" style="display:grid">A part</div>`,
+            `<div data-slot="tabs-panel" hidden class="app-grid ${builtStableClass("TabsPanel", builtRootPart)}" style="display:grid">A part after a class of the app's</div>`,
           ].join(""),
         );
 

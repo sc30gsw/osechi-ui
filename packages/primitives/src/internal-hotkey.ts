@@ -1,6 +1,6 @@
 import type { HotkeyItem } from "#/src/types.ts";
 
-export type ParsedHotkey = {
+type ParsedHotkey = {
   readonly alt: boolean;
   readonly ctrl: boolean;
   readonly meta: boolean;

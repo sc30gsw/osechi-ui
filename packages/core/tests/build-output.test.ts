@@ -35,7 +35,7 @@ import {
   ownerColorSchemes,
   ownerAttribute,
   whereSchemeIs,
-  stylePropClass,
+  stylePropSelectorPrefix,
   ownerSchemeHiding,
   ownerDefaultScheme,
   pageRoot,
@@ -357,7 +357,7 @@ test(
       .filter((rule) => hidingOf(rule).length > 0)
       .map((rule) => ({ selector: rule.selector, media: rule.media, hiding: hidingOf(rule) }));
     const read = inside
-      .filter(({ selector }) => selector.startsWith(stylePropClass))
+      .filter(({ selector }) => selector.startsWith(stylePropSelectorPrefix))
       .map(({ selector, media, declarations }) => ({ selector, media, declarations }));
 
     expect(set).toEqual([

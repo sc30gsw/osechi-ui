@@ -24,7 +24,7 @@ type RegistryPin = { source: "registry"; name: string; registryName: string; pin
 
 export type Pin = RegistryPin | { source: "node"; name: typeof nodePinName; pinned: string };
 
-export type HoldCondition = { pin: string; requiresExactly: { name: string; version: string } };
+type HoldCondition = { pin: string; requiresExactly: { name: string; version: string } };
 
 export type HeldBack = {
   name: string;
@@ -46,7 +46,7 @@ export type ReleasePolicy = { minimumReleaseAgeMinutes: number };
 
 type Compared = { pin: Pin; channel: string; newest: string };
 
-export type PinComparison =
+type PinComparison =
   | (Compared & { status: "current" })
   | (Compared & { status: "behind"; eligible: string })
   | (Compared & { status: "held back"; eligible: string; held: HeldBack })
@@ -55,11 +55,11 @@ export type PinComparison =
   | (Compared & { status: "ahead" })
   | { pin: Pin; channel: string; status: "unknown"; why: string };
 
-export type ProblemKind = "behind" | "ahead" | "unknown" | "hold";
+type ProblemKind = "behind" | "ahead" | "unknown" | "hold";
 
-export type Problem = { kind: ProblemKind; message: string };
+type Problem = { kind: ProblemKind; message: string };
 
-export type Report = { comparisons: PinComparison[]; problems: Problem[] };
+type Report = { comparisons: PinComparison[]; problems: Problem[] };
 
 export type Published = { version: string; eligibleAt: number };
 
@@ -169,7 +169,7 @@ const latestTagChannel: Channel = {
       : undefined,
 };
 
-export const channels: Record<string, Channel> = {
+const channels: Record<string, Channel> = {
   "solid-js": solidChannel,
   "@solidjs/web": solidChannel,
   "@solidjs/compiler": solidChannel,
@@ -404,7 +404,7 @@ export function holdsWithoutReason(heldBack: readonly HeldBack[]): string[] {
     );
 }
 
-export function holdsWhoseConditionFailed(
+function holdsWhoseConditionFailed(
   heldBack: readonly HeldBack[],
   pins: readonly Pin[],
   documents: Record<string, RegistryDocument>,
@@ -495,7 +495,7 @@ export function compareWithNewest(input: {
   return { comparisons, problems };
 }
 
-export type RunEnvironment = Record<string, string | undefined>;
+type RunEnvironment = Record<string, string | undefined>;
 
 const pinFilePatterns = [
   "**/package.json",
@@ -521,7 +521,7 @@ export function mayChangePins(changedFiles: readonly string[] | undefined): bool
   );
 }
 
-export type Verdict = { failures: Problem[]; warnings: Problem[] };
+type Verdict = { failures: Problem[]; warnings: Problem[] };
 
 export function verdictOf(
   problems: readonly Problem[],

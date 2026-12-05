@@ -22,7 +22,7 @@ export function isRelative(specifier: string): boolean {
   return /^\.{1,2}(?:\/|$)/.test(specifier);
 }
 
-export function packageRootOf(file: string): string {
+function packageRootOf(file: string): string {
   const directory = dirname(file);
   if (existsSync(join(directory, "package.json"))) return directory;
   if (dirname(directory) === directory) {

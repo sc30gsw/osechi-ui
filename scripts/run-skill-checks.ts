@@ -36,7 +36,7 @@ import {
 import {
   cleanEnvironment,
   defaultExecute,
-  git,
+  gitIn,
   installIfNeeded,
   removeWorktree,
   resetWorktree,
@@ -195,7 +195,7 @@ export async function runSkillChecksInWorktree({
   try {
     let installMs = 0;
     for (const worktreeDirectory of worktreeDirectories) {
-      git(repoRoot, ["worktree", "add", "--detach", worktreeDirectory, "HEAD"]);
+      gitIn(repoRoot, ["worktree", "add", "--detach", worktreeDirectory, "HEAD"]);
       added.push(worktreeDirectory);
       installMs = Math.max(installMs, installIfNeeded(worktreeDirectory));
     }
@@ -220,7 +220,7 @@ export async function runSkillChecksInWorktree({
 }
 
 export function repositoryTree(root: string): CheckTree {
-  const tracked = new Set(git(root, ["ls-files"]).split("\n").filter(Boolean));
+  const tracked = new Set(gitIn(root, ["ls-files"]).split("\n").filter(Boolean));
   return {
     read: (path) => {
       const full = join(root, path);
@@ -244,7 +244,7 @@ function objectIdAtHead(root: string, path: string): string | undefined {
 }
 
 export function coveredDigestForSkill(root: string, skill: string) {
-  const text = git(root, ["show", `HEAD:${join(".agents/skills", skill, "SKILL.md")}`]);
+  const text = gitIn(root, ["show", `HEAD:${join(".agents/skills", skill, "SKILL.md")}`]);
   const paths = coveredPathsForDigest(text, root, skill);
   return {
     paths,
@@ -281,7 +281,7 @@ export function receiptOfSkillRun(
 }
 
 export function affectedSkills(root: string, ref: string): string[] {
-  const changed = git(root, ["diff", "--name-only", `${ref}...HEAD`])
+  const changed = gitIn(root, ["diff", "--name-only", `${ref}...HEAD`])
     .split("\n")
     .filter(Boolean);
   const skillsRoot = join(root, ".agents/skills");

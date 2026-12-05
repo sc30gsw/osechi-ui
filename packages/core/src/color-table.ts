@@ -24,13 +24,13 @@ export const palettes = [
 
 export const shades = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "contrast"] as const;
 
-export type TokenPalette = (typeof palettes)[number];
+type TokenPalette = (typeof palettes)[number];
 export type Shade = (typeof shades)[number];
 
 export const primaryName = "primary";
 export const primaryPalette = "blue" satisfies TokenPalette;
 
-export type OwnPalette = TokenPalette | typeof primaryName;
+type OwnPalette = TokenPalette | typeof primaryName;
 
 export const paletteAliases = {
   orange: "yellow",
@@ -61,7 +61,7 @@ type ColourToken = `--solix-color-${string}`;
 type VariantSlot = keyof typeof slotDefaults;
 export const writtenColor = "color";
 
-export type SlotValue = Shade | "transparent" | ColourToken;
+type SlotValue = Shade | "transparent" | ColourToken;
 export type Mix = readonly [percent: number, toward: SlotValue];
 export type ColorSlotValue = SlotValue | typeof writtenColor | Mix;
 
@@ -215,7 +215,7 @@ const colourSyntax = new RegExp(
   `^(?:#(?:${hexDigitCounts.map((count) => `${hexDigit}{${count}}`).join("|")})|(?:${cssColorFunctions.join("|")})\\(.+\\))$`,
 );
 
-export type ParsedColor =
+type ParsedColor =
   | { readonly kind: "palette"; readonly palette: Palette }
   | { readonly kind: "shade"; readonly palette: Palette; readonly value: string }
   | { readonly kind: "colour"; readonly value: string };

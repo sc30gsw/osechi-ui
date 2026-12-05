@@ -1,4 +1,4 @@
-export type StoryRun = {
+type StoryRun = {
   readonly canvas: Element | undefined;
   readonly mounted: boolean;
   readonly playReturned: boolean;

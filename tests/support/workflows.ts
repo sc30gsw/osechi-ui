@@ -77,7 +77,7 @@ export function writeScopes(permissions: unknown): string[] {
   );
 }
 
-export function stringsOf(value: unknown): string[] {
+function stringsOf(value: unknown): string[] {
   if (typeof value === "string") return [value];
   if (typeof value !== "object" || value === null) return [];
   return [...Object.keys(value), ...Object.values(value).flatMap(stringsOf)];

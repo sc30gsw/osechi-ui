@@ -37,10 +37,10 @@ import {
   isBuiltComponent,
   library,
   renderBuilt,
-  resolveVariables,
-  rootPart,
-  stableClass,
-  stylesheet,
+  builtResolveVariables,
+  builtRootPart,
+  builtStableClass,
+  builtStylesheet,
   defaultColorClasses,
   variableNames,
   variableRows,
@@ -87,7 +87,7 @@ const repositoryRoot = join(import.meta.dirname, "../../..");
 const contractSkill = ".agents/skills/verify-component-contract/SKILL.md";
 const styleOverride = new RegExp(`^--${LIBRARY_CLASS_PREFIX}-`);
 const registeredCustomProperties = new Set(
-  [...stylesheet.matchAll(/@property\s+(--[\w-]+)/g)].map(([, property]) => property),
+  [...builtStylesheet.matchAll(/@property\s+(--[\w-]+)/g)].map(([, property]) => property),
 );
 const compiled: Record<string, Record<string, string[]>> = Object.fromEntries(
   builtComponents.map((name) => [name, compiledClassesOf(name)]),
@@ -103,7 +103,7 @@ const stylePropClasses = new Set([
 ]);
 
 function rootOf(name: string, html: string): Element {
-  return elementCarrying(html, stableClass(name, rootPart));
+  return elementCarrying(html, builtStableClass(name, builtRootPart));
 }
 
 function structuralRootOf(name: string, html: string): Element {
@@ -114,7 +114,7 @@ function structuralRootOf(name: string, html: string): Element {
 
 function expectTheRootPartOnTheRoot(name: string, html: string): void {
   expect(
-    elementsOf(html).filter((element) => partsOn(name, element).includes(rootPart)),
+    elementsOf(html).filter((element) => partsOn(name, element).includes(builtRootPart)),
     `the root part of ${name} is on one element, its root: the first element of its markup, or the one inside its container part`,
   ).toEqual([structuralRootOf(name, html)]);
 }
@@ -125,7 +125,7 @@ function partsOf(name: string): string[] {
 
 function partsOn(name: string, element: Element): string[] {
   const classes = classesOf(element);
-  return partsOf(name).filter((part) => classes.includes(stableClass(name, part)));
+  return partsOf(name).filter((part) => classes.includes(builtStableClass(name, part)));
 }
 
 function expectCompiledClassesFirst(name: string, part: string, element: Element): void {
@@ -133,7 +133,7 @@ function expectCompiledClassesFirst(name: string, part: string, element: Element
   expect(
     classesOf(element).slice(0, own.length + 1),
     `the ${part} part of ${name} starts with exactly the classes of its compiled styles, then its stable class`,
-  ).toEqual([...own, stableClass(name, part)]);
+  ).toEqual([...own, builtStableClass(name, part)]);
 }
 
 test(
@@ -152,7 +152,7 @@ test(
 test.for(components)(
   "%s starts its root with exactly the classes of its compiled root styles and then its own stable root class, its only one, and puts every class and attribute a consumer passes on it",
   async ([name, component], context) => {
-    const rootClasses = builtComponents.map((other) => stableClass(other, rootPart));
+    const rootClasses = builtComponents.map((other) => builtStableClass(other, builtRootPart));
     await assertProperty(
       context,
       fc.property(classTokens, stringAttributes, fc.boolean(), (tokens, attributes, flag) => {
@@ -171,8 +171,8 @@ test.for(components)(
         expect(
           classes.filter((found) => rootClasses.includes(found)),
           "the root carries one stable root class, its own",
-        ).toEqual([stableClass(name, rootPart)]);
-        expectCompiledClassesFirst(name, rootPart, root);
+        ).toEqual([builtStableClass(name, builtRootPart)]);
+        expectCompiledClassesFirst(name, builtRootPart, root);
         for (const { token, applied } of tokens) {
           expect(classes.includes(token), `class "${token}"`).toBe(applied);
         }
@@ -198,7 +198,7 @@ test.each(builtComponents)(
     expect(
       partsInOrder.slice(0, partsInOrder[0] === containerPart ? 2 : 1),
       "the first part is the root, or the container part, with the root the next part",
-    ).toEqual(partsInOrder[0] === containerPart ? [containerPart, rootPart] : [rootPart]);
+    ).toEqual(partsInOrder[0] === containerPart ? [containerPart, builtRootPart] : [builtRootPart]);
     expect(
       elements.filter((element) => partsOn(name, element).length > 1),
       "an element carries one part",
@@ -270,7 +270,7 @@ function expectClassesOnTheirParts(name: string, html: string, tokens: PartClass
     const where = part === undefined ? `<${element.tag}>, which is no part` : `the ${part} part`;
     const ownTokens = tokens.filter(({ target }) => target === part).map(({ token }) => token);
     const classTokensOnRoot = tokens
-      .filter(({ target }) => part === rootPart && target === classProp)
+      .filter(({ target }) => part === builtRootPart && target === classProp)
       .map(({ token }) => token);
     const wanted = tokens.filter(
       ({ token, applied }) =>
@@ -279,7 +279,7 @@ function expectClassesOnTheirParts(name: string, html: string, tokens: PartClass
     const classes = classesOf(element);
     const rank = (found: string): number[] => {
       if (part !== undefined && compiled[name][part].includes(found)) return [0];
-      if (part !== undefined && found === stableClass(name, part)) return [1];
+      if (part !== undefined && found === builtStableClass(name, part)) return [1];
       if (ownTokens.includes(found)) return [2];
       return classTokensOnRoot.includes(found) ? [3] : [];
     };
@@ -337,7 +337,7 @@ test.for(builtComponents)(
             const [part] = partsOn(name, element);
             const wanted = [
               ...presentDeclarations((part === undefined ? undefined : byPart[part]) ?? []),
-              ...(part === rootPart ? declaredBy(consumerStyle) : []),
+              ...(part === builtRootPart ? declaredBy(consumerStyle) : []),
             ];
             const ownVariables = classesOf(element)
               .filter((found) => found.startsWith(`${LIBRARY_CLASS_PREFIX}-`))
@@ -352,7 +352,7 @@ test.for(builtComponents)(
               ),
               part === undefined
                 ? `<${element.tag}>, which is no part, has no style`
-                : `the ${part} part's style holds styles.${part} without its undefined and null values${part === rootPart ? ", and then the consumer's style without its undefined and null values, which wins" : ""}`,
+                : `the ${part} part's style holds styles.${part} without its undefined and null values${part === builtRootPart ? ", and then the consumer's style without its undefined and null values, which wins" : ""}`,
             ).toEqual(Object.fromEntries(wanted));
           }
         },
@@ -430,7 +430,7 @@ function expectStylePropsOnRoot(name: string, root: Element, generated: StylePro
   const readByAClass = styleClasses.filter((found) => declared.has(`--${found}`));
 
   expect(valuesOf(root, "class")).toHaveLength(1);
-  expect(classes).toContain(stableClass(name, rootPart));
+  expect(classes).toContain(builtStableClass(name, builtRootPart));
   for (const { token, applied } of tokensOfClass) {
     expect(classes.includes(token), `class "${token}"`).toBe(applied);
   }
@@ -529,7 +529,7 @@ test.each(polymorphicComponents)(
 
     expect(root.tag).toBe("a");
     expect(valuesOf(root, "href")).toEqual([elsewhere]);
-    expect(classesOf(root)).toContain(stableClass(name, rootPart));
+    expect(classesOf(root)).toContain(builtStableClass(name, builtRootPart));
   },
 );
 
@@ -576,9 +576,9 @@ test.each(polymorphicComponents)(
 test("Box passes unstyled to the Button its component prop names, so the Button carries none of its compiled classes, and starts with them without it", () => {
   const rootOf = (props: Record<string, unknown>) =>
     rootElementOf(render("Box", { component: library.Button, ...props }));
-  const buttonClasses = compiled.Button[rootPart];
+  const buttonClasses = compiled.Button[builtRootPart];
 
-  expectCompiledClassesFirst("Button", rootPart, rootOf({}));
+  expectCompiledClassesFirst("Button", builtRootPart, rootOf({}));
   expect(
     classesOf(rootOf({ unstyled: true })).filter((found) => buttonClasses.includes(found)),
   ).toEqual([]);
@@ -767,10 +767,12 @@ test.each(builtComponents)(
     const inside = outer.slice(outer.indexOf(">") + 1, outer.lastIndexOf("</"));
 
     expect(topLevelTags(html)).toEqual([...(outer === html ? [] : ["style"]), first.tag]);
-    expect(classesOf(first)).toContain(stableClass(name, wrapped ? containerPart : rootPart));
+    expect(classesOf(first)).toContain(
+      builtStableClass(name, wrapped ? containerPart : builtRootPart),
+    );
     if (wrapped) {
       expect(topLevelTags(inside)).toHaveLength(1);
-      expect(classesOf(rootElementOf(inside))).toContain(stableClass(name, rootPart));
+      expect(classesOf(rootElementOf(inside))).toContain(builtStableClass(name, builtRootPart));
     }
   },
 );
@@ -782,7 +784,7 @@ test("every variable drops null, an empty or blank string and a value that holds
       fc.constantFrom(...variableRows),
       declaredStyleProp,
       ({ of, name, row }, declared) => {
-        const { classes, properties } = resolveVariables(
+        const { classes, properties } = builtResolveVariables(
           of,
           { [name]: declared.written },
           undefined,

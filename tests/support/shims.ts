@@ -37,7 +37,7 @@ function writeShim(directory: string, name: string, body: string): string {
   return path;
 }
 
-export type VpShim = {
+type VpShim = {
   version: string;
   pnpm?: string;
   config?: string;

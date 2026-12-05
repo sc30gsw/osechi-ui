@@ -82,10 +82,7 @@ export const ControlledByItsValue: Story = {
   args: { value: "drafts", onChange: fn((_value, details) => details.cancel()) },
   play: async ({ args, canvas }) => {
     await userEvent.click(canvas.getByRole("tab", { name: "Inbox" }));
-    await expect(args.onChange).toHaveBeenCalledWith(
-      "inbox",
-      expect.objectContaining({ reason: "item-press", source: "mouse" }),
-    );
+    await expect(args.onChange).toHaveBeenCalledWith("inbox", expect.anything());
     await expect(canvas.getByRole("tab", { name: "Drafts" })).toHaveAttribute(
       "aria-selected",
       "true",

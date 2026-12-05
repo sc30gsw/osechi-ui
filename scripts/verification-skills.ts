@@ -2,12 +2,25 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, globSync, readFileSync, statSync } from "node:fs";
 import { basename, join, matchesGlob, relative } from "node:path";
+import { parseMarkdown } from "#/scripts/markdown.ts";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 
 export const verificationSkillPrefix = "verify-";
 export const formalSkillPrefix = `${verificationSkillPrefix}formal-`;
 export const featureMapIndex = "features/README.md";
 export const coveredCodeHeader = "Covered code";
+const pathsReachingTheMapHeading = "A change to any of these reaches this map";
+const listedPath = /^- `([^`]+)`$/;
+
+export function pathsReachingTheMap(index: string): string[] {
+  const section = parseMarkdown(index).sections.find(
+    ({ level, heading }) => level === 2 && heading === pathsReachingTheMapHeading,
+  );
+  return (section?.prose ?? []).flatMap((line) => {
+    const path = listedPath.exec(line.trim())?.[1];
+    return path === undefined ? [] : [path];
+  });
+}
 
 declare const digestBrand: unique symbol;
 export type CoveredDigest = string & { readonly [digestBrand]: true };
@@ -88,8 +101,11 @@ export function verificationSkillKind(directory: string): VerificationSkillKind 
   return existsSync(join(directory, featureMapIndex)) ? "app" : "check";
 }
 
-export function skillDocuments(directory: string): { file: string; path: string; text: string }[] {
-  return globSync("**/*.md", { cwd: directory })
+export function skillDocuments(
+  directory: string,
+  pattern = "**/*.md",
+): { file: string; path: string; text: string }[] {
+  return globSync(pattern, { cwd: directory })
     .sort()
     .map((file) => ({
       file,

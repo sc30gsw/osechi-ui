@@ -3,12 +3,14 @@
   "entry": [
     "apps/playground/src/App.tsx",
     "apps/playground/src/Document.tsx",
-    "apps/playground/src/middleware.ts"
+    "apps/playground/src/middleware.ts",
+    "apps/stylex-consumer/tests/stylex-consumer.e2e.ts"
   ],
   "supportEntry": [
     "scripts/check-private-terms.mjs",
     "scripts/check-commit-message.ts",
     "scripts/check-pull-request-text.ts",
+    "scripts/pack-video-evidence.ts",
     "scripts/refuse-kill-by-name.mjs",
     "scripts/require-agent-budget.mjs",
     "scripts/copy-kit-skills.ts",
@@ -17,6 +19,7 @@
     "scripts/write-migration.ts",
     "scripts/vendor-skill.ts",
     "scripts/run-skill-checks.ts",
+    "scripts/app-server.ts",
     "formal/tabs/controlled-tabs.chart.ts",
     "formal/tabs/controlled-tabs.model.ts",
     "formal/tabs/controlled-tabs.view.ts",
@@ -38,6 +41,8 @@
     "apps/playground/tests/button.e2e.ts",
     "apps/playground/tests/color-scheme.e2e.ts",
     "apps/playground/tests/consumer.e2e.ts",
+    "apps/playground/tests/dev/dev-diagnostics.e2e.ts",
+    "apps/playground/tests/dev/ui-sdk-strict.e2e.ts",
     "apps/playground/tests/disclosure.e2e.ts",
     "apps/playground/tests/font-family.e2e.ts",
     "apps/playground/tests/layout.e2e.ts",
@@ -50,6 +55,8 @@
     "apps/playground/tests/tabs.e2e.ts",
     "apps/playground/tests/targets.e2e.ts",
     "apps/playground/tests/text-input.e2e.ts",
+    "apps/storybook/tests/storybook-interface.e2e.ts",
+    "apps/storybook/tests/support/static-file-server.ts",
     "apps/storybook/story-color-scheme.setup.ts",
     "apps/storybook/story-records.setup.ts",
     "apps/storybook/story-records-command.ts",

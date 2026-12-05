@@ -1,6 +1,5 @@
-import { type ChildProcess, spawn } from "node:child_process";
+import { spawn } from "node:child_process";
 import { join } from "node:path";
-import type { Readable } from "node:stream";
 import { setTimeout as delay } from "node:timers/promises";
 import { stripVTControlCharacters } from "node:util";
 
@@ -24,7 +23,7 @@ export const localHost = "127.0.0.1";
 export const anyFreePort = 0;
 export const viteOnAFreePort = ["--host", localHost, "--port", String(anyFreePort), "--strictPort"];
 
-const supervisor = join(import.meta.dirname, "server-supervisor.ts");
+export const supervisor = join(import.meta.dirname, "server-supervisor.ts");
 const announcedUrl = /http:\/\/127\.0\.0\.1:(\d+)/;
 const startupTimeout = 20_000;
 const pollInterval = 100;
@@ -56,56 +55,13 @@ async function replyFrom(url: string, deadline: number): Promise<Reply | undefin
   }
 }
 
-type Startup = { readonly url: string } | { readonly problem: string };
-
-function clean(text: string): string {
-  return stripVTControlCharacters(text).replace(/\r$/, "");
+export function whatItPrinted(printed: string): string {
+  return `\nWhat the server printed:\n${printed.slice(-outputShown) || "nothing"}`;
 }
 
-function textOf(lines: readonly PrintedLine[]): string {
-  return lines.map(({ text }) => text).join("\n");
-}
+type Answer = { url: string } | { problem: string };
 
-function linesPrintedTo(
-  streams: readonly (readonly [PrintedStream, Readable])[],
-): () => PrintedLine[] {
-  const lines: PrintedLine[] = [];
-  const unfinished: Record<PrintedStream, string> = { stdout: "", stderr: "" };
-  for (const [stream, source] of streams) {
-    source.setEncoding("utf8");
-    source.on("data", (chunk: string) => {
-      const pieces = `${unfinished[stream]}${chunk}`.split("\n");
-      unfinished[stream] = pieces.pop() ?? "";
-      for (const piece of pieces) {
-        const text = clean(piece);
-        if (text !== "") lines.push({ stream, text });
-      }
-    });
-  }
-  return () => {
-    const trailing = streams.flatMap(([stream]) => {
-      const text = clean(unfinished[stream]);
-      return text === "" ? [] : [{ stream, text }];
-    });
-    return [...lines, ...trailing];
-  };
-}
-
-function stalledProblem(
-  running: ChildProcess,
-  url: string | undefined,
-  deadline: number,
-): string | undefined {
-  if (running.exitCode !== null || running.signalCode !== null) {
-    return "the server exited before it answered.";
-  }
-  if (Date.now() <= deadline) return undefined;
-  return url === undefined
-    ? `the server printed no ${localHost} address within ${startupTimeout} ms.`
-    : `the server at ${url} did not answer within ${startupTimeout} ms.`;
-}
-
-async function startupOf(running: ChildProcess, printed: () => string): Promise<Startup> {
+export async function answeringUrl(printed: () => string, exited: () => boolean): Promise<Answer> {
   const deadline = Date.now() + startupTimeout;
   for (;;) {
     const port = announcedUrl.exec(printed())?.[1];
@@ -113,8 +69,14 @@ async function startupOf(running: ChildProcess, printed: () => string): Promise<
     const reply = url === undefined ? undefined : await replyFrom(url, deadline);
     if (url !== undefined && reply?.ok) return { url };
     if (reply) return { problem: `the server at ${url} answered ${reply.said}` };
-    const problem = stalledProblem(running, url, deadline);
-    if (problem !== undefined) return { problem };
+    if (exited()) return { problem: "the server exited before it answered." };
+    if (Date.now() > deadline)
+      return {
+        problem:
+          url === undefined
+            ? `the server printed no ${localHost} address within ${startupTimeout} ms.`
+            : `the server at ${url} did not answer within ${startupTimeout} ms.`,
+      };
     await delay(pollInterval);
   }
 }
@@ -130,18 +92,45 @@ export async function startServer({
     stdio: ["pipe", "pipe", "pipe"],
     detached: true,
   });
-  const printedLines = linesPrintedTo([
+  const clean = (text: string) => stripVTControlCharacters(text).replace(/\r$/, "");
+  const lines: PrintedLine[] = [];
+  const unfinished: Record<PrintedStream, string> = { stdout: "", stderr: "" };
+  const streams = [
     ["stdout", running.stdout],
     ["stderr", running.stderr],
-  ]);
+  ] as const;
+  for (const [stream, source] of streams) {
+    source.setEncoding("utf8");
+    source.on("data", (chunk: string) => {
+      const pieces = `${unfinished[stream]}${chunk}`.split("\n");
+      unfinished[stream] = pieces.pop() ?? "";
+      for (const piece of pieces) {
+        const text = clean(piece);
+        if (text !== "") lines.push({ stream, text });
+      }
+    });
+  }
+  const printedLines = (): PrintedLine[] => {
+    const trailing = streams.flatMap(([stream]) => {
+      const text = clean(unfinished[stream]);
+      return text === "" ? [] : [{ stream, text }];
+    });
+    return [...lines, ...trailing];
+  };
+  const printed = () =>
+    printedLines()
+      .map(({ text }) => text)
+      .join("\n");
   const closed = new Promise<void>((resolve) => running.once("close", () => resolve()));
   const stop = async () => {
     running.stdin.end();
     await closed;
   };
-  const startup = await startupOf(running, () => textOf(printedLines()));
-  if ("url" in startup) return { url: startup.url, printedLines, stop };
+  const answer = await answeringUrl(
+    printed,
+    () => running.exitCode !== null || running.signalCode !== null,
+  );
+  if ("url" in answer) return { url: answer.url, printedLines, stop };
   await stop();
-  const shown = textOf(printedLines()).slice(-outputShown) || "nothing";
-  throw new Error(`${directory}: ${startup.problem}\nWhat the server printed:\n${shown}`);
+  throw new Error(`${directory}: ${answer.problem}${whatItPrinted(printed())}`);
 }

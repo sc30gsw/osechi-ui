@@ -15,6 +15,7 @@ This directory is the maintained source for verifying what a user and a consumer
 - `e2e.config.ts`
 - `packages/core/src`
 - `packages/primitives/src`
+- `scripts/app-server.ts`
 - `tests/support`
 
 Step 3 of `open-pull-request` reads this list.

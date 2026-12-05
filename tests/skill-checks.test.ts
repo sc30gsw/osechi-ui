@@ -59,6 +59,7 @@ test(
         "packages/core/src/a.ts": "const x = 1;\nconst y = 1;\n",
         "packages/core/tests/a.test.ts": "test('a', () => {});",
         "apps/playground/tests/a.e2e.ts": "test('e2e', () => {});",
+        "e2e.other.config.ts": "export default {};",
         "apps/storybook/fixtures/ZRound5.stories.tsx": "export const A = {};",
         "apps/storybook/fixtures/Tracked.stories.tsx": "export const B = {};",
       },
@@ -67,9 +68,10 @@ test(
 
     const invalid = skillChecks({
       run: [
-        { tool: "vitest", files: ["apps/playground/tests/a.e2e.ts"] },
+        { tool: "vitest", files: ["apps/playground/tests/a.e2e.ts"], testNamePattern: "  " },
         { tool: "tla-ts", model: "packages/core/src/a.ts" },
         { tool: "e2e", files: ["packages/core/tests/a.test.ts"] },
+        { tool: "e2e", files: ["apps/playground/tests/a.e2e.ts"], config: "e2e.missing.config.ts" },
       ],
       breaks: [
         {
@@ -116,9 +118,11 @@ test(
 
     const { problems } = validateChecks("verify-demo", invalid, tree);
     expect(problems).toEqual([
+      expect.stringContaining("vitest test name pattern is empty"),
       expect.stringContaining("`apps/playground/tests/a.e2e.ts` is not a Vitest test file"),
       expect.stringContaining("`packages/core/src/a.ts` is not a model file"),
       expect.stringContaining("`packages/core/tests/a.test.ts` is not an *.e2e.ts file"),
+      expect.stringContaining("e2e config `e2e.missing.config.ts` is not a tracked file"),
       expect.stringContaining("occurred 2 times (expected exactly 1)"),
       expect.stringContaining("failure saying filter is empty"),
       expect.stringContaining("`packages/core/tests/other.test.ts` is not in the step's run files"),
@@ -595,6 +599,65 @@ test(
           else process.env.SOLIX_PACKAGES_BUILT = previousBuilt;
           if (previousSeed === undefined) delete process.env.SOLIX_PROPERTY_SEED;
           else process.env.SOLIX_PROPERTY_SEED = previousSeed;
+        }
+      },
+    );
+  },
+);
+
+test(
+  "the runner passes a Vitest test-name filter to vp",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    const fakeVp = `#!/bin/sh
+{
+  for arg do printf '%s\\n' "$arg"; done
+} > "$SOLIX_FAKE_VP_ARGS"
+out=""
+for arg do
+  case "$arg" in
+    --outputFile=*) out=\${arg#--outputFile=} ;;
+  esac
+done
+printf '{"testResults":[]}' > "$out"
+`;
+    await inTemporaryTree(
+      {
+        "tests/a.test.ts": "test('a', () => {});\n",
+        "node_modules/.bin/vp": fakeVp,
+      },
+      async (directory) => {
+        chmodSync(join(directory, "node_modules/.bin/vp"), 0o755);
+        const git = (args: readonly string[]): string => gitInScratchRepository(directory, args);
+        git(["init"]);
+        git(["add", "-f", "."]);
+        git(["commit", "-m", "chore: init"]);
+        const argsFile = join(directory, "vp-args.txt");
+        const previousArgsFile = process.env.SOLIX_FAKE_VP_ARGS;
+        process.env.SOLIX_FAKE_VP_ARGS = argsFile;
+        try {
+          const result = await runSkillChecksInWorktree({
+            repoRoot: directory,
+            skill: "verify-scratch",
+            checks: skillChecks({
+              run: [
+                {
+                  tool: "vitest",
+                  files: ["tests/a.test.ts"],
+                  testNamePattern: "in Held,",
+                },
+              ],
+              breaks: [],
+            }),
+            mode: "run",
+          });
+
+          expect(result.ok, result.problems.join("\n")).toBe(true);
+          const args = readFileSync(argsFile, "utf8").split("\n");
+          expect(args[args.indexOf("--testNamePattern") + 1]).toBe("in Held,");
+        } finally {
+          if (previousArgsFile === undefined) delete process.env.SOLIX_FAKE_VP_ARGS;
+          else process.env.SOLIX_FAKE_VP_ARGS = previousArgsFile;
         }
       },
     );

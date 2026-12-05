@@ -10,7 +10,17 @@ export function isExpected(problem: string, expected: ExpectedReport | undefined
 }
 
 export function recordConsoleProblems(key: string): void {
-  const problems: string[] = [];
+  let owner: Window = window;
+  try {
+    if (window.top !== null) {
+      void Reflect.get(window.top, key);
+      owner = window.top;
+    }
+  } catch {
+    owner = window;
+  }
+  const existing: unknown = Reflect.get(owner, key);
+  const problems = (Array.isArray(existing) ? existing : []) as string[];
   const sink = window.console;
   const printed = (data: unknown[]): string => {
     try {
@@ -49,7 +59,7 @@ export function recordConsoleProblems(key: string): void {
   document.addEventListener("securitypolicyviolation", (event) => {
     problems.push(`error: ${event.violatedDirective} refused ${event.blockedURI || "inline"}`);
   });
-  Object.defineProperty(window, key, { value: problems });
+  if (!Array.isArray(existing)) Object.defineProperty(owner, key, { value: problems });
 }
 
 export function recordedConsoleProblems([key, notRecorded]: [string, string]): string[] {

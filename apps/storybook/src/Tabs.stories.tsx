@@ -79,18 +79,13 @@ export const Horizontal: Story = {
 export const EveryOrientation: Story = everyValueOf(meta, "orientation");
 
 export const ControlledByItsValue: Story = {
-  args: { value: "drafts", onChange: fn() },
-  beforeEach: () => {
-    const before = Reflect.get(globalThis, "__UI_SDK_STRICT__");
-    Reflect.set(globalThis, "__UI_SDK_STRICT__", false);
-    return async () => {
-      await new Promise((resolve) => setTimeout(resolve, 1100));
-      Reflect.set(globalThis, "__UI_SDK_STRICT__", before);
-    };
-  },
+  args: { value: "drafts", onChange: fn((_value, details) => details.cancel()) },
   play: async ({ args, canvas }) => {
     await userEvent.click(canvas.getByRole("tab", { name: "Inbox" }));
-    await expect(args.onChange).toHaveBeenCalledWith("inbox");
+    await expect(args.onChange).toHaveBeenCalledWith(
+      "inbox",
+      expect.objectContaining({ reason: "item-press", source: "mouse" }),
+    );
     await expect(canvas.getByRole("tab", { name: "Drafts" })).toHaveAttribute(
       "aria-selected",
       "true",

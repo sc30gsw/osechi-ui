@@ -182,9 +182,10 @@ export function TabsSection() {
 
       <Tabs
         value={heldValue()}
-        onChange={(value) => {
+        onChange={(value, details) => {
           setHeldRequests((count) => count + 1);
           if (heldSetup.follows) setHeldValue(value);
+          else details.cancel();
         }}
       >
         <Tabs.List aria-label={heldList}>

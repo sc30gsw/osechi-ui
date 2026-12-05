@@ -8,7 +8,9 @@ import { listed } from "#/scripts/repository.ts";
 
 const names = tabNamesOf(controlled);
 const { follows, refused } = controlledSetupOf(controlled);
-const app = follows ? "an app that follows every request" : "an app that holds its value";
+const app = follows
+  ? "an app that follows every request"
+  : "an app that holds its value by cancelling each request";
 
 export const title = `Controlled Tabs as the playground's ${controlled} list, with ${listed(names)}, ${app} and ${refused ?? "no tab"} refusing a click`;
 

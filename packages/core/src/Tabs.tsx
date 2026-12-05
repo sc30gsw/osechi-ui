@@ -1,6 +1,7 @@
 import { createUncontrolled } from "@solix/primitives";
 import * as stylex from "@stylexjs/stylex";
-import { createBehaviour, tabs } from "#/src/headless.ts";
+import { untrack } from "solid-js";
+import { changeDetailsOf, createBehaviour, tabs } from "#/src/headless.ts";
 import {
   type ControlledProps,
   createParts,
@@ -8,6 +9,7 @@ import {
   type ElementProps,
   withDefaults,
 } from "#/src/parts.ts";
+import type { TabsChangeDetails } from "#/src/tabs-change.ts";
 import { stepOverDisabled } from "#/src/step-over-disabled.ts";
 import { TabsContext, type TabsOrientation } from "#/src/tabs-context.ts";
 import { TabsList } from "#/src/TabsList.tsx";
@@ -31,7 +33,7 @@ const styles = stylex.create({
 export type TabsProps = ElementProps<
   "div",
   typeof styles,
-  ControlledProps<string | null> & {
+  ControlledProps<string | null, [details: TabsChangeDetails]> & {
     orientation?: TabsOrientation;
     loop?: boolean;
     /** Selects a tab when the arrow keys, Home or End move focus to it; otherwise Enter or Space selects it. */
@@ -51,19 +53,31 @@ const defaults = defaultsOf<TabsProps>()({
 
 export function Tabs(rawProps: TabsProps) {
   const props = withDefaults(defaults, rawProps);
-  const [value, setValue] = createUncontrolled<string | null>({
+  let restoring = false;
+  const [value, setValue, controlled] = createUncontrolled<string | null, [TabsChangeDetails]>({
     value: () => props.value,
     defaultValue: () => props.defaultValue,
     finalValue: null,
-    onChange: (selected) => props.onChange?.(selected),
+    onChange: (selected, details) => {
+      if (!restoring) props.onChange?.(selected, details);
+    },
   });
   const loop = () => props.loop;
   const activateTabWithKeyboard = () => props.activateTabWithKeyboard;
   const behaviour = createBehaviour(tabs, () => ({
     value: value(),
-    onValueChange: (selected: string | null, details: { cancel: () => void }) => {
-      if (selected === null && !props.allowTabDeactivation) details.cancel();
-      else setValue(selected);
+    onValueChange: (selected, sdk) => {
+      if (selected === null && !props.allowTabDeactivation) {
+        sdk.cancel();
+        return;
+      }
+      const details = changeDetailsOf(sdk);
+      const before = untrack(value);
+      setValue(selected, details);
+      if (!sdk.canceled || untrack(controlled)) return;
+      restoring = true;
+      setValue(before, details);
+      restoring = false;
     },
     orientation: props.orientation,
     activation: activateTabWithKeyboard() ? ("automatic" as const) : ("manual" as const),

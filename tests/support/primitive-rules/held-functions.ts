@@ -338,35 +338,39 @@ function functionsInMember(
   return membersNamed(holders, names).flatMap((member) => functionsOfMember(resolution, member));
 }
 
-export function functionsItMayBe(resolution: Resolution, expression: ts.Node): FunctionNode[] {
-  const value = ts.isExpression(expression) ? unwrapped(expression) : expression;
-  if (resolution.seen.has(value)) return [];
-  resolution.seen.add(value);
-  const { library } = resolution;
-  const may = (next: ts.Node) => functionsItMayBe(resolution, next);
-  if (isFunctionNode(value)) return value.body && inSource(value) ? [value] : [];
-  if (ts.isConditionalExpression(value)) return [...may(value.whenTrue), ...may(value.whenFalse)];
+function valuesItMayBe(value: ts.Node): readonly ts.Node[] | undefined {
+  if (ts.isConditionalExpression(value)) return [value.whenTrue, value.whenFalse];
   if (ts.isBinaryExpression(value)) {
     return value.operatorToken.kind === ts.SyntaxKind.CommaToken
-      ? may(value.right)
-      : [...may(value.left), ...may(value.right)];
+      ? [value.right]
+      : [value.left, value.right];
   }
-  if (ts.isCallExpression(value)) {
-    const target = boundFrom(library, value);
-    if (target !== undefined) return may(target);
-    return functionsACallRuns(resolution, value).flatMap((fn) => returnedValuesOf(fn).flatMap(may));
-  }
-  if (ts.isSpreadElement(value)) return may(value.expression);
-  if (ts.isArrayLiteralExpression(value)) return value.elements.flatMap(may);
-  if (ts.isObjectLiteralExpression(value)) {
-    const inner = withoutPruning(resolution);
-    return value.properties.flatMap((property) =>
-      !ts.isGetAccessorDeclaration(property) && resolution.pruned.has(nameOf(property))
-        ? []
-        : functionsOfMember(inner, property),
-    );
-  }
-  const declarations = memberDeclarations(library.compiled, value);
+  if (ts.isSpreadElement(value)) return [value.expression];
+  if (ts.isArrayLiteralExpression(value)) return value.elements;
+  return undefined;
+}
+
+function functionsACallMayReturn(resolution: Resolution, call: ts.CallExpression): FunctionNode[] {
+  const may = (next: ts.Node) => functionsItMayBe(resolution, next);
+  const target = boundFrom(resolution.library, call);
+  if (target !== undefined) return may(target);
+  return functionsACallRuns(resolution, call).flatMap((fn) => returnedValuesOf(fn).flatMap(may));
+}
+
+function functionsInLiteral(
+  resolution: Resolution,
+  literal: ts.ObjectLiteralExpression,
+): FunctionNode[] {
+  const inner = withoutPruning(resolution);
+  return literal.properties.flatMap((property) =>
+    !ts.isGetAccessorDeclaration(property) && resolution.pruned.has(nameOf(property))
+      ? []
+      : functionsOfMember(inner, property),
+  );
+}
+
+function functionsItRefersTo(resolution: Resolution, value: ts.Node): FunctionNode[] {
+  const declarations = memberDeclarations(resolution.library.compiled, value);
   const held = functionsHeldBy(resolution, declarations);
   if (held.length > 0) return held;
   if (
@@ -376,6 +380,18 @@ export function functionsItMayBe(resolution: Resolution, expression: ts.Node): F
     return functionsInMember(resolution, value);
   }
   return [];
+}
+
+export function functionsItMayBe(resolution: Resolution, expression: ts.Node): FunctionNode[] {
+  const value = ts.isExpression(expression) ? unwrapped(expression) : expression;
+  if (resolution.seen.has(value)) return [];
+  resolution.seen.add(value);
+  if (isFunctionNode(value)) return value.body && inSource(value) ? [value] : [];
+  const values = valuesItMayBe(value);
+  if (values !== undefined) return values.flatMap((next) => functionsItMayBe(resolution, next));
+  if (ts.isCallExpression(value)) return functionsACallMayReturn(resolution, value);
+  if (ts.isObjectLiteralExpression(value)) return functionsInLiteral(resolution, value);
+  return functionsItRefersTo(resolution, value);
 }
 
 function iteratedBy(declaration: ts.Node): ts.Expression | undefined {

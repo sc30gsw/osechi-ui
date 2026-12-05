@@ -314,6 +314,29 @@ function isTestedForPresence(node: ts.Node): boolean {
   );
 }
 
+function functionHolder(node: ts.Node, at: ts.Node): ts.VariableDeclaration | undefined {
+  const holder = at.parent;
+  return isFunctionNode(node) &&
+    holder !== undefined &&
+    ts.isVariableDeclaration(holder) &&
+    holder.initializer === at
+    ? holder
+    : undefined;
+}
+
+function plainBinding(node: ts.Node): ts.Node | undefined {
+  const binding = node.parent;
+  return binding !== undefined &&
+    ts.isBindingElement(binding) &&
+    ts.isObjectBindingPattern(binding.parent) &&
+    (binding.propertyName ?? binding.name) === node &&
+    binding.name !== undefined &&
+    ts.isIdentifier(binding.name) &&
+    binding.initializer === undefined
+    ? binding
+    : undefined;
+}
+
 function isOnlyHandedOn(
   later: Later,
   node: ts.Node,
@@ -325,27 +348,9 @@ function isOnlyHandedOn(
   const at = passedOnFrom(node);
   if (isTestedForPresence(at)) return true;
   if (runsLaterWhereItIs(later, at) || isHandedOnToTheDom(later.library, at)) return true;
-  const holder = at.parent;
-  if (
-    isFunctionNode(node) &&
-    holder !== undefined &&
-    ts.isVariableDeclaration(holder) &&
-    holder.initializer === at
-  ) {
-    const uses = referencesTo(later, holder);
-    return uses.length > 0 && uses.every((use) => isOnlyHandedOn(later, use, owner, followed));
-  }
-  const binding = node.parent;
-  if (
-    binding !== undefined &&
-    ts.isBindingElement(binding) &&
-    ts.isObjectBindingPattern(binding.parent) &&
-    (binding.propertyName ?? binding.name) === node &&
-    binding.name !== undefined &&
-    ts.isIdentifier(binding.name) &&
-    binding.initializer === undefined
-  ) {
-    const uses = referencesTo(later, binding);
+  const alias = functionHolder(node, at) ?? plainBinding(node);
+  if (alias !== undefined) {
+    const uses = referencesTo(later, alias);
     return uses.length > 0 && uses.every((use) => isOnlyHandedOn(later, use, owner, followed));
   }
   const nested = enclosingFunction(node);
@@ -409,32 +414,60 @@ function watchIn(later: Later): void {
   }
 }
 
+function watchedUsesRunAtOnce(later: Later, declaration: ts.Node): string[] {
+  const owner = ts.isParameterDeclaration(declaration) ? declaration.parent : undefined;
+  return referencesTo(later, declaration)
+    .filter((use) => !isOnlyHandedOn(later, use, owner, new Set()))
+    .map(
+      (use) =>
+        `${located(use)}: ${use.parent.getText()}: a parameter or property typed Listener or ObserverReport is used here other than tested for presence, handed on to a Listener or ObserverReport parameter of a function with a body in source, handed on to addEventListener or removeEventListener, or used in a function only handed on so. The layout-reads walk does not enter a function given to such a parameter or property, so nothing may run that function as a primitive goes live.`,
+    );
+}
+
+function relayedUsesRunAtOnce(
+  later: Later,
+  parameter: ts.ParameterDeclaration,
+  names: ReadonlySet<string>,
+): string[] {
+  return referencesTo(later, parameter)
+    .filter((use) => !isOnlyRelayed(later, use, names))
+    .map(
+      (use) =>
+        `${located(use)}: ${use.parent.getText()}: a parameter whose type declares ${[...names].join(", ")} as Listener or ObserverReport is used here other than tested for presence, read by a property, destructured, or handed whole to a parameter whose type declares the same properties so. The layout-reads walk does not enter a function given to those properties, so the object must not reach a function that may run them as a primitive goes live.`,
+    );
+}
+
+type Check = { declaration: ts.Node; findings: () => string[] };
+
+function uncheckedIn(later: Later, checked: ReadonlySet<ts.Node>): Check[] {
+  return [
+    ...[...later.relied]
+      .filter((declaration) => !checked.has(declaration))
+      .map((declaration) => ({
+        declaration,
+        findings: () => watchedUsesRunAtOnce(later, declaration),
+      })),
+    ...[...later.relayed]
+      .filter(([parameter]) => !checked.has(parameter))
+      .map(([parameter, names]) => ({
+        declaration: parameter,
+        findings: () => relayedUsesRunAtOnce(later, parameter, names),
+      })),
+  ];
+}
+
 export function listenersRunAtOnce(later: Later): string[] {
   watchIn(later);
   const checked = new Set<ts.Node>();
   const findings = new Set<string>();
-  for (;;) {
-    const watched = [...later.relied].filter((declaration) => !checked.has(declaration));
-    const relayed = [...later.relayed].filter(([parameter]) => !checked.has(parameter));
-    if (watched.length === 0 && relayed.length === 0) break;
-    for (const declaration of watched) {
+  for (
+    let checks = uncheckedIn(later, checked);
+    checks.length > 0;
+    checks = uncheckedIn(later, checked)
+  ) {
+    for (const { declaration, findings: found } of checks) {
       checked.add(declaration);
-      const owner = ts.isParameterDeclaration(declaration) ? declaration.parent : undefined;
-      for (const use of referencesTo(later, declaration)) {
-        if (isOnlyHandedOn(later, use, owner, new Set())) continue;
-        findings.add(
-          `${located(use)}: ${use.parent.getText()}: a parameter or property typed Listener or ObserverReport is used here other than tested for presence, handed on to a Listener or ObserverReport parameter of a function with a body in source, handed on to addEventListener or removeEventListener, or used in a function only handed on so. The layout-reads walk does not enter a function given to such a parameter or property, so nothing may run that function as a primitive goes live.`,
-        );
-      }
-    }
-    for (const [parameter, names] of relayed) {
-      checked.add(parameter);
-      for (const use of referencesTo(later, parameter)) {
-        if (isOnlyRelayed(later, use, names)) continue;
-        findings.add(
-          `${located(use)}: ${use.parent.getText()}: a parameter whose type declares ${[...names].join(", ")} as Listener or ObserverReport is used here other than tested for presence, read by a property, destructured, or handed whole to a parameter whose type declares the same properties so. The layout-reads walk does not enter a function given to those properties, so the object must not reach a function that may run them as a primitive goes live.`,
-        );
-      }
+      for (const finding of found()) findings.add(finding);
     }
   }
   return [...findings];

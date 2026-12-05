@@ -2,10 +2,10 @@ import { spawnSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vite-plus/test";
+import { fallowEnv, installedFallow } from "#/scripts/fallow-audit.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
-import { repositoryRoot, rootManifest } from "#/tests/support/workspace.ts";
+import { rootManifest } from "#/tests/support/workspace.ts";
 
-const fallow = join(repositoryRoot, "node_modules/.bin/fallow");
 const gateScript = "check:fallow";
 const gateCommands = [
   "vp exec fallow dead-code --fail-on-issues",
@@ -26,10 +26,10 @@ const tangledBranches = Array.from(
 const tangled = `export function tangle(n: number): number {\n  let total = 0;\n${tangledBranches}  return total;\n}\n`;
 
 function fallowStatus(root: string, command: string): number | null {
-  return spawnSync(fallow, [command, failOnIssues], {
+  return spawnSync(installedFallow, [command, failOnIssues], {
     cwd: root,
     encoding: "utf8",
-    env: { ...process.env, FALLOW_TELEMETRY_DISABLED: "1" },
+    env: fallowEnv(),
   }).status;
 }
 

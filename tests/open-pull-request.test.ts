@@ -327,6 +327,18 @@ test("open-pull-request holds the owner's rules for opening, the body, the merge
   expect(missing).toEqual([]);
 });
 
+test(
+  "open-pull-request asks for the video line where step 3 runs an app skill's drive, and names it among the lines of ## Verification in step 7",
+  { tags: ["rule:agents-skills-open-pull-request"] },
+  () => {
+    const parts = partsOf(read(openPullRequest));
+
+    for (const part of ["3. Verification skills", "7. Open it"]) {
+      expect(parts.get(part)).toContain("`videoLine` in `scripts/pull-request-text.ts`");
+    }
+  },
+);
+
 const chartScript = /\bscripts\/(?:[\w.-]+\/)*[\w.-]*chart[\w.-]*\.ts\b/g;
 
 function projectSkillDocuments(): { path: string; text: string }[] {

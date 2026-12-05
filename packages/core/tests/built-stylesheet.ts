@@ -10,7 +10,7 @@ import {
 } from "#/build-pipeline.mjs";
 import { colorSchemeLayer } from "#/src/layers.ts";
 import { stableClassPrefix } from "#/src/stable-class.ts";
-import { stylesheet as builtStylesheet } from "#/tests/built-library.ts";
+import { builtStylesheet } from "#/tests/built-library.ts";
 import { parse, ts } from "../../../scripts/syntax";
 import {
   enclosingAtRules,
@@ -36,7 +36,7 @@ export const ownerColorSchemes: [scheme: string, colorScheme: string][] = [
 ];
 export const ownerAttribute = "data-color-scheme";
 export const whereSchemeIs = (scheme: string) => `[${ownerAttribute}="${scheme}"]`;
-export const stylePropClass = `.${LIBRARY_CLASS_PREFIX}-`;
+export const stylePropSelectorPrefix = `.${LIBRARY_CLASS_PREFIX}-`;
 export const stylePropCustomProperty = `--${LIBRARY_CLASS_PREFIX}-`;
 export const ownerSchemeHiding: [className: string, scheme: string, property: string][] = [
   [`${LIBRARY_CLASS_PREFIX}-light-hidden`, "light", `${stylePropCustomProperty}light-hidden`],

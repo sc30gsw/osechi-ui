@@ -1,6 +1,6 @@
 import { type Browser, describe } from "@e2e-dev/web";
 import { type App, expect, type Screen } from "e2e";
-import { stylesheet as libraryStylesheet } from "../../../packages/core/tests/built-library.ts";
+import { builtStylesheet as libraryStylesheet } from "../../../packages/core/tests/built-library.ts";
 import { test } from "#/tests/support/e2e-stylex.ts";
 
 const arrangements: [label: string, libraryLast: boolean][] = [

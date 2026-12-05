@@ -27,10 +27,8 @@ export {
   stringsIn,
   symbolOf,
   type Alias,
-  type AssertedType,
   type ClassRef,
   type MemberRead,
-  type Reach,
 } from "#/scripts/syntax/checker.ts";
 export {
   compileErrorsOf,
@@ -69,10 +67,6 @@ export {
   sourcesOf,
   staticPropertyName,
   unwrapped,
-  type Comment,
-  type Exports,
-  type Import,
-  type ImportedName,
 } from "#/scripts/syntax/walk.ts";
 export {
   brandedValuesAt,

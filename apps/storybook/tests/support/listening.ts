@@ -1,8 +1,6 @@
 import type { Server } from "node:http";
 import { anyFreePort, localHost, localUrl } from "../../../../tests/support/server-process.ts";
 
-export type Listening = { readonly url: string };
-
 export function listening(server: Server): Promise<string> {
   return new Promise((listened, failed) => {
     server.once("error", failed);

@@ -1,9 +1,8 @@
 import * as stylex from "@stylexjs/stylex";
 import { merge, omit } from "solid-js";
-import type { ComponentProps, JSX, ValidComponent } from "@solidjs/web";
+import { isServer, type ComponentProps, type JSX, type ValidComponent } from "@solidjs/web";
 import { type ColorOption, type ColorPropKey, colorResolver } from "#/src/colors.ts";
 import { stableClass } from "#/src/stable-class.ts";
-import { styleAsObject } from "#/src/style-as-object.ts";
 import { stylePropKeys } from "#/src/style-prop-table.ts";
 import { type Variables } from "#/src/variables.ts";
 import type { QueryContainer } from "#/src/query-container.ts";
@@ -256,7 +255,7 @@ export function createParts(
             ...presentStyle(options?.carried?.style()),
             ...ownStyle(rootPart),
           },
-          options?.sdkWritesStyle ? styleAsObject(props.style) : props.style,
+          options?.sdkWritesStyle && !isServer ? (props.style ?? {}) : props.style,
         );
       },
     },

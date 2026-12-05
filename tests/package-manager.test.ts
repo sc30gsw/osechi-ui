@@ -7,7 +7,7 @@ import {
   askWith,
   candidatesOf,
   installedSeam,
-  installedVitePlusVersion,
+  installedVitePlusVersionOf,
   PackageManagerMismatch,
   PackageManagerQueryFailed,
   type Seam,
@@ -252,8 +252,8 @@ test("the repository asks vp on PATH, then the bin.vp of the vite-plus it instal
     { kind: "local", command: process.execPath, prefix: [script] },
   ]);
   expect(existsSync(script)).toBe(true);
-  expect(installedVitePlusVersion(seam)).toMatch(/^\d+\.\d+\.\d+/);
-  expect(publicInstalledVitePlusVersion()).toBe(installedVitePlusVersion(seam));
+  expect(installedVitePlusVersionOf(seam)).toMatch(/^\d+\.\d+\.\d+/);
+  expect(publicInstalledVitePlusVersion()).toBe(installedVitePlusVersionOf(seam));
 
   const nullManifestDir = temporaryDirectory();
   const nullVitePlus = join(nullManifestDir, "node_modules/vite-plus");

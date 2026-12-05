@@ -176,7 +176,7 @@ export function installedSeam(): Seam {
   };
 }
 
-export function installedVitePlusVersion(seam: Seam): string | undefined {
+export function installedVitePlusVersionOf(seam: Seam): string | undefined {
   return stringField(manifestOf(seam.vitePlus), "version");
 }
 
@@ -326,7 +326,7 @@ function checkedAnswer(
   budget: Budget,
 ): string {
   const found = vpVersion.exec(versionAnswer)?.[1];
-  const installed = installedVitePlusVersion(seam);
+  const installed = installedVitePlusVersionOf(seam);
   if (found === undefined || found !== installed) {
     throw new VitePlusVersionMismatch(
       commandLine(candidate, ["--version"]),

@@ -8,7 +8,7 @@ const stepStatuses = ["not started", "in progress", "merged"] as const;
 
 export type StepStatus = (typeof stepStatuses)[number];
 
-export type Step = {
+type Step = {
   name: string;
   status: StepStatus;
   components: string[];

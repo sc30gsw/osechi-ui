@@ -25,7 +25,7 @@ export function cleanEnvironment(seed?: number): NodeJS.ProcessEnv {
   return env;
 }
 
-export function git(cwd: string, args: readonly string[]): string {
+export function gitIn(cwd: string, args: readonly string[]): string {
   const result = spawnSync("git", args, { cwd, env: cleanEnvironment(), encoding: "utf8" });
   if (result.status !== 0) {
     throw new Error(`git ${args.join(" ")} failed in ${cwd}: ${result.stderr || result.stdout}`);
@@ -232,8 +232,8 @@ export async function defaultExecute(
 }
 
 export function resetWorktree(worktreeDirectory: string): void {
-  git(worktreeDirectory, ["reset", "--hard", "HEAD"]);
-  git(worktreeDirectory, ["clean", "-fdx", "-e", "node_modules"]);
+  gitIn(worktreeDirectory, ["reset", "--hard", "HEAD"]);
+  gitIn(worktreeDirectory, ["clean", "-fdx", "-e", "node_modules"]);
 }
 
 export function installIfNeeded(worktreeDirectory: string): number {

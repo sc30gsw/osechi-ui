@@ -84,9 +84,60 @@ function copiedOutsideSkills(): string[] {
     .map(({ name }) => name);
 }
 
+function projectSkillDocuments(pattern?: string): ReturnType<typeof skillDocuments> {
+  const copied = copiedOutsideSkills();
+  return skillNames
+    .filter((name) => !copied.includes(name))
+    .flatMap((name) => skillDocuments(join(skillsDirectory, name), pattern));
+}
+
 function read(path: string): string {
   return readFileSync(join(repositoryRoot, path), "utf8");
 }
+
+const processByName = /\b(pkill|killall|pgrep|pidof)\b/;
+
+function processesByNameIn(file: string, text: string): string[] {
+  return text.split("\n").flatMap((line, index) => {
+    const command = processByName.exec(line)?.[1];
+    return command === undefined
+      ? []
+      : [
+          `${file}:${index + 1} finds or stops a process by its name with \`${command}\`. Start a server with \`node scripts/app-server.ts start <name> <command…>\` and stop it with \`node scripts/app-server.ts stop <name>\`, which signals only the pid its pidfile holds.`,
+        ];
+  });
+}
+
+test(
+  "no document or TypeScript file of a project skill names pkill, killall, pgrep or pidof",
+  { tags: ["rule:project-skill-no-process-by-name"] },
+  () => {
+    const files = projectSkillDocuments("**/*.{md,ts}");
+
+    expect(files.map(({ path }) => path)).toEqual(
+      expect.arrayContaining([
+        ".agents/skills/verify-storybook/SKILL.md",
+        ".agents/skills/verify-color-scheme/checks.ts",
+      ]),
+    );
+    expect(files.flatMap(({ path, text }) => processesByNameIn(path, text))).toEqual([]);
+  },
+);
+
+test(
+  "the Cleanup line verify-storybook had before this rule, which listed processes by name, is refused",
+  { tags: ["rule:project-skill-no-process-by-name"] },
+  () => {
+    const pastCleanup =
+      'The test closes its static server and its browsers. To confirm, run `pgrep -af "storybook (dev|build)"` and kill nothing by name. A plain `storybook` pattern also matches the shell that ran the drive.';
+
+    expect(processesByNameIn(".agents/skills/verify-storybook/SKILL.md", pastCleanup)).toEqual([
+      expect.stringContaining(
+        ".agents/skills/verify-storybook/SKILL.md:1 finds or stops a process by its name with `pgrep`",
+      ),
+    ]);
+  },
+);
 
 test(
   "every skill is named for its directory, described, and linked from .claude/skills",
@@ -222,19 +273,16 @@ test("every build output a skill may name is a folder git ignores, written by a 
 });
 
 test("every path a project-owned skill names in any of its documents in backticks under a folder git tracks at the top of the repository exists, or lies in a build output the repository declares, so a step cannot name a file that moved or is gone", () => {
-  const copied = copiedOutsideSkills();
-  const projectOwned = skillNames.filter((name) => !copied.includes(name));
+  const documents = projectSkillDocuments();
   const topLevelFolders = trackedTopLevelFolders();
   const isThere = namedPathIsThere(repositoryRoot, buildOutputs);
-  const violations = projectOwned.flatMap((name) =>
-    skillDocuments(join(skillsDirectory, name)).flatMap(({ path: document, text }) =>
-      missingPathsOf(text, topLevelFolders, isThere).map(
-        (path) => `${document}: ${path} does not exist. Point at its new path.`,
-      ),
+  const violations = documents.flatMap(({ path: document, text }) =>
+    missingPathsOf(text, topLevelFolders, isThere).map(
+      (path) => `${document}: ${path} does not exist. Point at its new path.`,
     ),
   );
 
-  expect(projectOwned.length).toBeGreaterThan(0);
+  expect(documents.length).toBeGreaterThan(0);
   expect(violations).toEqual([]);
 });
 
@@ -675,22 +723,17 @@ test(
 );
 
 test("no project-owned skill copies a version from the catalog", () => {
-  const copied = copiedOutsideSkills();
   const versions = Object.entries(pnpmSettings().catalog)
     .filter(([, version]) => !version.includes(":"))
     .map(([name, version]): [string, string] => [name, version.replace(versionPrefix, "")]);
-  const violations = skillNames
-    .filter((name) => !copied.includes(name))
-    .flatMap((name) =>
-      skillDocuments(join(skillsDirectory, name)).flatMap(({ path, text }) =>
-        versions
-          .filter(([, version]) => text.includes(version))
-          .map(
-            ([dependency, version]) =>
-              `${path}: it copies ${version}, the version of ${dependency}. Point at the catalog in ${workspaceFile} instead, so an upgrade changes one line.`,
-          ),
+  const violations = projectSkillDocuments().flatMap(({ path, text }) =>
+    versions
+      .filter(([, version]) => text.includes(version))
+      .map(
+        ([dependency, version]) =>
+          `${path}: it copies ${version}, the version of ${dependency}. Point at the catalog in ${workspaceFile} instead, so an upgrade changes one line.`,
       ),
-    );
+  );
 
   expect(versions.length).toBeGreaterThan(0);
   expect(violations).toEqual([]);

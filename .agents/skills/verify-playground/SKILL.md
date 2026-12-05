@@ -32,15 +32,15 @@ vp run e2e run <files>
 
 `apps/playground/tests/dev/dev-diagnostics.e2e.ts` drives the development server that `e2e.dev.config.ts` starts. `apps/stylex-consumer/tests/stylex-consumer.e2e.ts` drives the StyleX consumer that `e2e.stylex.config.ts` serves with `vp preview` after its build service finishes.
 
-To look at the page yourself, run these in a terminal of your own:
+To look at the page yourself, start the server through `scripts/app-server.ts`:
 
 ```bash
 NODE_ENV=production vp run -r build
 cd apps/playground
-PORT=0 HOST=127.0.0.1 node ../../tests/support/server-supervisor.ts node dist/server/node.js
+PORT=0 HOST=127.0.0.1 node ../../scripts/app-server.ts start playground node dist/server/node.js
 ```
 
-It prints `http://127.0.0.1:<port>`. The supervisor stops the server when its standard input ends, so keep that terminal open. Ctrl-C stops the supervisor and the server's group. For the development build, run `NODE_ENV=development vp dev --force --host 127.0.0.1 --port 0 --strictPort` in `apps/playground`.
+It starts the server under `tests/support/server-supervisor.ts`, in a session of its own, waits until the server answers, and prints `http://127.0.0.1:<port>/`. The supervisor's pid is in `.app-servers/playground.pid` at the repository root, and the server's output in `.app-servers/playground.log` beside it. When the server exits or does not answer, start stops what it started and prints the end of that log. For the development build, run `NODE_ENV=development node ../../scripts/app-server.ts start playground-dev vp dev --force --host 127.0.0.1 --port 0 --strictPort` in `apps/playground`. `Cleanup` stops either.
 
 Two runs never meet. Each server takes the port the system gives it, which `tests/concurrent-runs.test.ts` holds. Do not rebuild while a server you started by hand still serves, because both read the same `dist`.
 
@@ -57,7 +57,7 @@ Node must match `engines` in `package.json`. The second line prints the installe
 
 For e2e, `vp run e2e list apps/playground/tests/text-input.e2e.ts` loads the config and starts nothing. It must exit 0 and list each test once on each target. `vp run e2e doctor` checks the config and the engines without starting a server, and reports that no model is configured, which the e2e suite intends.
 
-For a server you started by hand, check the URL that it printed:
+For a server you started by hand, check the URL that start printed:
 
 ```bash
 curl -sS -o /dev/null -D - "$URL" | grep -iE "^HTTP/1.1 200|^content-security-policy: style-src 'self' 'nonce-"
@@ -100,7 +100,7 @@ Keep the evidence outside the checkout, under `${TMPDIR:-/tmp}/solix-verify/veri
 
 ## Cleanup
 
-Nothing that a `vp test` run starts outlives it, because the supervisor stops each server's process group. The e2e runner stops each server that a target started. To confirm, run `pgrep -af "dist/server/node.js"` and kill nothing by name. For a server you started by hand, stop the supervisor that you started, with Ctrl-C or `kill -INT <its pid>`. The supervisor then stops the group. Leave `dist`, the build and the evidence directory alone.
+Nothing that a `vp test` run starts outlives it, because the supervisor stops each server's process group. The e2e runner stops each server that a target started. Stop a server you started with `node scripts/app-server.ts stop playground`, or `stop playground-dev`, at the repository root. It signals only the pid in the server's pidfile, and the supervisor then stops the server's process group. Never kill the supervisor outright: its server would keep running, and `stop` would no longer find it. Leave `dist`, the build and the evidence directory alone.
 
 ## Helpers
 

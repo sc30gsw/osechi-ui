@@ -15,6 +15,7 @@ import {
   cleanEnvironment,
   defaultExecute,
   installIfNeeded,
+  installBrowsersIn,
   removeWorktree,
   resetWorktree,
 } from "#/scripts/worktree-run.ts";
@@ -45,6 +46,7 @@ function removeTreesOfEndedChecks(): void {
 async function runIn(tree: string, { tests }: RunPlan): Promise<Observed> {
   try {
     installIfNeeded(tree);
+    installBrowsersIn(tree);
   } catch (error) {
     return { exit: null, infrastructureFailure: true, output: String(error), tests: [] };
   }

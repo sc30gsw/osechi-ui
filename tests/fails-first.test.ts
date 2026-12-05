@@ -19,8 +19,12 @@ import { repositoryRoot } from "#/tests/support/workspace.ts";
 const failsFirstCheck = join(repositoryRoot, "scripts/check-fails-first.ts");
 
 const vitestStandIn = `
-const { existsSync, readFileSync, readdirSync, writeFileSync } = require("node:fs");
+const { appendFileSync, existsSync, readFileSync, readdirSync, writeFileSync } = require("node:fs");
 const { join } = require("node:path");
+if (process.argv[2] === "exec") {
+  appendFileSync(join(__dirname, "vp.calls"), process.cwd() + " " + process.argv.slice(2).join(" ") + "\\n");
+  process.exit(0);
+}
 const [, , , , ...args] = process.argv;
 let report = "";
 let filtered = false;
@@ -95,6 +99,7 @@ type CheckRun = {
   readonly skipped: readonly string[];
   readonly flagged: readonly string[];
   readonly installs: readonly string[];
+  readonly browserInstalls: readonly string[];
   readonly stdout: string;
   readonly stderr: string;
 };
@@ -174,12 +179,18 @@ async function inScratchRepository(
       const calls = join(bin, "pnpm.calls");
       const installs = existsSync(calls) ? readFileSync(calls, "utf8").trim().split("\n") : [];
       rmSync(calls, { force: true });
+      const browserCalls = join(bin, "vp.calls");
+      const browserInstalls = existsSync(browserCalls)
+        ? readFileSync(browserCalls, "utf8").trim().split("\n")
+        : [];
+      rmSync(browserCalls, { force: true });
       return {
         status: run.status,
         held: subjectsIn(run.stdout, (line) => !line.includes(": skipped, because")),
         skipped: subjectsIn(run.stdout, (line) => line.includes(": skipped, because")),
         flagged: subjectsIn(run.stderr, () => true),
         installs,
+        browserInstalls,
         stdout: run.stdout,
         stderr: run.stderr,
       };
@@ -325,6 +336,26 @@ test(
         );
       },
     );
+  },
+);
+
+test(
+  "each run of a fix installs the browsers of its own tree, at the commit and on its parent, so a branch behind the browser revisions of its base still finds its own",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    await inScratchRepository(brokenSources, ({ base, commit, check }) => {
+      const head = commit("fix: a", {
+        "src/a.ts": "fixed\n",
+        "tests/a.test.ts": testOf({ "a is fixed": "src/a.ts has fixed" }),
+      });
+      const run = check(base, head);
+
+      expect(run).toMatchObject({ status: 0, held: ["fix: a"] });
+      expect(
+        run.browserInstalls.map((call) => call.replace(/^\S+solix-fails-first-\S+ /, "")),
+      ).toEqual(Array(2).fill(`exec playwright install ${engineNames.join(" ")}`));
+      expect(run.browserInstalls.every((call) => call.includes("solix-fails-first-"))).toBe(true);
+    });
   },
 );
 

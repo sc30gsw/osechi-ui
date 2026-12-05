@@ -2,6 +2,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { engineNames } from "#/scripts/browser-engines.mjs";
 import { parseVitestJsonReport, type Observed, type Run } from "#/scripts/skill-checks.ts";
 
 export type ExecuteCommand = (
@@ -248,6 +249,17 @@ export function installIfNeeded(worktreeDirectory: string): number {
     throw new Error(`pnpm install failed in worktree: ${result.stderr || result.stdout}`);
   }
   return Date.now() - started;
+}
+
+export function installBrowsersIn(worktreeDirectory: string): void {
+  const result = spawnSync(
+    vpBinaryIn(worktreeDirectory),
+    ["exec", "playwright", "install", ...engineNames],
+    { cwd: worktreeDirectory, env: cleanEnvironment(), encoding: "utf8", timeout: 300_000 },
+  );
+  if (result.status !== 0) {
+    throw new Error(`playwright install failed in worktree: ${result.stderr || result.stdout}`);
+  }
 }
 
 export function removeWorktree(repoRoot: string, worktreeDirectory: string): void {

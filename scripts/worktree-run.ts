@@ -140,7 +140,9 @@ async function runE2eWithBuild(
       tests: [],
     };
   }
-  const args = ["run", "e2e", "run", ...run.files];
+  const args = ["run", "e2e", "run"];
+  if (run.config !== undefined) args.push("--config", run.config);
+  args.push(...run.files);
   if (run.target !== undefined) args.push("--target", run.target);
   if (run.grep !== undefined) args.push("--grep", run.grep);
   const { status, timedOut, started, output } = await runCommand(
@@ -209,6 +211,7 @@ export async function defaultExecute(
   try {
     const args = ["test", "run", "--reporter=json", `--outputFile=${reportFile}`];
     for (const project of run.projects ?? []) args.push("--project", project);
+    if (run.testNamePattern !== undefined) args.push("--testNamePattern", run.testNamePattern);
     if (run.passWithNoTests) args.push("--passWithNoTests");
     args.push(...run.files);
     const { status, timedOut, started, output } = await runCommand(

@@ -23,7 +23,7 @@ export const localHost = "127.0.0.1";
 export const anyFreePort = 0;
 export const viteOnAFreePort = ["--host", localHost, "--port", String(anyFreePort), "--strictPort"];
 
-const supervisor = join(import.meta.dirname, "server-supervisor.ts");
+export const supervisor = join(import.meta.dirname, "server-supervisor.ts");
 const announcedUrl = /http:\/\/127\.0\.0\.1:(\d+)/;
 const startupTimeout = 20_000;
 const pollInterval = 100;
@@ -52,6 +52,32 @@ async function replyFrom(url: string, deadline: number): Promise<Reply | undefin
     };
   } catch (error) {
     return { ok: false, said: `${response.status} but did not finish its page: ${String(error)}` };
+  }
+}
+
+export function whatItPrinted(printed: string): string {
+  return `\nWhat the server printed:\n${printed.slice(-outputShown) || "nothing"}`;
+}
+
+type Answer = { url: string } | { problem: string };
+
+export async function answeringUrl(printed: () => string, exited: () => boolean): Promise<Answer> {
+  const deadline = Date.now() + startupTimeout;
+  for (;;) {
+    const port = announcedUrl.exec(printed())?.[1];
+    const url = port === undefined ? undefined : localUrl(Number(port));
+    const reply = url === undefined ? undefined : await replyFrom(url, deadline);
+    if (url !== undefined && reply?.ok) return { url };
+    if (reply) return { problem: `the server at ${url} answered ${reply.said}` };
+    if (exited()) return { problem: "the server exited before it answered." };
+    if (Date.now() > deadline)
+      return {
+        problem:
+          url === undefined
+            ? `the server printed no ${localHost} address within ${startupTimeout} ms.`
+            : `the server at ${url} did not answer within ${startupTimeout} ms.`,
+      };
+    await delay(pollInterval);
   }
 }
 
@@ -95,31 +121,16 @@ export async function startServer({
     printedLines()
       .map(({ text }) => text)
       .join("\n");
-  const shown = () => `\nWhat the server printed:\n${printed().slice(-outputShown) || "nothing"}`;
   const closed = new Promise<void>((resolve) => running.once("close", () => resolve()));
   const stop = async () => {
     running.stdin.end();
     await closed;
   };
-  const failed = async (problem: string): Promise<never> => {
-    await stop();
-    throw new Error(`${directory}: ${problem}${shown()}`);
-  };
-  const deadline = Date.now() + startupTimeout;
-  for (;;) {
-    const port = announcedUrl.exec(printed())?.[1];
-    const url = port === undefined ? undefined : localUrl(Number(port));
-    const reply = url === undefined ? undefined : await replyFrom(url, deadline);
-    if (url !== undefined && reply?.ok) return { url, printedLines, stop };
-    if (reply) return failed(`the server at ${url} answered ${reply.said}`);
-    if (running.exitCode !== null || running.signalCode !== null)
-      return failed("the server exited before it answered.");
-    if (Date.now() > deadline)
-      return failed(
-        url === undefined
-          ? `the server printed no ${localHost} address within ${startupTimeout} ms.`
-          : `the server at ${url} did not answer within ${startupTimeout} ms.`,
-      );
-    await delay(pollInterval);
-  }
+  const answer = await answeringUrl(
+    printed,
+    () => running.exitCode !== null || running.signalCode !== null,
+  );
+  if ("url" in answer) return { url: answer.url, printedLines, stop };
+  await stop();
+  throw new Error(`${directory}: ${answer.problem}${whatItPrinted(printed())}`);
 }

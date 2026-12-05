@@ -26,6 +26,7 @@ import { verificationSkillPrefix } from "#/scripts/verification-skills.ts";
 const portHolders = [
   "vite.config.ts",
   "e2e.config.ts",
+  "e2e.dev.config.ts",
   "{tests,packages/*/tests,apps/*/tests}/**/*.{ts,tsx,mjs}",
   "apps/*/*.ts",
   "apps/*/.storybook/*.ts",

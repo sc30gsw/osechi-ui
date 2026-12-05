@@ -9,7 +9,7 @@ const library = (await import("#/dist/index.js")) as typeof Library;
 
 type Heard = [value: string | null, details: Library.TabsChangeDetails];
 
-function tabs(props: Partial<Library.TabsProps>, disabled?: string) {
+function tabs(props: Partial<Library.TabsProps>, disabled: readonly string[] = []) {
   const given = props as Library.TabsProps;
   Object.defineProperty(given, "children", {
     enumerable: true,
@@ -22,7 +22,7 @@ function tabs(props: Partial<Library.TabsProps>, disabled?: string) {
               createComponent(library.Tabs.Tab, { value: "one", children: "One" }),
               createComponent(library.Tabs.Tab, {
                 value: "two",
-                disabled: disabled === "two",
+                disabled: disabled.includes("two"),
                 children: "Two",
               }),
               createComponent(library.Tabs.Tab, { value: "three", children: "Three" }),
@@ -38,7 +38,7 @@ function tabs(props: Partial<Library.TabsProps>, disabled?: string) {
   return createComponent(library.Tabs, given);
 }
 
-function mount(props: Partial<Library.TabsProps>, disabled?: string) {
+function mount(props: Partial<Library.TabsProps>, disabled: readonly string[] = []) {
   const host = document.createElement("div");
   document.body.append(host);
   const dispose = render(() => tabs(props, disabled), host);
@@ -94,7 +94,7 @@ test("an arrow key reports list-navigation from the keyboard", async () => {
 
 test("an arrow key that steps over a disabled tab reports list-navigation from the keyboard", async () => {
   const { heard, onChange } = recorder();
-  const probe = mount({ defaultValue: "one", onChange }, "two");
+  const probe = mount({ defaultValue: "one", onChange }, ["two"]);
   try {
     probe.tab("One").focus();
     await userEvent.keyboard("{ArrowRight}");
@@ -204,6 +204,22 @@ test("a cancelled request keeps an accepted one made in the same tick", async ()
     probe.tab("Three").click();
     await Promise.resolve();
     expect(probe.selected()).toBe("Two");
+  } finally {
+    probe.close();
+  }
+});
+
+test("a request made inside onChange wins over the one that is being heard", async () => {
+  const probe = mount({
+    defaultValue: "one",
+    onChange: (value) => {
+      if (value === "two") probe.tab("Three").click();
+    },
+  });
+  try {
+    await userEvent.click(probe.tab("Two"));
+    await Promise.resolve();
+    expect(probe.selected()).toBe("Three");
   } finally {
     probe.close();
   }

@@ -57,6 +57,7 @@ export function Tabs(rawProps: TabsProps) {
     defaultValue: () => props.defaultValue,
     finalValue: null,
   });
+  let requests = 0;
   const loop = () => props.loop;
   const activateTabWithKeyboard = () => props.activateTabWithKeyboard;
   const behaviour = createBehaviour(tabs, () => ({
@@ -66,8 +67,9 @@ export function Tabs(rawProps: TabsProps) {
         sdk.cancel();
         return;
       }
+      const request = ++requests;
       props.onChange?.(selected, changeDetailsOf(sdk));
-      if (!sdk.canceled) setValue(selected);
+      if (!sdk.canceled && request === requests) setValue(selected);
     },
     orientation: props.orientation,
     activation: activateTabWithKeyboard() ? ("automatic" as const) : ("manual" as const),

@@ -12,19 +12,19 @@ export type Seam = {
   packageManager: string | undefined;
 };
 
-export type CandidateKind = "path" | "local";
+type CandidateKind = "path" | "local";
 
-export type PresentCandidate = {
+type PresentCandidate = {
   kind: CandidateKind;
   command: string;
   prefix: readonly string[];
 };
 
-export type AbsentCandidate = {
+type AbsentCandidate = {
   absent: string;
 };
 
-export type Candidate = PresentCandidate | AbsentCandidate;
+type Candidate = PresentCandidate | AbsentCandidate;
 
 type Budget = { readonly total: number; readonly deadline: number } | undefined;
 

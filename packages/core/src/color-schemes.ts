@@ -3,7 +3,7 @@ import { hiddenInAScheme } from "#/src/style-prop-table.ts";
 
 export const colorSchemeAttribute = "data-color-scheme";
 
-export const cssColorSchemeOf = {
+const cssColorSchemeOf = {
   light: "light",
   dark: "dark",
   auto: "light dark",
@@ -30,7 +30,7 @@ function isComputedColorScheme(scheme: SolixColorScheme): scheme is SolixCompute
 }
 
 export const colorSchemes = Object.keys(cssColorSchemeOf).filter(isColorScheme);
-export const computedColorSchemes = colorSchemes.filter(isComputedColorScheme);
+const computedColorSchemes = colorSchemes.filter(isComputedColorScheme);
 
 export function prefersColorScheme(scheme: SolixComputedColorScheme): string {
   return `(prefers-color-scheme: ${scheme})`;
@@ -46,7 +46,7 @@ export function resolvedColorScheme(
 
 type Declarations = readonly (readonly [property: string, value: string])[];
 
-export type TokensPerScheme = Readonly<Record<SolixComputedColorScheme, Declarations>>;
+type TokensPerScheme = Readonly<Record<SolixComputedColorScheme, Declarations>>;
 
 function where(scheme: SolixColorScheme): string {
   return `[${colorSchemeAttribute}="${scheme}"]`;
@@ -63,7 +63,7 @@ function hiding(scheme: SolixComputedColorScheme): Declarations {
   ]);
 }
 
-export function inScheme(scheme: SolixComputedColorScheme, declarations: Declarations): string[] {
+function inScheme(scheme: SolixComputedColorScheme, declarations: Declarations): string[] {
   const body = `{${declared(declarations)}}`;
   return [
     `${where(scheme)}${body}`,

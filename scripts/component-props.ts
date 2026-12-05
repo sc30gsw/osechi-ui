@@ -146,7 +146,7 @@ export function exportsReturningAJsxElement(
   );
 }
 
-export function librarySources(entry: string = libraryEntry): string[] {
+export function librarySourcesOf(entry: string = libraryEntry): string[] {
   const directory = dirname(entry);
   const found = globSync(librarySourcePattern, { cwd: directory }).map((file) =>
     join(directory, file),

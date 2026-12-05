@@ -1,6 +1,6 @@
 import { isDocument, isShadowRoot } from "#/src/internal-node.ts";
 
-export type ActivePath = { element: Element | null; roots: ShadowRoot[] };
+type ActivePath = { element: Element | null; roots: ShadowRoot[] };
 
 export function activeElementOf(node: Node): Element | null {
   const root = node.getRootNode();

@@ -7,7 +7,7 @@ import {
   type Around,
   carriedComponents,
   type ConsumerProps,
-  handledKeys,
+  builtHandledKeys,
   renderBuilt,
   renderBuiltTwice,
   renderBuiltWithin,
@@ -225,7 +225,7 @@ export const polymorphicComponents = components
   .filter(([, { polymorphic }]) => polymorphic)
   .map(([name]) => name);
 
-const handledOffEveryElement = handledKeys.filter((key) => key !== "class" && key !== "style");
+const handledOffEveryElement = builtHandledKeys.filter((key) => key !== "class" && key !== "style");
 
 function isComponentName(name: string): name is ComponentName {
   return Object.hasOwn(fixtures, name);

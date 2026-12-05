@@ -1,12 +1,12 @@
 import postcss from "postcss";
 import { expect, test } from "vite-plus/test";
 import { paletteClass } from "#/src/color-table.ts";
-import { stylesheet } from "#/tests/built-library.ts";
+import { builtStylesheet } from "#/tests/built-library.ts";
 import { tokenValues } from "../../../scripts/tokens";
 
 function shadesOf(palette: string): string[] {
   const values: string[] = [];
-  postcss.parse(stylesheet).walkRules(`.${paletteClass(palette)}`, (rule) => {
+  postcss.parse(builtStylesheet).walkRules(`.${paletteClass(palette)}`, (rule) => {
     rule.walkDecls((declaration) => {
       values.push(`${declaration.prop}:${declaration.value}`);
     });

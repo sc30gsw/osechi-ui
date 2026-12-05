@@ -4,7 +4,7 @@ import { type App, expect } from "e2e";
 import type { Locator } from "playwright";
 import { colorContrastRule } from "../../../tests/support/contrast-exceptions.ts";
 import { paletteToken, primaryPalette } from "../../../packages/core/src/color-table.ts";
-import { rootPart, stableClass } from "../../../packages/core/tests/built-library.ts";
+import { builtRootPart, builtStableClass } from "../../../packages/core/tests/built-library.ts";
 import { wcag2AAndAATags } from "../../../tests/support/browser-gates.ts";
 import { opened } from "#/tests/support/opening.ts";
 import { computed, openPage } from "#/tests/support/playground.ts";
@@ -67,7 +67,7 @@ describe("Tabs", () => {
     );
     expect(await computed(page.getByText(panelOf(members)), "display")).toBe("flex");
     expect(await page.locator("#account").getAttribute("class")).toContain(
-      stableClass("Tabs", rootPart),
+      builtStableClass("Tabs", builtRootPart),
     );
   });
 

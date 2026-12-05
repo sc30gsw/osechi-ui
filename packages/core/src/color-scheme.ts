@@ -16,14 +16,14 @@ import {
 } from "#/src/color-schemes.ts";
 import type { SolixComputedColorScheme } from "#/src/computed-color-scheme.ts";
 
-export type ColorSchemeOptions = {
+type ColorSchemeOptions = {
   manager: () => SolixColorSchemeManager;
   defaultColorScheme: () => SolixColorScheme;
   forceColorScheme: () => SolixComputedColorScheme | undefined;
   getRootElement: () => HTMLElement | undefined;
 };
 
-export type SolixColorSchemeControls = {
+type SolixColorSchemeControls = {
   colorScheme: Accessor<SolixColorScheme>;
   setColorScheme: (value: SolixColorScheme) => void;
   toggleColorScheme: () => void;

@@ -8,9 +8,9 @@ import {
 } from "../../../packages/core/src/color-table";
 import {
   library,
-  rootPart,
-  stableClass,
-  themeStyleSheet,
+  builtRootPart,
+  builtStableClass,
+  themeModule,
 } from "../../../packages/core/tests/built-library";
 import { nestedThemeNames, nestedThemes } from "#/src/sections/theme-setups.ts";
 import {
@@ -76,7 +76,10 @@ inEveryEngine((browser) => {
         const other = palettes.find((palette) => palette !== primaryPalette) ?? primaryPalette;
         const shade = (name: Parameters<typeof paletteToken>[1]) =>
           expected(paletteToken(other, name));
-        const rule = themeStyleSheet(library.createTheme({ primaryColor: other }), ":root");
+        const rule = themeModule.themeStyleSheet(
+          library.createTheme({ primaryColor: other }),
+          ":root",
+        );
         await page.evaluate((text) => {
           const style = document.createElement("style");
           style.nonce = document.querySelector<HTMLElement>("[nonce]")?.nonce ?? "";
@@ -158,7 +161,7 @@ inEveryEngine((browser) => {
         "packages/core/src/parts.ts: with unstyled, leave out the library's classes, so the Unstyled button looks like the Plain button the library does not style, in every property lookOf reads",
       ).toEqual(await lookOf(opened.page.getByRole("button", { name: "Plain button" })));
       expect((await button.getAttribute("class"))?.split(/\s+/)).toContain(
-        stableClass("Button", rootPart),
+        builtStableClass("Button", builtRootPart),
       );
     });
   });

@@ -17,7 +17,7 @@ import { inStylePropLayer, nestedLayerOrder } from "#/tests/cascade-layers.ts";
 
 import {
   ownerBreakpoints,
-  stylePropClass,
+  stylePropSelectorPrefix,
   stylePropCustomProperty,
   builtStylePropTable,
   builtLayers,
@@ -41,13 +41,14 @@ test("the style-prop layer holds the style-prop classes and the registrations of
   expect(inside.length).toBeGreaterThan(0);
   expect(
     inside.filter(
-      ({ selector }) => !/^\.[\w-]+$/.test(selector) || !selector.startsWith(stylePropClass),
+      ({ selector }) =>
+        !/^\.[\w-]+$/.test(selector) || !selector.startsWith(stylePropSelectorPrefix),
     ),
   ).toEqual([]);
   expect(
     outside.filter(
       ({ selector, inColorSchemeLayer }) =>
-        selector.includes(stylePropClass) && !inColorSchemeLayer,
+        selector.includes(stylePropSelectorPrefix) && !inColorSchemeLayer,
     ),
   ).toEqual([]);
   expect(
@@ -103,8 +104,8 @@ test("an alias writes no rule of its own, so the prop it aliases carries its CSS
     aliases.filter((alias) =>
       [...selectors, ...properties].some(
         (written) =>
-          written === `${stylePropClass}${alias}` ||
-          written.startsWith(`${stylePropClass}${alias}-`) ||
+          written === `${stylePropSelectorPrefix}${alias}` ||
+          written.startsWith(`${stylePropSelectorPrefix}${alias}-`) ||
           written === `${stylePropCustomProperty}${alias}` ||
           written.startsWith(`${stylePropCustomProperty}${alias}-`),
       ),
@@ -117,7 +118,7 @@ test("every rule of a shorthand style prop, at every breakpoint, comes before ev
   const byProperty = new Map<string, number[]>();
   for (const [index, { selector, declarations }] of inside.entries()) {
     const [declaration] = declarations;
-    if (!selector.startsWith(stylePropClass) || !declaration?.includes(":var(")) continue;
+    if (!selector.startsWith(stylePropSelectorPrefix) || !declaration?.includes(":var(")) continue;
     const property = declaration.slice(0, declaration.indexOf(":"));
     byProperty.set(property, [...(byProperty.get(property) ?? []), index]);
   }
@@ -185,10 +186,10 @@ test("each style prop reads its own custom property, at its base and then at eac
       })),
     ];
     const found = inside.filter(({ selector }) =>
-      expected.some(({ suffix }) => selector === `${stylePropClass}${suffix}`),
+      expected.some(({ suffix }) => selector === `${stylePropSelectorPrefix}${suffix}`),
     );
     const wanted = expected.map(
-      ({ suffix, media }) => `${stylePropClass}${suffix} in ${media ?? "no media query"}`,
+      ({ suffix, media }) => `${stylePropSelectorPrefix}${suffix} in ${media ?? "no media query"}`,
     );
     const written = found.map(
       ({ selector, media }) => `${selector} in ${media ?? "no media query"}`,
@@ -219,15 +220,21 @@ test(
   () => {
     const { inside } = stylePropLayerRules();
     const stylePropSelectors = canonicalStylePropNames.flatMap((name) => [
-      `${stylePropClass}${name}`,
-      ...ownerBreakpoints.map(([breakpoint]) => `${stylePropClass}${name}-${breakpoint}`),
+      `${stylePropSelectorPrefix}${name}`,
+      ...ownerBreakpoints.map(([breakpoint]) => `${stylePropSelectorPrefix}${name}-${breakpoint}`),
     ]);
     const lastStyleProp = inside.findLastIndex(({ selector }) =>
       stylePropSelectors.includes(selector),
     );
     const expected = ownerBreakpoints.flatMap(([breakpoint, width]) => [
-      { selector: `${stylePropClass}hidden-from-${breakpoint}`, media: `(min-width: ${width})` },
-      { selector: `${stylePropClass}visible-from-${breakpoint}`, media: `(width < ${width})` },
+      {
+        selector: `${stylePropSelectorPrefix}hidden-from-${breakpoint}`,
+        media: `(min-width: ${width})`,
+      },
+      {
+        selector: `${stylePropSelectorPrefix}visible-from-${breakpoint}`,
+        media: `(width < ${width})`,
+      },
     ]);
     const violations = expected.flatMap(({ selector, media }) => {
       const index = inside.findIndex((rule) => rule.selector === selector);
@@ -279,7 +286,7 @@ test("each variable sets the custom property named for it from its own --sx- cus
     const expected = [
       { selector: `.${variableClass(name, "base")}`, media: undefined },
       ...keys.map(([breakpoint, width]) => ({
-        selector: `${stylePropClass}${name}-${breakpoint}`,
+        selector: `${stylePropSelectorPrefix}${name}-${breakpoint}`,
         media: `(min-width: ${width})`,
       })),
     ];

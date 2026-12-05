@@ -2,7 +2,7 @@ import type { ExecFileSyncOptionsWithStringEncoding } from "node:child_process";
 import {
   askWith,
   installedSeam,
-  installedVitePlusVersion as installedVitePlusVersionOf,
+  installedVitePlusVersionOf,
 } from "#/scripts/package-manager.internal.ts";
 
 export {

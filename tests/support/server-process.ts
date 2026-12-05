@@ -61,22 +61,26 @@ export function whatItPrinted(printed: string): string {
 
 type Answer = { url: string } | { problem: string };
 
+function announcedUrlIn(printed: string): string | undefined {
+  const port = announcedUrl.exec(printed)?.[1];
+  return port === undefined ? undefined : localUrl(Number(port));
+}
+
+function stalledProblem(url: string | undefined): string {
+  return url === undefined
+    ? `the server printed no ${localHost} address within ${startupTimeout} ms.`
+    : `the server at ${url} did not answer within ${startupTimeout} ms.`;
+}
+
 export async function answeringUrl(printed: () => string, exited: () => boolean): Promise<Answer> {
   const deadline = Date.now() + startupTimeout;
   for (;;) {
-    const port = announcedUrl.exec(printed())?.[1];
-    const url = port === undefined ? undefined : localUrl(Number(port));
+    const url = announcedUrlIn(printed());
     const reply = url === undefined ? undefined : await replyFrom(url, deadline);
     if (url !== undefined && reply?.ok) return { url };
     if (reply) return { problem: `the server at ${url} answered ${reply.said}` };
     if (exited()) return { problem: "the server exited before it answered." };
-    if (Date.now() > deadline)
-      return {
-        problem:
-          url === undefined
-            ? `the server printed no ${localHost} address within ${startupTimeout} ms.`
-            : `the server at ${url} did not answer within ${startupTimeout} ms.`,
-      };
+    if (Date.now() > deadline) return { problem: stalledProblem(url) };
     await delay(pollInterval);
   }
 }

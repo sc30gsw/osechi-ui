@@ -30,17 +30,27 @@ export const Default: Story = {};
 
 export const LiesOverTheSelectedTab: Story = {
   play: async ({ canvas, canvasElement }) => {
-    const indicator = canvasElement.querySelector("[data-slot='indicator'], [role='presentation']");
+    const indicator = canvasElement.querySelector<HTMLElement>("[role='presentation']");
+    await expect(indicator).not.toBeNull();
     await userEvent.click(canvas.getByRole("tab", { name: "Security" }));
     await waitFor(() => {
-      const over = indicator?.getBoundingClientRect();
+      const over = (indicator as HTMLElement).getBoundingClientRect();
       const tab = canvas.getByRole("tab", { name: "Security" }).getBoundingClientRect();
       const apart = [
-        (over?.left ?? 0) - tab.left,
-        (over?.width ?? 0) - tab.width,
-        (over?.height ?? 0) - tab.height,
+        over.left - tab.left,
+        over.top - tab.top,
+        over.width - tab.width,
+        over.height - tab.height,
       ].map((distance) => Math.abs(Math.round(distance)));
-      return expect(apart).toEqual([0, 0, 0]);
+      return expect(apart).toEqual([0, 0, 0, 0]);
     });
+  },
+};
+
+export const DrawsTheLineInsteadOfTheTab: Story = {
+  play: async ({ canvas }) => {
+    const tab = canvas.getByRole("tab", { name: "Profile" });
+    await waitFor(() => expect(tab).toHaveAttribute("data-indicated"));
+    await expect(getComputedStyle(tab).borderBlockEndColor).toBe("rgba(0, 0, 0, 0)");
   },
 };

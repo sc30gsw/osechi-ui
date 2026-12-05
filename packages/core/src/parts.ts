@@ -3,6 +3,7 @@ import { merge, omit } from "solid-js";
 import type { ComponentProps, JSX, ValidComponent } from "@solidjs/web";
 import { type ColorOption, type ColorPropKey, colorResolver } from "#/src/colors.ts";
 import { stableClass } from "#/src/stable-class.ts";
+import { styleAsObject } from "#/src/style-as-object.ts";
 import { stylePropKeys } from "#/src/style-prop-table.ts";
 import { type Variables } from "#/src/variables.ts";
 import type { QueryContainer } from "#/src/query-container.ts";
@@ -175,6 +176,7 @@ export type PartsOptions<Of, Props> = VariablesOption<Of, Props> & {
   readonly color?: ColorOption;
   readonly queries?: QueryContainer;
   readonly carried?: CarriedStyling;
+  readonly sdkWritesStyle?: boolean;
 };
 
 type KeptBy<Options> =
@@ -254,7 +256,7 @@ export function createParts(
             ...presentStyle(options?.carried?.style()),
             ...ownStyle(rootPart),
           },
-          props.style,
+          options?.sdkWritesStyle ? styleAsObject(props.style) : props.style,
         );
       },
     },

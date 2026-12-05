@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { onSettled } from "solid-js";
 import { createParts, type ElementProps } from "#/src/parts.ts";
 import { primaryColors } from "#/src/primary-colors.stylex.ts";
 import { useTabs } from "#/src/tabs-context.ts";
@@ -40,8 +41,9 @@ export type TabsIndicatorProps = ElementProps<"span", typeof styles>;
 
 export function TabsIndicator(props: TabsIndicatorProps) {
   const tabs = useTabs("Tabs.Indicator");
+  onSettled(() => tabs.indicate());
   const { root } = tabs.behaviour.bind(
-    createParts("TabsIndicator", styles, props, { keep: ["children"] }),
+    createParts("TabsIndicator", styles, props, { keep: ["children"], sdkWritesStyle: true }),
     { root: { slot: "indicator" } },
   );
   return <span {...root}>{props.children}</span>;

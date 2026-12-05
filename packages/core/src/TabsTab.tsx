@@ -13,7 +13,10 @@ const styles = stylex.create({
   root: {
     alignItems: "center",
     backgroundColor: tokens["--solix-color-body"],
-    borderBlockEndColor: primaryColors["6"],
+    borderBlockEndColor: {
+      default: primaryColors["6"],
+      "[data-indicated]": "transparent",
+    },
     borderBlockEndStyle: {
       default: "none",
       "[data-selected]": {
@@ -23,7 +26,10 @@ const styles = stylex.create({
     },
     borderBlockEndWidth: "0.125rem",
     borderBlockStartWidth: 0,
-    borderInlineEndColor: primaryColors["6"],
+    borderInlineEndColor: {
+      default: primaryColors["6"],
+      "[data-indicated]": "transparent",
+    },
     borderInlineEndStyle: {
       default: "none",
       "[data-selected]": {
@@ -115,6 +121,9 @@ export function TabsTab(props: TabsTabProps) {
         own: {
           get id() {
             return partId(tabs.baseId(), "tab", props.value);
+          },
+          get "data-indicated"() {
+            return tabs.indicated() ? "" : undefined;
           },
           get "data-active"() {
             return tabs.selected() === props.value ? "" : undefined;

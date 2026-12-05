@@ -1,11 +1,12 @@
 import { createComponent, render } from "@solidjs/web";
+import { createSignal, flush } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 
 const library = (await import("#/dist/index.js")) as typeof Library;
 
-function tabs(props: Partial<Library.TabsProps>) {
+function tabs(props: Partial<Library.TabsProps>, indicator: Partial<Library.TabsIndicatorProps>) {
   const given = props as Library.TabsProps;
   Object.defineProperty(given, "children", {
     enumerable: true,
@@ -18,7 +19,7 @@ function tabs(props: Partial<Library.TabsProps>) {
               createComponent(library.Tabs.Tab, { value: "one", children: "One" }),
               createComponent(library.Tabs.Tab, { value: "two", children: "Two" }),
               createComponent(library.Tabs.Tab, { value: "three", children: "Three" }),
-              createComponent(library.Tabs.Indicator, { "data-probe": "" }),
+              createComponent(library.Tabs.Indicator, indicator),
             ];
           },
         }),
@@ -31,16 +32,28 @@ function tabs(props: Partial<Library.TabsProps>) {
   return createComponent(library.Tabs, given);
 }
 
-async function mount(props: Partial<Library.TabsProps>) {
+async function mount(
+  props: Partial<Library.TabsProps>,
+  indicatorProps: Partial<Library.TabsIndicatorProps> = {},
+) {
   const host = document.createElement("div");
   document.body.append(host);
-  const dispose = render(() => tabs(props), host);
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  const dispose = render(
+    () =>
+      tabs(
+        props,
+        Object.defineProperty(indicatorProps, "data-probe", { value: "", enumerable: true }),
+      ),
+    host,
+  );
   const tab = (name: string) =>
     [...host.querySelectorAll<HTMLElement>('[role="tab"]')].find(
       (element) => element.textContent === name,
     ) as HTMLElement;
   const indicator = host.querySelector<HTMLElement>("[data-probe]") as HTMLElement;
+  if (props.defaultValue !== null) {
+    await expect.poll(() => indicator.hasAttribute("data-visible")).toBe(true);
+  }
   return {
     host,
     tab,
@@ -51,10 +64,6 @@ async function mount(props: Partial<Library.TabsProps>) {
       host.remove();
     },
   };
-}
-
-async function settled() {
-  await new Promise((resolve) => setTimeout(resolve, 400));
 }
 
 test("the indicator is a presentational span of the list that is visible once it has measured the selected tab", async () => {
@@ -88,26 +97,35 @@ test("the indicator measures the selected tab from the list's corner, follows th
     };
     expect(measured("One")).toEqual([0, 0, 0, 0]);
     await userEvent.click(probe.tab("Three"));
-    await settled();
-    expect(measured("Three")).toEqual([0, 0, 0, 0]);
-    expect(probe.indicator.getAttribute("data-activation-direction")).toBe("right");
+    await expect.poll(() => measured("Three")).toEqual([0, 0, 0, 0]);
+    await expect
+      .poll(() => probe.indicator.getAttribute("data-activation-direction"))
+      .toBe("right");
     await userEvent.click(probe.tab("Two"));
-    expect(probe.indicator.getAttribute("data-activation-direction")).toBe("left");
+    await expect.poll(() => probe.indicator.getAttribute("data-activation-direction")).toBe("left");
   } finally {
     probe.close();
   }
 });
 
-test("in a vertical list the indicator reports down and up", async () => {
+test("in a vertical list the indicator measures down the list and reports down and up", async () => {
   const probe = await mount({ defaultValue: "one", orientation: "vertical" });
   try {
     probe.list.style.display = "flex";
     probe.list.style.flexDirection = "column";
     await userEvent.click(probe.tab("Two"));
+    const gap = () =>
+      Math.abs(
+        Math.round(
+          Number.parseFloat(probe.indicator.style.getPropertyValue("--active-tab-top")) -
+            (probe.tab("Two").getBoundingClientRect().top - probe.list.getBoundingClientRect().top),
+        ),
+      );
+    await expect.poll(gap).toBe(0);
     expect(probe.indicator.getAttribute("data-orientation")).toBe("vertical");
-    expect(probe.indicator.getAttribute("data-activation-direction")).toBe("down");
+    await expect.poll(() => probe.indicator.getAttribute("data-activation-direction")).toBe("down");
     await userEvent.click(probe.tab("One"));
-    expect(probe.indicator.getAttribute("data-activation-direction")).toBe("up");
+    await expect.poll(() => probe.indicator.getAttribute("data-activation-direction")).toBe("up");
   } finally {
     probe.close();
   }
@@ -122,11 +140,70 @@ test("a Tabs with no selected tab shows no indicator", async () => {
   }
 });
 
-test("the indicator takes the consumer's class, style and attributes like every part", async () => {
-  const probe = await mount({ defaultValue: "one" });
+test("a style the consumer takes away leaves the position the indicator measured", async () => {
+  const [style, setStyle] = createSignal<Library.TabsIndicatorProps["style"]>({ opacity: 0.5 });
+  const probe = await mount(
+    { defaultValue: "one" },
+    {
+      get style() {
+        return style();
+      },
+    },
+  );
   try {
-    expect(probe.indicator.hasAttribute("data-probe")).toBe(true);
+    const before = probe.indicator.style.getPropertyValue("--active-tab-width");
+    expect(before).not.toBe("");
+    expect(probe.indicator.style.opacity).toBe("0.5");
+    setStyle(undefined);
+    flush();
+    expect(probe.indicator.style.opacity).toBe("");
+    expect(probe.indicator.style.getPropertyValue("--active-tab-width")).toBe(before);
+    setStyle("opacity: 0.5");
+    flush();
+    expect(probe.indicator.style.getPropertyValue("--active-tab-width")).toBe(before);
+    setStyle("opacity: 0.25");
+    flush();
+    expect(probe.indicator.style.opacity).toBe("0.25");
+    expect(probe.indicator.style.getPropertyValue("--active-tab-width")).toBe(before);
   } finally {
     probe.close();
+  }
+});
+
+test("each tab hands its selected line to the indicator for as long as one is mounted", async () => {
+  const probe = await mount({ defaultValue: "one" });
+  try {
+    await expect
+      .poll(() =>
+        [...probe.host.querySelectorAll('[role="tab"]')].map((tab) =>
+          tab.hasAttribute("data-indicated"),
+        ),
+      )
+      .toEqual([true, true, true]);
+  } finally {
+    probe.close();
+  }
+  const without = document.createElement("div");
+  document.body.append(without);
+  const dispose = render(
+    () =>
+      createComponent(library.Tabs, {
+        defaultValue: "one",
+        get children() {
+          return createComponent(library.Tabs.List, {
+            "aria-label": "plain",
+            get children() {
+              return createComponent(library.Tabs.Tab, { value: "one", children: "One" });
+            },
+          });
+        },
+      }),
+    without,
+  );
+  try {
+    expect(without.querySelector('[role="tab"]')?.hasAttribute("data-indicated")).toBe(false);
+  } finally {
+    dispose();
+    without.remove();
   }
 });

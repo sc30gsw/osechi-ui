@@ -1,4 +1,5 @@
 import { createUncontrolled } from "@solix/primitives";
+import { createSignal } from "solid-js";
 import * as stylex from "@stylexjs/stylex";
 import { changeDetailsOf, createBehaviour, tabs } from "#/src/headless.ts";
 import {
@@ -59,6 +60,7 @@ export function Tabs(rawProps: TabsProps) {
     finalValue: null,
   });
   let requests = 0;
+  const [indicators, setIndicators] = createSignal(0);
   const loop = () => props.loop;
   const activateTabWithKeyboard = () => props.activateTabWithKeyboard;
   const behaviour = createBehaviour(tabs, () => ({
@@ -111,6 +113,11 @@ export function Tabs(rawProps: TabsProps) {
           steps,
           allowTabDeactivation: () => props.allowTabDeactivation,
           keepMounted: () => props.keepMounted,
+          indicated: () => indicators() > 0,
+          indicate: () => {
+            setIndicators((count) => count + 1);
+            return () => setIndicators((count) => count - 1);
+          },
         }}
       >
         {props.children}

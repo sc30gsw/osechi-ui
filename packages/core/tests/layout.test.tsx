@@ -775,6 +775,10 @@ test("GridCol: in a grid with container queries and breakpoints, keys its values
       ].map((name) => `--sx-${name}-c0-${slot}`),
     ),
   );
+  expect(
+    [...rules.matchAll(/\.(sx-[\w-]+)\{--[\w-]+:var\(--\1\)\}/g)].map(([, name]) => `--${name}`),
+    "each registered variable has its reader at its width",
+  ).toEqual(registered);
   expect(rules).toContain(
     ".sx-col-flex-basis-c0-2{--col-flex-basis:var(--sx-col-flex-basis-c0-2)}",
   );

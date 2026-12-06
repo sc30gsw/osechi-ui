@@ -6,6 +6,8 @@ import { LIBRARY_CLASS_PREFIX, STYLE_PROP_LAYER, VARIABLES_MODULE } from "#/buil
 import {
   breakpoints,
   canonicalStylePropNames,
+  cssWideKeywords,
+  keywordClass,
   responsiveKeys,
   stylePropNames,
   stylePropTable,
@@ -343,11 +345,15 @@ test(
 );
 
 test("every variable is named apart from every other variable and every style-prop class, so its class and custom property are its own", () => {
+  const valueClasses = canonicalStylePropNames.flatMap((name) => [
+    `${LIBRARY_CLASS_PREFIX}-${name}`,
+    ...breakpoints.map((breakpoint) => `${LIBRARY_CLASS_PREFIX}-${name}-${breakpoint}`),
+  ]);
   const stylePropClasses = [
-    ...canonicalStylePropNames.flatMap((name) => [
-      `${LIBRARY_CLASS_PREFIX}-${name}`,
-      ...breakpoints.map((breakpoint) => `${LIBRARY_CLASS_PREFIX}-${name}-${breakpoint}`),
-    ]),
+    ...valueClasses,
+    ...valueClasses.flatMap((each) =>
+      cssWideKeywords.map((keyword) => keywordClass(each, keyword)),
+    ),
     ...visibilityClasses,
   ];
   const variableClasses = variableNames.flatMap((name) =>

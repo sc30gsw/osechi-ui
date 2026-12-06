@@ -9,6 +9,7 @@ import {
   displayedByTheApp,
   generated as generatedList,
   held as heldList,
+  indicated as indicatedList,
   inAShadowRoot,
   panelOf,
   tabNames,
@@ -19,6 +20,8 @@ import {
 const { inbox, drafts, locked } = tabNames.controlled;
 const { kept, asked, styled, classed } = tabNames.held;
 const { near, middle, far } = tabNames.inAShadowRoot;
+const marked = "Marked";
+const unmarked = "Unmarked";
 const controlledSetup = controlledSetupOf(controlledList);
 const heldSetup = controlledSetupOf(heldList);
 
@@ -222,6 +225,14 @@ export function TabsSection() {
             {(value) => <Tabs.Panel value={value}>{`Panel of ${value}`}</Tabs.Panel>}
           </For>
         </Show>
+      </Tabs>
+
+      <Tabs defaultValue={valueOf(marked)}>
+        <Tabs.List aria-label={indicatedList}>
+          <Tabs.Tab value={valueOf(marked)}>{marked}</Tabs.Tab>
+          <Tabs.Tab value={valueOf(unmarked)}>{unmarked}</Tabs.Tab>
+          <Tabs.Indicator ref={refOf("TabsIndicator")} />
+        </Tabs.List>
       </Tabs>
 
       <Button onClick={(event) => renderInAShadowRootOf(event.currentTarget.nextElementSibling)}>

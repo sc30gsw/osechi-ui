@@ -100,6 +100,7 @@ export {
   type CallExpression,
   type ConditionalExpression,
   type ElementAccessExpression,
+  type ExportDeclaration,
   type Expression,
   type FunctionDeclaration,
   type FunctionExpression,

@@ -6,6 +6,7 @@ import {
   descendants,
   importsOf,
   isExported,
+  modifierFlags,
   moduleSpecifierOf,
   parseAll,
   parseText,
@@ -20,7 +21,7 @@ const childProcess = new Set(["node:child_process", "child_process"]);
 const packageManagerCommands = new Set(["pm", "why"]);
 const publicModule = "scripts/package-manager.ts";
 const internalModule = "scripts/package-manager.internal.ts";
-const internalModuleStem = internalModule.replace(/\.ts$/, "");
+const repositoryModule = "scripts/repository.ts";
 const mayImportTheInternalModule = [publicModule, "tests/package-manager.test.ts"];
 const publicArities: Readonly<Record<string, number>> = {
   askPackageManager: 2,
@@ -44,6 +45,8 @@ type Names = {
   constantsByContainer: Map<ts.Node, Map<string, ts.Expression | undefined>>;
   runners: Map<string, string>;
   namespaces: Set<string>;
+  installedVp: Set<string>;
+  repositoryNamespaces: Set<string>;
 };
 
 type Run = { program: ts.Expression | undefined; args: (ts.Expression | undefined)[] };
@@ -62,7 +65,20 @@ function recordBinding(
   table.set(name, value);
 }
 
-function namesIn(source: ts.SourceFile, nodes: readonly ts.Node[]): Names {
+function namespaceImportsOf(imported: ReturnType<typeof importsOf>): Set<string> {
+  return new Set(
+    imported.flatMap(({ node }) => {
+      const clause = node.importClause;
+      const found: string[] = [];
+      if (clause?.name !== undefined) found.push(clause.name.text);
+      const bindings = clause?.namedBindings;
+      if (bindings && ts.isNamespaceImport(bindings)) found.push(bindings.name.text);
+      return found;
+    }),
+  );
+}
+
+function namesIn(source: ts.SourceFile, nodes: readonly ts.Node[], file: string): Names {
   const constantsByContainer = new Map<ts.Node, Map<string, ts.Expression | undefined>>();
   for (const node of nodes) {
     if (
@@ -83,21 +99,24 @@ function namesIn(source: ts.SourceFile, nodes: readonly ts.Node[]): Names {
       recordBinding(constantsByContainer, node.parent, node.name.text, undefined);
     }
   }
-  const imported = importsOf(source).filter(({ specifier }) => childProcess.has(specifier));
-  const namespaces = new Set(
-    imported.flatMap(({ node }) => {
-      const clause = node.importClause;
-      const found: string[] = [];
-      if (clause?.name !== undefined) found.push(clause.name.text);
-      const bindings = clause?.namedBindings;
-      if (bindings && ts.isNamespaceImport(bindings)) found.push(bindings.name.text);
-      return found;
-    }),
-  );
+  const imports = importsOf(source);
+  const imported = imports.filter(({ specifier }) => childProcess.has(specifier));
   const named = imported.flatMap(({ names }) =>
     names.map(({ imported: original, local }) => [local, original] as const),
   );
-  return { constantsByContainer, runners: new Map(named), namespaces };
+  const fromRepository = imports.filter(({ specifier }) =>
+    resolvesTo(file, specifier, repositoryModule),
+  );
+  const installedVpAliases = fromRepository.flatMap(({ names }) =>
+    names.filter(({ imported: original }) => original === "installedVp").map(({ local }) => local),
+  );
+  return {
+    constantsByContainer,
+    runners: new Map(named),
+    namespaces: namespaceImportsOf(imported),
+    installedVp: new Set(["installedVp", ...installedVpAliases]),
+    repositoryNamespaces: namespaceImportsOf(fromRepository),
+  };
 }
 
 function lookupConstant(
@@ -202,10 +221,18 @@ function isVitePlusBin(names: Names, expression: ts.Expression | undefined): boo
   return text.includes("vite-plus") && text.includes("bin");
 }
 
+function isInstalledVp(names: Names, expression: ts.Expression): boolean {
+  const value = resolved(names, expression);
+  if (ts.isIdentifier(value)) return names.installedVp.has(value.text);
+  if (!ts.isPropertyAccessExpression(value) || value.name.text !== "installedVp") return false;
+  const receiver = resolved(names, value.expression);
+  return ts.isIdentifier(receiver) && names.repositoryNamespaces.has(receiver.text);
+}
+
 function problemOf(names: Names, run: Run): string | undefined {
   const [first, second] = run.args;
   const program = run.program === undefined ? undefined : resolved(names, run.program);
-  const local = program !== undefined && ts.isIdentifier(program) && program.text === "installedVp";
+  const local = program !== undefined && isInstalledVp(names, program);
   const onPath = textOf(names, program) === "vp";
   const copy = isExecPath(names, program) && isVitePlusBin(names, first);
   const command = textOf(names, copy ? second : first);
@@ -217,32 +244,20 @@ function problemOf(names: Names, run: Run): string | undefined {
   return undefined;
 }
 
-function shellTextOf(names: Names, value: ts.Expression): string | undefined {
+function shellPieceOf(names: Names, expression: ts.Expression, depth: number): string {
+  if (isInstalledVp(names, expression)) return "${installedVp}";
+  return (
+    shellTextOf(names, resolved(names, expression), depth + 1) ?? `\${${expression.getText()}}`
+  );
+}
+
+function shellTextOf(names: Names, value: ts.Expression, depth = 0): string | undefined {
   if (ts.isStringLiteralLikeNode(value)) return value.text;
-  if (value.kind !== ts.SyntaxKind.TemplateExpression) return undefined;
-  const parts: string[] = [];
-  value.forEachChild((child) => {
-    if (ts.isTemplateHead(child)) {
-      parts.push(child.text);
-      return;
-    }
-    child.forEachChild((piece) => {
-      if (ts.isTemplateMiddle(piece) || ts.isTemplateTail(piece)) {
-        parts.push(piece.text);
-        return;
-      }
-      if (!ts.isExpression(piece)) return;
-      const part = resolved(names, piece);
-      parts.push(
-        ts.isIdentifier(part) && part.text === "installedVp"
-          ? "${installedVp}"
-          : ts.isStringLiteralLikeNode(part)
-            ? part.text
-            : `\${${piece.getText()}}`,
-      );
-    });
-  });
-  return parts.join("");
+  if (!ts.isTemplateExpression(value) || depth > 8) return undefined;
+  return value.templateSpans.reduce(
+    (text, span) => `${text}${shellPieceOf(names, span.expression, depth)}${span.literal.text}`,
+    value.head.text,
+  );
 }
 
 function shellProblemOf(names: Names, command: ts.Expression | undefined): string | undefined {
@@ -252,8 +267,9 @@ function shellProblemOf(names: Names, command: ts.Expression | undefined): strin
   for (const part of text.split(shellSeparators)) {
     let segment = part.trim();
     while (envAssignment.test(segment)) segment = segment.replace(envAssignment, "");
-    const [, program, subcommand] = vpAtSegmentStart.exec(segment) ?? [];
+    const [, program, word] = vpAtSegmentStart.exec(segment) ?? [];
     if (program === undefined) continue;
+    const subcommand = word?.replaceAll(/["']/g, "");
     if (subcommand !== undefined && packageManagerCommands.has(subcommand)) {
       return `runs vp ${subcommand} itself; ${askInstead}`;
     }
@@ -282,22 +298,35 @@ function runsIn(names: Names, node: ts.Node): { what: string; problem: string } 
   return undefined;
 }
 
-function resolvesToInternalModule(file: string, specifier: string): boolean {
+function resolvesTo(file: string, specifier: string, module: string): boolean {
   const normalized = specifier.startsWith("#/")
     ? posix.normalize(specifier.slice(2))
     : specifier.startsWith(".")
       ? posix.normalize(posix.join(posix.dirname(file.replaceAll("\\", "/")), specifier))
       : specifier;
-  return normalized.replace(/\.(?:mts|mjs|ts|js)$/, "") === internalModuleStem;
+  const stem = (path: string) => path.replace(/\.(?:mts|mjs|ts|js)$/, "");
+  return stem(normalized) === stem(module);
+}
+
+function isDefaultExport(statement: ts.Statement): boolean {
+  return (modifierFlags(statement) & ts.ModifierFlags.Default) !== 0;
+}
+
+function isPublicFunction(statement: ts.Statement): statement is ts.FunctionDeclaration {
+  return (
+    ts.isFunctionDeclaration(statement) &&
+    isExported(statement) &&
+    !isDefaultExport(statement) &&
+    statement.name !== undefined &&
+    Object.hasOwn(publicArities, statement.name.text)
+  );
 }
 
 function arityProblemsIn(source: ts.SourceFile): string[] {
   return Object.entries(publicArities).flatMap(([name, expected]) => {
     const declarations = source.statements.filter(
       (statement): statement is ts.FunctionDeclaration =>
-        ts.isFunctionDeclaration(statement) &&
-        isExported(statement) &&
-        statement.name?.text === name,
+        isPublicFunction(statement) && statement.name?.text === name,
     );
     if (declarations.length === 0) {
       return [`must export function ${name} with ${expected} parameters.`];
@@ -311,43 +340,51 @@ function arityProblemsIn(source: ts.SourceFile): string[] {
   });
 }
 
-function reExportProblemsOf(clause: ts.Node | undefined): string[] {
+function reExportProblemsOf(statement: ts.ExportDeclaration, file: string): string[] {
+  const clause = statement.exportClause;
   if (clause === undefined || !ts.isNamedExports(clause)) {
     return ["must not wildcard-re-export from the public facade."];
   }
-  return clause.elements
-    .map((element) => (element.propertyName ?? element.name).text)
-    .filter((exported) => !allowedPublicReExports.has(exported))
-    .map((exported) => `must not re-export ${exported} from the public facade.`);
+  const specifier = statement.moduleSpecifier;
+  if (specifier === undefined) {
+    return [
+      `must not export a name that has no \`from\`; re-export with \`export { … } from\` ${internalModule}.`,
+    ];
+  }
+  if (!ts.isStringLiteralLikeNode(specifier) || !resolvesTo(file, specifier.text, internalModule)) {
+    return [`must re-export only from ${internalModule}.`];
+  }
+  return clause.elements.flatMap((element) => {
+    const original = (element.propertyName ?? element.name).text;
+    if (!allowedPublicReExports.has(original)) {
+      return [`must not re-export ${original} from the public facade.`];
+    }
+    return element.name.text === original
+      ? []
+      : [`must re-export ${original} under its own name, not ${element.name.text}.`];
+  });
 }
 
-function isPublicFunction(statement: ts.Statement): boolean {
-  return (
-    ts.isFunctionDeclaration(statement) &&
-    statement.name !== undefined &&
-    Object.hasOwn(publicArities, statement.name.text)
-  );
-}
-
-function facadeStatementProblemsOf(statement: ts.Statement): string[] {
-  if (ts.isExportAssignment(statement)) {
+function facadeStatementProblemsOf(statement: ts.Statement, file: string): string[] {
+  if (ts.isExportAssignment(statement) || isDefaultExport(statement)) {
     return ["must not export default or export = from the public facade."];
   }
-  if (ts.isExportDeclaration(statement)) return reExportProblemsOf(statement.exportClause);
+  if (ts.isExportDeclaration(statement)) return reExportProblemsOf(statement, file);
   return isExported(statement) && !isPublicFunction(statement)
     ? ["exports a declaration beyond the public facade."]
     : [];
 }
 
 function publicFacadeProblemsIn(source: ts.SourceFile, file: string): string[] {
-  return [...arityProblemsIn(source), ...source.statements.flatMap(facadeStatementProblemsOf)].map(
-    (problem) => `${file}: ${problem}`,
-  );
+  return [
+    ...arityProblemsIn(source),
+    ...source.statements.flatMap((statement) => facadeStatementProblemsOf(statement, file)),
+  ].map((problem) => `${file}: ${problem}`);
 }
 
 function packageManagerCallProblemsIn(source: ts.SourceFile, file: string): string[] {
   const nodes = descendants(source);
-  const names = namesIn(source, nodes);
+  const names = namesIn(source, nodes, file);
   const lineOf = (node: ts.Node) => source.getLineAndCharacterOfPosition(node.getStart()).line + 1;
   const imports = mayImportTheInternalModule.includes(file)
     ? []
@@ -355,7 +392,7 @@ function packageManagerCallProblemsIn(source: ts.SourceFile, file: string): stri
         const specifier = moduleSpecifierOf(node);
         return specifier !== undefined &&
           ts.isStringLiteralLikeNode(specifier) &&
-          resolvesToInternalModule(file, specifier.text)
+          resolvesTo(file, specifier.text, internalModule)
           ? [
               `${file}:${lineOf(node)}: imports ${internalModule}; only ${mayImportTheInternalModule.join(" and ")} do, so every question to the package manager goes through askPackageManager.`,
             ]
@@ -544,6 +581,32 @@ const refused: [what: string, code: string, problem: string][] = [
     "const local = installedVp;\nexecSync(`${local} why`);",
     "execSync runs vp why itself",
   ],
+  [
+    "installedVp imported under another name",
+    'import { installedVp as vp } from "#/scripts/repository.ts";\nexecFileSync(vp, ["why"]);',
+    "execFileSync runs vp why itself",
+  ],
+  [
+    "installedVp read from a namespace import",
+    'import * as repository from "#/scripts/repository.ts";\nspawnSync(repository.installedVp, ["pm", "pack"]);',
+    "spawnSync runs vp pm itself",
+  ],
+  [
+    "a shell template interpolating installedVp imported under another name",
+    'import { installedVp as vp } from "#/scripts/repository.ts";\nexecSync(`${vp} why`);',
+    "execSync runs vp why itself",
+  ],
+  [
+    "a shell template interpolating a const template",
+    "const tail = `why ${name}`;\nexecSync(`${installedVp} ${tail}`);",
+    "execSync runs vp why itself",
+  ],
+  ["a quoted shell subcommand", "execSync('vp \"why\" solid-js');", "execSync runs vp why itself"],
+  [
+    "a quoted shell subcommand through installedVp",
+    "exec(`${installedVp} 'pm' pack`);",
+    "exec runs vp pm itself",
+  ],
 ];
 
 const allowed: [what: string, code: string][] = [
@@ -553,6 +616,18 @@ const allowed: [what: string, code: string][] = [
   ["a command array for another command", 'startServer({ command: [installedVp, "preview"] });'],
   ["a pattern's exec", 'const pattern = /vp/;\npattern.exec("vp why");'],
   ["a run of a function that is not a child process runner", 'run("vp", ["why"]);'],
+  [
+    "installedVp imported under another name from another module",
+    'import { installedVp as vp } from "#/scripts/other.ts";\nexecFileSync(vp, ["why"]);',
+  ],
+  [
+    "installedVp read from a namespace import of another module",
+    'import * as other from "#/scripts/other.ts";\nexecFileSync(other.installedVp, ["why"]);',
+  ],
+  [
+    "a parameter that shadows a constant that holds vp",
+    'const tool = "vp";\nfunction f(tool: string) { execFileSync(tool, ["why"]); }',
+  ],
   [
     "an inner const shadowing an outer vp constant",
     'const cmd = "vp";\nfunction f() { const cmd = "echo"; spawn(cmd, ["why"]); }',
@@ -581,6 +656,7 @@ test(
   () => {
     const validFacadeLines = [
       'import { askWith } from "#/scripts/package-manager.internal.ts";',
+      'export { pinnedPnpmOf } from "#/scripts/package-manager.internal.ts";',
       "export function installedVitePlusVersion() { return undefined; }",
       "export function askPackageManager(args: readonly string[], options: object) { return askWith(args, options); }",
     ];
@@ -628,6 +704,26 @@ test(
         `${validFacadeLines.join("\n")}\nexport default askWith;`,
         "must not export default or export = from the public facade.",
       ],
+      [
+        `${validFacadeLines.join("\n")}\nexport default function askPackageManager(a: unknown, b: unknown) {}`,
+        "must not export default or export = from the public facade.",
+      ],
+      [
+        `${validFacadeLines.join("\n")}\nexport { pinnedPnpmOf } from "#/scripts/pinned.ts";`,
+        `must re-export only from ${internalModule}.`,
+      ],
+      [
+        `${validFacadeLines.join("\n")}\nexport { pinnedPnpmOf as pinned } from "#/scripts/package-manager.internal.ts";`,
+        "must re-export pinnedPnpmOf under its own name, not pinned.",
+      ],
+      [
+        `${validFacadeLines.join("\n")}\nimport { pinnedPnpmOf } from "#/scripts/pinned.ts";\nexport { pinnedPnpmOf };`,
+        `re-export with \`export { … } from\` ${internalModule}.`,
+      ],
+      [
+        `${validFacadeLines.join("\n")}\nimport { pinnedPnpmOf } from "#/scripts/package-manager.internal.ts";\nexport { pinnedPnpmOf };`,
+        `re-export with \`export { … } from\` ${internalModule}.`,
+      ],
     ] as const) {
       const problems = packageManagerCallProblemsIn(parseText(`${code}\n`, ".ts"), publicModule);
       expect(problems).toHaveLength(1);
@@ -649,5 +745,17 @@ test(
         ),
       ]),
     );
+
+    const defaultVersionProblems = packageManagerCallProblemsIn(
+      parseText(
+        "export default function installedVitePlusVersion() { return undefined; }\nexport function askPackageManager(a: unknown, b: unknown) {}\n",
+        ".ts",
+      ),
+      publicModule,
+    );
+    expect(defaultVersionProblems).toEqual([
+      `${publicModule}: must export function installedVitePlusVersion with 0 parameters.`,
+      `${publicModule}: must not export default or export = from the public facade.`,
+    ]);
   },
 );

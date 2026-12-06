@@ -1,11 +1,20 @@
-import { join, matchesGlob } from "node:path";
+import { basename, join, matchesGlob } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { testFiles } from "#/scripts/fixes-carry-tests.ts";
-import { descendants, importsOf, parseAll, parseText, ts } from "#/scripts/syntax.ts";
+import {
+  descendants,
+  importsOf,
+  parseAll,
+  parseText,
+  ts,
+  unwrapped,
+} from "#/scripts/syntax.ts";
 import { repositoryRoot, trackedFiles } from "#/tests/support/workspace.ts";
 
 const runners = new Set(["execFileSync", "execFile", "spawn", "spawnSync", "exec", "execSync"]);
 const childProcess = new Set(["node:child_process", "child_process"]);
+const shellSeparators = /&&|\|\||[;&|\n]/;
+const leadingAssignments = /^(?:[A-Za-z_]\w*=\S*\s+)*/;
 const scriptFile = /\.[cm]?[jt]sx?$/;
 const useTheHelpers =
   "run git through runInScratchRepository or gitInScratchRepository of tests/support/git.ts in a scratch repository, or through scripts/git.ts in the repository itself";
@@ -33,21 +42,43 @@ function childProcessNamesIn(source: ts.SourceFile): ChildProcessNames {
   };
 }
 
-function isRunner(names: ChildProcessNames, callee: ts.Expression): boolean {
+function calleeOf(expression: ts.Expression): ts.Expression {
+  const bare = unwrapped(expression);
+  return ts.isBinaryExpression(bare) && bare.operatorToken.kind === ts.SyntaxKind.CommaToken
+    ? calleeOf(bare.right)
+    : bare;
+}
+
+function memberOf(callee: ts.Expression): { receiver: ts.Expression; name: string } | undefined {
+  if (ts.isPropertyAccessExpression(callee)) {
+    return { receiver: callee.expression, name: callee.name.text };
+  }
+  if (ts.isElementAccessExpression(callee) && ts.isStringLiteralLikeNode(callee.argumentExpression)) {
+    return { receiver: callee.expression, name: callee.argumentExpression.text };
+  }
+  return undefined;
+}
+
+function isRunner(names: ChildProcessNames, expression: ts.Expression): boolean {
+  const callee = calleeOf(expression);
   if (ts.isIdentifier(callee)) return names.runners.has(callee.text);
-  return (
-    ts.isPropertyAccessExpression(callee) &&
-    ts.isIdentifier(callee.expression) &&
-    names.namespaces.has(callee.expression.text) &&
-    runners.has(callee.name.text)
-  );
+  const member = memberOf(callee);
+  if (member === undefined || !runners.has(member.name)) return false;
+  const receiver = calleeOf(member.receiver);
+  return ts.isIdentifier(receiver) && names.namespaces.has(receiver.text);
+}
+
+function namesGit(command: string): boolean {
+  return command.split(shellSeparators).some((segment) => {
+    const [program = ""] = segment.trim().replace(leadingAssignments, "").split(/\s/);
+    return basename(program) === "git";
+  });
 }
 
 function startsGit(names: ChildProcessNames, call: ts.CallExpression): boolean {
   const [program] = call.arguments;
   if (!isRunner(names, call.expression) || program === undefined) return false;
-  if (!ts.isStringLiteralLikeNode(program)) return false;
-  return program.text === "git" || program.text.startsWith("git ");
+  return ts.isStringLiteralLikeNode(program) && namesGit(program.text);
 }
 
 function gitRunsIn(source: ts.SourceFile, file: string): string[] {
@@ -91,6 +122,12 @@ test.for([
   ["a namespace import", 'childProcess.spawnSync("git", ["grep", "x"]);'],
   ["a shell command", 'execSync("git ls-files");'],
   ["a shell command through exec", 'exec("git status --porcelain");'],
+  ["an element access", 'childProcess["spawnSync"]("git", ["status"]);'],
+  ["a comma expression", '(0, spawnSync)("git", ["status"]);'],
+  ["an absolute path", 'spawnSync("/usr/bin/git", ["status"]);'],
+  ["a shell command after an assignment", 'execSync("GIT_DIR=x git status");'],
+  ["a shell command after another", 'execSync("cd x && git status");'],
+  ["a shell command split by a tab", 'execSync("git\\tstatus");'],
   [
     "a renamed import",
     'import { spawnSync as run } from "node:child_process";\nrun("git", ["status"]);',
@@ -100,7 +137,7 @@ test.for([
 });
 
 test("the rule passes a run of another program and a git run through the helpers", () => {
-  const code = `${imports}import { gitRun } from "#/scripts/git.ts";\nspawnSync(process.execPath, ["-e", "1"]);\nspawnSync("gitleaks", []);\ngitRun(["status"]);\n`;
+  const code = `${imports}import { gitRun } from "#/scripts/git.ts";\nspawnSync(process.execPath, ["-e", "1"]);\nspawnSync("gitleaks", []);\nexecSync("echo git && ls");\ngitRun(["status"]);\n`;
 
   expect(gitRunsIn(parseText(code, ".ts"), "fixture.ts")).toEqual([]);
 });

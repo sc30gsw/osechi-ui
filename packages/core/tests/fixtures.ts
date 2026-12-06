@@ -185,6 +185,14 @@ export const fixtures: {
     elementProps: { children: true },
     props: { children: "Content" },
   },
+  TabsIndicator: {
+    tag: "span",
+    booleanAttribute: "hidden",
+    takesDisplay: true,
+    polymorphic: false,
+    elementProps: { children: true },
+    props: { children: "Content" },
+  },
   TabsList: {
     tag: "div",
     booleanAttribute: "hidden",

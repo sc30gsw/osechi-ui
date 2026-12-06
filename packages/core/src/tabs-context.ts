@@ -11,6 +11,8 @@ type TabsContextValue = {
   steps: SteppedList<string>;
   allowTabDeactivation: () => boolean;
   keepMounted: () => boolean;
+  indicated: () => boolean;
+  indicate: () => () => void;
 };
 
 export const TabsContext = createContext<TabsContextValue | null>(null);

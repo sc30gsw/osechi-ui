@@ -76,7 +76,8 @@ export function SimpleGrid(rawProps: SimpleGridProps) {
       "sg-spacing-x": "spacing",
       "sg-spacing-y": "verticalSpacing",
     },
-    queries: container,
+    queries: container.queries,
+    report: container.report,
     keep: ["autoFlow", "cols", "type"],
   });
   const grid = <div data-auto-cols={fitsColumns() ? props.autoFlow : undefined} {...root} />;

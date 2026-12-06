@@ -441,6 +441,7 @@ const rows: readonly MigrationRow[] = [
 
 const outsideTheMigration = [
   "apps/configurator/tests/imports.test.ts",
+  "apps/configurator/tests/normalised.test.ts",
   "apps/configurator/tests/print-element.test.ts",
   "apps/configurator/tests/scenes.test.ts",
   "apps/playground/tests/dev-server.test.ts",

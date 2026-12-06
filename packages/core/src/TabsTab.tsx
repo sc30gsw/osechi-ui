@@ -19,6 +19,7 @@ const styles = stylex.create({
       "[data-selected]": {
         default: "solid",
         '[data-orientation="vertical"]': "none",
+        "[data-indicated]": "none",
       },
     },
     borderBlockEndWidth: "0.125rem",
@@ -28,7 +29,10 @@ const styles = stylex.create({
       default: "none",
       "[data-selected]": {
         default: "none",
-        '[data-orientation="vertical"]': "solid",
+        '[data-orientation="vertical"]': {
+          default: "solid",
+          "[data-indicated]": "none",
+        },
       },
     },
     borderInlineEndWidth: "0.125rem",
@@ -62,6 +66,7 @@ const styles = stylex.create({
       "[data-selected]": {
         default: "0.375rem",
         '[data-orientation="vertical"]': "0.5rem",
+        "[data-indicated]": "0.5rem",
       },
     },
     paddingBlockStart: "0.5rem",
@@ -69,7 +74,10 @@ const styles = stylex.create({
       default: tokens["--solix-spacing-md"],
       "[data-selected]": {
         default: tokens["--solix-spacing-md"],
-        '[data-orientation="vertical"]': `calc(${tokens["--solix-spacing-md"]} - 0.125rem)`,
+        '[data-orientation="vertical"]': {
+          default: `calc(${tokens["--solix-spacing-md"]} - 0.125rem)`,
+          "[data-indicated]": tokens["--solix-spacing-md"],
+        },
       },
     },
     paddingInlineStart: tokens["--solix-spacing-md"],
@@ -115,6 +123,9 @@ export function TabsTab(props: TabsTabProps) {
         own: {
           get id() {
             return partId(tabs.baseId(), "tab", props.value);
+          },
+          get "data-indicated"() {
+            return tabs.indicated() ? "" : undefined;
           },
           get "data-active"() {
             return tabs.selected() === props.value ? "" : undefined;

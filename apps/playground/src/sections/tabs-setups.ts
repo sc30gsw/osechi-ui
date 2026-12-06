@@ -29,6 +29,7 @@ const rightToLeft = "Right to left";
 export const controlled = "Controlled";
 export const held = "Held";
 export const generated = "Generated";
+export const indicated = "Indicated";
 export const inAShadowRoot = "In a shadow root";
 
 export const tabNames = {

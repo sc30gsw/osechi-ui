@@ -1,19 +1,21 @@
 import { spawnSync } from "node:child_process";
 
-type GitCommit = {
+export type Commit = {
   sha: string;
   subject: string;
-  parents: string[];
+  parents: readonly string[];
   committerEmail: string;
-  sessions: string[];
-  files: string[];
+  sessions: readonly string[];
+  files: readonly string[];
 };
-export type ChangedLines = { removed: readonly string[]; added: readonly string[] };
 
 export const sessionTrailerKey = "Claude-Session";
 const nulByte = "\0";
 const signaturesHidden = ["-c", "log.showSignature=false"];
 const outputBuffer = 64 * 1024 * 1024;
+const untranslated = { LC_ALL: "C" };
+const recordStart = "/";
+const headerFields = 5;
 
 export function gitRun(
   args: readonly string[],
@@ -27,6 +29,7 @@ export function gitRun(
     encoding: "utf8",
     input,
     maxBuffer: outputBuffer,
+    env: { ...process.env, ...untranslated },
   });
   if (run.error !== undefined) {
     const what =
@@ -52,57 +55,72 @@ export function pathsIn(output: string): string[] {
   return output.split(nulByte).filter((path) => path.length > 0);
 }
 
-export function changedLinesOf(sha: string, file: string): ChangedLines {
-  const patch = git([
-    "diff-tree",
-    "-p",
-    "-U0",
-    "--no-renames",
-    "--no-commit-id",
-    "-r",
-    "--root",
-    sha,
-    "--",
-    file,
-  ]).split("\n");
-  const firstHunk = patch.findIndex((line) => line.startsWith("@@"));
-  if (firstHunk === -1) return { removed: [], added: [] };
-  const content = patch.slice(firstHunk).filter((line) => !line.startsWith("@@"));
+export function isMerge({ parents }: Pick<Commit, "parents">): boolean {
+  return parents.length > 1;
+}
+
+type Logged = Omit<Commit, "files"> & { files: string[] };
+
+function loggedOf([
+  sha = "",
+  parents = "",
+  committerEmail = "",
+  subject = "",
+  sessions = "",
+]: readonly string[]): Logged {
   return {
-    removed: content.filter((line) => line.startsWith("-")).map((line) => line.slice(1)),
-    added: content.filter((line) => line.startsWith("+")).map((line) => line.slice(1)),
+    sha,
+    subject,
+    parents: parents.split(" ").filter((parent) => parent.length > 0),
+    committerEmail,
+    sessions: sessions.split("\n").filter((session) => session.length > 0),
+    files: [],
   };
 }
 
-function viewOf(parents: readonly string[]): string[] {
-  if (parents.length > 2) return ["diff-tree", "--cc", "-r", "--no-commit-id"];
-  if (parents.length === 2) return ["show", "--remerge-diff", "--format="];
-  return ["diff-tree", "-r", "--root", "--no-commit-id"];
+function loggedIn(output: string): Logged[] {
+  const logged: Logged[] = [];
+  const tokens = output.split(nulByte);
+  let opens = false;
+  for (let index = 0; index < tokens.length; index += 1) {
+    const raw = tokens[index] ?? "";
+    const token: string = opens && raw.startsWith("\n") ? raw.slice(1) : raw;
+    opens = token === recordStart;
+    if (opens) {
+      logged.push(loggedOf(tokens.slice(index + 1, index + 1 + headerFields)));
+      index += headerFields;
+    } else if (token !== "") {
+      logged.at(-1)?.files.push(token);
+    }
+  }
+  return logged;
 }
 
-function filesOf(sha: string, parents: readonly string[]): string[] {
-  return pathsIn(git([...viewOf(parents), "--name-only", "--no-renames", "-z", sha]));
+function logOf(range: string, ...view: readonly string[]): Logged[] {
+  return loggedIn(
+    git([
+      "log",
+      "-z",
+      "--root",
+      "--no-relative",
+      ...view,
+      "--name-only",
+      "--no-renames",
+      `--format=${recordStart}%x00%H%x00%P%x00%ce%x00%s%x00%(trailers:key=${sessionTrailerKey},valueonly,unfold)`,
+      range,
+    ]),
+  );
 }
 
-export function commitsBetween(base: string, head: string): GitCommit[] {
-  return git(["rev-list", `${base}..${head}`])
-    .split("\n")
-    .filter((sha) => sha.length > 0)
-    .map((sha) => {
-      const [subject = "", parentList = "", committerEmail = "", ...sessions] = git([
-        "log",
-        "-1",
-        `--format=%s%n%P%n%ce%n%(trailers:key=${sessionTrailerKey},valueonly,unfold)`,
-        sha,
-      ]).split("\n");
-      const parents = parentList.split(" ").filter((parent) => parent.length > 0);
-      return {
-        sha,
-        subject,
-        parents,
-        committerEmail,
-        sessions: sessions.filter((session) => session.length > 0),
-        files: filesOf(sha, parents),
-      };
-    });
+export function commitsBetween(base: string, head: string): Commit[] {
+  const range = `${base}..${head}`;
+  const logged = logOf(range, "--cc");
+  const remerged = logged.some(({ parents }) => parents.length === 2)
+    ? logOf(range, "--remerge-diff", "--merges", "--max-parents=2")
+    : [];
+  const remergedFiles = new Map(remerged.map(({ sha, files }) => [sha, files]));
+  return logged.map((commit) => ({
+    ...commit,
+    files: remergedFiles.get(commit.sha) ?? commit.files,
+  }));
 }

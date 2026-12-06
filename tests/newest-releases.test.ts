@@ -12,15 +12,18 @@ import {
   holdsWithoutReason,
   type NodeRelease,
   nodePinName,
+  outcomeOf,
   packageManagerPinName,
   type Pin,
   pinsOf,
   prereleasePinsOnlyNamedBy,
+  pullRequestOf,
   type RegistryDocument,
   verdictOf,
   warningLines,
 } from "#/scripts/newest-releases.ts";
-import { pnpmSettings, workspaceFile } from "#/scripts/pnpm-settings.ts";
+import { pnpmSettings } from "#/scripts/pnpm-settings.ts";
+import { workspaceFile } from "#/scripts/workspace-file.ts";
 import {
   heldBackEntries,
   releasePolicy,
@@ -28,15 +31,16 @@ import {
   untilStableMembers,
 } from "#/scripts/release-sources.ts";
 import { manifestAt, manifestPaths, repositoryRoot, rootManifest } from "#/scripts/repository.ts";
-import { importsOf, parse } from "#/scripts/syntax.ts";
+import { descendants, moduleSpecifierOf, parse, parseText, ts } from "#/scripts/syntax.ts";
 import { type Listing, now, policy, registryDocument } from "#/tests/support/registry-fixtures.ts";
 import {
   cronProblems,
   expectEveryJobToRunWeeklyAndFailTheRun,
   weeklyWorkflow,
 } from "#/tests/support/weekly-workflow.ts";
-import { newestReleasesCheck } from "#/tests/support/release-checks.ts";
-import { gateJobProblems, workflowAt } from "#/tests/support/workflows.ts";
+import { newestReleasesCheck, newestReleasesScript } from "#/tests/support/release-checks.ts";
+import { workflowFiles } from "#/tests/support/workspace.ts";
+import { gateJobProblems, jobsRunning, workflowAt } from "#/tests/support/workflows.ts";
 
 const manifest = { packageManager: "pnpm@12.18.0", engines: { node: "^26.13.1" } };
 
@@ -472,51 +476,93 @@ test("each problem has a kind: a pin behind, a pin ahead, a pin whose newest rel
 
 const behind = { kind: "behind", message: "playwright: 1.63.0 is behind 1.65.1." } as const;
 const holdFailed = { kind: "hold", message: "playwright: its hold no longer applies." } as const;
-const onAPullRequest = { GITHUB_EVENT_NAME: "pull_request", GITHUB_BASE_REF: "release-2" };
-
-test("on a pull request, a failing check with a pin behind says that the pin is behind on the base branch the run names too, and that its fix is a build(deps) pull request of its own to it", () => {
-  expect(failureLines([behind], onAPullRequest)).toEqual([
+test("on a pull request, a failing check with a pin behind says that the pin is behind on its base branch too, and that its fix is a build(deps) pull request of its own to it", () => {
+  expect(failureLines([behind], "release-2")).toEqual([
     behind.message,
     "On a pull request the check reads the registry as it is now, so a pin it names as behind is behind on release-2 too, unless this pull request moved it.",
     "Move it in a build(deps) pull request of its own to release-2, or hold it back there with a reason, then merge release-2 into this branch.",
   ]);
-  expect(failureLines([behind], { GITHUB_EVENT_NAME: "pull_request" }).join("\n")).toContain(
-    "behind on main too",
-  );
 });
 
-test("a failing check adds no pull-request advice when no pin is behind, or when the run is not a pull request", () => {
-  expect(failureLines([holdFailed], onAPullRequest)).toEqual([holdFailed.message]);
-  expect(failureLines([behind], { ...onAPullRequest, GITHUB_EVENT_NAME: "push" })).toEqual([
-    behind.message,
-  ]);
-  expect(failureLines([behind], {})).toEqual([behind.message]);
+test("a failing check adds no pull-request advice when no pin is behind, or when the run is not on a pull request", () => {
+  expect(failureLines([holdFailed], "release-2")).toEqual([holdFailed.message]);
+  expect(failureLines([behind], undefined)).toEqual([behind.message]);
 });
 
-function scriptsTheCheckImports(): string[] {
+function scriptsImportedFrom(entry: string, sourceOf: (file: string) => ts.SourceFile): string[] {
   const seen = new Set<string>();
-  const pending = ["scripts/check-newest-releases.ts"];
+  const pending = [entry];
   for (let file = pending.pop(); file !== undefined; file = pending.pop()) {
     if (seen.has(file)) continue;
     seen.add(file);
-    for (const { specifier } of importsOf(parse(join(repositoryRoot, file)))) {
-      if (specifier.startsWith("#/scripts/")) pending.push(specifier.slice(2));
+    for (const node of descendants(sourceOf(file))) {
+      const specifier = moduleSpecifierOf(node);
+      if (
+        specifier &&
+        ts.isStringLiteralLikeNode(specifier) &&
+        specifier.text.startsWith("#/scripts/")
+      )
+        pending.push(specifier.text.slice(2));
     }
   }
   return [...seen].sort();
 }
 
-test("a pull request may change the pins when it changes a manifest, the workspace file, the lockfile, the holds, a newest-releases workflow or any script the check imports, and when its files cannot be listed", () => {
-  const theCheck = scriptsTheCheckImports();
-  expect(theCheck).toContain("scripts/pnpm-settings.ts");
+test("the walk over the scripts the check imports follows imports, re-exports and dynamic imports, and the imports of what it reaches", () => {
+  const sources: Record<string, string> = {
+    "scripts/entry.ts": [
+      'import { a } from "#/scripts/imported.ts";',
+      'export { b } from "#/scripts/re-exported.ts";',
+      'const c = await import("#/scripts/loaded.ts");',
+    ].join("\n"),
+    "scripts/imported.ts": 'import { d } from "#/scripts/imported-by-imported.ts";',
+  };
+
+  expect(
+    scriptsImportedFrom("scripts/entry.ts", (file) => parseText(sources[file] ?? "", ".ts")),
+  ).toEqual([
+    "scripts/entry.ts",
+    "scripts/imported-by-imported.ts",
+    "scripts/imported.ts",
+    "scripts/loaded.ts",
+    "scripts/re-exported.ts",
+  ]);
+});
+
+test("a job runs the check when the run of one of its steps names scripts/check-newest-releases.ts, as a command of its own, a line of a block or by another path", () => {
+  const runs = [
+    newestReleasesCheck,
+    `vp install\n${newestReleasesCheck}\n`,
+    `./${newestReleasesScript}`,
+    "vp run verify",
+  ];
+  const workflow = {
+    jobs: Object.fromEntries(runs.map((run, index) => [`job-${index}`, { steps: [{ run }] }])),
+  };
+
+  expect(jobsRunning(workflow, newestReleasesScript)).toEqual(["job-0", "job-1", "job-2"]);
+});
+
+function workflowsRunningTheCheck(): string[] {
+  return workflowFiles.filter(
+    (file) => jobsRunning(workflowAt(file), newestReleasesScript).length > 0,
+  );
+}
+
+test("a pull request may change the pins when it changes a manifest, the workspace file, the lockfile, the holds, a workflow that runs the check or any script the check imports, and when its files cannot be listed", () => {
+  const theCheck = scriptsImportedFrom("scripts/check-newest-releases.ts", (file) =>
+    parse(join(repositoryRoot, file)),
+  );
+  const workflows = workflowsRunningTheCheck();
+  expect(theCheck).toContain("scripts/workspace-file.ts");
+  expect(workflows).toContain(".github/workflows/newest-releases-on-pr.yml");
   for (const file of [
     "package.json",
     "apps/storybook/package.json",
     workspaceFile,
     "pnpm-lock.yaml",
     heldBackFile,
-    ".github/workflows/newest-releases.yml",
-    ".github/workflows/newest-releases-on-pr.yml",
+    ...workflows,
     ...theCheck,
   ]) {
     expect(mayChangePins(["README.md", file]), file).toBe(true);
@@ -550,6 +596,76 @@ test("a pin behind that only warns is a workflow warning that says its fix is a 
     `::warning::${behind.message}`,
     "::warning::This pull request changes no pin, so a pin behind does not fail it. The fix is a build(deps) pull request of its own to release-2.",
   ]);
+});
+
+test("the check prints its table and, on a pull request that changes no pin, a pin behind as a warning; it fails with the advice for the base branch when the pull request changes a pin or its files cannot be listed, and with the problem alone off a pull request", () => {
+  const playwrightAt = (pinned: string) =>
+    report({
+      pins: pinsOf(manifest, { playwright: pinned }).filter(({ name }) => name === "playwright"),
+    });
+  const playwrightBehind = playwrightAt("1.63.0");
+  const table = [
+    "| Pin | Pinned | Newest | Channel | Status |",
+    "| --- | --- | --- | --- | --- |",
+    "| playwright | 1.63.0 | 1.65.1 | its newest stable release | behind |",
+  ].join("\n");
+  const problem =
+    "playwright: 1.63.0 is behind 1.65.1, the newest release it may move to (its newest stable release). Move to it, or hold it back in scripts/held-back-releases.json with a reason and a liftWhen.";
+  const failsOnRelease2 = {
+    stdout: [table],
+    stderr: [
+      problem,
+      "On a pull request the check reads the registry as it is now, so a pin it names as behind is behind on release-2 too, unless this pull request moved it.",
+      "Move it in a build(deps) pull request of its own to release-2, or hold it back there with a reason, then merge release-2 into this branch.",
+    ],
+    exitCode: 1,
+  };
+
+  expect(outcomeOf(playwrightBehind, undefined)).toEqual({
+    stdout: [table],
+    stderr: [problem],
+    exitCode: 1,
+  });
+  expect(outcomeOf(playwrightBehind, { base: "release-2", files: ["README.md"] })).toEqual({
+    stdout: [
+      table,
+      `::warning::${problem}`,
+      "::warning::This pull request changes no pin, so a pin behind does not fail it. The fix is a build(deps) pull request of its own to release-2.",
+    ],
+    stderr: [],
+    exitCode: 0,
+  });
+  expect(outcomeOf(playwrightBehind, { base: "release-2", files: ["pnpm-lock.yaml"] })).toEqual(
+    failsOnRelease2,
+  );
+  expect(outcomeOf(playwrightBehind, { base: "release-2", files: undefined })).toEqual(
+    failsOnRelease2,
+  );
+  const upToDate = playwrightAt("1.65.1");
+  for (const pullRequest of [undefined, { base: "release-2", files: ["pnpm-lock.yaml"] }]) {
+    expect(outcomeOf(upToDate, pullRequest)).toMatchObject({ stderr: [], exitCode: 0 });
+  }
+});
+
+test("the check is on a pull request only on a pull_request event with a base in GITHUB_BASE_REF, and lists the files against that base", () => {
+  const onAPullRequest = {
+    GITHUB_EVENT_NAME: "pull_request",
+    GITHUB_BASE_REF: "release-2",
+    GITHUB_HEAD_REF: "claude/a-change",
+  };
+  const filesAgainst = (base: string) => [`changed against ${base}`];
+  const listsNothing = (base: string) => {
+    throw new Error(`listed the files against ${base}`);
+  };
+
+  expect(pullRequestOf(onAPullRequest, filesAgainst)).toEqual({
+    base: "release-2",
+    files: ["changed against release-2"],
+  });
+  expect(pullRequestOf({ ...onAPullRequest, GITHUB_EVENT_NAME: "push" }, listsNothing)).toBe(
+    undefined,
+  );
+  expect(pullRequestOf({ ...onAPullRequest, GITHUB_BASE_REF: "" }, listsNothing)).toBe(undefined);
 });
 
 test(`${heldBackFile} is read against its type, so an entry of the wrong shape fails by its place and its name`, () => {

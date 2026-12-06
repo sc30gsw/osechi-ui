@@ -71,182 +71,110 @@ test.each(["media", "container"] as const)(
 const flexBasisRule = ".sx-col-flex-basis-c0-2{";
 const offsetRule = ".sx-col-offset-c0-2{";
 
-test(
-  "in a streaming render, each column of a container Grid writes its own rules, in the shell and in the chunk that brings a waiting column",
+type Children = () => ReturnType<typeof createComponent>[];
+
+function SecondAsyncColumn() {
+  const span = createMemo(async () => {
+    await new Promise((resolve) => setTimeout(resolve, columnDelay + 40));
+    return 4;
+  });
+  return createComponent(library.GridCol, {
+    get span() {
+      return { base: 12, md: span() };
+    },
+    children: "Third",
+  });
+}
+
+function WrappedColumn() {
+  return createComponent(library.GridCol, { span: { base: 12, md: 6 }, children: "Wrapped" });
+}
+
+const waiting = (
+  children: () => ReturnType<typeof createComponent> | ReturnType<typeof createComponent>[],
+  boundary = fallback,
+) =>
+  createComponent(Loading, {
+    fallback: boundary,
+    get children() {
+      return children();
+    },
+  });
+
+const columnArrangements: [what: string, children: Children, arrived: string[]][] = [
+  [
+    "a column before a boundary that holds a waiting column",
+    () => [
+      createComponent(library.GridCol, { span: { base: 12, md: 6 }, children: "First" }),
+      waiting(() => createComponent(AsyncColumn, {})),
+    ],
+    ["Half"],
+  ],
+  [
+    "a column that is the fallback of a waiting column, and one after it",
+    () => [
+      createComponent(Loading, {
+        get fallback() {
+          return createComponent(library.GridCol, {
+            span: { base: 12, md: 6 },
+            children: fallback,
+          });
+        },
+        get children() {
+          return createComponent(AsyncColumn, {});
+        },
+      }),
+      createComponent(library.GridCol, { span: { base: 12, md: 6 }, children: "Shell" }),
+    ],
+    ["Half"],
+  ],
+  [
+    "a wrapped column after a boundary that holds a waiting column",
+    () => [waiting(() => createComponent(AsyncColumn, {})), createComponent(WrappedColumn, {})],
+    ["Half"],
+  ],
+  [
+    "two sibling boundaries that each hold a waiting column",
+    () => [
+      waiting(() => createComponent(AsyncColumn, {}), "First fallback"),
+      waiting(() => createComponent(SecondAsyncColumn, {}), "Second fallback"),
+    ],
+    ["Half", "Third"],
+  ],
+  [
+    "a synchronous column and a waiting one in one boundary, and a column after it",
+    () => [
+      waiting(() => [
+        createComponent(library.GridCol, { span: { base: 12, md: 6 }, children: "Beside async" }),
+        createComponent(AsyncColumn, {}),
+      ]),
+      createComponent(library.GridCol, { span: { base: 12, md: 6 }, children: "Second" }),
+    ],
+    ["Beside async", "Half"],
+  ],
+];
+
+const writtenRules = /<style[^>]*data-solix-rules/g;
+
+test.each(columnArrangements)(
+  "in a streaming render, a container Grid writes its rules once, in the shell, with %s",
   { tags: ["rule:style-component-renders-carries"] },
-  async () => {
-    const chunks = await chunksFrom(() =>
+  async (_, children, arrived) => {
+    const [shell = "", ...rest] = await chunksFrom(() =>
       createComponent(library.Grid, {
         type: "container",
         breakpoints,
         get children() {
-          return [
-            createComponent(library.GridCol, { span: { base: 12, md: 6 }, children: "First" }),
-            createComponent(Loading, {
-              fallback,
-              get children() {
-                return createComponent(AsyncColumn, {});
-              },
-            }),
-          ];
+          return children();
         },
       }),
     );
-    const [shell = "", ...rest] = chunks;
     const later = rest.join("");
 
-    expect(shell).toContain(fallback);
+    expect(shell.match(writtenRules)).toHaveLength(1);
     expect(shell).toContain(flexBasisRule);
-    expect(later).toContain("Half");
-    expect(later).toContain(flexBasisRule);
-    expect(later).toContain(offsetRule);
+    expect(shell).toContain(offsetRule);
+    expect(later).not.toMatch(writtenRules);
+    for (const text of arrived) expect(later).toContain(text);
   },
 );
-
-test("a responsive fallback column inside Loading does not suppress a later shell column or the resolved column", async () => {
-  const chunks = await chunksFrom(() =>
-    createComponent(library.Grid, {
-      type: "container",
-      breakpoints,
-      get children() {
-        return [
-          createComponent(Loading, {
-            get fallback() {
-              return createComponent(library.GridCol, {
-                span: { base: 12, md: 6 },
-                children: fallback,
-              });
-            },
-            get children() {
-              return createComponent(AsyncColumn, {});
-            },
-          }),
-          createComponent(library.GridCol, { span: { base: 12, md: 6 }, children: "Shell" }),
-        ];
-      },
-    }),
-  );
-  const [shell = "", ...rest] = chunks;
-  const later = rest.join("");
-
-  expect(shell.split(flexBasisRule)).toHaveLength(3);
-  expect(shell).toContain("Shell");
-  expect(later).toContain("Half");
-  expect(later).toContain(flexBasisRule);
-  expect(later).toContain(offsetRule);
-});
-
-test("a wrapped shell column after Loading still writes its own rules in the shell", async () => {
-  function WrappedColumn() {
-    return createComponent(library.GridCol, {
-      span: { base: 12, md: 6 },
-      children: "Wrapped",
-    });
-  }
-  const chunks = await chunksFrom(() =>
-    createComponent(library.Grid, {
-      type: "container",
-      breakpoints,
-      get children() {
-        return [
-          createComponent(Loading, {
-            fallback,
-            get children() {
-              return createComponent(AsyncColumn, {});
-            },
-          }),
-          createComponent(WrappedColumn, {}),
-        ];
-      },
-    }),
-  );
-  const [shell = "", ...rest] = chunks;
-  const later = rest.join("");
-
-  expect(shell).toContain("Wrapped");
-  expect(shell).toContain(flexBasisRule);
-  expect(later).toContain("Half");
-  expect(later).toContain(flexBasisRule);
-  expect(later).toContain(offsetRule);
-});
-
-test("two sibling Loading boundaries each stream their column with its own rules", async () => {
-  function SecondAsyncColumn() {
-    const span = createMemo(async () => {
-      await new Promise((resolve) => setTimeout(resolve, columnDelay + 40));
-      return 4;
-    });
-    return createComponent(library.GridCol, {
-      get span() {
-        return { base: 12, md: span() };
-      },
-      children: "Third",
-    });
-  }
-  const chunks = await chunksFrom(() =>
-    createComponent(library.Grid, {
-      type: "container",
-      breakpoints,
-      get children() {
-        return [
-          createComponent(Loading, {
-            fallback: "First fallback",
-            get children() {
-              return createComponent(AsyncColumn, {});
-            },
-          }),
-          createComponent(Loading, {
-            fallback: "Second fallback",
-            get children() {
-              return createComponent(SecondAsyncColumn, {});
-            },
-          }),
-        ];
-      },
-    }),
-  );
-  const [shell = "", ...rest] = chunks;
-  const later = rest.join("");
-
-  expect(shell).toContain("First fallback");
-  expect(shell).toContain("Second fallback");
-  expect(later).toContain("Half");
-  expect(later).toContain("Third");
-  expect(later.split(flexBasisRule)).toHaveLength(3);
-  expect(later).toContain(offsetRule);
-});
-
-test("a synchronous column sharing a Loading boundary with a waiting column keeps its rules when the boundary retries", async () => {
-  const chunks = await chunksFrom(() =>
-    createComponent(library.Grid, {
-      type: "container",
-      breakpoints,
-      get children() {
-        return [
-          createComponent(Loading, {
-            fallback,
-            get children() {
-              return [
-                createComponent(library.GridCol, {
-                  span: { base: 12, md: 6 },
-                  children: "Beside async",
-                }),
-                createComponent(AsyncColumn, {}),
-              ];
-            },
-          }),
-          createComponent(library.GridCol, { span: { base: 12, md: 6 }, children: "Second" }),
-        ];
-      },
-    }),
-  );
-  const [shell = "", ...rest] = chunks;
-  const later = rest.join("");
-
-  expect(shell).toContain("Second");
-  expect(shell).toContain(flexBasisRule);
-  expect(later).toContain("Beside async");
-  expect(later).toContain("Half");
-  expect(later.split(flexBasisRule)).toHaveLength(3);
-  expect(later).toContain(offsetRule);
-});

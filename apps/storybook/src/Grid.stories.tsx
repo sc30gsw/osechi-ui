@@ -37,9 +37,19 @@ const narrowContainerBreakpoints = {
 } as const;
 const columnLoadingDelay = 50;
 
-function columnRulesBeside(column: Element): number | undefined {
-  return column.closest(".solix-Grid-inner")?.querySelectorAll("style[data-solix-rules]").length;
+const rulesSelector = "style[data-solix-rules]";
+
+function rulesAround(column: Element): { grid: number; columns: number } | undefined {
+  const beside = column.closest(".solix-Grid-container")?.parentElement;
+  const inner = column.closest(".solix-Grid-inner");
+  if (!beside || !inner) return undefined;
+  return {
+    grid: beside.querySelectorAll(`:scope > ${rulesSelector}`).length,
+    columns: inner.querySelectorAll(rulesSelector).length,
+  };
 }
+
+const writtenOnceByTheGrid = { grid: 1, columns: 0 };
 
 function LoadedColumn() {
   const span = createMemo(async () => {
@@ -90,11 +100,11 @@ export const DynamicContainerColumns: Story = {
   play: async ({ canvas }) => {
     const first = () => canvas.getByText("First dynamic");
     const second = () => canvas.getByText("Second dynamic");
-    const styleCount = () => columnRulesBeside(second());
+    const rulesBeside = () => rulesAround(second());
 
     await waitFor(async () => {
       await expect(second().getBoundingClientRect().width).toBeLessThan(300);
-      await expect(styleCount()).toBe(1);
+      await expect(rulesBeside()).toEqual(writtenOnceByTheGrid);
     });
 
     const toggleFirstSpan = async (firstWidth: (width: number) => unknown) => {
@@ -102,7 +112,7 @@ export const DynamicContainerColumns: Story = {
       await waitFor(async () => {
         await firstWidth(first().getBoundingClientRect().width);
         await expect(second().getBoundingClientRect().width).toBeLessThan(300);
-        await expect(styleCount()).toBe(1);
+        await expect(rulesBeside()).toEqual(writtenOnceByTheGrid);
       });
     };
 
@@ -113,7 +123,7 @@ export const DynamicContainerColumns: Story = {
     await waitFor(async () => {
       await expect(canvas.queryByText("First dynamic")).toBeNull();
       await expect(second().getBoundingClientRect().width).toBeLessThan(300);
-      await expect(styleCount()).toBe(1);
+      await expect(rulesBeside()).toEqual(writtenOnceByTheGrid);
     });
   },
 };
@@ -140,7 +150,7 @@ export const ContainerColumnAfterALoadedOne: Story = {
     await waitFor(async () => {
       await expect(loaded.getBoundingClientRect().width).toBeLessThan(300);
       await expect(after.getBoundingClientRect().width).toBeLessThan(300);
-      await expect(columnRulesBeside(after)).toBe(1);
+      await expect(rulesAround(after)).toEqual(writtenOnceByTheGrid);
     });
   },
 };
@@ -170,7 +180,7 @@ export const ColumnBesideAHeldOne: Story = {
 
     await waitFor(async () => {
       await expect(beside.getBoundingClientRect().width).toBeLessThan(300);
-      await expect(columnRulesBeside(beside)).toBe(1);
+      await expect(rulesAround(beside)).toEqual(writtenOnceByTheGrid);
     });
     await expect(canvas.queryByText("Holding a column")).not.toBeNull();
 
@@ -180,7 +190,7 @@ export const ColumnBesideAHeldOne: Story = {
       await expect(canvas.queryByText("Holding a column")).toBeNull();
       await expect(released.getBoundingClientRect().width).toBeLessThan(300);
       await expect(beside.getBoundingClientRect().width).toBeLessThan(300);
-      await expect(columnRulesBeside(beside)).toBe(1);
+      await expect(rulesAround(beside)).toEqual(writtenOnceByTheGrid);
     });
   },
 };

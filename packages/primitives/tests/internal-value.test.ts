@@ -1,5 +1,6 @@
 import { createMemo, createUniqueId } from "solid-js";
 import { expect, test } from "vite-plus/test";
+import { createRequest } from "#/src/internal-request.ts";
 import { createValue } from "#/src/internal-value.ts";
 import { renderedOnTheServer } from "#/tests/support/server-harness.ts";
 
@@ -30,7 +31,7 @@ function valueOnTheServer(): Observed {
 }
 
 test(
-  "on the server an update decides on the value held before it, holds a change at once and raises no Solid diagnostic",
+  "on the server an update decides on the value staged before it and raises no Solid diagnostic, and the read shows the committed value, as in the browser before a flush",
   { tags: ["rule:state-command-runs-whenever"] },
   () => {
     expect(valueOnTheServer()).toMatchObject({
@@ -39,8 +40,22 @@ test(
         { changed: true, value: 20 },
         { changed: false, value: 20 },
       ],
-      read: [20],
+      read: [1],
     });
+  },
+);
+
+test(
+  "on the server a request is the first of its tick unless the request before it asked for the same value, as in the browser",
+  { tags: ["rule:request-decides-value-staged"] },
+  () => {
+    const changed: boolean[] = [];
+    renderedOnTheServer(() => {
+      const request = createRequest<string>();
+      for (const next of ["a", "b", "b", "a"]) changed.push(request(next));
+      return "";
+    });
+    expect(changed).toEqual([true, true, false, true]);
   },
 );
 

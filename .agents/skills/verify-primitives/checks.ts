@@ -98,13 +98,13 @@ export default skillChecks({
     {
       name: "a server state command writes a signal",
       why: "A state command called in a server render must hold its value in a plain cell, because Solid reports a signal write there as SERVER_WRITE and will make it an error.",
-      edits: [{ file: "packages/primitives/src/internal-value.ts", replace: "  const tracked = createTrackedValue(initial, equals);\n  return isServer ? createHeldValue(initial, equals) : tracked;", with: "  return createTrackedValue(initial, equals);" }],
+      edits: [{ file: "packages/primitives/src/internal-value.ts", replace: "  const { stage, staged } = isServer\n    ? stagingInACell(initial, equals)\n    : stagingInASignal(box, setBox, equals);", with: "  const { stage, staged } = stagingInASignal(box, setBox, equals);" }],
       steps: [{ run: { tool: "vitest", files: ["packages/primitives/tests/server-state-commands.test.ts", "packages/primitives/tests/internal-value.test.ts"] }, expect: { fail: [{ file: "packages/primitives/tests/server-state-commands.test.ts", saying: "SERVER_WRITE" }, { file: "packages/primitives/tests/internal-value.test.ts" }] } }],
     },
     {
-      name: "the server value takes no hydration node",
-      why: "A value must create the memo the browser creates, or every id drawn after it on the server differs from the browser's and hydration keys diverge.",
-      edits: [{ file: "packages/primitives/src/internal-value.ts", replace: "  const tracked = createTrackedValue(initial, equals);\n  return isServer ? createHeldValue(initial, equals) : tracked;", with: "  return isServer ? createHeldValue(initial, equals) : createTrackedValue(initial, equals);" }],
+      name: "a server value reads without its memo",
+      why: "A value must create the memo the browser creates and read through it, or every id drawn after it on the server differs from the browser's, and a request cannot tell the committed value from the staged one.",
+      edits: [{ file: "packages/primitives/src/internal-value.ts", replace: "    get: createMemo(() => box().value, { equals }),", with: "    get: isServer ? staged : createMemo(() => box().value, { equals })," }],
       steps: [{ run: { tool: "vitest", files: ["packages/primitives/tests/internal-value.test.ts"] }, expect: { fail: [{ file: "packages/primitives/tests/internal-value.test.ts" }] } }],
     },
     {

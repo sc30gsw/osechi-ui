@@ -10,6 +10,10 @@ const thrown = "an error the page throws";
 const reporting = `<!doctype html><html><head></head><body><script>console.warn(${JSON.stringify(warning)}); console.error(${JSON.stringify(error)}); setTimeout(() => { throw new Error(${JSON.stringify(thrown)}); });</script></body></html>`;
 const reported = [`warning: ${warning}`, `error: ${error}`, `pageerror: Error: ${thrown}`];
 
+const bounceTrackerNotice =
+  "“127.0.0.1” has been classified as a bounce tracker. If it does not receive user activation within the next 3,600 seconds it will have its state purged.";
+const noticePage = `<!doctype html><html><head></head><body><script>console.warn(${JSON.stringify(`[JavaScript Warning: "${bounceTrackerNotice}"]`)});</script></body></html>`;
+
 async function problemsOfAPageThatReports(
   browser: Browser,
   reportsToTheConsole?: string,
@@ -30,6 +34,21 @@ inEveryEngine((browser) => {
   describe("the console check after each test", () => {
     test("lists each console warning and error and each page error of a page opened through opened", async () => {
       expect(await problemsOfAPageThatReports(browser())).toEqual(reported);
+    });
+
+    test("leaves out the notice Firefox prints when a test page moves under its own address, in Firefox only", async () => {
+      const context = await browser().newContext();
+      const page = await context.newPage();
+      await page.route(`${origin}/**`, (route) =>
+        route.fulfill({ contentType: "text/html; charset=utf-8", body: noticePage }),
+      );
+      await opened(page, origin, "load");
+      await context.close();
+      const isFirefox = browser().browserType().name() === "firefox";
+
+      expect(consoleProblemsSinceLastAsked()).toEqual(
+        isFirefox ? [] : [`warning: [JavaScript Warning: "${bounceTrackerNotice}"]`],
+      );
     });
 
     test("leaves out the one message opened was given as reportsToTheConsole, and lists the others", async () => {

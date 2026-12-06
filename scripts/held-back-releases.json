@@ -80,5 +80,10 @@
     "name": "vite-plus",
     "reason": "the target/config e2e migration stack is still under verification, and moving the build, test or audit toolchain now would restart long browser and mutation proofs without product need",
     "liftWhen": "the target/config e2e migration stack lands, when the toolchain bump can be verified once without invalidating its proofs"
+  },
+  {
+    "name": "tla-ts",
+    "reason": "a model that imports code runs in tla-ts 0.0.11's heap mode, where the dot dump writes the whole heap for every state, so the 862-state controlled-tabs model runs out of memory with a dump and roving-list takes about 16 minutes to check against 4 seconds on 0.0.10; 0.0.11 also writes no compiled spec and loses a Set state variable that is only a type",
+    "liftWhen": "tla-ts keeps its fast path for a model that imports modules, or dumps a graph without the whole heap per state, so the formal harness checks and dumps every model in about the time 0.0.10 does"
   }
 ]

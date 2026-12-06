@@ -38,6 +38,7 @@ import {
   weeklyWorkflow,
 } from "#/tests/support/weekly-workflow.ts";
 import { newestReleasesCheck } from "#/tests/support/release-checks.ts";
+import { workflowFiles } from "#/tests/support/workspace.ts";
 import { gateJobProblems, workflowAt } from "#/tests/support/workflows.ts";
 
 const manifest = { packageManager: "pnpm@12.18.0", engines: { node: "^26.13.1" } };
@@ -525,19 +526,28 @@ test("the walk over the scripts the check imports follows imports, re-exports an
   ]);
 });
 
-test("a pull request may change the pins when it changes a manifest, the workspace file, the lockfile, the holds, a newest-releases workflow or any script the check imports, and when its files cannot be listed", () => {
+function workflowsRunningTheCheck(): string[] {
+  return workflowFiles.filter((file) =>
+    Object.values(workflowAt(file).jobs ?? {}).some((job) =>
+      (job.steps ?? []).some((step) => step.run?.trim() === newestReleasesCheck),
+    ),
+  );
+}
+
+test("a pull request may change the pins when it changes a manifest, the workspace file, the lockfile, the holds, a workflow that runs the check or any script the check imports, and when its files cannot be listed", () => {
   const theCheck = scriptsImportedFrom("scripts/check-newest-releases.ts", (file) =>
     parse(join(repositoryRoot, file)),
   );
+  const workflows = workflowsRunningTheCheck();
   expect(theCheck).toContain("scripts/workspace-file.ts");
+  expect(workflows).toContain(".github/workflows/newest-releases-on-pr.yml");
   for (const file of [
     "package.json",
     "apps/storybook/package.json",
     workspaceFile,
     "pnpm-lock.yaml",
     heldBackFile,
-    ".github/workflows/newest-releases.yml",
-    ".github/workflows/newest-releases-on-pr.yml",
+    ...workflows,
     ...theCheck,
   ]) {
     expect(mayChangePins(["README.md", file]), file).toBe(true);

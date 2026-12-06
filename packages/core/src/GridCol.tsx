@@ -83,7 +83,7 @@ export function GridCol(props: GridColProps) {
       "col-width": (given) =>
         eachValue<Span>(span(given), (each) => (each === "content" ? "auto" : undefined)),
     },
-    queries: { queries: grid.queries },
+    queries: grid.queries,
     carried: grid.col,
     keep: ["offset", "span"],
   });

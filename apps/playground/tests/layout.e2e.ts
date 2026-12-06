@@ -526,11 +526,16 @@ function inspectGridNumbered(request: string[]): GridInspection {
   const lastStreamed = measured(lastStreamedNumber, 6, 12);
   const rulesAround = (number: string | undefined) => {
     const inner = innerOf(numbered(number));
-    const before = inner.parentElement?.parentElement?.previousElementSibling;
-    return {
-      grid: before?.matches(`style[${mark ?? ""}]`) ? 1 : 0,
-      columns: inner.querySelectorAll(`style[${mark ?? ""}]`).length,
-    };
+    const selector = `style[${mark ?? ""}]`;
+    let grid = 0;
+    for (
+      let before = inner.parentElement?.parentElement?.previousElementSibling;
+      before?.matches(selector);
+      before = before.previousElementSibling
+    ) {
+      grid += 1;
+    }
+    return { grid, columns: inner.querySelectorAll(selector).length };
   };
   return {
     halfColumnGap: getComputedStyle(innerOf(half)).getPropertyValue("column-gap"),
@@ -1005,21 +1010,20 @@ describe("layout", { tags: ["ported"] }, () => {
       expectSimpleGridInspection(inspection, expected, fromMd);
     });
 
-    test(`${label} with scripts on, a Grid gives each column the share of its row that span names, at each breakpoint or container width, after an offset and in the order given, with auto and content spans, columns and grow`, async ({
-      browser,
-      expected,
-      hydrated,
-      screen,
-    }) => {
-      await browser.setViewport({ width, height: viewportHeight });
-      const inspection = await evaluateThroughTheNumbers(
-        hydrated,
-        gridTargets(screen),
-        inspectGridNumbered,
-        [String(fromMd ? 6 : 12), libraryStyleMark],
-      );
-      expectGridInspection(inspection, expected, fromMd);
-    });
+    test(
+      `${label} with scripts on, a Grid gives each column the share of its row that span names, at each breakpoint or container width, after an offset and in the order given, with auto and content spans, columns and grow`,
+      { tags: ["rule:style-component-renders-carries"] },
+      async ({ browser, expected, hydrated, screen }) => {
+        await browser.setViewport({ width, height: viewportHeight });
+        const inspection = await evaluateThroughTheNumbers(
+          hydrated,
+          gridTargets(screen),
+          inspectGridNumbered,
+          [String(fromMd ? 6 : 12), libraryStyleMark],
+        );
+        expectGridInspection(inspection, expected, fromMd);
+      },
+    );
   }
   test("past the lg breakpoint, a Space's mih or miw from md still holds over its h or w", async ({
     browser,

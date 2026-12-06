@@ -42,12 +42,8 @@ export type ContainerQueries = {
 
 export type Used = readonly [name: string, slot: number];
 
-export type QueryReader = {
+export type QueryContainer = {
   readonly queries: () => ContainerQueries | undefined;
-  readonly report?: (used: () => readonly Used[]) => void;
-};
-
-export type QueryContainer = QueryReader & {
   readonly report: (used: () => readonly Used[]) => void;
   readonly rules: () => string | undefined;
 };
@@ -157,7 +153,10 @@ function placedOf(used: () => readonly Used[]): () => readonly Used[] {
   return createMemo(() => uniqueUsed(used()), { equals: sameUsed });
 }
 
-function placedBy(queries: ContainerQueries, descendants: Variables | undefined): readonly Used[] {
+function everyPairOf(
+  queries: ContainerQueries,
+  descendants: Variables | undefined,
+): readonly Used[] {
   const names = Object.entries(descendants?.rows ?? {}).flatMap(([name, row]) =>
     row.responsive ? [name] : [],
   );
@@ -184,7 +183,7 @@ export function createQueryContainer(
       const current = queries();
       return current === undefined
         ? undefined
-        : rulesFor(current, [...placed(), ...placedBy(current, descendants)]);
+        : rulesFor(current, [...placed(), ...everyPairOf(current, descendants)]);
     },
   };
 }

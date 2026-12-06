@@ -411,11 +411,16 @@ const scriptsOffChecks: [behaviour: string, check: (opened: Opened) => Promise<v
                 column(beside)
                   .locator("xpath=..")
                   .evaluate((inner, mark) => {
-                    const before = inner.parentElement?.parentElement?.previousElementSibling;
-                    return {
-                      grid: before?.matches(`style[${mark}]`) ? 1 : 0,
-                      columns: inner.querySelectorAll(`style[${mark}]`).length,
-                    };
+                    const selector = `style[${mark}]`;
+                    let grid = 0;
+                    for (
+                      let before = inner.parentElement?.parentElement?.previousElementSibling;
+                      before?.matches(selector);
+                      before = before.previousElementSibling
+                    ) {
+                      grid += 1;
+                    }
+                    return { grid, columns: inner.querySelectorAll(selector).length };
                   }, libraryStyleMark),
               {
                 message: `once the page has hydrated, the streamed grid with ${order} holds its rules once, written by the grid and by no column`,

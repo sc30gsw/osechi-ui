@@ -80,7 +80,8 @@ export function Grid(rawProps: GridProps) {
       "grid-overflow": "overflow",
       "grid-row-gap": "rowGap",
     },
-    queries: container,
+    queries: container.queries,
+    report: container.report,
     keep: ["breakpoints", "children", "classes", "columns", "grow", "styles", "type"],
   });
   const context = {

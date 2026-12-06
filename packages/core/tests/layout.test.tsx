@@ -810,10 +810,11 @@ test(
           },
         }),
       );
-    const container = rulesOf(twelve("container")).join("");
+    const rendered = rulesOf(twelve("container"));
+    const container = rendered.join("");
     const offsetRule = ".sx-col-offset-c0-2{--col-offset:var(--sx-col-offset-c0-2)}";
 
-    expect(rulesOf(twelve("container"))).toHaveLength(1);
+    expect(rendered).toHaveLength(1);
     expect(container.split(mdFlexBasisRule)).toHaveLength(2);
     expect(container.split(offsetRule)).toHaveLength(2);
     expect(rulesOf(twelve("media"))).toEqual([]);
@@ -822,7 +823,7 @@ test(
 
 test(
   "a SimpleGrid with container queries and no value keyed by a width renders its container part and no style element, and a Grid renders its rules whatever its columns place",
-  { tags: ["rule:type-container-breakpoint-key"] },
+  { tags: ["rule:type-container-breakpoint-key", "rule:style-component-renders-carries"] },
   () => {
     const simple = render("SimpleGrid", { type: "container", cols: 2, spacing: "md" });
     const grid = renderToString(() =>

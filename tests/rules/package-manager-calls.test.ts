@@ -267,8 +267,9 @@ function shellProblemOf(names: Names, command: ts.Expression | undefined): strin
   for (const part of text.split(shellSeparators)) {
     let segment = part.trim();
     while (envAssignment.test(segment)) segment = segment.replace(envAssignment, "");
-    const [, program, subcommand] = vpAtSegmentStart.exec(segment) ?? [];
+    const [, program, word] = vpAtSegmentStart.exec(segment) ?? [];
     if (program === undefined) continue;
+    const subcommand = word?.replaceAll(/["']/g, "");
     if (subcommand !== undefined && packageManagerCommands.has(subcommand)) {
       return `runs vp ${subcommand} itself; ${askInstead}`;
     }
@@ -598,6 +599,12 @@ const refused: [what: string, code: string, problem: string][] = [
     "a shell template interpolating a const template",
     "const tail = `why ${name}`;\nexecSync(`${installedVp} ${tail}`);",
     "execSync runs vp why itself",
+  ],
+  ["a quoted shell subcommand", "execSync('vp \"why\" solid-js');", "execSync runs vp why itself"],
+  [
+    "a quoted shell subcommand through installedVp",
+    "exec(`${installedVp} 'pm' pack`);",
+    "exec runs vp pm itself",
   ],
 ];
 

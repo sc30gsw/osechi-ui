@@ -53,6 +53,6 @@ const { failures, warnings } = verdictOf(
 );
 if (pullRequestBase) for (const line of warningLines(warnings, pullRequestBase)) console.log(line);
 if (failures.length > 0) {
-  console.error(failureLines(failures, process.env).join("\n"));
+  console.error(failureLines(failures, pullRequestBase).join("\n"));
   process.exitCode = 1;
 }

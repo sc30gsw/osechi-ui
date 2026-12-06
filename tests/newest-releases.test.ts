@@ -473,25 +473,17 @@ test("each problem has a kind: a pin behind, a pin ahead, a pin whose newest rel
 
 const behind = { kind: "behind", message: "playwright: 1.63.0 is behind 1.65.1." } as const;
 const holdFailed = { kind: "hold", message: "playwright: its hold no longer applies." } as const;
-const onAPullRequest = { GITHUB_EVENT_NAME: "pull_request", GITHUB_BASE_REF: "release-2" };
-
-test("on a pull request, a failing check with a pin behind says that the pin is behind on the base branch the run names too, and that its fix is a build(deps) pull request of its own to it", () => {
-  expect(failureLines([behind], onAPullRequest)).toEqual([
+test("on a pull request, a failing check with a pin behind says that the pin is behind on its base branch too, and that its fix is a build(deps) pull request of its own to it", () => {
+  expect(failureLines([behind], "release-2")).toEqual([
     behind.message,
     "On a pull request the check reads the registry as it is now, so a pin it names as behind is behind on release-2 too, unless this pull request moved it.",
     "Move it in a build(deps) pull request of its own to release-2, or hold it back there with a reason, then merge release-2 into this branch.",
   ]);
-  expect(failureLines([behind], { GITHUB_EVENT_NAME: "pull_request" }).join("\n")).toContain(
-    "behind on main too",
-  );
 });
 
-test("a failing check adds no pull-request advice when no pin is behind, or when the run is not a pull request", () => {
-  expect(failureLines([holdFailed], onAPullRequest)).toEqual([holdFailed.message]);
-  expect(failureLines([behind], { ...onAPullRequest, GITHUB_EVENT_NAME: "push" })).toEqual([
-    behind.message,
-  ]);
-  expect(failureLines([behind], {})).toEqual([behind.message]);
+test("a failing check adds no pull-request advice when no pin is behind, or when the run is not on a pull request", () => {
+  expect(failureLines([holdFailed], "release-2")).toEqual([holdFailed.message]);
+  expect(failureLines([behind], undefined)).toEqual([behind.message]);
 });
 
 function scriptsTheCheckImports(): string[] {

@@ -495,8 +495,6 @@ export function compareWithNewest(input: {
   return { comparisons, problems };
 }
 
-type RunEnvironment = Record<string, string | undefined>;
-
 const pinFilePatterns = [
   "**/package.json",
   workspaceFile,
@@ -543,12 +541,9 @@ export function warningLines(warnings: readonly Problem[], base: string): string
   ].map((line) => `::warning::${line}`);
 }
 
-export function failureLines(problems: readonly Problem[], run: RunEnvironment): string[] {
+export function failureLines(problems: readonly Problem[], base: string | undefined): string[] {
   const messages = problems.map(({ message }) => message);
-  if (run.GITHUB_EVENT_NAME !== "pull_request" || !problems.some(({ kind }) => kind === "behind")) {
-    return messages;
-  }
-  const base = run.GITHUB_BASE_REF || "main";
+  if (base === undefined || !problems.some(({ kind }) => kind === "behind")) return messages;
   return [
     ...messages,
     `On a pull request the check reads the registry as it is now, so a pin it names as behind is behind on ${base} too, unless this pull request moved it.`,

@@ -188,6 +188,11 @@ const groupCases: [
     },
   ],
   [
+    "gives a CSS-wide keyword to the property its variable feeds, through a class of its own and no custom property",
+    { wrap: "revert" },
+    { classes: ["sx-group-wrap-revert"], style: {}, grow: [], children: 3 },
+  ],
+  [
     "with grow, marks itself and keeps each child to its share of the row",
     { grow: true },
     {
@@ -299,6 +304,14 @@ const flexCases: [what: string, props: FlexProps<"div" | "section">, expected: R
         "--sx-flex-row-gap": "var(--solix-spacing-sm)",
         "--sx-flex-wrap": "wrap",
       },
+    },
+  ],
+  [
+    "gives a CSS-wide keyword to the property its variable feeds, through a class of its own and no custom property",
+    { wrap: "inherit", direction: { base: "column", md: "-moz-initial" } },
+    {
+      classes: ["sx-flex-direction", "sx-flex-direction-md-initial", "sx-flex-wrap-inherit"],
+      style: { "--sx-flex-direction": "column" },
     },
   ],
   [

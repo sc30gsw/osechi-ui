@@ -8,6 +8,7 @@ import {
   canonicalStylePropNames,
   responsiveKeys,
   stylePropNames,
+  stylePropTable,
   variableClass,
   visibilityClasses,
 } from "#/src/style-prop-table.ts";
@@ -92,6 +93,110 @@ test("every custom property a style-prop rule reads is registered once in the st
   expect(violations).toEqual([]);
 });
 
+const cssWideKeywords = ["initial", "inherit", "unset", "revert", "revert-layer"];
+
+function placesOf(name: string, responsive: boolean) {
+  return [
+    { suffix: name, media: undefined },
+    ...(responsive ? ownerBreakpoints : []).map(([breakpoint, width]) => ({
+      suffix: `${name}-${breakpoint}`,
+      media: `(min-width: ${width})`,
+    })),
+  ];
+}
+
+const stylePropSelectors = new Set(
+  canonicalStylePropNames.flatMap((name) =>
+    placesOf(name, true).flatMap(({ suffix }) => [
+      `${stylePropSelectorPrefix}${suffix}`,
+      ...cssWideKeywords.map((keyword) => `${stylePropSelectorPrefix}${suffix}-${keyword}`),
+    ]),
+  ),
+);
+
+test(
+  "each style prop, and each variable whose row names the property it feeds, has at its base and at each breakpoint it takes one class for each CSS-wide keyword, which sets that property to the keyword in the media query of the class that reads its custom property",
+  { tags: ["rule:component-takes-style-prop"] },
+  () => {
+    const { inside } = stylePropLayerRules();
+    const owners = [
+      ...canonicalStylePropNames.map((name) => ({
+        name,
+        property: stylePropTable[name].property,
+        responsive: true,
+      })),
+      ...variableRows.flatMap(({ name, row }) =>
+        row.property === undefined
+          ? []
+          : [{ name, property: row.property, responsive: row.responsive }],
+      ),
+    ];
+    const shown = ({ selector, media, declarations }: (typeof inside)[number]) =>
+      `${selector} in ${media ?? "no media query"} declares ${declarations.join("; ")}`;
+    const violations = owners.flatMap(({ name, property, responsive }) =>
+      placesOf(name, responsive).flatMap(({ suffix, media }) =>
+        cssWideKeywords.flatMap((keyword) => {
+          const selector = `${stylePropSelectorPrefix}${suffix}-${keyword}`;
+          const wanted = `${selector} in ${media ?? "no media query"} declares ${property}:${keyword}`;
+          const written = inside.filter((rule) => rule.selector === selector).map(shown);
+          return JSON.stringify(written) === JSON.stringify([wanted])
+            ? []
+            : [
+                `packages/core/src/style-prop-table.ts: emit ${wanted} once, not ${written.join(", ") || "nothing"}.`,
+              ];
+        }),
+      ),
+    );
+
+    expect(owners.length).toBeGreaterThan(canonicalStylePropNames.length);
+    expect(violations).toEqual([]);
+  },
+);
+
+test(
+  "a variable whose row names a property is read by the compiled styles as that property alone, and nothing else reads it, so its keyword's class sets what its value would",
+  { tags: ["rule:variable-component-variables"] },
+  () => {
+    const { outside, childRules } = stylePropLayerRules();
+    const declarations = [...outside, ...childRules].flatMap((rule) => rule.declarations);
+    const named = variableRows.filter(({ row }) => row.property !== undefined);
+    const violations = named.flatMap(({ name, row }) => {
+      const readers = [
+        ...new Set(declarations.filter((declaration) => declaration.includes(`var(--${name})`))),
+      ];
+      const wanted = [`${row.property}:var(--${name})`];
+      return JSON.stringify(readers) === JSON.stringify(wanted)
+        ? []
+        : [
+            `${name}: its row names ${row.property}, but the styles read it as ${readers.join("; ")}.`,
+          ];
+    });
+
+    expect(named.length).toBeGreaterThan(0);
+    expect(violations).toEqual([]);
+  },
+);
+
+test(
+  "every rule of a variable comes before every style-prop rule, so a style prop beats a keyword that a component's variable sets on the same property",
+  { tags: ["rule:component-takes-style-prop"] },
+  () => {
+    const { inside } = stylePropLayerRules();
+    const variableSelectors = variableRows.flatMap(({ name }) =>
+      responsiveKeys.map((key) => `.${variableClass(name, key)}`),
+    );
+    const ofAVariable = (selector: string) =>
+      variableSelectors.some(
+        (variable) => selector === variable || selector.startsWith(`${variable}-`),
+      );
+    const lastVariable = inside.findLastIndex(({ selector }) => ofAVariable(selector));
+    const firstStyleProp = inside.findIndex(({ selector }) => stylePropSelectors.has(selector));
+
+    expect(lastVariable).toBeGreaterThan(0);
+    expect(lastVariable).toBeLessThan(firstStyleProp);
+  },
+);
+
 test("an alias writes no rule of its own, so the prop it aliases carries its CSS", () => {
   const aliases = stylePropNames.filter(
     (name) => !canonicalStylePropNames.some((own) => own === name),
@@ -113,12 +218,12 @@ test("an alias writes no rule of its own, so the prop it aliases carries its CSS
   ).toEqual([]);
 });
 
-test("every rule of a shorthand style prop, at every breakpoint, comes before every rule of a longhand it sets, so the longhand wins", () => {
+test("every rule of a shorthand style prop, at every breakpoint and for every CSS-wide keyword, comes before every rule of a longhand it sets, so the longhand wins", () => {
   const { inside } = stylePropLayerRules();
   const byProperty = new Map<string, number[]>();
   for (const [index, { selector, declarations }] of inside.entries()) {
     const [declaration] = declarations;
-    if (!selector.startsWith(stylePropSelectorPrefix) || !declaration?.includes(":var(")) continue;
+    if (!stylePropSelectors.has(selector) || declaration === undefined) continue;
     const property = declaration.slice(0, declaration.indexOf(":"));
     byProperty.set(property, [...(byProperty.get(property) ?? []), index]);
   }

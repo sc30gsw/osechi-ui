@@ -5,6 +5,8 @@ import {
   baseKey,
   breakpoints,
   canonicalOf,
+  type CssWideKeyword,
+  cssWideKeywords,
   responsiveKeys,
   stylePropClass,
   type StylePropName,
@@ -21,7 +23,7 @@ import {
   type StylePropCase,
 } from "#/tests/consumer-props.ts";
 
-type Drawn = { value: string | number | null; kept: boolean };
+type Drawn = { value: string | number | null; kept: boolean; keyword?: CssWideKeyword };
 
 const consumerOverride = "7px";
 const stylesOverride = "9px";
@@ -117,7 +119,13 @@ export const consumerStyles: fc.Arbitrary<ConsumerStyle> = fc.option(
 );
 
 const tokens = tokenValues();
-const passedThrough = ["inherit", "initial", "unset", "revert", "3px"];
+const passedThrough = ["3px"];
+const writtenKeywords: [written: string, keyword: CssWideKeyword][] = [
+  ...cssWideKeywords.map((keyword): [string, CssWideKeyword] => [keyword, keyword]),
+  ["-moz-initial", "initial"],
+  [" Inherit ", "inherit"],
+  ["REVERT-LAYER", "revert-layer"],
+];
 
 const scaleKeys = [
   ...new Set(Object.values(stylePropTable).flatMap((row) => ("scale" in row ? [row.scale] : []))),
@@ -142,6 +150,12 @@ const drawnValue: fc.Arbitrary<Drawn> = fc.oneof(
       .map((value) => ({ value, kept: true })),
     weight: 3,
   },
+  {
+    arbitrary: fc
+      .constantFrom(...writtenKeywords)
+      .map(([value, keyword]) => ({ value, kept: true, keyword })),
+    weight: 1,
+  },
   { arbitrary: fc.constant({ value: null, kept: false }), weight: 1 },
   { arbitrary: valueThatEndsADeclaration.map((value) => ({ value, kept: false })), weight: 1 },
   {
@@ -151,7 +165,11 @@ const drawnValue: fc.Arbitrary<Drawn> = fc.oneof(
 );
 
 export const declaredStyleProp: fc.Arbitrary<DeclaredStyleProp> = fc.oneof(
-  drawnValue.map(({ value, kept }) => ({ written: value, keptKeys: kept ? [baseKey] : [] })),
+  drawnValue.map(({ value, kept, keyword }) => ({
+    written: value,
+    keptKeys: kept ? [baseKey] : [],
+    keywordAt: keyword === undefined ? {} : { [baseKey]: keyword },
+  })),
   fc
     .record(Object.fromEntries(responsiveKeys.map((key) => [key, drawnValue])), {
       requiredKeys: [],
@@ -163,6 +181,9 @@ export const declaredStyleProp: fc.Arbitrary<DeclaredStyleProp> = fc.oneof(
       return {
         written: Object.fromEntries(entries.map(([key, { value }]) => [key, value])),
         keptKeys: entries.flatMap(([key, { kept }]) => (kept ? [key] : [])),
+        keywordAt: Object.fromEntries(
+          entries.flatMap(([key, { keyword }]) => (keyword === undefined ? [] : [[key, keyword]])),
+        ),
       };
     }),
 );

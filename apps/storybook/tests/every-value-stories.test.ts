@@ -93,15 +93,20 @@ test("every prop that takes a breakpoint has an everyValueOf story at each width
 });
 
 test(
-  "every everyValueOf story of a prop that takes CSS-wide keywords declares them alike only through one of the two keyword helpers, for one of its own values",
+  "every everyValueOf story of a prop that takes CSS-wide keywords declares them alike only through one of the two keyword helpers, for its own values",
   { tags: ["rule:story-everyvalueof-apps-storybook"] },
   () => {
     const helpers = [keywordGroupsOfAPropertyNotInherited, keywordGroupsOfAnInheritedProperty];
     const withKeywords = stories.filter(({ options }) => options.some(isCssWideKeyword));
     const strays = withKeywords.flatMap(({ name, options, alike }) => {
       const declared = JSON.stringify(alike.filter(({ values }) => values.some(isCssWideKeyword)));
-      const fromAHelper = options.some((value) =>
-        helpers.some((groupsOf) => JSON.stringify(groupsOf(value)) === declared),
+      const own = options.filter((value) => !isCssWideKeyword(value));
+      const fromAHelper = own.some((first) =>
+        own.some((second) =>
+          own.some((third) =>
+            helpers.some((groupsOf) => JSON.stringify(groupsOf(first, second, third)) === declared),
+          ),
+        ),
       );
       return fromAHelper ? [] : [`${name} declares its CSS-wide keywords alike as ${declared}`];
     });

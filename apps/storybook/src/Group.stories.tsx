@@ -31,7 +31,7 @@ export const Grown: Story = {
 
 export const EveryWrap: Story = everyValueOf(meta, "wrap", {
   within: { "flex-wrap": "wrap-reverse" },
-  alike: keywordGroupsOfAPropertyNotInherited("nowrap"),
+  alike: keywordGroupsOfAPropertyNotInherited("nowrap", "wrap-reverse", "wrap"),
 });
 
 export const KeptToItsShare: Story = {

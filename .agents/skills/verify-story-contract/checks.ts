@@ -247,8 +247,8 @@ export default skillChecks({
       edits: [
         {
           file: "apps/storybook/src/Group.stories.tsx",
-          replace: '  alike: keywordGroupsOfAPropertyNotInherited("nowrap"),\n',
-          with: '  alike: keywordGroupsOfAPropertyNotInherited("nowrap").map((group) => ({ ...group, because: { ...group.because, reason: "another because" } })),\n',
+          replace: '  alike: keywordGroupsOfAPropertyNotInherited("nowrap", "wrap-reverse", "wrap"),\n',
+          with: '  alike: keywordGroupsOfAPropertyNotInherited("nowrap", "wrap-reverse", "wrap").map((group) => ({ ...group, because: { ...group.because, reason: "another because" } })),\n',
         },
       ],
       steps: [

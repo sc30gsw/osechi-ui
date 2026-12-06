@@ -4,7 +4,6 @@ import { createComponent, For, merge } from "solid-js";
 import { breakpointsAlikeAt } from "#/every-breakpoint.ts";
 import {
   type AlikeGroup,
-  type Because,
   type Engine,
   generatedPseudoElements,
   judgeEveryValue,
@@ -93,29 +92,37 @@ const cssWideKeywords = [
 
 type CssWideKeyword = (typeof cssWideKeywords)[number];
 
-const keywordsReachOnlyTheCustomProperty = {
-  kind: "openUntil",
-  followUp: "style props apply CSS-wide keywords to the property itself, not through var()",
-} as const satisfies Because;
-
 export function keywordGroupsOfAPropertyNotInherited<B extends string>(
   initialValue: B,
+  parentValue: B,
+  componentValue: B = initialValue,
 ): AlikeGroup<B | CssWideKeyword>[] {
   return [
     {
-      values: [initialValue, "initial", "unset", "revert", "revert-layer", "-moz-initial"],
+      values: [initialValue, "initial", "unset", "revert", "-moz-initial"],
       because: {
         kind: "design",
         reason:
-          "initial, unset, revert and revert-layer give a property that is not inherited its initial value, as -moz-initial does where an engine reads it and where it ignores it",
+          "initial, unset and revert give a property that is not inherited its initial value, and -moz-initial is initial",
       },
     },
-    { values: ["inherit", initialValue], because: keywordsReachOnlyTheCustomProperty },
+    {
+      values: [componentValue, "revert-layer"],
+      because: {
+        kind: "design",
+        reason: "revert-layer gives the value of the layer below the style props, the component's",
+      },
+    },
+    {
+      values: [parentValue, "inherit"],
+      because: { kind: "design", reason: "inherit takes the parent's value" },
+    },
   ];
 }
 
 export function keywordGroupsOfAnInheritedProperty<B extends string>(
   parentValue: B,
+  initialValue: B,
 ): AlikeGroup<B | CssWideKeyword>[] {
   return [
     {
@@ -127,8 +134,11 @@ export function keywordGroupsOfAnInheritedProperty<B extends string>(
       },
     },
     {
-      values: [parentValue, "initial", "-moz-initial"],
-      because: keywordsReachOnlyTheCustomProperty,
+      values: [initialValue, "initial", "-moz-initial"],
+      because: {
+        kind: "design",
+        reason: "initial gives the initial value, and -moz-initial is initial",
+      },
     },
   ];
 }

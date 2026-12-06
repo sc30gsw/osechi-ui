@@ -17,7 +17,30 @@ const resolvedCases: [
     ["sx-bg"],
     { "--sx-bg": "var(--solix-color-error)" },
   ],
-  ["a CSS-wide keyword passes through", { c: "inherit" }, ["sx-c"], { "--sx-c": "inherit" }],
+  [
+    "a CSS-wide keyword sets the property itself, through a class of its own and no custom property",
+    { c: "inherit" },
+    ["sx-c-inherit"],
+    {},
+  ],
+  [
+    "-moz-initial is initial, and a keyword in any case and with spaces around it is the keyword",
+    { ta: "-moz-initial", ff: " Revert-Layer " },
+    ["sx-ff-revert-layer", "sx-ta-initial"],
+    {},
+  ],
+  [
+    "a keyword at a breakpoint takes the class of that breakpoint's keyword",
+    { ta: { base: "center", md: "unset" } },
+    ["sx-ta", "sx-ta-md-unset"],
+    { "--sx-ta": "center" },
+  ],
+  [
+    "an alias given beside the prop it aliases wins, as its keyword does",
+    { ms: 4, mis: "inherit" },
+    ["sx-ms-inherit"],
+    {},
+  ],
   [
     "a number for a property that is not a length stays a number",
     { opacity: 0.5 },

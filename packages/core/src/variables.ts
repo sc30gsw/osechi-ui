@@ -1,3 +1,4 @@
+import type { JSX } from "@solidjs/web";
 import type { Scale } from "#/src/style-prop-table.ts";
 
 type ChildRule = {
@@ -10,6 +11,7 @@ export type VariableRow = {
   readonly kind: "length" | "raw";
   readonly scale?: Scale;
   readonly responsive: boolean;
+  readonly property?: keyof JSX.CSSProperties;
   readonly children?: readonly ChildRule[];
 };
 

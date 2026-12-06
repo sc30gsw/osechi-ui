@@ -48,10 +48,10 @@ export const WrappedInASection: Story = {
 
 export const EveryWrap: Story = everyValueOf(meta, "wrap", {
   within: { "flex-wrap": "wrap-reverse" },
-  alike: keywordGroupsOfAPropertyNotInherited("nowrap"),
+  alike: keywordGroupsOfAPropertyNotInherited("nowrap", "wrap-reverse"),
 });
 
 export const EveryDirection: Story = everyValueOf(meta, "direction", {
   within: { "flex-direction": "column-reverse" },
-  alike: keywordGroupsOfAPropertyNotInherited("row"),
+  alike: keywordGroupsOfAPropertyNotInherited("row", "column-reverse"),
 });

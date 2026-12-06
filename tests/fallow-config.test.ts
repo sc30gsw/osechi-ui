@@ -59,30 +59,25 @@ const fallowConfig: FallowConfig = JSON.parse(
   readFileSync(join(repositoryRoot, configFile), "utf8"),
 );
 
-function matchesFlag(token: string, flags: readonly string[]): string | undefined {
-  return flags.find((flag) => token === flag || token.startsWith(`${flag}=`));
+function matchesFlag(token: string, flags: readonly string[]): boolean {
+  return flags.some((flag) => token === flag || token.startsWith(`${flag}=`));
 }
 
-function parseNodeOption(words: readonly string[], at: number, scripts: string[]): number | "stop" {
+type NodeOptionStep = { next: number | "stop"; script?: string };
+
+function stepNodeOption(words: readonly string[], at: number): NodeOptionStep {
   const token = words[at];
-  if (token === "--") {
-    scripts.push(...words.slice(at + 1, at + 2));
-    return "stop";
-  }
-  if (matchesFlag(token, nodeInlineCodeFlags) !== undefined) return "stop";
-  const preload = matchesFlag(token, nodePreloadFlags);
-  if (preload !== undefined) {
+  if (token === "--") return { next: "stop", script: words[at + 1] };
+  if (matchesFlag(token, nodeInlineCodeFlags)) return { next: "stop" };
+  if (matchesFlag(token, nodePreloadFlags)) {
     const equals = token.indexOf("=");
-    const value = equals === -1 ? words[at + 1] : token.slice(equals + 1);
-    if (value !== undefined) scripts.push(value);
-    return equals === -1 ? at + 1 : at;
+    return equals === -1
+      ? { next: at + 2, script: words[at + 1] }
+      : { next: at + 1, script: token.slice(equals + 1) };
   }
-  if (nodeOtherValueFlags.has(token)) return at + 1;
-  if (!token.startsWith("-")) {
-    scripts.push(token);
-    return "stop";
-  }
-  return at;
+  if (nodeOtherValueFlags.has(token)) return { next: at + 2 };
+  if (!token.startsWith("-")) return { next: "stop", script: token };
+  return { next: at + 1 };
 }
 
 function nodeScriptsIn(words: readonly string[]): string[] {
@@ -91,8 +86,10 @@ function nodeScriptsIn(words: readonly string[]): string[] {
   );
   if (commandAt === -1 || words[commandAt] !== "node") return [];
   const scripts: string[] = [];
-  for (let at = commandAt + 1; at < words.length; at += 1) {
-    const next = parseNodeOption(words, at, scripts);
+  let at = commandAt + 1;
+  while (at < words.length) {
+    const { next, script } = stepNodeOption(words, at);
+    if (script !== undefined) scripts.push(script);
     if (next === "stop") break;
     at = next;
   }

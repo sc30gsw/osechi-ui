@@ -1,9 +1,19 @@
-import { createUniqueId } from "solid-js";
+import { createMemo, createUniqueId } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { createValue } from "#/src/internal-value.ts";
 import { renderedOnTheServer } from "#/tests/support/server-harness.ts";
 
 type Observed = { updates: unknown[]; read: unknown[]; next: string };
+
+function idAfterABareMemo(): string {
+  let next = "";
+  renderedOnTheServer(() => {
+    createMemo(() => 1);
+    next = createUniqueId();
+    return "";
+  });
+  return next;
+}
 
 function valueOnTheServer(): Observed {
   const observed: Observed = { updates: [], read: [], next: "" };
@@ -35,9 +45,9 @@ test(
 );
 
 test(
-  "on the server a value takes the one hydration id that its browser memo takes, so ids drawn after it match the browser's",
+  "on the server a value takes the one hydration id that its browser memo takes, the id a bare memo takes, so ids drawn after it match the browser's",
   { tags: ["rule:state-command-runs-whenever"] },
   () => {
-    expect(valueOnTheServer().next).toBe("1");
+    expect(valueOnTheServer().next).toBe(idAfterABareMemo());
   },
 );

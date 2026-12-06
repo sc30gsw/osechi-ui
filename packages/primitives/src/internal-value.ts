@@ -31,12 +31,10 @@ function createHeldValue<T>(initial: T, equals: Equals<T>): Value<T> {
   };
 }
 
-export function createValue<T>(initial: T, equals: Equals<T> = Object.is): Value<T> {
+function createTrackedValue<T>(initial: T, equals: Equals<T>): Value<T> {
   const [box, setBox] = createSignal({ value: initial });
-  const tracked = createMemo(() => box().value, { equals });
-  if (isServer) return createHeldValue(initial, equals);
   return {
-    get: tracked,
+    get: createMemo(() => box().value, { equals }),
     update: createStateCommand(
       (decide: (staged: T) => T) => {
         const update: Update<T> = { changed: false, value: untrack(box).value };
@@ -49,4 +47,9 @@ export function createValue<T>(initial: T, equals: Equals<T> = Object.is): Value
       () => ({ changed: false, value: untrack(box).value }),
     ),
   };
+}
+
+export function createValue<T>(initial: T, equals: Equals<T> = Object.is): Value<T> {
+  const tracked = createTrackedValue(initial, equals);
+  return isServer ? createHeldValue(initial, equals) : tracked;
 }

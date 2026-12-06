@@ -98,13 +98,13 @@ export default skillChecks({
     {
       name: "a server state command writes a signal",
       why: "A state command called in a server render must hold its value in a plain cell, because Solid reports a signal write there as SERVER_WRITE and will make it an error.",
-      edits: [{ file: "packages/primitives/src/internal-value.ts", replace: "  if (isServer) return createHeldValue(initial, equals);\n", with: "" }],
+      edits: [{ file: "packages/primitives/src/internal-value.ts", replace: "  const tracked = createTrackedValue(initial, equals);\n  return isServer ? createHeldValue(initial, equals) : tracked;", with: "  return createTrackedValue(initial, equals);" }],
       steps: [{ run: { tool: "vitest", files: ["packages/primitives/tests/server-state-commands.test.ts", "packages/primitives/tests/internal-value.test.ts"] }, expect: { fail: [{ file: "packages/primitives/tests/server-state-commands.test.ts", saying: "SERVER_WRITE" }, { file: "packages/primitives/tests/internal-value.test.ts" }] } }],
     },
     {
       name: "the server value takes no hydration node",
       why: "A value must create the memo the browser creates, or every id drawn after it on the server differs from the browser's and hydration keys diverge.",
-      edits: [{ file: "packages/primitives/src/internal-value.ts", replace: "  const tracked = createMemo(() => box().value, { equals });\n  if (isServer) return createHeldValue(initial, equals);", with: "  if (isServer) return createHeldValue(initial, equals);\n  const tracked = createMemo(() => box().value, { equals });" }],
+      edits: [{ file: "packages/primitives/src/internal-value.ts", replace: "  const tracked = createTrackedValue(initial, equals);\n  return isServer ? createHeldValue(initial, equals) : tracked;", with: "  return isServer ? createHeldValue(initial, equals) : createTrackedValue(initial, equals);" }],
       steps: [{ run: { tool: "vitest", files: ["packages/primitives/tests/internal-value.test.ts"] }, expect: { fail: [{ file: "packages/primitives/tests/internal-value.test.ts" }] } }],
     },
     {

@@ -6,6 +6,7 @@ import {
   descendants,
   importsOf,
   isExported,
+  modifierFlags,
   moduleSpecifierOf,
   parseAll,
   parseText,
@@ -278,13 +279,25 @@ function resolvesToInternalModule(file: string, specifier: string): boolean {
   return normalized.replace(/\.(?:mts|mjs|ts|js)$/, "") === internalModuleStem;
 }
 
+function isDefaultExport(statement: ts.Statement): boolean {
+  return (modifierFlags(statement) & ts.ModifierFlags.Default) !== 0;
+}
+
+function isPublicFunction(statement: ts.Statement): statement is ts.FunctionDeclaration {
+  return (
+    ts.isFunctionDeclaration(statement) &&
+    isExported(statement) &&
+    !isDefaultExport(statement) &&
+    statement.name !== undefined &&
+    Object.hasOwn(publicArities, statement.name.text)
+  );
+}
+
 function arityProblemsIn(source: ts.SourceFile): string[] {
   return Object.entries(publicArities).flatMap(([name, expected]) => {
     const declarations = source.statements.filter(
       (statement): statement is ts.FunctionDeclaration =>
-        ts.isFunctionDeclaration(statement) &&
-        isExported(statement) &&
-        statement.name?.text === name,
+        isPublicFunction(statement) && statement.name?.text === name,
     );
     if (declarations.length === 0) {
       return [`must export function ${name} with ${expected} parameters.`];
@@ -298,38 +311,45 @@ function arityProblemsIn(source: ts.SourceFile): string[] {
   });
 }
 
-function reExportProblemsOf(clause: ts.Node | undefined): string[] {
+function reExportProblemsOf(statement: ts.ExportDeclaration, file: string): string[] {
+  const clause = statement.exportClause;
   if (clause === undefined || !ts.isNamedExports(clause)) {
     return ["must not wildcard-re-export from the public facade."];
   }
-  return clause.elements
-    .map((element) => (element.propertyName ?? element.name).text)
-    .filter((exported) => !allowedPublicReExports.has(exported))
-    .map((exported) => `must not re-export ${exported} from the public facade.`);
+  const specifier = statement.moduleSpecifier;
+  if (
+    specifier === undefined ||
+    !ts.isStringLiteralLikeNode(specifier) ||
+    !resolvesToInternalModule(file, specifier.text)
+  ) {
+    return [`must re-export only from ${internalModule}.`];
+  }
+  return clause.elements.flatMap((element) => {
+    const original = (element.propertyName ?? element.name).text;
+    if (!allowedPublicReExports.has(original)) {
+      return [`must not re-export ${original} from the public facade.`];
+    }
+    return element.name.text === original
+      ? []
+      : [`must re-export ${original} under its own name, not ${element.name.text}.`];
+  });
 }
 
-function isPublicFunction(statement: ts.Statement): boolean {
-  return (
-    ts.isFunctionDeclaration(statement) &&
-    statement.name !== undefined &&
-    Object.hasOwn(publicArities, statement.name.text)
-  );
-}
-
-function facadeStatementProblemsOf(statement: ts.Statement): string[] {
-  if (ts.isExportAssignment(statement)) {
+function facadeStatementProblemsOf(statement: ts.Statement, file: string): string[] {
+  if (ts.isExportAssignment(statement) || isDefaultExport(statement)) {
     return ["must not export default or export = from the public facade."];
   }
-  if (ts.isExportDeclaration(statement)) return reExportProblemsOf(statement.exportClause);
+  if (ts.isExportDeclaration(statement)) return reExportProblemsOf(statement, file);
   return isExported(statement) && !isPublicFunction(statement)
     ? ["exports a declaration beyond the public facade."]
     : [];
 }
 
 function publicFacadeProblemsIn(source: ts.SourceFile, file: string): string[] {
-  return [...arityProblemsIn(source), ...source.statements.flatMap(facadeStatementProblemsOf)].map(
-    (problem) => `${file}: ${problem}`,
-  );
+  return [
+    ...arityProblemsIn(source),
+    ...source.statements.flatMap((statement) => facadeStatementProblemsOf(statement, file)),
+  ].map((problem) => `${file}: ${problem}`);
 }
 
 function packageManagerCallProblemsIn(source: ts.SourceFile, file: string): string[] {
@@ -568,6 +588,7 @@ test(
   () => {
     const validFacadeLines = [
       'import { askWith } from "#/scripts/package-manager.internal.ts";',
+      'export { pinnedPnpmOf } from "#/scripts/package-manager.internal.ts";',
       "export function installedVitePlusVersion() { return undefined; }",
       "export function askPackageManager(args: readonly string[], options: object) { return askWith(args, options); }",
     ];
@@ -615,6 +636,22 @@ test(
         `${validFacadeLines.join("\n")}\nexport default askWith;`,
         "must not export default or export = from the public facade.",
       ],
+      [
+        `${validFacadeLines.join("\n")}\nexport default function askPackageManager(a: unknown, b: unknown) {}`,
+        "must not export default or export = from the public facade.",
+      ],
+      [
+        `${validFacadeLines.join("\n")}\nexport { pinnedPnpmOf } from "#/scripts/pinned.ts";`,
+        `must re-export only from ${internalModule}.`,
+      ],
+      [
+        `${validFacadeLines.join("\n")}\nexport { pinnedPnpmOf as pinned } from "#/scripts/package-manager.internal.ts";`,
+        "must re-export pinnedPnpmOf under its own name, not pinned.",
+      ],
+      [
+        `${validFacadeLines.join("\n")}\nimport { pinnedPnpmOf } from "#/scripts/pinned.ts";\nexport { pinnedPnpmOf };`,
+        `must re-export only from ${internalModule}.`,
+      ],
     ] as const) {
       const problems = packageManagerCallProblemsIn(parseText(`${code}\n`, ".ts"), publicModule);
       expect(problems).toHaveLength(1);
@@ -636,5 +673,17 @@ test(
         ),
       ]),
     );
+
+    const defaultVersionProblems = packageManagerCallProblemsIn(
+      parseText(
+        "export default function installedVitePlusVersion() { return undefined; }\nexport function askPackageManager(a: unknown, b: unknown) {}\n",
+        ".ts",
+      ),
+      publicModule,
+    );
+    expect(defaultVersionProblems).toEqual([
+      `${publicModule}: must export function installedVitePlusVersion with 0 parameters.`,
+      `${publicModule}: must not export default or export = from the public facade.`,
+    ]);
   },
 );

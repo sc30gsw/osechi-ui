@@ -15,8 +15,8 @@ import {
   readPnpmSettings,
   rewriteCatalog,
   settingsFrom,
-  workspaceFile,
 } from "#/scripts/pnpm-settings.ts";
+import { workspaceFile } from "#/scripts/workspace-file.ts";
 import { repositoryRoot, rootManifest } from "#/scripts/repository.ts";
 import {
   callsOf,

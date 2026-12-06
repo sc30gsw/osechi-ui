@@ -30,6 +30,12 @@ type RunTimeWrites = {
   tabsPartsThatCarryAClassNeitherTheLibraryNorTheAppGave: number;
 };
 
+const measuredProperties = ["left", "right", "top", "bottom", "width", "height"].map(
+  (side) => `--active-tab-${side}`,
+);
+const measureOfTheSelectedTab = "the SDK's measure of the selected tab: ";
+const theSdksMeasureOfTheSelectedTab = `${measureOfTheSelectedTab}${measuredProperties.join(",")}`;
+
 export const writesOfTheLibraryAndTheAppAlone: RunTimeWrites = {
   rulesTheSdkAddedOutsideItsLayer: [],
   libraryRulesThatNameNoLibraryLayer: [],
@@ -45,22 +51,40 @@ export const writesOfTheLibraryAndTheAppAlone: RunTimeWrites = {
   tabsPartsThatCarryAClassNeitherTheLibraryNorTheAppGave: 0,
 };
 
+export const writesOnceTheSdkHasMeasured: RunTimeWrites = {
+  ...writesOfTheLibraryAndTheAppAlone,
+  styleAttributesOnTheTabsParts: [
+    ...writesOfTheLibraryAndTheAppAlone.styleAttributesOnTheTabsParts,
+    theSdksMeasureOfTheSelectedTab,
+  ].sort(),
+};
+
 export async function runTimeWrites(page: Page): Promise<RunTimeWrites> {
   const rules = await pageStyleRules(page);
   const added = await stylesAddedToThePage(page);
   const written = await page.evaluate(
-    ([region, ownClass]) => {
+    ([region, ownClass, measure]) => {
       const parts = [...document.querySelectorAll(`${region} [data-slot]`)];
       const ours = new RegExp(ownClass);
       return {
-        partStyles: [...new Set(parts.map((part) => part.getAttribute("style") ?? ""))].sort(),
+        partStyles: [
+          ...new Set(
+            parts.map((part) => {
+              const measured =
+                part.getAttribute("role") === "presentation" && part instanceof HTMLElement
+                  ? [...part.style].join(",")
+                  : "";
+              return measured === "" ? (part.getAttribute("style") ?? "") : `${measure}${measured}`;
+            }),
+          ),
+        ].sort(),
         htmlStyle: document.documentElement.getAttribute("style") ?? "",
         inert: document.querySelectorAll("[inert]").length,
         foreign: parts.filter((part) => [...part.classList].some((name) => !ours.test(name)))
           .length,
       };
     },
-    [tabsRegion, classOfTheLibraryOrTheApp] as const,
+    [tabsRegion, classOfTheLibraryOrTheApp, measureOfTheSelectedTab] as const,
   );
   return {
     rulesTheSdkAddedOutsideItsLayer: rules

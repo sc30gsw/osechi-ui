@@ -7,6 +7,7 @@ import { Demo as SimpleGrid } from "#/scenes/SimpleGrid.tsx";
 import { Demo as SolixProvider } from "#/scenes/SolixProvider.tsx";
 import { Demo as Stack } from "#/scenes/Stack.tsx";
 import { Demo as Tabs } from "#/scenes/Tabs.tsx";
+import { Demo as TabsIndicator } from "#/scenes/TabsIndicator.tsx";
 import { Demo as TabsList } from "#/scenes/TabsList.tsx";
 import { Demo as TabsPanel } from "#/scenes/TabsPanel.tsx";
 import { Demo as TabsTab } from "#/scenes/TabsTab.tsx";
@@ -23,6 +24,7 @@ export const sceneRenders: Readonly<Record<string, Renders>> = {
   SolixProvider,
   Stack,
   Tabs,
+  TabsIndicator,
   TabsList,
   TabsPanel,
   TabsTab,

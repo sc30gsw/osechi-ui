@@ -1,7 +1,5 @@
 import { matchesGlob } from "node:path";
-import { commitsBetween } from "#/scripts/git.ts";
-
-export type Commit = { sha: string; subject: string; files: string[] };
+import { type Commit, commitsBetween, isMerge } from "#/scripts/git.ts";
 
 export const testFiles = "**/*.test.{ts,tsx,mjs}";
 
@@ -27,12 +25,12 @@ function isFix(subject: string): boolean {
 }
 
 export function nonMergeFixesBetween(base: string, head: string): Commit[] {
-  return commitsBetween(base, head).filter(
-    ({ subject, parents }) => parents.length < 2 && isFix(subject),
-  );
+  return commitsBetween(base, head).filter((commit) => !isMerge(commit) && isFix(commit.subject));
 }
 
-export function fixesWithoutATest(commits: readonly Commit[]): string[] {
+export function fixesWithoutATest(
+  commits: readonly Pick<Commit, "sha" | "subject" | "files">[],
+): string[] {
   return commits
     .filter(({ subject, files }) => isFix(subject) && !files.some(isVerificationFile))
     .map(

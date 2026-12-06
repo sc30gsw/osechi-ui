@@ -15,7 +15,7 @@ import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { assertProperty } from "#/tests/support/properties.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
-import { workspaceFile } from "#/scripts/pnpm-settings.ts";
+import { workspaceFile } from "#/scripts/workspace-file.ts";
 
 const textCheck = join(repositoryRoot, "scripts/check-pull-request-text.ts");
 const digest = (hex: string) => hex as CoveredDigest;

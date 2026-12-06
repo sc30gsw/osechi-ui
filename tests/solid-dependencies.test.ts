@@ -3,7 +3,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { BANNED_DEPS, doctorFindings } from "solid2-agent-kit/bin/doctor.mjs";
 import { expect, test } from "vite-plus/test";
-import { pnpmSettings, workspaceFile } from "#/scripts/pnpm-settings.ts";
+import { pnpmSettings } from "#/scripts/pnpm-settings.ts";
+import { workspaceFile } from "#/scripts/workspace-file.ts";
 import { manifestPaths } from "#/scripts/repository.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 

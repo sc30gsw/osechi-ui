@@ -20,8 +20,7 @@ import {
   withoutPackageManagerEnv,
 } from "#/scripts/package-manager.ts";
 import { listed, packageManagerAnswerTimeout, repositoryRoot } from "#/scripts/repository.ts";
-
-export const workspaceFile = "pnpm-workspace.yaml";
+import { workspaceFile } from "#/scripts/workspace-file.ts";
 
 export type PnpmSettings = {
   catalog: Record<string, string>;

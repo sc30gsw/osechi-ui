@@ -354,6 +354,7 @@ const thrownBeforeHydrating = "the client script threw before it hydrated the pa
 const refusingAddress = "http://127.0.0.1:9/";
 const throwsBeforeHydrating = `throw new Error(${JSON.stringify(thrownBeforeHydrating)});`;
 const waitForAPageThatNeverHydrates = 1_000;
+const clientScriptHeldBack = 1_200;
 const streamedAfterTheMark = "streamed after the page was marked hydrated";
 const streamsAfterItsMark = 1_000;
 const marksItselfThenStreams = [
@@ -362,10 +363,12 @@ const marksItselfThenStreams = [
   `  setTimeout(() => response.end(${JSON.stringify(`<p>${streamedAfterTheMark}</p></body></html>`)}), ${streamsAfterItsMark});`,
   '}).listen(0, "127.0.0.1", function () { console.log(`Listening on http://127.0.0.1:${this.address().port}`); });',
 ].join("\n");
-async function withItsClientScriptAfter(page: Page, delay: string): Promise<void> {
+async function withItsClientScriptAfter(page: Page, delay: string, heldBack = 0): Promise<void> {
   await page.route("**/*.js", async (route) => {
     const response = await route.fetch();
-    await route.fulfill({ response, body: `${delay}\n${await response.text()}` });
+    const body = `${delay}\n${await response.text()}`;
+    await new Promise((resolve) => setTimeout(resolve, heldBack));
+    await route.fulfill({ response, body });
   });
 }
 
@@ -513,21 +516,22 @@ describe("the tabs protocol", { tags: ["ported"] }, () => {
     }
   });
 
-  test("on a page whose client script throws before it hydrates it, the drive fails by saying that the page did not become ready, with the error the page raised", async ({
+  test("on a page whose client script arrives late and throws before it hydrates it, the drive fails as soon as the page raises its error, by saying that the page did not become ready, with that error", async ({
     app,
     browser,
   }) => {
     const page = await playwrightBrowser(browser).newPage();
-    await withItsClientScriptAfter(page, throwsBeforeHydrating);
+    await withItsClientScriptAfter(page, throwsBeforeHydrating, clientScriptHeldBack);
+    const started = performance.now();
 
     const failure = await rejectionText(
       opened(page, playgroundUrl(app), "hydrated", {
-        timeout: waitForAPageThatNeverHydrates,
         reportsToTheConsole: `pageerror: Error: ${thrownBeforeHydrating}`,
       }),
     );
     expect(failure).toContain(pageDidNotBecomeReady);
     expect(failure).toContain(thrownBeforeHydrating);
+    expect(performance.now() - started).toBeLessThan(hydrationTimeout);
 
     await page.close();
   });

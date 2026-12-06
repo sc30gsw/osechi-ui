@@ -53,14 +53,19 @@ export function consoleProblemsSinceLastAsked(): string[] {
   return found;
 }
 
-function heardFrom(page: Page): { said: string[]; stop: () => void } {
+function heardFrom(page: Page): { said: string[]; raised: Promise<Error>; stop: () => void } {
   const said: string[] = [];
+  const { promise: raised, resolve: raise } = Promise.withResolvers<Error>();
   const onConsole = (message: ConsoleMessage) => said.push(`${message.type()}: ${message.text()}`);
-  const onError = (error: Error) => said.push(`pageerror: ${String(error)}`);
+  const onError = (error: Error) => {
+    said.push(`pageerror: ${String(error)}`);
+    raise(error);
+  };
   page.on("console", onConsole);
   page.on("pageerror", onError);
   return {
     said,
+    raised,
     stop: () => {
       page.off("console", onConsole);
       page.off("pageerror", onError);
@@ -71,6 +76,13 @@ function heardFrom(page: Page): { said: string[]; stop: () => void } {
 function notArrived(timeout: number, said: string[], cause: unknown): Error {
   return new Error(
     `${pageDidNotBecomeReady}: it hydrated, but its document had not finished arriving within ${timeout} ms, so a part the server streams late could still move the page. The page said: ${said.join(" | ") || "nothing"}`,
+    { cause },
+  );
+}
+
+function raisedBeforeHydrating(said: string[], cause: Error): Error {
+  return new Error(
+    `${pageDidNotBecomeReady}: it raised an error before its client script marked <html> with ${hydratedMark}, so it has not hydrated the page. The page said: ${said.join(" | ")}`,
     { cause },
   );
 }
@@ -242,13 +254,18 @@ export async function opened(
     await page.goto(url, { waitUntil: "commit", timeout }).catch((cause: unknown) => {
       throw withWhatThePageSaid(heard.said, cause);
     });
-    await page
-      .waitForFunction((mark) => document.documentElement.hasAttribute(mark), hydratedMark, {
-        timeout: Math.max(1, deadline - Date.now()),
-      })
-      .catch((cause: unknown) => {
-        throw notReady(timeout, heard.said, cause);
-      });
+    await Promise.race([
+      page
+        .waitForFunction((mark) => document.documentElement.hasAttribute(mark), hydratedMark, {
+          timeout: Math.max(1, deadline - Date.now()),
+        })
+        .catch((cause: unknown) => {
+          throw notReady(timeout, heard.said, cause);
+        }),
+      heard.raised.then((cause) => {
+        throw raisedBeforeHydrating(heard.said, cause);
+      }),
+    ]);
     await page
       .waitForFunction(() => document.readyState !== "loading", undefined, {
         timeout: Math.max(1, deadline - Date.now()),

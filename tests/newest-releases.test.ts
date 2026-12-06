@@ -508,19 +508,21 @@ function scriptsImportedFrom(entry: string, sourceOf: (file: string) => ts.Sourc
   return [...seen].sort();
 }
 
-test("the walk over the scripts the check imports follows imports, re-exports and dynamic imports", () => {
+test("the walk over the scripts the check imports follows imports, re-exports and dynamic imports, and the imports of what it reaches", () => {
   const sources: Record<string, string> = {
     "scripts/entry.ts": [
       'import { a } from "#/scripts/imported.ts";',
       'export { b } from "#/scripts/re-exported.ts";',
       'const c = await import("#/scripts/loaded.ts");',
     ].join("\n"),
+    "scripts/imported.ts": 'import { d } from "#/scripts/imported-by-imported.ts";',
   };
 
   expect(
     scriptsImportedFrom("scripts/entry.ts", (file) => parseText(sources[file] ?? "", ".ts")),
   ).toEqual([
     "scripts/entry.ts",
+    "scripts/imported-by-imported.ts",
     "scripts/imported.ts",
     "scripts/loaded.ts",
     "scripts/re-exported.ts",

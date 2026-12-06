@@ -20,7 +20,7 @@ type Observer<N extends ObserverName> = {
   disconnect(): void;
 };
 
-export type ObserverReport<N extends ObserverName> = (
+type ObserverReport<N extends ObserverName> = (
   entries: Kinds[N]["entry"][],
   observer: Observer<N>,
 ) => void;

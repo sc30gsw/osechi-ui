@@ -28,13 +28,9 @@ const publicArities: Readonly<Record<string, number>> = {
 };
 const allowedPublicReExports = new Set([
   "packageManagerConfigQuery",
-  "PackageManagerMismatch",
-  "PackageManagerQueryFailed",
   "pinnedPnpmOf",
   "VitePlusNotFound",
-  "VitePlusVersionMismatch",
   "withoutPackageManagerEnv",
-  "WorkingDirectoryMissing",
 ]);
 const mayRunVp = /\bvp\b|vite-plus|installedVp|package-manager\.internal/;
 const shellSeparators = /&&|\|\||[;&|\n]/;

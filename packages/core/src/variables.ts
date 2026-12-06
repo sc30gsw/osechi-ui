@@ -13,7 +13,7 @@ export type VariableRow = {
   readonly children?: readonly ChildRule[];
 };
 
-export type VariableRows = Readonly<Record<string, VariableRow>>;
+type VariableRows = Readonly<Record<string, VariableRow>>;
 
 export type Variables<Rows extends VariableRows = VariableRows> = {
   readonly component: string;

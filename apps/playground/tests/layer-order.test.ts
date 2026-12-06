@@ -1,7 +1,7 @@
 import { createComponent, renderToString } from "@solidjs/web";
 import type { Browser } from "playwright";
 import { describe, expect, test } from "vite-plus/test";
-import { library, stylesheet } from "../../../packages/core/tests/built-library";
+import { library, builtStylesheet } from "../../../packages/core/tests/built-library";
 import { opened } from "#/tests/support/opening.ts";
 import { inEveryEngine } from "#/tests/support/playground.ts";
 
@@ -39,7 +39,7 @@ async function columnShare(browser: Browser, html: string): Promise<number> {
   const page = await context.newPage();
   await page.route(`${origin}/**`, (route) =>
     new URL(route.request().url()).pathname === "/styles.css"
-      ? route.fulfill({ contentType: "text/css", body: stylesheet })
+      ? route.fulfill({ contentType: "text/css", body: builtStylesheet })
       : route.fulfill({ contentType: "text/html", body: html }),
   );
   await opened(page, origin, "load");

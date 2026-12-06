@@ -3,15 +3,15 @@ import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { stripVTControlCharacters } from "node:util";
 
-export type ServedApp = {
+type ServedApp = {
   directory: string;
   command: string[];
   environment?: Record<string, string>;
 };
 
-export type PrintedStream = "stdout" | "stderr";
+type PrintedStream = "stdout" | "stderr";
 
-export type PrintedLine = { readonly stream: PrintedStream; readonly text: string };
+type PrintedLine = { readonly stream: PrintedStream; readonly text: string };
 
 export type RunningServer = {
   url: string;

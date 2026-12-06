@@ -10,7 +10,7 @@ import {
 } from "#/build-pipeline.mjs";
 import { colorSchemeLayer } from "#/src/layers.ts";
 import { stableClassPrefix } from "#/src/stable-class.ts";
-import { stylesheet as builtStylesheet } from "#/tests/built-library.ts";
+import { builtStylesheet } from "#/tests/built-library.ts";
 import { parse, ts } from "../../../scripts/syntax";
 import {
   enclosingAtRules,
@@ -36,7 +36,7 @@ export const ownerColorSchemes: [scheme: string, colorScheme: string][] = [
 ];
 export const ownerAttribute = "data-color-scheme";
 export const whereSchemeIs = (scheme: string) => `[${ownerAttribute}="${scheme}"]`;
-export const stylePropClass = `.${LIBRARY_CLASS_PREFIX}-`;
+export const stylePropSelectorPrefix = `.${LIBRARY_CLASS_PREFIX}-`;
 export const stylePropCustomProperty = `--${LIBRARY_CLASS_PREFIX}-`;
 export const ownerSchemeHiding: [className: string, scheme: string, property: string][] = [
   [`${LIBRARY_CLASS_PREFIX}-light-hidden`, "light", `${stylePropCustomProperty}light-hidden`],
@@ -47,8 +47,8 @@ export const pageRoot = ":root";
 export const builtStylePropTable = "style-prop-table.js";
 export const builtLayers = "layers.js";
 export const builtVariablesModule = "variables.js";
-export const boxSides = ["top", "right", "bottom", "left"];
-export const sidesOfLogicalPart: Record<string, string[]> = {
+const boxSides = ["top", "right", "bottom", "left"];
+const sidesOfLogicalPart: Record<string, string[]> = {
   inline: ["left", "right"],
   block: ["top", "bottom"],
   "inline-start": ["left"],
@@ -56,7 +56,7 @@ export const sidesOfLogicalPart: Record<string, string[]> = {
   "block-start": ["top"],
   "block-end": ["bottom"],
 };
-export const backgroundLonghands = [
+const backgroundLonghands = [
   "color",
   "image",
   "position",
@@ -123,7 +123,7 @@ export function descriptor(rule: postcss.AtRule, name: string): string | undefin
     ?.value.trim();
 }
 
-export function longhandsSetBy(property: string): string[] {
+function longhandsSetBy(property: string): string[] {
   const box = /^(margin|padding)(?:-([a-z-]+))?$/.exec(property);
   if (box) {
     const [, family, part] = box;
@@ -209,7 +209,7 @@ export function colorSchemeLayerRules(): { inside: PlacedRule[]; outside: Placed
   };
 }
 
-export type ParsedSelector = { compounds: string[]; combinators: string[]; list: boolean };
+type ParsedSelector = { compounds: string[]; combinators: string[]; list: boolean };
 
 type SelectorScan = ParsedSelector & {
   depth: number;

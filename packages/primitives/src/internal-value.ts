@@ -1,11 +1,11 @@
 import { type Accessor, createMemo, createSignal, untrack } from "solid-js";
 import { createStateCommand } from "#/src/internal-command.ts";
 
-export type Equals<T> = (left: T, right: T) => boolean;
+type Equals<T> = (left: T, right: T) => boolean;
 
-export type Update<T> = { changed: boolean; value: T };
+type Update<T> = { changed: boolean; value: T };
 
-export type Value<T> = {
+type Value<T> = {
   get: Accessor<T>;
   update: (decide: (staged: T) => T) => Update<T>;
 };

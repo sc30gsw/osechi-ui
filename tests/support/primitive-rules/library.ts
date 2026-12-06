@@ -8,7 +8,6 @@ import {
   enclosingFunctionName,
   fileOf,
   firstLine,
-  importsOf,
   isDefaultLibraryFile,
   isDomLibraryFile,
   isPackageFile,
@@ -175,13 +174,9 @@ export function testNamed(
     .find((found) => found !== undefined);
 }
 
-export function importsFrom(module: Module, specifier: string): boolean {
-  return importsOf(module.source).some((found) => found.specifier === specifier);
-}
+type NamedFunction = ts.FunctionDeclaration & { name: ts.Identifier };
 
-export type NamedFunction = ts.FunctionDeclaration & { name: ts.Identifier };
-
-export type ExportedFunction = {
+type ExportedFunction = {
   first: NamedFunction | undefined;
   all: NamedFunction[];
 };
@@ -277,7 +272,7 @@ export function isInHome(node: ts.Node, home: Home): boolean {
   return home.fn === undefined || enclosingFunctionName(node) === home.fn;
 }
 
-export type Forbidden = {
+type Forbidden = {
   description: string;
   find: (library: Library, node: ts.Node) => boolean;
   homes?: (library: Library) => readonly Home[];

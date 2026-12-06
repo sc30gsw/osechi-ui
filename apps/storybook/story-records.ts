@@ -1,7 +1,7 @@
 import { $PROXY, children, createRoot, untrack } from "solid-js";
 import type { NoOp, Substitute } from "../../scripts/component-props.ts";
 
-export type RecordedValue = string | number | boolean | null;
+type RecordedValue = string | number | boolean | null;
 
 export type Played = {
   readonly prop: string;
@@ -33,7 +33,7 @@ declare module "vite-plus/test/browser" {
   }
 }
 
-export type PropsRead = Readonly<
+type PropsRead = Readonly<
   Record<
     string,
     {

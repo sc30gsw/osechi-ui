@@ -9,23 +9,23 @@ import {
 import { listed } from "#/scripts/repository.ts";
 import { type Line, linesOf, readRoadmapText, roadmapFile, where } from "#/scripts/roadmap.ts";
 
-export type Requirement = { name: string; range: string };
+type Requirement = { name: string; range: string };
 
 export type Revisit = { name: string; reason: string; condition: Requirement[] };
 
-export type RequirementState =
+type RequirementState =
   | { requirement: Requirement; status: "met"; version: string }
   | { requirement: Requirement; status: "too young"; version: string; eligibleAt: string }
   | { requirement: Requirement; status: "not published"; newest: string | undefined }
   | { requirement: Requirement; status: "unknown"; why: string };
 
-export type RevisitEvaluation = {
+type RevisitEvaluation = {
   revisit: Revisit;
   met: boolean;
   requirements: RequirementState[];
 };
 
-export type RevisitReport = { evaluations: RevisitEvaluation[]; problems: string[] };
+type RevisitReport = { evaluations: RevisitEvaluation[]; problems: string[] };
 
 const revisitsSection = "Revisits";
 const reasonLine = /^- Why not now: (.*)$/;

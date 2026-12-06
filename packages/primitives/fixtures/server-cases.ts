@@ -5,9 +5,9 @@ type Library = typeof Primitives;
 
 export type Primitive = Extract<keyof Library, `create${string}`>;
 
-export type Called = (name: string) => () => void;
+type Called = (name: string) => () => void;
 
-export type Started = {
+type Started = {
   returned: unknown;
   value?: { read: () => unknown; expected: unknown };
   ref?: Primitives.RefSetter<HTMLElement>;
@@ -15,11 +15,11 @@ export type Started = {
   browserCommands?: () => void;
 };
 
-export type Parts = { stateCommands: boolean; browserCommands: boolean };
+type Parts = { stateCommands: boolean; browserCommands: boolean };
 
-export type ServerCase<F> = { has: Parts; start: (primitive: F, called: Called) => Started };
+type ServerCase<F> = { has: Parts; start: (primitive: F, called: Called) => Started };
 
-export type ValueCase<F> = {
+type ValueCase<F> = {
   has: Parts;
   start: (primitive: F, called: Called) => Started & Required<Pick<Started, "value">>;
 };
@@ -80,7 +80,7 @@ export function serialized(value: unknown): string {
   });
 }
 
-export const emptyRect = { x: 0, y: 0, width: 0, height: 0, top: 0, left: 0, bottom: 0, right: 0 };
+const emptyRect = { x: 0, y: 0, width: 0, height: 0, top: 0, left: 0, bottom: 0, right: 0 };
 
 const cases = {
   createActiveElement: valueCase({
@@ -420,7 +420,7 @@ export const serverPrimitives: readonly Primitive[] = Object.keys(serverCases)
   .filter(isPrimitive)
   .sort();
 
-export const valueCases: { [K in BrowserValuePrimitive]: ValueCase<Library[K]> } = cases;
+const valueCases: { [K in BrowserValuePrimitive]: ValueCase<Library[K]> } = cases;
 
 function unheard(): () => void {
   return () => undefined;

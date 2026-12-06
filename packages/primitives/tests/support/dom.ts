@@ -44,7 +44,7 @@ export function nextTask(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));
 }
 
-export const engineTimeout = 2_000;
+const engineTimeout = 2_000;
 
 export const engineWait = { timeout: engineTimeout, interval: 10 } as const;
 

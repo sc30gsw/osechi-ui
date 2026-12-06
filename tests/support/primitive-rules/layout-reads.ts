@@ -89,9 +89,9 @@ const followers: readonly Home[] = [
   { file: "create-viewport-size.ts" },
 ];
 
-export type LayoutReadExemption = Required<Home> & { reason: string };
+type LayoutReadExemption = Required<Home> & { reason: string };
 
-export const layoutReadExemptions: readonly LayoutReadExemption[] = [
+const layoutReadExemptions: readonly LayoutReadExemption[] = [
   {
     file: "create-focus-trap.ts",
     fn: "focusInitially",
@@ -160,7 +160,7 @@ function readsDescriptorOfALayoutMember(library: Library, node: ts.Node): boolea
   );
 }
 
-export function readsLayout(library: Library, node: ts.Node): boolean {
+function readsLayout(library: Library, node: ts.Node): boolean {
   return (
     refersToDomMember(library, node, (declaration) =>
       layoutMembers.includes(nameOf(declaration)),

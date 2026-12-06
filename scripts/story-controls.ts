@@ -8,7 +8,7 @@ import {
   forgetComponentProps,
   libraryComponentProps,
   libraryEntry,
-  librarySources,
+  librarySourcesOf,
 } from "#/scripts/component-props.ts";
 import { insideOf } from "#/scripts/subpath.ts";
 import { sceneDirectory, sceneFilesIn, scenesIn } from "#/scripts/configurator-scenes.ts";
@@ -16,7 +16,7 @@ import { storybookAppManifest } from "#/scripts/release-sources.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
 import type { PropSpec } from "#/apps/configurator/src/spec.ts";
 
-export type StoryControl = {
+type StoryControl = {
   readonly control: false | { readonly type: Exclude<Control["type"], false> };
   readonly options?: readonly Option[];
 };
@@ -168,7 +168,7 @@ export function storyControls(
       const library = await this.resolve(libraryModule, storybookManifest);
       if (!library)
         throw new Error(`${storybookManifest}: ${libraryModule} does not resolve here.`);
-      for (const source of [...librarySources(entry), ...sceneFilesIn(scenes)]) {
+      for (const source of [...librarySourcesOf(entry), ...sceneFilesIn(scenes)]) {
         this.addWatchFile(source);
       }
       return storyControlsSource(library.id, entry, scenes);

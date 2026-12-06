@@ -18,7 +18,7 @@ export type SolidDiagnosticsGate = {
   readonly reopen: () => void;
 };
 
-export type PrintedProblems = {
+type PrintedProblems = {
   readonly diagnostics: readonly SolidDiagnostic[];
   readonly otherLines: readonly string[];
 };

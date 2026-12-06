@@ -48,7 +48,7 @@ export function isEvent(value: unknown): value is Event {
   );
 }
 
-export type BrowserWindow = Window & typeof globalThis;
+type BrowserWindow = Window & typeof globalThis;
 
 export function viewOf(node: Node): BrowserWindow | null {
   return (isDocument(node) ? node : node.ownerDocument)?.defaultView ?? null;

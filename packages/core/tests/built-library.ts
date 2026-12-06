@@ -45,30 +45,31 @@ export function isBuiltComponent(exported: unknown): boolean {
   return builtComponentModules.some((module) => Object.values(module).includes(exported));
 }
 
-export const { handledKeys, rootPart, stylesApiPropKeys } = (await import(
+export const { handledKeys: builtHandledKeys, rootPart: builtRootPart } = (await import(
   join(dist, "parts.js")
 )) as typeof Parts;
 
-export const { resolveColor } = (await import(join(dist, "colors.js"))) as typeof Colors;
+const { resolveColor } = (await import(join(dist, "colors.js"))) as typeof Colors;
 
 export const defaultColorClasses: ReadonlySet<string> = new Set(
   resolveColor({ variants: [], default: "filled" }, {}).classes,
 );
 
 export const themeModule = (await import(join(dist, "create-theme.js"))) as typeof CreateTheme;
-export const { scaleOfThemeKey, themeStyleSheet } = themeModule;
 
-export const { stableClass } = (await import(join(dist, "stable-class.js"))) as typeof StableClass;
+export const { stableClass: builtStableClass } = (await import(
+  join(dist, "stable-class.js")
+)) as typeof StableClass;
 
 export const builtQueryContainer = (await import(
   join(dist, "query-container.js")
 )) as typeof QueryContainer;
 
-export const { resolveVariables } = (await import(
+export const { resolveVariables: builtResolveVariables } = (await import(
   join(dist, "style-props.js")
 )) as typeof StyleProps;
 
-export const stylesheet = readFileSync(join(dist, "styles.css"), "utf8");
+export const builtStylesheet = readFileSync(join(dist, "styles.css"), "utf8");
 
 export const builtVariables = await definedVariables(dist);
 
@@ -114,7 +115,7 @@ export function builtNamed(name: string): Component<ConsumerProps> {
   return built as Component<ConsumerProps>;
 }
 
-export type Carried = { carrier: string; member: string };
+type Carried = { carrier: string; member: string };
 
 export const carriedComponents: Record<string, Carried> = Object.fromEntries(
   builtComponents.flatMap((carrier) =>
@@ -145,7 +146,7 @@ export function renderBuilt(name: string, props: ConsumerProps): string {
 export function renderBuiltWithin(around: Around, name: string, props: ConsumerProps): string {
   return memberMarkupOf(
     renderToString(() => created(name, props, around)),
-    stableClass(around.carrier, ""),
+    builtStableClass(around.carrier, ""),
   );
 }
 

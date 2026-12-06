@@ -27,14 +27,7 @@ import {
   virtualFile,
 } from "#/scripts/syntax.ts";
 
-export type {
-  ComponentProp,
-  Control,
-  MemberKind,
-  NoOp,
-  Option,
-  Substitute,
-} from "#/scripts/syntax.ts";
+export type { ComponentProp, Control, NoOp, Option, Substitute } from "#/scripts/syntax.ts";
 
 type ColorFacts = {
   readonly palettes: readonly string[];
@@ -55,9 +48,9 @@ export type LibraryComponent = {
   readonly partDeclarations: readonly ts.Node[];
 };
 
-export type ComponentProps = Readonly<Record<string, readonly LibraryProp[]>>;
+type ComponentProps = Readonly<Record<string, readonly LibraryProp[]>>;
 
-export type StaticParts = Readonly<Record<string, readonly string[]>>;
+type StaticParts = Readonly<Record<string, readonly string[]>>;
 
 type Library = { readonly props: ComponentProps; readonly staticParts: StaticParts };
 
@@ -153,7 +146,7 @@ export function exportsReturningAJsxElement(
   );
 }
 
-export function librarySources(entry: string = libraryEntry): string[] {
+export function librarySourcesOf(entry: string = libraryEntry): string[] {
   const directory = dirname(entry);
   const found = globSync(librarySourcePattern, { cwd: directory }).map((file) =>
     join(directory, file),
@@ -217,7 +210,7 @@ function isParameter(program: Program, expression: ts.Expression | undefined, of
   );
 }
 
-export type GivenDefaults = {
+type GivenDefaults = {
   readonly call: ts.CallExpression;
   readonly values: ReadonlyMap<ts.Node, string>;
   readonly problems: readonly string[];
@@ -245,11 +238,11 @@ export function nodesHoldingDefaults<N extends ts.Node>(
   return nodesOfBrandedType(program, nodes, isTheDefaultsBrand);
 }
 
-export function defaultsBrandAt(program: Program, node: ts.Node) {
+function defaultsBrandAt(program: Program, node: ts.Node) {
   return brandedValuesAt(program, node, isTheDefaultsBrand, brandMembers);
 }
 
-export function defaultsAt(program: Program, call: ts.CallExpression): GivenDefaults {
+function defaultsAt(program: Program, call: ts.CallExpression): GivenDefaults {
   const [given] = call.arguments;
   const branded = given && defaultsBrandAt(program, given);
   if (branded === undefined) {

@@ -1,13 +1,13 @@
 import { createScanner, type ModifiersBase } from "typescript/unstable/ast";
 import * as ts from "#/scripts/syntax/ast.ts";
 
-export type Exports = { functions: string[]; types: string[]; others: string[] };
+type Exports = { functions: string[]; types: string[]; others: string[] };
 
-export type Comment = { pos: number; end: number; text: string };
+type Comment = { pos: number; end: number; text: string };
 
-export type ImportedName = { imported: string; local: string; node: ts.ImportSpecifier };
+type ImportedName = { imported: string; local: string; node: ts.ImportSpecifier };
 
-export type Import = {
+type Import = {
   specifier: string;
   names: ImportedName[];
   typeOnly: boolean;

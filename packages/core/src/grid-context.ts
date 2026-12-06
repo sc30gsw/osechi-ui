@@ -2,7 +2,7 @@ import { createContext, useContext } from "solid-js";
 import type { CarriedStyling } from "#/src/parts.ts";
 import type { SharedQueryContainer } from "#/src/query-container.ts";
 
-export type GridContextValue = {
+type GridContextValue = {
   columns: () => number;
   grow: () => boolean;
   container: SharedQueryContainer;

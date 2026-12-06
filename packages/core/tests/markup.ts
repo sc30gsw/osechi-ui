@@ -1,4 +1,4 @@
-export type Attributes = [string, string | true][];
+type Attributes = [string, string | true][];
 export type Element = { tag: string; attributes: Attributes };
 
 const startTag = /<([a-z][a-z0-9-]*)((?:\s+[^\s=>]+(?:=(?:"[^"]*"|[^\s">]+))?)*)\s*\/?>/g;

@@ -35,7 +35,7 @@ import { colorLayer, libraryLayers } from "#/src/layers.ts";
 import { type ColorProps, resolveColor, type SolixColor } from "#/src/colors.ts";
 import type { createParts, PartsOptions } from "#/src/parts.ts";
 import type * as library from "#/src/index.ts";
-import { stylesheet } from "#/tests/built-library.ts";
+import { builtStylesheet } from "#/tests/built-library.ts";
 import { layersAround } from "#/tests/cascade-layers.ts";
 import { render } from "#/tests/fixtures.ts";
 import { classesOf, declarationsIn, rootElementOf, valuesOf } from "#/tests/markup.ts";
@@ -60,7 +60,7 @@ type Placed = { selector: string; declarations: Record<string, string>; layers: 
 
 function placed(): Placed[] {
   const found: Placed[] = [];
-  postcss.parse(stylesheet).walkRules((rule) => {
+  postcss.parse(builtStylesheet).walkRules((rule) => {
     found.push({
       selector: rule.selector,
       declarations: Object.fromEntries(

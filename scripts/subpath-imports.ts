@@ -38,12 +38,9 @@ export type ModuleReference = {
   reach: ModuleReach;
 };
 
-export type ModuleReach =
-  | { kind: "file"; path: string }
-  | { kind: "ambient" }
-  | { kind: "unresolved" };
+type ModuleReach = { kind: "file"; path: string } | { kind: "ambient" } | { kind: "unresolved" };
 
-export type Misspelt = ModuleReference & { wanted: string };
+type Misspelt = ModuleReference & { wanted: string };
 
 export function filesTheRuleCovers(root: string = repositoryRoot): string[] {
   const projectSkills = globSync(projectSkillScripts, { cwd: root }).filter((file) =>

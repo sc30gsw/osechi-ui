@@ -102,7 +102,7 @@ export async function registryDocuments(
   );
 }
 
-export async function nodeReleases(): Promise<NodeRelease[]> {
+async function nodeReleases(): Promise<NodeRelease[]> {
   return (await fetchedJson(nodeIndex)) as NodeRelease[];
 }
 

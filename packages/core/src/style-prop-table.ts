@@ -108,7 +108,7 @@ type Rows = typeof stylePropTable;
 export type StylePropRows = Rows;
 export type VisibilityRows = typeof visibilityTable;
 export type StylePropName = keyof Rows;
-export type CanonicalStylePropName = {
+type CanonicalStylePropName = {
   [Name in StylePropName]: Rows[Name] extends AliasRow ? never : Name;
 }[StylePropName];
 export type RowOf<Name extends StylePropName> = Rows[Name] extends {

@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, inject, test } from "vite-plus/test";
 import { LIBRARY_CASCADE_LAYER } from "../../../packages/core/build-pipeline.mjs";
-import { rootPart, stableClass } from "../../../packages/core/tests/built-library";
+import { builtRootPart, builtStableClass } from "../../../packages/core/tests/built-library";
 import { appDirectory } from "#/tests/support/playground.ts";
 
 const url = inject("playgroundUrl");
@@ -25,13 +25,15 @@ describe("a consumer with no StyleX build setup", () => {
     const html = await (await fetch(url)).text();
 
     expect(html).toMatch(
-      new RegExp(`<summary[^>]*class="[^"]*${stableClass("Disclosure", "summary")}`),
+      new RegExp(`<summary[^>]*class="[^"]*${builtStableClass("Disclosure", "summary")}`),
     );
     expect(html).toMatch(
-      new RegExp(`<div[^>]*class="[^"]*${stableClass("Disclosure", "content")}`),
+      new RegExp(`<div[^>]*class="[^"]*${builtStableClass("Disclosure", "content")}`),
     );
     expect(html).toMatch(
-      new RegExp(`<dialog(?![^>]*\\sopen)[^>]*class="[^"]*${stableClass("Modal", rootPart)}`),
+      new RegExp(
+        `<dialog(?![^>]*\\sopen)[^>]*class="[^"]*${builtStableClass("Modal", builtRootPart)}`,
+      ),
     );
   });
 

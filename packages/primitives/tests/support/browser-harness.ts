@@ -26,7 +26,7 @@ type Schedule = (callback: unknown, ...rest: unknown[]) => unknown;
 type Cancel = (id: unknown) => void;
 type Observe = (this: object, target: Node, ...rest: unknown[]) => void;
 type Unobserve = (this: object, target?: Node) => void;
-export type Attachments = { listened: string[]; observed: string[]; removed: string[] };
+type Attachments = { listened: string[]; observed: string[]; removed: string[] };
 type ObserverClass = new (callback: (...args: unknown[]) => void, ...rest: unknown[]) => object;
 
 const browserGlobals = globalThis as unknown as Record<string, unknown>;

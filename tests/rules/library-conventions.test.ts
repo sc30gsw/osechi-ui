@@ -7,7 +7,7 @@ import {
   nodesHoldingDefaults,
   defaultsGivenIn,
   isWithDefaults,
-  librarySources as librarySourcesOf,
+  librarySourcesOf,
   openLibraryProgram,
   sharedPropTypes,
 } from "#/scripts/component-props.ts";

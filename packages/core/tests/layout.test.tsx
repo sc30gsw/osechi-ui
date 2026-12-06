@@ -315,6 +315,11 @@ const flexCases: [what: string, props: FlexProps<"div" | "section">, expected: R
     },
   ],
   [
+    "with unstyled, writes nothing for a variable that names the property it feeds, value or keyword, and keeps one that names none",
+    { unstyled: true, align: "center", direction: "inherit", gap: "md" },
+    { classes: ["sx-flex-gap"], style: { "--sx-flex-gap": "var(--solix-spacing-md)" } },
+  ],
+  [
     "keeps its variables on the element component names",
     { component: "section", gap: "md" },
     { classes: ["sx-flex-gap"], style: { "--sx-flex-gap": "var(--solix-spacing-md)" } },

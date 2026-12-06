@@ -6,20 +6,10 @@ import type { GapProps, VariableProp } from "#/src/style-props.ts";
 
 const styles = stylex.create({
   root: {
-    "--flex-align": "initial",
-    "--flex-column-gap": "var(--flex-gap)",
-    "--flex-direction": "initial",
     "--flex-gap": "initial",
-    "--flex-justify": "initial",
-    "--flex-row-gap": "var(--flex-gap)",
-    "--flex-wrap": "initial",
-    alignItems: "var(--flex-align)",
-    columnGap: "var(--flex-column-gap)",
+    columnGap: "var(--flex-gap)",
     display: "flex",
-    flexDirection: "var(--flex-direction)",
-    flexWrap: "var(--flex-wrap)",
-    justifyContent: "var(--flex-justify)",
-    rowGap: "var(--flex-row-gap)",
+    rowGap: "var(--flex-gap)",
   },
 });
 

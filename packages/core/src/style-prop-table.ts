@@ -245,12 +245,7 @@ export function readerRule(className: string, property: string): string {
   return `.${className}{${property}:var(--${className})}`;
 }
 
-type Reader = {
-  name: string;
-  property: string;
-  keywordProperty: string | undefined;
-  responsive: boolean;
-};
+type Reader = { name: string; property: string; responsive: boolean };
 
 function rowsOf(variables: readonly Variables[]): [name: string, row: VariableRow][] {
   return variables.flatMap(({ rows }) => Object.entries(rows));
@@ -263,8 +258,7 @@ function readerGroups(variables: readonly Variables[]): Reader[][] {
   return [
     rowsOf(variables).map(([name, row]) => ({
       name,
-      property: variableProperty(name),
-      keywordProperty: row.property,
+      property: row.property ?? variableProperty(name),
       responsive: row.responsive,
     })),
     ...depths.map((depth) =>
@@ -273,7 +267,6 @@ function readerGroups(variables: readonly Variables[]): Reader[][] {
         .map((name) => ({
           name,
           property: stylePropTable[name].property,
-          keywordProperty: stylePropTable[name].property,
           responsive: true,
         })),
     ),
@@ -287,14 +280,14 @@ function keysOf({ responsive }: Reader): ResponsiveKey[] {
 function readersAtEveryBreakpoint(group: Reader[]): string[] {
   const read =
     (key: ResponsiveKey) =>
-    ({ name, property, keywordProperty }: Reader): string[] => {
+    ({ name, property }: Reader): string[] => {
       const className = responsiveClass(name, key);
       return [
         readerRule(className, property),
-        ...(keywordProperty === undefined
+        ...(property.startsWith("--")
           ? []
           : cssWideKeywords.map(
-              (keyword) => `.${keywordClass(className, keyword)}{${keywordProperty}:${keyword}}`,
+              (keyword) => `.${keywordClass(className, keyword)}{${property}:${keyword}}`,
             )),
       ];
     };

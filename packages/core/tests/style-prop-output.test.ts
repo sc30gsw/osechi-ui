@@ -154,30 +154,6 @@ test(
 );
 
 test(
-  "a variable whose row names a property is read by the compiled styles as that property alone, and nothing else reads it, so its keyword's class sets what its value would",
-  { tags: ["rule:variable-component-variables"] },
-  () => {
-    const { outside, childRules } = stylePropLayerRules();
-    const declarations = [...outside, ...childRules].flatMap((rule) => rule.declarations);
-    const named = variableRows.filter(({ row }) => row.property !== undefined);
-    const violations = named.flatMap(({ name, row }) => {
-      const readers = [
-        ...new Set(declarations.filter((declaration) => declaration.includes(`var(--${name})`))),
-      ];
-      const wanted = [`${row.property}:var(--${name})`];
-      return JSON.stringify(readers) === JSON.stringify(wanted)
-        ? []
-        : [
-            `${name}: its row names ${row.property}, but the styles read it as ${readers.join("; ")}.`,
-          ];
-    });
-
-    expect(named.length).toBeGreaterThan(0);
-    expect(violations).toEqual([]);
-  },
-);
-
-test(
   "every rule of a variable comes before every style-prop rule, so a style prop beats a keyword that a component's variable sets on the same property",
   { tags: ["rule:component-takes-style-prop"] },
   () => {
@@ -383,10 +359,10 @@ test("every variable is named apart from every other variable and every style-pr
   expect(variableClasses.filter((found) => stylePropClasses.includes(found))).toEqual([]);
 });
 
-test("each variable sets the custom property named for it from its own --sx- custom property, at its base and, when it is responsive, then at each breakpoint in ascending order", () => {
+test("each variable sets, from its own --sx- custom property, the property its row names, or else the custom property named for it, at its base and, when it is responsive, then at each breakpoint in ascending order", () => {
   const { inside } = stylePropLayerRules();
   const violations = variableRows.flatMap(({ name, row }) => {
-    const property = `--${name}`;
+    const property = row.property ?? `--${name}`;
     const keys = row.responsive ? ownerBreakpoints : [];
     const expected = [
       { selector: `.${variableClass(name, "base")}`, media: undefined },
@@ -477,12 +453,28 @@ test("the child rule check reads a selector's combinators outside quotes, bracke
   expect(parseSelector(".a > .b, .c").list).toBe(true);
 });
 
-test("every variable's custom property is read by a component's compiled styles or by a child rule", () => {
-  const { outside, childRules } = stylePropLayerRules();
-  const readers = [...outside, ...childRules].flatMap(({ declarations }) => declarations);
-  const unread = variableNames.filter(
-    (name) => !readers.some((declaration) => declaration.includes(`var(--${name})`)),
-  );
+test(
+  "the custom property named for a variable whose row names no property is read by a component's compiled styles or a child rule, and the one named for a variable whose row names the property it feeds is read by none, since the variable's class sets that property itself",
+  { tags: ["rule:variable-component-variables"] },
+  () => {
+    const { outside, childRules } = stylePropLayerRules();
+    const readers = [...outside, ...childRules].flatMap(({ declarations }) => declarations);
+    const violations = variableRows.flatMap(({ name, row }) => {
+      const reads = readers.filter((declaration) =>
+        new RegExp(`var\\(--${name}\\s*[,)]`).test(declaration),
+      );
+      if (row.property === undefined) {
+        return reads.length > 0
+          ? []
+          : [`--${name}: read it in the compiled styles or a child rule, or remove its row.`];
+      }
+      return reads.map(
+        (declaration) =>
+          `${declaration}: --${name} is never set, because its row names ${row.property}, which its class sets; read ${row.property} from the class instead.`,
+      );
+    });
 
-  expect(unread).toEqual([]);
-});
+    expect(variableRows.some(({ row }) => row.property !== undefined)).toBe(true);
+    expect(violations).toEqual([]);
+  },
+);

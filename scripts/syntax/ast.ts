@@ -74,6 +74,7 @@ export {
   isStringLiteral,
   isStringLiteralLikeNode,
   isTaggedTemplateExpression,
+  isTemplateExpression,
   isTemplateHead,
   isTemplateMiddle,
   isTemplateTail,

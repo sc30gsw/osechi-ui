@@ -217,32 +217,19 @@ function problemOf(names: Names, run: Run): string | undefined {
   return undefined;
 }
 
+function shellPieceOf(names: Names, expression: ts.Expression): string {
+  const part = resolved(names, expression);
+  if (ts.isIdentifier(part) && part.text === "installedVp") return "${installedVp}";
+  return ts.isStringLiteralLikeNode(part) ? part.text : `\${${expression.getText()}}`;
+}
+
 function shellTextOf(names: Names, value: ts.Expression): string | undefined {
   if (ts.isStringLiteralLikeNode(value)) return value.text;
-  if (value.kind !== ts.SyntaxKind.TemplateExpression) return undefined;
-  const parts: string[] = [];
-  value.forEachChild((child) => {
-    if (ts.isTemplateHead(child)) {
-      parts.push(child.text);
-      return;
-    }
-    child.forEachChild((piece) => {
-      if (ts.isTemplateMiddle(piece) || ts.isTemplateTail(piece)) {
-        parts.push(piece.text);
-        return;
-      }
-      if (!ts.isExpression(piece)) return;
-      const part = resolved(names, piece);
-      parts.push(
-        ts.isIdentifier(part) && part.text === "installedVp"
-          ? "${installedVp}"
-          : ts.isStringLiteralLikeNode(part)
-            ? part.text
-            : `\${${piece.getText()}}`,
-      );
-    });
-  });
-  return parts.join("");
+  if (!ts.isTemplateExpression(value)) return undefined;
+  return value.templateSpans.reduce(
+    (text, span) => `${text}${shellPieceOf(names, span.expression)}${span.literal.text}`,
+    value.head.text,
+  );
 }
 
 function shellProblemOf(names: Names, command: ts.Expression | undefined): string | undefined {

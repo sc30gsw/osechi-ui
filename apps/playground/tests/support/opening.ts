@@ -9,6 +9,13 @@ type Heard = { problems: string[]; asked: number; expected?: ExpectedReport };
 
 const heardOnEachPage = new Map<Page, Heard>();
 
+const firefoxBounceTrackerNotice =
+  /^warning: \[JavaScript Warning: "“127\.0\.0\.1” has been classified as a bounce tracker\. If it does not receive user activation within the next 3,600 seconds it will have its state purged\."\]$/;
+
+function isFirefox(page: Page): boolean {
+  return page.context().browser()?.browserType().name() === "firefox";
+}
+
 function problemOf(message: ConsoleMessage): string | undefined {
   const type = message.type();
   return type === "error" || type === "warning" ? `${type}: ${message.text()}` : undefined;
@@ -18,9 +25,12 @@ function keepListening(page: Page, expected: ExpectedReport | undefined): void {
   let heard = heardOnEachPage.get(page);
   if (heard === undefined) {
     const kept: Heard = { problems: [], asked: 0 };
+    const ownedByTheBrowser = isFirefox(page);
     page.on("console", (message) => {
       const problem = problemOf(message);
-      if (problem !== undefined) kept.problems.push(problem);
+      if (problem === undefined) return;
+      if (ownedByTheBrowser && firefoxBounceTrackerNotice.test(problem)) return;
+      kept.problems.push(problem);
     });
     page.on("pageerror", (error) => kept.problems.push(`pageerror: ${String(error)}`));
     heardOnEachPage.set(page, kept);

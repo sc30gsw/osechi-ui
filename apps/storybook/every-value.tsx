@@ -99,7 +99,7 @@ export type KeywordCall =
     }
   | { readonly helper: "inherited"; readonly values: readonly [parent: string, initial: string] };
 
-export type KeywordGroup<B extends string> = AlikeGroup<B | CssWideKeyword> & {
+type KeywordGroup<B extends string> = AlikeGroup<B | CssWideKeyword> & {
   readonly from: KeywordCall;
 };
 

@@ -30,7 +30,7 @@ import {
   untilStableMembers,
 } from "#/scripts/release-sources.ts";
 import { manifestAt, manifestPaths, repositoryRoot, rootManifest } from "#/scripts/repository.ts";
-import { importsOf, parse } from "#/scripts/syntax.ts";
+import { descendants, moduleSpecifierOf, parse, parseText, ts } from "#/scripts/syntax.ts";
 import { type Listing, now, policy, registryDocument } from "#/tests/support/registry-fixtures.ts";
 import {
   cronProblems,
@@ -487,21 +487,48 @@ test("a failing check adds no pull-request advice when no pin is behind, or when
   expect(failureLines([behind], undefined)).toEqual([behind.message]);
 });
 
-function scriptsTheCheckImports(): string[] {
+function scriptsImportedFrom(entry: string, sourceOf: (file: string) => ts.SourceFile): string[] {
   const seen = new Set<string>();
-  const pending = ["scripts/check-newest-releases.ts"];
+  const pending = [entry];
   for (let file = pending.pop(); file !== undefined; file = pending.pop()) {
     if (seen.has(file)) continue;
     seen.add(file);
-    for (const { specifier } of importsOf(parse(join(repositoryRoot, file)))) {
-      if (specifier.startsWith("#/scripts/")) pending.push(specifier.slice(2));
+    for (const node of descendants(sourceOf(file))) {
+      const specifier = moduleSpecifierOf(node);
+      if (
+        specifier &&
+        ts.isStringLiteralLikeNode(specifier) &&
+        specifier.text.startsWith("#/scripts/")
+      )
+        pending.push(specifier.text.slice(2));
     }
   }
   return [...seen].sort();
 }
 
+test("the walk over the scripts the check imports follows imports, re-exports and dynamic imports", () => {
+  const sources: Record<string, string> = {
+    "scripts/entry.ts": [
+      'import { a } from "#/scripts/imported.ts";',
+      'export { b } from "#/scripts/re-exported.ts";',
+      'const c = await import("#/scripts/loaded.ts");',
+    ].join("\n"),
+  };
+
+  expect(
+    scriptsImportedFrom("scripts/entry.ts", (file) => parseText(sources[file] ?? "", ".ts")),
+  ).toEqual([
+    "scripts/entry.ts",
+    "scripts/imported.ts",
+    "scripts/loaded.ts",
+    "scripts/re-exported.ts",
+  ]);
+});
+
 test("a pull request may change the pins when it changes a manifest, the workspace file, the lockfile, the holds, a newest-releases workflow or any script the check imports, and when its files cannot be listed", () => {
-  const theCheck = scriptsTheCheckImports();
+  const theCheck = scriptsImportedFrom("scripts/check-newest-releases.ts", (file) =>
+    parse(join(repositoryRoot, file)),
+  );
   expect(theCheck).toContain("scripts/workspace-file.ts");
   for (const file of [
     "package.json",

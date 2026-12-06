@@ -16,6 +16,7 @@ export const sessionTrailerKey = "Claude-Session";
 const nulByte = "\0";
 const signaturesHidden = ["-c", "log.showSignature=false"];
 const outputBuffer = 64 * 1024 * 1024;
+const untranslated = { LC_ALL: "C" };
 const recordStart = "/";
 const headerFields = 5;
 
@@ -31,6 +32,7 @@ export function gitRun(
     encoding: "utf8",
     input,
     maxBuffer: outputBuffer,
+    env: { ...process.env, ...untranslated },
   });
   if (run.error !== undefined) {
     const what =

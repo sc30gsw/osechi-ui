@@ -66,3 +66,17 @@ test("commitsBetween runs git as often for five commits as for one", async () =>
     expect(five.runs).toBe(one.runs);
   });
 });
+
+test("gitRun runs git in the C locale, so git's messages are never translated", async () => {
+  await inTemporaryTree({ "bin/.keep": "", "repository/.keep": "" }, (root) => {
+    const env = withStubGit(root, 'printf "%s" "$LC_ALL"');
+
+    const locale = runInNode(root, 'process.stdout.write(git.gitRun(["status"]).stdout);', {
+      ...env,
+      LC_ALL: "de_DE.UTF-8",
+      LANG: "de_DE.UTF-8",
+    });
+
+    expect(locale).toBe("C");
+  });
+});

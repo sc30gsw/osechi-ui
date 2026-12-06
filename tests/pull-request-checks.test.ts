@@ -882,6 +882,8 @@ describe("a fix carries its test", () => {
   test("the check says what git said when git cannot read a commit", async () => {
     await inTemporaryTree({ "src/a.ts": "a\n" }, (root) => {
       gitInScratchRepository(root, ["init", "--quiet", "--initial-branch=main"]);
+      gitInScratchRepository(root, ["add", "."]);
+      gitInScratchRepository(root, ["commit", "--quiet", "--message=base"]);
       const run = spawnSync(process.execPath, [fixCheck, "no-such-base", "HEAD"], {
         cwd: root,
         encoding: "utf8",
@@ -889,7 +891,7 @@ describe("a fix carries its test", () => {
 
       expect(run.status).not.toBe(0);
       expect(run.stderr).toContain("no-such-base..HEAD failed with status 128:");
-      expect(run.stderr).toMatch(/fatal: .*(no-such-base|revision)/);
+      expect(run.stderr).toContain("'no-such-base..HEAD': unknown revision");
     });
   });
 

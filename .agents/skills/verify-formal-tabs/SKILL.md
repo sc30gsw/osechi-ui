@@ -43,7 +43,7 @@ Focus rests on a tab the user cannot select, an arrow selects a disabled tab or 
 
 | Covered code | What the checks assume about it |
 | --- | --- |
-| `packages/core/src/roving-step.ts`: `stepPastDisabled` | The kernel, in tla-ts's TypeScript subset, with no DOM, loop or string method. For a key on the item at `from` it handles the key only when the item the key points at first is disabled, and then walks to the next enabled item that way, wrapping where the list loops, or stays at `from`. Otherwise it leaves the key to the SDK. `formal/tabs/step-over.model.ts` imports it, so the model checks the code itself. |
+| `packages/core/src/roving-step.ts`: `stepPastDisabled` | The kernel, in tla-ts's TypeScript subset, with no DOM, loop or string method. For a key on the item at `from`, disabled or not, it handles the key only when the item the key points at first is disabled, and then walks to the next enabled item that way, wrapping where the list loops, or stays at `from`. Otherwise it leaves the key to the SDK. `formal/tabs/step-over.model.ts` imports it, so the model checks the code itself. |
 | `packages/core/src/step-over-disabled.ts`: `stepOverDisabled` | The DOM shell around the kernel. It returns `onKeyDown` for the list, which runs before the SDK's key handler, and `item(value)`, a ref by which each item registers its value. It reads which items are disabled, the orientation from `data-orientation` on the list and the direction from the list's computed style, calls `stepPastDisabled`, prevents the default when it handles the key so the SDK leaves the key alone, focuses the item it steps to and calls `activate` with the value that item registered. Only the replay on the playground covers it. |
 | `packages/core/src/Tabs*.tsx`, `packages/core/src/tabs-context.ts` | `Tabs` gives the SDK the value, the orientation, the loop and automatic or manual activation, puts the shell's `onKeyDown` on the list before the SDK's, deselects on a click on the selected tab where `allowTabDeactivation` is set, and in a controlled list shows `value` and tells `onChange` each request with its details. In an uncontrolled list a `details.cancel()` in `onChange` keeps the selection. |
 | `packages/core/src/headless.ts`: `createBehaviour`, `bindSlot` | A component's own handler for an event runs before the SDK's, and the SDK's does not run once the default is prevented. |
@@ -65,7 +65,7 @@ Focus rests on a tab the user cannot select, an arrow selects a disabled tab or 
 node scripts/run-skill-checks.ts verify-formal-tabs --run
 ```
 
-Each model takes a few seconds: the roving list reaches about 28,600 states, the step over about 4,600 and the controlled list about 600. Each writes its `.tla` and `.cfg` beside itself, which git ignores. The tests compile copies, check them with tla-ts's `check`, dump each graph and replay it; the replay takes a few minutes in three engines. The generated sequences take about thirty seconds with one engine installed. With `CI` set all three engines must be installed.
+Each model takes a few seconds: the roving list reaches about 28,600 states, the step over about 8,400 and the controlled list about 600. Each writes its `.tla` and `.cfg` beside itself, which git ignores. The tests compile copies, check them with tla-ts's `check`, dump each graph and replay it; the replay takes a few minutes in three engines. The generated sequences take about thirty seconds with one engine installed. With `CI` set all three engines must be installed.
 
 Read every result with pstack's `/statechart` skill: it gives the shortest path to each rule that breaks, in the view's words, and draws the model when every rule holds.
 
@@ -90,7 +90,7 @@ The drive holds back the browser's own scroll of a key. A key the list leaves to
 ## What a pass does not cover
 
 - Where focus goes on a click on a disabled tab and on a click that the `Controlled` list's third tab refuses, which each engine decides. The replay compares the selection or the value there, and on the refused click the tab stop too, and reads focus from the page; after a disabled click that leaves focus off the list it starts the list again.
-- Home and End from a focused item that is disabled only by `aria-disabled`: the models take focus to rest on enabled tabs, which `Tabs` keeps, since a disabled tab is a disabled button.
+- A key on the page from a focused tab that is disabled only by `aria-disabled`. The step-over model checks the kernel from every starting tab, disabled or not, but the roving list and the replay take focus to rest on enabled tabs, which `Tabs` keeps, since a disabled tab is a disabled button.
 - The SDK past the restatement in `formal/tabs/step-over.model.ts`.
 - Lists of more than four tabs.
 - Random walks from tla-ts's `-simulate`. Long sequences are the generated check's, which runs the same spec.

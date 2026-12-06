@@ -212,10 +212,7 @@ test(
   { tags: ["rule:agents-skills-open-pull-request"] },
   () => {
     const behind = { kind: "behind", message: "playwright: 1.63.0 is behind 1.65.1." } as const;
-    const advice = failureLines([behind], {
-      GITHUB_EVENT_NAME: "pull_request",
-      GITHUB_BASE_REF: "main",
-    });
+    const advice = failureLines([behind], "main");
     const parts = partsOf(read(openPullRequest));
 
     expect(advice.at(-1)).toContain("then merge main into this branch");

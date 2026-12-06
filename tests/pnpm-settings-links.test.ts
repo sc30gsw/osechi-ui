@@ -3,7 +3,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { afterEach, expect, test, vi } from "vite-plus/test";
-import { readPnpmSettings, workspaceFile } from "#/scripts/pnpm-settings.ts";
+import { readPnpmSettings } from "#/scripts/pnpm-settings.ts";
+import { workspaceFile } from "#/scripts/workspace-file.ts";
 import {
   installedVitePlusRelease,
   pinnedPnpmVersion,

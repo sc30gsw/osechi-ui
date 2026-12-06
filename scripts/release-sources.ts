@@ -10,7 +10,8 @@ import {
   type RegistryDocument,
   type ReleasePolicy,
 } from "#/scripts/newest-releases.ts";
-import { type PnpmSettings, workspaceFile } from "#/scripts/pnpm-settings.ts";
+import { type PnpmSettings } from "#/scripts/pnpm-settings.ts";
+import { workspaceFile } from "#/scripts/workspace-file.ts";
 import { manifestAt, manifestPaths, repositoryRoot, unique } from "#/scripts/repository.ts";
 
 const registry = "https://registry.npmjs.org";

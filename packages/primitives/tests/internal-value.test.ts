@@ -1,0 +1,43 @@
+import { createUniqueId } from "solid-js";
+import { expect, test } from "vite-plus/test";
+import { createValue } from "#/src/internal-value.ts";
+import { renderedOnTheServer } from "#/tests/support/server-harness.ts";
+
+type Observed = { updates: unknown[]; read: unknown[]; next: string };
+
+function valueOnTheServer(): Observed {
+  const observed: Observed = { updates: [], read: [], next: "" };
+  renderedOnTheServer(() => {
+    const value = createValue(1);
+    observed.updates.push(value.update((staged) => staged + 1));
+    observed.updates.push(value.update((staged) => staged * 10));
+    observed.updates.push(value.update((staged) => staged));
+    observed.read.push(value.get());
+    observed.next = createUniqueId();
+    return "";
+  });
+  return observed;
+}
+
+test(
+  "on the server an update decides on the value held before it, holds a change at once and raises no Solid diagnostic",
+  { tags: ["rule:state-command-runs-whenever"] },
+  () => {
+    expect(valueOnTheServer()).toMatchObject({
+      updates: [
+        { changed: true, value: 2 },
+        { changed: true, value: 20 },
+        { changed: false, value: 20 },
+      ],
+      read: [20],
+    });
+  },
+);
+
+test(
+  "on the server a value takes the one hydration id that its browser memo takes, so ids drawn after it match the browser's",
+  { tags: ["rule:state-command-runs-whenever"] },
+  () => {
+    expect(valueOnTheServer().next).toBe("1");
+  },
+);

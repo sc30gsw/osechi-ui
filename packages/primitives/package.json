@@ -25,9 +25,11 @@
   "devDependencies": {
     "@babel/core": "catalog:",
     "@babel/preset-typescript": "catalog:",
+    "@solidjs/web": "catalog:",
     "solid-js": "catalog:"
   },
   "peerDependencies": {
+    "@solidjs/web": "^2.0.4",
     "solid-js": "^2.0.4"
   }
 }

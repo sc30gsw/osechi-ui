@@ -39,7 +39,7 @@ import {
 } from "#/tests/support/weekly-workflow.ts";
 import { newestReleasesCheck } from "#/tests/support/release-checks.ts";
 import { workflowFiles } from "#/tests/support/workspace.ts";
-import { gateJobProblems, workflowAt } from "#/tests/support/workflows.ts";
+import { gateJobProblems, jobsRunning, workflowAt } from "#/tests/support/workflows.ts";
 
 const manifest = { packageManager: "pnpm@12.18.0", engines: { node: "^26.13.1" } };
 
@@ -527,10 +527,8 @@ test("the walk over the scripts the check imports follows imports, re-exports an
 });
 
 function workflowsRunningTheCheck(): string[] {
-  return workflowFiles.filter((file) =>
-    Object.values(workflowAt(file).jobs ?? {}).some((job) =>
-      (job.steps ?? []).some((step) => step.run?.trim() === newestReleasesCheck),
-    ),
+  return workflowFiles.filter(
+    (file) => jobsRunning(workflowAt(file), newestReleasesCheck).length > 0,
   );
 }
 

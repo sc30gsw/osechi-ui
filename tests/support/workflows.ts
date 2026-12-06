@@ -25,6 +25,12 @@ export function workflowAt<On = unknown>(file: string): Workflow<On> {
   return parseYaml(readFileSync(join(repositoryRoot, file), "utf8")) as Workflow<On>;
 }
 
+export function jobsRunning(workflow: Workflow, check: string): string[] {
+  return Object.entries(workflow.jobs ?? {}).flatMap(([name, job]) =>
+    (job.steps ?? []).some((step) => step.run?.trim() === check) ? [name] : [],
+  );
+}
+
 const keysOfAGateWorkflow = ["name", "on", "permissions", "jobs"];
 const keysOfAGateJob = ["runs-on", "timeout-minutes", "steps", "permissions"];
 const keysOfASetUpStep = ["uses", "with", "name"];

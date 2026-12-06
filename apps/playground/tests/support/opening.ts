@@ -1,7 +1,13 @@
 import type { ConsoleMessage, Page } from "playwright";
 import { type ExpectedReport, isExpected } from "../../../../tests/support/console-recorder.ts";
 import { hydratedMark } from "#/src/hydrated-mark.ts";
-import { hydrationTimeout, notReady, pageDidNotBecomeReady } from "#/tests/support/readiness.ts";
+import {
+  hydrationTimeout,
+  notReady,
+  pageDidNotBecomeReady,
+  raisedBeforeHydrating,
+  whatThePageSaid,
+} from "#/tests/support/readiness.ts";
 
 type OpenedUntil = "hydrated" | "stylesheetsLoaded" | "commit" | "load";
 
@@ -75,20 +81,13 @@ function heardFrom(page: Page): { said: string[]; raised: Promise<Error>; stop: 
 
 function notArrived(timeout: number, said: string[], cause: unknown): Error {
   return new Error(
-    `${pageDidNotBecomeReady}: it hydrated, but its document had not finished arriving within ${timeout} ms, so a part the server streams late could still move the page. The page said: ${said.join(" | ") || "nothing"}`,
-    { cause },
-  );
-}
-
-function raisedBeforeHydrating(said: string[], cause: Error): Error {
-  return new Error(
-    `${pageDidNotBecomeReady}: it raised an error before its client script marked <html> with ${hydratedMark}, so it has not hydrated the page. The page said: ${said.join(" | ")}`,
+    `${pageDidNotBecomeReady}: it hydrated, but its document had not finished arriving within ${timeout} ms, so a part the server streams late could still move the page. ${whatThePageSaid(said)}`,
     { cause },
   );
 }
 
 function withWhatThePageSaid(said: string[], cause: unknown): Error {
-  return new Error(`${String(cause)} The page said: ${said.join(" | ") || "nothing"}`, { cause });
+  return new Error(`${String(cause)} ${whatThePageSaid(said)}`, { cause });
 }
 
 type StylesheetSnapshot = {
@@ -204,7 +203,7 @@ async function untilStylesheetsLoaded(
   { deadline, timeout, said }: { deadline: number; timeout: number; said: readonly string[] },
 ): Promise<void> {
   const failure = (why: string) =>
-    new Error(`${pageDidNotBecomeReady}: ${why} The page said: ${said.join(" | ") || "nothing"}`);
+    new Error(`${pageDidNotBecomeReady}: ${why} ${whatThePageSaid(said)}`);
   let snapshot: DocumentSnapshot | undefined;
   for (;;) {
     snapshot = (await within(snapshotOfDocument(page), deadline - Date.now())) ?? snapshot;

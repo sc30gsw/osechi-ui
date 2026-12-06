@@ -346,11 +346,10 @@ function reExportProblemsOf(statement: ts.ExportDeclaration, file: string): stri
     return ["must not wildcard-re-export from the public facade."];
   }
   const specifier = statement.moduleSpecifier;
-  if (
-    specifier === undefined ||
-    !ts.isStringLiteralLikeNode(specifier) ||
-    !resolvesTo(file, specifier.text, internalModule)
-  ) {
+  if (specifier === undefined) {
+    return [`must re-export with \`export { … } from\` ${internalModule}.`];
+  }
+  if (!ts.isStringLiteralLikeNode(specifier) || !resolvesTo(file, specifier.text, internalModule)) {
     return [`must re-export only from ${internalModule}.`];
   }
   return clause.elements.flatMap((element) => {
@@ -705,7 +704,11 @@ test(
       ],
       [
         `${validFacadeLines.join("\n")}\nimport { pinnedPnpmOf } from "#/scripts/pinned.ts";\nexport { pinnedPnpmOf };`,
-        `must re-export only from ${internalModule}.`,
+        `must re-export with \`export { … } from\` ${internalModule}.`,
+      ],
+      [
+        `${validFacadeLines.join("\n")}\nimport { pinnedPnpmOf } from "#/scripts/package-manager.internal.ts";\nexport { pinnedPnpmOf };`,
+        `must re-export with \`export { … } from\` ${internalModule}.`,
       ],
     ] as const) {
       const problems = packageManagerCallProblemsIn(parseText(`${code}\n`, ".ts"), publicModule);

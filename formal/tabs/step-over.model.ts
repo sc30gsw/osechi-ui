@@ -48,8 +48,10 @@ function composedStep(step: RovingStep): number {
 }
 
 /** @initially */
-export const isAListAndAnEnabledTab = () =>
-  [...disabled].every((tab) => tab < size) && isEnabled(list(), from);
+export const isAListWithAnEnabledTab = () =>
+  [...disabled].every((tab) => tab < size) &&
+  tabs.some((tab) => isEnabled(list(), tab)) &&
+  from < size;
 
 export const pressTheKey = () => {
   if (stepped !== null) return;

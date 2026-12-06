@@ -16,7 +16,10 @@ export type Section = {
 export type Markdown = { sections: Section[]; blocks: FencedBlock[]; lines: string[] };
 
 const opening = /^ {0,3}(`{3,}|~{3,})\s*([^\s`]*)/;
-const heading = /^(#{1,2}) (.*?)\s*$/;
+const heading = /^ {0,3}(#{1,2}) (.*?)\s*$/;
+const underline = /^ {0,3}=+\s*$/;
+const listOrQuote = /^ {0,3}(?:[-+*]|\d{1,9}[.)])(?:\s|$)|^ {0,3}>/;
+const indentedCode = /^(?: {4}|\t)/;
 const commentStart = "<!--";
 const commentEnd = "-->";
 
@@ -24,7 +27,7 @@ function closes(line: string, { fence }: FencedBlock): boolean {
   return new RegExp(`^ {0,3}${fence[0]}{${fence.length},}\\s*$`).test(line);
 }
 
-const codeSpan = /(`+)[^`]*?\1/g;
+const codeSpan = /(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)/g;
 
 function markerOutsideCodeSpans(text: string, marker: string): number {
   const spans = [...text.matchAll(codeSpan)].map(({ index, 0: span }) => [
@@ -65,11 +68,14 @@ function appendProse(section: Section | undefined, text: string, index: number):
   if (showsText(text)) section.lastProseLine = index;
 }
 
+type Paragraph = { lines: string[]; lastProseLineBefore: number | undefined };
+
 type MarkdownScan = {
   blocks: FencedBlock[];
   sections: Section[];
   open: FencedBlock | undefined;
   inComment: boolean;
+  paragraph: Paragraph | "none" | "in a list or quote";
 };
 
 function readFencedLine(scan: MarkdownScan, open: FencedBlock, line: string): void {
@@ -87,32 +93,60 @@ function openFence(scan: MarkdownScan, [, fence, info]: RegExpExecArray): void {
   scan.sections.at(-1)?.blocks.push(scan.open);
 }
 
-function sectionOf([, marks, title]: RegExpExecArray): Section {
-  return {
-    level: marks === "#" ? 1 : 2,
-    heading: title,
-    prose: [],
-    blocks: [],
-    lastProseLine: undefined,
-  };
+function sectionOf(level: Section["level"], heading: string): Section {
+  return { level, heading, prose: [], blocks: [], lastProseLine: undefined };
+}
+
+function underlined(scan: MarkdownScan, { lines, lastProseLineBefore }: Paragraph): void {
+  const section = scan.sections.at(-1);
+  if (section !== undefined) {
+    section.prose.splice(-lines.length);
+    section.lastProseLine = lastProseLineBefore;
+  }
+  scan.sections.push(sectionOf(1, lines.map((line) => line.trim()).join(" ")));
+}
+
+function paragraphAfter(
+  paragraph: MarkdownScan["paragraph"],
+  text: string,
+  section: Section | undefined,
+): MarkdownScan["paragraph"] {
+  if (!showsText(text)) return "none";
+  if (paragraph === "in a list or quote" || listOrQuote.test(text)) return "in a list or quote";
+  if (paragraph !== "none") return { ...paragraph, lines: [...paragraph.lines, text] };
+  if (indentedCode.test(text)) return "none";
+  return { lines: [text], lastProseLineBefore: section?.lastProseLine };
 }
 
 function readOutsideFence(scan: MarkdownScan, line: string, index: number): void {
   const outside = outsideComments(line, scan.inComment);
   const fence = scan.inComment ? null : opening.exec(outside.text);
   scan.inComment = outside.inComment;
+  const { paragraph } = scan;
+  scan.paragraph = "none";
   if (fence !== null) return openFence(scan, fence);
   const title = heading.exec(outside.text);
   if (title !== null) {
-    scan.sections.push(sectionOf(title));
-  } else if (showsText(outside.text) || liesWhollyOutsideComments(outside.text, line)) {
-    appendProse(scan.sections.at(-1), outside.text, index);
+    scan.sections.push(sectionOf(title[1] === "#" ? 1 : 2, title[2]));
+  } else if (typeof paragraph === "object" && underline.test(outside.text)) {
+    underlined(scan, paragraph);
+  } else {
+    scan.paragraph = paragraphAfter(paragraph, outside.text, scan.sections.at(-1));
+    if (showsText(outside.text) || liesWhollyOutsideComments(outside.text, line)) {
+      appendProse(scan.sections.at(-1), outside.text, index);
+    }
   }
 }
 
 export function parseMarkdown(text: string): Markdown {
   const lines = text.replaceAll("\r\n", "\n").split("\n");
-  const scan: MarkdownScan = { blocks: [], sections: [], open: undefined, inComment: false };
+  const scan: MarkdownScan = {
+    blocks: [],
+    sections: [],
+    open: undefined,
+    inComment: false,
+    paragraph: "none",
+  };
   for (const [index, line] of lines.entries()) {
     if (scan.open === undefined) readOutsideFence(scan, line, index);
     else readFencedLine(scan, scan.open, line);

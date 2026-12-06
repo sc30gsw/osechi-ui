@@ -1,6 +1,6 @@
 import { createUncontrolled } from "@solix/primitives";
 import * as stylex from "@stylexjs/stylex";
-import { createBehaviour, tabs } from "#/src/headless.ts";
+import { changeDetailsOf, createBehaviour, tabs } from "#/src/headless.ts";
 import {
   type ControlledProps,
   createParts,
@@ -8,6 +8,7 @@ import {
   type ElementProps,
   withDefaults,
 } from "#/src/parts.ts";
+import type { TabsChangeDetails } from "#/src/tabs-change.ts";
 import { stepOverDisabled } from "#/src/step-over-disabled.ts";
 import { TabsContext, type TabsOrientation } from "#/src/tabs-context.ts";
 import { TabsList } from "#/src/TabsList.tsx";
@@ -31,7 +32,7 @@ const styles = stylex.create({
 export type TabsProps = ElementProps<
   "div",
   typeof styles,
-  ControlledProps<string | null> & {
+  ControlledProps<string | null, [details: TabsChangeDetails]> & {
     orientation?: TabsOrientation;
     loop?: boolean;
     /** Selects a tab when the arrow keys, Home or End move focus to it; otherwise Enter or Space selects it. */
@@ -55,15 +56,20 @@ export function Tabs(rawProps: TabsProps) {
     value: () => props.value,
     defaultValue: () => props.defaultValue,
     finalValue: null,
-    onChange: (selected) => props.onChange?.(selected),
   });
+  let requests = 0;
   const loop = () => props.loop;
   const activateTabWithKeyboard = () => props.activateTabWithKeyboard;
   const behaviour = createBehaviour(tabs, () => ({
     value: value(),
-    onValueChange: (selected: string | null, details: { cancel: () => void }) => {
-      if (selected === null && !props.allowTabDeactivation) details.cancel();
-      else setValue(selected);
+    onValueChange: (selected, sdk) => {
+      if (selected === null && !props.allowTabDeactivation) {
+        sdk.cancel();
+        return;
+      }
+      const request = ++requests;
+      props.onChange?.(selected, changeDetailsOf(sdk));
+      if (!sdk.canceled && request === requests) setValue(selected);
     },
     orientation: props.orientation,
     activation: activateTabWithKeyboard() ? ("automatic" as const) : ("manual" as const),
@@ -72,8 +78,10 @@ export function Tabs(rawProps: TabsProps) {
   const steps = stepOverDisabled({
     items: tab,
     loop,
-    activate: (selected: string) => {
-      if (activateTabWithKeyboard()) behaviour.api.setValue(selected);
+    activate: (selected: string, event) => {
+      if (activateTabWithKeyboard()) {
+        behaviour.api.setValue(selected, { reason: "list-navigation", event });
+      }
     },
   });
   const { root } = behaviour.bind(

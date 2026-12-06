@@ -13,7 +13,7 @@ export type SteppedList<Value> = {
 export function stepOverDisabled<Value>(options: {
   items: string;
   loop: () => boolean;
-  activate: (value: Value) => void;
+  activate: (value: Value, event: KeyboardEvent) => void;
 }): SteppedList<Value> {
   const valueOf = new WeakMap<Element, () => Value>();
   const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }) => {
@@ -39,7 +39,7 @@ export function stepOverDisabled<Value>(options: {
     if (step.to === from || next === undefined) return;
     next.focus();
     const value = valueOf.get(next);
-    if (value !== undefined) options.activate(value());
+    if (value !== undefined) options.activate(value(), event);
   };
   return {
     onKeyDown,

@@ -318,7 +318,7 @@ export default skillChecks({
           file: "apps/storybook/src/Tabs.stories.tsx",
           replace: `  play: async ({ args, canvas }) => {
     await userEvent.click(canvas.getByRole("tab", { name: "Inbox" }));
-    await expect(args.onChange).toHaveBeenCalledWith("inbox");
+    await expect(args.onChange).toHaveBeenCalledWith("inbox", expect.anything());
     await expect(canvas.getByRole("tab", { name: "Drafts" })).toHaveAttribute(
       "aria-selected",
       "true",
@@ -366,7 +366,7 @@ export default skillChecks({
       edits: [
         {
           file: "apps/storybook/src/Tabs.stories.tsx",
-          replace: "    await expect(args.onChange).toHaveBeenCalledWith(\"inbox\");\n",
+          replace: "    await expect(args.onChange).toHaveBeenCalledWith(\"inbox\", expect.anything());\n",
           with: "",
         },
         {

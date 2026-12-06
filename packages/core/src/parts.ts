@@ -25,12 +25,13 @@ export type StylesApiProps<Styles> = {
   unstyled?: boolean;
 };
 
-export type ControlledProps<V> = {
+export type ControlledProps<V, Details extends unknown[] = []> = {
   /** Giving it makes the component controlled: the component changes only when it does. Giving `undefined` again makes it uncontrolled, with the value it had before it was controlled. Where its type takes `null`, `null` selects nothing. */
   value?: V;
   /** Where its type takes `null`, `null` selects nothing. */
   defaultValue?: V;
-  onChange?: (value: V) => void;
+  /** Called with the value a request asks for. A component that reports why it changes gives `details` as the second argument. */
+  onChange?: (value: V, ...details: Details) => void;
 };
 
 export type OpenedProps = {

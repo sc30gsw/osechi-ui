@@ -17,6 +17,7 @@ import {
   type Pin,
   pinsOf,
   prereleasePinsOnlyNamedBy,
+  pullRequestOf,
   type RegistryDocument,
   verdictOf,
   warningLines,
@@ -642,6 +643,27 @@ test("the check prints its table and, on a pull request that changes no pin, a p
   for (const pullRequest of [undefined, { base: "release-2", files: ["pnpm-lock.yaml"] }]) {
     expect(outcomeOf(upToDate, pullRequest)).toMatchObject({ stderr: [], exitCode: 0 });
   }
+});
+
+test("the check is on a pull request only on a pull_request event with a base in GITHUB_BASE_REF, and lists the files against that base", () => {
+  const onAPullRequest = {
+    GITHUB_EVENT_NAME: "pull_request",
+    GITHUB_BASE_REF: "release-2",
+    GITHUB_HEAD_REF: "claude/a-change",
+  };
+  const filesAgainst = (base: string) => [`changed against ${base}`];
+  const listsNothing = (base: string) => {
+    throw new Error(`listed the files against ${base}`);
+  };
+
+  expect(pullRequestOf(onAPullRequest, filesAgainst)).toEqual({
+    base: "release-2",
+    files: ["changed against release-2"],
+  });
+  expect(pullRequestOf({ ...onAPullRequest, GITHUB_EVENT_NAME: "push" }, listsNothing)).toBe(
+    undefined,
+  );
+  expect(pullRequestOf({ ...onAPullRequest, GITHUB_BASE_REF: "" }, listsNothing)).toBe(undefined);
 });
 
 test(`${heldBackFile} is read against its type, so an entry of the wrong shape fails by its place and its name`, () => {

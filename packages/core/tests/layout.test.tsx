@@ -16,7 +16,7 @@ import type {
 } from "#/src/index.ts";
 import type { createParts, PartsOptions } from "#/src/parts.ts";
 import type { spaceVariables } from "#/src/Space.variables.ts";
-import type { Variables } from "#/src/variables.ts";
+import type { VariableRow, Variables } from "#/src/variables.ts";
 import { breakpointWidths } from "#/src/style-prop-table.ts";
 import type { ContainerWidth } from "#/src/query-container.ts";
 import { builtQueryContainer, library } from "#/tests/built-library.ts";
@@ -901,6 +901,23 @@ test(
   () => {
     expectTypeOf<TakenWithoutOptions<"Center">>().toEqualTypeOf<true>();
     expectTypeOf<TakenWithoutOptions<typeof spaceVariables>>().toEqualTypeOf<false>();
+  },
+);
+
+type IsARow<Row> = Row extends VariableRow ? true : false;
+type Plain = { kind: "raw"; responsive: false };
+
+test(
+  "a variable's row names one property of the root that is not a custom property, or carries child rules, and never both",
+  { tags: ["rule:variable-component-variables"] },
+  () => {
+    expectTypeOf<IsARow<Plain & { property: "flex-wrap" }>>().toEqualTypeOf<true>();
+    expectTypeOf<IsARow<Plain & { children: readonly [] }>>().toEqualTypeOf<true>();
+    expectTypeOf<IsARow<Plain & { property: "--flex-wrap" }>>().toEqualTypeOf<false>();
+    expectTypeOf<IsARow<Plain & { property: "-webkit-box-align" }>>().toEqualTypeOf<false>();
+    expectTypeOf<
+      IsARow<Plain & { property: "flex-wrap"; children: readonly [] }>
+    >().toEqualTypeOf<false>();
   },
 );
 

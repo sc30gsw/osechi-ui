@@ -303,7 +303,7 @@ export function resolveVariables(
     for (const [className, written, slot] of placed(name, row, keyed, queries)) {
       const value = cssValue(row, written);
       if (value === undefined) continue;
-      declare(declared, className, value, row.property !== undefined && slot === undefined);
+      declare(declared, className, value, row.property !== undefined);
       if (slot !== undefined) used.push([name, slot]);
     }
   }

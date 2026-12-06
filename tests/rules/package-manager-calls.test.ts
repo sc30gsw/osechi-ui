@@ -347,7 +347,9 @@ function reExportProblemsOf(statement: ts.ExportDeclaration, file: string): stri
   }
   const specifier = statement.moduleSpecifier;
   if (specifier === undefined) {
-    return [`must re-export with \`export { … } from\` ${internalModule}.`];
+    return [
+      `must not export a name that has no \`from\`; re-export with \`export { … } from\` ${internalModule}.`,
+    ];
   }
   if (!ts.isStringLiteralLikeNode(specifier) || !resolvesTo(file, specifier.text, internalModule)) {
     return [`must re-export only from ${internalModule}.`];
@@ -623,8 +625,8 @@ const allowed: [what: string, code: string][] = [
     'import * as other from "#/scripts/other.ts";\nexecFileSync(other.installedVp, ["why"]);',
   ],
   [
-    "a parameter that holds another program",
-    'function f(tool: string) { execFileSync(tool, ["why"]); }',
+    "a parameter that shadows a constant that holds vp",
+    'const tool = "vp";\nfunction f(tool: string) { execFileSync(tool, ["why"]); }',
   ],
   [
     "an inner const shadowing an outer vp constant",
@@ -716,11 +718,11 @@ test(
       ],
       [
         `${validFacadeLines.join("\n")}\nimport { pinnedPnpmOf } from "#/scripts/pinned.ts";\nexport { pinnedPnpmOf };`,
-        `must re-export with \`export { … } from\` ${internalModule}.`,
+        `re-export with \`export { … } from\` ${internalModule}.`,
       ],
       [
         `${validFacadeLines.join("\n")}\nimport { pinnedPnpmOf } from "#/scripts/package-manager.internal.ts";\nexport { pinnedPnpmOf };`,
-        `must re-export with \`export { … } from\` ${internalModule}.`,
+        `re-export with \`export { … } from\` ${internalModule}.`,
       ],
     ] as const) {
       const problems = packageManagerCallProblemsIn(parseText(`${code}\n`, ".ts"), publicModule);

@@ -22,6 +22,7 @@ import { tlaTsCli } from "#/scripts/formal/paths.ts";
 import { checkCompiled, compileModel } from "#/scripts/formal/run.ts";
 import { withoutCdata } from "#/scripts/formal/tla-ts-java.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
+import { git, pathsIn } from "#/scripts/git.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 const counterWith = (rule: string) =>
@@ -201,23 +202,25 @@ test(
   "no module outside the tests writes a statechart, so pstack's statechart plugin draws every chart",
   { tags: ["rule:model-chart-drawn-pstack"] },
   () => {
-    const listed = spawnSync(
-      "git",
-      ["ls-files", "--cached", "--others", "--exclude-standard", "--", ...scriptFiles],
-      { cwd: repositoryRoot, encoding: "utf8" },
-    );
-    const drawing = listed.stdout
-      .split("\n")
-      .filter(
-        (path) => path !== "" && !testFolder.test(path) && existsSync(join(repositoryRoot, path)),
-      )
+    const listed = git([
+      "-C",
+      repositoryRoot,
+      "ls-files",
+      "-z",
+      "--cached",
+      "--others",
+      "--exclude-standard",
+      "--",
+      ...scriptFiles,
+    ]);
+    const drawing = pathsIn(listed)
+      .filter((path) => !testFolder.test(path) && existsSync(join(repositoryRoot, path)))
       .filter((path) => writesAStatechart.test(readFileSync(join(repositoryRoot, path), "utf8")))
       .map(
         (path) =>
           `${path} writes a Mermaid statechart. Delete it: pstack's statechart plugin draws each model's chart, through scripts/chart-model.ts and the Statechart step of open-pull-request.`,
       );
 
-    expect(listed.status).toBe(0);
     expect(drawing).toEqual([]);
   },
 );

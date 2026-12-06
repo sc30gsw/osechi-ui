@@ -18,8 +18,9 @@ import {
   parseSessionTrailers,
   subjectOf,
 } from "#/scripts/commit-message.ts";
+import type { GitRun } from "#/scripts/git.ts";
 import { claudeCode, sessionTrailer } from "#/scripts/pull-request-text.ts";
-import { gitInScratchRepository } from "#/tests/support/git.ts";
+import { gitInScratchRepository, runInScratchRepository } from "#/tests/support/git.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 const commitMessageHook = join(repositoryRoot, ".vite-hooks/commit-msg");
@@ -42,10 +43,7 @@ function scratchHookRepository(): {
   repository: string;
   hooks: string;
   git: (args: string[], expectedStatus?: number, extraEnv?: Record<string, string>) => string;
-  runHookGit: (
-    args: string[],
-    extraEnv?: Record<string, string>,
-  ) => { status: number | null; stdout: string; stderr: string };
+  runHookGit: (args: string[], extraEnv?: Record<string, string>) => GitRun;
 } {
   const repository = mkdtempSync(join(tmpdir(), "commit-msg-hook-"));
   temporary.push(repository);
@@ -63,23 +61,12 @@ function scratchHookRepository(): {
     repository,
     hooks,
     git: (args, expectedStatus = 0, extraEnv = {}) =>
-      gitInScratchRepository(repository, args, expectedStatus, {
-        ...process.env,
+      gitInScratchRepository(repository, args, expectedStatus, { ...isolatedGitEnv, ...extraEnv }),
+    runHookGit: (args, extraEnv = {}) =>
+      runInScratchRepository(repository, ["-c", `core.hooksPath=${hooks}`, ...args], {
         ...isolatedGitEnv,
         ...extraEnv,
       }),
-    runHookGit: (args, extraEnv = {}) => {
-      const result = spawnSync(
-        "git",
-        ["-c", "commit.gpgsign=false", "-c", `core.hooksPath=${hooks}`, ...args],
-        {
-          cwd: repository,
-          encoding: "utf8",
-          env: { ...process.env, ...isolatedGitEnv, ...extraEnv },
-        },
-      );
-      return { status: result.status, stdout: result.stdout, stderr: result.stderr };
-    },
   };
 }
 

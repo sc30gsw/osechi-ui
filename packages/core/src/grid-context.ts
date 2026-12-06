@@ -1,11 +1,11 @@
 import { createContext, useContext } from "solid-js";
 import type { CarriedStyling } from "#/src/parts.ts";
-import type { SharedQueryContainer } from "#/src/query-container.ts";
+import type { ContainerQueries } from "#/src/query-container.ts";
 
 type GridContextValue = {
   columns: () => number;
   grow: () => boolean;
-  container: SharedQueryContainer;
+  queries: () => ContainerQueries | undefined;
   col: CarriedStyling;
 };
 

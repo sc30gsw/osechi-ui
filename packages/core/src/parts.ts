@@ -5,7 +5,7 @@ import { type ColorOption, type ColorPropKey, colorResolver } from "#/src/colors
 import { stableClass } from "#/src/stable-class.ts";
 import { stylePropKeys } from "#/src/style-prop-table.ts";
 import { type Variables } from "#/src/variables.ts";
-import type { QueryContainer } from "#/src/query-container.ts";
+import type { ContainerQueries, Used } from "#/src/query-container.ts";
 import {
   type VariableSource,
   presentStyle,
@@ -173,7 +173,8 @@ type VariablesOption<Of, Props> = [Of] extends [Variables<infer Rows>]
 export type PartsOptions<Of, Props> = VariablesOption<Of, Props> & {
   readonly keep?: readonly (keyof Props & string)[];
   readonly color?: ColorOption;
-  readonly queries?: QueryContainer;
+  readonly queries?: () => ContainerQueries | undefined;
+  readonly report?: (used: () => readonly Used[]) => void;
   readonly carried?: CarriedStyling;
   readonly sdkWritesStyle?: boolean;
 };
@@ -222,7 +223,7 @@ export function createParts(
     options?.color === undefined ? undefined : colorResolver(options.color, props),
     typeof of === "string" || options?.variables === undefined
       ? undefined
-      : variablesResolver(of, options.variables, props, options.queries),
+      : variablesResolver(of, options.variables, props, options.queries, options.report),
   ].filter(isResolver);
   const rest = omit(props, ...(options?.keep ?? []), ...own.flatMap(({ keys }) => keys));
   const resolvers = [...own, stylePropResolver(rest)];

@@ -122,7 +122,7 @@ const cases: Case[] = [
   {
     what: "a style prop on an inherited property takes unset as the parent's value",
     component: "Box",
-    props: { ta: { base: "left", md: "unset" } },
+    props: { ta: { base: "left", md: " Unset " } },
     parent: "text-align: center",
     property: "text-align",
     narrow: "left",

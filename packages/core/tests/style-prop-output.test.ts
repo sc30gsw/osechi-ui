@@ -93,7 +93,7 @@ test("every custom property a style-prop rule reads is registered once in the st
   expect(violations).toEqual([]);
 });
 
-const cssWideKeywords = ["initial", "inherit", "unset", "revert", "revert-layer"];
+const cssWideKeywords = ["initial", "inherit", "revert", "revert-layer"];
 
 function placesOf(name: string, responsive: boolean) {
   return [

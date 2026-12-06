@@ -31,9 +31,15 @@ const resolvedCases: [
   ],
   [
     "a keyword at a breakpoint takes the class of that breakpoint's keyword",
-    { ta: { base: "center", md: "unset" } },
-    ["sx-ta", "sx-ta-md-unset"],
+    { ta: { base: "center", md: "initial" } },
+    ["sx-ta", "sx-ta-md-initial"],
     { "--sx-ta": "center" },
+  ],
+  [
+    "unset passes through its custom property, which then leaves the property unset",
+    { ta: { base: "center", md: "unset" } },
+    ["sx-ta", "sx-ta-md"],
+    { "--sx-ta": "center", "--sx-ta-md": "unset" },
   ],
   [
     "an alias given beside the prop it aliases wins, as its keyword does",

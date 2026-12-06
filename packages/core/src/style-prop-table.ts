@@ -104,7 +104,7 @@ const visibilityTable = {
 
 export const baseKey = "base";
 
-export const cssWideKeywords = ["initial", "inherit", "unset", "revert", "revert-layer"] as const;
+export const cssWideKeywords = ["initial", "inherit", "revert", "revert-layer"] as const;
 
 export type CssWideKeyword = (typeof cssWideKeywords)[number];
 

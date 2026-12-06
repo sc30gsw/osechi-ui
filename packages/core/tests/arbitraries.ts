@@ -119,7 +119,7 @@ export const consumerStyles: fc.Arbitrary<ConsumerStyle> = fc.option(
 );
 
 const tokens = tokenValues();
-const passedThrough = ["3px"];
+const passedThrough = ["unset", " Unset ", "3px"];
 const writtenKeywords: [written: string, keyword: CssWideKeyword][] = [
   ...cssWideKeywords.map((keyword): [string, CssWideKeyword] => [keyword, keyword]),
   ["-moz-initial", "initial"],

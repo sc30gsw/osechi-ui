@@ -17,15 +17,14 @@ if (messageFile === undefined || extra.length > 0) {
 }
 
 const raw = aboveScissors(readFileSync(messageFile, "utf8"));
-const cleaned = gitRun(["stripspace", "--strip-comments"], Buffer.from(raw, "utf8"));
+const cleaned = gitRun(["stripspace", "--strip-comments"], { input: Buffer.from(raw, "utf8") });
 if (cleaned.status !== 0) {
   console.error(`git stripspace --strip-comments failed:\n${cleaned.stderr.trim()}`);
   process.exit(1);
 }
-const trailers = gitRun(
-  ["interpret-trailers", "--parse", "--unfold", "--no-divider"],
-  Buffer.from(cleaned.stdout, "utf8"),
-);
+const trailers = gitRun(["interpret-trailers", "--parse", "--unfold", "--no-divider"], {
+  input: Buffer.from(cleaned.stdout, "utf8"),
+});
 if (trailers.status !== 0) {
   console.error(`git interpret-trailers --parse --unfold failed:\n${trailers.stderr.trim()}`);
   process.exit(1);

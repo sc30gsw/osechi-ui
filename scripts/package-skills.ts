@@ -227,10 +227,9 @@ function trackedContentProblems(root: string, folder: string): string[] {
         `${path}: it is missing or is not a file in the working tree, so replacing ${folder} could discard an edit git does not report.`,
       ];
     }
-    const hashed = gitRun(
-      ["-C", root, "hash-object", "--path", path, "--stdin"],
-      readFileSync(absolute),
-    );
+    const hashed = gitRun(["-C", root, "hash-object", "--path", path, "--stdin"], {
+      input: readFileSync(absolute),
+    });
     if (hashed.status !== 0) {
       return [
         `${path}: git hash-object failed, so replacing ${folder} could discard an edit git does not report.`,

@@ -1,4 +1,4 @@
-import { execFileSync, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { SOURCE_FILE, walk } from "solid2-agent-kit/bin/check.mjs";
@@ -6,7 +6,7 @@ import { expect, test } from "vite-plus/test";
 import { kitBin } from "#/scripts/agent-kit.ts";
 import { rootManifest } from "#/scripts/repository.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
-import { repositoryRoot } from "#/tests/support/workspace.ts";
+import { repositoryRoot, trackedFiles } from "#/tests/support/workspace.ts";
 
 const fixtures = "tests/fixtures/solid-gate";
 const lintScript = "lint:solid";
@@ -48,11 +48,7 @@ test(
         [...walk(join(repositoryRoot, path))].map((file) => relative(repositoryRoot, file)),
       ),
     );
-    const unchecked = execFileSync("git", ["ls-files", "*.ts", "*.tsx", "*.jsx"], {
-      cwd: repositoryRoot,
-      encoding: "utf8",
-    })
-      .split("\n")
+    const unchecked = trackedFiles()
       .filter((file) => SOURCE_FILE.test(file) && !walked.has(file))
       .map(
         (file) =>

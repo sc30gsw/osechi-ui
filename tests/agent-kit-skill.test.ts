@@ -1,4 +1,4 @@
-import { execFileSync, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import {
   cpSync,
   existsSync,
@@ -25,6 +25,7 @@ import { approvedSkills, folderHash, kitSkills } from "#/scripts/package-skills.
 import { workspaceFile } from "#/scripts/workspace-file.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
+import { git, gitRun, pathsIn } from "#/scripts/git.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 const manifest = "package.json";
@@ -374,17 +375,22 @@ const writtenForOneAgent = [
 ];
 
 test("no command, hook or rule file written for one agent is in the repository, committed or not", () => {
-  const found = execFileSync(
-    "git",
-    ["ls-files", "--cached", "--others", "--exclude-standard", "--", ...writtenForOneAgent],
-    { cwd: repositoryRoot, encoding: "utf8" },
-  )
-    .split("\n")
-    .filter((path) => path !== "")
-    .map(
-      (path) =>
-        `${path}: it is written for one agent. Hold its rule with a check every agent runs, or in a skill under ${sharedSkills}.`,
-    );
+  const found = pathsIn(
+    git([
+      "-C",
+      repositoryRoot,
+      "ls-files",
+      "-z",
+      "--cached",
+      "--others",
+      "--exclude-standard",
+      "--",
+      ...writtenForOneAgent,
+    ]),
+  ).map(
+    (path) =>
+      `${path}: it is written for one agent. Hold its rule with a check every agent runs, or in a skill under ${sharedSkills}.`,
+  );
 
   expect(found).toEqual([]);
 });
@@ -392,32 +398,52 @@ test("no command, hook or rule file written for one agent is in the repository, 
 const whereAPluginIsInstalled = "plugins[/]cache[/]|[.](claude|cursor)[/]plugins[/]";
 const whichReleaseOfAPlugin = "pstack[/@ ]v?[0-9]+[.][0-9]+[.][0-9]+";
 
+function pluginInstallsNamedIn(root: string, env: NodeJS.ProcessEnv = process.env): string[] {
+  const found = gitRun(
+    [
+      "-C",
+      root,
+      "grep",
+      "--no-color",
+      "--line-number",
+      "-I",
+      "--untracked",
+      "-E",
+      `${whereAPluginIsInstalled}|${whichReleaseOfAPlugin}`,
+    ],
+    { env },
+  );
+  expect([0, 1], found.stderr).toContain(found.status);
+  return found.stdout
+    .split("\n")
+    .filter((line) => line !== "")
+    .map((line) => line.split(":").slice(0, 2).join(":"));
+}
+
 test(
   "no file in the repository, committed or not, names where a plugin is installed or which release of it runs",
   { tags: ["rule:file-repository-committed-names"] },
   () => {
-    const found = spawnSync(
-      "git",
-      [
-        "grep",
-        "--line-number",
-        "-I",
-        "--untracked",
-        "-E",
-        `${whereAPluginIsInstalled}|${whichReleaseOfAPlugin}`,
-      ],
-      { cwd: repositoryRoot, encoding: "utf8" },
-    );
-    const named = found.stdout
-      .split("\n")
-      .filter((line) => line !== "")
-      .map((line) => line.split(":"))
-      .map(
-        ([path, number]) =>
-          `${path}:${number}: it names where a plugin is installed or which release of it runs, and both change with each install. Name the plugin's skill by name instead, as open-pull-request says.`,
-      );
-
-    expect([0, 1], found.stderr).toContain(found.status);
-    expect(named).toEqual([]);
+    expect(
+      pluginInstallsNamedIn(repositoryRoot).map(
+        (place) =>
+          `${place}: it names where a plugin is installed or which release of it runs, and both change with each install. Name the plugin's skill by name instead, as open-pull-request says.`,
+      ),
+    ).toEqual([]);
   },
 );
+
+test("the plugin-install scan reports a plain path and line whatever colours the git config asks for", async () => {
+  await inTemporaryTree({ "notes.md": `plain\n${join(".cursor", "plugins", "x")}\n` }, (root) => {
+    gitInScratchRepository(root, ["init", "-q"]);
+
+    expect(
+      pluginInstallsNamedIn(root, {
+        ...process.env,
+        GIT_CONFIG_COUNT: "1",
+        GIT_CONFIG_KEY_0: "color.ui",
+        GIT_CONFIG_VALUE_0: "always",
+      }),
+    ).toEqual(["notes.md:2"]);
+  });
+});

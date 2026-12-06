@@ -17,19 +17,24 @@ const untranslated = { LC_ALL: "C" };
 const recordStart = "/";
 const headerFields = 5;
 
-export function gitRun(
-  args: readonly string[],
-  input?: Buffer,
-): {
+export type GitRun = {
   status: number | null;
+  signal: NodeJS.Signals | null;
   stdout: string;
   stderr: string;
-} {
+};
+type GitOptions = { input?: Buffer; cwd?: string; env?: NodeJS.ProcessEnv };
+
+export function gitRun(
+  args: readonly string[],
+  { input, cwd, env = process.env }: GitOptions = {},
+): GitRun {
   const run = spawnSync("git", [...signaturesHidden, ...args], {
+    cwd,
     encoding: "utf8",
     input,
     maxBuffer: outputBuffer,
-    env: { ...process.env, ...untranslated },
+    env: { ...env, ...untranslated },
   });
   if (run.error !== undefined) {
     const what =
@@ -38,16 +43,23 @@ export function gitRun(
         : `could not run: ${run.error.message}`;
     throw new Error(`git ${args.join(" ")} ${what}`, { cause: run.error });
   }
-  return { status: run.status, stdout: run.stdout, stderr: run.stderr };
+  return { status: run.status, signal: run.signal, stdout: run.stdout, stderr: run.stderr };
+}
+
+export function gitFailure(
+  args: readonly string[],
+  { status, signal, stdout, stderr }: GitRun,
+  { cwd, expectedStatus = 0 }: { cwd?: string; expectedStatus?: number } = {},
+): Error {
+  const said = [stderr, stdout].map((output) => output.trim()).filter((output) => output !== "");
+  return new Error(
+    `git ${args.join(" ")}${cwd === undefined ? "" : ` in ${cwd}`} failed with status ${status}${signal === null ? "" : ` and signal ${signal}`}${expectedStatus === 0 ? "" : `, not ${expectedStatus}`}:\n${said.join("\n") || "it printed nothing"}`,
+  );
 }
 
 export function git(args: readonly string[]): string {
   const run = gitRun(args);
-  if (run.status !== 0) {
-    throw new Error(
-      `git ${args.join(" ")} failed with status ${run.status}:\n${run.stderr.trim()}`,
-    );
-  }
+  if (run.status !== 0) throw gitFailure(args, run);
   return run.stdout;
 }
 

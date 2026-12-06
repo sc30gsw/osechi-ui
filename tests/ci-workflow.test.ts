@@ -3,7 +3,11 @@ import { isDeepStrictEqual } from "node:util";
 import { expect, test } from "vite-plus/test";
 import { staticStorybookDirectory } from "#/apps/storybook/tests/support/test-servers.ts";
 import { engineNames } from "#/scripts/browser-engines.mjs";
-import { newestReleasesCheck } from "#/tests/support/release-checks.ts";
+import {
+  newestReleasesCheck,
+  newestReleasesScript,
+  revisitsCheck,
+} from "#/tests/support/release-checks.ts";
 import {
   actionOf,
   catalogVitePlus,
@@ -237,7 +241,7 @@ function triggerProblems(
 
 function jobsRunningTheNewestCheck(workflow: Workflow): string[] {
   return events(workflow.on).includes(pullRequestEvent)
-    ? jobsRunning(workflow, newestReleasesCheck)
+    ? jobsRunning(workflow, newestReleasesScript)
     : [];
 }
 
@@ -382,6 +386,11 @@ const wrongRuns: [what: string, workflow: Workflow, problem: string][] = [
   [
     "a check step whose failure is ignored",
     aWorkflow({ step: { run: `${newestReleasesCheck} || true` } }),
+    `step 3 of the a job runs ${newestReleasesCheck} || true, not ${newestReleasesCheck}; a gate job's steps are exactly ${gateSteps}.`,
+  ],
+  [
+    "a check step that runs another check",
+    aWorkflow({ step: { run: revisitsCheck } }),
     `no job runs ${newestReleasesCheck}.`,
   ],
   [

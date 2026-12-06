@@ -25,9 +25,9 @@ export function workflowAt<On = unknown>(file: string): Workflow<On> {
   return parseYaml(readFileSync(join(repositoryRoot, file), "utf8")) as Workflow<On>;
 }
 
-export function jobsRunning(workflow: Workflow, check: string): string[] {
+export function jobsRunning(workflow: Workflow, script: string): string[] {
   return Object.entries(workflow.jobs ?? {}).flatMap(([name, job]) =>
-    (job.steps ?? []).some((step) => step.run?.trim() === check) ? [name] : [],
+    (job.steps ?? []).some((step) => step.run?.includes(script)) ? [name] : [],
   );
 }
 

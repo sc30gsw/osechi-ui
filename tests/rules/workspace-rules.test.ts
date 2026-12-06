@@ -82,7 +82,7 @@ const optionsOfTheParseOnlyProject = ["allowJs", "noLib", "noResolve"];
 const optionsOfTheTypeCheckedProject = ["allowJs"];
 const optionsOfTheProjectWithNodeTypes = ["allowJs", "types"];
 const pnpmSettingsReader = "scripts/pnpm-settings.ts";
-const workspaceFileName = "scripts/workspace-file.ts";
+const workspaceFileModule = "scripts/workspace-file.ts";
 const jobHeader = /^ {2}[\w-]+:$/;
 const jobTimeout = /^ {4}timeout-minutes: \d+$/;
 const storybookInterfaceLibraries = ["react", "react-dom"];
@@ -482,17 +482,17 @@ function pathsOfTheWorkspaceFile(file: string, source: ts.SourceFile): string[] 
     ts.isStringLiteralLikeNode(node) &&
     (node.text === workspaceFile || node.text.endsWith(`/${workspaceFile}`))
       ? [
-          `${file}:${lineOf(source, node.getStart())}: ${node.getText()} writes the path of ${workspaceFile}. Take its settings from pnpmSettings() in ${pnpmSettingsReader}, which asks pnpm, so no second parser can disagree with pnpm.`,
+          `${file}:${lineOf(source, node.getStart())}: ${node.getText()} writes the path of ${workspaceFile}. Take its settings from pnpmSettings() in ${pnpmSettingsReader}, which asks pnpm, so no second parser can disagree with pnpm, or name its path through workspaceFile in ${workspaceFileModule}.`,
         ]
       : [],
   );
 }
 
 test(
-  `no script or test but ${workspaceFileName} writes the path of ${workspaceFile} as a string`,
+  `no script or test but ${workspaceFileModule} writes the path of ${workspaceFile} as a string`,
   { tags: ["rule:scripts-tests-take-what"] },
   () => {
-    const files = scriptFiles.filter((file) => file !== workspaceFileName);
+    const files = scriptFiles.filter((file) => file !== workspaceFileModule);
     const sources = parseAll(files.map((file) => join(repositoryRoot, file)));
     const violations = files.flatMap((file, index) =>
       pathsOfTheWorkspaceFile(file, sources[index]),
@@ -508,11 +508,18 @@ test(
         ].join("\n"),
         ".ts",
       ),
-    ).map((violation) => /^[^:]+:(\d+):/.exec(violation)?.[1]);
+    );
 
-    expect(scriptFiles).toContain(workspaceFileName);
+    expect(scriptFiles).toContain(workspaceFileModule);
     expect(violations).toEqual([]);
-    expect(flagged).toEqual(["1", "2", "3"]);
+    expect(flagged.map((violation) => /^[^:]+:(\d+):/.exec(violation)?.[1])).toEqual([
+      "1",
+      "2",
+      "3",
+    ]);
+    expect(flagged[0]).toBe(
+      `tests/a-second-parser.ts:1: "../${workspaceFile}" writes the path of ${workspaceFile}. Take its settings from pnpmSettings() in ${pnpmSettingsReader}, which asks pnpm, so no second parser can disagree with pnpm, or name its path through workspaceFile in ${workspaceFileModule}.`,
+    );
   },
 );
 

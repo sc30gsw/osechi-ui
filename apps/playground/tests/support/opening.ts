@@ -59,19 +59,20 @@ export function consoleProblemsSinceLastAsked(): string[] {
   return found;
 }
 
-function heardFrom(page: Page): { said: string[]; raised: Promise<Error>; stop: () => void } {
+function heardFrom(
+  page: Page,
+  onPageError?: (error: Error) => void,
+): { said: string[]; stop: () => void } {
   const said: string[] = [];
-  const { promise: raised, resolve: raise } = Promise.withResolvers<Error>();
   const onConsole = (message: ConsoleMessage) => said.push(`${message.type()}: ${message.text()}`);
   const onError = (error: Error) => {
     said.push(`pageerror: ${String(error)}`);
-    raise(error);
+    onPageError?.(error);
   };
   page.on("console", onConsole);
   page.on("pageerror", onError);
   return {
     said,
-    raised,
     stop: () => {
       page.off("console", onConsole);
       page.off("pageerror", onError);
@@ -84,6 +85,10 @@ function notArrived(timeout: number, said: string[], cause: unknown): Error {
     `${pageDidNotBecomeReady}: it hydrated, but its document had not finished arriving within ${timeout} ms, so a part the server streams late could still move the page. ${whatThePageSaid(said)}`,
     { cause },
   );
+}
+
+function isMarkedHydrated(mark: string): boolean {
+  return document.documentElement.hasAttribute(mark);
 }
 
 function withWhatThePageSaid(said: string[], cause: unknown): Error {
@@ -226,7 +231,12 @@ export async function opened(
   {
     timeout = hydrationTimeout,
     reportsToTheConsole,
-  }: { timeout?: number; reportsToTheConsole?: ExpectedReport } = {},
+    endsAtAnErrorBeforeHydrating = false,
+  }: {
+    timeout?: number;
+    reportsToTheConsole?: ExpectedReport;
+    endsAtAnErrorBeforeHydrating?: boolean;
+  } = {},
 ): Promise<void> {
   keepListening(page, reportsToTheConsole);
   if (until === "stylesheetsLoaded") {
@@ -248,23 +258,29 @@ export async function opened(
     return;
   }
   const deadline = Date.now() + timeout;
-  const heard = heardFrom(page);
+  const { promise: raised, resolve: raise } = Promise.withResolvers<Error>();
+  const heard = heardFrom(page, raise);
   try {
     await page.goto(url, { waitUntil: "commit", timeout }).catch((cause: unknown) => {
       throw withWhatThePageSaid(heard.said, cause);
     });
-    await Promise.race([
-      page
-        .waitForFunction((mark) => document.documentElement.hasAttribute(mark), hydratedMark, {
-          timeout: Math.max(1, deadline - Date.now()),
-        })
-        .catch((cause: unknown) => {
+    const hydrated = page
+      .waitForFunction(isMarkedHydrated, hydratedMark, {
+        timeout: Math.max(1, deadline - Date.now()),
+      })
+      .then(
+        () => undefined,
+        (cause: unknown) => {
           throw notReady(timeout, heard.said, cause);
-        }),
-      heard.raised.then((cause) => {
-        throw raisedBeforeHydrating(heard.said, cause);
-      }),
-    ]);
+        },
+      );
+    const raisedFirst = endsAtAnErrorBeforeHydrating
+      ? await Promise.race([hydrated, raised])
+      : undefined;
+    if (raisedFirst !== undefined && !(await page.evaluate(isMarkedHydrated, hydratedMark))) {
+      throw raisedBeforeHydrating(heard.said, raisedFirst);
+    }
+    await hydrated;
     await page
       .waitForFunction(() => document.readyState !== "loading", undefined, {
         timeout: Math.max(1, deadline - Date.now()),

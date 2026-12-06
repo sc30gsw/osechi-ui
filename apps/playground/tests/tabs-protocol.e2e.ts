@@ -10,7 +10,11 @@ import { playwrightBrowser } from "#/tests/support/e2e-page.ts";
 import { manuallyOpenedTest as test } from "#/tests/support/e2e-playground.ts";
 import { type Key, keys } from "#/tests/support/formal.ts";
 import { consoleProblemsSinceLastAsked, opened } from "#/tests/support/opening.ts";
-import { hydrationTimeout, pageDidNotBecomeReady } from "#/tests/support/readiness.ts";
+import {
+  hydrationTimeout,
+  pageDidNotBecomeReady,
+  raisedBeforeItsMark,
+} from "#/tests/support/readiness.ts";
 import {
   clickMissedItsTab,
   clickTab,
@@ -354,7 +358,12 @@ const thrownBeforeHydrating = "the client script threw before it hydrated the pa
 const refusingAddress = "http://127.0.0.1:9/";
 const throwsBeforeHydrating = `throw new Error(${JSON.stringify(thrownBeforeHydrating)});`;
 const waitForAPageThatNeverHydrates = 1_000;
-const clientScriptHeldBack = 1_200;
+const heldBackPastAOneSecondWait = waitForAPageThatNeverHydrates + 200;
+const endsWellBeforeTheTimeout = hydrationTimeout / 2;
+const raisedOnAPageThatHydrates = "a script raised an error, and the page hydrated after it";
+const raisesThenHydrates = `setTimeout(() => { throw new Error(${JSON.stringify(raisedOnAPageThatHydrates)}); }); await new Promise((resolve) => setTimeout(resolve, 200));`;
+const raisedAfterTheMark = "the client script threw after it marked the page hydrated";
+const marksThenThrowsInOneTask = `document.documentElement.setAttribute(${JSON.stringify(hydratedMark)}, ""); throw new Error(${JSON.stringify(raisedAfterTheMark)});`;
 const streamedAfterTheMark = "streamed after the page was marked hydrated";
 const streamsAfterItsMark = 1_000;
 const marksItselfThenStreams = [
@@ -363,7 +372,11 @@ const marksItselfThenStreams = [
   `  setTimeout(() => response.end(${JSON.stringify(`<p>${streamedAfterTheMark}</p></body></html>`)}), ${streamsAfterItsMark});`,
   '}).listen(0, "127.0.0.1", function () { console.log(`Listening on http://127.0.0.1:${this.address().port}`); });',
 ].join("\n");
-async function withItsClientScriptAfter(page: Page, delay: string, heldBack = 0): Promise<void> {
+async function withItsClientScriptAfter(
+  page: Page,
+  delay: string,
+  { heldBack = 0 }: { heldBack?: number } = {},
+): Promise<void> {
   await page.route("**/*.js", async (route) => {
     const response = await route.fetch();
     const body = `${delay}\n${await response.text()}`;
@@ -516,25 +529,88 @@ describe("the tabs protocol", { tags: ["ported"] }, () => {
     }
   });
 
-  test("on a page whose client script arrives late and throws before it hydrates it, the drive fails as soon as the page raises its error, by saying that the page did not become ready, with that error", async ({
+  test("on a page whose client script arrives late and throws before it hydrates it, a drive told to end at an error before hydrating fails as soon as the page raises its error, by saying that the page did not become ready, with that error", async ({
     app,
     browser,
   }) => {
     const page = await playwrightBrowser(browser).newPage();
-    await withItsClientScriptAfter(page, throwsBeforeHydrating, clientScriptHeldBack);
+    await withItsClientScriptAfter(page, throwsBeforeHydrating, {
+      heldBack: heldBackPastAOneSecondWait,
+    });
     const started = performance.now();
 
     const failure = await rejectionText(
       opened(page, playgroundUrl(app), "hydrated", {
         reportsToTheConsole: `pageerror: Error: ${thrownBeforeHydrating}`,
+        endsAtAnErrorBeforeHydrating: true,
       }),
     );
-    expect(failure).toContain(pageDidNotBecomeReady);
+    expect(failure).toContain(`${pageDidNotBecomeReady}: ${raisedBeforeItsMark}`);
     expect(failure).toContain(thrownBeforeHydrating);
-    expect(performance.now() - started).toBeLessThan(hydrationTimeout);
+    expect(failure.includes(`within ${hydrationTimeout} ms`)).toBe(false);
+    expect(performance.now() - started).toBeLessThan(endsWellBeforeTheTimeout);
 
     await page.close();
   });
+
+  test("on a page that raises an error it declares and then hydrates, the drive waits for it to hydrate", async ({
+    app,
+    browser,
+  }) => {
+    const page = await playwrightBrowser(browser).newPage();
+    await withItsClientScriptAfter(page, raisesThenHydrates);
+
+    const failure = await rejectionText(
+      opened(page, playgroundUrl(app), "hydrated", {
+        reportsToTheConsole: `pageerror: Error: ${raisedOnAPageThatHydrates}`,
+      }),
+    );
+    expect(failure).toBe("");
+
+    await page.close();
+  });
+
+  test("on a page that raises an error and then hydrates, a drive told to end at an error before hydrating fails at that error, by saying that the page did not become ready", async ({
+    app,
+    browser,
+  }) => {
+    const page = await playwrightBrowser(browser).newPage();
+    await withItsClientScriptAfter(page, raisesThenHydrates);
+
+    const failure = await rejectionText(
+      opened(page, playgroundUrl(app), "hydrated", {
+        reportsToTheConsole: `pageerror: Error: ${raisedOnAPageThatHydrates}`,
+        endsAtAnErrorBeforeHydrating: true,
+      }),
+    );
+    expect(failure).toContain(`${pageDidNotBecomeReady}: ${raisedBeforeItsMark}`);
+    expect(failure).toContain(raisedOnAPageThatHydrates);
+
+    await page.close();
+  });
+
+  for (const [how, endsAtAnErrorBeforeHydrating] of [
+    ["by default", false],
+    ["told to end at an error before hydrating", true],
+  ] as const) {
+    test(`on a page whose client script marks it hydrated and throws in the same task, the drive ${how} opens it`, async ({
+      app,
+      browser,
+    }) => {
+      const page = await playwrightBrowser(browser).newPage();
+      await withItsClientScriptAfter(page, marksThenThrowsInOneTask);
+
+      const failure = await rejectionText(
+        opened(page, playgroundUrl(app), "hydrated", {
+          reportsToTheConsole: `pageerror: Error: ${raisedAfterTheMark}`,
+          endsAtAnErrorBeforeHydrating,
+        }),
+      );
+      expect(failure).toBe("");
+
+      await page.close();
+    });
+  }
 
   test("at an address that refuses the connection, opening fails with the navigation's own error and not as a page that did not become ready", async ({
     browser,

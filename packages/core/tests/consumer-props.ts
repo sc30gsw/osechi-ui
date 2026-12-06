@@ -1,5 +1,11 @@
 import type { JSX } from "@solidjs/web";
-import type { StylePropName, VisibilityPropName, VisibilityValue } from "#/src/style-prop-table.ts";
+import type {
+  CssWideKeyword,
+  ResponsiveKey,
+  StylePropName,
+  VisibilityPropName,
+  VisibilityValue,
+} from "#/src/style-prop-table.ts";
 import type { ConsumerProps } from "#/tests/built-library.ts";
 
 type ClassToken = { token: string; applied: boolean; writtenAs: string };
@@ -9,7 +15,10 @@ export type DrawnDeclaration = [property: string, value: string | null | undefin
 export type ConsumerStyle =
   | { declarations: DrawnDeclaration[]; writtenAs: "object" | "string" }
   | undefined;
-export type DeclaredStyleProp = { written: unknown; keptKeys: string[] };
+export type DeclaredStyleProp = {
+  written: unknown;
+  kept: Partial<Record<ResponsiveKey, CssWideKeyword | "value">>;
+};
 export type StylePropCase = {
   styleProps: [StylePropName, DeclaredStyleProp][];
   visibility: { [Name in VisibilityPropName]?: VisibilityValue<Name> | null };

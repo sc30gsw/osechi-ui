@@ -10,12 +10,16 @@ import type { PolymorphicProps } from "#/src/parts.ts";
 import {
   baseKey,
   canonicalOf,
+  cssWideKeywords,
+  keywordClass,
   libraryStyleMark,
   canonicalStylePropNames,
   type DisplayPropName,
   displayPropNames,
+  type ResponsiveKey,
   responsiveKeys,
   stylePropClass,
+  stylePropNames,
   variableClass,
   visibilityClasses,
 } from "#/src/style-prop-table.ts";
@@ -95,10 +99,27 @@ const compiled: Record<string, Record<string, string[]>> = Object.fromEntries(
 
 type TestStyles = { root: object };
 
+const stylePropKeywordClasses = new Set(
+  canonicalStylePropNames.flatMap((name) =>
+    responsiveKeys.flatMap((key) =>
+      cssWideKeywords.map((keyword) => keywordClass(stylePropClass(name, key), keyword)),
+    ),
+  ),
+);
+const variableKeywordClasses = new Set(
+  variableRows.flatMap(({ name, row }) =>
+    row.property === undefined
+      ? []
+      : responsiveKeys.flatMap((key) =>
+          cssWideKeywords.map((keyword) => keywordClass(variableClass(name, key), keyword)),
+        ),
+  ),
+);
 const stylePropClasses = new Set([
   ...canonicalStylePropNames.flatMap((name) =>
     responsiveKeys.map((key) => stylePropClass(name, key)),
   ),
+  ...stylePropKeywordClasses,
   ...visibilityClasses,
 ]);
 
@@ -415,11 +436,19 @@ function expectStylePropsOnRoot(name: string, root: Element, generated: StylePro
     Object.entries(Object.fromEntries(generated.stylesRoot)),
   );
   const writtenByTheConsumer = [...consumerNames, ...stylesRootGave.map(([property]) => property)];
-  const keptPairs = new Set(
-    styleProps.flatMap(([prop, { keptKeys }]) =>
-      keptKeys.map((key) => `${canonicalOf(prop)} at ${key}`),
-    ),
+  const keptPairs = new Map(
+    styleProps
+      .toSorted(([prop], [other]) => stylePropNames.indexOf(prop) - stylePropNames.indexOf(other))
+      .flatMap(([prop, { kept }]) =>
+        responsiveKeys.flatMap((key): [string, string | undefined][] => {
+          const given = kept[key];
+          if (given === undefined) return [];
+          const className = stylePropClass(canonicalOf(prop), key);
+          return [[className, given === "value" ? undefined : keywordClass(className, given)]];
+        }),
+      ),
   );
+  const keywordClasses = [...keptPairs.values()].filter((found) => found !== undefined);
   const visibilityGiven = Object.values(visibility).filter(
     (given) => given !== null && given !== undefined && given !== false,
   ).length;
@@ -428,6 +457,7 @@ function expectStylePropsOnRoot(name: string, root: Element, generated: StylePro
   );
   const styleClasses = libraryClasses.filter((found) => stylePropClasses.has(found));
   const readByAClass = styleClasses.filter((found) => declared.has(`--${found}`));
+  const givenKeywords = styleClasses.filter((found) => stylePropKeywordClasses.has(found));
 
   expect(valuesOf(root, "class")).toHaveLength(1);
   expect(classes).toContain(builtStableClass(name, builtRootPart));
@@ -438,15 +468,25 @@ function expectStylePropsOnRoot(name: string, root: Element, generated: StylePro
   expect(styleText, "no value that holds a brace reaches style").not.toMatch(/[{}]/);
   expect(
     readByAClass.length,
-    "one class and one custom property for each kept value of a style prop at a breakpoint, and none for null, an empty or blank string or a value that holds ;, { or }",
-  ).toBe(keptPairs.size);
+    "one class and one custom property for each kept value of a style prop at a breakpoint that is not a CSS-wide keyword, and none for null, an empty or blank string or a value that holds ;, { or }",
+  ).toBe(keptPairs.size - keywordClasses.length);
   expect(
-    styleClasses.length - readByAClass.length,
+    givenKeywords.toSorted(),
+    "for each CSS-wide keyword, -moz-initial as initial and in any case and spacing, the class of that keyword at its breakpoint and no custom property",
+  ).toEqual(keywordClasses.toSorted());
+  expect(givenKeywords.filter((found) => declared.has(`--${found}`))).toEqual([]);
+  expect(
+    styleClasses.length - readByAClass.length - givenKeywords.length,
     "one class and no custom property for each of hiddenFrom and visibleFrom given, and for each of lightHidden and darkHidden given true",
   ).toBe(visibilityGiven);
   expect(
-    libraryClasses.filter((found) => !stylePropClasses.has(found) && !declared.has(`--${found}`)),
-    "each class of the component's own variables reads its custom property",
+    libraryClasses.filter(
+      (found) =>
+        !stylePropClasses.has(found) &&
+        !variableKeywordClasses.has(found) &&
+        !declared.has(`--${found}`),
+    ),
+    "each class of the component's own variables reads its custom property, but a CSS-wide keyword's",
   ).toEqual([]);
   expect(
     [...declared.keys()].filter(
@@ -777,7 +817,7 @@ test.each(builtComponents)(
   },
 );
 
-test("every variable drops null, an empty or blank string and a value that holds ;, { or }, and writes each value it keeps as one class and the custom property that class reads", async (context) => {
+test("every variable drops null, an empty or blank string and a value that holds ;, { or }, writes each value it keeps as one class and the custom property that class reads, and, when its row names the property it feeds, writes a CSS-wide keyword as that keyword's class alone", async (context) => {
   await assertProperty(
     context,
     fc.property(
@@ -791,12 +831,26 @@ test("every variable drops null, an empty or blank string and a value that holds
           () => false,
         );
         const kept = responsiveKeys.filter(
-          (key) => declared.keptKeys.includes(key) && (row.responsive || key === baseKey),
+          (key) => declared.kept[key] !== undefined && (row.responsive || key === baseKey),
         );
+        const keywordAt = (key: ResponsiveKey) => {
+          const given = declared.kept[key];
+          return row.property === undefined || given === "value" ? undefined : given;
+        };
+        const classOf = (key: (typeof kept)[number]) => {
+          const keyword = keywordAt(key);
+          const className = variableClass(name, key);
+          return keyword === undefined ? className : keywordClass(className, keyword);
+        };
 
         expect(Object.values(properties).filter((css) => /[;{}]/.test(css))).toEqual([]);
-        expect(Object.keys(properties).sort()).toEqual(classes.map((found) => `--${found}`).sort());
-        expect(classes.toSorted()).toEqual(kept.map((key) => variableClass(name, key)).sort());
+        expect(Object.keys(properties).sort()).toEqual(
+          kept
+            .filter((key) => keywordAt(key) === undefined)
+            .map((key) => `--${variableClass(name, key)}`)
+            .sort(),
+        );
+        expect(classes.toSorted()).toEqual(kept.map(classOf).sort());
       },
     ),
     { numRuns: generatedRuns },

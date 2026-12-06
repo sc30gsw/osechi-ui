@@ -4,7 +4,6 @@ import { createComponent, For, merge } from "solid-js";
 import { breakpointsAlikeAt } from "#/every-breakpoint.ts";
 import {
   type AlikeGroup,
-  type Because,
   type Engine,
   generatedPseudoElements,
   judgeEveryValue,
@@ -93,30 +92,57 @@ const cssWideKeywords = [
 
 type CssWideKeyword = (typeof cssWideKeywords)[number];
 
-const keywordsReachOnlyTheCustomProperty = {
-  kind: "openUntil",
-  followUp: "style props apply CSS-wide keywords to the property itself, not through var()",
-} as const satisfies Because;
+export type KeywordCall =
+  | {
+      readonly helper: "notInherited";
+      readonly values: readonly [initial: string, parent: string, component: string];
+    }
+  | { readonly helper: "inherited"; readonly values: readonly [parent: string, initial: string] };
+
+type KeywordGroup<B extends string> = AlikeGroup<B | CssWideKeyword> & {
+  readonly from: KeywordCall;
+};
 
 export function keywordGroupsOfAPropertyNotInherited<B extends string>(
   initialValue: B,
-): AlikeGroup<B | CssWideKeyword>[] {
+  parentValue: B,
+  componentValue: B = initialValue,
+): KeywordGroup<B>[] {
+  const from: KeywordCall = {
+    helper: "notInherited",
+    values: [initialValue, parentValue, componentValue],
+  };
   return [
     {
-      values: [initialValue, "initial", "unset", "revert", "revert-layer", "-moz-initial"],
+      values: [initialValue, "initial", "unset", "revert", "-moz-initial"],
       because: {
         kind: "design",
         reason:
-          "initial, unset, revert and revert-layer give a property that is not inherited its initial value, as -moz-initial does where an engine reads it and where it ignores it",
+          "initial, unset and revert give a property that is not inherited its initial value, and -moz-initial is initial",
       },
+      from,
     },
-    { values: ["inherit", initialValue], because: keywordsReachOnlyTheCustomProperty },
+    {
+      values: [componentValue, "revert-layer"],
+      because: {
+        kind: "design",
+        reason: "revert-layer gives the value of the layer below the style props, the component's",
+      },
+      from,
+    },
+    {
+      values: [parentValue, "inherit"],
+      because: { kind: "design", reason: "inherit takes the parent's value" },
+      from,
+    },
   ];
 }
 
 export function keywordGroupsOfAnInheritedProperty<B extends string>(
   parentValue: B,
-): AlikeGroup<B | CssWideKeyword>[] {
+  initialValue: B,
+): KeywordGroup<B>[] {
+  const from: KeywordCall = { helper: "inherited", values: [parentValue, initialValue] };
   return [
     {
       values: [parentValue, "inherit", "unset", "revert", "revert-layer"],
@@ -125,10 +151,15 @@ export function keywordGroupsOfAnInheritedProperty<B extends string>(
         reason:
           "the property is inherited, so inherit, unset, revert and revert-layer take the parent's value",
       },
+      from,
     },
     {
-      values: [parentValue, "initial", "-moz-initial"],
-      because: keywordsReachOnlyTheCustomProperty,
+      values: [initialValue, "initial", "-moz-initial"],
+      because: {
+        kind: "design",
+        reason: "initial gives the initial value, and -moz-initial is initial",
+      },
+      from,
     },
   ];
 }

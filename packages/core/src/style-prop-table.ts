@@ -104,6 +104,12 @@ const visibilityTable = {
 
 export const baseKey = "base";
 
+export const cssWideKeywords = ["initial", "inherit", "revert", "revert-layer"] as const;
+
+export type CssWideKeyword = (typeof cssWideKeywords)[number];
+
+const keywordAliases = new Map<string, CssWideKeyword>([["-moz-initial", "initial"]]);
+
 type Rows = typeof stylePropTable;
 export type StylePropRows = Rows;
 export type VisibilityRows = typeof visibilityTable;
@@ -179,6 +185,15 @@ function responsiveClass(name: string, key: ResponsiveKey): string {
     : `${stylePropClassPrefix}-${name}-${key}`;
 }
 
+export function cssWideKeywordOf(value: string): CssWideKeyword | undefined {
+  const keyword = value.trim().toLowerCase();
+  return cssWideKeywords.find((each) => each === keyword) ?? keywordAliases.get(keyword);
+}
+
+export function keywordClass(className: string, keyword: CssWideKeyword): string {
+  return `${className}-${keyword}`;
+}
+
 export function stylePropClass(name: CanonicalStylePropName, key: ResponsiveKey): string {
   return responsiveClass(name, key);
 }
@@ -230,26 +245,31 @@ export function readerRule(className: string, property: string): string {
   return `.${className}{${property}:var(--${className})}`;
 }
 
-type Reader = { name: string; property: string; responsive: boolean; depth: number };
+type Reader = { name: string; property: string; responsive: boolean };
 
 function rowsOf(variables: readonly Variables[]): [name: string, row: VariableRow][] {
   return variables.flatMap(({ rows }) => Object.entries(rows));
 }
 
-function readersOf(variables: readonly Variables[]): Reader[] {
+function readerGroups(variables: readonly Variables[]): Reader[][] {
+  const depths = [...new Set(canonicalStylePropNames.map(shorthandDepth))].sort(
+    (shallower, deeper) => shallower - deeper,
+  );
   return [
-    ...canonicalStylePropNames.map((name) => ({
+    rowsOf(variables).map(([name, row]) => ({
       name,
-      property: stylePropTable[name].property,
-      responsive: true,
-      depth: shorthandDepth(name),
-    })),
-    ...rowsOf(variables).map(([name, row]) => ({
-      name,
-      property: variableProperty(name),
+      property: row.property ?? variableProperty(name),
       responsive: row.responsive,
-      depth: 0,
     })),
+    ...depths.map((depth) =>
+      canonicalStylePropNames
+        .filter((name) => shorthandDepth(name) === depth)
+        .map((name) => ({
+          name,
+          property: stylePropTable[name].property,
+          responsive: true,
+        })),
+    ),
   ];
 }
 
@@ -258,15 +278,29 @@ function keysOf({ responsive }: Reader): ResponsiveKey[] {
 }
 
 function readersAtEveryBreakpoint(group: Reader[]): string[] {
-  const read = (key: ResponsiveKey) => (reader: Reader) =>
-    readerRule(responsiveClass(reader.name, key), reader.property);
+  const read =
+    (key: ResponsiveKey) =>
+    ({ name, property }: Reader): string[] => {
+      const className = responsiveClass(name, key);
+      return [
+        readerRule(className, property),
+        ...(property.startsWith("--")
+          ? []
+          : cssWideKeywords.map(
+              (keyword) => `.${keywordClass(className, keyword)}{${property}:${keyword}}`,
+            )),
+      ];
+    };
   const responsive = group.filter((reader) => reader.responsive);
   return [
-    ...group.map(read(baseKey)),
+    ...group.flatMap(read(baseKey)),
     ...(responsive.length === 0
       ? []
       : breakpoints.map((breakpoint) =>
-          media(`(min-width: ${breakpointWidths[breakpoint]})`, responsive.map(read(breakpoint))),
+          media(
+            `(min-width: ${breakpointWidths[breakpoint]})`,
+            responsive.flatMap(read(breakpoint)),
+          ),
         )),
   ];
 }
@@ -283,16 +317,13 @@ function childRules(variables: readonly Variables[]): string[] {
 }
 
 export function stylePropRules(variables: readonly Variables[]): string {
-  const readers = readersOf(variables);
-  const depths = [...new Set(readers.map(({ depth }) => depth))].sort(
-    (shallower, deeper) => shallower - deeper,
-  );
-  const registrations = readers.flatMap((reader) =>
-    keysOf(reader).map((key) => registrationRule(responsiveClass(reader.name, key))),
-  );
-  const ordered = depths.flatMap((depth) =>
-    readersAtEveryBreakpoint(readers.filter((reader) => reader.depth === depth)),
-  );
+  const groups = readerGroups(variables);
+  const registrations = groups
+    .flat()
+    .flatMap((reader) =>
+      keysOf(reader).map((key) => registrationRule(responsiveClass(reader.name, key))),
+    );
+  const ordered = groups.flatMap(readersAtEveryBreakpoint);
   const visibility = visibilityPropNames.flatMap((name) => {
     const row: HiddenAtAWidth | HiddenInAScheme = visibilityTable[name];
     return "query" in row

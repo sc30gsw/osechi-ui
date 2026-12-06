@@ -1,0 +1,193 @@
+import { createComponent, render } from "@solidjs/web";
+import { afterAll, beforeAll, expect, test } from "vite-plus/test";
+import { page } from "vite-plus/test/browser";
+import type * as Library from "#/src/index.ts";
+
+const library = (await import("#/dist/index.js")) as typeof Library;
+
+const widths = { narrow: 500, wide: 1200 } as const;
+
+type Rendered = "Flex" | "Space" | "Box";
+
+type Case = {
+  readonly what: string;
+  readonly component: Rendered;
+  readonly props: Readonly<Record<string, unknown>>;
+  readonly parent: string;
+  readonly property: string;
+  readonly narrow: string;
+  readonly wide: string;
+};
+
+const cases: Case[] = [
+  {
+    what: "a Flex variable keyword at its base gives way to a value at md",
+    component: "Flex",
+    props: { align: { base: "initial", md: "center" } },
+    parent: "align-items: end",
+    property: "align-items",
+    narrow: "normal",
+    wide: "center",
+  },
+  {
+    what: "a Flex variable value at its base gives way to a keyword at md",
+    component: "Flex",
+    props: { align: { base: "center", md: "revert-layer" } },
+    parent: "align-items: end",
+    property: "align-items",
+    narrow: "center",
+    wide: "normal",
+  },
+  {
+    what: "a Flex variable inherit at its base gives way to a value at md",
+    component: "Flex",
+    props: { direction: { base: "inherit", md: "row" } },
+    parent: "flex-direction: column-reverse",
+    property: "flex-direction",
+    narrow: "column-reverse",
+    wide: "row",
+  },
+  {
+    what: "a Flex variable value at its base gives way to inherit at md",
+    component: "Flex",
+    props: { direction: { base: "row", md: "inherit" } },
+    parent: "flex-direction: column-reverse",
+    property: "flex-direction",
+    narrow: "row",
+    wide: "column-reverse",
+  },
+  {
+    what: "a Flex variable value at its base gives way to unset at md",
+    component: "Flex",
+    props: { direction: { base: "column", md: "unset" } },
+    parent: "flex-direction: column-reverse",
+    property: "flex-direction",
+    narrow: "column",
+    wide: "row",
+  },
+  {
+    what: "a Space variable keyword at its base gives way to a value at md",
+    component: "Space",
+    props: { h: { base: "inherit", md: 40 } },
+    parent: "display: flex; min-height: 10px",
+    property: "min-height",
+    narrow: "10px",
+    wide: "40px",
+  },
+  {
+    what: "a Space variable value at its base gives way to a keyword at md",
+    component: "Space",
+    props: { h: { base: 40, md: "initial" } },
+    parent: "display: flex; min-height: 10px",
+    property: "min-height",
+    narrow: "40px",
+    wide: "auto",
+  },
+  {
+    what: "a Space variable unset at its base gives way to a value at md",
+    component: "Space",
+    props: { h: { base: "unset", md: 40 } },
+    parent: "display: flex; min-height: 10px",
+    property: "min-height",
+    narrow: "auto",
+    wide: "40px",
+  },
+  {
+    what: "a style prop keyword at its base gives way to a value at md",
+    component: "Box",
+    props: { mih: { base: "inherit", md: 40 } },
+    parent: "display: flex; min-height: 10px",
+    property: "min-height",
+    narrow: "10px",
+    wide: "40px",
+  },
+  {
+    what: "a style prop value at its base gives way to a keyword at md",
+    component: "Box",
+    props: { mih: { base: 40, md: "initial" } },
+    parent: "display: flex; min-height: 10px",
+    property: "min-height",
+    narrow: "40px",
+    wide: "auto",
+  },
+  {
+    what: "a style prop on a property that is not inherited takes unset as its initial value",
+    component: "Box",
+    props: { pos: { base: "unset", md: "absolute" } },
+    parent: "position: relative",
+    property: "position",
+    narrow: "static",
+    wide: "absolute",
+  },
+  {
+    what: "a style prop on an inherited property takes unset as the parent's value",
+    component: "Box",
+    props: { ta: { base: "left", md: " Unset " } },
+    parent: "text-align: center",
+    property: "text-align",
+    narrow: "left",
+    wide: "center",
+  },
+  {
+    what: "with unstyled, a Flex variable value sets nothing",
+    component: "Flex",
+    props: { unstyled: true, direction: "column" },
+    parent: "flex-direction: column-reverse",
+    property: "flex-direction",
+    narrow: "row",
+    wide: "row",
+  },
+  {
+    what: "with unstyled, a Flex variable keyword sets nothing, as its value does",
+    component: "Flex",
+    props: { unstyled: true, direction: "inherit" },
+    parent: "flex-direction: column-reverse",
+    property: "flex-direction",
+    narrow: "row",
+    wide: "row",
+  },
+];
+
+const stylesheet = document.createElement("link");
+
+beforeAll(async () => {
+  stylesheet.rel = "stylesheet";
+  stylesheet.href = new URL("../dist/styles.css", import.meta.url).href;
+  const loaded = new Promise((resolve, reject) => {
+    stylesheet.addEventListener("load", resolve);
+    stylesheet.addEventListener("error", reject);
+  });
+  document.head.append(stylesheet);
+  await loaded;
+});
+
+afterAll(() => stylesheet.remove());
+
+test.for(cases)(
+  "$what: $property computes $narrow at a narrow viewport and $wide at a wide one",
+  { tags: ["rule:component-takes-style-prop"] },
+  async ({ component, props, parent, property, narrow, wide }) => {
+    const host = document.createElement("div");
+    host.style.cssText = parent;
+    document.body.append(host);
+    const dispose = render(
+      () => createComponent(library[component], { ...props, "data-probe": "" }),
+      host,
+    );
+    const probe = host.querySelector("[data-probe]");
+    const computed = async (width: number) => {
+      await page.viewport(width, 800);
+      return probe === null ? "no element" : getComputedStyle(probe).getPropertyValue(property);
+    };
+
+    try {
+      expect({ narrow: await computed(widths.narrow), wide: await computed(widths.wide) }).toEqual({
+        narrow,
+        wide,
+      });
+    } finally {
+      dispose();
+      host.remove();
+    }
+  },
+);

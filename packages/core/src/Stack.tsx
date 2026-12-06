@@ -7,14 +7,11 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 const styles = stylex.create({
   root: {
-    "--stack-align": "stretch",
-    "--stack-gap": tokens["--solix-spacing-md"],
-    "--stack-justify": "flex-start",
-    alignItems: "var(--stack-align)",
+    alignItems: "stretch",
     display: "flex",
     flexDirection: "column",
-    gap: "var(--stack-gap)",
-    justifyContent: "var(--stack-justify)",
+    gap: tokens["--solix-spacing-md"],
+    justifyContent: "flex-start",
   },
 });
 

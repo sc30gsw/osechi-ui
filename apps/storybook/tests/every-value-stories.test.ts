@@ -5,6 +5,7 @@ import { argTypesOfEachComponent } from "../../../scripts/story-controls.ts";
 import { breakpointNames, breakpointsAlikeAt, separatingWidths } from "#/every-breakpoint.ts";
 import {
   isCssWideKeyword,
+  type KeywordCall,
   keywordGroupsOfAnInheritedProperty,
   keywordGroupsOfAPropertyNotInherited,
 } from "#/every-value.tsx";
@@ -23,7 +24,7 @@ const byText = (a: string, b: string) => a.localeCompare(b);
 type EveryValue = {
   readonly prop: string;
   readonly viewport: number | undefined;
-  readonly alike: readonly AlikeGroup[];
+  readonly alike: readonly (AlikeGroup & { readonly from?: KeywordCall })[];
 };
 
 type EveryValueStory = EveryValue & {
@@ -93,17 +94,33 @@ test("every prop that takes a breakpoint has an everyValueOf story at each width
 });
 
 test(
-  "every everyValueOf story of a prop that takes CSS-wide keywords declares them alike only through one of the two keyword helpers, for one of its own values",
+  "every everyValueOf story of a prop that takes CSS-wide keywords declares them alike only through one of the two keyword helpers, for its own values",
   { tags: ["rule:story-everyvalueof-apps-storybook"] },
   () => {
-    const helpers = [keywordGroupsOfAPropertyNotInherited, keywordGroupsOfAnInheritedProperty];
     const withKeywords = stories.filter(({ options }) => options.some(isCssWideKeyword));
     const strays = withKeywords.flatMap(({ name, options, alike }) => {
-      const declared = JSON.stringify(alike.filter(({ values }) => values.some(isCssWideKeyword)));
-      const fromAHelper = options.some((value) =>
-        helpers.some((groupsOf) => JSON.stringify(groupsOf(value)) === declared),
-      );
-      return fromAHelper ? [] : [`${name} declares its CSS-wide keywords alike as ${declared}`];
+      const declared = alike.filter(({ values }) => values.some(isCssWideKeyword));
+      const from = declared[0]?.from;
+      if (from === undefined) {
+        return [`${name} declares its CSS-wide keywords alike without a keyword helper`];
+      }
+      const given =
+        from.helper === "notInherited"
+          ? keywordGroupsOfAPropertyNotInherited(...from.values)
+          : keywordGroupsOfAnInheritedProperty(...from.values);
+      const own = options.filter((value) => !isCssWideKeyword(value));
+      return [
+        ...(JSON.stringify(given) === JSON.stringify(declared)
+          ? []
+          : [
+              `${name} declares its CSS-wide keywords alike as ${JSON.stringify(declared)}, not as the helper it called gives them`,
+            ]),
+        ...from.values
+          .filter((value) => !own.includes(value))
+          .map(
+            (value) => `${name} gives the keyword helper ${value}, which is not one of its values`,
+          ),
+      ];
     });
 
     expect(withKeywords.length).toBeGreaterThan(0);

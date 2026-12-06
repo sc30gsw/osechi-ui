@@ -212,7 +212,7 @@ export const ConsumerStyling: Story = {
 export const EveryTextAlign: Story = everyValueOf(meta, "ta", {
   within: { "text-align": "center" },
   alike: [
-    ...keywordGroupsOfAnInheritedProperty("center"),
+    ...keywordGroupsOfAnInheritedProperty("center", "start"),
     {
       values: ["center", "-webkit-match-parent", "match-parent"],
       because: { kind: "design", reason: "-webkit-match-parent is match-parent in every engine" },
@@ -243,7 +243,7 @@ export const EveryTextAlign: Story = everyValueOf(meta, "ta", {
 export const EveryPosition: Story = everyValueOf(meta, "pos", {
   within: { position: "relative" },
   alike: [
-    ...keywordGroupsOfAPropertyNotInherited("static"),
+    ...keywordGroupsOfAPropertyNotInherited("static", "relative"),
     {
       values: ["static", "-webkit-sticky"],
       because: {

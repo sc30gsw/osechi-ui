@@ -5,6 +5,9 @@ import {
   baseKey,
   breakpoints,
   canonicalOf,
+  type CssWideKeyword,
+  cssWideKeywords,
+  type ResponsiveKey,
   responsiveKeys,
   stylePropClass,
   type StylePropName,
@@ -21,7 +24,8 @@ import {
   type StylePropCase,
 } from "#/tests/consumer-props.ts";
 
-type Drawn = { value: string | number | null; kept: boolean };
+type Kept = DeclaredStyleProp["kept"][ResponsiveKey];
+type Drawn = { value: string | number | null; kept: Kept };
 
 const consumerOverride = "7px";
 const stylesOverride = "9px";
@@ -117,7 +121,13 @@ export const consumerStyles: fc.Arbitrary<ConsumerStyle> = fc.option(
 );
 
 const tokens = tokenValues();
-const passedThrough = ["inherit", "initial", "unset", "revert", "3px"];
+const passedThrough = ["unset", " Unset ", "3px"];
+const writtenKeywords: [written: string, keyword: CssWideKeyword][] = [
+  ...cssWideKeywords.map((keyword): [string, CssWideKeyword] => [keyword, keyword]),
+  ["-moz-initial", "initial"],
+  [" Inherit ", "inherit"],
+  ["REVERT-LAYER", "revert-layer"],
+];
 
 const scaleKeys = [
   ...new Set(Object.values(stylePropTable).flatMap((row) => ("scale" in row ? [row.scale] : []))),
@@ -139,19 +149,33 @@ const drawnValue: fc.Arbitrary<Drawn> = fc.oneof(
   {
     arbitrary: fc
       .oneof(fc.constantFrom(...passedThrough, ...scaleKeys), fc.integer({ min: 0, max: 96 }))
-      .map((value) => ({ value, kept: true })),
+      .map((value): Drawn => ({ value, kept: "value" })),
     weight: 3,
   },
-  { arbitrary: fc.constant({ value: null, kept: false }), weight: 1 },
-  { arbitrary: valueThatEndsADeclaration.map((value) => ({ value, kept: false })), weight: 1 },
   {
-    arbitrary: fc.constantFrom("", " ", "\t", "\n").map((value) => ({ value, kept: false })),
+    arbitrary: fc
+      .constantFrom(...writtenKeywords)
+      .map(([value, keyword]): Drawn => ({ value, kept: keyword })),
+    weight: 1,
+  },
+  { arbitrary: fc.constant<Drawn>({ value: null, kept: undefined }), weight: 1 },
+  {
+    arbitrary: valueThatEndsADeclaration.map((value): Drawn => ({ value, kept: undefined })),
+    weight: 1,
+  },
+  {
+    arbitrary: fc
+      .constantFrom("", " ", "\t", "\n")
+      .map((value): Drawn => ({ value, kept: undefined })),
     weight: 1,
   },
 );
 
 export const declaredStyleProp: fc.Arbitrary<DeclaredStyleProp> = fc.oneof(
-  drawnValue.map(({ value, kept }) => ({ written: value, keptKeys: kept ? [baseKey] : [] })),
+  drawnValue.map(({ value, kept }) => ({
+    written: value,
+    kept: kept === undefined ? {} : { [baseKey]: kept },
+  })),
   fc
     .record(Object.fromEntries(responsiveKeys.map((key) => [key, drawnValue])), {
       requiredKeys: [],
@@ -162,7 +186,9 @@ export const declaredStyleProp: fc.Arbitrary<DeclaredStyleProp> = fc.oneof(
       );
       return {
         written: Object.fromEntries(entries.map(([key, { value }]) => [key, value])),
-        keptKeys: entries.flatMap(([key, { kept }]) => (kept ? [key] : [])),
+        kept: Object.fromEntries(
+          entries.flatMap(([key, { kept }]) => (kept === undefined ? [] : [[key, kept]])),
+        ),
       };
     }),
 );

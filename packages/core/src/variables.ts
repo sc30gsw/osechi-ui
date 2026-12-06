@@ -1,3 +1,4 @@
+import type { JSX } from "@solidjs/web";
 import type { Scale } from "#/src/style-prop-table.ts";
 
 type ChildRule = {
@@ -6,12 +7,17 @@ type ChildRule = {
   readonly set: (own: string) => Readonly<Record<string, string>>;
 };
 
-export type VariableRow = {
+type RowValue = {
   readonly kind: "length" | "raw";
   readonly scale?: Scale;
   readonly responsive: boolean;
-  readonly children?: readonly ChildRule[];
 };
+
+type RootProperty = Exclude<keyof JSX.CSSProperties, `-${string}`>;
+
+export type VariableRow =
+  | (RowValue & { readonly property: RootProperty; readonly children?: never })
+  | (RowValue & { readonly property?: never; readonly children?: readonly ChildRule[] });
 
 type VariableRows = Readonly<Record<string, VariableRow>>;
 

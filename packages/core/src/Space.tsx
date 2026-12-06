@@ -3,12 +3,7 @@ import { createParts, type ElementProps } from "#/src/parts.ts";
 import { spaceVariables } from "#/src/Space.variables.ts";
 
 const styles = stylex.create({
-  root: {
-    "--space-min-height": "initial",
-    "--space-min-width": "initial",
-    minHeight: "var(--space-min-height)",
-    minWidth: "var(--space-min-width)",
-  },
+  root: {},
 });
 
 export type SpaceProps = ElementProps<"div", typeof styles>;

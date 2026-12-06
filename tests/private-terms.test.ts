@@ -20,6 +20,12 @@ const madeUpTerm = "zorblax";
 const otherMadeUpTerm = "quindle widgets";
 const scissors = "# ------------------------ >8 ------------------------";
 
+const colourAlways = {
+  GIT_CONFIG_COUNT: "1",
+  GIT_CONFIG_KEY_0: "color.ui",
+  GIT_CONFIG_VALUE_0: "always",
+};
+
 function environment(terms: string | undefined): NodeJS.ProcessEnv {
   const inherited = Object.entries(process.env).filter(([name]) => name !== "SOLIX_PRIVATE_TERMS");
   return {
@@ -40,12 +46,27 @@ function textFile(content: string): string {
   return path;
 }
 
-function run(command: string, args: string[], terms: string | undefined, cwd = repositoryRoot) {
-  return spawnSync(command, args, { cwd, env: environment(terms), encoding: "utf8" });
+function run(
+  command: string,
+  args: string[],
+  terms: string | undefined,
+  cwd = repositoryRoot,
+  extraEnv: NodeJS.ProcessEnv = {},
+) {
+  return spawnSync(command, args, {
+    cwd,
+    env: { ...environment(terms), ...extraEnv },
+    encoding: "utf8",
+  });
 }
 
-function check(args: string[], terms: string | undefined, cwd = repositoryRoot) {
-  return run("node", [script, ...args], terms, cwd);
+function check(
+  args: string[],
+  terms: string | undefined,
+  cwd = repositoryRoot,
+  extraEnv: NodeJS.ProcessEnv = {},
+) {
+  return run("node", [script, ...args], terms, cwd, extraEnv);
 }
 
 test("text names a term in any case, and the report gives each line but never the term", () => {
@@ -172,7 +193,7 @@ test("an amend through commit-msg that takes a term out of the last message is m
   );
 });
 
-test("a repository scan reads what is staged, file names and commit messages, and masks the term", () => {
+test("a repository scan reads what is staged, file names and commit messages, and masks the term, whatever colours the git config asks for", () => {
   const repository = temporaryDirectory();
   gitInScratchRepository(repository, ["init", "-q"]);
   writeFileSync(join(repository, "plain.txt"), "plain\n");
@@ -190,6 +211,7 @@ test("a repository scan reads what is staged, file names and commit messages, an
   expect(result.stderr).toContain("notes.txt:2:");
   expect(result.stderr).toMatch(/commit [0-9a-f]+: its message/);
   expect(result.stderr.toLowerCase()).not.toContain(madeUpTerm);
+  expect(check([], madeUpTerm, repository, colourAlways).stderr).toBe(result.stderr);
   expect(check([], "nothing-here-at-all", repository).status).toBe(0);
 });
 

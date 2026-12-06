@@ -1,14 +1,7 @@
 import { basename, join, matchesGlob } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { testFiles } from "#/scripts/fixes-carry-tests.ts";
-import {
-  descendants,
-  importsOf,
-  parseAll,
-  parseText,
-  ts,
-  unwrapped,
-} from "#/scripts/syntax.ts";
+import { descendants, importsOf, parseAll, parseText, ts, unwrapped } from "#/scripts/syntax.ts";
 import { repositoryRoot, trackedFiles } from "#/tests/support/workspace.ts";
 
 const runners = new Set(["execFileSync", "execFile", "spawn", "spawnSync", "exec", "execSync"]);
@@ -53,7 +46,10 @@ function memberOf(callee: ts.Expression): { receiver: ts.Expression; name: strin
   if (ts.isPropertyAccessExpression(callee)) {
     return { receiver: callee.expression, name: callee.name.text };
   }
-  if (ts.isElementAccessExpression(callee) && ts.isStringLiteralLikeNode(callee.argumentExpression)) {
+  if (
+    ts.isElementAccessExpression(callee) &&
+    ts.isStringLiteralLikeNode(callee.argumentExpression)
+  ) {
     return { receiver: callee.expression, name: callee.argumentExpression.text };
   }
   return undefined;

@@ -42,19 +42,11 @@ type SetUpStep = {
 };
 const setUpVpAction = "voidzero-dev/setup-vp";
 
-function setUpStepsFor(pinned: string): readonly SetUpStep[] {
-  return [
-    {
-      action: "actions/checkout",
-      with: { "fetch-depth": 0 },
-      mayAlsoSet: { "persist-credentials": false },
-    },
-    {
-      action: setUpVpAction,
-      with: { "node-version-file": "package.json", cache: true, version: pinned },
-    },
-  ];
-}
+const checkoutStep: SetUpStep = {
+  action: "actions/checkout",
+  with: { "fetch-depth": 0 },
+  mayAlsoSet: { "persist-credentials": false },
+};
 
 export function catalogVitePlus(): string {
   const pinned = pnpmSettings().catalog["vite-plus"];
@@ -112,7 +104,7 @@ type GateJobOptions = {
   stepsAfterTheGate?: number;
 };
 
-function validateGateOptions(pinned: string, options?: GateJobOptions): void {
+function validateGateOptions(options?: GateJobOptions): void {
   if (options?.env !== undefined && Object.keys(options.env).length === 0) {
     throw new Error("gateJobProblems: env must name at least one variable, or be omitted.");
   }
@@ -121,8 +113,7 @@ function validateGateOptions(pinned: string, options?: GateJobOptions): void {
     if (keys.length === 0) {
       throw new Error("gateJobProblems: checkoutWith must name at least one input, or be omitted.");
     }
-    const [checkout] = setUpStepsFor(pinned);
-    const reserved = { ...checkout.mayAlsoSet, ...checkout.with };
+    const reserved = { ...checkoutStep.mayAlsoSet, ...checkoutStep.with };
     const collided = keys.filter((key) => key in reserved);
     if (collided.length > 0) {
       throw new Error(
@@ -133,10 +124,16 @@ function validateGateOptions(pinned: string, options?: GateJobOptions): void {
 }
 
 function setUpStepsWith(pinned: string, options?: GateJobOptions): readonly SetUpStep[] {
-  const steps = setUpStepsFor(pinned);
-  if (!options?.checkoutWith) return steps;
-  const [checkout, ...rest] = steps;
-  return [{ ...checkout, with: { ...checkout.with, ...options.checkoutWith } }, ...rest];
+  const checkout = options?.checkoutWith
+    ? { ...checkoutStep, with: { ...checkoutStep.with, ...options.checkoutWith } }
+    : checkoutStep;
+  return [
+    checkout,
+    {
+      action: setUpVpAction,
+      with: { "node-version-file": "package.json", cache: true, version: pinned },
+    },
+  ];
 }
 
 function gateStepsFor(
@@ -167,14 +164,9 @@ function setUpStepProblem(step: Step, expected: SetUpStep): string | undefined {
     return `uses ${step.uses ?? "no action"}, not ${expected.action}`;
   }
   const given = step.with ?? {};
-  if (withMatches(given, expected)) return undefined;
-  if (
-    expected.action === setUpVpAction &&
-    !isDeepStrictEqual(given.version, expected.with.version) &&
-    withMatches({ ...given, version: expected.with.version }, expected)
-  ) {
-    return undefined;
-  }
+  const compared =
+    expected.action === setUpVpAction ? { ...given, version: expected.with.version } : given;
+  if (withMatches(compared, expected)) return undefined;
   return `has with ${JSON.stringify(given)}, not ${JSON.stringify(expected.with)}`;
 }
 
@@ -247,8 +239,8 @@ export function gateJobProblems(
   command: string,
   options?: GateJobOptions,
 ): string[] {
+  validateGateOptions(options);
   const pinned = catalogVitePlus();
-  validateGateOptions(pinned, options);
   const job = workflow.jobs?.[name];
   if (job === undefined) return [`the workflow has no ${name} job.`];
   const gateSecrets = secretsNamedIn(options?.env ?? {}).map(({ read }) => read);

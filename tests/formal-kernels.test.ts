@@ -1,4 +1,3 @@
-import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { expect, test } from "vite-plus/test";
@@ -6,6 +5,7 @@ import { kernelModules } from "#/scripts/formal-verification.ts";
 import { compileModel, runModel } from "#/scripts/formal/run.ts";
 import { fileNamedBy } from "#/scripts/subpath.ts";
 import { exportsOf, moduleSpecifierOf, parse, ts } from "#/scripts/syntax.ts";
+import { gitRun } from "#/scripts/git.ts";
 import { repositoryRoot, trackedFiles } from "#/tests/support/workspace.ts";
 
 const domKernel = "tests/fixtures/formal-kernels/names-the-dom.ts";
@@ -142,7 +142,7 @@ test(
 
 test("git ignores the spec and config tla-ts writes beside each model, named for the module in its MODULE header, and a trace's spec, and no hand-written spec", () => {
   const ignored = (path: string) =>
-    spawnSync("git", ["check-ignore", "--quiet", path], { cwd: repositoryRoot }).status === 0;
+    gitRun(["-C", repositoryRoot, "check-ignore", "--quiet", path]).status === 0;
   const written = models.flatMap((model) => {
     const { module } = compileModel(model);
     return [".tla", ".cfg", "_TTrace_1.tla"].map(

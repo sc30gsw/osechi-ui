@@ -1,4 +1,4 @@
-import { execFileSync, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import {
   cpSync,
   existsSync,
@@ -25,6 +25,7 @@ import { approvedSkills, folderHash, kitSkills } from "#/scripts/package-skills.
 import { workspaceFile } from "#/scripts/pnpm-settings.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
+import { git, gitRun, pathsIn } from "#/scripts/git.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 const manifest = "package.json";
@@ -374,17 +375,22 @@ const writtenForOneAgent = [
 ];
 
 test("no command, hook or rule file written for one agent is in the repository, committed or not", () => {
-  const found = execFileSync(
-    "git",
-    ["ls-files", "--cached", "--others", "--exclude-standard", "--", ...writtenForOneAgent],
-    { cwd: repositoryRoot, encoding: "utf8" },
-  )
-    .split("\n")
-    .filter((path) => path !== "")
-    .map(
-      (path) =>
-        `${path}: it is written for one agent. Hold its rule with a check every agent runs, or in a skill under ${sharedSkills}.`,
-    );
+  const found = pathsIn(
+    git([
+      "-C",
+      repositoryRoot,
+      "ls-files",
+      "-z",
+      "--cached",
+      "--others",
+      "--exclude-standard",
+      "--",
+      ...writtenForOneAgent,
+    ]),
+  ).map(
+    (path) =>
+      `${path}: it is written for one agent. Hold its rule with a check every agent runs, or in a skill under ${sharedSkills}.`,
+  );
 
   expect(found).toEqual([]);
 });
@@ -396,18 +402,16 @@ test(
   "no file in the repository, committed or not, names where a plugin is installed or which release of it runs",
   { tags: ["rule:file-repository-committed-names"] },
   () => {
-    const found = spawnSync(
-      "git",
-      [
-        "grep",
-        "--line-number",
-        "-I",
-        "--untracked",
-        "-E",
-        `${whereAPluginIsInstalled}|${whichReleaseOfAPlugin}`,
-      ],
-      { cwd: repositoryRoot, encoding: "utf8" },
-    );
+    const found = gitRun([
+      "-C",
+      repositoryRoot,
+      "grep",
+      "--line-number",
+      "-I",
+      "--untracked",
+      "-E",
+      `${whereAPluginIsInstalled}|${whichReleaseOfAPlugin}`,
+    ]);
     const named = found.stdout
       .split("\n")
       .filter((line) => line !== "")

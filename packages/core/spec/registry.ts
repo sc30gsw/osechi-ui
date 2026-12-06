@@ -44,6 +44,7 @@ export const registry = {
   Space: { function: { writtenBy: "step 2" }, look: "draws none" },
   Stack: { function: { writtenBy: "step 2" }, look: "draws none" },
   Tabs: { function: { written: tabsSpec, completedBy: "step 8" }, look: { writtenBy: "step 8" } },
+  TabsIndicator: { coveredBy: "Tabs" },
   TabsList: { coveredBy: "Tabs" },
   TabsPanel: { coveredBy: "Tabs" },
   TabsTab: { coveredBy: "Tabs" },

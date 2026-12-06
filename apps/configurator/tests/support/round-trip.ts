@@ -9,6 +9,7 @@ export const runsPerComponent = 50;
 
 const pairedIds = /\b(id|for|aria-controls|aria-labelledby|aria-describedby)="([^"]*)"/g;
 const hydrationKey = /\s(?:data-hk|_hk)=(?:"[^"]*"|[^\s>]*)/g;
+const containerScope = /(?<=\bsx-[\w-]*)-c(cl-\d+|[0-9A-Za-z]+)-(\d+)(?![\w-])/g;
 
 export function normalised(html: string): string {
   const ids = new Map<string, string>();
@@ -17,8 +18,15 @@ export function normalised(html: string): string {
     ids.set(id, known);
     return known;
   };
+  const scopes = new Map<string, string>();
+  const scoped = (scope: string) => {
+    const known = scopes.get(scope) ?? `scope-${scopes.size}`;
+    scopes.set(scope, known);
+    return known;
+  };
   return html
     .replace(hydrationKey, "")
+    .replace(containerScope, (_, scope: string, slot: string) => `-c${scoped(scope)}-${slot}`)
     .replace(
       pairedIds,
       (_, attribute: string, value: string) =>

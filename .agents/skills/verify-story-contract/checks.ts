@@ -31,6 +31,7 @@ const storyFiles = [
   "apps/storybook/src/Space.stories.tsx",
   "apps/storybook/src/Stack.stories.tsx",
   "apps/storybook/src/Tabs.stories.tsx",
+  "apps/storybook/src/TabsIndicator.stories.tsx",
   "apps/storybook/src/TabsList.stories.tsx",
   "apps/storybook/src/TabsPanel.stories.tsx",
   "apps/storybook/src/TabsTab.stories.tsx",

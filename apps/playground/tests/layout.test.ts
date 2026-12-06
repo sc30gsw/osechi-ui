@@ -410,15 +410,23 @@ const scriptsOffChecks: [behaviour: string, check: (opened: Opened) => Promise<v
               () =>
                 column(beside)
                   .locator("xpath=..")
-                  .evaluate(
-                    (inner, mark) => inner.querySelectorAll(`:scope > style[${mark}]`).length,
-                    libraryStyleMark,
-                  ),
+                  .evaluate((inner, mark) => {
+                    const selector = `style[${mark}]`;
+                    let grid = 0;
+                    for (
+                      let before = inner.parentElement?.parentElement?.previousElementSibling;
+                      before?.matches(selector);
+                      before = before.previousElementSibling
+                    ) {
+                      grid += 1;
+                    }
+                    return { grid, columns: inner.querySelectorAll(selector).length };
+                  }, libraryStyleMark),
               {
-                message: `once the page has hydrated, the like columns of the streamed grid with ${order} write the rules they share once`,
+                message: `once the page has hydrated, the streamed grid with ${order} holds its rules once, written by the grid and by no column`,
               },
             )
-            .toBe(1);
+            .toEqual({ grid: 1, columns: 0 });
         }
       }
     },

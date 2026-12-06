@@ -17,7 +17,8 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { git, gitRun, pathsIn } from "#/scripts/git.ts";
-import { pnpmSettings, workspaceFile } from "#/scripts/pnpm-settings.ts";
+import { pnpmSettings } from "#/scripts/pnpm-settings.ts";
+import { workspaceFile } from "#/scripts/workspace-file.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
 
 export const reviewedSkillsFile = "scripts/reviewed-skills.json";

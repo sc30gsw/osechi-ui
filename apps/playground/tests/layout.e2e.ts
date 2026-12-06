@@ -396,6 +396,8 @@ function inspectSimpleGridNumbered(request: string[]): SimpleGridInspection {
   };
 }
 
+type RulesAround = { grid: number; columns: number };
+
 type GridInspection = {
   halfColumnGap: string;
   halfWidth: number;
@@ -437,8 +439,8 @@ type GridInspection = {
   streamedExpected: number;
   lastStreamedWidth: number;
   lastStreamedExpected: number;
-  afterSharedStyles: number;
-  beforeSharedStyles: number;
+  afterRules: RulesAround;
+  beforeRules: RulesAround;
 };
 
 function inspectGridNumbered(request: string[]): GridInspection {
@@ -522,8 +524,14 @@ function inspectGridNumbered(request: string[]): GridInspection {
   const before = measured(beforeNumber, 6, 12);
   const streamed = measured(streamedNumber, 6, 12);
   const lastStreamed = measured(lastStreamedNumber, 6, 12);
-  const sharedStyles = (number: string | undefined) =>
-    innerOf(numbered(number)).querySelectorAll(`:scope > style[${mark ?? ""}]`).length;
+  const rulesAround = (number: string | undefined) => {
+    const inner = innerOf(numbered(number));
+    const before = inner.parentElement?.parentElement?.previousElementSibling;
+    return {
+      grid: before?.matches(`style[${mark ?? ""}]`) ? 1 : 0,
+      columns: inner.querySelectorAll(`style[${mark ?? ""}]`).length,
+    };
+  };
   return {
     halfColumnGap: getComputedStyle(innerOf(half)).getPropertyValue("column-gap"),
     halfWidth: half.getBoundingClientRect().width,
@@ -566,8 +574,8 @@ function inspectGridNumbered(request: string[]): GridInspection {
     streamedExpected: streamed.expected,
     lastStreamedWidth: lastStreamed.width,
     lastStreamedExpected: lastStreamed.expected,
-    afterSharedStyles: sharedStyles(afterNumber),
-    beforeSharedStyles: sharedStyles(beforeNumber),
+    afterRules: rulesAround(afterNumber),
+    beforeRules: rulesAround(beforeNumber),
   };
 }
 
@@ -780,13 +788,13 @@ function expectGridInspection(
     "a column that streams in after a synchronous sibling, as the last column of its grid, keeps its container-query width after hydration",
   ).toBe(true);
   expect(
-    inspection.afterSharedStyles,
-    "once the page has hydrated, the like columns of the streamed grid with a streamed column before a synchronous one write the rules they share once",
-  ).toBe(1);
+    inspection.afterRules,
+    "once the page has hydrated, the streamed grid with a streamed column before a synchronous one holds its rules once, written by the grid and by no column",
+  ).toEqual({ grid: 1, columns: 0 });
   expect(
-    inspection.beforeSharedStyles,
-    "once the page has hydrated, the like columns of the streamed grid with a synchronous column before a streamed one write the rules they share once",
-  ).toBe(1);
+    inspection.beforeRules,
+    "once the page has hydrated, the streamed grid with a synchronous column before a streamed one holds its rules once, written by the grid and by no column",
+  ).toEqual({ grid: 1, columns: 0 });
 }
 
 function spaceTargets(screen: Screen) {

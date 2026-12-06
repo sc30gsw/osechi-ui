@@ -24,12 +24,7 @@ import {
   type VisibilityValue,
   visibilityPropNames,
 } from "#/src/style-prop-table.ts";
-import type {
-  ContainerQueries,
-  ContainerWidth,
-  QueryContainer,
-  Used,
-} from "#/src/query-container.ts";
+import type { ContainerQueries, ContainerWidth, QueryReader, Used } from "#/src/query-container.ts";
 import { type VariableRow, type Variables } from "#/src/variables.ts";
 import { colorValueOf } from "#/src/color-table.ts";
 import { declarable } from "#/src/css-syntax.ts";
@@ -304,7 +299,7 @@ export function variablesResolver<Props extends Readonly<Record<string, unknown>
   variables: Variables,
   from: Readonly<Record<string, VariableSource<Props>>>,
   props: Props,
-  queries: QueryContainer | undefined,
+  queries: QueryReader | undefined,
 ): Resolver {
   const resolved = createMemo(() =>
     resolveVariables(
@@ -319,7 +314,7 @@ export function variablesResolver<Props extends Readonly<Record<string, unknown>
       (row) => props.unstyled === true && row.children !== undefined,
     ),
   );
-  queries?.report(() => resolved().used);
+  queries?.report?.(() => resolved().used);
   return {
     keys: Object.values(from).filter((source) => typeof source === "string"),
     resolved,

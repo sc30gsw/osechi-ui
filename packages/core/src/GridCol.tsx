@@ -1,8 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { Show } from "solid-js";
 import { useGrid } from "#/src/grid-context.ts";
-import { LibraryStyle } from "#/src/library-style.tsx";
 import { createParts, type ElementProps } from "#/src/parts.ts";
 import { gridColVariables } from "#/src/GridCol.variables.ts";
 import { variableProperty } from "#/src/style-prop-table.ts";
@@ -55,7 +53,6 @@ function share(part: number, columns: number): string {
 
 export function GridCol(props: GridColProps) {
   const grid = useGrid();
-  const own = grid.container.member();
   const gap = `var(${variableProperty("grid-column-gap")})`;
   const span = (given: GridColProps) => withBase<Span>(given.span, defaultSpan);
   const basis = (given: Span) => {
@@ -86,14 +83,9 @@ export function GridCol(props: GridColProps) {
       "col-width": (given) =>
         eachValue<Span>(span(given), (each) => (each === "content" ? "auto" : undefined)),
     },
-    queries: own,
+    queries: { queries: grid.queries },
     carried: grid.col,
     keep: ["offset", "span"],
   });
-  return (
-    <>
-      <Show when={own.rules()}>{(rules) => <LibraryStyle of="grid-col" css={rules()} />}</Show>
-      <div {...root} />
-    </>
-  );
+  return <div {...root} />;
 }

@@ -5,12 +5,13 @@ import { GridCol } from "#/src/GridCol.tsx";
 import { GridContext } from "#/src/grid-context.ts";
 import { LibraryStyle } from "#/src/library-style.tsx";
 import { createParts, defaultsOf, type ElementProps, withDefaults } from "#/src/parts.ts";
+import { gridColVariables } from "#/src/GridCol.variables.ts";
 import { gridVariables } from "#/src/Grid.variables.ts";
 import { type Breakpoint, breakpoints } from "#/src/style-prop-table.ts";
 import {
   type ContainerWidth,
   containerWidthOf,
-  createSharedQueryContainer,
+  createQueryContainer,
 } from "#/src/query-container.ts";
 import { type GapProps, type GridTypeProps, type VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
@@ -61,11 +62,15 @@ const defaults = defaultsOf<GridProps>()({ columns: 12, grow: false });
 
 export function Grid(rawProps: GridProps) {
   const props = withDefaults(defaults, rawProps);
-  const container = createSharedQueryContainer(createUniqueId(), () => {
-    if (props.type !== "container") return undefined;
-    const widths = props.breakpoints;
-    return breakpoints.map((name) => [name, widths?.[name] ?? containerWidthOf(name)]);
-  });
+  const container = createQueryContainer(
+    createUniqueId(),
+    () => {
+      if (props.type !== "container") return undefined;
+      const widths = props.breakpoints;
+      return breakpoints.map((name) => [name, widths?.[name] ?? containerWidthOf(name)]);
+    },
+    gridColVariables,
+  );
   const { root, part } = createParts(gridVariables, styles, props, {
     variables: {
       "grid-align": "align",
@@ -81,7 +86,7 @@ export function Grid(rawProps: GridProps) {
   const context = {
     columns: () => props.columns,
     grow: () => props.grow,
-    container,
+    queries: container.queries,
     col: { class: () => props.classes?.col, style: () => props.styles?.col },
   };
   const grid = (

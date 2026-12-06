@@ -11,7 +11,7 @@ import {
 import { type TypeCheckedProject } from "#/scripts/syntax.ts";
 import { git, pathsIn } from "#/scripts/git.ts";
 
-export { workspaceFile } from "#/scripts/pnpm-settings.ts";
+export { workspaceFile } from "#/scripts/workspace-file.ts";
 export {
   type Dependent,
   type ExportTarget,
@@ -130,7 +130,7 @@ export const libraryKinds: Readonly<Record<LibraryKind, LibraryKindTraits>> = {
   primitives: {
     what: "the primitives package",
     project: "scripts",
-    allowedNames: ["solid-js"],
+    allowedNames: ["solid-js", "@solidjs/web"],
     rules: "every",
   },
   components: {

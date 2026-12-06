@@ -8,8 +8,8 @@ import {
   type Finding,
   type RunPlan,
 } from "#/scripts/fails-first.ts";
-import { nonMergeFixesBetween, type Commit } from "#/scripts/fixes-carry-tests.ts";
-import { git, pathsIn } from "#/scripts/git.ts";
+import { nonMergeFixesBetween } from "#/scripts/fixes-carry-tests.ts";
+import { type Commit, git, pathsIn } from "#/scripts/git.ts";
 import type { Observed } from "#/scripts/skill-checks.ts";
 import {
   cleanEnvironment,

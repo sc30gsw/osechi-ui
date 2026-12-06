@@ -10,10 +10,11 @@ import { forbidOutside } from "#/tests/support/primitive-rules/library.ts";
 
 const serverFlag = "isServer";
 const serverEnvironment = "import.meta.env.SSR";
+const valueHome = { file: "internal-value.ts", fn: "createValue" };
 
 export const serverBranchesRule = forbidOutside({
-  description:
-    "no source asks where it runs: no isServer, no typeof of a browser-only global, no globalThis and no import.meta.env.SSR",
+  description: `no source asks where it runs: no isServer, no typeof of a browser-only global, no globalThis and no import.meta.env.SSR, but createValue in ${valueHome.file}, which holds its value in a plain cell on the server`,
+  homes: () => [valueHome],
   find: (library, node) =>
     isGlobalObject(library.compiled, node) ||
     (ts.isIdentifier(node) &&
@@ -25,5 +26,5 @@ export const serverBranchesRule = forbidOutside({
       isBrowserOnlyGlobal(library.compiled, unwrapped(node.expression))) ||
     (ts.isPropertyAccessExpression(node) && node.getText() === serverEnvironment),
   advice:
-    "a primitive creates the same reactive nodes on the server and in the browser, so it never asks where it runs. Read a browser-only global only inside a function whose role is browser-only, which the server never runs.",
+    "a primitive creates the same reactive nodes on the server and in the browser, so it never asks where it runs. Read a browser-only global only inside a function whose role is browser-only, which the server never runs. Only createValue in internal-value.ts asks, to write no signal on the server.",
 });

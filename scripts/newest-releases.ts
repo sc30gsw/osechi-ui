@@ -1,6 +1,6 @@
 import { matchesGlob } from "node:path";
 import semver from "semver";
-import { workspaceFile } from "#/scripts/pnpm-settings.ts";
+import { workspaceFile } from "#/scripts/workspace-file.ts";
 
 export const heldBackFile = "scripts/held-back-releases.json";
 export const packageManagerPinName = "packageManager";
@@ -495,14 +495,13 @@ export function compareWithNewest(input: {
   return { comparisons, problems };
 }
 
-type RunEnvironment = Record<string, string | undefined>;
-
 const pinFilePatterns = [
   "**/package.json",
   workspaceFile,
   "pnpm-lock.yaml",
   heldBackFile,
-  ".github/workflows/newest-releases*.yml",
+  ".github/workflows/newest-releases.yml",
+  ".github/workflows/newest-releases-on-pr.yml",
   "scripts/check-newest-releases.ts",
   "scripts/git.ts",
   "scripts/newest-releases.ts",
@@ -512,6 +511,7 @@ const pinFilePatterns = [
   "scripts/release-sources.ts",
   "scripts/repository-root.ts",
   "scripts/repository.ts",
+  "scripts/workspace-file.ts",
 ];
 
 export function mayChangePins(changedFiles: readonly string[] | undefined): boolean {
@@ -542,17 +542,39 @@ export function warningLines(warnings: readonly Problem[], base: string): string
   ].map((line) => `::warning::${line}`);
 }
 
-export function failureLines(problems: readonly Problem[], run: RunEnvironment): string[] {
+export function failureLines(problems: readonly Problem[], base: string | undefined): string[] {
   const messages = problems.map(({ message }) => message);
-  if (run.GITHUB_EVENT_NAME !== "pull_request" || !problems.some(({ kind }) => kind === "behind")) {
-    return messages;
-  }
-  const base = run.GITHUB_BASE_REF || "main";
+  if (base === undefined || !problems.some(({ kind }) => kind === "behind")) return messages;
   return [
     ...messages,
     `On a pull request the check reads the registry as it is now, so a pin it names as behind is behind on ${base} too, unless this pull request moved it.`,
     `Move it in a build(deps) pull request of its own to ${base}, or hold it back there with a reason, then merge ${base} into this branch.`,
   ];
+}
+
+type PullRequest = { base: string; files: readonly string[] | undefined };
+
+export function pullRequestOf(
+  env: Readonly<Record<string, string | undefined>>,
+  filesOf: (base: string) => readonly string[] | undefined,
+): PullRequest | undefined {
+  const base = env.GITHUB_EVENT_NAME === "pull_request" ? env.GITHUB_BASE_REF : undefined;
+  return base ? { base, files: filesOf(base) } : undefined;
+}
+
+type CheckOutcome = { stdout: string[]; stderr: string[]; exitCode: 0 | 1 };
+
+export function outcomeOf(report: Report, pullRequest: PullRequest | undefined): CheckOutcome {
+  const { failures, warnings } = verdictOf(report.problems, pullRequest?.files);
+  const stderr = failureLines(failures, pullRequest?.base);
+  return {
+    stdout: [
+      reportTable(report.comparisons),
+      ...(pullRequest ? warningLines(warnings, pullRequest.base) : []),
+    ],
+    stderr,
+    exitCode: stderr.length > 0 ? 1 : 0,
+  };
 }
 
 const keysOfAHold = ["name", "reason", "liftWhen", "holds", "while"];
@@ -616,7 +638,7 @@ export function heldBackFrom(value: unknown): HeldBack[] {
   return value as HeldBack[];
 }
 
-export function reportTable(comparisons: readonly PinComparison[]): string {
+function reportTable(comparisons: readonly PinComparison[]): string {
   const rows = comparisons.map((comparison) => {
     const newest = comparison.status === "unknown" ? "?" : comparison.newest;
     const status =

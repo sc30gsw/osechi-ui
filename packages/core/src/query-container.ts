@@ -1,5 +1,4 @@
-import { isServer } from "@solidjs/web";
-import { createEffect, createMemo, createSignal, isHydrating, onCleanup } from "solid-js";
+import { createMemo } from "solid-js";
 import { containerQueryLayer, layerOrder, libraryCascadeLayer } from "#/src/layers.ts";
 import {
   type Breakpoint,
@@ -11,6 +10,7 @@ import {
   registrationRule,
   variableProperty,
 } from "#/src/style-prop-table.ts";
+import type { Variables } from "#/src/variables.ts";
 
 const containerWidthUnits = ["rem", "px", "em"] as const;
 const fractionLeadingZeros = ["", "0", "00", "000"] as const;
@@ -46,10 +46,6 @@ export type QueryContainer = {
   readonly queries: () => ContainerQueries | undefined;
   readonly report: (used: () => readonly Used[]) => void;
   readonly rules: () => string | undefined;
-};
-
-export type SharedQueryContainer = QueryContainer & {
-  readonly member: () => QueryContainer;
 };
 
 function widthOf(written: string): { amount: number; unit: ContainerWidthUnit } | undefined {
@@ -131,48 +127,6 @@ function uniqueUsed(used: readonly Used[]): Used[] {
   );
 }
 
-type Member = { mounted: readonly string[] };
-
-type Membership = {
-  readonly members: Member[];
-  readonly version: () => number;
-  readonly notify: () => void;
-  readonly leave: (member: Member) => void;
-};
-
-function isFollowed(members: readonly Member[], member: Member): boolean {
-  const index = members.indexOf(member);
-  return index !== -1 && index < members.length - 1;
-}
-
-function createMembership(): Membership {
-  const members: Member[] = [];
-  const [version, setVersion] = createSignal(0);
-  let disposed = false;
-  onCleanup(() => {
-    disposed = true;
-  });
-  const notify = () => {
-    if (!disposed) setVersion((count) => count + 1);
-  };
-  return {
-    members,
-    version,
-    notify,
-    leave(member) {
-      const index = members.indexOf(member);
-      if (index === -1) return;
-      members.splice(index, 1);
-      if (!isServer && index < members.length && member.mounted.length > 0) queueMicrotask(notify);
-    },
-  };
-}
-
-function mountedBefore(members: readonly Member[], own: Member): Set<string> {
-  const index = members.indexOf(own);
-  return new Set(index <= 0 ? [] : members.slice(0, index).flatMap((member) => member.mounted));
-}
-
 function queriesOf(
   scope: string,
   widths: () => readonly (readonly [key: string, width: string])[] | undefined,
@@ -199,57 +153,14 @@ function placedOf(used: () => readonly Used[]): () => readonly Used[] {
   return createMemo(() => uniqueUsed(used()), { equals: sameUsed });
 }
 
-function ownedContainer(queries: () => ContainerQueries | undefined): QueryContainer {
-  let placed: () => readonly Used[] = () => [];
-  return {
-    queries,
-    report(used) {
-      placed = placedOf(used);
-    },
-    rules() {
-      const current = queries();
-      return current === undefined ? undefined : rulesFor(current, placed());
-    },
-  };
-}
-
-function memberContainer(
-  queries: () => ContainerQueries | undefined,
-  membership: Membership,
-): QueryContainer {
-  let joined: { member: Member; placed: () => readonly Used[] } | undefined;
-  return {
-    queries,
-    report(used) {
-      if (joined !== undefined) return;
-      const member: Member = { mounted: [] };
-      const placed = placedOf(used);
-      joined = { member, placed };
-      membership.members.push(member);
-      onCleanup(() => membership.leave(member));
-      let rerunAfterHydration = !isServer && isHydrating();
-      createEffect(placed, (pairs) => {
-        const keys = pairs.map(keyOf);
-        const changed = keys.length > 0 || member.mounted.length > 0;
-        member.mounted = keys;
-        const rerun = rerunAfterHydration || (changed && isFollowed(membership.members, member));
-        rerunAfterHydration = false;
-        if (rerun) membership.notify();
-      });
-    },
-    rules() {
-      const current = queries();
-      if (current === undefined || joined === undefined) return undefined;
-      membership.version();
-      const placed = joined.placed();
-      if (isServer || isHydrating()) return rulesFor(current, placed);
-      const before = mountedBefore(membership.members, joined.member);
-      return rulesFor(
-        current,
-        placed.filter((pair) => !before.has(keyOf(pair))),
-      );
-    },
-  };
+function everyPairOf(
+  queries: ContainerQueries,
+  descendants: Variables | undefined,
+): readonly Used[] {
+  const names = Object.entries(descendants?.rows ?? {}).flatMap(([name, row]) =>
+    row.responsive ? [name] : [],
+  );
+  return queries.widths.flatMap((_, slot) => names.map((name): Used => [name, slot]));
 }
 
 function scopeOf(scope: string): string {
@@ -259,18 +170,20 @@ function scopeOf(scope: string): string {
 export function createQueryContainer(
   scope: string,
   widths: () => readonly (readonly [key: string, width: string])[] | undefined,
+  descendants?: Variables,
 ): QueryContainer {
-  return ownedContainer(queriesOf(scopeOf(scope), widths));
-}
-
-export function createSharedQueryContainer(
-  scope: string,
-  widths: () => readonly (readonly [key: string, width: string])[] | undefined,
-): SharedQueryContainer {
   const queries = queriesOf(scopeOf(scope), widths);
-  const membership = createMembership();
+  let placed: () => readonly Used[] = () => [];
   return {
-    ...ownedContainer(queries),
-    member: () => memberContainer(queries, membership),
+    queries,
+    report(used) {
+      placed = placedOf(used);
+    },
+    rules() {
+      const current = queries();
+      return current === undefined
+        ? undefined
+        : rulesFor(current, [...placed(), ...everyPairOf(current, descendants)]);
+    },
   };
 }

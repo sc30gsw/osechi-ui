@@ -1,15 +1,12 @@
 import { spawnSync } from "node:child_process";
 
-export type ChangedLines = { removed: readonly string[]; added: readonly string[] };
 export type Commit = {
   sha: string;
   subject: string;
   parents: readonly string[];
   committerEmail: string;
   sessions: readonly string[];
-  /** A merge of two parents lists the files its remerge diff shows, where it differs from git's own merge of them; an octopus merge lists those its combined diff shows. */
   files: readonly string[];
-  linesOf: (file: string) => ChangedLines;
 };
 
 export const sessionTrailerKey = "Claude-Session";
@@ -70,34 +67,11 @@ export function pathsIn(output: string): string[] {
   return output.split(nulByte).filter((path) => path.length > 0);
 }
 
-function changedLinesOf(sha: string, file: string): ChangedLines {
-  const patch = git([
-    "diff-tree",
-    "-p",
-    "-U0",
-    "--no-renames",
-    "--no-commit-id",
-    "-r",
-    "--root",
-    sha,
-    "--",
-    file,
-  ]).split("\n");
-  const firstHunk = patch.findIndex((line) => line.startsWith("@@"));
-  if (firstHunk === -1) return { removed: [], added: [] };
-  const content = patch.slice(firstHunk).filter((line) => !line.startsWith("@@"));
-  return {
-    removed: content.filter((line) => line.startsWith("-")).map((line) => line.slice(1)),
-    added: content.filter((line) => line.startsWith("+")).map((line) => line.slice(1)),
-  };
-}
-
 export function isMerge({ parents }: Pick<Commit, "parents">): boolean {
   return parents.length > 1;
 }
 
-type Logged = Omit<Commit, "files" | "linesOf"> & { files: string[] };
-type FileView = "--cc" | "--remerge-diff";
+type Logged = Omit<Commit, "files"> & { files: string[] };
 
 function loggedOf([
   sha = "",
@@ -116,49 +90,49 @@ function loggedOf([
   };
 }
 
-function loggedIn(output: string, view: FileView): Logged[] {
+function loggedIn(output: string): Logged[] {
   const logged: Logged[] = [];
   const tokens = output.split(nulByte);
+  let opens = false;
   for (let index = 0; index < tokens.length; index += 1) {
-    const token = tokens[index];
-    const last = logged.at(-1);
-    if (token === recordStart) {
+    const raw = tokens[index] ?? "";
+    const token: string = opens && raw.startsWith("\n") ? raw.slice(1) : raw;
+    opens = token === recordStart;
+    if (opens) {
       logged.push(loggedOf(tokens.slice(index + 1, index + 1 + headerFields)));
       index += headerFields;
-    } else if (last !== undefined && token !== "") {
-      const opensWithNewline = last.files.length === 0 && !(view === "--cc" && isMerge(last));
-      last.files.push(opensWithNewline ? token.slice(1) : token);
+    } else if (token !== "") {
+      logged.at(-1)?.files.push(token);
     }
   }
   return logged;
 }
 
-function logOf(range: string, view: FileView, ...only: readonly string[]): Logged[] {
-  const output = git([
-    "log",
-    "-z",
-    "--root",
-    view,
-    ...only,
-    "--name-only",
-    "--no-renames",
-    `--format=${recordStart}%x00%H%x00%P%x00%ce%x00%s%x00%(trailers:key=${sessionTrailerKey},valueonly,unfold)`,
-    range,
-  ]);
-  return loggedIn(output, view);
+function logOf(range: string, ...view: readonly string[]): Logged[] {
+  return loggedIn(
+    git([
+      "log",
+      "-z",
+      "--root",
+      "--no-relative",
+      ...view,
+      "--name-only",
+      "--no-renames",
+      `--format=${recordStart}%x00%H%x00%P%x00%ce%x00%s%x00%(trailers:key=${sessionTrailerKey},valueonly,unfold)`,
+      range,
+    ]),
+  );
 }
 
 export function commitsBetween(base: string, head: string): Commit[] {
   const range = `${base}..${head}`;
-  const remergedFiles = new Map(
-    logOf(range, "--remerge-diff", "--merges", "--max-parents=2").map(({ sha, files }) => [
-      sha,
-      files,
-    ]),
-  );
-  return logOf(range, "--cc").map((commit) => ({
+  const logged = logOf(range, "--cc");
+  const remerged = logged.some(({ parents }) => parents.length === 2)
+    ? logOf(range, "--remerge-diff", "--merges", "--max-parents=2")
+    : [];
+  const remergedFiles = new Map(remerged.map(({ sha, files }) => [sha, files]));
+  return logged.map((commit) => ({
     ...commit,
     files: remergedFiles.get(commit.sha) ?? commit.files,
-    linesOf: (file: string) => changedLinesOf(commit.sha, file),
   }));
 }

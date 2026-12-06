@@ -169,10 +169,6 @@ function reachableFrom(sha: string, commits: readonly Commit[]): Set<string> {
   return reached;
 }
 
-function unreviewedFilesOf({ files }: Commit): string[] {
-  return files.filter((file) => file.length > 0);
-}
-
 type NamedCommit =
   | { kind: "commit"; sha: string }
   | { kind: "outside" }
@@ -198,7 +194,7 @@ function changedAfter(sha: string, { files, commits }: PullRequestChanges): stri
 }
 
 function changedBy(commits: readonly Commit[], files: readonly string[]): string[] {
-  const changed = commits.flatMap(unreviewedFilesOf).filter((file) => files.includes(file));
+  const changed = commits.flatMap(({ files }) => files).filter((file) => files.includes(file));
   return [...new Set(changed)];
 }
 

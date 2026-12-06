@@ -566,13 +566,14 @@ type CheckOutcome = { stdout: string[]; stderr: string[]; exitCode: 0 | 1 };
 
 export function outcomeOf(report: Report, pullRequest: PullRequest | undefined): CheckOutcome {
   const { failures, warnings } = verdictOf(report.problems, pullRequest?.files);
+  const stderr = failureLines(failures, pullRequest?.base);
   return {
     stdout: [
       reportTable(report.comparisons),
       ...(pullRequest ? warningLines(warnings, pullRequest.base) : []),
     ],
-    stderr: failures.length > 0 ? failureLines(failures, pullRequest?.base) : [],
-    exitCode: failures.length > 0 ? 1 : 0,
+    stderr,
+    exitCode: stderr.length > 0 ? 1 : 0,
   };
 }
 

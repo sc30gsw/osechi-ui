@@ -16,6 +16,7 @@ import {
   canonicalStylePropNames,
   type DisplayPropName,
   displayPropNames,
+  type ResponsiveKey,
   responsiveKeys,
   stylePropClass,
   stylePropNames,
@@ -438,17 +439,13 @@ function expectStylePropsOnRoot(name: string, root: Element, generated: StylePro
   const keptPairs = new Map(
     styleProps
       .toSorted(([prop], [other]) => stylePropNames.indexOf(prop) - stylePropNames.indexOf(other))
-      .flatMap(([prop, { keptKeys, keywordAt }]) =>
-        responsiveKeys
-          .filter((key) => keptKeys.includes(key))
-          .map((key): [string, string | undefined] => {
-            const className = stylePropClass(canonicalOf(prop), key);
-            const keyword = keywordAt[key];
-            return [
-              className,
-              keyword === undefined ? undefined : keywordClass(className, keyword),
-            ];
-          }),
+      .flatMap(([prop, { kept }]) =>
+        responsiveKeys.flatMap((key): [string, string | undefined][] => {
+          const given = kept[key];
+          if (given === undefined) return [];
+          const className = stylePropClass(canonicalOf(prop), key);
+          return [[className, given === "value" ? undefined : keywordClass(className, given)]];
+        }),
       ),
   );
   const keywordClasses = [...keptPairs.values()].filter((found) => found !== undefined);
@@ -834,10 +831,12 @@ test("every variable drops null, an empty or blank string and a value that holds
           () => false,
         );
         const kept = responsiveKeys.filter(
-          (key) => declared.keptKeys.includes(key) && (row.responsive || key === baseKey),
+          (key) => declared.kept[key] !== undefined && (row.responsive || key === baseKey),
         );
-        const keywordAt = (key: string) =>
-          row.property === undefined ? undefined : declared.keywordAt[key];
+        const keywordAt = (key: ResponsiveKey) => {
+          const given = declared.kept[key];
+          return row.property === undefined || given === "value" ? undefined : given;
+        };
         const classOf = (key: (typeof kept)[number]) => {
           const keyword = keywordAt(key);
           const className = variableClass(name, key);

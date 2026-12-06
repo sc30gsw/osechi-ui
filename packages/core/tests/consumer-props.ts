@@ -1,6 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import type {
   CssWideKeyword,
+  ResponsiveKey,
   StylePropName,
   VisibilityPropName,
   VisibilityValue,
@@ -16,8 +17,7 @@ export type ConsumerStyle =
   | undefined;
 export type DeclaredStyleProp = {
   written: unknown;
-  keptKeys: string[];
-  keywordAt: Partial<Record<string, CssWideKeyword>>;
+  kept: Partial<Record<ResponsiveKey, CssWideKeyword | "value">>;
 };
 export type StylePropCase = {
   styleProps: [StylePropName, DeclaredStyleProp][];

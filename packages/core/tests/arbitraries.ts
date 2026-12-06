@@ -7,6 +7,7 @@ import {
   canonicalOf,
   type CssWideKeyword,
   cssWideKeywords,
+  type ResponsiveKey,
   responsiveKeys,
   stylePropClass,
   type StylePropName,
@@ -23,7 +24,8 @@ import {
   type StylePropCase,
 } from "#/tests/consumer-props.ts";
 
-type Drawn = { value: string | number | null; kept: boolean; keyword?: CssWideKeyword };
+type Kept = DeclaredStyleProp["kept"][ResponsiveKey];
+type Drawn = { value: string | number | null; kept: Kept };
 
 const consumerOverride = "7px";
 const stylesOverride = "9px";
@@ -147,28 +149,32 @@ const drawnValue: fc.Arbitrary<Drawn> = fc.oneof(
   {
     arbitrary: fc
       .oneof(fc.constantFrom(...passedThrough, ...scaleKeys), fc.integer({ min: 0, max: 96 }))
-      .map((value) => ({ value, kept: true })),
+      .map((value): Drawn => ({ value, kept: "value" })),
     weight: 3,
   },
   {
     arbitrary: fc
       .constantFrom(...writtenKeywords)
-      .map(([value, keyword]) => ({ value, kept: true, keyword })),
+      .map(([value, keyword]): Drawn => ({ value, kept: keyword })),
     weight: 1,
   },
-  { arbitrary: fc.constant({ value: null, kept: false }), weight: 1 },
-  { arbitrary: valueThatEndsADeclaration.map((value) => ({ value, kept: false })), weight: 1 },
+  { arbitrary: fc.constant<Drawn>({ value: null, kept: undefined }), weight: 1 },
   {
-    arbitrary: fc.constantFrom("", " ", "\t", "\n").map((value) => ({ value, kept: false })),
+    arbitrary: valueThatEndsADeclaration.map((value): Drawn => ({ value, kept: undefined })),
+    weight: 1,
+  },
+  {
+    arbitrary: fc
+      .constantFrom("", " ", "\t", "\n")
+      .map((value): Drawn => ({ value, kept: undefined })),
     weight: 1,
   },
 );
 
 export const declaredStyleProp: fc.Arbitrary<DeclaredStyleProp> = fc.oneof(
-  drawnValue.map(({ value, kept, keyword }) => ({
+  drawnValue.map(({ value, kept }) => ({
     written: value,
-    keptKeys: kept ? [baseKey] : [],
-    keywordAt: keyword === undefined ? {} : { [baseKey]: keyword },
+    kept: kept === undefined ? {} : { [baseKey]: kept },
   })),
   fc
     .record(Object.fromEntries(responsiveKeys.map((key) => [key, drawnValue])), {
@@ -180,9 +186,8 @@ export const declaredStyleProp: fc.Arbitrary<DeclaredStyleProp> = fc.oneof(
       );
       return {
         written: Object.fromEntries(entries.map(([key, { value }]) => [key, value])),
-        keptKeys: entries.flatMap(([key, { kept }]) => (kept ? [key] : [])),
-        keywordAt: Object.fromEntries(
-          entries.flatMap(([key, { keyword }]) => (keyword === undefined ? [] : [[key, keyword]])),
+        kept: Object.fromEntries(
+          entries.flatMap(([key, { kept }]) => (kept === undefined ? [] : [[key, kept]])),
         ),
       };
     }),

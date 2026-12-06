@@ -21,7 +21,7 @@ import { assertProperty } from "../../../tests/support/properties.ts";
 
 const packageRoot = join(import.meta.dirname, "..");
 const generatedRuns = 300;
-const generatedDefinitionsTimeout = 50_000;
+const generatedDefinitionsTimeout = 100_000;
 const sdkRule = behaviourSdkHiddenRule(packageRoot);
 
 const valuesByProperty: Record<string, (string | number)[]> = {

@@ -34,14 +34,20 @@ function requiresAClass(node: selectorParser.Node): boolean {
   return branches.length > 0 && branches.every((branch) => branch.nodes.some(requiresAClass));
 }
 
+const describedBySelector = new Map<string, Described[]>();
+
 function selectorsOf(rule: postcss.Rule): Described[] {
-  return selectorParser()
+  const known = describedBySelector.get(rule.selector);
+  if (known !== undefined) return known;
+  const described = selectorParser()
     .astSync(rule.selector)
     .map((selector) => ({
       text: selector.toString().trim(),
       namesAnElementType: subjectOf(selector).some(namesAnElementType),
       requiresAClass: selector.nodes.some(requiresAClass),
     }));
+  describedBySelector.set(rule.selector, described);
+  return described;
 }
 
 const pageRoot = ":root";

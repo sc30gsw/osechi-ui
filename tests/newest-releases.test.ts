@@ -20,7 +20,8 @@ import {
   verdictOf,
   warningLines,
 } from "#/scripts/newest-releases.ts";
-import { pnpmSettings, workspaceFile } from "#/scripts/pnpm-settings.ts";
+import { pnpmSettings } from "#/scripts/pnpm-settings.ts";
+import { workspaceFile } from "#/scripts/workspace-file.ts";
 import {
   heldBackEntries,
   releasePolicy,
@@ -508,7 +509,7 @@ function scriptsTheCheckImports(): string[] {
 
 test("a pull request may change the pins when it changes a manifest, the workspace file, the lockfile, the holds, a newest-releases workflow or any script the check imports, and when its files cannot be listed", () => {
   const theCheck = scriptsTheCheckImports();
-  expect(theCheck).toContain("scripts/pnpm-settings.ts");
+  expect(theCheck).toContain("scripts/workspace-file.ts");
   for (const file of [
     "package.json",
     "apps/storybook/package.json",

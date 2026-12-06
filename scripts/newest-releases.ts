@@ -1,6 +1,6 @@
 import { matchesGlob } from "node:path";
 import semver from "semver";
-import { workspaceFile } from "#/scripts/pnpm-settings.ts";
+import { workspaceFile } from "#/scripts/workspace-file.ts";
 
 export const heldBackFile = "scripts/held-back-releases.json";
 export const packageManagerPinName = "packageManager";
@@ -512,6 +512,7 @@ const pinFilePatterns = [
   "scripts/release-sources.ts",
   "scripts/repository-root.ts",
   "scripts/repository.ts",
+  "scripts/workspace-file.ts",
 ];
 
 export function mayChangePins(changedFiles: readonly string[] | undefined): boolean {

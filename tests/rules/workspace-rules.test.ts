@@ -82,6 +82,7 @@ const optionsOfTheParseOnlyProject = ["allowJs", "noLib", "noResolve"];
 const optionsOfTheTypeCheckedProject = ["allowJs"];
 const optionsOfTheProjectWithNodeTypes = ["allowJs", "types"];
 const pnpmSettingsReader = "scripts/pnpm-settings.ts";
+const workspaceFileName = "scripts/workspace-file.ts";
 const jobHeader = /^ {2}[\w-]+:$/;
 const jobTimeout = /^ {4}timeout-minutes: \d+$/;
 const storybookInterfaceLibraries = ["react", "react-dom"];
@@ -488,10 +489,10 @@ function pathsOfTheWorkspaceFile(file: string, source: ts.SourceFile): string[] 
 }
 
 test(
-  `no script or test but ${pnpmSettingsReader} writes the path of ${workspaceFile} as a string`,
+  `no script or test but ${workspaceFileName} writes the path of ${workspaceFile} as a string`,
   { tags: ["rule:scripts-tests-take-what"] },
   () => {
-    const files = scriptFiles.filter((file) => file !== pnpmSettingsReader);
+    const files = scriptFiles.filter((file) => file !== workspaceFileName);
     const sources = parseAll(files.map((file) => join(repositoryRoot, file)));
     const violations = files.flatMap((file, index) =>
       pathsOfTheWorkspaceFile(file, sources[index]),
@@ -509,7 +510,7 @@ test(
       ),
     ).map((violation) => /^[^:]+:(\d+):/.exec(violation)?.[1]);
 
-    expect(scriptFiles).toContain(pnpmSettingsReader);
+    expect(scriptFiles).toContain(workspaceFileName);
     expect(violations).toEqual([]);
     expect(flagged).toEqual(["1", "2", "3"]);
   },

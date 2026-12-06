@@ -161,14 +161,9 @@ function setUpStepProblem(step: Step, expected: SetUpStep): string | undefined {
     return `uses ${step.uses ?? "no action"}, not ${expected.action}`;
   }
   const given = step.with ?? {};
-  if (withMatches(given, expected)) return undefined;
-  if (
-    expected.action === setUpVpAction &&
-    !isDeepStrictEqual(given.version, expected.with.version) &&
-    withMatches({ ...given, version: expected.with.version }, expected)
-  ) {
-    return undefined;
-  }
+  const compared =
+    expected.action === setUpVpAction ? { ...given, version: expected.with.version } : given;
+  if (withMatches(compared, expected)) return undefined;
   return `has with ${JSON.stringify(given)}, not ${JSON.stringify(expected.with)}`;
 }
 

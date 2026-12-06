@@ -7,6 +7,7 @@ const rule = (scope: string, slot: number, name = "col-width") =>
 test.each([
   ["a server scope", "310", "0"],
   ["a client scope", "cl-361", "cl-12"],
+  ["a server scope with a length marker", "0A10", "0B11"],
 ])(
   "normalised names %s by where it first appears, so renders that differ only in it match",
   (_, one, other) => {

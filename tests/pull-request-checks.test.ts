@@ -3,7 +3,7 @@ import { chmodSync, existsSync, readdirSync, readFileSync, writeFileSync } from 
 import { join, matchesGlob } from "node:path";
 import { describe, expect, test } from "vite-plus/test";
 import { fixesWithoutATest, verificationFiles } from "#/scripts/fixes-carry-tests.ts";
-import type { ChangedLines } from "#/scripts/git.ts";
+import type { ChangedLines, Commit } from "#/scripts/git.ts";
 import { parseMarkdown } from "#/scripts/markdown.ts";
 import {
   agentTools,
@@ -14,7 +14,6 @@ import {
   footer,
   lineLimit,
   type PullRequestChanges,
-  type PullRequestCommit,
   problemsOf,
   reviewLines,
   sectionOrder,
@@ -58,8 +57,8 @@ function pullRequestCommit(
   sha: string,
   parents: readonly string[],
   files: readonly string[],
-  linesOf: PullRequestCommit["linesOf"] = noLines,
-): PullRequestCommit {
+  linesOf: Commit["linesOf"] = noLines,
+): Commit {
   return {
     sha,
     subject: "change",
@@ -74,9 +73,9 @@ function pullRequestCommit(
 function changesOf(
   files: readonly string[],
   after: readonly After[] = [],
-  extra: readonly PullRequestCommit[] = [],
+  extra: readonly Commit[] = [],
 ): PullRequestChanges {
-  const commits: PullRequestCommit[] = [pullRequestCommit(shaOf(reviewed), [shaOf("b")], files)];
+  const commits: Commit[] = [pullRequestCommit(shaOf(reviewed), [shaOf("b")], files)];
   for (const [index, changed] of after.entries()) {
     const sha = shaOf(`a${index}`);
     const parent = commits.at(-1)?.sha ?? "";
@@ -903,7 +902,7 @@ describe("a fix carries its test", () => {
       });
 
       expect(run.status).not.toBe(0);
-      expect(run.stderr).toContain("git rev-list a..b could not run:");
+      expect(run.stderr).toContain("a..b could not run:");
       expect(run.stderr).toContain("ENOENT");
       expect(run.stderr).not.toContain("TypeError");
     });
@@ -925,7 +924,7 @@ describe("a fix carries its test", () => {
 
       expect(run.status).not.toBe(0);
       expect(run.stderr).toContain(
-        "git rev-list a..b printed more than the 67108864 bytes its output buffer holds",
+        "a..b printed more than the 67108864 bytes its output buffer holds",
       );
     });
   });

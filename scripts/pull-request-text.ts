@@ -1,6 +1,6 @@
 import { isFormalVerificationFile, isModelFile } from "#/scripts/formal-verification.ts";
 import { type CoveredDigest, coversPath } from "#/scripts/verification-skills.ts";
-import { type ChangedLines } from "#/scripts/git.ts";
+import { type Commit } from "#/scripts/git.ts";
 import {
   type AgentTool,
   carriesTheSession,
@@ -17,15 +17,6 @@ import {
 } from "#/scripts/markdown.ts";
 
 export type PullRequestText = { title: string; body: string };
-export type PullRequestCommit = {
-  sha: string;
-  subject: string;
-  parents: readonly string[];
-  committerEmail: string;
-  sessions: readonly string[];
-  files: readonly string[];
-  linesOf: (file: string) => ChangedLines;
-};
 export type SkillCoverage = {
   skill: string;
   base: CoveredDigest;
@@ -34,7 +25,7 @@ export type SkillCoverage = {
 export type AppSkill = { skill: string; paths: readonly string[] };
 export type PullRequestChanges = {
   files: readonly string[];
-  commits: readonly PullRequestCommit[];
+  commits: readonly Commit[];
   coverage: readonly SkillCoverage[];
   appSkills: readonly AppSkill[];
 };
@@ -166,7 +157,7 @@ function verificationOf({ sections }: Markdown) {
   return sections.find(({ level, heading }) => level === 2 && heading === "Verification");
 }
 
-function reachableFrom(sha: string, commits: readonly PullRequestCommit[]): Set<string> {
+function reachableFrom(sha: string, commits: readonly Commit[]): Set<string> {
   const parentsOf = new Map(commits.map((commit) => [commit.sha, commit.parents]));
   const reached = new Set<string>();
   const pending = [sha];
@@ -178,7 +169,7 @@ function reachableFrom(sha: string, commits: readonly PullRequestCommit[]): Set<
   return reached;
 }
 
-function unreviewedFilesOf({ files }: PullRequestCommit): string[] {
+function unreviewedFilesOf({ files }: Commit): string[] {
   return files.filter((file) => file.length > 0);
 }
 
@@ -187,11 +178,7 @@ type NamedCommit =
   | { kind: "outside" }
   | { kind: "ambiguous"; problem: string };
 
-function commitNamed(
-  subject: string,
-  written: string,
-  commits: readonly PullRequestCommit[],
-): NamedCommit {
+function commitNamed(subject: string, written: string, commits: readonly Commit[]): NamedCommit {
   const matches = commits.filter(({ sha }) => sha.startsWith(written.toLowerCase()));
   if (matches.length > 1) {
     return {
@@ -210,7 +197,7 @@ function changedAfter(sha: string, { files, commits }: PullRequestChanges): stri
   );
 }
 
-function changedBy(commits: readonly PullRequestCommit[], files: readonly string[]): string[] {
+function changedBy(commits: readonly Commit[], files: readonly string[]): string[] {
   const changed = commits.flatMap(unreviewedFilesOf).filter((file) => files.includes(file));
   return [...new Set(changed)];
 }

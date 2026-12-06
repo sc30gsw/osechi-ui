@@ -1,5 +1,6 @@
 import { matchesGlob } from "node:path";
-import { isVerificationFile, testFiles, type Commit } from "#/scripts/fixes-carry-tests.ts";
+import { isVerificationFile, testFiles } from "#/scripts/fixes-carry-tests.ts";
+import type { Commit } from "#/scripts/git.ts";
 import { runFailureOf, type Observed, type ObservedTest } from "#/scripts/skill-checks.ts";
 
 type Plan =

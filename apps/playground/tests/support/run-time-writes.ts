@@ -43,13 +43,20 @@ export const writesOfTheLibraryAndTheAppAlone: RunTimeWrites = {
   theSdkAddedTheHiddenRuleTheBuildReadsFromIt: true,
   styleAttributesOnTheTabsParts: [
     "",
-    theSdksMeasureOfTheSelectedTab,
     `--${stylePropClass("display", baseKey)}:flex`,
     displayedByTheApp.style,
   ].sort(),
   styleAttributeOnTheHtmlElement: "",
   inertElements: 0,
   tabsPartsThatCarryAClassNeitherTheLibraryNorTheAppGave: 0,
+};
+
+export const writesOnceTheSdkHasMeasured: RunTimeWrites = {
+  ...writesOfTheLibraryAndTheAppAlone,
+  styleAttributesOnTheTabsParts: [
+    ...writesOfTheLibraryAndTheAppAlone.styleAttributesOnTheTabsParts,
+    theSdksMeasureOfTheSelectedTab,
+  ].sort(),
 };
 
 export async function runTimeWrites(page: Page): Promise<RunTimeWrites> {
@@ -62,11 +69,13 @@ export async function runTimeWrites(page: Page): Promise<RunTimeWrites> {
       return {
         partStyles: [
           ...new Set(
-            parts.map((part) =>
-              part.getAttribute("role") === "presentation" && part instanceof HTMLElement
-                ? `${measure}${[...part.style].join(",")}`
-                : (part.getAttribute("style") ?? ""),
-            ),
+            parts.map((part) => {
+              const measured =
+                part.getAttribute("role") === "presentation" && part instanceof HTMLElement
+                  ? [...part.style].join(",")
+                  : "";
+              return measured === "" ? (part.getAttribute("style") ?? "") : `${measure}${measured}`;
+            }),
           ),
         ].sort(),
         htmlStyle: document.documentElement.getAttribute("style") ?? "",

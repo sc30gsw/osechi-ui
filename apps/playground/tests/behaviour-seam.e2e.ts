@@ -10,10 +10,7 @@ import { assertPropertyWithin } from "../../../tests/support/properties.ts";
 import { seedFrom } from "../../../tests/support/property-seed.ts";
 import { computed } from "#/tests/support/playground.ts";
 import { pageStyleRules } from "#/tests/support/page-styles.ts";
-import {
-  runTimeWrites,
-  writesOfTheLibraryAndTheAppAlone,
-} from "#/tests/support/run-time-writes.ts";
+import { runTimeWrites, writesOnceTheSdkHasMeasured } from "#/tests/support/run-time-writes.ts";
 import { playwrightContext, playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test } from "#/tests/support/e2e-playground.ts";
 import {
@@ -98,7 +95,7 @@ describe("behaviour seam", () => {
       .map(({ layers: [outermost] }) => outermost);
 
     expect(await runTimeWrites(page)).toEqual({
-      ...writesOfTheLibraryAndTheAppAlone,
+      ...writesOnceTheSdkHasMeasured,
       theSdkAddedTheHiddenRuleTheBuildReadsFromIt: true,
     });
     expect(rules.filter(({ fromTheLibrary }) => fromTheLibrary)).not.toEqual([]);
@@ -126,7 +123,7 @@ describe("behaviour seam", () => {
     await clickTab(page, optional, notes);
     await expect.poll(() => stateOf(page, optional)).toMatchObject({ selected: null });
 
-    expect(await runTimeWrites(page)).toEqual(writesOfTheLibraryAndTheAppAlone);
+    expect(await runTimeWrites(page)).toEqual(writesOnceTheSdkHasMeasured);
   });
 
   test(

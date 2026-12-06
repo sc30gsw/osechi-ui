@@ -8,6 +8,7 @@ import {
   actionOf,
   catalogVitePlus,
   gateJobProblems,
+  jobsRunning,
   permissionsLeftOut,
   secretsNamedIn,
   type Job,
@@ -235,10 +236,9 @@ function triggerProblems(
 }
 
 function jobsRunningTheNewestCheck(workflow: Workflow): string[] {
-  if (!events(workflow.on).includes(pullRequestEvent)) return [];
-  return Object.entries(workflow.jobs ?? {}).flatMap(([name, job]) =>
-    (job.steps ?? []).some((step) => step.run?.trim() === newestReleasesCheck) ? [name] : [],
-  );
+  return events(workflow.on).includes(pullRequestEvent)
+    ? jobsRunning(workflow, newestReleasesCheck)
+    : [];
 }
 
 function newestCheckProblems(workflow: Workflow): string[] {

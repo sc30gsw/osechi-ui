@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { join, relative, resolve } from "node:path";
 import { repositoryRoot } from "#/scripts/repository.ts";
 
-const installedFallow = join(repositoryRoot, "node_modules/.bin/fallow");
+export const installedFallow = join(repositoryRoot, "node_modules/.bin/fallow");
 const maxBuffer = 64 * 1024 * 1024;
 
 const auditVerdicts = ["pass", "warn", "fail"] as const;
@@ -15,7 +15,7 @@ type AuditResult = {
   readonly verdict: AuditVerdict;
 };
 
-function fallowEnv(): NodeJS.ProcessEnv {
+export function fallowEnv(): NodeJS.ProcessEnv {
   return { ...process.env, FALLOW_TELEMETRY_DISABLED: "1" };
 }
 

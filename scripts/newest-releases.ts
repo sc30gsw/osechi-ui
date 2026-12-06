@@ -629,7 +629,7 @@ export function heldBackFrom(value: unknown): HeldBack[] {
   return value as HeldBack[];
 }
 
-export function reportTable(comparisons: readonly PinComparison[]): string {
+function reportTable(comparisons: readonly PinComparison[]): string {
   const rows = comparisons.map((comparison) => {
     const newest = comparison.status === "unknown" ? "?" : comparison.newest;
     const status =

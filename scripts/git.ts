@@ -1,15 +1,12 @@
 import { spawnSync } from "node:child_process";
 
-export type ChangedLines = { removed: readonly string[]; added: readonly string[] };
 export type Commit = {
   sha: string;
   subject: string;
   parents: readonly string[];
   committerEmail: string;
   sessions: readonly string[];
-  /** A merge of two parents lists the files its remerge diff shows, where it differs from git's own merge of them; an octopus merge lists those its combined diff shows. */
   files: readonly string[];
-  linesOf: (file: string) => ChangedLines;
 };
 
 export const sessionTrailerKey = "Claude-Session";
@@ -58,33 +55,11 @@ export function pathsIn(output: string): string[] {
   return output.split(nulByte).filter((path) => path.length > 0);
 }
 
-function changedLinesOf(sha: string, file: string): ChangedLines {
-  const patch = git([
-    "diff-tree",
-    "-p",
-    "-U0",
-    "--no-renames",
-    "--no-commit-id",
-    "-r",
-    "--root",
-    sha,
-    "--",
-    file,
-  ]).split("\n");
-  const firstHunk = patch.findIndex((line) => line.startsWith("@@"));
-  if (firstHunk === -1) return { removed: [], added: [] };
-  const content = patch.slice(firstHunk).filter((line) => !line.startsWith("@@"));
-  return {
-    removed: content.filter((line) => line.startsWith("-")).map((line) => line.slice(1)),
-    added: content.filter((line) => line.startsWith("+")).map((line) => line.slice(1)),
-  };
-}
-
 export function isMerge({ parents }: Pick<Commit, "parents">): boolean {
   return parents.length > 1;
 }
 
-type Logged = Omit<Commit, "files" | "linesOf"> & { files: string[] };
+type Logged = Omit<Commit, "files"> & { files: string[] };
 type FileView = "--cc" | "--remerge-diff";
 
 function loggedOf([
@@ -147,6 +122,5 @@ export function commitsBetween(base: string, head: string): Commit[] {
   return logOf(range, "--cc").map((commit) => ({
     ...commit,
     files: remergedFiles.get(commit.sha) ?? commit.files,
-    linesOf: (file: string) => changedLinesOf(commit.sha, file),
   }));
 }

@@ -3,7 +3,7 @@ import { chmodSync, existsSync, readdirSync, readFileSync, writeFileSync } from 
 import { join, matchesGlob } from "node:path";
 import { describe, expect, test } from "vite-plus/test";
 import { fixesWithoutATest, verificationFiles } from "#/scripts/fixes-carry-tests.ts";
-import type { ChangedLines, Commit } from "#/scripts/git.ts";
+import type { Commit } from "#/scripts/git.ts";
 import { parseMarkdown } from "#/scripts/markdown.ts";
 import {
   agentTools,
@@ -77,16 +77,12 @@ function shaOf(prefix: string): string {
   return prefix.padEnd(40, "0");
 }
 
-type Edit = { file: string } & ChangedLines;
-type After = readonly string[] | { merge: readonly string[] } | Edit;
-
-const noLines = () => ({ removed: [], added: [] });
+type After = readonly string[] | { merge: readonly string[] };
 
 function pullRequestCommit(
   sha: string,
   parents: readonly string[],
   files: readonly string[],
-  linesOf: Commit["linesOf"] = noLines,
 ): Commit {
   return {
     sha,
@@ -95,7 +91,6 @@ function pullRequestCommit(
     committerEmail: claudeCode.committerEmail,
     sessions: [session],
     files,
-    linesOf,
   };
 }
 
@@ -110,15 +105,11 @@ function changesOf(
     const parent = commits.at(-1)?.sha ?? "";
     if ("merge" in changed) {
       commits.push(pullRequestCommit(sha, [parent, shaOf("c")], changed.merge));
-    } else if ("file" in changed) {
-      commits.push(pullRequestCommit(sha, [parent], [changed.file], () => changed));
     } else {
       commits.push(pullRequestCommit(sha, [parent], changed));
     }
   }
-  const touched = after.flatMap((each) =>
-    "merge" in each ? each.merge : "file" in each ? [each.file] : each,
-  );
+  const touched = after.flatMap((each) => ("merge" in each ? each.merge : each));
   return {
     files: [...new Set([...files, ...touched])],
     commits: [...commits, ...extra],
@@ -430,32 +421,15 @@ describe("the text of a pull request", () => {
     () => {
       const body = bodyWith(minimal);
       const skill = ".agents/skills/verify-tabs/SKILL.md";
-      const confirmed = (commit: string) =>
-        `Last confirmed against commit \`${commit}\`. Run \`git diff ${commit} -- packages/core/src\` to see what changed since.`;
-      const moved = { file: skill, removed: [confirmed("1111111")], added: [confirmed("2222222")] };
-      const reworded = {
-        file: skill,
-        removed: [confirmed("1111111")],
-        added: [confirmed("2222222").replace("what changed", "what moved")],
-      };
-      const prose = { file: skill, removed: ["Run it."], added: ["Run it twice."] };
-      const nothing = { file: skill, removed: [], added: [] };
-      const otherHash = {
-        file: skill,
-        removed: [`${confirmed("1111111")} See abcdef1.`],
-        added: [`${confirmed("2222222")} See abcdef2.`],
-      };
       const notInTheDiff = changesOf(["src/a.ts"], [["src/a.ts"]]);
       const after = (changes: PullRequestChanges) => problemsOf({ title, body }, changes);
 
-      expect(after(changesOf(["src/a.ts"], [moved]))).toHaveLength(2);
+      expect(after(changesOf(["src/a.ts"], [[skill]]))).toHaveLength(2);
       expect(after(changesOf(["src/a.ts"], [{ merge: [] }]))).toEqual([]);
       expect(after({ ...notInTheDiff, files: [] })).toEqual([]);
-      for (const edit of [reworded, prose, nothing, otherHash, [skill]]) {
-        expect(after(changesOf(["src/a.ts"], [edit])).join("\n")).toContain(
-          `own commits after it change ${skill}`,
-        );
-      }
+      expect(after(changesOf(["src/a.ts"], [[skill]])).join("\n")).toContain(
+        `own commits after it change ${skill}`,
+      );
       expect(after(changesOf(["src/a.ts"], [{ merge: ["src/a.ts"] }])).join("\n")).toContain(
         "own commits after it change src/a.ts",
       );

@@ -92,11 +92,26 @@ const cssWideKeywords = [
 
 type CssWideKeyword = (typeof cssWideKeywords)[number];
 
+export type KeywordCall =
+  | {
+      readonly helper: "notInherited";
+      readonly values: readonly [initial: string, parent: string, component: string];
+    }
+  | { readonly helper: "inherited"; readonly values: readonly [parent: string, initial: string] };
+
+export type KeywordGroup<B extends string> = AlikeGroup<B | CssWideKeyword> & {
+  readonly from: KeywordCall;
+};
+
 export function keywordGroupsOfAPropertyNotInherited<B extends string>(
   initialValue: B,
   parentValue: B,
   componentValue: B = initialValue,
-): AlikeGroup<B | CssWideKeyword>[] {
+): KeywordGroup<B>[] {
+  const from: KeywordCall = {
+    helper: "notInherited",
+    values: [initialValue, parentValue, componentValue],
+  };
   return [
     {
       values: [initialValue, "initial", "unset", "revert", "-moz-initial"],
@@ -105,6 +120,7 @@ export function keywordGroupsOfAPropertyNotInherited<B extends string>(
         reason:
           "initial, unset and revert give a property that is not inherited its initial value, and -moz-initial is initial",
       },
+      from,
     },
     {
       values: [componentValue, "revert-layer"],
@@ -112,10 +128,12 @@ export function keywordGroupsOfAPropertyNotInherited<B extends string>(
         kind: "design",
         reason: "revert-layer gives the value of the layer below the style props, the component's",
       },
+      from,
     },
     {
       values: [parentValue, "inherit"],
       because: { kind: "design", reason: "inherit takes the parent's value" },
+      from,
     },
   ];
 }
@@ -123,7 +141,8 @@ export function keywordGroupsOfAPropertyNotInherited<B extends string>(
 export function keywordGroupsOfAnInheritedProperty<B extends string>(
   parentValue: B,
   initialValue: B,
-): AlikeGroup<B | CssWideKeyword>[] {
+): KeywordGroup<B>[] {
+  const from: KeywordCall = { helper: "inherited", values: [parentValue, initialValue] };
   return [
     {
       values: [parentValue, "inherit", "unset", "revert", "revert-layer"],
@@ -132,6 +151,7 @@ export function keywordGroupsOfAnInheritedProperty<B extends string>(
         reason:
           "the property is inherited, so inherit, unset, revert and revert-layer take the parent's value",
       },
+      from,
     },
     {
       values: [initialValue, "initial", "-moz-initial"],
@@ -139,6 +159,7 @@ export function keywordGroupsOfAnInheritedProperty<B extends string>(
         kind: "design",
         reason: "initial gives the initial value, and -moz-initial is initial",
       },
+      from,
     },
   ];
 }

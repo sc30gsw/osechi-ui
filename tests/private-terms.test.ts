@@ -115,7 +115,7 @@ function repositoryCommittingThroughTheHook(): {
           message,
         ],
         expectedStatus,
-        environment(madeUpTerm),
+        { SOLIX_PRIVATE_TERMS: madeUpTerm },
       ),
   };
 }

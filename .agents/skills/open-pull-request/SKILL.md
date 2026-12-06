@@ -25,7 +25,7 @@ vp run verify
 
 Then run the `Run it` command of each check skill whose covered-code table covers a file the branch changes. `vp run verify` already runs the drive of every app skill.
 
-Before the first push, run the two cheap projects that CI's `verify` reports last: `vp test run --project rules --project "component spec"`. They hold the repository's rules over components, tokens and conventions. When the branch changes a page of the playground, also run each e2e file under `apps/playground/tests` that reads that page before the pull request opens, in Chromium alone: `vp run e2e run --target chromium <file>` for a file in that folder, `vp run e2e:dev --target chromium <file>` for a file under `dev/`.
+Before the first push, run the two cheap projects that CI's `verify` reports last: `vp test run --project rules --project "component spec"`. They hold the repository's rules over components, tokens and conventions. When the branch changes a page of the playground, also run each e2e file under `apps/playground/tests` that reads that page before the pull request opens, in Chromium alone: `vp run e2e run --target chromium <file>` for a file in that folder, `vp run e2e:dev --target chromium <file>` for a file under `dev/`. When the branch exports a new component, run `apps/playground/tests/consumer.e2e.ts` the same way: it fails until a page of the playground renders the component and hands the consumer's ref to it.
 
 Use `SOLIX_PACKAGES_BUILT=production` only after a run of the current source has built the packages once. Setting it before that reuses the previous `dist`, so the result does not describe the branch.
 

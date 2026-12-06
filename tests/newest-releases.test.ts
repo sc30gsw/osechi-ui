@@ -37,7 +37,7 @@ import {
   expectEveryJobToRunWeeklyAndFailTheRun,
   weeklyWorkflow,
 } from "#/tests/support/weekly-workflow.ts";
-import { newestReleasesCheck } from "#/tests/support/release-checks.ts";
+import { newestReleasesCheck, newestReleasesScript } from "#/tests/support/release-checks.ts";
 import { workflowFiles } from "#/tests/support/workspace.ts";
 import { gateJobProblems, jobsRunning, workflowAt } from "#/tests/support/workflows.ts";
 
@@ -526,9 +526,23 @@ test("the walk over the scripts the check imports follows imports, re-exports an
   ]);
 });
 
+test("a job runs the check when the run of one of its steps names scripts/check-newest-releases.ts, as a command of its own, a line of a block or by another path", () => {
+  const runs = [
+    newestReleasesCheck,
+    `vp install\n${newestReleasesCheck}\n`,
+    `./${newestReleasesScript}`,
+    "vp run verify",
+  ];
+  const workflow = {
+    jobs: Object.fromEntries(runs.map((run, index) => [`job-${index}`, { steps: [{ run }] }])),
+  };
+
+  expect(jobsRunning(workflow, newestReleasesScript)).toEqual(["job-0", "job-1", "job-2"]);
+});
+
 function workflowsRunningTheCheck(): string[] {
   return workflowFiles.filter(
-    (file) => jobsRunning(workflowAt(file), newestReleasesCheck).length > 0,
+    (file) => jobsRunning(workflowAt(file), newestReleasesScript).length > 0,
   );
 }
 

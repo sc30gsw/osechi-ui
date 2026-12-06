@@ -286,7 +286,9 @@ function probingConfig(
   };
 }
 
-function parseConfigObject(command: string, answer: string): Record<string, unknown> {
+type PnpmConfig = { userAgent: string | undefined };
+
+function parseConfig(command: string, answer: string): PnpmConfig {
   let parsed: unknown;
   try {
     parsed = JSON.parse(answer);
@@ -306,7 +308,7 @@ function parseConfigObject(command: string, answer: string): Record<string, unkn
       undefined,
     );
   }
-  return parsed as Record<string, unknown>;
+  return { userAgent: stringField(parsed, "userAgent") ?? stringField(parsed, "user-agent") };
 }
 
 function isConfigQuery(args: readonly string[]): boolean {
@@ -337,8 +339,7 @@ function checkedAnswer(
   }
   const configCommand = commandLine(candidate, packageManagerConfigQuery);
   const configAnswer = run(candidate, packageManagerConfigQuery, probingConfig(options), budget);
-  const config = parseConfigObject(configCommand, configAnswer);
-  const agent = stringField(config, "userAgent") ?? stringField(config, "user-agent");
+  const agent = parseConfig(configCommand, configAnswer).userAgent;
   const answering = agent === undefined ? undefined : pnpmVersion.exec(agent)?.[1];
   const pinned = pinnedPnpmOf(seam.packageManager);
   if (answering === undefined || answering !== pinned) {

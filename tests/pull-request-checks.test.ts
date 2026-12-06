@@ -3,7 +3,7 @@ import { chmodSync, existsSync, readdirSync, readFileSync, writeFileSync } from 
 import { join, matchesGlob } from "node:path";
 import { describe, expect, test } from "vite-plus/test";
 import { fixesWithoutATest, verificationFiles } from "#/scripts/fixes-carry-tests.ts";
-import type { ChangedLines } from "#/scripts/git.ts";
+import type { Commit } from "#/scripts/git.ts";
 import { parseMarkdown } from "#/scripts/markdown.ts";
 import {
   agentTools,
@@ -14,7 +14,6 @@ import {
   footer,
   lineLimit,
   type PullRequestChanges,
-  type PullRequestCommit,
   problemsOf,
   reviewLines,
   sectionOrder,
@@ -39,6 +38,52 @@ import {
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import { repositoryRoot, trackedFiles, workflowFiles } from "#/tests/support/workspace.ts";
 
+const gitModule = join(repositoryRoot, "scripts/git.ts");
+const realGit = spawnSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).stdout.trim();
+
+const withoutTheUsersConfig = {
+  ...process.env,
+  GIT_CONFIG_GLOBAL: "/dev/null",
+  GIT_CONFIG_NOSYSTEM: "1",
+};
+
+function withStubGit(root: string, script: string): NodeJS.ProcessEnv {
+  const git = join(root, "bin/git");
+  writeFileSync(git, `#!/bin/sh\n${script}\n`);
+  chmodSync(git, 0o755);
+  return { ...withoutTheUsersConfig, PATH: `${join(root, "bin")}:${process.env.PATH}` };
+}
+
+function runInNode(root: string, code: string, env: NodeJS.ProcessEnv): string {
+  const run = spawnSync(
+    process.execPath,
+    [
+      "--input-type=module",
+      "-e",
+      `const git = await import(${JSON.stringify(gitModule)});\n${code}`,
+    ],
+    { cwd: join(root, "repository"), encoding: "utf8", env },
+  );
+  expect(run.stderr).toBe("");
+  return run.stdout;
+}
+
+function filesBySubject(
+  root: string,
+  base: string,
+  head: string,
+  env: NodeJS.ProcessEnv = withoutTheUsersConfig,
+  directory = ".",
+): Record<string, unknown> {
+  return JSON.parse(
+    runInNode(
+      root,
+      `process.chdir(${JSON.stringify(directory)});\nconsole.log(JSON.stringify(Object.fromEntries(git.commitsBetween(${JSON.stringify(base)}, ${JSON.stringify(head)}).map(({ subject, files }) => [subject, files]))));`,
+      env,
+    ),
+  );
+}
+
 const workflowFile = ".github/workflows/pull-request.yml";
 const textCheck = "scripts/check-pull-request-text.ts";
 const openPullRequestSkill = ".agents/skills/open-pull-request/SKILL.md";
@@ -49,17 +94,13 @@ function shaOf(prefix: string): string {
   return prefix.padEnd(40, "0");
 }
 
-type Edit = { file: string } & ChangedLines;
-type After = readonly string[] | { merge: readonly string[] } | Edit;
-
-const noLines = () => ({ removed: [], added: [] });
+type After = readonly string[] | { merge: readonly string[] };
 
 function pullRequestCommit(
   sha: string,
   parents: readonly string[],
   files: readonly string[],
-  linesOf: PullRequestCommit["linesOf"] = noLines,
-): PullRequestCommit {
+): Commit {
   return {
     sha,
     subject: "change",
@@ -67,30 +108,25 @@ function pullRequestCommit(
     committerEmail: claudeCode.committerEmail,
     sessions: [session],
     files,
-    linesOf,
   };
 }
 
 function changesOf(
   files: readonly string[],
   after: readonly After[] = [],
-  extra: readonly PullRequestCommit[] = [],
+  extra: readonly Commit[] = [],
 ): PullRequestChanges {
-  const commits: PullRequestCommit[] = [pullRequestCommit(shaOf(reviewed), [shaOf("b")], files)];
+  const commits: Commit[] = [pullRequestCommit(shaOf(reviewed), [shaOf("b")], files)];
   for (const [index, changed] of after.entries()) {
     const sha = shaOf(`a${index}`);
     const parent = commits.at(-1)?.sha ?? "";
     if ("merge" in changed) {
       commits.push(pullRequestCommit(sha, [parent, shaOf("c")], changed.merge));
-    } else if ("file" in changed) {
-      commits.push(pullRequestCommit(sha, [parent], [changed.file], () => changed));
     } else {
       commits.push(pullRequestCommit(sha, [parent], changed));
     }
   }
-  const touched = after.flatMap((each) =>
-    "merge" in each ? each.merge : "file" in each ? [each.file] : each,
-  );
+  const touched = after.flatMap((each) => ("merge" in each ? each.merge : each));
   return {
     files: [...new Set([...files, ...touched])],
     commits: [...commits, ...extra],
@@ -402,32 +438,15 @@ describe("the text of a pull request", () => {
     () => {
       const body = bodyWith(minimal);
       const skill = ".agents/skills/verify-tabs/SKILL.md";
-      const confirmed = (commit: string) =>
-        `Last confirmed against commit \`${commit}\`. Run \`git diff ${commit} -- packages/core/src\` to see what changed since.`;
-      const moved = { file: skill, removed: [confirmed("1111111")], added: [confirmed("2222222")] };
-      const reworded = {
-        file: skill,
-        removed: [confirmed("1111111")],
-        added: [confirmed("2222222").replace("what changed", "what moved")],
-      };
-      const prose = { file: skill, removed: ["Run it."], added: ["Run it twice."] };
-      const nothing = { file: skill, removed: [], added: [] };
-      const otherHash = {
-        file: skill,
-        removed: [`${confirmed("1111111")} See abcdef1.`],
-        added: [`${confirmed("2222222")} See abcdef2.`],
-      };
       const notInTheDiff = changesOf(["src/a.ts"], [["src/a.ts"]]);
       const after = (changes: PullRequestChanges) => problemsOf({ title, body }, changes);
 
-      expect(after(changesOf(["src/a.ts"], [moved]))).toHaveLength(2);
+      expect(after(changesOf(["src/a.ts"], [[skill]]))).toHaveLength(2);
       expect(after(changesOf(["src/a.ts"], [{ merge: [] }]))).toEqual([]);
       expect(after({ ...notInTheDiff, files: [] })).toEqual([]);
-      for (const edit of [reworded, prose, nothing, otherHash, [skill]]) {
-        expect(after(changesOf(["src/a.ts"], [edit])).join("\n")).toContain(
-          `own commits after it change ${skill}`,
-        );
-      }
+      expect(after(changesOf(["src/a.ts"], [[skill]])).join("\n")).toContain(
+        `own commits after it change ${skill}`,
+      );
       expect(after(changesOf(["src/a.ts"], [{ merge: ["src/a.ts"] }])).join("\n")).toContain(
         "own commits after it change src/a.ts",
       );
@@ -883,6 +902,8 @@ describe("a fix carries its test", () => {
   test("the check says what git said when git cannot read a commit", async () => {
     await inTemporaryTree({ "src/a.ts": "a\n" }, (root) => {
       gitInScratchRepository(root, ["init", "--quiet", "--initial-branch=main"]);
+      gitInScratchRepository(root, ["add", "."]);
+      gitInScratchRepository(root, ["commit", "--quiet", "--message=base"]);
       const run = spawnSync(process.execPath, [fixCheck, "no-such-base", "HEAD"], {
         cwd: root,
         encoding: "utf8",
@@ -890,7 +911,7 @@ describe("a fix carries its test", () => {
 
       expect(run.status).not.toBe(0);
       expect(run.stderr).toContain("no-such-base..HEAD failed with status 128:");
-      expect(run.stderr).toMatch(/fatal: .*(no-such-base|revision)/);
+      expect(run.stderr).toContain("'no-such-base..HEAD': unknown revision");
     });
   });
 
@@ -903,7 +924,7 @@ describe("a fix carries its test", () => {
       });
 
       expect(run.status).not.toBe(0);
-      expect(run.stderr).toContain("git rev-list a..b could not run:");
+      expect(run.stderr).toContain("a..b could not run:");
       expect(run.stderr).toContain("ENOENT");
       expect(run.stderr).not.toContain("TypeError");
     });
@@ -925,7 +946,7 @@ describe("a fix carries its test", () => {
 
       expect(run.status).not.toBe(0);
       expect(run.stderr).toContain(
-        "git rev-list a..b printed more than the 67108864 bytes its output buffer holds",
+        "a..b printed more than the 67108864 bytes its output buffer holds",
       );
     });
   });
@@ -965,6 +986,156 @@ describe("a fix carries its test", () => {
       });
     },
   );
+});
+
+describe("the git runner of scripts/git.ts", () => {
+  test("commitsBetween runs git as often for five merges as for one", async () => {
+    await inTemporaryTree({ "bin/.keep": "", "repository/a.ts": "a\n" }, (root) => {
+      const repository = join(root, "repository");
+      const git = (...args: string[]) => gitInScratchRepository(repository, args).trim();
+      git("init", "--quiet", "--initial-branch=main");
+      git("add", ".");
+      git("commit", "--quiet", "--message=base");
+      for (const index of [1, 2, 3, 4, 5]) {
+        git("tag", `before-${index}`);
+        git("switch", "--quiet", "--create", `side-${index}`);
+        writeFileSync(join(repository, `side-${index}.ts`), `${index}\n`);
+        git("add", ".");
+        git("commit", "--quiet", `--message=side ${index}`);
+        git("switch", "--quiet", "main");
+        writeFileSync(join(repository, "a.ts"), `${index}\n`);
+        git("commit", "--quiet", "--all", `--message=change ${index}`);
+        git("merge", "--quiet", "--no-ff", `--message=merge ${index}`, `side-${index}`);
+      }
+      const calls = join(root, "calls");
+      const env = withStubGit(root, `echo run >> "${calls}"\nexec "${realGit}" "$@"`);
+      const runsFor = (base: string) => {
+        writeFileSync(calls, "");
+        const subjects = Object.keys(filesBySubject(root, base, "HEAD", env)).toSorted();
+        return { subjects, runs: readFileSync(calls, "utf8").split("\n").length - 1 };
+      };
+      const subjectsOf = (indices: readonly number[]) =>
+        indices
+          .flatMap((index) => [`change ${index}`, `merge ${index}`, `side ${index}`])
+          .toSorted();
+
+      const one = runsFor("before-5");
+      const five = runsFor("before-1");
+
+      expect(one.subjects).toEqual(subjectsOf([5]));
+      expect(five.subjects).toEqual(subjectsOf([1, 2, 3, 4, 5]));
+      expect(five.runs).toBe(one.runs);
+    });
+  });
+
+  test("commitsBetween lists the files of each commit alone, after a merge whose remerge diff shows only a conflict header, an empty commit and an octopus merge", async () => {
+    await inTemporaryTree(
+      { "repository/a.ts": "1\n2\n3\n4\n5\n6\n7\n8\n", "repository/x.txt": "x\n" },
+      (root) => {
+        const repository = join(root, "repository");
+        const git = (...args: string[]) => gitInScratchRepository(repository, args);
+        const write = (file: string, text: string) => writeFileSync(join(repository, file), text);
+        git("init", "--quiet", "--initial-branch=main");
+        git("add", ".");
+        git("commit", "--quiet", "--message=base");
+        git("switch", "--quiet", "--create", "topic");
+        write("a.ts", "1\ntwo\n3\n4\n5\n6\n7\n8\n");
+        write("x.txt", "y\n");
+        git("commit", "--quiet", "--all", "--message=topic");
+        git("switch", "--quiet", "main");
+        write("a.ts", "1\n2\n3\n4\n5\n6\n7\neight\n");
+        git("commit", "--quiet", "--all", "--message=main");
+        git("switch", "--quiet", "topic");
+        git("merge", "--quiet", "--message=clean merge", "main");
+        git("switch", "--quiet", "main");
+        git("rm", "--quiet", "x.txt");
+        git("commit", "--quiet", "--message=remove x");
+        git("switch", "--quiet", "topic");
+        gitInScratchRepository(repository, ["merge", "--quiet", "main"], 1);
+        git("add", "x.txt");
+        git("commit", "--quiet", "--message=conflict merge");
+        git("commit", "--quiet", "--allow-empty", "--message=empty");
+        for (const side of ["s1", "s2"]) {
+          git("switch", "--quiet", "--create", side, "main");
+          write(`${side}.txt`, `${side}\n`);
+          git("add", ".");
+          git("commit", "--quiet", `--message=${side}`);
+        }
+        git("switch", "--quiet", "topic");
+        git("merge", "--quiet", "--no-commit", "s1", "s2");
+        write("o.txt", "o\n");
+        git("add", "o.txt");
+        git("commit", "--quiet", "--message=octopus");
+
+        expect(filesBySubject(root, "main", "topic")).toEqual({
+          octopus: ["o.txt"],
+          s1: ["s1.txt"],
+          s2: ["s2.txt"],
+          empty: [],
+          "conflict merge": [],
+          "clean merge": [],
+          topic: ["a.ts", "x.txt"],
+        });
+      },
+    );
+  });
+
+  test("commitsBetween names each file from the repository's root when run from a folder under diff.relative", async () => {
+    await inTemporaryTree({ "repository/src/a.ts": "a\n", "repository/b.ts": "b\n" }, (root) => {
+      const repository = join(root, "repository");
+      const git = (...args: string[]) => gitInScratchRepository(repository, args);
+      git("init", "--quiet", "--initial-branch=main");
+      git("add", ".");
+      git("commit", "--quiet", "--message=base");
+      writeFileSync(join(repository, "src/a.ts"), "a2\n");
+      writeFileSync(join(repository, "b.ts"), "b2\n");
+      git("commit", "--quiet", "--all", "--message=change");
+      const relative = {
+        ...withoutTheUsersConfig,
+        GIT_CONFIG_COUNT: "1",
+        GIT_CONFIG_KEY_0: "diff.relative",
+        GIT_CONFIG_VALUE_0: "true",
+      };
+
+      expect(filesBySubject(root, "HEAD~1", "HEAD", relative, "src")).toEqual({
+        change: ["b.ts", "src/a.ts"],
+      });
+    });
+  });
+
+  test("commitsBetween reads a range with no merge from a git that has no remerge diff", async () => {
+    await inTemporaryTree({ "bin/.keep": "", "repository/a.ts": "a\n" }, (root) => {
+      const repository = join(root, "repository");
+      const git = (...args: string[]) => gitInScratchRepository(repository, args);
+      git("init", "--quiet", "--initial-branch=main");
+      git("add", ".");
+      git("commit", "--quiet", "--message=base");
+      writeFileSync(join(repository, "a.ts"), "a2\n");
+      git("commit", "--quiet", "--all", "--message=change");
+      const beforeRemergeDiff = withStubGit(
+        root,
+        `case "$*" in *--remerge-diff*) echo "fatal: unrecognized argument: --remerge-diff" >&2; exit 128;; esac\nexec "${realGit}" "$@"`,
+      );
+
+      expect(filesBySubject(root, "HEAD~1", "HEAD", beforeRemergeDiff)).toEqual({
+        change: ["a.ts"],
+      });
+    });
+  });
+
+  test("gitRun runs git in the C locale, so git's messages are never translated", async () => {
+    await inTemporaryTree({ "bin/.keep": "", "repository/.keep": "" }, (root) => {
+      const env = withStubGit(root, 'printf "%s" "$LC_ALL"');
+
+      const locale = runInNode(root, 'process.stdout.write(git.gitRun(["status"]).stdout);', {
+        ...env,
+        LC_ALL: "de_DE.UTF-8",
+        LANG: "de_DE.UTF-8",
+      });
+
+      expect(locale).toBe("C");
+    });
+  });
 });
 
 test("the pull request workflow runs the fixes check on every open, edit, push and reopening, in a step that only calls the script, and no workflow runs the text check, which open-pull-request step 7 runs locally before the pull request opens and again before every later push and every edit of its text", () => {

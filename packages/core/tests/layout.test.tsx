@@ -763,7 +763,7 @@ test.each(columnCases)("GridCol: %s", (_, grid, column, expected) => {
   expect(html).not.toContain("solix-Grid-container");
 });
 
-test("GridCol: in a grid with container queries and breakpoints, keys its values by the grid's container widths, and renders its own rules", () => {
+test("GridCol: in a grid with container queries and breakpoints, keys its values by the grid's container widths, and the grid renders the rules, once", () => {
   const { html, classes } = columnIn(
     {
       type: "container",
@@ -771,14 +771,32 @@ test("GridCol: in a grid with container queries and breakpoints, keys its values
     },
     { span: { base: 12, md: 6 } },
   );
-  const [rules] = rulesOf(html);
+  const [rules = "", ...others] = rulesOf(html);
+  const registered = [...rules.matchAll(/@property (--[\w-]+)/g)].map(([, property]) => property);
 
   expect(classes).toContain("sx-col-flex-basis-c0-2");
+  expect(others, "the column renders no rules of its own").toEqual([]);
   expect(rules).toContain("@container (min-width: 20em){");
   expect(
-    [...rules.matchAll(/@property (--[\w-]+)/g)].map(([, property]) => property),
-    "the column's rules hold only the pairs it places",
-  ).toEqual(["--sx-col-flex-basis-c0-2", "--sx-col-flex-grow-c0-2", "--sx-col-max-width-c0-2"]);
+    registered,
+    "the grid registers every variable of a column at every width, whatever the column places",
+  ).toEqual(
+    [0, 1, 2, 3, 4].flatMap((slot) =>
+      [
+        "col-align-self",
+        "col-flex-basis",
+        "col-flex-grow",
+        "col-max-width",
+        "col-offset",
+        "col-order",
+        "col-width",
+      ].map((name) => `--sx-${name}-c0-${slot}`),
+    ),
+  );
+  expect(
+    [...rules.matchAll(/\.(sx-[\w-]+)\{--[\w-]+:var\(--\1\)\}/g)].map(([, name]) => `--${name}`),
+    "each registered variable has its reader at its width",
+  ).toEqual(registered);
   expect(rules).toContain(
     ".sx-col-flex-basis-c0-2{--col-flex-basis:var(--sx-col-flex-basis-c0-2)}",
   );
@@ -797,31 +815,37 @@ test("GridCol: in a grid with container queries and no breakpoints, keys its val
 
 const mdFlexBasisRule = ".sx-col-flex-basis-c0-2{--col-flex-basis:var(--sx-col-flex-basis-c0-2)}";
 
-test("in renderToString, each of the 12 columns of a container grid writes the rules it places, the ones it shares with the others among them", () => {
-  const span = { base: 12, md: 6 };
-  const html = renderToString(() =>
-    createComponent(library.Grid, {
-      type: "container",
-      get children() {
-        return [
-          ...Array.from({ length: 11 }, () => createComponent(library.GridCol, { span })),
-          createComponent(library.GridCol, { span, offset: { md: 1 } }),
-        ];
-      },
-    }),
-  );
-  const rules = rulesOf(html);
+test(
+  "in renderToString, a container grid with 12 columns writes each rule once, and a grid with media queries writes none",
+  { tags: ["rule:style-component-renders-carries"] },
+  () => {
+    const span = { base: 12, md: 6 };
+    const twelve = (type: "container" | "media") =>
+      renderToString(() =>
+        createComponent(library.Grid, {
+          type,
+          get children() {
+            return [
+              ...Array.from({ length: 11 }, () => createComponent(library.GridCol, { span })),
+              createComponent(library.GridCol, { span, offset: { md: 1 } }),
+            ];
+          },
+        }),
+      );
+    const rendered = rulesOf(twelve("container"));
+    const container = rendered.join("");
+    const offsetRule = ".sx-col-offset-c0-2{--col-offset:var(--sx-col-offset-c0-2)}";
 
-  const offsetRule = ".sx-col-offset-c0-2{--col-offset:var(--sx-col-offset-c0-2)}";
-
-  expect(rules).toHaveLength(12);
-  expect(rules.every((written) => written.includes(mdFlexBasisRule))).toBe(true);
-  expect(rules.filter((written) => written.includes(offsetRule))).toEqual(rules.slice(11));
-});
+    expect(rendered).toHaveLength(1);
+    expect(container.split(mdFlexBasisRule)).toHaveLength(2);
+    expect(container.split(offsetRule)).toHaveLength(2);
+    expect(rulesOf(twelve("media"))).toEqual([]);
+  },
+);
 
 test(
-  "a grid with container queries and no value keyed by a width renders its container part and no style element",
-  { tags: ["rule:type-container-breakpoint-key"] },
+  "a SimpleGrid with container queries and no value keyed by a width renders its container part and no style element, and a Grid renders its rules whatever its columns place",
+  { tags: ["rule:type-container-breakpoint-key", "rule:style-component-renders-carries"] },
   () => {
     const simple = render("SimpleGrid", { type: "container", cols: 2, spacing: "md" });
     const grid = renderToString(() =>
@@ -837,7 +861,7 @@ test(
     expect(simple).toContain("solix-SimpleGrid-container");
     expect(grid).toContain("solix-Grid-container");
     expect(rulesOf(simple)).toEqual([]);
-    expect(rulesOf(grid)).toEqual([]);
+    expect(rulesOf(grid)).toHaveLength(1);
   },
 );
 
@@ -921,55 +945,6 @@ test(
   },
 );
 
-test("a Grid with container queries and one with media queries, each with two like columns, render on the server, and each container column writes the rule they share", () => {
-  const twoLikeColumns = (type: "container" | "media") =>
-    createComponent(library.Grid, {
-      type,
-      get children() {
-        return [
-          createComponent(library.GridCol, { span: { base: 12, md: 6 }, children: "First" }),
-          createComponent(library.GridCol, { span: { base: 12, md: 6 }, children: "Second" }),
-        ];
-      },
-    });
-  const container = renderToString(() => twoLikeColumns("container"));
-  const media = renderToString(() => twoLikeColumns("media"));
-
-  expect(container).toContain("Second");
-  expect(rulesOf(container).join("").split(mdFlexBasisRule)).toHaveLength(3);
-  expect(media).toContain("Second");
-  expect(rulesOf(media)).toEqual([]);
-});
-
-test("in renderToString, a column after a column that waits inside Loading writes the rules they share, since the waiting column's rules are not in the markup", () => {
-  const html = renderToString(() =>
-    createComponent(library.Grid, {
-      type: "container",
-      get children() {
-        return [
-          createComponent(Loading, {
-            fallback: "Waiting for a column",
-            get children() {
-              const span = createMemo(() => new Promise<number>(() => undefined));
-              return createComponent(library.GridCol, {
-                get span() {
-                  return { base: 12, md: span() };
-                },
-                children: "Waiting",
-              });
-            },
-          }),
-          createComponent(library.GridCol, { span: { base: 12, md: 6 }, children: "After" }),
-        ];
-      },
-    }),
-  );
-
-  expect(html).toContain("Waiting for a column");
-  expect(html).toContain("After");
-  expect(rulesOf(html).join("").split(mdFlexBasisRule)).toHaveLength(2);
-});
-
 function neverSettlingColumn(): ReturnType<typeof createComponent> {
   const text = createMemo(() => new Promise<string>(() => undefined));
   return createComponent(library.GridCol, {
@@ -980,115 +955,113 @@ function neverSettlingColumn(): ReturnType<typeof createComponent> {
   });
 }
 
-test(
-  "in renderToString, a column after a column with a synchronous span whose children wait inside Loading writes the rules they share",
-  { tags: ["rule:style-component-renders-carries"] },
-  () => {
-    const html = renderToString(() =>
-      createComponent(library.Grid, {
-        type: "container",
+const placedColumnClass = /^sx-col-[\w-]+-c\w+-\d+$/;
+
+function expectEveryPlacedClassHasItsRules(html: string): void {
+  expect(rulesOf(html), "the grid writes its rules once and no column writes any").toHaveLength(1);
+  const rules = rulesOf(html).join("");
+  const placed = elementsOf(html)
+    .filter((element) => classesOf(element).includes("solix-GridCol-root"))
+    .flatMap((element) => classesOf(element).filter((found) => placedColumnClass.test(found)));
+
+  expect(placed.length, "the columns place container classes").toBeGreaterThan(0);
+  for (const className of placed) {
+    expect(rules, `${className} has its registration`).toContain(`@property --${className}{`);
+    expect(rules, `${className} has its reader`).toMatch(
+      new RegExp(`\\.${className}\\{--col-[\\w-]+:var\\(--${className}\\)\\}`),
+    );
+  }
+}
+
+const placedByEveryKind = {
+  span: { base: 12, md: 6 },
+  offset: { lg: 1 },
+  order: { sm: 2 },
+  align: { xs: "center" },
+} as const;
+
+const columnPlacements: [
+  where: string,
+  place: () => ReturnType<typeof createComponent> | ReturnType<typeof createComponent>[],
+][] = [
+  ["beside another", () => [0, 1].map(() => createComponent(library.GridCol, placedByEveryKind))],
+  [
+    "after a column that waits inside Loading",
+    () => [
+      createComponent(Loading, {
+        fallback: "Waiting",
         get children() {
-          return [
-            createComponent(Loading, {
-              fallback: "Waiting",
-              get children() {
-                return neverSettlingColumn();
-              },
-            }),
-            createComponent(library.GridCol, { span: { base: 12, md: 6 }, children: "After" }),
-          ];
+          return neverSettlingColumn();
         },
       }),
-    );
-    const waiting = html.indexOf("Waiting");
-    const after = html.indexOf("After");
+      createComponent(library.GridCol, placedByEveryKind),
+    ],
+  ],
+  [
+    "as the fallback of a column that waits inside Loading",
+    () =>
+      createComponent(Loading, {
+        get fallback() {
+          return createComponent(library.GridCol, placedByEveryKind);
+        },
+        get children() {
+          return neverSettlingColumn();
+        },
+      }),
+  ],
+];
 
-    expect(waiting).toBeGreaterThan(-1);
-    expect(after).toBeGreaterThan(waiting);
-    expect(rulesOf(html.slice(waiting, after)).join("")).toContain(mdFlexBasisRule);
+test.each(columnPlacements)(
+  "in renderToString, every class a container Grid's column places has its rules in the page, %s",
+  { tags: ["rule:style-component-renders-carries"] },
+  (_, place) => {
+    expectEveryPlacedClassHasItsRules(
+      renderToString(() =>
+        createComponent(library.Grid, {
+          type: "container",
+          get children() {
+            return place();
+          },
+        }),
+      ),
+    );
   },
 );
 
-test("in renderToString, a Grid.Col that is the fallback of a column waiting inside Loading writes its own rules", () => {
-  const html = renderToString(() =>
-    createComponent(library.Grid, {
-      type: "container",
-      get children() {
-        return createComponent(Loading, {
-          get fallback() {
-            return createComponent(library.GridCol, {
-              span: { base: 12, md: 6 },
-              children: "Waiting",
-            });
-          },
+test(
+  "in renderToString, every class a container Grid's column places has its rules in the page, beside a column that threw inside Errored",
+  { tags: ["rule:style-component-renders-carries"] },
+  () => {
+    function Throws(): never {
+      throw new Error("broken child");
+    }
+    const html = expectingSolidDiagnostic("SSR_RENDER_ERROR_CONTAINED", () =>
+      renderToString(() =>
+        createComponent(library.Grid, {
+          type: "container",
           get children() {
-            return neverSettlingColumn();
+            return [
+              createComponent(Errored, {
+                fallback: () => "Fallback",
+                get children() {
+                  return createComponent(library.GridCol, {
+                    ...placedByEveryKind,
+                    get children() {
+                      return createComponent(Throws, {});
+                    },
+                  });
+                },
+              }),
+              createComponent(library.GridCol, placedByEveryKind),
+            ];
           },
-        });
-      },
-    }),
-  );
-  const waiting = html.indexOf("Waiting");
+        }),
+      ),
+    );
 
-  expect(waiting).toBeGreaterThan(-1);
-  expect(rulesOf(html.slice(0, waiting)).join("")).toContain(mdFlexBasisRule);
-});
-
-function renderErroredContainerGrid(
-  brokenColumn: () => ReturnType<typeof createComponent>,
-): string {
-  return expectingSolidDiagnostic("SSR_RENDER_ERROR_CONTAINED", () =>
-    renderToString(() =>
-      createComponent(library.Grid, {
-        type: "container",
-        get children() {
-          return [
-            createComponent(Errored, {
-              fallback: () => "Fallback",
-              get children() {
-                return brokenColumn();
-              },
-            }),
-            createComponent(library.GridCol, { span: { base: 12, md: 6 }, children: "Healthy" }),
-          ];
-        },
-      }),
-    ),
-  );
-}
-
-test("a container Grid.Col whose children throw inside Errored leaves no stale entry to suppress a later healthy column's rules", () => {
-  function Throws(): never {
-    throw new Error("broken child");
-  }
-  const html = renderErroredContainerGrid(() =>
-    createComponent(library.GridCol, {
-      span: { base: 12, md: 6 },
-      get children() {
-        return createComponent(Throws, {});
-      },
-    }),
-  );
-
-  expect(html).toContain("Fallback");
-  expect(html).toContain("Healthy");
-  expect(rulesOf(html).join("")).toContain(mdFlexBasisRule);
-});
-
-test("a container Grid.Col whose span throws inside Errored neither leaks its error to a later sibling nor suppresses its rules", () => {
-  const html = renderErroredContainerGrid(() =>
-    createComponent(library.GridCol, {
-      get span(): never {
-        throw new Error("broken span");
-      },
-      children: "First",
-    }),
-  );
-
-  expect(html).toContain("Fallback");
-  expect(html).toContain("Healthy");
-  expect(rulesOf(html).join("")).toContain(mdFlexBasisRule);
-});
+    expectEveryPlacedClassHasItsRules(html);
+  },
+);
 
 test("a signal written in a server render at the end of this file still raises SERVER_WRITE, so no render before it used up the one report Solid makes of it in this process", () => {
   expectingSolidDiagnostic("SERVER_WRITE", () =>

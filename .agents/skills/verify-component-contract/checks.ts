@@ -46,13 +46,14 @@ export default skillChecks({
       ],
     },
     {
-      name: "a Grid column writes during the server render",
-      why: "A member must not write the shared membership signal while a column joins; the diagnostics gate must catch the server write.",
+      name: "a Grid leaves out the rules of its columns",
+      why: "A container Grid must write the rules for every variable its columns place at every width, whatever the columns place, so a column that waits, errors or arrives later still finds its rules in the page.",
       edits: [
         {
           file: "packages/core/src/query-container.ts",
-          replace: "      membership.members.push(member);\n",
-          with: "      membership.members.push(member);\n      membership.notify();\n",
+          replace:
+            "  return queries.widths.flatMap((_, slot) => names.map((name): Used => [name, slot]));",
+          with: "  return [];",
         },
       ],
       steps: [
@@ -60,10 +61,9 @@ export default skillChecks({
           run: { tool: "vitest", files: ["packages/core/tests/layout.test.tsx"] },
           expect: {
             fail: [
-              { file: "packages/core/tests/layout.test.tsx", saying: "SERVER_WRITE" },
               {
                 file: "packages/core/tests/layout.test.tsx",
-                test: "a signal written in a server render at the end of this file",
+                test: "every class a container Grid's column places has its rules in the page",
               },
             ],
           },
@@ -74,8 +74,47 @@ export default skillChecks({
             fail: [
               {
                 file: "packages/core/tests/streaming.test.tsx",
-                test: "a Grid with media queries streams its shell",
-                saying: "SERVER_WRITE",
+                test: "a container Grid writes its rules once, in the shell",
+              },
+            ],
+          },
+        },
+      ],
+    },
+    {
+      name: "a Grid column writes rules of its own",
+      why: "A container Grid is the one owner of its columns' rules, so a column must render no style element of its own.",
+      edits: [
+        {
+          file: "packages/core/src/GridCol.tsx",
+          replace: 'import { useGrid } from "#/src/grid-context.ts";\n',
+          with: 'import { useGrid } from "#/src/grid-context.ts";\nimport { LibraryStyle } from "#/src/library-style.tsx";\n',
+        },
+        {
+          file: "packages/core/src/GridCol.tsx",
+          replace: "  return <div {...root} />;",
+          with: '  return (\n    <>\n      <LibraryStyle of="grid-col" css="" />\n      <div {...root} />\n    </>\n  );',
+        },
+      ],
+      steps: [
+        {
+          run: { tool: "vitest", files: ["packages/core/tests/layout.test.tsx"] },
+          expect: {
+            fail: [
+              {
+                file: "packages/core/tests/layout.test.tsx",
+                test: "a container grid with 12 columns writes each rule once",
+              },
+            ],
+          },
+        },
+        {
+          run: { tool: "vitest", files: ["packages/core/tests/streaming.test.tsx"] },
+          expect: {
+            fail: [
+              {
+                file: "packages/core/tests/streaming.test.tsx",
+                test: "a container Grid writes its rules once, in the shell",
               },
             ],
           },

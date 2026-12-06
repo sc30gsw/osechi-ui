@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { tmpdir } from "node:os";
 import { sharedSkills } from "#/scripts/agent-kit.ts";
-import { changedLinesOf, commitsBetween, git, gitRun, pathsIn } from "#/scripts/git.ts";
+import { commitsBetween, git, gitRun, pathsIn } from "#/scripts/git.ts";
 import {
   coveredDigest,
   coveredPathsForDigest,
@@ -154,14 +154,10 @@ function changesOf({ baseBranch, head }: PullRequest): ChangesReading {
   if (mergeBase.status !== 0 || mergeBase.stdout.trim() === "") {
     return cannotRead(`git cannot find the merge-base of ${remote} and ${head}`);
   }
-  const commits = commitsBetween(base, head).map((commit) => ({
-    ...commit,
-    linesOf: (file: string) => changedLinesOf(commit.sha, file),
-  }));
   return {
     changes: {
       files: pathsIn(diff.stdout),
-      commits,
+      commits: commitsBetween(base, head),
       ...skillsOf(mergeBase.stdout.trim(), head),
     },
   };

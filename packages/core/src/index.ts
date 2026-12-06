@@ -12,6 +12,7 @@ export { SimpleGrid, type SimpleGridProps } from "#/src/SimpleGrid.tsx";
 export { Space, type SpaceProps } from "#/src/Space.tsx";
 export { Stack, type StackProps } from "#/src/Stack.tsx";
 export { Tabs, type TabsProps } from "#/src/Tabs.tsx";
+export { TabsIndicator, type TabsIndicatorProps } from "#/src/TabsIndicator.tsx";
 export { TabsList, type TabsListProps } from "#/src/TabsList.tsx";
 export { TabsPanel, type TabsPanelProps } from "#/src/TabsPanel.tsx";
 export { TabsTab, type TabsTabProps } from "#/src/TabsTab.tsx";

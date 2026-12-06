@@ -3,11 +3,16 @@ import { isDeepStrictEqual } from "node:util";
 import { expect, test } from "vite-plus/test";
 import { staticStorybookDirectory } from "#/apps/storybook/tests/support/test-servers.ts";
 import { engineNames } from "#/scripts/browser-engines.mjs";
-import { newestReleasesCheck } from "#/tests/support/release-checks.ts";
+import {
+  newestReleasesCheck,
+  newestReleasesScript,
+  revisitsCheck,
+} from "#/tests/support/release-checks.ts";
 import {
   actionOf,
   catalogVitePlus,
   gateJobProblems,
+  jobsRunning,
   permissionsLeftOut,
   secretsNamedIn,
   type Job,
@@ -235,10 +240,9 @@ function triggerProblems(
 }
 
 function jobsRunningTheNewestCheck(workflow: Workflow): string[] {
-  if (!events(workflow.on).includes(pullRequestEvent)) return [];
-  return Object.entries(workflow.jobs ?? {}).flatMap(([name, job]) =>
-    (job.steps ?? []).some((step) => step.run?.trim() === newestReleasesCheck) ? [name] : [],
-  );
+  return events(workflow.on).includes(pullRequestEvent)
+    ? jobsRunning(workflow, newestReleasesScript)
+    : [];
 }
 
 function newestCheckProblems(workflow: Workflow): string[] {
@@ -382,6 +386,11 @@ const wrongRuns: [what: string, workflow: Workflow, problem: string][] = [
   [
     "a check step whose failure is ignored",
     aWorkflow({ step: { run: `${newestReleasesCheck} || true` } }),
+    `step 3 of the a job runs ${newestReleasesCheck} || true, not ${newestReleasesCheck}; a gate job's steps are exactly ${gateSteps}.`,
+  ],
+  [
+    "a check step that runs another check",
+    aWorkflow({ step: { run: revisitsCheck } }),
     `no job runs ${newestReleasesCheck}.`,
   ],
   [

@@ -22,7 +22,7 @@ import {
   sharedSkills,
 } from "#/scripts/agent-kit.ts";
 import { approvedSkills, folderHash, kitSkills } from "#/scripts/package-skills.ts";
-import { workspaceFile } from "#/scripts/pnpm-settings.ts";
+import { workspaceFile } from "#/scripts/workspace-file.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";

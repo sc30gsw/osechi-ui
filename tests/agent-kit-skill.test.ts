@@ -398,30 +398,52 @@ test("no command, hook or rule file written for one agent is in the repository, 
 const whereAPluginIsInstalled = "plugins[/]cache[/]|[.](claude|cursor)[/]plugins[/]";
 const whichReleaseOfAPlugin = "pstack[/@ ]v?[0-9]+[.][0-9]+[.][0-9]+";
 
-test(
-  "no file in the repository, committed or not, names where a plugin is installed or which release of it runs",
-  { tags: ["rule:file-repository-committed-names"] },
-  () => {
-    const found = gitRun([
+function pluginInstallsNamedIn(root: string, env: NodeJS.ProcessEnv = process.env): string[] {
+  const found = gitRun(
+    [
       "-C",
-      repositoryRoot,
+      root,
       "grep",
+      "--no-color",
       "--line-number",
       "-I",
       "--untracked",
       "-E",
       `${whereAPluginIsInstalled}|${whichReleaseOfAPlugin}`,
-    ]);
-    const named = found.stdout
-      .split("\n")
-      .filter((line) => line !== "")
-      .map((line) => line.split(":"))
-      .map(
-        ([path, number]) =>
-          `${path}:${number}: it names where a plugin is installed or which release of it runs, and both change with each install. Name the plugin's skill by name instead, as open-pull-request says.`,
-      );
+    ],
+    { env },
+  );
+  expect([0, 1], found.stderr).toContain(found.status);
+  return found.stdout
+    .split("\n")
+    .filter((line) => line !== "")
+    .map((line) => line.split(":").slice(0, 2).join(":"));
+}
 
-    expect([0, 1], found.stderr).toContain(found.status);
-    expect(named).toEqual([]);
+test(
+  "no file in the repository, committed or not, names where a plugin is installed or which release of it runs",
+  { tags: ["rule:file-repository-committed-names"] },
+  () => {
+    expect(
+      pluginInstallsNamedIn(repositoryRoot).map(
+        (place) =>
+          `${place}: it names where a plugin is installed or which release of it runs, and both change with each install. Name the plugin's skill by name instead, as open-pull-request says.`,
+      ),
+    ).toEqual([]);
   },
 );
+
+test("the plugin-install scan reports a plain path and line whatever colours the git config asks for", async () => {
+  await inTemporaryTree({ "notes.md": `plain\n${join(".cursor", "plugins", "x")}\n` }, (root) => {
+    gitInScratchRepository(root, ["init", "-q"]);
+
+    expect(
+      pluginInstallsNamedIn(root, {
+        ...process.env,
+        GIT_CONFIG_COUNT: "1",
+        GIT_CONFIG_KEY_0: "color.ui",
+        GIT_CONFIG_VALUE_0: "always",
+      }),
+    ).toEqual(["notes.md:2"]);
+  });
+});

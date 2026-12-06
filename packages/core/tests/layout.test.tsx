@@ -16,7 +16,7 @@ import type {
 } from "#/src/index.ts";
 import type { createParts, PartsOptions } from "#/src/parts.ts";
 import type { spaceVariables } from "#/src/Space.variables.ts";
-import type { Variables } from "#/src/variables.ts";
+import type { VariableRow, Variables } from "#/src/variables.ts";
 import { breakpointWidths } from "#/src/style-prop-table.ts";
 import type { ContainerWidth } from "#/src/query-container.ts";
 import { builtQueryContainer, library } from "#/tests/built-library.ts";
@@ -188,6 +188,11 @@ const groupCases: [
     },
   ],
   [
+    "gives a CSS-wide keyword to the property its variable feeds, through a class of its own and no custom property",
+    { wrap: "revert" },
+    { classes: ["sx-group-wrap-revert"], style: {}, grow: [], children: 3 },
+  ],
+  [
     "with grow, marks itself and keeps each child to its share of the row",
     { grow: true },
     {
@@ -300,6 +305,19 @@ const flexCases: [what: string, props: FlexProps<"div" | "section">, expected: R
         "--sx-flex-wrap": "wrap",
       },
     },
+  ],
+  [
+    "gives a CSS-wide keyword to the property its variable feeds, through a class of its own and no custom property",
+    { wrap: "inherit", direction: { base: "column", md: "-moz-initial" } },
+    {
+      classes: ["sx-flex-direction", "sx-flex-direction-md-initial", "sx-flex-wrap-inherit"],
+      style: { "--sx-flex-direction": "column" },
+    },
+  ],
+  [
+    "with unstyled, writes nothing for a variable that names the property it feeds, value or keyword, and keeps one that names none",
+    { unstyled: true, align: "center", direction: "inherit", gap: "md" },
+    { classes: ["sx-flex-gap"], style: { "--sx-flex-gap": "var(--solix-spacing-md)" } },
   ],
   [
     "keeps its variables on the element component names",
@@ -907,6 +925,23 @@ test(
   () => {
     expectTypeOf<TakenWithoutOptions<"Center">>().toEqualTypeOf<true>();
     expectTypeOf<TakenWithoutOptions<typeof spaceVariables>>().toEqualTypeOf<false>();
+  },
+);
+
+type IsARow<Row> = Row extends VariableRow ? true : false;
+type Plain = { kind: "raw"; responsive: false };
+
+test(
+  "a variable's row names one property of the root that is not a custom property, or carries child rules, and never both",
+  { tags: ["rule:variable-component-variables"] },
+  () => {
+    expectTypeOf<IsARow<Plain & { property: "flex-wrap" }>>().toEqualTypeOf<true>();
+    expectTypeOf<IsARow<Plain & { children: readonly [] }>>().toEqualTypeOf<true>();
+    expectTypeOf<IsARow<Plain & { property: "--flex-wrap" }>>().toEqualTypeOf<false>();
+    expectTypeOf<IsARow<Plain & { property: "-webkit-box-align" }>>().toEqualTypeOf<false>();
+    expectTypeOf<
+      IsARow<Plain & { property: "flex-wrap"; children: readonly [] }>
+    >().toEqualTypeOf<false>();
   },
 );
 

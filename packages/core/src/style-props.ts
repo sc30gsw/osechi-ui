@@ -6,6 +6,8 @@ import {
   breakpoints,
   canonicalOf,
   containerVariableClass,
+  cssWideKeywordOf,
+  keywordClass,
   type PropertyRow,
   pixelsPerRem,
   type ResponsiveKey,
@@ -191,24 +193,34 @@ export function withConsumerStyle(
   return { ...own, ...presentStyle(consumer) };
 }
 
+type Declared = { classes: string[]; properties: Record<`--${string}`, string> };
+
+function declare(into: Declared, className: string, value: string, takesKeywords: boolean): void {
+  const keyword = takesKeywords ? cssWideKeywordOf(value) : undefined;
+  if (keyword !== undefined) {
+    into.classes.push(keywordClass(className, keyword));
+    return;
+  }
+  into.classes.push(className);
+  into.properties[`--${className}`] = value;
+}
+
 export function resolveStyleProps(props: StyleProps): Resolved {
-  const classes = new Set<string>();
-  const properties: Record<`--${string}`, string> = {};
+  const values = new Map<string, string>();
   for (const name of stylePropNames) {
     const canonical = canonicalOf(name);
     for (const [key, written] of keyedEntries(props[name], breakpoints)) {
       const value = cssValue(stylePropTable[canonical], written);
-      if (value === undefined) continue;
-      const className = stylePropClass(canonical, key);
-      classes.add(className);
-      properties[`--${className}`] = value;
+      if (value !== undefined) values.set(stylePropClass(canonical, key), value);
     }
   }
+  const declared: Declared = { classes: [], properties: {} };
+  for (const [className, value] of values) declare(declared, className, value, true);
   for (const name of visibilityPropNames) {
     const className = visibilityClass(name, props[name]);
-    if (className !== undefined) classes.add(className);
+    if (className !== undefined) declared.classes.push(className);
   }
-  return { classes: [...classes], properties, attributes: {} };
+  return { ...declared, attributes: {} };
 }
 
 export function stylePropResolver(props: StyleProps): Resolver {
@@ -277,8 +289,7 @@ export function resolveVariables(
   queries: ContainerQueries | undefined,
   leaveOut: (row: VariableRow) => boolean,
 ): ResolvedVariables {
-  const classes: string[] = [];
-  const properties: Record<`--${string}`, string> = {};
+  const declared: Declared = { classes: [], properties: {} };
   const used: Used[] = [];
   for (const [name, row] of Object.entries(variables.rows)) {
     if (leaveOut(row)) continue;
@@ -287,12 +298,11 @@ export function resolveVariables(
     for (const [className, written, slot] of placed(name, row, keyed, queries)) {
       const value = cssValue(row, written);
       if (value === undefined) continue;
-      classes.push(className);
-      properties[`--${className}`] = value;
+      declare(declared, className, value, row.property !== undefined);
       if (slot !== undefined) used.push([name, slot]);
     }
   }
-  return { classes, properties, attributes: {}, used };
+  return { ...declared, attributes: {}, used };
 }
 
 export function variablesResolver<Props extends Readonly<Record<string, unknown>>>(
@@ -312,7 +322,8 @@ export function variablesResolver<Props extends Readonly<Record<string, unknown>
         ]),
       ),
       queries?.(),
-      (row) => props.unstyled === true && row.children !== undefined,
+      (row) =>
+        props.unstyled === true && (row.property !== undefined || row.children !== undefined),
     ),
   );
   report?.(() => resolved().used);

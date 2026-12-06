@@ -10,16 +10,13 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 const styles = stylex.create({
   root: {
-    "--group-align": "center",
     "--group-gap": tokens["--solix-spacing-md"],
-    "--group-justify": "flex-start",
-    "--group-wrap": "wrap",
-    alignItems: "var(--group-align)",
+    alignItems: "center",
     display: "flex",
     flexDirection: "row",
-    flexWrap: "var(--group-wrap)",
+    flexWrap: "wrap",
     gap: "var(--group-gap)",
-    justifyContent: "var(--group-justify)",
+    justifyContent: "flex-start",
   },
 });
 

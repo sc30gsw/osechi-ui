@@ -86,9 +86,9 @@ export default skillChecks({
       ],
     },
     {
-      name: "controlled Tabs never notify the app",
-      why: "A controlled or held Tabs root must forward every selection request to its consumer.",
-      edits: [{ file: "packages/core/src/Tabs.tsx", replace: "    onChange: (selected) => props.onChange?.(selected),", with: "    onChange: () => {}," }],
+      name: "Tabs never notify the app",
+      why: "A Tabs root must forward every selection request to its consumer, with the details of the request.",
+      edits: [{ file: "packages/core/src/Tabs.tsx", replace: "      props.onChange?.(selected, changeDetailsOf(sdk));\n", with: "" }],
       steps: [{ run: { tool: "e2e", files: replayFiles, timeoutMs: 600_000 }, expect: { fail: [{ file: "apps/playground/tests/tabs.model.e2e.ts" }] } }],
     },
   ],

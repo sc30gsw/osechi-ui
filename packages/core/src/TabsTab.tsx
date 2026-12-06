@@ -138,7 +138,7 @@ export function TabsTab(props: TabsTabProps) {
             if (tabs.behaviour.api.getValue() !== props.value) return;
             event.preventDefault();
             event.currentTarget.focus({ preventScroll: true });
-            tabs.behaviour.api.setValue(null);
+            tabs.behaviour.api.setValue(null, { reason: "item-press", event });
           },
         },
       },

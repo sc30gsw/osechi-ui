@@ -26,3 +26,4 @@ export { type SolixComputedColorScheme } from "#/src/computed-color-scheme.ts";
 export { createTheme, type SolixTheme } from "#/src/create-theme.ts";
 export { localStorageColorSchemeManager } from "#/src/local-storage-manager.ts";
 export { SolixProvider, type SolixProviderProps } from "#/src/solix-provider.tsx";
+export { type TabsChangeDetails, type TabsChangeReason } from "#/src/tabs-change.ts";

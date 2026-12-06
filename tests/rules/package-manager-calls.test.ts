@@ -244,17 +244,18 @@ function problemOf(names: Names, run: Run): string | undefined {
   return undefined;
 }
 
-function shellPieceOf(names: Names, expression: ts.Expression): string {
+function shellPieceOf(names: Names, expression: ts.Expression, depth: number): string {
   if (isInstalledVp(names, expression)) return "${installedVp}";
-  const part = resolved(names, expression);
-  return ts.isStringLiteralLikeNode(part) ? part.text : `\${${expression.getText()}}`;
+  return (
+    shellTextOf(names, resolved(names, expression), depth + 1) ?? `\${${expression.getText()}}`
+  );
 }
 
-function shellTextOf(names: Names, value: ts.Expression): string | undefined {
+function shellTextOf(names: Names, value: ts.Expression, depth = 0): string | undefined {
   if (ts.isStringLiteralLikeNode(value)) return value.text;
-  if (!ts.isTemplateExpression(value)) return undefined;
+  if (!ts.isTemplateExpression(value) || depth > 8) return undefined;
   return value.templateSpans.reduce(
-    (text, span) => `${text}${shellPieceOf(names, span.expression)}${span.literal.text}`,
+    (text, span) => `${text}${shellPieceOf(names, span.expression, depth)}${span.literal.text}`,
     value.head.text,
   );
 }
@@ -591,6 +592,11 @@ const refused: [what: string, code: string, problem: string][] = [
   [
     "a shell template interpolating installedVp imported under another name",
     'import { installedVp as vp } from "#/scripts/repository.ts";\nexecSync(`${vp} why`);',
+    "execSync runs vp why itself",
+  ],
+  [
+    "a shell template interpolating a const template",
+    "const tail = `why ${name}`;\nexecSync(`${installedVp} ${tail}`);",
     "execSync runs vp why itself",
   ],
 ];

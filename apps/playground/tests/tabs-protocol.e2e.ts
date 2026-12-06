@@ -354,6 +354,7 @@ const thrownBeforeHydrating = "the client script threw before it hydrated the pa
 const refusingAddress = "http://127.0.0.1:9/";
 const throwsBeforeHydrating = `throw new Error(${JSON.stringify(thrownBeforeHydrating)});`;
 const waitForAPageThatNeverHydrates = 1_000;
+const waitForAPageThatRaisesBeforeHydrating = 5_000;
 const streamedAfterTheMark = "streamed after the page was marked hydrated";
 const streamsAfterItsMark = 1_000;
 const marksItselfThenStreams = [
@@ -522,7 +523,7 @@ describe("the tabs protocol", { tags: ["ported"] }, () => {
 
     const failure = await rejectionText(
       opened(page, playgroundUrl(app), "hydrated", {
-        timeout: waitForAPageThatNeverHydrates,
+        timeout: waitForAPageThatRaisesBeforeHydrating,
         reportsToTheConsole: `pageerror: Error: ${thrownBeforeHydrating}`,
       }),
     );

@@ -26,7 +26,7 @@ function isDisabledAt(disabled: readonly boolean[], index: number): boolean {
 function walkPast(disabled: readonly boolean[], from: number, walk: Walk, walked: number): number {
   if (walked >= disabled.length) return from;
   const index = indexOf(walk, walked, disabled.length);
-  if (index < 0 || index >= disabled.length || index === from) return from;
+  if (index < 0 || index >= disabled.length) return from;
   if (disabled[index]) return walkPast(disabled, from, walk, walked + 1);
   return index;
 }

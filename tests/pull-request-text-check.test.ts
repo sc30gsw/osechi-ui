@@ -217,6 +217,7 @@ describe("the text check", () => {
       git("switch", "--quiet", "topic");
       const conflicted = 1;
       gitInScratchRepository(root, ["merge", "--no-ff", "--no-edit", "main"], conflicted);
+      expect(git("diff", "--name-only", "--diff-filter=U")).toBe("src/a.ts");
       git("checkout", "--ours", "src/a.ts");
       git("add", "--all");
       git("commit", "--quiet", "--no-edit");

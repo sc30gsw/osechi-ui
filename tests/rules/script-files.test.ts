@@ -1,4 +1,3 @@
-import { execFileSync } from "node:child_process";
 import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, expect, test } from "vite-plus/test";
@@ -32,6 +31,7 @@ import {
   repositoryRoot,
   scriptFiles,
   scriptFilesInDotDirectories,
+  trackedFiles,
 } from "#/tests/support/workspace.ts";
 import config from "#/vite.config.ts";
 
@@ -260,9 +260,7 @@ test(
 );
 
 test("every file git tracks whose name ends as a script's does, .mts and .jsx included, is one that rule reads, in a dot directory or not", () => {
-  const tracked = execFileSync("git", ["ls-files", "-z"], { cwd: repositoryRoot, encoding: "utf8" })
-    .split("\0")
-    .filter((file) => anyScriptFile.test(file));
+  const tracked = trackedFiles().filter((file) => anyScriptFile.test(file));
 
   expect(tracked.length).toBeGreaterThan(10);
   expect(tracked.filter((file) => !checkedFiles.includes(file))).toEqual([]);

@@ -55,6 +55,7 @@ function messageBeforeScissors(text) {
 function findingsInStagedFiles(terms) {
   const output = gitAllowingNoMatch([
     "grep",
+    "--no-color",
     "--cached",
     "-I",
     "-i",

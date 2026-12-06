@@ -28,6 +28,7 @@ import {
   VendorRefusal,
   vendorSkill,
 } from "#/scripts/package-skills.ts";
+import { git, gitRun, pathsIn } from "#/scripts/git.ts";
 import { repositoryRoot, workflowFiles, workspaceFile } from "#/tests/support/workspace.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
@@ -552,13 +553,11 @@ test("inside a git repository, the vendoring step refuses to replace a skill fol
 });
 
 function trackedFiles(directory: string): string[] {
-  return spawnSync("git", ["ls-files", "--", directory], { cwd: repositoryRoot, encoding: "utf8" })
-    .stdout.split("\n")
-    .filter((line) => line !== "");
+  return pathsIn(git(["-C", repositoryRoot, "ls-files", "-z", "--", directory]));
 }
 
 function isIgnored(path: string): boolean {
-  return spawnSync("git", ["check-ignore", "-q", path], { cwd: repositoryRoot }).status === 0;
+  return gitRun(["-C", repositoryRoot, "check-ignore", "-q", path]).status === 0;
 }
 
 test(`in ${skillFolders}, git ignores the approved package skills and tracks every other entry`, () => {

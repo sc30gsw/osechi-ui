@@ -190,6 +190,27 @@ describe("the markdown of a body", () => {
     expect(parsed.sections[0]?.prose).toEqual(["", "- a ", "- c"]);
     expect(parsed.sections[1]?.prose).toEqual(["", "- d", "### Deeper", ""]);
   });
+
+  test("ends a section at a heading indented by up to three spaces and at a paragraph underlined with =, but not at a list item or quote so underlined", () => {
+    const parsed = parseMarkdown(
+      "## Verification\n\n- a\n   # Notes\n- b\n  ## Why\n\nA title\nin two lines\n===\n\n    # code\n- c\n==\n> d\n===\n",
+    );
+
+    expect(parsed.sections.map(({ level, heading }) => [level, heading])).toEqual([
+      [2, "Verification"],
+      [1, "Notes"],
+      [2, "Why"],
+      [1, "A title in two lines"],
+    ]);
+    expect(parsed.sections[2]).toMatchObject({ prose: [""], lastProseLine: undefined });
+    expect(parsed.sections[3]?.prose).toEqual(["", "    # code", "- c", "==", "> d", "===", ""]);
+  });
+
+  test("reads no comment marker inside a code span whose backticks hold a shorter run of backticks", () => {
+    const parsed = parseMarkdown("## Verification\n\n- ``<!--`x`` c\n- d\n");
+
+    expect(parsed.sections[0]?.prose).toEqual(["", "- ``<!--`x`` c", "- d", ""]);
+  });
 });
 
 describe("the text of a pull request", () => {

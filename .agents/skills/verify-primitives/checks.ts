@@ -96,16 +96,16 @@ export default skillChecks({
       steps: [{ run: { tool: "e2e", files: ["apps/playground/tests/primitives-hydration.e2e.ts"] }, expect: { fail: [{ file: "apps/playground/tests/primitives-hydration.e2e.ts" }] } }],
     },
     {
-      name: "server state commands run without the expected diagnostic",
-      why: "The server canary must prove every state command writes reactive state and that Solid reports it.",
-      edits: [
-        {
-          file: "packages/primitives/tests/server-state-commands.test.ts",
-          replace: "    const read = expectingSolidDiagnostic(\"SERVER_WRITE\", () =>\n      withStateCommands.map((name) => [name, browserResourcesReadByItsStateCommand(name)]),\n    );",
-          with: "    const read = withStateCommands.map((name) => [\n      name,\n      browserResourcesReadByItsStateCommand(name),\n    ]);",
-        },
-      ],
-      steps: [{ run: { tool: "vitest", files: ["packages/primitives/tests/server-state-commands.test.ts"] }, expect: { fail: [{ file: "packages/primitives/tests/server-state-commands.test.ts", saying: "SERVER_WRITE" }] } }],
+      name: "a server state command writes a signal",
+      why: "A state command called in a server render must hold its value in a plain cell, because Solid reports a signal write there as SERVER_WRITE and will make it an error.",
+      edits: [{ file: "packages/primitives/src/internal-value.ts", replace: "  const { stage, staged } = isServer\n    ? stagingInACell(initial, equals)\n    : stagingInASignal(box, setBox, equals);", with: "  const { stage, staged } = stagingInASignal(box, setBox, equals);" }],
+      steps: [{ run: { tool: "vitest", files: ["packages/primitives/tests/server-state-commands.test.ts", "packages/primitives/tests/internal-value.test.ts"] }, expect: { fail: [{ file: "packages/primitives/tests/server-state-commands.test.ts", saying: "SERVER_WRITE" }, { file: "packages/primitives/tests/internal-value.test.ts" }] } }],
+    },
+    {
+      name: "a server value reads without its memo",
+      why: "A value must create the memo the browser creates and read through it, or every id drawn after it on the server differs from the browser's, and a request cannot tell the committed value from the staged one.",
+      edits: [{ file: "packages/primitives/src/internal-value.ts", replace: "    get: createMemo(() => box().value, { equals }),", with: "    get: isServer ? staged : createMemo(() => box().value, { equals })," }],
+      steps: [{ run: { tool: "vitest", files: ["packages/primitives/tests/internal-value.test.ts"] }, expect: { fail: [{ file: "packages/primitives/tests/internal-value.test.ts" }] } }],
     },
     {
       name: "a browser value reads the client while hydrating",

@@ -130,7 +130,7 @@ export const libraryKinds: Readonly<Record<LibraryKind, LibraryKindTraits>> = {
   primitives: {
     what: "the primitives package",
     project: "scripts",
-    allowedNames: ["solid-js"],
+    allowedNames: ["solid-js", "@solidjs/web"],
     rules: "every",
   },
   components: {

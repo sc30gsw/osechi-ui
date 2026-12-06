@@ -177,8 +177,7 @@ test(
 );
 
 const inBackticks = /`([^`\s]+)`/g;
-const trailingMarks = /[:.,;…]+$/;
-const pathSuffix = /(?::\d+(?:[-:]\d+)?|:[A-Za-z_$][\w$.]*|#[\w-]+)$/;
+const afterThePath = /(?:[:#].*|[.,;…]+)$/;
 const notOnePath = /[*?{}<>[\]$]/;
 
 function trackedTopLevelFolders(): string[] {
@@ -196,9 +195,7 @@ function missingPathsOf(
   topLevelFolders: readonly string[],
   exists: (path: string) => boolean,
 ): string[] {
-  const named = [...text.matchAll(inBackticks)].map(([, token]) =>
-    token.replace(trailingMarks, "").replace(pathSuffix, ""),
-  );
+  const named = [...text.matchAll(inBackticks)].map(([, token]) => token.replace(afterThePath, ""));
   return [...new Set(named)].filter(
     (path) =>
       topLevelFolders.some((folder) => path.startsWith(folder)) &&
@@ -211,13 +208,13 @@ function existsInTheRepository(path: string): boolean {
   return existsSync(join(repositoryRoot, path));
 }
 
-test("a path a skill or a rule names is checked when it starts with a folder git tracks at the top of the repository, after its line number, symbol or anchor, and a glob or a placeholder is no path", () => {
+test("a path a skill or a rule names is checked when it starts with a folder git tracks at the top of the repository, up to its first : or # and without the marks that end a sentence, and a glob or a placeholder is no path", () => {
   const topLevelFolders = ["apps/", "packages/", "tests/"];
   const text = [
     "`tests/support/model.ts`, `apps/x/README.md`.",
     "`packages/a/src/b.ts:12`, `packages/a/src/b.ts:12-20`, `packages/a/src/b.ts:3:4`,",
     "`packages/a/src/b.ts#L10`, `packages/a/src/b.ts#L10-L20`, `packages/a/src/b.ts:` and `packages/a/src/b.ts...`;",
-    "`packages/a/src/b.ts:declarable`, `packages/a/src/b.ts#usage`;",
+    "`packages/a/src/b.ts:declarable`, `packages/a/src/b.ts#usage`, `packages/a/src/b.ts:on-click#L2`;",
     "`packages/*/src`, `tests/<file>.test.ts`, `packages/a/src/{a,b}.ts`, `tests/[name].ts`, `tests/$file.ts`;",
     "`docs/x.md` is under no tracked folder, and `vite.config.ts` and `preview.ts` are under no folder.",
   ].join("\n");

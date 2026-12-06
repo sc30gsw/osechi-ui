@@ -60,7 +60,6 @@ export function isMerge({ parents }: Pick<Commit, "parents">): boolean {
 }
 
 type Logged = Omit<Commit, "files"> & { files: string[] };
-type FileView = "--cc" | "--remerge-diff";
 
 function loggedOf([
   sha = "",
@@ -79,47 +78,48 @@ function loggedOf([
   };
 }
 
-function loggedIn(output: string, view: FileView): Logged[] {
+function loggedIn(output: string): Logged[] {
   const logged: Logged[] = [];
   const tokens = output.split(nulByte);
+  let opens = false;
   for (let index = 0; index < tokens.length; index += 1) {
-    const token = tokens[index];
-    const last = logged.at(-1);
-    if (token === recordStart) {
+    const raw = tokens[index] ?? "";
+    const token: string = opens && raw.startsWith("\n") ? raw.slice(1) : raw;
+    opens = token === recordStart;
+    if (opens) {
       logged.push(loggedOf(tokens.slice(index + 1, index + 1 + headerFields)));
       index += headerFields;
-    } else if (last !== undefined && token !== "") {
-      const opensWithNewline = last.files.length === 0 && !(view === "--cc" && isMerge(last));
-      last.files.push(opensWithNewline ? token.slice(1) : token);
+    } else if (token !== "") {
+      logged.at(-1)?.files.push(token);
     }
   }
   return logged;
 }
 
-function logOf(range: string, view: FileView, ...only: readonly string[]): Logged[] {
-  const output = git([
-    "log",
-    "-z",
-    "--root",
-    view,
-    ...only,
-    "--name-only",
-    "--no-renames",
-    `--format=${recordStart}%x00%H%x00%P%x00%ce%x00%s%x00%(trailers:key=${sessionTrailerKey},valueonly,unfold)`,
-    range,
-  ]);
-  return loggedIn(output, view);
+function logOf(range: string, ...view: readonly string[]): Logged[] {
+  return loggedIn(
+    git([
+      "log",
+      "-z",
+      "--root",
+      "--no-relative",
+      ...view,
+      "--name-only",
+      "--no-renames",
+      `--format=${recordStart}%x00%H%x00%P%x00%ce%x00%s%x00%(trailers:key=${sessionTrailerKey},valueonly,unfold)`,
+      range,
+    ]),
+  );
 }
 
 export function commitsBetween(base: string, head: string): Commit[] {
   const range = `${base}..${head}`;
-  const remergedFiles = new Map(
-    logOf(range, "--remerge-diff", "--merges", "--max-parents=2").map(({ sha, files }) => [
-      sha,
-      files,
-    ]),
-  );
-  return logOf(range, "--cc").map((commit) => ({
+  const logged = logOf(range, "--cc");
+  const remerged = logged.some(({ parents }) => parents.length === 2)
+    ? logOf(range, "--remerge-diff", "--merges", "--max-parents=2")
+    : [];
+  const remergedFiles = new Map(remerged.map(({ sha, files }) => [sha, files]));
+  return logged.map((commit) => ({
     ...commit,
     files: remergedFiles.get(commit.sha) ?? commit.files,
   }));

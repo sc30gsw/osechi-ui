@@ -615,6 +615,18 @@ const allowed: [what: string, code: string][] = [
   ["a pattern's exec", 'const pattern = /vp/;\npattern.exec("vp why");'],
   ["a run of a function that is not a child process runner", 'run("vp", ["why"]);'],
   [
+    "installedVp imported under another name from another module",
+    'import { installedVp as vp } from "#/scripts/other.ts";\nexecFileSync(vp, ["why"]);',
+  ],
+  [
+    "installedVp read from a namespace import of another module",
+    'import * as other from "#/scripts/other.ts";\nexecFileSync(other.installedVp, ["why"]);',
+  ],
+  [
+    "a parameter that holds another program",
+    'function f(tool: string) { execFileSync(tool, ["why"]); }',
+  ],
+  [
     "an inner const shadowing an outer vp constant",
     'const cmd = "vp";\nfunction f() { const cmd = "echo"; spawn(cmd, ["why"]); }',
   ],

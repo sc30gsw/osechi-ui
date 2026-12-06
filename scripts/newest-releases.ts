@@ -551,6 +551,22 @@ export function failureLines(problems: readonly Problem[], base: string | undefi
   ];
 }
 
+type PullRequest = { base: string; files: readonly string[] | undefined };
+
+type CheckOutcome = { stdout: string[]; stderr: string[]; exitCode: 0 | 1 };
+
+export function outcomeOf(report: Report, pullRequest: PullRequest | undefined): CheckOutcome {
+  const { failures, warnings } = verdictOf(report.problems, pullRequest?.files);
+  return {
+    stdout: [
+      reportTable(report.comparisons),
+      ...(pullRequest ? warningLines(warnings, pullRequest.base) : []),
+    ],
+    stderr: failures.length > 0 ? failureLines(failures, pullRequest?.base) : [],
+    exitCode: failures.length > 0 ? 1 : 0,
+  };
+}
+
 const keysOfAHold = ["name", "reason", "liftWhen", "holds", "while"];
 const keysOfACondition = ["pin", "requiresExactly"];
 const keysOfARequiredRelease = ["name", "version"];

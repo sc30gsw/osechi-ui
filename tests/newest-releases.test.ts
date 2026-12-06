@@ -12,6 +12,7 @@ import {
   holdsWithoutReason,
   type NodeRelease,
   nodePinName,
+  outcomeOf,
   packageManagerPinName,
   type Pin,
   pinsOf,
@@ -543,6 +544,55 @@ test("a pin behind that only warns is a workflow warning that says its fix is a 
     `::warning::${behind.message}`,
     "::warning::This pull request changes no pin, so a pin behind does not fail it. The fix is a build(deps) pull request of its own to release-2.",
   ]);
+});
+
+test("the check prints its table and, on a pull request that changes no pin, a pin behind as a warning; it fails with the advice for the base branch when the pull request changes a pin or its files cannot be listed, and with the problem alone off a pull request", () => {
+  const playwrightAt = (pinned: string) =>
+    report({
+      pins: pinsOf(manifest, { playwright: pinned }).filter(({ name }) => name === "playwright"),
+    });
+  const playwrightBehind = playwrightAt("1.63.0");
+  const table = [
+    "| Pin | Pinned | Newest | Channel | Status |",
+    "| --- | --- | --- | --- | --- |",
+    "| playwright | 1.63.0 | 1.65.1 | its newest stable release | behind |",
+  ].join("\n");
+  const problem =
+    "playwright: 1.63.0 is behind 1.65.1, the newest release it may move to (its newest stable release). Move to it, or hold it back in scripts/held-back-releases.json with a reason and a liftWhen.";
+  const failsOnRelease2 = {
+    stdout: [table],
+    stderr: [
+      problem,
+      "On a pull request the check reads the registry as it is now, so a pin it names as behind is behind on release-2 too, unless this pull request moved it.",
+      "Move it in a build(deps) pull request of its own to release-2, or hold it back there with a reason, then merge release-2 into this branch.",
+    ],
+    exitCode: 1,
+  };
+
+  expect(outcomeOf(playwrightBehind, undefined)).toEqual({
+    stdout: [table],
+    stderr: [problem],
+    exitCode: 1,
+  });
+  expect(outcomeOf(playwrightBehind, { base: "release-2", files: ["README.md"] })).toEqual({
+    stdout: [
+      table,
+      `::warning::${problem}`,
+      "::warning::This pull request changes no pin, so a pin behind does not fail it. The fix is a build(deps) pull request of its own to release-2.",
+    ],
+    stderr: [],
+    exitCode: 0,
+  });
+  expect(outcomeOf(playwrightBehind, { base: "release-2", files: ["pnpm-lock.yaml"] })).toEqual(
+    failsOnRelease2,
+  );
+  expect(outcomeOf(playwrightBehind, { base: "release-2", files: undefined })).toEqual(
+    failsOnRelease2,
+  );
+  const upToDate = playwrightAt("1.65.1");
+  for (const pullRequest of [undefined, { base: "release-2", files: ["pnpm-lock.yaml"] }]) {
+    expect(outcomeOf(upToDate, pullRequest)).toMatchObject({ stderr: [], exitCode: 0 });
+  }
 });
 
 test(`${heldBackFile} is read against its type, so an entry of the wrong shape fails by its place and its name`, () => {

@@ -1,5 +1,5 @@
 import { gitRun, pathsIn } from "#/scripts/git.ts";
-import { compareWithNewest, outcomeOf, pinsOf } from "#/scripts/newest-releases.ts";
+import { compareWithNewest, outcomeOf, pinsOf, pullRequestOf } from "#/scripts/newest-releases.ts";
 import { pnpmSettings } from "#/scripts/pnpm-settings.ts";
 import {
   heldBackEntries,
@@ -37,13 +37,9 @@ function filesOfThePullRequest(base: string): string[] | undefined {
   return undefined;
 }
 
-const pullRequestBase =
-  process.env.GITHUB_EVENT_NAME === "pull_request" ? process.env.GITHUB_BASE_REF : undefined;
 const { stdout, stderr, exitCode } = outcomeOf(
   report,
-  pullRequestBase
-    ? { base: pullRequestBase, files: filesOfThePullRequest(pullRequestBase) }
-    : undefined,
+  pullRequestOf(process.env, filesOfThePullRequest),
 );
 for (const line of stdout) console.log(line);
 if (stderr.length > 0) console.error(stderr.join("\n"));

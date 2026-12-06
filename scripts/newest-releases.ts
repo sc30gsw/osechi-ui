@@ -554,6 +554,14 @@ export function failureLines(problems: readonly Problem[], base: string | undefi
 
 type PullRequest = { base: string; files: readonly string[] | undefined };
 
+export function pullRequestOf(
+  env: Readonly<Record<string, string | undefined>>,
+  filesOf: (base: string) => readonly string[] | undefined,
+): PullRequest | undefined {
+  const base = env.GITHUB_EVENT_NAME === "pull_request" ? env.GITHUB_BASE_REF : undefined;
+  return base ? { base, files: filesOf(base) } : undefined;
+}
+
 type CheckOutcome = { stdout: string[]; stderr: string[]; exitCode: 0 | 1 };
 
 export function outcomeOf(report: Report, pullRequest: PullRequest | undefined): CheckOutcome {

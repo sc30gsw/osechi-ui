@@ -29,7 +29,7 @@ const steps = graph.edges
   });
 
 test(
-  "tla-ts passes the step-over model, which imports the kernel, and its graph has one step for every list of up to four tabs that has an enabled tab, every starting tab, disabled or not, and every move",
+  "tla-ts passes the step-over model, which imports the kernel, and its graph has one step for every list of two to four tabs that has an enabled tab, every starting tab, disabled or not, and every move",
   { tags: ["rule:restated-model-tabs-tied"] },
   () => {
     expect(steps).toHaveLength(everyListTabAndMove);

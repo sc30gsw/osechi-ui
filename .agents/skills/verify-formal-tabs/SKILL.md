@@ -90,6 +90,7 @@ The drive holds back the browser's own scroll of a key. A key the list leaves to
 ## What a pass does not cover
 
 - Where focus goes on a click on a disabled tab and on a click that the `Controlled` list's third tab refuses, which each engine decides. The replay compares the selection or the value there, and on the refused click the tab stop too, and reads focus from the page; after a disabled click that leaves focus off the list it starts the list again.
+- A list in which every tab is disabled.
 - A key on the page from a focused tab that is disabled only by `aria-disabled`. The step-over model checks the kernel from every starting tab, disabled or not, but the roving list and the replay take focus to rest on enabled tabs, which `Tabs` keeps, since a disabled tab is a disabled button.
 - The SDK past the restatement in `formal/tabs/step-over.model.ts`.
 - Lists of more than four tabs.

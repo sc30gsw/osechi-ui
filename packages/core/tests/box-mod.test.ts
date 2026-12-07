@@ -103,6 +103,18 @@ test("variant writes data-variant, and size writes data-size unless it reads as 
   }
 });
 
+test("a size that holds a space and is not blank reads as a number, and one split by other whitespace reads as one only when each value does", () => {
+  for (const size of [" md", "md ", "a b"]) {
+    expect(boxAttributes({ size }, []), `size ${JSON.stringify(size)}`).toStrictEqual({});
+  }
+  for (const size of ["a\tb", "a\nb", "   "]) {
+    expect(boxAttributes({ size }, []), `size ${JSON.stringify(size)}`).toStrictEqual({
+      "data-size": size,
+    });
+  }
+  expect(boxAttributes({ size: "\t5\t" }, []), "size \\t5\\t").toStrictEqual({});
+});
+
 test("mod writes over variant and size", () => {
   expect(
     boxAttributes({ variant: "given", size: "xs", mod: [{ variant: "from-mod" }, "size"] }, []),

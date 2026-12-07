@@ -60,7 +60,7 @@ export function Modal(props: ModalProps) {
   const headingId = createUniqueId();
   const { root, part } = createParts("Modal", styles, props, {
     keep: ["label", "children", "opened", "open", "ref", ...displayPropNames],
-    own: { "aria-labelledby": headingId, closedby: "any" },
+    own: { "aria-labelledby": headingId, closedby: "any", open: undefined },
   });
   let dialog: HTMLDialogElement;
 

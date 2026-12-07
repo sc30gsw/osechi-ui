@@ -88,6 +88,26 @@ export const tabsSpec: FunctionSpec<typeof reference> = {
       decision: "Q171",
     },
     {
+      says: "attributes cannot move a tab's id, which its panel's aria-labelledby names",
+      about: "export TabsTab",
+      fixture: tabs({ firstTab: { attributes: { root: { id: "from-attributes" } } } }),
+      assert: ({ at }) => {
+        expect(at(tab).id, "the tab's id").toMatch(/-tab-a$/);
+        expect(at(panels).getAttribute("aria-labelledby"), "aria-labelledby").toBe(at(tab).id);
+      },
+      status: "holds",
+    },
+    {
+      says: "attributes cannot move a panel's id, which its tab's aria-controls names",
+      about: "export TabsPanel",
+      fixture: tabs({ panels: { attributes: { root: { id: "from-attributes" } } } }),
+      assert: ({ at }) => {
+        expect(at(panels).id, "the panel's id").toMatch(/-panel-a$/);
+        expect(at(tab).getAttribute("aria-controls"), "aria-controls").toBe(at(panels).id);
+      },
+      status: "holds",
+    },
+    {
       says: 'a tab\'s leftSection is the tabSection part with data-position="left"',
       about: "part tabSection",
       fixture: tabs({ firstTab: { leftSection: "L" } }),

@@ -309,6 +309,17 @@ test(
   },
 );
 
+test("bind takes, in its type, only a ref and event handlers as the root's own props, whose attributes createParts gives, and attributes as another part's", () => {
+  expectTypeOf<
+    Binds<{ root: { slot: "root"; own: { ref: (node: Element) => void; onClick: () => void } } }>
+  >().toEqualTypeOf<true>();
+  expectTypeOf<Binds<{ root: { slot: "root"; own: { id: string } } }>>().toEqualTypeOf<false>();
+  expectTypeOf<
+    Binds<{ root: { slot: "root"; own: { "aria-label": string } } }>
+  >().toEqualTypeOf<false>();
+  expectTypeOf<Binds<{ list: { slot: "list"; own: { id: string } } }>>().toEqualTypeOf<true>();
+});
+
 test("bind refuses, in its type, a component's own props that carry a class or a style, which the bound part would drop", () => {
   expectTypeOf<Binds<{ list: { slot: "list"; own: { title: string } } }>>().toEqualTypeOf<true>();
   expectTypeOf<Binds<{ list: { slot: "list"; own: { class: string } } }>>().toEqualTypeOf<false>();

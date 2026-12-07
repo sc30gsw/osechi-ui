@@ -43,6 +43,7 @@ import { tableLinesOf, uncompactRowsOf } from "#/scripts/rules-table.ts";
 import { parseMarkdown } from "#/scripts/markdown.ts";
 import { validateChecks, type Run, type SkillChecks } from "#/scripts/skill-checks.ts";
 import { repositoryTree } from "#/scripts/run-skill-checks.ts";
+import { writtenForOneAgent } from "#/scripts/agent-kit.ts";
 
 const skillsDirectory = join(repositoryRoot, ".agents/skills");
 const linkedSkillsDirectory = join(repositoryRoot, ".claude/skills");
@@ -279,8 +280,6 @@ test("every path a project-owned skill names in any of its documents in backtick
   expect(violations).toEqual([]);
 });
 
-const pathsTheTableForbids = [".claude/commands", ".claude/hooks"];
-
 test(
   "every path under a folder git tracks at the top of the repository that the rules table in AGENTS.md names exists, but for the paths it forbids, which it names",
   { tags: ["rule:path-document-project-owned"] },
@@ -294,11 +293,11 @@ test(
     );
     const violations = [
       ...missing
-        .filter((path) => !pathsTheTableForbids.includes(path))
+        .filter((path) => !writtenForOneAgent.includes(path))
         .map((path) => `AGENTS.md: the table names ${path}, which does not exist.`),
-      ...pathsTheTableForbids
+      ...writtenForOneAgent
         .filter((path) => !table.includes(`\`${path}\``))
-        .map((path) => `${path}: pathsTheTableForbids holds it, so the table must name it.`),
+        .map((path) => `${path}: writtenForOneAgent holds it, so the table must name it.`),
     ];
 
     expect(rows.length).toBeGreaterThan(3);

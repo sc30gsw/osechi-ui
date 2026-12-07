@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { modAttributes } from "#/src/box-mod.ts";
+import { boxAttributes, modAttributes } from "#/src/box-mod.ts";
 
 test("no mod writes no attribute", () => {
   expect(modAttributes(undefined)).toStrictEqual({});
@@ -77,4 +77,34 @@ test("a camelCase key becomes kebab-case, with or without the data- prefix", () 
     "data-some-value": "value",
     "data-another-value": true,
   });
+});
+
+test("variant writes data-variant, and size writes data-size unless it reads as a number or a length", () => {
+  expect(boxAttributes({ variant: "test", size: "xs" })).toStrictEqual({
+    "data-variant": "test",
+    "data-size": "xs",
+  });
+  for (const size of [
+    5,
+    0,
+    "5",
+    "-1.5",
+    ".5em",
+    "5rem",
+    "50%",
+    "1px 2px",
+    "calc(1px + 2px)",
+    "var(--size)",
+  ]) {
+    expect(boxAttributes({ size }), `size ${JSON.stringify(size)}`).toStrictEqual({});
+  }
+  for (const size of ["__test-size", "compact-sm", "5xl", "."]) {
+    expect(boxAttributes({ size }), `size ${size}`).toStrictEqual({ "data-size": size });
+  }
+});
+
+test("mod writes over variant and size", () => {
+  expect(
+    boxAttributes({ variant: "given", size: "xs", mod: [{ variant: "from-mod" }, "size"] }),
+  ).toStrictEqual({ "data-variant": "from-mod", "data-size": true });
 });

@@ -1,0 +1,11 @@
+let nextId = 0;
+export let lastNonce: string | undefined;
+
+export function takeId() {
+  nextId += 1;
+  return nextId;
+}
+
+export function remember(value: string) {
+  lastNonce = value;
+}

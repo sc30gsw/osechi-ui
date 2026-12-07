@@ -280,10 +280,19 @@ function reportOn(cwd: string, files: readonly string[]): Diagnostic[] {
   return read.diagnostics ?? [];
 }
 
+const lintFromTheTree = {
+  ...config.lint,
+  jsPlugins: config.lint?.jsPlugins?.map((plugin) =>
+    typeof plugin === "object" && plugin.specifier.startsWith("./")
+      ? { ...plugin, specifier: join(repositoryRoot, plugin.specifier) }
+      : plugin,
+  ),
+};
+
 async function reportOnProbes(): Promise<Diagnostic[]> {
   const tree: Record<string, string> = {
     "package.json": JSON.stringify({ name: "lint-boundary-probes", type: "module" }),
-    "vite.config.ts": `export default { lint: ${JSON.stringify(config.lint)} };\n`,
+    "vite.config.ts": `export default { lint: ${JSON.stringify(lintFromTheTree)} };\n`,
     ...Object.fromEntries(planted.map(({ file, cases }) => [file, sourceOf(cases)])),
   };
   return inTemporaryTree(tree, (root) => {

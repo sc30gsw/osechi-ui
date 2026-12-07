@@ -1,0 +1,12 @@
+import { createMemo, createRoot, createSignal, createStore } from "solid-js";
+
+export const [count, setCount] = createSignal(0);
+export const [cart] = createStore({ items: [] as string[] });
+const doubled = createMemo(() => count() * 2);
+createRoot(() => {
+  createSignal("inside a root created at module scope");
+});
+
+export function readDoubled() {
+  return doubled();
+}

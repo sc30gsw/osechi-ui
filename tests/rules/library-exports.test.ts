@@ -2,8 +2,7 @@ import { posix } from "node:path";
 import { expect, test } from "vite-plus/test";
 import {
   type ExportTarget,
-  type Manifest,
-  exportedFiles,
+  type Manifest as PackageManifest,
   libraryPackages,
 } from "#/tests/support/workspace.ts";
 
@@ -15,7 +14,14 @@ const javaScript = /\.[cm]?jsx?$/;
 const stylesheet = /\.css$/;
 const extensionless = /(^|\/)[^./]+$/;
 
+type Manifest = PackageManifest & { sideEffects?: boolean | string[] };
 type Library = { path: string; manifest: Manifest };
+
+function exportedFiles(target: ExportTarget | undefined): string[] {
+  if (target === undefined || target === null) return [];
+  if (typeof target === "string") return [target.replace(/^\.\//, "")];
+  return Object.values(target).flatMap(exportedFiles);
+}
 
 function isJavaScript(file: string): boolean {
   return javaScript.test(file) || extensionless.test(file);

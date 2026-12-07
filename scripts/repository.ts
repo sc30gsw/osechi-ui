@@ -33,18 +33,11 @@ export type Installed = { name: string; version: string; path?: string };
 
 export type ExportTarget = string | null | ExportTarget[] | { [condition: string]: ExportTarget };
 
-export function exportedFiles(target: ExportTarget | undefined): string[] {
-  if (target === undefined || target === null) return [];
-  if (typeof target === "string") return [target.replace(/^\.\//, "")];
-  return Object.values(target).flatMap(exportedFiles);
-}
-
 export type Manifest = {
   name?: string;
   version?: string;
   license?: string;
   exports?: ExportTarget;
-  sideEffects?: boolean | string[];
   imports?: Record<string, string>;
   engines?: Record<string, string>;
   packageManager?: string;

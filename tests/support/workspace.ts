@@ -17,7 +17,6 @@ export {
   type ExportTarget,
   type Installed,
   type Manifest,
-  exportedFiles,
   installedVersions,
   listed,
   outsideGeneratedOrInstalled,

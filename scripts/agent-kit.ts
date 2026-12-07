@@ -17,7 +17,7 @@ export const kitSkillSource = `${kitPackage}/files/skills`;
 export const sharedSkills = ".agents/skills";
 export const claudeSkills = ".claude/skills";
 export const copyScript = "scripts/copy-kit-skills.ts";
-export const writtenForOneAgent = [
+export const writtenForOneAgent: readonly string[] = [
   ".claude/commands",
   ".claude/hooks",
   ".cursor/commands",

@@ -6,7 +6,15 @@ import type * as Library from "#/src/index.ts";
 
 const library = (await import("#/dist/index.js")) as typeof Library;
 
-test("a Modal opened with an open attribute among its root's attributes is modal, and Escape closes it", async () => {
+const openings: [string, Record<string, unknown>][] = [
+  ["an open attribute among its root's attributes", { attributes: { root: { open: true } } }],
+  ["an OPEN attribute among its root's attributes", { attributes: { root: { OPEN: true } } }],
+  ["an Open attribute among its root's attributes", { attributes: { root: { Open: true } } }],
+  ["a prop:open among its root's attributes", { attributes: { root: { "prop:open": true } } }],
+  ["a prop:open prop", { "prop:open": true }],
+];
+
+test.each(openings)("a Modal opened with %s is modal, and Escape closes it", async (_, given) => {
   const [opened, setOpened] = createSignal(true);
   const host = document.createElement("div");
   document.body.append(host);
@@ -18,8 +26,8 @@ test("a Modal opened with an open attribute among its root's attributes is modal
           return opened();
         },
         onClose: () => setOpened(false),
-        attributes: { root: { open: true } },
         children: "Body",
+        ...given,
       }),
     host,
   );

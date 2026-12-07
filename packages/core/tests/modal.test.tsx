@@ -1,13 +1,17 @@
 import { expect, test } from "vite-plus/test";
 import { render } from "#/tests/fixtures.ts";
-import { elementsOf, rootElementOf, valuesOf } from "#/tests/markup.ts";
+import { elementsOf, rootElementOf } from "#/tests/markup.ts";
 
-test.each([false, true])(
-  "the server renders a Modal with opened %s and an open attribute among its root's attributes without open",
-  (opened) => {
-    const root = rootElementOf(render("Modal", { opened, attributes: { root: { open: true } } }));
+test.each(
+  [false, true].flatMap((opened) =>
+    ["open", "OPEN", "Open"].map((key): [boolean, string] => [opened, key]),
+  ),
+)(
+  "the server renders a Modal with opened %s and an %s attribute among its root's attributes without open",
+  (opened, key) => {
+    const root = rootElementOf(render("Modal", { opened, attributes: { root: { [key]: true } } }));
 
-    expect(valuesOf(root, "open")).toEqual([]);
+    expect(root.attributes.filter(([name]) => name.toLowerCase() === "open")).toEqual([]);
   },
 );
 

@@ -223,6 +223,7 @@ export type OwnOnly<Options, Props> = {
 export type PartsOptions<Of, Props> = VariablesOption<Of, Props> & {
   readonly keep?: readonly (keyof Props & string)[];
   readonly own?: { readonly [Key in OwnKey<Props>]?: Props[Key] };
+  readonly owns?: (key: PropertyKey) => boolean;
   readonly mod?: () => BoxMod;
   readonly color?: ColorOption;
   readonly queries?: () => ContainerQueries | undefined;
@@ -295,10 +296,13 @@ export function createParts(
     props.classes?.[name],
   ];
   const ownStyle = (name: string): JSX.CSSProperties => presentStyle(props.styles?.[name]);
-  const forwarded: object = omit(rest, (key) => handled.has(key) || unwritable(key));
+  const owned = (key: PropertyKey) => options?.owns?.(key) === true;
+  const forwarded: object = omit(rest, (key) => handled.has(key) || unwritable(key) || owned(key));
   const given = (name: string) => {
     const attributes = props.attributes?.[name];
-    return isRecord(attributes) ? omit(attributes, unwritable) : {};
+    return isRecord(attributes)
+      ? omit(attributes, (key) => unwritable(key) || (name === rootPart && owned(key)))
+      : {};
   };
   const mods = () =>
     boxAttributes(rest, [

@@ -56,11 +56,15 @@ export type ModalProps = ElementProps<
   } & Partial<Record<DisplayPropName, never>>
 >;
 
+const namesOpen = (key: PropertyKey) =>
+  typeof key === "string" && /^(?:prop:|attr:)?open$/i.test(key);
+
 export function Modal(props: ModalProps) {
   const headingId = createUniqueId();
   const { root, part } = createParts("Modal", styles, props, {
     keep: ["label", "children", "opened", "open", "ref", ...displayPropNames],
-    own: { "aria-labelledby": headingId, closedby: "any", open: undefined },
+    own: { "aria-labelledby": headingId, closedby: "any" },
+    owns: namesOpen,
   });
   let dialog: HTMLDialogElement;
 

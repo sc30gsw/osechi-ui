@@ -299,7 +299,7 @@ export function createParts(
   const root = merge(
     () =>
       boxAttributes(rest, [
-        ...resolvers.map(({ resolved }) => resolved().attributes),
+        ...resolvers.map(({ resolved }) => resolved().mod),
         options?.mod?.() ?? [],
       ]),
     () => (wrapsAComponent() ? {} : given(rootPart)),

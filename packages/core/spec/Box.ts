@@ -22,7 +22,7 @@ const shared = sharedSuite({
     mod: "holds",
     variant: "holds",
     size: "holds",
-    attributes: "foundations 4",
+    attributes: "holds",
     "classes as a function": "foundations 5",
     "styles as a function": "foundations 5",
     "style as a list": "foundations 6",

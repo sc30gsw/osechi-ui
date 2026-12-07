@@ -122,14 +122,12 @@ function sharedChecks<R extends Reference, Factory extends boolean>({
       says: `attributes puts data-test-id on each of ${reference.parts.join(", ")}`,
       fixture: fixture({ attributes: onEveryPart((part) => ({ "data-test-id": part })) }),
       assert: ({ container }) => {
-        for (const part of reference.parts) {
-          expect(
-            container.querySelector(`[data-test-id="${part}"]`),
-            `attributes.${part}`,
-          ).not.toBeNull();
-        }
+        expect(
+          reference.parts.filter((part) => !container.querySelector(`[data-test-id="${part}"]`)),
+          "parts without their attributes",
+        ).toEqual([]);
       },
-      pin: "attributes.root: expected null not to be null",
+      pin: "parts without their attributes: expected [",
     },
     "classes as a function": {
       says: "classes given a function of the theme and the props puts its classes on each part",

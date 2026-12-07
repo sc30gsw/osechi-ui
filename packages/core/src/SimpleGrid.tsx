@@ -79,8 +79,13 @@ export function SimpleGrid(rawProps: SimpleGridProps) {
     queries: container.queries,
     report: container.report,
     keep: ["autoFlow", "cols", "type"],
+    own: {
+      get "data-auto-cols"() {
+        return fitsColumns() ? props.autoFlow : undefined;
+      },
+    },
   });
-  const grid = <div data-auto-cols={fitsColumns() ? props.autoFlow : undefined} {...root} />;
+  const grid = <div {...root} />;
   return (
     <Show when={container.queries()} fallback={grid}>
       <Show when={container.rules()}>

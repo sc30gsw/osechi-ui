@@ -56,10 +56,11 @@ export function Group(rawProps: GroupProps) {
       "group-wrap": "wrap",
     },
     keep: ["children", "grow", "preventGrowOverflow"],
+    own: {
+      get "data-grow"() {
+        return props.grow ? "true" : undefined;
+      },
+    },
   });
-  return (
-    <div data-grow={props.grow ? "true" : undefined} {...root}>
-      {present()}
-    </div>
-  );
+  return <div {...root}>{present()}</div>;
 }

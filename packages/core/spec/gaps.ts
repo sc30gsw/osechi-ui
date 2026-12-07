@@ -16,7 +16,6 @@ type GapKey = `${Section} ${number}` | `step ${number}`;
 
 export const parityGapItems = {
   "foundations 3": "vars puts the custom properties it returns on the parts it names",
-  "foundations 4": "attributes puts its attributes on the parts it names",
   "foundations 5": "classes and styles take a function of the theme and the props",
   "foundations 6": "style takes a list and a function of the theme",
   "foundations 7": "renderRoot renders the root",

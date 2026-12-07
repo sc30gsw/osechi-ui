@@ -16,6 +16,7 @@ import type {
 } from "#/src/index.ts";
 import type { createParts, PartsOptions } from "#/src/parts.ts";
 import type { spaceVariables } from "#/src/Space.variables.ts";
+import type { VariableSource } from "#/src/style-props.ts";
 import type { VariableRow, Variables } from "#/src/variables.ts";
 import { breakpointWidths } from "#/src/style-prop-table.ts";
 import type { ContainerWidth } from "#/src/query-container.ts";
@@ -926,6 +927,19 @@ test(
   () => {
     expectTypeOf<TakenWithoutOptions<"Center">>().toEqualTypeOf<true>();
     expectTypeOf<TakenWithoutOptions<typeof spaceVariables>>().toEqualTypeOf<false>();
+  },
+);
+
+type Sourced = { h?: string; size?: string };
+type TakenAsASource<Name> = Name extends VariableSource<Sourced> ? true : false;
+
+test(
+  "a variable's source names a prop that is not a style prop, or is a function of the props",
+  { tags: ["rule:component-variables-sit-beside"] },
+  () => {
+    expectTypeOf<TakenAsASource<"size">>().toEqualTypeOf<true>();
+    expectTypeOf<TakenAsASource<"h">>().toEqualTypeOf<false>();
+    expectTypeOf<TakenAsASource<(given: Sourced) => string>>().toEqualTypeOf<true>();
   },
 );
 

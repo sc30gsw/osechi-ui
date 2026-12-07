@@ -130,7 +130,9 @@ export type Resolver = {
   readonly resolved: () => Resolved;
 };
 
-export type VariableSource<Props> = (keyof Props & string) | ((props: Props) => VariableValue);
+export type VariableSource<Props> =
+  | Exclude<keyof Props & string, keyof StyleProps>
+  | ((props: Props) => VariableValue);
 
 function keyedEntries<Key extends string>(
   value: VariableValue,

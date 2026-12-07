@@ -72,7 +72,7 @@ export const agentTools: readonly AgentTool[] = [
 ];
 
 const agentsFile = "AGENTS.md";
-const writtenCommit = /^(`?)([0-9a-fA-F]{7,40})\1(?![0-9a-fA-F])/;
+const writtenCommit = /^(`?)([0-9a-fA-F]{7,40})\1(?!\w)/;
 const notedHead = /^(`?)([0-9a-fA-F]{7,40})\1\)/;
 const frontmatterFence = /^\s*---\s*$/;
 const directive = /^\s*%%/;

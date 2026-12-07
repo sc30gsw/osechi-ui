@@ -572,6 +572,18 @@ describe("the text of a pull request", () => {
     expect(problemsOf({ title, body: bodyWith(minimal, undefined, line) }, unchanged)).toEqual([]);
   });
 
+  test.for([`${reviewed}zz`, `${reviewed}_1`])(
+    "fails a review line whose hash runs on into a word: %s",
+    (written) => {
+      expect(problemsOf({ title, body: bodyWith(minimal, undefined, written) }, unchanged)).toEqual(
+        [
+          `The comment-sicko line gives "${written}." where it needs the hash of the commit it reviewed, 7 to 40 hexadecimal digits.`,
+          `The Thermos line gives "${written}," where it needs the hash of the commit it reviewed, 7 to 40 hexadecimal digits.`,
+        ],
+      );
+    },
+  );
+
   test("still runs every check of the text alone when git cannot read the changes", () => {
     const problems = problemsOf(
       { title: "no type", body: bodyWith(minimal, undefined, "PENDING") },

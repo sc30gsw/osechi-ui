@@ -144,19 +144,10 @@ async function openPlayStory(
   withoutIdleCallbacks: boolean,
 ): Promise<void> {
   await openInterface(app, browser, { withoutIdleCallbacks });
+  await expect.poll(async () => new URL(await browser.url()).searchParams.get("path")).toBeTruthy();
   const component = browser.locator(`[data-item-id="${componentIdOf(story)}"]`);
-  const storyRow = browser.locator(`[data-item-id="${story.id}"]`);
-  await expect
-    .poll(async () => {
-      if ((await storyRow.count()) > 0) return true;
-      const collapsed =
-        (await component.count()) > 0 &&
-        (await component.getAttribute("aria-expanded")) === "false";
-      if (collapsed) await component.click();
-      return false;
-    })
-    .toBe(true);
-  await storyRow.click();
+  if ((await component.getAttribute("aria-expanded")) !== "true") await component.click();
+  await browser.locator(`[data-item-id="${story.id}"]`).click();
   await expect
     .poll(async () => new URL(await browser.url()).searchParams.get("path"))
     .toBe(`/story/${story.id}`);

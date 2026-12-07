@@ -15,6 +15,6 @@ export function Box(props: BoxProps): JSX.Element;
 export function Box<T extends ValidComponent = "div">(rawProps: BoxProps<T>) {
   const props = withDefaults(defaults, rawProps);
   const { root } = createParts("Box", styles, props);
-  const Root = dynamic(() => props.component);
+  const Root = dynamic(() => props.renderRoot ?? props.component);
   return <Root {...root} />;
 }

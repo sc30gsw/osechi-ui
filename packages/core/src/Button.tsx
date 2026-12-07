@@ -77,6 +77,6 @@ export function Button<T extends ValidComponent = "button">(rawProps: ButtonProp
     },
     color: { variants: variantsOfButton, default: unlistedVariant } satisfies ColorOption,
   });
-  const Root = dynamic(() => props.component);
+  const Root = dynamic(() => props.renderRoot ?? props.component);
   return <Root {...root} />;
 }

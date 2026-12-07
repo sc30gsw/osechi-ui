@@ -33,6 +33,6 @@ export function Center<T extends ValidComponent = "div">(rawProps: CenterProps<T
       },
     },
   });
-  const Root = dynamic(() => props.component);
+  const Root = dynamic(() => props.renderRoot ?? props.component);
   return <Root {...root} />;
 }

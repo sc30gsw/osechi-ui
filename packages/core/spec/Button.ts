@@ -70,7 +70,7 @@ const shared = sharedSuite({
     "styles as a function": "foundations 5",
     "style as a list": "foundations 6",
     "style as a function": "foundations 6",
-    renderRoot: "foundations 7",
+    renderRoot: "holds",
     "static classes": "step 1",
     "static varsResolver": "step 1",
     "extend and withProps": "foundations 9",

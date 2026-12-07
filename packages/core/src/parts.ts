@@ -273,7 +273,8 @@ export function createParts(
   ].filter(isResolver);
   const rest = omit(props, ...(options?.keep ?? []), ...own.flatMap(({ keys }) => keys));
   const resolvers = [...own, stylePropResolver(rest)];
-  const wrapsAComponent = () => typeof props.component === "function";
+  const wrapsAComponent = () =>
+    props.renderRoot === undefined && typeof props.component === "function";
   const stylesApi = omit(rest, (key) => !isStylesApiPropKey(key) || !passedToAComponentRoot[key]);
   const partClass = (name: string): JSX.ClassValue => [
     props.unstyled ? undefined : stylex.attrs(compiled[name]).class,

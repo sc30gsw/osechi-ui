@@ -108,3 +108,11 @@ test("mod writes over variant and size", () => {
     boxAttributes({ variant: "given", size: "xs", mod: [{ variant: "from-mod" }, "size"] }),
   ).toStrictEqual({ "data-variant": "from-mod", "data-size": true });
 });
+
+test("a value outside the types writes nothing and throws nothing, as a caller without types can give", () => {
+  for (const mod of [null, 0, 1, true, false, () => "test"]) {
+    expect(boxAttributes({ mod }), `mod ${String(mod)}`).toStrictEqual({});
+  }
+  expect(boxAttributes({ mod: [null, { test: { nested: true } }] })).toStrictEqual({});
+  expect(boxAttributes({ variant: 1, size: { base: "xs" } })).toStrictEqual({});
+});

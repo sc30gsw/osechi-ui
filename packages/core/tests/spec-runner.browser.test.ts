@@ -136,6 +136,7 @@ specTest(
       statuses: {
         parts: "holds",
         mod: "holds",
+        "mod over the component's data attributes": "holds",
         variant: "holds",
         size: "holds",
         attributes: "holds",

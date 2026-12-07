@@ -43,16 +43,16 @@ function readsAsANumber(size: string): boolean {
   return values.length > 1 || values.every((value) => numberOrLength.test(value));
 }
 
-export function boxAttributes({
-  mod,
-  variant,
-  size,
-}: Readonly<Record<string, unknown>>): ModAttributes {
+export function boxAttributes(
+  { mod, variant, size }: Readonly<Record<string, unknown>>,
+  componentMod: BoxMod,
+): ModAttributes {
   return modAttributes([
     {
       variant: typeof variant === "string" ? variant : undefined,
       size: typeof size === "string" && !readsAsANumber(size) ? size : undefined,
     },
+    componentMod,
     mod,
   ]);
 }

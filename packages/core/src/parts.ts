@@ -29,9 +29,9 @@ export type StylesApiProps<Styles> = {
   classes?: Partial<Record<keyof Styles, JSX.ClassValue>>;
   styles?: Partial<Record<keyof Styles, JSX.CSSProperties>>;
   unstyled?: boolean;
-  /** Each goes on the part it names, under every attribute the component gives that part and, on the root, under the props given to the component. */
+  /** Each goes on the part it names, under every attribute the component gives that part but the root's data attributes, and, on the root, over `mod` and under the props given to the component. */
   attributes?: Partial<Record<keyof Styles, PartAttributes>>;
-  /** Each entry becomes a `data-*` attribute on the root: a string names one that is present, a record gives each key its value and drops `undefined`, `null`, `""` and `false`, and a list applies its entries in order, nested to any depth. A key loses its `data-` prefix, turns kebab-case and gets the prefix back. */
+  /** Each entry becomes a `data-*` attribute on the root: a string names one that is present, a record gives each key its value and drops `undefined`, `null`, `""` and `false`, and a list applies its entries in order, nested to any depth. A key loses its `data-` prefix, turns kebab-case and gets the prefix back. It writes over `variant`, `size` and every data attribute the component writes on its root. */
   mod?: BoxMod;
   /** Written as `data-variant` on the root. */
   variant?: string;
@@ -206,9 +206,14 @@ type VariablesOption<Of, Props> = [Of] extends [Variables<infer Rows>]
   ? { readonly variables: { readonly [Variable in keyof Rows & string]: VariableSource<Props> } }
   : { readonly variables?: never };
 
+type OwnAttributes<Props> = {
+  readonly [Key in Exclude<keyof Props, HandledKey | `data-${string}`>]?: Props[Key];
+};
+
 export type PartsOptions<Of, Props> = VariablesOption<Of, Props> & {
   readonly keep?: readonly (keyof Props & string)[];
-  readonly own?: PartAttributes;
+  readonly own?: OwnAttributes<Props>;
+  readonly mod?: () => BoxMod;
   readonly color?: ColorOption;
   readonly queries?: () => ContainerQueries | undefined;
   readonly report?: (used: () => readonly Used[]) => void;
@@ -255,7 +260,9 @@ export function createParts(
   of: string | Variables,
   compiled: Compiled,
   props: PartsInput,
-  options?: Partial<PartsOptions<Variables, PartsInput>>,
+  options?: Partial<Omit<PartsOptions<Variables, PartsInput>, "own">> & {
+    readonly own?: PartAttributes;
+  },
 ): Parts<Compiled, PartsInput, never> {
   const component = typeof of === "string" ? of : of.component;
   const own = [
@@ -281,12 +288,15 @@ export function createParts(
     return isRecord(attributes) ? attributes : {};
   };
   const root = merge(
-    () => boxAttributes(rest),
+    () =>
+      boxAttributes(rest, [
+        ...resolvers.map(({ resolved }) => resolved().attributes),
+        options?.mod?.() ?? [],
+      ]),
     () => given(rootPart),
     options?.own ?? {},
     forwarded,
     () => (wrapsAComponent() ? stylesApi : {}),
-    () => resolvers.reduce((all, { resolved }) => ({ ...all, ...resolved().attributes }), {}),
     {
       get class() {
         return [

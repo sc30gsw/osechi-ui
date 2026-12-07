@@ -6,7 +6,7 @@ import postcss from "postcss";
 import { expect, expectTypeOf, test } from "vite-plus/test";
 import { LIBRARY_CASCADE_LAYER, LIBRARY_CLASS_PREFIX } from "#/build-pipeline.mjs";
 import type * as Library from "#/src/index.ts";
-import type { ElementProps, PolymorphicProps } from "#/src/parts.ts";
+import type { ElementProps, PartsOptions, PolymorphicProps } from "#/src/parts.ts";
 import {
   baseKey,
   canonicalOf,
@@ -599,6 +599,36 @@ test.each(polymorphicComponents)(
     expect(Object.fromEntries(declarationsIn(valuesOf(root, "style")[0]))).toMatchObject({
       color: "red",
     });
+  },
+);
+
+test("createParts takes in own an attribute of the root, and refuses a class, a style, a data attribute, which goes in mod, and an attribute the root does not take", () => {
+  type Own = NonNullable<PartsOptions<"Test", ElementProps<"input", TestStyles>>["own"]>;
+
+  expectTypeOf<{ type: "text"; "aria-label": "Label" }>().toExtend<Own>();
+  expectTypeOf<{ "data-inline": "true" }>().not.toExtend<Own>();
+  expectTypeOf<{ class: "given" }>().not.toExtend<Own>();
+  expectTypeOf<{ style: "color: red" }>().not.toExtend<Own>();
+  expectTypeOf<{ nonsense: "given" }>().not.toExtend<Own>();
+});
+
+test.each([
+  ["Center", "inline", "data-inline"],
+  ["Group", { grow: true }, "data-grow"],
+  ["Container", { fluid: "fluid" }, "data-fluid"],
+  ["Container", { strategy: "grid" }, "data-strategy"],
+  ["SimpleGrid", { autoCols: "auto-fit" }, "data-auto-cols"],
+  ["TabsTab", "active", "data-active"],
+  ["TabsTab", { indicated: "indicated" }, "data-indicated"],
+  ["Button", { variant: "light" }, "data-variant"],
+] as const)(
+  "%s writes the data attribute a mod names over the value it would write itself, absent included",
+  (name, mod, attribute) => {
+    const root = rootOf(name, render(name, { mod }));
+
+    expect(valuesOf(root, attribute), attribute).toEqual(
+      typeof mod === "string" ? [true] : [Object.values(mod)[0]],
+    );
   },
 );
 

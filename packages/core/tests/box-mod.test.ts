@@ -80,7 +80,7 @@ test("a camelCase key becomes kebab-case, with or without the data- prefix", () 
 });
 
 test("variant writes data-variant, and size writes data-size unless it reads as a number or a length", () => {
-  expect(boxAttributes({ variant: "test", size: "xs" })).toStrictEqual({
+  expect(boxAttributes({ variant: "test", size: "xs" }, [])).toStrictEqual({
     "data-variant": "test",
     "data-size": "xs",
   });
@@ -96,23 +96,36 @@ test("variant writes data-variant, and size writes data-size unless it reads as 
     "calc(1px + 2px)",
     "var(--size)",
   ]) {
-    expect(boxAttributes({ size }), `size ${JSON.stringify(size)}`).toStrictEqual({});
+    expect(boxAttributes({ size }, []), `size ${JSON.stringify(size)}`).toStrictEqual({});
   }
   for (const size of ["__test-size", "compact-sm", "5xl", "."]) {
-    expect(boxAttributes({ size }), `size ${size}`).toStrictEqual({ "data-size": size });
+    expect(boxAttributes({ size }, []), `size ${size}`).toStrictEqual({ "data-size": size });
   }
 });
 
 test("mod writes over variant and size", () => {
   expect(
-    boxAttributes({ variant: "given", size: "xs", mod: [{ variant: "from-mod" }, "size"] }),
+    boxAttributes({ variant: "given", size: "xs", mod: [{ variant: "from-mod" }, "size"] }, []),
   ).toStrictEqual({ "data-variant": "from-mod", "data-size": true });
+});
+
+test("a component's mod writes over variant and size, and the consumer's mod over it, an absent value of the component's included", () => {
+  expect(
+    boxAttributes({ variant: "given", mod: ["grow", { strategy: "grid" }] }, [
+      { variant: "own", grow: undefined, strategy: "block", fluid: "true" },
+    ]),
+  ).toStrictEqual({
+    "data-variant": "own",
+    "data-grow": true,
+    "data-strategy": "grid",
+    "data-fluid": "true",
+  });
 });
 
 test("a value outside the types writes nothing and throws nothing, as a caller without types can give", () => {
   for (const mod of [null, 0, 1, true, false, () => "test"]) {
-    expect(boxAttributes({ mod }), `mod ${String(mod)}`).toStrictEqual({});
+    expect(boxAttributes({ mod }, []), `mod ${String(mod)}`).toStrictEqual({});
   }
-  expect(boxAttributes({ mod: [null, { test: { nested: true } }] })).toStrictEqual({});
-  expect(boxAttributes({ variant: 1, size: { base: "xs" } })).toStrictEqual({});
+  expect(boxAttributes({ mod: [null, { test: { nested: true } }] }, [])).toStrictEqual({});
+  expect(boxAttributes({ variant: 1, size: { base: "xs" } }, [])).toStrictEqual({});
 });

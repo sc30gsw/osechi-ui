@@ -23,7 +23,7 @@ import {
 } from "#/scripts/run-skill-checks.ts";
 import {
   parseVitestJsonReport,
-  runFailureOf,
+  describeEnd,
   skillChecks,
   validateChecks,
   verdictOf,
@@ -874,19 +874,20 @@ exit "$outcome"
       async (root) => {
         const standIn = join(root, "node_modules/.bin/vp");
         chmodSync(standIn, 0o755);
-        const failureOf = async (build: string, e2e: string) =>
-          runFailureOf(
-            await defaultExecute({ tool: "e2e", files: ["apps/playground/tests/a.e2e.ts"] }, root, {
-              BUILD: build,
-              E2E: e2e,
-            }),
+        const failureOf = async (build: string, e2e: string) => {
+          const { end } = await defaultExecute(
+            { tool: "e2e", files: ["apps/playground/tests/a.e2e.ts"] },
+            root,
+            { BUILD: build, E2E: e2e },
           );
+          return describeEnd(end);
+        };
 
         expect(await failureOf("kill", "0")).toBe("was killed by a signal");
         expect(await failureOf("0", "kill")).toBe("was killed by a signal");
         expect(await failureOf("1", "0")).toBe("could not start or failed in its infrastructure");
         expect(await failureOf("0", "2")).toBe("could not start or failed in its infrastructure");
-        expect(await failureOf("0", "1")).toBeUndefined();
+        expect(await failureOf("0", "1")).toBe("exited 1");
         expect(await failureOf("unrunnable", "0")).toBe(
           "could not start or failed in its infrastructure",
         );

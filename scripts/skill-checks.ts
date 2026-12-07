@@ -426,12 +426,8 @@ const runFailures = {
   infrastructureFailed: "could not start or failed in its infrastructure",
 } satisfies Record<Exclude<RunEnd["kind"], "exited">, string>;
 
-export function runFailureOf({ end }: Observed): string | undefined {
-  return end.kind === "exited" ? undefined : runFailures[end.kind];
-}
-
-export function exitCodeOf({ end }: Observed): number | undefined {
-  return end.kind === "exited" ? end.code : undefined;
+export function describeEnd(end: RunEnd): string {
+  return end.kind === "exited" ? `exited ${end.code}` : runFailures[end.kind];
 }
 
 const outputLinesShown = 20;

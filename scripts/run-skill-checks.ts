@@ -17,8 +17,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 import {
-  exitCodeOf,
-  runFailureOf,
+  describeEnd,
   validateChecks,
   verdictOf,
   withOutputTail,
@@ -104,10 +103,11 @@ async function runQuickChecks(
       run.tool === "vitest" || run.tool === "e2e" ? run.seed : undefined,
     );
     const observed = await execute(run, worktreeDirectory, env);
-    const exit = exitCodeOf(observed);
-    if (exit !== 0) {
-      const failure = runFailureOf(observed) ?? `exited ${exit}`;
-      problems.push(withOutputTail(`${skill} quick run ${index + 1} ${failure}.`, observed));
+    const { end } = observed;
+    if (end.kind !== "exited" || end.code !== 0) {
+      problems.push(
+        withOutputTail(`${skill} quick run ${index + 1} ${describeEnd(end)}.`, observed),
+      );
     }
   }
   return problems;

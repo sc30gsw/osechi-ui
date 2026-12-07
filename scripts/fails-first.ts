@@ -2,8 +2,7 @@ import { matchesGlob } from "node:path";
 import { isVerificationFile, testFiles } from "#/scripts/fixes-carry-tests.ts";
 import type { Commit } from "#/scripts/git.ts";
 import {
-  exitCodeOf,
-  runFailureOf,
+  describeEnd,
   withOutputTail,
   type Observed,
   type ObservedTest,
@@ -75,15 +74,15 @@ function unjudgeable(
   observed: Observed,
 ): Finding | undefined {
   const files = testsIn(plan);
-  const failure = runFailureOf(observed);
+  const { end } = observed;
+  const stopped = end.kind !== "exited";
   const nothingRan = ranIn(plan, observed).length === 0;
-  if (failure === undefined && !nothingRan) return undefined;
-  const what =
-    failure !== undefined
-      ? `the run of its ${files} ${failure}`
-      : exitCodeOf(observed) === 0
-        ? `Vitest ran none of its ${files}`
-        : `the run of its ${files} errored before any test ran`;
+  if (!stopped && !nothingRan) return undefined;
+  const what = stopped
+    ? `the run of its ${files} ${describeEnd(end)}`
+    : end.code === 0
+      ? `Vitest ran none of its ${files}`
+      : `the run of its ${files} errored before any test ran`;
   return flaggedWithOutput(
     `${named}: ${what} ${where}, so nothing shows the tests fail without the fix.`,
     observed,
@@ -109,7 +108,7 @@ function failureAtCommit(plan: RunPlan, observed: Observed): string {
         : [`${file} > ${name}, in a file Vitest's path filter took for ${takenFor.join(" and ")}`];
     }),
   );
-  const run = `the run of its ${testsIn(plan)} exited ${exitCodeOf(observed)} at the commit`;
+  const run = `the run of its ${testsIn(plan)} ${describeEnd(observed.end)} at the commit`;
   return beside.size > 0
     ? `${run}, where none of them failed, but these tests did: ${[...beside].join("; ")}.`
     : `${run}, though none of them failed.`;
@@ -120,7 +119,9 @@ export function commitFindingOf(
   plan: RunPlan,
   atCommit: Observed,
 ): Finding | undefined {
-  if (exitCodeOf(atCommit) === 0 && ranIn(plan, atCommit).length === 0) {
+  const { end } = atCommit;
+  const passed = end.kind === "exited" && end.code === 0;
+  if (passed && ranIn(plan, atCommit).length === 0) {
     return {
       kind: "skipped",
       line: `${named}: skipped, because Vitest runs none of its ${testsIn(plan)}.`,
@@ -128,7 +129,7 @@ export function commitFindingOf(
   }
   const unjudged = unjudgeable(named, plan, "at the commit", atCommit);
   if (unjudged !== undefined) return unjudged;
-  if (exitCodeOf(atCommit) !== 0) {
+  if (!passed) {
     return flaggedWithOutput(`${named}: ${failureAtCommit(plan, atCommit)}`, atCommit);
   }
   if (!ranIn(plan, atCommit).some(({ state }) => state === "passed")) {

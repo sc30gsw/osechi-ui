@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { sizeMod } from "#/src/box-mod.ts";
 import { createParts, defaultsOf, type ElementProps, withDefaults } from "#/src/parts.ts";
 import { containerVariables } from "#/src/Container.variables.ts";
 import type { VariableProp } from "#/src/style-props.ts";
@@ -49,7 +50,10 @@ export function Container(rawProps: ContainerProps) {
       "container-size": (given) => (given.fluid ? fluidGridSize : given.size),
     },
     keep: ["fluid", "size", "strategy"],
-    mod: () => ({ fluid: props.fluid ? "true" : undefined, strategy: props.strategy }),
+    mod: () => [
+      { fluid: props.fluid ? "true" : undefined, strategy: props.strategy },
+      sizeMod(rawProps.size),
+    ],
   });
   return <div {...root} />;
 }

@@ -62,6 +62,7 @@ const shared = sharedSuite({
   statuses: {
     parts: "Button 15",
     mod: "holds",
+    "mod over the component's data attributes": "holds",
     variant: "Button 3",
     size: "Button 2",
     vars: "foundations 3",

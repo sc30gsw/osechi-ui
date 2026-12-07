@@ -112,14 +112,7 @@ export function TabsTab(props: TabsTabProps) {
   const { root, part } = tabs.behaviour.bind(
     createParts("TabsTab", styles, props, {
       keep: ["value", "leftSection", "rightSection", "children"],
-      own: {
-        get "data-indicated"() {
-          return tabs.indicated() ? "" : undefined;
-        },
-        get "data-active"() {
-          return tabs.selected() === props.value ? "" : undefined;
-        },
-      },
+      mod: () => ({ indicated: tabs.indicated(), active: tabs.selected() === props.value }),
     }),
     {
       root: {

@@ -14,6 +14,7 @@ import {
 const sharedPromises = [
   "parts",
   "mod",
+  "mod over the component's data attributes",
   "variant",
   "size",
   "vars",
@@ -86,6 +87,19 @@ function sharedChecks<R extends Reference, Factory extends boolean>({
         expect(root.hasAttribute("data-test3"), "mod leaves out data-test3").toBe(false);
       },
       pin: "mod writes data-test: expected false to be true",
+    },
+    "mod over the component's data attributes": {
+      says: "a mod naming each data attribute the component writes on its root under its fixture writes the mod's value over the component's",
+      fixture: plain,
+      assert: ({ root, update }) => {
+        const written = root.getAttributeNames().filter((name) => name.startsWith("data-"));
+        update({ mod: Object.fromEntries(written.map((name) => [name, "from-the-mod"])) });
+        expect(
+          written.filter((name) => root.getAttribute(name) !== "from-the-mod"),
+          "data attributes the mod did not write",
+        ).toEqual([]);
+      },
+      pin: "data attributes the mod did not write: expected [",
     },
     variant: {
       says: 'variant="__test-variant" writes data-variant="__test-variant" on the root',

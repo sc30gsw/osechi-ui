@@ -1,4 +1,6 @@
-import { Box, Button, Disclosure } from "@solix/core";
+import { Box, Button, createTheme, Disclosure, SolixProvider } from "@solix/core";
+
+const functionsTheme = createTheme({ primaryColor: "grape" });
 
 export function StylesApiSection() {
   return (
@@ -25,6 +27,20 @@ export function StylesApiSection() {
         Data attributes
       </Box>
       <Box renderRoot={(root) => <a href="#styles-api" {...root} />}>A link renderRoot renders</Box>
+      <SolixProvider theme={functionsTheme} withCssVariables={false}>
+        <Box
+          variant="outlined"
+          classes={(_theme, props) => ({ root: props.variant })}
+          styles={(theme) => ({ root: { "--playground-from-styles": theme.primaryColor } })}
+          vars={(theme) => ({ root: { "--playground-from-vars": theme.primaryColor } })}
+          style={[
+            { padding: "0.5rem" },
+            (theme) => ({ "--playground-from-style": theme.primaryColor }),
+          ]}
+        >
+          Theme functions
+        </Box>
+      </SolixProvider>
       <Button unstyled>Unstyled</Button>
       <button>Plain button</button>
     </Box>

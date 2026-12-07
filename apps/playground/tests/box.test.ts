@@ -27,6 +27,28 @@ inEveryEngine((browser) => {
           await close();
         }
       });
+
+      test("puts the classes, styles, vars and style its functions give for the provider's theme on its root", async () => {
+        const { page, close } = await openPage(browser(), url, { javaScriptEnabled: scripts });
+        try {
+          const themed = page.getByText("Theme functions", { exact: true });
+          expect((await themed.getAttribute("class"))?.split(/\s+/)).toContain("outlined");
+          const style = Object.fromEntries(
+            ((await themed.getAttribute("style")) ?? "")
+              .split(";")
+              .filter((declaration) => declaration.includes(":"))
+              .map((declaration) => declaration.split(":").map((part) => part.trim())),
+          );
+          expect(style).toMatchObject({
+            "--playground-from-styles": "grape",
+            "--playground-from-vars": "grape",
+            "--playground-from-style": "grape",
+            padding: "0.5rem",
+          });
+        } finally {
+          await close();
+        }
+      });
     },
   );
 

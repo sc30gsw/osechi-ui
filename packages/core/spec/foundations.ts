@@ -1,9 +1,9 @@
 import { expect } from "vite-plus/test";
-import { fixture } from "#/spec/fixtures.ts";
-import type { FunctionSpec, Reference } from "#/spec/format.ts";
+import { fixture, unbuilt } from "#/spec/fixtures.ts";
+import type { Fixture, FunctionSpec, Props, Reference } from "#/spec/format.ts";
 
 const reference = {
-  props: ["color", "radius", "theme.primaryShade", "theme.defaultRadius"],
+  props: ["color", "radius", "theme", "theme.primaryShade", "theme.defaultRadius"],
   parts: [],
   variables: [],
   exports: ["Transition"],
@@ -11,6 +11,19 @@ const reference = {
 
 function radiusOf(element: HTMLElement): string {
   return getComputedStyle(element).borderTopLeftRadius;
+}
+
+type Theme = { readonly primaryColor?: string };
+
+function variableOf(element: HTMLElement, variable: string): string {
+  return getComputedStyle(element).getPropertyValue(variable);
+}
+
+function themedBox(props: Props): Fixture {
+  return {
+    ...unbuilt("Box", props, "Content"),
+    provider: { props: { theme: { primaryColor: "grape" } } },
+  };
 }
 
 export const foundationsSpec: FunctionSpec<typeof reference> = {
@@ -71,6 +84,41 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
         expect(radiusOf(root), "defaultRadius").toBe(themed);
       },
       status: { until: "foundations 14", fails: "defaultRadius: expected" },
+    },
+    {
+      says: "classes and styles given functions receive the theme the provider is given",
+      about: "prop theme",
+      fixture: themedBox({
+        classes: (theme: Theme) => ({ root: `from-${theme.primaryColor ?? ""}` }),
+        styles: (theme: Theme) => ({ root: { "--from-styles": theme.primaryColor } }),
+      }),
+      assert: ({ root }) => {
+        expect(root.classList.contains("from-grape"), "classes of the theme").toBe(true);
+        expect(variableOf(root, "--from-styles"), "styles of the theme").toBe("grape");
+      },
+      status: { until: "foundations 5", fails: "classes of the theme: expected false to be true" },
+    },
+    {
+      says: "vars receives the theme the provider is given",
+      about: "prop theme",
+      fixture: themedBox({
+        vars: (theme: Theme) => ({ root: { "--from-vars": theme.primaryColor } }),
+      }),
+      assert: ({ root }) => {
+        expect(variableOf(root, "--from-vars"), "vars of the theme").toBe("grape");
+      },
+      status: { until: "foundations 3", fails: "vars of the theme: expected '' to be 'grape'" },
+    },
+    {
+      says: "style given a function receives the theme the provider is given",
+      about: "prop theme",
+      fixture: themedBox({
+        style: (theme: Theme) => ({ "--from-style": theme.primaryColor }),
+      }),
+      assert: ({ root }) => {
+        expect(variableOf(root, "--from-style"), "style of the theme").toBe("grape");
+      },
+      status: { until: "foundations 6", fails: "style of the theme: expected '' to be 'grape'" },
     },
     {
       says: "the library exports Transition",

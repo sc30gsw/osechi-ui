@@ -160,6 +160,18 @@ const sizeEntries: Entry[] = [
     status: "holds",
   })),
   {
+    says: 'vars sets --button-height on the root over the length size="lg" gives it',
+    about: "variable --button-height",
+    fixture: unbuiltButton({
+      size: "lg",
+      vars: () => ({ root: { "--button-height": "3.25rem" } }),
+    }),
+    assert: ({ root }) => {
+      expect(variableOf(root, "--button-height"), "--button-height from vars").toBe("3.25rem");
+    },
+    status: { until: "foundations 3", fails: "--button-height from vars: expected" },
+  },
+  {
     says: 'size="lg" writes data-size="lg" on the root',
     about: "prop size",
     fixture: button({ size: "lg" }),

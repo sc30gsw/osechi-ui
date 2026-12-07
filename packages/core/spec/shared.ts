@@ -40,29 +40,28 @@ type FactoryPromise =
   | "theme defaults"
   | "theme classes";
 
-type SharedFor<R extends Reference, Factory extends boolean> = Exclude<
+type SharedFor<R extends Reference> = Exclude<
   SharedPromise,
   | (R["variables"] extends readonly [] ? "vars" | "static varsResolver" : never)
-  | (Factory extends false ? FactoryPromise : never)
+  | (R extends { readonly factory: false } ? FactoryPromise : never)
 >;
 
-export type SharedSuite<R extends Reference, Factory extends boolean = true> = {
+export type SharedSuite<R extends Reference> = {
   readonly component: ComponentName;
   readonly reference: R;
-  readonly factory?: Factory;
   readonly fixture: (props: Props) => Fixture;
-  readonly statuses: { readonly [Promise in SharedFor<R, Factory>]: "holds" | GapItem };
+  readonly statuses: { readonly [Promise in SharedFor<R>]: "holds" | GapItem };
 };
 
 type Shared = Pick<FunctionEntry, "says" | "fixture" | "assert"> & { readonly pin: Pinned };
 
 const { salmon, olive } = testColours;
 
-function sharedChecks<R extends Reference, Factory extends boolean>({
+function sharedChecks<R extends Reference>({
   component,
   reference,
   fixture,
-}: SharedSuite<R, Factory>): Record<SharedPromise, Shared | undefined> {
+}: SharedSuite<R>): Record<SharedPromise, Shared | undefined> {
   const parts = [...reference.parts].sort();
   const firstVariable = reference.variables.at(0);
   const plain = fixture({});
@@ -264,9 +263,7 @@ function sharedChecks<R extends Reference, Factory extends boolean>({
   };
 }
 
-export function sharedSuite<const R extends Reference, const Factory extends boolean = true>(
-  suite: SharedSuite<R, Factory>,
-): FunctionEntry<R>[] {
+export function sharedSuite<const R extends Reference>(suite: SharedSuite<R>): FunctionEntry<R>[] {
   const checks = sharedChecks(suite);
   const statuses: Partial<Record<SharedPromise, "holds" | GapItem>> = suite.statuses;
   return sharedPromises.flatMap((key): FunctionEntry<R>[] => {

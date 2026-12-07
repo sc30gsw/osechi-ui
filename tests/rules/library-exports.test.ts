@@ -13,8 +13,13 @@ const solidPeer = "solid-js";
 const solidRuntimes = [solidPeer, "@solidjs/web"];
 const javaScript = /\.[cm]?jsx?$/;
 const stylesheet = /\.css$/;
+const extensionless = /(^|\/)[^./]+$/;
 
 type Library = { path: string; manifest: Manifest };
+
+function isJavaScript(file: string): boolean {
+  return javaScript.test(file) || extensionless.test(file);
+}
 
 function namesSolidPeer({ manifest }: Library): boolean {
   return manifest.peerDependencies?.[solidPeer] !== undefined;
@@ -46,7 +51,7 @@ function conditionProblems(path: string, subpath: string, target: ExportTarget):
   }
   const conditions = Object.keys(target);
   const at = conditions.indexOf(solidCondition);
-  if (at !== -1 && typeof target[solidCondition] !== "string") {
+  if (at !== -1 && exportedFiles(target[solidCondition]).length === 0) {
     return [`${path}: export "${subpath}" gives "${solidCondition}" no file. Name the file.`];
   }
   if (at === -1) {
@@ -74,8 +79,10 @@ function keepsFile(sideEffects: Manifest["sideEffects"], file: string): boolean 
 function libraryExportProblems(libraries: readonly Library[]): string[] {
   return libraries.filter(namesSolidPeer).flatMap(({ path, manifest }) => {
     const subpaths = subpathsOf(manifest.exports);
-    if (subpaths.length === 0) {
-      return [`${path}: names "${solidPeer}" as a peer but exports nothing. Add "exports".`];
+    if (!subpaths.some(([, target]) => exportedFiles(target).some(isJavaScript))) {
+      return [
+        `${path}: names "${solidPeer}" as a peer but exports no JavaScript file. Add it to "exports".`,
+      ];
     }
     if (mixesSubpathsAndConditions(manifest.exports)) {
       return [
@@ -103,9 +110,7 @@ function subpathProblems(
   return subpaths.flatMap(([subpath, target]) => {
     const files = exportedFiles(target);
     return [
-      ...(files.some((file) => javaScript.test(file))
-        ? conditionProblems(path, subpath, target)
-        : []),
+      ...(files.some(isJavaScript) ? conditionProblems(path, subpath, target) : []),
       ...files
         .filter((file) => stylesheet.test(file) && !keepsFile(manifest.sideEffects, file))
         .map(
@@ -168,9 +173,26 @@ test(
     expect(libraryExportProblems(exportsOf({ ".": "./dist/index.js" }))).toEqual([
       expect.stringContaining('export "." is not an object of conditions'),
     ]);
-    expect(libraryExportProblems(exportsOf({}))).toEqual([
-      expect.stringContaining("exports nothing"),
-    ]);
+    for (const none of [{}, null, [], { ".": null }, { "./package.json": "./package.json" }]) {
+      expect(libraryExportProblems(exportsOf(none as ExportTarget))).toEqual([
+        expect.stringContaining("exports no JavaScript file"),
+      ]);
+    }
+    expect(
+      libraryExportProblems(
+        exportsOf({
+          ".": entry,
+          "./nested": { ...solidFirst, solid: { development: "./d.js", default: "./i.js" } },
+        }),
+      ),
+    ).toEqual([]);
+    for (const pattern of ["./*", "./styles/*"]) {
+      expect(
+        libraryExportProblems(
+          exportsOf({ ".": entry, [pattern]: "./dist/*" }, { sideEffects: false }),
+        ),
+      ).toEqual([expect.stringContaining("is not an object of conditions")]);
+    }
 
     const solidDependency = { dependencies: { [solidPeer]: "^2.0.0" } };
     expect(libraryExportProblems(exportsOf({ ".": entry }, solidDependency))).toEqual([
@@ -187,9 +209,13 @@ test(
     expect(
       libraryExportProblems(exportsOf({ solid: entry.solid, ".": entry, "./b": entry })),
     ).toEqual([expect.stringContaining('"exports" mixes subpaths with conditions')]);
+    expect(libraryExportProblems(exportsOf({ ".": entry, "./internal/*": null }))).toEqual([]);
     expect(
       libraryExportProblems(
-        exportsOf({ ".": entry, "./internal/*": null, "./styles/*": "./dist/styles/*" }),
+        exportsOf(
+          { ".": entry, "./styles/*.css": "./dist/styles/*.css" },
+          { sideEffects: ["**/*.css"] },
+        ),
       ),
     ).toEqual([]);
 

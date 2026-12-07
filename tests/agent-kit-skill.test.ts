@@ -371,26 +371,30 @@ test(`${copyScript} says it needs git, and changes nothing, when it would remove
   });
 });
 
-test("no command, hook or rule file written for one agent is in the repository, committed or not", () => {
-  const found = pathsIn(
-    git([
-      "-C",
-      repositoryRoot,
-      "ls-files",
-      "-z",
-      "--cached",
-      "--others",
-      "--exclude-standard",
-      "--",
-      ...writtenForOneAgent,
-    ]),
-  ).map(
-    (path) =>
-      `${path}: it is written for one agent. Hold its rule with a check every agent runs, or in a skill under ${sharedSkills}.`,
-  );
+test(
+  "no command, hook or rule file written for one agent is in the repository, committed or not",
+  { tags: ["rule:what-solid2-agent-kit-installs"] },
+  () => {
+    const found = pathsIn(
+      git([
+        "-C",
+        repositoryRoot,
+        "ls-files",
+        "-z",
+        "--cached",
+        "--others",
+        "--exclude-standard",
+        "--",
+        ...writtenForOneAgent,
+      ]),
+    ).map(
+      (path) =>
+        `${path}: it is written for one agent. Hold its rule with a check every agent runs, or in a skill under ${sharedSkills}.`,
+    );
 
-  expect(found).toEqual([]);
-});
+    expect(found).toEqual([]);
+  },
+);
 
 const whereAPluginIsInstalled = "plugins[/]cache[/]|[.](claude|cursor)[/]plugins[/]";
 const whichReleaseOfAPlugin = "pstack[/@ ]v?[0-9]+[.][0-9]+[.][0-9]+";

@@ -134,11 +134,11 @@ test("Box hands attributes to the library component it renders, so Modal's label
     attributes: { root: { "aria-labelledby": "elsewhere", closedby: "none" } },
   });
   const dialog = wrappedElement(html, "dialog");
-  const heading = elementsOf(html).find((element) => valuesOf(element, "id").length === 1);
+  const heading = wrappedElement(html, "h2");
 
   expect(valuesOf(dialog, "closedby")).toEqual(["any"]);
   expect(valuesOf(dialog, "aria-labelledby")).not.toEqual(["elsewhere"]);
-  expect(valuesOf(dialog, "aria-labelledby")).toEqual(heading && valuesOf(heading, "id"));
+  expect(valuesOf(dialog, "aria-labelledby")).toEqual(valuesOf(heading, "id"));
 });
 
 test("Box hands attributes to the library component it renders, so a tab keeps the id its panel names", () => {

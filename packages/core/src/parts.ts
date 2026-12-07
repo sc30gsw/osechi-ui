@@ -206,13 +206,19 @@ type VariablesOption<Of, Props> = [Of] extends [Variables<infer Rows>]
   ? { readonly variables: { readonly [Variable in keyof Rows & string]: VariableSource<Props> } }
   : { readonly variables?: never };
 
-type OwnAttributes<Props> = {
-  readonly [Key in Exclude<keyof Props, HandledKey | `data-${string}`>]?: Props[Key];
+type OwnKey<Props> = Exclude<keyof Props, HandledKey | "ref" | `data-${string}` | `on${string}`>;
+
+type OwnGiven<Options> = Options extends { readonly own?: infer Given } ? Given : never;
+
+export type OwnOnly<Options, Props> = {
+  readonly own?: {
+    readonly [Key in keyof OwnGiven<Options>]: Key extends OwnKey<Props> ? Props[Key] : never;
+  };
 };
 
 export type PartsOptions<Of, Props> = VariablesOption<Of, Props> & {
   readonly keep?: readonly (keyof Props & string)[];
-  readonly own?: OwnAttributes<Props>;
+  readonly own?: { readonly [Key in OwnKey<Props>]?: Props[Key] };
   readonly mod?: () => BoxMod;
   readonly color?: ColorOption;
   readonly queries?: () => ContainerQueries | undefined;
@@ -254,7 +260,9 @@ export function createParts<
   of: Of,
   compiled: Styles,
   props: TakenWith<Options, Props>,
-  ...[options]: [Of] extends [Variables] ? [options: Options] : [options?: Options]
+  ...[options]: [Of] extends [Variables]
+    ? [options: Options & OwnOnly<Options, Props>]
+    : [options?: Options & OwnOnly<Options, Props>]
 ): Parts<Styles, Props, KeptBy<Options> & keyof Props>;
 export function createParts(
   of: string | Variables,

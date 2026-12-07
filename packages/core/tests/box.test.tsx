@@ -2,7 +2,7 @@ import { createComponent, renderToString } from "@solidjs/web";
 import { expect, test } from "vite-plus/test";
 import { LIBRARY_CLASS_PREFIX } from "#/build-pipeline.mjs";
 import type { BoxProps } from "#/src/index.ts";
-import { library } from "#/tests/built-library.ts";
+import { type ConsumerProps, library } from "#/tests/built-library.ts";
 import { render } from "#/tests/fixtures.ts";
 import {
   classesOf,
@@ -164,3 +164,25 @@ test("Box hands attributes to the library component it renders, so a tab keeps t
 
   expect(valuesOf(wrappedElement(html, "button"), "id")).toEqual(["tabs-tab-a"]);
 });
+
+const rootDataCases: [what: string, props: ConsumerProps][] = [
+  ["a plain div", {}],
+  ["a Box", { component: library.Box }],
+  ["a Center", { component: library.Center }],
+];
+
+test.each(rootDataCases)(
+  "Box's root attributes sit over its variant and mod when it renders %s",
+  (_, props) => {
+    const root = rootElementOf(
+      render("Box", {
+        ...props,
+        variant: "x",
+        mod: { a: "1" },
+        attributes: { root: { "data-variant": "y", "data-a": "2" } },
+      }),
+    );
+
+    expect([valuesOf(root, "data-variant"), valuesOf(root, "data-a")]).toEqual([["y"], ["2"]]);
+  },
+);

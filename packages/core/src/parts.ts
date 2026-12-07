@@ -88,6 +88,8 @@ const handled = new Set<PropertyKey>(handledKeys);
 
 const unwritable = (key: PropertyKey) => typeof key === "string" && !isAttributeName(key);
 
+const asciiLowercase = (name: string) => name.replace(/[A-Z]+/g, (upper) => upper.toLowerCase());
+
 type Styling = {
   /** They go on the root, next to the component's own classes. */
   class?: JSX.ClassValue;
@@ -296,7 +298,14 @@ export function createParts(
     props.classes?.[name],
   ];
   const ownStyle = (name: string): JSX.CSSProperties => presentStyle(props.styles?.[name]);
-  const owned = (key: PropertyKey) => options?.owns?.(key) === true;
+  const ownAttributes = options?.own ?? {};
+  const ownNames = new Set(Object.keys(ownAttributes).map(asciiLowercase));
+  const owned = (key: PropertyKey) =>
+    options?.owns?.(key) === true ||
+    (typeof key === "string" &&
+      !wrapsAComponent() &&
+      !Object.hasOwn(ownAttributes, key) &&
+      ownNames.has(asciiLowercase(key)));
   const forwarded: object = omit(rest, (key) => handled.has(key) || unwritable(key) || owned(key));
   const given = (name: string) => {
     const attributes = props.attributes?.[name];
@@ -317,7 +326,7 @@ export function createParts(
             Object.entries(given(rootPart)).filter(([key]) => key.startsWith("data-")),
           )
         : given(rootPart),
-    options?.own ?? {},
+    ownAttributes,
     forwarded,
     () => (wrapsAComponent() ? stylesApi : {}),
     {

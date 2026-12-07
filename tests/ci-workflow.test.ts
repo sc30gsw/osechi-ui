@@ -738,10 +738,9 @@ test("a setup-vp step with both a wrong version and an extra input reports both 
   ]);
 });
 
-const { version: _pinned, ...setUpWithNoVersion } = setUpVp.with;
 const setUpVersions: [what: string, inputs: Record<string, unknown>, given: string][] = [
   ["another version", { ...setUpVp.with, version: "0.0.1" }, 'version "0.0.1"'],
-  ["no version", setUpWithNoVersion, "no version"],
+  ["no version", { "node-version-file": "package.json", cache: true }, "no version"],
 ];
 
 test.for(setUpVersions)(

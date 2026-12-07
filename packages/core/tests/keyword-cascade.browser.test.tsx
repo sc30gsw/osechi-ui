@@ -95,10 +95,10 @@ const cases: Case[] = [
   {
     what: "a style prop revert-layer at md reverts a Space variable on the same property too",
     component: "Space",
-    props: { h: 40, mih: { base: 20, md: "revert-layer" } },
+    props: { h: 40, mih: { md: "revert-layer" } },
     parent: "display: flex; min-height: 10px",
     property: "min-height",
-    narrow: "20px",
+    narrow: "40px",
     wide: "auto",
   },
   {

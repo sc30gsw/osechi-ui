@@ -39,8 +39,11 @@ const numberOrLength =
 
 function readsAsANumber(size: string): boolean {
   if (size.startsWith("calc(") || size.startsWith("var(")) return true;
-  const values = size.trim().split(/\s+/);
-  return values.length > 1 || values.every((value) => numberOrLength.test(value));
+  if (size.includes(" ") && size.trim() !== "") return true;
+  return size
+    .trim()
+    .split(/\s+/)
+    .every((value) => numberOrLength.test(value));
 }
 
 export function boxAttributes(

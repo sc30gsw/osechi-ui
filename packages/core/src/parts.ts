@@ -29,7 +29,7 @@ export type StylesApiProps<Styles> = {
   classes?: Partial<Record<keyof Styles, JSX.ClassValue>>;
   styles?: Partial<Record<keyof Styles, JSX.CSSProperties>>;
   unstyled?: boolean;
-  /** Each goes on the part it names, under every attribute the component gives that part but the root's data attributes, and, on the root, over `mod` and under the props given to the component. */
+  /** Each goes on the part it names, under every attribute the component gives that part but the root's data attributes, and, on the root, over `mod` and under the props given to the component. With a function as `component`, the root's are not written here: that function receives `attributes` as a prop, and a component of this library writes them by these rules. */
   attributes?: Partial<Record<keyof Styles, PartAttributes>>;
   /** Each entry becomes a `data-*` attribute on the root: a string names one that is present, a record gives each key its value and drops `undefined`, `null`, `""` and `false`, and a list applies its entries in order, nested to any depth. A key loses its `data-` prefix, turns kebab-case and gets the prefix back. It writes over `variant`, `size` and every data attribute the component writes on its root. */
   mod?: BoxMod;
@@ -302,7 +302,7 @@ export function createParts(
         ...resolvers.map(({ resolved }) => resolved().attributes),
         options?.mod?.() ?? [],
       ]),
-    () => given(rootPart),
+    () => (wrapsAComponent() ? {} : given(rootPart)),
     options?.own ?? {},
     forwarded,
     () => (wrapsAComponent() ? stylesApi : {}),

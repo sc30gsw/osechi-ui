@@ -17,6 +17,14 @@ export const kitSkillSource = `${kitPackage}/files/skills`;
 export const sharedSkills = ".agents/skills";
 export const claudeSkills = ".claude/skills";
 export const copyScript = "scripts/copy-kit-skills.ts";
+export const writtenForOneAgent = [
+  ".claude/commands",
+  ".claude/hooks",
+  ".cursor/commands",
+  ".cursor/hooks",
+  ".cursor/hooks.json",
+  ".cursor/rules",
+];
 
 export function kitSkillNames(root: string): string[] {
   return readdirSync(join(root, kitSkillSource));

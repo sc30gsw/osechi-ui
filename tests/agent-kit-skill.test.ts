@@ -20,6 +20,7 @@ import {
   kitSkillNames,
   kitSkillSource,
   sharedSkills,
+  writtenForOneAgent,
 } from "#/scripts/agent-kit.ts";
 import { approvedSkills, folderHash, kitSkills } from "#/scripts/package-skills.ts";
 import { workspaceFile } from "#/scripts/workspace-file.ts";
@@ -364,15 +365,6 @@ test(`${copyScript} says it needs git, and changes nothing, when it would remove
     expect(existsSync(join(root, sharedSkills, "renamed"))).toBe(false);
   });
 });
-
-const writtenForOneAgent = [
-  ".claude/commands",
-  ".claude/hooks",
-  ".cursor/commands",
-  ".cursor/hooks",
-  ".cursor/hooks.json",
-  ".cursor/rules",
-];
 
 test("no command, hook or rule file written for one agent is in the repository, committed or not", () => {
   const found = pathsIn(

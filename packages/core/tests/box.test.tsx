@@ -1,8 +1,17 @@
+import { createComponent, renderToString } from "@solidjs/web";
 import { expect, test } from "vite-plus/test";
 import { LIBRARY_CLASS_PREFIX } from "#/build-pipeline.mjs";
 import type { BoxProps } from "#/src/index.ts";
+import { library } from "#/tests/built-library.ts";
 import { render } from "#/tests/fixtures.ts";
-import { classesOf, declarationsIn, rootElementOf, valuesOf } from "#/tests/markup.ts";
+import {
+  classesOf,
+  declarationsIn,
+  type Element,
+  elementsOf,
+  rootElementOf,
+  valuesOf,
+} from "#/tests/markup.ts";
 
 const resolvedCases: [
   what: string,
@@ -101,3 +110,57 @@ test.each(resolvedCases)(
     expect(Object.fromEntries(declarationsIn(valuesOf(root, "style")[0]))).toEqual(expectedStyle);
   },
 );
+
+function wrappedElement(html: string, tag: string): Element {
+  const found = elementsOf(html).find((element) => element.tag === tag);
+  if (found === undefined) throw new Error(`no <${tag}> in ${html}`);
+  return found;
+}
+
+test("Box hands attributes to the library component it renders, so TextInput's own type sits over the root's attributes", () => {
+  const input = wrappedElement(
+    render("Box", { component: library.TextInput, attributes: { root: { type: "password" } } }),
+    "input",
+  );
+
+  expect(valuesOf(input, "type")).toEqual(["text"]);
+});
+
+test("Box hands attributes to the library component it renders, so Modal's label and light dismiss sit over the root's attributes", () => {
+  const html = render("Box", {
+    component: library.Modal,
+    opened: true,
+    label: "Dialog",
+    attributes: { root: { "aria-labelledby": "elsewhere", closedby: "none" } },
+  });
+  const dialog = wrappedElement(html, "dialog");
+  const heading = elementsOf(html).find((element) => valuesOf(element, "id").length === 1);
+
+  expect(valuesOf(dialog, "closedby")).toEqual(["any"]);
+  expect(valuesOf(dialog, "aria-labelledby")).not.toEqual(["elsewhere"]);
+  expect(valuesOf(dialog, "aria-labelledby")).toEqual(heading && valuesOf(heading, "id"));
+});
+
+test("Box hands attributes to the library component it renders, so a tab keeps the id its panel names", () => {
+  const html = renderToString(() =>
+    createComponent(library.Tabs, {
+      id: "tabs",
+      defaultValue: "a",
+      get children() {
+        return createComponent(library.Tabs.List, {
+          "aria-label": "Sections",
+          get children() {
+            return createComponent(library.Box<typeof library.Tabs.Tab>, {
+              component: library.Tabs.Tab,
+              value: "a",
+              attributes: { root: { id: "from-attributes" } },
+              children: "A",
+            });
+          },
+        });
+      },
+    }),
+  );
+
+  expect(valuesOf(wrappedElement(html, "button"), "id")).toEqual(["tabs-tab-a"]);
+});

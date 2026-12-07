@@ -46,6 +46,7 @@ export const reviewLines = {
   "comment-sicko": "- comment-sicko: clean at ",
   Thermos: "- Thermos: no Medium or higher at ",
 } as const;
+export const reviewedAt = " (reviewed at ";
 export const receiptLine = "- Skill checks: ";
 export const videoLine = "- Video: ";
 export const breakLine = "- Still breaks: ";
@@ -70,6 +71,7 @@ export const agentTools: readonly AgentTool[] = [
   },
 ];
 
+const agentsFile = "AGENTS.md";
 const writtenCommit = /^(`?)([0-9a-fA-F]{7,40})\1(?![0-9a-fA-F])/;
 const frontmatterFence = /^\s*---\s*$/;
 const directive = /^\s*%%/;
@@ -170,7 +172,7 @@ function reachableFrom(sha: string, commits: readonly Commit[]): Set<string> {
 }
 
 type NamedCommit =
-  | { kind: "commit"; sha: string }
+  | { kind: "commit"; commit: Commit }
   | { kind: "outside" }
   | { kind: "ambiguous"; problem: string };
 
@@ -182,7 +184,7 @@ function commitNamed(subject: string, written: string, commits: readonly Commit[
       problem: `${subject} ${written}, which is the start of ${matches.length} commits of this pull request. Write more of its hash.`,
     };
   }
-  return matches.length === 0 ? { kind: "outside" } : { kind: "commit", sha: matches[0].sha };
+  return matches.length === 0 ? { kind: "outside" } : { kind: "commit", commit: matches[0] };
 }
 
 function changedAfter(sha: string, { files, commits }: PullRequestChanges): string[] {
@@ -208,13 +210,14 @@ function reviewProblems(markdown: Markdown, changes: PullRequestChanges | undefi
       ];
     }
     const rest = line.slice(prefix.length);
-    const written = writtenCommit.exec(rest)?.[2];
-    if (written === undefined) {
+    const match = writtenCommit.exec(rest);
+    if (match === null) {
       return [
         `The ${review} line gives "${rest.split(/\s/)[0]}" where it needs the hash of the commit it reviewed, 7 to 40 hexadecimal digits.`,
       ];
     }
     if (changes === undefined) return [];
+    const written = match[2];
     const named = commitNamed(`The ${review} line names`, written, changes.commits);
     if (named.kind === "ambiguous") return [named.problem];
     if (named.kind === "outside") {
@@ -222,13 +225,48 @@ function reviewProblems(markdown: Markdown, changes: PullRequestChanges | undefi
         `The ${review} line names ${written}, which is not a commit of this pull request. Name the commit it reviewed.`,
       ];
     }
-    const after = changedAfter(named.sha, changes);
-    return after.length === 0
+    const after = changedAfter(named.commit.sha, changes);
+    if (after.length > 0) {
+      return [
+        `The ${review} line names ${written}, but the pull request's own commits after it change ${after.join(", ")},. Run ${review} again on those commits and name the last one.`,
+      ];
+    }
+    const beside = rest.slice(match[0].length);
+    const head = beside.startsWith(reviewedAt)
+      ? writtenCommit.exec(beside.slice(reviewedAt.length))?.[2]
+      : undefined;
+    return head === undefined
       ? []
-      : [
-          `The ${review} line names ${written}, but the pull request's own commits after it change ${after.join(", ")},. Run ${review} again on those commits and name the last one.`,
-        ];
+      : statementFixProblems(review, written, named.commit, head, changes);
   });
+}
+
+function statementFixProblems(
+  review: string,
+  written: string,
+  fix: Commit,
+  head: string,
+  changes: PullRequestChanges,
+): string[] {
+  const reviewed = commitNamed(`The ${review} line says it reviewed`, head, changes.commits);
+  if (reviewed.kind === "ambiguous") return [reviewed.problem];
+  if (reviewed.kind === "outside") {
+    return [
+      `The ${review} line says it reviewed ${head}, which is not a commit of this pull request. Name the head its round reviewed.`,
+    ];
+  }
+  const stated = `The ${review} line names ${written} beside the head its round reviewed, ${head}, but ${written}`;
+  if (fix.parents.length !== 1 || fix.parents[0] !== reviewed.commit.sha) {
+    return [
+      `${stated} is not the one commit after ${head}. Run ${review} again on the commits after ${head} and name the last one alone.`,
+    ];
+  }
+  const others = fix.files.filter((file) => file !== agentsFile);
+  return others.length === 0
+    ? []
+    : [
+        `${stated} changes ${others.join(", ")}, not only ${agentsFile}. Run ${review} again on it and name it alone.`,
+      ];
 }
 
 function repeatedSkills(entries: readonly { skill: string }[]): string[] {
@@ -360,7 +398,7 @@ function staleVideoProblems(
       `${subject} ${commit}, which is not a commit of this pull request. Name the commit the drive recorded.`,
     ];
   }
-  const after = changedAfter(named.sha, { ...changes, files: reaching });
+  const after = changedAfter(named.commit.sha, { ...changes, files: reaching });
   return after.length === 0
     ? []
     : [

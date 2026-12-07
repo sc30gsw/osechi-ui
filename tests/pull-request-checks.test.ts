@@ -15,6 +15,7 @@ import {
   lineLimit,
   type PullRequestChanges,
   problemsOf,
+  reviewedAt,
   reviewLines,
   sectionOrder,
   videoLine,
@@ -475,6 +476,40 @@ describe("the text of a pull request", () => {
         "The comment-sicko line names 0123abc, but the pull request's own commits after it change src/a.ts, AGENTS.md,. Run comment-sicko again on those commits and name the last one.",
         "The Thermos line names 0123abc, but the pull request's own commits after it change src/a.ts, AGENTS.md,. Run Thermos again on those commits and name the last one.",
       ]);
+    },
+  );
+
+  test(
+    "passes review lines that name the one commit after the reviewed head when it changes only AGENTS.md and the lines state that head beside it, and fails any other commit written so",
+    { tags: ["rule:pull-request-text-one-minute"] },
+    () => {
+      const fixedAfter = (commit: string, ...after: readonly string[][]) =>
+        problemsOf(
+          { title, body: bodyWith(minimal, undefined, `${commit}${reviewedAt}${reviewed})`) },
+          changesOf(["src/a.ts"], after),
+        );
+      const statements = [["AGENTS.md"]];
+
+      expect(fixedAfter("a000000", ...statements)).toEqual([]);
+      expect(fixedAfter("`a000000`", ...statements)).toEqual([]);
+      expect(fixedAfter("a000000", ["AGENTS.md", "src/a.ts"])).toEqual(
+        ["comment-sicko", "Thermos"].map(
+          (review) =>
+            `The ${review} line names a000000 beside the head its round reviewed, ${reviewed}, but a000000 changes src/a.ts, not only AGENTS.md. Run ${review} again on it and name it alone.`,
+        ),
+      );
+      expect(fixedAfter("a100000", ["src/b.ts"], ...statements)).toEqual(
+        ["comment-sicko", "Thermos"].map(
+          (review) =>
+            `The ${review} line names a100000 beside the head its round reviewed, ${reviewed}, but a100000 is not the one commit after ${reviewed}. Run ${review} again on the commits after ${reviewed} and name the last one alone.`,
+        ),
+      );
+      expect(
+        problemsOf(
+          { title, body: bodyWith(minimal, undefined, `a000000${reviewedAt}fedcba9)`) },
+          changesOf(["src/a.ts"], statements),
+        ).join("\n"),
+      ).toContain("says it reviewed fedcba9, which is not a commit of this pull request");
     },
   );
 

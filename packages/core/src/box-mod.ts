@@ -12,11 +12,15 @@ const dataPrefix = "data-";
 
 const attributeName = /^[^\p{Cc}\p{Noncharacter_Code_Point} "'<>/=]+$/u;
 
+export function isAttributeName(name: string): boolean {
+  return attributeName.test(name);
+}
+
 function dataAttribute(key: string): DataAttribute | undefined {
   const bare = (key.startsWith(dataPrefix) ? key.slice(dataPrefix.length) : key)
     .replace(/([a-z])([A-Z])/g, "$1-$2")
     .toLowerCase();
-  return attributeName.test(bare) ? `${dataPrefix}${bare}` : undefined;
+  return isAttributeName(bare) ? `${dataPrefix}${bare}` : undefined;
 }
 
 export function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {

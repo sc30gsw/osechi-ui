@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { fixture, modal } from "#/spec/fixtures.ts";
+import { fixture, modal, unbuilt } from "#/spec/fixtures.ts";
 import type { FunctionSpec, Reference } from "#/spec/format.ts";
 
 const reference = {
@@ -59,6 +59,32 @@ export const modalSpec: FunctionSpec<typeof reference> = {
         expect(heading.id, "the heading's id").not.toBe("elsewhere");
         expect(root.getAttribute("aria-labelledby"), "the root's label").toBe(heading.id);
         expect(close.getAttribute("type"), "the close part's type").toBe("submit");
+      },
+      status: "holds",
+    },
+    {
+      says: "a prop, or a key of the root's or a part's attributes, whose name is not an attribute name writes nothing, and the others are written",
+      about: "shared attributes",
+      fixture: unbuilt(
+        "Modal",
+        {
+          label: "Dialog",
+          opened: true,
+          "a b": 1,
+          "data-prop": "prop",
+          attributes: {
+            root: { "": 0, "data-root": "root" },
+            close: { "a=b": 1, "data-close": "close" },
+          },
+        },
+        "Body",
+      ),
+      assert: ({ root, at }) => {
+        expect(root.dataset.prop, "the prop with an attribute name").toBe("prop");
+        expect(root.dataset.root, "the root's attribute name").toBe("root");
+        expect(at({ part: "close" }).dataset.close, "the close part's attribute name").toBe(
+          "close",
+        );
       },
       status: "holds",
     },

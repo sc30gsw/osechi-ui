@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { merge, omit } from "solid-js";
 import { isServer, type ComponentProps, type JSX, type ValidComponent } from "@solidjs/web";
-import { type BoxMod, boxAttributes, isRecord } from "#/src/box-mod.ts";
+import { type BoxMod, boxAttributes, isAttributeName, isRecord } from "#/src/box-mod.ts";
 import { type ColorOption, type ColorPropKey, colorResolver } from "#/src/colors.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { stylePropKeys } from "#/src/style-prop-table.ts";
@@ -29,7 +29,7 @@ export type StylesApiProps<Styles> = {
   classes?: Partial<Record<keyof Styles, JSX.ClassValue>>;
   styles?: Partial<Record<keyof Styles, JSX.CSSProperties>>;
   unstyled?: boolean;
-  /** Each goes on the part it names. On the root it sits over `variant`, `size`, `mod` and the component's own data attributes, such as a `Center`'s `data-inline`, and under the data attributes its behaviour writes, such as a tab's `data-selected`, `data-orientation` and `data-activation-direction`, under the component's other attributes and under the props given to the component; on another part, under the attributes the component gives that part. An attribute the component's behaviour leaves to the caller, such as a tab's `aria-label` or a tab panel's `aria-labelledby`, takes the given value, as a prop given to the component does: `hidden: true` hides the selected panel, but `hidden: false` does not show a panel that is not selected, since the behaviour writes its `hidden`. With `renderRoot`, the root's are written here and the function receives no `attributes`. With a function as `component`, only the root's data attributes are written here, over `variant`, `size` and `mod`: that function receives `attributes` as a prop, and a component of this library writes the others by these rules. */
+  /** Each goes on the part it names, but a key that is empty or holds a space, a control character, a noncharacter or one of `"'<>/=` writes nothing. On the root it sits over `variant`, `size`, `mod` and the component's own data attributes, such as a `Center`'s `data-inline`, and under the data attributes its behaviour writes, such as a tab's `data-selected`, `data-orientation` and `data-activation-direction`, under the component's other attributes and under the props given to the component; on another part, under the attributes the component gives that part. An attribute the component's behaviour leaves to the caller, such as a tab's `aria-label` or a tab panel's `aria-labelledby`, takes the given value, as a prop given to the component does: `hidden: true` hides the selected panel, but `hidden: false` does not show a panel that is not selected, since the behaviour writes its `hidden`. With `renderRoot`, the root's are written here and the function receives no `attributes`. With a function as `component`, only the root's data attributes are written here, over `variant`, `size` and `mod`: that function receives `attributes` as a prop, and a component of this library writes the others by these rules. */
   attributes?: Partial<Record<keyof Styles, PartAttributes>>;
   /** Each entry becomes a `data-*` attribute on the root: a string names one that is present, a record gives each key its value and drops `undefined`, `null`, `""` and `false`, and a list applies its entries in order, nested to any depth. A key loses its `data-` prefix, turns kebab-case and gets the prefix back; one that is then empty or holds a space, a control character, a noncharacter or one of `"'<>/=` writes nothing, and the rest of the mod is written. An attribute it gives a value writes over `variant`, `size` and the data attribute the component writes on its root; one it drops leaves the component's, so `mod={{ inline: false }}` keeps `data-inline` on a `Center` that is `inline`. The data attributes the component's behaviour writes, such as a tab's `data-selected`, sit over it. */
   mod?: BoxMod;
@@ -83,6 +83,10 @@ export const handledKeys = [
 ] as const;
 
 export type HandledKey = (typeof handledKeys)[number];
+
+const handled = new Set<PropertyKey>(handledKeys);
+
+const unwritable = (key: PropertyKey) => typeof key === "string" && !isAttributeName(key);
 
 type Styling = {
   /** They go on the root, next to the component's own classes. */
@@ -291,10 +295,10 @@ export function createParts(
     props.classes?.[name],
   ];
   const ownStyle = (name: string): JSX.CSSProperties => presentStyle(props.styles?.[name]);
-  const forwarded: object = omit<Record<string, unknown>, typeof handledKeys>(rest, ...handledKeys);
+  const forwarded: object = omit(rest, (key) => handled.has(key) || unwritable(key));
   const given = (name: string) => {
     const attributes = props.attributes?.[name];
-    return isRecord(attributes) ? attributes : {};
+    return isRecord(attributes) ? omit(attributes, unwritable) : {};
   };
   const mods = () =>
     boxAttributes(rest, [

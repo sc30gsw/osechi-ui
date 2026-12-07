@@ -383,7 +383,7 @@ export default defineConfig({
     plugins: ["typescript", "unicorn", "oxc", "import"],
     jsPlugins: [
       { name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
-      { name: "solix", specifier: "./scripts/lint/solix.ts" },
+      { name: "solix", specifier: join(import.meta.dirname, "scripts/lint/solix.ts") },
     ],
     rules: {
       "vite-plus/prefer-vite-plus-imports": "error",

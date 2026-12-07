@@ -80,17 +80,9 @@ test(
   async () => {
     const reactive = fixture("no-module-scope-reactive.broken.txt");
     const writable = fixture("no-module-scope-let.broken.txt");
-    const lint = {
-      ...config.lint,
-      jsPlugins: config.lint?.jsPlugins?.map((plugin) =>
-        typeof plugin === "object" && plugin.specifier.startsWith("./")
-          ? { ...plugin, specifier: join(repositoryRoot, plugin.specifier) }
-          : plugin,
-      ),
-    };
     const tree = {
       "package.json": JSON.stringify({ name: "solix-lint-wiring", type: "module" }),
-      "vite.config.ts": `export default { lint: ${JSON.stringify(lint)} };\n`,
+      "vite.config.ts": `export default { lint: ${JSON.stringify(config.lint)} };\n`,
       "packages/any/src/reactive.tsx": reactive,
       "apps/any/src/nested/writable.ts": writable,
       "packages/any/tests/reactive.tsx": reactive,

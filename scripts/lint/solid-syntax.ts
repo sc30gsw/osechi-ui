@@ -43,18 +43,20 @@ function importedName(imported: ESTree.ModuleExportName): string {
   return imported.type === "Identifier" ? imported.name : imported.value;
 }
 
+function solidImportOf(context: Context, node: ESTree.Node, name: string): ESTree.Node | undefined {
+  const definition = bindingOf(context, node, name)?.defs[0];
+  const declaration = definition?.parent;
+  if (declaration?.type !== "ImportDeclaration" || declaration.source.value !== solidModule) {
+    return undefined;
+  }
+  return definition?.node;
+}
+
 export function solidCallOf(context: Context, call: ESTree.CallExpression): string | undefined {
   const { callee } = call;
   if (callee.type === "Identifier") {
-    const definition = bindingOf(context, call, callee.name)?.defs[0];
-    const declaration = definition?.parent;
-    if (
-      definition?.node.type === "ImportSpecifier" &&
-      declaration?.type === "ImportDeclaration" &&
-      declaration.source.value === solidModule
-    ) {
-      return importedName(definition.node.imported);
-    }
+    const specifier = solidImportOf(context, call, callee.name);
+    return specifier?.type === "ImportSpecifier" ? importedName(specifier.imported) : undefined;
   }
   if (
     callee.type === "MemberExpression" &&
@@ -62,15 +64,8 @@ export function solidCallOf(context: Context, call: ESTree.CallExpression): stri
     callee.object.type === "Identifier" &&
     callee.property.type === "Identifier"
   ) {
-    const definition = bindingOf(context, call, callee.object.name)?.defs[0];
-    const declaration = definition?.parent;
-    if (
-      definition?.node.type === "ImportNamespaceSpecifier" &&
-      declaration?.type === "ImportDeclaration" &&
-      declaration.source.value === solidModule
-    ) {
-      return callee.property.name;
-    }
+    const specifier = solidImportOf(context, call, callee.object.name);
+    return specifier?.type === "ImportNamespaceSpecifier" ? callee.property.name : undefined;
   }
   return undefined;
 }

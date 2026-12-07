@@ -186,3 +186,25 @@ test.each(rootDataCases)(
     expect([valuesOf(root, "data-variant"), valuesOf(root, "data-a")]).toEqual([["y"], ["2"]]);
   },
 );
+
+const notAttributeNames = { "": 0, "a b": 1, "a=b": 2, 'a"b': 3, "data-a b": 4 };
+
+const attributeNamesOf = (element: Element) =>
+  element.attributes
+    .map(([name]) => name)
+    .filter((name) => name !== "_hk")
+    .sort();
+
+test("the server writes no key of a Box's root attributes that is not an attribute name, as the browser does not", () => {
+  const root = rootElementOf(
+    render("Box", { attributes: { root: { ...notAttributeNames, "data-kept": "y" } } }),
+  );
+
+  expect(attributeNamesOf(root)).toEqual(["class", "data-kept"]);
+});
+
+test("the server writes no prop given to a Box whose name is not an attribute name, as the browser does not", () => {
+  const root = rootElementOf(render("Box", { ...notAttributeNames, "data-kept": "y" }));
+
+  expect(attributeNamesOf(root)).toEqual(["class", "data-kept"]);
+});

@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { boxAttributes, modAttributes } from "#/src/box-mod.ts";
+import { boxAttributes, isAttributeName, modAttributes } from "#/src/box-mod.ts";
 
 test("no mod writes no attribute", () => {
   expect(modAttributes(undefined)).toStrictEqual({});
@@ -170,4 +170,26 @@ test("a key that is not an attribute name writes nothing, and the other keys of 
     "data-café": 2,
     "data-a b": 3,
   });
+});
+
+test("an attribute name is not empty and holds no space, control character, noncharacter or one of \"'<>/=", () => {
+  for (const name of [
+    "",
+    " ",
+    "a b",
+    "a\tb",
+    'a"b',
+    "a'b",
+    "a<b",
+    "a>b",
+    "a/b",
+    "a=b",
+    "a\u0000b",
+    "a﷐b",
+  ]) {
+    expect(isAttributeName(name), `name ${JSON.stringify(name)}`).toBe(false);
+  }
+  for (const name of ["a", "data-a", "aria-label", "a@b", "café", "a:b", "a b"]) {
+    expect(isAttributeName(name), `name ${JSON.stringify(name)}`).toBe(true);
+  }
 });

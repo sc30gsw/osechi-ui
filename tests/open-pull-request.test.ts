@@ -33,6 +33,7 @@ const pointers = [
   "`modelFilePatterns` in `scripts/formal-verification.ts`",
   "`verificationSkillKind` in `scripts/verification-skills.ts`",
   "`reviewLines` in `scripts/pull-request-text.ts`",
+  "`reviewedAt` in `scripts/pull-request-text.ts`",
   "`pstack/skills/poteto-mode/playbooks/opening-a-pr.md`",
 ];
 
@@ -172,6 +173,34 @@ test("review-solid2 reviews the diff against the review checklist of the kit's s
 });
 
 const ownersRules = [
+  {
+    part: "1. Verify",
+    names: [
+      "CI's `verify` job is the gate, so never run `vp run verify` locally",
+      'Before the first push, run the two cheap projects that CI\'s `verify` reports last: `vp test run --project rules --project "component spec"`',
+      "vp run fallow:audit origin/<base branch>",
+    ],
+  },
+  {
+    part: "3. Verification skills",
+    names: [
+      "Before you run a skill's check, run the text check of step 7 on a stub body",
+      "Keep an earlier receipt whose digest equals the owed one, and run the check only for the others",
+    ],
+  },
+  {
+    part: "5. Review",
+    names: [
+      "From round 3, a finding below Medium is a follow-up, unless it is a missing or false `AGENTS.md` statement",
+      "Fix those statements in one commit that changes only `AGENTS.md` and whose parent is the head the round reviewed. Name that commit in both review lines, with the reviewed head beside it",
+      "That commit starts no next round",
+      "A small pull request gets one round, on the whole pull request, and judges the findings below Medium of that round as from round 3",
+      "at most 100 changed lines, added plus deleted, with lockfiles and generated files left out, and at most 5 files, no file under `formal/`, no new or changed public prop, part or export, and no change to the level of a rule or to an owner's decision",
+      "A pull request that grows past any of these limits is not small",
+      "Split a pull request that would grow big into stacked pull requests",
+      "change nothing but the one commit of `AGENTS.md` statements above",
+    ],
+  },
   {
     part: "7. Open it",
     names: [
@@ -313,7 +342,7 @@ test.for(upToDateSentences)("the up-to-date rule, on %s, refuses it: %s", ([sent
   expect(upToDateRules(sentence).length > 0).toBe(refused);
 });
 
-test("open-pull-request holds the owner's rules for opening, the body, the merge status and the watch, in the part each applies to", () => {
+test("open-pull-request holds the owner's rules for verifying, receipts, review rounds, opening, the body, the merge status and the watch, in the part each applies to", () => {
   const parts = partsOf(read(openPullRequest));
   const missing = ownersRules.flatMap(({ part, names }) =>
     names
@@ -333,6 +362,20 @@ test(
     for (const part of ["3. Verification skills", "7. Open it"]) {
       expect(parts.get(part)).toContain("`videoLine` in `scripts/pull-request-text.ts`");
     }
+  },
+);
+
+test(
+  "open-pull-request runs no command of step 1 that starts vp run verify, which CI's verify job alone runs",
+  { tags: ["rule:agents-skills-open-pull-request"] },
+  () => {
+    const step = partsOf(read(openPullRequest)).get("1. Verify") ?? "";
+    const commands = [...step.matchAll(/```bash\n([\s\S]*?)```/g)].flatMap(([, block]) =>
+      block.split("\n"),
+    );
+
+    expect(commands).toContain("vp check --deny-warnings");
+    expect(commands.filter((command) => command.startsWith("vp run verify"))).toEqual([]);
   },
 );
 

@@ -16,7 +16,6 @@ import type {
 } from "#/src/index.ts";
 import type { createParts, PartsOptions } from "#/src/parts.ts";
 import type { spaceVariables } from "#/src/Space.variables.ts";
-import type { VariableSource } from "#/src/style-props.ts";
 import type { VariableRow, Variables } from "#/src/variables.ts";
 import { breakpointWidths } from "#/src/style-prop-table.ts";
 import type { ContainerWidth } from "#/src/query-container.ts";
@@ -931,7 +930,12 @@ test(
 );
 
 type Sourced = { h?: string; size?: string };
-type TakenAsASource<Name> = Name extends VariableSource<Sourced> ? true : false;
+type TakenAsASource<Name> = Name extends PartsOptions<
+  typeof spaceVariables,
+  Sourced
+>["variables"]["space-min-height"]
+  ? true
+  : false;
 
 test(
   "a variable's source names a prop that is not a style prop, or is a function of the props",

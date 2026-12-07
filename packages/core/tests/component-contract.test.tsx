@@ -6,7 +6,7 @@ import postcss from "postcss";
 import { expect, expectTypeOf, test } from "vite-plus/test";
 import { LIBRARY_CASCADE_LAYER, LIBRARY_CLASS_PREFIX } from "#/build-pipeline.mjs";
 import type * as Library from "#/src/index.ts";
-import type { ElementProps, PartsOptions, PolymorphicProps } from "#/src/parts.ts";
+import type { ElementProps, OwnOnly, PartsOptions, PolymorphicProps } from "#/src/parts.ts";
 import {
   baseKey,
   canonicalOf,
@@ -628,14 +628,26 @@ test.each(polymorphicComponents)(
   },
 );
 
-test("createParts takes in own an attribute of the root, and refuses a class, a style, a data attribute, which goes in mod, and an attribute the root does not take", () => {
-  type Own = NonNullable<PartsOptions<"Test", ElementProps<"input", TestStyles>>["own"]>;
+test("createParts takes in own an attribute of the root, and refuses a class, a style, a data attribute, which goes in mod, a ref or an event handler, which go in bind, and an attribute the root does not take, beside an attribute it takes too", () => {
+  type Input = ElementProps<"input", TestStyles>;
+  type Own<Given> = { own: Given } extends PartsOptions<"Test", Input> &
+    OwnOnly<{ own: Given }, Input>
+    ? true
+    : false;
 
-  expectTypeOf<{ type: "text"; "aria-label": "Label" }>().toExtend<Own>();
-  expectTypeOf<{ "data-inline": "true" }>().not.toExtend<Own>();
-  expectTypeOf<{ class: "given" }>().not.toExtend<Own>();
-  expectTypeOf<{ style: "color: red" }>().not.toExtend<Own>();
-  expectTypeOf<{ nonsense: "given" }>().not.toExtend<Own>();
+  expectTypeOf<Own<{ type: "text"; "aria-label": "Label" }>>().toEqualTypeOf<true>();
+  expectTypeOf<Own<{ "data-inline": "true" }>>().toEqualTypeOf<false>();
+  expectTypeOf<Own<{ type: "text"; "data-inline": "true" }>>().toEqualTypeOf<false>();
+  expectTypeOf<Own<{ class: "given" }>>().toEqualTypeOf<false>();
+  expectTypeOf<Own<{ type: "text"; class: "given" }>>().toEqualTypeOf<false>();
+  expectTypeOf<Own<{ style: "color: red" }>>().toEqualTypeOf<false>();
+  expectTypeOf<Own<{ type: "text"; style: "color: red" }>>().toEqualTypeOf<false>();
+  expectTypeOf<Own<{ type: "text"; onClick: () => void }>>().toEqualTypeOf<false>();
+  expectTypeOf<
+    Own<{ type: "text"; ref: (input: HTMLInputElement) => void }>
+  >().toEqualTypeOf<false>();
+  expectTypeOf<Own<{ nonsense: "given" }>>().toEqualTypeOf<false>();
+  expectTypeOf<Own<{ type: "text"; nonsense: "given" }>>().toEqualTypeOf<false>();
 });
 
 test.each([

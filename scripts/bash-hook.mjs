@@ -281,9 +281,16 @@ const unquoted = {
   ">": readGreaterThan,
 };
 
-const inParameterExpansion = Object.fromEntries(
-  ["'", '"', "\\", "$", "`"].map((char) => [char, unquoted[char]]),
-);
+function readProcessSubstitutionOrChar(scope, char) {
+  if (scope.source.text[scope.source.at] === "(") return readProcessSubstitution(scope);
+  return append(scope, char);
+}
+
+const inParameterExpansion = {
+  ...Object.fromEntries(["'", '"', "\\", "$", "`"].map((char) => [char, unquoted[char]])),
+  "<": readProcessSubstitutionOrChar,
+  ">": readProcessSubstitutionOrChar,
+};
 
 function readParameterExpansion(scope) {
   const { source } = scope;

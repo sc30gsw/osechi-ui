@@ -36,6 +36,8 @@ const refused = [
   "pgrep -f vite 2>&1 | xargs kill",
   "pgrep -f vite | xargs -n 1 kill",
   "command -p pkill node",
+  "cat ${X:-<(pkill node)}",
+  "cat ${X:->(pkill node)}",
 ];
 const allowed = [
   "kill 1234",
@@ -59,6 +61,8 @@ const allowed = [
   "command -v pkill",
   "command -V killall",
   "type pkill",
+  "echo ${X:-a<b}",
+  'cat "${X:-<(pkill node)}"',
 ];
 
 describe(`${hook}, ${howTheHookRuns}`, () => {

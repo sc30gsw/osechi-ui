@@ -65,7 +65,7 @@ const shared = sharedSuite({
     variant: "Button 3",
     size: "Button 2",
     vars: "foundations 3",
-    attributes: "foundations 4",
+    attributes: "Button 15",
     "classes as a function": "foundations 5",
     "styles as a function": "foundations 5",
     "style as a list": "foundations 6",

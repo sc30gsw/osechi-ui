@@ -19,11 +19,18 @@ import {
 
 export const rootPart = "root";
 
+type PartAttributes = Readonly<Record<string, string | number | boolean | undefined>> & {
+  readonly class?: never;
+  readonly style?: never;
+};
+
 export type StylesApiProps<Styles> = {
   /** They go next to each part's own classes. */
   classes?: Partial<Record<keyof Styles, JSX.ClassValue>>;
   styles?: Partial<Record<keyof Styles, JSX.CSSProperties>>;
   unstyled?: boolean;
+  /** Each goes on the part it names, under every attribute the component gives that part and, on the root, under the props given to the component. */
+  attributes?: Partial<Record<keyof Styles, PartAttributes>>;
   /** Each entry becomes a `data-*` attribute on the root: a string names one that is present, a record gives each key its value and drops `undefined`, `null`, `""` and `false`, and a list applies its entries in order, nested to any depth. A key loses its `data-` prefix, turns kebab-case and gets the prefix back. */
   mod?: BoxMod;
   /** Written as `data-variant` on the root. */
@@ -54,6 +61,7 @@ const passedToAComponentRoot = {
   classes: true,
   styles: true,
   unstyled: true,
+  attributes: true,
   mod: false,
   variant: false,
   size: false,
@@ -185,6 +193,7 @@ type VariablesOption<Of, Props> = [Of] extends [Variables<infer Rows>]
 
 export type PartsOptions<Of, Props> = VariablesOption<Of, Props> & {
   readonly keep?: readonly (keyof Props & string)[];
+  readonly own?: PartAttributes;
   readonly color?: ColorOption;
   readonly queries?: () => ContainerQueries | undefined;
   readonly report?: (used: () => readonly Used[]) => void;
@@ -252,8 +261,11 @@ export function createParts(
   ];
   const ownStyle = (name: string): JSX.CSSProperties => presentStyle(props.styles?.[name]);
   const forwarded: object = omit<Record<string, unknown>, typeof handledKeys>(rest, ...handledKeys);
+  const given = (name: string) => props.attributes?.[name] ?? {};
   const root = merge(
     () => boxAttributes(rest),
+    () => given(rootPart),
+    options?.own ?? {},
     forwarded,
     () => (wrapsAComponent() ? stylesApi : {}),
     () => resolvers.reduce((all, { resolved }) => ({ ...all, ...resolved().attributes }), {}),
@@ -277,13 +289,14 @@ export function createParts(
       },
     },
   );
-  const part = (name: string): Part => ({
-    get class() {
-      return partClass(name);
-    },
-    get style() {
-      return withConsumerStyle(ownStyle(name));
-    },
-  });
+  const part = (name: string): Part =>
+    merge(() => given(name), {
+      get class() {
+        return partClass(name);
+      },
+      get style() {
+        return withConsumerStyle(ownStyle(name));
+      },
+    });
   return { root, part };
 }

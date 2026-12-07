@@ -32,42 +32,8 @@ export function modAttributes(mod: BoxMod | undefined): ModAttributes {
   );
 }
 
-const lengthUnits = [
-  "%",
-  "px",
-  "em",
-  "rem",
-  "ex",
-  "ch",
-  "lh",
-  "rlh",
-  "vw",
-  "vh",
-  "vmin",
-  "vmax",
-  "vb",
-  "vi",
-  "svw",
-  "svh",
-  "lvw",
-  "lvh",
-  "dvw",
-  "dvh",
-  "cm",
-  "mm",
-  "in",
-  "pt",
-  "pc",
-  "q",
-  "cqw",
-  "cqh",
-  "cqi",
-  "cqb",
-  "cqmin",
-  "cqmax",
-];
-
-const numberOrLength = new RegExp(`^[+-]?(\\d*\\.)?\\d+(${lengthUnits.join("|")})?$`);
+const numberOrLength =
+  /^[+-]?(\d*\.)?\d+(%|px|em|rem|ex|ch|lh|rlh|vw|vh|vmin|vmax|vb|vi|svw|svh|lvw|lvh|dvw|dvh|cm|mm|in|pt|pc|q|cqw|cqh|cqi|cqb|cqmin|cqmax)?$/;
 
 function isNumberLike(size: string | number): boolean {
   if (typeof size === "number") return true;

@@ -49,8 +49,14 @@ export function Container(rawProps: ContainerProps) {
       "container-size": (given) => (given.fluid ? fluidGridSize : given.size),
     },
     keep: ["fluid", "size", "strategy"],
+    own: {
+      get "data-fluid"() {
+        return props.fluid ? "true" : undefined;
+      },
+      get "data-strategy"() {
+        return props.strategy;
+      },
+    },
   });
-  return (
-    <div data-fluid={props.fluid ? "true" : undefined} data-strategy={props.strategy} {...root} />
-  );
+  return <div {...root} />;
 }

@@ -25,7 +25,14 @@ export function Center<T extends ValidComponent = "div">(props: CenterProps<T>):
 export function Center(props: CenterProps): JSX.Element;
 export function Center<T extends ValidComponent = "div">(rawProps: CenterProps<T>) {
   const props = withDefaults(defaults, rawProps);
-  const { root } = createParts("Center", styles, props, { keep: ["inline"] });
+  const { root } = createParts("Center", styles, props, {
+    keep: ["inline"],
+    own: {
+      get "data-inline"() {
+        return props.inline ? "true" : undefined;
+      },
+    },
+  });
   const Root = dynamic(() => props.component);
-  return <Root data-inline={props.inline ? "true" : undefined} {...root} />;
+  return <Root {...root} />;
 }

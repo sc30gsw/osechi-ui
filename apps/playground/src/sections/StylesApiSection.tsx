@@ -16,6 +16,15 @@ export function StylesApiSection() {
       >
         Content of the styled parts
       </Disclosure>
+      <Box
+        variant="outlined"
+        size="lg"
+        mod={["active", { orientation: "vertical" }]}
+        attributes={{ root: { title: "From attributes" } }}
+      >
+        Data attributes
+      </Box>
+      <Box renderRoot={(root) => <a href="#styles-api" {...root} />}>A link renderRoot renders</Box>
       <Button unstyled>Unstyled</Button>
       <button>Plain button</button>
     </Box>

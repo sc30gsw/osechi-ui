@@ -1,7 +1,5 @@
-import { spawnSync } from "node:child_process";
-import { join } from "node:path";
-import { expect, test } from "vite-plus/test";
-import { repositoryRoot } from "#/tests/support/workspace.ts";
+import { describe, expect, test } from "vite-plus/test";
+import { hookOn, howTheHookRuns } from "#/tests/support/bash-hook.ts";
 
 const hook = "scripts/refuse-git-stash.mjs";
 const onYourBranch = "Commit work in progress to your own branch";
@@ -40,25 +38,19 @@ const allowed = [
   "git worktree add ../base origin/main",
 ];
 
-function hookOn(command: string): { status: number | null; said: string } {
-  const run = spawnSync(process.execPath, [join(repositoryRoot, hook)], {
-    input: JSON.stringify({ tool_name: "Bash", tool_input: { command } }),
-    encoding: "utf8",
+describe(`${hook}, ${howTheHookRuns}`, () => {
+  test.each(refused)(
+    "the git stash hook refuses %j and says to commit work in progress to your own branch",
+    { tags: ["rule:agent-runs-no-git-stash"] },
+    (command) => {
+      const { status, said } = hookOn(hook, command);
+
+      expect(status).toBe(2);
+      expect(said).toContain(onYourBranch);
+    },
+  );
+
+  test.each(allowed)("the git stash hook lets %j run", (command) => {
+    expect(hookOn(hook, command)).toEqual({ status: 0, said: "" });
   });
-  return { status: run.status, said: run.stderr };
-}
-
-test.each(refused)(
-  "the git stash hook refuses %j and says to commit work in progress to your own branch",
-  { tags: ["rule:agent-runs-no-git-stash"] },
-  (command) => {
-    const { status, said } = hookOn(command);
-
-    expect(status).toBe(2);
-    expect(said).toContain(onYourBranch);
-  },
-);
-
-test.each(allowed)("the git stash hook lets %j run", (command) => {
-  expect(hookOn(command)).toEqual({ status: 0, said: "" });
 });

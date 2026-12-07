@@ -1,4 +1,4 @@
-import { commandsOf, refuseBashCommandWhen } from "#/scripts/bash-hook.mjs";
+import { commandsOf, refuseBashCommandWhen } from "./bash-hook.mjs";
 
 const gitOptionsWithAnArgument = new Set([
   "-C",

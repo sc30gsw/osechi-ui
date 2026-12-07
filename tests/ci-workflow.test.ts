@@ -738,6 +738,23 @@ test("a setup-vp step with both a wrong version and an extra input reports both 
   ]);
 });
 
+const { version: _pinned, ...setUpWithNoVersion } = setUpVp.with;
+const setUpVersions: [what: string, inputs: Record<string, unknown>, given: string][] = [
+  ["another version", { ...setUpVp.with, version: "0.0.1" }, 'version "0.0.1"'],
+  ["no version", setUpWithNoVersion, "no version"],
+];
+
+test.for(setUpVersions)(
+  "a gate job whose setup-vp step has %s and every other input right reports it once, as the vite-plus version rule does",
+  ([, inputs, given]) => {
+    expect(
+      newestCheckProblems(aWorkflow({ steps: [checkout, { ...setUpVp, with: inputs }, check] })),
+    ).toEqual([
+      `step 2 of the a job sets up Vite+ with ${given}; give it version ${JSON.stringify(pinned)}, the vite-plus release the catalog pins.`,
+    ]);
+  },
+);
+
 const verifyJob = "verify";
 const verifyGateOptions = {
   env: { SOLIX_PRIVATE_TERMS: "${{ secrets.SOLIX_PRIVATE_TERMS }}" },

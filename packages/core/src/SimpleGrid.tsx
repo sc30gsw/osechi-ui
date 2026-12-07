@@ -51,7 +51,7 @@ export type SimpleGridProps = ElementProps<
     minColWidth?: VariableProp<typeof simpleGridVariables, "sg-min-col-width">;
     /** Ignored unless `minColWidth` is given. */
     autoFlow?: "auto-fit" | "auto-fill";
-    /** The height of each row, any value `grid-auto-rows` takes; `auto` unless given. */
+    /** The height of each row, any value `grid-auto-rows` takes other than a CSS-wide keyword; `auto` unless given. */
     autoRows?: VariableProp<typeof simpleGridVariables, "sg-auto-rows">;
   }
 >;

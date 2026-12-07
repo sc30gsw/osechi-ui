@@ -71,6 +71,7 @@ export type Reference = {
   readonly parts: readonly string[];
   readonly variables: readonly `--${string}`[];
   readonly exports: readonly string[];
+  readonly factory?: false;
 };
 
 export type About<R extends Reference> =

@@ -8,6 +8,7 @@ const reference = {
   parts: ["root"],
   variables: [],
   exports: [],
+  factory: false,
 } as const satisfies Reference;
 
 const content = "Content";
@@ -15,7 +16,6 @@ const content = "Content";
 const shared = sharedSuite({
   component: "Box",
   reference,
-  factory: false,
   fixture: (props) => unbuilt("Box", props, content),
   statuses: {
     parts: "holds",

@@ -40,13 +40,14 @@ const vpAtSegmentStart = /^(?:["']?)(vp|\$\{\s*installedVp\s*\})(?:["']?)(?:\s+(
 const askInstead =
   "ask the package manager through askPackageManager in scripts/package-manager.ts, which checks the vp and the pnpm that answer";
 const runTheLocalVp = "run the repository's own vp, installedVp in scripts/repository.ts";
+const deepestResolution = 8;
 
 type Names = {
   constantsByContainer: Map<ts.Node, Map<string, ts.Expression | undefined>>;
   runners: Map<string, string>;
-  namespaces: Set<string>;
+  childProcessObjects: Set<string>;
   installedVp: Set<string>;
-  repositoryNamespaces: Set<string>;
+  repositoryObjects: Set<string>;
 };
 
 type Run = { program: ts.Expression | undefined; args: (ts.Expression | undefined)[] };
@@ -65,7 +66,7 @@ function recordBinding(
   table.set(name, value);
 }
 
-function namespaceImportsOf(imported: ReturnType<typeof importsOf>): Set<string> {
+function moduleObjectNamesOf(imported: ReturnType<typeof importsOf>): Set<string> {
   return new Set(
     imported.flatMap(({ node }) => {
       const clause = node.importClause;
@@ -132,9 +133,9 @@ function namesIn(source: ts.SourceFile, nodes: readonly ts.Node[], file: string)
   return {
     constantsByContainer,
     runners: new Map(named),
-    namespaces: namespaceImportsOf(imported),
+    childProcessObjects: moduleObjectNamesOf(imported),
     installedVp: new Set(["installedVp", ...installedVpAliases]),
-    repositoryNamespaces: namespaceImportsOf(fromRepository),
+    repositoryObjects: moduleObjectNamesOf(fromRepository),
   };
 }
 
@@ -170,7 +171,7 @@ function propertyOfObject(
 
 function resolved(names: Names, expression: ts.Expression, depth = 0): ts.Expression {
   const bare = unwrapped(expression);
-  if (depth > 8) return bare;
+  if (depth > deepestResolution) return bare;
   if (ts.isIdentifier(bare)) {
     const initializer = lookupConstant(names, bare, bare.text);
     return initializer === undefined ? bare : resolved(names, initializer, depth + 1);
@@ -195,7 +196,7 @@ function runnerOf(names: Names, call: ts.CallExpression): string | undefined {
     const receiver = resolved(names, callee.expression);
     if (
       ts.isIdentifier(receiver) &&
-      names.namespaces.has(receiver.text) &&
+      names.childProcessObjects.has(receiver.text) &&
       runners.has(callee.name.text)
     ) {
       return callee.name.text;
@@ -215,7 +216,7 @@ function elementsOf(
   expression: ts.Expression | undefined,
   depth = 0,
 ): ts.Expression[] {
-  if (expression === undefined || depth > 8) return [];
+  if (expression === undefined || depth > deepestResolution) return [];
   const list = resolved(names, expression);
   if (!ts.isArrayLiteralExpression(list)) return [];
   return list.elements.flatMap((element) =>
@@ -245,7 +246,7 @@ function isInstalledVp(names: Names, expression: ts.Expression): boolean {
   if (ts.isIdentifier(value)) return names.installedVp.has(value.text);
   if (!ts.isPropertyAccessExpression(value) || value.name.text !== "installedVp") return false;
   const receiver = resolved(names, value.expression);
-  return ts.isIdentifier(receiver) && names.repositoryNamespaces.has(receiver.text);
+  return ts.isIdentifier(receiver) && names.repositoryObjects.has(receiver.text);
 }
 
 function problemOf(names: Names, run: Run): string | undefined {
@@ -272,7 +273,7 @@ function shellPieceOf(names: Names, expression: ts.Expression, depth: number): s
 
 function shellTextOf(names: Names, value: ts.Expression, depth = 0): string | undefined {
   if (ts.isStringLiteralLikeNode(value)) return value.text;
-  if (!ts.isTemplateExpression(value) || depth > 8) return undefined;
+  if (!ts.isTemplateExpression(value) || depth > deepestResolution) return undefined;
   return value.templateSpans.reduce(
     (text, span) => `${text}${shellPieceOf(names, span.expression, depth)}${span.literal.text}`,
     value.head.text,
@@ -367,7 +368,7 @@ function reExportProblemsOf(statement: ts.ExportDeclaration, file: string): stri
   const specifier = statement.moduleSpecifier;
   if (specifier === undefined) {
     return [
-      `must not export a name that has no \`from\`; re-export with \`export { … } from\` ${internalModule}.`,
+      `must not export without \`from\`; re-export with \`export { … } from\` or \`export type { … } from\` ${internalModule}.`,
     ];
   }
   if (!ts.isStringLiteralLikeNode(specifier) || !resolvesTo(file, specifier.text, internalModule)) {
@@ -696,6 +697,7 @@ test(
       "export function askPackageManager(args: readonly string[], options: object) { return askWith(args, options); }",
     ];
     const validFacade = parseText(`${validFacadeLines.join("\n")}\n`, ".ts");
+    const noFrom = `must not export without \`from\`; re-export with \`export { … } from\` or \`export type { … } from\` ${internalModule}.`;
 
     for (const file of mayImportTheInternalModule) {
       expect(packageManagerCallProblemsIn(validFacade, file)).toEqual([]);
@@ -753,16 +755,21 @@ test(
       ],
       [
         `${validFacadeLines.join("\n")}\nimport { pinnedPnpmOf } from "#/scripts/pinned.ts";\nexport { pinnedPnpmOf };`,
-        `re-export with \`export { … } from\` ${internalModule}.`,
+        noFrom,
       ],
       [
         `${validFacadeLines.join("\n")}\nimport { pinnedPnpmOf } from "#/scripts/package-manager.internal.ts";\nexport { pinnedPnpmOf };`,
-        `re-export with \`export { … } from\` ${internalModule}.`,
+        noFrom,
       ],
+      [
+        `${validFacadeLines.join("\n")}\nimport type { Seam } from "#/scripts/package-manager.internal.ts";\nexport type { Seam };`,
+        noFrom,
+      ],
+      [`${validFacadeLines.join("\n")}\nexport {};`, noFrom],
     ] as const) {
-      const problems = packageManagerCallProblemsIn(parseText(`${code}\n`, ".ts"), publicModule);
-      expect(problems).toHaveLength(1);
-      expect(problems[0]).toContain(problem);
+      expect(packageManagerCallProblemsIn(parseText(`${code}\n`, ".ts"), publicModule)).toEqual([
+        `${publicModule}: ${problem}`,
+      ]);
     }
 
     const reExportedVersionProblems = packageManagerCallProblemsIn(

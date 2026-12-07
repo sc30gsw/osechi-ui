@@ -9,3 +9,8 @@ export function takeId() {
 export function remember(value: string) {
   lastNonce = value;
 }
+
+let counter = 0;
+export class Ids {
+  id = counter++;
+}

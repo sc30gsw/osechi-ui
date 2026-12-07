@@ -17,3 +17,11 @@ export function shadow(shadowed: number) {
   shadowed += 1;
   return shadowed;
 }
+
+let loaded = false;
+
+export class Once {
+  static {
+    loaded = true;
+  }
+}

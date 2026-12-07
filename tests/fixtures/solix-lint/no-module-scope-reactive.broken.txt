@@ -1,11 +1,18 @@
-import { createMemo, createRoot, createSignal, createStore } from "solid-js";
+import * as Solid from "solid-js";
+import { createDeferred, createMemo as memo, createRoot, createSignal, createStore } from "solid-js";
 
 export const [count, setCount] = createSignal(0);
 export const [cart] = createStore({ items: [] as string[] });
-const doubled = createMemo(() => count() * 2);
+const doubled = memo(() => count() * 2);
+export const later = createDeferred(() => count());
+export const [named] = Solid.createSignal("through a namespace");
 createRoot(() => {
   createSignal("inside a root created at module scope");
 });
+
+export class Shared {
+  static field = createSignal(0);
+}
 
 export function readDoubled() {
   return doubled();

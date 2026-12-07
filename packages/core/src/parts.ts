@@ -29,7 +29,7 @@ export type StylesApiProps<Styles> = {
   classes?: Partial<Record<keyof Styles, JSX.ClassValue>>;
   styles?: Partial<Record<keyof Styles, JSX.CSSProperties>>;
   unstyled?: boolean;
-  /** Each goes on the part it names, under every attribute the component gives that part but the root's data attributes, and, on the root, over `mod` and under the props given to the component. With a function as `component`, the root's are not written here: that function receives `attributes` as a prop, and a component of this library writes them by these rules. */
+  /** Each goes on the part it names. On the root it sits over `variant`, `size` and `mod`, and under the component's own attributes and the props given to the component; on another part, under the attributes the component gives that part. An attribute the component's behaviour leaves to the caller, such as a tab's `aria-label` or a tab panel's `aria-labelledby` or `hidden`, takes the given value, as a prop given to the component does. With a function as `component`, the root's are not written here: that function receives `attributes` as a prop, and a component of this library writes them by these rules. */
   attributes?: Partial<Record<keyof Styles, PartAttributes>>;
   /** Each entry becomes a `data-*` attribute on the root: a string names one that is present, a record gives each key its value and drops `undefined`, `null`, `""` and `false`, and a list applies its entries in order, nested to any depth. A key loses its `data-` prefix, turns kebab-case and gets the prefix back. It writes over `variant`, `size` and every data attribute the component writes on its root. */
   mod?: BoxMod;

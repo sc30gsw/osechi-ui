@@ -606,22 +606,26 @@ test(
   () => {
     const plan: RunPlan = { kind: "run", tests: ["tests/a.test.ts"], verification: [] };
     const passed: Observed = {
-      exit: 0,
+      end: { kind: "exited", code: 0 },
       output: "",
       tests: [{ file: "tests/a.test.ts", name: "a", state: "passed", messages: [], ms: 1 }],
     };
     const failed: Observed = {
-      exit: 1,
+      end: { kind: "exited", code: 1 },
       output: "",
       tests: [{ ...passed.tests[0], state: "failed" }],
     };
-    const timedOut: Observed = { exit: null, timedOut: true, output: "", tests: [] };
+    const timedOut: Observed = { end: { kind: "timedOut" }, output: "", tests: [] };
 
     expect(commitFindingOf("a", plan, passed)).toBeUndefined();
     expect(parentFindingOf("a", plan, passed, failed).kind).toBe("held");
     expect(commitFindingOf("a", plan, timedOut)?.kind).toBe("flagged");
     expect(
-      commitFindingOf("a", plan, { ...passed, exit: 1, output: "Unhandled Rejection" }),
+      commitFindingOf("a", plan, {
+        ...passed,
+        end: { kind: "exited", code: 1 },
+        output: "Unhandled Rejection",
+      }),
     ).toEqual({
       kind: "flagged",
       line: "a: the run of its tests (tests/a.test.ts) exited 1 at the commit, though none of them failed. The end of its output:\n  Unhandled Rejection",
@@ -636,19 +640,19 @@ test(
   async () => {
     const plan: RunPlan = { kind: "run", tests: ["tests/a.test.ts"], verification: [] };
     const passed: Observed = {
-      exit: 0,
+      end: { kind: "exited", code: 0 },
       output: "",
       tests: [{ file: "tests/a.test.ts", name: "a", state: "passed", messages: [], ms: 1 }],
     };
     const stopped: Observed = {
-      exit: null,
+      end: { kind: "killed" },
       output: "the first words\nthe last words\n",
       tests: [],
     };
     const unjudged = (what: string, where: string, lastLine: string) =>
       `a: ${what} ${where}, so nothing shows the tests fail without the fix. The end of its output:\n${lastLine}`;
 
-    expect(parentFindingOf("a", plan, passed, { ...stopped, timedOut: true }).line).toBe(
+    expect(parentFindingOf("a", plan, passed, { ...stopped, end: { kind: "timedOut" } }).line).toBe(
       unjudged(
         "the run of its tests (tests/a.test.ts) timed out",
         "on its parent",
@@ -663,8 +667,11 @@ test(
       ),
     );
     expect(
-      parentFindingOf("a", plan, passed, { exit: 0, output: "No test files found", tests: [] })
-        .line,
+      parentFindingOf("a", plan, passed, {
+        end: { kind: "exited", code: 0 },
+        output: "No test files found",
+        tests: [],
+      }).line,
     ).toBe(
       unjudged(
         "Vitest ran none of its tests (tests/a.test.ts)",

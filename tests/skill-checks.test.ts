@@ -150,7 +150,7 @@ test(
           slowerThanMs: 500,
         },
         {
-          exit: 0,
+          end: { kind: "exited", code: 0 },
           output: "",
           tests: [
             {
@@ -168,14 +168,14 @@ test(
     expect(
       verdictOf(
         { fail: [{ file: "packages/core/tests/a.test.ts" }] },
-        { exit: 1, output: "No test files found", tests: [] },
+        { end: { kind: "exited", code: 1 }, output: "No test files found", tests: [] },
       ),
     ).toEqual([expect.stringContaining("No failed test matched expected failure")]);
 
     expect(
       verdictOf(
         { fail: [{ file: "packages/core/tests/a.test.ts" }] },
-        { exit: null, timedOut: true, output: "", tests: [] },
+        { end: { kind: "timedOut" }, output: "", tests: [] },
       ),
     ).toEqual(["The run timed out, which never counts as a holding result."]);
 
@@ -183,9 +183,8 @@ test(
       verdictOf(
         { fail: [{ file: "apps/playground/tests/a.e2e.ts" }] },
         {
-          exit: 2,
+          end: { kind: "infrastructureFailed" },
           diagnosticRun: true,
-          infrastructureFailure: true,
           output: "apps/playground/tests/a.e2e.ts: collection failed",
           tests: [],
         },
@@ -197,14 +196,24 @@ test(
     expect(
       verdictOf(
         { fail: [{ file: "packages/core/src/a.ts", saying: "TS2322" }] },
-        { exit: 1, diagnosticRun: true, output: "packages/core/src/a.ts: TS2322", tests: [] },
+        {
+          end: { kind: "exited", code: 1 },
+          diagnosticRun: true,
+          output: "packages/core/src/a.ts: TS2322",
+          tests: [],
+        },
       ),
     ).toEqual([]);
 
     expect(
       verdictOf(
         { fail: [{ file: "packages/core/src/a.ts", saying: "TS2322" }] },
-        { exit: 1, diagnosticRun: true, output: "other.ts: TS9999", tests: [] },
+        {
+          end: { kind: "exited", code: 1 },
+          diagnosticRun: true,
+          output: "other.ts: TS9999",
+          tests: [],
+        },
       ),
     ).toEqual([
       "Expected diagnostic output to name `packages/core/src/a.ts`.",
@@ -263,13 +272,21 @@ test(
     expect(
       verdictOf(
         { fail: [{ file: "packages/core/tests/a.test.ts" }], othersPass: true },
-        { exit: 1, output: "", tests: parseVitestJsonReport(mixed, "/repo") },
+        {
+          end: { kind: "exited", code: 1 },
+          output: "",
+          tests: parseVitestJsonReport(mixed, "/repo"),
+        },
       ),
     ).toEqual(["The run failed in its collection, which never counts as a holding result."]);
     expect(
       verdictOf(
         { fail: [{ file: "packages/core/tests/b.test.ts" }] },
-        { exit: 1, output: "", tests: parseVitestJsonReport(mixed, "/repo") },
+        {
+          end: { kind: "exited", code: 1 },
+          output: "",
+          tests: parseVitestJsonReport(mixed, "/repo"),
+        },
       ),
     ).toEqual(["The run failed in its collection, which never counts as a holding result."]);
 
@@ -292,9 +309,9 @@ function testMatchesFailure(
 }
 
 function modelHolds(expectation: Expect, observed: Observed): boolean {
-  if (observed.timedOut || observed.exit === null) return false;
+  if (observed.end.kind !== "exited") return false;
   if ("fail" in expectation) {
-    if (observed.exit === 0) return false;
+    if (observed.end.code === 0) return false;
     const allMatched = expectation.fail.every((failure) =>
       observed.tests.some((entry) =>
         testMatchesFailure(entry, failure.file, failure.test, failure.saying),
@@ -313,7 +330,7 @@ function modelHolds(expectation: Expect, observed: Observed): boolean {
     }
     return true;
   }
-  if (observed.exit !== 0) return false;
+  if (observed.end.code !== 0) return false;
   if (expectation.printing !== undefined && !observed.output.includes(expectation.printing)) {
     return false;
   }
@@ -360,8 +377,13 @@ test(
     });
     const expectArb = fc.oneof(failExpectArb, passExpectArb);
     const observedArb: fc.Arbitrary<Observed> = fc.record({
-      exit: fc.constantFrom(0, 1, null),
-      timedOut: fc.boolean(),
+      end: fc.constantFrom<Observed["end"]>(
+        { kind: "exited", code: 0 },
+        { kind: "exited", code: 1 },
+        { kind: "timedOut" },
+        { kind: "killed" },
+        { kind: "infrastructureFailed" },
+      ),
       output: fc.constantFrom("", "printed-ok"),
       tests: fc.array(observedTestArb, { maxLength: 4 }),
     });
@@ -516,7 +538,7 @@ test(
                 mkdirSync(join(worktree, "node_modules/pkg"), { recursive: true });
                 writeFileSync(join(worktree, "node_modules/pkg-real/index.js"), "original\n");
                 symlinkSync("../pkg-real/index.js", join(worktree, "node_modules/pkg/index.js"));
-                return { exit: 0, output: "", tests: [] };
+                return { end: { kind: "exited", code: 0 }, output: "", tests: [] };
               }
               const dependency = readFileSync(
                 join(worktree, "node_modules/pkg-real/index.js"),
@@ -537,7 +559,7 @@ test(
                   ? "mutation remained"
                   : `seed=${env.SOLIX_PROPERTY_SEED}`;
               return {
-                exit: failed ? 1 : 0,
+                end: { kind: "exited", code: failed ? 1 : 0 },
                 output: "",
                 tests: [
                   {
@@ -590,7 +612,7 @@ test(
               ],
             }),
             mode: "breaks",
-            execute: () => ({ exit: null, timedOut: true, output: "", tests: [] }),
+            execute: () => ({ end: { kind: "timedOut" }, output: "", tests: [] }),
           });
           expect(timedOutResult.ok).toBe(false);
           expect(timedOutResult.problems[0]).toContain("The run timed out, which never counts");
@@ -701,7 +723,7 @@ test(
           await new Promise((resolvePromise) => setTimeout(resolvePromise, 25));
           active -= 1;
           return {
-            exit: 1,
+            end: { kind: "exited", code: 1 },
             output: "",
             tests: [
               {
@@ -737,7 +759,7 @@ test(
       const started = Date.now();
       const result = await runCommand("sh", [join(root, "child.sh"), pidFile], root, {}, 100);
 
-      expect(result.timedOut).toBe(true);
+      expect(result.end).toEqual({ kind: "timedOut" });
       expect(Date.now() - started).toBeLessThan(2_000);
       const pid = Number(readFileSync(pidFile, "utf8"));
       const alive = () => {

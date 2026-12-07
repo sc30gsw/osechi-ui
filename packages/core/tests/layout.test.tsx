@@ -631,6 +631,42 @@ test(
   },
 );
 
+test(
+  "Grid gives each column its classes, styles and vars as functions of the theme and the Grid's props, and its attributes, for col",
+  { tags: ["rule:grid-puts-classes-col"] },
+  () => {
+    const html = renderToString(() =>
+      createComponent(library.SolixProvider, {
+        theme: { primaryColor: "grape" },
+        get children() {
+          return createComponent(library.Grid, {
+            columns: 6,
+            classes: (theme, props) => ({
+              col: `col-${theme.primaryColor ?? ""}-${props.columns ?? 0}`,
+            }),
+            styles: () => ({ col: { "--from-styles": "styles" } }),
+            vars: () => ({ col: { "--from-vars": "vars" } }),
+            attributes: { col: { "data-from": "attributes" } },
+            get children() {
+              return createComponent(library.GridCol, { span: 3 });
+            },
+          });
+        },
+      }),
+    );
+    const col = elementsOf(html).find((element) =>
+      classesOf(element).includes("solix-GridCol-root"),
+    );
+
+    expect(col && classesOf(col)).toContain("col-grape-6");
+    expect(col && Object.fromEntries(declarationsIn(valuesOf(col, "style")[0]))).toMatchObject({
+      "--from-styles": "styles",
+      "--from-vars": "vars",
+    });
+    expect(col && valuesOf(col, "data-from")).toEqual(["attributes"]);
+  },
+);
+
 test("Grid carries GridCol as Grid.Col", () => {
   expect(Reflect.get(library.Grid, "Col")).toBe(library.GridCol);
 });

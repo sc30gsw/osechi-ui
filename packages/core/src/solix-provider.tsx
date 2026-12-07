@@ -12,8 +12,10 @@ import { LibraryStyle } from "#/src/library-style.tsx";
 import { localStorageColorSchemeManager } from "#/src/local-storage-manager.ts";
 import { type GetStyleNonce, nonceOf, PageNonceContext } from "#/src/run-time-style.ts";
 import { type DefaultValues, defaultsOf, type WithDefaults, withDefaults } from "#/src/parts.ts";
+import { ThemeContext, useTheme } from "#/src/theme-context.ts";
 
 export type SolixProviderProps = ColorSchemeOptions & {
+  /** The function forms of `classes`, `styles`, `vars` and `style` below it receive it; a provider inside another that is not given it passes on the outer provider's, and with no provider they receive an empty theme. */
   theme?: SolixTheme;
   /** The nonce goes on every style the library adds at run time; without it, or when it gives `undefined`, `null` or an empty or blank string, a provider inside another uses the outer provider's nonce. */
   getStyleNonce?: GetStyleNonce;
@@ -69,6 +71,7 @@ export function SolixProvider(rawProps: SolixProviderProps) {
   const props = withDefaults(defaults, rawProps);
   const outerNonce = useContext(PageNonceContext);
   const colorScheme = colorSchemeOf(rawProps, props);
+  const outerTheme = useTheme();
   const styleSheet = () =>
     props.withCssVariables
       ? themeStyleSheet(props.theme ?? {}, props.cssVariablesSelector)
@@ -76,8 +79,10 @@ export function SolixProvider(rawProps: SolixProviderProps) {
   return (
     <PageNonceContext value={() => nonceOf(props.getStyleNonce?.()) ?? outerNonce()}>
       <ColorSchemeContext value={colorScheme}>
-        <Show when={styleSheet()}>{(css) => <LibraryStyle of="theme" css={css()} />}</Show>
-        {props.children}
+        <ThemeContext value={() => props.theme ?? outerTheme()}>
+          <Show when={styleSheet()}>{(css) => <LibraryStyle of="theme" css={css()} />}</Show>
+          {props.children}
+        </ThemeContext>
       </ColorSchemeContext>
     </PageNonceContext>
   );

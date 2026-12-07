@@ -42,6 +42,28 @@ export function partsOf(
   return isRecord(parts) ? parts : {};
 }
 
+function isClassValue(value: unknown): value is JSX.ClassValue {
+  if (Array.isArray(value)) return value.every(isClassValue);
+  return (
+    value === null ||
+    ["string", "number", "boolean", "undefined"].includes(typeof value) ||
+    (isRecord(value) &&
+      Object.values(value).every((on) => ["boolean", "undefined"].includes(typeof on)))
+  );
+}
+
+export function classesOf(
+  given: unknown,
+  theme: SolixTheme,
+  props: object,
+): Readonly<Record<string, JSX.ClassValue>> {
+  return Object.fromEntries(
+    Object.entries(partsOf(given, theme, props)).filter(
+      (entry): entry is [string, JSX.ClassValue] => isClassValue(entry[1]),
+    ),
+  );
+}
+
 export function varsOf(
   given: unknown,
   theme: SolixTheme,

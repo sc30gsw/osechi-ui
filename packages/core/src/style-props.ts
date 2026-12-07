@@ -181,7 +181,7 @@ export function declarations(style: JSX.CSSProperties): string {
     .join("");
 }
 
-export function presentStyle(style: JSX.CSSProperties | undefined): JSX.CSSProperties {
+function presentStyle(style: JSX.CSSProperties | undefined): JSX.CSSProperties {
   return Object.fromEntries(presentEntries(style ?? {}));
 }
 

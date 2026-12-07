@@ -5,7 +5,7 @@ import type * as StylesApi from "#/src/styles-api.ts";
 import { dist } from "#/tests/built-library.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 
-const { partsOf, styleOf, stylesOf, varsOf } = (await import(
+const { classesOf, partsOf, styleOf, stylesOf, varsOf } = (await import(
   join(dist, "styles-api.js")
 )) as typeof StylesApi;
 
@@ -27,6 +27,21 @@ test("parts that are not a record, given or returned, are none", () => {
   for (const given of [undefined, null, "root", 5, ["root"], () => "root", () => undefined]) {
     expect(partsOf(given, theme, props)).toStrictEqual({});
   }
+});
+
+test("a part's classes keep each class value, and drop a value that is not one", () => {
+  expect(
+    classesOf(
+      () => ({
+        root: ["a", { b: true, c: undefined }, [false, 0]],
+        label: { d: "yes" },
+        inner: () => "e",
+        section: null,
+      }),
+      theme,
+      props,
+    ),
+  ).toStrictEqual({ root: ["a", { b: true, c: undefined }, [false, 0]], section: null });
 });
 
 test("a part's styles keep their present declarations, and styles that are not a record are none", () => {
@@ -87,6 +102,7 @@ test("no value of any shape throws", async (context) => {
     context,
     fc.property(fc.anything(), (given) => {
       partsOf(given, theme, props);
+      classesOf(() => given, theme, props);
       varsOf(() => given, theme, props);
       stylesOf(given);
       styleOf(given, theme);

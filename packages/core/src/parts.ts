@@ -6,10 +6,22 @@ import { type ColorOption, type ColorPropKey, colorResolver } from "#/src/colors
 import { stableClass } from "#/src/stable-class.ts";
 import { stylePropKeys } from "#/src/style-prop-table.ts";
 import { type Variables } from "#/src/variables.ts";
+import type { SolixTheme } from "#/src/create-theme.ts";
+import {
+  type CustomProperties,
+  type PartRecord,
+  classesOf,
+  partsOf,
+  type StyleValue,
+  styleOf,
+  stylesOf,
+  type ThemeForm,
+  varsOf,
+} from "#/src/styles-api.ts";
+import { useTheme } from "#/src/theme-context.ts";
 import type { ContainerQueries, Used } from "#/src/query-container.ts";
 import {
   type VariableSource,
-  presentStyle,
   type Resolver,
   type StyleProps,
   stylePropResolver,
@@ -24,19 +36,25 @@ type PartAttributes = Readonly<Record<string, string | number | boolean | undefi
   readonly style?: never;
 };
 
-export type StylesApiProps<Styles> = {
-  /** They go next to each part's own classes. */
-  classes?: Partial<Record<keyof Styles, JSX.ClassValue>>;
-  styles?: Partial<Record<keyof Styles, JSX.CSSProperties>>;
-  unstyled?: boolean;
-  /** Each goes on the part it names, but a key that is empty or holds a space, a control character, a noncharacter or one of `"'<>/=` writes nothing. On the root it sits over `variant`, `size`, `mod` and the component's own data attributes, such as a `Center`'s `data-inline`, and under the data attributes its behaviour writes, such as a tab's `data-selected` and `data-orientation`, under the component's other attributes and under the props given to the component; on another part, under the attributes the component gives that part. An attribute the component's behaviour leaves to the caller, such as a tab's `aria-label` or a tab panel's `aria-labelledby`, takes the given value, as a prop given to the component does: `hidden: true` hides the selected panel, but `hidden: false` does not show a panel that is not selected, since the behaviour writes its `hidden`. With `renderRoot`, the root's are written here and the function receives no `attributes`. With a function as `component`, only the root's data attributes are written here, over `variant`, `size` and `mod`: that function receives `attributes` as a prop, and a component of this library writes the others by these rules. */
-  attributes?: Partial<Record<keyof Styles, PartAttributes>>;
+type DataProps = {
   /** Each entry becomes a `data-*` attribute on the root: a string names one that is present, a record gives each key its value and drops `undefined`, `null`, `""` and `false`, and a list applies its entries in order, nested to any depth. A key loses its `data-` prefix, turns kebab-case and gets the prefix back; one that is then empty or holds a space, a control character, a noncharacter or one of `"'<>/=` writes nothing, and the rest of the mod is written. An attribute it gives a value writes over `variant`, `size` and the data attribute the component writes on its root; one it drops leaves the component's, so `mod={{ inline: false }}` keeps `data-inline` on a `Center` that is `inline`. The data attributes the component's behaviour writes, such as a tab's `data-selected`, sit over it. */
   mod?: BoxMod;
   /** Written as `data-variant` on the root. */
   variant?: string;
   /** Written as `data-size` on the root, unless it is a number or a string that reads as one: a number or a CSS length such as `"5rem"`, a `calc(` or `var(` value, or several words. It never becomes the element's own `size` attribute, as on an `<input>`: give that in the root's `attributes`. */
   size?: string | number;
+};
+
+export type StylesApiProps<Styles, Given = never> = DataProps & {
+  /** They go next to each part's own classes. A function receives the theme and the component's props and gives the record. */
+  classes?: ThemeForm<Given, PartRecord<Styles, JSX.ClassValue>>;
+  /** A function receives the theme and the component's props and gives the record. */
+  styles?: ThemeForm<Given, PartRecord<Styles, JSX.CSSProperties>>;
+  /** Receives the theme and the component's props and gives each part custom properties, which sit over its `styles` and the component's own value of the same variable, and under the root's `style`. */
+  vars?: (theme: SolixTheme, props: Given) => PartRecord<Styles, CustomProperties>;
+  unstyled?: boolean;
+  /** Each goes on the part it names, but a key that is empty or holds a space, a control character, a noncharacter or one of `"'<>/=` writes nothing. On the root it sits over `variant`, `size`, `mod` and the component's own data attributes, such as a `Center`'s `data-inline`, and under the data attributes its behaviour writes, such as a tab's `data-selected` and `data-orientation`, under the component's other attributes and under the props given to the component; on another part, under the attributes the component gives that part. An attribute the component's behaviour leaves to the caller, such as a tab's `aria-label` or a tab panel's `aria-labelledby`, takes the given value, as a prop given to the component does: `hidden: true` hides the selected panel, but `hidden: false` does not show a panel that is not selected, since the behaviour writes its `hidden`, and a `data-selected` shows on a tab that is not selected, since the behaviour writes none there. With `renderRoot`, the root's are written here and the function receives no `attributes`. With a function as `component`, only the root's data attributes are written here, over `variant`, `size` and `mod`: that function receives `attributes` as a prop, and a component of this library writes the others by these rules. */
+  attributes?: Partial<Record<keyof Styles, PartAttributes>>;
 };
 
 export type ControlledProps<V, Details extends unknown[] = []> = {
@@ -60,6 +78,7 @@ type OwnableKey = "variant" | "size";
 const passedToAComponentRoot = {
   classes: true,
   styles: true,
+  vars: false,
   unstyled: true,
   attributes: true,
   mod: false,
@@ -91,9 +110,11 @@ const unwritable = (key: PropertyKey) => typeof key === "string" && !isAttribute
 type Styling = {
   /** They go on the root, next to the component's own classes. */
   class?: JSX.ClassValue;
-  /** It goes on the root, over the component's own style. */
-  style?: JSX.CSSProperties | string;
+  /** It goes on the root, over the component's own style. A function receives the theme, and a list applies its entries in order, a later declaration winning. */
+  style?: StyleValue;
 };
+
+type GivenTo<OwnProps> = Readonly<OwnProps & Omit<DataProps, keyof OwnProps>>;
 
 type RefusedBy<T extends ValidComponent> = {
   [Key in keyof ComponentProps<T> & keyof StyleProps]-?: [
@@ -107,8 +128,13 @@ export type ElementProps<
   T extends ValidComponent,
   Styles,
   OwnProps extends object = object,
+  CarriedPart extends string = never,
+  Given extends object = OwnProps,
 > = OwnProps &
-  Omit<StylesApiProps<Styles>, Extract<keyof OwnProps, OwnableKey>> &
+  Omit<
+    StylesApiProps<Styles & { readonly [Part in CarriedPart]: unknown }, GivenTo<Given>>,
+    Extract<keyof OwnProps, OwnableKey>
+  > &
   StyleProps &
   Styling &
   Omit<ComponentProps<T>, keyof OwnProps | HandledKey>;
@@ -130,7 +156,9 @@ export type PolymorphicProps<
     component?: T;
     /** Renders the root in place of `component`: it is given every prop of the root, `class` and `style` among them, and the element it returns is the root. */
     renderRoot?: (root: RootGiven) => JSX.Element;
-  } & { [Key in RefusedBy<T>]?: never }
+  } & { [Key in RefusedBy<T>]?: never },
+  never,
+  OwnProps
 >;
 
 type Part = {
@@ -201,10 +229,13 @@ export function withDefaults<P extends object, D extends LiteralValues<D>>(
   return merge(props, filled) as WithDefaults<P, D>;
 }
 
-export type CarriedStyling = {
-  readonly class: () => JSX.ClassValue;
-  readonly style: () => JSX.CSSProperties | undefined;
-};
+type StylesApiInput = Pick<
+  StylesApiProps<Readonly<Record<string, unknown>>, object>,
+  "classes" | "styles" | "vars" | "attributes"
+>;
+
+/** A part that another component renders, such as a `Grid`'s `col` on each `Grid.Col`: the props whose Styles API names it, and its name. */
+export type CarriedStyling = { readonly from: StylesApiInput; readonly part: string };
 
 type VariablesOption<Of, Props> = [Of] extends [Variables<infer Rows>]
   ? { readonly variables: { readonly [Variable in keyof Rows & string]: VariableSource<Props> } }
@@ -246,7 +277,7 @@ type Parts<Styles, Props, KeptOffRoot extends keyof Props> = {
   part: (name: OtherPart<Styles>) => Part;
 };
 
-type PartsInput = StylesApiProps<Compiled> &
+type PartsInput = StylesApiProps<Compiled, object> &
   StyleProps &
   Styling & { component?: unknown } & Record<string, unknown>;
 
@@ -289,21 +320,28 @@ export function createParts(
   const wrapsAComponent = () =>
     props.renderRoot === undefined && typeof props.component === "function";
   const stylesApi = omit(rest, (key) => !isStylesApiPropKey(key) || !passedToAComponentRoot[key]);
+  const theme = useTheme();
+  const givenClass = (from: StylesApiInput, name: string): JSX.ClassValue =>
+    classesOf(from.classes, theme(), from)[name];
+  const givenStyle = (from: StylesApiInput, name: string): JSX.CSSProperties => ({
+    ...stylesOf(partsOf(from.styles, theme(), from)[name]),
+    ...varsOf(from.vars, theme(), from)[name],
+  });
+  const owned = (key: PropertyKey) => options?.owns?.(key) === true;
+  const givenAttributes = (from: StylesApiInput, name: string, onRoot: boolean) => {
+    const attributes = from.attributes?.[name];
+    return isRecord(attributes)
+      ? omit(attributes, (key) => unwritable(key) || (onRoot && owned(key)))
+      : {};
+  };
+  const carried = options?.carried;
   const partClass = (name: string): JSX.ClassValue => [
     props.unstyled ? undefined : stylex.attrs(compiled[name]).class,
     stableClass(component, name),
-    name === rootPart ? options?.carried?.class() : undefined,
-    props.classes?.[name],
+    name === rootPart && carried !== undefined ? givenClass(carried.from, carried.part) : undefined,
+    givenClass(props, name),
   ];
-  const ownStyle = (name: string): JSX.CSSProperties => presentStyle(props.styles?.[name]);
-  const owned = (key: PropertyKey) => options?.owns?.(key) === true;
   const forwarded: object = omit(rest, (key) => handled.has(key) || unwritable(key) || owned(key));
-  const given = (name: string) => {
-    const attributes = props.attributes?.[name];
-    return isRecord(attributes)
-      ? omit(attributes, (key) => unwritable(key) || (name === rootPart && owned(key)))
-      : {};
-  };
   const mods = () =>
     boxAttributes(rest, [
       ...resolvers.map(({ resolved }) => resolved().mod),
@@ -311,12 +349,15 @@ export function createParts(
     ]);
   const root = merge(
     mods,
+    () => (carried === undefined ? {} : givenAttributes(carried.from, carried.part, true)),
     (): PartAttributes =>
       wrapsAComponent()
         ? Object.fromEntries(
-            Object.entries(given(rootPart)).filter(([key]) => key.startsWith("data-")),
+            Object.entries(givenAttributes(props, rootPart, true)).filter(([key]) =>
+              key.startsWith("data-"),
+            ),
           )
-        : given(rootPart),
+        : givenAttributes(props, rootPart, true),
     options?.own ?? {},
     forwarded,
     () => (wrapsAComponent() ? stylesApi : {}),
@@ -329,24 +370,25 @@ export function createParts(
         ];
       },
       get style() {
+        const style = styleOf(props.style, theme());
         return withConsumerStyle(
           {
             ...resolvers.reduce((all, { resolved }) => ({ ...all, ...resolved().properties }), {}),
-            ...presentStyle(options?.carried?.style()),
-            ...ownStyle(rootPart),
+            ...(carried === undefined ? {} : givenStyle(carried.from, carried.part)),
+            ...givenStyle(props, rootPart),
           },
-          options?.sdkWritesStyle && !isServer ? (props.style ?? {}) : props.style,
+          options?.sdkWritesStyle && !isServer ? (style ?? {}) : style,
         );
       },
     },
   );
   const part = (name: string): Part =>
-    merge(() => given(name), {
+    merge(() => givenAttributes(props, name, false), {
       get class() {
         return partClass(name);
       },
       get style() {
-        return withConsumerStyle(ownStyle(name));
+        return withConsumerStyle(givenStyle(props, name));
       },
     });
   return { root, part };

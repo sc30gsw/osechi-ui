@@ -43,8 +43,6 @@ export type GridProps = ElementProps<
   typeof styles,
   GridTypeProps<{ breakpoints?: never }, { breakpoints?: Record<Breakpoint, ContainerWidth> }> &
     GapProps<typeof gridVariables, "grid-gap", "grid-row-gap", "grid-column-gap"> & {
-      classes?: { col?: JSX.ClassValue };
-      styles?: { col?: JSX.CSSProperties };
       grow?: boolean;
       justify?: VariableProp<
         typeof gridVariables,
@@ -55,7 +53,8 @@ export type GridProps = ElementProps<
       /** `span` and `offset` count in these columns. */
       columns?: number;
       overflow?: VariableProp<typeof gridVariables, "grid-overflow", JSX.CSSProperties["overflow"]>;
-    }
+    },
+  "col"
 >;
 
 const defaults = defaultsOf<GridProps>()({ columns: 12, grow: false });
@@ -82,13 +81,13 @@ export function Grid(rawProps: GridProps) {
     },
     queries: container.queries,
     report: container.report,
-    keep: ["breakpoints", "children", "classes", "columns", "grow", "styles", "type"],
+    keep: ["breakpoints", "children", "columns", "grow", "type"],
   });
   const context = {
     columns: () => props.columns,
     grow: () => props.grow,
     queries: container.queries,
-    col: { class: () => props.classes?.col, style: () => props.styles?.col },
+    col: { from: props, part: "col" },
   };
   const grid = (
     <div {...root}>

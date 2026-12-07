@@ -96,7 +96,7 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
         expect(root.classList.contains("from-grape"), "classes of the theme").toBe(true);
         expect(variableOf(root, "--from-styles"), "styles of the theme").toBe("grape");
       },
-      status: { until: "foundations 5", fails: "classes of the theme: expected false to be true" },
+      status: "holds",
     },
     {
       says: "vars receives the theme the provider is given",
@@ -107,7 +107,7 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
       assert: ({ root }) => {
         expect(variableOf(root, "--from-vars"), "vars of the theme").toBe("grape");
       },
-      status: { until: "foundations 3", fails: "vars of the theme: expected '' to be 'grape'" },
+      status: "holds",
     },
     {
       says: "style given a function receives the theme the provider is given",
@@ -118,7 +118,7 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
       assert: ({ root }) => {
         expect(variableOf(root, "--from-style"), "style of the theme").toBe("grape");
       },
-      status: { until: "foundations 6", fails: "style of the theme: expected '' to be 'grape'" },
+      status: "holds",
     },
     {
       says: "the library exports Transition",

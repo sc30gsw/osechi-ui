@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Every row names its level and the check that holds it. Run all of them with `vp run verify`. The same command runs before each commit, before each merge commit and in CI.
+Every row names its level and the check that holds it. CI's `verify` job runs all of them with `vp run verify`.
 
 While you iterate, you can run fewer tests with two Vitest flags. This is advice, not a rule, and no check holds it. Neither flag replaces `vp run verify`. CI runs every test in `vp run verify`, which no agent runs locally, and step 1 of open-pull-request runs only the cheap checks.
 

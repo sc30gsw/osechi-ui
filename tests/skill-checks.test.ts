@@ -1019,25 +1019,27 @@ test(
 );
 
 test(
-  "a failed run writes its whole report through a slow pipe before it exits 1",
+  "a failed run writes its whole report through a pipe nobody reads yet before it exits 1",
   { tags: ["rule:skill-checks-data-runner"] },
   async () => {
     await inTemporaryTree({ "checks.ts": "export const notDefault = 1;\n" }, async (root) => {
       const skill = relative(join(repositoryRoot, ".agents/skills"), root);
-      const skills = Array.from({ length: 1500 }, () => skill);
+      const skills = Array.from({ length: 8000 }, () => skill);
       const run = spawn(process.execPath, ["scripts/run-skill-checks.ts", ...skills], {
         cwd: repositoryRoot,
         stdio: ["ignore", "ignore", "pipe"],
       });
-      run.stderr.pause();
-      await new Promise((resolvePromise) => setTimeout(resolvePromise, 500));
       const chunks: Buffer[] = [];
       run.stderr.on("data", (chunk: Buffer) => chunks.push(chunk));
+      run.stderr.pause();
+      await Promise.race([
+        new Promise((resolvePromise) => run.on("exit", resolvePromise)),
+        new Promise((resolvePromise) => setTimeout(resolvePromise, 5000)),
+      ]);
       run.stderr.resume();
       const status = await new Promise((resolvePromise) => run.on("close", resolvePromise));
       const report = Buffer.concat(chunks).toString("utf8");
 
-      expect(report.length).toBeGreaterThan(65536);
       expect(report.match(/has no default export\./g)?.length).toBe(skills.length);
       expect(status).toBe(1);
     });

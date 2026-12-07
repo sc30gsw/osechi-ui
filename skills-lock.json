@@ -82,26 +82,12 @@
       "skillPath": "skills/reactivity/SKILL.md",
       "computedHash": "ef11b0137aa1eab29480c31c88c4646aefdd9ae547955d1f02abfd4f60998780"
     },
-    "solid-library": {
-      "source": "lxsmnsyc/solid-skills",
-      "commit": "920d3e1133d4791b107a9ca81fba2ce472bb1f95",
-      "sourceType": "github",
-      "skillPath": "skills/solid-library/SKILL.md",
-      "computedHash": "b74f0e3dfa8ad86e3b328e5343d309077479dc917b050c66e8d267a81cac2333"
-    },
     "ssr-safe-state": {
       "source": "lxsmnsyc/solid-skills",
       "commit": "920d3e1133d4791b107a9ca81fba2ce472bb1f95",
       "sourceType": "github",
       "skillPath": "skills/ssr-safe-state/SKILL.md",
       "computedHash": "83ae341aacdf05e40cdf979eae9164d73b5bf7059721fa06e8b0362611643180"
-    },
-    "testing": {
-      "source": "lxsmnsyc/solid-skills",
-      "commit": "920d3e1133d4791b107a9ca81fba2ce472bb1f95",
-      "sourceType": "github",
-      "skillPath": "skills/testing/SKILL.md",
-      "computedHash": "9d6b481d4f393edce21d8b451ad8d3f9d277ee5add006973afa235f388c6f2c9"
     },
     "thermo-nuclear-code-quality-review": {
       "source": "cursor/plugins",
@@ -126,13 +112,6 @@
       "sourceType": "github",
       "skillPath": "thermos/skills/thermos/SKILL.md",
       "computedHash": "aad6fd22c9524ba7cb9fd5ccf3523a2caac126e849cac27af09d2335964da116"
-    },
-    "typescript": {
-      "source": "lxsmnsyc/solid-skills",
-      "commit": "920d3e1133d4791b107a9ca81fba2ce472bb1f95",
-      "sourceType": "github",
-      "skillPath": "skills/typescript/SKILL.md",
-      "computedHash": "cc0acd20622de6ddfd0cef719e80632dead29764b1652767939d1fedabc01ddb"
     }
   }
 }

@@ -77,3 +77,80 @@ test("a Box that renders a library component gives it the vars as its style, not
   expect(styleOf(button)["--button-height"]).toBe("3rem");
   expect(valuesOf(button, "vars")).toEqual([]);
 });
+
+const notAttributeNames = { "": 0, "a b": 1, "a=b": 2, 'a"b': 3 };
+
+const attributeNamesOf = (element: Element) =>
+  element.attributes
+    .map(([name]) => name)
+    .filter((name) => name !== "_hk")
+    .sort();
+
+test("a Box with classes and styles as functions still writes no key of its root attributes that is not an attribute name", () => {
+  const [root] = rendered(
+    box({
+      classes: () => ({ root: "from-function" }),
+      styles: () => ({ root: { "--a": "styles" } }),
+      attributes: { root: { ...notAttributeNames, "data-kept": "y" } },
+    }),
+  );
+
+  expect(root && classesOf(root)).toContain("from-function");
+  expect(root && attributeNamesOf(root)).toEqual(["class", "data-kept", "style"]);
+});
+
+test("each Grid.Col writes no key of the Grid's attributes for col that is not an attribute name", () => {
+  const colOf = (attributes: Record<string, string | number>) =>
+    partOf(
+      rendered(() =>
+        createComponent(library.Grid, {
+          classes: () => ({ col: "from-function" }),
+          attributes: { col: attributes },
+          get children() {
+            return createComponent(library.GridCol, {});
+          },
+        }),
+      ),
+      "solix-GridCol-root",
+    );
+  const col = colOf({ ...notAttributeNames, "data-kept": "y" });
+
+  expect(classesOf(col)).toContain("from-function");
+  expect(attributeNamesOf(col)).toEqual(attributeNamesOf(colOf({ "data-kept": "y" })));
+  expect(valuesOf(col, "data-kept")).toEqual(["y"]);
+});
+
+test("a Modal takes styles and vars as functions of the theme on its parts, and still writes no open", () => {
+  const elements = rendered(
+    within({ primaryColor: "grape" }, () =>
+      createComponent(library.Modal, {
+        label: "Label",
+        opened: false,
+        styles: (theme) => ({ root: { "--a": "styles", "--b": theme.primaryColor ?? "" } }),
+        vars: (theme) => ({
+          root: { "--a": "vars" },
+          content: { "--c": theme.primaryColor ?? "" },
+        }),
+        attributes: { root: { open: true, "data-kept": "y" } },
+      }),
+    ),
+  );
+  const dialog = partOf(elements, "solix-Modal-root");
+
+  expect(styleOf(dialog)).toMatchObject({ "--a": "vars", "--b": "grape" });
+  expect(styleOf(partOf(elements, "solix-Modal-content"))).toEqual({ "--c": "grape" });
+  expect(valuesOf(dialog, "data-kept")).toEqual(["y"]);
+  expect(dialog.attributes.filter(([name]) => name.toLowerCase() === "open")).toEqual([]);
+});
+
+test("a Container's vars sit over its own --container-size, and its size from the scale still writes data-size", () => {
+  const [root] = rendered(() =>
+    createComponent(library.Container, {
+      size: "xs",
+      vars: (_, props) => ({ root: { "--container-size": `calc(2 * ${String(props.size)})` } }),
+    }),
+  );
+
+  expect(root && valuesOf(root, "data-size")).toEqual(["xs"]);
+  expect(root && styleOf(root)["--container-size"]).toBe("calc(2 * xs)");
+});

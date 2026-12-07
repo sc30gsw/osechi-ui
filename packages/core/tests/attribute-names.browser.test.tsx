@@ -46,6 +46,18 @@ const cases: Case[] = [
     "button",
   ],
   ["the name of a prop", untyped(library.Box), { ...notAttributeNames, "data-kept": "y" }, "div"],
+  [
+    "a key of a Grid's attributes for col",
+    untyped(library.Grid),
+    {
+      classes: () => ({ col: "from-function" }),
+      attributes: { col: { ...notAttributeNames, "data-kept": "y" } },
+      get children() {
+        return createComponent(library.GridCol, {});
+      },
+    },
+    ".from-function",
+  ],
 ];
 
 test.each(cases)(

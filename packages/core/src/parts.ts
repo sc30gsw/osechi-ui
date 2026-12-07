@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { merge, omit } from "solid-js";
 import { isServer, type ComponentProps, type JSX, type ValidComponent } from "@solidjs/web";
+import { type BoxMod, boxAttributes } from "#/src/box-mod.ts";
 import { type ColorOption, type ColorPropKey, colorResolver } from "#/src/colors.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { stylePropKeys } from "#/src/style-prop-table.ts";
@@ -23,6 +24,12 @@ export type StylesApiProps<Styles> = {
   classes?: Partial<Record<keyof Styles, JSX.ClassValue>>;
   styles?: Partial<Record<keyof Styles, JSX.CSSProperties>>;
   unstyled?: boolean;
+  /** Each entry becomes a `data-*` attribute on the root: a string names one that is present, a record gives each key its value and drops `undefined`, `null`, `""` and `false`, and a list applies its entries in order, nested to any depth. A key loses its `data-` prefix, turns kebab-case and gets the prefix back. */
+  mod?: BoxMod;
+  /** Written as `data-variant` on the root. */
+  variant?: string;
+  /** Written as `data-size` on the root, unless it is a number or reads as one or as a CSS length, such as `"5rem"`. */
+  size?: string | number;
 };
 
 export type ControlledProps<V, Details extends unknown[] = []> = {
@@ -41,16 +48,22 @@ export type OpenedProps = {
 
 type StylesApiPropKey = keyof StylesApiProps<object>;
 
-const stylesApiProps = { classes: true, styles: true, unstyled: true } satisfies Record<
-  StylesApiPropKey,
-  true
->;
+type OwnableKey = "variant" | "size";
+
+const passedToAComponentRoot = {
+  classes: true,
+  styles: true,
+  unstyled: true,
+  mod: false,
+  variant: false,
+  size: false,
+} satisfies Record<StylesApiPropKey, boolean>;
 
 function isStylesApiPropKey(name: PropertyKey): name is StylesApiPropKey {
-  return Object.hasOwn(stylesApiProps, name);
+  return Object.hasOwn(passedToAComponentRoot, name);
 }
 
-export const stylesApiPropKeys = Object.keys(stylesApiProps).filter(isStylesApiPropKey);
+export const stylesApiPropKeys = Object.keys(passedToAComponentRoot).filter(isStylesApiPropKey);
 
 export const handledKeys = [
   "class",
@@ -82,7 +95,7 @@ export type ElementProps<
   Styles,
   OwnProps extends object = object,
 > = OwnProps &
-  StylesApiProps<Styles> &
+  Omit<StylesApiProps<Styles>, Extract<keyof OwnProps, OwnableKey>> &
   StyleProps &
   Styling &
   Omit<ComponentProps<T>, keyof OwnProps | HandledKey>;
@@ -204,7 +217,9 @@ function isResolver(resolver: Resolver | undefined): resolver is Resolver {
 export function createParts<
   Of extends string | Variables,
   Styles extends Compiled,
-  Props extends StylesApiProps<Styles> & StyleProps & Styling & { component?: unknown },
+  Props extends Omit<StylesApiProps<Styles>, OwnableKey> &
+    StyleProps &
+    Styling & { component?: unknown },
   const Options extends PartsOptions<Of, Props>,
 >(
   of: Of,
@@ -228,7 +243,7 @@ export function createParts(
   const rest = omit(props, ...(options?.keep ?? []), ...own.flatMap(({ keys }) => keys));
   const resolvers = [...own, stylePropResolver(rest)];
   const wrapsAComponent = () => typeof props.component === "function";
-  const stylesApi = omit(rest, (key) => !isStylesApiPropKey(key));
+  const stylesApi = omit(rest, (key) => !isStylesApiPropKey(key) || !passedToAComponentRoot[key]);
   const partClass = (name: string): JSX.ClassValue => [
     props.unstyled ? undefined : stylex.attrs(compiled[name]).class,
     stableClass(component, name),
@@ -238,6 +253,7 @@ export function createParts(
   const ownStyle = (name: string): JSX.CSSProperties => presentStyle(props.styles?.[name]);
   const forwarded: object = omit<Record<string, unknown>, typeof handledKeys>(rest, ...handledKeys);
   const root = merge(
+    () => boxAttributes(rest),
     forwarded,
     () => (wrapsAComponent() ? stylesApi : {}),
     () => resolvers.reduce((all, { resolved }) => ({ ...all, ...resolved().attributes }), {}),

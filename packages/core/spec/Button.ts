@@ -61,9 +61,9 @@ const shared = sharedSuite({
   fixture: (props) => unbuiltButton({ loading: true, leftSection: "$", ...props }),
   statuses: {
     parts: "Button 15",
-    mod: "foundations 1",
-    variant: "foundations 2",
-    size: "foundations 2",
+    mod: "holds",
+    variant: "Button 3",
+    size: "Button 2",
     vars: "foundations 3",
     attributes: "foundations 4",
     "classes as a function": "foundations 5",

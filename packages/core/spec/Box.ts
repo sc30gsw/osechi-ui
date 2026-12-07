@@ -19,9 +19,9 @@ const shared = sharedSuite({
   fixture: (props) => unbuilt("Box", props, content),
   statuses: {
     parts: "holds",
-    mod: "foundations 1",
-    variant: "foundations 2",
-    size: "foundations 2",
+    mod: "holds",
+    variant: "holds",
+    size: "holds",
     attributes: "foundations 4",
     "classes as a function": "foundations 5",
     "styles as a function": "foundations 5",
@@ -48,7 +48,7 @@ export const boxSpec: FunctionSpec<typeof reference> = {
     {
       says: "mod writes a record's values, keeps a value a later falsy entry repeats, and drops a null, however deep the arrays nest",
       about: "prop mod",
-      fixture: unbuilt("Box", { mod: { "data-test": "test" } }, content),
+      fixture: fixture("Box", { mod: { "data-test": "test" } }, content),
       assert: ({ root, update }) => {
         expect(root.getAttribute("data-test"), "mod's record").toBe("test");
         update({
@@ -62,7 +62,7 @@ export const boxSpec: FunctionSpec<typeof reference> = {
         expect(root.getAttribute("data-test-2"), "mod's falsy repeat").toBe("test-2");
         expect(root.hasAttribute("data-test-3"), "mod's null").toBe(false);
       },
-      status: { until: "foundations 1", fails: "mod's record: expected null to be 'test'" },
+      status: "holds",
     },
     {
       says: "with no variant the root has no data-variant",
@@ -76,13 +76,13 @@ export const boxSpec: FunctionSpec<typeof reference> = {
     {
       says: 'size="xs" writes data-size="xs", and size={5} writes none',
       about: "prop size",
-      fixture: unbuilt("Box", { size: "xs" }, content),
+      fixture: fixture("Box", { size: "xs" }, content),
       assert: ({ root, update }) => {
         expect(root.getAttribute("data-size"), "data-size").toBe("xs");
         update({ size: 5 });
         expect(root.hasAttribute("data-size"), "data-size for a number").toBe(false);
       },
-      status: { until: "foundations 2", fails: "data-size: expected null to be 'xs'" },
+      status: "holds",
     },
     {
       says: "the root renderRoot returns carries the attributes, mod and style Box is given",

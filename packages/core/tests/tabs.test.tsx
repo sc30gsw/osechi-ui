@@ -56,3 +56,30 @@ test(
     );
   },
 );
+
+test(
+  "on the server, an unselected tab given mod active carries data-active",
+  { tags: ["rule:tab-carries-data-active-tabs"] },
+  () => {
+    const html = renderToString(() =>
+      createComponent(library.Tabs, {
+        defaultValue: "a",
+        get children() {
+          return createComponent(library.Tabs.List, {
+            get children() {
+              return [
+                createComponent(library.Tabs.Tab, { value: "a", children: "A" }),
+                createComponent(library.Tabs.Tab, { value: "b", mod: "active", children: "B" }),
+              ];
+            },
+          });
+        },
+      }),
+    );
+    const unselected = elementsOf(html).find(
+      (element) => element.tag === "button" && valuesOf(element, "aria-selected")[0] === "false",
+    );
+
+    expect(unselected && valuesOf(unselected, "data-active")).toHaveLength(1);
+  },
+);

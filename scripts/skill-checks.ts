@@ -104,11 +104,15 @@ export type ObservedTest = {
   readonly collectionError?: true;
 };
 
+export type RunEnd =
+  | { readonly kind: "exited"; readonly code: number }
+  | { readonly kind: "timedOut" }
+  | { readonly kind: "killed" }
+  | { readonly kind: "infrastructureFailed" };
+
 export type Observed = {
-  readonly exit: number | null;
-  readonly timedOut?: boolean;
+  readonly end: RunEnd;
   readonly diagnosticRun?: boolean;
-  readonly infrastructureFailure?: boolean;
   readonly output: string;
   readonly tests: readonly ObservedTest[];
 };
@@ -368,12 +372,12 @@ function unexpectedFailureProblems(
       (test) =>
         test.state === "failed" && !failures.some((failure) => matchesFailure(test, failure)),
     )
-    .map((extra) => `Unexpected failure in ${extra.file} > ${extra.name}.`);
+    .map((extra) => `Unexpected failure in ${testNameOf(extra)}.`);
 }
 
-function judgeFailureExpect(expectation: FailExpect, observed: Observed): string[] {
+function judgeFailureExpect(expectation: FailExpect, observed: Observed, exit: number): string[] {
   const problems: string[] =
-    observed.exit === 0 ? ["Expected the run to fail (non-zero exit), but it exited 0."] : [];
+    exit === 0 ? ["Expected the run to fail (non-zero exit), but it exited 0."] : [];
   if (observed.diagnosticRun) {
     return [...problems, ...judgeDiagnosticFailures(expectation.fail, observed.output)];
   }
@@ -388,10 +392,10 @@ function judgeFailureExpect(expectation: FailExpect, observed: Observed): string
   return problems;
 }
 
-function judgePassExpect(expectation: PassExpect, observed: Observed): string[] {
+function judgePassExpect(expectation: PassExpect, observed: Observed, exit: number): string[] {
   const problems: string[] = [];
-  if (observed.exit !== 0) {
-    problems.push(`Expected the run to pass (exit 0), but it exited ${observed.exit}.`);
+  if (exit !== 0) {
+    problems.push(`Expected the run to pass (exit 0), but it exited ${exit}.`);
   }
   for (const target of expectation.pass) {
     const matched = observed.tests.filter(
@@ -416,27 +420,49 @@ function judgePassExpect(expectation: PassExpect, observed: Observed): string[] 
   return problems;
 }
 
-export function runFailureOf({
-  timedOut,
-  infrastructureFailure,
-  exit,
-}: Observed): string | undefined {
-  if (timedOut) return "timed out";
-  if (infrastructureFailure) return "could not start or failed in its infrastructure";
-  if (exit === null) return "was killed by a signal";
-  return undefined;
+const runFailures = {
+  timedOut: "timed out",
+  killed: "was killed by a signal",
+  infrastructureFailed: "could not start or failed in its infrastructure",
+} satisfies Record<Exclude<RunEnd["kind"], "exited">, string>;
+
+export function describeEnd(end: RunEnd): string {
+  return end.kind === "exited" ? `exited ${end.code}` : runFailures[end.kind];
+}
+
+export function testNameOf({ file, name }: Pick<ObservedTest, "file" | "name">): string {
+  return `${file} > ${name}`;
+}
+
+export function withSection(text: string, heading: string, lines: readonly string[]): string {
+  return lines.length === 0
+    ? text
+    : [text, heading, ...lines.map((line) => `  ${line}`)].join("\n");
+}
+
+const outputLinesShown = 20;
+
+export function withOutputTail(line: string, { output }: Observed): string {
+  const tail = output
+    .split("\n")
+    .filter((outputLine) => outputLine.trim().length > 0)
+    .slice(-outputLinesShown);
+  return withSection(line, "The end of its output:", tail);
+}
+
+function neverHolds(failure: string): string[] {
+  return [`The run ${failure}, which never counts as a holding result.`];
 }
 
 export function verdictOf(expectation: Expect, observed: Observed): string[] {
-  const failure =
-    runFailureOf(observed) ??
-    (observed.tests.some((test) => test.collectionError) ? "failed in its collection" : undefined);
-  if (failure !== undefined) {
-    return [`The run ${failure}, which never counts as a holding result.`];
+  const { end } = observed;
+  if (end.kind !== "exited") return neverHolds(runFailures[end.kind]);
+  if (observed.tests.some((test) => test.collectionError)) {
+    return neverHolds("failed in its collection");
   }
   return "fail" in expectation
-    ? judgeFailureExpect(expectation, observed)
-    : judgePassExpect(expectation, observed);
+    ? judgeFailureExpect(expectation, observed, end.code)
+    : judgePassExpect(expectation, observed, end.code);
 }
 
 function normaliseState(status: unknown): ObservedTest["state"] {

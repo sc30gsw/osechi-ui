@@ -1,7 +1,13 @@
 import { matchesGlob } from "node:path";
 import { isVerificationFile, testFiles } from "#/scripts/fixes-carry-tests.ts";
 import type { Commit } from "#/scripts/git.ts";
-import { runFailureOf, type Observed, type ObservedTest } from "#/scripts/skill-checks.ts";
+import {
+  describeEnd,
+  testNameOf,
+  withOutputTail,
+  type Observed,
+  type ObservedTest,
+} from "#/scripts/skill-checks.ts";
 
 type Plan =
   | { readonly kind: "skip"; readonly reason: string }
@@ -17,7 +23,6 @@ export type Finding = { readonly kind: "held" | "skipped" | "flagged"; readonly 
 
 export const storySpec = "apps/storybook/tests/story-spec.test.ts";
 const stories = "apps/storybook/src/**/*.stories.tsx";
-const outputLinesShown = 20;
 
 function whyNotRun(path: string, deleted: readonly string[]): string | undefined {
   if (deleted.includes(path)) return `it deletes ${path}`;
@@ -51,15 +56,6 @@ export function planOf({ files }: Commit, deleted: readonly string[]): Plan {
   return { kind: "run", tests, verification };
 }
 
-function tailOf(output: string): string {
-  return output
-    .split("\n")
-    .filter((line) => line.trim().length > 0)
-    .slice(-outputLinesShown)
-    .map((line) => `  ${line}`)
-    .join("\n");
-}
-
 function testsIn({ tests }: RunPlan): string {
   return `tests (${tests.join(", ")})`;
 }
@@ -68,8 +64,8 @@ function ranIn({ tests }: RunPlan, observed: Observed): ObservedTest[] {
   return observed.tests.filter(({ file }) => tests.includes(file));
 }
 
-function flaggedWithOutput(line: string, { output }: Observed): Finding {
-  return { kind: "flagged", line: `${line} The end of its output:\n${tailOf(output)}` };
+function flaggedWithOutput(line: string, observed: Observed): Finding {
+  return { kind: "flagged", line: withOutputTail(line, observed) };
 }
 
 function unjudgeable(
@@ -79,40 +75,38 @@ function unjudgeable(
   observed: Observed,
 ): Finding | undefined {
   const files = testsIn(plan);
-  const failure = runFailureOf(observed);
+  const { end } = observed;
+  const stopped = end.kind !== "exited";
   const nothingRan = ranIn(plan, observed).length === 0;
-  if (failure === undefined && !nothingRan) return undefined;
-  const what =
-    failure !== undefined
-      ? `the run of its ${files} ${failure}`
-      : observed.exit === 0
-        ? `Vitest ran none of its ${files}`
-        : `the run of its ${files} errored before any test ran`;
+  if (!stopped && !nothingRan) return undefined;
+  const what = stopped
+    ? `the run of its ${files} ${describeEnd(end)}`
+    : end.code === 0
+      ? `Vitest ran none of its ${files}`
+      : `the run of its ${files} errored before any test ran`;
   return flaggedWithOutput(
     `${named}: ${what} ${where}, so nothing shows the tests fail without the fix.`,
     observed,
   );
 }
 
-function failureAtCommit(plan: RunPlan, { exit, tests }: Observed): string {
+function failureAtCommit(plan: RunPlan, observed: Observed): string {
+  const { tests } = observed;
   const failed = tests.filter(({ state }) => state === "failed");
-  const ofPlan = new Set(
-    failed
-      .filter(({ file }) => plan.tests.includes(file))
-      .map(({ file, name }) => `${file} > ${name}`),
-  );
+  const ofPlan = new Set(failed.filter(({ file }) => plan.tests.includes(file)).map(testNameOf));
   if (ofPlan.size > 0) {
     return `not every one of its ${testsIn(plan)} passes at the commit, where ${[...ofPlan].join(", ")} fails.`;
   }
   const beside = new Set(
     failed.flatMap(({ file, name }) => {
       const takenFor = plan.tests.filter((test) => file.toLowerCase().includes(test.toLowerCase()));
+      const named = testNameOf({ file, name });
       return takenFor.length === 0
         ? []
-        : [`${file} > ${name}, in a file Vitest's path filter took for ${takenFor.join(" and ")}`];
+        : [`${named}, in a file Vitest's path filter took for ${takenFor.join(" and ")}`];
     }),
   );
-  const run = `the run of its ${testsIn(plan)} exited ${exit} at the commit`;
+  const run = `the run of its ${testsIn(plan)} ${describeEnd(observed.end)} at the commit`;
   return beside.size > 0
     ? `${run}, where none of them failed, but these tests did: ${[...beside].join("; ")}.`
     : `${run}, though none of them failed.`;
@@ -123,7 +117,9 @@ export function commitFindingOf(
   plan: RunPlan,
   atCommit: Observed,
 ): Finding | undefined {
-  if (atCommit.exit === 0 && ranIn(plan, atCommit).length === 0) {
+  const { end } = atCommit;
+  const passed = end.kind === "exited" && end.code === 0;
+  if (passed && ranIn(plan, atCommit).length === 0) {
     return {
       kind: "skipped",
       line: `${named}: skipped, because Vitest runs none of its ${testsIn(plan)}.`,
@@ -131,7 +127,7 @@ export function commitFindingOf(
   }
   const unjudged = unjudgeable(named, plan, "at the commit", atCommit);
   if (unjudged !== undefined) return unjudged;
-  if (atCommit.exit !== 0) {
+  if (!passed) {
     return flaggedWithOutput(`${named}: ${failureAtCommit(plan, atCommit)}`, atCommit);
   }
   if (!ranIn(plan, atCommit).some(({ state }) => state === "passed")) {
@@ -161,7 +157,7 @@ export function parentFindingOf(
   if (proof !== undefined) {
     return {
       kind: "held",
-      line: `${named}: ${proof.file} > ${proof.name} passes at the commit and fails on its parent.`,
+      line: `${named}: ${testNameOf(proof)} passes at the commit and fails on its parent.`,
     };
   }
   return {

@@ -9,6 +9,8 @@ A consumer restyles the library's components from its own code: a plain class, a
 - `style-classes` lets a rule for the class that `classes.root` names beat the library's style on that part.
 - `style-styles` lets `styles` on a part beat the library's style and the consumer's class on that part, closed and open.
 - `style-unstyled` leaves an `Unstyled` button that looks like the `Plain button` the library does not style, with the stable class kept.
+- `style-data-attributes` writes `variant`, `size`, `mod` and `attributes` as attributes of a `Box`'s root.
+- `style-render-root` renders the link that `renderRoot` returns as a `Box`'s root, with the root's stable class.
 - `style-changed-props` brings a class and an attribute that change after the first render to each component's root, and a class that `classes` names to its part.
 - `style-ref` gives a consumer's ref the root element of every component.
 - `style-token-override` rethemes a subtree through a provider whose theme's `primaryColor` names another palette, scoped by `cssVariablesSelector`.
@@ -20,6 +22,7 @@ A consumer restyles the library's components from its own code: a plain class, a
 
 - Press `Emphasise`, which changes the classes of itself and of the `Follows` disclosure.
 - Read the `Default`, `Unstyled` and `Plain button` buttons and the `Styled parts` disclosure.
+- Read the `Data attributes` box and the `A link renderRoot renders` link.
 - Read the `Overridden input` text input.
 - In the StyleX consumer, read `StyleX class`, `Library default`, `StyleX summary` and `Themed by primaryColor`.
 
@@ -35,6 +38,7 @@ Preconditions:
 - **Class for a part.** Read the button that `classes.root` names. `apps/playground/tests/button.e2e.ts` drives "a consumer's rule for the class that classes.root names beats the library's style it targets, and nothing else".
 - **Styles on a part.** Open and close `Styled parts`. `apps/playground/tests/disclosure.e2e.ts` drives "styles on a part beats the library's style and the consumer's class on that part, closed and open".
 - **Unstyled.** Compare `Unstyled` with `Plain button`. `apps/playground/tests/button.e2e.ts` drives "unstyled leaves a button that looks like a button the library does not style, and keeps the stable class".
+- **Data attributes and renderRoot.** Read the `Data attributes` box and the `A link renderRoot renders` link with scripts off and on. `apps/playground/tests/box.test.ts` drives "writes variant, size, mod and attributes on its root, and renders the link renderRoot returns as its root".
 - **Changed props.** Press `Emphasise`. `apps/playground/tests/consumer.e2e.ts` drives "a class and an attribute that change after the first render reach each component's root, and a class that classes names reaches its part".
 - **Ref.** `apps/playground/tests/consumer.e2e.ts` drives "a consumer's ref receives the root element of every component".
 - **Token override.** `apps/playground/tests/consumer.e2e.ts` drives "a consumer rethemes a subtree by a provider whose theme's primaryColor names another palette, scoped by cssVariablesSelector".

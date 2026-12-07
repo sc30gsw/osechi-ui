@@ -264,6 +264,7 @@ const unquoted = {
       scope.source.at++;
       return append(scope, ansiCQuotedText(scope.source));
     }
+    if (scope.source.text[scope.source.at] === "{") return readParameterExpansion(scope);
     return append(scope, readSubstitution(scope) ? "" : "$");
   },
   "`": (scope) => {
@@ -279,6 +280,22 @@ const unquoted = {
   "<": readLessThan,
   ">": readGreaterThan,
 };
+
+const inParameterExpansion = Object.fromEntries(
+  ["'", '"', "\\", "$", "`"].map((char) => [char, unquoted[char]]),
+);
+
+function readParameterExpansion(scope) {
+  const { source } = scope;
+  source.at++;
+  append(scope, "${");
+  while (!atEnd(source)) {
+    const char = nextChar(source);
+    if (char === "}") return append(scope, "}");
+    (inParameterExpansion[char] ?? append)(scope, char);
+  }
+  return undefined;
+}
 
 function readCommands(source, lists, inSubstitution) {
   const scope = { source, lists, command: newCommand(), depth: 0 };

@@ -33,7 +33,7 @@ const pointers = [
   "`modelFilePatterns` in `scripts/formal-verification.ts`",
   "`verificationSkillKind` in `scripts/verification-skills.ts`",
   "`reviewLines` in `scripts/pull-request-text.ts`",
-  "`reviewedAt` in `scripts/pull-request-text.ts`",
+  "`reviewedHeadNote` in `scripts/pull-request-text.ts`",
   "`pstack/skills/poteto-mode/playbooks/opening-a-pr.md`",
 ];
 

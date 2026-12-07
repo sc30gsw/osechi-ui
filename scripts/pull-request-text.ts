@@ -46,7 +46,7 @@ export const reviewLines = {
   "comment-sicko": "- comment-sicko: clean at ",
   Thermos: "- Thermos: no Medium or higher at ",
 } as const;
-export const reviewedAt = " (reviewed at ";
+export const reviewedHeadNote = " (reviewed at ";
 export const receiptLine = "- Skill checks: ";
 export const videoLine = "- Video: ";
 export const breakLine = "- Still breaks: ";
@@ -73,6 +73,7 @@ export const agentTools: readonly AgentTool[] = [
 
 const agentsFile = "AGENTS.md";
 const writtenCommit = /^(`?)([0-9a-fA-F]{7,40})\1(?![0-9a-fA-F])/;
+const notedHead = /^(`?)([0-9a-fA-F]{7,40})\1\)/;
 const frontmatterFence = /^\s*---\s*$/;
 const directive = /^\s*%%/;
 const directiveStart = /^\s*%%\{/;
@@ -216,8 +217,17 @@ function reviewProblems(markdown: Markdown, changes: PullRequestChanges | undefi
         `The ${review} line gives "${rest.split(/\s/)[0]}" where it needs the hash of the commit it reviewed, 7 to 40 hexadecimal digits.`,
       ];
     }
-    if (changes === undefined) return [];
     const written = match[2];
+    const beside = rest.slice(match[0].length);
+    const reviewedHead = beside.startsWith(reviewedHeadNote)
+      ? notedHead.exec(beside.slice(reviewedHeadNote.length))?.[2]
+      : undefined;
+    if (reviewedHead === undefined && /reviewed at/i.test(beside)) {
+      return [
+        `The ${review} line names ${written} and says "reviewed at" beside it, but not as "${reviewedHeadNote.trimStart()}<head>)" right after the commit, with the head's hash in 7 to 40 hexadecimal digits. Write it so, or name the last commit alone.`,
+      ];
+    }
+    if (changes === undefined) return [];
     const named = commitNamed(`The ${review} line names`, written, changes.commits);
     if (named.kind === "ambiguous") return [named.problem];
     if (named.kind === "outside") {
@@ -228,16 +238,12 @@ function reviewProblems(markdown: Markdown, changes: PullRequestChanges | undefi
     const after = changedAfter(named.commit.sha, changes);
     if (after.length > 0) {
       return [
-        `The ${review} line names ${written}, but the pull request's own commits after it change ${after.join(", ")},. Run ${review} again on those commits and name the last one.`,
+        `The ${review} line names ${written}, but the pull request's own commits after it change ${after.join(", ")}. Run ${review} again on those commits and name the last one.`,
       ];
     }
-    const beside = rest.slice(match[0].length);
-    const head = beside.startsWith(reviewedAt)
-      ? writtenCommit.exec(beside.slice(reviewedAt.length))?.[2]
-      : undefined;
-    return head === undefined
+    return reviewedHead === undefined
       ? []
-      : statementFixProblems(review, written, named.commit, head, changes);
+      : statementFixProblems(review, written, named.commit, reviewedHead, changes);
   });
 }
 
@@ -245,27 +251,31 @@ function statementFixProblems(
   review: string,
   written: string,
   fix: Commit,
-  head: string,
+  reviewedHead: string,
   changes: PullRequestChanges,
 ): string[] {
-  const reviewed = commitNamed(`The ${review} line says it reviewed`, head, changes.commits);
+  const reviewed = commitNamed(
+    `The ${review} line says it reviewed`,
+    reviewedHead,
+    changes.commits,
+  );
   if (reviewed.kind === "ambiguous") return [reviewed.problem];
   if (reviewed.kind === "outside") {
     return [
-      `The ${review} line says it reviewed ${head}, which is not a commit of this pull request. Name the head its round reviewed.`,
+      `The ${review} line says it reviewed ${reviewedHead}, which is not a commit of this pull request. Name the head its round reviewed.`,
     ];
   }
-  const stated = `The ${review} line names ${written} beside the head its round reviewed, ${head}, but ${written}`;
+  const fixNamed = `The ${review} line names ${written} beside the head its round reviewed, ${reviewedHead}, but ${written}`;
   if (fix.parents.length !== 1 || fix.parents[0] !== reviewed.commit.sha) {
     return [
-      `${stated} is not the one commit after ${head}. Run ${review} again on the commits after ${head} and name the last one alone.`,
+      `${fixNamed} is not the one commit after ${reviewedHead}. Run ${review} again on the commits after ${reviewedHead} and name the last one alone.`,
     ];
   }
   const others = fix.files.filter((file) => file !== agentsFile);
   return others.length === 0
     ? []
     : [
-        `${stated} changes ${others.join(", ")}, not only ${agentsFile}. Run ${review} again on it and name it alone.`,
+        `${fixNamed} changes ${others.join(", ")}, not only ${agentsFile}. Run ${review} again on it and name it alone.`,
       ];
 }
 

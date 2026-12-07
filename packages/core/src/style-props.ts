@@ -104,7 +104,7 @@ export type GridTypeVariableProp<
   Of extends Variables,
   Name extends keyof Of["rows"],
   Value = DefaultValue<Of["rows"][Name]>,
-> = Type extends "container" ? ContainerProp<Value> : VariableProp<Of, Name, Value>;
+> = { media: VariableProp<Of, Name, Value>; container: ContainerProp<Value> }[Type];
 
 export type VariableValue = Keyed<string | number>;
 

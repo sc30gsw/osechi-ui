@@ -51,7 +51,7 @@ export const colorPropKeys = Object.keys(colorProps).filter(isColorPropKey);
 
 const defaultPalette = primaryName satisfies Palette;
 
-function classesOf(color: unknown): Omit<Resolved, "attributes"> {
+function classesOf(color: unknown): Omit<Resolved, "mod"> {
   const parsed = parseColor(color);
   if (parsed === undefined) {
     if (color !== undefined) {
@@ -83,7 +83,7 @@ export function resolveColor(
     classes:
       props.autoContrast === true ? [...resolved.classes, autoContrastClass] : resolved.classes,
     properties: resolved.properties,
-    attributes: {
+    mod: {
       [variantAttribute]:
         option.variants.find((variant) => variant === props.variant) ?? option.default,
     },

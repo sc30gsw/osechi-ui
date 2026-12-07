@@ -26,6 +26,7 @@ import {
   type VisibilityValue,
   visibilityPropNames,
 } from "#/src/style-prop-table.ts";
+import type { BoxMod } from "#/src/box-mod.ts";
 import type { ContainerQueries, ContainerWidth, Used } from "#/src/query-container.ts";
 import { type VariableRow, type Variables } from "#/src/variables.ts";
 import { colorValueOf } from "#/src/color-table.ts";
@@ -122,7 +123,7 @@ export type StyleProps = StylePropsOf<StylePropRows> & VisibilityPropsOf<Visibil
 export type Resolved = {
   readonly classes: readonly string[];
   readonly properties: Readonly<Record<`--${string}`, string>>;
-  readonly attributes: Readonly<Record<string, string>>;
+  readonly mod: BoxMod;
 };
 
 export type Resolver = {
@@ -220,7 +221,7 @@ export function resolveStyleProps(props: StyleProps): Resolved {
     const className = visibilityClass(name, props[name]);
     if (className !== undefined) declared.classes.push(className);
   }
-  return { ...declared, attributes: {} };
+  return { ...declared, mod: {} };
 }
 
 export function stylePropResolver(props: StyleProps): Resolver {
@@ -302,7 +303,7 @@ export function resolveVariables(
       if (slot !== undefined) used.push([name, slot]);
     }
   }
-  return { ...declared, attributes: {}, used };
+  return { ...declared, mod: {}, used };
 }
 
 export function variablesResolver<Props extends Readonly<Record<string, unknown>>>(

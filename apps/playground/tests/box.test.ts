@@ -2,6 +2,7 @@ import { describe, expect, inject, test } from "vite-plus/test";
 import { expectTheBoxCascade, viewportHeight, viewports } from "#/tests/support/box-cascade.ts";
 import { builtRootPart, builtStableClass } from "../../../packages/core/tests/built-library";
 import { inEveryEngine, openPage } from "#/tests/support/playground.ts";
+import { themeFunctionsPrimaryColor } from "#/src/sections/theme-setups.ts";
 
 const url = inject("playgroundUrl");
 
@@ -40,9 +41,9 @@ inEveryEngine((browser) => {
               .map((declaration) => declaration.split(":").map((part) => part.trim())),
           );
           expect(style).toMatchObject({
-            "--playground-from-styles": "grape",
-            "--playground-from-vars": "grape",
-            "--playground-from-style": "grape",
+            "--playground-from-styles": themeFunctionsPrimaryColor,
+            "--playground-from-vars": themeFunctionsPrimaryColor,
+            "--playground-from-style": themeFunctionsPrimaryColor,
             padding: "0.5rem",
           });
         } finally {

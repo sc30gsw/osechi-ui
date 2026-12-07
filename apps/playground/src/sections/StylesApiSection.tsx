@@ -1,6 +1,7 @@
 import { Box, Button, createTheme, Disclosure, SolixProvider } from "@solix/core";
+import { themeFunctionsPrimaryColor } from "#/src/sections/theme-setups.ts";
 
-const functionsTheme = createTheme({ primaryColor: "grape" });
+const functionsTheme = createTheme({ primaryColor: themeFunctionsPrimaryColor });
 
 export function StylesApiSection() {
   return (

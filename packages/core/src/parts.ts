@@ -29,7 +29,7 @@ export type StylesApiProps<Styles> = {
   classes?: Partial<Record<keyof Styles, JSX.ClassValue>>;
   styles?: Partial<Record<keyof Styles, JSX.CSSProperties>>;
   unstyled?: boolean;
-  /** Each goes on the part it names. On the root it sits over `variant`, `size`, `mod` and the data attributes the component writes, and under the component's other attributes and the props given to the component; on another part, under the attributes the component gives that part. An attribute the component's behaviour leaves to the caller, such as a tab's `aria-label` or a tab panel's `aria-labelledby` or `hidden`, takes the given value, as a prop given to the component does. With a function as `component`, the root's are not written here: that function receives `attributes` as a prop, and a component of this library writes them by these rules. */
+  /** Each goes on the part it names. On the root it sits over `variant`, `size`, `mod` and the data attributes the component writes, and under the component's other attributes and the props given to the component; on another part, under the attributes the component gives that part. An attribute the component's behaviour leaves to the caller, such as a tab's `aria-label` or a tab panel's `aria-labelledby` or `hidden`, takes the given value, as a prop given to the component does. With a function as `component`, only the root's data attributes are written here, over `variant`, `size` and `mod`: that function receives `attributes` as a prop, and a component of this library writes the others by these rules. */
   attributes?: Partial<Record<keyof Styles, PartAttributes>>;
   /** Each entry becomes a `data-*` attribute on the root: a string names one that is present, a record gives each key its value and drops `undefined`, `null`, `""` and `false`, and a list applies its entries in order, nested to any depth. A key loses its `data-` prefix, turns kebab-case and gets the prefix back. An attribute it gives a value writes over `variant`, `size` and the data attribute the component writes on its root; one it drops leaves the component's, so `mod={{ inline: false }}` keeps `data-inline` on a `Center` that is `inline`. The data attributes the component's behaviour writes, such as a tab's `data-selected`, sit over it. */
   mod?: BoxMod;
@@ -304,7 +304,12 @@ export function createParts(
   );
   const root = merge(
     mods,
-    () => (wrapsAComponent() ? {} : given(rootPart)),
+    (): PartAttributes =>
+      wrapsAComponent()
+        ? Object.fromEntries(
+            Object.entries(given(rootPart)).filter(([key]) => key.startsWith("data-")),
+          )
+        : given(rootPart),
     options?.own ?? {},
     forwarded,
     () => (wrapsAComponent() ? stylesApi : {}),

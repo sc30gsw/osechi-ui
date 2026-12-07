@@ -175,7 +175,7 @@ function presentEntries(style: JSX.CSSProperties): [string, string | number][] {
   );
 }
 
-function declarations(style: JSX.CSSProperties): string {
+export function declarations(style: JSX.CSSProperties): string {
   return presentEntries(style)
     .map(([property, value]) => `${property}:${value};`)
     .join("");

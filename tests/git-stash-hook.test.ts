@@ -22,6 +22,7 @@ const refused = [
   "echo ${GIT_OPTS:-$(git stash)}",
   "cat ${STASH_REPORT:-<(git stash list)}",
   "cat ${X:->(git stash)}",
+  "echo $${; git stash",
   'git "$@" stash',
   "git $@ stash",
   "git $(echo) stash",

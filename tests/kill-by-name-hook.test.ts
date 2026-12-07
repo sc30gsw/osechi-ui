@@ -38,6 +38,7 @@ const refused = [
   "command -p pkill node",
   "cat ${X:-<(pkill node)}",
   "cat ${X:->(pkill node)}",
+  "echo $${; pkill node",
 ];
 const allowed = [
   "kill 1234",

@@ -264,6 +264,10 @@ const unquoted = {
       scope.source.at++;
       return append(scope, ansiCQuotedText(scope.source));
     }
+    if (scope.source.text[scope.source.at] === "$") {
+      scope.source.at++;
+      return append(scope, "$$");
+    }
     if (scope.source.text[scope.source.at] === "{") return readParameterExpansion(scope);
     return append(scope, readSubstitution(scope) ? "" : "$");
   },

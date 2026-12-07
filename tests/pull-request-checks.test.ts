@@ -564,6 +564,14 @@ describe("the text of a pull request", () => {
     },
   );
 
+  test.for([
+    `${reviewed} reviewed attachment handling`,
+    `${reviewed}, which reviewed atomic writes`,
+    `${reviewed} prereviewed at length`,
+  ])("reads no reviewed-head note in a word that only starts or ends like one: %s", (line) => {
+    expect(problemsOf({ title, body: bodyWith(minimal, undefined, line) }, unchanged)).toEqual([]);
+  });
+
   test("still runs every check of the text alone when git cannot read the changes", () => {
     const problems = problemsOf(
       { title: "no type", body: bodyWith(minimal, undefined, "PENDING") },

@@ -222,7 +222,7 @@ function reviewProblems(markdown: Markdown, changes: PullRequestChanges | undefi
     const reviewedHead = beside.startsWith(reviewedHeadNote)
       ? notedHead.exec(beside.slice(reviewedHeadNote.length))?.[2]
       : undefined;
-    if (reviewedHead === undefined && /reviewed at/i.test(beside)) {
+    if (reviewedHead === undefined && /\breviewed at\b/i.test(beside)) {
       return [
         `The ${review} line names ${written} and says "reviewed at" beside it, but not as "${reviewedHeadNote.trimStart()}<head>)" right after the commit, with the head's hash in 7 to 40 hexadecimal digits. Write it so, or name the last commit alone.`,
       ];

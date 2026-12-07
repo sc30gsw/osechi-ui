@@ -118,7 +118,7 @@ test(
       ),
     );
     expect(errorsOf(files, () => true).map((error) => error.split(" ")[0])).toEqual([
-      "TS2561",
+      "TS2353",
       "TS2353",
     ]);
     expect(errorsOf(files, (code) => !refusedByPropType.has(code))).toEqual([]);

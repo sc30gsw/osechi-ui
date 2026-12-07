@@ -77,11 +77,9 @@ test("a scene is refused when the element the configurator sets writes any attri
 });
 
 test("scenesIn skips scene files whose component is not in the given components set", () => {
-  const included = sceneFilesIn()
-    .map((file) => basename(file, ".tsx"))
-    .find((name) => unprintedPropsOf(name).size === 0);
+  const [included] = sceneFilesIn().map((file) => basename(file, ".tsx"));
   expect(included).toBeDefined();
   if (included === undefined) return;
-  const only = scenesIn(undefined, () => new Set(), new Set([included]));
+  const only = scenesIn(undefined, unprintedPropsOf, new Set([included]));
   expect(Object.keys(only)).toEqual([included]);
 });

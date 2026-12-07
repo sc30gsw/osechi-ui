@@ -35,7 +35,7 @@ export type StylesApiProps<Styles> = {
   mod?: BoxMod;
   /** Written as `data-variant` on the root. */
   variant?: string;
-  /** Written as `data-size` on the root, unless it is a number or reads as one or as a CSS length, such as `"5rem"`. */
+  /** Written as `data-size` on the root, unless it is a number or a string that reads as one: a number or a CSS length such as `"5rem"`, a `calc(` or `var(` value, or several words. It never becomes the element's own `size` attribute, as on an `<input>`: give that as `attributes={{ root: { size: 20 } }}`. */
   size?: string | number;
 };
 

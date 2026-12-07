@@ -547,6 +547,9 @@ describe("the text of a pull request", () => {
     `a000000 (Reviewed at ${reviewed})`,
     `a000000${reviewedHeadNote}HEAD~1)`,
     `a000000${reviewedHeadNote}${reviewed}`,
+    `a000000 (reviewed at${reviewed})`,
+    `a000000 (reviewed at${reviewed}0)`,
+    `a000000, reviewed atdeadbeef`,
   ])(
     "fails a review line that says reviewed at but does not write it as the note the check reads: %s",
     (line) => {
@@ -568,6 +571,10 @@ describe("the text of a pull request", () => {
     `${reviewed} reviewed attachment handling`,
     `${reviewed}, which reviewed atomic writes`,
     `${reviewed} prereviewed at length`,
+    `${reviewed} reviewed attached`,
+    `${reviewed} reviewed acceptance`,
+    `${reviewed} reviewed atdeadbeefs`,
+    `${reviewed} reviewed atabc`,
   ])("reads no reviewed-head note in a word that only starts or ends like one: %s", (line) => {
     expect(problemsOf({ title, body: bodyWith(minimal, undefined, line) }, unchanged)).toEqual([]);
   });

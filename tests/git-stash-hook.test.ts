@@ -2,7 +2,8 @@ import { describe, expect, test } from "vite-plus/test";
 import { hookOn, howTheHookRuns } from "#/tests/support/bash-hook.ts";
 
 const hook = "scripts/refuse-git-stash.mjs";
-const onYourBranch = "Commit work in progress to your own branch";
+const sharedStashes =
+  "git stash keeps one list of stashes for every worktree of the repository, so another agent can pop or drop what you stash, and you can pop theirs. Commit work in progress to your own branch, and to run another commit, add a worktree of it with git worktree add.";
 const refused = [
   "git stash",
   "git stash push -m wip",
@@ -47,10 +48,7 @@ describe(`${hook}, ${howTheHookRuns}`, () => {
     "the git stash hook refuses %j and says to commit work in progress to your own branch",
     { tags: ["rule:agent-runs-no-git-stash"] },
     (command) => {
-      const { status, said } = hookOn(hook, command);
-
-      expect(status).toBe(2);
-      expect(said).toContain(onYourBranch);
+      expect(hookOn(hook, command)).toEqual({ status: 2, said: `Refused: ${sharedStashes}\n` });
     },
   );
 

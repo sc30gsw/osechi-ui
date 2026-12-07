@@ -141,3 +141,33 @@ test("a value outside the types writes nothing and throws nothing, as a caller w
   expect(boxAttributes({ mod: [null, { test: { nested: true } }] }, [])).toStrictEqual({});
   expect(boxAttributes({ variant: 1, size: { base: "xs" } }, [])).toStrictEqual({});
 });
+
+test("a key that is not an attribute name writes nothing, and the other keys of its mod are written", () => {
+  for (const key of [
+    "active selected",
+    "a\tb",
+    'a"b',
+    "a'b",
+    "a<b",
+    "a>b",
+    "a/b",
+    "a=b",
+    "a\u0000b",
+    "a\u007fb",
+    "a\u0085b",
+    "a﷐b",
+    "data-",
+  ]) {
+    expect(modAttributes(key), `mod ${JSON.stringify(key)}`).toStrictEqual({});
+    expect(modAttributes({ [key]: "x", kept: "y" }), `key ${JSON.stringify(key)}`).toStrictEqual({
+      "data-kept": "y",
+    });
+  }
+  expect(modAttributes({ "": "x" })).toStrictEqual({});
+  expect(modAttributes(["active selected", "selected"])).toStrictEqual({ "data-selected": true });
+  expect(modAttributes({ "a@b": 1, café: 2, "a b": 3 })).toStrictEqual({
+    "data-a@b": 1,
+    "data-café": 2,
+    "data-a b": 3,
+  });
+});

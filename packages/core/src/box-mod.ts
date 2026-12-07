@@ -10,9 +10,13 @@ type ModAttributes = Readonly<Record<DataAttribute, Written>>;
 
 const dataPrefix = "data-";
 
-function dataAttribute(key: string): DataAttribute {
-  const bare = key.startsWith(dataPrefix) ? key.slice(dataPrefix.length) : key;
-  return `${dataPrefix}${bare.replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase()}`;
+const attributeName = /^[^\p{Cc}\p{Noncharacter_Code_Point} "'<>/=]+$/u;
+
+function dataAttribute(key: string): DataAttribute | undefined {
+  const bare = (key.startsWith(dataPrefix) ? key.slice(dataPrefix.length) : key)
+    .replace(/([a-z])([A-Z])/g, "$1-$2")
+    .toLowerCase();
+  return attributeName.test(bare) ? `${dataPrefix}${bare}` : undefined;
 }
 
 export function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
@@ -23,15 +27,16 @@ function isWritten(value: unknown): value is Written {
   return (typeof value === "string" && value !== "") || typeof value === "number" || value === true;
 }
 
+function entry(key: string, value: unknown): [DataAttribute, Written][] {
+  const name = dataAttribute(key);
+  return name !== undefined && isWritten(value) ? [[name, value]] : [];
+}
+
 export function modAttributes(mod: unknown): ModAttributes {
-  if (typeof mod === "string") return mod === "" ? {} : { [dataAttribute(mod)]: true };
+  if (typeof mod === "string") return Object.fromEntries(entry(mod, true));
   if (Array.isArray(mod)) return Object.assign({}, ...mod.map(modAttributes));
   if (!isRecord(mod)) return {};
-  return Object.fromEntries(
-    Object.entries(mod).flatMap(([key, value]) =>
-      isWritten(value) ? [[dataAttribute(key), value]] : [],
-    ),
-  );
+  return Object.fromEntries(Object.entries(mod).flatMap(([key, value]) => entry(key, value)));
 }
 
 const numberOrLength =

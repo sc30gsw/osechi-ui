@@ -66,6 +66,15 @@ export const boxSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      says: 'mod given ["active selected", { kept: "y" }] renders, writes data-kept and nothing for the key that is not an attribute name',
+      about: "prop mod",
+      fixture: fixture("Box", { mod: ["active selected", { kept: "y" }] }, content),
+      assert: ({ root }) => {
+        expect(root.getAttribute("data-kept"), "mod's attribute name").toBe("y");
+      },
+      status: "holds",
+    },
+    {
       says: "with no variant the root has no data-variant",
       about: "prop variant",
       fixture: fixture("Box", {}, content),

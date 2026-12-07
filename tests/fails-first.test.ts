@@ -241,7 +241,7 @@ test(
 
       expect(run).toMatchObject({ status: 1, held: [], flagged: ["fix: b"] });
       expect(run.stderr).toContain(
-        '"fix: b": not every one of its tests (tests/b.test.ts) passes at the commit, where tests/b.test.ts > b is new fails. The end of its output:',
+        '"fix: b": not every one of its tests (tests/b.test.ts) passes at the commit, where tests/b.test.ts > b is new fails.',
       );
     });
   },
@@ -332,7 +332,7 @@ test(
 
         expect(run).toMatchObject({ status: 1, held: [], flagged: ["fix: a"] });
         expect(run.stderr).toContain(
-          '"fix: a": the run of its tests (tests/a.test.ts) exited 1 at the commit, where none of them failed, but these tests did: pkg/tests/A.test.ts > a is never, in a file Vitest\'s path filter took for tests/a.test.ts. The end of its output:',
+          '"fix: a": the run of its tests (tests/a.test.ts) exited 1 at the commit, where none of them failed, but these tests did: pkg/tests/A.test.ts > a is never, in a file Vitest\'s path filter took for tests/a.test.ts.',
         );
       },
     );
@@ -628,7 +628,7 @@ test(
       }),
     ).toEqual({
       kind: "flagged",
-      line: "a: the run of its tests (tests/a.test.ts) exited 1 at the commit, though none of them failed. The end of its output:\n  Unhandled Rejection",
+      line: "a: the run of its tests (tests/a.test.ts) exited 1 at the commit, though none of them failed.\nThe end of its output:\n  Unhandled Rejection",
     });
     expect(parentFindingOf("a", plan, passed, timedOut).kind).toBe("flagged");
   },
@@ -650,7 +650,7 @@ test(
       tests: [],
     };
     const unjudged = (what: string, where: string, lastLine: string) =>
-      `a: ${what} ${where}, so nothing shows the tests fail without the fix. The end of its output:\n${lastLine}`;
+      `a: ${what} ${where}, so nothing shows the tests fail without the fix.\nThe end of its output:\n${lastLine}`;
 
     expect(parentFindingOf("a", plan, passed, { ...stopped, end: { kind: "timedOut" } }).line).toBe(
       unjudged(

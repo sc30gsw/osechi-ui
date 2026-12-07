@@ -372,7 +372,7 @@ function unexpectedFailureProblems(
       (test) =>
         test.state === "failed" && !failures.some((failure) => matchesFailure(test, failure)),
     )
-    .map((extra) => `Unexpected failure in ${extra.file} > ${extra.name}.`);
+    .map((extra) => `Unexpected failure in ${testNameOf(extra)}.`);
 }
 
 function judgeFailureExpect(expectation: FailExpect, observed: Observed, exit: number): string[] {
@@ -430,16 +430,24 @@ export function describeEnd(end: RunEnd): string {
   return end.kind === "exited" ? `exited ${end.code}` : runFailures[end.kind];
 }
 
+export function testNameOf({ file, name }: Pick<ObservedTest, "file" | "name">): string {
+  return `${file} > ${name}`;
+}
+
+export function withSection(text: string, heading: string, lines: readonly string[]): string {
+  return lines.length === 0
+    ? text
+    : [text, heading, ...lines.map((line) => `  ${line}`)].join("\n");
+}
+
 const outputLinesShown = 20;
 
 export function withOutputTail(line: string, { output }: Observed): string {
   const tail = output
     .split("\n")
     .filter((outputLine) => outputLine.trim().length > 0)
-    .slice(-outputLinesShown)
-    .map((outputLine) => `  ${outputLine}`)
-    .join("\n");
-  return `${line} The end of its output:\n${tail}`;
+    .slice(-outputLinesShown);
+  return withSection(line, "The end of its output:", tail);
 }
 
 function neverHolds(failure: string): string[] {

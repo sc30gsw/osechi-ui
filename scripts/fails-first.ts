@@ -3,6 +3,7 @@ import { isVerificationFile, testFiles } from "#/scripts/fixes-carry-tests.ts";
 import type { Commit } from "#/scripts/git.ts";
 import {
   describeEnd,
+  testNameOf,
   withOutputTail,
   type Observed,
   type ObservedTest,
@@ -92,20 +93,17 @@ function unjudgeable(
 function failureAtCommit(plan: RunPlan, observed: Observed): string {
   const { tests } = observed;
   const failed = tests.filter(({ state }) => state === "failed");
-  const ofPlan = new Set(
-    failed
-      .filter(({ file }) => plan.tests.includes(file))
-      .map(({ file, name }) => `${file} > ${name}`),
-  );
+  const ofPlan = new Set(failed.filter(({ file }) => plan.tests.includes(file)).map(testNameOf));
   if (ofPlan.size > 0) {
     return `not every one of its ${testsIn(plan)} passes at the commit, where ${[...ofPlan].join(", ")} fails.`;
   }
   const beside = new Set(
     failed.flatMap(({ file, name }) => {
       const takenFor = plan.tests.filter((test) => file.toLowerCase().includes(test.toLowerCase()));
+      const named = testNameOf({ file, name });
       return takenFor.length === 0
         ? []
-        : [`${file} > ${name}, in a file Vitest's path filter took for ${takenFor.join(" and ")}`];
+        : [`${named}, in a file Vitest's path filter took for ${takenFor.join(" and ")}`];
     }),
   );
   const run = `the run of its ${testsIn(plan)} ${describeEnd(observed.end)} at the commit`;
@@ -159,7 +157,7 @@ export function parentFindingOf(
   if (proof !== undefined) {
     return {
       kind: "held",
-      line: `${named}: ${proof.file} > ${proof.name} passes at the commit and fails on its parent.`,
+      line: `${named}: ${testNameOf(proof)} passes at the commit and fails on its parent.`,
     };
   }
   return {

@@ -687,11 +687,40 @@ printf '{"testResults":[]}' > "$out"
 );
 
 test(
-  "a failed quick run says why it failed and prints the end of its output",
+  "a failed quick run says why it failed, names each test that failed and prints the end of its output",
   { tags: ["rule:skill-checks-data-runner"] },
   async () => {
+    const assertion = (fullName: string, status: string, failureMessages: readonly string[]) => ({
+      fullName,
+      status,
+      failureMessages,
+    });
+    const addsFails = assertion("a adds", "failed", [
+      "AssertionError: expected 1 to be 2\n    at a.test.ts:3:5",
+    ]);
+    const report = JSON.stringify({
+      testResults: [
+        {
+          name: "ROOT/tests/a.test.ts",
+          status: "failed",
+          assertionResults: [
+            addsFails,
+            addsFails,
+            assertion("a subtracts", "passed", []),
+            assertion("a divides", "failed", []),
+          ],
+        },
+      ],
+    });
     const standIn = `#!/bin/sh
 if [ "$1" = exec ]; then echo "checking the model"; kill -KILL $$; fi
+if [ "$1" = test ]; then
+  for arg in "$@"; do
+    case "$arg" in --outputFile=*) out=\${arg#--outputFile=} ;; esac
+  done
+  printf '%s' '${report}' | sed "s|ROOT|$(pwd -P)|" > "$out"
+  exit 1
+fi
 i=1
 while [ $i -le 25 ]; do echo "line $i"; i=$((i + 1)); done
 echo "a.ts: TS2322" >&2
@@ -708,7 +737,11 @@ exit 1
         repoRoot: directory,
         skill: "verify-scratch",
         checks: skillChecks({
-          run: [{ tool: "check" }, { tool: "tla-ts", model: "formal/a.model.ts" }],
+          run: [
+            { tool: "check" },
+            { tool: "tla-ts", model: "formal/a.model.ts" },
+            { tool: "vitest", files: ["tests/a.test.ts"] },
+          ],
           breaks: [],
         }),
         mode: "run",
@@ -716,8 +749,9 @@ exit 1
 
       const lastLines = Array.from({ length: 19 }, (_, index) => `  line ${index + 7}`);
       expect(result.problems).toEqual([
-        `verify-scratch quick run 1 exited 1. The end of its output:\n${[...lastLines, "  a.ts: TS2322"].join("\n")}`,
-        "verify-scratch quick run 2 was killed by a signal. The end of its output:\n  checking the model",
+        `verify-scratch quick run 1 exited 1.\nThe end of its output:\n${[...lastLines, "  a.ts: TS2322"].join("\n")}`,
+        "verify-scratch quick run 2 was killed by a signal.\nThe end of its output:\n  checking the model",
+        "verify-scratch quick run 3 exited 1.\nThese tests failed:\n  tests/a.test.ts > a adds: AssertionError: expected 1 to be 2\n  tests/a.test.ts > a divides",
       ]);
     });
   },

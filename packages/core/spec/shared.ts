@@ -32,26 +32,36 @@ const sharedPromises = [
 
 export type SharedPromise = (typeof sharedPromises)[number];
 
-type SharedFor<R extends Reference> = R["variables"] extends readonly []
-  ? Exclude<SharedPromise, "vars" | "static varsResolver">
-  : SharedPromise;
+type FactoryPromise =
+  | "static classes"
+  | "static varsResolver"
+  | "extend and withProps"
+  | "theme defaults"
+  | "theme classes";
 
-export type SharedSuite<R extends Reference> = {
+type SharedFor<R extends Reference, Factory extends boolean> = Exclude<
+  SharedPromise,
+  | (R["variables"] extends readonly [] ? "vars" | "static varsResolver" : never)
+  | (Factory extends false ? FactoryPromise : never)
+>;
+
+export type SharedSuite<R extends Reference, Factory extends boolean = true> = {
   readonly component: ComponentName;
   readonly reference: R;
+  readonly factory?: Factory;
   readonly fixture: (props: Props) => Fixture;
-  readonly statuses: { readonly [Promise in SharedFor<R>]: "holds" | GapItem };
+  readonly statuses: { readonly [Promise in SharedFor<R, Factory>]: "holds" | GapItem };
 };
 
 type Shared = Pick<FunctionEntry, "says" | "fixture" | "assert"> & { readonly pin: Pinned };
 
 const { salmon, olive } = testColours;
 
-function sharedChecks<R extends Reference>({
+function sharedChecks<R extends Reference, Factory extends boolean>({
   component,
   reference,
   fixture,
-}: SharedSuite<R>): Record<SharedPromise, Shared | undefined> {
+}: SharedSuite<R, Factory>): Record<SharedPromise, Shared | undefined> {
   const parts = [...reference.parts].sort();
   const firstVariable = reference.variables.at(0);
   const plain = fixture({});
@@ -242,7 +252,9 @@ function sharedChecks<R extends Reference>({
   };
 }
 
-export function sharedSuite<const R extends Reference>(suite: SharedSuite<R>): FunctionEntry<R>[] {
+export function sharedSuite<const R extends Reference, const Factory extends boolean = true>(
+  suite: SharedSuite<R, Factory>,
+): FunctionEntry<R>[] {
   const checks = sharedChecks(suite);
   const statuses: Partial<Record<SharedPromise, "holds" | GapItem>> = suite.statuses;
   return sharedPromises.flatMap((key): FunctionEntry<R>[] => {

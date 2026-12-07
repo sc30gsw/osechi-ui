@@ -38,6 +38,7 @@ export type Manifest = {
   version?: string;
   license?: string;
   exports?: ExportTarget;
+  sideEffects?: boolean | string[];
   imports?: Record<string, string>;
   engines?: Record<string, string>;
   packageManager?: string;

@@ -51,16 +51,16 @@ export default skillChecks({
       steps: [{ run: componentRun, expect: { fail: [{ file: componentFile, saying: "follows the size" }] } }],
     },
     {
-      name: "a component honours renderRoot early",
-      why: "renderRoot is still pending and must fail for its pinned reason until foundations 7 lands.",
+      name: "Button drops renderRoot",
+      why: "renderRoot holds for Button, so the root must be the element renderRoot returns.",
       edits: [
         {
           file: "packages/core/src/Button.tsx",
-          replace: "  const Root = dynamic(() => props.component);\n  return <Root {...root} />;",
-          with: '  const Root = dynamic(() => props.component);\n  const renderRoot = Reflect.get(rawProps, "renderRoot");\n  if (typeof renderRoot === "function") return renderRoot({});\n  return <Root {...root} />;',
+          replace: "  const Root = dynamic(() => props.renderRoot ?? props.component);",
+          with: "  const Root = dynamic(() => props.component);",
         },
       ],
-      steps: [{ run: componentRun, expect: { fail: [{ file: componentFile, saying: "is pending until foundations 7" }] } }],
+      steps: [{ run: componentRun, expect: { fail: [{ file: componentFile, saying: "renderRoot: expected" }] } }],
     },
     {
       name: "the runner drops Solid diagnostics",

@@ -434,6 +434,18 @@ export function exitCodeOf({ end }: Observed): number | undefined {
   return end.kind === "exited" ? end.code : undefined;
 }
 
+const outputLinesShown = 20;
+
+export function withOutputTail(line: string, { output }: Observed): string {
+  const tail = output
+    .split("\n")
+    .filter((outputLine) => outputLine.trim().length > 0)
+    .slice(-outputLinesShown)
+    .map((outputLine) => `  ${outputLine}`)
+    .join("\n");
+  return `${line} The end of its output:\n${tail}`;
+}
+
 function neverHolds(failure: string): string[] {
   return [`The run ${failure}, which never counts as a holding result.`];
 }

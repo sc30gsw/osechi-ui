@@ -687,6 +687,43 @@ printf '{"testResults":[]}' > "$out"
 );
 
 test(
+  "a failed quick run says why it failed and prints the end of its output",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    const standIn = `#!/bin/sh
+if [ "$1" = exec ]; then echo "checking the model"; kill -KILL $$; fi
+i=1
+while [ $i -le 25 ]; do echo "line $i"; i=$((i + 1)); done
+echo "a.ts: TS2322" >&2
+exit 1
+`;
+    await inTemporaryTree({ "node_modules/.bin/vp": standIn }, async (directory) => {
+      chmodSync(join(directory, "node_modules/.bin/vp"), 0o755);
+      const git = (args: readonly string[]): string => gitInScratchRepository(directory, args);
+      git(["init"]);
+      git(["add", "-f", "."]);
+      git(["commit", "-m", "chore: init"]);
+
+      const result = await runSkillChecksInWorktree({
+        repoRoot: directory,
+        skill: "verify-scratch",
+        checks: skillChecks({
+          run: [{ tool: "check" }, { tool: "tla-ts", model: "formal/a.model.ts" }],
+          breaks: [],
+        }),
+        mode: "run",
+      });
+
+      const lastLines = Array.from({ length: 19 }, (_, index) => `  line ${index + 7}`);
+      expect(result.problems).toEqual([
+        `verify-scratch quick run 1 exited 1. The end of its output:\n${[...lastLines, "  a.ts: TS2322"].join("\n")}`,
+        "verify-scratch quick run 2 was killed by a signal. The end of its output:\n  checking the model",
+      ]);
+    });
+  },
+);
+
+test(
   "jobs run breaks at once in separate worktrees",
   { tags: ["rule:skill-checks-data-runner"] },
   async () => {

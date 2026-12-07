@@ -4,6 +4,7 @@ import type { Commit } from "#/scripts/git.ts";
 import {
   exitCodeOf,
   runFailureOf,
+  withOutputTail,
   type Observed,
   type ObservedTest,
 } from "#/scripts/skill-checks.ts";
@@ -22,7 +23,6 @@ export type Finding = { readonly kind: "held" | "skipped" | "flagged"; readonly 
 
 export const storySpec = "apps/storybook/tests/story-spec.test.ts";
 const stories = "apps/storybook/src/**/*.stories.tsx";
-const outputLinesShown = 20;
 
 function whyNotRun(path: string, deleted: readonly string[]): string | undefined {
   if (deleted.includes(path)) return `it deletes ${path}`;
@@ -56,15 +56,6 @@ export function planOf({ files }: Commit, deleted: readonly string[]): Plan {
   return { kind: "run", tests, verification };
 }
 
-function tailOf(output: string): string {
-  return output
-    .split("\n")
-    .filter((line) => line.trim().length > 0)
-    .slice(-outputLinesShown)
-    .map((line) => `  ${line}`)
-    .join("\n");
-}
-
 function testsIn({ tests }: RunPlan): string {
   return `tests (${tests.join(", ")})`;
 }
@@ -73,8 +64,8 @@ function ranIn({ tests }: RunPlan, observed: Observed): ObservedTest[] {
   return observed.tests.filter(({ file }) => tests.includes(file));
 }
 
-function flaggedWithOutput(line: string, { output }: Observed): Finding {
-  return { kind: "flagged", line: `${line} The end of its output:\n${tailOf(output)}` };
+function flaggedWithOutput(line: string, observed: Observed): Finding {
+  return { kind: "flagged", line: withOutputTail(line, observed) };
 }
 
 function unjudgeable(

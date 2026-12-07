@@ -18,8 +18,10 @@ import { pathToFileURL } from "node:url";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 import {
   exitCodeOf,
+  runFailureOf,
   validateChecks,
   verdictOf,
+  withOutputTail,
   type Break,
   type CheckTree,
   type Edit,
@@ -104,7 +106,8 @@ async function runQuickChecks(
     const observed = await execute(run, worktreeDirectory, env);
     const exit = exitCodeOf(observed);
     if (exit !== 0) {
-      problems.push(`${skill} quick run ${index + 1} failed (exit ${exit ?? null}).`);
+      const failure = runFailureOf(observed) ?? `exited ${exit}`;
+      problems.push(withOutputTail(`${skill} quick run ${index + 1} ${failure}.`, observed));
     }
   }
   return problems;

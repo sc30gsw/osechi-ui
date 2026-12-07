@@ -602,6 +602,32 @@ test.each(polymorphicComponents)(
   },
 );
 
+test.each(polymorphicComponents)(
+  "%s gives renderRoot no classes, styles, unstyled or attributes prop when its component prop names a function component",
+  (name) => {
+    const root = rootOf(
+      name,
+      render(name, {
+        component: Card,
+        renderRoot: (given: JSX.HTMLAttributes<HTMLAnchorElement>) => <a {...given} />,
+        classes: { root: "from-classes" },
+        styles: { root: { color: "red" } },
+        unstyled: true,
+        attributes: { root: { "data-from": "attributes" } },
+      }),
+    );
+
+    expect(root.tag).toBe("a");
+    expect(
+      root.attributes
+        .map(([attribute]) => attribute)
+        .filter((attribute) => ["classes", "styles", "unstyled", "attributes"].includes(attribute)),
+    ).toEqual([]);
+    expect(classesOf(root)).toContain("from-classes");
+    expect(valuesOf(root, "data-from")).toEqual(["attributes"]);
+  },
+);
+
 test("createParts takes in own an attribute of the root, and refuses a class, a style, a data attribute, which goes in mod, and an attribute the root does not take", () => {
   type Own = NonNullable<PartsOptions<"Test", ElementProps<"input", TestStyles>>["own"]>;
 

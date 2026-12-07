@@ -191,13 +191,14 @@ const ownersRules = [
   {
     part: "5. Review",
     names: [
-      "From round 3, a finding below Medium is a follow-up, unless it is a missing or false `AGENTS.md` statement",
+      "From round 3, a finding below Medium is a follow-up or dismissed, unless it is a missing or false `AGENTS.md` statement",
       "Fix those statements in one commit that changes only `AGENTS.md` and whose parent is the head the round reviewed. Name that commit in both review lines, with the reviewed head beside it",
       "That commit starts no next round",
-      "A small pull request gets one round, on the whole pull request, and judges the findings below Medium of that round as from round 3",
+      "It only rewords the Rule cell of rows already in the table. A new row, or a changed level or Enforced by cell, goes through the next round as any other fix does, since what holds a row lives outside `AGENTS.md`, such as the tagged test the rules project asks of a `test` row",
+      "A small pull request gets one round, on the whole pull request, plus a round on the fix delta of any Medium it finds, and judges the findings below Medium of its rounds as from round 3",
       "at most 100 changed lines, added plus deleted, with lockfiles and generated files left out, and at most 5 files, no file under `formal/`, no new or changed public prop, part or export, and no change to the level of a rule or to an owner's decision",
       "A pull request that grows past any of these limits is not small",
-      "Split a pull request that would grow big into stacked pull requests",
+      "Split a pull request that would grow past them into stacked pull requests",
       "change nothing but the one commit of `AGENTS.md` statements above",
     ],
   },
@@ -366,7 +367,7 @@ test(
 );
 
 test(
-  "open-pull-request runs no command of step 1 that starts vp run verify, which CI's verify job alone runs",
+  "open-pull-request starts no unindented line of a bash block of step 1 with vp run verify",
   { tags: ["rule:agents-skills-open-pull-request"] },
   () => {
     const step = partsOf(read(openPullRequest)).get("1. Verify") ?? "";

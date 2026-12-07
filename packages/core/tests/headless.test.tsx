@@ -313,7 +313,24 @@ test("bind takes, in its type, only a ref and event handlers as the root's own p
   expectTypeOf<
     Binds<{ root: { slot: "root"; own: { ref: (node: Element) => void; onClick: () => void } } }>
   >().toEqualTypeOf<true>();
+  expectTypeOf<
+    Binds<{
+      root: {
+        slot: "root";
+        own: {
+          ref: readonly ((node: Element) => void)[];
+          onKeyDown: readonly [(data: string, event: KeyboardEvent) => void, string];
+        };
+      };
+    }>
+  >().toEqualTypeOf<true>();
   expectTypeOf<Binds<{ root: { slot: "root"; own: { id: string } } }>>().toEqualTypeOf<false>();
+  expectTypeOf<
+    Binds<{ root: { slot: "root"; own: { id: () => string } } }>
+  >().toEqualTypeOf<false>();
+  expectTypeOf<
+    Binds<{ root: { slot: "root"; own: { onClick: () => void; title: () => string } } }>
+  >().toEqualTypeOf<false>();
   expectTypeOf<
     Binds<{ root: { slot: "root"; own: { "aria-label": string } } }>
   >().toEqualTypeOf<false>();

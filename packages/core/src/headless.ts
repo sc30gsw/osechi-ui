@@ -47,8 +47,6 @@ export type AnyProps = Readonly<Record<string, unknown>>;
 
 type ComponentProps = AnyProps & { readonly class?: never; readonly style?: never };
 
-type RootBehaviourProps = Readonly<Record<string, ((...args: never[]) => unknown) | undefined>>;
-
 type Style = JSX.CSSProperties | string | undefined;
 
 type Handled = Event & { readonly defaultPrevented: boolean };
@@ -56,6 +54,22 @@ type Handled = Event & { readonly defaultPrevented: boolean };
 type Handler =
   | ((event: Handled) => void)
   | readonly [(data: unknown, event: Handled) => void, unknown];
+
+type RefGiven = ((element: never) => void) | readonly ((element: never) => void)[];
+
+type HandlerGiven =
+  | ((event: never) => unknown)
+  | readonly [(data: never, event: never) => unknown, unknown];
+
+type OwnGiven<Slot> = Slot extends { readonly own?: infer Own } ? Own : never;
+
+type RootBehaviourProps<Given> = {
+  readonly [Key in keyof OwnGiven<Given>]?: Key extends "ref"
+    ? RefGiven
+    : Key extends `on${Capitalize<string>}`
+      ? HandlerGiven
+      : never;
+};
 
 const handlerProp = /^on[A-Z]/;
 
@@ -165,9 +179,9 @@ export type Behaviour<P extends Primitive> = {
   present: <Slot extends SlotName<P>>(slot: Slot, props?: () => PropsOf<P, Slot>) => boolean;
   bind: <Root, Name extends string, Styled, Slots>(
     parts: StyledParts<Root, Name, Styled> & RendersItsChildrenItself<Root>,
-    slots: {
+    slots: Slots & {
       [Part in keyof Slots]: Part extends typeof rootPart
-        ? Bound<P, RootBehaviourProps>
+        ? Bound<P, RootBehaviourProps<Slots[Part]>>
         : Part extends Name
           ? Bound<P>
           : never;

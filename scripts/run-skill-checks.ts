@@ -426,7 +426,7 @@ async function main(): Promise<void> {
   if (!failed && receipts.length === selected.length) {
     console.log(`${receiptLine}${receipts.join(", ")}`);
   }
-  if (failed) process.exit(1);
+  if (failed) process.exitCode = 1;
 }
 
 const isEntrypoint =

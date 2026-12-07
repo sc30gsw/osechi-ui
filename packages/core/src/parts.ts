@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { merge, omit } from "solid-js";
 import { isServer, type ComponentProps, type JSX, type ValidComponent } from "@solidjs/web";
-import { type BoxMod, boxAttributes } from "#/src/box-mod.ts";
+import { type BoxMod, boxAttributes, isRecord } from "#/src/box-mod.ts";
 import { type ColorOption, type ColorPropKey, colorResolver } from "#/src/colors.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { stylePropKeys } from "#/src/style-prop-table.ts";
@@ -276,7 +276,10 @@ export function createParts(
   ];
   const ownStyle = (name: string): JSX.CSSProperties => presentStyle(props.styles?.[name]);
   const forwarded: object = omit<Record<string, unknown>, typeof handledKeys>(rest, ...handledKeys);
-  const given = (name: string) => props.attributes?.[name] ?? {};
+  const given = (name: string) => {
+    const attributes = props.attributes?.[name];
+    return isRecord(attributes) ? attributes : {};
+  };
   const root = merge(
     () => boxAttributes(rest),
     () => given(rootPart),

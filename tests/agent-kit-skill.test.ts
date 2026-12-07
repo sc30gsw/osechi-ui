@@ -36,12 +36,16 @@ const filesTheKitEdits = ["AGENTS.md", ".claude/settings.json"];
 const settingsFile = ".claude/settings.json";
 const settingsKeys = ["enabledPlugins", "env", "extraKnownMarketplaces", "hooks"];
 const killByNameHook = "scripts/refuse-kill-by-name.mjs";
+const gitStashHook = "scripts/refuse-git-stash.mjs";
 const agentBudgetHook = "scripts/require-agent-budget.mjs";
 const hooks = {
   PreToolUse: [
     {
       matcher: "Bash",
-      hooks: [{ type: "command", command: `node "$CLAUDE_PROJECT_DIR"/${killByNameHook}` }],
+      hooks: [killByNameHook, gitStashHook].map((hook) => ({
+        type: "command",
+        command: `node "$CLAUDE_PROJECT_DIR"/${hook}`,
+      })),
     },
     {
       matcher: "Agent|Task",
@@ -132,10 +136,11 @@ test(
 );
 
 test(
-  `${settingsFile} holds only the plugins, their marketplaces, the environment and the two hooks that run ${killByNameHook} before each Bash call and ${agentBudgetHook} before each agent call, and enables exactly the plugins this project names, from exactly their marketplaces and sources`,
+  `${settingsFile} holds only the plugins, their marketplaces, the environment and the three hooks that run ${killByNameHook} and ${gitStashHook} before each Bash call and ${agentBudgetHook} before each agent call, and enables exactly the plugins this project names, from exactly their marketplaces and sources`,
   {
     tags: [
       "rule:agent-stops-processes-it",
+      "rule:agent-runs-no-git-stash",
       "rule:agent-call-names-model-effort",
       "rule:claude-settings-json-holds",
     ],

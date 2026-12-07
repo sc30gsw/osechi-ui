@@ -78,25 +78,44 @@ function namespaceImportsOf(imported: ReturnType<typeof importsOf>): Set<string>
   );
 }
 
+function declarationOf(binding: ts.Node): ts.Node {
+  let node = binding;
+  while (ts.isBindingElement(node)) node = node.parent.parent;
+  return node;
+}
+
+function scopeOf(declaration: ts.Node): ts.Node {
+  const holder = declaration.parent;
+  if (!ts.isVariableDeclarationList(holder)) return holder;
+  return ts.isVariableStatement(holder.parent) ? holder.parent.parent : holder.parent;
+}
+
+function constantValueOf(declaration: ts.Node): ts.Expression | undefined {
+  return ts.isVariableDeclaration(declaration) &&
+    ts.isIdentifier(declaration.name) &&
+    ts.isVariableDeclarationList(declaration.parent) &&
+    (declaration.parent.flags & ts.NodeFlags.Const) !== 0
+    ? declaration.initializer
+    : undefined;
+}
+
 function namesIn(source: ts.SourceFile, nodes: readonly ts.Node[], file: string): Names {
   const constantsByContainer = new Map<ts.Node, Map<string, ts.Expression | undefined>>();
   for (const node of nodes) {
     if (
-      ts.isVariableDeclaration(node) &&
-      ts.isIdentifier(node.name) &&
-      ts.isVariableDeclarationList(node.parent)
+      (ts.isVariableDeclaration(node) ||
+        ts.isParameterDeclaration(node) ||
+        ts.isBindingElement(node)) &&
+      node.name !== undefined &&
+      ts.isIdentifier(node.name)
     ) {
-      const statement = node.parent.parent;
-      const container = ts.isVariableStatement(statement) ? statement.parent : statement;
-      const isConst = (node.parent.flags & ts.NodeFlags.Const) !== 0;
+      const declaration = declarationOf(node);
       recordBinding(
         constantsByContainer,
-        container,
+        scopeOf(declaration),
         node.name.text,
-        isConst ? node.initializer : undefined,
+        constantValueOf(node),
       );
-    } else if (ts.isParameterDeclaration(node) && ts.isIdentifier(node.name)) {
-      recordBinding(constantsByContainer, node.parent, node.name.text, undefined);
     }
   }
   const imports = importsOf(source);
@@ -631,6 +650,22 @@ const allowed: [what: string, code: string][] = [
   [
     "an inner const shadowing an outer vp constant",
     'const cmd = "vp";\nfunction f() { const cmd = "echo"; spawn(cmd, ["why"]); }',
+  ],
+  [
+    "a catch binding that shadows a constant that holds vp",
+    'const tool = "vp";\ntry {} catch (tool) { execFileSync(tool, ["why"]); }',
+  ],
+  [
+    "a destructured parameter that shadows a constant that holds vp",
+    'const tool = "vp";\nfunction f({ tool }: { tool: string }) { execFileSync(tool, ["why"]); }',
+  ],
+  [
+    "a destructured const that shadows a constant that holds vp",
+    'const tool = "vp";\nfunction f(o: { tool: string }) { const { tool } = o; execFileSync(tool, ["why"]); }',
+  ],
+  [
+    "an array-destructured parameter that shadows a constant that holds vp",
+    'const tool = "vp";\nfunction f([tool]: string[]) { execFileSync(tool, ["why"]); }',
   ],
 ];
 

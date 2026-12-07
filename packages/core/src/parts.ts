@@ -77,6 +77,7 @@ export const handledKeys = [
   "class",
   "style",
   "component",
+  "renderRoot",
   ...stylesApiPropKeys,
   ...stylePropKeys,
 ] as const;
@@ -108,11 +109,25 @@ export type ElementProps<
   Styling &
   Omit<ComponentProps<T>, keyof OwnProps | HandledKey>;
 
+type RootGiven = {
+  readonly class: JSX.ClassValue;
+  readonly style: JSX.CSSProperties | string | undefined;
+  readonly [attribute: string]: unknown;
+};
+
 export type PolymorphicProps<
   T extends ValidComponent,
   Styles,
   OwnProps extends object = object,
-> = ElementProps<T, Styles, OwnProps & { component?: T } & { [Key in RefusedBy<T>]?: never }>;
+> = ElementProps<
+  T,
+  Styles,
+  OwnProps & {
+    component?: T;
+    /** Renders the root in place of `component`: it is given every prop of the root, `class` and `style` among them, and the element it returns is the root. */
+    renderRoot?: (root: RootGiven) => JSX.Element;
+  } & { [Key in RefusedBy<T>]?: never }
+>;
 
 type Part = {
   readonly class: JSX.ClassValue;

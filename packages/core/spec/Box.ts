@@ -27,7 +27,7 @@ const shared = sharedSuite({
     "styles as a function": "foundations 5",
     "style as a list": "foundations 6",
     "style as a function": "foundations 6",
-    renderRoot: "foundations 7",
+    renderRoot: "holds",
   },
 });
 
@@ -104,7 +104,7 @@ export const boxSpec: FunctionSpec<typeof reference> = {
         expect(root.hasAttribute("data-test"), "mod").toBe(true);
         expect(getComputedStyle(root).color, "style").toBe(testColours.salmon);
       },
-      status: { until: "foundations 7", fails: "renderRoot: expected 'div' to be 'a'" },
+      status: "holds",
     },
   ],
 };

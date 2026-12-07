@@ -194,12 +194,14 @@ function spreadsOn(tag: JsxTag): string[] {
   );
 }
 
+const dynamicRootSource = "props.renderRoot ?? props.component";
+
 function isDynamicRoot(initializer: ts.Expression | undefined): boolean {
   if (!initializer || !ts.isCallExpression(initializer)) return false;
   const [factory, ...others] = initializer.arguments;
   if (initializer.expression.getText() !== "dynamic" || !factory || others.length > 0) return false;
   if (!ts.isArrowFunction(factory) || factory.parameters.length > 0) return false;
-  return factory.body.getText() === "props.component";
+  return factory.body.getText() === dynamicRootSource;
 }
 
 type PropsShape = {
@@ -435,7 +437,7 @@ function rootProblems(name: string, fn: ts.FunctionDeclaration, shape: PropsShap
     const element = polymorphicDefault(fn) ?? "<element>";
     if (!isDynamicRoot(variableNamed(fn, tag)?.initializer)) {
       problems.push(
-        `render the root as \`const ${tag} = dynamic(() => props.component)\`, the dynamic() of @solidjs/web, with \`component: "${element}"\`, the element the type parameter defaults to, in \`const defaults = defaultsOf<Props>()({ ... })\` merged into the props with withDefaults.`,
+        `render the root as \`const ${tag} = dynamic(() => ${dynamicRootSource})\`, the dynamic() of @solidjs/web, with \`component: "${element}"\`, the element the type parameter defaults to, in \`const defaults = defaultsOf<Props>()({ ... })\` merged into the props with withDefaults.`,
       );
     }
   } else if (tag !== shape.element) {

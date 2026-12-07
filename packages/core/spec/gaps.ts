@@ -18,7 +18,6 @@ export const parityGapItems = {
   "foundations 3": "vars puts the custom properties it returns on the parts it names",
   "foundations 5": "classes and styles take a function of the theme and the props",
   "foundations 6": "style takes a list and a function of the theme",
-  "foundations 7": "renderRoot renders the root",
   "foundations 8": "a theme's components defaults, classes and styles",
   "foundations 9": "Component.extend and Component.withProps",
   "foundations 10": "the variant table, orange its own palette",

@@ -49,6 +49,6 @@ export function Flex<T extends ValidComponent = "div">(rawProps: FlexProps<T>) {
       "flex-wrap": "wrap",
     },
   });
-  const Root = dynamic(() => props.component);
+  const Root = dynamic(() => props.renderRoot ?? props.component);
   return <Root {...root} />;
 }

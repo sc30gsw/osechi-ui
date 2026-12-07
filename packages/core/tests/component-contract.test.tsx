@@ -6,7 +6,7 @@ import postcss from "postcss";
 import { expect, expectTypeOf, test } from "vite-plus/test";
 import { LIBRARY_CASCADE_LAYER, LIBRARY_CLASS_PREFIX } from "#/build-pipeline.mjs";
 import type * as Library from "#/src/index.ts";
-import type { PolymorphicProps } from "#/src/parts.ts";
+import type { ElementProps, PolymorphicProps } from "#/src/parts.ts";
 import {
   baseKey,
   canonicalOf,
@@ -570,6 +570,35 @@ test.each(polymorphicComponents)(
     expect(root.tag).toBe("a");
     expect(valuesOf(root, "href")).toEqual([elsewhere]);
     expect(classesOf(root)).toContain(builtStableClass(name, builtRootPart));
+  },
+);
+
+test("renderRoot is a prop of a polymorphic component alone", () => {
+  expectTypeOf<"renderRoot">().toExtend<keyof PolymorphicProps<"div", TestStyles>>();
+  expectTypeOf<"renderRoot">().not.toExtend<keyof ElementProps<"div", TestStyles>>();
+});
+
+test.each(polymorphicComponents)(
+  "%s renders the root renderRoot returns, which carries the root's class, style and attributes",
+  (name) => {
+    const root = rootOf(
+      name,
+      render(name, {
+        component: "span",
+        renderRoot: (given: JSX.HTMLAttributes<HTMLAnchorElement>) => (
+          <a href={elsewhere} {...given} />
+        ),
+        "data-given": "given",
+        style: { color: "red" },
+      }),
+    );
+
+    expect(root.tag).toBe("a");
+    expect(valuesOf(root, "href")).toEqual([elsewhere]);
+    expect(valuesOf(root, "data-given")).toEqual(["given"]);
+    expect(Object.fromEntries(declarationsIn(valuesOf(root, "style")[0]))).toMatchObject({
+      color: "red",
+    });
   },
 );
 

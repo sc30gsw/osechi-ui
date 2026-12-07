@@ -38,9 +38,9 @@ import {
 } from "#/tests/support/server-process.ts";
 import { askPackageManager } from "#/scripts/package-manager.ts";
 import {
-  type ExportTarget,
   type Manifest,
   componentLibraries,
+  exportedFiles,
   installedVersions,
   libraryNames,
   libraryPackages,
@@ -156,12 +156,6 @@ function packInto(destination: string, directory: string): Pick<Packed, "tarball
     );
   }
   return { tarball: filename, files: files.map((file: { path: string }) => file.path) };
-}
-
-function exportedFiles(target: ExportTarget | undefined): string[] {
-  if (target === undefined || target === null) return [];
-  if (typeof target === "string") return [target.replace(/^\.\//, "")];
-  return Object.values(target).flatMap(exportedFiles);
 }
 
 function filesBeside(directory: string, exported: string[]): string[] {

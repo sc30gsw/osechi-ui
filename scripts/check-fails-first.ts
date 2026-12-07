@@ -48,7 +48,7 @@ async function runIn(tree: string, { tests }: RunPlan): Promise<Observed> {
     installIfNeeded(tree);
     installBrowsersIn(tree);
   } catch (error) {
-    return { exit: null, infrastructureFailure: true, output: String(error), tests: [] };
+    return { end: { kind: "infrastructureFailed" }, output: String(error), tests: [] };
   }
   return defaultExecute(
     { tool: "vitest", files: tests, passWithNoTests: true },

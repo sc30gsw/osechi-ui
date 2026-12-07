@@ -409,7 +409,7 @@ function aliasesOrThrow(aliases: ReadonlyMap<string, ts.Node>, name: string): ts
 }
 
 const inheritingProbe = `import type { JSX } from "@solidjs/web";
-import type { ControlledProps, ElementProps, OpenedProps } from ${JSON.stringify(sharedPropTypes)};
+import type { ControlledProps, ElementProps, OpenedProps, PolymorphicProps } from ${JSON.stringify(sharedPropTypes)};
 
 type ToneProps = { tone?: "calm" | "loud" };
 
@@ -431,10 +431,14 @@ function Dialog(props: ElementProps<"div", { root: object }, OpenedProps & { siz
   return <div data-open={String(props.opened)} data-size={props.size} />;
 }
 
-export { Dialog, Owner, Part, Sharer };
+function Rooted(props: PolymorphicProps<"div", { root: object }, { size?: "sm" | "lg" }>): JSX.Element {
+  return <div data-size={props.size} />;
+}
+
+export { Dialog, Owner, Part, Rooted, Sharer };
 `;
 
-test("a component is stateful when a prop drives its state, a callback or one that ControlledProps or OpenedProps declares, or when it is a static part of a stateful component; its own closed props are behaviour, and so is any prop whose declaration is behaviour on another component", () => {
+test("a component is stateful when a prop drives its state, a callback other than the renderRoot every polymorphic component takes or one that ControlledProps or OpenedProps declares, or when it is a static part of a stateful component; its own closed props are behaviour, and so is any prop whose declaration is behaviour on another component", () => {
   const { program, components } = openSpecProgram(virtualFile(inheritingProbe, ".tsx"));
   program.dispose();
   const behaviour = Object.fromEntries(
@@ -448,6 +452,7 @@ test("a component is stateful when a prop drives its state, a callback or one th
     Dialog: ["opened", "size"],
     Owner: ["value", "defaultValue", "onChange", "tone"],
     Part: ["size"],
+    Rooted: [],
     Sharer: ["tone"],
   });
 });

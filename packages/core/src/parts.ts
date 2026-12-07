@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import { merge, omit } from "solid-js";
+import { createMemo, merge, omit } from "solid-js";
 import { isServer, type ComponentProps, type JSX, type ValidComponent } from "@solidjs/web";
 import { type BoxMod, boxAttributes, isRecord } from "#/src/box-mod.ts";
 import { type ColorOption, type ColorPropKey, colorResolver } from "#/src/colors.ts";
@@ -296,12 +296,14 @@ export function createParts(
     const attributes = props.attributes?.[name];
     return isRecord(attributes) ? attributes : {};
   };
+  const mods = createMemo(() =>
+    boxAttributes(rest, [
+      ...resolvers.map(({ resolved }) => resolved().mod),
+      options?.mod?.() ?? [],
+    ]),
+  );
   const root = merge(
-    () =>
-      boxAttributes(rest, [
-        ...resolvers.map(({ resolved }) => resolved().mod),
-        options?.mod?.() ?? [],
-      ]),
+    mods,
     () => (wrapsAComponent() ? {} : given(rootPart)),
     options?.own ?? {},
     forwarded,

@@ -521,8 +521,9 @@ test("SimpleGrid: with minColWidth, fills the row with columns at least that wid
 });
 
 const blankAtItsBase: unknown = { base: " " };
+const keyedByABreakpoint: unknown = { md: "1rem" };
 
-test.each([null, "", " ", "1rem;", blankAtItsBase as string])(
+test.each([null, "", " ", "1rem;", blankAtItsBase as string, keyedByABreakpoint as string])(
   "SimpleGrid: a minColWidth of %j is no minColWidth, so cols still sets the columns and no auto columns are written",
   (minColWidth) => {
     expect(simpleGridOf({ type: "media", minColWidth, cols: 3 })).toEqual(

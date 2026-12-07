@@ -147,8 +147,12 @@ function keyedEntries<Key extends string>(
   });
 }
 
-export function declaresAValue(value: VariableValue): boolean {
-  return keyedEntries(value, breakpoints).length > 0;
+function keysOf(row: VariableRow): readonly Breakpoint[] {
+  return row.responsive ? breakpoints : [];
+}
+
+export function declaresAValue(row: VariableRow, value: VariableValue): boolean {
+  return keyedEntries(value, keysOf(row)).length > 0;
 }
 
 export function tokenOf(scale: Scale, key: string): string | undefined {
@@ -255,15 +259,8 @@ function placed(
   value: VariableValue,
   queries: ContainerQueries | undefined,
 ): [className: string, written: string | number, slot: number | undefined][] {
-  if (!row.responsive) {
-    return keyedEntries(value, []).map(([, written]) => [
-      variableClass(name, baseKey),
-      written,
-      undefined,
-    ]);
-  }
-  if (queries === undefined) {
-    return keyedEntries(value, breakpoints).map(([key, written]) => [
+  if (!row.responsive || queries === undefined) {
+    return keyedEntries(value, keysOf(row)).map(([key, written]) => [
       variableClass(name, key),
       written,
       undefined,

@@ -58,7 +58,8 @@ const defaults = defaultsOf<SimpleGridProps>()({ autoFlow: "auto-fill" });
 
 export function SimpleGrid(rawProps: SimpleGridProps) {
   const props = withDefaults(defaults, rawProps);
-  const fitsColumns = () => declaresAValue(props.minColWidth);
+  const fitsColumns = () =>
+    declaresAValue(simpleGridVariables.rows["sg-min-col-width"], props.minColWidth);
   const container = createQueryContainer(createUniqueId(), () => {
     if (props.type !== "container") return undefined;
     const keyed = new Map([

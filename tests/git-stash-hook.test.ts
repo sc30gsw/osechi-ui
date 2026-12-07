@@ -20,6 +20,8 @@ const refused = [
   "git ${GIT_OPTS:--C .} stash",
   "git ${GIT_OPTS:-${MORE:--C .}} stash",
   "echo ${GIT_OPTS:-$(git stash)}",
+  'git "$@" stash',
+  "git $@ stash",
   "git $(echo) stash",
   "git `echo` stash",
   "/usr/bin/git stash",

@@ -113,4 +113,16 @@ export const AsALink: Story = {
   },
 };
 
+export const RenderedAsALink: Story = {
+  render: () => (
+    <Button renderRoot={(root) => <a href="#rendered-as-a-link" {...root} />}>Open</Button>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("link", { name: "Open" })).toHaveAttribute(
+      "href",
+      "#rendered-as-a-link",
+    );
+  },
+};
+
 export const EveryUnstyled: Story = everyValueOf(meta, "unstyled");

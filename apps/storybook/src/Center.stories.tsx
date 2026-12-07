@@ -1,5 +1,6 @@
 import { Center } from "@solix/core";
 import { argTypesOf } from "virtual:story-controls";
+import { expect } from "storybook/test";
 import { everyValueOf } from "#/every-value.tsx";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
@@ -28,6 +29,20 @@ export const AsASpan: Story = {
       Centred in a span
     </Center>
   ),
+};
+
+export const RenderedAsALink: Story = {
+  render: () => (
+    <Center inline renderRoot={(root) => <a href="#centred-link" {...root} />}>
+      A centred link
+    </Center>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("link", { name: "A centred link" })).toHaveAttribute(
+      "data-inline",
+      "true",
+    );
+  },
 };
 
 export const EveryInline: Story = everyValueOf(meta, "inline");

@@ -1,5 +1,6 @@
 import { Box } from "@solix/core";
 import { argTypesOf } from "virtual:story-controls";
+import { expect } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 
@@ -23,4 +24,17 @@ export const AsASection: Story = {
       Content of a section
     </Box>
   ),
+};
+
+export const RenderRoot: Story = {
+  render: (args) => (
+    <Box {...args} renderRoot={(root) => <a href="#render-root" {...root} />}>
+      A link renderRoot renders
+    </Box>
+  ),
+  play: async ({ canvas }) => {
+    const link = canvas.getByRole("link", { name: "A link renderRoot renders" });
+    await expect(link).toHaveAttribute("href", "#render-root");
+    await expect(link).toHaveClass("solix-Box-root");
+  },
 };

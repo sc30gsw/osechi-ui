@@ -80,6 +80,10 @@ test(
     expectTypeOf<"static varsResolver">().not.toExtend<
       keyof SharedSuite<NoVariables>["statuses"]
     >();
+    expectTypeOf<"mod">().toExtend<keyof SharedSuite<NoVariables, false>["statuses"]>();
+    expectTypeOf<"theme defaults" | "static classes" | "extend and withProps">().not.toExtend<
+      keyof SharedSuite<NoVariables, false>["statuses"]
+    >();
   },
 );
 

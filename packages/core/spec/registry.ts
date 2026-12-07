@@ -1,5 +1,6 @@
 import type { FunctionSpec, GapItem, LookSpec, OneOf } from "#/spec/format.ts";
 import type { Section } from "#/spec/gaps.ts";
+import { boxSpec } from "#/spec/Box.ts";
 import { buttonSpec } from "#/spec/Button.ts";
 import { foundationsSpec } from "#/spec/foundations.ts";
 import { buttonLook } from "#/spec/look/Button.ts";
@@ -22,7 +23,7 @@ export type Named<D> = readonly (readonly [section: string, document: D])[];
 
 export const registry = {
   foundations: { function: { written: foundationsSpec }, look: { written: foundationsLook } },
-  Box: { function: { writtenBy: "step 1" }, look: "draws none" },
+  Box: { function: { written: boxSpec }, look: "draws none" },
   Button: { function: { written: buttonSpec }, look: { written: buttonLook } },
   Center: { function: { writtenBy: "step 2" }, look: "draws none" },
   ColorSchemeScript: { function: { writtenBy: "step 2" }, look: "draws none" },

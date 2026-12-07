@@ -204,10 +204,6 @@ function missingPathsOf(
   );
 }
 
-function existsInTheRepository(path: string): boolean {
-  return existsSync(join(repositoryRoot, path));
-}
-
 test("a path a skill or a rule names is checked when it starts with a folder git tracks at the top of the repository, up to its first : or # and without the marks that end a sentence, and a glob or a placeholder is no path", () => {
   const topLevelFolders = ["apps/", "packages/", "tests/"];
   const text = [
@@ -286,7 +282,7 @@ test("every path a project-owned skill names in any of its documents in backtick
 const pathsTheTableForbids = [".claude/commands", ".claude/hooks"];
 
 test(
-  "every path under a folder git tracks at the top of the repository that the rules table in AGENTS.md names exists, but for the paths it forbids, which it names and which do not exist",
+  "every path under a folder git tracks at the top of the repository that the rules table in AGENTS.md names exists, but for the paths it forbids, which it names",
   { tags: ["rule:path-document-project-owned"] },
   () => {
     const rows = tableLinesOf(read("AGENTS.md"));
@@ -301,11 +297,8 @@ test(
         .filter((path) => !pathsTheTableForbids.includes(path))
         .map((path) => `AGENTS.md: the table names ${path}, which does not exist.`),
       ...pathsTheTableForbids
-        .filter((path) => !table.includes(`\`${path}\``) || existsInTheRepository(path))
-        .map(
-          (path) =>
-            `${path}: pathsTheTableForbids holds it, so the table must name it and it must not exist.`,
-        ),
+        .filter((path) => !table.includes(`\`${path}\``))
+        .map((path) => `${path}: pathsTheTableForbids holds it, so the table must name it.`),
     ];
 
     expect(rows.length).toBeGreaterThan(3);

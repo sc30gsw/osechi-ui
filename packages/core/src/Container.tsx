@@ -22,7 +22,7 @@ const styles = stylex.create({
       '[data-strategy="grid"]': "none",
     },
     paddingInline: {
-      default: tokens["--solix-spacing-md"],
+      default: tokens["--osechi-spacing-md"],
       '[data-strategy="grid"]': 0,
     },
   },

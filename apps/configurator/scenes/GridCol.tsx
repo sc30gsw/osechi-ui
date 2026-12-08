@@ -1,4 +1,4 @@
-import { Grid, type GridColProps } from "@solix/core";
+import { Grid, type GridColProps } from "@osechi/core";
 
 export function Demo(props: GridColProps) {
   return (

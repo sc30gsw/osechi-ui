@@ -17,7 +17,7 @@ import type { CssColorFunction, CssColorKeyword, HexDigit } from "#/src/css-colo
 import { warnInTheBrowserDuringDevelopment } from "#/src/development-warning.ts";
 import type { Resolved, Resolver } from "#/src/style-props.ts";
 
-export type SolixColor =
+export type OsechiColor =
   | Palette
   | `${Palette}.${Shade}`
   | CssColorKeyword
@@ -25,7 +25,7 @@ export type SolixColor =
   | `${CssColorFunction}(${string})`;
 
 export type ColorProps<Variant extends ColorVariant = ColorVariant> = {
-  color?: SolixColor;
+  color?: OsechiColor;
   variant?: Variant;
   /** With the `filled` variant, picks a text colour that meets its contrast on `color`. */
   autoContrast?: boolean;

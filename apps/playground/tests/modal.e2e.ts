@@ -46,18 +46,18 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     expect(state.modal).toBe(true);
     await expect(screen.getByRole("heading", { name: "Settings" })).toBeVisible();
     expect(await styleThroughTheNumber(browser, dialog, "background-color")).toBe(
-      expected("--solix-color-body"),
+      expected("--osechi-color-body"),
     );
     expect(await styleThroughTheNumber(browser, dialog, "color")).toBe(
-      expected("--solix-color-text"),
+      expected("--osechi-color-text"),
     );
     expect(await styleThroughTheNumber(browser, dialog, "border-top-color")).toBe(
-      expected("--solix-color-border"),
+      expected("--osechi-color-border"),
     );
     expect(await styleThroughTheNumber(browser, dialog, "border-top-left-radius")).toBe(
-      expected("--solix-radius-md"),
+      expected("--osechi-radius-md"),
     );
-    expect(state.backdrop).toBe(expected("--solix-color-backdrop"));
+    expect(state.backdrop).toBe(expected("--osechi-color-backdrop"));
     await expect.poll(() => readout.textContent()).toBe("The app records the modal as opened.");
   });
 

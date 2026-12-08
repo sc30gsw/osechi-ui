@@ -1,4 +1,4 @@
-import { Box, Flex, type FlexProps } from "@solix/core";
+import { Box, Flex, type FlexProps } from "@osechi/core";
 
 export function Demo(props: FlexProps) {
   return (

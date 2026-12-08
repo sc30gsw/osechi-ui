@@ -1,4 +1,4 @@
-import { Box, Button, Flex } from "@solix/core";
+import { Box, Button, Flex } from "@osechi/core";
 import { refOf } from "#/src/ref-of.ts";
 
 export function FlexSection() {

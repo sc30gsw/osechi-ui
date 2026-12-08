@@ -205,11 +205,11 @@ const rows: readonly MigrationRow[] = [
   {
     source: "apps/playground/tests/font-family.test.ts",
     tests: [
-      "with scripts on, the page's text, a Button and a TextInput take the --solix-font-family token's default and not the browser's own font, and the provider's fontFamily reaches only what its selector names",
+      "with scripts on, the page's text, a Button and a TextInput take the --osechi-font-family token's default and not the browser's own font, and the provider's fontFamily reaches only what its selector names",
       "with the built stylesheet alone, an unlayered rule on <html> gives the page's text the font of the app or the library as the README says",
       "with the built stylesheet alone, a rule on <html> in a layer the app declares after the library's stylesheet gives the page's text the font of the app or the library as the README says",
       "with the built stylesheet alone, a rule on <html> in a layer the app declares before the library's stylesheet gives the page's text the font of the app or the library as the README says",
-      "with the built stylesheet alone, the same layers, with ui-sdk and solix listed first in the app's order statement gives the page's text the font of the app or the library as the README says",
+      "with the built stylesheet alone, the same layers, with ui-sdk and osechi listed first in the app's order statement gives the page's text the font of the app or the library as the README says",
       "with the built stylesheet alone, a rule on <body> in a layer the app declares before the library's stylesheet gives the page's text the font of the app or the library as the README says",
     ],
     status: "ported",
@@ -220,7 +220,7 @@ const rows: readonly MigrationRow[] = [
   {
     source: "apps/playground/tests/font-family.test.ts",
     tests: [
-      "with scripts off, the page's text, a Button and a TextInput take the --solix-font-family token's default and not the browser's own font, and the provider's fontFamily reaches only what its selector names",
+      "with scripts off, the page's text, a Button and a TextInput take the --osechi-font-family token's default and not the browser's own font, and the provider's fontFamily reaches only what its selector names",
     ],
     status: "stays",
     note: "`web()` has no `javaScriptEnabled`",

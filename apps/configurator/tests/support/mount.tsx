@@ -13,7 +13,7 @@ export function mountConfigurator(
 ): Mounted {
   const host = document.createElement("div");
   if (scheme !== undefined) host.setAttribute("data-color-scheme", scheme);
-  host.style.background = "var(--solix-color-body)";
+  host.style.background = "var(--osechi-color-body)";
   document.body.append(host);
   const dispose = render(
     () => <StandaloneConfigurator input={inputOf(name)} schemeSwitch onChange={onChange} />,

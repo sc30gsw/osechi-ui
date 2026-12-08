@@ -218,7 +218,7 @@ export function mount(
   const { provider } = fixture;
   const dispose = render(() => {
     if (provider === undefined) return created(resolved, props);
-    return createComponent(library.SolixProvider, {
+    return createComponent(library.OsechiProvider, {
       ...givenProps(provider),
       ...(kind === "look" ? { forceColorScheme: scheme } : {}),
       getRootElement: () => host,

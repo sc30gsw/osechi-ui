@@ -1,4 +1,4 @@
-import type { SolixTheme } from "@solix/core";
+import type { OsechiTheme } from "@osechi/core";
 
 export const themeSection = "Theme";
 
@@ -10,9 +10,9 @@ export const themedFontFamily = "Georgia, serif";
 
 export const brandSubtree = "brand";
 
-export const brandPrimaryColor = "grape" satisfies SolixTheme["primaryColor"];
+export const brandPrimaryColor = "grape" satisfies OsechiTheme["primaryColor"];
 
-export const themeFunctionsPrimaryColor = "grape" satisfies SolixTheme["primaryColor"];
+export const themeFunctionsPrimaryColor = "grape" satisfies OsechiTheme["primaryColor"];
 
 export const themeNames = {
   themed: "Padding the provider's theme sets",
@@ -22,7 +22,7 @@ export const themeNames = {
 export const nestedThemes = {
   outer: { scope: "brand-outer", primaryColor: "teal" },
   inner: { scope: "brand-inner", primaryColor: "red" },
-} as const satisfies Record<string, { scope: string; primaryColor: SolixTheme["primaryColor"] }>;
+} as const satisfies Record<string, { scope: string; primaryColor: OsechiTheme["primaryColor"] }>;
 
 export const nestedThemeNames = {
   outerIsland: "Outer theme in a dark island",

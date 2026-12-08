@@ -12,7 +12,7 @@ import {
 } from "#/accessibility-scan.ts";
 import { playReturned, storyMounted, storyStarted } from "#/story-run.ts";
 import { docsOfEachComponent } from "#/.storybook/docs-page.ts";
-import "@solix/core/styles.css";
+import "@osechi/core/styles.css";
 import "#/.storybook/preview.css";
 
 const projectAccessibility: Record<string, unknown> = {

@@ -1,4 +1,4 @@
-import { Box, Stack } from "@solix/core";
+import { Box, Stack } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";

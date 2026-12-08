@@ -1,4 +1,4 @@
-import { Button, Group, type GroupProps } from "@solix/core";
+import { Button, Group, type GroupProps } from "@osechi/core";
 
 export function Demo(props: GroupProps) {
   return (

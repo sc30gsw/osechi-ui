@@ -1,4 +1,4 @@
-import { Box, Space } from "@solix/core";
+import { Box, Space } from "@osechi/core";
 import { refOf } from "#/src/ref-of.ts";
 
 export function SpaceSection() {

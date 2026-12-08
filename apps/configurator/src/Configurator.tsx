@@ -1,4 +1,4 @@
-import { Box, Disclosure, Flex, SimpleGrid, Stack } from "@solix/core";
+import { Box, Disclosure, Flex, SimpleGrid, Stack } from "@osechi/core";
 import {
   type Component,
   createMemo,
@@ -149,7 +149,7 @@ export function Configurator(props: ConfiguratorProps) {
         <Box
           component="section"
           aria-label={`${props.input.name} configurator`}
-          bd="1px solid var(--solix-color-border)"
+          bd="1px solid var(--osechi-color-border)"
           bdrs="md"
           bg="surface"
           c="text"
@@ -177,7 +177,7 @@ export function Configurator(props: ConfiguratorProps) {
               </Show>
               <Box
                 miw={0}
-                bd="0 solid var(--solix-color-border)"
+                bd="0 solid var(--osechi-color-border)"
                 style={{ "border-top-width": "1px" }}
               >
                 <CodeView
@@ -194,7 +194,7 @@ export function Configurator(props: ConfiguratorProps) {
               flex="1 1 15rem"
               miw={0}
               p="sm"
-              bd="0 solid var(--solix-color-border)"
+              bd="0 solid var(--osechi-color-border)"
               style={{
                 "border-inline-start-width": "1px",
                 "border-top-width": "1px",

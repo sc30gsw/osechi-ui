@@ -1,5 +1,5 @@
 {
-  "name": "@solix/stylex-consumer",
+  "name": "@osechi/stylex-consumer",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -12,8 +12,8 @@
     "preview": "vp preview"
   },
   "dependencies": {
+    "@osechi/core": "workspace:*",
     "@solidjs/web": "catalog:",
-    "@solix/core": "workspace:*",
     "@stylexjs/stylex": "catalog:",
     "solid-js": "catalog:"
   },

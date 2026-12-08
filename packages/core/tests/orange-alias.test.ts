@@ -18,6 +18,6 @@ test("orange is an alias of yellow: its class sets every shade as yellow's does,
   expect(shadesOf("yellow").length).toBeGreaterThan(0);
   expect(shadesOf("orange")).toEqual(shadesOf("yellow"));
   expect(
-    Object.keys(tokenValues()).filter((name) => name.startsWith("--solix-color-orange-")),
+    Object.keys(tokenValues()).filter((name) => name.startsWith("--osechi-color-orange-")),
   ).toEqual([]);
 });

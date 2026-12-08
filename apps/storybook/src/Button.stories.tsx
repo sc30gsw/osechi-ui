@@ -1,4 +1,4 @@
-import { Button, type ButtonProps } from "@solix/core";
+import { Button, type ButtonProps } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, spyOn, userEvent } from "storybook/test";
 import { everyValueOf } from "#/every-value.tsx";

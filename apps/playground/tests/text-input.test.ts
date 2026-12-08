@@ -8,7 +8,7 @@ inEveryEngine((browser) => {
     const { page, expected, close } = await openPage(browser(), url, { javaScriptEnabled: false });
 
     expect(await computed(page.getByRole("textbox", { name: "Email" }), "border-top-color")).toBe(
-      expected("--solix-color-border"),
+      expected("--osechi-color-border"),
     );
 
     await close();

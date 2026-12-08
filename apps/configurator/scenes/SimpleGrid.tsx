@@ -1,4 +1,4 @@
-import { Box, SimpleGrid, type SimpleGridProps } from "@solix/core";
+import { Box, SimpleGrid, type SimpleGridProps } from "@osechi/core";
 
 export function Demo(props: SimpleGridProps) {
   return (

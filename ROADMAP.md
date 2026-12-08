@@ -1,6 +1,6 @@
 # Roadmap
 
-Solix UI is a component library for Solid 2.0, styled with StyleX. This page says what will come before v1.0, what will come after it, and which choices wait on purpose.
+Osechi UI is a component library for Solid 2.0, styled with StyleX. This page says what will come before v1.0, what will come after it, and which choices wait on purpose.
 
 ## v1.0
 
@@ -30,13 +30,13 @@ The UI SDK seam is the behaviour layer: `Tabs` builds on it, and every new behav
 
 These packages will ship with v1.0:
 
-- `@solix/form`, with `createForm`.
-- `@solix/dates`, on Temporal and Intl.
-- `@solix/modals`.
-- `@solix/carousel`, on UI SDK's carousel.
-- `@solix/dropzone`.
+- `@osechi/form`, with `createForm`.
+- `@osechi/dates`, on Temporal and Intl.
+- `@osechi/modals`.
+- `@osechi/carousel`, on UI SDK's carousel.
+- `@osechi/dropzone`.
 
-The remaining primitives of `@solix/primitives` will follow as components need them.
+The remaining primitives of `@osechi/primitives` will follow as components need them.
 
 ## After v1.0
 

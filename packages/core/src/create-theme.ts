@@ -24,22 +24,22 @@ export const scaleOfThemeKey = {
 } as const satisfies Record<string, Scale>;
 
 export const themeFonts = [
-  { path: "fontFamily", token: fontFamilyToken, of: (theme: SolixTheme) => theme.fontFamily },
+  { path: "fontFamily", token: fontFamilyToken, of: (theme: OsechiTheme) => theme.fontFamily },
   {
     path: "fontFamilyMonospace",
-    token: "--solix-font-family-monospace",
-    of: (theme: SolixTheme) => theme.fontFamilyMonospace,
+    token: "--osechi-font-family-monospace",
+    of: (theme: OsechiTheme) => theme.fontFamilyMonospace,
   },
   {
     path: "headings.fontFamily",
-    token: "--solix-font-family-headings",
-    of: (theme: SolixTheme) => theme.headings?.fontFamily,
+    token: "--osechi-font-family-headings",
+    of: (theme: OsechiTheme) => theme.headings?.fontFamily,
   },
 ] as const;
 
 type ThemeKey = keyof typeof scaleOfThemeKey;
 
-export type SolixTheme = {
+export type OsechiTheme = {
   [Key in ThemeKey]?: { [Size in ScaleKey<(typeof scaleOfThemeKey)[Key]>]?: string | null };
 } & {
   fontFamily?: string | null;
@@ -100,14 +100,14 @@ function primaryDeclarationsOf(primaryColor: unknown): string[] {
   );
 }
 
-function fontDeclarationsOf(theme: SolixTheme): string[] {
+function fontDeclarationsOf(theme: OsechiTheme): string[] {
   return themeFonts.flatMap(({ token, of }) => {
     const value = of(theme);
     return isWritableValue(value) ? [`${token}:${value};`] : [];
   });
 }
 
-function scaleDeclarationsOf(theme: SolixTheme): string[] {
+function scaleDeclarationsOf(theme: OsechiTheme): string[] {
   return Object.entries(theme).flatMap(([key, sizes]) => {
     if (!isThemeKey(key) || typeof sizes !== "object" || sizes === null) return [];
     return Object.entries(sizes).flatMap(([size, value]) => {
@@ -117,7 +117,7 @@ function scaleDeclarationsOf(theme: SolixTheme): string[] {
   });
 }
 
-export function themeStyleSheet(theme: SolixTheme, selector: string): string | undefined {
+export function themeStyleSheet(theme: OsechiTheme, selector: string): string | undefined {
   const placed: [rule: (block: string) => string, declarations: string[]][] = [
     [
       (block) => `${selector}${block}`,
@@ -139,15 +139,15 @@ export function themeStyleSheet(theme: SolixTheme, selector: string): string | u
   return `${layerOrder}@layer ${libraryCascadeLayer}{${rules.join("")}}`;
 }
 
-export function createTheme(theme: SolixTheme): SolixTheme {
+export function createTheme(theme: OsechiTheme): OsechiTheme {
   return theme;
 }
 
 const isGiven = (value: unknown) => value !== undefined && value !== null;
 
-export function mergeThemes(outer: SolixTheme, inner: SolixTheme | undefined): SolixTheme {
+export function mergeThemes(outer: OsechiTheme, inner: OsechiTheme | undefined): OsechiTheme {
   if (!isRecord(inner)) return outer;
-  const merged: SolixTheme = { ...outer };
+  const merged: OsechiTheme = { ...outer };
   for (const [key, value] of Object.entries(inner).filter(([, each]) => isGiven(each))) {
     const before = Object.hasOwn(outer, key) ? Reflect.get(outer, key) : undefined;
     const given = isRecord(value)

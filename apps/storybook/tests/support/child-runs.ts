@@ -96,7 +96,7 @@ export async function runVitest(
   addedEnvironment: Record<string, string>,
   timeout: number,
 ): Promise<ChildRun & { report: Report }> {
-  const reportDirectory = mkdtempSync(join(tmpdir(), "solix-stories-"));
+  const reportDirectory = mkdtempSync(join(tmpdir(), "osechi-stories-"));
   const reportFile = join(reportDirectory, "report.json");
   try {
     const finished = await runVp(

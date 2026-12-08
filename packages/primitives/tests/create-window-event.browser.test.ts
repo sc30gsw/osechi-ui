@@ -4,7 +4,7 @@ import { createWindowEvent, type ListenerOptions } from "#/src/index.ts";
 import { flush, mount, unmount } from "#/tests/support/browser-harness.ts";
 import { attached } from "#/tests/support/dom.ts";
 
-const ping = "solix-ping";
+const ping = "osechi-ping";
 
 function fire(target: EventTarget = window, init: EventInit = {}): Event {
   const event = new Event(ping, { bubbles: true, cancelable: true, ...init });
@@ -28,11 +28,11 @@ test("a custom event name works, and a change of the type moves the listener", (
   mount(() => createWindowEvent(type, (event) => seen.push(event.type)));
 
   fire();
-  setType("solix-pong");
+  setType("osechi-pong");
   flush();
   fire();
-  window.dispatchEvent(new Event("solix-pong"));
-  expect(seen).toEqual([ping, "solix-pong"]);
+  window.dispatchEvent(new Event("osechi-pong"));
+  expect(seen).toEqual([ping, "osechi-pong"]);
 });
 
 test("capture, as a boolean or in an object, runs the listener before a handler on the target stops the event", () => {

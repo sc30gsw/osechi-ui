@@ -51,7 +51,7 @@ function instrumentedSource(): string {
 
 export function instrumentedLibrary(): Plugin {
   return {
-    name: "solix:instrumented-library",
+    name: "osechi:instrumented-library",
     enforce: "pre",
     apply: (_, { mode }) => mode === testMode,
     buildStart() {

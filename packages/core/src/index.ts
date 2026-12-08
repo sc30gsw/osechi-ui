@@ -18,13 +18,17 @@ export { TabsPanel, type TabsPanelProps } from "#/src/TabsPanel.tsx";
 export { TabsTab, type TabsTabProps } from "#/src/TabsTab.tsx";
 export { TextInput, type TextInputProps } from "#/src/TextInput.tsx";
 export { createColorScheme, createComputedColorScheme } from "#/src/color-scheme.ts";
-export { type SolixColorSchemeManager } from "#/src/color-scheme-manager.ts";
+export { type OsechiColorSchemeManager } from "#/src/color-scheme-manager.ts";
 export { ColorSchemeScript, type ColorSchemeScriptProps } from "#/src/color-scheme-script.tsx";
-export { colorSchemeAttribute, isColorScheme, type SolixColorScheme } from "#/src/color-schemes.ts";
+export {
+  colorSchemeAttribute,
+  isColorScheme,
+  type OsechiColorScheme,
+} from "#/src/color-schemes.ts";
 export { type ColorVariant } from "#/src/color-table.ts";
-export { type ColorProps, type SolixColor } from "#/src/colors.ts";
-export { type SolixComputedColorScheme } from "#/src/computed-color-scheme.ts";
-export { createTheme, type SolixTheme } from "#/src/create-theme.ts";
+export { type ColorProps, type OsechiColor } from "#/src/colors.ts";
+export { type OsechiComputedColorScheme } from "#/src/computed-color-scheme.ts";
+export { createTheme, type OsechiTheme } from "#/src/create-theme.ts";
 export { localStorageColorSchemeManager } from "#/src/local-storage-manager.ts";
-export { SolixProvider, type SolixProviderProps } from "#/src/solix-provider.tsx";
+export { OsechiProvider, type OsechiProviderProps } from "#/src/osechi-provider.tsx";
 export { type TabsChangeDetails, type TabsChangeReason } from "#/src/tabs-change.ts";

@@ -1,8 +1,8 @@
-import type { SolixColorScheme } from "#/src/color-schemes.ts";
+import type { OsechiColorScheme } from "#/src/color-schemes.ts";
 
-export type SolixColorSchemeManager = {
-  get: () => SolixColorScheme | undefined;
-  set: (value: SolixColorScheme) => void;
+export type OsechiColorSchemeManager = {
+  get: () => OsechiColorScheme | undefined;
+  set: (value: OsechiColorScheme) => void;
   clear: () => void;
-  subscribe: (onUpdate: (colorScheme: SolixColorScheme | undefined) => void) => () => void;
+  subscribe: (onUpdate: (colorScheme: OsechiColorScheme | undefined) => void) => () => void;
 };

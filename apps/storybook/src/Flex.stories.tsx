@@ -1,4 +1,4 @@
-import { Box, Flex } from "@solix/core";
+import { Box, Flex } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect } from "storybook/test";
 import { everyValueOf, keywordGroupsOfAPropertyNotInherited } from "#/every-value.tsx";

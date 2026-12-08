@@ -428,7 +428,7 @@ test("each colour choice is one mark, the radio drawn as the swatch, its choice 
   for (const code of host.querySelectorAll("pre, textarea")) {
     expect(unquoted(getComputedStyle(code).fontFamily)).toBe(
       getComputedStyle(document.documentElement)
-        .getPropertyValue("--solix-font-family-monospace")
+        .getPropertyValue("--osechi-font-family-monospace")
         .replaceAll('"', "")
         .trim(),
     );
@@ -928,18 +928,18 @@ test("changing Tabs defaultValue remounts the preview so the new initial tab sho
   expect(code(host)).toContain('defaultValue="inbox"');
 });
 
-test("a theme edited in the SolixProvider configurator styles the demo's wrapper alone and never the page, and the printed code carries the wrapper's selector", async () => {
-  const host = mount("SolixProvider");
+test("a theme edited in the OsechiProvider configurator styles the demo's wrapper alone and never the page, and the printed code carries the wrapper's selector", async () => {
+  const host = mount("OsechiProvider");
   const within = page.elementLocator(host);
   const probe = document.createElement("div");
   probe.textContent = "Page text";
   host.append(probe);
   const pageFontBefore = getComputedStyle(probe).fontFamily;
   const rootTokenBefore = getComputedStyle(document.documentElement).getPropertyValue(
-    "--solix-font-family",
+    "--osechi-font-family",
   );
 
-  expect(code(host)).toContain('cssVariablesSelector="[data-solix-provider-demo]"');
+  expect(code(host)).toContain('cssVariablesSelector="[data-osechi-provider-demo]"');
   const theme = within.getByRole("textbox", { name: "theme", exact: true });
   await userEvent.fill(theme, '{"fontFamily":"Georgia, serif"}');
   flush();
@@ -950,7 +950,7 @@ test("a theme edited in the SolixProvider configurator styles the demo's wrapper
   expect(inside).toBeDefined();
   expect(getComputedStyle(inside as Element).fontFamily).toContain("Georgia");
   expect(getComputedStyle(probe).fontFamily).toBe(pageFontBefore);
-  expect(getComputedStyle(document.documentElement).getPropertyValue("--solix-font-family")).toBe(
+  expect(getComputedStyle(document.documentElement).getPropertyValue("--osechi-font-family")).toBe(
     rootTokenBefore,
   );
   probe.remove();

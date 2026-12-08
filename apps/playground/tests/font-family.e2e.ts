@@ -28,9 +28,9 @@ const placements: [label: string, placement: Placement][] = [
     { before: `${appLayers}@layer base{${onTheRoot}}`, wins: "the library" },
   ],
   [
-    "the same layers, with ui-sdk and solix listed first in the app's order statement",
+    "the same layers, with ui-sdk and osechi listed first in the app's order statement",
     {
-      before: `@layer ui-sdk, solix, theme, base, components, utilities;@layer base{${onTheRoot}}`,
+      before: `@layer ui-sdk, osechi, theme, base, components, utilities;@layer base{${onTheRoot}}`,
       wins: "the app",
     },
   ],
@@ -75,7 +75,7 @@ function fontsInWrittenPage({ app }: { app: string }): {
     text: text === null ? "" : getComputedStyle(text).fontFamily,
     app: fontAs(app),
     library: fontAs(
-      getComputedStyle(document.documentElement).getPropertyValue("--solix-font-family"),
+      getComputedStyle(document.documentElement).getPropertyValue("--osechi-font-family"),
     ),
   };
 }
@@ -89,8 +89,8 @@ async function openWrittenPage(browser: Browser, html: string): Promise<void> {
 
 describe("the page font", { tags: ["ported"] }, () => {
   test(
-    "with scripts on, the page's text, a Button and a TextInput take the --solix-font-family token's default and not the browser's own font, and the provider's fontFamily reaches only what its selector names",
-    { tags: ["rule:page-text-takes-solix-font-family"] },
+    "with scripts on, the page's text, a Button and a TextInput take the --osechi-font-family token's default and not the browser's own font, and the provider's fontFamily reaches only what its selector names",
+    { tags: ["rule:page-text-takes-osechi-font-family"] },
     async ({ browser, expectedLiteral, styleOf }) => {
       const fonts = {
         body: await browser.evaluate(bodyFont),
@@ -109,7 +109,7 @@ describe("the page font", { tags: ["ported"] }, () => {
         browsersOwn: await browser.evaluate(browserFont),
       };
 
-      expect(fonts.body).toBe(expectedLiteral("--solix-font-family"));
+      expect(fonts.body).toBe(expectedLiteral("--osechi-font-family"));
       expect(fonts.body).not.toBe(fonts.browsersOwn);
       expect({
         button: fonts.button,

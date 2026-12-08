@@ -1,4 +1,4 @@
-import { Center, SolixProvider, Tabs, Button } from "@solix/core";
+import { Center, OsechiProvider, Tabs, Button } from "@osechi/core";
 import { render } from "@solidjs/web";
 import { createSignal, onSettled } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
@@ -35,11 +35,11 @@ export const AncestorProvider: Story = {
   render: () => {
     const [root, setRoot] = createSignal<HTMLElement>();
     return (
-      <SolixProvider getRootElement={root} forceColorScheme="dark" withCssVariables={false}>
+      <OsechiProvider getRootElement={root} forceColorScheme="dark" withCssVariables={false}>
         <section aria-label="Probe root" ref={setRoot}>
           <Button>Go</Button>
         </section>
-      </SolixProvider>
+      </OsechiProvider>
     );
   },
   play: async ({ canvas }) => {

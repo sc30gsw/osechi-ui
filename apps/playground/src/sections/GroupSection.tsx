@@ -1,4 +1,4 @@
-import { Box, Button, Group } from "@solix/core";
+import { Box, Button, Group } from "@osechi/core";
 import { refOf } from "#/src/ref-of.ts";
 
 export function GroupSection() {

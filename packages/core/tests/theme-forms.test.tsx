@@ -1,12 +1,12 @@
 import { createComponent, type JSX, renderToString } from "@solidjs/web";
 import { expect, test } from "vite-plus/test";
-import type { BoxProps, SolixTheme } from "#/src/index.ts";
+import type { BoxProps, OsechiTheme } from "#/src/index.ts";
 import { library } from "#/tests/built-library.ts";
 import { classesOf, declarationsIn, type Element, elementsOf, valuesOf } from "#/tests/markup.ts";
 
-function within(theme: SolixTheme | undefined, children: () => JSX.Element): () => JSX.Element {
+function within(theme: OsechiTheme | undefined, children: () => JSX.Element): () => JSX.Element {
   return () =>
-    createComponent(library.SolixProvider, {
+    createComponent(library.OsechiProvider, {
       theme,
       get children() {
         return children();
@@ -32,7 +32,7 @@ const box = (props: BoxProps) => () => createComponent(library.Box, props);
 
 test("a Box with no provider gives its functions an empty theme, and a provider over another gives the outer theme with its own keys over it", () => {
   const seen: unknown[] = [];
-  const reading = box({ style: (theme: SolixTheme) => (seen.push(theme), undefined) });
+  const reading = box({ style: (theme: OsechiTheme) => (seen.push(theme), undefined) });
   rendered(reading);
   rendered(within({ primaryColor: "grape" }, reading));
   rendered(within({ primaryColor: "grape" }, within(undefined, reading)));
@@ -61,8 +61,8 @@ test("on a part, vars sits over styles, and on the root the style sits over both
     }),
   );
 
-  expect(styleOf(partOf(elements, "solix-Disclosure-summary"))).toEqual({ "--a": "vars" });
-  expect(styleOf(partOf(elements, "solix-Disclosure-root"))).toEqual({
+  expect(styleOf(partOf(elements, "osechi-Disclosure-summary"))).toEqual({ "--a": "vars" });
+  expect(styleOf(partOf(elements, "osechi-Disclosure-root"))).toEqual({
     "--a": "vars",
     "--b": "style",
     "--c": "style",
@@ -76,7 +76,7 @@ test("a Box that renders a library component gives it the vars as its style, not
       vars: () => ({ root: { "--button-height": "3rem" } }),
     }),
   );
-  const button = partOf(elements, "solix-Button-root");
+  const button = partOf(elements, "osechi-Button-root");
 
   expect(styleOf(button)["--button-height"]).toBe("3rem");
   expect(valuesOf(button, "vars")).toEqual([]);
@@ -97,7 +97,7 @@ test("a Box that renders a library component gives classes and styles only its o
       }),
     }),
   );
-  const button = partOf(elements, "solix-Button-root");
+  const button = partOf(elements, "osechi-Button-root");
 
   expect(classesOf(button).filter((name) => name.startsWith("variant-"))).toEqual([
     "variant-light",
@@ -108,10 +108,10 @@ test("a Box that renders a library component gives classes and styles only its o
 });
 
 test("a function given to a component inside a nested provider receives the outer theme with the inner one over it", () => {
-  const seen: SolixTheme[] = [];
+  const seen: OsechiTheme[] = [];
   rendered(
     within({ primaryColor: "grape", headings: { fontFamily: "serif" } }, () =>
-      createComponent(library.SolixProvider, {
+      createComponent(library.OsechiProvider, {
         theme: { headings: { fontFamily: "monospace" }, fontFamily: "sans-serif" },
         get children() {
           return createComponent(library.Box, {
@@ -134,11 +134,11 @@ test("a function given to a component inside a nested provider receives the oute
 });
 
 test("an own __proto__ key of a nested theme is data, not a prototype", () => {
-  const seen: SolixTheme[] = [];
-  const inner: SolixTheme = JSON.parse('{"__proto__":{"polluted":1},"fontFamily":"serif"}');
+  const seen: OsechiTheme[] = [];
+  const inner: OsechiTheme = JSON.parse('{"__proto__":{"polluted":1},"fontFamily":"serif"}');
   rendered(
     within({ primaryColor: "grape" }, () =>
-      createComponent(library.SolixProvider, {
+      createComponent(library.OsechiProvider, {
         theme: inner,
         get children() {
           return createComponent(library.Box, {
@@ -158,11 +158,11 @@ test("an own __proto__ key of a nested theme is data, not a prototype", () => {
 });
 
 test("a nested theme key given undefined or null leaves the outer value, at both levels", () => {
-  const seen: SolixTheme[] = [];
-  const reading = box({ style: (theme: SolixTheme) => (seen.push(theme), undefined) });
+  const seen: OsechiTheme[] = [];
+  const reading = box({ style: (theme: OsechiTheme) => (seen.push(theme), undefined) });
   rendered(
     within({ fontFamily: "serif", spacing: { md: "20px" } }, () =>
-      createComponent(library.SolixProvider, {
+      createComponent(library.OsechiProvider, {
         theme: { fontFamily: undefined, spacing: { md: null, lg: "30px" } },
         get children() {
           return reading();
@@ -193,12 +193,12 @@ test("a Grid's classes function for col receives the Grid's theme on each Grid.C
   rendered(
     within({ primaryColor: "grape" }, () =>
       createComponent(library.Grid, {
-        classes: (theme: SolixTheme) => {
+        classes: (theme: OsechiTheme) => {
           seen.push(theme.primaryColor);
           return { col: `col-${String(theme.primaryColor)}` };
         },
         get children() {
-          return createComponent(library.SolixProvider, {
+          return createComponent(library.OsechiProvider, {
             theme: { primaryColor: "teal" },
             get children() {
               return createComponent(library.GridCol, {});
@@ -246,7 +246,7 @@ test("each Grid.Col writes no key of the Grid's attributes for col that is not a
           },
         }),
       ),
-      "solix-GridCol-root",
+      "osechi-GridCol-root",
     );
   const col = colOf({ ...notAttributeNames, "data-kept": "y" });
 
@@ -270,10 +270,10 @@ test("a Modal takes styles and vars as functions of the theme on its parts, and 
       }),
     ),
   );
-  const dialog = partOf(elements, "solix-Modal-root");
+  const dialog = partOf(elements, "osechi-Modal-root");
 
   expect(styleOf(dialog)).toMatchObject({ "--a": "vars", "--b": "grape" });
-  expect(styleOf(partOf(elements, "solix-Modal-content"))).toEqual({ "--c": "grape" });
+  expect(styleOf(partOf(elements, "osechi-Modal-content"))).toEqual({ "--c": "grape" });
   expect(valuesOf(dialog, "data-kept")).toEqual(["y"]);
   expect(dialog.attributes.filter(([name]) => name.toLowerCase() === "open")).toEqual([]);
 });

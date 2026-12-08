@@ -2,7 +2,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
-const privateTermsVariable = "SOLIX_PRIVATE_TERMS";
+const privateTermsVariable = "OSECHI_PRIVATE_TERMS";
 const termSeparator = /[,\n]/;
 const filesWhoseHashesLookLikeWords = ["pnpm-lock.yaml"];
 const verboseCommitScissors = / -{24} >8 -{24}/;

@@ -1,4 +1,4 @@
-import { Box, Stack, type StackProps } from "@solix/core";
+import { Box, Stack, type StackProps } from "@osechi/core";
 
 export function Demo(props: StackProps) {
   return (

@@ -1,4 +1,4 @@
-import { Box, Button, type ButtonProps, colorSchemeAttribute } from "@solix/core";
+import { Box, Button, type ButtonProps, colorSchemeAttribute } from "@osechi/core";
 import { createEffect, createSignal, onCleanup, untrack } from "solid-js";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 import { expect } from "storybook/test";

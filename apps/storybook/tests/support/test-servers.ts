@@ -1,9 +1,9 @@
 import { join } from "node:path";
-import type { SolixComputedColorScheme } from "@solix/core";
+import type { OsechiComputedColorScheme } from "@osechi/core";
 
 export type StoriesServer = {
   project: string;
-  colorScheme: SolixComputedColorScheme;
+  colorScheme: OsechiComputedColorScheme;
 };
 
 export const storiesServer = {

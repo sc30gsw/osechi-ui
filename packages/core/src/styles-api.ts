@@ -1,11 +1,11 @@
 import type { JSX } from "@solidjs/web";
 import { isRecord } from "#/src/box-mod.ts";
-import type { SolixTheme } from "#/src/create-theme.ts";
+import type { OsechiTheme } from "#/src/create-theme.ts";
 import { declarations } from "#/src/style-props.ts";
 
 export type PartRecord<Styles, V> = { readonly [Part in keyof Styles]?: V };
 
-export type ThemeForm<Props, R> = R | ((theme: SolixTheme, props: Props) => R);
+export type ThemeForm<Props, R> = R | ((theme: OsechiTheme, props: Props) => R);
 
 export type CustomProperties = { readonly [Name: `--${string}`]: string | undefined };
 
@@ -13,10 +13,10 @@ export type StyleValue =
   | JSX.CSSProperties
   | string
   | undefined
-  | ((theme: SolixTheme) => StyleValue)
+  | ((theme: OsechiTheme) => StyleValue)
   | readonly StyleValue[];
 
-function applied(given: unknown, ...args: [theme: SolixTheme, props?: object]): unknown {
+function applied(given: unknown, ...args: [theme: OsechiTheme, props?: object]): unknown {
   return typeof given === "function" ? given(...args) : given;
 }
 
@@ -35,7 +35,7 @@ function isCustomProperty(entry: [string, unknown]): entry is [name: `--${string
 
 export function partsOf(
   given: unknown,
-  theme: SolixTheme,
+  theme: OsechiTheme,
   props: object,
 ): Readonly<Record<string, unknown>> {
   const parts = applied(given, theme, props);
@@ -54,7 +54,7 @@ function isClassValue(value: unknown): value is JSX.ClassValue {
 
 export function classesOf(
   given: unknown,
-  theme: SolixTheme,
+  theme: OsechiTheme,
   props: object,
 ): Readonly<Record<string, JSX.ClassValue>> {
   return Object.fromEntries(
@@ -66,7 +66,7 @@ export function classesOf(
 
 export function varsOf(
   given: unknown,
-  theme: SolixTheme,
+  theme: OsechiTheme,
   props: object,
 ): Readonly<Record<string, Readonly<Record<`--${string}`, string>>>> {
   if (typeof given !== "function") return {};
@@ -78,7 +78,7 @@ export function varsOf(
   );
 }
 
-function piecesOf(given: unknown, theme: SolixTheme): (JSX.CSSProperties | string)[] {
+function piecesOf(given: unknown, theme: OsechiTheme): (JSX.CSSProperties | string)[] {
   if (Array.isArray(given)) return given.flatMap((each: unknown) => piecesOf(each, theme));
   if (typeof given === "function") return piecesOf(applied(given, theme), theme);
   if (typeof given === "string") return [given];
@@ -94,7 +94,10 @@ function inOrder(objects: readonly JSX.CSSProperties[]): JSX.CSSProperties {
   return merged;
 }
 
-export function styleOf(given: unknown, theme: SolixTheme): JSX.CSSProperties | string | undefined {
+export function styleOf(
+  given: unknown,
+  theme: OsechiTheme,
+): JSX.CSSProperties | string | undefined {
   const pieces = piecesOf(given, theme);
   if (pieces.length === 0) return undefined;
   const objects = pieces.filter((piece) => typeof piece !== "string");

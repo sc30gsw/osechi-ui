@@ -1,8 +1,8 @@
-import { colorSchemeAttribute, type SolixComputedColorScheme } from "@solix/core";
+import { colorSchemeAttribute, type OsechiComputedColorScheme } from "@osechi/core";
 import { afterEach, beforeEach, inject } from "vite-plus/test";
 
-function schemeOfTheProject(): SolixComputedColorScheme {
-  const scheme: SolixComputedColorScheme | undefined = inject("storyColorScheme");
+function schemeOfTheProject(): OsechiComputedColorScheme {
+  const scheme: OsechiComputedColorScheme | undefined = inject("storyColorScheme");
   if (scheme === undefined) {
     throw new Error(
       "The stories project provides no storyColorScheme, so nothing tells which colour scheme its stories run in. Provide it in the project, as apps/storybook/stories-project.ts does.",

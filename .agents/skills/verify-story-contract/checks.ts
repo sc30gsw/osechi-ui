@@ -27,7 +27,7 @@ const storyFiles = [
   "apps/storybook/src/Group.stories.tsx",
   "apps/storybook/src/Modal.stories.tsx",
   "apps/storybook/src/SimpleGrid.stories.tsx",
-  "apps/storybook/src/SolixProvider.stories.tsx",
+  "apps/storybook/src/OsechiProvider.stories.tsx",
   "apps/storybook/src/Space.stories.tsx",
   "apps/storybook/src/Stack.stories.tsx",
   "apps/storybook/src/Tabs.stories.tsx",
@@ -342,7 +342,7 @@ export default skillChecks({
       why: "A callback prop counts as played only when its substituted value makes the story fail.",
       edits: [
         {
-          file: "apps/storybook/src/SolixProvider.stories.tsx",
+          file: "apps/storybook/src/OsechiProvider.stories.tsx",
           replace: `  play: async ({ canvasElement }) => {
     const styles = [...canvasElement.ownerDocument.querySelectorAll("style")];
     await expect(styles.find((style) => style.nonce === providerNonce)).toBeInstanceOf(
@@ -357,7 +357,7 @@ export default skillChecks({
       steps: [
         {
           run: { tool: "vitest", files: storyFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 1_200_000 },
-          expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "SolixProvider's prop getStyleNonce", test: "every prop with behaviour, which its type tells, played" }] },
+          expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "OsechiProvider's prop getStyleNonce", test: "every prop with behaviour, which its type tells, played" }] },
         },
       ],
     },

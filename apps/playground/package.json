@@ -1,5 +1,5 @@
 {
-  "name": "@solix/playground",
+  "name": "@osechi/playground",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -12,9 +12,9 @@
     "preview": "vp preview"
   },
   "dependencies": {
+    "@osechi/core": "workspace:*",
+    "@osechi/primitives": "workspace:*",
     "@solidjs/web": "catalog:",
-    "@solix/core": "workspace:*",
-    "@solix/primitives": "workspace:*",
     "@stylexjs/stylex": "catalog:",
     "solid-js": "catalog:"
   },

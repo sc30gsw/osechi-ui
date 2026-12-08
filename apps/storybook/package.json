@@ -1,5 +1,5 @@
 {
-  "name": "@solix/storybook",
+  "name": "@osechi/storybook",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -10,10 +10,10 @@
     "build-storybook": "storybook build --output-dir dist"
   },
   "dependencies": {
+    "@osechi/configurator": "workspace:*",
+    "@osechi/core": "workspace:*",
+    "@osechi/primitives": "workspace:*",
     "@solidjs/web": "catalog:",
-    "@solix/configurator": "workspace:*",
-    "@solix/core": "workspace:*",
-    "@solix/primitives": "workspace:*",
     "@stylexjs/stylex": "catalog:",
     "solid-js": "catalog:"
   },

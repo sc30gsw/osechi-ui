@@ -375,12 +375,12 @@ importers:
 
   apps/configurator:
     dependencies:
+      '@osechi/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@solidjs/web':
         specifier: 'catalog:'
         version: 2.0.4(solid-js@2.0.4)
-      '@solix/core':
-        specifier: workspace:*
-        version: link:../../packages/core
       solid-js:
         specifier: 'catalog:'
         version: 2.0.4
@@ -391,15 +391,15 @@ importers:
 
   apps/playground:
     dependencies:
+      '@osechi/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@osechi/primitives':
+        specifier: workspace:*
+        version: link:../../packages/primitives
       '@solidjs/web':
         specifier: 'catalog:'
         version: 2.0.4(solid-js@2.0.4)
-      '@solix/core':
-        specifier: workspace:*
-        version: link:../../packages/core
-      '@solix/primitives':
-        specifier: workspace:*
-        version: link:../../packages/primitives
       '@stylexjs/stylex':
         specifier: 'catalog:'
         version: 0.19.2
@@ -422,18 +422,18 @@ importers:
 
   apps/storybook:
     dependencies:
+      '@osechi/configurator':
+        specifier: workspace:*
+        version: link:../configurator
+      '@osechi/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@osechi/primitives':
+        specifier: workspace:*
+        version: link:../../packages/primitives
       '@solidjs/web':
         specifier: 'catalog:'
         version: 2.0.4(solid-js@2.0.4)
-      '@solix/configurator':
-        specifier: workspace:*
-        version: link:../configurator
-      '@solix/core':
-        specifier: workspace:*
-        version: link:../../packages/core
-      '@solix/primitives':
-        specifier: workspace:*
-        version: link:../../packages/primitives
       '@stylexjs/stylex':
         specifier: 'catalog:'
         version: 0.19.2
@@ -477,12 +477,12 @@ importers:
 
   apps/stylex-consumer:
     dependencies:
+      '@osechi/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@solidjs/web':
         specifier: 'catalog:'
         version: 2.0.4(solid-js@2.0.4)
-      '@solix/core':
-        specifier: workspace:*
-        version: link:../../packages/core
       '@stylexjs/stylex':
         specifier: 'catalog:'
         version: 0.19.2
@@ -524,12 +524,12 @@ importers:
       '@babel/preset-typescript':
         specifier: 'catalog:'
         version: 8.0.7(@babel/core@8.1.4)
+      '@osechi/primitives':
+        specifier: workspace:*
+        version: link:../primitives
       '@solidjs/web':
         specifier: 'catalog:'
         version: 2.0.4(solid-js@2.0.4)
-      '@solix/primitives':
-        specifier: workspace:*
-        version: link:../primitives
       '@stylexjs/babel-plugin':
         specifier: 'catalog:'
         version: 0.19.2

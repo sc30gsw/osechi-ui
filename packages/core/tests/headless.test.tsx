@@ -249,7 +249,7 @@ test("bound to the SDK's tabs slots, each part keeps exactly our classes and our
         for (const [name, element] of Object.entries(rendered)) {
           expect(classesOf(element), `the classes of ${name}`).toEqual([
             `probe-${name}`,
-            `solix-Probe-${name}`,
+            `osechi-Probe-${name}`,
             ...(name === "root" && given.class !== undefined ? [given.class] : []),
           ]);
           expect(valuesOf(element, "style"), `the style of ${name}`).toEqual(

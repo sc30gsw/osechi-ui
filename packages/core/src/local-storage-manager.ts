@@ -1,12 +1,12 @@
 import { isServer } from "@solidjs/web";
-import type { SolixColorSchemeManager } from "#/src/color-scheme-manager.ts";
-import { isColorScheme, type SolixColorScheme } from "#/src/color-schemes.ts";
+import type { OsechiColorSchemeManager } from "#/src/color-scheme-manager.ts";
+import { isColorScheme, type OsechiColorScheme } from "#/src/color-schemes.ts";
 
 type LocalStorageColorSchemeManagerOptions = { key?: string };
 
-type Stored = SolixColorScheme | undefined;
+type Stored = OsechiColorScheme | undefined;
 
-export const colorSchemeStorageKey = "solix-color-scheme-value";
+export const colorSchemeStorageKey = "osechi-color-scheme-value";
 
 function withStorage<T>(use: (storage: Storage) => T, fallback: T): T {
   try {
@@ -22,7 +22,7 @@ function schemeIn(value: string | null): Stored {
 
 export function localStorageColorSchemeManager({
   key = colorSchemeStorageKey,
-}: LocalStorageColorSchemeManagerOptions = {}): SolixColorSchemeManager {
+}: LocalStorageColorSchemeManagerOptions = {}): OsechiColorSchemeManager {
   const subscribers = new Set<{ onUpdate: (colorScheme: Stored) => void }>();
   const tell = (colorScheme: Stored) => {
     for (const { onUpdate } of subscribers) onUpdate(colorScheme);

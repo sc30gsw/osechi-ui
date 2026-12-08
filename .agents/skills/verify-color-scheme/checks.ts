@@ -53,7 +53,7 @@ export default skillChecks({
       steps: [
         {
           run: { tool: "vitest", files: quickFiles, seed: 1 },
-          expect: { fail: [{ file: "packages/core/tests/token-contrast.test.ts" }] },
+          expect: { fail: [{ file: "packages/core/tests/token-contrast.test.ts", test: "text and borders meet their contrast against the background" }] },
         },
         {
           run: {
@@ -84,7 +84,7 @@ export default skillChecks({
     ],
             projects: ["stories in the dark scheme*"],
           },
-          expect: { fail: [{ file: "apps/storybook/src/Button.stories.tsx" }] },
+          expect: { fail: [{ file: "apps/storybook/src/Button.stories.tsx", test: "Every Variant" }] },
         },
       ],
     },
@@ -101,7 +101,7 @@ export default skillChecks({
       steps: [
         {
           run: { tool: "e2e", files: ["apps/playground/tests/color-scheme.e2e.ts"], timeoutMs: 600_000 },
-          expect: { fail: [{ file: "apps/playground/tests/color-scheme.e2e.ts" }] },
+          expect: { fail: [{ file: "apps/playground/tests/color-scheme.e2e.ts", test: "reaches this one through the storage event" }] },
         },
       ],
     },

@@ -1,4 +1,3 @@
-import { relative } from "node:path";
 import { isModelFile } from "#/scripts/formal-verification.ts";
 
 type ReplaceEdit = {
@@ -102,6 +101,7 @@ export type ObservedTest = {
   readonly messages: readonly string[];
   readonly ms: number;
   readonly collectionError?: true;
+  readonly threw?: string;
 };
 
 export type RunEnd =
@@ -210,7 +210,7 @@ function validateFailureEntry(
   prefix: string,
   entry: Failure,
   runFiles: ReadonlySet<string> | undefined,
-  isDiagnostic: boolean,
+  judgedPerTest: boolean,
 ): string[] {
   const problems: string[] = [];
   if (entry.file.trim().length === 0) problems.push(`${prefix}: failure file is empty.`);
@@ -220,8 +220,18 @@ function validateFailureEntry(
   if (entry.saying !== undefined && entry.saying.trim().length === 0) {
     problems.push(`${prefix}: failure saying filter is empty.`);
   }
-  if (isDiagnostic && entry.test !== undefined) {
-    problems.push(`${prefix}: failure test filter is only supported for Vitest runs.`);
+  if (!judgedPerTest && entry.test !== undefined) {
+    problems.push(`${prefix}: failure test filter is only supported for Vitest and e2e runs.`);
+  }
+  if (judgedPerTest && entry.test === undefined) {
+    problems.push(
+      `${prefix}: failure in \`${entry.file}\` names no law: give \`test\`, the test whose failure rejects the break.`,
+    );
+  }
+  if (!judgedPerTest && entry.saying === undefined) {
+    problems.push(
+      `${prefix}: failure in \`${entry.file}\` names no law: give \`saying\`, the text the run prints when it rejects the break.`,
+    );
   }
   if (runFiles !== undefined && !runFiles.has(entry.file)) {
     problems.push(
@@ -235,15 +245,17 @@ function validateFailureEntries(
   prefix: string,
   expectation: FailExpect,
   runFiles: ReadonlySet<string> | undefined,
-  isDiagnostic: boolean,
+  tool: Run["tool"],
 ): string[] {
   if (expectation.fail.length === 0) return [`${prefix}: failure expectation lists no entries.`];
   const problems: string[] =
-    isDiagnostic && expectation.othersPass
+    tool !== "vitest" && expectation.othersPass
       ? [`${prefix}: othersPass is only supported for Vitest runs.`]
       : [];
   for (const entry of expectation.fail) {
-    problems.push(...validateFailureEntry(prefix, entry, runFiles, isDiagnostic));
+    problems.push(
+      ...validateFailureEntry(prefix, entry, runFiles, tool === "vitest" || tool === "e2e"),
+    );
   }
   return problems;
 }
@@ -252,9 +264,10 @@ function validatePassEntries(
   prefix: string,
   expectation: PassExpect,
   runFiles: ReadonlySet<string> | undefined,
-  isDiagnostic: boolean,
+  tool: Run["tool"],
 ): string[] {
-  if (isDiagnostic) return [`${prefix}: pass expectations are only supported for Vitest runs.`];
+  if (tool !== "vitest")
+    return [`${prefix}: pass expectations are only supported for Vitest runs.`];
   if (expectation.pass.length === 0) return [`${prefix}: passing expectation lists no entries.`];
   const problems: string[] =
     expectation.printing !== undefined && expectation.printing.trim().length === 0
@@ -274,13 +287,12 @@ function validatePassEntries(
 
 function validateStep(prefix: string, step: Step, tree: CheckTree): string[] {
   const problems = validateRun(prefix, step.run, tree);
-  const isDiagnostic = step.run.tool !== "vitest";
   const runFiles =
     step.run.tool === "vitest" || step.run.tool === "e2e" ? new Set(step.run.files) : undefined;
   const expectProblems =
     "fail" in step.expect
-      ? validateFailureEntries(prefix, step.expect, runFiles, isDiagnostic)
-      : validatePassEntries(prefix, step.expect, runFiles, isDiagnostic);
+      ? validateFailureEntries(prefix, step.expect, runFiles, step.run.tool)
+      : validatePassEntries(prefix, step.expect, runFiles, step.run.tool);
   return [...problems, ...expectProblems];
 }
 
@@ -326,11 +338,16 @@ export function validateChecks(
   return { checks, problems };
 }
 
-function matchesFailure(test: ObservedTest, failure: Failure): boolean {
+function failsAs(test: ObservedTest, failure: Failure): boolean {
   if (test.collectionError) return false;
   if (test.state !== "failed") return false;
   if (test.file !== failure.file) return false;
-  if (failure.test !== undefined && !test.name.includes(failure.test)) return false;
+  return failure.test === undefined || test.name.includes(failure.test);
+}
+
+function matchesFailure(test: ObservedTest, failure: Failure): boolean {
+  if (!failsAs(test, failure)) return false;
+  if (test.threw !== undefined) return false;
   if (
     failure.saying !== undefined &&
     !test.messages.some((message) => message.includes(failure.saying ?? ""))
@@ -369,8 +386,7 @@ function unexpectedFailureProblems(
 ): string[] {
   return tests
     .filter(
-      (test) =>
-        test.state === "failed" && !failures.some((failure) => matchesFailure(test, failure)),
+      (test) => test.state === "failed" && !failures.some((failure) => failure.file === test.file),
     )
     .map((extra) => `Unexpected failure in ${testNameOf(extra)}.`);
 }
@@ -383,7 +399,17 @@ function judgeFailureExpect(expectation: FailExpect, observed: Observed, exit: n
   }
   for (const failure of expectation.fail) {
     if (!observed.tests.some((test) => matchesFailure(test, failure))) {
-      problems.push(`No failed test matched expected failure: ${formatFailureDetail(failure)}.`);
+      problems.push(
+        withSection(
+          `No failed test matched expected failure: ${formatFailureDetail(failure)}.`,
+          "Production threw where no assertion judged it, so these failures do not count. Catch the error in the test and assert on it:",
+          observed.tests.flatMap((test) =>
+            test.threw !== undefined && failsAs(test, failure)
+              ? [`${testNameOf(test)}: ${test.threw}`]
+              : [],
+          ),
+        ),
+      );
     }
   }
   if (expectation.othersPass) {
@@ -463,64 +489,4 @@ export function verdictOf(expectation: Expect, observed: Observed): string[] {
   return "fail" in expectation
     ? judgeFailureExpect(expectation, observed, end.code)
     : judgePassExpect(expectation, observed, end.code);
-}
-
-function normaliseState(status: unknown): ObservedTest["state"] {
-  if (status === "passed" || status === "failed") return status;
-  return "skipped";
-}
-
-function assertionToObserved(file: string, entry: unknown): ObservedTest | undefined {
-  if (typeof entry !== "object" || entry === null) return undefined;
-  const fullName: unknown = Reflect.get(entry, "fullName");
-  const title: unknown = Reflect.get(entry, "title");
-  const fallbackTitle = typeof title === "string" ? title : "";
-  const name = typeof fullName === "string" && fullName.length > 0 ? fullName : fallbackTitle;
-  const state = normaliseState(Reflect.get(entry, "status"));
-  const rawMessages: unknown = Reflect.get(entry, "failureMessages");
-  const messages = Array.isArray(rawMessages)
-    ? rawMessages.filter((item): item is string => typeof item === "string")
-    : [];
-  const duration: unknown = Reflect.get(entry, "duration");
-  const ms = typeof duration === "number" && Number.isFinite(duration) ? duration : 0;
-  return { file, name, state, messages, ms };
-}
-
-function parseSuiteAssertions(suite: unknown, rootDirectory: string): ObservedTest[] {
-  if (typeof suite !== "object" || suite === null) return [];
-  const rawName: unknown = Reflect.get(suite, "name");
-  const assertions: unknown = Reflect.get(suite, "assertionResults");
-  if (typeof rawName !== "string") return [];
-  const file = relative(rootDirectory, rawName).replaceAll("\\", "/");
-  if (!Array.isArray(assertions)) return [];
-  if (assertions.length === 0 && Reflect.get(suite, "status") === "failed") {
-    const message: unknown = Reflect.get(suite, "message");
-    return [
-      {
-        file,
-        name: "the file's collection",
-        state: "failed",
-        messages: typeof message === "string" ? [message] : [],
-        ms: 0,
-        collectionError: true,
-      },
-    ];
-  }
-  return assertions.flatMap((assertion) => {
-    const observed = assertionToObserved(file, assertion);
-    return observed === undefined ? [] : [observed];
-  });
-}
-
-export function parseVitestJsonReport(jsonText: string, rootDirectory: string): ObservedTest[] {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(jsonText);
-  } catch {
-    return [];
-  }
-  if (typeof parsed !== "object" || parsed === null) return [];
-  const suites: unknown = Reflect.get(parsed, "testResults");
-  if (!Array.isArray(suites)) return [];
-  return suites.flatMap((suite) => parseSuiteAssertions(suite, rootDirectory));
 }

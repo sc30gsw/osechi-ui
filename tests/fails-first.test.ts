@@ -26,7 +26,6 @@ if (process.argv[2] === "exec") {
   process.exit(0);
 }
 const [, , , , ...args] = process.argv;
-let report = "";
 let filtered = false;
 let passWithNoTests = false;
 const filters = [];
@@ -35,8 +34,7 @@ for (let index = 0; index < args.length; index += 1) {
   if (arg === "--project") {
     filtered = true;
     index += 1;
-  } else if (arg.startsWith("--outputFile=")) report = arg.slice("--outputFile=".length);
-  else if (arg === "--passWithNoTests") passWithNoTests = true;
+  } else if (arg === "--passWithNoTests") passWithNoTests = true;
   else if (!arg.startsWith("-")) filters.push(arg.toLowerCase());
 }
 if (existsSync("build.fails")) {
@@ -50,37 +48,31 @@ const outcomeOf = (claim) => {
   const holds = textOf(path).includes(text) === (verb === "has");
   return holds ? undefined : "expected " + claim;
 };
-const suites = readdirSync(".", { recursive: true })
+const tests = readdirSync(".", { recursive: true })
   .filter((file) => /\\.test\\.(ts|tsx|mjs)$/.test(file) && !file.startsWith("tests/fixtures/"))
   .filter((file) => filters.some((filter) => file.toLowerCase().includes(filter)))
   .sort()
   .flatMap((file) => {
     const projects = [JSON.parse(readFileSync(file, "utf8"))].flat();
-    const name = join(process.cwd(), file);
-    return projects.map(({ loads = [], tests }) => {
+    return projects.flatMap(({ loads = [], tests }) => {
       if (loads.some((path) => !existsSync(path))) {
-        return { name, status: "failed", message: "Cannot find module", assertionResults: [] };
+        return [{ file, name: "the file's collection", state: "failed", messages: ["Cannot find module"], ms: 0, collectionError: true }];
       }
-      return {
-        name,
-        status: "passed",
-        assertionResults: Object.entries(tests).map(([title, claim]) => {
-          const failure = outcomeOf(claim);
-          return {
-            fullName: title,
-            title,
-            status: failure === undefined ? "passed" : "failed",
-            failureMessages: failure === undefined ? [] : [failure],
-          };
-        }),
-      };
+      return Object.entries(tests).map(([name, claim]) => {
+        const failure = outcomeOf(claim);
+        return {
+          file,
+          name,
+          state: failure === undefined ? "passed" : "failed",
+          messages: failure === undefined ? [] : [failure],
+          ms: 0,
+        };
+      });
     });
   });
-writeFileSync(report, JSON.stringify({ testResults: suites }));
-const failed = suites.some(
-  (suite) => suite.status === "failed" || suite.assertionResults.some((test) => test.status === "failed"),
-);
-process.exit(failed || (suites.length === 0 && !passWithNoTests) ? 1 : 0);
+writeFileSync(process.env.SOLIX_OBSERVED_TESTS, JSON.stringify(tests));
+const failed = tests.some((test) => test.state === "failed");
+process.exit(failed || (tests.length === 0 && !passWithNoTests) ? 1 : 0);
 `;
 
 const pnpmStandIn = `#!/bin/sh

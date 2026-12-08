@@ -1,14 +1,11 @@
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, posix } from "node:path";
 import { engineNames } from "#/scripts/browser-engines.mjs";
-import {
-  parseVitestJsonReport,
-  type Observed,
-  type Run,
-  type RunEnd,
-} from "#/scripts/skill-checks.ts";
+import { observedTestsOfE2eReport } from "#/scripts/e2e-report.ts";
+import { observedTestsVariable, parseObservedTests } from "#/scripts/observed-tests-reporter.ts";
+import type { Observed, Run, RunEnd } from "#/scripts/skill-checks.ts";
 
 export type ExecuteCommand = (
   run: Run,
@@ -17,6 +14,8 @@ export type ExecuteCommand = (
 ) => Observed | Promise<Observed>;
 
 const defaultTimeoutMs = 600_000;
+const observedTestsReporter = join(import.meta.dirname, "observed-tests-reporter.ts");
+const e2eOutput = join(".e2e", "skill-check");
 
 export function cleanEnvironment(seed?: number): NodeJS.ProcessEnv {
   const entries = Object.entries(process.env).filter(
@@ -143,18 +142,23 @@ async function runE2eWithBuild(
       tests: [],
     };
   }
-  const args = ["run", "e2e", "run"];
+  const projectDirectory = posix.dirname(run.config ?? "e2e.config.ts");
+  const output = join(worktreeDirectory, projectDirectory, e2eOutput);
+  const args = ["run", "e2e", "run", "--output", output];
   if (run.config !== undefined) args.push("--config", run.config);
   args.push(...run.files);
   if (run.target !== undefined) args.push("--target", run.target);
   if (run.grep !== undefined) args.push("--grep", run.grep);
-  const { end, output } = await runCommand(vp, args, worktreeDirectory, env, timeoutMs);
-  const exitedOutsideTheTests = end.kind === "exited" && end.code !== 0 && end.code !== 1;
+  const ran = await runCommand(vp, args, worktreeDirectory, env, timeoutMs);
+  const exitedOutsideTheTests =
+    ran.end.kind === "exited" && ran.end.code !== 0 && ran.end.code !== 1;
+  const report = join(output, "report.json");
   return {
-    end: exitedOutsideTheTests ? infrastructureFailed : end,
-    diagnosticRun: true,
-    output,
-    tests: [],
+    end: exitedOutsideTheTests ? infrastructureFailed : ran.end,
+    output: ran.output,
+    tests: existsSync(report)
+      ? observedTestsOfE2eReport(readFileSync(report, "utf8"), projectDirectory)
+      : [],
   };
 }
 
@@ -177,17 +181,23 @@ export async function defaultExecute(
     return runE2eWithBuild(vp, run, worktreeDirectory, env, timeoutMs);
   }
   const reportDirectory = mkdtempSync(join(tmpdir(), "solix-skill-report-"));
-  const reportFile = join(reportDirectory, "vitest.json");
+  const reportFile = join(reportDirectory, "observed-tests.json");
   try {
-    const args = ["test", "run", "--reporter=json", `--outputFile=${reportFile}`];
+    const args = ["test", "run", `--reporter=${observedTestsReporter}`];
     for (const project of run.projects ?? []) args.push("--project", project);
     if (run.testNamePattern !== undefined) args.push("--testNamePattern", run.testNamePattern);
     if (run.passWithNoTests) args.push("--passWithNoTests");
     args.push(...run.files);
-    const { end, output } = await runCommand(vp, args, worktreeDirectory, env, timeoutMs);
+    const { end, output } = await runCommand(
+      vp,
+      args,
+      worktreeDirectory,
+      { ...env, [observedTestsVariable]: reportFile },
+      timeoutMs,
+    );
     const tests =
       end.kind !== "timedOut" && existsSync(reportFile)
-        ? parseVitestJsonReport(readFileSync(reportFile, "utf8"), worktreeDirectory)
+        ? parseObservedTests(readFileSync(reportFile, "utf8"))
         : [];
     return { end, output, tests };
   } finally {

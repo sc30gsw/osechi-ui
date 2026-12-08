@@ -33,15 +33,15 @@ export default skillChecks({
           run: { tool: "vitest", files: quickFiles.slice(0, 5), seed: 1953358219 },
           expect: {
             fail: [
-              { file: "packages/core/tests/stylesheet-properties.test.ts" },
-              { file: "packages/core/tests/build-output.test.ts" },
-              { file: "apps/playground/tests/behaviour-seam.test.ts" },
+              { file: "packages/core/tests/stylesheet-properties.test.ts", test: "the stylesheet orders the behaviour SDK's layer first" },
+              { file: "packages/core/tests/build-output.test.ts", test: "the stylesheet first orders the behaviour SDK's layer before the library's" },
+              { file: "apps/playground/tests/behaviour-seam.test.ts", test: "the page adds no style but the library's own" },
             ],
           },
         },
         {
           run: { tool: "e2e", files: ["apps/playground/tests/behaviour-seam.e2e.ts"] },
-          expect: { fail: [{ file: "apps/playground/tests/behaviour-seam.e2e.ts" }] },
+          expect: { fail: [{ file: "apps/playground/tests/behaviour-seam.e2e.ts", test: "the linked stylesheet orders the SDK's layer before the library's" }] },
         },
       ],
     },

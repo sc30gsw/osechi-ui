@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import { createProjection, merge, omit } from "solid-js";
+import { merge, omit } from "solid-js";
 import {
   createComponent,
   isServer,
@@ -261,14 +261,15 @@ export type WithDefaults<P, D> = Omit<P, keyof D> & {
 
 type Layer = Readonly<Record<string, unknown>>;
 
-function filled(props: object, layers: readonly Layer[]): object {
-  const keys = new Set(
-    layers.flatMap((layer) =>
-      Object.entries(layer).flatMap(([key, value]) =>
-        fillable(key) && isGiven(value) ? [key] : [],
-      ),
-    ),
+const givenKeys = (layer: Layer) =>
+  new Set(
+    Object.entries(layer).flatMap(([key, value]) => (fillable(key) && isGiven(value) ? [key] : [])),
   );
+
+const hasKeys = (object: object, keys: ReadonlySet<string>) =>
+  Object.keys(object).length === keys.size && [...keys].every((key) => Object.hasOwn(object, key));
+
+function filled(props: object, keys: ReadonlySet<string>, layers: () => readonly Layer[]): object {
   return Object.defineProperties(
     {},
     Object.fromEntries(
@@ -277,7 +278,7 @@ function filled(props: object, layers: readonly Layer[]): object {
         {
           enumerable: true,
           configurable: true,
-          get: () => [props, ...layers].map((layer) => Reflect.get(layer, key)).find(isGiven),
+          get: () => [props, ...layers()].map((layer) => Reflect.get(layer, key)).find(isGiven),
         },
       ]),
     ),
@@ -289,19 +290,19 @@ export function withDefaults<P extends object, D extends LiteralValues<D>>(
   props: P,
 ): WithDefaults<P, D> {
   const { component, values } = defaults as unknown as DefaultsGiven;
-  const own = merge(props, filled(props, [values]));
+  const own = merge(
+    props,
+    filled(props, givenKeys(values), () => [values]),
+  );
   if (component === undefined) return own as WithDefaults<P, D>;
   const theme = useTheme();
-  const themed = createProjection(
-    () =>
-      Object.fromEntries(
-        Object.entries(themeEntryOf(theme(), component).defaultProps).filter(
-          ([key]) => fillable(key) && !isGiven(Reflect.get(props, key)),
-        ),
-      ),
-    null,
-    { shallow: true },
-  );
+  const entry = () => themeEntryOf(theme(), component).defaultProps;
+  const themed = (previous?: object) => {
+    const keys = givenKeys(entry());
+    return previous !== undefined && hasKeys(previous, keys)
+      ? previous
+      : filled(props, keys, () => [entry(), values]);
+  };
   return merge(own, themed) as WithDefaults<P, D>;
 }
 
@@ -316,7 +317,13 @@ export function withProps<P extends object>(
 ): (fixed: Fixed<P>) => FixedComponent<P> {
   return (fixed) => {
     const fixedComponent = (props: P) =>
-      createComponent(component, merge(props, filled(props, [fixed])) as P);
+      createComponent(
+        component,
+        merge(
+          props,
+          filled(props, givenKeys(fixed), () => [fixed]),
+        ) as P,
+      );
     return Object.assign(fixedComponent, {
       extend: extend<P>,
       withProps: withProps(fixedComponent),

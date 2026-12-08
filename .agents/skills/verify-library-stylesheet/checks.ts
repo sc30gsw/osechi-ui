@@ -41,7 +41,7 @@ export default skillChecks({
         },
         {
           run: { tool: "e2e", files: ["apps/playground/tests/behaviour-seam.e2e.ts"] },
-          expect: { fail: [{ file: "apps/playground/tests/behaviour-seam.e2e.ts", saying: "the linked stylesheet orders the SDK's layer before the library's" }] },
+          expect: { fail: [{ file: "apps/playground/tests/behaviour-seam.e2e.ts", test: "the linked stylesheet orders the SDK's layer before the library's" }] },
         },
       ],
     },

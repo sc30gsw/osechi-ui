@@ -101,7 +101,7 @@ export default skillChecks({
       steps: [
         {
           run: { tool: "e2e", files: ["apps/playground/tests/color-scheme.e2e.ts"], timeoutMs: 600_000 },
-          expect: { fail: [{ file: "apps/playground/tests/color-scheme.e2e.ts", saying: "reaches this one through the storage event" }] },
+          expect: { fail: [{ file: "apps/playground/tests/color-scheme.e2e.ts", test: "reaches this one through the storage event" }] },
         },
       ],
     },

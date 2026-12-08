@@ -22,7 +22,6 @@ import {
   runSkillChecksInWorktree,
 } from "#/scripts/run-skill-checks.ts";
 import {
-  parseVitestJsonReport,
   describeEnd,
   skillChecks,
   validateChecks,
@@ -31,14 +30,12 @@ import {
   type Expect,
   type Observed,
   type ObservedTest,
-  type SkillChecks,
 } from "#/scripts/skill-checks.ts";
 import { coveredDigest } from "#/scripts/verification-skills.ts";
 import { defaultExecute, runCommand } from "#/scripts/worktree-run.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { assertProperty } from "#/tests/support/properties.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
-import { withoutTestRunnerVariables } from "#/tests/support/test-runner-environment.ts";
 
 function memoryTree(
   files: Record<string, string>,
@@ -68,7 +65,7 @@ test(
       new Set(["apps/storybook/fixtures/ZRound5.stories.tsx"]),
     );
 
-    const loaded: unknown = {
+    const invalid = skillChecks({
       run: [
         { tool: "vitest", files: ["apps/playground/tests/a.e2e.ts"], testNamePattern: "  " },
         { tool: "tla-ts", model: "packages/core/src/a.ts" },
@@ -113,12 +110,20 @@ test(
               run: { tool: "check" },
               expect: { pass: [{ file: "packages/core/src/a.ts", test: "x" }] },
             },
+            {
+              run: { tool: "e2e", files: ["apps/playground/tests/a.e2e.ts"] },
+              expect: { fail: [{ file: "apps/playground/tests/a.e2e.ts", saying: "e2e" }] },
+            },
+            {
+              run: { tool: "e2e", files: ["apps/playground/tests/a.e2e.ts"] },
+              expect: { fail: [{ file: "apps/playground/tests/a.e2e.ts", test: "e2e" }] },
+            },
           ],
         },
       ],
-    };
+    });
 
-    const { problems } = validateChecks("verify-demo", loaded as SkillChecks, tree);
+    const { problems } = validateChecks("verify-demo", invalid, tree);
     expect(problems).toEqual([
       expect.stringContaining("vitest test name pattern is empty"),
       expect.stringContaining("`apps/playground/tests/a.e2e.ts` is not a Vitest test file"),
@@ -137,15 +142,18 @@ test(
       expect.stringContaining("copy target `packages/core/src/a.ts` already exists"),
       expect.stringContaining("copy target `apps/storybook/src` already exists"),
       expect.stringContaining("othersPass is only supported for Vitest runs"),
-      expect.stringContaining("failure test filter is only supported for Vitest runs"),
+      expect.stringContaining("failure test filter is only supported for Vitest and e2e runs"),
       expect.stringContaining("failure in `packages/core/src/a.ts` names no law: give `saying`"),
       expect.stringContaining("pass expectations are only supported for Vitest runs"),
+      expect.stringContaining(
+        "failure in `apps/playground/tests/a.e2e.ts` names no law: give `test`",
+      ),
     ]);
   },
 );
 
 test(
-  "verdictOf enforces proofs (a), (c), othersPass, slowerThanMs, timeouts, diagnostic runs, and malformed JSON reports",
+  "verdictOf enforces proofs (a), (c), othersPass over the files it does not name, slowerThanMs, timeouts, collection errors and diagnostic runs",
   { tags: ["rule:skill-checks-data-runner"] },
   () => {
     expect(
@@ -226,77 +234,41 @@ test(
       "Expected diagnostic output to contain `TS2322`.",
     ]);
 
-    const report = JSON.stringify({
-      testResults: [
-        {
-          name: "/repo/packages/core/tests/a.test.ts",
-          assertionResults: [
-            {
-              fullName: "suite > checks a",
-              status: "failed",
-              failureMessages: ["Counterexample: [1]"],
-              duration: 42,
-            },
-          ],
-        },
-      ],
+    const failed = (file: string, name: string): ObservedTest => ({
+      file,
+      name,
+      state: "failed",
+      messages: ["Counterexample: [1]"],
+      ms: 42,
     });
-    expect(parseVitestJsonReport(report, "/repo")).toEqual([
-      {
-        file: "packages/core/tests/a.test.ts",
-        name: "suite > checks a",
-        state: "failed",
-        messages: ["Counterexample: [1]"],
-        ms: 42,
-      },
-    ]);
-    const mixed = JSON.stringify({
-      testResults: [
-        {
-          name: "/repo/packages/core/tests/a.test.ts",
-          assertionResults: [
-            {
-              fullName: "checks a",
-              status: "failed",
-              failureMessages: ["Counterexample: [1]"],
-              duration: 42,
-            },
-          ],
-        },
-        {
-          name: "/repo/packages/core/tests/b.test.ts",
-          status: "failed",
-          message: "Cannot read properties of undefined",
-          assertionResults: [],
-        },
-      ],
-    });
-    const collection = parseVitestJsonReport(mixed, "/repo").find(
-      (test) => test.file === "packages/core/tests/b.test.ts",
-    );
-    expect(collection).toMatchObject({ collectionError: true, state: "failed" });
+    const collection: ObservedTest = {
+      ...failed("packages/core/tests/b.test.ts", "the file's collection"),
+      collectionError: true,
+    };
     expect(
       verdictOf(
-        { fail: [{ file: "packages/core/tests/a.test.ts" }], othersPass: true },
+        { fail: [{ file: "packages/core/tests/a.test.ts", test: "checks a" }], othersPass: true },
         {
           end: { kind: "exited", code: 1 },
           output: "",
-          tests: parseVitestJsonReport(mixed, "/repo"),
+          tests: [failed("packages/core/tests/a.test.ts", "checks a"), collection],
         },
       ),
     ).toEqual(["The run failed in its collection, which never counts as a holding result."]);
     expect(
       verdictOf(
-        { fail: [{ file: "packages/core/tests/b.test.ts" }] },
+        { fail: [{ file: "packages/core/tests/a.test.ts", test: "checks a" }], othersPass: true },
         {
           end: { kind: "exited", code: 1 },
           output: "",
-          tests: parseVitestJsonReport(mixed, "/repo"),
+          tests: [
+            failed("packages/core/tests/a.test.ts", "checks a"),
+            failed("packages/core/tests/a.test.ts", "checks its neighbour"),
+            failed("packages/core/tests/b.test.ts", "checks b"),
+          ],
         },
       ),
-    ).toEqual(["The run failed in its collection, which never counts as a holding result."]);
-
-    expect(parseVitestJsonReport("{truncated", "/repo")).toEqual([]);
+    ).toEqual(["Unexpected failure in packages/core/tests/b.test.ts > checks b."]);
   },
 );
 
@@ -329,9 +301,7 @@ function modelHolds(expectation: Expect, observed: Observed): boolean {
       const hasExtra = observed.tests.some(
         (entry) =>
           entry.state === "failed" &&
-          !expectation.fail.some((failure) =>
-            testMatchesFailure(entry, failure.file, failure.test, failure.saying),
-          ),
+          !expectation.fail.some((failure) => failure.file === entry.file),
       );
       if (hasExtra) return false;
     }
@@ -431,84 +401,6 @@ test(
       }),
       { numRuns: 300 },
     );
-  },
-);
-
-const fixturePackage = JSON.stringify({ name: "fixture", private: true, type: "module" });
-
-const failuresOfEveryKind = `import fc from "fast-check";
-import { expect, test } from "vite-plus/test";
-
-const step = (index: number): number => (index > 3 ? (undefined as never as { by: number }).by : index);
-
-test("production throws", () => {
-  expect(step(5)).toBe(5);
-});
-
-test("production throws inside a property", () => {
-  fc.assert(fc.property(fc.integer({ min: 0, max: 9 }), (index) => {
-    expect(step(index)).toBe(index);
-  }));
-});
-
-test("an assertion judges", () => {
-  expect(step(1)).toBe(2);
-});
-
-test("an assertion judges inside a property", () => {
-  fc.assert(fc.property(fc.integer({ min: 0, max: 9 }), (index) => {
-    expect(index).toBeLessThan(3);
-  }));
-});
-
-test("a law throws its own error", () => {
-  throw Object.assign(new Error("the spec entry does not hold"), { name: "SpecError" });
-});
-`;
-
-test(
-  "a failure that production threw where no assertion judged it, directly or inside a property, never counts as a break's failure, and the verdict names it",
-  { tags: ["rule:skill-checks-data-runner"] },
-  async () => {
-    const files = { "package.json": fixturePackage, "tests/a.test.ts": failuresOfEveryKind };
-    await inTemporaryTree(files, async (directory) => {
-      symlinkSync(join(repositoryRoot, "node_modules"), join(directory, "node_modules"));
-      const observed = await defaultExecute(
-        { tool: "vitest", files: ["tests/a.test.ts"] },
-        directory,
-        withoutTestRunnerVariables(),
-      );
-      const typeError = "TypeError: Cannot read properties of undefined (reading 'by')";
-
-      expect(observed.tests.map(({ name, state, threw }) => ({ name, state, threw }))).toEqual([
-        { name: "production throws", state: "failed", threw: typeError },
-        { name: "production throws inside a property", state: "failed", threw: typeError },
-        { name: "an assertion judges", state: "failed", threw: undefined },
-        { name: "an assertion judges inside a property", state: "failed", threw: undefined },
-        { name: "a law throws its own error", state: "failed", threw: undefined },
-      ]);
-      expect(
-        verdictOf(
-          {
-            fail: [
-              { file: "tests/a.test.ts", test: "an assertion judges" },
-              { file: "tests/a.test.ts", test: "a law throws its own error" },
-            ],
-          },
-          observed,
-        ),
-      ).toEqual([]);
-      expect(
-        verdictOf({ fail: [{ file: "tests/a.test.ts", test: "production throws" }] }, observed),
-      ).toEqual([
-        [
-          'No failed test matched expected failure: tests/a.test.ts test "production throws".',
-          "Production threw where no assertion judged it, so these failures do not count. Catch the error in the test and assert on it:",
-          `  tests/a.test.ts > production throws: ${typeError}`,
-          `  tests/a.test.ts > production throws inside a property: ${typeError}`,
-        ].join("\n"),
-      ]);
-    });
   },
 );
 
@@ -727,13 +619,7 @@ test(
 {
   for arg do printf '%s\\n' "$arg"; done
 } > "$SOLIX_FAKE_VP_ARGS"
-out=""
-for arg do
-  case "$arg" in
-    --outputFile=*) out=\${arg#--outputFile=} ;;
-  esac
-done
-printf '{"testResults":[]}' > "$out"
+printf '[]' > "$SOLIX_OBSERVED_TESTS"
 `;
     await inTemporaryTree(
       {
@@ -782,35 +668,26 @@ test(
   "a failed quick run says why it failed, names each test that failed and prints the end of its output",
   { tags: ["rule:skill-checks-data-runner"] },
   async () => {
-    const assertion = (fullName: string, status: string, failureMessages: readonly string[]) => ({
-      fullName,
-      status,
-      failureMessages,
+    const observed = (name: string, state: string, messages: readonly string[]) => ({
+      file: "tests/a.test.ts",
+      name,
+      state,
+      messages,
+      ms: 1,
     });
-    const addsFails = assertion("a adds", "failed", [
+    const addsFails = observed("a adds", "failed", [
       "AssertionError: expected 1 to be 2\n    at a.test.ts:3:5",
     ]);
-    const report = JSON.stringify({
-      testResults: [
-        {
-          name: "ROOT/tests/a.test.ts",
-          status: "failed",
-          assertionResults: [
-            addsFails,
-            addsFails,
-            assertion("a subtracts", "passed", []),
-            assertion("a divides", "failed", []),
-          ],
-        },
-      ],
-    });
+    const report = JSON.stringify([
+      addsFails,
+      addsFails,
+      observed("a subtracts", "passed", []),
+      observed("a divides", "failed", []),
+    ]);
     const standIn = `#!/bin/sh
 if [ "$1" = exec ]; then echo "checking the model"; kill -KILL $$; fi
 if [ "$1" = test ]; then
-  for arg in "$@"; do
-    case "$arg" in --outputFile=*) out=\${arg#--outputFile=} ;; esac
-  done
-  printf '%s' '${report}' | sed "s|ROOT|$(pwd -P)|" > "$out"
+  printf '%s' '${report}' > "$SOLIX_OBSERVED_TESTS"
   exit 1
 fi
 i=1

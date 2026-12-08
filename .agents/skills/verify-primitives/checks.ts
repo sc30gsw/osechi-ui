@@ -93,7 +93,7 @@ export default skillChecks({
       name: "the server claims a hydration ref",
       why: "An element attachment must not hand out a ref on the server, or hydration keys diverge.",
       edits: [{ file: "packages/primitives/src/internal-attachment.ts", replace: "  const [element, setElement] = createSignal<E | undefined>(undefined);\n  createAttachment(attach, () => config(element()));", with: "  const [element, setElement] = createSignal<E | undefined>(undefined);\n  if (typeof document === \"undefined\") {\n    return (next) => {\n      setElement(() => next);\n    };\n  }\n  createAttachment(attach, () => config(element()));" }],
-      steps: [{ run: { tool: "e2e", files: ["apps/playground/tests/primitives-hydration.e2e.ts"] }, expect: { fail: [{ file: "apps/playground/tests/primitives-hydration.e2e.ts", saying: "each BrowserValue then reads the browser's value" }] } }],
+      steps: [{ run: { tool: "e2e", files: ["apps/playground/tests/primitives-hydration.e2e.ts"] }, expect: { fail: [{ file: "apps/playground/tests/primitives-hydration.e2e.ts", test: "each BrowserValue then reads the browser's value" }] } }],
     },
     {
       name: "a server state command writes a signal",
@@ -117,7 +117,7 @@ export default skillChecks({
           with: "    {\n      ...(typeof document === \"undefined\" ? { ssrSource: \"client\" as const } : {}),\n      loadingValue: loading,",
         },
       ],
-      steps: [{ run: { tool: "e2e", files: ["apps/playground/tests/primitives-hydration.e2e.ts"] }, expect: { fail: [{ file: "apps/playground/tests/primitives-hydration.e2e.ts", saying: "each value its server case reads gives, while the page hydrates, what the server's markup shows" }] } }],
+      steps: [{ run: { tool: "e2e", files: ["apps/playground/tests/primitives-hydration.e2e.ts"] }, expect: { fail: [{ file: "apps/playground/tests/primitives-hydration.e2e.ts", test: "each value its server case reads gives, while the page hydrates, what the server's markup shows" }] } }],
     },
     {
       name: "a resize observation is never stopped",

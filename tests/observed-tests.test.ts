@@ -1,0 +1,313 @@
+import { symlinkSync } from "node:fs";
+import { join } from "node:path";
+import { expect, test } from "vite-plus/test";
+import { observedTestsOfE2eReport } from "#/scripts/e2e-report.ts";
+import { parseObservedTests, threwOf } from "#/scripts/observed-tests-reporter.ts";
+import { repositoryRoot } from "#/scripts/repository-root.ts";
+import { verdictOf, type ObservedTest } from "#/scripts/skill-checks.ts";
+import { defaultExecute } from "#/scripts/worktree-run.ts";
+import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
+import { withoutTestRunnerVariables } from "#/tests/support/test-runner-environment.ts";
+
+const fixturePackage = JSON.stringify({ name: "fixture", private: true, type: "module" });
+
+const failuresOfEveryKind = `import fc from "fast-check";
+import { describe, expect, test } from "vite-plus/test";
+
+const step = (index: number): number => (index > 3 ? (undefined as never as { by: number }).by : index);
+
+test("production throws", () => {
+  expect(step(5)).toBe(5);
+});
+
+test("production throws inside a property", () => {
+  fc.assert(fc.property(fc.integer({ min: 0, max: 9 }), (index) => {
+    expect(step(index)).toBe(index);
+  }));
+});
+
+describe("an assertion", () => {
+  test("judges", () => {
+    expect(step(1)).toBe(2);
+  });
+
+  test("judges inside a property", () => {
+    fc.assert(fc.property(fc.integer({ min: 0, max: 9 }), (index) => {
+      expect(index).toBeLessThan(3);
+    }));
+  });
+});
+
+test("a law throws its own error", () => {
+  throw Object.assign(new Error("the spec entry does not hold"), { name: "SpecError" });
+});
+
+test("one name", () => {
+  expect(step(5)).toBe(5);
+});
+
+test("one name", () => {
+  expect(step(2)).toBe(3);
+});
+
+test("a law holds", () => {
+  expect(step(2)).toBe(2);
+});
+`;
+
+test(
+  "a Vitest run reports each test once, and a failure that production threw where no assertion judged it, directly or inside a property, never counts as a break's failure, even beside a judged test of the same name, and the verdict names it",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    const files = { "package.json": fixturePackage, "tests/a.test.ts": failuresOfEveryKind };
+    await inTemporaryTree(files, async (directory) => {
+      symlinkSync(join(repositoryRoot, "node_modules"), join(directory, "node_modules"));
+      const observed = await defaultExecute(
+        { tool: "vitest", files: ["tests/a.test.ts"] },
+        directory,
+        withoutTestRunnerVariables(),
+      );
+      const typeError = "TypeError: Cannot read properties of undefined (reading 'by')";
+
+      expect(
+        observed.tests.map(({ file, name, state, threw }) => ({ file, name, state, threw })),
+      ).toEqual(
+        [
+          { name: "production throws", state: "failed", threw: typeError },
+          { name: "production throws inside a property", state: "failed", threw: typeError },
+          { name: "an assertion judges", state: "failed", threw: undefined },
+          { name: "an assertion judges inside a property", state: "failed", threw: undefined },
+          { name: "a law throws its own error", state: "failed", threw: undefined },
+          { name: "one name", state: "failed", threw: typeError },
+          { name: "one name", state: "failed", threw: undefined },
+          { name: "a law holds", state: "passed", threw: undefined },
+        ].map((entry) => ({ file: "tests/a.test.ts", ...entry })),
+      );
+      expect(observed.tests.find(({ name }) => name === "an assertion judges")?.messages).toEqual([
+        expect.stringContaining("expected 1 to be 2"),
+      ]);
+      expect(
+        verdictOf(
+          {
+            fail: [
+              {
+                file: "tests/a.test.ts",
+                test: "an assertion judges",
+                saying: "expected 1 to be 2",
+              },
+              { file: "tests/a.test.ts", test: "a law throws its own error" },
+              { file: "tests/a.test.ts", test: "one name" },
+            ],
+          },
+          observed,
+        ),
+      ).toEqual([]);
+      expect(
+        verdictOf({ fail: [{ file: "tests/a.test.ts", test: "production throws" }] }, observed),
+      ).toEqual([
+        [
+          'No failed test matched expected failure: tests/a.test.ts test "production throws".',
+          "Production threw where no assertion judged it, so these failures do not count. Catch the error in the test and assert on it:",
+          `  tests/a.test.ts > production throws: ${typeError}`,
+          `  tests/a.test.ts > production throws inside a property: ${typeError}`,
+        ].join("\n"),
+      ]);
+    });
+  },
+);
+
+test(
+  "a Vitest file that fails before its tests run is reported as its collection, which never holds",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    const files = {
+      "package.json": fixturePackage,
+      "tests/b.test.ts": `throw new Error("the file cannot load");\n`,
+    };
+    await inTemporaryTree(files, async (directory) => {
+      symlinkSync(join(repositoryRoot, "node_modules"), join(directory, "node_modules"));
+      const observed = await defaultExecute(
+        { tool: "vitest", files: ["tests/b.test.ts"] },
+        directory,
+        withoutTestRunnerVariables(),
+      );
+
+      expect(observed.tests).toEqual([
+        {
+          file: "tests/b.test.ts",
+          name: "the file's collection",
+          state: "failed",
+          messages: [expect.stringContaining("the file cannot load")],
+          ms: 0,
+          collectionError: true,
+        },
+      ]);
+      expect(
+        verdictOf({ fail: [{ file: "tests/b.test.ts", test: "anything" }] }, observed),
+      ).toEqual(["The run failed in its collection, which never counts as a holding result."]);
+    });
+  },
+);
+
+test(
+  "an error counts as thrown when its first error, followed through every cause it has not seen, is named as one the engine throws",
+  { tags: ["rule:skill-checks-data-runner"] },
+  () => {
+    for (const name of [
+      "EvalError",
+      "RangeError",
+      "ReferenceError",
+      "SyntaxError",
+      "TypeError",
+      "URIError",
+    ]) {
+      expect(threwOf([{ name, message: "it broke\nat a frame" }])).toBe(`${name}: it broke`);
+    }
+    for (const name of [undefined, "Error", "AssertionError", "SpecError", "NotAllowedError"]) {
+      expect(threwOf([{ name, message: "it broke" }])).toBeUndefined();
+    }
+    expect(threwOf([])).toBeUndefined();
+    expect(
+      threwOf([
+        { name: "TypeError", message: "first" },
+        { name: "AssertionError", message: "second" },
+      ]),
+    ).toBe("TypeError: first");
+    expect(
+      threwOf([
+        {
+          name: "Error",
+          message: "Property failed",
+          cause: {
+            name: "Error",
+            message: "wrapped",
+            cause: { name: "RangeError", message: "deep" },
+          },
+        },
+      ]),
+    ).toBe("RangeError: deep");
+    expect(
+      threwOf([{ name: "AssertionError", message: "judged", cause: { name: "TypeError" } }]),
+    ).toBeUndefined();
+    const first = { name: "Error", message: "first", cause: undefined as unknown };
+    const second = { name: "TypeError", message: "second", cause: first };
+    first.cause = second;
+    expect(threwOf([first])).toBe("TypeError: second");
+  },
+);
+
+test(
+  "an observed-tests file that is truncated or holds entries of another shape gives only the entries of its own shape",
+  { tags: ["rule:skill-checks-data-runner"] },
+  () => {
+    const entry: ObservedTest = {
+      file: "tests/a.test.ts",
+      name: "checks a",
+      state: "failed",
+      messages: ["expected 1 to be 2"],
+      ms: 3,
+    };
+    expect(parseObservedTests("[{truncated")).toEqual([]);
+    expect(parseObservedTests(JSON.stringify({ tests: [entry] }))).toEqual([]);
+    expect(
+      parseObservedTests(
+        JSON.stringify([entry, { ...entry, state: "pending" }, { ...entry, messages: [1] }]),
+      ),
+    ).toEqual([entry]);
+  },
+);
+
+function result(titlePath: readonly string[], status: string, overrides: object = {}): object {
+  return {
+    kind: "test",
+    selected: true,
+    file: "tests/a.e2e.ts",
+    titlePath,
+    status,
+    attempts: [{ durationMs: 12, secondaryErrors: [] }],
+    ...overrides,
+  };
+}
+
+test(
+  "an e2e run is judged per test from its report, so a law that passed does not reject a break because its title was printed",
+  { tags: ["rule:skill-checks-data-runner"] },
+  () => {
+    const report = JSON.stringify({
+      run: {
+        results: [
+          result(["the modal", "agrees with its model"], "passed"),
+          result(["the modal", "closes on a press outside"], "failed", {
+            attempts: [
+              {
+                durationMs: 30,
+                error: { code: "ASSERTION_FAILED", message: "expected true to be false" },
+                secondaryErrors: [{ code: "ERROR", message: "the page logged an error" }],
+              },
+            ],
+          }),
+          result(["the modal", "times out"], "timed-out"),
+          result(["the modal", "is left out"], "skipped", { selected: false }),
+          result(["a setup"], "failed", { kind: "setup" }),
+        ],
+      },
+    });
+    const tests = observedTestsOfE2eReport(report, "apps/playground");
+
+    expect(tests).toEqual([
+      {
+        file: "apps/playground/tests/a.e2e.ts",
+        name: "the modal agrees with its model",
+        state: "passed",
+        messages: [],
+        ms: 12,
+      },
+      {
+        file: "apps/playground/tests/a.e2e.ts",
+        name: "the modal closes on a press outside",
+        state: "failed",
+        messages: [
+          "ASSERTION_FAILED: expected true to be false",
+          "ERROR: the page logged an error",
+        ],
+        ms: 30,
+      },
+      {
+        file: "apps/playground/tests/a.e2e.ts",
+        name: "the modal times out",
+        state: "failed",
+        messages: [],
+        ms: 12,
+      },
+    ]);
+    const observed = {
+      end: { kind: "exited", code: 1 },
+      output: "✓ |chromium| apps/playground/tests/a.e2e.ts > the modal > agrees with its model",
+      tests,
+    } as const;
+    expect(
+      verdictOf(
+        {
+          fail: [
+            {
+              file: "apps/playground/tests/a.e2e.ts",
+              test: "closes on a press outside",
+              saying: "expected true to be false",
+            },
+          ],
+        },
+        observed,
+      ),
+    ).toEqual([]);
+    expect(
+      verdictOf(
+        { fail: [{ file: "apps/playground/tests/a.e2e.ts", test: "agrees with its model" }] },
+        observed,
+      ),
+    ).toEqual([
+      'No failed test matched expected failure: apps/playground/tests/a.e2e.ts test "agrees with its model".',
+    ]);
+    expect(observedTestsOfE2eReport("{truncated", "")).toEqual([]);
+    expect(observedTestsOfE2eReport(report, "")[0]?.file).toBe("tests/a.e2e.ts");
+  },
+);

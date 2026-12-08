@@ -26,7 +26,7 @@ export default skillChecks({
       steps: [
         {
           run: { tool: "e2e", files: ["apps/playground/tests/style-nonce.e2e.ts"] },
-          expect: { fail: [{ file: "apps/playground/tests/style-nonce.e2e.ts", saying: "a hydrated page without a meta nonce still nonces every runtime style" }] },
+          expect: { fail: [{ file: "apps/playground/tests/style-nonce.e2e.ts", test: "a hydrated page without a meta nonce still nonces every runtime style" }] },
         },
       ],
     },

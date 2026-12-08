@@ -51,16 +51,16 @@ export default skillChecks({
       steps: [{ run: componentRun, expect: { fail: [{ file: componentFile, saying: "follows the size", test: "size=\"lg\" sets --button-height on the root" }] } }],
     },
     {
-      name: "a component honours renderRoot early",
-      why: "renderRoot is still pending and must fail for its pinned reason until foundations 7 lands.",
+      name: "Button drops renderRoot",
+      why: "renderRoot holds for Button, so the root must be the element renderRoot returns.",
       edits: [
         {
           file: "packages/core/src/Button.tsx",
-          replace: "  const Root = dynamic(() => props.component);\n  return <Root {...root} />;",
-          with: '  const Root = dynamic(() => props.component);\n  const renderRoot = Reflect.get(rawProps, "renderRoot");\n  if (typeof renderRoot === "function") return renderRoot({});\n  return <Root {...root} />;',
+          replace: "  const Root = dynamic(() => props.renderRoot ?? props.component);",
+          with: "  const Root = dynamic(() => props.component);",
         },
       ],
-      steps: [{ run: componentRun, expect: { fail: [{ file: componentFile, saying: "is pending until foundations 7", test: "renderRoot is given the root's props, and the root it returns renders with the root's classes" }] } }],
+      steps: [{ run: componentRun, expect: { fail: [{ file: componentFile, saying: "renderRoot: expected", test: "renderRoot is given the root's props, and the root it returns renders with the root's classes" }] } }],
     },
     {
       name: "the runner drops Solid diagnostics",
@@ -72,7 +72,7 @@ export default skillChecks({
       name: "the fixture store is deep",
       why: "The fixture must mount with a shallow store or Solid reads nested props outside a tracking scope.",
       edits: [{ file: "packages/core/spec/runner.ts", replace: "    { shallow: true },\n", with: "" }],
-      steps: [{ run: componentRun, expect: { fail: [{ file: componentFile, saying: "STRICT_READ_UNTRACKED", test: "attributes puts data-test-id on each of root, inner, label, loader, section" }] } }],
+      steps: [{ run: componentRun, expect: { fail: [{ file: componentFile, saying: "STRICT_READ_UNTRACKED", test: "loaderProps reach the loader" }, { file: componentFile, saying: "STRICT_READ_UNTRACKED", test: "variant=\"gradient\" with gradient draws a linear gradient as its background image" }] } }],
     },
     {
       name: "only the hash spelling is restricted",

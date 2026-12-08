@@ -17,15 +17,20 @@ export type SpecComponent = Omit<LibraryComponent, "props"> & {
 
 const stateTypes = ["ControlledProps<string>", "OpenedProps"];
 const commonProbe = "Common";
+const polymorphicProbe = "Polymorphic";
 
 function stateProbe(at: number): string {
   return `State${at}`;
 }
 
 const probesSource = `import type { JSX } from "@solidjs/web";
-import type { ControlledProps, ElementProps, OpenedProps } from ${JSON.stringify(sharedPropTypes)};
+import type { ControlledProps, ElementProps, OpenedProps, PolymorphicProps } from ${JSON.stringify(sharedPropTypes)};
 
 function ${commonProbe}(props: ElementProps<"div", { root: object }>): JSX.Element {
+  return <div />;
+}
+
+function ${polymorphicProbe}(props: PolymorphicProps<"div", { root: object }>): JSX.Element {
   return <div />;
 }
 
@@ -40,7 +45,7 @@ ${stateTypes
   )
   .join("\n\n")}
 
-export { ${commonProbe}, ${stateTypes.map((_, at) => stateProbe(at)).join(", ")} };
+export { ${commonProbe}, ${polymorphicProbe}, ${stateTypes.map((_, at) => stateProbe(at)).join(", ")} };
 `;
 
 function isCallable(prop: ComponentProp): boolean {
@@ -93,9 +98,11 @@ function statefulComponents(
 function specOf(
   components: readonly LibraryComponent[],
   common: ReadonlySet<ts.Node>,
+  rendering: ReadonlySet<ts.Node>,
   state: ReadonlySet<ts.Node>,
 ): SpecComponent[] {
-  const drivesState = (prop: ComponentProp) => isCallable(prop) || declares(prop, state);
+  const drivesState = (prop: ComponentProp) =>
+    (isCallable(prop) && !declares(prop, rendering)) || declares(prop, state);
   const stateful = statefulComponents(components, drivesState);
   const isBehaviour = (component: LibraryComponent, prop: ComponentProp) =>
     drivesState(prop) ||
@@ -134,13 +141,14 @@ export function openSpecProgram(entry: string = libraryEntry): {
     return found;
   };
   const common = declarationsOf(probe(commonProbe).props);
+  const rendering = declarationsOf(probe(polymorphicProbe).props);
   const state = stateDeclarations(
     stateTypes.map((_, at) => probe(stateProbe(at))),
     common,
   );
   const library = componentsIn(program, elementFile, entry);
   rememberLibrary(entry, library);
-  return { program, components: specOf(library, common, state) };
+  return { program, components: specOf(library, common, rendering, state) };
 }
 
 let behaviourOfTheLibrary: Readonly<Record<string, readonly string[]>> | undefined;

@@ -391,6 +391,17 @@ test.each(containerCases)("Container: %s", (_, props, { strategy, fluid, ...expe
   expect(valuesOf(root, "data-fluid")).toEqual(fluid);
 });
 
+const containerSizeCases: [what: string, props: ContainerProps, dataSize: string[]][] = [
+  ["a size from the scale writes it", { size: "xs" }, ["xs"]],
+  ["a number writes none", { size: 640 }, []],
+  ["a length writes none", { size: "40rem" }, []],
+  ["no size writes none, though the md size applies", {}, []],
+];
+
+test.each(containerSizeCases)("Container's data-size: %s", (_, props, dataSize) => {
+  expect(valuesOf(rootElementOf(render("Container", props)), "data-size")).toEqual(dataSize);
+});
+
 const gridRoot = "solix-SimpleGrid-root";
 
 function simpleGridOf(props: SimpleGridProps): Rendered & {

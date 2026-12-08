@@ -24,3 +24,11 @@ export const AsASection: Story = {
     </Box>
   ),
 };
+
+export const RenderRoot: Story = {
+  render: (args) => (
+    <Box {...args} renderRoot={(root) => <a href="#render-root" {...root} />}>
+      A link renderRoot renders
+    </Box>
+  ),
+};

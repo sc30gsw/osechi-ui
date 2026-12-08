@@ -1,10 +1,35 @@
-import { describe, inject, test } from "vite-plus/test";
+import { describe, expect, inject, test } from "vite-plus/test";
 import { expectTheBoxCascade, viewportHeight, viewports } from "#/tests/support/box-cascade.ts";
+import { builtRootPart, builtStableClass } from "../../../packages/core/tests/built-library";
 import { inEveryEngine, openPage } from "#/tests/support/playground.ts";
 
 const url = inject("playgroundUrl");
 
 inEveryEngine((browser) => {
+  describe.each([false, true])(
+    "a Box in the Styles API section, with scripts on: %s",
+    (scripts) => {
+      test("writes variant, size, mod and attributes on its root, and renders the link renderRoot returns as its root", async () => {
+        const { page, close } = await openPage(browser(), url, { javaScriptEnabled: scripts });
+        try {
+          const written = page.getByText("Data attributes", { exact: true });
+          expect(await written.getAttribute("data-variant")).toBe("outlined");
+          expect(await written.getAttribute("data-size")).toBe("lg");
+          expect(await written.getAttribute("data-active")).toBe("");
+          expect(await written.getAttribute("data-orientation")).toBe("vertical");
+          expect(await written.getAttribute("title")).toBe("From attributes");
+          const link = page.getByRole("link", { name: "A link renderRoot renders" });
+          expect(await link.getAttribute("href")).toBe("#styles-api");
+          expect((await link.getAttribute("class"))?.split(/\s+/)).toContain(
+            builtStableClass("Box", builtRootPart),
+          );
+        } finally {
+          await close();
+        }
+      });
+    },
+  );
+
   describe.each(viewports)("a Box %s", (_, width, fromMd) => {
     test(
       "with scripts off, ranks component default < style prop < consumer class < consumer style, lets a longhand beat its shorthand, inherits nothing, and switches at md",

@@ -6,7 +6,7 @@ import postcss from "postcss";
 import { expect, expectTypeOf, test } from "vite-plus/test";
 import { LIBRARY_CASCADE_LAYER, LIBRARY_CLASS_PREFIX } from "#/build-pipeline.mjs";
 import type * as Library from "#/src/index.ts";
-import type { PolymorphicProps } from "#/src/parts.ts";
+import type { ElementProps, OwnOnly, PartsOptions, PolymorphicProps } from "#/src/parts.ts";
 import {
   baseKey,
   canonicalOf,
@@ -570,6 +570,103 @@ test.each(polymorphicComponents)(
     expect(root.tag).toBe("a");
     expect(valuesOf(root, "href")).toEqual([elsewhere]);
     expect(classesOf(root)).toContain(builtStableClass(name, builtRootPart));
+  },
+);
+
+test("renderRoot is a prop of a polymorphic component alone", () => {
+  expectTypeOf<"renderRoot">().toExtend<keyof PolymorphicProps<"div", TestStyles>>();
+  expectTypeOf<"renderRoot">().not.toExtend<keyof ElementProps<"div", TestStyles>>();
+});
+
+test.each(polymorphicComponents)(
+  "%s renders the root renderRoot returns, which carries the root's class, style and attributes",
+  (name) => {
+    const root = rootOf(
+      name,
+      render(name, {
+        component: "span",
+        renderRoot: (given: JSX.HTMLAttributes<HTMLAnchorElement>) => (
+          <a href={elsewhere} {...given} />
+        ),
+        "data-given": "given",
+        style: { color: "red" },
+      }),
+    );
+
+    expect(root.tag).toBe("a");
+    expect(valuesOf(root, "href")).toEqual([elsewhere]);
+    expect(valuesOf(root, "data-given")).toEqual(["given"]);
+    expect(Object.fromEntries(declarationsIn(valuesOf(root, "style")[0]))).toMatchObject({
+      color: "red",
+    });
+  },
+);
+
+test.each(polymorphicComponents)(
+  "%s gives renderRoot no classes, styles, unstyled or attributes prop when its component prop names a function component",
+  (name) => {
+    const root = rootOf(
+      name,
+      render(name, {
+        component: Card,
+        renderRoot: (given: JSX.HTMLAttributes<HTMLAnchorElement>) => <a {...given} />,
+        classes: { root: "from-classes" },
+        styles: { root: { color: "red" } },
+        unstyled: true,
+        attributes: { root: { "data-from": "attributes" } },
+      }),
+    );
+
+    expect(root.tag).toBe("a");
+    expect(
+      root.attributes
+        .map(([attribute]) => attribute)
+        .filter((attribute) => ["classes", "styles", "unstyled", "attributes"].includes(attribute)),
+    ).toEqual([]);
+    expect(classesOf(root)).toContain("from-classes");
+    expect(valuesOf(root, "data-from")).toEqual(["attributes"]);
+  },
+);
+
+test("createParts takes in own an attribute of the root, and refuses a class, a style, a data attribute, which goes in mod, a ref or an event handler, which go in bind, and an attribute the root does not take, beside an attribute it takes too", () => {
+  type Input = ElementProps<"input", TestStyles>;
+  type Own<Given> = { own: Given } extends PartsOptions<"Test", Input> &
+    OwnOnly<{ own: Given }, Input>
+    ? true
+    : false;
+
+  expectTypeOf<Own<{ type: "text"; "aria-label": "Label" }>>().toEqualTypeOf<true>();
+  expectTypeOf<Own<{ "data-inline": "true" }>>().toEqualTypeOf<false>();
+  expectTypeOf<Own<{ type: "text"; "data-inline": "true" }>>().toEqualTypeOf<false>();
+  expectTypeOf<Own<{ class: "given" }>>().toEqualTypeOf<false>();
+  expectTypeOf<Own<{ type: "text"; class: "given" }>>().toEqualTypeOf<false>();
+  expectTypeOf<Own<{ style: "color: red" }>>().toEqualTypeOf<false>();
+  expectTypeOf<Own<{ type: "text"; style: "color: red" }>>().toEqualTypeOf<false>();
+  expectTypeOf<Own<{ type: "text"; onClick: () => void }>>().toEqualTypeOf<false>();
+  expectTypeOf<
+    Own<{ type: "text"; ref: (input: HTMLInputElement) => void }>
+  >().toEqualTypeOf<false>();
+  expectTypeOf<Own<{ nonsense: "given" }>>().toEqualTypeOf<false>();
+  expectTypeOf<Own<{ type: "text"; nonsense: "given" }>>().toEqualTypeOf<false>();
+});
+
+test.each([
+  ["Center", "inline", "data-inline"],
+  ["Group", { grow: true }, "data-grow"],
+  ["Container", { fluid: "fluid" }, "data-fluid"],
+  ["Container", { strategy: "grid" }, "data-strategy"],
+  ["SimpleGrid", { autoCols: "auto-fit" }, "data-auto-cols"],
+  ["TabsTab", "active", "data-active"],
+  ["TabsTab", { indicated: "indicated" }, "data-indicated"],
+  ["Button", { variant: "light" }, "data-variant"],
+] as const)(
+  "%s writes the data attribute a mod names over the value it would write itself, absent included",
+  (name, mod, attribute) => {
+    const root = rootOf(name, render(name, { mod }));
+
+    expect(valuesOf(root, attribute), attribute).toEqual(
+      typeof mod === "string" ? [true] : [Object.values(mod)[0]],
+    );
   },
 );
 

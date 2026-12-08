@@ -26,18 +26,15 @@ export type TabsPanelProps = ElementProps<
 export function TabsPanel(props: TabsPanelProps) {
   const tabs = useTabs("Tabs.Panel");
   const { root } = tabs.behaviour.bind(
-    createParts("TabsPanel", styles, props, { keep: ["value", "keepMounted", "children"] }),
-    {
-      root: {
-        slot: "panel",
-        props: () => ({ value: props.value, keepMounted: true }),
-        own: {
-          get id() {
-            return partId(tabs.baseId(), "panel", props.value);
-          },
+    createParts("TabsPanel", styles, props, {
+      keep: ["value", "keepMounted", "children"],
+      own: {
+        get id() {
+          return partId(tabs.baseId(), "panel", props.value);
         },
       },
-    },
+    }),
+    { root: { slot: "panel", props: () => ({ value: props.value, keepMounted: true }) } },
   );
   const isShown = () => tabs.behaviour.present("panel", () => ({ value: props.value }));
   return (

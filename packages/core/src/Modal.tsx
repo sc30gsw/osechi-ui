@@ -56,11 +56,16 @@ export type ModalProps = ElementProps<
   } & Partial<Record<DisplayPropName, never>>
 >;
 
+const namesOpen = (key: PropertyKey) =>
+  typeof key === "string" && /^(?:prop:|attr:)?open$/i.test(key);
+
 export function Modal(props: ModalProps) {
+  const headingId = createUniqueId();
   const { root, part } = createParts("Modal", styles, props, {
     keep: ["label", "children", "opened", "open", "ref", ...displayPropNames],
+    own: { "aria-labelledby": headingId, closedby: "any" },
+    owns: namesOpen,
   });
-  const headingId = createUniqueId();
   let dialog: HTMLDialogElement;
 
   createEffect(
@@ -76,18 +81,13 @@ export function Modal(props: ModalProps) {
   });
 
   return (
-    <dialog
-      aria-labelledby={headingId}
-      closedby="any"
-      {...root}
-      ref={[props.ref, (node: HTMLDialogElement) => (dialog = node)]}
-    >
+    <dialog {...root} ref={[props.ref, (node: HTMLDialogElement) => (dialog = node)]}>
       <header {...part("header")}>
-        <h2 id={headingId} {...part("heading")}>
+        <h2 {...part("heading")} id={headingId}>
           {props.label}
         </h2>
         <form method="dialog">
-          <button type="submit" aria-label="Close" {...part("close")}>
+          <button {...part("close")} type="submit" aria-label="Close">
             ×
           </button>
         </form>

@@ -1,7 +1,14 @@
 import * as stylex from "@stylexjs/stylex";
 import { Show } from "solid-js";
 import { partId } from "#/src/headless.ts";
-import { createParts, type ElementProps } from "#/src/parts.ts";
+import {
+  createParts,
+  defaultsOf,
+  type ElementProps,
+  extend,
+  withDefaults,
+  withProps,
+} from "#/src/parts.ts";
 import { useTabs } from "#/src/tabs-context.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
@@ -23,7 +30,10 @@ export type TabsPanelProps = ElementProps<
   }
 >;
 
-export function TabsPanel(props: TabsPanelProps) {
+const defaults = defaultsOf<TabsPanelProps>("TabsPanel")({});
+
+export function TabsPanel(rawProps: TabsPanelProps) {
+  const props = withDefaults(defaults, rawProps);
   const tabs = useTabs("Tabs.Panel");
   const { root } = tabs.behaviour.bind(
     createParts("TabsPanel", styles, props, {
@@ -43,3 +53,6 @@ export function TabsPanel(props: TabsPanelProps) {
     </div>
   );
 }
+
+TabsPanel.extend = extend<TabsPanelProps>;
+TabsPanel.withProps = withProps(TabsPanel);

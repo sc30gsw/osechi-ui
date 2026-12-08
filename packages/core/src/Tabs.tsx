@@ -7,7 +7,9 @@ import {
   createParts,
   defaultsOf,
   type ElementProps,
+  extend,
   withDefaults,
+  withProps,
 } from "#/src/parts.ts";
 import type { TabsChangeDetails } from "#/src/tabs-change.ts";
 import { stepOverDisabled } from "#/src/step-over-disabled.ts";
@@ -45,7 +47,7 @@ export type TabsProps = ElementProps<
   }
 >;
 
-const defaults = defaultsOf<TabsProps>()({
+const defaults = defaultsOf<TabsProps>("Tabs")({
   loop: true,
   activateTabWithKeyboard: true,
   allowTabDeactivation: false,
@@ -130,3 +132,6 @@ Tabs.Indicator = TabsIndicator;
 Tabs.List = TabsList;
 Tabs.Tab = TabsTab;
 Tabs.Panel = TabsPanel;
+
+Tabs.extend = extend<TabsProps>;
+Tabs.withProps = withProps(Tabs);

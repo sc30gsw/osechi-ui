@@ -1,7 +1,14 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
 import { useGrid } from "#/src/grid-context.ts";
-import { createParts, type ElementProps } from "#/src/parts.ts";
+import {
+  createParts,
+  defaultsOf,
+  type ElementProps,
+  extend,
+  withDefaults,
+  withProps,
+} from "#/src/parts.ts";
 import { gridColVariables } from "#/src/GridCol.variables.ts";
 import { variableProperty } from "#/src/style-prop-table.ts";
 import { eachValue, type StyleProp, type VariableProp, withBase } from "#/src/style-props.ts";
@@ -51,7 +58,10 @@ function share(part: number, columns: number): string {
   return String(Math.round((part / columns) * fractionDigits) / fractionDigits);
 }
 
-export function GridCol(props: GridColProps) {
+const defaults = defaultsOf<GridColProps>(gridColVariables)({});
+
+export function GridCol(rawProps: GridColProps) {
+  const props = withDefaults(defaults, rawProps);
   const grid = useGrid();
   const gap = `var(${variableProperty("grid-column-gap")})`;
   const span = (given: GridColProps) => withBase<Span>(given.span, defaultSpan);
@@ -89,3 +99,6 @@ export function GridCol(props: GridColProps) {
   });
   return <div {...root} />;
 }
+
+GridCol.extend = extend<GridColProps>;
+GridCol.withProps = withProps(GridCol);

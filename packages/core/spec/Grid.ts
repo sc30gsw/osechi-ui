@@ -49,7 +49,7 @@ export const gridSpec: FunctionSpec<typeof reference> = {
       component: "Grid",
       reference,
       fixture: (props) => grid({ type: "container", ...props }),
-      statuses: { ...layoutStatuses, parts: "step 2" },
+      statuses: layoutStatuses,
     }),
     {
       says: "gap sets --grid-gap and the space between columns and rows, md being the default",
@@ -217,7 +217,7 @@ export const gridSpec: FunctionSpec<typeof reference> = {
       about: "part container",
       fixture: grid({}),
       assert: ({ parts }) => {
-        expect(parts(), "parts").toEqual(["inner", "root"]);
+        expect(parts(), "parts").toEqual(["col", "inner", "root"]);
       },
       status: "holds",
     },

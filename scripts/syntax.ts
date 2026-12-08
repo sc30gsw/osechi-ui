@@ -5,7 +5,6 @@ export {
   assertedType,
   calledDeclaration,
   declarationsOfSymbol,
-  hasCallSignature,
   constructedClass,
   constructorClasses,
   contextualAliases,

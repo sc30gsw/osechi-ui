@@ -1,7 +1,14 @@
 import * as stylex from "@stylexjs/stylex";
 import { createUniqueId, Show } from "solid-js";
 import { LibraryStyle } from "#/src/library-style.tsx";
-import { createParts, defaultsOf, type ElementProps, withDefaults } from "#/src/parts.ts";
+import {
+  createParts,
+  defaultsOf,
+  type ElementProps,
+  extend,
+  withDefaults,
+  withProps,
+} from "#/src/parts.ts";
 import { simpleGridVariables } from "#/src/SimpleGrid.variables.ts";
 import { containerKeysOf, createQueryContainer } from "#/src/query-container.ts";
 import {
@@ -56,7 +63,7 @@ export type SimpleGridProps = ElementProps<
   }
 >;
 
-const defaults = defaultsOf<SimpleGridProps>()({ autoFlow: "auto-fill" });
+const defaults = defaultsOf<SimpleGridProps>(simpleGridVariables)({ autoFlow: "auto-fill" });
 
 export function SimpleGrid(rawProps: SimpleGridProps) {
   const props = withDefaults(defaults, rawProps);
@@ -94,3 +101,6 @@ export function SimpleGrid(rawProps: SimpleGridProps) {
     </Show>
   );
 }
+
+SimpleGrid.extend = extend<SimpleGridProps>;
+SimpleGrid.withProps = withProps(SimpleGrid);

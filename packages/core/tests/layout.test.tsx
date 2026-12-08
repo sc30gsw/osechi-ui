@@ -477,15 +477,15 @@ test("SimpleGrid: with container queries, renders its root inside the container 
   expect(rendered.wrapped).toBe(true);
   expect(rendered.classes).toEqual([
     "sx-sg-cols",
-    "sx-sg-cols-c0-0",
-    "sx-sg-cols-c0-1",
-    "sx-sg-spacing-x-c0-0",
+    "sx-sg-cols-c1-0",
+    "sx-sg-cols-c1-1",
+    "sx-sg-spacing-x-c1-0",
   ]);
   expect(rendered.style).toEqual({
     "--sx-sg-cols": "1",
-    "--sx-sg-cols-c0-0": "2",
-    "--sx-sg-cols-c0-1": "3",
-    "--sx-sg-spacing-x-c0-0": "var(--solix-spacing-xl)",
+    "--sx-sg-cols-c1-0": "2",
+    "--sx-sg-cols-c1-1": "3",
+    "--sx-sg-spacing-x-c1-0": "var(--solix-spacing-xl)",
   });
   expect(widths).toEqual(["30em", "500px"]);
 });
@@ -503,8 +503,8 @@ test("SimpleGrid: with container queries, takes a breakpoint key as the library'
   expect(rendered.wrapped).toBe(true);
   expect(rendered.style).toEqual({
     "--sx-sg-cols": "1",
-    "--sx-sg-cols-c0-0": "2",
-    "--sx-sg-cols-c0-1": "3",
+    "--sx-sg-cols-c1-0": "2",
+    "--sx-sg-cols-c1-1": "3",
     "--sx-sg-spacing-x": "var(--solix-spacing-md)",
   });
   expect(widths).toEqual(["40em", mdInRem]);
@@ -588,7 +588,7 @@ const basisOf = (share: string) =>
   `calc((100% + var(--grid-column-gap)) * ${share} - var(--grid-column-gap))`;
 
 test(
-  "Grid gives classes.col and styles.col to each column, before the column's own classes and styles, so a column's own value wins",
+  "Grid gives each column its stable col class, and classes.col and styles.col before the column's own classes and styles, so a column's own value wins",
   { tags: ["rule:grid-puts-classes-col"] },
   () => {
     expectTypeOf<{
@@ -622,11 +622,11 @@ test(
       }));
 
     expect(plain).toEqual({
-      classes: ["solix-GridCol-root", "from-grid"],
+      classes: ["solix-GridCol-root", "solix-Grid-col", "from-grid"],
       style: { color: "red", "font-weight": "bold" },
     });
     expect(own).toEqual({
-      classes: ["solix-GridCol-root", "from-grid", "own"],
+      classes: ["solix-GridCol-root", "solix-Grid-col", "from-grid", "own"],
       style: { color: "blue", "font-weight": "bold" },
     });
   },
@@ -822,7 +822,7 @@ test("GridCol: in a grid with container queries and breakpoints, keys its values
   const [rules = "", ...others] = rulesOf(html);
   const registered = [...rules.matchAll(/@property (--[\w-]+)/g)].map(([, property]) => property);
 
-  expect(classes).toContain("sx-col-flex-basis-c0-2");
+  expect(classes).toContain("sx-col-flex-basis-c1-2");
   expect(others, "the column renders no rules of its own").toEqual([]);
   expect(rules).toContain("@container (min-width: 20em){");
   expect(
@@ -838,7 +838,7 @@ test("GridCol: in a grid with container queries and breakpoints, keys its values
         "col-offset",
         "col-order",
         "col-width",
-      ].map((name) => `--sx-${name}-c0-${slot}`),
+      ].map((name) => `--sx-${name}-c1-${slot}`),
     ),
   );
   expect(
@@ -846,7 +846,7 @@ test("GridCol: in a grid with container queries and breakpoints, keys its values
     "each registered variable has its reader at its width",
   ).toEqual(registered);
   expect(rules).toContain(
-    ".sx-col-flex-basis-c0-2{--col-flex-basis:var(--sx-col-flex-basis-c0-2)}",
+    ".sx-col-flex-basis-c1-2{--col-flex-basis:var(--sx-col-flex-basis-c1-2)}",
   );
   expect(html).toContain("solix-Grid-container");
 });
@@ -855,13 +855,13 @@ test("GridCol: in a grid with container queries and no breakpoints, keys its val
   const { html, classes } = columnIn({ type: "container" }, { span: { base: 12, md: 6 } });
   const [rules = ""] = rulesOf(html);
 
-  expect(classes).toContain("sx-col-flex-basis-c0-2");
+  expect(classes).toContain("sx-col-flex-basis-c1-2");
   expect(rules).toContain(`@container (min-width: ${mdInRem}){`);
   expect(rules).not.toContain("@media");
   expect(html).toContain("solix-Grid-container");
 });
 
-const mdFlexBasisRule = ".sx-col-flex-basis-c0-2{--col-flex-basis:var(--sx-col-flex-basis-c0-2)}";
+const mdFlexBasisRule = ".sx-col-flex-basis-c1-2{--col-flex-basis:var(--sx-col-flex-basis-c1-2)}";
 
 test(
   "in renderToString, a container grid with 12 columns writes each rule once, and a grid with media queries writes none",
@@ -882,7 +882,7 @@ test(
       );
     const rendered = rulesOf(twelve("container"));
     const container = rendered.join("");
-    const offsetRule = ".sx-col-offset-c0-2{--col-offset:var(--sx-col-offset-c0-2)}";
+    const offsetRule = ".sx-col-offset-c1-2{--col-offset:var(--sx-col-offset-c1-2)}";
 
     expect(rendered).toHaveLength(1);
     expect(container.split(mdFlexBasisRule)).toHaveLength(2);

@@ -1,12 +1,24 @@
 import * as stylex from "@stylexjs/stylex";
 import { merge, omit } from "solid-js";
-import { isServer, type ComponentProps, type JSX, type ValidComponent } from "@solidjs/web";
+import {
+  createComponent,
+  isServer,
+  type ComponentProps,
+  type JSX,
+  type ValidComponent,
+} from "@solidjs/web";
 import { type BoxMod, boxAttributes, isAttributeName, isRecord } from "#/src/box-mod.ts";
 import { type ColorOption, type ColorPropKey, colorResolver } from "#/src/colors.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { stylePropKeys } from "#/src/style-prop-table.ts";
 import { type Variables } from "#/src/variables.ts";
-import type { SolixTheme } from "#/src/create-theme.ts";
+import {
+  isGiven,
+  type SolixTheme,
+  type ThemeComponent,
+  type ThemeEntry,
+  themeEntryOf,
+} from "#/src/create-theme.ts";
 import {
   type CustomProperties,
   type PartRecord,
@@ -211,9 +223,19 @@ type DefaultsFor<P, D> = {
       : never;
 };
 
-export function defaultsOf<P extends object>() {
-  return <const D extends object>(values: D & DefaultsFor<P, D>): Defaults<P, D> =>
-    values as unknown as Defaults<P, D>;
+type DefaultsGiven = {
+  readonly component: string | undefined;
+  readonly values: Readonly<Record<string, unknown>>;
+};
+
+export function defaultsOf<P extends object>(component?: string | Variables) {
+  return <const D extends object>(values: D & DefaultsFor<P, D>): Defaults<P, D> => {
+    const given: DefaultsGiven = {
+      component: typeof component === "object" ? component.component : component,
+      values,
+    };
+    return given as unknown as Defaults<P, D>;
+  };
 }
 
 export type DefaultValues<T> = T extends Defaults<unknown, infer D> ? D : never;
@@ -222,18 +244,52 @@ export type WithDefaults<P, D> = Omit<P, keyof D> & {
   [K in keyof D & keyof P]-?: Exclude<P[K], undefined> | D[K];
 };
 
+type Layer = Readonly<Record<string, unknown>>;
+
+function filled(props: object, layers: readonly Layer[]): object {
+  const keys = new Set(
+    layers.flatMap((layer) =>
+      Object.entries(layer).flatMap(([key, value]) =>
+        key !== "__proto__" && isGiven(value) ? [key] : [],
+      ),
+    ),
+  );
+  return Object.defineProperties(
+    {},
+    Object.fromEntries(
+      [...keys].map((key) => [
+        key,
+        {
+          enumerable: true,
+          configurable: true,
+          get: () => [props, ...layers].map((layer) => Reflect.get(layer, key)).find(isGiven),
+        },
+      ]),
+    ),
+  );
+}
+
 export function withDefaults<P extends object, D extends LiteralValues<D>>(
   defaults: Defaults<unknown, D>,
   props: P,
 ): WithDefaults<P, D> {
-  const filled: Record<string, unknown> = {};
-  for (const key of Object.keys(defaults)) {
-    Object.defineProperty(filled, key, {
-      enumerable: true,
-      get: () => Reflect.get(props, key) ?? Reflect.get(defaults, key),
-    });
-  }
-  return merge(props, filled) as WithDefaults<P, D>;
+  const { component, values } = defaults as unknown as DefaultsGiven;
+  if (component === undefined) return merge(props, filled(props, [values])) as WithDefaults<P, D>;
+  const theme = useTheme();
+  return merge(props, () =>
+    filled(props, [themeEntryOf(theme(), component).defaultProps, values]),
+  ) as WithDefaults<P, D>;
+}
+
+export function withProps<P extends object>(
+  component: (props: P) => JSX.Element,
+): (fixed: Partial<P>) => (props: P) => JSX.Element {
+  return (fixed) => (props) =>
+    createComponent(component, merge(props, filled(props, [fixed])) as P);
+}
+
+export function extend<P>(entry: ThemeComponent<P>): ThemeComponent<P> {
+  return entry;
 }
 
 type StylesApiInput = Pick<
@@ -242,6 +298,7 @@ type StylesApiInput = Pick<
 >;
 
 export type CarriedStyling = {
+  readonly component: string;
   readonly from: StylesApiInput;
   readonly part: string;
   readonly theme: () => SolixTheme;
@@ -290,6 +347,34 @@ type Parts<Styles, Props, KeptOffRoot extends keyof Props> = {
 type PartsInput = StylesApiProps<Compiled, object> &
   StyleProps &
   Styling & { component?: unknown } & Record<string, unknown>;
+
+type Source = {
+  readonly styling: () => Pick<ThemeEntry, "classes" | "styles" | "vars">;
+  readonly props: object;
+  readonly part: string;
+  readonly theme: () => SolixTheme;
+};
+
+function themeSource(
+  component: string,
+  part: string,
+  props: object,
+  theme: () => SolixTheme,
+): Source {
+  return { styling: () => themeEntryOf(theme(), component), props, part, theme };
+}
+
+function givenClass({ styling, props, part, theme }: Source): JSX.ClassValue {
+  return classesOf(styling().classes, theme(), props)[part];
+}
+
+function givenStyle({ styling, props, part, theme }: Source): JSX.CSSProperties {
+  const given = styling();
+  return {
+    ...stylesOf(partsOf(given.styles, theme(), props)[part]),
+    ...varsOf(given.vars, theme(), props)[part],
+  };
+}
 
 function isResolver(resolver: Resolver | undefined): resolver is Resolver {
   return resolver !== undefined;
@@ -341,19 +426,6 @@ export function createParts(
       },
     },
   );
-  const givenClass = (
-    from: StylesApiInput,
-    name: string,
-    themeOf: () => SolixTheme = theme,
-  ): JSX.ClassValue => classesOf(from.classes, themeOf(), from)[name];
-  const givenStyle = (
-    from: StylesApiInput,
-    name: string,
-    themeOf: () => SolixTheme = theme,
-  ): JSX.CSSProperties => ({
-    ...stylesOf(partsOf(from.styles, themeOf(), from)[name]),
-    ...varsOf(from.vars, themeOf(), from)[name],
-  });
   const ownAttributes = options?.own ?? {};
   const ownNames = new Set(Object.keys(ownAttributes).map(asciiLowercase));
   const owned = (key: PropertyKey) =>
@@ -394,14 +466,31 @@ export function createParts(
     );
   };
   const carried = options?.carried;
+  const sourcesOf = (name: string): readonly Source[] => [
+    ...(name === rootPart && carried !== undefined
+      ? [
+          themeSource(carried.component, carried.part, carried.from, carried.theme),
+          {
+            styling: () => carried.from,
+            props: carried.from,
+            part: carried.part,
+            theme: carried.theme,
+          },
+        ]
+      : []),
+    themeSource(component, name, props, theme),
+    { styling: () => props, props, part: name, theme },
+  ];
   const partClass = (name: string): JSX.ClassValue => [
     props.unstyled ? undefined : stylex.attrs(compiled[name]).class,
     stableClass(component, name),
     name === rootPart && carried !== undefined
-      ? givenClass(carried.from, carried.part, carried.theme)
+      ? stableClass(carried.component, carried.part)
       : undefined,
-    givenClass(props, name),
+    sourcesOf(name).map(givenClass),
   ];
+  const partStyle = (name: string): JSX.CSSProperties =>
+    Object.assign({}, ...sourcesOf(name).map(givenStyle));
   const mods = () =>
     boxAttributes(rest, [
       ...resolvers.map(({ resolved }) => resolved().mod),
@@ -434,8 +523,7 @@ export function createParts(
         return withConsumerStyle(
           {
             ...resolvers.reduce((all, { resolved }) => ({ ...all, ...resolved().properties }), {}),
-            ...(carried === undefined ? {} : givenStyle(carried.from, carried.part, carried.theme)),
-            ...givenStyle(props, rootPart),
+            ...partStyle(rootPart),
           },
           options?.sdkWritesStyle && !isServer ? (style ?? {}) : style,
         );
@@ -448,7 +536,7 @@ export function createParts(
         return partClass(name);
       },
       get style() {
-        return withConsumerStyle(givenStyle(props, name));
+        return withConsumerStyle(partStyle(name));
       },
     });
   return { root, part };

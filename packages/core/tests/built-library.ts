@@ -147,6 +147,23 @@ export function renderBuiltWithin(around: Around, name: string, props: ConsumerP
   return memberMarkupOf(
     renderToString(() => created(name, props, around)),
     builtStableClass(around.carrier, ""),
+    builtStableClass(name, builtRootPart),
+  );
+}
+
+export function renderBuiltUnder(
+  theme: object,
+  name: string,
+  props: ConsumerProps,
+  around: Around | undefined,
+): string {
+  return renderToString(() =>
+    createComponent(builtNamed("SolixProvider"), {
+      theme,
+      get children() {
+        return created(name, props, around);
+      },
+    }),
   );
 }
 

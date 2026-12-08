@@ -1,6 +1,13 @@
 import * as stylex from "@stylexjs/stylex";
 import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
-import { createParts, defaultsOf, type PolymorphicProps, withDefaults } from "#/src/parts.ts";
+import {
+  createParts,
+  defaultsOf,
+  extend,
+  type PolymorphicProps,
+  withDefaults,
+  withProps,
+} from "#/src/parts.ts";
 
 const styles = stylex.create({
   root: {
@@ -19,7 +26,7 @@ export type CenterProps<T extends ValidComponent = "div"> = PolymorphicProps<
   { inline?: boolean }
 >;
 
-const defaults = defaultsOf<CenterProps>()({ component: "div" });
+const defaults = defaultsOf<CenterProps>("Center")({ component: "div" });
 
 export function Center<T extends ValidComponent = "div">(props: CenterProps<T>): JSX.Element;
 export function Center(props: CenterProps): JSX.Element;
@@ -32,3 +39,6 @@ export function Center<T extends ValidComponent = "div">(rawProps: CenterProps<T
   const Root = dynamic(() => props.renderRoot ?? props.component);
   return <Root {...root} />;
 }
+
+Center.extend = extend<CenterProps>;
+Center.withProps = withProps(Center);

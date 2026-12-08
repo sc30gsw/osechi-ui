@@ -10,6 +10,7 @@ import {
   builtHandledKeys,
   renderBuilt,
   renderBuiltTwice,
+  renderBuiltUnder,
   renderBuiltWithin,
 } from "#/tests/built-library.ts";
 import { elementsOf } from "#/tests/markup.ts";
@@ -262,6 +263,10 @@ function aroundOf(name: string): Around | undefined {
 function renderGiven(name: string, given: ConsumerProps): string {
   const around = aroundOf(name);
   return around === undefined ? renderBuilt(name, given) : renderBuiltWithin(around, name, given);
+}
+
+export function renderUnderTheme(name: string, theme: object, props: ConsumerProps): string {
+  return renderBuiltUnder(theme, name, { ...fixturePropsOf(name), ...props }, aroundOf(name));
 }
 
 export function renderTwiceOnOnePage(name: string): string {

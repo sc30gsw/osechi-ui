@@ -8,7 +8,7 @@ const styles = stylex.create({
 
 export type BoxProps<T extends ValidComponent = "div"> = PolymorphicProps<T, typeof styles>;
 
-const defaults = defaultsOf<BoxProps>()({ component: "div" });
+const defaults = defaultsOf<BoxProps>("Box")({ component: "div" });
 
 export function Box<T extends ValidComponent = "div">(props: BoxProps<T>): JSX.Element;
 export function Box(props: BoxProps): JSX.Element;

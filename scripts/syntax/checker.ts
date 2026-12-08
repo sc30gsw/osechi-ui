@@ -152,13 +152,6 @@ function readsByName(declaration: ts.Node): boolean {
   );
 }
 
-export function hasCallSignature(program: Program, node: ts.Node | undefined): boolean {
-  const type = node && program.checker.getTypeAtLocation(node);
-  return (
-    type !== undefined && program.checker.getSignaturesOfType(type, SignatureKind.Call).length > 0
-  );
-}
-
 export function calledDeclaration(
   program: Program,
   call: ts.CallExpression | ts.NewExpression,

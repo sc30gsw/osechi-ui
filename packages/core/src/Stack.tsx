@@ -1,6 +1,13 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
-import { createParts, type ElementProps } from "#/src/parts.ts";
+import {
+  createParts,
+  defaultsOf,
+  type ElementProps,
+  extend,
+  withDefaults,
+  withProps,
+} from "#/src/parts.ts";
 import { stackVariables } from "#/src/Stack.variables.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
@@ -30,9 +37,15 @@ export type StackProps = ElementProps<
   }
 >;
 
-export function Stack(props: StackProps) {
+const defaults = defaultsOf<StackProps>(stackVariables)({});
+
+export function Stack(rawProps: StackProps) {
+  const props = withDefaults(defaults, rawProps);
   const { root } = createParts(stackVariables, styles, props, {
     variables: { "stack-align": "align", "stack-gap": "gap", "stack-justify": "justify" },
   });
   return <div {...root} />;
 }
+
+Stack.extend = extend<StackProps>;
+Stack.withProps = withProps(Stack);

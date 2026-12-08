@@ -350,8 +350,8 @@ export const layoutStatuses = {
   renderRoot: "holds",
   "static classes": "foundations 19",
   "static varsResolver": "foundations 20",
-  "extend and withProps": "foundations 9",
-  "theme defaults": "foundations 8",
-  "theme classes": "foundations 8",
-  "theme styles": "foundations 8",
+  "extend and withProps": "holds",
+  "theme defaults": "holds",
+  "theme classes": "holds",
+  "theme styles": "holds",
 } as const satisfies Record<SharedPromise, "holds" | GapItem>;

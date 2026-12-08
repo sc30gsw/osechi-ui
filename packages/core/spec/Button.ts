@@ -74,10 +74,10 @@ const shared = sharedSuite({
     renderRoot: "holds",
     "static classes": "Button 15",
     "static varsResolver": "Button 3",
-    "extend and withProps": "foundations 9",
-    "theme defaults": "foundations 8",
+    "extend and withProps": "holds",
+    "theme defaults": "holds",
     "theme classes": "Button 15",
-    "theme styles": "foundations 8",
+    "theme styles": "holds",
   },
 });
 

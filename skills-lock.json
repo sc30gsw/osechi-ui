@@ -82,6 +82,13 @@
       "skillPath": "skills/reactivity/SKILL.md",
       "computedHash": "ef11b0137aa1eab29480c31c88c4646aefdd9ae547955d1f02abfd4f60998780"
     },
+    "solid-library": {
+      "source": "lxsmnsyc/solid-skills",
+      "commit": "920d3e1133d4791b107a9ca81fba2ce472bb1f95",
+      "sourceType": "github",
+      "skillPath": "skills/solid-library/SKILL.md",
+      "computedHash": "b74f0e3dfa8ad86e3b328e5343d309077479dc917b050c66e8d267a81cac2333"
+    },
     "ssr-safe-state": {
       "source": "lxsmnsyc/solid-skills",
       "commit": "920d3e1133d4791b107a9ca81fba2ce472bb1f95",

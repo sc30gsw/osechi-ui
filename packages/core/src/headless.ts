@@ -55,6 +55,22 @@ type Handler =
   | ((event: Handled) => void)
   | readonly [(data: unknown, event: Handled) => void, unknown];
 
+type RefGiven = ((element: never) => void) | readonly ((element: never) => void)[];
+
+type HandlerGiven =
+  | ((event: never) => unknown)
+  | readonly [(data: never, event: never) => unknown, unknown];
+
+type OwnGiven<Slot> = Slot extends { readonly own?: infer Own } ? Own : never;
+
+type RootBehaviourProps<Given> = {
+  readonly [Key in keyof OwnGiven<Given>]?: Key extends "ref"
+    ? RefGiven
+    : Key extends `on${Capitalize<string>}`
+      ? HandlerGiven
+      : never;
+};
+
 const handlerProp = /^on[A-Z]/;
 
 function isHandlerProp(name: string): boolean {
@@ -136,8 +152,8 @@ type SlotPropsGetter<P extends Primitive, Slot extends SlotName<P>> =
     ? { props?: () => PropsOf<P, Slot> }
     : { props: () => PropsOf<P, Slot> };
 
-type Bound<P extends Primitive> = {
-  [Slot in SlotName<P>]: { slot: Slot; own?: ComponentProps } & SlotPropsGetter<P, Slot>;
+type Bound<P extends Primitive, Own = ComponentProps> = {
+  [Slot in SlotName<P>]: { slot: Slot; own?: Own } & SlotPropsGetter<P, Slot>;
 }[SlotName<P>];
 
 type StyledParts<Root, Name extends string, Styled> = {
@@ -163,7 +179,13 @@ export type Behaviour<P extends Primitive> = {
   present: <Slot extends SlotName<P>>(slot: Slot, props?: () => PropsOf<P, Slot>) => boolean;
   bind: <Root, Name extends string, Styled, Slots>(
     parts: StyledParts<Root, Name, Styled> & RendersItsChildrenItself<Root>,
-    slots: { [Part in keyof Slots]: Part extends typeof rootPart | Name ? Bound<P> : never },
+    slots: Slots & {
+      [Part in keyof Slots]: Part extends typeof rootPart
+        ? Bound<P, RootBehaviourProps<Slots[Part]>>
+        : Part extends Name
+          ? Bound<P>
+          : never;
+    },
   ) => StyledParts<Root, Name, Styled>;
 };
 

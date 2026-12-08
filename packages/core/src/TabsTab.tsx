@@ -112,6 +112,12 @@ export function TabsTab(props: TabsTabProps) {
   const { root, part } = tabs.behaviour.bind(
     createParts("TabsTab", styles, props, {
       keep: ["value", "leftSection", "rightSection", "children"],
+      own: {
+        get id() {
+          return partId(tabs.baseId(), "tab", props.value);
+        },
+      },
+      mod: () => ({ indicated: tabs.indicated(), active: tabs.selected() === props.value }),
     }),
     {
       root: {
@@ -121,15 +127,6 @@ export function TabsTab(props: TabsTabProps) {
           disabled: booleanAttribute(props.disabled),
         }),
         own: {
-          get id() {
-            return partId(tabs.baseId(), "tab", props.value);
-          },
-          get "data-indicated"() {
-            return tabs.indicated() ? "" : undefined;
-          },
-          get "data-active"() {
-            return tabs.selected() === props.value ? "" : undefined;
-          },
           ref: tabs.steps.item(() => props.value),
           onPointerDown: (event: PointerEvent & { currentTarget: HTMLButtonElement }) => {
             pressLandedInside = event.target !== event.currentTarget;

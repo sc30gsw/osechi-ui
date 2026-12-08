@@ -14,6 +14,7 @@ import {
 const sharedPromises = [
   "parts",
   "mod",
+  "mod over the component's data attributes",
   "variant",
   "size",
   "vars",
@@ -32,9 +33,18 @@ const sharedPromises = [
 
 export type SharedPromise = (typeof sharedPromises)[number];
 
-type SharedFor<R extends Reference> = R["variables"] extends readonly []
-  ? Exclude<SharedPromise, "vars" | "static varsResolver">
-  : SharedPromise;
+type FactoryPromise =
+  | "static classes"
+  | "static varsResolver"
+  | "extend and withProps"
+  | "theme defaults"
+  | "theme classes";
+
+type SharedFor<R extends Reference> = Exclude<
+  SharedPromise,
+  | (R["variables"] extends readonly [] ? "vars" | "static varsResolver" : never)
+  | (R extends { readonly factory: false } ? FactoryPromise : never)
+>;
 
 export type SharedSuite<R extends Reference> = {
   readonly component: ComponentName;
@@ -77,6 +87,19 @@ function sharedChecks<R extends Reference>({
       },
       pin: "mod writes data-test: expected false to be true",
     },
+    "mod over the component's data attributes": {
+      says: "a mod naming each data attribute the component writes on its root under its fixture writes the mod's value over the component's",
+      fixture: plain,
+      assert: ({ root, update }) => {
+        const written = root.getAttributeNames().filter((name) => name.startsWith("data-"));
+        update({ mod: Object.fromEntries(written.map((name) => [name, "from-the-mod"])) });
+        expect(
+          written.filter((name) => root.getAttribute(name) !== "from-the-mod"),
+          "data attributes the mod did not write",
+        ).toEqual([]);
+      },
+      pin: "data attributes the mod did not write: expected [",
+    },
     variant: {
       says: 'variant="__test-variant" writes data-variant="__test-variant" on the root',
       fixture: fixture({ variant: "__test-variant" }),
@@ -112,14 +135,12 @@ function sharedChecks<R extends Reference>({
       says: `attributes puts data-test-id on each of ${reference.parts.join(", ")}`,
       fixture: fixture({ attributes: onEveryPart((part) => ({ "data-test-id": part })) }),
       assert: ({ container }) => {
-        for (const part of reference.parts) {
-          expect(
-            container.querySelector(`[data-test-id="${part}"]`),
-            `attributes.${part}`,
-          ).not.toBeNull();
-        }
+        expect(
+          reference.parts.filter((part) => !container.querySelector(`[data-test-id="${part}"]`)),
+          "parts without their attributes",
+        ).toEqual([]);
       },
-      pin: "attributes.root: expected null not to be null",
+      pin: "parts without their attributes: expected [",
     },
     "classes as a function": {
       says: "classes given a function of the theme and the props puts its classes on each part",

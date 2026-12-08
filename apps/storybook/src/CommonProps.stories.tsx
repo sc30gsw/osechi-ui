@@ -1,5 +1,6 @@
 import { Box, Stack } from "@solix/core";
 import { argTypesOf } from "virtual:story-controls";
+import { expect } from "storybook/test";
 import {
   everyBreakpointValueAt,
   everyValueOf,
@@ -207,6 +208,36 @@ export const ConsumerStyling: Story = {
       <Box unstyled>unstyled</Box>
     </Stack>
   ),
+};
+
+export const DataAttributes: Story = {
+  render: () => (
+    <Stack gap="xs">
+      <Box
+        variant="outlined"
+        size="lg"
+        mod={["active", { orientation: "vertical", hidden: false }]}
+      >
+        variant, size and mod
+      </Box>
+      <Box size="5rem">a size that reads as a length</Box>
+      <Box attributes={{ root: { title: "From attributes", "data-from": "attributes" } }}>
+        attributes
+      </Box>
+    </Stack>
+  ),
+  play: async ({ canvas }) => {
+    const written = canvas.getByText("variant, size and mod");
+    await expect(written).toHaveAttribute("data-variant", "outlined");
+    await expect(written).toHaveAttribute("data-size", "lg");
+    await expect(written).toHaveAttribute("data-active");
+    await expect(written).toHaveAttribute("data-orientation", "vertical");
+    await expect(written).not.toHaveAttribute("data-hidden");
+    await expect(canvas.getByText("a size that reads as a length")).not.toHaveAttribute(
+      "data-size",
+    );
+    await expect(canvas.getByText("attributes")).toHaveAttribute("data-from", "attributes");
+  },
 };
 
 export const EveryTextAlign: Story = everyValueOf(meta, "ta", {

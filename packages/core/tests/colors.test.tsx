@@ -565,10 +565,10 @@ test(
 test("a variant the component's color option does not list falls back to its default", () => {
   const option: ListedOption = { variants: ["filled", "light"], default: "filled" };
 
-  expect(resolveColor(option, { variant: "light" }).attributes).toEqual({
+  expect(resolveColor(option, { variant: "light" }).mod).toEqual({
     [variantAttribute]: "light",
   });
-  expect(resolveColor(option, { variant: "outline" }).attributes).toEqual({
+  expect(resolveColor(option, { variant: "outline" }).mod).toEqual({
     [variantAttribute]: "filled",
   });
 });

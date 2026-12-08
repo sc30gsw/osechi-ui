@@ -19,6 +19,7 @@ type ButtonReference = (typeof buttonSpec)["reference"];
 type ButtonAbout = About<ButtonReference>;
 type ButtonProp = keyof NonNullable<Fixture<"Button">["props"]>;
 type NoVariables = { props: []; parts: []; variables: []; exports: [] };
+type NotAFactory = NoVariables & { factory: false };
 
 test("a status that holds carries no gap item, and a pending one names a gap item that exists", () => {
   expectTypeOf<"holds">().toExtend<FunctionStatus>();
@@ -80,6 +81,14 @@ test(
     expectTypeOf<"static varsResolver">().not.toExtend<
       keyof SharedSuite<NoVariables>["statuses"]
     >();
+    expectTypeOf<"mod">().toExtend<keyof SharedSuite<NotAFactory>["statuses"]>();
+    expectTypeOf<
+      Extract<
+        keyof SharedSuite<NotAFactory>["statuses"],
+        "theme defaults" | "theme classes" | "static classes" | "extend and withProps"
+      >
+    >().toBeNever();
+    expectTypeOf<"theme classes">().toExtend<keyof SharedSuite<NoVariables>["statuses"]>();
   },
 );
 

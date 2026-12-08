@@ -1,5 +1,6 @@
 import { Box, Flex } from "@solix/core";
 import { argTypesOf } from "virtual:story-controls";
+import { expect } from "storybook/test";
 import { everyValueOf, keywordGroupsOfAPropertyNotInherited } from "#/every-value.tsx";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
@@ -44,6 +45,20 @@ export const WrappedInASection: Story = {
       <Box>Third</Box>
     </Flex>
   ),
+};
+
+export const RenderedAsAList: Story = {
+  render: () => (
+    <Flex gap="md" renderRoot={(root) => <ul aria-label="Flexed list" {...root} />}>
+      <li>First</li>
+      <li>Second</li>
+    </Flex>
+  ),
+  play: async ({ canvas }) => {
+    await expect(getComputedStyle(canvas.getByRole("list", { name: "Flexed list" })).display).toBe(
+      "flex",
+    );
+  },
 };
 
 export const EveryWrap: Story = everyValueOf(meta, "wrap", {

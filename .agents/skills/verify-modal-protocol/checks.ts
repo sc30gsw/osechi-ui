@@ -14,8 +14,8 @@ export default skillChecks({
       edits: [
         {
           file: "packages/core/src/Modal.tsx",
-          replace: '      closedby="any"\n',
-          with: "",
+          replace: 'own: { "aria-labelledby": headingId, closedby: "any" },',
+          with: 'own: { "aria-labelledby": headingId },',
         },
       ],
       steps: [

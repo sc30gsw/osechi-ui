@@ -305,3 +305,90 @@ test("a Box keeps its children when a key that is not aria is added after the fi
   expect(made).toBe(1);
   expect(root.host.querySelector("span")).toBe(child);
 });
+
+const addedAndRemoved: [name: string, key: string][] = [
+  ["Box", "aria-expanded"],
+  ["Button", "aria-pressed"],
+  ["Center", "aria-busy"],
+];
+
+test.each(addedAndRemoved)(
+  "a %s keeps its children when %s is added and then removed after the first render",
+  (name, key) => {
+    const [given, setGiven] = createStore<Record<string, boolean>>({});
+    let made = 0;
+    using root = mounted(() =>
+      createComponent(
+        untyped(library[name as keyof typeof library]),
+        merge(given, {
+          get children() {
+            made += 1;
+            return <span>Child</span>;
+          },
+        }),
+      ),
+    );
+    const child = root.host.querySelector("span");
+    const seen = () => ({
+      written: root.host.firstElementChild?.getAttribute(key),
+      made,
+      same: root.host.querySelector("span") === child,
+    });
+    setGiven((draft) => {
+      draft[key] = false;
+    });
+    flush();
+    const added = seen();
+    setGiven((draft) => {
+      delete draft[key];
+    });
+    flush();
+
+    expect([added, seen()]).toEqual([
+      { written: "false", made: 1, same: true },
+      { written: null, made: 1, same: true },
+    ]);
+  },
+);
+
+test("a Box keeps its children when an async store resolves to a key set with an aria key added", async () => {
+  const settled = async () => {
+    await new Promise((resolve) => setTimeout(resolve));
+    flush();
+  };
+  const [round, setRound] = createSignal(0);
+  let made = 0;
+  using root = mounted(() => {
+    const [given] = createStore<Record<string, unknown>>(
+      async () => {
+        const at = round();
+        await Promise.resolve();
+        return at === 0 ? { title: "Title" } : { title: "Title", "aria-expanded": false };
+      },
+      { title: "Title" },
+    );
+    return (
+      <Loading fallback="Waiting">
+        {createComponent(
+          untyped(library.Box),
+          merge(given, {
+            get children() {
+              made += 1;
+              return <span>Child</span>;
+            },
+          }),
+        )}
+      </Loading>
+    );
+  });
+  await settled();
+  const child = root.host.querySelector("span");
+  setRound(1);
+  flush();
+  await settled();
+
+  expect(child).not.toBeNull();
+  expect(root.host.querySelector("div")?.getAttribute("aria-expanded")).toBe("false");
+  expect(made).toBe(1);
+  expect(root.host.querySelector("span")).toBe(child);
+});

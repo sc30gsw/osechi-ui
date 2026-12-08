@@ -102,6 +102,12 @@ export default skillChecks({
       steps: [{ run: { tool: "vitest", files: ["packages/primitives/tests/server-state-commands.test.ts", "packages/primitives/tests/internal-value.test.ts"] }, expect: { fail: [{ file: "packages/primitives/tests/server-state-commands.test.ts", saying: "SERVER_WRITE", test: "every state command, called inside a server render, reads none of the browser resources and writes no signal" }, { file: "packages/primitives/tests/internal-value.test.ts", test: "on the server an update decides on the value staged before it and raises no Solid diagnostic" }] } }],
     },
     {
+      name: "a server state command reads the window",
+      why: "A state command called in a server render must read no browser resource, and the read must fail the test's assertion, not the server's ReferenceError, which no law judges.",
+      edits: [{ file: "packages/primitives/src/create-toggle.ts", replace: "  const toggle = (next?: ToggleRequest<T>) => {\n", with: "  const toggle = (next?: ToggleRequest<T>) => {\n    if (window.innerWidth < 0) return;\n" }],
+      steps: [{ run: { tool: "vitest", files: ["packages/primitives/tests/server-state-commands.test.ts"] }, expect: { fail: [{ file: "packages/primitives/tests/server-state-commands.test.ts", test: "every state command, called inside a server render, reads none of the browser resources", saying: "window" }] } }],
+    },
+    {
       name: "a server value reads without its memo",
       why: "A value must create the memo the browser creates and read through it, or every id drawn after it on the server differs from the browser's, and a request cannot tell the committed value from the staged one.",
       edits: [{ file: "packages/primitives/src/internal-value.ts", replace: "    get: createMemo(() => box().value, { equals }),", with: "    get: isServer ? staged : createMemo(() => box().value, { equals })," }],

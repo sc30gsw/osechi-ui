@@ -35,6 +35,9 @@ export function browserResourcesReadDuring(run: () => void): string[] {
   try {
     run();
     return touched;
+  } catch (error) {
+    if (touched.length === 0) throw error;
+    return touched;
   } finally {
     for (const { name, descriptor } of saved) {
       if (descriptor) Object.defineProperty(globalThis, name, descriptor);

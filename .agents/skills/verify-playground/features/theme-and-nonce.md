@@ -8,7 +8,7 @@ Each response of the playground sends a Content Security Policy with a nonce of 
 - `nonce-every-style` puts the page's nonce on every `<style>` in the markup and on the page, so the policy refuses none.
 - `nonce-meta-lost` keeps the nonce on each `<style>` the page adds after hydration when no `<meta>` in its head carries the nonce.
 - `theme-spacing` gives a box inside the provider's theme the padding the theme sets, and one outside it the default.
-- `page-font` gives the page's text, a button and a text input the font family of the `--solix-font-family` token, and not the browser's own font.
+- `page-font` gives the page's text, a button and a text input the font family of the `--osechi-font-family` token, and not the browser's own font.
 - `theme-font-family` gives a box inside the provider's theme the font family the theme sets, and one outside it the page's.
 - `theme-nested-primary` rethemes the button, its hover and its light variant, the selected tab, the open disclosure, the focused text input and the focus ring inside a nested theme.
 

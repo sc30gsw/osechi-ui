@@ -118,7 +118,7 @@ describe("Tabs", () => {
       await expect
         .poll(() => computed(tabNamed(page, account, name), "color"))
         .toBe(
-          expected(name === selected ? paletteToken(primaryPalette, "9") : "--solix-color-text"),
+          expected(name === selected ? paletteToken(primaryPalette, "9") : "--osechi-color-text"),
         );
     }
   });

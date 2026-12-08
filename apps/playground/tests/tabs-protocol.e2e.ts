@@ -399,7 +399,7 @@ describe("the tabs protocol", { tags: ["ported"] }, () => {
 
       await assertPropertyWithin(everySequenceAgreesOn(page, playgroundUrl(app)), {
         numRuns: generatedRuns,
-        seed: seedFrom(process.env.SOLIX_PROPERTY_SEED),
+        seed: seedFrom(process.env.OSECHI_PROPERTY_SEED),
         startedAt: Date.now(),
         timeout: generatedSequencesTimeout,
       });
@@ -416,7 +416,7 @@ describe("the tabs protocol", { tags: ["ported"] }, () => {
 
       await assertPropertyWithin(everyClickReachesItsTabOrSaysSoOn(page, playgroundUrl(app)), {
         numRuns: runsAsThePageMoves,
-        seed: seedFrom(process.env.SOLIX_PROPERTY_SEED),
+        seed: seedFrom(process.env.OSECHI_PROPERTY_SEED),
         startedAt: Date.now(),
         timeout: generatedSequencesTimeout,
       });
@@ -435,7 +435,7 @@ describe("the tabs protocol", { tags: ["ported"] }, () => {
 
       await assertPropertyWithin(nothingScrollsAfterTheKeyStepOn(page), {
         numRuns: keyRuns,
-        seed: seedFrom(process.env.SOLIX_PROPERTY_SEED),
+        seed: seedFrom(process.env.OSECHI_PROPERTY_SEED),
         startedAt: Date.now(),
         timeout: generatedSequencesTimeout,
         examples: [

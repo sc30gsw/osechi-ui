@@ -23,7 +23,7 @@ import { repositoryRoot } from "#/tests/support/workspace.ts";
 const themeFile = "packages/core/src/create-theme.ts";
 const themeMaker = "createTheme";
 const themedKey = "primaryColor";
-const pageBackground = "--solix-color-body";
+const pageBackground = "--osechi-color-body";
 const minimum = 3;
 const schemes = ["light", "dark"] as const;
 const tokens = tokenValues();

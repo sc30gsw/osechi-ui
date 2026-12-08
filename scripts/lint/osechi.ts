@@ -9,7 +9,7 @@ import { noPropSeededState } from "#/scripts/lint/rules/no-prop-seeded-state.ts"
 import { noSignalWriteInComponentBody } from "#/scripts/lint/rules/no-signal-write-in-component-body.ts";
 
 export default definePlugin({
-  meta: { name: "solix" },
+  meta: { name: "osechi" },
   rules: {
     "no-augment-solid-js": noAugmentSolidJs,
     "no-browser-global-in-render": noBrowserGlobalInRender,

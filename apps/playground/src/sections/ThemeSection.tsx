@@ -1,4 +1,4 @@
-import { Box } from "@solix/core";
+import { Box } from "@osechi/core";
 import { themedByTheProvider, themeNames, themeSection } from "#/src/sections/theme-setups.ts";
 
 export function ThemeSection() {

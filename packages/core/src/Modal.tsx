@@ -7,18 +7,18 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 const styles = stylex.create({
   root: {
-    backgroundColor: tokens["--solix-color-body"],
-    borderColor: tokens["--solix-color-border"],
-    borderRadius: tokens["--solix-radius-md"],
+    backgroundColor: tokens["--osechi-color-body"],
+    borderColor: tokens["--osechi-color-border"],
+    borderRadius: tokens["--osechi-radius-md"],
     borderStyle: "solid",
     borderWidth: "1px",
-    color: tokens["--solix-color-text"],
+    color: tokens["--osechi-color-text"],
     maxWidth: "min(32rem, calc(100vw - 2rem))",
     overscrollBehavior: "contain",
     padding: 0,
     width: "100%",
     "::backdrop": {
-      backgroundColor: tokens["--solix-color-backdrop"],
+      backgroundColor: tokens["--osechi-color-backdrop"],
       overflow: "hidden",
       overscrollBehavior: "contain",
     },

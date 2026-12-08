@@ -50,7 +50,7 @@ async function mount(agentBeforeRender: boolean) {
 }
 
 for (const agentBeforeRender of [true, false]) {
-  test(`an agent ${agentBeforeRender ? "created before" : "created after"} render sees and operates Solix Tabs`, async () => {
+  test(`an agent ${agentBeforeRender ? "created before" : "created after"} render sees and operates Osechi Tabs`, async () => {
     const probe = await mount(agentBeforeRender);
     try {
       const component = probe.agent.snapshot().find((entry) => entry.component === "tabs");
@@ -81,7 +81,7 @@ for (const agentBeforeRender of [true, false]) {
   });
 }
 
-test("an agent operates a controlled Solix Tabs through its onChange contract", async () => {
+test("an agent operates a controlled Osechi Tabs through its onChange contract", async () => {
   const host = document.createElement("div");
   document.body.append(host);
   const agent = await createAgent();
@@ -111,7 +111,7 @@ test("an agent operates a controlled Solix Tabs through its onChange contract", 
   }
 });
 
-test("data-agent-hidden keeps Solix Tabs out of the agent snapshot", async () => {
+test("data-agent-hidden keeps Osechi Tabs out of the agent snapshot", async () => {
   const host = document.createElement("div");
   host.setAttribute("data-agent-hidden", "");
   document.body.append(host);
@@ -127,7 +127,7 @@ test("data-agent-hidden keeps Solix Tabs out of the agent snapshot", async () =>
   }
 });
 
-test("data-agent-confirm refuses an unapproved agent step before it changes Solix Tabs", async () => {
+test("data-agent-confirm refuses an unapproved agent step before it changes Osechi Tabs", async () => {
   const host = document.createElement("div");
   host.setAttribute("data-agent-confirm", "change the tab");
   document.body.append(host);

@@ -367,7 +367,7 @@ test(
   },
 );
 
-const token = /--solix-[\w-]+/g;
+const token = /--osechi-[\w-]+/g;
 
 function tokensNamedIn(files: readonly string[]): string[] {
   return files.flatMap((file) =>
@@ -379,7 +379,7 @@ function tokensNamedIn(files: readonly string[]): string[] {
 }
 
 test(
-  "no function spec document or shared suite names a --solix-* token, so no function entry compares a computed value with one",
+  "no function spec document or shared suite names a --osechi-* token, so no function entry compares a computed value with one",
   { tags: ["rule:function-spec-shared-foundations"] },
   () => {
     const functionOverride = effectiveOverride("packages/core/spec/Button.ts");

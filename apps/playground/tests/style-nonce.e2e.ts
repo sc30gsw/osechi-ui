@@ -73,7 +73,7 @@ async function expectNonceState(
   const selector = `[${themedByTheProvider}]`;
   expect(
     new RegExp(
-      `${cssText(selector)}\\s*\\{\\s*--solix-spacing-md:\\s*${cssText(themedSpacing.md)}`,
+      `${cssText(selector)}\\s*\\{\\s*--osechi-spacing-md:\\s*${cssText(themedSpacing.md)}`,
     ).test(inspection.libraryThemeTexts[0] ?? ""),
     "the selector the provider configures scopes the themed spacing token in the library's style",
   ).toBe(true);
@@ -88,12 +88,12 @@ async function expectThemeSpacing({
   expected: Expected;
   styleOf: StyleOf;
 }): Promise<void> {
-  expect(await styleOf({ text: themeNames.themed }, "--solix-spacing-md")).toBe(themedSpacing.md);
+  expect(await styleOf({ text: themeNames.themed }, "--osechi-spacing-md")).toBe(themedSpacing.md);
   expect(await styleOf({ text: themeNames.themed }, "padding-top")).toBe(
     await inPixels(browser, themedSpacing.md),
   );
   expect(await styleOf({ text: themeNames.untouched }, "padding-top")).toBe(
-    await inPixels(browser, expected("--solix-spacing-md")),
+    await inPixels(browser, expected("--osechi-spacing-md")),
   );
 }
 

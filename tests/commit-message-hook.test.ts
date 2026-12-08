@@ -31,7 +31,7 @@ const validSession = "https://claude.ai/code/session_01AbCdEfGhIjKlMn";
 const isolatedGitEnv = {
   GIT_CONFIG_GLOBAL: "/dev/null",
   GIT_CONFIG_NOSYSTEM: "1",
-  SOLIX_PRIVATE_TERMS: "",
+  OSECHI_PRIVATE_TERMS: "",
 };
 const temporary: string[] = [];
 

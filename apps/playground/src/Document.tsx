@@ -1,5 +1,5 @@
 import { HydrationScript, type JSX } from "@solidjs/web";
-import { colorSchemeAttribute, ColorSchemeScript } from "@solix/core";
+import { colorSchemeAttribute, ColorSchemeScript } from "@osechi/core";
 import { pageColorScheme } from "#/src/page-color-scheme.ts";
 import { playgroundColorSchemeKey } from "#/src/sections/color-scheme-setups.ts";
 import { styleNonce } from "#/src/style-nonce.ts";

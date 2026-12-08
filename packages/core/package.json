@@ -1,5 +1,5 @@
 {
-  "name": "@solix/core",
+  "name": "@osechi/core",
   "version": "0.0.0",
   "private": true,
   "license": "MIT",
@@ -33,8 +33,8 @@
     "@babel/core": "catalog:",
     "@babel/plugin-syntax-jsx": "catalog:",
     "@babel/preset-typescript": "catalog:",
+    "@osechi/primitives": "workspace:*",
     "@solidjs/web": "catalog:",
-    "@solix/primitives": "workspace:*",
     "@stylexjs/babel-plugin": "catalog:",
     "@stylexjs/stylex": "catalog:",
     "postcss": "catalog:",
@@ -42,8 +42,8 @@
     "solid-js": "catalog:"
   },
   "peerDependencies": {
+    "@osechi/primitives": "workspace:^",
     "@solidjs/web": "^2.0.4",
-    "@solix/primitives": "workspace:^",
     "@stylexjs/stylex": "^0.19.2",
     "solid-js": "^2.0.4"
   }

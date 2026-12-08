@@ -1,6 +1,6 @@
 body {
-  background-color: var(--solix-color-body);
-  color: var(--solix-color-text);
+  background-color: var(--osechi-color-body);
+  color: var(--osechi-color-text);
 }
 
 :root {

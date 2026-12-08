@@ -61,7 +61,7 @@ jobs:
       - wait: browsers
       - run: vp run verify
         env:
-          SOLIX_PRIVATE_TERMS: ${{ secrets.SOLIX_PRIVATE_TERMS }}
+          OSECHI_PRIVATE_TERMS: ${{ secrets.OSECHI_PRIVATE_TERMS }}
         id: verify
         continue-on-error: true
       - name: Say which check failed

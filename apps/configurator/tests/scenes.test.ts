@@ -5,7 +5,7 @@ import { codeOf } from "#/src/print-element.ts";
 import { sceneFilesIn, sceneTextOf, scenesIn } from "../../../scripts/configurator-scenes.ts";
 import { unprintedPropsOf, specsOfEachComponent } from "../../../scripts/story-controls.ts";
 
-const scene = (body: string) => `import { Box, type BoxProps } from "@solix/core";
+const scene = (body: string) => `import { Box, type BoxProps } from "@osechi/core";
 
 export function Demo(props: BoxProps) {
   return ${body};
@@ -77,11 +77,9 @@ test("a scene is refused when the element the configurator sets writes any attri
 });
 
 test("scenesIn skips scene files whose component is not in the given components set", () => {
-  const included = sceneFilesIn()
-    .map((file) => basename(file, ".tsx"))
-    .find((name) => unprintedPropsOf(name).size === 0);
+  const [included] = sceneFilesIn().map((file) => basename(file, ".tsx"));
   expect(included).toBeDefined();
   if (included === undefined) return;
-  const only = scenesIn(undefined, () => new Set(), new Set([included]));
+  const only = scenesIn(undefined, unprintedPropsOf, new Set([included]));
   expect(Object.keys(only)).toEqual([included]);
 });

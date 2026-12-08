@@ -59,7 +59,7 @@ export const sharedPropTypes = join(repositoryRoot, "packages/core/src/parts.ts"
 const librarySource = dirname(sharedPropTypes);
 const colorDeclarations = {
   file: join(librarySource, "colors.ts"),
-  alias: "SolixColor",
+  alias: "OsechiColor",
   table: join(librarySource, "color-table.ts"),
   palettes: "palettes",
   shades: "shades",
@@ -68,7 +68,7 @@ const scaleDeclarations = {
   file: join(librarySource, "style-prop-table.ts"),
   alias: "Scale",
   tokens: join(librarySource, "tokens.stylex.ts"),
-  tokenPrefix: "--solix-",
+  tokenPrefix: "--osechi-",
   props: join(librarySource, "style-props.ts"),
   value: "ScaleValue",
   rowScale: "scale",
@@ -545,7 +545,7 @@ export function componentPropsOf(entry: string): ComponentProps {
   return libraryOf(entry).props;
 }
 
-const resolvedLibraries = "solix:resolved-libraries";
+const resolvedLibraries = "osechi:resolved-libraries";
 
 /**
  * The Vite config bundles this module through `scripts/story-controls.ts`, and Storybook's

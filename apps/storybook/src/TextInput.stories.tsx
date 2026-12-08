@@ -1,4 +1,4 @@
-import { TextInput } from "@solix/core";
+import { TextInput } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, userEvent } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";

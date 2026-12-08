@@ -59,7 +59,7 @@ type ScratchPullRequest = {
   check: (pullRequest: PullRequestFile, head?: string, environment?: NodeJS.ProcessEnv) => Run;
 };
 
-const withTerms: NodeJS.ProcessEnv = { ...process.env, SOLIX_PRIVATE_TERMS: fakeTerm };
+const withTerms: NodeJS.ProcessEnv = { ...process.env, OSECHI_PRIVATE_TERMS: fakeTerm };
 
 async function inScratchPullRequest(use: (repository: ScratchPullRequest) => void): Promise<void> {
   await inTemporaryTree({ "src/a.ts": "a\n" }, (root) => {
@@ -477,7 +477,7 @@ describe("the text check", () => {
     });
   });
 
-  test("checks a file with the title on line 1, a blank line 2 and the body from line 3 against HEAD, as it would the opened pull request, and passes without SOLIX_PRIVATE_TERMS but says the private terms were not checked", async () => {
+  test("checks a file with the title on line 1, a blank line 2 and the body from line 3 against HEAD, as it would the opened pull request, and passes without OSECHI_PRIVATE_TERMS but says the private terms were not checked", async () => {
     await inScratchPullRequest(({ root, head }) => {
       const file = join(root, ".git", "pull-request.md");
       const run = (text: string, args = ["--file", file, "--base", "main"], env = withTerms) => {
@@ -490,7 +490,7 @@ describe("the text check", () => {
       };
       const text = `${title}\n\n${bodyWith(minimal, undefined, head)}`;
       const withoutTerms: NodeJS.ProcessEnv = { ...process.env };
-      delete withoutTerms.SOLIX_PRIVATE_TERMS;
+      delete withoutTerms.OSECHI_PRIVATE_TERMS;
 
       expect([run(text).status, run(text).stderr]).toEqual([0, ""]);
       expect(run(text.replace(head, "main")).stderr).toContain('gives "main."');

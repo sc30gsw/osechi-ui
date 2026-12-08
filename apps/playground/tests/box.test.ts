@@ -2,6 +2,7 @@ import { describe, expect, inject, test } from "vite-plus/test";
 import { expectTheBoxCascade, viewportHeight, viewports } from "#/tests/support/box-cascade.ts";
 import { builtRootPart, builtStableClass } from "../../../packages/core/tests/built-library";
 import { inEveryEngine, openPage } from "#/tests/support/playground.ts";
+import { themeFunctionsPrimaryColor } from "#/src/sections/theme-setups.ts";
 
 const url = inject("playgroundUrl");
 
@@ -23,6 +24,28 @@ inEveryEngine((browser) => {
           expect((await link.getAttribute("class"))?.split(/\s+/)).toContain(
             builtStableClass("Box", builtRootPart),
           );
+        } finally {
+          await close();
+        }
+      });
+
+      test("puts the classes, styles, vars and style its functions give for the provider's theme on its root", async () => {
+        const { page, close } = await openPage(browser(), url, { javaScriptEnabled: scripts });
+        try {
+          const themed = page.getByText("Theme functions", { exact: true });
+          expect((await themed.getAttribute("class"))?.split(/\s+/)).toContain("outlined");
+          const style = Object.fromEntries(
+            ((await themed.getAttribute("style")) ?? "")
+              .split(";")
+              .filter((declaration) => declaration.includes(":"))
+              .map((declaration) => declaration.split(":").map((part) => part.trim())),
+          );
+          expect(style).toMatchObject({
+            "--playground-from-styles": themeFunctionsPrimaryColor,
+            "--playground-from-vars": themeFunctionsPrimaryColor,
+            "--playground-from-style": themeFunctionsPrimaryColor,
+            padding: "0.5rem",
+          });
         } finally {
           await close();
         }

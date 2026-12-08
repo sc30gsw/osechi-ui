@@ -1,6 +1,6 @@
 import type { ConfiguratorInput, Element, PlainData, Token, TokenKind, Value } from "#/src/spec.ts";
 
-export const libraryPackage = "@solix/core";
+export const libraryPackage = "@osechi/core";
 export const demoName = "Demo";
 export const lineWidth = 60;
 

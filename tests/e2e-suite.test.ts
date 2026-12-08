@@ -62,7 +62,7 @@ test("the development e2e config adds only services and a worker for every file 
     expect(app.url).toMatch(anyFreePortUrl);
     expect(app.command.cwd).toBe(playgroundDirectory);
     expect(app.command.env.NODE_ENV).toBe("development");
-    expect(app.command.env.SOLIX_SERVER_IGNORE_STDIN).toBe("1");
+    expect(app.command.env.OSECHI_SERVER_IGNORE_STDIN).toBe("1");
   }
 });
 

@@ -1,4 +1,6 @@
-import { Box, Stack } from "@solix/core";
+import { Box, createTheme, OsechiProvider, Stack } from "@osechi/core";
+import type { JSX } from "@solidjs/web";
+import { createSignal } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
 import { expect } from "storybook/test";
 import {
@@ -237,6 +239,42 @@ export const DataAttributes: Story = {
       "data-size",
     );
     await expect(canvas.getByText("attributes")).toHaveAttribute("data-from", "attributes");
+  },
+};
+
+const functionsTheme = createTheme({ primaryColor: "grape" });
+
+function ThemedSection(props: { children: JSX.Element }) {
+  const [root, setRoot] = createSignal<HTMLElement>();
+  return (
+    <OsechiProvider theme={functionsTheme} withCssVariables={false} getRootElement={root}>
+      <section aria-label="A provider's theme" ref={setRoot}>
+        {props.children}
+      </section>
+    </OsechiProvider>
+  );
+}
+
+export const ThemeFunctions: Story = {
+  render: () => (
+    <ThemedSection>
+      <Box
+        variant="outlined"
+        classes={(_theme, props) => ({ root: `from-${props.variant ?? "none"}` })}
+        styles={(theme) => ({ root: { "--from-styles": theme.primaryColor } })}
+        vars={(theme) => ({ root: { "--from-vars": theme.primaryColor } })}
+        style={[outlined, (theme) => ({ "--from-style": theme.primaryColor })]}
+      >
+        classes, styles, vars and style as functions of the theme
+      </Box>
+    </ThemedSection>
+  ),
+  play: async ({ canvas }) => {
+    const themed = canvas.getByText("classes, styles, vars and style as functions of the theme");
+    await expect(themed).toHaveClass("from-outlined");
+    await expect(themed.style.getPropertyValue("--from-styles")).toBe("grape");
+    await expect(themed.style.getPropertyValue("--from-vars")).toBe("grape");
+    await expect(themed.style.getPropertyValue("--from-style")).toBe("grape");
   },
 };
 

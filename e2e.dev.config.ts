@@ -26,8 +26,8 @@ function developmentPlayground(engine: string) {
       cwd: "apps/playground",
       env: {
         NODE_ENV: "development",
-        SOLIX_SERVER_IGNORE_STDIN: "1",
-        SOLIX_SERVER_LOG_BASE: join(repositoryRoot, ".e2e/logs/dev-server-{port}"),
+        OSECHI_SERVER_IGNORE_STDIN: "1",
+        OSECHI_SERVER_LOG_BASE: join(repositoryRoot, ".e2e/logs/dev-server-{port}"),
       },
       log: `.e2e/logs/playground-dev-${engine}.log`,
     },

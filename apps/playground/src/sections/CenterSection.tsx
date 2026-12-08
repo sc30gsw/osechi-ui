@@ -1,4 +1,4 @@
-import { Box, Center } from "@solix/core";
+import { Box, Center } from "@osechi/core";
 import { refOf } from "#/src/ref-of.ts";
 
 export function CenterSection() {

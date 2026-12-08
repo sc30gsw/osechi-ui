@@ -71,13 +71,13 @@ async function expectTheScheme(page: Page, scheme: Scheme): Promise<void> {
   const input = section.getByRole("textbox", { name: schemeTexts.pageInput });
 
   expect(await computed(page.locator("body"), "background-color"), "the page").toBe(
-    await colourOf(page, written("--solix-color-body", scheme)),
+    await colourOf(page, written("--osechi-color-body", scheme)),
   );
   expect(await computed(input, "color"), "a component's text").toBe(
-    await colourOf(page, written("--solix-color-text", scheme)),
+    await colourOf(page, written("--osechi-color-text", scheme)),
   );
   expect(await computed(input, "border-top-color"), "a component's border").toBe(
-    await colourOf(page, written("--solix-color-border", scheme)),
+    await colourOf(page, written("--osechi-color-border", scheme)),
   );
   expect(await computed(input, "color-scheme"), "a native control follows").toContain(scheme);
   expect(await section.getByText(schemeTexts.shownInDark).isVisible()).toBe(scheme === "dark");

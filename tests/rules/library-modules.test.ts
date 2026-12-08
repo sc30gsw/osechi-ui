@@ -6,6 +6,7 @@ import { stylePropKeys, stylePropTable } from "#/packages/core/src/style-prop-ta
 import { themeModule, variableRows } from "#/packages/core/tests/built-library.ts";
 import { loads } from "#/scripts/runtime-dependencies.ts";
 import { fileNamedBy } from "#/scripts/subpath.ts";
+import { joinWrappedExports } from "#/scripts/barrel-statements.ts";
 import { tokenValues } from "#/scripts/tokens.ts";
 import {
   constructedClass,
@@ -83,7 +84,7 @@ function stylexRuntimeCalls(source: ts.SourceFile): string[] {
 
 const helperFile =
   /^(?:[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.tsx?|[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.stylex\.ts|index\.ts)$/;
-const tokenName = /^--solix-[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const tokenName = /^--osechi-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const libraryEntry = /(?:^|\/)src\/index\.ts$/;
 const builtLibraryFile = "packages/core/tests/built-library.ts";
 const fixturesFile = "packages/core/tests/fixtures.ts";
@@ -345,7 +346,7 @@ test(
         .filter(({ file }) => file.startsWith(source))
         .map(({ name }) => name)
         .sort();
-      const lines = readFileSync(barrel, "utf8").trim().split("\n");
+      const lines = joinWrappedExports(readFileSync(barrel, "utf8")).trim().split("\n");
       const files = lines.map((line) => {
         const specifier = barrelLine.exec(line)?.[1];
         return specifier === undefined ? undefined : fileNamedBy(barrel, specifier);
@@ -392,7 +393,7 @@ test(
   },
 );
 
-test("every public token is named --solix-*, is used by a component or the scale of a style prop, a variable or a theme key, and is defined once", () => {
+test("every public token is named --osechi-*, is used by a component or the scale of a style prop, a variable or a theme key, and is defined once", () => {
   const scalesOfStyleProps = [
     ...[...Object.values(stylePropTable), ...variableRows.map(({ row }) => row)].flatMap((row) =>
       "scale" in row && row.scale !== undefined ? [row.scale] : [],
@@ -403,7 +404,7 @@ test("every public token is named --solix-*, is used by a component or the scale
     const tokensFile = relativePath(join(source, "tokens.stylex.ts"));
     const defined = Object.keys(tokenValues(tokensFile));
     const usedByStyleProps = defined.filter((name) =>
-      scalesOfStyleProps.some((scale) => name.startsWith(`--solix-${scale}-`)),
+      scalesOfStyleProps.some((scale) => name.startsWith(`--osechi-${scale}-`)),
     );
     const used = [
       ...usedByStyleProps,

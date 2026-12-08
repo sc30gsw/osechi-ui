@@ -27,7 +27,7 @@ export default skillChecks({
       "apps/storybook/src/Group.stories.tsx",
       "apps/storybook/src/Modal.stories.tsx",
       "apps/storybook/src/SimpleGrid.stories.tsx",
-      "apps/storybook/src/SolixProvider.stories.tsx",
+      "apps/storybook/src/OsechiProvider.stories.tsx",
       "apps/storybook/src/Space.stories.tsx",
       "apps/storybook/src/Stack.stories.tsx",
       "apps/storybook/src/Tabs.stories.tsx",
@@ -46,8 +46,8 @@ export default skillChecks({
       edits: [
         {
           file: "packages/core/src/tokens.stylex.ts",
-          replace: '  "--solix-color-text": "light-dark(oklch(0.2103 0.0059 285.89), oklch(0.9911 0 0))",',
-          with: '  "--solix-color-text": "light-dark(oklch(0.2103 0.0059 285.89), oklch(0.42 0.01 268))",',
+          replace: '  "--osechi-color-text": "light-dark(oklch(0.2103 0.0059 285.89), oklch(0.9911 0 0))",',
+          with: '  "--osechi-color-text": "light-dark(oklch(0.2103 0.0059 285.89), oklch(0.42 0.01 268))",',
         },
       ],
       steps: [
@@ -72,7 +72,7 @@ export default skillChecks({
       "apps/storybook/src/Group.stories.tsx",
       "apps/storybook/src/Modal.stories.tsx",
       "apps/storybook/src/SimpleGrid.stories.tsx",
-      "apps/storybook/src/SolixProvider.stories.tsx",
+      "apps/storybook/src/OsechiProvider.stories.tsx",
       "apps/storybook/src/Space.stories.tsx",
       "apps/storybook/src/Stack.stories.tsx",
       "apps/storybook/src/Tabs.stories.tsx",

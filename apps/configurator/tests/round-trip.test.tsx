@@ -114,11 +114,11 @@ test(
     const files = ["rot", "Dd9"].map((name) =>
       writeSnippet(
         "style-name",
-        `import { Space } from "@solix/core";\n\nexport function Demo() {\n  return <Space styles={{ ${name}: {} }} />;\n}\n`,
+        `import { Space } from "@osechi/core";\n\nexport function Demo() {\n  return <Space styles={{ ${name}: {} }} />;\n}\n`,
       ),
     );
     expect(errorsOf(files, () => true).map((error) => error.split(" ")[0])).toEqual([
-      "TS2561",
+      "TS2353",
       "TS2353",
     ]);
     expect(errorsOf(files, (code) => !refusedByPropType.has(code))).toEqual([]);

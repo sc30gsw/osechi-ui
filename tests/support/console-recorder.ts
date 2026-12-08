@@ -1,4 +1,4 @@
-export const consoleProblemsKey = "__solixConsoleProblems";
+export const consoleProblemsKey = "__osechiConsoleProblems";
 
 export const recorderDidNotRun = "the console recorder did not run before the page's own scripts";
 

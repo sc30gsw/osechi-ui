@@ -39,7 +39,7 @@ function tabsOf(controlled: boolean) {
 
 function renderProbe() {
   return renderToString(() =>
-    createComponent(library.SolixProvider, {
+    createComponent(library.OsechiProvider, {
       theme: library.createTheme({ spacing: { md: "1rem" } }),
       cssVariablesSelector: ":root",
       getStyleNonce: () => nonce,

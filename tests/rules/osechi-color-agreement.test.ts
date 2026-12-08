@@ -63,10 +63,10 @@ const gapsOfTheType: [reason: string, inGap: (written: string) => boolean][] = [
 function typeVerdicts(): Map<string, boolean> {
   const declarations = candidates.map(
     (written, at) =>
-      `declare const candidate${at}: ${JSON.stringify(written)} extends SolixColor ? "${taken}" : "refused";`,
+      `declare const candidate${at}: ${JSON.stringify(written)} extends OsechiColor ? "${taken}" : "refused";`,
   );
   const file = virtualFile(
-    `import type { SolixColor } from ${JSON.stringify(colorsModule)};\n${declarations.join("\n")}\nexport {};\n`,
+    `import type { OsechiColor } from ${JSON.stringify(colorsModule)};\n${declarations.join("\n")}\nexport {};\n`,
     ".ts",
   );
   const program = openProgram([file]);
@@ -88,8 +88,8 @@ function typeVerdicts(): Map<string, boolean> {
 }
 
 test(
-  "SolixColor takes every value the run-time parser takes, and refuses every value it refuses but where the type cannot look, which the README names",
-  { tags: ["rule:solixcolor-takes-value-parsecolor"] },
+  "OsechiColor takes every value the run-time parser takes, and refuses every value it refuses but where the type cannot look, which the README names",
+  { tags: ["rule:osechicolor-takes-value-parsecolor"] },
   () => {
     const verdicts = typeVerdicts();
 

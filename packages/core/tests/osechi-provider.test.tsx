@@ -142,7 +142,7 @@ function expectedDeclarations({ theme: given }: Pick<Drawn, "theme">): string[] 
   const scales = Object.entries(given).flatMap(([key, written]) =>
     isThemeKey(key) && typeof written === "object" && written !== null
       ? Object.entries(written).flatMap(([size, declared]) => {
-          const token = `--solix-${scaleOfThemeKey[key]}-${size}`;
+          const token = `--osechi-${scaleOfThemeKey[key]}-${size}`;
           return isWritten(declared) && tokens.includes(token) ? [`${token}:${declared}`] : [];
         })
       : [],
@@ -152,7 +152,7 @@ function expectedDeclarations({ theme: given }: Pick<Drawn, "theme">): string[] 
 
 function render(drawn: Drawn): string {
   return renderToString(() =>
-    createComponent(library.SolixProvider, {
+    createComponent(library.OsechiProvider, {
       theme: drawn.theme,
       cssVariablesSelector: drawn.selector,
       getStyleNonce: () => drawn.nonce,
@@ -240,7 +240,7 @@ test(
       context,
       fc.property(theme, (given) => {
         const css = styleOf(
-          renderToString(() => createComponent(library.SolixProvider, { theme: given })),
+          renderToString(() => createComponent(library.OsechiProvider, { theme: given })),
         );
         const rules: postcss.Rule[] = [];
         const written = postcss.parse(css ?? "");
@@ -270,10 +270,10 @@ test.each([
   "a provider given %s gives its theme style the nonce of the provider around it",
   (_, own: { getStyleNonce?: () => string | null | undefined }) => {
     const html = renderToString(() =>
-      createComponent(library.SolixProvider, {
+      createComponent(library.OsechiProvider, {
         getStyleNonce: () => "outer",
         get children() {
-          return createComponent(library.SolixProvider, {
+          return createComponent(library.OsechiProvider, {
             ...own,
             theme: { spacing: { md: "1rem" } },
             cssVariablesSelector: ".inner",
@@ -292,7 +292,7 @@ test.each([
 
 test(
   "a theme's primaryColor writes every shade of the primary's alias from that palette, at no specificity in a scope rooted at the selector, on the root and on every element with a colour scheme inside it, so the nearest provider wins, and nothing for a value that names no palette or names the primary itself",
-  { tags: ["rule:solixprovider-writes-generated"] },
+  { tags: ["rule:osechiprovider-writes-generated"] },
   async (context) => {
     const named = [...palettes, ...Object.keys(paletteAliases)];
     await assertProperty(
@@ -301,11 +301,11 @@ test(
         fc.constantFrom(...named, "red.6", "#f00", "toString", "__proto__", "", "1rem;color:red"),
         fc.constantFrom(":root", ".app", "[data-theme]", "#page > main"),
         (primaryColor, selector) => {
-          const written: CreateTheme.SolixTheme = {};
+          const written: CreateTheme.OsechiTheme = {};
           Reflect.set(written, "primaryColor", primaryColor);
           const css = styleOf(
             renderToString(() =>
-              createComponent(library.SolixProvider, {
+              createComponent(library.OsechiProvider, {
                 theme: written,
                 cssVariablesSelector: selector,
               }),
@@ -344,10 +344,10 @@ test(
 test("on the server a theme's primaryColor that names no palette writes nothing without a warning, which only the browser's development build gives", () => {
   const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
   try {
-    const theme: CreateTheme.SolixTheme = {};
+    const theme: CreateTheme.OsechiTheme = {};
     Reflect.set(theme, "primaryColor", "bleu");
     expect(
-      styleOf(renderToString(() => createComponent(library.SolixProvider, { theme }))),
+      styleOf(renderToString(() => createComponent(library.OsechiProvider, { theme }))),
     ).toBeUndefined();
     expect(warn).not.toHaveBeenCalled();
   } finally {

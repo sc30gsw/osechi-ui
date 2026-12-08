@@ -52,6 +52,7 @@ inEveryEngine((browser) => {
           height: heightOf(expected, themeDefaultsValues.linkSize),
         });
         expect(link.classes).toContain(themeDefaultsValues.rootClass);
+        expect(await page.locator(themeDefaultsValues.linkHref).count()).toBe(1);
       } finally {
         await close();
       }

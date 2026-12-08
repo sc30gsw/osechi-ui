@@ -39,7 +39,11 @@ export function ThemeDefaultsSection() {
     switched() ? themeDefaultsValues.switchedVariant : themeDefaultsValues.variant;
 
   return (
-    <Box component="section" aria-label={themeDefaultsSection}>
+    <Box
+      component="section"
+      id={themeDefaultsValues.linkHref.slice(1)}
+      aria-label={themeDefaultsSection}
+    >
       <p>
         Theme: Button variant {variant()}, size {themeDefaultsValues.size}, classes.root{" "}
         {themeDefaultsValues.rootClass}. Link withProps: size {themeDefaultsValues.linkSize}, href{" "}

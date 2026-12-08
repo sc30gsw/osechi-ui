@@ -10,7 +10,7 @@ catalog:
   "@babel/plugin-syntax-jsx": ^8.0.1
   "@babel/preset-typescript": ^8.0.7
   "@e2e-dev/web": 0.17.1
-  "@solidjs/compiler": 2.0.3
+  "@solidjs/compiler": 2.0.4
   "@solidjs/signals": 2.0.4
   "@solidjs/vite-plugin": 3.0.1
   "@solidjs/web": 2.0.4

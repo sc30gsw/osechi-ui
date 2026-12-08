@@ -28,7 +28,7 @@ function main(args: readonly string[]): number {
     );
     if (unhandled.length > 0) {
       console.error(
-        `${unhandled.length} bot review ${unhandled.length === 1 ? "thread has" : "threads have"} neither a reply by a person nor the bot's own "Resolved" reply. Fix each or reply with the reason, then run this again.`,
+        `${unhandled.length} bot review ${unhandled.length === 1 ? "thread has" : "threads have"} no answer after its latest finding: no reply by an account that is not a bot and no "Resolved" reply by the bot. Each line names the thread's id and its latest finding. Fix each or reply with the reason, then run this again.`,
       );
       for (const thread of unhandled) console.error(describeThread(thread));
       return 1;

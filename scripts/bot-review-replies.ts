@@ -58,18 +58,25 @@ function isNewFinding(thread: BotThread, { author, body }: ReviewComment): boole
   );
 }
 
-function unhandled({ id, path, url, body }: ReviewComment): UnhandledThread {
-  return { id, path, url, firstLine: firstLineOf(body) };
+function unhandledThread(thread: BotThread, finding: ReviewComment): UnhandledThread {
+  return {
+    id: thread.id,
+    path: thread.path,
+    url: finding.url,
+    firstLine: firstLineOf(finding.body),
+  };
 }
 
 export function readThreads(comments: readonly ReviewComment[]): ThreadReading {
   const threads = comments.filter(isBotThread);
-  const open = threads.filter((thread) => {
+  const unhandled = threads.flatMap((thread) => {
     const replies = comments.filter(({ inReplyTo }) => inReplyTo === thread.id);
     const lastFinding = replies.findLastIndex((reply) => isNewFinding(thread, reply));
-    return !replies.slice(lastFinding + 1).some((reply) => handles(thread, reply));
+    return replies.slice(lastFinding + 1).some((reply) => handles(thread, reply))
+      ? []
+      : [unhandledThread(thread, replies[lastFinding] ?? thread)];
   });
-  return { handled: threads.length - open.length, unhandled: open.map(unhandled) };
+  return { handled: threads.length - unhandled.length, unhandled };
 }
 
 export function describeThread({ id, path, firstLine, url }: UnhandledThread): string {

@@ -376,5 +376,8 @@ test(
         "run `node scripts/check-bot-review-replies.ts <pull request>`",
       );
     }
+    expect(parts.get("Merge status")).toContain(
+      "While it exits with any status but 0, report the pull request as not ready to merge",
+    );
   },
 );

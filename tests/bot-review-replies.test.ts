@@ -95,7 +95,7 @@ describe("readThreads", () => {
   );
 
   test(
-    "a person's reply stops handling a thread once the same bot replies after it with a new 🔴 or 🟡 finding, until someone answers that",
+    "a person's reply stops handling a thread once the same bot replies after it with a new 🔴 or 🟡 finding, which the thread is then listed by under its first comment's id, until someone answers that",
     { tags: ["rule:bot-review-thread-reply"] },
     () => {
       const answered = [finding, comment(2, person, "Fixed in abc1234.", 1)];
@@ -106,7 +106,14 @@ describe("readThreads", () => {
         1,
       );
 
-      expect(threadsOf(...answered, newFinding).unhandled.map(({ id }) => id)).toEqual([1]);
+      expect(threadsOf(...answered, newFinding).unhandled).toEqual([
+        {
+          id: 1,
+          path: "scripts/a.ts",
+          url: newFinding.html_url,
+          firstLine: "🟡 **The fix misses a case**",
+        },
+      ]);
       expect(threadsOf(...answered, comment(3, otherBot, "🔴 **Another view**", 1)).handled).toBe(
         1,
       );

@@ -1,0 +1,16 @@
+import { createSignal } from "solid-js";
+
+export const seed = Math.random();
+export const started = Date.now();
+
+export function Broken() {
+  const id = crypto.randomUUID();
+  const [at] = createSignal(performance.now());
+  return [id, at];
+}
+
+export const Arrow = () => Date.now();
+
+export class Stamped {
+  static created = Date.now();
+}

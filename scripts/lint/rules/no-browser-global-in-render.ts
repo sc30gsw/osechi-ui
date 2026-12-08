@@ -1,6 +1,6 @@
 import type { ESTree } from "vite-plus/lint/plugins";
 import { defineRule } from "vite-plus/lint/plugins";
-import { atModuleScope, componentOf } from "#/scripts/lint/solid-syntax.ts";
+import { atModuleScope, componentOf, globalReferences } from "#/scripts/lint/solid-syntax.ts";
 
 const browserGlobals: ReadonlySet<string> = new Set([
   "window",
@@ -34,9 +34,9 @@ export const noBrowserGlobalInRender = defineRule({
   create(context) {
     return {
       "Program:exit"() {
-        for (const reference of context.sourceCode.scopeManager.globalScope?.through ?? []) {
+        for (const reference of globalReferences(context, browserGlobals)) {
           const { identifier } = reference;
-          if (!browserGlobals.has(identifier.name) || isTypeOrTypeofOperand(identifier)) continue;
+          if (isTypeOrTypeofOperand(identifier)) continue;
           if (!atModuleScope(context, identifier) && !componentOf(identifier)) continue;
           context.report({
             node: identifier,

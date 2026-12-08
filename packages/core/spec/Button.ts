@@ -76,7 +76,8 @@ const shared = sharedSuite({
     "static varsResolver": "Button 3",
     "extend and withProps": "foundations 9",
     "theme defaults": "foundations 8",
-    "theme classes": "foundations 8",
+    "theme classes": "Button 15",
+    "theme styles": "foundations 8",
   },
 });
 

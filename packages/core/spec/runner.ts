@@ -169,11 +169,16 @@ function exportAt(path: ComponentPath): Component {
   return found as Component;
 }
 
+function withPropsOf(path: ComponentPath, fixed: Props): Component {
+  return Reflect.apply(exportAt(`${path}.withProps`), undefined, [fixed]) as Component;
+}
+
 function resolve(node: Node<ComponentPath> | Fixture | LookFixture): Resolved {
   const { children } = node;
+  const fixed = "withProps" in node ? node.withProps : undefined;
   return {
     path: node.component,
-    component: exportAt(node.component),
+    component: fixed === undefined ? exportAt(node.component) : withPropsOf(node.component, fixed),
     props: resolveProps(givenProps(node)),
     ...(children === undefined
       ? {}

@@ -1,6 +1,6 @@
 import { expectTypeOf, test } from "vite-plus/test";
 import type { JSX } from "@solidjs/web";
-import type { Button, SolixTheme, Tabs } from "#/src/index.ts";
+import type { Button, SolixTheme, Tabs, TabsTab } from "#/src/index.ts";
 
 type Entries = NonNullable<SolixTheme["components"]>;
 type DefaultsOf<Name extends keyof Entries> = NonNullable<
@@ -43,4 +43,15 @@ test("a theme's components map names each exported component that takes classes,
   expectTypeOf<Entries>().toHaveProperty("TabsTab");
   expectTypeOf<Entries>().not.toHaveProperty("colorSchemeAttribute");
   expectTypeOf<Entries>().not.toHaveProperty("SolixProvider");
+});
+
+test("a theme's defaultProps and withProps take no element, and still take a function", () => {
+  const onClick = () => undefined;
+  expectTypeOf<DefaultsOf<"Button">>().not.toHaveProperty("children");
+  expectTypeOf<DefaultsOf<"TabsTab">>().not.toHaveProperty("leftSection");
+  expectTypeOf<DefaultsOf<"TabsTab">>().not.toHaveProperty("rightSection");
+  expectTypeOf<FixedBy<typeof TabsTab>>().not.toHaveProperty("children");
+  expectTypeOf<FixedBy<typeof TabsTab>>().not.toHaveProperty("leftSection");
+  expectTypeOf<{ onClick: typeof onClick }>().toExtend<DefaultsOf<"Button">>();
+  expectTypeOf<{ onClick: typeof onClick }>().toExtend<FixedBy<typeof TabsTab>>();
 });

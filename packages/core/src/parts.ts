@@ -215,15 +215,20 @@ export type LiteralValues<D> = { readonly [K in keyof D]-?: OneLiteral<D[K]> };
 
 export type ControlledKey = keyof ControlledProps<unknown>;
 
-const controlledKeys = {
+export type ElementKey = "children" | "leftSection" | "rightSection";
+
+const unfilled = {
   value: true,
   defaultValue: true,
   onChange: true,
-} satisfies Record<ControlledKey, true>;
+  children: true,
+  leftSection: true,
+  rightSection: true,
+} satisfies Record<ControlledKey | ElementKey, true>;
 
-const fillable = (key: string) => key !== "__proto__" && !Object.hasOwn(controlledKeys, key);
+const fillable = (key: string) => key !== "__proto__" && !Object.hasOwn(unfilled, key);
 
-export type Fixed<P> = { readonly [K in Exclude<keyof P, ControlledKey>]?: P[K] };
+export type Fixed<P> = { readonly [K in Exclude<keyof P, ControlledKey | ElementKey>]?: P[K] };
 
 type DefaultsFor<P, D> = {
   readonly [K in keyof D]: K extends ControlledKey
@@ -305,6 +310,7 @@ export type FixedComponent<P> = ((props: P) => JSX.Element) & {
   withProps: (fixed: Fixed<P>) => FixedComponent<P>;
 };
 
+/** The component it gives fills each prop the caller leaves `undefined`, `null` or unset with the one fixed here, over a theme's `defaultProps`. It fixes no `value`, `defaultValue` or `onChange`, and no `children`, `leftSection` or `rightSection`, since one element would be one node for every instance. */
 export function withProps<P extends object>(
   component: (props: P) => JSX.Element,
 ): (fixed: Fixed<P>) => FixedComponent<P> {

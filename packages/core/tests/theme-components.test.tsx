@@ -170,3 +170,31 @@ test("a theme's defaultProps and withProps give no value, defaultValue or onChan
     ["a"],
   );
 });
+
+test("a theme's defaultProps and withProps give no children or section, and give a function as it is", () => {
+  const elementsGiven = {
+    children: "From a default",
+    leftSection: "From a default",
+    rightSection: "From a default",
+  };
+  const renderRoot = (root: object) => `rendered by renderRoot ${Object.keys(root).length > 0}`;
+  const themed = themeOf("TabsTab", { defaultProps: elementsGiven });
+  const tab = (Tab: (props: object) => JSX.Element) => () =>
+    createComponent(library.Tabs, {
+      get children() {
+        return createComponent(Tab, { value: "a" });
+      },
+    });
+
+  expect(under([themed], tab(Object(library.TabsTab))), "theme").not.toContain("From a default");
+  expect(
+    under([], tab(Object(library.TabsTab.withProps(Object(elementsGiven))))),
+    "withProps",
+  ).not.toContain("From a default");
+  expect(
+    under([themeOf("Button", { defaultProps: { renderRoot } })], () => createComponent(Button, {})),
+  ).toContain("rendered by renderRoot true");
+  expect(under([], () => createComponent(Button.withProps({ renderRoot }), {}))).toContain(
+    "rendered by renderRoot true",
+  );
+});

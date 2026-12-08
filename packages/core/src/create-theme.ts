@@ -14,9 +14,9 @@ import { declarable } from "#/src/css-syntax.ts";
 import { fontFamilyToken, pageFontFamily } from "#/src/page-font.ts";
 import { type ScaleKey, tokenOf } from "#/src/style-props.ts";
 import { isRecord } from "#/src/box-mod.ts";
-import type { ValidComponent } from "@solidjs/web";
+import type { JSX, ValidComponent } from "@solidjs/web";
 import type * as Library from "#/src/index.ts";
-import type { Fixed } from "#/src/parts.ts";
+import type { ElementKey, Fixed } from "#/src/parts.ts";
 
 export const scaleOfThemeKey = {
   spacing: "spacing",
@@ -54,14 +54,28 @@ type Themed = {
     : never;
 }[keyof Exports];
 
-type Factories<Components extends Record<keyof Components, Statics>> = Components;
+type Factories<
+  Components extends Record<keyof Components, Statics>,
+  Elements extends ElementKey,
+> = Components & Record<never, Elements>;
+
+type ElementValued<Props> = {
+  [Key in keyof Props]-?: 0 extends 1 & Props[Key]
+    ? never
+    : JSX.Element extends Props[Key]
+      ? Key
+      : never;
+}[keyof Props];
 
 type Statics = { readonly extend: unknown; readonly withProps: unknown };
 
-type ThemedExports = Factories<Pick<Exports, Themed>>;
+type ThemedExports = Factories<
+  Pick<Exports, Themed>,
+  { [Name in Themed]: ElementValued<PropsOf<Exports[Name]>> }[Themed]
+>;
 
 export type ThemeComponent<Props> = {
-  /** Each fills a prop the component is given `undefined`, `null` or nothing for, over the component's own default and under `withProps`. It gives no `value`, `defaultValue` or `onChange`, so `null` given to one of them keeps its meaning. */
+  /** Each fills a prop the component is given `undefined`, `null` or nothing for, over the component's own default and under `withProps`. It gives no `value`, `defaultValue` or `onChange`, so `null` given to one of them keeps its meaning, and no `children`, `leftSection` or `rightSection`: one element would be one node for every instance, so a theme gives text and values, and an element is the component's to render. */
   defaultProps?: {
     readonly [Key in keyof Fixed<Props>]?: Key extends "component"
       ? ValidComponent

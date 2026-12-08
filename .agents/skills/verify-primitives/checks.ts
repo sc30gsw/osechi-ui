@@ -200,7 +200,7 @@ export default skillChecks({
           with: "        false,",
         },
       ],
-      steps: [{ run: { tool: "vitest", files: ["packages/primitives/tests/create-focus-trap.browser.test.tsx"], seed: -1963831030 }, expect: { fail: [{ file: "packages/primitives/tests/create-focus-trap.browser.test.tsx", saying: "focus lands where the engine's order says", test: "Tab and Shift+Tab are the browser's own, never prevented, and wrap at both ends" }] } }],
+      steps: [{ run: { tool: "vitest", files: ["packages/primitives/tests/create-focus-trap.browser.test.tsx"], seed: -1963831030 }, expect: { fail: [{ file: "packages/primitives/tests/create-focus-trap.browser.test.tsx", saying: "focus lands where the engine's order says", test: "after its only stop, a focused input, is removed, Tab brings focus to the container, and two buttons are added, Shift+Tab from the container keeps focus in the trap" }] } }],
     },
   ],
 });

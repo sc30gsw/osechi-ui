@@ -188,6 +188,31 @@ test("a Box whose component is a function gives it no classes or styles when non
   expect(received).toEqual([[undefined, undefined]]);
 });
 
+test("a Grid's classes function for col receives the Grid's theme on each Grid.Col, not the nearest provider's", () => {
+  const seen: unknown[] = [];
+  rendered(
+    within({ primaryColor: "grape" }, () =>
+      createComponent(library.Grid, {
+        classes: (theme: SolixTheme) => {
+          seen.push(theme.primaryColor);
+          return { col: `col-${String(theme.primaryColor)}` };
+        },
+        get children() {
+          return createComponent(library.SolixProvider, {
+            theme: { primaryColor: "teal" },
+            get children() {
+              return createComponent(library.GridCol, {});
+            },
+          });
+        },
+      }),
+    ),
+  );
+
+  expect(seen.length).toBeGreaterThan(0);
+  expect(seen.every((primary) => primary === "grape")).toBe(true);
+});
+
 const notAttributeNames = { "": 0, "a b": 1, "a=b": 2, 'a"b': 3 };
 
 const attributeNamesOf = (element: Element) =>

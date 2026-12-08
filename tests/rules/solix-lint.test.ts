@@ -80,7 +80,7 @@ test(
   async () => {
     const rule = "no-effect-writes-signal";
     expect(await linesFoundIn(rule, fixture(`${rule}.broken.txt`))).toEqual([
-      19, 24, 28, 33, 40, 44, 46, 48,
+      19, 24, 28, 33, 40, 44, 46, 48, 51, 52, 53, 56,
     ]);
     expect(await linesFoundIn(rule, fixture(`${rule}.clean.txt`))).toEqual([]);
   },

@@ -3,7 +3,7 @@ import {
   effectFunctionOf,
   effectOf,
   enclosingFunction,
-  setterBindingOf,
+  isSetter,
 } from "#/scripts/lint/solid-syntax.ts";
 
 function message(setter: string, effect: string): string {
@@ -15,17 +15,15 @@ export const noEffectWritesSignal = defineRule({
     return {
       CallExpression(node) {
         const effect = effectFunctionOf(context, node);
-        if (effect?.fn?.type === "Identifier") {
-          const setter = setterBindingOf(context, effect.fn);
-          if (setter !== undefined)
-            context.report({ node: effect.fn, message: message(setter, effect.name) });
+        const given = effect?.fn;
+        if (effect && given?.type === "Identifier" && isSetter(context, given)) {
+          context.report({ node: given, message: message(given.name, effect.name) });
         }
-        if (node.callee.type !== "Identifier") return;
-        const setter = setterBindingOf(context, node.callee);
         const host = enclosingFunction(node);
         const running = host && effectOf(context, host);
-        if (setter === undefined || running === undefined) return;
-        context.report({ node, message: message(setter, running) });
+        if (running === undefined || node.callee.type !== "Identifier") return;
+        if (!isSetter(context, node.callee)) return;
+        context.report({ node, message: message(node.callee.name, running) });
       },
     };
   },

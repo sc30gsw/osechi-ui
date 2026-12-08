@@ -59,7 +59,7 @@ function solidImportOf(context: Context, node: ESTree.Node, name: string): ESTre
   return definition?.node;
 }
 
-export function solidCallOf(context: Context, call: ESTree.CallExpression): string | undefined {
+function solidCallOf(context: Context, call: ESTree.CallExpression): string | undefined {
   const { callee } = call;
   if (callee.type === "Identifier") {
     const specifier = solidImportOf(context, call, callee.name);
@@ -112,20 +112,19 @@ export function solidCallIn(
   return name !== undefined && makers.has(name) ? name : undefined;
 }
 
-export function setterBindingOf(
+export function isSetter(
   context: Context,
-  identifier: ESTree.IdentifierReference,
-): string | undefined {
+  identifier: Extract<ESTree.Node, { type: "Identifier" }>,
+): boolean {
   const definition = bindingOf(context, identifier, identifier.name)?.defs[0];
   const declarator = definition?.node;
   if (definition?.type !== "Variable" || declarator?.type !== "VariableDeclarator") {
-    return undefined;
+    return false;
   }
   const { id, init } = declarator;
   const setter = id.type === "ArrayPattern" ? id.elements[1] : undefined;
-  if (setter?.type !== "Identifier" || setter.name !== identifier.name) return undefined;
-  const made = init?.type === "CallExpression" && solidCallIn(context, init, setterMakers);
-  return made ? identifier.name : undefined;
+  if (setter?.type !== "Identifier" || setter.name !== identifier.name) return false;
+  return init?.type === "CallExpression" && solidCallIn(context, init, setterMakers) !== undefined;
 }
 
 const effectFunctionPositions: ReadonlyMap<string, number> = new Map([
@@ -134,37 +133,38 @@ const effectFunctionPositions: ReadonlyMap<string, number> = new Map([
   ["createTrackedEffect", 0],
 ]);
 
+function keyIsEffect(key: ESTree.PropertyKey): boolean {
+  return key.type === "Identifier"
+    ? key.name === "effect"
+    : key.type === "Literal" && key.value === "effect";
+}
+
+function bundledEffect(bundle: ESTree.ObjectExpression): ESTree.Node | undefined {
+  for (const property of bundle.properties) {
+    if (property.type === "Property" && !property.computed && keyIsEffect(property.key)) {
+      return property.value;
+    }
+  }
+  return undefined;
+}
+
 export function effectFunctionOf(
   context: Context,
   call: ESTree.CallExpression,
-): { name: string; fn: ESTree.Argument | undefined } | undefined {
-  const name = solidCallIn(context, call, new Set(effectFunctionPositions.keys()));
+): { name: string; fn: ESTree.Node | undefined } | undefined {
+  const name = solidCallOf(context, call);
   const position = name === undefined ? undefined : effectFunctionPositions.get(name);
-  return name !== undefined && position !== undefined
-    ? { name, fn: call.arguments[position] }
-    : undefined;
+  if (name === undefined || position === undefined) return undefined;
+  const argument = call.arguments[position];
+  return { name, fn: argument?.type === "ObjectExpression" ? bundledEffect(argument) : argument };
 }
 
 export function effectOf(context: Context, node: Func): string | undefined {
   const { parent } = node;
-  if (parent.type === "CallExpression") {
-    const effect = effectFunctionOf(context, parent);
-    return effect?.fn === node ? effect.name : undefined;
-  }
-  const bundle = parent.type === "Property" ? parent.parent : undefined;
-  const call = bundle?.parent;
-  if (
-    parent.type !== "Property" ||
-    parent.value !== node ||
-    parent.computed ||
-    parent.key.type !== "Identifier" ||
-    parent.key.name !== "effect" ||
-    call?.type !== "CallExpression"
-  ) {
-    return undefined;
-  }
+  const call = parent.type === "Property" ? parent.parent.parent : parent;
+  if (call?.type !== "CallExpression") return undefined;
   const effect = effectFunctionOf(context, call);
-  return effect && effect.fn === bundle ? effect.name : undefined;
+  return effect?.fn === node ? effect.name : undefined;
 }
 
 function nameOf(node: Func): string | undefined {

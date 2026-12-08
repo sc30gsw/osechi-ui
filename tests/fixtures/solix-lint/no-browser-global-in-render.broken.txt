@@ -1,0 +1,14 @@
+import { createSignal } from "solid-js";
+
+export const stored = localStorage.getItem("key");
+export const media = window.matchMedia("(min-width: 1px)");
+
+export function Broken() {
+  const width = window.innerWidth;
+  const node = document.body;
+  const [seen] = createSignal(navigator.userAgent);
+  const watcher = new ResizeObserver(() => undefined);
+  return [width, node, seen, watcher];
+}
+
+export const Arrow = () => sessionStorage.length;

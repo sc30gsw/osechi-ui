@@ -1,0 +1,27 @@
+import { createEffect, onSettled } from "solid-js";
+
+const navigator = { userAgent: "a module binding that is not the global" };
+const isBrowser = typeof window !== "undefined";
+
+export function Clean() {
+  const server = typeof document === "undefined";
+  createEffect(
+    () => 1,
+    () => {
+      document.title = navigator.userAgent;
+    },
+  );
+  onSettled(() => {
+    window.scrollTo(0, 0);
+  });
+  const clear = () => localStorage.clear();
+  return [server, isBrowser, clear];
+}
+
+export function helper(window: { innerWidth: number }) {
+  return window.innerWidth;
+}
+
+export function readWidth() {
+  return globalThis.window.innerWidth;
+}

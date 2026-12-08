@@ -1,0 +1,23 @@
+import { createEffect, createSignal, onSettled } from "solid-js";
+
+declare function setLabel(value: string): void;
+
+export function Clean(props: { value: number }) {
+  const [count, setCount] = createSignal(0);
+  setLabel("not a setter of a signal");
+  createEffect(
+    () => props.value,
+    () => () => setCount(0),
+  );
+  onSettled(() => {
+    setCount(2);
+  });
+  const reset = () => setCount(0);
+  return [count, reset, () => setCount(3)];
+}
+
+export function createCounter() {
+  const [count, setCount] = createSignal(0);
+  setCount(1);
+  return count;
+}

@@ -1,4 +1,4 @@
-import { ColorSchemeScript, colorSchemeAttribute } from "@solix/core";
+import { ColorSchemeScript, colorSchemeAttribute } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect } from "storybook/test";
 import { everyValueOf, type Observation } from "#/every-value.tsx";

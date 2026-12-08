@@ -20,11 +20,11 @@ const e2eOutput = join(".e2e", "skill-check");
 export function cleanEnvironment(seed?: number): NodeJS.ProcessEnv {
   const entries = Object.entries(process.env).filter(
     ([key]) =>
-      !key.startsWith("GIT_") && key !== "SOLIX_PACKAGES_BUILT" && key !== "SOLIX_PROPERTY_SEED",
+      !key.startsWith("GIT_") && key !== "OSECHI_PACKAGES_BUILT" && key !== "OSECHI_PROPERTY_SEED",
   );
   const env: NodeJS.ProcessEnv = Object.fromEntries(entries);
   if (seed !== undefined) {
-    env.SOLIX_PROPERTY_SEED = String(seed);
+    env.OSECHI_PROPERTY_SEED = String(seed);
   }
   return env;
 }
@@ -180,7 +180,7 @@ export async function defaultExecute(
   if (run.tool === "e2e") {
     return runE2eWithBuild(vp, run, worktreeDirectory, env, timeoutMs);
   }
-  const reportDirectory = mkdtempSync(join(tmpdir(), "solix-skill-report-"));
+  const reportDirectory = mkdtempSync(join(tmpdir(), "osechi-skill-report-"));
   const reportFile = join(reportDirectory, "observed-tests.json");
   try {
     const args = ["test", "run", `--reporter=${observedTestsReporter}`];

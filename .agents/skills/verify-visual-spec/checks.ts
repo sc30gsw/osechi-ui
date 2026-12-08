@@ -54,8 +54,8 @@ export default skillChecks({
     {
       name: "the reference accent is indirection",
       why: "A visual reference value must be literal so a wrong spec fails before any fixture mounts.",
-      edits: [{ file: "packages/core/spec/look/reference.ts", replace: 'const accent = "oklch(0.6204 0.195 253.83)";', with: 'const accent = "var(--solix-color-blue-6)";' }],
-      steps: [{ run: { tool: "vitest", files: visualOnly }, expect: { fail: [{ file: visualOnly[0], saying: "custom property", test: "Button variant=filled, rest, light: background-color is var(--solix-color-blue-6)" }] } }],
+      edits: [{ file: "packages/core/spec/look/reference.ts", replace: 'const accent = "oklch(0.6204 0.195 253.83)";', with: 'const accent = "var(--osechi-color-blue-6)";' }],
+      steps: [{ run: { tool: "vitest", files: visualOnly }, expect: { fail: [{ file: visualOnly[0], saying: "custom property", test: "Button variant=filled, rest, light: background-color is var(--osechi-color-blue-6)" }] } }],
     },
   ],
 });

@@ -21,7 +21,7 @@ const styles = stylex.create({
     "--sg-auto-rows": "auto",
     "--sg-cols": "1",
     "--sg-min-col-width": "initial",
-    "--sg-spacing-x": tokens["--solix-spacing-md"],
+    "--sg-spacing-x": tokens["--osechi-spacing-md"],
     "--sg-spacing-y": "var(--sg-spacing-x)",
     display: "grid",
     gap: "var(--sg-spacing-y) var(--sg-spacing-x)",

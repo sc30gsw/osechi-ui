@@ -1,4 +1,4 @@
-import { createTheme, SolixProvider } from "@solix/core";
+import { createTheme, OsechiProvider } from "@osechi/core";
 import { createEffect } from "solid-js";
 import { DiagnosticProbe } from "#/src/diagnostic-probe.tsx";
 import { hydratedMark } from "#/src/hydrated-mark.ts";
@@ -29,7 +29,7 @@ import {
 import { ThemeSection } from "#/src/sections/ThemeSection.tsx";
 import { styleNonce } from "#/src/style-nonce.ts";
 import "#/src/app.css";
-import "@solix/core/styles.css";
+import "@osechi/core/styles.css";
 
 const playgroundTheme = createTheme({ spacing: themedSpacing, fontFamily: themedFontFamily });
 
@@ -39,7 +39,7 @@ export default function App() {
     () => document.documentElement.setAttribute(hydratedMark, ""),
   );
   return (
-    <SolixProvider
+    <OsechiProvider
       theme={playgroundTheme}
       cssVariablesSelector={`[${themedByTheProvider}]`}
       getStyleNonce={styleNonce}
@@ -47,7 +47,7 @@ export default function App() {
       colorSchemeManager={pageColorSchemeManager}
     >
       <main>
-        <h1>Solix playground</h1>
+        <h1>Osechi playground</h1>
         <ButtonSection />
         <ChangingPropsSection />
         <DisclosureSection />
@@ -69,6 +69,6 @@ export default function App() {
         <PrimitivesSection />
         <DiagnosticProbe />
       </main>
-    </SolixProvider>
+    </OsechiProvider>
   );
 }

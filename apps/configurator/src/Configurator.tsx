@@ -1,4 +1,4 @@
-import { Box, Disclosure, Flex, SimpleGrid, Stack } from "@solix/core";
+import { Box, Disclosure, Flex, SimpleGrid, Stack } from "@osechi/core";
 import {
   type Component,
   createMemo,
@@ -130,14 +130,19 @@ export function Configurator(props: ConfiguratorProps) {
           !sameValue(effective(spec, props.values), effective(spec, props.input.initial)),
       ).length,
   );
-  const [pendingEdits, setPendingEdits] = createStore<Record<string, boolean>>({});
+  const [pendingEdits, setPendingEdits] = createSignal<ReadonlySet<string>>(new Set(), {
+    ownedWrite: true,
+  });
   const reportPending = (id: string, pending: boolean) => {
-    setPendingEdits((draft) => {
-      if (pending) draft[id] = true;
-      else delete draft[id];
+    setPendingEdits((edits) => {
+      if (edits.has(id) === pending) return edits;
+      const next = new Set(edits);
+      if (pending) next.add(id);
+      else next.delete(id);
+      return next;
     });
   };
-  const resettable = () => changed() > 0 || Object.keys(pendingEdits).length > 0;
+  const resettable = () => changed() > 0 || pendingEdits().size > 0;
   const [resets, setResets] = createSignal(0);
   const reset = () => {
     setResets((count) => count + 1);
@@ -149,7 +154,7 @@ export function Configurator(props: ConfiguratorProps) {
         <Box
           component="section"
           aria-label={`${props.input.name} configurator`}
-          bd="1px solid var(--solix-color-border)"
+          bd="1px solid var(--osechi-color-border)"
           bdrs="md"
           bg="surface"
           c="text"
@@ -177,7 +182,7 @@ export function Configurator(props: ConfiguratorProps) {
               </Show>
               <Box
                 miw={0}
-                bd="0 solid var(--solix-color-border)"
+                bd="0 solid var(--osechi-color-border)"
                 style={{ "border-top-width": "1px" }}
               >
                 <CodeView
@@ -194,7 +199,7 @@ export function Configurator(props: ConfiguratorProps) {
               flex="1 1 15rem"
               miw={0}
               p="sm"
-              bd="0 solid var(--solix-color-border)"
+              bd="0 solid var(--osechi-color-border)"
               style={{
                 "border-inline-start-width": "1px",
                 "border-top-width": "1px",

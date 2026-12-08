@@ -1,4 +1,4 @@
-import { Box, Button, Stack } from "@solix/core";
+import { Box, Button, Stack } from "@osechi/core";
 import { refOf } from "#/src/ref-of.ts";
 
 export function StackSection() {

@@ -11,10 +11,10 @@ import { variantColors } from "#/src/variant-colors.stylex.ts";
 
 const styles = stylex.create({
   root: {
-    "--button-fz": tokens["--solix-font-size-sm"],
-    "--button-height": tokens["--solix-control-height-sm"],
-    "--button-padding-x": tokens["--solix-control-padding-sm"],
-    "--button-radius": tokens["--solix-radius-3xl"],
+    "--button-fz": tokens["--osechi-font-size-sm"],
+    "--button-height": tokens["--osechi-control-height-sm"],
+    "--button-padding-x": tokens["--osechi-control-padding-sm"],
+    "--button-radius": tokens["--osechi-radius-3xl"],
     backgroundColor: {
       default: variantColors.background,
       ":hover": variantColors.hover,

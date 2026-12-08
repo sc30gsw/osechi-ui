@@ -5,7 +5,9 @@ const nonceBytes = 16;
 
 export const policyHeader = "Content-Security-Policy";
 
-export default function giveEachPageAStyleNonce(
+const scriptPreload = /^<[^>]*>;\s*rel=preload;\s*as=script\b/;
+
+export default async function giveEachPageAStyleNonce(
   event: StartRequestEvent,
   next: () => Promise<Response>,
 ): Promise<Response> {
@@ -15,5 +17,12 @@ export default function giveEachPageAStyleNonce(
     policyHeader,
     `style-src 'self' 'nonce-${nonce}'; style-src-attr 'unsafe-inline'`,
   );
-  return next();
+  const response = await next();
+  const links = response.headers.get("link");
+  if (links !== null) {
+    const kept = links.split(/,\s*(?=<)/).filter((link) => !scriptPreload.test(link));
+    if (kept.length === 0) response.headers.delete("link");
+    else response.headers.set("link", kept.join(", "));
+  }
+  return response;
 }

@@ -50,7 +50,7 @@ const linkedSkillsDirectory = join(repositoryRoot, ".claude/skills");
 const agentsDirectory = join(repositoryRoot, ".claude/agents");
 const e2eRunCommand = "vp run e2e run";
 const verifyWithPrivateTerms =
-  /- run: vp run verify\n\s+env:\n\s+SOLIX_PRIVATE_TERMS: \$\{\{ secrets\.SOLIX_PRIVATE_TERMS \}\}$/m;
+  /- run: vp run verify\n\s+env:\n\s+OSECHI_PRIVATE_TERMS: \$\{\{ secrets\.OSECHI_PRIVATE_TERMS \}\}$/m;
 const backticked = /`([^`]+)`/g;
 const versionPrefix = /^[\^~]/;
 
@@ -547,7 +547,7 @@ function seedProblemsOf(
 }
 
 test(
-  "a typed Vitest run sets SOLIX_PROPERTY_SEED exactly when one of its files runs a generated property",
+  "a typed Vitest run sets OSECHI_PROPERTY_SEED exactly when one of its files runs a generated property",
   { tags: ["rule:rules-browser-node-story"] },
   async () => {
     const fixture: Record<string, string> = {
@@ -751,7 +751,7 @@ test("every check in the repository runs through vp run verify, and every workfl
     "vp run check:private-terms",
     "vp run check:fallow",
     "vp run build:packages",
-    "SOLIX_PACKAGES_BUILT=production vp test",
+    "OSECHI_PACKAGES_BUILT=production vp test",
     "vp run e2e run",
     "vp run e2e:dev",
     "vp run e2e:storybook",

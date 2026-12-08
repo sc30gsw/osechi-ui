@@ -159,7 +159,7 @@ specTest(
     expect(typeof renderRoot).toBe("function");
 
     const [store, setStore] = createStore(
-      { class: "solix-Button-root", "data-test": "one", children: "Save" },
+      { class: "osechi-Button-root", "data-test": "one", children: "Save" },
       { shallow: true },
     );
     const root = merge(store, {
@@ -190,7 +190,7 @@ specTest(
     expect(links).toHaveLength(2);
     for (const link of links) {
       expect(link.getAttribute("href")).toBe("#test-link");
-      expect(link.classList.contains("solix-Button-root")).toBe(true);
+      expect(link.classList.contains("osechi-Button-root")).toBe(true);
       expect(link.getAttribute("data-merged")).toBe("one");
       expect(link.textContent).toBe("Save");
       expect(link.hasAttribute("children")).toBe(false);
@@ -236,8 +236,8 @@ specTest("a look entry's scheme reaches its provider as the forced scheme", ({ s
 });
 
 test("an expected value that reads a custom property, in any case, is a SpecError", () => {
-  expect(() => expected("color", "VAR(--solix-color-blue-6)")).toThrow(SpecError);
-  expect(() => expected("color", "var(--solix-color-blue-6)")).toThrow(SpecError);
+  expect(() => expected("color", "VAR(--osechi-color-blue-6)")).toThrow(SpecError);
+  expect(() => expected("color", "var(--osechi-color-blue-6)")).toThrow(SpecError);
 });
 
 test(
@@ -262,7 +262,7 @@ specTest(
     const entry = {
       fixture: fixture("Button.Group", {}, "One"),
       property: "color",
-      value: "VAR(--solix-color-blue-6)",
+      value: "VAR(--osechi-color-blue-6)",
       status: { until: "Button 18", fails: { export: "Button.Group" } },
     } as const;
 

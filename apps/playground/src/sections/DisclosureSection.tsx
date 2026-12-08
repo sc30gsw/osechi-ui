@@ -1,4 +1,4 @@
-import { Disclosure } from "@solix/core";
+import { Disclosure } from "@osechi/core";
 import { refOf } from "#/src/ref-of.ts";
 
 export function DisclosureSection() {

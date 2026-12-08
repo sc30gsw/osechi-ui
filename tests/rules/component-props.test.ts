@@ -69,7 +69,7 @@ const librarySource = join(repositoryRoot, "packages/core/src");
 
 const factsProbe = `import type { JSX } from "@solidjs/web";
 import type { ElementProps, PolymorphicProps } from ${JSON.stringify(sharedPropTypes)};
-import type { SolixColor } from ${JSON.stringify(join(librarySource, "colors.ts"))};
+import type { OsechiColor } from ${JSON.stringify(join(librarySource, "colors.ts"))};
 import type { ScaleValue, StyleProp, VariableProp } from ${JSON.stringify(join(librarySource, "style-props.ts"))};
 import { defineVariables } from ${JSON.stringify(join(librarySource, "variables.ts"))};
 
@@ -84,7 +84,7 @@ type ProbeProps = ElementProps<
   "div",
   { root: object },
   {
-    tint?: SolixColor;
+    tint?: OsechiColor;
     height?: VariableProp<typeof probeVariables, "probe-height", ScaleValue<"spacing">>;
     radius?: VariableProp<typeof probeVariables, "probe-radius">;
     gap?: StyleProp<ScaleValue<"spacing">>;
@@ -328,14 +328,14 @@ test(
       Center: { component: '"div"' },
       ColorSchemeScript: {
         defaultColorScheme: '"light"',
-        localStorageKey: '"solix-color-scheme-value"',
+        localStorageKey: '"osechi-color-scheme-value"',
       },
       Container: { size: '"md"', strategy: '"block"' },
       Flex: { component: '"div"' },
       Grid: { columns: "12", grow: "false" },
       Group: { preventGrowOverflow: "true" },
       SimpleGrid: { autoFlow: '"auto-fill"' },
-      SolixProvider: {
+      OsechiProvider: {
         cssVariablesSelector: '":root"',
         defaultColorScheme: '"light"',
         withCssVariables: "true",

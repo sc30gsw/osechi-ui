@@ -7,7 +7,7 @@ const componentTests = [
   "packages/core/tests/component-contract.test.tsx",
   "packages/core/tests/headless.test.tsx",
   "packages/core/tests/layout.test.tsx",
-  "packages/core/tests/solix-provider.test.tsx",
+  "packages/core/tests/osechi-provider.test.tsx",
   "packages/core/tests/streaming.test.tsx",
   "packages/core/tests/tabs-sdk-requests.browser.test.tsx",
   "packages/core/tests/tabs.test.tsx",

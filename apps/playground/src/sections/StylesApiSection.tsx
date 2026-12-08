@@ -1,4 +1,4 @@
-import { Box, Button, createTheme, Disclosure, SolixProvider } from "@solix/core";
+import { Box, Button, createTheme, Disclosure, OsechiProvider } from "@osechi/core";
 import { themeFunctionsPrimaryColor } from "#/src/sections/theme-setups.ts";
 
 const functionsTheme = createTheme({ primaryColor: themeFunctionsPrimaryColor });
@@ -28,7 +28,7 @@ export function StylesApiSection() {
         Data attributes
       </Box>
       <Box renderRoot={(root) => <a href="#styles-api" {...root} />}>A link renderRoot renders</Box>
-      <SolixProvider theme={functionsTheme} withCssVariables={false}>
+      <OsechiProvider theme={functionsTheme} withCssVariables={false}>
         <Box
           variant="outlined"
           classes={(_theme, props) => ({ root: props.variant })}
@@ -41,7 +41,7 @@ export function StylesApiSection() {
         >
           Theme functions
         </Box>
-      </SolixProvider>
+      </OsechiProvider>
       <Button unstyled>Unstyled</Button>
       <button>Plain button</button>
     </Box>

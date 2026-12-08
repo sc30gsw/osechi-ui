@@ -54,7 +54,7 @@ const minimumContrast: [property: RegExp, minimum: Minimum][] = [
   [/^color$/, { ratio: textMinimum, criterion: "WCAG 1.4.3" }],
   [/^(?:border\w*Color|outlineColor)$/, { ratio: 3, criterion: "WCAG 1.4.11" }],
 ];
-const pageBackground = "--solix-color-body";
+const pageBackground = "--osechi-color-body";
 const repositoryRoot = join(import.meta.dirname, "../../..");
 const sourceDirectory = dirname(tokensFile);
 const variantColorsFile = join(repositoryRoot, sourceDirectory, "variant-colors.stylex.ts");
@@ -333,7 +333,7 @@ test("every other token is a length in rem, so it means the same wherever it is 
     .filter((name) => !remLength.test(tokens[name]))
     .map(
       (name) =>
-        `${name} is "${tokens[name]}" in ${tokensFile}. Write a length in rem, or name the token --solix-color-* if it is a colour.`,
+        `${name} is "${tokens[name]}" in ${tokensFile}. Write a length in rem, or name the token --osechi-color-* if it is a colour.`,
     );
 
   expect(lengthTokens.length).toBeGreaterThan(0);
@@ -405,7 +405,7 @@ function measured({ where, part, foreground, background, minimum }: Pairing): st
       .filter(({ token }) => token === undefined)
       .map(
         ({ property, written }) =>
-          `${where}: ${property} is ${written}, which is not a token. Use a --solix-color-* token from ${tokensFile}.`,
+          `${where}: ${property} is ${written}, which is not a token. Use a --osechi-color-* token from ${tokensFile}.`,
       );
   }
   return schemes.flatMap((scheme) => {

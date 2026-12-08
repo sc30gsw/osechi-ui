@@ -1,4 +1,4 @@
-import { Box, Button, Grid } from "@solix/core";
+import { Box, Button, Grid } from "@osechi/core";
 import { createMemo, createSignal, Loading, Show } from "solid-js";
 import { expect, userEvent, waitFor } from "storybook/test";
 import { argTypesOf } from "virtual:story-controls";
@@ -37,11 +37,11 @@ const narrowContainerBreakpoints = {
 } as const;
 const columnLoadingDelay = 50;
 
-const rulesSelector = "style[data-solix-rules]";
+const rulesSelector = "style[data-osechi-rules]";
 
 function rulesAround(column: Element): { grid: number; columns: number } | undefined {
-  const beside = column.closest(".solix-Grid-container")?.parentElement;
-  const inner = column.closest(".solix-Grid-inner");
+  const beside = column.closest(".osechi-Grid-container")?.parentElement;
+  const inner = column.closest(".osechi-Grid-inner");
   if (!beside || !inner) return undefined;
   return {
     grid: beside.querySelectorAll(`:scope > ${rulesSelector}`).length,

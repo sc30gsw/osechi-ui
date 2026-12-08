@@ -1,9 +1,9 @@
-export const seedVariable = "SOLIX_PROPERTY_SEED" satisfies keyof ImportMetaEnv;
+export const seedVariable = "OSECHI_PROPERTY_SEED" satisfies keyof ImportMetaEnv;
 
 export function seedOfThisRun(): string | undefined {
   return (
-    (import.meta.env as ImportMetaEnv | undefined)?.SOLIX_PROPERTY_SEED ??
-    process.env.SOLIX_PROPERTY_SEED
+    (import.meta.env as ImportMetaEnv | undefined)?.OSECHI_PROPERTY_SEED ??
+    process.env.OSECHI_PROPERTY_SEED
   );
 }
 

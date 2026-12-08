@@ -1,5 +1,5 @@
 import { render } from "@solidjs/web";
-import { Box, Button, Tabs, TextInput } from "@solix/core";
+import { Box, Button, Tabs, TextInput } from "@osechi/core";
 import { createSignal, For, Show } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
 import {

@@ -2,22 +2,22 @@ import {
   Button,
   colorSchemeAttribute,
   createColorScheme,
-  SolixProvider,
-  type SolixProviderProps,
-} from "@solix/core";
+  OsechiProvider,
+  type OsechiProviderProps,
+} from "@osechi/core";
 import { createSignal } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, userEvent, waitFor } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 
-function OnItsOwnElement(props: SolixProviderProps) {
+function OnItsOwnElement(props: OsechiProviderProps) {
   const [root, setRoot] = createSignal<HTMLElement>();
   return (
-    <SolixProvider getRootElement={root} {...props}>
+    <OsechiProvider getRootElement={root} {...props}>
       <section aria-label="Toggled root" ref={setRoot}>
         {props.children}
       </section>
-    </SolixProvider>
+    </OsechiProvider>
   );
 }
 
@@ -28,9 +28,9 @@ function Toggle() {
 
 const meta = {
   title: "Probe/Toggle",
-  component: SolixProvider,
-  argTypes: argTypesOf(SolixProvider),
-} satisfies ComponentMeta<typeof SolixProvider>;
+  component: OsechiProvider,
+  argTypes: argTypesOf(OsechiProvider),
+} satisfies ComponentMeta<typeof OsechiProvider>;
 
 export default meta;
 

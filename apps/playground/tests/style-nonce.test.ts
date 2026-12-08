@@ -13,7 +13,7 @@ import { computed, inEveryEngine, readerOf } from "#/tests/support/playground.ts
 const url = inject("playgroundUrl");
 const policyNonce = /'nonce-([^']+)'/;
 const sdkHiddenRule = behaviourSdkHiddenRule(join(import.meta.dirname, "../../../packages/core"));
-const spacingToken = "--solix-spacing-md";
+const spacingToken = "--osechi-spacing-md";
 
 function nonceOf(policy: string | null | undefined): string {
   const nonce = policy ? policyNonce.exec(policy)?.[1] : undefined;
@@ -92,7 +92,7 @@ function spacingOf(page: Page, text: string): Promise<string> {
 inEveryEngine((browser) => {
   test(
     "every <style> on it carries the page's nonce with scripts off, the policy refuses none, and the theme stays under its selector, where it sets a Box's padding",
-    { tags: ["rule:solixprovider-writes-generated"] },
+    { tags: ["rule:osechiprovider-writes-generated"] },
     async () => {
       const { page, nonce, close } = await openServed(browser());
       const styles = await stylesOn(page);
@@ -119,7 +119,7 @@ inEveryEngine((browser) => {
         expected("themedSpacingMd"),
       );
       expect(padding.untouched, "p=md outside it keeps the library's spacing").toBe(
-        expected("--solix-spacing-md"),
+        expected("--osechi-spacing-md"),
       );
     },
   );

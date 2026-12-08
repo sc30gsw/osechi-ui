@@ -1,4 +1,4 @@
-import { Tabs, type TabsProps } from "@solix/core";
+import { Tabs, type TabsProps } from "@osechi/core";
 
 export function Demo(props: TabsProps) {
   return (

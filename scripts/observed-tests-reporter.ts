@@ -3,7 +3,7 @@ import { relative } from "node:path";
 import type { Reporter, TestCase, TestModule, Vitest } from "vite-plus/test/node";
 import type { ObservedTest } from "#/scripts/skill-checks.ts";
 
-export const observedTestsVariable = "SOLIX_OBSERVED_TESTS";
+export const observedTestsVariable = "OSECHI_OBSERVED_TESTS";
 
 type ThrownError = {
   readonly name?: string;

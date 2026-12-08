@@ -1,4 +1,4 @@
-import { Box, createTheme, SolixProvider, Stack } from "@solix/core";
+import { Box, createTheme, OsechiProvider, Stack } from "@osechi/core";
 import type { JSX } from "@solidjs/web";
 import { createSignal } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
@@ -247,11 +247,11 @@ const functionsTheme = createTheme({ primaryColor: "grape" });
 function ThemedSection(props: { children: JSX.Element }) {
   const [root, setRoot] = createSignal<HTMLElement>();
   return (
-    <SolixProvider theme={functionsTheme} withCssVariables={false} getRootElement={root}>
+    <OsechiProvider theme={functionsTheme} withCssVariables={false} getRootElement={root}>
       <section aria-label="A provider's theme" ref={setRoot}>
         {props.children}
       </section>
-    </SolixProvider>
+    </OsechiProvider>
   );
 }
 

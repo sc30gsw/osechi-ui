@@ -35,7 +35,7 @@ export const recordStory: BrowserCommand<[storyId: string, record: StoryRecord]>
 };
 
 export function setup(project: TestProject): () => void {
-  const directory = mkdtempSync(join(tmpdir(), "solix-story-records-"));
+  const directory = mkdtempSync(join(tmpdir(), "osechi-story-records-"));
   project.vitest.provide("storyRecords", directory);
   return () => rmSync(directory, { recursive: true, force: true });
 }

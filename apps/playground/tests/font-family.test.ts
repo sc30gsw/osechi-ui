@@ -6,8 +6,8 @@ const url = inject("playgroundUrl");
 
 inEveryEngine((browser) => {
   test(
-    "with scripts off, the page's text, a Button and a TextInput take the --solix-font-family token's default and not the browser's own font, and the provider's fontFamily reaches only what its selector names",
-    { tags: ["rule:page-text-takes-solix-font-family"] },
+    "with scripts off, the page's text, a Button and a TextInput take the --osechi-font-family token's default and not the browser's own font, and the provider's fontFamily reaches only what its selector names",
+    { tags: ["rule:page-text-takes-osechi-font-family"] },
     async () => {
       const { page, expected, close } = await openPage(
         browser(),
@@ -33,7 +33,7 @@ inEveryEngine((browser) => {
       };
       await close();
 
-      expect(fonts.body).toBe(expected("--solix-font-family"));
+      expect(fonts.body).toBe(expected("--osechi-font-family"));
       expect(fonts.body).not.toBe(fonts.browsersOwn);
       expect({
         button: fonts.button,

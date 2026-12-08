@@ -101,7 +101,7 @@ test(
           {
             cwd: root,
             encoding: "utf8",
-            env: { ...process.env, SOLIX_PRIVATE_TERMS: "" },
+            env: { ...process.env, OSECHI_PRIVATE_TERMS: "" },
           },
         ).stderr;
       };
@@ -179,7 +179,7 @@ test(
           {
             cwd: root,
             encoding: "utf8",
-            env: { ...process.env, SOLIX_PRIVATE_TERMS: "" },
+            env: { ...process.env, OSECHI_PRIVATE_TERMS: "" },
           },
         ).stderr;
       };

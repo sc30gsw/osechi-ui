@@ -97,19 +97,19 @@ async function expectTheKeyedSpaces(
   expect(
     await computed(after(page, "Above the space with a blank mih"), "min-height"),
     "a blank mih leaves h as the minimum height",
-  ).toBe(expected("--solix-spacing-xl"));
+  ).toBe(expected("--osechi-spacing-xl"));
   expect(
     await computed(after(page, "Above the space with mih from md"), "min-height"),
     "h is the minimum height below the breakpoint mih names, and mih from it up",
-  ).toBe(expected(width === "base" ? "--solix-spacing-xl" : "--solix-spacing-xs"));
+  ).toBe(expected(width === "base" ? "--osechi-spacing-xl" : "--osechi-spacing-xs"));
   expect(
     await computed(after(page, "Above the space with mih from md over h from lg"), "min-height"),
     "mih from md holds over an h that changes at lg",
-  ).toBe(expected(width === "base" ? "--solix-spacing-md" : "--solix-spacing-xs"));
+  ).toBe(expected(width === "base" ? "--osechi-spacing-md" : "--osechi-spacing-xs"));
   expect(
     await computed(after(page, "Before the space with miw from md"), "min-width"),
     "w is the minimum width below the breakpoint miw names, and miw from it up",
-  ).toBe(expected(width === "base" ? "--solix-spacing-lg" : "--solix-spacing-xs"));
+  ).toBe(expected(width === "base" ? "--osechi-spacing-lg" : "--osechi-spacing-xs"));
 }
 
 const scriptsOffChecks: [behaviour: string, check: (opened: Opened) => Promise<void>][] = [
@@ -119,15 +119,15 @@ const scriptsOffChecks: [behaviour: string, check: (opened: Opened) => Promise<v
       expect(
         await computed(after(page, "Above the space"), "min-height"),
         "the minimum height follows h at each breakpoint",
-      ).toBe(expected(fromMd ? "--solix-spacing-xl" : "--solix-spacing-md"));
+      ).toBe(expected(fromMd ? "--osechi-spacing-xl" : "--osechi-spacing-md"));
       expect(
         await computed(after(page, "Before the space"), "min-width"),
         "the minimum width follows w, so a flex row cannot shrink it",
-      ).toBe(expected("--solix-spacing-lg"));
+      ).toBe(expected("--osechi-spacing-lg"));
       expect(
         await computed(after(page, "Above the pinned space"), "min-height"),
         "mih replaces h as the minimum height",
-      ).toBe(expected("--solix-spacing-xs"));
+      ).toBe(expected("--osechi-spacing-xs"));
       await expectTheKeyedSpaces(page, expected, fromMd ? "md" : "base");
     },
   ],
@@ -156,12 +156,12 @@ const scriptsOffChecks: [behaviour: string, check: (opened: Opened) => Promise<v
         .locator("xpath=..");
 
       expect(await computed(stack, "flex-direction")).toBe("column");
-      expect(await computed(stack, "row-gap")).toBe(expected("--solix-spacing-md"));
+      expect(await computed(stack, "row-gap")).toBe(expected("--osechi-spacing-md"));
       expect(await computed(stack, "align-items")).toBe("stretch");
       expect(await below(page.getByRole("button", { name: "Second in the stack" }), first)).toBe(
         true,
       );
-      expect(await computed(centred, "row-gap")).toBe(expected("--solix-spacing-xl"));
+      expect(await computed(centred, "row-gap")).toBe(expected("--osechi-spacing-xl"));
       expect(await computed(centred, "align-items")).toBe("center");
     },
   ],
@@ -178,7 +178,7 @@ const scriptsOffChecks: [behaviour: string, check: (opened: Opened) => Promise<v
 
       expect(await computed(group, "flex-direction")).toBe("row");
       expect(await computed(group, "flex-wrap")).toBe("wrap");
-      expect(await computed(group, "column-gap")).toBe(expected("--solix-spacing-md"));
+      expect(await computed(group, "column-gap")).toBe(expected("--osechi-spacing-md"));
       expect(await computed(group, "align-items")).toBe("center");
       expect(await growing[0].locator("xpath=..").getAttribute("data-grow")).toBe("true");
       const widths = await Promise.all(growing.map(widthOf));
@@ -200,16 +200,16 @@ const scriptsOffChecks: [behaviour: string, check: (opened: Opened) => Promise<v
       expect(await computed(flex, "display")).toBe("flex");
       expect(await computed(flex, "flex-direction")).toBe(fromMd ? "row" : "column");
       expect(await computed(flex, "column-gap")).toBe(
-        expected(fromMd ? "--solix-spacing-xl" : "--solix-spacing-xs"),
+        expected(fromMd ? "--osechi-spacing-xl" : "--osechi-spacing-xs"),
       );
       expect(await computed(flex, "row-gap"), "rowGap, a longhand, beats gap at md").toBe(
-        expected("--solix-spacing-sm"),
+        expected("--osechi-spacing-sm"),
       );
       expect(await computed(flex, "align-items")).toBe("center");
       expect(await computed(flex, "justify-content")).toBe("space-between");
       expect(await computed(flex, "flex-wrap")).toBe("wrap");
       expect(await computed(list, "display")).toBe("flex");
-      expect(await computed(list, "column-gap")).toBe(expected("--solix-spacing-lg"));
+      expect(await computed(list, "column-gap")).toBe(expected("--osechi-spacing-lg"));
     },
   ],
   [
@@ -221,12 +221,12 @@ const scriptsOffChecks: [behaviour: string, check: (opened: Opened) => Promise<v
       const breakout = container("Breaks out of the grid container");
       const back = container("Back to the width of the grid container");
 
-      expect(await computed(plain, "max-width")).toBe(expected("--solix-container-size-md"));
-      expect(await computed(plain, "padding-left")).toBe(expected("--solix-spacing-md"));
+      expect(await computed(plain, "max-width")).toBe(expected("--osechi-container-size-md"));
+      expect(await computed(plain, "padding-left")).toBe(expected("--osechi-spacing-md"));
       expect(await horizontallyCentredIn(plain.locator("xpath=.."), plain)).toBe(true);
       expect(await plain.getAttribute("data-strategy")).toBe("block");
       expect(await computed(container("Inside the extra small container"), "max-width")).toBe(
-        expected("--solix-container-size-xs"),
+        expected("--osechi-container-size-xs"),
       );
       expect(await computed(container("Inside the fluid container"), "max-width")).toBe("100%");
       expect(await container("Inside the fluid container").getAttribute("data-fluid")).toBe("true");
@@ -243,7 +243,7 @@ const scriptsOffChecks: [behaviour: string, check: (opened: Opened) => Promise<v
         Math.abs((await widthOf(breakout)) - (await widthOf(grid))),
         "a breakout child spans the whole grid",
       ).toBeLessThanOrEqual(1);
-      expect(await computed(back, "max-width")).toBe(expected("--solix-container-size-xs"));
+      expect(await computed(back, "max-width")).toBe(expected("--osechi-container-size-xs"));
       expect(await horizontallyCentredIn(grid, back)).toBe(true);
     },
   ],
@@ -259,9 +259,9 @@ const scriptsOffChecks: [behaviour: string, check: (opened: Opened) => Promise<v
       expect(await computed(media, "display")).toBe("grid");
       expect(await columnsOf(media)).toBe(fromMd ? 3 : 2);
       expect(await computed(media, "column-gap")).toBe(
-        expected(fromMd ? "--solix-spacing-lg" : "--solix-spacing-xs"),
+        expected(fromMd ? "--osechi-spacing-lg" : "--osechi-spacing-xs"),
       );
-      expect(await computed(media, "row-gap")).toBe(expected("--solix-spacing-xl"));
+      expect(await computed(media, "row-gap")).toBe(expected("--osechi-spacing-xl"));
       expect(await columnsOf(narrow), "a 320 pixel container is past 18em").toBe(2);
       expect(await columnsOf(wide), "a 560 pixel container is past 30em").toBe(4);
       expect(await columnsOf(nested), "a grid in one cell queries its own container").toBe(1);
@@ -278,7 +278,7 @@ const scriptsOffChecks: [behaviour: string, check: (opened: Opened) => Promise<v
         `a 960 pixel container is short of the library's md, ${breakpointWidths.md}, whatever the viewport`,
       ).toBe(1);
       expect(await computed(narrow, "row-gap"), "verticalSpacing follows spacing").toBe(
-        expected("--solix-spacing-md"),
+        expected("--osechi-spacing-md"),
       );
       expect(
         (await widthOf(page.getByText("Auto-filled cell", { exact: true }))) >= 160 &&
@@ -294,7 +294,7 @@ const scriptsOffChecks: [behaviour: string, check: (opened: Opened) => Promise<v
       const half = column("Half from md");
 
       expect(await computed(half.locator("xpath=.."), "column-gap")).toBe(
-        expected(fromMd ? "--solix-spacing-lg" : "--solix-spacing-xs"),
+        expected(fromMd ? "--osechi-spacing-lg" : "--osechi-spacing-xs"),
       );
       expect(
         near((await boxOf(half)).width, await spanWidth(half, fromMd ? 6 : 12, 12)),

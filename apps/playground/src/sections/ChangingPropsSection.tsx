@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { Button, Disclosure } from "@solix/core";
+import { Button, Disclosure } from "@osechi/core";
 
 export function ChangingPropsSection() {
   const [emphasised, setEmphasised] = createSignal(false);

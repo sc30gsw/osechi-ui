@@ -32,7 +32,7 @@ import {
 } from "#/src/color-table.ts";
 import { stylePropClassPrefix } from "#/src/style-prop-table.ts";
 import { colorLayer, libraryLayers } from "#/src/layers.ts";
-import { type ColorProps, resolveColor, type SolixColor } from "#/src/colors.ts";
+import { type ColorProps, resolveColor, type OsechiColor } from "#/src/colors.ts";
 import type { createParts, PartsOptions } from "#/src/parts.ts";
 import type * as library from "#/src/index.ts";
 import { builtStylesheet } from "#/tests/built-library.ts";
@@ -90,7 +90,7 @@ function styleOf(props: Record<string, unknown>): Record<string, string> {
 test("the colour tokens hold exactly one token for each shade of each palette of the colour table, and none for an alias", () => {
   const colourTokens = Object.keys(tokenValues()).filter((name) => tokenKind(name) === "colour");
   const ofAPalette = (name: string) =>
-    named.some((palette) => name.startsWith(`--solix-color-${palette}-`));
+    named.some((palette) => name.startsWith(`--osechi-color-${palette}-`));
 
   expect(colourTokens.filter(ofAPalette).toSorted()).toEqual(
     palettes.flatMap((palette) => shades.map((shade) => paletteToken(palette, shade))).toSorted(),
@@ -169,7 +169,7 @@ test(
     expect(Object.keys(reset)).toEqual(slots);
     expect(reset).toEqual(slotDefaults);
     expect(Object.values(written)).toEqual(slots.map((slot) => `var(${slot})`));
-    expect(reset["--solixc-variant-hover"]).toBe("var(--solixc-variant-background)");
+    expect(reset["--osechic-variant-hover"]).toBe("var(--osechic-variant-background)");
     expect(valuesOf(rootOf({ variant: "nonsense" }), variantAttribute)).toEqual(["filled"]);
   },
 );
@@ -334,10 +334,10 @@ const namedColours: Record<string, Oklch> = {
 };
 const transparent = "transparent";
 const slotOf = {
-  background: "--solixc-variant-background",
-  hover: "--solixc-variant-hover",
-  color: "--solixc-variant-color",
-  border: "--solixc-variant-border",
+  background: "--osechic-variant-background",
+  hover: "--osechic-variant-hover",
+  color: "--osechic-variant-color",
+  border: "--osechic-variant-border",
 } as const satisfies Record<keyof Painted, string>;
 const aliasDeclarations =
   rules.find(
@@ -506,7 +506,7 @@ const givenCssColour = fc
       color,
       colour: () => oklchOf(color),
       text: () => namedColours[textWithoutAPalette],
-      nine: (scheme) => mixedInOklab(oklchOf(color), 70, tokenIn("--solix-color-text", scheme)),
+      nine: (scheme) => mixedInOklab(oklchOf(color), 70, tokenIn("--osechi-color-text", scheme)),
     };
   });
 
@@ -573,31 +573,31 @@ test("a variant the component's color option does not list falls back to its def
   });
 });
 
-test("SolixColor takes a palette, a palette's shade, a CSS colour keyword, a system colour, a hex colour and a colour function, contrast-color() included, and refuses, by type, a typo, a CSS-wide keyword, a name or function in capitals, and a hex colour whose first three characters are not hex digits", () => {
-  expectTypeOf<"CanvasText">().toExtend<SolixColor>();
-  expectTypeOf<"AccentColorText">().toExtend<SolixColor>();
-  expectTypeOf<"currentcolor">().toExtend<SolixColor>();
-  expectTypeOf<"contrast-color(red)">().toExtend<SolixColor>();
-  expectTypeOf<"canvastext">().not.toExtend<SolixColor>();
-  expectTypeOf<"#ABC">().toExtend<SolixColor>();
-  expectTypeOf<"#a1b2">().toExtend<SolixColor>();
-  expectTypeOf<"#AABBCCDD">().toExtend<SolixColor>();
-  expectTypeOf<"#zzz">().not.toExtend<SolixColor>();
-  expectTypeOf<"#12">().not.toExtend<SolixColor>();
-  expectTypeOf<"#">().not.toExtend<SolixColor>();
-  expectTypeOf<"RGB(1 2 3)">().not.toExtend<SolixColor>();
-  expectTypeOf<"red">().toExtend<SolixColor>();
-  expectTypeOf<"primary.6">().toExtend<SolixColor>();
-  expectTypeOf<"rebeccapurple">().toExtend<SolixColor>();
-  expectTypeOf<"transparent">().toExtend<SolixColor>();
-  expectTypeOf<"currentColor">().toExtend<SolixColor>();
-  expectTypeOf<"#0af">().toExtend<SolixColor>();
-  expectTypeOf<"oklch(0.5 0.1 20)">().toExtend<SolixColor>();
-  expectTypeOf<"var(--brand)">().toExtend<SolixColor>();
-  expectTypeOf<"bleu">().not.toExtend<SolixColor>();
-  expectTypeOf<"inherit">().not.toExtend<SolixColor>();
-  expectTypeOf<"Red">().not.toExtend<SolixColor>();
-  expectTypeOf<"red-6">().not.toExtend<SolixColor>();
+test("OsechiColor takes a palette, a palette's shade, a CSS colour keyword, a system colour, a hex colour and a colour function, contrast-color() included, and refuses, by type, a typo, a CSS-wide keyword, a name or function in capitals, and a hex colour whose first three characters are not hex digits", () => {
+  expectTypeOf<"CanvasText">().toExtend<OsechiColor>();
+  expectTypeOf<"AccentColorText">().toExtend<OsechiColor>();
+  expectTypeOf<"currentcolor">().toExtend<OsechiColor>();
+  expectTypeOf<"contrast-color(red)">().toExtend<OsechiColor>();
+  expectTypeOf<"canvastext">().not.toExtend<OsechiColor>();
+  expectTypeOf<"#ABC">().toExtend<OsechiColor>();
+  expectTypeOf<"#a1b2">().toExtend<OsechiColor>();
+  expectTypeOf<"#AABBCCDD">().toExtend<OsechiColor>();
+  expectTypeOf<"#zzz">().not.toExtend<OsechiColor>();
+  expectTypeOf<"#12">().not.toExtend<OsechiColor>();
+  expectTypeOf<"#">().not.toExtend<OsechiColor>();
+  expectTypeOf<"RGB(1 2 3)">().not.toExtend<OsechiColor>();
+  expectTypeOf<"red">().toExtend<OsechiColor>();
+  expectTypeOf<"primary.6">().toExtend<OsechiColor>();
+  expectTypeOf<"rebeccapurple">().toExtend<OsechiColor>();
+  expectTypeOf<"transparent">().toExtend<OsechiColor>();
+  expectTypeOf<"currentColor">().toExtend<OsechiColor>();
+  expectTypeOf<"#0af">().toExtend<OsechiColor>();
+  expectTypeOf<"oklch(0.5 0.1 20)">().toExtend<OsechiColor>();
+  expectTypeOf<"var(--brand)">().toExtend<OsechiColor>();
+  expectTypeOf<"bleu">().not.toExtend<OsechiColor>();
+  expectTypeOf<"inherit">().not.toExtend<OsechiColor>();
+  expectTypeOf<"Red">().not.toExtend<OsechiColor>();
+  expectTypeOf<"red-6">().not.toExtend<OsechiColor>();
 });
 
 test("the package exports ColorProps with its constraint, ColorVariant, and a bare ColorProps offers every variant of the table", () => {

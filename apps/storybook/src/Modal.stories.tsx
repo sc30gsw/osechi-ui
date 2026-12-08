@@ -1,4 +1,4 @@
-import { Button, Modal, TextInput } from "@solix/core";
+import { Button, Modal, TextInput } from "@osechi/core";
 import { createSignal } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, userEvent, waitFor, within } from "storybook/test";

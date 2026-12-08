@@ -372,7 +372,7 @@ for (const mode of interfaceModes) {
                 .getAttribute("class"),
             { timeout: panelTimeout },
           )
-          .toContain("solixc-auto");
+          .toContain("osechic-auto");
         expect(await frame.locator("#stories").count()).toBe(0);
         expect(await frame.getByRole("button", /copy|show code/i).allTextContents()).toEqual([
           "Copy code",

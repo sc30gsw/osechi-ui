@@ -87,7 +87,7 @@ A user path that no test drives is a gap in the drive. The tests sit outside thi
 Run the drive with Vitest's JSON reporter beside the default one:
 
 ```bash
-vp test <files> --reporter=default --reporter=json --outputFile.json="${TMPDIR:-/tmp}/solix-verify/verify-playground/<run>/report.json"
+vp test <files> --reporter=default --reporter=json --outputFile.json="${TMPDIR:-/tmp}/osechi-verify/verify-playground/<run>/report.json"
 ```
 
 The report records each test's name, its engine block, its status and its failure message. Each test's name states a user action and the state it leads to, and each assertion compares the value the page shows with the value the promise gives. The tests read side effects beside what is visible: the stored scheme in `localStorage`, the app's own record of the modal, the `Controlled value` and `Held requests` outputs, and the policy header.
@@ -110,7 +110,7 @@ The video shows only the e2e tests. A test that runs under Vitest (`vp test`) re
 
 Only e2e captures the screen, in the screenshot of a failed test and in the video that `--video on` asks for. `tests/rules/script-files.test.ts` refuses every Playwright capture in a script file, and people see the components in the Storybook build that CI uploads.
 
-Keep the Vitest report outside the checkout, under `${TMPDIR:-/tmp}/solix-verify/verify-playground/<run>/`. No cleanup touches it.
+Keep the Vitest report outside the checkout, under `${TMPDIR:-/tmp}/osechi-verify/verify-playground/<run>/`. No cleanup touches it.
 
 ## Cleanup
 

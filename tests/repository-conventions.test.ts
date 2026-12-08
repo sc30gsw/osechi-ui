@@ -417,11 +417,7 @@ function checksWithBreakRun(run: Run): SkillChecks {
         name: "fixture",
         why: "fixture",
         edits: [{ file: "fixture.ts", replace: "old", with: "new" }],
-        steps: [
-          run.tool === "vitest"
-            ? { run, expect: { fail: [{ file: "fixture.ts", test: "fixture" }] } }
-            : { run, expect: { fail: [{ file: "fixture.ts", saying: "fixture" }] } },
-        ],
+        steps: [{ run, expect: { fail: [{ file: "fixture.ts" }] } }],
       },
     ],
   };

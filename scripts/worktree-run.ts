@@ -1,7 +1,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, relative } from "node:path";
+import { join, posix } from "node:path";
 import { engineNames } from "#/scripts/browser-engines.mjs";
 import { observedTestsOfE2eReport } from "#/scripts/e2e-report.ts";
 import { observedTestsVariable, parseObservedTests } from "#/scripts/observed-tests-reporter.ts";
@@ -142,10 +142,7 @@ async function runE2eWithBuild(
       tests: [],
     };
   }
-  const projectDirectory = relative(
-    worktreeDirectory,
-    dirname(join(worktreeDirectory, run.config ?? "e2e.config.ts")),
-  ).replaceAll("\\", "/");
+  const projectDirectory = posix.dirname(run.config ?? "e2e.config.ts");
   const output = join(worktreeDirectory, projectDirectory, e2eOutput);
   const args = ["run", "e2e", "run", "--output", output];
   if (run.config !== undefined) args.push("--config", run.config);

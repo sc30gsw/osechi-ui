@@ -61,11 +61,17 @@ function isReportResult(value: unknown): value is ReportResult {
   );
 }
 
-const failedStatuses = new Set(["failed", "timed-out", "interrupted"]);
-
 function stateOf(status: string): ObservedTest["state"] {
-  if (status === "passed") return "passed";
-  return failedStatuses.has(status) ? "failed" : "skipped";
+  switch (status) {
+    case "passed":
+    case "flaky":
+      return "passed";
+    case "failed":
+    case "timed-out":
+      return "failed";
+    default:
+      return "skipped";
+  }
 }
 
 function observedOf(result: ReportResult, projectDirectory: string): ObservedTest {

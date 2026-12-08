@@ -73,7 +73,8 @@ function observedOf(testCase: TestCase, file: string): ObservedTest {
 function observedIn(root: string, testModule: TestModule): ObservedTest[] {
   const file = relative(root, testModule.moduleId).replaceAll("\\", "/");
   const tests = [...testModule.children.allTests()];
-  if (tests.length === 0 && testModule.state() === "failed") {
+  const state = testModule.state();
+  if (tests.length === 0 && state !== "passed" && state !== "skipped") {
     return [
       {
         file,

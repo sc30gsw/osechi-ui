@@ -4,7 +4,8 @@ import {
   createContext,
   createEffect,
   createMemo,
-  createSignal,
+  from,
+  untrack,
   useContext,
 } from "solid-js";
 import type { SolixColorSchemeManager } from "#/src/color-scheme-manager.ts";
@@ -38,10 +39,17 @@ export const ColorSchemeContext = createContext<ProvidedColorScheme | null>(null
 
 export function createProvidedColorScheme(options: ColorSchemeOptions): ProvidedColorScheme {
   const prefersDark = createMediaQuery(prefersColorScheme("dark"));
-  const [read, setRead] = createSignal<{ stored: SolixColorScheme | undefined } | undefined>(
-    undefined,
-  );
   const manager = createMemo(options.manager);
+  const read = createMemo(
+    () => {
+      const store = manager();
+      return from<{ stored: SolixColorScheme | undefined }>((deliver) => {
+        untrack(() => deliver({ stored: store.get() }));
+        return store.subscribe((stored) => deliver({ stored }));
+      });
+    },
+    { ssrSource: "client", loadingValue: undefined },
+  );
   const followed = () => {
     const forced = options.forceColorScheme();
     return forced === undefined ? manager() : undefined;
@@ -50,11 +58,6 @@ export function createProvidedColorScheme(options: ColorSchemeOptions): Provided
     options.forceColorScheme() ?? read()?.stored ?? options.defaultColorScheme();
   const computedColorScheme = () => resolvedColorScheme(colorScheme(), prefersDark());
   const setColorScheme = (value: SolixColorScheme) => followed()?.set(value);
-
-  createEffect(manager, (store) => {
-    setRead({ stored: store.get() });
-    return store.subscribe((stored) => setRead({ stored }));
-  });
 
   createEffect(
     () => read() && { element: options.getRootElement(), scheme: computedColorScheme() },

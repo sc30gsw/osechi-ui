@@ -1,4 +1,4 @@
-import { createComponent, render } from "@solidjs/web";
+import { createComponent, type JSX, render } from "@solidjs/web";
 import type { Component } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
@@ -6,6 +6,26 @@ import type * as Library from "#/src/index.ts";
 const library = (await import("#/dist/index.js")) as typeof Library;
 
 const untyped = (component: unknown) => component as Component<Record<string, unknown>>;
+
+const Tabs = untyped(library.Tabs);
+const TabsList = untyped(library.Tabs.List);
+const TabsTab = untyped(library.Tabs.Tab);
+
+function Tab(props: Record<string, unknown>) {
+  return (
+    <Tabs defaultValue="one">
+      <TabsList aria-label="Tabs">
+        <TabsTab value="one" {...props}>
+          One
+        </TabsTab>
+      </TabsList>
+    </Tabs>
+  );
+}
+
+function Section(props: JSX.HTMLAttributes<HTMLElement>) {
+  return <section {...props} />;
+}
 
 type Where = [
   where: string,
@@ -32,6 +52,26 @@ const places: Where[] = [
     untyped(library.Box),
     (given) => ({ component: library.Center, attributes: { root: given } }),
     "div",
+  ],
+  [
+    "a Disclosure's root, as a prop",
+    untyped(library.Disclosure),
+    (given) => ({ label: "Label", ...given }),
+    "details",
+  ],
+  ["a TextInput's root, as a prop", untyped(library.TextInput), (given) => given, "input"],
+  ["a tab's root bound to its slot, as a prop", Tab, (given) => given, '[role="tab"]'],
+  [
+    "the root of a Box around a wrapped Center, as a prop",
+    untyped(library.Box),
+    (given) => ({ component: library.Center, ...given }),
+    "div",
+  ],
+  [
+    "the root of a Box around a function component, as a prop",
+    untyped(library.Box),
+    (given) => ({ component: Section, ...given }),
+    "section",
   ],
 ];
 

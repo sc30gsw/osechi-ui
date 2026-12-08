@@ -1,7 +1,12 @@
+import type { JSX } from "@solidjs/web";
 import { expect, test } from "vite-plus/test";
 import { library } from "#/tests/built-library.ts";
 import { render } from "#/tests/fixtures.ts";
 import { elementsOf, rootElementOf, type Element } from "#/tests/markup.ts";
+
+function Section(props: JSX.HTMLAttributes<HTMLElement>) {
+  return <section {...props} />;
+}
 
 type Where = [
   where: string,
@@ -27,6 +32,26 @@ const places: Where[] = [
     "the root of a Box around a wrapped Center",
     "Box",
     (given) => ({ component: library.Center, attributes: { root: given } }),
+    (html) => rootElementOf(html),
+  ],
+  ["a Disclosure's root, as a prop", "Disclosure", (given) => given, (html) => rootElementOf(html)],
+  ["a TextInput's root, as a prop", "TextInput", (given) => given, (html) => rootElementOf(html)],
+  [
+    "a tab's root bound to its slot, as a prop",
+    "TabsTab",
+    (given) => given,
+    (html) => rootElementOf(html),
+  ],
+  [
+    "the root of a Box around a wrapped Center, as a prop",
+    "Box",
+    (given) => ({ component: library.Center, ...given }),
+    (html) => rootElementOf(html),
+  ],
+  [
+    "the root of a Box around a function component, as a prop",
+    "Box",
+    (given) => ({ component: Section, ...given }),
     (html) => rootElementOf(html),
   ],
 ];

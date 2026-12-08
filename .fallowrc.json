@@ -10,6 +10,7 @@
     "scripts/check-private-terms.mjs",
     "scripts/check-commit-message.ts",
     "scripts/check-pull-request-text.ts",
+    "scripts/check-bot-review-replies.ts",
     "scripts/pack-video-evidence.ts",
     "scripts/refuse-kill-by-name.mjs",
     "scripts/refuse-git-stash.mjs",
@@ -21,6 +22,7 @@
     "scripts/vendor-skill.ts",
     "scripts/run-skill-checks.ts",
     "scripts/app-server.ts",
+    "scripts/lint/solix.ts",
     "formal/tabs/controlled-tabs.chart.ts",
     "formal/tabs/controlled-tabs.model.ts",
     "formal/tabs/controlled-tabs.view.ts",
@@ -61,7 +63,8 @@
     "apps/storybook/story-color-scheme.setup.ts",
     "apps/storybook/story-records.setup.ts",
     "apps/storybook/story-records-command.ts",
-    "apps/storybook/tests/support/story-reporter.ts"
+    "apps/storybook/tests/support/story-reporter.ts",
+    "scripts/observed-tests-reporter.ts"
   ],
   "ignoreFindings": ["tests/fixtures/tarball-consumer/**", "apps/configurator/scenes/**"],
   "ignoreUnresolvedImports": ["#/tests/fixtures/primitive-rules/*/tests/support/*"],

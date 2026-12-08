@@ -29,6 +29,7 @@ const e2eModules = [
   "e2e.stylex.config.ts",
 ];
 const ruleFixtures = ["tests/fixtures/**"];
+const productSources = ["packages/*/src/**", "apps/*/src/**"];
 const mutationInputsKeptAsWritten = ["apps/storybook/fixtures/mutation-inputs/**"];
 const storySpec = "apps/storybook/tests/story-spec.test.ts";
 const storyRecordsSetup = "apps/storybook/story-records-command.ts";
@@ -380,7 +381,10 @@ export default defineConfig({
   lint: {
     ignorePatterns: [...filesOwnedByOtherTools, ...ruleFixtures],
     plugins: ["typescript", "unicorn", "oxc", "import"],
-    jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
+    jsPlugins: [
+      { name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
+      { name: "solix", specifier: join(import.meta.dirname, "scripts/lint/solix.ts") },
+    ],
     rules: {
       "vite-plus/prefer-vite-plus-imports": "error",
       eqeqeq: "error",
@@ -406,6 +410,15 @@ export default defineConfig({
       ],
     },
     overrides: [
+      {
+        files: productSources,
+        rules: {
+          "solix/no-effect-writes-signal": "error",
+          "solix/no-module-scope-reactive": "error",
+          "solix/no-module-scope-let": "error",
+          "solix/no-prop-seeded-state": "error",
+        },
+      },
       {
         files: ["packages/core/**"],
         rules: {
@@ -504,6 +517,8 @@ export default defineConfig({
           "apps/storybook/**/.storybook/*.ts",
           "apps/storybook/**/*.stories.tsx",
           "apps/storybook/tests/support/story-reporter.ts",
+          "scripts/lint/solix.ts",
+          "scripts/observed-tests-reporter.ts",
         ],
         rules: { "import/no-default-export": "off" },
       },

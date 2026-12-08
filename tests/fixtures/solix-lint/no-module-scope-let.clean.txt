@@ -1,0 +1,41 @@
+import { createRoot } from "solid-js";
+
+let ready = false;
+ready = true;
+
+export function isReady() {
+  return ready;
+}
+
+export function count(from: number) {
+  let total = 0;
+  for (let step = from; step < 3; step += 1) total += step;
+  return total;
+}
+
+let shadowed = 0;
+
+export function shadow(shadowed: number) {
+  shadowed += 1;
+  return shadowed;
+}
+
+let loaded = false;
+
+export class Once {
+  static {
+    loaded = true;
+  }
+}
+
+let first = 0;
+
+export class Ids {
+  static start = first++;
+}
+
+let rooted = 0;
+
+createRoot(() => {
+  rooted = 1;
+});

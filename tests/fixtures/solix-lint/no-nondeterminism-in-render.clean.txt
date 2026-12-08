@@ -1,0 +1,31 @@
+import { createEffect, createSignal } from "solid-js";
+
+export function Clean(props: { id: string }) {
+  const [at, setAt] = createSignal(0);
+  createEffect(
+    () => props.id,
+    () => {
+      setAt(Date.now());
+    },
+  );
+  const onClick = () => Math.random();
+  return [at, onClick];
+}
+
+export function pick(random: () => number) {
+  return random();
+}
+
+export function stamp() {
+  return Date.now();
+}
+
+export const local = { Math: { random: () => 1 } };
+export const value = local.Math.random();
+
+export function Shadowed() {
+  const Date = { now: () => 1 };
+  return Date.now();
+}
+
+export const instance = new Date();

@@ -10,4 +10,8 @@ declare module "solid-js/store" {
   export const extra: number;
 }
 
+declare module "@solidjs/web" {
+  export const extra: number;
+}
+
 export {};

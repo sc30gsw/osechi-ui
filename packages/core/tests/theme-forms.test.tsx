@@ -78,6 +78,57 @@ test("a Box that renders a library component gives it the vars as its style, not
   expect(valuesOf(button, "vars")).toEqual([]);
 });
 
+test("a Box that renders a library component calls classes and styles once, with its own props", () => {
+  const seen: unknown[] = [];
+  const elements = rendered(() =>
+    createComponent(library.Box<typeof library.Button>, {
+      component: library.Button,
+      variant: "light",
+      classes: (_theme, props) => {
+        seen.push(Reflect.get(props, "variant"));
+        return { root: `variant-${String(Reflect.get(props, "variant"))}` };
+      },
+      styles: (_theme, props) => ({
+        root: Reflect.get(props, "variant") === "light" ? { color: "red" } : { background: "blue" },
+      }),
+    }),
+  );
+  const button = partOf(elements, "solix-Button-root");
+
+  expect(classesOf(button).filter((name) => name.startsWith("variant-"))).toEqual([
+    "variant-light",
+  ]);
+  expect(seen.every((variant) => variant === "light")).toBe(true);
+  expect(styleOf(button).background).toBeUndefined();
+  expect(styleOf(button).color).toBe("red");
+});
+
+test("a function given to a component inside a nested provider receives the outer theme with the inner one over it", () => {
+  const seen: SolixTheme[] = [];
+  rendered(
+    within({ primaryColor: "grape", headings: { fontFamily: "serif" } }, () =>
+      createComponent(library.SolixProvider, {
+        theme: { headings: { fontFamily: "monospace" }, fontFamily: "sans-serif" },
+        get children() {
+          return createComponent(library.Box, {
+            classes: (theme) => {
+              seen.push(theme);
+              return {};
+            },
+          });
+        },
+      }),
+    ),
+  );
+
+  expect(seen.length).toBeGreaterThan(0);
+  expect(seen[0]).toEqual({
+    primaryColor: "grape",
+    fontFamily: "sans-serif",
+    headings: { fontFamily: "monospace" },
+  });
+});
+
 const notAttributeNames = { "": 0, "a b": 1, "a=b": 2, 'a"b': 3 };
 
 const attributeNamesOf = (element: Element) =>

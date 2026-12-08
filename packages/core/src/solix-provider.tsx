@@ -7,7 +7,7 @@ import {
 } from "#/src/color-scheme.ts";
 import type { SolixColorSchemeManager } from "#/src/color-scheme-manager.ts";
 import { type ColorSchemeOptions, defaultColorScheme } from "#/src/color-schemes.ts";
-import { type SolixTheme, themeStyleSheet } from "#/src/create-theme.ts";
+import { mergeThemes, type SolixTheme, themeStyleSheet } from "#/src/create-theme.ts";
 import { LibraryStyle } from "#/src/library-style.tsx";
 import { localStorageColorSchemeManager } from "#/src/local-storage-manager.ts";
 import { type GetStyleNonce, nonceOf, PageNonceContext } from "#/src/run-time-style.ts";
@@ -15,7 +15,7 @@ import { type DefaultValues, defaultsOf, type WithDefaults, withDefaults } from 
 import { ThemeContext, useTheme } from "#/src/theme-context.ts";
 
 export type SolixProviderProps = ColorSchemeOptions & {
-  /** The function forms of `classes`, `styles`, `vars` and `style` below it receive it; a provider inside another that is not given it passes on the outer provider's, and with no provider they receive an empty theme. */
+  /** The function forms of `classes`, `styles`, `vars` and `style` below it receive it; a provider inside another gives them the outer provider's theme with its own keys over it, and with no provider they receive an empty theme. */
   theme?: SolixTheme;
   /** The nonce goes on every style the library adds at run time; without it, or when it gives `undefined`, `null` or an empty or blank string, a provider inside another uses the outer provider's nonce. */
   getStyleNonce?: GetStyleNonce;
@@ -79,7 +79,7 @@ export function SolixProvider(rawProps: SolixProviderProps) {
   return (
     <PageNonceContext value={() => nonceOf(props.getStyleNonce?.()) ?? outerNonce()}>
       <ColorSchemeContext value={colorScheme}>
-        <ThemeContext value={() => props.theme ?? outerTheme()}>
+        <ThemeContext value={() => mergeThemes(outerTheme(), props.theme)}>
           <Show when={styleSheet()}>{(css) => <LibraryStyle of="theme" css={css()} />}</Show>
           {props.children}
         </ThemeContext>

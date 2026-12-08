@@ -241,7 +241,6 @@ type StylesApiInput = Pick<
   "classes" | "styles" | "vars" | "attributes"
 >;
 
-/** A part that another component renders, such as a `Grid`'s `col` on each `Grid.Col`: the props whose Styles API names it, and its name. */
 export type CarriedStyling = { readonly from: StylesApiInput; readonly part: string };
 
 type VariablesOption<Of, Props> = [Of] extends [Variables<infer Rows>]
@@ -326,8 +325,25 @@ export function createParts(
   const resolvers = [...own, stylePropResolver(rest)];
   const wrapsAComponent = () =>
     props.renderRoot === undefined && typeof props.component === "function";
-  const stylesApi = omit(rest, (key) => !isStylesApiPropKey(key) || !passedToAComponentRoot[key]);
   const theme = useTheme();
+  const stylesApi = merge(
+    omit(
+      rest,
+      (key) =>
+        !isStylesApiPropKey(key) ||
+        !passedToAComponentRoot[key] ||
+        key === "classes" ||
+        key === "styles",
+    ),
+    {
+      get classes() {
+        return props.classes === undefined ? undefined : classesOf(props.classes, theme(), props);
+      },
+      get styles() {
+        return props.styles === undefined ? undefined : partsOf(props.styles, theme(), props);
+      },
+    },
+  );
   const givenClass = (from: StylesApiInput, name: string): JSX.ClassValue =>
     classesOf(from.classes, theme(), from)[name];
   const givenStyle = (from: StylesApiInput, name: string): JSX.CSSProperties => ({

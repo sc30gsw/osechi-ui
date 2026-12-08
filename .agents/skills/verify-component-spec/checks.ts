@@ -72,7 +72,7 @@ export default skillChecks({
       name: "the fixture store is deep",
       why: "The fixture must mount with a shallow store or Solid reads nested props outside a tracking scope.",
       edits: [{ file: "packages/core/spec/runner.ts", replace: "    { shallow: true },\n", with: "" }],
-      steps: [{ run: componentRun, expect: { fail: [{ file: componentFile, saying: "STRICT_READ_UNTRACKED", test: "attributes puts data-test-id on each of root, inner, label, loader, section" }] } }],
+      steps: [{ run: componentRun, expect: { fail: [{ file: componentFile, saying: "STRICT_READ_UNTRACKED", test: "loaderProps reach the loader" }, { file: componentFile, saying: "STRICT_READ_UNTRACKED", test: "variant=\"gradient\" with gradient draws a linear gradient as its background image" }] } }],
     },
     {
       name: "only the hash spelling is restricted",

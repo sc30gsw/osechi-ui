@@ -115,7 +115,7 @@ Reflect opens no pull request and pushes nothing. Its edits and checks go into t
 
 Each time a task on the pull request ends, tell the person who started you whether it can merge now and, if not, what blocks it. A task ends when the pull request opens, a push lands, CI finishes or a review round ends.
 
-Each time, run `node scripts/check-bot-review-replies.ts <pull request>`. It lists each review thread a bot opened that has neither a reply by a person nor the bot's own `Resolved` reply. Fix each finding it lists, or reply in its thread with the reason it stays, then run it again. A thread it lists blocks the merge. A bot that comments after the run is seen only by the next one.
+Each time, run `node scripts/check-bot-review-replies.ts <pull request>`. It lists each review thread a bot opened that has neither a reply by an account that is not a bot nor the bot's own `Resolved` reply. Fix each finding it lists, or reply in its thread with the reason it stays, then run it again. While it lists a thread, report the pull request as not ready to merge: no CI job runs this check, so only these steps hold the merge. A bot that comments after the run is seen only by the next one.
 
 While more commits are planned for the pull request, push each milestone so the work is safe, and give the CI verdict only on the last head, after step 8. A CI result on an earlier head goes stale with the next push, so report it as pending, not as a verdict.
 

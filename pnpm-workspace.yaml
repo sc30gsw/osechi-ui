@@ -29,7 +29,7 @@ catalog:
   e2e: 0.26.0
   fallow: 3.52.0
   fast-check: 4.11.0
-  modern-web-guidance: 1.0.3
+  modern-web-guidance: 1.0.4
   playwright: 1.65.2
   postcss: 8.5.34
   postcss-selector-parser: 7.2.1

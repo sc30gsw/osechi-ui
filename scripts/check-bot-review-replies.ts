@@ -1,16 +1,14 @@
 import { spawnSync } from "node:child_process";
-import {
-  describeThread,
-  pageSize,
-  readAllComments,
-  readThreads,
-} from "#/scripts/bot-review-replies.ts";
+import { describeThread, parseReviewComments, readThreads } from "#/scripts/bot-review-replies.ts";
 
 const usage = "usage: check-bot-review-replies.ts <pull request number>";
 
-function pageOf(pullRequest: string, page: number): unknown {
-  const endpoint = `repos/{owner}/{repo}/pulls/${pullRequest}/comments?per_page=${pageSize}&page=${page}`;
-  const run = spawnSync("gh", ["api", endpoint], { encoding: "utf8", maxBuffer: 1 << 28 });
+function pagesOf(pullRequest: string): unknown {
+  const endpoint = `repos/{owner}/{repo}/pulls/${pullRequest}/comments`;
+  const run = spawnSync("gh", ["api", "--paginate", "--slurp", endpoint], {
+    encoding: "utf8",
+    maxBuffer: 1 << 28,
+  });
   if (run.error !== undefined || run.status !== 0) {
     throw new Error(`gh api ${endpoint} failed: ${run.error?.message ?? run.stderr.trim()}`);
   }
@@ -23,7 +21,10 @@ if (pullRequest === undefined || extra.length > 0 || !/^[1-9]\d*$/.test(pullRequ
   process.exit(2);
 }
 try {
-  const { handled, unhandled } = readThreads(readAllComments((page) => pageOf(pullRequest, page)));
+  const pages = pagesOf(pullRequest);
+  const { handled, unhandled } = readThreads(
+    parseReviewComments(Array.isArray(pages) ? pages.flat() : pages),
+  );
   if (unhandled.length > 0) {
     console.error(
       `${unhandled.length} bot review ${unhandled.length === 1 ? "thread has" : "threads have"} neither a reply by a person nor the bot's own "Resolved" reply. Fix each or reply with the reason, then run this again.`,

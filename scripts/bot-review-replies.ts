@@ -12,7 +12,6 @@ type UnhandledThread = Pick<ReviewComment, "id" | "path" | "url"> & { firstLine:
 type ThreadReading = { handled: number; unhandled: UnhandledThread[] };
 
 export const resolvedMark = "✅ **Resolved**";
-export const pageSize = 100;
 const deletedAccount = "ghost";
 
 function isBot(author: string): boolean {
@@ -74,20 +73,13 @@ function commentOf(entry: unknown, index: number): ReviewComment {
     typeof url !== "string"
   ) {
     throw new Error(
-      `review comment ${index} of the page is not a review comment: it needs a number id, a number in_reply_to_id or none, a user login, a path, a body and an html_url.`,
+      `review comment ${index} is not a review comment: it needs a number id, a number in_reply_to_id or none, a user login, a path, a body and an html_url.`,
     );
   }
   return { id, inReplyTo, author, path, body, url };
 }
 
-export function parseReviewComments(page: unknown): ReviewComment[] {
-  if (!Array.isArray(page)) throw new Error("the page of review comments is not a list.");
-  return page.map(commentOf);
-}
-
-export function readAllComments(readPage: (page: number) => unknown, page = 1): ReviewComment[] {
-  const comments = parseReviewComments(readPage(page));
-  return comments.length < pageSize
-    ? comments
-    : [...comments, ...readAllComments(readPage, page + 1)];
+export function parseReviewComments(comments: unknown): ReviewComment[] {
+  if (!Array.isArray(comments)) throw new Error("the review comments are not a list.");
+  return comments.map(commentOf);
 }

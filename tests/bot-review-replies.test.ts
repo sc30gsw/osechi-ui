@@ -3,13 +3,12 @@ import { chmodSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vite-plus/test";
 import {
-  pageSize,
   parseReviewComments,
-  readAllComments,
   readThreads,
   resolvedMark,
   type ReviewComment,
 } from "#/scripts/bot-review-replies.ts";
+import { callsOf } from "#/tests/support/shims.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
@@ -121,74 +120,45 @@ describe("readThreads", () => {
   );
 });
 
-describe("readAllComments", () => {
-  test("reads the next page while a page is full and stops at the first that is not", () => {
-    const full = Array.from({ length: pageSize }, (_, index) => ({
-      id: index + 1,
-      user: { login: person },
-      path: "a.ts",
-      body: "",
-      html_url: "u",
-    }));
-    const asked: number[] = [];
-    const comments = readAllComments((page) => {
-      asked.push(page);
-      return page === 1 ? full : [{ ...full[0], id: 101, in_reply_to_id: 1 }];
-    });
-
-    expect(asked).toEqual([1, 2]);
-    expect(comments.length).toBe(pageSize + 1);
-    expect(comments.at(-1)?.inReplyTo).toBe(1);
-  });
-
-  test("refuses a page that is not a list of review comments", () => {
-    expect(() => readAllComments(() => ({ message: "Not Found" }))).toThrow(
-      "the page of review comments is not a list.",
-    );
-    expect(() => readAllComments(() => [{ id: "1" }])).toThrow(
-      "review comment 0 of the page is not a review comment",
-    );
-  });
-});
-
-const ghStandIn = (pages: string) => `#!${process.execPath}
+const ghStandIn = (answer: string, log: string) => `#!${process.execPath}
 const { appendFileSync, readFileSync } = require("node:fs");
-appendFileSync(${JSON.stringify(`${pages}.calls`)}, JSON.stringify(process.argv.slice(2)) + "\\n");
-const page = /[?&]page=(\\d+)/.exec(process.argv.at(-1))[1];
-process.stdout.write(readFileSync(${JSON.stringify(pages)} + "." + page, "utf8"));
+appendFileSync(${JSON.stringify(log)}, process.argv.slice(2).join(" ") + "\\n");
+const answer = readFileSync(${JSON.stringify(answer)}, "utf8");
+if (answer === "fail") {
+  process.stderr.write("HTTP 404: Not Found");
+  process.exit(1);
+}
+process.stdout.write(answer);
 `;
 
-async function checked(page: unknown) {
-  return inTemporaryTree({ "bin/.keep": "" }, (root) => {
-    const pages = join(root, "pages");
-    writeFileSync(`${pages}.1`, JSON.stringify(page));
-    writeFileSync(join(root, "bin/gh"), ghStandIn(pages));
-    chmodSync(join(root, "bin/gh"), 0o755);
-    const run = spawnSync(process.execPath, [check, "154"], {
+async function checked(answer: string, args = ["154"]) {
+  return inTemporaryTree({ answer, "bin/.keep": "" }, (root) => {
+    const gh = join(root, "bin/gh");
+    writeFileSync(gh, ghStandIn(join(root, "answer"), `${gh}.calls`));
+    chmodSync(gh, 0o755);
+    const run = spawnSync(process.execPath, [check, ...args], {
       encoding: "utf8",
       env: { ...process.env, PATH: `${join(root, "bin")}:${process.env.PATH}` },
     });
-    return { ...run, calls: readFileSync(`${pages}.calls`, "utf8").trim().split("\n") };
+    return { ...run, calls: callsOf(gh) };
   });
 }
 
 describe("the bot review replies check", () => {
   test(
-    "fails on #154 as it stood on 2026-12-07, printing the unanswered thread's id, path, first line and URL, after reading one page through gh api's REST endpoint",
+    "fails on #154 as it stood on 2026-12-07, printing the unanswered thread's id, path, first line and URL, after reading every page through gh api's REST endpoint",
     { tags: ["rule:bot-review-thread-reply"] },
     async () => {
       const before = (JSON.parse(pull154) as { id: number }[]).filter(
         ({ id }) => id !== replyPostedOnDecember8,
       );
-      const run = await checked(before);
+      const run = await checked(JSON.stringify([before.slice(0, 2), before.slice(2)]));
 
       expect(run.status).toBe(1);
       expect(run.stderr).toContain(
         `${unansweredOnDecember7.id} ${unansweredOnDecember7.path} ${unansweredOnDecember7.firstLine} ${unansweredOnDecember7.url}`,
       );
-      expect(run.calls).toEqual([
-        JSON.stringify(["api", "repos/{owner}/{repo}/pulls/154/comments?per_page=100&page=1"]),
-      ]);
+      expect(run.calls).toEqual(["api --paginate --slurp repos/{owner}/{repo}/pulls/154/comments"]);
     },
   );
 
@@ -196,10 +166,43 @@ describe("the bot review replies check", () => {
     "passes on #154 once every thread is answered, printing how many are handled",
     { tags: ["rule:bot-review-thread-reply"] },
     async () => {
-      const run = await checked(JSON.parse(pull154));
+      const run = await checked(`[${pull154}]`);
 
       expect(run.status).toBe(0);
       expect(run.stdout).toBe("2 bot review threads are handled.\n");
     },
   );
+
+  test.each([
+    {
+      case: "no pull request",
+      args: [],
+      answer: "[]",
+      message: "usage: check-bot-review-replies.ts",
+    },
+    {
+      case: "a pull request that is not a number",
+      args: ["#154"],
+      answer: "[]",
+      message: "usage:",
+    },
+    { case: "a failed gh api", args: ["154"], answer: "fail", message: "HTTP 404: Not Found" },
+    {
+      case: "an answer that is not a list",
+      args: ["154"],
+      answer: '{"message":"Not Found"}',
+      message: "the review comments are not a list.",
+    },
+    {
+      case: "a comment with no id",
+      args: ["154"],
+      answer: '[[{"id":"1"}]]',
+      message: "review comment 0 is not a review comment",
+    },
+  ])("exits 2 on $case", async ({ args, answer, message }) => {
+    const run = await checked(answer, args);
+
+    expect(run.status).toBe(2);
+    expect(run.stderr).toContain(message);
+  });
 });

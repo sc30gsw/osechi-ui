@@ -46,9 +46,9 @@ type DataProps = {
 };
 
 export type StylesApiProps<Styles, Given = never> = DataProps & {
-  /** They go next to each part's own classes. A function receives the theme and the component's props and gives the record. */
+  /** They go next to each part's own classes. A function receives the theme and the component's props and gives the record; reading a prop that holds JSX there makes that JSX again, so read one that does not. */
   classes?: ThemeForm<Given, PartRecord<Styles, JSX.ClassValue>>;
-  /** A function receives the theme and the component's props and gives the record. */
+  /** A function receives the theme and the component's props and gives the record; reading a prop that holds JSX there makes that JSX again, so read one that does not. */
   styles?: ThemeForm<Given, PartRecord<Styles, JSX.CSSProperties>>;
   /** Receives the theme and the component's props and gives each part custom properties, which sit over its `styles` and the component's own value of the same variable, and under the root's `style`. */
   vars?: (theme: SolixTheme, props: Given) => PartRecord<Styles, CustomProperties>;
@@ -241,7 +241,11 @@ type StylesApiInput = Pick<
   "classes" | "styles" | "vars" | "attributes"
 >;
 
-export type CarriedStyling = { readonly from: StylesApiInput; readonly part: string };
+export type CarriedStyling = {
+  readonly from: StylesApiInput;
+  readonly part: string;
+  readonly theme: () => SolixTheme;
+};
 
 type VariablesOption<Of, Props> = [Of] extends [Variables<infer Rows>]
   ? { readonly variables: { readonly [Variable in keyof Rows & string]: VariableSource<Props> } }
@@ -337,11 +341,18 @@ export function createParts(
       },
     },
   );
-  const givenClass = (from: StylesApiInput, name: string): JSX.ClassValue =>
-    classesOf(from.classes, theme(), from)[name];
-  const givenStyle = (from: StylesApiInput, name: string): JSX.CSSProperties => ({
-    ...stylesOf(partsOf(from.styles, theme(), from)[name]),
-    ...varsOf(from.vars, theme(), from)[name],
+  const givenClass = (
+    from: StylesApiInput,
+    name: string,
+    themeOf: () => SolixTheme = theme,
+  ): JSX.ClassValue => classesOf(from.classes, themeOf(), from)[name];
+  const givenStyle = (
+    from: StylesApiInput,
+    name: string,
+    themeOf: () => SolixTheme = theme,
+  ): JSX.CSSProperties => ({
+    ...stylesOf(partsOf(from.styles, themeOf(), from)[name]),
+    ...varsOf(from.vars, themeOf(), from)[name],
   });
   const ownAttributes = options?.own ?? {};
   const ownNames = new Set(Object.keys(ownAttributes).map(asciiLowercase));
@@ -386,7 +397,9 @@ export function createParts(
   const partClass = (name: string): JSX.ClassValue => [
     props.unstyled ? undefined : stylex.attrs(compiled[name]).class,
     stableClass(component, name),
-    name === rootPart && carried !== undefined ? givenClass(carried.from, carried.part) : undefined,
+    name === rootPart && carried !== undefined
+      ? givenClass(carried.from, carried.part, carried.theme)
+      : undefined,
     givenClass(props, name),
   ];
   const mods = () =>
@@ -421,7 +434,7 @@ export function createParts(
         return withConsumerStyle(
           {
             ...resolvers.reduce((all, { resolved }) => ({ ...all, ...resolved().properties }), {}),
-            ...(carried === undefined ? {} : givenStyle(carried.from, carried.part)),
+            ...(carried === undefined ? {} : givenStyle(carried.from, carried.part, carried.theme)),
             ...givenStyle(props, rootPart),
           },
           options?.sdkWritesStyle && !isServer ? (style ?? {}) : style,

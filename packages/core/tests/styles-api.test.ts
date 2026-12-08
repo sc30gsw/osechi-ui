@@ -70,6 +70,18 @@ test("vars gives each part the custom properties with a string value, from a fun
   expect(varsOf(() => null, theme, props)).toStrictEqual({});
 });
 
+test("style as a list writes a property given again after the properties that follow its first write", () => {
+  const style = styleOf(
+    [{ "padding-left": "4px" }, { padding: "8px" }, { "padding-left": "12px" }],
+    theme,
+  );
+
+  expect(Object.entries(style ?? {})).toStrictEqual([
+    ["padding", "8px"],
+    ["padding-left", "12px"],
+  ]);
+});
+
 test("style takes an object, a string, a function of the theme, and a list of those nested to any depth, a later declaration winning", () => {
   expect(styleOf({ color: "red" }, theme)).toStrictEqual({ color: "red" });
   expect(styleOf("color: red", theme)).toBe("color: red");

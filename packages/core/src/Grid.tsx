@@ -5,6 +5,7 @@ import { GridCol } from "#/src/GridCol.tsx";
 import { GridContext } from "#/src/grid-context.ts";
 import { LibraryStyle } from "#/src/library-style.tsx";
 import { createParts, defaultsOf, type ElementProps, withDefaults } from "#/src/parts.ts";
+import { useTheme } from "#/src/theme-context.ts";
 import { gridColVariables } from "#/src/GridCol.variables.ts";
 import { gridVariables } from "#/src/Grid.variables.ts";
 import { type Breakpoint, breakpoints } from "#/src/style-prop-table.ts";
@@ -70,6 +71,7 @@ export function Grid(rawProps: GridProps) {
     },
     gridColVariables,
   );
+  const theme = useTheme();
   const { root, part } = createParts(gridVariables, styles, props, {
     variables: {
       "grid-align": "align",
@@ -87,7 +89,7 @@ export function Grid(rawProps: GridProps) {
     columns: () => props.columns,
     grow: () => props.grow,
     queries: container.queries,
-    col: { from: props, part: "col" },
+    col: { from: props, part: "col", theme },
   };
   const grid = (
     <div {...root}>

@@ -31,12 +31,14 @@ import {
   type Expect,
   type Observed,
   type ObservedTest,
+  type SkillChecks,
 } from "#/scripts/skill-checks.ts";
 import { coveredDigest } from "#/scripts/verification-skills.ts";
 import { defaultExecute, runCommand } from "#/scripts/worktree-run.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { assertProperty } from "#/tests/support/properties.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
+import { withoutTestRunnerVariables } from "#/tests/support/test-runner-environment.ts";
 
 function memoryTree(
   files: Record<string, string>,
@@ -66,7 +68,7 @@ test(
       new Set(["apps/storybook/fixtures/ZRound5.stories.tsx"]),
     );
 
-    const invalid = skillChecks({
+    const loaded: unknown = {
       run: [
         { tool: "vitest", files: ["apps/playground/tests/a.e2e.ts"], testNamePattern: "  " },
         { tool: "tla-ts", model: "packages/core/src/a.ts" },
@@ -114,9 +116,9 @@ test(
           ],
         },
       ],
-    });
+    };
 
-    const { problems } = validateChecks("verify-demo", invalid, tree);
+    const { problems } = validateChecks("verify-demo", loaded as SkillChecks, tree);
     expect(problems).toEqual([
       expect.stringContaining("vitest test name pattern is empty"),
       expect.stringContaining("`apps/playground/tests/a.e2e.ts` is not a Vitest test file"),
@@ -125,6 +127,9 @@ test(
       expect.stringContaining("e2e config `e2e.missing.config.ts` is not a tracked file"),
       expect.stringContaining("occurred 2 times (expected exactly 1)"),
       expect.stringContaining("failure saying filter is empty"),
+      expect.stringContaining(
+        "failure in `packages/core/tests/other.test.ts` names no law: give `test`",
+      ),
       expect.stringContaining("`packages/core/tests/other.test.ts` is not in the step's run files"),
       expect.stringContaining(
         "copy source `apps/storybook/fixtures/ZRound5.stories.tsx` is not a tracked file",
@@ -133,6 +138,7 @@ test(
       expect.stringContaining("copy target `apps/storybook/src` already exists"),
       expect.stringContaining("othersPass is only supported for Vitest runs"),
       expect.stringContaining("failure test filter is only supported for Vitest runs"),
+      expect.stringContaining("failure in `packages/core/src/a.ts` names no law: give `saying`"),
       expect.stringContaining("pass expectations are only supported for Vitest runs"),
     ]);
   },
@@ -302,6 +308,7 @@ function testMatchesFailure(
 ): boolean {
   return (
     entry.state === "failed" &&
+    entry.threw === undefined &&
     entry.file === file &&
     (testName === undefined || entry.name.includes(testName)) &&
     (saying === undefined || entry.messages.some((message) => message.includes(saying)))
@@ -358,6 +365,9 @@ test(
       state: fc.constantFrom("passed", "failed", "skipped"),
       messages: fc.array(msgArb, { maxLength: 2 }),
       ms: fc.integer({ min: 0, max: 1000 }),
+      threw: fc.option(fc.constant("TypeError: Cannot read properties of undefined"), {
+        nil: undefined,
+      }),
     });
     const failExpectArb: fc.Arbitrary<Expect> = fc.record({
       fail: fc.array(
@@ -421,6 +431,84 @@ test(
       }),
       { numRuns: 300 },
     );
+  },
+);
+
+const fixturePackage = JSON.stringify({ name: "fixture", private: true, type: "module" });
+
+const failuresOfEveryKind = `import fc from "fast-check";
+import { expect, test } from "vite-plus/test";
+
+const step = (index: number): number => (index > 3 ? (undefined as never as { by: number }).by : index);
+
+test("production throws", () => {
+  expect(step(5)).toBe(5);
+});
+
+test("production throws inside a property", () => {
+  fc.assert(fc.property(fc.integer({ min: 0, max: 9 }), (index) => {
+    expect(step(index)).toBe(index);
+  }));
+});
+
+test("an assertion judges", () => {
+  expect(step(1)).toBe(2);
+});
+
+test("an assertion judges inside a property", () => {
+  fc.assert(fc.property(fc.integer({ min: 0, max: 9 }), (index) => {
+    expect(index).toBeLessThan(3);
+  }));
+});
+
+test("a law throws its own error", () => {
+  throw Object.assign(new Error("the spec entry does not hold"), { name: "SpecError" });
+});
+`;
+
+test(
+  "a failure that production threw where no assertion judged it, directly or inside a property, never counts as a break's failure, and the verdict names it",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    const files = { "package.json": fixturePackage, "tests/a.test.ts": failuresOfEveryKind };
+    await inTemporaryTree(files, async (directory) => {
+      symlinkSync(join(repositoryRoot, "node_modules"), join(directory, "node_modules"));
+      const observed = await defaultExecute(
+        { tool: "vitest", files: ["tests/a.test.ts"] },
+        directory,
+        withoutTestRunnerVariables(),
+      );
+      const typeError = "TypeError: Cannot read properties of undefined (reading 'by')";
+
+      expect(observed.tests.map(({ name, state, threw }) => ({ name, state, threw }))).toEqual([
+        { name: "production throws", state: "failed", threw: typeError },
+        { name: "production throws inside a property", state: "failed", threw: typeError },
+        { name: "an assertion judges", state: "failed", threw: undefined },
+        { name: "an assertion judges inside a property", state: "failed", threw: undefined },
+        { name: "a law throws its own error", state: "failed", threw: undefined },
+      ]);
+      expect(
+        verdictOf(
+          {
+            fail: [
+              { file: "tests/a.test.ts", test: "an assertion judges" },
+              { file: "tests/a.test.ts", test: "a law throws its own error" },
+            ],
+          },
+          observed,
+        ),
+      ).toEqual([]);
+      expect(
+        verdictOf({ fail: [{ file: "tests/a.test.ts", test: "production throws" }] }, observed),
+      ).toEqual([
+        [
+          'No failed test matched expected failure: tests/a.test.ts test "production throws".',
+          "Production threw where no assertion judged it, so these failures do not count. Catch the error in the test and assert on it:",
+          `  tests/a.test.ts > production throws: ${typeError}`,
+          `  tests/a.test.ts > production throws inside a property: ${typeError}`,
+        ].join("\n"),
+      ]);
+    });
   },
 );
 
@@ -507,7 +595,9 @@ test(
                 steps: [
                   {
                     run: { tool: "vitest", files: ["tests/a.test.ts"], seed: 42 },
-                    expect: { fail: [{ file: "tests/a.test.ts", saying: "seed=42" }] },
+                    expect: {
+                      fail: [{ file: "tests/a.test.ts", test: "checks value", saying: "seed=42" }],
+                    },
                   },
                 ],
               },
@@ -518,7 +608,9 @@ test(
                 steps: [
                   {
                     run: { tool: "vitest", files: ["tests/a.test.ts"], seed: 43 },
-                    expect: { fail: [{ file: "tests/a.test.ts", saying: "seed=43" }] },
+                    expect: {
+                      fail: [{ file: "tests/a.test.ts", test: "checks value", saying: "seed=43" }],
+                    },
                   },
                 ],
               },
@@ -605,7 +697,7 @@ test(
                   steps: [
                     {
                       run: { tool: "vitest", files: ["tests/a.test.ts"] },
-                      expect: { fail: [{ file: "tests/a.test.ts" }] },
+                      expect: { fail: [{ file: "tests/a.test.ts", test: "checks value" }] },
                     },
                   ],
                 },
@@ -774,7 +866,7 @@ test(
         steps: [
           {
             run: { tool: "vitest" as const, files: ["tests/a.test.ts"] },
-            expect: { fail: [{ file: "tests/a.test.ts" }] },
+            expect: { fail: [{ file: "tests/a.test.ts", test: "fails" }] },
           },
         ],
       });

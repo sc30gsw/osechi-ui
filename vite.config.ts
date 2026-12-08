@@ -504,6 +504,7 @@ export default defineConfig({
           "apps/storybook/**/.storybook/*.ts",
           "apps/storybook/**/*.stories.tsx",
           "apps/storybook/tests/support/story-reporter.ts",
+          "scripts/thrown-failures-reporter.ts",
         ],
         rules: { "import/no-default-export": "off" },
       },

@@ -4,7 +4,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { engineNames } from "#/scripts/browser-engines.mjs";
 import {
+  parseThrownFailures,
   parseVitestJsonReport,
+  thrownFailuresVariable,
   type Observed,
   type Run,
   type RunEnd,
@@ -17,6 +19,7 @@ export type ExecuteCommand = (
 ) => Observed | Promise<Observed>;
 
 const defaultTimeoutMs = 600_000;
+const thrownFailuresReporter = join(import.meta.dirname, "thrown-failures-reporter.ts");
 
 export function cleanEnvironment(seed?: number): NodeJS.ProcessEnv {
   const entries = Object.entries(process.env).filter(
@@ -178,16 +181,32 @@ export async function defaultExecute(
   }
   const reportDirectory = mkdtempSync(join(tmpdir(), "solix-skill-report-"));
   const reportFile = join(reportDirectory, "vitest.json");
+  const thrownFile = join(reportDirectory, "thrown.json");
   try {
-    const args = ["test", "run", "--reporter=json", `--outputFile=${reportFile}`];
+    const args = [
+      "test",
+      "run",
+      "--reporter=json",
+      `--reporter=${thrownFailuresReporter}`,
+      `--outputFile=${reportFile}`,
+    ];
     for (const project of run.projects ?? []) args.push("--project", project);
     if (run.testNamePattern !== undefined) args.push("--testNamePattern", run.testNamePattern);
     if (run.passWithNoTests) args.push("--passWithNoTests");
     args.push(...run.files);
-    const { end, output } = await runCommand(vp, args, worktreeDirectory, env, timeoutMs);
+    const { end, output } = await runCommand(
+      vp,
+      args,
+      worktreeDirectory,
+      { ...env, [thrownFailuresVariable]: thrownFile },
+      timeoutMs,
+    );
+    const thrown = existsSync(thrownFile)
+      ? parseThrownFailures(readFileSync(thrownFile, "utf8"))
+      : [];
     const tests =
       end.kind !== "timedOut" && existsSync(reportFile)
-        ? parseVitestJsonReport(readFileSync(reportFile, "utf8"), worktreeDirectory)
+        ? parseVitestJsonReport(readFileSync(reportFile, "utf8"), worktreeDirectory, thrown)
         : [];
     return { end, output, tests };
   } finally {

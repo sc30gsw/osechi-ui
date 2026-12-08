@@ -53,13 +53,24 @@ type Failure = {
   readonly saying?: string;
 };
 
+type TestLaw = {
+  readonly file: string;
+  readonly test: string;
+  readonly saying?: string;
+};
+
+type OutputLaw = {
+  readonly file: string;
+  readonly saying: string;
+};
+
 type PassTarget = {
   readonly file: string;
   readonly test: string;
 };
 
-type FailExpect = {
-  readonly fail: readonly Failure[];
+type FailExpect<Law extends Failure = Failure> = {
+  readonly fail: readonly Law[];
   readonly othersPass?: true;
 };
 
@@ -71,10 +82,15 @@ type PassExpect = {
 
 export type Expect = FailExpect | PassExpect;
 
-type Step = {
-  readonly run: Run;
-  readonly expect: Expect;
-};
+type Step =
+  | {
+      readonly run: VitestRun;
+      readonly expect: FailExpect<TestLaw> | PassExpect;
+    }
+  | {
+      readonly run: CheckRun | TlaTsRun | E2eRun;
+      readonly expect: { readonly fail: readonly OutputLaw[] };
+    };
 
 export type Break = {
   readonly name: string;
@@ -102,6 +118,7 @@ export type ObservedTest = {
   readonly messages: readonly string[];
   readonly ms: number;
   readonly collectionError?: true;
+  readonly threw?: string;
 };
 
 export type RunEnd =
@@ -223,6 +240,16 @@ function validateFailureEntry(
   if (isDiagnostic && entry.test !== undefined) {
     problems.push(`${prefix}: failure test filter is only supported for Vitest runs.`);
   }
+  if (!isDiagnostic && entry.test === undefined) {
+    problems.push(
+      `${prefix}: failure in \`${entry.file}\` names no law: give \`test\`, the test whose failure rejects the break.`,
+    );
+  }
+  if (isDiagnostic && entry.saying === undefined) {
+    problems.push(
+      `${prefix}: failure in \`${entry.file}\` names no law: give \`saying\`, the text the run prints when it rejects the break.`,
+    );
+  }
   if (runFiles !== undefined && !runFiles.has(entry.file)) {
     problems.push(
       `${prefix}: expected failure file \`${entry.file}\` is not in the step's run files.`,
@@ -326,11 +353,16 @@ export function validateChecks(
   return { checks, problems };
 }
 
-function matchesFailure(test: ObservedTest, failure: Failure): boolean {
+function failsAs(test: ObservedTest, failure: Failure): boolean {
   if (test.collectionError) return false;
   if (test.state !== "failed") return false;
   if (test.file !== failure.file) return false;
-  if (failure.test !== undefined && !test.name.includes(failure.test)) return false;
+  return failure.test === undefined || test.name.includes(failure.test);
+}
+
+function matchesFailure(test: ObservedTest, failure: Failure): boolean {
+  if (!failsAs(test, failure)) return false;
+  if (test.threw !== undefined) return false;
   if (
     failure.saying !== undefined &&
     !test.messages.some((message) => message.includes(failure.saying ?? ""))
@@ -383,7 +415,17 @@ function judgeFailureExpect(expectation: FailExpect, observed: Observed, exit: n
   }
   for (const failure of expectation.fail) {
     if (!observed.tests.some((test) => matchesFailure(test, failure))) {
-      problems.push(`No failed test matched expected failure: ${formatFailureDetail(failure)}.`);
+      problems.push(
+        withSection(
+          `No failed test matched expected failure: ${formatFailureDetail(failure)}.`,
+          "Production threw where no assertion judged it, so these failures do not count. Catch the error in the test and assert on it:",
+          observed.tests.flatMap((test) =>
+            test.threw !== undefined && failsAs(test, failure)
+              ? [`${testNameOf(test)}: ${test.threw}`]
+              : [],
+          ),
+        ),
+      );
     }
   }
   if (expectation.othersPass) {
@@ -465,6 +507,68 @@ export function verdictOf(expectation: Expect, observed: Observed): string[] {
     : judgePassExpect(expectation, observed, end.code);
 }
 
+export const thrownFailuresVariable = "SOLIX_THROWN_FAILURES";
+
+type ThrownError = {
+  readonly name?: string;
+  readonly message: string;
+  readonly cause?: unknown;
+};
+
+const errorsTheEngineThrows = new Set([
+  "EvalError",
+  "RangeError",
+  "ReferenceError",
+  "SyntaxError",
+  "TypeError",
+  "URIError",
+]);
+
+function isThrownError(value: unknown): value is ThrownError {
+  return (
+    typeof value === "object" && value !== null && typeof Reflect.get(value, "message") === "string"
+  );
+}
+
+function deepestCause(error: ThrownError): ThrownError {
+  return isThrownError(error.cause) ? deepestCause(error.cause) : error;
+}
+
+export function threwOf(errors: readonly ThrownError[]): string | undefined {
+  const [first] = errors;
+  if (first === undefined) return undefined;
+  const cause = deepestCause(first);
+  if (cause.name === undefined || !errorsTheEngineThrows.has(cause.name)) return undefined;
+  const [line = ""] = cause.message.split("\n");
+  return `${cause.name}: ${line}`;
+}
+
+export type ThrownFailure = {
+  readonly file: string;
+  readonly name: string;
+  readonly threw: string;
+};
+
+function isThrownFailure(value: unknown): value is ThrownFailure {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    typeof Reflect.get(value, "file") === "string" &&
+    typeof Reflect.get(value, "name") === "string" &&
+    typeof Reflect.get(value, "threw") === "string"
+  );
+}
+
+export function parseThrownFailures(jsonText: string): ThrownFailure[] {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(jsonText);
+  } catch {
+    return [];
+  }
+  return Array.isArray(parsed) ? parsed.filter(isThrownFailure) : [];
+}
+
 function normaliseState(status: unknown): ObservedTest["state"] {
   if (status === "passed" || status === "failed") return status;
   return "skipped";
@@ -512,7 +616,11 @@ function parseSuiteAssertions(suite: unknown, rootDirectory: string): ObservedTe
   });
 }
 
-export function parseVitestJsonReport(jsonText: string, rootDirectory: string): ObservedTest[] {
+export function parseVitestJsonReport(
+  jsonText: string,
+  rootDirectory: string,
+  thrown: readonly ThrownFailure[] = [],
+): ObservedTest[] {
   let parsed: unknown;
   try {
     parsed = JSON.parse(jsonText);
@@ -522,5 +630,12 @@ export function parseVitestJsonReport(jsonText: string, rootDirectory: string): 
   if (typeof parsed !== "object" || parsed === null) return [];
   const suites: unknown = Reflect.get(parsed, "testResults");
   if (!Array.isArray(suites)) return [];
-  return suites.flatMap((suite) => parseSuiteAssertions(suite, rootDirectory));
+  return suites.flatMap((suite) =>
+    parseSuiteAssertions(suite, rootDirectory).map((test) => {
+      const threw = thrown.find(
+        ({ file, name }) => file === test.file && name === test.name,
+      )?.threw;
+      return threw === undefined ? test : { ...test, threw };
+    }),
+  );
 }

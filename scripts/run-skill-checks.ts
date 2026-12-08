@@ -17,11 +17,16 @@ import { basename, dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 import {
+  describeEnd,
+  testNameOf,
   validateChecks,
   verdictOf,
+  withOutputTail,
+  withSection,
   type Break,
   type CheckTree,
   type Edit,
+  type ObservedTest,
   type Run,
   type SkillChecks,
 } from "#/scripts/skill-checks.ts";
@@ -89,6 +94,13 @@ function applyEdit(worktreeDirectory: string, edit: Edit): void {
   replaceFileAtomically(target, (temporary) => writeFileSync(temporary, updated));
 }
 
+function failedTestLine(test: ObservedTest): string {
+  const message = test.messages
+    .flatMap((text) => text.split("\n"))
+    .find((line) => line.trim().length > 0);
+  return message === undefined ? testNameOf(test) : `${testNameOf(test)}: ${message.trim()}`;
+}
+
 async function runQuickChecks(
   skill: string,
   runs: readonly Run[],
@@ -101,8 +113,15 @@ async function runQuickChecks(
       run.tool === "vitest" || run.tool === "e2e" ? run.seed : undefined,
     );
     const observed = await execute(run, worktreeDirectory, env);
-    if (observed.timedOut || observed.exit !== 0) {
-      problems.push(`${skill} quick run ${index + 1} failed (exit ${observed.exit}).`);
+    const { end } = observed;
+    if (end.kind !== "exited" || end.code !== 0) {
+      const failed = observed.tests.filter(({ state }) => state === "failed").map(failedTestLine);
+      const named = withSection(
+        `${skill} quick run ${index + 1} ${describeEnd(end)}.`,
+        "These tests failed:",
+        [...new Set(failed)],
+      );
+      problems.push(withOutputTail(named, observed));
     }
   }
   return problems;
@@ -371,7 +390,9 @@ async function runSingleSkill(
     jobs,
   });
   console.log(`${skill}: ${result.ok ? "PASS" : "FAIL"} (worktree install ${result.installMs}ms)`);
-  for (const problem of result.problems) console.error(`  - ${problem}`);
+  for (const problem of result.problems) {
+    console.error(`  - ${problem.replaceAll("\n", "\n    ")}`);
+  }
   const receipt = receiptOfSkillRun(repositoryRoot, skill, mode, result.ok);
   if (receipt.problem !== undefined) console.error(receipt.problem);
   return {
@@ -405,7 +426,7 @@ async function main(): Promise<void> {
   if (!failed && receipts.length === selected.length) {
     console.log(`${receiptLine}${receipts.join(", ")}`);
   }
-  if (failed) process.exit(1);
+  if (failed) process.exitCode = 1;
 }
 
 const isEntrypoint =

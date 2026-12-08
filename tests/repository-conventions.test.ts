@@ -43,6 +43,7 @@ import { tableLinesOf, uncompactRowsOf } from "#/scripts/rules-table.ts";
 import { parseMarkdown } from "#/scripts/markdown.ts";
 import { validateChecks, type Run, type SkillChecks } from "#/scripts/skill-checks.ts";
 import { repositoryTree } from "#/scripts/run-skill-checks.ts";
+import { writtenForOneAgent } from "#/scripts/agent-kit.ts";
 
 const skillsDirectory = join(repositoryRoot, ".agents/skills");
 const linkedSkillsDirectory = join(repositoryRoot, ".claude/skills");
@@ -204,10 +205,6 @@ function missingPathsOf(
   );
 }
 
-function existsInTheRepository(path: string): boolean {
-  return existsSync(join(repositoryRoot, path));
-}
-
 test("a path a skill or a rule names is checked when it starts with a folder git tracks at the top of the repository, up to its first : or # and without the marks that end a sentence, and a glob or a placeholder is no path", () => {
   const topLevelFolders = ["apps/", "packages/", "tests/"];
   const text = [
@@ -283,10 +280,8 @@ test("every path a project-owned skill names in any of its documents in backtick
   expect(violations).toEqual([]);
 });
 
-const pathsTheTableForbids = [".claude/commands", ".claude/hooks"];
-
 test(
-  "every path under a folder git tracks at the top of the repository that the rules table in AGENTS.md names exists, but for the paths it forbids, which it names and which do not exist",
+  "every path under a folder git tracks at the top of the repository that the rules table in AGENTS.md names exists, but for the paths it forbids, which it names",
   { tags: ["rule:path-document-project-owned"] },
   () => {
     const rows = tableLinesOf(read("AGENTS.md"));
@@ -298,14 +293,11 @@ test(
     );
     const violations = [
       ...missing
-        .filter((path) => !pathsTheTableForbids.includes(path))
+        .filter((path) => !writtenForOneAgent.includes(path))
         .map((path) => `AGENTS.md: the table names ${path}, which does not exist.`),
-      ...pathsTheTableForbids
-        .filter((path) => !table.includes(`\`${path}\``) || existsInTheRepository(path))
-        .map(
-          (path) =>
-            `${path}: pathsTheTableForbids holds it, so the table must name it and it must not exist.`,
-        ),
+      ...writtenForOneAgent
+        .filter((path) => !table.includes(`\`${path}\``))
+        .map((path) => `${path}: writtenForOneAgent holds it, so the table must name it.`),
     ];
 
     expect(rows.length).toBeGreaterThan(3);

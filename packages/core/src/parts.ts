@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import { merge, omit } from "solid-js";
+import { createProjection, merge, omit } from "solid-js";
 import {
   createComponent,
   isServer,
@@ -274,11 +274,20 @@ export function withDefaults<P extends object, D extends LiteralValues<D>>(
   props: P,
 ): WithDefaults<P, D> {
   const { component, values } = defaults as unknown as DefaultsGiven;
-  if (component === undefined) return merge(props, filled(props, [values])) as WithDefaults<P, D>;
+  const own = merge(props, filled(props, [values]));
+  if (component === undefined) return own as WithDefaults<P, D>;
   const theme = useTheme();
-  return merge(props, () =>
-    filled(props, [themeEntryOf(theme(), component).defaultProps, values]),
-  ) as WithDefaults<P, D>;
+  const themed = createProjection(
+    () =>
+      Object.fromEntries(
+        Object.entries(themeEntryOf(theme(), component).defaultProps).filter(
+          ([key]) => !isGiven(Reflect.get(props, key)),
+        ),
+      ),
+    null,
+    { shallow: true },
+  );
+  return merge(own, themed) as WithDefaults<P, D>;
 }
 
 export function withProps<P extends object>(

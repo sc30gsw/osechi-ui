@@ -19,7 +19,7 @@ async function rootOf(element: Locator) {
 
 inEveryEngine((browser) => {
   describe.each([false, true])("the Theme defaults section, with scripts on: %s", (scripts) => {
-    test("a Button given nothing takes the provider's default variant, size and root class, one given its own keeps them, and the withProps link renders an <a> with its href and the height of its own size over the theme's", async () => {
+    test("a Button given nothing takes the provider's default variant, size and root class, one given its own keeps them, and the withProps link renders an <a> with its href and the declared height of its own size over the theme's", async () => {
       const { page, expected, close } = await openPage(browser(), url, {
         javaScriptEnabled: scripts,
       });

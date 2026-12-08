@@ -20,7 +20,7 @@ function focusedLabel(): string | null {
 }
 
 describe("the Theme defaults section in a freshly hydrated page", () => {
-  test("typing in the field and pressing the switch moves the Buttons that take the theme's variant to its new default, keeps the field's text and focus, the variant a Button gives itself, and the withProps link an <a> with its href and the height of its own size", async ({
+  test("typing in the field and pressing the switch moves the Buttons that take the theme's variant to its new default, keeps the field's text and focus, the variant a Button gives itself, and the withProps link an <a> with its href and the declared height of its own size", async ({
     browser,
     expectedLiteral,
     screen,

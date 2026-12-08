@@ -46,9 +46,9 @@ type DataProps = {
 };
 
 export type StylesApiProps<Styles, Given = never> = DataProps & {
-  /** They go next to each part's own classes. A function receives the theme and the component's props and gives the record. */
+  /** They go next to each part's own classes. A function receives the theme and the component's props and gives the record; reading a prop that holds JSX there makes that JSX again, so read one that does not. */
   classes?: ThemeForm<Given, PartRecord<Styles, JSX.ClassValue>>;
-  /** A function receives the theme and the component's props and gives the record. */
+  /** A function receives the theme and the component's props and gives the record; reading a prop that holds JSX there makes that JSX again, so read one that does not. */
   styles?: ThemeForm<Given, PartRecord<Styles, JSX.CSSProperties>>;
   /** Receives the theme and the component's props and gives each part custom properties, which sit over its `styles` and the component's own value of the same variable, and under the root's `style`. */
   vars?: (theme: SolixTheme, props: Given) => PartRecord<Styles, CustomProperties>;

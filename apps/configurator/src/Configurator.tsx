@@ -130,14 +130,19 @@ export function Configurator(props: ConfiguratorProps) {
           !sameValue(effective(spec, props.values), effective(spec, props.input.initial)),
       ).length,
   );
-  const [pendingEdits, setPendingEdits] = createStore<Record<string, boolean>>({});
+  const [pendingEdits, setPendingEdits] = createSignal<ReadonlySet<string>>(new Set(), {
+    ownedWrite: true,
+  });
   const reportPending = (id: string, pending: boolean) => {
-    setPendingEdits((draft) => {
-      if (pending) draft[id] = true;
-      else delete draft[id];
+    setPendingEdits((edits) => {
+      if (edits.has(id) === pending) return edits;
+      const next = new Set(edits);
+      if (pending) next.add(id);
+      else next.delete(id);
+      return next;
     });
   };
-  const resettable = () => changed() > 0 || Object.keys(pendingEdits).length > 0;
+  const resettable = () => changed() > 0 || pendingEdits().size > 0;
   const [resets, setResets] = createSignal(0);
   const reset = () => {
     setResets((count) => count + 1);

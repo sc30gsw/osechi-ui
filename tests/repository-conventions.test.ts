@@ -774,6 +774,43 @@ test("every check in the repository runs through vp run verify, and every workfl
   expect(read("AGENTS.md")).toContain("`vp run verify`");
 });
 
+const verifyMoments = [
+  { moment: "before each commit", hook: "pre-commit" },
+  { moment: "before each merge commit", hook: "pre-merge-commit" },
+  { moment: "before each push", hook: "pre-push" },
+] as const;
+
+function verifyMomentProblems(agents: string): string[] {
+  const introduction = agents.slice(0, agents.indexOf("\n| Id |"));
+  const aboutVerify = introduction
+    .split("\n\n")
+    .filter((paragraph) => paragraph.includes("`vp run verify`"));
+  return verifyMoments
+    .filter(({ moment }) => aboutVerify.some((paragraph) => paragraph.includes(moment)))
+    .filter(({ hook }) => {
+      const file = join(repositoryRoot, ".vite-hooks", hook);
+      return !existsSync(file) || !readFileSync(file, "utf8").includes("vp run verify");
+    })
+    .map(
+      ({ moment, hook }) =>
+        `AGENTS.md says \`vp run verify\` runs ${moment}, but no ${hook} hook in .vite-hooks runs it.`,
+    );
+}
+
+test("AGENTS.md says vp run verify runs before a commit, a merge commit or a push only when a hook in .vite-hooks runs it then", () => {
+  expect(verifyMomentProblems(read("AGENTS.md"))).toEqual([]);
+});
+
+test("the introduction AGENTS.md had, which said vp run verify runs before each commit and merge commit, is refused", () => {
+  const pastIntroduction =
+    "# AGENTS.md\n\nEvery row names its level and the check that holds it. Run all of them with `vp run verify`. The same command runs before each commit, before each merge commit and in CI.\n\n| Id | Rule | Level | Enforced by |\n";
+
+  expect(verifyMomentProblems(pastIntroduction)).toEqual([
+    "AGENTS.md says `vp run verify` runs before each commit, but no pre-commit hook in .vite-hooks runs it.",
+    "AGENTS.md says `vp run verify` runs before each merge commit, but no pre-merge-commit hook in .vite-hooks runs it.",
+  ]);
+});
+
 test(
   "the process that runs the global setups and starts the test workers has no GIT_ variable, and a child that a test worker starts with the environment it inherits sees none, so a hook's GIT_DIR cannot point its git at this repository",
   { tags: ["rule:process-runs-node-project"] },

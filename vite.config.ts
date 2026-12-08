@@ -63,6 +63,19 @@ const programModules = [
 ];
 const openProgramsInTheRules = `Open a TypeScript program only in a test under tests/rules, which the rules project runs before every browser engine, or in a module under ${programOpeners.slice(1).join(", ")}.`;
 const runPropertiesThroughTheWrapper = `Run a property with assertProperty from ${propertyRunner}, which gives it the time limit of the test that runs it and makes a failure report its seed, path and counterexample.`;
+const runsOncePerRenderer =
+  "The server and the browser each run this once and get two values, so the rendered markup differs while it hydrates. Take the value from a prop or a request, or read it in an effect function.";
+const nondeterministicCalls = [
+  { object: "Math", property: "random" },
+  { object: "Date", property: "now" },
+  { object: "performance", property: "now" },
+  { object: "crypto", property: "randomUUID" },
+].map((call) => ({ ...call, message: runsOncePerRenderer }));
+const fastCheckProperties = fastCheckRunners.map((property) => ({
+  object: "fc",
+  property,
+  message: runPropertiesThroughTheWrapper,
+}));
 
 const functionSpecDocuments = ["packages/core/spec/[A-Z]*.ts", "packages/core/spec/foundations.ts"];
 const lookSpecDocuments = [
@@ -400,14 +413,7 @@ export default defineConfig({
       "import/no-duplicates": "error",
       "unicorn/no-array-for-each": "error",
       "no-restricted-imports": restrictedImports({}),
-      "no-restricted-properties": [
-        "error",
-        ...fastCheckRunners.map((property) => ({
-          object: "fc",
-          property,
-          message: runPropertiesThroughTheWrapper,
-        })),
-      ],
+      "no-restricted-properties": ["error", ...fastCheckProperties],
     },
     overrides: [
       {
@@ -419,6 +425,8 @@ export default defineConfig({
           "solix/no-prop-seeded-state": "error",
           "solix/no-browser-global-in-render": "error",
           "solix/no-signal-write-in-component-body": "error",
+          "solix/no-augment-solid-js": "error",
+          "no-restricted-properties": ["error", ...fastCheckProperties, ...nondeterministicCalls],
         },
       },
       {

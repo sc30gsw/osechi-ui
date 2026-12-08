@@ -1,0 +1,21 @@
+import "solid-js";
+
+declare module "./elsewhere.ts" {
+  export const extra: number;
+}
+
+declare module "solid-js-lookalike" {
+  export const extra: number;
+}
+
+declare namespace Extra {
+  const value: number;
+}
+
+declare global {
+  interface Window {
+    extra: string;
+  }
+}
+
+export type { Extra };

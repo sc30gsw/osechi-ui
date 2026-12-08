@@ -1,4 +1,5 @@
 import { definePlugin } from "vite-plus/lint/plugins";
+import { noAugmentSolidJs } from "#/scripts/lint/rules/no-augment-solid-js.ts";
 import { noBrowserGlobalInRender } from "#/scripts/lint/rules/no-browser-global-in-render.ts";
 import { noEffectWritesSignal } from "#/scripts/lint/rules/no-effect-writes-signal.ts";
 import { noModuleScopeLet } from "#/scripts/lint/rules/no-module-scope-let.ts";
@@ -9,6 +10,7 @@ import { noSignalWriteInComponentBody } from "#/scripts/lint/rules/no-signal-wri
 export default definePlugin({
   meta: { name: "solix" },
   rules: {
+    "no-augment-solid-js": noAugmentSolidJs,
     "no-browser-global-in-render": noBrowserGlobalInRender,
     "no-effect-writes-signal": noEffectWritesSignal,
     "no-module-scope-let": noModuleScopeLet,

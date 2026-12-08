@@ -18,6 +18,7 @@ type ThreadReading = { handled: number; unhandled: UnhandledThread[] };
 type BotThread = ReviewComment & { author: Account };
 
 export const devinResolvedMark = "✅ **Resolved**";
+const findingMarks = ["🔴", "🟡"];
 
 function isBotThread(comment: ReviewComment): comment is BotThread {
   return (
@@ -48,15 +49,26 @@ function firstLineOf(body: string): string {
   );
 }
 
+function isNewFinding(thread: BotThread, { author, body }: ReviewComment): boolean {
+  const firstLine = firstLineOf(body);
+  return (
+    author !== deletedAccount &&
+    author.login === thread.author.login &&
+    findingMarks.some((mark) => firstLine.startsWith(mark))
+  );
+}
+
 function unhandled({ id, path, url, body }: ReviewComment): UnhandledThread {
   return { id, path, url, firstLine: firstLineOf(body) };
 }
 
 export function readThreads(comments: readonly ReviewComment[]): ThreadReading {
   const threads = comments.filter(isBotThread);
-  const open = threads.filter(
-    (thread) => !comments.some((reply) => reply.inReplyTo === thread.id && handles(thread, reply)),
-  );
+  const open = threads.filter((thread) => {
+    const replies = comments.filter(({ inReplyTo }) => inReplyTo === thread.id);
+    const lastFinding = replies.findLastIndex((reply) => isNewFinding(thread, reply));
+    return !replies.slice(lastFinding + 1).some((reply) => handles(thread, reply));
+  });
   return { handled: threads.length - open.length, unhandled: open.map(unhandled) };
 }
 

@@ -95,6 +95,28 @@ describe("readThreads", () => {
   );
 
   test(
+    "a person's reply stops handling a thread once the same bot replies after it with a new 🔴 or 🟡 finding, until someone answers that",
+    { tags: ["rule:bot-review-thread-reply"] },
+    () => {
+      const answered = [finding, comment(2, person, "Fixed in abc1234.", 1)];
+      const newFinding = comment(
+        3,
+        bot,
+        "<!-- devin-review-comment -->\n\n🟡 **The fix misses a case**",
+        1,
+      );
+
+      expect(threadsOf(...answered, newFinding).unhandled.map(({ id }) => id)).toEqual([1]);
+      expect(threadsOf(...answered, comment(3, otherBot, "🔴 **Another view**", 1)).handled).toBe(
+        1,
+      );
+      expect(
+        threadsOf(...answered, newFinding, comment(4, person, "Fixed in def5678.", 1)).handled,
+      ).toBe(1);
+    },
+  );
+
+  test(
     "a bot thread with the same bot's reply that starts with the Resolved mark is handled",
     { tags: ["rule:bot-review-thread-reply"] },
     () => {

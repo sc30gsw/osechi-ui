@@ -11,6 +11,7 @@ import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 const check = join(repositoryRoot, "scripts/check-duplicate-pull-request-title.ts");
+const pullsEndpoint = "repos/{owner}/{repo}/pulls?state=all&per_page=100";
 
 const newestReleasesTitle = "refactor(scripts): close the newest-releases follow-ups";
 const lintTitle = "feat(lint): refuse clock and random reads in render and augmentation of Solid";
@@ -29,6 +30,16 @@ const after167Closed: readonly PullRequestTitle[] = [
   { number: 168, title: lintTitle, state: "open", mergedAt: null },
   { number: 167, title: lintTitle, state: "closed", mergedAt: null },
 ];
+
+const apiRow = ({ number, title, state, mergedAt }: PullRequestTitle) => ({
+  number,
+  title,
+  state,
+  merged_at: mergedAt,
+});
+
+const slurped = (...pages: readonly (readonly PullRequestTitle[])[]) =>
+  JSON.stringify(pages.map((page) => page.map(apiRow)));
 
 describe("duplicateTitleProblems", () => {
   test(
@@ -126,16 +137,14 @@ async function checked(answer: string, args: string[]) {
 
 describe("the duplicate pull request title check", () => {
   test(
-    "before create, fails on a closed unmerged #167 with the #168 title, after reading gh pr list --state all",
+    "before create, fails on a closed unmerged #167 with the #168 title, after reading every page of gh api pulls",
     { tags: ["rule:pull-request-title-one-open"] },
     async () => {
-      const run = await checked(JSON.stringify(after167Closed), ["--title", lintTitle]);
+      const run = await checked(slurped(after167Closed), ["--title", lintTitle]);
 
       expect(run.status).toBe(1);
       expect(run.stderr).toContain("#167");
-      expect(run.calls).toEqual([
-        "pr list --state all --limit 100 --json number,title,state,mergedAt",
-      ]);
+      expect(run.calls).toEqual([`api --paginate --slurp ${pullsEndpoint}`]);
     },
   );
 
@@ -143,13 +152,13 @@ describe("the duplicate pull request title check", () => {
     "with --except, passes when the only twin is closed unmerged, and fails when another is open",
     { tags: ["rule:pull-request-title-one-open"] },
     async () => {
-      const alone = await checked(JSON.stringify(after167Closed), [
+      const alone = await checked(slurped(after167Closed), [
         "--title",
         lintTitle,
         "--except",
         "168",
       ]);
-      const beside = await checked(JSON.stringify(when168OpenedBeside167), [
+      const beside = await checked(slurped(when168OpenedBeside167), [
         "--title",
         lintTitle,
         "--except",
@@ -164,25 +173,51 @@ describe("the duplicate pull request title check", () => {
   );
 
   test(
-    "reads a MERGED state and a missing mergedAt the way gh pr list writes them",
+    "reads merged_at and a missing merged_at the way the pulls REST endpoint writes them",
     { tags: ["rule:pull-request-title-one-open"] },
     async () => {
       const run = await checked(
         JSON.stringify([
-          { number: 168, title: lintTitle, state: "OPEN", mergedAt: null },
-          {
-            number: 1,
-            title: "feat(core): unrelated",
-            state: "MERGED",
-            mergedAt: "2026-12-08T15:09:25Z",
-          },
-          { number: 2, title: "chore: no mergedAt key", state: "CLOSED" },
+          [
+            { number: 168, title: lintTitle, state: "open", merged_at: null },
+            {
+              number: 1,
+              title: "feat(core): unrelated",
+              state: "closed",
+              merged_at: "2026-12-08T15:09:25Z",
+            },
+            { number: 2, title: "chore: no merged_at key", state: "closed" },
+          ],
         ]),
         ["--title", lintTitle, "--except", "168"],
       );
 
       expect(run.status).toBe(0);
       expect(run.stdout).toBe("No other non-merged pull request has this title.\n");
+    },
+  );
+
+  test(
+    "finds a closed unmerged twin on a second page after 100 newer merged pulls, as #43 would sit past a single --limit 100",
+    { tags: ["rule:pull-request-title-one-open"] },
+    async () => {
+      const newerMerged = Array.from({ length: 100 }, (_, index) => ({
+        number: 200 - index,
+        title: `chore: filler ${index}`,
+        state: "closed" as const,
+        mergedAt: "2026-12-01T00:00:00Z",
+      }));
+      const closedUnmerged43: PullRequestTitle = {
+        number: 43,
+        title: lintTitle,
+        state: "closed",
+        mergedAt: null,
+      };
+      const run = await checked(slurped(newerMerged, [closedUnmerged43]), ["--title", lintTitle]);
+
+      expect(run.status).toBe(1);
+      expect(run.stderr).toContain("#43");
+      expect(run.calls).toEqual([`api --paginate --slurp ${pullsEndpoint}`]);
     },
   );
 
@@ -198,13 +233,13 @@ describe("the duplicate pull request title check", () => {
       case: "a failed gh",
       args: ["--title", lintTitle],
       answer: "fail",
-      message: "gh pr list failed",
+      message: `gh api ${pullsEndpoint} failed`,
     },
     {
       case: "an answer that is not a list",
       args: ["--title", lintTitle],
       answer: '{"message":"Not Found"}',
-      message: "gh pr list gave no list",
+      message: `gh api ${pullsEndpoint} gave no list`,
     },
   ])("exits 2 on $case", async ({ args, answer = "[]", message }) => {
     const run = await checked(answer, args);

@@ -7,6 +7,8 @@ import {
 const usage =
   "usage: check-duplicate-pull-request-title.ts --title <title> [--except <pull request number>]";
 
+const pullsEndpoint = "repos/{owner}/{repo}/pulls?state=all&per_page=100";
+
 function parseArgs(args: readonly string[]): { title: string; except?: number } | string {
   let title: string | undefined;
   let except: number | undefined;
@@ -33,45 +35,49 @@ function stateOf(value: unknown): PullRequestTitle["state"] | undefined {
   if (typeof value !== "string") return undefined;
   const state = value.toLowerCase();
   if (state === "open") return "open";
-  if (state === "closed" || state === "merged") return "closed";
+  if (state === "closed") return "closed";
   return undefined;
 }
 
-function listPullRequests(): PullRequestTitle[] {
-  const run = spawnSync(
-    "gh",
-    ["pr", "list", "--state", "all", "--limit", "100", "--json", "number,title,state,mergedAt"],
-    { encoding: "utf8", maxBuffer: 1 << 20 },
-  );
-  if (run.error !== undefined || run.status !== 0) {
-    throw new Error(`gh pr list failed: ${run.error?.message ?? run.stderr.trim()}`);
+function rowOf(entry: unknown, index: number): PullRequestTitle {
+  const pull = entry as {
+    number?: unknown;
+    title?: unknown;
+    state?: unknown;
+    merged_at?: unknown;
+  };
+  const state = stateOf(pull.state);
+  const mergedAt = pull.merged_at ?? null;
+  if (
+    typeof pull.number !== "number" ||
+    typeof pull.title !== "string" ||
+    state === undefined ||
+    (mergedAt !== null && typeof mergedAt !== "string")
+  ) {
+    throw new Error(`gh api ${pullsEndpoint} entry ${index} is not a pull request title row.`);
   }
-  const listed = JSON.parse(run.stdout) as unknown;
-  if (!Array.isArray(listed)) throw new Error("gh pr list gave no list of pull requests.");
-  return listed.map((entry, index) => {
-    const pull = entry as {
-      number?: unknown;
-      title?: unknown;
-      state?: unknown;
-      mergedAt?: unknown;
-    };
-    const state = stateOf(pull.state);
-    const mergedAt = pull.mergedAt ?? null;
-    if (
-      typeof pull.number !== "number" ||
-      typeof pull.title !== "string" ||
-      state === undefined ||
-      (mergedAt !== null && typeof mergedAt !== "string")
-    ) {
-      throw new Error(`gh pr list entry ${index} is not a pull request title row.`);
-    }
-    return {
-      number: pull.number,
-      title: pull.title,
-      state,
-      mergedAt,
-    };
+  return {
+    number: pull.number,
+    title: pull.title,
+    state,
+    mergedAt,
+  };
+}
+
+function listPullRequests(): PullRequestTitle[] {
+  const run = spawnSync("gh", ["api", "--paginate", "--slurp", pullsEndpoint], {
+    encoding: "utf8",
+    maxBuffer: 1 << 28,
   });
+  if (run.error !== undefined || run.status !== 0) {
+    throw new Error(`gh api ${pullsEndpoint} failed: ${run.error?.message ?? run.stderr.trim()}`);
+  }
+  const pages = JSON.parse(run.stdout) as unknown;
+  const listed = Array.isArray(pages) ? pages.flat() : pages;
+  if (!Array.isArray(listed)) {
+    throw new Error(`gh api ${pullsEndpoint} gave no list of pull requests.`);
+  }
+  return listed.map(rowOf);
 }
 
 function main(args: readonly string[]): number {

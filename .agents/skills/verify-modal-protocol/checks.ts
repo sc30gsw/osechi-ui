@@ -28,6 +28,7 @@ export default skillChecks({
             fail: [
               {
                 file: "apps/playground/tests/modal-protocol.e2e.ts",
+                test: "the modal agrees with a model of open and closed",
                 saying: "[[press the Open modal button,press outside the dialog]]",
               },
             ],

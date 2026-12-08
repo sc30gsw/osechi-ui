@@ -1,0 +1,135 @@
+import { writeFileSync } from "node:fs";
+import { relative } from "node:path";
+import type { Reporter, TestCase, TestModule, Vitest } from "vite-plus/test/node";
+import type { ObservedTest } from "#/scripts/skill-checks.ts";
+
+export const observedTestsVariable = "SOLIX_OBSERVED_TESTS";
+
+type ThrownError = {
+  readonly name?: string;
+  readonly message: string;
+  readonly stack?: string;
+  readonly cause?: unknown;
+};
+
+const errorsTheEngineThrows = new Set([
+  "EvalError",
+  "RangeError",
+  "ReferenceError",
+  "SyntaxError",
+  "TypeError",
+  "URIError",
+]);
+
+function isThrownError(value: unknown): value is ThrownError {
+  return (
+    typeof value === "object" && value !== null && typeof Reflect.get(value, "message") === "string"
+  );
+}
+
+function deepestCause(error: ThrownError, seen: ReadonlySet<ThrownError>): ThrownError {
+  return isThrownError(error.cause) && !seen.has(error.cause)
+    ? deepestCause(error.cause, new Set([...seen, error]))
+    : error;
+}
+
+export function threwOf(errors: readonly ThrownError[]): string | undefined {
+  const [first] = errors;
+  if (first === undefined) return undefined;
+  const cause = deepestCause(first, new Set());
+  if (cause.name === undefined || !errorsTheEngineThrows.has(cause.name)) return undefined;
+  const [line = ""] = cause.message.split("\n");
+  return `${cause.name}: ${line}`;
+}
+
+function messagesOf(errors: readonly ThrownError[]): string[] {
+  return errors.map((error) => error.stack || error.message);
+}
+
+function nameOf(testCase: TestCase): string {
+  const names = [testCase.name];
+  let parent = testCase.parent;
+  while (parent.type === "suite") {
+    names.unshift(parent.name);
+    parent = parent.parent;
+  }
+  return names.join(" ");
+}
+
+function observedOf(testCase: TestCase, file: string): ObservedTest {
+  const result = testCase.result();
+  const errors = result.errors ?? [];
+  const threw = result.state === "failed" ? threwOf(errors) : undefined;
+  return {
+    file,
+    name: nameOf(testCase),
+    state: result.state === "passed" || result.state === "failed" ? result.state : "skipped",
+    messages: messagesOf(errors),
+    ms: testCase.diagnostic()?.duration ?? 0,
+    ...(threw === undefined ? {} : { threw }),
+  };
+}
+
+function observedIn(root: string, testModule: TestModule): ObservedTest[] {
+  const file = relative(root, testModule.moduleId).replaceAll("\\", "/");
+  const tests = [...testModule.children.allTests()];
+  const state = testModule.state();
+  if (tests.length === 0 && state !== "passed" && state !== "skipped") {
+    return [
+      {
+        file,
+        name: "the file's collection",
+        state: "failed",
+        messages: messagesOf(testModule.errors()),
+        ms: 0,
+        collectionError: true,
+      },
+    ];
+  }
+  return tests.map((testCase) => observedOf(testCase, file));
+}
+
+function isObservedTest(value: unknown): value is ObservedTest {
+  if (typeof value !== "object" || value === null) return false;
+  const state: unknown = Reflect.get(value, "state");
+  const messages: unknown = Reflect.get(value, "messages");
+  const threw: unknown = Reflect.get(value, "threw");
+  const collectionError: unknown = Reflect.get(value, "collectionError");
+  return (
+    typeof Reflect.get(value, "file") === "string" &&
+    typeof Reflect.get(value, "name") === "string" &&
+    (state === "passed" || state === "failed" || state === "skipped") &&
+    Array.isArray(messages) &&
+    messages.every((message) => typeof message === "string") &&
+    typeof Reflect.get(value, "ms") === "number" &&
+    (threw === undefined || typeof threw === "string") &&
+    (collectionError === undefined || collectionError === true)
+  );
+}
+
+export function parseObservedTests(jsonText: string): ObservedTest[] {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(jsonText);
+  } catch {
+    return [];
+  }
+  return Array.isArray(parsed) ? parsed.filter(isObservedTest) : [];
+}
+
+export default class ObservedTestsReporter implements Reporter {
+  private root = "";
+
+  onInit(vitest: Vitest): void {
+    this.root = vitest.config.root;
+  }
+
+  onTestRunEnd(testModules: readonly TestModule[]): void {
+    const file = process.env[observedTestsVariable];
+    if (file === undefined) throw new Error(`Set ${observedTestsVariable} to the report's path.`);
+    writeFileSync(
+      file,
+      JSON.stringify(testModules.flatMap((testModule) => observedIn(this.root, testModule))),
+    );
+  }
+}

@@ -63,7 +63,8 @@
     "apps/storybook/story-color-scheme.setup.ts",
     "apps/storybook/story-records.setup.ts",
     "apps/storybook/story-records-command.ts",
-    "apps/storybook/tests/support/story-reporter.ts"
+    "apps/storybook/tests/support/story-reporter.ts",
+    "scripts/observed-tests-reporter.ts"
   ],
   "ignoreFindings": ["tests/fixtures/tarball-consumer/**", "apps/configurator/scenes/**"],
   "ignoreUnresolvedImports": ["#/tests/fixtures/primitive-rules/*/tests/support/*"],

@@ -40,32 +40,33 @@ const vpAtSegmentStart = /^(?:["']?)(vp|\$\{\s*installedVp\s*\})(?:["']?)(?:\s+(
 const askInstead =
   "ask the package manager through askPackageManager in scripts/package-manager.ts, which checks the vp and the pnpm that answer";
 const runTheLocalVp = "run the repository's own vp, installedVp in scripts/repository.ts";
+const deepestResolution = 8;
 
-type Names = {
-  constantsByContainer: Map<ts.Node, Map<string, ts.Expression | undefined>>;
+type Bindings = {
+  bindingsByScope: Map<ts.Node, Map<string, ts.Expression | undefined>>;
   runners: Map<string, string>;
-  namespaces: Set<string>;
+  childProcessObjects: Set<string>;
   installedVp: Set<string>;
-  repositoryNamespaces: Set<string>;
+  repositoryObjects: Set<string>;
 };
 
 type Run = { program: ts.Expression | undefined; args: (ts.Expression | undefined)[] };
 
 function recordBinding(
-  constantsByContainer: Map<ts.Node, Map<string, ts.Expression | undefined>>,
-  container: ts.Node,
+  bindingsByScope: Map<ts.Node, Map<string, ts.Expression | undefined>>,
+  scope: ts.Node,
   name: string,
   value: ts.Expression | undefined,
 ): void {
-  let table = constantsByContainer.get(container);
-  if (table === undefined) {
-    table = new Map<string, ts.Expression | undefined>();
-    constantsByContainer.set(container, table);
+  let bindings = bindingsByScope.get(scope);
+  if (bindings === undefined) {
+    bindings = new Map<string, ts.Expression | undefined>();
+    bindingsByScope.set(scope, bindings);
   }
-  table.set(name, value);
+  bindings.set(name, value);
 }
 
-function namespaceImportsOf(imported: ReturnType<typeof importsOf>): Set<string> {
+function moduleObjectNamesOf(imported: ReturnType<typeof importsOf>): Set<string> {
   return new Set(
     imported.flatMap(({ node }) => {
       const clause = node.importClause;
@@ -78,25 +79,39 @@ function namespaceImportsOf(imported: ReturnType<typeof importsOf>): Set<string>
   );
 }
 
-function namesIn(source: ts.SourceFile, nodes: readonly ts.Node[], file: string): Names {
-  const constantsByContainer = new Map<ts.Node, Map<string, ts.Expression | undefined>>();
+function declarationOf(binding: ts.Node): ts.Node {
+  let node = binding;
+  while (ts.isBindingElement(node)) node = node.parent.parent;
+  return node;
+}
+
+function scopeOf(declaration: ts.Node): ts.Node {
+  const holder = declaration.parent;
+  if (!ts.isVariableDeclarationList(holder)) return holder;
+  return ts.isVariableStatement(holder.parent) ? holder.parent.parent : holder.parent;
+}
+
+function constantValueOf(declaration: ts.Node): ts.Expression | undefined {
+  return ts.isVariableDeclaration(declaration) &&
+    ts.isIdentifier(declaration.name) &&
+    ts.isVariableDeclarationList(declaration.parent) &&
+    (declaration.parent.flags & ts.NodeFlags.Const) !== 0
+    ? declaration.initializer
+    : undefined;
+}
+
+function bindingsIn(source: ts.SourceFile, nodes: readonly ts.Node[], file: string): Bindings {
+  const bindingsByScope = new Map<ts.Node, Map<string, ts.Expression | undefined>>();
   for (const node of nodes) {
     if (
-      ts.isVariableDeclaration(node) &&
-      ts.isIdentifier(node.name) &&
-      ts.isVariableDeclarationList(node.parent)
+      (ts.isVariableDeclaration(node) ||
+        ts.isParameterDeclaration(node) ||
+        ts.isBindingElement(node)) &&
+      node.name !== undefined &&
+      ts.isIdentifier(node.name)
     ) {
-      const statement = node.parent.parent;
-      const container = ts.isVariableStatement(statement) ? statement.parent : statement;
-      const isConst = (node.parent.flags & ts.NodeFlags.Const) !== 0;
-      recordBinding(
-        constantsByContainer,
-        container,
-        node.name.text,
-        isConst ? node.initializer : undefined,
-      );
-    } else if (ts.isParameterDeclaration(node) && ts.isIdentifier(node.name)) {
-      recordBinding(constantsByContainer, node.parent, node.name.text, undefined);
+      const declaration = declarationOf(node);
+      recordBinding(bindingsByScope, scopeOf(declaration), node.name.text, constantValueOf(node));
     }
   }
   const imports = importsOf(source);
@@ -111,22 +126,22 @@ function namesIn(source: ts.SourceFile, nodes: readonly ts.Node[], file: string)
     names.filter(({ imported: original }) => original === "installedVp").map(({ local }) => local),
   );
   return {
-    constantsByContainer,
+    bindingsByScope,
     runners: new Map(named),
-    namespaces: namespaceImportsOf(imported),
+    childProcessObjects: moduleObjectNamesOf(imported),
     installedVp: new Set(["installedVp", ...installedVpAliases]),
-    repositoryNamespaces: namespaceImportsOf(fromRepository),
+    repositoryObjects: moduleObjectNamesOf(fromRepository),
   };
 }
 
-function lookupConstant(
-  names: Names,
+function bindingValueOf(
+  bindings: Bindings,
   from: ts.Node,
   identifier: string,
 ): ts.Expression | undefined {
   for (let current: ts.Node | undefined = from; current !== undefined; current = current.parent) {
-    const table = names.constantsByContainer.get(current);
-    if (table?.has(identifier)) return table.get(identifier);
+    const scope = bindings.bindingsByScope.get(current);
+    if (scope?.has(identifier)) return scope.get(identifier);
   }
   return undefined;
 }
@@ -149,34 +164,34 @@ function propertyOfObject(
   return undefined;
 }
 
-function resolved(names: Names, expression: ts.Expression, depth = 0): ts.Expression {
+function resolved(bindings: Bindings, expression: ts.Expression, depth = 0): ts.Expression {
   const bare = unwrapped(expression);
-  if (depth > 8) return bare;
+  if (depth > deepestResolution) return bare;
   if (ts.isIdentifier(bare)) {
-    const initializer = lookupConstant(names, bare, bare.text);
-    return initializer === undefined ? bare : resolved(names, initializer, depth + 1);
+    const initializer = bindingValueOf(bindings, bare, bare.text);
+    return initializer === undefined ? bare : resolved(bindings, initializer, depth + 1);
   }
   if (ts.isPropertyAccessExpression(bare)) {
-    const target = resolved(names, bare.expression, depth + 1);
+    const target = resolved(bindings, bare.expression, depth + 1);
     if (ts.isObjectLiteralExpression(target)) {
       const value = propertyOfObject(target, bare.name.text);
-      if (value !== undefined) return resolved(names, value, depth + 1);
+      if (value !== undefined) return resolved(bindings, value, depth + 1);
     }
   }
   return bare;
 }
 
-function runnerOf(names: Names, call: ts.CallExpression): string | undefined {
-  const callee = resolved(names, call.expression);
+function runnerOf(bindings: Bindings, call: ts.CallExpression): string | undefined {
+  const callee = resolved(bindings, call.expression);
   if (ts.isIdentifier(callee)) {
-    const original = names.runners.get(callee.text);
+    const original = bindings.runners.get(callee.text);
     return original !== undefined && runners.has(original) ? original : undefined;
   }
   if (ts.isPropertyAccessExpression(callee)) {
-    const receiver = resolved(names, callee.expression);
+    const receiver = resolved(bindings, callee.expression);
     if (
       ts.isIdentifier(receiver) &&
-      names.namespaces.has(receiver.text) &&
+      bindings.childProcessObjects.has(receiver.text) &&
       runners.has(callee.name.text)
     ) {
       return callee.name.text;
@@ -185,28 +200,28 @@ function runnerOf(names: Names, call: ts.CallExpression): string | undefined {
   return undefined;
 }
 
-function textOf(names: Names, expression: ts.Expression | undefined): string | undefined {
+function textOf(bindings: Bindings, expression: ts.Expression | undefined): string | undefined {
   if (expression === undefined) return undefined;
-  const value = resolved(names, expression);
+  const value = resolved(bindings, expression);
   return ts.isStringLiteralLikeNode(value) ? value.text : undefined;
 }
 
 function elementsOf(
-  names: Names,
+  bindings: Bindings,
   expression: ts.Expression | undefined,
   depth = 0,
 ): ts.Expression[] {
-  if (expression === undefined || depth > 8) return [];
-  const list = resolved(names, expression);
+  if (expression === undefined || depth > deepestResolution) return [];
+  const list = resolved(bindings, expression);
   if (!ts.isArrayLiteralExpression(list)) return [];
   return list.elements.flatMap((element) =>
-    ts.isSpreadElement(element) ? elementsOf(names, element.expression, depth + 1) : [element],
+    ts.isSpreadElement(element) ? elementsOf(bindings, element.expression, depth + 1) : [element],
   );
 }
 
-function isExecPath(names: Names, expression: ts.Expression | undefined): boolean {
+function isExecPath(bindings: Bindings, expression: ts.Expression | undefined): boolean {
   if (expression === undefined) return false;
-  const value = resolved(names, expression);
+  const value = resolved(bindings, expression);
   return (
     ts.isPropertyAccessExpression(value) &&
     ts.isIdentifier(value.expression) &&
@@ -215,27 +230,27 @@ function isExecPath(names: Names, expression: ts.Expression | undefined): boolea
   );
 }
 
-function isVitePlusBin(names: Names, expression: ts.Expression | undefined): boolean {
+function isVitePlusBin(bindings: Bindings, expression: ts.Expression | undefined): boolean {
   if (expression === undefined) return false;
-  const text = resolved(names, expression).getText();
+  const text = resolved(bindings, expression).getText();
   return text.includes("vite-plus") && text.includes("bin");
 }
 
-function isInstalledVp(names: Names, expression: ts.Expression): boolean {
-  const value = resolved(names, expression);
-  if (ts.isIdentifier(value)) return names.installedVp.has(value.text);
+function isInstalledVp(bindings: Bindings, expression: ts.Expression): boolean {
+  const value = resolved(bindings, expression);
+  if (ts.isIdentifier(value)) return bindings.installedVp.has(value.text);
   if (!ts.isPropertyAccessExpression(value) || value.name.text !== "installedVp") return false;
-  const receiver = resolved(names, value.expression);
-  return ts.isIdentifier(receiver) && names.repositoryNamespaces.has(receiver.text);
+  const receiver = resolved(bindings, value.expression);
+  return ts.isIdentifier(receiver) && bindings.repositoryObjects.has(receiver.text);
 }
 
-function problemOf(names: Names, run: Run): string | undefined {
+function problemOf(bindings: Bindings, run: Run): string | undefined {
   const [first, second] = run.args;
-  const program = run.program === undefined ? undefined : resolved(names, run.program);
-  const local = program !== undefined && isInstalledVp(names, program);
-  const onPath = textOf(names, program) === "vp";
-  const copy = isExecPath(names, program) && isVitePlusBin(names, first);
-  const command = textOf(names, copy ? second : first);
+  const program = run.program === undefined ? undefined : resolved(bindings, run.program);
+  const local = program !== undefined && isInstalledVp(bindings, program);
+  const onPath = textOf(bindings, program) === "vp";
+  const copy = isExecPath(bindings, program) && isVitePlusBin(bindings, first);
+  const command = textOf(bindings, copy ? second : first);
   if ((local || onPath || copy) && command !== undefined && packageManagerCommands.has(command)) {
     return `runs vp ${command} itself; ${askInstead}`;
   }
@@ -244,25 +259,29 @@ function problemOf(names: Names, run: Run): string | undefined {
   return undefined;
 }
 
-function shellPieceOf(names: Names, expression: ts.Expression, depth: number): string {
-  if (isInstalledVp(names, expression)) return "${installedVp}";
+function shellPieceOf(bindings: Bindings, expression: ts.Expression, depth: number): string {
+  if (isInstalledVp(bindings, expression)) return "${installedVp}";
   return (
-    shellTextOf(names, resolved(names, expression), depth + 1) ?? `\${${expression.getText()}}`
+    shellTextOf(bindings, resolved(bindings, expression), depth + 1) ??
+    `\${${expression.getText()}}`
   );
 }
 
-function shellTextOf(names: Names, value: ts.Expression, depth = 0): string | undefined {
+function shellTextOf(bindings: Bindings, value: ts.Expression, depth = 0): string | undefined {
   if (ts.isStringLiteralLikeNode(value)) return value.text;
-  if (!ts.isTemplateExpression(value) || depth > 8) return undefined;
+  if (!ts.isTemplateExpression(value) || depth > deepestResolution) return undefined;
   return value.templateSpans.reduce(
-    (text, span) => `${text}${shellPieceOf(names, span.expression, depth)}${span.literal.text}`,
+    (text, span) => `${text}${shellPieceOf(bindings, span.expression, depth)}${span.literal.text}`,
     value.head.text,
   );
 }
 
-function shellProblemOf(names: Names, command: ts.Expression | undefined): string | undefined {
+function shellProblemOf(
+  bindings: Bindings,
+  command: ts.Expression | undefined,
+): string | undefined {
   if (command === undefined) return undefined;
-  const text = shellTextOf(names, resolved(names, command));
+  const text = shellTextOf(bindings, resolved(bindings, command));
   if (text === undefined) return undefined;
   for (const part of text.split(shellSeparators)) {
     let segment = part.trim();
@@ -278,21 +297,21 @@ function shellProblemOf(names: Names, command: ts.Expression | undefined): strin
   return undefined;
 }
 
-function runsIn(names: Names, node: ts.Node): { what: string; problem: string } | undefined {
+function runsIn(bindings: Bindings, node: ts.Node): { what: string; problem: string } | undefined {
   if (ts.isCallExpression(node)) {
-    const runner = runnerOf(names, node);
+    const runner = runnerOf(bindings, node);
     if (runner === undefined) return undefined;
     const [program, args] = node.arguments;
     const problem =
       runner === "exec" || runner === "execSync"
-        ? shellProblemOf(names, program)
-        : problemOf(names, { program, args: elementsOf(names, args) });
+        ? shellProblemOf(bindings, program)
+        : problemOf(bindings, { program, args: elementsOf(bindings, args) });
     return problem === undefined ? undefined : { what: runner, problem };
   }
   const command = propertyValue(node, "command");
   if (command !== undefined) {
-    const [program, ...args] = elementsOf(names, command);
-    const problem = problemOf(names, { program, args });
+    const [program, ...args] = elementsOf(bindings, command);
+    const problem = problemOf(bindings, { program, args });
     return problem === undefined ? undefined : { what: "command", problem };
   }
   return undefined;
@@ -348,7 +367,7 @@ function reExportProblemsOf(statement: ts.ExportDeclaration, file: string): stri
   const specifier = statement.moduleSpecifier;
   if (specifier === undefined) {
     return [
-      `must not export a name that has no \`from\`; re-export with \`export { … } from\` ${internalModule}.`,
+      `must not export without \`from\`; re-export with \`export { … } from\` or \`export type { … } from\` ${internalModule}.`,
     ];
   }
   if (!ts.isStringLiteralLikeNode(specifier) || !resolvesTo(file, specifier.text, internalModule)) {
@@ -384,7 +403,7 @@ function publicFacadeProblemsIn(source: ts.SourceFile, file: string): string[] {
 
 function packageManagerCallProblemsIn(source: ts.SourceFile, file: string): string[] {
   const nodes = descendants(source);
-  const names = namesIn(source, nodes, file);
+  const bindings = bindingsIn(source, nodes, file);
   const lineOf = (node: ts.Node) => source.getLineAndCharacterOfPosition(node.getStart()).line + 1;
   const imports = mayImportTheInternalModule.includes(file)
     ? []
@@ -399,7 +418,7 @@ function packageManagerCallProblemsIn(source: ts.SourceFile, file: string): stri
           : [];
       });
   const runs = nodes.flatMap((node) => {
-    const found = runsIn(names, node);
+    const found = runsIn(bindings, node);
     return found === undefined ? [] : [`${file}:${lineOf(node)}: ${found.what} ${found.problem}.`];
   });
   const facade = file === publicModule ? publicFacadeProblemsIn(source, file) : [];
@@ -632,6 +651,22 @@ const allowed: [what: string, code: string][] = [
     "an inner const shadowing an outer vp constant",
     'const cmd = "vp";\nfunction f() { const cmd = "echo"; spawn(cmd, ["why"]); }',
   ],
+  [
+    "a catch binding that shadows a constant that holds vp",
+    'const tool = "vp";\ntry {} catch (tool) { execFileSync(tool, ["why"]); }',
+  ],
+  [
+    "a destructured parameter that shadows a constant that holds vp",
+    'const tool = "vp";\nfunction f({ tool }: { tool: string }) { execFileSync(tool, ["why"]); }',
+  ],
+  [
+    "a destructured const that shadows a constant that holds vp",
+    'const tool = "vp";\nfunction f(o: { tool: string }) { const { tool } = o; execFileSync(tool, ["why"]); }',
+  ],
+  [
+    "an array-destructured parameter that shadows a constant that holds vp",
+    'const tool = "vp";\nfunction f([tool]: string[]) { execFileSync(tool, ["why"]); }',
+  ],
 ];
 
 test.for(refused)("the package-manager rule refuses %s", ([, code, problem]) => {
@@ -661,6 +696,7 @@ test(
       "export function askPackageManager(args: readonly string[], options: object) { return askWith(args, options); }",
     ];
     const validFacade = parseText(`${validFacadeLines.join("\n")}\n`, ".ts");
+    const noFrom = `must not export without \`from\`; re-export with \`export { … } from\` or \`export type { … } from\` ${internalModule}.`;
 
     for (const file of mayImportTheInternalModule) {
       expect(packageManagerCallProblemsIn(validFacade, file)).toEqual([]);
@@ -718,16 +754,21 @@ test(
       ],
       [
         `${validFacadeLines.join("\n")}\nimport { pinnedPnpmOf } from "#/scripts/pinned.ts";\nexport { pinnedPnpmOf };`,
-        `re-export with \`export { … } from\` ${internalModule}.`,
+        noFrom,
       ],
       [
         `${validFacadeLines.join("\n")}\nimport { pinnedPnpmOf } from "#/scripts/package-manager.internal.ts";\nexport { pinnedPnpmOf };`,
-        `re-export with \`export { … } from\` ${internalModule}.`,
+        noFrom,
       ],
+      [
+        `${validFacadeLines.join("\n")}\nimport type { Seam } from "#/scripts/package-manager.internal.ts";\nexport type { Seam };`,
+        noFrom,
+      ],
+      [`${validFacadeLines.join("\n")}\nexport {};`, noFrom],
     ] as const) {
-      const problems = packageManagerCallProblemsIn(parseText(`${code}\n`, ".ts"), publicModule);
-      expect(problems).toHaveLength(1);
-      expect(problems[0]).toContain(problem);
+      expect(packageManagerCallProblemsIn(parseText(`${code}\n`, ".ts"), publicModule)).toEqual([
+        `${publicModule}: ${problem}`,
+      ]);
     }
 
     const reExportedVersionProblems = packageManagerCallProblemsIn(

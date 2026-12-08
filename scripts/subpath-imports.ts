@@ -1,6 +1,6 @@
-import { globSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, globSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { join, relative, sep } from "node:path";
+import { dirname, join, relative, sep } from "node:path";
 import {
   type Manifest,
   manifestPaths,
@@ -10,6 +10,7 @@ import {
 import {
   insideOf,
   namesAPackage,
+  posix,
   subpathPattern,
   subpathPatternTarget,
   subpathSpecifierOf,
@@ -27,6 +28,8 @@ import {
 
 const installedPackages = "node_modules";
 const projectSkillScripts = ".agents/skills/*/scripts/**/*.{ts,tsx,mjs,cjs,js}";
+const claudeSettings = ".claude/settings.json";
+const hookCommand = /^node "\$CLAUDE_PROJECT_DIR"\/(.+)$/;
 
 export type ModuleReference = {
   file: string;
@@ -41,6 +44,8 @@ export type ModuleReference = {
 type ModuleReach = { kind: "file"; path: string } | { kind: "ambient" } | { kind: "unresolved" };
 
 type Misspelt = ModuleReference & { wanted: string };
+
+type ClaudeSettings = { hooks?: Record<string, { hooks: { command: string }[] }[]> };
 
 export function filesTheRuleCovers(root: string = repositoryRoot): string[] {
   const projectSkills = globSync(projectSkillScripts, { cwd: root }).filter((file) =>
@@ -111,11 +116,42 @@ export function unresolvedPaths(references: readonly ModuleReference[]): ModuleR
   );
 }
 
+function hookScriptsIn(root: string): string[] {
+  const file = join(root, claudeSettings);
+  if (!existsSync(file)) return [];
+  const { hooks = {} } = JSON.parse(readFileSync(file, "utf8")) as ClaudeSettings;
+  return Object.values(hooks)
+    .flat()
+    .flatMap(({ hooks: commands }) => commands)
+    .flatMap(({ command }) => {
+      const script = hookCommand.exec(command)?.[1];
+      return script === undefined ? [] : [realpathSync(join(root, script))];
+    });
+}
+
+function loadedByAHook(references: readonly ModuleReference[], root: string): Set<string> {
+  const byFile = Map.groupBy(references, ({ file }) => file);
+  const loaded = new Set<string>();
+  const load = (file: string) => {
+    if (loaded.has(file)) return;
+    loaded.add(file);
+    for (const { reach } of byFile.get(file) ?? []) if (reach.kind === "file") load(reach.path);
+  };
+  for (const script of hookScriptsIn(root)) load(script);
+  return loaded;
+}
+
+function relativeSpecifierOf(importer: string, file: string): string {
+  const path = posix(relative(dirname(importer), file));
+  return path.startsWith("../") ? path : `./${path}`;
+}
+
 export function misspelt(
   references: readonly ModuleReference[],
   root: string = repositoryRoot,
 ): Misspelt[] {
   const realRoot = realpathSync(root);
+  const hookFiles = loadedByAHook(references, realRoot);
   return references.flatMap((reference) => {
     const { reach } = reference;
     if (
@@ -126,7 +162,9 @@ export function misspelt(
     ) {
       return [];
     }
-    const wanted = subpathSpecifierOf(reference.file, reach.path);
+    const wanted = hookFiles.has(reference.file)
+      ? relativeSpecifierOf(reference.file, reach.path)
+      : subpathSpecifierOf(reference.file, reach.path);
     return wanted === undefined || wanted === reference.specifier ? [] : [{ ...reference, wanted }];
   });
 }

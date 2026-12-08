@@ -7,14 +7,7 @@ export type ReviewComment = {
   url: string;
 };
 
-const severities = ["🔴", "🟡"] as const;
-
-type Severity = (typeof severities)[number] | "other";
-
-type UnhandledThread = Pick<ReviewComment, "id" | "path" | "url"> & {
-  severity: Severity;
-  firstLine: string;
-};
+type UnhandledThread = Pick<ReviewComment, "id" | "path" | "url"> & { firstLine: string };
 
 type ThreadReading = { handled: number; unhandled: UnhandledThread[] };
 
@@ -42,15 +35,8 @@ function firstLineOf(body: string): string {
   );
 }
 
-function unhandled(thread: ReviewComment): UnhandledThread {
-  const firstLine = firstLineOf(thread.body);
-  return {
-    id: thread.id,
-    path: thread.path,
-    url: thread.url,
-    severity: severities.find((mark) => firstLine.startsWith(mark)) ?? "other",
-    firstLine,
-  };
+function unhandled({ id, path, url, body }: ReviewComment): UnhandledThread {
+  return { id, path, url, firstLine: firstLineOf(body) };
 }
 
 export function readThreads(comments: readonly ReviewComment[]): ThreadReading {
@@ -63,8 +49,8 @@ export function readThreads(comments: readonly ReviewComment[]): ThreadReading {
   return { handled: threads.length - open.length, unhandled: open.map(unhandled) };
 }
 
-export function describeThread({ id, path, severity, firstLine, url }: UnhandledThread): string {
-  return `${id} ${path} ${severity} ${firstLine} ${url}`;
+export function describeThread({ id, path, firstLine, url }: UnhandledThread): string {
+  return `${id} ${path} ${firstLine} ${url}`;
 }
 
 function field(value: unknown, key: string): unknown {

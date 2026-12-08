@@ -24,7 +24,6 @@ const unansweredOnDecember7 = {
   id: 4832408945,
   path: "scripts/bash-hook.mjs",
   url: "https://github.com/sc30gsw/osechi-ui/pull/154#discussion_r4832408945",
-  severity: "🟡",
   firstLine: "🟡 **のにあるプロセスを Bash フックがとす**",
 };
 
@@ -109,20 +108,15 @@ describe("readThreads", () => {
   );
 
   test(
-    "names each unanswered thread's severity mark from its first line outside an HTML comment",
+    "names each unanswered thread by its first line outside an HTML comment",
     { tags: ["rule:bot-review-thread-reply"] },
     () => {
-      const marks = readThreads([
+      const lines = readThreads([
         finding,
-        comment(2, bot, "\n🟡 **A warning**"),
-        comment(3, bot, "📝 **A note**\n\nMore."),
-      ]).unhandled.map(({ severity, firstLine }) => [severity, firstLine]);
+        comment(2, bot, "\n📝 **A note**\n\nMore."),
+      ]).unhandled.map(({ firstLine }) => firstLine);
 
-      expect(marks).toEqual([
-        ["🔴", "🔴 **A bug**"],
-        ["🟡", "🟡 **A warning**"],
-        ["other", "📝 **A note**"],
-      ]);
+      expect(lines).toEqual(["🔴 **A bug**", "📝 **A note**"]);
     },
   );
 });
@@ -180,7 +174,7 @@ async function checked(page: unknown) {
 
 describe("the bot review replies check", () => {
   test(
-    "fails on #154 as it stood on 2026-12-07, printing the unanswered thread's id, path, severity, first line and URL, after reading one page through gh api's REST endpoint",
+    "fails on #154 as it stood on 2026-12-07, printing the unanswered thread's id, path, first line and URL, after reading one page through gh api's REST endpoint",
     { tags: ["rule:bot-review-thread-reply"] },
     async () => {
       const before = (JSON.parse(pull154) as { id: number }[]).filter(
@@ -190,7 +184,7 @@ describe("the bot review replies check", () => {
 
       expect(run.status).toBe(1);
       expect(run.stderr).toContain(
-        `${unansweredOnDecember7.id} ${unansweredOnDecember7.path} 🟡 ${unansweredOnDecember7.firstLine} ${unansweredOnDecember7.url}`,
+        `${unansweredOnDecember7.id} ${unansweredOnDecember7.path} ${unansweredOnDecember7.firstLine} ${unansweredOnDecember7.url}`,
       );
       expect(run.calls).toEqual([
         JSON.stringify(["api", "repos/{owner}/{repo}/pulls/154/comments?per_page=100&page=1"]),

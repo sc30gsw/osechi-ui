@@ -1,0 +1,25 @@
+import * as Solid from "solid-js";
+import { createOptimistic, createSignal, createStore } from "solid-js";
+
+export function Broken(props: { reset: boolean }) {
+  const [count, setCount] = createSignal(0);
+  const [list, setList] = createStore({ items: [] as number[] });
+  setCount(1);
+  if (props.reset) setList("items", []);
+  setCount((value) => value + 1);
+  return [count, list];
+}
+
+export const Arrow = () => {
+  const [seen, setSeen] = createSignal(false);
+  setSeen(true);
+  return seen;
+};
+
+export function Optimistic() {
+  let [value, setValue] = Solid.createSignal(0);
+  const [pending, setPending] = createOptimistic(false);
+  setValue(1);
+  setPending(true);
+  return [value, pending];
+}

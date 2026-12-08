@@ -1,15 +1,19 @@
 import { definePlugin } from "vite-plus/lint/plugins";
+import { noBrowserGlobalInRender } from "#/scripts/lint/rules/no-browser-global-in-render.ts";
 import { noEffectWritesSignal } from "#/scripts/lint/rules/no-effect-writes-signal.ts";
 import { noModuleScopeLet } from "#/scripts/lint/rules/no-module-scope-let.ts";
 import { noModuleScopeReactive } from "#/scripts/lint/rules/no-module-scope-reactive.ts";
 import { noPropSeededState } from "#/scripts/lint/rules/no-prop-seeded-state.ts";
+import { noSignalWriteInComponentBody } from "#/scripts/lint/rules/no-signal-write-in-component-body.ts";
 
 export default definePlugin({
   meta: { name: "solix" },
   rules: {
+    "no-browser-global-in-render": noBrowserGlobalInRender,
     "no-effect-writes-signal": noEffectWritesSignal,
     "no-module-scope-let": noModuleScopeLet,
     "no-module-scope-reactive": noModuleScopeReactive,
     "no-prop-seeded-state": noPropSeededState,
+    "no-signal-write-in-component-body": noSignalWriteInComponentBody,
   },
 });

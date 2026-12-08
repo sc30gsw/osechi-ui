@@ -417,7 +417,13 @@ export default defineConfig({
           "solix/no-module-scope-reactive": "error",
           "solix/no-module-scope-let": "error",
           "solix/no-prop-seeded-state": "error",
+          "solix/no-browser-global-in-render": "error",
+          "solix/no-signal-write-in-component-body": "error",
         },
+      },
+      {
+        files: ["apps/*/src/main.tsx"],
+        rules: { "solix/no-browser-global-in-render": "off" },
       },
       {
         files: ["packages/core/**"],

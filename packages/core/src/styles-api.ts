@@ -85,10 +85,19 @@ function piecesOf(given: unknown, theme: SolixTheme): (JSX.CSSProperties | strin
   return isRecord(given) ? [stylesOf(given)] : [];
 }
 
+function inOrder(objects: readonly JSX.CSSProperties[]): JSX.CSSProperties {
+  const merged: JSX.CSSProperties = {};
+  for (const [property, value] of objects.flatMap((object) => Object.entries(object))) {
+    Reflect.deleteProperty(merged, property);
+    Reflect.set(merged, property, value);
+  }
+  return merged;
+}
+
 export function styleOf(given: unknown, theme: SolixTheme): JSX.CSSProperties | string | undefined {
   const pieces = piecesOf(given, theme);
   if (pieces.length === 0) return undefined;
   const objects = pieces.filter((piece) => typeof piece !== "string");
-  if (objects.length === pieces.length) return Object.assign({}, ...objects);
+  if (objects.length === pieces.length) return inOrder(objects);
   return pieces.map((piece) => (typeof piece === "string" ? piece : declarations(piece))).join(";");
 }

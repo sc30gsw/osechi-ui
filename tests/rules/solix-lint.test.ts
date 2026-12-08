@@ -131,13 +131,11 @@ test(
 );
 
 test(
-  "Math.random, Date.now, performance.now and crypto.randomUUID are found at module scope and in a component body, and not in a function that is no component, a shadowed name or a new Date",
+  "Math.random, Date.now, performance.now and crypto.randomUUID are found at module scope and in a component body, and not in a function that is no component, a shadowed name, a new Date, a reference that is not called or a typeof",
   { tags: ["rule:no-nondeterminism-in-render"] },
   async () => {
     const rule = "no-nondeterminism-in-render";
-    expect(await linesFoundIn(rule, fixture(`${rule}.broken.txt`))).toEqual([
-      3, 4, 7, 8, 12, 15, 18,
-    ]);
+    expect(await linesFoundIn(rule, fixture(`${rule}.broken.txt`))).toEqual([3, 4, 7, 8, 12, 15]);
     expect(await linesFoundIn(rule, fixture(`${rule}.clean.txt`))).toEqual([]);
   },
 );

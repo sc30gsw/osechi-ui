@@ -14,5 +14,3 @@ export const Arrow = () => Date.now();
 export class Stamped {
   static created = Date.now();
 }
-
-export const now = Date.now;

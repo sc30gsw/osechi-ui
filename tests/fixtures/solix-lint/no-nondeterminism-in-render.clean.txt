@@ -29,3 +29,11 @@ export function Shadowed() {
 }
 
 export const instance = new Date();
+
+export const clock = { at: Date.now };
+export const guarded = typeof Date.now === "function";
+
+export function Injected(props: { now?: () => number }) {
+  const now = props.now ?? Date.now;
+  return now;
+}

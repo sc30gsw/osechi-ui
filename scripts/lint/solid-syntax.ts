@@ -96,6 +96,21 @@ export function atModuleScope(context: Context, node: ESTree.Node): boolean {
   return true;
 }
 
+export function globalReferences(
+  context: Context,
+  names: ReadonlySet<string>,
+): Scope["references"] {
+  const { globalScope } = context.sourceCode.scopeManager;
+  const unresolved = globalScope?.through ?? [];
+  const builtin = [...names].flatMap((name) => {
+    const variable = globalScope?.set.get(name);
+    return variable !== undefined && variable.defs.length === 0 ? variable.references : [];
+  });
+  return [...unresolved, ...builtin]
+    .filter(({ identifier }) => names.has(identifier.name))
+    .toSorted((left, right) => left.identifier.range[0] - right.identifier.range[0]);
+}
+
 export function enclosingFunction(node: ESTree.Node): Func | undefined {
   for (let up: ESTree.Node | null = node.parent; up; up = up.parent) {
     if (isFunction(up)) return up;

@@ -1,12 +1,12 @@
 import { defineRule } from "vite-plus/lint/plugins";
-import { atModuleScope, reactiveStateMakers, solidCallOf } from "#/scripts/lint/solid-syntax.ts";
+import { atModuleScope, reactiveStateMakers, solidCallIn } from "#/scripts/lint/solid-syntax.ts";
 
 export const noModuleScopeReactive = defineRule({
   create(context) {
     return {
       CallExpression(node) {
-        const name = solidCallOf(context, node);
-        if (name === undefined || !reactiveStateMakers.has(name)) return;
+        const name = solidCallIn(context, node, reactiveStateMakers);
+        if (name === undefined) return;
         if (!atModuleScope(context, node)) return;
         context.report({
           node,

@@ -43,10 +43,12 @@ export function createProvidedColorScheme(options: ColorSchemeOptions): Provided
   const read = createMemo(
     () => {
       const store = manager();
-      return from<{ stored: SolixColorScheme | undefined }>((deliver) => {
-        untrack(() => deliver({ stored: store.get() }));
-        return store.subscribe((stored) => deliver({ stored }));
-      });
+      return from<{ stored: SolixColorScheme | undefined }>((deliver) =>
+        untrack(() => {
+          deliver({ stored: store.get() });
+          return store.subscribe((stored) => deliver({ stored }));
+        }),
+      );
     },
     { ssrSource: "client", loadingValue: undefined },
   );

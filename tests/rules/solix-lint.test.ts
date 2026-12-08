@@ -75,11 +75,13 @@ test(
 );
 
 test(
-  "a setter of createSignal, createStore or createOptimistic called in the function an effect runs is found, through a namespace, and a write in a callback the effect registers or in onSettled is not",
+  "a setter called in the function an effect runs, or given to the effect as that function, is found, through an alias or a namespace, and a write in a callback the effect registers or in onSettled is not",
   { tags: ["rule:no-effect-writes-signal"] },
   async () => {
     const rule = "no-effect-writes-signal";
-    expect(await linesFoundIn(rule, fixture(`${rule}.broken.txt`))).toEqual([17, 22, 26, 31]);
+    expect(await linesFoundIn(rule, fixture(`${rule}.broken.txt`))).toEqual([
+      19, 24, 28, 33, 40, 44, 46, 48,
+    ]);
     expect(await linesFoundIn(rule, fixture(`${rule}.clean.txt`))).toEqual([]);
   },
 );
@@ -89,7 +91,9 @@ test(
   { tags: ["rule:no-prop-seeded-state"] },
   async () => {
     const rule = "no-prop-seeded-state";
-    expect(await linesFoundIn(rule, fixture(`${rule}.broken.txt`))).toEqual([5, 6, 7, 8, 9, 14]);
+    expect(await linesFoundIn(rule, fixture(`${rule}.broken.txt`))).toEqual([
+      5, 6, 7, 8, 9, 14, 19, 20,
+    ]);
     expect(await linesFoundIn(rule, fixture(`${rule}.clean.txt`))).toEqual([]);
   },
 );

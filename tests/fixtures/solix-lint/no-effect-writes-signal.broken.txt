@@ -2,8 +2,10 @@ import * as Solid from "solid-js";
 import {
   createEffect,
   createOptimistic,
+  createOptimisticStore,
   createRenderEffect,
   createSignal,
+  createSignal as signal,
   createStore,
   createTrackedEffect,
 } from "solid-js";
@@ -31,5 +33,20 @@ export function Broken(props: { value: number }) {
       setDraft(value);
     },
   );
-  return [draft, list, pending];
+  const [counted, setCounted] = createOptimisticStore({ count: 0 });
+  const [aliased, setAliased] = signal(0);
+  createEffect(
+    () => props.value,
+    (value) => setCounted("count", value),
+  );
+  createEffect(
+    () => props.value,
+    (value) => setAliased(value),
+  );
+  createEffect(() => props.value, setDraft);
+  createEffect(() => props.value, {
+    effect: (value) => setDraft(value),
+    error: () => setDraft(0),
+  });
+  return [draft, list, pending, counted, aliased];
 }

@@ -1,5 +1,5 @@
 import * as Solid from "solid-js";
-import { createOptimistic, createSignal, createStore } from "solid-js";
+import { createOptimistic, createOptimisticStore, createSignal, createStore } from "solid-js";
 
 export function Broken(props: { value: string; items: string[] }) {
   const [plain] = createSignal(props.value);
@@ -13,4 +13,10 @@ export function Broken(props: { value: string; items: string[] }) {
 export const Arrow = ({ value }: { value: string }) => {
   const [plain] = createSignal(value);
   return plain;
+};
+
+export const Expression = function (props: { a: string; b: string }) {
+  const [both] = createStore({ a: props.a, b: props.b });
+  const [kept] = createOptimisticStore({ a: props.a });
+  return [both, kept];
 };

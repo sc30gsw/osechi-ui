@@ -15,9 +15,6 @@ export type Section = "foundations" | ComponentName;
 type GapKey = `${Section} ${number}` | `step ${number}`;
 
 export const parityGapItems = {
-  "foundations 3": "vars puts the custom properties it returns on the parts it names",
-  "foundations 5": "classes and styles take a function of the theme and the props",
-  "foundations 6": "style takes a list and a function of the theme",
   "foundations 8": "a theme's components defaults, classes and styles",
   "foundations 9": "Component.extend and Component.withProps",
   "foundations 10": "the variant table, orange its own palette",
@@ -54,7 +51,6 @@ export const parityGapItems = {
   "TextInput 2": "description and error, shown together",
   "SolixProvider 8":
     "the colour-scheme manager in the reference's shape, on data-solix-color-scheme",
-  "step 1": "Styles API completion",
   "step 2": "theme and provider defaults, which close the layout family and ColorSchemeScript",
   "step 4": "size, radius and motion",
   "step 8": "Tabs",

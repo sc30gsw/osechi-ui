@@ -534,7 +534,10 @@ test.for(components)(
 );
 
 type DisclosureProps = Parameters<typeof Library.Disclosure>[0];
-type PartsOf<Props extends { classes?: object }> = keyof NonNullable<Props["classes"]>;
+type PartsOf<Props extends { classes?: unknown }> = keyof Exclude<
+  NonNullable<Props["classes"]>,
+  (...args: never[]) => unknown
+>;
 
 function RefusesDisplay(props: { label: string } & Partial<Record<DisplayPropName, never>>) {
   return <section>{props.label}</section>;

@@ -5,6 +5,7 @@ import { GridCol } from "#/src/GridCol.tsx";
 import { GridContext } from "#/src/grid-context.ts";
 import { LibraryStyle } from "#/src/library-style.tsx";
 import { createParts, defaultsOf, type ElementProps, withDefaults } from "#/src/parts.ts";
+import { useTheme } from "#/src/theme-context.ts";
 import { gridColVariables } from "#/src/GridCol.variables.ts";
 import { gridVariables } from "#/src/Grid.variables.ts";
 import { type Breakpoint, breakpoints } from "#/src/style-prop-table.ts";
@@ -43,8 +44,6 @@ export type GridProps = ElementProps<
   typeof styles,
   GridTypeProps<{ breakpoints?: never }, { breakpoints?: Record<Breakpoint, ContainerWidth> }> &
     GapProps<typeof gridVariables, "grid-gap", "grid-row-gap", "grid-column-gap"> & {
-      classes?: { col?: JSX.ClassValue };
-      styles?: { col?: JSX.CSSProperties };
       grow?: boolean;
       justify?: VariableProp<
         typeof gridVariables,
@@ -55,7 +54,8 @@ export type GridProps = ElementProps<
       /** `span` and `offset` count in these columns. */
       columns?: number;
       overflow?: VariableProp<typeof gridVariables, "grid-overflow", JSX.CSSProperties["overflow"]>;
-    }
+    },
+  "col"
 >;
 
 const defaults = defaultsOf<GridProps>()({ columns: 12, grow: false });
@@ -71,6 +71,7 @@ export function Grid(rawProps: GridProps) {
     },
     gridColVariables,
   );
+  const theme = useTheme();
   const { root, part } = createParts(gridVariables, styles, props, {
     variables: {
       "grid-align": "align",
@@ -82,13 +83,13 @@ export function Grid(rawProps: GridProps) {
     },
     queries: container.queries,
     report: container.report,
-    keep: ["breakpoints", "children", "classes", "columns", "grow", "styles", "type"],
+    keep: ["breakpoints", "children", "columns", "grow", "type"],
   });
   const context = {
     columns: () => props.columns,
     grow: () => props.grow,
     queries: container.queries,
-    col: { class: () => props.classes?.col, style: () => props.styles?.col },
+    col: { from: props, part: "col", theme },
   };
   const grid = (
     <div {...root}>

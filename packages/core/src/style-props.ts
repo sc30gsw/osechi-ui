@@ -181,13 +181,13 @@ function presentEntries(style: JSX.CSSProperties): [string, string | number][] {
   );
 }
 
-function declarations(style: JSX.CSSProperties): string {
+export function declarations(style: JSX.CSSProperties): string {
   return presentEntries(style)
     .map(([property, value]) => `${property}:${value};`)
     .join("");
 }
 
-export function presentStyle(style: JSX.CSSProperties | undefined): JSX.CSSProperties {
+function presentStyle(style: JSX.CSSProperties | undefined): JSX.CSSProperties {
   return Object.fromEntries(presentEntries(style ?? {}));
 }
 

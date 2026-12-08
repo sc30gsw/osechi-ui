@@ -150,11 +150,12 @@ function sharedChecks<R extends Reference>({
           onEveryPart((part) => `test-${String(props["data-test"])}-${part}`),
       }),
       assert: ({ container }) => {
-        for (const part of reference.parts) {
-          expect(container.querySelector(`.test-__test-${part}`), `classes.${part}`).not.toBeNull();
-        }
+        expect(
+          reference.parts.filter((part) => !container.querySelector(`.test-__test-${part}`)),
+          "parts without their classes",
+        ).toEqual([]);
       },
-      pin: "classes.root: expected null not to be null",
+      pin: "parts without their classes: expected [",
     },
     "styles as a function": {
       says: "styles given a function of the theme and the props puts its declarations on the root",

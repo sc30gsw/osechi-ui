@@ -12,6 +12,8 @@ export const brandSubtree = "brand";
 
 export const brandPrimaryColor = "grape" satisfies SolixTheme["primaryColor"];
 
+export const themeFunctionsPrimaryColor = "grape" satisfies SolixTheme["primaryColor"];
+
 export const themeNames = {
   themed: "Padding the provider's theme sets",
   untouched: "Padding outside the provider's theme",

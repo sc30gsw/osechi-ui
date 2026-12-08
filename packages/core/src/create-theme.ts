@@ -13,6 +13,7 @@ import { componentLayer, layerOrder, libraryCascadeLayer } from "#/src/layers.ts
 import { declarable } from "#/src/css-syntax.ts";
 import { fontFamilyToken, pageFontFamily } from "#/src/page-font.ts";
 import { type ScaleKey, tokenOf } from "#/src/style-props.ts";
+import { isRecord } from "#/src/box-mod.ts";
 
 export const scaleOfThemeKey = {
   spacing: "spacing",
@@ -140,4 +141,24 @@ export function themeStyleSheet(theme: SolixTheme, selector: string): string | u
 
 export function createTheme(theme: SolixTheme): SolixTheme {
   return theme;
+}
+
+const isGiven = (value: unknown) => value !== undefined && value !== null;
+
+export function mergeThemes(outer: SolixTheme, inner: SolixTheme | undefined): SolixTheme {
+  if (!isRecord(inner)) return outer;
+  const merged: SolixTheme = { ...outer };
+  for (const [key, value] of Object.entries(inner).filter(([, each]) => isGiven(each))) {
+    const before = Object.hasOwn(outer, key) ? Reflect.get(outer, key) : undefined;
+    const given = isRecord(value)
+      ? Object.fromEntries(Object.entries(value).filter(([, each]) => isGiven(each)))
+      : value;
+    Reflect.defineProperty(merged, key, {
+      value: isRecord(before) && isRecord(given) ? { ...before, ...given } : given,
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
+  }
+  return merged;
 }

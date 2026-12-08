@@ -22,7 +22,7 @@ function focusedLabel(): string | null {
 describe("the Theme defaults section in a freshly hydrated page", () => {
   test("typing in the field and pressing the switch moves the Buttons that take the theme's variant to its new default, keeps the field's text and focus, the variant a Button gives itself, and the withProps link an <a> with its href and the height of its own size", async ({
     browser,
-    expected,
+    expectedLiteral,
     screen,
     styleOf,
   }) => {
@@ -46,7 +46,7 @@ describe("the Theme defaults section in a freshly hydrated page", () => {
     expect(await evaluateThroughTheNumber(browser, linkElement, tagOfNumbered)).toBe("A");
     expect(await linkElement.getAttribute("href")).toBe(themeDefaultsValues.linkHref);
     expect(await styleOf(link, "height")).toBe(
-      expected(`--solix-control-height-${themeDefaultsValues.linkSize}`),
+      expectedLiteral(`--solix-control-height-${themeDefaultsValues.linkSize}`),
     );
 
     await located(screen, switchVariant).click();

@@ -31,6 +31,7 @@ export type GroupProps = ElementProps<
     >;
     align?: VariableProp<typeof groupVariables, "group-align", JSX.CSSProperties["align-items"]>;
     wrap?: VariableProp<typeof groupVariables, "group-wrap", JSX.CSSProperties["flex-wrap"]>;
+    /** The space between children and between wrapped rows: a key of the `spacing` scale, a number of pixels or any CSS length. */
     gap?: VariableProp<typeof groupVariables, "group-gap">;
     grow?: boolean;
     /** With `grow`, keeps each child to its share, so a long child does not push the others out. */

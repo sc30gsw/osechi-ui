@@ -532,8 +532,9 @@ test("SimpleGrid: with minColWidth, fills the row with columns at least that wid
 });
 
 const blankAtItsBase: unknown = { base: " " };
+const keyedByABreakpoint: unknown = { md: "1rem" };
 
-test.each([null, "", " ", "1rem;", blankAtItsBase as string])(
+test.each([null, "", " ", "1rem;", blankAtItsBase as string, keyedByABreakpoint as string])(
   "SimpleGrid: a minColWidth of %j is no minColWidth, so cols still sets the columns and no auto columns are written",
   (minColWidth) => {
     expect(simpleGridOf({ type: "media", minColWidth, cols: 3 })).toEqual(
@@ -936,6 +937,24 @@ test(
   () => {
     expectTypeOf<TakenWithoutOptions<"Center">>().toEqualTypeOf<true>();
     expectTypeOf<TakenWithoutOptions<typeof spaceVariables>>().toEqualTypeOf<false>();
+  },
+);
+
+type Sourced = { h?: string; size?: string };
+type TakenAsASource<Name> = Name extends PartsOptions<
+  typeof spaceVariables,
+  Sourced
+>["variables"]["space-min-height"]
+  ? true
+  : false;
+
+test(
+  "a variable's source names a prop that is not a style prop, or is a function of the props",
+  { tags: ["rule:component-variables-sit-beside"] },
+  () => {
+    expectTypeOf<TakenAsASource<"size">>().toEqualTypeOf<true>();
+    expectTypeOf<TakenAsASource<"h">>().toEqualTypeOf<false>();
+    expectTypeOf<TakenAsASource<(given: Sourced) => string>>().toEqualTypeOf<true>();
   },
 );
 

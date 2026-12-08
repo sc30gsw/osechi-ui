@@ -39,6 +39,7 @@ type SimpleGridColumnProps<Type extends GridType> = {
   cols?: GridTypeVariableProp<Type, typeof simpleGridVariables, "sg-cols", number>;
   /** The gap between columns, and between rows unless `verticalSpacing` is given. */
   spacing?: GridTypeVariableProp<Type, typeof simpleGridVariables, "sg-spacing-x">;
+  /** The gap between rows; `spacing` sets it unless given. */
   verticalSpacing?: GridTypeVariableProp<Type, typeof simpleGridVariables, "sg-spacing-y">;
 };
 
@@ -50,6 +51,7 @@ export type SimpleGridProps = ElementProps<
     minColWidth?: VariableProp<typeof simpleGridVariables, "sg-min-col-width">;
     /** Ignored unless `minColWidth` is given. */
     autoFlow?: "auto-fit" | "auto-fill";
+    /** The height of each row, any value `grid-auto-rows` takes other than a CSS-wide keyword; `auto` unless given. */
     autoRows?: VariableProp<typeof simpleGridVariables, "sg-auto-rows">;
   }
 >;
@@ -58,7 +60,8 @@ const defaults = defaultsOf<SimpleGridProps>()({ autoFlow: "auto-fill" });
 
 export function SimpleGrid(rawProps: SimpleGridProps) {
   const props = withDefaults(defaults, rawProps);
-  const fitsColumns = () => declaresAValue(props.minColWidth);
+  const fitsColumns = () =>
+    declaresAValue(simpleGridVariables.rows["sg-min-col-width"], props.minColWidth);
   const container = createQueryContainer(createUniqueId(), () => {
     if (props.type !== "container") return undefined;
     const keyed = new Map([

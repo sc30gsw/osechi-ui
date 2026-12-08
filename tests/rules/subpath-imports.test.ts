@@ -148,6 +148,58 @@ test(
   },
 );
 
+test(
+  `a script a hook of .claude/settings.json runs, and every file it loads, reaches a file of its own package by its relative path and not by ${subpathPrefix}, because Claude Code starts a hook under whichever node it finds and Node 22 refuses ${subpathPrefix}, while a script no hook loads still writes ${subpathPrefix}, and the codemod rewrites each`,
+  { tags: ["rule:module-specifier-names-path"] },
+  async () => {
+    await inTemporaryTree(
+      {
+        "package.json": JSON.stringify({
+          name: "hooked",
+          type: "module",
+          imports: { [subpathPattern]: subpathPatternTarget },
+        }),
+        ".claude/settings.json": JSON.stringify({
+          hooks: {
+            PreToolUse: [
+              {
+                matcher: "Bash",
+                hooks: [
+                  { type: "command", command: 'node "$CLAUDE_PROJECT_DIR"/scripts/hook.mjs' },
+                ],
+              },
+            ],
+          },
+        }),
+        "scripts/hook.mjs": 'import { read } from "#/scripts/reader.mjs";\nread();\n',
+        "scripts/reader.mjs":
+          'import { words } from "#/scripts/shell/words.mjs";\nexport const read = () => words;\n',
+        "scripts/shell/words.mjs": "export const words = [];\n",
+        "scripts/other.mjs": 'import { read } from "./reader.mjs";\nread();\n',
+      },
+      (root) => {
+        const flagged = () =>
+          misspelt(moduleReferences(filesTheRuleCovers(root)), root).map(
+            ({ file, line, wanted }) => `${relative(root, file)}:${line} ${wanted}`,
+          );
+
+        expect(flagged().toSorted()).toEqual([
+          "scripts/hook.mjs:1 ./reader.mjs",
+          "scripts/other.mjs:1 #/scripts/reader.mjs",
+          "scripts/reader.mjs:1 ./shell/words.mjs",
+        ]);
+
+        migrateToSubpathImports(root);
+
+        expect(flagged()).toEqual([]);
+        expect(readFileSync(join(root, "scripts/hook.mjs"), "utf8")).toBe(
+          'import { read } from "./reader.mjs";\nread();\n',
+        );
+      },
+    );
+  },
+);
+
 test(`a file outside its package keeps its relative specifier, because Node refuses an "imports" target that leaves the package`, async () => {
   await inTemporaryTree(
     {

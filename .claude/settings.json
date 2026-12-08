@@ -28,6 +28,10 @@
           {
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR\"/scripts/refuse-kill-by-name.mjs"
+          },
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR\"/scripts/refuse-git-stash.mjs"
           }
         ]
       },

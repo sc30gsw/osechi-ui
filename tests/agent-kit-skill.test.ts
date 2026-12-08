@@ -20,6 +20,7 @@ import {
   kitSkillNames,
   kitSkillSource,
   sharedSkills,
+  writtenForOneAgent,
 } from "#/scripts/agent-kit.ts";
 import { approvedSkills, folderHash, kitSkills } from "#/scripts/package-skills.ts";
 import { workspaceFile } from "#/scripts/workspace-file.ts";
@@ -35,12 +36,16 @@ const filesTheKitEdits = ["AGENTS.md", ".claude/settings.json"];
 const settingsFile = ".claude/settings.json";
 const settingsKeys = ["enabledPlugins", "env", "extraKnownMarketplaces", "hooks"];
 const killByNameHook = "scripts/refuse-kill-by-name.mjs";
+const gitStashHook = "scripts/refuse-git-stash.mjs";
 const agentBudgetHook = "scripts/require-agent-budget.mjs";
 const hooks = {
   PreToolUse: [
     {
       matcher: "Bash",
-      hooks: [{ type: "command", command: `node "$CLAUDE_PROJECT_DIR"/${killByNameHook}` }],
+      hooks: [killByNameHook, gitStashHook].map((hook) => ({
+        type: "command",
+        command: `node "$CLAUDE_PROJECT_DIR"/${hook}`,
+      })),
     },
     {
       matcher: "Agent|Task",
@@ -131,10 +136,11 @@ test(
 );
 
 test(
-  `${settingsFile} holds only the plugins, their marketplaces, the environment and the two hooks that run ${killByNameHook} before each Bash call and ${agentBudgetHook} before each agent call, and enables exactly the plugins this project names, from exactly their marketplaces and sources`,
+  `${settingsFile} holds only the plugins, their marketplaces, the environment and the three hooks that run ${killByNameHook} and ${gitStashHook} before each Bash call and ${agentBudgetHook} before each agent call, and enables exactly the plugins this project names, from exactly their marketplaces and sources`,
   {
     tags: [
       "rule:agent-stops-processes-it",
+      "rule:agent-runs-no-git-stash",
       "rule:agent-call-names-model-effort",
       "rule:claude-settings-json-holds",
     ],
@@ -365,35 +371,30 @@ test(`${copyScript} says it needs git, and changes nothing, when it would remove
   });
 });
 
-const writtenForOneAgent = [
-  ".claude/commands",
-  ".claude/hooks",
-  ".cursor/commands",
-  ".cursor/hooks",
-  ".cursor/hooks.json",
-  ".cursor/rules",
-];
+test(
+  "no command, hook or rule file written for one agent is in the repository, committed or not",
+  { tags: ["rule:what-solid2-agent-kit-installs"] },
+  () => {
+    const found = pathsIn(
+      git([
+        "-C",
+        repositoryRoot,
+        "ls-files",
+        "-z",
+        "--cached",
+        "--others",
+        "--exclude-standard",
+        "--",
+        ...writtenForOneAgent,
+      ]),
+    ).map(
+      (path) =>
+        `${path}: it is written for one agent. Hold its rule with a check every agent runs, or in a skill under ${sharedSkills}.`,
+    );
 
-test("no command, hook or rule file written for one agent is in the repository, committed or not", () => {
-  const found = pathsIn(
-    git([
-      "-C",
-      repositoryRoot,
-      "ls-files",
-      "-z",
-      "--cached",
-      "--others",
-      "--exclude-standard",
-      "--",
-      ...writtenForOneAgent,
-    ]),
-  ).map(
-    (path) =>
-      `${path}: it is written for one agent. Hold its rule with a check every agent runs, or in a skill under ${sharedSkills}.`,
-  );
-
-  expect(found).toEqual([]);
-});
+    expect(found).toEqual([]);
+  },
+);
 
 const whereAPluginIsInstalled = "plugins[/]cache[/]|[.](claude|cursor)[/]plugins[/]";
 const whichReleaseOfAPlugin = "pstack[/@ ]v?[0-9]+[.][0-9]+[.][0-9]+";

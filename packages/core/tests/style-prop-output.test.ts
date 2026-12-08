@@ -2,13 +2,13 @@ import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import type postcss from "postcss";
 import { expect, test } from "vite-plus/test";
-import { LIBRARY_CLASS_PREFIX, STYLE_PROP_LAYER, VARIABLES_MODULE } from "#/build-pipeline.mjs";
+import { STYLE_PROP_LAYER, VARIABLES_MODULE } from "#/build-pipeline.mjs";
 import {
-  breakpoints,
   canonicalStylePropNames,
   cssWideKeywords,
   keywordClass,
   responsiveKeys,
+  stylePropClass,
   stylePropNames,
   stylePropTable,
   variableClass,
@@ -343,10 +343,9 @@ test(
 );
 
 test("every variable is named apart from every other variable and every style-prop class, so its class and custom property are its own", () => {
-  const valueClasses = canonicalStylePropNames.flatMap((name) => [
-    `${LIBRARY_CLASS_PREFIX}-${name}`,
-    ...breakpoints.map((breakpoint) => `${LIBRARY_CLASS_PREFIX}-${name}-${breakpoint}`),
-  ]);
+  const valueClasses = canonicalStylePropNames.flatMap((name) =>
+    responsiveKeys.map((key) => stylePropClass(name, key)),
+  );
   const stylePropClasses = [
     ...valueClasses,
     ...valueClasses.flatMap((each) =>

@@ -19,6 +19,7 @@ export type StackProps = ElementProps<
   "div",
   typeof styles,
   {
+    /** The space between children: a key of the `spacing` scale, a number of pixels or any CSS length. */
     gap?: VariableProp<typeof stackVariables, "stack-gap">;
     align?: VariableProp<typeof stackVariables, "stack-align", JSX.CSSProperties["align-items"]>;
     justify?: VariableProp<

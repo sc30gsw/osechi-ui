@@ -104,7 +104,7 @@ export type GridTypeVariableProp<
   Of extends Variables,
   Name extends keyof Of["rows"],
   Value = DefaultValue<Of["rows"][Name]>,
-> = Type extends "container" ? ContainerProp<Value> : VariableProp<Of, Name, Value>;
+> = { media: VariableProp<Of, Name, Value>; container: ContainerProp<Value> }[Type];
 
 export type VariableValue = Keyed<string | number>;
 
@@ -130,7 +130,9 @@ export type Resolver = {
   readonly resolved: () => Resolved;
 };
 
-export type VariableSource<Props> = (keyof Props & string) | ((props: Props) => VariableValue);
+export type VariableSource<Props> =
+  | Exclude<keyof Props & string, keyof StyleProps>
+  | ((props: Props) => VariableValue);
 
 function keyedEntries<Key extends string>(
   value: VariableValue,
@@ -147,8 +149,12 @@ function keyedEntries<Key extends string>(
   });
 }
 
-export function declaresAValue(value: VariableValue): boolean {
-  return keyedEntries(value, breakpoints).length > 0;
+function breakpointsOf(row: VariableRow): readonly Breakpoint[] {
+  return row.responsive ? breakpoints : [];
+}
+
+export function declaresAValue(row: VariableRow, value: VariableValue): boolean {
+  return keyedEntries(value, breakpointsOf(row)).length > 0;
 }
 
 export function tokenOf(scale: Scale, key: string): string | undefined {
@@ -255,15 +261,8 @@ function placed(
   value: VariableValue,
   queries: ContainerQueries | undefined,
 ): [className: string, written: string | number, slot: number | undefined][] {
-  if (!row.responsive) {
-    return keyedEntries(value, []).map(([, written]) => [
-      variableClass(name, baseKey),
-      written,
-      undefined,
-    ]);
-  }
-  if (queries === undefined) {
-    return keyedEntries(value, breakpoints).map(([key, written]) => [
+  if (!row.responsive || queries === undefined) {
+    return keyedEntries(value, breakpointsOf(row)).map(([key, written]) => [
       variableClass(name, key),
       written,
       undefined,

@@ -309,7 +309,7 @@ test(
   },
 );
 
-test("createColorScheme and createComputedColorScheme outside a OsechiProvider throw, naming themselves", () => {
+test("createColorScheme and createComputedColorScheme outside an OsechiProvider throw, naming themselves", () => {
   for (const [name, create] of [
     ["createColorScheme", library.createColorScheme],
     ["createComputedColorScheme", library.createComputedColorScheme],

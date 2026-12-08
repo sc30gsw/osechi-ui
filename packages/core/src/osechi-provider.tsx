@@ -61,7 +61,7 @@ function colorSchemeOf(
   }
   if (passedOn.scheme.length > 0) {
     throw new Error(
-      `A OsechiProvider inside another is given ${passedOn.scheme.join(", ")} and no getRootElement. Give it getRootElement, the element its own scheme is written on, or leave these props out, and it passes on the scheme of the provider around it.`,
+      `An OsechiProvider inside another is given ${passedOn.scheme.join(", ")} and no getRootElement. Give it getRootElement, the element its own scheme is written on, or leave these props out, and it passes on the scheme of the provider around it.`,
     );
   }
   return outer;

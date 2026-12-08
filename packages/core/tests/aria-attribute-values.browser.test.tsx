@@ -23,10 +23,6 @@ function Tab(props: Record<string, unknown>) {
   );
 }
 
-function Section(props: JSX.HTMLAttributes<HTMLElement>) {
-  return <section {...props} />;
-}
-
 type Where = [
   where: string,
   component: Component<Record<string, unknown>>,
@@ -67,12 +63,6 @@ const places: Where[] = [
     (given) => ({ component: library.Center, ...given }),
     "div",
   ],
-  [
-    "the root of a Box around a function component, as a prop",
-    untyped(library.Box),
-    (given) => ({ component: Section, ...given }),
-    "section",
-  ],
 ];
 
 const values: [key: string, given: boolean, written: string | null][] = [
@@ -93,6 +83,38 @@ test.each(places.flatMap((place) => values.map((value) => [...value, ...place] a
       const dispose = render(() => createComponent(component, props({ [key]: given })), host);
       try {
         expect(host.querySelector(selector)?.getAttribute(key)).toBe(written);
+      } finally {
+        dispose();
+      }
+    } finally {
+      host.remove();
+    }
+  },
+);
+
+const passedThrough: [key: string, given: boolean][] = [
+  ["aria-expanded", false],
+  ["aria-expanded", true],
+  ["aria-hidden", true],
+];
+
+test.each(passedThrough)(
+  "a function given as a Box's component receives %s given %s as a prop unchanged",
+  (key, given) => {
+    const received: unknown[] = [];
+    function Custom(props: JSX.HTMLAttributes<HTMLElement>) {
+      received.push(Reflect.get(props, key));
+      return <section {...props} />;
+    }
+    const host = document.createElement("div");
+    document.body.append(host);
+    try {
+      const dispose = render(
+        () => createComponent(untyped(library.Box), { component: Custom, [key]: given }),
+        host,
+      );
+      try {
+        expect(received).toEqual([given]);
       } finally {
         dispose();
       }

@@ -4,10 +4,6 @@ import { library } from "#/tests/built-library.ts";
 import { render } from "#/tests/fixtures.ts";
 import { elementsOf, rootElementOf, type Element } from "#/tests/markup.ts";
 
-function Section(props: JSX.HTMLAttributes<HTMLElement>) {
-  return <section {...props} />;
-}
-
 type Where = [
   where: string,
   name: string,
@@ -48,12 +44,6 @@ const places: Where[] = [
     (given) => ({ component: library.Center, ...given }),
     (html) => rootElementOf(html),
   ],
-  [
-    "the root of a Box around a function component, as a prop",
-    "Box",
-    (given) => ({ component: Section, ...given }),
-    (html) => rootElementOf(html),
-  ],
 ];
 
 const values: [key: string, given: boolean, written: string | true | undefined][] = [
@@ -71,5 +61,26 @@ test.each(places.flatMap((place) => values.map((value) => [...value, ...place] a
     const html = render(name, props({ [key]: given }));
 
     expect(element(html)?.attributes.find(([attribute]) => attribute === key)?.[1]).toBe(written);
+  },
+);
+
+const passedThrough: [key: string, given: boolean][] = [
+  ["aria-expanded", false],
+  ["aria-expanded", true],
+  ["aria-hidden", true],
+];
+
+test.each(passedThrough)(
+  "a function given as a Box's component receives %s given %s as a prop unchanged",
+  (key, given) => {
+    const received: unknown[] = [];
+    function Custom(props: JSX.HTMLAttributes<HTMLElement>) {
+      received.push(Reflect.get(props, key));
+      return <section {...props} />;
+    }
+
+    render("Box", { component: Custom, [key]: given });
+
+    expect(received).toEqual([given]);
   },
 );

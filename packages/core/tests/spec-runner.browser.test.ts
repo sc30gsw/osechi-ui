@@ -65,10 +65,13 @@ specTest(
   "a fixture given withProps on a component with no withProps throws a MissingError naming its withProps before anything mounts",
   ({ scope }) => {
     const before = bodyChildren();
-    const tree: Fixture = { ...fixture("Box", {}, "One"), withProps: { "data-fixed": "fixed" } };
+    const tree: Fixture = {
+      ...fixture("SolixProvider", {}, "One"),
+      withProps: { "data-fixed": "fixed" },
+    };
 
     expect(() => mount(scope, tree, "light", "function")).toThrow(
-      expect.objectContaining({ missing: { export: "Box.withProps" } }),
+      expect.objectContaining({ missing: { export: "SolixProvider.withProps" } }),
     );
     expect(bodyChildren()).toBe(before);
   },

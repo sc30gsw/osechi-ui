@@ -437,7 +437,7 @@ function rootProblems(name: string, fn: ts.FunctionDeclaration, shape: PropsShap
     const element = polymorphicDefault(fn) ?? "<element>";
     if (!isDynamicRoot(variableNamed(fn, tag)?.initializer)) {
       problems.push(
-        `render the root as \`const ${tag} = dynamic(() => ${dynamicRootSource})\`, the dynamic() of @solidjs/web, with \`component: "${element}"\`, the element the type parameter defaults to, in \`const defaults = defaultsOf<Props>()({ ... })\` merged into the props with withDefaults.`,
+        `render the root as \`const ${tag} = dynamic(() => ${dynamicRootSource})\`, the dynamic() of @solidjs/web, with \`component: "${element}"\`, the element the type parameter defaults to, in \`const defaults = defaultsOf<Props>(name)({ ... })\`, name being the component's export name or its variables, merged into the props with withDefaults.`,
       );
     }
   } else if (tag !== shape.element) {
@@ -941,7 +941,7 @@ test("no component falls back to a literal for a prop, with ??, ||, ??=, ||=, a 
     const problems = sources.flatMap((source) =>
       fallbacksIn(program, source, isProp).map(
         (node) =>
-          `${relativePath(source.fileName)}:${lineOf(node)}: ${node.getText()} falls back to a literal the controls cannot read. Give the prop its default in the component's \`const defaults = defaultsOf<Props>()({ ... })\`, merged with withDefaults, and read the prop.`,
+          `${relativePath(source.fileName)}:${lineOf(node)}: ${node.getText()} falls back to a literal the controls cannot read. Give the prop its default in the component's \`const defaults = defaultsOf<Props>(name)({ ... })\`, merged with withDefaults, and read the prop.`,
       ),
     );
 

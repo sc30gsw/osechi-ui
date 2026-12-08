@@ -37,3 +37,10 @@ test("what withProps gives carries extend and withProps", () => {
   expectTypeOf<ReturnType<typeof link>>().toHaveProperty("extend");
   expectTypeOf<ReturnType<typeof link>>().toHaveProperty("withProps");
 });
+
+test("a theme's components map names each exported component that takes classes, and nothing else", () => {
+  expectTypeOf<Entries>().toHaveProperty("Box");
+  expectTypeOf<Entries>().toHaveProperty("TabsTab");
+  expectTypeOf<Entries>().not.toHaveProperty("colorSchemeAttribute");
+  expectTypeOf<Entries>().not.toHaveProperty("SolixProvider");
+});

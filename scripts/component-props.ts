@@ -249,7 +249,7 @@ function defaultsAt(program: Program, call: ts.CallExpression): GivenDefaults {
       call,
       values: new Map(),
       problems: [
-        "its first argument is not a Defaults that defaultsOf made, so the controls cannot read its defaults. Give it `defaultsOf<Props>()({ … })`.",
+        "its first argument is not a Defaults that defaultsOf made, so the controls cannot read its defaults. Give it `defaultsOf<Props>(name)({ … })`, where name is the component's export name or its variables.",
       ],
     };
   }

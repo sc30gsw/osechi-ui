@@ -1,6 +1,13 @@
 import * as stylex from "@stylexjs/stylex";
 import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
-import { createParts, defaultsOf, type PolymorphicProps, withDefaults } from "#/src/parts.ts";
+import {
+  createParts,
+  defaultsOf,
+  extend,
+  type PolymorphicProps,
+  withDefaults,
+  withProps,
+} from "#/src/parts.ts";
 
 const styles = stylex.create({
   root: {},
@@ -18,3 +25,7 @@ export function Box<T extends ValidComponent = "div">(rawProps: BoxProps<T>) {
   const Root = dynamic(() => props.renderRoot ?? props.component);
   return <Root {...root} />;
 }
+
+Box.extend = extend<BoxProps>;
+const generic: <T extends ValidComponent = "div">(props: BoxProps<T>) => JSX.Element = Box;
+Box.withProps = withProps(generic);

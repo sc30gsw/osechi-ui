@@ -47,8 +47,18 @@ type Exports = typeof Library;
 type PropsOf<Component> = Component extends (props: infer Props) => unknown ? Props : never;
 
 type Themed = {
-  [Name in keyof Exports]: PropsOf<Exports[Name]> extends { classes?: unknown } ? Name : never;
+  [Name in keyof Exports]: Exports[Name] extends (props: infer Props) => unknown
+    ? "classes" extends keyof Props
+      ? Name
+      : never
+    : never;
 }[keyof Exports];
+
+type Factories<Components extends Record<keyof Components, Statics>> = Components;
+
+type Statics = { readonly extend: unknown; readonly withProps: unknown };
+
+type ThemedExports = Factories<Pick<Exports, Themed>>;
 
 export type ThemeComponent<Props> = {
   /** Each fills a prop the component is given `undefined`, `null` or nothing for, over the component's own default and under `withProps`. It gives no `value`, `defaultValue` or `onChange`, so `null` given to one of them keeps its meaning. */
@@ -66,7 +76,7 @@ export type ThemeComponent<Props> = {
 };
 
 type ThemeComponents = {
-  readonly [Name in Themed]?: ThemeComponent<PropsOf<Exports[Name]>>;
+  readonly [Name in Themed]?: ThemeComponent<PropsOf<ThemedExports[Name]>>;
 };
 
 export type SolixTheme = {

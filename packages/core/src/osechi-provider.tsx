@@ -5,32 +5,32 @@ import {
   createProvidedColorScheme,
   type ProvidedColorScheme,
 } from "#/src/color-scheme.ts";
-import type { SolixColorSchemeManager } from "#/src/color-scheme-manager.ts";
+import type { OsechiColorSchemeManager } from "#/src/color-scheme-manager.ts";
 import { type ColorSchemeOptions, defaultColorScheme } from "#/src/color-schemes.ts";
-import { mergeThemes, type SolixTheme, themeStyleSheet } from "#/src/create-theme.ts";
+import { mergeThemes, type OsechiTheme, themeStyleSheet } from "#/src/create-theme.ts";
 import { LibraryStyle } from "#/src/library-style.tsx";
 import { localStorageColorSchemeManager } from "#/src/local-storage-manager.ts";
 import { type GetStyleNonce, nonceOf, PageNonceContext } from "#/src/run-time-style.ts";
 import { type DefaultValues, defaultsOf, type WithDefaults, withDefaults } from "#/src/parts.ts";
 import { ThemeContext, useTheme } from "#/src/theme-context.ts";
 
-export type SolixProviderProps = ColorSchemeOptions & {
+export type OsechiProviderProps = ColorSchemeOptions & {
   /** The function forms of `classes`, `styles`, `vars` and `style` below it receive it; a provider inside another gives them the outer provider's theme with its own keys over it: where both hold a record the two merge one level down, and an entry given `undefined` or `null`, at either level, leaves the outer value. With no provider they receive an empty theme. */
-  theme?: SolixTheme;
+  theme?: OsechiTheme;
   /** The nonce goes on every style the library adds at run time; without it, or when it gives `undefined`, `null` or an empty or blank string, a provider inside another uses the outer provider's nonce. */
   getStyleNonce?: GetStyleNonce;
   /** The theme's custom properties go on what it selects, not on the children alone. */
   cssVariablesSelector?: string;
   withCssVariables?: boolean;
   /** Uses `localStorage` unless given. */
-  colorSchemeManager?: SolixColorSchemeManager;
+  colorSchemeManager?: OsechiColorSchemeManager;
   /** `<html>` unless given. A provider inside another that is not given it passes on the outer provider's scheme, and throws if it is given `colorSchemeManager`, `defaultColorScheme` or `forceColorScheme`. */
   getRootElement?: () => HTMLElement | undefined;
   children?: JSX.Element;
 };
 
 const storedInLocalStorage = localStorageColorSchemeManager();
-const defaults = defaultsOf<SolixProviderProps>()({
+const defaults = defaultsOf<OsechiProviderProps>()({
   defaultColorScheme,
   cssVariablesSelector: ":root",
   withCssVariables: true,
@@ -39,11 +39,11 @@ const schemeProps = [
   "colorSchemeManager",
   "defaultColorScheme",
   "forceColorScheme",
-] as const satisfies readonly (keyof SolixProviderProps)[];
+] as const satisfies readonly (keyof OsechiProviderProps)[];
 
 function colorSchemeOf(
-  given: SolixProviderProps,
-  props: WithDefaults<SolixProviderProps, DefaultValues<typeof defaults>>,
+  given: OsechiProviderProps,
+  props: WithDefaults<OsechiProviderProps, DefaultValues<typeof defaults>>,
 ): ProvidedColorScheme {
   const outer = useContext(ColorSchemeContext);
   const passedOn = untrack(() => ({
@@ -61,13 +61,13 @@ function colorSchemeOf(
   }
   if (passedOn.scheme.length > 0) {
     throw new Error(
-      `A SolixProvider inside another is given ${passedOn.scheme.join(", ")} and no getRootElement. Give it getRootElement, the element its own scheme is written on, or leave these props out, and it passes on the scheme of the provider around it.`,
+      `An OsechiProvider inside another is given ${passedOn.scheme.join(", ")} and no getRootElement. Give it getRootElement, the element its own scheme is written on, or leave these props out, and it passes on the scheme of the provider around it.`,
     );
   }
   return outer;
 }
 
-export function SolixProvider(rawProps: SolixProviderProps) {
+export function OsechiProvider(rawProps: OsechiProviderProps) {
   const props = withDefaults(defaults, rawProps);
   const outerNonce = useContext(PageNonceContext);
   const colorScheme = colorSchemeOf(rawProps, props);

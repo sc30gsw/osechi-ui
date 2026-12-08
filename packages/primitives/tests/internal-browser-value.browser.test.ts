@@ -18,7 +18,7 @@ import {
 } from "#/tests/support/browser-harness.ts";
 import { box, nextTask } from "#/tests/support/dom.ts";
 
-const ping = "solix-ping";
+const ping = "osechi-ping";
 
 async function pinged(target: EventTarget): Promise<void> {
   target.dispatchEvent(new Event(ping));

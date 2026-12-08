@@ -1,4 +1,4 @@
-import { Tabs } from "@solix/core";
+import { Tabs } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, userEvent } from "storybook/test";
 import { everyValueOf } from "#/every-value.tsx";

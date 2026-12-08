@@ -36,7 +36,7 @@ type Contract<K extends ElementPrimitive> = {
   alreadyOn?: (element: HTMLElement) => Promise<unknown>;
 };
 
-const ping = "solix-ping";
+const ping = "osechi-ping";
 
 async function resizes(element: HTMLElement, width: () => number): Promise<boolean> {
   const expected = Math.round(element.getBoundingClientRect().width) + 7;

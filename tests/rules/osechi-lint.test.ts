@@ -13,10 +13,10 @@ type Diagnostic = {
   readonly labels?: readonly { readonly span: { readonly line: number } }[];
 };
 
-const pluginFile = join(repositoryRoot, "scripts/lint/solix.ts");
+const pluginFile = join(repositoryRoot, "scripts/lint/osechi.ts");
 
 function fixture(name: string): string {
-  return readFileSync(join(repositoryRoot, "tests/fixtures/solix-lint", name), "utf8");
+  return readFileSync(join(repositoryRoot, "tests/fixtures/osechi-lint", name), "utf8");
 }
 
 function report(cwd: string, files: readonly string[]): Diagnostic[] {
@@ -37,13 +37,13 @@ function report(cwd: string, files: readonly string[]): Diagnostic[] {
 
 async function linesFoundIn(rule: string, source: string): Promise<number[]> {
   const lintConfig = {
-    jsPlugins: [{ name: "solix", specifier: pluginFile }],
+    jsPlugins: [{ name: "osechi", specifier: pluginFile }],
     categories: { correctness: "off" },
-    rules: { [`solix/${rule}`]: "error" },
+    rules: { [`osechi/${rule}`]: "error" },
   };
   const tree = {
     "Component.tsx": source,
-    "package.json": JSON.stringify({ name: "solix-lint-fixture", private: true }),
+    "package.json": JSON.stringify({ name: "osechi-lint-fixture", private: true }),
     ".oxlintrc.json": JSON.stringify(lintConfig),
   };
   return inTemporaryTree(tree, (root) => {
@@ -139,7 +139,7 @@ test(
     const browser = fixture("no-browser-global-in-render.broken.txt");
     const body = fixture("no-signal-write-in-component-body.broken.txt");
     const tree = {
-      "package.json": JSON.stringify({ name: "solix-lint-wiring", type: "module" }),
+      "package.json": JSON.stringify({ name: "osechi-lint-wiring", type: "module" }),
       "vite.config.ts": `export default { lint: ${JSON.stringify(config.lint)} };\n`,
       "packages/any/src/reactive.tsx": reactive,
       "apps/any/src/nested/writable.ts": writable,
@@ -162,8 +162,8 @@ test(
         Object.keys(tree).filter((file) => !file.endsWith(".json")),
       );
     });
-    const solix = found.filter(({ code }) => code.startsWith("solix("));
-    expect([...new Set(solix.map(({ filename }) => filename))].toSorted()).toEqual([
+    const osechi = found.filter(({ code }) => code.startsWith("osechi("));
+    expect([...new Set(osechi.map(({ filename }) => filename))].toSorted()).toEqual([
       "apps/any/src/body.tsx",
       "apps/any/src/browser.tsx",
       "apps/any/src/nested/writable.ts",

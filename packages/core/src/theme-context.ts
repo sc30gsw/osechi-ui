@@ -1,10 +1,10 @@
 import { createContext, useContext } from "solid-js";
-import type { SolixTheme } from "#/src/create-theme.ts";
+import type { OsechiTheme } from "#/src/create-theme.ts";
 
-const noTheme: SolixTheme = Object.freeze({});
+const noTheme: OsechiTheme = Object.freeze({});
 
-export const ThemeContext = createContext<() => SolixTheme>(() => noTheme);
+export const ThemeContext = createContext<() => OsechiTheme>(() => noTheme);
 
-export function useTheme(): () => SolixTheme {
+export function useTheme(): () => OsechiTheme {
   return useContext(ThemeContext);
 }

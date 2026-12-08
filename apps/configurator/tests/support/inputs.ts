@@ -1,4 +1,4 @@
-import * as library from "@solix/core";
+import * as library from "@osechi/core";
 import type * as Library from "../../../../packages/core/src/index.ts";
 import { configuredComponents, sceneOf, specOf } from "virtual:story-controls";
 import { sceneRenders } from "#/src/scenes.ts";
@@ -17,9 +17,9 @@ export const initials: { readonly [Name in keyof typeof Library]?: Values } = {
   Group: { gap: "sm" },
   Modal: { label: "Settings", opened: false },
   SimpleGrid: { cols: 3, spacing: "md" },
-  SolixProvider: {
+  OsechiProvider: {
     theme: library.createTheme({ spacing: { md: "3rem" } }),
-    cssVariablesSelector: "[data-solix-provider-demo]",
+    cssVariablesSelector: "[data-osechi-provider-demo]",
   },
   Space: { h: "xl" },
   Stack: { gap: "md" },
@@ -36,7 +36,7 @@ export { configuredComponents };
 
 function renders(name: string): Renders {
   const component = exported[name];
-  if (typeof component !== "function") throw new Error(`@solix/core exports no ${name}.`);
+  if (typeof component !== "function") throw new Error(`@osechi/core exports no ${name}.`);
   return component as Renders;
 }
 

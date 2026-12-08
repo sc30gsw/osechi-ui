@@ -199,7 +199,7 @@ describe("the modal protocol", { tags: ["ported"] }, () => {
         {
           numRuns: everyActionInEachRun.length + generatedRuns,
           examples: everyActionInEachRun.map((sequence): [Step[]] => [sequence]),
-          seed: seedFrom(process.env.SOLIX_PROPERTY_SEED),
+          seed: seedFrom(process.env.OSECHI_PROPERTY_SEED),
           startedAt: Date.now(),
           timeout: generatedSequencesTimeout,
         },

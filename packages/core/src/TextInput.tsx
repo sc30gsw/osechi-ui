@@ -5,23 +5,23 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 const styles = stylex.create({
   root: {
-    backgroundColor: tokens["--solix-color-body"],
+    backgroundColor: tokens["--osechi-color-body"],
     borderColor: {
-      default: tokens["--solix-color-border"],
+      default: tokens["--osechi-color-border"],
       ":focus-visible": primaryColors["6"],
-      ":user-invalid": tokens["--solix-color-error"],
+      ":user-invalid": tokens["--osechi-color-error"],
     },
-    borderRadius: tokens["--solix-radius-md"],
+    borderRadius: tokens["--osechi-radius-md"],
     borderStyle: "solid",
     borderWidth: "1px",
-    color: tokens["--solix-color-text"],
+    color: tokens["--osechi-color-text"],
     cursor: {
       default: "text",
       ":disabled": "not-allowed",
     },
     fontFamily: "inherit",
     fontSize: "0.875rem",
-    height: tokens["--solix-control-height-md"],
+    height: tokens["--osechi-control-height-md"],
     opacity: {
       default: 1,
       ":disabled": 0.6,

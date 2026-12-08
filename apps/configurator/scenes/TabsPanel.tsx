@@ -1,4 +1,4 @@
-import { Tabs, type TabsPanelProps } from "@solix/core";
+import { Tabs, type TabsPanelProps } from "@osechi/core";
 import { createSignal } from "solid-js";
 
 export function Demo(props: TabsPanelProps) {

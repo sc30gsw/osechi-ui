@@ -6,11 +6,11 @@ import { parse, ts } from "#/scripts/syntax.ts";
 export const tokensFile = "packages/core/src/tokens.stylex.ts";
 
 const kindByPrefix = [
-  ["--solix-color-", "colour"],
-  ["--solix-radius-", "radius"],
-  ["--solix-spacing-", "spacing"],
-  ["--solix-shadow-", "shadow"],
-  ["--solix-font-family", "font"],
+  ["--osechi-color-", "colour"],
+  ["--osechi-radius-", "radius"],
+  ["--osechi-spacing-", "spacing"],
+  ["--osechi-shadow-", "shadow"],
+  ["--osechi-font-family", "font"],
 ] as const;
 const kindOfAnyOtherToken = "length";
 
@@ -60,7 +60,7 @@ export function tokenValues(file: string = tokensFile): Record<string, string> {
       !ts.isStringLiteral(property.initializer)
     ) {
       throw new Error(
-        `${where}: write each token as "--solix-name": "value", and each constant as name: "value".`,
+        `${where}: write each token as "--osechi-name": "value", and each constant as name: "value".`,
       );
     }
     if (name in values) {

@@ -383,7 +383,7 @@ export default defineConfig({
     plugins: ["typescript", "unicorn", "oxc", "import"],
     jsPlugins: [
       { name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
-      { name: "solix", specifier: join(import.meta.dirname, "scripts/lint/solix.ts") },
+      { name: "osechi", specifier: join(import.meta.dirname, "scripts/lint/osechi.ts") },
     ],
     rules: {
       "vite-plus/prefer-vite-plus-imports": "error",
@@ -413,17 +413,17 @@ export default defineConfig({
       {
         files: productSources,
         rules: {
-          "solix/no-effect-writes-signal": "error",
-          "solix/no-module-scope-reactive": "error",
-          "solix/no-module-scope-let": "error",
-          "solix/no-prop-seeded-state": "error",
-          "solix/no-browser-global-in-render": "error",
-          "solix/no-signal-write-in-component-body": "error",
+          "osechi/no-effect-writes-signal": "error",
+          "osechi/no-module-scope-reactive": "error",
+          "osechi/no-module-scope-let": "error",
+          "osechi/no-prop-seeded-state": "error",
+          "osechi/no-browser-global-in-render": "error",
+          "osechi/no-signal-write-in-component-body": "error",
         },
       },
       {
         files: ["apps/*/src/main.tsx"],
-        rules: { "solix/no-browser-global-in-render": "off" },
+        rules: { "osechi/no-browser-global-in-render": "off" },
       },
       {
         files: ["packages/core/**"],
@@ -523,7 +523,7 @@ export default defineConfig({
           "apps/storybook/**/.storybook/*.ts",
           "apps/storybook/**/*.stories.tsx",
           "apps/storybook/tests/support/story-reporter.ts",
-          "scripts/lint/solix.ts",
+          "scripts/lint/osechi.ts",
           "scripts/observed-tests-reporter.ts",
         ],
         rules: { "import/no-default-export": "off" },

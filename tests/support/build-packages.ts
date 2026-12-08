@@ -3,8 +3,8 @@ import { installedVp, repositoryRoot } from "#/scripts/repository.ts";
 import { gitVariablesIn } from "#/tests/support/git-free-environment.ts";
 import { withoutTestRunnerVariables } from "#/tests/support/test-runner-environment.ts";
 
-const packagesBuilt = Symbol.for("solix.packagesBuilt");
-export const packagesBuiltVariable = "SOLIX_PACKAGES_BUILT";
+const packagesBuilt = Symbol.for("osechi.packagesBuilt");
+export const packagesBuiltVariable = "OSECHI_PACKAGES_BUILT";
 const productionBuild = "production";
 
 export function productionEnvironment(): NodeJS.ProcessEnv {

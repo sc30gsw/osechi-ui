@@ -1,5 +1,5 @@
-import { Tabs } from "@solix/core";
-import "@solix/core/styles.css";
+import { Tabs } from "@osechi/core";
+import "@osechi/core/styles.css";
 
 export default function App() {
   return (

@@ -1,4 +1,4 @@
-# @solix/form
+# @osechi/form
 
 Form state and validation for Solid 2.0. This first part holds the logic that needs no reactivity: the validators, `schemaResolver`, `formRootRule` and `FORM_INDEX`. `createForm` comes next.
 
@@ -12,7 +12,7 @@ vp run -r build
 ```
 
 ```ts
-import { formRootRule, hasLength, isEmail, isNotEmpty } from "@solix/form";
+import { formRootRule, hasLength, isEmail, isNotEmpty } from "@osechi/form";
 
 const rules = {
   name: hasLength({ min: 2 }, "Name must have at least 2 letters"),

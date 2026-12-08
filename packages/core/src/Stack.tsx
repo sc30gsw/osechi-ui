@@ -10,7 +10,7 @@ const styles = stylex.create({
     alignItems: "stretch",
     display: "flex",
     flexDirection: "column",
-    gap: tokens["--solix-spacing-md"],
+    gap: tokens["--osechi-spacing-md"],
     justifyContent: "flex-start",
   },
 });

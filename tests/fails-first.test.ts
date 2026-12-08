@@ -70,7 +70,7 @@ const tests = readdirSync(".", { recursive: true })
       });
     });
   });
-writeFileSync(process.env.SOLIX_OBSERVED_TESTS, JSON.stringify(tests));
+writeFileSync(process.env.OSECHI_OBSERVED_TESTS, JSON.stringify(tests));
 const failed = tests.some((test) => test.state === "failed");
 process.exit(failed || (tests.length === 0 && !passWithNoTests) ? 1 : 0);
 `;
@@ -344,9 +344,9 @@ test(
 
       expect(run).toMatchObject({ status: 0, held: ["fix: a"] });
       expect(
-        run.browserInstalls.map((call) => call.replace(/^\S+solix-fails-first-\S+ /, "")),
+        run.browserInstalls.map((call) => call.replace(/^\S+osechi-fails-first-\S+ /, "")),
       ).toEqual(Array(2).fill(`exec playwright install ${engineNames.join(" ")}`));
-      expect(run.browserInstalls.every((call) => call.includes("solix-fails-first-"))).toBe(true);
+      expect(run.browserInstalls.every((call) => call.includes("osechi-fails-first-"))).toBe(true);
     });
   },
 );
@@ -553,9 +553,9 @@ test(
   { tags: ["rule:commit-fix-fails-first"] },
   async () => {
     await inScratchRepository(brokenSources, ({ base, temporary, git, check }) => {
-      const ended = join(temporary, "solix-fails-first-999999999-left");
-      const gone = join(temporary, "solix-fails-first-999999998-gone");
-      const running = join(temporary, `solix-fails-first-${process.pid}-running`);
+      const ended = join(temporary, "osechi-fails-first-999999999-left");
+      const gone = join(temporary, "osechi-fails-first-999999998-gone");
+      const running = join(temporary, `osechi-fails-first-${process.pid}-running`);
       for (const tree of [ended, gone, running]) {
         git("worktree", "add", "--quiet", "--detach", tree);
       }

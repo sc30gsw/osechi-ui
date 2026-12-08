@@ -447,7 +447,7 @@ test(
 );
 
 test(
-  "runSkillChecksInWorktree isolates edits from the caller checkout, cleans up worktrees, controls SOLIX_PROPERTY_SEED and SOLIX_PACKAGES_BUILT, and rejects timeouts",
+  "runSkillChecksInWorktree isolates edits from the caller checkout, cleans up worktrees, controls OSECHI_PROPERTY_SEED and OSECHI_PACKAGES_BUILT, and rejects timeouts",
   { tags: ["rule:skill-checks-data-runner"] },
   async () => {
     await inTemporaryTree(
@@ -462,10 +462,10 @@ test(
         git(["commit", "-m", "chore: init"]);
 
         const originalHash = digestOf(join(directory, "src/code.ts"));
-        const previousBuilt = process.env.SOLIX_PACKAGES_BUILT;
-        const previousSeed = process.env.SOLIX_PROPERTY_SEED;
-        process.env.SOLIX_PACKAGES_BUILT = "production";
-        process.env.SOLIX_PROPERTY_SEED = "999";
+        const previousBuilt = process.env.OSECHI_PACKAGES_BUILT;
+        const previousSeed = process.env.OSECHI_PROPERTY_SEED;
+        process.env.OSECHI_PACKAGES_BUILT = "production";
+        process.env.OSECHI_PROPERTY_SEED = "999";
         const seenSeeds: (string | undefined)[] = [];
         const seenBuilt: (string | undefined)[] = [];
         let sawEditedWorktree = false;
@@ -515,8 +515,8 @@ test(
             checks,
             mode: "all",
             execute: (run, worktree, env) => {
-              seenSeeds.push(env.SOLIX_PROPERTY_SEED);
-              seenBuilt.push(env.SOLIX_PACKAGES_BUILT);
+              seenSeeds.push(env.OSECHI_PROPERTY_SEED);
+              seenBuilt.push(env.OSECHI_PACKAGES_BUILT);
               if (run.tool === "vitest" && run.seed === undefined) {
                 mkdirSync(join(worktree, "node_modules/pkg-real"), { recursive: true });
                 mkdirSync(join(worktree, "node_modules/pkg"), { recursive: true });
@@ -528,20 +528,20 @@ test(
                 join(worktree, "node_modules/pkg-real/index.js"),
                 "utf8",
               );
-              if (env.SOLIX_PROPERTY_SEED === "42") {
+              if (env.OSECHI_PROPERTY_SEED === "42") {
                 sawEditedWorktree =
                   readFileSync(join(worktree, "src/code.ts"), "utf8").includes("value = 2") &&
                   existsSync(join(worktree, "src/copied.ts"));
                 sawMutatedDependency = dependency.includes("mutated");
               }
-              if (env.SOLIX_PROPERTY_SEED === "43") {
+              if (env.OSECHI_PROPERTY_SEED === "43") {
                 sawRestoredDependency = dependency === "original\n";
               }
-              const failed = env.SOLIX_PROPERTY_SEED === "42" || env.SOLIX_PROPERTY_SEED === "43";
+              const failed = env.OSECHI_PROPERTY_SEED === "42" || env.OSECHI_PROPERTY_SEED === "43";
               const message =
-                env.SOLIX_PROPERTY_SEED === "43" && !sawRestoredDependency
+                env.OSECHI_PROPERTY_SEED === "43" && !sawRestoredDependency
                   ? "mutation remained"
-                  : `seed=${env.SOLIX_PROPERTY_SEED}`;
+                  : `seed=${env.OSECHI_PROPERTY_SEED}`;
               return {
                 end: { kind: "exited", code: failed ? 1 : 0 },
                 output: "",
@@ -601,10 +601,10 @@ test(
           expect(timedOutResult.ok).toBe(false);
           expect(timedOutResult.problems[0]).toContain("The run timed out, which never counts");
         } finally {
-          if (previousBuilt === undefined) delete process.env.SOLIX_PACKAGES_BUILT;
-          else process.env.SOLIX_PACKAGES_BUILT = previousBuilt;
-          if (previousSeed === undefined) delete process.env.SOLIX_PROPERTY_SEED;
-          else process.env.SOLIX_PROPERTY_SEED = previousSeed;
+          if (previousBuilt === undefined) delete process.env.OSECHI_PACKAGES_BUILT;
+          else process.env.OSECHI_PACKAGES_BUILT = previousBuilt;
+          if (previousSeed === undefined) delete process.env.OSECHI_PROPERTY_SEED;
+          else process.env.OSECHI_PROPERTY_SEED = previousSeed;
         }
       },
     );
@@ -618,8 +618,8 @@ test(
     const fakeVp = `#!/bin/sh
 {
   for arg do printf '%s\\n' "$arg"; done
-} > "$SOLIX_FAKE_VP_ARGS"
-printf '[]' > "$SOLIX_OBSERVED_TESTS"
+} > "$OSECHI_FAKE_VP_ARGS"
+printf '[]' > "$OSECHI_OBSERVED_TESTS"
 `;
     await inTemporaryTree(
       {
@@ -633,8 +633,8 @@ printf '[]' > "$SOLIX_OBSERVED_TESTS"
         git(["add", "-f", "."]);
         git(["commit", "-m", "chore: init"]);
         const argsFile = join(directory, "vp-args.txt");
-        const previousArgsFile = process.env.SOLIX_FAKE_VP_ARGS;
-        process.env.SOLIX_FAKE_VP_ARGS = argsFile;
+        const previousArgsFile = process.env.OSECHI_FAKE_VP_ARGS;
+        process.env.OSECHI_FAKE_VP_ARGS = argsFile;
         try {
           const result = await runSkillChecksInWorktree({
             repoRoot: directory,
@@ -656,8 +656,8 @@ printf '[]' > "$SOLIX_OBSERVED_TESTS"
           const args = readFileSync(argsFile, "utf8").split("\n");
           expect(args[args.indexOf("--testNamePattern") + 1]).toBe("in Held,");
         } finally {
-          if (previousArgsFile === undefined) delete process.env.SOLIX_FAKE_VP_ARGS;
-          else process.env.SOLIX_FAKE_VP_ARGS = previousArgsFile;
+          if (previousArgsFile === undefined) delete process.env.OSECHI_FAKE_VP_ARGS;
+          else process.env.OSECHI_FAKE_VP_ARGS = previousArgsFile;
         }
       },
     );
@@ -687,7 +687,7 @@ test(
     const standIn = `#!/bin/sh
 if [ "$1" = exec ]; then echo "checking the model"; kill -KILL $$; fi
 if [ "$1" = test ]; then
-  printf '%s' '${report}' > "$SOLIX_OBSERVED_TESTS"
+  printf '%s' '${report}' > "$OSECHI_OBSERVED_TESTS"
   exit 1
 fi
 i=1

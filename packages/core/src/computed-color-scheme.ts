@@ -1,3 +1,3 @@
-import type { SolixColorScheme, systemColorScheme } from "#/src/color-schemes.ts";
+import type { OsechiColorScheme, systemColorScheme } from "#/src/color-schemes.ts";
 
-export type SolixComputedColorScheme = Exclude<SolixColorScheme, typeof systemColorScheme>;
+export type OsechiComputedColorScheme = Exclude<OsechiColorScheme, typeof systemColorScheme>;

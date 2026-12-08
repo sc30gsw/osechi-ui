@@ -1,4 +1,4 @@
-import { Box, Grid } from "@solix/core";
+import { Box, Grid } from "@osechi/core";
 import { createMemo, Loading } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
 

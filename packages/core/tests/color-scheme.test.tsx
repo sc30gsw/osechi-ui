@@ -16,7 +16,7 @@ const generatedRuns = 300;
 const ownerSchemes = ["light", "dark", "auto"];
 const anOwnerScheme: readonly unknown[] = ownerSchemes;
 const ownerAttribute = "data-color-scheme";
-const ownerStorageKey = "solix-color-scheme-value";
+const ownerStorageKey = "osechi-color-scheme-value";
 const darkQuery = "(prefers-color-scheme: dark)";
 
 type Stored = { kind: "value"; value: string | null } | { kind: "throws" };
@@ -148,7 +148,7 @@ test(
   () => {
     const options = { defaultColorScheme: "auto" as const, localStorageKey: "theme" };
     const inside = renderToString(() =>
-      createComponent(library.SolixProvider, {
+      createComponent(library.OsechiProvider, {
         getStyleNonce: () => "page",
         get children() {
           return createComponent(library.ColorSchemeScript, options);
@@ -159,7 +159,7 @@ test(
       createComponent(library.ColorSchemeScript, { ...options, nonce: "own", id: "scheme" }),
     );
     const withUndefined = renderToString(() =>
-      createComponent(library.SolixProvider, {
+      createComponent(library.OsechiProvider, {
         getStyleNonce: () => "page",
         get children() {
           return createComponent(builtNamed("ColorSchemeScript"), {
@@ -173,7 +173,7 @@ test(
     );
     const withBlank = ["", " ", null].map((blank) =>
       renderToString(() =>
-        createComponent(library.SolixProvider, {
+        createComponent(library.OsechiProvider, {
           getStyleNonce: () => "page",
           get children() {
             return createComponent(library.ColorSchemeScript, { ...options, nonce: blank });
@@ -185,7 +185,7 @@ test(
       const script = () => createComponent(library.ColorSchemeScript, { ...options, nonce: false });
       const html = renderToString(() =>
         inAProvider
-          ? createComponent(library.SolixProvider, {
+          ? createComponent(library.OsechiProvider, {
               getStyleNonce: () => "page",
               get children() {
                 return script();
@@ -216,11 +216,11 @@ test(
 
 test(
   "the provider writes nothing of the colour scheme on the server: its markup is the same whatever scheme it is given",
-  { tags: ["rule:solixprovider-writes-nothing"] },
+  { tags: ["rule:osechiprovider-writes-nothing"] },
   () => {
     const rendered = (props: Record<string, unknown>) =>
       renderToString(() =>
-        createComponent(library.SolixProvider, {
+        createComponent(library.OsechiProvider, {
           ...props,
           get children() {
             return createComponent(library.Button, { children: "Inside" });
@@ -240,13 +240,13 @@ test(
 
 test(
   "a provider inside another passes the outer provider's scheme on when it is given no getRootElement, and refuses a scheme prop without one, naming getRootElement",
-  { tags: ["rule:solixprovider-inside-another"] },
+  { tags: ["rule:osechiprovider-inside-another"] },
   () => {
     const nested = (props: Record<string, unknown>) =>
       renderToString(() =>
-        createComponent(library.SolixProvider, {
+        createComponent(library.OsechiProvider, {
           get children() {
-            return createComponent(library.SolixProvider, {
+            return createComponent(library.OsechiProvider, {
               ...props,
               get children() {
                 return createComponent(library.Button, { children: "Inside" });
@@ -309,7 +309,7 @@ test(
   },
 );
 
-test("createColorScheme and createComputedColorScheme outside a SolixProvider throw, naming themselves", () => {
+test("createColorScheme and createComputedColorScheme outside an OsechiProvider throw, naming themselves", () => {
   for (const [name, create] of [
     ["createColorScheme", library.createColorScheme],
     ["createComputedColorScheme", library.createComputedColorScheme],

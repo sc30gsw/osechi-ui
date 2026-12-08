@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { Button, Modal, TextInput } from "@solix/core";
+import { Button, Modal, TextInput } from "@osechi/core";
 import { refOf } from "#/src/ref-of.ts";
 
 export function ModalSection() {

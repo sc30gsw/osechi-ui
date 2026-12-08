@@ -1,3 +1,3 @@
-import { Tabs } from "@solix/core";
+import { Tabs } from "@osechi/core";
 
 export const taken = Tabs;

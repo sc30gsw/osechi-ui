@@ -1,5 +1,5 @@
 export const colorLayer = "colors";
-export const libraryCascadeLayer = "solix";
+export const libraryCascadeLayer = "osechi";
 export const componentLayer = "components";
 export const stylePropLayer = "style-props";
 export const colorSchemeLayer = "color-scheme";

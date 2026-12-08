@@ -1,7 +1,7 @@
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
 const quickFiles = [
-  "packages/core/tests/solix-provider.test.tsx",
+  "packages/core/tests/osechi-provider.test.tsx",
   "apps/playground/tests/style-nonce.test.ts",
   "apps/playground/tests/font-family.test.ts",
   "tests/rules/library-modules.test.ts",
@@ -44,12 +44,12 @@ export default skillChecks({
         {
           run: {
             tool: "vitest",
-            files: ["packages/core/tests/solix-provider.test.tsx", "apps/playground/tests/style-nonce.test.ts"],
+            files: ["packages/core/tests/osechi-provider.test.tsx", "apps/playground/tests/style-nonce.test.ts"],
             seed: 1976741352,
           },
           expect: {
             fail: [
-              { file: "packages/core/tests/solix-provider.test.tsx", test: "on the server, the provider writes its theme as one marked style with the nonce it is given" },
+              { file: "packages/core/tests/osechi-provider.test.tsx", test: "on the server, the provider writes its theme as one marked style with the nonce it is given" },
               { file: "apps/playground/tests/style-nonce.test.ts", test: "the server gives each page a nonce of its own, and every <style> in its markup carries it" },
             ],
           },

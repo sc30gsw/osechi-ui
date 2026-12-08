@@ -1,4 +1,4 @@
-import { Box, Button } from "@solix/core";
+import { Box, Button } from "@osechi/core";
 import { refOf } from "#/src/ref-of.ts";
 
 export function BoxSection() {

@@ -88,7 +88,7 @@ test("every class name carries one of the library's own prefixes", () => {
   ).toEqual([]);
 });
 
-test("every declaration marked important sits in the SDK's layer and none in the library's layer, so no rule in `solix` can outrank a consumer", () => {
+test("every declaration marked important sits in the SDK's layer and none in the library's layer, so no rule in `osechi` can outrank a consumer", () => {
   const outsideTheSdkLayer: string[] = [];
   postcss.parse(stylesheet).walkDecls((declaration) => {
     const layers = layersAroundDeclaration(declaration);
@@ -103,7 +103,7 @@ test("every declaration marked important sits in the SDK's layer and none in the
 });
 
 test(
-  "no selector of the stylesheet names an element type in its subject, and one that requires no class belongs to a rule that declares only custom properties and color-scheme, or, on :root alone and not important, the page font from --solix-font-family, so the library sets nothing else on a page's own <html> and <body>",
+  "no selector of the stylesheet names an element type in its subject, and one that requires no class belongs to a rule that declares only custom properties and color-scheme, or, on :root alone and not important, the page font from --osechi-font-family, so the library sets nothing else on a page's own <html> and <body>",
   { tags: ["rule:library-styles-page-own"] },
   () => {
     expect(rulesThatStyleThePage(postcss.parse(stylesheet))).toEqual([]);
@@ -163,17 +163,19 @@ test("the build takes the SDK's hidden rule when its writer holds one closed lay
 });
 
 test("a token keeps its public custom property name", () => {
-  expect(stylesheet).toContain("--solix-color-text:");
-  expect(readFileSync(join(dist, "tokens.stylex.js"), "utf8")).toContain("var(--solix-color-text)");
+  expect(stylesheet).toContain("--osechi-color-text:");
+  expect(readFileSync(join(dist, "tokens.stylex.js"), "utf8")).toContain(
+    "var(--osechi-color-text)",
+  );
 });
 
 test(
-  "the stylesheet declares each font token with its default on :root, and sets the page's font family from the --solix-font-family token in one rule on :root, in the library's layer",
-  { tags: ["rule:page-text-takes-solix-font-family"] },
+  "the stylesheet declares each font token with its default on :root, and sets the page's font family from the --osechi-font-family token in one rule on :root, in the library's layer",
+  { tags: ["rule:page-text-takes-osechi-font-family"] },
   () => {
     const values = tokenValues();
     const fontTokens = Object.keys(values).filter((token) =>
-      token.startsWith("--solix-font-family"),
+      token.startsWith("--osechi-font-family"),
     );
     const onTheRoot = placedRules()
       .filter(({ selector }) => selector.split(",").some((part) => part.trim() === pageRoot))

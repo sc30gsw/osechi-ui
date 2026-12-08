@@ -14,7 +14,7 @@ A user who opens the playground gets markup the server rendered with the library
 
 ## How to get to it (user POV)
 
-- Open the root URL with scripts on. The heading `Solix playground` shows.
+- Open the root URL with scripts on. The heading `Osechi playground` shows.
 - Open the root URL with scripts off.
 - Open the root URL of the development server.
 

@@ -89,7 +89,7 @@ describe("a Button", { tags: ["ported"] }, () => {
       expected(paletteToken(primaryPalette, "contrast")),
     );
     expect(await styleThroughTheNumber(browser, button, "height")).toBe(
-      expected("--solix-control-height-sm"),
+      expected("--osechi-control-height-sm"),
     );
   });
 
@@ -106,10 +106,10 @@ describe("a Button", { tags: ["ported"] }, () => {
         expected(paletteToken(primaryPalette, "contrast")),
       );
       expect(await styleThroughTheNumber(browser, overridden, "height")).toBe(
-        expected("--solix-control-height-sm"),
+        expected("--osechi-control-height-sm"),
       );
       expect(await styleThroughTheNumber(browser, overridden, "border-top-left-radius")).toBe(
-        expected("--solix-radius-3xl"),
+        expected("--osechi-radius-3xl"),
       );
     },
   );
@@ -204,7 +204,7 @@ describe("a Button", { tags: ["ported"] }, () => {
       expected(paletteToken(primaryPalette, "contrast")),
     );
     expect(await styleThroughTheNumber(browser, button, "height")).toBe(
-      expected("--solix-control-height-sm"),
+      expected("--osechi-control-height-sm"),
     );
   });
 

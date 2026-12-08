@@ -85,7 +85,7 @@ function inVariant(
   );
 }
 
-const border = "--solix-color-border";
+const border = "--osechi-color-border";
 
 export const contrastExceptions: readonly ContrastException[] = [
   ...(["primary", "blue"] as const).flatMap((palette) => [
@@ -114,14 +114,14 @@ export const contrastExceptions: readonly ContrastException[] = [
   ...excused(
     "edge",
     border,
-    "--solix-color-surface",
+    "--osechi-color-surface",
     bothSchemes,
     variantPart(undefined, "default"),
   ),
-  ...excused("edge", border, "--solix-color-body", bothSchemes, variantPart(undefined, "default")),
-  ...excused("edge", border, "--solix-color-body", bothSchemes, rootOf("Modal")),
-  ...excused("edge", border, "--solix-color-body", bothSchemes, rootOf("TabsList")),
-  ...excused("edge", border, "--solix-color-body", bothSchemes, rootOf("TextInput")),
+  ...excused("edge", border, "--osechi-color-body", bothSchemes, variantPart(undefined, "default")),
+  ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("Modal")),
+  ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("TabsList")),
+  ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("TextInput")),
 ];
 
 export const colorContrastRule = {

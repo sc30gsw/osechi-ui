@@ -211,7 +211,7 @@ test("holdingProblems enforces refusal 2: per-file tag coverage (the 16cb85e cha
   const storyOnly = rule(
     "provider-manager",
     "test",
-    "The stories `KeepsManager` and `SharesManager` in `apps/storybook/src/SolixProvider.stories.tsx`.",
+    "The stories `KeepsManager` and `SharesManager` in `apps/storybook/src/OsechiProvider.stories.tsx`.",
     143,
   );
   expect(
@@ -219,7 +219,7 @@ test("holdingProblems enforces refusal 2: per-file tag coverage (the 16cb85e cha
   ).toEqual([]);
   expect(holdingProblems(storyOnly, worldOf({ storyExports: () => ["KeepsManager"] }))).toEqual([
     expect.stringContaining(
-      "AGENTS.md:143 (`provider-manager`) names story `SharesManager` in `apps/storybook/src/SolixProvider.stories.tsx`, which does not export it",
+      "AGENTS.md:143 (`provider-manager`) names story `SharesManager` in `apps/storybook/src/OsechiProvider.stories.tsx`, which does not export it",
     ),
   ]);
 });

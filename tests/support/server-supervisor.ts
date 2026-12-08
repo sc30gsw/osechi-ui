@@ -20,7 +20,7 @@ const server = spawn(program, args, {
   stdio: ["ignore", untilSignal ? "inherit" : "pipe", untilSignal ? "inherit" : "pipe"],
   detached: true,
 });
-const logBase = process.env.SOLIX_SERVER_LOG_BASE;
+const logBase = process.env.OSECHI_SERVER_LOG_BASE;
 
 const combinedLog = logBase === undefined ? undefined : `${logBase}.lines.log`;
 if (combinedLog !== undefined) {
@@ -80,7 +80,7 @@ function stop(): void {
   }, gracePeriod);
 }
 
-if (!untilSignal && process.env.SOLIX_SERVER_IGNORE_STDIN !== "1") {
+if (!untilSignal && process.env.OSECHI_SERVER_IGNORE_STDIN !== "1") {
   process.stdin.on("end", stop);
   process.stdin.resume();
 }

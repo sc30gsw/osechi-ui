@@ -38,7 +38,7 @@ export const paletteAliases = {
 
 export type Palette = OwnPalette | keyof typeof paletteAliases;
 
-export const colorClassPrefix = "solixc";
+export const colorClassPrefix = "osechic";
 export const variantAttribute = "data-variant";
 export const colorClass = colorClassPrefix;
 export const colorProperty = `--${colorClassPrefix}-color`;
@@ -51,13 +51,13 @@ export const contrastLuminance = Math.sqrt(1.05 * 0.05) - 0.05;
 export const luminanceWeights = { r: 0.2126, g: 0.7152, b: 0.0722 } as const;
 
 export const slotDefaults = {
-  "--solixc-variant-background": "transparent",
-  "--solixc-variant-hover": "var(--solixc-variant-background)",
-  "--solixc-variant-color": "currentColor",
-  "--solixc-variant-border": "transparent",
+  "--osechic-variant-background": "transparent",
+  "--osechic-variant-hover": "var(--osechic-variant-background)",
+  "--osechic-variant-color": "currentColor",
+  "--osechic-variant-border": "transparent",
 } as const;
 
-type ColourToken = `--solix-color-${string}`;
+type ColourToken = `--osechi-color-${string}`;
 type VariantSlot = keyof typeof slotDefaults;
 export const writtenColor = "color";
 
@@ -71,82 +71,82 @@ export type VariantRow = {
 };
 
 const neutral = {
-  "--solixc-variant-background": "--solix-color-surface",
-  "--solixc-variant-hover": "--solix-color-body",
-  "--solixc-variant-color": "--solix-color-text",
-  "--solixc-variant-border": "--solix-color-border",
+  "--osechic-variant-background": "--osechi-color-surface",
+  "--osechic-variant-hover": "--osechi-color-body",
+  "--osechic-variant-color": "--osechi-color-text",
+  "--osechic-variant-border": "--osechi-color-border",
 } as const;
 
 export const colorVariantTable = {
   default: { palette: neutral, color: neutral },
   filled: {
     palette: {
-      "--solixc-variant-background": "6",
-      "--solixc-variant-hover": "7",
-      "--solixc-variant-color": "contrast",
-      "--solixc-variant-border": "transparent",
+      "--osechic-variant-background": "6",
+      "--osechic-variant-hover": "7",
+      "--osechic-variant-color": "contrast",
+      "--osechic-variant-border": "transparent",
     },
     color: {
-      "--solixc-variant-background": writtenColor,
-      "--solixc-variant-hover": [90, "contrast"],
-      "--solixc-variant-color": "contrast",
-      "--solixc-variant-border": "transparent",
+      "--osechic-variant-background": writtenColor,
+      "--osechic-variant-hover": [90, "contrast"],
+      "--osechic-variant-color": "contrast",
+      "--osechic-variant-border": "transparent",
     },
   },
   light: {
     palette: {
-      "--solixc-variant-background": "1",
-      "--solixc-variant-hover": "2",
-      "--solixc-variant-color": "9",
-      "--solixc-variant-border": "transparent",
+      "--osechic-variant-background": "1",
+      "--osechic-variant-hover": "2",
+      "--osechic-variant-color": "9",
+      "--osechic-variant-border": "transparent",
     },
     color: {
-      "--solixc-variant-background": "1",
-      "--solixc-variant-hover": "2",
-      "--solixc-variant-color": "9",
-      "--solixc-variant-border": "transparent",
+      "--osechic-variant-background": "1",
+      "--osechic-variant-hover": "2",
+      "--osechic-variant-color": "9",
+      "--osechic-variant-border": "transparent",
     },
   },
   outline: {
     palette: {
-      "--solixc-variant-background": "transparent",
-      "--solixc-variant-hover": "0",
-      "--solixc-variant-color": "8",
-      "--solixc-variant-border": "8",
+      "--osechic-variant-background": "transparent",
+      "--osechic-variant-hover": "0",
+      "--osechic-variant-color": "8",
+      "--osechic-variant-border": "8",
     },
     color: {
-      "--solixc-variant-background": "transparent",
-      "--solixc-variant-hover": [5, "transparent"],
-      "--solixc-variant-color": writtenColor,
-      "--solixc-variant-border": writtenColor,
+      "--osechic-variant-background": "transparent",
+      "--osechic-variant-hover": [5, "transparent"],
+      "--osechic-variant-color": writtenColor,
+      "--osechic-variant-border": writtenColor,
     },
   },
   subtle: {
     palette: {
-      "--solixc-variant-background": "transparent",
-      "--solixc-variant-hover": "1",
-      "--solixc-variant-color": "9",
-      "--solixc-variant-border": "transparent",
+      "--osechic-variant-background": "transparent",
+      "--osechic-variant-hover": "1",
+      "--osechic-variant-color": "9",
+      "--osechic-variant-border": "transparent",
     },
     color: {
-      "--solixc-variant-background": "transparent",
-      "--solixc-variant-hover": [12, "transparent"],
-      "--solixc-variant-color": writtenColor,
-      "--solixc-variant-border": "transparent",
+      "--osechic-variant-background": "transparent",
+      "--osechic-variant-hover": [12, "transparent"],
+      "--osechic-variant-color": writtenColor,
+      "--osechic-variant-border": "transparent",
     },
   },
   transparent: {
     palette: {
-      "--solixc-variant-background": "transparent",
-      "--solixc-variant-hover": "transparent",
-      "--solixc-variant-color": "9",
-      "--solixc-variant-border": "transparent",
+      "--osechic-variant-background": "transparent",
+      "--osechic-variant-hover": "transparent",
+      "--osechic-variant-color": "9",
+      "--osechic-variant-border": "transparent",
     },
     color: {
-      "--solixc-variant-background": "transparent",
-      "--solixc-variant-hover": "transparent",
-      "--solixc-variant-color": writtenColor,
-      "--solixc-variant-border": "transparent",
+      "--osechic-variant-background": "transparent",
+      "--osechic-variant-hover": "transparent",
+      "--osechic-variant-color": writtenColor,
+      "--osechic-variant-border": "transparent",
     },
   },
 } as const satisfies Record<string, VariantRow>;
@@ -160,11 +160,11 @@ export const tintShades = {
 
 export const derivedShades = {
   "0": [8, "transparent"],
-  "3": [35, "--solix-color-body"],
-  "4": [50, "--solix-color-body"],
-  "5": [75, "--solix-color-body"],
-  "8": [55, "--solix-color-text"],
-  "9": [70, "--solix-color-text"],
+  "3": [35, "--osechi-color-body"],
+  "4": [50, "--osechi-color-body"],
+  "5": [75, "--osechi-color-body"],
+  "8": [55, "--osechi-color-text"],
+  "9": [70, "--osechi-color-text"],
 } as const satisfies Partial<Record<Shade, Mix>>;
 
 export function paletteClass(palette: string): string {
@@ -172,7 +172,7 @@ export function paletteClass(palette: string): string {
 }
 
 export function paletteToken(palette: OwnPalette, shade: Shade): ColourToken {
-  return `--solix-color-${palette}-${shade}`;
+  return `--osechi-color-${palette}-${shade}`;
 }
 
 export function shadeProperty(shade: string): string {

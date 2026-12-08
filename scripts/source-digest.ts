@@ -172,7 +172,7 @@ export function builtFromItsSources(packageRoots: readonly string[] = consumedLi
         file === join(root, "package.json"),
     );
   return {
-    name: "solix:built-from-its-sources",
+    name: "osechi:built-from-its-sources",
     configureServer(started) {
       server = started;
       started.watcher.add(packageRoots.map((root) => join(root, "src")));

@@ -1,5 +1,5 @@
 interface ImportMetaEnv {
-  readonly SOLIX_PROPERTY_SEED?: string;
+  readonly OSECHI_PROPERTY_SEED?: string;
 }
 
 interface ImportMeta {

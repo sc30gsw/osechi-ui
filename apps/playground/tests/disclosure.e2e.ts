@@ -60,7 +60,7 @@ describe("a disclosure in a freshly hydrated page", { tags: ["ported"] }, () => 
       "Toggle",
       content,
       () => styleOf(toggle, "background-color"),
-      expected("--solix-color-surface"),
+      expected("--osechi-color-surface"),
     );
 
     await summary.click();
@@ -72,7 +72,7 @@ describe("a disclosure in a freshly hydrated page", { tags: ["ported"] }, () => 
       "Toggle",
       content,
       () => styleOf(toggle, "background-color"),
-      expected("--solix-color-surface"),
+      expected("--osechi-color-surface"),
     );
   });
 
@@ -90,7 +90,7 @@ describe("a disclosure in a freshly hydrated page", { tags: ["ported"] }, () => 
       "Toggle",
       content,
       () => styleOf(toggle, "background-color"),
-      expected("--solix-color-surface"),
+      expected("--osechi-color-surface"),
     );
 
     await summary.focus();
@@ -103,7 +103,7 @@ describe("a disclosure in a freshly hydrated page", { tags: ["ported"] }, () => 
       "Toggle",
       content,
       () => styleOf(toggle, "background-color"),
-      expected("--solix-color-surface"),
+      expected("--osechi-color-surface"),
     );
   });
 
@@ -119,8 +119,8 @@ describe("a disclosure in a freshly hydrated page", { tags: ["ported"] }, () => 
 
     await outer.click();
     await expectOpen(browser, expected, styleOf, content);
-    expect(await styleOf(inner, "background-color")).toBe(expected("--solix-color-surface"));
-    expect(await styleOf(inner, "color")).toBe(expected("--solix-color-text"));
+    expect(await styleOf(inner, "background-color")).toBe(expected("--osechi-color-surface"));
+    expect(await styleOf(inner, "color")).toBe(expected("--osechi-color-text"));
 
     await innerSummary.click();
     await expect

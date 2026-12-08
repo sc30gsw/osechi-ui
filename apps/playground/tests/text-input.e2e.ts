@@ -16,7 +16,9 @@ async function errorBorderOnceCommitted(
   styleOf: StyleOf,
 ): Promise<void> {
   await committed(screen, email, invalidAddress);
-  await expect.poll(() => styleOf(email, "border-top-color")).toBe(expected("--solix-color-error"));
+  await expect
+    .poll(() => styleOf(email, "border-top-color"))
+    .toBe(expected("--osechi-color-error"));
 }
 
 describe("a text input in a freshly hydrated page", { tags: ["ported"] }, () => {
@@ -24,11 +26,11 @@ describe("a text input in a freshly hydrated page", { tags: ["ported"] }, () => 
     expected,
     styleOf,
   }) => {
-    expect(await styleOf(email, "border-top-color")).toBe(expected("--solix-color-border"));
-    expect(await styleOf(email, "height")).toBe(expected("--solix-control-height-md"));
-    expect(await styleOf(email, "border-top-left-radius")).toBe(expected("--solix-radius-md"));
-    expect(await styleOf(email, "background-color")).toBe(expected("--solix-color-body"));
-    expect(await styleOf(email, "color")).toBe(expected("--solix-color-text"));
+    expect(await styleOf(email, "border-top-color")).toBe(expected("--osechi-color-border"));
+    expect(await styleOf(email, "height")).toBe(expected("--osechi-control-height-md"));
+    expect(await styleOf(email, "border-top-left-radius")).toBe(expected("--osechi-radius-md"));
+    expect(await styleOf(email, "background-color")).toBe(expected("--osechi-color-body"));
+    expect(await styleOf(email, "color")).toBe(expected("--osechi-color-text"));
   });
 
   test("a consumer's plain class beats the library's background, and the height stays the library's", async ({
@@ -36,7 +38,7 @@ describe("a text input in a freshly hydrated page", { tags: ["ported"] }, () => 
     styleOf,
   }) => {
     expect(await styleOf(overridden, "background-color")).toBe(expected("danger"));
-    expect(await styleOf(overridden, "height")).toBe(expected("--solix-control-height-md"));
+    expect(await styleOf(overridden, "height")).toBe(expected("--osechi-control-height-md"));
   });
 
   test("keeps the primary border, not the error border, while an invalid value is typed and not yet committed", async ({
@@ -73,7 +75,7 @@ describe("a text input in a freshly hydrated page", { tags: ["ported"] }, () => 
 
     await expect
       .poll(() => styleOf(email, "border-top-color"))
-      .toBe(expected("--solix-color-border"));
+      .toBe(expected("--osechi-color-border"));
   });
 
   test("takes the primary border while it has keyboard focus", async ({

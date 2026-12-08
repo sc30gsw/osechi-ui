@@ -5,13 +5,13 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 const styles = stylex.create({
   root: {
-    borderBlockEndColor: tokens["--solix-color-border"],
+    borderBlockEndColor: tokens["--osechi-color-border"],
     borderBlockEndStyle: {
       default: "solid",
       '[data-orientation="vertical"]': "none",
     },
     borderBlockEndWidth: "1px",
-    borderInlineEndColor: tokens["--solix-color-border"],
+    borderInlineEndColor: tokens["--osechi-color-border"],
     borderInlineEndStyle: {
       default: "none",
       '[data-orientation="vertical"]': "solid",
@@ -23,7 +23,7 @@ const styles = stylex.create({
       '[data-orientation="vertical"]': "column",
     },
     flexWrap: "wrap",
-    gap: tokens["--solix-spacing-xs"],
+    gap: tokens["--osechi-spacing-xs"],
     position: "relative",
   },
 });

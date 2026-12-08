@@ -24,7 +24,7 @@ const styles = stylex.create({
   root: {
     "--grid-align": "stretch",
     "--grid-column-gap": "var(--grid-gap)",
-    "--grid-gap": tokens["--solix-spacing-md"],
+    "--grid-gap": tokens["--osechi-spacing-md"],
     "--grid-justify": "flex-start",
     "--grid-overflow": "visible",
     "--grid-row-gap": "var(--grid-gap)",

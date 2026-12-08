@@ -1,4 +1,4 @@
-import { Center } from "@solix/core";
+import { Center } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect } from "storybook/test";
 import { everyValueOf } from "#/every-value.tsx";

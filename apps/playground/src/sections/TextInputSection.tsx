@@ -1,4 +1,4 @@
-import { TextInput } from "@solix/core";
+import { TextInput } from "@osechi/core";
 import { refOf } from "#/src/ref-of.ts";
 
 export function TextInputSection() {

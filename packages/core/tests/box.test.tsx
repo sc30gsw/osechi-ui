@@ -24,7 +24,7 @@ const resolvedCases: [
     "a colour scale key reads its token",
     { bg: "error" },
     ["sx-bg"],
-    { "--sx-bg": "var(--solix-color-error)" },
+    { "--sx-bg": "var(--osechi-color-error)" },
   ],
   [
     "a CSS-wide keyword sets the property itself, through a class of its own and no custom property",
@@ -67,8 +67,8 @@ const resolvedCases: [
     { p: { base: "xs", md: "lg" } },
     ["sx-p", "sx-p-md"],
     {
-      "--sx-p": "var(--solix-spacing-xs)",
-      "--sx-p-md": "var(--solix-spacing-lg)",
+      "--sx-p": "var(--osechi-spacing-xs)",
+      "--sx-p-md": "var(--osechi-spacing-lg)",
     },
   ],
   [

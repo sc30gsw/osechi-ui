@@ -1,6 +1,6 @@
 # Primitives
 
-The primitives section shows a value from each primitive of `@solix/primitives`: the server's value in the markup, the same value while the page hydrates, and the browser's value after. Its regions count presses outside them and call the headroom callbacks.
+The primitives section shows a value from each primitive of `@osechi/primitives`: the server's value in the markup, the same value while the page hydrates, and the browser's value after. Its regions count presses outside them and call the headroom callbacks.
 
 ## Sub-features
 

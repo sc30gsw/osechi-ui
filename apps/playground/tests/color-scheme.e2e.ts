@@ -60,7 +60,7 @@ function nestedSchemes(outer: AttributeValue): string {
 }
 
 function overridePage(selector: string, system: Scheme, other: Scheme): string {
-  const token = "--solix-color-text";
+  const token = "--osechi-color-text";
   const overridden = "rgb(0, 128, 0)";
   const text = (id: string) => `<p id="${id}" style="color:var(${token})">text</p>`;
   return `<!doctype html><html${withScheme(system)}><head><style>${selector}{${token}:${overridden}}</style><style>${builtStylesheet}</style></head><body>${text("outer")}<section${withScheme(other)}>${text("inner")}</section></body></html>`;
@@ -131,14 +131,14 @@ async function expectTheScheme(browser: Browser, screen: Screen, scheme: Scheme)
   expect(
     await styleThroughTheNumber(browser, browser.locator("body"), "background-color"),
     "the page",
-  ).toBe(await colourOf(browser, written("--solix-color-body", scheme)));
+  ).toBe(await colourOf(browser, written("--osechi-color-body", scheme)));
   expect(await styleThroughTheNumber(browser, input, "color"), "a component's text").toBe(
-    await colourOf(browser, written("--solix-color-text", scheme)),
+    await colourOf(browser, written("--osechi-color-text", scheme)),
   );
   expect(
     await styleThroughTheNumber(browser, input, "border-top-color"),
     "a component's border",
-  ).toBe(await colourOf(browser, written("--solix-color-border", scheme)));
+  ).toBe(await colourOf(browser, written("--osechi-color-border", scheme)));
   expect(
     await styleThroughTheNumber(browser, input, "color-scheme"),
     "a native control follows",
@@ -484,7 +484,7 @@ describe("the colour scheme", { tags: ["ported"] }, () => {
           await openStylesheetPage(browser, system, overridePage(":root", system, other));
           expect(await browser.evaluate(overrideColours)).toEqual({
             outer: overridden,
-            inner: await colourOf(browser, written("--solix-color-text", other)),
+            inner: await colourOf(browser, written("--osechi-color-text", other)),
           });
 
           await openStylesheetPage(
@@ -522,7 +522,7 @@ describe("the colour scheme", { tags: ["ported"] }, () => {
           ).toBe("flex");
           expect(await forced.getByText(schemeTexts.forcedShownInLight).isVisible()).toBe(false);
           expect(await styleThroughTheNumber(hydrated, input, "background-color")).toBe(
-            await colourOf(hydrated, written("--solix-color-body", "dark")),
+            await colourOf(hydrated, written("--osechi-color-body", "dark")),
           );
           expect(await attributeOf(hydrated)).toBe(other);
 

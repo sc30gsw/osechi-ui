@@ -204,7 +204,7 @@ export async function runSkillChecksInWorktree({
   if (!Number.isInteger(jobs) || jobs < 1) {
     throw new Error(`jobs must be a positive integer, not ${jobs}.`);
   }
-  const parentDirectory = realpathSync(mkdtempSync(join(tmpdir(), "solix-skill-wt-")));
+  const parentDirectory = realpathSync(mkdtempSync(join(tmpdir(), "osechi-skill-wt-")));
   const runsBreaks = mode === "all" || mode === "breaks";
   const worktreeCount = runsBreaks ? Math.min(jobs, Math.max(checks.breaks.length, 1)) : 1;
   const worktreeDirectories = Array.from({ length: worktreeCount }, (_, index) =>

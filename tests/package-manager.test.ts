@@ -416,10 +416,10 @@ test(
 
 test("the bare-name PATH reason, EACCES, and a broken shebang interpreter are distinguished without silently falling back", () => {
   const directory = temporaryDirectory();
-  const bareMissing = thrownBy(() => ask(seamIn(directory, "solix-missing-vp-on-path", false)));
+  const bareMissing = thrownBy(() => ask(seamIn(directory, "osechi-missing-vp-on-path", false)));
   expect(bareMissing).toBeInstanceOf(VitePlusNotFound);
   expect((bareMissing as VitePlusNotFound).reasons[0]).toBe(
-    "`solix-missing-vp-on-path` is not on PATH",
+    "`osechi-missing-vp-on-path` is not on PATH",
   );
 
   const noExec = writeVpShim(directory, "vp-no-exec", { version: release });
@@ -432,7 +432,7 @@ test("the bare-name PATH reason, EACCES, and a broken shebang interpreter are di
   expect(callsOf(scriptOf(noExecSeam))).toEqual([]);
 
   const badShebang = join(directory, "vp-bad-shebang");
-  writeFileSync(badShebang, "#!/nonexistent-solix-interpreter\n");
+  writeFileSync(badShebang, "#!/nonexistent-osechi-interpreter\n");
   chmodSync(badShebang, 0o755);
   const badShebangSeam = seamIn(directory, badShebang);
   const shebangError = thrownBy(() => ask(badShebangSeam));

@@ -5,7 +5,7 @@ import { createEventListener, type ListenerOptions } from "#/src/index.ts";
 import { flush, mountOn } from "#/tests/support/browser-harness.ts";
 import { attached, button } from "#/tests/support/dom.ts";
 
-const ping = "solix-ping";
+const ping = "osechi-ping";
 
 function fire(target: EventTarget, type = ping): void {
   target.dispatchEvent(new Event(type, { bubbles: true, cancelable: true }));
@@ -47,11 +47,11 @@ test("a change of the type moves the listener", () => {
   mountOn(() => createEventListener(type, (event) => seen.push(event.type)), target);
 
   fire(target);
-  setType("solix-pong");
+  setType("osechi-pong");
   flush();
   fire(target, ping);
-  fire(target, "solix-pong");
-  expect(seen).toEqual([ping, "solix-pong"]);
+  fire(target, "osechi-pong");
+  expect(seen).toEqual([ping, "osechi-pong"]);
 });
 
 test("a change from capture to bubble removes the listener with the options it was added with", () => {

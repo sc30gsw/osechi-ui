@@ -1,0 +1,42 @@
+import { createMemo, createSignal, createStore, untrack } from "solid-js";
+import { createSignal as lookalike } from "./elsewhere.ts";
+
+const fixed = 3;
+
+export function Clean(props: { value: string; items: string[] }) {
+  const [derived] = createSignal(() => props.value);
+  const [list] = createStore(() => props.items, []);
+  const [zero] = createSignal(0);
+  const [constant] = createSignal(fixed);
+  const [local] = createSignal(untrack(() => props.value));
+  const [elsewhere] = lookalike(props.value);
+  const [options] = createSignal(0, { equals: props.value === "x" ? false : undefined });
+  const [named] = createSignal(Clean.name);
+  const memo = createMemo(() => props.value);
+  const [shape] = createSignal({} as Partial<typeof props>);
+  const label = (text: string) => createSignal(text);
+  return [derived, list, zero, constant, local, elsewhere, options, named, memo, shape, label];
+}
+
+export function createCounter(initial: number) {
+  return createSignal(initial);
+}
+
+function lower(props: { value: string }) {
+  return props;
+}
+
+export const inner = () => {
+  const [value] = createSignal("inner");
+  return value;
+};
+
+export function Shadowed(props: { value: string }) {
+  const nested = (value: string) => createSignal(value);
+  return [nested, props];
+}
+
+export default function (props: { value: string }) {
+  const [anonymous] = createSignal(props.value);
+  return anonymous;
+}

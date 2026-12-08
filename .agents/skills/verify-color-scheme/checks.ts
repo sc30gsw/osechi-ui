@@ -94,7 +94,7 @@ export default skillChecks({
       edits: [
         {
           file: "packages/core/src/color-scheme.ts",
-          replace: "    return store.subscribe((stored) => setRead({ stored }));\n",
+          replace: "          return store.subscribe((stored) => deliver({ stored }));\n",
           with: "",
         },
       ],

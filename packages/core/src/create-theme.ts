@@ -143,13 +143,18 @@ export function createTheme(theme: SolixTheme): SolixTheme {
   return theme;
 }
 
+const isGiven = (value: unknown) => value !== undefined && value !== null;
+
 export function mergeThemes(outer: SolixTheme, inner: SolixTheme | undefined): SolixTheme {
   if (!isRecord(inner)) return outer;
   const merged: SolixTheme = { ...outer };
-  for (const [key, value] of Object.entries(inner)) {
-    const before = Reflect.get(outer, key);
+  for (const [key, value] of Object.entries(inner).filter(([, each]) => isGiven(each))) {
+    const before = Object.hasOwn(outer, key) ? Reflect.get(outer, key) : undefined;
+    const given = isRecord(value)
+      ? Object.fromEntries(Object.entries(value).filter(([, each]) => isGiven(each)))
+      : value;
     Reflect.defineProperty(merged, key, {
-      value: isRecord(value) && isRecord(before) ? { ...before, ...value } : value,
+      value: isRecord(before) && isRecord(given) ? { ...before, ...given } : given,
       enumerable: true,
       writable: true,
       configurable: true,

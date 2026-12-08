@@ -327,20 +327,13 @@ export function createParts(
     props.renderRoot === undefined && typeof props.component === "function";
   const theme = useTheme();
   const stylesApi = merge(
-    omit(
-      rest,
-      (key) =>
-        !isStylesApiPropKey(key) ||
-        !passedToAComponentRoot[key] ||
-        key === "classes" ||
-        key === "styles",
-    ),
+    omit(rest, (key) => !isStylesApiPropKey(key) || !passedToAComponentRoot[key]),
     {
       get classes() {
-        return props.classes === undefined ? undefined : classesOf(props.classes, theme(), props);
+        return classesOf(props.classes, theme(), props);
       },
       get styles() {
-        return props.styles === undefined ? undefined : partsOf(props.styles, theme(), props);
+        return partsOf(props.styles, theme(), props);
       },
     },
   );

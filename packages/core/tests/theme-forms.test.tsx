@@ -30,19 +30,23 @@ function styleOf(element: Element): Record<string, string> {
 
 const box = (props: BoxProps) => () => createComponent(library.Box, props);
 
-test("a Box with no provider gives its functions an empty theme, and a provider gives its own or passes on the outer one's", () => {
+test("a Box with no provider gives its functions an empty theme, and a provider over another gives the outer theme with its own keys over it", () => {
   const seen: unknown[] = [];
   const reading = box({ style: (theme: SolixTheme) => (seen.push(theme), undefined) });
   rendered(reading);
   rendered(within({ primaryColor: "grape" }, reading));
   rendered(within({ primaryColor: "grape" }, within(undefined, reading)));
+  rendered(within({ primaryColor: "grape" }, within(JSON.parse("null"), reading)));
   rendered(within({ primaryColor: "grape" }, within({ primaryColor: "teal" }, reading)));
+  rendered(within({ primaryColor: "grape" }, within({ fontFamily: "serif" }, reading)));
 
   expect(seen).toEqual([
     {},
     { primaryColor: "grape" },
     { primaryColor: "grape" },
+    { primaryColor: "grape" },
     { primaryColor: "teal" },
+    { primaryColor: "grape", fontFamily: "serif" },
   ]);
 });
 
@@ -129,33 +133,6 @@ test("a function given to a component inside a nested provider receives the oute
   });
 });
 
-test("a provider given no usable theme passes the outer theme on", () => {
-  const seen: SolixTheme[] = [];
-  const read = {
-    classes: (theme: SolixTheme) => {
-      seen.push(theme);
-      return {};
-    },
-  };
-  const outer: SolixTheme = { primaryColor: "grape" };
-
-  for (const given of [undefined, JSON.parse("null")]) {
-    rendered(
-      within(outer, () =>
-        createComponent(library.SolixProvider, {
-          theme: given,
-          get children() {
-            return createComponent(library.Box, read);
-          },
-        }),
-      ),
-    );
-  }
-
-  expect(seen.length).toBeGreaterThan(1);
-  expect(seen.every((theme) => theme.primaryColor === "grape")).toBe(true);
-});
-
 test("an own __proto__ key of a nested theme is data, not a prototype", () => {
   const seen: SolixTheme[] = [];
   const inner: SolixTheme = JSON.parse('{"__proto__":{"polluted":1},"fontFamily":"serif"}');
@@ -175,8 +152,26 @@ test("an own __proto__ key of a nested theme is data, not a prototype", () => {
     ),
   );
 
+  expect(Object.hasOwn(seen[0], "__proto__")).toBe(true);
   expect(Reflect.get(seen[0], "polluted")).toBeUndefined();
   expect(seen[0].fontFamily).toBe("serif");
+});
+
+test("a nested theme key given undefined or null leaves the outer value, at both levels", () => {
+  const seen: SolixTheme[] = [];
+  const reading = box({ style: (theme: SolixTheme) => (seen.push(theme), undefined) });
+  rendered(
+    within({ fontFamily: "serif", spacing: { md: "20px" } }, () =>
+      createComponent(library.SolixProvider, {
+        theme: { fontFamily: undefined, spacing: { md: null, lg: "30px" } },
+        get children() {
+          return reading();
+        },
+      }),
+    ),
+  );
+
+  expect(seen).toEqual([{ fontFamily: "serif", spacing: { md: "20px", lg: "30px" } }]);
 });
 
 const notAttributeNames = { "": 0, "a b": 1, "a=b": 2, 'a"b': 3 };

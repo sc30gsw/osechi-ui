@@ -1,7 +1,15 @@
 import { createEffect, onSettled } from "solid-js";
 
-const navigator = { userAgent: "a module binding that is not the global" };
+const navigator = { userAgent: "agent" };
 const isBrowser = typeof window !== "undefined";
+
+type Frame = Parameters<typeof requestAnimationFrame>[0];
+
+export function Typed(props: { target: typeof document.body; frame: Frame }) {
+  let watcher: ResizeObserver | undefined;
+  const asObserver = props.target as unknown as MutationObserver;
+  return [props, watcher, asObserver];
+}
 
 export function Clean() {
   const server = typeof document === "undefined";

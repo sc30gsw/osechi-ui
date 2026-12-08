@@ -99,23 +99,23 @@ test(
 );
 
 test(
-  "a browser global read in a component body or at module scope is found, and a typeof, a handler, an effect function, onSettled, a binding of that name and a plain function are not",
+  "a browser global read in a component body, at module scope or in a static field is found, and a typeof in an expression or a type, a handler, an effect function, onSettled, a binding of that name and a lower-case function are not",
   { tags: ["rule:no-browser-global-in-render"] },
   async () => {
     const rule = "no-browser-global-in-render";
     expect(await linesFoundIn(rule, fixture(`${rule}.broken.txt`))).toEqual([
-      3, 4, 7, 8, 9, 10, 14,
+      3, 4, 7, 8, 9, 10, 14, 17,
     ]);
     expect(await linesFoundIn(rule, fixture(`${rule}.clean.txt`))).toEqual([]);
   },
 );
 
 test(
-  "a setter called in a component body is found, and a handler, an effect, onSettled, a function that is no setter and a lower-case function are not",
+  "a setter called in a component body is found, through a namespace, a let and createOptimistic, and a handler, an effect, onSettled, a function that is no setter and a lower-case function are not",
   { tags: ["rule:no-signal-write-in-component-body"] },
   async () => {
     const rule = "no-signal-write-in-component-body";
-    expect(await linesFoundIn(rule, fixture(`${rule}.broken.txt`))).toEqual([6, 7, 8, 14]);
+    expect(await linesFoundIn(rule, fixture(`${rule}.broken.txt`))).toEqual([7, 8, 9, 15, 22, 23]);
     expect(await linesFoundIn(rule, fixture(`${rule}.clean.txt`))).toEqual([]);
   },
 );
@@ -151,6 +151,7 @@ test(
       "scripts/writable.ts": writable,
       "packages/any/src/browser.tsx": browser,
       "apps/any/src/main.tsx": browser,
+      "apps/any/src/browser.tsx": browser,
       "apps/any/src/body.tsx": body,
       "packages/any/tests/body.tsx": body,
     };
@@ -164,6 +165,7 @@ test(
     const solix = found.filter(({ code }) => code.startsWith("solix("));
     expect([...new Set(solix.map(({ filename }) => filename))].toSorted()).toEqual([
       "apps/any/src/body.tsx",
+      "apps/any/src/browser.tsx",
       "apps/any/src/nested/writable.ts",
       "apps/any/src/seeded.tsx",
       "packages/any/src/browser.tsx",

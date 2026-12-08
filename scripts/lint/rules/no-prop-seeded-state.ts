@@ -1,7 +1,7 @@
 import { defineRule } from "vite-plus/lint/plugins";
 import {
   enclosingFunction,
-  isComponent,
+  componentOf,
   setterMakers,
   solidCallIn,
 } from "#/scripts/lint/solid-syntax.ts";
@@ -12,8 +12,8 @@ export const noPropSeededState = defineRule({
       CallExpression(node) {
         const maker = solidCallIn(context, node, setterMakers);
         const seed = node.arguments[0];
-        const component = enclosingFunction(node);
-        if (maker === undefined || !seed || !component || !isComponent(component)) return;
+        const component = componentOf(node);
+        if (maker === undefined || !seed || !component) return;
         const [start, end] = seed.range;
         const read = context.sourceCode
           .getDeclaredVariables(component)

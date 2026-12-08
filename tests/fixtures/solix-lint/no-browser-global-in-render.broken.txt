@@ -12,3 +12,7 @@ export function Broken() {
 }
 
 export const Arrow = () => sessionStorage.length;
+
+export class Sized {
+  static width = window.innerWidth;
+}

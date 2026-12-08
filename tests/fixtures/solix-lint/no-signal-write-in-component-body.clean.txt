@@ -4,7 +4,7 @@ declare function setLabel(value: string): void;
 
 export function Clean(props: { value: number }) {
   const [count, setCount] = createSignal(0);
-  setLabel("not a setter of a signal");
+  setLabel("label");
   createEffect(
     () => props.value,
     () => () => setCount(0),

@@ -177,25 +177,9 @@ function nameOf(node: Func): string | undefined {
     : undefined;
 }
 
-export function isComponent(node: Func): boolean {
-  return node.params.length > 0 && /^[A-Z]/.test(nameOf(node) ?? "");
-}
-
-export const browserGlobals: ReadonlySet<string> = new Set([
-  "window",
-  "document",
-  "localStorage",
-  "sessionStorage",
-  "navigator",
-  "matchMedia",
-  "getComputedStyle",
-  "requestAnimationFrame",
-  "IntersectionObserver",
-  "ResizeObserver",
-  "MutationObserver",
-]);
-
-export function isComponentBody(node: ESTree.Node): boolean {
+export function componentOf(node: ESTree.Node): Func | undefined {
   const host = enclosingFunction(node);
-  return host !== undefined && /^[A-Z]/.test(nameOf(host) ?? "");
+  return host !== undefined && /^[A-Z][A-Za-z0-9]*[a-z0-9]/.test(nameOf(host) ?? "")
+    ? host
+    : undefined;
 }

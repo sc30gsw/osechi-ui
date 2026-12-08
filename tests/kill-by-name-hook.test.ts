@@ -1,7 +1,5 @@
-import { spawnSync } from "node:child_process";
-import { join } from "node:path";
-import { expect, test } from "vite-plus/test";
-import { repositoryRoot } from "#/tests/support/workspace.ts";
+import { describe, expect, test } from "vite-plus/test";
+import { hookOn, howTheHookRuns } from "#/tests/support/bash-hook.ts";
 
 const hook = "scripts/refuse-kill-by-name.mjs";
 const byPid = "Stop only the processes you started, by pid";
@@ -38,6 +36,9 @@ const refused = [
   "pgrep -f vite 2>&1 | xargs kill",
   "pgrep -f vite | xargs -n 1 kill",
   "command -p pkill node",
+  "cat ${X:-<(pkill node)}",
+  "cat ${X:->(pkill node)}",
+  "echo $${; pkill node",
 ];
 const allowed = [
   "kill 1234",
@@ -61,27 +62,23 @@ const allowed = [
   "command -v pkill",
   "command -V killall",
   "type pkill",
+  "echo ${X:-a<b}",
+  'cat "${X:-<(pkill node)}"',
 ];
 
-function hookOn(command: string): { status: number | null; said: string } {
-  const run = spawnSync(process.execPath, [join(repositoryRoot, hook)], {
-    input: JSON.stringify({ tool_name: "Bash", tool_input: { command } }),
-    encoding: "utf8",
+describe(`${hook}, ${howTheHookRuns}`, () => {
+  test.each(refused)(
+    "the Bash hook refuses %j and says to stop processes by pid",
+    { tags: ["rule:agent-stops-processes-it"] },
+    (command) => {
+      const { status, said } = hookOn(hook, command);
+
+      expect(status).toBe(2);
+      expect(said).toContain(byPid);
+    },
+  );
+
+  test.each(allowed)("the Bash hook lets %j run", (command) => {
+    expect(hookOn(hook, command)).toEqual({ status: 0, said: "" });
   });
-  return { status: run.status, said: run.stderr };
-}
-
-test.each(refused)(
-  "the Bash hook refuses %j and says to stop processes by pid",
-  { tags: ["rule:agent-stops-processes-it"] },
-  (command) => {
-    const { status, said } = hookOn(command);
-
-    expect(status).toBe(2);
-    expect(said).toContain(byPid);
-  },
-);
-
-test.each(allowed)("the Bash hook lets %j run", (command) => {
-  expect(hookOn(command)).toEqual({ status: 0, said: "" });
 });

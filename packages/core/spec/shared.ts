@@ -47,6 +47,7 @@ type SharedFor<R extends Reference> = Exclude<
   SharedPromise,
   | (R["variables"] extends readonly [] ? "vars" | "static varsResolver" : never)
   | (R extends { readonly factory: false } ? FactoryPromise : never)
+  | (R extends { readonly polymorphic: false } ? "renderRoot" : never)
 >;
 
 export type SharedSuite<R extends Reference> = {
@@ -193,17 +194,21 @@ function sharedChecks<R extends Reference>({
       },
       pin: "style function: expected",
     },
-    renderRoot: {
-      says: "renderRoot is given the root's props, and the root it returns renders with the root's classes",
-      fixture: fixture({ renderRoot: linkRoot }),
-      assert: ({ root, classOf }) => {
-        expect(root.localName, "renderRoot").toBe("a");
-        expect(root.classList.contains(classOf({ part: "root" })), "renderRoot's root class").toBe(
-          true,
-        );
-      },
-      pin: "renderRoot: expected",
-    },
+    renderRoot:
+      reference.polymorphic === false
+        ? undefined
+        : {
+            says: "renderRoot is given the root's props, and the root it returns renders with the root's classes",
+            fixture: fixture({ renderRoot: linkRoot }),
+            assert: ({ root, classOf }) => {
+              expect(root.localName, "renderRoot").toBe("a");
+              expect(
+                root.classList.contains(classOf({ part: "root" })),
+                "renderRoot's root class",
+              ).toBe(true);
+            },
+            pin: "renderRoot: expected",
+          },
     "static classes": {
       says: `${component}.classes maps each part to its stable class`,
       fixture: plain,
@@ -329,3 +334,24 @@ export function sharedSuite<const R extends Reference>(suite: SharedSuite<R>): F
     ];
   });
 }
+
+export const layoutStatuses = {
+  parts: "holds",
+  mod: "holds",
+  "mod over the component's data attributes": "holds",
+  variant: "holds",
+  size: "holds",
+  vars: "holds",
+  attributes: "holds",
+  "classes as a function": "holds",
+  "styles as a function": "holds",
+  "style as a list": "holds",
+  "style as a function": "holds",
+  renderRoot: "holds",
+  "static classes": "foundations 19",
+  "static varsResolver": "foundations 20",
+  "extend and withProps": "foundations 9",
+  "theme defaults": "foundations 8",
+  "theme classes": "foundations 8",
+  "theme styles": "foundations 8",
+} as const satisfies Record<SharedPromise, "holds" | GapItem>;

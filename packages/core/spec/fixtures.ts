@@ -95,3 +95,17 @@ export function looks(
     status: until === undefined ? "holds" : { until, fails: "differs" },
   };
 }
+
+export function computed(element: HTMLElement, property: string): string {
+  return getComputedStyle(element).getPropertyValue(property).trim();
+}
+
+export function computedAs(property: string, value: string): string {
+  const probe = document.createElement("div");
+  probe.style.setProperty("display", "flex");
+  probe.style.setProperty(property, value);
+  document.body.append(probe);
+  const found = computed(probe, property);
+  probe.remove();
+  return found;
+}

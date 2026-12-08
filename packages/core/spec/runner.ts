@@ -234,11 +234,12 @@ export function mount(
   }, host);
   scope.defer(dispose);
   flush();
+  const classOf = ({ of, part }: Address) => stableClass(componentOf(of, fixture.component), part);
   const rendered = () =>
+    host.querySelector<HTMLElement>(`.${classOf({ part: "root" })}`) ??
     [...host.querySelectorAll<HTMLElement>("*")].find((element) => element.localName !== "style");
   const root = rendered();
   if (root === undefined) throw new Error(`${fixture.component}: it rendered no element.`);
-  const classOf = ({ of, part }: Address) => stableClass(componentOf(of, fixture.component), part);
   const all = (address: Address) => [...host.querySelectorAll<HTMLElement>(`.${classOf(address)}`)];
   return {
     root,

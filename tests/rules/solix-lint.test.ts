@@ -99,12 +99,36 @@ test(
 );
 
 test(
-  "the repository's lint configuration runs the four rules over packages/*/src and apps/*/src, and over no test",
+  "a browser global read in a component body, at module scope or in a static field is found, and a typeof in an expression or a type, a handler, an effect function, onSettled, a binding of that name and a lower-case function are not",
+  { tags: ["rule:no-browser-global-in-render"] },
+  async () => {
+    const rule = "no-browser-global-in-render";
+    expect(await linesFoundIn(rule, fixture(`${rule}.broken.txt`))).toEqual([
+      3, 4, 7, 8, 9, 10, 14, 17, 20, 23,
+    ]);
+    expect(await linesFoundIn(rule, fixture(`${rule}.clean.txt`))).toEqual([]);
+  },
+);
+
+test(
+  "a setter called in a component body is found, through a namespace, a let and createOptimistic, and a handler, an effect, onSettled, a function that is no setter and a lower-case function are not",
+  { tags: ["rule:no-signal-write-in-component-body"] },
+  async () => {
+    const rule = "no-signal-write-in-component-body";
+    expect(await linesFoundIn(rule, fixture(`${rule}.broken.txt`))).toEqual([7, 8, 9, 15, 22, 23]);
+    expect(await linesFoundIn(rule, fixture(`${rule}.clean.txt`))).toEqual([]);
+  },
+);
+
+test(
+  "the repository's lint configuration runs the six rules over packages/*/src and apps/*/src, and over no test",
   {
     tags: [
       "rule:no-module-scope-state",
       "rule:no-effect-writes-signal",
       "rule:no-prop-seeded-state",
+      "rule:no-browser-global-in-render",
+      "rule:no-signal-write-in-component-body",
     ],
   },
   async () => {
@@ -112,6 +136,8 @@ test(
     const writable = fixture("no-module-scope-let.broken.txt");
     const writing = fixture("no-effect-writes-signal.broken.txt");
     const seeded = fixture("no-prop-seeded-state.broken.txt");
+    const browser = fixture("no-browser-global-in-render.broken.txt");
+    const body = fixture("no-signal-write-in-component-body.broken.txt");
     const tree = {
       "package.json": JSON.stringify({ name: "solix-lint-wiring", type: "module" }),
       "vite.config.ts": `export default { lint: ${JSON.stringify(config.lint)} };\n`,
@@ -123,6 +149,11 @@ test(
       "packages/any/tests/writing.tsx": writing,
       "scripts/seeded.tsx": seeded,
       "scripts/writable.ts": writable,
+      "packages/any/src/browser.tsx": browser,
+      "apps/any/src/main.tsx": browser,
+      "apps/any/src/browser.tsx": browser,
+      "apps/any/src/body.tsx": body,
+      "packages/any/tests/body.tsx": body,
     };
     const found = await inTemporaryTree(tree, (root) => {
       symlinkSync(join(repositoryRoot, "node_modules"), join(root, "node_modules"));
@@ -133,8 +164,11 @@ test(
     });
     const solix = found.filter(({ code }) => code.startsWith("solix("));
     expect([...new Set(solix.map(({ filename }) => filename))].toSorted()).toEqual([
+      "apps/any/src/body.tsx",
+      "apps/any/src/browser.tsx",
       "apps/any/src/nested/writable.ts",
       "apps/any/src/seeded.tsx",
+      "packages/any/src/browser.tsx",
       "packages/any/src/reactive.tsx",
       "packages/any/src/writing.tsx",
     ]);

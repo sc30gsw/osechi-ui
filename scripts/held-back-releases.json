@@ -85,20 +85,5 @@
     "name": "tla-ts",
     "reason": "a model that imports code runs in tla-ts 0.0.11's heap mode, where the dot dump writes the whole heap for every state, so the 862-state controlled-tabs model runs out of memory with a dump and roving-list takes about 16 minutes to check against 4 seconds on 0.0.10; 0.0.11 also writes no compiled spec and loses a Set state variable that is only a type",
     "liftWhen": "tla-ts keeps its fast path for a model that imports modules, or dumps a graph without the whole heap per state, so the formal harness checks and dumps every model in about the time 0.0.10 does"
-  },
-  {
-    "name": "@solidjs/signals",
-    "reason": "Solid 2.0.5 raises RUN_WITH_ANCESTOR_OWNER in every Tabs mount, because @ui-sdk/solid 0.1.0-beta.23 and beta.24 run runWithOwner on an ancestor owner and create a root there from use-primitive.js; in a Chromium run at 2.0.5, 167 browser tests of Tabs, the story specs and the configurator fail, and two reviewed-skill hash tests fail because solid-js 2.0.5 changed a skill file, where 2.0.4 passes all of them",
-    "liftWhen": "@ui-sdk/solid makes the owner up front as the diagnostic says, or Solid stops raising the diagnostic for that call, and the reviewed hash of solid-js's reactivity-diagnostics skill in scripts/reviewed-skills.json moves with the catalog"
-  },
-  {
-    "name": "@solidjs/web",
-    "reason": "Solid 2.0.5 raises RUN_WITH_ANCESTOR_OWNER in every Tabs mount, because @ui-sdk/solid 0.1.0-beta.23 and beta.24 run runWithOwner on an ancestor owner and create a root there from use-primitive.js; in a Chromium run at 2.0.5, 167 browser tests of Tabs, the story specs and the configurator fail, and two reviewed-skill hash tests fail because solid-js 2.0.5 changed a skill file, where 2.0.4 passes all of them",
-    "liftWhen": "@ui-sdk/solid makes the owner up front as the diagnostic says, or Solid stops raising the diagnostic for that call, and the reviewed hash of solid-js's reactivity-diagnostics skill in scripts/reviewed-skills.json moves with the catalog"
-  },
-  {
-    "name": "solid-js",
-    "reason": "Solid 2.0.5 raises RUN_WITH_ANCESTOR_OWNER in every Tabs mount, because @ui-sdk/solid 0.1.0-beta.23 and beta.24 run runWithOwner on an ancestor owner and create a root there from use-primitive.js; in a Chromium run at 2.0.5, 167 browser tests of Tabs, the story specs and the configurator fail, and two reviewed-skill hash tests fail because solid-js 2.0.5 changed a skill file, where 2.0.4 passes all of them",
-    "liftWhen": "@ui-sdk/solid makes the owner up front as the diagnostic says, or Solid stops raising the diagnostic for that call, and the reviewed hash of solid-js's reactivity-diagnostics skill in scripts/reviewed-skills.json moves with the catalog"
   }
 ]

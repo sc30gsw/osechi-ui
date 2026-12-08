@@ -11,9 +11,9 @@ catalog:
   "@babel/preset-typescript": ^8.0.7
   "@e2e-dev/web": 0.17.1
   "@solidjs/compiler": 2.0.4
-  "@solidjs/signals": 2.0.4
+  "@solidjs/signals": 2.0.5
   "@solidjs/vite-plugin": 3.0.1
-  "@solidjs/web": 2.0.4
+  "@solidjs/web": 2.0.5
   "@storybook/addon-a11y": 11.0.0
   "@storybook/addon-docs": 11.0.0
   "@storybook/addon-vitest": 11.0.0
@@ -35,7 +35,7 @@ catalog:
   postcss-selector-parser: 7.2.1
   postcss-value-parser: 4.2.0
   semver: 7.8.6
-  solid-js: 2.0.4
+  solid-js: 2.0.5
   solid2-agent-kit: 0.30.0
   storybook: 11.0.0
   storybook-solidjs-vite: 11.0.1

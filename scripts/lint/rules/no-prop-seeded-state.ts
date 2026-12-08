@@ -2,6 +2,7 @@ import { defineRule } from "vite-plus/lint/plugins";
 import {
   enclosingFunction,
   isComponent,
+  isTypeQueryOperand,
   setterMakers,
   solidCallIn,
 } from "#/scripts/lint/solid-syntax.ts";
@@ -21,7 +22,12 @@ export const noPropSeededState = defineRule({
           .flatMap(({ references }) => references)
           .find(({ identifier }) => {
             const [from, to] = identifier.range;
-            return from >= start && to <= end && enclosingFunction(identifier) === component;
+            return (
+              from >= start &&
+              to <= end &&
+              enclosingFunction(identifier) === component &&
+              !isTypeQueryOperand(identifier)
+            );
           });
         if (!read) return;
         context.report({

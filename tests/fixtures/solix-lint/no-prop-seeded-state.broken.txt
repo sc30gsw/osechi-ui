@@ -20,3 +20,8 @@ export const Expression = function (props: { a: string; b: string }) {
   const [kept] = createOptimisticStore({ a: props.a });
   return [both, kept];
 };
+
+export function Cast(props: { value: string }) {
+  const [typed] = createSignal(props.value as string);
+  return typed;
+}

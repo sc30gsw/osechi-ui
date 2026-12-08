@@ -4,7 +4,7 @@ import {
   type Renders,
   sceneRenders,
   type Value,
-} from "@solix/configurator";
+} from "@osechi/configurator";
 import { RESET_STORY_ARGS, UPDATE_STORY_ARGS } from "storybook/internal/core-events";
 import { addons } from "storybook/preview-api";
 import { exportNameOf, sceneOf, specOf } from "virtual:story-controls";

@@ -158,7 +158,7 @@ export function renderBuiltUnder(
   around: Around | undefined,
 ): string {
   return renderToString(() =>
-    createComponent(builtNamed("SolixProvider"), {
+    createComponent(builtNamed("OsechiProvider"), {
       theme,
       get children() {
         return created(name, props, around);

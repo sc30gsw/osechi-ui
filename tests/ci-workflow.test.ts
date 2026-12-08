@@ -31,7 +31,7 @@ const pullRequestEvent = "pull_request";
 const pushEvent = "push";
 const mainBranch = "main";
 const runsDespiteAFailure = /\b(?:always|failure|cancelled)\s*\(/;
-const secretsTheWorkflowsRead = ["SOLIX_PRIVATE_TERMS"];
+const secretsTheWorkflowsRead = ["OSECHI_PRIVATE_TERMS"];
 
 function runsVerify(step: Step): boolean {
   return step.run?.trim() === verifyCommand;
@@ -145,7 +145,7 @@ const secretSpellings: [spelling: string, refused: boolean, workflow: Workflow][
   [
     "the private-term list by name",
     false,
-    { jobs: { a: { steps: [{ env: { TERMS: "${{ secrets.SOLIX_PRIVATE_TERMS }}" } }] } } },
+    { jobs: { a: { steps: [{ env: { TERMS: "${{ secrets.OSECHI_PRIVATE_TERMS }}" } }] } } },
   ],
   [
     "another secret by name",
@@ -169,7 +169,7 @@ const secretSpellings: [spelling: string, refused: boolean, workflow: Workflow][
       jobs: {
         call: {
           uses: "./.github/workflows/called.yml",
-          secrets: { SOLIX_PRIVATE_TERMS: "${{ secrets.SOLIX_PRIVATE_TERMS }}" },
+          secrets: { OSECHI_PRIVATE_TERMS: "${{ secrets.OSECHI_PRIVATE_TERMS }}" },
         },
       },
     },
@@ -514,7 +514,7 @@ const wrongRuns: [what: string, workflow: Workflow, problem: string][] = [
   ],
   [
     "a workflow env that reads the private-term list",
-    aWorkflow({ workflow: { env: { T: "${{ secrets.SOLIX_PRIVATE_TERMS }}" } } }),
+    aWorkflow({ workflow: { env: { T: "${{ secrets.OSECHI_PRIVATE_TERMS }}" } } }),
     "the workflow of the a job sets env; a gate job's workflow sets only name, on, permissions, jobs.",
   ],
   [
@@ -544,8 +544,8 @@ const wrongRuns: [what: string, workflow: Workflow, problem: string][] = [
   ],
   [
     "the private-term list read in a step's with",
-    aWorkflow({ step: { with: { T: "${{ secrets.SOLIX_PRIVATE_TERMS }}" } } }),
-    "the a job reads secrets.SOLIX_PRIVATE_TERMS; a gate job reads no secret.",
+    aWorkflow({ step: { with: { T: "${{ secrets.OSECHI_PRIVATE_TERMS }}" } } }),
+    "the a job reads secrets.OSECHI_PRIVATE_TERMS; a gate job reads no secret.",
   ],
 ];
 
@@ -756,7 +756,7 @@ test.for(setUpVersions)(
 
 const verifyJob = "verify";
 const verifyGateOptions = {
-  env: { SOLIX_PRIVATE_TERMS: "${{ secrets.SOLIX_PRIVATE_TERMS }}" },
+  env: { OSECHI_PRIVATE_TERMS: "${{ secrets.OSECHI_PRIVATE_TERMS }}" },
   runsBeforeTheGate: [`vp exec playwright install --with-deps ${engineNames.join(" ")}`],
   stepsAfterTheGate: 1,
 };

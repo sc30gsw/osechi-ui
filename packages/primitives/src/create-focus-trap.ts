@@ -7,8 +7,8 @@ import { isHtmlElement, isNode, isShadowRoot, viewOf } from "#/src/internal-node
 import { initialFocusCandidates, tabStopCandidates } from "#/src/internal-tabbable.ts";
 import type { MaybeAccessor, RefSetter } from "#/src/types.ts";
 
-const activated = "solix-focus-trap-activated";
-const released = "solix-focus-trap-released";
+const activated = "osechi-focus-trap-activated";
+const released = "osechi-focus-trap-released";
 const focusin = "focusin";
 const focusout = "focusout";
 const blur = "blur";

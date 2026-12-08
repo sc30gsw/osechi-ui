@@ -154,7 +154,7 @@ export function instrumented(
     const real = library[name];
     if (!isComponent(real)) {
       throw new Error(
-        `${name}: @solix/core exports no function by this name, so no story can record it. The list comes from scripts/component-props.ts; read it again.`,
+        `${name}: @osechi/core exports no function by this name, so no story can record it. The list comes from scripts/component-props.ts; read it again.`,
       );
     }
     const wrapper = wrapperOf.get(real) ?? recordingOf(name, real);

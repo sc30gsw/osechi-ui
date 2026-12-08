@@ -6,7 +6,7 @@ import { mount, record } from "#/tests/support/browser-harness.ts";
 import { box, button, witnessed } from "#/tests/support/dom.ts";
 import { tallPage } from "#/tests/support/scroll.ts";
 
-const ping = "solix-ping";
+const ping = "osechi-ping";
 
 type Watched = { target: EventTarget; descendant: EventTarget };
 

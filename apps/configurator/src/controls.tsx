@@ -1,4 +1,4 @@
-import { Box, Group, Stack } from "@solix/core";
+import { Box, Group, Stack } from "@osechi/core";
 import {
   createContext,
   createEffect,
@@ -47,7 +47,7 @@ function reportPending(id: string, pending: () => boolean): void {
   onCleanup(() => report(id, false));
 }
 
-export const monospace = "var(--solix-font-family-monospace)";
+export const monospace = "var(--osechi-font-family-monospace)";
 const controlSize = "1.5rem";
 export const squareControl = {
   width: controlSize,
@@ -65,8 +65,8 @@ const visuallyHidden = {
   clip: "rect(0 0 0 0)",
   "white-space": "nowrap",
 } as const;
-const swatchRing = "0 0 0 2px var(--solix-color-surface), 0 0 0 4px var(--solix-color-text)";
-const swatchEdge = "inset 0 0 0 1px var(--solix-color-muted)";
+const swatchRing = "0 0 0 2px var(--osechi-color-surface), 0 0 0 4px var(--osechi-color-text)";
+const swatchEdge = "inset 0 0 0 1px var(--osechi-color-muted)";
 const numeric = /^-?(?:\d+(?:\.\d+)?|\.\d+)$/;
 const partialNumber = /^-?(?:\d+\.?|\.\d*)?$/;
 

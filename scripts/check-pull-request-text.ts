@@ -29,7 +29,7 @@ import {
 } from "#/scripts/pull-request-text.ts";
 
 const privateTermsCheck = join(import.meta.dirname, "check-private-terms.mjs");
-const privateTermsVariable = "SOLIX_PRIVATE_TERMS";
+const privateTermsVariable = "OSECHI_PRIVATE_TERMS";
 const usage =
   "usage: check-pull-request-text.ts --file <title on line 1, a blank line 2, the body from line 3> --base <base branch>";
 

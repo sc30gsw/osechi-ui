@@ -27,12 +27,12 @@ const colourAlways = {
 };
 
 function environment(terms: string | undefined): NodeJS.ProcessEnv {
-  const inherited = Object.entries(process.env).filter(([name]) => name !== "SOLIX_PRIVATE_TERMS");
+  const inherited = Object.entries(process.env).filter(([name]) => name !== "OSECHI_PRIVATE_TERMS");
   return {
     ...Object.fromEntries(inherited),
     GIT_CONFIG_GLOBAL: "/dev/null",
     GIT_CONFIG_NOSYSTEM: "1",
-    ...(terms === undefined ? {} : { SOLIX_PRIVATE_TERMS: terms }),
+    ...(terms === undefined ? {} : { OSECHI_PRIVATE_TERMS: terms }),
   };
 }
 
@@ -136,7 +136,7 @@ function repositoryCommittingThroughTheHook(): {
           message,
         ],
         expectedStatus,
-        { SOLIX_PRIVATE_TERMS: madeUpTerm },
+        { OSECHI_PRIVATE_TERMS: madeUpTerm },
       ),
   };
 }
@@ -179,7 +179,7 @@ test(
     const result = run("sh", [hook, textFile("feat: add a thing")], undefined, repository);
 
     expect(result.status).toBe(0);
-    expect(result.stderr.split("SOLIX_PRIVATE_TERMS is not set")).toHaveLength(2);
+    expect(result.stderr.split("OSECHI_PRIVATE_TERMS is not set")).toHaveLength(2);
   },
 );
 
@@ -226,5 +226,5 @@ test("without the variable the check says it skipped and passes", () => {
   const result = check(["--text", textFile(madeUpTerm)], undefined);
 
   expect(result.status).toBe(0);
-  expect(result.stderr).toContain("SOLIX_PRIVATE_TERMS is not set");
+  expect(result.stderr).toContain("OSECHI_PRIVATE_TERMS is not set");
 });

@@ -19,7 +19,7 @@ import { tokens } from "#/src/tokens.stylex.ts";
 const styles = stylex.create({
   root: {
     alignItems: "center",
-    backgroundColor: tokens["--solix-color-body"],
+    backgroundColor: tokens["--osechi-color-body"],
     borderBlockEndColor: primaryColors["6"],
     borderBlockEndStyle: {
       default: "none",
@@ -45,7 +45,7 @@ const styles = stylex.create({
     borderInlineEndWidth: "0.125rem",
     borderInlineStartWidth: 0,
     color: {
-      default: tokens["--solix-color-text"],
+      default: tokens["--osechi-color-text"],
       "[data-selected]": primaryColors["9"],
     },
     cursor: {
@@ -54,9 +54,9 @@ const styles = stylex.create({
     },
     display: "inline-flex",
     fontFamily: "inherit",
-    fontSize: tokens["--solix-font-size-md"],
-    gap: tokens["--solix-spacing-xs"],
-    lineHeight: tokens["--solix-line-height-md"],
+    fontSize: tokens["--osechi-font-size-md"],
+    gap: tokens["--osechi-spacing-xs"],
+    lineHeight: tokens["--osechi-line-height-md"],
     opacity: {
       default: 1,
       ":disabled": 0.6,
@@ -78,16 +78,16 @@ const styles = stylex.create({
     },
     paddingBlockStart: "0.5rem",
     paddingInlineEnd: {
-      default: tokens["--solix-spacing-md"],
+      default: tokens["--osechi-spacing-md"],
       "[data-selected]": {
-        default: tokens["--solix-spacing-md"],
+        default: tokens["--osechi-spacing-md"],
         '[data-orientation="vertical"]': {
-          default: `calc(${tokens["--solix-spacing-md"]} - 0.125rem)`,
-          "[data-indicated]": tokens["--solix-spacing-md"],
+          default: `calc(${tokens["--osechi-spacing-md"]} - 0.125rem)`,
+          "[data-indicated]": tokens["--osechi-spacing-md"],
         },
       },
     },
-    paddingInlineStart: tokens["--solix-spacing-md"],
+    paddingInlineStart: tokens["--osechi-spacing-md"],
     transitionDuration: "120ms",
     transitionProperty: {
       default: "color",

@@ -5,7 +5,7 @@ import { codeOf } from "#/src/print-element.ts";
 import { sceneFilesIn, sceneTextOf, scenesIn } from "../../../scripts/configurator-scenes.ts";
 import { unprintedPropsOf, specsOfEachComponent } from "../../../scripts/story-controls.ts";
 
-const scene = (body: string) => `import { Box, type BoxProps } from "@solix/core";
+const scene = (body: string) => `import { Box, type BoxProps } from "@osechi/core";
 
 export function Demo(props: BoxProps) {
   return ${body};

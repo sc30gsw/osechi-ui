@@ -21,7 +21,7 @@ import {
 } from "#/scripts/worktree-run.ts";
 
 const usage = "usage: check-fails-first.ts <base commit> <head commit>";
-const treePrefix = "solix-fails-first-";
+const treePrefix = "osechi-fails-first-";
 const treeOfAProcess = new RegExp(`/${treePrefix}(\\d+)-[^/]*$`);
 
 function isRunning(pid: number): boolean {

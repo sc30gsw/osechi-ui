@@ -590,28 +590,28 @@ function expectSpaceInspection(
   fromMd: boolean,
 ): void {
   expect(inspection.above, "the minimum height follows h at each breakpoint").toBe(
-    expected(fromMd ? "--solix-spacing-xl" : "--solix-spacing-md"),
+    expected(fromMd ? "--osechi-spacing-xl" : "--osechi-spacing-md"),
   );
   expect(inspection.before, "the minimum width follows w, so a flex row cannot shrink it").toBe(
-    expected("--solix-spacing-lg"),
+    expected("--osechi-spacing-lg"),
   );
   expect(inspection.pinned, "mih replaces h as the minimum height").toBe(
-    expected("--solix-spacing-xs"),
+    expected("--osechi-spacing-xs"),
   );
   expect(inspection.blankMih, "a blank mih leaves h as the minimum height").toBe(
-    expected("--solix-spacing-xl"),
+    expected("--osechi-spacing-xl"),
   );
   expect(
     inspection.mihFromMd,
     "h is the minimum height below the breakpoint mih names, and mih from it up",
-  ).toBe(expected(fromMd ? "--solix-spacing-xs" : "--solix-spacing-xl"));
+  ).toBe(expected(fromMd ? "--osechi-spacing-xs" : "--osechi-spacing-xl"));
   expect(inspection.mihOverH, "mih from md holds over an h that changes at lg").toBe(
-    expected(fromMd ? "--solix-spacing-xs" : "--solix-spacing-md"),
+    expected(fromMd ? "--osechi-spacing-xs" : "--osechi-spacing-md"),
   );
   expect(
     inspection.miwFromMd,
     "w is the minimum width below the breakpoint miw names, and miw from it up",
-  ).toBe(expected(fromMd ? "--solix-spacing-xs" : "--solix-spacing-lg"));
+  ).toBe(expected(fromMd ? "--osechi-spacing-xs" : "--osechi-spacing-lg"));
 }
 
 function expectCenterInspection(inspection: CenterInspection): void {
@@ -623,17 +623,17 @@ function expectCenterInspection(inspection: CenterInspection): void {
 
 function expectStackInspection(inspection: StackInspection, expected: Expected): void {
   expect(inspection.direction).toBe("column");
-  expect(inspection.rowGap).toBe(expected("--solix-spacing-md"));
+  expect(inspection.rowGap).toBe(expected("--osechi-spacing-md"));
   expect(inspection.align).toBe("stretch");
   expect(inspection.secondBelowFirst).toBe(true);
-  expect(inspection.centredRowGap).toBe(expected("--solix-spacing-xl"));
+  expect(inspection.centredRowGap).toBe(expected("--osechi-spacing-xl"));
   expect(inspection.centredAlign).toBe("center");
 }
 
 function expectGroupInspection(inspection: GroupInspection, expected: Expected): void {
   expect(inspection.direction).toBe("row");
   expect(inspection.wrap).toBe("wrap");
-  expect(inspection.columnGap).toBe(expected("--solix-spacing-md"));
+  expect(inspection.columnGap).toBe(expected("--osechi-spacing-md"));
   expect(inspection.align).toBe("center");
   expect(inspection.grow).toBe("true");
   expect(
@@ -652,23 +652,25 @@ function expectFlexInspection(
 ): void {
   expect(inspection.display).toBe("flex");
   expect(inspection.direction).toBe(fromMd ? "row" : "column");
-  expect(inspection.columnGap).toBe(expected(fromMd ? "--solix-spacing-xl" : "--solix-spacing-xs"));
+  expect(inspection.columnGap).toBe(
+    expected(fromMd ? "--osechi-spacing-xl" : "--osechi-spacing-xs"),
+  );
   expect(inspection.rowGap, "rowGap, a longhand, beats gap at md").toBe(
-    expected("--solix-spacing-sm"),
+    expected("--osechi-spacing-sm"),
   );
   expect(inspection.align).toBe("center");
   expect(inspection.justify).toBe("space-between");
   expect(inspection.wrap).toBe("wrap");
   expect(inspection.listDisplay).toBe("flex");
-  expect(inspection.listColumnGap).toBe(expected("--solix-spacing-lg"));
+  expect(inspection.listColumnGap).toBe(expected("--osechi-spacing-lg"));
 }
 
 function expectContainerInspection(inspection: ContainerInspection, expected: Expected): void {
-  expect(inspection.plainMaxWidth).toBe(expected("--solix-container-size-md"));
-  expect(inspection.plainPaddingLeft).toBe(expected("--solix-spacing-md"));
+  expect(inspection.plainMaxWidth).toBe(expected("--osechi-container-size-md"));
+  expect(inspection.plainPaddingLeft).toBe(expected("--osechi-spacing-md"));
   expect(inspection.plainCentred).toBe(true);
   expect(inspection.plainStrategy).toBe("block");
-  expect(inspection.xsMaxWidth).toBe(expected("--solix-container-size-xs"));
+  expect(inspection.xsMaxWidth).toBe(expected("--osechi-container-size-xs"));
   expect(inspection.fluidMaxWidth).toBe("100%");
   expect(inspection.fluid).toBe("true");
   expect(inspection.gridDisplay).toBe("grid");
@@ -681,7 +683,7 @@ function expectContainerInspection(inspection: ContainerInspection, expected: Ex
     inspection.breakoutVsGridWidth,
     "a breakout child spans the whole grid",
   ).toBeLessThanOrEqual(1);
-  expect(inspection.backMaxWidth).toBe(expected("--solix-container-size-xs"));
+  expect(inspection.backMaxWidth).toBe(expected("--osechi-container-size-xs"));
 }
 
 function expectSimpleGridInspection(
@@ -692,9 +694,9 @@ function expectSimpleGridInspection(
   expect(inspection.mediaDisplay).toBe("grid");
   expect(inspection.mediaColumns).toBe(fromMd ? 3 : 2);
   expect(inspection.mediaColumnGap).toBe(
-    expected(fromMd ? "--solix-spacing-lg" : "--solix-spacing-xs"),
+    expected(fromMd ? "--osechi-spacing-lg" : "--osechi-spacing-xs"),
   );
-  expect(inspection.mediaRowGap).toBe(expected("--solix-spacing-xl"));
+  expect(inspection.mediaRowGap).toBe(expected("--osechi-spacing-xl"));
   expect(inspection.narrowColumns, "a 320 pixel container is past 18em").toBe(2);
   expect(inspection.wideColumns, "a 560 pixel container is past 30em").toBe(4);
   expect(inspection.nestedColumns, "a grid in one cell queries its own container").toBe(1);
@@ -711,7 +713,7 @@ function expectSimpleGridInspection(
     `a 960 pixel container is short of the library's md, ${breakpointWidths.md}, whatever the viewport`,
   ).toBe(1);
   expect(inspection.narrowRowGap, "verticalSpacing follows spacing").toBe(
-    expected("--solix-spacing-md"),
+    expected("--osechi-spacing-md"),
   );
   expect(
     inspection.autoCellWidth >= 160 && inspection.filledColumns > 2,
@@ -727,7 +729,7 @@ function expectGridInspection(
   const near = (actual: number, wanted: number) => Math.abs(actual - wanted) <= 1;
 
   expect(inspection.halfColumnGap).toBe(
-    expected(fromMd ? "--solix-spacing-lg" : "--solix-spacing-xs"),
+    expected(fromMd ? "--osechi-spacing-lg" : "--osechi-spacing-xs"),
   );
   expect(
     near(inspection.halfWidth, inspection.halfExpected),
@@ -1039,19 +1041,19 @@ describe("layout", { tags: ["ported"] }, () => {
     );
 
     expect(inspection.blankMih, "a blank mih leaves h as the minimum height").toBe(
-      expected("--solix-spacing-xl"),
+      expected("--osechi-spacing-xl"),
     );
     expect(
       inspection.mihFromMd,
       "h is the minimum height below the breakpoint mih names, and mih from it up",
-    ).toBe(expected("--solix-spacing-xs"));
+    ).toBe(expected("--osechi-spacing-xs"));
     expect(inspection.mihOverH, "mih from md holds over an h that changes at lg").toBe(
-      expected("--solix-spacing-xs"),
+      expected("--osechi-spacing-xs"),
     );
     expect(
       inspection.miwFromMd,
       "w is the minimum width below the breakpoint miw names, and miw from it up",
-    ).toBe(expected("--solix-spacing-xs"));
+    ).toBe(expected("--osechi-spacing-xs"));
   });
 
   test("a page widened from one pixel below md to md passes the Box's checks and every layout check at md", async ({

@@ -15,7 +15,7 @@ import { foundationsSpec } from "#/spec/foundations.ts";
 import { buttonLook } from "#/spec/look/Button.ts";
 import { foundationsLook } from "#/spec/look/foundations.ts";
 import { modalSpec } from "#/spec/Modal.ts";
-import { solixProviderSpec } from "#/spec/SolixProvider.ts";
+import { osechiProviderSpec } from "#/spec/OsechiProvider.ts";
 import { tabsSpec } from "#/spec/Tabs.ts";
 import { textInputSpec } from "#/spec/TextInput.ts";
 
@@ -50,8 +50,8 @@ export const registry = {
     look: { writtenBy: "step 13" },
   },
   SimpleGrid: { function: { written: simpleGridSpec }, look: "draws none" },
-  SolixProvider: {
-    function: { written: solixProviderSpec, completedBy: "step 14" },
+  OsechiProvider: {
+    function: { written: osechiProviderSpec, completedBy: "step 14" },
     look: "draws none",
   },
   Space: { function: { written: spaceSpec }, look: "draws none" },

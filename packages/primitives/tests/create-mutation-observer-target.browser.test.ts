@@ -5,7 +5,7 @@ import { flush, mount, unmount } from "#/tests/support/browser-harness.ts";
 import { box, nextTask } from "#/tests/support/dom.ts";
 import { withoutGlobal } from "#/tests/support/replace.ts";
 
-const marker = "data-solix-observed";
+const marker = "data-osechi-observed";
 
 afterEach(() => {
   document.documentElement.removeAttribute(marker);

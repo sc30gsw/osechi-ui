@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import type { SolixComputedColorScheme } from "#/src/computed-color-scheme.ts";
+import type { OsechiComputedColorScheme } from "#/src/computed-color-scheme.ts";
 import { childRuleLayer } from "#/src/layers.ts";
 import type { VariableRow, Variables } from "#/src/variables.ts";
 
@@ -24,7 +24,7 @@ export type PropertyRow = {
 type AliasRow = { readonly aliasOf: string };
 
 export const stylePropClassPrefix = "sx";
-export const libraryStyleMark = "data-solix-rules";
+export const libraryStyleMark = "data-osechi-rules";
 export const pixelsPerRem = 16;
 
 export const breakpointWidths = {
@@ -93,7 +93,7 @@ export const stylePropTable = {
 } as const satisfies Record<string, PropertyRow | AliasRow>;
 
 type HiddenAtAWidth = { className: string; query: (width: string) => string };
-type HiddenInAScheme = { className: string; scheme: SolixComputedColorScheme };
+type HiddenInAScheme = { className: string; scheme: OsechiComputedColorScheme };
 
 const visibilityTable = {
   hiddenFrom: { className: "hidden-from", query: (width: string) => `(min-width: ${width})` },

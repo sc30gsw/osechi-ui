@@ -34,7 +34,7 @@ export type GeneratedArgType = StoryControl & {
 };
 
 export const storyControlsModule = "virtual:story-controls";
-export const libraryModule = "@solix/core";
+export const libraryModule = "@osechi/core";
 
 const resolvedStoryControlsModule = `\0${storyControlsModule}`;
 const storybookManifest = join(repositoryRoot, storybookAppManifest);
@@ -158,7 +158,7 @@ export function storyControls(
   const isScene = (file: string) => insideOf(scenes, file);
   let server: ViteDevServer | undefined;
   return {
-    name: "solix:story-controls",
+    name: "osechi:story-controls",
     configureServer(started) {
       server = started;
     },

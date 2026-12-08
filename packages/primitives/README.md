@@ -1,6 +1,6 @@
-# @solix/primitives
+# @osechi/primitives
 
-The reactive primitives of Solix UI, for Solid 2.0. Each one holds a piece of state or behaviour, and renders nothing. An app can use them directly.
+The reactive primitives of Osechi UI, for Solid 2.0. Each one holds a piece of state or behaviour, and renders nothing. An app can use them directly.
 
 ## Quickstart
 
@@ -12,7 +12,7 @@ vp run -r build
 ```
 
 ```tsx
-import { createUncontrolled } from "@solix/primitives";
+import { createUncontrolled } from "@osechi/primitives";
 
 function Rating(props: {
   value?: number;

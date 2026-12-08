@@ -1,4 +1,4 @@
-import { Tabs, type TabsIndicatorProps } from "@solix/core";
+import { Tabs, type TabsIndicatorProps } from "@osechi/core";
 
 export function Demo(props: TabsIndicatorProps) {
   return (

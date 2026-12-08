@@ -2,7 +2,7 @@ import { writeFileSync } from "node:fs";
 import type { Reporter, TestCase } from "vite-plus/test/node";
 import "#/story-color-scheme.ts";
 
-export const storyReportVariable = "SOLIX_STORY_REPORT";
+export const storyReportVariable = "OSECHI_STORY_REPORT";
 
 export type ReportedStory = {
   id: string;

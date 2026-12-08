@@ -15,7 +15,7 @@ export type ComponentPath = ComponentName | `${ComponentName}.${string}`;
 
 export type Props = { readonly [name: string]: unknown };
 
-export const linkRoot = Symbol("solix.spec.linkRoot");
+export const linkRoot = Symbol("osechi.spec.linkRoot");
 
 export type Scheme = "light" | "dark";
 
@@ -50,7 +50,7 @@ type AnyNode<C extends ComponentPath = ComponentPath> = C extends unknown ? Node
 
 export type Children = string | readonly AnyNode[];
 
-type ProviderProps = Omit<PropsOf<"SolixProvider">, "getRootElement">;
+type ProviderProps = Omit<PropsOf<"OsechiProvider">, "getRootElement">;
 
 type SchemeKey = keyof ColorSchemeOptions | "colorSchemeManager";
 

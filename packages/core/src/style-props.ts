@@ -36,7 +36,7 @@ import { tokens } from "#/src/tokens.stylex.ts";
 const colorScale = "color" satisfies Scale;
 
 type Absent = null | undefined;
-type TokenKey<Name, Of extends Scale> = Name extends `--solix-${Of}-${infer Key}` ? Key : never;
+type TokenKey<Name, Of extends Scale> = Name extends `--osechi-${Of}-${infer Key}` ? Key : never;
 export type ScaleKey<Of extends Scale> = TokenKey<Extract<keyof typeof tokens, string>, Of>;
 type ValueOf<Row> = Row extends PropertyRow
   ? | NonNullable<JSX.CSSProperties[Row["property"]]>
@@ -159,7 +159,7 @@ export function declaresAValue(row: VariableRow, value: VariableValue): boolean 
 }
 
 export function tokenOf(scale: Scale, key: string): string | undefined {
-  const token = `--solix-${scale}-${key}`;
+  const token = `--osechi-${scale}-${key}`;
   return Object.hasOwn(tokens, token) ? token : undefined;
 }
 

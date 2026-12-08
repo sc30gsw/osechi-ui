@@ -24,7 +24,7 @@ jobs:
       - run: vp exec playwright install --with-deps chromium firefox webkit
       - run: vp run verify
         env:
-          SOLIX_PRIVATE_TERMS: ${{ secrets.SOLIX_PRIVATE_TERMS }}
+          OSECHI_PRIVATE_TERMS: ${{ secrets.OSECHI_PRIVATE_TERMS }}
       - name: Upload the Storybook static build that verify made
         if: github.event_name == 'pull_request'
         uses: actions/upload-artifact@v7

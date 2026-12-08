@@ -1,17 +1,17 @@
-import { Box, Group } from "@solix/core";
+import { Box, Group } from "@osechi/core";
 import { createSignal, For, onSettled } from "solid-js";
 import { inheritedFont, monospace } from "#/src/controls.tsx";
 import { codeOf } from "#/src/print-element.ts";
 import type { Token, TokenKind } from "#/src/spec.ts";
 
 const tokenColors: Readonly<Record<TokenKind, string>> = {
-  keyword: "var(--solix-color-grape-8)",
-  tag: "var(--solix-color-blue-8)",
-  attribute: "var(--solix-color-teal-8)",
-  string: "var(--solix-color-green-8)",
-  number: "var(--solix-color-red-8)",
-  punctuation: "var(--solix-color-text)",
-  text: "var(--solix-color-text)",
+  keyword: "var(--osechi-color-grape-8)",
+  tag: "var(--osechi-color-blue-8)",
+  attribute: "var(--osechi-color-teal-8)",
+  string: "var(--osechi-color-green-8)",
+  number: "var(--osechi-color-red-8)",
+  punctuation: "var(--osechi-color-text)",
+  text: "var(--osechi-color-text)",
 };
 
 export const copyLabel = "Copy code";
@@ -64,7 +64,7 @@ export function CodeView(props: CodeViewProps) {
         gap="xs"
         px="sm"
         py={6}
-        bd="0 solid var(--solix-color-border)"
+        bd="0 solid var(--osechi-color-border)"
         style={{ "border-bottom-width": "1px" }}
       >
         <Box component="span" fz="sm" c="text">
@@ -78,7 +78,7 @@ export function CodeView(props: CodeViewProps) {
             px="sm"
             h="1.75rem"
             bdrs="sm"
-            bd="1px solid var(--solix-color-border)"
+            bd="1px solid var(--osechi-color-border)"
             bg="surface"
             c="text"
             disabled={!props.resettable}
@@ -94,7 +94,7 @@ export function CodeView(props: CodeViewProps) {
             px="sm"
             h="1.75rem"
             bdrs="sm"
-            bd="1px solid var(--solix-color-border)"
+            bd="1px solid var(--osechi-color-border)"
             bg="surface"
             c="text"
             style={inheritedFont}

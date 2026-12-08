@@ -9,7 +9,7 @@ import {
 } from "@ui-sdk/core";
 import { usePrimitive } from "@ui-sdk/solid/primitive";
 import { isServer, type JSX } from "@solidjs/web";
-import { merge, omit, untrack, useContext } from "solid-js";
+import { createRoot, merge, omit, untrack, useContext } from "solid-js";
 import type { ChangeDetails } from "#/src/change-details.ts";
 import { rootPart } from "#/src/parts.ts";
 import { PageNonceContext } from "#/src/run-time-style.ts";
@@ -207,7 +207,7 @@ export function createBehaviour<P extends Primitive>(
   options: () => OptionsOf<P>,
 ): Behaviour<P> {
   giveTheSdkThePageNonce(untrack(useContext(PageNonceContext)));
-  const handle = usePrimitive(primitive, options);
+  const handle = createRoot(() => usePrimitive(primitive, options));
   const bind = (
     parts: StyledParts<AnyProps, string, AnyProps>,
     slots: Readonly<Record<string, Bound<P>>>,

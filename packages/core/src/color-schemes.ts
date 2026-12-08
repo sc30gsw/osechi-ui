@@ -1,4 +1,4 @@
-import type { SolixComputedColorScheme } from "#/src/computed-color-scheme.ts";
+import type { OsechiComputedColorScheme } from "#/src/computed-color-scheme.ts";
 import { hiddenInAScheme } from "#/src/style-prop-table.ts";
 
 export const colorSchemeAttribute = "data-color-scheme";
@@ -9,46 +9,46 @@ const cssColorSchemeOf = {
   auto: "light dark",
 } as const;
 
-export type SolixColorScheme = keyof typeof cssColorSchemeOf;
+export type OsechiColorScheme = keyof typeof cssColorSchemeOf;
 
 export type ColorSchemeOptions = {
   /** The colour scheme while nothing is stored; `auto` follows the system. */
-  defaultColorScheme?: SolixColorScheme;
-  forceColorScheme?: SolixComputedColorScheme;
+  defaultColorScheme?: OsechiColorScheme;
+  forceColorScheme?: OsechiComputedColorScheme;
 };
 
-export const systemColorScheme = "auto" satisfies SolixColorScheme;
+export const systemColorScheme = "auto" satisfies OsechiColorScheme;
 
-export const defaultColorScheme = "light" satisfies SolixComputedColorScheme;
+export const defaultColorScheme = "light" satisfies OsechiComputedColorScheme;
 
-export function isColorScheme(value: unknown): value is SolixColorScheme {
+export function isColorScheme(value: unknown): value is OsechiColorScheme {
   return typeof value === "string" && Object.hasOwn(cssColorSchemeOf, value);
 }
 
-function isComputedColorScheme(scheme: SolixColorScheme): scheme is SolixComputedColorScheme {
+function isComputedColorScheme(scheme: OsechiColorScheme): scheme is OsechiComputedColorScheme {
   return scheme !== systemColorScheme;
 }
 
 export const colorSchemes = Object.keys(cssColorSchemeOf).filter(isColorScheme);
 const computedColorSchemes = colorSchemes.filter(isComputedColorScheme);
 
-export function prefersColorScheme(scheme: SolixComputedColorScheme): string {
+export function prefersColorScheme(scheme: OsechiComputedColorScheme): string {
   return `(prefers-color-scheme: ${scheme})`;
 }
 
 export function resolvedColorScheme(
-  scheme: SolixColorScheme,
+  scheme: OsechiColorScheme,
   prefersDark: boolean,
-): SolixComputedColorScheme {
+): OsechiComputedColorScheme {
   if (isComputedColorScheme(scheme)) return scheme;
   return prefersDark ? "dark" : "light";
 }
 
 type Declarations = readonly (readonly [property: string, value: string])[];
 
-type TokensPerScheme = Readonly<Record<SolixComputedColorScheme, Declarations>>;
+type TokensPerScheme = Readonly<Record<OsechiComputedColorScheme, Declarations>>;
 
-function where(scheme: SolixColorScheme): string {
+function where(scheme: OsechiColorScheme): string {
   return `[${colorSchemeAttribute}="${scheme}"]`;
 }
 
@@ -56,14 +56,14 @@ function declared(declarations: Declarations): string {
   return declarations.map(([property, value]) => `${property}:${value}`).join(";");
 }
 
-function hiding(scheme: SolixComputedColorScheme): Declarations {
+function hiding(scheme: OsechiComputedColorScheme): Declarations {
   return hiddenInAScheme.map(({ scheme: hiddenIn, property }) => [
     property,
     hiddenIn === scheme ? "none" : "initial",
   ]);
 }
 
-function inScheme(scheme: SolixComputedColorScheme, declarations: Declarations): string[] {
+function inScheme(scheme: OsechiComputedColorScheme, declarations: Declarations): string[] {
   const body = `{${declared(declarations)}}`;
   return [
     `${where(scheme)}${body}`,

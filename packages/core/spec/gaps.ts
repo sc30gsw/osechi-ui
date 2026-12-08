@@ -47,22 +47,22 @@ export const parityGapItems = {
   "Button 23": "the look of each size",
   "Tabs 9": "keepMountedMode",
   "Tabs 11": "the tabSection part with data-position",
-  "ColorSchemeScript 2": "data-solix-script on the script",
-  "ColorSchemeScript 4": 'solixHtmlProps, which gives <html> data-color-scheme="light"',
+  "ColorSchemeScript 2": "data-osechi-script on the script",
+  "ColorSchemeScript 4": 'osechiHtmlProps, which gives <html> data-color-scheme="light"',
   "Group 1":
     "--group-align, --group-justify and --group-wrap on the root, under the reference's names",
   "Modal 8": "zIndex and the Modal's variables",
   "TextInput 2": "description and error, shown together",
   "Stack 1":
     "--stack-gap, --stack-align and --stack-justify on the root, under the reference's names",
-  "SolixProvider 8":
-    "the colour-scheme manager in the reference's shape, on data-solix-color-scheme",
+  "OsechiProvider 8":
+    "the colour-scheme manager in the reference's shape, on data-osechi-color-scheme",
   "step 4": "size, radius and motion",
   "step 8": "Tabs",
   "step 10": "TextInput",
   "step 12": "Accordion and Collapse, which replace Disclosure",
   "step 13": "Modal",
-  "step 14": "the rest of SolixProvider",
+  "step 14": "the rest of OsechiProvider",
 } as const satisfies Record<GapKey, string>;
 
 export type GapItem = keyof typeof parityGapItems;

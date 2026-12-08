@@ -14,9 +14,9 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 const styles = stylex.create({
   root: {
-    color: tokens["--solix-color-text"],
-    fontSize: tokens["--solix-font-size-md"],
-    lineHeight: tokens["--solix-line-height-md"],
+    color: tokens["--osechi-color-text"],
+    fontSize: tokens["--osechi-font-size-md"],
+    lineHeight: tokens["--osechi-line-height-md"],
   },
 });
 

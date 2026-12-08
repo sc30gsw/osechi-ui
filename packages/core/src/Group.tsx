@@ -17,7 +17,7 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 const styles = stylex.create({
   root: {
-    "--group-gap": tokens["--solix-spacing-md"],
+    "--group-gap": tokens["--osechi-spacing-md"],
     alignItems: "center",
     display: "flex",
     flexDirection: "row",

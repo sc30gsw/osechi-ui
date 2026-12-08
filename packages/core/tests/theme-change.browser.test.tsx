@@ -49,7 +49,7 @@ function rendered(element: () => JSX.Element) {
 
 function mount(
   name: string,
-  theme: () => Library.SolixTheme,
+  theme: () => Library.OsechiTheme,
   child: () => Node,
   props: object = required,
 ) {
@@ -63,7 +63,7 @@ function mount(
       },
     });
   return rendered(() =>
-    createComponent(library.SolixProvider, {
+    createComponent(library.OsechiProvider, {
       get theme() {
         return theme();
       },
@@ -80,12 +80,12 @@ function mount(
   );
 }
 
-const entry = (name: string, given: object): Library.SolixTheme =>
+const entry = (name: string, given: object): Library.OsechiTheme =>
   Object({ components: { [name]: given } });
 
 const firstTheme = (name: string) => entry(name, { defaultProps: { "data-themed": "a" } });
 
-const changes: [what: string, to: (name: string) => Library.SolixTheme][] = [
+const changes: [what: string, to: (name: string) => Library.OsechiTheme][] = [
   ["its primaryColor alone", (name) => ({ ...firstTheme(name), primaryColor: "grape" })],
   [
     "its components entry's classes alone",
@@ -148,7 +148,7 @@ test.for(themed)(
 );
 
 test("a TextInput keeps its value and focus when the provider's theme changes", async () => {
-  const [theme, setTheme] = createSignal<Library.SolixTheme>({});
+  const [theme, setTheme] = createSignal<Library.OsechiTheme>({});
   using mounted = mount("TextInput", theme, () => document.createElement("i"), {});
   const input = mounted.host.querySelector("input") as HTMLInputElement;
   await userEvent.type(input, "typed");
@@ -186,7 +186,7 @@ const settled = async (ms: number) => {
   flush();
 };
 
-const { Box, SolixProvider } = library;
+const { Box, OsechiProvider } = library;
 
 test("a prop the theme defaults that waits holds back no other prop", async () => {
   const [round, setRound] = createSignal(1);
@@ -208,11 +208,11 @@ test("a prop the theme defaults that waits holds back no other prop", async () =
       return `size-${at}`;
     });
     return (
-      <SolixProvider theme={entry("Box", { defaultProps: { size: "lg" } })}>
+      <OsechiProvider theme={entry("Box", { defaultProps: { size: "lg" } })}>
         <Loading fallback="Waiting">
           <Box component={Probe} size={size()} label={label()} />
         </Loading>
-      </SolixProvider>
+      </OsechiProvider>
     );
   });
   await settled(400);
@@ -250,9 +250,9 @@ test.for(orders)(
       });
     const themed = () =>
       rendered(() => (
-        <SolixProvider theme={entry("Box", { defaultProps: { style: shared } })}>
+        <OsechiProvider theme={entry("Box", { defaultProps: { style: shared } })}>
           <Box>Styled</Box>
-        </SolixProvider>
+        </OsechiProvider>
       ));
 
     const stopWatching = order === orders[0] ? watch() : undefined;

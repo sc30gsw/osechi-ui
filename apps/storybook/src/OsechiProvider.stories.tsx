@@ -5,12 +5,12 @@ import {
   createColorScheme,
   createTheme,
   localStorageColorSchemeManager,
-  type SolixColorScheme,
-  type SolixComputedColorScheme,
-  SolixProvider,
-  type SolixProviderProps,
-  type SolixTheme,
-} from "@solix/core";
+  type OsechiColorScheme,
+  type OsechiComputedColorScheme,
+  OsechiProvider,
+  type OsechiProviderProps,
+  type OsechiTheme,
+} from "@osechi/core";
 import { createEffect, createSignal, Show } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, spyOn, userEvent, waitFor } from "storybook/test";
@@ -31,14 +31,14 @@ const storageKeys = {
 };
 const storeOfThePage = localStorageColorSchemeManager();
 
-function OnItsOwnElement(props: SolixProviderProps & { label?: string }) {
+function OnItsOwnElement(props: OsechiProviderProps & { label?: string }) {
   const [root, setRoot] = createSignal<HTMLElement>();
   return (
-    <SolixProvider getRootElement={root} {...props}>
+    <OsechiProvider getRootElement={root} {...props}>
       <section aria-label={props.label ?? schemeRoot} ref={setRoot}>
         {props.children}
       </section>
-    </SolixProvider>
+    </OsechiProvider>
   );
 }
 
@@ -59,8 +59,8 @@ function schemeOn(element: HTMLElement): string | null {
 }
 
 const meta = {
-  component: SolixProvider,
-  argTypes: argTypesOf(SolixProvider),
+  component: OsechiProvider,
+  argTypes: argTypesOf(OsechiProvider),
   args: { theme: createTheme({ spacing: { md: themedPadding } }) },
   beforeEach: () => {
     for (const key of Object.values(storageKeys)) localStorage.removeItem(key);
@@ -73,13 +73,13 @@ const meta = {
       </Box>
     </OnItsOwnElement>
   ),
-} satisfies ComponentMeta<typeof SolixProvider>;
+} satisfies ComponentMeta<typeof OsechiProvider>;
 
 export default meta;
 
 type Story = ComponentStory<typeof meta>;
 
-const configuratorArgs = { cssVariablesSelector: "[data-solix-provider-demo]" };
+const configuratorArgs = { cssVariablesSelector: "[data-osechi-provider-demo]" };
 
 export const Configurator: Story = {
   ...configuratorOf({ ...meta, args: { ...meta.args, ...configuratorArgs } }),
@@ -130,7 +130,7 @@ export const ThemedFontFamily: Story = {
   ),
   play: async ({ canvas }) => {
     const token = getComputedStyle(document.documentElement).getPropertyValue(
-      "--solix-font-family",
+      "--osechi-font-family",
     );
     const fontOf = (text: string) => getComputedStyle(canvas.getByText(text)).fontFamily;
 
@@ -177,7 +177,7 @@ export const OwnFontBeatsTheThemedFont: Story = {
 
 const notPalettes = ["bleu", "red.6"];
 
-function themeWithPrimary(primaryColor: string): SolixTheme {
+function themeWithPrimary(primaryColor: string): OsechiTheme {
   const theme = createTheme({});
   Reflect.set(theme, "primaryColor", primaryColor);
   return theme;
@@ -236,7 +236,7 @@ export const GivesItsNonceToItsStyles: Story = {
 
 const systemDark = "(prefers-color-scheme: dark)";
 
-function systemPrefers(scheme: SolixComputedColorScheme): () => void {
+function systemPrefers(scheme: OsechiComputedColorScheme): () => void {
   const real = window.matchMedia;
   window.matchMedia = (query: string) =>
     query === systemDark
@@ -277,7 +277,7 @@ export const EveryForcedColorScheme: Story = everyValueOf(meta, "forceColorSchem
 const unusedManager = localStorageColorSchemeManager({ key: storageKeys.unused });
 
 function settlesOnLight(
-  given: Pick<SolixProviderProps, "defaultColorScheme">,
+  given: Pick<OsechiProviderProps, "defaultColorScheme">,
   shown: string,
 ): Story {
   return {
@@ -307,7 +307,7 @@ const managerOfTheChangingDefault = localStorageColorSchemeManager({
 });
 
 function ChangingDefault() {
-  const [given, setGiven] = createSignal<SolixColorScheme>("light");
+  const [given, setGiven] = createSignal<OsechiColorScheme>("light");
   return (
     <OnItsOwnElement colorSchemeManager={managerOfTheChangingDefault} defaultColorScheme={given()}>
       <Button onClick={() => setGiven("dark")}>Default to dark</Button>
@@ -361,11 +361,11 @@ async function everyRegionIn(canvas: Canvas, scheme: string, count?: number): Pr
   for (const region of regions) await expect(region).toHaveAttribute(colorSchemeAttribute, scheme);
 }
 
-type Press = readonly [button: string, scheme: string, stored: SolixColorScheme | undefined];
+type Press = readonly [button: string, scheme: string, stored: OsechiColorScheme | undefined];
 
 async function pressAndSee(
   canvas: Canvas,
-  stored: () => SolixColorScheme | undefined,
+  stored: () => OsechiColorScheme | undefined,
   presses: readonly Press[],
 ) {
   for (const [button, scheme, kept] of presses) {
@@ -422,9 +422,9 @@ const outerManager = localStorageColorSchemeManager({ key: storageKeys.outer });
 export const NestedProviderPassesTheSchemeOn: Story = {
   render: () => (
     <OnItsOwnElement colorSchemeManager={outerManager}>
-      <SolixProvider theme={createTheme({ spacing: { md: themedPadding } })}>
+      <OsechiProvider theme={createTheme({ spacing: { md: themedPadding } })}>
         <SchemeButtons of="the inner provider" />
-      </SolixProvider>
+      </OsechiProvider>
     </OnItsOwnElement>
   ),
   play: async ({ canvas }) => {
@@ -445,12 +445,12 @@ function RootThatMountsLater() {
   const [shown, setShown] = createSignal(false);
   const [root, setRoot] = createSignal<HTMLElement>();
   return (
-    <SolixProvider forceColorScheme="dark" getRootElement={root}>
+    <OsechiProvider forceColorScheme="dark" getRootElement={root}>
       <Button onClick={() => setShown(true)}>Show the root</Button>
       <Show when={shown()}>
         <section aria-label={schemeRoot} ref={setRoot} />
       </Show>
-    </SolixProvider>
+    </OsechiProvider>
   );
 }
 
@@ -474,7 +474,7 @@ function SeenSchemes() {
 }
 
 function ForcedThenFree() {
-  const [forced, setForced] = createSignal<SolixComputedColorScheme | undefined>("light");
+  const [forced, setForced] = createSignal<OsechiComputedColorScheme | undefined>("light");
   return (
     <OnItsOwnElement
       colorSchemeManager={managerOfTheForced}

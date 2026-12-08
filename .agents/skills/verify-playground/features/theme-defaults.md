@@ -27,5 +27,5 @@ Preconditions:
 
 - The switch prevents the default of its `mousedown`, so a click on it leaves focus in the field; a drive that focuses the switch by the keyboard moves focus away by its own action.
 - The e2e drive reads the token with `expectedLiteral`, because the `expected` fixture writes a sentinel value for every token on `:root`, so a video of a drive that uses it shows those colours and not the page's.
-- The size is read as the computed height against the `--solix-control-height-*` token, since a Button writes its size as custom properties and no `data-size`. An `<a>` is inline, so the link declares that height without rendering it; the check still shows `withProps` beating the theme's size.
+- The size is read as the computed height against the `--osechi-control-height-*` token, since a Button writes its size as custom properties and no `data-size`. An `<a>` is inline, so the link declares that height without rendering it; the check still shows `withProps` beating the theme's size.
 - `verify-component-contract` holds the theme's defaults and classes for every component, and `packages/core/tests/theme-change.browser.test.tsx` holds the kept children for every themed export.

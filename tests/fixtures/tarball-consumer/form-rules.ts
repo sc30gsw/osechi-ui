@@ -10,7 +10,7 @@ import {
   isUrl,
   matchesField,
   schemaResolver,
-} from "@solix/form";
+} from "@osechi/form";
 
 type Values = {
   name: string;

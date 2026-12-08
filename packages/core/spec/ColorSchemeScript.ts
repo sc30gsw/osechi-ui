@@ -6,11 +6,11 @@ const reference = {
   props: ["defaultColorScheme", "forceColorScheme", "localStorageKey", "nonce"],
   parts: [],
   variables: [],
-  exports: ["solixHtmlProps"],
+  exports: ["osechiHtmlProps"],
 } as const satisfies Reference;
 
 const attribute = "data-color-scheme";
-const storageKey = "solix-spec-color-scheme";
+const storageKey = "osechi-spec-color-scheme";
 
 function schemeAfterRunning(script: HTMLElement, stored?: string): string | null {
   const html = document.documentElement;
@@ -76,29 +76,29 @@ export const colorSchemeScriptSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
-      says: "the script carries data-solix-script, by which a page finds it",
+      says: "the script carries data-osechi-script, by which a page finds it",
       about: "prop defaultColorScheme",
       fixture: fixture("ColorSchemeScript", {}),
       assert: ({ root }) => {
-        expect(root.hasAttribute("data-solix-script"), "data-solix-script").toBe(true);
+        expect(root.hasAttribute("data-osechi-script"), "data-osechi-script").toBe(true);
       },
       status: {
         until: "ColorSchemeScript 2",
-        fails: "data-solix-script: expected false to be true",
+        fails: "data-osechi-script: expected false to be true",
       },
     },
     {
-      says: 'the library exports solixHtmlProps, which give <html> data-color-scheme="light"',
-      about: "export solixHtmlProps",
+      says: 'the library exports osechiHtmlProps, which give <html> data-color-scheme="light"',
+      about: "export osechiHtmlProps",
       fixture: fixture("ColorSchemeScript", {}),
       assert: ({ exports }) => {
-        expect(Reflect.get(Object(exports.solixHtmlProps), attribute), "solixHtmlProps").toBe(
+        expect(Reflect.get(Object(exports.osechiHtmlProps), attribute), "osechiHtmlProps").toBe(
           "light",
         );
       },
       status: {
         until: "ColorSchemeScript 4",
-        fails: "solixHtmlProps: expected undefined to be 'light'",
+        fails: "osechiHtmlProps: expected undefined to be 'light'",
       },
     },
   ],

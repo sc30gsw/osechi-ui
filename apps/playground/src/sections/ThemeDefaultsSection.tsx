@@ -3,10 +3,10 @@ import {
   Button,
   type ButtonProps,
   createTheme,
-  SolixProvider,
+  OsechiProvider,
   Stack,
   TextInput,
-} from "@solix/core";
+} from "@osechi/core";
 import { createSignal } from "solid-js";
 import {
   themeDefaultsNames,
@@ -57,7 +57,7 @@ export function ThemeDefaultsSection() {
       >
         {themeDefaultsNames.switchVariant}
       </Button>
-      <SolixProvider theme={switched() ? switchedTheme : firstTheme} withCssVariables={false}>
+      <OsechiProvider theme={switched() ? switchedTheme : firstTheme} withCssVariables={false}>
         <Button>{themeDefaultsNames.fromTheme}</Button>
         <Button variant={themeDefaultsValues.ownVariant} size={themeDefaultsValues.ownSize}>
           {themeDefaultsNames.ownProps}
@@ -66,7 +66,7 @@ export function ThemeDefaultsSection() {
         <Stack>
           <TextInput aria-label={themeDefaultsNames.keptInput} />
         </Stack>
-      </SolixProvider>
+      </OsechiProvider>
     </Box>
   );
 }

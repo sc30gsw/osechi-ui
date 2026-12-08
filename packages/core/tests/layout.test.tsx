@@ -54,8 +54,8 @@ const spaceCases: [what: string, props: SpaceProps, expected: Rendered][] = [
     {
       classes: ["sx-space-min-width", "sx-w"],
       style: {
-        "--sx-space-min-width": "var(--solix-spacing-md)",
-        "--sx-w": "var(--solix-spacing-md)",
+        "--sx-space-min-width": "var(--osechi-spacing-md)",
+        "--sx-w": "var(--osechi-spacing-md)",
       },
     },
   ],
@@ -66,9 +66,9 @@ const spaceCases: [what: string, props: SpaceProps, expected: Rendered][] = [
       classes: ["sx-h", "sx-h-md", "sx-space-min-height", "sx-space-min-height-md"],
       style: {
         "--sx-h": "0.5rem",
-        "--sx-h-md": "var(--solix-spacing-xl)",
+        "--sx-h-md": "var(--osechi-spacing-xl)",
         "--sx-space-min-height": "0.5rem",
-        "--sx-space-min-height-md": "var(--solix-spacing-xl)",
+        "--sx-space-min-height-md": "var(--osechi-spacing-xl)",
       },
     },
   ],
@@ -78,9 +78,9 @@ const spaceCases: [what: string, props: SpaceProps, expected: Rendered][] = [
     {
       classes: ["sx-h", "sx-mih", "sx-space-min-height"],
       style: {
-        "--sx-h": "var(--solix-spacing-xl)",
-        "--sx-mih": "var(--solix-spacing-xs)",
-        "--sx-space-min-height": "var(--solix-spacing-xl)",
+        "--sx-h": "var(--osechi-spacing-xl)",
+        "--sx-mih": "var(--osechi-spacing-xs)",
+        "--sx-space-min-height": "var(--osechi-spacing-xl)",
       },
     },
   ],
@@ -144,7 +144,7 @@ const stackCases: [what: string, props: StackProps, expected: Rendered][] = [
       classes: ["sx-stack-align", "sx-stack-gap", "sx-stack-justify"],
       style: {
         "--sx-stack-align": "center",
-        "--sx-stack-gap": "var(--solix-spacing-lg)",
+        "--sx-stack-gap": "var(--osechi-spacing-lg)",
         "--sx-stack-justify": "space-between",
       },
     },
@@ -179,7 +179,7 @@ const groupCases: [
       classes: ["sx-group-align", "sx-group-gap", "sx-group-justify", "sx-group-wrap"],
       style: {
         "--sx-group-align": "flex-start",
-        "--sx-group-gap": "var(--solix-spacing-xs)",
+        "--sx-group-gap": "var(--osechi-spacing-xs)",
         "--sx-group-justify": "center",
         "--sx-group-wrap": "nowrap",
       },
@@ -294,14 +294,14 @@ const flexCases: [what: string, props: FlexProps<"div" | "section">, expected: R
       ],
       style: {
         "--sx-flex-align": "center",
-        "--sx-flex-column-gap-lg": "var(--solix-spacing-xl)",
+        "--sx-flex-column-gap-lg": "var(--osechi-spacing-xl)",
         "--sx-flex-direction": "column",
         "--sx-flex-direction-md": "row",
-        "--sx-flex-gap": "var(--solix-spacing-xs)",
+        "--sx-flex-gap": "var(--osechi-spacing-xs)",
         "--sx-flex-gap-md": "2rem",
         "--sx-flex-justify": "flex-start",
         "--sx-flex-justify-sm": "center",
-        "--sx-flex-row-gap": "var(--solix-spacing-sm)",
+        "--sx-flex-row-gap": "var(--osechi-spacing-sm)",
         "--sx-flex-wrap": "wrap",
       },
     },
@@ -317,12 +317,12 @@ const flexCases: [what: string, props: FlexProps<"div" | "section">, expected: R
   [
     "with unstyled, writes nothing for a variable that names the property it feeds, value or keyword, and keeps one that names none",
     { unstyled: true, align: "center", direction: "inherit", gap: "md" },
-    { classes: ["sx-flex-gap"], style: { "--sx-flex-gap": "var(--solix-spacing-md)" } },
+    { classes: ["sx-flex-gap"], style: { "--sx-flex-gap": "var(--osechi-spacing-md)" } },
   ],
   [
     "keeps its variables on the element component names",
     { component: "section", gap: "md" },
-    { classes: ["sx-flex-gap"], style: { "--sx-flex-gap": "var(--solix-spacing-md)" } },
+    { classes: ["sx-flex-gap"], style: { "--sx-flex-gap": "var(--osechi-spacing-md)" } },
   ],
 ];
 
@@ -341,7 +341,7 @@ const containerCases: [
     {},
     {
       classes: ["sx-container-size"],
-      style: { "--sx-container-size": "var(--solix-container-size-md)" },
+      style: { "--sx-container-size": "var(--osechi-container-size-md)" },
       strategy: "block",
       fluid: [],
     },
@@ -361,7 +361,7 @@ const containerCases: [
     { fluid: true, size: "xs" },
     {
       classes: ["sx-container-size"],
-      style: { "--sx-container-size": "var(--solix-container-size-md)" },
+      style: { "--sx-container-size": "var(--osechi-container-size-md)" },
       strategy: "block",
       fluid: ["true"],
     },
@@ -371,7 +371,7 @@ const containerCases: [
     { strategy: "grid", size: "lg" },
     {
       classes: ["sx-container-size"],
-      style: { "--sx-container-size": "var(--solix-container-size-lg)" },
+      style: { "--sx-container-size": "var(--osechi-container-size-lg)" },
       strategy: "grid",
       fluid: [],
     },
@@ -402,7 +402,7 @@ test.each(containerSizeCases)("Container's data-size: %s", (_, props, dataSize) 
   expect(valuesOf(rootElementOf(render("Container", props)), "data-size")).toEqual(dataSize);
 });
 
-const gridRoot = "solix-SimpleGrid-root";
+const gridRoot = "osechi-SimpleGrid-root";
 
 function simpleGridOf(props: SimpleGridProps): Rendered & {
   autoColumns: (string | true)[];
@@ -418,7 +418,7 @@ function simpleGridOf(props: SimpleGridProps): Rendered & {
     style: Object.fromEntries(declarationsIn(valuesOf(root, "style")[0])),
     autoColumns: valuesOf(root, "data-auto-cols"),
     rules: rulesOf(html),
-    wrapped: html.includes("solix-SimpleGrid-container"),
+    wrapped: html.includes("osechi-SimpleGrid-container"),
   };
 }
 
@@ -441,9 +441,9 @@ test("SimpleGrid: with media queries, keys its columns and spacing by breakpoint
     style: {
       "--sx-sg-cols": "1",
       "--sx-sg-cols-sm": "2",
-      "--sx-sg-spacing-x": "var(--solix-spacing-xs)",
+      "--sx-sg-spacing-x": "var(--osechi-spacing-xs)",
       "--sx-sg-spacing-x-lg": "1.5rem",
-      "--sx-sg-spacing-y": "var(--solix-spacing-xl)",
+      "--sx-sg-spacing-y": "var(--osechi-spacing-xl)",
     },
     autoColumns: [],
     rules: [],
@@ -485,7 +485,7 @@ test("SimpleGrid: with container queries, renders its root inside the container 
     "--sx-sg-cols": "1",
     "--sx-sg-cols-c1-0": "2",
     "--sx-sg-cols-c1-1": "3",
-    "--sx-sg-spacing-x-c1-0": "var(--solix-spacing-xl)",
+    "--sx-sg-spacing-x-c1-0": "var(--osechi-spacing-xl)",
   });
   expect(widths).toEqual(["30em", "500px"]);
 });
@@ -505,7 +505,7 @@ test("SimpleGrid: with container queries, takes a breakpoint key as the library'
     "--sx-sg-cols": "1",
     "--sx-sg-cols-c1-0": "2",
     "--sx-sg-cols-c1-1": "3",
-    "--sx-sg-spacing-x": "var(--solix-spacing-md)",
+    "--sx-sg-spacing-x": "var(--osechi-spacing-md)",
   });
   expect(widths).toEqual(["40em", mdInRem]);
 });
@@ -574,7 +574,7 @@ function columnIn(grid: GridProps, column: GridColProps): Rendered & { html: str
       },
     }),
   );
-  const col = elementCarrying(html, "solix-GridCol-root");
+  const col = elementCarrying(html, "osechi-GridCol-root");
   return {
     classes: classesOf(col)
       .filter((found) => found.startsWith(`${LIBRARY_CLASS_PREFIX}-`))
@@ -611,7 +611,7 @@ test(
       }),
     );
     const [plain, own] = elementsOf(html)
-      .filter((element) => classesOf(element).includes("solix-GridCol-root"))
+      .filter((element) => classesOf(element).includes("osechi-GridCol-root"))
       .map((element) => ({
         classes: classesOf(element).filter((found) => !found.startsWith(LIBRARY_CLASS_PREFIX)),
         style: Object.fromEntries(
@@ -622,11 +622,11 @@ test(
       }));
 
     expect(plain).toEqual({
-      classes: ["solix-GridCol-root", "solix-Grid-col", "from-grid"],
+      classes: ["osechi-GridCol-root", "osechi-Grid-col", "from-grid"],
       style: { color: "red", "font-weight": "bold" },
     });
     expect(own).toEqual({
-      classes: ["solix-GridCol-root", "solix-Grid-col", "from-grid", "own"],
+      classes: ["osechi-GridCol-root", "osechi-Grid-col", "from-grid", "own"],
       style: { color: "blue", "font-weight": "bold" },
     });
   },
@@ -637,7 +637,7 @@ test(
   { tags: ["rule:grid-puts-classes-col"] },
   () => {
     const html = renderToString(() =>
-      createComponent(library.SolixProvider, {
+      createComponent(library.OsechiProvider, {
         theme: { primaryColor: "grape" },
         get children() {
           return createComponent(library.Grid, {
@@ -656,7 +656,7 @@ test(
       }),
     );
     const col = elementsOf(html).find((element) =>
-      classesOf(element).includes("solix-GridCol-root"),
+      classesOf(element).includes("osechi-GridCol-root"),
     );
 
     expect(col && classesOf(col)).toContain("col-grape-6");
@@ -684,14 +684,14 @@ test("Grid: gives justify, align, overflow and its gaps to their variables, and 
       children: "Content",
     }),
   );
-  const root = elementCarrying(html, "solix-Grid-root");
+  const root = elementCarrying(html, "osechi-Grid-root");
 
   expect(rootElementOf(html)).toEqual(root);
   expect(rulesOf(html)).toEqual([]);
   expect(Object.fromEntries(declarationsIn(valuesOf(root, "style")[0]))).toEqual({
     "--sx-grid-align": "flex-end",
-    "--sx-grid-gap": "var(--solix-spacing-xs)",
-    "--sx-grid-gap-md": "var(--solix-spacing-xl)",
+    "--sx-grid-gap": "var(--osechi-spacing-xs)",
+    "--sx-grid-gap-md": "var(--osechi-spacing-xl)",
     "--sx-grid-justify": "center",
     "--sx-grid-overflow": "hidden",
     "--sx-grid-row-gap": "0.25rem",
@@ -808,7 +808,7 @@ test.each(columnCases)("GridCol: %s", (_, grid, column, expected) => {
   const { html, ...rendered } = columnIn(grid, column);
 
   expect(rendered).toEqual(expected);
-  expect(html).not.toContain("solix-Grid-container");
+  expect(html).not.toContain("osechi-Grid-container");
 });
 
 test("GridCol: in a grid with container queries and breakpoints, keys its values by the grid's container widths, and the grid renders the rules, once", () => {
@@ -848,7 +848,7 @@ test("GridCol: in a grid with container queries and breakpoints, keys its values
   expect(rules).toContain(
     ".sx-col-flex-basis-c1-2{--col-flex-basis:var(--sx-col-flex-basis-c1-2)}",
   );
-  expect(html).toContain("solix-Grid-container");
+  expect(html).toContain("osechi-Grid-container");
 });
 
 test("GridCol: in a grid with container queries and no breakpoints, keys its values by the library's breakpoint widths, applied to the grid's width", () => {
@@ -858,7 +858,7 @@ test("GridCol: in a grid with container queries and no breakpoints, keys its val
   expect(classes).toContain("sx-col-flex-basis-c1-2");
   expect(rules).toContain(`@container (min-width: ${mdInRem}){`);
   expect(rules).not.toContain("@media");
-  expect(html).toContain("solix-Grid-container");
+  expect(html).toContain("osechi-Grid-container");
 });
 
 const mdFlexBasisRule = ".sx-col-flex-basis-c1-2{--col-flex-basis:var(--sx-col-flex-basis-c1-2)}";
@@ -906,8 +906,8 @@ test(
       }),
     );
 
-    expect(simple).toContain("solix-SimpleGrid-container");
-    expect(grid).toContain("solix-Grid-container");
+    expect(simple).toContain("osechi-SimpleGrid-container");
+    expect(grid).toContain("osechi-Grid-container");
     expect(rulesOf(simple)).toEqual([]);
     expect(rulesOf(grid)).toHaveLength(1);
   },
@@ -1027,7 +1027,7 @@ function expectEveryPlacedClassHasItsRules(html: string): void {
   expect(rulesOf(html), "the grid writes its rules once and no column writes any").toHaveLength(1);
   const rules = rulesOf(html).join("");
   const placed = elementsOf(html)
-    .filter((element) => classesOf(element).includes("solix-GridCol-root"))
+    .filter((element) => classesOf(element).includes("osechi-GridCol-root"))
     .flatMap((element) => classesOf(element).filter((found) => placedColumnClass.test(found)));
 
   expect(placed.length, "the columns place container classes").toBeGreaterThan(0);

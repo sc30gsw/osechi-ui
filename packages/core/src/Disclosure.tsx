@@ -14,11 +14,11 @@ import { tokens } from "#/src/tokens.stylex.ts";
 const styles = stylex.create({
   root: {
     [disclosureState.summaryBackground]: {
-      default: tokens["--solix-color-surface"],
+      default: tokens["--osechi-color-surface"],
       "[open]": primaryColors["6"],
     },
     [disclosureState.summaryColor]: {
-      default: tokens["--solix-color-text"],
+      default: tokens["--osechi-color-text"],
       "[open]": primaryColors.contrast,
     },
   },

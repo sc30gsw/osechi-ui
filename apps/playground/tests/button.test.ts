@@ -47,7 +47,7 @@ inEveryEngine((browser) => {
       expect(await computed(button, "color")).toBe(
         expected(paletteToken(primaryPalette, "contrast")),
       );
-      expect(await computed(button, "height")).toBe(expected("--solix-control-height-sm"));
+      expect(await computed(button, "height")).toBe(expected("--osechi-control-height-sm"));
     });
 
     test(
@@ -61,9 +61,9 @@ inEveryEngine((browser) => {
         expect(await computed(overridden, "color")).toBe(
           expected(paletteToken(primaryPalette, "contrast")),
         );
-        expect(await computed(overridden, "height")).toBe(expected("--solix-control-height-sm"));
+        expect(await computed(overridden, "height")).toBe(expected("--osechi-control-height-sm"));
         expect(await computed(overridden, "border-top-left-radius")).toBe(
-          expected("--solix-radius-3xl"),
+          expected("--osechi-radius-3xl"),
         );
       },
     );
@@ -150,7 +150,7 @@ inEveryEngine((browser) => {
       expect(await computed(button, "color")).toBe(
         expected(paletteToken(primaryPalette, "contrast")),
       );
-      expect(await computed(button, "height")).toBe(expected("--solix-control-height-sm"));
+      expect(await computed(button, "height")).toBe(expected("--osechi-control-height-sm"));
     });
 
     test("with scripts off, unstyled leaves a button looking like a button the library does not style, and keeps the stable class", async () => {

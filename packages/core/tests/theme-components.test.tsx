@@ -1,18 +1,18 @@
 import { createComponent, type JSX, renderToString } from "@solidjs/web";
 import fc from "fast-check";
 import { expect, test } from "vite-plus/test";
-import type { ButtonProps, SolixTheme, TabsProps } from "#/src/index.ts";
+import type { ButtonProps, OsechiTheme, TabsProps } from "#/src/index.ts";
 import { library } from "#/tests/built-library.ts";
 import { declarationsIn, elementCarrying, elementsOf, valuesOf } from "#/tests/markup.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 
-const { Button, SolixProvider } = library;
+const { Button, OsechiProvider } = library;
 
 function under(themes: readonly unknown[], children: () => JSX.Element): string {
   return renderToString(() =>
     themes.reduceRight<() => JSX.Element>(
       (inner, theme) => () =>
-        createComponent(SolixProvider, {
+        createComponent(OsechiProvider, {
           theme: Object(theme),
           get children() {
             return inner();
@@ -24,10 +24,10 @@ function under(themes: readonly unknown[], children: () => JSX.Element): string 
 }
 
 function variantOf(html: string): (string | true)[] {
-  return valuesOf(elementCarrying(html, "solix-Button-root"), "data-variant");
+  return valuesOf(elementCarrying(html, "osechi-Button-root"), "data-variant");
 }
 
-function themeOf(name: string, entry: unknown): SolixTheme {
+function themeOf(name: string, entry: unknown): OsechiTheme {
   return Object({ components: { [name]: entry } });
 }
 
@@ -35,7 +35,7 @@ const light = themeOf("Button", { defaultProps: { variant: "light" } });
 
 test("a prop's value comes from the consumer, then withProps, then the theme's defaultProps, then the component's own default, each filling what the one above leaves undefined, null or unset", () => {
   const Outline = Button.withProps({ variant: "outline" });
-  const cases: [themes: SolixTheme[], render: () => JSX.Element, variant: string][] = [
+  const cases: [themes: OsechiTheme[], render: () => JSX.Element, variant: string][] = [
     [[], () => createComponent(Button, {}), "filled"],
     [[light], () => createComponent(Button, {}), "light"],
     [[light], () => createComponent(Button, { variant: undefined }), "light"],
@@ -57,13 +57,13 @@ test("an inner provider's entry for a component replaces the outer provider's en
     under([outer, themeOf("Button", { defaultProps: { variant: "outline" } })], () =>
       createComponent(Button, {}),
     ),
-    "solix-Button-root",
+    "osechi-Button-root",
   );
   const kept = elementCarrying(
     under([outer, themeOf("Center", { defaultProps: { inline: true } })], () =>
       createComponent(Button, {}),
     ),
-    "solix-Button-root",
+    "osechi-Button-root",
   );
 
   expect(valuesOf(replaced, "data-variant")).toEqual(["outline"]);
@@ -207,7 +207,7 @@ test("a longhand a consumer's styles give after a shorthand follows that shortha
         styles: { root: { padding: "0", "padding-left": "2rem" } },
       }),
     ),
-    "solix-Button-root",
+    "osechi-Button-root",
   );
   const declared = declarationsIn(valuesOf(root, "style")[0]).filter(
     ([property]) => property === "padding" || property === "padding-left",

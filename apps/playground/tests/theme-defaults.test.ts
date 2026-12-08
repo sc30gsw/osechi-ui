@@ -5,7 +5,7 @@ import { computed, type Expected, inEveryEngine, openPage } from "#/tests/suppor
 
 const url = inject("playgroundUrl");
 
-const heightOf = (expected: Expected, size: string) => expected(`--solix-control-height-${size}`);
+const heightOf = (expected: Expected, size: string) => expected(`--osechi-control-height-${size}`);
 
 async function rootOf(element: Locator) {
   return {

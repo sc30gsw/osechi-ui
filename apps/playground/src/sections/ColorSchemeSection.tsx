@@ -3,9 +3,9 @@ import {
   Button,
   createComputedColorScheme,
   createColorScheme,
-  SolixProvider,
+  OsechiProvider,
   TextInput,
-} from "@solix/core";
+} from "@osechi/core";
 import { pageColorSchemeManager } from "#/src/page-color-scheme.ts";
 import {
   colorSchemeSection,
@@ -38,7 +38,7 @@ function ForcedScheme() {
   let section: HTMLElement | undefined;
   return (
     <section aria-label={forcedSection} ref={(node: HTMLElement) => (section = node)}>
-      <SolixProvider
+      <OsechiProvider
         forceColorScheme="dark"
         colorSchemeManager={pageColorSchemeManager}
         getRootElement={() => section}
@@ -52,7 +52,7 @@ function ForcedScheme() {
           {schemeTexts.forcedShownInLight}
         </Box>
         <TextInput aria-label={schemeTexts.forcedInput} />
-      </SolixProvider>
+      </OsechiProvider>
     </section>
   );
 }

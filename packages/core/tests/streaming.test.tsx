@@ -63,7 +63,7 @@ test.each(["media", "container"] as const)(
     const [shell = "", ...rest] = await chunksOf(type);
 
     expect(shell).toContain(fallback);
-    expect(shell).toContain("solix-Grid-root");
+    expect(shell).toContain("osechi-Grid-root");
     expect(rest.join(""), "the column arrives in a later chunk").toContain("Half");
   },
 );
@@ -154,7 +154,7 @@ const columnArrangements: [what: string, children: Children, arrived: string[]][
   ],
 ];
 
-const writtenRules = /<style[^>]*data-solix-rules/g;
+const writtenRules = /<style[^>]*data-osechi-rules/g;
 
 test.each(columnArrangements)(
   "in a streaming render, a container Grid writes its rules once, in the shell, with %s",

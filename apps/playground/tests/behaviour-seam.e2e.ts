@@ -58,7 +58,7 @@ describe("behaviour seam", () => {
         await page.setContent(
           [
             `<style>${builtStylesheet}</style>`,
-            '<div data-slot="x" hidden class="notsolix-thing tp-flex" style="display:block">Another library</div>',
+            '<div data-slot="x" hidden class="notosechi-thing tp-flex" style="display:block">Another library</div>',
             `<div data-slot="tabs-panel" hidden class="${builtStableClass("TabsPanel", builtRootPart)}" style="display:grid">A part</div>`,
             `<div data-slot="tabs-panel" hidden class="app-grid ${builtStableClass("TabsPanel", builtRootPart)}" style="display:grid">A part after a class of the app's</div>`,
           ].join(""),
@@ -263,7 +263,7 @@ describe("behaviour seam", () => {
         {
           numRuns: generatedRuns,
           examples: [[["my tab"]]],
-          seed: seedFrom(process.env.SOLIX_PROPERTY_SEED),
+          seed: seedFrom(process.env.OSECHI_PROPERTY_SEED),
           startedAt: Date.now(),
           timeout: generatedTimeout,
         },

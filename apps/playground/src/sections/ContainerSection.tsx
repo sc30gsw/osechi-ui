@@ -1,4 +1,4 @@
-import { Box, Container } from "@solix/core";
+import { Box, Container } from "@osechi/core";
 import { refOf } from "#/src/ref-of.ts";
 
 export function ContainerSection() {

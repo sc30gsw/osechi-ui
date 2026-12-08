@@ -14,7 +14,7 @@ import { stylePropKeys } from "#/src/style-prop-table.ts";
 import { type Variables } from "#/src/variables.ts";
 import {
   isGiven,
-  type SolixTheme,
+  type OsechiTheme,
   type ThemeComponent,
   type ThemeEntry,
   themeEntryOf,
@@ -64,7 +64,7 @@ export type StylesApiProps<Styles, Given = never> = DataProps & {
   /** A function receives the theme and the component's props and gives the record; reading a prop that holds JSX there makes that JSX again, so read one that does not. */
   styles?: ThemeForm<Given, PartRecord<Styles, JSX.CSSProperties>>;
   /** Receives the theme and the component's props and gives each part custom properties, which sit over its `styles` and the component's own value of the same variable, and under the root's `style`. */
-  vars?: (theme: SolixTheme, props: Given) => PartRecord<Styles, CustomProperties>;
+  vars?: (theme: OsechiTheme, props: Given) => PartRecord<Styles, CustomProperties>;
   unstyled?: boolean;
   /** Each goes on the part it names, but a key that is empty or holds a space, a control character, a noncharacter or one of `"'<>/=` writes nothing. A boolean given to a key that starts with `aria-`, in any case, is written as `"true"` or `"false"`, here or as a prop to a root that is an element; a function given as `component` without `renderRoot` receives such a prop unchanged. On any other key, `true` writes the attribute empty and `false` leaves it out. On the root it sits over `variant`, `size`, `mod` and the component's own data attributes, such as a `Center`'s `data-inline`, and under the data attributes its behaviour writes, such as a tab's `data-selected` and `data-orientation`, under the component's other attributes and under the props given to the component; on another part, under the attributes the component gives that part. An attribute the component's behaviour leaves to the caller, such as a tab's `aria-label` or a tab panel's `aria-labelledby`, takes the given value, as a prop given to the component does: `hidden: true` hides the selected panel, but `hidden: false` does not show a panel that is not selected, since the behaviour writes its `hidden`, and a `data-selected` shows on a tab that is not selected, since the behaviour writes none there. With `renderRoot`, the root's are written here and the function receives no `attributes`. With a function as `component`, only the root's data attributes are written here, over `variant`, `size` and `mod`: that function receives `attributes` as a prop, and a component of this library writes the others by these rules. */
   attributes?: Partial<Record<keyof Styles, PartAttributes>>;
@@ -345,7 +345,7 @@ export type CarriedStyling = {
   readonly component: string;
   readonly from: StylesApiInput;
   readonly part: string;
-  readonly theme: () => SolixTheme;
+  readonly theme: () => OsechiTheme;
 };
 
 type VariablesOption<Of, Props> = [Of] extends [Variables<infer Rows>]
@@ -396,14 +396,14 @@ type Source = {
   readonly styling: () => Pick<ThemeEntry, "classes" | "styles" | "vars">;
   readonly props: object;
   readonly part: string;
-  readonly theme: () => SolixTheme;
+  readonly theme: () => OsechiTheme;
 };
 
 function themeSource(
   component: string,
   part: string,
   props: object,
-  theme: () => SolixTheme,
+  theme: () => OsechiTheme,
 ): Source {
   return { styling: () => themeEntryOf(theme(), component), props, part, theme };
 }

@@ -31,9 +31,9 @@ export async function expectTheBoxCascade({
       "background-color",
     ),
     "the style prop beats the component default",
-  ).toBe(expected("--solix-color-error"));
+  ).toBe(expected("--osechi-color-error"));
   expect(await computed(text("Style prop margin"), "margin-top")).toBe(
-    expected("--solix-spacing-xl"),
+    expected("--osechi-spacing-xl"),
   );
   expect(
     await computed(text("Consumer class margin"), "margin-top"),
@@ -46,7 +46,7 @@ export async function expectTheBoxCascade({
   expect(
     await computed(page.getByRole("region", { name: "Style props" }), "padding-top"),
     "the responsive padding switches from its xs value to its md value at md",
-  ).toBe(expected(fromMd ? "--solix-spacing-lg" : "--solix-spacing-sm"));
+  ).toBe(expected(fromMd ? "--osechi-spacing-lg" : "--osechi-spacing-sm"));
   expect(
     await computed(text("Longhand padding"), "padding-top"),
     "the pt longhand beats the p shorthand, at its base and at its md value",
@@ -54,7 +54,7 @@ export async function expectTheBoxCascade({
   expect(
     await computed(text("Longhand padding"), "padding-bottom"),
     "the p shorthand still sets the sides pt leaves alone",
-  ).toBe(expected(fromMd ? "--solix-spacing-lg" : "--solix-spacing-xs"));
+  ).toBe(expected(fromMd ? "--osechi-spacing-lg" : "--osechi-spacing-xs"));
   expect(
     await computed(text("Unset margin"), "margin-top"),
     "mt=unset inside a Box with mt=xl does not take the outer Box's margin",

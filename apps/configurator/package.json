@@ -1,5 +1,5 @@
 {
-  "name": "@solix/configurator",
+  "name": "@osechi/configurator",
   "version": "0.0.0",
   "private": true,
   "license": "MIT",
@@ -11,8 +11,8 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
+    "@osechi/core": "workspace:*",
     "@solidjs/web": "catalog:",
-    "@solix/core": "workspace:*",
     "solid-js": "catalog:"
   },
   "devDependencies": {

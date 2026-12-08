@@ -4,7 +4,7 @@ import { Demo as GridCol } from "#/scenes/GridCol.tsx";
 import { Demo as Group } from "#/scenes/Group.tsx";
 import { Demo as Modal } from "#/scenes/Modal.tsx";
 import { Demo as SimpleGrid } from "#/scenes/SimpleGrid.tsx";
-import { Demo as SolixProvider } from "#/scenes/SolixProvider.tsx";
+import { Demo as OsechiProvider } from "#/scenes/OsechiProvider.tsx";
 import { Demo as Stack } from "#/scenes/Stack.tsx";
 import { Demo as Tabs } from "#/scenes/Tabs.tsx";
 import { Demo as TabsIndicator } from "#/scenes/TabsIndicator.tsx";
@@ -21,7 +21,7 @@ export const sceneRenders: Readonly<Record<string, Renders>> = {
   Group,
   Modal,
   SimpleGrid,
-  SolixProvider,
+  OsechiProvider,
   Stack,
   Tabs,
   TabsIndicator,

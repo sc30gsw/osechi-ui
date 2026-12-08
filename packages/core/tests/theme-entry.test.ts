@@ -15,7 +15,7 @@ test("a theme's entry for a component gives its defaultProps, classes, styles an
     styles: { root: { color: "red" } },
     vars: () => ({ root: { "--x": "1" } }),
   };
-  const theme: CreateTheme.SolixTheme = Object({
+  const theme: CreateTheme.OsechiTheme = Object({
     components: { Probe: button, Other: { defaultProps: { inline: true } } },
   });
 

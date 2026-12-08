@@ -1,4 +1,4 @@
-import { Tabs } from "@solix/core";
+import { Tabs } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, userEvent, waitFor } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";

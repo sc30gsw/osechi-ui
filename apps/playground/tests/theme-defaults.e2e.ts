@@ -46,7 +46,7 @@ describe("the Theme defaults section in a freshly hydrated page", () => {
     expect(await evaluateThroughTheNumber(browser, linkElement, tagOfNumbered)).toBe("A");
     expect(await linkElement.getAttribute("href")).toBe(themeDefaultsValues.linkHref);
     expect(await styleOf(link, "height")).toBe(
-      expectedLiteral(`--solix-control-height-${themeDefaultsValues.linkSize}`),
+      expectedLiteral(`--osechi-control-height-${themeDefaultsValues.linkSize}`),
     );
 
     await located(screen, switchVariant).click();

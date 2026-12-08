@@ -1,4 +1,4 @@
-import { Modal, type ModalProps, TextInput } from "@solix/core";
+import { Modal, type ModalProps, TextInput } from "@osechi/core";
 
 export function Demo(props: ModalProps) {
   return (

@@ -1,4 +1,4 @@
-import * as primitives from "@solix/primitives";
+import * as primitives from "@osechi/primitives";
 import { createEffect, createSignal, createUniqueId, untrack } from "solid-js";
 import {
   type Primitive,

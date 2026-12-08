@@ -1,8 +1,8 @@
 import { expectTypeOf, test } from "vite-plus/test";
 import type { JSX } from "@solidjs/web";
-import type { Button, SolixTheme, Tabs, TabsTab } from "#/src/index.ts";
+import type { Button, OsechiTheme, Tabs, TabsTab } from "#/src/index.ts";
 
-type Entries = NonNullable<SolixTheme["components"]>;
+type Entries = NonNullable<OsechiTheme["components"]>;
 type DefaultsOf<Name extends keyof Entries> = NonNullable<
   NonNullable<Entries[Name]>["defaultProps"]
 >;
@@ -42,7 +42,7 @@ test("a theme's components map names each exported component that takes classes,
   expectTypeOf<Entries>().toHaveProperty("Box");
   expectTypeOf<Entries>().toHaveProperty("TabsTab");
   expectTypeOf<Entries>().not.toHaveProperty("colorSchemeAttribute");
-  expectTypeOf<Entries>().not.toHaveProperty("SolixProvider");
+  expectTypeOf<Entries>().not.toHaveProperty("OsechiProvider");
 });
 
 test("a theme's defaultProps and withProps take no element, and still take a function", () => {

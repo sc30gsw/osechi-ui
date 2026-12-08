@@ -36,7 +36,7 @@ function customPropertyOf(name: StylePropName): string {
 
 export const consumerToken = fc
   .stringMatching(/^[a-z][a-z0-9-]{0,8}$/)
-  .filter((token) => !token.startsWith(LIBRARY_CLASS_PREFIX) && !token.startsWith("solix"));
+  .filter((token) => !token.startsWith(LIBRARY_CLASS_PREFIX) && !token.startsWith("osechi"));
 
 const writtenAs = fc.constantFrom("string", "array item", "object key");
 
@@ -133,8 +133,8 @@ const scaleKeys = [
   ...new Set(Object.values(stylePropTable).flatMap((row) => ("scale" in row ? [row.scale] : []))),
 ].flatMap((scale) =>
   Object.keys(tokens)
-    .filter((token) => token.startsWith(`--solix-${scale}-`))
-    .map((token) => token.slice(`--solix-${scale}-`.length)),
+    .filter((token) => token.startsWith(`--osechi-${scale}-`))
+    .map((token) => token.slice(`--osechi-${scale}-`.length)),
 );
 
 const valueThatEndsADeclaration = fc

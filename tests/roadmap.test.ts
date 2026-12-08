@@ -27,7 +27,7 @@ const fixture = [
   "",
   "### Packages",
   "",
-  "- `@solix/thing`.",
+  "- `@osechi/thing`.",
   "",
 ].join("\n");
 
@@ -128,8 +128,8 @@ test(
       ["Widget, Sprocket.", "Widget, sprocket.", ':4: "sprocket" is not a component name.'],
       ["3. **Docs**", "4. **Docs**", ":5: number the steps in order; this one is 3."],
       ["3. **Docs** (not started).", "- **Docs** (merged): Whatsit.", ":5: write a step"],
-      ["- `@solix/thing`.", "1. **Extras** (merged): Whatsit.", ":13: write a step"],
-      ["- `@solix/thing`.", "- **Extras** (merged): Whatsit.", ":13: write a step"],
+      ["- `@osechi/thing`.", "1. **Extras** (merged): Whatsit.", ":13: write a step"],
+      ["- `@osechi/thing`.", "- **Extras** (merged): Whatsit.", ":13: write a step"],
       [
         "**Doohickey** will",
         "**Doohickey and Gadget** will",

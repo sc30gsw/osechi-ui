@@ -1,4 +1,4 @@
-import { createUncontrolled } from "@solix/primitives";
+import { createUncontrolled } from "@osechi/primitives";
 import { createSignal } from "solid-js";
 import * as stylex from "@stylexjs/stylex";
 import { changeDetailsOf, createBehaviour, tabs } from "#/src/headless.ts";
@@ -29,7 +29,7 @@ const styles = stylex.create({
       default: "column",
       '[data-orientation="vertical"]': "row",
     },
-    gap: tokens["--solix-spacing-md"],
+    gap: tokens["--osechi-spacing-md"],
   },
 });
 

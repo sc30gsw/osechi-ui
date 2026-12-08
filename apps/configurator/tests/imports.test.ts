@@ -5,7 +5,7 @@ import { importsOf, parseText } from "../../../scripts/syntax.ts";
 
 const packageRoot = join(import.meta.dirname, "..");
 const sources = ["src/**/*.{ts,tsx}", "scenes/**/*.{ts,tsx}"];
-const allowed = ["@solix/core", "solid-js", "@solidjs/web"];
+const allowed = ["@osechi/core", "solid-js", "@solidjs/web"];
 const ownFile = /^#\//;
 
 test(

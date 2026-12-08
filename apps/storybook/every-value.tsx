@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { colorSchemeAttribute } from "@solix/core";
+import { colorSchemeAttribute } from "@osechi/core";
 import { createComponent, For, merge } from "solid-js";
 import { breakpointsAlikeAt } from "#/every-breakpoint.ts";
 import {

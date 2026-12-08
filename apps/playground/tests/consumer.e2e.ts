@@ -44,7 +44,7 @@ describe("a consumer in a freshly hydrated page", { tags: ["ported"] }, () => {
     expect(await button.getAttribute("aria-pressed")).toBe("false");
     expect(await styleThroughTheNumber(browser, follower, "outline-style")).toBe("none");
     expect(await styleThroughTheNumber(browser, followerSummary, "background-color")).toBe(
-      expected("--solix-color-surface"),
+      expected("--osechi-color-surface"),
     );
 
     await button.click();
@@ -67,7 +67,7 @@ describe("a consumer in a freshly hydrated page", { tags: ["ported"] }, () => {
       .toBe(expected(paletteToken(primaryPalette, "6")));
     await expect.poll(() => styleThroughTheNumber(browser, follower, "outline-style")).toBe("none");
     expect(await styleThroughTheNumber(browser, followerSummary, "background-color")).toBe(
-      expected("--solix-color-surface"),
+      expected("--osechi-color-surface"),
     );
   });
 

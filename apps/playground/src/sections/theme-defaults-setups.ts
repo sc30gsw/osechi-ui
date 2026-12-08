@@ -1,4 +1,4 @@
-import type { ButtonProps } from "@solix/core";
+import type { ButtonProps } from "@osechi/core";
 
 type Variant = NonNullable<ButtonProps["variant"]>;
 type Size = NonNullable<ButtonProps["size"]>;

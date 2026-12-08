@@ -10,7 +10,7 @@ test(
     expect(new Set(componentExports().map((name) => builtByName[name]))).toEqual(
       new Set([
         ...builtComponents.map((name) => builtByName[name]),
-        library.SolixProvider,
+        library.OsechiProvider,
         library.ColorSchemeScript,
       ]),
     );

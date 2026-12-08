@@ -1,8 +1,8 @@
-import type { SolixComputedColorScheme } from "@solix/core";
+import type { OsechiComputedColorScheme } from "@osechi/core";
 
 declare module "vite-plus/test" {
   interface ProvidedContext {
-    storyColorScheme: SolixComputedColorScheme;
+    storyColorScheme: OsechiComputedColorScheme;
   }
   interface TaskMeta {
     colorSchemeAtTheEnd?: string;

@@ -1,0 +1,16 @@
+import * as Solid from "solid-js";
+import { createOptimistic, createSignal, createStore } from "solid-js";
+
+export function Broken(props: { value: string; items: string[] }) {
+  const [plain] = createSignal(props.value);
+  const [fallback] = createSignal(props.value ?? "");
+  const [copy] = createStore({ items: props.items });
+  const [pending] = createOptimistic(props.value);
+  const [named] = Solid.createSignal(props.value);
+  return [plain, fallback, copy, pending, named];
+}
+
+export const Arrow = ({ value }: { value: string }) => {
+  const [plain] = createSignal(value);
+  return plain;
+};

@@ -75,17 +75,49 @@ test(
 );
 
 test(
-  "the repository's lint configuration runs both rules over packages/*/src and apps/*/src, and over no test",
-  { tags: ["rule:no-module-scope-state"] },
+  "a setter of createSignal, createStore or createOptimistic called in the function an effect runs is found, through a namespace, and a write in a callback the effect registers or in onSettled is not",
+  { tags: ["rule:no-effect-writes-signal"] },
+  async () => {
+    const rule = "no-effect-writes-signal";
+    expect(await linesFoundIn(rule, fixture(`${rule}.broken.txt`))).toEqual([17, 22, 26, 31]);
+    expect(await linesFoundIn(rule, fixture(`${rule}.clean.txt`))).toEqual([]);
+  },
+);
+
+test(
+  "a component that gives a prop to createSignal, createStore or createOptimistic is found, and a function seed, an untracked read, a primitive and a plain function are not",
+  { tags: ["rule:no-prop-seeded-state"] },
+  async () => {
+    const rule = "no-prop-seeded-state";
+    expect(await linesFoundIn(rule, fixture(`${rule}.broken.txt`))).toEqual([5, 6, 7, 8, 9, 14]);
+    expect(await linesFoundIn(rule, fixture(`${rule}.clean.txt`))).toEqual([]);
+  },
+);
+
+test(
+  "the repository's lint configuration runs the four rules over packages/*/src and apps/*/src, and over no test",
+  {
+    tags: [
+      "rule:no-module-scope-state",
+      "rule:no-effect-writes-signal",
+      "rule:no-prop-seeded-state",
+    ],
+  },
   async () => {
     const reactive = fixture("no-module-scope-reactive.broken.txt");
     const writable = fixture("no-module-scope-let.broken.txt");
+    const writing = fixture("no-effect-writes-signal.broken.txt");
+    const seeded = fixture("no-prop-seeded-state.broken.txt");
     const tree = {
       "package.json": JSON.stringify({ name: "solix-lint-wiring", type: "module" }),
       "vite.config.ts": `export default { lint: ${JSON.stringify(config.lint)} };\n`,
       "packages/any/src/reactive.tsx": reactive,
       "apps/any/src/nested/writable.ts": writable,
       "packages/any/tests/reactive.tsx": reactive,
+      "packages/any/src/writing.tsx": writing,
+      "apps/any/src/seeded.tsx": seeded,
+      "packages/any/tests/writing.tsx": writing,
+      "scripts/seeded.tsx": seeded,
       "scripts/writable.ts": writable,
     };
     const found = await inTemporaryTree(tree, (root) => {
@@ -98,7 +130,9 @@ test(
     const solix = found.filter(({ code }) => code.startsWith("solix("));
     expect([...new Set(solix.map(({ filename }) => filename))].toSorted()).toEqual([
       "apps/any/src/nested/writable.ts",
+      "apps/any/src/seeded.tsx",
       "packages/any/src/reactive.tsx",
+      "packages/any/src/writing.tsx",
     ]);
   },
 );

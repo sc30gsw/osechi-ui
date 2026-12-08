@@ -1,0 +1,39 @@
+import * as Solid from "solid-js";
+import { createEffect, createSignal, onSettled } from "solid-js";
+import { createEffect as lookalike } from "./elsewhere.ts";
+
+declare function observe(onChange: () => void): () => void;
+declare function apply(value: number): void;
+
+export function Clean(props: { value: number }) {
+  const [draft, setDraft] = createSignal(0);
+  const setLabel = (value: string) => value;
+  createEffect(
+    () => props.value,
+    () => observe(() => setDraft(1)),
+  );
+  createEffect(
+    () => props.value,
+    (value) => {
+      document.title = setLabel(String(value));
+      return () => setDraft(0);
+    },
+  );
+  createEffect(() => props.value, apply);
+  Solid.createEffect(
+    () => props.value,
+    (value) => {
+      const shadow = (setDraft: (value: number) => void) => setDraft(value);
+      shadow(apply);
+    },
+  );
+  lookalike(
+    () => props.value,
+    (value) => setDraft(value),
+  );
+  onSettled(() => {
+    setDraft(2);
+  });
+  const reset = () => setDraft(0);
+  return [draft, reset];
+}

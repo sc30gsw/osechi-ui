@@ -413,8 +413,10 @@ export default defineConfig({
       {
         files: productSources,
         rules: {
+          "solix/no-effect-writes-signal": "error",
           "solix/no-module-scope-reactive": "error",
           "solix/no-module-scope-let": "error",
+          "solix/no-prop-seeded-state": "error",
         },
       },
       {

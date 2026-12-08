@@ -1,0 +1,35 @@
+import * as Solid from "solid-js";
+import {
+  createEffect,
+  createOptimistic,
+  createRenderEffect,
+  createSignal,
+  createStore,
+  createTrackedEffect,
+} from "solid-js";
+
+export function Broken(props: { value: number }) {
+  const [draft, setDraft] = createSignal(0);
+  const [list, setList] = createStore({ items: [] as number[] });
+  const [pending, setPending] = createOptimistic(0);
+  createEffect(
+    () => props.value,
+    (value) => setDraft(value),
+  );
+  createRenderEffect(
+    () => props.value,
+    (value) => {
+      setList("items", [value]);
+    },
+  );
+  createTrackedEffect(() => {
+    setPending(props.value);
+  });
+  Solid.createEffect(
+    () => props.value,
+    function apply(value) {
+      setDraft(value);
+    },
+  );
+  return [draft, list, pending];
+}

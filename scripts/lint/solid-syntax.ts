@@ -19,6 +19,13 @@ export const reactiveStateMakers: ReadonlySet<string> = new Set([
   "repeat",
 ]);
 
+const setterMakers: ReadonlySet<string> = new Set([
+  "createSignal",
+  "createOptimistic",
+  "createStore",
+  "createOptimisticStore",
+]);
+
 type Func = ESTree.Function | ESTree.ArrowFunctionExpression;
 
 function isFunction(node: ESTree.Node): node is Func {
@@ -87,4 +94,57 @@ export function atModuleScope(context: Context, node: ESTree.Node): boolean {
     }
   }
   return true;
+}
+
+export function enclosingFunction(node: ESTree.Node): Func | undefined {
+  for (let up: ESTree.Node | null = node.parent; up; up = up.parent) {
+    if (isFunction(up)) return up;
+  }
+  return undefined;
+}
+
+export function setterNameOf(context: Context, call: ESTree.CallExpression): string | undefined {
+  const { callee } = call;
+  if (callee.type !== "Identifier") return undefined;
+  const definition = bindingOf(context, call, callee.name)?.defs[0];
+  const declarator = definition?.node;
+  if (definition?.type !== "Variable" || declarator?.type !== "VariableDeclarator") {
+    return undefined;
+  }
+  const { id, init } = declarator;
+  const setter = id.type === "ArrayPattern" ? id.elements[1] : undefined;
+  if (setter?.type !== "Identifier" || setter.name !== callee.name) return undefined;
+  const maker = init?.type === "CallExpression" ? solidCallOf(context, init) : undefined;
+  return maker !== undefined && setterMakers.has(maker) ? callee.name : undefined;
+}
+
+export function effectOf(context: Context, node: Func): string | undefined {
+  const { parent } = node;
+  if (parent.type !== "CallExpression") return undefined;
+  const name = solidCallOf(context, parent);
+  if (name === "createTrackedEffect") return parent.arguments[0] === node ? name : undefined;
+  if (name === "createEffect" || name === "createRenderEffect") {
+    return parent.arguments[1] === node ? name : undefined;
+  }
+  return undefined;
+}
+
+export function seedMakerOf(context: Context, call: ESTree.CallExpression): string | undefined {
+  const name = solidCallOf(context, call);
+  return name !== undefined && setterMakers.has(name) ? name : undefined;
+}
+
+export function isComponent(node: Func): boolean {
+  if (node.params.length === 0) return false;
+  const name =
+    node.type === "FunctionDeclaration" || node.type === "FunctionExpression"
+      ? node.id?.name
+      : undefined;
+  if (name !== undefined) return /^[A-Z]/.test(name);
+  const { parent } = node;
+  return (
+    parent.type === "VariableDeclarator" &&
+    parent.id.type === "Identifier" &&
+    /^[A-Z]/.test(parent.id.name)
+  );
 }

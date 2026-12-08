@@ -174,6 +174,20 @@ test("a nested theme key given undefined or null leaves the outer value, at both
   expect(seen).toEqual([{ fontFamily: "serif", spacing: { md: "20px", lg: "30px" } }]);
 });
 
+test("a Box whose component is a function gives it no classes or styles when none is given", () => {
+  const received: [unknown, unknown][] = [];
+  rendered(() =>
+    createComponent(library.Box<(props: object) => JSX.Element>, {
+      component: (props: object) => {
+        received.push([Reflect.get(props, "classes"), Reflect.get(props, "styles")]);
+        return "";
+      },
+    }),
+  );
+
+  expect(received).toEqual([[undefined, undefined]]);
+});
+
 const notAttributeNames = { "": 0, "a b": 1, "a=b": 2, 'a"b': 3 };
 
 const attributeNamesOf = (element: Element) =>

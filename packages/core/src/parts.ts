@@ -330,10 +330,10 @@ export function createParts(
     omit(rest, (key) => !isStylesApiPropKey(key) || !passedToAComponentRoot[key]),
     {
       get classes() {
-        return classesOf(props.classes, theme(), props);
+        return props.classes === undefined ? undefined : classesOf(props.classes, theme(), props);
       },
       get styles() {
-        return partsOf(props.styles, theme(), props);
+        return props.styles === undefined ? undefined : partsOf(props.styles, theme(), props);
       },
     },
   );

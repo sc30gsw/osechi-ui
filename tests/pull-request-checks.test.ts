@@ -15,6 +15,7 @@ import {
   lineLimit,
   type PullRequestChanges,
   problemsOf,
+  reviewedHeadNote,
   reviewLines,
   sectionOrder,
   videoLine,
@@ -472,9 +473,121 @@ describe("the text of a pull request", () => {
         "own commits after it change src/a.ts",
       );
       expect(after(changesOf(["src/a.ts"], [["src/a.ts", "AGENTS.md"]]))).toEqual([
-        "The comment-sicko line names 0123abc, but the pull request's own commits after it change src/a.ts, AGENTS.md,. Run comment-sicko again on those commits and name the last one.",
-        "The Thermos line names 0123abc, but the pull request's own commits after it change src/a.ts, AGENTS.md,. Run Thermos again on those commits and name the last one.",
+        "The comment-sicko line names 0123abc, but the pull request's own commits after it change src/a.ts, AGENTS.md. Run comment-sicko again on those commits and name the last one.",
+        "The Thermos line names 0123abc, but the pull request's own commits after it change src/a.ts, AGENTS.md. Run Thermos again on those commits and name the last one.",
       ]);
+    },
+  );
+
+  test(
+    "passes review lines that name the one commit after the reviewed head when it changes only AGENTS.md and the lines state that head beside it, and fails any other commit written so",
+    { tags: ["rule:pull-request-text-one-minute"] },
+    () => {
+      const statements: After = ["AGENTS.md"];
+      const fixedAfter = (
+        line: string,
+        after: readonly After[] = [statements],
+        extra: readonly Commit[] = [],
+      ) =>
+        problemsOf(
+          { title, body: bodyWith(minimal, undefined, line) },
+          changesOf(["src/a.ts"], after, extra),
+        );
+      const eachReview = (problem: (review: string) => string) =>
+        ["comment-sicko", "Thermos"].map(problem);
+      const twins = [`${reviewed}1`, `${reviewed}2`].map((prefix) =>
+        pullRequestCommit(shaOf(prefix), [shaOf("b")], []),
+      );
+
+      expect(fixedAfter(`a000000${reviewedHeadNote}${reviewed})`)).toEqual([]);
+      expect(fixedAfter(`\`a000000\`${reviewedHeadNote}${reviewed})`)).toEqual([]);
+      expect(fixedAfter(`a000000${reviewedHeadNote}\`${reviewed}\`)`)).toEqual([]);
+      expect(
+        fixedAfter(`a000000${reviewedHeadNote}${reviewed})`, [["AGENTS.md", "src/a.ts"]]),
+      ).toEqual(
+        eachReview(
+          (review) =>
+            `The ${review} line names a000000 beside the head its round reviewed, ${reviewed}, but a000000 changes src/a.ts, not only AGENTS.md. Run ${review} again on it and name it alone.`,
+        ),
+      );
+      expect(
+        fixedAfter(`a100000${reviewedHeadNote}${reviewed})`, [["src/b.ts"], statements]),
+      ).toEqual(
+        eachReview(
+          (review) =>
+            `The ${review} line names a100000 beside the head its round reviewed, ${reviewed}, but a100000 is not the one commit after ${reviewed}. Run ${review} again on the commits after ${reviewed} and name the last one alone.`,
+        ),
+      );
+      expect(
+        fixedAfter(`a000000${reviewedHeadNote}${reviewed})`, [{ merge: ["AGENTS.md"] }]),
+      ).toEqual(
+        eachReview(
+          (review) =>
+            `The ${review} line names a000000 beside the head its round reviewed, ${reviewed}, but a000000 is not the one commit after ${reviewed}. Run ${review} again on the commits after ${reviewed} and name the last one alone.`,
+        ),
+      );
+      expect(fixedAfter(`a000000${reviewedHeadNote}fedcba9)`)).toEqual(
+        eachReview(
+          (review) =>
+            `The ${review} line says it reviewed fedcba9, which is not a commit of this pull request. Name the head its round reviewed.`,
+        ),
+      );
+      expect(fixedAfter(`a000000${reviewedHeadNote}${reviewed})`, [statements], twins)).toEqual(
+        eachReview(
+          (review) =>
+            `The ${review} line says it reviewed ${reviewed}, which is the start of 3 commits of this pull request. Write more of its hash.`,
+        ),
+      );
+    },
+  );
+
+  test.for([
+    `a000000 ${reviewedHeadNote}${reviewed})`,
+    `a000000${reviewedHeadNote}${reviewed.slice(0, 6)})`,
+    `a000000 (Reviewed at ${reviewed})`,
+    `a000000${reviewedHeadNote}HEAD~1)`,
+    `a000000${reviewedHeadNote}${reviewed}`,
+    `a000000 (reviewed at${reviewed})`,
+    `a000000 (reviewed at${reviewed}0)`,
+    `a000000, reviewed atdeadbeef`,
+  ])(
+    "fails a review line that says reviewed at but does not write it as the note the check reads: %s",
+    (line) => {
+      expect(
+        problemsOf(
+          { title, body: bodyWith(minimal, undefined, line) },
+          changesOf(["src/a.ts"], [["AGENTS.md"]]),
+        ),
+      ).toEqual(
+        ["comment-sicko", "Thermos"].map(
+          (review) =>
+            `The ${review} line names a000000 and says "reviewed at" beside it, but not as "${reviewedHeadNote.trimStart()}<head>)" right after the commit, with the head's hash in 7 to 40 hexadecimal digits. Write it so, or name the last commit alone.`,
+        ),
+      );
+    },
+  );
+
+  test.for([
+    `${reviewed} reviewed attachment handling`,
+    `${reviewed}, which reviewed atomic writes`,
+    `${reviewed} prereviewed at length`,
+    `${reviewed} reviewed attached`,
+    `${reviewed} reviewed acceptance`,
+    `${reviewed} reviewed atdeadbeefs`,
+    `${reviewed} reviewed atabc`,
+  ])("reads no reviewed-head note in a word that only starts or ends like one: %s", (line) => {
+    expect(problemsOf({ title, body: bodyWith(minimal, undefined, line) }, unchanged)).toEqual([]);
+  });
+
+  test.for([`${reviewed}zz`, `${reviewed}_1`])(
+    "fails a review line whose hash runs on into a word: %s",
+    (written) => {
+      expect(problemsOf({ title, body: bodyWith(minimal, undefined, written) }, unchanged)).toEqual(
+        [
+          `The comment-sicko line gives "${written}." where it needs the hash of the commit it reviewed, 7 to 40 hexadecimal digits.`,
+          `The Thermos line gives "${written}," where it needs the hash of the commit it reviewed, 7 to 40 hexadecimal digits.`,
+        ],
+      );
     },
   );
 

@@ -1,0 +1,20 @@
+import { createContext, createMemo, createSignal } from "solid-js";
+import { createStore } from "./elsewhere.ts";
+
+export const CartContext = createContext<string[]>([]);
+export const own = createStore({});
+
+export function Counter() {
+  const [count, setCount] = createSignal(0);
+  const doubled = createMemo(() => count() * 2);
+  return () => [doubled(), setCount];
+}
+
+export function createCart() {
+  const [items] = createSignal<string[]>([]);
+  return { items };
+}
+
+export class PerInstance {
+  value = createSignal(0);
+}

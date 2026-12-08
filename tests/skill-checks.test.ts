@@ -9,7 +9,7 @@ import {
   symlinkSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 import fc from "fast-check";
 import { expect, test } from "vite-plus/test";
@@ -22,8 +22,7 @@ import {
   runSkillChecksInWorktree,
 } from "#/scripts/run-skill-checks.ts";
 import {
-  parseVitestJsonReport,
-  runFailureOf,
+  describeEnd,
   skillChecks,
   validateChecks,
   verdictOf,
@@ -111,6 +110,14 @@ test(
               run: { tool: "check" },
               expect: { pass: [{ file: "packages/core/src/a.ts", test: "x" }] },
             },
+            {
+              run: { tool: "e2e", files: ["apps/playground/tests/a.e2e.ts"] },
+              expect: { fail: [{ file: "apps/playground/tests/a.e2e.ts", saying: "e2e" }] },
+            },
+            {
+              run: { tool: "e2e", files: ["apps/playground/tests/a.e2e.ts"] },
+              expect: { fail: [{ file: "apps/playground/tests/a.e2e.ts", test: "e2e" }] },
+            },
           ],
         },
       ],
@@ -125,6 +132,9 @@ test(
       expect.stringContaining("e2e config `e2e.missing.config.ts` is not a tracked file"),
       expect.stringContaining("occurred 2 times (expected exactly 1)"),
       expect.stringContaining("failure saying filter is empty"),
+      expect.stringContaining(
+        "failure in `packages/core/tests/other.test.ts` names no law: give `test`",
+      ),
       expect.stringContaining("`packages/core/tests/other.test.ts` is not in the step's run files"),
       expect.stringContaining(
         "copy source `apps/storybook/fixtures/ZRound5.stories.tsx` is not a tracked file",
@@ -132,14 +142,18 @@ test(
       expect.stringContaining("copy target `packages/core/src/a.ts` already exists"),
       expect.stringContaining("copy target `apps/storybook/src` already exists"),
       expect.stringContaining("othersPass is only supported for Vitest runs"),
-      expect.stringContaining("failure test filter is only supported for Vitest runs"),
+      expect.stringContaining("failure test filter is only supported for Vitest and e2e runs"),
+      expect.stringContaining("failure in `packages/core/src/a.ts` names no law: give `saying`"),
       expect.stringContaining("pass expectations are only supported for Vitest runs"),
+      expect.stringContaining(
+        "failure in `apps/playground/tests/a.e2e.ts` names no law: give `test`",
+      ),
     ]);
   },
 );
 
 test(
-  "verdictOf enforces proofs (a), (c), othersPass, slowerThanMs, timeouts, diagnostic runs, and malformed JSON reports",
+  "verdictOf enforces proofs (a), (c), othersPass over the files it does not name, slowerThanMs, timeouts, collection errors and diagnostic runs",
   { tags: ["rule:skill-checks-data-runner"] },
   () => {
     expect(
@@ -150,7 +164,7 @@ test(
           slowerThanMs: 500,
         },
         {
-          exit: 0,
+          end: { kind: "exited", code: 0 },
           output: "",
           tests: [
             {
@@ -168,14 +182,14 @@ test(
     expect(
       verdictOf(
         { fail: [{ file: "packages/core/tests/a.test.ts" }] },
-        { exit: 1, output: "No test files found", tests: [] },
+        { end: { kind: "exited", code: 1 }, output: "No test files found", tests: [] },
       ),
     ).toEqual([expect.stringContaining("No failed test matched expected failure")]);
 
     expect(
       verdictOf(
         { fail: [{ file: "packages/core/tests/a.test.ts" }] },
-        { exit: null, timedOut: true, output: "", tests: [] },
+        { end: { kind: "timedOut" }, output: "", tests: [] },
       ),
     ).toEqual(["The run timed out, which never counts as a holding result."]);
 
@@ -183,9 +197,8 @@ test(
       verdictOf(
         { fail: [{ file: "apps/playground/tests/a.e2e.ts" }] },
         {
-          exit: 2,
+          end: { kind: "infrastructureFailed" },
           diagnosticRun: true,
-          infrastructureFailure: true,
           output: "apps/playground/tests/a.e2e.ts: collection failed",
           tests: [],
         },
@@ -197,83 +210,65 @@ test(
     expect(
       verdictOf(
         { fail: [{ file: "packages/core/src/a.ts", saying: "TS2322" }] },
-        { exit: 1, diagnosticRun: true, output: "packages/core/src/a.ts: TS2322", tests: [] },
+        {
+          end: { kind: "exited", code: 1 },
+          diagnosticRun: true,
+          output: "packages/core/src/a.ts: TS2322",
+          tests: [],
+        },
       ),
     ).toEqual([]);
 
     expect(
       verdictOf(
         { fail: [{ file: "packages/core/src/a.ts", saying: "TS2322" }] },
-        { exit: 1, diagnosticRun: true, output: "other.ts: TS9999", tests: [] },
+        {
+          end: { kind: "exited", code: 1 },
+          diagnosticRun: true,
+          output: "other.ts: TS9999",
+          tests: [],
+        },
       ),
     ).toEqual([
       "Expected diagnostic output to name `packages/core/src/a.ts`.",
       "Expected diagnostic output to contain `TS2322`.",
     ]);
 
-    const report = JSON.stringify({
-      testResults: [
-        {
-          name: "/repo/packages/core/tests/a.test.ts",
-          assertionResults: [
-            {
-              fullName: "suite > checks a",
-              status: "failed",
-              failureMessages: ["Counterexample: [1]"],
-              duration: 42,
-            },
-          ],
-        },
-      ],
+    const failed = (file: string, name: string): ObservedTest => ({
+      file,
+      name,
+      state: "failed",
+      messages: ["Counterexample: [1]"],
+      ms: 42,
     });
-    expect(parseVitestJsonReport(report, "/repo")).toEqual([
-      {
-        file: "packages/core/tests/a.test.ts",
-        name: "suite > checks a",
-        state: "failed",
-        messages: ["Counterexample: [1]"],
-        ms: 42,
-      },
-    ]);
-    const mixed = JSON.stringify({
-      testResults: [
-        {
-          name: "/repo/packages/core/tests/a.test.ts",
-          assertionResults: [
-            {
-              fullName: "checks a",
-              status: "failed",
-              failureMessages: ["Counterexample: [1]"],
-              duration: 42,
-            },
-          ],
-        },
-        {
-          name: "/repo/packages/core/tests/b.test.ts",
-          status: "failed",
-          message: "Cannot read properties of undefined",
-          assertionResults: [],
-        },
-      ],
-    });
-    const collection = parseVitestJsonReport(mixed, "/repo").find(
-      (test) => test.file === "packages/core/tests/b.test.ts",
-    );
-    expect(collection).toMatchObject({ collectionError: true, state: "failed" });
+    const collection: ObservedTest = {
+      ...failed("packages/core/tests/b.test.ts", "the file's collection"),
+      collectionError: true,
+    };
     expect(
       verdictOf(
-        { fail: [{ file: "packages/core/tests/a.test.ts" }], othersPass: true },
-        { exit: 1, output: "", tests: parseVitestJsonReport(mixed, "/repo") },
+        { fail: [{ file: "packages/core/tests/a.test.ts", test: "checks a" }], othersPass: true },
+        {
+          end: { kind: "exited", code: 1 },
+          output: "",
+          tests: [failed("packages/core/tests/a.test.ts", "checks a"), collection],
+        },
       ),
     ).toEqual(["The run failed in its collection, which never counts as a holding result."]);
     expect(
       verdictOf(
-        { fail: [{ file: "packages/core/tests/b.test.ts" }] },
-        { exit: 1, output: "", tests: parseVitestJsonReport(mixed, "/repo") },
+        { fail: [{ file: "packages/core/tests/a.test.ts", test: "checks a" }], othersPass: true },
+        {
+          end: { kind: "exited", code: 1 },
+          output: "",
+          tests: [
+            failed("packages/core/tests/a.test.ts", "checks a"),
+            failed("packages/core/tests/a.test.ts", "checks its neighbour"),
+            failed("packages/core/tests/b.test.ts", "checks b"),
+          ],
+        },
       ),
-    ).toEqual(["The run failed in its collection, which never counts as a holding result."]);
-
-    expect(parseVitestJsonReport("{truncated", "/repo")).toEqual([]);
+    ).toEqual(["Unexpected failure in packages/core/tests/b.test.ts > checks b."]);
   },
 );
 
@@ -285,6 +280,7 @@ function testMatchesFailure(
 ): boolean {
   return (
     entry.state === "failed" &&
+    entry.threw === undefined &&
     entry.file === file &&
     (testName === undefined || entry.name.includes(testName)) &&
     (saying === undefined || entry.messages.some((message) => message.includes(saying)))
@@ -292,9 +288,9 @@ function testMatchesFailure(
 }
 
 function modelHolds(expectation: Expect, observed: Observed): boolean {
-  if (observed.timedOut || observed.exit === null) return false;
+  if (observed.end.kind !== "exited") return false;
   if ("fail" in expectation) {
-    if (observed.exit === 0) return false;
+    if (observed.end.code === 0) return false;
     const allMatched = expectation.fail.every((failure) =>
       observed.tests.some((entry) =>
         testMatchesFailure(entry, failure.file, failure.test, failure.saying),
@@ -305,15 +301,13 @@ function modelHolds(expectation: Expect, observed: Observed): boolean {
       const hasExtra = observed.tests.some(
         (entry) =>
           entry.state === "failed" &&
-          !expectation.fail.some((failure) =>
-            testMatchesFailure(entry, failure.file, failure.test, failure.saying),
-          ),
+          !expectation.fail.some((failure) => failure.file === entry.file),
       );
       if (hasExtra) return false;
     }
     return true;
   }
-  if (observed.exit !== 0) return false;
+  if (observed.end.code !== 0) return false;
   if (expectation.printing !== undefined && !observed.output.includes(expectation.printing)) {
     return false;
   }
@@ -341,6 +335,9 @@ test(
       state: fc.constantFrom("passed", "failed", "skipped"),
       messages: fc.array(msgArb, { maxLength: 2 }),
       ms: fc.integer({ min: 0, max: 1000 }),
+      threw: fc.option(fc.constant("TypeError: Cannot read properties of undefined"), {
+        nil: undefined,
+      }),
     });
     const failExpectArb: fc.Arbitrary<Expect> = fc.record({
       fail: fc.array(
@@ -360,8 +357,13 @@ test(
     });
     const expectArb = fc.oneof(failExpectArb, passExpectArb);
     const observedArb: fc.Arbitrary<Observed> = fc.record({
-      exit: fc.constantFrom(0, 1, null),
-      timedOut: fc.boolean(),
+      end: fc.constantFrom<Observed["end"]>(
+        { kind: "exited", code: 0 },
+        { kind: "exited", code: 1 },
+        { kind: "timedOut" },
+        { kind: "killed" },
+        { kind: "infrastructureFailed" },
+      ),
       output: fc.constantFrom("", "printed-ok"),
       tests: fc.array(observedTestArb, { maxLength: 4 }),
     });
@@ -485,7 +487,9 @@ test(
                 steps: [
                   {
                     run: { tool: "vitest", files: ["tests/a.test.ts"], seed: 42 },
-                    expect: { fail: [{ file: "tests/a.test.ts", saying: "seed=42" }] },
+                    expect: {
+                      fail: [{ file: "tests/a.test.ts", test: "checks value", saying: "seed=42" }],
+                    },
                   },
                 ],
               },
@@ -496,7 +500,9 @@ test(
                 steps: [
                   {
                     run: { tool: "vitest", files: ["tests/a.test.ts"], seed: 43 },
-                    expect: { fail: [{ file: "tests/a.test.ts", saying: "seed=43" }] },
+                    expect: {
+                      fail: [{ file: "tests/a.test.ts", test: "checks value", saying: "seed=43" }],
+                    },
                   },
                 ],
               },
@@ -516,7 +522,7 @@ test(
                 mkdirSync(join(worktree, "node_modules/pkg"), { recursive: true });
                 writeFileSync(join(worktree, "node_modules/pkg-real/index.js"), "original\n");
                 symlinkSync("../pkg-real/index.js", join(worktree, "node_modules/pkg/index.js"));
-                return { exit: 0, output: "", tests: [] };
+                return { end: { kind: "exited", code: 0 }, output: "", tests: [] };
               }
               const dependency = readFileSync(
                 join(worktree, "node_modules/pkg-real/index.js"),
@@ -537,7 +543,7 @@ test(
                   ? "mutation remained"
                   : `seed=${env.SOLIX_PROPERTY_SEED}`;
               return {
-                exit: failed ? 1 : 0,
+                end: { kind: "exited", code: failed ? 1 : 0 },
                 output: "",
                 tests: [
                   {
@@ -583,14 +589,14 @@ test(
                   steps: [
                     {
                       run: { tool: "vitest", files: ["tests/a.test.ts"] },
-                      expect: { fail: [{ file: "tests/a.test.ts" }] },
+                      expect: { fail: [{ file: "tests/a.test.ts", test: "checks value" }] },
                     },
                   ],
                 },
               ],
             }),
             mode: "breaks",
-            execute: () => ({ exit: null, timedOut: true, output: "", tests: [] }),
+            execute: () => ({ end: { kind: "timedOut" }, output: "", tests: [] }),
           });
           expect(timedOutResult.ok).toBe(false);
           expect(timedOutResult.problems[0]).toContain("The run timed out, which never counts");
@@ -613,13 +619,7 @@ test(
 {
   for arg do printf '%s\\n' "$arg"; done
 } > "$SOLIX_FAKE_VP_ARGS"
-out=""
-for arg do
-  case "$arg" in
-    --outputFile=*) out=\${arg#--outputFile=} ;;
-  esac
-done
-printf '{"testResults":[]}' > "$out"
+printf '[]' > "$SOLIX_OBSERVED_TESTS"
 `;
     await inTemporaryTree(
       {
@@ -665,6 +665,68 @@ printf '{"testResults":[]}' > "$out"
 );
 
 test(
+  "a failed quick run says why it failed, names each test that failed and prints the end of its output",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    const observed = (name: string, state: string, messages: readonly string[]) => ({
+      file: "tests/a.test.ts",
+      name,
+      state,
+      messages,
+      ms: 1,
+    });
+    const addsFails = observed("a adds", "failed", [
+      "AssertionError: expected 1 to be 2\n    at a.test.ts:3:5",
+    ]);
+    const report = JSON.stringify([
+      addsFails,
+      addsFails,
+      observed("a subtracts", "passed", []),
+      observed("a divides", "failed", []),
+    ]);
+    const standIn = `#!/bin/sh
+if [ "$1" = exec ]; then echo "checking the model"; kill -KILL $$; fi
+if [ "$1" = test ]; then
+  printf '%s' '${report}' > "$SOLIX_OBSERVED_TESTS"
+  exit 1
+fi
+i=1
+while [ $i -le 25 ]; do echo "line $i"; i=$((i + 1)); done
+echo "a.ts: TS2322" >&2
+exit 1
+`;
+    await inTemporaryTree({ "node_modules/.bin/vp": standIn }, async (directory) => {
+      chmodSync(join(directory, "node_modules/.bin/vp"), 0o755);
+      const git = (args: readonly string[]): string => gitInScratchRepository(directory, args);
+      git(["init"]);
+      git(["add", "-f", "."]);
+      git(["commit", "-m", "chore: init"]);
+
+      const result = await runSkillChecksInWorktree({
+        repoRoot: directory,
+        skill: "verify-scratch",
+        checks: skillChecks({
+          run: [
+            { tool: "check" },
+            { tool: "tla-ts", model: "formal/a.model.ts" },
+            { tool: "vitest", files: ["tests/a.test.ts"] },
+          ],
+          breaks: [],
+        }),
+        mode: "run",
+      });
+
+      const lastLines = Array.from({ length: 19 }, (_, index) => `  line ${index + 7}`);
+      expect(result.problems).toEqual([
+        `verify-scratch quick run 1 exited 1.\nThe end of its output:\n${[...lastLines, "  a.ts: TS2322"].join("\n")}`,
+        "verify-scratch quick run 2 was killed by a signal.\nThe end of its output:\n  checking the model",
+        "verify-scratch quick run 3 exited 1.\nThese tests failed:\n  tests/a.test.ts > a adds: AssertionError: expected 1 to be 2\n  tests/a.test.ts > a divides",
+      ]);
+    });
+  },
+);
+
+test(
   "jobs run breaks at once in separate worktrees",
   { tags: ["rule:skill-checks-data-runner"] },
   async () => {
@@ -681,7 +743,7 @@ test(
         steps: [
           {
             run: { tool: "vitest" as const, files: ["tests/a.test.ts"] },
-            expect: { fail: [{ file: "tests/a.test.ts" }] },
+            expect: { fail: [{ file: "tests/a.test.ts", test: "fails" }] },
           },
         ],
       });
@@ -701,7 +763,7 @@ test(
           await new Promise((resolvePromise) => setTimeout(resolvePromise, 25));
           active -= 1;
           return {
-            exit: 1,
+            end: { kind: "exited", code: 1 },
             output: "",
             tests: [
               {
@@ -737,7 +799,7 @@ test(
       const started = Date.now();
       const result = await runCommand("sh", [join(root, "child.sh"), pidFile], root, {}, 100);
 
-      expect(result.timedOut).toBe(true);
+      expect(result.end).toEqual({ kind: "timedOut" });
       expect(Date.now() - started).toBeLessThan(2_000);
       const pid = Number(readFileSync(pidFile, "utf8"));
       const alive = () => {
@@ -815,19 +877,20 @@ exit "$outcome"
       async (root) => {
         const standIn = join(root, "node_modules/.bin/vp");
         chmodSync(standIn, 0o755);
-        const failureOf = async (build: string, e2e: string) =>
-          runFailureOf(
-            await defaultExecute({ tool: "e2e", files: ["apps/playground/tests/a.e2e.ts"] }, root, {
-              BUILD: build,
-              E2E: e2e,
-            }),
+        const failureOf = async (build: string, e2e: string) => {
+          const { end } = await defaultExecute(
+            { tool: "e2e", files: ["apps/playground/tests/a.e2e.ts"] },
+            root,
+            { BUILD: build, E2E: e2e },
           );
+          return describeEnd(end);
+        };
 
         expect(await failureOf("kill", "0")).toBe("was killed by a signal");
         expect(await failureOf("0", "kill")).toBe("was killed by a signal");
         expect(await failureOf("1", "0")).toBe("could not start or failed in its infrastructure");
         expect(await failureOf("0", "2")).toBe("could not start or failed in its infrastructure");
-        expect(await failureOf("0", "1")).toBeUndefined();
+        expect(await failureOf("0", "1")).toBe("exited 1");
         expect(await failureOf("unrunnable", "0")).toBe(
           "could not start or failed in its infrastructure",
         );
@@ -921,6 +984,34 @@ test(
 
     expect(run.status).not.toBe(0);
     expect(`${run.stdout}${run.stderr}`).toContain("--jobs requires a positive integer");
+  },
+);
+
+test(
+  "a failed run writes its whole report through a pipe nobody reads yet before it exits 1",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    await inTemporaryTree({ "checks.ts": "export const notDefault = 1;\n" }, async (root) => {
+      const skill = relative(join(repositoryRoot, ".agents/skills"), root);
+      const skills = Array.from({ length: 8000 }, () => skill);
+      const run = spawn(process.execPath, ["scripts/run-skill-checks.ts", ...skills], {
+        cwd: repositoryRoot,
+        stdio: ["ignore", "ignore", "pipe"],
+      });
+      const chunks: Buffer[] = [];
+      run.stderr.on("data", (chunk: Buffer) => chunks.push(chunk));
+      run.stderr.pause();
+      await Promise.race([
+        new Promise((resolvePromise) => run.on("exit", resolvePromise)),
+        new Promise((resolvePromise) => setTimeout(resolvePromise, 5000)),
+      ]);
+      run.stderr.resume();
+      const status = await new Promise((resolvePromise) => run.on("close", resolvePromise));
+      const report = Buffer.concat(chunks).toString("utf8");
+
+      expect(report.match(/has no default export\./g)?.length).toBe(skills.length);
+      expect(status).toBe(1);
+    });
   },
 );
 

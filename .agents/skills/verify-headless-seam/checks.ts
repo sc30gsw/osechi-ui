@@ -19,7 +19,7 @@ export default skillChecks({
         {
           run: { tool: "vitest", files: ["packages/core/tests/headless.test.tsx"], seed: 2129404205 },
           expect: {
-            fail: [{ file: "packages/core/tests/headless.test.tsx", saying: "Counterexample" }],
+            fail: [{ file: "packages/core/tests/headless.test.tsx", saying: "Counterexample", test: "bindSlot gives the behaviour only attributes, the consumer's over the component's" }],
           },
         },
       ],
@@ -38,7 +38,7 @@ export default skillChecks({
       steps: [
         {
           run: { tool: "check" },
-          expect: { fail: [{ file: "packages/core/tests/headless.test.tsx" }] },
+          expect: { fail: [{ file: "packages/core/tests/headless.test.tsx", saying: "Expected: literal boolean: false, Actual: literal boolean: true" }] },
         },
       ],
     },

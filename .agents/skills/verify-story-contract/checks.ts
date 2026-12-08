@@ -58,7 +58,7 @@ export default skillChecks({
       name: "accessibility failures revert to todo",
       why: "Every story must fail on the accessibility rules the project sets, not merely report them.",
       edits: [{ file: previewFile, replace: '  test: "error",\n', with: "" }],
-      steps: [{ run: { tool: "vitest", files: [brokenFile] }, expect: { fail: [{ file: brokenFile, saying: 'a11y.test is "todo"' }] } }],
+      steps: [{ run: { tool: "vitest", files: [brokenFile] }, expect: { fail: [{ file: brokenFile, saying: 'a11y.test is "todo"', test: "one run of every broken story fails AccessibilityDisabled for its own reason" }] } }],
     },
     {
       name: "diagnostics before a story are ignored",
@@ -70,15 +70,15 @@ export default skillChecks({
       name: "diagnostics after a story are ignored",
       why: "A Solid diagnostic raised while a story runs must fail that story.",
       edits: [{ file: previewFile, replace: "  if (raised.length > 0) {", with: "  if (false) {" }],
-      steps: [{ run: { tool: "vitest", files: [brokenFile] }, expect: { fail: [{ file: brokenFile }] } }],
+      steps: [{ run: { tool: "vitest", files: [brokenFile] }, expect: { fail: [{ file: brokenFile, test: "one run of every broken story fails EffectWithoutOwner for its own reason" }] } }],
     },
     {
       name: "Button's meta drops generated argTypes",
       why: "Every public prop must have the control its type gives.",
       edits: [{ file: buttonStories, replace: "  argTypes: argTypesOf(Button),\n", with: "" }],
       steps: [
-        { run: { tool: "check" }, expect: { fail: [{ file: buttonStories }] } },
-        { run: { tool: "vitest", files: [controlsFile] }, expect: { fail: [{ file: controlsFile }] } },
+        { run: { tool: "check" }, expect: { fail: [{ file: buttonStories, saying: "Property 'argTypes' is missing in type" }] } },
+        { run: { tool: "vitest", files: [controlsFile] }, expect: { fail: [{ file: controlsFile, test: "every story of every component the library exports is composed with exactly the controls the generated argTypes give each public prop" }] } },
       ],
     },
     {
@@ -91,13 +91,13 @@ export default skillChecks({
       name: "generated controls add actions",
       why: "A generated control must add no arg beyond the control the prop's type gives.",
       edits: [{ file: "scripts/story-controls.ts", replace: "  return {\n    ...storyControlOf(prop),\n", with: "  return {\n    ...storyControlOf(prop),\n    action: prop.name,\n" }],
-      steps: [{ run: { tool: "vitest", files: [controlsFile] }, expect: { fail: [{ file: controlsFile }] } }],
+      steps: [{ run: { tool: "vitest", files: [controlsFile] }, expect: { fail: [{ file: controlsFile, test: "the controls add no arg: each composed story's args are the args its file writes" }] } }],
     },
     {
       name: "Button excludes size in meta parameters",
       why: "A story meta may not hide a public prop's generated control.",
       edits: [{ file: buttonStories, replace: "  argTypes: argTypesOf(Button),", with: "  argTypes: argTypesOf(Button),\n  parameters: { controls: { exclude: [\"size\"] } }," }],
-      steps: [{ run: { tool: "check" }, expect: { fail: [{ file: buttonStories }] } }],
+      steps: [{ run: { tool: "check" }, expect: { fail: [{ file: buttonStories, saying: "Type '{ exclude: string[]; }' is not assignable to type 'undefined'" }] } }],
     },
     {
       name: "Button disables the size table row",
@@ -115,25 +115,25 @@ export default skillChecks({
       name: "an untyped story disables controls",
       why: "The hiding test must reject controls parameters that hide controls outside the typed meta contract.",
       edits: [{ file: buttonStories, replace: 'export const EveryUnstyled: Story = everyValueOf(meta, "unstyled");', with: 'export const EveryUnstyled: Story = everyValueOf(meta, "unstyled");\n\nexport const Hidden = { parameters: { controls: { disable: true } } };' }],
-      steps: [{ run: { tool: "vitest", files: [controlsFile] }, expect: { fail: [{ file: controlsFile }] } }],
+      steps: [{ run: { tool: "vitest", files: [controlsFile] }, expect: { fail: [{ file: controlsFile, test: "every story of every component the library exports is composed with exactly the controls the generated argTypes give each public prop" }] } }],
     },
     {
       name: "a stale library build is accepted",
       why: "No test may read a dist built from sources other than the current ones.",
       edits: [{ file: "scripts/source-digest.ts", replace: "  if (digestOf(recipe) !== recorded.digest) {", with: "  return;\n  if (digestOf(recipe) !== recorded.digest) {" }],
-      steps: [{ run: { tool: "vitest", files: [sourceDigestFile], seed: 1 }, expect: { fail: [{ file: sourceDigestFile }] } }],
+      steps: [{ run: { tool: "vitest", files: [sourceDigestFile], seed: 1 }, expect: { fail: [{ file: sourceDigestFile, test: "a dist with no digest, or one of other inputs, is refused with the command that rebuilds it" }] } }],
     },
     {
       name: "Storybook does not prove its library build",
       why: "Storybook's Vite pipeline must carry the source-digest plugin.",
       edits: [{ file: "apps/storybook/.storybook/main.ts", replace: ", builtFromItsSources()", with: "" }],
-      steps: [{ run: { tool: "vitest", files: [sourceDigestFile], seed: 1 }, expect: { fail: [{ file: sourceDigestFile }] } }],
+      steps: [{ run: { tool: "vitest", files: [sourceDigestFile], seed: 1 }, expect: { fail: [{ file: sourceDigestFile, test: "Storybook, for its server, its static build and its stories projects, and the playground, for its server and its build, use the plugin" }] } }],
     },
     {
       name: "the playground does not prove its library build",
       why: "The playground's Vite pipeline must carry the source-digest plugin.",
       edits: [{ file: "apps/playground/vite.config.ts", replace: "    builtFromItsSources(),\n", with: "" }],
-      steps: [{ run: { tool: "vitest", files: [sourceDigestFile], seed: 1 }, expect: { fail: [{ file: sourceDigestFile }] } }],
+      steps: [{ run: { tool: "vitest", files: [sourceDigestFile], seed: 1 }, expect: { fail: [{ file: sourceDigestFile, test: "Storybook, for its server, its static build and its stories projects, and the playground, for its server and its build, use the plugin" }] } }],
     },
     {
       name: "values are told apart by attributes",
@@ -157,19 +157,19 @@ export default skillChecks({
       name: "every alike reason is always in force",
       why: "Alike groups must apply only in the engine, scheme, viewport or combination they declare.",
       edits: [{ file: "apps/storybook/every-value-judge.ts", replace: "function inForce(because: Because, surroundings: Surroundings): boolean {\n", with: "function inForce(because: Because, surroundings: Surroundings): boolean {\n  return true;\n" }],
-      steps: [{ run: { tool: "vitest", files: [judgeFile], seed: 1 }, expect: { fail: [{ file: judgeFile }] } }],
+      steps: [{ run: { tool: "vitest", files: [judgeFile], seed: 1 }, expect: { fail: [{ file: judgeFile, test: "a scheme or system-scheme group is in force only in its scheme" }] } }],
     },
     {
       name: "stale alike groups are never reported",
       why: "A group whose values now differ must be reported as no longer needed.",
       edits: [{ file: "apps/storybook/every-value-judge.ts", replace: "    return apart.length > 0", with: "    return false" }],
-      steps: [{ run: { tool: "vitest", files: [judgeFile], seed: 1 }, expect: { fail: [{ file: judgeFile }] } }],
+      steps: [{ run: { tool: "vitest", files: [judgeFile], seed: 1 }, expect: { fail: [{ file: judgeFile, test: "a group that is in force while the values look different is no longer needed" }] } }],
     },
     {
       name: "the story viewport is never checked",
       why: "A viewport-scoped alike group must be checked at the viewport the story sets.",
       edits: [{ file: "apps/storybook/every-value-judge.ts", replace: "    viewport !== undefined && surroundings.width !== viewport", with: "    false" }],
-      steps: [{ run: { tool: "vitest", files: [judgeFile], seed: 1 }, expect: { fail: [{ file: judgeFile }] } }],
+      steps: [{ run: { tool: "vitest", files: [judgeFile], seed: 1 }, expect: { fail: [{ file: judgeFile, test: "a story that sets a viewport fails on a page of another width" }] } }],
     },
     {
       name: "alike values outside the shown options are accepted",
@@ -184,7 +184,7 @@ export default skillChecks({
       steps: [
         {
           run: { tool: "vitest", files: [judgeFile], seed: 1 },
-          expect: { fail: [{ file: judgeFile }] },
+          expect: { fail: [{ file: judgeFile, test: "a group that names a value the story does not show fails with its own message" }] },
         },
       ],
     },
@@ -192,7 +192,7 @@ export default skillChecks({
       name: "every pseudo-element is always read",
       why: "The judge must read only pseudo-elements the element generates.",
       edits: [{ file: "apps/storybook/every-value-judge.ts", replace: "  ].flatMap(([pseudo, content]) => (notGenerated.has(content) ? [] : [pseudo]));", with: "  ].map(([pseudo]) => pseudo);" }],
-      steps: [{ run: { tool: "vitest", files: [judgeFile], seed: 1 }, expect: { fail: [{ file: judgeFile }] } }],
+      steps: [{ run: { tool: "vitest", files: [judgeFile], seed: 1 }, expect: { fail: [{ file: judgeFile, test: "the look reads ::before and ::after only when their content generates a box" }] } }],
     },
     {
       name: "a breakpoint value story is missing",
@@ -279,7 +279,7 @@ export default skillChecks({
       steps: [
         {
           run: { tool: "vitest", files: storyFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 1_200_000 },
-          expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "Flex's prop rowGap" }] },
+          expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "Flex's prop rowGap", test: "every own prop of every component was received by that component, mounted in the canvas of an indexed story" }] },
         },
       ],
     },
@@ -296,7 +296,7 @@ export default skillChecks({
       steps: [
         {
           run: { tool: "vitest", files: storyFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 1_200_000 },
-          expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "the shared prop tt" }] },
+          expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "the shared prop tt", test: "every own prop of every component was received by that component, mounted in the canvas of an indexed story" }] },
         },
       ],
     },
@@ -307,7 +307,7 @@ export default skillChecks({
       steps: [
         {
           run: { tool: "vitest", files: storyFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 1_200_000 },
-          expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "Container's prop strategy as grid" }] },
+          expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "Container's prop strategy as grid", test: "every value of every prop whose type is a closed union of literals was received by a component mounted in its story's canvas" }] },
         },
       ],
     },
@@ -333,7 +333,7 @@ export default skillChecks({
       steps: [
         {
           run: { tool: "vitest", files: storyFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 1_200_000 },
-          expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "Tabs's prop onChange" }] },
+          expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "Tabs's prop onChange", test: "every prop with behaviour, which its type tells, played" }] },
         },
       ],
     },
@@ -357,7 +357,7 @@ export default skillChecks({
       steps: [
         {
           run: { tool: "vitest", files: storyFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 1_200_000 },
-          expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "SolixProvider's prop getStyleNonce" }] },
+          expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "SolixProvider's prop getStyleNonce", test: "every prop with behaviour, which its type tells, played" }] },
         },
       ],
     },
@@ -415,7 +415,7 @@ export const WrapsToTheFirstTab: Story = {`,
           with: "    required: prop.required,\n    control: storyControlOf(prop).control,\n",
         },
       ],
-      steps: [{ run: { tool: "vitest", files: [controlsFile] }, expect: { fail: [{ file: controlsFile }] } }],
+      steps: [{ run: { tool: "vitest", files: [controlsFile] }, expect: { fail: [{ file: controlsFile, test: "the configurator is served a spec of every public prop of every component the library exports" }] } }],
     },
     {
       name: "every configurator change resets the story",
@@ -431,7 +431,7 @@ export const WrapsToTheFirstTab: Story = {`,
             grep: "a control changed in the configurator",
             timeoutMs: 600_000,
           },
-          expect: { fail: [{ file: interfaceE2eFile }] },
+          expect: { fail: [{ file: interfaceE2eFile, test: "on a component's docs page, which shows its configurator and no other story, a control changed in the configurator changes its preview and its code" }] },
         },
       ],
     },

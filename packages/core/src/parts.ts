@@ -53,7 +53,7 @@ export type StylesApiProps<Styles, Given = never> = DataProps & {
   /** Receives the theme and the component's props and gives each part custom properties, which sit over its `styles` and the component's own value of the same variable, and under the root's `style`. */
   vars?: (theme: SolixTheme, props: Given) => PartRecord<Styles, CustomProperties>;
   unstyled?: boolean;
-  /** Each goes on the part it names, but a key that is empty or holds a space, a control character, a noncharacter or one of `"'<>/=` writes nothing. On the root it sits over `variant`, `size`, `mod` and the component's own data attributes, such as a `Center`'s `data-inline`, and under the data attributes its behaviour writes, such as a tab's `data-selected` and `data-orientation`, under the component's other attributes and under the props given to the component; on another part, under the attributes the component gives that part. An attribute the component's behaviour leaves to the caller, such as a tab's `aria-label` or a tab panel's `aria-labelledby`, takes the given value, as a prop given to the component does: `hidden: true` hides the selected panel, but `hidden: false` does not show a panel that is not selected, since the behaviour writes its `hidden`, and a `data-selected` shows on a tab that is not selected, since the behaviour writes none there. With `renderRoot`, the root's are written here and the function receives no `attributes`. With a function as `component`, only the root's data attributes are written here, over `variant`, `size` and `mod`: that function receives `attributes` as a prop, and a component of this library writes the others by these rules. */
+  /** Each goes on the part it names, but a key that is empty or holds a space, a control character, a noncharacter or one of `"'<>/=` writes nothing. A boolean given to a key that starts with `aria-`, in any case, is written as `"true"` or `"false"`, here or as a prop to a root that is an element; a function given as `component` without `renderRoot` receives such a prop unchanged. On any other key, `true` writes the attribute empty and `false` leaves it out. On the root it sits over `variant`, `size`, `mod` and the component's own data attributes, such as a `Center`'s `data-inline`, and under the data attributes its behaviour writes, such as a tab's `data-selected` and `data-orientation`, under the component's other attributes and under the props given to the component; on another part, under the attributes the component gives that part. An attribute the component's behaviour leaves to the caller, such as a tab's `aria-label` or a tab panel's `aria-labelledby`, takes the given value, as a prop given to the component does: `hidden: true` hides the selected panel, but `hidden: false` does not show a panel that is not selected, since the behaviour writes its `hidden`, and a `data-selected` shows on a tab that is not selected, since the behaviour writes none there. With `renderRoot`, the root's are written here and the function receives no `attributes`. With a function as `component`, only the root's data attributes are written here, over `variant`, `size` and `mod`: that function receives `attributes` as a prop, and a component of this library writes the others by these rules. */
   attributes?: Partial<Record<keyof Styles, PartAttributes>>;
 };
 
@@ -106,6 +106,13 @@ export type HandledKey = (typeof handledKeys)[number];
 const handled = new Set<PropertyKey>(handledKeys);
 
 const unwritable = (key: PropertyKey) => typeof key === "string" && !isAttributeName(key);
+
+const asciiLowercase = (name: string) => name.replace(/[A-Z]+/g, (upper) => upper.toLowerCase());
+
+const ariaKey = /^aria-/i;
+
+const ariaValue = <Value>(key: string, value: Value): Value | string =>
+  typeof value === "boolean" && ariaKey.test(key) ? String(value) : value;
 
 type Styling = {
   /** They go on the root, next to the component's own classes. */
@@ -327,12 +334,44 @@ export function createParts(
     ...stylesOf(partsOf(from.styles, theme(), from)[name]),
     ...varsOf(from.vars, theme(), from)[name],
   });
-  const owned = (key: PropertyKey) => options?.owns?.(key) === true;
-  const givenAttributes = (from: StylesApiInput, name: string, onRoot: boolean) => {
+  const ownAttributes = options?.own ?? {};
+  const ownNames = new Set(Object.keys(ownAttributes).map(asciiLowercase));
+  const owned = (key: PropertyKey) =>
+    options?.owns?.(key) === true ||
+    (typeof key === "string" &&
+      !wrapsAComponent() &&
+      !Object.hasOwn(ownAttributes, key) &&
+      ownNames.has(asciiLowercase(key)));
+  const kept = omit(rest, (key) => handled.has(key) || unwritable(key) || owned(key));
+  const converted = (key: PropertyKey) =>
+    typeof key === "string" && ariaKey.test(key) && !wrapsAComponent();
+  const forwarded: object = merge(
+    () =>
+      Object.defineProperties(
+        {},
+        Object.fromEntries(
+          Object.keys(kept)
+            .filter(converted)
+            .map((key) => [
+              key,
+              {
+                enumerable: true,
+                configurable: true,
+                get: () => ariaValue(key, Reflect.get(kept, key)),
+              },
+            ]),
+        ),
+      ),
+    omit(kept, converted),
+  );
+  const givenAttributes = (from: StylesApiInput, name: string, onRoot: boolean): PartAttributes => {
     const attributes = from.attributes?.[name];
-    return isRecord(attributes)
-      ? omit(attributes, (key) => unwritable(key) || (onRoot && owned(key)))
-      : {};
+    if (!isRecord(attributes)) return {};
+    return Object.fromEntries(
+      Object.entries(attributes)
+        .filter(([key]) => !unwritable(key) && !(onRoot && owned(key)))
+        .map(([key, value]) => [key, ariaValue(key, value)]),
+    );
   };
   const carried = options?.carried;
   const partClass = (name: string): JSX.ClassValue => [
@@ -341,7 +380,6 @@ export function createParts(
     name === rootPart && carried !== undefined ? givenClass(carried.from, carried.part) : undefined,
     givenClass(props, name),
   ];
-  const forwarded: object = omit(rest, (key) => handled.has(key) || unwritable(key) || owned(key));
   const mods = () =>
     boxAttributes(rest, [
       ...resolvers.map(({ resolved }) => resolved().mod),
@@ -358,7 +396,7 @@ export function createParts(
             ),
           )
         : givenAttributes(props, rootPart, true),
-    options?.own ?? {},
+    ownAttributes,
     forwarded,
     () => (wrapsAComponent() ? stylesApi : {}),
     {

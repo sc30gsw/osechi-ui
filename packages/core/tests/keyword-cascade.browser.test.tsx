@@ -93,6 +93,15 @@ const cases: Case[] = [
     wide: "40px",
   },
   {
+    what: "a style prop revert-layer at md reverts a Space variable on the same property too",
+    component: "Space",
+    props: { h: 40, mih: { md: "revert-layer" } },
+    parent: "display: flex; min-height: 10px",
+    property: "min-height",
+    narrow: "40px",
+    wide: "auto",
+  },
+  {
     what: "a style prop keyword at its base gives way to a value at md",
     component: "Box",
     props: { mih: { base: "inherit", md: 40 } },

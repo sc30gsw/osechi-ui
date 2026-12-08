@@ -1,9 +1,11 @@
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, posix } from "node:path";
 import { engineNames } from "#/scripts/browser-engines.mjs";
-import { parseVitestJsonReport, type Observed, type Run } from "#/scripts/skill-checks.ts";
+import { observedTestsOfE2eReport } from "#/scripts/e2e-report.ts";
+import { observedTestsVariable, parseObservedTests } from "#/scripts/observed-tests-reporter.ts";
+import type { Observed, Run, RunEnd } from "#/scripts/skill-checks.ts";
 
 export type ExecuteCommand = (
   run: Run,
@@ -12,6 +14,8 @@ export type ExecuteCommand = (
 ) => Observed | Promise<Observed>;
 
 const defaultTimeoutMs = 600_000;
+const observedTestsReporter = join(import.meta.dirname, "observed-tests-reporter.ts");
+const e2eOutput = join(".e2e", "skill-check");
 
 export function cleanEnvironment(seed?: number): NodeJS.ProcessEnv {
   const entries = Object.entries(process.env).filter(
@@ -44,12 +48,7 @@ export function runCommand(
   cwd: string,
   env: NodeJS.ProcessEnv,
   timeoutMs: number,
-): Promise<{
-  readonly status: number | null;
-  readonly timedOut: boolean;
-  readonly started: boolean;
-  readonly output: string;
-}> {
+): Promise<{ readonly end: RunEnd; readonly output: string }> {
   return new Promise((resolvePromise) => {
     const grouped = process.platform !== "win32";
     const child = spawn(command, args, {
@@ -101,6 +100,11 @@ export function runCommand(
       }
       target.push(chunk);
     };
+    const endOf = (status: number | null): RunEnd => {
+      if (timedOut) return { kind: "timedOut" };
+      if (child.pid === undefined) return { kind: "infrastructureFailed" };
+      return status === null ? { kind: "killed" } : { kind: "exited", code: status };
+    };
     const finish = (status: number | null, spawnError?: Error) => {
       if (settled) return;
       settled = true;
@@ -109,9 +113,7 @@ export function runCommand(
       const failure = spawnError ?? outputError;
       const spawnMessage = failure === undefined ? "" : `\n${failure.message}`;
       resolvePromise({
-        status: timedOut ? null : status,
-        timedOut,
-        started: child.pid !== undefined,
+        end: endOf(status),
         output: `${Buffer.concat(chunks).toString("utf8")}\n${Buffer.concat(errors).toString("utf8")}${spawnMessage}`,
       });
     };
@@ -122,6 +124,8 @@ export function runCommand(
   });
 }
 
+const infrastructureFailed: RunEnd = { kind: "infrastructureFailed" };
+
 async function runE2eWithBuild(
   vp: string,
   run: Extract<Run, { readonly tool: "e2e" }>,
@@ -130,35 +134,31 @@ async function runE2eWithBuild(
   timeoutMs: number,
 ): Promise<Observed> {
   const build = await runCommand(vp, ["run", "build:packages"], worktreeDirectory, env, timeoutMs);
-  if (build.timedOut || build.status !== 0) {
+  if (build.end.kind !== "exited" || build.end.code !== 0) {
     return {
-      exit: build.status,
-      timedOut: build.timedOut,
+      end: build.end.kind === "exited" ? infrastructureFailed : build.end,
       diagnosticRun: true,
-      infrastructureFailure: !build.started || build.status !== null,
       output: build.output,
       tests: [],
     };
   }
-  const args = ["run", "e2e", "run"];
+  const projectDirectory = posix.dirname(run.config ?? "e2e.config.ts");
+  const output = join(worktreeDirectory, projectDirectory, e2eOutput);
+  const args = ["run", "e2e", "run", "--output", output];
   if (run.config !== undefined) args.push("--config", run.config);
   args.push(...run.files);
   if (run.target !== undefined) args.push("--target", run.target);
   if (run.grep !== undefined) args.push("--grep", run.grep);
-  const { status, timedOut, started, output } = await runCommand(
-    vp,
-    args,
-    worktreeDirectory,
-    env,
-    timeoutMs,
-  );
+  const ran = await runCommand(vp, args, worktreeDirectory, env, timeoutMs);
+  const exitedOutsideTheTests =
+    ran.end.kind === "exited" && ran.end.code !== 0 && ran.end.code !== 1;
+  const report = join(output, "report.json");
   return {
-    exit: status,
-    timedOut,
-    diagnosticRun: true,
-    infrastructureFailure: !started || (status !== null && status !== 0 && status !== 1),
-    output,
-    tests: [],
+    end: exitedOutsideTheTests ? infrastructureFailed : ran.end,
+    output: ran.output,
+    tests: existsSync(report)
+      ? observedTestsOfE2eReport(readFileSync(report, "utf8"), projectDirectory)
+      : [],
   };
 }
 
@@ -169,63 +169,37 @@ export async function defaultExecute(
 ): Promise<Observed> {
   const timeoutMs = run.timeoutMs ?? defaultTimeoutMs;
   const vp = vpBinaryIn(worktreeDirectory);
-  if (run.tool === "check") {
-    const { status, timedOut, started, output } = await runCommand(
-      vp,
-      ["check", "--deny-warnings"],
-      worktreeDirectory,
-      env,
-      timeoutMs,
-    );
-    return {
-      exit: status,
-      timedOut,
-      diagnosticRun: true,
-      infrastructureFailure: !started,
-      output,
-      tests: [],
-    };
-  }
-  if (run.tool === "tla-ts") {
-    const { status, timedOut, started, output } = await runCommand(
-      vp,
-      ["exec", "tla-ts", "-noGenerateSpecTE", run.model],
-      worktreeDirectory,
-      env,
-      timeoutMs,
-    );
-    return {
-      exit: status,
-      timedOut,
-      diagnosticRun: true,
-      infrastructureFailure: !started,
-      output,
-      tests: [],
-    };
+  if (run.tool === "check" || run.tool === "tla-ts") {
+    const args =
+      run.tool === "check"
+        ? ["check", "--deny-warnings"]
+        : ["exec", "tla-ts", "-noGenerateSpecTE", run.model];
+    const { end, output } = await runCommand(vp, args, worktreeDirectory, env, timeoutMs);
+    return { end, diagnosticRun: true, output, tests: [] };
   }
   if (run.tool === "e2e") {
     return runE2eWithBuild(vp, run, worktreeDirectory, env, timeoutMs);
   }
   const reportDirectory = mkdtempSync(join(tmpdir(), "solix-skill-report-"));
-  const reportFile = join(reportDirectory, "vitest.json");
+  const reportFile = join(reportDirectory, "observed-tests.json");
   try {
-    const args = ["test", "run", "--reporter=json", `--outputFile=${reportFile}`];
+    const args = ["test", "run", `--reporter=${observedTestsReporter}`];
     for (const project of run.projects ?? []) args.push("--project", project);
     if (run.testNamePattern !== undefined) args.push("--testNamePattern", run.testNamePattern);
     if (run.passWithNoTests) args.push("--passWithNoTests");
     args.push(...run.files);
-    const { status, timedOut, started, output } = await runCommand(
+    const { end, output } = await runCommand(
       vp,
       args,
       worktreeDirectory,
-      env,
+      { ...env, [observedTestsVariable]: reportFile },
       timeoutMs,
     );
     const tests =
-      !timedOut && existsSync(reportFile)
-        ? parseVitestJsonReport(readFileSync(reportFile, "utf8"), worktreeDirectory)
+      end.kind !== "timedOut" && existsSync(reportFile)
+        ? parseObservedTests(readFileSync(reportFile, "utf8"))
         : [];
-    return { exit: status, timedOut, infrastructureFailure: !started, output, tests };
+    return { end, output, tests };
   } finally {
     rmSync(reportDirectory, { recursive: true, force: true });
   }

@@ -23,6 +23,7 @@ import {
   type CustomProperties,
   type PartRecord,
   classesOf,
+  inOrder,
   partsOf,
   type StyleValue,
   styleOf,
@@ -532,8 +533,7 @@ export function createParts(
       : undefined,
     sourcesOf(name).map(givenClass),
   ];
-  const partStyle = (name: string): JSX.CSSProperties =>
-    Object.assign({}, ...sourcesOf(name).map(givenStyle));
+  const partStyle = (name: string): JSX.CSSProperties => inOrder(sourcesOf(name).map(givenStyle));
   const mods = () =>
     boxAttributes(rest, [
       ...resolvers.map(({ resolved }) => resolved().mod),

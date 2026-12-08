@@ -3,7 +3,7 @@ import fc from "fast-check";
 import { expect, test } from "vite-plus/test";
 import type { ButtonProps, SolixTheme, TabsProps } from "#/src/index.ts";
 import { library } from "#/tests/built-library.ts";
-import { elementCarrying, elementsOf, valuesOf } from "#/tests/markup.ts";
+import { declarationsIn, elementCarrying, elementsOf, valuesOf } from "#/tests/markup.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 
 const { Button, SolixProvider } = library;
@@ -197,4 +197,24 @@ test("a theme's defaultProps and withProps give no children or section, and give
   expect(under([], () => createComponent(Button.withProps({ renderRoot }), {}))).toContain(
     "rendered by renderRoot true",
   );
+});
+
+test("a longhand a consumer's styles give after a shorthand follows that shorthand even when the theme's styles gave the longhand first", () => {
+  const themed = themeOf("Button", { styles: { root: { "padding-left": "1rem" } } });
+  const root = elementCarrying(
+    under([themed], () =>
+      createComponent(Button, {
+        styles: { root: { padding: "0", "padding-left": "2rem" } },
+      }),
+    ),
+    "solix-Button-root",
+  );
+  const declared = declarationsIn(valuesOf(root, "style")[0]).filter(
+    ([property]) => property === "padding" || property === "padding-left",
+  );
+
+  expect(declared).toEqual([
+    ["padding", "0"],
+    ["padding-left", "2rem"],
+  ]);
 });

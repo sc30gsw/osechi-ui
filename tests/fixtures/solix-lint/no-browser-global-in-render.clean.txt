@@ -33,3 +33,5 @@ export function helper(window: { innerWidth: number }) {
 export function readWidth() {
   return globalThis.window.innerWidth;
 }
+
+export const URL_FOR = () => window.location.href;

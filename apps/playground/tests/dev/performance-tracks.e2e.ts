@@ -1,8 +1,14 @@
 import { expect } from "e2e";
 import type config from "../../../../e2e.dev.config.ts";
-import { openHydrated, test as baseTest } from "#/tests/support/e2e-playground.ts";
+import { test as baseTest } from "#/tests/support/e2e-playground.ts";
 
 const test = baseTest.extend<{}, {}, typeof config>({});
+
+function loadedTheTracks(): boolean {
+  return performance
+    .getEntriesByType("resource")
+    .some((entry) => entry.name.includes("solid-performance-tracks"));
+}
 
 function solidTimelineEntries(): number {
   return performance
@@ -13,10 +19,9 @@ function solidTimelineEntries(): number {
     ).length;
 }
 
-test("the development page paints no Solid timeline entries, because a browser can refuse one and warn", async ({
-  app,
-  browser,
+test("the development page loads no Solid performance tracks and paints no timeline entry", async ({
+  hydrated,
 }) => {
-  await openHydrated(app, browser);
-  expect(await browser.evaluate(solidTimelineEntries)).toBe(0);
+  expect(await hydrated.evaluate(loadedTheTracks)).toBe(false);
+  expect(await hydrated.evaluate(solidTimelineEntries)).toBe(0);
 });

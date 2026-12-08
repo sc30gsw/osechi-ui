@@ -1,5 +1,6 @@
 import { expectTypeOf, test } from "vite-plus/test";
-import type { SolixTheme, Tabs } from "#/src/index.ts";
+import type { JSX } from "@solidjs/web";
+import type { Button, SolixTheme, Tabs } from "#/src/index.ts";
 
 type Entries = NonNullable<SolixTheme["components"]>;
 type DefaultsOf<Name extends keyof Entries> = NonNullable<
@@ -18,4 +19,21 @@ test("a theme's defaultProps and withProps take no value, defaultValue or onChan
   expectTypeOf<FixedBy<typeof Tabs>>().not.toHaveProperty("value");
   expectTypeOf<FixedBy<typeof Tabs>>().not.toHaveProperty("defaultValue");
   expectTypeOf<FixedBy<typeof Tabs>>().not.toHaveProperty("onChange");
+});
+
+declare const button: typeof Button;
+const link = () => button.withProps({ component: "a", href: "#top" });
+const pressed = () => link()({ href: "#end", children: "End" });
+
+test("a polymorphic component's withProps and theme defaults take any component, and what withProps gives takes that component's props", () => {
+  expectTypeOf<ReturnType<typeof pressed>>().toEqualTypeOf<JSX.Element>();
+  expectTypeOf<Parameters<ReturnType<typeof link>>[0]>().toHaveProperty("href");
+  expectTypeOf<{ component: "a" }>().toExtend<DefaultsOf<"Button">>();
+  expectTypeOf<{ component: (props: object) => JSX.Element }>().toExtend<DefaultsOf<"Button">>();
+  expectTypeOf<{ component: 5 }>().not.toExtend<DefaultsOf<"Button">>();
+});
+
+test("what withProps gives carries extend and withProps", () => {
+  expectTypeOf<ReturnType<typeof link>>().toHaveProperty("extend");
+  expectTypeOf<ReturnType<typeof link>>().toHaveProperty("withProps");
 });

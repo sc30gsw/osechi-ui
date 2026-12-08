@@ -300,11 +300,22 @@ export function withDefaults<P extends object, D extends LiteralValues<D>>(
   return merge(own, themed) as WithDefaults<P, D>;
 }
 
+export type FixedComponent<P> = ((props: P) => JSX.Element) & {
+  extend: (entry: ThemeComponent<P>) => ThemeComponent<P>;
+  withProps: (fixed: Fixed<P>) => FixedComponent<P>;
+};
+
 export function withProps<P extends object>(
   component: (props: P) => JSX.Element,
-): (fixed: Fixed<P>) => (props: P) => JSX.Element {
-  return (fixed) => (props) =>
-    createComponent(component, merge(props, filled(props, [fixed])) as P);
+): (fixed: Fixed<P>) => FixedComponent<P> {
+  return (fixed) => {
+    const fixedComponent = (props: P) =>
+      createComponent(component, merge(props, filled(props, [fixed])) as P);
+    return Object.assign(fixedComponent, {
+      extend: extend<P>,
+      withProps: withProps(fixedComponent),
+    });
+  };
 }
 
 export function extend<P>(entry: ThemeComponent<P>): ThemeComponent<P> {

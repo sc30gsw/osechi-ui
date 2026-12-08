@@ -92,4 +92,5 @@ export function Button<T extends ValidComponent = "button">(rawProps: ButtonProp
 }
 
 Button.extend = extend<ButtonProps>;
-Button.withProps = withProps(Button);
+const generic: <T extends ValidComponent = "button">(props: ButtonProps<T>) => JSX.Element = Button;
+Button.withProps = withProps(generic);

@@ -61,4 +61,5 @@ export function Flex<T extends ValidComponent = "div">(rawProps: FlexProps<T>) {
 }
 
 Flex.extend = extend<FlexProps>;
-Flex.withProps = withProps(Flex);
+const generic: <T extends ValidComponent = "div">(props: FlexProps<T>) => JSX.Element = Flex;
+Flex.withProps = withProps(generic);

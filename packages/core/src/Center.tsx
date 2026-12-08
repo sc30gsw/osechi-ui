@@ -41,4 +41,5 @@ export function Center<T extends ValidComponent = "div">(rawProps: CenterProps<T
 }
 
 Center.extend = extend<CenterProps>;
-Center.withProps = withProps(Center);
+const generic: <T extends ValidComponent = "div">(props: CenterProps<T>) => JSX.Element = Center;
+Center.withProps = withProps(generic);

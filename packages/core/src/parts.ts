@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import { merge, omit } from "solid-js";
+import { createMemo, merge, omit } from "solid-js";
 import { isServer, type ComponentProps, type JSX, type ValidComponent } from "@solidjs/web";
 import { type BoxMod, boxAttributes, isAttributeName, isRecord } from "#/src/box-mod.ts";
 import { type ColorOption, type ColorPropKey, colorResolver } from "#/src/colors.ts";
@@ -94,6 +94,9 @@ const ariaKey = /^aria-/i;
 
 const ariaValue = <Value>(key: string, value: Value): Value | string =>
   typeof value === "boolean" && ariaKey.test(key) ? String(value) : value;
+
+const sameKeys = (were: readonly string[], are: readonly string[]) =>
+  were.length === are.length && were.every((key, at) => key === are[at]);
 
 type Styling = {
   /** They go on the root, next to the component's own classes. */
@@ -312,24 +315,24 @@ export function createParts(
       !Object.hasOwn(ownAttributes, key) &&
       ownNames.has(asciiLowercase(key)));
   const kept = omit(rest, (key) => handled.has(key) || unwritable(key) || owned(key));
+  const ariaKeys = createMemo(
+    () => (wrapsAComponent() ? [] : Object.keys(kept).filter((key) => ariaKey.test(key))),
+    { equals: sameKeys },
+  );
   const forwarded: object = merge(kept, () =>
-    wrapsAComponent()
-      ? {}
-      : Object.defineProperties(
-          {},
-          Object.fromEntries(
-            Object.keys(kept)
-              .filter((key) => ariaKey.test(key))
-              .map((key) => [
-                key,
-                {
-                  enumerable: true,
-                  configurable: true,
-                  get: () => ariaValue(key, Reflect.get(kept, key)),
-                },
-              ]),
-          ),
-        ),
+    Object.defineProperties(
+      {},
+      Object.fromEntries(
+        ariaKeys().map((key) => [
+          key,
+          {
+            enumerable: true,
+            configurable: true,
+            get: () => ariaValue(key, Reflect.get(kept, key)),
+          },
+        ]),
+      ),
+    ),
   );
   const given = (name: string): PartAttributes => {
     const attributes = props.attributes?.[name];

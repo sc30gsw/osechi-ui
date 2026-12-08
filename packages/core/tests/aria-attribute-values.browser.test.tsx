@@ -8,12 +8,26 @@ import {
   Loading,
   merge,
 } from "solid-js";
-import { expect, test } from "vite-plus/test";
+import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
+import {
+  openSolidDiagnosticsGate,
+  type SolidDiagnosticsGate,
+} from "../../../tests/support/solid-diagnostics.ts";
 
 const library = (await import("#/dist/index.js")) as typeof Library;
 
 const untyped = (component: unknown) => component as Component<Record<string, unknown>>;
+
+let gate: SolidDiagnosticsGate;
+
+beforeEach(() => {
+  gate = openSolidDiagnosticsGate({ exclusive: true });
+});
+
+afterEach(() => {
+  expect(gate.finishDescribed()).toEqual([]);
+});
 
 const Tabs = untyped(library.Tabs);
 const TabsList = untyped(library.Tabs.List);
@@ -265,4 +279,29 @@ test("a renderRoot receives a boolean aria prop as the string the root writes", 
   );
 
   expect(received).toEqual(["false", "true"]);
+});
+
+test("a Box keeps its children when a key that is not aria is added after the first render", () => {
+  const [given, setGiven] = createStore<Record<string, string>>({});
+  let made = 0;
+  using root = mounted(() =>
+    createComponent(
+      untyped(library.Box),
+      merge(given, {
+        get children() {
+          made += 1;
+          return <span>Child</span>;
+        },
+      }),
+    ),
+  );
+  const child = root.host.querySelector("span");
+  setGiven((draft) => {
+    draft.title = "Title";
+  });
+  flush();
+
+  expect(root.host.querySelector("div")?.getAttribute("title")).toBe("Title");
+  expect(made).toBe(1);
+  expect(root.host.querySelector("span")).toBe(child);
 });

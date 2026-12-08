@@ -78,7 +78,7 @@ test("a Box that renders a library component gives it the vars as its style, not
   expect(valuesOf(button, "vars")).toEqual([]);
 });
 
-test("a Box that renders a library component calls classes and styles once, with its own props", () => {
+test("a Box that renders a library component gives classes and styles only its own props", () => {
   const seen: unknown[] = [];
   const elements = rendered(() =>
     createComponent(library.Box<typeof library.Button>, {
@@ -127,6 +127,56 @@ test("a function given to a component inside a nested provider receives the oute
     fontFamily: "sans-serif",
     headings: { fontFamily: "monospace" },
   });
+});
+
+test("a provider given no usable theme passes the outer theme on", () => {
+  const seen: SolixTheme[] = [];
+  const read = {
+    classes: (theme: SolixTheme) => {
+      seen.push(theme);
+      return {};
+    },
+  };
+  const outer: SolixTheme = { primaryColor: "grape" };
+
+  for (const given of [undefined, JSON.parse("null")]) {
+    rendered(
+      within(outer, () =>
+        createComponent(library.SolixProvider, {
+          theme: given,
+          get children() {
+            return createComponent(library.Box, read);
+          },
+        }),
+      ),
+    );
+  }
+
+  expect(seen.length).toBeGreaterThan(1);
+  expect(seen.every((theme) => theme.primaryColor === "grape")).toBe(true);
+});
+
+test("an own __proto__ key of a nested theme is data, not a prototype", () => {
+  const seen: SolixTheme[] = [];
+  const inner: SolixTheme = JSON.parse('{"__proto__":{"polluted":1},"fontFamily":"serif"}');
+  rendered(
+    within({ primaryColor: "grape" }, () =>
+      createComponent(library.SolixProvider, {
+        theme: inner,
+        get children() {
+          return createComponent(library.Box, {
+            classes: (theme) => {
+              seen.push(theme);
+              return {};
+            },
+          });
+        },
+      }),
+    ),
+  );
+
+  expect(Reflect.get(seen[0], "polluted")).toBeUndefined();
+  expect(seen[0].fontFamily).toBe("serif");
 });
 
 const notAttributeNames = { "": 0, "a b": 1, "a=b": 2, 'a"b': 3 };

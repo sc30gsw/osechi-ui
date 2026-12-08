@@ -144,11 +144,16 @@ export function createTheme(theme: SolixTheme): SolixTheme {
 }
 
 export function mergeThemes(outer: SolixTheme, inner: SolixTheme | undefined): SolixTheme {
-  if (inner === undefined) return outer;
+  if (!isRecord(inner)) return outer;
   const merged: SolixTheme = { ...outer };
   for (const [key, value] of Object.entries(inner)) {
     const before = Reflect.get(outer, key);
-    Reflect.set(merged, key, isRecord(value) && isRecord(before) ? { ...before, ...value } : value);
+    Reflect.defineProperty(merged, key, {
+      value: isRecord(value) && isRecord(before) ? { ...before, ...value } : value,
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
   }
   return merged;
 }

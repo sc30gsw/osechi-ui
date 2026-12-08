@@ -2,7 +2,7 @@ type Account = { login: string; isBot: boolean };
 
 const deletedAccount = "deleted account";
 
-export type ReviewComment = {
+type ReviewComment = {
   id: number;
   inReplyTo: number | undefined;
   author: Account | typeof deletedAccount;

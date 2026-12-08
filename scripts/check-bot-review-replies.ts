@@ -15,25 +15,30 @@ function pagesOf(pullRequest: string): unknown {
   return JSON.parse(run.stdout);
 }
 
-const [pullRequest, ...extra] = process.argv.slice(2);
-if (pullRequest === undefined || extra.length > 0 || !/^[1-9]\d*$/.test(pullRequest)) {
-  console.error(usage);
-  process.exit(2);
-}
-try {
-  const pages = pagesOf(pullRequest);
-  const { handled, unhandled } = readThreads(
-    parseReviewComments(Array.isArray(pages) ? pages.flat() : pages),
-  );
-  if (unhandled.length > 0) {
-    console.error(
-      `${unhandled.length} bot review ${unhandled.length === 1 ? "thread has" : "threads have"} neither a reply by a person nor the bot's own "Resolved" reply. Fix each or reply with the reason, then run this again.`,
-    );
-    for (const thread of unhandled) console.error(describeThread(thread));
-    process.exit(1);
+function main(args: readonly string[]): number {
+  const [pullRequest, ...extra] = args;
+  if (pullRequest === undefined || extra.length > 0 || !/^[1-9]\d*$/.test(pullRequest)) {
+    console.error(usage);
+    return 2;
   }
-  console.log(`${handled} bot review ${handled === 1 ? "thread is" : "threads are"} handled.`);
-} catch (error) {
-  console.error(error instanceof Error ? error.message : String(error));
-  process.exit(2);
+  try {
+    const pages = pagesOf(pullRequest);
+    const { handled, unhandled } = readThreads(
+      parseReviewComments(Array.isArray(pages) ? pages.flat() : pages),
+    );
+    if (unhandled.length > 0) {
+      console.error(
+        `${unhandled.length} bot review ${unhandled.length === 1 ? "thread has" : "threads have"} neither a reply by a person nor the bot's own "Resolved" reply. Fix each or reply with the reason, then run this again.`,
+      );
+      for (const thread of unhandled) console.error(describeThread(thread));
+      return 1;
+    }
+    console.log(`${handled} bot review ${handled === 1 ? "thread is" : "threads are"} handled.`);
+    return 0;
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    return 2;
+  }
 }
+
+process.exitCode = main(process.argv.slice(2));

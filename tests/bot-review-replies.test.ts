@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { chmodSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vite-plus/test";
@@ -200,17 +200,23 @@ if (answer === "fail") {
 process.stdout.write(answer);
 `;
 
-async function checked(answer: string, args = ["154"]) {
+async function withGhStandIn<T>(
+  answer: string,
+  use: (env: NodeJS.ProcessEnv, gh: string) => T | Promise<T>,
+): Promise<T> {
   return inTemporaryTree({ answer, "bin/.keep": "" }, (root) => {
     const gh = join(root, "bin/gh");
     writeFileSync(gh, ghStandIn(join(root, "answer"), `${gh}.calls`));
     chmodSync(gh, 0o755);
-    const run = spawnSync(process.execPath, [check, ...args], {
-      encoding: "utf8",
-      env: { ...process.env, PATH: `${join(root, "bin")}:${process.env.PATH}` },
-    });
-    return { ...run, calls: callsOf(gh) };
+    return use({ ...process.env, PATH: `${join(root, "bin")}:${process.env.PATH}` }, gh);
   });
+}
+
+async function checked(answer: string, args = ["154"]) {
+  return withGhStandIn(answer, (env, gh) => ({
+    ...spawnSync(process.execPath, [check, ...args], { encoding: "utf8", env }),
+    calls: callsOf(gh),
+  }));
 }
 
 describe("the bot review replies check", () => {
@@ -274,4 +280,33 @@ describe("the bot review replies check", () => {
     expect(run.status).toBe(2);
     expect(run.stderr).toContain(message);
   });
+
+  test(
+    "writes every unanswered thread through a pipe nobody reads yet before it exits 1",
+    { tags: ["rule:bot-review-thread-reply"] },
+    async () => {
+      const threads = Array.from({ length: 4000 }, (_, index) =>
+        comment(index + 1, bot, `🔴 **Finding ${index + 1}**`),
+      );
+      const { status, report } = await withGhStandIn(JSON.stringify([threads]), async (env) => {
+        const run = spawn(process.execPath, [check, "154"], {
+          env,
+          stdio: ["ignore", "ignore", "pipe"],
+        });
+        const chunks: Buffer[] = [];
+        run.stderr.on("data", (chunk: Buffer) => chunks.push(chunk));
+        run.stderr.pause();
+        await Promise.race([
+          new Promise((resolvePromise) => run.on("exit", resolvePromise)),
+          new Promise((resolvePromise) => setTimeout(resolvePromise, 5000)),
+        ]);
+        run.stderr.resume();
+        const code = await new Promise((resolvePromise) => run.on("close", resolvePromise));
+        return { status: code, report: Buffer.concat(chunks).toString("utf8") };
+      });
+
+      expect(report.match(/ scripts\/a\.ts 🔴 /g)?.length).toBe(threads.length);
+      expect(status).toBe(1);
+    },
+  );
 });

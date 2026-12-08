@@ -56,5 +56,8 @@ export function Broken(props: { value: number }) {
       setDraft(value);
     },
   });
+  createEffect(() => props.value, {
+    ["effect"]: (value) => setDraft(value),
+  });
   return [draft, list, pending, counted, aliased];
 }

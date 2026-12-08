@@ -10,7 +10,6 @@ export function duplicateTitleProblems(
   others: readonly PullRequestTitle[],
   options: {
     except?: number;
-    /** Before create: true, so a closed unmerged twin must be reopened. On an open PR: false, so only another open twin fails. */
     includeClosedUnmerged: boolean;
   },
 ): string[] {

@@ -2,7 +2,11 @@ import { spawnSync } from "node:child_process";
 import { chmodSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vite-plus/test";
-import { parseReviewComments, readThreads, resolvedMark } from "#/scripts/bot-review-replies.ts";
+import {
+  parseReviewComments,
+  readThreads,
+  devinResolvedMark,
+} from "#/scripts/bot-review-replies.ts";
 import { callsOf } from "#/tests/support/shims.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
@@ -71,8 +75,8 @@ describe("readThreads", () => {
     () => {
       const replies = [
         comment(2, bot, "Still open: the hook misses the case.", 1),
-        comment(3, otherBot, `${resolvedMark}: looks fixed.`, 1),
-        comment(4, bot, `Note: ${resolvedMark}`, 1),
+        comment(3, otherBot, `${devinResolvedMark}: looks fixed.`, 1),
+        comment(4, bot, `Note: ${devinResolvedMark}`, 1),
       ];
 
       expect(threadsOf(finding, ...replies).unhandled.map(({ id }) => id)).toEqual([1]);
@@ -94,10 +98,25 @@ describe("readThreads", () => {
     "a bot thread with the same bot's reply that starts with the Resolved mark is handled",
     { tags: ["rule:bot-review-thread-reply"] },
     () => {
-      expect(threadsOf(finding, comment(2, bot, `${resolvedMark}: the fix holds.`, 1))).toEqual({
+      expect(
+        threadsOf(finding, comment(2, bot, `${devinResolvedMark}: the fix holds.`, 1)),
+      ).toEqual({
         handled: 1,
         unhandled: [],
       });
+    },
+  );
+
+  test(
+    "the Resolved mark counts after leading whitespace and before the end, a colon or a space, but not before a word character",
+    { tags: ["rule:bot-review-thread-reply"] },
+    () => {
+      const handledBy = (body: string) => threadsOf(finding, comment(2, bot, body, 1)).handled;
+
+      expect(handledBy(`\n  ${devinResolvedMark}: the fix holds.`)).toBe(1);
+      expect(handledBy(devinResolvedMark)).toBe(1);
+      expect(handledBy(`${devinResolvedMark} by d93b26b6.`)).toBe(1);
+      expect(handledBy(`${devinResolvedMark}ness is not reached.`)).toBe(0);
     },
   );
 

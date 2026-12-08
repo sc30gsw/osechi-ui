@@ -17,7 +17,7 @@ type ThreadReading = { handled: number; unhandled: UnhandledThread[] };
 
 type BotThread = ReviewComment & { author: Account };
 
-export const resolvedMark = "✅ **Resolved**";
+export const devinResolvedMark = "✅ **Resolved**";
 
 function isBotThread(comment: ReviewComment): comment is BotThread {
   return (
@@ -25,9 +25,17 @@ function isBotThread(comment: ReviewComment): comment is BotThread {
   );
 }
 
+function isResolvedReply(body: string): boolean {
+  const reply = body.trimStart();
+  return (
+    reply.startsWith(devinResolvedMark) &&
+    !/^[\p{L}\p{N}_]/u.test(reply.slice(devinResolvedMark.length))
+  );
+}
+
 function handles(thread: BotThread, { author, body }: ReviewComment): boolean {
   if (author === deletedAccount) return false;
-  return !author.isBot || (author.login === thread.author.login && body.startsWith(resolvedMark));
+  return !author.isBot || (author.login === thread.author.login && isResolvedReply(body));
 }
 
 function firstLineOf(body: string): string {

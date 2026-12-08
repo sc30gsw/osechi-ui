@@ -1,5 +1,13 @@
 import { createComponent, type JSX, render } from "@solidjs/web";
-import type { Component } from "solid-js";
+import {
+  type Component,
+  createMemo,
+  createSignal,
+  createStore,
+  flush,
+  Loading,
+  merge,
+} from "solid-js";
 import { expect, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
 
@@ -123,3 +131,138 @@ test.each(passedThrough)(
     }
   },
 );
+
+function mounted(element: () => JSX.Element) {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const dispose = render(element, host);
+  return {
+    host,
+    [Symbol.dispose]() {
+      dispose();
+      host.remove();
+    },
+  };
+}
+
+test("a renderRoot that renders only its children renders them while an aria prop waits", () => {
+  const Box = untyped(library.Box);
+  using root = mounted(() => {
+    const label = createMemo(() => new Promise<string>(() => {}));
+    return (
+      <Loading fallback="Waiting">
+        <Box
+          aria-label={label()}
+          renderRoot={(given: { children: JSX.Element }) => <section>{given.children}</section>}
+        >
+          Hello
+        </Box>
+      </Loading>
+    );
+  });
+  flush();
+
+  expect(root.host.innerHTML).toBe("<section>Hello</section>");
+});
+
+test("a renderRoot reads its children once while an aria prop changes", () => {
+  const Box = untyped(library.Box);
+  const [pressed, setPressed] = createSignal(false);
+  let reads = 0;
+  using root = mounted(() => (
+    <Box
+      aria-pressed={pressed()}
+      renderRoot={(given: { children: JSX.Element }) => (
+        <section>
+          {(() => {
+            reads += 1;
+            return given.children;
+          })()}
+        </section>
+      )}
+    >
+      Hello
+    </Box>
+  ));
+  for (const _ of [1, 2, 3, 4, 5]) {
+    setPressed((was) => !was);
+    flush();
+  }
+
+  expect(root.host.textContent).toBe("Hello");
+  expect(reads).toBe(1);
+});
+
+const changed: [name: string, key: string, from: boolean, to: boolean][] = [
+  ["Box", "aria-expanded", false, true],
+  ["Button", "aria-pressed", true, false],
+];
+
+test.each(changed)(
+  "a %s keeps its children when %s changes from %s to %s",
+  (name, key, from, to) => {
+    const component = untyped(library[name as keyof typeof library]);
+    const [value, setValue] = createSignal(from);
+    let made = 0;
+    using root = mounted(() =>
+      createComponent(component, {
+        get [key]() {
+          return value();
+        },
+        get children() {
+          made += 1;
+          return <span>Child</span>;
+        },
+      }),
+    );
+    const child = root.host.querySelector("span");
+    setValue(to);
+    flush();
+
+    expect(root.host.querySelector(`[${key}]`)?.getAttribute(key)).toBe(String(to));
+    expect(made).toBe(1);
+    expect(root.host.querySelector("span")).toBe(child);
+  },
+);
+
+test("an aria prop added and removed after the first render is written and taken away", () => {
+  const [given, setGiven] = createStore<Record<string, boolean>>({});
+  using root = mounted(() =>
+    createComponent(untyped(library.Box), merge(given, { children: "Hello" })),
+  );
+  const written = () => root.host.querySelector("div")?.getAttribute("aria-expanded");
+  const seen = [written()];
+  setGiven((draft) => {
+    draft["aria-expanded"] = false;
+  });
+  flush();
+  seen.push(written());
+  setGiven((draft) => {
+    draft["aria-expanded"] = true;
+  });
+  flush();
+  seen.push(written());
+  setGiven((draft) => {
+    delete draft["aria-expanded"];
+  });
+  flush();
+  seen.push(written());
+
+  expect(seen).toEqual([null, "false", "true", null]);
+});
+
+test("a renderRoot receives a boolean aria prop as the string the root writes", () => {
+  const received: unknown[] = [];
+  using _ = mounted(() =>
+    createComponent(untyped(library.Box), {
+      "aria-expanded": false,
+      "aria-hidden": true,
+      renderRoot: (given: Record<string, unknown>) => {
+        received.push(given["aria-expanded"], given["aria-hidden"]);
+        return <section />;
+      },
+    }),
+  );
+
+  expect(received).toEqual(["false", "true"]);
+});

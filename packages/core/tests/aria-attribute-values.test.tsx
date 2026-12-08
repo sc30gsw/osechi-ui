@@ -1,4 +1,5 @@
-import type { JSX } from "@solidjs/web";
+import { type JSX, renderToString } from "@solidjs/web";
+import { createMemo, Loading } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { library } from "#/tests/built-library.ts";
 import { render } from "#/tests/fixtures.ts";
@@ -84,3 +85,26 @@ test.each(passedThrough)(
     expect(received).toEqual([given]);
   },
 );
+
+test("a renderRoot that renders only its children renders them on the server while an aria prop waits", () => {
+  const Box = library.Box;
+  const html = renderToString(() => {
+    const label = createMemo(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      return "Label";
+    });
+    return (
+      <Loading fallback="Waiting">
+        <Box
+          aria-label={label()}
+          renderRoot={(root) => <section>{root.children as JSX.Element}</section>}
+        >
+          Hello
+        </Box>
+      </Loading>
+    );
+  });
+
+  expect(html).toContain("<section>Hello</section>");
+  expect(html).not.toContain("Waiting");
+});

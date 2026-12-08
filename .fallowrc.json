@@ -10,6 +10,7 @@
     "scripts/check-private-terms.mjs",
     "scripts/check-commit-message.ts",
     "scripts/check-pull-request-text.ts",
+    "scripts/check-bot-review-replies.ts",
     "scripts/pack-video-evidence.ts",
     "scripts/refuse-kill-by-name.mjs",
     "scripts/refuse-git-stash.mjs",

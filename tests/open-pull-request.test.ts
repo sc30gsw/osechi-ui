@@ -408,3 +408,20 @@ test(
     expect(named).toEqual([]);
   },
 );
+
+test(
+  "open-pull-request runs the bot review replies check each time a task on the pull request ends and at each poll of its watch",
+  { tags: ["rule:bot-review-thread-reply"] },
+  () => {
+    const parts = partsOf(read(openPullRequest));
+
+    for (const part of ["Merge status", "What this skill does not cover"]) {
+      expect(parts.get(part)).toContain(
+        "run `node scripts/check-bot-review-replies.ts <pull request>`",
+      );
+    }
+    expect(parts.get("Merge status")).toContain(
+      "While it exits with any status but 0, report the pull request as not ready to merge",
+    );
+  },
+);

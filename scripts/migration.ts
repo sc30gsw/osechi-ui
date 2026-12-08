@@ -203,6 +203,11 @@ const rows: readonly MigrationRow[] = [
     note: "It server-renders the built components in the test process; e2e compiles their preserved JSX as React because Solid has no automatic jsx runtime",
   },
   {
+    source: "apps/playground/tests/entry-preload.test.ts",
+    status: "stays",
+    note: notPlaywright,
+  },
+  {
     source: "apps/playground/tests/font-family.test.ts",
     tests: [
       "with scripts on, the page's text, a Button and a TextInput take the --osechi-font-family token's default and not the browser's own font, and the provider's fontFamily reaches only what its selector names",

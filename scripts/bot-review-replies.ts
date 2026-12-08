@@ -1,7 +1,11 @@
+type Account = { login: string; isBot: boolean };
+
+const deletedAccount = "deleted account";
+
 export type ReviewComment = {
   id: number;
   inReplyTo: number | undefined;
-  author: string;
+  author: Account | typeof deletedAccount;
   path: string;
   body: string;
   url: string;
@@ -11,17 +15,19 @@ type UnhandledThread = Pick<ReviewComment, "id" | "path" | "url"> & { firstLine:
 
 type ThreadReading = { handled: number; unhandled: UnhandledThread[] };
 
-export const resolvedMark = "✅ **Resolved**";
-const deletedAccount = "ghost";
+type BotThread = ReviewComment & { author: Account };
 
-function isBot(author: string): boolean {
-  return author.endsWith("[bot]");
+export const resolvedMark = "✅ **Resolved**";
+
+function isBotThread(comment: ReviewComment): comment is BotThread {
+  return (
+    comment.inReplyTo === undefined && comment.author !== deletedAccount && comment.author.isBot
+  );
 }
 
-function handles(thread: ReviewComment, reply: ReviewComment): boolean {
-  return (
-    !isBot(reply.author) || (reply.author === thread.author && reply.body.startsWith(resolvedMark))
-  );
+function handles(thread: BotThread, { author, body }: ReviewComment): boolean {
+  if (author === deletedAccount) return false;
+  return !author.isBot || (author.login === thread.author.login && body.startsWith(resolvedMark));
 }
 
 function firstLineOf(body: string): string {
@@ -39,9 +45,7 @@ function unhandled({ id, path, url, body }: ReviewComment): UnhandledThread {
 }
 
 export function readThreads(comments: readonly ReviewComment[]): ThreadReading {
-  const threads = comments.filter(
-    ({ inReplyTo, author }) => inReplyTo === undefined && isBot(author),
-  );
+  const threads = comments.filter(isBotThread);
   const open = threads.filter(
     (thread) => !comments.some((reply) => reply.inReplyTo === thread.id && handles(thread, reply)),
   );
@@ -56,24 +60,32 @@ function field(value: unknown, key: string): unknown {
   return typeof value === "object" && value !== null ? Reflect.get(value, key) : undefined;
 }
 
+function authorOf(user: unknown): ReviewComment["author"] | undefined {
+  if (user === null) return deletedAccount;
+  const login = field(user, "login");
+  const type = field(user, "type");
+  return typeof login === "string" && typeof type === "string"
+    ? { login, isBot: type === "Bot" }
+    : undefined;
+}
+
 function commentOf(entry: unknown, index: number): ReviewComment {
   const id = field(entry, "id");
   const inReplyTo = field(entry, "in_reply_to_id") ?? undefined;
-  const user = field(entry, "user");
-  const author = user === null ? deletedAccount : field(user, "login");
+  const author = authorOf(field(entry, "user"));
   const path = field(entry, "path");
   const body = field(entry, "body");
   const url = field(entry, "html_url");
   if (
     typeof id !== "number" ||
     (inReplyTo !== undefined && typeof inReplyTo !== "number") ||
-    typeof author !== "string" ||
+    author === undefined ||
     typeof path !== "string" ||
     typeof body !== "string" ||
     typeof url !== "string"
   ) {
     throw new Error(
-      `review comment ${index} is not a review comment: it needs a number id, a number in_reply_to_id or none, a user login, a path, a body and an html_url.`,
+      `review comment ${index} is not a review comment: it needs a number id, a number in_reply_to_id or none, a user with a login and a type or a null user, a path, a body and an html_url.`,
     );
   }
   return { id, inReplyTo, author, path, body, url };

@@ -2,12 +2,7 @@ import { spawnSync } from "node:child_process";
 import { chmodSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vite-plus/test";
-import {
-  parseReviewComments,
-  readThreads,
-  resolvedMark,
-  type ReviewComment,
-} from "#/scripts/bot-review-replies.ts";
+import { parseReviewComments, readThreads, resolvedMark } from "#/scripts/bot-review-replies.ts";
 import { callsOf } from "#/tests/support/shims.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
@@ -26,18 +21,27 @@ const unansweredOnDecember7 = {
   firstLine: "🟡 **のにあるプロセスを Bash フックがとす**",
 };
 
-const bot = "devin-ai-integration[bot]";
-const person = "sc30gsw";
+type User = { login: string; type: "Bot" | "User" } | null;
 
-function comment(id: number, author: string, body: string, inReplyTo?: number): ReviewComment {
+const bot: User = { login: "devin-ai-integration[bot]", type: "Bot" };
+const otherBot: User = { login: "other-reviewer[bot]", type: "Bot" };
+const copilot: User = { login: "Copilot", type: "Bot" };
+const person: User = { login: "sc30gsw", type: "User" };
+const deletedAccount: User = null;
+
+function comment(id: number, user: User, body: string, inReplyTo?: number) {
   return {
     id,
-    inReplyTo,
-    author,
+    ...(inReplyTo === undefined ? {} : { in_reply_to_id: inReplyTo }),
+    user,
     path: "scripts/a.ts",
     body,
-    url: `https://github.com/o/r/pull/1#discussion_r${id}`,
+    html_url: `https://github.com/o/r/pull/1#discussion_r${id}`,
   };
+}
+
+function threadsOf(...comments: ReturnType<typeof comment>[]) {
+  return readThreads(parseReviewComments(comments));
 }
 
 const finding = comment(1, bot, '<!-- devin-review-comment {"id": "BUG_1"} -->\n\n🔴 **A bug**');
@@ -67,11 +71,11 @@ describe("readThreads", () => {
     () => {
       const replies = [
         comment(2, bot, "Still open: the hook misses the case.", 1),
-        comment(3, "other-reviewer[bot]", `${resolvedMark}: looks fixed.`, 1),
+        comment(3, otherBot, `${resolvedMark}: looks fixed.`, 1),
         comment(4, bot, `Note: ${resolvedMark}`, 1),
       ];
 
-      expect(readThreads([finding, ...replies]).unhandled.map(({ id }) => id)).toEqual([1]);
+      expect(threadsOf(finding, ...replies).unhandled.map(({ id }) => id)).toEqual([1]);
     },
   );
 
@@ -79,7 +83,7 @@ describe("readThreads", () => {
     "a bot thread with a reply by a person is handled",
     { tags: ["rule:bot-review-thread-reply"] },
     () => {
-      expect(readThreads([finding, comment(2, person, "Fixed in abc1234.", 1)])).toEqual({
+      expect(threadsOf(finding, comment(2, person, "Fixed in abc1234.", 1))).toEqual({
         handled: 1,
         unhandled: [],
       });
@@ -90,9 +94,10 @@ describe("readThreads", () => {
     "a bot thread with the same bot's reply that starts with the Resolved mark is handled",
     { tags: ["rule:bot-review-thread-reply"] },
     () => {
-      expect(readThreads([finding, comment(2, bot, `${resolvedMark}: the fix holds.`, 1)])).toEqual(
-        { handled: 1, unhandled: [] },
-      );
+      expect(threadsOf(finding, comment(2, bot, `${resolvedMark}: the fix holds.`, 1))).toEqual({
+        handled: 1,
+        unhandled: [],
+      });
     },
   );
 
@@ -101,8 +106,32 @@ describe("readThreads", () => {
     { tags: ["rule:bot-review-thread-reply"] },
     () => {
       expect(
-        readThreads([comment(1, person, "Why this name?"), comment(2, bot, "Because.", 1)]),
+        threadsOf(comment(1, person, "Why this name?"), comment(2, bot, "Because.", 1)),
       ).toEqual({ handled: 0, unhandled: [] });
+    },
+  );
+
+  test(
+    "a thread by a bot whose login has no [bot] suffix counts, and its own reply is not a person's",
+    { tags: ["rule:bot-review-thread-reply"] },
+    () => {
+      const thread = comment(1, copilot, "Consider a guard here.");
+
+      expect(threadsOf(thread).unhandled.map(({ id }) => id)).toEqual([1]);
+      expect(threadsOf(thread, comment(2, copilot, "Still applies.", 1)).unhandled).toHaveLength(1);
+      expect(threadsOf(thread, comment(2, person, "Done.", 1)).handled).toBe(1);
+    },
+  );
+
+  test(
+    "a reply by a deleted account does not handle a bot thread, and a top-level comment by one is no thread",
+    { tags: ["rule:bot-review-thread-reply"] },
+    () => {
+      expect(threadsOf(finding, comment(2, deletedAccount, "Fixed.", 1)).unhandled).toHaveLength(1);
+      expect(threadsOf(comment(1, deletedAccount, "A note."))).toEqual({
+        handled: 0,
+        unhandled: [],
+      });
     },
   );
 
@@ -110,10 +139,9 @@ describe("readThreads", () => {
     "names each unanswered thread by its first line outside an HTML comment",
     { tags: ["rule:bot-review-thread-reply"] },
     () => {
-      const lines = readThreads([
-        finding,
-        comment(2, bot, "\n📝 **A note**\n\nMore."),
-      ]).unhandled.map(({ firstLine }) => firstLine);
+      const lines = threadsOf(finding, comment(2, bot, "\n📝 **A note**\n\nMore.")).unhandled.map(
+        ({ firstLine }) => firstLine,
+      );
 
       expect(lines).toEqual(["🔴 **A bug**", "📝 **A note**"]);
     },

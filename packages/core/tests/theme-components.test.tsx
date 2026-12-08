@@ -1,9 +1,9 @@
 import { createComponent, type JSX, renderToString } from "@solidjs/web";
 import fc from "fast-check";
 import { expect, test } from "vite-plus/test";
-import type { ButtonProps, SolixTheme } from "#/src/index.ts";
+import type { ButtonProps, SolixTheme, TabsProps } from "#/src/index.ts";
 import { library } from "#/tests/built-library.ts";
-import { elementCarrying, valuesOf } from "#/tests/markup.ts";
+import { elementCarrying, elementsOf, valuesOf } from "#/tests/markup.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 
 const { Button, SolixProvider } = library;
@@ -135,4 +135,38 @@ test("a classes function given through withProps runs as often as the same funct
 
   expect(fixed.calls()).toBe(direct.calls());
   expect(direct.calls()).toBeGreaterThan(0);
+});
+
+test("a theme's defaultProps and withProps give no value, defaultValue or onChange, so a caller's null still selects nothing", () => {
+  const { Tabs } = library;
+  const fixed = { defaultValue: "b", value: "b", onChange: () => undefined };
+  const selectedIn = (html: string) =>
+    elementsOf(html).flatMap(({ attributes }) =>
+      attributes.some(([name, value]) => name === "aria-selected" && value === "true")
+        ? attributes.flatMap(([name, value]) =>
+            name === "id" && typeof value === "string" ? [value.replace(/.*-tab-/, "")] : [],
+          )
+        : [],
+    );
+  const twoTabs = (Root: (props: TabsProps) => JSX.Element, props: TabsProps) => () =>
+    createComponent(Root, {
+      ...props,
+      get children() {
+        return createComponent(Tabs.List, {
+          get children() {
+            return ["a", "b"].map((value) => createComponent(Tabs.Tab, { value, children: value }));
+          },
+        });
+      },
+    });
+  const themed = themeOf("Tabs", { defaultProps: fixed });
+
+  expect(selectedIn(under([themed], twoTabs(Tabs, { defaultValue: null }))), "theme").toEqual([]);
+  expect(
+    selectedIn(under([], twoTabs(Tabs.withProps(Object(fixed)), { defaultValue: null }))),
+    "withProps",
+  ).toEqual([]);
+  expect(selectedIn(under([themed], twoTabs(Tabs, { defaultValue: "a" }))), "the caller's").toEqual(
+    ["a"],
+  );
 });

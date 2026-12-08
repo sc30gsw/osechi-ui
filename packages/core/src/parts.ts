@@ -213,7 +213,17 @@ type OneLiteral<T> = [T] extends [string | number | boolean]
 
 export type LiteralValues<D> = { readonly [K in keyof D]-?: OneLiteral<D[K]> };
 
-type ControlledKey = keyof ControlledProps<unknown>;
+export type ControlledKey = keyof ControlledProps<unknown>;
+
+const controlledKeys = {
+  value: true,
+  defaultValue: true,
+  onChange: true,
+} satisfies Record<ControlledKey, true>;
+
+const fillable = (key: string) => key !== "__proto__" && !Object.hasOwn(controlledKeys, key);
+
+export type Fixed<P> = { readonly [K in Exclude<keyof P, ControlledKey>]?: P[K] };
 
 type DefaultsFor<P, D> = {
   readonly [K in keyof D]: K extends ControlledKey
@@ -250,7 +260,7 @@ function filled(props: object, layers: readonly Layer[]): object {
   const keys = new Set(
     layers.flatMap((layer) =>
       Object.entries(layer).flatMap(([key, value]) =>
-        key !== "__proto__" && isGiven(value) ? [key] : [],
+        fillable(key) && isGiven(value) ? [key] : [],
       ),
     ),
   );
@@ -281,7 +291,7 @@ export function withDefaults<P extends object, D extends LiteralValues<D>>(
     () =>
       Object.fromEntries(
         Object.entries(themeEntryOf(theme(), component).defaultProps).filter(
-          ([key]) => !isGiven(Reflect.get(props, key)),
+          ([key]) => fillable(key) && !isGiven(Reflect.get(props, key)),
         ),
       ),
     null,
@@ -292,7 +302,7 @@ export function withDefaults<P extends object, D extends LiteralValues<D>>(
 
 export function withProps<P extends object>(
   component: (props: P) => JSX.Element,
-): (fixed: Partial<P>) => (props: P) => JSX.Element {
+): (fixed: Fixed<P>) => (props: P) => JSX.Element {
   return (fixed) => (props) =>
     createComponent(component, merge(props, filled(props, [fixed])) as P);
 }

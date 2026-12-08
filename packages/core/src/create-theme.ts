@@ -15,6 +15,7 @@ import { fontFamilyToken, pageFontFamily } from "#/src/page-font.ts";
 import { type ScaleKey, tokenOf } from "#/src/style-props.ts";
 import { isRecord } from "#/src/box-mod.ts";
 import type * as Library from "#/src/index.ts";
+import type { Fixed } from "#/src/parts.ts";
 
 export const scaleOfThemeKey = {
   spacing: "spacing",
@@ -49,8 +50,8 @@ type Themed = {
 }[keyof Exports];
 
 export type ThemeComponent<Props> = {
-  /** Each fills a prop the component is given `undefined`, `null` or nothing for, over the component's own default and under `withProps`. */
-  defaultProps?: { readonly [Key in keyof Props]?: Props[Key] };
+  /** Each fills a prop the component is given `undefined`, `null` or nothing for, over the component's own default and under `withProps`. It gives no `value`, `defaultValue` or `onChange`, so `null` given to one of them keeps its meaning. */
+  defaultProps?: Fixed<Props>;
   /** They go next to each part's own classes, beside the ones the component is given. */
   classes?: Props extends { classes?: infer Given } ? Given : never;
   /** Each part's declarations sit under the `styles` the component is given. */

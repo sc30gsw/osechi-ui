@@ -35,3 +35,7 @@ export function readWidth() {
 }
 
 export const URL_FOR = () => window.location.href;
+
+export interface Sized extends ResizeObserver {}
+
+export class Watch implements MutationObserver {}

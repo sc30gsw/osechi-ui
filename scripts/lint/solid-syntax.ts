@@ -179,7 +179,5 @@ function nameOf(node: Func): string | undefined {
 
 export function componentOf(node: ESTree.Node): Func | undefined {
   const host = enclosingFunction(node);
-  return host !== undefined && /^[A-Z][A-Za-z0-9]*[a-z0-9]/.test(nameOf(host) ?? "")
-    ? host
-    : undefined;
+  return host !== undefined && /^[A-Z].*[a-z0-9]/.test(nameOf(host) ?? "") ? host : undefined;
 }

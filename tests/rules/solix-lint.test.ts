@@ -104,7 +104,7 @@ test(
   async () => {
     const rule = "no-browser-global-in-render";
     expect(await linesFoundIn(rule, fixture(`${rule}.broken.txt`))).toEqual([
-      3, 4, 7, 8, 9, 10, 14, 17,
+      3, 4, 7, 8, 9, 10, 14, 17, 20, 23,
     ]);
     expect(await linesFoundIn(rule, fixture(`${rule}.clean.txt`))).toEqual([]);
   },

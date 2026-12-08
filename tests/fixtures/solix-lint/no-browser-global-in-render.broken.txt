@@ -16,3 +16,9 @@ export const Arrow = () => sessionStorage.length;
 export class Sized {
   static width = window.innerWidth;
 }
+
+export const touch = typeof window.ontouchstart;
+
+export function Probe() {
+  return typeof document.body;
+}

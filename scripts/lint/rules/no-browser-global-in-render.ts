@@ -17,12 +17,17 @@ const browserGlobals: ReadonlySet<string> = new Set([
 ]);
 
 function isTypeOrTypeofOperand(identifier: ESTree.Node): boolean {
-  for (let up: ESTree.Node | null = identifier.parent; up; up = up.parent) {
-    if (up.type === "TSTypeQuery" || up.type === "TSTypeReference") return true;
-    if (up.type === "UnaryExpression" && up.operator === "typeof") return true;
-    if (up.type !== "MemberExpression" && up.type !== "TSQualifiedName") return false;
+  let up = identifier.parent;
+  while (up?.type === "TSQualifiedName") up = up.parent;
+  if (
+    up?.type === "TSTypeQuery" ||
+    up?.type === "TSTypeReference" ||
+    up?.type === "TSInterfaceHeritage" ||
+    up?.type === "TSClassImplements"
+  ) {
+    return true;
   }
-  return false;
+  return up === identifier.parent && up?.type === "UnaryExpression" && up.operator === "typeof";
 }
 
 export const noBrowserGlobalInRender = defineRule({

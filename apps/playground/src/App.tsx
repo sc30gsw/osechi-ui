@@ -26,6 +26,7 @@ import {
   themedFontFamily,
   themedSpacing,
 } from "#/src/sections/theme-setups.ts";
+import { ThemeDefaultsSection } from "#/src/sections/ThemeDefaultsSection.tsx";
 import { ThemeSection } from "#/src/sections/ThemeSection.tsx";
 import { styleNonce } from "#/src/style-nonce.ts";
 import "#/src/app.css";
@@ -65,6 +66,7 @@ export default function App() {
         <GridSection />
         <TabsSection />
         <ThemeSection />
+        <ThemeDefaultsSection />
         <ColorSchemeSection />
         <PrimitivesSection />
         <DiagnosticProbe />

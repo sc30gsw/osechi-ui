@@ -387,6 +387,11 @@ const rows: readonly MigrationRow[] = [
     note: notPlaywright,
   },
   {
+    source: "apps/playground/tests/theme-defaults.test.ts",
+    status: "stays",
+    note: "Each case reads the section with scripts off and on, and `web()` has no `javaScriptEnabled`; apps/playground/tests/theme-defaults.e2e.ts drives the theme change at run time",
+  },
+  {
     source: "apps/playground/tests/text-input.test.ts",
     tests: [
       "has the library's border, height, background and text colour",

@@ -20,6 +20,13 @@ export function Clean(props: { value: number }) {
     },
   );
   createEffect(() => props.value, apply);
+  createEffect(
+    () => {
+      setDraft(props.value);
+      return props.value;
+    },
+    apply,
+  );
   Solid.createEffect(
     () => props.value,
     (value) => {

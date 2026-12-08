@@ -45,6 +45,7 @@
     "apps/playground/tests/color-scheme.e2e.ts",
     "apps/playground/tests/consumer.e2e.ts",
     "apps/playground/tests/dev/dev-diagnostics.e2e.ts",
+    "apps/playground/tests/dev/performance-tracks.e2e.ts",
     "apps/playground/tests/dev/ui-sdk-strict.e2e.ts",
     "apps/playground/tests/disclosure.e2e.ts",
     "apps/playground/tests/font-family.e2e.ts",

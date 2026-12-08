@@ -419,6 +419,8 @@ export default defineConfig({
           "solix/no-prop-seeded-state": "error",
           "solix/no-browser-global-in-render": "error",
           "solix/no-signal-write-in-component-body": "error",
+          "solix/no-augment-solid-js": "error",
+          "solix/no-nondeterminism-in-render": "error",
         },
       },
       {

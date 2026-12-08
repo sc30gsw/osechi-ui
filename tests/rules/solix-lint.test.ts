@@ -121,7 +121,27 @@ test(
 );
 
 test(
-  "the repository's lint configuration runs the six rules over packages/*/src and apps/*/src, and over no test",
+  "a module augmentation of solid-js, @solidjs/web or one of their subpaths is found, and one of another module, a namespace and a global are not",
+  { tags: ["rule:no-augment-solid-js"] },
+  async () => {
+    const rule = "no-augment-solid-js";
+    expect(await linesFoundIn(rule, fixture(`${rule}.broken.txt`))).toEqual([3, 9, 13]);
+    expect(await linesFoundIn(rule, fixture(`${rule}.clean.txt`))).toEqual([]);
+  },
+);
+
+test(
+  "Math.random, Date.now, performance.now and crypto.randomUUID are found at module scope and in a component body, and not in a function that is no component, a shadowed name, a new Date, a reference that is not called or a typeof",
+  { tags: ["rule:no-nondeterminism-in-render"] },
+  async () => {
+    const rule = "no-nondeterminism-in-render";
+    expect(await linesFoundIn(rule, fixture(`${rule}.broken.txt`))).toEqual([3, 4, 7, 8, 12, 15]);
+    expect(await linesFoundIn(rule, fixture(`${rule}.clean.txt`))).toEqual([]);
+  },
+);
+
+test(
+  "the repository's lint configuration runs the eight solix rules over packages/*/src and apps/*/src, and over no test",
   {
     tags: [
       "rule:no-module-scope-state",
@@ -129,6 +149,8 @@ test(
       "rule:no-prop-seeded-state",
       "rule:no-browser-global-in-render",
       "rule:no-signal-write-in-component-body",
+      "rule:no-augment-solid-js",
+      "rule:no-nondeterminism-in-render",
     ],
   },
   async () => {
@@ -138,6 +160,8 @@ test(
     const seeded = fixture("no-prop-seeded-state.broken.txt");
     const browser = fixture("no-browser-global-in-render.broken.txt");
     const body = fixture("no-signal-write-in-component-body.broken.txt");
+    const augment = fixture("no-augment-solid-js.broken.txt");
+    const clock = fixture("no-nondeterminism-in-render.broken.txt");
     const tree = {
       "package.json": JSON.stringify({ name: "solix-lint-wiring", type: "module" }),
       "vite.config.ts": `export default { lint: ${JSON.stringify(config.lint)} };\n`,
@@ -154,6 +178,10 @@ test(
       "apps/any/src/browser.tsx": browser,
       "apps/any/src/body.tsx": body,
       "packages/any/tests/body.tsx": body,
+      "packages/any/src/augment.ts": augment,
+      "packages/any/tests/augment.ts": augment,
+      "apps/any/src/clock.tsx": clock,
+      "packages/any/tests/clock.tsx": clock,
     };
     const found = await inTemporaryTree(tree, (root) => {
       symlinkSync(join(repositoryRoot, "node_modules"), join(root, "node_modules"));
@@ -166,8 +194,10 @@ test(
     expect([...new Set(solix.map(({ filename }) => filename))].toSorted()).toEqual([
       "apps/any/src/body.tsx",
       "apps/any/src/browser.tsx",
+      "apps/any/src/clock.tsx",
       "apps/any/src/nested/writable.ts",
       "apps/any/src/seeded.tsx",
+      "packages/any/src/augment.ts",
       "packages/any/src/browser.tsx",
       "packages/any/src/reactive.tsx",
       "packages/any/src/writing.tsx",

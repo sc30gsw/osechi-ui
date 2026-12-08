@@ -27,7 +27,7 @@ function isTypeOrTypeofOperand(identifier: ESTree.Node): boolean {
   ) {
     return true;
   }
-  return up === identifier.parent && up?.type === "UnaryExpression" && up.operator === "typeof";
+  return up?.type === "UnaryExpression" && up.operator === "typeof";
 }
 
 export const noBrowserGlobalInRender = defineRule({

@@ -336,20 +336,6 @@ test(
   },
 );
 
-test(
-  "open-pull-request runs the bot review replies check each time a task on the pull request ends and at each poll of its watch",
-  { tags: ["rule:bot-review-thread-reply"] },
-  () => {
-    const parts = partsOf(read(openPullRequest));
-
-    for (const part of ["Merge status", "What this skill does not cover"]) {
-      expect(parts.get(part)).toContain(
-        "run `node scripts/check-bot-review-replies.ts <pull request>`",
-      );
-    }
-  },
-);
-
 const chartScript = /\bscripts\/(?:[\w.-]+\/)*[\w.-]*chart[\w.-]*\.ts\b/g;
 
 function projectSkillDocuments(): { path: string; text: string }[] {
@@ -376,5 +362,19 @@ test(
     expect(documents.map(({ path }) => path)).toContain(openPullRequest);
     expect(read(openPullRequest).match(chartScript)).not.toBeNull();
     expect(named).toEqual([]);
+  },
+);
+
+test(
+  "open-pull-request runs the bot review replies check each time a task on the pull request ends and at each poll of its watch",
+  { tags: ["rule:bot-review-thread-reply"] },
+  () => {
+    const parts = partsOf(read(openPullRequest));
+
+    for (const part of ["Merge status", "What this skill does not cover"]) {
+      expect(parts.get(part)).toContain(
+        "run `node scripts/check-bot-review-replies.ts <pull request>`",
+      );
+    }
   },
 );

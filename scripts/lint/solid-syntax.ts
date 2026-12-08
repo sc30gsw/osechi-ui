@@ -96,6 +96,12 @@ export function atModuleScope(context: Context, node: ESTree.Node): boolean {
   return true;
 }
 
+export function isTypeQueryOperand(identifier: ESTree.Node): boolean {
+  let up = identifier.parent;
+  while (up?.type === "TSQualifiedName") up = up.parent;
+  return up?.type === "TSTypeQuery";
+}
+
 export function enclosingFunction(node: ESTree.Node): Func | undefined {
   for (let up: ESTree.Node | null = node.parent; up; up = up.parent) {
     if (isFunction(up)) return up;
@@ -141,7 +147,11 @@ function keyIsEffect(key: ESTree.PropertyKey): boolean {
 
 function bundledEffect(bundle: ESTree.ObjectExpression): ESTree.Node | undefined {
   for (const property of bundle.properties) {
-    if (property.type === "Property" && !property.computed && keyIsEffect(property.key)) {
+    if (
+      property.type === "Property" &&
+      (!property.computed || property.key.type === "Literal") &&
+      keyIsEffect(property.key)
+    ) {
       return property.value;
     }
   }

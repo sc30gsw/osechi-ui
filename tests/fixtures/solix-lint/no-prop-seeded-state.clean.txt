@@ -13,8 +13,9 @@ export function Clean(props: { value: string; items: string[] }) {
   const [options] = createSignal(0, { equals: props.value === "x" ? false : undefined });
   const [named] = createSignal(Clean.name);
   const memo = createMemo(() => props.value);
+  const [shape] = createSignal({} as Partial<typeof props>);
   const label = (text: string) => createSignal(text);
-  return [derived, list, zero, constant, local, elsewhere, options, named, memo, label];
+  return [derived, list, zero, constant, local, elsewhere, options, named, memo, shape, label];
 }
 
 export function createCounter(initial: number) {

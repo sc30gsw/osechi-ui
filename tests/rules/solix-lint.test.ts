@@ -80,19 +80,19 @@ test(
   async () => {
     const rule = "no-effect-writes-signal";
     expect(await linesFoundIn(rule, fixture(`${rule}.broken.txt`))).toEqual([
-      19, 24, 28, 33, 40, 44, 46, 48, 51, 52, 53, 56,
+      19, 24, 28, 33, 40, 44, 46, 48, 51, 52, 53, 56, 60,
     ]);
     expect(await linesFoundIn(rule, fixture(`${rule}.clean.txt`))).toEqual([]);
   },
 );
 
 test(
-  "a component that gives a prop to createSignal, createStore or createOptimistic is found, and a function seed, an untracked read, a primitive and a plain function are not",
+  "a component that gives a prop to createSignal, createStore or createOptimistic is found, and a function seed, an untracked read, a type query of the props, a primitive and a plain function are not",
   { tags: ["rule:no-prop-seeded-state"] },
   async () => {
     const rule = "no-prop-seeded-state";
     expect(await linesFoundIn(rule, fixture(`${rule}.broken.txt`))).toEqual([
-      5, 6, 7, 8, 9, 14, 19, 20,
+      5, 6, 7, 8, 9, 14, 19, 20, 25,
     ]);
     expect(await linesFoundIn(rule, fixture(`${rule}.clean.txt`))).toEqual([]);
   },

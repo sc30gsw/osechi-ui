@@ -36,19 +36,19 @@ export default skillChecks({
       name: "the orange alias lands",
       why: "A pending entry that starts holding must fail until its status is updated.",
       edits: [{ file: "packages/core/src/color-table.ts", replace: '  orange: "yellow",\n', with: "" }],
-      steps: [{ run: componentRun, expect: { fail: [{ file: componentFile, saying: "now holds: mark it holds" }] } }],
+      steps: [{ run: componentRun, expect: { fail: [{ file: componentFile, saying: "now holds: mark it holds", test: "orange is a palette of its own: a filled orange Button is not painted as a yellow one" }] } }],
     },
     {
       name: "Button's radius prop is disconnected",
       why: "The radius prop must write the button radius variable.",
       edits: [{ file: "packages/core/src/Button.tsx", replace: '      "button-radius": "radius",\n', with: "" }],
-      steps: [{ run: componentRun, expect: { fail: [{ file: componentFile, saying: "--button-radius follows the radius" }] } }],
+      steps: [{ run: componentRun, expect: { fail: [{ file: componentFile, saying: "--button-radius follows the radius", test: "radius=\"lg\" sets --button-radius on the root" }] } }],
     },
     {
       name: "Button's size prop is disconnected",
       why: "The size prop must write every size variable the spec promises.",
       edits: [{ file: "packages/core/src/Button.tsx", replace: '      "button-fz": "size",\n      "button-height": "size",\n      "button-padding-x": "size",\n', with: "" }],
-      steps: [{ run: componentRun, expect: { fail: [{ file: componentFile, saying: "follows the size" }] } }],
+      steps: [{ run: componentRun, expect: { fail: [{ file: componentFile, saying: "follows the size", test: "size=\"lg\" sets --button-height on the root" }] } }],
     },
     {
       name: "a component honours renderRoot early",
@@ -60,7 +60,7 @@ export default skillChecks({
           with: '  const Root = dynamic(() => props.component);\n  const renderRoot = Reflect.get(rawProps, "renderRoot");\n  if (typeof renderRoot === "function") return renderRoot({});\n  return <Root {...root} />;',
         },
       ],
-      steps: [{ run: componentRun, expect: { fail: [{ file: componentFile, saying: "is pending until foundations 7" }] } }],
+      steps: [{ run: componentRun, expect: { fail: [{ file: componentFile, saying: "is pending until foundations 7", test: "renderRoot is given the root's props, and the root it returns renders with the root's classes" }] } }],
     },
     {
       name: "the runner drops Solid diagnostics",
@@ -72,7 +72,7 @@ export default skillChecks({
       name: "the fixture store is deep",
       why: "The fixture must mount with a shallow store or Solid reads nested props outside a tracking scope.",
       edits: [{ file: "packages/core/spec/runner.ts", replace: "    { shallow: true },\n", with: "" }],
-      steps: [{ run: componentRun, expect: { fail: [{ file: componentFile, saying: "STRICT_READ_UNTRACKED" }] } }],
+      steps: [{ run: componentRun, expect: { fail: [{ file: componentFile, saying: "STRICT_READ_UNTRACKED", test: "attributes puts data-test-id on each of root, inner, label, loader, section" }] } }],
     },
     {
       name: "only the hash spelling is restricted",
@@ -139,7 +139,7 @@ export default skillChecks({
       why: "The registry must promise every public prop through an entry labelled as that prop.",
       edits: [{ file: "packages/core/spec/Button.ts", replace: 'about: "prop fullWidth",', with: 'about: "behaviour",' }],
       steps: [
-        { run: { tool: "check" }, expect: { fail: [{ file: "packages/core/spec/Button.ts" }] } },
+        { run: { tool: "check" }, expect: { fail: [{ file: "packages/core/spec/Button.ts", saying: "'\"behaviour\"' is not assignable to type 'About" }] } },
         { run: { tool: "vitest", files: [registryFile] }, expect: { fail: [{ file: registryFile, test: "every prop, part, variable and export" }] } },
       ],
     },

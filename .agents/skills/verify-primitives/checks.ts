@@ -87,25 +87,25 @@ export default skillChecks({
       name: "toggle reads the committed index",
       why: "Each toggle request must decide from the value staged by earlier requests in the same tick.",
       edits: [{ file: "packages/primitives/src/create-toggle.ts", replace: "return (staged + 1) % options.length;", with: "return (index.get() + 1) % options.length;" }],
-      steps: [{ run: { tool: "vitest", files: ["packages/primitives/tests/create-toggle.browser.test.ts"], seed: 1049353790 }, expect: { fail: [{ file: "packages/primitives/tests/create-toggle.browser.test.ts" }] } }],
+      steps: [{ run: { tool: "vitest", files: ["packages/primitives/tests/create-toggle.browser.test.ts"], seed: 1049353790 }, expect: { fail: [{ file: "packages/primitives/tests/create-toggle.browser.test.ts", test: "each request decides on the value staged by the requests before it in the same tick" }] } }],
     },
     {
       name: "the server claims a hydration ref",
       why: "An element attachment must not hand out a ref on the server, or hydration keys diverge.",
       edits: [{ file: "packages/primitives/src/internal-attachment.ts", replace: "  const [element, setElement] = createSignal<E | undefined>(undefined);\n  createAttachment(attach, () => config(element()));", with: "  const [element, setElement] = createSignal<E | undefined>(undefined);\n  if (typeof document === \"undefined\") {\n    return (next) => {\n      setElement(() => next);\n    };\n  }\n  createAttachment(attach, () => config(element()));" }],
-      steps: [{ run: { tool: "e2e", files: ["apps/playground/tests/primitives-hydration.e2e.ts"] }, expect: { fail: [{ file: "apps/playground/tests/primitives-hydration.e2e.ts" }] } }],
+      steps: [{ run: { tool: "e2e", files: ["apps/playground/tests/primitives-hydration.e2e.ts"] }, expect: { fail: [{ file: "apps/playground/tests/primitives-hydration.e2e.ts", saying: "each BrowserValue then reads the browser's value" }] } }],
     },
     {
       name: "a server state command writes a signal",
       why: "A state command called in a server render must hold its value in a plain cell, because Solid reports a signal write there as SERVER_WRITE and will make it an error.",
       edits: [{ file: "packages/primitives/src/internal-value.ts", replace: "  const { stage, staged } = isServer\n    ? stagingInACell(initial, equals)\n    : stagingInASignal(box, setBox, equals);", with: "  const { stage, staged } = stagingInASignal(box, setBox, equals);" }],
-      steps: [{ run: { tool: "vitest", files: ["packages/primitives/tests/server-state-commands.test.ts", "packages/primitives/tests/internal-value.test.ts"] }, expect: { fail: [{ file: "packages/primitives/tests/server-state-commands.test.ts", saying: "SERVER_WRITE" }, { file: "packages/primitives/tests/internal-value.test.ts" }] } }],
+      steps: [{ run: { tool: "vitest", files: ["packages/primitives/tests/server-state-commands.test.ts", "packages/primitives/tests/internal-value.test.ts"] }, expect: { fail: [{ file: "packages/primitives/tests/server-state-commands.test.ts", saying: "SERVER_WRITE", test: "every state command, called inside a server render, reads none of the browser resources and writes no signal" }, { file: "packages/primitives/tests/internal-value.test.ts", test: "on the server an update decides on the value staged before it and raises no Solid diagnostic" }] } }],
     },
     {
       name: "a server value reads without its memo",
       why: "A value must create the memo the browser creates and read through it, or every id drawn after it on the server differs from the browser's, and a request cannot tell the committed value from the staged one.",
       edits: [{ file: "packages/primitives/src/internal-value.ts", replace: "    get: createMemo(() => box().value, { equals }),", with: "    get: isServer ? staged : createMemo(() => box().value, { equals })," }],
-      steps: [{ run: { tool: "vitest", files: ["packages/primitives/tests/internal-value.test.ts"] }, expect: { fail: [{ file: "packages/primitives/tests/internal-value.test.ts" }] } }],
+      steps: [{ run: { tool: "vitest", files: ["packages/primitives/tests/internal-value.test.ts"] }, expect: { fail: [{ file: "packages/primitives/tests/internal-value.test.ts", test: "on the server a value takes the one hydration id that its browser memo takes" }] } }],
     },
     {
       name: "a browser value reads the client while hydrating",
@@ -117,7 +117,7 @@ export default skillChecks({
           with: "    {\n      ...(typeof document === \"undefined\" ? { ssrSource: \"client\" as const } : {}),\n      loadingValue: loading,",
         },
       ],
-      steps: [{ run: { tool: "e2e", files: ["apps/playground/tests/primitives-hydration.e2e.ts"] }, expect: { fail: [{ file: "apps/playground/tests/primitives-hydration.e2e.ts" }] } }],
+      steps: [{ run: { tool: "e2e", files: ["apps/playground/tests/primitives-hydration.e2e.ts"] }, expect: { fail: [{ file: "apps/playground/tests/primitives-hydration.e2e.ts", saying: "each value its server case reads gives, while the page hydrates, what the server's markup shows" }] } }],
     },
     {
       name: "a resize observation is never stopped",
@@ -129,7 +129,7 @@ export default skillChecks({
       name: "the fixed scroll threshold excludes equality",
       why: "A scroll exactly at fixedAt is inside the fixed zone, as the model says.",
       edits: [{ file: "packages/primitives/src/create-headroom.ts", replace: "  const fixed = move.to <= setup.fixedAt;", with: "  const fixed = move.to < setup.fixedAt;" }],
-      steps: [{ run: { tool: "vitest", files: ["packages/primitives/tests/create-headroom.browser.test.ts"], seed: 830045300 }, expect: { fail: [{ file: "packages/primitives/tests/create-headroom.browser.test.ts" }] } }],
+      steps: [{ run: { tool: "vitest", files: ["packages/primitives/tests/create-headroom.browser.test.ts"], seed: 830045300 }, expect: { fail: [{ file: "packages/primitives/tests/create-headroom.browser.test.ts", test: "its progress, pinned state and callbacks agree with a model of the header" }] } }],
     },
     {
       name: "watchSize reads layout as it goes live",
@@ -176,13 +176,13 @@ export default skillChecks({
           with: "    let scrolls = 0;\n    window.addEventListener(\"scroll\", (event) => {\n      scrolls += 1;\n      if (scrolls > 1) event.stopImmediatePropagation();\n    }, { capture: true });\n    const spacer = await scrolledDownATallPage(3000);",
         },
       ],
-      steps: [{ run: { tool: "vitest", files: ["packages/primitives/tests/create-window-scroll.browser.test.ts", "packages/primitives/tests/internal-scroll.browser.test.ts"] }, expect: { fail: [{ file: "packages/primitives/tests/create-window-scroll.browser.test.ts", saying: "the engine never reported a scroll event" }, { file: "packages/primitives/tests/internal-scroll.browser.test.ts", saying: "the engine never reported a scroll event" }] } }],
+      steps: [{ run: { tool: "vitest", files: ["packages/primitives/tests/create-window-scroll.browser.test.ts", "packages/primitives/tests/internal-scroll.browser.test.ts"] }, expect: { fail: [{ file: "packages/primitives/tests/create-window-scroll.browser.test.ts", saying: "the engine never reported a scroll event", test: "a stylesheet that shortens the page after it goes live clamps the position" }, { file: "packages/primitives/tests/internal-scroll.browser.test.ts", saying: "the engine never reported a scroll event", test: "a stylesheet that shortens the page clamps the window's position" }] } }],
     },
     {
       name: "watchEvents delivers events that do not bubble",
       why: "A listener at a target must receive a non-bubbling event only when the event is aimed at that target.",
       edits: [{ file: "packages/primitives/src/internal-listener.ts", replace: "        (event) => event.bubbles || event.target === target,", with: "        () => true," }],
-      steps: [{ run: { tool: "vitest", files: ["packages/primitives/tests/internal-listener.browser.test.ts", "packages/primitives/tests/create-hover.browser.test.ts"] }, expect: { fail: [{ file: "packages/primitives/tests/internal-listener.browser.test.ts" }, { file: "packages/primitives/tests/create-hover.browser.test.ts" }] } }],
+      steps: [{ run: { tool: "vitest", files: ["packages/primitives/tests/internal-listener.browser.test.ts", "packages/primitives/tests/create-hover.browser.test.ts"] }, expect: { fail: [{ file: "packages/primitives/tests/internal-listener.browser.test.ts", test: "watchEvents on an element sees an event that does not bubble" }, { file: "packages/primitives/tests/create-hover.browser.test.ts", test: "the pointer moving from a child onto the element's own area keeps it hovered" }] } }],
     },
     {
       name: "the focus trap always returns to the first stop",
@@ -194,7 +194,7 @@ export default skillChecks({
           with: "        false,",
         },
       ],
-      steps: [{ run: { tool: "vitest", files: ["packages/primitives/tests/create-focus-trap.browser.test.tsx"], seed: -1963831030 }, expect: { fail: [{ file: "packages/primitives/tests/create-focus-trap.browser.test.tsx", saying: "focus lands where the engine's order says" }] } }],
+      steps: [{ run: { tool: "vitest", files: ["packages/primitives/tests/create-focus-trap.browser.test.tsx"], seed: -1963831030 }, expect: { fail: [{ file: "packages/primitives/tests/create-focus-trap.browser.test.tsx", saying: "focus lands where the engine's order says", test: "Tab and Shift+Tab are the browser's own, never prevented, and wrap at both ends" }] } }],
     },
   ],
 });

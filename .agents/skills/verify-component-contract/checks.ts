@@ -36,9 +36,9 @@ export default skillChecks({
           run: { tool: "vitest", files: componentTests, seed: -413326733 },
           expect: {
             fail: [
-              { file: "packages/core/tests/component-contract.test.tsx" },
-              { file: "packages/core/tests/box.test.tsx" },
-              { file: "packages/core/tests/colors.test.tsx" },
+              { file: "packages/core/tests/component-contract.test.tsx", test: "Box starts its root with exactly the classes of its compiled root styles" },
+              { file: "packages/core/tests/box.test.tsx", test: "Box: a responsive value sets its base and each breakpoint it names" },
+              { file: "packages/core/tests/colors.test.tsx", test: "the colour style props resolve a palette, its shade and the primary the way color does" },
             ],
             othersPass: true,
           },

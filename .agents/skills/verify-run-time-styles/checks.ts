@@ -26,7 +26,7 @@ export default skillChecks({
       steps: [
         {
           run: { tool: "e2e", files: ["apps/playground/tests/style-nonce.e2e.ts"] },
-          expect: { fail: [{ file: "apps/playground/tests/style-nonce.e2e.ts" }] },
+          expect: { fail: [{ file: "apps/playground/tests/style-nonce.e2e.ts", saying: "a hydrated page without a meta nonce still nonces every runtime style" }] },
         },
       ],
     },
@@ -49,8 +49,8 @@ export default skillChecks({
           },
           expect: {
             fail: [
-              { file: "packages/core/tests/solix-provider.test.tsx" },
-              { file: "apps/playground/tests/style-nonce.test.ts" },
+              { file: "packages/core/tests/solix-provider.test.tsx", test: "on the server, the provider writes its theme as one marked style with the nonce it is given" },
+              { file: "apps/playground/tests/style-nonce.test.ts", test: "the server gives each page a nonce of its own, and every <style> in its markup carries it" },
             ],
           },
         },

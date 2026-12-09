@@ -1,5 +1,12 @@
 import * as stylex from "@stylexjs/stylex";
-import { createParts, type ElementProps } from "#/src/parts.ts";
+import {
+  createParts,
+  defaultsOf,
+  type ElementProps,
+  extend,
+  withDefaults,
+  withProps,
+} from "#/src/parts.ts";
 import { useTabs } from "#/src/tabs-context.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
@@ -30,7 +37,10 @@ const styles = stylex.create({
 
 export type TabsListProps = ElementProps<"div", typeof styles>;
 
-export function TabsList(props: TabsListProps) {
+const defaults = defaultsOf<TabsListProps>("TabsList")({});
+
+export function TabsList(rawProps: TabsListProps) {
+  const props = withDefaults(defaults, rawProps);
   const tabs = useTabs("Tabs.List");
   const { root } = tabs.behaviour.bind(
     createParts("TabsList", styles, props, { keep: ["children"] }),
@@ -40,3 +50,6 @@ export function TabsList(props: TabsListProps) {
   );
   return <div {...root}>{props.children}</div>;
 }
+
+TabsList.extend = extend<TabsListProps>;
+TabsList.withProps = withProps(TabsList);

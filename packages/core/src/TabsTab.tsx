@@ -3,7 +3,14 @@ import type { JSX } from "@solidjs/web";
 import { children, Show } from "solid-js";
 import { booleanAttribute } from "#/src/css-syntax.ts";
 import { partId } from "#/src/headless.ts";
-import { createParts, type ElementProps } from "#/src/parts.ts";
+import {
+  createParts,
+  defaultsOf,
+  type ElementProps,
+  extend,
+  withDefaults,
+  withProps,
+} from "#/src/parts.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
 import { useTabs } from "#/src/tabs-context.ts";
 import { primaryColors } from "#/src/primary-colors.stylex.ts";
@@ -106,7 +113,10 @@ export type TabsTabProps = ElementProps<
   { value: string; leftSection?: JSX.Element; rightSection?: JSX.Element }
 >;
 
-export function TabsTab(props: TabsTabProps) {
+const defaults = defaultsOf<TabsTabProps>("TabsTab")({});
+
+export function TabsTab(rawProps: TabsTabProps) {
+  const props = withDefaults(defaults, rawProps);
   const tabs = useTabs("Tabs.Tab");
   let pressLandedInside = false;
   const { root, part } = tabs.behaviour.bind(
@@ -169,3 +179,6 @@ export function TabsTab(props: TabsTabProps) {
     </button>
   );
 }
+
+TabsTab.extend = extend<TabsTabProps>;
+TabsTab.withProps = withProps(TabsTab);

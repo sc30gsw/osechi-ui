@@ -1,6 +1,13 @@
 import * as stylex from "@stylexjs/stylex";
 import { sizeMod } from "#/src/box-mod.ts";
-import { createParts, defaultsOf, type ElementProps, withDefaults } from "#/src/parts.ts";
+import {
+  createParts,
+  defaultsOf,
+  type ElementProps,
+  extend,
+  withDefaults,
+  withProps,
+} from "#/src/parts.ts";
 import { containerVariables } from "#/src/Container.variables.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
@@ -42,7 +49,7 @@ export type ContainerProps = ElementProps<
 >;
 
 const fluidGridSize = "md";
-const defaults = defaultsOf<ContainerProps>()({ size: "md", strategy: "block" });
+const defaults = defaultsOf<ContainerProps>(containerVariables)({ size: "md", strategy: "block" });
 
 export function Container(rawProps: ContainerProps) {
   const props = withDefaults(defaults, rawProps);
@@ -58,3 +65,6 @@ export function Container(rawProps: ContainerProps) {
   });
   return <div {...root} />;
 }
+
+Container.extend = extend<ContainerProps>;
+Container.withProps = withProps(Container);

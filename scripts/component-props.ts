@@ -12,7 +12,6 @@ import {
   descendants,
   fileOf,
   findAncestor,
-  hasCallSignature,
   isPackageFile,
   nameOf,
   openProgram,
@@ -250,7 +249,7 @@ function defaultsAt(program: Program, call: ts.CallExpression): GivenDefaults {
       call,
       values: new Map(),
       problems: [
-        "its first argument is not a Defaults that defaultsOf made, so the controls cannot read its defaults. Give it `defaultsOf<Props>()({ … })`.",
+        "its first argument is not a Defaults that defaultsOf made, so the controls cannot read its defaults. Give it `defaultsOf<Props>(name)({ … })`, where name is the component's export name or its variables.",
       ],
     };
   }
@@ -311,6 +310,15 @@ function defaultsGivenBy(program: Program, component: ts.Identifier): Map<ts.Nod
   return defaults;
 }
 
+function componentsAssignedBy(program: Program, declaration: ts.Node): ts.Node[] {
+  const assigned =
+    ts.isBinaryExpression(declaration) && ts.isIdentifier(declaration.right)
+      ? declaration.right
+      : undefined;
+  const part = assigned && symbolOf(program, assigned);
+  return part ? declarationsOfSymbol(part).filter(ts.isFunctionDeclaration) : [];
+}
+
 function staticPartMembers(program: Program, component: ts.Identifier) {
   const symbol = symbolOf(program, component);
   const type = symbol && program.checker.getTypeOfSymbol(symbol);
@@ -318,17 +326,17 @@ function staticPartMembers(program: Program, component: ts.Identifier) {
   return program.checker
     .getPropertiesOfType(type)
     .filter((member) =>
-      declarationsOfSymbol(member).some((declaration) => hasCallSignature(program, declaration)),
+      declarationsOfSymbol(member).some(
+        (declaration) => componentsAssignedBy(program, declaration).length > 0,
+      ),
     );
 }
 
 function partDeclarationsOf(program: Program, component: ts.Identifier): ts.Node[] {
   return staticPartMembers(program, component).flatMap((member) =>
-    declarationsOfSymbol(member).flatMap((declaration) => {
-      const assigned = ts.isBinaryExpression(declaration) ? declaration.right : undefined;
-      const part = assigned && symbolOf(program, assigned);
-      return part ? declarationsOfSymbol(part) : [];
-    }),
+    declarationsOfSymbol(member).flatMap((declaration) =>
+      componentsAssignedBy(program, declaration),
+    ),
   );
 }
 

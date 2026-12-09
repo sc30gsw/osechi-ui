@@ -14,6 +14,9 @@ import { declarable } from "#/src/css-syntax.ts";
 import { fontFamilyToken, pageFontFamily } from "#/src/page-font.ts";
 import { type ScaleKey, tokenOf } from "#/src/style-props.ts";
 import { isRecord } from "#/src/box-mod.ts";
+import type { JSX, ValidComponent } from "@solidjs/web";
+import type * as Library from "#/src/index.ts";
+import type { ElementKey, Fixed } from "#/src/parts.ts";
 
 export const scaleOfThemeKey = {
   spacing: "spacing",
@@ -39,6 +42,57 @@ export const themeFonts = [
 
 type ThemeKey = keyof typeof scaleOfThemeKey;
 
+type Exports = typeof Library;
+
+type PropsOf<Component> = Component extends (props: infer Props) => unknown ? Props : never;
+
+type Themed = {
+  [Name in keyof Exports]: Exports[Name] extends (props: infer Props) => unknown
+    ? "classes" extends keyof Props
+      ? Name
+      : never
+    : never;
+}[keyof Exports];
+
+type Factories<
+  Components extends Record<keyof Components, Statics>,
+  Elements extends ElementKey,
+> = Components & Record<never, Elements>;
+
+type ElementValued<Props> = {
+  [Key in keyof Props]-?: 0 extends 1 & Props[Key]
+    ? never
+    : JSX.Element extends Props[Key]
+      ? Key
+      : never;
+}[keyof Props];
+
+type Statics = { readonly extend: unknown; readonly withProps: unknown };
+
+type ThemedExports = Factories<
+  Pick<Exports, Themed>,
+  { [Name in Themed]: ElementValued<PropsOf<Exports[Name]>> }[Themed]
+>;
+
+export type ThemeComponent<Props> = {
+  /** Each fills a prop the component is given `undefined`, `null` or nothing for, over the component's own default and under `withProps`. It gives no `value`, `defaultValue` or `onChange`, so `null` given to one of them keeps its meaning, and no `children`, `leftSection` or `rightSection`: one element would be one node for every instance, so a theme gives text and values, and an element is the component's to render. */
+  defaultProps?: {
+    readonly [Key in keyof Fixed<Props>]?: Key extends "component"
+      ? ValidComponent
+      : Fixed<Props>[Key];
+  };
+  /** They go next to each part's own classes, beside the ones the component is given. */
+  classes?: Props extends { classes?: infer Given } ? Given : never;
+  /** Each part's declarations sit under the `styles` the component is given. */
+  styles?: Props extends { styles?: infer Given } ? Given : never;
+  /** Each part's custom properties sit over this entry's `styles` and under the `styles` and `vars` the component is given. */
+  vars?: Props extends { vars?: infer Given } ? Given : never;
+};
+
+type ThemeComponents = {
+  readonly [Name in Themed]?: ThemeComponent<PropsOf<ThemedExports[Name]>>;
+};
+
 export type OsechiTheme = {
   [Key in ThemeKey]?: { [Size in ScaleKey<(typeof scaleOfThemeKey)[Key]>]?: string | null };
 } & {
@@ -47,6 +101,8 @@ export type OsechiTheme = {
   /** `fontFamily` defaults to the same stack as the page's, and does not follow a theme's `fontFamily`. */
   headings?: { fontFamily?: string | null };
   primaryColor?: Exclude<Palette, typeof primaryName>;
+  /** Keyed by the name a component is exported under, as `Button` or `GridCol`. */
+  components?: ThemeComponents;
 };
 
 const characterThatLeavesItsPlace = /[<!\\]|\/\*/;
@@ -143,7 +199,7 @@ export function createTheme(theme: OsechiTheme): OsechiTheme {
   return theme;
 }
 
-const isGiven = (value: unknown) => value !== undefined && value !== null;
+export const isGiven = (value: unknown) => value !== undefined && value !== null;
 
 export function mergeThemes(outer: OsechiTheme, inner: OsechiTheme | undefined): OsechiTheme {
   if (!isRecord(inner)) return outer;
@@ -161,4 +217,31 @@ export function mergeThemes(outer: OsechiTheme, inner: OsechiTheme | undefined):
     });
   }
   return merged;
+}
+
+export type ThemeEntry = {
+  readonly defaultProps: Readonly<Record<string, unknown>>;
+  readonly classes?: unknown;
+  readonly styles?: unknown;
+  readonly vars?: unknown;
+};
+
+export function themeEntryOf(theme: OsechiTheme, component: string): ThemeEntry {
+  const components: unknown = theme.components;
+  const entry =
+    isRecord(components) && Object.hasOwn(components, component)
+      ? components[component]
+      : undefined;
+  if (!isRecord(entry)) return { defaultProps: {} };
+  const defaults = entry.defaultProps;
+  return {
+    defaultProps: Object.fromEntries(
+      isRecord(defaults)
+        ? Object.entries(defaults).filter(([key, value]) => key !== "__proto__" && isGiven(value))
+        : [],
+    ),
+    classes: entry.classes,
+    styles: entry.styles,
+    vars: entry.vars,
+  };
 }

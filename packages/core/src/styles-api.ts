@@ -85,7 +85,7 @@ function piecesOf(given: unknown, theme: OsechiTheme): (JSX.CSSProperties | stri
   return isRecord(given) ? [stylesOf(given)] : [];
 }
 
-function inOrder(objects: readonly JSX.CSSProperties[]): JSX.CSSProperties {
+export function inOrder(objects: readonly JSX.CSSProperties[]): JSX.CSSProperties {
   const merged: JSX.CSSProperties = {};
   for (const [property, value] of objects.flatMap((object) => Object.entries(object))) {
     Reflect.deleteProperty(merged, property);

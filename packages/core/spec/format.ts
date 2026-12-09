@@ -58,6 +58,7 @@ type SchemeFree<P> = P & { readonly [K in SchemeKey]?: never };
 
 export type Fixture<C extends ComponentPath = ComponentPath> = AnyNode<C> & {
   readonly provider?: Given<ProviderProps>;
+  readonly withProps?: Props;
 };
 
 export type LookFixture<C extends ComponentPath = ComponentPath> = AnyNode<C> & {
@@ -72,6 +73,7 @@ export type Reference = {
   readonly variables: readonly `--${string}`[];
   readonly exports: readonly string[];
   readonly factory?: false;
+  readonly polymorphic?: false;
 };
 
 export type About<R extends Reference> =

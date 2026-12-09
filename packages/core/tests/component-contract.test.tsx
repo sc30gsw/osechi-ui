@@ -26,6 +26,7 @@ import {
 import { layerOrder, containerQueryLayer } from "#/src/layers.ts";
 import {
   classTokens,
+  consumerToken,
   declarationsByPart,
   consumerStyles,
   elementsToRender,
@@ -68,6 +69,7 @@ import {
   readsInOneRender,
   render,
   renderTwiceOnOnePage,
+  renderUnderTheme,
   type TakesDisplay,
 } from "#/tests/fixtures.ts";
 import {
@@ -202,6 +204,49 @@ test.for(components)(
         }
         expect(valuesOf(root, component.booleanAttribute)).toEqual(flag ? [true] : []);
       }),
+      { numRuns: generatedRuns },
+    );
+  },
+);
+
+test.for(components)(
+  "%s, under a theme whose components entry is keyed by its export name, takes the entry's defaultProps for the props it is not given and puts the entry's root class and styles on its root, each under the consumer's",
+  async ([name], context) => {
+    await assertProperty(
+      context,
+      fc.property(
+        fc.uniqueArray(consumerToken, { minLength: 4, maxLength: 4 }),
+        fc.constantFrom("red", "green"),
+        ([themed, given, filled, kept], color) => {
+          const theme = {
+            components: {
+              [name]: {
+                defaultProps: { "data-filled": filled, "data-kept": themed },
+                classes: { root: themed },
+                styles: { root: { color, "--themed": filled } },
+              },
+            },
+          };
+          const root = rootOf(
+            name,
+            renderUnderTheme(name, theme, {
+              class: given,
+              "data-kept": kept,
+              style: { color: "blue" },
+            }),
+          );
+          const classes = classesOf(root);
+          const style = Object.fromEntries(declarationsIn(valuesOf(root, "style")[0]));
+
+          expect(valuesOf(root, "data-filled"), "the theme's default").toEqual([filled]);
+          expect(valuesOf(root, "data-kept"), "the consumer's prop").toEqual([kept]);
+          expect(classes.indexOf(themed), "the theme's class").toBeGreaterThan(-1);
+          expect(classes.indexOf(themed), "before the consumer's").toBeLessThan(
+            classes.indexOf(given),
+          );
+          expect(style).toMatchObject({ color: "blue", "--themed": filled });
+        },
+      ),
       { numRuns: generatedRuns },
     );
   },

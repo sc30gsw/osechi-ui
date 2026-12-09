@@ -1,6 +1,13 @@
 import * as stylex from "@stylexjs/stylex";
 import { onSettled } from "solid-js";
-import { createParts, type ElementProps } from "#/src/parts.ts";
+import {
+  createParts,
+  defaultsOf,
+  type ElementProps,
+  extend,
+  withDefaults,
+  withProps,
+} from "#/src/parts.ts";
 import { primaryColors } from "#/src/primary-colors.stylex.ts";
 import { useTabs } from "#/src/tabs-context.ts";
 
@@ -39,7 +46,10 @@ const styles = stylex.create({
 
 export type TabsIndicatorProps = ElementProps<"span", typeof styles>;
 
-export function TabsIndicator(props: TabsIndicatorProps) {
+const defaults = defaultsOf<TabsIndicatorProps>("TabsIndicator")({});
+
+export function TabsIndicator(rawProps: TabsIndicatorProps) {
+  const props = withDefaults(defaults, rawProps);
   const tabs = useTabs("Tabs.Indicator");
   onSettled(() => tabs.indicate());
   const { root } = tabs.behaviour.bind(
@@ -48,3 +58,6 @@ export function TabsIndicator(props: TabsIndicatorProps) {
   );
   return <span {...root}>{props.children}</span>;
 }
+
+TabsIndicator.extend = extend<TabsIndicatorProps>;
+TabsIndicator.withProps = withProps(TabsIndicator);

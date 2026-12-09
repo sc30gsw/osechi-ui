@@ -6,6 +6,7 @@ import {
   type FunctionEntry,
   type GapItem,
   linkRoot,
+  type Missing,
   type Pinned,
   type Props,
   type Reference,
@@ -29,6 +30,7 @@ const sharedPromises = [
   "extend and withProps",
   "theme defaults",
   "theme classes",
+  "theme styles",
 ] as const;
 
 export type SharedPromise = (typeof sharedPromises)[number];
@@ -38,12 +40,14 @@ type FactoryPromise =
   | "static varsResolver"
   | "extend and withProps"
   | "theme defaults"
-  | "theme classes";
+  | "theme classes"
+  | "theme styles";
 
 type SharedFor<R extends Reference> = Exclude<
   SharedPromise,
   | (R["variables"] extends readonly [] ? "vars" | "static varsResolver" : never)
   | (R extends { readonly factory: false } ? FactoryPromise : never)
+  | (R extends { readonly polymorphic: false } ? "renderRoot" : never)
 >;
 
 export type SharedSuite<R extends Reference> = {
@@ -53,7 +57,9 @@ export type SharedSuite<R extends Reference> = {
   readonly statuses: { readonly [Promise in SharedFor<R>]: "holds" | GapItem };
 };
 
-type Shared = Pick<FunctionEntry, "says" | "fixture" | "assert"> & { readonly pin: Pinned };
+type Shared = Pick<FunctionEntry, "says" | "fixture" | "assert"> & {
+  readonly pin: Pinned | Missing;
+};
 
 const { salmon, olive } = testColours;
 
@@ -188,17 +194,21 @@ function sharedChecks<R extends Reference>({
       },
       pin: "style function: expected",
     },
-    renderRoot: {
-      says: "renderRoot is given the root's props, and the root it returns renders with the root's classes",
-      fixture: fixture({ renderRoot: linkRoot }),
-      assert: ({ root, classOf }) => {
-        expect(root.localName, "renderRoot").toBe("a");
-        expect(root.classList.contains(classOf({ part: "root" })), "renderRoot's root class").toBe(
-          true,
-        );
-      },
-      pin: "renderRoot: expected",
-    },
+    renderRoot:
+      reference.polymorphic === false
+        ? undefined
+        : {
+            says: "renderRoot is given the root's props, and the root it returns renders with the root's classes",
+            fixture: fixture({ renderRoot: linkRoot }),
+            assert: ({ root, classOf }) => {
+              expect(root.localName, "renderRoot").toBe("a");
+              expect(
+                root.classList.contains(classOf({ part: "root" })),
+                "renderRoot's root class",
+              ).toBe(true);
+            },
+            pin: "renderRoot: expected",
+          },
     "static classes": {
       says: `${component}.classes maps each part to its stable class`,
       fixture: plain,
@@ -224,14 +234,17 @@ function sharedChecks<R extends Reference>({
             pin: "varsResolver: expected 'undefined' to be 'function'",
           },
     "extend and withProps": {
-      says: `${component}.extend and ${component}.withProps are functions`,
-      fixture: plain,
-      assert: ({ exports }) => {
-        const holder = Object(exports[component]);
-        expect(typeof Reflect.get(holder, "extend"), "extend").toBe("function");
-        expect(typeof Reflect.get(holder, "withProps"), "withProps").toBe("function");
+      says: `${component}.extend gives back the entry it is given, and ${component}.withProps gives a component whose unset props are the ones it fixes, the caller's winning`,
+      fixture: { ...plain, withProps: { "data-fixed": "fixed" } },
+      assert: ({ root, update, exports }) => {
+        const entry = { defaultProps: {} };
+        const extend: unknown = Reflect.get(Object(exports[component]), "extend");
+        expect(Reflect.apply(Object(extend), undefined, [entry]), "extend").toBe(entry);
+        expect(root.getAttribute("data-fixed"), "withProps").toBe("fixed");
+        update({ "data-fixed": "caller" });
+        expect(root.getAttribute("data-fixed"), "caller's prop over withProps").toBe("caller");
       },
-      pin: "extend: expected 'undefined' to be 'function'",
+      pin: { export: `${component}.withProps` },
     },
     "theme defaults": {
       says: "a theme's components defaults fill a prop the caller leaves unset, and the caller's wins",
@@ -246,20 +259,59 @@ function sharedChecks<R extends Reference>({
       pin: "theme default: expected null to be 'theme'",
     },
     "theme classes": {
-      says: "a theme's components classes reach the root beside the caller's",
+      says: `a theme's components classes reach each of ${reference.parts.join(", ")} beside the caller's`,
       fixture: {
-        ...fixture({ classes: { root: "from-the-caller" } }),
+        ...fixture({ classes: onEveryPart((part) => `from-the-caller-${part}`) }),
         provider: {
           unbuilt: {
-            theme: { components: { [component]: { classNames: { root: "from-the-theme" } } } },
+            theme: {
+              components: {
+                [component]: { classes: onEveryPart((part) => `from-the-theme-${part}`) },
+              },
+            },
+          },
+        },
+      },
+      assert: ({ container }) => {
+        expect(
+          reference.parts.filter(
+            (part) => !container.querySelector(`.from-the-theme-${part}.from-the-caller-${part}`),
+          ),
+          "parts without the theme's class beside the caller's",
+        ).toEqual([]);
+      },
+      pin: "parts without the theme's class beside the caller's: expected [",
+    },
+    "theme styles": {
+      says: "a theme's components styles and vars reach the root under the caller's",
+      fixture: {
+        ...fixture({
+          styles: { root: { color: olive } },
+          vars: () => ({ root: { "--spec-both": "caller" } }),
+        }),
+        provider: {
+          unbuilt: {
+            theme: {
+              components: {
+                [component]: {
+                  styles: { root: { color: salmon, "outline-color": salmon } },
+                  vars: () => ({ root: { "--spec-both": "theme", "--spec-theme": "theme" } }),
+                },
+              },
+            },
           },
         },
       },
       assert: ({ root }) => {
-        expect(root.classList.contains("from-the-theme"), "theme class").toBe(true);
-        expect(root.classList.contains("from-the-caller"), "caller's class").toBe(true);
+        const style = getComputedStyle(root);
+        expect(style.outlineColor, "theme styles").toBe(salmon);
+        expect(style.color, "caller's styles over the theme's").toBe(olive);
+        expect(style.getPropertyValue("--spec-theme"), "theme vars").toBe("theme");
+        expect(style.getPropertyValue("--spec-both"), "caller's vars over the theme's").toBe(
+          "caller",
+        );
       },
-      pin: "theme class: expected false to be true",
+      pin: "theme styles: expected",
     },
   };
 }
@@ -282,3 +334,24 @@ export function sharedSuite<const R extends Reference>(suite: SharedSuite<R>): F
     ];
   });
 }
+
+export const layoutStatuses = {
+  parts: "holds",
+  mod: "holds",
+  "mod over the component's data attributes": "holds",
+  variant: "holds",
+  size: "holds",
+  vars: "holds",
+  attributes: "holds",
+  "classes as a function": "holds",
+  "styles as a function": "holds",
+  "style as a list": "holds",
+  "style as a function": "holds",
+  renderRoot: "holds",
+  "static classes": "foundations 19",
+  "static varsResolver": "foundations 20",
+  "extend and withProps": "holds",
+  "theme defaults": "holds",
+  "theme classes": "holds",
+  "theme styles": "holds",
+} as const satisfies Record<SharedPromise, "holds" | GapItem>;

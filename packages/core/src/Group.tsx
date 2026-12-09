@@ -1,7 +1,14 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
 import { children } from "solid-js";
-import { createParts, defaultsOf, type ElementProps, withDefaults } from "#/src/parts.ts";
+import {
+  createParts,
+  defaultsOf,
+  type ElementProps,
+  extend,
+  withDefaults,
+  withProps,
+} from "#/src/parts.ts";
 import { groupVariables } from "#/src/Group.variables.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
 import { variableProperty } from "#/src/style-prop-table.ts";
@@ -39,7 +46,7 @@ export type GroupProps = ElementProps<
   }
 >;
 
-const defaults = defaultsOf<GroupProps>()({ preventGrowOverflow: true });
+const defaults = defaultsOf<GroupProps>(groupVariables)({ preventGrowOverflow: true });
 
 export function Group(rawProps: GroupProps) {
   const props = withDefaults(defaults, rawProps);
@@ -61,3 +68,6 @@ export function Group(rawProps: GroupProps) {
   });
   return <div {...root}>{present()}</div>;
 }
+
+Group.extend = extend<GroupProps>;
+Group.withProps = withProps(Group);

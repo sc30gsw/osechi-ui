@@ -34,7 +34,7 @@ function customPropertyOf(name: StylePropName): string {
   return `--${stylePropClass(canonicalOf(name), baseKey)}`;
 }
 
-const consumerToken = fc
+export const consumerToken = fc
   .stringMatching(/^[a-z][a-z0-9-]{0,8}$/)
   .filter((token) => !token.startsWith(LIBRARY_CLASS_PREFIX) && !token.startsWith("osechi"));
 

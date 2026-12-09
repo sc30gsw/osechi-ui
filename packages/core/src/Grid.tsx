@@ -4,7 +4,14 @@ import { createUniqueId, Show } from "solid-js";
 import { GridCol } from "#/src/GridCol.tsx";
 import { GridContext } from "#/src/grid-context.ts";
 import { LibraryStyle } from "#/src/library-style.tsx";
-import { createParts, defaultsOf, type ElementProps, withDefaults } from "#/src/parts.ts";
+import {
+  createParts,
+  defaultsOf,
+  type ElementProps,
+  extend,
+  withDefaults,
+  withProps,
+} from "#/src/parts.ts";
 import { useTheme } from "#/src/theme-context.ts";
 import { gridColVariables } from "#/src/GridCol.variables.ts";
 import { gridVariables } from "#/src/Grid.variables.ts";
@@ -58,7 +65,7 @@ export type GridProps = ElementProps<
   "col"
 >;
 
-const defaults = defaultsOf<GridProps>()({ columns: 12, grow: false });
+const defaults = defaultsOf<GridProps>(gridVariables)({ columns: 12, grow: false });
 
 export function Grid(rawProps: GridProps) {
   const props = withDefaults(defaults, rawProps);
@@ -89,7 +96,7 @@ export function Grid(rawProps: GridProps) {
     columns: () => props.columns,
     grow: () => props.grow,
     queries: container.queries,
-    col: { from: props, part: "col", theme },
+    col: { component: "Grid", from: props, part: "col", theme },
   };
   const grid = (
     <div {...root}>
@@ -107,3 +114,6 @@ export function Grid(rawProps: GridProps) {
 }
 
 Grid.Col = GridCol;
+
+Grid.extend = extend<GridProps>;
+Grid.withProps = withProps(Grid);

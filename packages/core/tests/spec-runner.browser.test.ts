@@ -61,6 +61,22 @@ specTest(
   },
 );
 
+specTest(
+  "a fixture given withProps on a component with no withProps throws a MissingError naming its withProps before anything mounts",
+  ({ scope }) => {
+    const before = bodyChildren();
+    const tree: Fixture = {
+      ...fixture("OsechiProvider", {}, "One"),
+      withProps: { "data-fixed": "fixed" },
+    };
+
+    expect(() => mount(scope, tree, "light", "function")).toThrow(
+      expect.objectContaining({ missing: { export: "OsechiProvider.withProps" } }),
+    );
+    expect(bodyChildren()).toBe(before);
+  },
+);
+
 test(
   "every cleanup of a test runs, last deferred first, even when one throws, and the test then fails",
   { tags: ["rule:function-spec-shared-foundations"] },
@@ -149,6 +165,7 @@ specTest(
         "extend and withProps": "holds",
         "theme defaults": "holds",
         "theme classes": "holds",
+        "theme styles": "holds",
       },
     }).find(({ about }) => about === "shared renderRoot");
     expect(entry).toBeDefined();

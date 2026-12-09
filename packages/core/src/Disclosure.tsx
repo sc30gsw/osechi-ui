@@ -1,6 +1,13 @@
 import * as stylex from "@stylexjs/stylex";
 import { disclosureState } from "#/src/disclosure-state.stylex.ts";
-import { createParts, type ElementProps } from "#/src/parts.ts";
+import {
+  createParts,
+  defaultsOf,
+  type ElementProps,
+  extend,
+  withDefaults,
+  withProps,
+} from "#/src/parts.ts";
 import { primaryColors } from "#/src/primary-colors.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
@@ -32,7 +39,10 @@ const styles = stylex.create({
 
 export type DisclosureProps = ElementProps<"details", typeof styles, { label: string }>;
 
-export function Disclosure(props: DisclosureProps) {
+const defaults = defaultsOf<DisclosureProps>("Disclosure")({});
+
+export function Disclosure(rawProps: DisclosureProps) {
+  const props = withDefaults(defaults, rawProps);
   const { root, part } = createParts("Disclosure", styles, props, { keep: ["label", "children"] });
   return (
     <details {...root}>
@@ -41,3 +51,6 @@ export function Disclosure(props: DisclosureProps) {
     </details>
   );
 }
+
+Disclosure.extend = extend<DisclosureProps>;
+Disclosure.withProps = withProps(Disclosure);

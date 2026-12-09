@@ -1,5 +1,12 @@
 import * as stylex from "@stylexjs/stylex";
-import { createParts, type ElementProps } from "#/src/parts.ts";
+import {
+  createParts,
+  defaultsOf,
+  type ElementProps,
+  extend,
+  withDefaults,
+  withProps,
+} from "#/src/parts.ts";
 import { primaryColors } from "#/src/primary-colors.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
@@ -32,10 +39,16 @@ const styles = stylex.create({
 
 export type TextInputProps = ElementProps<"input", typeof styles, { children?: never }>;
 
-export function TextInput(props: TextInputProps) {
+const defaults = defaultsOf<TextInputProps>("TextInput")({});
+
+export function TextInput(rawProps: TextInputProps) {
+  const props = withDefaults(defaults, rawProps);
   const { root } = createParts("TextInput", styles, props, {
     keep: ["children"],
     own: { type: "text" },
   });
   return <input {...root} />;
 }
+
+TextInput.extend = extend<TextInputProps>;
+TextInput.withProps = withProps(TextInput);

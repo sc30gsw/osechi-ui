@@ -1,16 +1,29 @@
 import * as stylex from "@stylexjs/stylex";
 import { merge, omit } from "solid-js";
-import { isServer, type ComponentProps, type JSX, type ValidComponent } from "@solidjs/web";
+import {
+  createComponent,
+  isServer,
+  type ComponentProps,
+  type JSX,
+  type ValidComponent,
+} from "@solidjs/web";
 import { type BoxMod, boxAttributes, isAttributeName, isRecord } from "#/src/box-mod.ts";
 import { type ColorOption, type ColorPropKey, colorResolver } from "#/src/colors.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { stylePropKeys } from "#/src/style-prop-table.ts";
 import { type Variables } from "#/src/variables.ts";
-import type { OsechiTheme } from "#/src/create-theme.ts";
+import {
+  isGiven,
+  type OsechiTheme,
+  type ThemeComponent,
+  type ThemeEntry,
+  themeEntryOf,
+} from "#/src/create-theme.ts";
 import {
   type CustomProperties,
   type PartRecord,
   classesOf,
+  inOrder,
   partsOf,
   type StyleValue,
   styleOf,
@@ -201,7 +214,22 @@ type OneLiteral<T> = [T] extends [string | number | boolean]
 
 export type LiteralValues<D> = { readonly [K in keyof D]-?: OneLiteral<D[K]> };
 
-type ControlledKey = keyof ControlledProps<unknown>;
+export type ControlledKey = keyof ControlledProps<unknown>;
+
+export type ElementKey = "children" | "leftSection" | "rightSection";
+
+const unfilled = {
+  value: true,
+  defaultValue: true,
+  onChange: true,
+  children: true,
+  leftSection: true,
+  rightSection: true,
+} satisfies Record<ControlledKey | ElementKey, true>;
+
+const fillable = (key: string) => key !== "__proto__" && !Object.hasOwn(unfilled, key);
+
+export type Fixed<P> = { readonly [K in Exclude<keyof P, ControlledKey | ElementKey>]?: P[K] };
 
 type DefaultsFor<P, D> = {
   readonly [K in keyof D]: K extends ControlledKey
@@ -211,9 +239,19 @@ type DefaultsFor<P, D> = {
       : never;
 };
 
-export function defaultsOf<P extends object>() {
-  return <const D extends object>(values: D & DefaultsFor<P, D>): Defaults<P, D> =>
-    values as unknown as Defaults<P, D>;
+type DefaultsGiven = {
+  readonly component: string | undefined;
+  readonly values: Readonly<Record<string, unknown>>;
+};
+
+export function defaultsOf<P extends object>(component?: string | Variables) {
+  return <const D extends object>(values: D & DefaultsFor<P, D>): Defaults<P, D> => {
+    const given: DefaultsGiven = {
+      component: typeof component === "object" ? component.component : component,
+      values,
+    };
+    return given as unknown as Defaults<P, D>;
+  };
 }
 
 export type DefaultValues<T> = T extends Defaults<unknown, infer D> ? D : never;
@@ -222,18 +260,80 @@ export type WithDefaults<P, D> = Omit<P, keyof D> & {
   [K in keyof D & keyof P]-?: Exclude<P[K], undefined> | D[K];
 };
 
+type Layer = Readonly<Record<string, unknown>>;
+
+const givenKeys = (layer: Layer) =>
+  new Set(
+    Object.entries(layer).flatMap(([key, value]) => (fillable(key) && isGiven(value) ? [key] : [])),
+  );
+
+const hasKeys = (object: object, keys: ReadonlySet<string>) =>
+  Object.keys(object).length === keys.size && [...keys].every((key) => Object.hasOwn(object, key));
+
+function filled(props: object, keys: ReadonlySet<string>, layers: () => readonly Layer[]): object {
+  return Object.defineProperties(
+    {},
+    Object.fromEntries(
+      [...keys].map((key) => [
+        key,
+        {
+          enumerable: true,
+          configurable: true,
+          get: () => [props, ...layers()].map((layer) => Reflect.get(layer, key)).find(isGiven),
+        },
+      ]),
+    ),
+  );
+}
+
 export function withDefaults<P extends object, D extends LiteralValues<D>>(
   defaults: Defaults<unknown, D>,
   props: P,
 ): WithDefaults<P, D> {
-  const filled: Record<string, unknown> = {};
-  for (const key of Object.keys(defaults)) {
-    Object.defineProperty(filled, key, {
-      enumerable: true,
-      get: () => Reflect.get(props, key) ?? Reflect.get(defaults, key),
+  const { component, values } = defaults as unknown as DefaultsGiven;
+  const own = merge(
+    props,
+    filled(props, givenKeys(values), () => [values]),
+  );
+  if (component === undefined) return own as WithDefaults<P, D>;
+  const theme = useTheme();
+  const entry = () => themeEntryOf(theme(), component).defaultProps;
+  const themed = (previous?: object) => {
+    const keys = givenKeys(entry());
+    return previous !== undefined && hasKeys(previous, keys)
+      ? previous
+      : filled(props, keys, () => [entry(), values]);
+  };
+  return merge(own, themed) as WithDefaults<P, D>;
+}
+
+export type FixedComponent<P> = ((props: P) => JSX.Element) & {
+  extend: (entry: ThemeComponent<P>) => ThemeComponent<P>;
+  withProps: (fixed: Fixed<P>) => FixedComponent<P>;
+};
+
+/** The component it gives fills each prop the caller leaves `undefined`, `null` or unset with the one fixed here, over a theme's `defaultProps`. It fixes no `value`, `defaultValue` or `onChange`, and no `children`, `leftSection` or `rightSection`, since one element would be one node for every instance. */
+export function withProps<P extends object>(
+  component: (props: P) => JSX.Element,
+): (fixed: Fixed<P>) => FixedComponent<P> {
+  return (fixed) => {
+    const fixedComponent = (props: P) =>
+      createComponent(
+        component,
+        merge(
+          props,
+          filled(props, givenKeys(fixed), () => [fixed]),
+        ) as P,
+      );
+    return Object.assign(fixedComponent, {
+      extend: extend<P>,
+      withProps: withProps(fixedComponent),
     });
-  }
-  return merge(props, filled) as WithDefaults<P, D>;
+  };
+}
+
+export function extend<P>(entry: ThemeComponent<P>): ThemeComponent<P> {
+  return entry;
 }
 
 type StylesApiInput = Pick<
@@ -242,6 +342,7 @@ type StylesApiInput = Pick<
 >;
 
 export type CarriedStyling = {
+  readonly component: string;
   readonly from: StylesApiInput;
   readonly part: string;
   readonly theme: () => OsechiTheme;
@@ -290,6 +391,34 @@ type Parts<Styles, Props, KeptOffRoot extends keyof Props> = {
 type PartsInput = StylesApiProps<Compiled, object> &
   StyleProps &
   Styling & { component?: unknown } & Record<string, unknown>;
+
+type Source = {
+  readonly styling: () => Pick<ThemeEntry, "classes" | "styles" | "vars">;
+  readonly props: object;
+  readonly part: string;
+  readonly theme: () => OsechiTheme;
+};
+
+function themeSource(
+  component: string,
+  part: string,
+  props: object,
+  theme: () => OsechiTheme,
+): Source {
+  return { styling: () => themeEntryOf(theme(), component), props, part, theme };
+}
+
+function givenClass({ styling, props, part, theme }: Source): JSX.ClassValue {
+  return classesOf(styling().classes, theme(), props)[part];
+}
+
+function givenStyle({ styling, props, part, theme }: Source): JSX.CSSProperties {
+  const given = styling();
+  return {
+    ...stylesOf(partsOf(given.styles, theme(), props)[part]),
+    ...varsOf(given.vars, theme(), props)[part],
+  };
+}
 
 function isResolver(resolver: Resolver | undefined): resolver is Resolver {
   return resolver !== undefined;
@@ -341,19 +470,6 @@ export function createParts(
       },
     },
   );
-  const givenClass = (
-    from: StylesApiInput,
-    name: string,
-    themeOf: () => OsechiTheme = theme,
-  ): JSX.ClassValue => classesOf(from.classes, themeOf(), from)[name];
-  const givenStyle = (
-    from: StylesApiInput,
-    name: string,
-    themeOf: () => OsechiTheme = theme,
-  ): JSX.CSSProperties => ({
-    ...stylesOf(partsOf(from.styles, themeOf(), from)[name]),
-    ...varsOf(from.vars, themeOf(), from)[name],
-  });
   const ownAttributes = options?.own ?? {};
   const ownNames = new Set(Object.keys(ownAttributes).map(asciiLowercase));
   const owned = (key: PropertyKey) =>
@@ -394,14 +510,30 @@ export function createParts(
     );
   };
   const carried = options?.carried;
+  const sourcesOf = (name: string): readonly Source[] => [
+    ...(name === rootPart && carried !== undefined
+      ? [
+          themeSource(carried.component, carried.part, carried.from, carried.theme),
+          {
+            styling: () => carried.from,
+            props: carried.from,
+            part: carried.part,
+            theme: carried.theme,
+          },
+        ]
+      : []),
+    themeSource(component, name, props, theme),
+    { styling: () => props, props, part: name, theme },
+  ];
   const partClass = (name: string): JSX.ClassValue => [
     props.unstyled ? undefined : stylex.attrs(compiled[name]).class,
     stableClass(component, name),
     name === rootPart && carried !== undefined
-      ? givenClass(carried.from, carried.part, carried.theme)
+      ? stableClass(carried.component, carried.part)
       : undefined,
-    givenClass(props, name),
+    sourcesOf(name).map(givenClass),
   ];
+  const partStyle = (name: string): JSX.CSSProperties => inOrder(sourcesOf(name).map(givenStyle));
   const mods = () =>
     boxAttributes(rest, [
       ...resolvers.map(({ resolved }) => resolved().mod),
@@ -434,8 +566,7 @@ export function createParts(
         return withConsumerStyle(
           {
             ...resolvers.reduce((all, { resolved }) => ({ ...all, ...resolved().properties }), {}),
-            ...(carried === undefined ? {} : givenStyle(carried.from, carried.part, carried.theme)),
-            ...givenStyle(props, rootPart),
+            ...partStyle(rootPart),
           },
           options?.sdkWritesStyle && !isServer ? (style ?? {}) : style,
         );
@@ -448,7 +579,7 @@ export function createParts(
         return partClass(name);
       },
       get style() {
-        return withConsumerStyle(givenStyle(props, name));
+        return withConsumerStyle(partStyle(name));
       },
     });
   return { root, part };

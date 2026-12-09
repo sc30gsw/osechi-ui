@@ -15,7 +15,7 @@ import { type DefaultValues, defaultsOf, type WithDefaults, withDefaults } from 
 import { ThemeContext, useTheme } from "#/src/theme-context.ts";
 
 export type OsechiProviderProps = ColorSchemeOptions & {
-  /** The function forms of `classes`, `styles`, `vars` and `style` below it receive it; a provider inside another gives them the outer provider's theme with its own keys over it: where both hold a record the two merge one level down, and an entry given `undefined` or `null`, at either level, leaves the outer value. With no provider they receive an empty theme. */
+  /** The components below it take their `components` entry from it, and the function forms of `classes`, `styles`, `vars` and `style` below it receive it. A provider inside another gives them the outer provider's theme with its own keys over it: where both hold a record the two merge one level down, so an inner `components` entry for a component replaces the outer one, and an entry given `undefined` or `null`, at either level, leaves the outer value. A new theme keeps the children of every component whose entry gives the same `defaultProps` keys as before; one that adds or removes such a key renders that component's children again. With no provider they receive an empty theme. */
   theme?: OsechiTheme;
   /** The nonce goes on every style the library adds at run time; without it, or when it gives `undefined`, `null` or an empty or blank string, a provider inside another uses the outer provider's nonce. */
   getStyleNonce?: GetStyleNonce;

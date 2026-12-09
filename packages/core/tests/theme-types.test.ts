@@ -1,0 +1,57 @@
+import { expectTypeOf, test } from "vite-plus/test";
+import type { JSX } from "@solidjs/web";
+import type { Button, OsechiTheme, Tabs, TabsTab } from "#/src/index.ts";
+
+type Entries = NonNullable<OsechiTheme["components"]>;
+type DefaultsOf<Name extends keyof Entries> = NonNullable<
+  NonNullable<Entries[Name]>["defaultProps"]
+>;
+type FixedBy<Component extends { withProps: (fixed: never) => unknown }> = Parameters<
+  Component["withProps"]
+>[0];
+
+test("a theme's defaultProps and withProps take no value, defaultValue or onChange", () => {
+  expectTypeOf<DefaultsOf<"Tabs">>().toHaveProperty("orientation");
+  expectTypeOf<FixedBy<typeof Tabs>>().toHaveProperty("orientation");
+  expectTypeOf<DefaultsOf<"Tabs">>().not.toHaveProperty("value");
+  expectTypeOf<DefaultsOf<"Tabs">>().not.toHaveProperty("defaultValue");
+  expectTypeOf<DefaultsOf<"Tabs">>().not.toHaveProperty("onChange");
+  expectTypeOf<FixedBy<typeof Tabs>>().not.toHaveProperty("value");
+  expectTypeOf<FixedBy<typeof Tabs>>().not.toHaveProperty("defaultValue");
+  expectTypeOf<FixedBy<typeof Tabs>>().not.toHaveProperty("onChange");
+});
+
+declare const button: typeof Button;
+const link = () => button.withProps({ component: "a", href: "#top" });
+const pressed = () => link()({ href: "#end", children: "End" });
+
+test("a polymorphic component's withProps and theme defaults take any component, and what withProps gives takes that component's props", () => {
+  expectTypeOf<ReturnType<typeof pressed>>().toEqualTypeOf<JSX.Element>();
+  expectTypeOf<Parameters<ReturnType<typeof link>>[0]>().toHaveProperty("href");
+  expectTypeOf<{ component: "a" }>().toExtend<DefaultsOf<"Button">>();
+  expectTypeOf<{ component: (props: object) => JSX.Element }>().toExtend<DefaultsOf<"Button">>();
+  expectTypeOf<{ component: 5 }>().not.toExtend<DefaultsOf<"Button">>();
+});
+
+test("what withProps gives carries extend and withProps", () => {
+  expectTypeOf<ReturnType<typeof link>>().toHaveProperty("extend");
+  expectTypeOf<ReturnType<typeof link>>().toHaveProperty("withProps");
+});
+
+test("a theme's components map names each exported component that takes classes, and nothing else", () => {
+  expectTypeOf<Entries>().toHaveProperty("Box");
+  expectTypeOf<Entries>().toHaveProperty("TabsTab");
+  expectTypeOf<Entries>().not.toHaveProperty("colorSchemeAttribute");
+  expectTypeOf<Entries>().not.toHaveProperty("OsechiProvider");
+});
+
+test("a theme's defaultProps and withProps take no element, and still take a function", () => {
+  const onClick = () => undefined;
+  expectTypeOf<DefaultsOf<"Button">>().not.toHaveProperty("children");
+  expectTypeOf<DefaultsOf<"TabsTab">>().not.toHaveProperty("leftSection");
+  expectTypeOf<DefaultsOf<"TabsTab">>().not.toHaveProperty("rightSection");
+  expectTypeOf<FixedBy<typeof TabsTab>>().not.toHaveProperty("children");
+  expectTypeOf<FixedBy<typeof TabsTab>>().not.toHaveProperty("leftSection");
+  expectTypeOf<{ onClick: typeof onClick }>().toExtend<DefaultsOf<"Button">>();
+  expectTypeOf<{ onClick: typeof onClick }>().toExtend<FixedBy<typeof TabsTab>>();
+});

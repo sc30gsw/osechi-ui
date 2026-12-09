@@ -68,8 +68,8 @@ test.each(["media", "container"] as const)(
   },
 );
 
-const flexBasisRule = ".sx-col-flex-basis-c0-2{";
-const offsetRule = ".sx-col-offset-c0-2{";
+const flexBasisRule = ".sx-col-flex-basis-c1-2{";
+const offsetRule = ".sx-col-offset-c1-2{";
 
 type Children = () => ReturnType<typeof createComponent>[];
 

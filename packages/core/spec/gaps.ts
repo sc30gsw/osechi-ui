@@ -15,8 +15,6 @@ export type Section = "foundations" | ComponentName;
 type GapKey = `${Section} ${number}` | `step ${number}`;
 
 export const parityGapItems = {
-  "foundations 8": "a theme's components defaults, classes and styles",
-  "foundations 9": "Component.extend and Component.withProps",
   "foundations 10": "the variant table, orange its own palette",
   "foundations 11": "autoContrast is on unless false is given",
   "foundations 12": "gradient and the theme's defaultGradient",
@@ -25,6 +23,8 @@ export const parityGapItems = {
   "foundations 16": "the focus ring of a field",
   "foundations 17": "the disabled look: half opacity, the not-allowed cursor, no pointer events",
   "foundations 18": "no transition under reduced motion",
+  "foundations 19": "the static Component.classes, each part's stable class",
+  "foundations 20": "the static Component.varsResolver",
   "Button 1": 'type="button" when the root is a button',
   "Button 2": "data-size and the compact sizes",
   "Button 3":
@@ -47,11 +47,16 @@ export const parityGapItems = {
   "Button 23": "the look of each size",
   "Tabs 9": "keepMountedMode",
   "Tabs 11": "the tabSection part with data-position",
+  "ColorSchemeScript 2": "data-osechi-script on the script",
+  "ColorSchemeScript 4": 'osechiHtmlProps, which gives <html> data-color-scheme="light"',
+  "Group 1":
+    "--group-align, --group-justify and --group-wrap on the root, under the reference's names",
   "Modal 8": "zIndex and the Modal's variables",
   "TextInput 2": "description and error, shown together",
+  "Stack 1":
+    "--stack-gap, --stack-align and --stack-justify on the root, under the reference's names",
   "OsechiProvider 8":
     "the colour-scheme manager in the reference's shape, on data-osechi-color-scheme",
-  "step 2": "theme and provider defaults, which close the layout family and ColorSchemeScript",
   "step 4": "size, radius and motion",
   "step 8": "Tabs",
   "step 10": "TextInput",

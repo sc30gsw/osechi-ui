@@ -1,7 +1,15 @@
 import * as stylex from "@stylexjs/stylex";
 import { createEffect, createUniqueId, onSettled } from "solid-js";
 import { dismissOnOutsidePress, supportsClosedBy } from "#/src/light-dismiss.ts";
-import { createParts, type ElementProps, type OpenedProps } from "#/src/parts.ts";
+import {
+  createParts,
+  defaultsOf,
+  type ElementProps,
+  extend,
+  type OpenedProps,
+  withDefaults,
+  withProps,
+} from "#/src/parts.ts";
 import { type DisplayPropName, displayPropNames } from "#/src/style-prop-table.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
@@ -59,7 +67,10 @@ export type ModalProps = ElementProps<
 const namesOpen = (key: PropertyKey) =>
   typeof key === "string" && /^(?:prop:|attr:)?open$/i.test(key);
 
-export function Modal(props: ModalProps) {
+const defaults = defaultsOf<ModalProps>("Modal")({});
+
+export function Modal(rawProps: ModalProps) {
+  const props = withDefaults(defaults, rawProps);
   const headingId = createUniqueId();
   const { root, part } = createParts("Modal", styles, props, {
     keep: ["label", "children", "opened", "open", "ref", ...displayPropNames],
@@ -96,3 +107,6 @@ export function Modal(props: ModalProps) {
     </dialog>
   );
 }
+
+Modal.extend = extend<ModalProps>;
+Modal.withProps = withProps(Modal);

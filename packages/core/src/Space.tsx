@@ -1,5 +1,12 @@
 import * as stylex from "@stylexjs/stylex";
-import { createParts, type ElementProps } from "#/src/parts.ts";
+import {
+  createParts,
+  defaultsOf,
+  type ElementProps,
+  extend,
+  withDefaults,
+  withProps,
+} from "#/src/parts.ts";
 import { spaceVariables } from "#/src/Space.variables.ts";
 
 const styles = stylex.create({
@@ -8,7 +15,10 @@ const styles = stylex.create({
 
 export type SpaceProps = ElementProps<"div", typeof styles>;
 
-export function Space(props: SpaceProps) {
+const defaults = defaultsOf<SpaceProps>(spaceVariables)({});
+
+export function Space(rawProps: SpaceProps) {
+  const props = withDefaults(defaults, rawProps);
   const { root } = createParts(spaceVariables, styles, props, {
     variables: {
       "space-min-height": (given) => given.h,
@@ -17,3 +27,6 @@ export function Space(props: SpaceProps) {
   });
   return <div {...root} />;
 }
+
+Space.extend = extend<SpaceProps>;
+Space.withProps = withProps(Space);

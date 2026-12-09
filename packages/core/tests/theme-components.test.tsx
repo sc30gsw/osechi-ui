@@ -1,0 +1,220 @@
+import { createComponent, type JSX, renderToString } from "@solidjs/web";
+import fc from "fast-check";
+import { expect, test } from "vite-plus/test";
+import type { ButtonProps, OsechiTheme, TabsProps } from "#/src/index.ts";
+import { library } from "#/tests/built-library.ts";
+import { declarationsIn, elementCarrying, elementsOf, valuesOf } from "#/tests/markup.ts";
+import { assertProperty } from "../../../tests/support/properties.ts";
+
+const { Button, OsechiProvider } = library;
+
+function under(themes: readonly unknown[], children: () => JSX.Element): string {
+  return renderToString(() =>
+    themes.reduceRight<() => JSX.Element>(
+      (inner, theme) => () =>
+        createComponent(OsechiProvider, {
+          theme: Object(theme),
+          get children() {
+            return inner();
+          },
+        }),
+      children,
+    )(),
+  );
+}
+
+function variantOf(html: string): (string | true)[] {
+  return valuesOf(elementCarrying(html, "osechi-Button-root"), "data-variant");
+}
+
+function themeOf(name: string, entry: unknown): OsechiTheme {
+  return Object({ components: { [name]: entry } });
+}
+
+const light = themeOf("Button", { defaultProps: { variant: "light" } });
+
+test("a prop's value comes from the consumer, then withProps, then the theme's defaultProps, then the component's own default, each filling what the one above leaves undefined, null or unset", () => {
+  const Outline = Button.withProps({ variant: "outline" });
+  const cases: [themes: OsechiTheme[], render: () => JSX.Element, variant: string][] = [
+    [[], () => createComponent(Button, {}), "filled"],
+    [[light], () => createComponent(Button, {}), "light"],
+    [[light], () => createComponent(Button, { variant: undefined }), "light"],
+    [[light], () => createComponent(Outline, {}), "outline"],
+    [[light], () => createComponent(Outline, { variant: "subtle" }), "subtle"],
+    [[light], () => createComponent(Outline, { variant: undefined }), "outline"],
+    [[light], () => createComponent(Outline, Object({ variant: null })), "outline"],
+    [[light], () => createComponent(Button.withProps(Object({ variant: null })), {}), "light"],
+  ];
+
+  for (const [themes, render, variant] of cases) {
+    expect(variantOf(under(themes, render)), variant).toEqual([variant]);
+  }
+});
+
+test("an inner provider's entry for a component replaces the outer provider's entry, and an inner theme without one keeps it", () => {
+  const outer = themeOf("Button", { defaultProps: { variant: "light", "data-outer": "kept" } });
+  const replaced = elementCarrying(
+    under([outer, themeOf("Button", { defaultProps: { variant: "outline" } })], () =>
+      createComponent(Button, {}),
+    ),
+    "osechi-Button-root",
+  );
+  const kept = elementCarrying(
+    under([outer, themeOf("Center", { defaultProps: { inline: true } })], () =>
+      createComponent(Button, {}),
+    ),
+    "osechi-Button-root",
+  );
+
+  expect(valuesOf(replaced, "data-variant")).toEqual(["outline"]);
+  expect(valuesOf(replaced, "data-outer")).toEqual([]);
+  expect(valuesOf(kept, "data-variant")).toEqual(["light"]);
+  expect(valuesOf(kept, "data-outer")).toEqual(["kept"]);
+});
+
+test("a components value, an entry or one of its keys that is not a record writes nothing and throws nothing", async (context) => {
+  const plain = under([{}], () => createComponent(Button, { children: "Save" }));
+  const notARecord = fc.oneof(
+    fc.constantFrom(undefined, null, 0, 5, "", "light", true, []),
+    fc.func(fc.constant(undefined)),
+  );
+  await assertProperty(
+    context,
+    fc.property(
+      fc.oneof(
+        notARecord.map((components) => ({ components })),
+        notARecord.map((entry) => themeOf("Button", entry)),
+        fc
+          .record({ defaultProps: notARecord, classes: notARecord, styles: notARecord })
+          .map((entry) => themeOf("Button", entry)),
+      ),
+      (theme) => {
+        expect(under([theme], () => createComponent(Button, { children: "Save" }))).toBe(plain);
+      },
+    ),
+  );
+});
+
+test("withProps and a theme's defaultProps give a wrapped function component no key they give undefined or null, and change no prototype under an own __proto__ key", () => {
+  const seen: string[][] = [];
+  const Probe = (props: object) => {
+    seen.push(Object.keys(props));
+    return "probe";
+  };
+  const fixed: unknown = JSON.parse('{"__proto__": {"polluted": "yes"}, "data-null": null}');
+  const Fixed = Button.withProps({ ...Object(fixed), "data-unset": undefined });
+  under([themeOf("Button", { defaultProps: { "data-theme-unset": undefined } })], () =>
+    createComponent(Fixed, Object({ component: Probe })),
+  );
+
+  expect(seen).not.toEqual([]);
+  expect(seen.flat().filter((key) => /unset|null|__proto__/.test(key))).toEqual([]);
+  expect(Reflect.get({}, "polluted")).toBeUndefined();
+});
+
+test("a classes function given through withProps runs as often as the same function given to the component", () => {
+  const counted = () => {
+    let calls = 0;
+    const classes: ButtonProps["classes"] = () => {
+      calls += 1;
+      return { root: "counted" };
+    };
+    return { classes, calls: () => calls };
+  };
+  const direct = counted();
+  const fixed = counted();
+  under([], () =>
+    createComponent(Button, Object({ component: library.Box, classes: direct.classes })),
+  );
+  under([], () =>
+    createComponent(
+      Button.withProps({ classes: fixed.classes }),
+      Object({ component: library.Box }),
+    ),
+  );
+
+  expect(fixed.calls()).toBe(direct.calls());
+  expect(direct.calls()).toBeGreaterThan(0);
+});
+
+test("a theme's defaultProps and withProps give no value, defaultValue or onChange, so a caller's null still selects nothing", () => {
+  const { Tabs } = library;
+  const fixed = { defaultValue: "b", value: "b", onChange: () => undefined };
+  const selectedIn = (html: string) =>
+    elementsOf(html).flatMap(({ attributes }) =>
+      attributes.some(([name, value]) => name === "aria-selected" && value === "true")
+        ? attributes.flatMap(([name, value]) =>
+            name === "id" && typeof value === "string" ? [value.replace(/.*-tab-/, "")] : [],
+          )
+        : [],
+    );
+  const twoTabs = (Root: (props: TabsProps) => JSX.Element, props: TabsProps) => () =>
+    createComponent(Root, {
+      ...props,
+      get children() {
+        return createComponent(Tabs.List, {
+          get children() {
+            return ["a", "b"].map((value) => createComponent(Tabs.Tab, { value, children: value }));
+          },
+        });
+      },
+    });
+  const themed = themeOf("Tabs", { defaultProps: fixed });
+
+  expect(selectedIn(under([themed], twoTabs(Tabs, { defaultValue: null }))), "theme").toEqual([]);
+  expect(
+    selectedIn(under([], twoTabs(Tabs.withProps(Object(fixed)), { defaultValue: null }))),
+    "withProps",
+  ).toEqual([]);
+  expect(selectedIn(under([themed], twoTabs(Tabs, { defaultValue: "a" }))), "the caller's").toEqual(
+    ["a"],
+  );
+});
+
+test("a theme's defaultProps and withProps give no children or section, and give a function as it is", () => {
+  const elementsGiven = {
+    children: "From a default",
+    leftSection: "From a default",
+    rightSection: "From a default",
+  };
+  const renderRoot = (root: object) => `rendered by renderRoot ${Object.keys(root).length > 0}`;
+  const themed = themeOf("TabsTab", { defaultProps: elementsGiven });
+  const tab = (Tab: (props: object) => JSX.Element) => () =>
+    createComponent(library.Tabs, {
+      get children() {
+        return createComponent(Tab, { value: "a" });
+      },
+    });
+
+  expect(under([themed], tab(Object(library.TabsTab))), "theme").not.toContain("From a default");
+  expect(
+    under([], tab(Object(library.TabsTab.withProps(Object(elementsGiven))))),
+    "withProps",
+  ).not.toContain("From a default");
+  expect(
+    under([themeOf("Button", { defaultProps: { renderRoot } })], () => createComponent(Button, {})),
+  ).toContain("rendered by renderRoot true");
+  expect(under([], () => createComponent(Button.withProps({ renderRoot }), {}))).toContain(
+    "rendered by renderRoot true",
+  );
+});
+
+test("a longhand a consumer's styles give after a shorthand follows that shorthand even when the theme's styles gave the longhand first", () => {
+  const themed = themeOf("Button", { styles: { root: { "padding-left": "1rem" } } });
+  const root = elementCarrying(
+    under([themed], () =>
+      createComponent(Button, {
+        styles: { root: { padding: "0", "padding-left": "2rem" } },
+      }),
+    ),
+    "osechi-Button-root",
+  );
+  const declared = declarationsIn(valuesOf(root, "style")[0]).filter(
+    ([property]) => property === "padding" || property === "padding-left",
+  );
+
+  expect(declared).toEqual([
+    ["padding", "0"],
+    ["padding-left", "2rem"],
+  ]);
+});

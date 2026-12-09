@@ -3,7 +3,14 @@ import { fixture, unbuilt } from "#/spec/fixtures.ts";
 import type { Fixture, FunctionSpec, Props, Reference } from "#/spec/format.ts";
 
 const reference = {
-  props: ["color", "radius", "theme", "theme.primaryShade", "theme.defaultRadius"],
+  props: [
+    "color",
+    "radius",
+    "theme",
+    "theme.primaryShade",
+    "theme.defaultRadius",
+    "theme.components",
+  ],
   parts: [],
   variables: [],
   exports: ["Transition"],
@@ -117,6 +124,66 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
       }),
       assert: ({ root }) => {
         expect(variableOf(root, "--from-style"), "style of the theme").toBe("grape");
+      },
+      status: "holds",
+    },
+    {
+      says: "a theme's defaultProps win over the component's own default: variant light from the theme makes a Button light",
+      about: "prop theme.components",
+      fixture: {
+        ...fixture("Button", {}, "Save"),
+        provider: {
+          props: { theme: { components: { Button: { defaultProps: { variant: "light" } } } } },
+        },
+      },
+      assert: ({ root }) => {
+        expect(root.getAttribute("data-variant"), "the theme's default").toBe("light");
+      },
+      status: "holds",
+    },
+    {
+      says: "withProps wins over a theme's defaultProps, the caller's prop wins over withProps, and a prop the caller gives undefined falls back to withProps",
+      about: "prop theme.components",
+      fixture: {
+        ...fixture("Button", {}, "Save"),
+        withProps: { variant: "outline" },
+        provider: {
+          props: { theme: { components: { Button: { defaultProps: { variant: "light" } } } } },
+        },
+      },
+      assert: ({ root, update }) => {
+        expect(root.getAttribute("data-variant"), "withProps over the theme").toBe("outline");
+        update({ variant: "subtle" });
+        expect(root.getAttribute("data-variant"), "the caller's over withProps").toBe("subtle");
+        update({ variant: undefined });
+        expect(root.getAttribute("data-variant"), "undefined falls back to withProps").toBe(
+          "outline",
+        );
+      },
+      status: "holds",
+    },
+    {
+      says: "a theme's classes given a function receive the theme and the component's props, its own defaults filled",
+      about: "prop theme.components",
+      fixture: {
+        ...fixture("Button", {}, "Save"),
+        provider: {
+          props: {
+            theme: {
+              primaryColor: "grape",
+              components: {
+                Button: {
+                  classes: (theme: Theme, props: Readonly<Record<string, unknown>>) => ({
+                    root: `${theme.primaryColor ?? ""}-${String(props.variant)}`,
+                  }),
+                },
+              },
+            },
+          },
+        },
+      },
+      assert: ({ root }) => {
+        expect(root.classList.contains("grape-filled"), "the theme's function class").toBe(true);
       },
       status: "holds",
     },

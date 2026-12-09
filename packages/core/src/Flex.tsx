@@ -1,6 +1,13 @@
 import * as stylex from "@stylexjs/stylex";
 import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
-import { createParts, defaultsOf, type PolymorphicProps, withDefaults } from "#/src/parts.ts";
+import {
+  createParts,
+  defaultsOf,
+  extend,
+  type PolymorphicProps,
+  withDefaults,
+  withProps,
+} from "#/src/parts.ts";
 import { flexVariables } from "#/src/Flex.variables.ts";
 import type { GapProps, VariableProp } from "#/src/style-props.ts";
 
@@ -32,7 +39,7 @@ export type FlexProps<T extends ValidComponent = "div"> = PolymorphicProps<
   }
 >;
 
-const defaults = defaultsOf<FlexProps>()({ component: "div" });
+const defaults = defaultsOf<FlexProps>(flexVariables)({ component: "div" });
 
 export function Flex<T extends ValidComponent = "div">(props: FlexProps<T>): JSX.Element;
 export function Flex(props: FlexProps): JSX.Element;
@@ -52,3 +59,7 @@ export function Flex<T extends ValidComponent = "div">(rawProps: FlexProps<T>) {
   const Root = dynamic(() => props.renderRoot ?? props.component);
   return <Root {...root} />;
 }
+
+Flex.extend = extend<FlexProps>;
+const generic: <T extends ValidComponent = "div">(props: FlexProps<T>) => JSX.Element = Flex;
+Flex.withProps = withProps(generic);

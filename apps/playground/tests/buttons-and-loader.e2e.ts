@@ -25,7 +25,7 @@ describe("UnstyledButton and Loader in a freshly hydrated page", () => {
     expect(await link.getAttribute("href")).toBe("#unstyled-button");
   });
 
-  test("Loader renders oval, bars and dots with role=status, sizes, and stops animation under reduced motion", async ({
+  test("Loader renders oval, bars and dots with role=status and stops animation under reduced motion", async ({
     app,
     browser,
     screen,
@@ -35,6 +35,8 @@ describe("UnstyledButton and Loader in a freshly hydrated page", () => {
     const dots = screen.getByTestId("loader-dots");
 
     expect(await oval.getAttribute("role")).toBe("status");
+    expect(await bars.getAttribute("role")).toBe("status");
+    expect(await dots.getAttribute("role")).toBe("status");
     expect(await oval.getAttribute("aria-label")).toBe("Loading");
     expect(await oval.getAttribute("data-type")).toBe("oval");
     expect(await bars.getAttribute("data-type")).toBe("bars");

@@ -374,14 +374,20 @@ export type PartsOptions<Of, Props> = VariablesOption<Of, Props> & {
   readonly sdkWritesStyle?: boolean;
 };
 
+type VariablesKept<Options> = Options extends { variables: infer Sources }
+  ? Extract<Sources[keyof Sources], string>
+  : never;
+
 type KeptBy<Options> =
   | (Options extends { keep: readonly (infer Kept)[] } ? Kept : never)
-  | (Options extends { variables: infer Sources } ? Extract<Sources[keyof Sources], string> : never)
+  | VariablesKept<Options>
   | (Options extends { color: ColorOption } ? ColorPropKey : never);
 
 type TakenWith<Options, Props> = Options extends { color: ColorOption<infer Variant> }
   ? Props & { readonly variant?: Variant }
-  : Props & { readonly [Key in Exclude<ColorPropKey, "variant" | KeptBy<Options>>]?: never };
+  : Props & {
+      readonly [Key in Exclude<ColorPropKey, "variant" | VariablesKept<Options>>]?: never;
+    };
 
 type Parts<Styles, Props, KeptOffRoot extends keyof Props> = {
   root: RootProps<Props, KeptOffRoot>;

@@ -156,5 +156,30 @@ export const loaderSpec: FunctionSpec<typeof reference> = {
       },
       status: "holds",
     },
+    {
+      says: "an unregistered type falls back to an animated oval loader",
+      about: "prop type",
+      fixture: fixture("Loader", { type: "unknown" }),
+      assert: ({ root }) => {
+        expect(root.getAttribute("data-type"), "unknown data-type").toBe("unknown");
+        expect(root.getAttribute("data-builtin"), "fallback builtin").toBe("oval");
+        expect(root.querySelector("svg"), "fallback svg").not.toBeNull();
+        expect(computed(root, "animation-name"), "fallback animates").not.toBe("none");
+      },
+      status: "holds",
+    },
+    {
+      says: "loaders ignores keys inherited from Object.prototype",
+      about: "prop loaders",
+      fixture: fixture("Loader", {
+        type: "toString",
+        loaders: { custom: () => "Custom spinner" },
+      }),
+      assert: ({ root }) => {
+        expect(root.querySelector("svg"), "built-in fallback svg").not.toBeNull();
+        expect(root.textContent, "no prototype string output").toBe("");
+      },
+      status: "holds",
+    },
   ],
 };

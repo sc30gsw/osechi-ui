@@ -53,7 +53,12 @@ export function UnstyledButton<T extends ValidComponent = "button">(
   const props = withDefaults(defaults, rawProps);
   const { root } = createParts("UnstyledButton", styles, props);
   const Root = dynamic(() => props.renderRoot ?? props.component);
-  return <Root type={props.component === "button" ? "button" : undefined} {...root} />;
+  return (
+    <Root
+      type={props.renderRoot === undefined && props.component === "button" ? "button" : undefined}
+      {...root}
+    />
+  );
 }
 
 UnstyledButton.extend = extend<UnstyledButtonProps>;

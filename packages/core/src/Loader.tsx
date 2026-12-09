@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
-import { children, Match, Show, Switch } from "solid-js";
-import { dynamic, type JSX } from "@solidjs/web";
+import { children, dynamicComponent, Match, Show, Switch } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import { sizeMod } from "#/src/box-mod.ts";
 import type { OsechiColor } from "#/src/colors.ts";
 import { loaderVariables } from "#/src/Loader.variables.ts";
 import type { LoadersRecord, LoaderType } from "#/src/loader-types.ts";
@@ -93,7 +94,11 @@ export function Loader(rawProps: LoaderProps) {
   const props = withDefaults(defaults, rawProps);
   const resolved = children(() => props.children);
   const hasChildren = () => rendersSomething(resolved());
-  const customLoader = () => props.loaders?.[props.type];
+  const customLoader = () =>
+    props.loaders !== undefined && Object.hasOwn(props.loaders, props.type)
+      ? props.loaders[props.type]
+      : undefined;
+  const builtInType = () => (props.type === "bars" || props.type === "dots" ? props.type : "oval");
   const isHidden = () => String(props["aria-hidden"]) === "true";
   const { root } = createParts(loaderVariables, styles, props, {
     keep: ["type", "loaders", "children"],
@@ -101,10 +106,13 @@ export function Loader(rawProps: LoaderProps) {
       "loader-size": "size",
       "loader-color": "color",
     },
-    mod: () => ({
-      type: props.type,
-      builtin: !hasChildren() && customLoader() === undefined ? props.type : undefined,
-    }),
+    mod: () => [
+      {
+        type: props.type,
+        builtin: !hasChildren() && customLoader() === undefined ? builtInType() : undefined,
+      },
+      sizeMod(props.size),
+    ],
     own: {
       get role() {
         return isHidden() ? undefined : "status";
@@ -114,7 +122,7 @@ export function Loader(rawProps: LoaderProps) {
       },
     },
   });
-  const Custom = dynamic(() => customLoader());
+  const Custom = dynamicComponent(() => customLoader());
   return (
     <span {...root}>
       <Show when={!hasChildren()} fallback={resolved()}>

@@ -55,10 +55,12 @@ export function UnstyledButton<T extends ValidComponent = "button">(
   const Root = dynamic(() => props.renderRoot ?? props.component);
   return (
     <Root
-      {...(props.renderRoot === undefined && props.component === "button"
+      {...root}
+      {...(props.renderRoot === undefined &&
+      props.component === "button" &&
+      !("type" in root && root.type !== undefined)
         ? { type: "button" }
         : {})}
-      {...root}
     />
   );
 }

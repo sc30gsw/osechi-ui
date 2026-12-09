@@ -22,3 +22,15 @@ test("UnstyledButton does not clobber type on renderRoot or a custom component",
   );
   expect(valuesOf(viaComponent, "type")).toEqual(["reset"]);
 });
+
+test("UnstyledButton defaults to type=button when given explicit type=undefined and keeps explicit type", () => {
+  const withUndefined = rootElementOf(
+    renderToString(() => <UnstyledButton type={undefined}>Preview</UnstyledButton>),
+  );
+  expect(valuesOf(withUndefined, "type")).toEqual(["button"]);
+
+  const withSubmit = rootElementOf(
+    renderToString(() => <UnstyledButton type="submit">Submit</UnstyledButton>),
+  );
+  expect(valuesOf(withSubmit, "type")).toEqual(["submit"]);
+});

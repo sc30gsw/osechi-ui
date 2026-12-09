@@ -381,7 +381,7 @@ type KeptBy<Options> =
 
 type TakenWith<Options, Props> = Options extends { color: ColorOption<infer Variant> }
   ? Props & { readonly variant?: Variant }
-  : Props & { readonly [Key in Exclude<ColorPropKey, "variant">]?: never };
+  : Props & { readonly [Key in Exclude<ColorPropKey, "variant" | KeptBy<Options>>]?: never };
 
 type Parts<Styles, Props, KeptOffRoot extends keyof Props> = {
   root: RootProps<Props, KeptOffRoot>;

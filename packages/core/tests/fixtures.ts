@@ -141,6 +141,14 @@ export const fixtures: {
     elementProps: { children: true },
     props: { children: "Content" },
   },
+  Loader: {
+    tag: "span",
+    booleanAttribute: "hidden",
+    takesDisplay: true,
+    polymorphic: false,
+    elementProps: { children: true },
+    props: { children: "Content" },
+  },
   Modal: {
     tag: "dialog",
     booleanAttribute: "hidden",
@@ -225,6 +233,14 @@ export const fixtures: {
     polymorphic: false,
     elementProps: {},
     props: {},
+  },
+  UnstyledButton: {
+    tag: "button",
+    booleanAttribute: "disabled",
+    takesDisplay: true,
+    polymorphic: true,
+    elementProps: { children: true },
+    props: { children: "Label" },
   },
 };
 

@@ -8,16 +8,20 @@ import { containerSpec } from "#/spec/Container.ts";
 import { flexSpec } from "#/spec/Flex.ts";
 import { gridSpec } from "#/spec/Grid.ts";
 import { groupSpec } from "#/spec/Group.ts";
+import { loaderSpec } from "#/spec/Loader.ts";
 import { simpleGridSpec } from "#/spec/SimpleGrid.ts";
 import { spaceSpec } from "#/spec/Space.ts";
 import { stackSpec } from "#/spec/Stack.ts";
 import { foundationsSpec } from "#/spec/foundations.ts";
 import { buttonLook } from "#/spec/look/Button.ts";
 import { foundationsLook } from "#/spec/look/foundations.ts";
+import { loaderLook } from "#/spec/look/Loader.ts";
+import { unstyledButtonLook } from "#/spec/look/UnstyledButton.ts";
 import { modalSpec } from "#/spec/Modal.ts";
 import { osechiProviderSpec } from "#/spec/OsechiProvider.ts";
 import { tabsSpec } from "#/spec/Tabs.ts";
 import { textInputSpec } from "#/spec/TextInput.ts";
+import { unstyledButtonSpec } from "#/spec/UnstyledButton.ts";
 
 export type Slot<D> = OneOf<
   { readonly written: D; readonly completedBy?: GapItem } | { readonly writtenBy: GapItem }
@@ -45,6 +49,7 @@ export const registry = {
   Grid: { function: { written: gridSpec }, look: "draws none" },
   GridCol: { coveredBy: "Grid" },
   Group: { function: { written: groupSpec }, look: "draws none" },
+  Loader: { function: { written: loaderSpec }, look: { written: loaderLook } },
   Modal: {
     function: { written: modalSpec, completedBy: "step 13" },
     look: { writtenBy: "step 13" },
@@ -66,6 +71,10 @@ export const registry = {
     look: { writtenBy: "step 10" },
   },
   Transition: { coveredBy: "foundations" },
+  UnstyledButton: {
+    function: { written: unstyledButtonSpec },
+    look: { written: unstyledButtonLook },
+  },
 } as const satisfies Record<Section, Registered>;
 
 const sections: Named<Registered> = Object.entries(registry);

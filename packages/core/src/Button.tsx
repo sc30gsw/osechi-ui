@@ -37,7 +37,7 @@ const styles = stylex.create({
   root: {
     "--button-bd": {
       default: null,
-      "[data-has-variant]": `0.0625rem solid ${variantColors.border}`,
+      "[data-has-variant]": `var(--button-border-width, 0.0625rem) solid ${variantColors.border}`,
     },
     "--button-bg": {
       default: null,
@@ -269,6 +269,7 @@ export function Button<T extends ValidComponent = "button">(rawProps: ButtonProp
   const [loadingPhase, setLoadingPhase] = createSignal<ButtonLoadingPhase>((prev) =>
     nextLoadingPhase(prev ?? "idle", Boolean(props.loading), false),
   );
+  const [animating, setAnimating] = createSignal(false);
   const loaderVisible = createMemo(() => isLoaderMounted(loadingPhase()));
   const hasExplicitVariantOrColor = () =>
     rawProps.color !== undefined || rawProps.variant !== undefined;
@@ -336,13 +337,21 @@ export function Button<T extends ValidComponent = "button">(rawProps: ButtonProp
         mounted={Boolean(props.loading)}
         transition="slide-down"
         duration={150}
-        onEntered={() => setLoadingPhase((phase) => nextLoadingPhase(phase, true, true))}
-        onExited={() => setLoadingPhase((phase) => nextLoadingPhase(phase, false, true))}
+        onEnter={() => setAnimating(true)}
+        onEntered={() => {
+          setAnimating(false);
+          setLoadingPhase((phase) => nextLoadingPhase(phase, true, true));
+        }}
+        onExit={() => setAnimating(true)}
+        onExited={() => {
+          setAnimating(false);
+          setLoadingPhase((phase) => nextLoadingPhase(phase, false, true));
+        }}
       >
         {(transitionStyle) => (
           <Show when={loaderVisible()}>
             <span {...part("loader")} aria-hidden="true">
-              <TransitionSpan transitionStyle={transitionStyle()}>
+              <TransitionSpan transitionStyle={animating() ? transitionStyle() : undefined}>
                 <Loader
                   aria-hidden="true"
                   color="var(--button-color)"

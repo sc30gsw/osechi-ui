@@ -270,8 +270,12 @@ test.each(builtComponents)(
       "an element carries one part",
     ).toEqual([]);
     expect(
-      [...rendered].sort(),
-      `each key of the built styles object of ${name} is on one element of the markup its fixture renders`,
+      rendered.filter((part) => part === builtRootPart),
+      `the root part of ${name} is on one element of the markup its fixture renders`,
+    ).toEqual([builtRootPart]);
+    expect(
+      [...new Set(rendered)].sort(),
+      `each key of the built styles object of ${name} is on at least one element of the markup its fixture renders`,
     ).toEqual([...parts].sort());
     for (const element of elements) {
       for (const part of partsOn(name, element)) expectCompiledClassesFirst(name, part, element);

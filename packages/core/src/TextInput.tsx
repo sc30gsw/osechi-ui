@@ -8,6 +8,7 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { primaryColors } from "#/src/primary-colors.stylex.ts";
+import { statuses } from "#/src/statuses.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const styles = stylex.create({
@@ -31,9 +32,20 @@ const styles = stylex.create({
     height: tokens["--osechi-control-height-md"],
     opacity: {
       default: 1,
-      ":disabled": 0.6,
+      ":disabled": statuses.disabledOpacity,
     },
+    outlineColor: primaryColors["6"],
+    outlineOffset: 0,
+    outlineStyle: {
+      default: "none",
+      ":focus-visible": "solid",
+    },
+    outlineWidth: statuses.focusRingWidth,
     paddingInline: "0.75rem",
+    pointerEvents: {
+      default: null,
+      ":disabled": "none",
+    },
   },
 });
 

@@ -20,6 +20,7 @@ export const palettes = [
   "green",
   "lime",
   "yellow",
+  "orange",
 ] as const;
 
 export const shades = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "contrast"] as const;
@@ -30,13 +31,7 @@ export type Shade = (typeof shades)[number];
 export const primaryName = "primary";
 export const primaryPalette = "blue" satisfies TokenPalette;
 
-type OwnPalette = TokenPalette | typeof primaryName;
-
-export const paletteAliases = {
-  orange: "yellow",
-} as const satisfies Record<string, TokenPalette>;
-
-export type Palette = OwnPalette | keyof typeof paletteAliases;
+export type Palette = TokenPalette | typeof primaryName;
 
 export const colorClassPrefix = "osechic";
 export const variantAttribute = "data-variant";
@@ -44,7 +39,7 @@ export const colorClass = colorClassPrefix;
 export const colorProperty = `--${colorClassPrefix}-color`;
 export const shadeClass = `${colorClassPrefix}-shade`;
 export const customColorClass = `${colorClassPrefix}-custom`;
-export const autoContrastClass = `${colorClassPrefix}-auto`;
+export const whiteTextClass = `${colorClassPrefix}-white-text`;
 export const contrastShade = "contrast" satisfies Shade;
 export const textWithoutAPalette = "white";
 export const contrastLuminance = Math.sqrt(1.05 * 0.05) - 0.05;
@@ -55,13 +50,43 @@ export const slotDefaults = {
   "--osechic-variant-hover": "var(--osechic-variant-background)",
   "--osechic-variant-color": "currentColor",
   "--osechic-variant-border": "transparent",
+  "--osechic-variant-image": "none",
 } as const;
+
+export const filledShades = { filled: "6", "filled-hover": "7" } as const satisfies Record<
+  string,
+  Shade
+>;
+
+type Filled = keyof typeof filledShades;
+
+const primaryShades = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
+
+export type PrimaryShade = (typeof primaryShades)[number];
+
+export function isPrimaryShade(value: unknown): value is PrimaryShade {
+  return primaryShades.some((shade) => shade === value);
+}
+
+export const schemeToggles = { light: "--osechic-in-light", dark: "--osechic-in-dark" } as const;
+
+export const gradientProperties = {
+  from: "--osechic-gradient-from",
+  to: "--osechic-gradient-to",
+  deg: "--osechic-gradient-deg",
+} as const;
+
+const defaultGradient = { from: "#228be6", to: "#15aabf", deg: "45deg" } as const;
+
+export const gradientImage = `linear-gradient(${(["deg", "from", "to"] as const)
+  .map((key) => `var(${gradientProperties[key]},${defaultGradient[key]})`)
+  .join(",")})`;
 
 type ColourToken = `--osechi-color-${string}`;
 type VariantSlot = keyof typeof slotDefaults;
 export const writtenColor = "color";
 
-type SlotValue = Shade | "transparent" | ColourToken;
+type SlotValue = Shade | Filled | "transparent" | "none" | "gradient" | ColourToken;
 export type Mix = readonly [percent: number, toward: SlotValue];
 export type ColorSlotValue = SlotValue | typeof writtenColor | Mix;
 
@@ -75,22 +100,30 @@ const neutral = {
   "--osechic-variant-hover": "--osechi-color-body",
   "--osechic-variant-color": "--osechi-color-text",
   "--osechic-variant-border": "--osechi-color-border",
+  "--osechic-variant-image": "none",
+} as const;
+
+const onTheSurface = {
+  background: "--osechi-color-surface",
+  hover: "--osechi-color-surface-secondary",
 } as const;
 
 export const colorVariantTable = {
   default: { palette: neutral, color: neutral },
   filled: {
     palette: {
-      "--osechic-variant-background": "6",
-      "--osechic-variant-hover": "7",
+      "--osechic-variant-background": "filled",
+      "--osechic-variant-hover": "filled-hover",
       "--osechic-variant-color": "contrast",
       "--osechic-variant-border": "transparent",
+      "--osechic-variant-image": "none",
     },
     color: {
       "--osechic-variant-background": writtenColor,
       "--osechic-variant-hover": [90, "contrast"],
       "--osechic-variant-color": "contrast",
       "--osechic-variant-border": "transparent",
+      "--osechic-variant-image": "none",
     },
   },
   light: {
@@ -99,12 +132,14 @@ export const colorVariantTable = {
       "--osechic-variant-hover": "2",
       "--osechic-variant-color": "9",
       "--osechic-variant-border": "transparent",
+      "--osechic-variant-image": "none",
     },
     color: {
       "--osechic-variant-background": "1",
       "--osechic-variant-hover": "2",
       "--osechic-variant-color": "9",
       "--osechic-variant-border": "transparent",
+      "--osechic-variant-image": "none",
     },
   },
   outline: {
@@ -113,12 +148,14 @@ export const colorVariantTable = {
       "--osechic-variant-hover": "0",
       "--osechic-variant-color": "8",
       "--osechic-variant-border": "8",
+      "--osechic-variant-image": "none",
     },
     color: {
       "--osechic-variant-background": "transparent",
       "--osechic-variant-hover": [5, "transparent"],
       "--osechic-variant-color": writtenColor,
       "--osechic-variant-border": writtenColor,
+      "--osechic-variant-image": "none",
     },
   },
   subtle: {
@@ -127,12 +164,14 @@ export const colorVariantTable = {
       "--osechic-variant-hover": "1",
       "--osechic-variant-color": "9",
       "--osechic-variant-border": "transparent",
+      "--osechic-variant-image": "none",
     },
     color: {
       "--osechic-variant-background": "transparent",
       "--osechic-variant-hover": [12, "transparent"],
       "--osechic-variant-color": writtenColor,
       "--osechic-variant-border": "transparent",
+      "--osechic-variant-image": "none",
     },
   },
   transparent: {
@@ -141,12 +180,46 @@ export const colorVariantTable = {
       "--osechic-variant-hover": "transparent",
       "--osechic-variant-color": "9",
       "--osechic-variant-border": "transparent",
+      "--osechic-variant-image": "none",
     },
     color: {
       "--osechic-variant-background": "transparent",
       "--osechic-variant-hover": "transparent",
       "--osechic-variant-color": writtenColor,
       "--osechic-variant-border": "transparent",
+      "--osechic-variant-image": "none",
+    },
+  },
+  white: {
+    palette: {
+      "--osechic-variant-background": onTheSurface.background,
+      "--osechic-variant-hover": onTheSurface.hover,
+      "--osechic-variant-color": "8",
+      "--osechic-variant-border": "transparent",
+      "--osechic-variant-image": "none",
+    },
+    color: {
+      "--osechic-variant-background": onTheSurface.background,
+      "--osechic-variant-hover": onTheSurface.hover,
+      "--osechic-variant-color": writtenColor,
+      "--osechic-variant-border": "transparent",
+      "--osechic-variant-image": "none",
+    },
+  },
+  gradient: {
+    palette: {
+      "--osechic-variant-background": "filled",
+      "--osechic-variant-hover": "filled",
+      "--osechic-variant-color": "contrast",
+      "--osechic-variant-border": "transparent",
+      "--osechic-variant-image": "gradient",
+    },
+    color: {
+      "--osechic-variant-background": writtenColor,
+      "--osechic-variant-hover": writtenColor,
+      "--osechic-variant-color": "contrast",
+      "--osechic-variant-border": "transparent",
+      "--osechic-variant-image": "gradient",
     },
   },
 } as const satisfies Record<string, VariantRow>;
@@ -171,7 +244,7 @@ export function paletteClass(palette: string): string {
   return `${colorClassPrefix}-${palette}`;
 }
 
-export function paletteToken(palette: OwnPalette, shade: Shade): ColourToken {
+export function paletteToken(palette: Palette, shade: Shade): ColourToken {
   return `--osechi-color-${palette}-${shade}`;
 }
 
@@ -182,7 +255,7 @@ export function shadeProperty(shade: string): string {
 export function isPalette(name: unknown): name is Palette {
   return (
     typeof name === "string" &&
-    (palettes.some((palette) => palette === name) || name === primaryName || isAlias(name))
+    (palettes.some((palette) => palette === name) || name === primaryName)
   );
 }
 
@@ -190,23 +263,7 @@ export function isShade(name: unknown): name is Shade {
   return shades.some((shade) => shade === name);
 }
 
-function isAlias(name: string): name is keyof typeof paletteAliases {
-  return Object.hasOwn(paletteAliases, name);
-}
-
-export const namedPalettes: readonly Palette[] = [
-  ...palettes,
-  primaryName,
-  ...Object.keys(paletteAliases).filter(isAlias),
-];
-
-export function ownPaletteOf(palette: Palette): OwnPalette {
-  return isAlias(palette) ? paletteAliases[palette] : palette;
-}
-
-export function shadeSource(palette: Palette, shade: Shade): ColourToken {
-  return paletteToken(ownPaletteOf(palette), shade);
-}
+export const namedPalettes: readonly Palette[] = [...palettes, primaryName];
 
 export const solidShade = "6" satisfies Shade;
 const shadeSeparator = ".";
@@ -228,7 +285,7 @@ export function parseColor(given: unknown): ParsedColor | undefined {
   const palette = text.slice(0, at);
   const shade = text.slice(at + 1);
   if (at > 0 && isPalette(palette) && isShade(shade)) {
-    return { kind: "shade", palette, value: `var(${shadeSource(palette, shade)})` };
+    return { kind: "shade", palette, value: `var(${paletteToken(palette, shade)})` };
   }
   return isCssColorKeyword(text) || colourSyntax.test(text)
     ? { kind: "colour", value: text }
@@ -237,6 +294,6 @@ export function parseColor(given: unknown): ParsedColor | undefined {
 
 export function colorValueOf(written: string): string | undefined {
   const parsed = parseColor(written);
-  if (parsed?.kind === "palette") return `var(${shadeSource(parsed.palette, solidShade)})`;
+  if (parsed?.kind === "palette") return `var(${paletteToken(parsed.palette, solidShade)})`;
   return parsed?.kind === "shade" ? parsed.value : undefined;
 }

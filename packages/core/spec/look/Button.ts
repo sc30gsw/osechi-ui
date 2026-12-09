@@ -31,14 +31,6 @@ const variants = [
 
 type Variant = (typeof variants)[number];
 
-const unbuiltVariants = ["white", "gradient"] as const;
-
-type BuiltVariant = Exclude<Variant, (typeof unbuiltVariants)[number]>;
-
-function isBuilt(variant: Variant): variant is BuiltVariant {
-  return unbuiltVariants.every((unbuiltVariant) => unbuiltVariant !== variant);
-}
-
 function rowsOf(tokens: Tokens): Record<Variant, Row> {
   const { defaultGradient } = functionalReference;
   return {
@@ -108,6 +100,9 @@ const waiting: readonly (readonly [Partial<Cell>, GapItem])[] = [
   [{ variant: "default", state: "rest", property: "background-color" }, "Button 22"],
   [{ variant: "default", state: "hover", property: "background-color" }, "Button 22"],
   [{ variant: "default", state: "pressed", property: "background-color" }, "Button 22"],
+  [{ variant: "white", state: "rest", property: "color" }, "Button 22"],
+  [{ variant: "white", state: "hover", property: "background-color" }, "Button 22"],
+  [{ variant: "white", state: "pressed", property: "background-color" }, "Button 22"],
 ];
 
 function waitsOn(cell: Cell): GapItem | undefined {
@@ -125,17 +120,6 @@ function variantEntry(
   disabled: boolean,
 ): LookEntry {
   const requires = { attribute: "data-variant", value: variant };
-  if (!isBuilt(variant)) {
-    return {
-      fixture: unbuiltButton(disabled ? { variant, disabled } : { variant }),
-      requires,
-      state,
-      scheme,
-      property,
-      value,
-      status: { until: "Button 3", fails: requires },
-    };
-  }
   return {
     ...looks(
       button(disabled ? { variant, disabled } : { variant }),

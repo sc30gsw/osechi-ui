@@ -8,6 +8,7 @@ const reference = {
     "radius",
     "theme",
     "theme.primaryShade",
+    "theme.defaultGradient",
     "theme.defaultRadius",
     "theme.components",
   ],
@@ -24,6 +25,10 @@ type Theme = { readonly primaryColor?: string };
 
 function variableOf(element: HTMLElement, variable: string): string {
   return getComputedStyle(element).getPropertyValue(variable);
+}
+
+function backgroundOf(element: HTMLElement): string {
+  return getComputedStyle(element).backgroundColor;
 }
 
 function themedBox(props: Props): Fixture {
@@ -47,7 +52,21 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
           orange,
         );
       },
-      status: { until: "foundations 10", fails: "orange differs from yellow: expected" },
+      status: "holds",
+    },
+    {
+      says: 'the variant table paints variant="white" on the background the default variant paints, in the text colour the outline variant draws',
+      about: "prop color",
+      fixture: fixture("Button", { variant: "white", color: "red" }, "Save"),
+      assert: ({ root, update }) => {
+        const background = backgroundOf(root);
+        const text = getComputedStyle(root).color;
+        update({ variant: "default" });
+        expect(backgroundOf(root), "the white background is the default's").toBe(background);
+        update({ variant: "outline" });
+        expect(getComputedStyle(root).color, "the white text is the outline's").toBe(text);
+      },
+      status: "holds",
     },
     {
       says: "a radius given as a number of pixels draws as that many pixels in rem",
@@ -67,7 +86,7 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
       about: "prop theme.primaryShade",
       fixture: {
         ...fixture("Button", {}, "Save"),
-        provider: { unbuilt: { theme: { primaryShade: { light: 8, dark: 8 } } } },
+        provider: { props: { theme: { primaryShade: { light: 8, dark: 8 } } } },
       },
       assert: ({ root, update }) => {
         const themed = getComputedStyle(root).backgroundColor;
@@ -76,7 +95,24 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
           themed,
         );
       },
-      status: { until: "foundations 13", fails: "primaryShade picks the filled shade: expected" },
+      status: "holds",
+    },
+    {
+      says: 'a theme\'s defaultGradient is the gradient of a Button given variant="gradient" and no gradient',
+      about: "prop theme.defaultGradient",
+      fixture: {
+        ...fixture("Button", { variant: "gradient" }, "Save"),
+        provider: {
+          props: { theme: { defaultGradient: { from: "red", to: "lime", deg: 90 } } },
+        },
+      },
+      assert: ({ root, update }) => {
+        const themed = getComputedStyle(root).backgroundImage;
+        expect(themed, "the theme's gradient").toMatch(/^linear-gradient/);
+        update({ gradient: { from: "red", to: "lime", deg: 90 } });
+        expect(getComputedStyle(root).backgroundImage, "the same gradient given").toBe(themed);
+      },
+      status: "holds",
     },
     {
       says: "a theme's defaultRadius of xs is the radius of a Button given none",

@@ -26,7 +26,7 @@ export {
   type OsechiColorScheme,
 } from "#/src/color-schemes.ts";
 export { type ColorVariant } from "#/src/color-table.ts";
-export { type ColorProps, type OsechiColor } from "#/src/colors.ts";
+export { type ColorProps, type OsechiColor, type OsechiGradient } from "#/src/colors.ts";
 export { type OsechiComputedColorScheme } from "#/src/computed-color-scheme.ts";
 export { createTheme, type OsechiTheme } from "#/src/create-theme.ts";
 export { localStorageColorSchemeManager } from "#/src/local-storage-manager.ts";

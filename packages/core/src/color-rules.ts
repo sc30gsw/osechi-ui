@@ -1,11 +1,11 @@
 import {
-  autoContrastClass,
   colorClass,
   colorProperty,
   colorVariantTable,
   contrastLuminance,
+  filledShades,
+  gradientImage,
   luminanceWeights,
-  shadeSource,
   slotDefaults,
   tintShades,
   contrastShade,
@@ -26,6 +26,7 @@ import {
   textWithoutAPalette,
   variantAttribute,
   type VariantRow,
+  whiteTextClass,
   writtenColor,
 } from "#/src/color-table.ts";
 import { colorSchemeAttribute } from "#/src/color-schemes.ts";
@@ -33,10 +34,10 @@ import { colorSchemeAttribute } from "#/src/color-schemes.ts";
 const theColor = `var(${colorProperty})`;
 const schemeRoots = `:root,[${colorSchemeAttribute}]`;
 
-function contrastingText(colour: string): string {
+export function contrastingText(colour: string): string {
   const { r, g, b } = luminanceWeights;
   const channel = `clamp(0, (${contrastLuminance} - (${r} * r + ${g} * g + ${b} * b)) * 1000000, 1)`;
-  return `color(from ${colour} srgb-linear ${channel} ${channel} ${channel})`;
+  return `color(from ${colour} srgb-linear ${channel} ${channel} ${channel} / 1)`;
 }
 
 function mixed([percent, toward]: Mix): string {
@@ -48,12 +49,19 @@ function declared(declarations: readonly (readonly [string, string])[]): string 
 }
 
 function shadesFrom(source: (shade: Shade) => string): string {
-  return declared(shades.map((shade) => [shadeProperty(shade), `var(${source(shade)})`]));
+  return declared([
+    ...shades.map((shade): [string, string] => [shadeProperty(shade), `var(${source(shade)})`]),
+    ...Object.entries(filledShades).map(([name, shade]): [string, string] => [
+      shadeProperty(name),
+      `var(${shadeProperty(shade)})`,
+    ]),
+  ]);
 }
 
 function slotValue(value: ColorSlotValue): string {
   if (typeof value !== "string") return mixed(value);
-  if (value === "transparent") return value;
+  if (value === "gradient") return gradientImage;
+  if (value === "transparent" || value === "none") return value;
   if (value === writtenColor) return theColor;
   return value.startsWith("--") ? `var(${value})` : `var(${shadeProperty(value)})`;
 }
@@ -73,7 +81,7 @@ export function colorRules(): string {
     )}}`,
     ...namedPalettes.map(
       (palette) =>
-        `.${paletteClass(palette)}{${shadesFrom((shade) => shadeSource(palette, shade))}}`,
+        `.${paletteClass(palette)}{${shadesFrom((shade) => paletteToken(palette, shade))}}`,
     ),
     `.${shadeClass}{${declared([
       [shadeProperty(solidShade), theColor],
@@ -81,15 +89,15 @@ export function colorRules(): string {
         shadeProperty(shade),
         mixed(mix),
       ]),
+      [shadeProperty(contrastShade), contrastingText(theColor)],
     ])}}`,
-    `.${customColorClass}{${declared([
-      ...Object.entries(derivedShades).map(([shade, mix]): [string, string] => [
+    `.${customColorClass}{${declared(
+      Object.entries(derivedShades).map(([shade, mix]): [string, string] => [
         shadeProperty(shade),
         mixed(mix),
       ]),
-      [shadeProperty(contrastShade), textWithoutAPalette],
-    ])}}`,
-    `.${autoContrastClass}{${declared([[shadeProperty(contrastShade), contrastingText(`var(${shadeProperty(solidShade)})`)]])}}`,
+    )}}`,
+    `.${whiteTextClass}{${declared([[shadeProperty(contrastShade), textWithoutAPalette]])}}`,
     `.${colorClass}{${declared(Object.entries(slotDefaults))}}`,
     ...variants.map(([variant, row]) =>
       variantRule(`.${colorClass}[${variantAttribute}="${variant}"]`, row.palette),

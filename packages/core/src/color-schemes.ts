@@ -1,5 +1,6 @@
 import type { OsechiComputedColorScheme } from "#/src/computed-color-scheme.ts";
 import { hiddenInAScheme } from "#/src/style-prop-table.ts";
+import { schemeToggles } from "#/src/color-table.ts";
 
 export const colorSchemeAttribute = "data-color-scheme";
 
@@ -63,6 +64,13 @@ function hiding(scheme: OsechiComputedColorScheme): Declarations {
   ]);
 }
 
+function toggles(scheme: OsechiComputedColorScheme): Declarations {
+  return computedColorSchemes.map((each) => [
+    schemeToggles[each],
+    each === scheme ? "" : "initial",
+  ]);
+}
+
 function inScheme(scheme: OsechiComputedColorScheme, declarations: Declarations): string[] {
   const body = `{${declared(declarations)}}`;
   return [
@@ -73,10 +81,10 @@ function inScheme(scheme: OsechiComputedColorScheme, declarations: Declarations)
 
 export function colorSchemeRules(tokens: TokensPerScheme): string {
   return [
-    `:root{${declared(hiding(defaultColorScheme))}}`,
+    `:root{${declared([...hiding(defaultColorScheme), ...toggles(defaultColorScheme)])}}`,
     ...colorSchemes.map((scheme) => `${where(scheme)}{color-scheme:${cssColorSchemeOf[scheme]}}`),
     ...computedColorSchemes.flatMap((scheme) =>
-      inScheme(scheme, [...tokens[scheme], ...hiding(scheme)]),
+      inScheme(scheme, [...tokens[scheme], ...hiding(scheme), ...toggles(scheme)]),
     ),
     ...hiddenInAScheme.map(
       ({ className, property }) => `.${className}{display:var(${property},revert-layer)}`,

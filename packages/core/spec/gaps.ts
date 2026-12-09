@@ -15,13 +15,7 @@ export type Section = "foundations" | ComponentName;
 type GapKey = `${Section} ${number}` | `step ${number}`;
 
 export const parityGapItems = {
-  "foundations 10": "the variant table, orange its own palette",
-  "foundations 11": "autoContrast is on unless false is given",
-  "foundations 12": "gradient and the theme's defaultGradient",
-  "foundations 13": "the theme's primaryShade",
   "foundations 14": "the theme's defaultRadius",
-  "foundations 16": "the focus ring of a field",
-  "foundations 17": "the disabled look: half opacity, the not-allowed cursor, no pointer events",
   "foundations 18": "no transition under reduced motion",
   "foundations 19": "the static Component.classes, each part's stable class",
   "foundations 20": "the static Component.varsResolver",

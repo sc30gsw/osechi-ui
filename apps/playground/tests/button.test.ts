@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, describe, expect, inject, test } from "vite-plus/test";
 import {
-  ownPaletteOf,
   type Palette,
   palettes,
   paletteToken,
@@ -133,7 +132,7 @@ inEveryEngine((browser) => {
               probe.remove();
               return colour;
             },
-            paletteToken(ownPaletteOf(primaryColor), "6"),
+            paletteToken(primaryColor, "6"),
           );
         const wanted = await paletteHere(nearest.primaryColor);
 

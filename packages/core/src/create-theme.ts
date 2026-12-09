@@ -1,15 +1,23 @@
 import {
+  colorClass,
   isPalette,
+  isPrimaryShade,
   type Palette,
   paletteToken,
   primaryName,
+  type PrimaryShade,
+  schemeToggles,
+  shadeClass,
+  shadeProperty,
   shades,
-  shadeSource,
+  whiteTextClass,
 } from "#/src/color-table.ts";
+import { contrastingText } from "#/src/color-rules.ts";
+import { gradientOf, type OsechiGradient } from "#/src/colors.ts";
 import { colorSchemeAttribute } from "#/src/color-schemes.ts";
 import { warnInTheBrowserDuringDevelopment } from "#/src/development-warning.ts";
 import { type Scale } from "#/src/style-prop-table.ts";
-import { componentLayer, layerOrder, libraryCascadeLayer } from "#/src/layers.ts";
+import { colorLayer, componentLayer, layerOrder, libraryCascadeLayer } from "#/src/layers.ts";
 import { declarable } from "#/src/css-syntax.ts";
 import { fontFamilyToken, pageFontFamily } from "#/src/page-font.ts";
 import { type ScaleKey, tokenOf } from "#/src/style-props.ts";
@@ -101,6 +109,10 @@ export type OsechiTheme = {
   /** `fontFamily` defaults to the same stack as the page's, and does not follow a theme's `fontFamily`. */
   headings?: { fontFamily?: string | null };
   primaryColor?: Exclude<Palette, typeof primaryName>;
+  /** The shade a palette's `filled` variant paints and, one darker, hovers (shade 8 for 9): one for both schemes, or one for each. Shade 6 unless given. */
+  primaryShade?: PrimaryShade | { light: PrimaryShade; dark: PrimaryShade };
+  /** The `gradient` variant's colours and angle where a component is given no `gradient`. */
+  defaultGradient?: OsechiGradient;
   /** Keyed by the name a component is exported under, as `Button` or `GridCol`. */
   components?: ThemeComponents;
 };
@@ -152,8 +164,51 @@ function primaryDeclarationsOf(primaryColor: unknown): string[] {
     return [];
   }
   return shades.map(
-    (shade) => `${paletteToken(primaryName, shade)}:var(${shadeSource(primaryColor, shade)});`,
+    (shade) => `${paletteToken(primaryName, shade)}:var(${paletteToken(primaryColor, shade)});`,
   );
+}
+
+type ShadePair = Readonly<Record<keyof typeof schemeToggles, PrimaryShade>>;
+
+function shadePairOf(given: unknown): ShadePair | undefined {
+  if (isPrimaryShade(given)) return { light: given, dark: given };
+  return isRecord(given) && isPrimaryShade(given.light) && isPrimaryShade(given.dark)
+    ? { light: given.light, dark: given.dark }
+    : undefined;
+}
+
+function hoverOf(shade: PrimaryShade): number {
+  return shade === 9 ? 8 : shade + 1;
+}
+
+function perScheme(pair: ShadePair, shadeOf: (shade: PrimaryShade) => number): string {
+  const [light, dark] = [pair.light, pair.dark].map(
+    (shade) => `var(${shadeProperty(String(shadeOf(shade)))})`,
+  );
+  return light === dark
+    ? light
+    : `var(${schemeToggles.dark},${light}) var(${schemeToggles.light},${dark})`;
+}
+
+function primaryShadeDeclarationsOf(primaryShade: unknown): string[] {
+  const pair = shadePairOf(primaryShade);
+  if (pair === undefined) return [];
+  return [
+    `${shadeProperty("filled")}:${perScheme(pair, (shade) => shade)};`,
+    `${shadeProperty("filled-hover")}:${perScheme(pair, hoverOf)};`,
+  ];
+}
+
+function primaryContrastDeclarationsOf(primaryShade: unknown): string[] {
+  return shadePairOf(primaryShade) === undefined
+    ? []
+    : [`${shadeProperty("contrast")}:${contrastingText(`var(${shadeProperty("filled")})`)};`];
+}
+
+function gradientDeclarationsOf(defaultGradient: unknown): string[] {
+  return Object.entries(gradientOf(defaultGradient))
+    .filter(([, value]) => isWritableValue(value))
+    .map(([property, value]) => `${property}:${value};`);
 }
 
 function fontDeclarationsOf(theme: OsechiTheme): string[] {
@@ -177,7 +232,11 @@ export function themeStyleSheet(theme: OsechiTheme, selector: string): string | 
   const placed: [rule: (block: string) => string, declarations: string[]][] = [
     [
       (block) => `${selector}${block}`,
-      [...scaleDeclarationsOf(theme), ...fontDeclarationsOf(theme)],
+      [
+        ...scaleDeclarationsOf(theme),
+        ...fontDeclarationsOf(theme),
+        ...gradientDeclarationsOf(theme.defaultGradient),
+      ],
     ],
     [
       (block) => `@layer ${componentLayer}{${selector}${block}}`,
@@ -186,6 +245,16 @@ export function themeStyleSheet(theme: OsechiTheme, selector: string): string | 
     [
       (block) => `@scope (${selector}){:where(:scope,[${colorSchemeAttribute}])${block}}`,
       primaryDeclarationsOf(theme.primaryColor),
+    ],
+    [
+      (block) =>
+        `@layer ${colorLayer}{@scope (${selector}){.${colorClass}:not(.${shadeClass})${block}}}`,
+      primaryShadeDeclarationsOf(theme.primaryShade),
+    ],
+    [
+      (block) =>
+        `@layer ${colorLayer}{@scope (${selector}){.${colorClass}:not(.${shadeClass},.${whiteTextClass})${block}}}`,
+      primaryContrastDeclarationsOf(theme.primaryShade),
     ],
   ];
   const rules = placed.flatMap(([rule, declarations]) =>

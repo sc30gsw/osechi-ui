@@ -277,7 +277,7 @@ for (const mode of interfaceModes) {
           .poll(() => browser.locator(`#control-${switchedArg}`).isChecked(), {
             timeout: panelTimeout,
           })
-          .toBe(true);
+          .toBe(false);
         await expect
           .poll(() => code.textContent(), { timeout: panelTimeout })
           .toContain(switchedArg);
@@ -306,7 +306,7 @@ for (const mode of interfaceModes) {
         await field.press("Backspace");
         await expect
           .poll(() => code.textContent(), { timeout: panelTimeout })
-          .toContain("<Button autoContrast />");
+          .toContain("<Button autoContrast={false} />");
         await expect
           .poll(() => browser.locator(`#control-${textArg}`).inputValue(), {
             timeout: panelTimeout,
@@ -372,7 +372,7 @@ for (const mode of interfaceModes) {
                 .getAttribute("class"),
             { timeout: panelTimeout },
           )
-          .toContain("osechic-auto");
+          .toContain("osechic-white-text");
         expect(await frame.locator("#stories").count()).toBe(0);
         expect(await frame.getByRole("button", /copy|show code/i).allTextContents()).toEqual([
           "Copy code",

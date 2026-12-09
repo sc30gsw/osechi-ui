@@ -2,11 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { type Browser, describe } from "@e2e-dev/web";
 import { expect, type Screen } from "e2e";
-import {
-  ownPaletteOf,
-  paletteToken,
-  primaryPalette,
-} from "../../../packages/core/src/color-table.ts";
+import { paletteToken, primaryPalette } from "../../../packages/core/src/color-table.ts";
 import { stylePropClass, visibilityClass } from "../../../packages/core/src/style-prop-table.ts";
 import { schemeValues, tokenValues } from "../../../scripts/tokens.ts";
 import { pageColorScheme } from "#/src/page-color-scheme.ts";
@@ -297,7 +293,7 @@ describe("the colour scheme", { tags: ["ported"] }, () => {
           expect(await chosen(screen)).toBe(pageColorScheme);
           expect(await chosen(screen, schemeTexts.computed)).toBe(system);
           await expectTheScheme(hydrated, screen, system);
-          const brandSolid = paletteToken(ownPaletteOf(brandPrimaryColor), "6");
+          const brandSolid = paletteToken(brandPrimaryColor, "6");
           expect(
             await styleThroughTheNumber(hydrated, screen.getByTestId("themed"), "background-color"),
           ).toBe(await colourOf(hydrated, written(brandSolid, system)));

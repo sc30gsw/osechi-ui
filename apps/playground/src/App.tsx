@@ -6,6 +6,7 @@ import { BoxSection } from "#/src/sections/BoxSection.tsx";
 import { ButtonSection } from "#/src/sections/ButtonSection.tsx";
 import { CenterSection } from "#/src/sections/CenterSection.tsx";
 import { ColorSchemeSection } from "#/src/sections/ColorSchemeSection.tsx";
+import { ColourVariantsSection } from "#/src/sections/ColourVariantsSection.tsx";
 import { ContainerSection } from "#/src/sections/ContainerSection.tsx";
 import { ChangingPropsSection } from "#/src/sections/ChangingPropsSection.tsx";
 import { DisclosureSection } from "#/src/sections/DisclosureSection.tsx";
@@ -67,6 +68,7 @@ export default function App() {
         <TabsSection />
         <ThemeSection />
         <ThemeDefaultsSection />
+        <ColourVariantsSection />
         <ColorSchemeSection />
         <PrimitivesSection />
         <DiagnosticProbe />

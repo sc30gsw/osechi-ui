@@ -34,7 +34,9 @@ export const TargetTooSmall: Story = {
 export const ContrastOutsideTheList: Story = {
   render: () => (
     <div>
-      <Button color="blue.6">Given shade</Button>
+      <Button color="blue.6" autoContrast={false}>
+        Given shade
+      </Button>
       <Button variant="subtle" c="yellow-6">
         Pale text
       </Button>

@@ -324,7 +324,7 @@ test(
 
     expect(shown).toEqual({
       Box: { component: '"div"' },
-      Button: { component: '"button"', variant: '"filled"' },
+      Button: { autoContrast: "true", component: '"button"', variant: '"filled"' },
       Center: { component: '"div"' },
       ColorSchemeScript: {
         defaultColorScheme: '"light"',

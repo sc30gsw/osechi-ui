@@ -1,10 +1,6 @@
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
-import {
-  ownPaletteOf,
-  paletteToken,
-  primaryPalette,
-} from "../../../packages/core/src/color-table.ts";
+import { paletteToken, primaryPalette } from "../../../packages/core/src/color-table.ts";
 import {
   builtComponents,
   builtRootPart,
@@ -101,6 +97,6 @@ describe("a consumer in a freshly hydrated page", { tags: ["ported"] }, () => {
   }) => {
     expect(
       await styleThroughTheNumber(browser, browser.locator(themedSelector), "background-color"),
-    ).toBe(expected(paletteToken(ownPaletteOf(brandPrimaryColor), "6")));
+    ).toBe(expected(paletteToken(brandPrimaryColor, "6")));
   });
 });

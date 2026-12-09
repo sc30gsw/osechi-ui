@@ -2,7 +2,6 @@ import {
   colorClass,
   type ColorVariant,
   contrastShade,
-  ownPaletteOf,
   type Palette,
   paletteClass,
   paletteToken,
@@ -73,7 +72,7 @@ function inVariant(
   variant: ColorVariant,
   pairs: readonly (readonly [foreground: Shade, background: Shade, schemes: readonly Scheme[]])[],
 ): ContrastException[] {
-  const own = ownPaletteOf(palette);
+  const own = palette;
   return pairs.flatMap(([foreground, background, schemes]) =>
     excused(
       "text",
@@ -94,11 +93,13 @@ export const contrastExceptions: readonly ContrastException[] = [
       [contrastShade, "7", bothSchemes],
     ]),
     ...inVariant(palette, "light", [["9", "2", ["light"]]]),
+    ...inVariant(palette, "gradient", [[contrastShade, "6", bothSchemes]]),
   ]),
   ...inVariant("red", "filled", [
     [contrastShade, "6", bothSchemes],
     [contrastShade, "7", bothSchemes],
   ]),
+  ...inVariant("red", "gradient", [[contrastShade, "6", bothSchemes]]),
   ...inVariant("green", "light", [
     ["9", "1", ["light"]],
     ["9", "2", ["light"]],
@@ -106,8 +107,8 @@ export const contrastExceptions: readonly ContrastException[] = [
   ...inVariant("green", "subtle", [["9", "1", ["light"]]]),
   ...excused(
     "text",
-    paletteToken(ownPaletteOf("primary"), contrastShade),
-    paletteToken(ownPaletteOf("primary"), "6"),
+    paletteToken("primary", contrastShade),
+    paletteToken("primary", "6"),
     bothSchemes,
     componentPart("Disclosure", "summary", "[open]"),
   ),

@@ -1,18 +1,22 @@
 import {
-  autoContrastClass,
   colorClass,
   colorProperty,
   type ColorVariant,
   customColorClass,
+  gradientProperties,
   type Palette,
   paletteClass,
+  paletteToken,
   parseColor,
   primaryName,
   type Shade,
   shadeClass,
+  solidShade,
   variantAttribute,
+  whiteTextClass,
 } from "#/src/color-table.ts";
 import { createMemo } from "solid-js";
+import { isRecord } from "#/src/box-mod.ts";
 import type { CssColorFunction, CssColorKeyword, HexDigit } from "#/src/css-colors.ts";
 import { warnInTheBrowserDuringDevelopment } from "#/src/development-warning.ts";
 import type { Resolved, Resolver } from "#/src/style-props.ts";
@@ -24,12 +28,25 @@ export type OsechiColor =
   | `#${HexDigit}${HexDigit}${HexDigit}${string}`
   | `${CssColorFunction}(${string})`;
 
+export type OsechiGradient = {
+  /** A palette gives its solid shade. */
+  from?: OsechiColor;
+  to?: OsechiColor;
+  /** In degrees. */
+  deg?: number;
+};
+
 export type ColorProps<Variant extends ColorVariant = ColorVariant> = {
   color?: OsechiColor;
   variant?: Variant;
-  /** With the `filled` variant, picks a text colour that meets its contrast on `color`. */
+  /** On unless `false`: the text on a solid colour is the one that meets its contrast, a palette's own text or black or white for a shade or any other colour; `false` makes it white. */
   autoContrast?: boolean;
-};
+} & ("gradient" extends Variant
+  ? {
+      /** The `gradient` variant's colours and angle. */
+      gradient?: OsechiGradient;
+    }
+  : {});
 
 export type ColorOption<Variant extends ColorVariant = ColorVariant> = {
   readonly variants: readonly Variant[];
@@ -38,10 +55,12 @@ export type ColorOption<Variant extends ColorVariant = ColorVariant> = {
 
 export type ColorPropKey = keyof ColorProps;
 
-const colorProps = { color: true, variant: true, autoContrast: true } satisfies Record<
-  ColorPropKey,
-  true
->;
+const colorProps = {
+  color: true,
+  variant: true,
+  autoContrast: true,
+  gradient: true,
+} satisfies Record<ColorPropKey, true>;
 
 function isColorPropKey(name: PropertyKey): name is ColorPropKey {
   return Object.hasOwn(colorProps, name);
@@ -74,6 +93,24 @@ function classesOf(color: unknown): Omit<Resolved, "mod"> {
   };
 }
 
+function stopOf(given: unknown): string | undefined {
+  const parsed = parseColor(given);
+  if (parsed?.kind === "palette") return `var(${paletteToken(parsed.palette, solidShade)})`;
+  return parsed?.value;
+}
+
+export function gradientOf(given: unknown): Record<string, string> {
+  if (!isRecord(given)) return {};
+  const { from, to, deg } = given;
+  return Object.fromEntries(
+    [
+      [gradientProperties.from, stopOf(from)],
+      [gradientProperties.to, stopOf(to)],
+      [gradientProperties.deg, Number.isFinite(deg) ? `${String(deg)}deg` : undefined],
+    ].filter((entry): entry is [string, string] => entry[1] !== undefined),
+  );
+}
+
 export function resolveColor(
   option: ColorOption,
   props: Readonly<Record<string, unknown>>,
@@ -81,8 +118,8 @@ export function resolveColor(
   const resolved = classesOf(props.color);
   return {
     classes:
-      props.autoContrast === true ? [...resolved.classes, autoContrastClass] : resolved.classes,
-    properties: resolved.properties,
+      props.autoContrast === false ? [...resolved.classes, whiteTextClass] : resolved.classes,
+    properties: { ...resolved.properties, ...gradientOf(props.gradient) },
     mod: {
       [variantAttribute]:
         option.variants.find((variant) => variant === props.variant) ?? option.default,

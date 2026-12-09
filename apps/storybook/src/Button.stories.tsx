@@ -61,6 +61,15 @@ export const GivenColors: Story = {
   },
 };
 
+export const GivenGradient: Story = {
+  args: { variant: "gradient", gradient: { from: "grape", to: "orange", deg: 135 } },
+  play: async ({ canvas }) => {
+    await expect(
+      getComputedStyle(canvas.getByRole("button", { name: "Save" })).backgroundImage,
+    ).toMatch(/^linear-gradient\(135deg, /);
+  },
+};
+
 const notColours = ["red-6", "bleu", "inherit", "Red"];
 
 function propsWithColor(color: string): ButtonProps {

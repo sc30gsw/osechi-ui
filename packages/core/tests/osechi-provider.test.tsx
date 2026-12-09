@@ -4,15 +4,7 @@ import fc from "fast-check";
 import postcss from "postcss";
 import { expect, test, vi } from "vite-plus/test";
 import { tokenValues } from "../../../scripts/tokens";
-import {
-  isPalette,
-  ownPaletteOf,
-  paletteAliases,
-  palettes,
-  paletteToken,
-  primaryName,
-  shades,
-} from "#/src/color-table.ts";
+import { isPalette, palettes, paletteToken, primaryName, shades } from "#/src/color-table.ts";
 import { colorSchemeAttribute } from "#/src/color-schemes.ts";
 import type * as CreateTheme from "#/src/create-theme.ts";
 import { libraryStyleMark } from "#/src/style-prop-table.ts";
@@ -294,7 +286,7 @@ test(
   "a theme's primaryColor writes every shade of the primary's alias from that palette, at no specificity in a scope rooted at the selector, on the root and on every element with a colour scheme inside it, so the nearest provider wins, and nothing for a value that names no palette or names the primary itself",
   { tags: ["rule:osechiprovider-writes-generated"] },
   async (context) => {
-    const named = [...palettes, ...Object.keys(paletteAliases)];
+    const named = [...palettes, primaryName];
     await assertProperty(
       context,
       fc.property(
@@ -330,7 +322,7 @@ test(
               `:where(:scope,[${colorSchemeAttribute}])`,
               shades.map(
                 (shade) =>
-                  `${paletteToken(primaryName, shade)}:var(${paletteToken(ownPaletteOf(primaryColor), shade)})`,
+                  `${paletteToken(primaryName, shade)}:var(${paletteToken(primaryColor, shade)})`,
               ),
             ],
           ]);

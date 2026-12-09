@@ -5,4 +5,5 @@ export const variantColors = stylex.defineConsts({
   hover: "var(--osechic-variant-hover)",
   color: "var(--osechic-variant-color)",
   border: "var(--osechic-variant-border)",
+  image: "var(--osechic-variant-image)",
 });

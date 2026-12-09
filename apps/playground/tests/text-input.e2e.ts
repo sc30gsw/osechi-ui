@@ -93,7 +93,7 @@ describe("a text input in a freshly hydrated page", { tags: ["ported"] }, () => 
   });
 
   test("looks disabled and cannot be typed in when disabled", async ({ styleOf, screen }) => {
-    expect(await styleOf(disabled, "opacity")).toBe("0.6");
+    expect(await styleOf(disabled, "opacity")).toBe("0.5");
     expect(await styleOf(disabled, "cursor")).toBe("not-allowed");
     await expect(located(screen, disabled)).toBeDisabled();
   });

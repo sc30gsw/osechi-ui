@@ -14,6 +14,7 @@ import {
 import { rendersSomething } from "#/src/renders-something.ts";
 import { useTabs } from "#/src/tabs-context.ts";
 import { primaryColors } from "#/src/primary-colors.stylex.ts";
+import { statuses } from "#/src/statuses.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const styles = stylex.create({
@@ -59,7 +60,7 @@ const styles = stylex.create({
     lineHeight: tokens["--osechi-line-height-md"],
     opacity: {
       default: 1,
-      ":disabled": 0.6,
+      ":disabled": statuses.disabledOpacity,
     },
     outlineColor: primaryColors["6"],
     outlineOffset: "0.125rem",
@@ -67,7 +68,7 @@ const styles = stylex.create({
       default: "none",
       ":focus-visible": "solid",
     },
-    outlineWidth: "0.125rem",
+    outlineWidth: statuses.focusRingWidth,
     paddingBlockEnd: {
       default: "0.5rem",
       "[data-selected]": {

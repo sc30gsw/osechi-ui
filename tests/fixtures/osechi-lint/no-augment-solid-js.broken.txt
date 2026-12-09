@@ -1,0 +1,17 @@
+import "solid-js";
+
+declare module "solid-js" {
+  interface Context {
+    extra: string;
+  }
+}
+
+declare module "solid-js/store" {
+  export const extra: number;
+}
+
+declare module "@solidjs/web" {
+  export const extra: number;
+}
+
+export {};

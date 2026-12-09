@@ -419,6 +419,8 @@ export default defineConfig({
           "osechi/no-prop-seeded-state": "error",
           "osechi/no-browser-global-in-render": "error",
           "osechi/no-signal-write-in-component-body": "error",
+          "osechi/no-augment-solid-js": "error",
+          "osechi/no-nondeterminism-in-render": "error",
         },
       },
       {

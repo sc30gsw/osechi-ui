@@ -8,7 +8,11 @@ const dependenciesOfTheLinkedLibrariesViteMustNotPreBundle = allowedRuntimeDepen
 export default defineConfig({
   plugins: [
     builtFromItsSources(),
-    solid({ start: { nodeServer: true, middleware: "src/middleware.ts" }, ssr: true }),
+    solid({
+      start: { nodeServer: true, middleware: "src/middleware.ts" },
+      ssr: true,
+      performanceTracks: false,
+    }),
   ],
   optimizeDeps: { exclude: dependenciesOfTheLinkedLibrariesViteMustNotPreBundle },
   server: { forwardConsole: false },

@@ -8,6 +8,7 @@ const reference = {
     "radius",
     "theme",
     "theme.primaryShade",
+    "theme.defaultGradient",
     "theme.defaultRadius",
     "theme.components",
   ],
@@ -24,6 +25,10 @@ type Theme = { readonly primaryColor?: string };
 
 function variableOf(element: HTMLElement, variable: string): string {
   return getComputedStyle(element).getPropertyValue(variable);
+}
+
+function backgroundOf(element: HTMLElement): string {
+  return getComputedStyle(element).backgroundColor;
 }
 
 function themedBox(props: Props): Fixture {
@@ -48,6 +53,20 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
         );
       },
       status: { until: "foundations 10", fails: "orange differs from yellow: expected" },
+    },
+    {
+      says: 'the variant table paints variant="white" with the colour the filled variant paints its background in as its text',
+      about: "prop color",
+      fixture: unbuilt("Button", { variant: "white", color: "red" }, "Save"),
+      assert: ({ root, update }) => {
+        const text = getComputedStyle(root).color;
+        update({ variant: "filled" });
+        expect(backgroundOf(root), "the white text is the filled background").toBe(text);
+      },
+      status: {
+        until: "foundations 10",
+        fails: "the white text is the filled background: expected",
+      },
     },
     {
       says: "a radius given as a number of pixels draws as that many pixels in rem",
@@ -77,6 +96,23 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
         );
       },
       status: { until: "foundations 13", fails: "primaryShade picks the filled shade: expected" },
+    },
+    {
+      says: 'a theme\'s defaultGradient is the gradient of a Button given variant="gradient" and no gradient',
+      about: "prop theme.defaultGradient",
+      fixture: {
+        ...unbuilt("Button", { variant: "gradient" }, "Save"),
+        provider: {
+          unbuilt: { theme: { defaultGradient: { from: "red", to: "lime", deg: 90 } } },
+        },
+      },
+      assert: ({ root, update }) => {
+        const themed = getComputedStyle(root).backgroundImage;
+        expect(themed, "the theme's gradient").toMatch(/^linear-gradient/);
+        update({ gradient: { from: "red", to: "lime", deg: 90 } });
+        expect(getComputedStyle(root).backgroundImage, "the same gradient given").toBe(themed);
+      },
+      status: { until: "foundations 12", fails: "the theme's gradient: expected 'none' to match" },
     },
     {
       says: "a theme's defaultRadius of xs is the radius of a Button given none",

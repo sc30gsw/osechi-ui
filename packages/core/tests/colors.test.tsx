@@ -400,30 +400,33 @@ function declarationsOn(color: string, variant: string): Record<string, string> 
   );
 }
 
+function evaluatedVariable(name: string, on: Record<string, string>, scheme: Scheme): Oklch {
+  const declared = on[name] ?? aliasDeclarations[name];
+  if (declared !== undefined) return evaluated(declared, on, scheme);
+  const token = tokens[name] === undefined ? undefined : schemeValues(tokens[name]);
+  if (token === undefined) throw new Error(`nothing sets ${name}`);
+  return oklchOf(token[scheme]);
+}
+
+function evaluatedMix(written: string, mix: string, on: Record<string, string>, scheme: Scheme) {
+  const [space, first, second] = argumentsOf(mix);
+  const percent = /^(.*) ([\d.]+)%$/.exec(first);
+  if (space !== "in oklab" || !percent) throw new Error(`${written} is no oklab mix`);
+  return mixedInOklab(
+    evaluated(percent[1], on, scheme),
+    Number(percent[2]),
+    evaluated(second, on, scheme),
+  );
+}
+
 function evaluated(value: string, on: Record<string, string>, scheme: Scheme): Oklch {
   const written = value.trim();
   if (written === transparent) return transparentOklch;
   if (written in namedColours) return namedColours[written];
   if (written.startsWith("oklch(")) return oklchOf(written);
   const call = /^([\w-]+)\((.*)\)$/.exec(written);
-  if (call?.[1] === "var") {
-    const name = call[2].trim();
-    const declared = on[name] ?? aliasDeclarations[name];
-    if (declared !== undefined) return evaluated(declared, on, scheme);
-    const token = tokens[name] === undefined ? undefined : schemeValues(tokens[name]);
-    if (token === undefined) throw new Error(`nothing sets ${name}`);
-    return oklchOf(token[scheme]);
-  }
-  if (call?.[1] === "color-mix") {
-    const [space, first, second] = argumentsOf(call[2]);
-    const percent = /^(.*) ([\d.]+)%$/.exec(first);
-    if (space !== "in oklab" || !percent) throw new Error(`${written} is no oklab mix`);
-    return mixedInOklab(
-      evaluated(percent[1], on, scheme),
-      Number(percent[2]),
-      evaluated(second, on, scheme),
-    );
-  }
+  if (call?.[1] === "var") return evaluatedVariable(call[2].trim(), on, scheme);
+  if (call?.[1] === "color-mix") return evaluatedMix(written, call[2], on, scheme);
   const relative = /^color\(from (.*) srgb-linear .*\)$/.exec(written);
   if (relative) return crossoverText(evaluated(relative[1], on, scheme));
   throw new Error(`${written} is no colour this check reads`);

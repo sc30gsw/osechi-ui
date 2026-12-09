@@ -98,6 +98,16 @@ test("a default gradient colour that would swallow the rest of the sheet leaves 
   }
 });
 
+test("the text on a filled Button given a transparent or half-transparent colour is opaque", () => {
+  for (const color of ["transparent", "rgb(0 0 0 / 0.2)", "#00000033"]) {
+    for (const scheme of ["light", "dark"] as const) {
+      const text = painted({ theme: {}, scheme, props: { color } }, "color");
+      expect(text, `${color} in ${scheme}`).not.toMatch(/\/\s*0(\.\d+)?\)$/);
+      expect(text, `${color} in ${scheme}`).not.toBe("rgba(0, 0, 0, 0)");
+    }
+  }
+});
+
 test("a gradient with a colour that is none, or an angle that is no number, keeps the theme's value for it", () => {
   const theme = { defaultGradient: { from: "red", to: "lime", deg: 90 } };
   const given = painted(

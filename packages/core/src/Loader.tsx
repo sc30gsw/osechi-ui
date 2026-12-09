@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { children, dynamicComponent, Match, Show, Switch } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { sizeMod } from "#/src/box-mod.ts";
+import { isRecord, sizeMod } from "#/src/box-mod.ts";
 import type { OsechiColor } from "#/src/colors.ts";
 import { loaderVariables } from "#/src/Loader.variables.ts";
 import type { LoadersRecord, LoaderType } from "#/src/loader-types.ts";
@@ -95,7 +95,7 @@ export function Loader(rawProps: LoaderProps) {
   const resolved = children(() => props.children);
   const hasChildren = () => rendersSomething(resolved());
   const customLoader = () =>
-    props.loaders !== undefined && Object.hasOwn(props.loaders, props.type)
+    isRecord(props.loaders) && Object.hasOwn(props.loaders, props.type)
       ? props.loaders[props.type]
       : undefined;
   const builtInType = () => (props.type === "bars" || props.type === "dots" ? props.type : "oval");

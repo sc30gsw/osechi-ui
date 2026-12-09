@@ -80,9 +80,20 @@ const fontTheme = fc.record(
   },
   { requiredKeys: [] },
 );
+const radiusTheme = fc.record(
+  {
+    defaultRadius: fc.oneof(
+      value,
+      fc.constantFrom(...sizes),
+      fc.integer({ min: -64, max: 64 }),
+      fc.constantFrom(Number.NaN, Number.POSITIVE_INFINITY, true, { xs: "1rem" }),
+    ),
+  },
+  { requiredKeys: [] },
+);
 const theme = fc
-  .tuple(scaleTheme, fontTheme)
-  .map(([scales, fonts]): Record<string, unknown> => ({ ...scales, ...fonts }));
+  .tuple(scaleTheme, fontTheme, radiusTheme)
+  .map(([scales, fonts, radius]): Record<string, unknown> => ({ ...scales, ...fonts, ...radius }));
 const selector = fc.oneof(
   fc.constantFrom(":root", ".app", "[data-theme]", "#page > main"),
   fc.constantFrom(...refusedSelectors),
@@ -139,7 +150,17 @@ function expectedDeclarations({ theme: given }: Pick<Drawn, "theme">): string[] 
         })
       : [],
   );
-  return [...scales, ...fontDeclarations(given)];
+  return [...scales, ...fontDeclarations(given), ...defaultRadiusDeclarations(given.defaultRadius)];
+}
+
+function defaultRadiusDeclarations(given: unknown): string[] {
+  const property = "--osechi-radius-default";
+  if (typeof given === "number") {
+    return Number.isFinite(given) ? [`${property}:${given / 16}rem`] : [];
+  }
+  if (!isWritten(given)) return [];
+  const token = `--osechi-radius-${given}`;
+  return [`${property}:${tokens.includes(token) ? `var(${token})` : given}`];
 }
 
 function render(drawn: Drawn): string {

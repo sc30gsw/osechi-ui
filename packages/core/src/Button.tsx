@@ -11,6 +11,7 @@ import {
 } from "#/src/parts.ts";
 import { buttonVariables } from "#/src/Button.variables.ts";
 import type { ScaleValue, VariableProp } from "#/src/style-props.ts";
+import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import { targetSize } from "#/src/target-size.stylex.ts";
 import { primaryColors } from "#/src/primary-colors.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
@@ -21,7 +22,7 @@ const styles = stylex.create({
     "--button-fz": tokens["--osechi-font-size-sm"],
     "--button-height": tokens["--osechi-control-height-sm"],
     "--button-padding-x": tokens["--osechi-control-padding-sm"],
-    "--button-radius": tokens["--osechi-radius-3xl"],
+    "--button-radius": `var(${defaultRadius.property}, ${tokens["--osechi-radius-3xl"]})`,
     backgroundColor: {
       default: variantColors.background,
       ":hover": variantColors.hover,

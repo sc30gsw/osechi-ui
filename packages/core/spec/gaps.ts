@@ -15,7 +15,6 @@ export type Section = "foundations" | ComponentName;
 type GapKey = `${Section} ${number}` | `step ${number}`;
 
 export const parityGapItems = {
-  "foundations 14": "the theme's defaultRadius",
   "foundations 19": "the static Component.classes, each part's stable class",
   "foundations 20": "the static Component.varsResolver",
   "Button 1": 'type="button" when the root is a button',

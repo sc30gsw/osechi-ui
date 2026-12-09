@@ -15,10 +15,10 @@ describe("UnstyledButton and Loader in a freshly hydrated page", () => {
   }) => {
     const button = screen.getByTestId("unstyled-button-default");
     expect(await button.getAttribute("type")).toBe("button");
-    expect(await button.textContent()).toBe("Unstyled action (0)");
+    expect(await button.textContent()).toBe("Reset action (0)");
 
     await button.click();
-    await expect.poll(() => button.textContent()).toBe("Unstyled action (1)");
+    await expect.poll(() => button.textContent()).toBe("Reset action (1)");
 
     const link = screen.getByTestId("unstyled-button-link");
     expect(await link.getAttribute("type")).toBeNull();

@@ -334,6 +334,7 @@ test(
       Flex: { component: '"div"' },
       Grid: { columns: "12", grow: "false" },
       Group: { preventGrowOverflow: "true" },
+      Loader: { type: '"oval"' },
       SimpleGrid: { autoFlow: '"auto-fill"' },
       OsechiProvider: {
         cssVariablesSelector: '":root"',
@@ -347,6 +348,7 @@ test(
         loop: "true",
       },
       Transition: { duration: "250", transition: '"fade"' },
+      UnstyledButton: { component: '"button"' },
     });
   },
 );

@@ -77,7 +77,7 @@ export type LoaderProps = ElementProps<
     /** Width and height: a key of the `loader-size` scale (`xs` to `xl`), a number of pixels or any CSS length. */
     size?: VariableProp<typeof loaderVariables, "loader-size">;
     /** A palette, a palette's shade or any CSS colour. */
-    color?: VariableProp<typeof loaderVariables, "loader-color", OsechiColor>;
+    color?: OsechiColor;
     /** Built-in loader (`"oval"`, `"bars"`, `"dots"`) or a key in `loaders`. */
     type?: LoaderType;
     /** Custom loader components keyed by `type`. */

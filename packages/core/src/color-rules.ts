@@ -37,7 +37,7 @@ const schemeRoots = `:root,[${colorSchemeAttribute}]`;
 export function contrastingText(colour: string): string {
   const { r, g, b } = luminanceWeights;
   const channel = `clamp(0, (${contrastLuminance} - (${r} * r + ${g} * g + ${b} * b)) * 1000000, 1)`;
-  return `color(from ${colour} srgb-linear ${channel} ${channel} ${channel})`;
+  return `color(from ${colour} srgb-linear ${channel} ${channel} ${channel} / 1)`;
 }
 
 function mixed([percent, toward]: Mix): string {

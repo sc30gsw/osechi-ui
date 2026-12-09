@@ -1,0 +1,115 @@
+import { render } from "@solidjs/web";
+import { createSignal, flush } from "solid-js";
+import { expect, test } from "vite-plus/test";
+import type * as Library from "#/src/index.ts";
+
+const { Transition } = (await import("#/dist/index.js")) as typeof Library;
+
+const duration = 300;
+
+function mounted(given: Partial<Library.TransitionProps> = {}) {
+  const [shown, setShown] = createSignal(false);
+  const calls: string[] = [];
+  const host = document.createElement("div");
+  document.body.append(host);
+  const dispose = render(
+    () => (
+      <Transition
+        mounted={shown()}
+        duration={duration}
+        onEnter={() => calls.push("enter")}
+        onEntered={() => calls.push("entered")}
+        onExit={() => calls.push("exit")}
+        onExited={() => calls.push("exited")}
+        {...given}
+      >
+        {(style) => (
+          <div data-testid="child" style={style()}>
+            Content
+          </div>
+        )}
+      </Transition>
+    ),
+    host,
+  );
+  const child = () => host.querySelector<HTMLElement>("[data-testid=child]");
+  const opacities: string[] = [];
+  const observer = new MutationObserver(() => {
+    const opacity = child()?.style.opacity;
+    if (opacity !== undefined && opacity !== opacities.at(-1)) opacities.push(opacity);
+  });
+  observer.observe(host, { subtree: true, childList: true, attributes: true });
+  return {
+    calls,
+    opacities,
+    child,
+    show: (value: boolean) => {
+      setShown(value);
+      flush();
+    },
+    [Symbol.dispose]() {
+      observer.disconnect();
+      dispose();
+      host.remove();
+    },
+  };
+}
+
+test("a Transition enters from its out styles to its in styles, then calls onEntered once the duration has passed", async () => {
+  using transition = mounted();
+  expect(transition.child()).toBeNull();
+
+  transition.show(true);
+  await expect.poll(() => transition.calls).toEqual(["enter"]);
+  const entering = transition.child();
+  expect(entering?.style.transitionDuration).toBe(`${duration}ms`);
+  await expect.poll(() => transition.calls).toEqual(["enter", "entered"]);
+  expect(transition.opacities, "out, then in").toEqual(["0", "1"]);
+  expect(transition.child(), "the same child throughout").toBe(entering);
+});
+
+test("a Transition exits to its out styles and removes its child once the exit duration has passed", async () => {
+  using transition = mounted();
+  transition.show(true);
+  await expect.poll(() => transition.calls).toEqual(["enter", "entered"]);
+
+  transition.show(false);
+  await expect.poll(() => transition.calls).toContain("exit");
+  expect(transition.child()?.style.opacity).toBe("0");
+  await expect.poll(() => transition.child()).toBeNull();
+  expect(transition.calls).toEqual(["enter", "entered", "exit", "exited"]);
+});
+
+test("a Transition shown again before its exit ends keeps its child and enters again", async () => {
+  using transition = mounted({ exitDuration: 400 });
+  transition.show(true);
+  await expect.poll(() => transition.calls).toEqual(["enter", "entered"]);
+  const child = transition.child();
+
+  transition.show(false);
+  await expect.poll(() => transition.calls).toContain("exit");
+  transition.show(true);
+  await expect.poll(() => transition.calls.at(-1)).toBe("entered");
+  expect(transition.calls).not.toContain("exited");
+  expect(transition.child()).toBe(child);
+  expect(child?.style.opacity).toBe("1");
+});
+
+test("a Transition with keepMounted hides its child with display none once it has exited", async () => {
+  using transition = mounted({ keepMounted: true });
+  expect(transition.child()?.style.display).toBe("none");
+
+  transition.show(true);
+  await expect.poll(() => transition.calls).toEqual(["enter", "entered"]);
+  expect(transition.child()?.style.display).toBe("");
+  transition.show(false);
+  await expect.poll(() => transition.child()?.style.display).toBe("none");
+});
+
+test("a Transition waits its enter delay before it starts", async () => {
+  using transition = mounted({ enterDelay: 150 });
+  transition.show(true);
+  await new Promise((resolve) => setTimeout(resolve, 60));
+  expect(transition.child(), "still waiting").toBeNull();
+  await expect.poll(() => transition.calls).toEqual(["enter", "entered"]);
+});

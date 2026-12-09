@@ -49,7 +49,6 @@ export const parityGapItems = {
     "--stack-gap, --stack-align and --stack-justify on the root, under the reference's names",
   "OsechiProvider 8":
     "the colour-scheme manager in the reference's shape, on data-osechi-color-scheme",
-  "step 4": "size, radius and motion",
   "step 8": "Tabs",
   "step 10": "TextInput",
   "step 12": "Accordion and Collapse, which replace Disclosure",

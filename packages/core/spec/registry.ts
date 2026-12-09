@@ -65,6 +65,7 @@ export const registry = {
     function: { written: textInputSpec, completedBy: "step 10" },
     look: { writtenBy: "step 10" },
   },
+  Transition: { coveredBy: "foundations" },
 } as const satisfies Record<Section, Registered>;
 
 const sections: Named<Registered> = Object.entries(registry);

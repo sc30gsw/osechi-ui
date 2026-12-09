@@ -137,8 +137,8 @@ test(
   { tags: ["rule:registry-packages-core-spec"] },
   () => {
     expectTypeOf<{ written: FunctionSpec; completedBy: "step 8" }>().toExtend<Slot<FunctionSpec>>();
-    expectTypeOf<{ writtenBy: "step 4" }>().toExtend<Slot<FunctionSpec>>();
-    expectTypeOf<{ written: FunctionSpec; writtenBy: "step 4" }>().not.toExtend<
+    expectTypeOf<{ writtenBy: "step 8" }>().toExtend<Slot<FunctionSpec>>();
+    expectTypeOf<{ written: FunctionSpec; writtenBy: "step 8" }>().not.toExtend<
       Slot<FunctionSpec>
     >();
     expectTypeOf<{ written: LookSpec }>().not.toExtend<Slot<FunctionSpec>>();
@@ -148,7 +148,7 @@ test(
 test("a section has its documents or the section whose spec covers it, never both", () => {
   expectTypeOf<{ coveredBy: "Tabs" }>().toExtend<Registered>();
   expectTypeOf<{
-    function: { writtenBy: "step 4" };
+    function: { writtenBy: "step 8" };
     look: "draws none";
     coveredBy: "Tabs";
   }>().not.toExtend<Registered>();

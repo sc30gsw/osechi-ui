@@ -36,6 +36,7 @@ const storyFiles = [
   "apps/storybook/src/TabsPanel.stories.tsx",
   "apps/storybook/src/TabsTab.stories.tsx",
   "apps/storybook/src/TextInput.stories.tsx",
+  "apps/storybook/src/Transition.stories.tsx",
   "apps/storybook/tests/story-spec.test.ts",
 ];
 const brokenFile = "apps/storybook/tests/broken-stories.test.ts";

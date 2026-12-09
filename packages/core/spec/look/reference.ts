@@ -53,7 +53,7 @@ export const statuses = {
 
 export const functionalReference = {
   defaultGradient: { from: "#228be6", to: "#15aabf", deg: "45deg" },
-  transition: { duration: "250ms", timingFunction: "ease" },
+  transition: { duration: "250ms" },
 } as const;
 
 export const motion = {

@@ -325,6 +325,8 @@ test(
     expect(shown).toEqual({
       Box: { component: '"div"' },
       Button: { autoContrast: "true", component: '"button"', variant: '"filled"' },
+      ButtonGroup: { borderWidth: "1", orientation: '"horizontal"' },
+      ButtonGroupSection: { autoContrast: "true", variant: '"default"' },
       Center: { component: '"div"' },
       ColorSchemeScript: {
         defaultColorScheme: '"light"',
@@ -334,6 +336,7 @@ test(
       Flex: { component: '"div"' },
       Grid: { columns: "12", grow: "false" },
       Group: { preventGrowOverflow: "true" },
+      Loader: { type: '"oval"' },
       SimpleGrid: { autoFlow: '"auto-fill"' },
       OsechiProvider: {
         cssVariablesSelector: '":root"',
@@ -347,6 +350,7 @@ test(
         loop: "true",
       },
       Transition: { duration: "250", transition: '"fade"' },
+      UnstyledButton: { component: '"button"' },
     });
   },
 );

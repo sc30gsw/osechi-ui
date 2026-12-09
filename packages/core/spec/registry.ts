@@ -38,6 +38,8 @@ export const registry = {
   foundations: { function: { written: foundationsSpec }, look: { written: foundationsLook } },
   Box: { function: { written: boxSpec }, look: "draws none" },
   Button: { function: { written: buttonSpec }, look: { written: buttonLook } },
+  ButtonGroup: { coveredBy: "Button" },
+  ButtonGroupSection: { coveredBy: "Button" },
   Center: { function: { written: centerSpec }, look: "draws none" },
   ColorSchemeScript: {
     function: { written: colorSchemeScriptSpec },

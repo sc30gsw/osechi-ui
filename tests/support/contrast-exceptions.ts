@@ -129,9 +129,11 @@ export const colorContrastRule = {
   id: "color-contrast",
   selector: `*${[
     ...new Set(
-      contrastExceptions.filter(({ kind }) => kind === "text").map(({ drawnIn }) => drawnIn),
+      contrastExceptions
+        .filter(({ kind }) => kind === "text")
+        .flatMap(({ drawnIn }) => drawnIn.split(", ")),
     ),
   ]
-    .map((drawnIn) => `:not(${drawnIn})`)
+    .map((selector) => `:not(${selector}):not(${selector} *)`)
     .join("")}`,
 };

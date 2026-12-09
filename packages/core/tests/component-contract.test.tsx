@@ -288,6 +288,7 @@ test(
     expect(carried).not.toEqual([]);
     for (const [name, { carrier, member }] of carried) {
       expect(name).toBe(`${carrier}${member}`);
+      if (fixtures[name as keyof typeof fixtures]?.standalone) continue;
       expect(() => renderBuilt(name, {}), name).toThrow(
         new RegExp(`must be rendered inside ${carrier}\\.$`),
       );

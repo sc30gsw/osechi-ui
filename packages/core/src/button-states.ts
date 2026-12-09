@@ -1,12 +1,12 @@
 export type ButtonLoadingPhase = "idle" | "entering" | "loading" | "leaving";
 
-export type ButtonInteraction = {
+type ButtonInteraction = {
   disabled: boolean;
   dataDisabled: boolean;
   loading: boolean;
 };
 
-export type ButtonFocusAttributes = {
+type ButtonFocusAttributes = {
   disabled: boolean;
   ariaDisabled: boolean;
   ariaBusy: boolean;
@@ -14,7 +14,7 @@ export type ButtonFocusAttributes = {
   dataLoading: boolean;
 };
 
-export type ButtonClickDecision = {
+type ButtonClickDecision = {
   callsHandler: boolean;
   preventsDefault: boolean;
 };

@@ -100,8 +100,8 @@ test("a fixture's props are the built component's own, and a prop the build does
   expectTypeOf<"variant">().toExtend<ButtonProp>();
   expectTypeOf<"varient">().not.toExtend<ButtonProp>();
   expectTypeOf<{ component: "Button"; props: { variant: "filled" } }>().toExtend<Fixture>();
-  expectTypeOf<{ component: "Button"; props: { variant: "white" } }>().not.toExtend<Fixture>();
-  expectTypeOf<{ component: "Button"; unbuilt: { variant: "white" } }>().toExtend<Fixture>();
+  expectTypeOf<{ component: "Button"; props: { variant: "none" } }>().not.toExtend<Fixture>();
+  expectTypeOf<{ component: "Button"; unbuilt: { variant: "none" } }>().toExtend<Fixture>();
   expectTypeOf<{
     component: "Button";
     props: { variant: "filled" };

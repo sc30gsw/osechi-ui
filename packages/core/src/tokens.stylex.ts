@@ -172,6 +172,18 @@ export const tokens = stylex.defineVars({
   "--osechi-color-yellow-9": "light-dark(oklch(0.5152 0.0823 71.27), oklch(0.8669 0.1009 76.34))",
   "--osechi-color-yellow-contrast":
     "light-dark(oklch(0.2103 0.0059 285.89), oklch(0.2103 0.0059 285.89))",
+  "--osechi-color-orange-0": "light-dark(oklch(0.98 0.0154 73.684), oklch(0.266 0.079 36.259))",
+  "--osechi-color-orange-1": "light-dark(oklch(0.954 0.0373 75.164), oklch(0.408 0.123 38.172))",
+  "--osechi-color-orange-2": "light-dark(oklch(0.901 0.0757 70.697), oklch(0.47 0.1562 37.304))",
+  "--osechi-color-orange-3": "light-dark(oklch(0.837 0.121 66.29), oklch(0.553 0.1794 38.402))",
+  "--osechi-color-orange-4": "light-dark(oklch(0.75 0.1751 55.934), oklch(0.646 0.1982 41.116))",
+  "--osechi-color-orange-5": "light-dark(oklch(0.705 0.1931 47.604), oklch(0.646 0.1982 41.116))",
+  "--osechi-color-orange-6": "light-dark(oklch(0.646 0.1982 41.116), oklch(0.705 0.1931 47.604))",
+  "--osechi-color-orange-7": "light-dark(oklch(0.625 0.1784 41.116), oklch(0.741 0.16 47.604))",
+  "--osechi-color-orange-8": "light-dark(oklch(0.47 0.1562 37.304), oklch(0.837 0.121 66.29))",
+  "--osechi-color-orange-9": "light-dark(oklch(0.408 0.123 38.172), oklch(0.901 0.0757 70.697))",
+  "--osechi-color-orange-contrast":
+    "light-dark(oklch(0.2103 0.0059 285.89), oklch(0.2103 0.0059 285.89))",
   "--osechi-radius-xs": "0.125rem",
   "--osechi-radius-sm": "0.25rem",
   "--osechi-radius-md": "0.375rem",

@@ -4,7 +4,6 @@ import type { CompiledStyles } from "@stylexjs/stylex";
 import { expect, expectTypeOf, test, vi } from "vite-plus/test";
 import { LIBRARY_CASCADE_LAYER } from "#/build-pipeline.mjs";
 import {
-  autoContrastClass,
   colorClass,
   colorClassPrefix,
   colorProperty,
@@ -20,14 +19,13 @@ import {
   shadeClass,
   shadeProperty,
   shades,
-  shadeSource,
   slotDefaults,
   contrastLuminance,
   luminanceWeights,
   namedPalettes,
-  ownPaletteOf,
   textWithoutAPalette,
   variantAttribute,
+  whiteTextClass,
   writtenColor,
 } from "#/src/color-table.ts";
 import { stylePropClassPrefix } from "#/src/style-prop-table.ts";
@@ -40,6 +38,7 @@ import { layersAround } from "#/tests/cascade-layers.ts";
 import { render } from "#/tests/fixtures.ts";
 import { classesOf, declarationsIn, rootElementOf, valuesOf } from "#/tests/markup.ts";
 import {
+  linearSrgb,
   mixedInOklab,
   type Oklch,
   oklabOf,
@@ -123,19 +122,23 @@ test("every rule of the colours layer, the first sub-layer of the library's, but
   ).toEqual([]);
 });
 
-test("the primary's StyleX constants name exactly the shades, in their order, each reading the token shadeSource names for the primary, so colorRules alone gives the primary a value", () => {
+test("the primary's StyleX constants name exactly the shades, in their order, each reading the token paletteToken names for the primary, so colorRules alone gives the primary a value", () => {
   expect(tokenValues(primaryColorsFile)).toEqual(
-    Object.fromEntries(shades.map((shade) => [shade, `var(${shadeSource(primaryName, shade)})`])),
+    Object.fromEntries(shades.map((shade) => [shade, `var(${paletteToken(primaryName, shade)})`])),
   );
   expect(Object.keys(tokenValues(primaryColorsFile))).toEqual([...shades]);
 });
 
 test.each(named)(
-  "the class of %s sets every shade from its own palette's tokens, or for the primary from the primary's alias",
+  "the class of %s sets every shade from its own palette's tokens, or for the primary from the primary's alias, and its filled shades from its shades 6 and 7",
   (palette) => {
-    expect(Object.values(ruleFor(`.${paletteClass(palette)}`))).toEqual(
-      shades.map((shade) => `var(${shadeSource(palette, shade)})`),
-    );
+    expect(ruleFor(`.${paletteClass(palette)}`)).toEqual({
+      ...Object.fromEntries(
+        shades.map((shade) => [shadeProperty(shade), `var(${paletteToken(palette, shade)})`]),
+      ),
+      [shadeProperty("filled")]: `var(${shadeProperty("6")})`,
+      [shadeProperty("filled-hover")]: `var(${shadeProperty("7")})`,
+    });
   },
 );
 
@@ -219,17 +222,20 @@ test("a shade of a palette gives the palette's class and the shade class and wri
         expect.arrayContaining([colorClass, paletteClass(palette), shadeClass]),
       );
       expect(styleOf({ color })).toEqual({
-        [colorProperty]: `var(${shadeSource(palette, shade)})`,
+        [colorProperty]: `var(${paletteToken(palette, shade)})`,
       });
     }
   }
 });
 
-test("autoContrast is off unless it is true: only then does the root take the class that computes the text from the solid shade", () => {
-  expect(classesOf(rootOf({}))).not.toContain(autoContrastClass);
-  expect(classesOf(rootOf({ autoContrast: false }))).not.toContain(autoContrastClass);
-  expect(classesOf(rootOf({ autoContrast: true }))).toContain(autoContrastClass);
-  expect(Object.keys(ruleFor(`.${shadeClass}`))).not.toContain(shadeProperty("contrast"));
+test("autoContrast is on unless it is false: only false gives the root the class that makes the text on a solid colour white, and a given shade or colour computes its text from itself", () => {
+  expect(classesOf(rootOf({}))).not.toContain(whiteTextClass);
+  expect(classesOf(rootOf({ autoContrast: true }))).not.toContain(whiteTextClass);
+  expect(classesOf(rootOf({ autoContrast: false }))).toContain(whiteTextClass);
+  expect(ruleFor(`.${whiteTextClass}`)).toEqual({
+    [shadeProperty("contrast")]: textWithoutAPalette,
+  });
+  expect(ruleFor(`.${shadeClass}`)[shadeProperty("contrast")]).toContain(`var(${colorProperty})`);
 });
 
 test("any other CSS colour, a hex colour of 3, 4, 6 or 8 digits, a system colour, currentcolor and contrast-color() included, writes one custom property, itself, with the shade and custom classes, and a value that is no colour, such as red-6, blue.12, the typo bleu, the keyword inherit, Red or RGB() in capitals, a hex colour of any other count of digits, #zzz, or one that holds ;, { or }, falls back to the primary palette and writes nothing", async (context) => {
@@ -325,7 +331,7 @@ test("the colour style props resolve a palette, its shade and the primary the wa
 const schemes = ["light", "dark"] as const;
 type Scheme = (typeof schemes)[number];
 type InScheme = (scheme: Scheme) => Oklch;
-type Given = { color: string; colour: InScheme; text: InScheme; nine: InScheme };
+type Given = { color: string; colour: InScheme; nine: InScheme };
 type Painted = Record<"background" | "hover" | "color" | "border", Oklch>;
 
 const tokens = tokenValues();
@@ -418,7 +424,16 @@ function evaluated(value: string, on: Record<string, string>, scheme: Scheme): O
       evaluated(second, on, scheme),
     );
   }
+  const relative = /^color\(from (.*) srgb-linear .*\)$/.exec(written);
+  if (relative) return crossoverText(evaluated(relative[1], on, scheme));
   throw new Error(`${written} is no colour this check reads`);
+}
+
+function crossoverText(colour: Oklch): Oklch {
+  const [red, green, blue] = linearSrgb(colour);
+  const { r, g, b } = luminanceWeights;
+  const lightness = r * red + g * green + b * blue < contrastLuminance ? 1 : 0;
+  return { lightness, chroma: 0, hue: 0, alpha: 1 };
 }
 
 function painted(color: string, variant: string, scheme: Scheme): Painted {
@@ -437,8 +452,8 @@ function tokenIn(name: string, scheme: Scheme): Oklch {
 
 const documentedMixes: Record<string, (given: Given, scheme: Scheme) => Painted> = {
   filled: (given, scheme) => {
-    const text = given.text(scheme);
     const colour = given.colour(scheme);
+    const text = crossoverText(colour);
     return {
       background: colour,
       hover: mixedInOklab(colour, 90, text),
@@ -470,6 +485,18 @@ const documentedMixes: Record<string, (given: Given, scheme: Scheme) => Painted>
     color: given.colour(scheme),
     border: transparentOklch,
   }),
+  white: (given, scheme) => ({
+    background: tokenIn("--osechi-color-surface", scheme),
+    hover: tokenIn("--osechi-color-surface-secondary", scheme),
+    color: given.colour(scheme),
+    border: transparentOklch,
+  }),
+  gradient: (given, scheme) => ({
+    background: given.colour(scheme),
+    hover: given.colour(scheme),
+    color: crossoverText(given.colour(scheme)),
+    border: transparentOklch,
+  }),
 };
 
 function inOklab(colour: Oklch): number[] {
@@ -490,9 +517,8 @@ const givenShade = fc
   )
   .map(({ palette, shade }): Given => ({
     color: `${palette}.${shade}`,
-    colour: (scheme) => tokenIn(shadeSource(palette, shade), scheme),
-    text: (scheme) => tokenIn(paletteToken(ownPaletteOf(palette), "contrast"), scheme),
-    nine: (scheme) => tokenIn(paletteToken(ownPaletteOf(palette), "9"), scheme),
+    colour: (scheme) => tokenIn(paletteToken(palette, shade), scheme),
+    nine: (scheme) => tokenIn(paletteToken(palette, "9"), scheme),
   }));
 const givenCssColour = fc
   .tuple(
@@ -505,12 +531,11 @@ const givenCssColour = fc
     return {
       color,
       colour: () => oklchOf(color),
-      text: () => namedColours[textWithoutAPalette],
       nine: (scheme) => mixedInOklab(oklchOf(color), 70, tokenIn("--osechi-color-text", scheme)),
     };
   });
 
-test("a given shade or CSS colour is painted with the documented mixes in every variant, filled with its hover 90% toward the text, light at 15% and hovered at 20%, outline hovered at 5%, subtle hovered at 12%, and transparent, in both schemes; its contrast is the consumer's", async (context) => {
+test("a given shade or CSS colour is painted with the documented mixes in every variant, filled with its text black or white, whichever contrasts more, and its hover 90% toward that text, light at 15% and hovered at 20%, outline hovered at 5%, subtle hovered at 12%, transparent, white on the surface, and gradient under the gradient on itself, in both schemes; its contrast is the consumer's", async (context) => {
   expect(Object.keys(documentedMixes).toSorted()).toEqual(
     variants.filter((variant) => variant !== "default").toSorted(),
   );

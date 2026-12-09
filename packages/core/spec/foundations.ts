@@ -52,12 +52,12 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
           orange,
         );
       },
-      status: { until: "foundations 10", fails: "orange differs from yellow: expected" },
+      status: "holds",
     },
     {
       says: 'the variant table paints variant="white" on the background the default variant paints, in the text colour the outline variant draws',
       about: "prop color",
-      fixture: unbuilt("Button", { variant: "white", color: "red" }, "Save"),
+      fixture: fixture("Button", { variant: "white", color: "red" }, "Save"),
       assert: ({ root, update }) => {
         const background = backgroundOf(root);
         const text = getComputedStyle(root).color;
@@ -66,10 +66,7 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
         update({ variant: "outline" });
         expect(getComputedStyle(root).color, "the white text is the outline's").toBe(text);
       },
-      status: {
-        until: "foundations 10",
-        fails: "the white background is the default's: expected",
-      },
+      status: "holds",
     },
     {
       says: "a radius given as a number of pixels draws as that many pixels in rem",
@@ -89,7 +86,7 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
       about: "prop theme.primaryShade",
       fixture: {
         ...fixture("Button", {}, "Save"),
-        provider: { unbuilt: { theme: { primaryShade: { light: 8, dark: 8 } } } },
+        provider: { props: { theme: { primaryShade: { light: 8, dark: 8 } } } },
       },
       assert: ({ root, update }) => {
         const themed = getComputedStyle(root).backgroundColor;
@@ -98,15 +95,15 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
           themed,
         );
       },
-      status: { until: "foundations 13", fails: "primaryShade picks the filled shade: expected" },
+      status: "holds",
     },
     {
       says: 'a theme\'s defaultGradient is the gradient of a Button given variant="gradient" and no gradient',
       about: "prop theme.defaultGradient",
       fixture: {
-        ...unbuilt("Button", { variant: "gradient" }, "Save"),
+        ...fixture("Button", { variant: "gradient" }, "Save"),
         provider: {
-          unbuilt: { theme: { defaultGradient: { from: "red", to: "lime", deg: 90 } } },
+          props: { theme: { defaultGradient: { from: "red", to: "lime", deg: 90 } } },
         },
       },
       assert: ({ root, update }) => {
@@ -115,7 +112,7 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
         update({ gradient: { from: "red", to: "lime", deg: 90 } });
         expect(getComputedStyle(root).backgroundImage, "the same gradient given").toBe(themed);
       },
-      status: { until: "foundations 12", fails: "the theme's gradient: expected 'none' to match" },
+      status: "holds",
     },
     {
       says: "a theme's defaultRadius of xs is the radius of a Button given none",

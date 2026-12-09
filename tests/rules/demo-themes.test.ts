@@ -1,12 +1,7 @@
 import { globSync } from "node:fs";
 import { join, relative } from "node:path";
 import { expect, test } from "vite-plus/test";
-import {
-  isPalette,
-  ownPaletteOf,
-  paletteToken,
-  solidShade,
-} from "#/packages/core/src/color-table.ts";
+import { isPalette, paletteToken, solidShade } from "#/packages/core/src/color-table.ts";
 import {
   calledDeclaration,
   declarationsOf,
@@ -94,7 +89,7 @@ test(
       }
       return names.flatMap((name) => {
         if (!isPalette(name)) return [`${where}: ${themedKey} ${name} names no palette.`];
-        const token = paletteToken(ownPaletteOf(name), solidShade);
+        const token = paletteToken(name, solidShade);
         return schemes.flatMap((scheme) => {
           const front = colourIn(token, scheme);
           const page = colourIn(pageBackground, scheme);

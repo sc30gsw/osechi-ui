@@ -40,8 +40,16 @@ const reference = {
 
 type Entry = FunctionEntry<typeof reference>;
 
-const builtVariants = ["default", "filled", "light", "outline", "subtle", "transparent"] as const;
-const missingVariants = ["white", "gradient"] as const;
+const builtVariants = [
+  "default",
+  "filled",
+  "light",
+  "outline",
+  "subtle",
+  "transparent",
+  "white",
+  "gradient",
+] as const;
 const colourVariables = [
   "--button-bg",
   "--button-hover",
@@ -91,15 +99,6 @@ const variantEntries: Entry[] = [
     },
     status: "holds",
   })),
-  ...missingVariants.map((variant): Entry => ({
-    says: `variant="${variant}" writes data-variant="${variant}" on the root`,
-    about: "prop variant",
-    fixture: unbuiltButton({ variant }),
-    assert: ({ root }) => {
-      expect(root.getAttribute("data-variant"), "data-variant").toBe(variant);
-    },
-    status: { until: "Button 3", fails: `data-variant: expected 'filled' to be '${variant}'` },
-  })),
   ...colourVariables.map((variable): Entry => ({
     says: `variant="filled" color="red" sets ${variable}, the colour variable of that name`,
     about: `variable ${variable}`,
@@ -124,13 +123,13 @@ const variantEntries: Entry[] = [
   {
     says: 'variant="gradient" with gradient draws a linear gradient as its background image',
     about: "prop gradient",
-    fixture: unbuiltButton({ variant: "gradient", gradient: { from: "red", to: "blue", deg: 90 } }),
+    fixture: button({ variant: "gradient", gradient: { from: "red", to: "blue", deg: 90 } }),
     assert: ({ root }) => {
       expect(getComputedStyle(root).backgroundImage, "background image").toMatch(
         /^linear-gradient/,
       );
     },
-    status: { until: "foundations 12", fails: "background image: expected 'none' to match" },
+    status: "holds",
   },
   {
     says: "autoContrast is on unless false is given: a filled yellow Button's text is the one autoContrast picks",
@@ -143,7 +142,7 @@ const variantEntries: Entry[] = [
       update({ autoContrast: true });
       expect(getComputedStyle(root).color, "the text with autoContrast").toBe(unset);
     },
-    status: { until: "foundations 11", fails: "the text without autoContrast: expected" },
+    status: "holds",
   },
 ];
 

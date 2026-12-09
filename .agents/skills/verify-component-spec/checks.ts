@@ -33,10 +33,10 @@ export default skillChecks({
       steps: [{ run: componentRun, expect: { fail: [{ file: componentFile, test: 'with no variant the root has data-variant="filled"' }] } }],
     },
     {
-      name: "the orange alias lands",
+      name: "Transition lands before its step",
       why: "A pending entry that starts holding must fail until its status is updated.",
-      edits: [{ file: "packages/core/src/color-table.ts", replace: '  orange: "yellow",\n', with: "" }],
-      steps: [{ run: componentRun, expect: { fail: [{ file: componentFile, saying: "now holds: mark it holds", test: "orange is a palette of its own: a filled orange Button is not painted as a yellow one" }] } }],
+      edits: [{ file: "packages/core/src/index.ts", replace: 'export { Box, type BoxProps } from "#/src/Box.tsx";\n', with: 'export { Box, type BoxProps } from "#/src/Box.tsx";\nexport function Transition() {\n  return null;\n}\n' }],
+      steps: [{ run: componentRun, expect: { fail: [{ file: componentFile, saying: "now holds: mark it holds", test: "the library exports Transition" }] } }],
     },
     {
       name: "Button's radius prop is disconnected",

@@ -10,19 +10,19 @@ const disabledFirstTab = tabs({ root: { defaultValue: "b" }, firstTab: { disable
 const focused = { state: "focus-visible" } as const;
 
 export const foundationsLook: LookSpec = [
-  looks(field, "outline-style", "solid", "foundations 16", focused),
-  looks(field, "outline-width", statuses.focusRingWidth, "foundations 16", focused),
-  looks(field, "outline-color", visualReference.light.accent, "foundations 16", focused),
+  looks(field, "outline-style", "solid", undefined, focused),
+  looks(field, "outline-width", statuses.focusRingWidth, undefined, focused),
+  looks(field, "outline-color", visualReference.light.accent, undefined, focused),
   looks(tabs(), "outline-style", "solid", undefined, { ...firstTab, ...focused }),
   looks(tabs(), "outline-width", statuses.focusRingWidth, undefined, { ...firstTab, ...focused }),
   looks(tabs(), "outline-offset", statuses.focusRingOffset, undefined, {
     ...firstTab,
     ...focused,
   }),
-  looks(disabledField, "opacity", statuses.disabledOpacity, "foundations 17"),
+  looks(disabledField, "opacity", statuses.disabledOpacity),
   looks(disabledField, "cursor", "not-allowed"),
-  looks(disabledField, "pointer-events", "none", "foundations 17"),
-  looks(disabledFirstTab, "opacity", statuses.disabledOpacity, "foundations 17", firstTab),
+  looks(disabledField, "pointer-events", "none"),
+  looks(disabledFirstTab, "opacity", statuses.disabledOpacity, undefined, firstTab),
   looks(disabledFirstTab, "cursor", "not-allowed", undefined, firstTab),
   looks(tabs(), "transition-property", "none", undefined, {
     ...firstTab,

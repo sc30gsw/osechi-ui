@@ -1,7 +1,6 @@
 import { type Browser, describe } from "@e2e-dev/web";
 import { expect, type Locator } from "e2e";
 import {
-  ownPaletteOf,
   type Palette,
   palettes,
   paletteToken,
@@ -180,7 +179,7 @@ describe("a Button", { tags: ["ported"] }, () => {
       const paletteHere = async (primaryColor: Palette) =>
         (
           await evaluateThroughTheNumber(browser, button, inspectNumbered, [
-            `colour:${paletteToken(ownPaletteOf(primaryColor), "6")}`,
+            `colour:${paletteToken(primaryColor, "6")}`,
           ])
         ).colour;
       const wanted = await paletteHere(nearest.primaryColor);

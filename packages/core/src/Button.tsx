@@ -26,6 +26,7 @@ const styles = stylex.create({
       default: variantColors.background,
       ":hover": variantColors.hover,
     },
+    backgroundImage: variantColors.image,
     borderColor: variantColors.border,
     borderRadius: "var(--button-radius)",
     borderStyle: "solid",
@@ -56,6 +57,8 @@ const variantsOfButton = [
   "outline",
   "subtle",
   "transparent",
+  "white",
+  "gradient",
 ] as const;
 
 export type ButtonProps<T extends ValidComponent = "button"> = PolymorphicProps<
@@ -72,6 +75,7 @@ const unlistedVariant = "filled";
 const defaults = defaultsOf<ButtonProps>(buttonVariables)({
   component: "button",
   variant: unlistedVariant,
+  autoContrast: true,
 });
 
 export function Button<T extends ValidComponent = "button">(props: ButtonProps<T>): JSX.Element;

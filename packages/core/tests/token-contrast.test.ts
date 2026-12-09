@@ -3,9 +3,9 @@ import { basename, dirname, join, relative } from "node:path";
 import { expect, test } from "vite-plus/test";
 import {
   colorVariantTable,
+  filledShades,
   isShade,
   namedPalettes as palettes,
-  ownPaletteOf,
   type Palette,
   paletteToken,
   primaryName,
@@ -233,10 +233,11 @@ function slotToken(
   palette: Palette,
   slots: Readonly<Record<string, string>>,
 ): { token: string; fromAShade: boolean } | undefined {
-  const value = slots[slot];
-  if (value === undefined || value === "transparent") return undefined;
+  const written = slots[slot];
+  const value = Object.entries(filledShades).find(([name]) => name === written)?.[1] ?? written;
+  if (value === undefined || value === "transparent" || value === "none") return undefined;
   return isShade(value)
-    ? { token: paletteToken(ownPaletteOf(palette), value), fromAShade: true }
+    ? { token: paletteToken(palette, value), fromAShade: true }
     : { token: value, fromAShade: false };
 }
 

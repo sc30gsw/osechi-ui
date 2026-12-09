@@ -33,7 +33,7 @@ function nameOf(property: ts.ObjectLiteralElementLike, definer: string): string 
     : undefined;
 }
 
-export type TokenDefinition = {
+type TokenDefinition = {
   readonly value: string;
   readonly conditions: Readonly<Record<string, string>>;
 };

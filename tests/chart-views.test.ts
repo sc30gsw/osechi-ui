@@ -37,7 +37,12 @@ test("a view reads the model's Null and Undefined as no tab and no request", () 
     "the app holds Inbox",
     "focus on Drafts, which the app is asked for",
   ]);
-  expect(roving.state({ selected: "Null", focused: 1 })).toBe("no tab selected, focus on Notes");
+  expect(roving.state({ selected: "Null", focused: 1, inPanel: false })).toBe(
+    "no tab selected, focus on Notes",
+  );
+  expect(roving.state({ selected: 1, focused: "Null", inPanel: true })).toBe(
+    "Notes selected, focus on the panel of Notes",
+  );
   expect(roving.group({ selected: "Null" })).toBe("Nothing selected");
   expect(stepOver.state({ stepped: "Null", from: 0 })).toBe("focus on Overview");
   expect(stepOver.group({ stepped: "Null", from: 0 })).toBe("Before the key");
@@ -47,7 +52,7 @@ test("a view refuses a tab its list does not have, rather than drawing it as und
   expect(() => controlled.state({ ...onDrafts, focused: 3 })).toThrow(
     "3 is no tab of Inbox, Drafts, Locked.",
   );
-  expect(() => roving.state({ selected: 4, focused: "Null" })).toThrow(
+  expect(() => roving.state({ selected: 4, focused: "Null", inPanel: false })).toThrow(
     "4 is no tab of Archive, Notes, Files, Trash.",
   );
   expect(() => stepOver.state({ stepped: { handled: true, to: 4 }, from: 0 })).toThrow(

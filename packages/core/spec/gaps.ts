@@ -84,12 +84,4 @@ export const behaviourGapItems = {
     says: "closeOnEscape and closeOnClickOutside: closeOnEscape={false} keeps the Modal open on Escape",
     specifiedBy: "a tla-ts model, not yet written",
   },
-  "Tabs 12": {
-    says: "Tab from the selected tab moves focus to its panel",
-    specifiedBy: "a tla-ts model, not yet written",
-  },
-  "Tabs 13": {
-    says: "with defaultValue=null and the first tab disabled, the first enabled tab is the list's one tab stop",
-    specifiedBy: "verify-formal-tabs",
-  },
 } as const satisfies Record<GapKey, BehaviourGap>;

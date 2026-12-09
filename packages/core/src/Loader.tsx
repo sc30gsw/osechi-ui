@@ -81,7 +81,7 @@ export type LoaderProps = ElementProps<
     /** Built-in loader (`"oval"`, `"bars"`, `"dots"`) or a key in `loaders`. */
     type?: LoaderType;
     /** Custom loader components keyed by `type`. */
-    loaders?: LoadersRecord;
+    loaders?: LoadersRecord | null;
     /** Replaces the loader with custom content. */
     children?: JSX.Element;
   }

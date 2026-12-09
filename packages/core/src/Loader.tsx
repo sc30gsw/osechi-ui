@@ -65,6 +65,7 @@ const styles = stylex.create({
     height: "var(--loader-size)",
     justifyContent: "center",
     pointerEvents: "none",
+    stroke: "var(--loader-color)",
     width: "var(--loader-size)",
   },
 });

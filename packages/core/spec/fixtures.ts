@@ -54,23 +54,41 @@ export function group(props: Props = {}): Node<"Button.Group"> {
 
 type TabsFixture = {
   readonly root?: PropsOf<"Tabs">;
+  readonly unbuiltRoot?: Props;
+  readonly list?: Props;
   readonly firstTab?: Partial<PropsOf<"TabsTab">>;
+  readonly unbuiltFirstTab?: Props;
   readonly panels?: Props;
 };
 
-export function tabs({ root = {}, firstTab = {}, panels }: TabsFixture = {}): Node<"Tabs"> {
+export function tabs({
+  root = {},
+  unbuiltRoot,
+  list,
+  firstTab = {},
+  unbuiltFirstTab,
+  panels,
+}: TabsFixture = {}): Node<"Tabs"> {
   const panel = (value: string, text: string) =>
     panels === undefined
       ? fixture("TabsPanel", { value }, text)
       : unbuilt("TabsPanel", { value, ...panels }, text);
-  return fixture("Tabs", { defaultValue: "a", ...root }, [
-    fixture("TabsList", { "aria-label": "Sections" }, [
-      fixture("TabsTab", { value: "a", ...firstTab }, "A"),
-      fixture("TabsTab", { value: "b" }, "B"),
-    ]),
+  const tabList = (children: Children) =>
+    list === undefined
+      ? fixture("TabsList", { "aria-label": "Sections" }, children)
+      : unbuilt("TabsList", { "aria-label": "Sections", ...list }, children);
+  const first =
+    unbuiltFirstTab === undefined
+      ? fixture("TabsTab", { value: "a", ...firstTab }, "A")
+      : unbuilt("TabsTab", { value: "a", ...firstTab, ...unbuiltFirstTab }, "A");
+  const children = [
+    tabList([first, fixture("TabsTab", { value: "b" }, "B")]),
     panel("a", "Panel A"),
     panel("b", "Panel B"),
-  ]);
+  ];
+  return unbuiltRoot === undefined
+    ? fixture("Tabs", { defaultValue: "a", ...root }, children)
+    : unbuilt("Tabs", { defaultValue: "a", ...root, ...unbuiltRoot }, children);
 }
 
 export function modal(unbuiltProps?: Props): Node<"Modal"> {

@@ -166,8 +166,8 @@ const rows: readonly MigrationRow[] = [
     ],
     status: "ported",
     e2e: "apps/playground/tests/dev/dev-diagnostics.e2e.ts",
-    e2eTestsPerTarget: 4,
-    note: "The browser and development-server cases port. Each target gets a development server of its own because e2e assigns free ports per target",
+    e2eTestsPerTarget: 5,
+    note: "The browser and development-server cases port. Each target gets a development server of its own because e2e assigns free ports per target. The fifth test is new: the page loads no Solid performance tracks",
   },
   {
     source: "apps/playground/tests/dev-diagnostics.test.ts",

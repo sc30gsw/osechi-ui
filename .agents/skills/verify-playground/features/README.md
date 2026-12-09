@@ -56,6 +56,7 @@ Each feature file starts with an H1 title and one paragraph that describes what 
 - [Theme defaults](./theme-defaults.md) covers a theme's default props and root class, a Button's own props, `withProps` and a theme change that keeps a field's text and focus.
 - [Colour and variants](./colour-variants.md) covers the white and gradient variants, orange, `autoContrast`, a theme's `primaryShade` and `defaultGradient`, a field's focus ring and the disabled look.
 - [Size, radius and motion](./size-radius-motion.md) covers the control height and its step at 48rem, a theme's `defaultRadius` and a `radius` prop that wins, Button's motion and a `Transition` with and without reduced motion.
+- [UnstyledButton and Loader](./buttons-and-loader.md) covers `UnstyledButton`'s default `type="button"`, polymorphic anchor and click handling, and `Loader`'s `oval`, `bars` and `dots` shapes with `role="status"` and reduced motion.
 - [Colour scheme](./color-scheme.md) covers the scheme buttons, the system's scheme, storage, the pre-paint script and a forced section.
 - [Disclosure](./disclosure.md) covers opening and closing by click and keys, a nested disclosure and scripts off.
 - [Text input](./text-input.md) covers the input's look, the error and focus borders and a disabled input.

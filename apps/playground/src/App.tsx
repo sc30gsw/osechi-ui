@@ -13,6 +13,7 @@ import { DisclosureSection } from "#/src/sections/DisclosureSection.tsx";
 import { FlexSection } from "#/src/sections/FlexSection.tsx";
 import { GridSection } from "#/src/sections/GridSection.tsx";
 import { GroupSection } from "#/src/sections/GroupSection.tsx";
+import { LoaderSection } from "#/src/sections/LoaderSection.tsx";
 import { ModalSection } from "#/src/sections/ModalSection.tsx";
 import { PrimitivesSection } from "#/src/sections/PrimitivesSection.tsx";
 import { SizeRadiusMotionSection } from "#/src/sections/SizeRadiusMotionSection.tsx";
@@ -22,6 +23,7 @@ import { StackSection } from "#/src/sections/StackSection.tsx";
 import { StylesApiSection } from "#/src/sections/StylesApiSection.tsx";
 import { TabsSection } from "#/src/sections/TabsSection.tsx";
 import { TextInputSection } from "#/src/sections/TextInputSection.tsx";
+import { UnstyledButtonSection } from "#/src/sections/UnstyledButtonSection.tsx";
 import { pageColorScheme, pageColorSchemeManager } from "#/src/page-color-scheme.ts";
 import {
   themedByTheProvider,
@@ -52,6 +54,8 @@ export default function App() {
       <main>
         <h1>Osechi playground</h1>
         <ButtonSection />
+        <UnstyledButtonSection />
+        <LoaderSection />
         <ChangingPropsSection />
         <DisclosureSection />
         <TextInputSection />

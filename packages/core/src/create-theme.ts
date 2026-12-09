@@ -112,7 +112,7 @@ export type OsechiTheme = {
   primaryColor?: Exclude<Palette, typeof primaryName>;
   /** The shade a palette's `filled` variant paints and, one darker, hovers (shade 8 for 9): one for both schemes, or one for each. Shade 6 unless given. */
   primaryShade?: PrimaryShade | { light: PrimaryShade; dark: PrimaryShade };
-  /** The radius of every component given no `radius`, in place of its own: a key of the `radius` scale, a number of pixels or any CSS length. */
+  /** The radius of a component that takes `radius` and is given none, in place of its own: a key of the `radius` scale, a number of pixels or any CSS length. */
   defaultRadius?: ScaleValue<"radius"> | null;
   /** The `gradient` variant's colours and angle where a component is given no `gradient`. */
   defaultGradient?: OsechiGradient;

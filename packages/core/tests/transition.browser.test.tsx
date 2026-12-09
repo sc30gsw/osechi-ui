@@ -113,3 +113,35 @@ test("a Transition waits its enter delay before it starts", async () => {
   expect(transition.child(), "still waiting").toBeNull();
   await expect.poll(() => transition.calls).toEqual(["enter", "entered"]);
 });
+
+test("a Transition flipped back before it starts mounts nothing and calls no handler", async () => {
+  using transition = mounted();
+  transition.show(true);
+  transition.show(false);
+  await new Promise((resolve) => setTimeout(resolve, duration + 100));
+  expect(transition.child()).toBeNull();
+  expect(transition.calls).toEqual([]);
+});
+
+test("a Transition flipped back within its enter delay mounts nothing and calls no handler", async () => {
+  using transition = mounted({ enterDelay: 200 });
+  transition.show(true);
+  await new Promise((resolve) => setTimeout(resolve, 60));
+  transition.show(false);
+  await new Promise((resolve) => setTimeout(resolve, 200 + duration));
+  expect(transition.child()).toBeNull();
+  expect(transition.calls).toEqual([]);
+});
+
+test("a Transition shown again within its exit delay keeps its child entered and calls no handler", async () => {
+  using transition = mounted({ exitDelay: 200 });
+  transition.show(true);
+  await new Promise((resolve) => setTimeout(resolve, duration + 150));
+  transition.calls.length = 0;
+  transition.show(false);
+  await new Promise((resolve) => setTimeout(resolve, 60));
+  transition.show(true);
+  await new Promise((resolve) => setTimeout(resolve, 200 + duration));
+  expect(transition.child()?.style.opacity).toBe("1");
+  expect(transition.calls).toEqual([]);
+});

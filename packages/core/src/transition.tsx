@@ -31,7 +31,7 @@ export type TransitionProps = {
   onEntered?: () => void;
   onExit?: () => void;
   onExited?: () => void;
-  /** Renders the child once each time it is shown; the child reads its style through the accessor, which follows the phase of the transition. Under `prefers-reduced-motion: reduce` the child is shown and hidden at once, with no transition. */
+  /** Renders the child once each time it is shown; the child reads its style through the accessor, which follows the phase of the transition. Under `prefers-reduced-motion: reduce` the child is shown and hidden with no transition, after any delay. */
   children: (style: () => JSX.CSSProperties) => JSX.Element;
 };
 
@@ -54,6 +54,7 @@ export function Transition(rawProps: TransitionProps): JSX.Element {
   createEffect(
     () => props.mounted,
     (mounted) => {
+      if (untrack(phase) === settled(mounted)) return;
       const { before, after, duration, delay } = untrack(() => ({
         before: mounted ? props.onEnter : props.onExit,
         after: mounted ? props.onEntered : props.onExited,

@@ -112,9 +112,8 @@ function leavesAs(transition: TransitionName): Story {
       await userEvent.click(canvas.getByRole("button", { name: "Toggle" }));
       const shown = canvas.getByText(content);
       await waitFor(() => expect(shown.style.opacity).toBe("0"));
-      await expect(`${shown.style.transform} from ${shown.style.transformOrigin}`).toBe(
-        leaving[transition],
-      );
+      const origin = shown.style.transformOrigin.replace(/ 0px$/, "");
+      await expect(`${shown.style.transform} from ${origin}`).toBe(leaving[transition]);
     },
   };
 }

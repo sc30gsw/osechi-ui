@@ -95,10 +95,12 @@ export function Loader(rawProps: LoaderProps) {
   const props = withDefaults(defaults, rawProps);
   const resolved = children(() => props.children);
   const hasChildren = () => rendersSomething(resolved());
+  const hasCustomLoader = () =>
+    isRecord(props.loaders) &&
+    Object.hasOwn(props.loaders, props.type) &&
+    props.loaders[props.type] !== undefined;
   const customLoader = () =>
-    isRecord(props.loaders) && Object.hasOwn(props.loaders, props.type)
-      ? props.loaders[props.type]
-      : undefined;
+    hasCustomLoader() && isRecord(props.loaders) ? props.loaders[props.type] : undefined;
   const builtInType = () => (props.type === "bars" || props.type === "dots" ? props.type : "oval");
   const isHidden = () => String(props["aria-hidden"]) === "true";
   const { root } = createParts(loaderVariables, styles, props, {
@@ -110,7 +112,7 @@ export function Loader(rawProps: LoaderProps) {
     mod: () => [
       {
         type: props.type,
-        builtin: !hasChildren() && customLoader() === undefined ? builtInType() : undefined,
+        builtin: !hasChildren() && !hasCustomLoader() ? builtInType() : undefined,
       },
       sizeMod(props.size),
     ],
@@ -127,7 +129,7 @@ export function Loader(rawProps: LoaderProps) {
   return (
     <span {...root}>
       <Show when={!hasChildren()} fallback={resolved()}>
-        <Show when={customLoader() === undefined} fallback={<Custom />}>
+        <Show when={!hasCustomLoader()} fallback={<Custom />}>
           <Switch
             fallback={
               <svg aria-hidden="true" viewBox="0 0 24 24" width="100%" height="100%" fill="none">

@@ -16,6 +16,8 @@ export default skillChecks({
     { tool: "vitest", files: [
       "apps/storybook/src/Box.stories.tsx",
       "apps/storybook/src/Button.stories.tsx",
+      "apps/storybook/src/ButtonGroup.stories.tsx",
+      "apps/storybook/src/ButtonGroupSection.stories.tsx",
       "apps/storybook/src/Center.stories.tsx",
       "apps/storybook/src/ColorSchemeScript.stories.tsx",
       "apps/storybook/src/CommonProps.stories.tsx",

@@ -1,0 +1,48 @@
+import { Button, ButtonGroup } from "@osechi/core";
+import { argTypesOf } from "virtual:story-controls";
+import { expect } from "storybook/test";
+import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
+import { configuratorOf } from "#/configurator-story.tsx";
+
+const meta = {
+  component: ButtonGroup,
+  argTypes: argTypesOf(ButtonGroup),
+  args: {
+    "aria-label": "Actions",
+    children: (
+      <>
+        <Button variant="default">First</Button>
+        <Button variant="default">Second</Button>
+      </>
+    ),
+  },
+} satisfies ComponentMeta<typeof ButtonGroup>;
+
+export default meta;
+
+type Story = ComponentStory<typeof meta>;
+
+export const Configurator: Story = configuratorOf(meta);
+
+export const Horizontal: Story = {
+  play: async ({ canvas }) => {
+    const group = canvas.getByRole("group", { name: "Actions" });
+    await expect(group).toHaveAttribute("data-orientation", "horizontal");
+  },
+};
+
+export const Vertical: Story = {
+  args: { orientation: "vertical" },
+  play: async ({ canvas }) => {
+    const group = canvas.getByRole("group", { name: "Actions" });
+    await expect(group).toHaveAttribute("data-orientation", "vertical");
+  },
+};
+
+export const BorderWidth: Story = {
+  args: { borderWidth: 2 },
+  play: async ({ canvas }) => {
+    const group = canvas.getByRole("group", { name: "Actions" });
+    await expect(getComputedStyle(group).getPropertyValue("--button-border-width")).not.toBe("");
+  },
+};

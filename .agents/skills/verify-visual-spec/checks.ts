@@ -33,8 +33,8 @@ export default skillChecks({
       edits: [
         {
           file: "packages/core/src/Button.tsx",
-          replace: '      "button-fz": "size",\n      "button-height": "size",\n      "button-padding-x": "size",\n',
-          with: "",
+          replace: '      "button-height": () => (isCompactSize(props.size) ? undefined : props.size),\n',
+          with: '      "button-height": () => undefined,\n',
         },
       ],
       steps: [{ run: { tool: "vitest", files: visualOnly }, expect: { fail: [{ file: visualOnly[0], test: "Button size=lg, rest, light, 414px wide: height is 3rem" }] } }],

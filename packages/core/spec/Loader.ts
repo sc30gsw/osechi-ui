@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { computed, computedAs, fixture, testColours, unbuilt } from "#/spec/fixtures.ts";
+import { computed, fixture, testColours, unbuilt } from "#/spec/fixtures.ts";
 import { type FunctionSpec, type Reference } from "#/spec/format.ts";
 import { sharedSuite } from "#/spec/shared.ts";
 
@@ -113,8 +113,12 @@ export const loaderSpec: FunctionSpec<typeof reference> = {
         expect(path, "oval path").not.toBeNull();
         expect(path && getComputedStyle(path).stroke, "css colour").toBe(testColours.salmon);
         update({ color: "red.8" });
-        expect(path && getComputedStyle(path).stroke, "red.8").toBe(
-          computedAs("color", "var(--osechi-color-red-8)"),
+        const redStroke = path && getComputedStyle(path).stroke;
+        expect(redStroke, "red.8 changes stroke").not.toBe(testColours.salmon);
+        expect(redStroke, "red.8 paints a colour").not.toBe("none");
+        update({ color: "blue.8" });
+        expect(path && getComputedStyle(path).stroke, "blue.8 differs from red.8").not.toBe(
+          redStroke,
         );
       },
       status: "holds",

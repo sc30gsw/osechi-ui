@@ -3,6 +3,7 @@ import type { GapItem, LookEntry, LookProperty, LookSpec, Scheme, State } from "
 import {
   functionalReference,
   mix,
+  motion,
   schemes,
   statuses,
   type Tokens,
@@ -197,6 +198,7 @@ const sizeEntries = [
   looks(button({ size: "sm" }), "height", "2.5rem", undefined, narrow),
   looks(button({ size: "md" }), "height", "2.75rem", undefined, narrow),
   looks(button({ size: "lg" }), "height", "3rem", undefined, narrow),
+  looks(button(), "height", "2.25rem", "step 4", wide),
   looks(button({ size: "xs" }), "height", "2rem", "step 4", wide),
   looks(button({ size: "sm" }), "height", "2.25rem", "step 4", wide),
   looks(button({ size: "md" }), "height", "2.5rem", "step 4", wide),
@@ -253,7 +255,18 @@ const partEntries: LookEntry[] = [
 
 const motionEntries = [
   looks(button(), "transition-property", "transform, background-color, box-shadow", "step 4"),
-  looks(button(), "transition-duration", "250ms, 100ms, 100ms", "step 4"),
+  looks(
+    button(),
+    "transition-duration",
+    `${motion.press}, ${motion.colour}, ${motion.colour}`,
+    "step 4",
+  ),
+  looks(
+    button(),
+    "transition-timing-function",
+    `${motion.smooth}, ${motion.out}, ${motion.out}`,
+    "step 4",
+  ),
   looks(button(), "transition-property", "none", "foundations 18", {
     media: { reducedMotion: true },
   }),

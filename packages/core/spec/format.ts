@@ -142,6 +142,7 @@ export const lookProperties = {
   transform: "text",
   "transition-duration": "text",
   "transition-property": "text",
+  "transition-timing-function": "text",
 } as const satisfies Readonly<Record<string, "colour" | "text">>;
 
 export type LookProperty = keyof typeof lookProperties;

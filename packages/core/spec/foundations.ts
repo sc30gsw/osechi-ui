@@ -129,6 +129,65 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
       status: { until: "foundations 14", fails: "defaultRadius: expected" },
     },
     {
+      says: "a theme's defaultRadius given a number of pixels is the radius of a Button given that number",
+      about: "prop theme.defaultRadius",
+      fixture: {
+        ...fixture("Button", {}, "Save"),
+        provider: { unbuilt: { theme: { defaultRadius: 12 } } },
+      },
+      assert: ({ root, update }) => {
+        const themed = radiusOf(root);
+        update({ radius: 12 });
+        expect(radiusOf(root), "defaultRadius of a number").toBe(themed);
+      },
+      status: { until: "foundations 14", fails: "defaultRadius of a number: expected" },
+    },
+    {
+      says: "a theme's defaultRadius given a CSS length is the radius of a Button given that length",
+      about: "prop theme.defaultRadius",
+      fixture: {
+        ...fixture("Button", {}, "Save"),
+        provider: { unbuilt: { theme: { defaultRadius: "3px" } } },
+      },
+      assert: ({ root, update }) => {
+        const themed = radiusOf(root);
+        update({ radius: "3px" });
+        expect(radiusOf(root), "defaultRadius of a length").toBe(themed);
+      },
+      status: { until: "foundations 14", fails: "defaultRadius of a length: expected" },
+    },
+    {
+      says: "a radius given to a Button wins over the theme's defaultRadius, which a Button given none takes",
+      about: "prop theme.defaultRadius",
+      fixture: {
+        ...fixture("Button", { radius: "xl" }, "Save"),
+        provider: { unbuilt: { theme: { defaultRadius: "xs" } } },
+      },
+      assert: ({ root, update }) => {
+        const given = radiusOf(root);
+        update({ radius: undefined });
+        const themed = radiusOf(root);
+        update({ radius: "xs" });
+        expect(themed, "defaultRadius under the given radius").toBe(radiusOf(root));
+        expect(given, "the given radius").not.toBe(themed);
+      },
+      status: { until: "foundations 14", fails: "defaultRadius under the given radius: expected" },
+    },
+    {
+      says: "a theme's defaultRadius that would leave its declaration writes nothing: a Button keeps its own radius",
+      about: "prop theme.defaultRadius",
+      fixture: {
+        ...fixture("Button", {}, "Save"),
+        provider: { unbuilt: { theme: { defaultRadius: "1rem;color:red" } } },
+      },
+      assert: ({ root, update }) => {
+        const kept = radiusOf(root);
+        update({ radius: "3xl" });
+        expect(radiusOf(root), "the Button's own radius").toBe(kept);
+      },
+      status: "holds",
+    },
+    {
       says: "classes and styles given functions receive the theme the provider is given",
       about: "prop theme",
       fixture: themedBox({

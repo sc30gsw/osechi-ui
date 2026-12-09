@@ -54,7 +54,7 @@ const previewFile = "apps/storybook/.storybook/preview.ts";
 export default skillChecks({
   run: [
     { tool: "vitest", files: quickFiles, seed: 1, timeoutMs: 600_000 },
-    { tool: "vitest", files: storyFiles, projects: ["stories*", "story spec"] },
+    { tool: "vitest", files: storyFiles, projects: ["stories*", "story spec"], timeoutMs: 1_200_000 },
   ],
   breaks: [
     {

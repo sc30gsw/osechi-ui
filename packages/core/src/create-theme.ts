@@ -109,9 +109,9 @@ export type OsechiTheme = {
   /** `fontFamily` defaults to the same stack as the page's, and does not follow a theme's `fontFamily`. */
   headings?: { fontFamily?: string | null };
   primaryColor?: Exclude<Palette, typeof primaryName>;
-  /** The shade a palette's `filled` variant paints and, one darker, hovers: one for both schemes, or one for each. Shade 6 unless given; with it, the text is black or white, whichever contrasts more. */
+  /** The shade a palette's `filled` variant paints and, one darker, hovers (shade 8 for 9): one for both schemes, or one for each. Shade 6 unless given. */
   primaryShade?: PrimaryShade | { light: PrimaryShade; dark: PrimaryShade };
-  /** The `gradient` variant's colours and angle where a component is given no `gradient`; from `#228be6` to `#15aabf` at 45 degrees unless given. */
+  /** The `gradient` variant's colours and angle where a component is given no `gradient`. */
   defaultGradient?: OsechiGradient;
   /** Keyed by the name a component is exported under, as `Button` or `GridCol`. */
   components?: ThemeComponents;
@@ -196,14 +196,19 @@ function primaryShadeDeclarationsOf(primaryShade: unknown): string[] {
   return [
     `${shadeProperty("filled")}:${perScheme(pair, (shade) => shade)};`,
     `${shadeProperty("filled-hover")}:${perScheme(pair, hoverOf)};`,
-    `${shadeProperty("contrast")}:${contrastingText(`var(${shadeProperty("filled")})`)};`,
   ];
 }
 
+function primaryContrastDeclarationsOf(primaryShade: unknown): string[] {
+  return shadePairOf(primaryShade) === undefined
+    ? []
+    : [`${shadeProperty("contrast")}:${contrastingText(`var(${shadeProperty("filled")})`)};`];
+}
+
 function gradientDeclarationsOf(defaultGradient: unknown): string[] {
-  return Object.entries(gradientOf(defaultGradient)).map(
-    ([property, value]) => `${property}:${value};`,
-  );
+  return Object.entries(gradientOf(defaultGradient))
+    .filter(([, value]) => isWritableValue(value))
+    .map(([property, value]) => `${property}:${value};`);
 }
 
 function fontDeclarationsOf(theme: OsechiTheme): string[] {
@@ -243,8 +248,13 @@ export function themeStyleSheet(theme: OsechiTheme, selector: string): string | 
     ],
     [
       (block) =>
-        `@layer ${colorLayer}{@scope (${selector}){.${colorClass}:not(.${shadeClass},.${whiteTextClass})${block}}}`,
+        `@layer ${colorLayer}{@scope (${selector}){.${colorClass}:not(.${shadeClass})${block}}}`,
       primaryShadeDeclarationsOf(theme.primaryShade),
+    ],
+    [
+      (block) =>
+        `@layer ${colorLayer}{@scope (${selector}){.${colorClass}:not(.${shadeClass},.${whiteTextClass})${block}}}`,
+      primaryContrastDeclarationsOf(theme.primaryShade),
     ],
   ];
   const rules = placed.flatMap(([rule, declarations]) =>

@@ -29,7 +29,7 @@ export type OsechiColor =
   | `${CssColorFunction}(${string})`;
 
 export type OsechiGradient = {
-  /** The primary's solid shade unless given; a palette gives its solid shade. */
+  /** A palette gives its solid shade. */
   from?: OsechiColor;
   to?: OsechiColor;
   /** In degrees. */
@@ -43,7 +43,7 @@ export type ColorProps<Variant extends ColorVariant = ColorVariant> = {
   autoContrast?: boolean;
 } & ("gradient" extends Variant
   ? {
-      /** The `gradient` variant's colours and angle; the theme's `defaultGradient` gives what it leaves out. */
+      /** The `gradient` variant's colours and angle. */
       gradient?: OsechiGradient;
     }
   : {});

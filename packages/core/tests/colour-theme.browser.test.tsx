@@ -77,6 +77,27 @@ test("autoContrast={false} makes the text on a filled Button white, under a them
   }
 });
 
+test("a theme's primaryShade paints the background and hover of a Button given autoContrast={false} as it does one without", () => {
+  const theme = { primaryShade: 8 };
+  for (const property of [background, "--osechic-shade-filled", "--osechic-shade-filled-hover"]) {
+    expect(painted({ theme, scheme: "light", props: { autoContrast: false } }, property)).toBe(
+      painted({ theme, scheme: "light" }, property),
+    );
+  }
+});
+
+test("a default gradient colour that would swallow the rest of the sheet leaves the theme's other rules in force", () => {
+  for (const from of ["rgb(()", "rgb(0 /*)", "rgb(0 0 0)<"]) {
+    expect(
+      painted(
+        { theme: { primaryShade: 8, defaultGradient: { from } }, scheme: "light" },
+        background,
+      ),
+      from,
+    ).toBe(painted({ theme: { primaryShade: 8 }, scheme: "light" }, background));
+  }
+});
+
 test("a gradient with a colour that is none, or an angle that is no number, keeps the theme's value for it", () => {
   const theme = { defaultGradient: { from: "red", to: "lime", deg: 90 } };
   const given = painted(

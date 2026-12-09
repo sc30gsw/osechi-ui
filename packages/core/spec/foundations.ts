@@ -55,17 +55,20 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
       status: { until: "foundations 10", fails: "orange differs from yellow: expected" },
     },
     {
-      says: 'the variant table paints variant="white" with the colour the filled variant paints its background in as its text',
+      says: 'the variant table paints variant="white" on the background the default variant paints, in the text colour the outline variant draws',
       about: "prop color",
       fixture: unbuilt("Button", { variant: "white", color: "red" }, "Save"),
       assert: ({ root, update }) => {
+        const background = backgroundOf(root);
         const text = getComputedStyle(root).color;
-        update({ variant: "filled" });
-        expect(backgroundOf(root), "the white text is the filled background").toBe(text);
+        update({ variant: "default" });
+        expect(backgroundOf(root), "the white background is the default's").toBe(background);
+        update({ variant: "outline" });
+        expect(getComputedStyle(root).color, "the white text is the outline's").toBe(text);
       },
       status: {
         until: "foundations 10",
-        fails: "the white text is the filled background: expected",
+        fails: "the white background is the default's: expected",
       },
     },
     {

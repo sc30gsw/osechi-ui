@@ -11,6 +11,8 @@ const kindByPrefix = [
   ["--osechi-spacing-", "spacing"],
   ["--osechi-shadow-", "shadow"],
   ["--osechi-font-family", "font"],
+  ["--osechi-duration-", "duration"],
+  ["--osechi-ease-", "easing"],
 ] as const;
 const kindOfAnyOtherToken = "length";
 
@@ -31,7 +33,39 @@ function nameOf(property: ts.ObjectLiteralElementLike, definer: string): string 
     : undefined;
 }
 
-export function tokenValues(file: string = tokensFile): Record<string, string> {
+export type TokenDefinition = {
+  readonly value: string;
+  readonly conditions: Readonly<Record<string, string>>;
+};
+
+const defaultCondition = "default";
+
+function stringEntriesOf(
+  initializer: ts.Expression,
+): readonly (readonly [key: string, value: string])[] | undefined {
+  if (!ts.isObjectLiteralExpression(initializer)) return undefined;
+  const entries = initializer.properties.map((property) =>
+    ts.isPropertyAssignment(property) &&
+    (ts.isIdentifier(property.name) || ts.isStringLiteral(property.name)) &&
+    ts.isStringLiteral(property.initializer)
+      ? ([property.name.text, property.initializer.text] as const)
+      : undefined,
+  );
+  return entries.every((entry) => entry !== undefined) ? entries : undefined;
+}
+
+function definitionOf(initializer: ts.Expression, definer: string): TokenDefinition | undefined {
+  if (ts.isStringLiteral(initializer)) return { value: initializer.text, conditions: {} };
+  const entries = definer === variablesDefiner ? stringEntriesOf(initializer) : undefined;
+  const value = entries?.find(([key]) => key === defaultCondition)?.[1];
+  const conditions = entries?.filter(([key]) => key !== defaultCondition) ?? [];
+  if (value === undefined || !conditions.every(([key]) => key.startsWith("@media "))) {
+    return undefined;
+  }
+  return { value, conditions: Object.fromEntries(conditions) };
+}
+
+export function tokenDefinitions(file: string = tokensFile): Record<string, TokenDefinition> {
   const source = parse(join(repositoryRoot, file));
   const definitions: (readonly [definer: string, property: ts.ObjectLiteralElementLike])[] = [];
   const visit = (node: ts.Node): void => {
@@ -50,30 +84,35 @@ export function tokenValues(file: string = tokensFile): Record<string, string> {
   };
   visit(source);
 
-  const values: Record<string, string> = {};
+  const defined: Record<string, TokenDefinition> = {};
   for (const [definer, property] of definitions) {
     const where = `${file}:${lineOf(source, property)}`;
     const name = nameOf(property, definer);
-    if (
-      name === undefined ||
-      !ts.isPropertyAssignment(property) ||
-      !ts.isStringLiteral(property.initializer)
-    ) {
+    const definition = ts.isPropertyAssignment(property)
+      ? definitionOf(property.initializer, definer)
+      : undefined;
+    if (name === undefined || definition === undefined) {
       throw new Error(
-        `${where}: write each token as "--osechi-name": "value", and each constant as name: "value".`,
+        `${where}: write each token as "--osechi-name": "value" or "--osechi-name": { default: "value", "@media (...)": "value" }, and each constant as name: "value".`,
       );
     }
-    if (name in values) {
+    if (name in defined) {
       throw new Error(`${where}: ${name} is defined twice.`);
     }
-    values[name] = property.initializer.text;
+    defined[name] = definition;
   }
-  if (Object.keys(values).length === 0) {
+  if (Object.keys(defined).length === 0) {
     throw new Error(
       `${file}: no tokens were found in a ${variablesDefiner}({ ... }) or ${constantsDefiner}({ ... }) call.`,
     );
   }
-  return values;
+  return defined;
+}
+
+export function tokenValues(file: string = tokensFile): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(tokenDefinitions(file)).map(([name, { value }]) => [name, value]),
+  );
 }
 
 const perSchemeFunction = "light-dark";

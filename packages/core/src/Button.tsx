@@ -47,6 +47,12 @@ const styles = stylex.create({
     },
     outlineWidth: "0.125rem",
     paddingInline: "var(--button-padding-x)",
+    transitionDuration: `${tokens["--osechi-duration-normal"]}, ${tokens["--osechi-duration-fast"]}, ${tokens["--osechi-duration-fast"]}`,
+    transitionProperty: {
+      default: "transform, background-color, box-shadow",
+      "@media (prefers-reduced-motion: reduce)": "none",
+    },
+    transitionTimingFunction: `${tokens["--osechi-ease-smooth"]}, ${tokens["--osechi-ease-out"]}, ${tokens["--osechi-ease-out"]}`,
   },
 });
 

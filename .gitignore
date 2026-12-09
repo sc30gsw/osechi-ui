@@ -6,6 +6,8 @@ docs/verification
 .ADR
 docs/adr
 GLOSSARY.md
+formal/button-states/ButtonStatesModel.tla
+formal/button-states/ButtonStatesModel.cfg
 formal/tabs/ControlledTabsModel.tla
 formal/tabs/ControlledTabsModel.cfg
 formal/tabs/RovingListModel.tla

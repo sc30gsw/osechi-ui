@@ -125,6 +125,8 @@ export const contrastExceptions: readonly ContrastException[] = [
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("TextInput")),
 ];
 
+const buttonLabelClass = stableClass("Button", "label");
+
 export const colorContrastRule = {
   id: "color-contrast",
   selector: `*${[
@@ -134,6 +136,6 @@ export const colorContrastRule = {
         .flatMap(({ drawnIn }) => drawnIn.split(", ")),
     ),
   ]
-    .map((selector) => `:not(${selector}):not(${selector} *)`)
+    .map((selector) => `:not(${selector}):not(${selector} .${buttonLabelClass})`)
     .join("")}`,
 };

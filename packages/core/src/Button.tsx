@@ -30,7 +30,7 @@ import { statuses } from "#/src/statuses.stylex.ts";
 import type { ScaleValue, VariableProp } from "#/src/style-props.ts";
 import { targetSize } from "#/src/target-size.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
-import { Transition } from "#/src/transition.tsx";
+import { Transition, TransitionSpan } from "#/src/transition.tsx";
 import { variantColors } from "#/src/variant-colors.stylex.ts";
 
 const styles = stylex.create({
@@ -248,6 +248,10 @@ function invokeClick(
   }
 }
 
+function isPresentAttribute(value: unknown): boolean {
+  return value !== undefined && value !== false && value !== null;
+}
+
 export function Button<T extends ValidComponent = "button">(props: ButtonProps<T>): JSX.Element;
 export function Button(props: ButtonProps): JSX.Element;
 export function Button<T extends ValidComponent = "button">(rawProps: ButtonProps<T>) {
@@ -258,13 +262,12 @@ export function Button<T extends ValidComponent = "button">(rawProps: ButtonProp
   const hasRightSection = () => rendersSomething(right());
   const interaction = createMemo(() => ({
     disabled: Boolean(props.disabled),
-    dataDisabled: "data-disabled" in props && Boolean(props["data-disabled"]),
+    dataDisabled: "data-disabled" in props && isPresentAttribute(props["data-disabled"]),
     loading: Boolean(props.loading),
   }));
   const focusAttrs = createMemo(() => buttonFocusAttributes(interaction()));
-  const [settledPhase, setSettledPhase] = createSignal<ButtonLoadingPhase>("idle");
-  const loadingPhase = createMemo(() =>
-    nextLoadingPhase(settledPhase(), Boolean(props.loading), false),
+  const [loadingPhase, setLoadingPhase] = createSignal<ButtonLoadingPhase>((prev) =>
+    nextLoadingPhase(prev ?? "idle", Boolean(props.loading), false),
   );
   const loaderVisible = createMemo(() => isLoaderMounted(loadingPhase()));
   const hasExplicitVariantOrColor = () =>
@@ -324,27 +327,30 @@ export function Button<T extends ValidComponent = "button">(rawProps: ButtonProp
       !("type" in root && root.type !== undefined)
         ? { type: "button" }
         : {})}
-      disabled={focusAttrs().disabled || undefined}
-      aria-disabled={focusAttrs().ariaDisabled ? "true" : undefined}
-      aria-busy={focusAttrs().ariaBusy ? "true" : undefined}
+      {...(focusAttrs().disabled ? { disabled: true } : {})}
+      {...(focusAttrs().ariaDisabled ? { "aria-disabled": "true" } : {})}
+      {...(focusAttrs().ariaBusy ? { "aria-busy": "true" } : {})}
       onClick={handleClick}
     >
       <Transition
         mounted={Boolean(props.loading)}
         transition="slide-down"
         duration={150}
-        onEntered={() => setSettledPhase((phase) => nextLoadingPhase(phase, true, true))}
-        onExited={() => setSettledPhase((phase) => nextLoadingPhase(phase, false, true))}
+        onEntered={() => setLoadingPhase((phase) => nextLoadingPhase(phase, true, true))}
+        onExited={() => setLoadingPhase((phase) => nextLoadingPhase(phase, false, true))}
       >
-        {() => (
+        {(transitionStyle) => (
           <Show when={loaderVisible()}>
             <span {...part("loader")} aria-hidden="true">
-              <Loader
-                color="var(--button-color)"
-                size="calc(var(--button-height) / 1.8)"
-                unstyled={"unstyled" in props && Boolean(props.unstyled)}
-                {...props.loaderProps}
-              />
+              <TransitionSpan transitionStyle={transitionStyle()}>
+                <Loader
+                  aria-hidden="true"
+                  color="var(--button-color)"
+                  size="calc(var(--button-height) / 1.8)"
+                  unstyled={"unstyled" in props && Boolean(props.unstyled)}
+                  {...props.loaderProps}
+                />
+              </TransitionSpan>
             </span>
           </Show>
         )}

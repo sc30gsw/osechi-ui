@@ -280,7 +280,7 @@ specTest(
       fixture: fixture("Button.Group", {}, "One"),
       property: "color",
       value: "VAR(--osechi-color-blue-6)",
-      status: { until: "Button 18", fails: { export: "Button.Group" } },
+      status: { until: "Button 22", fails: { export: "Button.Group" } },
     } as const;
 
     await expect(checkLook(scope, entry)).rejects.toBeInstanceOf(SpecError);

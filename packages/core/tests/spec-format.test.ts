@@ -9,8 +9,8 @@ import {
   SpecError,
 } from "#/spec/format.ts";
 
-const pinned: FunctionStatus = { until: "Button 1", fails: "type: expected null to be 'button'" };
-const missingPart: FunctionStatus = { until: "Button 15", fails: { part: "inner" } };
+const pinned: FunctionStatus = { until: "Button 3", fails: "type: expected null to be 'button'" };
+const missingPart: FunctionStatus = { until: "Tabs 11", fails: { part: "inner" } };
 const differs: LookStatus = { until: "Button 22", fails: "differs" };
 const wrongSpec = new SpecError("transform: scale(x) is not a value the engine takes");
 const innerMissing = new MissingError({ part: "inner" }, "Button: it renders no inner part.");
@@ -98,7 +98,7 @@ test("an error that says the spec is wrong fails a pending entry and a holds ent
 
 test("a pin whose label before the colon is blank is a SpecError before its check runs", async () => {
   let ran = false;
-  const blank: FunctionStatus = { until: "Button 1", fails: " : expected null" };
+  const blank: FunctionStatus = { until: "Button 3", fails: " : expected null" };
 
   await expect(
     held("blank", blank, () => {

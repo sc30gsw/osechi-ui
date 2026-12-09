@@ -4,6 +4,7 @@ import { test } from "#/tests/support/e2e-playground.ts";
 
 describe("Button states and Button.Group in a freshly hydrated page", () => {
   test("loading blocks onClick while keeping focus, data-disabled keeps focus, and onFocus/onBlur fire once per transition", async ({
+    browser,
     screen,
   }) => {
     const toggle = screen.getByTestId("button-toggle-loading");
@@ -27,11 +28,17 @@ describe("Button states and Button.Group in a freshly hydrated page", () => {
 
     await stateful.focus();
     await expect.poll(() => focuses.textContent()).toBe("2");
+    await browser.keyboard.press("Enter");
+    await browser.keyboard.press("Space");
+    expect(await clicks.textContent()).toBe("1");
 
     await dataDisabled.focus();
     await expect.poll(() => blurs.textContent()).toBe("2");
     expect(await dataDisabled.getAttribute("data-disabled")).not.toBeNull();
     expect(await dataDisabled.getAttribute("disabled")).toBeNull();
+
+    await toggle.click();
+    await expect.poll(() => stateful.getAttribute("data-loading")).toBeNull();
   });
 
   test("Button.Group and Button.GroupSection render with role=group and horizontal orientation", async ({

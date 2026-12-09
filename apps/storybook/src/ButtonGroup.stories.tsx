@@ -7,15 +7,13 @@ import { configuratorOf } from "#/configurator-story.tsx";
 const meta = {
   component: ButtonGroup,
   argTypes: argTypesOf(ButtonGroup),
-  args: {
-    "aria-label": "Actions",
-    children: (
-      <>
-        <Button variant="default">First</Button>
-        <Button variant="default">Second</Button>
-      </>
-    ),
-  },
+  args: { "aria-label": "Actions" },
+  render: (args) => (
+    <ButtonGroup {...args}>
+      <Button variant="default">First</Button>
+      <Button variant="default">Second</Button>
+    </ButtonGroup>
+  ),
 } satisfies ComponentMeta<typeof ButtonGroup>;
 
 export default meta;

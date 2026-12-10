@@ -4,6 +4,11 @@ import { expect, test } from "vite-plus/test";
 import { staticStorybookDirectory } from "#/apps/storybook/tests/support/test-servers.ts";
 import { engineNames } from "#/scripts/browser-engines.mjs";
 import {
+  pullRequestActions,
+  webhookSecretVariable,
+  webhookUrlVariable,
+} from "#/scripts/evidence-video-notice.ts";
+import {
   newestReleasesCheck,
   newestReleasesScript,
   revisitsCheck,
@@ -32,6 +37,8 @@ const pushEvent = "push";
 const mainBranch = "main";
 const runsDespiteAFailure = /\b(?:always|failure|cancelled)\s*\(/;
 const secretsTheWorkflowsRead = ["OSECHI_PRIVATE_TERMS"];
+const evidenceVideoWorkflow = ".github/workflows/evidence-video-pr.yml";
+const webhookSecrets = [webhookUrlVariable, webhookSecretVariable];
 
 function runsVerify(step: Step): boolean {
   return step.run?.trim() === verifyCommand;
@@ -119,23 +126,29 @@ test(
 
 const everySecret = "inherit";
 
-function secretsReadIn(workflow: Workflow): string[] {
+function secretsReadIn(
+  workflow: Workflow,
+  allowed: readonly string[] = secretsTheWorkflowsRead,
+): string[] {
   const inherited = Object.entries(workflow.jobs ?? {})
     .filter(([, job]) => job.secrets === everySecret)
     .map(([name]) => `the ${name} job hands every secret to the workflow it calls`);
   return [
     ...inherited,
     ...secretsNamedIn(workflow)
-      .filter(({ name }) => name === undefined || !secretsTheWorkflowsRead.includes(name))
+      .filter(({ name }) => name === undefined || !allowed.includes(name))
       .map(({ read }) => `it reads ${read}`),
   ];
 }
 
-test(`no workflow reads a secret but ${secretsTheWorkflowsRead.join(", ")}, by name, so no token that could write reaches a job`, () => {
+test(`no workflow reads a secret but ${secretsTheWorkflowsRead.join(", ")}, by name, and ${evidenceVideoWorkflow} alone reads ${webhookSecrets.join(" and ")} too, so no token that could write reaches a job`, () => {
   const violations = workflowFiles.flatMap((file) =>
-    secretsReadIn(workflowAt(file)).map(
-      (read) => `${file}: ${read}. Give a job no secret that could write.`,
-    ),
+    secretsReadIn(
+      workflowAt(file),
+      file === evidenceVideoWorkflow
+        ? [...secretsTheWorkflowsRead, ...webhookSecrets]
+        : secretsTheWorkflowsRead,
+    ).map((read) => `${file}: ${read}. Give a job no secret that could write.`),
   );
 
   expect(violations).toEqual([]);
@@ -175,6 +188,36 @@ const secretSpellings: [spelling: string, refused: boolean, workflow: Workflow][
     },
   ],
 ];
+
+test(
+  "the evidence video workflow runs on each opening, reopening, edit and push of a pull request, with read-only permissions and one job whose steps hand the event and the two webhook secrets to the script and nothing else",
+  { tags: ["rule:evidence-video-pull-request-event"] },
+  () => {
+    const workflow = workflowAt(evidenceVideoWorkflow);
+    const [checkout, setUp, notify, ...rest] = workflow.jobs?.notify?.steps ?? [];
+
+    expect(workflow.on).toEqual({ pull_request: { types: [...pullRequestActions] } });
+    expect(workflow.permissions).toEqual({ contents: "read" });
+    expect(Object.keys(workflow.jobs ?? {})).toEqual(["notify"]);
+    expect(workflow.jobs?.notify).not.toHaveProperty("if");
+    expect(workflow.jobs?.notify).not.toHaveProperty("needs");
+    expect(workflow.jobs?.notify).not.toHaveProperty("continue-on-error");
+    expect(rest).toEqual([]);
+    expect(actionOf(checkout)).toBe("actions/checkout");
+    expect(checkout.with).toEqual({ "persist-credentials": false });
+    expect(setUp.with?.version).toBe(catalogVitePlus());
+    expect(notify.run).toBe("node scripts/notify-evidence-video.ts");
+    expect(notify.env).toEqual({
+      PULL_REQUEST_NUMBER: "${{ github.event.pull_request.number }}",
+      PULL_REQUEST_ACTION: "${{ github.event.action }}",
+      PULL_REQUEST_HEAD_REF: "${{ github.event.pull_request.head.ref }}",
+      PULL_REQUEST_TITLE: "${{ github.event.pull_request.title }}",
+      [webhookUrlVariable]: `\${{ secrets.${webhookUrlVariable} }}`,
+      [webhookSecretVariable]: `\${{ secrets.${webhookSecretVariable} }}`,
+    });
+    expect(secretsNamedIn([checkout, setUp]).map(({ read }) => read)).toEqual([]);
+  },
+);
 
 test.for(secretSpellings)("the secrets rule, on %s, refuses it: %s", ([, refused, workflow]) => {
   expect(secretsReadIn(workflow).length > 0).toBe(refused);

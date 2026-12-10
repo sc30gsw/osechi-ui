@@ -1,0 +1,30 @@
+name: Evidence video on a pull request
+
+on:
+  pull_request:
+    types: [opened, reopened, edited, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          version: "1.8.0"
+          node-version-file: package.json
+          cache: true
+      - run: node scripts/notify-evidence-video.ts
+        env:
+          PULL_REQUEST_NUMBER: ${{ github.event.pull_request.number }}
+          PULL_REQUEST_ACTION: ${{ github.event.action }}
+          PULL_REQUEST_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PULL_REQUEST_TITLE: ${{ github.event.pull_request.title }}
+          GROKBOT_WEBHOOK_URL: ${{ secrets.GROKBOT_WEBHOOK_URL }}
+          GROKBOT_WEBHOOK_SECRET: ${{ secrets.GROKBOT_WEBHOOK_SECRET }}

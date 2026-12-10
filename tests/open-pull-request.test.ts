@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { sharedSkills } from "#/scripts/agent-kit.ts";
@@ -363,6 +363,25 @@ test(
     for (const part of ["3. Verification skills", "7. Open it"]) {
       expect(parts.get(part)).toContain("`videoLine` in `scripts/pull-request-text.ts`");
     }
+  },
+);
+
+test(
+  "open-pull-request asks in step 7 for the body's Video line to be edited in the turn that pushes a video to the docs repository, keeping the marker and the attached blocks, which the workflow that tells the owner's bot of the edit names",
+  { tags: ["rule:evidence-video-pull-request-event"] },
+  () => {
+    const step = partsOf(read(openPullRequest)).get("7. Open it") ?? "";
+
+    for (const text of [
+      "`notes/evidence/pr-<N>/`",
+      "edit the pull request's body",
+      "`<!-- evidence-video -->` marker",
+      "`<!-- evidence-video:… -->` block",
+      "`.github/workflows/evidence-video-pr.yml`",
+    ]) {
+      expect(step).toContain(text);
+    }
+    expect(existsSync(join(repositoryRoot, ".github/workflows/evidence-video-pr.yml"))).toBe(true);
   },
 );
 

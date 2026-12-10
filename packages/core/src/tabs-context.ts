@@ -11,6 +11,8 @@ export type TabsPlacement = "left" | "right";
 
 export type KeepMountedMode = "activity" | "display-none";
 
+export type TabsCarriedPart = "list" | "tab" | "tabSection" | "tabLabel" | "panel";
+
 type TabsLook = {
   readonly variant: TabsVariant;
   readonly orientation: TabsOrientation | undefined;
@@ -47,7 +49,9 @@ type TabsContextValue = {
   keepMountedMode: () => KeepMountedMode;
   look: () => ReturnType<typeof lookAttributes>;
   autoContrast: () => boolean | undefined;
-  carried: (parts: Readonly<Record<string, string>>) => CarriedStyling;
+  carried: <OwnPart extends string>(
+    parts: CarriedStyling<OwnPart, TabsCarriedPart>["parts"],
+  ) => CarriedStyling<OwnPart, TabsCarriedPart>;
   indicated: () => boolean;
   indicate: () => () => void;
 };

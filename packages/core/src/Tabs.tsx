@@ -19,6 +19,7 @@ import { stepOverDisabled } from "#/src/step-over-disabled.ts";
 import {
   type KeepMountedMode,
   lookAttributes,
+  type TabsCarriedPart,
   TabsContext,
   type TabsOrientation,
   type TabsPlacement,
@@ -52,8 +53,6 @@ const styles = stylex.create({
     gap: tokens["--osechi-spacing-md"],
   },
 });
-
-type TabsCarriedPart = "list" | "tab" | "tabSection" | "tabLabel" | "panel";
 
 export type TabsProps = ElementProps<
   "div",

@@ -12,6 +12,7 @@ import {
   type ColorOption,
   type ColorPropKey,
   colorResolver,
+  type FilledColorKey,
   type FilledColorOption,
 } from "#/src/colors.ts";
 import { stableClass } from "#/src/stable-class.ts";
@@ -346,11 +347,10 @@ type StylesApiInput = Pick<
   "classes" | "styles" | "vars" | "attributes"
 >;
 
-export type CarriedStyling = {
+export type CarriedStyling<OwnPart extends string = string, OuterPart extends string = string> = {
   readonly component: string;
   readonly from: StylesApiInput;
-  /** Each part of the component that takes the styling the outer component gives a part of its own: the key is the component's part, the value the outer's. */
-  readonly parts: Readonly<Record<string, string>>;
+  readonly parts: { readonly [Part in OwnPart]?: OuterPart };
   readonly theme: () => OsechiTheme;
 };
 
@@ -385,7 +385,7 @@ type KeptBy<Options> =
   | (Options extends { keep: readonly (infer Kept)[] } ? Kept : never)
   | (Options extends { variables: infer Sources } ? Extract<Sources[keyof Sources], string> : never)
   | (Options extends { color: ColorOption } ? ColorPropKey : never)
-  | (Options extends { color: FilledColorOption } ? "color" | "autoContrast" : never);
+  | (Options extends { color: FilledColorOption } ? FilledColorKey : never);
 
 type TakenWith<Options, Props> = Options extends { color: ColorOption<infer Variant> }
   ? Props & { readonly variant?: Variant }
@@ -523,34 +523,40 @@ export function createParts(
         .map(([key, value]) => [key, ariaValue(key, value)]),
     );
   };
-  const carried = options?.carried;
-  const carriedAs = (name: string): string | undefined =>
-    carried !== undefined && Object.hasOwn(carried.parts, name) ? carried.parts[name] : undefined;
+  const carriedAs = (name: string): (CarriedStyling & { readonly as: string }) | undefined => {
+    const carried = options?.carried;
+    const as =
+      carried !== undefined && Object.hasOwn(carried.parts, name) ? carried.parts[name] : undefined;
+    return carried === undefined || as === undefined ? undefined : { ...carried, as };
+  };
   const sourcesOf = (name: string): readonly Source[] => {
-    const as = carriedAs(name);
+    const carried = carriedAs(name);
     return [
-      ...(carried === undefined || as === undefined
+      ...(carried === undefined
         ? []
         : [
-            themeSource(carried.component, as, carried.from, carried.theme),
-            { styling: () => carried.from, props: carried.from, part: as, theme: carried.theme },
+            themeSource(carried.component, carried.as, carried.from, carried.theme),
+            {
+              styling: () => carried.from,
+              props: carried.from,
+              part: carried.as,
+              theme: carried.theme,
+            },
           ]),
       themeSource(component, name, props, theme),
       { styling: () => props, props, part: name, theme },
     ];
   };
   const carriedAttributes = (name: string, onRoot: boolean): PartAttributes => {
-    const as = carriedAs(name);
-    return carried === undefined || as === undefined
-      ? {}
-      : givenAttributes(carried.from, as, onRoot);
+    const carried = carriedAs(name);
+    return carried === undefined ? {} : givenAttributes(carried.from, carried.as, onRoot);
   };
   const partClass = (name: string): JSX.ClassValue => {
-    const as = carriedAs(name);
+    const carried = carriedAs(name);
     return [
       props.unstyled ? undefined : stylex.attrs(compiled[name]).class,
       stableClass(component, name),
-      carried === undefined || as === undefined ? undefined : stableClass(carried.component, as),
+      carried === undefined ? undefined : stableClass(carried.component, carried.as),
       sourcesOf(name).map(givenClass),
     ];
   };

@@ -1,5 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
+import { createButtonBehaviour } from "#/src/headless.ts";
 import {
   createParts,
   defaultsOf,
@@ -38,8 +39,15 @@ const styles = stylex.create({
 
 export type UnstyledButtonProps<T extends ValidComponent = "button"> = PolymorphicProps<
   T,
-  typeof styles
+  typeof styles,
+  { children?: JSX.Element }
 >;
+
+const formTypes = ["button", "submit", "reset"] as const;
+
+function formTypeOf(given: unknown): (typeof formTypes)[number] | undefined {
+  return formTypes.find((type) => type === given);
+}
 
 const defaults = defaultsOf<UnstyledButtonProps>("UnstyledButton")({ component: "button" });
 
@@ -51,17 +59,22 @@ export function UnstyledButton<T extends ValidComponent = "button">(
   rawProps: UnstyledButtonProps<T>,
 ) {
   const props = withDefaults(defaults, rawProps);
-  const { root } = createParts("UnstyledButton", styles, props);
+  const native = () => props.renderRoot === undefined && props.component === "button";
+  const behaviour = createButtonBehaviour(native, () => ({
+    type: formTypeOf("type" in props ? props.type : undefined),
+  }));
+  const { root } = behaviour.bind(
+    createParts("UnstyledButton", styles, props, { keep: ["children"] }),
+    { root: { slot: "root" } },
+  );
   const Root = dynamic(() => props.renderRoot ?? props.component);
   return (
     <Root
       {...root}
-      {...(props.renderRoot === undefined &&
-      props.component === "button" &&
-      !("type" in root && root.type !== undefined)
-        ? { type: "button" }
-        : {})}
-    />
+      {...(native() && !("type" in root && root.type !== undefined) ? { type: "button" } : {})}
+    >
+      {props.children}
+    </Root>
   );
 }
 

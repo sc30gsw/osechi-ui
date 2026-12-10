@@ -7,6 +7,7 @@ import {
   type SlotName,
   type TypesOf,
 } from "@ui-sdk/core";
+import { button, type ButtonPrimitive } from "@ui-sdk/core/button";
 import { usePrimitive } from "@ui-sdk/solid/primitive";
 import { isServer, type JSX } from "@solidjs/web";
 import { createRoot, merge, omit, untrack, useContext } from "solid-js";
@@ -75,6 +76,10 @@ const handlerProp = /^on[A-Z]/;
 
 function isHandlerProp(name: string): boolean {
   return handlerProp.test(name);
+}
+
+function isBehaviourAlone(name: PropertyKey): boolean {
+  return typeof name === "string" && (isHandlerProp(name) || name === "ref");
 }
 
 function isOursAlone(name: PropertyKey): boolean {
@@ -161,24 +166,16 @@ type StyledParts<Root, Name extends string, Styled> = {
   part: (name: Name) => Styled;
 };
 
-type PassesChildrenThrough<Root> = "children" extends keyof Root
-  ? [NonNullable<Root["children"]>] extends [never]
-    ? false
-    : true
-  : false;
-
-type RendersItsChildrenItself<Root> =
-  PassesChildrenThrough<Root> extends true
-    ? {
-        readonly "bind takes no root that passes children through: keep children off the root in createParts and render them yourself": never;
-      }
-    : unknown;
+type RendersItsChildrenItself = {
+  readonly [attribute: string]: unknown;
+  readonly children?: never;
+};
 
 export type Behaviour<P extends Primitive> = {
   readonly api: TypesOf<P>["api"];
   present: <Slot extends SlotName<P>>(slot: Slot, props?: () => PropsOf<P, Slot>) => boolean;
-  bind: <Root, Name extends string, Styled, Slots>(
-    parts: StyledParts<Root, Name, Styled> & RendersItsChildrenItself<Root>,
+  bind: <Root extends RendersItsChildrenItself, Name extends string, Styled, Slots>(
+    parts: StyledParts<Root, Name, Styled>,
     slots: Slots & {
       [Part in keyof Slots]: Part extends typeof rootPart
         ? Bound<P, RootBehaviourProps<Slots[Part]>>
@@ -202,9 +199,34 @@ function giveTheSdkThePageNonce(nonce: string | undefined): void {
   document.head.append(meta);
 }
 
+type RootOf = (bound: AnyProps, styled: AnyProps) => AnyProps;
+
+const boundRoot: RootOf = (bound) => bound;
+
 export function createBehaviour<P extends Primitive>(
   primitive: P,
   options: () => OptionsOf<P>,
+): Behaviour<P> {
+  return behaviourOf(primitive, options, boundRoot);
+}
+
+export function createButtonBehaviour(
+  native: () => boolean,
+  options: () => OptionsOf<ButtonPrimitive>,
+): Behaviour<ButtonPrimitive> {
+  return behaviourOf(button, options, (bound, styled) => {
+    const behaving = merge(
+      styled,
+      omit(bound, (name) => !isBehaviourAlone(name)),
+    );
+    return merge(() => (native() ? behaving : styled));
+  });
+}
+
+function behaviourOf<P extends Primitive>(
+  primitive: P,
+  options: () => OptionsOf<P>,
+  rootOf: RootOf,
 ): Behaviour<P> {
   giveTheSdkThePageNonce(untrack(useContext(PageNonceContext)));
   const handle = createRoot(() => usePrimitive(primitive, options));
@@ -221,7 +243,7 @@ export function createBehaviour<P extends Primitive>(
       ]),
     );
     return {
-      root: bound.get(rootPart) ?? parts.root,
+      root: rootOf(bound.get(rootPart) ?? parts.root, parts.root),
       part: (name) => bound.get(name) ?? parts.part(name),
     };
   };

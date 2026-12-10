@@ -276,7 +276,7 @@ test("bound to the SDK's tabs slots, each part keeps exactly our classes and our
 });
 
 type Bind = Headless.Behaviour<typeof tabs>["bind"];
-type ProbeParts = { root: object; part: (name: "list" | "tab" | "panel") => object };
+type ProbeParts = { root: { id?: string }; part: (name: "list" | "tab" | "panel") => object };
 type Binds<Slots> = Bind extends (parts: ProbeParts, slots: Slots) => unknown ? true : false;
 
 type BindsARootOf<Root> = Bind extends (

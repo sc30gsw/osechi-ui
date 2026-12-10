@@ -167,6 +167,7 @@ export function Tabs(rawProps: TabsProps) {
           keepMounted: () => props.keepMounted,
           keepMountedMode: () => props.keepMountedMode,
           look,
+          autoContrast: () => props.autoContrast,
           carried: (parts) => ({ component: "Tabs", from: props, parts, theme }),
           indicated: () => indicators() > 0,
           indicate: () => {

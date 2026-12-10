@@ -203,7 +203,10 @@ export function TabsTab(rawProps: TabsTabProps) {
   const { root, part } = tabs.behaviour.bind(
     createParts("TabsTab", styles, props, {
       keep: ["value", "leftSection", "rightSection", "color", "children"],
-      color: { filled: { color: "--tabs-color" } },
+      color: {
+        filled: { color: "--tabs-color", text: "--tabs-text-color" },
+        autoContrast: tabs.autoContrast,
+      },
       own: {
         get id() {
           return partId(tabs.baseId(), "tab", props.value);

@@ -36,6 +36,7 @@ type TabsContextValue = {
   keepMounted: () => boolean;
   keepMountedMode: () => KeepMountedMode;
   look: () => ReturnType<typeof lookAttributes>;
+  autoContrast: () => boolean | undefined;
   carried: (parts: Readonly<Record<string, string>>) => CarriedStyling;
   indicated: () => boolean;
   indicate: () => () => void;

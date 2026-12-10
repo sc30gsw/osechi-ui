@@ -28,6 +28,14 @@ const colouredPill = tabs({ root: { variant: "pills", color: testColours.salmon 
 const whiteTextPill = tabs({
   root: { variant: "pills", color: testColours.salmon, autoContrast: false },
 });
+const tabColouredPill = tabs({
+  root: { variant: "pills", color: "navy" },
+  firstTab: { color: testColours.salmon },
+});
+const whiteTextTabPill = tabs({
+  root: { variant: "pills", color: "navy", autoContrast: false },
+  firstTab: { color: testColours.salmon },
+});
 const outline = tabs({ root: { variant: "outline" } });
 const grown = tabs({ list: { grow: true } });
 const centred = tabs({ list: { justify: "center" } });
@@ -46,6 +54,9 @@ function coloursIn(scheme: Scheme): LookEntry[] {
     entry(colouredPill, "background-color", testColours.salmon, undefined, scheme),
     entry(colouredPill, "color", "black", undefined, scheme),
     entry(whiteTextPill, "color", "white", undefined, scheme),
+    entry(tabColouredPill, "background-color", testColours.salmon, undefined, scheme),
+    entry(tabColouredPill, "color", "black", undefined, scheme),
+    entry(whiteTextTabPill, "color", "white", undefined, scheme),
     entry(outline, "background-color", tokens.surface, undefined, scheme),
     entry(outline, "border-top-color", tokens.border, undefined, scheme),
   ];

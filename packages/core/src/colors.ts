@@ -58,6 +58,7 @@ export type ColorOption<Variant extends ColorVariant = ColorVariant> = {
 /** A component that paints with one solid colour and writes no variant: the colour's filled shade, and the text on it, go into the custom properties it names, only when `color` is given. */
 export type FilledColorOption = {
   readonly filled: { readonly color: `--${string}`; readonly text?: `--${string}` };
+  readonly autoContrast?: () => boolean | undefined;
 };
 
 export type ColorPropKey = keyof ColorProps;
@@ -152,9 +153,10 @@ export function resolveFilled(
   if (parsed === undefined) return nothingResolved;
   const resolved = classesOf(parsed);
   const { color, text } = option.filled;
+  const autoContrast =
+    option.autoContrast === undefined ? props.autoContrast : option.autoContrast();
   return {
-    classes:
-      props.autoContrast === false ? [...resolved.classes, whiteTextClass] : resolved.classes,
+    classes: autoContrast === false ? [...resolved.classes, whiteTextClass] : resolved.classes,
     properties: {
       ...resolved.properties,
       [color]: `var(${shadeProperty("filled")})`,

@@ -16,7 +16,7 @@ export const tabsLooksValues = {
   justify: TabsListProps["justify"];
 };
 
-export type TabsLookSetup = {
+type TabsLookSetup = {
   readonly list: string;
   readonly root: TabsProps;
   readonly listProps?: TabsListProps;
@@ -53,12 +53,6 @@ export const tabsLooks: readonly TabsLookSetup[] = [
   { list: "A tab in red", root: {}, firstTab: { color: tabsLooksValues.tabColor } },
   { list: "Hidden by display none", root: { keepMountedMode: "display-none" } },
 ];
-
-export function lookOf(list: string): TabsLookSetup {
-  const found = tabsLooks.find((setup) => setup.list === list);
-  if (found === undefined) throw new Error(`no Tabs look is named ${list}`);
-  return found;
-}
 
 export function lookPanelOf(list: string, tab: string): string {
   return `${tab} panel of ${list}`;

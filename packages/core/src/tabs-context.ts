@@ -11,7 +11,7 @@ export type TabsPlacement = "left" | "right";
 
 export type KeepMountedMode = "activity" | "display-none";
 
-export type TabsLook = {
+type TabsLook = {
   readonly variant: TabsVariant;
   readonly orientation: TabsOrientation | undefined;
   readonly placement: TabsPlacement;

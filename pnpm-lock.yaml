@@ -277,8 +277,8 @@ catalogs:
       specifier: 11.0.1
       version: 11.0.1
     tla-ts:
-      specifier: 0.0.10
-      version: 0.0.10
+      specifier: 0.0.20
+      version: 0.0.20
     typescript:
       specifier: 7.0.2
       version: 7.0.2
@@ -362,7 +362,7 @@ importers:
         version: 0.30.0
       tla-ts:
         specifier: 'catalog:'
-        version: 0.0.10
+        version: 0.0.20
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -3049,8 +3049,8 @@ packages:
     resolution: {integrity: sha512-LgO3D9yZJjApUiuUfl9iFAwrtaX4+lok3wJIqttGoKCHlWUqHqbQpnxCf82L8FjgKsh4iGo78hqJwgL8F6To2A==}
     engines: {node: '>=14.0.0'}
 
-  tla-ts@0.0.10:
-    resolution: {integrity: sha512-Ki4mbMjn3Gq8BjxlRVUISDQJCwZlPUsj3cSgg365eckHpoZMbqi3v0vRZ1ZPNcWfcRMzvC8S9lERtOQlNTD30A==}
+  tla-ts@0.0.20:
+    resolution: {integrity: sha512-5i+64tWVbBMw7i7mK7YK2zrfoQ8AUJtxG2rBAwOr7xmMaI5stMIXBj6V8wM627GNdusP3xiZoc8120iTmDK32Q==}
     hasBin: true
 
   toml-eslint-parser@1.0.3:
@@ -5152,10 +5152,9 @@ snapshots:
 
   tinyrainbow@3.2.0: {}
 
-  tla-ts@0.0.10:
+  tla-ts@0.0.20:
     dependencies:
       '@typescript/typescript6': 6.0.2
-      fflate: 0.8.3
 
   toml-eslint-parser@1.0.3:
     dependencies:

@@ -47,14 +47,15 @@ function composedStep(step: RovingStep): number {
   return step.handled ? step.to : sdkStep();
 }
 
-/** @initially */
-export const isAListWithAnEnabledTab = () =>
+const isAListWithAnEnabledTab = () =>
   [...disabled].every((tab) => tab < size) &&
   tabs.some((tab) => isEnabled(list(), tab)) &&
   from < size;
 
+if (!isAListWithAnEnabledTab()) process.exit();
+
 export const pressTheKey = () => {
-  if (stepped !== null) return;
+  if (stepped !== null) process.exit();
   stepped = stepPastDisabled(disabledFlags(), from, key, { vertical, rightToLeft, loop });
 };
 
@@ -63,6 +64,3 @@ export const theKeyMovesFocusWhereTheRovingListSays = () =>
 
 export const theSdkIsLeftOnlyKeysThatPointAtAnEnabledTab = () =>
   stepped === null || stepped.handled || sdkStep() === from || isEnabled(list(), sdkStep());
-
-/** @terminating */
-export const hasStepped = () => stepped !== null;

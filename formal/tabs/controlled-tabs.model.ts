@@ -5,7 +5,7 @@ import {
   type Key,
   type RovingList,
 } from "#/formal/tabs/roving-list.ts";
-import { type Size, type Tab, tabAt } from "#/formal/tabs/tab.ts";
+import { isATabOrNone, type Size, type Tab, tabAt } from "#/formal/tabs/tab.ts";
 
 let size!: Size;
 let follows!: boolean;
@@ -35,11 +35,12 @@ function pressOn(tab: Tab) {
   if (tab !== refused) ask(tab);
 }
 
-/** @initially */
-export const isAControlledList = () =>
+const isAControlledList = () =>
   (refused === null || refused < size) &&
   (value === null || isEnabled(list(), value)) &&
   stop === (value ?? 0);
+
+if (!isAControlledList()) process.exit();
 
 export const click = (tab: Tab) => {
   if (asked !== undefined || !isEnabled(list(), tab)) return;
@@ -77,6 +78,13 @@ export const appHearsTheRequest = () => {
   }
   asked = undefined;
 };
+
+export const everyTabItHoldsIsATab = () =>
+  isATabOrNone(refused) &&
+  isATabOrNone(value) &&
+  isATabOrNone(focused) &&
+  isATabOrNone(asked) &&
+  isATabOrNone(stop);
 
 export const focusRestsOnATabOfTheList = () => focused === null || isEnabled(list(), focused);
 

@@ -37,7 +37,7 @@ export default skillChecks({
       why: "The kernel must walk past every disabled item; the model and replay prove the same rule.",
       edits: [{ file: "packages/core/src/roving-step.ts", replace: "  if (disabled[index]) return walkPast(disabled, from, walk, walked + 1);\n", with: "" }],
       steps: [
-        { run: { tool: "tla-ts", model: "formal/tabs/step-over.model.ts" }, expect: { fail: [{ file: "formal/tabs/StepOverModel.tla", saying: "Invariant theKeyMovesFocusWhereTheRovingListSays is violated" }] } },
+        { run: { tool: "tla-ts", model: "formal/tabs/step-over.model.ts" }, expect: { fail: [{ file: "formal/tabs/step-over.model.ts", saying: "Invariant theKeyMovesFocusWhereTheRovingListSays is violated" }] } },
         { run: { tool: "e2e", files: replayFiles, timeoutMs: 600_000 }, expect: { fail: [{ file: "apps/playground/tests/tabs.model.e2e.ts", test: "in Optional, with Notes selected and focus on Notes, press ArrowLeft: with Files selected and focus on Files" }] } },
       ],
     },

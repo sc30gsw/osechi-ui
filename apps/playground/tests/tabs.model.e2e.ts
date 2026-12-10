@@ -201,8 +201,11 @@ type Seen = { selected: number | null; focused: number | null };
 type Asked = { value: number | null; focused: number | null; stop: number | null };
 type StopRule = { stop: (selection: Seen) => number | null; says: string };
 
-const rovingGraph = await checkedGraph(rovingListModel);
-const controlledGraph = await checkedGraph(controlledTabsModel);
+const rovingGraph = await checkedGraph(rovingListModel, tabsSetups.map(rovingStartOf));
+const controlledGraph = await checkedGraph(
+  controlledTabsModel,
+  [controlled, held].map((list) => controlledStartOf(controlledSetupOf(list))),
+);
 
 function tabIn(parameters: readonly TlaValue[]): number {
   const [index] = parameters;

@@ -20,6 +20,7 @@ export const parseWithoutLibrariesOrImports: CompilerOptions = {
 export const typeCheckedProjects = {
   scripts: { allowJs: true },
   withNodeTypes: { allowJs: true, types: ["node"] },
+  formalModel: { lib: ["esnext"], types: [], strict: true },
 } as const satisfies Record<string, CompilerOptions>;
 export type TypeCheckedProject = keyof typeof typeCheckedProjects;
 const virtualFiles = new Map<string, string>();

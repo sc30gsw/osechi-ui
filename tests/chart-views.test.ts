@@ -121,7 +121,7 @@ async function chartStepsOfModel(model: string): Promise<ChartStep[]> {
   const loaded: { setup: ChartSetup } = await import(
     pathToFileURL(join(repositoryRoot, besideModel(model, ".chart.ts"))).href
   );
-  return chartStepsOf(await checkedGraph(model), loaded.setup);
+  return chartStepsOf(await checkedGraph(model, [loaded.setup]), loaded.setup);
 }
 
 test.each(chartModels)(

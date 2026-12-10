@@ -19,6 +19,7 @@
     "scripts/copy-kit-skills.ts",
     "scripts/spec-ledger.ts",
     "scripts/chart-model.ts",
+    "scripts/formal/check-model.ts",
     "scripts/write-migration.ts",
     "scripts/vendor-skill.ts",
     "scripts/run-skill-checks.ts",

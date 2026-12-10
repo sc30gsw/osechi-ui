@@ -9,7 +9,7 @@ import {
   type Selection,
   tabStopOf,
 } from "#/formal/tabs/roving-list.ts";
-import { type Size, type Tab, tabAt, tabs } from "#/formal/tabs/tab.ts";
+import { isATabOrNone, type Size, type Tab, tabAt, tabs } from "#/formal/tabs/tab.ts";
 
 type Last = Key | "click" | "clickDisabled" | "none";
 
@@ -34,11 +34,12 @@ function become(next: Selection, action: Last) {
   last = action;
 }
 
-/** @initially */
-export const isAListOfTabs = () =>
+const isAListOfTabs = () =>
   [...disabled].every((tab) => tab < size) &&
   tabs.some((tab) => isEnabled(list(), tab)) &&
   (selected === null || isEnabled(list(), selected));
+
+if (!isAListOfTabs()) process.exit();
 
 export const click = (tab: Tab) => {
   if (!isEnabled(list(), tab)) return;
@@ -54,6 +55,8 @@ export const press = (key: Key) => {
   if (focused === null) return;
   become(afterKey(list(), { selected, focused }, key), key);
 };
+
+export const everyTabItHoldsIsATab = () => isATabOrNone(selected) && isATabOrNone(focused);
 
 export const focusRestsOnAnEnabledTab = () => focused === null || isEnabled(list(), focused);
 

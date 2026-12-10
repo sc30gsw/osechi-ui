@@ -81,6 +81,7 @@ const sharedSettingsFile = "tsconfig.base.json";
 const optionsOfTheParseOnlyProject = ["allowJs", "noLib", "noResolve"];
 const optionsOfTheTypeCheckedProject = ["allowJs"];
 const optionsOfTheProjectWithNodeTypes = ["allowJs", "types"];
+const optionsOfTheFormalModelProject = ["lib", "types", "strict"];
 const pnpmSettingsReader = "scripts/pnpm-settings.ts";
 const workspaceFileModule = "scripts/workspace-file.ts";
 const jobHeader = /^ {2}[\w-]+:$/;
@@ -223,7 +224,7 @@ function hasProperty(name: string): (property: ts.ObjectLiteralElementLike) => b
   return (property) => staticPropertyName(property) === name;
 }
 
-test(`every project ${typeScriptProjectOpener} opens extends ${sharedSettingsFile} and sets no option it sets, the type-checked project adds ${optionsOfTheTypeCheckedProject.join(", ")}, the one with Node's types adds ${optionsOfTheProjectWithNodeTypes.join(" and ")} naming node, and the parse-only project adds ${optionsOfTheParseOnlyProject.join(", ")}`, () => {
+test(`every project ${typeScriptProjectOpener} opens extends ${sharedSettingsFile} and sets no option it sets, the type-checked project adds ${optionsOfTheTypeCheckedProject.join(", ")}, the one with Node's types adds ${optionsOfTheProjectWithNodeTypes.join(" and ")} naming node, the one for formal models adds ${optionsOfTheFormalModelProject.join(", ")} with no DOM and no types, and the parse-only project adds ${optionsOfTheParseOnlyProject.join(", ")}`, () => {
   const source = parse(join(repositoryRoot, typeScriptProjectOpener));
   const nodes = descendants(source);
   const settingsWritten = nodes
@@ -251,10 +252,12 @@ test(`every project ${typeScriptProjectOpener} opens extends ${sharedSettingsFil
     "typeCheckedProjects[project]",
   ]);
   expect(Object.keys(parseWithoutLibrariesOrImports)).toEqual(optionsOfTheParseOnlyProject);
-  expect(Object.keys(typeCheckedProjects)).toEqual(["scripts", "withNodeTypes"]);
+  expect(Object.keys(typeCheckedProjects)).toEqual(["scripts", "withNodeTypes", "formalModel"]);
   expect(Object.keys(typeCheckedProjects.scripts)).toEqual(optionsOfTheTypeCheckedProject);
   expect(Object.keys(typeCheckedProjects.withNodeTypes)).toEqual(optionsOfTheProjectWithNodeTypes);
   expect(typeCheckedProjects.withNodeTypes.types).toEqual(["node"]);
+  expect(Object.keys(typeCheckedProjects.formalModel)).toEqual(optionsOfTheFormalModelProject);
+  expect(typeCheckedProjects.formalModel).toEqual({ lib: ["esnext"], types: [], strict: true });
   expect([
     ...optionsTheSharedSettingsOwn(typeScriptProjectOpener, parseWithoutLibrariesOrImports),
     ...Object.values(typeCheckedProjects).flatMap((settings) =>

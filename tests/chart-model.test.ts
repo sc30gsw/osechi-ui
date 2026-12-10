@@ -138,6 +138,36 @@ test("the shim answers tlc2.TLC on the chart with tla-ts's own result and exit s
   }, counterWith("count < 3"));
 });
 
+test("the chart's spec quantifies each action that takes parameters on its own, so two such actions parse and check", async () => {
+  const upAndDown = [
+    "let limit!: 2 | 3;",
+    "let count = 0;",
+    "",
+    "export const up = (by: 1 | 2) => {",
+    "  if (count + by > limit) return;",
+    "  count += by;",
+    "};",
+    "",
+    "export const down = (by: 1 | 2) => {",
+    "  if (count - by < 0) return;",
+    "  count -= by;",
+    "};",
+    "",
+    "export const belowFour = () => count < 4;",
+    "",
+  ].join("\n");
+  await inChartFiles((files) => {
+    const checked = run(
+      files.shim,
+      ["-cp", tlaTsCli, "tlc2.TLC", "-deadlock", "-config", files.config, files.spec],
+      files.folder,
+    );
+
+    expect(checked.stdout).toContain("Model checking completed. No error has been found.");
+    expect(checked.status).toBe(0);
+  }, upAndDown);
+});
+
 test("the shim loads no module of the tla-ts library before it hands the call to tla-ts", async () => {
   const refuseTheLibrary = `data:text/javascript,${encodeURIComponent(
     'import { registerHooks } from "node:module"; registerHooks({ resolve: (name, context, next) => { if (name === "tla-ts") throw new Error("the shim loaded tla-ts"); return next(name, context); } });',
@@ -175,14 +205,24 @@ test("the shim answers tla2sany.xml.XMLExporter with tla-ts's XML, holding no CD
       files.folder,
       spec,
     ];
-    const direct = run(process.execPath, [tlaTsCli, ...asExporter(files.spec)], files.folder);
     const exported = run(files.shim, ["-cp", tlaTsCli, ...asExporter(files.spec)], files.folder);
 
-    expect(direct.stdout).toContain("<![CDATA[");
     expect(exported.status).toBe(0);
     expect(exported.stdout).toContain("<RootModule>CounterChart</RootModule>");
     expect(exported.stdout).not.toContain("CDATA");
-    expect(exported.stdout).toContain("&lt;");
+
+    const commented = join(files.folder, "Commented.tla");
+    writeFileSync(
+      commented,
+      "---- MODULE Commented ----\nEXTENDS CounterChart\n(* Tail(<< >>) = << >> *)\nShown == count\n====\n",
+    );
+    const direct = run(process.execPath, [tlaTsCli, ...asExporter(commented)], files.folder);
+    const kept = run(files.shim, ["-cp", tlaTsCli, ...asExporter(commented)], files.folder);
+
+    expect(direct.stdout).toContain("<![CDATA[");
+    expect(kept.status).toBe(0);
+    expect(kept.stdout).not.toContain("CDATA");
+    expect(kept.stdout).toContain("Tail(&lt;&lt; &gt;&gt;)");
 
     const wrong = join(files.folder, "Wrong.tla");
     writeFileSync(wrong, "---- MODULE Wrong ----\nBroken == missing\n====\n");
@@ -246,13 +286,8 @@ test.each(chartSetups)(
   60_000,
 );
 
-test("checkCompiled checks the compiled model, or a module that extends it in its place, under the config and the overrides it is given", async () => {
-  const compiled = compileModel(model, counterWith("count < 3"));
-  const pinned = {
-    source:
-      "---- MODULE Pinned ----\nEXTENDS CounterModel\nPinnedSpec == limit = 2 /\\ Spec\n====\n",
-    config: compiled.config.replace("SPECIFICATION Spec", "SPECIFICATION PinnedSpec"),
-  };
+test("checkCompiled checks the compiled model under its config, with deadlock checked, and the overrides it is given", async () => {
+  const compiled = await compileModel(model, counterWith("count < 3"));
   const outcome = async (options: Parameters<typeof checkCompiled>[1] = {}) => {
     const result = await checkCompiled(compiled, options);
     return [result.status, result.violation?.name, result.initialStates?.distinct];
@@ -266,7 +301,6 @@ test("checkCompiled checks the compiled model, or a module that extends it in it
     undefined,
     2,
   ]);
-  expect(await outcome({ root: pinned, overrides: noDeadlock })).toEqual(["success", undefined, 1]);
 });
 
 test("a setup that no initial state of the model matches is refused, because the chart would draw nothing and pass every rule", async () => {

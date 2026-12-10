@@ -173,7 +173,7 @@ export async function defaultExecute(
     const args =
       run.tool === "check"
         ? ["check", "--deny-warnings"]
-        : ["exec", "tla-ts", "-noGenerateSpecTE", run.model];
+        : ["exec", "node", "scripts/formal/check-model.ts", run.model];
     const { end, output } = await runCommand(vp, args, worktreeDirectory, env, timeoutMs);
     return { end, diagnosticRun: true, output, tests: [] };
   }

@@ -2,9 +2,18 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { kernelModules } from "#/scripts/formal-verification.ts";
-import { compileModel, runModel } from "#/scripts/formal/run.ts";
+import { bundledModel } from "#/scripts/formal/bundle.ts";
+import { checkedGraph, compileModel, moduleNameOf } from "#/scripts/formal/run.ts";
 import { fileNamedBy } from "#/scripts/subpath.ts";
-import { exportsOf, moduleSpecifierOf, parse, ts } from "#/scripts/syntax.ts";
+import {
+  descendants,
+  exportsOf,
+  isValueReference,
+  moduleSpecifierOf,
+  parse,
+  parseText,
+  ts,
+} from "#/scripts/syntax.ts";
 import { gitRun } from "#/scripts/git.ts";
 import { repositoryRoot, trackedFiles } from "#/tests/support/workspace.ts";
 
@@ -15,6 +24,7 @@ const takesTheBarrel = "tests/fixtures/formal-kernels/takes-the-barrel.ts";
 const takesARelativeSource =
   "apps/playground/tests/fixtures/formal-kernels/takes-a-relative-source.ts";
 const tsModel = /\.model\.ts$/;
+const everyModelChecked = 900_000;
 const librarySourceFile = /^packages\/[\w-]+\/src\/.+\.tsx?$/;
 
 type Manifest = { name?: string; exports?: Record<string, { types?: string } | string> };
@@ -56,10 +66,10 @@ function exportedValuesOf(file: string): string[] {
   return [...functions, ...others.filter((name) => /^\w+$/.test(name))];
 }
 
-function typeProblemsOf(kernel: string): string[] {
-  const probe = `import * as kernel from "#/${kernel}";\n\nlet probed = true;\n\nexport const probe = () => {\n  probed = !probed;\n};\n`;
+async function typeProblemsOf(kernel: string): Promise<string[]> {
+  const probe = `import "#/${kernel}";\n\nlet probed = true;\n\nexport const probe = () => {\n  probed = !probed;\n};\n`;
   try {
-    compileModel("kernel-probe.ts", probe);
+    await compileModel("kernel-probe.ts", probe);
     return [];
   } catch (error) {
     return [
@@ -68,14 +78,21 @@ function typeProblemsOf(kernel: string): string[] {
   }
 }
 
-function uncalledExportsOf(kernel: string, specs: readonly string[]): string[] {
+function namesReadIn(bundle: string): Set<string> {
+  return new Set(
+    descendants(parseText(bundle, ".ts"))
+      .filter(isValueReference)
+      .map((name) => name.text),
+  );
+}
+
+function uncalledExportsOf(kernel: string, bundles: readonly string[]): string[] {
+  const read = bundles.map(namesReadIn);
   return exportedValuesOf(kernel)
-    .filter(
-      (name) => !specs.some((spec) => new RegExp(`^${name}(?:_\\d+)?(?:\\(| ==)`, "m").test(spec)),
-    )
+    .filter((name) => !read.some((names) => names.has(name)))
     .map(
       (name) =>
-        `${kernel} exports ${name}, which no model that tla-ts passes compiles. Call it from a model, so tla-ts reads it in its subset.`,
+        `${kernel} exports ${name}, which no model that tla-ts passes calls. Call it from a model, so tla-ts reads it in its subset.`,
     );
 }
 
@@ -90,27 +107,34 @@ function librarySourcesTakenBy(model: string): string[] {
 const models = trackedFiles().filter((file) => tsModel.test(file));
 const sources = trackedFiles().filter((file) => librarySourceFile.test(file));
 
-test("every kernel module type-checks under tla-ts, and a module that names a DOM type does not", () => {
-  expect(kernelModules.flatMap(typeProblemsOf)).toEqual([]);
-  expect(typeProblemsOf(domKernel).join("\n")).toContain("Cannot find name 'HTMLElement'");
+test("every kernel module type-checks under tla-ts, and a module that names a DOM type does not", async () => {
+  const problems = [];
+  for (const kernel of kernelModules) problems.push(...(await typeProblemsOf(kernel)));
+
+  expect(problems).toEqual([]);
+  expect((await typeProblemsOf(domKernel)).join("\n")).toContain("Cannot find name 'HTMLElement'");
 });
 
-test("every value a kernel module exports is compiled into a model that tla-ts passes, and an export no model calls fails, a constant among them", async () => {
-  const runs = await Promise.all(models.map((model) => runModel(model)));
-  const failed = runs
-    .filter(({ result }) => result.status !== "success")
-    .map(({ model, result }) => `${model}: ${result.status}`);
-  const specs = runs.map(({ spec }) => spec);
+test(
+  "every value a kernel module exports is called in a model that tla-ts passes, and an export no model calls fails, a constant among them",
+  async () => {
+    const failed: string[] = [];
+    for (const model of models) {
+      await checkedGraph(model).catch((error: unknown) => failed.push(String(error)));
+    }
+    const bundles = models.map((model) => bundledModel(model));
 
-  expect(failed).toEqual([]);
-  expect(kernelModules.flatMap((kernel) => uncalledExportsOf(kernel, specs))).toEqual([]);
-  expect(uncalledExportsOf(uncalledKernel, specs)).toEqual([
-    `${uncalledKernel} exports nextIndex, which no model that tla-ts passes compiles. Call it from a model, so tla-ts reads it in its subset.`,
-  ]);
-  expect(uncalledExportsOf(constKernel, specs)).toEqual([
-    `${constKernel} exports nextOf, which no model that tla-ts passes compiles. Call it from a model, so tla-ts reads it in its subset.`,
-  ]);
-});
+    expect(failed).toEqual([]);
+    expect(kernelModules.flatMap((kernel) => uncalledExportsOf(kernel, bundles))).toEqual([]);
+    expect(uncalledExportsOf(uncalledKernel, [...bundles, read(uncalledKernel)])).toEqual([
+      `${uncalledKernel} exports nextIndex, which no model that tla-ts passes calls. Call it from a model, so tla-ts reads it in its subset.`,
+    ]);
+    expect(uncalledExportsOf(constKernel, [...bundles, read(constKernel)])).toEqual([
+      `${constKernel} exports nextOf, which no model that tla-ts passes calls. Call it from a model, so tla-ts reads it in its subset.`,
+    ]);
+  },
+  everyModelChecked,
+);
 
 test(
   "a model takes from a library's sources only kernel modules, by a subpath, a relative path or the package's name, and every kernel module is called by a source of its library",
@@ -143,12 +167,11 @@ test(
 test("git ignores the spec and config tla-ts writes beside each model, named for the module in its MODULE header, and a trace's spec, and no hand-written spec", () => {
   const ignored = (path: string) =>
     gitRun(["-C", repositoryRoot, "check-ignore", "--quiet", path]).status === 0;
-  const written = models.flatMap((model) => {
-    const { module } = compileModel(model);
-    return [".tla", ".cfg", "_TTrace_1.tla"].map(
-      (ending) => `${dirname(model)}/${module}${ending}`,
-    );
-  });
+  const written = models.flatMap((model) =>
+    [".tla", ".cfg", "_TTrace_1.tla"].map(
+      (ending) => `${dirname(model)}/${moduleNameOf(model)}${ending}`,
+    ),
+  );
 
   expect(written.length).toBeGreaterThan(0);
   expect(written.filter((path) => !ignored(path))).toEqual([]);

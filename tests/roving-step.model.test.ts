@@ -9,7 +9,9 @@ const everyListTabAndMove = 4176;
 
 const graph = await checkedGraph(stepOverModel);
 const steps = graph.edges
-  .filter(({ action }) => action === "pressTheKey")
+  .filter(
+    ({ action, from }) => action === "pressTheKey" && graph.states.get(from)?.vars.stepped === null,
+  )
   .map(({ from, to }) => {
     const before = graph.states.get(from)?.vars ?? {};
     const disabled = numbersIn(before.disabled, stepOverModel);

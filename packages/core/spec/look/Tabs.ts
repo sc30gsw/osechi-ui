@@ -4,9 +4,14 @@ import { schemes, statuses, tabsReference, visualReference } from "#/spec/look/r
 
 const firstTab = { of: "TabsTab", part: "root" } as const;
 const list = { of: "TabsList", part: "root" } as const;
+const indicator = { of: "TabsIndicator", part: "root" } as const;
 const atList = { at: list } as const;
+const atIndicator = { at: indicator } as const;
 
-type Spot = { readonly at?: typeof firstTab | typeof list; readonly state?: "hover" };
+type Spot = {
+  readonly at?: typeof firstTab | typeof list | typeof indicator;
+  readonly state?: "hover";
+};
 
 function entry(
   fixture: LookFixture,
@@ -37,6 +42,8 @@ const whiteTextTabPill = tabs({
   root: { variant: "pills", color: "navy", autoContrast: false },
   firstTab: { color: testColours.salmon },
 });
+const indicated = tabs({ indicator: true });
+const indicatedPills = tabs({ root: { variant: "pills" }, indicator: true });
 const outline = tabs({ root: { variant: "outline" } });
 const grown = tabs({ list: { grow: true } });
 const centred = tabs({ list: { justify: "center" } });
@@ -58,6 +65,10 @@ function coloursIn(scheme: Scheme): LookEntry[] {
     entry(tabColouredPill, "background-color", testColours.salmon, undefined, scheme),
     entry(tabColouredPill, "color", "black", undefined, scheme),
     entry(whiteTextTabPill, "color", "white", undefined, scheme),
+    entry(indicated, "border-bottom-color", tokens.accent, atIndicator, scheme),
+    entry(indicated, "border-bottom-color", "transparent", undefined, scheme),
+    entry(indicatedPills, "background-color", tokens.segment, atIndicator, scheme),
+    entry(indicatedPills, "background-color", "transparent", undefined, scheme),
     entry(outline, "background-color", tokens.surface, undefined, scheme),
     entry(outline, "border-top-color", tokens.border, undefined, scheme),
   ];
@@ -89,6 +100,8 @@ export const tabsLook: LookSpec = [
   entry(inverted, "border-top-width", line),
   entry(pills, "padding-inline-start", tabsReference.pillsPadding, atList),
   entry(pills, "border-top-left-radius", tabsReference.pillRadius),
+  entry(indicated, "border-bottom-width", line, atIndicator),
+  entry(indicatedPills, "border-top-left-radius", tabsReference.pillRadius, atIndicator),
   entry(outline, "border-top-width", border),
   entry(outline, "border-bottom-width", "0px"),
   entry(outline, "border-top-left-radius", tabsReference.radius),

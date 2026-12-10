@@ -57,6 +57,7 @@ type TabsFixture = {
   readonly list?: Partial<PropsOf<"TabsList">>;
   readonly firstTab?: Partial<PropsOf<"TabsTab">>;
   readonly unbuiltFirstTab?: Props;
+  readonly indicator?: boolean;
   readonly panels?: Props;
 };
 
@@ -65,6 +66,7 @@ export function tabs({
   list = {},
   firstTab = {},
   unbuiltFirstTab,
+  indicator = false,
   panels,
 }: TabsFixture = {}): Node<"Tabs"> {
   const panel = (value: string, text: string) =>
@@ -77,6 +79,7 @@ export function tabs({
         ? fixture("TabsTab", { value: "a", ...firstTab }, "A")
         : unbuilt("TabsTab", { value: "a", ...unbuiltFirstTab }, "A"),
       fixture("TabsTab", { value: "b" }, "B"),
+      ...(indicator ? [fixture("TabsIndicator")] : []),
     ]),
     panel("a", "Panel A"),
     panel("b", "Panel B"),

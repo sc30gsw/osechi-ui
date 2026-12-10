@@ -37,8 +37,6 @@ export const parityGapItems = {
   "Button 20": "axe on a Button.Group",
   "Button 22": "the look of each variant in each state and scheme",
   "Button 23": "the look of each size",
-  "Tabs 9": "keepMountedMode",
-  "Tabs 11": "the tabSection part with data-position",
   "ColorSchemeScript 2": "data-osechi-script on the script",
   "ColorSchemeScript 4": 'osechiHtmlProps, which gives <html> data-color-scheme="light"',
   "Group 1":
@@ -49,7 +47,6 @@ export const parityGapItems = {
     "--stack-gap, --stack-align and --stack-justify on the root, under the reference's names",
   "OsechiProvider 8":
     "the colour-scheme manager in the reference's shape, on data-osechi-color-scheme",
-  "step 8": "Tabs",
   "step 10": "TextInput",
   "step 12": "Accordion and Collapse, which replace Disclosure",
   "step 13": "Modal",

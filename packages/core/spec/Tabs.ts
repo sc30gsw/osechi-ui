@@ -24,7 +24,6 @@ const reference = {
 const tab = { of: "TabsTab", part: "root" } as const;
 const panels = { of: "TabsPanel", part: "root" } as const;
 const list = { of: "TabsList", part: "root" } as const;
-const pending = (fails: `${string}: ${string}`) => ({ until: "step 8", fails }) as const;
 
 function dataOf(elements: readonly HTMLElement[], name: string): (string | null)[] {
   return elements.map((element) => element.getAttribute(name));
@@ -93,20 +92,20 @@ export const tabsSpec: FunctionSpec<typeof reference> = {
     {
       says: 'keepMounted with keepMountedMode="display-none" keeps an inactive panel\'s content and writes display: none on it',
       about: "prop keepMountedMode",
-      fixture: tabs({ unbuiltRoot: { keepMounted: true, keepMountedMode: "display-none" } }),
+      fixture: tabs({ root: { keepMounted: true, keepMountedMode: "display-none" } }),
       assert: ({ all }) => {
         const [active, inactive] = all(panels);
         expect(inactive.textContent, "the inactive panel").toBe("Panel B");
         expect(inactive.style.display, "the inactive panel's display").toBe("none");
         expect(active.style.display, "the active panel's display").toBe("");
       },
-      status: { until: "Tabs 9", fails: "the inactive panel's display: expected '' to be 'none'" },
+      status: "holds",
       decision: "Q171",
     },
     {
       says: 'keepMounted with keepMountedMode="activity" keeps an inactive panel\'s content, hidden by the hidden attribute',
       about: "prop keepMounted",
-      fixture: tabs({ unbuiltRoot: { keepMounted: true, keepMountedMode: "activity" } }),
+      fixture: tabs({ root: { keepMounted: true, keepMountedMode: "activity" } }),
       assert: ({ all, root }) => {
         const inactive = all(panels)[1];
         expect(inactive.textContent, "the inactive panel").toBe("Panel B");
@@ -114,13 +113,13 @@ export const tabsSpec: FunctionSpec<typeof reference> = {
         expect(inactive.style.display, "the inactive panel's display").toBe("");
         expect(root.hasAttribute("keepmountedmode"), "keepMountedMode on the root").toBe(false);
       },
-      status: { until: "Tabs 9", fails: "keepMountedMode on the root: expected true to be false" },
+      status: "holds",
       decision: "Q171",
     },
     {
       says: 'variant="pills" puts data-variant="pills" on the root, the list and every tab',
       about: "prop variant",
-      fixture: tabs({ unbuiltRoot: { variant: "pills" } }),
+      fixture: tabs({ root: { variant: "pills" } }),
       assert: ({ root, at, all }) => {
         expect(
           dataOf([at(list), ...all(tab)], "data-variant"),
@@ -128,9 +127,7 @@ export const tabsSpec: FunctionSpec<typeof reference> = {
         ).toEqual(["pills", "pills", "pills"]);
         expect(root.getAttribute("data-variant"), "the root's data-variant").toBe("pills");
       },
-      status: pending(
-        "the list's and tabs' data-variant: expected [ null, null, null ] to deeply equal [ 'pills', 'pills', 'pills' ]",
-      ),
+      status: "holds",
     },
     {
       says: 'with no variant, the root, the list and every tab carry data-variant="default"',
@@ -144,12 +141,12 @@ export const tabsSpec: FunctionSpec<typeof reference> = {
           "default",
         ]);
       },
-      status: pending("data-variant: expected [ null, null, null, null ] to deeply equal"),
+      status: "holds",
     },
     {
       says: 'placement="right" on a vertical Tabs puts data-placement="right" on the root, the list and every tab',
       about: "prop placement",
-      fixture: tabs({ root: { orientation: "vertical" }, unbuiltRoot: { placement: "right" } }),
+      fixture: tabs({ root: { orientation: "vertical", placement: "right" } }),
       assert: ({ root, at, all }) => {
         expect(dataOf([root, at(list), ...all(tab)], "data-placement"), "data-placement").toEqual([
           "right",
@@ -158,9 +155,7 @@ export const tabsSpec: FunctionSpec<typeof reference> = {
           "right",
         ]);
       },
-      status: pending(
-        "data-placement: expected [ null, null, null, null ] to deeply equal [ 'right', 'right', 'right', 'right' ]",
-      ),
+      status: "holds",
     },
     {
       says: "a vertical Tabs is placed left unless told, and a horizontal Tabs carries no data-placement",
@@ -179,14 +174,12 @@ export const tabsSpec: FunctionSpec<typeof reference> = {
           "data-placement when horizontal",
         ).toEqual([null, null, null, null]);
       },
-      status: pending(
-        "data-placement: expected [ null, null, null, null ] to deeply equal [ 'left', 'left', 'left', 'left' ]",
-      ),
+      status: "holds",
     },
     {
       says: "inverted on a horizontal Tabs puts data-inverted on the root, the list and every tab, and on a vertical one puts it nowhere",
       about: "prop inverted",
-      fixture: tabs({ unbuiltRoot: { inverted: true } }),
+      fixture: tabs({ root: { inverted: true } }),
       assert: ({ root, at, all, update }) => {
         expect(dataOf([root, at(list), ...all(tab)], "data-inverted"), "data-inverted").toEqual([
           "",
@@ -200,38 +193,34 @@ export const tabsSpec: FunctionSpec<typeof reference> = {
           "data-inverted when vertical",
         ).toEqual([null, null, null, null]);
       },
-      status: pending(
-        "data-inverted: expected [ null, null, null, null ] to deeply equal [ '', '', '', '' ]",
-      ),
+      status: "holds",
     },
     {
       says: "color sets --tabs-color on the root to the colour, and the tabs take it",
       about: "prop color",
-      fixture: tabs({ unbuiltRoot: { color: "#123456" } }),
+      fixture: tabs({ root: { color: "#123456" } }),
       assert: ({ root, all }) => {
         expect(computed(root, "--tabs-color"), "the root's --tabs-color").toBe("#123456");
         expect(computed(all(tab)[1], "--tabs-color"), "a tab's --tabs-color").toBe("#123456");
       },
-      status: pending("the root's --tabs-color: expected '' to be '#123456'"),
+      status: "holds",
     },
     {
       says: "a tab's color sets --tabs-color on that tab only",
       about: "variable --tabs-color",
-      fixture: tabs({ unbuiltRoot: { color: "#123456" }, unbuiltFirstTab: { color: "#654321" } }),
+      fixture: tabs({ root: { color: "#123456" }, firstTab: { color: "#654321" } }),
       assert: ({ all }) => {
         expect(
           all(tab).map((each) => computed(each, "--tabs-color")),
           "each tab's --tabs-color",
         ).toEqual(["#654321", "#123456"]);
       },
-      status: pending(
-        "each tab's --tabs-color: expected [ '', '' ] to deeply equal [ '#654321', '#123456' ]",
-      ),
+      status: "holds",
     },
     {
       says: "autoContrast={false} makes --tabs-text-color white, and with autoContrast on it follows the colour",
       about: "prop autoContrast",
-      fixture: tabs({ unbuiltRoot: { color: "#123456", autoContrast: false } }),
+      fixture: tabs({ root: { color: "#123456", autoContrast: false } }),
       assert: ({ root, update }) => {
         expect(computed(root, "--tabs-text-color"), "--tabs-text-color").toBe("white");
         update({ autoContrast: undefined });
@@ -239,36 +228,37 @@ export const tabsSpec: FunctionSpec<typeof reference> = {
           /#123456/,
         );
       },
-      status: pending("--tabs-text-color: expected '' to be 'white'"),
+      status: "holds",
     },
     {
-      says: "with no color, --tabs-text-color is the text on the primary colour",
+      says: "with no color, --tabs-color and --tabs-text-color are unset, so each variant paints its own default",
       about: "variable --tabs-text-color",
       fixture: tabs(),
       assert: ({ root }) => {
-        expect(computed(root, "--tabs-text-color"), "--tabs-text-color").not.toBe("");
+        expect(
+          [computed(root, "--tabs-color"), computed(root, "--tabs-text-color")],
+          "--tabs-color and --tabs-text-color",
+        ).toEqual(["", ""]);
       },
-      status: pending("--tabs-text-color: expected '' not to be ''"),
+      status: "holds",
     },
     {
       says: "radius sets --tabs-radius on the root: a key is its step and a number of pixels is rem",
       about: "prop radius",
-      fixture: tabs({ unbuiltRoot: { radius: 8 } }),
+      fixture: tabs({ root: { radius: 8 } }),
       assert: ({ root, update }) => {
-        expect(root.style.getPropertyValue("--tabs-radius"), "--tabs-radius").toBe("0.5rem");
+        expect(computed(root, "--tabs-radius"), "--tabs-radius").toBe("0.5rem");
         update({ radius: "xs" });
-        expect(root.style.getPropertyValue("--tabs-radius"), "--tabs-radius from a key").not.toBe(
-          "0.5rem",
-        );
+        expect(computed(root, "--tabs-radius"), "--tabs-radius from a key").not.toBe("0.5rem");
       },
-      status: pending("--tabs-radius: expected '' to be '0.5rem'"),
+      status: "holds",
     },
     {
-      says: "with no radius, --tabs-radius is unset on the root, so the theme's default radius applies",
+      says: "with no radius, --tabs-radius is unset, so the theme's default radius applies",
       about: "variable --tabs-radius",
       fixture: tabs(),
       assert: ({ root }) => {
-        expect(root.style.getPropertyValue("--tabs-radius"), "--tabs-radius").toBe("");
+        expect(computed(root, "--tabs-radius"), "--tabs-radius").toBe("");
       },
       status: "holds",
     },
@@ -279,70 +269,70 @@ export const tabsSpec: FunctionSpec<typeof reference> = {
       assert: ({ at }) => {
         expect(at(list).getAttribute("data-grow"), "data-grow").toBe("");
       },
-      status: pending("data-grow: expected null to be ''"),
+      status: "holds",
     },
     {
       says: "Tabs.List justify sets --tabs-justify on the list",
       about: "prop justify",
       fixture: tabs({ list: { justify: "center" } }),
       assert: ({ at }) => {
-        expect(at(list).style.getPropertyValue("--tabs-justify"), "--tabs-justify").toBe("center");
+        expect(computed(at(list), "--tabs-justify"), "--tabs-justify").toBe("center");
       },
-      status: pending("--tabs-justify: expected '' to be 'center'"),
+      status: "holds",
     },
     {
-      says: "with no justify, --tabs-justify is unset on the list",
+      says: "with no justify, --tabs-justify is unset, so the tabs start the list",
       about: "variable --tabs-justify",
       fixture: tabs(),
       assert: ({ at }) => {
-        expect(at(list).style.getPropertyValue("--tabs-justify"), "--tabs-justify").toBe("");
+        expect(computed(at(list), "--tabs-justify"), "--tabs-justify").toBe("");
       },
       status: "holds",
     },
     {
       says: "classes, styles and attributes given on Tabs under list reach the list, before its own",
       about: "part list",
-      fixture: tabs({ unbuiltRoot: reach("list") }),
+      fixture: tabs({ root: reach("list") }),
       assert: ({ at }) => reached(at(list)),
-      status: pending("the class given on Tabs: expected false to be true"),
+      status: "holds",
     },
     {
       says: "classes, styles and attributes given on Tabs under tab reach every tab",
       about: "part tab",
-      fixture: tabs({ unbuiltRoot: reach("tab") }),
+      fixture: tabs({ root: reach("tab") }),
       assert: ({ all }) => {
         for (const each of all(tab)) reached(each);
       },
-      status: pending("the class given on Tabs: expected false to be true"),
+      status: "holds",
     },
     {
       says: "classes, styles and attributes given on Tabs under tabLabel reach every tab's label",
       about: "part tabLabel",
-      fixture: tabs({ unbuiltRoot: reach("tabLabel") }),
+      fixture: tabs({ root: reach("tabLabel") }),
       assert: ({ all }) => {
         for (const each of all({ of: "TabsTab", part: "label" })) reached(each);
       },
-      status: pending("the class given on Tabs: expected false to be true"),
+      status: "holds",
     },
     {
       says: "classes, styles and attributes given on Tabs under tabSection reach every tab section",
       about: "part tabSection",
-      fixture: tabs({ firstTab: { leftSection: "L" }, unbuiltRoot: reach("tabSection") }),
+      fixture: tabs({ firstTab: { leftSection: "L" }, root: reach("tabSection") }),
       assert: ({ all }) => {
         const sections = all({ of: "TabsTab", part: "tabSection" });
         expect(sections.length, "the sections").toBe(1);
         for (const each of sections) reached(each);
       },
-      status: { until: "Tabs 11", fails: "the sections: expected +0 to be 1" },
+      status: "holds",
     },
     {
       says: "classes, styles and attributes given on Tabs under panel reach every panel",
       about: "part panel",
-      fixture: tabs({ unbuiltRoot: reach("panel") }),
+      fixture: tabs({ root: reach("panel") }),
       assert: ({ all }) => {
         for (const each of all(panels)) reached(each);
       },
-      status: pending("the class given on Tabs: expected false to be true"),
+      status: "holds",
     },
     {
       says: "attributes cannot move a tab's id, which its panel's aria-labelledby names",
@@ -376,7 +366,7 @@ export const tabsSpec: FunctionSpec<typeof reference> = {
           "the sections",
         ).toEqual(["L", "R"]);
       },
-      status: { until: "Tabs 11", fails: "data-position: expected [] to deeply equal" },
+      status: "holds",
       decision: "Q175",
     },
   ],

@@ -3,7 +3,6 @@ import type { Scheme } from "#/spec/format.ts";
 export type Tokens = {
   readonly accent: string;
   readonly border: string;
-  readonly muted: string;
   readonly segment: string;
   readonly segmentForeground: string;
   readonly accentForeground: string;
@@ -26,7 +25,6 @@ export const visualReference: Record<Scheme, Tokens> = {
   light: {
     accent,
     border: "oklch(90% 0.004 286.32)",
-    muted: "oklch(0.5517 0.0138 285.94)",
     segment: "oklch(100% 0 0)",
     segmentForeground: eclipse,
     accentForeground: snow,
@@ -41,7 +39,6 @@ export const visualReference: Record<Scheme, Tokens> = {
   dark: {
     accent,
     border: "oklch(28% 0.006 286.033)",
-    muted: "oklch(70.5% 0.015 286.067)",
     segment: "oklch(0.3964 0.01 285.93)",
     segmentForeground: snow,
     accentForeground: snow,

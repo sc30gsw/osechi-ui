@@ -8,7 +8,12 @@ import {
   type ValidComponent,
 } from "@solidjs/web";
 import { type BoxMod, boxAttributes, isAttributeName, isRecord } from "#/src/box-mod.ts";
-import { type ColorOption, type ColorPropKey, colorResolver } from "#/src/colors.ts";
+import {
+  type ColorOption,
+  type ColorPropKey,
+  colorResolver,
+  type FilledColorOption,
+} from "#/src/colors.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { stylePropKeys } from "#/src/style-prop-table.ts";
 import { type Variables } from "#/src/variables.ts";
@@ -344,7 +349,8 @@ type StylesApiInput = Pick<
 export type CarriedStyling = {
   readonly component: string;
   readonly from: StylesApiInput;
-  readonly part: string;
+  /** Each part of the component that takes the styling the outer component gives a part of its own: the key is the component's part, the value the outer's. */
+  readonly parts: Readonly<Record<string, string>>;
   readonly theme: () => OsechiTheme;
 };
 
@@ -367,21 +373,25 @@ export type PartsOptions<Of, Props> = VariablesOption<Of, Props> & {
   readonly own?: { readonly [Key in OwnKey<Props>]?: Props[Key] };
   readonly owns?: (key: PropertyKey) => boolean;
   readonly mod?: () => BoxMod;
-  readonly color?: ColorOption;
+  readonly color?: ColorOption | FilledColorOption;
   readonly queries?: () => ContainerQueries | undefined;
   readonly report?: (used: () => readonly Used[]) => void;
   readonly carried?: CarriedStyling;
   readonly sdkWritesStyle?: boolean;
+  readonly hiddenByStyle?: () => boolean;
 };
 
 type KeptBy<Options> =
   | (Options extends { keep: readonly (infer Kept)[] } ? Kept : never)
   | (Options extends { variables: infer Sources } ? Extract<Sources[keyof Sources], string> : never)
-  | (Options extends { color: ColorOption } ? ColorPropKey : never);
+  | (Options extends { color: ColorOption } ? ColorPropKey : never)
+  | (Options extends { color: FilledColorOption } ? "color" | "autoContrast" : never);
 
 type TakenWith<Options, Props> = Options extends { color: ColorOption<infer Variant> }
   ? Props & { readonly variant?: Variant }
-  : Props & { readonly [Key in Exclude<ColorPropKey, "variant">]?: never };
+  : Options extends { color: FilledColorOption }
+    ? Props & { readonly gradient?: never }
+    : Props & { readonly [Key in Exclude<ColorPropKey, "variant">]?: never };
 
 type Parts<Styles, Props, KeptOffRoot extends keyof Props> = {
   root: RootProps<Props, KeptOffRoot>;
@@ -422,6 +432,10 @@ function givenStyle({ styling, props, part, theme }: Source): JSX.CSSProperties 
 
 function isResolver(resolver: Resolver | undefined): resolver is Resolver {
   return resolver !== undefined;
+}
+
+function displayedNone(given: JSX.CSSProperties | string | undefined): JSX.CSSProperties | string {
+  return typeof given === "string" ? `${given};display:none` : { ...given, display: "none" };
 }
 
 export function createParts<
@@ -510,29 +524,36 @@ export function createParts(
     );
   };
   const carried = options?.carried;
-  const sourcesOf = (name: string): readonly Source[] => [
-    ...(name === rootPart && carried !== undefined
-      ? [
-          themeSource(carried.component, carried.part, carried.from, carried.theme),
-          {
-            styling: () => carried.from,
-            props: carried.from,
-            part: carried.part,
-            theme: carried.theme,
-          },
-        ]
-      : []),
-    themeSource(component, name, props, theme),
-    { styling: () => props, props, part: name, theme },
-  ];
-  const partClass = (name: string): JSX.ClassValue => [
-    props.unstyled ? undefined : stylex.attrs(compiled[name]).class,
-    stableClass(component, name),
-    name === rootPart && carried !== undefined
-      ? stableClass(carried.component, carried.part)
-      : undefined,
-    sourcesOf(name).map(givenClass),
-  ];
+  const carriedAs = (name: string): string | undefined =>
+    carried !== undefined && Object.hasOwn(carried.parts, name) ? carried.parts[name] : undefined;
+  const sourcesOf = (name: string): readonly Source[] => {
+    const as = carriedAs(name);
+    return [
+      ...(carried === undefined || as === undefined
+        ? []
+        : [
+            themeSource(carried.component, as, carried.from, carried.theme),
+            { styling: () => carried.from, props: carried.from, part: as, theme: carried.theme },
+          ]),
+      themeSource(component, name, props, theme),
+      { styling: () => props, props, part: name, theme },
+    ];
+  };
+  const carriedAttributes = (name: string, onRoot: boolean): PartAttributes => {
+    const as = carriedAs(name);
+    return carried === undefined || as === undefined
+      ? {}
+      : givenAttributes(carried.from, as, onRoot);
+  };
+  const partClass = (name: string): JSX.ClassValue => {
+    const as = carriedAs(name);
+    return [
+      props.unstyled ? undefined : stylex.attrs(compiled[name]).class,
+      stableClass(component, name),
+      carried === undefined || as === undefined ? undefined : stableClass(carried.component, as),
+      sourcesOf(name).map(givenClass),
+    ];
+  };
   const partStyle = (name: string): JSX.CSSProperties => inOrder(sourcesOf(name).map(givenStyle));
   const mods = () =>
     boxAttributes(rest, [
@@ -541,7 +562,7 @@ export function createParts(
     ]);
   const root = merge(
     mods,
-    () => (carried === undefined ? {} : givenAttributes(carried.from, carried.part, true)),
+    () => carriedAttributes(rootPart, true),
     (): PartAttributes =>
       wrapsAComponent()
         ? Object.fromEntries(
@@ -563,24 +584,29 @@ export function createParts(
       },
       get style() {
         const style = styleOf(props.style, theme());
-        return withConsumerStyle(
+        const given = withConsumerStyle(
           {
             ...resolvers.reduce((all, { resolved }) => ({ ...all, ...resolved().properties }), {}),
             ...partStyle(rootPart),
           },
           options?.sdkWritesStyle && !isServer ? (style ?? {}) : style,
         );
+        return options?.hiddenByStyle?.() ? displayedNone(given) : given;
       },
     },
   );
   const part = (name: string): Part =>
-    merge(() => givenAttributes(props, name, false), {
-      get class() {
-        return partClass(name);
+    merge(
+      () => carriedAttributes(name, false),
+      () => givenAttributes(props, name, false),
+      {
+        get class() {
+          return partClass(name);
+        },
+        get style() {
+          return withConsumerStyle(partStyle(name));
+        },
       },
-      get style() {
-        return withConsumerStyle(partStyle(name));
-      },
-    });
+    );
   return { root, part };
 }

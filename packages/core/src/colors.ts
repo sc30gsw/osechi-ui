@@ -11,6 +11,7 @@ import {
   primaryName,
   type Shade,
   shadeClass,
+  shadeProperty,
   solidShade,
   variantAttribute,
   whiteTextClass,
@@ -51,6 +52,11 @@ export type ColorProps<Variant extends ColorVariant = ColorVariant> = {
 export type ColorOption<Variant extends ColorVariant = ColorVariant> = {
   readonly variants: readonly Variant[];
   readonly default: NoInfer<Variant>;
+};
+
+/** A component that paints with one solid colour and writes no variant: the colour's filled shade, and the text on it, go into the custom properties it names, only when `color` is given. */
+export type FilledColorOption = {
+  readonly filled: { readonly color: `--${string}`; readonly text?: `--${string}` };
 };
 
 export type ColorPropKey = keyof ColorProps;
@@ -127,9 +133,35 @@ export function resolveColor(
   };
 }
 
+const filledKeys = ["color", "autoContrast"] as const satisfies readonly ColorPropKey[];
+
+const nothingResolved: Resolved = { classes: [], properties: {}, mod: {} };
+
+export function resolveFilled(
+  option: FilledColorOption,
+  props: Readonly<Record<string, unknown>>,
+): Resolved {
+  if (props.color === undefined) return nothingResolved;
+  const resolved = classesOf(props.color);
+  const { color, text } = option.filled;
+  return {
+    classes:
+      props.autoContrast === false ? [...resolved.classes, whiteTextClass] : resolved.classes,
+    properties: {
+      ...resolved.properties,
+      [color]: `var(${shadeProperty("filled")})`,
+      ...(text === undefined ? {} : { [text]: `var(${shadeProperty("contrast")})` }),
+    },
+    mod: {},
+  };
+}
+
 export function colorResolver(
-  option: ColorOption,
+  option: ColorOption | FilledColorOption,
   props: Readonly<Record<string, unknown>>,
 ): Resolver {
+  if ("filled" in option) {
+    return { keys: filledKeys, resolved: createMemo(() => resolveFilled(option, props)) };
+  }
   return { keys: colorPropKeys, resolved: createMemo(() => resolveColor(option, props)) };
 }

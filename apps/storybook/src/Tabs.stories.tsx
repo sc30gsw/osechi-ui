@@ -161,3 +161,92 @@ export const KeepsTheSelectedTabOnAPress: Story = {
     );
   },
 };
+
+export const DefaultVariant: Story = {
+  args: { variant: "default" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("tablist")).toHaveAttribute("data-variant", "default");
+  },
+};
+
+export const OutlineVariant: Story = {
+  args: { variant: "outline" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("tablist")).toHaveAttribute("data-variant", "outline");
+  },
+};
+
+export const PillsVariant: Story = {
+  args: { variant: "pills" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("tab", { name: "Inbox" })).toHaveAttribute(
+      "data-variant",
+      "pills",
+    );
+  },
+};
+
+export const PlacedLeft: Story = {
+  args: { orientation: "vertical", placement: "left" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("tablist")).toHaveAttribute("data-placement", "left");
+  },
+};
+
+export const PlacedRight: Story = {
+  args: { orientation: "vertical", placement: "right" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("tablist")).toHaveAttribute("data-placement", "right");
+  },
+};
+
+export const Inverted: Story = {
+  args: { inverted: true },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("tablist")).toHaveAttribute("data-inverted");
+  },
+};
+
+export const NotInverted: Story = {
+  args: { inverted: false },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("tablist")).not.toHaveAttribute("data-inverted");
+  },
+};
+
+const lightColour = "oklch(0.92 0.1 95)";
+const white = "rgb(255, 255, 255)";
+
+export const ContrastingTextOnAPill: Story = {
+  args: { variant: "pills", color: lightColour, autoContrast: true },
+  play: async ({ canvas }) => {
+    await expect(getComputedStyle(canvas.getByRole("tab", { name: "Inbox" })).color).not.toBe(
+      white,
+    );
+  },
+};
+
+export const WhiteTextOnAPill: Story = {
+  args: { variant: "pills", color: lightColour, autoContrast: false },
+  play: async ({ canvas }) => {
+    await expect(getComputedStyle(canvas.getByRole("tab", { name: "Inbox" })).color).toBe(white);
+  },
+};
+
+export const RoundedOutline: Story = {
+  args: { variant: "outline", radius: "xl" },
+};
+
+export const HiddenPanelsKeptInActivity: Story = {
+  args: { keepMounted: true, keepMountedMode: "activity" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Drafts panel").style.display).toBe("");
+  },
+};
+
+export const HiddenPanelsKeptByDisplayNone: Story = {
+  args: { keepMounted: true, keepMountedMode: "display-none" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Drafts panel").style.display).toBe("none");
+  },
+};

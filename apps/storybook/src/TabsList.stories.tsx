@@ -26,3 +26,15 @@ type Story = ComponentStory<typeof meta>;
 export const Configurator: Story = configuratorOf(meta);
 
 export const Default: Story = {};
+
+export const Grown: Story = {
+  args: { grow: true },
+};
+
+export const NotGrown: Story = {
+  args: { grow: false },
+};
+
+export const Justified: Story = {
+  args: { justify: "center" },
+};

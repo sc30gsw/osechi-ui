@@ -57,10 +57,7 @@ export const registry = {
   },
   Space: { function: { written: spaceSpec }, look: "draws none" },
   Stack: { function: { written: stackSpec }, look: "draws none" },
-  Tabs: {
-    function: { written: tabsSpec, completedBy: "step 8" },
-    look: { written: tabsLook, completedBy: "step 8" },
-  },
+  Tabs: { function: { written: tabsSpec }, look: { written: tabsLook } },
   TabsIndicator: { coveredBy: "Tabs" },
   TabsList: { coveredBy: "Tabs" },
   TabsPanel: { coveredBy: "Tabs" },

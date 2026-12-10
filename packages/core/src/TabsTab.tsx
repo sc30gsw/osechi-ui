@@ -1,7 +1,9 @@
 import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
 import { children, Show } from "solid-js";
+import type { OsechiColor } from "#/src/colors.ts";
 import { booleanAttribute } from "#/src/css-syntax.ts";
+import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import { partId } from "#/src/headless.ts";
 import {
   createParts,
@@ -14,52 +16,143 @@ import {
 import { rendersSomething } from "#/src/renders-something.ts";
 import { useTabs } from "#/src/tabs-context.ts";
 import { primaryColors } from "#/src/primary-colors.stylex.ts";
+import { tabsColors } from "#/src/tabs-colors.stylex.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+
+const line = "0.125rem";
+const edge = "1px";
+const pill = `var(--tabs-radius, var(${defaultRadius.property}, ${tokens["--osechi-radius-3xl"]}))`;
+const corner = `var(--tabs-radius, var(${defaultRadius.property}, ${tokens["--osechi-radius-lg"]}))`;
+const outline = '[data-variant="outline"]';
+const underline = '[data-variant="default"]';
+const pills = '[data-variant="pills"]';
+const vertical = '[data-orientation="vertical"]';
+const right = '[data-placement="right"]';
+const inverted = "[data-inverted]";
+const drawnInForcedColors = {
+  default: "solid",
+  "@media (forced-colors: active)": { default: "none", "[data-selected]": "solid" },
+} as const;
 
 const styles = stylex.create({
   root: {
     alignItems: "center",
-    backgroundColor: tokens["--osechi-color-body"],
-    borderBlockEndColor: primaryColors["6"],
-    borderBlockEndStyle: {
-      default: "none",
-      "[data-selected]": {
-        default: "solid",
-        '[data-orientation="vertical"]': "none",
-        "[data-indicated]": "none",
-      },
+    backgroundColor: {
+      default: "transparent",
+      '[data-selected][data-variant="outline"]': tokens["--osechi-color-surface"],
+      '[data-selected][data-variant="pills"]': tabsColors.pill,
+      '[data-selected][data-variant="pills"][data-indicated]': "transparent",
     },
-    borderBlockEndWidth: "0.125rem",
-    borderBlockStartWidth: 0,
-    borderInlineEndColor: primaryColors["6"],
-    borderInlineEndStyle: {
-      default: "none",
-      "[data-selected]": {
-        default: "none",
-        '[data-orientation="vertical"]': {
-          default: "solid",
-          "[data-indicated]": "none",
-        },
-      },
+    borderBlockEndColor: {
+      default: "transparent",
+      '[data-selected][data-variant="default"]': tabsColors.line,
+      '[data-selected][data-variant="default"][data-indicated]': "transparent",
+      '[data-selected][data-variant="outline"]': tokens["--osechi-color-border"],
     },
-    borderInlineEndWidth: "0.125rem",
-    borderInlineStartWidth: 0,
+    borderBlockEndStyle: drawnInForcedColors,
+    borderBlockEndWidth: {
+      default: 0,
+      [underline]: { default: line, [vertical]: 0, [inverted]: 0 },
+      [outline]: { default: 0, [vertical]: edge, [inverted]: edge },
+    },
+    borderBlockStartColor: {
+      default: "transparent",
+      '[data-selected][data-variant="default"]': tabsColors.line,
+      '[data-selected][data-variant="default"][data-indicated]': "transparent",
+      '[data-selected][data-variant="outline"]': tokens["--osechi-color-border"],
+    },
+    borderBlockStartStyle: drawnInForcedColors,
+    borderBlockStartWidth: {
+      default: 0,
+      [underline]: { default: 0, [inverted]: line },
+      [outline]: { default: edge, [inverted]: 0 },
+    },
+    borderInlineEndColor: {
+      default: "transparent",
+      '[data-selected][data-variant="default"]': tabsColors.line,
+      '[data-selected][data-variant="default"][data-indicated]': "transparent",
+      '[data-selected][data-variant="outline"]': tokens["--osechi-color-border"],
+    },
+    borderInlineEndStyle: drawnInForcedColors,
+    borderInlineEndWidth: {
+      default: 0,
+      [underline]: { default: 0, [right]: line },
+      [outline]: { default: edge, [vertical]: { default: 0, [right]: edge } },
+    },
+    borderInlineStartColor: {
+      default: "transparent",
+      '[data-selected][data-variant="default"]': tabsColors.line,
+      '[data-selected][data-variant="default"][data-indicated]': "transparent",
+      '[data-selected][data-variant="outline"]': tokens["--osechi-color-border"],
+    },
+    borderInlineStartStyle: drawnInForcedColors,
+    borderInlineStartWidth: {
+      default: 0,
+      [underline]: { default: 0, [vertical]: { default: line, [right]: 0 } },
+      [outline]: { default: edge, [right]: 0 },
+    },
+    borderEndEndRadius: {
+      default: 0,
+      [outline]: { default: 0, [inverted]: corner, [right]: corner },
+      [pills]: pill,
+    },
+    borderEndStartRadius: {
+      default: 0,
+      [outline]: { default: 0, [inverted]: corner, [vertical]: { default: corner, [right]: 0 } },
+      [pills]: pill,
+    },
+    borderStartEndRadius: {
+      default: 0,
+      [outline]: { default: corner, [inverted]: 0, [vertical]: { default: 0, [right]: corner } },
+      [pills]: pill,
+    },
+    borderStartStartRadius: {
+      default: 0,
+      [outline]: { default: corner, [inverted]: 0, [right]: 0 },
+      [pills]: pill,
+    },
+    boxSizing: "border-box",
     color: {
       default: tokens["--osechi-color-text"],
-      "[data-selected]": primaryColors["9"],
+      '[data-selected][data-variant="pills"]': tabsColors.pillText,
     },
     cursor: {
       default: "pointer",
       ":disabled": "not-allowed",
     },
     display: "inline-flex",
+    flexGrow: "var(--tabs-grow, 0)",
     fontFamily: "inherit",
-    fontSize: tokens["--osechi-font-size-md"],
+    fontSize: tokens["--osechi-font-size-sm"],
+    fontWeight: 500,
     gap: tokens["--osechi-spacing-xs"],
-    lineHeight: tokens["--osechi-line-height-md"],
+    height: "2rem",
+    justifyContent: "center",
+    lineHeight: tokens["--osechi-line-height-sm"],
+    marginBlockEnd: {
+      default: 0,
+      [outline]: { default: `-${edge}`, [vertical]: 0, [inverted]: 0 },
+    },
+    marginBlockStart: {
+      default: 0,
+      [outline]: { default: 0, [inverted]: `-${edge}` },
+    },
+    marginInlineEnd: {
+      default: 0,
+      [outline]: { default: 0, [vertical]: { default: `-${edge}`, [right]: 0 } },
+    },
+    marginInlineStart: {
+      default: 0,
+      [outline]: { default: 0, [right]: `-${edge}` },
+    },
+    minWidth: {
+      default: "auto",
+      [vertical]: { default: "auto", [pills]: "5rem" },
+    },
     opacity: {
       default: 1,
+      ":hover": { default: 0.7, "[data-selected]": 1 },
       ":disabled": statuses.disabledOpacity,
     },
     outlineColor: primaryColors["6"],
@@ -69,49 +162,36 @@ const styles = stylex.create({
       ":focus-visible": "solid",
     },
     outlineWidth: statuses.focusRingWidth,
-    paddingBlockEnd: {
-      default: "0.5rem",
-      "[data-selected]": {
-        default: "0.375rem",
-        '[data-orientation="vertical"]': "0.5rem",
-        "[data-indicated]": "0.5rem",
-      },
-    },
-    paddingBlockStart: "0.5rem",
-    paddingInlineEnd: {
-      default: tokens["--osechi-spacing-md"],
-      "[data-selected]": {
-        default: tokens["--osechi-spacing-md"],
-        '[data-orientation="vertical"]': {
-          default: `calc(${tokens["--osechi-spacing-md"]} - 0.125rem)`,
-          "[data-indicated]": tokens["--osechi-spacing-md"],
-        },
-      },
-    },
-    paddingInlineStart: tokens["--osechi-spacing-md"],
-    transitionDuration: "120ms",
+    paddingBlock: 0,
+    paddingInline: tokens["--osechi-spacing-md"],
+    position: "relative",
+    transitionDuration: "150ms",
     transitionProperty: {
-      default: "color",
+      default: "color, background-color, box-shadow, opacity",
       "@media (prefers-reduced-motion: reduce)": "none",
     },
+    transitionTimingFunction: `${tokens["--osechi-ease-smooth"]}, ${tokens["--osechi-ease-smooth"]}, ${tokens["--osechi-ease-out"]}, ${tokens["--osechi-ease-smooth"]}`,
+    zIndex: 1,
   },
-  leftSection: {
+  tabSection: {
     alignItems: "center",
     display: "inline-flex",
   },
   label: {
     whiteSpace: "nowrap",
   },
-  rightSection: {
-    alignItems: "center",
-    display: "inline-flex",
-  },
 });
 
 export type TabsTabProps = ElementProps<
   "button",
   typeof styles,
-  { value: string; leftSection?: JSX.Element; rightSection?: JSX.Element }
+  {
+    value: string;
+    leftSection?: JSX.Element;
+    rightSection?: JSX.Element;
+    /** This tab's line, or its pill, in place of the colour of the `Tabs`. */
+    color?: OsechiColor;
+  }
 >;
 
 const defaults = defaultsOf<TabsTabProps>("TabsTab")({});
@@ -122,13 +202,18 @@ export function TabsTab(rawProps: TabsTabProps) {
   let pressLandedInside = false;
   const { root, part } = tabs.behaviour.bind(
     createParts("TabsTab", styles, props, {
-      keep: ["value", "leftSection", "rightSection", "children"],
+      keep: ["value", "leftSection", "rightSection", "color", "children"],
+      color: { filled: { color: "--tabs-color" } },
       own: {
         get id() {
           return partId(tabs.baseId(), "tab", props.value);
         },
       },
-      mod: () => ({ indicated: tabs.indicated(), active: tabs.selected() === props.value }),
+      mod: () => [
+        tabs.look(),
+        { indicated: tabs.indicated(), active: tabs.selected() === props.value },
+      ],
+      carried: tabs.carried({ root: "tab", tabSection: "tabSection", label: "tabLabel" }),
     }),
     {
       root: {
@@ -169,13 +254,17 @@ export function TabsTab(rawProps: TabsTabProps) {
   return (
     <button {...root}>
       <Show when={rendersSomething(leftSection())}>
-        <span {...part("leftSection")}>{leftSection()}</span>
+        <span {...part("tabSection")} data-position="left">
+          {leftSection()}
+        </span>
       </Show>
       <Show when={rendersSomething(label())}>
         <span {...part("label")}>{label()}</span>
       </Show>
       <Show when={rendersSomething(rightSection())}>
-        <span {...part("rightSection")}>{rightSection()}</span>
+        <span {...part("tabSection")} data-position="right">
+          {rightSection()}
+        </span>
       </Show>
     </button>
   );

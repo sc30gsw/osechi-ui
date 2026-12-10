@@ -253,7 +253,7 @@ test.for(components)(
 );
 
 test.each(builtComponents)(
-  "%s renders, under its fixture, the root and every other key of its built styles object, each on one element that starts with exactly that key's compiled classes and then its stable class, the root first or the first part inside the container part",
+  "%s renders, under its fixture, the root and every other key of its built styles object, each on elements of its own that start with exactly that key's compiled classes and then its stable class, the root first or the first part inside the container part",
   (name) => {
     const parts = partsOf(name);
     const html = render(name);
@@ -270,8 +270,8 @@ test.each(builtComponents)(
       "an element carries one part",
     ).toEqual([]);
     expect(
-      [...rendered].sort(),
-      `each key of the built styles object of ${name} is on one element of the markup its fixture renders`,
+      [...new Set(rendered)].sort(),
+      `each key of the built styles object of ${name} is on an element of the markup its fixture renders`,
     ).toEqual([...parts].sort());
     for (const element of elements) {
       for (const part of partsOn(name, element)) expectCompiledClassesFirst(name, part, element);

@@ -57,6 +57,7 @@ test(
       "X-Automation-Key": secret,
     });
     expect(calls[0].init.redirect).toBe("error");
+    expect(calls[0].init.signal).toBeInstanceOf(AbortSignal);
   },
 );
 
@@ -88,6 +89,11 @@ test.for([
     "the URL is not https",
     { ...eventEnv, ...secrets, [webhookUrlVariable]: "http://hooks.example.com/x" },
     "not an https URL",
+  ],
+  [
+    "the URL holds a password",
+    { ...eventEnv, ...secrets, [webhookUrlVariable]: "https://user:pass@hooks.example.com/x" },
+    "user name or password",
   ],
   [
     "the URL is not a URL",
@@ -152,6 +158,20 @@ test(
     const refused = answers(401, 200);
     expect(await deliver(notice, refused.send)).toEqual(["The webhook answered 401."]);
     expect(refused.seen).toEqual([401]);
+  },
+);
+
+test(
+  "names the cause of a failed request, not only fetch's generic message",
+  { tags: ["rule:evidence-video-pull-request-event"] },
+  async () => {
+    const failing: Send = async () => {
+      throw new TypeError("fetch failed", { cause: new Error("getaddrinfo ENOTFOUND hooks") });
+    };
+
+    expect(await deliver(sent({ ...eventEnv, ...secrets }), failing)).toEqual([
+      "The webhook request failed: fetch failed (getaddrinfo ENOTFOUND hooks)",
+    ]);
   },
 );
 

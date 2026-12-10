@@ -199,11 +199,17 @@ test(
     expect(workflow.on).toEqual({ pull_request: { types: [...pullRequestActions] } });
     expect(workflow.permissions).toEqual({ contents: "read" });
     expect(Object.keys(workflow.jobs ?? {})).toEqual(["notify"]);
-    expect(workflow.jobs?.notify).not.toHaveProperty("if");
-    expect(workflow.jobs?.notify).not.toHaveProperty("needs");
-    expect(workflow.jobs?.notify).not.toHaveProperty("continue-on-error");
     expect(rest).toEqual([]);
+    expect(Object.keys(workflow.jobs?.notify ?? {}).sort()).toEqual([
+      "runs-on",
+      "steps",
+      "timeout-minutes",
+    ]);
+    expect(Object.keys(notify).sort()).toEqual(["env", "run"]);
+    expect(Object.keys(setUp).sort()).toEqual(["uses", "with"]);
+    expect(Object.keys(checkout).sort()).toEqual(["uses", "with"]);
     expect(actionOf(checkout)).toBe("actions/checkout");
+    expect(actionOf(setUp)).toBe("voidzero-dev/setup-vp");
     expect(checkout.with).toEqual({ "persist-credentials": false });
     expect(setUp.with?.version).toBe(catalogVitePlus());
     expect(notify.run).toBe("node scripts/notify-evidence-video.ts");

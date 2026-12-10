@@ -19,7 +19,6 @@ jobs:
         with:
           version: "1.8.0"
           node-version-file: package.json
-          cache: true
       - run: node scripts/notify-evidence-video.ts
         env:
           PULL_REQUEST_NUMBER: ${{ github.event.pull_request.number }}

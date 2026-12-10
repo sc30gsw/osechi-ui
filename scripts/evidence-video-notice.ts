@@ -38,25 +38,28 @@ function webhookOf(env: NodeJS.ProcessEnv): Webhook | string[] {
   }
   if (missing.length === 2) return [];
   const parsed = URL.parse(url);
-  return parsed?.protocol === "https:"
-    ? { url: parsed, secret }
-    : [`${webhookUrlVariable} is not an https URL.`];
+  if (parsed?.protocol !== "https:") return [`${webhookUrlVariable} is not an https URL.`];
+  if (parsed.username !== "" || parsed.password !== "") {
+    return [
+      `${webhookUrlVariable} holds a user name or password. Put the key in ${webhookSecretVariable}.`,
+    ];
+  }
+  return { url: parsed, secret };
 }
 
 function eventOf(env: NodeJS.ProcessEnv): PullRequestEvent | string[] {
   const number = env.PULL_REQUEST_NUMBER ?? "";
   const action = actionOf(env.PULL_REQUEST_ACTION);
-  const problems = [
-    ...(/^[1-9]\d*$/.test(number)
-      ? []
-      : [`PULL_REQUEST_NUMBER is "${number}", not a pull request number.`]),
-    ...(action === undefined
-      ? [
-          `PULL_REQUEST_ACTION is "${env.PULL_REQUEST_ACTION ?? ""}", not one of ${pullRequestActions.join(", ")}.`,
-        ]
-      : []),
-  ];
-  if (problems.length > 0 || action === undefined) return problems;
+  const numberProblems = /^[1-9]\d*$/.test(number)
+    ? []
+    : [`PULL_REQUEST_NUMBER is "${number}", not a pull request number.`];
+  if (action === undefined) {
+    return [
+      ...numberProblems,
+      `PULL_REQUEST_ACTION is "${env.PULL_REQUEST_ACTION ?? ""}", not one of ${pullRequestActions.join(", ")}.`,
+    ];
+  }
+  if (numberProblems.length > 0) return numberProblems;
   return {
     pr: Number(number),
     action,
@@ -94,6 +97,11 @@ function requestOf({ secret }: Webhook, event: PullRequestEvent): RequestInit {
   };
 }
 
+function reasonOf(error: unknown): string {
+  if (!(error instanceof Error)) return String(error);
+  return error.cause instanceof Error ? `${error.message} (${error.cause.message})` : error.message;
+}
+
 export async function deliver(
   { webhook, event }: Extract<Notice, { kind: "send" }>,
   send: Send,
@@ -106,7 +114,7 @@ export async function deliver(
       problem = `The webhook answered ${response.status}.`;
       if (response.status < 500) break;
     } catch (error) {
-      problem = `The webhook request failed: ${error instanceof Error ? error.message : String(error)}`;
+      problem = `The webhook request failed: ${reasonOf(error)}`;
     }
   }
   return [problem];

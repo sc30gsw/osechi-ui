@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { sharedSkills } from "#/scripts/agent-kit.ts";
@@ -381,7 +381,6 @@ test(
     ]) {
       expect(step).toContain(text);
     }
-    expect(existsSync(join(repositoryRoot, ".github/workflows/evidence-video-pr.yml"))).toBe(true);
   },
 );
 

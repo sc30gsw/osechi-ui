@@ -11,7 +11,7 @@ permissions:
 jobs:
   checks:
     timeout-minutes: 90
-    runs-on: ubuntu-latest
+    runs-on: ubicloud-standard-4
     strategy:
       fail-fast: false
       matrix:

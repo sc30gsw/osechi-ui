@@ -9,7 +9,7 @@ permissions:
 jobs:
   newest-releases:
     timeout-minutes: 10
-    runs-on: ubuntu-latest
+    runs-on: ubicloud-standard-2
     steps:
       - uses: actions/checkout@v7
         with:

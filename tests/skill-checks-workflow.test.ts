@@ -36,7 +36,7 @@ test(
 
     const job = workflow.jobs?.checks;
     expect(job?.["timeout-minutes"]).toBe(90);
-    expect(job?.["runs-on"]).toBe("ubuntu-latest");
+    expect(job?.["runs-on"]).toBe("ubicloud-standard-4");
     expect(job?.strategy).toEqual({
       "fail-fast": false,
       matrix: { skill: checkSkills() },

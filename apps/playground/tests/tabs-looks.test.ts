@@ -1,6 +1,6 @@
 import type { Locator, Page } from "playwright";
 import { describe, expect, inject, test } from "vite-plus/test";
-import { paletteToken } from "../../../packages/core/src/color-table.ts";
+import { contrastShade, paletteToken } from "../../../packages/core/src/color-table.ts";
 import { tabsLooksNames, tabsLooksValues } from "#/src/sections/tabs-looks-setups.ts";
 import { computed, inEveryEngine, openPage, scriptModes } from "#/tests/support/playground.ts";
 
@@ -17,7 +17,7 @@ function firstTab(page: Page, name: string): Locator {
 
 inEveryEngine((browser) => {
   describe.each(scriptModes)("the Tabs looks section, with scripts %s", (_, scripts) => {
-    test("each variant, placement and colour draws its own look, a tab's own colour wins, a grown list shares its width, a centred one centres its tabs, and each tab shows its sections before and after its label", async () => {
+    test("each variant, placement and colour draws its own look, a tab's own colour wins with its own text on a pill, a grown list shares its width, a centred one centres its tabs, and each tab shows its sections before and after its label", async () => {
       const { page, expected, close } = await openPage(
         browser(),
         url,
@@ -45,6 +45,12 @@ inEveryEngine((browser) => {
         ).toBe("row-reverse");
         expect(await style("A tab in red", "border-bottom-color")).toBe(
           expected(paletteToken(tabsLooksValues.tabColor, "6")),
+        );
+        expect(await style("Pills in yellow with a tab in green", "background-color")).toBe(
+          expected(paletteToken(tabsLooksValues.pillTabColor, "6")),
+        );
+        expect(await style("Pills in yellow with a tab in green", "color")).toBe(
+          expected(paletteToken(tabsLooksValues.pillTabColor, contrastShade)),
         );
         expect(await style("Grown", "flex-grow")).toBe("1");
         expect(await computed(list(page, "Centred"), "justify-content")).toBe(

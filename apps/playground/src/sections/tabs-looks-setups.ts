@@ -7,12 +7,14 @@ export const tabsLooksValues = {
   color: "yellow",
   radius: "md",
   tabColor: "red",
+  pillTabColor: "green",
   justify: "center",
 } as const satisfies {
   href: string;
   color: TabsProps["color"];
   radius: TabsProps["radius"];
   tabColor: TabsTabProps["color"];
+  pillTabColor: TabsTabProps["color"];
   justify: TabsListProps["justify"];
 };
 
@@ -51,6 +53,11 @@ export const tabsLooks: readonly TabsLookSetup[] = [
   { list: "Grown", root: {}, listProps: { grow: true } },
   { list: "Centred", root: {}, listProps: { justify: tabsLooksValues.justify } },
   { list: "A tab in red", root: {}, firstTab: { color: tabsLooksValues.tabColor } },
+  {
+    list: "Pills in yellow with a tab in green",
+    root: { variant: "pills", color: tabsLooksValues.color },
+    firstTab: { color: tabsLooksValues.pillTabColor },
+  },
   { list: "Hidden by display none", root: { keepMountedMode: "display-none" } },
 ];
 

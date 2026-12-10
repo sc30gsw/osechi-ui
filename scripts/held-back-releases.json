@@ -75,15 +75,5 @@
     "name": "tla-ts",
     "reason": "a model that imports code runs in tla-ts 0.0.11's heap mode, where the dot dump writes the whole heap for every state, so the 862-state controlled-tabs model runs out of memory with a dump and roving-list takes about 16 minutes to check against 4 seconds on 0.0.10; 0.0.11 also writes no compiled spec and loses a Set state variable that is only a type",
     "liftWhen": "tla-ts keeps its fast path for a model that imports modules, or dumps a graph without the whole heap per state, so the formal harness checks and dumps every model in about the time 0.0.10 does"
-  },
-  {
-    "name": "packageManager",
-    "reason": "moving it changes package.json, which re-digests the covered tree of every verification skill, so each open pull request of the Phase 3 stack would redo every skill receipt (about two hours each) without product need",
-    "liftWhen": "the open Phase 3 stack (#173, #174 and the branches stacked on them) has merged, when the move can be verified once"
-  },
-  {
-    "name": "engines.node",
-    "reason": "moving it changes package.json, which re-digests the covered tree of every verification skill, so each open pull request of the Phase 3 stack would redo every skill receipt (about two hours each) without product need",
-    "liftWhen": "the open Phase 3 stack (#173, #174 and the branches stacked on them) has merged, when the move can be verified once"
   }
 ]

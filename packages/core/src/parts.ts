@@ -216,13 +216,14 @@ export type LiteralValues<D> = { readonly [K in keyof D]-?: OneLiteral<D[K]> };
 
 export type ControlledKey = keyof ControlledProps<unknown>;
 
-export type ElementKey = "children" | "leftSection" | "rightSection";
+export type ElementKey = "children" | "icon" | "leftSection" | "rightSection";
 
 const unfilled = {
   value: true,
   defaultValue: true,
   onChange: true,
   children: true,
+  icon: true,
   leftSection: true,
   rightSection: true,
 } satisfies Record<ControlledKey | ElementKey, true>;

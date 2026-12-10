@@ -1,0 +1,25 @@
+# CloseButton
+
+A `CloseButton` renders a circular icon button with `type="button"`, `subtle` and `transparent` variants, scale and numeric `size`, `iconSize`, `radius`, custom `icon` and `disabled` state.
+
+## Sub-features
+
+- `cb-default`: default `subtle` variant with `type="button"`, accessible name and click counter.
+- `cb-transparent`: `transparent` variant with `lg` size and custom `iconSize`.
+- `cb-disabled`: native `disabled` and `data-disabled` attributes blocking clicks.
+
+## How to get to it (user POV)
+
+- Open the playground root page `/` and scroll to the `CloseButton` section below `UnstyledButton`.
+
+## Driving it with the playground's tests
+
+Preconditions:
+
+- The Doctor in `../SKILL.md` passes.
+
+- **CloseButton variants, click and disabled state.** Click the default `CloseButton` and verify its counter increments, inspect the `transparent` and `lg` button attributes, and confirm the disabled button carries both `disabled` and `data-disabled`. `apps/playground/tests/close-button.e2e.ts` drives "CloseButton renders subtle and transparent variants, handles click, and respects disabled".
+
+## Gotchas
+
+- `verify-component-spec` and `verify-visual-spec` hold the full `CloseButton` prop, `--cb-*` variable, polymorphic `component`/`renderRoot`, custom `icon` and focus-ring contracts; this drive proves them live on the hydrated playground page.

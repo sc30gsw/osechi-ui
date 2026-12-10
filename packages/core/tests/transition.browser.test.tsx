@@ -147,10 +147,10 @@ test("a Transition shown again within its exit delay keeps its child entered and
 });
 
 test("Button loader applies pre-entering opacity 0 before entering when loading flips from false to true", async () => {
-  const [loading, setLoading] = createSignal(false);
+  const [busy, setBusy] = createSignal(false);
   const host = document.createElement("div");
   document.body.append(host);
-  const dispose = render(() => <Button loading={loading()}>Save</Button>, host);
+  const dispose = render(() => <Button loading={busy()}>Save</Button>, host);
   const opacities: string[] = [];
   const observer = new MutationObserver(() => {
     const span = host.querySelector<HTMLElement>(".osechi-Button-loader > span");
@@ -161,7 +161,7 @@ test("Button loader applies pre-entering opacity 0 before entering when loading 
   });
   observer.observe(host, { subtree: true, childList: true, attributes: true });
   try {
-    setLoading(true);
+    setBusy(true);
     flush();
     await expect.poll(() => opacities).toEqual(["0", "1"]);
   } finally {

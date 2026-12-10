@@ -203,8 +203,14 @@ function tokenReferencedBy(
   return key !== undefined && key in tokens ? key : undefined;
 }
 
+const fallbackVariantSlot =
+  /^var\(--[\w-]+,\s*(?:var\(--[\w-]+,\s*)?var\((--osechic-variant-[\w-]+)\)\)?\)$/;
+
 function slotReferencedBy(value: ts.Expression | undefined): string | undefined {
-  return value && constantReadBy(value, variantColorsFile);
+  if (value === undefined) return undefined;
+  const direct = constantReadBy(value, variantColorsFile);
+  if (direct !== undefined) return direct;
+  return ts.isStringLiteral(value) ? fallbackVariantSlot.exec(value.text)?.[1] : undefined;
 }
 
 function side(

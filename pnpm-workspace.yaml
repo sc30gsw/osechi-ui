@@ -6,9 +6,9 @@ minimumReleaseAge: 1440
 minimumReleaseAgeStrict: true
 ignorePnpmfile: true
 catalog:
-  "@babel/core": ^8.1.4
-  "@babel/plugin-syntax-jsx": ^8.0.1
-  "@babel/preset-typescript": ^8.0.7
+  "@babel/core": ^8.1.5
+  "@babel/plugin-syntax-jsx": ^8.1.5
+  "@babel/preset-typescript": ^8.1.5
   "@e2e-dev/web": 0.17.1
   "@solidjs/compiler": 2.0.4
   "@solidjs/signals": 2.0.5

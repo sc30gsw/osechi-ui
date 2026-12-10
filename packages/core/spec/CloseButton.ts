@@ -180,5 +180,35 @@ export const closeButtonSpec: FunctionSpec<typeof reference> = {
       },
       status: "holds",
     },
+    {
+      says: "data-disabled keeps pointer events enabled so tooltips and cursor still work",
+      about: "prop disabled",
+      fixture: unbuilt("CloseButton", { "data-disabled": true, "aria-label": "Close" }),
+      assert: ({ root }) => {
+        expect(root.hasAttribute("data-disabled"), "data-disabled").toBe(true);
+        expect(getComputedStyle(root).pointerEvents, "pointer-events").not.toBe("none");
+      },
+      status: "holds",
+    },
+    {
+      says: 'disabled on component="a" sets aria-disabled without disabled and prevents click activation',
+      about: "prop disabled",
+      fixture: unbuilt("CloseButton", {
+        component: "a",
+        href: "#close",
+        disabled: true,
+        "aria-label": "Close",
+      }),
+      assert: ({ root }) => {
+        expect(root.hasAttribute("disabled"), "no native disabled on anchor").toBe(false);
+        expect(root.getAttribute("aria-disabled"), "aria-disabled").toBe("true");
+        let defaultPrevented = false;
+        const event = new MouseEvent("click", { bubbles: true, cancelable: true });
+        root.dispatchEvent(event);
+        defaultPrevented = event.defaultPrevented;
+        expect(defaultPrevented, "click defaultPrevented").toBe(true);
+      },
+      status: "holds",
+    },
   ],
 };

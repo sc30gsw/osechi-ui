@@ -75,7 +75,6 @@ const styles = stylex.create({
     pointerEvents: {
       default: null,
       ":disabled": "none",
-      "[data-disabled]": "none",
     },
     position: "relative",
     textDecoration: "none",
@@ -122,6 +121,16 @@ const defaults = defaultsOf<CloseButtonProps>(closeButtonVariables)({
   size: "md",
 });
 
+function callHandler(handler: unknown, event: MouseEvent): void {
+  if (typeof handler === "function") {
+    (handler as (event: MouseEvent) => void)(event);
+    return;
+  }
+  if (Array.isArray(handler) && typeof handler[0] === "function") {
+    (handler[0] as (data: unknown, event: MouseEvent) => void)(handler[1], event);
+  }
+}
+
 export function CloseButton<T extends ValidComponent = "button">(
   props: CloseButtonProps<T>,
 ): JSX.Element;
@@ -145,16 +154,27 @@ export function CloseButton<T extends ValidComponent = "button">(rawProps: Close
       },
     ],
   });
+  const isNativeButton = () => props.renderRoot === undefined && props.component === "button";
+  const handleClick = (event: MouseEvent) => {
+    if (props.disabled) {
+      event.preventDefault();
+      return;
+    }
+    callHandler("onClick" in root ? root.onClick : undefined, event);
+  };
   const Root = dynamic(() => props.renderRoot ?? props.component);
   return (
     <Root
       {...root}
-      {...(props.renderRoot === undefined &&
-      props.component === "button" &&
-      !("type" in root && root.type !== undefined)
+      {...(isNativeButton() && !("type" in root && root.type !== undefined)
         ? { type: "button" }
         : {})}
-      {...(props.disabled ? { disabled: true } : {})}
+      {...(props.disabled
+        ? isNativeButton()
+          ? { disabled: true }
+          : { "aria-disabled": "true" }
+        : {})}
+      onClick={handleClick}
     >
       <Show
         when={rendersSomething(customIcon())}

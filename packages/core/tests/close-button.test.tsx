@@ -16,3 +16,13 @@ test("CloseButton renders custom icon without default SVG and sets disabled attr
   expect(valuesOf(root, "disabled")).toEqual([true]);
   expect(valuesOf(root, "data-disabled")).toEqual([true]);
 });
+
+test('CloseButton with component="a" and disabled sets aria-disabled without native disabled', () => {
+  const html = renderToString(() => (
+    <CloseButton component="a" href="#close" aria-label="Close" disabled />
+  ));
+  const root = rootElementOf(html);
+  expect(valuesOf(root, "disabled")).toEqual([]);
+  expect(valuesOf(root, "aria-disabled")).toEqual(["true"]);
+  expect(valuesOf(root, "data-disabled")).toEqual([true]);
+});

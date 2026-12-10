@@ -42,7 +42,7 @@ function attributeValueOf(value: GivenValue): string | undefined {
   return String(value);
 }
 
-export function isNative({ component, renderRoot }: UnstyledButtonCase): boolean {
+function isNative({ component, renderRoot }: UnstyledButtonCase): boolean {
   return renderRoot === undefined && component === "button";
 }
 

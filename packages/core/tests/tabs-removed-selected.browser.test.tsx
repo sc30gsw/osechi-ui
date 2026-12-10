@@ -9,7 +9,8 @@ import {
 
 const library = (await import("#/dist/index.js")) as typeof Library;
 
-const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+const afterTheSdkChecksItsTabs = () =>
+  new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
 let gate: SolidDiagnosticsGate;
 
@@ -21,7 +22,7 @@ afterEach(() => {
   expect(gate.finishDescribed()).toEqual([]);
 });
 
-test("removing the selected tab leaves no tab selected and reports no change, as the reference keeps its value", async () => {
+test("removing the selected tab leaves no tab selected and reports no change", async () => {
   const [hasSecond, setHasSecond] = createSignal(true);
   const changes: Array<string | null> = [];
   const host = document.createElement("div");
@@ -56,7 +57,7 @@ test("removing the selected tab leaves no tab selected and reports no change, as
     expect(selected()).toEqual(["Two"]);
     setHasSecond(false);
     flush();
-    await nextFrame();
+    await afterTheSdkChecksItsTabs();
     expect(selected()).toEqual([]);
     expect(changes).toEqual([]);
   } finally {

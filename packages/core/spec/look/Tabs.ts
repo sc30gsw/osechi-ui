@@ -26,6 +26,7 @@ function entry(
 const selected = tabs();
 const resting = tabs({ root: { defaultValue: "b" } });
 const disabled = tabs({ root: { defaultValue: "b" }, firstTab: { disabled: true } });
+const selectedDisabled = tabs({ firstTab: { disabled: true } });
 const vertical = tabs({ root: { orientation: "vertical" } });
 const right = tabs({ root: { orientation: "vertical", placement: "right" } });
 const inverted = tabs({ root: { inverted: true } });
@@ -125,6 +126,10 @@ export const tabsLook: LookSpec = [
   entry(resting, "opacity", statuses.hoveredOpacity, { at: firstTab, state: "hover" }),
   entry(selected, "opacity", "1", { at: firstTab, state: "hover" }),
   entry(disabled, "opacity", statuses.disabledOpacity, { at: firstTab, state: "hover" }),
+  entry(selectedDisabled, "opacity", statuses.disabledOpacity),
+  ...schemes.map((scheme) =>
+    entry(selectedDisabled, "opacity", statuses.disabledOpacity, { state: "hover" }, scheme),
+  ),
   entry(selected, "transition-property", tabsReference.transition.property),
   entry(selected, "transition-duration", tabsReference.transition.duration),
   entry(vertical, "border-left-width", border, atList),

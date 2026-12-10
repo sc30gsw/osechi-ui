@@ -1,7 +1,7 @@
 import { createComponent, type JSX, render } from "@solidjs/web";
 import { createEffect, createRoot, createSignal, createStore, flush, merge, Show } from "solid-js";
 import { expect, test } from "vite-plus/test";
-import { fixture } from "#/spec/fixtures.ts";
+import { fixture, unbuilt } from "#/spec/fixtures.ts";
 import { type Fixture, givenProps, MissingError, type Props, SpecError } from "#/spec/format.ts";
 import {
   checkLook,
@@ -290,7 +290,7 @@ specTest(
 specTest("a part reads its stable class from the build", ({ scope }) => {
   const { root, parts, classOf } = mount(scope, fixture("Button", {}, "Save"), "light", "look");
 
-  expect(parts()).toEqual(["root"]);
+  expect(parts()).toEqual(["inner", "label", "root"]);
   expect(root.classList.contains(classOf({ part: "root" }))).toBe(true);
   expect(parts("TabsTab")).toEqual([]);
 });
@@ -318,5 +318,23 @@ specTest(
         await second.close();
       }
     }
+  },
+);
+
+specTest(
+  "a fixture with a nested object prop mounts without untracked store reads",
+  ({ scope }) => {
+    const readsNested = (p: { nested?: { label: string } }) => {
+      const span = document.createElement("span");
+      span.textContent = p.nested?.label ?? "";
+      return span;
+    };
+    const rendered = mount(
+      scope,
+      unbuilt("Box", { component: readsNested, nested: { label: "ok" } }),
+      "light",
+      "function",
+    );
+    expect(rendered.root.textContent).toBe("ok");
   },
 );

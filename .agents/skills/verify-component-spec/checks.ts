@@ -42,7 +42,7 @@ export default skillChecks({
       name: "Button's radius prop is disconnected",
       why: "The radius prop must write the button radius variable.",
       edits: [{ file: "packages/core/src/Button.tsx", replace: '      "button-radius": "radius",\n', with: "" }],
-      steps: [{ run: componentRun, expect: { fail: [{ file: componentFile, saying: "--button-radius follows the radius", test: "radius=\"lg\" sets --button-radius on the root" }] } }],
+      steps: [{ run: componentRun, expect: { fail: [{ file: componentFile, saying: "--button-radius is set", test: "radius=\"lg\" sets --button-radius on the root" }] } }],
     },
     {
       name: "Button's size prop is disconnected",
@@ -72,7 +72,7 @@ export default skillChecks({
       name: "the fixture store is deep",
       why: "The fixture must mount with a shallow store or Solid reads nested props outside a tracking scope.",
       edits: [{ file: "packages/core/spec/runner.ts", replace: "    { shallow: true },\n", with: "" }],
-      steps: [{ run: componentRun, expect: { fail: [{ file: componentFile, saying: "STRICT_READ_UNTRACKED", test: "loaderProps reach the loader" }] } }],
+      steps: [{ run: runnerRun, expect: { fail: [{ file: runnerFile, saying: "STRICT_READ_UNTRACKED", test: "a fixture with a nested object prop mounts without untracked store reads" }] } }],
     },
     {
       name: "only the hash spelling is restricted",

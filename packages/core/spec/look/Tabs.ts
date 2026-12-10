@@ -30,8 +30,19 @@ const vertical = tabs({ root: { orientation: "vertical" } });
 const right = tabs({ root: { orientation: "vertical", placement: "right" } });
 const inverted = tabs({ root: { inverted: true } });
 const pills = tabs({ root: { variant: "pills" } });
-const unstyledPills = tabs({ root: { variant: "pills", unstyled: true } });
-const unstyledRoundedPills = tabs({ root: { variant: "pills", unstyled: true, radius: 8 } });
+const unstyledRoot = { variant: "pills", unstyled: true } as const;
+const unstyledPills = tabs({ root: unstyledRoot, indicator: true });
+const unstyledRoundedPills = tabs({ root: { ...unstyledRoot, radius: 8 }, indicator: true });
+const unstyledParts = tabs({
+  root: unstyledRoot,
+  list: { unstyled: true },
+  firstTab: { unstyled: true },
+});
+const unstyledRoundedParts = tabs({
+  root: { ...unstyledRoot, radius: 8 },
+  list: { unstyled: true },
+  firstTab: { unstyled: true },
+});
 const colouredPill = tabs({ root: { variant: "pills", color: testColours.salmon } });
 const whiteTextPill = tabs({
   root: { variant: "pills", color: testColours.salmon, autoContrast: false },
@@ -86,6 +97,23 @@ function coloursIn(scheme: Scheme): LookEntry[] {
 
 const { line, border } = tabsReference;
 
+function radiiIn(scheme: Scheme): LookEntry[] {
+  const radius = (fixture: LookFixture, value: string, spot?: Spot) =>
+    entry(fixture, "border-top-left-radius", value, spot, scheme);
+  return [
+    radius(unstyledPills, tabsReference.pillRadius),
+    radius(unstyledPills, "1.75rem", atList),
+    radius(unstyledPills, tabsReference.pillRadius, atIndicator),
+    radius(unstyledRoundedPills, "0.5rem"),
+    radius(unstyledRoundedPills, "0.75rem", atList),
+    radius(unstyledRoundedPills, "0.5rem", atIndicator),
+    radius(unstyledParts, "0px"),
+    radius(unstyledParts, "0px", atList),
+    radius(unstyledRoundedParts, "0px"),
+    radius(unstyledRoundedParts, "0px", atList),
+  ];
+}
+
 export const tabsLook: LookSpec = [
   ...schemes.flatMap(coloursIn),
   entry(selected, "border-bottom-width", border, atList),
@@ -110,8 +138,7 @@ export const tabsLook: LookSpec = [
   entry(inverted, "border-top-width", line),
   entry(pills, "padding-inline-start", tabsReference.pillsPadding, atList),
   entry(pills, "border-top-left-radius", tabsReference.pillRadius),
-  entry(unstyledPills, "border-top-left-radius", tabsReference.pillRadius),
-  entry(unstyledRoundedPills, "border-top-left-radius", "0.5rem"),
+  ...schemes.flatMap(radiiIn),
   entry(indicated, "border-bottom-width", line, atIndicator),
   entry(indicatedPills, "border-top-left-radius", tabsReference.pillRadius, atIndicator),
   entry(outline, "border-top-width", border),

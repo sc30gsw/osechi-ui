@@ -38,7 +38,7 @@ function unnumberEveryElement(attribute: string): null {
   return null;
 }
 
-function computedStyleOfNumbered([attribute, number, property]: string[]): string {
+async function computedStyleOfNumbered([attribute, number, property]: string[]): Promise<string> {
   const find = (root: Document | ShadowRoot): Element | null => {
     const here = root.querySelector(`[${attribute}="${number}"]`);
     if (here !== null) return here;
@@ -54,6 +54,12 @@ function computedStyleOfNumbered([attribute, number, property]: string[]): strin
       `no element carries ${attribute}="${number}", so the page replaced the target between finding it and reading its style.`,
     );
   }
+  await Promise.allSettled(
+    found
+      .getAnimations()
+      .filter((animation) => animation instanceof CSSTransition)
+      .map((animation) => animation.finished),
+  );
   return getComputedStyle(found).getPropertyValue(property);
 }
 
@@ -105,10 +111,10 @@ export async function evaluateThroughTheNumbers<Result>(
   }
 }
 
-export function styleThroughTheNumber(
+export async function styleThroughTheNumber(
   page: Evaluates,
   target: NumberedTarget,
   property: string,
 ): Promise<string> {
-  return evaluateThroughTheNumber(page, target, computedStyleOfNumbered, [property]);
+  return await evaluateThroughTheNumber(page, target, computedStyleOfNumbered, [property]);
 }

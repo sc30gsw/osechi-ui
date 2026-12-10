@@ -119,6 +119,13 @@
       "sourceType": "github",
       "skillPath": "thermos/skills/thermos/SKILL.md",
       "computedHash": "aad6fd22c9524ba7cb9fd5ccf3523a2caac126e849cac27af09d2335964da116"
+    },
+    "ui-sdk": {
+      "source": "vercel-labs/ui",
+      "commit": "123792385d262fed6243714fc47d47025ed40097",
+      "sourceType": "github",
+      "skillPath": "packages/core/skills/ui-sdk/SKILL.md",
+      "computedHash": "5538091cb01d665527d95b848318c7653bce8dcbda85875660f8fe1286ca4c27"
     }
   }
 }

@@ -47,11 +47,13 @@ export const LiesOverTheSelectedTab: Story = {
   },
 };
 
-export const DrawsTheLineInsteadOfTheTab: Story = {
+const transparent = "rgba(0, 0, 0, 0)";
+
+export const LeavesTheLineToTheIndicator: Story = {
   play: async ({ canvas }) => {
     const tab = canvas.getByRole("tab", { name: "Profile" });
     await waitFor(() => expect(tab).toHaveAttribute("data-indicated"));
-    await expect(getComputedStyle(tab).borderBlockEndStyle).toBe("none");
+    await expect(getComputedStyle(tab).borderBlockEndColor).toBe(transparent);
   },
 };
 
@@ -70,9 +72,9 @@ export const KeepsTheTabTheSameSize: Story = {
   play: async ({ canvas }) => {
     const tab = canvas.getByRole("tab", { name: "Profile" });
     await waitFor(() => expect(tab).toHaveAttribute("data-indicated"));
-    await expect(getComputedStyle(tab).borderInlineEndStyle).toBe("none");
-    await expect(getComputedStyle(tab).paddingInlineEnd).toBe(
-      getComputedStyle(canvas.getByRole("tab", { name: "Security" })).paddingInlineEnd,
-    );
+    const other = getComputedStyle(canvas.getByRole("tab", { name: "Security" }));
+    await expect(getComputedStyle(tab).borderInlineStartColor).toBe(transparent);
+    await expect(getComputedStyle(tab).borderInlineStartWidth).toBe(other.borderInlineStartWidth);
+    await expect(getComputedStyle(tab).paddingInlineStart).toBe(other.paddingInlineStart);
   },
 };

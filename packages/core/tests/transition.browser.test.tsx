@@ -3,7 +3,7 @@ import { createSignal, flush } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
 
-const { Transition } = (await import("#/dist/index.js")) as typeof Library;
+const { Button, Transition } = (await import("#/dist/index.js")) as typeof Library;
 
 const duration = 300;
 
@@ -144,4 +144,29 @@ test("a Transition shown again within its exit delay keeps its child entered and
   await new Promise((resolve) => setTimeout(resolve, 200 + duration));
   expect(transition.child()?.style.opacity).toBe("1");
   expect(transition.calls).toEqual([]);
+});
+
+test("Button loader applies pre-entering opacity 0 before entering when loading flips from false to true", async () => {
+  const [loading, setLoading] = createSignal(false);
+  const host = document.createElement("div");
+  document.body.append(host);
+  const dispose = render(() => <Button loading={loading()}>Save</Button>, host);
+  const opacities: string[] = [];
+  const observer = new MutationObserver(() => {
+    const span = host.querySelector<HTMLElement>(".osechi-Button-loader > span");
+    const opacity = span?.style.opacity;
+    if (opacity !== undefined && opacity !== "" && opacity !== opacities.at(-1)) {
+      opacities.push(opacity);
+    }
+  });
+  observer.observe(host, { subtree: true, childList: true, attributes: true });
+  try {
+    setLoading(true);
+    flush();
+    await expect.poll(() => opacities).toEqual(["0", "1"]);
+  } finally {
+    observer.disconnect();
+    dispose();
+    host.remove();
+  }
 });

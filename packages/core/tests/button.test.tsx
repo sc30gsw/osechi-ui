@@ -13,6 +13,11 @@ test("Button preserves consumer aria-disabled, aria-busy and attributes.root.dis
   expect(valuesOf(root, "aria-disabled")).toEqual(["true"]);
   expect(valuesOf(root, "aria-busy")).toEqual(["true"]);
   expect(valuesOf(root, "data-disabled")).toEqual([true]);
+
+  const withRootDisabled = renderToString(() => (
+    <Button attributes={{ root: { disabled: true } }}>Save</Button>
+  ));
+  expect(valuesOf(rootElementOf(withRootDisabled), "disabled")).toEqual([true]);
 });
 
 test("Button loading Loader does not emit role=status inside aria-hidden loader wrapper", () => {

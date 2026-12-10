@@ -253,7 +253,7 @@ test.for(components)(
 );
 
 test.each(builtComponents)(
-  "%s renders, under its fixture, the root and every other key of its built styles object, each on one element that starts with exactly that key's compiled classes and then its stable class, the root first or the first part inside the container part",
+  "%s renders, under its fixture, the root on one element and every other key of its built styles object on at least one element, each starting with exactly that key's compiled classes and then its stable class, the root first or the first part inside the container part",
   (name) => {
     const parts = partsOf(name);
     const html = render(name);

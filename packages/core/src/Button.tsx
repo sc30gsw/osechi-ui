@@ -267,9 +267,13 @@ export function Button<T extends ValidComponent = "button">(rawProps: ButtonProp
   }));
   const focusAttrs = createMemo(() => buttonFocusAttributes(interaction()));
   const [loadingPhase, setLoadingPhase] = createSignal<ButtonLoadingPhase>((prev) =>
-    nextLoadingPhase(prev ?? "idle", Boolean(props.loading), false),
+    prev === undefined
+      ? props.loading
+        ? "loading"
+        : "idle"
+      : nextLoadingPhase(prev, Boolean(props.loading), false),
   );
-  const [animating, setAnimating] = createSignal(false);
+  const isTransitioning = () => loadingPhase() === "entering" || loadingPhase() === "leaving";
   const loaderVisible = createMemo(() => isLoaderMounted(loadingPhase()));
   const hasExplicitVariantOrColor = () =>
     rawProps.color !== undefined || rawProps.variant !== undefined;
@@ -337,21 +341,13 @@ export function Button<T extends ValidComponent = "button">(rawProps: ButtonProp
         mounted={Boolean(props.loading)}
         transition="slide-down"
         duration={150}
-        onEnter={() => setAnimating(true)}
-        onEntered={() => {
-          setAnimating(false);
-          setLoadingPhase((phase) => nextLoadingPhase(phase, true, true));
-        }}
-        onExit={() => setAnimating(true)}
-        onExited={() => {
-          setAnimating(false);
-          setLoadingPhase((phase) => nextLoadingPhase(phase, false, true));
-        }}
+        onEntered={() => setLoadingPhase((phase) => nextLoadingPhase(phase, true, true))}
+        onExited={() => setLoadingPhase((phase) => nextLoadingPhase(phase, false, true))}
       >
         {(transitionStyle) => (
           <Show when={loaderVisible()}>
             <span {...part("loader")} aria-hidden="true">
-              <TransitionSpan transitionStyle={animating() ? transitionStyle() : undefined}>
+              <TransitionSpan transitionStyle={isTransitioning() ? transitionStyle() : undefined}>
                 <Loader
                   aria-hidden="true"
                   color="var(--button-color)"

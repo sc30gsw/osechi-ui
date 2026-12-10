@@ -59,6 +59,7 @@ function draftsPanelDisplay(display: string): Story["play"] {
 }
 
 const lightColour = "oklch(0.92 0.1 95)";
+const darkColour = "oklch(0.4 0.12 260)";
 const white = "rgb(255, 255, 255)";
 
 function pillText(canvas: Canvas): string {
@@ -210,7 +211,7 @@ export const ContrastingTextOnAPill: Story = {
 };
 
 export const WhiteTextOnAPill: Story = {
-  args: { variant: "pills", color: lightColour, autoContrast: false },
+  args: { variant: "pills", color: darkColour, autoContrast: false },
   play: async ({ canvas }) => {
     await expect(pillText(canvas)).toBe(white);
   },

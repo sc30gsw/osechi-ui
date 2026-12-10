@@ -70,7 +70,8 @@ function coloursIn(scheme: Scheme): LookEntry[] {
     entry(indicatedPills, "background-color", tokens.segment, atIndicator, scheme),
     entry(indicatedPills, "background-color", "transparent", undefined, scheme),
     entry(outline, "background-color", tokens.surface, undefined, scheme),
-    entry(outline, "border-top-color", tokens.border, undefined, scheme),
+    entry(outline, "border-top-color", tokens.muted, undefined, scheme),
+    entry(outline, "border-bottom-color", tokens.muted, atList, scheme),
   ];
 }
 

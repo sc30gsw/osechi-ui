@@ -48,7 +48,7 @@ const styles = stylex.create({
       default: "transparent",
       '[data-selected][data-variant="default"]': tabsColors.line,
       '[data-selected][data-variant="default"][data-indicated]': "transparent",
-      '[data-selected][data-variant="outline"]': tokens["--osechi-color-border"],
+      '[data-selected][data-variant="outline"]': tokens["--osechi-color-muted"],
     },
     borderStyle: drawnInForcedColors,
     borderBlockEndWidth: {

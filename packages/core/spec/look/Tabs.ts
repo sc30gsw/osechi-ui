@@ -34,6 +34,10 @@ const pills = tabs({ root: { variant: "pills" } });
 const unstyledRoot = { variant: "pills", unstyled: true } as const;
 const unstyledPills = tabs({ root: unstyledRoot, indicator: true });
 const unstyledRoundedPills = tabs({ root: { ...unstyledRoot, radius: 8 }, indicator: true });
+const memberRadius = tabs({
+  root: { variant: "pills" },
+  firstTab: { style: { "--tabs-radius": "0.125rem" } },
+});
 const unstyledParts = tabs({
   root: unstyledRoot,
   list: { unstyled: true },
@@ -154,6 +158,7 @@ export const tabsLook: LookSpec = [
   entry(pills, "padding-inline-start", tabsReference.pillsPadding, atList),
   entry(pills, "border-top-left-radius", tabsReference.pillRadius),
   ...schemes.flatMap(radiiIn),
+  entry(memberRadius, "border-top-left-radius", "0.125rem"),
   entry(indicated, "border-bottom-width", line, atIndicator),
   entry(indicatedPills, "border-top-left-radius", tabsReference.pillRadius, atIndicator),
   entry(indicated, "border-top-width", "0px", atIndicator),

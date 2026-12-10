@@ -1,15 +1,15 @@
 export const pullRequestActions = ["opened", "reopened", "edited", "synchronize"] as const;
 
-export type PullRequestAction = (typeof pullRequestActions)[number];
+type PullRequestAction = (typeof pullRequestActions)[number];
 
-export type PullRequestEvent = {
+type PullRequestEvent = {
   pr: number;
   action: PullRequestAction;
   head_ref: string;
   title: string;
 };
 
-export type Webhook = { url: URL; secret: string };
+type Webhook = { url: URL; secret: string };
 
 export type Notice =
   | { kind: "skip"; reason: string }

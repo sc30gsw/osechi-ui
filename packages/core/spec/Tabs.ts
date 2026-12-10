@@ -243,6 +243,24 @@ export const tabsSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      says: "a color that is no colour, or null, on Tabs or on a Tab writes nothing: --tabs-color and --tabs-text-color stay unset",
+      about: "prop color",
+      fixture: tabs({ root: { variant: "pills" }, unbuiltFirstTab: { color: "nope" } }),
+      assert: ({ root, all, update }) => {
+        const written = () =>
+          [root, ...all(tab)].flatMap((each) => [
+            computed(each, "--tabs-color"),
+            computed(each, "--tabs-text-color"),
+          ]);
+        expect(written(), "with a Tab's color nope").toEqual(["", "", "", "", "", ""]);
+        update({ color: "nope" });
+        expect(written(), "with color nope on Tabs").toEqual(["", "", "", "", "", ""]);
+        update({ color: null });
+        expect(written(), "with color null on Tabs").toEqual(["", "", "", "", "", ""]);
+      },
+      status: "holds",
+    },
+    {
       says: "radius sets --tabs-radius on the root: a key is its step and a number of pixels is rem",
       about: "prop radius",
       fixture: tabs({ root: { radius: 8 } }),

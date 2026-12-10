@@ -56,6 +56,7 @@ type TabsFixture = {
   readonly root?: PropsOf<"Tabs">;
   readonly list?: Partial<PropsOf<"TabsList">>;
   readonly firstTab?: Partial<PropsOf<"TabsTab">>;
+  readonly unbuiltFirstTab?: Props;
   readonly panels?: Props;
 };
 
@@ -63,6 +64,7 @@ export function tabs({
   root = {},
   list = {},
   firstTab = {},
+  unbuiltFirstTab,
   panels,
 }: TabsFixture = {}): Node<"Tabs"> {
   const panel = (value: string, text: string) =>
@@ -71,7 +73,9 @@ export function tabs({
       : unbuilt("TabsPanel", { value, ...panels }, text);
   return fixture("Tabs", { defaultValue: "a", ...root }, [
     fixture("TabsList", { "aria-label": "Sections", ...list }, [
-      fixture("TabsTab", { value: "a", ...firstTab }, "A"),
+      unbuiltFirstTab === undefined
+        ? fixture("TabsTab", { value: "a", ...firstTab }, "A")
+        : unbuilt("TabsTab", { value: "a", ...unbuiltFirstTab }, "A"),
       fixture("TabsTab", { value: "b" }, "B"),
     ]),
     panel("a", "Panel A"),

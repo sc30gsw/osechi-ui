@@ -25,6 +25,28 @@ export default skillChecks({
       ],
     },
     {
+      name: "the SDK's placement loses to the consumer's style",
+      why: "A placement or custom property that the SDK's slot returns must win over a consumer's style, as ADR 0014 decides.",
+      edits: [
+        {
+          file: "packages/core/src/headless.ts",
+          replace: "return withSdkPlacement(withConsumerStyle(theirs, styled.style as Style), theirs);",
+          with: "return withConsumerStyle(theirs, styled.style as Style);",
+        },
+      ],
+      steps: [
+        {
+          run: { tool: "vitest", files: ["packages/core/tests/headless.test.tsx"], seed: 2129404205 },
+          expect: {
+            fail: [
+              { file: "packages/core/tests/headless.test.tsx", saying: "Counterexample", test: "bindSlot gives the behaviour only attributes, the consumer's over the component's" },
+              { file: "packages/core/tests/headless.test.tsx", saying: "to be 'sdk'", test: "bindSlot keeps the behaviour's value of each placement property" },
+            ],
+          },
+        },
+      ],
+    },
+    {
       name: "every slot accepts its bound part",
       why: "The seam's type must refuse a slot whose props do not satisfy the SDK slot.",
       edits: [

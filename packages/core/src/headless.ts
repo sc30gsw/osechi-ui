@@ -13,7 +13,7 @@ import { createRoot, merge, omit, untrack, useContext } from "solid-js";
 import type { ChangeDetails } from "#/src/change-details.ts";
 import { rootPart } from "#/src/parts.ts";
 import { PageNonceContext } from "#/src/run-time-style.ts";
-import { withConsumerStyle } from "#/src/style-props.ts";
+import { declarations, withConsumerStyle } from "#/src/style-props.ts";
 
 import type { createAgent as createSdkAgent } from "@ui-sdk/core/agent";
 
@@ -89,6 +89,47 @@ function isDeclarations(style: unknown): style is JSX.CSSProperties {
   return typeof style === "object" && style !== null;
 }
 
+const sdkPlacement: ReadonlySet<string> = new Set([
+  "position",
+  "top",
+  "right",
+  "bottom",
+  "left",
+  "inset",
+  "inset-block",
+  "inset-block-start",
+  "inset-block-end",
+  "inset-inline",
+  "inset-inline-start",
+  "inset-inline-end",
+  "margin",
+  "margin-top",
+  "margin-right",
+  "margin-bottom",
+  "margin-left",
+  "margin-block",
+  "margin-block-start",
+  "margin-block-end",
+  "margin-inline",
+  "margin-inline-start",
+  "margin-inline-end",
+]);
+
+function isSdkOwned(property: string): boolean {
+  return sdkPlacement.has(property) || property.startsWith("--");
+}
+
+function withSdkPlacement(
+  style: JSX.CSSProperties | string | undefined,
+  sdk: JSX.CSSProperties,
+): JSX.CSSProperties | string | undefined {
+  const owned: JSX.CSSProperties = Object.fromEntries(
+    Object.entries(sdk).filter(([property]) => isSdkOwned(property)),
+  );
+  if (Object.keys(owned).length === 0) return style;
+  return typeof style === "string" ? `${style}${declarations(owned)}` : { ...style, ...owned };
+}
+
 export function partId(base: string | undefined, part: string, value: string): string | undefined {
   return base === undefined ? undefined : `${base}-${part}-${idPart(value)}`;
 }
@@ -136,8 +177,8 @@ export function bindSlot(
       return styled.class;
     },
     get style() {
-      const theirs = behaviour.style;
-      return withConsumerStyle(isDeclarations(theirs) ? theirs : {}, styled.style as Style);
+      const theirs = isDeclarations(behaviour.style) ? behaviour.style : {};
+      return withSdkPlacement(withConsumerStyle(theirs, styled.style as Style), theirs);
     },
   });
 }

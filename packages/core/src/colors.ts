@@ -151,7 +151,7 @@ function resolveFilled(
   option: FilledColorOption,
   props: Readonly<Record<string, unknown>>,
 ): Resolved {
-  if (option.unless?.() === true) return nothingResolved;
+  if (option.unless?.()) return nothingResolved;
   const parsed = parsedOrWarned(props.color, "the component writes no colour");
   if (parsed === undefined) return nothingResolved;
   const resolved = classesOf(parsed);

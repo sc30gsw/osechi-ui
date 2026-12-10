@@ -163,7 +163,7 @@ export function tokenOf(scale: Scale, key: string): string | undefined {
   return Object.hasOwn(tokens, token) ? token : undefined;
 }
 
-function cssValue(
+export function cssValue(
   row: Pick<PropertyRow, "kind" | "scale">,
   written: string | number,
 ): string | undefined {

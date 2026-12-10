@@ -20,7 +20,8 @@ import { type Scale } from "#/src/style-prop-table.ts";
 import { colorLayer, componentLayer, layerOrder, libraryCascadeLayer } from "#/src/layers.ts";
 import { declarable } from "#/src/css-syntax.ts";
 import { fontFamilyToken, pageFontFamily } from "#/src/page-font.ts";
-import { type ScaleKey, tokenOf } from "#/src/style-props.ts";
+import { cssValue, type ScaleKey, type ScaleValue, tokenOf } from "#/src/style-props.ts";
+import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import { isRecord } from "#/src/box-mod.ts";
 import type { JSX, ValidComponent } from "@solidjs/web";
 import type * as Library from "#/src/index.ts";
@@ -111,6 +112,8 @@ export type OsechiTheme = {
   primaryColor?: Exclude<Palette, typeof primaryName>;
   /** The shade a palette's `filled` variant paints and, one darker, hovers (shade 8 for 9): one for both schemes, or one for each. Shade 6 unless given. */
   primaryShade?: PrimaryShade | { light: PrimaryShade; dark: PrimaryShade };
+  /** The radius of a component that takes `radius` and is given none, in place of its own: a key of the `radius` scale, a number of pixels or any CSS length. */
+  defaultRadius?: ScaleValue<"radius"> | null;
   /** The `gradient` variant's colours and angle where a component is given no `gradient`. */
   defaultGradient?: OsechiGradient;
   /** Keyed by the name a component is exported under, as `Button` or `GridCol`. */
@@ -211,6 +214,14 @@ function gradientDeclarationsOf(defaultGradient: unknown): string[] {
     .map(([property, value]) => `${property}:${value};`);
 }
 
+function defaultRadiusDeclarationsOf(given: unknown): string[] {
+  const written =
+    typeof given === "string" || (typeof given === "number" && Number.isFinite(given))
+      ? cssValue({ kind: "length", scale: scaleOfThemeKey.radius }, given)
+      : undefined;
+  return isWritableValue(written) ? [`${defaultRadius.property}:${written};`] : [];
+}
+
 function fontDeclarationsOf(theme: OsechiTheme): string[] {
   return themeFonts.flatMap(({ token, of }) => {
     const value = of(theme);
@@ -235,6 +246,7 @@ export function themeStyleSheet(theme: OsechiTheme, selector: string): string | 
       [
         ...scaleDeclarationsOf(theme),
         ...fontDeclarationsOf(theme),
+        ...defaultRadiusDeclarationsOf(theme.defaultRadius),
         ...gradientDeclarationsOf(theme.defaultGradient),
       ],
     ],

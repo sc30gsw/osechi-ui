@@ -1,6 +1,12 @@
 import { expect } from "vite-plus/test";
 import { fixture, unbuilt } from "#/spec/fixtures.ts";
-import type { Fixture, FunctionSpec, Props, Reference } from "#/spec/format.ts";
+import {
+  type Fixture,
+  type FunctionSpec,
+  type Props,
+  type Reference,
+  styledChild,
+} from "#/spec/format.ts";
 
 const reference = {
   props: [
@@ -119,14 +125,73 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
       about: "prop theme.defaultRadius",
       fixture: {
         ...fixture("Button", {}, "Save"),
-        provider: { unbuilt: { theme: { defaultRadius: "xs" } } },
+        provider: { props: { theme: { defaultRadius: "xs" } } },
       },
       assert: ({ root, update }) => {
         const themed = radiusOf(root);
         update({ radius: "xs" });
         expect(radiusOf(root), "defaultRadius").toBe(themed);
       },
-      status: { until: "foundations 14", fails: "defaultRadius: expected" },
+      status: "holds",
+    },
+    {
+      says: "a theme's defaultRadius given a number of pixels is the radius of a Button given that number",
+      about: "prop theme.defaultRadius",
+      fixture: {
+        ...fixture("Button", {}, "Save"),
+        provider: { props: { theme: { defaultRadius: 12 } } },
+      },
+      assert: ({ root, update }) => {
+        const themed = radiusOf(root);
+        update({ radius: 12 });
+        expect(radiusOf(root), "defaultRadius of a number").toBe(themed);
+      },
+      status: "holds",
+    },
+    {
+      says: "a theme's defaultRadius given a CSS length is the radius of a Button given that length",
+      about: "prop theme.defaultRadius",
+      fixture: {
+        ...fixture("Button", {}, "Save"),
+        provider: { props: { theme: { defaultRadius: "3px" } } },
+      },
+      assert: ({ root, update }) => {
+        const themed = radiusOf(root);
+        update({ radius: "3px" });
+        expect(radiusOf(root), "defaultRadius of a length").toBe(themed);
+      },
+      status: "holds",
+    },
+    {
+      says: "a radius given to a Button wins over the theme's defaultRadius, which a Button given none takes",
+      about: "prop theme.defaultRadius",
+      fixture: {
+        ...fixture("Button", { radius: "xl" }, "Save"),
+        provider: { props: { theme: { defaultRadius: "xs" } } },
+      },
+      assert: ({ root, update }) => {
+        const given = radiusOf(root);
+        update({ radius: undefined });
+        const themed = radiusOf(root);
+        update({ radius: "xs" });
+        expect(themed, "defaultRadius under the given radius").toBe(radiusOf(root));
+        expect(given, "the given radius").not.toBe(themed);
+      },
+      status: "holds",
+    },
+    {
+      says: "a theme's defaultRadius that would leave its declaration writes nothing: a Button keeps its own radius",
+      about: "prop theme.defaultRadius",
+      fixture: {
+        ...fixture("Button", {}, "Save"),
+        provider: { props: { theme: { defaultRadius: "1rem;color:red" } } },
+      },
+      assert: ({ root, update }) => {
+        const kept = radiusOf(root);
+        update({ radius: "3xl" });
+        expect(radiusOf(root), "the Button's own radius").toBe(kept);
+      },
+      status: "holds",
     },
     {
       says: "classes and styles given functions receive the theme the provider is given",
@@ -230,7 +295,46 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
       assert: ({ exports }) => {
         expect(typeof exports.Transition, "Transition").toBe("function");
       },
-      status: { until: "step 4", fails: "Transition: expected 'undefined' to be 'function'" },
+      status: "holds",
+    },
+    {
+      says: "a Transition given mounted renders its child, shown",
+      about: "export Transition",
+      fixture: fixture("Transition", { mounted: true }, styledChild),
+      assert: ({ root }) => {
+        expect(root.textContent, "the child").toBe("Content");
+        expect(root.checkVisibility(), "shown").toBe(true);
+      },
+      status: "holds",
+    },
+    {
+      says: "a Transition given mounted={false} renders nothing",
+      about: "export Transition",
+      fixture: fixture("Box", {}, [fixture("Transition", { mounted: false }, styledChild)]),
+      assert: ({ root }) => {
+        expect(root.childElementCount, "the child").toBe(0);
+      },
+      status: "holds",
+    },
+    {
+      says: "a Transition given mounted={false} and keepMounted keeps its child in the document, hidden",
+      about: "export Transition",
+      fixture: fixture("Transition", { mounted: false, keepMounted: true }, styledChild),
+      assert: ({ root }) => {
+        expect(root.textContent, "the child").toBe("Content");
+        expect(root.checkVisibility(), "shown").toBe(false);
+      },
+      status: "holds",
+    },
+    {
+      says: "a transition the table does not name gives the child no style and throws nothing",
+      about: "export Transition",
+      fixture: unbuilt("Transition", { mounted: true, transition: "spin" }, styledChild),
+      assert: ({ root }) => {
+        expect(root.style.length, "the child's declarations").toBe(0);
+        expect(root.checkVisibility(), "shown").toBe(true);
+      },
+      status: "holds",
     },
   ],
 };

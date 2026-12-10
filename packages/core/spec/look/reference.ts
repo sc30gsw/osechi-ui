@@ -53,6 +53,14 @@ export const statuses = {
 
 export const functionalReference = {
   defaultGradient: { from: "#228be6", to: "#15aabf", deg: "45deg" },
+  transition: { duration: "250ms" },
+} as const;
+
+export const motion = {
+  smooth: "ease",
+  out: "cubic-bezier(0, 0, 0.2, 1)",
+  press: "250ms",
+  colour: "100ms",
 } as const;
 
 export function mix(one: string, percent: number, other: string, otherPercent?: number): string {

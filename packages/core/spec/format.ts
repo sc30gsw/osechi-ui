@@ -17,6 +17,8 @@ export type Props = { readonly [name: string]: unknown };
 
 export const linkRoot = Symbol("osechi.spec.linkRoot");
 
+export const styledChild = Symbol("osechi.spec.styledChild");
+
 export type Scheme = "light" | "dark";
 
 export type State = "rest" | "hover" | "pressed" | "focus-visible";
@@ -48,7 +50,7 @@ export type Node<C extends ComponentPath> = Given<PropsOf<C>> & {
 
 type AnyNode<C extends ComponentPath = ComponentPath> = C extends unknown ? Node<C> : never;
 
-export type Children = string | readonly AnyNode[];
+export type Children = string | readonly AnyNode[] | typeof styledChild;
 
 type ProviderProps = Omit<PropsOf<"OsechiProvider">, "getRootElement">;
 
@@ -142,6 +144,7 @@ export const lookProperties = {
   transform: "text",
   "transition-duration": "text",
   "transition-property": "text",
+  "transition-timing-function": "text",
 } as const satisfies Readonly<Record<string, "colour" | "text">>;
 
 export type LookProperty = keyof typeof lookProperties;

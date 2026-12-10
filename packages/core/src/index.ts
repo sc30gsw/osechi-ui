@@ -32,3 +32,5 @@ export { createTheme, type OsechiTheme } from "#/src/create-theme.ts";
 export { localStorageColorSchemeManager } from "#/src/local-storage-manager.ts";
 export { OsechiProvider, type OsechiProviderProps } from "#/src/osechi-provider.tsx";
 export { type TabsChangeDetails, type TabsChangeReason } from "#/src/tabs-change.ts";
+export { Transition, type TransitionProps } from "#/src/transition.tsx";
+export { type TransitionName, type TransitionStyles } from "#/src/transitions.ts";

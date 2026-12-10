@@ -64,6 +64,16 @@ const indicatedTabColouredPill = tabs({
   indicator: true,
 });
 const outline = tabs({ root: { variant: "outline" } });
+const verticalOutline = tabs({ root: { variant: "outline", orientation: "vertical" } });
+const rightOutline = tabs({
+  root: { variant: "outline", orientation: "vertical", placement: "right" },
+});
+const indicatedInverted = tabs({ root: { inverted: true }, indicator: true });
+const indicatedVertical = tabs({ root: { orientation: "vertical" }, indicator: true });
+const indicatedRight = tabs({
+  root: { orientation: "vertical", placement: "right" },
+  indicator: true,
+});
 const grown = tabs({ list: { grow: true } });
 const centred = tabs({ list: { justify: "center" } });
 
@@ -146,10 +156,29 @@ export const tabsLook: LookSpec = [
   ...schemes.flatMap(radiiIn),
   entry(indicated, "border-bottom-width", line, atIndicator),
   entry(indicatedPills, "border-top-left-radius", tabsReference.pillRadius, atIndicator),
+  entry(indicated, "border-top-width", "0px", atIndicator),
+  entry(indicatedInverted, "border-top-width", line, atIndicator),
+  entry(indicatedInverted, "border-bottom-width", "0px", atIndicator),
+  entry(indicatedVertical, "border-left-width", line, atIndicator),
+  entry(indicatedVertical, "border-right-width", "0px", atIndicator),
+  entry(indicatedRight, "border-right-width", line, atIndicator),
+  entry(indicatedRight, "border-left-width", "0px", atIndicator),
   entry(outline, "border-top-width", border),
   entry(outline, "border-bottom-width", "0px"),
   entry(outline, "border-top-left-radius", tabsReference.radius),
   entry(outline, "border-bottom-width", border, atList),
+  entry(verticalOutline, "border-right-width", border, atList),
+  entry(verticalOutline, "border-left-width", "0px", atList),
+  entry(verticalOutline, "border-left-width", border),
+  entry(verticalOutline, "border-right-width", "0px"),
+  entry(verticalOutline, "border-top-left-radius", tabsReference.radius),
+  entry(verticalOutline, "border-end-end-radius", "0px"),
+  entry(rightOutline, "border-left-width", border, atList),
+  entry(rightOutline, "border-right-width", "0px", atList),
+  entry(rightOutline, "border-right-width", border),
+  entry(rightOutline, "border-left-width", "0px"),
+  entry(rightOutline, "border-end-end-radius", tabsReference.radius),
+  entry(rightOutline, "border-top-left-radius", "0px"),
   entry(grown, "flex-grow", "1"),
   entry(centred, "justify-content", "center", atList),
 ];

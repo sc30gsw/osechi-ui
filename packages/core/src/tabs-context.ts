@@ -22,6 +22,12 @@ type TabsLook = {
 
 type TabsLineSide = "block-start" | "block-end" | "inline-start" | "inline-end";
 
+export type TabsLineSelectors = { readonly [Side in TabsLineSide]: `[data-line="${Side}"]` };
+
+export type TabsVariantSelectors = {
+  readonly [Variant in TabsVariant]: `[data-variant="${Variant}"]`;
+};
+
 function lineSide(look: TabsLook): TabsLineSide | undefined {
   if (look.variant === "pills") return undefined;
   if (look.orientation !== "vertical") return look.inverted ? "block-start" : "block-end";

@@ -10,37 +10,49 @@ import {
 } from "#/src/parts.ts";
 import { tabsColors } from "#/src/tabs-colors.stylex.ts";
 import { tabsLengths, tabsRadius } from "#/src/tabs-shape.stylex.ts";
-import { useTabs } from "#/src/tabs-context.ts";
+import { type TabsLineSelectors, type TabsVariantSelectors, useTabs } from "#/src/tabs-context.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
-const underline = '[data-variant="default"]';
-const pills = '[data-variant="pills"]';
+const variant = {
+  default: '[data-variant="default"]',
+  outline: '[data-variant="outline"]',
+  pills: '[data-variant="pills"]',
+} as const satisfies TabsVariantSelectors;
 const lineAt = {
-  blockStart: '[data-line="block-start"]',
-  blockEnd: '[data-line="block-end"]',
-  inlineStart: '[data-line="inline-start"]',
-  inlineEnd: '[data-line="inline-end"]',
-} as const;
+  "block-start": '[data-line="block-start"]',
+  "block-end": '[data-line="block-end"]',
+  "inline-start": '[data-line="inline-start"]',
+  "inline-end": '[data-line="inline-end"]',
+} as const satisfies TabsLineSelectors;
 
 const styles = stylex.create({
   root: {
     backgroundColor: {
       default: "transparent",
-      '[data-variant="pills"]': tabsColors.pill,
+      [variant.pills]: tabsColors.pill,
     },
     borderColor: {
       default: tabsColors.line,
-      '[data-variant="pills"]': "transparent",
+      [variant.pills]: "transparent",
     },
     borderStyle: "solid",
-    borderBlockEndWidth: { default: 0, [`${underline}${lineAt.blockEnd}`]: tabsLengths.line },
-    borderBlockStartWidth: { default: 0, [`${underline}${lineAt.blockStart}`]: tabsLengths.line },
-    borderInlineEndWidth: { default: 0, [`${underline}${lineAt.inlineEnd}`]: tabsLengths.line },
+    borderBlockEndWidth: {
+      default: 0,
+      [`${variant.default}${lineAt["block-end"]}`]: tabsLengths.line,
+    },
+    borderBlockStartWidth: {
+      default: 0,
+      [`${variant.default}${lineAt["block-start"]}`]: tabsLengths.line,
+    },
+    borderInlineEndWidth: {
+      default: 0,
+      [`${variant.default}${lineAt["inline-end"]}`]: tabsLengths.line,
+    },
     borderInlineStartWidth: {
       default: 0,
-      [`${underline}${lineAt.inlineStart}`]: tabsLengths.line,
+      [`${variant.default}${lineAt["inline-start"]}`]: tabsLengths.line,
     },
-    borderRadius: { default: 0, [pills]: tabsRadius.pill },
+    borderRadius: { default: 0, [variant.pills]: tabsRadius.pill },
     boxSizing: "border-box",
     height: "var(--active-tab-height)",
     left: "var(--active-tab-left)",

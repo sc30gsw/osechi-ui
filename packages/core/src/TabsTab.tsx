@@ -164,7 +164,7 @@ export type TabsTabProps = ElementProps<
     value: string;
     leftSection?: JSX.Element;
     rightSection?: JSX.Element;
-    /** This tab's line, or its pill, in place of the colour of the `Tabs`. */
+    /** This tab's line, or its pill, in place of the colour of the `Tabs`; a `Tabs.Indicator` draws the colour of the `Tabs` instead. */
     color?: OsechiColor;
   }
 >;
@@ -181,6 +181,7 @@ export function TabsTab(rawProps: TabsTabProps) {
       color: {
         filled: { color: "--tabs-color", text: "--tabs-text-color" },
         autoContrast: tabs.autoContrast,
+        unless: tabs.indicated,
       },
       own: {
         get id() {

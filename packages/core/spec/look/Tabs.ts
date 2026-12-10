@@ -46,6 +46,11 @@ const whiteTextTabPill = tabs({
 });
 const indicated = tabs({ indicator: true });
 const indicatedPills = tabs({ root: { variant: "pills" }, indicator: true });
+const indicatedTabColouredPill = tabs({
+  root: { variant: "pills", color: "navy" },
+  firstTab: { color: testColours.salmon },
+  indicator: true,
+});
 const outline = tabs({ root: { variant: "outline" } });
 const grown = tabs({ list: { grow: true } });
 const centred = tabs({ list: { justify: "center" } });
@@ -71,6 +76,8 @@ function coloursIn(scheme: Scheme): LookEntry[] {
     entry(indicated, "border-bottom-color", "transparent", undefined, scheme),
     entry(indicatedPills, "background-color", tokens.segment, atIndicator, scheme),
     entry(indicatedPills, "background-color", "transparent", undefined, scheme),
+    entry(indicatedTabColouredPill, "background-color", "navy", atIndicator, scheme),
+    entry(indicatedTabColouredPill, "color", "white", undefined, scheme),
     entry(outline, "background-color", tokens.surface, undefined, scheme),
     entry(outline, "border-top-color", tokens.muted, undefined, scheme),
     entry(outline, "border-bottom-color", tokens.muted, atList, scheme),

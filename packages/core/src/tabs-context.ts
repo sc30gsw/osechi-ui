@@ -18,12 +18,22 @@ type TabsLook = {
   readonly inverted: boolean;
 };
 
+type TabsLineSide = "block-start" | "block-end" | "inline-start" | "inline-end";
+
+function lineSide(look: TabsLook): TabsLineSide | undefined {
+  if (look.variant === "pills") return undefined;
+  if (look.orientation !== "vertical") return look.inverted ? "block-start" : "block-end";
+  if (look.variant === "outline") return look.placement === "right" ? "inline-start" : "inline-end";
+  return look.placement === "right" ? "inline-end" : "inline-start";
+}
+
 export function lookAttributes(look: TabsLook) {
   const vertical = look.orientation === "vertical";
   return {
     variant: look.variant,
     placement: vertical ? look.placement : undefined,
     inverted: !vertical && look.inverted,
+    line: lineSide(look),
   };
 }
 

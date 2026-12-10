@@ -2,6 +2,7 @@ import { createUncontrolled } from "@osechi/primitives";
 import { createSignal } from "solid-js";
 import * as stylex from "@stylexjs/stylex";
 import type { OsechiColor } from "#/src/colors.ts";
+import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import { changeDetailsOf, createBehaviour, tabs } from "#/src/headless.ts";
 import {
   type ControlledProps,
@@ -24,6 +25,7 @@ import {
   type TabsVariant,
 } from "#/src/tabs-context.ts";
 import { TabsIndicator } from "#/src/TabsIndicator.tsx";
+import { tabsShape } from "#/src/tabs-shape.stylex.ts";
 import { TabsList } from "#/src/TabsList.tsx";
 import { TabsPanel } from "#/src/TabsPanel.tsx";
 import { TabsTab } from "#/src/TabsTab.tsx";
@@ -35,6 +37,10 @@ const tab = '[role="tab"]';
 
 const styles = stylex.create({
   root: {
+    [tabsShape.radius]: {
+      default: `var(--tabs-radius, var(${defaultRadius.property}, ${tokens["--osechi-radius-lg"]}))`,
+      '[data-variant="pills"]': `var(--tabs-radius, var(${defaultRadius.property}, ${tokens["--osechi-radius-3xl"]}))`,
+    },
     display: "flex",
     flexDirection: {
       default: "column",

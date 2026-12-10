@@ -7,13 +7,20 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
-import { defaultRadius } from "#/src/default-radius.stylex.ts";
+import { tabsLengths, tabsShape } from "#/src/tabs-shape.stylex.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { tabsListVariables } from "#/src/TabsList.variables.ts";
 import { useTabs } from "#/src/tabs-context.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
-const pillsPadding = "0.25rem";
+const pills = '[data-variant="pills"]';
+const vertical = '[data-orientation="vertical"]';
+const lineAt = {
+  blockStart: '[data-line="block-start"]',
+  blockEnd: '[data-line="block-end"]',
+  inlineStart: '[data-line="inline-start"]',
+  inlineEnd: '[data-line="inline-end"]',
+} as const;
 
 const styles = stylex.create({
   root: {
@@ -25,97 +32,25 @@ const styles = stylex.create({
       default: "transparent",
       '[data-variant="pills"]': tokens["--osechi-color-default"],
     },
-    borderBlockEndColor: {
+    borderColor: {
       default: tokens["--osechi-color-border"],
       '[data-variant="pills"]': "transparent",
     },
-    borderBlockEndStyle: {
-      default: "none",
-      '[data-variant="default"]': {
-        default: "solid",
-        '[data-orientation="vertical"]': "none",
-        "[data-inverted]": "none",
-      },
-      '[data-variant="outline"]': {
-        default: "solid",
-        '[data-orientation="vertical"]': "none",
-        "[data-inverted]": "none",
-      },
-    },
-    borderBlockEndWidth: "1px",
-    borderBlockStartColor: {
-      default: tokens["--osechi-color-border"],
-      '[data-variant="pills"]': "transparent",
-    },
-    borderBlockStartStyle: {
-      default: "none",
-      "[data-inverted]": {
-        default: "none",
-        '[data-variant="default"]': "solid",
-        '[data-variant="outline"]': "solid",
-      },
-    },
-    borderBlockStartWidth: "1px",
-    borderInlineEndColor: {
-      default: tokens["--osechi-color-border"],
-      '[data-variant="pills"]': "transparent",
-    },
-    borderInlineEndStyle: {
-      default: "none",
-      '[data-orientation="vertical"]': {
-        default: "none",
-        '[data-variant="default"]': {
-          default: "none",
-          '[data-placement="right"]': "solid",
-        },
-        '[data-variant="outline"]': {
-          default: "solid",
-          '[data-placement="right"]': "none",
-        },
-      },
-    },
-    borderInlineEndWidth: "1px",
-    borderInlineStartColor: {
-      default: tokens["--osechi-color-border"],
-      '[data-variant="pills"]': "transparent",
-    },
-    borderInlineStartStyle: {
-      default: "none",
-      '[data-orientation="vertical"]': {
-        default: "none",
-        '[data-variant="default"]': {
-          default: "solid",
-          '[data-placement="right"]': "none",
-        },
-        '[data-variant="outline"]': {
-          default: "none",
-          '[data-placement="right"]': "solid",
-        },
-      },
-    },
-    borderInlineStartWidth: "1px",
+    borderStyle: "solid",
+    borderBlockEndWidth: { default: 0, [lineAt.blockEnd]: tabsLengths.edge },
+    borderBlockStartWidth: { default: 0, [lineAt.blockStart]: tabsLengths.edge },
+    borderInlineEndWidth: { default: 0, [lineAt.inlineEnd]: tabsLengths.edge },
+    borderInlineStartWidth: { default: 0, [lineAt.inlineStart]: tabsLengths.edge },
     borderRadius: {
       default: 0,
-      '[data-variant="pills"]': `calc(var(--tabs-radius, var(${defaultRadius.property}, ${tokens["--osechi-radius-3xl"]})) + ${pillsPadding})`,
+      [pills]: `calc(${tabsShape.radius} + ${tabsLengths.pillsPadding})`,
     },
     display: "flex",
-    flexDirection: {
-      default: "row",
-      '[data-orientation="vertical"]': "column",
-    },
+    flexDirection: { default: "row", [vertical]: "column" },
     flexWrap: "wrap",
-    gap: {
-      default: 0,
-      '[data-orientation="vertical"]': {
-        default: 0,
-        '[data-variant="pills"]': pillsPadding,
-      },
-    },
+    gap: { default: 0, [`${vertical}${pills}`]: tabsLengths.pillsPadding },
     justifyContent: "var(--tabs-justify, flex-start)",
-    padding: {
-      default: 0,
-      '[data-variant="pills"]': pillsPadding,
-    },
+    padding: { default: 0, [pills]: tabsLengths.pillsPadding },
     position: "relative",
   },
 });

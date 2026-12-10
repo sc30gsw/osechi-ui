@@ -61,11 +61,16 @@ test("a prop's control is a select only for a closed union of literals or litera
     span: { type: "number" },
     responsiveClosed: select("column", "row"),
     shape: { type: "object" },
-    propsBag: { type: "object" },
+    propsBag: { type: false },
     callbacks: { type: false },
     tag: select("div", "span"),
     handler: { type: false },
   });
+
+  const callable = Object.fromEntries(props.map(({ name, callable }) => [name, callable]));
+  expect(callable.propsBag).toBe(false);
+  expect(callable.callbacks).toBe(true);
+  expect(callable.handler).toBe(true);
 });
 
 const sharedPropTypes = join(repositoryRoot, "packages/core/src/parts.ts");

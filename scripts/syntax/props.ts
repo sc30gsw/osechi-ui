@@ -54,6 +54,7 @@ export type ComponentProp = {
   readonly declaredBy: string;
   readonly declarations: readonly ts.Node[];
   readonly kinds: ReadonlySet<MemberKind>;
+  readonly callable: boolean;
   readonly description: string;
   readonly values?: readonly Option[];
   readonly defaultValue?: string;
@@ -65,7 +66,10 @@ type PropsOptions = {
   readonly defaults?: ReadonlyMap<ts.Node, string>;
 };
 
-type Member = { kind: "literal"; value: Option } | { kind: Exclude<MemberKind, "literal"> };
+type Member =
+  | { kind: "literal"; value: Option }
+  | { kind: "function"; allCallable: boolean }
+  | { kind: Exclude<MemberKind, "literal" | "function"> };
 
 type Chosen = { readonly control: Control; readonly values?: readonly Option[] };
 
@@ -112,18 +116,20 @@ function memberOf(program: Program, type: Type): Member[] {
   if (isSuggestion(program, part)) return [{ kind: "suggested" }];
   if (isStringLike(part)) return [{ kind: "text" }];
   if ((part.flags & TypeFlags.Number) !== 0) return [{ kind: "number" }];
+  if (isCallable(program, part)) return [{ kind: "function", allCallable: true }];
   const properties = program.checker.getPropertiesOfType(part);
-  return isCallable(program, part) ||
-    (properties.length > 0 &&
-      properties.every((property) => {
-        const type = program.checker.getTypeOfSymbol(property);
-        return (
-          type !== undefined &&
-          isCallable(program, program.checker.getNonNullableType(type) ?? type)
-        );
-      }))
-    ? [{ kind: "function" }]
-    : [{ kind: "object" }];
+  let someCallable = false;
+  let allCallable = properties.length > 0;
+  for (const property of properties) {
+    const propType = program.checker.getTypeOfSymbol(property);
+    const callable =
+      propType !== undefined &&
+      isCallable(program, program.checker.getNonNullableType(propType) ?? propType);
+    if (callable) someCallable = true;
+    else allCallable = false;
+    if (someCallable && !allCallable) break;
+  }
+  return someCallable ? [{ kind: "function", allCallable }] : [{ kind: "object" }];
 }
 
 function isCallable(program: Program, type: Type): boolean {
@@ -347,6 +353,9 @@ function propOf(
     declaredBy: ownerName(declarations[0]),
     declarations,
     kinds: new Set(members.map(({ kind }) => kind)),
+    callable: members.every(
+      (member) => member.kind === "absent" || (member.kind === "function" && member.allCallable),
+    ),
     description:
       oneLine(program.checker.getDocumentationCommentOfSymbol(symbol)) || describe(declarations),
     ...(values === undefined ? {} : { values }),

@@ -905,8 +905,6 @@ test("changing Tabs defaultValue remounts the preview so the new initial tab sho
   const panel = () => preview(host).querySelector('[role="tabpanel"]:not([hidden])')?.textContent;
 
   expect(panel()).toBe("Inbox panel");
-  const drafts = preview(host).querySelector('[role="tab"][data-value], [role="tab"]');
-  void drafts;
   const draftsTab = () =>
     [...preview(host).querySelectorAll('[role="tab"]')].find((tab) => tab.textContent === "Drafts");
   await userEvent.click(draftsTab() as HTMLElement);
@@ -983,8 +981,6 @@ test("the layout configurators show child elements in the preview and the copied
     expect(preview(mount("Group")).textContent).toContain(text);
     expect(preview(mount("Stack")).textContent).toContain(text);
   }
-  const flexHosts = mounted.slice(-3);
-  void flexHosts;
 });
 
 test("Reset is offered for a custom colour chosen but not typed, and for JSON that does not parse, with no other prop changed", async () => {

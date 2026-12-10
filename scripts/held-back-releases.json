@@ -20,18 +20,6 @@
     "liftWhen": "PR80 and the K4 verification migration land, when the dependency bump can be verified without reconfirming the machinery being deleted"
   },
   {
-    "name": "@vitest/browser-playwright",
-    "reason": "vite-plus, at the version the catalog pins, depends on vitest 5.1.1 and its @vitest packages exactly, and asks for @vitest/browser-playwright 5.1.1 as its peer, so a newer @vitest/browser-playwright installs a second vitest beside the one vp test runs.",
-    "liftWhen": "the vite-plus that the catalog pins no longer requires vitest 5.1.1 exactly; the check then fails on this entry by name.",
-    "while": {
-      "pin": "vite-plus",
-      "requiresExactly": {
-        "name": "vitest",
-        "version": "5.1.1"
-      }
-    }
-  },
-  {
     "name": "e2e",
     "reason": "newest-releases requires a separate dependency pull request before PR80 can merge, while a catalog bump now would reconfirm every check skill through the Last confirmed machinery that the correct pass is replacing",
     "liftWhen": "PR80 and the K4 verification migration land, when the dependency bump can be verified without reconfirming the machinery being deleted"
@@ -40,16 +28,6 @@
     "name": "storybook",
     "reason": "newest-releases requires a separate dependency pull request before PR80 can merge, while a catalog bump now would reconfirm every check skill through the Last confirmed machinery that the correct pass is replacing",
     "liftWhen": "PR80 and the K4 verification migration land, when the dependency bump can be verified without reconfirming the machinery being deleted"
-  },
-  {
-    "name": "vite",
-    "reason": "the target/config e2e migration stack is still under verification, and moving the build, test or audit toolchain now would restart long browser and mutation proofs without product need",
-    "liftWhen": "the target/config e2e migration stack lands, when the toolchain bump can be verified once without invalidating its proofs"
-  },
-  {
-    "name": "vite-plus",
-    "reason": "the target/config e2e migration stack is still under verification, and moving the build, test or audit toolchain now would restart long browser and mutation proofs without product need",
-    "liftWhen": "the target/config e2e migration stack lands, when the toolchain bump can be verified once without invalidating its proofs"
   },
   {
     "name": "tla-ts",

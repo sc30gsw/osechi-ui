@@ -30,6 +30,8 @@ const vertical = tabs({ root: { orientation: "vertical" } });
 const right = tabs({ root: { orientation: "vertical", placement: "right" } });
 const inverted = tabs({ root: { inverted: true } });
 const pills = tabs({ root: { variant: "pills" } });
+const unstyledPills = tabs({ root: { variant: "pills", unstyled: true } });
+const unstyledRoundedPills = tabs({ root: { variant: "pills", unstyled: true, radius: 8 } });
 const colouredPill = tabs({ root: { variant: "pills", color: testColours.salmon } });
 const whiteTextPill = tabs({
   root: { variant: "pills", color: testColours.salmon, autoContrast: false },
@@ -101,6 +103,8 @@ export const tabsLook: LookSpec = [
   entry(inverted, "border-top-width", line),
   entry(pills, "padding-inline-start", tabsReference.pillsPadding, atList),
   entry(pills, "border-top-left-radius", tabsReference.pillRadius),
+  entry(unstyledPills, "border-top-left-radius", tabsReference.pillRadius),
+  entry(unstyledRoundedPills, "border-top-left-radius", "0.5rem"),
   entry(indicated, "border-bottom-width", line, atIndicator),
   entry(indicatedPills, "border-top-left-radius", tabsReference.pillRadius, atIndicator),
   entry(outline, "border-top-width", border),

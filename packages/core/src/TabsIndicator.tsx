@@ -9,7 +9,7 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { tabsColors } from "#/src/tabs-colors.stylex.ts";
-import { tabsLengths, tabsShape } from "#/src/tabs-shape.stylex.ts";
+import { tabsLengths, tabsRadius } from "#/src/tabs-shape.stylex.ts";
 import { useTabs } from "#/src/tabs-context.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
@@ -40,7 +40,7 @@ const styles = stylex.create({
       default: 0,
       [`${underline}${lineAt.inlineStart}`]: tabsLengths.line,
     },
-    borderRadius: { default: 0, [pills]: tabsShape.radius },
+    borderRadius: { default: 0, [pills]: tabsRadius.pill },
     boxSizing: "border-box",
     height: "var(--active-tab-height)",
     left: "var(--active-tab-left)",

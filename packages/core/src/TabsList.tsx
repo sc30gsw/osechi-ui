@@ -7,7 +7,7 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
-import { tabsLengths, tabsShape } from "#/src/tabs-shape.stylex.ts";
+import { tabsLengths, tabsRadius } from "#/src/tabs-shape.stylex.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { tabsListVariables } from "#/src/TabsList.variables.ts";
 import { useTabs } from "#/src/tabs-context.ts";
@@ -44,7 +44,7 @@ const styles = stylex.create({
     borderInlineStartWidth: { default: 0, [lineAt.inlineStart]: tabsLengths.edge },
     borderRadius: {
       default: 0,
-      [pills]: `calc(${tabsShape.radius} + ${tabsLengths.pillsPadding})`,
+      [pills]: `calc(${tabsRadius.pill} + ${tabsLengths.pillsPadding})`,
     },
     display: "flex",
     flexDirection: { default: "row", [vertical]: "column" },

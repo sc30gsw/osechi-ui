@@ -16,7 +16,7 @@ import { rendersSomething } from "#/src/renders-something.ts";
 import { useTabs } from "#/src/tabs-context.ts";
 import { primaryColors } from "#/src/primary-colors.stylex.ts";
 import { tabsColors } from "#/src/tabs-colors.stylex.ts";
-import { tabsLengths, tabsShape } from "#/src/tabs-shape.stylex.ts";
+import { tabsLengths, tabsRadius } from "#/src/tabs-shape.stylex.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
@@ -77,27 +77,27 @@ const styles = stylex.create({
     },
     borderStartStartRadius: {
       default: 0,
-      [pills]: tabsShape.radius,
-      [`${outline}${lineAt.blockEnd}`]: tabsShape.radius,
-      [`${outline}${lineAt.inlineEnd}`]: tabsShape.radius,
+      [pills]: tabsRadius.pill,
+      [`${outline}${lineAt.blockEnd}`]: tabsRadius.corner,
+      [`${outline}${lineAt.inlineEnd}`]: tabsRadius.corner,
     },
     borderStartEndRadius: {
       default: 0,
-      [pills]: tabsShape.radius,
-      [`${outline}${lineAt.blockEnd}`]: tabsShape.radius,
-      [`${outline}${lineAt.inlineStart}`]: tabsShape.radius,
+      [pills]: tabsRadius.pill,
+      [`${outline}${lineAt.blockEnd}`]: tabsRadius.corner,
+      [`${outline}${lineAt.inlineStart}`]: tabsRadius.corner,
     },
     borderEndStartRadius: {
       default: 0,
-      [pills]: tabsShape.radius,
-      [`${outline}${lineAt.blockStart}`]: tabsShape.radius,
-      [`${outline}${lineAt.inlineEnd}`]: tabsShape.radius,
+      [pills]: tabsRadius.pill,
+      [`${outline}${lineAt.blockStart}`]: tabsRadius.corner,
+      [`${outline}${lineAt.inlineEnd}`]: tabsRadius.corner,
     },
     borderEndEndRadius: {
       default: 0,
-      [pills]: tabsShape.radius,
-      [`${outline}${lineAt.blockStart}`]: tabsShape.radius,
-      [`${outline}${lineAt.inlineStart}`]: tabsShape.radius,
+      [pills]: tabsRadius.pill,
+      [`${outline}${lineAt.blockStart}`]: tabsRadius.corner,
+      [`${outline}${lineAt.inlineStart}`]: tabsRadius.corner,
     },
     boxSizing: "border-box",
     color: {

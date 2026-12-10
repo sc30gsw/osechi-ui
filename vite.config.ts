@@ -44,8 +44,12 @@ const workspaceProgramOpeners = ["tests/rules/**", "tests/support/**", "scripts/
 const programOpeners = [...workspaceProgramOpeners, coreProgramOpener];
 const storybookConfigDirectory = join(import.meta.dirname, "apps/storybook/.storybook");
 const preBundledForBrowserTests = ["axe-core", "fast-check", "vite-plus/test/browser"];
-const preBundledForSpecTests = ["@stylexjs/stylex", "axe-core", "vite-plus/test/browser"];
-const preBundledForConfiguratorTests = [...preBundledForSpecTests, "fast-check"];
+const preBundledForSpecTests = [
+  "@stylexjs/stylex",
+  "axe-core",
+  "fast-check",
+  "vite-plus/test/browser",
+];
 const propertyRunner = "tests/support/properties.ts";
 const fastCheckRunners = [
   "assert",
@@ -238,7 +242,12 @@ function withoutRefresh<P extends { test: object }>(project: P) {
     ...project,
     extends: false as const,
     plugins: lazyPlugins(() => [solid({ refresh: false })]),
-    test: { ...project.test, ...timeouts, tags: ruleTags },
+    test: {
+      ...project.test,
+      ...timeouts,
+      tags: ruleTags,
+      env: { [seedVariable]: process.env[seedVariable] ?? "" },
+    },
   };
 }
 
@@ -326,7 +335,7 @@ const projects = [
       ...inEveryEngine({
         name: "configurator",
         include: configuratorTests,
-        preBundled: preBundledForConfiguratorTests,
+        preBundled: preBundledForSpecTests,
         leftToTheLinkedBuild: allowedRuntimeDependencyNames(),
       }),
       plugins: [storyControls()],

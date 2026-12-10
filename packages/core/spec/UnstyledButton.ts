@@ -60,6 +60,59 @@ export const unstyledButtonSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      says: "the native button root carries no attribute of its own but type: no data-slot, role, tabindex, aria-disabled or data-disabled",
+      about: "prop component",
+      fixture: fixture("UnstyledButton", {}, label),
+      assert: ({ root }) => {
+        for (const name of ["data-slot", "role", "tabindex", "aria-disabled", "data-disabled"]) {
+          expect(root.hasAttribute(name), name).toBe(false);
+        }
+      },
+      status: "holds",
+    },
+    {
+      says: "a consumer's data-slot, role and tabIndex reach the native button root unchanged",
+      about: "prop component",
+      fixture: unbuilt(
+        "UnstyledButton",
+        { "data-slot": "consumer-slot", role: "switch", tabIndex: -1 },
+        label,
+      ),
+      assert: ({ root }) => {
+        expect(root.getAttribute("data-slot"), "data-slot").toBe("consumer-slot");
+        expect(root.getAttribute("role"), "role").toBe("switch");
+        expect(root.getAttribute("tabindex"), "tabindex").toBe("-1");
+      },
+      status: "holds",
+    },
+    {
+      says: "disabled writes the native disabled attribute alone and takes the button out of the tab order",
+      about: "prop component",
+      fixture: unbuilt("UnstyledButton", { disabled: true }, label),
+      assert: ({ root }) => {
+        expect(root.getAttribute("disabled"), "disabled").toBe("");
+        expect(root.hasAttribute("aria-disabled"), "aria-disabled").toBe(false);
+        expect(root.hasAttribute("data-disabled"), "data-disabled").toBe(false);
+        root.focus();
+        expect(root.ownerDocument.activeElement === root, "focusable").toBe(false);
+      },
+      status: "holds",
+    },
+    {
+      says: 'component="div" renders a root that takes no focus, with no role and no tabindex',
+      about: "prop component",
+      fixture: unbuilt("UnstyledButton", { component: "div" }, label),
+      assert: ({ root }) => {
+        expect(root.localName, "div tag").toBe("div");
+        expect(root.hasAttribute("role"), "role").toBe(false);
+        expect(root.hasAttribute("tabindex"), "tabindex").toBe(false);
+        expect(root.hasAttribute("type"), "type").toBe(false);
+        root.focus();
+        expect(root.ownerDocument.activeElement === root, "focusable").toBe(false);
+      },
+      status: "holds",
+    },
+    {
       says: 'component="a" renders an anchor with no type attribute and keeps href',
       about: "prop component",
       fixture: unbuilt("UnstyledButton", { component: "a", href: "#action" }, label),

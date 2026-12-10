@@ -91,6 +91,11 @@ test.for([
     "not an https URL",
   ],
   [
+    "the URL holds a user name",
+    { ...eventEnv, ...secrets, [webhookUrlVariable]: "https://user@hooks.example.com/x" },
+    "user name or password",
+  ],
+  [
     "the URL holds a password",
     { ...eventEnv, ...secrets, [webhookUrlVariable]: "https://user:pass@hooks.example.com/x" },
     "user name or password",

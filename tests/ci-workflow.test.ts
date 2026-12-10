@@ -196,6 +196,7 @@ test(
     const workflow = workflowAt(evidenceVideoWorkflow);
     const [checkout, setUp, notify, ...rest] = workflow.jobs?.notify?.steps ?? [];
 
+    expect(Object.keys(workflow).sort()).toEqual(["jobs", "name", "on", "permissions"]);
     expect(workflow.on).toEqual({ pull_request: { types: [...pullRequestActions] } });
     expect(workflow.permissions).toEqual({ contents: "read" });
     expect(Object.keys(workflow.jobs ?? {})).toEqual(["notify"]);
@@ -211,7 +212,10 @@ test(
     expect(actionOf(checkout)).toBe("actions/checkout");
     expect(actionOf(setUp)).toBe("voidzero-dev/setup-vp");
     expect(checkout.with).toEqual({ "persist-credentials": false });
-    expect(setUp.with?.version).toBe(catalogVitePlus());
+    expect(setUp.with).toEqual({
+      version: catalogVitePlus(),
+      "node-version-file": "package.json",
+    });
     expect(notify.run).toBe("node scripts/notify-evidence-video.ts");
     expect(notify.env).toEqual({
       PULL_REQUEST_NUMBER: "${{ github.event.pull_request.number }}",

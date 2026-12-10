@@ -152,7 +152,7 @@ const styles = stylex.create({
     },
     opacity: {
       default: 1,
-      ":hover": { default: 0.7, "[data-selected]": 1 },
+      ":hover": { default: 0.7, "[data-selected]": 1, ":disabled": statuses.disabledOpacity },
       ":disabled": statuses.disabledOpacity,
     },
     outlineColor: primaryColors["6"],

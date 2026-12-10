@@ -1,15 +1,5 @@
 [
   {
-    "name": "@e2e-dev/web",
-    "reason": "newest-releases requires a separate dependency pull request before PR80 can merge, while a catalog bump now would reconfirm every check skill through the Last confirmed machinery that the correct pass is replacing",
-    "liftWhen": "PR80 and the K4 verification migration land, when the dependency bump can be verified without reconfirming the machinery being deleted"
-  },
-  {
-    "name": "e2e",
-    "reason": "newest-releases requires a separate dependency pull request before PR80 can merge, while a catalog bump now would reconfirm every check skill through the Last confirmed machinery that the correct pass is replacing",
-    "liftWhen": "PR80 and the K4 verification migration land, when the dependency bump can be verified without reconfirming the machinery being deleted"
-  },
-  {
     "name": "tla-ts",
     "reason": "a model that imports code runs in tla-ts 0.0.11's heap mode, where the dot dump writes the whole heap for every state, so the 862-state controlled-tabs model runs out of memory with a dump and roving-list takes about 16 minutes to check against 4 seconds on 0.0.10; 0.0.11 also writes no compiled spec and loses a Set state variable that is only a type",
     "liftWhen": "tla-ts keeps its fast path for a model that imports modules, or dumps a graph without the whole heap per state, so the formal harness checks and dumps every model in about the time 0.0.10 does"

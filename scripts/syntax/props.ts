@@ -112,13 +112,16 @@ function memberOf(program: Program, type: Type): Member[] {
   if (isSuggestion(program, part)) return [{ kind: "suggested" }];
   if (isStringLike(part)) return [{ kind: "text" }];
   if ((part.flags & TypeFlags.Number) !== 0) return [{ kind: "number" }];
+  const properties = program.checker.getPropertiesOfType(part);
   return isCallable(program, part) ||
-    program.checker.getPropertiesOfType(part).some((property) => {
-      const type = program.checker.getTypeOfSymbol(property);
-      return (
-        type !== undefined && isCallable(program, program.checker.getNonNullableType(type) ?? type)
-      );
-    })
+    (properties.length > 0 &&
+      properties.every((property) => {
+        const type = program.checker.getTypeOfSymbol(property);
+        return (
+          type !== undefined &&
+          isCallable(program, program.checker.getNonNullableType(type) ?? type)
+        );
+      }))
     ? [{ kind: "function" }]
     : [{ kind: "object" }];
 }

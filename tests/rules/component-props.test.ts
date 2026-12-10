@@ -27,6 +27,8 @@ type ProbeProps = {
   span?: Responsive<number | "auto" | "content">;
   responsiveClosed?: Responsive<"row" | "column">;
   shape?: { width: number };
+  propsBag?: { size?: string; onClick?: () => void };
+  callbacks?: { get: () => void; set: () => void };
   tag?: "div" | "span" | ((props: object) => JSX.Element) | (string & {});
   handler?: () => void;
 };
@@ -59,6 +61,8 @@ test("a prop's control is a select only for a closed union of literals or litera
     span: { type: "number" },
     responsiveClosed: select("column", "row"),
     shape: { type: "object" },
+    propsBag: { type: "object" },
+    callbacks: { type: false },
     tag: select("div", "span"),
     handler: { type: false },
   });

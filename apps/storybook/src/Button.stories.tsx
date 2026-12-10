@@ -134,4 +134,13 @@ export const RenderedAsALink: Story = {
   },
 };
 
+export const Justified: Story = {
+  args: { justify: "space-between", fullWidth: true, leftSection: "L", rightSection: "R" },
+  play: async ({ canvas }) => {
+    const inner = canvas.getByRole("button", { name: /Save/ }).firstElementChild;
+    await expect(inner).not.toBeNull();
+    await expect(getComputedStyle(inner as Element).justifyContent).toBe("space-between");
+  },
+};
+
 export const EveryUnstyled: Story = everyValueOf(meta, "unstyled");

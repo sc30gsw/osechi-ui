@@ -326,7 +326,12 @@ specTest(
   ({ scope }) => {
     const readsNested = (p: { nested?: { label: string } }) => {
       const span = document.createElement("span");
-      span.textContent = p.nested?.label ?? "";
+      createEffect(
+        () => p.nested,
+        (nested) => {
+          span.textContent = nested?.label ?? "";
+        },
+      );
       return span;
     };
     const rendered = mount(
@@ -335,6 +340,7 @@ specTest(
       "light",
       "function",
     );
+    flush();
     expect(rendered.root.textContent).toBe("ok");
   },
 );

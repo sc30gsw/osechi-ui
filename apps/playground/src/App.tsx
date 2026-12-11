@@ -26,6 +26,7 @@ import { TabsLooksSection } from "#/src/sections/TabsLooksSection.tsx";
 import { TextInputSection } from "#/src/sections/TextInputSection.tsx";
 import { UnstyledButtonSection } from "#/src/sections/UnstyledButtonSection.tsx";
 import { ButtonStatesSection } from "#/src/sections/ButtonStatesSection.tsx";
+import { CloseButtonSection } from "#/src/sections/CloseButtonSection.tsx";
 import { pageColorScheme, pageColorSchemeManager } from "#/src/page-color-scheme.ts";
 import {
   themedByTheProvider,
@@ -58,6 +59,7 @@ export default function App() {
         <ButtonSection />
         <ButtonStatesSection />
         <UnstyledButtonSection />
+        <CloseButtonSection />
         <LoaderSection />
         <ChangingPropsSection />
         <DisclosureSection />

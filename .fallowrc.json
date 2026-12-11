@@ -49,6 +49,7 @@
     "apps/playground/tests/tabs-looks.e2e.ts",
     "apps/playground/tests/button.e2e.ts",
     "apps/playground/tests/button-states.e2e.ts",
+    "apps/playground/tests/close-button.e2e.ts",
     "apps/playground/tests/color-scheme.e2e.ts",
     "apps/playground/tests/consumer.e2e.ts",
     "apps/playground/tests/dev/dev-diagnostics.e2e.ts",

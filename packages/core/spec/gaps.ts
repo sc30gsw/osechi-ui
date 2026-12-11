@@ -15,8 +15,6 @@ export type Section = "foundations" | ComponentName;
 type GapKey = `${Section} ${number}` | `step ${number}`;
 
 export const parityGapItems = {
-  "foundations 14": "the theme's defaultRadius",
-  "foundations 18": "no transition under reduced motion",
   "foundations 19": "the static Component.classes, each part's stable class",
   "foundations 20": "the static Component.varsResolver",
   "Button 1": 'type="button" when the root is a button',
@@ -51,7 +49,6 @@ export const parityGapItems = {
     "--stack-gap, --stack-align and --stack-justify on the root, under the reference's names",
   "OsechiProvider 8":
     "the colour-scheme manager in the reference's shape, on data-osechi-color-scheme",
-  "step 4": "size, radius and motion",
   "step 8": "Tabs",
   "step 10": "TextInput",
   "step 12": "Accordion and Collapse, which replace Disclosure",

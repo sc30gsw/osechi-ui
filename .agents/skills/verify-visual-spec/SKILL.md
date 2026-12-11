@@ -32,7 +32,7 @@ A variant renders like another, a hover or a pressed state draws nothing, the da
 | Covered code | What the checks assume about it |
 | --- | --- |
 | `packages/core/spec/look` | The look entries, each exported under a name of its own, such as `buttonLook`, and `reference.ts`, the reference's literal values. |
-| `packages/core/spec/format.ts`: `describeLook`, `lookProperties`, `held` | A look entry's type, its test name with every prop its fixture gives, the comparison of each property, and the rule. |
+| `packages/core/spec/format.ts`: `describeLook`, `lookProperties`, `held`, `styledChild` | A look entry's type, its test name with every prop its fixture gives, the comparison of each property, and the rule. `styledChild` stands for the child of a component whose child takes a style accessor, as `Transition`'s does: the runner renders it as a `<div>` that reads the accessor, and the entry reads that element. |
 | `packages/core/spec/runner.ts`: `runLookSpecs`, `checkLook`, `expected`, `enter` | It mounts each fixture in a host with the entry's scheme, under its media, checks the attribute the entry requires, enters the state with the user's pointer, a held press or the keyboard's Tab, up to twenty stops, waits for every CSS transition to finish, and compares the computed value with the one it read for the entry's value before it mounted. It restores the viewport it read at start. |
 | `packages/core/spec/computed.ts`: `sameColour` | The colour comparison on a canvas over white and over black. |
 | `packages/core/spec/commands.ts`: `specCommands` | The press held down and the reduced-motion emulation, through Playwright. |
@@ -41,7 +41,8 @@ A variant renders like another, a hover or a pressed state draws nothing, the da
 | `packages/core/tests/visual-spec.browser.test.ts` | It runs `lookSpecs` through `runLookSpecs`. |
 | `packages/core/tests/spec-runner.browser.test.ts` | It holds the runner's rules for a look entry: the value read before mounting, the scheme forced on a provider, and the pointer let go. |
 | `packages/core/tests/spec-registry.test.ts` | The registry rule, read from the build, and the unique test names. |
-| `packages/core/src` | The styles, tokens and colour rules, built to `packages/core/dist/styles.css`. |
+| `packages/core/src` | The styles, tokens and colour rules, built to `packages/core/dist/styles.css`. A token may take a `@media` value beside its default, as the control heights do from 48rem, and the motion tokens `--osechi-duration-*` and `--osechi-ease-*` are probed as `transition-duration` and `transition-timing-function`. |
+| `scripts/tokens.ts`, `scripts/expected-values.ts` | The token reader takes a value or `{ default, "@media …": value }`, and the expected value of a token is the one whose condition the page meets. |
 | `vite.config.ts` | It defines the `component spec` project in every engine with `specCommands`. |
 | `scripts/browser-instances.ts`: `browserInEveryEngine` | The engines the project runs in. |
 | `solid-js`, `@solidjs/web`, `@solidjs/vite-plugin`, `@stylexjs/stylex`, `vite-plus`, `@vitest/browser-playwright` and `playwright` in the catalog in `pnpm-workspace.yaml` | At the versions the catalog pins. |

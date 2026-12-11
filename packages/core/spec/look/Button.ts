@@ -3,6 +3,7 @@ import type { GapItem, LookEntry, LookProperty, LookSpec, Scheme, State } from "
 import {
   functionalReference,
   mix,
+  motion,
   schemes,
   statuses,
   type Tokens,
@@ -189,6 +190,7 @@ const statusEntries = schemes.flatMap((scheme) => [
 ]);
 
 const narrow = { media: { width: "narrow" } } as const;
+const md = { media: { width: "md" } } as const;
 const wide = { media: { width: "wide" } } as const;
 
 const sizeEntries = [
@@ -197,9 +199,11 @@ const sizeEntries = [
   looks(button({ size: "sm" }), "height", "2.5rem", undefined, narrow),
   looks(button({ size: "md" }), "height", "2.75rem", undefined, narrow),
   looks(button({ size: "lg" }), "height", "3rem", undefined, narrow),
-  looks(button({ size: "xs" }), "height", "2rem", "step 4", wide),
-  looks(button({ size: "sm" }), "height", "2.25rem", "step 4", wide),
-  looks(button({ size: "md" }), "height", "2.5rem", "step 4", wide),
+  looks(button(), "height", "2.25rem", undefined, wide),
+  looks(button(), "height", "2.25rem", undefined, md),
+  looks(button({ size: "xs" }), "height", "2rem", undefined, wide),
+  looks(button({ size: "sm" }), "height", "2.25rem", undefined, wide),
+  looks(button({ size: "md" }), "height", "2.5rem", undefined, wide),
   looks(button({ size: "3rem" }), "height", "3rem", undefined, narrow),
   looks(unbuiltButton({ size: "compact-xs" }), "height", "1.75rem", "Button 2", narrow),
   looks(unbuiltButton({ size: "compact-sm" }), "height", "2rem", "Button 2", narrow),
@@ -252,11 +256,10 @@ const partEntries: LookEntry[] = [
 ];
 
 const motionEntries = [
-  looks(button(), "transition-property", "transform, background-color, box-shadow", "step 4"),
-  looks(button(), "transition-duration", "250ms, 100ms, 100ms", "step 4"),
-  looks(button(), "transition-property", "none", "foundations 18", {
-    media: { reducedMotion: true },
-  }),
+  looks(button(), "transition-property", "transform, background-color, box-shadow"),
+  looks(button(), "transition-duration", `${motion.press}, ${motion.colour}, ${motion.colour}`),
+  looks(button(), "transition-timing-function", `${motion.smooth}, ${motion.out}, ${motion.out}`),
+  looks(button(), "transition-property", "none", undefined, { media: { reducedMotion: true } }),
 ];
 
 export const buttonLook: LookSpec = [

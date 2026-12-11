@@ -3,7 +3,13 @@ import { join } from "node:path";
 import postcss from "postcss";
 import { themedFontFamily, themedSpacing } from "#/apps/playground/src/sections/theme-setups.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
-import { isLengthToken, type TokenKind, tokenKind, tokenValues } from "#/scripts/tokens.ts";
+import {
+  isLengthToken,
+  tokenDefinitions,
+  type TokenKind,
+  tokenKind,
+  tokenValues,
+} from "#/scripts/tokens.ts";
 
 const playgroundStylesheet = "apps/playground/src/app.css";
 const probedProperty = {
@@ -13,9 +19,11 @@ const probedProperty = {
   length: "height",
   shadow: "box-shadow",
   font: "font-family",
+  duration: "transition-duration",
+  easing: "transition-timing-function",
 } satisfies Record<TokenKind, string>;
 
-type Probe = [name: string, property: string, value: string];
+type Probe = [name: string, property: string, value: string, conditions: Record<string, string>];
 
 function playgroundValue(selector: string, property: string): string {
   const values: string[] = [];
@@ -48,6 +56,8 @@ function sentinelValues(tokens: Record<string, string>): Record<string, string> 
   const colours = names.filter((name) => tokenKind(name) === "colour");
   const shadows = names.filter((name) => tokenKind(name) === "shadow");
   const fonts = names.filter((name) => tokenKind(name) === "font");
+  const durations = names.filter((name) => tokenKind(name) === "duration");
+  const easings = names.filter((name) => tokenKind(name) === "easing");
   const lengths = names.filter(isLengthToken);
   return Object.fromEntries([
     ...colours.map((name, index) => [
@@ -57,6 +67,8 @@ function sentinelValues(tokens: Record<string, string>): Record<string, string> 
     ...lengths.map((name, index) => [name, lengthNoEngineRounds(index)]),
     ...shadows.map((name, index) => [name, `0 0 ${lengthNoEngineRounds(index)} oklch(0 0 0)`]),
     ...fonts.map((name, index) => [name, `sentinel-font-${index}, ${tokens[name]}`]),
+    ...durations.map((name, index) => [name, `${index + 1}ms`]),
+    ...easings.map((name, index) => [name, `cubic-bezier(0.${index + 1}, 0, 0.5, 1)`]),
   ]);
 }
 
@@ -70,9 +82,12 @@ function computedValues({ written, injected }: ProbeInput): Record<string, strin
     document.head.append(style);
   }
   const computed: Record<string, string> = {};
-  for (const [name, property, value] of written) {
+  for (const [name, property, value, conditions] of written) {
     const probe = document.createElement("div");
-    probe.style.setProperty(property, value);
+    const met = Object.entries(conditions).find(
+      ([condition]) => matchMedia(condition.replace(/^@media /, "")).matches,
+    );
+    probe.style.setProperty(property, met?.[1] ?? value);
     if (probe.style.getPropertyValue(property) === "") {
       throw new Error(`${name}: "${value}" is not a valid ${property} in this browser.`);
     }
@@ -107,19 +122,23 @@ export async function expectedValues(
   const tokens = tokenValues();
   const sentinelByName = sentinels ? sentinelValues(tokens) : undefined;
   const probes: Probe[] = [
-    ...Object.entries(tokens).map(([name, value]): Probe => [
-      name,
-      probedProperty[tokenKind(name)],
-      sentinelByName ? `var(${name})` : value,
-    ]),
-    ["danger", "color", playgroundValue(".danger", "background-color")],
-    ["roomy", "margin-top", playgroundValue(".roomy", "margin-top")],
-    ["pinnedMargin", "margin-top", playgroundValue(":root", "--playground-pinned-margin")],
-    ["partBackground", "color", playgroundValue(":root", "--playground-part-background")],
-    ["partText", "color", playgroundValue(":root", "--playground-part-text")],
-    ["zero", "margin-top", "0"],
-    ["themedSpacingMd", "padding-top", themedSpacing.md],
-    ["themedFontFamily", "font-family", themedFontFamily],
+    ...Object.entries(tokenDefinitions()).map(([name, { value, conditions }]): Probe =>
+      sentinelByName
+        ? [name, probedProperty[tokenKind(name)], `var(${name})`, {}]
+        : [name, probedProperty[tokenKind(name)], value, { ...conditions }],
+    ),
+    ...(
+      [
+        ["danger", "color", playgroundValue(".danger", "background-color")],
+        ["roomy", "margin-top", playgroundValue(".roomy", "margin-top")],
+        ["pinnedMargin", "margin-top", playgroundValue(":root", "--playground-pinned-margin")],
+        ["partBackground", "color", playgroundValue(":root", "--playground-part-background")],
+        ["partText", "color", playgroundValue(":root", "--playground-part-text")],
+        ["zero", "margin-top", "0"],
+        ["themedSpacingMd", "padding-top", themedSpacing.md],
+        ["themedFontFamily", "font-family", themedFontFamily],
+      ] as const
+    ).map(([name, property, value]): Probe => [name, property, value, {}]),
   ];
   const rootRule =
     sentinelByName &&

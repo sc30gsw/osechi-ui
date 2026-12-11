@@ -15,6 +15,7 @@ import { GridSection } from "#/src/sections/GridSection.tsx";
 import { GroupSection } from "#/src/sections/GroupSection.tsx";
 import { ModalSection } from "#/src/sections/ModalSection.tsx";
 import { PrimitivesSection } from "#/src/sections/PrimitivesSection.tsx";
+import { SizeRadiusMotionSection } from "#/src/sections/SizeRadiusMotionSection.tsx";
 import { SimpleGridSection } from "#/src/sections/SimpleGridSection.tsx";
 import { SpaceSection } from "#/src/sections/SpaceSection.tsx";
 import { StackSection } from "#/src/sections/StackSection.tsx";
@@ -69,6 +70,7 @@ export default function App() {
         <ThemeSection />
         <ThemeDefaultsSection />
         <ColourVariantsSection />
+        <SizeRadiusMotionSection />
         <ColorSchemeSection />
         <PrimitivesSection />
         <DiagnosticProbe />

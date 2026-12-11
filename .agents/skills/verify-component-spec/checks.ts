@@ -33,10 +33,10 @@ export default skillChecks({
       steps: [{ run: componentRun, expect: { fail: [{ file: componentFile, test: 'with no variant the root has data-variant="filled"' }] } }],
     },
     {
-      name: "Transition lands before its step",
+      name: "Button's type lands before its step",
       why: "A pending entry that starts holding must fail until its status is updated.",
-      edits: [{ file: "packages/core/src/index.ts", replace: 'export { Box, type BoxProps } from "#/src/Box.tsx";\n', with: 'export { Box, type BoxProps } from "#/src/Box.tsx";\nexport function Transition() {\n  return null;\n}\n' }],
-      steps: [{ run: componentRun, expect: { fail: [{ file: componentFile, saying: "now holds: mark it holds", test: "the library exports Transition" }] } }],
+      edits: [{ file: "packages/core/src/Button.tsx", replace: "  return <Root {...root} />;", with: '  return <Root type={props.component === "button" ? "button" : undefined} {...root} />;' }],
+      steps: [{ run: componentRun, expect: { fail: [{ file: componentFile, saying: "now holds: mark it holds", test: 'with no component the root has type="button"' }] } }],
     },
     {
       name: "Button's radius prop is disconnected",

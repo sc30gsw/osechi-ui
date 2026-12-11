@@ -10,6 +10,7 @@ import {
   type Address,
   type Attribute,
   breakpoints,
+  type Children,
   type ComponentPath,
   describeLook,
   type Fixture,
@@ -31,6 +32,7 @@ import {
   type Scheme,
   SpecError,
   type State,
+  styledChild,
 } from "#/spec/format.ts";
 import type { Named } from "#/spec/registry.ts";
 import { wcag2AAndAATags } from "../../../tests/support/browser-gates.ts";
@@ -45,11 +47,13 @@ export type Scope = { readonly defer: (cleanup: Cleanup) => void };
 
 type Component = (props: Props) => JSX.Element;
 
+type StyledChild = (style: () => JSX.CSSProperties) => JSX.Element;
+
 type Resolved = {
   readonly path: ComponentPath;
   readonly component: Component;
   readonly props: Props;
-  readonly children?: string | readonly Resolved[];
+  readonly children?: string | readonly Resolved[] | StyledChild;
 };
 
 type Kind = "function" | "look";
@@ -147,6 +151,17 @@ function renderLinkRoot(props: Props): HTMLAnchorElement {
   return link;
 }
 
+function renderStyledChild(style: () => JSX.CSSProperties): HTMLDivElement {
+  const child = document.createElement("div");
+  child.textContent = "Content";
+  spread(child, {
+    get style() {
+      return style();
+    },
+  });
+  return child;
+}
+
 export function resolveProps(props: Props): Props {
   return props.renderRoot === linkRoot ? { ...props, renderRoot: renderLinkRoot } : props;
 }
@@ -173,6 +188,11 @@ function withPropsOf(path: ComponentPath, fixed: Props): Component {
   return Reflect.apply(exportAt(`${path}.withProps`), undefined, [fixed]) as Component;
 }
 
+function resolvedChildren(children: Children): NonNullable<Resolved["children"]> {
+  if (children === styledChild) return renderStyledChild;
+  return typeof children === "string" ? children : children.map(resolve);
+}
+
 function resolve(node: Node<ComponentPath> | Fixture | LookFixture): Resolved {
   const { children } = node;
   const fixed = "withProps" in node ? node.withProps : undefined;
@@ -180,9 +200,7 @@ function resolve(node: Node<ComponentPath> | Fixture | LookFixture): Resolved {
     path: node.component,
     component: fixed === undefined ? exportAt(node.component) : withPropsOf(node.component, fixed),
     props: resolveProps(givenProps(node)),
-    ...(children === undefined
-      ? {}
-      : { children: typeof children === "string" ? children : children.map(resolve) }),
+    ...(children === undefined ? {} : { children: resolvedChildren(children) }),
   };
 }
 
@@ -193,7 +211,7 @@ function created(resolved: Resolved, props: Props): JSX.Element {
     resolved.component,
     merge(props, {
       get children() {
-        return typeof children === "string"
+        return typeof children === "string" || typeof children === "function"
           ? children
           : children.map((child) => created(child, child.props));
       },

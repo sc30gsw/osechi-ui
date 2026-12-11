@@ -95,8 +95,10 @@ describe("a consumer in a freshly hydrated page", { tags: ["ported"] }, () => {
     browser,
     expected,
   }) => {
-    expect(
-      await styleThroughTheNumber(browser, browser.locator(themedSelector), "background-color"),
-    ).toBe(expected(paletteToken(brandPrimaryColor, "6")));
+    await expect
+      .poll(() =>
+        styleThroughTheNumber(browser, browser.locator(themedSelector), "background-color"),
+      )
+      .toBe(expected(paletteToken(brandPrimaryColor, "6")));
   });
 });

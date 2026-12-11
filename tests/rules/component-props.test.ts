@@ -346,6 +346,7 @@ test(
         keepMounted: "true",
         loop: "true",
       },
+      Transition: { duration: "250", transition: '"fade"' },
     });
   },
 );

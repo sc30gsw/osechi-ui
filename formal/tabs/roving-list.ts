@@ -72,7 +72,7 @@ export function isPress(key: Key): key is Press {
   return key === "Enter" || key === "Space";
 }
 
-export function destinationOf(list: RovingList, from: number, key: Move): number {
+function destinationOf(list: RovingList, from: number, key: Move): number {
   if (key === "Home") return firstEnabled(list);
   if (key === "End") return lastEnabled(list);
   if (key === forwardKey(list)) return walk(list, from, 1, 1);

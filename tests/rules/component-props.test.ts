@@ -326,6 +326,12 @@ test(
       Box: { component: '"div"' },
       Button: { autoContrast: "true", component: '"button"', variant: '"filled"' },
       Center: { component: '"div"' },
+      Collapse: {
+        animateOpacity: "true",
+        keepMounted: "true",
+        keepMountedMode: '"activity"',
+        orientation: '"vertical"',
+      },
       ColorSchemeScript: {
         defaultColorScheme: '"light"',
         localStorageKey: '"osechi-color-scheme-value"',

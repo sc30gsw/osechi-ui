@@ -1,6 +1,7 @@
 export { Box, type BoxProps } from "#/src/Box.tsx";
 export { Button, type ButtonProps } from "#/src/Button.tsx";
 export { Center, type CenterProps } from "#/src/Center.tsx";
+export { Collapse, type CollapseProps } from "#/src/Collapse.tsx";
 export { Container, type ContainerProps } from "#/src/Container.tsx";
 export { Disclosure, type DisclosureProps } from "#/src/Disclosure.tsx";
 export { Flex, type FlexProps } from "#/src/Flex.tsx";

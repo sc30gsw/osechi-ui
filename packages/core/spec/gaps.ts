@@ -48,8 +48,6 @@ export const parityGapItems = {
   "OsechiProvider 8":
     "the colour-scheme manager in the reference's shape, on data-osechi-color-scheme",
   "step 10": "TextInput",
-  "step 11":
-    "Collapse's motion: its size and opacity over transitionDuration and transitionTimingFunction",
   "step 12": "Accordion, which replaces Disclosure",
   "step 13": "Modal",
   "step 14": "the rest of OsechiProvider",

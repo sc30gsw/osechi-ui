@@ -1,5 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { createEffect, Show, untrack } from "solid-js";
+import { collapseVariables } from "#/src/Collapse.variables.ts";
 import { collapsible, createBehaviour, createCollapsibleController } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
 import {
@@ -13,15 +14,34 @@ import {
 
 const styles = stylex.create({
   root: {
+    "--collapse-transition-duration": "200ms",
+    "--collapse-transition-timing-function": "ease",
     boxSizing: "border-box",
     height: {
       default: "var(--collapsible-panel-height)",
       '[data-orientation="horizontal"]': null,
+      '[data-orientation="vertical"]:is([data-starting-style], [data-ending-style])': 0,
+    },
+    opacity: {
+      default: 1,
+      ":not([data-fixed-opacity]):is(:not([data-open]), [data-starting-style])": 0,
     },
     overflow: "clip",
+    transitionDuration: {
+      default: "var(--collapse-transition-duration)",
+      "@media (prefers-reduced-motion: reduce)": "0s",
+    },
+    transitionProperty: {
+      default: "height, opacity",
+      '[data-orientation="horizontal"]': "width, opacity",
+      "[data-fixed-opacity]": "height",
+      '[data-fixed-opacity][data-orientation="horizontal"]': "width",
+    },
+    transitionTimingFunction: "var(--collapse-transition-timing-function)",
     width: {
       default: null,
       '[data-orientation="horizontal"]': "var(--collapsible-panel-width)",
+      '[data-orientation="horizontal"]:is([data-starting-style], [data-ending-style])': 0,
     },
   },
 });
@@ -50,12 +70,18 @@ export type CollapseProps = ElementProps<
   }
 >;
 
-const defaults = defaultsOf<CollapseProps>("Collapse")({
+const defaults = defaultsOf<CollapseProps>(collapseVariables)({
   orientation: "vertical",
   animateOpacity: true,
   keepMounted: true,
   keepMountedMode: "activity",
 });
+
+function milliseconds(duration: number | undefined): string | undefined {
+  return duration !== undefined && Number.isFinite(duration) && duration >= 0
+    ? `${duration}ms`
+    : undefined;
+}
 
 export function Collapse(rawProps: CollapseProps) {
   const props = withDefaults(defaults, rawProps);
@@ -81,12 +107,15 @@ export function Collapse(rawProps: CollapseProps) {
   );
   const shown = () => behaviour.present("panel", () => ({ keepMounted: false }));
   const { root } = behaviour.bind(
-    createParts("Collapse", styles, props, {
+    createParts(collapseVariables, styles, props, {
+      variables: {
+        "collapse-transition-duration": (given) => milliseconds(given.transitionDuration),
+        "collapse-transition-timing-function": "transitionTimingFunction",
+      },
       keep: [
         "expanded",
         "orientation",
         "transitionDuration",
-        "transitionTimingFunction",
         "animateOpacity",
         "keepMounted",
         "keepMountedMode",
@@ -96,6 +125,7 @@ export function Collapse(rawProps: CollapseProps) {
       ],
       mod: () => ({
         orientation: props.orientation,
+        "fixed-opacity": props.animateOpacity === false,
       }),
       sdkWritesStyle: true,
       hiddenByStyle: () =>

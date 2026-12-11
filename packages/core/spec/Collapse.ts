@@ -134,7 +134,7 @@ export const collapseSpec: FunctionSpec<typeof reference> = {
       assert: ({ root }) => {
         expect(computed(root, "transition-duration"), "the duration").toBe("0.4s");
       },
-      status: { until: "step 11", fails: "the duration: expected '0s'" },
+      status: "holds",
     },
     {
       says: "a negative or non-finite transitionDuration writes nothing and keeps 200ms",
@@ -147,7 +147,7 @@ export const collapseSpec: FunctionSpec<typeof reference> = {
         update({ transitionDuration: Number.POSITIVE_INFINITY });
         expect(computed(root, "transition-duration"), "Infinity").toBe("0.2s");
       },
-      status: { until: "step 11", fails: "a negative duration: expected '0s'" },
+      status: "holds",
     },
     {
       says: "transitionTimingFunction is the timing function of the transition",
@@ -156,7 +156,7 @@ export const collapseSpec: FunctionSpec<typeof reference> = {
       assert: ({ root }) => {
         expect(computed(root, "transition-timing-function"), "the timing function").toBe("linear");
       },
-      status: { until: "step 11", fails: "the timing function: expected 'ease'" },
+      status: "holds",
     },
     {
       says: 'orientation="horizontal" transitions the width, and the default the height',
@@ -167,7 +167,7 @@ export const collapseSpec: FunctionSpec<typeof reference> = {
         update({ orientation: "vertical" });
         expect(computed(root, "transition-property"), "vertical").toBe("height, opacity");
       },
-      status: { until: "step 11", fails: "horizontal: expected 'all'" },
+      status: "holds",
     },
     {
       says: "animateOpacity={false} transitions the size alone",
@@ -176,7 +176,7 @@ export const collapseSpec: FunctionSpec<typeof reference> = {
       assert: ({ root }) => {
         expect(computed(root, "transition-property"), "the properties").toBe("height");
       },
-      status: { until: "step 11", fails: "the properties: expected 'all'" },
+      status: "holds",
     },
     {
       says: "children are the content",
@@ -197,7 +197,7 @@ export const collapseSpec: FunctionSpec<typeof reference> = {
         expect(calls, "at the change").toEqual(["start"]);
         await vi.waitFor(() => expect(calls, "after the transition").toEqual(["start", "end"]));
       },
-      status: { until: "step 11", fails: "at the change: expected [ 'start', 'end' ]" },
+      status: "holds",
     },
     {
       says: "onTransitionEnd is not called on the first render",

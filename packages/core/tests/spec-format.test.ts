@@ -10,7 +10,7 @@ import {
 } from "#/spec/format.ts";
 
 const pinned: FunctionStatus = { until: "Button 3", fails: "type: expected null to be 'button'" };
-const missingPart: FunctionStatus = { until: "Tabs 11", fails: { part: "inner" } };
+const missingPart: FunctionStatus = { until: "Group 1", fails: { part: "inner" } };
 const differs: LookStatus = { until: "Button 22", fails: "differs" };
 const wrongSpec = new SpecError("transform: scale(x) is not a value the engine takes");
 const innerMissing = new MissingError({ part: "inner" }, "Button: it renders no inner part.");
@@ -62,7 +62,7 @@ test("a pending entry pinned to a missing part passes on a MissingError for that
 
   await expect(held("pending", missingPart, throwing(innerMissing))).resolves.toBeUndefined();
   await expect(held("pending", missingPart, throwing(otherPart))).rejects.toThrow(
-    `"pending" is pending until Tabs 11 and fails, but not with "it renders no inner part"`,
+    `"pending" is pending until Group 1 and fails, but not with "it renders no inner part"`,
   );
 });
 

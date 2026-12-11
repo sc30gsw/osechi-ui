@@ -1,7 +1,4 @@
 ---- MODULE RovingSpec ----
-(* The roving list, written for TLA+ from formal/tabs/roving-list.ts. Each operator names the
-   function it restates; a test replays every step of the models that extend this module
-   against that file. *)
 EXTENDS Integers, FiniteSets
 
 CONSTANTS Null, Undefined

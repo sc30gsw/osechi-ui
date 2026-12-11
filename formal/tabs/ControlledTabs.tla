@@ -1,8 +1,4 @@
 ---- MODULE ControlledTabs ----
-(* A controlled list of two to four tabs, horizontal, left to right, wrapping, with arrows
-   that select, whose app hears each request in a step of its own. Restates the Tabs of
-   packages/core/src/Tabs*.tsx over the SDK: where the SDK keeps its tab stop is restated
-   from its roving focus, and the replay holds the page to it. *)
 EXTENDS RovingSpec
 
 VARIABLES size, follows, refused, value, focused, asked, stop
@@ -63,8 +59,6 @@ appHearsTheRequest ==
   /\ asked' = Undefined
   /\ UNCHANGED <<size, follows, refused, focused>>
 
-(* A wrapper that only calls Click or Press is named for them; the conjunction with TRUE
-   gives it a body of its own, so the step is named for its parameter. *)
 click_0 == Click(0) /\ TRUE
 click_1 == Click(1) /\ TRUE
 click_2 == Click(2) /\ TRUE

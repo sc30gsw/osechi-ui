@@ -4,6 +4,7 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  rmSync,
   writeFileSync,
 } from "node:fs";
 import { basename, dirname, join } from "node:path";
@@ -91,15 +92,20 @@ export async function checkAndWriteChartFiles(
   };
   writeFileSync(files.spec, chartSpec);
   writeFileSync(files.config, chartConfig);
-  const checked = await runTlc(join(dirname(model), `${chart}.tla`), {
-    root,
-    source: chartSpec,
-    config: withoutRules(chartConfig),
-  });
-  if (checked.distinct === 0) {
-    throw new Error(
-      `${model}: no initial state of ${module} matches the chart's setup, so the chart would draw nothing and pass every rule. Pin the variables of a setup the model starts in.`,
-    );
+  try {
+    const checked = await runTlc(join(dirname(model), `${chart}.tla`), {
+      root,
+      source: chartSpec,
+      config: withoutRules(chartConfig),
+    });
+    if (checked.distinct === 0) {
+      throw new Error(
+        `${model}: no initial state of ${module} matches the chart's setup, so the chart would draw nothing and pass every rule. Pin the variables of a setup the model starts in.`,
+      );
+    }
+  } catch (error) {
+    rmSync(folder, { recursive: true, force: true });
+    throw error;
   }
   return files;
 }

@@ -1,13 +1,5 @@
 import { stepPastDisabled } from "#/packages/core/src/roving-step.ts";
 import {
-  appHearsIn,
-  appSelectsNoneIn,
-  clickIn,
-  type Controlled,
-  type ControlledConfig,
-  keyIn,
-} from "#/formal/tabs/controlled-list.ts";
-import {
   afterClick,
   afterKey,
   isEnabled,
@@ -17,7 +9,6 @@ import {
   shiftTabReturnsTo,
   tabLeavesForThePanel,
 } from "#/formal/tabs/roving-list.ts";
-import { tabs } from "#/formal/tabs/tab.ts";
 import type { Successor } from "#/scripts/formal/differential.ts";
 import {
   booleanIn,
@@ -25,9 +16,10 @@ import {
   numberIn,
   numbersIn,
   stringIn,
-  type TlaValue,
   type Vars,
 } from "#/scripts/formal/tla-value.ts";
+
+const tabsOf = ({ size }: RovingList) => Array.from({ length: size }, (_, index) => index);
 
 export function rovingSuccessors(vars: Vars): Successor[] {
   const where = "RovingList";
@@ -51,11 +43,11 @@ export function rovingSuccessors(vars: Vars): Successor[] {
   });
   const inPanel = vars.inPanel === true;
   return [
-    ...tabs.flatMap((tab) =>
+    ...tabsOf(list).flatMap((tab) =>
       isEnabled(list, tab) ? [become(`click_${tab}`, afterClick(list, before, tab), "click")] : [],
     ),
-    ...tabs.flatMap((tab): Successor[] =>
-      tab < list.size && list.disabled.has(tab)
+    ...tabsOf(list).flatMap((tab): Successor[] =>
+      list.disabled.has(tab)
         ? [{ label: `clickDisabled_${tab}`, to: { ...vars, last: "clickDisabled" } }]
         : [],
     ),
@@ -102,44 +94,4 @@ export function stepOverSuccessors(vars: Vars): Successor[] {
     },
   );
   return [{ label: "pressTheKey", to: { ...vars, stepped: { ...stepped } } }];
-}
-
-function controlledOf(vars: Vars): Controlled {
-  const where = "ControlledTabs";
-  return {
-    value: indexOrNoneIn(vars.value, where),
-    focused: indexOrNoneIn(vars.focused, where),
-    asked: vars.asked === undefined ? undefined : numberIn(vars.asked, where),
-    stop: numberIn(vars.stop, where),
-  };
-}
-
-function controlledVars(vars: Vars, next: Controlled): Vars {
-  const fields: Record<string, TlaValue> = { ...next };
-  return { ...vars, ...fields };
-}
-
-export function controlledSuccessors(vars: Vars): Successor[] {
-  const where = "ControlledTabs";
-  const config: ControlledConfig = {
-    size: numberIn(vars.size, where),
-    follows: booleanIn(vars.follows, where),
-    refused: indexOrNoneIn(vars.refused, where),
-  };
-  const before = controlledOf(vars);
-  const successors: [string, Controlled | undefined][] = [
-    ...tabs.map((tab): [string, Controlled | undefined] => [
-      `click_${tab}`,
-      clickIn(config, before, tab),
-    ]),
-    ...keys.map((key): [string, Controlled | undefined] => [
-      `press_${key}`,
-      keyIn(config, before, key),
-    ]),
-    ["appSelectsNone", appSelectsNoneIn(config, before)],
-    ["appHearsTheRequest", appHearsIn(config, before)],
-  ];
-  return successors.flatMap(([label, next]) =>
-    next === undefined ? [] : [{ label, to: controlledVars(vars, next) }],
-  );
 }

@@ -1,7 +1,4 @@
 ---- MODULE RovingList ----
-(* The selection and roving focus of Tabs, for every list of two to four tabs, every set of
-   disabled tabs, orientation, direction, wrap, activation and deselection. Restates
-   formal/tabs/roving-list.ts through RovingSpec. Checked by `vp run formal`. *)
 EXTENDS RovingSpec
 
 VARIABLES size, disabled, vertical, rightToLeft, loop, selectsOnMove, deselects,
@@ -64,9 +61,6 @@ PressShiftTab ==
   /\ last' = "Shift+Tab"
   /\ UNCHANGED <<size, disabled, vertical, rightToLeft, loop, selectsOnMove, deselects, selected>>
 
-(* TLC names a step for the operator whose body holds it, so a wrapper that only calls
-   Click shares its name. Each conjunction with TRUE gives the wrapper a body of its own and
-   names the step for its parameter. *)
 click_0 == Click(0) /\ TRUE
 click_1 == Click(1) /\ TRUE
 click_2 == Click(2) /\ TRUE

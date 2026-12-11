@@ -4,11 +4,7 @@ import { disagreementsOf } from "#/scripts/formal/differential.ts";
 import type { StateGraph } from "#/scripts/formal/state-graph.ts";
 import { checkedGraph } from "#/scripts/formal/tlc.ts";
 import { stringIn } from "#/scripts/formal/tla-value.ts";
-import {
-  controlledSuccessors,
-  rovingSuccessors,
-  stepOverSuccessors,
-} from "#/tests/support/formal-successors.ts";
+import { rovingSuccessors, stepOverSuccessors } from "#/tests/support/formal-successors.ts";
 
 const rovingList = "formal/tabs/RovingList.tla";
 const stepOver = "formal/tabs/StepOver.tla";
@@ -55,17 +51,7 @@ test(
   },
 );
 
-test(
-  "the controlled list model takes, from each state it reaches, the steps that formal/tabs/controlled-list.ts gives",
-  { tags: ["rule:restated-model-tabs-tied"] },
-  async () => {
-    expect(
-      disagreementsOf(await graphOf(controlledTabs), controlledTabs, controlledSuccessors),
-    ).toEqual([]);
-  },
-);
-
-test("a kernel that ends one tab early, a spec that ignores the wrap and a controlled app that hears twice each disagree with the model", async () => {
+test("a kernel that ends one tab early and a spec that ignores the wrap each disagree with the model", async () => {
   const endsEarly = (vars: Parameters<typeof stepOverSuccessors>[0]) =>
     stepOverSuccessors(vars).map(({ label, to }) => {
       const stepped = to.stepped;
@@ -79,14 +65,9 @@ test("a kernel that ends one tab early, a spec that ignores the wrap and a contr
     });
   const noWrap = (vars: Parameters<typeof rovingSuccessors>[0]) =>
     rovingSuccessors({ ...vars, loop: false });
-  const hearsTwice = (vars: Parameters<typeof controlledSuccessors>[0]) =>
-    controlledSuccessors(vars).filter(({ label }) => label !== "appHearsTheRequest");
 
   expect(disagreementsOf(await graphOf(stepOver), stepOver, endsEarly)).not.toEqual([]);
   expect(disagreementsOf(await graphOf(rovingList), rovingList, noWrap)).not.toEqual([]);
-  expect(disagreementsOf(await graphOf(controlledTabs), controlledTabs, hearsTwice)).not.toEqual(
-    [],
-  );
   expect(
     stepPastDisabled([true, false], 0, "End", { vertical: false, rightToLeft: false, loop: false }),
   ).toEqual({

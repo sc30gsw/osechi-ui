@@ -163,7 +163,7 @@ export default skillChecks({
       why: "Tab from a tab must leave the list, so focus is on no tab.",
       edits: [{ file: rovingList, replace: "  /\\ focused' = Null\n  /\\ last' = \"Tab\"", with: "  /\\ focused' = focused\n  /\\ last' = \"Tab\"" }],
       steps: [
-        { run: { tool: "tlc", model: rovingList }, expect: { fail: [{ file: rovingList, saying: "Invariant tabFromATabMovesFocusToTheSelectedTabsPanel is violated" }] } },
+        { run: { tool: "tlc", model: rovingList }, expect: { fail: [{ file: rovingList, saying: "Invariant focusIsOnATabOrThePanelNotBoth is violated" }] } },
         { run: { tool: "vitest", files: [differential] }, expect: { fail: [{ file: differential, test: "the roving list model takes, from each state it reaches, the steps that formal/tabs/roving-list.ts gives" }] } },
       ],
     },

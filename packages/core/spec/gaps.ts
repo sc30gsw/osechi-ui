@@ -41,7 +41,7 @@ export type GapItem = keyof typeof parityGapItems;
 type BehaviourGap = {
   readonly says: string;
   readonly specifiedBy:
-    | "a tla-ts model, not yet written"
+    | "a TLA+ model, not yet written"
     | "verify-formal-button-states"
     | "verify-formal-tabs";
 };
@@ -65,6 +65,6 @@ export const behaviourGapItems = {
   },
   "Modal 2": {
     says: "closeOnEscape and closeOnClickOutside: closeOnEscape={false} keeps the Modal open on Escape",
-    specifiedBy: "a tla-ts model, not yet written",
+    specifiedBy: "a TLA+ model, not yet written",
   },
 } as const satisfies Record<GapKey, BehaviourGap>;

@@ -1,19 +1,23 @@
 ---
 name: verify-formal-button-states
-description: Model-checks the loading, disabled, data-disabled, focus and click states of Button with tla-ts, replays every transition of the model's state graph against the JavaScript kernel in packages/core/src/button-states.ts, and checks that Button's runtime uses that kernel. Use when a change edits Button, packages/core/src/button-states.ts, formal/button-states, tests/button-states.model.test.ts, or tla-ts.
+description: Model-checks the loading, disabled, data-disabled, focus and click states of Button with TLC on a hand-written TLA+ model, and replays every step of the model's state graph against the kernel in packages/core/src/button-states.ts that Button calls. Use when a change edits Button, packages/core/src/button-states.ts, formal/button-states, tests/formal-differential.test.ts or tests/support/formal-successors.ts.
 ---
 
 # Verify formal button states
 
-Model-checks `formal/button-states/button-states.model.ts` with `tla-ts` and replays every transition of its checked state graph against the JavaScript kernel in `packages/core/src/button-states.ts`.
+## The promise
+
+A Button never calls `onClick` while it is disabled or loading, takes focus unless it is disabled, shows its loading state to assistive technology, and keeps its loader mounted until the leaving transition ends.
+
+`formal/button-states/ButtonStates.tla` is the hand-written TLA+ specification of that behaviour. TLC checks every rule of `ButtonStates.cfg`. The model restates the kernel in `packages/core/src/button-states.ts`, which `Button` calls, and `tests/formal-differential.test.ts` ties the two: from every state TLC reaches, the steps the kernel gives are the steps the model takes.
 
 ## Covered code
 
 | Source | What this skill checks |
 | --- | --- |
-| `packages/core/src/button-states.ts`: `nextLoadingPhase`, `isLoaderMounted`, `buttonFocusAttributes`, `decideButtonClick` | The pure kernel in tla-ts's TypeScript subset that `Button` calls for its loading phase transitions, focus/disabled attributes and click gating. |
-| `formal/button-states` | The `button-states` tla-ts model (`button-states.model.ts`), its chart view (`button-states.view.ts`) and its chart setup (`button-states.chart.ts`). |
-| `tests/button-states.model.test.ts` | Replays every transition of the checked state graph against the JavaScript kernel and fails on any disagreement. |
+| `packages/core/src/button-states.ts`: `nextLoadingPhase`, `isLoaderMounted`, `buttonFocusAttributes`, `decideButtonClick` | The pure kernel that `Button` calls for its loading phase, its attributes and its click gating. |
+| `formal/button-states` | The model `ButtonStates.tla` with its `.cfg`, its chart setup `ButtonStates.chart.ts` and its view `ButtonStates.view.ts`. |
+| `tests/formal-differential.test.ts`, `tests/support/formal-successors.ts` | The replay: the state graph TLC dumps against the kernel's steps, and the number of states pinned. |
 
 ## Run it
 
@@ -24,15 +28,18 @@ node scripts/run-skill-checks.ts verify-formal-button-states
 ## What holds
 
 - `disabled` never calls `onClick` and never holds focus (`Button 24`).
-- `data-disabled` keeps taking focus when `disabled` is false (`Button 25`).
-- `loading` keeps taking focus, carries `aria-disabled="true"` and `aria-busy="true"`, and never calls `onClick` (`Button 26`).
-- `onFocus` and `onBlur` fire once per focus/blur transition (`Button 27`).
-- The loader mounts on `loading=true` and unmounts after the leaving transition ends (`Button 10`).
+- `data-disabled` alone keeps taking focus (`Button 25`).
+- `loading` keeps taking focus, carries `aria-disabled` and `aria-busy`, and never calls `onClick` (`Button 26`).
+- `onFocus` and `onBlur` fire once per focus and blur transition, and a Button that becomes disabled while it has focus blurs once (`Button 27`).
+- A click is handled exactly when the Button is neither disabled nor loading, and prevented otherwise.
+- The loader is mounted while `loading` is true and until its leaving transition ends.
 
 ## Assumptions
 
-- `tla-ts` and `solid-js` at the versions the catalog in `pnpm-workspace.yaml` pins.
+- TLC and Java as `scripts/formal/tlc.ts` pins them.
+- A transition ends only while the loader is entering or leaving.
 
 ## What this does not check
 
-- Visual styling and layout of `Button`, which `verify-visual-spec` and `verify-component-spec` check.
+- That the page agrees with the model in each engine. `apps/playground/tests/button-states.e2e.ts` drives the page.
+- Visual styling and layout, which `verify-visual-spec` and `verify-component-spec` check.

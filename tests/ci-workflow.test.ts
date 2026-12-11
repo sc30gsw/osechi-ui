@@ -809,6 +809,7 @@ test.for(setUpVersions)(
 
 const verifyJob = "verify";
 const verifyGateOptions = {
+  setsUpJava: true as const,
   env: { OSECHI_PRIVATE_TERMS: "${{ secrets.OSECHI_PRIVATE_TERMS }}" },
   runsBeforeTheGate: [`vp exec playwright install --with-deps ${engineNames.join(" ")}`],
   stepsAfterTheGate: 1,

@@ -20,6 +20,7 @@ jobs:
           - verify-component-contract
           - verify-component-spec
           - verify-configurator
+          - verify-formal-button-states
           - verify-formal-tabs
           - verify-headless-seam
           - verify-library-stylesheet
@@ -37,6 +38,10 @@ jobs:
           version: "1.10.0"
           node-version-file: package.json
           cache: true
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
       - run: vp install
       - run: vp exec playwright install --with-deps chromium firefox webkit
       - run: node scripts/run-skill-checks.ts ${{ matrix.skill }} --jobs 2

@@ -1,18 +1,26 @@
-import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { basename, dirname, join } from "node:path";
 import { formalScratchRoot } from "#/scripts/formal/paths.ts";
-import { checkCompiled, compileModel } from "#/scripts/formal/run.ts";
+import { rulesOf, runTlc } from "#/scripts/formal/tlc.ts";
 import { tlaText, type TlaValue } from "#/scripts/formal/tla-value.ts";
+import { repositoryRoot } from "#/scripts/repository-root.ts";
 
 export type ChartSetup = Readonly<Record<string, TlaValue>>;
-type ChartFiles = { folder: string; spec: string; config: string; shim: string };
+type ChartFiles = { folder: string; spec: string; config: string };
 
-const shimScript = join(import.meta.dirname, "tla-ts-java.ts");
 const specification = /^SPECIFICATION Spec$/m;
 const setupPredicate = "PlaygroundSetup";
 const setupSpecification = "PlaygroundSpec";
 
-export const modelSuffix = ".model.ts";
+export const modelSuffix = ".tla";
 
 export function besideModel(model: string, suffix: string): string {
   if (!model.endsWith(modelSuffix)) {
@@ -22,7 +30,7 @@ export function besideModel(model: string, suffix: string): string {
 }
 
 function chartModuleOf(module: string): string {
-  return `${module.replace(/Model$/, "")}Chart`;
+  return `${module}Chart`;
 }
 
 function chartSpecOf(module: string, setup: ChartSetup): string {
@@ -45,56 +53,59 @@ function chartSpecOf(module: string, setup: ChartSetup): string {
 function chartConfigOf(model: string, config: string): string {
   if (!specification.test(config)) {
     throw new Error(
-      `${model}: tla-ts wrote no "SPECIFICATION Spec" line, so the chart cannot point its config at the setup.`,
+      `${model}: its config has no "SPECIFICATION Spec" line, so the chart cannot point its config at the setup.`,
     );
   }
   return config.replace(specification, `SPECIFICATION ${setupSpecification}`);
 }
 
-function shellWord(text: string): string {
-  return `'${text.replaceAll("'", "'\\''")}'`;
-}
-
-export function shimLineOf(node: string, script: string): string {
-  return `exec ${shellWord(node)} ${shellWord(script)} "$@"`;
+function withoutRules(config: string): string {
+  const rules = new Set([...rulesOf(config, "PROPERTIES"), ...rulesOf(config, "INVARIANTS")]);
+  return config
+    .split("\n")
+    .filter((line) => !rules.has(line.trim()) && !/^(?:INVARIANTS|PROPERTIES)$/.test(line.trim()))
+    .join("\n");
 }
 
 export async function checkAndWriteChartFiles(
   model: string,
   setup: ChartSetup,
-  source?: string,
+  root: string = repositoryRoot,
 ): Promise<ChartFiles> {
-  const compiled = compileModel(model, source);
-  const { module, spec } = compiled;
+  const module = basename(model, modelSuffix);
   const chart = chartModuleOf(module);
+  const modelFolder = dirname(join(root, model));
   const chartSpec = chartSpecOf(module, setup);
-  const chartConfig = chartConfigOf(model, compiled.config);
-  const checked = await checkCompiled(compiled, {
-    root: { source: chartSpec, config: chartConfig },
-    overrides: { invariants: [], properties: [], checkDeadlock: false },
-  });
-  if (checked.status !== "success") {
-    throw new Error(
-      `${model}: tla-ts could not check the chart's setup: ${checked.status}${checked.failure === undefined ? "" : `, ${checked.failure.message}`}.`,
-    );
-  }
-  if ((checked.initialStates?.distinct ?? 0) === 0) {
-    throw new Error(
-      `${model}: no initial state of ${module} matches the chart's setup, so the chart would draw nothing and pass every rule. Pin the variables of a setup the model starts in.`,
-    );
-  }
+  const chartConfig = chartConfigOf(
+    model,
+    readFileSync(join(modelFolder, `${module}.cfg`), "utf8"),
+  );
   mkdirSync(formalScratchRoot, { recursive: true });
   const folder = mkdtempSync(join(formalScratchRoot, `${chart}-`));
+  for (const file of readdirSync(modelFolder)) {
+    if (file.endsWith(".tla")) copyFileSync(join(modelFolder, file), join(folder, file));
+  }
   const files = {
     folder,
     spec: join(folder, `${chart}.tla`),
     config: join(folder, `${chart}.cfg`),
-    shim: join(folder, "java"),
   };
-  writeFileSync(join(folder, `${module}.tla`), spec);
   writeFileSync(files.spec, chartSpec);
   writeFileSync(files.config, chartConfig);
-  writeFileSync(files.shim, `#!/bin/sh\n${shimLineOf(process.execPath, shimScript)}\n`);
-  chmodSync(files.shim, 0o755);
+  try {
+    const checked = await runTlc(join(dirname(model), `${chart}.tla`), {
+      root,
+      source: chartSpec,
+      config: withoutRules(chartConfig),
+    });
+    if (checked.distinct === 0) {
+      throw new Error(
+        `${model}: no initial state of ${module} matches the chart's setup, so the chart would draw nothing and pass every rule. Pin the variables of a setup the model starts in.`,
+      );
+    }
+  } catch (error) {
+    rmSync(folder, { recursive: true, force: true });
+    throw error;
+  }
   return files;
 }

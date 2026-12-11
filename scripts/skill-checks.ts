@@ -28,8 +28,8 @@ type CheckRun = {
   readonly timeoutMs?: number;
 };
 
-type TlaTsRun = {
-  readonly tool: "tla-ts";
+type TlcRun = {
+  readonly tool: "tlc";
   readonly model: string;
   readonly timeoutMs?: number;
 };
@@ -44,7 +44,7 @@ type E2eRun = {
   readonly timeoutMs?: number;
 };
 
-export type Run = VitestRun | CheckRun | TlaTsRun | E2eRun;
+export type Run = VitestRun | CheckRun | TlcRun | E2eRun;
 
 type Failure = {
   readonly file: string;
@@ -159,16 +159,19 @@ function validateEdit(prefix: string, edit: Edit, tree: CheckTree): string[] {
   return [];
 }
 
+function tlcRunProblems(prefix: string, run: TlcRun, tree: CheckTree): string[] {
+  const problems: string[] = [];
+  if (!tree.isTracked(run.model)) {
+    problems.push(`${prefix}: TLC model \`${run.model}\` is not tracked.`);
+  }
+  if (!run.model.endsWith(".tla")) problems.push(`${prefix}: \`${run.model}\` is not a .tla spec.`);
+  if (!isModelFile(run.model)) problems.push(`${prefix}: \`${run.model}\` is not a model file.`);
+  return problems;
+}
+
 function validateRun(prefix: string, run: Run, tree: CheckTree): string[] {
   if (run.tool === "check") return [];
-  if (run.tool === "tla-ts") {
-    const problems: string[] = [];
-    if (!tree.isTracked(run.model)) {
-      problems.push(`${prefix}: tla-ts model \`${run.model}\` is not tracked.`);
-    }
-    if (!isModelFile(run.model)) problems.push(`${prefix}: \`${run.model}\` is not a model file.`);
-    return problems;
-  }
+  if (run.tool === "tlc") return tlcRunProblems(prefix, run, tree);
   if (run.tool === "e2e") {
     if (run.files.length === 0) return [`${prefix}: e2e run names no files.`];
     const configProblems =

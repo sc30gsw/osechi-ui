@@ -1,4 +1,4 @@
-export type Move = "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown" | "Home" | "End";
+type Move = "ArrowLeft" | "ArrowRight" | "ArrowUp" | "ArrowDown" | "Home" | "End";
 type Press = "Enter" | "Space";
 export type Key = Move | Press;
 
@@ -52,12 +52,12 @@ function walk(list: RovingList, from: number, by: number, walked: number): numbe
   return walk(list, from, by, walked + 1);
 }
 
-export function forwardKey(list: RovingList): Move {
+function forwardKey(list: RovingList): Move {
   if (list.vertical) return "ArrowDown";
   return list.rightToLeft ? "ArrowLeft" : "ArrowRight";
 }
 
-export function backwardKey(list: RovingList): Move {
+function backwardKey(list: RovingList): Move {
   if (list.vertical) return "ArrowUp";
   return list.rightToLeft ? "ArrowRight" : "ArrowLeft";
 }
@@ -72,7 +72,7 @@ export function isPress(key: Key): key is Press {
   return key === "Enter" || key === "Space";
 }
 
-export function destinationOf(list: RovingList, from: number, key: Move): number {
+function destinationOf(list: RovingList, from: number, key: Move): number {
   if (key === "Home") return firstEnabled(list);
   if (key === "End") return lastEnabled(list);
   if (key === forwardKey(list)) return walk(list, from, 1, 1);

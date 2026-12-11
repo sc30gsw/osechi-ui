@@ -1,10 +1,16 @@
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
 const kernelFiles = [
-  "tests/roving-step.model.test.ts",
+  "tests/formal-differential.test.ts",
+  "tests/roving-step.test.ts",
   "apps/playground/tests/keyboard-table.test.ts",
   "tests/formal-kernels.test.ts",
 ];
+const differential = "tests/formal-differential.test.ts";
+const rovingList = "formal/tabs/RovingList.tla";
+const stepOver = "formal/tabs/StepOver.tla";
+const controlled = "formal/tabs/ControlledTabs.tla";
+const rovingSpec = "formal/tabs/RovingSpec.tla";
 const protocolFiles = ["apps/playground/tests/tabs.test.ts"];
 const protocolE2eFiles = ["apps/playground/tests/tabs-protocol.e2e.ts"];
 const generatedKeyAndPlace = "for a generated list, key and place on the page";
@@ -13,9 +19,9 @@ const sdkRovingFocus = "packages/core/node_modules/@ui-sdk/core/dist/foundation/
 
 export default skillChecks({
   run: [
-    { tool: "tla-ts", model: "formal/tabs/roving-list.model.ts" },
-    { tool: "tla-ts", model: "formal/tabs/step-over.model.ts" },
-    { tool: "tla-ts", model: "formal/tabs/controlled-tabs.model.ts" },
+    { tool: "tlc", model: rovingList },
+    { tool: "tlc", model: stepOver },
+    { tool: "tlc", model: controlled },
     { tool: "vitest", files: kernelFiles },
     { tool: "vitest", files: protocolFiles },
     { tool: "e2e", files: protocolE2eFiles, seed: -742600836 },
@@ -37,7 +43,7 @@ export default skillChecks({
       why: "The kernel must walk past every disabled item; the model and replay prove the same rule.",
       edits: [{ file: "packages/core/src/roving-step.ts", replace: "  if (disabled[index]) return walkPast(disabled, from, walk, walked + 1);\n", with: "" }],
       steps: [
-        { run: { tool: "tla-ts", model: "formal/tabs/step-over.model.ts" }, expect: { fail: [{ file: "formal/tabs/StepOverModel.tla", saying: "Invariant theKeyMovesFocusWhereTheRovingListSays is violated" }] } },
+        { run: { tool: "vitest", files: [differential] }, expect: { fail: [{ file: differential, test: "the step over model takes, from each state it reaches, the step that stepPastDisabled in packages/core gives" }] } },
         { run: { tool: "e2e", files: replayFiles, timeoutMs: 600_000 }, expect: { fail: [{ file: "apps/playground/tests/tabs.model.e2e.ts", test: "in Optional, with Notes selected and focus on Notes, press ArrowLeft: with Files selected and focus on Files" }] } },
       ],
     },
@@ -90,6 +96,85 @@ export default skillChecks({
       why: "A Tabs root must forward every selection request to its consumer, with the details of the request.",
       edits: [{ file: "packages/core/src/Tabs.tsx", replace: "      props.onChange?.(selected, changeDetailsOf(sdk));\n", with: "" }],
       steps: [{ run: { tool: "e2e", files: replayFiles, timeoutMs: 600_000 }, expect: { fail: [{ file: "apps/playground/tests/tabs.model.e2e.ts", test: "in Controlled, with the app's value Drafts, focus on no tab and the tab stop on Drafts, click Inbox: with the app's value Inbox" }] } }],
+    },
+    {
+      name: "a held list follows the request anyway",
+      why: "An app that holds its value must keep it whatever it is asked.",
+      edits: [{ file: controlled, replace: "  /\\ IF follows\n       THEN /\\ value' = asked", with: "  /\\ IF TRUE\n       THEN /\\ value' = asked" }],
+      steps: [{ run: { tool: "tlc", model: controlled }, expect: { fail: [{ file: controlled, saying: "Action property aHeldListKeepsItsValue is violated" }] } }],
+    },
+    {
+      name: "the app is not obliged to hear a request",
+      why: "Every request must be heard by the app, so the app's step is fair.",
+      edits: [{ file: controlled, replace: " /\\ WF_vars(appHearsTheRequest)", with: "" }],
+      steps: [{ run: { tool: "tlc", model: controlled }, expect: { fail: [{ file: controlled, saying: "Temporal property theAppHearsEveryRequest was violated" }] } }],
+    },
+    {
+      name: "Select none keeps focus",
+      why: "An app that selects none takes focus off every tab, which the value rule reads.",
+      edits: [{ file: controlled, replace: "  /\\ value' = Null\n  /\\ focused' = Null\n  /\\ stop' = 0\n  /\\ UNCHANGED <<size, follows, refused, asked>>", with: "  /\\ value' = Null\n  /\\ stop' = 0\n  /\\ UNCHANGED <<size, follows, refused, asked, focused>>" }],
+      steps: [{ run: { tool: "tlc", model: controlled }, expect: { fail: [{ file: controlled, saying: "Action property theValueChangesOnlyAsTheAppDecides is violated" }] } }],
+    },
+    {
+      name: "the app takes the next tab, not the asked one",
+      why: "The app's value changes only to the tab it was asked for.",
+      edits: [{ file: controlled, replace: "THEN /\\ value' = asked", with: "THEN /\\ value' = (asked + 1) % size" }],
+      steps: [{ run: { tool: "tlc", model: controlled }, expect: { fail: [{ file: controlled, saying: "Action property theValueChangesOnlyAsTheAppDecides is violated" }] } }],
+    },
+    {
+      name: "a click writes the value itself",
+      why: "A controlled list shows the app's value, so a click only asks for it.",
+      edits: [{ file: controlled, replace: "  /\\ focused' = tab\n  /\\ PressOn(tab)\n  /\\ UNCHANGED <<size, follows, refused, value>>", with: "  /\\ focused' = tab\n  /\\ value' = tab\n  /\\ PressOn(tab)\n  /\\ UNCHANGED <<size, follows, refused>>" }],
+      steps: [{ run: { tool: "tlc", model: controlled }, expect: { fail: [{ file: controlled, saying: "Action property aHeldListKeepsItsValue is violated" }] } }],
+    },
+    {
+      name: "a refusing tab still asks the app",
+      why: "A click, Enter or Space on a tab whose own handler refuses it must ask the app for nothing.",
+      edits: [{ file: controlled, replace: "PressOn(tab) == IF tab # refused THEN Ask(tab) ELSE UNCHANGED asked", with: "PressOn(tab) == Ask(tab)" }],
+      steps: [{ run: { tool: "tlc", model: controlled }, expect: { fail: [{ file: controlled, saying: "Action property aRefusedTabAsksForNothing is violated" }] } }],
+    },
+    {
+      name: "End goes one past the last tab",
+      why: "End must go to the last enabled tab, which every model of the roving list reads.",
+      edits: [{ file: rovingSpec, replace: "LastEnabled(list) == EnabledFrom(list, list.size - 1, -1)", with: "LastEnabled(list) == list.size" }],
+      steps: [
+        { run: { tool: "tlc", model: rovingList }, expect: { fail: [{ file: rovingList, saying: "Invariant focusRestsOnAnEnabledTab is violated" }] } },
+        { run: { tool: "tlc", model: controlled }, expect: { fail: [{ file: controlled, saying: "Invariant focusRestsOnATabOfTheList is violated" }] } },
+        { run: { tool: "vitest", files: [differential] }, expect: { fail: [{ file: differential, test: "the roving list model takes, from each state it reaches, the steps that formal/tabs/roving-list.ts gives" }] } },
+      ],
+    },
+    {
+      name: "a click on a disabled tab selects it",
+      why: "A click on a disabled tab must change nothing.",
+      edits: [{ file: rovingList, replace: '  /\\ last\' = "clickDisabled"\n  /\\ UNCHANGED <<size, disabled, vertical, rightToLeft, loop, selectsOnMove, deselects,\n                 selected, focused, inPanel>>', with: '  /\\ last\' = "clickDisabled"\n  /\\ selected\' = tab\n  /\\ UNCHANGED <<size, disabled, vertical, rightToLeft, loop, selectsOnMove, deselects,\n                 focused, inPanel>>' }],
+      steps: [{ run: { tool: "tlc", model: rovingList }, expect: { fail: [{ file: rovingList, saying: "Invariant selectionRestsOnAnEnabledTab is violated" }] } }],
+    },
+    {
+      name: "Shift+Tab ignores the selected tab",
+      why: "Shift+Tab from the panel must come back to the selected tab, not to the first enabled one.",
+      edits: [{ file: rovingSpec, replace: "  TabStopOf(list, [selected |-> state.selected, focused |-> Null])", with: "  FirstEnabled(list)" }],
+      steps: [
+        { run: { tool: "tlc", model: rovingList }, expect: { fail: [{ file: rovingList, saying: "Invariant shiftTabFromThePanelMovesFocusToTheSelectedTab is violated" }] } },
+        { run: { tool: "vitest", files: [differential] }, expect: { fail: [{ file: differential, test: "the roving list model takes, from each state it reaches, the steps that formal/tabs/roving-list.ts gives" }] } },
+      ],
+    },
+    {
+      name: "Tab keeps focus on the tab",
+      why: "Tab from a tab must leave the list, so focus is on no tab.",
+      edits: [{ file: rovingList, replace: "  /\\ focused' = Null\n  /\\ last' = \"Tab\"", with: "  /\\ focused' = focused\n  /\\ last' = \"Tab\"" }],
+      steps: [
+        { run: { tool: "tlc", model: rovingList }, expect: { fail: [{ file: rovingList, saying: "Invariant focusIsOnATabOrThePanelNotBoth is violated" }] } },
+        { run: { tool: "vitest", files: [differential] }, expect: { fail: [{ file: differential, test: "the roving list model takes, from each state it reaches, the steps that formal/tabs/roving-list.ts gives" }] } },
+      ],
+    },
+    {
+      name: "the step over leaves every key to the SDK",
+      why: "The step over must walk past a disabled tab where the SDK would stop on it.",
+      edits: [{ file: stepOver, replace: "  ELSE [handled |-> TRUE, to |-> WalkPast(WalkOf, 1)]", with: "  ELSE [handled |-> FALSE, to |-> from]" }],
+      steps: [
+        { run: { tool: "tlc", model: stepOver }, expect: { fail: [{ file: stepOver, saying: "Invariant theKeyMovesFocusWhereTheRovingListSays is violated" }] } },
+        { run: { tool: "vitest", files: [differential] }, expect: { fail: [{ file: differential, test: "the step over model takes, from each state it reaches, the step that stepPastDisabled in packages/core gives" }] } },
+      ],
     },
   ],
 });

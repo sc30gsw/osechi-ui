@@ -89,15 +89,12 @@ type Cell = { readonly variant: Variant; readonly state: State; readonly propert
 const cellKeys = ["variant", "state", "property"] as const;
 
 const waiting: readonly (readonly [Partial<Cell>, GapItem])[] = [
-  [{ state: "pressed", property: "transform" }, "Button 22"],
-  [{ state: "rest", property: "opacity" }, "Button 22"],
   [{ variant: "outline", state: "rest", property: "color" }, "Button 22"],
   [{ variant: "outline", state: "rest", property: "border-top-color" }, "Button 22"],
   [{ variant: "outline", state: "hover", property: "background-color" }, "Button 22"],
   [{ variant: "outline", state: "pressed", property: "background-color" }, "Button 22"],
   [{ variant: "subtle", state: "rest", property: "color" }, "Button 22"],
   [{ variant: "transparent", state: "rest", property: "color" }, "Button 22"],
-  [{ variant: "transparent", state: "hover", property: "opacity" }, "Button 22"],
   [{ variant: "default", state: "rest", property: "background-color" }, "Button 22"],
   [{ variant: "default", state: "hover", property: "background-color" }, "Button 22"],
   [{ variant: "default", state: "pressed", property: "background-color" }, "Button 22"],
@@ -158,35 +155,25 @@ function gridOf(variant: Variant, scheme: Scheme): LookEntry[] {
 }
 
 const statusEntries = schemes.flatMap((scheme) => [
-  looks(button({ variant: "filled", disabled: true }), "cursor", "not-allowed", "Button 22", {
+  looks(button({ variant: "filled", disabled: true }), "cursor", "not-allowed", undefined, {
     scheme,
   }),
-  looks(button({ variant: "filled", disabled: true }), "pointer-events", "none", "Button 22", {
+  looks(button({ variant: "filled", disabled: true }), "pointer-events", "none", undefined, {
     scheme,
   }),
   looks(
     button({ variant: "filled", "data-disabled": true }),
     "opacity",
     statuses.disabledOpacity,
-    "Button 22",
+    undefined,
     { scheme },
   ),
-  looks(
-    button({ variant: "filled", "data-disabled": true }),
-    "cursor",
-    "not-allowed",
-    "Button 22",
-    { scheme },
-  ),
-  looks(
-    unbuiltButton({ variant: "filled", loading: true }),
-    "pointer-events",
-    "none",
-    "Button 22",
-    {
-      scheme,
-    },
-  ),
+  looks(button({ variant: "filled", "data-disabled": true }), "cursor", "not-allowed", undefined, {
+    scheme,
+  }),
+  looks(unbuiltButton({ variant: "filled", loading: true }), "pointer-events", "none", undefined, {
+    scheme,
+  }),
 ]);
 
 const narrow = { media: { width: "narrow" } } as const;
@@ -205,21 +192,21 @@ const sizeEntries = [
   looks(button({ size: "sm" }), "height", "2.25rem", undefined, wide),
   looks(button({ size: "md" }), "height", "2.5rem", undefined, wide),
   looks(button({ size: "3rem" }), "height", "3rem", undefined, narrow),
-  looks(unbuiltButton({ size: "compact-xs" }), "height", "1.75rem", "Button 2", narrow),
-  looks(unbuiltButton({ size: "compact-sm" }), "height", "2rem", "Button 2", narrow),
-  looks(unbuiltButton({ size: "compact-md" }), "height", "2.25rem", "Button 2", narrow),
-  looks(unbuiltButton({ size: "compact-lg" }), "height", "2.5rem", "Button 2", narrow),
-  looks(unbuiltButton({ size: "compact-xl" }), "height", "3rem", "Button 2", narrow),
+  looks(unbuiltButton({ size: "compact-xs" }), "height", "1.75rem", undefined, narrow),
+  looks(unbuiltButton({ size: "compact-sm" }), "height", "2rem", undefined, narrow),
+  looks(unbuiltButton({ size: "compact-md" }), "height", "2.25rem", undefined, narrow),
+  looks(unbuiltButton({ size: "compact-lg" }), "height", "2.5rem", undefined, narrow),
+  looks(unbuiltButton({ size: "compact-xl" }), "height", "3rem", undefined, narrow),
   looks(button({ size: "xs" }), "padding-inline-start", "0.75rem", undefined, narrow),
   looks(button({ size: "sm" }), "padding-inline-start", "1rem", undefined, narrow),
   looks(button({ size: "md" }), "padding-inline-start", "1rem", undefined, narrow),
   looks(button({ size: "lg" }), "padding-inline-start", "1.25rem", undefined, narrow),
-  looks(button({ size: "xs" }), "font-size", "0.875rem", "Button 23", narrow),
+  looks(button({ size: "xs" }), "font-size", "0.875rem", undefined, narrow),
   looks(button({ size: "sm" }), "font-size", "0.875rem", undefined, narrow),
   looks(button({ size: "md" }), "font-size", "1rem", undefined, narrow),
   looks(button({ size: "lg" }), "font-size", "1.125rem", undefined, narrow),
-  looks(button({ size: "xs" }), "transform", "scale(0.98)", "Button 22", { state: "pressed" }),
-  looks(button({ size: "md" }), "transform", "scale(0.96)", "Button 22", { state: "pressed" }),
+  looks(button({ size: "xs" }), "transform", "scale(0.98)", undefined, { state: "pressed" }),
+  looks(button({ size: "md" }), "transform", "scale(0.96)", undefined, { state: "pressed" }),
   looks(button(), "border-top-left-radius", "1.5rem"),
   looks(button({ radius: "lg" }), "border-top-left-radius", "0.5rem"),
   looks(button(), "font-weight", "500"),
@@ -231,27 +218,27 @@ const inner = { part: "inner" } as const;
 
 const partEntries: LookEntry[] = [
   looks(button({ variant: "outline", color: givenColour }), "border-top-color", givenColour),
-  looks(button({ style: { "--button-bg": salmon } }), "background-color", salmon, "Button 16"),
+  looks(button({ style: { "--button-bg": salmon } }), "background-color", salmon),
   {
     fixture: button(),
     at: inner,
     property: "justify-content",
     value: "center",
-    status: { until: "Button 6", fails: inner },
+    status: "holds",
   },
   {
     fixture: unbuiltButton({ justify: "space-between" }),
     at: inner,
     property: "justify-content",
     value: "space-between",
-    status: { until: "Button 6", fails: inner },
+    status: "holds",
   },
   {
     fixture: group(),
     at: { of: "Button", part: "root" },
     property: "border-end-end-radius",
     value: "0px",
-    status: { until: "Button 18", fails: { export: "Button.Group" } },
+    status: "holds",
   },
 ];
 

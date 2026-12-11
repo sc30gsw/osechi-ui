@@ -125,13 +125,17 @@ export const contrastExceptions: readonly ContrastException[] = [
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("TextInput")),
 ];
 
+const buttonLabelClass = stableClass("Button", "label");
+
 export const colorContrastRule = {
   id: "color-contrast",
   selector: `*${[
     ...new Set(
-      contrastExceptions.filter(({ kind }) => kind === "text").map(({ drawnIn }) => drawnIn),
+      contrastExceptions
+        .filter(({ kind }) => kind === "text")
+        .flatMap(({ drawnIn }) => drawnIn.split(", ")),
     ),
   ]
-    .map((drawnIn) => `:not(${drawnIn})`)
+    .map((selector) => `:not(${selector}):not(${selector} .${buttonLabelClass})`)
     .join("")}`,
 };

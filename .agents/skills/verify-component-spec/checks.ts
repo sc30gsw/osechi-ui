@@ -33,21 +33,21 @@ export default skillChecks({
       steps: [{ run: componentRun, expect: { fail: [{ file: componentFile, test: 'with no variant the root has data-variant="filled"' }] } }],
     },
     {
-      name: "Button's type lands before its step",
-      why: "A pending entry that starts holding must fail until its status is updated.",
-      edits: [{ file: "packages/core/src/Button.tsx", replace: "  return <Root {...root} />;", with: '  return <Root type={props.component === "button" ? "button" : undefined} {...root} />;' }],
-      steps: [{ run: componentRun, expect: { fail: [{ file: componentFile, saying: "now holds: mark it holds", test: 'with no component the root has type="button"' }] } }],
+      name: "Button drops its default type",
+      why: "A native Button must carry type=button by default.",
+      edits: [{ file: "packages/core/src/Button.tsx", replace: '        ? { type: "button" }', with: "        ? {}" }],
+      steps: [{ run: componentRun, expect: { fail: [{ file: componentFile, saying: "type: expected null to be 'button'", test: 'with no component the root has type="button"' }] } }],
     },
     {
       name: "Button's radius prop is disconnected",
       why: "The radius prop must write the button radius variable.",
       edits: [{ file: "packages/core/src/Button.tsx", replace: '      "button-radius": "radius",\n', with: "" }],
-      steps: [{ run: componentRun, expect: { fail: [{ file: componentFile, saying: "--button-radius follows the radius", test: "radius=\"lg\" sets --button-radius on the root" }] } }],
+      steps: [{ run: componentRun, expect: { fail: [{ file: componentFile, saying: "--button-radius is set", test: "radius=\"lg\" sets --button-radius on the root" }] } }],
     },
     {
       name: "Button's size prop is disconnected",
       why: "The size prop must write every size variable the spec promises.",
-      edits: [{ file: "packages/core/src/Button.tsx", replace: '      "button-fz": "size",\n      "button-height": "size",\n      "button-padding-x": "size",\n', with: "" }],
+      edits: [{ file: "packages/core/src/Button.tsx", replace: '      "button-height": () => (isCompactSize(props.size) ? undefined : props.size),\n', with: '      "button-height": () => undefined,\n' }],
       steps: [{ run: componentRun, expect: { fail: [{ file: componentFile, saying: "follows the size", test: "size=\"lg\" sets --button-height on the root" }] } }],
     },
     {
@@ -72,7 +72,7 @@ export default skillChecks({
       name: "the fixture store is deep",
       why: "The fixture must mount with a shallow store or Solid reads nested props outside a tracking scope.",
       edits: [{ file: "packages/core/spec/runner.ts", replace: "    { shallow: true },\n", with: "" }],
-      steps: [{ run: componentRun, expect: { fail: [{ file: componentFile, saying: "STRICT_READ_UNTRACKED", test: "loaderProps reach the loader" }] } }],
+      steps: [{ run: runnerRun, expect: { fail: [{ file: runnerFile, saying: "STRICT_READ_UNTRACKED", test: "a fixture with a nested object prop mounts without untracked store reads" }] } }],
     },
     {
       name: "only the hash spelling is restricted",
@@ -131,7 +131,7 @@ export default skillChecks({
     {
       name: "a waiting entry names the wrong gap item",
       why: "Every parity-gap item must be waited on by the entry that names it.",
-      edits: [{ file: "packages/core/spec/Button.ts", replace: 'until: "Button 20",', with: 'until: "Button 17",' }],
+      edits: [{ file: "packages/core/spec/ColorSchemeScript.ts", replace: 'until: "ColorSchemeScript 2",', with: 'until: "ColorSchemeScript 4",' }],
       steps: [{ run: { tool: "vitest", files: [registryFile] }, expect: { fail: [{ file: registryFile, test: "every parity-gap item" }] } }],
     },
     {

@@ -55,6 +55,7 @@ type Fixture<Component> = {
   polymorphic: Polymorphic<Component>;
   elementProps: Record<ElementValued<PropsOf<Component>>, true>;
   props: PropsOf<Component>;
+  standalone?: true;
 };
 
 const childrenProp = "children";
@@ -77,8 +78,26 @@ export const fixtures: {
     booleanAttribute: "disabled",
     takesDisplay: true,
     polymorphic: true,
+    elementProps: { children: true, leftSection: true, rightSection: true },
+    props: { children: "Label", leftSection: "L", rightSection: "R", loading: true },
+  },
+  ButtonGroup: {
+    tag: "div",
+    booleanAttribute: "hidden",
+    takesDisplay: true,
+    polymorphic: false,
     elementProps: { children: true },
-    props: { children: "Label" },
+    props: { children: "Group" },
+    standalone: true,
+  },
+  ButtonGroupSection: {
+    tag: "div",
+    booleanAttribute: "hidden",
+    takesDisplay: true,
+    polymorphic: false,
+    elementProps: { children: true },
+    props: { children: "Section" },
+    standalone: true,
   },
   Center: {
     tag: "div",
@@ -272,6 +291,7 @@ function fixturePropsOf(name: string): ConsumerProps {
 }
 
 function aroundOf(name: string): Around | undefined {
+  if (isComponentName(name) && fixtures[name].standalone) return undefined;
   const carrier = carriedComponents[name]?.carrier;
   return carrier === undefined ? undefined : { carrier, props: fixturePropsOf(carrier) };
 }

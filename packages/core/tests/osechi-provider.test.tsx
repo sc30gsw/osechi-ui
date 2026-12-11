@@ -206,7 +206,7 @@ test("on the server, the provider writes its theme as one marked style with the 
           !refusedSelectors.includes(drawn.selector);
         const styles = elementsOf(html).filter(({ tag }) => tag === "style");
 
-        expect(html).toContain(">Inside</button>");
+        expect(html).toMatch(/>Inside<.*<\/button>/);
         expect(styles).toHaveLength(written ? 1 : 0);
         if (!written) return;
         const [style] = styles;

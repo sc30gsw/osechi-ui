@@ -9,8 +9,8 @@ import {
   SpecError,
 } from "#/spec/format.ts";
 
-const pinned: FunctionStatus = { until: "Button 1", fails: "type: expected null to be 'button'" };
-const missingPart: FunctionStatus = { until: "Button 15", fails: { part: "inner" } };
+const pinned: FunctionStatus = { until: "Button 3", fails: "type: expected null to be 'button'" };
+const missingPart: FunctionStatus = { until: "Group 1", fails: { part: "inner" } };
 const differs: LookStatus = { until: "Button 22", fails: "differs" };
 const wrongSpec = new SpecError("transform: scale(x) is not a value the engine takes");
 const innerMissing = new MissingError({ part: "inner" }, "Button: it renders no inner part.");
@@ -45,7 +45,7 @@ test("a pending entry pinned to an assertion fails when a TypeError carries the 
   const carrying = new TypeError("type: expected null to be 'button'");
 
   await expect(held("pending", pinned, throwing(carrying))).rejects.toThrow(
-    `"pending" is pending until Button 1 and fails, but not with "type: expected null to be 'button'": type: expected null to be 'button'`,
+    `"pending" is pending until Button 3 and fails, but not with "type: expected null to be 'button'": type: expected null to be 'button'`,
   );
 });
 
@@ -62,7 +62,7 @@ test("a pending entry pinned to a missing part passes on a MissingError for that
 
   await expect(held("pending", missingPart, throwing(innerMissing))).resolves.toBeUndefined();
   await expect(held("pending", missingPart, throwing(otherPart))).rejects.toThrow(
-    `"pending" is pending until Button 15 and fails, but not with "it renders no inner part"`,
+    `"pending" is pending until Group 1 and fails, but not with "it renders no inner part"`,
   );
 });
 
@@ -86,7 +86,7 @@ test(
   { tags: ["rule:function-spec-shared-foundations"] },
   async () => {
     await expect(held("pending", pinned, passes)).rejects.toThrow(
-      `${nowHolds}. "pending" is pending until Button 1, and its check passes.`,
+      `${nowHolds}. "pending" is pending until Button 3, and its check passes.`,
     );
   },
 );
@@ -98,7 +98,7 @@ test("an error that says the spec is wrong fails a pending entry and a holds ent
 
 test("a pin whose label before the colon is blank is a SpecError before its check runs", async () => {
   let ran = false;
-  const blank: FunctionStatus = { until: "Button 1", fails: " : expected null" };
+  const blank: FunctionStatus = { until: "Button 3", fails: " : expected null" };
 
   await expect(
     held("blank", blank, () => {

@@ -1,3 +1,10 @@
+import {
+  buttonFocusAttributes,
+  decideButtonClick,
+  isLoaderMounted,
+  nextLoadingPhase,
+  type ButtonLoadingPhase,
+} from "#/packages/core/src/button-states.ts";
 import { stepPastDisabled } from "#/packages/core/src/roving-step.ts";
 import {
   afterClick,
@@ -16,6 +23,7 @@ import {
   numberIn,
   numbersIn,
   stringIn,
+  type TlaValue,
   type Vars,
 } from "#/scripts/formal/tla-value.ts";
 
@@ -94,4 +102,83 @@ export function stepOverSuccessors(vars: Vars): Successor[] {
     },
   );
   return [{ label: "pressTheKey", to: { ...vars, stepped: { ...stepped } } }];
+}
+
+function phaseIn(value: TlaValue, where: string): ButtonLoadingPhase {
+  const text = stringIn(value, where);
+  if (text === "idle" || text === "entering" || text === "loading" || text === "leaving") {
+    return text;
+  }
+  throw new Error(
+    `${where}: the model holds the phase ${JSON.stringify(text)}, which Button has not.`,
+  );
+}
+
+export function buttonStatesSuccessors(vars: Vars): Successor[] {
+  const where = "ButtonStates";
+  const disabled = booleanIn(vars.disabled, where);
+  const dataDisabled = booleanIn(vars.dataDisabled, where);
+  const loading = booleanIn(vars.loading, where);
+  const phase = phaseIn(vars.phase, where);
+  const focused = booleanIn(vars.focused, where);
+  const quiet = { focusFired: false, blurFired: false, click: "none" };
+  const withProps = (next: { disabled: boolean; dataDisabled: boolean; loading: boolean }) => ({
+    ...next,
+    attributes: buttonFocusAttributes(next),
+  });
+  const nextPhase = (nextPhaseOf: ButtonLoadingPhase) => ({
+    phase: nextPhaseOf,
+    mounted: isLoaderMounted(nextPhaseOf),
+  });
+  const now = buttonFocusAttributes({ disabled, dataDisabled, loading });
+  const decision = decideButtonClick({ disabled, dataDisabled, loading });
+  return [
+    ...(disabled || !focused
+      ? [
+          {
+            label: "toggleDisabled",
+            to: { ...vars, ...quiet, ...withProps({ disabled: !disabled, dataDisabled, loading }) },
+          },
+        ]
+      : []),
+    {
+      label: "toggleDataDisabled",
+      to: { ...vars, ...quiet, ...withProps({ disabled, dataDisabled: !dataDisabled, loading }) },
+    },
+    {
+      label: "toggleLoading",
+      to: {
+        ...vars,
+        ...quiet,
+        ...withProps({ disabled, dataDisabled, loading: !loading }),
+        ...nextPhase(nextLoadingPhase(phase, !loading, false)),
+      },
+    },
+    ...(phase === "entering" || phase === "leaving"
+      ? [
+          {
+            label: "transitionEnds",
+            to: { ...vars, ...quiet, ...nextPhase(nextLoadingPhase(phase, loading, true)) },
+          },
+        ]
+      : []),
+    ...(!now.disabled && !focused
+      ? [{ label: "focusButton", to: { ...vars, ...quiet, focused: true, focusFired: true } }]
+      : []),
+    ...(focused
+      ? [{ label: "blurButton", to: { ...vars, ...quiet, focused: false, blurFired: true } }]
+      : []),
+    {
+      label: "clickButton",
+      to: {
+        ...vars,
+        ...quiet,
+        click: decision.callsHandler
+          ? "handled"
+          : decision.preventsDefault
+            ? "prevented"
+            : "unprevented",
+      },
+    },
+  ];
 }

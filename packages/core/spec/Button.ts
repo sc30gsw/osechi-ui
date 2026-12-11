@@ -68,23 +68,23 @@ const shared = sharedSuite({
   reference,
   fixture: (props) => unbuiltButton({ loading: true, leftSection: "$", ...props }),
   statuses: {
-    parts: "Button 15",
+    parts: "holds",
     mod: "holds",
     "mod over the component's data attributes": "holds",
     variant: "Button 3",
-    size: "Button 2",
+    size: "holds",
     vars: "holds",
-    attributes: "Button 15",
-    "classes as a function": "Button 15",
+    attributes: "holds",
+    "classes as a function": "holds",
     "styles as a function": "holds",
     "style as a list": "holds",
     "style as a function": "holds",
     renderRoot: "holds",
-    "static classes": "Button 15",
+    "static classes": "holds",
     "static varsResolver": "Button 3",
     "extend and withProps": "holds",
     "theme defaults": "holds",
-    "theme classes": "Button 15",
+    "theme classes": "holds",
     "theme styles": "holds",
   },
 });
@@ -106,7 +106,7 @@ const variantEntries: Entry[] = [
     assert: ({ root }) => {
       expect(variableOf(root, variable), `${variable} is set`).not.toBe("");
     },
-    status: { until: "Button 3", fails: `${variable} is set: expected '' not to be ''` },
+    status: "holds",
   })),
   {
     says: "with no color and no variant, --button-color is set and --button-bg, --button-hover and --button-bd are unset",
@@ -118,7 +118,7 @@ const variantEntries: Entry[] = [
         expect(variableOf(root, variable), `${variable} is unset`).toBe("");
       }
     },
-    status: { until: "Button 4", fails: "--button-color is set: expected '' not to be ''" },
+    status: "holds",
   },
   {
     says: 'variant="gradient" with gradient draws a linear gradient as its background image',
@@ -178,7 +178,7 @@ const sizeEntries: Entry[] = [
     assert: ({ root }) => {
       expect(root.getAttribute("data-size"), "data-size").toBe("lg");
     },
-    status: { until: "Button 2", fails: "data-size: expected null to be 'lg'" },
+    status: "holds",
   },
   {
     says: 'size="compact-sm" writes data-size="compact-sm" on the root',
@@ -187,7 +187,7 @@ const sizeEntries: Entry[] = [
     assert: ({ root }) => {
       expect(root.getAttribute("data-size"), "data-size").toBe("compact-sm");
     },
-    status: { until: "Button 2", fails: "data-size: expected null to be 'compact-sm'" },
+    status: "holds",
   },
   {
     says: 'radius="lg" sets --button-radius on the root, to a radius the default does not give it',
@@ -210,7 +210,7 @@ const sizeEntries: Entry[] = [
     assert: ({ root }) => {
       expect(variableOf(root, "--button-radius"), "--button-radius is unset").toBe("");
     },
-    status: { until: "Button 5", fails: "--button-radius is unset: expected '1.5rem' to be ''" },
+    status: "holds",
   },
   {
     says: 'justify="space-between" sets --button-justify on the root',
@@ -219,7 +219,7 @@ const sizeEntries: Entry[] = [
     assert: ({ root }) => {
       expect(variableOf(root, "--button-justify"), "--button-justify").toBe("space-between");
     },
-    status: { until: "Button 6", fails: "--button-justify: expected '' to be 'space-between'" },
+    status: "holds",
   },
   {
     says: "with no justify, --button-justify is unset",
@@ -249,7 +249,7 @@ const rootEntries: Entry[] = [
     assert: ({ root }) => {
       expect(root.getAttribute("type"), "type").toBe("button");
     },
-    status: { until: "Button 1", fails: "type: expected null to be 'button'" },
+    status: "holds",
   },
   {
     says: 'as component="a" the root is a link and carries no type',
@@ -279,7 +279,7 @@ const rootEntries: Entry[] = [
       expect(at({ part: "label" }).parentElement, "the label's parent").toBe(at({ part: "inner" }));
       expect(at({ part: "label" }).textContent, "the label").toBe(buttonLabel);
     },
-    status: { until: "Button 15", fails: { part: "inner" } },
+    status: "holds",
   },
   {
     says: "fullWidth writes data-block on the root",
@@ -288,7 +288,7 @@ const rootEntries: Entry[] = [
     assert: ({ root }) => {
       expect(root.hasAttribute("data-block"), "data-block").toBe(true);
     },
-    status: { until: "Button 7", fails: "data-block: expected false to be true" },
+    status: "holds",
   },
   {
     says: 'leftSection renders a section part with data-position="left" before the label, and writes data-with-left-section',
@@ -301,7 +301,7 @@ const rootEntries: Entry[] = [
       expect(section.nextElementSibling, "after the section").toBe(at({ part: "label" }));
       expect(root.hasAttribute("data-with-left-section"), "data-with-left-section").toBe(true);
     },
-    status: { until: "Button 8", fails: { part: "section" } },
+    status: "holds",
   },
   {
     says: 'rightSection renders a section part with data-position="right" after the label, and writes data-with-right-section',
@@ -314,7 +314,7 @@ const rootEntries: Entry[] = [
       expect(section.previousElementSibling, "before the section").toBe(at({ part: "label" }));
       expect(root.hasAttribute("data-with-right-section"), "data-with-right-section").toBe(true);
     },
-    status: { until: "Button 8", fails: { part: "section" } },
+    status: "holds",
   },
   {
     says: "disabled sets the disabled attribute, and false removes it",
@@ -336,7 +336,7 @@ const rootEntries: Entry[] = [
       update({ disabled: false });
       expect(root.hasAttribute("data-disabled"), "data-disabled after false").toBe(false);
     },
-    status: { until: "Button 9", fails: "data-disabled: expected false to be true" },
+    status: "holds",
   },
   {
     says: "data-disabled writes data-disabled and no disabled attribute, and false removes it",
@@ -362,7 +362,7 @@ const rootEntries: Entry[] = [
       update({ loading: false });
       expect(root.hasAttribute("data-loading"), "data-loading after false").toBe(false);
     },
-    status: { until: "Button 10", fails: "data-loading: expected false to be true" },
+    status: "holds",
   },
   {
     says: "a loading Button renders the loader part, hidden from assistive technology",
@@ -371,7 +371,7 @@ const rootEntries: Entry[] = [
     assert: ({ at }) => {
       expect(at({ part: "loader" }).getAttribute("aria-hidden"), "aria-hidden").toBe("true");
     },
-    status: { until: "Button 10", fails: { part: "loader" } },
+    status: "holds",
   },
   {
     says: 'a loading Button has aria-disabled="true" and aria-busy="true"',
@@ -381,7 +381,7 @@ const rootEntries: Entry[] = [
       expect(root.getAttribute("aria-disabled"), "aria-disabled").toBe("true");
       expect(root.getAttribute("aria-busy"), "aria-busy").toBe("true");
     },
-    status: { until: "Button 10", fails: "aria-disabled: expected null to be 'true'" },
+    status: "holds",
   },
   {
     says: "loaderProps reach the loader",
@@ -390,7 +390,7 @@ const rootEntries: Entry[] = [
     assert: ({ container }) => {
       expect(container.querySelector("[data-test-loader]"), "the loader").not.toBeNull();
     },
-    status: { until: "Button 11", fails: "the loader: expected null not to be null" },
+    status: "holds",
   },
   {
     says: "axe finds no violation in a Button named by aria-label",
@@ -413,7 +413,7 @@ const groupEntries: Entry[] = [
       expect(typeof Reflect.get(holder, "Group"), "Button.Group").toBe("function");
       expect(typeof Reflect.get(holder, "GroupSection"), "Button.GroupSection").toBe("function");
     },
-    status: { until: "Button 17", fails: "Button.Group: expected 'undefined' to be 'function'" },
+    status: "holds",
   },
   {
     says: 'Button.Group renders role="group" with data-orientation="horizontal" by default',
@@ -423,7 +423,7 @@ const groupEntries: Entry[] = [
       expect(root.getAttribute("role"), "role").toBe("group");
       expect(root.getAttribute("data-orientation"), "data-orientation").toBe("horizontal");
     },
-    status: { until: "Button 17", fails: { export: "Button.Group" } },
+    status: "holds",
   },
   {
     says: 'Button.Group orientation="vertical" writes data-orientation="vertical"',
@@ -432,16 +432,16 @@ const groupEntries: Entry[] = [
     assert: ({ root }) => {
       expect(root.getAttribute("data-orientation"), "data-orientation").toBe("vertical");
     },
-    status: { until: "Button 17", fails: { export: "Button.Group" } },
+    status: "holds",
   },
   {
     says: "Button.Group borderWidth=2 sets --button-border-width",
     about: "export Button.Group",
     fixture: group({ borderWidth: 2 }),
     assert: ({ root }) => {
-      expect(variableOf(root, "--button-border-width"), "--button-border-width").not.toBe("");
+      expect(variableOf(root, "--button-border-width"), "--button-border-width").toBe("0.125rem");
     },
-    status: { until: "Button 17", fails: { export: "Button.Group" } },
+    status: "holds",
   },
   {
     says: 'Button.GroupSection size="md" sets --section-height',
@@ -450,7 +450,7 @@ const groupEntries: Entry[] = [
     assert: ({ root }) => {
       expect(variableOf(root, "--section-height"), "--section-height").not.toBe("");
     },
-    status: { until: "Button 19", fails: { export: "Button.GroupSection" } },
+    status: "holds",
   },
   {
     says: "axe finds no violation in a Button.Group of two named buttons",
@@ -459,7 +459,7 @@ const groupEntries: Entry[] = [
     assert: async ({ axe }) => {
       expect(await axe(), "axe").toEqual([]);
     },
-    status: { until: "Button 20", fails: { export: "Button.Group" } },
+    status: "holds",
   },
 ];
 

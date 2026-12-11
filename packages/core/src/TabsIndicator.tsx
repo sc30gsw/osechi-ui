@@ -1,5 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { onSettled } from "solid-js";
+import { tabsIndicator } from "#/src/headless.ts";
 import {
   createParts,
   defaultsOf,
@@ -81,6 +82,7 @@ const defaults = defaultsOf<TabsIndicatorProps>("TabsIndicator")({});
 export function TabsIndicator(rawProps: TabsIndicatorProps) {
   const props = withDefaults(defaults, rawProps);
   const tabs = useTabs("Tabs.Indicator");
+  tabs.behaviour.use(tabsIndicator);
   onSettled(() => tabs.indicate());
   const { root } = tabs.behaviour.bind(
     createParts("TabsIndicator", styles, props, {

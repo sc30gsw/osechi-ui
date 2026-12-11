@@ -20,10 +20,10 @@ catalog:
   "@stylexjs/babel-plugin": 0.19.2
   "@stylexjs/stylex": 0.19.2
   "@stylexjs/unplugin": 0.19.2
-  "@types/node": ^26.6.11
+  "@types/node": ^26.6.12
   "@types/semver": 7.8.0
-  "@ui-sdk/core": 0.1.0-beta.24
-  "@ui-sdk/solid": 0.1.0-beta.24
+  "@ui-sdk/core": 0.1.0-beta.25
+  "@ui-sdk/solid": 0.1.0-beta.25
   "@vitest/browser-playwright": 5.1.2
   axe-core: 4.14.1
   e2e: 0.26.1

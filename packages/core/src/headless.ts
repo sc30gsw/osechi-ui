@@ -1,5 +1,6 @@
 import {
   type ChangeSource as SdkChangeSource,
+  type Feature,
   idPart,
   type OptionsOf,
   type Primitive,
@@ -7,7 +8,6 @@ import {
   type SlotName,
   type TypesOf,
 } from "@ui-sdk/core";
-import { tabsIndicator, type Feature } from "@ui-sdk/core/renderer";
 import { usePrimitive } from "@ui-sdk/solid/primitive";
 import { isServer, type JSX } from "@solidjs/web";
 import { merge, omit, untrack, useContext } from "solid-js";
@@ -26,7 +26,7 @@ export async function createAgent(
 }
 
 export { tabs } from "@ui-sdk/core/tabs";
-export { tabsIndicator };
+export { tabsIndicator } from "@ui-sdk/core/renderer";
 
 type SdkChangeDetails<Reason extends string> = {
   readonly reason: Reason;
@@ -194,7 +194,7 @@ type RendersItsChildrenItself<Root> =
 export type Behaviour<P extends Primitive> = {
   readonly api: TypesOf<P>["api"];
   present: <Slot extends SlotName<P>>(slot: Slot, props?: () => PropsOf<P, Slot>) => boolean;
-  use: (feature: Feature) => void;
+  use: (feature: Feature<TypesOf<P>["api"]>) => void;
   bind: <Root, Name extends string, Styled, Slots>(
     parts: StyledParts<Root, Name, Styled> & RendersItsChildrenItself<Root>,
     slots: Slots & {

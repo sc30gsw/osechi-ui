@@ -2,6 +2,10 @@ import type { Scheme } from "#/spec/format.ts";
 
 export type Tokens = {
   readonly accent: string;
+  readonly border: string;
+  readonly muted: string;
+  readonly segment: string;
+  readonly segmentForeground: string;
   readonly accentForeground: string;
   readonly foreground: string;
   readonly neutral: string;
@@ -21,6 +25,10 @@ export const schemes: readonly Scheme[] = ["light", "dark"];
 export const visualReference: Record<Scheme, Tokens> = {
   light: {
     accent,
+    border: "oklch(90% 0.004 286.32)",
+    muted: "oklch(0.5517 0.0138 285.94)",
+    segment: "oklch(100% 0 0)",
+    segmentForeground: eclipse,
     accentForeground: snow,
     foreground: eclipse,
     neutral: "oklch(94% 0.001 286.375)",
@@ -32,6 +40,10 @@ export const visualReference: Record<Scheme, Tokens> = {
   },
   dark: {
     accent,
+    border: "oklch(28% 0.006 286.033)",
+    muted: "oklch(70.5% 0.015 286.067)",
+    segment: "oklch(0.3964 0.01 285.93)",
+    segmentForeground: snow,
     accentForeground: snow,
     foreground: snow,
     neutral: "oklch(27.4% 0.006 286.033)",
@@ -49,6 +61,19 @@ export const statuses = {
   focusRingWidth: "2px",
   focusRingOffset: "2px",
   hoveredOpacity: "0.7",
+} as const;
+
+export const tabsReference = {
+  height: "2rem",
+  paddingInline: "1rem",
+  fontSize: "0.875rem",
+  fontWeight: "500",
+  line: "2px",
+  border: "1px",
+  pillsPadding: "0.25rem",
+  pillRadius: "1.5rem",
+  radius: "0.5rem",
+  transition: { property: "color, background-color, box-shadow, opacity", duration: "150ms" },
 } as const;
 
 export const functionalReference = {

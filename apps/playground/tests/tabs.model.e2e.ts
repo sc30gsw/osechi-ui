@@ -17,6 +17,7 @@ import {
 } from "../../../scripts/formal/state-graph.ts";
 import { pathBetween, stepTable, type StepTable } from "../../../scripts/formal/step-table.ts";
 import {
+  booleanIn,
   indexOrNoneIn,
   keyOf,
   type TlaValue,
@@ -197,7 +198,7 @@ const rovingListModel = "formal/tabs/roving-list.model.ts";
 const controlledTabsModel = "formal/tabs/controlled-tabs.model.ts";
 const appHearsTheRequest = "appHearsTheRequest";
 
-type Seen = { selected: number | null; focused: number | null };
+type Seen = { selected: number | null; focused: number | null; inPanel?: boolean };
 type Asked = { value: number | null; focused: number | null; stop: number | null };
 type StopRule = { stop: (selection: Seen) => number | null; says: string };
 
@@ -219,8 +220,8 @@ function keyIn(parameters: readonly TlaValue[]): Key {
 
 async function selectionOn(page: Page, list: string, names: string[]): Promise<Seen> {
   const { lists } = await snapshotOf(page, list);
-  const { selected, focused } = stateFrom(lists, list, names);
-  return { selected: indexIn(names, selected), focused: indexIn(names, focused) };
+  const { selected, focused, inPanel } = stateFrom(lists, list, names);
+  return { selected: indexIn(names, selected), focused: indexIn(names, focused), inPanel };
 }
 
 async function stopOn(page: Page, list: string, names: string[]): Promise<number | null> {
@@ -238,7 +239,10 @@ async function listAgrees(
   shown: Partial<Seen>,
 ) {
   const expected = Object.fromEntries(
-    Object.entries(shown).map(([key, index]) => [key, named(names, index ?? null)]),
+    Object.entries(shown).map(([key, value]) => [
+      key,
+      typeof value === "boolean" ? value : named(names, value ?? null),
+    ]),
   );
   await expect
     .poll(
@@ -300,6 +304,13 @@ function keyLabels(focused: number | null): string[] {
   return focused === null ? [] : keys.map((key) => actionLabel("press", [key]));
 }
 
+function tabKeyLabels({ focused, inPanel }: Seen): string[] {
+  return [
+    ...(focused === null ? [] : [actionLabel("pressTab")]),
+    ...(inPanel === true ? [actionLabel("pressShiftTab")] : []),
+  ];
+}
+
 function focusTold(names: string[], focused: number | null | undefined): string {
   return focused === undefined
     ? "focus where the engine puts it"
@@ -312,6 +323,8 @@ function toldAct(names: string[]) {
     if (action === "click") return `click ${names[tabIn(parameters)]}`;
     if (action === "clickDisabled") return `click the disabled ${names[tabIn(parameters)]}`;
     if (action === "press") return `press ${keyIn(parameters)}`;
+    if (action === "pressTab") return "press Tab";
+    if (action === "pressShiftTab") return "press Shift+Tab";
     return "press the app's Select none";
   };
 }
@@ -327,18 +340,22 @@ function rovingReplay(setup: TabsSetup): GraphReplay<Seen> {
     table: stepTable(rovingGraph, start, (vars) => ({
       selected: indexOrNoneIn(vars.selected, setup.list),
       focused: indexOrNoneIn(vars.focused, setup.list),
+      inPanel: booleanIn(vars.inPanel, setup.list),
     })),
     actions: {
       click: clickIn(setup.list, names),
       clickDisabled: (page, parameters) =>
         tabNamed(page, setup.list, names[tabIn(parameters)]).click({ force: true }),
       press: pressIn({ name: setup.list, names, list: roving }),
+      pressTab: (page) => page.keyboard.press("Tab"),
+      pressShiftTab: (page) => page.keyboard.press("Shift+Tab"),
     },
-    alsoFrom: ({ focused }) => [
+    alsoFrom: (state) => [
       ...setup.tabs.map(({ disabled }, index) =>
         actionLabel(disabled ? "clickDisabled" : "click", [index]),
       ),
-      ...keyLabels(focused),
+      ...keyLabels(state.focused),
+      ...tabKeyLabels(state),
     ],
     shown: (label, to) =>
       parseAction(label).action === "clickDisabled" ? { selected: to.selected } : to,
@@ -347,8 +364,8 @@ function rovingReplay(setup: TabsSetup): GraphReplay<Seen> {
     agrees: (page, shown) => listAgrees(page, setup.list, names, rovingStop(roving), shown),
     count: noCount,
     countedPerInternalStep: 0,
-    told: ({ selected, focused }) =>
-      `with ${named(names, selected ?? null) ?? "no tab"} selected and ${focusTold(names, focused)}`,
+    told: ({ selected, focused, inPanel }) =>
+      `with ${named(names, selected ?? null) ?? "no tab"} selected and ${inPanel === true ? "focus on its panel" : focusTold(names, focused)}`,
     toldAct: toldAct(names),
   };
 }

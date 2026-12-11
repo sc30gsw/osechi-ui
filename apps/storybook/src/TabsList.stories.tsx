@@ -1,5 +1,6 @@
 import { Tabs } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
+import { expect } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 
@@ -26,3 +27,21 @@ type Story = ComponentStory<typeof meta>;
 export const Configurator: Story = configuratorOf(meta);
 
 export const Default: Story = {};
+
+export const Grown: Story = {
+  args: { grow: true },
+  play: async ({ canvas }) => {
+    await expect(getComputedStyle(canvas.getByRole("tab", { name: "Profile" })).flexGrow).toBe("1");
+  },
+};
+
+export const NotGrown: Story = {
+  args: { grow: false },
+  play: async ({ canvas }) => {
+    await expect(getComputedStyle(canvas.getByRole("tab", { name: "Profile" })).flexGrow).toBe("0");
+  },
+};
+
+export const Justified: Story = {
+  args: { justify: "center" },
+};

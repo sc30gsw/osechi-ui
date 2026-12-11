@@ -92,6 +92,7 @@ type TabsState = {
 };
 
 type TabsReading = TabsState & {
+  inPanel: boolean;
   active: (string | null)[];
   ariaSelected: (string | null)[];
 };
@@ -114,7 +115,12 @@ type TabSnapshot = {
   tabIndex: number;
 };
 
-type PanelSnapshot = { text: string; hidden: HTMLElement["hidden"]; display: string };
+type PanelSnapshot = {
+  text: string;
+  hidden: HTMLElement["hidden"];
+  display: string;
+  focused: boolean;
+};
 
 type ListSnapshot = { tabs: TabSnapshot[]; panels: PanelSnapshot[] };
 
@@ -137,6 +143,7 @@ function listSnapshots(lists: Element[]): ListSnapshot[] {
         text: panel.textContent ?? "",
         hidden: panel.hidden,
         display: getComputedStyle(panel).display,
+        focused: panel === activeElement,
       })),
     };
   });
@@ -174,6 +181,7 @@ export function stateFrom(
     focused: nameAt(found.tabs.findIndex(({ focused }) => focused)),
     tabStops: indexesWhere(({ tabIndex }) => tabIndex === 0).map(nameAt),
     shown: found.panels.filter(({ display }) => display !== "none").map(({ text }) => text),
+    inPanel: found.panels.some(({ focused, display }) => focused && display !== "none"),
     active: indexesWhere(({ dataActive }) => dataActive).map(nameAt),
     ariaSelected: indexesWhere(({ ariaSelected }) => ariaSelected === "true").map(nameAt),
   };

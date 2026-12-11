@@ -1,8 +1,49 @@
 import { createContext, useContext } from "solid-js";
 import type { Behaviour, tabs } from "#/src/headless.ts";
+import type { CarriedStyling } from "#/src/parts.ts";
 import type { SteppedList } from "#/src/step-over-disabled.ts";
 
 export type TabsOrientation = "horizontal" | "vertical";
+
+export type TabsVariant = "default" | "outline" | "pills";
+
+export type TabsPlacement = "left" | "right";
+
+export type KeepMountedMode = "activity" | "display-none";
+
+export type TabsCarriedPart = "list" | "tab" | "tabSection" | "tabLabel" | "panel";
+
+type TabsLook = {
+  readonly variant: TabsVariant;
+  readonly orientation: TabsOrientation | undefined;
+  readonly placement: TabsPlacement;
+  readonly inverted: boolean;
+};
+
+type TabsLineSide = "block-start" | "block-end" | "inline-start" | "inline-end";
+
+export type TabsLineSelectors = { readonly [Side in TabsLineSide]: `[data-line="${Side}"]` };
+
+export type TabsVariantSelectors = {
+  readonly [Variant in TabsVariant]: `[data-variant="${Variant}"]`;
+};
+
+function lineSide(look: TabsLook): TabsLineSide | undefined {
+  if (look.variant === "pills") return undefined;
+  if (look.orientation !== "vertical") return look.inverted ? "block-start" : "block-end";
+  if (look.variant === "outline") return look.placement === "right" ? "inline-start" : "inline-end";
+  return look.placement === "right" ? "inline-end" : "inline-start";
+}
+
+export function lookAttributes(look: TabsLook) {
+  const vertical = look.orientation === "vertical";
+  return {
+    variant: look.variant,
+    placement: vertical ? look.placement : undefined,
+    inverted: !vertical && look.inverted,
+    line: lineSide(look),
+  };
+}
 
 type TabsContextValue = {
   behaviour: Behaviour<typeof tabs>;
@@ -11,6 +52,12 @@ type TabsContextValue = {
   steps: SteppedList<string>;
   allowTabDeactivation: () => boolean;
   keepMounted: () => boolean;
+  keepMountedMode: () => KeepMountedMode;
+  look: () => ReturnType<typeof lookAttributes>;
+  autoContrast: () => boolean | undefined;
+  carried: <OwnPart extends string>(
+    parts: CarriedStyling<OwnPart, TabsCarriedPart>["parts"],
+  ) => CarriedStyling<OwnPart, TabsCarriedPart>;
   indicated: () => boolean;
   indicate: () => () => void;
 };

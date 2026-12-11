@@ -53,6 +53,7 @@ export function rovingStartOf(setup: TabsSetup): Record<string, TlaValue> {
       setup.initial,
     ),
     focused: null,
+    inPanel: false,
     last: "none",
   };
 }

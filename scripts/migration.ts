@@ -397,6 +397,11 @@ const rows: readonly MigrationRow[] = [
     note: "Each case reads the section with scripts off and on, and `web()` has no `javaScriptEnabled`; apps/playground/tests/colour-variants.e2e.ts drives the focus ring and the hover at run time",
   },
   {
+    source: "apps/playground/tests/tabs-looks.test.ts",
+    status: "stays",
+    note: "The case reads the section with scripts off and on, and `web()` has no `javaScriptEnabled`; apps/playground/tests/tabs-looks.e2e.ts drives keepMountedMode at run time",
+  },
+  {
     source: "apps/playground/tests/size-radius-motion.test.ts",
     status: "stays",
     note: "Each case reads the section with scripts off and on, and `web()` has no `javaScriptEnabled`; apps/playground/tests/size-radius-motion.e2e.ts drives the toggle with and without reduced motion",

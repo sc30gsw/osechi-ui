@@ -393,10 +393,10 @@ export function TextInput(rawProps: TextInputProps) {
         </div>
       </Show>
       <input
-        aria-invalid={ownAriaInvalid()}
-        aria-describedby={describedBy()}
-        aria-labelledby={labelledBy()}
         {...part("input")}
+        aria-invalid={props["aria-invalid"] ?? ownAriaInvalid()}
+        aria-describedby={props["aria-describedby"] ?? describedBy()}
+        aria-labelledby={props["aria-labelledby"] ?? labelledBy()}
         id={baseId()}
         size={props.inputSize}
         disabled={props.disabled}

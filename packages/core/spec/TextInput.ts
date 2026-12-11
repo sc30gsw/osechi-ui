@@ -193,6 +193,19 @@ export const textInputSpec: FunctionSpec<typeof reference> = {
         expect(input?.getAttribute("aria-labelledby"), "aria-labelledby, no aria").toBe("heading");
         expect(input?.getAttribute("aria-describedby"), "aria-describedby, no aria").toBe("hint");
         expect(input?.getAttribute("aria-invalid"), "aria-invalid, no aria").toBe("true");
+        update({
+          "aria-labelledby": undefined,
+          "aria-describedby": undefined,
+          "aria-invalid": undefined,
+          withAria: true,
+          description: "Hint",
+          error: "Wrong",
+          id: "field",
+        });
+        expect(input?.getAttribute("aria-describedby"), "undefined gives the component's").toBe(
+          "field-error field-description",
+        );
+        expect(input?.getAttribute("aria-invalid"), "undefined gives the component's").toBe("true");
       },
       status: "holds",
     },

@@ -19,6 +19,10 @@ jobs:
           version: "1.8.0"
           node-version-file: package.json
           cache: true
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
       - run: vp install
       - run: vp exec playwright install --with-deps chromium firefox webkit
       - run: node scripts/check-fails-first.ts "$PULL_REQUEST_BASE" "$PULL_REQUEST_HEAD"

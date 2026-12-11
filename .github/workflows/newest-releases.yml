@@ -49,6 +49,10 @@ jobs:
           version: "1.8.0"
           node-version-file: package.json
           cache: true
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
       - run: node scripts/solid-2-canary.ts
       - run: vp install --no-frozen-lockfile
       - id: browsers

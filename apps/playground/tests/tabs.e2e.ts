@@ -6,6 +6,7 @@ import { colorContrastRule } from "../../../tests/support/contrast-exceptions.ts
 import { paletteToken, primaryPalette } from "../../../packages/core/src/color-table.ts";
 import { builtRootPart, builtStableClass } from "../../../packages/core/tests/built-library.ts";
 import { wcag2AAndAATags } from "../../../tests/support/browser-gates.ts";
+import { tabsLooksNames } from "#/src/sections/tabs-looks-setups.ts";
 import { opened } from "#/tests/support/opening.ts";
 import { computed, openPage } from "#/tests/support/playground.ts";
 import { playwrightBrowser, playwrightPage } from "#/tests/support/e2e-page.ts";
@@ -43,6 +44,8 @@ function playgroundUrl(app: App): string {
   return `${app.baseUrl}/`;
 }
 
+const pillsList = "Pills variant";
+
 describe("Tabs", () => {
   test("a click selects a tab, shows its panel alone and points the tab at it by the ids the root's id starts", async ({
     hydrated,
@@ -71,13 +74,13 @@ describe("Tabs", () => {
     );
   });
 
-  test("the colour of a tab runs its transition when the selection moves to it", async ({
+  test("the background of a pill runs its transition when the selection moves to it", async ({
     hydrated,
   }) => {
     const page = playwrightPage(hydrated);
     const transitions = () =>
       page.evaluate(() => (window as Window & { transitionsRun?: string[] }).transitionsRun ?? []);
-    await tabList(page, account).evaluate((node) => {
+    await tabList(page, pillsList).evaluate((node) => {
       const ran: string[] = [];
       (window as Window & { transitionsRun?: string[] }).transitionsRun = ran;
       document.addEventListener("transitionrun", (event) => {
@@ -87,9 +90,9 @@ describe("Tabs", () => {
       });
     });
 
-    await tabNamed(page, account, security).click();
+    await tabNamed(page, pillsList, tabsLooksNames.second).click();
 
-    await expect.poll(transitions).toContain("color");
+    await expect.poll(transitions).toContain("background-color");
   });
 
   test("a disabled tab is disabled, and a click on it selects nothing", async ({ hydrated }) => {
@@ -105,21 +108,18 @@ describe("Tabs", () => {
     expect(await stateOf(page, account)).toMatchObject({ selected, shown });
   });
 
-  test("the selected tab takes the primary text colour, and every other enabled tab the text colour", async ({
+  test("the selected tab and every other enabled tab take the text colour", async ({
     expected,
     hydrated,
   }) => {
     const page = playwrightPage(hydrated);
-    const { selected } = await stateOf(page, account);
     const enabled = setupOf(account).tabs.filter(({ disabled }) => !disabled);
 
     expect(enabled).not.toEqual([]);
     for (const { name } of enabled) {
       await expect
         .poll(() => computed(tabNamed(page, account, name), "color"))
-        .toBe(
-          expected(name === selected ? paletteToken(primaryPalette, "9") : "--osechi-color-text"),
-        );
+        .toBe(expected("--osechi-color-text"));
     }
   });
 
@@ -173,7 +173,7 @@ describe("Tabs", () => {
     expect(await orientations(vertical)).toEqual({ aria: "vertical", data: ["vertical"] });
   });
 
-  test("every horizontal list and its selected tab draw their edge under the tabs, and every vertical list and its selected tab draw it at their inline end", async ({
+  test("every horizontal list and its selected tab draw their edge under the tabs, and every vertical list and its selected tab draw it at their inline start", async ({
     hydrated,
   }) => {
     const page = playwrightPage(hydrated);
@@ -184,6 +184,7 @@ describe("Tabs", () => {
           lineStyle === "none" || lineStyle === "hidden" || width === "0px" ? "none" : width;
         return {
           under: drawn(style.borderBottomStyle, style.borderBottomWidth),
+          inlineStart: drawn(style.borderInlineStartStyle, style.borderInlineStartWidth),
           inlineEnd: drawn(style.borderInlineEndStyle, style.borderInlineEndWidth),
         };
       });
@@ -192,8 +193,8 @@ describe("Tabs", () => {
 
     const edgeOf = ({ orientation }: TabsSetup, width: string) =>
       orientation === "vertical"
-        ? { under: "none", inlineEnd: width }
-        : { under: width, inlineEnd: "none" };
+        ? { under: "none", inlineStart: width, inlineEnd: "none" }
+        : { under: width, inlineStart: "none", inlineEnd: "none" };
 
     expect(tabsSetups.map(({ orientation }) => orientation)).toContain("vertical");
     for (const setup of tabsSetups) {
@@ -510,7 +511,7 @@ describe("Tabs", () => {
     const reduced = await openPage(playwrightBrowser(browser), url, { reducedMotion: "reduce" });
 
     expect(await computed(tabNamed(usual.page, account, members), "transition-property")).toBe(
-      "color",
+      "color, background-color, box-shadow, opacity",
     );
     expect(await computed(tabNamed(reduced.page, account, members), "transition-property")).toBe(
       "none",

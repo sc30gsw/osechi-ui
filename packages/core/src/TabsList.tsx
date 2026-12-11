@@ -7,43 +7,82 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
-import { useTabs } from "#/src/tabs-context.ts";
+import { tabsLengths, tabsRadius } from "#/src/tabs-shape.stylex.ts";
+import type { VariableProp } from "#/src/style-props.ts";
+import { tabsListVariables } from "#/src/TabsList.variables.ts";
+import { type TabsLineSelectors, type TabsVariantSelectors, useTabs } from "#/src/tabs-context.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+
+const vertical = '[data-orientation="vertical"]';
+const variant = {
+  default: '[data-variant="default"]',
+  outline: '[data-variant="outline"]',
+  pills: '[data-variant="pills"]',
+} as const satisfies TabsVariantSelectors;
+const lineAt = {
+  "block-start": '[data-line="block-start"]',
+  "block-end": '[data-line="block-end"]',
+  "inline-start": '[data-line="inline-start"]',
+  "inline-end": '[data-line="inline-end"]',
+} as const satisfies TabsLineSelectors;
 
 const styles = stylex.create({
   root: {
-    borderBlockEndColor: tokens["--osechi-color-border"],
-    borderBlockEndStyle: {
-      default: "solid",
-      '[data-orientation="vertical"]': "none",
+    "--tabs-grow": {
+      default: "0",
+      "[data-grow]": "1",
     },
-    borderBlockEndWidth: "1px",
-    borderInlineEndColor: tokens["--osechi-color-border"],
-    borderInlineEndStyle: {
-      default: "none",
-      '[data-orientation="vertical"]': "solid",
+    backgroundColor: {
+      default: "transparent",
+      [variant.pills]: tokens["--osechi-color-default"],
     },
-    borderInlineEndWidth: "1px",
+    borderColor: {
+      default: tokens["--osechi-color-border"],
+      [variant.outline]: tokens["--osechi-color-muted"],
+      [variant.pills]: "transparent",
+    },
+    borderStyle: "solid",
+    borderBlockEndWidth: { default: 0, [lineAt["block-end"]]: tabsLengths.edge },
+    borderBlockStartWidth: { default: 0, [lineAt["block-start"]]: tabsLengths.edge },
+    borderInlineEndWidth: { default: 0, [lineAt["inline-end"]]: tabsLengths.edge },
+    borderInlineStartWidth: { default: 0, [lineAt["inline-start"]]: tabsLengths.edge },
+    borderRadius: {
+      default: 0,
+      [variant.pills]: `calc(${tabsRadius.pill} + ${tabsLengths.pillsPadding})`,
+    },
     display: "flex",
-    flexDirection: {
-      default: "row",
-      '[data-orientation="vertical"]': "column",
-    },
+    flexDirection: { default: "row", [vertical]: "column" },
     flexWrap: "wrap",
-    gap: tokens["--osechi-spacing-xs"],
+    gap: { default: 0, [`${vertical}${variant.pills}`]: tabsLengths.pillsPadding },
+    justifyContent: "var(--tabs-justify, flex-start)",
+    padding: { default: 0, [variant.pills]: tabsLengths.pillsPadding },
     position: "relative",
   },
 });
 
-export type TabsListProps = ElementProps<"div", typeof styles>;
+export type TabsListProps = ElementProps<
+  "div",
+  typeof styles,
+  {
+    /** Every tab takes an equal share of the list. */
+    grow?: boolean;
+    /** How the tabs sit along the list, as `justify-content`. */
+    justify?: VariableProp<typeof tabsListVariables, "tabs-justify">;
+  }
+>;
 
-const defaults = defaultsOf<TabsListProps>("TabsList")({});
+const defaults = defaultsOf<TabsListProps>(tabsListVariables)({});
 
 export function TabsList(rawProps: TabsListProps) {
   const props = withDefaults(defaults, rawProps);
   const tabs = useTabs("Tabs.List");
   const { root } = tabs.behaviour.bind(
-    createParts("TabsList", styles, props, { keep: ["children"] }),
+    createParts(tabsListVariables, styles, props, {
+      variables: { "tabs-justify": "justify" },
+      keep: ["children", "grow"],
+      mod: () => [tabs.look(), { grow: props.grow === true }],
+      carried: tabs.carried({ root: "list" }),
+    }),
     {
       root: { slot: "list", own: { onKeyDown: tabs.steps.onKeyDown } },
     },

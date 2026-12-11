@@ -89,6 +89,24 @@ function isDeclarations(style: unknown): style is JSX.CSSProperties {
   return typeof style === "object" && style !== null;
 }
 
+const sdkPlacement =
+  /^(?:position|top|right|bottom|left|inset(?:-(?:block|inline)(?:-(?:start|end))?)?|margin(?:-(?:top|right|bottom|left)|-(?:block|inline)(?:-(?:start|end))?)?)$/;
+
+function isSdkOwned(property: string): boolean {
+  return sdkPlacement.test(property) || property.startsWith("--");
+}
+
+function splitSdkStyle(style: JSX.CSSProperties): {
+  yielded: JSX.CSSProperties;
+  kept: JSX.CSSProperties;
+} {
+  const entries = Object.entries(style);
+  return {
+    yielded: Object.fromEntries(entries.filter(([property]) => !isSdkOwned(property))),
+    kept: Object.fromEntries(entries.filter(([property]) => isSdkOwned(property))),
+  };
+}
+
 export function partId(base: string | undefined, part: string, value: string): string | undefined {
   return base === undefined ? undefined : `${base}-${part}-${idPart(value)}`;
 }
@@ -136,8 +154,10 @@ export function bindSlot(
       return styled.class;
     },
     get style() {
-      const theirs = behaviour.style;
-      return withConsumerStyle(isDeclarations(theirs) ? theirs : {}, styled.style as Style);
+      const { yielded, kept } = splitSdkStyle(
+        isDeclarations(behaviour.style) ? behaviour.style : {},
+      );
+      return withConsumerStyle(yielded, styled.style as Style, kept);
     },
   });
 }

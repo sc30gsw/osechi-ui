@@ -194,10 +194,18 @@ function presentStyle(style: JSX.CSSProperties | undefined): JSX.CSSProperties {
 export function withConsumerStyle(
   own: JSX.CSSProperties,
   consumer?: JSX.CSSProperties | string,
+  kept: JSX.CSSProperties = {},
 ): JSX.CSSProperties | string | undefined {
-  if (typeof consumer === "string") return `${declarations(own)}${consumer}`;
-  if (consumer === undefined && Object.keys(own).length === 0) return undefined;
-  return { ...own, ...presentStyle(consumer) };
+  const keptDeclarations = declarations(kept);
+  if (typeof consumer === "string") {
+    return keptDeclarations === ""
+      ? `${declarations(own)}${consumer}`
+      : `${declarations(own)}${consumer};${keptDeclarations}`;
+  }
+  if (consumer === undefined && Object.keys(own).length === 0 && keptDeclarations === "") {
+    return undefined;
+  }
+  return { ...own, ...presentStyle(consumer), ...presentStyle(kept) };
 }
 
 type Declared = { classes: string[]; properties: Record<`--${string}`, string> };

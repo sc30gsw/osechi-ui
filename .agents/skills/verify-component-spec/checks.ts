@@ -131,7 +131,7 @@ export default skillChecks({
     {
       name: "a waiting entry names the wrong gap item",
       why: "Every parity-gap item must be waited on by the entry that names it.",
-      edits: [{ file: "packages/core/spec/Stack.ts", replace: 'status: { until: "Stack 1", fails: "--stack-gap', with: 'status: { until: "Group 1", fails: "--stack-gap' }],
+      edits: [{ file: "packages/core/spec/ColorSchemeScript.ts", replace: 'until: "ColorSchemeScript 2",', with: 'until: "ColorSchemeScript 4",' }],
       steps: [{ run: { tool: "vitest", files: [registryFile] }, expect: { fail: [{ file: registryFile, test: "every parity-gap item" }] } }],
     },
     {

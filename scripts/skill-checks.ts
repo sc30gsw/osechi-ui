@@ -159,18 +159,19 @@ function validateEdit(prefix: string, edit: Edit, tree: CheckTree): string[] {
   return [];
 }
 
+function tlcRunProblems(prefix: string, run: TlcRun, tree: CheckTree): string[] {
+  const problems: string[] = [];
+  if (!tree.isTracked(run.model)) {
+    problems.push(`${prefix}: TLC model \`${run.model}\` is not tracked.`);
+  }
+  if (!run.model.endsWith(".tla")) problems.push(`${prefix}: \`${run.model}\` is not a .tla spec.`);
+  if (!isModelFile(run.model)) problems.push(`${prefix}: \`${run.model}\` is not a model file.`);
+  return problems;
+}
+
 function validateRun(prefix: string, run: Run, tree: CheckTree): string[] {
   if (run.tool === "check") return [];
-  if (run.tool === "tlc") {
-    const problems: string[] = [];
-    if (!tree.isTracked(run.model)) {
-      problems.push(`${prefix}: TLC model \`${run.model}\` is not tracked.`);
-    }
-    if (!run.model.endsWith(".tla"))
-      problems.push(`${prefix}: \`${run.model}\` is not a .tla spec.`);
-    if (!isModelFile(run.model)) problems.push(`${prefix}: \`${run.model}\` is not a model file.`);
-    return problems;
-  }
+  if (run.tool === "tlc") return tlcRunProblems(prefix, run, tree);
   if (run.tool === "e2e") {
     if (run.files.length === 0) return [`${prefix}: e2e run names no files.`];
     const configProblems =

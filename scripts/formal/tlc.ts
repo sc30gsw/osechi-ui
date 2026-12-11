@@ -23,7 +23,7 @@ export const tlcRelease = {
   minimumJava: 11,
 } as const;
 
-export type TlcRun = {
+type TlcRun = {
   spec: string;
   rule: string | undefined;
   generated: number;
@@ -132,21 +132,37 @@ function withProperty(config: string, property: string): string {
     .replace("PROPERTIES", `PROPERTIES\n  ${property}`);
 }
 
+function stageIn(scratch: string, spec: string, options: RunOptions): void {
+  const folder = dirname(join(options.root ?? repositoryRoot, spec));
+  for (const file of readdirSync(folder)) {
+    if (/\.(?:tla|cfg)$/.test(file)) copyFileSync(join(folder, file), join(scratch, file));
+  }
+  const module = basename(spec);
+  if (options.source !== undefined) writeFileSync(join(scratch, module), options.source);
+  writeFileSync(
+    join(scratch, configName),
+    options.config ?? readFileSync(join(folder, module.replace(/\.tla$/, ".cfg")), "utf8"),
+  );
+}
+
+function brokenRuleIn(stdout: string): string | undefined {
+  const name = brokenRule.exec(stdout)?.[1];
+  if (name !== undefined) return name;
+  if (temporalBroke.test(stdout)) return "temporal";
+  return deadlocked.test(stdout) ? "deadlock" : undefined;
+}
+
+function countsIn(stdout: string): { generated: number; distinct: number } {
+  const ranCounts = counts.exec(stdout);
+  return { generated: numberOf(ranCounts?.[1] ?? "0"), distinct: numberOf(ranCounts?.[2] ?? "0") };
+}
+
 async function execute(spec: string, options: RunOptions): Promise<TlcRun> {
   const jar = await tlcJar();
   mkdirSync(formalScratchRoot, { recursive: true });
   const scratch = mkdtempSync(join(formalScratchRoot, "tlc-"));
   try {
-    const folder = dirname(join(options.root ?? repositoryRoot, spec));
-    for (const file of readdirSync(folder)) {
-      if (/\.(?:tla|cfg)$/.test(file)) copyFileSync(join(folder, file), join(scratch, file));
-    }
-    const module = basename(spec);
-    if (options.source !== undefined) writeFileSync(join(scratch, module), options.source);
-    writeFileSync(
-      join(scratch, configName),
-      options.config ?? readFileSync(join(folder, module.replace(/\.tla$/, ".cfg")), "utf8"),
-    );
+    stageIn(scratch, spec, options);
     const graphFile = join(scratch, "graph.dot");
     const args = [
       ...javaOptions,
@@ -160,7 +176,7 @@ async function execute(spec: string, options: RunOptions): Promise<TlcRun> {
       ...(options.dump === true ? ["-dump", "dot,actionlabels", graphFile] : []),
       "-config",
       configName,
-      module,
+      basename(spec),
     ];
     const { stdout, stderr, missing } = await collect(javaBinary(), args, scratch);
     if (missing) {
@@ -169,15 +185,7 @@ async function execute(spec: string, options: RunOptions): Promise<TlcRun> {
       );
     }
     const output = `${stdout}${stderr}`.replaceAll(scratch, "<scratch>");
-    const ranCounts = counts.exec(stdout);
-    const [generated, distinct] = [
-      numberOf(ranCounts?.[1] ?? "0"),
-      numberOf(ranCounts?.[2] ?? "0"),
-    ];
-    const name = brokenRule.exec(stdout)?.[1];
-    const rule =
-      name ??
-      (temporalBroke.test(stdout) ? "temporal" : deadlocked.test(stdout) ? "deadlock" : undefined);
+    const rule = brokenRuleIn(stdout);
     if (rule === undefined && !stdout.includes(passed)) {
       const message = errorLine.exec(stdout)?.[0] ?? "TLC did not finish";
       throw new Error(`TLC could not check ${spec}: ${message}\n${output}`);
@@ -185,8 +193,7 @@ async function execute(spec: string, options: RunOptions): Promise<TlcRun> {
     return {
       spec,
       rule,
-      generated,
-      distinct,
+      ...countsIn(stdout),
       output,
       graph:
         options.dump === true && rule === undefined && existsSync(graphFile)

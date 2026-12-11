@@ -17,6 +17,7 @@ function developmentPlayground(engine: string) {
         installedVp,
         "dev",
         "--force",
+        "--bypass-lock",
         "--host",
         "127.0.0.1",
         "--port",

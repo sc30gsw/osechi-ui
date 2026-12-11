@@ -67,7 +67,7 @@ No model checker or verifier runs on a Solid component or on the SDK, so this is
 
 - Handlers and refs of the generated props in a browser. The stand-in test calls merged handlers with a stand-in event, and the SDK test calls the tab's click handler directly in Node. `behaviour-seam.test.ts` holds one handler given after the first render; `consumer.e2e.ts` each root's ref.
 - A ref given after the first render. `bindSlot` reads the refs once, when it binds.
-- An SDK slot whose attributes include a style. No tabs slot has one, so the style order and the list of placement properties are checked against the stand-in only. The SDK's dialog and popover write their placement to the element directly, not through the slot, so the list matters for a slot that returns a `style`, such as progress, tree or rating, which `@ui-sdk/core` 0.1.0-beta.23 does.
+- An SDK slot whose attributes include a style. No tabs slot has one, so the style order and the list of placement properties are checked against the stand-in only. The SDK's dialog and popover write their placement to the element directly, not through the slot, so the list matters for a slot that returns a `style`, such as progress, tree or rating.
 - A part repeated inside one component, such as an option rendered from data. `bind` binds each part of its map once, and no component binds one per item.
 - The selection of `Tabs`. `.agents/skills/verify-formal-tabs` covers that.
 - Firefox and WebKit where they are not installed.

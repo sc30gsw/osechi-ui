@@ -24,11 +24,6 @@ export async function createAgent(
   return create(options);
 }
 
-export {
-  createColorScheme as createColorSchemePreference,
-  createLocalStorage as createLocalColorSchemeStorage,
-  preferencesScript as colorSchemePreferencesScript,
-} from "@ui-sdk/core";
 export { tabs } from "@ui-sdk/core/tabs";
 
 type SdkChangeDetails<Reason extends string> = {

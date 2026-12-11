@@ -59,6 +59,7 @@ const repositoryRoot = join(import.meta.dirname, "../../..");
 const sourceDirectory = dirname(tokensFile);
 const variantColorsFile = join(repositoryRoot, sourceDirectory, "variant-colors.stylex.ts");
 const primaryColorsFile = join(repositoryRoot, sourceDirectory, "primary-colors.stylex.ts");
+const tabsColorsFile = join(repositoryRoot, sourceDirectory, "tabs-colors.stylex.ts");
 
 const remLength = /^\d+(?:\.\d+)?rem$/;
 const schemes = ["light", "dark"] as const;
@@ -143,8 +144,24 @@ function minimumFor(property: string): Minimum | undefined {
   return minimumContrast.find(([pattern]) => pattern.test(property))?.[1];
 }
 
+const attributeSelector = /\[[^\]]+\]/g;
+
+function attributesOf(condition: string): string[] | undefined {
+  const attributes = condition.match(attributeSelector);
+  return attributes && attributes.join("") === condition ? attributes : undefined;
+}
+
+function nearestWithin(values: Conditional, condition: string): string | undefined {
+  const wanted = attributesOf(condition);
+  if (wanted === undefined) return undefined;
+  return [...values.keys()]
+    .map((key) => ({ key, attributes: attributesOf(key) }))
+    .filter(({ attributes }) => attributes?.every((each) => wanted.includes(each)))
+    .sort((one, other) => (other.attributes?.length ?? 0) - (one.attributes?.length ?? 0))[0]?.key;
+}
+
 function valueUnder(values: Conditional, condition: string): ts.Expression | undefined {
-  return values.get(condition) ?? values.get("default");
+  return values.get(condition) ?? values.get(nearestWithin(values, condition) ?? "default");
 }
 
 function variableIn(root: Block | undefined, value: ts.Expression): Conditional | undefined {
@@ -173,7 +190,7 @@ function importedFrom(identifier: ts.Identifier): string | undefined {
     : undefined;
 }
 
-const readProperty = /^var\((--[\w-]+)\)$/;
+const readProperty = /^var\((?:--[\w-]+, ?var\()?(--[\w-]+)\)?\)$/;
 
 function constantReadBy(value: ts.Expression, file: string): string | undefined {
   const key = keyOf(value);
@@ -197,7 +214,7 @@ function tokenReferencedBy(
     if (property === "backgroundColor" && value.text === "transparent") return pageBackground;
     if (property === "color" && value.text === "inherit") return "--osechi-color-text";
   }
-  const read = constantReadBy(value, primaryColorsFile);
+  const read = constantReadBy(value, primaryColorsFile) ?? constantReadBy(value, tabsColorsFile);
   if (read !== undefined) return read;
   const key = ts.isElementAccessExpression(value) ? keyOf(value) : undefined;
   return key !== undefined && key in tokens ? key : undefined;
@@ -293,6 +310,14 @@ function drawnOutside(property: string, offset: ts.Expression | undefined): bool
   );
 }
 
+function isTransparent({ written }: Side): boolean {
+  return written === '"transparent"';
+}
+
+function orThePage(background: Side): Side {
+  return isTransparent(background) ? thePage : background;
+}
+
 function pairingsIn(file: string): Pairing[] {
   const blocks = stylexBlocks(file);
   const root = blocks.find(({ name }) => name === "root");
@@ -316,10 +341,11 @@ function pairingsIn(file: string): Pairing[] {
           foreground: side(property, values, condition, root),
           background:
             background && !drawnOutside(property, offset && valueUnder(offset, condition))
-              ? side("backgroundColor", background, condition, root)
+              ? orThePage(side("backgroundColor", background, condition, root))
               : thePage,
           minimum,
         }))
+        .filter(({ foreground }) => !isTransparent(foreground))
         .flatMap(inEachPaletteAndVariant),
     );
   });

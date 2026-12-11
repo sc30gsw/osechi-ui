@@ -12,7 +12,7 @@ An `UnstyledButton` renders a reset native button with `type="button"` that upda
 ## How to get to it (user POV)
 
 - Scroll to the `UnstyledButton` and `Loader` sections near the top of the playground page.
-- Click `Unstyled action (0)` and confirm the counter increments; inspect the `Loader` shapes with normal and reduced motion.
+- Click `Count action (0)` and confirm the counter increments; inspect the `Loader` shapes with normal and reduced motion.
 
 ## Driving it with the playground's tests
 

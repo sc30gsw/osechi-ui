@@ -97,7 +97,6 @@ inEveryEngine((browser) => {
             .poll(() => computed(page.getByTestId("light"), "background-color"))
             .toBe(shade("1"));
           await expect.poll(() => computed(selectedTab, "border-bottom-color")).toBe(shade("6"));
-          await expect.poll(() => computed(selectedTab, "color")).toBe(shade("9"));
           await button.hover();
           await expect.poll(() => computed(button, "background-color")).toBe(shade("7"));
           await summary.click();

@@ -1,6 +1,7 @@
 import { createUncontrolled } from "@osechi/primitives";
 import { createSignal } from "solid-js";
 import * as stylex from "@stylexjs/stylex";
+import type { OsechiColor } from "#/src/colors.ts";
 import { changeDetailsOf, createBehaviour, tabs } from "#/src/headless.ts";
 import {
   type ControlledProps,
@@ -11,13 +12,24 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import type { VariableProp } from "#/src/style-props.ts";
 import type { TabsChangeDetails } from "#/src/tabs-change.ts";
 import { stepOverDisabled } from "#/src/step-over-disabled.ts";
-import { TabsContext, type TabsOrientation } from "#/src/tabs-context.ts";
+import {
+  type KeepMountedMode,
+  lookAttributes,
+  type TabsCarriedPart,
+  TabsContext,
+  type TabsOrientation,
+  type TabsPlacement,
+  type TabsVariant,
+} from "#/src/tabs-context.ts";
 import { TabsIndicator } from "#/src/TabsIndicator.tsx";
 import { TabsList } from "#/src/TabsList.tsx";
 import { TabsPanel } from "#/src/TabsPanel.tsx";
 import { TabsTab } from "#/src/TabsTab.tsx";
+import { tabsVariables } from "#/src/Tabs.variables.ts";
+import { useTheme } from "#/src/theme-context.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const tab = '[role="tab"]';
@@ -27,7 +39,10 @@ const styles = stylex.create({
     display: "flex",
     flexDirection: {
       default: "column",
-      '[data-orientation="vertical"]': "row",
+      '[data-orientation="vertical"]': {
+        default: "row",
+        '[data-placement="right"]': "row-reverse",
+      },
     },
     gap: tokens["--osechi-spacing-md"],
   },
@@ -44,18 +59,36 @@ export type TabsProps = ElementProps<
     /** A press on the selected tab, or a request for no tab, deselects it. */
     allowTabDeactivation?: boolean;
     keepMounted?: boolean;
-  }
+    /** How a kept panel that is not selected is hidden: `activity` by its `hidden` attribute, `display-none` also by `display: none` in its style. */
+    keepMountedMode?: KeepMountedMode;
+    variant?: TabsVariant;
+    /** The side of its panels a vertical list sits on. */
+    placement?: TabsPlacement;
+    /** A horizontal list draws its line and its selected tab's edge above the tabs. */
+    inverted?: boolean;
+    /** The selected tab's line, or its pill. */
+    color?: OsechiColor;
+    /** On unless `false`: the text of a selected pill in `color` is the one that meets its contrast; `false` makes it white. */
+    autoContrast?: boolean;
+    radius?: VariableProp<typeof tabsVariables, "tabs-radius">;
+  },
+  TabsCarriedPart
 >;
 
-const defaults = defaultsOf<TabsProps>("Tabs")({
+const defaults = defaultsOf<TabsProps>(tabsVariables)({
   loop: true,
   activateTabWithKeyboard: true,
   allowTabDeactivation: false,
   keepMounted: true,
+  keepMountedMode: "activity",
+  variant: "default",
+  placement: "left",
+  inverted: false,
 });
 
 export function Tabs(rawProps: TabsProps) {
   const props = withDefaults(defaults, rawProps);
+  const theme = useTheme();
   const [value, setValue] = createUncontrolled<string | null>({
     value: () => props.value,
     defaultValue: () => props.defaultValue,
@@ -65,6 +98,13 @@ export function Tabs(rawProps: TabsProps) {
   const [indicators, setIndicators] = createSignal(0);
   const loop = () => props.loop;
   const activateTabWithKeyboard = () => props.activateTabWithKeyboard;
+  const look = () =>
+    lookAttributes({
+      variant: props.variant,
+      orientation: props.orientation,
+      placement: props.placement,
+      inverted: props.inverted,
+    });
   const behaviour = createBehaviour(tabs, () => ({
     value: value(),
     onValueChange: (selected, sdk) => {
@@ -90,7 +130,10 @@ export function Tabs(rawProps: TabsProps) {
     },
   });
   const { root } = behaviour.bind(
-    createParts("Tabs", styles, props, {
+    createParts(tabsVariables, styles, props, {
+      variables: { "tabs-radius": "radius" },
+      color: { filled: { color: "--tabs-color", text: "--tabs-text-color" } },
+      mod: look,
       keep: [
         "value",
         "defaultValue",
@@ -100,6 +143,12 @@ export function Tabs(rawProps: TabsProps) {
         "activateTabWithKeyboard",
         "allowTabDeactivation",
         "keepMounted",
+        "keepMountedMode",
+        "placement",
+        "inverted",
+        "variant",
+        "color",
+        "autoContrast",
         "children",
       ],
     }),
@@ -115,6 +164,10 @@ export function Tabs(rawProps: TabsProps) {
           steps,
           allowTabDeactivation: () => props.allowTabDeactivation,
           keepMounted: () => props.keepMounted,
+          keepMountedMode: () => props.keepMountedMode,
+          look,
+          autoContrast: () => props.autoContrast,
+          carried: (parts) => ({ component: "Tabs", from: props, parts, theme }),
           indicated: () => indicators() > 0,
           indicate: () => {
             setIndicators((count) => count + 1);

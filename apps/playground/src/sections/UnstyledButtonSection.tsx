@@ -12,7 +12,7 @@ export function UnstyledButtonSection() {
         data-testid="unstyled-button-default"
         onClick={() => setClicks((count) => count + 1)}
       >
-        Reset action ({clicks()})
+        Count action ({clicks()})
       </UnstyledButton>
       <UnstyledButton component="a" href="#unstyled-button" data-testid="unstyled-button-link">
         Unstyled link

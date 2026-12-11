@@ -16,6 +16,7 @@ import { foundationsSpec } from "#/spec/foundations.ts";
 import { buttonLook } from "#/spec/look/Button.ts";
 import { foundationsLook } from "#/spec/look/foundations.ts";
 import { loaderLook } from "#/spec/look/Loader.ts";
+import { tabsLook } from "#/spec/look/Tabs.ts";
 import { unstyledButtonLook } from "#/spec/look/UnstyledButton.ts";
 import { modalSpec } from "#/spec/Modal.ts";
 import { osechiProviderSpec } from "#/spec/OsechiProvider.ts";
@@ -63,7 +64,7 @@ export const registry = {
   },
   Space: { function: { written: spaceSpec }, look: "draws none" },
   Stack: { function: { written: stackSpec }, look: "draws none" },
-  Tabs: { function: { written: tabsSpec, completedBy: "step 8" }, look: { writtenBy: "step 8" } },
+  Tabs: { function: { written: tabsSpec }, look: { written: tabsLook } },
   TabsIndicator: { coveredBy: "Tabs" },
   TabsList: { coveredBy: "Tabs" },
   TabsPanel: { coveredBy: "Tabs" },

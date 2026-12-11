@@ -7,10 +7,12 @@ import {
   type Palette,
   paletteClass,
   paletteToken,
+  type ParsedColor,
   parseColor,
   primaryName,
   type Shade,
   shadeClass,
+  shadeProperty,
   solidShade,
   variantAttribute,
   whiteTextClass,
@@ -53,6 +55,12 @@ export type ColorOption<Variant extends ColorVariant = ColorVariant> = {
   readonly default: NoInfer<Variant>;
 };
 
+export type FilledColorOption = {
+  readonly filled: { readonly color: `--${string}`; readonly text?: `--${string}` };
+  readonly autoContrast?: () => boolean | undefined;
+  readonly unless?: () => boolean;
+};
+
 export type ColorPropKey = keyof ColorProps;
 
 const colorProps = {
@@ -70,15 +78,19 @@ export const colorPropKeys = Object.keys(colorProps).filter(isColorPropKey);
 
 const defaultPalette = primaryName satisfies Palette;
 
-function classesOf(color: unknown): Omit<Resolved, "mod"> {
+function parsedOrWarned(color: unknown, instead: string): ParsedColor | undefined {
   const parsed = parseColor(color);
+  if (parsed === undefined && color !== undefined) {
+    warnInTheBrowserDuringDevelopment(
+      () =>
+        `color=${JSON.stringify(color)} is neither a palette, a palette's shade such as "red.6", nor a CSS colour, so ${instead}.`,
+    );
+  }
+  return parsed;
+}
+
+function classesOf(parsed: ParsedColor | undefined): Omit<Resolved, "mod"> {
   if (parsed === undefined) {
-    if (color !== undefined) {
-      warnInTheBrowserDuringDevelopment(
-        () =>
-          `color=${JSON.stringify(color)} is neither a palette, a palette's shade such as "red.6", nor a CSS colour, so the component takes the ${defaultPalette} palette.`,
-      );
-    }
     return { classes: [colorClass, paletteClass(defaultPalette)], properties: {} };
   }
   if (parsed.kind === "palette") {
@@ -115,7 +127,9 @@ export function resolveColor(
   option: ColorOption,
   props: Readonly<Record<string, unknown>>,
 ): Resolved {
-  const resolved = classesOf(props.color);
+  const resolved = classesOf(
+    parsedOrWarned(props.color, `the component takes the ${defaultPalette} palette`),
+  );
   return {
     classes:
       props.autoContrast === false ? [...resolved.classes, whiteTextClass] : resolved.classes,
@@ -127,9 +141,40 @@ export function resolveColor(
   };
 }
 
+const filledKeys = ["color", "autoContrast"] as const satisfies readonly ColorPropKey[];
+
+export type FilledColorKey = (typeof filledKeys)[number];
+
+const nothingResolved: Resolved = { classes: [], properties: {}, mod: {} };
+
+function resolveFilled(
+  option: FilledColorOption,
+  props: Readonly<Record<string, unknown>>,
+): Resolved {
+  if (option.unless?.()) return nothingResolved;
+  const parsed = parsedOrWarned(props.color, "the component writes no colour");
+  if (parsed === undefined) return nothingResolved;
+  const resolved = classesOf(parsed);
+  const { color, text } = option.filled;
+  const autoContrast =
+    option.autoContrast === undefined ? props.autoContrast : option.autoContrast();
+  return {
+    classes: autoContrast === false ? [...resolved.classes, whiteTextClass] : resolved.classes,
+    properties: {
+      ...resolved.properties,
+      [color]: `var(${shadeProperty("filled")})`,
+      ...(text === undefined ? {} : { [text]: `var(${shadeProperty("contrast")})` }),
+    },
+    mod: {},
+  };
+}
+
 export function colorResolver(
-  option: ColorOption,
+  option: ColorOption | FilledColorOption,
   props: Readonly<Record<string, unknown>>,
 ): Resolver {
+  if ("filled" in option) {
+    return { keys: filledKeys, resolved: createMemo(() => resolveFilled(option, props)) };
+  }
   return { keys: colorPropKeys, resolved: createMemo(() => resolveColor(option, props)) };
 }

@@ -355,8 +355,12 @@ test(
       Tabs: {
         activateTabWithKeyboard: "true",
         allowTabDeactivation: "false",
+        inverted: "false",
         keepMounted: "true",
+        keepMountedMode: '"activity"',
         loop: "true",
+        placement: '"left"',
+        variant: '"default"',
       },
       Transition: { duration: "250", transition: '"fade"' },
       UnstyledButton: { component: '"button"' },

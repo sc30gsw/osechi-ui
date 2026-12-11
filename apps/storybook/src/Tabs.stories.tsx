@@ -29,6 +29,43 @@ export default meta;
 
 type Story = ComponentStory<typeof meta>;
 
+type Canvas = Parameters<NonNullable<Story["play"]>>[0]["canvas"];
+
+function tab(canvas: Canvas, name: string): HTMLElement {
+  return canvas.getByRole("tab", { name });
+}
+
+async function pressFrom(canvas: Canvas, name: string, key?: string): Promise<void> {
+  await userEvent.click(tab(canvas, name));
+  if (key !== undefined) await userEvent.keyboard(key);
+}
+
+async function selectedIs(canvas: Canvas, name: string, selected = true): Promise<void> {
+  await expect(tab(canvas, name)).toHaveAttribute("aria-selected", String(selected));
+}
+
+function listCarries(attribute: string, value?: string): Story["play"] {
+  return async ({ canvas }) => {
+    await (value === undefined
+      ? expect(canvas.getByRole("tablist")).toHaveAttribute(attribute)
+      : expect(canvas.getByRole("tablist")).toHaveAttribute(attribute, value));
+  };
+}
+
+function draftsPanelDisplay(display: string): Story["play"] {
+  return async ({ canvas }) => {
+    await expect(canvas.getByText("Drafts panel").style.display).toBe(display);
+  };
+}
+
+const lightColour = "oklch(0.92 0.1 95)";
+const darkColour = "oklch(0.4 0.12 260)";
+const white = "rgb(255, 255, 255)";
+
+function pillText(canvas: Canvas): string {
+  return getComputedStyle(tab(canvas, "Inbox")).color;
+}
+
 export const Configurator: Story = configuratorOf(meta);
 
 export const Default: Story = {};
@@ -36,12 +73,8 @@ export const Default: Story = {};
 export const ArrowKeysMoveTheSelection: Story = {
   args: { activateTabWithKeyboard: true },
   play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("tab", { name: "Inbox" }));
-    await userEvent.keyboard("{ArrowRight}");
-    await expect(canvas.getByRole("tab", { name: "Drafts" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
+    await pressFrom(canvas, "Inbox", "{ArrowRight}");
+    await selectedIs(canvas, "Drafts");
     await expect(canvas.getByRole("tabpanel")).toHaveTextContent("Drafts panel");
   },
 };
@@ -49,12 +82,8 @@ export const ArrowKeysMoveTheSelection: Story = {
 export const Vertical: Story = {
   args: { orientation: "vertical" },
   play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("tab", { name: "Inbox" }));
-    await userEvent.keyboard("{ArrowDown}");
-    await expect(canvas.getByRole("tab", { name: "Drafts" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
+    await pressFrom(canvas, "Inbox", "{ArrowDown}");
+    await selectedIs(canvas, "Drafts");
     await expect(canvas.getByRole("tablist")).toHaveAttribute("aria-orientation", "vertical");
   },
 };
@@ -62,17 +91,10 @@ export const Vertical: Story = {
 export const Horizontal: Story = {
   args: { orientation: "horizontal" },
   play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("tab", { name: "Inbox" }));
-    await userEvent.keyboard("{ArrowRight}");
-    await expect(canvas.getByRole("tab", { name: "Drafts" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
+    await pressFrom(canvas, "Inbox", "{ArrowRight}");
+    await selectedIs(canvas, "Drafts");
     await userEvent.keyboard("{ArrowDown}");
-    await expect(canvas.getByRole("tab", { name: "Drafts" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
+    await selectedIs(canvas, "Drafts");
   },
 };
 
@@ -81,59 +103,44 @@ export const EveryOrientation: Story = everyValueOf(meta, "orientation");
 export const ControlledByItsValue: Story = {
   args: { value: "drafts", onChange: fn((_value, details) => details.cancel()) },
   play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("tab", { name: "Inbox" }));
+    await pressFrom(canvas, "Inbox");
     await expect(args.onChange).toHaveBeenCalledWith("inbox", expect.anything());
-    await expect(canvas.getByRole("tab", { name: "Drafts" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
+    await selectedIs(canvas, "Drafts");
   },
 };
 
 export const WrapsToTheFirstTab: Story = {
   args: { loop: true },
   play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("tab", { name: "Drafts" }));
-    await userEvent.keyboard("{ArrowRight}");
-    await expect(canvas.getByRole("tab", { name: "Inbox" })).toHaveFocus();
+    await pressFrom(canvas, "Drafts", "{ArrowRight}");
+    await expect(tab(canvas, "Inbox")).toHaveFocus();
   },
 };
 
 export const StopsAtTheLastTabWithoutLoop: Story = {
   args: { loop: false },
   play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("tab", { name: "Drafts" }));
-    await userEvent.keyboard("{ArrowRight}");
-    await expect(canvas.getByRole("tab", { name: "Drafts" })).toHaveFocus();
+    await pressFrom(canvas, "Drafts", "{ArrowRight}");
+    await expect(tab(canvas, "Drafts")).toHaveFocus();
   },
 };
 
 export const SelectsOnlyOnEnterWithoutActivation: Story = {
   args: { activateTabWithKeyboard: false },
   play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("tab", { name: "Inbox" }));
-    await userEvent.keyboard("{ArrowRight}");
-    await expect(canvas.getByRole("tab", { name: "Drafts" })).toHaveFocus();
-    await expect(canvas.getByRole("tab", { name: "Inbox" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
+    await pressFrom(canvas, "Inbox", "{ArrowRight}");
+    await expect(tab(canvas, "Drafts")).toHaveFocus();
+    await selectedIs(canvas, "Inbox");
     await userEvent.keyboard("{Enter}");
-    await expect(canvas.getByRole("tab", { name: "Drafts" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
+    await selectedIs(canvas, "Drafts");
   },
 };
 
 export const DeselectedByAPressOnTheSelectedTab: Story = {
   args: { allowTabDeactivation: true },
   play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("tab", { name: "Inbox" }));
-    await expect(canvas.getByRole("tab", { name: "Inbox" })).toHaveAttribute(
-      "aria-selected",
-      "false",
-    );
+    await pressFrom(canvas, "Inbox");
+    await selectedIs(canvas, "Inbox", false);
   },
 };
 
@@ -154,10 +161,72 @@ export const UnmountsHiddenPanels: Story = {
 export const KeepsTheSelectedTabOnAPress: Story = {
   args: { allowTabDeactivation: false },
   play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("tab", { name: "Inbox" }));
-    await expect(canvas.getByRole("tab", { name: "Inbox" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
+    await pressFrom(canvas, "Inbox");
+    await selectedIs(canvas, "Inbox");
   },
+};
+
+export const DefaultVariant: Story = {
+  args: { variant: "default" },
+  play: listCarries("data-variant", "default"),
+};
+
+export const OutlineVariant: Story = {
+  args: { variant: "outline" },
+  play: listCarries("data-variant", "outline"),
+};
+
+export const PillsVariant: Story = {
+  args: { variant: "pills" },
+  play: listCarries("data-variant", "pills"),
+};
+
+export const PlacedLeft: Story = {
+  args: { orientation: "vertical", placement: "left" },
+  play: listCarries("data-placement", "left"),
+};
+
+export const PlacedRight: Story = {
+  args: { orientation: "vertical", placement: "right" },
+  play: listCarries("data-placement", "right"),
+};
+
+export const Inverted: Story = {
+  args: { inverted: true },
+  play: listCarries("data-inverted"),
+};
+
+export const NotInverted: Story = {
+  args: { inverted: false },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("tablist")).not.toHaveAttribute("data-inverted");
+  },
+};
+
+export const ContrastingTextOnAPill: Story = {
+  args: { variant: "pills", color: lightColour, autoContrast: true },
+  play: async ({ canvas }) => {
+    await expect(pillText(canvas)).not.toBe(white);
+  },
+};
+
+export const WhiteTextOnAPill: Story = {
+  args: { variant: "pills", color: darkColour, autoContrast: false },
+  play: async ({ canvas }) => {
+    await expect(pillText(canvas)).toBe(white);
+  },
+};
+
+export const RoundedOutline: Story = {
+  args: { variant: "outline", radius: "xl" },
+};
+
+export const HiddenPanelsKeptInActivity: Story = {
+  args: { keepMounted: true, keepMountedMode: "activity" },
+  play: draftsPanelDisplay(""),
+};
+
+export const HiddenPanelsKeptByDisplayNone: Story = {
+  args: { keepMounted: true, keepMountedMode: "display-none" },
+  play: draftsPanelDisplay("none"),
 };

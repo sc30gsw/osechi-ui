@@ -91,16 +91,15 @@ const defaults = defaultsOf<LoaderProps>(loaderVariables)({
   type: "oval",
 });
 
+function loaderFor(loaders: LoaderProps["loaders"], type: LoaderType) {
+  return isRecord(loaders) && Object.hasOwn(loaders, type) ? loaders[type] : undefined;
+}
+
 export function Loader(rawProps: LoaderProps) {
   const props = withDefaults(defaults, rawProps);
   const resolved = children(() => props.children);
   const hasChildren = () => rendersSomething(resolved());
-  const hasCustomLoader = () =>
-    isRecord(props.loaders) &&
-    Object.hasOwn(props.loaders, props.type) &&
-    props.loaders[props.type] !== undefined;
-  const customLoader = () =>
-    hasCustomLoader() && isRecord(props.loaders) ? props.loaders[props.type] : undefined;
+  const hasCustomLoader = () => loaderFor(props.loaders, props.type) !== undefined;
   const builtInType = () => (props.type === "bars" || props.type === "dots" ? props.type : "oval");
   const isHidden = () => String(props["aria-hidden"]) === "true";
   const { root } = createParts(loaderVariables, styles, props, {
@@ -125,7 +124,7 @@ export function Loader(rawProps: LoaderProps) {
       },
     },
   });
-  const Custom = dynamicComponent(() => customLoader());
+  const Custom = dynamicComponent(() => loaderFor(props.loaders, props.type));
   return (
     <span {...root}>
       <Show when={!hasChildren()} fallback={resolved()}>

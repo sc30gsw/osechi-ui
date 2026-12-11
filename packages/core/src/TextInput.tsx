@@ -363,7 +363,7 @@ export function TextInput(rawProps: TextInputProps) {
     if (event.detail > 1) event.preventDefault();
   };
   const order = () => props.inputWrapperOrder ?? defaultOrder;
-  const fieldWrapper = (
+  const fieldWrapper = children(() => (
     <div
       {...part("wrapper")}
       data-variant={props.variant}
@@ -410,9 +410,9 @@ export function TextInput(rawProps: TextInputProps) {
         <div {...part("bottomSection")}>{bottomSection()}</div>
       </Show>
     </div>
-  );
+  ));
   const inputNode = () =>
-    props.inputContainer ? props.inputContainer(fieldWrapper) : fieldWrapper;
+    props.inputContainer ? props.inputContainer(fieldWrapper()) : fieldWrapper();
   return (
     <div {...root} ref={(element) => props.rootRef?.(element)}>
       <For each={order()}>

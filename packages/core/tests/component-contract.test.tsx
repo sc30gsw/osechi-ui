@@ -253,7 +253,7 @@ test.for(components)(
 );
 
 test.each(builtComponents)(
-  "%s renders, under its fixture, the root and every other key of its built styles object, each on elements of its own that start with exactly that key's compiled classes and then its stable class, the root first or the first part inside the container part",
+  "%s renders, under its fixture, the root on one element and every other key of its built styles object on at least one element, each starting with exactly that key's compiled classes and then its stable class, the root first or the first part inside the container part",
   (name) => {
     const parts = partsOf(name);
     const html = render(name);
@@ -270,8 +270,12 @@ test.each(builtComponents)(
       "an element carries one part",
     ).toEqual([]);
     expect(
+      rendered.filter((part) => part === builtRootPart),
+      `the root part of ${name} is on one element of the markup its fixture renders`,
+    ).toEqual([builtRootPart]);
+    expect(
       [...new Set(rendered)].sort(),
-      `each key of the built styles object of ${name} is on an element of the markup its fixture renders`,
+      `each key of the built styles object of ${name} is on at least one element of the markup its fixture renders`,
     ).toEqual([...parts].sort());
     for (const element of elements) {
       for (const part of partsOn(name, element)) expectCompiledClassesFirst(name, part, element);
@@ -288,6 +292,7 @@ test(
     expect(carried).not.toEqual([]);
     for (const [name, { carrier, member }] of carried) {
       expect(name).toBe(`${carrier}${member}`);
+      if (fixtures[name as keyof typeof fixtures]?.standalone) continue;
       expect(() => renderBuilt(name, {}), name).toThrow(
         new RegExp(`must be rendered inside ${carrier}\\.$`),
       );

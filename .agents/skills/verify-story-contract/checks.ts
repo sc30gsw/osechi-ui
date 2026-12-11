@@ -16,6 +16,8 @@ const quickFiles = [
 const storyFiles = [
   "apps/storybook/src/Box.stories.tsx",
   "apps/storybook/src/Button.stories.tsx",
+  "apps/storybook/src/ButtonGroup.stories.tsx",
+  "apps/storybook/src/ButtonGroupSection.stories.tsx",
   "apps/storybook/src/Center.stories.tsx",
   "apps/storybook/src/Collapse.stories.tsx",
   "apps/storybook/src/ColorSchemeScript.stories.tsx",

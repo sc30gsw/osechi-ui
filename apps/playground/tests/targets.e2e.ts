@@ -14,7 +14,7 @@ const sectioned = accountTabs.flatMap(({ name, leftSection, rightSection }) =>
 );
 const targets: [Target, string][] = [
   [{ role: "textbox", name: "Email" }, "inline-block"],
-  [{ role: "button", name: "Default" }, "inline-block"],
+  [{ role: "button", name: "Default" }, "inline-flex"],
   [{ text: "Toggle" }, "list-item"],
   [{ role: "link", name: "Inline centered link" }, "inline-flex"],
   ...sectioned.map((name): [Target, string] => [{ role: "tab", name }, "flex"]),

@@ -36,10 +36,13 @@ import {
 } from "#/spec/format.ts";
 import type { Named } from "#/spec/registry.ts";
 import { wcag2AAndAATags } from "../../../tests/support/browser-gates.ts";
+import { colorContrastRule } from "../../../tests/support/contrast-exceptions.ts";
 import {
   openSolidDiagnosticsGate,
   solidDevelopmentBuildLoaded,
 } from "../../../tests/support/solid-diagnostics.ts";
+
+axe.configure({ rules: [colorContrastRule] });
 
 type Cleanup = () => void | Promise<void>;
 

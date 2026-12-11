@@ -108,3 +108,10 @@ export function Transition(rawProps: TransitionProps): JSX.Element {
     </Show>
   );
 }
+
+export function TransitionSpan(props: {
+  transitionStyle: JSX.CSSProperties | undefined;
+  children: JSX.Element;
+}): JSX.Element {
+  return <span style={props.transitionStyle}>{props.children}</span>;
+}

@@ -26,6 +26,7 @@ import { TabsSection } from "#/src/sections/TabsSection.tsx";
 import { TabsLooksSection } from "#/src/sections/TabsLooksSection.tsx";
 import { TextInputSection } from "#/src/sections/TextInputSection.tsx";
 import { UnstyledButtonSection } from "#/src/sections/UnstyledButtonSection.tsx";
+import { ButtonStatesSection } from "#/src/sections/ButtonStatesSection.tsx";
 import { pageColorScheme, pageColorSchemeManager } from "#/src/page-color-scheme.ts";
 import {
   themedByTheProvider,
@@ -56,6 +57,7 @@ export default function App() {
       <main>
         <h1>Osechi playground</h1>
         <ButtonSection />
+        <ButtonStatesSection />
         <UnstyledButtonSection />
         <LoaderSection />
         <ChangingPropsSection />

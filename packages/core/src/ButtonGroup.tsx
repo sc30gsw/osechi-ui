@@ -1,0 +1,52 @@
+import * as stylex from "@stylexjs/stylex";
+import { buttonGroupVariables } from "#/src/ButtonGroup.variables.ts";
+import {
+  createParts,
+  defaultsOf,
+  type ElementProps,
+  extend,
+  withDefaults,
+  withProps,
+} from "#/src/parts.ts";
+import type { VariableProp } from "#/src/style-props.ts";
+
+const styles = stylex.create({
+  root: {
+    "--button-border-width": "0.0625rem",
+    display: "inline-flex",
+    flexDirection: {
+      default: "row",
+      '[data-orientation="vertical"]': "column",
+    },
+  },
+});
+
+export type ButtonGroupProps = ElementProps<
+  "div",
+  typeof styles,
+  {
+    orientation?: "horizontal" | "vertical";
+    borderWidth?: VariableProp<typeof buttonGroupVariables, "button-border-width">;
+  }
+>;
+
+const defaults = defaultsOf<ButtonGroupProps>(buttonGroupVariables)({
+  orientation: "horizontal",
+  borderWidth: 1,
+});
+
+export function ButtonGroup(rawProps: ButtonGroupProps) {
+  const props = withDefaults(defaults, rawProps);
+  const { root } = createParts(buttonGroupVariables, styles, props, {
+    keep: ["orientation"],
+    variables: {
+      "button-border-width": "borderWidth",
+    },
+    mod: () => [{ orientation: props.orientation }],
+    own: { role: "group" },
+  });
+  return <div {...root} />;
+}
+
+ButtonGroup.extend = extend<ButtonGroupProps>;
+ButtonGroup.withProps = withProps(ButtonGroup);

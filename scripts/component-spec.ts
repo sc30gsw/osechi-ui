@@ -48,10 +48,6 @@ ${stateTypes
 export { ${commonProbe}, ${polymorphicProbe}, ${stateTypes.map((_, at) => stateProbe(at)).join(", ")} };
 `;
 
-function isCallable(prop: ComponentProp): boolean {
-  return [...prop.kinds].every((kind) => kind === "function" || kind === "absent");
-}
-
 function declarationsOf(props: readonly ComponentProp[] | undefined): Set<ts.Node> {
   return new Set(props?.flatMap(({ declarations }) => declarations));
 }
@@ -102,7 +98,7 @@ function specOf(
   state: ReadonlySet<ts.Node>,
 ): SpecComponent[] {
   const drivesState = (prop: ComponentProp) =>
-    (isCallable(prop) && !declares(prop, rendering)) || declares(prop, state);
+    (prop.callable && !declares(prop, rendering)) || declares(prop, state);
   const stateful = statefulComponents(components, drivesState);
   const isBehaviour = (component: LibraryComponent, prop: ComponentProp) =>
     drivesState(prop) ||

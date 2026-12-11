@@ -8,6 +8,7 @@ export const initials: { readonly [Name in keyof typeof Library]?: Values } = {
   Box: { children: "Content of a box", p: "md" },
   Button: { children: "Save" },
   Center: { children: "Centred content", h: 120 },
+  Collapse: { expanded: true },
   ColorSchemeScript: { localStorageKey: "story-color-scheme", nonce: "story-nonce" },
   Container: { children: "Content held to the container's width" },
   Disclosure: { label: "Details", children: "Content shown when open" },

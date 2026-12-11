@@ -186,6 +186,10 @@ const styles = stylex.create({
   },
 });
 
+function flag(on: unknown): "" | undefined {
+  return on ? "" : undefined;
+}
+
 function given(value: unknown): boolean {
   return value === true || rendersSomething(value);
 }
@@ -368,14 +372,14 @@ export function TextInput(rawProps: TextInputProps) {
       {...part("wrapper")}
       data-variant={props.variant}
       data-size={typeof props.size === "string" ? props.size : undefined}
-      data-error={look() === "error" ? "" : undefined}
-      data-success={look() === "success" ? "" : undefined}
-      data-pointer={props.pointer ? "" : undefined}
-      data-disabled={props.disabled ? "" : undefined}
-      data-multiline={props.multiline ? "" : undefined}
-      data-with-left-section={hasLeftSection() ? "" : undefined}
-      data-with-right-section={hasRightSection() ? "" : undefined}
-      data-with-bottom-section={hasBottomSection() ? "" : undefined}
+      data-error={flag(look() === "error")}
+      data-success={flag(look() === "success")}
+      data-pointer={flag(props.pointer)}
+      data-disabled={flag(props.disabled)}
+      data-multiline={flag(props.multiline)}
+      data-with-left-section={flag(hasLeftSection())}
+      data-with-right-section={flag(hasRightSection())}
+      data-with-bottom-section={flag(hasBottomSection())}
     >
       <Show when={hasLeftSection()}>
         <div {...part("section")} data-position="left">
@@ -393,13 +397,13 @@ export function TextInput(rawProps: TextInputProps) {
         aria-describedby={describedBy()}
         aria-labelledby={labelledBy()}
         data-variant={props.variant}
-        data-disabled={props.disabled ? "" : undefined}
-        data-error={look() === "error" ? "" : undefined}
-        data-success={look() === "success" ? "" : undefined}
-        data-with-left-section={hasLeftSection() ? "" : undefined}
-        data-with-right-section={hasRightSection() ? "" : undefined}
-        data-pointer={props.pointer ? "" : undefined}
-        data-multiline={props.multiline ? "" : undefined}
+        data-disabled={flag(props.disabled)}
+        data-error={flag(look() === "error")}
+        data-success={flag(look() === "success")}
+        data-with-left-section={flag(hasLeftSection())}
+        data-with-right-section={flag(hasRightSection())}
+        data-pointer={flag(props.pointer)}
+        data-multiline={flag(props.multiline)}
       />
       <Show when={hasRightSection()}>
         <div {...part("section")} data-position="right">

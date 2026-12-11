@@ -1,6 +1,6 @@
-export type InputMessage = "error" | "success" | "description";
+type InputMessage = "error" | "success" | "description";
 
-export type InputWiringProps = {
+type InputWiringProps = {
   readonly required: boolean;
   readonly withAsterisk: boolean | undefined;
   readonly withAria: boolean;
@@ -8,7 +8,7 @@ export type InputWiringProps = {
   readonly shown: { readonly [Part in InputMessage | "label"]: boolean };
 };
 
-export type InputWiring = {
+type InputWiring = {
   readonly asterisk: boolean;
   readonly required: boolean;
   readonly ariaRequired: boolean;
@@ -16,14 +16,14 @@ export type InputWiring = {
   readonly describedBy: readonly InputMessage[];
 };
 
-export type InputLookProps = {
+type InputLookProps = {
   readonly error: boolean;
   readonly success: boolean;
   readonly withErrorStyles: boolean;
   readonly withSuccessStyles: boolean;
 };
 
-export type InputLook = "rest" | "error" | "success";
+type InputLook = "rest" | "error" | "success";
 
 const describedInOrder: readonly InputMessage[] = ["error", "success", "description"];
 

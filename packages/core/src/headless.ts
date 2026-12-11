@@ -89,34 +89,11 @@ function isDeclarations(style: unknown): style is JSX.CSSProperties {
   return typeof style === "object" && style !== null;
 }
 
-const sdkPlacement: ReadonlySet<string> = new Set([
-  "position",
-  "top",
-  "right",
-  "bottom",
-  "left",
-  "inset",
-  "inset-block",
-  "inset-block-start",
-  "inset-block-end",
-  "inset-inline",
-  "inset-inline-start",
-  "inset-inline-end",
-  "margin",
-  "margin-top",
-  "margin-right",
-  "margin-bottom",
-  "margin-left",
-  "margin-block",
-  "margin-block-start",
-  "margin-block-end",
-  "margin-inline",
-  "margin-inline-start",
-  "margin-inline-end",
-]);
+const sdkPlacement =
+  /^(?:position|top|right|bottom|left|inset(?:-(?:block|inline)(?:-(?:start|end))?)?|margin(?:-(?:top|right|bottom|left)|-(?:block|inline)(?:-(?:start|end))?)?)$/;
 
 function isSdkOwned(property: string): boolean {
-  return sdkPlacement.has(property) || property.startsWith("--");
+  return sdkPlacement.test(property) || property.startsWith("--");
 }
 
 function withSdkPlacement(

@@ -12,13 +12,15 @@ const toggle = "Toggle";
 const meta = {
   component: Collapse,
   argTypes: argTypesOf(Collapse),
-  args: { expanded: true, children: <p>{content}</p> },
+  args: { expanded: true },
   render: (args) => {
     const [expanded, setExpanded] = createSignal(args.expanded);
     return (
       <div style={{ display: "flex", "flex-direction": "column", "align-items": "flex-start" }}>
         <Button onClick={() => setExpanded((shown) => !shown)}>{toggle}</Button>
-        <Collapse {...args} expanded={expanded()} />
+        <Collapse {...args} expanded={expanded()}>
+          <p>{content}</p>
+        </Collapse>
       </div>
     );
   },
@@ -116,4 +118,14 @@ export const EveryKeepMounted: Story = everyValueOf(meta, "keepMounted", {
 
 export const EveryKeepMountedMode: Story = everyValueOf(meta, "keepMountedMode", {
   args: { expanded: false },
+  alike: [
+    {
+      values: ["activity", "display-none"],
+      because: {
+        kind: "design",
+        reason:
+          "collapsed content is hidden to the eye in both; they differ in the attribute that hides it",
+      },
+    },
+  ],
 });

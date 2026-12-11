@@ -43,10 +43,20 @@ export function CollapseSection() {
         >
           <p style={{ width: size, margin: 0 }}>{collapseNames.horizontal}</p>
         </Collapse>
-        <Collapse expanded={expanded()} keepMounted={false}>
+        <Collapse
+          aria-label={collapseNames.unmountedRegion}
+          expanded={expanded()}
+          keepMounted={false}
+          transitionDuration={collapseValues.duration}
+        >
           <p>{collapseNames.unmounted}</p>
         </Collapse>
-        <Collapse expanded={expanded()} keepMountedMode="display-none">
+        <Collapse
+          aria-label={collapseNames.displayNoneRegion}
+          expanded={expanded()}
+          keepMountedMode="display-none"
+          transitionDuration={collapseValues.duration}
+        >
           <p>{collapseNames.displayNone}</p>
         </Collapse>
       </Group>

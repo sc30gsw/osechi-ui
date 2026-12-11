@@ -143,6 +143,17 @@ test("keepMounted={false} removes the content once the collapse ends", async () 
   expect(collapse.content(), "rendered again").not.toBeNull();
 });
 
+for (const given of [{ keepMounted: false }, { keepMountedMode: "display-none" as const }]) {
+  test(`${JSON.stringify(given)} grows from zero to its size and not at once when it expands`, async () => {
+    using collapse = mounted(given);
+    collapse.expand(true);
+    await expect
+      .poll(() => collapse.size("height"))
+      .toSatisfy((height: number) => height > 0 && height < contentSize);
+    await expect.poll(() => collapse.size("height")).toBe(contentSize);
+  });
+}
+
 test("content expanded while an ancestor hides it shows at its full height once the ancestor shows", async () => {
   using collapse = mounted();
   collapse.host.style.display = "none";

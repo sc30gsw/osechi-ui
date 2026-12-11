@@ -56,6 +56,12 @@ describe("the Collapse section in a freshly hydrated page", () => {
         .toBe("none");
 
       await toggle.click();
+      const regions = [collapseNames.unmountedRegion, collapseNames.displayNoneRegion].map((name) =>
+        page.getByLabel(name, { exact: true }),
+      );
+      await expect
+        .poll(() => Promise.all(regions.map((region) => partway(region, "height"))))
+        .toEqual([true, true]);
       await expect.poll(() => count(page, collapseNames.ended)).toBe("2");
       expect(await count(page, collapseNames.started)).toBe("2");
       expect(await sizeOf(vertical, "height")).toBe(size);

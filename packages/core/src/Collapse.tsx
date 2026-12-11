@@ -65,7 +65,7 @@ export type CollapseProps = ElementProps<
     keepMountedMode?: KeepMountedMode;
     /** Called once each time `expanded` changes. */
     onTransitionStart?: () => void;
-    /** Called once the change has finished, after its transition. */
+    /** Called once the change has finished, after its transition. A change interrupted by another reports no end. */
     onTransitionEnd?: () => void;
   }
 >;
@@ -129,13 +129,16 @@ export function Collapse(rawProps: CollapseProps) {
       }),
       sdkWritesStyle: true,
       hiddenByStyle: () =>
-        props.keepMounted !== false && props.keepMountedMode === "display-none" && !shown(),
+        props.keepMounted &&
+        props.keepMountedMode === "display-none" &&
+        !shown() &&
+        !props.expanded,
     }),
     { root: { slot: "panel", props: () => ({ keepMounted: true }) } },
   );
   return (
     <div {...root}>
-      <Show when={props.keepMounted !== false || shown()}>{props.children}</Show>
+      <Show when={props.keepMounted || props.expanded || shown()}>{props.children}</Show>
     </div>
   );
 }

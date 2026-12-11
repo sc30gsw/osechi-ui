@@ -13,6 +13,8 @@ export const collapseNames = {
   horizontal: "Content that collapses to no width",
   unmounted: "Content removed once collapsed",
   displayNone: "Content kept with display none",
+  unmountedRegion: "Region removed once collapsed",
+  displayNoneRegion: "Region kept with display none",
   started: "Transitions started",
   ended: "Transitions ended",
 };

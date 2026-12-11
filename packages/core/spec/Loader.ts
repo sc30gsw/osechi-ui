@@ -173,6 +173,16 @@ export const loaderSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      says: "a loaders key set to undefined draws the built-in shape",
+      about: "prop loaders",
+      fixture: fixture("Loader", { type: "oval", loaders: { oval: undefined } }),
+      assert: ({ root }) => {
+        expect(root.getAttribute("data-builtin"), "built-in shape").toBe("oval");
+        expect(root.querySelector("svg"), "built-in svg").not.toBeNull();
+      },
+      status: "holds",
+    },
+    {
       says: "loaders ignores keys inherited from Object.prototype",
       about: "prop loaders",
       fixture: fixture("Loader", {

@@ -106,6 +106,7 @@ export function Collapse(rawProps: CollapseProps) {
     { defer: true },
   );
   const shown = () => behaviour.present("panel", () => ({ keepMounted: false }));
+  const present = () => props.expanded || shown();
   const { root } = behaviour.bind(
     createParts(collapseVariables, styles, props, {
       variables: {
@@ -129,16 +130,13 @@ export function Collapse(rawProps: CollapseProps) {
       }),
       sdkWritesStyle: true,
       hiddenByStyle: () =>
-        props.keepMounted &&
-        props.keepMountedMode === "display-none" &&
-        !shown() &&
-        !props.expanded,
+        props.keepMounted && props.keepMountedMode === "display-none" && !present(),
     }),
     { root: { slot: "panel", props: () => ({ keepMounted: true }) } },
   );
   return (
     <div {...root}>
-      <Show when={props.keepMounted || props.expanded || shown()}>{props.children}</Show>
+      <Show when={props.keepMounted || present()}>{props.children}</Show>
     </div>
   );
 }

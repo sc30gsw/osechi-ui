@@ -86,7 +86,7 @@ export default skillChecks({
     {
       name: "the SDK leaves the keys it moves on unprevented",
       why: "The SDK must prevent exactly the keys that move along the list so the drive and replay can check the contract.",
-      edits: [{ file: sdkRovingFocus, replace: "      event.preventDefault();\n      const next = list.find((item) => item.key === to);", with: "      const next = list.find((item) => item.key === to);" }],
+      edits: [{ file: sdkRovingFocus, replace: "      event.preventDefault();\n      cancelMove?.();\n      const next = list.find((item) => item.key === to);", with: "      cancelMove?.();\n      const next = list.find((item) => item.key === to);" }],
       steps: [
         { run: { tool: "e2e", files: protocolE2eFiles, grep: generatedKeyAndPlace, seed: -742600836, timeoutMs: 600_000 }, expect: { fail: [{ file: "apps/playground/tests/tabs-protocol.e2e.ts", test: "the list prevents the default of the arrows along it, Home and End and leaves the arrows across it to the browser" }] } },
       ],

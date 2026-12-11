@@ -46,6 +46,7 @@
     "apps/playground/tests/colour-variants.e2e.ts",
     "apps/playground/tests/size-radius-motion.e2e.ts",
     "apps/playground/tests/buttons-and-loader.e2e.ts",
+    "apps/playground/tests/collapse.e2e.ts",
     "apps/playground/tests/tabs-looks.e2e.ts",
     "apps/playground/tests/button.e2e.ts",
     "apps/playground/tests/color-scheme.e2e.ts",

@@ -58,8 +58,6 @@ const styles = stylex.create({
     overflowWrap: "break-word",
   },
   wrapper: {
-    marginBottom: "var(--input-margin-bottom, 0)",
-    marginTop: "var(--input-margin-top, 0)",
     position: "relative",
     width: "100%",
   },
@@ -121,7 +119,7 @@ const styles = stylex.create({
       ":focus-visible": "solid",
     },
     outlineWidth: statuses.focusRingWidth,
-    paddingBlock: "var(--input-padding-y, 0)",
+    paddingBlock: 0,
     paddingInlineEnd: {
       default: "0.75rem",
       "[data-with-right-section]": "var(--input-right-section-width)",
@@ -293,6 +291,7 @@ export function TextInput(rawProps: TextInputProps) {
     return ids.length > 0 ? ids.join(" ") : undefined;
   };
   const labelledBy = () => (wiring().labelledBy ? `${baseId()}-label` : undefined);
+  const ownAriaInvalid = () => (props.withAria && given(error()) ? "true" : undefined);
   const effectiveLeftSection = children(() =>
     props.loading && props.loadingPosition === "left" ? (
       <Loader size="xs" {...props.loaderProps} />
@@ -319,6 +318,11 @@ export function TextInput(rawProps: TextInputProps) {
     });
   const { root, part } = createParts(textInputVariables, styles, props, {
     control: "input",
+    fallback: {
+      "aria-describedby": describedBy,
+      "aria-invalid": ownAriaInvalid,
+      "aria-labelledby": labelledBy,
+    },
     own: { type: "text" },
     keep: [
       "bottomSection",
@@ -368,7 +372,6 @@ export function TextInput(rawProps: TextInputProps) {
       success: look() === "success",
     }),
   });
-  const ownAriaInvalid = () => (props.withAria && given(error()) ? "true" : undefined);
   const handleLabelMouseDown = (event: MouseEvent) => {
     if (event.detail > 1) event.preventDefault();
   };
@@ -394,9 +397,6 @@ export function TextInput(rawProps: TextInputProps) {
       </Show>
       <input
         {...part("input")}
-        aria-invalid={props["aria-invalid"] ?? ownAriaInvalid()}
-        aria-describedby={props["aria-describedby"] ?? describedBy()}
-        aria-labelledby={props["aria-labelledby"] ?? labelledBy()}
         id={baseId()}
         size={props.inputSize}
         disabled={props.disabled}

@@ -395,6 +395,7 @@ export type PartsOptions<Of, Props, Styles = object> = VariablesOption<Of, Props
   readonly sdkWritesStyle?: boolean;
   readonly hiddenByStyle?: () => boolean;
   readonly control?: OtherPart<Styles>;
+  readonly fallback?: { readonly [Name in OwnKey<Props>]?: () => Props[Name] };
 };
 
 type VariablesKept<Options> = Options extends { variables: infer Sources }
@@ -637,8 +638,9 @@ export function createParts(
       },
     },
   );
-  const part = (name: string): Part =>
-    merge(
+  const fallback = Object.entries(options?.fallback ?? {});
+  const part = (name: string): Part => {
+    const given = merge(
       () => carriedAttributes(name, false),
       () => givenAttributes(props, name, control === name),
       ...(control === name
@@ -653,5 +655,23 @@ export function createParts(
         },
       },
     );
+    if (control !== name || fallback.length === 0) return given;
+    return merge(
+      given,
+      Object.defineProperties(
+        {},
+        Object.fromEntries(
+          fallback.map(([key, make]) => [
+            key,
+            {
+              enumerable: true,
+              configurable: true,
+              get: () => Reflect.get(given, key) ?? make?.(),
+            },
+          ]),
+        ),
+      ),
+    );
+  };
   return { root, part };
 }

@@ -209,5 +209,31 @@ export const textInputSpec: FunctionSpec<typeof reference> = {
       },
       status: "holds",
     },
+    {
+      says: "an aria attribute among the input's attributes, or a boolean aria-invalid, is kept, and the component's own value fills the one a consumer leaves out",
+      about: "shared attributes",
+      fixture: unbuilt("TextInput", {
+        id: "box",
+        attributes: { input: { "aria-describedby": "hint", "aria-labelledby": "heading" } },
+        "aria-invalid": true,
+      }),
+      assert: ({ root, update }) => {
+        const input = root.querySelector("input");
+        expect(input?.getAttribute("aria-describedby"), "aria-describedby").toBe("hint");
+        expect(input?.getAttribute("aria-labelledby"), "aria-labelledby").toBe("heading");
+        expect(input?.getAttribute("aria-invalid"), "a boolean aria-invalid").toBe("true");
+        update({
+          attributes: { input: {} },
+          "aria-invalid": undefined,
+          description: "Help",
+          error: "Wrong",
+        });
+        expect(input?.getAttribute("aria-describedby"), "own aria-describedby").toBe(
+          "box-error box-description",
+        );
+        expect(input?.getAttribute("aria-invalid"), "own aria-invalid").toBe("true");
+      },
+      status: "holds",
+    },
   ],
 };

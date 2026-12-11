@@ -1,0 +1,18 @@
+import { parseArgs } from "node:util";
+import { runTlc } from "#/scripts/formal/tlc.ts";
+
+const usage = "usage: check-model.ts <model>.tla";
+
+const { positionals } = parseArgs({ allowPositionals: true });
+const [model] = positionals;
+if (model === undefined || positionals.length > 1) throw new Error(usage);
+
+const run = await runTlc(model);
+const found = run.rule === undefined ? "holds every rule" : `breaks ${run.rule}`;
+
+console.log(
+  run.rule === undefined
+    ? `${model} ${found}: ${run.distinct} distinct states, ${run.generated} generated.`
+    : `${model} ${found}.\n${run.output}`,
+);
+process.exitCode = run.rule === undefined ? 0 : 1;

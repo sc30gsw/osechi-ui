@@ -76,13 +76,13 @@ Start two reviewers, each an agent of its own. The first instruction of one is t
 
 ## 6. Statechart
 
-For each tla-ts model the branch adds or changes, a file that `modelFilePatterns` in `scripts/formal-verification.ts` matches, follow the method of pstack `statechart`, with tla-ts as its checker:
+For each TLA+ model the branch adds or changes, a file that `modelFilePatterns` in `scripts/formal-verification.ts` matches, follow the method of pstack `statechart`, with TLC as its checker:
 
 ```bash
-node scripts/chart-model.ts formal/tabs/roving-list.model.ts
+node scripts/chart-model.ts formal/tabs/RovingList.tla
 ```
 
-It compiles the model with tla-ts into a scratch folder, writes beside the spec a module that pins the setup the chart draws, a config that points its `SPECIFICATION` at it, and the shim that answers as tla2tools does, then prints the spec, the config, the model's view and the two variables. Read pstack `statechart` and follow it with those; the repository writes down none of its commands, options or paths, because they change between its releases. The chart's config draws the setup the playground renders, which keeps it inside the plugin's state budget. The whole space of each model is checked by its `verify-formal-*` skill, which step 3 runs with `node scripts/run-skill-checks.ts <skill>`, so a rule that breaks only in a setup the chart leaves out fails that run before this step.
+It copies the model's modules into a scratch folder, writes beside them a module that pins the setup the chart draws and a config that points its `SPECIFICATION` at it, then prints the spec, the config, the model's view and the two variables. Read pstack `statechart` and follow it with those; the repository writes down none of its commands, options or paths, because they change between its releases. The chart's config draws the setup the playground renders, which keeps it inside the plugin's state budget. The whole space of each model is checked by its `verify-formal-*` skill, which step 3 runs with `node scripts/run-skill-checks.ts <skill>`, so a rule that breaks only in a setup the chart leaves out fails that run before this step.
 
 When a rule breaks:
 

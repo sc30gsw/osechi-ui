@@ -50,7 +50,7 @@ function memoryTree(
 }
 
 test(
-  "validateChecks enforces proofs (b), (c), unique anchors, copy targets, diagnostic restrictions, empty filters, and e2e/tla-ts files",
+  "validateChecks enforces proofs (b), (c), unique anchors, copy targets, diagnostic restrictions, empty filters, and e2e/TLC files",
   { tags: ["rule:skill-checks-data-runner"] },
   () => {
     const tree = memoryTree(
@@ -68,7 +68,7 @@ test(
     const invalid = skillChecks({
       run: [
         { tool: "vitest", files: ["apps/playground/tests/a.e2e.ts"], testNamePattern: "  " },
-        { tool: "tla-ts", model: "packages/core/src/a.ts" },
+        { tool: "tlc", model: "packages/core/src/a.ts" },
         { tool: "e2e", files: ["packages/core/tests/a.test.ts"] },
         { tool: "e2e", files: ["apps/playground/tests/a.e2e.ts"], config: "e2e.missing.config.ts" },
       ],
@@ -127,6 +127,7 @@ test(
     expect(problems).toEqual([
       expect.stringContaining("vitest test name pattern is empty"),
       expect.stringContaining("`apps/playground/tests/a.e2e.ts` is not a Vitest test file"),
+      expect.stringContaining("`packages/core/src/a.ts` is not a .tla spec"),
       expect.stringContaining("`packages/core/src/a.ts` is not a model file"),
       expect.stringContaining("`packages/core/tests/a.test.ts` is not an *.e2e.ts file"),
       expect.stringContaining("e2e config `e2e.missing.config.ts` is not a tracked file"),
@@ -708,7 +709,7 @@ exit 1
         checks: skillChecks({
           run: [
             { tool: "check" },
-            { tool: "tla-ts", model: "formal/a.model.ts" },
+            { tool: "tlc", model: "formal/A.tla" },
             { tool: "vitest", files: ["tests/a.test.ts"] },
           ],
           breaks: [],

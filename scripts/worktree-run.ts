@@ -169,12 +169,24 @@ export async function defaultExecute(
 ): Promise<Observed> {
   const timeoutMs = run.timeoutMs ?? defaultTimeoutMs;
   const vp = vpBinaryIn(worktreeDirectory);
-  if (run.tool === "check" || run.tool === "tla-ts") {
-    const args =
-      run.tool === "check"
-        ? ["check", "--deny-warnings"]
-        : ["exec", "tla-ts", "-noGenerateSpecTE", run.model];
-    const { end, output } = await runCommand(vp, args, worktreeDirectory, env, timeoutMs);
+  if (run.tool === "check") {
+    const { end, output } = await runCommand(
+      vp,
+      ["check", "--deny-warnings"],
+      worktreeDirectory,
+      env,
+      timeoutMs,
+    );
+    return { end, diagnosticRun: true, output, tests: [] };
+  }
+  if (run.tool === "tlc") {
+    const { end, output } = await runCommand(
+      vp,
+      ["exec", "node", "scripts/check-model.ts", run.model],
+      worktreeDirectory,
+      env,
+      timeoutMs,
+    );
     return { end, diagnosticRun: true, output, tests: [] };
   }
   if (run.tool === "e2e") {

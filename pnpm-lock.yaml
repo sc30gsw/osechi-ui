@@ -276,9 +276,6 @@ catalogs:
     storybook-solidjs-vite:
       specifier: 11.0.1
       version: 11.0.1
-    tla-ts:
-      specifier: 0.0.10
-      version: 0.0.10
     typescript:
       specifier: 7.0.2
       version: 7.0.2
@@ -360,9 +357,6 @@ importers:
       solid2-agent-kit:
         specifier: 'catalog:'
         version: 0.30.0
-      tla-ts:
-        specifier: 'catalog:'
-        version: 0.0.10
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -3049,10 +3043,6 @@ packages:
     resolution: {integrity: sha512-LgO3D9yZJjApUiuUfl9iFAwrtaX4+lok3wJIqttGoKCHlWUqHqbQpnxCf82L8FjgKsh4iGo78hqJwgL8F6To2A==}
     engines: {node: '>=14.0.0'}
 
-  tla-ts@0.0.10:
-    resolution: {integrity: sha512-Ki4mbMjn3Gq8BjxlRVUISDQJCwZlPUsj3cSgg365eckHpoZMbqi3v0vRZ1ZPNcWfcRMzvC8S9lERtOQlNTD30A==}
-    hasBin: true
-
   toml-eslint-parser@1.0.3:
     resolution: {integrity: sha512-A5F0cM6+mDleacLIEUkmfpkBbnHJFV1d2rprHU2MXNk7mlxHq2zGojA+SRvQD1RoMo9gqjZPWEaKG4v1BQ48lw==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
@@ -5151,11 +5141,6 @@ snapshots:
   tinypool@2.2.0: {}
 
   tinyrainbow@3.2.0: {}
-
-  tla-ts@0.0.10:
-    dependencies:
-      '@typescript/typescript6': 6.0.2
-      fflate: 0.8.3
 
   toml-eslint-parser@1.0.3:
     dependencies:

@@ -1,10 +1,4 @@
-import {
-  parseValue,
-  tlaText,
-  type TlaValue,
-  ValueReader,
-  type Vars,
-} from "#/scripts/formal/tla-value.ts";
+import { parseValue, type TlaValue, type Vars } from "#/scripts/formal/tla-value.ts";
 
 export type GraphState = { id: string; vars: Vars; initial: boolean };
 export type GraphEdge = {
@@ -40,17 +34,17 @@ function parseVars(text: string): Vars {
 }
 
 export function parseAction(label: string): { action: string; parameters: TlaValue[] } {
-  const open = label.indexOf("(");
-  if (open === -1) return { action: label, parameters: [] };
-  const reader = new ValueReader(label.slice(open + 1));
-  const parameters = reader.listUntil(")");
-  reader.space();
-  if (reader.at < reader.text.length) reader.fail("the end of the action expected");
-  return { action: label.slice(0, open), parameters };
+  const [action, ...parameters] = label.split("_");
+  return {
+    action,
+    parameters: parameters.map((parameter) =>
+      /^\d+$/.test(parameter) ? Number(parameter) : parameter,
+    ),
+  };
 }
 
 export function actionLabel(action: string, parameters: readonly TlaValue[] = []): string {
-  return parameters.length === 0 ? action : `${action}(${parameters.map(tlaText).join(", ")})`;
+  return [action, ...parameters.map(String)].join("_");
 }
 
 export function parseStateGraph(dot: string): StateGraph {

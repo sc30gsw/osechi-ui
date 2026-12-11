@@ -57,28 +57,28 @@ export type GapItem = keyof typeof parityGapItems;
 
 type BehaviourGap = {
   readonly says: string;
-  readonly specifiedBy: "a tla-ts model, not yet written" | "verify-formal-tabs";
+  readonly specifiedBy: "a TLA+ model, not yet written" | "verify-formal-tabs";
 };
 
 export const behaviourGapItems = {
   "Button 24": {
     says: "a disabled Button does not call onClick",
-    specifiedBy: "a tla-ts model, not yet written",
+    specifiedBy: "a TLA+ model, not yet written",
   },
   "Button 25": {
     says: "a Button given data-disabled keeps taking focus",
-    specifiedBy: "a tla-ts model, not yet written",
+    specifiedBy: "a TLA+ model, not yet written",
   },
   "Button 26": {
     says: "a loading Button keeps focus and does not call onClick",
-    specifiedBy: "a tla-ts model, not yet written",
+    specifiedBy: "a TLA+ model, not yet written",
   },
   "Button 27": {
     says: "a consumer's onFocus and onBlur are called once per focus and blur",
-    specifiedBy: "a tla-ts model, not yet written",
+    specifiedBy: "a TLA+ model, not yet written",
   },
   "Modal 2": {
     says: "closeOnEscape and closeOnClickOutside: closeOnEscape={false} keeps the Modal open on Escape",
-    specifiedBy: "a tla-ts model, not yet written",
+    specifiedBy: "a TLA+ model, not yet written",
   },
 } as const satisfies Record<GapKey, BehaviourGap>;

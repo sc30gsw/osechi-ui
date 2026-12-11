@@ -66,7 +66,7 @@ test("the development e2e config adds only services and a worker for every file 
   }
 });
 
-test("every Vite+ server of a run passes --bypass-lock, because the engines start `vp dev` and `vp preview` side by side in one project and Vite+'s command lock refuses the second", () => {
+test("every Vite+ e2e server passes --bypass-lock", () => {
   for (const { app } of [...devE2eConfig.targets, ...stylexE2eConfig.targets]) {
     expect(app.command.args).toContain("--bypass-lock");
   }

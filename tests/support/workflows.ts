@@ -39,6 +39,7 @@ type SetUpStep = {
   action: string;
   with: Record<string, unknown>;
   mayAlsoSet?: Record<string, unknown>;
+  mayDiffer?: readonly string[];
 };
 const setUpVpAction = "voidzero-dev/setup-vp";
 
@@ -98,6 +99,7 @@ function describedStep(step: SetUpStep): string {
 }
 
 type GateJobOptions = {
+  setsUpJava?: true;
   checkoutWith?: Record<string, unknown>;
   env?: Record<string, unknown>;
   runsBeforeTheGate?: readonly string[];
@@ -123,6 +125,12 @@ function validateGateOptions(options?: GateJobOptions): void {
   }
 }
 
+const javaStep: SetUpStep = {
+  action: "actions/setup-java",
+  with: { distribution: "temurin", "java-version": "" },
+  mayDiffer: ["java-version"],
+};
+
 function setUpStepsWith(pinned: string, options?: GateJobOptions): readonly SetUpStep[] {
   const checkout = options?.checkoutWith
     ? { ...checkoutStep, with: { ...checkoutStep.with, ...options.checkoutWith } }
@@ -133,6 +141,7 @@ function setUpStepsWith(pinned: string, options?: GateJobOptions): readonly SetU
       action: setUpVpAction,
       with: { "node-version-file": "package.json", cache: true, version: pinned },
     },
+    ...(options?.setsUpJava ? [javaStep] : []),
   ];
 }
 
@@ -165,7 +174,12 @@ function setUpStepProblem(step: Step, expected: SetUpStep): string | undefined {
   }
   const given = step.with ?? {};
   const compared =
-    expected.action === setUpVpAction ? { ...given, version: expected.with.version } : given;
+    expected.action === setUpVpAction
+      ? { ...given, version: expected.with.version }
+      : {
+          ...given,
+          ...Object.fromEntries((expected.mayDiffer ?? []).map((key) => [key, expected.with[key]])),
+        };
   if (withMatches(compared, expected)) return undefined;
   return `has with ${JSON.stringify(given)}, not ${JSON.stringify(expected.with)}`;
 }

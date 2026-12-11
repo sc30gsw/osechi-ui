@@ -45,12 +45,13 @@ test(
     expect(job).not.toHaveProperty("needs");
     expect(job).not.toHaveProperty("continue-on-error");
 
-    const [checkout, setup, install, browsers, run, ...rest] = job?.steps ?? [];
+    const [checkout, setup, java, install, browsers, run, ...rest] = job?.steps ?? [];
     expect(checkout).toEqual({ uses: "actions/checkout@v7", with: { "fetch-depth": 0 } });
     expect(setup).toEqual({
       uses: "voidzero-dev/setup-vp@v1.22.0",
       with: { version: catalogVitePlus(), "node-version-file": "package.json", cache: true },
     });
+    expect(java?.uses).toMatch(/^actions\/setup-java@/);
     expect(install?.run).toBe("vp install");
     expect(browsers?.run).toBe("vp exec playwright install --with-deps chromium firefox webkit");
     expect(run?.run).toBe("node scripts/run-skill-checks.ts ${{ matrix.skill }} --jobs 2");

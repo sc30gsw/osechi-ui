@@ -1,6 +1,6 @@
 type RovingLayout = { vertical: boolean; rightToLeft: boolean; loop: boolean };
 
-export type RovingStep = { handled: boolean; to: number };
+type RovingStep = { handled: boolean; to: number };
 
 type Walk = { first: number; by: number; wraps: boolean };
 

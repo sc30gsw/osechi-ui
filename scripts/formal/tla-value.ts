@@ -2,7 +2,7 @@ export type TlaValue = number | string | boolean | null | undefined | TlaValue[]
 type TlaRecord = { [field: string]: TlaValue };
 export type Vars = Record<string, TlaValue>;
 
-export class ValueReader {
+class ValueReader {
   readonly text: string;
   at = 0;
 

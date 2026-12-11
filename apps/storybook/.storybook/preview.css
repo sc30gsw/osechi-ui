@@ -18,11 +18,11 @@ body {
     table-layout: fixed;
   }
 
-  .docblock-argstable th {
-    overflow-wrap: anywhere;
-  }
-
   .docblock-argstable td {
     overflow-x: auto;
+  }
+
+  .docblock-argstable th {
+    overflow-wrap: anywhere;
   }
 }

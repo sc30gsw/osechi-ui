@@ -123,6 +123,7 @@ export type FunctionSpec<R extends Reference = Reference> = {
 };
 
 export const lookProperties = {
+  "animation-name": "text",
   "background-color": "colour",
   "background-image": "text",
   "border-bottom-color": "colour",
@@ -152,6 +153,7 @@ export const lookProperties = {
   "transition-duration": "text",
   "transition-property": "text",
   "transition-timing-function": "text",
+  width: "text",
 } as const satisfies Readonly<Record<string, "colour" | "text">>;
 
 export type LookProperty = keyof typeof lookProperties;

@@ -205,8 +205,15 @@ function constantReadBy(value: ts.Expression, file: string): string | undefined 
   return readProperty.exec(tokenValues(relative(repositoryRoot, file))[key] ?? "")?.[1];
 }
 
-function tokenReferencedBy(value: ts.Expression | undefined): string | undefined {
+function tokenReferencedBy(
+  value: ts.Expression | undefined,
+  property?: string,
+): string | undefined {
   if (value === undefined) return undefined;
+  if (ts.isStringLiteral(value)) {
+    if (property === "backgroundColor" && value.text === "transparent") return pageBackground;
+    if (property === "color" && value.text === "inherit") return "--osechi-color-text";
+  }
   const read = constantReadBy(value, primaryColorsFile) ?? constantReadBy(value, tabsColorsFile);
   if (read !== undefined) return read;
   const key = ts.isElementAccessExpression(value) ? keyOf(value) : undefined;
@@ -229,7 +236,7 @@ function side(
   return {
     property,
     slot: slotReferencedBy(resolved),
-    token: tokenReferencedBy(resolved),
+    token: tokenReferencedBy(resolved, property),
     written: variable
       ? `${written.getText()}, which the root block sets to ${resolved?.getText() ?? "nothing"}`
       : (written?.getText() ?? "nothing"),

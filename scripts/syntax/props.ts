@@ -177,7 +177,7 @@ function substituteOf(
   if (values !== undefined) return { kind: "another", values };
   if (members.some(({ kind }) => kind === "function")) {
     const noOp = noOpOf(program, declared);
-    return noOp === undefined ? undefined : { kind: "no-op", noOp };
+    if (noOp !== undefined) return { kind: "no-op", noOp };
   }
   return unionMembersOf(declared).some((member) => (member.flags & TypeFlags.Null) !== 0)
     ? { kind: "null" }

@@ -10,7 +10,7 @@ function servedStylexConsumer(engine: string) {
     url: "http://127.0.0.1:0",
     command: {
       executable: installedVp,
-      args: ["preview", "--host", "127.0.0.1", "--port", "{port}", "--strictPort"],
+      args: ["preview", "--bypass-lock", "--host", "127.0.0.1", "--port", "{port}", "--strictPort"],
       cwd: "apps/stylex-consumer",
       log: `.e2e/logs/stylex-consumer-${engine}.log`,
     },

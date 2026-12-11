@@ -82,14 +82,24 @@ export async function compileLibrarySource({ filename, source, packageRoot }) {
   return { code: result.code, rules: result.metadata.stylex ?? [] };
 }
 
-function stringsIn(node) {
-  if (Array.isArray(node)) return node.flatMap(stringsIn);
+function collected(node, pick) {
+  if (Array.isArray(node)) return node.flatMap((item) => collected(item, pick));
   if (node === null || typeof node !== "object") return [];
-  if (node.type === "StringLiteral") return [node.value];
-  if (node.type === "TemplateElement") return [node.value.cooked];
+  const picked = pick(node);
+  if (picked !== undefined) return [picked];
   return Object.entries(node)
     .filter(([key]) => !["loc", "start", "end", "extra", "comments"].includes(key))
-    .flatMap(([, value]) => stringsIn(value));
+    .flatMap(([, value]) => collected(value, pick));
+}
+
+function stringOf(node) {
+  if (node.type === "StringLiteral") return node.value;
+  if (node.type === "TemplateElement") return node.value.cooked;
+  return undefined;
+}
+
+function nameOf(node) {
+  return node.type === "Identifier" ? node.name : undefined;
 }
 
 const hiddenDeclaration = { prop: "display", value: "none", important: true };
@@ -147,7 +157,13 @@ export function behaviourSdkHiddenRule(packageRoot) {
   const written = parsed.program.body.find(
     (statement) => statement.type === "FunctionDeclaration" && statement.id?.name === writer,
   );
-  const cssTexts = stringsIn(written).filter((text) => /[{}]/.test(text));
+  const read = new Set(collected(written, nameOf));
+  const readBindings = parsed.program.body.flatMap((statement) =>
+    statement.type === "VariableDeclaration"
+      ? statement.declarations.filter(({ id }) => read.has(nameOf(id)))
+      : [],
+  );
+  const cssTexts = collected([written, readBindings], stringOf).filter((text) => /[{}]/.test(text));
   const problem = written
     ? hiddenRuleProblem(cssTexts)
     : `nothing, since the module declares no function of that name`;

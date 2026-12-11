@@ -171,7 +171,7 @@ export function sdkSelectors(): string[] {
   return selectors;
 }
 
-export function sdkWhoseHiddenWriterIs(body: string): string {
+export function sdkWhoseHiddenWriterIs(body: string, moduleScope = ""): string {
   const packageRoot = mkdtempSync(join(tmpdir(), "sdk-hidden-rule-"));
   const module = join(
     packageRoot,
@@ -180,7 +180,10 @@ export function sdkWhoseHiddenWriterIs(body: string): string {
     sdkHiddenRuleSource.module,
   );
   mkdirSync(dirname(module), { recursive: true });
-  writeFileSync(module, `function ${sdkHiddenRuleSource.writer}(doc) {\n${body}\n}\n`);
+  writeFileSync(
+    module,
+    `${moduleScope}function ${sdkHiddenRuleSource.writer}(doc) {\n${body}\n}\n`,
+  );
   return packageRoot;
 }
 

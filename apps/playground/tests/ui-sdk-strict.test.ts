@@ -15,7 +15,7 @@ let server: RunningServer | undefined;
 beforeAll(async () => {
   server = await startServer({
     directory: appDirectory,
-    command: [installedVp, "dev", "--force", ...viteOnAFreePort],
+    command: [installedVp, "dev", "--force", "--bypass-lock", ...viteOnAFreePort],
     environment: { NODE_ENV: "development" },
   });
 });

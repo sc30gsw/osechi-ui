@@ -144,3 +144,19 @@ export const Justified: Story = {
 };
 
 export const EveryUnstyled: Story = everyValueOf(meta, "unstyled");
+
+export const EveryFullWidth: Story = everyValueOf(meta, "fullWidth");
+
+export const EveryDisabled: Story = everyValueOf(meta, "disabled");
+
+export const EveryLoading: Story = everyValueOf(meta, "loading");
+
+export const GivenLoaderProps: Story = {
+  args: { loading: true, loaderProps: { type: "dots" } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("button", { name: "Save" })).toHaveAttribute("data-loading");
+    await expect(
+      canvas.getByRole("button", { name: "Save" }).querySelector("[data-builtin]"),
+    ).toHaveAttribute("data-builtin", "dots");
+  },
+};

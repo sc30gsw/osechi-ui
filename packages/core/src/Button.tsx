@@ -198,16 +198,17 @@ const variantsOfButton = [
 ] as const;
 
 type CompactSize = `compact-${"xs" | "sm" | "md" | "lg" | "xl"}`;
-type ButtonSize =
-  | VariableProp<typeof buttonVariables, "button-height", ScaleValue<"control-height">>
-  | CompactSize;
 
 export type ButtonProps<T extends ValidComponent = "button"> = PolymorphicProps<
   T,
   typeof styles,
   ColorProps<(typeof variantsOfButton)[number]> & {
     /** A key of the `control-height` scale or a `compact-*` key sets its height, padding and font size; a number of pixels or any CSS length sets all three to that length. */
-    size?: ButtonSize;
+    size?: VariableProp<
+      typeof buttonVariables,
+      "button-height",
+      ScaleValue<"control-height"> | CompactSize
+    >;
     radius?: VariableProp<typeof buttonVariables, "button-radius">;
     justify?: JSX.CSSProperties["justify-content"];
     fullWidth?: boolean;

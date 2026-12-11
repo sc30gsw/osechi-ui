@@ -1,6 +1,7 @@
 import { Button, ButtonGroup } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect } from "storybook/test";
+import { everyValueOf } from "#/every-value.tsx";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 
@@ -44,3 +45,5 @@ export const BorderWidth: Story = {
     await expect(getComputedStyle(group).getPropertyValue("--button-border-width")).not.toBe("");
   },
 };
+
+export const EveryOrientation: Story = everyValueOf(meta, "orientation");

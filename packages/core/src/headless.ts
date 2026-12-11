@@ -7,9 +7,10 @@ import {
   type SlotName,
   type TypesOf,
 } from "@ui-sdk/core";
+import { tabsIndicator, type Feature } from "@ui-sdk/core/renderer";
 import { usePrimitive } from "@ui-sdk/solid/primitive";
 import { isServer, type JSX } from "@solidjs/web";
-import { createRoot, merge, omit, untrack, useContext } from "solid-js";
+import { merge, omit, untrack, useContext } from "solid-js";
 import type { ChangeDetails } from "#/src/change-details.ts";
 import { rootPart } from "#/src/parts.ts";
 import { PageNonceContext } from "#/src/run-time-style.ts";
@@ -25,6 +26,7 @@ export async function createAgent(
 }
 
 export { tabs } from "@ui-sdk/core/tabs";
+export { tabsIndicator };
 
 type SdkChangeDetails<Reason extends string> = {
   readonly reason: Reason;
@@ -192,6 +194,7 @@ type RendersItsChildrenItself<Root> =
 export type Behaviour<P extends Primitive> = {
   readonly api: TypesOf<P>["api"];
   present: <Slot extends SlotName<P>>(slot: Slot, props?: () => PropsOf<P, Slot>) => boolean;
+  use: (feature: Feature) => void;
   bind: <Root, Name extends string, Styled, Slots>(
     parts: StyledParts<Root, Name, Styled> & RendersItsChildrenItself<Root>,
     slots: Slots & {
@@ -222,7 +225,7 @@ export function createBehaviour<P extends Primitive>(
   options: () => OptionsOf<P>,
 ): Behaviour<P> {
   giveTheSdkThePageNonce(untrack(useContext(PageNonceContext)));
-  const handle = createRoot(() => usePrimitive(primitive, options));
+  const handle = usePrimitive(primitive, options);
   const bind = (
     parts: StyledParts<AnyProps, string, AnyProps>,
     slots: Readonly<Record<string, Bound<P>>>,
@@ -245,6 +248,7 @@ export function createBehaviour<P extends Primitive>(
       return handle.api;
     },
     present: (slot, props) => handle.present(slot, props),
+    use: (feature) => handle.instance.use(feature),
     bind: bind as Behaviour<P>["bind"],
   };
 }

@@ -43,7 +43,9 @@ function Tab(props: { value: string; children: JSX.Element }) {
   return <button {...root}>{props.children}</button>;
 }
 function Indicator() {
-  const { root } = useBehaviour().bind(parts, { root: { slot: "indicator" } });
+  const behaviour = useBehaviour();
+  behaviour.use(headless.tabsIndicator);
+  const { root } = behaviour.bind(parts, { root: { slot: "indicator" } });
   return <span {...root} data-probe-indicator />;
 }
 function mount(orientation?: "horizontal" | "vertical") {

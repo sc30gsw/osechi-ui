@@ -1,0 +1,95 @@
+---- MODULE RovingList ----
+(* The selection and roving focus of Tabs, for every list of two to four tabs, every set of
+   disabled tabs, orientation, direction, wrap, activation and deselection. Restates
+   formal/tabs/roving-list.ts through RovingSpec. Checked by `vp run formal`. *)
+EXTENDS RovingSpec
+
+VARIABLES size, disabled, vertical, rightToLeft, loop, selectsOnMove, deselects,
+          selected, focused, last
+vars == <<size, disabled, vertical, rightToLeft, loop, selectsOnMove, deselects,
+          selected, focused, last>>
+
+List == [size |-> size, disabled |-> disabled, vertical |-> vertical,
+         rightToLeft |-> rightToLeft, loop |-> loop, selectsOnMove |-> selectsOnMove,
+         deselects |-> deselects]
+Selection == [selected |-> selected, focused |-> focused]
+
+Init ==
+  /\ size \in 2..4
+  /\ disabled \in SUBSET (0..(size - 1))
+  /\ \E tab \in 0..(size - 1) : tab \notin disabled
+  /\ vertical \in BOOLEAN
+  /\ rightToLeft \in BOOLEAN
+  /\ loop \in BOOLEAN
+  /\ selectsOnMove \in BOOLEAN
+  /\ deselects \in BOOLEAN
+  /\ selected \in {Null} \cup {tab \in 0..(size - 1) : tab \notin disabled}
+  /\ focused = Null
+  /\ last = "none"
+
+Become(next, action) ==
+  /\ selected' = next.selected
+  /\ focused' = next.focused
+  /\ last' = action
+  /\ UNCHANGED <<size, disabled, vertical, rightToLeft, loop, selectsOnMove, deselects>>
+
+Click(tab) ==
+  /\ IsEnabled(List, tab)
+  /\ Become(AfterClick(List, Selection, tab), "click")
+
+ClickDisabled(tab) ==
+  /\ tab < size
+  /\ tab \in disabled
+  /\ last' = "clickDisabled"
+  /\ UNCHANGED <<size, disabled, vertical, rightToLeft, loop, selectsOnMove, deselects,
+                 selected, focused>>
+
+Press(key) ==
+  /\ focused # Null
+  /\ Become(AfterKey(List, Selection, key), key)
+
+(* TLC names a step for the operator whose body holds it, so a wrapper that only calls
+   Click shares its name. Each conjunction with TRUE gives the wrapper a body of its own and
+   names the step for its parameter. *)
+click_0 == Click(0) /\ TRUE
+click_1 == Click(1) /\ TRUE
+click_2 == Click(2) /\ TRUE
+click_3 == Click(3) /\ TRUE
+clickDisabled_0 == ClickDisabled(0) /\ TRUE
+clickDisabled_1 == ClickDisabled(1) /\ TRUE
+clickDisabled_2 == ClickDisabled(2) /\ TRUE
+clickDisabled_3 == ClickDisabled(3) /\ TRUE
+press_ArrowLeft == Press("ArrowLeft") /\ TRUE
+press_ArrowRight == Press("ArrowRight") /\ TRUE
+press_ArrowUp == Press("ArrowUp") /\ TRUE
+press_ArrowDown == Press("ArrowDown") /\ TRUE
+press_Home == Press("Home") /\ TRUE
+press_End == Press("End") /\ TRUE
+press_Enter == Press("Enter") /\ TRUE
+press_Space == Press("Space") /\ TRUE
+
+Next ==
+  \/ click_0 \/ click_1 \/ click_2 \/ click_3
+  \/ clickDisabled_0 \/ clickDisabled_1 \/ clickDisabled_2 \/ clickDisabled_3
+  \/ press_ArrowLeft \/ press_ArrowRight \/ press_ArrowUp \/ press_ArrowDown
+  \/ press_Home \/ press_End \/ press_Enter \/ press_Space
+
+Spec == Init /\ [][Next]_vars
+
+focusRestsOnAnEnabledTab == focused = Null \/ IsEnabled(List, focused)
+
+selectionRestsOnAnEnabledTab == selected = Null \/ IsEnabled(List, selected)
+
+anArrowSelectsTheTabItFocuses ==
+  ~selectsOnMove \/ focused = Null \/ selected = Null \/ selected = focused
+
+theTabStopIsAnEnabledTab == IsEnabled(List, TabStopOf(List, Selection))
+
+aKeyAcrossTheOrientationChangesNothing ==
+  [][~(last' \in Keys /\ IsAcross(List, last')) \/ (selected' = selected /\ focused' = focused)]_vars
+
+enterAndSpaceKeepFocus == [][~IsPress(last') \/ focused' = focused]_vars
+
+aClickOnADisabledTabChangesNothing ==
+  [][last' # "clickDisabled" \/ (selected' = selected /\ focused' = focused)]_vars
+====

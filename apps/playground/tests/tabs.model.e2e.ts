@@ -9,7 +9,7 @@ import {
   rovingListOf,
   rovingStartOf,
 } from "../../../formal/tabs/setups.ts";
-import { checkedGraph } from "../../../scripts/formal/run.ts";
+import { checkedGraph } from "../../../scripts/formal/tlc.ts";
 import {
   actionLabel,
   initialStateWhere,
@@ -193,8 +193,8 @@ afterEach(() => {
   ).toEqual([]);
 });
 
-const rovingListModel = "formal/tabs/roving-list.model.ts";
-const controlledTabsModel = "formal/tabs/controlled-tabs.model.ts";
+const rovingListModel = "formal/tabs/RovingList.tla";
+const controlledTabsModel = "formal/tabs/ControlledTabs.tla";
 const appHearsTheRequest = "appHearsTheRequest";
 
 type Seen = { selected: number | null; focused: number | null };

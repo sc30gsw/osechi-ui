@@ -28,8 +28,8 @@ type CheckRun = {
   readonly timeoutMs?: number;
 };
 
-type TlaTsRun = {
-  readonly tool: "tla-ts";
+type TlcRun = {
+  readonly tool: "tlc";
   readonly model: string;
   readonly timeoutMs?: number;
 };
@@ -44,7 +44,7 @@ type E2eRun = {
   readonly timeoutMs?: number;
 };
 
-export type Run = VitestRun | CheckRun | TlaTsRun | E2eRun;
+export type Run = VitestRun | CheckRun | TlcRun | E2eRun;
 
 type Failure = {
   readonly file: string;
@@ -161,11 +161,13 @@ function validateEdit(prefix: string, edit: Edit, tree: CheckTree): string[] {
 
 function validateRun(prefix: string, run: Run, tree: CheckTree): string[] {
   if (run.tool === "check") return [];
-  if (run.tool === "tla-ts") {
+  if (run.tool === "tlc") {
     const problems: string[] = [];
     if (!tree.isTracked(run.model)) {
-      problems.push(`${prefix}: tla-ts model \`${run.model}\` is not tracked.`);
+      problems.push(`${prefix}: TLC model \`${run.model}\` is not tracked.`);
     }
+    if (!run.model.endsWith(".tla"))
+      problems.push(`${prefix}: \`${run.model}\` is not a .tla spec.`);
     if (!isModelFile(run.model)) problems.push(`${prefix}: \`${run.model}\` is not a model file.`);
     return problems;
   }

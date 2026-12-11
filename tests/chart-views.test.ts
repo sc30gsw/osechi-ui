@@ -3,13 +3,13 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { expect, test } from "vite-plus/test";
 import { besideModel, type ChartSetup, modelSuffix } from "#/scripts/formal/chart.ts";
-import { checkedGraph } from "#/scripts/formal/run.ts";
+import { checkedGraph } from "#/scripts/formal/tlc.ts";
 import { edgesFrom, type StateGraph } from "#/scripts/formal/state-graph.ts";
 import { tlaText, type TlaValue, type Vars, varsMatch } from "#/scripts/formal/tla-value.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
-import * as controlled from "#/formal/tabs/controlled-tabs.view.ts";
-import * as roving from "#/formal/tabs/roving-list.view.ts";
-import * as stepOver from "#/formal/tabs/step-over.view.ts";
+import * as controlled from "#/formal/tabs/ControlledTabs.view.ts";
+import * as roving from "#/formal/tabs/RovingList.view.ts";
+import * as stepOver from "#/formal/tabs/StepOver.view.ts";
 
 const noRequest = "Undefined";
 const onDrafts = { value: 0, focused: 1, asked: noRequest, refused: 2 };
@@ -17,15 +17,17 @@ const onDrafts = { value: 0, focused: 1, asked: noRequest, refused: 2 };
 test("a click on the tab that has focus is told as a click, and Enter or Space on it as a key", () => {
   const asked = { ...onDrafts, asked: 1 };
 
-  expect(controlled.step("click", onDrafts, asked)).toBe("you click Drafts, which has focus");
-  expect(controlled.step("press", onDrafts, asked)).toBe("you press Enter or Space");
-  expect(controlled.step("click", onDrafts, { ...onDrafts, focused: 2 })).toBe(
+  expect(controlled.step("click_1", onDrafts, asked)).toBe("you click Drafts, which has focus");
+  expect(controlled.step("press_Enter", onDrafts, asked)).toBe("you press Enter or Space");
+  expect(controlled.step("click_2", onDrafts, { ...onDrafts, focused: 2 })).toBe(
     "you click Locked, which it refuses",
   );
-  expect(controlled.step("click", { ...onDrafts, focused: "Null" }, asked)).toBe(
+  expect(controlled.step("click_1", { ...onDrafts, focused: "Null" }, asked)).toBe(
     "you go to Drafts",
   );
-  expect(controlled.step("press", onDrafts, { ...onDrafts, focused: 0 })).toBe("you go to Inbox");
+  expect(controlled.step("press_ArrowLeft", onDrafts, { ...onDrafts, focused: 0 })).toBe(
+    "you go to Inbox",
+  );
 });
 
 test("a view reads the model's Null and Undefined as no tab and no request", () => {
@@ -69,10 +71,6 @@ const chartModels = globSync("formal/**/*.chart.ts", { cwd: repositoryRoot }).ma
   file.replace(/\.chart\.ts$/, modelSuffix),
 );
 
-function cutAtFirstQuote(label: string): string {
-  return label.split('"')[0] ?? label;
-}
-
 function asThePluginGives(value: TlaValue): unknown {
   if (value === null || value === undefined) return tlaText(value);
   if (Array.isArray(value)) return value.map(asThePluginGives);
@@ -106,14 +104,12 @@ function chartStepsOf(graph: StateGraph, setup: ChartSetup): ChartStep[] {
   return steps;
 }
 
-function labelDisagreements(view: View, steps: readonly ChartStep[]): string[] {
+function wordsOfSteps(view: View, steps: readonly ChartStep[]): string[] {
   return steps.flatMap(({ label, from, to }) => {
-    const [before, after] = [asThePluginGives(from), asThePluginGives(to)];
-    const whole = view.step(label, before, after);
-    const cut = view.step(cutAtFirstQuote(label), before, after);
-    return whole === cut
-      ? []
-      : [`${label}: "${whole}" for the whole label, "${cut}" for ${cutAtFirstQuote(label)}`];
+    const said = view.step(label, asThePluginGives(from), asThePluginGives(to));
+    return said.trim() === "" || said.includes(label)
+      ? [`${label}: the view says "${said}", which is no sentence of its own`]
+      : [];
   });
 }
 
@@ -125,7 +121,7 @@ async function chartStepsOfModel(model: string): Promise<ChartStep[]> {
 }
 
 test.each(chartModels)(
-  "the view of %s tells each step of its chart the same for tla-ts's whole action label as for the label the statechart plugin passes, cut at its first quote",
+  "the view of %s tells each step of its chart in the operator's words, never by the name of its action",
   async (model) => {
     const view: View = await import(
       pathToFileURL(join(repositoryRoot, besideModel(model, ".view.ts"))).href
@@ -133,20 +129,10 @@ test.each(chartModels)(
     const steps = await chartStepsOfModel(model);
 
     expect(steps.length).toBeGreaterThan(0);
-    expect(labelDisagreements(view, steps)).toEqual([]);
+    expect(wordsOfSteps(view, steps)).toEqual([]);
   },
   60_000,
 );
-
-test("a view that reads a key out of the action label tells the whole label and the cut one apart", async () => {
-  const steps = await chartStepsOfModel("formal/tabs/roving-list.model.ts");
-  const readsTheKey: View = {
-    step: (action) => `you press ${action.slice(action.indexOf("(") + 1, -1)}`,
-  };
-
-  expect(steps.some(({ label }) => cutAtFirstQuote(label) !== label)).toBe(true);
-  expect(labelDisagreements(readsTheKey, steps)).not.toEqual([]);
-}, 60_000);
 
 const statechartColors = ["blue", "orange", "purple", "yellow", "teal", "tan", "pink"];
 

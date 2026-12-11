@@ -27,7 +27,6 @@ import {
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { exportsOf, parse } from "#/scripts/syntax.ts";
-import { isModelFile } from "#/scripts/formal-verification.ts";
 import {
   buildOutputs,
   coveredCellsOf,
@@ -38,7 +37,6 @@ import {
   verificationSkillKind,
   verificationSkillPrefix,
 } from "#/scripts/verification-skills.ts";
-import { nodeTestFiles } from "#/tests/support/project-setups.ts";
 import { tableLinesOf, uncompactRowsOf } from "#/scripts/rules-table.ts";
 import { parseMarkdown } from "#/scripts/markdown.ts";
 import { validateChecks, type Run, type SkillChecks } from "#/scripts/skill-checks.ts";
@@ -381,10 +379,7 @@ function runsOf(checks: SkillChecks): readonly Run[] {
 }
 
 function isFormalRun(run: Run): boolean {
-  return (
-    run.tool === "tla-ts" ||
-    ((run.tool === "vitest" || run.tool === "e2e") && run.files.some((file) => isModelFile(file)))
-  );
+  return run.tool === "tlc";
 }
 
 function formalNamingProblems(name: string, text: string, checks: SkillChecks): string[] {
@@ -399,7 +394,7 @@ function formalNamingProblems(name: string, text: string, checks: SkillChecks): 
   }
   if (formalNamed && formalRuns.length === 0) {
     problems.push(
-      `${where}: a ${formalSkillPrefix}* skill's checks.ts runs no model file and no tla-ts model. Run one, or name the skill ${verificationSkillPrefix}*.`,
+      `${where}: a ${formalSkillPrefix}* skill's checks.ts runs no TLC model. Run one, or name the skill ${verificationSkillPrefix}*.`,
     );
   }
   return problems;
@@ -424,13 +419,13 @@ function checksWithBreakRun(run: Run): SkillChecks {
 }
 
 test("the formal-verification naming rule reads a skill's typed runs, not shell text", () => {
-  const model = { tool: "tla-ts", model: "formal/tabs/roving-list.model.ts" } as const;
+  const model = { tool: "tlc", model: "formal/tabs/RovingList.tla" } as const;
   const vitest = { tool: "vitest", files: ["packages/core/tests/tabs.test.ts"] } as const;
   expect(formalNamingProblems(plain, "", checksWithRuns([model])).join("\n")).toContain(
     `name it ${formal}`,
   );
   expect(formalNamingProblems(formal, "", checksWithRuns([vitest])).join("\n")).toContain(
-    "runs no model file",
+    "runs no TLC model",
   );
   expect(formalNamingProblems(formal, "", checksWithRuns([model]))).toEqual([]);
   expect(formalNamingProblems(plain, "", checksWithBreakRun(model)).join("\n")).toContain(
@@ -454,30 +449,14 @@ async function checksOfEverySkill(): Promise<readonly (readonly [string, SkillCh
 }
 
 test(
-  `a skill whose typed check runs a model file or tla-ts is named ${formalSkillPrefix}*, and every other verification skill is named ${verificationSkillPrefix}*`,
-  { tags: ["rule:skill-check-runs-tla-ts"] },
+  `a skill whose typed check runs a TLC model is named ${formalSkillPrefix}*, and every other verification skill is named ${verificationSkillPrefix}*`,
+  { tags: ["rule:skill-check-runs-tlc"] },
   async () => {
     const violations = (await checksOfEverySkill()).flatMap(([name, checks]) =>
       formalNamingProblems(name, skillText(name), checks),
     );
 
     expect(violations).toEqual([]);
-  },
-);
-
-test.each([
-  "packages/core/tests/tabs.model.test.ts",
-  "packages/core/tests/tabs.model.test.tsx",
-  "tests/tabs.model.test.ts",
-  "tests/tabs.model.test.tsx",
-])(
-  "a model test that tla-ts checks through Vitest, such as %s, is both a model file and a file the node project runs",
-  (modelTest) => {
-    expect(isModelFile(modelTest)).toBe(true);
-    expect(nodeTestFiles.some((pattern) => matchesGlob(modelTest, pattern))).toBe(true);
-    expect(
-      nodeTestFiles.some((pattern) => matchesGlob("packages/core/tests/tabs.model.ts", pattern)),
-    ).toBe(false);
   },
 );
 

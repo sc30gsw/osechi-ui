@@ -1,20 +1,17 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { expect, test } from "vite-plus/test";
-import { kernelModules } from "#/scripts/formal-verification.ts";
-import { compileModel, runModel } from "#/scripts/formal/run.ts";
+import { kernelModules, kernelReplays } from "#/scripts/formal-verification.ts";
 import { fileNamedBy } from "#/scripts/subpath.ts";
 import { exportsOf, moduleSpecifierOf, parse, ts } from "#/scripts/syntax.ts";
 import { gitRun } from "#/scripts/git.ts";
 import { repositoryRoot, trackedFiles } from "#/tests/support/workspace.ts";
 
-const domKernel = "tests/fixtures/formal-kernels/names-the-dom.ts";
 const uncalledKernel = "tests/fixtures/formal-kernels/never-called.ts";
 const constKernel = "tests/fixtures/formal-kernels/exports-a-const.ts";
 const takesTheBarrel = "tests/fixtures/formal-kernels/takes-the-barrel.ts";
 const takesARelativeSource =
   "apps/playground/tests/fixtures/formal-kernels/takes-a-relative-source.ts";
-const tsModel = /\.model\.ts$/;
 const librarySourceFile = /^packages\/[\w-]+\/src\/.+\.tsx?$/;
 
 type Manifest = { name?: string; exports?: Record<string, { types?: string } | string> };
@@ -36,18 +33,35 @@ const workspaceEntries = new Map(
     }),
 );
 
+function resolvedImport(file: string, statement: ts.Statement): string | undefined {
+  const typeOnly =
+    (ts.isImportDeclaration(statement) &&
+      statement.importClause?.phaseModifier === ts.SyntaxKind.TypeKeyword) ||
+    (ts.isExportDeclaration(statement) && statement.isTypeOnly);
+  const specifier = moduleSpecifierOf(statement);
+  if (typeOnly || specifier === undefined || !ts.isStringLiteral(specifier)) return undefined;
+  const entry = workspaceEntries.get(specifier.text);
+  if (entry !== undefined) return entry;
+  const reached = fileNamedBy(join(repositoryRoot, file), specifier.text);
+  return reached === undefined || !existsSync(reached)
+    ? undefined
+    : relative(repositoryRoot, reached);
+}
+
 function importsOfFile(file: string): string[] {
   return parse(join(repositoryRoot, file)).statements.flatMap((statement) => {
-    const typeOnly =
-      (ts.isImportDeclaration(statement) &&
-        statement.importClause?.phaseModifier === ts.SyntaxKind.TypeKeyword) ||
-      (ts.isExportDeclaration(statement) && statement.isTypeOnly);
-    const specifier = moduleSpecifierOf(statement);
-    if (typeOnly || specifier === undefined || !ts.isStringLiteral(specifier)) return [];
-    const entry = workspaceEntries.get(specifier.text);
-    if (entry !== undefined) return [entry];
-    const reached = fileNamedBy(join(repositoryRoot, file), specifier.text);
-    return reached === undefined || !existsSync(reached) ? [] : [relative(repositoryRoot, reached)];
+    const reached = resolvedImport(file, statement);
+    return reached === undefined ? [] : [reached];
+  });
+}
+
+function namesImportedFrom(file: string, kernel: string): string[] {
+  return parse(join(repositoryRoot, file)).statements.flatMap((statement) => {
+    if (!ts.isImportDeclaration(statement) || resolvedImport(file, statement) !== kernel) return [];
+    const bindings = statement.importClause?.namedBindings;
+    return bindings !== undefined && ts.isNamedImports(bindings)
+      ? bindings.elements.map((element) => (element.propertyName ?? element.name).text)
+      : [];
   });
 }
 
@@ -56,65 +70,45 @@ function exportedValuesOf(file: string): string[] {
   return [...functions, ...others.filter((name) => /^\w+$/.test(name))];
 }
 
-function typeProblemsOf(kernel: string): string[] {
-  const probe = `import * as kernel from "#/${kernel}";\n\nlet probed = true;\n\nexport const probe = () => {\n  probed = !probed;\n};\n`;
-  try {
-    compileModel("kernel-probe.ts", probe);
-    return [];
-  } catch (error) {
-    return [
-      `${kernel} does not type-check under tla-ts, which sees no DOM and checks strictly. Keep the DOM in the module that calls it: ${String(error)}`,
-    ];
-  }
-}
-
-function uncalledExportsOf(kernel: string, specs: readonly string[]): string[] {
+function unreplayedExportsOf(kernel: string, replays: readonly string[]): string[] {
+  const replayed = new Set(replays.flatMap((replay) => namesImportedFrom(replay, kernel)));
   return exportedValuesOf(kernel)
-    .filter(
-      (name) => !specs.some((spec) => new RegExp(`^${name}(?:_\\d+)?(?:\\(| ==)`, "m").test(spec)),
-    )
+    .filter((name) => !replayed.has(name))
     .map(
       (name) =>
-        `${kernel} exports ${name}, which no model that tla-ts passes compiles. Call it from a model, so tla-ts reads it in its subset.`,
+        `${kernel} exports ${name}, which no differential replay calls. Call it from ${kernelReplays.join(" or ")}, so the model is held to it.`,
     );
 }
 
-function librarySourcesTakenBy(model: string): string[] {
-  return importsOfFile(model)
+function librarySourcesTakenBy(replay: string): string[] {
+  return importsOfFile(replay)
     .filter(
       (file) => librarySourceFile.test(file) && !kernelModules.some((kernel) => kernel === file),
     )
-    .map((file) => `${model} imports ${file}, which kernelModules does not list.`);
+    .map((file) => `${replay} imports ${file}, which kernelModules does not list.`);
 }
 
-const models = trackedFiles().filter((file) => tsModel.test(file));
 const sources = trackedFiles().filter((file) => librarySourceFile.test(file));
 
-test("every kernel module type-checks under tla-ts, and a module that names a DOM type does not", () => {
-  expect(kernelModules.flatMap(typeProblemsOf)).toEqual([]);
-  expect(typeProblemsOf(domKernel).join("\n")).toContain("Cannot find name 'HTMLElement'");
-});
-
-test("every value a kernel module exports is compiled into a model that tla-ts passes, and an export no model calls fails, a constant among them", async () => {
-  const runs = await Promise.all(models.map((model) => runModel(model)));
-  const failed = runs
-    .filter(({ result }) => result.status !== "success")
-    .map(({ model, result }) => `${model}: ${result.status}`);
-  const specs = runs.map(({ spec }) => spec);
-
-  expect(failed).toEqual([]);
-  expect(kernelModules.flatMap((kernel) => uncalledExportsOf(kernel, specs))).toEqual([]);
-  expect(uncalledExportsOf(uncalledKernel, specs)).toEqual([
-    `${uncalledKernel} exports nextIndex, which no model that tla-ts passes compiles. Call it from a model, so tla-ts reads it in its subset.`,
-  ]);
-  expect(uncalledExportsOf(constKernel, specs)).toEqual([
-    `${constKernel} exports nextOf, which no model that tla-ts passes compiles. Call it from a model, so tla-ts reads it in its subset.`,
-  ]);
-});
+test(
+  "every value a kernel module exports is called by a differential replay, and an export no replay calls fails, a constant among them",
+  { tags: ["rule:tla-model-specification"] },
+  () => {
+    expect(kernelModules.flatMap((kernel) => unreplayedExportsOf(kernel, kernelReplays))).toEqual(
+      [],
+    );
+    expect(unreplayedExportsOf(uncalledKernel, [])).toEqual([
+      `${uncalledKernel} exports nextIndex, which no differential replay calls. Call it from ${kernelReplays.join(" or ")}, so the model is held to it.`,
+    ]);
+    expect(unreplayedExportsOf(constKernel, [])).toEqual([
+      `${constKernel} exports nextOf, which no differential replay calls. Call it from ${kernelReplays.join(" or ")}, so the model is held to it.`,
+    ]);
+  },
+);
 
 test(
-  "a model takes from a library's sources only kernel modules, by a subpath, a relative path or the package's name, and every kernel module is called by a source of its library",
-  { tags: ["rule:tla-ts-model-specification"] },
+  "a differential replay takes from a library's sources only kernel modules, by a subpath, a relative path or the package's name, and every kernel module is called by a source of its library",
+  { tags: ["rule:tla-model-specification"] },
   () => {
     const libraryOf = (file: string) => file.split("/").slice(0, 2).join("/");
     const callers = (kernel: string) =>
@@ -125,7 +119,7 @@ test(
           importsOfFile(source).includes(kernel),
       );
 
-    expect(models.flatMap(librarySourcesTakenBy)).toEqual([]);
+    expect(kernelReplays.flatMap(librarySourcesTakenBy)).toEqual([]);
     expect(librarySourcesTakenBy(takesTheBarrel)).toEqual([
       `${takesTheBarrel} imports packages/core/src/index.ts, which kernelModules does not list.`,
     ]);
@@ -140,23 +134,24 @@ test(
   },
 );
 
-test("git ignores the spec and config tla-ts writes beside each model, named for the module in its MODULE header, and a trace's spec, and no hand-written spec", () => {
-  const ignored = (path: string) =>
-    gitRun(["-C", repositoryRoot, "check-ignore", "--quiet", path]).status === 0;
-  const written = models.flatMap((model) => {
-    const { module } = compileModel(model);
-    return [".tla", ".cfg", "_TTrace_1.tla"].map(
-      (ending) => `${dirname(model)}/${module}${ending}`,
-    );
-  });
+test(
+  "git ignores no model, config or view beside the models, and ignores the trace and states TLC writes when it runs there",
+  { tags: ["rule:tla-model-specification"] },
+  () => {
+    const ignored = (path: string) =>
+      gitRun(["-C", repositoryRoot, "check-ignore", "--quiet", path]).status === 0;
+    const models = trackedFiles().filter((file) => /^formal\/.+\.tla$/.test(file));
 
-  expect(written.length).toBeGreaterThan(0);
-  expect(written.filter((path) => !ignored(path))).toEqual([]);
-  expect(
-    [
-      "formal/tabs/Proofs.tla",
-      "formal/tabs/HandWrittenModel.tla",
-      "formal/tabs/HandWrittenModel.cfg",
-    ].filter(ignored),
-  ).toEqual([]);
-});
+    expect(models.length).toBeGreaterThan(0);
+    expect(
+      models.flatMap((model) => [model, model.replace(/\.tla$/, ".cfg")]).filter(ignored),
+    ).toEqual([]);
+    expect(
+      [
+        "formal/tabs/RovingList_TTrace_1790000000.tla",
+        "formal/tabs/RovingList_TTrace_1790000000.bin",
+        "formal/tabs/states/1-2/MC.out",
+      ].filter((path) => !ignored(path)),
+    ).toEqual([]);
+  },
+);

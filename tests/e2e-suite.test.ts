@@ -66,6 +66,12 @@ test("the development e2e config adds only services and a worker for every file 
   }
 });
 
+test("every Vite+ e2e server passes --bypass-lock", () => {
+  for (const { app } of [...devE2eConfig.targets, ...stylexE2eConfig.targets]) {
+    expect(app.command.args).toContain("--bypass-lock");
+  }
+});
+
 test("the development e2e readiness probe asks for Vite's client, not the streamed page", () => {
   for (const { app } of devE2eConfig.targets) {
     expect(app.readyUrl).toBe("http://127.0.0.1:{port}/@vite/client");

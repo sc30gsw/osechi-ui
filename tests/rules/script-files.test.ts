@@ -80,13 +80,11 @@ function namesARunner(program: Program, node: ts.Node): boolean {
   if (ts.isImportSpecifier(node) || ts.isExportSpecifier(node)) {
     return declarationsOf(program, node.name).some(isARunner);
   }
-  if (
-    !(
-      ts.isPropertyAccessExpression(node) ||
-      ts.isElementAccessExpression(node) ||
-      ts.isBindingElement(node)
-    )
-  ) {
+  if (!(
+    ts.isPropertyAccessExpression(node) ||
+    ts.isElementAccessExpression(node) ||
+    ts.isBindingElement(node)
+  )) {
     return false;
   }
   const read = memberRead(program, node);

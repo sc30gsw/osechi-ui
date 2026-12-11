@@ -689,7 +689,6 @@ describe("the text of a pull request", () => {
 
   test.each([
     [".agents/skills/verify-formal-tabs/SKILL.md", false],
-    ["models/Tabs.model.ts", false],
     ["models/Tabs.tla", true],
     ["models/Tabs.cfg", true],
   ])(

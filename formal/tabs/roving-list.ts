@@ -97,3 +97,11 @@ export function afterKey(list: RovingList, state: Selection, key: Key): Selectio
 export function tabStopOf(list: RovingList, state: Selection): number {
   return state.focused ?? state.selected ?? firstEnabled(list);
 }
+
+export function tabLeavesForThePanel(state: Selection): boolean {
+  return state.focused !== null && state.selected !== null;
+}
+
+export function shiftTabReturnsTo(list: RovingList, state: Selection): number {
+  return tabStopOf(list, { selected: state.selected, focused: null });
+}

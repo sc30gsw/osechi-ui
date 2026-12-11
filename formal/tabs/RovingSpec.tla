@@ -61,4 +61,9 @@ TabStopOf(list, state) ==
   IF state.focused # Null THEN state.focused
   ELSE IF state.selected # Null THEN state.selected
   ELSE FirstEnabled(list)
+
+TabLeavesForThePanel(state) == state.focused # Null /\ state.selected # Null
+
+ShiftTabReturnsTo(list, state) ==
+  TabStopOf(list, [selected |-> state.selected, focused |-> Null])
 ====

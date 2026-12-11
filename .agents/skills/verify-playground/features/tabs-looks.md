@@ -1,0 +1,32 @@
+# Tabs looks
+
+Thirteen lists of three tabs show the looks a `Tabs` takes. The default variant underlines the selected tab, the outline variant draws its edge on three sides and rounds it by `radius`, and the pills variant fills it. Pills in yellow take the text that meets its contrast, or white with `autoContrast={false}`. An inverted list draws its line above the tabs, and a vertical list sits on the left or the right of its panels. A grown list shares its width among its tabs, a centred one centres them, and one tab takes its own colour. Each first tab shows a section before and after its label. One list keeps its hidden panels by `display: none`.
+
+## Sub-features
+
+- `variant` sets `data-variant` on the list and its tabs; the default draws a 2px line, outline a 1px edge rounded by `radius`, and pills a filled tab.
+- `color` fills the selected pill or draws the selected line, `autoContrast` picks its text, and a tab's own `color` wins over its list's.
+- `inverted` moves a horizontal list's line above the tabs; `placement` puts a vertical list on the left or the right, with its line on that side.
+- `grow` gives every tab an equal share of the list, and `justify` sets its `justify-content`.
+- `tabSection` renders `leftSection` and `rightSection` as one part with `data-position`.
+- `keepMountedMode="display-none"` keeps a hidden panel's content and hides it by an inline `display: none`; `activity`, the default, hides it by the SDK's rule alone.
+
+## How to get to it (user POV)
+
+- Follow the link `Tabs looks` in the section's line, or scroll to the `Tabs looks` section.
+- Press `Second` in the list `Hidden by display none`.
+
+## Driving it with the playground's tests
+
+Preconditions:
+
+- The Doctor in `../SKILL.md` passes.
+
+- **Each look.** Read the section with scripts off and on. `apps/playground/tests/tabs-looks.test.ts` drives "each variant, placement and colour draws its own look, a tab's own colour wins, a grown list shares its width, a centred one centres its tabs, and each tab shows its sections before and after its label".
+- **keepMountedMode.** Press a tab in the hydrated page. `apps/playground/tests/tabs-looks.e2e.ts` drives "with keepMountedMode display-none a hidden panel keeps its content and is hidden by its style, and the panel a click selects is shown" and "in a list of the default keepMountedMode, a hidden panel keeps its content with no style of its own".
+
+## Gotchas
+
+- Every tab takes the text colour; the visual reference's muted colour for a resting tab falls below 4.5:1 on the light page.
+- Under forced colours only the selected tab draws its edge.
+- `verify-visual-spec` and `verify-component-spec` hold every look and the Styles API reach from `Tabs`; this drive shows them on a page.

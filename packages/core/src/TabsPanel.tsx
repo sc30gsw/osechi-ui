@@ -15,6 +15,10 @@ import { tokens } from "#/src/tokens.stylex.ts";
 const styles = stylex.create({
   root: {
     color: tokens["--osechi-color-text"],
+    flexGrow: {
+      default: 0,
+      '[data-orientation="vertical"]': 1,
+    },
     fontSize: tokens["--osechi-font-size-md"],
     lineHeight: tokens["--osechi-line-height-md"],
   },
@@ -35,6 +39,7 @@ const defaults = defaultsOf<TabsPanelProps>("TabsPanel")({});
 export function TabsPanel(rawProps: TabsPanelProps) {
   const props = withDefaults(defaults, rawProps);
   const tabs = useTabs("Tabs.Panel");
+  const isShown = () => tabs.behaviour.present("panel", () => ({ value: props.value }));
   const { root } = tabs.behaviour.bind(
     createParts("TabsPanel", styles, props, {
       keep: ["value", "keepMounted", "children"],
@@ -43,10 +48,11 @@ export function TabsPanel(rawProps: TabsPanelProps) {
           return partId(tabs.baseId(), "panel", props.value);
         },
       },
+      carried: tabs.carried({ root: "panel" }),
+      hiddenByStyle: () => tabs.keepMountedMode() === "display-none" && !isShown(),
     }),
     { root: { slot: "panel", props: () => ({ value: props.value, keepMounted: true }) } },
   );
-  const isShown = () => tabs.behaviour.present("panel", () => ({ value: props.value }));
   return (
     <div {...root}>
       <Show when={props.keepMounted || tabs.keepMounted() || isShown()}>{props.children}</Show>

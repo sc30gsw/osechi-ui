@@ -54,19 +54,32 @@ export function group(props: Props = {}): Node<"Button.Group"> {
 
 type TabsFixture = {
   readonly root?: PropsOf<"Tabs">;
+  readonly list?: Partial<PropsOf<"TabsList">>;
   readonly firstTab?: Partial<PropsOf<"TabsTab">>;
+  readonly unbuiltFirstTab?: Props;
+  readonly indicator?: boolean;
   readonly panels?: Props;
 };
 
-export function tabs({ root = {}, firstTab = {}, panels }: TabsFixture = {}): Node<"Tabs"> {
+export function tabs({
+  root = {},
+  list = {},
+  firstTab = {},
+  unbuiltFirstTab,
+  indicator = false,
+  panels,
+}: TabsFixture = {}): Node<"Tabs"> {
   const panel = (value: string, text: string) =>
     panels === undefined
       ? fixture("TabsPanel", { value }, text)
       : unbuilt("TabsPanel", { value, ...panels }, text);
   return fixture("Tabs", { defaultValue: "a", ...root }, [
-    fixture("TabsList", { "aria-label": "Sections" }, [
-      fixture("TabsTab", { value: "a", ...firstTab }, "A"),
+    fixture("TabsList", { "aria-label": "Sections", ...list }, [
+      unbuiltFirstTab === undefined
+        ? fixture("TabsTab", { value: "a", ...firstTab }, "A")
+        : unbuilt("TabsTab", { value: "a", ...unbuiltFirstTab }, "A"),
       fixture("TabsTab", { value: "b" }, "B"),
+      ...(indicator ? [fixture("TabsIndicator")] : []),
     ]),
     panel("a", "Panel A"),
     panel("b", "Panel B"),

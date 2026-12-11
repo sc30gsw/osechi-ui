@@ -13,8 +13,9 @@ export function group(vars: { selected: unknown }): keyof typeof colors {
   return isNull(vars.selected) ? "Nothing selected" : "A tab selected";
 }
 
-export function state(vars: { selected: unknown; focused: unknown }): string {
-  return `${tab(vars.selected)} selected, focus on ${tab(vars.focused)}`;
+export function state(vars: { selected: unknown; focused: unknown; inPanel: unknown }): string {
+  const focus = vars.inPanel === true ? `the panel of ${tab(vars.selected)}` : tab(vars.focused);
+  return `${tab(vars.selected)} selected, focus on ${focus}`;
 }
 
 export function step(

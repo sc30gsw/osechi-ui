@@ -15,6 +15,7 @@ For every list of two to four tabs, every set of disabled tabs that leaves one e
 
 - Focus and selection rest only on an enabled tab, the list's one tab stop is the tab that has focus while focus is in the list, else the selected tab, else the first enabled one, and where arrows select, a selected tab is the focused one.
 - A click, Enter or Space selects the tab, or selects none where the list deselects and the tab was selected. Enter and Space never move focus.
+- Tab from a tab leaves the list for the selected tab's panel, or past the list where no tab is selected, and Shift+Tab from that panel comes back to the selected tab.
 - An arrow along the orientation, Home or End moves focus to the next enabled tab that way, wrapping where the list wraps, and selects it where arrows select. In a right-to-left list the left and right arrows change places. An arrow across the orientation changes nothing and is left to the browser, while the list prevents the default of an arrow along it, Home and End.
 - A click on a disabled tab changes nothing.
 - Every row of the keyboard table beside `tabsSetups` holds.
@@ -65,7 +66,7 @@ Focus rests on a tab the user cannot select, an arrow selects a disabled tab or 
 node scripts/run-skill-checks.ts verify-formal-tabs --run
 ```
 
-Each model takes a few seconds under TLC: the roving list reaches 28,560 states, the step over 8,352 and the controlled list 862, the numbers tla-ts 0.0.10 reached on the same models before the move to TLC, and the differential test pins them. TLC needs Java 11 or later on the path, or in `JAVA`; the first run fetches the pinned release into `node_modules/.cache` and checks its SHA-256, or reads `TLA2TOOLS`. The tests run TLC on a copy of each model, dump each graph and replay it; the replay takes a few minutes in three engines. The generated sequences take about thirty seconds with one engine installed. With `CI` set all three engines must be installed.
+Each model takes a few seconds under TLC: the roving list reaches 33,280 states, the step over 8,352 and the controlled list 862, the numbers tla-ts 0.0.10 reached on the same models before the move to TLC, and the differential test pins them. TLC needs Java 11 or later on the path, or in `JAVA`; the first run fetches the pinned release into `node_modules/.cache` and checks its SHA-256, or reads `TLA2TOOLS`. The tests run TLC on a copy of each model, dump each graph and replay it; the replay takes a few minutes in three engines. The generated sequences take about thirty seconds with one engine installed. With `CI` set all three engines must be installed.
 
 Read every result with pstack's `/statechart` skill: it gives the shortest path to each rule that breaks, in the view's words, and draws the model when every rule holds.
 
@@ -96,7 +97,7 @@ The drive holds back the browser's own scroll of a key. A key the list leaves to
 - Lists of more than four tabs.
 - Random walks from TLC's `-simulate`. Long sequences are the generated check's, which runs the same spec.
 - The lists the section writes by hand, outside `tabsSetups`, in the generated sequences. Tests of their own in `apps/playground/tests/tabs.test.ts` hold a controlled value, a value the app never changes, and tabs and panels that mount later, and one in `apps/playground/tests/behaviour-seam.test.ts` the arrow keys in a shadow root.
-- The Tab key. A test of its own in `apps/playground/tests/tabs.test.ts` holds where it puts focus.
+- Which element Tab focuses past a list with no selected tab, and Shift+Tab from anywhere but the selected tab's panel.
 - A click that misses its tab because something other than a key the drive pressed, or a part the server streams after hydration, moves the page under the pointer. The drive prevents the one and waits for the other; anything else is caught only by the click's own report, which the check with a moving page holds.
 - What the browser's scroll of a key across the list looks like to a user: the drive prevents it, so no check sees it. The key check only requires that the list leaves that key to the browser.
 - The clicks of the tests in `apps/playground/tests/tabs.test.ts`, which do not report a click that misses its tab.

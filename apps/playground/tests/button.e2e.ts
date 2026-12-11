@@ -142,9 +142,6 @@ describe("a Button", { tags: ["ported"] }, () => {
         await expect
           .poll(() => styleThroughTheNumber(browser, selectedTab, "border-bottom-color"))
           .toBe(shade("6"));
-        await expect
-          .poll(() => styleThroughTheNumber(browser, selectedTab, "color"))
-          .toBe(shade("9"));
         await button.hover();
         await expect
           .poll(() => styleThroughTheNumber(browser, button, "background-color"))

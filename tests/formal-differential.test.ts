@@ -27,7 +27,7 @@ function graphOf(model: Model): StateGraph {
 }
 
 const reachedStates: [Model, number][] = [
-  [rovingList, 28_560],
+  [rovingList, 33_280],
   [stepOver, 8_352],
   [controlledTabs, 862],
 ];

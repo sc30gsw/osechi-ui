@@ -319,12 +319,9 @@ export default skillChecks({
         {
           file: "apps/storybook/src/Tabs.stories.tsx",
           replace: `  play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("tab", { name: "Inbox" }));
+    await pressFrom(canvas, "Inbox");
     await expect(args.onChange).toHaveBeenCalledWith("inbox", expect.anything());
-    await expect(canvas.getByRole("tab", { name: "Drafts" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
+    await selectedIs(canvas, "Drafts");
   },
 `,
           with: `  play: async () => {},

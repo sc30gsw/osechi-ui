@@ -21,6 +21,7 @@ import { SpaceSection } from "#/src/sections/SpaceSection.tsx";
 import { StackSection } from "#/src/sections/StackSection.tsx";
 import { StylesApiSection } from "#/src/sections/StylesApiSection.tsx";
 import { TabsSection } from "#/src/sections/TabsSection.tsx";
+import { TabsLooksSection } from "#/src/sections/TabsLooksSection.tsx";
 import { TextInputSection } from "#/src/sections/TextInputSection.tsx";
 import { pageColorScheme, pageColorSchemeManager } from "#/src/page-color-scheme.ts";
 import {
@@ -67,6 +68,7 @@ export default function App() {
         <SimpleGridSection />
         <GridSection />
         <TabsSection />
+        <TabsLooksSection />
         <ThemeSection />
         <ThemeDefaultsSection />
         <ColourVariantsSection />

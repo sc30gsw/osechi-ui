@@ -5,9 +5,9 @@
 EXTENDS RovingSpec
 
 VARIABLES size, disabled, vertical, rightToLeft, loop, selectsOnMove, deselects,
-          selected, focused, last
+          selected, focused, inPanel, last
 vars == <<size, disabled, vertical, rightToLeft, loop, selectsOnMove, deselects,
-          selected, focused, last>>
+          selected, focused, inPanel, last>>
 
 List == [size |-> size, disabled |-> disabled, vertical |-> vertical,
          rightToLeft |-> rightToLeft, loop |-> loop, selectsOnMove |-> selectsOnMove,
@@ -25,11 +25,13 @@ Init ==
   /\ deselects \in BOOLEAN
   /\ selected \in {Null} \cup {tab \in 0..(size - 1) : tab \notin disabled}
   /\ focused = Null
+  /\ inPanel = FALSE
   /\ last = "none"
 
 Become(next, action) ==
   /\ selected' = next.selected
   /\ focused' = next.focused
+  /\ inPanel' = FALSE
   /\ last' = action
   /\ UNCHANGED <<size, disabled, vertical, rightToLeft, loop, selectsOnMove, deselects>>
 
@@ -42,11 +44,25 @@ ClickDisabled(tab) ==
   /\ tab \in disabled
   /\ last' = "clickDisabled"
   /\ UNCHANGED <<size, disabled, vertical, rightToLeft, loop, selectsOnMove, deselects,
-                 selected, focused>>
+                 selected, focused, inPanel>>
 
 Press(key) ==
   /\ focused # Null
   /\ Become(AfterKey(List, Selection, key), key)
+
+PressTab ==
+  /\ focused # Null
+  /\ inPanel' = TabLeavesForThePanel(Selection)
+  /\ focused' = Null
+  /\ last' = "Tab"
+  /\ UNCHANGED <<size, disabled, vertical, rightToLeft, loop, selectsOnMove, deselects, selected>>
+
+PressShiftTab ==
+  /\ inPanel
+  /\ focused' = ShiftTabReturnsTo(List, Selection)
+  /\ inPanel' = FALSE
+  /\ last' = "Shift+Tab"
+  /\ UNCHANGED <<size, disabled, vertical, rightToLeft, loop, selectsOnMove, deselects, selected>>
 
 (* TLC names a step for the operator whose body holds it, so a wrapper that only calls
    Click shares its name. Each conjunction with TRUE gives the wrapper a body of its own and
@@ -67,12 +83,15 @@ press_Home == Press("Home") /\ TRUE
 press_End == Press("End") /\ TRUE
 press_Enter == Press("Enter") /\ TRUE
 press_Space == Press("Space") /\ TRUE
+pressTab == PressTab /\ TRUE
+pressShiftTab == PressShiftTab /\ TRUE
 
 Next ==
   \/ click_0 \/ click_1 \/ click_2 \/ click_3
   \/ clickDisabled_0 \/ clickDisabled_1 \/ clickDisabled_2 \/ clickDisabled_3
   \/ press_ArrowLeft \/ press_ArrowRight \/ press_ArrowUp \/ press_ArrowDown
   \/ press_Home \/ press_End \/ press_Enter \/ press_Space
+  \/ pressTab \/ pressShiftTab
 
 Spec == Init /\ [][Next]_vars
 
@@ -84,6 +103,14 @@ anArrowSelectsTheTabItFocuses ==
   ~selectsOnMove \/ focused = Null \/ selected = Null \/ selected = focused
 
 theTabStopIsAnEnabledTab == IsEnabled(List, TabStopOf(List, Selection))
+
+focusIsOnATabOrThePanelNotBoth == ~inPanel \/ focused = Null
+
+tabFromATabMovesFocusToTheSelectedTabsPanel ==
+  last # "Tab" \/ (focused = Null /\ inPanel = (selected # Null))
+
+shiftTabFromThePanelMovesFocusToTheSelectedTab ==
+  last # "Shift+Tab" \/ (~inPanel /\ focused = selected)
 
 aKeyAcrossTheOrientationChangesNothing ==
   [][~(last' \in Keys /\ IsAcross(List, last')) \/ (selected' = selected /\ focused' = focused)]_vars

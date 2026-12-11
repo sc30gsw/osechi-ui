@@ -8,23 +8,51 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
-import { primaryColors } from "#/src/primary-colors.stylex.ts";
-import { useTabs } from "#/src/tabs-context.ts";
+import { tabsColors } from "#/src/tabs-colors.stylex.ts";
+import { tabsLengths, tabsRadius } from "#/src/tabs-shape.stylex.ts";
+import { type TabsLineSelectors, type TabsVariantSelectors, useTabs } from "#/src/tabs-context.ts";
+import { tokens } from "#/src/tokens.stylex.ts";
+
+const variant = {
+  default: '[data-variant="default"]',
+  outline: '[data-variant="outline"]',
+  pills: '[data-variant="pills"]',
+} as const satisfies TabsVariantSelectors;
+const lineAt = {
+  "block-start": '[data-line="block-start"]',
+  "block-end": '[data-line="block-end"]',
+  "inline-start": '[data-line="inline-start"]',
+  "inline-end": '[data-line="inline-end"]',
+} as const satisfies TabsLineSelectors;
 
 const styles = stylex.create({
   root: {
-    borderBlockEndColor: primaryColors["6"],
-    borderBlockEndStyle: {
-      default: "solid",
-      '[data-orientation="vertical"]': "none",
+    backgroundColor: {
+      default: "transparent",
+      [variant.pills]: tabsColors.pill,
     },
-    borderBlockEndWidth: "0.125rem",
-    borderInlineEndColor: primaryColors["6"],
-    borderInlineEndStyle: {
-      default: "none",
-      '[data-orientation="vertical"]': "solid",
+    borderColor: {
+      default: tabsColors.line,
+      [variant.pills]: "transparent",
     },
-    borderInlineEndWidth: "0.125rem",
+    borderStyle: "solid",
+    borderBlockEndWidth: {
+      default: 0,
+      [`${variant.default}${lineAt["block-end"]}`]: tabsLengths.line,
+    },
+    borderBlockStartWidth: {
+      default: 0,
+      [`${variant.default}${lineAt["block-start"]}`]: tabsLengths.line,
+    },
+    borderInlineEndWidth: {
+      default: 0,
+      [`${variant.default}${lineAt["inline-end"]}`]: tabsLengths.line,
+    },
+    borderInlineStartWidth: {
+      default: 0,
+      [`${variant.default}${lineAt["inline-start"]}`]: tabsLengths.line,
+    },
+    borderRadius: { default: 0, [variant.pills]: tabsRadius.pill },
     boxSizing: "border-box",
     height: "var(--active-tab-height)",
     left: "var(--active-tab-left)",
@@ -35,12 +63,14 @@ const styles = stylex.create({
     pointerEvents: "none",
     position: "absolute",
     top: "var(--active-tab-top)",
-    transitionDuration: "200ms",
+    transitionDuration: tokens["--osechi-duration-normal"],
     transitionProperty: {
       default: "left, top, width, height",
       "@media (prefers-reduced-motion: reduce)": "none",
     },
+    transitionTimingFunction: tokens["--osechi-ease-out"],
     width: "var(--active-tab-width)",
+    zIndex: 0,
   },
 });
 
@@ -53,7 +83,11 @@ export function TabsIndicator(rawProps: TabsIndicatorProps) {
   const tabs = useTabs("Tabs.Indicator");
   onSettled(() => tabs.indicate());
   const { root } = tabs.behaviour.bind(
-    createParts("TabsIndicator", styles, props, { keep: ["children"], sdkWritesStyle: true }),
+    createParts("TabsIndicator", styles, props, {
+      keep: ["children"],
+      sdkWritesStyle: true,
+      mod: tabs.look,
+    }),
     { root: { slot: "indicator" } },
   );
   return <span {...root}>{props.children}</span>;

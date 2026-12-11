@@ -85,6 +85,7 @@ export function colorRules(): string {
     ),
     `.${shadeClass}{${declared([
       [shadeProperty(solidShade), theColor],
+      [shadeProperty("filled"), theColor],
       ...Object.entries(tintShades).map(([shade, mix]): [string, string] => [
         shadeProperty(shade),
         mixed(mix),

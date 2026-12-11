@@ -14,6 +14,8 @@ import {
   keys,
   type RovingList,
   type Selection,
+  shiftTabReturnsTo,
+  tabLeavesForThePanel,
 } from "#/formal/tabs/roving-list.ts";
 import { tabs } from "#/formal/tabs/tab.ts";
 import type { Successor } from "#/scripts/formal/differential.ts";
@@ -45,8 +47,9 @@ export function rovingSuccessors(vars: Vars): Successor[] {
   };
   const become = (label: string, next: Selection, last: string): Successor => ({
     label,
-    to: { ...vars, selected: next.selected, focused: next.focused, last },
+    to: { ...vars, selected: next.selected, focused: next.focused, inPanel: false, last },
   });
+  const inPanel = vars.inPanel === true;
   return [
     ...tabs.flatMap((tab) =>
       isEnabled(list, tab) ? [become(`click_${tab}`, afterClick(list, before, tab), "click")] : [],
@@ -59,6 +62,27 @@ export function rovingSuccessors(vars: Vars): Successor[] {
     ...(before.focused === null
       ? []
       : keys.map((key) => become(`press_${key}`, afterKey(list, before, key), key))),
+    ...(before.focused === null
+      ? []
+      : [
+          {
+            label: "pressTab",
+            to: { ...vars, focused: null, inPanel: tabLeavesForThePanel(before), last: "Tab" },
+          },
+        ]),
+    ...(inPanel
+      ? [
+          {
+            label: "pressShiftTab",
+            to: {
+              ...vars,
+              focused: shiftTabReturnsTo(list, before),
+              inPanel: false,
+              last: "Shift+Tab",
+            },
+          },
+        ]
+      : []),
   ];
 }
 

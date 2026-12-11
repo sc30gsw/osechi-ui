@@ -97,6 +97,11 @@ const drawn: fc.Arbitrary<Drawn> = fc.record({
           .map(([property, value]) => `${property}:${value};`)
           .join(""),
       ),
+      declarationsDrawn.map((style) =>
+        Object.entries(style)
+          .map(([property, value]) => `${property}:${value}`)
+          .join(";"),
+      ),
     ),
     { nil: undefined },
   ),
@@ -214,6 +219,17 @@ test(
     }
   },
 );
+
+test("bindSlot keeps a consumer's last declaration that has no closing semicolon, and the consumer's value of a placement property that the behaviour leaves undefined", () => {
+  const sdk = { top: "0", "--tree-level": "2" };
+  const given = bindSlot({ style: "color:red" }, {}, () => ({ style: sdk }));
+  expect(declared(given.style)).toEqual({ color: "red", top: "0", "--tree-level": "2" });
+
+  const left = bindSlot({ style: { top: "4px" } }, {}, () => ({
+    style: { top: undefined, color: "blue" },
+  }));
+  expect({ ...(left.style as Record<string, string>) }).toEqual({ top: "4px", color: "blue" });
+});
 
 function compiledAs(name: string): CompiledStyles {
   return { $$css: true, display: `probe-${name}` } as unknown as CompiledStyles;

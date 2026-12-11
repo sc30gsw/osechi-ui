@@ -26,12 +26,12 @@ export default skillChecks({
     },
     {
       name: "the SDK's placement loses to the consumer's style",
-      why: "A placement or custom property that the SDK's slot returns must win over a consumer's style, as ADR 0014 decides.",
+      why: "A placement or custom property that the SDK's slot returns must win over a consumer's style, as the owner decided.",
       edits: [
         {
           file: "packages/core/src/headless.ts",
-          replace: "return withSdkPlacement(withConsumerStyle(theirs, styled.style as Style), theirs);",
-          with: "return withConsumerStyle(theirs, styled.style as Style);",
+          replace: "return withConsumerStyle(yielded, styled.style as Style, kept);",
+          with: "return withConsumerStyle({ ...yielded, ...kept }, styled.style as Style);",
         },
       ],
       steps: [

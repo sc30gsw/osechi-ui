@@ -13,7 +13,7 @@ import { createRoot, merge, omit, untrack, useContext } from "solid-js";
 import type { ChangeDetails } from "#/src/change-details.ts";
 import { rootPart } from "#/src/parts.ts";
 import { PageNonceContext } from "#/src/run-time-style.ts";
-import { declarations, withConsumerStyle } from "#/src/style-props.ts";
+import { withConsumerStyle } from "#/src/style-props.ts";
 
 import type { createAgent as createSdkAgent } from "@ui-sdk/core/agent";
 
@@ -96,15 +96,15 @@ function isSdkOwned(property: string): boolean {
   return sdkPlacement.test(property) || property.startsWith("--");
 }
 
-function withSdkPlacement(
-  style: JSX.CSSProperties | string | undefined,
-  sdk: JSX.CSSProperties,
-): JSX.CSSProperties | string | undefined {
-  const owned: JSX.CSSProperties = Object.fromEntries(
-    Object.entries(sdk).filter(([property]) => isSdkOwned(property)),
-  );
-  if (Object.keys(owned).length === 0) return style;
-  return typeof style === "string" ? `${style}${declarations(owned)}` : { ...style, ...owned };
+function splitSdkStyle(style: JSX.CSSProperties): {
+  yielded: JSX.CSSProperties;
+  kept: JSX.CSSProperties;
+} {
+  const entries = Object.entries(style);
+  return {
+    yielded: Object.fromEntries(entries.filter(([property]) => !isSdkOwned(property))),
+    kept: Object.fromEntries(entries.filter(([property]) => isSdkOwned(property))),
+  };
 }
 
 export function partId(base: string | undefined, part: string, value: string): string | undefined {
@@ -154,8 +154,10 @@ export function bindSlot(
       return styled.class;
     },
     get style() {
-      const theirs = isDeclarations(behaviour.style) ? behaviour.style : {};
-      return withSdkPlacement(withConsumerStyle(theirs, styled.style as Style), theirs);
+      const { yielded, kept } = splitSdkStyle(
+        isDeclarations(behaviour.style) ? behaviour.style : {},
+      );
+      return withConsumerStyle(yielded, styled.style as Style, kept);
     },
   });
 }

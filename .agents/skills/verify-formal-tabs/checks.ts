@@ -146,8 +146,26 @@ export default skillChecks({
     {
       name: "a click on a disabled tab selects it",
       why: "A click on a disabled tab must change nothing.",
-      edits: [{ file: rovingList, replace: '  /\\ last\' = "clickDisabled"\n  /\\ UNCHANGED <<size, disabled, vertical, rightToLeft, loop, selectsOnMove, deselects,\n                 selected, focused>>', with: '  /\\ last\' = "clickDisabled"\n  /\\ selected\' = tab\n  /\\ UNCHANGED <<size, disabled, vertical, rightToLeft, loop, selectsOnMove, deselects,\n                 focused>>' }],
+      edits: [{ file: rovingList, replace: '  /\\ last\' = "clickDisabled"\n  /\\ UNCHANGED <<size, disabled, vertical, rightToLeft, loop, selectsOnMove, deselects,\n                 selected, focused, inPanel>>', with: '  /\\ last\' = "clickDisabled"\n  /\\ selected\' = tab\n  /\\ UNCHANGED <<size, disabled, vertical, rightToLeft, loop, selectsOnMove, deselects,\n                 focused, inPanel>>' }],
       steps: [{ run: { tool: "tlc", model: rovingList }, expect: { fail: [{ file: rovingList, saying: "Invariant selectionRestsOnAnEnabledTab is violated" }] } }],
+    },
+    {
+      name: "Shift+Tab ignores the selected tab",
+      why: "Shift+Tab from the panel must come back to the selected tab, not to the first enabled one.",
+      edits: [{ file: rovingSpec, replace: "  TabStopOf(list, [selected |-> state.selected, focused |-> Null])", with: "  FirstEnabled(list)" }],
+      steps: [
+        { run: { tool: "tlc", model: rovingList }, expect: { fail: [{ file: rovingList, saying: "Invariant shiftTabFromThePanelMovesFocusToTheSelectedTab is violated" }] } },
+        { run: { tool: "vitest", files: [differential] }, expect: { fail: [{ file: differential, test: "the roving list model takes, from each state it reaches, the steps that formal/tabs/roving-list.ts gives" }] } },
+      ],
+    },
+    {
+      name: "Tab keeps focus on the tab",
+      why: "Tab from a tab must leave the list, so focus is on no tab.",
+      edits: [{ file: rovingList, replace: "  /\\ focused' = Null\n  /\\ last' = \"Tab\"", with: "  /\\ focused' = focused\n  /\\ last' = \"Tab\"" }],
+      steps: [
+        { run: { tool: "tlc", model: rovingList }, expect: { fail: [{ file: rovingList, saying: "Invariant tabFromATabMovesFocusToTheSelectedTabsPanel is violated" }] } },
+        { run: { tool: "vitest", files: [differential] }, expect: { fail: [{ file: differential, test: "the roving list model takes, from each state it reaches, the steps that formal/tabs/roving-list.ts gives" }] } },
+      ],
     },
     {
       name: "the step over leaves every key to the SDK",

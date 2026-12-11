@@ -30,14 +30,15 @@ node scripts/run-skill-checks.ts verify-formal-button-states
 - `disabled` never calls `onClick` and never holds focus (`Button 24`).
 - `data-disabled` alone keeps taking focus (`Button 25`).
 - `loading` keeps taking focus, carries `aria-disabled` and `aria-busy`, and never calls `onClick` (`Button 26`).
-- `onFocus` and `onBlur` fire once per focus and blur transition, and a Button that becomes disabled while it has focus blurs once (`Button 27`).
+- `onFocus` and `onBlur` fire once per focus and blur transition (`Button 27`).
 - A click is handled exactly when the Button is neither disabled nor loading, and prevented otherwise.
 - The loader is mounted while `loading` is true and until its leaving transition ends.
 
 ## Assumptions
 
 - TLC and Java as `scripts/formal/tlc.ts` pins them.
-- A transition ends only while the loader is entering or leaving.
+- A transition ends only while the loader is entering or leaving, and every one that starts ends. A `loading` flip reversed within two animation frames can skip the end, and the next change of `loading` brings the phase back in step.
+- A Button is not given `disabled` while it has focus. Whether and how a browser moves focus off a Button that becomes disabled differs by engine, and the library leaves it to the browser, so the model leaves that step out.
 
 ## What this does not check
 

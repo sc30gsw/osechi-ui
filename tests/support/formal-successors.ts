@@ -124,21 +124,23 @@ export function buttonStatesSuccessors(vars: Vars): Successor[] {
   const quiet = { focusFired: false, blurFired: false, click: "none" };
   const withProps = (next: { disabled: boolean; dataDisabled: boolean; loading: boolean }) => ({
     ...next,
-    attributes: { ...buttonFocusAttributes(next) },
+    attributes: buttonFocusAttributes(next),
   });
   const nextPhase = (nextPhaseOf: ButtonLoadingPhase) => ({
     phase: nextPhaseOf,
     mounted: isLoaderMounted(nextPhaseOf),
   });
-  const nowDisabled = withProps({ disabled: !disabled, dataDisabled, loading });
-  const blurs = focused && nowDisabled.attributes.disabled;
   const now = buttonFocusAttributes({ disabled, dataDisabled, loading });
   const decision = decideButtonClick({ disabled, dataDisabled, loading });
   return [
-    {
-      label: "toggleDisabled",
-      to: { ...vars, ...quiet, ...nowDisabled, focused: focused && !blurs, blurFired: blurs },
-    },
+    ...(disabled || !focused
+      ? [
+          {
+            label: "toggleDisabled",
+            to: { ...vars, ...quiet, ...withProps({ disabled: !disabled, dataDisabled, loading }) },
+          },
+        ]
+      : []),
     {
       label: "toggleDataDisabled",
       to: { ...vars, ...quiet, ...withProps({ disabled, dataDisabled: !dataDisabled, loading }) },

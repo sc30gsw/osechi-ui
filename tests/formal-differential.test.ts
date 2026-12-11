@@ -41,10 +41,10 @@ test.each(reachedStates)(
 );
 
 test(
-  "TLC passes ButtonStates and reaches 72 states, 24 of props, phase and focus with 3 last events each",
+  "TLC passes ButtonStates and reaches 64 states: 16 combinations of props, phase and focus without disabled, each after 3 last events, and 8 with disabled, each after 2",
   { tags: ["rule:restated-model-button-states-tied"] },
   async () => {
-    expect((await graphOf(buttonStates)).states.size).toBe(72);
+    expect((await graphOf(buttonStates)).states.size).toBe(64);
   },
 );
 

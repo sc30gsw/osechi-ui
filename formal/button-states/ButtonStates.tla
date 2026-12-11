@@ -38,13 +38,13 @@ Init ==
   /\ attributes = FocusAttributes(FALSE, FALSE, FALSE)
 
 toggleDisabled ==
+  /\ disabled \/ ~focused
   /\ disabled' = ~disabled
-  /\ focused' = IF ~disabled THEN FALSE ELSE focused
-  /\ blurFired' = (~disabled /\ focused)
-  /\ focusFired' = FALSE
-  /\ click' = "none"
   /\ attributes' = FocusAttributes(~disabled, dataDisabled, loading)
-  /\ UNCHANGED <<dataDisabled, loading, phase, mounted>>
+  /\ focusFired' = FALSE
+  /\ blurFired' = FALSE
+  /\ click' = "none"
+  /\ UNCHANGED <<dataDisabled, loading, phase, mounted, focused>>
 
 toggleDataDisabled ==
   /\ dataDisabled' = ~dataDisabled

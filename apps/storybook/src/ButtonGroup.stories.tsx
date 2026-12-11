@@ -42,7 +42,9 @@ export const BorderWidth: Story = {
   args: { borderWidth: 2 },
   play: async ({ canvas }) => {
     const group = canvas.getByRole("group", { name: "Actions" });
-    await expect(getComputedStyle(group).getPropertyValue("--button-border-width")).not.toBe("");
+    await expect(getComputedStyle(group).getPropertyValue("--button-border-width")).toBe(
+      "0.125rem",
+    );
   },
 };
 

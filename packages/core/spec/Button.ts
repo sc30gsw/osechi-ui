@@ -439,7 +439,7 @@ const groupEntries: Entry[] = [
     about: "export Button.Group",
     fixture: group({ borderWidth: 2 }),
     assert: ({ root }) => {
-      expect(variableOf(root, "--button-border-width"), "--button-border-width").not.toBe("");
+      expect(variableOf(root, "--button-border-width"), "--button-border-width").toBe("0.125rem");
     },
     status: "holds",
   },

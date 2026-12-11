@@ -51,9 +51,9 @@ export default skillChecks({
       steps: [{ run: { tool: "vitest", files: [differential] }, expect: { fail: [{ file: differential, test: replay }] } }],
     },
     {
-      name: "a disabled button keeps focus when it becomes disabled",
-      why: "A Button that becomes disabled gives focus up, and its blur fires once.",
-      edits: [{ file: model, replace: "  /\\ focused' = IF ~disabled THEN FALSE ELSE focused\n", with: "  /\\ focused' = focused\n" }],
+      name: "the model lets a Button become disabled while it has focus",
+      why: "The model leaves a focused Button's disabled step out, so a disabled Button never holds focus.",
+      edits: [{ file: model, replace: "  /\\ disabled \\/ ~focused\n", with: "  /\\ TRUE\n" }],
       steps: [{ run: { tool: "tlc", model }, expect: { fail: [{ file: model, saying: "Invariant disabledNeverHoldsFocus is violated" }] } }],
     },
   ],

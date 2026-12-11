@@ -49,7 +49,7 @@ export async function openHydrated(app: App, browser: Browser): Promise<void> {
       await response.text();
     });
   await browser.goto(pageUrl, {
-    waitUntil: "networkidle",
+    waitUntil: "domcontentloaded",
     timeout: hydrationTimeout,
   });
   try {

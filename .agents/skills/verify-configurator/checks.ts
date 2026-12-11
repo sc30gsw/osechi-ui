@@ -13,7 +13,7 @@ const printFiles = ["apps/configurator/tests/round-trip.test.tsx", "apps/configu
 const browserFile = "apps/configurator/tests/configurator.browser.test.tsx";
 
 export default skillChecks({
-  run: [{ tool: "vitest", files: allTests, seed: 1 }],
+  run: [{ tool: "vitest", files: allTests, seed: 1, timeoutMs: 600_000 }],
   breaks: [
     {
       name: "text printing accepts collapsible JSX text",

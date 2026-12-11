@@ -257,4 +257,9 @@ export const tokens = stylex.defineVars({
   "--osechi-container-size-md": "60rem",
   "--osechi-container-size-lg": "72rem",
   "--osechi-container-size-xl": "84rem",
+  "--osechi-loader-size-xs": "0.75rem",
+  "--osechi-loader-size-sm": "1rem",
+  "--osechi-loader-size-md": "1.5rem",
+  "--osechi-loader-size-lg": "2rem",
+  "--osechi-loader-size-xl": "2.5rem",
 });

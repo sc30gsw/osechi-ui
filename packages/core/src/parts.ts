@@ -381,9 +381,13 @@ export type PartsOptions<Of, Props> = VariablesOption<Of, Props> & {
   readonly hiddenByStyle?: () => boolean;
 };
 
+type VariablesKept<Options> = Options extends { variables: infer Sources }
+  ? Extract<Sources[keyof Sources], string>
+  : never;
+
 type KeptBy<Options> =
   | (Options extends { keep: readonly (infer Kept)[] } ? Kept : never)
-  | (Options extends { variables: infer Sources } ? Extract<Sources[keyof Sources], string> : never)
+  | VariablesKept<Options>
   | (Options extends { color: ColorOption } ? ColorPropKey : never)
   | (Options extends { color: FilledColorOption } ? FilledColorKey : never);
 
@@ -391,7 +395,9 @@ type TakenWith<Options, Props> = Options extends { color: ColorOption<infer Vari
   ? Props & { readonly variant?: Variant }
   : Options extends { color: FilledColorOption }
     ? Props & { readonly gradient?: never }
-    : Props & { readonly [Key in Exclude<ColorPropKey, "variant">]?: never };
+    : Props & {
+        readonly [Key in Exclude<ColorPropKey, "variant" | VariablesKept<Options>>]?: never;
+      };
 
 type Parts<Styles, Props, KeptOffRoot extends keyof Props> = {
   root: RootProps<Props, KeptOffRoot>;

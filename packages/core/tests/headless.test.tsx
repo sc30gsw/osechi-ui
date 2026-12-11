@@ -31,9 +31,55 @@ type Drawn = {
 };
 
 const word = fc.stringMatching(/^[a-z]{1,6}$/);
-const declarationsDrawn = fc.dictionary(fc.constantFrom("color", "margin", "--gap"), word, {
-  maxKeys: 3,
-});
+const sdkOwnedPlacement = [
+  "position",
+  "top",
+  "right",
+  "bottom",
+  "left",
+  "inset",
+  "inset-block",
+  "inset-block-start",
+  "inset-block-end",
+  "inset-inline",
+  "inset-inline-start",
+  "inset-inline-end",
+  "margin",
+  "margin-top",
+  "margin-right",
+  "margin-bottom",
+  "margin-left",
+  "margin-block",
+  "margin-block-start",
+  "margin-block-end",
+  "margin-inline",
+  "margin-inline-start",
+  "margin-inline-end",
+];
+const oursOverTheSdk = [
+  "color",
+  "width",
+  "height",
+  "padding",
+  "padding-top",
+  "z-index",
+  "translate",
+  "display",
+  "margin-trim",
+  "scroll-margin-top",
+  "positioned",
+  "inset-x",
+];
+
+function isSdkOwned(property: string): boolean {
+  return sdkOwnedPlacement.includes(property) || property.startsWith("--");
+}
+
+const declarationsDrawn = fc.dictionary(
+  fc.constantFrom("color", "margin", "--gap", "position", "inset-inline-start", "top", "width"),
+  word,
+  { maxKeys: 4 },
+);
 const drawn: fc.Arbitrary<Drawn> = fc.record({
   id: fc.option(word, { nil: undefined }),
   hasRef: fc.boolean(),
@@ -50,6 +96,11 @@ const drawn: fc.Arbitrary<Drawn> = fc.record({
         Object.entries(style)
           .map(([property, value]) => `${property}:${value};`)
           .join(""),
+      ),
+      declarationsDrawn.map((style) =>
+        Object.entries(style)
+          .map(([property, value]) => `${property}:${value}`)
+          .join(";"),
       ),
     ),
     { nil: undefined },
@@ -92,7 +143,7 @@ function declared(style: unknown): Record<string, string> {
 }
 
 test(
-  "bindSlot gives the behaviour only attributes, the consumer's over the component's, and merges what it returns in one order: each event reaches the consumer's handler, then the component's, then the behaviour's, until one prevents its default; refs run in that order; the id is the first of them given; the class is ours alone; a declaration of the behaviour's style gives way to ours",
+  "bindSlot gives the behaviour only attributes, the consumer's over the component's, and merges what it returns in one order: each event reaches the consumer's handler, then the component's, then the behaviour's, until one prevents its default; refs run in that order; the id is the first of them given; the class is ours alone; a declaration of the behaviour's style gives way to ours, except a placement property or a custom property, which the behaviour's keeps",
   { tags: ["rule:part-bound-behaviour-slot"] },
   async (context) => {
     await assertProperty(
@@ -134,9 +185,11 @@ test(
         );
         expect(bound.id).toBe(consumer.id ?? component.id ?? behaviour.id);
         expect(bound.class).toBe(consumer.class);
+        const sdkStyle = declared(behaviour.style);
         expect(declared(bound.style)).toEqual({
-          ...declared(behaviour.style),
+          ...sdkStyle,
           ...declared(consumer.style),
+          ...Object.fromEntries(Object.entries(sdkStyle).filter(([name]) => isSdkOwned(name))),
         });
         for (const [name, value] of Object.entries(behaviour.attributes)) {
           expect(bound[name], `the behaviour's ${name}`).toBe(value);
@@ -146,6 +199,37 @@ test(
     );
   },
 );
+
+test(
+  "bindSlot keeps the behaviour's value of each placement property and of any custom property it returns over the consumer's, as an object or as a string, and the consumer's value of every other property",
+  { tags: ["rule:part-bound-behaviour-slot"] },
+  () => {
+    const custom = ["--osechi-gap", "--dialog-stack", "--x"];
+    const valueOf = (property: string, consumer: Record<string, string> | string) =>
+      declared(bindSlot({ style: consumer }, {}, () => ({ style: { [property]: "sdk" } })).style)[
+        property
+      ];
+    for (const property of [...sdkOwnedPlacement, ...custom]) {
+      expect(valueOf(property, { [property]: "ours" }), property).toBe("sdk");
+      expect(valueOf(property, `${property}:ours;`), `${property} as a string`).toBe("sdk");
+    }
+    for (const property of oursOverTheSdk) {
+      expect(valueOf(property, { [property]: "ours" }), property).toBe("ours");
+      expect(valueOf(property, `${property}:ours;`), `${property} as a string`).toBe("ours");
+    }
+  },
+);
+
+test("bindSlot keeps a consumer's last declaration that has no closing semicolon, and the consumer's value of a placement property that the behaviour leaves undefined", () => {
+  const sdk = { top: "0", "--tree-level": "2" };
+  const given = bindSlot({ style: "color:red" }, {}, () => ({ style: sdk }));
+  expect(declared(given.style)).toEqual({ color: "red", top: "0", "--tree-level": "2" });
+
+  const left = bindSlot({ style: { top: "4px" } }, {}, () => ({
+    style: { top: undefined, color: "blue" },
+  }));
+  expect({ ...(left.style as Record<string, string>) }).toEqual({ top: "4px", color: "blue" });
+});
 
 function compiledAs(name: string): CompiledStyles {
   return { $$css: true, display: `probe-${name}` } as unknown as CompiledStyles;

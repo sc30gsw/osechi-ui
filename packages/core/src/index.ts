@@ -7,6 +7,7 @@ export { Flex, type FlexProps } from "#/src/Flex.tsx";
 export { Grid, type GridProps } from "#/src/Grid.tsx";
 export { GridCol, type GridColProps } from "#/src/GridCol.tsx";
 export { Group, type GroupProps } from "#/src/Group.tsx";
+export { Loader, type LoaderProps } from "#/src/Loader.tsx";
 export { Modal, type ModalProps } from "#/src/Modal.tsx";
 export { SimpleGrid, type SimpleGridProps } from "#/src/SimpleGrid.tsx";
 export { Space, type SpaceProps } from "#/src/Space.tsx";
@@ -17,6 +18,7 @@ export { TabsList, type TabsListProps } from "#/src/TabsList.tsx";
 export { TabsPanel, type TabsPanelProps } from "#/src/TabsPanel.tsx";
 export { TabsTab, type TabsTabProps } from "#/src/TabsTab.tsx";
 export { TextInput, type TextInputProps } from "#/src/TextInput.tsx";
+export { UnstyledButton, type UnstyledButtonProps } from "#/src/UnstyledButton.tsx";
 export { createColorScheme, createComputedColorScheme } from "#/src/color-scheme.ts";
 export { type OsechiColorSchemeManager } from "#/src/color-scheme-manager.ts";
 export { ColorSchemeScript, type ColorSchemeScriptProps } from "#/src/color-scheme-script.tsx";
@@ -29,6 +31,12 @@ export { type ColorVariant } from "#/src/color-table.ts";
 export { type ColorProps, type OsechiColor, type OsechiGradient } from "#/src/colors.ts";
 export { type OsechiComputedColorScheme } from "#/src/computed-color-scheme.ts";
 export { createTheme, type OsechiTheme } from "#/src/create-theme.ts";
+export {
+  type BuiltInLoader,
+  type LoaderComponent,
+  type LoadersRecord,
+  type LoaderType,
+} from "#/src/loader-types.ts";
 export { localStorageColorSchemeManager } from "#/src/local-storage-manager.ts";
 export { OsechiProvider, type OsechiProviderProps } from "#/src/osechi-provider.tsx";
 export { type TabsChangeDetails, type TabsChangeReason } from "#/src/tabs-change.ts";

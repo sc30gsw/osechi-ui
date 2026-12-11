@@ -151,15 +151,31 @@ test.each([
   );
 });
 
-test("the build takes the SDK's hidden rule when its writer holds one closed layer block of one rule that declares only display none important, whatever its selector", () => {
-  const rule = `@layer ${BEHAVIOUR_SDK_LAYER} { :where([data-part][hidden]) { display: none !important } }`;
+const standInRule = `@layer ${BEHAVIOUR_SDK_LAYER} { :where([data-part][hidden]) { display: none !important } }`;
 
+test("the build takes the SDK's hidden rule when its writer holds, or reads from a binding of its module, one closed layer block of one rule that declares only display none important, whatever its selector", () => {
   expect(
     behaviourSdkHiddenRule(
-      sdkWhoseHiddenWriterIs(`writeStyle(doc, "id", ${JSON.stringify(rule)});`),
+      sdkWhoseHiddenWriterIs(`writeStyle(doc, "id", ${JSON.stringify(standInRule)});`),
     ),
-  ).toBe(rule);
+  ).toBe(standInRule);
+  expect(
+    behaviourSdkHiddenRule(
+      sdkWhoseHiddenWriterIs(
+        'writeStyle(doc, "id", hiddenRule);',
+        `var hiddenRule = ${JSON.stringify(standInRule)};\n`,
+      ),
+    ),
+  ).toBe(standInRule);
   expect(realHiddenRule.startsWith(`@layer ${BEHAVIOUR_SDK_LAYER} {`)).toBe(true);
+});
+
+test("the build refuses a rule that the SDK's module holds in a binding its writer does not read", () => {
+  expect(() =>
+    behaviourSdkHiddenRule(
+      sdkWhoseHiddenWriterIs("return doc;", `var hiddenRule = ${JSON.stringify(standInRule)};\n`),
+    ),
+  ).toThrow(`${sdkHiddenRuleSource.writer} writes`);
 });
 
 test("a token keeps its public custom property name", () => {

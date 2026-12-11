@@ -16,4 +16,8 @@ export const textInputLook: LookSpec = [
   looks(textInput({ error: "Required" }), "border-top-width", "2px", undefined, {
     at: { part: "input" },
   }),
+  looks(textInput({ description: "Hint" }), "font-size", "12px", undefined, {
+    at: { part: "description" },
+  }),
+  looks(textInput({ error: "Wrong" }), "font-size", "12px", undefined, { at: { part: "error" } }),
 ];

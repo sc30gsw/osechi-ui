@@ -16,7 +16,7 @@ import { primaryColors } from "#/src/primary-colors.stylex.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
-import type { ScaleValue, VariableProp } from "#/src/style-props.ts";
+import { cssValue, type ScaleValue, type VariableProp } from "#/src/style-props.ts";
 import { textInputVariables } from "#/src/TextInput.variables.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
@@ -186,6 +186,14 @@ const styles = stylex.create({
   },
 });
 
+function messageSize(size: ScaleValue<"control-height"> | null | undefined): string | undefined {
+  const written =
+    size === null || size === undefined
+      ? undefined
+      : cssValue(textInputVariables.rows["input-fz"], size);
+  return written === undefined ? undefined : `calc(${written} - 0.125rem)`;
+}
+
 function flag(on: unknown): "" | undefined {
   return on ? "" : undefined;
 }
@@ -341,20 +349,17 @@ export function TextInput(rawProps: TextInputProps) {
       "withSuccessStyles",
     ],
     variables: {
-      "input-description-size": "size",
-      "input-error-size": "size",
+      "input-description-size": ({ size }) => messageSize(size),
+      "input-error-size": ({ size }) => messageSize(size),
       "input-fz": "size",
       "input-height": "size",
       "input-label-size": "size",
       "input-left-section-pointer-events": "leftSectionPointerEvents",
       "input-left-section-width": "leftSectionWidth",
-      "input-margin-bottom": () => undefined,
-      "input-margin-top": () => undefined,
-      "input-padding-y": () => undefined,
       "input-radius": "radius",
       "input-right-section-pointer-events": "rightSectionPointerEvents",
       "input-right-section-width": "rightSectionWidth",
-      "input-success-size": "size",
+      "input-success-size": ({ size }) => messageSize(size),
     },
     mod: () => ({
       variant: props.variant,
@@ -363,6 +368,7 @@ export function TextInput(rawProps: TextInputProps) {
       success: look() === "success",
     }),
   });
+  const ownAriaInvalid = () => (props.withAria && given(error()) ? "true" : undefined);
   const handleLabelMouseDown = (event: MouseEvent) => {
     if (event.detail > 1) event.preventDefault();
   };
@@ -387,15 +393,15 @@ export function TextInput(rawProps: TextInputProps) {
         </div>
       </Show>
       <input
+        aria-invalid={ownAriaInvalid()}
+        aria-describedby={describedBy()}
+        aria-labelledby={labelledBy()}
         {...part("input")}
         id={baseId()}
         size={props.inputSize}
         disabled={props.disabled}
         required={wiring().required}
         aria-required={wiring().ariaRequired ? "true" : undefined}
-        aria-invalid={props.withAria && given(error()) ? "true" : undefined}
-        aria-describedby={describedBy()}
-        aria-labelledby={labelledBy()}
         data-variant={props.variant}
         data-disabled={flag(props.disabled)}
         data-error={flag(look() === "error")}
@@ -430,7 +436,7 @@ export function TextInput(rawProps: TextInputProps) {
                     {...part("label")}
                     id={`${baseId()}-label`}
                     for={baseId()}
-                    data-required={wiring().asterisk ? "" : undefined}
+                    data-required={flag(wiring().asterisk)}
                     onMouseDown={handleLabelMouseDown}
                   >
                     {label()}
@@ -445,7 +451,7 @@ export function TextInput(rawProps: TextInputProps) {
                 <div
                   {...part("label")}
                   id={`${baseId()}-label`}
-                  data-required={wiring().asterisk ? "" : undefined}
+                  data-required={flag(wiring().asterisk)}
                   onMouseDown={handleLabelMouseDown}
                 >
                   {label()}

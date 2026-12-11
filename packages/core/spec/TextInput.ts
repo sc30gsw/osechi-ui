@@ -170,5 +170,31 @@ export const textInputSpec: FunctionSpec<typeof reference> = {
       },
       status: "holds",
     },
+    {
+      says: "an aria-labelledby, aria-describedby or aria-invalid a consumer gives is kept on the input, with or without withAria",
+      about: "shared attributes",
+      fixture: unbuilt("TextInput", {
+        "aria-labelledby": "heading",
+        "aria-describedby": "hint",
+        "aria-invalid": "true",
+      }),
+      assert: ({ root, update }) => {
+        const input = root.querySelector("input");
+        expect(input?.getAttribute("aria-labelledby"), "aria-labelledby").toBe("heading");
+        expect(input?.getAttribute("aria-describedby"), "aria-describedby").toBe("hint");
+        expect(input?.getAttribute("aria-invalid"), "aria-invalid").toBe("true");
+        update({
+          "aria-labelledby": "heading",
+          "aria-describedby": "hint",
+          "aria-invalid": "true",
+          withAria: false,
+          error: "Wrong",
+        });
+        expect(input?.getAttribute("aria-labelledby"), "aria-labelledby, no aria").toBe("heading");
+        expect(input?.getAttribute("aria-describedby"), "aria-describedby, no aria").toBe("hint");
+        expect(input?.getAttribute("aria-invalid"), "aria-invalid, no aria").toBe("true");
+      },
+      status: "holds",
+    },
   ],
 };

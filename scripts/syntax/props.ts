@@ -117,19 +117,20 @@ function memberOf(program: Program, type: Type): Member[] {
   if (isStringLike(part)) return [{ kind: "text" }];
   if ((part.flags & TypeFlags.Number) !== 0) return [{ kind: "number" }];
   if (isCallable(program, part)) return [{ kind: "function", allCallable: true }];
-  const properties = program.checker.getPropertiesOfType(part);
-  let someCallable = false;
-  let allCallable = properties.length > 0;
-  for (const property of properties) {
+  const callables = propertiesCallable(program, part);
+  return callables.some(Boolean)
+    ? [{ kind: "function", allCallable: callables.every(Boolean) }]
+    : [{ kind: "object" }];
+}
+
+function propertiesCallable(program: Program, type: Type): boolean[] {
+  return program.checker.getPropertiesOfType(type).map((property) => {
     const propType = program.checker.getTypeOfSymbol(property);
-    const callable =
+    return (
       propType !== undefined &&
-      isCallable(program, program.checker.getNonNullableType(propType) ?? propType);
-    if (callable) someCallable = true;
-    else allCallable = false;
-    if (someCallable && !allCallable) break;
-  }
-  return someCallable ? [{ kind: "function", allCallable }] : [{ kind: "object" }];
+      isCallable(program, program.checker.getNonNullableType(propType) ?? propType)
+    );
+  });
 }
 
 function isCallable(program: Program, type: Type): boolean {

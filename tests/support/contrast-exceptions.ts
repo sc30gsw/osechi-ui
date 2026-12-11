@@ -122,7 +122,13 @@ export const contrastExceptions: readonly ContrastException[] = [
   ...excused("edge", border, "--osechi-color-body", bothSchemes, variantPart(undefined, "default")),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("Modal")),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("TabsList")),
-  ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("TextInput")),
+  ...excused(
+    "edge",
+    border,
+    "--osechi-color-body",
+    bothSchemes,
+    componentPart("TextInput", "input", "default"),
+  ),
 ];
 
 const buttonLabelClass = stableClass("Button", "label");

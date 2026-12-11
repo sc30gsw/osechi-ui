@@ -222,16 +222,30 @@ export type LiteralValues<D> = { readonly [K in keyof D]-?: OneLiteral<D[K]> };
 
 export type ControlledKey = keyof ControlledProps<unknown>;
 
-export type ElementKey = "children" | "icon" | "leftSection" | "rightSection";
+export type ElementKey =
+  | "bottomSection"
+  | "children"
+  | "description"
+  | "error"
+  | "icon"
+  | "label"
+  | "leftSection"
+  | "rightSection"
+  | "success";
 
 const unfilled = {
   value: true,
   defaultValue: true,
   onChange: true,
+  bottomSection: true,
   children: true,
+  description: true,
+  error: true,
   icon: true,
+  label: true,
   leftSection: true,
   rightSection: true,
+  success: true,
 } satisfies Record<ControlledKey | ElementKey, true>;
 
 const fillable = (key: string) => key !== "__proto__" && !Object.hasOwn(unfilled, key);
@@ -369,7 +383,7 @@ export type OwnOnly<Options, Props> = {
   };
 };
 
-export type PartsOptions<Of, Props> = VariablesOption<Of, Props> & {
+export type PartsOptions<Of, Props, Styles = object> = VariablesOption<Of, Props> & {
   readonly keep?: readonly (keyof Props & string)[];
   readonly own?: { readonly [Key in OwnKey<Props>]?: Props[Key] };
   readonly owns?: (key: PropertyKey) => boolean;
@@ -380,6 +394,7 @@ export type PartsOptions<Of, Props> = VariablesOption<Of, Props> & {
   readonly carried?: CarriedStyling;
   readonly sdkWritesStyle?: boolean;
   readonly hiddenByStyle?: () => boolean;
+  readonly control?: OtherPart<Styles>;
 };
 
 type VariablesKept<Options> = Options extends { variables: infer Sources }
@@ -392,6 +407,10 @@ type KeptBy<Options> =
   | (Options extends { color: ColorOption } ? ColorPropKey : never)
   | (Options extends { color: FilledColorOption } ? FilledColorKey : never);
 
+type ControlOf<Options> = Options extends { readonly control: infer Control extends string }
+  ? Control
+  : never;
+
 type TakenWith<Options, Props> = Options extends { color: ColorOption<infer Variant> }
   ? Props & { readonly variant?: Variant }
   : Options extends { color: FilledColorOption }
@@ -400,10 +419,19 @@ type TakenWith<Options, Props> = Options extends { color: ColorOption<infer Vari
         readonly [Key in Exclude<ColorPropKey, "variant" | VariablesKept<Options>>]?: never;
       };
 
-type Parts<Styles, Props, KeptOffRoot extends keyof Props> = {
-  root: RootProps<Props, KeptOffRoot>;
-  part: (name: OtherPart<Styles>) => Part;
-};
+type Parts<Styles, Props, KeptOffRoot extends keyof Props, Control extends string = never> = [
+  Control,
+] extends [never]
+  ? {
+      root: RootProps<Props, KeptOffRoot>;
+      part: (name: OtherPart<Styles>) => Part;
+    }
+  : {
+      root: Part;
+      part: <Name extends OtherPart<Styles>>(
+        name: Name,
+      ) => Name extends Control ? RootProps<Props, KeptOffRoot> : Part;
+    };
 
 type PartsInput = StylesApiProps<Compiled, object> &
   StyleProps &
@@ -451,7 +479,7 @@ export function createParts<
   Props extends Omit<StylesApiProps<Styles>, OwnableKey> &
     StyleProps &
     Styling & { component?: unknown },
-  const Options extends PartsOptions<Of, Props>,
+  const Options extends PartsOptions<Of, Props, Styles>,
 >(
   of: Of,
   compiled: Styles,
@@ -459,12 +487,12 @@ export function createParts<
   ...[options]: [Of] extends [Variables]
     ? [options: Options & OwnOnly<Options, Props>]
     : [options?: Options & OwnOnly<Options, Props>]
-): Parts<Styles, Props, KeptBy<Options> & keyof Props>;
+): Parts<Styles, Props, KeptBy<Options> & keyof Props, ControlOf<Options>>;
 export function createParts(
   of: string | Variables,
   compiled: Compiled,
   props: PartsInput,
-  options?: Partial<Omit<PartsOptions<Variables, PartsInput>, "own">> & {
+  options?: Partial<Omit<PartsOptions<Variables, PartsInput, Compiled>, "own">> & {
     readonly own?: PartAttributes;
   },
 ): Parts<Compiled, PartsInput, never> {
@@ -573,6 +601,7 @@ export function createParts(
       ...resolvers.map(({ resolved }) => resolved().mod),
       options?.mod?.() ?? [],
     ]);
+  const control = options?.control;
   const root = merge(
     mods,
     () => carriedAttributes(rootPart, true),
@@ -584,9 +613,9 @@ export function createParts(
             ),
           )
         : givenAttributes(props, rootPart, true),
-    ownAttributes,
-    forwarded,
-    () => (wrapsAComponent() ? stylesApi : {}),
+    ...(control === undefined
+      ? [ownAttributes, forwarded, () => (wrapsAComponent() ? stylesApi : {})]
+      : []),
     {
       get class() {
         return [
@@ -611,7 +640,10 @@ export function createParts(
   const part = (name: string): Part =>
     merge(
       () => carriedAttributes(name, false),
-      () => givenAttributes(props, name, false),
+      () => givenAttributes(props, name, control === name),
+      ...(control === name
+        ? [ownAttributes, forwarded, () => (wrapsAComponent() ? stylesApi : {})]
+        : []),
       {
         get class() {
           return partClass(name);

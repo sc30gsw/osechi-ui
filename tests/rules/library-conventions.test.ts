@@ -410,7 +410,29 @@ function overloadProblems(
       ];
 }
 
-function rootProblems(name: string, fn: ts.FunctionDeclaration, shape: PropsShape): string[] {
+const controlOption = "control";
+
+function controlPartOf(call: ts.CallExpression): string | undefined {
+  const options = call.arguments[3];
+  if (!options || !ts.isObjectLiteralExpression(options)) return undefined;
+  for (const property of options.properties) {
+    if (
+      ts.isPropertyAssignment(property) &&
+      staticPropertyName(property) === controlOption &&
+      ts.isStringLiteral(property.initializer)
+    ) {
+      return property.initializer.text;
+    }
+  }
+  return undefined;
+}
+
+function rootProblems(
+  name: string,
+  fn: ts.FunctionDeclaration,
+  shape: PropsShape,
+  call: ts.CallExpression,
+): string[] {
   const rootSpreads = jsxTags(fn).filter((tag) => spreadsOn(tag).includes(rootBinding));
   const wrapped = builtComponents.includes(name) && containerPart in compiledClassesOf(name);
   const roots = wrapped ? rootSpreads : returnedRoots(fn);
@@ -432,7 +454,16 @@ function rootProblems(name: string, fn: ts.FunctionDeclaration, shape: PropsShap
     spreadsOn(found).includes(`${partBinding}("${containerPart}")`),
   );
   problems.push(...[root, ...containers].flatMap(besideProblems));
-  const tag = root.tagName.getText();
+  const control = controlPartOf(call);
+  const target =
+    control === undefined
+      ? root
+      : jsxTags(fn).find((found) => spreadsOn(found).includes(`${partBinding}("${control}")`));
+  if (control !== undefined && target === undefined) {
+    problems.push(`spread {...${partBinding}("${control}")} on the control element.`);
+    return problems;
+  }
+  const tag = (target ?? root).tagName.getText();
   if (shape.kind === polymorphicPropsType) {
     const element = polymorphicDefault(fn) ?? "<element>";
     if (!isDynamicRoot(variableNamed(fn, tag)?.initializer)) {
@@ -448,7 +479,7 @@ function rootProblems(name: string, fn: ts.FunctionDeclaration, shape: PropsShap
   return problems;
 }
 
-function partProblems(fn: ts.FunctionDeclaration): string[] {
+function partProblems(fn: ts.FunctionDeclaration, control?: string): string[] {
   return callsOf(fn, partBinding).flatMap((call) => {
     const [argument, ...others] = call.arguments;
     const problems: string[] = [];
@@ -467,7 +498,13 @@ function partProblems(fn: ts.FunctionDeclaration): string[] {
       ts.isJsxOpeningElement(element) || ts.isJsxSelfClosingElement(element)
         ? element.tagName.getText()
         : element.getText();
-    if (!intrinsicElement.test(tag)) {
+    const isDynamicControl =
+      control !== undefined &&
+      argument !== undefined &&
+      ts.isStringLiteral(argument) &&
+      argument.text === control &&
+      isDynamicRoot(variableNamed(fn, tag)?.initializer);
+    if (!intrinsicElement.test(tag) && !isDynamicControl) {
       problems.push(
         `spread {...${call.getText()}} on an element such as <div>, not on <${tag}>: a part is one element of the component's own markup.`,
       );
@@ -656,8 +693,8 @@ function componentProblems(name: string, source: ts.SourceFile): string[] {
       shape,
     ),
     ...keptOffRootProblems(name, fn, call, shape),
-    ...rootProblems(name, fn, shape),
-    ...partProblems(fn),
+    ...rootProblems(name, fn, shape, call),
+    ...partProblems(fn, controlPartOf(call)),
     ...handSetProblems(fn),
   ];
 }

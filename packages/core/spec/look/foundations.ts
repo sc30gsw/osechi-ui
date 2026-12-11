@@ -8,6 +8,8 @@ const firstTab = { at: { of: "TabsTab", part: "root" } } as const;
 const disabledFirstTab = tabs({ root: { defaultValue: "b" }, firstTab: { disabled: true } });
 
 const focused = { state: "focus-visible" } as const;
+const atInput = { at: { part: "input" } } as const;
+const focusedInput = { ...atInput, ...focused } as const;
 const shownFade = fixture("Transition", { mounted: true }, styledChild);
 const shownScaleY = fixture(
   "Transition",
@@ -16,18 +18,18 @@ const shownScaleY = fixture(
 );
 
 export const foundationsLook: LookSpec = [
-  looks(field, "outline-style", "solid", undefined, focused),
-  looks(field, "outline-width", statuses.focusRingWidth, undefined, focused),
-  looks(field, "outline-color", visualReference.light.accent, undefined, focused),
+  looks(field, "outline-style", "solid", undefined, focusedInput),
+  looks(field, "outline-width", statuses.focusRingWidth, undefined, focusedInput),
+  looks(field, "outline-color", visualReference.light.accent, undefined, focusedInput),
   looks(tabs(), "outline-style", "solid", undefined, { ...firstTab, ...focused }),
   looks(tabs(), "outline-width", statuses.focusRingWidth, undefined, { ...firstTab, ...focused }),
   looks(tabs(), "outline-offset", statuses.focusRingOffset, undefined, {
     ...firstTab,
     ...focused,
   }),
-  looks(disabledField, "opacity", statuses.disabledOpacity),
-  looks(disabledField, "cursor", "not-allowed"),
-  looks(disabledField, "pointer-events", "none"),
+  looks(disabledField, "opacity", statuses.disabledOpacity, undefined, atInput),
+  looks(disabledField, "cursor", "not-allowed", undefined, atInput),
+  looks(disabledField, "pointer-events", "none", undefined, atInput),
   looks(disabledFirstTab, "opacity", statuses.disabledOpacity, undefined, firstTab),
   looks(disabledFirstTab, "cursor", "not-allowed", undefined, firstTab),
   looks(tabs(), "transition-property", "none", undefined, {

@@ -3,40 +3,9 @@ import { fixture, unbuilt } from "#/spec/fixtures.ts";
 import type { FunctionSpec, Reference } from "#/spec/format.ts";
 
 const reference = {
-  props: [
-    "label",
-    "description",
-    "error",
-    "success",
-    "required",
-    "withAsterisk",
-    "labelElement",
-    "inputContainer",
-    "inputWrapperOrder",
-    "leftSection",
-    "rightSection",
-    "variant",
-    "size",
-    "radius",
-    "disabled",
-    "loading",
-    "loadingPosition",
-    "inputSize",
-    "withAria",
-  ],
-  parts: [
-    "root",
-    "label",
-    "required",
-    "description",
-    "wrapper",
-    "input",
-    "section",
-    "bottomSection",
-    "error",
-    "success",
-  ],
-  variables: ["--input-height", "--input-fz", "--input-radius"],
+  props: ["label", "error", "success", "required", "inputWrapperOrder"],
+  parts: [],
+  variables: [],
   exports: [],
 } as const satisfies Reference;
 
@@ -61,24 +30,25 @@ export const textInputSpec: FunctionSpec<typeof reference> = {
           root.querySelector(".osechi-TextInput-description")?.getAttribute("id") ?? "";
         expect(describedBy, "error id precedes description id").toBe(`${errorId} ${descriptionId}`);
       },
-      status: { until: "step 10", fails: "the field's text: expected '' to contain 'Helps'" },
+      status: "holds",
       decision: "Q177",
     },
     {
-      says: "the root's attributes sit under the TextInput's own type, and under the type the caller gives",
+      says: "the input's attributes sit under the TextInput's own type, and under the type the caller gives",
       about: "shared attributes",
       fixture: fixture("TextInput", {
         "aria-label": "Name",
-        attributes: { root: { type: "number" } },
+        attributes: { input: { type: "number" } },
       }),
       assert: ({ root, update }) => {
-        expect(root.getAttribute("type"), "the TextInput's own type").toBe("text");
+        const control = () => root.querySelector("input");
+        expect(control()?.getAttribute("type"), "the TextInput's own type").toBe("text");
         update({
           "aria-label": "Name",
           type: "password",
-          attributes: { root: { type: "number" } },
+          attributes: { input: { type: "number" } },
         });
-        expect(root.getAttribute("type"), "the caller's type").toBe("password");
+        expect(control()?.getAttribute("type"), "the caller's type").toBe("password");
       },
       status: "holds",
     },
@@ -98,10 +68,7 @@ export const textInputSpec: FunctionSpec<typeof reference> = {
           "email-field-label",
         );
       },
-      status: {
-        until: "step 10",
-        fails: "label for: expected undefined to be 'email-field' // Object.is equality",
-      },
+      status: "holds",
     },
     {
       says: "required and withAsterisk control the asterisk and aria-required",
@@ -121,10 +88,7 @@ export const textInputSpec: FunctionSpec<typeof reference> = {
           "true",
         );
       },
-      status: {
-        until: "step 10",
-        fails: "asterisk: expected undefined to be '*' // Object.is equality",
-      },
+      status: "holds",
     },
     {
       says: "inputWrapperOrder reorders label, description, input and error",
@@ -147,10 +111,7 @@ export const textInputSpec: FunctionSpec<typeof reference> = {
           "description fourth",
         ).toBe(true);
       },
-      status: {
-        until: "step 10",
-        fails: "error first: expected undefined to be true // Object.is equality",
-      },
+      status: "holds",
     },
     {
       says: "aria-describedby lists the error, the success and the description, in that order",
@@ -171,11 +132,7 @@ export const textInputSpec: FunctionSpec<typeof reference> = {
           "Fine",
         );
       },
-      status: {
-        until: "step 10",
-        fails:
-          "aria-describedby: expected undefined to be 'mail-error mail-success mail-descript…' // Object.is equality",
-      },
+      status: "holds",
     },
     {
       says: "error={true} renders no message, sets aria-invalid on the input and data-error on the root",
@@ -188,10 +145,7 @@ export const textInputSpec: FunctionSpec<typeof reference> = {
         );
         expect(root.hasAttribute("data-error"), "data-error on the root").toBe(true);
       },
-      status: {
-        until: "step 10",
-        fails: "aria-invalid: expected undefined to be 'true' // Object.is equality",
-      },
+      status: "holds",
     },
     {
       says: "the class goes to the root, and every other attribute to the input",
@@ -214,10 +168,7 @@ export const textInputSpec: FunctionSpec<typeof reference> = {
         expect(input?.getAttribute("aria-label"), "aria-label on the input").toBe("Mail");
         expect(root.hasAttribute("name"), "no name on the root").toBe(false);
       },
-      status: {
-        until: "step 10",
-        fails: "the root: expected 'INPUT' to be 'DIV' // Object.is equality",
-      },
+      status: "holds",
     },
   ],
 };

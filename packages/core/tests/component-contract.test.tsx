@@ -172,6 +172,13 @@ test(
   },
 );
 
+function controlOf(name: string, html: string): Element {
+  const part = fixtures[name as keyof typeof fixtures]?.controlPart;
+  return part === undefined
+    ? rootOf(name, html)
+    : elementCarrying(html, builtStableClass(name, part));
+}
+
 test.for(components)(
   "%s starts its root with exactly the classes of its compiled root styles and then its own stable root class, its only one, and puts every class and attribute a consumer passes on it",
   async ([name, component], context) => {
@@ -179,14 +186,13 @@ test.for(components)(
     await assertProperty(
       context,
       fc.property(classTokens, stringAttributes, fc.boolean(), (tokens, attributes, flag) => {
-        const root = rootOf(
-          name,
-          render(name, {
-            class: classValueFrom(tokens),
-            ...attributes,
-            [component.booleanAttribute]: flag,
-          }),
-        );
+        const html = render(name, {
+          class: classValueFrom(tokens),
+          ...attributes,
+          [component.booleanAttribute]: flag,
+        });
+        const root = rootOf(name, html);
+        const control = controlOf(name, html);
         const classes = classesOf(root);
 
         expect(root.tag).toBe(component.tag);
@@ -200,9 +206,9 @@ test.for(components)(
           expect(classes.includes(token), `class "${token}"`).toBe(applied);
         }
         for (const [attribute, value] of Object.entries(attributes)) {
-          expect(valuesOf(root, attribute), attribute).toEqual([value]);
+          expect(valuesOf(control, attribute), attribute).toEqual([value]);
         }
-        expect(valuesOf(root, component.booleanAttribute)).toEqual(flag ? [true] : []);
+        expect(valuesOf(control, component.booleanAttribute)).toEqual(flag ? [true] : []);
       }),
       { numRuns: generatedRuns },
     );
@@ -227,19 +233,18 @@ test.for(components)(
               },
             },
           };
-          const root = rootOf(
-            name,
-            renderUnderTheme(name, theme, {
-              class: given,
-              "data-kept": kept,
-              style: { color: "blue" },
-            }),
-          );
+          const html = renderUnderTheme(name, theme, {
+            class: given,
+            "data-kept": kept,
+            style: { color: "blue" },
+          });
+          const root = rootOf(name, html);
+          const control = controlOf(name, html);
           const classes = classesOf(root);
           const style = Object.fromEntries(declarationsIn(valuesOf(root, "style")[0]));
 
-          expect(valuesOf(root, "data-filled"), "the theme's default").toEqual([filled]);
-          expect(valuesOf(root, "data-kept"), "the consumer's prop").toEqual([kept]);
+          expect(valuesOf(control, "data-filled"), "the theme's default").toEqual([filled]);
+          expect(valuesOf(control, "data-kept"), "the consumer's prop").toEqual([kept]);
           expect(classes.indexOf(themed), "the theme's class").toBeGreaterThan(-1);
           expect(classes.indexOf(themed), "before the consumer's").toBeLessThan(
             classes.indexOf(given),
@@ -319,11 +324,13 @@ test.each(components)(
   { tags: ["rule:exported-component-reads-prop"] },
   (name, { elementProps, props }) => {
     const rendered = Object.keys(elementProps);
-    for (const prop of rendered) {
+    for (const [prop, kind] of Object.entries(elementProps)) {
       const without = render(name, { [prop]: undefined });
 
       expect(render(name, { [prop]: 0 }), `${prop}={0}`).toContain(">0<");
-      for (const nothing of valuesThePlatformRendersNothingFor) {
+      for (const nothing of valuesThePlatformRendersNothingFor.filter(
+        (value) => !(kind === "flag" && value === true),
+      )) {
         expect(render(name, { [prop]: nothing }), `${prop}={${JSON.stringify(nothing)}}`).toBe(
           without,
         );

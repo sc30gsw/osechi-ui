@@ -25,12 +25,10 @@ export const parityGapItems = {
   "Group 1":
     "--group-align, --group-justify and --group-wrap on the root, under the reference's names",
   "Modal 8": "zIndex and the Modal's variables",
-  "TextInput 2": "description and error, shown together",
   "Stack 1":
     "--stack-gap, --stack-align and --stack-justify on the root, under the reference's names",
   "OsechiProvider 8":
     "the colour-scheme manager in the reference's shape, on data-osechi-color-scheme",
-  "step 10": "TextInput",
   "step 12": "Accordion and Collapse, which replace Disclosure",
   "step 13": "Modal",
   "step 14": "the rest of OsechiProvider",

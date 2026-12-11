@@ -1,14 +1,12 @@
-import { Tabs } from "@osechi/core";
+import { Tabs, type TabsIndicatorProps, type TabsProps } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, userEvent, waitFor } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 
-const meta = {
-  component: Tabs.Indicator,
-  argTypes: argTypesOf(Tabs.Indicator),
-  render: (args) => (
-    <Tabs defaultValue="profile">
+function account(args: TabsIndicatorProps, orientation?: TabsProps["orientation"]) {
+  return (
+    <Tabs defaultValue="profile" orientation={orientation}>
       <Tabs.List aria-label="Account">
         <Tabs.Tab value="profile">Profile</Tabs.Tab>
         <Tabs.Tab value="security">Security</Tabs.Tab>
@@ -17,7 +15,13 @@ const meta = {
       <Tabs.Panel value="profile">Profile panel</Tabs.Panel>
       <Tabs.Panel value="security">Security panel</Tabs.Panel>
     </Tabs>
-  ),
+  );
+}
+
+const meta = {
+  component: Tabs.Indicator,
+  argTypes: argTypesOf(Tabs.Indicator),
+  render: (args) => account(args),
 } satisfies ComponentMeta<typeof Tabs.Indicator>;
 
 export default meta;
@@ -47,32 +51,24 @@ export const LiesOverTheSelectedTab: Story = {
   },
 };
 
-export const DrawsTheLineInsteadOfTheTab: Story = {
+const transparent = "rgba(0, 0, 0, 0)";
+
+export const LeavesTheLineToTheIndicator: Story = {
   play: async ({ canvas }) => {
     const tab = canvas.getByRole("tab", { name: "Profile" });
     await waitFor(() => expect(tab).toHaveAttribute("data-indicated"));
-    await expect(getComputedStyle(tab).borderBlockEndStyle).toBe("none");
+    await expect(getComputedStyle(tab).borderBlockEndColor).toBe(transparent);
   },
 };
 
 export const KeepsTheTabTheSameSize: Story = {
-  render: (args) => (
-    <Tabs defaultValue="profile" orientation="vertical">
-      <Tabs.List aria-label="Account">
-        <Tabs.Tab value="profile">Profile</Tabs.Tab>
-        <Tabs.Tab value="security">Security</Tabs.Tab>
-        <Tabs.Indicator {...args} />
-      </Tabs.List>
-      <Tabs.Panel value="profile">Profile panel</Tabs.Panel>
-      <Tabs.Panel value="security">Security panel</Tabs.Panel>
-    </Tabs>
-  ),
+  render: (args) => account(args, "vertical"),
   play: async ({ canvas }) => {
     const tab = canvas.getByRole("tab", { name: "Profile" });
     await waitFor(() => expect(tab).toHaveAttribute("data-indicated"));
-    await expect(getComputedStyle(tab).borderInlineEndStyle).toBe("none");
-    await expect(getComputedStyle(tab).paddingInlineEnd).toBe(
-      getComputedStyle(canvas.getByRole("tab", { name: "Security" })).paddingInlineEnd,
-    );
+    const other = getComputedStyle(canvas.getByRole("tab", { name: "Security" }));
+    await expect(getComputedStyle(tab).borderInlineStartColor).toBe(transparent);
+    await expect(getComputedStyle(tab).borderInlineStartWidth).toBe(other.borderInlineStartWidth);
+    await expect(getComputedStyle(tab).paddingInlineStart).toBe(other.paddingInlineStart);
   },
 };

@@ -272,7 +272,7 @@ const colourSyntax = new RegExp(
   `^(?:#(?:${hexDigitCounts.map((count) => `${hexDigit}{${count}}`).join("|")})|(?:${cssColorFunctions.join("|")})\\(.+\\))$`,
 );
 
-type ParsedColor =
+export type ParsedColor =
   | { readonly kind: "palette"; readonly palette: Palette }
   | { readonly kind: "shade"; readonly palette: Palette; readonly value: string }
   | { readonly kind: "colour"; readonly value: string };

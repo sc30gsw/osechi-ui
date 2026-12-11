@@ -40,3 +40,7 @@ export const WithSections: Story = {
 export const Disabled: Story = {
   args: { disabled: true },
 };
+
+export const WithItsOwnColor: Story = {
+  args: { color: "red" },
+};

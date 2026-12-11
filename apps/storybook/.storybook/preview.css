@@ -25,4 +25,8 @@ body {
   .docblock-argstable th {
     overflow-wrap: anywhere;
   }
+
+  .docblock-argstable td {
+    overflow-x: auto;
+  }
 }

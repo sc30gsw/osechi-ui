@@ -137,9 +137,9 @@ test("a scale's slider says the step it is on, not its position, moves the code 
   await userEvent.keyboard("{ArrowLeft}");
   flush();
 
-  expect(slider.element().getAttribute("aria-valuetext")).toBe("xl");
+  expect(slider.element().getAttribute("aria-valuetext")).toBe("compact-xs");
   expect(freeField()).toEqual([]);
-  expect(code(host)).toContain('size="xl"');
+  expect(code(host)).toContain('size="compact-xs"');
   await userEvent.keyboard("{Home}");
   flush();
   expect(slider.element().getAttribute("aria-valuetext")).toBe("default");
@@ -211,7 +211,7 @@ test("each control is one tab stop and nothing else takes one between them: the 
   const nameOf = (stop: Element) => names.find(({ element }) => element === stop)?.name;
 
   expect(inColor).toEqual([]);
-  expect(stops.map(nameOf)).toEqual(["variant", "size", "radius", "autoContrast"]);
+  expect(stops.map(nameOf)).toEqual(["variant", "justify", "size", "radius"]);
 
   const tabs = mount("Tabs");
   const orientation = page
@@ -244,12 +244,12 @@ test("by the keyboard alone, Space flips a switch, arrows move a closed union's 
   (size.element() as HTMLElement).focus();
   await userEvent.keyboard("{End}{ArrowLeft}");
   flush();
-  expect(code(host)).toContain('size="xl"');
-  const tall = button()?.getBoundingClientRect().height ?? 0;
+  expect(code(host)).toContain('size="compact-xs"');
+  const short = button()?.getBoundingClientRect().height ?? 0;
   await userEvent.keyboard("{ArrowLeft}");
   flush();
-  expect(code(host)).toContain('size="lg"');
-  expect(button()?.getBoundingClientRect().height ?? 0).toBeLessThan(tall);
+  expect(code(host)).toContain('size="compact-xl"');
+  expect(button()?.getBoundingClientRect().height ?? 0).toBeGreaterThan(short);
 
   const children = within.getByRole("textbox", { name: "children", exact: true });
   const childrenField = children.element() as HTMLInputElement;
@@ -315,29 +315,25 @@ test("the preview's scheme switch sets the scheme on the preview alone, never on
 });
 
 for (const scheme of ["light", "dark"] as const) {
-  test(
-    `axe finds no violation of WCAG 2 A or AA in any component's configurator, every group open, in the ${scheme} scheme`,
-    async () => {
-      const problems: string[] = [];
+  for (const name of configuredComponents) {
+    test(`axe finds no violation of WCAG 2 A or AA in the configurator of ${name}, every group open, in the ${scheme} scheme`, async () => {
       axe.configure({ rules: [colorContrastRule] });
-      for (const name of configuredComponents) {
+      try {
         const host = mount(name, scheme);
         openEveryGroup(host);
         const { violations } = await axe.run(host, {
           runOnly: { type: "tag", values: wcag2AAndAATags },
         });
-        problems.push(
-          ...violations.map(
-            ({ id, nodes }) =>
-              `${name}: ${id} at ${nodes.map(({ target }) => target.join(" ")).join(", ")}`,
+        expect(
+          violations.map(
+            ({ id, nodes }) => `${id} at ${nodes.map(({ target }) => target.join(" ")).join(", ")}`,
           ),
-        );
+        ).toEqual([]);
+      } finally {
+        axe.reset();
       }
-      axe.reset();
-      expect(problems).toEqual([]);
-    },
-    everyComponentTimeout,
-  );
+    });
+  }
 }
 
 test("emptying a text field gives the prop the empty string, never an unset that a binding would read as a reset, and typing after it reaches the code", async () => {

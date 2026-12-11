@@ -4,13 +4,18 @@ import { disagreementsOf } from "#/scripts/formal/differential.ts";
 import type { StateGraph } from "#/scripts/formal/state-graph.ts";
 import { checkedGraph } from "#/scripts/formal/tlc.ts";
 import { stringIn } from "#/scripts/formal/tla-value.ts";
-import { rovingSuccessors, stepOverSuccessors } from "#/tests/support/formal-successors.ts";
+import {
+  buttonStatesSuccessors,
+  rovingSuccessors,
+  stepOverSuccessors,
+} from "#/tests/support/formal-successors.ts";
 
 const rovingList = "formal/tabs/RovingList.tla";
 const stepOver = "formal/tabs/StepOver.tla";
 const controlledTabs = "formal/tabs/ControlledTabs.tla";
+const buttonStates = "formal/button-states/ButtonStates.tla";
 
-type Model = typeof rovingList | typeof stepOver | typeof controlledTabs;
+type Model = typeof rovingList | typeof stepOver | typeof controlledTabs | typeof buttonStates;
 
 const graphs = new Map<Model, Promise<StateGraph>>();
 
@@ -36,6 +41,14 @@ test.each(reachedStates)(
 );
 
 test(
+  "TLC passes ButtonStates and reaches 64 states: 16 combinations of props, phase and focus without disabled, each after 3 last events, and 8 with disabled, each after 2",
+  { tags: ["rule:restated-model-button-states-tied"] },
+  async () => {
+    expect((await graphOf(buttonStates)).states.size).toBe(64);
+  },
+);
+
+test(
   "the roving list model takes, from each state it reaches, the steps that formal/tabs/roving-list.ts gives",
   { tags: ["rule:restated-model-tabs-tied"] },
   async () => {
@@ -48,6 +61,16 @@ test(
   { tags: ["rule:restated-model-tabs-tied"] },
   async () => {
     expect(disagreementsOf(await graphOf(stepOver), stepOver, stepOverSuccessors)).toEqual([]);
+  },
+);
+
+test(
+  "the button states model takes, from each state it reaches, the steps that the kernel in packages/core/src/button-states.ts gives",
+  { tags: ["rule:restated-model-button-states-tied"] },
+  async () => {
+    expect(
+      disagreementsOf(await graphOf(buttonStates), buttonStates, buttonStatesSuccessors),
+    ).toEqual([]);
   },
 );
 

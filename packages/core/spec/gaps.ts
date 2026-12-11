@@ -17,26 +17,9 @@ type GapKey = `${Section} ${number}` | `step ${number}`;
 export const parityGapItems = {
   "foundations 19": "the static Component.classes, each part's stable class",
   "foundations 20": "the static Component.varsResolver",
-  "Button 1": 'type="button" when the root is a button',
-  "Button 2": "data-size and the compact sizes",
   "Button 3":
     "the white and gradient variants and the colour variables under the reference's names",
-  "Button 4": "with no color and no variant, only --button-color is set",
-  "Button 5": "--button-radius unset when no radius is given",
-  "Button 6": "justify and --button-justify",
-  "Button 7": "fullWidth and data-block",
-  "Button 8": "the left and right sections",
-  "Button 9": "data-disabled from disabled",
-  "Button 10": "loading",
-  "Button 11": "loaderProps",
-  "Button 15": "the parts root, inner, label, loader and section",
-  "Button 16": "a consumer's colour variables win over the variant",
-  "Button 17": "Button.Group",
-  "Button 18": "the radii and borders of a group's children",
-  "Button 19": "Button.GroupSection",
-  "Button 20": "axe on a Button.Group",
   "Button 22": "the look of each variant in each state and scheme",
-  "Button 23": "the look of each size",
   "ColorSchemeScript 2": "data-osechi-script on the script",
   "ColorSchemeScript 4": 'osechiHtmlProps, which gives <html> data-color-scheme="light"',
   "Group 1":
@@ -57,25 +40,28 @@ export type GapItem = keyof typeof parityGapItems;
 
 type BehaviourGap = {
   readonly says: string;
-  readonly specifiedBy: "a TLA+ model, not yet written" | "verify-formal-tabs";
+  readonly specifiedBy:
+    | "a TLA+ model, not yet written"
+    | "verify-formal-button-states"
+    | "verify-formal-tabs";
 };
 
 export const behaviourGapItems = {
   "Button 24": {
     says: "a disabled Button does not call onClick",
-    specifiedBy: "a TLA+ model, not yet written",
+    specifiedBy: "verify-formal-button-states",
   },
   "Button 25": {
     says: "a Button given data-disabled keeps taking focus",
-    specifiedBy: "a TLA+ model, not yet written",
+    specifiedBy: "verify-formal-button-states",
   },
   "Button 26": {
     says: "a loading Button keeps focus and does not call onClick",
-    specifiedBy: "a TLA+ model, not yet written",
+    specifiedBy: "verify-formal-button-states",
   },
   "Button 27": {
     says: "a consumer's onFocus and onBlur are called once per focus and blur",
-    specifiedBy: "a TLA+ model, not yet written",
+    specifiedBy: "verify-formal-button-states",
   },
   "Modal 2": {
     says: "closeOnEscape and closeOnClickOutside: closeOnEscape={false} keeps the Modal open on Escape",

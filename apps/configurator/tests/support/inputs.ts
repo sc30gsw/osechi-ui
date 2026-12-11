@@ -7,6 +7,8 @@ import type { ConfiguratorInput, Renders, Values } from "#/src/spec.ts";
 export const initials: { readonly [Name in keyof typeof Library]?: Values } = {
   Box: { children: "Content of a box", p: "md" },
   Button: { children: "Save" },
+  ButtonGroup: { "aria-label": "Actions" },
+  ButtonGroupSection: { children: "42" },
   Center: { children: "Centred content", h: 120 },
   ColorSchemeScript: { localStorageKey: "story-color-scheme", nonce: "story-nonce" },
   Container: { children: "Content held to the container's width" },

@@ -13,6 +13,9 @@ export function isFormalVerificationFile(path: string): boolean {
   return isModelFile(path) || matchesGlob(path, formalSkillFiles);
 }
 
-export const kernelModules = ["packages/core/src/roving-step.ts"] as const;
+export const kernelModules = [
+  "packages/core/src/button-states.ts",
+  "packages/core/src/roving-step.ts",
+] as const;
 
 export const kernelReplays = ["tests/support/formal-successors.ts"] as const;

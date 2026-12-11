@@ -16,10 +16,10 @@ export default skillChecks({
       steps: [{ run: { tool: "vitest", files: visualOnly }, expect: { fail: [{ file: visualOnly[0], test: "Button variant=filled, focus-visible" }] } }],
     },
     {
-      name: "Button's disabled opacity becomes explicit",
-      why: "A disabled look that newly matches its pending spec must fail as now holding so the ledger is moved.",
-      edits: [{ file: "packages/core/src/Button.tsx", replace: '    outlineColor: primaryColors["6"],\n', with: '    opacity: { default: 1, ":disabled": 0.5 },\n    outlineColor: primaryColors["6"],\n' }],
-      steps: [{ run: { tool: "vitest", files: visualOnly }, expect: { fail: [{ file: visualOnly[0], saying: "now holds: mark it holds", test: "Button variant=filled disabled=true, rest, light: opacity is 0.5" }] } }],
+      name: "Button's default background matches the visual reference",
+      why: "A look that newly matches its pending spec must fail as now holding so the ledger is moved.",
+      edits: [{ file: "packages/core/src/Button.tsx", replace: '      default: "var(--button-bg, var(--osechic-variant-background))",\n', with: '      default: "var(--button-bg, var(--osechic-variant-background))",\n      \'[data-variant="default"]\': "oklch(94% 0.001 286.375)",\n' }],
+      steps: [{ run: { tool: "vitest", files: visualOnly }, expect: { fail: [{ file: visualOnly[0], saying: "now holds: mark it holds", test: "Button variant=default, rest, light: background-color is oklch(94% 0.001 286.375)" }] } }],
     },
     {
       name: "Button's radius prop is disconnected",
@@ -33,8 +33,8 @@ export default skillChecks({
       edits: [
         {
           file: "packages/core/src/Button.tsx",
-          replace: '      "button-fz": "size",\n      "button-height": "size",\n      "button-padding-x": "size",\n',
-          with: "",
+          replace: '      "button-height": () => (isCompactSize(props.size) ? undefined : props.size),\n',
+          with: '      "button-height": () => undefined,\n',
         },
       ],
       steps: [{ run: { tool: "vitest", files: visualOnly }, expect: { fail: [{ file: visualOnly[0], test: "Button size=lg, rest, light, 414px wide: height is 3rem" }] } }],

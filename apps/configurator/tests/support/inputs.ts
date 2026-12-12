@@ -5,6 +5,10 @@ import { sceneRenders } from "#/src/scenes.ts";
 import type { ConfiguratorInput, Renders, Values } from "#/src/spec.ts";
 
 export const initials: { readonly [Name in keyof typeof Library]?: Values } = {
+  Accordion: { defaultValue: "shipping" },
+  AccordionControl: { children: "Returns" },
+  AccordionItem: { value: "returns" },
+  AccordionPanel: { children: "Returns panel" },
   Box: { children: "Content of a box", p: "md" },
   Button: { children: "Save" },
   ButtonGroup: { "aria-label": "Actions" },

@@ -3,6 +3,7 @@ import type { Section } from "#/spec/gaps.ts";
 import { boxSpec } from "#/spec/Box.ts";
 import { buttonSpec } from "#/spec/Button.ts";
 import { centerSpec } from "#/spec/Center.ts";
+import { accordionSpec } from "#/spec/Accordion.ts";
 import { collapseSpec } from "#/spec/Collapse.ts";
 import { colorSchemeScriptSpec } from "#/spec/ColorSchemeScript.ts";
 import { containerSpec } from "#/spec/Container.ts";
@@ -15,6 +16,7 @@ import { spaceSpec } from "#/spec/Space.ts";
 import { stackSpec } from "#/spec/Stack.ts";
 import { foundationsSpec } from "#/spec/foundations.ts";
 import { buttonLook } from "#/spec/look/Button.ts";
+import { accordionLook } from "#/spec/look/Accordion.ts";
 import { collapseLook } from "#/spec/look/Collapse.ts";
 import { foundationsLook } from "#/spec/look/foundations.ts";
 import { loaderLook } from "#/spec/look/Loader.ts";
@@ -39,6 +41,11 @@ export type Named<D> = readonly (readonly [section: string, document: D])[];
 
 export const registry = {
   foundations: { function: { written: foundationsSpec }, look: { written: foundationsLook } },
+  Accordion: { function: { written: accordionSpec }, look: { written: accordionLook } },
+  AccordionChevron: { coveredBy: "Accordion" },
+  AccordionControl: { coveredBy: "Accordion" },
+  AccordionItem: { coveredBy: "Accordion" },
+  AccordionPanel: { coveredBy: "Accordion" },
   Box: { function: { written: boxSpec }, look: "draws none" },
   Button: { function: { written: buttonSpec }, look: { written: buttonLook } },
   ButtonGroup: { coveredBy: "Button" },

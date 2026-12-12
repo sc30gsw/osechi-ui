@@ -222,7 +222,7 @@ export type LiteralValues<D> = { readonly [K in keyof D]-?: OneLiteral<D[K]> };
 
 export type ControlledKey = keyof ControlledProps<unknown>;
 
-export type ElementKey = "children" | "leftSection" | "rightSection";
+export type ElementKey = "children" | "leftSection" | "rightSection" | "chevron" | "icon";
 
 const unfilled = {
   value: true,
@@ -231,6 +231,8 @@ const unfilled = {
   children: true,
   leftSection: true,
   rightSection: true,
+  chevron: true,
+  icon: true,
 } satisfies Record<ControlledKey | ElementKey, true>;
 
 const fillable = (key: string) => key !== "__proto__" && !Object.hasOwn(unfilled, key);

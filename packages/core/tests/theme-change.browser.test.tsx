@@ -34,6 +34,13 @@ function carrierOf(component: unknown): Untyped | undefined {
 
 const required = { value: "first", label: "Label" };
 
+const accordionItem = library.AccordionItem as unknown as Untyped;
+
+const itemOf = new Map<unknown, Untyped>([
+  [library.AccordionControl, accordionItem],
+  [library.AccordionPanel, accordionItem],
+]);
+
 function rendered(element: () => JSX.Element) {
   const host = document.createElement("div");
   document.body.append(host);
@@ -55,13 +62,23 @@ function mount(
 ) {
   const component = Reflect.get(library, name) as Untyped;
   const carrier = carrierOf(component);
-  const created = () =>
+  const item = itemOf.get(component);
+  const member = () =>
     createComponent(component, {
       ...props,
       get children() {
         return child();
       },
     });
+  const created = () =>
+    item === undefined
+      ? member()
+      : createComponent(item, {
+          value: "first",
+          get children() {
+            return member();
+          },
+        });
   return rendered(() =>
     createComponent(library.OsechiProvider, {
       get theme() {

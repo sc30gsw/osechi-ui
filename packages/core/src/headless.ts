@@ -25,6 +25,7 @@ export async function createAgent(
   return create(options);
 }
 
+export { accordion, createAccordionController } from "@ui-sdk/core/accordion";
 export { collapsible, createCollapsibleController } from "@ui-sdk/core/collapsible";
 export { tabs } from "@ui-sdk/core/tabs";
 export { tabsIndicator } from "@ui-sdk/core/renderer";

@@ -433,8 +433,19 @@ test.for(builtComponents)(
   },
 );
 
+function compiledClassesFor(name: string, element: Element, every: string[]): string[] {
+  const parts = partsOn(name, element);
+  if (parts.length > 0) return parts.flatMap((part) => compiled[name][part]);
+  const classes = classesOf(element);
+  const ofAMember = builtComponents.some(
+    (other) =>
+      other !== name && classes.some((found) => found.startsWith(builtStableClass(other, ""))),
+  );
+  return ofAMember ? [] : every;
+}
+
 test.for(builtComponents)(
-  "%s with unstyled drops every class of its compiled styles from every part, and keeps every stable part class and every consumer class",
+  "%s with unstyled drops every class of its compiled styles from every part, a member it carries keeping its own, and keeps every stable part class and every consumer class",
   async (name, context) => {
     const parts = partsOf(name);
     const everyCompiledClass = Object.values(compiled[name]).flat();
@@ -448,7 +459,9 @@ test.for(builtComponents)(
         expect(
           elements.flatMap((element) =>
             classesOf(element)
-              .filter((found) => everyCompiledClass.includes(found))
+              .filter((found) =>
+                compiledClassesFor(name, element, everyCompiledClass).includes(found),
+              )
               .map((found) => `${found} on <${element.tag}>`),
           ),
           "no class of the compiled styles",

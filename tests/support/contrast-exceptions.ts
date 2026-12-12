@@ -120,6 +120,17 @@ export const contrastExceptions: readonly ContrastException[] = [
     variantPart(undefined, "default"),
   ),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, variantPart(undefined, "default")),
+  ...excused(
+    "edge",
+    "--osechi-color-separator",
+    "--osechi-color-body",
+    bothSchemes,
+    componentPart(
+      "AccordionItem",
+      rootPart,
+      ':is([data-variant="default"], [data-variant="contained"]):not(:last-child)',
+    ),
+  ),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("Modal")),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("TabsList")),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("TextInput")),

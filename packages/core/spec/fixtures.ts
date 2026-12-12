@@ -86,6 +86,31 @@ export function tabs({
   ]);
 }
 
+type AccordionFixture = {
+  readonly root?: Props;
+  readonly firstControl?: Props;
+  readonly firstPanel?: Props;
+};
+
+const accordionValues = ["a", "b", "c"] as const;
+
+export function accordion({
+  root = {},
+  firstControl = {},
+  firstPanel = {},
+}: AccordionFixture = {}): Node<"Accordion"> {
+  return unbuilt(
+    "Accordion",
+    root,
+    accordionValues.map((value, index) =>
+      fixture("AccordionItem", { value }, [
+        unbuilt("AccordionControl", index === 0 ? firstControl : {}, value.toUpperCase()),
+        unbuilt("AccordionPanel", index === 0 ? firstPanel : {}, `Panel ${value.toUpperCase()}`),
+      ]),
+    ),
+  );
+}
+
 export function modal(unbuiltProps?: Props): Node<"Modal"> {
   const dialog = { label: "Dialog", opened: true };
   return unbuiltProps === undefined

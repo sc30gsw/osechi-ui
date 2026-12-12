@@ -73,14 +73,15 @@ export function withoutLeadingRules(html: string): string {
   return html.replace(leadingRules, "");
 }
 
-export function memberMarkupOf(html: string, carrierClass: string, memberClass: string): string {
+export function memberMarkupOf(html: string, carrierPrefix: string, memberPrefix: string): string {
   let rest = html;
   for (;;) {
     const unwrapped = withoutLeadingRules(rest);
     const [outer] = elementsOf(unwrapped);
     const classes = outer === undefined ? [] : classesOf(outer);
     const carriers =
-      !classes.includes(memberClass) && classes.some((found) => found.startsWith(carrierClass));
+      !classes.some((found) => found.startsWith(memberPrefix)) &&
+      classes.some((found) => found.startsWith(carrierPrefix));
     if (!carriers || topLevelTags(unwrapped).length !== 1) return rest;
     rest = unwrapped.slice(unwrapped.indexOf(">") + 1, unwrapped.lastIndexOf("</"));
   }

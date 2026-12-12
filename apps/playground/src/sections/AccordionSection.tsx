@@ -54,7 +54,7 @@ export function AccordionSection() {
         data-testid={accordionTestIds.styled}
         multiple
         value={opened()}
-        onChange={setOpened}
+        onChange={(next) => setOpened(next)}
         variant="separated"
         chevronPosition="left"
         order={4}

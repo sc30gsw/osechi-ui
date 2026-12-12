@@ -6,12 +6,14 @@ import {
   type ButtonLoadingPhase,
 } from "#/packages/core/src/button-states.ts";
 import {
+  claimStep,
+  type ClaimChange,
   fieldHolderOf,
   given,
+  holdsTheField,
   inputLook,
   inputWiring,
-  joinedBy,
-  leftBy,
+  unheldInputWiring,
 } from "#/packages/core/src/input-states.ts";
 import { stepPastDisabled } from "#/packages/core/src/roving-step.ts";
 import {
@@ -201,7 +203,7 @@ type InputProps = {
   labelIsDiv: boolean;
   error: boolean;
   success: boolean;
-  withErrorStyles: boolean;
+  invalid: boolean;
 };
 
 function asteriskIn(value: TlaValue, where: string): InputProps["withAsterisk"] {
@@ -210,8 +212,7 @@ function asteriskIn(value: TlaValue, where: string): InputProps["withAsterisk"] 
   throw new Error(`${where}: the model holds withAsterisk ${JSON.stringify(text)}.`);
 }
 
-function inputPage(alive: readonly number[], props: InputProps): Vars {
-  const holder = fieldHolderOf(alive);
+function inputPage(alive: readonly number[], label: number, props: InputProps): Vars {
   const message = (shown: boolean) => given(shown ? "message" : undefined);
   const wired = inputWiring({
     required: props.required,
@@ -226,18 +227,11 @@ function inputPage(alive: readonly number[], props: InputProps): Vars {
       success: message(props.success),
     },
   });
-  const alone = inputWiring({
-    required: props.required,
-    marked: false,
-    withAsterisk: undefined,
-    withAria: props.withAria,
-    labelIsDiv: false,
-    shown: { label: false, description: false, error: false, success: false },
-  });
+  const unheld = unheldInputWiring({ required: props.required, withAria: props.withAria });
   const look = inputLook({
-    error: props.error,
-    success: props.success,
-    withErrorStyles: props.withErrorStyles,
+    error: props.invalid,
+    success: false,
+    withErrorStyles: true,
     withSuccessStyles: true,
   });
   const attributes = (wiring: typeof wired, id: boolean) => ({
@@ -251,14 +245,14 @@ function inputPage(alive: readonly number[], props: InputProps): Vars {
   return {
     ...props,
     alive: [...alive],
-    label: holder ?? 0,
+    label,
     asterisk: wired.asterisk,
     inputs: mountableInputs.map((input) =>
       !alive.includes(input)
         ? "unmounted"
-        : input === holder
+        : holdsTheField(alive, input)
           ? attributes(wired, true)
-          : attributes(alone, false),
+          : attributes(unheld, false),
     ),
   };
 }
@@ -274,25 +268,35 @@ export function inputStatesSuccessors(vars: Vars): Successor[] {
     labelIsDiv: booleanIn(vars.labelIsDiv, where),
     error: booleanIn(vars.error, where),
     success: booleanIn(vars.success, where),
-    withErrorStyles: booleanIn(vars.withErrorStyles, where),
+    invalid: booleanIn(vars.invalid, where),
   };
-  const toggled = (label: string, name: "required" | "error" | "success"): Successor => ({
-    label,
-    to: inputPage(alive, { ...props, [name]: !props[name] }),
+  const label = numberIn(vars.label, where);
+  const claimed = (label: string, change: ClaimChange<number>): Successor => {
+    const step = claimStep(alive, change);
+    const holder = step.holderChanged ? (fieldHolderOf(step.alive) ?? 0) : vars.label;
+    return { label, to: inputPage(step.alive, numberIn(holder, where), props) };
+  };
+  const toggled = (
+    action: string,
+    name: "required" | "error" | "success" | "invalid",
+  ): Successor => ({
+    label: action,
+    to: inputPage(alive, label, { ...props, [name]: !props[name] }),
   });
   const nextAsterisk = { unset: "shown", shown: "hidden", hidden: "unset" } as const;
   return [
     ...mountableInputs.map((input) =>
       alive.includes(input)
-        ? { label: `unmount_${input}`, to: inputPage(leftBy(alive, input), props) }
-        : { label: `mount_${input}`, to: inputPage(joinedBy(alive, input), props) },
+        ? claimed(`unmount_${input}`, { leaves: input })
+        : claimed(`mount_${input}`, { joins: input }),
     ),
     toggled("toggleRequired", "required"),
     {
       label: "nextAsterisk",
-      to: inputPage(alive, { ...props, withAsterisk: nextAsterisk[props.withAsterisk] }),
+      to: inputPage(alive, label, { ...props, withAsterisk: nextAsterisk[props.withAsterisk] }),
     },
     toggled("toggleError", "error"),
     toggled("toggleSuccess", "success"),
+    toggled("toggleInvalid", "invalid"),
   ];
 }

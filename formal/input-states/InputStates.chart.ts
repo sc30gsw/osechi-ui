@@ -1,1 +1,1 @@
-export const setup = { marked: true, withAria: true, labelIsDiv: false, withErrorStyles: true };
+export const setup = { marked: true, withAria: true, labelIsDiv: false };

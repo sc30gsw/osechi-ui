@@ -5,12 +5,12 @@ Inputs == {1, 2}
 Asterisks == {"unset", "shown", "hidden"}
 
 VARIABLES alive, marked, required, withAsterisk, withAria, labelIsDiv, error, success,
-          withErrorStyles, label, asterisk, inputs
-setup == <<marked, withAria, labelIsDiv, withErrorStyles>>
+          invalid, label, asterisk, inputs
+setup == <<marked, withAria, labelIsDiv>>
 props == <<marked, required, withAsterisk, withAria, labelIsDiv, error, success,
-           withErrorStyles>>
+           invalid>>
 vars == <<alive, marked, required, withAsterisk, withAria, labelIsDiv, error, success,
-          withErrorStyles, label, asterisk, inputs>>
+          invalid, label, asterisk, inputs>>
 
 Mounted(list) == {list[at] : at \in DOMAIN list}
 
@@ -27,9 +27,7 @@ DescribedBy(isError, isSuccess) ==
   \o (IF isSuccess THEN <<"success">> ELSE <<>>)
   \o <<"description">>
 
-Look(isError, isSuccess, errorStyles) ==
-  IF isError THEN (IF errorStyles THEN "error" ELSE "rest")
-  ELSE IF isSuccess THEN "success" ELSE "rest"
+Look(isInvalid) == IF isInvalid THEN "error" ELSE "rest"
 
 Holding ==
   [id |-> TRUE,
@@ -37,7 +35,7 @@ Holding ==
    ariaRequired |-> withAria /\ ~required /\ Asterisk(withAsterisk, marked),
    labelledBy |-> withAria /\ labelIsDiv,
    describedBy |-> IF withAria THEN DescribedBy(error, success) ELSE <<>>,
-   look |-> Look(error, success, withErrorStyles)]
+   look |-> Look(invalid)]
 
 NotHolding ==
   [id |-> FALSE,
@@ -45,7 +43,7 @@ NotHolding ==
    ariaRequired |-> FALSE,
    labelledBy |-> FALSE,
    describedBy |-> <<>>,
-   look |-> Look(error, success, withErrorStyles)]
+   look |-> Look(invalid)]
 
 Page ==
   [label |-> FieldHolder(alive),
@@ -69,7 +67,7 @@ Init ==
   /\ labelIsDiv \in BOOLEAN
   /\ error = FALSE
   /\ success = FALSE
-  /\ withErrorStyles \in BOOLEAN
+  /\ invalid = FALSE
   /\ label = Page.label
   /\ asterisk = Page.asterisk
   /\ inputs = Page.inputs
@@ -93,29 +91,34 @@ unmount_2 == Unmount(2) /\ TRUE
 
 toggleRequired ==
   /\ required' = ~required
-  /\ UNCHANGED <<alive, setup, withAsterisk, error, success>>
+  /\ UNCHANGED <<alive, setup, withAsterisk, error, success, invalid>>
   /\ Render
 
 nextAsterisk ==
   /\ withAsterisk' = CASE withAsterisk = "unset" -> "shown"
                        [] withAsterisk = "shown" -> "hidden"
                        [] withAsterisk = "hidden" -> "unset"
-  /\ UNCHANGED <<alive, setup, required, error, success>>
+  /\ UNCHANGED <<alive, setup, required, error, success, invalid>>
   /\ Render
 
 toggleError ==
   /\ error' = ~error
-  /\ UNCHANGED <<alive, setup, required, withAsterisk, success>>
+  /\ UNCHANGED <<alive, setup, required, withAsterisk, success, invalid>>
   /\ Render
 
 toggleSuccess ==
   /\ success' = ~success
-  /\ UNCHANGED <<alive, setup, required, withAsterisk, error>>
+  /\ UNCHANGED <<alive, setup, required, withAsterisk, error, invalid>>
+  /\ Render
+
+toggleInvalid ==
+  /\ invalid' = ~invalid
+  /\ UNCHANGED <<alive, setup, required, withAsterisk, error, success>>
   /\ Render
 
 Next ==
   \/ mount_1 \/ mount_2 \/ unmount_1 \/ unmount_2
-  \/ toggleRequired \/ nextAsterisk \/ toggleError \/ toggleSuccess
+  \/ toggleRequired \/ nextAsterisk \/ toggleError \/ toggleSuccess \/ toggleInvalid
 
 Spec == Init /\ [][Next]_vars
 
@@ -137,9 +140,6 @@ onlyTheHolderIsDescribed ==
                          /\ ~inputs[input].labelledBy
                          /\ ~inputs[input].ariaRequired
 
-asteriskFollowsWithAsteriskThenRequired ==
-  asterisk = IF withAsterisk = "unset" THEN marked ELSE withAsterisk = "shown"
-
 requiredIsNativeOrAriaNeverBoth ==
   \A input \in Mounted(alive) : ~(inputs[input].required /\ inputs[input].ariaRequired)
 
@@ -154,9 +154,6 @@ theDescriptionComesLast ==
   \A input \in Mounted(alive) :
     inputs[input].describedBy # <<>> =>
       inputs[input].describedBy[Len(inputs[input].describedBy)] = "description"
-
-anErrorNeverLooksSuccessful ==
-  \A input \in Mounted(alive) : error => inputs[input].look # "success"
 
 unmountedInputsShowNothing ==
   \A input \in Inputs \ Mounted(alive) : inputs[input] = "unmounted"

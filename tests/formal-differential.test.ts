@@ -56,7 +56,7 @@ test(
 );
 
 test(
-  "TLC passes InputStates and reaches 1920 states: 16 setups of 4 fixed boolean props, each with 5 lists of mounted Inputs in the order they mounted, 3 values of withAsterisk and 2 of each of required, error and success",
+  "TLC passes InputStates and reaches 1920 states: 8 setups of 3 fixed boolean props, each with 5 lists of mounted Inputs in the order they mounted, 3 values of withAsterisk and 2 of each of required, error, success and invalid",
   { tags: ["rule:restated-model-input-states-tied"] },
   async () => {
     expect((await graphOf(inputStates)).states.size).toBe(1920);

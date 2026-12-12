@@ -10,7 +10,7 @@ type InputVars = {
   labelIsDiv: unknown;
   error: unknown;
   success: unknown;
-  withErrorStyles: unknown;
+  invalid: unknown;
   label: unknown;
 };
 
@@ -46,7 +46,7 @@ export function state(vars: InputVars): Record<string, string> {
     Messages: `${vars.error === true ? "error" : "no error"}, ${
       vars.success === true ? "success" : "no success"
     }`,
-    "Error styles": vars.withErrorStyles === true ? "on" : "off",
+    Invalid: vars.invalid === true ? "the Inputs are invalid" : "the Inputs are valid",
   };
 }
 
@@ -64,5 +64,8 @@ export function step(action: string, from: InputVars, to: InputVars): string {
   }
   if (action === "toggleError")
     return to.error === true ? "an error is given" : "the error is cleared";
-  return to.success === true ? "a success message is given" : "the success message is cleared";
+  if (action === "toggleSuccess") {
+    return to.success === true ? "a success message is given" : "the success message is cleared";
+  }
+  return to.invalid === true ? "the Inputs are marked invalid" : "the Inputs are marked valid";
 }

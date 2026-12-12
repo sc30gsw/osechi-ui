@@ -20,7 +20,19 @@ export default skillChecks({
     {
       name: "an Input that unmounted keeps the field",
       why: "An Input lets go of the field when it unmounts, so the label never names an input no element has.",
-      edits: [{ file: kernel, replace: "  return alive.filter((each) => each !== input);", with: "  return alive;" }],
+      edits: [{ file: kernel, replace: '"joins" in change ? [...alive, change.joins] : alive.filter((each) => each !== change.leaves);', with: '"joins" in change ? [...alive, change.joins] : alive;' }],
+      steps: [{ run: { tool: "vitest", files: [differential] }, expect: { fail: [{ file: differential, test: replay }] } }],
+    },
+    {
+      name: "the wrapper misses a change of the Input holding its field",
+      why: "The wrapper renders again only when the holder changes, so a missed change leaves the label naming an Input that no longer holds the field.",
+      edits: [{ file: kernel, replace: "  return { alive: next, holderChanged: fieldHolderOf(next) !== fieldHolderOf(alive) };", with: "  return { alive: next, holderChanged: next.length > alive.length && alive.length === 0 };" }],
+      steps: [{ run: { tool: "vitest", files: [differential] }, expect: { fail: [{ file: differential, test: replay }] } }],
+    },
+    {
+      name: "an Input that does not hold the field shows the wrapper's asterisk as aria-required",
+      why: "Only the Input holding the field takes the wrapper's required mark; another one is required by its own prop alone.",
+      edits: [{ file: kernel, replace: "    marked: false,\n    withAsterisk: undefined,\n", with: "    marked: true,\n    withAsterisk: undefined,\n" }],
       steps: [{ run: { tool: "vitest", files: [differential] }, expect: { fail: [{ file: differential, test: replay }] } }],
     },
     {

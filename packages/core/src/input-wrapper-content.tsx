@@ -1,6 +1,12 @@
 import { isServer, type JSX } from "@solidjs/web";
 import { children, createSignal, For, onCleanup, Show, untrack } from "solid-js";
-import { fieldHolderOf, inputWiring, joinedBy, leftBy } from "#/src/input-states.ts";
+import {
+  type ClaimChange,
+  claimStep,
+  fieldHolderOf,
+  holdsTheField,
+  inputWiring,
+} from "#/src/input-states.ts";
 import {
   type ClaimingInput,
   type InputCarriers,
@@ -43,10 +49,10 @@ export function InputWrapperContent(props: InputWrapperContentProps): JSX.Elemen
     claims();
     return fieldHolderOf(alive);
   };
-  const move = (next: readonly ClaimingInput[]) => {
-    const before = fieldHolderOf(alive);
-    alive = next;
-    if (!isServer && fieldHolderOf(alive) !== before) setClaims((count) => count + 1);
+  const move = (change: ClaimChange<ClaimingInput>) => {
+    const step = claimStep(alive, change);
+    alive = step.alive;
+    if (!isServer && step.holderChanged) setClaims((count) => count + 1);
   };
   const inputId = () => claimant()?.id() ?? props.inputId;
   const order = () => props.wrapper.inputWrapperOrder ?? defaultOrder;
@@ -75,9 +81,15 @@ export function InputWrapperContent(props: InputWrapperContentProps): JSX.Elemen
     labelledBy: () => (wiring().labelledBy ? `${inputId()}-label` : undefined),
   };
   const claim = (input: ClaimingInput) => {
-    move(joinedBy(alive, input));
-    if (!isServer) onCleanup(() => move(leftBy(alive, input)));
-    return { ...field, held: () => claimant() === input };
+    move({ joins: input });
+    if (!isServer) onCleanup(() => move({ leaves: input }));
+    return {
+      ...field,
+      held: () => {
+        claims();
+        return holdsTheField(alive, input);
+      },
+    };
   };
   return (
     <InputWrapperContext value={{ ...props.carriers, claim }}>

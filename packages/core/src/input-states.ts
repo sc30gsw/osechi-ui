@@ -46,16 +46,37 @@ export function inputLook(props: InputLookProps): InputLook {
   return props.success && props.withSuccessStyles ? "success" : "rest";
 }
 
-export function joinedBy<Input>(alive: readonly Input[], input: Input): readonly Input[] {
-  return [...alive, input];
-}
-
-export function leftBy<Input>(alive: readonly Input[], input: Input): readonly Input[] {
-  return alive.filter((each) => each !== input);
-}
+export type ClaimChange<Input> = { readonly joins: Input } | { readonly leaves: Input };
 
 export function fieldHolderOf<Input>(alive: readonly Input[]): Input | undefined {
   return alive[0];
+}
+
+export function holdsTheField<Input>(alive: readonly Input[], input: Input): boolean {
+  return fieldHolderOf(alive) === input;
+}
+
+export function claimStep<Input>(
+  alive: readonly Input[],
+  change: ClaimChange<Input>,
+): { readonly alive: readonly Input[]; readonly holderChanged: boolean } {
+  const next =
+    "joins" in change ? [...alive, change.joins] : alive.filter((each) => each !== change.leaves);
+  return { alive: next, holderChanged: fieldHolderOf(next) !== fieldHolderOf(alive) };
+}
+
+export function unheldInputWiring(props: {
+  readonly required: boolean;
+  readonly withAria: boolean;
+}): InputWiring {
+  return inputWiring({
+    required: props.required,
+    marked: false,
+    withAsterisk: undefined,
+    withAria: props.withAria,
+    labelIsDiv: false,
+    shown: { label: false, description: false, error: false, success: false },
+  });
 }
 
 export function given(value: unknown): boolean {

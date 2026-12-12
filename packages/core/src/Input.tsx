@@ -7,7 +7,7 @@ import {
   inputFieldKeys,
   type InputFieldProps,
 } from "#/src/input-field-props.ts";
-import { inputLook, inputWiring } from "#/src/input-states.ts";
+import { inputLook, unheldInputWiring } from "#/src/input-states.ts";
 import { useInputWrapper } from "#/src/input-wrapper-context.ts";
 import { inputVariables } from "#/src/Input.variables.ts";
 import { InputClearButton } from "#/src/InputClearButton.tsx";
@@ -181,15 +181,7 @@ export function Input(rawProps: InputProps) {
     bottomSection: "bottomSection",
   });
   const wiring = () =>
-    field()?.wiring() ??
-    inputWiring({
-      required: props.required,
-      marked: false,
-      withAsterisk: undefined,
-      withAria: props.withAria,
-      labelIsDiv: false,
-      shown: { label: false, description: false, error: false, success: false },
-    });
+    field()?.wiring() ?? unheldInputWiring({ required: props.required, withAria: props.withAria });
   const { bottomSection, leftSection, rightSection } = madeInInput(
     { size: () => props.size },
     () => ({

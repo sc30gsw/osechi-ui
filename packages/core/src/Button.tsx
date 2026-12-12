@@ -295,6 +295,10 @@ export function Button(rawProps: ButtonProps) {
     }),
     isNativeButton,
   );
+  const givenOnRoot = (key: string) => {
+    const given = (props.attributes?.root as Record<string, unknown> | undefined)?.[key];
+    return typeof given === "boolean" && key.startsWith("aria-") ? String(given) : given;
+  };
   const handleClick = (
     event: MouseEvent & { currentTarget: HTMLButtonElement; target: Element },
   ) => {
@@ -318,16 +322,23 @@ export function Button(rawProps: ButtonProps) {
         (key === "aria-busy" && focusAttrs().ariaBusy),
       own: {
         get type() {
-          return isNativeButton() ? "button" : undefined;
+          return (
+            (givenOnRoot("type") as JSX.ButtonHTMLAttributes<HTMLButtonElement>["type"]) ??
+            (isNativeButton() ? "button" : undefined)
+          );
         },
         get disabled() {
-          return focusAttrs().disabled ? true : undefined;
+          return focusAttrs().disabled ? true : (givenOnRoot("disabled") as boolean | undefined);
         },
         get "aria-disabled"() {
-          return focusAttrs().ariaDisabled ? "true" : undefined;
+          return focusAttrs().ariaDisabled
+            ? "true"
+            : (givenOnRoot("aria-disabled") as "true" | "false" | undefined);
         },
         get "aria-busy"() {
-          return focusAttrs().ariaBusy ? "true" : undefined;
+          return focusAttrs().ariaBusy
+            ? "true"
+            : (givenOnRoot("aria-busy") as "true" | "false" | undefined);
         },
       },
       keep: [

@@ -15,7 +15,7 @@ The `Accordion` section shows two accordions. The modelled one has Shipping, Ret
 
 ## How to get to it (user POV)
 
-- Follow the `Accordion` link, or scroll to the `Accordion` section below `Disclosure`.
+- Follow the `Accordion` link, or scroll to the `Accordion` section below the `Emphasise` button.
 - Press Shipping, then Returns, then press a focused control's arrows, Home and End.
 - Press Colours and Sizes in the styled accordion and read `Open items`.
 

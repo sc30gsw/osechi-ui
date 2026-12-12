@@ -5,7 +5,7 @@ import { parseAction } from "../../../../scripts/formal/state-graph.ts";
 import { pathBetween, type StepTable } from "../../../../scripts/formal/step-table.ts";
 import { keyOf, type TlaValue } from "../../../../scripts/formal/tla-value.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
-import { manuallyOpenedTest as test } from "#/tests/support/e2e-playground.ts";
+import type { manuallyOpenedTest } from "#/tests/support/e2e-playground.ts";
 
 function playgroundUrl(app: App): string {
   if (app.baseUrl === undefined) throw new Error("the playground target has no base URL");
@@ -65,7 +65,10 @@ function replaysOf<State extends object>(replay: GraphReplay<State>): Replay<Sta
   });
 }
 
-export function replayGraph<State extends object>(replay: GraphReplay<State>): void {
+export function replayGraph<State extends object>(
+  replay: GraphReplay<State>,
+  test: typeof manuallyOpenedTest,
+): void {
   describe(`every step of the model of ${replay.name}`, { serial: true }, () => {
     let page: Page;
     let url: string;

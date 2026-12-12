@@ -16,7 +16,11 @@ import {
   type TlaValue,
   varsMatch,
 } from "../../../scripts/formal/tla-value.ts";
-import { accordionTestIds, modelledAccordion, panelOf } from "#/src/sections/accordion-setups.ts";
+import {
+  accordionTestIds,
+  modelledAccordion,
+  accordionPanelOf,
+} from "#/src/sections/accordion-setups.ts";
 import { type GraphReplay, replayGraph } from "#/tests/support/graph-replay.ts";
 import { manuallyOpenedTest as test } from "#/tests/support/e2e-playground.ts";
 import { consoleProblemsSinceLastAsked, opened } from "#/tests/support/opening.ts";
@@ -69,7 +73,7 @@ function seenOn(page: Page): Promise<Seen> {
 function shownPanels(page: Page): Promise<string[]> {
   return Promise.all(
     labels.map(async (label) =>
-      (await page.getByText(panelOf(label), { exact: true }).isVisible()) ? [label] : [],
+      (await page.getByText(accordionPanelOf(label), { exact: true }).isVisible()) ? [label] : [],
     ),
   ).then((each) => each.flat());
 }
@@ -149,6 +153,6 @@ describe(
     }) => {
       expect(replay.table.states.size).toBe(7);
     });
-    replayGraph(replay);
+    replayGraph(replay, test);
   },
 );

@@ -39,4 +39,4 @@ export const styledItems = [
   { value: "care", label: "Care", panel: "Wash cold and dry flat." },
 ] as const;
 
-export const panelOf = (label: string) => `${label} panel`;
+export const accordionPanelOf = (label: string) => `${label} panel`;

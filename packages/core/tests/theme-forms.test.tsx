@@ -52,17 +52,16 @@ test("a Box with no provider gives its functions an empty theme, and a provider 
 
 test("on a part, vars sits over styles, and on the root the style sits over both", () => {
   const elements = rendered(() =>
-    createComponent(library.Disclosure, {
-      label: "Label",
-      children: "Content",
-      styles: { root: { "--a": "styles", "--b": "styles" }, summary: { "--a": "styles" } },
-      vars: () => ({ root: { "--a": "vars", "--b": "vars" }, summary: { "--a": "vars" } }),
+    createComponent(library.Button, {
+      children: "Label",
+      styles: { root: { "--a": "styles", "--b": "styles" }, label: { "--a": "styles" } },
+      vars: () => ({ root: { "--a": "vars", "--b": "vars" }, label: { "--a": "vars" } }),
       style: [{ "--b": "style" }, () => "--c: style"],
     }),
   );
 
-  expect(styleOf(partOf(elements, "osechi-Disclosure-summary"))).toEqual({ "--a": "vars" });
-  expect(styleOf(partOf(elements, "osechi-Disclosure-root"))).toEqual({
+  expect(styleOf(partOf(elements, "osechi-Button-label"))).toEqual({ "--a": "vars" });
+  expect(styleOf(partOf(elements, "osechi-Button-root"))).toEqual({
     "--a": "vars",
     "--b": "style",
     "--c": "style",

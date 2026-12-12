@@ -23,7 +23,7 @@ const storyFiles = [
   "apps/storybook/src/ColorSchemeScript.stories.tsx",
   "apps/storybook/src/CommonProps.stories.tsx",
   "apps/storybook/src/Container.stories.tsx",
-  "apps/storybook/src/Disclosure.stories.tsx",
+  "apps/storybook/src/Accordion.stories.tsx",
   "apps/storybook/src/Flex.stories.tsx",
   "apps/storybook/src/Grid.stories.tsx",
   "apps/storybook/src/GridCol.stories.tsx",

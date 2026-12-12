@@ -68,7 +68,7 @@ inEveryEngine((browser) => {
     );
 
     test(
-      "with scripts off, the theme's primaryColor re-themes the Button, its hover and its light variant, the selected tab, the open disclosure, the focused text input and the focus ring",
+      "with scripts off, the theme's primaryColor re-themes the Button, its hover and its light variant, the selected tab, the focused text input and the focus ring",
       { tags: ["rule:palettes-shades-const-lists"] },
       async () => {
         const { page, expected } = opened;
@@ -88,7 +88,6 @@ inEveryEngine((browser) => {
         }, rule ?? "");
         const button = page.getByTestId("default");
         const selectedTab = page.getByRole("tab", { selected: true }).first();
-        const summary = page.locator("summary", { hasText: "Toggle" });
 
         try {
           await expect.poll(() => computed(button, "background-color")).toBe(shade("6"));
@@ -99,9 +98,6 @@ inEveryEngine((browser) => {
           await expect.poll(() => computed(selectedTab, "border-bottom-color")).toBe(shade("6"));
           await button.hover();
           await expect.poll(() => computed(button, "background-color")).toBe(shade("7"));
-          await summary.click();
-          await expect.poll(() => computed(summary, "background-color")).toBe(shade("6"));
-          await summary.click();
           const email = page.getByRole("textbox", { name: "Email" });
           await email.focus();
           await page.keyboard.press("ArrowRight");

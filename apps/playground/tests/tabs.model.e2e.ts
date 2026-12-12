@@ -23,6 +23,7 @@ import {
   varsMatch,
 } from "../../../scripts/formal/tla-value.ts";
 import { consoleProblemsSinceLastAsked, opened } from "#/tests/support/opening.ts";
+import { manuallyOpenedTest as test } from "#/tests/support/e2e-playground.ts";
 import { type GraphReplay, replayGraph } from "#/tests/support/graph-replay.ts";
 import {
   clickTab,
@@ -314,7 +315,7 @@ describe(
   "the models of Tabs, replayed on the playground",
   { tags: ["rule:drive-generated-check-replay", "rule:restated-model-tabs-tied"] },
   () => {
-    for (const replay of tabsSetups.map(rovingReplay)) replayGraph(replay);
-    for (const replay of controlledReplays) replayGraph(replay);
+    for (const replay of tabsSetups.map(rovingReplay)) replayGraph(replay, test);
+    for (const replay of controlledReplays) replayGraph(replay, test);
   },
 );

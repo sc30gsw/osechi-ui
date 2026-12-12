@@ -7,13 +7,14 @@ import {
   accordionSection,
   accordionTestIds,
   accordionValues,
-  panelOf,
+  accordionPanelOf,
   styledItems,
 } from "#/src/sections/accordion-setups.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
-import { test } from "#/tests/support/e2e-playground.ts";
+import { located, test } from "#/tests/support/e2e-playground.ts";
 import { computed } from "#/tests/support/playground.ts";
 import { hydrationTimeout } from "#/tests/support/readiness.ts";
+import type { Target } from "#/tests/support/targets.ts";
 
 function sectionOf(page: Page): Locator {
   return page.locator(`section[aria-label="${accordionSection}"]`);
@@ -39,7 +40,7 @@ function controlOf(accordion: Locator, label: string): Locator {
 }
 
 function panelRoot(accordion: Locator, label: string): Locator {
-  return accordion.getByText(panelOf(label), { exact: true }).locator("..");
+  return accordion.getByText(accordionPanelOf(label), { exact: true }).locator("..");
 }
 
 function count(section: Locator, name: string): Promise<string | null> {
@@ -83,7 +84,7 @@ describe("the Accordion section in a freshly hydrated page", () => {
     await expect.poll(() => count(section, accordionNames.ended)).toBe("2");
     expect(await count(section, accordionNames.started)).toBe("2");
     await expect
-      .poll(() => accordion.getByText(panelOf("Shipping"), { exact: true }).isVisible())
+      .poll(() => accordion.getByText(accordionPanelOf("Shipping"), { exact: true }).isVisible())
       .toBe(false);
   });
 
@@ -104,10 +105,10 @@ describe("the Accordion section in a freshly hydrated page", () => {
     await expect.poll(() => returns.getAttribute("aria-expanded")).toBe("true");
     expect(await shipping.getAttribute("aria-expanded")).toBe("false");
     await expect
-      .poll(() => accordion.getByText(panelOf("Returns"), { exact: true }).isVisible())
+      .poll(() => accordion.getByText(accordionPanelOf("Returns"), { exact: true }).isVisible())
       .toBe(true);
     await expect
-      .poll(() => accordion.getByText(panelOf("Shipping"), { exact: true }).isVisible())
+      .poll(() => accordion.getByText(accordionPanelOf("Shipping"), { exact: true }).isVisible())
       .toBe(false);
   });
 
@@ -214,15 +215,39 @@ describe("the Accordion section in a freshly hydrated page", () => {
     expect(await computed(panel, "transition-duration")).toBe("0s");
     await shipping.click();
     await expect
-      .poll(() => accordion.getByText(panelOf("Shipping"), { exact: true }).isVisible(), {
+      .poll(() => accordion.getByText(accordionPanelOf("Shipping"), { exact: true }).isVisible(), {
         timeout: 200,
       })
       .toBe(true);
     await shipping.click();
     await expect
-      .poll(() => accordion.getByText(panelOf("Shipping"), { exact: true }).isVisible(), {
+      .poll(() => accordion.getByText(accordionPanelOf("Shipping"), { exact: true }).isVisible(), {
         timeout: 200,
       })
       .toBe(false);
+  });
+});
+
+const styledParts: Target = { role: "button", name: "Styled parts" };
+
+describe("the Styles API's accordion in a freshly hydrated page", () => {
+  test("styles on a part beats the library's style and the consumer's class on that part, closed and open", async ({
+    expected,
+    screen,
+    styleOf,
+  }) => {
+    const control = located(screen, styledParts);
+    const content = screen.getByText("Content of the styled parts");
+
+    expect(await styleOf(styledParts, "background-color")).toBe(expected("partBackground"));
+    expect(await styleOf(styledParts, "color")).toBe(expected("partText"));
+    expect(await styleOf(styledParts, "outline-style")).toBe("solid");
+    expect(await styleOf(styledParts, "cursor")).toBe("pointer");
+
+    await control.click();
+    await expect.poll(() => control.getAttribute("aria-expanded")).toBe("true");
+    await expect.poll(() => content.isVisible()).toBe(true);
+    expect(await styleOf(styledParts, "background-color")).toBe(expected("partBackground"));
+    expect(await styleOf(styledParts, "color")).toBe(expected("partText"));
   });
 });

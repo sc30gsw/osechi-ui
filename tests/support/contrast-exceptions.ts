@@ -106,13 +106,6 @@ export const contrastExceptions: readonly ContrastException[] = [
   ]),
   ...inVariant("green", "subtle", [["9", "1", ["light"]]]),
   ...excused(
-    "text",
-    paletteToken("primary", contrastShade),
-    paletteToken("primary", "6"),
-    bothSchemes,
-    componentPart("Disclosure", "summary", "[open]"),
-  ),
-  ...excused(
     "edge",
     border,
     "--osechi-color-surface",

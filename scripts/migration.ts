@@ -69,7 +69,7 @@ const rows: readonly MigrationRow[] = [
     tests: [
       "a <button> named exactly Default is on the page and has the library's background, text colour and height",
       "a consumer's plain class beats the library default it targets, and nothing else",
-      "a theme's primaryColor re-themes the Button, its hover and its light variant, the selected tab, the open disclosure, the focused text input and the focus ring",
+      "a theme's primaryColor re-themes the Button, its hover and its light variant, the selected tab, the focused text input and the focus ring",
       "the nearest provider's primaryColor paints Outer theme in a dark island, in that element's own scheme, under an outer provider whose selector is an id",
       "the nearest provider's primaryColor paints Inner theme on a scope that is a dark island, in that element's own scheme, under an outer provider whose selector is an id",
       "the nearest provider's primaryColor paints Inner theme in a light island, in that element's own scheme, under an outer provider whose selector is an id",
@@ -86,7 +86,7 @@ const rows: readonly MigrationRow[] = [
     tests: [
       "the <button> named exactly Default is on the page with scripts off and has the library's background, text colour and height",
       "a consumer's plain class beats the library default it targets with scripts off, and nothing else",
-      "with scripts off, the theme's primaryColor re-themes the Button, its hover and its light variant, the selected tab, the open disclosure, the focused text input and the focus ring",
+      "with scripts off, the theme's primaryColor re-themes the Button, its hover and its light variant, the selected tab, the focused text input and the focus ring",
       "with scripts off, %s is painted by the nearest provider's primaryColor in that element's own scheme, under an outer provider whose selector is an id",
       "with scripts off, the consumer's rule for the class that classes.root names beats the library's style it targets, and nothing else",
       "with scripts off, unstyled leaves a button looking like a button the library does not style, and keeps the stable class",
@@ -184,28 +184,6 @@ const rows: readonly MigrationRow[] = [
     tests: ["no upstream exception is past its expiry date"],
     status: "stays",
     note: notPlaywright,
-  },
-  {
-    source: "apps/playground/tests/disclosure.test.ts",
-    tests: [
-      "starts closed, opens on a click of its summary and closes on the next click",
-      "opens on Enter and closes on Space while its summary has focus",
-      "keeps a closed disclosure inside an open one looking closed",
-      "styles on a part beats the library's style and the consumer's class on that part, closed and open",
-    ],
-    status: "ported",
-    e2e: "apps/playground/tests/disclosure.e2e.ts",
-    e2eTestsPerTarget: 4,
-    note: "The scripts-on cases port. Defect check: the open summary background forced to the surface token, both suites fail",
-  },
-  {
-    source: "apps/playground/tests/disclosure.test.ts",
-    tests: [
-      "a disclosure opens with scripts turned off",
-      "scripts off: a part's styles beat the library and the consumer's class, closed and open",
-    ],
-    status: "stays",
-    note: "`web()` has no `javaScriptEnabled`",
   },
   {
     source: "apps/playground/tests/layer-order.test.ts",
@@ -584,8 +562,8 @@ const helpers = [
   "| tests/support/served-app.ts `inEveryEngine()` | one target per engine of `enginesToVerify()` in `e2e.config.ts` | every e2e test |",
   "| apps/playground/tests/support/opening.ts `opened()` until `hydrated` | apps/playground/tests/support/e2e-playground.ts `openedHydrated()`, with apps/playground/tests/support/readiness.ts, which both share | every e2e test |",
   "| the console listening of opening.ts and console-check.ts | tests/support/console-recorder.ts, an init script whose records the `hydrated` fixture checks after each test, matched against `reportsToTheConsole` as `opened` matches | every e2e test |",
-  "| apps/playground/tests/support/playground.ts `openPage()` and `computed()` | the `expected` and `styleOf` fixtures of e2e-playground.ts, with apps/playground/tests/support/targets.ts | text-input, disclosure |",
-  "| scripts/expected-values.ts `expectedValues()` | the same function, given each runner's reader | text-input, disclosure |",
+  "| apps/playground/tests/support/playground.ts `openPage()` and `computed()` | the `expected` and `styleOf` fixtures of e2e-playground.ts, with apps/playground/tests/support/targets.ts | text-input |",
+  "| scripts/expected-values.ts `expectedValues()` | the same function, given each runner's reader | text-input |",
   "| tests/support/server-process.ts | tests/support/server-supervisor.ts, which `app.command` of each development target runs so stdout, stderr and their order are separate files | dev-diagnostics |",
   "",
 ];

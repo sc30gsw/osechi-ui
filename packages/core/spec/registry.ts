@@ -57,7 +57,6 @@ export const registry = {
     look: "draws none",
   },
   Container: { function: { written: containerSpec }, look: "draws none" },
-  Disclosure: { function: { writtenBy: "step 12" }, look: { writtenBy: "step 12" } },
   Flex: { function: { written: flexSpec }, look: "draws none" },
   Grid: { function: { written: gridSpec }, look: "draws none" },
   GridCol: { coveredBy: "Grid" },

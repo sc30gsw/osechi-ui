@@ -54,16 +54,16 @@ type Where = [
 
 const places: Where[] = [
   [
-    "a Disclosure's root",
-    untyped(library.Disclosure),
-    (given) => ({ label: "Label", attributes: { root: given } }),
-    "details",
+    "a Button's root",
+    untyped(library.Button),
+    (given) => ({ children: "Label", attributes: { root: given } }),
+    "button",
   ],
   [
-    "a Disclosure's content part",
-    untyped(library.Disclosure),
-    (given) => ({ label: "Label", attributes: { content: given } }),
-    "details > div",
+    "a Button's label part",
+    untyped(library.Button),
+    (given) => ({ children: "Label", attributes: { label: given } }),
+    '[class~="osechi-Button-label"]',
   ],
   [
     "the root of a Box around a wrapped Center",
@@ -72,10 +72,10 @@ const places: Where[] = [
     "div",
   ],
   [
-    "a Disclosure's root, as a prop",
-    untyped(library.Disclosure),
-    (given) => ({ label: "Label", ...given }),
-    "details",
+    "a Button's root, as a prop",
+    untyped(library.Button),
+    (given) => ({ children: "Label", ...given }),
+    "button",
   ],
   ["a TextInput's root, as a prop", untyped(library.TextInput), (given) => given, "input"],
   ["a tab's root bound to its slot, as a prop", Tab, (given) => given, '[role="tab"]'],

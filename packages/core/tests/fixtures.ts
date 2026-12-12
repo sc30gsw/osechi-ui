@@ -176,14 +176,6 @@ export const fixtures: {
     elementProps: { children: true },
     props: { children: "Content" },
   },
-  Disclosure: {
-    tag: "details",
-    booleanAttribute: "open",
-    takesDisplay: true,
-    polymorphic: false,
-    elementProps: { children: true },
-    props: { label: "Label", children: "Content" },
-  },
   Flex: {
     tag: "div",
     booleanAttribute: "hidden",

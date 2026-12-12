@@ -11,7 +11,6 @@ import { ColorSchemeSection } from "#/src/sections/ColorSchemeSection.tsx";
 import { ColourVariantsSection } from "#/src/sections/ColourVariantsSection.tsx";
 import { ContainerSection } from "#/src/sections/ContainerSection.tsx";
 import { ChangingPropsSection } from "#/src/sections/ChangingPropsSection.tsx";
-import { DisclosureSection } from "#/src/sections/DisclosureSection.tsx";
 import { FlexSection } from "#/src/sections/FlexSection.tsx";
 import { GridSection } from "#/src/sections/GridSection.tsx";
 import { GroupSection } from "#/src/sections/GroupSection.tsx";
@@ -62,7 +61,6 @@ export default function App() {
         <UnstyledButtonSection />
         <LoaderSection />
         <ChangingPropsSection />
-        <DisclosureSection />
         <AccordionSection />
         <CollapseSection />
         <TextInputSection />

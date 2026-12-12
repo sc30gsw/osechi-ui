@@ -7,7 +7,7 @@ import {
   accordionTestIds,
   accordionValues,
   modelledAccordion,
-  panelOf,
+  accordionPanelOf,
   styledItems,
 } from "#/src/sections/accordion-setups.ts";
 
@@ -37,7 +37,7 @@ export function AccordionSection() {
                 onTransitionStart={() => setStarted((count) => count + 1)}
                 onTransitionEnd={() => setEnded((count) => count + 1)}
               >
-                {panelOf(item.label)}
+                {accordionPanelOf(item.label)}
               </Accordion.Panel>
             </Accordion.Item>
           )}

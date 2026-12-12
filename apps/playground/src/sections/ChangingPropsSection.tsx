@@ -1,5 +1,6 @@
 import { createSignal } from "solid-js";
-import { Button, Disclosure } from "@osechi/core";
+import { Accordion, Button } from "@osechi/core";
+import { refOf } from "#/src/ref-of.ts";
 
 export function ChangingPropsSection() {
   const [emphasised, setEmphasised] = createSignal(false);
@@ -13,13 +14,23 @@ export function ChangingPropsSection() {
       >
         Emphasise
       </Button>
-      <Disclosure
-        label="Follows"
+      <Accordion
+        data-testid="follows"
         class={{ outlined: emphasised() }}
-        classes={{ summary: { danger: emphasised() } }}
+        classes={{ control: { danger: emphasised() } }}
       >
-        Follows the Emphasise button
-      </Disclosure>
+        <Accordion.Item value="follows" ref={refOf("AccordionItem")}>
+          <Accordion.Control
+            ref={refOf("AccordionControl")}
+            chevron={<Accordion.Chevron ref={refOf("AccordionChevron")} />}
+          >
+            Follows
+          </Accordion.Control>
+          <Accordion.Panel ref={refOf("AccordionPanel")}>
+            Follows the Emphasise button
+          </Accordion.Panel>
+        </Accordion.Item>
+      </Accordion>
     </>
   );
 }

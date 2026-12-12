@@ -5,10 +5,10 @@ import {
   accordionTestIds,
   accordionValues,
   modelledAccordion,
-  panelOf,
+  accordionPanelOf,
   styledItems,
 } from "#/src/sections/accordion-setups.ts";
-import { inEveryEngine, openPage, scriptModes } from "#/tests/support/playground.ts";
+import { computed, inEveryEngine, openPage, scriptModes } from "#/tests/support/playground.ts";
 
 const url = inject("playgroundUrl");
 
@@ -26,9 +26,10 @@ inEveryEngine((browser) => {
             .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("aria-expanded"))),
         ).toEqual(modelledAccordion.items.map(() => "false"));
         for (const { label } of modelledAccordion.items) {
-          expect(await modelled.getByText(panelOf(label), { exact: true }).isVisible(), label).toBe(
-            false,
-          );
+          expect(
+            await modelled.getByText(accordionPanelOf(label), { exact: true }).isVisible(),
+            label,
+          ).toBe(false);
         }
         const [sizes, ...closed] = styledItems;
         expect(await styled.getByText(sizes.panel, { exact: true }).isVisible()).toBe(true);
@@ -43,5 +44,27 @@ inEveryEngine((browser) => {
         await close();
       }
     });
+  });
+
+  test("scripts off: a part's styles beat the library and the consumer's class on an Accordion's control", async () => {
+    const { page, expected, close } = await openPage(browser(), url, { javaScriptEnabled: false });
+    try {
+      const control = page.getByRole("button", { name: "Styled parts", exact: true });
+      expect(
+        await computed(control, "background-color"),
+        "styles.control beats both the .danger class that classes.control names and the library's background",
+      ).toBe(expected("partBackground"));
+      expect(
+        await computed(control, "color"),
+        "styles.control beats the library's text colour",
+      ).toBe(expected("partText"));
+      expect(
+        await computed(control, "outline-style"),
+        "the .outlined class that classes.control names still applies",
+      ).toBe("solid");
+      expect(await computed(control, "cursor"), "the library's cursor stays").toBe("pointer");
+    } finally {
+      await close();
+    }
   });
 });

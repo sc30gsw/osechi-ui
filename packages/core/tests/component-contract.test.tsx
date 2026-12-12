@@ -596,7 +596,7 @@ test.for(components)(
   },
 );
 
-type DisclosureProps = Parameters<typeof Library.Disclosure>[0];
+type ButtonProps = Parameters<typeof Library.Button>[0];
 type PartsOf<Props extends { classes?: unknown }> = keyof Exclude<
   NonNullable<Props["classes"]>,
   (...args: never[]) => unknown
@@ -610,9 +610,9 @@ function TakesTone(props: { tone: "calm" | "loud" }) {
   return <section>{props.tone}</section>;
 }
 
-test("Disclosure's classes take summary, a key of its stylex.create block, and not label", () => {
-  expectTypeOf<"summary">().toExtend<PartsOf<DisclosureProps>>();
-  expectTypeOf<"label">().not.toExtend<PartsOf<DisclosureProps>>();
+test("Button's classes take section, a key of its stylex.create block, and not leftSection, a prop", () => {
+  expectTypeOf<"section">().toExtend<PartsOf<ButtonProps>>();
+  expectTypeOf<"leftSection">().not.toExtend<PartsOf<ButtonProps>>();
 });
 
 test("PolymorphicProps takes the attributes of the element component names and the props of the component it names, refuses every style prop that component declares never, and refuses a prop neither declares, such as nonsense", () => {

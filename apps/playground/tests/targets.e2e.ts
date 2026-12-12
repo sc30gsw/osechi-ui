@@ -1,6 +1,7 @@
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import type { Page } from "playwright";
+import { styledItems } from "#/src/sections/accordion-setups.ts";
 import { tabNames, tabsSetups } from "#/src/sections/tabs-setups.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { located, test } from "#/tests/support/e2e-playground.ts";
@@ -15,7 +16,7 @@ const sectioned = accountTabs.flatMap(({ name, leftSection, rightSection }) =>
 const targets: [Target, string][] = [
   [{ role: "textbox", name: "Email" }, "inline-block"],
   [{ role: "button", name: "Default" }, "inline-flex"],
-  [{ text: "Toggle" }, "list-item"],
+  [{ text: styledItems[0].panel }, "block"],
   [{ role: "link", name: "Inline centered link" }, "inline-flex"],
   ...sectioned.map((name): [Target, string] => [{ role: "tab", name }, "flex"]),
   [{ role: "tab", name: `In ${tabNames.controlled.inbox}` }, "flex"],
@@ -23,7 +24,7 @@ const targets: [Target, string][] = [
 
 describe("styleOf reads the element the runner's own locator finds", () => {
   test(
-    "for a name from aria-label, from text, from flex children, beside a hidden arrow and for a role-less summary, the locator finds one element and styleOf reads its own display",
+    "for a name from aria-label, from text, from flex children, beside a hidden arrow and for the role-less text of a panel, the locator finds one element and styleOf reads its own display",
     { tags: ["rule:e2e-suite-config-ts"] },
     async ({ screen, styleOf }) => {
       expect(sectioned.length).toBeGreaterThan(1);

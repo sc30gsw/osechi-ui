@@ -131,7 +131,7 @@ export const contrastExceptions: readonly ContrastException[] = [
     border,
     "--osechi-color-body",
     bothSchemes,
-    componentPart("TextInput", "input", "default"),
+    componentPart("Input", "input", "default"),
   ),
 ];
 

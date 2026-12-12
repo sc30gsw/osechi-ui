@@ -10,6 +10,7 @@ import { colorSchemeScriptSpec } from "#/spec/ColorSchemeScript.ts";
 import { containerSpec } from "#/spec/Container.ts";
 import { flexSpec } from "#/spec/Flex.ts";
 import { gridSpec } from "#/spec/Grid.ts";
+import { inputSpec } from "#/spec/Input.ts";
 import { groupSpec } from "#/spec/Group.ts";
 import { loaderSpec } from "#/spec/Loader.ts";
 import { simpleGridSpec } from "#/spec/SimpleGrid.ts";
@@ -21,6 +22,7 @@ import { accordionLook } from "#/spec/look/Accordion.ts";
 import { closeButtonLook } from "#/spec/look/CloseButton.ts";
 import { collapseLook } from "#/spec/look/Collapse.ts";
 import { foundationsLook } from "#/spec/look/foundations.ts";
+import { inputLook } from "#/spec/look/Input.ts";
 import { loaderLook } from "#/spec/look/Loader.ts";
 import { tabsLook } from "#/spec/look/Tabs.ts";
 import { textInputLook } from "#/spec/look/TextInput.ts";
@@ -65,6 +67,13 @@ export const registry = {
   Grid: { function: { written: gridSpec }, look: "draws none" },
   GridCol: { coveredBy: "Grid" },
   Group: { function: { written: groupSpec }, look: "draws none" },
+  Input: { function: { written: inputSpec }, look: { written: inputLook } },
+  InputDescription: { coveredBy: "Input" },
+  InputError: { coveredBy: "Input" },
+  InputLabel: { coveredBy: "Input" },
+  InputPlaceholder: { coveredBy: "Input" },
+  InputSuccess: { coveredBy: "Input" },
+  InputWrapper: { coveredBy: "Input" },
   Loader: { function: { written: loaderSpec }, look: { written: loaderLook } },
   Modal: {
     function: { written: modalSpec, completedBy: "step 13" },

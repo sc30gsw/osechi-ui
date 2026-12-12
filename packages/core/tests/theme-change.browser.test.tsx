@@ -41,6 +41,16 @@ const itemOf = new Map<unknown, Untyped>([
   [library.AccordionPanel, accordionItem],
 ]);
 
+function standsAlone(component: Untyped, props: Record<string, unknown>): boolean {
+  const host = document.createElement("div");
+  try {
+    render(() => createComponent(component, props), host)();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function rendered(element: () => JSX.Element) {
   const host = document.createElement("div");
   document.body.append(host);
@@ -58,10 +68,10 @@ function mount(
   name: string,
   theme: () => Library.OsechiTheme,
   child: () => Node,
-  props: object = required,
+  props: Record<string, unknown> = required,
 ) {
   const component = Reflect.get(library, name) as Untyped;
-  const carrier = carrierOf(component);
+  const carrier = standsAlone(component, props) ? undefined : carrierOf(component);
   const item = itemOf.get(component);
   const member = () =>
     createComponent(component, {

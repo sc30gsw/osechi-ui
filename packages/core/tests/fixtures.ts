@@ -160,6 +160,14 @@ export const fixtures: {
     elementProps: { children: true },
     props: { children: "Content" },
   },
+  CloseButton: {
+    tag: "button",
+    booleanAttribute: "disabled",
+    takesDisplay: true,
+    polymorphic: true,
+    elementProps: { children: true, icon: true },
+    props: { children: "Close", icon: "X" },
+  },
   Collapse: {
     tag: "div",
     booleanAttribute: "inert",

@@ -57,6 +57,7 @@ Each feature file starts with an H1 title and one paragraph that describes what 
 - [Colour and variants](./colour-variants.md) covers the white and gradient variants, orange, `autoContrast`, a theme's `primaryShade` and `defaultGradient`, a field's focus ring and the disabled look.
 - [Size, radius and motion](./size-radius-motion.md) covers the control height and its step at 48rem, a theme's `defaultRadius` and a `radius` prop that wins, Button's motion and a `Transition` with and without reduced motion.
 - [UnstyledButton and Loader](./buttons-and-loader.md) covers `UnstyledButton`'s default `type="button"`, polymorphic anchor and click handling, and `Loader`'s `oval`, `bars` and `dots` shapes with `role="status"` and reduced motion.
+- [CloseButton](./close-button.md) covers `CloseButton`'s `subtle` and `transparent` variants, `size`/`iconSize`, click handling and `disabled` state.
 - [Colour scheme](./color-scheme.md) covers the scheme buttons, the system's scheme, storage, the pre-paint script and a forced section.
 - [Accordion](./accordion.md) covers presses and keys, every step of its model, the panel's handlers, a controlled `multiple` accordion, `keepMounted={false}`, its look and reduced motion.
 - [Collapse](./collapse.md) covers the height and the width over the duration, the transition handlers, `keepMounted`, `keepMountedMode` and reduced motion.

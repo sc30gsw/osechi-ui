@@ -51,6 +51,14 @@ export const CustomIcon: Story = {
   },
 };
 
+export const WithChildren: Story = {
+  args: { children: "Dismiss" },
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole("button", { name: "Close" });
+    await expect(button).toHaveTextContent("Dismiss");
+  },
+};
+
 export const Disabled: Story = {
   args: { disabled: true },
   play: async ({ canvas }) => {
@@ -68,3 +76,5 @@ export const EveryVariant: Story = everyValueOf(meta, "variant", {
     },
   ],
 });
+
+export const EveryDisabled: Story = everyValueOf(meta, "disabled");

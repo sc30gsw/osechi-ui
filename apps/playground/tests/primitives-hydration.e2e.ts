@@ -11,7 +11,7 @@ import {
   stylesheetUnreadable,
 } from "#/tests/support/opening.ts";
 import { livePage, playwrightPage } from "#/tests/support/e2e-page.ts";
-import { manuallyOpenedTest, test } from "#/tests/support/e2e-playground.ts";
+import { test, test as playgroundTest } from "#/tests/support/e2e-playground.ts";
 
 const probe = "output[data-hydration-probe]";
 const revealWait = { timeout: 5_000 };
@@ -334,7 +334,7 @@ describe("primitives hydration", () => {
     await expect.poll(() => line(page, "Clicks on the region")).toBe("Clicks on the region: 1");
   });
 
-  manuallyOpenedTest(
+  test(
     "while the page hydrates, a browser command called in a component's body or from the first run of an effect created before its primitive does nothing, and called from the first run of an effect created after it acts",
     { tags: ["rule:state-command-runs-whenever"] },
     async ({ app, browser }) => {
@@ -345,7 +345,7 @@ describe("primitives hydration", () => {
     },
   );
 
-  manuallyOpenedTest(
+  test(
     "a page that hydrates scrolled past fixedAt calls no headroom callback, and one that hydrates at the top calls onPin and onFix",
     { tags: ["rule:page-hydrates-scrolled-past"] },
     async ({ app, browser }) => {
@@ -356,7 +356,7 @@ describe("primitives hydration", () => {
     },
   );
 
-  manuallyOpenedTest(
+  test(
     "a page opened until stylesheetsLoaded has every stylesheet loaded, so a test that reads its layout reads it styled, however late the stylesheet arrives",
     { tags: ["rule:playground-test-shared-helper"] },
     async ({ app, browser }) => {
@@ -377,7 +377,12 @@ describe("primitives hydration", () => {
   );
 
   for (const { what, html, failure, said } of stylesheetFailures()) {
-    manuallyOpenedTest(
+    const test = playgroundTest.extend({
+      reportsToTheConsole: async ({ platform: _platform }, use) => {
+        await use(said);
+      },
+    });
+    test(
       `opening until stylesheetsLoaded ${what}`,
       { tags: ["rule:opening-playground-page-until"] },
       async ({ app, browser }) => {

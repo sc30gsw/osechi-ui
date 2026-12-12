@@ -371,7 +371,7 @@ export type CarriedStyling<OwnPart extends string = string, OuterPart extends st
   readonly from: StylesApiInput;
   readonly parts: { readonly [Part in OwnPart]?: OuterPart };
   readonly theme: () => OsechiTheme;
-  readonly unstyles?: true;
+  readonly passesUnstyled: boolean;
 };
 
 type VariablesOption<Of, Props> = [Of] extends [Variables<infer Rows>]
@@ -627,8 +627,7 @@ export function createParts(
   const partClass = (name: string): JSX.ClassValue => {
     const carried = carriedAs(name);
     return [
-      props.unstyled ||
-      (carried !== undefined && carried.unstyles === true && carried.from.unstyled)
+      props.unstyled || (carried !== undefined && carried.passesUnstyled && carried.from.unstyled)
         ? undefined
         : stylex.attrs(compiled[name]).class,
       stableClass(component, name),

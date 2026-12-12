@@ -79,7 +79,7 @@ export function TextInput(rawProps: TextInputProps) {
     from: props,
     parts,
     theme,
-    unstyles: true,
+    passesUnstyled: true,
   });
   return (
     <div {...root} ref={(element) => props.rootRef?.(element)}>

@@ -96,7 +96,7 @@ export function Grid(rawProps: GridProps) {
     columns: () => props.columns,
     grow: () => props.grow,
     queries: container.queries,
-    col: { component: "Grid", from: props, parts: { root: "col" }, theme },
+    col: { component: "Grid", from: props, parts: { root: "col" }, theme, passesUnstyled: false },
   };
   const grid = (
     <div {...root}>

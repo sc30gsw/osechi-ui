@@ -67,7 +67,7 @@ export function InputWrapper(rawProps: InputWrapperProps) {
             from: props,
             parts,
             theme,
-            unstyles: true,
+            passesUnstyled: true,
           }),
           field: () => undefined,
         }}

@@ -142,8 +142,12 @@ export function bindSlot(
     const dispatch =
       dispatchers.get(name) ??
       ((event: Handled) => {
+        let stopped = false;
         for (const props of inOrder) {
-          if (!event.defaultPrevented) call(props[name], event);
+          if (stopped || (props === behaviour && event.defaultPrevented)) continue;
+          const before = event.defaultPrevented;
+          call(props[name], event);
+          stopped = !before && event.defaultPrevented;
         }
       });
     dispatchers.set(name, dispatch);

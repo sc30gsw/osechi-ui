@@ -94,15 +94,15 @@ export default skillChecks({
       edits: [
         {
           file: "packages/core/src/Button.tsx",
-          replace: 'const isNativeButton = () => props.renderRoot === undefined && props.component === "button";',
-          with: "const isNativeButton = () => true;",
+          replace: "    }),\n    isNativeButton,\n  );",
+          with: "    }),\n    () => true,\n  );",
         },
       ],
       steps: [
         {
-          run: { tool: "vitest", files: ["packages/core/tests/button-server.test.tsx"], seed: 2129404205 },
+          run: { tool: "vitest", files: ["packages/core/tests/button-parity.browser.test.tsx"], seed: 2129404205 },
           expect: {
-            fail: [{ file: "packages/core/tests/button-server.test.tsx", saying: "Counterexample", test: "the markup the server renders for the root has the tag and the attributes the oracle gives for them" }],
+            fail: [{ file: "packages/core/tests/button-parity.browser.test.tsx", saying: "Counterexample", test: "for generated props, the root's attributes, focus and activation are what the reference gives for them" }],
           },
         },
       ],

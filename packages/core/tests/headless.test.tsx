@@ -201,6 +201,28 @@ test(
 );
 
 test(
+  "bindSlot reaches the consumer's and the component's handlers with an event whose default is already prevented, and the behaviour's only with one that is not",
+  { tags: ["rule:part-bound-behaviour-slot"] },
+  () => {
+    for (const prevented of [false, true]) {
+      const calls: string[] = [];
+      const bound = bindSlot(
+        { onClick: () => calls.push("consumer") },
+        { onClick: () => calls.push("component") },
+        () => ({ onClick: () => calls.push("behaviour") }),
+      );
+      const handled = { ...event(), defaultPrevented: prevented };
+
+      (bound.onClick as (handled: Handled) => void)(handled);
+
+      expect(calls, `prevented: ${prevented}`).toEqual(
+        prevented ? ["consumer", "component"] : ["consumer", "component", "behaviour"],
+      );
+    }
+  },
+);
+
+test(
   "bindSlot keeps the behaviour's value of each placement property and of any custom property it returns over the consumer's, as an object or as a string, and the consumer's value of every other property",
   { tags: ["rule:part-bound-behaviour-slot"] },
   () => {

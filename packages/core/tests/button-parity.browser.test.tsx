@@ -154,3 +154,26 @@ test(
     }
   },
 );
+
+test("a click whose default an ancestor already prevented still reaches the consumer's handler", () => {
+  const host = document.createElement("div");
+  document.body.append(host);
+  host.addEventListener("click", (event) => event.preventDefault());
+  let clicks = 0;
+  const dispose = render(
+    () =>
+      createComponent(Button, {
+        onClick: () => (clicks += 1),
+        children: label,
+      }),
+    host,
+  );
+  try {
+    host.querySelector("button")?.click();
+
+    expect(clicks).toBe(1);
+  } finally {
+    dispose();
+    host.remove();
+  }
+});

@@ -12,7 +12,7 @@ A part bound to a behaviour slot merges the consumer's, the component's and the 
 A part bound to a slot is given three sets of props: the consumer's and the styles' (`styled`, what `createParts` returns for the part), the component's own (`component`, the `own` entry of the map given to `bind`), and the SDK's for the slot. `bindSlot` in `packages/core/src/headless.ts` merges them in one order, whatever they hold:
 
 - The SDK is told only attributes, the consumer's over the component's, and the id that is the consumer's, else the component's. It is told no handler, ref, class or style.
-- An event reaches the consumer's handler, then the component's, then the SDK's, and stops after the first that prevents its default. A handler written as Solid's bound pair `[handler, data]` counts as one.
+- An event reaches the consumer's handler, then the component's, then the SDK's, and stops after the first that prevents its default. An event whose default was prevented before it reached the part still reaches the consumer's and the component's handlers, but not the SDK's. A handler written as Solid's bound pair `[handler, data]` counts as one.
 - A ref receives the element in the same order.
 - The id is the consumer's, else the component's, else the SDK's.
 - The class is ours alone, even if the SDK gave one.

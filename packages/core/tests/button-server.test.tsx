@@ -1,11 +1,14 @@
 import { createComponent, type JSX, renderToString } from "@solidjs/web";
 import fc from "fast-check";
+import type { Component } from "solid-js";
 import { expect, test } from "vite-plus/test";
-import { Button } from "#/dist/index.js";
+import { Button as Library } from "#/dist/index.js";
 import { casesDrawn, plainCases, type Placement } from "#/tests/button-cases.ts";
 import { type ButtonCase, expectedRoot, judgedAttributes } from "#/tests/button-oracle.ts";
-import { rootElementOf } from "#/tests/markup.ts";
+import { rootElementOf, valuesOf } from "#/tests/markup.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
+
+const Button = Library as Component<Record<string, unknown>>;
 
 function Custom(props: JSX.HTMLAttributes<HTMLElement>) {
   return <section {...props} />;
@@ -30,7 +33,7 @@ function rendered(given: ButtonCase, placement: Placement): string {
     ...(given.renderRoot === undefined ? {} : { renderRoot: renderRoots[given.renderRoot] }),
     children: "Action",
   };
-  return renderToString(() => createComponent(Button as never, props as never));
+  return renderToString(() => createComponent(Button, props));
 }
 
 test(
@@ -51,10 +54,37 @@ test(
         expect(root.tag).toBe(expected.tag);
         expect(judged).toEqual(expected.attributes);
       }),
-      { numRuns: 300 },
+      { numRuns: 300, examples: plainCases },
     );
-    for (const [{ given, placement }] of plainCases) {
-      expect(rootElementOf(rendered(given, placement)).tag).toBe(expectedRoot(given).tag);
-    }
   },
 );
+
+test("a native Button given a type of undefined renders type=button, as one given none does", () => {
+  const root = rootElementOf(
+    renderToString(() => createComponent(Button, { type: undefined, children: "Action" })),
+  );
+
+  expect(valuesOf(root, "type")).toEqual(["button"]);
+});
+
+test("a Button whose component is a function gives it none of the root's attributes but the data attributes, and its own state", () => {
+  const seen: Record<string, unknown>[] = [];
+  const Probe = (props: Record<string, unknown>) => {
+    seen.push({ ...props });
+    return <section />;
+  };
+  renderToString(() =>
+    createComponent(Button, {
+      component: Probe,
+      attributes: {
+        root: { type: "submit", disabled: true, "aria-busy": false, "data-x": "y", title: "t" },
+      },
+    }),
+  );
+
+  const [given] = seen;
+  expect(given).toMatchObject({ "data-x": "y" });
+  for (const name of ["type", "disabled", "aria-busy", "title"]) {
+    expect(given?.[name], name).toBeUndefined();
+  }
+});

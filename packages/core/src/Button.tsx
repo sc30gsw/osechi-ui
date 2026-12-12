@@ -250,10 +250,6 @@ function invokeClick(
   }
 }
 
-function formTypeOf(given: unknown): "button" | "submit" | "reset" {
-  return given === "submit" || given === "reset" ? given : "button";
-}
-
 function isPresentAttribute(value: unknown): boolean {
   return value !== undefined && value !== false && value !== null;
 }
@@ -285,17 +281,18 @@ export function Button(rawProps: ButtonProps) {
     rawProps.color !== undefined || rawProps.variant !== undefined;
   const isUnstyled = () => "unstyled" in props && Boolean(props.unstyled);
   const isNativeButton = () => props.renderRoot === undefined && props.component === "button";
-  const givenType = () => ("type" in props ? props.type : undefined);
   const behaviour = createBehaviour(
     button,
     () => ({
       disabled: interaction().disabled || interaction().loading,
       focusableWhenDisabled: interaction().loading && !interaction().disabled,
-      type: formTypeOf(givenType()),
     }),
     isNativeButton,
   );
+  const wrapsAComponent = () =>
+    props.renderRoot === undefined && typeof props.component === "function";
   const givenOnRoot = (key: string) => {
+    if (wrapsAComponent()) return undefined;
     const given = (props.attributes?.root as Record<string, unknown> | undefined)?.[key];
     return typeof given === "boolean" && key.startsWith("aria-") ? String(given) : given;
   };
@@ -318,6 +315,7 @@ export function Button(rawProps: ButtonProps) {
     createParts(buttonVariables, styles, props, {
       owns: (key) =>
         key === "onClick" ||
+        (key === "type" && !("type" in props && props.type !== undefined)) ||
         (key === "aria-disabled" && focusAttrs().ariaDisabled) ||
         (key === "aria-busy" && focusAttrs().ariaBusy),
       own: {

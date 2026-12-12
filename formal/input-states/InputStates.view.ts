@@ -23,7 +23,11 @@ function nameOf(input: unknown): string {
 }
 
 function mountedIn(alive: unknown): unknown[] {
-  return Array.isArray(alive) ? alive : [];
+  if (Array.isArray(alive)) return alive;
+  if (typeof alive !== "object" || alive === null) return [];
+  return Object.entries(alive)
+    .sort(([left], [right]) => Number(left) - Number(right))
+    .map(([, input]) => input);
 }
 
 const asteriskWords: Record<string, string> = {
@@ -41,8 +45,6 @@ export function state(vars: InputVars): Record<string, string> {
       vars.required === true ? "Input required" : "Input not required"
     }`,
     Asterisk: asteriskWords[String(vars.withAsterisk)],
-    Aria: vars.withAria === true ? "wired" : "withAria off",
-    "Label element": vars.labelIsDiv === true ? "div" : "label",
     Messages: `${vars.error === true ? "error" : "no error"}, ${
       vars.success === true ? "success" : "no success"
     }`,

@@ -1,6 +1,10 @@
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const seamTests = ["packages/core/tests/headless.test.tsx", "apps/playground/tests/behaviour-seam.test.ts"];
+const seamTests = [
+  "packages/core/tests/headless.test.tsx",
+  "packages/core/tests/button-server.test.tsx",
+  "apps/playground/tests/behaviour-seam.test.ts",
+];
 
 export default skillChecks({
   run: [{ tool: "check" }, { tool: "vitest", files: seamTests, seed: 2129404205 }],
@@ -42,6 +46,63 @@ export default skillChecks({
               { file: "packages/core/tests/headless.test.tsx", saying: "Counterexample", test: "bindSlot gives the behaviour only attributes, the consumer's over the component's" },
               { file: "packages/core/tests/headless.test.tsx", saying: "to be 'sdk'", test: "bindSlot keeps the behaviour's value of each placement property" },
             ],
+          },
+        },
+      ],
+    },
+    {
+      name: "an attribute the component lists as its own takes the SDK's value",
+      why: "A slot's ours must keep the SDK from writing an attribute the component decides, such as a Button's type or disabled.",
+      edits: [
+        {
+          file: "packages/core/src/headless.ts",
+          replace: "return merge(behaviour, oursAlone(ours, attributes), handlers, {",
+          with: "return merge(behaviour, handlers, {",
+        },
+      ],
+      steps: [
+        {
+          run: { tool: "vitest", files: ["packages/core/tests/headless.test.tsx"], seed: 2129404205 },
+          expect: {
+            fail: [{ file: "packages/core/tests/headless.test.tsx", saying: "Counterexample", test: "bindSlot takes the value of each attribute it is told is ours" }],
+          },
+        },
+      ],
+    },
+    {
+      name: "a behaviour binds its slots when its applies does not hold",
+      why: "A behaviour whose applies does not hold must leave its parts with their styled attributes and none of the SDK's.",
+      edits: [
+        {
+          file: "packages/core/src/headless.ts",
+          replace: "return [name, merge(() => (applies() ? behaved : unbehaved))];",
+          with: "return [name, merge(() => behaved)];",
+        },
+      ],
+      steps: [
+        {
+          run: { tool: "vitest", files: ["packages/core/tests/headless.test.tsx"], seed: 2129404205 },
+          expect: {
+            fail: [{ file: "packages/core/tests/headless.test.tsx", saying: "Counterexample", test: "createBehaviour binds the SDK's slots only while applies holds" }],
+          },
+        },
+      ],
+    },
+    {
+      name: "Button binds the SDK's button to every root",
+      why: "Only a native button root may be bound to the SDK's button, since the SDK gives any other root a role, a tab stop and key activation.",
+      edits: [
+        {
+          file: "packages/core/src/Button.tsx",
+          replace: 'const isNativeButton = () => props.renderRoot === undefined && props.component === "button";',
+          with: "const isNativeButton = () => true;",
+        },
+      ],
+      steps: [
+        {
+          run: { tool: "vitest", files: ["packages/core/tests/button-server.test.tsx"], seed: 2129404205 },
+          expect: {
+            fail: [{ file: "packages/core/tests/button-server.test.tsx", saying: "Counterexample", test: "the markup the server renders for the root has the tag and the attributes the oracle gives for them" }],
           },
         },
       ],

@@ -35,7 +35,7 @@ export default skillChecks({
     {
       name: "Button drops its default type",
       why: "A native Button must carry type=button by default.",
-      edits: [{ file: "packages/core/src/Button.tsx", replace: '        ? { type: "button" }', with: "        ? {}" }],
+      edits: [{ file: "packages/core/src/Button.tsx", replace: '(isNativeButton() ? "button" : undefined)', with: "undefined" }],
       steps: [{ run: componentRun, expect: { fail: [{ file: componentFile, saying: "type: expected null to be 'button'", test: 'with no component the root has type="button"' }] } }],
     },
     {

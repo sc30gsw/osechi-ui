@@ -495,6 +495,21 @@ function displayedNone(given: JSX.CSSProperties | string | undefined): JSX.CSSPr
   return typeof given === "string" ? `${given};display:none` : { ...given, display: "none" };
 }
 
+function forwardedPartOf(
+  component: string,
+  options: { readonly forwards?: string; readonly fallback?: object } | undefined,
+  ownAttributes: PartAttributes,
+  forwarded: object,
+): Part | undefined {
+  if (options?.forwards === undefined) return undefined;
+  if (options.fallback !== undefined) {
+    throw new Error(
+      `${component}: a part that is forwarded to another component takes no fallback; that component writes its own attributes.`,
+    );
+  }
+  return merge(ownAttributes, forwarded) as Part;
+}
+
 export function createParts<
   Of extends string | Variables,
   Styles extends Compiled,
@@ -627,11 +642,6 @@ export function createParts(
     ]);
   const control = options?.control;
   const forwards = options?.forwards;
-  if (forwards !== undefined && options?.fallback !== undefined) {
-    throw new Error(
-      `${component}: a part that is forwarded to another component takes no fallback; that component writes its own attributes.`,
-    );
-  }
   const root = merge(
     mods,
     () => carriedAttributes(rootPart, true),
@@ -712,8 +722,7 @@ export function createParts(
     );
   };
   const controlPart = control === undefined ? undefined : partOf(control);
-  const forwardedPart =
-    forwards === undefined ? undefined : (merge(ownAttributes, forwarded) as Part);
+  const forwardedPart = forwardedPartOf(component, options, ownAttributes, forwarded);
   const part = (name: string): Part => {
     if (forwardedPart !== undefined && name === forwards) return forwardedPart;
     return controlPart !== undefined && name === control ? controlPart : partOf(name);

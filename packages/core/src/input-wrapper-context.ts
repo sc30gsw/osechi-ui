@@ -21,7 +21,7 @@ export type ClaimingInput = {
   readonly withAria: () => boolean;
 };
 
-export type ClaimedField = {
+type ClaimedField = {
   readonly id: () => string;
   readonly wiring: () => InputWiring;
   readonly describedBy: () => string | undefined;

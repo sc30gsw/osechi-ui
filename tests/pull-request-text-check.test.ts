@@ -511,13 +511,17 @@ describe("the text check", () => {
     { tags: ["rule:pull-request-text-one-minute"] },
     async () => {
       const chartNamed = (name: string) =>
-        `\`\`\`mermaid\n${readFileSync(join(repositoryRoot, "tests/fixtures/unparsable-charts", `${name}.mmd`), "utf8").trimEnd()}\n\`\`\``;
+        `\`\`\`mermaid\n${readFileSync(join(repositoryRoot, "tests/fixtures/region-charts", `${name}.mmd`), "utf8").trimEnd()}\n\`\`\``;
       await inScratchPullRequest(({ head, check }) => {
         const body = (chart: string) => inVerification(bodyWith(minimal, undefined, head), chart);
 
         const outside = check({ title, body: body(chartNamed("regions-outside-a-state")) });
         const inside = check({ title, body: body(chartNamed("regions-inside-a-state")) });
         const notADiagram = check({ title, body: body("```mermaid\nnot a diagram\n```") });
+        const brokenFlowchart = check({
+          title,
+          body: body("```mermaid\nflowchart LR\n  A --> B -->\n```"),
+        });
 
         expect(outside.status).toBe(1);
         expect(outside.stderr).toContain("mermaid chart number 1 of the body does not parse");
@@ -525,6 +529,10 @@ describe("the text check", () => {
         expect([inside.status, inside.stderr]).toEqual([0, ""]);
         expect(notADiagram.status).toBe(1);
         expect(notADiagram.stderr).toContain("does not parse");
+        expect(outside.stderr).toContain("pstack statechart");
+        expect(brokenFlowchart.status).toBe(1);
+        expect(brokenFlowchart.stderr).toContain("does not parse");
+        expect(brokenFlowchart.stderr).not.toContain("pstack statechart");
       });
     },
   );

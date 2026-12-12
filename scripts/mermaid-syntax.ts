@@ -1,7 +1,10 @@
 import { JSDOM } from "jsdom";
 import { type Markdown } from "#/scripts/markdown.ts";
 
-const reasonLines = 3;
+const reasonLines = 4;
+const stateChart = /^\s*stateDiagram/m;
+const regionAdvice =
+  "Redraw the chart with pstack statechart instead of editing its text. The `--` that splits parallel regions stands on a line of its own inside the `state … {` block that holds them, never between two blocks.";
 
 async function loadParser() {
   const { window } = new JSDOM("");
@@ -21,11 +24,13 @@ export async function chartSyntaxProblems({ blocks }: Markdown): Promise<string[
   const mermaid = await loadParser();
   const problems: string[] = [];
   for (const [index, { lines }] of charts.entries()) {
+    const text = lines.join("\n");
     try {
-      await mermaid.parse(lines.join("\n"));
+      await mermaid.parse(text);
     } catch (error) {
+      const advice = stateChart.test(text) ? `\n${regionAdvice}` : "";
       problems.push(
-        `The mermaid chart number ${index + 1} of the body does not parse, so GitHub shows "Unable to render rich display" for it:\n${reasonOf(error)}\nRedraw the chart with pstack statechart instead of editing its text. The \`--\` that splits parallel regions stands on a line of its own inside the \`state … {\` block that holds them, never between two blocks.`,
+        `The mermaid chart number ${index + 1} of the body does not parse, so GitHub shows "Unable to render rich display" for it:\n${reasonOf(error)}${advice}`,
       );
     }
   }

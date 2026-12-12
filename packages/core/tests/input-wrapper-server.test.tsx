@@ -45,12 +45,19 @@ test("on the server, only the first Input created under a wrapper takes its id a
   expect(attribute(html, "input", "aria-describedby", 1)).toBeUndefined();
 });
 
-const messageComponents = ["InputLabel", "InputDescription", "InputError", "InputSuccess"];
+function compiledClassesOfEach(...components: string[]): string[] {
+  return components.flatMap((name) => Object.values(compiledClassesOf(name)).flat());
+}
 
-function carriedCompiledClassesIn(html: string, carriedComponents: string[]): string[] {
-  const compiled = carriedComponents.flatMap((name) =>
-    Object.values(compiledClassesOf(name)).flat(),
-  );
+const messageClasses = compiledClassesOfEach(
+  "InputLabel",
+  "InputDescription",
+  "InputError",
+  "InputSuccess",
+);
+const inputAndMessageClasses = [...compiledClassesOfEach("Input"), ...messageClasses];
+
+function carriedCompiledClassesIn(html: string, compiled: string[]): string[] {
   return elementsOf(html)
     .flatMap((element) => valuesOf(element, "class").flatMap((value) => String(value).split(" ")))
     .filter((name) => compiled.includes(name));
@@ -67,8 +74,8 @@ test("TextInput with unstyled drops the compiled classes of the Input, label and
       }),
     );
 
-  expect(carriedCompiledClassesIn(html(false), ["Input", ...messageComponents])).not.toEqual([]);
-  expect(carriedCompiledClassesIn(html(true), ["Input", ...messageComponents])).toEqual([]);
+  expect(carriedCompiledClassesIn(html(false), inputAndMessageClasses)).not.toEqual([]);
+  expect(carriedCompiledClassesIn(html(true), inputAndMessageClasses)).toEqual([]);
 });
 
 test("Input.Wrapper with unstyled drops the compiled classes of the label and messages it renders", () => {
@@ -82,6 +89,6 @@ test("Input.Wrapper with unstyled drops the compiled classes of the label and me
       }),
     );
 
-  expect(carriedCompiledClassesIn(html(false), messageComponents)).not.toEqual([]);
-  expect(carriedCompiledClassesIn(html(true), messageComponents)).toEqual([]);
+  expect(carriedCompiledClassesIn(html(false), messageClasses)).not.toEqual([]);
+  expect(carriedCompiledClassesIn(html(true), messageClasses)).toEqual([]);
 });

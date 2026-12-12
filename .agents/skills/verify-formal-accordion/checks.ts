@@ -4,7 +4,7 @@ const model = "formal/accordion/Accordion.tla";
 const kernel = "packages/core/src/accordion-focus.ts";
 const differential = "tests/formal-differential.test.ts";
 const replayFiles = ["apps/playground/tests/accordion.model.e2e.ts"];
-const replay = "the accordion model takes, from each state it reaches, the open set the SDK's protocol gives a press and the focus step of focusStep in packages/core/src/accordion-focus.ts";
+const replay = "the accordion model takes, from each state it reaches, the open set that toggled in tests/support/formal-successors.ts restates for a press and the focus step of focusStep in packages/core/src/accordion-focus.ts";
 
 export default skillChecks({
   run: [

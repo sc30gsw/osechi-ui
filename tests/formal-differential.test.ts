@@ -90,7 +90,7 @@ test(
 );
 
 test(
-  "the accordion model takes, from each state it reaches, the open set the SDK's protocol gives a press and the focus step of focusStep in packages/core/src/accordion-focus.ts",
+  "the accordion model takes, from each state it reaches, the open set that toggled in tests/support/formal-successors.ts restates for a press and the focus step of focusStep in packages/core/src/accordion-focus.ts",
   { tags: ["rule:restated-model-accordion-tied"] },
   async () => {
     expect(disagreementsOf(await graphOf(accordion), accordion, accordionSuccessors)).toEqual([]);

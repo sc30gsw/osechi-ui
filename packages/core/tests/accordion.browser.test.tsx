@@ -42,9 +42,10 @@ function mounted(duration: number, controlled: boolean) {
   const control = () => host.querySelector<HTMLButtonElement>("button");
   return {
     calls,
-    press: async () => {
+    press: async (callsAfter: number) => {
       control()?.click();
       flush();
+      await expect.poll(() => calls.length, { timeout: 5000 }).toBe(callsAfter);
       await settles();
     },
     [Symbol.dispose]() {
@@ -62,9 +63,9 @@ for (const [duration, moving] of [
     test(`${controlled ? "a controlled" : "an uncontrolled"} panel ${moving} reports the end of its opening and of its closing once each`, async () => {
       using accordion = mounted(duration, controlled);
 
-      await accordion.press();
+      await accordion.press(2);
       expect(accordion.calls, "after the opening").toEqual(["start", "end"]);
-      await accordion.press();
+      await accordion.press(4);
       expect(accordion.calls, "after the closing").toEqual(["start", "end", "start", "end"]);
     });
   }

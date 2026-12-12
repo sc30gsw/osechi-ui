@@ -6,6 +6,7 @@ import postcss from "postcss";
 import { expect, expectTypeOf, test } from "vite-plus/test";
 import { LIBRARY_CASCADE_LAYER, LIBRARY_CLASS_PREFIX } from "#/build-pipeline.mjs";
 import type * as Library from "#/src/index.ts";
+import { carriersThatUnstyle } from "#/src/carriers-that-unstyle.ts";
 import type { ElementProps, OwnOnly, PartsOptions, PolymorphicProps } from "#/src/parts.ts";
 import {
   baseKey,
@@ -147,7 +148,7 @@ function partsOf(name: string): string[] {
 }
 
 function compiledClassesOnTheParts(name: string, html: string): string[] {
-  const carriedHere = elementsOf(html)
+  const carriedHere = (carriersThatUnstyle.includes(name) ? elementsOf(html) : [])
     .map(classesOf)
     .filter((classes) => classes.some((found) => found.startsWith(builtStableClass(name, ""))))
     .flatMap((classes) =>

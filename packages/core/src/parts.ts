@@ -7,6 +7,7 @@ import {
   type JSX,
   type ValidComponent,
 } from "@solidjs/web";
+import { carriersThatUnstyle } from "#/src/carriers-that-unstyle.ts";
 import { type BoxMod, boxAttributes, isAttributeName, isRecord } from "#/src/box-mod.ts";
 import {
   type ColorOption,
@@ -626,7 +627,10 @@ export function createParts(
   const partClass = (name: string): JSX.ClassValue => {
     const carried = carriedAs(name);
     return [
-      props.unstyled || options?.carried?.from.unstyled
+      props.unstyled ||
+      (carried !== undefined &&
+        carriersThatUnstyle.includes(carried.component) &&
+        carried.from.unstyled)
         ? undefined
         : stylex.attrs(compiled[name]).class,
       stableClass(component, name),

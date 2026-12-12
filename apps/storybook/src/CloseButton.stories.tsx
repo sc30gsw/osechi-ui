@@ -52,10 +52,17 @@ export const CustomIcon: Story = {
 };
 
 export const WithChildren: Story = {
-  args: { children: "Dismiss" },
+  args: { children: "Dismiss", "aria-label": "Dismiss" },
   play: async ({ canvas }) => {
-    const button = canvas.getByRole("button", { name: "Close" });
+    const button = canvas.getByRole("button", { name: "Dismiss" });
     await expect(button).toHaveTextContent("Dismiss");
+  },
+};
+
+export const AsALink: Story = {
+  render: () => <CloseButton component="a" href="#as-a-link" aria-label="Close" />,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("link", { name: "Close" })).toHaveAttribute("href", "#as-a-link");
   },
 };
 

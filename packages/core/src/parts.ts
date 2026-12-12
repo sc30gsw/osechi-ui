@@ -400,6 +400,7 @@ export type PartsOptions<Of, Props, Styles = object> = VariablesOption<Of, Props
   readonly hiddenByStyle?: () => boolean;
   readonly control?: OtherPart<Styles> | CarriedPartOf<Props, Styles>;
   readonly fallback?: { readonly [Name in OwnKey<Props>]?: () => Props[Name] };
+  readonly wraps?: readonly string[];
 };
 
 type VariablesKept<Options> = Options extends { variables: infer Sources }
@@ -514,19 +515,38 @@ export function createParts(
   ].filter(isResolver);
   const rest = omit(props, ...(options?.keep ?? []), ...own.flatMap(({ keys }) => keys));
   const resolvers = [...own, stylePropResolver(rest)];
+  const wraps = options?.wraps;
   const wrapsAComponent = () =>
-    props.renderRoot === undefined && typeof props.component === "function";
+    wraps !== undefined ||
+    (props.renderRoot === undefined && typeof props.component === "function");
   const theme = useTheme();
+  const wrappedParts = () => (wraps ?? []).filter((name) => name !== rootPart);
   const stylesApi = merge(
     omit(rest, (key) => !isStylesApiPropKey(key) || !passedToAComponentRoot[key]),
-    {
-      get classes() {
-        return props.classes === undefined ? undefined : classesOf(props.classes, theme(), props);
-      },
-      get styles() {
-        return props.styles === undefined ? undefined : partsOf(props.styles, theme(), props);
-      },
-    },
+    wraps === undefined
+      ? {
+          get classes() {
+            return props.classes === undefined
+              ? undefined
+              : classesOf(props.classes, theme(), props);
+          },
+          get styles() {
+            return props.styles === undefined ? undefined : partsOf(props.styles, theme(), props);
+          },
+        }
+      : {
+          get classes() {
+            return Object.fromEntries(
+              wrappedParts().map((name) => [
+                name,
+                [stableClass(component, name), sourcesOf(name).map(givenClass)],
+              ]),
+            );
+          },
+          get styles() {
+            return Object.fromEntries(wrappedParts().map((name) => [name, partStyle(name)]));
+          },
+        },
   );
   const ownAttributes = options?.own ?? {};
   const ownNames = new Set(Object.keys(ownAttributes).map(asciiLowercase));

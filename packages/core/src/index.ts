@@ -12,6 +12,8 @@ export { Grid, type GridProps } from "#/src/Grid.tsx";
 export { GridCol, type GridColProps } from "#/src/GridCol.tsx";
 export { Group, type GroupProps } from "#/src/Group.tsx";
 export { Input, type InputProps } from "#/src/Input.tsx";
+export { InputBase, type InputBaseProps } from "#/src/InputBase.tsx";
+export { InputClearButton, type InputClearButtonProps } from "#/src/InputClearButton.tsx";
 export { InputDescription, type InputDescriptionProps } from "#/src/InputDescription.tsx";
 export { InputError, type InputErrorProps } from "#/src/InputError.tsx";
 export { InputLabel, type InputLabelProps } from "#/src/InputLabel.tsx";

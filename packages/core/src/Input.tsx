@@ -6,6 +6,8 @@ import type { InputFieldProps } from "#/src/input-field-props.ts";
 import { inputLook } from "#/src/input-states.ts";
 import { useInputWrapper } from "#/src/input-wrapper-context.ts";
 import { inputVariables } from "#/src/Input.variables.ts";
+import { InputClearButton } from "#/src/InputClearButton.tsx";
+import { InputContext } from "#/src/input-context.ts";
 import { InputDescription } from "#/src/InputDescription.tsx";
 import { InputError } from "#/src/InputError.tsx";
 import { InputLabel } from "#/src/InputLabel.tsx";
@@ -255,43 +257,46 @@ export function Input(rawProps: InputProps) {
   });
   return (
     <div {...root} ref={(element) => props.rootRef?.(element)}>
-      <Show when={withLeft()}>
-        <div {...part("section")} data-position="left">
-          <Show when={loaderAt("left")} fallback={leftSection()}>
-            <Loader size="xs" {...props.loaderProps} />
-          </Show>
-        </div>
-      </Show>
-      <input
-        {...part("input")}
-        {...(wrapper === null ? {} : { id: wrapper.inputId() })}
-        size={props.inputSize}
-        disabled={props.disabled}
-        required={props.withAria && props.required}
-        data-variant={props.variant}
-        data-disabled={props.disabled ? "" : undefined}
-        data-error={look() === "error" ? "" : undefined}
-        data-success={look() === "success" ? "" : undefined}
-        data-with-left-section={withLeft() ? "" : undefined}
-        data-with-right-section={withRight() ? "" : undefined}
-        data-pointer={props.pointer ? "" : undefined}
-        data-multiline={props.multiline ? "" : undefined}
-      />
-      <Show when={withRight()}>
-        <div {...part("section")} data-position="right">
-          <Show when={loaderAt("right")} fallback={rightSection()}>
-            <Loader size="xs" {...props.loaderProps} />
-          </Show>
-        </div>
-      </Show>
-      <Show when={rendersSomething(bottomSection())}>
-        <div {...part("bottomSection")}>{bottomSection()}</div>
-      </Show>
+      <InputContext value={{ size: () => props.size }}>
+        <Show when={withLeft()}>
+          <div {...part("section")} data-position="left">
+            <Show when={loaderAt("left")} fallback={leftSection()}>
+              <Loader size="xs" {...props.loaderProps} />
+            </Show>
+          </div>
+        </Show>
+        <input
+          {...part("input")}
+          {...(wrapper === null ? {} : { id: wrapper.inputId() })}
+          size={props.inputSize}
+          disabled={props.disabled}
+          required={props.withAria && props.required}
+          data-variant={props.variant}
+          data-disabled={props.disabled ? "" : undefined}
+          data-error={look() === "error" ? "" : undefined}
+          data-success={look() === "success" ? "" : undefined}
+          data-with-left-section={withLeft() ? "" : undefined}
+          data-with-right-section={withRight() ? "" : undefined}
+          data-pointer={props.pointer ? "" : undefined}
+          data-multiline={props.multiline ? "" : undefined}
+        />
+        <Show when={withRight()}>
+          <div {...part("section")} data-position="right">
+            <Show when={loaderAt("right")} fallback={rightSection()}>
+              <Loader size="xs" {...props.loaderProps} />
+            </Show>
+          </div>
+        </Show>
+        <Show when={rendersSomething(bottomSection())}>
+          <div {...part("bottomSection")}>{bottomSection()}</div>
+        </Show>
+      </InputContext>
     </div>
   );
 }
 
 Input.Wrapper = InputWrapper;
+Input.ClearButton = InputClearButton;
 Input.Label = InputLabel;
 Input.Description = InputDescription;
 Input.Error = InputError;

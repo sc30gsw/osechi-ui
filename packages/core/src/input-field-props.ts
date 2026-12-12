@@ -1,5 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import type { inputVariables } from "#/src/Input.variables.ts";
+import type { InputWrapperOrderItem } from "#/src/input-wrapper-content.tsx";
 import type { LoaderProps } from "#/src/Loader.tsx";
 import type { ScaleValue, VariableProp } from "#/src/style-props.ts";
 
@@ -35,4 +36,15 @@ export type InputFieldProps = {
   loaderProps?: LoaderProps;
   withAria?: boolean;
   rootRef?: (element: HTMLDivElement) => void;
+};
+
+export type InputBaseOwnProps = InputFieldProps & {
+  label?: JSX.Element;
+  description?: JSX.Element;
+  error?: JSX.Element;
+  success?: JSX.Element;
+  withAsterisk?: boolean;
+  inputContainer?: (children: JSX.Element) => JSX.Element;
+  inputWrapperOrder?: readonly InputWrapperOrderItem[];
+  labelElement?: "label" | "div";
 };

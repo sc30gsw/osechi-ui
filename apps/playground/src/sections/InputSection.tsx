@@ -57,7 +57,7 @@ export function InputSection() {
         />
         Use a work address
       </label>
-      <Input.Wrapper data-testid="input-claim" label="Contact email" description="We write here">
+      <Input.Wrapper data-testid="input-claim" label="Contact address" description="We write here">
         <Show when={work()}>
           <Input data-testid="work-address" placeholder="Work address" />
         </Show>

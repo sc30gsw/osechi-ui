@@ -398,7 +398,8 @@ export type PartsOptions<Of, Props, Styles = object> = VariablesOption<Of, Props
   readonly carried?: CarriedStyling;
   readonly sdkWritesStyle?: boolean;
   readonly hiddenByStyle?: () => boolean;
-  readonly control?: OtherPart<Styles> | CarriedPartOf<Props, Styles>;
+  readonly control?: OtherPart<Styles>;
+  readonly forwards?: CarriedPartOf<Props, Styles>;
   readonly fallback?: { readonly [Name in OwnKey<Props>]?: () => Props[Name] };
 };
 
@@ -412,6 +413,14 @@ type KeptBy<Options> =
   | (Options extends { color: ColorOption } ? ColorPropKey : never)
   | (Options extends { color: FilledColorOption } ? FilledColorKey : never);
 
+type ForwardedOf<Options> = Options extends { readonly forwards?: infer Forwarded }
+  ? Extract<Forwarded, string>
+  : never;
+
+type NoFallbackBeside<Options> = [ForwardedOf<Options>] extends [never]
+  ? unknown
+  : { readonly fallback?: never };
+
 type ControlOf<Options> = Options extends { readonly control: infer Control extends string }
   ? Control
   : never;
@@ -424,22 +433,26 @@ type TakenWith<Options, Props> = Options extends { color: ColorOption<infer Vari
         readonly [Key in Exclude<ColorPropKey, "variant" | VariablesKept<Options>>]?: never;
       };
 
-type Parts<Styles, Props, KeptOffRoot extends keyof Props, Control extends string = never> = [
-  Control,
-] extends [never]
+type Parts<
+  Styles,
+  Props,
+  KeptOffRoot extends keyof Props,
+  Control extends string = never,
+  Forwarded extends string = never,
+> = [Control | Forwarded] extends [never]
   ? {
       root: RootProps<Props, KeptOffRoot>;
       part: (name: OtherPart<Styles>) => Part;
     }
   : {
       root: Part;
-      part: <Name extends OtherPart<Styles> | Control>(
+      part: <Name extends OtherPart<Styles> | Control | Forwarded>(
         name: Name,
       ) => Name extends Control
-        ? Name extends OtherPart<Styles>
-          ? RootProps<Props, KeptOffRoot>
-          : Omit<Props, HandledKey | KeptOffRoot>
-        : Part;
+        ? RootProps<Props, KeptOffRoot>
+        : Name extends Forwarded
+          ? Omit<Props, HandledKey | KeptOffRoot>
+          : Part;
     };
 
 type PartsInput = StylesApiProps<Compiled, object> &
@@ -494,9 +507,9 @@ export function createParts<
   compiled: Styles,
   props: TakenWith<Options, Props>,
   ...[options]: [Of] extends [Variables]
-    ? [options: Options & OwnOnly<Options, Props>]
-    : [options?: Options & OwnOnly<Options, Props>]
-): Parts<Styles, Props, KeptBy<Options> & keyof Props, ControlOf<Options>>;
+    ? [options: Options & OwnOnly<Options, Props> & NoFallbackBeside<Options>]
+    : [options?: Options & OwnOnly<Options, Props> & NoFallbackBeside<Options>]
+): Parts<Styles, Props, KeptBy<Options> & keyof Props, ControlOf<Options>, ForwardedOf<Options>>;
 export function createParts(
   of: string | Variables,
   compiled: Compiled,
@@ -613,6 +626,12 @@ export function createParts(
       options?.mod?.() ?? [],
     ]);
   const control = options?.control;
+  const forwards = options?.forwards;
+  if (forwards !== undefined && options?.fallback !== undefined) {
+    throw new Error(
+      `${component}: a part that is forwarded to another component takes no fallback; that component writes its own attributes.`,
+    );
+  }
   const root = merge(
     mods,
     () => carriedAttributes(rootPart, true),
@@ -624,7 +643,7 @@ export function createParts(
             ),
           )
         : givenAttributes(props, rootPart, true),
-    ...(control === undefined
+    ...(control === undefined && forwards === undefined
       ? [ownAttributes, forwarded, () => (wrapsAComponent() ? stylesApi : {})]
       : []),
     {
@@ -656,9 +675,6 @@ export function createParts(
   };
   const fallback = Object.entries(options?.fallback ?? {});
   const partOf = (name: string): Part => {
-    if (control === name && !Object.hasOwn(compiled, name)) {
-      return merge(ownAttributes, forwarded) as Part;
-    }
     const given = merge(
       () =>
         control === name
@@ -696,7 +712,11 @@ export function createParts(
     );
   };
   const controlPart = control === undefined ? undefined : partOf(control);
-  const part = (name: string): Part =>
-    controlPart !== undefined && name === control ? controlPart : partOf(name);
+  const forwardedPart =
+    forwards === undefined ? undefined : (merge(ownAttributes, forwarded) as Part);
+  const part = (name: string): Part => {
+    if (forwardedPart !== undefined && name === forwards) return forwardedPart;
+    return controlPart !== undefined && name === control ? controlPart : partOf(name);
+  };
   return { root, part };
 }

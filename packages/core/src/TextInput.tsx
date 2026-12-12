@@ -72,7 +72,7 @@ export function TextInput(rawProps: TextInputProps) {
       withSuccessStyles: props.withSuccessStyles,
     });
   const { root, part } = createParts("TextInput", styles, props, {
-    control: "input",
+    forwards: "input",
     own: { type: "text" },
     keep: [
       "bottomSection",

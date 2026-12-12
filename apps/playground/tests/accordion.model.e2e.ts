@@ -21,10 +21,10 @@ import {
   modelledAccordion,
   accordionPanelOf,
 } from "#/src/sections/accordion-setups.ts";
-import { type GraphReplay, replayGraph } from "#/tests/support/graph-replay.ts";
+import { type GraphReplay, projected, replayGraph } from "#/tests/support/graph-replay.ts";
 import { manuallyOpenedTest as test } from "#/tests/support/e2e-playground.ts";
 import { consoleProblemsSinceLastAsked, opened } from "#/tests/support/opening.ts";
-import { pressKey } from "#/tests/support/tabs.ts";
+import { pressKey } from "#/tests/support/press-key.ts";
 
 afterEach(() => {
   expect(
@@ -83,7 +83,7 @@ async function agrees(page: Page, shown: Partial<Seen>): Promise<void> {
     .poll(
       async () => {
         const seen = await seenOn(page);
-        return Object.fromEntries(Object.keys(shown).map((key) => [key, Reflect.get(seen, key)]));
+        return projected(seen, shown);
       },
       { timeout: 1_000, intervals: [50] },
     )

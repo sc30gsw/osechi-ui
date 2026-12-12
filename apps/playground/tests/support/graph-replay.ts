@@ -38,11 +38,15 @@ function settled(page: Page): Promise<void> {
   );
 }
 
+export function projected<State extends object>(
+  state: State,
+  shown: Partial<State>,
+): Record<string, unknown> {
+  return Object.fromEntries(Object.keys(shown).map((key) => [key, Reflect.get(state, key)]));
+}
+
 function agreesOn<State extends object>(state: State, shown: Partial<State>): boolean {
-  const picked = Object.fromEntries(
-    Object.keys(shown).map((key) => [key, Reflect.get(state, key)]),
-  );
-  return keyOf(picked) === keyOf(shown);
+  return keyOf(projected(state, shown)) === keyOf(shown);
 }
 
 function replaysOf<State extends object>(replay: GraphReplay<State>): Replay<State>[] {

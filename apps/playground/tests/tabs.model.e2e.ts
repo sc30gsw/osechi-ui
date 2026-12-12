@@ -22,6 +22,7 @@ import {
   type TlaValue,
   varsMatch,
 } from "../../../scripts/formal/tla-value.ts";
+import { pressKey } from "#/tests/support/press-key.ts";
 import { consoleProblemsSinceLastAsked, opened } from "#/tests/support/opening.ts";
 import { manuallyOpenedTest as test } from "#/tests/support/e2e-playground.ts";
 import { type GraphReplay, replayGraph } from "#/tests/support/graph-replay.ts";
@@ -29,7 +30,6 @@ import {
   clickTab,
   keyDefaultDisagreement,
   type NamedRovingList,
-  pressKey,
   type ControlledSetup,
   controlled,
   controlledSetupOf,

@@ -9,6 +9,7 @@ import { hydratedMark } from "#/src/hydrated-mark.ts";
 import { livePage } from "#/tests/support/e2e-page.ts";
 import { manuallyOpenedTest as test } from "#/tests/support/e2e-playground.ts";
 import { type Key, keys } from "#/tests/support/formal.ts";
+import { pressKey } from "#/tests/support/press-key.ts";
 import { consoleProblemsSinceLastAsked, opened } from "#/tests/support/opening.ts";
 import { hydrationTimeout, pageDidNotBecomeReady } from "#/tests/support/readiness.ts";
 import {
@@ -27,7 +28,6 @@ import {
   type NamedSelection,
   namedLists,
   keyDefaultDisagreement,
-  pressKey,
   tabList,
   tabNames,
   vertical,

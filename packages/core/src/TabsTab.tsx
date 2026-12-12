@@ -231,7 +231,7 @@ export function TabsTab(rawProps: TabsTabProps) {
             tab.focus({ preventScroll: true });
           },
           onClick: (event: MouseEvent & { currentTarget: HTMLButtonElement }) => {
-            if (!tabs.allowTabDeactivation()) return;
+            if (event.defaultPrevented || !tabs.allowTabDeactivation()) return;
             if (tabs.behaviour.api.getValue() !== props.value) return;
             event.preventDefault();
             event.currentTarget.focus({ preventScroll: true });

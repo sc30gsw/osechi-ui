@@ -25,6 +25,7 @@ export async function createAgent(
   return create(options);
 }
 
+export { button } from "@ui-sdk/core/button";
 export { collapsible, createCollapsibleController } from "@ui-sdk/core/collapsible";
 export { tabs } from "@ui-sdk/core/tabs";
 export { tabsIndicator } from "@ui-sdk/core/renderer";
@@ -114,10 +115,20 @@ export function partId(base: string | undefined, part: string, value: string): s
   return base === undefined ? undefined : `${base}-${part}-${idPart(value)}`;
 }
 
+function oursAlone(names: readonly string[], attributes: AnyProps): AnyProps {
+  return Object.defineProperties(
+    {},
+    Object.fromEntries(
+      names.map((name) => [name, { enumerable: true, get: () => attributes[name] }]),
+    ),
+  );
+}
+
 export function bindSlot(
   styled: AnyProps,
   component: ComponentProps,
   slot: (attributes: AnyProps) => AnyProps,
+  ours: readonly string[] = [],
 ): AnyProps {
   const attributes = merge(omit(component, isOursAlone), omit(styled, isOursAlone), {
     get id() {
@@ -131,8 +142,12 @@ export function bindSlot(
     const dispatch =
       dispatchers.get(name) ??
       ((event: Handled) => {
+        let stopped = false;
         for (const props of inOrder) {
-          if (!event.defaultPrevented) call(props[name], event);
+          if (stopped || (props === behaviour && event.defaultPrevented)) continue;
+          const before = event.defaultPrevented;
+          call(props[name], event);
+          stopped = !before && event.defaultPrevented;
         }
       });
     dispatchers.set(name, dispatch);
@@ -148,7 +163,7 @@ export function bindSlot(
     }
     return dispatching;
   };
-  return merge(behaviour, handlers, {
+  return merge(behaviour, oursAlone(ours, attributes), handlers, {
     ref: untrack(() => inOrder.flatMap((props) => props.ref ?? [])),
     get id() {
       return styled.id ?? component.id ?? behaviour.id;
@@ -171,7 +186,10 @@ type SlotPropsGetter<P extends Primitive, Slot extends SlotName<P>> =
     : { props: () => PropsOf<P, Slot> };
 
 type Bound<P extends Primitive, Own = ComponentProps> = {
-  [Slot in SlotName<P>]: { slot: Slot; own?: Own } & SlotPropsGetter<P, Slot>;
+  [Slot in SlotName<P>]: { slot: Slot; own?: Own; ours?: readonly string[] } & SlotPropsGetter<
+    P,
+    Slot
+  >;
 }[SlotName<P>];
 
 type StyledParts<Root, Name extends string, Styled> = {
@@ -224,6 +242,7 @@ function giveTheSdkThePageNonce(nonce: string | undefined): void {
 export function createBehaviour<P extends Primitive>(
   primitive: P,
   options: () => OptionsOf<P>,
+  applies: () => boolean = () => true,
 ): Behaviour<P> {
   giveTheSdkThePageNonce(untrack(useContext(PageNonceContext)));
   const handle = usePrimitive(primitive, options);
@@ -232,12 +251,17 @@ export function createBehaviour<P extends Primitive>(
     slots: Readonly<Record<string, Bound<P>>>,
   ): StyledParts<AnyProps, string, AnyProps> => {
     const bound = new Map(
-      Object.entries(slots).map(([name, { slot, props, own = nothingOfItsOwn }]) => [
-        name,
-        bindSlot(name === rootPart ? parts.root : parts.part(name), own, (attributes) =>
-          handle.slot(slot, props, attributes),
-        ),
-      ]),
+      Object.entries(slots).map(([name, { slot, props, own = nothingOfItsOwn, ours }]) => {
+        const styled = name === rootPart ? parts.root : parts.part(name);
+        const behaved = bindSlot(
+          styled,
+          own,
+          (attributes) => handle.slot(slot, props, attributes),
+          ours,
+        );
+        const unbehaved = bindSlot(styled, own, (attributes) => attributes);
+        return [name, merge(() => (applies() ? behaved : unbehaved))];
+      }),
     );
     return {
       root: bound.get(rootPart) ?? parts.root,

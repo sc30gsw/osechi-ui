@@ -73,7 +73,7 @@ export type AccordionProps = ElementProps<
   AccordionValueProps & {
     /** ArrowDown past the last control goes to the first, and ArrowUp past the first to the last. */
     loop?: boolean;
-    /** Milliseconds for the panels and the chevron; 200 unless given. Under `prefers-reduced-motion: reduce` they change at once. */
+    /** Milliseconds for the panels and the chevron; unless given, 200 for the panels and 250 for the chevron. Under `prefers-reduced-motion: reduce` they change at once. */
     transitionDuration?: number;
     disableChevronRotation?: boolean;
     /** With one item open at most, a press on the open item keeps it open. Ignored with `multiple`. */
@@ -84,7 +84,7 @@ export type AccordionProps = ElementProps<
     chevronIconSize?: number | string;
     /** Wraps each control in a heading of this level. */
     order?: AccordionHeadingOrder;
-    /** Every control's chevron in place of the default one. */
+    /** Every control's chevron in place of the default one. Write it inline: one node held in a variable can stand in one control only. */
     chevron?: JSX.Element;
     radius?: VariableProp<typeof accordionVariables, "accordion-radius">;
     /** Keeps a closed panel's content in the document; `false` removes it once the panel has closed. */

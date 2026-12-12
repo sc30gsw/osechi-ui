@@ -2,6 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
 import { children, Show } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
+import { callHandler } from "#/src/call-handler.ts";
 import { closeButtonVariables } from "#/src/CloseButton.variables.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import {
@@ -120,16 +121,6 @@ const defaults = defaultsOf<CloseButtonProps>(closeButtonVariables)({
   variant: "subtle",
   size: "md",
 });
-
-function callHandler(handler: unknown, event: MouseEvent): void {
-  if (typeof handler === "function") {
-    (handler as (event: MouseEvent) => void)(event);
-    return;
-  }
-  if (Array.isArray(handler) && typeof handler[0] === "function") {
-    (handler[0] as (data: unknown, event: MouseEvent) => void)(handler[1], event);
-  }
-}
 
 export function CloseButton<T extends ValidComponent = "button">(
   props: CloseButtonProps<T>,

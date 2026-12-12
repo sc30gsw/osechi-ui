@@ -25,6 +25,7 @@ import { StylesApiSection } from "#/src/sections/StylesApiSection.tsx";
 import { TabsSection } from "#/src/sections/TabsSection.tsx";
 import { TabsLooksSection } from "#/src/sections/TabsLooksSection.tsx";
 import { TextInputSection } from "#/src/sections/TextInputSection.tsx";
+import { InputSection } from "#/src/sections/InputSection.tsx";
 import { UnstyledButtonSection } from "#/src/sections/UnstyledButtonSection.tsx";
 import { ButtonStatesSection } from "#/src/sections/ButtonStatesSection.tsx";
 import { CloseButtonSection } from "#/src/sections/CloseButtonSection.tsx";
@@ -65,6 +66,7 @@ export default function App() {
         <ChangingPropsSection />
         <DisclosureSection />
         <CollapseSection />
+        <InputSection />
         <TextInputSection />
         <ModalSection />
         <BoxSection />

@@ -3,6 +3,7 @@ export { Button, type ButtonProps } from "#/src/Button.tsx";
 export { ButtonGroup, type ButtonGroupProps } from "#/src/ButtonGroup.tsx";
 export { ButtonGroupSection, type ButtonGroupSectionProps } from "#/src/ButtonGroupSection.tsx";
 export { Center, type CenterProps } from "#/src/Center.tsx";
+export { CloseButton, type CloseButtonProps } from "#/src/CloseButton.tsx";
 export { Collapse, type CollapseProps } from "#/src/Collapse.tsx";
 export { Container, type ContainerProps } from "#/src/Container.tsx";
 export { Disclosure, type DisclosureProps } from "#/src/Disclosure.tsx";

@@ -337,6 +337,7 @@ test(
       ButtonGroup: { borderWidth: "1", orientation: '"horizontal"' },
       ButtonGroupSection: { autoContrast: "true", variant: '"default"' },
       Center: { component: '"div"' },
+      CloseButton: { component: '"button"', size: '"md"', variant: '"subtle"' },
       Collapse: {
         animateOpacity: "true",
         keepMounted: "true",

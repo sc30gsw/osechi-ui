@@ -1,0 +1,28 @@
+import { CloseButton } from "@osechi/core";
+import { createSignal } from "solid-js";
+import { refOf } from "#/src/ref-of.ts";
+
+export function CloseButtonSection() {
+  const [closed, setClosed] = createSignal(0);
+
+  return (
+    <section id="close-button" aria-label="CloseButton">
+      <h2>CloseButton</h2>
+      <CloseButton
+        ref={refOf("CloseButton")}
+        data-testid="close-button-default"
+        aria-label="Dismiss notification"
+        onClick={() => setClosed((count) => count + 1)}
+      />
+      <CloseButton
+        data-testid="close-button-transparent"
+        variant="transparent"
+        size="lg"
+        iconSize={20}
+        aria-label="Dismiss transparent"
+      />
+      <CloseButton data-testid="close-button-disabled" disabled aria-label="Dismiss disabled" />
+      <output data-testid="close-button-count">{closed()}</output>
+    </section>
+  );
+}

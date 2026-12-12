@@ -232,7 +232,7 @@ export function Input(rawProps: InputProps) {
       "input-right-section-width": "rightSectionWidth",
     },
     get carried() {
-      return field() === undefined ? undefined : carried;
+      return claim?.held() === true ? carried : undefined;
     },
     mod: () => [
       sizeMod(props.size),

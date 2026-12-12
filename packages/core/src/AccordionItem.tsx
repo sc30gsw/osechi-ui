@@ -8,11 +8,11 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { accordionRadius } from "#/src/accordion-shape.stylex.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const filled = '[data-variant="filled"]';
 const separated = '[data-variant="separated"]';
-const card = `var(--accordion-radius, min(2rem, ${tokens["--osechi-radius-3xl"]}))`;
 
 const styles = stylex.create({
   root: {
@@ -33,8 +33,8 @@ const styles = stylex.create({
     },
     borderRadius: {
       default: 0,
-      [filled]: card,
-      [separated]: card,
+      [filled]: accordionRadius.card,
+      [separated]: accordionRadius.card,
     },
     boxSizing: "border-box",
     marginBlockStart: {

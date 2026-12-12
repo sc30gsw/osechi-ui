@@ -15,6 +15,7 @@ import { AccordionControl } from "#/src/AccordionControl.tsx";
 import { AccordionItem } from "#/src/AccordionItem.tsx";
 import { AccordionPanel } from "#/src/AccordionPanel.tsx";
 import { accordionVariables } from "#/src/Accordion.variables.ts";
+import { accordionRadius } from "#/src/accordion-shape.stylex.ts";
 import { accordion, createAccordionController, createBehaviour } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
 import {
@@ -40,7 +41,7 @@ const styles = stylex.create({
     },
     borderRadius: {
       default: 0,
-      [contained]: `var(--accordion-radius, min(2rem, ${tokens["--osechi-radius-3xl"]}))`,
+      [contained]: accordionRadius.card,
     },
     boxSizing: "border-box",
     color: tokens["--osechi-color-text"],

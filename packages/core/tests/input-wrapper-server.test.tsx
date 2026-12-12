@@ -1,6 +1,7 @@
 import { createComponent, renderToString } from "@solidjs/web";
 import { expect, test } from "vite-plus/test";
-import { Input } from "#/dist/index.js";
+import { Input, TextInput } from "#/dist/index.js";
+import { compiledClassesOf } from "#/tests/built-library.ts";
 import { elementsOf, valuesOf } from "#/tests/markup.ts";
 
 function rendered(inputs: number): string {
@@ -42,4 +43,45 @@ test("on the server, only the first Input created under a wrapper takes its id a
   expect(attribute(html, "label", "for")).toBe(id);
   expect(attribute(html, "input", "id", 1)).toBeUndefined();
   expect(attribute(html, "input", "aria-describedby", 1)).toBeUndefined();
+});
+
+const messageComponents = ["InputLabel", "InputDescription", "InputError", "InputSuccess"];
+
+function carriedCompiledClassesIn(html: string, carriedComponents: string[]): string[] {
+  const compiled = carriedComponents.flatMap((name) =>
+    Object.values(compiledClassesOf(name)).flat(),
+  );
+  return elementsOf(html)
+    .flatMap((element) => valuesOf(element, "class").flatMap((value) => String(value).split(" ")))
+    .filter((name) => compiled.includes(name));
+}
+
+test("TextInput with unstyled drops the compiled classes of the Input, label and messages it renders", () => {
+  const html = (unstyled: boolean) =>
+    renderToString(() =>
+      createComponent(TextInput, {
+        unstyled,
+        label: "Email",
+        description: "Work mail",
+        error: "Bad",
+      }),
+    );
+
+  expect(carriedCompiledClassesIn(html(false), ["Input", ...messageComponents])).not.toEqual([]);
+  expect(carriedCompiledClassesIn(html(true), ["Input", ...messageComponents])).toEqual([]);
+});
+
+test("Input.Wrapper with unstyled drops the compiled classes of the label and messages it renders", () => {
+  const html = (unstyled: boolean) =>
+    renderToString(() =>
+      createComponent(Input.Wrapper, {
+        unstyled,
+        label: "Email",
+        description: "Work mail",
+        error: "Bad",
+      }),
+    );
+
+  expect(carriedCompiledClassesIn(html(false), messageComponents)).not.toEqual([]);
+  expect(carriedCompiledClassesIn(html(true), messageComponents)).toEqual([]);
 });

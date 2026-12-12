@@ -74,7 +74,13 @@ export function TextInput(rawProps: TextInputProps) {
   });
   const carry = <OwnPart extends string, OuterPart extends string>(
     parts: CarriedStyling<OwnPart, OuterPart>["parts"],
-  ): CarriedStyling<OwnPart, OuterPart> => ({ component: "TextInput", from: props, parts, theme });
+  ): CarriedStyling<OwnPart, OuterPart> => ({
+    component: "TextInput",
+    from: props,
+    parts,
+    theme,
+    unstyles: true,
+  });
   return (
     <div {...root} ref={(element) => props.rootRef?.(element)}>
       <InputWrapperContent

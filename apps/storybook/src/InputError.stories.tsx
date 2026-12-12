@@ -7,7 +7,7 @@ import { configuratorOf } from "#/configurator-story.tsx";
 const meta = {
   component: InputError,
   argTypes: argTypesOf(InputError),
-  args: { children: "A error message" },
+  args: { children: "An error message" },
 } satisfies ComponentMeta<typeof InputError>;
 
 export default meta;
@@ -18,13 +18,13 @@ export const Configurator: Story = configuratorOf(meta);
 
 export const Default: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("A error message").tagName).toBe("P");
+    await expect(canvas.getByText("An error message").tagName).toBe("P");
   },
 };
 
 export const Sized: Story = {
   args: { size: "lg" },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("A error message")).toHaveAttribute("data-size", "lg");
+    await expect(canvas.getByText("An error message")).toHaveAttribute("data-size", "lg");
   },
 };

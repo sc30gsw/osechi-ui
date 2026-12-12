@@ -21,7 +21,7 @@ export const initials: { readonly [Name in keyof typeof Library]?: Values } = {
   Group: { gap: "sm" },
   Input: { "aria-label": "Email", type: "email", placeholder: "you@example.com" },
   InputDescription: { children: "A description message" },
-  InputError: { children: "A error message" },
+  InputError: { children: "An error message" },
   InputLabel: { children: "Email" },
   InputPlaceholder: { children: "Pick one" },
   InputSuccess: { children: "A success message" },

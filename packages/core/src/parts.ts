@@ -7,7 +7,6 @@ import {
   type JSX,
   type ValidComponent,
 } from "@solidjs/web";
-import { carriersThatUnstyle } from "#/src/carriers-that-unstyle.ts";
 import { type BoxMod, boxAttributes, isAttributeName, isRecord } from "#/src/box-mod.ts";
 import {
   type ColorOption,
@@ -372,6 +371,7 @@ export type CarriedStyling<OwnPart extends string = string, OuterPart extends st
   readonly from: StylesApiInput;
   readonly parts: { readonly [Part in OwnPart]?: OuterPart };
   readonly theme: () => OsechiTheme;
+  readonly unstyles?: true;
 };
 
 type VariablesOption<Of, Props> = [Of] extends [Variables<infer Rows>]
@@ -628,9 +628,7 @@ export function createParts(
     const carried = carriedAs(name);
     return [
       props.unstyled ||
-      (carried !== undefined &&
-        carriersThatUnstyle.includes(carried.component) &&
-        carried.from.unstyled)
+      (carried !== undefined && carried.unstyles === true && carried.from.unstyled)
         ? undefined
         : stylex.attrs(compiled[name]).class,
       stableClass(component, name),

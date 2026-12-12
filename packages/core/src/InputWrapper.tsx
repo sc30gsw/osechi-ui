@@ -62,7 +62,13 @@ export function InputWrapper(rawProps: InputWrapperProps) {
     <div {...root}>
       <InputWrapperContent
         carriers={{
-          messages: (parts) => ({ component: "InputWrapper", from: props, parts, theme }),
+          messages: (parts) => ({
+            component: "InputWrapper",
+            from: props,
+            parts,
+            theme,
+            unstyles: true,
+          }),
           field: () => undefined,
         }}
         wrapper={wrapperProps(props)}

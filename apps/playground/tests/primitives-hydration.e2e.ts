@@ -406,6 +406,7 @@ describe("primitives hydration", () => {
 
         const opening = opened(page, url, "stylesheetsLoaded", {
           timeout: stylesheetTimeout,
+          reportsToTheConsole: said,
         }).then(
           () => "",
           (error: unknown) => String(error),

@@ -511,6 +511,35 @@ function forwardedPartOf(
   return merge(ownAttributes, forwarded) as Part;
 }
 
+function dataOf(attributes: PartAttributes): PartAttributes {
+  return Object.fromEntries(Object.entries(attributes).filter(([key]) => key.startsWith("data-")));
+}
+
+type RootData = {
+  readonly wraps: boolean;
+  readonly wrapsAComponent: () => boolean;
+  readonly mods: () => PartAttributes;
+  readonly carried: () => PartAttributes;
+  readonly given: () => PartAttributes;
+};
+
+function rootDataSources(data: RootData): object[] {
+  if (data.wraps) {
+    return [
+      {
+        get mod() {
+          return [data.mods(), dataOf(data.carried()), dataOf(data.given())];
+        },
+      },
+    ];
+  }
+  return [
+    data.mods,
+    data.carried,
+    () => (data.wrapsAComponent() ? dataOf(data.given()) : data.given()),
+  ];
+}
+
 export function createParts<
   Of extends string | Variables,
   Styles extends Compiled,
@@ -662,30 +691,14 @@ export function createParts(
     ]);
   const control = options?.control;
   const forwards = options?.forwards;
-  const dataOf = (attributes: PartAttributes): PartAttributes =>
-    Object.fromEntries(Object.entries(attributes).filter(([key]) => key.startsWith("data-")));
-  const rootData = () => [
-    mods(),
-    dataOf(carriedAttributes(rootPart, true)),
-    dataOf(givenAttributes(props, rootPart, true)),
-  ];
   const root = merge(
-    ...(wraps === undefined
-      ? [
-          mods,
-          () => carriedAttributes(rootPart, true),
-          (): PartAttributes =>
-            wrapsAComponent()
-              ? dataOf(givenAttributes(props, rootPart, true))
-              : givenAttributes(props, rootPart, true),
-        ]
-      : [
-          {
-            get mod() {
-              return rootData();
-            },
-          },
-        ]),
+    ...rootDataSources({
+      wraps: wraps !== undefined,
+      wrapsAComponent,
+      mods,
+      carried: () => carriedAttributes(rootPart, true),
+      given: () => givenAttributes(props, rootPart, true),
+    }),
     ...(control === undefined && forwards === undefined
       ? [ownAttributes, forwarded, () => (wrapsAComponent() ? stylesApi : {})]
       : []),

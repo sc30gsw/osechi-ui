@@ -49,12 +49,14 @@ test("a bare Input at the top of a render follows a section that comes and goes,
   const input = () => field.host.querySelector("input");
   const button = () => field.host.querySelector("button");
 
-  expect(button(), "no button at first").toBeNull();
+  expect(field.host.querySelectorAll("button").length, "no button at first").toBe(0);
   expect(input()?.hasAttribute("data-with-right-section")).toBe(false);
   for (const on of [true, false, true]) {
     setShown(on);
     flush();
-    expect(button() !== null, `the button is there: ${on}`).toBe(on);
+    expect(field.host.querySelectorAll("button").length, `the button is there: ${on}`).toBe(
+      on ? 1 : 0,
+    );
     expect(input()?.hasAttribute("data-with-right-section"), `the section mark: ${on}`).toBe(on);
   }
   expect(button()?.getAttribute("data-size"), "the Input's size").toBe("lg");

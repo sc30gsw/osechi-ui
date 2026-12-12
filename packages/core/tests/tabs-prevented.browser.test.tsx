@@ -41,31 +41,39 @@ function mount(props: Partial<Library.TabsProps>) {
   };
 }
 
-test("a key whose default an ancestor already prevented moves neither the focus nor the selection of a Tabs, even where the next tab is disabled", () => {
-  const tabs = mount({ defaultValue: "a" });
-  try {
-    tabs.tab("A").focus();
-    tabs
-      .tab("A")
-      .dispatchEvent(
-        new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }),
-      );
+test(
+  "a key whose default an ancestor already prevented moves neither the focus nor the selection of a Tabs, even where the next tab is disabled",
+  { tags: ["rule:part-bound-behaviour-slot"] },
+  () => {
+    const tabs = mount({ defaultValue: "a" });
+    try {
+      tabs.tab("A").focus();
+      tabs
+        .tab("A")
+        .dispatchEvent(
+          new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }),
+        );
 
-    expect(document.activeElement).toBe(tabs.tab("A"));
-    expect(tabs.selected()).toBe("A");
-  } finally {
-    tabs.close();
-  }
-});
+      expect(document.activeElement).toBe(tabs.tab("A"));
+      expect(tabs.selected()).toBe("A");
+    } finally {
+      tabs.close();
+    }
+  },
+);
 
-test("a click whose default an ancestor already prevented leaves the selected tab of a Tabs that allows deactivation selected", async () => {
-  const tabs = mount({ defaultValue: "a", allowTabDeactivation: true });
-  try {
-    tabs.tab("A").click();
-    await new Promise((settled) => requestAnimationFrame(settled));
+test(
+  "a click whose default an ancestor already prevented leaves the selected tab of a Tabs that allows deactivation selected",
+  { tags: ["rule:part-bound-behaviour-slot"] },
+  async () => {
+    const tabs = mount({ defaultValue: "a", allowTabDeactivation: true });
+    try {
+      tabs.tab("A").click();
+      await new Promise((settled) => requestAnimationFrame(settled));
 
-    expect(tabs.selected()).toBe("A");
-  } finally {
-    tabs.close();
-  }
-});
+      expect(tabs.selected()).toBe("A");
+    } finally {
+      tabs.close();
+    }
+  },
+);

@@ -337,6 +337,12 @@ test(
       ButtonGroup: { borderWidth: "1", orientation: '"horizontal"' },
       ButtonGroupSection: { autoContrast: "true", variant: '"default"' },
       Center: { component: '"div"' },
+      Collapse: {
+        animateOpacity: "true",
+        keepMounted: "true",
+        keepMountedMode: '"activity"',
+        orientation: '"vertical"',
+      },
       ColorSchemeScript: {
         defaultColorScheme: '"light"',
         localStorageKey: '"osechi-color-scheme-value"',

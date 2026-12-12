@@ -336,10 +336,32 @@ function propsKeptBy(argument: ts.Expression): string[] {
             : [],
         )
       : []),
-    ...(kept && ts.isArrayLiteralExpression(kept)
-      ? kept.elements.flatMap((element) => (ts.isStringLiteral(element) ? [element.text] : []))
-      : []),
+    ...(kept ? keysNamedBy(kept) : []),
   ];
+}
+
+function keysNamedBy(expression: ts.Expression): string[] {
+  if (ts.isStringLiteral(expression)) return [expression.text];
+  if (ts.isArrayLiteralExpression(expression)) {
+    return expression.elements.flatMap((element) =>
+      keysNamedBy(ts.isSpreadElement(element) ? element.expression : element),
+    );
+  }
+  if (ts.isAsExpression(expression) || ts.isSatisfiesExpression(expression)) {
+    return keysNamedBy(expression.expression);
+  }
+  if (ts.isCallExpression(expression)) {
+    const [keys] = expression.arguments;
+    return keys === undefined ? [] : keysNamedBy(keys);
+  }
+  if (!ts.isIdentifier(expression)) return [];
+  const declaration = symbolOf(librarySources, expression)?.declarations?.[0]?.resolve();
+  return declaration !== undefined &&
+    ts.isVariableDeclaration(declaration) &&
+    declaration.initializer !== undefined &&
+    libraryFiles.has(fileOf(declaration))
+    ? keysNamedBy(declaration.initializer)
+    : [];
 }
 
 function keptOffRootProblems(

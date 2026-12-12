@@ -2,7 +2,11 @@ import * as stylex from "@stylexjs/stylex";
 import { children, Show } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
-import type { InputFieldProps } from "#/src/input-field-props.ts";
+import {
+  inputFieldDefaults,
+  inputFieldKeys,
+  type InputFieldProps,
+} from "#/src/input-field-props.ts";
 import { inputLook, inputWiring } from "#/src/input-states.ts";
 import { useInputWrapper } from "#/src/input-wrapper-context.ts";
 import { inputVariables } from "#/src/Input.variables.ts";
@@ -157,18 +161,7 @@ export type InputProps = ElementProps<
   }
 >;
 
-const defaults = defaultsOf<InputProps>(inputVariables)({
-  loading: false,
-  loadingPosition: "right",
-  multiline: false,
-  pointer: false,
-  required: false,
-  size: "sm",
-  variant: "default",
-  withAria: true,
-  withErrorStyles: true,
-  withSuccessStyles: true,
-});
+const defaults = defaultsOf<InputProps>(inputVariables)(inputFieldDefaults);
 
 export function Input(rawProps: InputProps) {
   const props = withDefaults(defaults, rawProps);
@@ -215,28 +208,7 @@ export function Input(rawProps: InputProps) {
       "aria-labelledby": aria(() => field?.labelledBy()),
       "aria-required": () => (wiring().ariaRequired ? ("true" as const) : undefined),
     },
-    keep: [
-      "bottomSection",
-      "children",
-      "disabled",
-      "error",
-      "inputSize",
-      "leftSection",
-      "loaderProps",
-      "loading",
-      "loadingPosition",
-      "multiline",
-      "pointer",
-      "required",
-      "rightSection",
-      "rootRef",
-      "size",
-      "success",
-      "variant",
-      "withAria",
-      "withErrorStyles",
-      "withSuccessStyles",
-    ],
+    keep: [...inputFieldKeys, "children", "error", "success"],
     variables: {
       "input-fz": "size",
       "input-height": "size",

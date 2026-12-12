@@ -1,10 +1,18 @@
 import * as stylex from "@stylexjs/stylex";
-import type { JSX } from "@solidjs/web";
 import { children, createUniqueId } from "solid-js";
 import { Input } from "#/src/Input.tsx";
-import type { InputFieldProps } from "#/src/input-field-props.ts";
+import {
+  forwardedFieldProps,
+  inputFieldDefaults,
+  inputFieldKeys,
+  type InputFieldProps,
+  inputWrapperDefaults,
+  inputWrapperKeys,
+  type InputWrapperOwnProps,
+  wrapperProps,
+} from "#/src/input-field-props.ts";
 import { given, inputLook } from "#/src/input-states.ts";
-import { InputWrapperContent, type InputWrapperOrderItem } from "#/src/input-wrapper-content.tsx";
+import { InputWrapperContent } from "#/src/input-wrapper-content.tsx";
 import type { InputFieldPart, InputWrapperPart } from "#/src/input-wrapper-context.ts";
 import {
   type CarriedStyling,
@@ -29,31 +37,13 @@ const styles = stylex.create({
 export type TextInputProps = ElementProps<
   "input",
   typeof styles,
-  InputFieldProps & {
-    label?: JSX.Element;
-    description?: JSX.Element;
-    error?: JSX.Element;
-    success?: JSX.Element;
-    withAsterisk?: boolean;
-    inputContainer?: (children: JSX.Element) => JSX.Element;
-    inputWrapperOrder?: readonly InputWrapperOrderItem[];
-    labelElement?: "label" | "div";
-  },
+  InputFieldProps & InputWrapperOwnProps,
   InputWrapperPart | InputFieldPart
 >;
 
 const defaults = defaultsOf<TextInputProps>("TextInput")({
-  labelElement: "label",
-  loading: false,
-  loadingPosition: "right",
-  multiline: false,
-  pointer: false,
-  required: false,
-  size: "sm",
-  variant: "default",
-  withAria: true,
-  withErrorStyles: true,
-  withSuccessStyles: true,
+  ...inputFieldDefaults,
+  ...inputWrapperDefaults,
 });
 
 export function TextInput(rawProps: TextInputProps) {
@@ -74,39 +64,7 @@ export function TextInput(rawProps: TextInputProps) {
   const { root, part } = createParts("TextInput", styles, props, {
     forwards: "input",
     own: { type: "text" },
-    keep: [
-      "bottomSection",
-      "children",
-      "description",
-      "disabled",
-      "error",
-      "inputContainer",
-      "inputSize",
-      "inputWrapperOrder",
-      "label",
-      "labelElement",
-      "leftSection",
-      "leftSectionPointerEvents",
-      "leftSectionWidth",
-      "loaderProps",
-      "loading",
-      "loadingPosition",
-      "multiline",
-      "pointer",
-      "radius",
-      "required",
-      "rightSection",
-      "rightSectionPointerEvents",
-      "rightSectionWidth",
-      "rootRef",
-      "size",
-      "success",
-      "variant",
-      "withAria",
-      "withAsterisk",
-      "withErrorStyles",
-      "withSuccessStyles",
-    ],
+    keep: [...inputFieldKeys, ...inputWrapperKeys, "children"],
     mod: () => ({
       variant: props.variant,
       size: props.size,
@@ -121,44 +79,20 @@ export function TextInput(rawProps: TextInputProps) {
     <div {...root} ref={(element) => props.rootRef?.(element)}>
       <InputWrapperContent
         carriers={{ messages: carry, field: carry }}
+        wrapper={wrapperProps(props)}
         inputId={typeof props.id === "string" ? props.id : generatedId}
         label={label()}
         description={description()}
         error={error()}
         success={success()}
-        required={props.required}
-        withAsterisk={props.withAsterisk}
         withAria={props.withAria}
-        labelElement={props.labelElement}
-        inputWrapperOrder={props.inputWrapperOrder}
-        inputContainer={props.inputContainer}
         size={props.size}
       >
         <Input
           {...part("input")}
+          {...forwardedFieldProps(props)}
           error={given(error())}
           success={given(success())}
-          required={props.required}
-          variant={props.variant}
-          size={props.size}
-          radius={props.radius}
-          leftSection={props.leftSection}
-          leftSectionWidth={props.leftSectionWidth}
-          leftSectionPointerEvents={props.leftSectionPointerEvents}
-          rightSection={props.rightSection}
-          rightSectionWidth={props.rightSectionWidth}
-          rightSectionPointerEvents={props.rightSectionPointerEvents}
-          bottomSection={props.bottomSection}
-          disabled={props.disabled}
-          pointer={props.pointer}
-          withErrorStyles={props.withErrorStyles}
-          withSuccessStyles={props.withSuccessStyles}
-          multiline={props.multiline}
-          inputSize={props.inputSize}
-          loading={props.loading}
-          loadingPosition={props.loadingPosition}
-          loaderProps={props.loaderProps}
-          withAria={props.withAria}
         />
       </InputWrapperContent>
     </div>

@@ -4,6 +4,7 @@ import { boxSpec } from "#/spec/Box.ts";
 import { buttonSpec } from "#/spec/Button.ts";
 import { centerSpec } from "#/spec/Center.ts";
 import { closeButtonSpec } from "#/spec/CloseButton.ts";
+import { collapseSpec } from "#/spec/Collapse.ts";
 import { colorSchemeScriptSpec } from "#/spec/ColorSchemeScript.ts";
 import { containerSpec } from "#/spec/Container.ts";
 import { flexSpec } from "#/spec/Flex.ts";
@@ -16,6 +17,7 @@ import { stackSpec } from "#/spec/Stack.ts";
 import { foundationsSpec } from "#/spec/foundations.ts";
 import { buttonLook } from "#/spec/look/Button.ts";
 import { closeButtonLook } from "#/spec/look/CloseButton.ts";
+import { collapseLook } from "#/spec/look/Collapse.ts";
 import { foundationsLook } from "#/spec/look/foundations.ts";
 import { loaderLook } from "#/spec/look/Loader.ts";
 import { tabsLook } from "#/spec/look/Tabs.ts";
@@ -45,6 +47,7 @@ export const registry = {
   ButtonGroupSection: { coveredBy: "Button" },
   Center: { function: { written: centerSpec }, look: "draws none" },
   CloseButton: { function: { written: closeButtonSpec }, look: { written: closeButtonLook } },
+  Collapse: { function: { written: collapseSpec }, look: { written: collapseLook } },
   ColorSchemeScript: {
     function: { written: colorSchemeScriptSpec },
     look: "draws none",

@@ -48,6 +48,9 @@ type SharedFor<R extends Reference> = Exclude<
   | (R["variables"] extends readonly [] ? "vars" | "static varsResolver" : never)
   | (R extends { readonly factory: false } ? FactoryPromise : never)
   | (R extends { readonly polymorphic: false } ? "renderRoot" : never)
+  | (R extends { readonly stateFromTheSdk: true }
+      ? "mod over the component's data attributes"
+      : never)
 >;
 
 export type SharedSuite<R extends Reference> = {

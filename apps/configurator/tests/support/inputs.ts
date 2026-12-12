@@ -11,6 +11,7 @@ export const initials: { readonly [Name in keyof typeof Library]?: Values } = {
   ButtonGroupSection: { children: "42" },
   Center: { children: "Centred content", h: 120 },
   CloseButton: { "aria-label": "Close" },
+  Collapse: { expanded: true },
   ColorSchemeScript: { localStorageKey: "story-color-scheme", nonce: "story-nonce" },
   Container: { children: "Content held to the container's width" },
   Disclosure: { label: "Details", children: "Content shown when open" },

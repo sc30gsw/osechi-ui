@@ -5,6 +5,7 @@ import { hydratedMark } from "#/src/hydrated-mark.ts";
 import { BoxSection } from "#/src/sections/BoxSection.tsx";
 import { ButtonSection } from "#/src/sections/ButtonSection.tsx";
 import { CenterSection } from "#/src/sections/CenterSection.tsx";
+import { CollapseSection } from "#/src/sections/CollapseSection.tsx";
 import { ColorSchemeSection } from "#/src/sections/ColorSchemeSection.tsx";
 import { ColourVariantsSection } from "#/src/sections/ColourVariantsSection.tsx";
 import { ContainerSection } from "#/src/sections/ContainerSection.tsx";
@@ -61,6 +62,7 @@ export default function App() {
         <LoaderSection />
         <ChangingPropsSection />
         <DisclosureSection />
+        <CollapseSection />
         <TextInputSection />
         <ModalSection />
         <BoxSection />

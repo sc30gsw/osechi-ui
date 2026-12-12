@@ -15,8 +15,8 @@ import {
 import type { VariableProp } from "#/src/style-props.ts";
 import type { TabsChangeDetails } from "#/src/tabs-change.ts";
 import { stepOverDisabled } from "#/src/step-over-disabled.ts";
+import type { KeepMountedMode } from "#/src/keep-mounted.ts";
 import {
-  type KeepMountedMode,
   lookAttributes,
   type TabsCarriedPart,
   TabsContext,

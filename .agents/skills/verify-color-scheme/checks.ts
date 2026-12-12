@@ -19,6 +19,7 @@ export default skillChecks({
       "apps/storybook/src/ButtonGroup.stories.tsx",
       "apps/storybook/src/ButtonGroupSection.stories.tsx",
       "apps/storybook/src/Center.stories.tsx",
+      "apps/storybook/src/Collapse.stories.tsx",
       "apps/storybook/src/ColorSchemeScript.stories.tsx",
       "apps/storybook/src/CommonProps.stories.tsx",
       "apps/storybook/src/Container.stories.tsx",

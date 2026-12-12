@@ -95,6 +95,11 @@ const rows: readonly MigrationRow[] = [
     note: "`web()` has no `javaScriptEnabled`",
   },
   {
+    source: "apps/playground/tests/collapse.test.ts",
+    status: "stays",
+    note: "The case reads the section with scripts off and on, and `web()` has no `javaScriptEnabled`; apps/playground/tests/collapse.e2e.ts drives the toggle with and without reduced motion",
+  },
+  {
     source: "apps/playground/tests/color-scheme.test.ts",
     tests: [
       "the server writes the page's scheme on <html> and, in <head>, one script with the page's nonce that sets the scheme before the page paints",

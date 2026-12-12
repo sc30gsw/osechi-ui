@@ -76,6 +76,7 @@ export type Reference = {
   readonly exports: readonly string[];
   readonly factory?: false;
   readonly polymorphic?: false;
+  readonly stateFromTheSdk?: true;
 };
 
 export type About<R extends Reference> =

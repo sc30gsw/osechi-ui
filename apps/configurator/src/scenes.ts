@@ -1,3 +1,4 @@
+import { Demo as Collapse } from "#/scenes/Collapse.tsx";
 import { Demo as Flex } from "#/scenes/Flex.tsx";
 import { Demo as Grid } from "#/scenes/Grid.tsx";
 import { Demo as GridCol } from "#/scenes/GridCol.tsx";
@@ -16,6 +17,7 @@ import type { Renders } from "#/src/spec.ts";
 
 /** The scene each part, compound or stateful component is shown in, by its export name. */
 export const sceneRenders: Readonly<Record<string, Renders>> = {
+  Collapse,
   Flex,
   Grid,
   GridCol,

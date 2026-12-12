@@ -3,6 +3,7 @@ import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, userEvent } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
+import { everyValueOf } from "#/every-value.tsx";
 
 const meta = {
   component: CloseButton,
@@ -35,7 +36,7 @@ export const Transparent: Story = {
 };
 
 export const CustomSizeAndIconSize: Story = {
-  args: { size: "xl", iconSize: 24 },
+  args: { size: "xl", radius: "xs", iconSize: 24 },
   play: async ({ canvas }) => {
     const button = canvas.getByRole("button", { name: "Close" });
     await expect(button).toHaveAttribute("data-size", "xl");
@@ -58,3 +59,5 @@ export const Disabled: Story = {
     await expect(button).toHaveAttribute("data-disabled");
   },
 };
+
+export const EveryVariant: Story = everyValueOf(meta, "variant");

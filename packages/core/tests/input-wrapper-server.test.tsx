@@ -1,6 +1,7 @@
 import { createComponent, renderToString } from "@solidjs/web";
 import { expect, test } from "vite-plus/test";
-import { Input } from "#/dist/index.js";
+import { Input, TextInput } from "#/dist/index.js";
+import { compiledClassesOf } from "#/tests/built-library.ts";
 import { elementsOf, valuesOf } from "#/tests/markup.ts";
 
 function rendered(inputs: number): string {
@@ -60,4 +61,52 @@ test("on the server, an Input.ClearButton in an Input's section takes the Input'
     );
   expect(attribute(button(), "button", "data-size")).toBe("lg");
   expect(attribute(button("xs"), "button", "data-size")).toBe("xs");
+});
+
+function compiledClassesOfEach(...components: string[]): string[] {
+  return components.flatMap((name) => Object.values(compiledClassesOf(name)).flat());
+}
+
+const messageClasses = compiledClassesOfEach(
+  "InputLabel",
+  "InputDescription",
+  "InputError",
+  "InputSuccess",
+);
+const inputAndMessageClasses = [...compiledClassesOfEach("Input"), ...messageClasses];
+
+function carriedCompiledClassesIn(html: string, compiled: string[]): string[] {
+  return elementsOf(html)
+    .flatMap((element) => valuesOf(element, "class").flatMap((value) => String(value).split(" ")))
+    .filter((name) => compiled.includes(name));
+}
+
+test("TextInput with unstyled drops the compiled classes of the Input, label and messages it renders", () => {
+  const html = (unstyled: boolean) =>
+    renderToString(() =>
+      createComponent(TextInput, {
+        unstyled,
+        label: "Email",
+        description: "Work mail",
+        error: "Bad",
+      }),
+    );
+
+  expect(carriedCompiledClassesIn(html(false), inputAndMessageClasses)).not.toEqual([]);
+  expect(carriedCompiledClassesIn(html(true), inputAndMessageClasses)).toEqual([]);
+});
+
+test("Input.Wrapper with unstyled drops the compiled classes of the label and messages it renders", () => {
+  const html = (unstyled: boolean) =>
+    renderToString(() =>
+      createComponent(Input.Wrapper, {
+        unstyled,
+        label: "Email",
+        description: "Work mail",
+        error: "Bad",
+      }),
+    );
+
+  expect(carriedCompiledClassesIn(html(false), messageClasses)).not.toEqual([]);
+  expect(carriedCompiledClassesIn(html(true), messageClasses)).toEqual([]);
 });

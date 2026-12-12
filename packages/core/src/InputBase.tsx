@@ -72,7 +72,13 @@ export function InputBase(rawProps: InputBaseProps) {
   });
   const carry = <OwnPart extends string, OuterPart extends string>(
     parts: CarriedStyling<OwnPart, OuterPart>["parts"],
-  ): CarriedStyling<OwnPart, OuterPart> => ({ component: "InputBase", from: props, parts, theme });
+  ): CarriedStyling<OwnPart, OuterPart> => ({
+    component: "InputBase",
+    from: props,
+    parts,
+    theme,
+    passesUnstyled: true,
+  });
   return (
     <div {...root} ref={(element) => props.rootRef?.(element)}>
       <InputWrapperContent

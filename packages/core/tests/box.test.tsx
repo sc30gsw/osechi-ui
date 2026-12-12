@@ -117,9 +117,9 @@ function wrappedElement(html: string, tag: string): Element {
   return found;
 }
 
-test("Box hands attributes to the library component it renders, so TextInput's own type sits over the root's attributes", () => {
+test("Box hands attributes to the library component it renders, so TextInput's own type sits over the input's attributes", () => {
   const input = wrappedElement(
-    render("Box", { component: library.TextInput, attributes: { root: { type: "password" } } }),
+    render("Box", { component: library.TextInput, attributes: { input: { type: "password" } } }),
     "input",
   );
 

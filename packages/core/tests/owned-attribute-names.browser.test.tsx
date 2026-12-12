@@ -39,18 +39,26 @@ const cases: Case[] = [
   ["TextInput", "type", "TYPE", untyped(library.TextInput), {}, "input", () => "text"],
 ];
 
-const ways: [string, (given: string) => Record<string, unknown>][] = [
-  ["among its root's attributes", (given) => ({ attributes: { root: { [given]: "elsewhere" } } })],
+const ways: [string, (given: string, name: string) => Record<string, unknown>][] = [
+  [
+    "among the attributes of the part that holds them",
+    (given, name) => ({
+      attributes: { [name === "TextInput" ? "input" : "root"]: { [given]: "elsewhere" } },
+    }),
+  ],
   ["as a prop", (given) => ({ [given]: "elsewhere" })],
 ];
 
 test.each(ways.flatMap(([way, given]) => cases.map((entry) => [way, ...entry, given] as const)))(
   "the attribute a component gives its root stays over a key %s that differs from it only in case: %s %s",
-  (_, __, owned, key, component, props, selector, own, given) => {
+  (_, name, owned, key, component, props, selector, own, given) => {
     const host = document.createElement("div");
     document.body.append(host);
     try {
-      const dispose = render(() => createComponent(component, { ...props, ...given(key) }), host);
+      const dispose = render(
+        () => createComponent(component, { ...props, ...given(key, name) }),
+        host,
+      );
       try {
         expect(own(host)).toBeTruthy();
         expect(host.querySelector(selector)?.getAttribute(owned)).toBe(own(host));

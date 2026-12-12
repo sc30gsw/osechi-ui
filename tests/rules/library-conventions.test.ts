@@ -399,10 +399,11 @@ function overloadProblems(
       ? []
       : [`declare ${name} once, with no overload: its props type names one element.`];
   }
-  const element = polymorphicDefault(implementation) ?? "<element>";
-  const generic = `T extends ValidComponent = "${element}" | ${propsType}<T> | JSX.Element`;
+  const [generic] = overloads;
+  const element = polymorphicDefault(generic ?? implementation) ?? "<element>";
+  const genericSignature = `T extends ValidComponent = "${element}" | ${propsType}<T> | JSX.Element`;
   const byDefault = ` | ${propsType} | JSX.Element`;
-  return overloads.map(signatureOf).join("\n") === [generic, byDefault].join("\n") &&
+  return overloads.map(signatureOf).join("\n") === [genericSignature, byDefault].join("\n") &&
     polymorphicDefault(shape.alias) === element
     ? []
     : [
@@ -410,7 +411,38 @@ function overloadProblems(
       ];
 }
 
-function rootProblems(name: string, fn: ts.FunctionDeclaration, shape: PropsShape): string[] {
+const controlOption = "control";
+
+function controlPartOf(call: ts.CallExpression): string | undefined {
+  const options = call.arguments[3];
+  if (!options || !ts.isObjectLiteralExpression(options)) return undefined;
+  for (const property of options.properties) {
+    if (
+      ts.isPropertyAssignment(property) &&
+      staticPropertyName(property) === controlOption &&
+      ts.isStringLiteral(property.initializer)
+    ) {
+      return property.initializer.text;
+    }
+  }
+  return undefined;
+}
+
+function targetOf(fn: ts.FunctionDeclaration, root: JsxTag, call: ts.CallExpression) {
+  const control = controlPartOf(call);
+  if (control === undefined) return root;
+  return (
+    jsxTags(fn).find((found) => spreadsOn(found).includes(`${partBinding}("${control}")`)) ??
+    `spread {...${partBinding}("${control}")} on the control element.`
+  );
+}
+
+function rootProblems(
+  name: string,
+  fn: ts.FunctionDeclaration,
+  shape: PropsShape,
+  call: ts.CallExpression,
+): string[] {
   const rootSpreads = jsxTags(fn).filter((tag) => spreadsOn(tag).includes(rootBinding));
   const wrapped = builtComponents.includes(name) && containerPart in compiledClassesOf(name);
   const roots = wrapped ? rootSpreads : returnedRoots(fn);
@@ -432,7 +464,9 @@ function rootProblems(name: string, fn: ts.FunctionDeclaration, shape: PropsShap
     spreadsOn(found).includes(`${partBinding}("${containerPart}")`),
   );
   problems.push(...[root, ...containers].flatMap(besideProblems));
-  const tag = root.tagName.getText();
+  const target = targetOf(fn, root, call);
+  if (typeof target === "string") return [...problems, target];
+  const tag = target.tagName.getText();
   if (shape.kind === polymorphicPropsType) {
     const element = polymorphicDefault(fn) ?? "<element>";
     if (!isDynamicRoot(variableNamed(fn, tag)?.initializer)) {
@@ -448,7 +482,7 @@ function rootProblems(name: string, fn: ts.FunctionDeclaration, shape: PropsShap
   return problems;
 }
 
-function partProblems(fn: ts.FunctionDeclaration): string[] {
+function partProblems(fn: ts.FunctionDeclaration, control?: string): string[] {
   return callsOf(fn, partBinding).flatMap((call) => {
     const [argument, ...others] = call.arguments;
     const problems: string[] = [];
@@ -467,7 +501,13 @@ function partProblems(fn: ts.FunctionDeclaration): string[] {
       ts.isJsxOpeningElement(element) || ts.isJsxSelfClosingElement(element)
         ? element.tagName.getText()
         : element.getText();
-    if (!intrinsicElement.test(tag)) {
+    const isDynamicControl =
+      control !== undefined &&
+      argument !== undefined &&
+      ts.isStringLiteral(argument) &&
+      argument.text === control &&
+      isDynamicRoot(variableNamed(fn, tag)?.initializer);
+    if (!intrinsicElement.test(tag) && !isDynamicControl) {
       problems.push(
         `spread {...${call.getText()}} on an element such as <div>, not on <${tag}>: a part is one element of the component's own markup.`,
       );
@@ -656,8 +696,8 @@ function componentProblems(name: string, source: ts.SourceFile): string[] {
       shape,
     ),
     ...keptOffRootProblems(name, fn, call, shape),
-    ...rootProblems(name, fn, shape),
-    ...partProblems(fn),
+    ...rootProblems(name, fn, shape, call),
+    ...partProblems(fn, controlPartOf(call)),
     ...handSetProblems(fn),
   ];
 }
@@ -815,7 +855,9 @@ function absentBranch(
 function fallbacksIn(program: Program, source: ts.SourceFile, isProp: (node: ts.Node) => boolean) {
   const readsAProp: ReadsAProp = (expression) => isProp(peeled(expression));
   const isLiteral = (expression: ts.Expression | undefined) =>
-    expression !== undefined && literalTypeAt(program, expression) !== undefined;
+    expression !== undefined &&
+    !readsAProp(expression) &&
+    literalTypeAt(program, expression) !== undefined;
   return descendants(source).filter((node) => {
     if (ts.isBinaryExpression(node) && fallbackOperators.has(node.operatorToken.kind)) {
       return readsAProp(node.left) && isLiteral(node.right);

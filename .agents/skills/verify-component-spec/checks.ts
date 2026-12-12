@@ -34,9 +34,9 @@ export default skillChecks({
     },
     {
       name: "Button drops its default type",
-      why: "A native Button must carry type=button by default.",
-      edits: [{ file: "packages/core/src/Button.tsx", replace: '        ? { type: "button" }', with: "        ? {}" }],
-      steps: [{ run: componentRun, expect: { fail: [{ file: componentFile, saying: "type: expected null to be 'button'", test: 'with no component the root has type="button"' }] } }],
+      why: "A native Button must carry type=button by default in the markup the server renders, since the SDK writes it only after the button hydrates.",
+      edits: [{ file: "packages/core/src/Button.tsx", replace: '(isNativeButton() ? "button" : undefined)', with: "undefined" }],
+      steps: [{ run: { tool: "vitest", files: ["packages/core/tests/button-server.test.tsx"], seed: 2129404205 }, expect: { fail: [{ file: "packages/core/tests/button-server.test.tsx", test: "a native Button given a type of undefined renders type=button" }] } }],
     },
     {
       name: "Button's radius prop is disconnected",

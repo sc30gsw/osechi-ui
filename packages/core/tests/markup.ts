@@ -18,6 +18,17 @@ export function elementsOf(html: string): Element[] {
   }));
 }
 
+export function partElementOf(html: string, stableClass: string): Element {
+  const found = elementsOf(html).find(({ attributes }) =>
+    attributes.some(
+      ([name, value]) =>
+        name === "class" && typeof value === "string" && value.split(" ").includes(stableClass),
+    ),
+  );
+  if (!found) throw new Error(`No element carries ${stableClass}: ${html}`);
+  return found;
+}
+
 export function rootElementOf(html: string): Element {
   const [root] = elementsOf(html);
   if (!root || !html.startsWith(`<${root.tag}`)) {

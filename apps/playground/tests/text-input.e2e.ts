@@ -27,7 +27,7 @@ describe("a text input in a freshly hydrated page", { tags: ["ported"] }, () => 
     styleOf,
   }) => {
     expect(await styleOf(email, "border-top-color")).toBe(expected("--osechi-color-border"));
-    expect(await styleOf(email, "height")).toBe(expected("--osechi-control-height-md"));
+    expect(await styleOf(email, "height")).toBe(expected("--osechi-control-height-sm"));
     expect(await styleOf(email, "border-top-left-radius")).toBe(expected("--osechi-radius-md"));
     expect(await styleOf(email, "background-color")).toBe(expected("--osechi-color-body"));
     expect(await styleOf(email, "color")).toBe(expected("--osechi-color-text"));
@@ -38,7 +38,7 @@ describe("a text input in a freshly hydrated page", { tags: ["ported"] }, () => 
     styleOf,
   }) => {
     expect(await styleOf(overridden, "background-color")).toBe(expected("danger"));
-    expect(await styleOf(overridden, "height")).toBe(expected("--osechi-control-height-md"));
+    expect(await styleOf(overridden, "height")).toBe(expected("--osechi-control-height-sm"));
   });
 
   test("keeps the primary border, not the error border, while an invalid value is typed and not yet committed", async ({

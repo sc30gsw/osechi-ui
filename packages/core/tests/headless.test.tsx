@@ -201,6 +201,28 @@ test(
 );
 
 test(
+  "bindSlot reaches the consumer's and the component's handlers with an event whose default is already prevented, and the behaviour's only with one that is not",
+  { tags: ["rule:part-bound-behaviour-slot"] },
+  () => {
+    for (const prevented of [false, true]) {
+      const calls: string[] = [];
+      const bound = bindSlot(
+        { onClick: () => calls.push("consumer") },
+        { onClick: () => calls.push("component") },
+        () => ({ onClick: () => calls.push("behaviour") }),
+      );
+      const handled = { ...event(), defaultPrevented: prevented };
+
+      (bound.onClick as (handled: Handled) => void)(handled);
+
+      expect(calls, `prevented: ${prevented}`).toEqual(
+        prevented ? ["consumer", "component"] : ["consumer", "component", "behaviour"],
+      );
+    }
+  },
+);
+
+test(
   "bindSlot keeps the behaviour's value of each placement property and of any custom property it returns over the consumer's, as an object or as a string, and the consumer's value of every other property",
   { tags: ["rule:part-bound-behaviour-slot"] },
   () => {
@@ -230,6 +252,72 @@ test("bindSlot keeps a consumer's last declaration that has no closing semicolon
   }));
   expect({ ...(left.style as Record<string, string>) }).toEqual({ top: "4px", color: "blue" });
 });
+
+test(
+  "bindSlot takes the value of each attribute it is told is ours from the consumer's attributes over the component's, even when that is nothing, and the behaviour's value of every other attribute",
+  { tags: ["rule:part-bound-behaviour-slot"] },
+  async (context) => {
+    const attribute = fc.option(word, { nil: undefined });
+    await assertProperty(
+      context,
+      fc.property(
+        fc.record({ consumer: attribute, component: attribute, behaviour: word }),
+        fc.boolean(),
+        (given, listed) => {
+          const styled = given.consumer === undefined ? {} : { title: given.consumer };
+          const own = given.component === undefined ? {} : { title: given.component };
+          const bound = bindSlot(
+            styled,
+            own,
+            () => ({ title: given.behaviour, role: "sdk" }),
+            listed ? ["title"] : [],
+          );
+
+          expect(bound.role).toBe("sdk");
+          expect(bound.title).toBe(listed ? (given.consumer ?? given.component) : given.behaviour);
+        },
+      ),
+      { numRuns: generatedRuns },
+    );
+  },
+);
+
+function Switched(props: { applies: boolean }) {
+  const behaviour = createBehaviour(
+    tabs,
+    () => ({ value: null }),
+    () => props.applies,
+  );
+  const { root, part } = behaviour.bind(createParts("Probe", compiled, {}, { keep: [] }), {
+    root: { slot: "root" },
+    list: { slot: "list" },
+  });
+  return (
+    <div {...root}>
+      <div {...part("list")} />
+    </div>
+  );
+}
+
+test(
+  "createBehaviour binds the SDK's slots only while applies holds, and keeps the styled parts and the consumer's attributes either way",
+  { tags: ["rule:part-bound-behaviour-slot"] },
+  async (context) => {
+    await assertProperty(
+      context,
+      fc.property(fc.boolean(), (applies) => {
+        const html = renderToString(() => createComponent(Switched, { applies }));
+        const [root, list] = elementsOf(html);
+
+        expect(valuesOf(list, "role")).toEqual(applies ? ["tablist"] : []);
+        expect(valuesOf(root, "data-orientation")).toEqual(applies ? ["horizontal"] : []);
+        expect(classesOf(root)).toEqual(["probe-root", "osechi-Probe-root"]);
+        expect(classesOf(list)).toEqual(["probe-list", "osechi-Probe-list"]);
+      }),
+      { numRuns: 2 },
+    );
+  },
+);
 
 function compiledAs(name: string): CompiledStyles {
   return { $$css: true, display: `probe-${name}` } as unknown as CompiledStyles;

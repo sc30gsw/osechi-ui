@@ -54,10 +54,11 @@ type Fixture<Component> = {
   booleanAttribute: string;
   takesDisplay: TakesDisplay<PropsOf<Component>>;
   polymorphic: Polymorphic<Component>;
-  elementProps: Record<ElementValued<PropsOf<Component>>, true>;
+  elementProps: Record<ElementValued<PropsOf<Component>>, true | "flag">;
   props: PropsOf<Component>;
   standalone?: true;
   within?: ComponentName;
+  controlPart?: string;
 };
 
 const childrenProp = "children";
@@ -307,12 +308,30 @@ export const fixtures: {
     props: { value: "first", leftSection: "Left", rightSection: "Right", children: "Label" },
   },
   TextInput: {
-    tag: "input",
+    tag: "div",
     booleanAttribute: "disabled",
     takesDisplay: true,
     polymorphic: false,
-    elementProps: {},
-    props: {},
+    elementProps: {
+      bottomSection: true,
+      description: true,
+      error: "flag",
+      label: true,
+      leftSection: true,
+      rightSection: true,
+      success: "flag",
+    },
+    props: {
+      label: "Label",
+      withAsterisk: true,
+      description: "Hint",
+      error: "Err",
+      success: "Ok",
+      leftSection: "L",
+      rightSection: "R",
+      bottomSection: "B",
+    },
+    controlPart: "input",
   },
   UnstyledButton: {
     tag: "button",

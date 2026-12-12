@@ -6,6 +6,7 @@ import {
   exportsOf,
   fileOf,
   findAncestor,
+  importsOf,
   isFileOfPackage,
   isTypedAny,
   memberDeclarations,
@@ -338,4 +339,124 @@ test.for(Object.keys(refusedPageReads))("on a typed page, the check refuses %s",
 
 test.for(Object.keys(allowedPageReads))("on a typed page, the check passes %s", (spelling) => {
   expect(navigationsInFixture(spelling)).toEqual([]);
+});
+
+const e2eTestFiles = globSync("**/*.e2e.ts", {
+  cwd: repositoryRoot,
+  exclude: outsideGeneratedOrInstalled,
+}).sort();
+const secondPageMembers = [
+  "newContext",
+  "newPage",
+  "launch",
+  "launchPersistentContext",
+  "connect",
+  "connectOverCDP",
+  "browser",
+];
+const playwrightEntryModules = ["playwright", "playwright-core", "@playwright/test"];
+const unrecordedImports: { module: RegExp; name: string }[] = [
+  { module: /(?:^|\/)support\/playground\.ts$/, name: "openPage" },
+  { module: /^@e2e-dev\/web$/, name: "surfaceOf" },
+];
+const livePageHelper = "apps/playground/tests/support/e2e-page.ts";
+
+type SecondPage = { node: ts.Node; how: string };
+
+function isASecondPageMember(declaration: ts.Node): boolean {
+  return (
+    isFileOfPackage(fileOf(declaration), playwrightPackages) &&
+    secondPageMembers.includes(nameOf(declaration))
+  );
+}
+
+function secondPagesInSource(program: Program, source: ts.SourceFile): SecondPage[] {
+  const imported = importsOf(source).flatMap(({ specifier, names, typeOnly, node }) => {
+    const value = names.filter(({ node: element }) => !element.isTypeOnly);
+    const playwrightValue =
+      !typeOnly && playwrightEntryModules.includes(specifier) && value.length > 0;
+    const named = unrecordedImports.flatMap(({ module, name }) =>
+      module.test(specifier) && value.some(({ imported }) => imported === name)
+        ? [{ node, how: `imports ${name}, which opens a page the run does not record` }]
+        : [],
+    );
+    return playwrightValue
+      ? [{ node, how: `imports a value from ${specifier}, which launches browsers of its own` }]
+      : named;
+  });
+  const members = descendants(source).flatMap((node) =>
+    memberDeclarations(program, node).some(isASecondPageMember)
+      ? [{ node, how: "opens a page, context or browser the run does not record" }]
+      : [],
+  );
+  return [...imported, ...members];
+}
+
+function secondPagesIn(program: Program, file: string): SecondPage[] {
+  const source = program.sourceFile(join(repositoryRoot, file));
+  if (!source) throw new Error(`${file}: TypeScript did not open this file.`);
+  return secondPagesInSource(program, source);
+}
+
+const recordingTests = openProgram(e2eTestFiles.map((file) => join(repositoryRoot, file)));
+afterAll(() => {
+  recordingTests.dispose();
+});
+
+test(
+  "no e2e test opens a page, context or browser of its own, so the video of each test shows the page the test drives",
+  { tags: ["rule:e2e-test-drives-recorded-page"] },
+  () => {
+    const violations = e2eTestFiles.flatMap((file) =>
+      secondPagesIn(recordingTests, file).map(
+        ({ node, how }) =>
+          `${file}:${lineOf(node)}: ${node.getText()} ${how}. The e2e run records one page, so a test that drives another leaves a video of an idle page. Drive playwrightPage(browser) from ${livePageHelper}, or livePage(app, browser) in a test that opens its own pages, and use emulateMedia, setViewportSize, addInitScript, route and a fresh load of that page for what a second context was for.`,
+      ),
+    );
+
+    expect(e2eTestFiles.length).toBeGreaterThan(20);
+    expect(violations).toEqual([]);
+  },
+);
+
+const secondPageSpellings = {
+  "a context a test opens from the live browser": `import type { Browser } from "playwright";\nexport async function open(browser: Browser) {\n  return browser.newContext({ reducedMotion: "reduce" });\n}\n`,
+  "a page a test opens from a context": `import type { BrowserContext } from "playwright";\nexport async function open(context: BrowserContext) {\n  return context.newPage();\n}\n`,
+  "a page a test opens from the browser": `import type { Browser } from "playwright";\nexport async function open(browser: Browser) {\n  return browser.newPage();\n}\n`,
+  "the browser a live page's context belongs to": `import type { Page } from "playwright";\nexport function owner(page: Page) {\n  return page.context().browser();\n}\n`,
+  "a browser a test launches": `import type { BrowserType } from "playwright";\nexport async function open(type: BrowserType) {\n  return type.launch();\n}\n`,
+  "a value imported from playwright": `import { chromium } from "playwright";\nexport const type = chromium;\n`,
+  "openPage from support/playground.ts": `import { openPage } from "#/tests/support/playground.ts";\nexport const open = openPage;\n`,
+  "the live surface of the runner": `import { surfaceOf } from "@e2e-dev/web";\nexport const surface = surfaceOf;\n`,
+};
+const livePageSpellings = {
+  "emulating a media feature on the live page": `import type { Page } from "playwright";\nexport async function reduce(page: Page) {\n  await page.emulateMedia({ reducedMotion: "reduce" });\n}\n`,
+  "a route, a viewport and an init script on the live page": `import type { Page } from "playwright";\nexport async function shape(page: Page) {\n  await page.route("**/*.js", (route) => route.continue());\n  await page.setViewportSize({ width: 800, height: 600 });\n  await page.addInitScript(() => undefined);\n}\n`,
+  "a type imported from playwright": `import type { Browser } from "playwright";\nexport type Owner = Browser;\n`,
+  "types imported from playwright beside no value": `import { type Page, type Locator } from "playwright";\nexport type Both = [Page, Locator];\n`,
+  "the live page of the helper": `import { playwrightPage } from "#/tests/support/e2e-page.ts";\nexport const live = playwrightPage;\n`,
+};
+const secondPageFiles = Object.fromEntries(
+  Object.entries({ ...secondPageSpellings, ...livePageSpellings }).map(([spelling, text]) => [
+    spelling,
+    virtualFile(text, ".ts"),
+  ]),
+);
+const secondPageFixtures = openProgram(Object.values(secondPageFiles));
+afterAll(() => {
+  secondPageFixtures.dispose();
+});
+
+function secondPagesInFixture(spelling: string): SecondPage[] {
+  const source = secondPageFixtures.sourceFile(secondPageFiles[spelling]);
+  if (!source) throw new Error(`${spelling}: TypeScript did not open its fixture.`);
+  return secondPagesInSource(secondPageFixtures, source);
+}
+
+test.for(Object.keys(secondPageSpellings))("the second-page check refuses %s", (spelling) => {
+  expect(secondPagesInFixture(spelling)).not.toEqual([]);
+});
+
+test.for(Object.keys(livePageSpellings))("the second-page check passes %s", (spelling) => {
+  expect(secondPagesInFixture(spelling)).toEqual([]);
 });

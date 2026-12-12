@@ -6,7 +6,7 @@ import { startServer } from "../../../tests/support/server-process.ts";
 import { assertPropertyWithin } from "../../../tests/support/properties.ts";
 import { seedFrom } from "../../../tests/support/property-seed.ts";
 import { hydratedMark } from "#/src/hydrated-mark.ts";
-import { playwrightBrowser } from "#/tests/support/e2e-page.ts";
+import { livePage } from "#/tests/support/e2e-page.ts";
 import { manuallyOpenedTest as test } from "#/tests/support/e2e-playground.ts";
 import { type Key, keys } from "#/tests/support/formal.ts";
 import { consoleProblemsSinceLastAsked, opened } from "#/tests/support/opening.ts";
@@ -395,7 +395,7 @@ describe("the tabs protocol", { tags: ["ported"] }, () => {
       timeout: generatedSequencesTimeout,
     },
     async ({ app, browser }) => {
-      const page = await playwrightBrowser(browser).newPage();
+      const page = await livePage(app, browser);
 
       await assertPropertyWithin(everySequenceAgreesOn(page, playgroundUrl(app)), {
         numRuns: generatedRuns,
@@ -403,8 +403,6 @@ describe("the tabs protocol", { tags: ["ported"] }, () => {
         startedAt: Date.now(),
         timeout: generatedSequencesTimeout,
       });
-
-      await page.close();
     },
   );
 
@@ -412,7 +410,7 @@ describe("the tabs protocol", { tags: ["ported"] }, () => {
     "for generated sequences of clicks and keys in which the page moves under the pointer at a generated moment of a click, each click either reaches its tab, and the page then agrees with the model, or fails by saying that it did not reach its tab, and a click with no move always reaches it",
     { timeout: generatedSequencesTimeout },
     async ({ app, browser }) => {
-      const page = await playwrightBrowser(browser).newPage();
+      const page = await livePage(app, browser);
 
       await assertPropertyWithin(everyClickReachesItsTabOrSaysSoOn(page, playgroundUrl(app)), {
         numRuns: runsAsThePageMoves,
@@ -420,8 +418,6 @@ describe("the tabs protocol", { tags: ["ported"] }, () => {
         startedAt: Date.now(),
         timeout: generatedSequencesTimeout,
       });
-
-      await page.close();
     },
   );
 
@@ -429,7 +425,7 @@ describe("the tabs protocol", { tags: ["ported"] }, () => {
     "for a generated list, key and place on the page, the list in view or not and the page wider than its viewport or not, the list prevents the default of the arrows along it, Home and End and leaves the arrows across it to the browser, as the tabs pattern says, and once the drive's key step returns nothing on the page scrolls, since the drive holds back the scroll of a key the page left to the browser",
     { tags: ["rule:drive-generated-check-replay"], timeout: generatedSequencesTimeout },
     async ({ app, browser }) => {
-      const page = await playwrightBrowser(browser).newPage();
+      const page = await livePage(app, browser);
       await opened(page, playgroundUrl(app), "hydrated");
       const [optionalList, verticalList] = [theList(optional), theList(vertical)];
 
@@ -448,8 +444,6 @@ describe("the tabs protocol", { tags: ["ported"] }, () => {
           [{ list: optionalList, key: "Enter", at: "theList", wide: false }],
         ],
       });
-
-      await page.close();
     },
   );
 
@@ -458,7 +452,7 @@ describe("the tabs protocol", { tags: ["ported"] }, () => {
       app,
       browser,
     }) => {
-      const page = await playwrightBrowser(browser).newPage();
+      const page = await livePage(app, browser);
       await withItsClientScriptAfter(page, delay);
 
       for (const { seed, path } of firstRunsThatFailedInCi) {
@@ -470,8 +464,6 @@ describe("the tabs protocol", { tags: ["ported"] }, () => {
           timeout: generatedSequencesTimeout,
         });
       }
-
-      await page.close();
     });
   }
 
@@ -482,7 +474,7 @@ describe("the tabs protocol", { tags: ["ported"] }, () => {
       timeout: neverHydratesTestTimeout,
     },
     async ({ app, browser }) => {
-      const page = await playwrightBrowser(browser).newPage();
+      const page = await livePage(app, browser);
       await withItsClientScriptAfter(page, neverHydrates);
 
       const failure = await rejectionText(
@@ -490,15 +482,14 @@ describe("the tabs protocol", { tags: ["ported"] }, () => {
       );
       expect(failure).toContain(pageDidNotBecomeReady);
       expect(hydrationTimeout).toBeLessThan(neverHydratesTestTimeout);
-
-      await page.close();
     },
   );
 
   test("on a page that streams the rest of its document after its client script has marked it hydrated, the drive acts only once the document has arrived, so no late chunk moves the page under a click", async ({
+    app,
     browser,
   }) => {
-    const page = await playwrightBrowser(browser).newPage();
+    const page = await livePage(app, browser);
 
     const server = await startServer({
       directory: import.meta.dirname,
@@ -510,7 +501,6 @@ describe("the tabs protocol", { tags: ["ported"] }, () => {
       expect(await page.getByText(streamedAfterTheMark).count()).toBe(1);
     } finally {
       await server.stop();
-      await page.close();
     }
   });
 
@@ -518,7 +508,7 @@ describe("the tabs protocol", { tags: ["ported"] }, () => {
     app,
     browser,
   }) => {
-    const page = await playwrightBrowser(browser).newPage();
+    const page = await livePage(app, browser);
     await withItsClientScriptAfter(page, throwsBeforeHydrating);
 
     const failure = await rejectionText(
@@ -529,14 +519,13 @@ describe("the tabs protocol", { tags: ["ported"] }, () => {
     );
     expect(failure).toContain(pageDidNotBecomeReady);
     expect(failure).toContain(thrownBeforeHydrating);
-
-    await page.close();
   });
 
   test("at an address that refuses the connection, opening fails with the navigation's own error and not as a page that did not become ready", async ({
+    app,
     browser,
   }) => {
-    const page = await playwrightBrowser(browser).newPage();
+    const page = await livePage(app, browser);
 
     const failure = await rejectionText(
       opened(page, refusingAddress, "hydrated", {
@@ -545,15 +534,13 @@ describe("the tabs protocol", { tags: ["ported"] }, () => {
     );
     expect(failure).toContain("page.goto");
     expect(failure.includes(pageDidNotBecomeReady)).toBe(false);
-
-    await page.close();
   });
 
   test("a disagreement with the model says what the page showed: each tab and panel, the document's state, its stylesheets and its scroll", async ({
     app,
     browser,
   }) => {
-    const page = await playwrightBrowser(browser).newPage();
+    const page = await livePage(app, browser);
     const [list] = namedLists;
     if (list === undefined) throw new Error("the playground renders no list of tabs.");
     const model = atTheStartOf(list);
@@ -582,14 +569,13 @@ describe("the tabs protocol", { tags: ["ported"] }, () => {
       expect(failure).toContain(shown);
     }
     expect(failure).toContain(notATab);
-    await page.close();
   });
 
   test(
     "a disagreement on a page that renders no such list of tabs says what the page showed, well within the test's timeout",
     { tags: ["rule:generated-check-tabs-disagreement"] },
-    async ({ browser }) => {
-      const page = await playwrightBrowser(browser).newPage();
+    async ({ app, browser }) => {
+      const page = await livePage(app, browser);
       await page.setContent(unrenderedList);
       const [list] = namedLists;
       if (list === undefined) throw new Error("the playground renders no list of tabs.");
@@ -608,7 +594,6 @@ describe("the tabs protocol", { tags: ["ported"] }, () => {
       for (const shown of [list.name, "readyState", "stylesheets", "scrollY", "lists"]) {
         expect(failure).toContain(shown);
       }
-      await page.close();
     },
   );
 
@@ -616,7 +601,7 @@ describe("the tabs protocol", { tags: ["ported"] }, () => {
     app,
     browser,
   }) => {
-    const page = await playwrightBrowser(browser).newPage();
+    const page = await livePage(app, browser);
     await opened(page, playgroundUrl(app), "hydrated");
     const list = theList(optional);
     const model = atTheStartOf(list);
@@ -632,6 +617,5 @@ describe("the tabs protocol", { tags: ["ported"] }, () => {
 
     const failure = await rejectionText(clickOn(list, notes).run(model, real));
     expect(failure).toContain(clickMissedItsTab);
-    await page.close();
   });
 });

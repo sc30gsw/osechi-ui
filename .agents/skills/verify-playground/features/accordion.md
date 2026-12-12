@@ -30,7 +30,7 @@ Preconditions:
 - **Keys.** `apps/playground/tests/accordion.e2e.ts` drives "Enter and Space on a focused control open and close its item, and one item opens at a time" and "the disabled Warranty control takes no focus from the keys and opens nothing when pressed".
 - **Every step of the model.** `apps/playground/tests/accordion.model.e2e.ts` replays each press and key from each of the 7 states the model reaches from the modelled accordion's start.
 - **Controlled and look.** `apps/playground/tests/accordion.e2e.ts` drives "the styled accordion follows the app's value, opens several items and unmounts a closed panel" and "the styled accordion separates its items and draws each chevron before its label".
-- **Reduced motion.** `apps/playground/tests/accordion.e2e.ts` drives "where the user asks for reduced motion, a panel opens and closes at once".
+- **Reduced motion.** `apps/playground/tests/accordion.e2e.ts` drives "where the user asks for reduced motion, a panel opens and closes at once, and reports the end of each change".
 
 ## Gotchas
 

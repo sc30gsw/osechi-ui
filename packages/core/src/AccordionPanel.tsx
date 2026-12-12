@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import { createEffect, createMemo, onCleanup, Show, untrack } from "solid-js";
+import { createEffect, createMemo, onSettled, Show, untrack } from "solid-js";
 import { useAccordion, useAccordionItem } from "#/src/accordion-context.ts";
 import { partId } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
@@ -64,9 +64,16 @@ export function AccordionPanel(rawProps: AccordionPanelProps) {
   const accordion = useAccordion("Accordion.Panel");
   const item = useAccordionItem("Accordion.Panel");
   const open = createMemo(() => accordion.isOpen(item.value()));
+  let announced = untrack(open);
   let changingTo: boolean | undefined;
-  onCleanup(
+  const announce = (opening: boolean) => {
+    announced = opening;
+    changingTo = opening;
+    untrack(() => props.onTransitionStart)?.();
+  };
+  onSettled(() =>
     item.settle((settled) => {
+      if (settled !== announced) announce(settled);
       if (settled !== changingTo) return;
       changingTo = undefined;
       untrack(() => props.onTransitionEnd)?.();
@@ -75,8 +82,7 @@ export function AccordionPanel(rawProps: AccordionPanelProps) {
   createEffect(
     open,
     (opening) => {
-      changingTo = opening;
-      untrack(() => props.onTransitionStart)?.();
+      if (opening !== announced) announce(opening);
     },
     { defer: true },
   );

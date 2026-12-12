@@ -199,7 +199,7 @@ describe("the Accordion section in a freshly hydrated page", () => {
     }
   });
 
-  test("where the user asks for reduced motion, a panel opens and closes at once", async ({
+  test("where the user asks for reduced motion, a panel opens and closes at once, and reports the end of each change", async ({
     hydrated,
   }) => {
     await hydrated.emulateMedia({ reducedMotion: "reduce" });
@@ -219,12 +219,16 @@ describe("the Accordion section in a freshly hydrated page", () => {
         timeout: 200,
       })
       .toBe(true);
+    await expect.poll(() => count(section, accordionNames.ended)).toBe("1");
+    expect(await count(section, accordionNames.started)).toBe("1");
     await shipping.click();
     await expect
       .poll(() => accordion.getByText(accordionPanelOf("Shipping"), { exact: true }).isVisible(), {
         timeout: 200,
       })
       .toBe(false);
+    await expect.poll(() => count(section, accordionNames.ended)).toBe("2");
+    expect(await count(section, accordionNames.started)).toBe("2");
   });
 });
 

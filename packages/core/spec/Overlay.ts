@@ -132,7 +132,7 @@ export const overlaySpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
-      says: "zIndex is 200 and takes 0 and strings",
+      says: "zIndex is 200 unless it is given",
       about: "prop zIndex",
       fixture: overlay(),
       assert: ({ root }) => {

@@ -117,6 +117,33 @@ test(
   everyComponentTimeout,
 );
 
+test(
+  "for every component, no layer the preview positions out of the flow reaches beyond the preview's box, so an overlay covers the preview and not the page around it",
+  () => {
+    const problems = configuredComponents.flatMap((name) => {
+      const shown = preview(mount(name));
+      const box = shown.getBoundingClientRect();
+      return [...shown.querySelectorAll("*")]
+        .filter((element) => ["absolute", "fixed"].includes(getComputedStyle(element).position))
+        .filter((element) => {
+          const rect = element.getBoundingClientRect();
+          return (
+            rect.width > 0 &&
+            rect.height > 0 &&
+            (rect.left < box.left - 1 ||
+              rect.top < box.top - 1 ||
+              rect.right > box.right + 1 ||
+              rect.bottom > box.bottom + 1)
+          );
+        })
+        .map(() => `${name}: a positioned layer reaches beyond the preview`);
+    });
+
+    expect(problems).toEqual([]);
+  },
+  everyComponentTimeout,
+);
+
 test("a scale's slider says the step it is on, not its position, moves the code to that step, and shows its free field only on its custom step", async () => {
   const host = mount("Button");
   const slider = page.elementLocator(host).getByRole("slider", { name: "size", exact: true });

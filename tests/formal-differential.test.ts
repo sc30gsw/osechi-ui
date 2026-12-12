@@ -1,4 +1,6 @@
 import { expect, test } from "vite-plus/test";
+import { modelledAccordion } from "#/apps/playground/src/sections/accordion-setups.ts";
+import { accordionModel, accordionStartOf } from "#/formal/accordion/setups.ts";
 import { stepPastDisabled } from "#/packages/core/src/roving-step.ts";
 import { disagreementsOf } from "#/scripts/formal/differential.ts";
 import type { StateGraph } from "#/scripts/formal/state-graph.ts";
@@ -15,7 +17,7 @@ const rovingList = "formal/tabs/RovingList.tla";
 const stepOver = "formal/tabs/StepOver.tla";
 const controlledTabs = "formal/tabs/ControlledTabs.tla";
 const buttonStates = "formal/button-states/ButtonStates.tla";
-const accordion = "formal/accordion/Accordion.tla";
+const accordion = accordionModel;
 
 type Model =
   | typeof rovingList
@@ -94,6 +96,20 @@ test(
   { tags: ["rule:restated-model-accordion-tied"] },
   async () => {
     expect(disagreementsOf(await graphOf(accordion), accordion, accordionSuccessors)).toEqual([]);
+  },
+);
+
+test(
+  "accordionStartOf refuses a setup whose number of items is not the three controls the accordion model has, naming the model",
+  { tags: ["rule:restated-model-accordion-tied"] },
+  () => {
+    expect(accordionStartOf(modelledAccordion).size).toBe(3);
+    for (const items of [
+      modelledAccordion.items.slice(0, 2),
+      [...modelledAccordion.items, ...modelledAccordion.items.slice(0, 1)],
+    ]) {
+      expect(() => accordionStartOf({ ...modelledAccordion, items })).toThrow(accordionModel);
+    }
   },
 );
 

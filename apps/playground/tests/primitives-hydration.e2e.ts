@@ -1,6 +1,6 @@
 import { describe } from "@e2e-dev/web";
 import { type App, expect } from "e2e";
-import type { Browser, Page } from "playwright";
+import type { Page } from "playwright";
 import type { BrowserValuePrimitive } from "../../../packages/primitives/fixtures/primitive-kinds";
 import {
   linksNoStylesheet,
@@ -10,8 +10,8 @@ import {
   stylesheetDidNotLoad,
   stylesheetUnreadable,
 } from "#/tests/support/opening.ts";
-import { playwrightBrowser, playwrightPage } from "#/tests/support/e2e-page.ts";
-import { test } from "#/tests/support/e2e-playground.ts";
+import { livePage, playwrightPage } from "#/tests/support/e2e-page.ts";
+import { manuallyOpenedTest, test } from "#/tests/support/e2e-playground.ts";
 
 const probe = "output[data-hydration-probe]";
 const revealWait = { timeout: 5_000 };
@@ -215,22 +215,17 @@ function shownInMarkup(html: string): Map<string, string> {
   return new Map([...outputs].map(([, name, text]) => [name, decoded(text)]));
 }
 
-async function hydratedWhileScrolled(
-  browser: Browser,
-  url: string,
-  y: number,
-): Promise<string | null> {
-  const context = await browser.newContext({ viewport: { width: 800, height: 600 } });
+async function hydratedWhileScrolled(page: Page, url: string, y: number): Promise<string | null> {
+  await page.setViewportSize({ width: 800, height: 600 });
+  const gate: { open: () => void } = { open: () => undefined };
+  const released = new Promise<void>((resolve) => {
+    gate.open = resolve;
+  });
+  await page.route("**/*.js", async (route) => {
+    await released;
+    await route.continue();
+  });
   try {
-    const page = await context.newPage();
-    const gate: { open: () => void } = { open: () => undefined };
-    const released = new Promise<void>((resolve) => {
-      gate.open = resolve;
-    });
-    await page.route("**/*.js", async (route) => {
-      await released;
-      await route.continue();
-    });
     await opened(page, url, "stylesheetsLoaded");
     await page.locator(headroomCalls).waitFor({ state: "attached" });
     await scrolledTo(page, y);
@@ -241,31 +236,27 @@ async function hydratedWhileScrolled(
     await page.waitForLoadState("networkidle");
     return await page.locator(headroomCalls).textContent();
   } finally {
-    await context.close();
+    gate.open();
+    await page.unroute("**/*.js");
   }
 }
 
-async function scrollCommandsWhileLoading(browser: Browser, url: string): Promise<string[]> {
-  const context = await browser.newContext({ viewport: { width: 800, height: 600 } });
-  try {
-    await context.addInitScript(() => {
-      const calls: string[] = [];
-      const scrollTo = window.scrollTo.bind(window);
-      Reflect.set(window, "scrollCommands", calls);
-      window.scrollTo = (...args: [ScrollToOptions?] | [number, number]) => {
-        const caller =
-          document.documentElement.getAttribute("data-commands-called-from") ??
-          "the component's body";
-        calls.push(`${caller}: ${JSON.stringify(args)}`);
-        Reflect.apply(scrollTo, window, args);
-      };
-    });
-    const page = await context.newPage();
-    await opened(page, url, "hydrated");
-    return await page.evaluate((): string[] => Reflect.get(window, "scrollCommands"));
-  } finally {
-    await context.close();
-  }
+async function scrollCommandsWhileLoading(page: Page, url: string): Promise<string[]> {
+  await page.setViewportSize({ width: 800, height: 600 });
+  await page.addInitScript(() => {
+    const calls: string[] = [];
+    const scrollTo = window.scrollTo.bind(window);
+    Reflect.set(window, "scrollCommands", calls);
+    window.scrollTo = (...args: [ScrollToOptions?] | [number, number]) => {
+      const caller =
+        document.documentElement.getAttribute("data-commands-called-from") ??
+        "the component's body";
+      calls.push(`${caller}: ${JSON.stringify(args)}`);
+      Reflect.apply(scrollTo, window, args);
+    };
+  });
+  await opened(page, url, "hydrated");
+  return await page.evaluate((): string[] => Reflect.get(window, "scrollCommands"));
 }
 
 describe("primitives hydration", () => {
@@ -343,96 +334,87 @@ describe("primitives hydration", () => {
     await expect.poll(() => line(page, "Clicks on the region")).toBe("Clicks on the region: 1");
   });
 
-  test(
+  manuallyOpenedTest(
     "while the page hydrates, a browser command called in a component's body or from the first run of an effect created before its primitive does nothing, and called from the first run of an effect created after it acts",
     { tags: ["rule:state-command-runs-whenever"] },
     async ({ app, browser }) => {
       const url = playgroundUrl(app);
-      expect(await scrollCommandsWhileLoading(playwrightBrowser(browser), url)).toEqual([
+      expect(await scrollCommandsWhileLoading(await livePage(app, browser), url)).toEqual([
         `an effect created after the primitive: ${JSON.stringify([{ behavior: "smooth" }])}`,
       ]);
     },
   );
 
-  test(
+  manuallyOpenedTest(
     "a page that hydrates scrolled past fixedAt calls no headroom callback, and one that hydrates at the top calls onPin and onFix",
     { tags: ["rule:page-hydrates-scrolled-past"] },
     async ({ app, browser }) => {
       const url = playgroundUrl(app);
-      expect(await hydratedWhileScrolled(playwrightBrowser(browser), url, 400)).toBe("none");
-      expect(await hydratedWhileScrolled(playwrightBrowser(browser), url, 0)).toBe("pin fix");
+      const page = await livePage(app, browser);
+      expect(await hydratedWhileScrolled(page, url, 400)).toBe("none");
+      expect(await hydratedWhileScrolled(page, url, 0)).toBe("pin fix");
     },
   );
 
-  test(
+  manuallyOpenedTest(
     "a page opened until stylesheetsLoaded has every stylesheet loaded, so a test that reads its layout reads it styled, however late the stylesheet arrives",
     { tags: ["rule:playground-test-shared-helper"] },
     async ({ app, browser }) => {
       const url = playgroundUrl(app);
-      const context = await playwrightBrowser(browser).newContext();
-      try {
-        const page = await context.newPage();
-        await page.route("**/*.css", async (route) => {
-          await new Promise((resolve) => setTimeout(resolve, lateStylesheet));
-          await route.continue();
-        });
-        await opened(page, url, "stylesheetsLoaded");
+      const page = await livePage(app, browser);
+      await page.route("**/*.css", async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, lateStylesheet));
+        await route.continue();
+      });
+      await opened(page, url, "stylesheetsLoaded");
 
-        expect(
-          (await snapshotOfDocument(page)).stylesheets.map(
-            ({ rules }) => typeof rules === "number" && rules > 0,
-          ),
-        ).toEqual([true]);
-      } finally {
-        await context.close();
-      }
+      expect(
+        (await snapshotOfDocument(page)).stylesheets.map(
+          ({ rules }) => typeof rules === "number" && rules > 0,
+        ),
+      ).toEqual([true]);
     },
   );
 
   for (const { what, html, failure, said } of stylesheetFailures()) {
-    test(
+    manuallyOpenedTest(
       `opening until stylesheetsLoaded ${what}`,
       { tags: ["rule:opening-playground-page-until"] },
       async ({ app, browser }) => {
         const url = playgroundUrl(app);
         const missing = missingSheet(url);
         const never = neverSheet(url);
-        const context = await playwrightBrowser(browser).newContext();
-        try {
-          const page = await context.newPage();
-          await page.route(url, (route) =>
-            route.fulfill({
-              body: html,
-              contentType: "text/html",
-            }),
-          );
-          await page.route("**/*.css", async (route) => {
-            if (route.request().url() === missing) await route.fulfill({ status: 404 });
-            else if (route.request().url() === foreignSheet) {
-              await route.fulfill({ contentType: "text/css", body: "p { color: red; }" });
-            } else await new Promise(() => undefined);
-          });
-          const started = performance.now();
+        const page = await livePage(app, browser);
+        await page.route(url, (route) =>
+          route.fulfill({
+            body: html,
+            contentType: "text/html",
+          }),
+        );
+        await page.route("**/*.css", async (route) => {
+          if (route.request().url() === missing) await route.fulfill({ status: 404 });
+          else if (route.request().url() === foreignSheet) {
+            await route.fulfill({ contentType: "text/css", body: "p { color: red; }" });
+          } else await new Promise(() => undefined);
+        });
+        const started = performance.now();
 
-          const opening = opened(page, url, "stylesheetsLoaded", {
-            timeout: stylesheetTimeout,
-            reportsToTheConsole: said,
-          }).then(
-            () => "",
-            (error: unknown) => String(error),
-          );
+        const opening = opened(page, url, "stylesheetsLoaded", {
+          timeout: stylesheetTimeout,
+          reportsToTheConsole: said,
+        }).then(
+          () => "",
+          (error: unknown) => String(error),
+        );
 
-          expect(await opening).toContain(failure);
-          if (failure === notEveryStylesheetLoaded) {
-            expect(await opening).toContain(spokeFirst);
-            expect(await opening).toContain(`"href":"${never}","outcome":"pending"`);
-          }
-          expect(performance.now() - started).toBeLessThan(
-            failure === notEveryStylesheetLoaded ? stylesheetTimeout * 2 : stylesheetTimeout,
-          );
-        } finally {
-          await context.close();
+        expect(await opening).toContain(failure);
+        if (failure === notEveryStylesheetLoaded) {
+          expect(await opening).toContain(spokeFirst);
+          expect(await opening).toContain(`"href":"${never}","outcome":"pending"`);
         }
+        expect(performance.now() - started).toBeLessThan(
+          failure === notEveryStylesheetLoaded ? stylesheetTimeout * 2 : stylesheetTimeout,
+        );
       },
     );
   }

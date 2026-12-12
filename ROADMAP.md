@@ -22,10 +22,6 @@ The work comes in this order. Each step has a status: not started, in progress o
 
 The UI SDK seam is the behaviour layer: `Tabs` builds on it, and every new behaviour component will. Storybook is where components are reviewed, and adds no component. Modal will move onto UI SDK's Dialog.
 
-### Leaving
-
-- **Disclosure** will leave once Accordion and Collapse are in the built library.
-
 ### Packages
 
 These packages will ship with v1.0:

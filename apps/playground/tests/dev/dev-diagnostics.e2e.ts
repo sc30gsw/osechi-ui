@@ -14,6 +14,7 @@ import {
 } from "../../../../tests/support/solid-diagnostics.ts";
 import { upstreamExceptions } from "../../../../tests/support/upstream-diagnostic-exceptions.ts";
 import { diagnosticProbeMessage, diagnosticProbeParameter } from "#/src/diagnostic-probe.tsx";
+import { modelledAccordion, accordionPanelOf } from "#/src/sections/accordion-setups.ts";
 import {
   consoleProblems,
   diagnosticsInConsole,
@@ -122,11 +123,12 @@ test("the page reports no console error or warning, nor a diagnostic of Solid's 
       .getByRole("tablist", list)
       .getByRole("tab")
       .filter({ has: screen.getByText(name) });
-  const summary = screen.getByText("Toggle");
-  const content = browser.locator("xpath=//div[normalize-space(text())='Hidden content']");
-  await summary.click();
+  const [shipping] = modelledAccordion.items;
+  const control = screen.getByRole("button", shipping.label);
+  const content = screen.getByText(accordionPanelOf(shipping.label));
+  await control.click();
   await content.waitFor({ state: "visible" });
-  await summary.click();
+  await control.click();
   await content.waitFor({ state: "hidden" });
 
   const dialog = screen.getByRole("dialog", "Settings");

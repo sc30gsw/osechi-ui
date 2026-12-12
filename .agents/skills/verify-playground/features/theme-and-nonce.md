@@ -10,7 +10,7 @@ Each response of the playground sends a Content Security Policy with a nonce of 
 - `theme-spacing` gives a box inside the provider's theme the padding the theme sets, and one outside it the default.
 - `page-font` gives the page's text, a button and a text input the font family of the `--osechi-font-family` token, and not the browser's own font.
 - `theme-font-family` gives a box inside the provider's theme the font family the theme sets, and one outside it the page's.
-- `theme-nested-primary` rethemes the button, its hover and its light variant, the selected tab, the open disclosure, the focused text input and the focus ring inside a nested theme.
+- `theme-nested-primary` rethemes the button, its hover and its light variant, the selected tab, the focused text input and the focus ring inside a nested theme.
 
 ## How to get to it (user POV)
 
@@ -28,7 +28,7 @@ Preconditions:
 - **Nonce per response.** Fetch the page twice. `apps/playground/tests/style-nonce.test.ts` drives "the server gives each page a nonce of its own, and every <style> in its markup carries it".
 - **Every style on the page.** Open the page with scripts off, hydrated, and hydrated with the nonce's `<meta>` taken out of its head. `apps/playground/tests/style-nonce.test.ts` drives "every <style> on it carries the page's nonce, the policy refuses none, and the theme stays under its selector, where it sets a Box's padding".
 - **Page font and theme font.** Open the page with scripts on and off and read the font families. `apps/playground/tests/font-family.e2e.ts` drives the scripts-on case, and `apps/playground/tests/font-family.test.ts` keeps the scripts-off case.
-- **Nested primary.** Read the components in a nested theme. `apps/playground/tests/button.e2e.ts` drives "a theme's primaryColor re-themes the Button, its hover and its light variant, the selected tab, the open disclosure, the focused text input and the focus ring".
+- **Nested primary.** Read the components in a nested theme. `apps/playground/tests/button.e2e.ts` drives "a theme's primaryColor re-themes the Button, its hover and its light variant, the selected tab, the focused text input and the focus ring".
 
 ## Gotchas
 

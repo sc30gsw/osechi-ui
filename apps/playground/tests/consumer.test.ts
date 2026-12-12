@@ -25,10 +25,10 @@ describe("a consumer with no StyleX build setup", () => {
     const html = await (await fetch(url)).text();
 
     expect(html).toMatch(
-      new RegExp(`<summary[^>]*class="[^"]*${builtStableClass("Disclosure", "summary")}`),
+      new RegExp(`<button[^>]*class="[^"]*${builtStableClass("AccordionControl", builtRootPart)}`),
     );
     expect(html).toMatch(
-      new RegExp(`<div[^>]*class="[^"]*${builtStableClass("Disclosure", "content")}`),
+      new RegExp(`<div[^>]*class="[^"]*${builtStableClass("AccordionPanel", "content")}`),
     );
     expect(html).toMatch(
       new RegExp(

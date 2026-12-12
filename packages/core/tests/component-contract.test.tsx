@@ -440,8 +440,19 @@ test.for(builtComponents)(
   },
 );
 
+function compiledClassesFor(name: string, element: Element, every: string[]): string[] {
+  const parts = partsOn(name, element);
+  if (parts.length > 0) return parts.flatMap((part) => compiled[name][part]);
+  const classes = classesOf(element);
+  const ofAMember = builtComponents.some(
+    (other) =>
+      other !== name && classes.some((found) => found.startsWith(builtStableClass(other, ""))),
+  );
+  return ofAMember ? [] : every;
+}
+
 test.for(builtComponents)(
-  "%s with unstyled drops every class of its compiled styles from every part, and keeps every stable part class and every consumer class",
+  "%s with unstyled drops every class of its compiled styles from every part, a member it carries keeping its own, and keeps every stable part class and every consumer class",
   async (name, context) => {
     const parts = partsOf(name);
     const everyCompiledClass = Object.values(compiled[name]).flat();
@@ -455,7 +466,9 @@ test.for(builtComponents)(
         expect(
           elements.flatMap((element) =>
             classesOf(element)
-              .filter((found) => everyCompiledClass.includes(found))
+              .filter((found) =>
+                compiledClassesFor(name, element, everyCompiledClass).includes(found),
+              )
               .map((found) => `${found} on <${element.tag}>`),
           ),
           "no class of the compiled styles",
@@ -590,7 +603,7 @@ test.for(components)(
   },
 );
 
-type DisclosureProps = Parameters<typeof Library.Disclosure>[0];
+type ButtonProps = Parameters<typeof Library.Button>[0];
 type PartsOf<Props extends { classes?: unknown }> = keyof Exclude<
   NonNullable<Props["classes"]>,
   (...args: never[]) => unknown
@@ -604,9 +617,9 @@ function TakesTone(props: { tone: "calm" | "loud" }) {
   return <section>{props.tone}</section>;
 }
 
-test("Disclosure's classes take summary, a key of its stylex.create block, and not label", () => {
-  expectTypeOf<"summary">().toExtend<PartsOf<DisclosureProps>>();
-  expectTypeOf<"label">().not.toExtend<PartsOf<DisclosureProps>>();
+test("Button's classes take section, a key of its stylex.create block, and not leftSection, a prop", () => {
+  expectTypeOf<"section">().toExtend<PartsOf<ButtonProps>>();
+  expectTypeOf<"leftSection">().not.toExtend<PartsOf<ButtonProps>>();
 });
 
 test("PolymorphicProps takes the attributes of the element component names and the props of the component it names, refuses every style prop that component declares never, and refuses a prop neither declares, such as nonsense", () => {

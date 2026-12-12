@@ -1,3 +1,8 @@
+import { Demo as Accordion } from "#/scenes/Accordion.tsx";
+import { Demo as AccordionChevron } from "#/scenes/AccordionChevron.tsx";
+import { Demo as AccordionControl } from "#/scenes/AccordionControl.tsx";
+import { Demo as AccordionItem } from "#/scenes/AccordionItem.tsx";
+import { Demo as AccordionPanel } from "#/scenes/AccordionPanel.tsx";
 import { Demo as Collapse } from "#/scenes/Collapse.tsx";
 import { Demo as Flex } from "#/scenes/Flex.tsx";
 import { Demo as Grid } from "#/scenes/Grid.tsx";
@@ -17,6 +22,11 @@ import type { Renders } from "#/src/spec.ts";
 
 /** The scene each part, compound or stateful component is shown in, by its export name. */
 export const sceneRenders: Readonly<Record<string, Renders>> = {
+  Accordion,
+  AccordionChevron,
+  AccordionControl,
+  AccordionItem,
+  AccordionPanel,
   Collapse,
   Flex,
   Grid,

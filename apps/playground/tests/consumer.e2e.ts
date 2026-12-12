@@ -11,7 +11,7 @@ import { located, test } from "#/tests/support/e2e-playground.ts";
 import { styleThroughTheNumber, type Target } from "#/tests/support/targets.ts";
 
 const emphasise: Target = { role: "button", name: "Emphasise" };
-const followerSelector = 'xpath=//details[summary[.="Follows"]]';
+const followerSelector = '[data-testid="follows"]';
 const themedSelector = '[data-testid="themed"]';
 
 type RefRecord = { component: string | null; classes: string[] };
@@ -32,16 +32,19 @@ describe("a consumer in a freshly hydrated page", { tags: ["ported"] }, () => {
   }) => {
     const button = located(screen, emphasise);
     const follower = browser.locator(followerSelector);
-    const followerSummary = browser.locator(`${followerSelector}/summary`);
+    const followerControl = located(screen, { role: "button", name: "Follows" });
 
     expect(await styleOf(emphasise, "background-color")).toBe(
       expected(paletteToken(primaryPalette, "6")),
     );
     expect(await button.getAttribute("aria-pressed")).toBe("false");
     expect(await styleThroughTheNumber(browser, follower, "outline-style")).toBe("none");
-    expect(await styleThroughTheNumber(browser, followerSummary, "background-color")).toBe(
-      expected("--osechi-color-surface"),
+    const libraryBackground = await styleThroughTheNumber(
+      browser,
+      followerControl,
+      "background-color",
     );
+    expect(libraryBackground).not.toBe(expected("danger"));
 
     await button.click();
 
@@ -51,8 +54,8 @@ describe("a consumer in a freshly hydrated page", { tags: ["ported"] }, () => {
       .poll(() => styleThroughTheNumber(browser, follower, "outline-style"))
       .toBe("solid");
     expect(
-      await styleThroughTheNumber(browser, followerSummary, "background-color"),
-      "the class that classes.summary now names",
+      await styleThroughTheNumber(browser, followerControl, "background-color"),
+      "the class that classes.control now names",
     ).toBe(expected("danger"));
 
     await button.click();
@@ -62,8 +65,8 @@ describe("a consumer in a freshly hydrated page", { tags: ["ported"] }, () => {
       .poll(() => styleOf(emphasise, "background-color"))
       .toBe(expected(paletteToken(primaryPalette, "6")));
     await expect.poll(() => styleThroughTheNumber(browser, follower, "outline-style")).toBe("none");
-    expect(await styleThroughTheNumber(browser, followerSummary, "background-color")).toBe(
-      expected("--osechi-color-surface"),
+    expect(await styleThroughTheNumber(browser, followerControl, "background-color")).toBe(
+      libraryBackground,
     );
   });
 

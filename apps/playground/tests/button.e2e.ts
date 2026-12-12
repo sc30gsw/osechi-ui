@@ -114,7 +114,7 @@ describe("a Button", { tags: ["ported"] }, () => {
   );
 
   test(
-    "a theme's primaryColor re-themes the Button, its hover and its light variant, the selected tab, the open disclosure, the focused text input and the focus ring",
+    "a theme's primaryColor re-themes the Button, its hover and its light variant, the selected tab, the focused text input and the focus ring",
     { tags: ["rule:palettes-shades-const-lists"] },
     async ({ browser, expected, screen }) => {
       const other = palettes.find((palette) => palette !== primaryPalette) ?? primaryPalette;
@@ -128,7 +128,6 @@ describe("a Button", { tags: ["ported"] }, () => {
       const button = browser.locator('[data-testid="default"]');
       const light = browser.locator('[data-testid="light"]');
       const selectedTab = browser.locator('[role="tab"][aria-selected="true"]').first();
-      const summary = browser.locator('xpath=//summary[contains(., "Toggle")]');
       const email = located(screen, { role: "textbox", name: "Email" });
 
       try {
@@ -146,11 +145,6 @@ describe("a Button", { tags: ["ported"] }, () => {
         await expect
           .poll(() => styleThroughTheNumber(browser, button, "background-color"))
           .toBe(shade("7"));
-        await summary.click();
-        await expect
-          .poll(() => styleThroughTheNumber(browser, summary, "background-color"))
-          .toBe(shade("6"));
-        await summary.click();
         await email.focus();
         await browser.keyboard.press("ArrowRight");
         await expect

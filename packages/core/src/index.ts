@@ -1,3 +1,8 @@
+export { Accordion, type AccordionProps } from "#/src/Accordion.tsx";
+export { AccordionChevron, type AccordionChevronProps } from "#/src/AccordionChevron.tsx";
+export { AccordionControl, type AccordionControlProps } from "#/src/AccordionControl.tsx";
+export { AccordionItem, type AccordionItemProps } from "#/src/AccordionItem.tsx";
+export { AccordionPanel, type AccordionPanelProps } from "#/src/AccordionPanel.tsx";
 export { Box, type BoxProps } from "#/src/Box.tsx";
 export { Button, type ButtonProps } from "#/src/Button.tsx";
 export { ButtonGroup, type ButtonGroupProps } from "#/src/ButtonGroup.tsx";
@@ -6,7 +11,6 @@ export { Center, type CenterProps } from "#/src/Center.tsx";
 export { CloseButton, type CloseButtonProps } from "#/src/CloseButton.tsx";
 export { Collapse, type CollapseProps } from "#/src/Collapse.tsx";
 export { Container, type ContainerProps } from "#/src/Container.tsx";
-export { Disclosure, type DisclosureProps } from "#/src/Disclosure.tsx";
 export { Flex, type FlexProps } from "#/src/Flex.tsx";
 export { Grid, type GridProps } from "#/src/Grid.tsx";
 export { GridCol, type GridColProps } from "#/src/GridCol.tsx";
@@ -23,6 +27,11 @@ export { TabsPanel, type TabsPanelProps } from "#/src/TabsPanel.tsx";
 export { TabsTab, type TabsTabProps } from "#/src/TabsTab.tsx";
 export { TextInput, type TextInputProps } from "#/src/TextInput.tsx";
 export { UnstyledButton, type UnstyledButtonProps } from "#/src/UnstyledButton.tsx";
+export {
+  type AccordionChevronPosition,
+  type AccordionHeadingOrder,
+  type AccordionVariant,
+} from "#/src/accordion-context.ts";
 export { createColorScheme, createComputedColorScheme } from "#/src/color-scheme.ts";
 export { type OsechiColorSchemeManager } from "#/src/color-scheme-manager.ts";
 export { ColorSchemeScript, type ColorSchemeScriptProps } from "#/src/color-scheme-script.tsx";

@@ -427,6 +427,15 @@ function controlPartOf(call: ts.CallExpression): string | undefined {
   return undefined;
 }
 
+function targetOf(fn: ts.FunctionDeclaration, root: JsxTag, call: ts.CallExpression) {
+  const control = controlPartOf(call);
+  if (control === undefined) return root;
+  return (
+    jsxTags(fn).find((found) => spreadsOn(found).includes(`${partBinding}("${control}")`)) ??
+    `spread {...${partBinding}("${control}")} on the control element.`
+  );
+}
+
 function rootProblems(
   name: string,
   fn: ts.FunctionDeclaration,
@@ -454,16 +463,9 @@ function rootProblems(
     spreadsOn(found).includes(`${partBinding}("${containerPart}")`),
   );
   problems.push(...[root, ...containers].flatMap(besideProblems));
-  const control = controlPartOf(call);
-  const target =
-    control === undefined
-      ? root
-      : jsxTags(fn).find((found) => spreadsOn(found).includes(`${partBinding}("${control}")`));
-  if (control !== undefined && target === undefined) {
-    problems.push(`spread {...${partBinding}("${control}")} on the control element.`);
-    return problems;
-  }
-  const tag = (target ?? root).tagName.getText();
+  const target = targetOf(fn, root, call);
+  if (typeof target === "string") return [...problems, target];
+  const tag = target.tagName.getText();
   if (shape.kind === polymorphicPropsType) {
     const element = polymorphicDefault(fn) ?? "<element>";
     if (!isDynamicRoot(variableNamed(fn, tag)?.initializer)) {

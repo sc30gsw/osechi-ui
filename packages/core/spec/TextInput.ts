@@ -117,6 +117,36 @@ export const textInputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      says: "the success message follows the whole inputWrapperOrder, whatever it lists, and the input is always described by it",
+      about: "prop success",
+      fixture: unbuilt("TextInput", {
+        label: "Name",
+        success: "Saved",
+        inputWrapperOrder: ["label", "input"],
+      }),
+      assert: ({ root, update }) => {
+        const control = () => root.querySelector("input");
+        const success = () => root.querySelector(".osechi-TextInput-success");
+        expect(success()?.textContent, "success outside the order").toBe("Saved");
+        expect(control()?.getAttribute("aria-describedby"), "described by the success").toBe(
+          success()?.getAttribute("id"),
+        );
+        update({
+          label: "Name",
+          success: "Saved",
+          error: "Wrong",
+          inputWrapperOrder: ["error", "label", "input"],
+        });
+        const children = [...root.children];
+        expect(children[0]?.classList.contains("osechi-TextInput-error"), "error first").toBe(true);
+        expect(
+          children.at(-1)?.classList.contains("osechi-TextInput-success"),
+          "success last",
+        ).toBe(true);
+      },
+      status: "holds",
+    },
+    {
       says: "aria-describedby lists the error, the success and the description, in that order",
       about: "prop success",
       fixture: unbuilt("TextInput", {

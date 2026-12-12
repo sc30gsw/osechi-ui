@@ -47,7 +47,7 @@ export function InputWrapperContent(props: InputWrapperContentProps): JSX.Elemen
         label: hasLabel() && placed("label"),
         description: hasDescription() && placed("description"),
         error: hasError() && placed("error"),
-        success: hasSuccess() && placed("error"),
+        success: hasSuccess(),
       },
     });
   const describedBy = () => {
@@ -91,14 +91,14 @@ export function InputWrapperContent(props: InputWrapperContentProps): JSX.Elemen
                 {props.error}
               </InputError>
             </Show>
-            <Show when={item === "error" && hasSuccess()}>
-              <InputSuccess id={`${props.inputId}-success`} size={props.size}>
-                {props.success}
-              </InputSuccess>
-            </Show>
           </>
         )}
       </For>
+      <Show when={hasSuccess()}>
+        <InputSuccess id={`${props.inputId}-success`} size={props.size}>
+          {props.success}
+        </InputSuccess>
+      </Show>
     </InputWrapperContext>
   );
 }

@@ -14,6 +14,7 @@ import { ButtonGroup } from "#/src/ButtonGroup.tsx";
 import { ButtonGroupSection } from "#/src/ButtonGroupSection.tsx";
 import type { ColorOption, ColorProps } from "#/src/colors.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
+import { button, createBehaviour } from "#/src/headless.ts";
 import { Loader, type LoaderProps } from "#/src/Loader.tsx";
 import {
   createParts,
@@ -249,13 +250,17 @@ function invokeClick(
   }
 }
 
+function formTypeOf(given: unknown): "button" | "submit" | "reset" {
+  return given === "submit" || given === "reset" ? given : "button";
+}
+
 function isPresentAttribute(value: unknown): boolean {
   return value !== undefined && value !== false && value !== null;
 }
 
 export function Button<T extends ValidComponent = "button">(props: ButtonProps<T>): JSX.Element;
 export function Button(props: ButtonProps): JSX.Element;
-export function Button<T extends ValidComponent = "button">(rawProps: ButtonProps<T>) {
+export function Button(rawProps: ButtonProps) {
   const props = withDefaults(defaults, rawProps);
   const left = children(() => props.leftSection);
   const right = children(() => props.rightSection);
@@ -278,39 +283,18 @@ export function Button<T extends ValidComponent = "button">(rawProps: ButtonProp
   const loaderVisible = createMemo(() => isLoaderMounted(loadingPhase()));
   const hasExplicitVariantOrColor = () =>
     rawProps.color !== undefined || rawProps.variant !== undefined;
-  const { root, part } = createParts(buttonVariables, styles, props, {
-    keep: [
-      "size",
-      "disabled",
-      "fullWidth",
-      "leftSection",
-      "rightSection",
-      "loading",
-      "loaderProps",
-      "children",
-    ],
-    variables: {
-      "button-fz": () =>
-        isCompactSize(props.size) || props.size === "xs" ? undefined : props.size,
-      "button-height": () => (isCompactSize(props.size) ? undefined : props.size),
-      "button-justify": "justify",
-      "button-padding-x": () => (isCompactSize(props.size) ? undefined : props.size),
-      "button-radius": "radius",
-    },
-    mod: () => [
-      sizeMod(props.size),
-      {
-        block: Boolean(props.fullWidth),
-        "with-left-section": hasLeftSection(),
-        "with-right-section": hasRightSection(),
-        disabled: focusAttrs().dataDisabled,
-        loading: focusAttrs().dataLoading,
-        "has-variant": hasExplicitVariantOrColor(),
-      },
-    ],
-    color: { variants: variantsOfButton, default: unlistedVariant } satisfies ColorOption,
-  });
-  const Root = dynamic(() => props.renderRoot ?? props.component);
+  const isUnstyled = () => "unstyled" in props && Boolean(props.unstyled);
+  const isNativeButton = () => props.renderRoot === undefined && props.component === "button";
+  const givenType = () => ("type" in props ? props.type : undefined);
+  const behaviour = createBehaviour(
+    button,
+    () => ({
+      disabled: interaction().disabled || interaction().loading,
+      focusableWhenDisabled: interaction().loading && !interaction().disabled,
+      type: formTypeOf(givenType()),
+    }),
+    isNativeButton,
+  );
   const handleClick = (
     event: MouseEvent & { currentTarget: HTMLButtonElement; target: Element },
   ) => {
@@ -319,25 +303,75 @@ export function Button<T extends ValidComponent = "button">(rawProps: ButtonProp
       if (decision.preventsDefault) event.preventDefault();
       return;
     }
-    const consumerClick = "onClick" in root ? root.onClick : undefined;
     invokeClick(
-      consumerClick as JSX.EventHandlerUnion<HTMLButtonElement, MouseEvent> | undefined,
+      ("onClick" in props ? props.onClick : undefined) as
+        | JSX.EventHandlerUnion<HTMLButtonElement, MouseEvent>
+        | undefined,
       event,
     );
   };
+  const { root, part } = behaviour.bind(
+    createParts(buttonVariables, styles, props, {
+      owns: (key) =>
+        key === "onClick" ||
+        (key === "aria-disabled" && focusAttrs().ariaDisabled) ||
+        (key === "aria-busy" && focusAttrs().ariaBusy),
+      own: {
+        get type() {
+          return isNativeButton() ? "button" : undefined;
+        },
+        get disabled() {
+          return focusAttrs().disabled ? true : undefined;
+        },
+        get "aria-disabled"() {
+          return focusAttrs().ariaDisabled ? "true" : undefined;
+        },
+        get "aria-busy"() {
+          return focusAttrs().ariaBusy ? "true" : undefined;
+        },
+      },
+      keep: [
+        "size",
+        "disabled",
+        "fullWidth",
+        "leftSection",
+        "rightSection",
+        "loading",
+        "loaderProps",
+        "children",
+      ],
+      variables: {
+        "button-fz": () =>
+          isCompactSize(props.size) || props.size === "xs" ? undefined : props.size,
+        "button-height": () => (isCompactSize(props.size) ? undefined : props.size),
+        "button-justify": "justify",
+        "button-padding-x": () => (isCompactSize(props.size) ? undefined : props.size),
+        "button-radius": "radius",
+      },
+      mod: () => [
+        sizeMod(props.size),
+        {
+          block: Boolean(props.fullWidth),
+          "with-left-section": hasLeftSection(),
+          "with-right-section": hasRightSection(),
+          disabled: focusAttrs().dataDisabled,
+          loading: focusAttrs().dataLoading,
+          "has-variant": hasExplicitVariantOrColor(),
+        },
+      ],
+      color: { variants: variantsOfButton, default: unlistedVariant } satisfies ColorOption,
+    }),
+    {
+      root: {
+        slot: "root",
+        own: { onClick: handleClick },
+        ours: ["aria-disabled", "data-disabled", "data-slot", "disabled", "type"],
+      },
+    },
+  );
+  const Root = dynamic(() => props.renderRoot ?? props.component);
   return (
-    <Root
-      {...root}
-      {...(props.renderRoot === undefined &&
-      props.component === "button" &&
-      !("type" in root && root.type !== undefined)
-        ? { type: "button" }
-        : {})}
-      {...(focusAttrs().disabled ? { disabled: true } : {})}
-      {...(focusAttrs().ariaDisabled ? { "aria-disabled": "true" } : {})}
-      {...(focusAttrs().ariaBusy ? { "aria-busy": "true" } : {})}
-      onClick={handleClick}
-    >
+    <Root {...root}>
       <Transition
         mounted={Boolean(props.loading)}
         transition="slide-down"
@@ -353,8 +387,8 @@ export function Button<T extends ValidComponent = "button">(rawProps: ButtonProp
                   aria-hidden="true"
                   color="var(--button-color)"
                   size="calc(var(--button-height) / 1.8)"
-                  unstyled={"unstyled" in props && Boolean(props.unstyled)}
-                  {...props.loaderProps}
+                  unstyled={isUnstyled()}
+                  {...(props.loaderProps as Record<string, unknown> | undefined)}
                 />
               </TransitionSpan>
             </span>

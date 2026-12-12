@@ -399,10 +399,11 @@ function overloadProblems(
       ? []
       : [`declare ${name} once, with no overload: its props type names one element.`];
   }
-  const element = polymorphicDefault(implementation) ?? "<element>";
-  const generic = `T extends ValidComponent = "${element}" | ${propsType}<T> | JSX.Element`;
+  const [generic] = overloads;
+  const element = polymorphicDefault(generic ?? implementation) ?? "<element>";
+  const genericSignature = `T extends ValidComponent = "${element}" | ${propsType}<T> | JSX.Element`;
   const byDefault = ` | ${propsType} | JSX.Element`;
-  return overloads.map(signatureOf).join("\n") === [generic, byDefault].join("\n") &&
+  return overloads.map(signatureOf).join("\n") === [genericSignature, byDefault].join("\n") &&
     polymorphicDefault(shape.alias) === element
     ? []
     : [
@@ -815,7 +816,9 @@ function absentBranch(
 function fallbacksIn(program: Program, source: ts.SourceFile, isProp: (node: ts.Node) => boolean) {
   const readsAProp: ReadsAProp = (expression) => isProp(peeled(expression));
   const isLiteral = (expression: ts.Expression | undefined) =>
-    expression !== undefined && literalTypeAt(program, expression) !== undefined;
+    expression !== undefined &&
+    !readsAProp(expression) &&
+    literalTypeAt(program, expression) !== undefined;
   return descendants(source).filter((node) => {
     if (ts.isBinaryExpression(node) && fallbackOperators.has(node.operatorToken.kind)) {
       return readsAProp(node.left) && isLiteral(node.right);

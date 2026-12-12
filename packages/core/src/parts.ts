@@ -575,9 +575,9 @@ export function createParts(
   const rest = omit(props, ...(options?.keep ?? []), ...own.flatMap(({ keys }) => keys));
   const resolvers = [...own, stylePropResolver(rest)];
   const wraps = options?.wraps;
-  const wrapsAComponent = () =>
-    wraps !== undefined ||
-    (props.renderRoot === undefined && typeof props.component === "function");
+  const rootIsGivenAFunction = () =>
+    props.renderRoot === undefined && typeof props.component === "function";
+  const wrapsAComponent = () => wraps !== undefined || rootIsGivenAFunction();
   const theme = useTheme();
   const wrappedParts = () => (wraps ?? []).filter((name) => name !== rootPart);
   const stylesApi = merge(
@@ -612,7 +612,7 @@ export function createParts(
   const owned = (key: PropertyKey) =>
     options?.owns?.(key) === true ||
     (typeof key === "string" &&
-      !wrapsAComponent() &&
+      !rootIsGivenAFunction() &&
       !Object.hasOwn(ownAttributes, key) &&
       ownNames.has(asciiLowercase(key)));
   const kept = omit(rest, (key) => handled.has(key) || unwritable(key) || owned(key));

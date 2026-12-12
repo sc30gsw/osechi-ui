@@ -57,6 +57,7 @@ type Fixture<Component> = {
   props: PropsOf<Component>;
   standalone?: true;
   controlPart?: string;
+  wraps?: string;
 };
 
 const childrenProp = "children";
@@ -229,6 +230,8 @@ export const fixtures: {
     polymorphic: false,
     elementProps: { children: true },
     props: { children: "Clear" },
+    standalone: true,
+    wraps: "CloseButton",
   },
   InputDescription: {
     tag: "p",
@@ -407,6 +410,7 @@ export const fixtures: {
       bottomSection: "B",
     },
     controlPart: "input",
+    wraps: "InputBase",
   },
   UnstyledButton: {
     tag: "button",

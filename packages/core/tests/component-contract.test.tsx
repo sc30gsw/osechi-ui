@@ -165,12 +165,25 @@ function partsOn(name: string, element: Element): string[] {
   return partsOf(name).filter((part) => classes.includes(builtStableClass(name, part)));
 }
 
+function wrappedBy(name: string): string | undefined {
+  return fixtures[name as keyof typeof fixtures]?.wraps;
+}
+
+function libraryClassesOf(name: string, part: string): string[] {
+  const wrapped = wrappedBy(name);
+  return [
+    ...(wrapped === undefined ? [] : libraryClassesOf(wrapped, part)),
+    ...(compiled[name][part] ?? []),
+    builtStableClass(name, part),
+  ];
+}
+
 function expectCompiledClassesFirst(name: string, part: string, element: Element): void {
-  const own = compiled[name][part];
+  const library = libraryClassesOf(name, part);
   expect(
-    classesOf(element).slice(0, own.length + 1),
-    `the ${part} part of ${name} starts with exactly the classes of its compiled styles, then its stable class`,
-  ).toEqual([...own, builtStableClass(name, part)]);
+    classesOf(element).slice(0, library.length),
+    `the ${part} part of ${name} starts with exactly the classes of its compiled styles, then its stable class, after those of the component it wraps`,
+  ).toEqual(library);
 }
 
 test(
@@ -194,7 +207,7 @@ function controlOf(name: string, html: string): Element {
 }
 
 test.for(components)(
-  "%s starts its root with exactly the classes of its compiled root styles and then its own stable root class, its only one, and puts every class and attribute a consumer passes on it",
+  "%s starts its root with exactly the classes of its compiled root styles and then its own stable root class, its only one but for that of a component it wraps, and puts every class and attribute a consumer passes on it",
   async ([name, component], context) => {
     const rootClasses = builtComponents.map((other) => builtStableClass(other, builtRootPart));
     await assertProperty(
@@ -213,8 +226,10 @@ test.for(components)(
         expect(valuesOf(root, "class")).toHaveLength(1);
         expect(
           classes.filter((found) => rootClasses.includes(found)),
-          "the root carries one stable root class, its own",
-        ).toEqual([builtStableClass(name, builtRootPart)]);
+          "the root carries one stable root class, its own, after that of the component it wraps",
+        ).toEqual(
+          libraryClassesOf(name, builtRootPart).filter((found) => rootClasses.includes(found)),
+        );
         expectCompiledClassesFirst(name, builtRootPart, root);
         for (const { token, applied } of tokens) {
           expect(classes.includes(token), `class "${token}"`).toBe(applied);

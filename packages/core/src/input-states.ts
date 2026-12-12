@@ -4,14 +4,16 @@ type InputMessage = "error" | "success" | "description";
 
 type InputWiringProps = {
   readonly required: boolean;
+  readonly marked: boolean;
   readonly withAsterisk: boolean | undefined;
   readonly withAria: boolean;
   readonly labelIsDiv: boolean;
   readonly shown: { readonly [Part in InputMessage | "label"]: boolean };
 };
 
-type InputWiring = {
+export type InputWiring = {
   readonly asterisk: boolean;
+  readonly required: boolean;
   readonly ariaRequired: boolean;
   readonly labelledBy: boolean;
   readonly describedBy: readonly InputMessage[];
@@ -29,10 +31,11 @@ type InputLook = "rest" | "error" | "success";
 const describedInOrder: readonly InputMessage[] = ["error", "success", "description"];
 
 export function inputWiring(props: InputWiringProps): InputWiring {
-  const asterisk = props.withAsterisk ?? props.required;
+  const asterisk = props.withAsterisk ?? props.marked;
   return {
     asterisk,
-    ariaRequired: props.withAria && asterisk,
+    required: props.withAria && props.required,
+    ariaRequired: props.withAria && !props.required && asterisk,
     labelledBy: props.withAria && props.shown.label && props.labelIsDiv,
     describedBy: props.withAria ? describedInOrder.filter((message) => props.shown[message]) : [],
   };

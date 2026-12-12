@@ -1,4 +1,5 @@
 import { createContext, useContext } from "solid-js";
+import type { InputWiring } from "#/src/input-states.ts";
 import type { CarriedStyling } from "#/src/parts.ts";
 
 export type InputWrapperPart = "label" | "required" | "description" | "error" | "success";
@@ -14,11 +15,21 @@ export type InputCarriers = {
   readonly field: Carry<InputFieldPart>;
 };
 
-type InputWrapperContextValue = InputCarriers & {
-  readonly inputId: () => string;
+export type ClaimingInput = {
+  readonly id: () => string | undefined;
+  readonly required: () => boolean;
+  readonly withAria: () => boolean;
+};
+
+export type ClaimedField = {
+  readonly id: () => string;
+  readonly wiring: () => InputWiring;
   readonly describedBy: () => string | undefined;
   readonly labelledBy: () => string | undefined;
-  readonly ariaRequired: () => boolean;
+};
+
+type InputWrapperContextValue = InputCarriers & {
+  readonly claim: (input: ClaimingInput) => ClaimedField | null;
 };
 
 export const InputWrapperContext = createContext<InputWrapperContextValue | null>(null);

@@ -47,6 +47,39 @@ export const inputSpec: FunctionSpec<typeof reference> = {
   reference,
   entries: [
     {
+      says: "an id given to the Input wins over the wrapper's, and the label and the messages follow it",
+      about: "prop label",
+      fixture: fixture("InputWrapper", { label: "Email", description: "Work mail" }, [
+        fixture("Input", { id: "email" }),
+      ]),
+      assert: ({ root }) => {
+        expect(control(root)?.id, "the Input's id").toBe("email");
+        expect(root.querySelector("label")?.getAttribute("for"), "the label's for").toBe("email");
+        expect(control(root)?.getAttribute("aria-describedby"), "described by").toBe(
+          "email-description",
+        );
+        expect(root.querySelector("p")?.id, "the description's id").toBe("email-description");
+      },
+      status: "holds",
+    },
+    {
+      says: "only the first Input under a wrapper takes the wrapper's id and messages, so no two inputs share an id",
+      about: "prop label",
+      fixture: fixture("InputWrapper", { label: "Name", error: "Wrong" }, [
+        fixture("Input", { "aria-label": "First" }),
+        fixture("Input", { "aria-label": "Second" }),
+      ]),
+      assert: ({ root }) => {
+        const [first, second] = [...root.querySelectorAll("input")];
+        const label = root.querySelector("label");
+        expect(first?.id, "the first input has the wrapper's id").not.toBe("");
+        expect(label?.getAttribute("for"), "the label names the first input").toBe(first?.id);
+        expect(second?.id ?? "", "the second input has no id of the wrapper").toBe("");
+        expect(second?.hasAttribute("aria-describedby"), "the second is not described").toBe(false);
+      },
+      status: "holds",
+    },
+    {
       says: "Input renders its root around a native input, with data-variant and data-size on both",
       about: "prop variant",
       fixture: field({ variant: "filled" }),
@@ -189,7 +222,7 @@ export const inputSpec: FunctionSpec<typeof reference> = {
         const label = root.querySelector("label");
         const id = control(root)?.id ?? "";
         expect(root.id, "the wrapper's own id").toBe("mail");
-        expect(id, "the wrapper's id for the input").not.toBe("given");
+        expect(id, "the Input's own id").toBe("given");
         expect(label?.getAttribute("for"), "for").toBe(id);
         expect(label?.getAttribute("id"), "id").toBe(`${id}-label`);
       },

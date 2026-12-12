@@ -66,6 +66,21 @@ export const AsALink: Story = {
   },
 };
 
+export const RenderedAsALink: Story = {
+  render: () => (
+    <CloseButton
+      renderRoot={(root) => <a href="#rendered-as-a-link" {...root} />}
+      aria-label="Close"
+    />
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("link", { name: "Close" })).toHaveAttribute(
+      "href",
+      "#rendered-as-a-link",
+    );
+  },
+};
+
 export const Disabled: Story = {
   args: { disabled: true },
   play: async ({ canvas }) => {

@@ -115,6 +115,34 @@ export const ControlledByItsValue: Story = {
   },
 };
 
+export const WrapsToTheFirstControl: Story = {
+  args: { loop: true },
+  play: async ({ canvas }) => {
+    await userEvent.click(control(canvas, "Warranty"));
+    await userEvent.keyboard("{ArrowDown}");
+    await expect(control(canvas, "Shipping")).toHaveFocus();
+  },
+};
+
+export const StopsAtTheLastControlWithoutLoop: Story = {
+  args: { loop: false },
+  play: async ({ canvas }) => {
+    await userEvent.click(control(canvas, "Warranty"));
+    await userEvent.keyboard("{ArrowDown}");
+    await expect(control(canvas, "Warranty")).toHaveFocus();
+  },
+};
+
+export const HomeAndEndReachTheEnds: Story = {
+  play: async ({ canvas }) => {
+    await userEvent.click(control(canvas, "Returns"));
+    await userEvent.keyboard("{End}");
+    await expect(control(canvas, "Warranty")).toHaveFocus();
+    await userEvent.keyboard("{Home}");
+    await expect(control(canvas, "Shipping")).toHaveFocus();
+  },
+};
+
 export const ClosedByAPressOnTheOpenItem: Story = {
   args: { disableCollapse: false },
   play: async ({ canvas }) => {

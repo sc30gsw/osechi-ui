@@ -34,6 +34,7 @@ type AccordionContextValue = {
   carried: <OwnPart extends string>(
     parts: CarriedStyling<OwnPart, AccordionCarriedPart>["parts"],
   ) => CarriedStyling<OwnPart, AccordionCarriedPart>;
+  onKeyDown: (event: KeyboardEvent & { currentTarget: HTMLElement }) => void;
 };
 
 type AccordionItemContextValue = {

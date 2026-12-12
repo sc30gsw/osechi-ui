@@ -9,6 +9,7 @@ import {
   type AccordionHeadingOrder,
   type AccordionVariant,
 } from "#/src/accordion-context.ts";
+import { focusStep } from "#/src/accordion-focus.ts";
 import { AccordionChevron } from "#/src/AccordionChevron.tsx";
 import { AccordionControl } from "#/src/AccordionControl.tsx";
 import { AccordionItem } from "#/src/AccordionItem.tsx";
@@ -108,6 +109,17 @@ const defaults = defaultsOf<AccordionProps>(accordionVariables)({
   variant: "default",
 });
 
+const controlSelector = "[data-accordion-control]";
+const rootSelector = "[data-accordion]";
+
+function controlsBeside(current: HTMLElement): HTMLElement[] {
+  const accordionRoot = current.closest(rootSelector);
+  if (accordionRoot === null) return [];
+  return [...accordionRoot.querySelectorAll<HTMLElement>(controlSelector)].filter(
+    (each) => each.closest(rootSelector) === accordionRoot,
+  );
+}
+
 function openListOf(value: OpenValue): string[] {
   if (value === null) return [];
   return typeof value === "string" ? [value] : [...value];
@@ -143,6 +155,19 @@ export function Accordion(rawProps: AccordionProps) {
       if (props.value !== undefined) sdk.cancel();
     },
   }));
+  const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const controls = controlsBeside(event.currentTarget);
+    const step = focusStep(
+      controls.map((each) => each.matches(":disabled")),
+      controls.indexOf(event.currentTarget),
+      event.key,
+      props.loop,
+    );
+    if (!step.handled) return;
+    event.preventDefault();
+    controls[step.to]?.focus();
+  };
   createEffect(
     () => openListOf(value()),
     (open) => {
@@ -202,6 +227,7 @@ export function Accordion(rawProps: AccordionProps) {
           },
           keepMounted: () => props.keepMounted,
           keepMountedMode: () => props.keepMountedMode,
+          onKeyDown,
           carried: (parts) => ({ component: "Accordion", from: props, parts, theme }),
         }}
       >

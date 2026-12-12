@@ -1,3 +1,4 @@
+import { accordionFocusKeys, focusStep } from "#/packages/core/src/accordion-focus.ts";
 import {
   buttonFocusAttributes,
   decideButtonClick,
@@ -180,5 +181,48 @@ export function buttonStatesSuccessors(vars: Vars): Successor[] {
             : "unprevented",
       },
     },
+  ];
+}
+
+function toggled(
+  open: readonly number[],
+  control: number,
+  { multiple, keepsOne }: { multiple: boolean; keepsOne: boolean },
+): number[] {
+  if (open.includes(control)) {
+    return !multiple && keepsOne ? [...open] : open.filter((each) => each !== control);
+  }
+  return multiple ? [...open, control].sort((one, other) => one - other) : [control];
+}
+
+export function accordionSuccessors(vars: Vars): Successor[] {
+  const where = "Accordion";
+  const size = numberIn(vars.size, where);
+  const disabled = numbersIn(vars.disabled, where);
+  const open = numbersIn(vars.open, where);
+  const focused = indexOrNoneIn(vars.focused, where);
+  const loop = booleanIn(vars.loop, where);
+  const kind = {
+    multiple: booleanIn(vars.multiple, where),
+    keepsOne: booleanIn(vars.keepsOne, where),
+  };
+  const flags = Array.from({ length: size }, (_, index) => disabled.includes(index));
+  return [
+    ...flags.flatMap((isDisabled, control) =>
+      isDisabled
+        ? []
+        : [
+            {
+              label: `pressControl_${control}`,
+              to: { ...vars, open: toggled(open, control, kind), focused: control },
+            },
+          ],
+    ),
+    ...(focused === null
+      ? []
+      : accordionFocusKeys.map((key) => ({
+          label: `press_${key}`,
+          to: { ...vars, focused: focusStep(flags, focused, key, loop).to },
+        }))),
   ];
 }

@@ -218,11 +218,7 @@ export const accordionSpec: FunctionSpec<typeof reference> = {
         pressed(controls[2], "ArrowDown");
         expect(document.activeElement, "the focused control").toBe(controls[0]);
       },
-      status: {
-        until: "step 12",
-        fails:
-          "the focused control: expected <button …(9)>…(2)</button> to be <button …(9)>…(2)</button> // Object.is equality",
-      },
+      status: "holds",
     },
     {
       says: "loop={false} keeps focus on the first control on ArrowUp",
@@ -236,11 +232,7 @@ export const accordionSpec: FunctionSpec<typeof reference> = {
         pressed(controls[0], "ArrowDown");
         expect(document.activeElement, "after ArrowDown").toBe(controls[1]);
       },
-      status: {
-        until: "step 12",
-        fails:
-          "after ArrowDown: expected <button …(9)>…(2)</button> to be <button …(9)>…(2)</button> // Object.is equality",
-      },
+      status: "holds",
     },
     {
       says: "Home and End focus the first and the last enabled control, past a disabled one",
@@ -256,11 +248,7 @@ export const accordionSpec: FunctionSpec<typeof reference> = {
         pressed(controls[2], "ArrowDown");
         expect(document.activeElement, "ArrowDown wraps past the disabled first").toBe(controls[1]);
       },
-      status: {
-        until: "step 12",
-        fails:
-          "after Home: expected <button …(9)>…(2)</button> to be <button …(9)>…(2)</button> // Object.is equality",
-      },
+      status: "holds",
     },
     {
       says: "a disabled control is disabled, carries data-disabled and opens nothing on a click",

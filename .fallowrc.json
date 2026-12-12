@@ -26,6 +26,8 @@
     "scripts/run-skill-checks.ts",
     "scripts/app-server.ts",
     "scripts/lint/osechi.ts",
+    "formal/accordion/Accordion.chart.ts",
+    "formal/accordion/Accordion.view.ts",
     "formal/button-states/ButtonStates.chart.ts",
     "formal/button-states/ButtonStates.view.ts",
     "formal/tabs/ControlledTabs.chart.ts",

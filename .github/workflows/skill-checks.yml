@@ -20,6 +20,7 @@ jobs:
           - verify-component-contract
           - verify-component-spec
           - verify-configurator
+          - verify-formal-accordion
           - verify-formal-button-states
           - verify-formal-tabs
           - verify-headless-seam

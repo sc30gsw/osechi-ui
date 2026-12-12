@@ -1,0 +1,47 @@
+---
+name: verify-formal-accordion
+description: Model-checks which items of Accordion are open and where the arrow keys, Home and End move focus with TLC on a hand-written TLA+ model, for three controls, every disabled set that leaves one enabled, with and without multiple, disableCollapse and loop, and replays every step of the model's state graph against the focus kernel in packages/core/src/accordion-focus.ts that Accordion calls. Use when a change edits Accordion or its parts, packages/core/src/accordion-focus.ts, formal/accordion, tests/formal-differential.test.ts or tests/support/formal-successors.ts.
+---
+
+# Verify formal accordion
+
+## The promise
+
+A press on an enabled control of an `Accordion` opens its item and, unless `multiple`, closes the open one; a press on the open item closes it unless `disableCollapse` keeps one item open; a disabled control never opens its item. ArrowDown and ArrowUp move focus to the next and the previous enabled control, wrapping only with `loop`, Home and End to the first and the last enabled control, and no key opens or closes an item.
+
+`formal/accordion/Accordion.tla` is the hand-written TLA+ specification of that behaviour. TLC checks every rule of `Accordion.cfg`. The open set is the UI SDK's accordion's to keep, so the model restates its protocol; focus is the library's, and the model restates `focusStep` in `packages/core/src/accordion-focus.ts`, which `Accordion` calls. `tests/formal-differential.test.ts` ties the model to both: from every state TLC reaches, the steps the code gives are the steps the model takes.
+
+## Covered code
+
+| Source | What this skill checks |
+| --- | --- |
+| `packages/core/src/accordion-focus.ts`: `accordionFocusKeys`, `focusStep` | The pure kernel `Accordion` calls for the keys it handles and the control a key moves focus to. |
+| `formal/accordion` | The model `Accordion.tla` with its `.cfg`, its chart setup `Accordion.chart.ts`, its setups and its view `Accordion.view.ts`. |
+| `tests/formal-differential.test.ts`, `tests/support/formal-successors.ts` | The replay: the state graph TLC dumps against the code's steps, and the number of states pinned. |
+
+## Run it
+
+```sh
+node scripts/run-skill-checks.ts verify-formal-accordion
+```
+
+## What holds
+
+- One item is open at most unless `multiple` (`Accordion 1`).
+- With `disableCollapse` and one item at most, an item stays open once one was pressed (`Accordion 1`).
+- A disabled control never opens its item.
+- ArrowDown, ArrowUp, Home and End move focus among the enabled controls and leave the items as they were (`Accordion 3`).
+- Without `loop`, ArrowDown never moves focus back and ArrowUp never moves it on.
+- A press focuses the control it pressed.
+
+## Assumptions
+
+- TLC and Java as `scripts/formal/tlc.ts` pins them.
+- Three controls stand for any number: each rule speaks of a control and its neighbours, and three give a first, a middle and a last.
+- A disabled control is a native disabled button: no press reaches it and Tab skips it, so the model gives it no step.
+- The open set is the SDK's protocol, restated. The model has no `value` change from the app: a controlled `Accordion` pushes the value it is given to the SDK as the SDK's own step.
+
+## What this does not check
+
+- That the page agrees with the model in each engine.
+- The panel's transition, `keepMounted` and the look, which `verify-component-spec` and `verify-visual-spec` check.

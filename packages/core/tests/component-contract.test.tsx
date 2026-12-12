@@ -146,6 +146,20 @@ function partsOf(name: string): string[] {
   return Object.keys(compiled[name]);
 }
 
+function compiledClassesOnTheParts(name: string, html: string): string[] {
+  const carriedHere = elementsOf(html)
+    .map(classesOf)
+    .filter((classes) => classes.some((found) => found.startsWith(builtStableClass(name, ""))))
+    .flatMap((classes) =>
+      builtComponents.filter((other) =>
+        classes.some((found) => found.startsWith(builtStableClass(other, ""))),
+      ),
+    );
+  return [...new Set([name, ...carriedHere])].flatMap((other) =>
+    Object.values(compiled[other]).flat(),
+  );
+}
+
 function partsOn(name: string, element: Element): string[] {
   const classes = classesOf(element);
   return partsOf(name).filter((part) => classes.includes(builtStableClass(name, part)));
@@ -441,10 +455,10 @@ test.for(builtComponents)(
 );
 
 test.for(builtComponents)(
-  "%s with unstyled drops every class of its compiled styles from every part, and keeps every stable part class and every consumer class",
+  "%s with unstyled drops every class of its compiled styles from every part, a part it carries to another library component included, and keeps every stable part class and every consumer class",
   async (name, context) => {
     const parts = partsOf(name);
-    const everyCompiledClass = Object.values(compiled[name]).flat();
+    const everyCompiledClass = compiledClassesOnTheParts(name, render(name));
     const marked = elementsOf(render(name)).flatMap((element) => partsOn(name, element));
     await assertProperty(
       context,

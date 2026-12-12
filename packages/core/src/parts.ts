@@ -363,7 +363,7 @@ export function extend<P>(entry: ThemeComponent<P>): ThemeComponent<P> {
 
 type StylesApiInput = Pick<
   StylesApiProps<Readonly<Record<string, unknown>>, object>,
-  "classes" | "styles" | "vars" | "attributes"
+  "classes" | "styles" | "vars" | "attributes" | "unstyled"
 >;
 
 export type CarriedStyling<OwnPart extends string = string, OuterPart extends string = string> = {
@@ -598,7 +598,9 @@ export function createParts(
   const partClass = (name: string): JSX.ClassValue => {
     const carried = carriedAs(name);
     return [
-      props.unstyled ? undefined : stylex.attrs(compiled[name]).class,
+      props.unstyled || options?.carried?.from.unstyled
+        ? undefined
+        : stylex.attrs(compiled[name]).class,
       stableClass(component, name),
       carried === undefined ? undefined : stableClass(carried.component, carried.as),
       sourcesOf(name).map(givenClass),

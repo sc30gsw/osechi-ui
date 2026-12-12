@@ -10,7 +10,7 @@ import {
   stylesheetDidNotLoad,
   stylesheetUnreadable,
 } from "#/tests/support/opening.ts";
-import { livePage, playwrightPage } from "#/tests/support/e2e-page.ts";
+import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test, test as playgroundTest } from "#/tests/support/e2e-playground.ts";
 
 const probe = "output[data-hydration-probe]";
@@ -339,7 +339,7 @@ describe("primitives hydration", () => {
     { tags: ["rule:state-command-runs-whenever"] },
     async ({ app, browser }) => {
       const url = playgroundUrl(app);
-      expect(await scrollCommandsWhileLoading(await livePage(app, browser), url)).toEqual([
+      expect(await scrollCommandsWhileLoading(playwrightPage(browser), url)).toEqual([
         `an effect created after the primitive: ${JSON.stringify([{ behavior: "smooth" }])}`,
       ]);
     },
@@ -350,7 +350,7 @@ describe("primitives hydration", () => {
     { tags: ["rule:page-hydrates-scrolled-past"] },
     async ({ app, browser }) => {
       const url = playgroundUrl(app);
-      const page = await livePage(app, browser);
+      const page = playwrightPage(browser);
       expect(await hydratedWhileScrolled(page, url, 400)).toBe("none");
       expect(await hydratedWhileScrolled(page, url, 0)).toBe("pin fix");
     },
@@ -361,7 +361,7 @@ describe("primitives hydration", () => {
     { tags: ["rule:playground-test-shared-helper"] },
     async ({ app, browser }) => {
       const url = playgroundUrl(app);
-      const page = await livePage(app, browser);
+      const page = playwrightPage(browser);
       await page.route("**/*.css", async (route) => {
         await new Promise((resolve) => setTimeout(resolve, lateStylesheet));
         await route.continue();
@@ -389,7 +389,7 @@ describe("primitives hydration", () => {
         const url = playgroundUrl(app);
         const missing = missingSheet(url);
         const never = neverSheet(url);
-        const page = await livePage(app, browser);
+        const page = playwrightPage(browser);
         await page.route(url, (route) =>
           route.fulfill({
             body: html,
@@ -406,7 +406,6 @@ describe("primitives hydration", () => {
 
         const opening = opened(page, url, "stylesheetsLoaded", {
           timeout: stylesheetTimeout,
-          reportsToTheConsole: said,
         }).then(
           () => "",
           (error: unknown) => String(error),

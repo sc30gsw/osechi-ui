@@ -426,7 +426,7 @@ const secondPageSpellings = {
   "the browser a live page's context belongs to": `import type { Page } from "playwright";\nexport function owner(page: Page) {\n  return page.context().browser();\n}\n`,
   "a browser a test launches": `import type { BrowserType } from "playwright";\nexport async function open(type: BrowserType) {\n  return type.launch();\n}\n`,
   "a value imported from playwright": `import { chromium } from "playwright";\nexport const type = chromium;\n`,
-  "openPage, as the Collapse test called it before it drove the live page": `import { openPage } from "#/tests/support/playground.ts";\nexport const open = openPage;\n`,
+  "openPage from support/playground.ts": `import { openPage } from "#/tests/support/playground.ts";\nexport const open = openPage;\n`,
   "the live surface of the runner": `import { surfaceOf } from "@e2e-dev/web";\nexport const surface = surfaceOf;\n`,
 };
 const livePageSpellings = {

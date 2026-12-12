@@ -1,5 +1,6 @@
 import { createContext, useContext } from "solid-js";
 import type { Behaviour, tabs } from "#/src/headless.ts";
+import type { KeepMountedMode } from "#/src/keep-mounted.ts";
 import type { CarriedStyling } from "#/src/parts.ts";
 import type { SteppedList } from "#/src/step-over-disabled.ts";
 
@@ -8,8 +9,6 @@ export type TabsOrientation = "horizontal" | "vertical";
 export type TabsVariant = "default" | "outline" | "pills";
 
 export type TabsPlacement = "left" | "right";
-
-export type KeepMountedMode = "activity" | "display-none";
 
 export type TabsCarriedPart = "list" | "tab" | "tabSection" | "tabLabel" | "panel";
 

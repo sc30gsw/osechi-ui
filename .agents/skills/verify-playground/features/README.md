@@ -60,6 +60,7 @@ Each feature file starts with an H1 title and one paragraph that describes what 
 - [CloseButton](./close-button.md) covers `CloseButton`'s `subtle` and `transparent` variants, `size`/`iconSize`, click handling and `disabled` state.
 - [Colour scheme](./color-scheme.md) covers the scheme buttons, the system's scheme, storage, the pre-paint script and a forced section.
 - [Disclosure](./disclosure.md) covers opening and closing by click and keys, a nested disclosure and scripts off.
+- [Collapse](./collapse.md) covers the height and the width over the duration, the transition handlers, `keepMounted`, `keepMountedMode` and reduced motion.
 - [Text input](./text-input.md) covers the input's look, the error and focus borders and a disabled input.
 - [Modal](./modal.md) covers opening, every way to close, focus, typing and the light-dismiss fallback.
 - [Tabs](./tabs.md) covers clicks, keys, disabled tabs, controlled and held lists, generated ids and a shadow root.

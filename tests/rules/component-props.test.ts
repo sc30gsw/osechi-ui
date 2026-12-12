@@ -338,6 +338,12 @@ test(
       ButtonGroupSection: { autoContrast: "true", variant: '"default"' },
       Center: { component: '"div"' },
       CloseButton: { component: '"button"', size: '"md"', variant: '"subtle"' },
+      Collapse: {
+        animateOpacity: "true",
+        keepMounted: "true",
+        keepMountedMode: '"activity"',
+        orientation: '"vertical"',
+      },
       ColorSchemeScript: {
         defaultColorScheme: '"light"',
         localStorageKey: '"osechi-color-scheme-value"',

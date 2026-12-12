@@ -116,6 +116,14 @@ export const fixtures: {
     elementProps: { children: true, icon: true },
     props: { children: "Close", icon: "X" },
   },
+  Collapse: {
+    tag: "div",
+    booleanAttribute: "inert",
+    takesDisplay: true,
+    polymorphic: false,
+    elementProps: { children: true },
+    props: { expanded: true, children: "Content" },
+  },
   Container: {
     tag: "div",
     booleanAttribute: "hidden",

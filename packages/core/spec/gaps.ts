@@ -29,7 +29,7 @@ export const parityGapItems = {
     "--stack-gap, --stack-align and --stack-justify on the root, under the reference's names",
   "OsechiProvider 8":
     "the colour-scheme manager in the reference's shape, on data-osechi-color-scheme",
-  "step 12": "Accordion and Collapse, which replace Disclosure",
+  "step 12": "Accordion, which replaces Disclosure",
   "step 13": "Modal",
   "step 14": "the rest of OsechiProvider",
 } as const satisfies Record<GapKey, string>;

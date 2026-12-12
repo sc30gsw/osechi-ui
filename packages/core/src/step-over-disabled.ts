@@ -17,7 +17,15 @@ export function stepOverDisabled<Value>(options: {
 }): SteppedList<Value> {
   const valueOf = new WeakMap<Element, () => Value>();
   const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }) => {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (
+      event.defaultPrevented ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey
+    ) {
+      return;
+    }
     const container = event.currentTarget;
     const items = [...container.querySelectorAll<HTMLElement>(options.items)];
     const from = items.findIndex((item) => item === event.target);

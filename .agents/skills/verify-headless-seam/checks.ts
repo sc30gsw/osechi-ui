@@ -108,6 +108,25 @@ export default skillChecks({
       ],
     },
     {
+      name: "an event already prevented skips the consumer's and the component's handlers",
+      why: "A Button's onClick must run for a click whose default an ancestor prevented, and the SDK's handler must not.",
+      edits: [
+        {
+          file: "packages/core/src/headless.ts",
+          replace: "if (stopped || (props === behaviour && event.defaultPrevented)) continue;",
+          with: "if (stopped || event.defaultPrevented) continue;",
+        },
+      ],
+      steps: [
+        {
+          run: { tool: "vitest", files: ["packages/core/tests/headless.test.tsx"], seed: 2129404205 },
+          expect: {
+            fail: [{ file: "packages/core/tests/headless.test.tsx", test: "bindSlot reaches the consumer's and the component's handlers with an event whose default is already prevented" }],
+          },
+        },
+      ],
+    },
+    {
       name: "every slot accepts its bound part",
       why: "The seam's type must refuse a slot whose props do not satisfy the SDK slot.",
       edits: [

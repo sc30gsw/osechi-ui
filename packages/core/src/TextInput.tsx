@@ -2,11 +2,10 @@ import * as stylex from "@stylexjs/stylex";
 import type { JSX } from "@solidjs/web";
 import { children, createUniqueId } from "solid-js";
 import { Input } from "#/src/Input.tsx";
-import type { inputVariables } from "#/src/Input.variables.ts";
+import type { InputFieldProps } from "#/src/input-field-props.ts";
 import { given, inputLook } from "#/src/input-states.ts";
 import { InputWrapperContent, type InputWrapperOrderItem } from "#/src/input-wrapper-content.tsx";
 import type { InputFieldPart, InputWrapperPart } from "#/src/input-wrapper-context.ts";
-import type { LoaderProps } from "#/src/Loader.tsx";
 import {
   type CarriedStyling,
   createParts,
@@ -17,7 +16,6 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { stableClass } from "#/src/stable-class.ts";
-import type { ScaleValue, VariableProp } from "#/src/style-props.ts";
 import { useTheme } from "#/src/theme-context.ts";
 
 const styles = stylex.create({
@@ -31,46 +29,15 @@ const styles = stylex.create({
 export type TextInputProps = ElementProps<
   "input",
   typeof styles,
-  {
-    children?: never;
+  InputFieldProps & {
     label?: JSX.Element;
     description?: JSX.Element;
     error?: JSX.Element;
     success?: JSX.Element;
-    required?: boolean;
     withAsterisk?: boolean;
     inputContainer?: (children: JSX.Element) => JSX.Element;
     inputWrapperOrder?: readonly InputWrapperOrderItem[];
     labelElement?: "label" | "div";
-    variant?: "default" | "filled" | "unstyled";
-    size?: VariableProp<typeof inputVariables, "input-height", ScaleValue<"control-height">>;
-    radius?: VariableProp<typeof inputVariables, "input-radius">;
-    leftSection?: JSX.Element;
-    leftSectionWidth?: VariableProp<typeof inputVariables, "input-left-section-width">;
-    leftSectionPointerEvents?: VariableProp<
-      typeof inputVariables,
-      "input-left-section-pointer-events",
-      JSX.CSSProperties["pointer-events"]
-    >;
-    rightSection?: JSX.Element;
-    rightSectionWidth?: VariableProp<typeof inputVariables, "input-right-section-width">;
-    rightSectionPointerEvents?: VariableProp<
-      typeof inputVariables,
-      "input-right-section-pointer-events",
-      JSX.CSSProperties["pointer-events"]
-    >;
-    bottomSection?: JSX.Element;
-    disabled?: boolean;
-    pointer?: boolean;
-    withErrorStyles?: boolean;
-    withSuccessStyles?: boolean;
-    multiline?: boolean;
-    inputSize?: string;
-    loading?: boolean;
-    loadingPosition?: "left" | "right";
-    loaderProps?: LoaderProps;
-    withAria?: boolean;
-    rootRef?: (element: HTMLDivElement) => void;
   },
   InputWrapperPart | InputFieldPart
 >;

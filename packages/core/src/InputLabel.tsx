@@ -2,6 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
 import { Show } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
+import { callHandler } from "#/src/call-handler.ts";
 import { useInputWrapper } from "#/src/input-wrapper-context.ts";
 import { inputLabelVariables } from "#/src/InputLabel.variables.ts";
 import {
@@ -46,16 +47,6 @@ const defaults = defaultsOf<InputLabelProps>(inputLabelVariables)({
   component: "label",
   required: false,
 });
-
-function callHandler(handler: unknown, event: MouseEvent): void {
-  if (typeof handler === "function") {
-    (handler as (event: MouseEvent) => void)(event);
-    return;
-  }
-  if (Array.isArray(handler) && typeof handler[0] === "function") {
-    (handler[0] as (data: unknown, event: MouseEvent) => void)(handler[1], event);
-  }
-}
 
 export function InputLabel<T extends ValidComponent = "label">(
   props: InputLabelProps<T>,

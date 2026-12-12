@@ -1,8 +1,8 @@
 import * as stylex from "@stylexjs/stylex";
-import type { JSX } from "@solidjs/web";
 import { children, Show } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
+import type { InputFieldProps } from "#/src/input-field-props.ts";
 import { inputLook } from "#/src/input-states.ts";
 import { useInputWrapper } from "#/src/input-wrapper-context.ts";
 import { inputVariables } from "#/src/Input.variables.ts";
@@ -12,7 +12,7 @@ import { InputLabel } from "#/src/InputLabel.tsx";
 import { InputPlaceholder } from "#/src/InputPlaceholder.tsx";
 import { InputSuccess } from "#/src/InputSuccess.tsx";
 import { InputWrapper } from "#/src/InputWrapper.tsx";
-import { Loader, type LoaderProps } from "#/src/Loader.tsx";
+import { Loader } from "#/src/Loader.tsx";
 import {
   createParts,
   defaultsOf,
@@ -25,7 +25,6 @@ import { primaryColors } from "#/src/primary-colors.stylex.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { statuses } from "#/src/statuses.stylex.ts";
-import type { ScaleValue, VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 
 const styles = stylex.create({
@@ -152,40 +151,9 @@ const styles = stylex.create({
 export type InputProps = ElementProps<
   "input",
   typeof styles,
-  {
-    children?: never;
+  InputFieldProps & {
     error?: boolean;
     success?: boolean;
-    required?: boolean;
-    variant?: "default" | "filled" | "unstyled";
-    size?: VariableProp<typeof inputVariables, "input-height", ScaleValue<"control-height">>;
-    radius?: VariableProp<typeof inputVariables, "input-radius">;
-    leftSection?: JSX.Element;
-    leftSectionWidth?: VariableProp<typeof inputVariables, "input-left-section-width">;
-    leftSectionPointerEvents?: VariableProp<
-      typeof inputVariables,
-      "input-left-section-pointer-events",
-      JSX.CSSProperties["pointer-events"]
-    >;
-    rightSection?: JSX.Element;
-    rightSectionWidth?: VariableProp<typeof inputVariables, "input-right-section-width">;
-    rightSectionPointerEvents?: VariableProp<
-      typeof inputVariables,
-      "input-right-section-pointer-events",
-      JSX.CSSProperties["pointer-events"]
-    >;
-    bottomSection?: JSX.Element;
-    disabled?: boolean;
-    pointer?: boolean;
-    withErrorStyles?: boolean;
-    withSuccessStyles?: boolean;
-    multiline?: boolean;
-    inputSize?: string;
-    loading?: boolean;
-    loadingPosition?: "left" | "right";
-    loaderProps?: LoaderProps;
-    withAria?: boolean;
-    rootRef?: (element: HTMLDivElement) => void;
   }
 >;
 

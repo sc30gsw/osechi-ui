@@ -34,10 +34,6 @@ const defaults = defaultsOf<InputClearButtonProps>("InputClearButton")({
 export function InputClearButton(rawProps: InputClearButtonProps) {
   const props = withDefaults(defaults, rawProps);
   const input = useInput();
-  const inputSize = () => {
-    const size = input?.size();
-    return typeof size === "string" ? size : undefined;
-  };
   const { root } = createParts("InputClearButton", styles, props, {
     keep: ["disabled", "size", "variant"],
     wraps: [],
@@ -45,7 +41,7 @@ export function InputClearButton(rawProps: InputClearButtonProps) {
   return (
     <CloseButton
       {...root}
-      size={props.size ?? inputSize() ?? "sm"}
+      size={props.size ?? input?.size() ?? "sm"}
       variant={props.variant}
       disabled={props.disabled}
     />

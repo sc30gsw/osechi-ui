@@ -1,0 +1,61 @@
+import { createComponent, type JSX, render } from "@solidjs/web";
+import { createSignal, flush } from "solid-js";
+import { afterEach, beforeEach, expect, test } from "vite-plus/test";
+import type * as Library from "#/src/index.ts";
+import {
+  openSolidDiagnosticsGate,
+  type SolidDiagnosticsGate,
+} from "../../../tests/support/solid-diagnostics.ts";
+
+const library = (await import("#/dist/index.js")) as typeof Library;
+
+let gate: SolidDiagnosticsGate;
+
+beforeEach(() => {
+  gate = openSolidDiagnosticsGate({ exclusive: true });
+});
+
+afterEach(() => {
+  expect(gate.finishDescribed()).toEqual([]);
+});
+
+function mounted(element: () => JSX.Element) {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const dispose = render(element, host);
+  flush();
+  return {
+    host,
+    [Symbol.dispose]() {
+      dispose();
+      host.remove();
+    },
+  };
+}
+
+test("a bare Input at the top of a render follows a section that comes and goes, its clear button with it", () => {
+  const [shown, setShown] = createSignal(false);
+  using field = mounted(() =>
+    createComponent(library.Input, {
+      "aria-label": "Search",
+      size: "lg",
+      get rightSection() {
+        return shown()
+          ? createComponent(library.Input.ClearButton, { "aria-label": "Clear" })
+          : null;
+      },
+    }),
+  );
+  const input = () => field.host.querySelector("input");
+  const button = () => field.host.querySelector("button");
+
+  expect(button(), "no button at first").toBeNull();
+  expect(input()?.hasAttribute("data-with-right-section")).toBe(false);
+  for (const on of [true, false, true]) {
+    setShown(on);
+    flush();
+    expect(button() !== null, `the button is there: ${on}`).toBe(on);
+    expect(input()?.hasAttribute("data-with-right-section"), `the section mark: ${on}`).toBe(on);
+  }
+  expect(button()?.getAttribute("data-size"), "the Input's size").toBe("lg");
+});

@@ -1,7 +1,8 @@
-import { createContext, untrack, useContext } from "solid-js";
+import { createContext, createMemo, useContext } from "solid-js";
+import type { InputFieldProps } from "#/src/input-field-props.ts";
 
 type InputContextValue = {
-  readonly size: () => unknown;
+  readonly size: () => InputFieldProps["size"];
 };
 
 const InputContext = createContext<InputContextValue | null>(null);
@@ -10,10 +11,6 @@ export function useInput(): InputContextValue | null {
   return useContext(InputContext);
 }
 
-/**
- * Runs `make` under an owner that provides `value` as the input context, so the elements it
- * creates, such as an Input's sections, read the Input they sit in.
- */
 export function madeInInput<Made>(value: InputContextValue, make: () => Made): Made {
   const made: Made[] = [];
   const provided: unknown = InputContext({
@@ -23,7 +20,7 @@ export function madeInInput<Made>(value: InputContextValue, make: () => Made): M
       return undefined;
     },
   });
-  if (typeof provided === "function") untrack(() => provided());
+  createMemo(() => (typeof provided === "function" ? provided() : provided));
   const [first] = made;
   if (made.length !== 1 || first === undefined) {
     throw new Error("madeInInput: the input context ran what it was given other than once.");

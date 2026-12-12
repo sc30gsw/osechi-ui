@@ -21,6 +21,7 @@ import { collapseLook } from "#/spec/look/Collapse.ts";
 import { foundationsLook } from "#/spec/look/foundations.ts";
 import { loaderLook } from "#/spec/look/Loader.ts";
 import { tabsLook } from "#/spec/look/Tabs.ts";
+import { textInputLook } from "#/spec/look/TextInput.ts";
 import { unstyledButtonLook } from "#/spec/look/UnstyledButton.ts";
 import { modalSpec } from "#/spec/Modal.ts";
 import { osechiProviderSpec } from "#/spec/OsechiProvider.ts";
@@ -76,8 +77,8 @@ export const registry = {
   TabsPanel: { coveredBy: "Tabs" },
   TabsTab: { coveredBy: "Tabs" },
   TextInput: {
-    function: { written: textInputSpec, completedBy: "step 10" },
-    look: { writtenBy: "step 10" },
+    function: { written: textInputSpec },
+    look: { written: textInputLook },
   },
   Transition: { coveredBy: "foundations" },
   UnstyledButton: {

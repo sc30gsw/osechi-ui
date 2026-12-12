@@ -60,6 +60,7 @@ describe("behaviour seam", () => {
         route.fulfill({
           contentType: "text/html",
           body: [
+            "<!doctype html>",
             `<style>${builtStylesheet}</style>`,
             '<div data-slot="x" hidden class="notosechi-thing tp-flex" style="display:block">Another library</div>',
             `<div data-slot="tabs-panel" hidden class="${builtStableClass("TabsPanel", builtRootPart)}" style="display:grid">A part</div>`,

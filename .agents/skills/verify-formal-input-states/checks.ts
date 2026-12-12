@@ -54,7 +54,7 @@ export default skillChecks({
       name: "the model lets a newly mounted Input take the field",
       why: "The model's rule that a holder keeps the field until it unmounts must fail when a mount puts the new Input first.",
       edits: [{ file: model, replace: "JoinedBy(list, input) == Append(list, input)", with: "JoinedBy(list, input) == <<input>> \\o list" }],
-      steps: [{ run: { tool: "tlc", model }, expect: { fail: [{ file: model, saying: "Temporal property aHolderKeepsTheFieldUntilItUnmounts was violated" }] } }],
+      steps: [{ run: { tool: "tlc", model }, expect: { fail: [{ file: model, saying: "Action property aHolderKeepsTheFieldUntilItUnmounts is violated" }] } }],
     },
     {
       name: "the model marks a required Input aria-required",

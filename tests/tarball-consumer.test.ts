@@ -114,6 +114,16 @@ function ofTheSdk(modules: string[]): string[] {
   return modules.filter((module) => packages.some((home) => module.startsWith(`${home}/`)));
 }
 
+function componentsOfTheSdk(modules: string[]): string[] {
+  return [
+    ...new Set(
+      ofTheSdk(modules).flatMap(
+        (module) => /\/dist\/components\/([^/]+)\//.exec(module)?.[1] ?? [],
+      ),
+    ),
+  ];
+}
+
 function buildWith(appSource: string): void {
   copyFileSync(join(fixtures, appSource), join(app, "src/App.tsx"));
   run(join(app, "node_modules/.bin/vp"), ["build", "--sourcemap"], app);
@@ -387,10 +397,10 @@ describe("installed into a consumer outside the workspace", () => {
     },
   );
 
-  test("a consumer that renders only a Button bundles no module of the SDK's packages into its client scripts, by the source maps of its build, and one that renders Tabs bundles some", () => {
+  test("a consumer that renders only a Button bundles the SDK's button and no other component of it, by the source maps of its build, and one that renders Tabs bundles its tabs", () => {
     expect(clientModulesWithButtonOnly).not.toEqual([]);
-    expect(ofTheSdk(clientModulesWithButtonOnly)).toEqual([]);
-    expect(ofTheSdk(clientModules())).not.toEqual([]);
+    expect(componentsOfTheSdk(clientModulesWithButtonOnly)).toEqual(["button"]);
+    expect(componentsOfTheSdk(clientModules())).toContain("tabs");
   });
 
   describe.each(servers)(`served by %s, in ${engine}`, (_, command) => {

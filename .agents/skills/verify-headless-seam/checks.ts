@@ -1,6 +1,10 @@
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const seamTests = ["packages/core/tests/headless.test.tsx", "apps/playground/tests/behaviour-seam.test.ts"];
+const seamTests = [
+  "packages/core/tests/headless.test.tsx",
+  "packages/core/tests/button-server.test.tsx",
+  "apps/playground/tests/behaviour-seam.test.ts",
+];
 
 export default skillChecks({
   run: [{ tool: "check" }, { tool: "vitest", files: seamTests, seed: 2129404205 }],
@@ -42,6 +46,82 @@ export default skillChecks({
               { file: "packages/core/tests/headless.test.tsx", saying: "Counterexample", test: "bindSlot gives the behaviour only attributes, the consumer's over the component's" },
               { file: "packages/core/tests/headless.test.tsx", saying: "to be 'sdk'", test: "bindSlot keeps the behaviour's value of each placement property" },
             ],
+          },
+        },
+      ],
+    },
+    {
+      name: "an attribute the component lists as its own takes the SDK's value",
+      why: "A slot's ours must keep the SDK from writing an attribute the component decides, such as a Button's type or disabled.",
+      edits: [
+        {
+          file: "packages/core/src/headless.ts",
+          replace: "return merge(behaviour, oursAlone(ours, attributes), handlers, {",
+          with: "return merge(behaviour, handlers, {",
+        },
+      ],
+      steps: [
+        {
+          run: { tool: "vitest", files: ["packages/core/tests/headless.test.tsx"], seed: 2129404205 },
+          expect: {
+            fail: [{ file: "packages/core/tests/headless.test.tsx", saying: "Counterexample", test: "bindSlot takes the value of each attribute it is told is ours" }],
+          },
+        },
+      ],
+    },
+    {
+      name: "a behaviour binds its slots when its applies does not hold",
+      why: "A behaviour whose applies does not hold must leave its parts with their styled attributes and none of the SDK's.",
+      edits: [
+        {
+          file: "packages/core/src/headless.ts",
+          replace: "return [name, merge(() => (applies() ? behaved : unbehaved))];",
+          with: "return [name, merge(() => behaved)];",
+        },
+      ],
+      steps: [
+        {
+          run: { tool: "vitest", files: ["packages/core/tests/headless.test.tsx"], seed: 2129404205 },
+          expect: {
+            fail: [{ file: "packages/core/tests/headless.test.tsx", saying: "Counterexample", test: "createBehaviour binds the SDK's slots only while applies holds" }],
+          },
+        },
+      ],
+    },
+    {
+      name: "Button binds the SDK's button to every root",
+      why: "Only a native button root may be bound to the SDK's button, since the SDK gives any other root a role, a tab stop and key activation.",
+      edits: [
+        {
+          file: "packages/core/src/Button.tsx",
+          replace: "    }),\n    isNativeButton,\n  );",
+          with: "    }),\n    () => true,\n  );",
+        },
+      ],
+      steps: [
+        {
+          run: { tool: "vitest", files: ["packages/core/tests/button-parity.browser.test.tsx"], seed: 2129404205 },
+          expect: {
+            fail: [{ file: "packages/core/tests/button-parity.browser.test.tsx", saying: "Counterexample", test: "for generated props, the root's attributes, focus and activation are what the reference gives for them" }],
+          },
+        },
+      ],
+    },
+    {
+      name: "an event already prevented skips the consumer's and the component's handlers",
+      why: "A Button's onClick must run for a click whose default an ancestor prevented, and the SDK's handler must not.",
+      edits: [
+        {
+          file: "packages/core/src/headless.ts",
+          replace: "if (stopped || (props === behaviour && event.defaultPrevented)) continue;",
+          with: "if (stopped || event.defaultPrevented) continue;",
+        },
+      ],
+      steps: [
+        {
+          run: { tool: "vitest", files: ["packages/core/tests/headless.test.tsx"], seed: 2129404205 },
+          expect: {
+            fail: [{ file: "packages/core/tests/headless.test.tsx", test: "bindSlot reaches the consumer's and the component's handlers with an event whose default is already prevented" }],
           },
         },
       ],

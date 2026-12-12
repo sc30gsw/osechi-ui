@@ -46,6 +46,18 @@ export function inputLook(props: InputLookProps): InputLook {
   return props.success && props.withSuccessStyles ? "success" : "rest";
 }
 
+export function joinedBy<Input>(alive: readonly Input[], input: Input): readonly Input[] {
+  return [...alive, input];
+}
+
+export function leftBy<Input>(alive: readonly Input[], input: Input): readonly Input[] {
+  return alive.filter((each) => each !== input);
+}
+
+export function fieldHolderOf<Input>(alive: readonly Input[]): Input | undefined {
+  return alive[0];
+}
+
 export function given(value: unknown): boolean {
   return value === true || rendersSomething(value);
 }

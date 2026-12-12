@@ -5,6 +5,14 @@ import {
   nextLoadingPhase,
   type ButtonLoadingPhase,
 } from "#/packages/core/src/button-states.ts";
+import {
+  fieldHolderOf,
+  given,
+  inputLook,
+  inputWiring,
+  joinedBy,
+  leftBy,
+} from "#/packages/core/src/input-states.ts";
 import { stepPastDisabled } from "#/packages/core/src/roving-step.ts";
 import {
   afterClick,
@@ -180,5 +188,111 @@ export function buttonStatesSuccessors(vars: Vars): Successor[] {
             : "unprevented",
       },
     },
+  ];
+}
+
+const mountableInputs = [1, 2] as const;
+
+type InputProps = {
+  marked: boolean;
+  required: boolean;
+  withAsterisk: "unset" | "shown" | "hidden";
+  withAria: boolean;
+  labelIsDiv: boolean;
+  error: boolean;
+  success: boolean;
+  withErrorStyles: boolean;
+};
+
+function asteriskIn(value: TlaValue, where: string): InputProps["withAsterisk"] {
+  const text = stringIn(value, where);
+  if (text === "unset" || text === "shown" || text === "hidden") return text;
+  throw new Error(`${where}: the model holds withAsterisk ${JSON.stringify(text)}.`);
+}
+
+function inputPage(alive: readonly number[], props: InputProps): Vars {
+  const holder = fieldHolderOf(alive);
+  const message = (shown: boolean) => given(shown ? "message" : undefined);
+  const wired = inputWiring({
+    required: props.required,
+    marked: props.marked,
+    withAsterisk: props.withAsterisk === "unset" ? undefined : props.withAsterisk === "shown",
+    withAria: props.withAria,
+    labelIsDiv: props.labelIsDiv,
+    shown: {
+      label: true,
+      description: true,
+      error: message(props.error),
+      success: message(props.success),
+    },
+  });
+  const alone = inputWiring({
+    required: props.required,
+    marked: false,
+    withAsterisk: undefined,
+    withAria: props.withAria,
+    labelIsDiv: false,
+    shown: { label: false, description: false, error: false, success: false },
+  });
+  const look = inputLook({
+    error: props.error,
+    success: props.success,
+    withErrorStyles: props.withErrorStyles,
+    withSuccessStyles: true,
+  });
+  const attributes = (wiring: typeof wired, id: boolean) => ({
+    id,
+    required: wiring.required,
+    ariaRequired: wiring.ariaRequired,
+    labelledBy: wiring.labelledBy,
+    describedBy: [...wiring.describedBy],
+    look,
+  });
+  return {
+    ...props,
+    alive: [...alive],
+    label: holder ?? 0,
+    asterisk: wired.asterisk,
+    inputs: mountableInputs.map((input) =>
+      !alive.includes(input)
+        ? "unmounted"
+        : input === holder
+          ? attributes(wired, true)
+          : attributes(alone, false),
+    ),
+  };
+}
+
+export function inputStatesSuccessors(vars: Vars): Successor[] {
+  const where = "InputStates";
+  const alive = numbersIn(vars.alive, where);
+  const props: InputProps = {
+    marked: booleanIn(vars.marked, where),
+    required: booleanIn(vars.required, where),
+    withAsterisk: asteriskIn(vars.withAsterisk, where),
+    withAria: booleanIn(vars.withAria, where),
+    labelIsDiv: booleanIn(vars.labelIsDiv, where),
+    error: booleanIn(vars.error, where),
+    success: booleanIn(vars.success, where),
+    withErrorStyles: booleanIn(vars.withErrorStyles, where),
+  };
+  const toggled = (label: string, name: "required" | "error" | "success"): Successor => ({
+    label,
+    to: inputPage(alive, { ...props, [name]: !props[name] }),
+  });
+  const nextAsterisk = { unset: "shown", shown: "hidden", hidden: "unset" } as const;
+  return [
+    ...mountableInputs.map((input) =>
+      alive.includes(input)
+        ? { label: `unmount_${input}`, to: inputPage(leftBy(alive, input), props) }
+        : { label: `mount_${input}`, to: inputPage(joinedBy(alive, input), props) },
+    ),
+    toggled("toggleRequired", "required"),
+    {
+      label: "nextAsterisk",
+      to: inputPage(alive, { ...props, withAsterisk: nextAsterisk[props.withAsterisk] }),
+    },
+    toggled("toggleError", "error"),
+    toggled("toggleSuccess", "success"),
   ];
 }

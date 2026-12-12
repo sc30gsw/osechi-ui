@@ -2,8 +2,12 @@ import * as stylex from "@stylexjs/stylex";
 import { children, Show } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
-import type { InputFieldProps } from "#/src/input-field-props.ts";
-import { inputLook } from "#/src/input-states.ts";
+import {
+  inputFieldDefaults,
+  inputFieldKeys,
+  type InputFieldProps,
+} from "#/src/input-field-props.ts";
+import { inputLook, inputWiring } from "#/src/input-states.ts";
 import { useInputWrapper } from "#/src/input-wrapper-context.ts";
 import { inputVariables } from "#/src/Input.variables.ts";
 import { InputClearButton } from "#/src/InputClearButton.tsx";
@@ -159,22 +163,33 @@ export type InputProps = ElementProps<
   }
 >;
 
-const defaults = defaultsOf<InputProps>(inputVariables)({
-  loading: false,
-  loadingPosition: "right",
-  multiline: false,
-  pointer: false,
-  required: false,
-  size: "sm",
-  variant: "default",
-  withAria: true,
-  withErrorStyles: true,
-  withSuccessStyles: true,
-});
+const defaults = defaultsOf<InputProps>(inputVariables)(inputFieldDefaults);
 
 export function Input(rawProps: InputProps) {
   const props = withDefaults(defaults, rawProps);
   const wrapper = useInputWrapper();
+  const claim = wrapper?.claim({
+    id: () => (typeof props.id === "string" ? props.id : undefined),
+    required: () => props.required,
+    withAria: () => props.withAria,
+  });
+  const field = () => (claim?.held() ? claim : undefined);
+  const carried = wrapper?.field({
+    root: "wrapper",
+    input: "input",
+    section: "section",
+    bottomSection: "bottomSection",
+  });
+  const wiring = () =>
+    field()?.wiring() ??
+    inputWiring({
+      required: props.required,
+      marked: false,
+      withAsterisk: undefined,
+      withAria: props.withAria,
+      labelIsDiv: false,
+      shown: { label: false, description: false, error: false, success: false },
+    });
   const bottomSection = children(() => props.bottomSection);
   const leftSection = children(() => props.leftSection);
   const rightSection = children(() => props.rightSection);
@@ -196,35 +211,12 @@ export function Input(rawProps: InputProps) {
   const { root, part } = createParts(inputVariables, styles, props, {
     control: "input",
     fallback: {
-      "aria-describedby": aria(() => wrapper?.describedBy()),
+      "aria-describedby": aria(() => field()?.describedBy()),
       "aria-invalid": aria(() => (props.error ? ("true" as const) : undefined)),
-      "aria-labelledby": aria(() => wrapper?.labelledBy()),
-      "aria-required": aria(() =>
-        !props.required && wrapper?.ariaRequired() === true ? ("true" as const) : undefined,
-      ),
+      "aria-labelledby": aria(() => field()?.labelledBy()),
+      "aria-required": () => (wiring().ariaRequired ? ("true" as const) : undefined),
     },
-    keep: [
-      "bottomSection",
-      "children",
-      "disabled",
-      "error",
-      "inputSize",
-      "leftSection",
-      "loaderProps",
-      "loading",
-      "loadingPosition",
-      "multiline",
-      "pointer",
-      "required",
-      "rightSection",
-      "rootRef",
-      "size",
-      "success",
-      "variant",
-      "withAria",
-      "withErrorStyles",
-      "withSuccessStyles",
-    ],
+    keep: [...inputFieldKeys, "children", "error", "success"],
     variables: {
       "input-fz": "size",
       "input-height": "size",
@@ -234,12 +226,9 @@ export function Input(rawProps: InputProps) {
       "input-right-section-pointer-events": "rightSectionPointerEvents",
       "input-right-section-width": "rightSectionWidth",
     },
-    carried: wrapper?.field({
-      root: "wrapper",
-      input: "input",
-      section: "section",
-      bottomSection: "bottomSection",
-    }),
+    get carried() {
+      return field() === undefined ? undefined : carried;
+    },
     mod: () => [
       sizeMod(props.size),
       {
@@ -267,10 +256,10 @@ export function Input(rawProps: InputProps) {
         </Show>
         <input
           {...part("input")}
-          {...(wrapper === null ? {} : { id: wrapper.inputId() })}
+          id={field()?.id() ?? props.id}
           size={props.inputSize}
           disabled={props.disabled}
-          required={props.withAria && props.required}
+          required={wiring().required}
           data-variant={props.variant}
           data-disabled={props.disabled ? "" : undefined}
           data-error={look() === "error" ? "" : undefined}

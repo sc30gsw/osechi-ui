@@ -3,7 +3,13 @@ import type { JSX } from "@solidjs/web";
 import { children, createUniqueId } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import { given } from "#/src/input-states.ts";
-import { InputWrapperContent, type InputWrapperOrderItem } from "#/src/input-wrapper-content.tsx";
+import {
+  inputWrapperDefaults,
+  inputWrapperKeys,
+  type InputWrapperOwnProps,
+  wrapperProps,
+} from "#/src/input-field-props.ts";
+import { InputWrapperContent } from "#/src/input-wrapper-content.tsx";
 import type { InputWrapperPart } from "#/src/input-wrapper-context.ts";
 import {
   createParts,
@@ -28,26 +34,14 @@ const styles = stylex.create({
 export type InputWrapperProps = ElementProps<
   "div",
   typeof styles,
-  {
-    label?: JSX.Element;
-    description?: JSX.Element;
-    error?: JSX.Element;
-    success?: JSX.Element;
-    required?: boolean;
-    withAsterisk?: boolean;
-    inputContainer?: (children: JSX.Element) => JSX.Element;
-    inputWrapperOrder?: readonly InputWrapperOrderItem[];
-    labelElement?: "label" | "div";
+  InputWrapperOwnProps & {
     size?: ScaleValue<"font-size">;
     children?: JSX.Element;
   },
   InputWrapperPart
 >;
 
-const defaults = defaultsOf<InputWrapperProps>("InputWrapper")({
-  labelElement: "label",
-  required: false,
-});
+const defaults = defaultsOf<InputWrapperProps>("InputWrapper")(inputWrapperDefaults);
 
 export function InputWrapper(rawProps: InputWrapperProps) {
   const props = withDefaults(defaults, rawProps);
@@ -58,19 +52,7 @@ export function InputWrapper(rawProps: InputWrapperProps) {
   const error = children(() => props.error);
   const success = children(() => props.success);
   const { root } = createParts("InputWrapper", styles, props, {
-    keep: [
-      "children",
-      "description",
-      "error",
-      "inputContainer",
-      "inputWrapperOrder",
-      "label",
-      "labelElement",
-      "required",
-      "size",
-      "success",
-      "withAsterisk",
-    ],
+    keep: [...inputWrapperKeys, "children", "size"],
     mod: () => [
       sizeMod(props.size),
       { success: given(success()) && !given(error()), error: given(error()) },
@@ -83,17 +65,13 @@ export function InputWrapper(rawProps: InputWrapperProps) {
           messages: (parts) => ({ component: "InputWrapper", from: props, parts, theme }),
           field: () => undefined,
         }}
+        wrapper={wrapperProps(props)}
         inputId={inputId}
         label={label()}
         description={description()}
         error={error()}
         success={success()}
-        required={props.required}
-        withAsterisk={props.withAsterisk}
         withAria
-        labelElement={props.labelElement}
-        inputWrapperOrder={props.inputWrapperOrder}
-        inputContainer={props.inputContainer}
         size={props.size}
       >
         {props.children}

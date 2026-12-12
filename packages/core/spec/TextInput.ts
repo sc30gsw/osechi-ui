@@ -5,7 +5,7 @@ import type { FunctionSpec, Reference } from "#/spec/format.ts";
 const reference = {
   props: ["label", "error", "success", "required", "inputWrapperOrder"],
   parts: [],
-  variables: [],
+  variables: ["--input-height"],
   exports: [],
 } as const satisfies Reference;
 
@@ -113,6 +113,55 @@ export const textInputSpec: FunctionSpec<typeof reference> = {
           children[3]?.classList.contains("osechi-TextInput-description"),
           "description fourth",
         ).toBe(true);
+      },
+      status: "holds",
+    },
+    {
+      says: "the success message follows the whole inputWrapperOrder, whatever it lists, and the input is always described by it",
+      about: "prop success",
+      fixture: unbuilt("TextInput", {
+        label: "Name",
+        success: "Saved",
+        inputWrapperOrder: ["label", "input"],
+      }),
+      assert: ({ root, update }) => {
+        const control = () => root.querySelector("input");
+        const success = () => root.querySelector(".osechi-TextInput-success");
+        expect(success()?.textContent, "success outside the order").toBe("Saved");
+        expect(control()?.getAttribute("aria-describedby"), "described by the success").toBe(
+          success()?.getAttribute("id"),
+        );
+        update({
+          label: "Name",
+          success: "Saved",
+          error: "Wrong",
+          inputWrapperOrder: ["error", "label", "input"],
+        });
+        const children = [...root.children];
+        expect(children[0]?.classList.contains("osechi-TextInput-error"), "error first").toBe(true);
+        expect(
+          children.at(-1)?.classList.contains("osechi-TextInput-success"),
+          "success last",
+        ).toBe(true);
+      },
+      status: "holds",
+    },
+    {
+      says: "the --input-* variables are read where the reference sets them: one given on the wrapper part sizes the input, and one on the root is redeclared by the wrapper",
+      about: "variable --input-height",
+      fixture: unbuilt("TextInput", {
+        "aria-label": "Name",
+        styles: { wrapper: { "--input-height": "60px" } },
+      }),
+      assert: ({ root, update }) => {
+        const height = () => getComputedStyle(root.querySelector("input") as Element).height;
+        expect(height(), "a wrapper variable").toBe("60px");
+        update({
+          "aria-label": "Name",
+          styles: undefined,
+          style: { "--input-height": "60px" },
+        });
+        expect(height(), "a root variable").not.toBe("60px");
       },
       status: "holds",
     },

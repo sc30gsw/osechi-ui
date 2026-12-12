@@ -336,10 +336,32 @@ function propsKeptBy(argument: ts.Expression): string[] {
             : [],
         )
       : []),
-    ...(kept && ts.isArrayLiteralExpression(kept)
-      ? kept.elements.flatMap((element) => (ts.isStringLiteral(element) ? [element.text] : []))
-      : []),
+    ...(kept ? keysNamedBy(kept) : []),
   ];
+}
+
+function keysNamedBy(expression: ts.Expression): string[] {
+  if (ts.isStringLiteral(expression)) return [expression.text];
+  if (ts.isArrayLiteralExpression(expression)) {
+    return expression.elements.flatMap((element) =>
+      keysNamedBy(ts.isSpreadElement(element) ? element.expression : element),
+    );
+  }
+  if (ts.isAsExpression(expression) || ts.isSatisfiesExpression(expression)) {
+    return keysNamedBy(expression.expression);
+  }
+  if (ts.isCallExpression(expression)) {
+    const [keys] = expression.arguments;
+    return keys === undefined ? [] : keysNamedBy(keys);
+  }
+  if (!ts.isIdentifier(expression)) return [];
+  const declaration = symbolOf(librarySources, expression)?.declarations?.[0]?.resolve();
+  return declaration !== undefined &&
+    ts.isVariableDeclaration(declaration) &&
+    declaration.initializer !== undefined &&
+    libraryFiles.has(fileOf(declaration))
+    ? keysNamedBy(declaration.initializer)
+    : [];
 }
 
 function keptOffRootProblems(
@@ -441,13 +463,19 @@ function wrapsALibraryComponent(call: ts.CallExpression): boolean {
   );
 }
 
-function carriedControlOf(name: string, call: ts.CallExpression): string | undefined {
-  const control = controlPartOf(call);
-  return control !== undefined &&
-    builtComponents.includes(name) &&
-    !(control in compiledClassesOf(name))
-    ? control
-    : undefined;
+function forwardedPartOf(call: ts.CallExpression): string | undefined {
+  const options = call.arguments[3];
+  if (!options || !ts.isObjectLiteralExpression(options)) return undefined;
+  for (const property of options.properties) {
+    if (
+      ts.isPropertyAssignment(property) &&
+      staticPropertyName(property) === "forwards" &&
+      ts.isStringLiteral(property.initializer)
+    ) {
+      return property.initializer.text;
+    }
+  }
+  return undefined;
 }
 
 function isLibraryComponent(tag: string): boolean {
@@ -500,6 +528,17 @@ function targetProblems(
   call: ts.CallExpression,
   root: JsxTag,
 ): string[] {
+  const forwards = forwardedPartOf(call);
+  if (forwards !== undefined) {
+    const spread = `${partBinding}("${forwards}")`;
+    const at = jsxTags(fn).find((found) => spreadsOn(found).includes(spread));
+    const tag = at?.tagName.getText() ?? "nothing";
+    return at !== undefined && isLibraryComponent(tag)
+      ? []
+      : [
+          `spread {...${spread}}, the part the forwards option of ${partsHelper} names, on the library component that renders it, not on <${tag}>.`,
+        ];
+  }
   const target = targetOf(fn, root, call);
   if (typeof target === "string") return [target];
   const tag = target.tagName.getText();
@@ -508,13 +547,6 @@ function targetProblems(
       ? []
       : [
           `render a library component as the root of a ${partsHelper} call that wraps one, not <${tag}>: the wraps option passes its parts' classes and styles to that component.`,
-        ];
-  }
-  if (carriedControlOf(name, call) !== undefined) {
-    return isLibraryComponent(tag)
-      ? []
-      : [
-          `spread {...${partBinding}("${controlPartOf(call)}")}, a part the component carries to a member rather than styling itself, on the library component that renders it, not on <${tag}>.`,
         ];
   }
   if (shape.kind === polymorphicPropsType) {
@@ -753,7 +785,7 @@ function componentProblems(name: string, source: ts.SourceFile): string[] {
     ),
     ...keptOffRootProblems(name, fn, call, shape),
     ...rootProblems(name, fn, shape, call),
-    ...partProblems(fn, controlPartOf(call), carriedControlOf(name, call)),
+    ...partProblems(fn, controlPartOf(call), forwardedPartOf(call)),
     ...handSetProblems(fn),
   ];
 }

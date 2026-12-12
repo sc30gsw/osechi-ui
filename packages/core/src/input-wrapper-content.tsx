@@ -1,7 +1,11 @@
-import type { JSX } from "@solidjs/web";
-import { For, Show } from "solid-js";
+import { isServer, type JSX } from "@solidjs/web";
+import { children, createSignal, For, onCleanup, Show, untrack } from "solid-js";
 import { inputWiring } from "#/src/input-states.ts";
-import { type InputCarriers, InputWrapperContext } from "#/src/input-wrapper-context.ts";
+import {
+  type ClaimingInput,
+  type InputCarriers,
+  InputWrapperContext,
+} from "#/src/input-wrapper-context.ts";
 import { InputDescription } from "#/src/InputDescription.tsx";
 import { InputError } from "#/src/InputError.tsx";
 import { InputLabel } from "#/src/InputLabel.tsx";
@@ -20,85 +24,120 @@ type InputWrapperContentProps = {
   readonly description: JSX.Element;
   readonly error: JSX.Element;
   readonly success: JSX.Element;
-  readonly required: boolean;
-  readonly withAsterisk: boolean | undefined;
+  readonly wrapper: {
+    readonly required: boolean;
+    readonly withAsterisk?: boolean | undefined;
+    readonly labelElement: "label" | "div";
+    readonly inputWrapperOrder?: readonly InputWrapperOrderItem[] | undefined;
+    readonly inputContainer?: ((children: JSX.Element) => JSX.Element) | undefined;
+  };
   readonly withAria: boolean;
-  readonly labelElement: "label" | "div";
-  readonly inputWrapperOrder: readonly InputWrapperOrderItem[] | undefined;
-  readonly inputContainer: ((children: JSX.Element) => JSX.Element) | undefined;
   readonly size: ScaleValue<"font-size"> | null | undefined;
   readonly children: JSX.Element;
 };
 
 export function InputWrapperContent(props: InputWrapperContentProps): JSX.Element {
-  const order = () => props.inputWrapperOrder ?? defaultOrder;
+  const alive: ClaimingInput[] = [];
+  const [claims, setClaims] = createSignal(0, { ownedWrite: true });
+  const claimant = (): ClaimingInput | undefined => {
+    claims();
+    return alive[0];
+  };
+  const inputId = () => claimant()?.id() ?? props.inputId;
+  const order = () => props.wrapper.inputWrapperOrder ?? defaultOrder;
   const placed = (item: InputWrapperOrderItem) => order().includes(item);
-  const hasLabel = () => rendersSomething(props.label);
-  const hasDescription = () => rendersSomething(props.description);
-  const hasError = () => rendersSomething(props.error);
-  const hasSuccess = () => rendersSomething(props.success);
   const wiring = () =>
     inputWiring({
-      required: props.required,
-      withAsterisk: props.withAsterisk,
-      withAria: props.withAria,
-      labelIsDiv: props.labelElement === "div",
+      required: claimant()?.required() ?? false,
+      marked: props.wrapper.required,
+      withAsterisk: props.wrapper.withAsterisk,
+      withAria: props.withAria && (claimant()?.withAria() ?? true),
+      labelIsDiv: props.wrapper.labelElement === "div",
       shown: {
-        label: hasLabel() && placed("label"),
-        description: hasDescription() && placed("description"),
-        error: hasError() && placed("error"),
-        success: hasSuccess() && placed("error"),
+        label: rendersSomething(props.label) && placed("label"),
+        description: rendersSomething(props.description) && placed("description"),
+        error: rendersSomething(props.error) && placed("error"),
+        success: rendersSomething(props.success),
       },
     });
-  const describedBy = () => {
-    const ids = wiring().describedBy.map((message) => `${props.inputId}-${message}`);
-    return ids.length > 0 ? ids.join(" ") : undefined;
+  const field = {
+    id: inputId,
+    wiring,
+    describedBy: () => {
+      const ids = wiring().describedBy.map((message) => `${inputId()}-${message}`);
+      return ids.length > 0 ? ids.join(" ") : undefined;
+    },
+    labelledBy: () => (wiring().labelledBy ? `${inputId()}-label` : undefined),
+  };
+  const claim = (input: ClaimingInput) => {
+    alive.push(input);
+    if (isServer) return { ...field, held: () => alive[0] === input };
+    if (alive.length === 1) setClaims((count) => count + 1);
+    onCleanup(() => {
+      const at = alive.indexOf(input);
+      alive.splice(at, 1);
+      if (at === 0) setClaims((count) => count + 1);
+    });
+    return { ...field, held: () => claimant() === input };
   };
   return (
-    <InputWrapperContext
-      value={{
-        ...props.carriers,
-        inputId: () => props.inputId,
-        describedBy,
-        labelledBy: () => (wiring().labelledBy ? `${props.inputId}-label` : undefined),
-        ariaRequired: () => wiring().ariaRequired,
-      }}
-    >
+    <InputWrapperContext value={{ ...props.carriers, claim }}>
+      <InputWrapperLayout content={props} inputId={inputId} asterisk={() => wiring().asterisk} />
+    </InputWrapperContext>
+  );
+}
+
+type InputWrapperLayoutProps = {
+  readonly content: InputWrapperContentProps;
+  readonly inputId: () => string;
+  readonly asterisk: () => boolean;
+};
+
+function InputWrapperLayout(props: InputWrapperLayoutProps): JSX.Element {
+  const field = children(() => props.content.children);
+  const order = () => props.content.wrapper.inputWrapperOrder ?? defaultOrder;
+  untrack(() => order().includes("input") && field());
+  return (
+    <>
       <For each={order()}>
         {(item) => (
           <>
-            <Show when={item === "label" && hasLabel()}>
+            <Show when={item === "label" && rendersSomething(props.content.label)}>
               <InputLabel<"label" | "div">
-                component={props.labelElement}
-                id={`${props.inputId}-label`}
-                {...(props.labelElement === "label" ? { for: props.inputId } : {})}
-                required={wiring().asterisk}
-                size={props.size}
+                component={props.content.wrapper.labelElement}
+                id={`${props.inputId()}-label`}
+                {...(props.content.wrapper.labelElement === "label"
+                  ? { for: props.inputId() }
+                  : {})}
+                required={props.asterisk()}
+                size={props.content.size}
               >
-                {props.label}
+                {props.content.label}
               </InputLabel>
             </Show>
-            <Show when={item === "description" && hasDescription()}>
-              <InputDescription id={`${props.inputId}-description`} size={props.size}>
-                {props.description}
+            <Show when={item === "description" && rendersSomething(props.content.description)}>
+              <InputDescription id={`${props.inputId()}-description`} size={props.content.size}>
+                {props.content.description}
               </InputDescription>
             </Show>
             <Show when={item === "input"}>
-              {props.inputContainer ? props.inputContainer(props.children) : props.children}
+              {props.content.wrapper.inputContainer
+                ? props.content.wrapper.inputContainer(field())
+                : field()}
             </Show>
-            <Show when={item === "error" && hasError()}>
-              <InputError id={`${props.inputId}-error`} size={props.size}>
-                {props.error}
+            <Show when={item === "error" && rendersSomething(props.content.error)}>
+              <InputError id={`${props.inputId()}-error`} size={props.content.size}>
+                {props.content.error}
               </InputError>
-            </Show>
-            <Show when={item === "error" && hasSuccess()}>
-              <InputSuccess id={`${props.inputId}-success`} size={props.size}>
-                {props.success}
-              </InputSuccess>
             </Show>
           </>
         )}
       </For>
-    </InputWrapperContext>
+      <Show when={rendersSomething(props.content.success)}>
+        <InputSuccess id={`${props.inputId()}-success`} size={props.content.size}>
+          {props.content.success}
+        </InputSuccess>
+      </Show>
+    </>
   );
 }

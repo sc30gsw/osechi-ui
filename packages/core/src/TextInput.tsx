@@ -1,6 +1,10 @@
 import * as stylex from "@stylexjs/stylex";
 import { InputBase } from "#/src/InputBase.tsx";
-import type { InputBaseOwnProps } from "#/src/input-field-props.ts";
+import {
+  type InputBaseOwnProps,
+  inputFieldDefaults,
+  inputWrapperDefaults,
+} from "#/src/input-field-props.ts";
 import type { InputFieldPart, InputWrapperPart } from "#/src/input-wrapper-context.ts";
 import {
   createParts,
@@ -24,17 +28,8 @@ export type TextInputProps = ElementProps<
 >;
 
 const defaults = defaultsOf<TextInputProps>("TextInput")({
-  labelElement: "label",
-  loading: false,
-  loadingPosition: "right",
-  multiline: false,
-  pointer: false,
-  required: false,
-  size: "sm",
-  variant: "default",
-  withAria: true,
-  withErrorStyles: true,
-  withSuccessStyles: true,
+  ...inputFieldDefaults,
+  ...inputWrapperDefaults,
 });
 
 export function TextInput(rawProps: TextInputProps) {

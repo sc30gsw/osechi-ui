@@ -200,6 +200,25 @@ export const textInputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      says: "TextInput is InputBase with a text input: each part carries InputBase's stable class before TextInput's, and the input has type text",
+      about: "shared attributes",
+      fixture: unbuilt("TextInput", { label: "Name", class: "given" }),
+      assert: ({ root }) => {
+        const input = root.querySelector("input");
+        const label = root.querySelector("label");
+        expect([...root.classList].slice(-3), "the root's classes").toEqual([
+          "osechi-InputBase-root",
+          "osechi-TextInput-root",
+          "given",
+        ]);
+        expect(input?.classList.contains("osechi-InputBase-input"), "InputBase's input").toBe(true);
+        expect(input?.classList.contains("osechi-TextInput-input"), "TextInput's input").toBe(true);
+        expect(label?.classList.contains("osechi-InputBase-label"), "InputBase's label").toBe(true);
+        expect(input?.getAttribute("type"), "the type").toBe("text");
+      },
+      status: "holds",
+    },
+    {
       says: "the class goes to the root, and every other attribute to the input",
       about: "shared attributes",
       fixture: unbuilt("TextInput", {

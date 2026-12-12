@@ -1,9 +1,11 @@
-import { Input } from "@osechi/core";
-import { createSignal } from "solid-js";
+import { Input, InputBase } from "@osechi/core";
+import { createSignal, Show } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
 
 export function InputSection() {
   const [value, setValue] = createSignal("");
+  const [search, setSearch] = createSignal("tea");
+  const [work, setWork] = createSignal(true);
 
   return (
     <section id="input" aria-label="Input">
@@ -27,6 +29,40 @@ export function InputSection() {
         />
       </Input.Wrapper>
       <Input aria-label="Loading input" loading variant="filled" />
+      <InputBase
+        rootRef={refOf("InputBase")}
+        label="Nickname"
+        description="What friends call you"
+        placeholder="Ada"
+      />
+      <Input
+        aria-label="Search"
+        size="md"
+        value={search()}
+        onInput={(event) => setSearch(event.currentTarget.value)}
+        rightSectionPointerEvents="all"
+        rightSection={
+          <Input.ClearButton
+            ref={refOf("InputClearButton")}
+            aria-label="Clear search"
+            onClick={() => setSearch("")}
+          />
+        }
+      />
+      <label>
+        <input
+          type="checkbox"
+          checked={work()}
+          onChange={(event) => setWork(event.currentTarget.checked)}
+        />
+        Use a work address
+      </label>
+      <Input.Wrapper data-testid="input-claim" label="Contact email" description="We write here">
+        <Show when={work()}>
+          <Input data-testid="work-address" placeholder="Work address" />
+        </Show>
+        <Input data-testid="home-address" placeholder="Home address" />
+      </Input.Wrapper>
       <Input.Label ref={refOf("InputLabel")} component="div" required>
         A label on its own
       </Input.Label>

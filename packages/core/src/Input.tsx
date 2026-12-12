@@ -11,7 +11,7 @@ import { inputLook, inputWiring } from "#/src/input-states.ts";
 import { useInputWrapper } from "#/src/input-wrapper-context.ts";
 import { inputVariables } from "#/src/Input.variables.ts";
 import { InputClearButton } from "#/src/InputClearButton.tsx";
-import { InputContext } from "#/src/input-context.ts";
+import { madeInInput } from "#/src/input-context.ts";
 import { InputDescription } from "#/src/InputDescription.tsx";
 import { InputError } from "#/src/InputError.tsx";
 import { InputLabel } from "#/src/InputLabel.tsx";
@@ -190,9 +190,14 @@ export function Input(rawProps: InputProps) {
       labelIsDiv: false,
       shown: { label: false, description: false, error: false, success: false },
     });
-  const bottomSection = children(() => props.bottomSection);
-  const leftSection = children(() => props.leftSection);
-  const rightSection = children(() => props.rightSection);
+  const { bottomSection, leftSection, rightSection } = madeInInput(
+    { size: () => props.size },
+    () => ({
+      bottomSection: children(() => props.bottomSection),
+      leftSection: children(() => props.leftSection),
+      rightSection: children(() => props.rightSection),
+    }),
+  );
   const loaderAt = (position: "left" | "right") =>
     props.loading && props.loadingPosition === position;
   const withLeft = () => loaderAt("left") || rendersSomething(leftSection());
@@ -246,40 +251,38 @@ export function Input(rawProps: InputProps) {
   });
   return (
     <div {...root} ref={(element) => props.rootRef?.(element)}>
-      <InputContext value={{ size: () => props.size }}>
-        <Show when={withLeft()}>
-          <div {...part("section")} data-position="left">
-            <Show when={loaderAt("left")} fallback={leftSection()}>
-              <Loader size="xs" {...props.loaderProps} />
-            </Show>
-          </div>
-        </Show>
-        <input
-          {...part("input")}
-          id={field()?.id() ?? props.id}
-          size={props.inputSize}
-          disabled={props.disabled}
-          required={wiring().required}
-          data-variant={props.variant}
-          data-disabled={props.disabled ? "" : undefined}
-          data-error={look() === "error" ? "" : undefined}
-          data-success={look() === "success" ? "" : undefined}
-          data-with-left-section={withLeft() ? "" : undefined}
-          data-with-right-section={withRight() ? "" : undefined}
-          data-pointer={props.pointer ? "" : undefined}
-          data-multiline={props.multiline ? "" : undefined}
-        />
-        <Show when={withRight()}>
-          <div {...part("section")} data-position="right">
-            <Show when={loaderAt("right")} fallback={rightSection()}>
-              <Loader size="xs" {...props.loaderProps} />
-            </Show>
-          </div>
-        </Show>
-        <Show when={rendersSomething(bottomSection())}>
-          <div {...part("bottomSection")}>{bottomSection()}</div>
-        </Show>
-      </InputContext>
+      <Show when={withLeft()}>
+        <div {...part("section")} data-position="left">
+          <Show when={loaderAt("left")} fallback={leftSection()}>
+            <Loader size="xs" {...props.loaderProps} />
+          </Show>
+        </div>
+      </Show>
+      <input
+        {...part("input")}
+        id={field()?.id() ?? props.id}
+        size={props.inputSize}
+        disabled={props.disabled}
+        required={wiring().required}
+        data-variant={props.variant}
+        data-disabled={props.disabled ? "" : undefined}
+        data-error={look() === "error" ? "" : undefined}
+        data-success={look() === "success" ? "" : undefined}
+        data-with-left-section={withLeft() ? "" : undefined}
+        data-with-right-section={withRight() ? "" : undefined}
+        data-pointer={props.pointer ? "" : undefined}
+        data-multiline={props.multiline ? "" : undefined}
+      />
+      <Show when={withRight()}>
+        <div {...part("section")} data-position="right">
+          <Show when={loaderAt("right")} fallback={rightSection()}>
+            <Loader size="xs" {...props.loaderProps} />
+          </Show>
+        </div>
+      </Show>
+      <Show when={rendersSomething(bottomSection())}>
+        <div {...part("bottomSection")}>{bottomSection()}</div>
+      </Show>
     </div>
   );
 }

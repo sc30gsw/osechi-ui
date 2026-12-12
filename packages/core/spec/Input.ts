@@ -23,7 +23,7 @@ const reference = {
   ],
   parts: [],
   variables: ["--input-height", "--input-label-size"],
-  exports: ["Input.Wrapper"],
+  exports: ["Input.Wrapper", "Input.ClearButton"],
 } as const satisfies Reference;
 
 const field = (props: PropsOf<"Input"> = {}) =>
@@ -329,13 +329,14 @@ export const inputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
-      says: "Input carries Wrapper, Label, Description, Error, Success and Placeholder as static members",
+      says: "Input carries Wrapper, ClearButton, Label, Description, Error, Success and Placeholder as static members",
       about: "export Input.Wrapper",
       fixture: field(),
       assert: ({ exports }) => {
         const input = exports["Input"] as Record<string, unknown>;
         for (const member of [
           "Wrapper",
+          "ClearButton",
           "Label",
           "Description",
           "Error",
@@ -344,6 +345,45 @@ export const inputSpec: FunctionSpec<typeof reference> = {
         ]) {
           expect(input[member], member).toBe(exports[`Input${member}`]);
         }
+      },
+      status: "holds",
+    },
+    {
+      says: 'Input.ClearButton is a CloseButton: a native button with type="button", the transparent variant and the sm size when no Input gives it one, carrying the stable root classes of both',
+      about: "export Input.ClearButton",
+      fixture: fixture("Input.ClearButton", { "aria-label": "Clear" }),
+      assert: ({ root }) => {
+        expect(root.tagName, "tag").toBe("BUTTON");
+        expect(root.getAttribute("type"), "type").toBe("button");
+        expect(root.getAttribute("data-variant"), "variant").toBe("transparent");
+        expect(root.getAttribute("data-size"), "size").toBe("sm");
+        expect(root.classList.contains("osechi-CloseButton-root"), "CloseButton class").toBe(true);
+        expect(root.classList.contains("osechi-InputClearButton-root"), "own class").toBe(true);
+      },
+      status: "holds",
+    },
+    {
+      says: "Input.ClearButton keeps the size and the variant it is given, and disabled disables it",
+      about: "export Input.ClearButton",
+      fixture: fixture("Input.ClearButton", {
+        "aria-label": "Clear",
+        size: "lg",
+        variant: "subtle",
+        disabled: true,
+      }),
+      assert: ({ root }) => {
+        expect(root.getAttribute("data-size"), "size").toBe("lg");
+        expect(root.getAttribute("data-variant"), "variant").toBe("subtle");
+        expect(root.hasAttribute("disabled"), "disabled").toBe(true);
+      },
+      status: "holds",
+    },
+    {
+      says: "axe finds no violation in an Input.ClearButton named by aria-label",
+      about: "export Input.ClearButton",
+      fixture: fixture("Input.ClearButton", { "aria-label": "Clear" }),
+      assert: async ({ axe }) => {
+        expect(await axe(), "axe").toEqual([]);
       },
       status: "holds",
     },

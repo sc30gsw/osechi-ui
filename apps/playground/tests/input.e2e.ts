@@ -37,4 +37,52 @@ describe("Input and its wrapper in a freshly hydrated page", () => {
     expect(await loading.getAttribute("data-with-right-section")).not.toBeNull();
     expect(await page.getByTestId("input-placeholder").getAttribute("data-error")).not.toBeNull();
   });
+
+  test("InputBase labels and describes its input, and Input.ClearButton takes the Input's size and clears it", async ({
+    hydrated,
+  }) => {
+    const page = playwrightPage(hydrated);
+    const nickname = page.getByRole("textbox", { name: "Nickname" });
+    await nickname.evaluate((node) => node.scrollIntoView({ block: "center" }));
+    const id = (await nickname.getAttribute("id")) ?? "";
+    expect(await nickname.getAttribute("aria-describedby")).toBe(`${id}-description`);
+
+    const search = page.getByRole("textbox", { name: "Search" });
+    const clear = page.getByRole("button", { name: "Clear search" });
+    expect(await search.inputValue()).toBe("tea");
+    expect(await clear.getAttribute("data-size")).toBe("md");
+    expect(await clear.getAttribute("data-variant")).toBe("transparent");
+    await clear.click();
+    await expect.poll(() => search.inputValue()).toBe("");
+  });
+
+  test("the first Input created under a wrapper holds its label, the other takes it when that one unmounts and keeps it when it mounts again", async ({
+    hydrated,
+  }) => {
+    const page = playwrightPage(hydrated);
+    const claim = page.getByTestId("input-claim");
+    const work = page.getByTestId("work-address");
+    const home = page.getByTestId("home-address");
+    const toggle = page.getByRole("checkbox", { name: "Use a work address" });
+    await claim.evaluate((node) => node.scrollIntoView({ block: "center" }));
+    const labelFor = () => claim.locator("label").getAttribute("for");
+
+    const workId = (await work.getAttribute("id")) ?? "";
+    expect(workId).not.toBe("");
+    expect(await labelFor()).toBe(workId);
+    expect(await work.getAttribute("aria-describedby")).toBe(`${workId}-description`);
+    expect(await home.getAttribute("id")).toBeNull();
+
+    await toggle.uncheck();
+    await expect.poll(() => work.count()).toBe(0);
+    await expect.poll(() => home.getAttribute("id")).toBe(workId);
+    expect(await labelFor()).toBe(workId);
+    expect(await home.getAttribute("aria-describedby")).toBe(`${workId}-description`);
+
+    await toggle.check();
+    await expect.poll(() => work.count()).toBe(1);
+    expect(await home.getAttribute("id")).toBe(workId);
+    expect(await work.getAttribute("id")).toBeNull();
+    expect(await work.getAttribute("aria-describedby")).toBeNull();
+  });
 });

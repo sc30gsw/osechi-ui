@@ -61,3 +61,24 @@ test("a bare Input at the top of a render follows a section that comes and goes,
   }
   expect(button()?.getAttribute("data-size"), "the Input's size").toBe("lg");
 });
+
+test("an unstyled Input.ClearButton in an Input's section still takes the pointer", () => {
+  using field = mounted(() =>
+    createComponent(library.Input, {
+      "aria-label": "Search",
+      get rightSection() {
+        return createComponent(library.Input.ClearButton, {
+          "aria-label": "Clear",
+          unstyled: true,
+        });
+      },
+    }),
+  );
+  const button = field.host.querySelector("button");
+  if (button === null) throw new Error("the clear button did not render");
+  const box = button.getBoundingClientRect();
+  const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+
+  expect(getComputedStyle(button).pointerEvents, "its pointer events").toBe("all");
+  expect(hit === button || button.contains(hit), "the button is hit").toBe(true);
+});

@@ -12,9 +12,7 @@ import {
 import { stableClass } from "#/src/stable-class.ts";
 
 const styles = stylex.create({
-  root: {
-    pointerEvents: "all",
-  },
+  root: {},
 });
 
 export type InputClearButtonProps = ElementProps<
@@ -36,6 +34,7 @@ export function InputClearButton(rawProps: InputClearButtonProps) {
   const input = useInput();
   const { root } = createParts("InputClearButton", styles, props, {
     keep: ["disabled", "size", "variant"],
+    keptStyle: { "pointer-events": "all" },
     wraps: [],
   });
   return (

@@ -398,6 +398,7 @@ export type PartsOptions<Of, Props, Styles = object> = VariablesOption<Of, Props
   readonly carried?: CarriedStyling;
   readonly sdkWritesStyle?: boolean;
   readonly hiddenByStyle?: () => boolean;
+  readonly keptStyle?: JSX.CSSProperties;
   readonly control?: OtherPart<Styles>;
   readonly forwards?: CarriedPartOf<Props, Styles>;
   readonly fallback?: { readonly [Name in OwnKey<Props>]?: () => Props[Name] };
@@ -714,6 +715,7 @@ export function createParts(
         const style = styleOf(props.style, theme());
         const given = withConsumerStyle(
           {
+            ...options?.keptStyle,
             ...resolvers.reduce((all, { resolved }) => ({ ...all, ...resolved().properties }), {}),
             ...partStyle(rootPart),
           },

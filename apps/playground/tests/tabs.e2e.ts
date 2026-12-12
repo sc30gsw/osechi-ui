@@ -1,15 +1,14 @@
 import { join } from "node:path";
 import { describe } from "@e2e-dev/web";
-import { type App, expect } from "e2e";
+import { expect } from "e2e";
 import type { Locator } from "playwright";
 import { colorContrastRule } from "../../../tests/support/contrast-exceptions.ts";
 import { paletteToken, primaryPalette } from "../../../packages/core/src/color-table.ts";
 import { builtRootPart, builtStableClass } from "../../../packages/core/tests/built-library.ts";
 import { wcag2AAndAATags } from "../../../tests/support/browser-gates.ts";
 import { tabsLooksNames } from "#/src/sections/tabs-looks-setups.ts";
-import { opened } from "#/tests/support/opening.ts";
-import { computed, openPage } from "#/tests/support/playground.ts";
-import { playwrightBrowser, playwrightPage } from "#/tests/support/e2e-page.ts";
+import { computed } from "#/tests/support/playground.ts";
+import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test } from "#/tests/support/e2e-playground.ts";
 import {
   account,
@@ -38,11 +37,6 @@ const { notes, files } = tabNames.optional;
 const { inbox, drafts, locked } = tabNames.controlled;
 const { kept, asked } = tabNames.held;
 const axeSource = join(import.meta.dirname, "../../../node_modules/axe-core/axe.min.js");
-
-function playgroundUrl(app: App): string {
-  if (app.baseUrl === undefined) throw new Error("the playground target has no base URL");
-  return `${app.baseUrl}/`;
-}
 
 const pillsList = "Pills variant";
 
@@ -208,12 +202,9 @@ describe("Tabs", () => {
   });
 
   test("a list wider than its container wraps, so every tab of every list outside a shadow root lies inside a narrow container, in either direction", async ({
-    app,
-    browser,
+    hydrated,
   }) => {
-    const url = playgroundUrl(app);
-    const narrow = await playwrightBrowser(browser).newPage();
-    await opened(narrow, url, "hydrated");
+    const narrow = playwrightPage(hydrated);
     const outside = await narrow.locator(tabsRegion).evaluate((region) => {
       if (!(region instanceof HTMLElement)) return ["the region is no HTML element"];
       region.style.width = "12rem";
@@ -225,8 +216,6 @@ describe("Tabs", () => {
         })
         .map((tab) => tab.textContent);
     });
-
-    await narrow.close();
 
     expect(outside).toEqual([]);
   });
@@ -459,11 +448,8 @@ describe("Tabs", () => {
   test(
     "axe-core finds no WCAG 2.2 A or AA violation in the Tabs region, but the colour contrast of a pair contrastExceptions lists",
     { tags: ["rule:contrastexceptions-tests-support"] },
-    async ({ app, browser }) => {
-      const url = playgroundUrl(app);
-      const context = await playwrightBrowser(browser).newContext();
-      const page = await context.newPage();
-      await opened(page, url, "hydrated");
+    async ({ hydrated }) => {
+      const page = playwrightPage(hydrated);
       await tabNamed(page, account, members).click();
       await tabNamed(page, optional, notes).click();
       await page.addScriptTag({ path: axeSource });
@@ -496,44 +482,34 @@ describe("Tabs", () => {
         [tabsRegion, wcag2AAndAATags, colorContrastRule] as const,
       );
 
-      await context.close();
-
       expect(found).toEqual([]);
     },
   );
 
   test("a tab animates its colour, and does not where the user asks for reduced motion", async ({
-    app,
-    browser,
+    hydrated,
   }) => {
-    const url = playgroundUrl(app);
-    const usual = await openPage(playwrightBrowser(browser), url);
-    const reduced = await openPage(playwrightBrowser(browser), url, { reducedMotion: "reduce" });
+    const page = playwrightPage(hydrated);
 
-    expect(await computed(tabNamed(usual.page, account, members), "transition-property")).toBe(
+    expect(await computed(tabNamed(page, account, members), "transition-property")).toBe(
       "color, background-color, box-shadow, opacity",
     );
-    expect(await computed(tabNamed(reduced.page, account, members), "transition-property")).toBe(
-      "none",
-    );
 
-    await usual.close();
-    await reduced.close();
+    await hydrated.emulateMedia({ reducedMotion: "reduce" });
+
+    await expect
+      .poll(() => computed(tabNamed(page, account, members), "transition-property"))
+      .toBe("none");
   });
 
   test("with forced colours the selected tab still differs from the others by a border, which forced colours keep", async ({
-    app,
-    browser,
+    hydrated,
   }) => {
-    const url = playgroundUrl(app);
-    const forced = await playwrightBrowser(browser).newContext({ forcedColors: "active" });
-    const page = await forced.newPage();
-    await opened(page, url, "hydrated");
+    const page = playwrightPage(hydrated);
+    await page.emulateMedia({ forcedColors: "active" });
 
     expect(await computed(tabNamed(page, account, overview), "border-bottom-style")).toBe("solid");
     expect(await computed(tabNamed(page, account, members), "border-bottom-style")).toBe("none");
     expect(await computed(tabNamed(page, account, overview), "border-bottom-width")).toBe("2px");
-
-    await forced.close();
   });
 });

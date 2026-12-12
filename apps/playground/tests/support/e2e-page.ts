@@ -1,5 +1,6 @@
 import { surfaceOf, type Browser } from "@e2e-dev/web";
-import type { Browser as PlaywrightBrowser, BrowserContext, Page } from "playwright";
+import type { App } from "e2e";
+import type { Page } from "playwright";
 import { playgroundEngines } from "#/e2e-engines.ts";
 
 function liveSurface(browser: Browser) {
@@ -15,18 +16,7 @@ export function playwrightPage(browser: Browser): Page {
   return page as Page;
 }
 
-export function playwrightContext(browser: Browser): BrowserContext {
-  const context = liveSurface(browser)?.context();
-  if (context === undefined) {
-    throw new Error(`the ${browser.name} target exposes no live Playwright context`);
-  }
-  return context as BrowserContext;
-}
-
-export function playwrightBrowser(browser: Browser): PlaywrightBrowser {
-  const owner = playwrightContext(browser).browser();
-  if (owner === null) {
-    throw new Error(`the ${browser.name} target exposes no live Playwright browser`);
-  }
-  return owner as PlaywrightBrowser;
+export async function livePage(app: App, browser: Browser): Promise<Page> {
+  await app.open("/");
+  return playwrightPage(browser);
 }

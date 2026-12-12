@@ -4,8 +4,8 @@ import fc from "fast-check";
 import type { Locator, Page } from "playwright";
 import { assertPropertyWithin } from "../../../tests/support/properties.ts";
 import { seedFrom } from "../../../tests/support/property-seed.ts";
-import { playwrightBrowser, playwrightPage } from "#/tests/support/e2e-page.ts";
-import { test } from "#/tests/support/e2e-playground.ts";
+import { playwrightPage } from "#/tests/support/e2e-page.ts";
+import { openHydrated, test } from "#/tests/support/e2e-playground.ts";
 import { opened } from "#/tests/support/opening.ts";
 const generatedRuns = 15;
 const longestSequence = 10;
@@ -211,12 +211,11 @@ describe("the modal protocol", { tags: ["ported"] }, () => {
     app,
     hydrated,
   }) => {
-    const context = await playwrightBrowser(hydrated).newContext();
-    await context.addInitScript(() => {
+    await hydrated.addInitScript(() => {
       Reflect.deleteProperty(HTMLDialogElement.prototype, "closedBy");
     });
-    const page = await context.newPage();
-    await opened(page, playgroundUrl(app), "hydrated");
+    await openHydrated(app, hydrated);
+    const page = playwrightPage(hydrated);
     const dialog = page.locator("dialog");
     await dialog.evaluate((node) => node.removeAttribute("closedby"));
     const opener = page.getByRole("button", { name: "Open modal" });
@@ -234,7 +233,5 @@ describe("the modal protocol", { tags: ["ported"] }, () => {
 
     await page.mouse.click(2, 2);
     await expect.poll(() => dialog.evaluate((node: HTMLDialogElement) => node.open)).toBe(false);
-
-    await context.close();
   });
 });

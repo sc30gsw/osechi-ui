@@ -336,10 +336,32 @@ function propsKeptBy(argument: ts.Expression): string[] {
             : [],
         )
       : []),
-    ...(kept && ts.isArrayLiteralExpression(kept)
-      ? kept.elements.flatMap((element) => (ts.isStringLiteral(element) ? [element.text] : []))
-      : []),
+    ...(kept ? keysNamedBy(kept) : []),
   ];
+}
+
+function keysNamedBy(expression: ts.Expression): string[] {
+  if (ts.isStringLiteral(expression)) return [expression.text];
+  if (ts.isArrayLiteralExpression(expression)) {
+    return expression.elements.flatMap((element) =>
+      keysNamedBy(ts.isSpreadElement(element) ? element.expression : element),
+    );
+  }
+  if (ts.isAsExpression(expression) || ts.isSatisfiesExpression(expression)) {
+    return keysNamedBy(expression.expression);
+  }
+  if (ts.isCallExpression(expression)) {
+    const [keys] = expression.arguments;
+    return keys === undefined ? [] : keysNamedBy(keys);
+  }
+  if (!ts.isIdentifier(expression)) return [];
+  const declaration = symbolOf(librarySources, expression)?.declarations?.[0]?.resolve();
+  return declaration !== undefined &&
+    ts.isVariableDeclaration(declaration) &&
+    declaration.initializer !== undefined &&
+    libraryFiles.has(fileOf(declaration))
+    ? keysNamedBy(declaration.initializer)
+    : [];
 }
 
 function keptOffRootProblems(
@@ -428,6 +450,25 @@ function controlPartOf(call: ts.CallExpression): string | undefined {
   return undefined;
 }
 
+function forwardedPartOf(call: ts.CallExpression): string | undefined {
+  const options = call.arguments[3];
+  if (!options || !ts.isObjectLiteralExpression(options)) return undefined;
+  for (const property of options.properties) {
+    if (
+      ts.isPropertyAssignment(property) &&
+      staticPropertyName(property) === "forwards" &&
+      ts.isStringLiteral(property.initializer)
+    ) {
+      return property.initializer.text;
+    }
+  }
+  return undefined;
+}
+
+function isLibraryComponent(tag: string): boolean {
+  return builtComponents.includes(tag);
+}
+
 function targetOf(fn: ts.FunctionDeclaration, root: JsxTag, call: ts.CallExpression) {
   const control = controlPartOf(call);
   if (control === undefined) return root;
@@ -464,25 +505,46 @@ function rootProblems(
     spreadsOn(found).includes(`${partBinding}("${containerPart}")`),
   );
   problems.push(...[root, ...containers].flatMap(besideProblems));
+  return [...problems, ...targetProblems(name, fn, shape, call, root)];
+}
+
+function targetProblems(
+  name: string,
+  fn: ts.FunctionDeclaration,
+  shape: PropsShape,
+  call: ts.CallExpression,
+  root: JsxTag,
+): string[] {
+  const forwards = forwardedPartOf(call);
+  if (forwards !== undefined) {
+    const spread = `${partBinding}("${forwards}")`;
+    const at = jsxTags(fn).find((found) => spreadsOn(found).includes(spread));
+    const tag = at?.tagName.getText() ?? "nothing";
+    return at !== undefined && isLibraryComponent(tag)
+      ? []
+      : [
+          `spread {...${spread}}, the part the forwards option of ${partsHelper} names, on the library component that renders it, not on <${tag}>.`,
+        ];
+  }
   const target = targetOf(fn, root, call);
-  if (typeof target === "string") return [...problems, target];
+  if (typeof target === "string") return [target];
   const tag = target.tagName.getText();
   if (shape.kind === polymorphicPropsType) {
     const element = polymorphicDefault(fn) ?? "<element>";
-    if (!isDynamicRoot(variableNamed(fn, tag)?.initializer)) {
-      problems.push(
-        `render the root as \`const ${tag} = dynamic(() => ${dynamicRootSource})\`, the dynamic() of @solidjs/web, with \`component: "${element}"\`, the element the type parameter defaults to, in \`const defaults = defaultsOf<Props>(name)({ ... })\`, name being the component's export name or its variables, merged into the props with withDefaults.`,
-      );
-    }
-  } else if (tag !== shape.element) {
-    problems.push(
-      `return the <${shape.element ?? "element"}> that ${elementPropsType} names as the root, not <${tag}>.`,
-    );
+    return isDynamicRoot(variableNamed(fn, tag)?.initializer)
+      ? []
+      : [
+          `render the root as \`const ${tag} = dynamic(() => ${dynamicRootSource})\`, the dynamic() of @solidjs/web, with \`component: "${element}"\`, the element the type parameter defaults to, in \`const defaults = defaultsOf<Props>(name)({ ... })\`, name being the component's export name or its variables, merged into the props with withDefaults.`,
+        ];
   }
-  return problems;
+  return tag === shape.element
+    ? []
+    : [
+        `return the <${shape.element ?? "element"}> that ${elementPropsType} names as the root, not <${tag}>.`,
+      ];
 }
 
-function partProblems(fn: ts.FunctionDeclaration, control?: string): string[] {
+function partProblems(fn: ts.FunctionDeclaration, control?: string, carried?: string): string[] {
   return callsOf(fn, partBinding).flatMap((call) => {
     const [argument, ...others] = call.arguments;
     const problems: string[] = [];
@@ -507,7 +569,13 @@ function partProblems(fn: ts.FunctionDeclaration, control?: string): string[] {
       ts.isStringLiteral(argument) &&
       argument.text === control &&
       isDynamicRoot(variableNamed(fn, tag)?.initializer);
-    if (!intrinsicElement.test(tag) && !isDynamicControl) {
+    const isCarriedControl =
+      carried !== undefined &&
+      argument !== undefined &&
+      ts.isStringLiteral(argument) &&
+      argument.text === carried &&
+      isLibraryComponent(tag);
+    if (!intrinsicElement.test(tag) && !isDynamicControl && !isCarriedControl) {
       problems.push(
         `spread {...${call.getText()}} on an element such as <div>, not on <${tag}>: a part is one element of the component's own markup.`,
       );
@@ -697,7 +765,7 @@ function componentProblems(name: string, source: ts.SourceFile): string[] {
     ),
     ...keptOffRootProblems(name, fn, call, shape),
     ...rootProblems(name, fn, shape, call),
-    ...partProblems(fn, controlPartOf(call)),
+    ...partProblems(fn, controlPartOf(call), forwardedPartOf(call)),
     ...handSetProblems(fn),
   ];
 }

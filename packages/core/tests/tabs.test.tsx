@@ -83,3 +83,31 @@ test(
     expect(unselected && valuesOf(unselected, "data-active")).toHaveLength(1);
   },
 );
+
+function compiledClassesOnTabs(unstyled: boolean): string[] {
+  const html = renderToString(() =>
+    createComponent(library.Tabs, {
+      unstyled,
+      variant: "pills",
+      defaultValue: "a",
+      get children() {
+        return createComponent(library.Tabs.List, {
+          get children() {
+            return createComponent(library.Tabs.Tab, { value: "a", children: "A" });
+          },
+        });
+      },
+    }),
+  );
+  return elementsOf(html)
+    .filter((element) => element.tag === "button")
+    .flatMap((element) => valuesOf(element, "class").flatMap((name) => String(name).split(" ")))
+    .filter((name) => !name.startsWith("osechi-"));
+}
+
+test("Tabs with unstyled leaves the compiled classes on its tabs", () => {
+  const styled = compiledClassesOnTabs(false);
+
+  expect(styled).not.toEqual([]);
+  expect(compiledClassesOnTabs(true)).toEqual(styled);
+});

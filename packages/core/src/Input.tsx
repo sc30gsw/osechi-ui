@@ -1,0 +1,296 @@
+import * as stylex from "@stylexjs/stylex";
+import { children, Show } from "solid-js";
+import { sizeMod } from "#/src/box-mod.ts";
+import { defaultRadius } from "#/src/default-radius.stylex.ts";
+import {
+  inputFieldDefaults,
+  inputFieldKeys,
+  type InputFieldProps,
+} from "#/src/input-field-props.ts";
+import { inputLook, inputWiring } from "#/src/input-states.ts";
+import { useInputWrapper } from "#/src/input-wrapper-context.ts";
+import { inputVariables } from "#/src/Input.variables.ts";
+import { InputDescription } from "#/src/InputDescription.tsx";
+import { InputError } from "#/src/InputError.tsx";
+import { InputLabel } from "#/src/InputLabel.tsx";
+import { InputPlaceholder } from "#/src/InputPlaceholder.tsx";
+import { InputSuccess } from "#/src/InputSuccess.tsx";
+import { InputWrapper } from "#/src/InputWrapper.tsx";
+import { Loader } from "#/src/Loader.tsx";
+import {
+  createParts,
+  defaultsOf,
+  type ElementProps,
+  extend,
+  withDefaults,
+  withProps,
+} from "#/src/parts.ts";
+import { primaryColors } from "#/src/primary-colors.stylex.ts";
+import { rendersSomething } from "#/src/renders-something.ts";
+import { stableClass } from "#/src/stable-class.ts";
+import { statuses } from "#/src/statuses.stylex.ts";
+import { tokens } from "#/src/tokens.stylex.ts";
+
+const styles = stylex.create({
+  root: {
+    "--input-fz": tokens["--osechi-font-size-sm"],
+    "--input-height": tokens["--osechi-control-height-sm"],
+    "--input-left-section-pointer-events": "none",
+    "--input-left-section-width": "var(--input-height)",
+    "--input-radius": `var(${defaultRadius.property}, ${tokens["--osechi-radius-md"]})`,
+    "--input-right-section-pointer-events": "none",
+    "--input-right-section-width": "var(--input-height)",
+    position: "relative",
+    width: "100%",
+  },
+  input: {
+    appearance: "none",
+    backgroundColor: {
+      default: tokens["--osechi-color-body"],
+      '[data-variant="filled"]': tokens["--osechi-color-surface"],
+      '[data-variant="unstyled"]': "transparent",
+    },
+    borderColor: {
+      default: tokens["--osechi-color-border"],
+      '[data-variant="filled"]': "transparent",
+      '[data-variant="unstyled"]': "transparent",
+      ":focus-visible": primaryColors["6"],
+      "[data-error]": tokens["--osechi-color-error"],
+      ":user-invalid": tokens["--osechi-color-error"],
+    },
+    borderRadius: {
+      default: "var(--input-radius)",
+      '[data-variant="unstyled"]': 0,
+    },
+    borderStyle: {
+      default: "solid",
+      '[data-variant="unstyled"]': "none",
+    },
+    borderWidth: {
+      default: "1px",
+      "[data-error]": "2px",
+      ":user-invalid": "2px",
+      '[data-variant="unstyled"]': 0,
+    },
+    boxSizing: "border-box",
+    color: tokens["--osechi-color-text"],
+    cursor: {
+      default: "text",
+      "[data-pointer]": "pointer",
+      ":disabled": "not-allowed",
+      "[data-disabled]": "not-allowed",
+    },
+    display: "block",
+    fontFamily: "inherit",
+    fontSize: "var(--input-fz)",
+    height: {
+      default: "var(--input-height)",
+      "[data-multiline]": "auto",
+    },
+    lineHeight: 1.5,
+    minHeight: "var(--input-height)",
+    opacity: {
+      default: 1,
+      ":disabled": statuses.disabledOpacity,
+      "[data-disabled]": statuses.disabledOpacity,
+    },
+    outlineColor: primaryColors["6"],
+    outlineOffset: 0,
+    outlineStyle: {
+      default: "none",
+      ":focus-visible": "solid",
+    },
+    outlineWidth: statuses.focusRingWidth,
+    paddingBlock: 0,
+    paddingInlineEnd: {
+      default: "0.75rem",
+      "[data-with-right-section]": "var(--input-right-section-width)",
+      '[data-variant="unstyled"]': 0,
+    },
+    paddingInlineStart: {
+      default: "0.75rem",
+      "[data-with-left-section]": "var(--input-left-section-width)",
+      '[data-variant="unstyled"]': 0,
+    },
+    pointerEvents: {
+      default: null,
+      ":disabled": "none",
+    },
+    width: "100%",
+  },
+  section: {
+    alignItems: "center",
+    bottom: 0,
+    color: tokens["--osechi-color-text"],
+    display: "flex",
+    insetInlineEnd: {
+      default: null,
+      '[data-position="right"]': 0,
+    },
+    insetInlineStart: {
+      default: null,
+      '[data-position="left"]': 0,
+    },
+    justifyContent: "center",
+    pointerEvents: {
+      default: "none",
+      '[data-position="left"]': "var(--input-left-section-pointer-events, none)",
+      '[data-position="right"]': "var(--input-right-section-pointer-events, none)",
+    },
+    position: "absolute",
+    top: 0,
+    width: {
+      default: "var(--input-height)",
+      '[data-position="left"]': "var(--input-left-section-width)",
+      '[data-position="right"]': "var(--input-right-section-width)",
+    },
+    zIndex: 1,
+  },
+  bottomSection: {
+    display: "flex",
+    width: "100%",
+  },
+});
+
+export type InputProps = ElementProps<
+  "input",
+  typeof styles,
+  InputFieldProps & {
+    error?: boolean;
+    success?: boolean;
+  }
+>;
+
+const defaults = defaultsOf<InputProps>(inputVariables)(inputFieldDefaults);
+
+export function Input(rawProps: InputProps) {
+  const props = withDefaults(defaults, rawProps);
+  const wrapper = useInputWrapper();
+  const claim = wrapper?.claim({
+    id: () => (typeof props.id === "string" ? props.id : undefined),
+    required: () => props.required,
+    withAria: () => props.withAria,
+  });
+  const field = () => (claim?.held() ? claim : undefined);
+  const carried = wrapper?.field({
+    root: "wrapper",
+    input: "input",
+    section: "section",
+    bottomSection: "bottomSection",
+  });
+  const wiring = () =>
+    field()?.wiring() ??
+    inputWiring({
+      required: props.required,
+      marked: false,
+      withAsterisk: undefined,
+      withAria: props.withAria,
+      labelIsDiv: false,
+      shown: { label: false, description: false, error: false, success: false },
+    });
+  const bottomSection = children(() => props.bottomSection);
+  const leftSection = children(() => props.leftSection);
+  const rightSection = children(() => props.rightSection);
+  const loaderAt = (position: "left" | "right") =>
+    props.loading && props.loadingPosition === position;
+  const withLeft = () => loaderAt("left") || rendersSomething(leftSection());
+  const withRight = () => loaderAt("right") || rendersSomething(rightSection());
+  const look = () =>
+    inputLook({
+      error: Boolean(props.error),
+      success: Boolean(props.success),
+      withErrorStyles: props.withErrorStyles,
+      withSuccessStyles: props.withSuccessStyles,
+    });
+  const aria =
+    <Value,>(value: () => Value | undefined) =>
+    () =>
+      props.withAria ? value() : undefined;
+  const { root, part } = createParts(inputVariables, styles, props, {
+    control: "input",
+    fallback: {
+      "aria-describedby": aria(() => field()?.describedBy()),
+      "aria-invalid": aria(() => (props.error ? ("true" as const) : undefined)),
+      "aria-labelledby": aria(() => field()?.labelledBy()),
+      "aria-required": () => (wiring().ariaRequired ? ("true" as const) : undefined),
+    },
+    keep: [...inputFieldKeys, "children", "error", "success"],
+    variables: {
+      "input-fz": "size",
+      "input-height": "size",
+      "input-left-section-pointer-events": "leftSectionPointerEvents",
+      "input-left-section-width": "leftSectionWidth",
+      "input-radius": "radius",
+      "input-right-section-pointer-events": "rightSectionPointerEvents",
+      "input-right-section-width": "rightSectionWidth",
+    },
+    get carried() {
+      return claim?.held() === true ? carried : undefined;
+    },
+    mod: () => [
+      sizeMod(props.size),
+      {
+        variant: props.variant,
+        error: look() === "error",
+        success: look() === "success",
+        pointer: props.pointer,
+        disabled: props.disabled,
+        multiline: props.multiline,
+        withLeftSection: withLeft(),
+        withRightSection: withRight(),
+        withBottomSection: rendersSomething(bottomSection()),
+      },
+    ],
+  });
+  return (
+    <div {...root} ref={(element) => props.rootRef?.(element)}>
+      <Show when={withLeft()}>
+        <div {...part("section")} data-position="left">
+          <Show when={loaderAt("left")} fallback={leftSection()}>
+            <Loader size="xs" {...props.loaderProps} />
+          </Show>
+        </div>
+      </Show>
+      <input
+        {...part("input")}
+        id={field()?.id() ?? props.id}
+        size={props.inputSize}
+        disabled={props.disabled}
+        required={wiring().required}
+        data-variant={props.variant}
+        data-disabled={props.disabled ? "" : undefined}
+        data-error={look() === "error" ? "" : undefined}
+        data-success={look() === "success" ? "" : undefined}
+        data-with-left-section={withLeft() ? "" : undefined}
+        data-with-right-section={withRight() ? "" : undefined}
+        data-pointer={props.pointer ? "" : undefined}
+        data-multiline={props.multiline ? "" : undefined}
+      />
+      <Show when={withRight()}>
+        <div {...part("section")} data-position="right">
+          <Show when={loaderAt("right")} fallback={rightSection()}>
+            <Loader size="xs" {...props.loaderProps} />
+          </Show>
+        </div>
+      </Show>
+      <Show when={rendersSomething(bottomSection())}>
+        <div {...part("bottomSection")}>{bottomSection()}</div>
+      </Show>
+    </div>
+  );
+}
+
+Input.Wrapper = InputWrapper;
+Input.Label = InputLabel;
+Input.Description = InputDescription;
+Input.Error = InputError;
+Input.Success = InputSuccess;
+Input.Placeholder = InputPlaceholder;
+Input.classes = {
+  root: stableClass("Input", "root"),
+  input: stableClass("Input", "input"),
+  section: stableClass("Input", "section"),
+  bottomSection: stableClass("Input", "bottomSection"),
+};
+Input.extend = extend<InputProps>;
+Input.withProps = withProps(Input);

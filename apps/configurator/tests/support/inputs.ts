@@ -19,6 +19,13 @@ export const initials: { readonly [Name in keyof typeof Library]?: Values } = {
   Grid: { gap: "md" },
   GridCol: { span: 6, children: "A column of six" },
   Group: { gap: "sm" },
+  Input: { "aria-label": "Email", type: "email", placeholder: "you@example.com" },
+  InputDescription: { children: "A description message" },
+  InputError: { children: "An error message" },
+  InputLabel: { children: "Email" },
+  InputPlaceholder: { children: "Pick one" },
+  InputSuccess: { children: "A success message" },
+  InputWrapper: { label: "Email" },
   Modal: { label: "Settings", opened: false },
   SimpleGrid: { cols: 3, spacing: "md" },
   OsechiProvider: {

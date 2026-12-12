@@ -36,7 +36,7 @@ const attributesDrawn: fc.Arbitrary<Record<string, GivenValue>> = fc
   });
 
 export type Placement = "props" | "root";
-export type Drawn = {
+type Drawn = {
   readonly given: ButtonCase;
   readonly handlesClicks: boolean;
   readonly placement: Placement;

@@ -14,7 +14,7 @@ export type ButtonCase = {
   readonly attributes: Readonly<Record<string, GivenValue>>;
 };
 
-export type ExpectedRoot = {
+type ExpectedRoot = {
   readonly tag: string;
   readonly attributes: Readonly<Record<string, string>>;
 };

@@ -200,6 +200,10 @@ type RootProps<Props, KeptOffRoot extends keyof Props> = Omit<Props, HandledKey 
 
 type OtherPart<Styles> = Exclude<keyof Styles, typeof rootPart> & string;
 
+type CarriedPartOf<Props, Styles> = Props extends { readonly attributes?: infer Given }
+  ? Exclude<keyof NonNullable<Given>, keyof Styles> & string
+  : never;
+
 declare const definedFor: unique symbol;
 
 export type Defaults<P, D> = {
@@ -394,7 +398,7 @@ export type PartsOptions<Of, Props, Styles = object> = VariablesOption<Of, Props
   readonly carried?: CarriedStyling;
   readonly sdkWritesStyle?: boolean;
   readonly hiddenByStyle?: () => boolean;
-  readonly control?: OtherPart<Styles>;
+  readonly control?: OtherPart<Styles> | CarriedPartOf<Props, Styles>;
   readonly fallback?: { readonly [Name in OwnKey<Props>]?: () => Props[Name] };
 };
 
@@ -429,9 +433,13 @@ type Parts<Styles, Props, KeptOffRoot extends keyof Props, Control extends strin
     }
   : {
       root: Part;
-      part: <Name extends OtherPart<Styles>>(
+      part: <Name extends OtherPart<Styles> | Control>(
         name: Name,
-      ) => Name extends Control ? RootProps<Props, KeptOffRoot> : Part;
+      ) => Name extends Control
+        ? Name extends OtherPart<Styles>
+          ? RootProps<Props, KeptOffRoot>
+          : Omit<Props, HandledKey | KeptOffRoot>
+        : Part;
     };
 
 type PartsInput = StylesApiProps<Compiled, object> &
@@ -638,10 +646,22 @@ export function createParts(
       },
     },
   );
+  const withoutProps = (attributes: PartAttributes): PartAttributes => {
+    const props = new Set(Object.keys(kept).map(asciiLowercase));
+    return Object.fromEntries(
+      Object.entries(attributes).filter(([key]) => !props.has(asciiLowercase(key))),
+    );
+  };
   const fallback = Object.entries(options?.fallback ?? {});
-  const part = (name: string): Part => {
+  const partOf = (name: string): Part => {
+    if (control === name && !Object.hasOwn(compiled, name)) {
+      return merge(ownAttributes, forwarded) as Part;
+    }
     const given = merge(
-      () => carriedAttributes(name, false),
+      () =>
+        control === name
+          ? withoutProps(carriedAttributes(name, false))
+          : carriedAttributes(name, false),
       () => givenAttributes(props, name, control === name),
       ...(control === name
         ? [ownAttributes, forwarded, () => (wrapsAComponent() ? stylesApi : {})]
@@ -673,5 +693,8 @@ export function createParts(
       ),
     );
   };
+  const controlPart = control === undefined ? undefined : partOf(control);
+  const part = (name: string): Part =>
+    controlPart !== undefined && name === control ? controlPart : partOf(name);
   return { root, part };
 }

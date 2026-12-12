@@ -77,6 +77,9 @@ export const textInputSpec: FunctionSpec<typeof reference> = {
       assert: ({ root, update }) => {
         expect(root.querySelector(".osechi-TextInput-required")?.textContent, "asterisk").toBe("*");
         expect(root.querySelector("input")?.hasAttribute("required"), "native required").toBe(true);
+        expect(root.querySelector("input")?.hasAttribute("aria-required"), "no aria-required").toBe(
+          false,
+        );
         update({ label: "Name", required: true, withAsterisk: false });
         expect(root.querySelector(".osechi-TextInput-required"), "asterisk hidden").toBeNull();
         update({ label: "Name", required: false, withAsterisk: true });

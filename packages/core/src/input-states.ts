@@ -1,3 +1,5 @@
+import { rendersSomething } from "#/src/renders-something.ts";
+
 type InputMessage = "error" | "success" | "description";
 
 type InputWiringProps = {
@@ -10,7 +12,6 @@ type InputWiringProps = {
 
 type InputWiring = {
   readonly asterisk: boolean;
-  readonly required: boolean;
   readonly ariaRequired: boolean;
   readonly labelledBy: boolean;
   readonly describedBy: readonly InputMessage[];
@@ -31,8 +32,7 @@ export function inputWiring(props: InputWiringProps): InputWiring {
   const asterisk = props.withAsterisk ?? props.required;
   return {
     asterisk,
-    required: props.withAria && props.required,
-    ariaRequired: props.withAria && !props.required && asterisk,
+    ariaRequired: props.withAria && asterisk,
     labelledBy: props.withAria && props.shown.label && props.labelIsDiv,
     describedBy: props.withAria ? describedInOrder.filter((message) => props.shown[message]) : [],
   };
@@ -41,4 +41,8 @@ export function inputWiring(props: InputWiringProps): InputWiring {
 export function inputLook(props: InputLookProps): InputLook {
   if (props.error) return props.withErrorStyles ? "error" : "rest";
   return props.success && props.withSuccessStyles ? "success" : "rest";
+}
+
+export function given(value: unknown): boolean {
+  return value === true || rendersSomething(value);
 }

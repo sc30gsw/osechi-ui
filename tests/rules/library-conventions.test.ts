@@ -428,6 +428,19 @@ function controlPartOf(call: ts.CallExpression): string | undefined {
   return undefined;
 }
 
+function carriedControlOf(name: string, call: ts.CallExpression): string | undefined {
+  const control = controlPartOf(call);
+  return control !== undefined &&
+    builtComponents.includes(name) &&
+    !(control in compiledClassesOf(name))
+    ? control
+    : undefined;
+}
+
+function isLibraryComponent(tag: string): boolean {
+  return builtComponents.includes(tag);
+}
+
 function targetOf(fn: ts.FunctionDeclaration, root: JsxTag, call: ts.CallExpression) {
   const control = controlPartOf(call);
   if (control === undefined) return root;
@@ -464,25 +477,42 @@ function rootProblems(
     spreadsOn(found).includes(`${partBinding}("${containerPart}")`),
   );
   problems.push(...[root, ...containers].flatMap(besideProblems));
-  const target = targetOf(fn, root, call);
-  if (typeof target === "string") return [...problems, target];
-  const tag = target.tagName.getText();
-  if (shape.kind === polymorphicPropsType) {
-    const element = polymorphicDefault(fn) ?? "<element>";
-    if (!isDynamicRoot(variableNamed(fn, tag)?.initializer)) {
-      problems.push(
-        `render the root as \`const ${tag} = dynamic(() => ${dynamicRootSource})\`, the dynamic() of @solidjs/web, with \`component: "${element}"\`, the element the type parameter defaults to, in \`const defaults = defaultsOf<Props>(name)({ ... })\`, name being the component's export name or its variables, merged into the props with withDefaults.`,
-      );
-    }
-  } else if (tag !== shape.element) {
-    problems.push(
-      `return the <${shape.element ?? "element"}> that ${elementPropsType} names as the root, not <${tag}>.`,
-    );
-  }
-  return problems;
+  return [...problems, ...targetProblems(name, fn, shape, call, root)];
 }
 
-function partProblems(fn: ts.FunctionDeclaration, control?: string): string[] {
+function targetProblems(
+  name: string,
+  fn: ts.FunctionDeclaration,
+  shape: PropsShape,
+  call: ts.CallExpression,
+  root: JsxTag,
+): string[] {
+  const target = targetOf(fn, root, call);
+  if (typeof target === "string") return [target];
+  const tag = target.tagName.getText();
+  if (carriedControlOf(name, call) !== undefined) {
+    return isLibraryComponent(tag)
+      ? []
+      : [
+          `spread {...${partBinding}("${controlPartOf(call)}")}, a part the component carries to a member rather than styling itself, on the library component that renders it, not on <${tag}>.`,
+        ];
+  }
+  if (shape.kind === polymorphicPropsType) {
+    const element = polymorphicDefault(fn) ?? "<element>";
+    return isDynamicRoot(variableNamed(fn, tag)?.initializer)
+      ? []
+      : [
+          `render the root as \`const ${tag} = dynamic(() => ${dynamicRootSource})\`, the dynamic() of @solidjs/web, with \`component: "${element}"\`, the element the type parameter defaults to, in \`const defaults = defaultsOf<Props>(name)({ ... })\`, name being the component's export name or its variables, merged into the props with withDefaults.`,
+        ];
+  }
+  return tag === shape.element
+    ? []
+    : [
+        `return the <${shape.element ?? "element"}> that ${elementPropsType} names as the root, not <${tag}>.`,
+      ];
+}
+
+function partProblems(fn: ts.FunctionDeclaration, control?: string, carried?: string): string[] {
   return callsOf(fn, partBinding).flatMap((call) => {
     const [argument, ...others] = call.arguments;
     const problems: string[] = [];
@@ -507,7 +537,13 @@ function partProblems(fn: ts.FunctionDeclaration, control?: string): string[] {
       ts.isStringLiteral(argument) &&
       argument.text === control &&
       isDynamicRoot(variableNamed(fn, tag)?.initializer);
-    if (!intrinsicElement.test(tag) && !isDynamicControl) {
+    const isCarriedControl =
+      carried !== undefined &&
+      argument !== undefined &&
+      ts.isStringLiteral(argument) &&
+      argument.text === carried &&
+      isLibraryComponent(tag);
+    if (!intrinsicElement.test(tag) && !isDynamicControl && !isCarriedControl) {
       problems.push(
         `spread {...${call.getText()}} on an element such as <div>, not on <${tag}>: a part is one element of the component's own markup.`,
       );
@@ -697,7 +733,7 @@ function componentProblems(name: string, source: ts.SourceFile): string[] {
     ),
     ...keptOffRootProblems(name, fn, call, shape),
     ...rootProblems(name, fn, shape, call),
-    ...partProblems(fn, controlPartOf(call)),
+    ...partProblems(fn, controlPartOf(call), carriedControlOf(name, call)),
     ...handSetProblems(fn),
   ];
 }

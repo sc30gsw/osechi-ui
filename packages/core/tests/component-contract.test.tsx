@@ -169,6 +169,10 @@ function wrappedBy(name: string): string | undefined {
   return fixtures[name as keyof typeof fixtures]?.wraps;
 }
 
+function keptStyleOf(name: string): [string, string][] {
+  return Object.entries(fixtures[name as keyof typeof fixtures]?.keptStyle ?? {});
+}
+
 function libraryClassesOf(name: string, part: string): string[] {
   const wrapped = wrappedBy(name);
   return [
@@ -443,6 +447,7 @@ test.for(builtComponents)(
           for (const element of elementsOf(html)) {
             const [part] = partsOn(name, element);
             const wanted = [
+              ...(part === builtRootPart ? keptStyleOf(name) : []),
               ...presentDeclarations((part === undefined ? undefined : byPart[part]) ?? []),
               ...(part === builtRootPart ? declaredBy(consumerStyle) : []),
             ];
@@ -521,7 +526,11 @@ function expectStylePropsOnRoot(name: string, root: Element, generated: StylePro
   const stylesRootGave = presentDeclarations(
     Object.entries(Object.fromEntries(generated.stylesRoot)),
   );
-  const writtenByTheConsumer = [...consumerNames, ...stylesRootGave.map(([property]) => property)];
+  const writtenByTheConsumer = [
+    ...keptStyleOf(name).map(([property]) => property),
+    ...consumerNames,
+    ...stylesRootGave.map(([property]) => property),
+  ];
   const keptPairs = new Map(
     styleProps
       .toSorted(([prop], [other]) => stylePropNames.indexOf(prop) - stylePropNames.indexOf(other))

@@ -58,6 +58,7 @@ type Fixture<Component> = {
   standalone?: true;
   controlPart?: string;
   wraps?: string;
+  keptStyle?: Readonly<Record<string, string>>;
 };
 
 const childrenProp = "children";
@@ -232,6 +233,7 @@ export const fixtures: {
     props: { children: "Clear" },
     standalone: true,
     wraps: "CloseButton",
+    keptStyle: { "pointer-events": "all" },
   },
   InputDescription: {
     tag: "p",

@@ -9,6 +9,14 @@ import {
 
 const library = (await import("#/dist/index.js")) as typeof Library;
 
+const stylesheet = document.createElement("link");
+stylesheet.rel = "stylesheet";
+stylesheet.href = new URL("../dist/styles.css", import.meta.url).href;
+await new Promise((loaded) => {
+  stylesheet.addEventListener("load", loaded);
+  document.head.append(stylesheet);
+});
+
 let gate: SolidDiagnosticsGate;
 
 beforeEach(() => {

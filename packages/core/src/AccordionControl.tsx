@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
-import type { JSX } from "@solidjs/web";
-import { children, Match, Show, Switch } from "solid-js";
+import { dynamic, type JSX } from "@solidjs/web";
+import { children, Show } from "solid-js";
 import { useAccordion, useAccordionItem } from "#/src/accordion-context.ts";
 import { booleanAttribute } from "#/src/css-syntax.ts";
 import { partId } from "#/src/headless.ts";
@@ -161,44 +161,31 @@ export function AccordionControl(rawProps: AccordionControlProps) {
   const label = children(() => props.children);
   const icon = children(() => props.icon);
   const rotated = () => accordion.isOpen(item.value()) && !accordion.disableChevronRotation();
-  const control = (
-    <button {...root}>
-      <Show when={rendersSomething(chevron())}>
-        <span
-          {...part("chevron")}
-          aria-hidden="true"
-          data-rotate={rotated() ? "" : undefined}
-          data-position={accordion.chevronPosition()}
-        >
-          {chevron()}
-        </span>
-      </Show>
-      <span {...part("label")}>{label()}</span>
-      <Show when={rendersSomething(icon())}>
-        <span {...part("icon")} data-chevron-position={accordion.chevronPosition()}>
-          {icon()}
-        </span>
-      </Show>
-    </button>
-  );
+  const Title = dynamic(() => {
+    const order = accordion.order();
+    return order === undefined ? "div" : (`h${order}` as const);
+  });
   return (
-    <Switch fallback={control}>
-      <Match when={accordion.order() === 2}>
-        <h2 {...part("container")}>{control}</h2>
-      </Match>
-      <Match when={accordion.order() === 3}>
-        <h3 {...part("container")}>{control}</h3>
-      </Match>
-      <Match when={accordion.order() === 4}>
-        <h4 {...part("container")}>{control}</h4>
-      </Match>
-      <Match when={accordion.order() === 5}>
-        <h5 {...part("container")}>{control}</h5>
-      </Match>
-      <Match when={accordion.order() === 6}>
-        <h6 {...part("container")}>{control}</h6>
-      </Match>
-    </Switch>
+    <Title {...part("container")}>
+      <button {...root}>
+        <Show when={rendersSomething(chevron())}>
+          <span
+            {...part("chevron")}
+            aria-hidden="true"
+            data-rotate={rotated() ? "" : undefined}
+            data-position={accordion.chevronPosition()}
+          >
+            {chevron()}
+          </span>
+        </Show>
+        <span {...part("label")}>{label()}</span>
+        <Show when={rendersSomething(icon())}>
+          <span {...part("icon")} data-chevron-position={accordion.chevronPosition()}>
+            {icon()}
+          </span>
+        </Show>
+      </button>
+    </Title>
   );
 }
 

@@ -419,6 +419,17 @@ export const accordionSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      says: "with no order the itemTitle part is a div around the control, so classes, styles and attributes of itemTitle reach it",
+      about: "part itemTitle",
+      fixture: accordion({ root: reach("itemTitle") }),
+      assert: ({ all }) => {
+        const title = all(control)[0].parentElement;
+        expect(title?.tagName, "the wrapper").toBe("DIV");
+        if (title !== null) reached(title);
+      },
+      status: "holds",
+    },
+    {
       says: "chevron replaces every control's chevron, hidden from assistive technology, and chevron={null}, like any element prop given nothing, draws the default one",
       about: "prop chevron",
       fixture: accordion({ root: { chevron: "+" } }),

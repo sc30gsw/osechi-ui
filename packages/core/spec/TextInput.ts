@@ -219,6 +219,25 @@ export const textInputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      says: "mod and the data attributes given for the root land on the root, not on the input",
+      about: "shared attributes",
+      fixture: unbuilt("TextInput", {
+        "aria-label": "Name",
+        mod: { foo: true },
+        attributes: { root: { "data-x": "1" } },
+      }),
+      assert: ({ root }) => {
+        const input = root.querySelector("input");
+        expect(root.hasAttribute("data-foo"), "mod on the root").toBe(true);
+        expect(root.getAttribute("data-x"), "the root's attribute").toBe("1");
+        expect(root.getAttribute("data-size"), "the size on the root").toBe("sm");
+        expect(input?.hasAttribute("data-foo"), "no mod on the input").toBe(false);
+        expect(input?.hasAttribute("data-x"), "no root attribute on the input").toBe(false);
+        expect(input?.hasAttribute("data-size"), "no size on the input").toBe(false);
+      },
+      status: "holds",
+    },
+    {
       says: "the class goes to the root, and every other attribute to the input",
       about: "shared attributes",
       fixture: unbuilt("TextInput", {

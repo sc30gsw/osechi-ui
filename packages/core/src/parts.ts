@@ -662,17 +662,30 @@ export function createParts(
     ]);
   const control = options?.control;
   const forwards = options?.forwards;
+  const dataOf = (attributes: PartAttributes): PartAttributes =>
+    Object.fromEntries(Object.entries(attributes).filter(([key]) => key.startsWith("data-")));
+  const rootData = () => [
+    mods(),
+    dataOf(carriedAttributes(rootPart, true)),
+    dataOf(givenAttributes(props, rootPart, true)),
+  ];
   const root = merge(
-    mods,
-    () => carriedAttributes(rootPart, true),
-    (): PartAttributes =>
-      wrapsAComponent()
-        ? Object.fromEntries(
-            Object.entries(givenAttributes(props, rootPart, true)).filter(([key]) =>
-              key.startsWith("data-"),
-            ),
-          )
-        : givenAttributes(props, rootPart, true),
+    ...(wraps === undefined
+      ? [
+          mods,
+          () => carriedAttributes(rootPart, true),
+          (): PartAttributes =>
+            wrapsAComponent()
+              ? dataOf(givenAttributes(props, rootPart, true))
+              : givenAttributes(props, rootPart, true),
+        ]
+      : [
+          {
+            get mod() {
+              return rootData();
+            },
+          },
+        ]),
     ...(control === undefined && forwards === undefined
       ? [ownAttributes, forwarded, () => (wrapsAComponent() ? stylesApi : {})]
       : []),

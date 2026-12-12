@@ -1,5 +1,5 @@
-import type { JSX } from "@solidjs/web";
-import { children, For, Show, untrack } from "solid-js";
+import { isServer, type JSX } from "@solidjs/web";
+import { children, createSignal, For, onCleanup, Show, untrack } from "solid-js";
 import { inputWiring } from "#/src/input-states.ts";
 import {
   type ClaimingInput,
@@ -37,16 +37,21 @@ type InputWrapperContentProps = {
 };
 
 export function InputWrapperContent(props: InputWrapperContentProps): JSX.Element {
-  let claimed: ClaimingInput | undefined;
-  const inputId = () => claimed?.id() ?? props.inputId;
+  const alive: ClaimingInput[] = [];
+  const [claims, setClaims] = createSignal(0, { ownedWrite: true });
+  const claimant = (): ClaimingInput | undefined => {
+    claims();
+    return alive[0];
+  };
+  const inputId = () => claimant()?.id() ?? props.inputId;
   const order = () => props.wrapper.inputWrapperOrder ?? defaultOrder;
   const placed = (item: InputWrapperOrderItem) => order().includes(item);
   const wiring = () =>
     inputWiring({
-      required: claimed?.required() ?? false,
+      required: claimant()?.required() ?? false,
       marked: props.wrapper.required,
       withAsterisk: props.wrapper.withAsterisk,
-      withAria: props.withAria && (claimed?.withAria() ?? true),
+      withAria: props.withAria && (claimant()?.withAria() ?? true),
       labelIsDiv: props.wrapper.labelElement === "div",
       shown: {
         label: rendersSomething(props.label) && placed("label"),
@@ -64,17 +69,19 @@ export function InputWrapperContent(props: InputWrapperContentProps): JSX.Elemen
     },
     labelledBy: () => (wiring().labelledBy ? `${inputId()}-label` : undefined),
   };
+  const claim = (input: ClaimingInput) => {
+    alive.push(input);
+    if (isServer) return { ...field, held: () => alive[0] === input };
+    if (alive.length === 1) setClaims((count) => count + 1);
+    onCleanup(() => {
+      const at = alive.indexOf(input);
+      alive.splice(at, 1);
+      if (at === 0) setClaims((count) => count + 1);
+    });
+    return { ...field, held: () => claimant() === input };
+  };
   return (
-    <InputWrapperContext
-      value={{
-        ...props.carriers,
-        claim: (input) => {
-          if (claimed !== undefined) return null;
-          claimed = input;
-          return field;
-        },
-      }}
-    >
+    <InputWrapperContext value={{ ...props.carriers, claim }}>
       <InputWrapperLayout content={props} inputId={inputId} asterisk={() => wiring().asterisk} />
     </InputWrapperContext>
   );
@@ -88,8 +95,8 @@ type InputWrapperLayoutProps = {
 
 function InputWrapperLayout(props: InputWrapperLayoutProps): JSX.Element {
   const field = children(() => props.content.children);
-  untrack(field);
   const order = () => props.content.wrapper.inputWrapperOrder ?? defaultOrder;
+  untrack(() => order().includes("input") && field());
   return (
     <>
       <For each={order()}>

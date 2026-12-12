@@ -166,14 +166,20 @@ const defaults = defaultsOf<InputProps>(inputVariables)(inputFieldDefaults);
 export function Input(rawProps: InputProps) {
   const props = withDefaults(defaults, rawProps);
   const wrapper = useInputWrapper();
-  const field =
-    wrapper?.claim({
-      id: () => (typeof props.id === "string" ? props.id : undefined),
-      required: () => props.required,
-      withAria: () => props.withAria,
-    }) ?? null;
+  const claim = wrapper?.claim({
+    id: () => (typeof props.id === "string" ? props.id : undefined),
+    required: () => props.required,
+    withAria: () => props.withAria,
+  });
+  const field = () => (claim?.held() ? claim : undefined);
+  const carried = wrapper?.field({
+    root: "wrapper",
+    input: "input",
+    section: "section",
+    bottomSection: "bottomSection",
+  });
   const wiring = () =>
-    field?.wiring() ??
+    field()?.wiring() ??
     inputWiring({
       required: props.required,
       marked: false,
@@ -203,9 +209,9 @@ export function Input(rawProps: InputProps) {
   const { root, part } = createParts(inputVariables, styles, props, {
     control: "input",
     fallback: {
-      "aria-describedby": aria(() => field?.describedBy()),
+      "aria-describedby": aria(() => field()?.describedBy()),
       "aria-invalid": aria(() => (props.error ? ("true" as const) : undefined)),
-      "aria-labelledby": aria(() => field?.labelledBy()),
+      "aria-labelledby": aria(() => field()?.labelledBy()),
       "aria-required": () => (wiring().ariaRequired ? ("true" as const) : undefined),
     },
     keep: [...inputFieldKeys, "children", "error", "success"],
@@ -218,12 +224,9 @@ export function Input(rawProps: InputProps) {
       "input-right-section-pointer-events": "rightSectionPointerEvents",
       "input-right-section-width": "rightSectionWidth",
     },
-    carried: (field === null ? undefined : wrapper)?.field({
-      root: "wrapper",
-      input: "input",
-      section: "section",
-      bottomSection: "bottomSection",
-    }),
+    get carried() {
+      return field() === undefined ? undefined : carried;
+    },
     mod: () => [
       sizeMod(props.size),
       {
@@ -250,7 +253,7 @@ export function Input(rawProps: InputProps) {
       </Show>
       <input
         {...part("input")}
-        {...(field === null ? {} : { id: field.id() })}
+        id={field()?.id() ?? props.id}
         size={props.inputSize}
         disabled={props.disabled}
         required={wiring().required}

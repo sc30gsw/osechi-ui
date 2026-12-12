@@ -22,6 +22,7 @@ export type ClaimingInput = {
 };
 
 type ClaimedField = {
+  readonly held: () => boolean;
   readonly id: () => string;
   readonly wiring: () => InputWiring;
   readonly describedBy: () => string | undefined;
@@ -29,7 +30,7 @@ type ClaimedField = {
 };
 
 type InputWrapperContextValue = InputCarriers & {
-  readonly claim: (input: ClaimingInput) => ClaimedField | null;
+  readonly claim: (input: ClaimingInput) => ClaimedField;
 };
 
 export const InputWrapperContext = createContext<InputWrapperContextValue | null>(null);

@@ -1,10 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { InputBase } from "#/src/InputBase.tsx";
-import {
-  type InputBaseOwnProps,
-  inputFieldDefaults,
-  inputWrapperDefaults,
-} from "#/src/input-field-props.ts";
+import type { InputBaseOwnProps } from "#/src/input-field-props.ts";
 import type { InputFieldPart, InputWrapperPart } from "#/src/input-wrapper-context.ts";
 import {
   createParts,
@@ -14,7 +10,7 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
-import { stableClass } from "#/src/stable-class.ts";
+import { stableClassesLike } from "#/src/stable-class.ts";
 
 const styles = stylex.create({
   root: {},
@@ -27,41 +23,17 @@ export type TextInputProps = ElementProps<
   InputWrapperPart | InputFieldPart
 >;
 
-const defaults = defaultsOf<TextInputProps>("TextInput")({
-  ...inputFieldDefaults,
-  ...inputWrapperDefaults,
-});
+const defaults = defaultsOf<TextInputProps>("TextInput")({});
 
 export function TextInput(rawProps: TextInputProps) {
   const props = withDefaults(defaults, rawProps);
   const { root } = createParts("TextInput", styles, props, {
     own: { type: "text" },
-    wraps: [
-      "label",
-      "required",
-      "description",
-      "wrapper",
-      "input",
-      "section",
-      "bottomSection",
-      "error",
-      "success",
-    ],
+    wraps: Object.keys(InputBase.classes),
   });
   return <InputBase {...root} size={props.size} variant={props.variant} />;
 }
 
-TextInput.classes = {
-  root: stableClass("TextInput", "root"),
-  label: stableClass("TextInput", "label"),
-  required: stableClass("TextInput", "required"),
-  description: stableClass("TextInput", "description"),
-  wrapper: stableClass("TextInput", "wrapper"),
-  input: stableClass("TextInput", "input"),
-  section: stableClass("TextInput", "section"),
-  bottomSection: stableClass("TextInput", "bottomSection"),
-  error: stableClass("TextInput", "error"),
-  success: stableClass("TextInput", "success"),
-};
+TextInput.classes = stableClassesLike("TextInput", InputBase.classes);
 TextInput.extend = extend<TextInputProps>;
 TextInput.withProps = withProps(TextInput);

@@ -238,6 +238,30 @@ export const textInputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      says: "a theme's defaultProps for InputBase reach a TextInput, which renders InputBase and has no default of its own for them",
+      about: "shared attributes",
+      fixture: {
+        ...unbuilt("TextInput", { "aria-label": "Name", label: "Name" }),
+        provider: {
+          props: {
+            theme: {
+              components: {
+                InputBase: { defaultProps: { size: "lg", variant: "filled", labelElement: "div" } },
+              },
+            },
+          },
+        },
+      },
+      assert: ({ root }) => {
+        expect(root.getAttribute("data-size"), "the size").toBe("lg");
+        expect(root.querySelector("input")?.getAttribute("data-variant"), "the variant").toBe(
+          "filled",
+        );
+        expect(root.querySelector("label"), "the label element").toBeNull();
+      },
+      status: "holds",
+    },
+    {
       says: "the class goes to the root, and every other attribute to the input",
       about: "shared attributes",
       fixture: unbuilt("TextInput", {

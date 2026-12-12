@@ -3,7 +3,7 @@ import { createMemo, Loading } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { library } from "#/tests/built-library.ts";
 import { render } from "#/tests/fixtures.ts";
-import { elementsOf, rootElementOf, type Element } from "#/tests/markup.ts";
+import { elementsOf, partElementOf, rootElementOf, type Element } from "#/tests/markup.ts";
 
 type Where = [
   where: string,
@@ -32,7 +32,12 @@ const places: Where[] = [
     (html) => rootElementOf(html),
   ],
   ["a Disclosure's root, as a prop", "Disclosure", (given) => given, (html) => rootElementOf(html)],
-  ["a TextInput's root, as a prop", "TextInput", (given) => given, (html) => rootElementOf(html)],
+  [
+    "a TextInput's input, as a prop",
+    "TextInput",
+    (given) => given,
+    (html) => partElementOf(html, "osechi-TextInput-input"),
+  ],
   [
     "a tab's root bound to its slot, as a prop",
     "TabsTab",

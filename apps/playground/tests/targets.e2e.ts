@@ -13,7 +13,7 @@ const sectioned = accountTabs.flatMap(({ name, leftSection, rightSection }) =>
     : [[leftSection, name, rightSection].filter((part) => part !== undefined).join(" ")],
 );
 const targets: [Target, string][] = [
-  [{ role: "textbox", name: "Email" }, "inline-block"],
+  [{ role: "textbox", name: "Email" }, "block"],
   [{ role: "button", name: "Default" }, "inline-flex"],
   [{ text: "Toggle" }, "list-item"],
   [{ role: "link", name: "Inline centered link" }, "inline-flex"],

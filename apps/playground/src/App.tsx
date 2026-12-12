@@ -2,6 +2,7 @@ import { createTheme, OsechiProvider } from "@osechi/core";
 import { createEffect } from "solid-js";
 import { DiagnosticProbe } from "#/src/diagnostic-probe.tsx";
 import { hydratedMark } from "#/src/hydrated-mark.ts";
+import { AccordionSection } from "#/src/sections/AccordionSection.tsx";
 import { BoxSection } from "#/src/sections/BoxSection.tsx";
 import { ButtonSection } from "#/src/sections/ButtonSection.tsx";
 import { CenterSection } from "#/src/sections/CenterSection.tsx";
@@ -62,6 +63,7 @@ export default function App() {
         <LoaderSection />
         <ChangingPropsSection />
         <DisclosureSection />
+        <AccordionSection />
         <CollapseSection />
         <TextInputSection />
         <ModalSection />

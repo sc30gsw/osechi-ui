@@ -7,6 +7,21 @@ export type AccordionSetup = {
   items: readonly AccordionItemSetup[];
 };
 
+export const accordionSection = "Accordion";
+
+export const accordionTestIds = { modelled: "accordion-modelled", styled: "accordion-styled" };
+
+export const accordionValues = { href: "#accordion", duration: 400 } as const;
+
+export const accordionNames = {
+  link: "Accordion",
+  modelled: "Modelled accordion",
+  styled: "Styled accordion",
+  started: "Panel changes started",
+  ended: "Panel changes ended",
+  opened: "Open items",
+};
+
 export const modelledAccordion: AccordionSetup = {
   multiple: false,
   disableCollapse: false,
@@ -17,3 +32,11 @@ export const modelledAccordion: AccordionSetup = {
     { value: "warranty", label: "Warranty", disabled: true },
   ],
 };
+
+export const styledItems = [
+  { value: "sizes", label: "Sizes", panel: "Every size from XS to XXL." },
+  { value: "colours", label: "Colours", panel: "Six colours, each dyed by hand." },
+  { value: "care", label: "Care", panel: "Wash cold and dry flat." },
+] as const;
+
+export const panelOf = (label: string) => `${label} panel`;

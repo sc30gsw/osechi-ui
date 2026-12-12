@@ -95,6 +95,11 @@ const rows: readonly MigrationRow[] = [
     note: "`web()` has no `javaScriptEnabled`",
   },
   {
+    source: "apps/playground/tests/accordion.test.ts",
+    status: "stays",
+    note: "The case reads the section with scripts off and on, and `web()` has no `javaScriptEnabled`; apps/playground/tests/accordion.e2e.ts drives presses, keys, the controlled accordion and reduced motion, and apps/playground/tests/accordion.model.e2e.ts every step of the model",
+  },
+  {
     source: "apps/playground/tests/collapse.test.ts",
     status: "stays",
     note: "The case reads the section with scripts off and on, and `web()` has no `javaScriptEnabled`; apps/playground/tests/collapse.e2e.ts drives the toggle with and without reduced motion",

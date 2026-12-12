@@ -68,6 +68,16 @@ export const KeptByDisplayNone: Story = {
   play: closedPanelDisplay("none"),
 };
 
+export const CallsNoHandlerWhenAnotherItemChanges: Story = {
+  args: { onTransitionStart: fn(), onTransitionEnd: fn() },
+  play: async ({ args, canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Shipping" }));
+    await waitFor(() => expect(canvas.getByText("Shipping panel")).not.toBeVisible(), settling);
+    await expect(args.onTransitionStart).not.toHaveBeenCalled();
+    await expect(args.onTransitionEnd).not.toHaveBeenCalled();
+  },
+};
+
 export const OpensAndClosesCallingItsHandlersOnce: Story = {
   args: { onTransitionStart: fn(), onTransitionEnd: fn() },
   play: async ({ args, canvas }) => {

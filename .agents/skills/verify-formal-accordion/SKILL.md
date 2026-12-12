@@ -1,6 +1,6 @@
 ---
 name: verify-formal-accordion
-description: Model-checks which items of Accordion are open and where the arrow keys, Home and End move focus with TLC on a hand-written TLA+ model, for three controls, every disabled set that leaves one enabled, with and without multiple, disableCollapse and loop, and replays every step of the model's state graph against the focus kernel in packages/core/src/accordion-focus.ts that Accordion calls. Use when a change edits Accordion or its parts, packages/core/src/accordion-focus.ts, formal/accordion, tests/formal-differential.test.ts or tests/support/formal-successors.ts.
+description: Model-checks which items of Accordion are open and where the arrow keys, Home and End move focus with TLC on a hand-written TLA+ model, for three controls, every disabled set that leaves one enabled, with and without multiple, disableCollapse and loop, and replays every step of the model's state graph against the focus kernel in packages/core/src/accordion-focus.ts that Accordion calls and against the playground's modelled accordion in every engine. Use when a change edits Accordion or its parts, packages/core/src/accordion-focus.ts, formal/accordion, tests/formal-differential.test.ts, tests/support/formal-successors.ts, the playground's accordion setups or apps/playground/tests/support/graph-replay.ts.
 ---
 
 # Verify formal accordion
@@ -9,7 +9,7 @@ description: Model-checks which items of Accordion are open and where the arrow 
 
 A press on an enabled control of an `Accordion` opens its item and, unless `multiple`, closes the open one; a press on the open item closes it unless `disableCollapse` keeps one item open; a disabled control never opens its item. ArrowDown and ArrowUp move focus to the next and the previous enabled control, wrapping only with `loop`, Home and End to the first and the last enabled control, and no key opens or closes an item.
 
-`formal/accordion/Accordion.tla` is the hand-written TLA+ specification of that behaviour. TLC checks every rule of `Accordion.cfg`. The open set is the UI SDK's accordion's to keep, so the model restates its protocol; focus is the library's, and the model restates `focusStep` in `packages/core/src/accordion-focus.ts`, which `Accordion` calls. `tests/formal-differential.test.ts` ties the model to both: from every state TLC reaches, the steps the code gives are the steps the model takes.
+`formal/accordion/Accordion.tla` is the hand-written TLA+ specification of that behaviour. TLC checks every rule of `Accordion.cfg`. The open set is the UI SDK's accordion's to keep, so the model restates its protocol; focus is the library's, and the model restates `focusStep` in `packages/core/src/accordion-focus.ts`, which `Accordion` calls. `tests/formal-differential.test.ts` ties the model to both: from every state TLC reaches, the steps the code gives are the steps the model takes. `apps/playground/tests/accordion.model.e2e.ts` ties it to the page: from each of the 7 states the model reaches from the playground's modelled accordion, it presses each control, the disabled one too, and each key, in every engine, and compares the open items, their panels and the focused control with the model.
 
 ## Covered code
 
@@ -18,6 +18,7 @@ A press on an enabled control of an `Accordion` opens its item and, unless `mult
 | `packages/core/src/accordion-focus.ts`: `accordionFocusKeys`, `focusStep` | The pure kernel `Accordion` calls for the keys it handles and the control a key moves focus to. |
 | `formal/accordion` | The model `Accordion.tla` with its `.cfg`, its chart setup `Accordion.chart.ts`, its setups and its view `Accordion.view.ts`. |
 | `tests/formal-differential.test.ts`, `tests/support/formal-successors.ts` | The replay: the state graph TLC dumps against the code's steps, and the number of states pinned. |
+| `apps/playground/src/sections/accordion-setups.ts`, `apps/playground/tests/accordion.model.e2e.ts`, `apps/playground/tests/support/graph-replay.ts` | The page replay: every step of the graph from the modelled accordion's start, against the built playground. |
 
 ## Run it
 
@@ -43,5 +44,5 @@ node scripts/run-skill-checks.ts verify-formal-accordion
 
 ## What this does not check
 
-- That the page agrees with the model in each engine.
+- The page at other setups than the playground's modelled accordion (single, collapsible, `loop`, the third control disabled); the differential covers the rest against the code.
 - The panel's transition, `keepMounted` and the look, which `verify-component-spec` and `verify-visual-spec` check.

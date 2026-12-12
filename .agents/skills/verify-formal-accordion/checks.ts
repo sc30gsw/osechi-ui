@@ -3,14 +3,25 @@ import { skillChecks } from "#/scripts/skill-checks.ts";
 const model = "formal/accordion/Accordion.tla";
 const kernel = "packages/core/src/accordion-focus.ts";
 const differential = "tests/formal-differential.test.ts";
+const replayFiles = ["apps/playground/tests/accordion.model.e2e.ts"];
 const replay = "the accordion model takes, from each state it reaches, the open set the SDK's protocol gives a press and the focus step of focusStep in packages/core/src/accordion-focus.ts";
 
 export default skillChecks({
   run: [
     { tool: "tlc", model },
     { tool: "vitest", files: [differential, "tests/formal-kernels.test.ts"] },
+    { tool: "e2e", files: replayFiles, timeoutMs: 600_000 },
   ],
   breaks: [
+    {
+      name: "End lands on the first control",
+      why: "Accordion 3: End moves focus to the last enabled control.",
+      edits: [{ file: kernel, replace: "  if (key === \"End\") return indexes(last, 0);", with: "  if (key === \"End\") return indexes(0, last);" }],
+      steps: [
+        { run: { tool: "vitest", files: [differential] }, expect: { fail: [{ file: differential, test: replay }] } },
+        { run: { tool: "e2e", files: replayFiles, timeoutMs: 600_000 }, expect: { fail: [{ file: replayFiles[0], test: "in the modelled accordion, with Shipping open and focus on Shipping, press End: with Shipping open and focus on Returns" }] } },
+      ],
+    },
     {
       name: "Home lands on a disabled first control",
       why: "Accordion 3: Home moves focus to the first enabled control.",

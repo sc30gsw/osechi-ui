@@ -20,6 +20,7 @@ export { InputSuccess, type InputSuccessProps } from "#/src/InputSuccess.tsx";
 export { InputWrapper, type InputWrapperProps } from "#/src/InputWrapper.tsx";
 export { Loader, type LoaderProps } from "#/src/Loader.tsx";
 export { Modal, type ModalProps } from "#/src/Modal.tsx";
+export { Overlay, type OverlayProps } from "#/src/Overlay.tsx";
 export { SimpleGrid, type SimpleGridProps } from "#/src/SimpleGrid.tsx";
 export { Space, type SpaceProps } from "#/src/Space.tsx";
 export { Stack, type StackProps } from "#/src/Stack.tsx";

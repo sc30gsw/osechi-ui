@@ -1,0 +1,81 @@
+import { Overlay, type OverlayProps } from "@osechi/core";
+import { argTypesOf } from "virtual:story-controls";
+import { expect } from "storybook/test";
+import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
+import { configuratorOf } from "#/configurator-story.tsx";
+import { everyValueOf } from "#/every-value.tsx";
+
+const meta = {
+  component: Overlay,
+  argTypes: argTypesOf(Overlay),
+  args: {},
+  render: (args: OverlayProps) => (
+    <div style={{ position: "relative", height: "8rem", background: "white" }}>
+      <Overlay {...args} data-testid="overlay" />
+    </div>
+  ),
+} satisfies ComponentMeta<typeof Overlay>;
+
+export default meta;
+
+type Story = ComponentStory<typeof meta>;
+
+export const Configurator: Story = configuratorOf(meta);
+
+export const Default: Story = {
+  play: async ({ canvas }) => {
+    const overlay = canvas.getByTestId("overlay");
+    await expect(overlay).not.toHaveAttribute("data-fixed");
+    await expect(overlay).not.toHaveAttribute("data-center");
+    await expect(getComputedStyle(overlay).position).toBe("absolute");
+  },
+};
+
+export const FadedRed: Story = {
+  args: { color: "rgb(255, 0, 0)", backgroundOpacity: 0.3 },
+  play: async ({ canvas }) => {
+    const style = getComputedStyle(canvas.getByTestId("overlay"));
+    await expect(style.getPropertyValue("--overlay-color")).toBe("rgb(255, 0, 0)");
+    await expect(style.getPropertyValue("--overlay-opacity")).toBe("0.3");
+  },
+};
+
+export const Blurred: Story = {
+  args: { blur: 4 },
+  play: async ({ canvas }) => {
+    await expect(
+      getComputedStyle(canvas.getByTestId("overlay")).getPropertyValue("--overlay-filter"),
+    ).toBe("blur(4px)");
+  },
+};
+
+export const Gradient: Story = {
+  args: { gradient: "linear-gradient(red, blue)" },
+  play: async ({ canvas }) => {
+    await expect(getComputedStyle(canvas.getByTestId("overlay")).backgroundImage).toContain(
+      "linear-gradient",
+    );
+  },
+};
+
+export const Centered: Story = {
+  args: { center: true },
+  play: async ({ canvas }) => {
+    const overlay = canvas.getByTestId("overlay");
+    await expect(overlay).toHaveAttribute("data-center");
+    await expect(getComputedStyle(overlay).display).toBe("flex");
+  },
+};
+
+export const Fixed: Story = {
+  args: { fixed: true, zIndex: 0 },
+  play: async ({ canvas }) => {
+    const overlay = canvas.getByTestId("overlay");
+    await expect(overlay).toHaveAttribute("data-fixed");
+    await expect(getComputedStyle(overlay).position).toBe("fixed");
+  },
+};
+
+export const EveryCenter: Story = everyValueOf(meta, "center");
+
+export const EveryFixed: Story = everyValueOf(meta, "fixed");

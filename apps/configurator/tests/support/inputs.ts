@@ -26,6 +26,7 @@ export const initials: { readonly [Name in keyof typeof Library]?: Values } = {
   InputPlaceholder: { children: "Pick one" },
   InputSuccess: { children: "A success message" },
   InputWrapper: { label: "Email" },
+  Overlay: {},
   Modal: { label: "Settings", opened: false },
   SimpleGrid: { cols: 3, spacing: "md" },
   OsechiProvider: {

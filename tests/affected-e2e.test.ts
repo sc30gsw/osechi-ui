@@ -33,8 +33,15 @@ const files: Record<string, string> = {
     'const model = "models/Spec.tla";\nconst support = join(root, "tests/support/spawned.ts");',
   "apps/web/tests/e.e2e.ts":
     'readFileSync(join(root, listFile));\nconst listFile = "data/list.json";',
+  "apps/web/tests/g.e2e.ts": 'import "./support/by-literal.ts";\nimport "./support/shared.ts";',
+  "apps/web/tests/support/by-literal.ts": 'const runner = "tests/support/runner.ts";',
+  "tests/support/runner.ts": 'import "../../apps/web/tests/support/shared.ts";',
+  "apps/web/tests/support/shared.ts": 'const model = "shared-models/Shared.tla";',
+  "shared-models/Shared.tla": "",
   "models/Spec.tla": "",
-  "models/Missing-unrelated.tla": "",
+  "models/Base.tla": "",
+  "models/Spec.cfg": "",
+  "unrelated/Other.tla": "",
   "tests/support/spawned.ts": "export {};",
   "data/list.json": "{}",
   "apps/web/tests/c.e2e.ts": 'import "./support/helper.ts";\nimport "./support/other.ts";',
@@ -68,7 +75,7 @@ afterAll(() => {
   for (const root of roots) rmSync(root, { recursive: true, force: true });
 });
 
-const testFiles = ["a", "b", "c", "d", "e"].map((name) => `apps/web/tests/${name}.e2e.ts`);
+const testFiles = ["a", "b", "c", "d", "e", "g"].map((name) => `apps/web/tests/${name}.e2e.ts`);
 
 function candidatesOf(paths: readonly string[], setupFile?: string) {
   return paths.map((file) => ({
@@ -132,7 +139,14 @@ test.for<[what: string, changed: string[], kept: string[]]>([
   ["a model file a test names by its path", ["models/Spec.tla"], [testFiles[3]]],
   ["a script a test spawns by its path", ["tests/support/spawned.ts"], [testFiles[3]]],
   ["a data file a test reads by its path", ["data/list.json"], [testFiles[4]]],
-  ["a model file no test names", ["models/Missing-unrelated.tla"], []],
+  ["a file a model names only by its folder", ["models/Base.tla"], [testFiles[3]]],
+  ["the constants of a model a test names", ["models/Spec.cfg"], [testFiles[3]]],
+  [
+    "a model a test reaches by an import after it reached the importer by a path",
+    ["shared-models/Shared.tla"],
+    [testFiles[5]],
+  ],
+  ["a model file no test names", ["unrelated/Other.tla"], []],
   ["one test", ["apps/web/tests/b.e2e.ts"], [testFiles[1]]],
   ["a Vitest test of a package the app depends on", ["packages/lib/tests/lib.test.ts"], []],
   ["a package no app depends on", ["packages/unrelated/src/index.ts"], []],

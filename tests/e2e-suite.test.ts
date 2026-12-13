@@ -186,7 +186,7 @@ test("the e2e runner and the Vitest projects collect no file of each other's", (
 });
 
 test(
-  "every e2e run goes through the root e2e script, which turns e2e's telemetry off, and vp run test:e2e builds the packages before it, so the suite never reads a stale build",
+  "every e2e run turns e2e's telemetry off, e2e:run adds --changed-since only when OSECHI_E2E_CHANGED_SINCE is set, and vp run test:e2e builds the packages before it, so the suite never reads a stale build",
   {
     tags: ["rule:e2e-run-affected-tests"],
   },
@@ -195,7 +195,7 @@ test(
 
     expect(scripts.e2e).toBe("E2E_TELEMETRY_DISABLED=1 e2e");
     expect(scripts["test:e2e"]).toBe(
-      "vp run build:packages && vp run e2e run && vp run e2e:dev && vp run e2e:storybook && vp run e2e:stylex",
+      "vp run build:packages && vp run e2e:run && vp run e2e:dev && vp run e2e:storybook && vp run e2e:stylex",
     );
     expect(scripts["e2e:run"]).toBe(`E2E_TELEMETRY_DISABLED=1 e2e run ${changedSince}`);
     for (const suite of ["dev", "storybook", "stylex"]) {

@@ -43,8 +43,9 @@ function mount(
   name: string,
   scheme?: "light" | "dark",
   onChange?: (name: string, value: unknown) => void,
+  given?: Readonly<Record<string, unknown>>,
 ): HTMLElement {
-  const made = mountConfigurator(name, scheme, onChange);
+  const made = mountConfigurator(name, scheme, onChange, given);
   mounted.push(made);
   return made.host;
 }
@@ -121,7 +122,8 @@ test(
   "for every component, no layer the preview positions out of the flow reaches beyond the preview's box, so an overlay covers the preview and not the page around it",
   () => {
     const problems = configuredComponents.flatMap((name) => {
-      const shown = preview(mount(name));
+      const asksToFill = inputOf(name).props.some((prop) => prop.name === "fixed");
+      const shown = preview(mount(name, undefined, undefined, asksToFill ? { fixed: true } : {}));
       const box = shown.getBoundingClientRect();
       return [...shown.querySelectorAll("*")]
         .filter((element) => ["absolute", "fixed"].includes(getComputedStyle(element).position))

@@ -1,4 +1,4 @@
-import { Box, Disclosure, Flex, SimpleGrid, Stack } from "@osechi/core";
+import { Accordion, Box, Flex, SimpleGrid, Stack } from "@osechi/core";
 import {
   type Component,
   createMemo,
@@ -28,6 +28,7 @@ export type ConfiguratorProps = {
 
 export const previewLabel = "Preview";
 export const schemeLabel = "Preview scheme";
+export const groupsAttribute = "data-prop-groups";
 const schemes = ["page", "light", "dark"] as const;
 type PreviewScheme = (typeof schemes)[number];
 
@@ -228,23 +229,32 @@ export function Configurator(props: ConfiguratorProps) {
                     )}
                   </For>
                 </SimpleGrid>
-                <For each={groups()} keyed={(group) => group.label}>
-                  {(group) => (
-                    <Disclosure label={`${group().label} (${group().props.length})`}>
-                      <SimpleGrid type="container" cols={{ base: 1, "22.5rem": 2 }} spacing="sm">
-                        <For each={group().props} keyed={(spec) => spec.name}>
-                          {(spec) => (
-                            <ControlOf
-                              spec={spec()}
-                              value={props.values[spec().name]}
-                              onChange={props.onChange}
-                            />
-                          )}
-                        </For>
-                      </SimpleGrid>
-                    </Disclosure>
-                  )}
-                </For>
+                <Accordion multiple {...{ [groupsAttribute]: "" }}>
+                  <For each={groups()} keyed={(group) => group.label}>
+                    {(group) => (
+                      <Accordion.Item value={group().label}>
+                        <Accordion.Control>{`${group().label} (${group().props.length})`}</Accordion.Control>
+                        <Accordion.Panel>
+                          <SimpleGrid
+                            type="container"
+                            cols={{ base: 1, "22.5rem": 2 }}
+                            spacing="sm"
+                          >
+                            <For each={group().props} keyed={(spec) => spec.name}>
+                              {(spec) => (
+                                <ControlOf
+                                  spec={spec()}
+                                  value={props.values[spec().name]}
+                                  onChange={props.onChange}
+                                />
+                              )}
+                            </For>
+                          </SimpleGrid>
+                        </Accordion.Panel>
+                      </Accordion.Item>
+                    )}
+                  </For>
+                </Accordion>
               </Stack>
             </Box>
           </Flex>

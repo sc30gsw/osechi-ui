@@ -13,7 +13,7 @@ A `Toggle the collapses` button collapses and expands four `Collapse`s at once: 
 
 ## How to get to it (user POV)
 
-- Follow the `Collapse` link, or scroll to the `Collapse` section below `Disclosure`.
+- Follow the `Collapse` link, or scroll to the `Collapse` section below `Accordion`.
 - Press `Toggle the collapses`, watch the four contents close, and press it again.
 
 ## Driving it with the playground's tests

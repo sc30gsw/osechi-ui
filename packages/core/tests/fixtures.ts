@@ -1,10 +1,11 @@
-import type { JSX } from "@solidjs/web";
+import { createComponent, type JSX } from "@solidjs/web";
 import { expect } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
 import type { StylesApiProps } from "#/src/parts.ts";
 import type { DisplayPropName } from "#/src/style-prop-table.ts";
 import {
   type Around,
+  builtNamed,
   carriedComponents,
   type ConsumerProps,
   builtHandledKeys,
@@ -56,6 +57,7 @@ type Fixture<Component> = {
   elementProps: Record<ElementValued<PropsOf<Component>>, true | "flag">;
   props: PropsOf<Component>;
   standalone?: true;
+  within?: ComponentName;
   controlPart?: string;
   wraps?: string;
   keptStyle?: Readonly<Record<string, string>>;
@@ -63,11 +65,62 @@ type Fixture<Component> = {
 
 const childrenProp = "children";
 
+const accordionItemWithControl = (() =>
+  createComponent(builtNamed("AccordionItem"), {
+    value: "first",
+    get children() {
+      return createComponent(builtNamed("AccordionControl"), { children: "Label" });
+    },
+  })) as unknown as JSX.Element;
+
 export const fixtures: {
   [Name in keyof typeof Library as Name extends ComponentName ? Name : never]: Fixture<
     (typeof Library)[Name]
   >;
 } = {
+  Accordion: {
+    tag: "div",
+    booleanAttribute: "hidden",
+    takesDisplay: true,
+    polymorphic: false,
+    elementProps: { children: true, chevron: true },
+    props: { children: accordionItemWithControl, chevron: "v", order: 3 },
+  },
+  AccordionChevron: {
+    tag: "span",
+    booleanAttribute: "hidden",
+    takesDisplay: true,
+    polymorphic: false,
+    elementProps: { children: true },
+    props: { children: "Content" },
+    standalone: true,
+  },
+  AccordionControl: {
+    tag: "button",
+    booleanAttribute: "disabled",
+    takesDisplay: true,
+    polymorphic: false,
+    elementProps: { children: true, chevron: true, icon: true },
+    props: { children: "Label", chevron: "v", icon: "i" },
+    within: "AccordionItem",
+  },
+  AccordionItem: {
+    tag: "div",
+    booleanAttribute: "hidden",
+    takesDisplay: true,
+    polymorphic: false,
+    elementProps: { children: true },
+    props: { value: "first", children: "Content" },
+  },
+  AccordionPanel: {
+    tag: "div",
+    booleanAttribute: "inert",
+    takesDisplay: true,
+    polymorphic: false,
+    elementProps: { children: true },
+    props: { children: "Content" },
+    within: "AccordionItem",
+  },
   Box: {
     tag: "div",
     booleanAttribute: "hidden",
@@ -133,14 +186,6 @@ export const fixtures: {
     polymorphic: false,
     elementProps: { children: true },
     props: { children: "Content" },
-  },
-  Disclosure: {
-    tag: "details",
-    booleanAttribute: "open",
-    takesDisplay: true,
-    polymorphic: false,
-    elementProps: { children: true },
-    props: { label: "Label", children: "Content" },
   },
   Flex: {
     tag: "div",
@@ -454,7 +499,13 @@ function fixturePropsOf(name: string): ConsumerProps {
 function aroundOf(name: string): Around | undefined {
   if (isComponentName(name) && fixtures[name].standalone) return undefined;
   const carrier = carriedComponents[name]?.carrier;
-  return carrier === undefined ? undefined : { carrier, props: fixturePropsOf(carrier) };
+  if (carrier === undefined) return undefined;
+  const within = isComponentName(name) ? fixtures[name].within : undefined;
+  return {
+    carrier,
+    props: fixturePropsOf(carrier),
+    ...(within === undefined ? {} : { within: { name: within, props: fixturePropsOf(within) } }),
+  };
 }
 
 function renderGiven(name: string, given: ConsumerProps): string {

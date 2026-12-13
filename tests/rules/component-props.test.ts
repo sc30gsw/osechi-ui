@@ -332,6 +332,16 @@ test(
     );
 
     expect(shown).toEqual({
+      Accordion: {
+        chevronIconSize: "16",
+        chevronPosition: '"right"',
+        disableChevronRotation: "false",
+        disableCollapse: "false",
+        keepMounted: "true",
+        keepMountedMode: '"activity"',
+        loop: "true",
+        variant: '"default"',
+      },
       Box: { component: '"div"' },
       Button: { autoContrast: "true", component: '"button"', variant: '"filled"' },
       ButtonGroup: { borderWidth: "1", orientation: '"horizontal"' },

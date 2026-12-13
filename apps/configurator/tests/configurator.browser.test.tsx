@@ -4,7 +4,7 @@ import { createSignal, createStore, flush } from "solid-js";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { copiedLabel, copyFailedLabel, copyLabel, resetLabel } from "#/src/code-view.tsx";
-import { Configurator, PreviewOf, schemeLabel } from "#/src/Configurator.tsx";
+import { Configurator, groupsAttribute, PreviewOf, schemeLabel } from "#/src/Configurator.tsx";
 import { argSpecsOf } from "#/src/element.ts";
 import { customChoice, customSuffix, shadeSuffix } from "#/src/controls.tsx";
 import { kindOf } from "#/src/kind-of.ts";
@@ -255,13 +255,14 @@ test("by the keyboard alone, Space flips a switch, arrows move a closed union's 
   expect(code(host)).toContain(">Send</Button>");
   expect(button()?.textContent).toBe("Send");
 
-  const summary = host.querySelector("summary");
-  summary?.focus();
+  const group = host.querySelector<HTMLElement>(`[${groupsAttribute}] [data-accordion-control]`);
+  group?.focus();
   await userEvent.keyboard("{Enter}");
   flush();
-  expect(host.querySelector("details")?.open).toBe(true);
+  expect(group?.getAttribute("aria-expanded")).toBe("true");
+  const panel = document.getElementById(group?.getAttribute("aria-controls") ?? "");
   await userEvent.tab();
-  expect(host.querySelector("details")?.contains(document.activeElement)).toBe(true);
+  expect(panel?.contains(document.activeElement)).toBe(true);
 
   const tabs = mount("Tabs");
   const vertical = page
@@ -515,8 +516,8 @@ test("a free field gives its value as it is typed, a number field keeps only wha
 test.for(configuredComponents)("%s's groups come in one order", (name) => {
   const order = ["Styles API", "Style props", "Visibility", "Element"];
   const host = mount(name);
-  const labels = [...host.querySelectorAll("summary")].map((summary) =>
-    (summary.textContent ?? "").replace(/ \(\d+\)$/, ""),
+  const labels = [...host.querySelectorAll(`[${groupsAttribute}] [data-accordion-control]`)].map(
+    (control) => (control.textContent ?? "").replace(/ \(\d+\)$/, ""),
   );
   const known = labels.filter((label) => order.includes(label));
   const sorted = [...known].sort((one, other) => order.indexOf(one) - order.indexOf(other));

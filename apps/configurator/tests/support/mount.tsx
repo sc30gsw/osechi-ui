@@ -1,7 +1,7 @@
 import { render } from "@solidjs/web";
 import axe from "axe-core";
 import { flush } from "solid-js";
-import { StandaloneConfigurator } from "#/src/Configurator.tsx";
+import { groupsAttribute, StandaloneConfigurator } from "#/src/Configurator.tsx";
 import { inputOf } from "#/tests/support/inputs.ts";
 
 export type Mounted = { readonly host: HTMLElement; readonly dispose: () => void };
@@ -30,7 +30,12 @@ export function mountConfigurator(
 }
 
 export function openEveryGroup(host: HTMLElement): void {
-  for (const group of host.querySelectorAll("details")) group.open = true;
+  for (const control of host.querySelectorAll<HTMLButtonElement>(
+    `[${groupsAttribute}] [data-accordion-control][aria-expanded="false"]`,
+  )) {
+    control.click();
+  }
+  flush();
 }
 
 type Control = { readonly role: string; readonly name: string; readonly element: Element };
@@ -55,13 +60,15 @@ function roleOf(element: Element): string {
 export function controlsOf(host: HTMLElement): Control[] {
   axe.setup(document);
   try {
-    return [...host.querySelectorAll("input, select, textarea, fieldset, button")].map(
-      (element) => ({
+    return [...host.querySelectorAll("input, select, textarea, fieldset, button")]
+      .filter(
+        (element) => element.closest(`[${groupsAttribute}] [data-accordion-control]`) === null,
+      )
+      .map((element) => ({
         role: roleOf(element),
         name: axe.commons.text.accessibleText(element),
         element,
-      }),
-    );
+      }));
   } finally {
     axe.teardown();
   }

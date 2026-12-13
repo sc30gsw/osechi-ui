@@ -229,6 +229,7 @@ export type ControlledKey = keyof ControlledProps<unknown>;
 export type ElementKey =
   | "bottomSection"
   | "children"
+  | "chevron"
   | "description"
   | "error"
   | "icon"
@@ -249,6 +250,7 @@ const unfilled = {
   label: true,
   leftSection: true,
   rightSection: true,
+  chevron: true,
   success: true,
 } satisfies Record<ControlledKey | ElementKey, true>;
 

@@ -58,6 +58,29 @@ export function componentLibraryLayout(packageRoot) {
 const typesStripped = [presetTypescript];
 const jsxKeptInTsx = [{ test: /\.tsx$/, plugins: [syntaxJsx] }];
 
+const STYLEX_MODULE = "@stylexjs/stylex";
+
+function withoutStylexImports() {
+  return {
+    visitor: {
+      Program: {
+        exit(program) {
+          program.scope.crawl();
+          program.traverse({
+            ImportDeclaration(path) {
+              if (path.node.source.value !== STYLEX_MODULE) return;
+              const unused = path.node.specifiers.every(
+                (specifier) => !path.scope.getBinding(specifier.local.name)?.referenced,
+              );
+              if (unused) path.remove();
+            },
+          });
+        },
+      },
+    },
+  };
+}
+
 export async function compileLibrarySource({ filename, source, packageRoot }) {
   const result = await transformAsync(source, {
     filename,
@@ -77,6 +100,7 @@ export async function compileLibrarySource({ filename, source, packageRoot }) {
           unstable_moduleResolution: { type: "commonJS", rootDir: packageRoot },
         },
       ],
+      withoutStylexImports,
     ],
   });
   return { code: result.code, rules: result.metadata.stylex ?? [] };

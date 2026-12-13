@@ -5,7 +5,7 @@ description: Drives the playground, the repository's consumer app, the way a use
 
 # Verify the playground
 
-The playground in `apps/playground` is a consumer with no StyleX build setup. It depends on `@stylexjs/stylex` alone and imports the library's built stylesheet. The StyleX consumer in `apps/stylex-consumer` compiles its own StyleX and is a second way into one feature, restyling a component. `features/README.md` maps each feature a user reaches to the tests that drive it.
+The playground in `apps/playground` is a consumer with no StyleX build setup. It depends on no StyleX package and imports the library's built stylesheet. The StyleX consumer in `apps/stylex-consumer` compiles its own StyleX and is a second way into one feature, restyling a component. `features/README.md` maps each feature a user reaches to the tests that drive it.
 
 ## Launch
 

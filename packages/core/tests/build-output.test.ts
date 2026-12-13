@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import postcss from "postcss";
 import { expect, test } from "vite-plus/test";
@@ -439,3 +439,22 @@ test("no rule outside the colours layer sets a custom property the colours layer
     [],
   );
 });
+
+const distFiles = readdirSync(dist, { recursive: true, withFileTypes: true })
+  .filter((entry) => entry.isFile())
+  .map((entry) => join(entry.parentPath, entry.name));
+
+test(
+  "no file of dist names the StyleX package, so a consumer installs it for nothing, and no declaration names a path that only the repository maps",
+  { tags: ["rule:library-dist-needs-no-stylex"] },
+  () => {
+    const naming = distFiles.filter((file) => /@stylexjs\//.test(readFileSync(file, "utf8")));
+    const mapped = distFiles
+      .filter((file) => file.endsWith(".d.ts"))
+      .filter((file) => /["']#\//.test(readFileSync(file, "utf8")));
+
+    expect(distFiles.some((file) => file.endsWith("index.d.ts"))).toBe(true);
+    expect(naming).toEqual([]);
+    expect(mapped).toEqual([]);
+  },
+);

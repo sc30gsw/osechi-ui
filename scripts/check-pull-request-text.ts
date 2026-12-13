@@ -20,6 +20,8 @@ import {
   pathsReachingTheMap,
   verificationSkillKind,
 } from "#/scripts/verification-skills.ts";
+import { parseMarkdown } from "#/scripts/markdown.ts";
+import { chartSyntaxProblems } from "#/scripts/mermaid-syntax.ts";
 import {
   type AppSkill,
   type PullRequestChanges,
@@ -211,6 +213,7 @@ const problems = [
   ...reading.problems,
   ...("cannotRead" in read ? [read.cannotRead] : []),
   ...problemsOf(pullRequest, "changes" in read ? read.changes : undefined),
+  ...(await chartSyntaxProblems(parseMarkdown(pullRequest.body.trimEnd()))),
   ...privateTermProblems(pullRequest),
 ];
 for (const problem of problems) console.error(problem);

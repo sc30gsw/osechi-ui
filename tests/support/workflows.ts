@@ -263,7 +263,7 @@ function strategyProblems(name: string, job: Job, options?: GateJobOptions): str
     ...(Reflect.get(strategy, "fail-fast") === false
       ? []
       : [
-          `the ${name} job's strategy sets fail-fast: false, so one failure leaves no run cancelled.`,
+          `the ${name} job's strategy does not set fail-fast: false, so one failure cancels the runs beside it.`,
         ]),
     ...options.matrixProblems(Reflect.get(strategy, "matrix")),
   ];

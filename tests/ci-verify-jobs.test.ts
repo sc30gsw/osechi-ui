@@ -225,21 +225,35 @@ const gatheredWrongly: [string, Change][] = [
   [
     "a verify step that passes whatever the results",
     (workflow) => {
-      Object.assign(workflow.jobs?.[verifyJob]?.steps?.[1] ?? {}, { run: "true" });
+      Object.assign(workflow.jobs?.[verifyJob]?.steps?.[2] ?? {}, { run: "true" });
     },
   ],
   [
     "a verify step that reads other results",
     (workflow) => {
-      Object.assign(workflow.jobs?.[verifyJob]?.steps?.[1] ?? {}, { env: { RESULTS: "success" } });
+      Object.assign(workflow.jobs?.[verifyJob]?.steps?.[2] ?? {}, { env: { RESULTS: "success" } });
     },
   ],
   [
     "a verify step that takes skipped for success",
     (workflow) => {
-      Object.assign(workflow.jobs?.[verifyJob]?.steps?.[1] ?? {}, {
+      Object.assign(workflow.jobs?.[verifyJob]?.steps?.[2] ?? {}, {
         run: 'for result in $RESULTS; do\n  test "$result" = failure || exit 1\ndone\n',
       });
+    },
+  ],
+  [
+    "a verify step that reassigns the results before it reads them",
+    (workflow) => {
+      Object.assign(workflow.jobs?.[verifyJob]?.steps?.[2] ?? {}, {
+        run: 'RESULTS=success\nfor result in $RESULTS; do\n  test "$result" = success || exit 1\ndone\n',
+      });
+    },
+  ],
+  [
+    "a verify job that cannot read its Node version file",
+    (workflow) => {
+      workflow.jobs?.[verifyJob]?.steps?.splice(0, 1);
     },
   ],
   [

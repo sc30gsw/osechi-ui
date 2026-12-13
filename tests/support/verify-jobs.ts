@@ -35,6 +35,7 @@ const e2eEnv = {
 const installEngines = `vp exec playwright install --with-deps ${engineNames.join(" ")}`;
 const storybookBuild = "vp run -F @osechi/storybook build-storybook";
 const stateOfAFinishedJob = "success";
+const gateScript = `for result in $RESULTS; do\n  test "$result" = ${stateOfAFinishedJob} || exit 1\ndone\n`;
 
 export function verifyChain(): string[] {
   return (rootManifest().scripts?.verify ?? "").split(" && ");
@@ -221,7 +222,7 @@ function gateProblems(workflow: Workflow): string[] {
   const job: Job = workflow.jobs?.[verifyJob] ?? {};
   const keys = Object.keys(job).sort();
   const wantedKeys = ["if", "needs", "runs-on", "steps", "timeout-minutes"];
-  const [setUp, step, ...rest] = job.steps ?? [];
+  const [checkout, setUp, step, ...rest] = job.steps ?? [];
   const run = typeof step?.run === "string" ? step.run : "";
   const results = isDeepStrictEqual(step?.env, { RESULTS: "${{ join(needs.*.result, ' ') }}" });
   const needed = Array.isArray(job.needs) ? job.needs.map(String) : [];
@@ -244,16 +245,21 @@ function gateProblems(workflow: Workflow): string[] {
     ...(typeof job["timeout-minutes"] === "number"
       ? []
       : [`give the ${verifyJob} job timeout-minutes.`]),
-    ...(setUp !== undefined && actionOf(setUp) === "voidzero-dev/setup-vp"
+    ...(checkout !== undefined &&
+    actionOf(checkout) === "actions/checkout" &&
+    setUp !== undefined &&
+    actionOf(setUp) === "voidzero-dev/setup-vp" &&
+    Reflect.get(setUp.with ?? {}, "run-install") === false
       ? []
       : [
-          `the ${verifyJob} job starts with the Vite+ setup every job has, so each job reads Node from package.json.`,
+          `the ${verifyJob} job checks out the repository and sets up Vite+ without an install, so the Node version file it names exists.`,
         ]),
     ...(rest.length === 0 && step !== undefined && Object.keys(step).sort().join() === "env,run"
       ? []
-      : [`the ${verifyJob} job has a Vite+ setup and then one step that sets only run and env.`]),
-    ...(results &&
-    /for result in \$RESULTS; do\n\s+test "\$result" = success \|\| exit 1\n\s*done/.test(run)
+      : [
+          `the ${verifyJob} job has a checkout, a Vite+ setup and then one step that sets only run and env.`,
+        ]),
+    ...(results && run === gateScript
       ? []
       : [
           `the ${verifyJob} job's step must fail unless every result in $RESULTS is ${stateOfAFinishedJob}.`,

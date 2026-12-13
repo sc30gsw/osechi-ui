@@ -1,6 +1,7 @@
 import { globSync } from "node:fs";
 import { defineConfig } from "e2e";
 import { stylexConsumerBuild } from "#/apps/stylex-consumer/tests/support/stylex-consumer-service.ts";
+import { affectedTests } from "#/scripts/affected-e2e.ts";
 import { enginesToVerify } from "#/scripts/browser-engines.mjs";
 import { webEngine } from "#/tests/support/e2e-browser.ts";
 import { installedVp, repositoryRoot } from "#/scripts/repository.ts";
@@ -24,6 +25,7 @@ const fileCount = globSync(tests, { cwd: repositoryRoot }).length;
 export default defineConfig({
   tests,
   retries: 0,
+  filters: [affectedTests({ apps: ["apps/stylex-consumer"] })],
   workers: engines.length * fileCount,
   services: { stylexConsumerBuild },
   targets: engines.map((engine: string) => ({

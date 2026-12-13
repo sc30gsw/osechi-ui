@@ -810,7 +810,11 @@ test.for(setUpVersions)(
 const verifyJob = "verify";
 const verifyGateOptions = {
   setsUpJava: true as const,
-  env: { OSECHI_PRIVATE_TERMS: "${{ secrets.OSECHI_PRIVATE_TERMS }}" },
+  env: {
+    OSECHI_PRIVATE_TERMS: "${{ secrets.OSECHI_PRIVATE_TERMS }}",
+    OSECHI_E2E_CHANGED_SINCE:
+      "${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}",
+  },
   runsBeforeTheGate: [`vp exec playwright install --with-deps ${engineNames.join(" ")}`],
   stepsAfterTheGate: 1,
 };
@@ -848,7 +852,13 @@ function verifyJobProblems(workflows: Record<string, Workflow>): string[] {
 
 test(
   `on every pull request and on every push to ${mainBranch}, which checks the combination once a pull request merges, the job keyed ${verifyJob} in ${ciWorkflow}, the check the branch rules require, is the one job that runs exactly ${verifyCommand}, with the private-term secret, after the checkout, the setup and the install of every browser engine, in a gate job and workflow that set nothing that could skip it or let it fail, and no other job of any workflow is keyed or named ${verifyJob}`,
-  { tags: ["rule:component-primitive-behaves", "rule:pull-request-push-main"] },
+  {
+    tags: [
+      "rule:component-primitive-behaves",
+      "rule:pull-request-push-main",
+      "rule:e2e-run-affected-tests",
+    ],
+  },
   () => {
     expect(verifyJobProblems(theWorkflows())).toEqual([]);
   },

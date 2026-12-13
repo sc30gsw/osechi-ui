@@ -28,6 +28,8 @@
     "scripts/lint/osechi.ts",
     "formal/button-states/ButtonStates.chart.ts",
     "formal/button-states/ButtonStates.view.ts",
+    "formal/input-states/InputStates.chart.ts",
+    "formal/input-states/InputStates.view.ts",
     "formal/tabs/ControlledTabs.chart.ts",
     "formal/tabs/ControlledTabs.view.ts",
     "formal/tabs/RovingList.chart.ts",

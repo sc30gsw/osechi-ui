@@ -4,6 +4,7 @@ import { sceneRenders } from "#/src/scenes.ts";
 import { codeOf } from "#/src/print-element.ts";
 import { sceneFilesIn, sceneTextOf, scenesIn } from "../../../scripts/configurator-scenes.ts";
 import { unprintedPropsOf, specsOfEachComponent } from "../../../scripts/story-controls.ts";
+import { everyComponentTimeout } from "../../../tests/support/every-component.ts";
 
 const scene = (body: string) => `import { Box, type BoxProps } from "@osechi/core";
 
@@ -14,7 +15,7 @@ export function Demo(props: BoxProps) {
 
 test(
   "every scene is the scene of a component the library exports, the configurator renders each one, and the printed text of each is its module with Demo taking no props, no import of their type and no spread",
-  { tags: ["rule:part-compound-stateful-component"] },
+  { tags: ["rule:part-compound-stateful-component"], timeout: everyComponentTimeout },
   () => {
     const files = sceneFilesIn().map((file) => basename(file, ".tsx"));
     const components = Object.keys(specsOfEachComponent());

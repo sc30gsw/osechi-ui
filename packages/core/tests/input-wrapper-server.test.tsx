@@ -45,6 +45,24 @@ test("on the server, only the first Input created under a wrapper takes its id a
   expect(attribute(html, "input", "aria-describedby", 1)).toBeUndefined();
 });
 
+test("on the server, an Input.ClearButton in an Input's section takes the Input's size, and keeps its own", () => {
+  const button = (size?: string) =>
+    renderToString(() =>
+      createComponent(Input, {
+        "aria-label": "Search",
+        size: "lg",
+        get rightSection() {
+          return createComponent(Input.ClearButton, {
+            "aria-label": "Clear",
+            ...(size === undefined ? {} : { size }),
+          });
+        },
+      }),
+    );
+  expect(attribute(button(), "button", "data-size")).toBe("lg");
+  expect(attribute(button("xs"), "button", "data-size")).toBe("xs");
+});
+
 function compiledClassesOfEach(...components: string[]): string[] {
   return components.flatMap((name) => Object.values(compiledClassesOf(name)).flat());
 }

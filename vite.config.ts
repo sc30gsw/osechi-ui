@@ -9,6 +9,7 @@ import { storiesServers } from "#/apps/storybook/tests/support/test-servers.ts";
 import { browserInEveryEngine } from "#/scripts/browser-instances.ts";
 import { ruleTag, rulesOf } from "#/scripts/rules-table.ts";
 import { allowedRuntimeDependencyNames } from "#/scripts/runtime-dependencies.ts";
+import { ShardSequencer } from "#/scripts/shard-sequencer.ts";
 import { storyControls } from "#/scripts/story-controls.ts";
 import { nodeTestFiles, packagesBuiltFirst, uiSdkStrict } from "#/tests/support/project-setups.ts";
 import { seedNotice, seedVariable } from "#/tests/support/property-seed.ts";
@@ -549,6 +550,7 @@ export default defineConfig({
     env: { [seedVariable]: process.env[seedVariable] ?? "" },
     tags: ruleTags,
     ...timeouts,
+    sequence: { sequencer: ShardSequencer },
     projects,
   },
 });

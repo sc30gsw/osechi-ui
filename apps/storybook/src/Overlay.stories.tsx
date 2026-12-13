@@ -76,7 +76,7 @@ export const Centered: Story = {
 };
 
 export const AsSection: Story = {
-  args: { component: "section" },
+  render: () => <Overlay component="section" data-testid="overlay" />,
   play: async ({ canvas }) => {
     await expect(canvas.getByTestId("overlay").tagName).toBe("SECTION");
   },

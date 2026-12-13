@@ -1,4 +1,4 @@
-import * as stylex from "@stylexjs/stylex";
+import type * as stylex from "@stylexjs/stylex";
 import { merge, omit } from "solid-js";
 import {
   createComponent,
@@ -49,6 +49,13 @@ import {
 } from "#/src/style-props.ts";
 
 export const rootPart = "root";
+
+function compiledClass(style: stylex.CompiledStyles): string {
+  return Object.entries(style)
+    .filter(([key, value]) => key !== "$$css" && typeof value === "string")
+    .map(([, value]) => value)
+    .join(" ");
+}
 
 type PartAttributes = Readonly<Record<string, string | number | boolean | undefined>> & {
   readonly class?: never;
@@ -681,7 +688,7 @@ export function createParts(
     return [
       props.unstyled || (carried !== undefined && carried.passesUnstyled && carried.from.unstyled)
         ? undefined
-        : stylex.attrs(compiled[name]).class,
+        : compiledClass(compiled[name]),
       stableClass(component, name),
       carried === undefined ? undefined : stableClass(carried.component, carried.as),
       sourcesOf(name).map(givenClass),

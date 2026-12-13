@@ -236,7 +236,6 @@ describe("installed into a consumer outside the workspace", () => {
         dependencies: {
           "@solidjs/web": versionOf("@solidjs/web"),
           ...Object.fromEntries(tarballs),
-          "@stylexjs/stylex": versionOf("@stylexjs/stylex"),
           "solid-js": versionOf("solid-js"),
         },
         devDependencies: {

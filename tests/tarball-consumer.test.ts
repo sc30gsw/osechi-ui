@@ -366,9 +366,13 @@ describe("installed into a consumer outside the workspace", () => {
     expect(config).not.toMatch(/stylex|optimizeDeps|alias/);
   });
 
-  test("the consumer's app and every type the library hands it pass a strict type check against the installed tarballs, with the repository's compiler settings", () => {
-    expect(typeErrors()).toBe("");
-  });
+  test(
+    "the consumer's app and every type the library hands it pass a strict type check against the installed tarballs, with the repository's compiler settings",
+    { tags: ["rule:library-dist-needs-no-stylex"] },
+    () => {
+      expect(typeErrors()).toBe("");
+    },
+  );
 
   test(
     "no module a library ships in dist names a subpath import, and each relative one names a file the tarball holds",

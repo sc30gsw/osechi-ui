@@ -162,3 +162,29 @@ test("content expanded while an ancestor hides it shows at its full height once 
   collapse.host.style.display = "";
   await expect.poll(() => collapse.size("height")).toBe(contentSize);
 });
+
+test("expanding reports its end only once its transition has run, even when the engine has not yet started that transition when the behaviour asks", async () => {
+  const opacities: string[] = [];
+  using collapse = mounted({
+    onTransitionEnd: () => opacities.push(getComputedStyle(collapse.root()).opacity),
+  });
+  const element = collapse.root();
+  let seen = true;
+  const animationsOf = element.getAnimations.bind(element);
+  const removeAttribute = element.removeAttribute.bind(element);
+  const computed = window.getComputedStyle;
+  element.getAnimations = (options) => (seen ? animationsOf(options) : []);
+  element.removeAttribute = (name) => {
+    if (name === "data-starting-style") seen = false;
+    removeAttribute(name);
+  };
+  window.getComputedStyle = (target, pseudo) => {
+    if (target === element) seen = true;
+    return computed(target, pseudo);
+  };
+
+  collapse.expand(true);
+  await expect.poll(() => opacities.length, { timeout: 5000 }).toBe(1);
+  window.getComputedStyle = computed;
+  expect(opacities, "the opacity when the end was reported").toEqual(["1"]);
+});

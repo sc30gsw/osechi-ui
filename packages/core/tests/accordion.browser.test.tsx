@@ -70,3 +70,46 @@ for (const [duration, moving] of [
     });
   }
 }
+
+test("a panel reports the end of its opening only once its transition has run, even when the engine has not yet started that transition when the behaviour asks", async () => {
+  const opacities: string[] = [];
+  const host = document.createElement("div");
+  document.body.append(host);
+  const dispose = render(
+    () => (
+      <Accordion transitionDuration={50}>
+        <Accordion.Item value="shipping">
+          <Accordion.Control>Shipping</Accordion.Control>
+          <Accordion.Panel
+            onTransitionEnd={() => opacities.push(getComputedStyle(element).opacity)}
+          >
+            Shipping panel
+          </Accordion.Panel>
+        </Accordion.Item>
+      </Accordion>
+    ),
+    host,
+  );
+  const element = host.querySelector<HTMLElement>('[role="region"]') as HTMLElement;
+  let seen = true;
+  const animationsOf = element.getAnimations.bind(element);
+  const removeAttribute = element.removeAttribute.bind(element);
+  const computed = window.getComputedStyle;
+  element.getAnimations = (options) => (seen ? animationsOf(options) : []);
+  element.removeAttribute = (name) => {
+    if (name === "data-starting-style") seen = false;
+    removeAttribute(name);
+  };
+  window.getComputedStyle = (target, pseudo) => {
+    if (target === element) seen = true;
+    return computed(target, pseudo);
+  };
+
+  host.querySelector<HTMLButtonElement>("button")?.click();
+  flush();
+  await expect.poll(() => opacities.length, { timeout: 5000 }).toBe(1);
+  expect(opacities, "the panel's opacity when the end was reported").toEqual(["1"]);
+  window.getComputedStyle = computed;
+  dispose();
+  host.remove();
+});

@@ -38,14 +38,6 @@ export async function openPage(
   const context = await browser.newContext(options);
   const page = await context.newPage();
   await opened(page, url, options.javaScriptEnabled === false ? "load" : "hydrated");
-  await page.evaluate(() =>
-    Promise.all(
-      document
-        .getAnimations()
-        .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
-        .map((animation) => animation.finished.catch(() => undefined)),
-    ),
-  );
   const expected = await expectedValues(readerOf(page), { sentinels });
   return { page, expected, close: () => context.close() };
 }

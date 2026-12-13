@@ -1,9 +1,8 @@
-import { BaseSequencer } from "vite-plus/test/node";
 import type { TestSpecification, Vitest } from "vite-plus/test/node";
 import { expect, test } from "vite-plus/test";
 import config from "#/vite.config.ts";
 
-const Sequencer = config.test?.sequence?.sequencer ?? BaseSequencer;
+const Sequencer = config.test?.sequence?.sequencer;
 const root = "/repository";
 const engines = ["chromium", "firefox", "webkit"];
 const files = Array.from({ length: 9 }, (_, index) => `${root}/packages/p${index}/a.test.ts`);
@@ -16,6 +15,7 @@ function specifications(order: string[]): TestSpecification[] {
 }
 
 async function shardOf(index: number, count: number, order: string[]): Promise<string[]> {
+  if (Sequencer === undefined) throw new Error("the root configuration sets no sequencer");
   const chosen = await new Sequencer({
     config: { root, shard: { index, count } },
   } as Vitest).shard(specifications(order));

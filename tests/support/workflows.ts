@@ -33,7 +33,7 @@ export function jobsRunning(workflow: Workflow, script: string): string[] {
 
 const keysOfAGateWorkflow = ["name", "on", "permissions", "jobs"];
 const keysOfAGateJob = ["runs-on", "timeout-minutes", "steps", "permissions"];
-const keysOfAStrategy = ["matrix"];
+const keysOfAStrategy = ["matrix", "fail-fast"];
 const keysOfASetUpStep = ["uses", "with", "name"];
 const keysOfTheGateStep = ["run", "name"];
 type SetUpStep = {
@@ -260,6 +260,11 @@ function strategyProblems(name: string, job: Job, options?: GateJobOptions): str
       (key) =>
         `the ${name} job's strategy sets ${key}; a gate job's strategy sets only ${keysOfAStrategy.join(", ")}.`,
     ),
+    ...(Reflect.get(strategy, "fail-fast") === false
+      ? []
+      : [
+          `the ${name} job's strategy sets fail-fast: false, so one failure leaves no run cancelled.`,
+        ]),
     ...options.matrixProblems(Reflect.get(strategy, "matrix")),
   ];
 }

@@ -262,6 +262,13 @@ test.for(gatheredWrongly)("the verify jobs rule refuses %s", ([, change]) => {
 
 const matrixBroken: [string, PieceName, Change][] = [
   [
+    "a test matrix that cancels the other shards when one fails",
+    "test",
+    (_, job) => {
+      Reflect.deleteProperty(job.strategy as object, "fail-fast");
+    },
+  ],
+  [
     "a shard left out of the test matrix",
     "test",
     (_, job) => Object.assign(job, { strategy: { matrix: { shard: [1, 2, 3] } } }),

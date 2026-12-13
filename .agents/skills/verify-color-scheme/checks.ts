@@ -30,6 +30,8 @@ export default skillChecks({
       "apps/storybook/src/GridCol.stories.tsx",
       "apps/storybook/src/Group.stories.tsx",
       "apps/storybook/src/Input.stories.tsx",
+      "apps/storybook/src/InputBase.stories.tsx",
+      "apps/storybook/src/InputClearButton.stories.tsx",
       "apps/storybook/src/InputDescription.stories.tsx",
       "apps/storybook/src/InputError.stories.tsx",
       "apps/storybook/src/InputLabel.stories.tsx",

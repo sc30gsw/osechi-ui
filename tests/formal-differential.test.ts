@@ -9,6 +9,7 @@ import { stringIn } from "#/scripts/formal/tla-value.ts";
 import {
   accordionSuccessors,
   buttonStatesSuccessors,
+  inputStatesSuccessors,
   rovingSuccessors,
   stepOverSuccessors,
 } from "#/tests/support/formal-successors.ts";
@@ -18,13 +19,15 @@ const stepOver = "formal/tabs/StepOver.tla";
 const controlledTabs = "formal/tabs/ControlledTabs.tla";
 const buttonStates = "formal/button-states/ButtonStates.tla";
 const accordion = accordionModel;
+const inputStates = "formal/input-states/InputStates.tla";
 
 type Model =
   | typeof rovingList
   | typeof stepOver
   | typeof controlledTabs
   | typeof buttonStates
-  | typeof accordion;
+  | typeof accordion
+  | typeof inputStates;
 
 const graphs = new Map<Model, Promise<StateGraph>>();
 
@@ -54,6 +57,24 @@ test(
   { tags: ["rule:restated-model-button-states-tied"] },
   async () => {
     expect((await graphOf(buttonStates)).states.size).toBe(64);
+  },
+);
+
+test(
+  "TLC passes InputStates and reaches 1920 states: 8 setups of 3 fixed boolean props, each with 5 lists of mounted Inputs in the order they mounted, 3 values of withAsterisk and 2 of each of required, error, success and invalid",
+  { tags: ["rule:restated-model-input-states-tied"] },
+  async () => {
+    expect((await graphOf(inputStates)).states.size).toBe(1920);
+  },
+);
+
+test(
+  "the input states model takes, from each state it reaches, the steps that the kernel in packages/core/src/input-states.ts gives",
+  { tags: ["rule:restated-model-input-states-tied"] },
+  async () => {
+    expect(disagreementsOf(await graphOf(inputStates), inputStates, inputStatesSuccessors)).toEqual(
+      [],
+    );
   },
 );
 

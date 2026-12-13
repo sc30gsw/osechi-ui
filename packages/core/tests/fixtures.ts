@@ -59,6 +59,8 @@ type Fixture<Component> = {
   standalone?: true;
   within?: ComponentName;
   controlPart?: string;
+  wraps?: string;
+  keptStyle?: Readonly<Record<string, string>>;
 };
 
 const childrenProp = "children";
@@ -241,6 +243,43 @@ export const fixtures: {
     },
     controlPart: "input",
   },
+  InputBase: {
+    tag: "div",
+    booleanAttribute: "disabled",
+    takesDisplay: true,
+    polymorphic: false,
+    elementProps: {
+      bottomSection: true,
+      description: true,
+      error: "flag",
+      label: true,
+      leftSection: true,
+      rightSection: true,
+      success: "flag",
+    },
+    props: {
+      label: "Label",
+      withAsterisk: true,
+      description: "Hint",
+      error: "Err",
+      success: "Ok",
+      leftSection: "L",
+      rightSection: "R",
+      bottomSection: "B",
+    },
+    controlPart: "input",
+  },
+  InputClearButton: {
+    tag: "button",
+    booleanAttribute: "disabled",
+    takesDisplay: true,
+    polymorphic: false,
+    elementProps: { children: true },
+    props: { children: "Clear" },
+    standalone: true,
+    wraps: "CloseButton",
+    keptStyle: { "pointer-events": "all" },
+  },
   InputDescription: {
     tag: "p",
     booleanAttribute: "hidden",
@@ -418,6 +457,7 @@ export const fixtures: {
       bottomSection: "B",
     },
     controlPart: "input",
+    wraps: "InputBase",
   },
   UnstyledButton: {
     tag: "button",

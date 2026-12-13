@@ -200,6 +200,68 @@ export const textInputSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      says: "TextInput is InputBase with a text input: each part carries InputBase's stable class before TextInput's, and the input has type text",
+      about: "shared attributes",
+      fixture: unbuilt("TextInput", { label: "Name", class: "given" }),
+      assert: ({ root }) => {
+        const input = root.querySelector("input");
+        const label = root.querySelector("label");
+        expect([...root.classList].slice(-3), "the root's classes").toEqual([
+          "osechi-InputBase-root",
+          "osechi-TextInput-root",
+          "given",
+        ]);
+        expect(input?.classList.contains("osechi-InputBase-input"), "InputBase's input").toBe(true);
+        expect(input?.classList.contains("osechi-TextInput-input"), "TextInput's input").toBe(true);
+        expect(label?.classList.contains("osechi-InputBase-label"), "InputBase's label").toBe(true);
+        expect(input?.getAttribute("type"), "the type").toBe("text");
+      },
+      status: "holds",
+    },
+    {
+      says: "mod and the data attributes given for the root land on the root, not on the input",
+      about: "shared attributes",
+      fixture: unbuilt("TextInput", {
+        "aria-label": "Name",
+        mod: { foo: true },
+        attributes: { root: { "data-x": "1" } },
+      }),
+      assert: ({ root }) => {
+        const input = root.querySelector("input");
+        expect(root.hasAttribute("data-foo"), "mod on the root").toBe(true);
+        expect(root.getAttribute("data-x"), "the root's attribute").toBe("1");
+        expect(root.getAttribute("data-size"), "the size on the root").toBe("sm");
+        expect(input?.hasAttribute("data-foo"), "no mod on the input").toBe(false);
+        expect(input?.hasAttribute("data-x"), "no root attribute on the input").toBe(false);
+        expect(input?.hasAttribute("data-size"), "no size on the input").toBe(false);
+      },
+      status: "holds",
+    },
+    {
+      says: "a theme's defaultProps for InputBase reach a TextInput, which renders InputBase and has no default of its own for them",
+      about: "shared attributes",
+      fixture: {
+        ...unbuilt("TextInput", { "aria-label": "Name", label: "Name" }),
+        provider: {
+          props: {
+            theme: {
+              components: {
+                InputBase: { defaultProps: { size: "lg", variant: "filled", labelElement: "div" } },
+              },
+            },
+          },
+        },
+      },
+      assert: ({ root }) => {
+        expect(root.getAttribute("data-size"), "the size").toBe("lg");
+        expect(root.querySelector("input")?.getAttribute("data-variant"), "the variant").toBe(
+          "filled",
+        );
+        expect(root.querySelector("label"), "the label element").toBeNull();
+      },
+      status: "holds",
+    },
+    {
       says: "the class goes to the root, and every other attribute to the input",
       about: "shared attributes",
       fixture: unbuilt("TextInput", {

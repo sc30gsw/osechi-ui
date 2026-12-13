@@ -22,6 +22,7 @@ jobs:
           - verify-configurator
           - verify-formal-accordion
           - verify-formal-button-states
+          - verify-formal-input-states
           - verify-formal-tabs
           - verify-headless-seam
           - verify-library-stylesheet

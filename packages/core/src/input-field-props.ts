@@ -133,3 +133,5 @@ export function wrapperProps<Props extends InputWrapperOwnProps>(
   const keys: readonly PropertyKey[] = inputWrapperKeys;
   return omit(props, (key) => !keys.includes(key));
 }
+
+export type InputBaseOwnProps = InputFieldProps & InputWrapperOwnProps;

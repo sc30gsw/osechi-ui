@@ -13,6 +13,7 @@ import config from "#/vite.config.ts";
 type FallowConfig = {
   entry?: string[];
   supportEntry?: string[];
+  resolve?: { conditions?: string[] };
   ignoreFindings?: string[];
   ignoreExports?: { file: string; exports: string[] }[];
   ignoreDependencyOverrides?: { package: string }[];
@@ -238,4 +239,15 @@ test(`fallow reports no tracked file that an override in vite.config.ts turning 
   expect(patterns.length).toBeGreaterThan(0);
   expect(loaded.length).toBeGreaterThan(0);
   expect(loaded.filter((file) => unused.has(file))).toEqual([]);
+});
+
+test("the dead-code check reads each source condition the repository's type check reads, so it resolves a library whose dist is not built", () => {
+  const { compilerOptions } = JSON.parse(
+    readFileSync(join(repositoryRoot, "tsconfig.base.json"), "utf8"),
+  ) as { compilerOptions: { customConditions: string[] } };
+  const fallow = JSON.parse(readFileSync(join(repositoryRoot, configFile), "utf8")) as FallowConfig;
+
+  expect(fallow.resolve?.conditions ?? []).toEqual(
+    expect.arrayContaining(compilerOptions.customConditions),
+  );
 });

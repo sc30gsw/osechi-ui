@@ -82,6 +82,7 @@
     "apps/storybook/tests/support/story-reporter.ts",
     "scripts/observed-tests-reporter.ts"
   ],
+  "resolve": { "conditions": ["osechi-source"] },
   "ignoreFindings": ["tests/fixtures/tarball-consumer/**", "apps/configurator/scenes/**"],
   "ignoreUnresolvedImports": ["#/tests/fixtures/primitive-rules/*/tests/support/*"],
   "ignoreDependencyOverrides": [

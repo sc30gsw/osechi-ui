@@ -221,7 +221,7 @@ function gateProblems(workflow: Workflow): string[] {
   const job: Job = workflow.jobs?.[verifyJob] ?? {};
   const keys = Object.keys(job).sort();
   const wantedKeys = ["if", "needs", "runs-on", "steps", "timeout-minutes"];
-  const [step, ...rest] = job.steps ?? [];
+  const [setUp, step, ...rest] = job.steps ?? [];
   const run = typeof step?.run === "string" ? step.run : "";
   const results = isDeepStrictEqual(step?.env, { RESULTS: "${{ join(needs.*.result, ' ') }}" });
   const needed = Array.isArray(job.needs) ? job.needs.map(String) : [];
@@ -244,9 +244,14 @@ function gateProblems(workflow: Workflow): string[] {
     ...(typeof job["timeout-minutes"] === "number"
       ? []
       : [`give the ${verifyJob} job timeout-minutes.`]),
+    ...(setUp !== undefined && actionOf(setUp) === "voidzero-dev/setup-vp"
+      ? []
+      : [
+          `the ${verifyJob} job starts with the Vite+ setup every job has, so each job reads Node from package.json.`,
+        ]),
     ...(rest.length === 0 && step !== undefined && Object.keys(step).sort().join() === "env,run"
       ? []
-      : [`the ${verifyJob} job has one step that sets only run and env.`]),
+      : [`the ${verifyJob} job has a Vite+ setup and then one step that sets only run and env.`]),
     ...(results &&
     /for result in \$RESULTS; do\n\s+test "\$result" = success \|\| exit 1\n\s*done/.test(run)
       ? []

@@ -225,19 +225,19 @@ const gatheredWrongly: [string, Change][] = [
   [
     "a verify step that passes whatever the results",
     (workflow) => {
-      Object.assign(workflow.jobs?.[verifyJob]?.steps?.[0] ?? {}, { run: "true" });
+      Object.assign(workflow.jobs?.[verifyJob]?.steps?.[1] ?? {}, { run: "true" });
     },
   ],
   [
     "a verify step that reads other results",
     (workflow) => {
-      Object.assign(workflow.jobs?.[verifyJob]?.steps?.[0] ?? {}, { env: { RESULTS: "success" } });
+      Object.assign(workflow.jobs?.[verifyJob]?.steps?.[1] ?? {}, { env: { RESULTS: "success" } });
     },
   ],
   [
     "a verify step that takes skipped for success",
     (workflow) => {
-      Object.assign(workflow.jobs?.[verifyJob]?.steps?.[0] ?? {}, {
+      Object.assign(workflow.jobs?.[verifyJob]?.steps?.[1] ?? {}, {
         run: 'for result in $RESULTS; do\n  test "$result" = failure || exit 1\ndone\n',
       });
     },

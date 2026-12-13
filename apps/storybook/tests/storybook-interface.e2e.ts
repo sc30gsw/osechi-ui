@@ -32,6 +32,7 @@ const schemes = ["light", "dark"] as const;
 const wideScreen = { width: 1440, height: 1000 };
 const narrowScreen = { width: 600 };
 const layoutTimeout = 300_000;
+const componentExpandsWithin = 2_000;
 
 function componentIdOf({ id }: StoryIndexEntry): string {
   return id.slice(0, id.indexOf(componentAndStorySeparator));
@@ -144,8 +145,13 @@ async function openPlayStory(
   withoutIdleCallbacks: boolean,
 ): Promise<void> {
   await openInterface(app, browser, { withoutIdleCallbacks });
-  await browser.locator(`[data-item-id="${componentIdOf(story)}"]`).click();
-  await browser.locator(`[data-item-id="${story.id}"]`).click();
+  const component = `[data-item-id="${componentIdOf(story)}"]`;
+  const item = browser.locator(`[data-item-id="${story.id}"]`);
+  await browser.locator(component).click();
+  await item.waitFor({ timeout: componentExpandsWithin }).catch(async () => {
+    await browser.locator(`${component} button`).click();
+  });
+  await item.click();
   await expect
     .poll(async () => new URL(await browser.url()).searchParams.get("path"))
     .toBe(`/story/${story.id}`);

@@ -9,10 +9,12 @@ import { collapseSpec } from "#/spec/Collapse.ts";
 import { colorSchemeScriptSpec } from "#/spec/ColorSchemeScript.ts";
 import { containerSpec } from "#/spec/Container.ts";
 import { flexSpec } from "#/spec/Flex.ts";
+import { focusTrapSpec } from "#/spec/FocusTrap.ts";
 import { gridSpec } from "#/spec/Grid.ts";
 import { inputSpec } from "#/spec/Input.ts";
 import { groupSpec } from "#/spec/Group.ts";
 import { loaderSpec } from "#/spec/Loader.ts";
+import { portalSpec } from "#/spec/Portal.ts";
 import { simpleGridSpec } from "#/spec/SimpleGrid.ts";
 import { spaceSpec } from "#/spec/Space.ts";
 import { stackSpec } from "#/spec/Stack.ts";
@@ -64,6 +66,7 @@ export const registry = {
   },
   Container: { function: { written: containerSpec }, look: "draws none" },
   Flex: { function: { written: flexSpec }, look: "draws none" },
+  FocusTrap: { function: { written: focusTrapSpec }, look: "draws none" },
   Grid: { function: { written: gridSpec }, look: "draws none" },
   GridCol: { coveredBy: "Grid" },
   Group: { function: { written: groupSpec }, look: "draws none" },
@@ -77,6 +80,8 @@ export const registry = {
   InputSuccess: { coveredBy: "Input" },
   InputWrapper: { coveredBy: "Input" },
   Loader: { function: { written: loaderSpec }, look: { written: loaderLook } },
+  OptionalPortal: { coveredBy: "Portal" },
+  Portal: { function: { written: portalSpec }, look: "draws none" },
   Modal: {
     function: { written: modalSpec, completedBy: "step 13" },
     look: { writtenBy: "step 13" },

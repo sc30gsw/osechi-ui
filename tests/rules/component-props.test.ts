@@ -360,6 +360,7 @@ test(
       },
       Container: { size: '"md"', strategy: '"block"' },
       Flex: { component: '"div"' },
+      FocusTrap: { active: "true" },
       Grid: { columns: "12", grow: "false" },
       Group: { preventGrowOverflow: "true" },
       Input: {
@@ -392,7 +393,9 @@ test(
       InputPlaceholder: { error: "false" },
       InputWrapper: { labelElement: '"label"', required: "false" },
       Loader: { type: '"oval"' },
+      Portal: { reuseTargetNode: "true" },
       SimpleGrid: { autoFlow: '"auto-fill"' },
+      OptionalPortal: { withinPortal: "true" },
       OsechiProvider: {
         cssVariablesSelector: '":root"',
         defaultColorScheme: '"light"',

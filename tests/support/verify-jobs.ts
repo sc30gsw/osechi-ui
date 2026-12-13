@@ -1,0 +1,376 @@
+import { isDeepStrictEqual } from "node:util";
+import { resolve } from "node:path";
+import { staticStorybookDirectory } from "#/apps/storybook/tests/support/test-servers.ts";
+import { engineNames } from "#/scripts/browser-engines.mjs";
+import { rootManifest } from "#/scripts/repository.ts";
+import {
+  onEveryPullRequest,
+  onEveryPushToMain,
+  triggerProblems,
+} from "#/tests/support/triggers.ts";
+import {
+  actionOf,
+  gateJobProblems,
+  type Job,
+  type Step,
+  type Workflow,
+} from "#/tests/support/workflows.ts";
+import { repositoryRoot } from "#/tests/support/workspace.ts";
+
+export const ciWorkflow = ".github/workflows/ci.yml";
+export const verifyJob = "verify";
+export const pieceNames = ["static", "test", "stories", "e2e", "storybook"] as const;
+export type PieceName = (typeof pieceNames)[number];
+
+const uploadAction = "actions/upload-artifact";
+const pullRequestOnly = "github.event_name == 'pull_request'";
+const runsDespiteAFailure = /\b(?:always|failure|cancelled)\s*\(/;
+const privateTermsEnv = { OSECHI_PRIVATE_TERMS: "${{ secrets.OSECHI_PRIVATE_TERMS }}" };
+const storySpecElsewhere = { ...privateTermsEnv, OSECHI_STORY_SPEC_ELSEWHERE: "1" };
+const e2eEnv = {
+  ...privateTermsEnv,
+  OSECHI_E2E_CHANGED_SINCE:
+    "${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}",
+};
+const installEngines = `vp exec playwright install --with-deps ${engineNames.join(" ")}`;
+const storybookBuild = "vp run -F @osechi/storybook build-storybook";
+const stateOfAFinishedJob = "success";
+const gateScript = `for result in $RESULTS; do\n  test "$result" = ${stateOfAFinishedJob} || exit 1\ndone\n`;
+
+export function verifyChain(): string[] {
+  return (rootManifest().scripts?.verify ?? "").split(" && ");
+}
+
+type Chain = {
+  lockfile: string;
+  check: string;
+  lint: string;
+  privateTerms: string;
+  fallow: string;
+  build: string;
+  vitest: string;
+  e2e: string[];
+};
+
+function chainOf(): Chain {
+  const [lockfile, check, lint, privateTerms, fallow, build, vitest, ...e2e] = verifyChain();
+  return { lockfile, check, lint, privateTerms, fallow, build, vitest, e2e };
+}
+
+function projectsSelected(filters: readonly string[], name: string): boolean {
+  const matches = (pattern: string): boolean =>
+    new RegExp(`^${pattern.split("*").map(escaped).join(".*")}$`).test(name);
+  const negated = filters
+    .filter((filter) => filter.startsWith("!"))
+    .map((filter) => filter.slice(1));
+  const wanted = filters.filter((filter) => !filter.startsWith("!"));
+  return !negated.some(matches) && (wanted.length === 0 || wanted.some(matches));
+}
+
+function escaped(text: string): string {
+  return text.replace(/[.+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function projectFiltersOf(command: string): string[] {
+  return [...command.matchAll(/--project '([^']+)'/g)].map(([, filter]) => filter);
+}
+
+function runOf(job: Job | undefined, marker: string): string {
+  return (job?.steps ?? []).find((step) => step.run?.includes(marker))?.run?.trim() ?? "";
+}
+
+function shardsOf(workflow: Workflow): number[] {
+  const matrix: unknown = (workflow.jobs?.test?.strategy as { matrix?: unknown } | undefined)
+    ?.matrix;
+  const shards: unknown =
+    typeof matrix === "object" && matrix !== null ? Reflect.get(matrix, "shard") : undefined;
+  return Array.isArray(shards) ? shards.map(Number) : [];
+}
+
+function shardProblems(matrix: unknown): string[] {
+  if (typeof matrix !== "object" || matrix === null) return ["the test job has no matrix."];
+  const beyond = Object.keys(matrix).filter((key) => key !== "shard");
+  const shards: unknown = Reflect.get(matrix, "shard");
+  const wanted = Array.isArray(shards) ? shards.map((_, index) => index + 1) : [];
+  return [
+    ...beyond.map(
+      (key) =>
+        `the matrix of the test job sets ${key}, which can leave a shard out; it sets only shard.`,
+    ),
+    ...(Array.isArray(shards) && shards.length > 0 && isDeepStrictEqual(shards, wanted)
+      ? []
+      : [`the shards of the test job are ${JSON.stringify(shards)}, not 1 to a count.`]),
+  ];
+}
+
+const argumentsOfARun = /^(?:--target (\S+))?(?: ?--shard (\d+)\/(\d+))?$/;
+
+type Slice = { target: string | undefined; index: number; total: number };
+
+function sliceOf(text: string): Slice | undefined {
+  const [, target, index, total] = argumentsOfARun.exec(text) ?? [];
+  if (argumentsOfARun.exec(text) === null) return undefined;
+  return {
+    target,
+    index: index === undefined ? 1 : Number(index),
+    total: total === undefined ? 1 : Number(total),
+  };
+}
+
+type Entry = { script: string; arguments: string; keys: string[] };
+
+function entriesOf(include: unknown[]): Entry[] {
+  return include.map((entry) => ({
+    script: String(Reflect.get(Object(entry), "script")),
+    arguments: String(Reflect.get(Object(entry), "arguments") ?? ""),
+    keys: Object.keys(Object(entry)),
+  }));
+}
+
+function targetProblems(script: string, target: string, parts: readonly Slice[]): string[] {
+  const total = parts[0]?.total ?? 1;
+  const seen = parts.map(({ index }) => index).sort((a, b) => a - b);
+  const whole = Array.from({ length: total }, (_, index) => index + 1);
+  const same = parts.every((part) => part.total === total);
+  if (parts.length > 0 && same && isDeepStrictEqual(seen, whole)) return [];
+  return [
+    `the e2e matrix does not run all of ${script}${target === "" ? "" : ` in ${target}`}: its slices are ${JSON.stringify(parts)}.`,
+  ];
+}
+
+function scriptProblems(script: string, entries: readonly Entry[]): string[] {
+  const slices = entries
+    .filter((entry) => entry.script === script)
+    .map((entry) => sliceOf(entry.arguments));
+  const given = slices.filter((slice) => slice !== undefined);
+  if (given.length !== slices.length) {
+    return [
+      `the e2e matrix runs ${script} with arguments that are not --target and --shard alone.`,
+    ];
+  }
+  const byTarget = Map.groupBy(given, ({ target }) => target ?? "");
+  const everyEngineAtOnce = byTarget.has("") && byTarget.size === 1;
+  return [
+    ...(everyEngineAtOnce ? [""] : engineNames).flatMap((target) =>
+      targetProblems(script, target, byTarget.get(target) ?? []),
+    ),
+    ...(!everyEngineAtOnce && byTarget.has("")
+      ? [`the e2e matrix runs ${script} in every engine and in single engines too.`]
+      : []),
+  ];
+}
+
+function matrixOfE2eProblems(scripts: readonly string[]): (matrix: unknown) => string[] {
+  return (matrix) => {
+    if (typeof matrix !== "object" || matrix === null) return ["the e2e job has no matrix."];
+    const include: unknown = Reflect.get(matrix, "include");
+    if (!Array.isArray(include)) return ["the matrix of the e2e job has no include list."];
+    const entries = entriesOf(include);
+    return [
+      ...Object.keys(matrix)
+        .filter((key) => key !== "include")
+        .map((key) => `the matrix of the e2e job sets ${key}, which can leave a run out.`),
+      ...entries
+        .filter(({ keys }) => keys.some((key) => key !== "script" && key !== "arguments"))
+        .map(
+          ({ script }) =>
+            `an entry of the e2e matrix for ${script} sets more than script and arguments.`,
+        ),
+      ...entries
+        .filter(({ script }) => !scripts.includes(script))
+        .map(({ script }) => `the e2e matrix runs ${script}, which no command of verify runs.`),
+      ...scripts.flatMap((script) => scriptProblems(script, entries)),
+    ];
+  };
+}
+
+function uploadProblems(job: Job | undefined): string[] {
+  const uploads = (job?.steps ?? []).filter((step) => actionOf(step) === uploadAction);
+  const [upload] = uploads;
+  if (uploads.length !== 1 || upload === undefined) {
+    return [`the storybook job has ${uploads.length} ${uploadAction} steps, not one.`];
+  }
+  const found = {
+    path: resolve(repositoryRoot, String(upload.with?.path)),
+    ifNoFilesFound: upload.with?.["if-no-files-found"],
+    keptForDays: Number.isInteger(upload.with?.["retention-days"])
+      ? Number(upload.with?.["retention-days"]) > 0
+      : false,
+    onlyOnAPullRequest: upload.if === pullRequestOnly,
+    runsOnlyAfterSuccess: !runsDespiteAFailure.test(JSON.stringify(upload.if ?? "")),
+    continuesOnError: (upload["continue-on-error"] ?? false) !== false,
+    isTheLastStep: job?.steps?.at(-1) === upload,
+  };
+  const wanted = {
+    path: staticStorybookDirectory,
+    ifNoFilesFound: "error",
+    keptForDays: true,
+    onlyOnAPullRequest: true,
+    runsOnlyAfterSuccess: true,
+    continuesOnError: false,
+    isTheLastStep: true,
+  };
+  return isDeepStrictEqual(found, wanted)
+    ? []
+    : [
+        `the storybook job must upload the static build in its last step, on a pull request only, once the build passed, with if-no-files-found: error and a whole number of retention-days, and no continue-on-error; it has ${JSON.stringify(found)}.`,
+      ];
+}
+
+function gateStepsProblems(steps: Step[]): string[] {
+  const [checkout, setUp, step, ...rest] = steps;
+  return [
+    ...(checkout !== undefined &&
+    actionOf(checkout) === "actions/checkout" &&
+    setUp !== undefined &&
+    actionOf(setUp) === "voidzero-dev/setup-vp" &&
+    Reflect.get(setUp.with ?? {}, "run-install") === false
+      ? []
+      : [
+          `the ${verifyJob} job checks out the repository and sets up Vite+ without an install, so the Node version file it names exists.`,
+        ]),
+    ...(rest.length === 0 && step !== undefined && Object.keys(step).sort().join() === "env,run"
+      ? []
+      : [
+          `the ${verifyJob} job has a checkout, a Vite+ setup and then one step that sets only run and env.`,
+        ]),
+  ];
+}
+
+function gateProblems(workflow: Workflow): string[] {
+  const needs = Object.keys(workflow.jobs ?? {}).filter((name) => name !== verifyJob);
+  const job: Job = workflow.jobs?.[verifyJob] ?? {};
+  const keys = Object.keys(job).sort();
+  const wantedKeys = ["if", "needs", "runs-on", "steps", "timeout-minutes"];
+  const step = job.steps?.[2];
+  const run = typeof step?.run === "string" ? step.run : "";
+  const results = isDeepStrictEqual(step?.env, { RESULTS: "${{ join(needs.*.result, ' ') }}" });
+  const needed = Array.isArray(job.needs) ? job.needs.map(String) : [];
+  return [
+    ...(keys.every((key) => wantedKeys.includes(key))
+      ? []
+      : [
+          `the ${verifyJob} job sets ${keys.filter((key) => !wantedKeys.includes(key)).join(", ")}; it sets only ${wantedKeys.join(", ")}.`,
+        ]),
+    ...(isDeepStrictEqual([...needed].sort(), [...needs].sort())
+      ? []
+      : [
+          `the ${verifyJob} job needs ${JSON.stringify(needed)}, not every other job of the workflow, ${JSON.stringify(needs)}.`,
+        ]),
+    ...(job.if === "${{ always() }}"
+      ? []
+      : [
+          `the ${verifyJob} job has if ${JSON.stringify(job.if)}, not "\${{ always() }}": a failed job it needs would skip it, and a skipped required check passes.`,
+        ]),
+    ...(typeof job["timeout-minutes"] === "number"
+      ? []
+      : [`give the ${verifyJob} job timeout-minutes.`]),
+    ...gateStepsProblems(job.steps ?? []),
+    ...(results && run === gateScript
+      ? []
+      : [
+          `the ${verifyJob} job's step must fail unless every result in $RESULTS is ${stateOfAFinishedJob}.`,
+        ]),
+  ];
+}
+
+function chainProblems(workflow: Workflow): string[] {
+  const commands = Object.values(workflow.jobs ?? {}).flatMap((job) =>
+    (job.steps ?? []).flatMap((step: Step) =>
+      typeof step.run === "string" ? [step.run.trim()] : [],
+    ),
+  );
+  const matrix: unknown = (workflow.jobs?.e2e?.strategy as { matrix?: unknown } | undefined)
+    ?.matrix;
+  const include: unknown =
+    typeof matrix === "object" && matrix !== null ? Reflect.get(matrix, "include") : [];
+  const matrixScripts = Array.isArray(include)
+    ? include.map((entry: unknown) => String(Reflect.get(Object(entry), "script")))
+    : [];
+  return verifyChain()
+    .filter(
+      (element) =>
+        !commands.some((command) => command === element || command.startsWith(`${element} `)) &&
+        !(element.startsWith("vp run ") && matrixScripts.includes(element.slice("vp run ".length))),
+    )
+    .map((element) => `no job of ${ciWorkflow} runs ${element}, a command of verify.`);
+}
+
+function projectProblems(workflow: Workflow, names: readonly string[]): string[] {
+  const filters = projectFiltersOf(runOf(workflow.jobs?.stories, chainOf().vitest));
+  const storyProjects = names.filter((name) => name.startsWith("stories") || name === "story spec");
+  const selected = names.filter((name) => projectsSelected(filters, name));
+  return isDeepStrictEqual(selected, storyProjects)
+    ? []
+    : [
+        `the stories job runs the projects ${JSON.stringify(selected)}, not every stories project and the story spec, ${JSON.stringify(storyProjects)}, which reads the records of the stories projects of its own run.`,
+      ];
+}
+
+export function verifyJobsProblems(
+  workflows: Record<string, Workflow>,
+  projectNames: readonly string[],
+): string[] {
+  const ci = workflows[ciWorkflow] ?? {};
+  const chain = chainOf();
+  const shards = shardsOf(ci).length;
+  const jobNames = Object.keys(ci.jobs ?? {});
+  const e2eScripts = chain.e2e.map((command) => command.replace(/^vp run /, ""));
+  const decoys = Object.entries(workflows).flatMap(([file, { jobs = {} }]) =>
+    Object.entries(jobs)
+      .filter(
+        ([key, job]) =>
+          (key === verifyJob || job.name === verifyJob) &&
+          !(file === ciWorkflow && key === verifyJob),
+      )
+      .map(
+        ([key]) =>
+          `${file}: the ${key} job is keyed or named ${verifyJob}; only the job of ${ciWorkflow} that gathers the others may be.`,
+      ),
+  );
+  const piece = (
+    name: PieceName,
+    command: string,
+    options: Parameters<typeof gateJobProblems>[3],
+  ) => gateJobProblems(ci, name, command, options);
+  return [
+    ...(isDeepStrictEqual([...jobNames].sort(), [...pieceNames, verifyJob].sort())
+      ? []
+      : [
+          `${ciWorkflow}: the jobs are ${JSON.stringify(jobNames)}, not ${JSON.stringify([...pieceNames, verifyJob])}.`,
+        ]),
+    ...[onEveryPullRequest, onEveryPushToMain]
+      .flatMap((rule) => triggerProblems(ci.on, rule))
+      .map((problem) => `${ciWorkflow}: ${problem}`),
+    ...piece("static", chain.privateTerms, {
+      env: privateTermsEnv,
+      runsBeforeTheGate: [chain.lockfile, chain.check, chain.lint, chain.fallow],
+    }),
+    ...piece("test", `${chain.vitest} --shard=\${{ matrix.shard }}/${shards}`, {
+      setsUpJava: true,
+      env: storySpecElsewhere,
+      runsBeforeTheGate: [installEngines, chain.build],
+      matrixProblems: shardProblems,
+    }),
+    ...piece("stories", `${chain.vitest} --project 'stories*' --project 'story spec'`, {
+      setsUpJava: true,
+      env: privateTermsEnv,
+      runsBeforeTheGate: [installEngines, chain.build],
+    }),
+    ...piece("e2e", "vp run ${{ matrix.script }} ${{ matrix.arguments }}", {
+      setsUpJava: true,
+      env: e2eEnv,
+      runsBeforeTheGate: [installEngines, chain.build],
+      matrixProblems: matrixOfE2eProblems(e2eScripts),
+    }),
+    ...piece("storybook", storybookBuild, {
+      runsBeforeTheGate: [chain.build],
+      stepsAfterTheGate: 1,
+    }),
+    ...uploadProblems(ci.jobs?.storybook),
+    ...gateProblems(ci),
+    ...chainProblems(ci),
+    ...projectProblems(ci, projectNames),
+    ...decoys,
+  ].map((problem) => (problem.startsWith(".github") ? problem : `${ciWorkflow}: ${problem}`));
+}

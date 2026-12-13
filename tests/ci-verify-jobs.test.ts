@@ -251,9 +251,17 @@ const gatheredWrongly: [string, Change][] = [
     },
   ],
   [
-    "a verify job that cannot read its Node version file",
+    "a verify job that checks out nothing",
     (workflow) => {
-      workflow.jobs?.[verifyJob]?.steps?.splice(0, 1);
+      Object.assign(workflow.jobs?.[verifyJob]?.steps?.[0] ?? {}, {
+        uses: "actions/cache@v4",
+      });
+    },
+  ],
+  [
+    "a verify job that installs the dependencies it never uses",
+    (workflow) => {
+      Reflect.deleteProperty(workflow.jobs?.[verifyJob]?.steps?.[1]?.with ?? {}, "run-install");
     },
   ],
   [

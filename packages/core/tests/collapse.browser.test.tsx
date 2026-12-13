@@ -2,6 +2,7 @@ import { render } from "@solidjs/web";
 import { createSignal, flush } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
+import { holdBackStartedTransitions } from "./unstarted-transition.ts";
 
 const { Collapse } = (await import("#/dist/index.js")) as typeof Library;
 
@@ -169,22 +170,9 @@ test("expanding reports its end only once its transition has run, even when the 
     onTransitionEnd: () => opacities.push(getComputedStyle(collapse.root()).opacity),
   });
   const element = collapse.root();
-  let seen = true;
-  const animationsOf = element.getAnimations.bind(element);
-  const removeAttribute = element.removeAttribute.bind(element);
-  const computed = window.getComputedStyle;
-  element.getAnimations = (options) => (seen ? animationsOf(options) : []);
-  element.removeAttribute = (name) => {
-    if (name === "data-starting-style") seen = false;
-    removeAttribute(name);
-  };
-  window.getComputedStyle = (target, pseudo) => {
-    if (target === element) seen = true;
-    return computed(target, pseudo);
-  };
+  holdBackStartedTransitions(element);
 
   collapse.expand(true);
   await expect.poll(() => opacities.length, { timeout: 5000 }).toBe(1);
-  window.getComputedStyle = computed;
   expect(opacities, "the opacity when the end was reported").toEqual(["1"]);
 });

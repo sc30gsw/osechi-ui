@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import { createEffect, createMemo, onSettled, Show, untrack } from "solid-js";
+import { createEffect, createMemo, onCleanup, onSettled, Show, untrack } from "solid-js";
 import { useAccordion, useAccordionItem } from "#/src/accordion-context.ts";
 import { afterTransitions } from "#/src/after-transitions.ts";
 import { partId } from "#/src/headless.ts";
@@ -68,6 +68,7 @@ export function AccordionPanel(rawProps: AccordionPanelProps) {
   let announced = untrack(open);
   let changingTo: boolean | undefined;
   let panel: HTMLElement | undefined;
+  onCleanup(() => (changingTo = undefined));
   const announce = (opening: boolean) => {
     announced = opening;
     changingTo = opening;

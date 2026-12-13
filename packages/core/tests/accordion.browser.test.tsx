@@ -2,6 +2,7 @@ import { render } from "@solidjs/web";
 import { createSignal, flush } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
+import { holdBackStartedTransitions } from "./unstarted-transition.ts";
 
 const { Accordion } = (await import("#/dist/index.js")) as typeof Library;
 
@@ -91,25 +92,39 @@ test("a panel reports the end of its opening only once its transition has run, e
     host,
   );
   const element = host.querySelector<HTMLElement>('[role="region"]') as HTMLElement;
-  let seen = true;
-  const animationsOf = element.getAnimations.bind(element);
-  const removeAttribute = element.removeAttribute.bind(element);
-  const computed = window.getComputedStyle;
-  element.getAnimations = (options) => (seen ? animationsOf(options) : []);
-  element.removeAttribute = (name) => {
-    if (name === "data-starting-style") seen = false;
-    removeAttribute(name);
-  };
-  window.getComputedStyle = (target, pseudo) => {
-    if (target === element) seen = true;
-    return computed(target, pseudo);
-  };
+  holdBackStartedTransitions(element);
 
   host.querySelector<HTMLButtonElement>("button")?.click();
   flush();
   await expect.poll(() => opacities.length, { timeout: 5000 }).toBe(1);
   expect(opacities, "the panel's opacity when the end was reported").toEqual(["1"]);
-  window.getComputedStyle = computed;
   dispose();
   host.remove();
+});
+
+test("a panel taken away while its transition runs reports no end", async () => {
+  const calls: string[] = [];
+  const host = document.createElement("div");
+  document.body.append(host);
+  const dispose = render(
+    () => (
+      <Accordion transitionDuration={200}>
+        <Accordion.Item value="shipping">
+          <Accordion.Control>Shipping</Accordion.Control>
+          <Accordion.Panel onTransitionEnd={() => calls.push("end")}>
+            Shipping panel
+          </Accordion.Panel>
+        </Accordion.Item>
+      </Accordion>
+    ),
+    host,
+  );
+  holdBackStartedTransitions(host.querySelector<HTMLElement>('[role="region"]') as HTMLElement);
+  host.querySelector<HTMLButtonElement>("button")?.click();
+  flush();
+  await new Promise((resolve) => setTimeout(resolve, 80));
+  dispose();
+  host.remove();
+  await new Promise((resolve) => setTimeout(resolve, 400));
+  expect(calls).toEqual([]);
 });

@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import { createEffect, Show, untrack } from "solid-js";
+import { createEffect, onCleanup, Show, untrack } from "solid-js";
 import { afterTransitions } from "#/src/after-transitions.ts";
 import { collapseVariables } from "#/src/Collapse.variables.ts";
 import { collapsible, createBehaviour, createCollapsibleController } from "#/src/headless.ts";
@@ -89,6 +89,7 @@ export function Collapse(rawProps: CollapseProps) {
   const controller = createCollapsibleController();
   let changingTo: boolean | undefined;
   let panel: HTMLElement | undefined;
+  onCleanup(() => (changingTo = undefined));
   const behaviour = createBehaviour(collapsible, () => ({
     defaultOpen: untrack(() => props.expanded) === true,
     controller,

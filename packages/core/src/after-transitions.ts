@@ -1,9 +1,11 @@
+function startPendingTransitions(element: HTMLElement): void {
+  getComputedStyle(element).getPropertyValue("display");
+}
+
 export function afterTransitions(element: HTMLElement | undefined, report: () => void): void {
-  if (element) getComputedStyle(element).getPropertyValue("opacity");
+  if (element) startPendingTransitions(element);
   const moving =
-    element
-      ?.getAnimations({ subtree: true })
-      .filter((animation) => "transitionProperty" in animation) ?? [];
+    element?.getAnimations().filter((animation) => animation instanceof CSSTransition) ?? [];
   if (moving.length === 0) {
     report();
     return;

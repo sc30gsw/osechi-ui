@@ -32,7 +32,6 @@ const schemes = ["light", "dark"] as const;
 const wideScreen = { width: 1440, height: 1000 };
 const narrowScreen = { width: 600 };
 const layoutTimeout = 300_000;
-const componentExpandsWithin = 2_000;
 
 function componentIdOf({ id }: StoryIndexEntry): string {
   return id.slice(0, id.indexOf(componentAndStorySeparator));
@@ -147,10 +146,15 @@ async function openPlayStory(
   await openInterface(app, browser, { withoutIdleCallbacks });
   const component = `[data-item-id="${componentIdOf(story)}"]`;
   const item = browser.locator(`[data-item-id="${story.id}"]`);
-  await browser.locator(component).click();
-  await item.waitFor({ timeout: componentExpandsWithin }).catch(async () => {
-    await browser.locator(`${component} button`).click();
-  });
+  await expect
+    .poll(async () => new URL(await browser.url()).searchParams.get("path"))
+    .not.toBeNull();
+  await browser.locator(component).waitFor();
+  const expanded = await browser.evaluate(
+    (selector) => document.querySelector(selector)?.getAttribute("aria-expanded") === "true",
+    component,
+  );
+  if (!expanded) await browser.locator(component).click();
   await item.click();
   await expect
     .poll(async () => new URL(await browser.url()).searchParams.get("path"))

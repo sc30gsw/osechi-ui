@@ -8,8 +8,9 @@ const { Accordion } = (await import("#/dist/index.js")) as typeof Library;
 const stylesheet = document.createElement("link");
 stylesheet.rel = "stylesheet";
 stylesheet.href = new URL("../dist/styles.css", import.meta.url).href;
-await new Promise((loaded) => {
+await new Promise((loaded, failed) => {
   stylesheet.addEventListener("load", loaded);
+  stylesheet.addEventListener("error", () => failed(new Error(`${stylesheet.href} did not load.`)));
   document.head.append(stylesheet);
 });
 

@@ -19,7 +19,6 @@ import {
 } from "#/tests/support/mount.tsx";
 import { wcag2AAndAATags } from "../../../tests/support/browser-gates.ts";
 import { colorContrastRule } from "../../../tests/support/contrast-exceptions.ts";
-import { everyComponentTimeout } from "../../../tests/support/every-component.ts";
 import {
   openSolidDiagnosticsGate,
   type SolidDiagnosticsGate,
@@ -59,63 +58,59 @@ function preview(host: HTMLElement): Element {
   return found.element();
 }
 
-test(
-  "for every component the library exports, the configurator has one control for each prop that has one, named exactly after the prop, once every group is open, and none for a prop the controls give none",
-  () => {
-    const problems = configuredComponents.flatMap((name) => {
-      const host = mount(name);
-      openEveryGroup(host);
-      const shown = preview(host);
-      const controls = controlsOf(host).filter(
-        ({ role, element }) => controlRoles.has(role) && !shown.contains(element),
-      );
-      const found = inputOf(name).props.flatMap((spec) => {
-        const count = controls.filter((control) => control.name === spec.name).length;
-        const expected = kindOf(spec).kind === "fixed" ? 0 : 1;
-        return count === expected
-          ? []
-          : [`${name}'s ${spec.name}: ${count} controls named after it, not ${expected}`];
-      });
-      return found;
+test("the configurator is given components to check", () => {
+  expect(configuredComponents.length).toBeGreaterThan(0);
+});
+
+test.for(configuredComponents)(
+  "for %s, the configurator has one control for each prop that has one, named exactly after the prop, once every group is open, and none for a prop the controls give none",
+  (name) => {
+    const host = mount(name);
+    openEveryGroup(host);
+    const shown = preview(host);
+    const controls = controlsOf(host).filter(
+      ({ role, element }) => controlRoles.has(role) && !shown.contains(element),
+    );
+    const problems = inputOf(name).props.flatMap((spec) => {
+      const count = controls.filter((control) => control.name === spec.name).length;
+      const expected = kindOf(spec).kind === "fixed" ? 0 : 1;
+      return count === expected
+        ? []
+        : [`${name}'s ${spec.name}: ${count} controls named after it, not ${expected}`];
     });
 
-    expect(configuredComponents.length).toBeGreaterThan(0);
     expect(problems).toEqual([]);
   },
-  everyComponentTimeout,
 );
 
-test(
-  "for every component, no two of the configurator's controls share an accessible name, and each control beside a prop's own is named after that prop",
-  () => {
-    const problems = configuredComponents.flatMap((name) => {
-      const host = mount(name);
-      openEveryGroup(host);
-      const input = inputOf(name);
-      const props = new Set([...input.props, ...argSpecsOf(input)].map((spec) => spec.name));
-      const shown = preview(host);
-      const controls = controlsOf(host).filter(
-        ({ role, element }) => role !== "radio" && !shown.contains(element),
-      );
-      const names = controls.map((control) => control.name);
-      const repeated = names.filter((named, at) => names.indexOf(named) !== at);
-      const strays = controls
-        .filter(
-          ({ name: named }) =>
-            ![...props].some((prop) => named === prop || named.startsWith(`${prop} `)),
-        )
-        .map(({ name: named }) => named);
-      return [
-        ...repeated.map((named) => `${name}: two controls are named ${JSON.stringify(named)}`),
-        ...strays
-          .filter((named) => ![copyLabel, copiedLabel, resetLabel, schemeLabel].includes(named))
-          .map((named) => `${name}: a control named ${JSON.stringify(named)} names no prop`),
-      ];
-    });
+test.for(configuredComponents)(
+  "for %s, no two of the configurator's controls share an accessible name, and each control beside a prop's own is named after that prop",
+  (name) => {
+    const host = mount(name);
+    openEveryGroup(host);
+    const input = inputOf(name);
+    const props = new Set([...input.props, ...argSpecsOf(input)].map((spec) => spec.name));
+    const shown = preview(host);
+    const controls = controlsOf(host).filter(
+      ({ role, element }) => role !== "radio" && !shown.contains(element),
+    );
+    const names = controls.map((control) => control.name);
+    const repeated = names.filter((named, at) => names.indexOf(named) !== at);
+    const strays = controls
+      .filter(
+        ({ name: named }) =>
+          ![...props].some((prop) => named === prop || named.startsWith(`${prop} `)),
+      )
+      .map(({ name: named }) => named);
+    const problems = [
+      ...repeated.map((named) => `${name}: two controls are named ${JSON.stringify(named)}`),
+      ...strays
+        .filter((named) => ![copyLabel, copiedLabel, resetLabel, schemeLabel].includes(named))
+        .map((named) => `${name}: a control named ${JSON.stringify(named)} names no prop`),
+    ];
 
     expect(problems).toEqual([]);
   },
-  everyComponentTimeout,
 );
 
 test(
@@ -551,24 +546,17 @@ test("a free field gives its value as it is typed, a number field keeps only wha
   expect(breakpoints.element().getAttribute("aria-invalid")).toBeNull();
 });
 
-test(
-  "every component's groups come in one order",
-  () => {
-    const order = ["Styles API", "Style props", "Visibility", "Element"];
-    const problems = configuredComponents.flatMap((name) => {
-      const host = mount(name);
-      const labels = [
-        ...host.querySelectorAll(`[${groupsAttribute}] [data-accordion-control]`),
-      ].map((control) => (control.textContent ?? "").replace(/ \(\d+\)$/, ""));
-      const known = labels.filter((label) => order.includes(label));
-      const sorted = [...known].sort((one, other) => order.indexOf(one) - order.indexOf(other));
-      return known.join() === sorted.join() ? [] : [`${name}: ${labels.join(", ")}`];
-    });
+test.for(configuredComponents)("%s's groups come in one order", (name) => {
+  const order = ["Styles API", "Style props", "Visibility", "Element"];
+  const host = mount(name);
+  const labels = [...host.querySelectorAll(`[${groupsAttribute}] [data-accordion-control]`)].map(
+    (control) => (control.textContent ?? "").replace(/ \(\d+\)$/, ""),
+  );
+  const known = labels.filter((label) => order.includes(label));
+  const sorted = [...known].sort((one, other) => order.indexOf(one) - order.indexOf(other));
 
-    expect(problems).toEqual([]);
-  },
-  everyComponentTimeout,
-);
+  expect(known.join(), `${name}: ${labels.join(", ")}`).toBe(sorted.join());
+});
 
 test("dismissing an opened Modal turns opened off and typing its label does not reopen it", async () => {
   const host = mount("Modal");
@@ -633,48 +621,44 @@ test("PreviewOf tracks each prop independently so changing label does not reopen
   expect(dialog?.textContent).toContain("Preferences");
 });
 
-test(
-  "every component starts with 0 changed and Reset disabled, editing any control or arg updates both together, and returning to the default clears both",
-  async () => {
-    const statusOf = (host: HTMLElement) =>
-      host.querySelector('section[aria-label="Code"]')?.textContent ?? "";
-    const resetOf = (host: HTMLElement) =>
-      [...host.querySelectorAll("button")].find((button) => button.textContent === resetLabel);
+const statusOf = (host: HTMLElement) =>
+  host.querySelector('section[aria-label="Code"]')?.textContent ?? "";
+const resetOf = (host: HTMLElement) =>
+  [...host.querySelectorAll("button")].find((button) => button.textContent === resetLabel);
 
-    for (const name of configuredComponents) {
-      const host = mount(name);
-      expect(statusOf(host), name).toContain("0 changed");
-      expect(resetOf(host)?.disabled, name).toBe(true);
-    }
+test.for(configuredComponents)("%s starts with 0 changed and Reset disabled", (name) => {
+  const host = mount(name);
+  expect(statusOf(host), name).toContain("0 changed");
+  expect(resetOf(host)?.disabled, name).toBe(true);
+});
 
-    const inputHost = mount("TextInput");
-    const placeholder = page
-      .elementLocator(inputHost)
-      .getByRole("textbox", { name: "placeholder", exact: true });
-    await userEvent.fill(placeholder, "name@example.com");
-    flush();
-    expect(statusOf(inputHost)).toContain("1 changed");
-    expect(resetOf(inputHost)?.disabled).toBe(false);
-    resetOf(inputHost)?.click();
-    flush();
-    expect(statusOf(inputHost)).toContain("0 changed");
-    expect(resetOf(inputHost)?.disabled).toBe(true);
+test("editing any control or arg updates the changed count and Reset together, and returning to the default clears both", async () => {
+  const inputHost = mount("TextInput");
+  const placeholder = page
+    .elementLocator(inputHost)
+    .getByRole("textbox", { name: "placeholder", exact: true });
+  await userEvent.fill(placeholder, "name@example.com");
+  flush();
+  expect(statusOf(inputHost)).toContain("1 changed");
+  expect(resetOf(inputHost)?.disabled).toBe(false);
+  resetOf(inputHost)?.click();
+  flush();
+  expect(statusOf(inputHost)).toContain("0 changed");
+  expect(resetOf(inputHost)?.disabled).toBe(true);
 
-    const buttonHost = mount("Button");
-    const variant = page
-      .elementLocator(buttonHost)
-      .getByRole("combobox", { name: "variant", exact: true });
-    await userEvent.selectOptions(variant, "outline");
-    flush();
-    expect(statusOf(buttonHost)).toContain("1 changed");
-    expect(resetOf(buttonHost)?.disabled).toBe(false);
-    await userEvent.selectOptions(variant, "filled");
-    flush();
-    expect(statusOf(buttonHost)).toContain("0 changed");
-    expect(resetOf(buttonHost)?.disabled).toBe(true);
-  },
-  everyComponentTimeout,
-);
+  const buttonHost = mount("Button");
+  const variant = page
+    .elementLocator(buttonHost)
+    .getByRole("combobox", { name: "variant", exact: true });
+  await userEvent.selectOptions(variant, "outline");
+  flush();
+  expect(statusOf(buttonHost)).toContain("1 changed");
+  expect(resetOf(buttonHost)?.disabled).toBe(false);
+  await userEvent.selectOptions(variant, "filled");
+  flush();
+  expect(statusOf(buttonHost)).toContain("0 changed");
+  expect(resetOf(buttonHost)?.disabled).toBe(true);
+});
 
 test("in a narrow 220px container, the Props panel shrinks without clipping its controls and the code scrolls horizontally instead of breaking tags", () => {
   const host = mount("Button");

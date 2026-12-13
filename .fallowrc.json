@@ -51,6 +51,7 @@
     "apps/playground/tests/size-radius-motion.e2e.ts",
     "apps/playground/tests/buttons-and-loader.e2e.ts",
     "apps/playground/tests/collapse.e2e.ts",
+    "apps/playground/tests/portal.e2e.ts",
     "apps/playground/tests/accordion.e2e.ts",
     "apps/playground/tests/accordion.model.e2e.ts",
     "apps/playground/tests/tabs-looks.e2e.ts",

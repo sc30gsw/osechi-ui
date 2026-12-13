@@ -11,6 +11,10 @@ import {
 } from "#/every-value.tsx";
 import type { AlikeGroup } from "#/every-value-judge.ts";
 import { type IndexedStoryFile, indexedStoryFiles } from "#/tests/support/stories.ts";
+import {
+  analyseTheLibrary,
+  libraryAnalysisTimeout,
+} from "../../../tests/support/every-component.ts";
 
 const indexTimeout = 60_000;
 let stories: EveryValueStory[] = [];
@@ -18,6 +22,8 @@ let stories: EveryValueStory[] = [];
 beforeAll(async () => {
   stories = (await Promise.all((await indexedStoryFiles()).map(everyValueStoriesIn))).flat();
 }, indexTimeout);
+
+beforeAll(analyseTheLibrary, libraryAnalysisTimeout);
 
 const byText = (a: string, b: string) => a.localeCompare(b);
 

@@ -127,14 +127,25 @@ export const carriedComponents: Record<string, Carried> = Object.fromEntries(
   ),
 );
 
-export type Around = { carrier: string; props: ConsumerProps };
+export type Around = {
+  carrier: string;
+  props: ConsumerProps;
+  within?: { name: string; props: ConsumerProps };
+};
 
 function created(name: string, props: ConsumerProps, around: Around | undefined) {
   if (around === undefined) return createComponent(builtNamed(name), props);
+  const { within } = around;
   return createComponent(builtNamed(around.carrier), {
     ...around.props,
     get children() {
-      return createComponent(builtNamed(name), props);
+      if (within === undefined) return createComponent(builtNamed(name), props);
+      return createComponent(builtNamed(within.name), {
+        ...within.props,
+        get children() {
+          return createComponent(builtNamed(name), props);
+        },
+      });
     },
   });
 }
@@ -144,11 +155,15 @@ export function renderBuilt(name: string, props: ConsumerProps): string {
 }
 
 export function renderBuiltWithin(around: Around, name: string, props: ConsumerProps): string {
-  return memberMarkupOf(
+  const member = builtStableClass(name, "");
+  const inCarrier = memberMarkupOf(
     renderToString(() => created(name, props, around)),
     builtStableClass(around.carrier, ""),
-    builtStableClass(name, builtRootPart),
+    member,
   );
+  return around.within === undefined
+    ? inCarrier
+    : memberMarkupOf(inCarrier, builtStableClass(around.within.name, ""), member);
 }
 
 export function renderBuiltUnder(

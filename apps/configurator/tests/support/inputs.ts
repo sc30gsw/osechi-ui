@@ -5,6 +5,10 @@ import { sceneRenders } from "#/src/scenes.ts";
 import type { ConfiguratorInput, Renders, Values } from "#/src/spec.ts";
 
 export const initials: { readonly [Name in keyof typeof Library]?: Values } = {
+  Accordion: { defaultValue: "shipping" },
+  AccordionControl: { children: "Returns" },
+  AccordionItem: { value: "returns" },
+  AccordionPanel: { children: "Returns panel" },
   Box: { children: "Content of a box", p: "md" },
   Button: { children: "Save" },
   ButtonGroup: { "aria-label": "Actions" },
@@ -14,12 +18,13 @@ export const initials: { readonly [Name in keyof typeof Library]?: Values } = {
   Collapse: { expanded: true },
   ColorSchemeScript: { localStorageKey: "story-color-scheme", nonce: "story-nonce" },
   Container: { children: "Content held to the container's width" },
-  Disclosure: { label: "Details", children: "Content shown when open" },
   Flex: { gap: "md", align: "center" },
   Grid: { gap: "md" },
   GridCol: { span: 6, children: "A column of six" },
   Group: { gap: "sm" },
   Input: { "aria-label": "Email", type: "email", placeholder: "you@example.com" },
+  InputBase: { "aria-label": "Email", type: "email", placeholder: "you@example.com" },
+  InputClearButton: { "aria-label": "Clear" },
   InputDescription: { children: "A description message" },
   InputError: { children: "An error message" },
   InputLabel: { children: "Email" },

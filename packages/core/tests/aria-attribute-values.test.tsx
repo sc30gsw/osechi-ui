@@ -14,16 +14,22 @@ type Where = [
 
 const places: Where[] = [
   [
-    "a Disclosure's root",
-    "Disclosure",
+    "a Button's root",
+    "Button",
     (given) => ({ attributes: { root: given } }),
     (html) => rootElementOf(html),
   ],
   [
-    "a Disclosure's content part",
-    "Disclosure",
-    (given) => ({ attributes: { content: given } }),
-    (html) => elementsOf(html).find(({ tag }) => tag === "div"),
+    "a Button's label part",
+    "Button",
+    (given) => ({ attributes: { label: given } }),
+    (html) =>
+      elementsOf(html).find(({ attributes }) =>
+        attributes.some(
+          ([name, value]) =>
+            name === "class" && typeof value === "string" && value.includes("osechi-Button-label"),
+        ),
+      ),
   ],
   [
     "the root of a Box around a wrapped Center",
@@ -31,7 +37,7 @@ const places: Where[] = [
     (given) => ({ component: library.Center, attributes: { root: given } }),
     (html) => rootElementOf(html),
   ],
-  ["a Disclosure's root, as a prop", "Disclosure", (given) => given, (html) => rootElementOf(html)],
+  ["a Button's root, as a prop", "Button", (given) => given, (html) => rootElementOf(html)],
   [
     "a TextInput's input, as a prop",
     "TextInput",

@@ -14,7 +14,9 @@ export function isFormalVerificationFile(path: string): boolean {
 }
 
 export const kernelModules = [
+  "packages/core/src/accordion-focus.ts",
   "packages/core/src/button-states.ts",
+  "packages/core/src/input-states.ts",
   "packages/core/src/roving-step.ts",
 ] as const;
 

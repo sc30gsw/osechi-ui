@@ -1,4 +1,4 @@
-import { Box, Button, createTheme, Disclosure, OsechiProvider } from "@osechi/core";
+import { Accordion, Box, Button, createTheme, OsechiProvider } from "@osechi/core";
 import { themeFunctionsPrimaryColor } from "#/src/sections/theme-setups.ts";
 
 const functionsTheme = createTheme({ primaryColor: themeFunctionsPrimaryColor });
@@ -7,18 +7,20 @@ export function StylesApiSection() {
   return (
     <Box component="section" aria-label="Styles API">
       <Button classes={{ root: "danger" }}>Class from classes.root</Button>
-      <Disclosure
-        label="Styled parts"
-        classes={{ summary: "danger outlined" }}
+      <Accordion
+        classes={{ control: "danger outlined" }}
         styles={{
-          summary: {
+          control: {
             "background-color": "var(--playground-part-background)",
             color: "var(--playground-part-text)",
           },
         }}
       >
-        Content of the styled parts
-      </Disclosure>
+        <Accordion.Item value="styled-parts">
+          <Accordion.Control>Styled parts</Accordion.Control>
+          <Accordion.Panel>Content of the styled parts</Accordion.Panel>
+        </Accordion.Item>
+      </Accordion>
       <Box
         variant="outlined"
         size="lg"

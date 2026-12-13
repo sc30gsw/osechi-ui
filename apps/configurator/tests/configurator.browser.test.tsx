@@ -4,7 +4,7 @@ import { createSignal, createStore, flush } from "solid-js";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { copiedLabel, copyFailedLabel, copyLabel, resetLabel } from "#/src/code-view.tsx";
-import { Configurator, PreviewOf, schemeLabel } from "#/src/Configurator.tsx";
+import { Configurator, groupsAttribute, PreviewOf, schemeLabel } from "#/src/Configurator.tsx";
 import { argSpecsOf } from "#/src/element.ts";
 import { customChoice, customSuffix, shadeSuffix } from "#/src/controls.tsx";
 import { kindOf } from "#/src/kind-of.ts";
@@ -19,12 +19,12 @@ import {
 } from "#/tests/support/mount.tsx";
 import { wcag2AAndAATags } from "../../../tests/support/browser-gates.ts";
 import { colorContrastRule } from "../../../tests/support/contrast-exceptions.ts";
+import { everyComponentTimeout } from "../../../tests/support/every-component.ts";
 import {
   openSolidDiagnosticsGate,
   type SolidDiagnosticsGate,
 } from "../../../tests/support/solid-diagnostics.ts";
 
-const everyComponentTimeout = 120_000;
 const mounted: Mounted[] = [];
 let gate: SolidDiagnosticsGate | undefined;
 
@@ -287,13 +287,14 @@ test("by the keyboard alone, Space flips a switch, arrows move a closed union's 
   expect(code(host)).toContain(">Send</Button>");
   expect(button()?.textContent).toBe("Send");
 
-  const summary = host.querySelector("summary");
-  summary?.focus();
+  const group = host.querySelector<HTMLElement>(`[${groupsAttribute}] [data-accordion-control]`);
+  group?.focus();
   await userEvent.keyboard("{Enter}");
   flush();
-  expect(host.querySelector("details")?.open).toBe(true);
+  expect(group?.getAttribute("aria-expanded")).toBe("true");
+  const panel = document.getElementById(group?.getAttribute("aria-controls") ?? "");
   await userEvent.tab();
-  expect(host.querySelector("details")?.contains(document.activeElement)).toBe(true);
+  expect(panel?.contains(document.activeElement)).toBe(true);
 
   const tabs = mount("Tabs");
   const vertical = page
@@ -550,9 +551,9 @@ test(
     const order = ["Styles API", "Style props", "Visibility", "Element"];
     const problems = configuredComponents.flatMap((name) => {
       const host = mount(name);
-      const labels = [...host.querySelectorAll("summary")].map((summary) =>
-        (summary.textContent ?? "").replace(/ \(\d+\)$/, ""),
-      );
+      const labels = [
+        ...host.querySelectorAll(`[${groupsAttribute}] [data-accordion-control]`),
+      ].map((control) => (control.textContent ?? "").replace(/ \(\d+\)$/, ""));
       const known = labels.filter((label) => order.includes(label));
       const sorted = [...known].sort((one, other) => order.indexOf(one) - order.indexOf(other));
       return known.join() === sorted.join() ? [] : [`${name}: ${labels.join(", ")}`];
@@ -626,44 +627,48 @@ test("PreviewOf tracks each prop independently so changing label does not reopen
   expect(dialog?.textContent).toContain("Preferences");
 });
 
-test("every component starts with 0 changed and Reset disabled, editing any control or arg updates both together, and returning to the default clears both", async () => {
-  const statusOf = (host: HTMLElement) =>
-    host.querySelector('section[aria-label="Code"]')?.textContent ?? "";
-  const resetOf = (host: HTMLElement) =>
-    [...host.querySelectorAll("button")].find((button) => button.textContent === resetLabel);
+test(
+  "every component starts with 0 changed and Reset disabled, editing any control or arg updates both together, and returning to the default clears both",
+  async () => {
+    const statusOf = (host: HTMLElement) =>
+      host.querySelector('section[aria-label="Code"]')?.textContent ?? "";
+    const resetOf = (host: HTMLElement) =>
+      [...host.querySelectorAll("button")].find((button) => button.textContent === resetLabel);
 
-  for (const name of configuredComponents) {
-    const host = mount(name);
-    expect(statusOf(host), name).toContain("0 changed");
-    expect(resetOf(host)?.disabled, name).toBe(true);
-  }
+    for (const name of configuredComponents) {
+      const host = mount(name);
+      expect(statusOf(host), name).toContain("0 changed");
+      expect(resetOf(host)?.disabled, name).toBe(true);
+    }
 
-  const inputHost = mount("TextInput");
-  const placeholder = page
-    .elementLocator(inputHost)
-    .getByRole("textbox", { name: "placeholder", exact: true });
-  await userEvent.fill(placeholder, "name@example.com");
-  flush();
-  expect(statusOf(inputHost)).toContain("1 changed");
-  expect(resetOf(inputHost)?.disabled).toBe(false);
-  resetOf(inputHost)?.click();
-  flush();
-  expect(statusOf(inputHost)).toContain("0 changed");
-  expect(resetOf(inputHost)?.disabled).toBe(true);
+    const inputHost = mount("TextInput");
+    const placeholder = page
+      .elementLocator(inputHost)
+      .getByRole("textbox", { name: "placeholder", exact: true });
+    await userEvent.fill(placeholder, "name@example.com");
+    flush();
+    expect(statusOf(inputHost)).toContain("1 changed");
+    expect(resetOf(inputHost)?.disabled).toBe(false);
+    resetOf(inputHost)?.click();
+    flush();
+    expect(statusOf(inputHost)).toContain("0 changed");
+    expect(resetOf(inputHost)?.disabled).toBe(true);
 
-  const buttonHost = mount("Button");
-  const variant = page
-    .elementLocator(buttonHost)
-    .getByRole("combobox", { name: "variant", exact: true });
-  await userEvent.selectOptions(variant, "outline");
-  flush();
-  expect(statusOf(buttonHost)).toContain("1 changed");
-  expect(resetOf(buttonHost)?.disabled).toBe(false);
-  await userEvent.selectOptions(variant, "filled");
-  flush();
-  expect(statusOf(buttonHost)).toContain("0 changed");
-  expect(resetOf(buttonHost)?.disabled).toBe(true);
-});
+    const buttonHost = mount("Button");
+    const variant = page
+      .elementLocator(buttonHost)
+      .getByRole("combobox", { name: "variant", exact: true });
+    await userEvent.selectOptions(variant, "outline");
+    flush();
+    expect(statusOf(buttonHost)).toContain("1 changed");
+    expect(resetOf(buttonHost)?.disabled).toBe(false);
+    await userEvent.selectOptions(variant, "filled");
+    flush();
+    expect(statusOf(buttonHost)).toContain("0 changed");
+    expect(resetOf(buttonHost)?.disabled).toBe(true);
+  },
+  everyComponentTimeout,
+);
 
 test("in a narrow 220px container, the Props panel shrinks without clipping its controls and the code scrolls horizontally instead of breaking tags", () => {
   const host = mount("Button");

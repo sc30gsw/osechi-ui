@@ -18,7 +18,8 @@ import {
 import { parseText } from "#/scripts/syntax/program.ts";
 import { repositoryRoot, rootManifest } from "#/tests/support/workspace.ts";
 
-const configKeys = ["retries", "targets", "tests"];
+const changedSince = "${OSECHI_E2E_CHANGED_SINCE:+--changed-since $OSECHI_E2E_CHANGED_SINCE}";
+const configKeys = ["filters", "retries", "targets", "tests"];
 const targetKeys = ["app", "engine", "name"];
 const anyFreePortUrl = /^http:\/\/127\.0\.0\.1:0$/;
 const playgroundDirectory = "apps/playground";
@@ -28,7 +29,7 @@ function outside(keys: readonly string[], allowed: readonly string[]): string[] 
 }
 
 test(
-  "the e2e config sets only the tests glob, the retries and the targets, and each target only its name, engine and app, so no model, agent or key reaches a run and every step stays deterministic",
+  "the e2e config sets only the tests glob, the retries, the filters and the targets, and each target only its name, engine and app, so no model, agent or key reaches a run and every step stays deterministic",
   { tags: ["rule:e2e-suite-config-ts"] },
   () => {
     expect(
@@ -184,21 +185,24 @@ test("the e2e runner and the Vitest projects collect no file of each other's", (
   expect(vitestFiles.filter((file) => file.endsWith(".e2e.ts"))).toEqual([]);
 });
 
-test("every e2e run goes through the root e2e script, which turns e2e's telemetry off, and vp run test:e2e builds the packages before it, so the suite never reads a stale build", () => {
-  const scripts = rootManifest().scripts ?? {};
+test(
+  "every e2e run turns e2e's telemetry off, e2e:run adds --changed-since only when OSECHI_E2E_CHANGED_SINCE is set, and vp run test:e2e builds the packages before it, so the suite never reads a stale build",
+  {
+    tags: ["rule:e2e-run-affected-tests"],
+  },
+  () => {
+    const scripts = rootManifest().scripts ?? {};
 
-  expect(scripts.e2e).toBe("E2E_TELEMETRY_DISABLED=1 e2e");
-  expect(scripts["test:e2e"]).toBe(
-    "vp run build:packages && vp run e2e run && vp run e2e:dev && vp run e2e:storybook && vp run e2e:stylex",
-  );
-  expect(scripts["e2e:dev"]).toBe("E2E_TELEMETRY_DISABLED=1 e2e run --config e2e.dev.config.ts");
-  expect(scripts["e2e:storybook"]).toBe(
-    "E2E_TELEMETRY_DISABLED=1 e2e run --config e2e.storybook.config.ts",
-  );
-  expect(scripts["e2e:stylex"]).toBe(
-    "E2E_TELEMETRY_DISABLED=1 e2e run --config e2e.stylex.config.ts",
-  );
-});
+    expect(scripts.e2e).toBe("E2E_TELEMETRY_DISABLED=1 e2e");
+    expect(scripts["test:e2e"]).toBe(
+      "vp run build:packages && vp run e2e:run && vp run e2e:dev && vp run e2e:storybook && vp run e2e:stylex",
+    );
+    expect(scripts["e2e:run"]).toBe(`E2E_TELEMETRY_DISABLED=1 e2e run ${changedSince}`);
+    for (const suite of ["dev", "storybook", "stylex"]) {
+      expect(scripts[`e2e:${suite}`]).toBe(`vp run e2e:run --config e2e.${suite}.config.ts`);
+    }
+  },
+);
 
 const sharedBrowsers = [...engineNames, "chromium-headless-shell"];
 

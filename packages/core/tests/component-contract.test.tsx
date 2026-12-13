@@ -151,12 +151,29 @@ function partsOn(name: string, element: Element): string[] {
   return partsOf(name).filter((part) => classes.includes(builtStableClass(name, part)));
 }
 
+function wrappedBy(name: string): string | undefined {
+  return fixtures[name as keyof typeof fixtures]?.wraps;
+}
+
+function keptStyleOf(name: string): [string, string][] {
+  return Object.entries(fixtures[name as keyof typeof fixtures]?.keptStyle ?? {});
+}
+
+function libraryClassesOf(name: string, part: string): string[] {
+  const wrapped = wrappedBy(name);
+  return [
+    ...(wrapped === undefined ? [] : libraryClassesOf(wrapped, part)),
+    ...(compiled[name][part] ?? []),
+    builtStableClass(name, part),
+  ];
+}
+
 function expectCompiledClassesFirst(name: string, part: string, element: Element): void {
-  const own = compiled[name][part];
+  const library = libraryClassesOf(name, part);
   expect(
-    classesOf(element).slice(0, own.length + 1),
-    `the ${part} part of ${name} starts with exactly the classes of its compiled styles, then its stable class`,
-  ).toEqual([...own, builtStableClass(name, part)]);
+    classesOf(element).slice(0, library.length),
+    `the ${part} part of ${name} starts with exactly the classes of its compiled styles, then its stable class, after those of the component it wraps`,
+  ).toEqual(library);
 }
 
 test(
@@ -180,7 +197,7 @@ function controlOf(name: string, html: string): Element {
 }
 
 test.for(components)(
-  "%s starts its root with exactly the classes of its compiled root styles and then its own stable root class, its only one, and puts every class and attribute a consumer passes on it",
+  "%s starts its root with exactly the classes of its compiled root styles and then its own stable root class, its only one but for that of a component it wraps, and puts every class and attribute a consumer passes on it",
   async ([name, component], context) => {
     const rootClasses = builtComponents.map((other) => builtStableClass(other, builtRootPart));
     await assertProperty(
@@ -199,8 +216,10 @@ test.for(components)(
         expect(valuesOf(root, "class")).toHaveLength(1);
         expect(
           classes.filter((found) => rootClasses.includes(found)),
-          "the root carries one stable root class, its own",
-        ).toEqual([builtStableClass(name, builtRootPart)]);
+          "the root carries one stable root class, its own, after that of the component it wraps",
+        ).toEqual(
+          libraryClassesOf(name, builtRootPart).filter((found) => rootClasses.includes(found)),
+        );
         expectCompiledClassesFirst(name, builtRootPart, root);
         for (const { token, applied } of tokens) {
           expect(classes.includes(token), `class "${token}"`).toBe(applied);
@@ -414,6 +433,7 @@ test.for(builtComponents)(
           for (const element of elementsOf(html)) {
             const [part] = partsOn(name, element);
             const wanted = [
+              ...(part === builtRootPart ? keptStyleOf(name) : []),
               ...presentDeclarations((part === undefined ? undefined : byPart[part]) ?? []),
               ...(part === builtRootPart ? declaredBy(consumerStyle) : []),
             ];
@@ -440,8 +460,19 @@ test.for(builtComponents)(
   },
 );
 
+function compiledClassesFor(name: string, element: Element, every: string[]): string[] {
+  const parts = partsOn(name, element);
+  if (parts.length > 0) return parts.flatMap((part) => compiled[name][part]);
+  const classes = classesOf(element);
+  const ofAMember = builtComponents.some(
+    (other) =>
+      other !== name && classes.some((found) => found.startsWith(builtStableClass(other, ""))),
+  );
+  return ofAMember ? [] : every;
+}
+
 test.for(builtComponents)(
-  "%s with unstyled drops every class of its compiled styles from every part, and keeps every stable part class and every consumer class",
+  "%s with unstyled drops every class of its compiled styles from every part, a member it carries keeping its own, and keeps every stable part class and every consumer class",
   async (name, context) => {
     const parts = partsOf(name);
     const everyCompiledClass = Object.values(compiled[name]).flat();
@@ -455,7 +486,9 @@ test.for(builtComponents)(
         expect(
           elements.flatMap((element) =>
             classesOf(element)
-              .filter((found) => everyCompiledClass.includes(found))
+              .filter((found) =>
+                compiledClassesFor(name, element, everyCompiledClass).includes(found),
+              )
               .map((found) => `${found} on <${element.tag}>`),
           ),
           "no class of the compiled styles",
@@ -492,7 +525,11 @@ function expectStylePropsOnRoot(name: string, root: Element, generated: StylePro
   const stylesRootGave = presentDeclarations(
     Object.entries(Object.fromEntries(generated.stylesRoot)),
   );
-  const writtenByTheConsumer = [...consumerNames, ...stylesRootGave.map(([property]) => property)];
+  const writtenByTheConsumer = [
+    ...keptStyleOf(name).map(([property]) => property),
+    ...consumerNames,
+    ...stylesRootGave.map(([property]) => property),
+  ];
   const keptPairs = new Map(
     styleProps
       .toSorted(([prop], [other]) => stylePropNames.indexOf(prop) - stylePropNames.indexOf(other))
@@ -590,7 +627,7 @@ test.for(components)(
   },
 );
 
-type DisclosureProps = Parameters<typeof Library.Disclosure>[0];
+type ButtonProps = Parameters<typeof Library.Button>[0];
 type PartsOf<Props extends { classes?: unknown }> = keyof Exclude<
   NonNullable<Props["classes"]>,
   (...args: never[]) => unknown
@@ -604,9 +641,9 @@ function TakesTone(props: { tone: "calm" | "loud" }) {
   return <section>{props.tone}</section>;
 }
 
-test("Disclosure's classes take summary, a key of its stylex.create block, and not label", () => {
-  expectTypeOf<"summary">().toExtend<PartsOf<DisclosureProps>>();
-  expectTypeOf<"label">().not.toExtend<PartsOf<DisclosureProps>>();
+test("Button's classes take section, a key of its stylex.create block, and not leftSection, a prop", () => {
+  expectTypeOf<"section">().toExtend<PartsOf<ButtonProps>>();
+  expectTypeOf<"leftSection">().not.toExtend<PartsOf<ButtonProps>>();
 });
 
 test("PolymorphicProps takes the attributes of the element component names and the props of the component it names, refuses every style prop that component declares never, and refuses a prop neither declares, such as nonsense", () => {

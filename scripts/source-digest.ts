@@ -4,7 +4,8 @@ import { dirname, join, relative } from "node:path";
 import type { Plugin, ViteDevServer } from "vite-plus";
 import { compiledSourcesOf, libraryLayout, type SourceLayout } from "#/scripts/dist-specifiers.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
-import { fileNamedBy, insideOf, posix } from "#/scripts/subpath.ts";
+import { importClosure } from "#/scripts/import-closure.ts";
+import { insideOf, posix } from "#/scripts/subpath.ts";
 
 export type BuildRecipe = {
   readonly layout: SourceLayout;
@@ -25,27 +26,16 @@ export const consumedLibraries: readonly string[] = [
   join(repositoryRoot, "packages/primitives"),
 ];
 
-const moduleSpecifier = /(?:\bimport\s*\(\s*|\bfrom\s*|\bimport\s+)(["'])([^"']+)\1/g;
-
 function shown(path: string): string {
   return insideOf(repositoryRoot, path) ? posix(relative(repositoryRoot, path)) : path;
 }
 
 export function buildInputsOf(buildScript: string): string[] {
-  const seen = new Set<string>();
-  const visit = (file: string): void => {
-    if (seen.has(file)) return;
-    if (!existsSync(file)) {
+  return importClosure([buildScript], {
+    onMissing: (file) => {
       throw new Error(`${shown(file)}: the build imports it, but it does not exist.`);
-    }
-    seen.add(file);
-    for (const [, , specifier] of readFileSync(file, "utf8").matchAll(moduleSpecifier)) {
-      const target = fileNamedBy(file, specifier);
-      if (target !== undefined) visit(target);
-    }
-  };
-  visit(buildScript);
-  return [...seen].sort();
+    },
+  });
 }
 
 function installedVersionsOf(packageRoot: string): string[] {

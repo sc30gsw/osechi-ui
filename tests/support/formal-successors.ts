@@ -1,3 +1,4 @@
+import { accordionFocusKeys, focusStep } from "#/packages/core/src/accordion-focus.ts";
 import {
   buttonFocusAttributes,
   decideButtonClick,
@@ -5,6 +6,16 @@ import {
   nextLoadingPhase,
   type ButtonLoadingPhase,
 } from "#/packages/core/src/button-states.ts";
+import {
+  claimStep,
+  type ClaimChange,
+  fieldHolderOf,
+  given,
+  holdsTheField,
+  inputLook,
+  inputWiring,
+  unheldInputWiring,
+} from "#/packages/core/src/input-states.ts";
 import { stepPastDisabled } from "#/packages/core/src/roving-step.ts";
 import {
   afterClick,
@@ -180,5 +191,156 @@ export function buttonStatesSuccessors(vars: Vars): Successor[] {
             : "unprevented",
       },
     },
+  ];
+}
+
+function toggled(
+  open: readonly number[],
+  control: number,
+  { multiple, keepsOne }: { multiple: boolean; keepsOne: boolean },
+): number[] {
+  if (open.includes(control)) {
+    return !multiple && keepsOne ? [...open] : open.filter((each) => each !== control);
+  }
+  return multiple ? [...open, control].sort((one, other) => one - other) : [control];
+}
+
+export function accordionSuccessors(vars: Vars): Successor[] {
+  const where = "Accordion";
+  const size = numberIn(vars.size, where);
+  const disabled = numbersIn(vars.disabled, where);
+  const open = numbersIn(vars.open, where);
+  const focused = indexOrNoneIn(vars.focused, where);
+  const loop = booleanIn(vars.loop, where);
+  const kind = {
+    multiple: booleanIn(vars.multiple, where),
+    keepsOne: booleanIn(vars.keepsOne, where),
+  };
+  const flags = Array.from({ length: size }, (_, index) => disabled.includes(index));
+  return [
+    ...flags.flatMap((isDisabled, control) =>
+      isDisabled
+        ? []
+        : [
+            {
+              label: `pressControl_${control}`,
+              to: { ...vars, open: toggled(open, control, kind), focused: control },
+            },
+          ],
+    ),
+    ...(focused === null
+      ? []
+      : accordionFocusKeys.map((key) => ({
+          label: `press_${key}`,
+          to: { ...vars, focused: focusStep(flags, focused, key, loop).to },
+        }))),
+  ];
+}
+
+const mountableInputs = [1, 2] as const;
+
+type InputProps = {
+  marked: boolean;
+  required: boolean;
+  withAsterisk: "unset" | "shown" | "hidden";
+  withAria: boolean;
+  labelIsDiv: boolean;
+  error: boolean;
+  success: boolean;
+  invalid: boolean;
+};
+
+function asteriskIn(value: TlaValue, where: string): InputProps["withAsterisk"] {
+  const text = stringIn(value, where);
+  if (text === "unset" || text === "shown" || text === "hidden") return text;
+  throw new Error(`${where}: the model holds withAsterisk ${JSON.stringify(text)}.`);
+}
+
+function inputPage(alive: readonly number[], label: number, props: InputProps): Vars {
+  const message = (shown: boolean) => given(shown ? "message" : undefined);
+  const wired = inputWiring({
+    required: props.required,
+    marked: props.marked,
+    withAsterisk: props.withAsterisk === "unset" ? undefined : props.withAsterisk === "shown",
+    withAria: props.withAria,
+    labelIsDiv: props.labelIsDiv,
+    shown: {
+      label: true,
+      description: true,
+      error: message(props.error),
+      success: message(props.success),
+    },
+  });
+  const unheld = unheldInputWiring({ required: props.required, withAria: props.withAria });
+  const look = inputLook({
+    error: props.invalid,
+    success: false,
+    withErrorStyles: true,
+    withSuccessStyles: true,
+  });
+  const attributes = (wiring: typeof wired, id: boolean) => ({
+    id,
+    required: wiring.required,
+    ariaRequired: wiring.ariaRequired,
+    labelledBy: wiring.labelledBy,
+    describedBy: [...wiring.describedBy],
+    look,
+  });
+  return {
+    ...props,
+    alive: [...alive],
+    label,
+    asterisk: wired.asterisk,
+    inputs: mountableInputs.map((input) =>
+      !alive.includes(input)
+        ? "unmounted"
+        : holdsTheField(alive, input)
+          ? attributes(wired, true)
+          : attributes(unheld, false),
+    ),
+  };
+}
+
+export function inputStatesSuccessors(vars: Vars): Successor[] {
+  const where = "InputStates";
+  const alive = numbersIn(vars.alive, where);
+  const props: InputProps = {
+    marked: booleanIn(vars.marked, where),
+    required: booleanIn(vars.required, where),
+    withAsterisk: asteriskIn(vars.withAsterisk, where),
+    withAria: booleanIn(vars.withAria, where),
+    labelIsDiv: booleanIn(vars.labelIsDiv, where),
+    error: booleanIn(vars.error, where),
+    success: booleanIn(vars.success, where),
+    invalid: booleanIn(vars.invalid, where),
+  };
+  const label = numberIn(vars.label, where);
+  const claimed = (label: string, change: ClaimChange<number>): Successor => {
+    const step = claimStep(alive, change);
+    const holder = step.holderChanged ? (fieldHolderOf(step.alive) ?? 0) : vars.label;
+    return { label, to: inputPage(step.alive, numberIn(holder, where), props) };
+  };
+  const toggled = (
+    action: string,
+    name: "required" | "error" | "success" | "invalid",
+  ): Successor => ({
+    label: action,
+    to: inputPage(alive, label, { ...props, [name]: !props[name] }),
+  });
+  const nextAsterisk = { unset: "shown", shown: "hidden", hidden: "unset" } as const;
+  return [
+    ...mountableInputs.map((input) =>
+      alive.includes(input)
+        ? claimed(`unmount_${input}`, { leaves: input })
+        : claimed(`mount_${input}`, { joins: input }),
+    ),
+    toggled("toggleRequired", "required"),
+    {
+      label: "nextAsterisk",
+      to: inputPage(alive, label, { ...props, withAsterisk: nextAsterisk[props.withAsterisk] }),
+    },
+    toggled("toggleError", "error"),
+    toggled("toggleSuccess", "success"),
+    toggled("toggleInvalid", "invalid"),
   ];
 }

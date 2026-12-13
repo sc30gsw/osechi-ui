@@ -1,11 +1,15 @@
 import { expect, test } from "vite-plus/test";
+import { modelledAccordion } from "#/apps/playground/src/sections/accordion-setups.ts";
+import { accordionModel, accordionStartOf } from "#/formal/accordion/setups.ts";
 import { stepPastDisabled } from "#/packages/core/src/roving-step.ts";
 import { disagreementsOf } from "#/scripts/formal/differential.ts";
 import type { StateGraph } from "#/scripts/formal/state-graph.ts";
 import { checkedGraph } from "#/scripts/formal/tlc.ts";
 import { stringIn } from "#/scripts/formal/tla-value.ts";
 import {
+  accordionSuccessors,
   buttonStatesSuccessors,
+  inputStatesSuccessors,
   rovingSuccessors,
   stepOverSuccessors,
 } from "#/tests/support/formal-successors.ts";
@@ -14,8 +18,16 @@ const rovingList = "formal/tabs/RovingList.tla";
 const stepOver = "formal/tabs/StepOver.tla";
 const controlledTabs = "formal/tabs/ControlledTabs.tla";
 const buttonStates = "formal/button-states/ButtonStates.tla";
+const accordion = accordionModel;
+const inputStates = "formal/input-states/InputStates.tla";
 
-type Model = typeof rovingList | typeof stepOver | typeof controlledTabs | typeof buttonStates;
+type Model =
+  | typeof rovingList
+  | typeof stepOver
+  | typeof controlledTabs
+  | typeof buttonStates
+  | typeof accordion
+  | typeof inputStates;
 
 const graphs = new Map<Model, Promise<StateGraph>>();
 
@@ -49,6 +61,24 @@ test(
 );
 
 test(
+  "TLC passes InputStates and reaches 1920 states: 8 setups of 3 fixed boolean props, each with 5 lists of mounted Inputs in the order they mounted, 3 values of withAsterisk and 2 of each of required, error, success and invalid",
+  { tags: ["rule:restated-model-input-states-tied"] },
+  async () => {
+    expect((await graphOf(inputStates)).states.size).toBe(1920);
+  },
+);
+
+test(
+  "the input states model takes, from each state it reaches, the steps that the kernel in packages/core/src/input-states.ts gives",
+  { tags: ["rule:restated-model-input-states-tied"] },
+  async () => {
+    expect(disagreementsOf(await graphOf(inputStates), inputStates, inputStatesSuccessors)).toEqual(
+      [],
+    );
+  },
+);
+
+test(
   "the roving list model takes, from each state it reaches, the steps that formal/tabs/roving-list.ts gives",
   { tags: ["rule:restated-model-tabs-tied"] },
   async () => {
@@ -71,6 +101,36 @@ test(
     expect(
       disagreementsOf(await graphOf(buttonStates), buttonStates, buttonStatesSuccessors),
     ).toEqual([]);
+  },
+);
+
+test(
+  "TLC passes Accordion and reaches 392 states: for each loop, the start and every open set and focused control a press of three controls reaches over the seven disabled sets that leave one enabled, 61 with multiple, 61 with multiple and disableCollapse, 43 with one item open at most and 31 with disableCollapse too",
+  { tags: ["rule:restated-model-accordion-tied"] },
+  async () => {
+    expect((await graphOf(accordion)).states.size).toBe(392);
+  },
+);
+
+test(
+  "the accordion model takes, from each state it reaches, the open set that toggled in tests/support/formal-successors.ts restates for a press and the focus step of focusStep in packages/core/src/accordion-focus.ts",
+  { tags: ["rule:restated-model-accordion-tied"] },
+  async () => {
+    expect(disagreementsOf(await graphOf(accordion), accordion, accordionSuccessors)).toEqual([]);
+  },
+);
+
+test(
+  "accordionStartOf refuses a setup whose number of items is not the three controls the accordion model has, naming the model",
+  { tags: ["rule:restated-model-accordion-tied"] },
+  () => {
+    expect(accordionStartOf(modelledAccordion).size).toBe(3);
+    for (const items of [
+      modelledAccordion.items.slice(0, 2),
+      [...modelledAccordion.items, ...modelledAccordion.items.slice(0, 1)],
+    ]) {
+      expect(() => accordionStartOf({ ...modelledAccordion, items })).toThrow(accordionModel);
+    }
   },
 );
 

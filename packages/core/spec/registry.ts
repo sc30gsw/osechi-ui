@@ -62,6 +62,8 @@ export const registry = {
   GridCol: { coveredBy: "Grid" },
   Group: { function: { written: groupSpec }, look: "draws none" },
   Input: { function: { written: inputSpec }, look: { written: inputLook } },
+  InputBase: { coveredBy: "TextInput" },
+  InputClearButton: { coveredBy: "Input" },
   InputDescription: { coveredBy: "Input" },
   InputError: { coveredBy: "Input" },
   InputLabel: { coveredBy: "Input" },

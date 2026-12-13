@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { beforeAll, expect, test } from "vite-plus/test";
 import { repositoryRoot } from "../../../scripts/repository.ts";
 import { argTypesOfEachComponent } from "../../../scripts/story-controls.ts";
+import { analyseTheLibraryFirst } from "../../../tests/support/every-component.ts";
 import { breakpointNames, breakpointsAlikeAt, separatingWidths } from "#/every-breakpoint.ts";
 import {
   isCssWideKeyword,
@@ -11,7 +12,6 @@ import {
 } from "#/every-value.tsx";
 import type { AlikeGroup } from "#/every-value-judge.ts";
 import { type IndexedStoryFile, indexedStoryFiles } from "#/tests/support/stories.ts";
-import { analyseTheLibraryFirst } from "../../../tests/support/every-component.ts";
 
 const indexTimeout = 60_000;
 let stories: EveryValueStory[] = [];

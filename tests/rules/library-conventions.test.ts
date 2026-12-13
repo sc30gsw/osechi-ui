@@ -377,7 +377,9 @@ function keptOffRootProblems(
     (node) => ts.isPropertyAccessExpression(node) && node.getText() === `props.${childrenProp}`,
   );
   const { names, unread } = ownPropNames(shape.ownProps);
-  const handledByTheComponent = [...names, ...(readsChildren ? [childrenProp] : [])];
+  const handledByTheComponent = wrapsALibraryComponent(call)
+    ? []
+    : [...names, ...(readsChildren ? [childrenProp] : [])];
   return [
     ...unread.map(
       (member) =>
@@ -450,6 +452,17 @@ function controlPartOf(call: ts.CallExpression): string | undefined {
     }
   }
   return undefined;
+}
+
+function wrapsALibraryComponent(call: ts.CallExpression): boolean {
+  const options = call.arguments[3];
+  return (
+    options !== undefined &&
+    ts.isObjectLiteralExpression(options) &&
+    options.properties.some(
+      (property) => ts.isPropertyAssignment(property) && staticPropertyName(property) === "wraps",
+    )
+  );
 }
 
 function forwardedPartOf(call: ts.CallExpression): string | undefined {
@@ -531,6 +544,13 @@ function targetProblems(
   const target = targetOf(fn, root, call);
   if (typeof target === "string") return [target];
   const tag = target.tagName.getText();
+  if (wrapsALibraryComponent(call)) {
+    return isLibraryComponent(tag)
+      ? []
+      : [
+          `render a library component as the root of a ${partsHelper} call that wraps one, not <${tag}>: the wraps option passes its parts' classes and styles to that component.`,
+        ];
+  }
   if (shape.kind === polymorphicPropsType) {
     const element = polymorphicDefault(fn) ?? "<element>";
     return isDynamicRoot(variableNamed(fn, tag)?.initializer)

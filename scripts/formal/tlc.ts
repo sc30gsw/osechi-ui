@@ -167,6 +167,7 @@ async function execute(spec: string, options: RunOptions): Promise<TlcRun> {
     const graphFile = join(scratch, "graph.dot");
     const args = [
       ...javaOptions,
+      `-Djava.io.tmpdir=${scratch}`,
       "-cp",
       jar,
       "tlc2.TLC",

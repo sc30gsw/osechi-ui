@@ -182,8 +182,12 @@ for (const mode of interfaceModes) {
           ),
         );
         return {
-          missing: components.filter((component) => !listed.has(component)).sort(),
-          unexpected: [...listed].filter((id) => !components.includes(String(id))).sort(),
+          missing: components
+            .filter((component) => !listed.has(component))
+            .sort((a, b) => a.localeCompare(b)),
+          unexpected: [...listed]
+            .filter((id) => !components.includes(String(id)))
+            .sort((a, b) => String(a).localeCompare(String(b))),
         };
       };
 

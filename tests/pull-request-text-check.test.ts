@@ -506,6 +506,37 @@ describe("the text check", () => {
     });
   });
 
+  test(
+    "refuses a mermaid chart that GitHub cannot render, naming the line the parser stops on, and passes the same regions inside their state",
+    { tags: ["rule:pull-request-text-one-minute"] },
+    async () => {
+      const chartNamed = (name: string) =>
+        `\`\`\`mermaid\n${readFileSync(join(repositoryRoot, "tests/fixtures/region-charts", `${name}.mmd`), "utf8").trimEnd()}\n\`\`\``;
+      await inScratchPullRequest(({ head, check }) => {
+        const body = (chart: string) => inVerification(bodyWith(minimal, undefined, head), chart);
+
+        const outside = check({ title, body: body(chartNamed("regions-outside-a-state")) });
+        const inside = check({ title, body: body(chartNamed("regions-inside-a-state")) });
+        const notADiagram = check({ title, body: body("```mermaid\nnot a diagram\n```") });
+        const brokenFlowchart = check({
+          title,
+          body: body("```mermaid\nflowchart LR\n  A --> B -->\n```"),
+        });
+
+        expect(outside.status).toBe(1);
+        expect(outside.stderr).toContain("mermaid chart number 1 of the body does not parse");
+        expect(outside.stderr).toContain("Parse error on line 11");
+        expect([inside.status, inside.stderr]).toEqual([0, ""]);
+        expect(notADiagram.status).toBe(1);
+        expect(notADiagram.stderr).toContain("does not parse");
+        expect(outside.stderr).toContain("pstack statechart");
+        expect(brokenFlowchart.status).toBe(1);
+        expect(brokenFlowchart.stderr).toContain("does not parse");
+        expect(brokenFlowchart.stderr).not.toContain("pstack statechart");
+      });
+    },
+  );
+
   test("refuses a pull_request event file, which only the removed CI job gave it, with the usage line", async () => {
     await inScratchPullRequest(({ root, head }) => {
       const eventFile = join(root, ".git", "event.json");

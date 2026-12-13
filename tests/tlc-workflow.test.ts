@@ -7,7 +7,7 @@ import { actionOf, type Workflow, workflowAt } from "#/tests/support/workflows.t
 
 const workflowsRoot = ".github/workflows";
 const javaAction = "actions/setup-java";
-const runsTlc = ["vp run verify", "run-skill-checks.ts", "check-fails-first.ts"];
+const runsTlc = ["vp run verify", "vp test", "run-skill-checks.ts", "check-fails-first.ts"];
 
 function javaProblems(
   file: string,

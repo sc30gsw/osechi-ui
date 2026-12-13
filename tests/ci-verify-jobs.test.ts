@@ -1,0 +1,393 @@
+import { expect, test } from "vite-plus/test";
+import { configuredProjectNames } from "#/vite.config.ts";
+import {
+  ciWorkflow,
+  pieceNames,
+  type PieceName,
+  verifyChain,
+  verifyJob,
+  verifyJobsProblems,
+} from "#/tests/support/verify-jobs.ts";
+import { type Job, type Step, type Workflow, workflowAt } from "#/tests/support/workflows.ts";
+import { workflowFiles } from "#/tests/support/workspace.ts";
+
+function theWorkflows(): Record<string, Workflow> {
+  return Object.fromEntries(workflowFiles.map((file) => [file, workflowAt(file)]));
+}
+
+function problemsOf(workflows: Record<string, Workflow>): string[] {
+  return verifyJobsProblems(workflows, configuredProjectNames());
+}
+
+test(
+  `the job keyed ${verifyJob} of ${ciWorkflow}, the check the branch rules require, gathers every other job of the workflow, which together run each command of vp run verify, on every pull request and on every push to main, and no other job of any workflow is keyed or named ${verifyJob}`,
+  {
+    tags: [
+      "rule:component-primitive-behaves",
+      "rule:pull-request-push-main",
+      "rule:e2e-run-affected-tests",
+      "rule:pull-request-after-vp",
+    ],
+  },
+  () => {
+    expect(problemsOf(theWorkflows())).toEqual([]);
+  },
+);
+
+test("the commands of vp run verify are the ones this test expects, so a new command asks for a job", () => {
+  expect(verifyChain()).toEqual([
+    "vp run check:lockfile",
+    "vp check --deny-warnings",
+    "vp run lint:solid",
+    "vp run check:private-terms",
+    "vp run check:fallow",
+    "vp run build:packages",
+    "OSECHI_PACKAGES_BUILT=production vp test",
+    "vp run e2e:run",
+    "vp run e2e:dev",
+    "vp run e2e:storybook",
+    "vp run e2e:stylex",
+  ]);
+});
+
+type Change = (workflow: Workflow, job: Job, gate: Step) => void;
+
+function ciWith(change: Change, piece: PieceName = "static"): Record<string, Workflow> {
+  const workflows = structuredClone(theWorkflows());
+  const workflow = workflows[ciWorkflow];
+  const job = workflow.jobs?.[piece];
+  const gate = [...(job?.steps ?? [])]
+    .reverse()
+    .find((step) => typeof step.run === "string" && step.uses === undefined);
+  if (job === undefined || gate === undefined) throw new Error(`${ciWorkflow}: no ${piece} job.`);
+  change(workflow, job, gate);
+  return workflows;
+}
+
+const decoyJob: Job = {
+  "timeout-minutes": 5,
+  "runs-on": "ubuntu-latest",
+  steps: [{ run: "true" }],
+};
+const runner = "ubuntu-latest";
+
+const skippedInAPiece: [string, Change][] = [
+  ["a job-level if: false", (_, job) => Object.assign(job, { if: false })],
+  [
+    "a job-level if that skips every pull request",
+    (_, job) => Object.assign(job, { if: "github.event_name == 'push'" }),
+  ],
+  ["a job-level continue-on-error", (_, job) => Object.assign(job, { "continue-on-error": true })],
+  [
+    "a matrix whose only entry is excluded",
+    (_, job) =>
+      Object.assign(job, { strategy: { matrix: { os: [runner], exclude: [{ os: runner }] } } }),
+  ],
+  [
+    "a step-level continue-on-error",
+    (_, __, gate) => Object.assign(gate, { "continue-on-error": true }),
+  ],
+  ["a step-level if: false", (_, __, gate) => Object.assign(gate, { if: false })],
+  [
+    "a step-level shell that ignores the command",
+    (_, __, gate) => Object.assign(gate, { shell: "true {0}" }),
+  ],
+  [
+    "a step-level working-directory",
+    (_, __, gate) => Object.assign(gate, { "working-directory": "apps/playground" }),
+  ],
+  [
+    "a job default shell that ignores the command",
+    (_, job) => Object.assign(job, { defaults: { run: { shell: "true {0}" } } }),
+  ],
+  ["a job-level env", (_, job) => Object.assign(job, { env: { VP_SKIP: "1" } })],
+  [
+    "a job-level concurrency that cancels in progress",
+    (_, job) => Object.assign(job, { concurrency: { group: "ci", "cancel-in-progress": true } }),
+  ],
+  [
+    "a checkout of main instead of the pull request",
+    (_, job) => {
+      const [checkout] = job.steps ?? [];
+      Object.assign(checkout, { with: { ...checkout?.with, ref: "main" } });
+    },
+  ],
+  [
+    "no checkout",
+    (_, job) => {
+      job.steps = job.steps?.slice(1);
+    },
+  ],
+  [
+    "the gate command weakened",
+    (_, __, gate) => {
+      gate.run = `${gate.run} || true`;
+    },
+  ],
+];
+
+test.for(
+  pieceNames.flatMap((piece) =>
+    skippedInAPiece.map(([what, change]) => [piece, what, change] as const),
+  ),
+)("the verify jobs rule refuses, in the %s job, %s", ([piece, , change]) => {
+  expect(problemsOf(ciWith(change, piece))).not.toEqual([]);
+});
+
+const skippedWorkflowWide: [string, Change][] = [
+  [
+    "a pull_request trigger that ignores every path",
+    (workflow) => Object.assign(workflow, { on: { pull_request: { "paths-ignore": ["**"] } } }),
+  ],
+  [
+    "a pull_request trigger limited to branches no pull request targets",
+    (workflow) => Object.assign(workflow, { on: { pull_request: { branches: ["nothing"] } } }),
+  ],
+  [
+    "no push trigger, so nothing checks main after a merge",
+    (workflow) => Object.assign(workflow, { on: { pull_request: null } }),
+  ],
+  [
+    "a push trigger for other branches only",
+    (workflow) =>
+      Object.assign(workflow, { on: { pull_request: null, push: { branches: ["release"] } } }),
+  ],
+  [
+    'a push trigger whose "!main" after main leaves main out',
+    (workflow) =>
+      Object.assign(workflow, {
+        on: { pull_request: null, push: { branches: ["main", "!main"] } },
+      }),
+  ],
+  [
+    "a push trigger for main and every other branch",
+    (workflow) =>
+      Object.assign(workflow, { on: { pull_request: null, push: { branches: ["**"] } } }),
+  ],
+  [
+    "a push trigger that ignores every path",
+    (workflow) =>
+      Object.assign(workflow, {
+        on: { pull_request: null, push: { branches: ["main"], "paths-ignore": ["**"] } },
+      }),
+  ],
+  [
+    "a workflow default shell that ignores the command",
+    (workflow) => Object.assign(workflow, { defaults: { run: { shell: "true {0}" } } }),
+  ],
+  ["a workflow-level env", (workflow) => Object.assign(workflow, { env: { VP_SKIP: "1" } })],
+  [
+    "a workflow-level concurrency that cancels in progress",
+    (workflow) =>
+      Object.assign(workflow, { concurrency: { group: "ci", "cancel-in-progress": true } }),
+  ],
+];
+
+test.for(skippedWorkflowWide)("the verify jobs rule refuses %s", ([, change]) => {
+  expect(problemsOf(ciWith(change))).not.toEqual([]);
+});
+
+const gatheredWrongly: [string, Change][] = [
+  [
+    "a verify job without if: always(), which a failed job would skip and a skipped check passes",
+    (workflow) => {
+      Reflect.deleteProperty(workflow.jobs?.[verifyJob] ?? {}, "if");
+    },
+  ],
+  [
+    "a verify job with an if that skips a push",
+    (workflow) => {
+      Object.assign(workflow.jobs?.[verifyJob] ?? {}, {
+        if: "${{ always() && github.event_name == 'pull_request' }}",
+      });
+    },
+  ],
+  [
+    "a verify job that does not need the e2e job",
+    (workflow) => {
+      Object.assign(workflow.jobs?.[verifyJob] ?? {}, {
+        needs: ["static", "test", "stories", "storybook"],
+      });
+    },
+  ],
+  [
+    "a verify job that needs nothing",
+    (workflow) => {
+      Reflect.deleteProperty(workflow.jobs?.[verifyJob] ?? {}, "needs");
+    },
+  ],
+  [
+    "a verify job that continues on error",
+    (workflow) => {
+      Object.assign(workflow.jobs?.[verifyJob] ?? {}, { "continue-on-error": true });
+    },
+  ],
+  [
+    "a verify step that passes whatever the results",
+    (workflow) => {
+      Object.assign(workflow.jobs?.[verifyJob]?.steps?.[2] ?? {}, { run: "true" });
+    },
+  ],
+  [
+    "a verify step that reads other results",
+    (workflow) => {
+      Object.assign(workflow.jobs?.[verifyJob]?.steps?.[2] ?? {}, { env: { RESULTS: "success" } });
+    },
+  ],
+  [
+    "a verify step that takes skipped for success",
+    (workflow) => {
+      Object.assign(workflow.jobs?.[verifyJob]?.steps?.[2] ?? {}, {
+        run: 'for result in $RESULTS; do\n  test "$result" = failure || exit 1\ndone\n',
+      });
+    },
+  ],
+  [
+    "a verify step that reassigns the results before it reads them",
+    (workflow) => {
+      Object.assign(workflow.jobs?.[verifyJob]?.steps?.[2] ?? {}, {
+        run: 'RESULTS=success\nfor result in $RESULTS; do\n  test "$result" = success || exit 1\ndone\n',
+      });
+    },
+  ],
+  [
+    "a verify job that checks out nothing",
+    (workflow) => {
+      Object.assign(workflow.jobs?.[verifyJob]?.steps?.[0] ?? {}, {
+        uses: "actions/cache@v4",
+      });
+    },
+  ],
+  [
+    "a verify job that installs the dependencies it never uses",
+    (workflow) => {
+      Reflect.deleteProperty(workflow.jobs?.[verifyJob]?.steps?.[1]?.with ?? {}, "run-install");
+    },
+  ],
+  [
+    "a job that no job gathers",
+    (workflow) => {
+      Object.assign(workflow.jobs ?? {}, { extra: decoyJob });
+    },
+  ],
+  [
+    "a piece job left out",
+    (workflow) => {
+      Reflect.deleteProperty(workflow.jobs ?? {}, "stories");
+    },
+  ],
+];
+
+test.for(gatheredWrongly)("the verify jobs rule refuses %s", ([, change]) => {
+  expect(problemsOf(ciWith(change))).not.toEqual([]);
+});
+
+const matrixBroken: [string, PieceName, Change][] = [
+  [
+    "a test matrix that cancels the other shards when one fails",
+    "test",
+    (_, job) => {
+      Reflect.deleteProperty(job.strategy as object, "fail-fast");
+    },
+  ],
+  [
+    "a shard left out of the test matrix",
+    "test",
+    (_, job) => Object.assign(job, { strategy: { matrix: { shard: [1, 2, 3] } } }),
+  ],
+  [
+    "a test matrix that excludes a shard",
+    "test",
+    (_, job) =>
+      Object.assign(job, {
+        strategy: { matrix: { shard: [1, 2, 3, 4], exclude: [{ shard: 4 }] } },
+      }),
+  ],
+  [
+    "an e2e matrix without the webkit half of the playground",
+    "e2e",
+    (_, job) => {
+      const matrix = (job.strategy as { matrix: { include: { arguments: string }[] } }).matrix;
+      matrix.include = matrix.include.filter(
+        ({ arguments: given }) => !given.includes("webkit --shard 2/2"),
+      );
+    },
+  ],
+  [
+    "an e2e matrix without the stylex run",
+    "e2e",
+    (_, job) => {
+      const matrix = (job.strategy as { matrix: { include: { script: string }[] } }).matrix;
+      matrix.include = matrix.include.filter(({ script }) => script !== "e2e:stylex");
+    },
+  ],
+  [
+    "an e2e matrix that excludes a run",
+    "e2e",
+    (_, job) => {
+      Object.assign((job.strategy as { matrix: object }).matrix, {
+        exclude: [{ script: "e2e:dev" }],
+      });
+    },
+  ],
+];
+
+test.for(matrixBroken)("the verify jobs rule refuses %s", ([, piece, change]) => {
+  expect(problemsOf(ciWith(change, piece))).not.toEqual([]);
+});
+
+test("a stories job that leaves a stories project out, or takes another project in, is refused", () => {
+  const without = ciWith((_, job) => {
+    const gate = job.steps?.at(-1);
+    if (gate) gate.run = gate.run?.replace(" --project 'story spec'", "");
+  }, "stories");
+  const more = ciWith((_, job) => {
+    const gate = job.steps?.at(-1);
+    if (gate) gate.run = `${gate.run} --project 'node'`;
+  }, "stories");
+  expect(problemsOf(without).filter((problem) => problem.includes("stories job runs"))).not.toEqual(
+    [],
+  );
+  expect(problemsOf(more).filter((problem) => problem.includes("stories job runs"))).not.toEqual(
+    [],
+  );
+});
+
+test("a test job that leaves the story spec to another job without saying so, or filters by project, is refused", () => {
+  const unflagged = ciWith((_, job) => {
+    const gate = job.steps?.at(-1);
+    if (gate) Reflect.deleteProperty(gate.env ?? {}, "OSECHI_STORY_SPEC_ELSEWHERE");
+  }, "test");
+  const filtered = ciWith((_, job) => {
+    const gate = job.steps?.at(-1);
+    if (gate) gate.run = gate.run?.replace("vp test ", "vp test --project node ");
+  }, "test");
+  expect(problemsOf(unflagged)).not.toEqual([]);
+  expect(problemsOf(filtered)).not.toEqual([]);
+});
+
+const decoys: [string, () => Record<string, Workflow>][] = [
+  [
+    "a decoy job named verify",
+    () =>
+      ciWith((workflow) => {
+        workflow.jobs = { ...workflow.jobs, decoy: { ...decoyJob, name: verifyJob } };
+      }),
+  ],
+  [
+    "a job keyed verify in another workflow",
+    () => ({
+      ...ciWith(() => undefined),
+      ".github/workflows/decoy.yml": {
+        name: "Decoy",
+        on: { pull_request: null },
+        permissions: { contents: "read" },
+        jobs: { verify: decoyJob },
+      },
+    }),
+  ],
+];
+
+test.for(decoys)("the verify jobs rule refuses %s", ([, workflows]) => {
+  expect(problemsOf(workflows())).not.toEqual([]);
+});

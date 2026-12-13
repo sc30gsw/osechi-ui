@@ -1,0 +1,20 @@
+stateDiagram-v2
+  state "At the same time" as all {
+    state Open {
+      [*] --> Closed
+      Closed --> Shipping : press Shipping
+      Closed --> Returns : press Returns
+      Shipping --> Closed : press Shipping
+      Shipping --> Returns : press Returns
+      Returns --> Closed : press Returns
+      Returns --> Shipping : press Shipping
+    }
+    --
+    state Focus {
+      [*] --> Elsewhere
+      Elsewhere --> OnShipping : press Shipping
+      Elsewhere --> OnReturns : press Returns
+      OnShipping --> OnReturns : press Returns, ArrowDown, ArrowUp, End
+      OnReturns --> OnShipping : press Shipping, ArrowDown, ArrowUp, Home
+    }
+  }

@@ -1,7 +1,9 @@
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { libraryLayout } from "../../../scripts/dist-specifiers.ts";
-import { withLocalSpecifiers, withoutStylexTypes } from "#/build-declarations.mjs";
+import { buildDeclarations, withLocalSpecifiers, withoutStylexTypes } from "#/build-declarations.mjs";
 
 const stylesDeclaration = [
   'import * as stylex from "@stylexjs/stylex";',
@@ -108,5 +110,36 @@ test(
     expect(written).toBe(
       'type T = import("./create-theme.js").Theme;\nimport type { P } from "../parts/part.js";\nimport type { V } from "./Button.variables.js";\nimport type { Q } from "./done.js";',
     );
+  },
+);
+
+test(
+  "a source with a type error still gets its declaration file",
+  { tags: ["rule:library-dist-needs-no-stylex"] },
+  () => {
+    const packageRoot = mkdtempSync(join(tmpdir(), "declarations-"));
+    try {
+      mkdirSync(join(packageRoot, "src"));
+      writeFileSync(
+        join(packageRoot, "tsconfig.json"),
+        JSON.stringify({
+          compilerOptions: {
+            strict: true,
+            target: "ESNext",
+            module: "esnext",
+            moduleResolution: "bundler",
+            skipLibCheck: true,
+          },
+          include: ["src"],
+        }),
+      );
+      writeFileSync(join(packageRoot, "src/wrong.ts"), 'export const wrong: number = "text";\n');
+
+      buildDeclarations(packageRoot);
+
+      expect(existsSync(join(packageRoot, "dist/wrong.d.ts"))).toBe(true);
+    } finally {
+      rmSync(packageRoot, { recursive: true, force: true });
+    }
   },
 );

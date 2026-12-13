@@ -17,7 +17,7 @@ import { gradientOf, type OsechiGradient } from "#/src/colors.ts";
 import { colorSchemeAttribute } from "#/src/color-schemes.ts";
 import { warnInTheBrowserDuringDevelopment } from "#/src/development-warning.ts";
 import { type Scale } from "#/src/style-prop-table.ts";
-import { colorLayer, componentLayer, layerOrder, libraryCascadeLayer } from "#/src/layers.ts";
+import { colorLayer, componentLayer, layerOrder, libraryLayerPath } from "#/src/layers.ts";
 import { declarable } from "#/src/css-syntax.ts";
 import { fontFamilyToken, pageFontFamily } from "#/src/page-font.ts";
 import { cssValue, type ScaleKey, type ScaleValue, tokenOf } from "#/src/style-props.ts";
@@ -273,7 +273,7 @@ export function themeStyleSheet(theme: OsechiTheme, selector: string): string | 
     declarations.length === 0 ? [] : [rule(`{${declarations.join("")}}`)],
   );
   if (rules.length === 0 || !isWritable(selector)) return undefined;
-  return `${layerOrder}@layer ${libraryCascadeLayer}{${rules.join("")}}`;
+  return `${layerOrder}@layer ${libraryLayerPath}{${rules.join("")}}`;
 }
 
 export function createTheme(theme: OsechiTheme): OsechiTheme {

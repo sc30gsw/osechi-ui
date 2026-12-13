@@ -17,9 +17,12 @@ import {
   colorSchemeLayer,
   componentLayer,
   containerQueryLayer,
+  hostComponentLayer,
+  hostLayerOrder,
   layerOrder,
   libraryLayerOrder,
   libraryLayers,
+  outerLayerOrder,
 } from "#/src/layers.ts";
 import { paletteToken, primaryName, shades } from "#/src/color-table.ts";
 import { builtComponents, builtSource, dist } from "#/tests/built-library.ts";
@@ -54,8 +57,8 @@ test(
   () => {
     const [selector, ...others] = sdkSelectors();
     const narrowed = realHiddenRule.replace(selector, `${selector}${libraryPartCondition}`);
-    const order = `@layer ${BEHAVIOUR_SDK_LAYER}, ${LIBRARY_CASCADE_LAYER};\n${narrowed}\n`;
-    const layer = stylesheet.slice(order.length);
+    const order = `${hostLayerOrder}\n@layer ${hostComponentLayer} {\n${outerLayerOrder}\n${narrowed}\n`;
+    const layer = stylesheet.slice(order.length, -"}\n".length);
 
     expect(others).toEqual([]);
     expect(stylesheet.startsWith(order)).toBe(true);
@@ -92,7 +95,7 @@ test("every declaration marked important sits in the SDK's layer and none in the
   const outsideTheSdkLayer: string[] = [];
   postcss.parse(stylesheet).walkDecls((declaration) => {
     const layers = layersAroundDeclaration(declaration);
-    if (declaration.important && layers.at(-1) !== BEHAVIOUR_SDK_LAYER) {
+    if (declaration.important && layers.at(-2) !== BEHAVIOUR_SDK_LAYER) {
       outsideTheSdkLayer.push(
         `${layers.toReversed().join(" > ") || "no layer"}: ${declaration.toString()}`,
       );
@@ -407,7 +410,6 @@ test(
 test("the stylesheet first ranks the SDK's layer before the library's, and the library layer first names its sub-layers in the order it ranks them, the hidden layer last: the two statements a component's run-time rules start with. StyleX's layers sit in the first sub-layer", () => {
   const statement = (node: postcss.ChildNode | undefined) =>
     node?.type === "atrule" ? `@layer ${node.params};` : node?.toString();
-  const [opening] = postcss.parse(stylesheet).nodes;
   const [first] = libraryLayer().nodes ?? [];
   let components: postcss.AtRule | undefined;
   libraryLayer().each((node) => {
@@ -418,7 +420,7 @@ test("the stylesheet first ranks the SDK's layer before the library's, and the l
 
   expect(statement(first)).toBe(libraryLayerOrder);
   expect(layerOrder).toBe(
-    `${statement(opening)}@layer ${LIBRARY_CASCADE_LAYER}{${statement(first)}}`,
+    `${hostLayerOrder}@layer ${hostComponentLayer}{${outerLayerOrder}@layer ${LIBRARY_CASCADE_LAYER}{${statement(first)}}}`,
   );
   expect(components && nestedLayerOrder(components).length).toBeGreaterThan(0);
 });

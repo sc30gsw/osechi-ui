@@ -20,22 +20,23 @@ type Placement = { before?: string; after?: string; wins: "the app" | "the libra
 const placements: [label: string, placement: Placement][] = [
   ["an unlayered rule on <html>", { before: onTheRoot, wins: "the app" }],
   [
-    "a rule on <html> in a layer the app declares after the library's stylesheet",
-    { after: `${appLayers}@layer base{${onTheRoot}}`, wins: "the app" },
+    "a rule on <html> in the app's utilities layer, declared after the library's stylesheet",
+    { after: `@layer utilities{${onTheRoot}}`, wins: "the app" },
   ],
   [
-    "a rule on <html> in a layer the app declares before the library's stylesheet",
+    "a rule on <html> in the app's components layer, declared after the library's stylesheet",
+    { after: `@layer components{${onTheRoot}}`, wins: "the app" },
+  ],
+  [
+    "a rule on <html> in the app's base layer, declared after the library's stylesheet",
+    { after: `${appLayers}@layer base{${onTheRoot}}`, wins: "the library" },
+  ],
+  [
+    "a rule on <html> in the app's base layer, declared before the library's stylesheet",
     { before: `${appLayers}@layer base{${onTheRoot}}`, wins: "the library" },
   ],
   [
-    "the same layers, with ui-sdk and osechi listed first in the app's order statement",
-    {
-      before: `@layer ui-sdk, osechi, theme, base, components, utilities;@layer base{${onTheRoot}}`,
-      wins: "the app",
-    },
-  ],
-  [
-    "a rule on <body> in a layer the app declares before the library's stylesheet",
+    "a rule on <body> in the app's base layer, declared before the library's stylesheet",
     { before: `${appLayers}@layer base{body{font-family:${appFont}}}`, wins: "the app" },
   ],
 ];

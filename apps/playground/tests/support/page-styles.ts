@@ -3,6 +3,11 @@ import {
   BEHAVIOUR_SDK_LAYER,
   LIBRARY_CASCADE_LAYER,
 } from "../../../../packages/core/build-pipeline.mjs";
+import {
+  hostComponentLayer,
+  hostLayerNames,
+  libraryLayerPath,
+} from "../../../../packages/core/src/layers.ts";
 import { libraryStyleMark } from "../../../../packages/core/src/style-prop-table.ts";
 
 export function stylesAddedToThePage(page: Page): Promise<string[]> {
@@ -28,12 +33,22 @@ type PageStyleRule = {
 };
 
 export function outsideTheSdkLayer(rule: PageStyleRule): boolean {
-  return rule.layers[0] !== BEHAVIOUR_SDK_LAYER;
+  const [outermost, inner] = rule.layers;
+  return (outermost === hostComponentLayer ? inner : outermost) !== BEHAVIOUR_SDK_LAYER;
+}
+
+function statesTheHostOrder(rule: PageStyleRule): boolean {
+  return rule.layers.join(",") === hostLayerNames.join(",");
 }
 
 export function namesTheLibraryLayer(rule: PageStyleRule): boolean {
-  return rule.layers.some(
-    (layer) => layer === LIBRARY_CASCADE_LAYER || layer.startsWith(`${LIBRARY_CASCADE_LAYER}.`),
+  return (
+    statesTheHostOrder(rule) ||
+    rule.layers.some((layer) =>
+      [LIBRARY_CASCADE_LAYER, libraryLayerPath].some(
+        (name) => layer === name || layer.startsWith(`${name}.`),
+      ),
+    )
   );
 }
 

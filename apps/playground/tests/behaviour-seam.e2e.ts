@@ -5,6 +5,7 @@ import {
   BEHAVIOUR_SDK_LAYER,
   LIBRARY_CASCADE_LAYER,
 } from "../../../packages/core/build-pipeline.mjs";
+import { hostComponentLayer } from "../../../packages/core/src/layers.ts";
 import {
   builtRootPart,
   builtStableClass,
@@ -94,19 +95,23 @@ describe("behaviour seam", () => {
   }) => {
     const page = playwrightPage(hydrated);
     const rules = await pageStyleRules(page);
-    const linkedLayerOrder = rules
+    const linkedLayers = rules
       .filter(
         ({ addedAtRunTime, fromTheLibrary, layers }) =>
           !addedAtRunTime && !fromTheLibrary && layers.length > 0,
       )
-      .map(({ layers: [outermost] }) => outermost);
+      .map(({ layers }) => layers);
 
     expect(await runTimeWrites(page)).toEqual({
       ...writesOnceTheSdkHasMeasured,
       theSdkAddedTheHiddenRuleTheBuildReadsFromIt: true,
     });
     expect(rules.filter(({ fromTheLibrary }) => fromTheLibrary)).not.toEqual([]);
-    expect([...new Set(linkedLayerOrder)]).toEqual([BEHAVIOUR_SDK_LAYER, LIBRARY_CASCADE_LAYER]);
+    expect([
+      ...new Set(
+        linkedLayers.filter(([host]) => host === hostComponentLayer).map(([, inner]) => inner),
+      ),
+    ]).toEqual([BEHAVIOUR_SDK_LAYER, LIBRARY_CASCADE_LAYER]);
   });
 
   test("after clicks and keys on the tabs, the page still holds no rule, style, class or inert element but what the library, the SDK in its own layer and the app give", async ({

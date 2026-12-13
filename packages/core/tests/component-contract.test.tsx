@@ -4,7 +4,7 @@ import type { JSX } from "@solidjs/web";
 import fc from "fast-check";
 import postcss from "postcss";
 import { expect, expectTypeOf, test } from "vite-plus/test";
-import { LIBRARY_CASCADE_LAYER, LIBRARY_CLASS_PREFIX } from "#/build-pipeline.mjs";
+import { LIBRARY_CLASS_PREFIX } from "#/build-pipeline.mjs";
 import type * as Library from "#/src/index.ts";
 import type { ElementProps, OwnOnly, PartsOptions, PolymorphicProps } from "#/src/parts.ts";
 import {
@@ -23,7 +23,7 @@ import {
   variableClass,
   visibilityClasses,
 } from "#/src/style-prop-table.ts";
-import { layerOrder, containerQueryLayer } from "#/src/layers.ts";
+import { layerOrder, containerQueryLayer, libraryLayerPath } from "#/src/layers.ts";
 import {
   classTokens,
   consumerToken,
@@ -883,10 +883,10 @@ function containerRuleProblems(name: string, html: string): string[] {
         others.length > 0 ||
         layer?.type !== "atrule" ||
         layer.name !== "layer" ||
-        layer.params !== `${LIBRARY_CASCADE_LAYER}.${containerQueryLayer}`
+        layer.params !== `${libraryLayerPath}.${containerQueryLayer}`
       ) {
         return [
-          `${name}: put its container rules in one @layer ${LIBRARY_CASCADE_LAYER}.${containerQueryLayer} after the order.`,
+          `${name}: put its container rules in one @layer ${libraryLayerPath}.${containerQueryLayer} after the order.`,
         ];
       }
       const problems: string[] = [];

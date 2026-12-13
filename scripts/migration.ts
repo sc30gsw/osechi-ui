@@ -191,6 +191,11 @@ const rows: readonly MigrationRow[] = [
     note: "It server-renders the built components in the test process; e2e compiles their preserved JSX as React because Solid has no automatic jsx runtime",
   },
   {
+    source: "apps/playground/tests/tailwind-consumer.test.ts",
+    status: "stays",
+    note: "It server-renders the built components and runs the Tailwind command line in the test process, which e2e does not do",
+  },
+  {
     source: "apps/playground/tests/entry-preload.test.ts",
     status: "stays",
     note: notPlaywright,
@@ -200,14 +205,15 @@ const rows: readonly MigrationRow[] = [
     tests: [
       "with scripts on, the page's text, a Button and a TextInput take the --osechi-font-family token's default and not the browser's own font, and the provider's fontFamily reaches only what its selector names",
       "with the built stylesheet alone, an unlayered rule on <html> gives the page's text the font of the app or the library as the README says",
-      "with the built stylesheet alone, a rule on <html> in a layer the app declares after the library's stylesheet gives the page's text the font of the app or the library as the README says",
-      "with the built stylesheet alone, a rule on <html> in a layer the app declares before the library's stylesheet gives the page's text the font of the app or the library as the README says",
-      "with the built stylesheet alone, the same layers, with ui-sdk and osechi listed first in the app's order statement gives the page's text the font of the app or the library as the README says",
-      "with the built stylesheet alone, a rule on <body> in a layer the app declares before the library's stylesheet gives the page's text the font of the app or the library as the README says",
+      "with the built stylesheet alone, a rule on <html> in the app's utilities layer, declared after the library's stylesheet gives the page's text the font of the app or the library as the README says",
+      "with the built stylesheet alone, a rule on <html> in the app's components layer, declared after the library's stylesheet gives the page's text the font of the app or the library as the README says",
+      "with the built stylesheet alone, a rule on <html> in the app's base layer, declared after the library's stylesheet gives the page's text the font of the app or the library as the README says",
+      "with the built stylesheet alone, a rule on <html> in the app's base layer, declared before the library's stylesheet gives the page's text the font of the app or the library as the README says",
+      "with the built stylesheet alone, a rule on <body> in the app's base layer, declared before the library's stylesheet gives the page's text the font of the app or the library as the README says",
     ],
     status: "ported",
     e2e: "apps/playground/tests/font-family.e2e.ts",
-    e2eTestsPerTarget: 6,
+    e2eTestsPerTarget: 7,
     note: "The scripts-on font and stylesheet-only cascade cases port. Defect check: the page font declaration removed, both suites fail",
   },
   {

@@ -21,6 +21,8 @@ import {
   libraryCascadeLayer,
   libraryLayerOrder,
   libraryLayers,
+  hostComponentLayer,
+  hostLayerOrder,
   outerLayerOrder,
   stylePropLayer,
 } from "#/src/layers.ts";
@@ -219,6 +221,8 @@ export function libraryStylesheet(rules, rulesByLayer, behaviourSdkRules) {
     [HIDDEN_LAYER]: `${HIDDEN_PART_SELECTOR}{display:none}`,
   };
   return [
+    hostLayerOrder,
+    `@layer ${hostComponentLayer} {`,
     outerLayerOrder,
     scopedToLibraryParts(behaviourSdkRules),
     `@layer ${LIBRARY_CASCADE_LAYER} {`,
@@ -226,6 +230,7 @@ export function libraryStylesheet(rules, rulesByLayer, behaviourSdkRules) {
     ...libraryLayers.flatMap((layer) =>
       written[layer] === undefined ? [] : [`@layer ${layer} {`, written[layer], "}"],
     ),
+    "}",
     "}",
     "",
   ].join("\n");

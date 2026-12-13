@@ -20,6 +20,8 @@ export const initials: { readonly [Name in keyof typeof Library]?: Values } = {
   GridCol: { span: 6, children: "A column of six" },
   Group: { gap: "sm" },
   Input: { "aria-label": "Email", type: "email", placeholder: "you@example.com" },
+  InputBase: { "aria-label": "Email", type: "email", placeholder: "you@example.com" },
+  InputClearButton: { "aria-label": "Clear" },
   InputDescription: { children: "A description message" },
   InputError: { children: "An error message" },
   InputLabel: { children: "Email" },

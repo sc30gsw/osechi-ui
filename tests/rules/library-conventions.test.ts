@@ -12,6 +12,7 @@ import {
   sharedPropTypes,
 } from "#/scripts/component-props.ts";
 import { fileNamedBy } from "#/scripts/subpath.ts";
+import { everyComponentTimeout } from "#/tests/support/every-component.ts";
 import {
   calledDeclaration,
   declarationsOf,
@@ -375,7 +376,9 @@ function keptOffRootProblems(
     (node) => ts.isPropertyAccessExpression(node) && node.getText() === `props.${childrenProp}`,
   );
   const { names, unread } = ownPropNames(shape.ownProps);
-  const handledByTheComponent = [...names, ...(readsChildren ? [childrenProp] : [])];
+  const handledByTheComponent = wrapsALibraryComponent(call)
+    ? []
+    : [...names, ...(readsChildren ? [childrenProp] : [])];
   return [
     ...unread.map(
       (member) =>
@@ -448,6 +451,17 @@ function controlPartOf(call: ts.CallExpression): string | undefined {
     }
   }
   return undefined;
+}
+
+function wrapsALibraryComponent(call: ts.CallExpression): boolean {
+  const options = call.arguments[3];
+  return (
+    options !== undefined &&
+    ts.isObjectLiteralExpression(options) &&
+    options.properties.some(
+      (property) => ts.isPropertyAssignment(property) && staticPropertyName(property) === "wraps",
+    )
+  );
 }
 
 function forwardedPartOf(call: ts.CallExpression): string | undefined {
@@ -529,6 +543,13 @@ function targetProblems(
   const target = targetOf(fn, root, call);
   if (typeof target === "string") return [target];
   const tag = target.tagName.getText();
+  if (wrapsALibraryComponent(call)) {
+    return isLibraryComponent(tag)
+      ? []
+      : [
+          `render a library component as the root of a ${partsHelper} call that wraps one, not <${tag}>: the wraps option passes its parts' classes and styles to that component.`,
+        ];
+  }
   if (shape.kind === polymorphicPropsType) {
     const element = polymorphicDefault(fn) ?? "<element>";
     return isDynamicRoot(variableNamed(fn, tag)?.initializer)
@@ -1016,48 +1037,54 @@ test(
   },
 );
 
-test("no component falls back to a literal for a prop, with ??, ||, ??=, ||=, a conditional on whether it is given or one that spells || or a destructuring default, since the controls read a default only from withDefaults", () => {
-  const { program, elementFile } = openLibraryProgram();
-  try {
-    const propDeclarations = new Set(
-      componentsIn(program, elementFile).flatMap(({ props }) =>
-        props.flatMap(({ declarations }) => declarations),
-      ),
-    );
-    const propNames = new Set(
-      componentsIn(program, elementFile).flatMap(({ props }) => props.map(({ name }) => name)),
-    );
-    const isMerged = (owner: ts.Node) => {
-      const alias = program.checker.getTypeAtLocation(owner)?.getAliasSymbol();
-      return declarationsOfSymbol(alias).some(
-        (declaration) =>
-          ts.isTypeAliasDeclaration(declaration) &&
-          declaration.name.text === mergedTypeName &&
-          fileOf(declaration) === sharedPropTypes,
+test(
+  "no component falls back to a literal for a prop, with ??, ||, ??=, ||=, a conditional on whether it is given or one that spells || or a destructuring default, since the controls read a default only from withDefaults",
+  () => {
+    const { program, elementFile } = openLibraryProgram();
+    try {
+      const propDeclarations = new Set(
+        componentsIn(program, elementFile).flatMap(({ props }) =>
+          props.flatMap(({ declarations }) => declarations),
+        ),
       );
-    };
-    const isProp = (node: ts.Node) => {
-      if (
-        memberDeclarations(program, node).some((declaration) => propDeclarations.has(declaration))
-      ) {
-        return true;
-      }
-      const read = memberRead(program, node);
-      return (
-        read !== undefined && isMerged(read.owner) && read.names.some((name) => propNames.has(name))
+      const propNames = new Set(
+        componentsIn(program, elementFile).flatMap(({ props }) => props.map(({ name }) => name)),
       );
-    };
-    const sources = librarySourcesOf().flatMap((file) => program.sourceFile(file) ?? []);
-    const problems = sources.flatMap((source) =>
-      fallbacksIn(program, source, isProp).map(
-        (node) =>
-          `${relativePath(source.fileName)}:${lineOf(node)}: ${node.getText()} falls back to a literal the controls cannot read. Give the prop its default in the component's \`const defaults = defaultsOf<Props>(name)({ ... })\`, merged with withDefaults, and read the prop.`,
-      ),
-    );
+      const isMerged = (owner: ts.Node) => {
+        const alias = program.checker.getTypeAtLocation(owner)?.getAliasSymbol();
+        return declarationsOfSymbol(alias).some(
+          (declaration) =>
+            ts.isTypeAliasDeclaration(declaration) &&
+            declaration.name.text === mergedTypeName &&
+            fileOf(declaration) === sharedPropTypes,
+        );
+      };
+      const isProp = (node: ts.Node) => {
+        if (
+          memberDeclarations(program, node).some((declaration) => propDeclarations.has(declaration))
+        ) {
+          return true;
+        }
+        const read = memberRead(program, node);
+        return (
+          read !== undefined &&
+          isMerged(read.owner) &&
+          read.names.some((name) => propNames.has(name))
+        );
+      };
+      const sources = librarySourcesOf().flatMap((file) => program.sourceFile(file) ?? []);
+      const problems = sources.flatMap((source) =>
+        fallbacksIn(program, source, isProp).map(
+          (node) =>
+            `${relativePath(source.fileName)}:${lineOf(node)}: ${node.getText()} falls back to a literal the controls cannot read. Give the prop its default in the component's \`const defaults = defaultsOf<Props>(name)({ ... })\`, merged with withDefaults, and read the prop.`,
+        ),
+      );
 
-    expect(propDeclarations.size).toBeGreaterThan(0);
-    expect(problems).toEqual([]);
-  } finally {
-    program.dispose();
-  }
-});
+      expect(propDeclarations.size).toBeGreaterThan(0);
+      expect(problems).toEqual([]);
+    } finally {
+      program.dispose();
+    }
+  },
+  everyComponentTimeout,
+);

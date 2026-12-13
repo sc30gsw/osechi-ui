@@ -8,6 +8,7 @@ import { libraryComponentProps } from "../../../scripts/component-props.ts";
 import { repositoryRoot } from "../../../scripts/repository.ts";
 import { argTypesOfEachComponent, type GeneratedArgType } from "../../../scripts/story-controls.ts";
 import { library } from "../../../packages/core/tests/built-library.ts";
+import { everyComponentTimeout } from "../../../tests/support/every-component.ts";
 import { indexedStoryFiles } from "#/tests/support/stories.ts";
 
 type Annotations = {
@@ -60,7 +61,10 @@ function componentOf(module: StoryModule): string | undefined {
 
 test(
   "every story of every component the library exports is composed with exactly the controls the generated argTypes give each public prop, with no controls parameters, no argType that names no prop, and no table.disable, if or other change",
-  { tags: ["rule:public-prop-component-library", "rule:stories-component-specification"] },
+  {
+    tags: ["rule:public-prop-component-library", "rule:stories-component-specification"],
+    timeout: everyComponentTimeout,
+  },
   () => {
     const problems = indexed.flatMap(({ file, stories, module }) => {
       const component = componentOf(module);

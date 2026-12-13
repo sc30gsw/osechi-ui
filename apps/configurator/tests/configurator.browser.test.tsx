@@ -19,12 +19,12 @@ import {
 } from "#/tests/support/mount.tsx";
 import { wcag2AAndAATags } from "../../../tests/support/browser-gates.ts";
 import { colorContrastRule } from "../../../tests/support/contrast-exceptions.ts";
+import { everyComponentTimeout } from "../../../tests/support/every-component.ts";
 import {
   openSolidDiagnosticsGate,
   type SolidDiagnosticsGate,
 } from "../../../tests/support/solid-diagnostics.ts";
 
-const everyComponentTimeout = 120_000;
 const mounted: Mounted[] = [];
 let gate: SolidDiagnosticsGate | undefined;
 
@@ -599,44 +599,48 @@ test("PreviewOf tracks each prop independently so changing label does not reopen
   expect(dialog?.textContent).toContain("Preferences");
 });
 
-test("every component starts with 0 changed and Reset disabled, editing any control or arg updates both together, and returning to the default clears both", async () => {
-  const statusOf = (host: HTMLElement) =>
-    host.querySelector('section[aria-label="Code"]')?.textContent ?? "";
-  const resetOf = (host: HTMLElement) =>
-    [...host.querySelectorAll("button")].find((button) => button.textContent === resetLabel);
+test(
+  "every component starts with 0 changed and Reset disabled, editing any control or arg updates both together, and returning to the default clears both",
+  async () => {
+    const statusOf = (host: HTMLElement) =>
+      host.querySelector('section[aria-label="Code"]')?.textContent ?? "";
+    const resetOf = (host: HTMLElement) =>
+      [...host.querySelectorAll("button")].find((button) => button.textContent === resetLabel);
 
-  for (const name of configuredComponents) {
-    const host = mount(name);
-    expect(statusOf(host), name).toContain("0 changed");
-    expect(resetOf(host)?.disabled, name).toBe(true);
-  }
+    for (const name of configuredComponents) {
+      const host = mount(name);
+      expect(statusOf(host), name).toContain("0 changed");
+      expect(resetOf(host)?.disabled, name).toBe(true);
+    }
 
-  const inputHost = mount("TextInput");
-  const placeholder = page
-    .elementLocator(inputHost)
-    .getByRole("textbox", { name: "placeholder", exact: true });
-  await userEvent.fill(placeholder, "name@example.com");
-  flush();
-  expect(statusOf(inputHost)).toContain("1 changed");
-  expect(resetOf(inputHost)?.disabled).toBe(false);
-  resetOf(inputHost)?.click();
-  flush();
-  expect(statusOf(inputHost)).toContain("0 changed");
-  expect(resetOf(inputHost)?.disabled).toBe(true);
+    const inputHost = mount("TextInput");
+    const placeholder = page
+      .elementLocator(inputHost)
+      .getByRole("textbox", { name: "placeholder", exact: true });
+    await userEvent.fill(placeholder, "name@example.com");
+    flush();
+    expect(statusOf(inputHost)).toContain("1 changed");
+    expect(resetOf(inputHost)?.disabled).toBe(false);
+    resetOf(inputHost)?.click();
+    flush();
+    expect(statusOf(inputHost)).toContain("0 changed");
+    expect(resetOf(inputHost)?.disabled).toBe(true);
 
-  const buttonHost = mount("Button");
-  const variant = page
-    .elementLocator(buttonHost)
-    .getByRole("combobox", { name: "variant", exact: true });
-  await userEvent.selectOptions(variant, "outline");
-  flush();
-  expect(statusOf(buttonHost)).toContain("1 changed");
-  expect(resetOf(buttonHost)?.disabled).toBe(false);
-  await userEvent.selectOptions(variant, "filled");
-  flush();
-  expect(statusOf(buttonHost)).toContain("0 changed");
-  expect(resetOf(buttonHost)?.disabled).toBe(true);
-});
+    const buttonHost = mount("Button");
+    const variant = page
+      .elementLocator(buttonHost)
+      .getByRole("combobox", { name: "variant", exact: true });
+    await userEvent.selectOptions(variant, "outline");
+    flush();
+    expect(statusOf(buttonHost)).toContain("1 changed");
+    expect(resetOf(buttonHost)?.disabled).toBe(false);
+    await userEvent.selectOptions(variant, "filled");
+    flush();
+    expect(statusOf(buttonHost)).toContain("0 changed");
+    expect(resetOf(buttonHost)?.disabled).toBe(true);
+  },
+  everyComponentTimeout,
+);
 
 test("in a narrow 220px container, the Props panel shrinks without clipping its controls and the code scrolls horizontally instead of breaking tags", () => {
   const host = mount("Button");

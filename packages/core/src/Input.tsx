@@ -7,9 +7,11 @@ import {
   inputFieldKeys,
   type InputFieldProps,
 } from "#/src/input-field-props.ts";
-import { inputLook, inputWiring } from "#/src/input-states.ts";
+import { inputLook, unheldInputWiring } from "#/src/input-states.ts";
 import { useInputWrapper } from "#/src/input-wrapper-context.ts";
 import { inputVariables } from "#/src/Input.variables.ts";
+import { InputClearButton } from "#/src/InputClearButton.tsx";
+import { madeInInput } from "#/src/input-context.ts";
 import { InputDescription } from "#/src/InputDescription.tsx";
 import { InputError } from "#/src/InputError.tsx";
 import { InputLabel } from "#/src/InputLabel.tsx";
@@ -179,18 +181,15 @@ export function Input(rawProps: InputProps) {
     bottomSection: "bottomSection",
   });
   const wiring = () =>
-    field()?.wiring() ??
-    inputWiring({
-      required: props.required,
-      marked: false,
-      withAsterisk: undefined,
-      withAria: props.withAria,
-      labelIsDiv: false,
-      shown: { label: false, description: false, error: false, success: false },
-    });
-  const bottomSection = children(() => props.bottomSection);
-  const leftSection = children(() => props.leftSection);
-  const rightSection = children(() => props.rightSection);
+    field()?.wiring() ?? unheldInputWiring({ required: props.required, withAria: props.withAria });
+  const { bottomSection, leftSection, rightSection } = madeInInput(
+    { size: () => props.size },
+    () => ({
+      bottomSection: children(() => props.bottomSection),
+      leftSection: children(() => props.leftSection),
+      rightSection: children(() => props.rightSection),
+    }),
+  );
   const loaderAt = (position: "left" | "right") =>
     props.loading && props.loadingPosition === position;
   const withLeft = () => loaderAt("left") || rendersSomething(leftSection());
@@ -281,6 +280,7 @@ export function Input(rawProps: InputProps) {
 }
 
 Input.Wrapper = InputWrapper;
+Input.ClearButton = InputClearButton;
 Input.Label = InputLabel;
 Input.Description = InputDescription;
 Input.Error = InputError;

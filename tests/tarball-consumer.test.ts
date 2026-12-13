@@ -403,8 +403,10 @@ describe("installed into a consumer outside the workspace", () => {
       );
 
       const ownErrors = typeErrors(directory)
-        .split("\n")
-        .filter((line) => line !== "" && !/node_modules\/\.pnpm\/(?!@osechi)/.test(line));
+        .split(/\n(?=\S)/)
+        .filter(
+          (error) => error.trim() !== "" && !/^node_modules\/\.pnpm\/(?!@osechi)/.test(error),
+        );
 
       expect(ownErrors).toEqual([]);
     },

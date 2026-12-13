@@ -99,7 +99,7 @@ export default skillChecks({
       name: "Button's size control is switched off",
       why: "A public prop may not lose the control its type gives.",
       edits: [{ file: buttonStories, replace: "  argTypes: argTypesOf(Button),", with: "  argTypes: { ...argTypesOf(Button), size: { control: false } }," }],
-      steps: [{ run: { tool: "vitest", files: [controlsFile] }, expect: { fail: [{ file: controlsFile, test: "every story of every component" }] } }],
+      steps: [{ run: { tool: "vitest", files: [controlsFile] }, expect: { fail: [{ file: controlsFile, test: "that is of a component the library exports is composed with exactly the controls" }] } }],
     },
     {
       name: "generated controls add actions",
@@ -117,13 +117,13 @@ export default skillChecks({
       name: "Button disables the size table row",
       why: "A generated control may not be hidden through Storybook's table metadata.",
       edits: [{ file: buttonStories, replace: "  argTypes: argTypesOf(Button),", with: "  argTypes: { ...argTypesOf(Button), size: { ...argTypesOf(Button).size, table: { disable: true } } }," }],
-      steps: [{ run: { tool: "vitest", files: [controlsFile] }, expect: { fail: [{ file: controlsFile, test: "every story of every component" }] } }],
+      steps: [{ run: { tool: "vitest", files: [controlsFile] }, expect: { fail: [{ file: controlsFile, test: "that is of a component the library exports is composed with exactly the controls" }] } }],
     },
     {
       name: "Button hides variant behind another arg",
       why: "A generated control may not be hidden conditionally.",
       edits: [{ file: buttonStories, replace: "  argTypes: argTypesOf(Button),", with: "  argTypes: { ...argTypesOf(Button), variant: { ...argTypesOf(Button).variant, if: { arg: \"disabled\" } } }," }],
-      steps: [{ run: { tool: "vitest", files: [controlsFile] }, expect: { fail: [{ file: controlsFile, test: "every story of every component" }] } }],
+      steps: [{ run: { tool: "vitest", files: [controlsFile] }, expect: { fail: [{ file: controlsFile, test: "that is of a component the library exports is composed with exactly the controls" }] } }],
     },
     {
       name: "an untyped story disables controls",

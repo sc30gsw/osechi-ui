@@ -122,23 +122,27 @@ test(
   "for every component, no layer the preview positions out of the flow reaches beyond the preview's box, so an overlay covers the preview and not the page around it",
   () => {
     const problems = configuredComponents.flatMap((name) => {
-      const asksToFill = inputOf(name).props.some((prop) => prop.name === "fixed");
-      const shown = preview(mount(name, undefined, undefined, asksToFill ? { fixed: true } : {}));
-      const box = shown.getBoundingClientRect();
-      return [...shown.querySelectorAll("*")]
-        .filter((element) => ["absolute", "fixed"].includes(getComputedStyle(element).position))
-        .filter((element) => {
-          const rect = element.getBoundingClientRect();
-          return (
-            rect.width > 0 &&
-            rect.height > 0 &&
-            (rect.left < box.left - 1 ||
-              rect.top < box.top - 1 ||
-              rect.right > box.right + 1 ||
-              rect.bottom > box.bottom + 1)
+      const fills = inputOf(name).props.some((prop) => prop.name === "fixed");
+      return (fills ? [{}, { fixed: true }] : [{}]).flatMap((given) => {
+        const shown = preview(mount(name, undefined, undefined, given));
+        const box = shown.getBoundingClientRect();
+        return [...shown.querySelectorAll("*")]
+          .filter((element) => ["absolute", "fixed"].includes(getComputedStyle(element).position))
+          .filter((element) => {
+            const rect = element.getBoundingClientRect();
+            return (
+              rect.width > 0 &&
+              rect.height > 0 &&
+              (rect.left < box.left - 1 ||
+                rect.top < box.top - 1 ||
+                rect.right > box.right + 1 ||
+                rect.bottom > box.bottom + 1)
+            );
+          })
+          .map(
+            () => `${name} ${JSON.stringify(given)}: a positioned layer reaches beyond the preview`,
           );
-        })
-        .map(() => `${name}: a positioned layer reaches beyond the preview`);
+      });
     });
 
     expect(problems).toEqual([]);

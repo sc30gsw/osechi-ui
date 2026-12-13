@@ -33,6 +33,7 @@ export function jobsRunning(workflow: Workflow, script: string): string[] {
 
 const keysOfAGateWorkflow = ["name", "on", "permissions", "jobs"];
 const keysOfAGateJob = ["runs-on", "timeout-minutes", "steps", "permissions"];
+const keysOfAStrategy = ["matrix"];
 const keysOfASetUpStep = ["uses", "with", "name"];
 const keysOfTheGateStep = ["run", "name"];
 type SetUpStep = {
@@ -104,6 +105,7 @@ type GateJobOptions = {
   env?: Record<string, unknown>;
   runsBeforeTheGate?: readonly string[];
   stepsAfterTheGate?: number;
+  matrixProblems?: (matrix: unknown) => string[];
 };
 
 function validateGateOptions(options?: GateJobOptions): void {
@@ -247,6 +249,21 @@ export function vitePlusVersionProblems(
   );
 }
 
+function strategyProblems(name: string, job: Job, options?: GateJobOptions): string[] {
+  if (options?.matrixProblems === undefined) return [];
+  const strategy = job.strategy;
+  if (typeof strategy !== "object" || strategy === null || Array.isArray(strategy)) {
+    return [`the ${name} job has no strategy with a matrix.`];
+  }
+  return [
+    ...keysBeyond(strategy, keysOfAStrategy).map(
+      (key) =>
+        `the ${name} job's strategy sets ${key}; a gate job's strategy sets only ${keysOfAStrategy.join(", ")}.`,
+    ),
+    ...options.matrixProblems(Reflect.get(strategy, "matrix")),
+  ];
+}
+
 export function gateJobProblems(
   workflow: Workflow,
   name: string,
@@ -263,9 +280,13 @@ export function gateJobProblems(
       (key) =>
         `the workflow of the ${name} job sets ${key}; a gate job's workflow sets only ${keysOfAGateWorkflow.join(", ")}.`,
     ),
-    ...keysBeyond(job, keysOfAGateJob).map(
+    ...keysBeyond(
+      job,
+      options?.matrixProblems ? [...keysOfAGateJob, "strategy"] : keysOfAGateJob,
+    ).map(
       (key) => `the ${name} job sets ${key}; a gate job sets only ${keysOfAGateJob.join(", ")}.`,
     ),
+    ...strategyProblems(name, job, options),
     ...(typeof job["timeout-minutes"] === "number"
       ? []
       : [`give the ${name} job timeout-minutes, so a hung step ends.`]),

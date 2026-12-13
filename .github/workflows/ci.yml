@@ -9,8 +9,52 @@ permissions:
   contents: read
 
 jobs:
-  verify:
-    timeout-minutes: 60
+  static:
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          version: "1.10.0"
+          node-version-file: package.json
+          cache: true
+      - run: vp run check:lockfile
+      - run: vp check --deny-warnings
+      - run: vp run lint:solid
+      - run: vp run check:fallow
+      - run: vp run check:private-terms
+        env:
+          OSECHI_PRIVATE_TERMS: ${{ secrets.OSECHI_PRIVATE_TERMS }}
+  test:
+    timeout-minutes: 45
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        shard: [1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          version: "1.10.0"
+          node-version-file: package.json
+          cache: true
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+      - run: vp exec playwright install --with-deps chromium firefox webkit
+      - run: vp run build:packages
+      - run: OSECHI_PACKAGES_BUILT=production vp test --shard=${{ matrix.shard }}/5
+        env:
+          OSECHI_PRIVATE_TERMS: ${{ secrets.OSECHI_PRIVATE_TERMS }}
+          OSECHI_STORY_SPEC_ELSEWHERE: "1"
+  stories:
+    timeout-minutes: 45
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -26,11 +70,72 @@ jobs:
           distribution: temurin
           java-version: "25"
       - run: vp exec playwright install --with-deps chromium firefox webkit
-      - run: vp run verify
+      - run: vp run build:packages
+      - run: OSECHI_PACKAGES_BUILT=production vp test --project 'stories*' --project 'story spec'
+        env:
+          OSECHI_PRIVATE_TERMS: ${{ secrets.OSECHI_PRIVATE_TERMS }}
+  e2e:
+    timeout-minutes: 45
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - script: e2e:run
+            arguments: --target chromium --shard 1/2
+          - script: e2e:run
+            arguments: --target chromium --shard 2/2
+          - script: e2e:run
+            arguments: --target firefox --shard 1/2
+          - script: e2e:run
+            arguments: --target firefox --shard 2/2
+          - script: e2e:run
+            arguments: --target webkit --shard 1/2
+          - script: e2e:run
+            arguments: --target webkit --shard 2/2
+          - script: e2e:dev
+            arguments: ""
+          - script: e2e:storybook
+            arguments: --target chromium
+          - script: e2e:storybook
+            arguments: --target firefox
+          - script: e2e:storybook
+            arguments: --target webkit
+          - script: e2e:stylex
+            arguments: ""
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          version: "1.10.0"
+          node-version-file: package.json
+          cache: true
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+      - run: vp exec playwright install --with-deps chromium firefox webkit
+      - run: vp run build:packages
+      - run: vp run ${{ matrix.script }} ${{ matrix.arguments }}
         env:
           OSECHI_PRIVATE_TERMS: ${{ secrets.OSECHI_PRIVATE_TERMS }}
           OSECHI_E2E_CHANGED_SINCE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
-      - name: Upload the Storybook static build that verify made
+  storybook:
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          version: "1.10.0"
+          node-version-file: package.json
+          cache: true
+      - run: vp run build:packages
+      - run: vp run -F @osechi/storybook build-storybook
+      - name: Upload the static Storybook build
         if: github.event_name == 'pull_request'
         uses: actions/upload-artifact@v7
         with:
@@ -38,3 +143,15 @@ jobs:
           path: apps/storybook/dist
           if-no-files-found: error
           retention-days: 14
+  verify:
+    needs: [static, test, stories, e2e, storybook]
+    if: ${{ always() }}
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for result in $RESULTS; do
+            test "$result" = success || exit 1
+          done
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}

@@ -13,10 +13,28 @@ interface Options {
   readonly literalsFrom?: string;
 }
 
+function filesNamedBy(file: string, source: string, root: string): string[] {
+  const named: string[] = [];
+  for (const [, , literal] of source.matchAll(fileLiteral)) {
+    const target = [join(root, literal), resolve(dirname(file), literal)].find(isFile);
+    if (target === undefined) continue;
+    named.push(target);
+    if (extname(target) === modelExtension) {
+      for (const sibling of readdirSync(dirname(target))) {
+        if (modelFiles.has(extname(sibling))) named.push(join(dirname(target), sibling));
+      }
+    }
+  }
+  return named;
+}
+
+function isFile(file: string): boolean {
+  return existsSync(file) && statSync(file).isFile();
+}
+
 export function importClosure(entries: readonly string[], options: Options = {}): string[] {
   const { onMissing = () => {}, literalsFrom } = options;
   const seen = new Map<string, boolean>();
-  const isFile = (file: string): boolean => existsSync(file) && statSync(file).isFile();
   const visit = (file: string, byLiteral: boolean): void => {
     const known = seen.get(file);
     if (known === false || (known === true && byLiteral)) return;
@@ -32,16 +50,7 @@ export function importClosure(entries: readonly string[], options: Options = {})
       if (target !== undefined) visit(target, byLiteral);
     }
     if (literalsFrom === undefined || byLiteral) return;
-    for (const [, , literal] of source.matchAll(fileLiteral)) {
-      const named = [join(literalsFrom, literal), resolve(dirname(file), literal)].find(isFile);
-      if (named === undefined) continue;
-      visit(named, true);
-      if (extname(named) === modelExtension) {
-        for (const sibling of readdirSync(dirname(named))) {
-          if (modelFiles.has(extname(sibling))) visit(join(dirname(named), sibling), true);
-        }
-      }
-    }
+    for (const target of filesNamedBy(file, source, literalsFrom)) visit(target, true);
   };
   for (const entry of entries) visit(entry, false);
   return [...seen.keys()].sort();

@@ -59,7 +59,7 @@ Each feature file starts with an H1 title and one paragraph that describes what 
 - [UnstyledButton and Loader](./buttons-and-loader.md) covers `UnstyledButton`'s default `type="button"`, polymorphic anchor and click handling, and `Loader`'s `oval`, `bars` and `dots` shapes with `role="status"` and reduced motion.
 - [CloseButton](./close-button.md) covers `CloseButton`'s `subtle` and `transparent` variants, `size`/`iconSize`, click handling and `disabled` state.
 - [Colour scheme](./color-scheme.md) covers the scheme buttons, the system's scheme, storage, the pre-paint script and a forced section.
-- [Disclosure](./disclosure.md) covers opening and closing by click and keys, a nested disclosure and scripts off.
+- [Accordion](./accordion.md) covers presses and keys, every step of its model, the panel's handlers, a controlled `multiple` accordion, `keepMounted={false}`, its look and reduced motion.
 - [Collapse](./collapse.md) covers the height and the width over the duration, the transition handlers, `keepMounted`, `keepMountedMode` and reduced motion.
 - [Input](./input.md) covers `Input` with its sections, loader and clear button, `Input.Wrapper` labelling and describing the Input that holds it as Inputs mount and unmount, `InputBase`, and `Input.Label` and `Input.Placeholder` alone.
 - [Text input](./text-input.md) covers the input's look, the error and focus borders and a disabled input.

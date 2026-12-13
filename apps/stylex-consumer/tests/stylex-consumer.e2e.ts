@@ -8,7 +8,7 @@ const arrangements: [label: string, libraryLast: boolean][] = [
   ["with the library's stylesheet loaded again after every other", true],
 ];
 
-type Query = { button: string } | { summary: string } | { testId: string };
+type Query = { button: string } | { testId: string };
 
 function appendLibraryStylesheet(css: string): null {
   const style = document.createElement("style");
@@ -30,12 +30,10 @@ function readComputedStyles(
       if (element === null) throw new Error(`No element has data-testid ${query.testId}`);
       return element;
     }
-    const tag = "button" in query ? "button" : "summary";
-    const text = "button" in query ? query.button : query.summary;
-    const element = [...document.querySelectorAll(tag)].find((each) =>
-      "button" in query ? textOf(each) === text : textOf(each).includes(text),
+    const element = [...document.querySelectorAll("button")].find(
+      (each) => textOf(each) === query.button,
     );
-    if (element === undefined) throw new Error(`No ${tag} matches ${text}`);
+    if (element === undefined) throw new Error(`No button matches ${query.button}`);
     return element;
   }
 
@@ -84,19 +82,19 @@ for (const [arrangement, libraryLast] of arrangements) {
       expect(styles.styled.height).toBe(styles.libraryDefault.height);
     });
 
-    test("a consumer's StyleX class passed through classes.summary beats the library's background on that part", async ({
+    test("a consumer's StyleX class passed through an Accordion's classes.control beats the library's background on that part", async ({
       app,
       browser,
       screen,
     }) => {
       await openConsumer(app, browser, screen, libraryLast);
       const styles = await browser.evaluate(readComputedStyles, {
-        styled: { summary: "StyleX summary" },
-        libraryDefault: { summary: "Library summary" },
-        summaryReference: { testId: "summary reference" },
+        styled: { button: "StyleX control" },
+        libraryDefault: { button: "Library control" },
+        controlReference: { testId: "control reference" },
       });
 
-      expect(styles.styled.backgroundColor).toBe(styles.summaryReference.backgroundColor);
+      expect(styles.styled.backgroundColor).toBe(styles.controlReference.backgroundColor);
       expect(styles.styled.backgroundColor).not.toBe(styles.libraryDefault.backgroundColor);
       expect(styles.styled.cursor).toBe(styles.libraryDefault.cursor);
     });

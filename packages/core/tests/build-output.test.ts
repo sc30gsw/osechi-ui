@@ -217,9 +217,11 @@ test(
   },
 );
 
-test("open state compiles to a selector on the element's own open attribute", () => {
-  expect(stylesheet).toMatch(new RegExp(`\\.${LIBRARY_CLASS_PREFIX}\\w+\\[open\\]\\{`));
-  expect(stylesheet).not.toMatch(/\[open\] \*/);
+test("an open item's state compiles to a selector on the element's own data-active attribute", () => {
+  expect(stylesheet).toMatch(
+    new RegExp(`\\.${LIBRARY_CLASS_PREFIX}\\w+\\[data-variant="filled"\\]\\[data-active\\]\\{`),
+  );
+  expect(stylesheet).not.toMatch(/\[data-active\] \*/);
 });
 
 test.each(builtComponents)(

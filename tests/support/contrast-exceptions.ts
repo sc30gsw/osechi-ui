@@ -106,13 +106,6 @@ export const contrastExceptions: readonly ContrastException[] = [
   ]),
   ...inVariant("green", "subtle", [["9", "1", ["light"]]]),
   ...excused(
-    "text",
-    paletteToken("primary", contrastShade),
-    paletteToken("primary", "6"),
-    bothSchemes,
-    componentPart("Disclosure", "summary", "[open]"),
-  ),
-  ...excused(
     "edge",
     border,
     "--osechi-color-surface",
@@ -120,6 +113,17 @@ export const contrastExceptions: readonly ContrastException[] = [
     variantPart(undefined, "default"),
   ),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, variantPart(undefined, "default")),
+  ...excused(
+    "edge",
+    "--osechi-color-separator",
+    "--osechi-color-body",
+    bothSchemes,
+    componentPart(
+      "AccordionItem",
+      rootPart,
+      ':is([data-variant="default"], [data-variant="contained"]):not(:last-child)',
+    ),
+  ),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("Modal")),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("TabsList")),
   ...excused(

@@ -29,7 +29,6 @@ export const parityGapItems = {
     "--stack-gap, --stack-align and --stack-justify on the root, under the reference's names",
   "OsechiProvider 8":
     "the colour-scheme manager in the reference's shape, on data-osechi-color-scheme",
-  "step 12": "Accordion, which replaces Disclosure",
   "step 13": "Modal",
   "step 14": "the rest of OsechiProvider",
 } as const satisfies Record<GapKey, string>;
@@ -40,11 +39,20 @@ type BehaviourGap = {
   readonly says: string;
   readonly specifiedBy:
     | "a TLA+ model, not yet written"
+    | "verify-formal-accordion"
     | "verify-formal-button-states"
     | "verify-formal-tabs";
 };
 
 export const behaviourGapItems = {
+  "Accordion 1": {
+    says: "a press opens one item at most unless multiple, and with disableCollapse the open item stays open",
+    specifiedBy: "verify-formal-accordion",
+  },
+  "Accordion 3": {
+    says: "ArrowDown, ArrowUp, Home and End move focus among the enabled controls, wrapping only with loop",
+    specifiedBy: "verify-formal-accordion",
+  },
   "Button 24": {
     says: "a disabled Button does not call onClick",
     specifiedBy: "verify-formal-button-states",

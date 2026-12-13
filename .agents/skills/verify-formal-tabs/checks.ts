@@ -50,7 +50,7 @@ export default skillChecks({
     {
       name: "the drive lets the page scroll",
       why: "The drive must hold back the browser scroll of a key the list leaves alone so later clicks reach their tab.",
-      edits: [{ file: "apps/playground/tests/support/tabs.ts", replace: "    if (!prevented && scrollKeys.includes(event.key)) event.preventDefault();\n", with: "" }],
+      edits: [{ file: "apps/playground/tests/support/press-key.ts", replace: "    if (!prevented && scrollKeys.includes(event.key)) event.preventDefault();\n", with: "" }],
       steps: [
         { run: { tool: "e2e", files: protocolE2eFiles, grep: generatedKeyAndPlace, seed: -742600836, timeoutMs: 600_000 }, expect: { fail: [{ file: "apps/playground/tests/tabs-protocol.e2e.ts", test: "the list prevents the default of the arrows along it, Home and End and leaves the arrows across it to the browser" }] } },
       ],
@@ -58,7 +58,7 @@ export default skillChecks({
     {
       name: "the drive prevents Enter and Space",
       why: "The drive may prevent only keys the browser would scroll for, never keys that activate a tab.",
-      edits: [{ file: "apps/playground/tests/support/tabs.ts", replace: 'const keysThatScroll = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"];', with: 'const keysThatScroll = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "Enter", " "];' }],
+      edits: [{ file: "apps/playground/tests/support/press-key.ts", replace: 'const keysThatScroll = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"];', with: 'const keysThatScroll = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "Enter", " "];' }],
       steps: [{ run: { tool: "e2e", files: replayFiles, timeoutMs: 600_000 }, expect: { fail: [{ file: "apps/playground/tests/tabs.model.e2e.ts", test: "in Manual vertical, with One selected and focus on Two, press Enter: with Two selected and focus on Two" }] } }],
     },
     {
@@ -66,7 +66,7 @@ export default skillChecks({
       why: "The drive must record whether the page prevented the key before it applies its own scroll prevention.",
       edits: [
         {
-          file: "apps/playground/tests/support/tabs.ts",
+          file: "apps/playground/tests/support/press-key.ts",
           replace: "    prevented = event.defaultPrevented;\n    if (!prevented && scrollKeys.includes(event.key)) event.preventDefault();",
           with: "    if (!prevented && scrollKeys.includes(event.key)) event.preventDefault();\n    prevented = event.defaultPrevented;",
         },

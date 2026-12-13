@@ -40,8 +40,6 @@ const valuesByProperty: Record<string, (string | number)[]> = {
   overflow: ["hidden", "auto"],
   overscrollBehavior: ["contain", "auto"],
   paddingInline: ["1rem", 0],
-  "[disclosureState.summaryBackground]": ["red", "transparent"],
-  "[disclosureState.summaryColor]": ["black", "white"],
 };
 
 const plainConditions = [
@@ -147,7 +145,7 @@ function sourceFor(definitions: Definition[]): string {
     }
     return `namespace${index}: { ${body.join(", ")} }`;
   });
-  return `import * as stylex from "@stylexjs/stylex";\nimport { disclosureState } from "#/src/disclosure-state.stylex.ts";\nexport const styles = stylex.create({ ${namespaces.join(", ")} });\n`;
+  return `import * as stylex from "@stylexjs/stylex";\nexport const styles = stylex.create({ ${namespaces.join(", ")} });\n`;
 }
 
 test(

@@ -1,0 +1,72 @@
+import { render } from "@solidjs/web";
+import { createSignal, flush } from "solid-js";
+import { expect, test } from "vite-plus/test";
+import type * as Library from "#/src/index.ts";
+
+const { Accordion } = (await import("#/dist/index.js")) as typeof Library;
+
+const stylesheet = document.createElement("link");
+stylesheet.rel = "stylesheet";
+stylesheet.href = new URL("../dist/styles.css", import.meta.url).href;
+await new Promise((loaded) => {
+  stylesheet.addEventListener("load", loaded);
+  document.head.append(stylesheet);
+});
+
+const settles = () => new Promise((resolve) => setTimeout(resolve, 150));
+
+function mounted(duration: number, controlled: boolean) {
+  const [value, setValue] = createSignal<string | null>(null);
+  const calls: string[] = [];
+  const host = document.createElement("div");
+  document.body.append(host);
+  const dispose = render(
+    () => (
+      <Accordion
+        transitionDuration={duration}
+        {...(controlled ? { value: value(), onChange: setValue } : {})}
+      >
+        <Accordion.Item value="shipping">
+          <Accordion.Control>Shipping</Accordion.Control>
+          <Accordion.Panel
+            onTransitionStart={() => calls.push("start")}
+            onTransitionEnd={() => calls.push("end")}
+          >
+            Shipping panel
+          </Accordion.Panel>
+        </Accordion.Item>
+      </Accordion>
+    ),
+    host,
+  );
+  const control = () => host.querySelector<HTMLButtonElement>("button");
+  return {
+    calls,
+    press: async (callsAfter: number) => {
+      control()?.click();
+      flush();
+      await expect.poll(() => calls.length, { timeout: 5000 }).toBe(callsAfter);
+      await settles();
+    },
+    [Symbol.dispose]() {
+      dispose();
+      host.remove();
+    },
+  };
+}
+
+for (const [duration, moving] of [
+  [0, "with no transition to run"],
+  [50, "over a transition"],
+] as const) {
+  for (const controlled of [false, true]) {
+    test(`${controlled ? "a controlled" : "an uncontrolled"} panel ${moving} reports the end of its opening and of its closing once each`, async () => {
+      using accordion = mounted(duration, controlled);
+
+      await accordion.press(2);
+      expect(accordion.calls, "after the opening").toEqual(["start", "end"]);
+      await accordion.press(4);
+      expect(accordion.calls, "after the closing").toEqual(["start", "end", "start", "end"]);
+    });
+  }
+}

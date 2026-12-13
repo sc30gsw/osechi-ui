@@ -29,6 +29,7 @@ jobs:
       - run: vp run verify
         env:
           OSECHI_PRIVATE_TERMS: ${{ secrets.OSECHI_PRIVATE_TERMS }}
+          OSECHI_E2E_CHANGED_SINCE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
       - name: Upload the Storybook static build that verify made
         if: github.event_name == 'pull_request'
         uses: actions/upload-artifact@v7

@@ -31,8 +31,10 @@ function shown(path: string): string {
 }
 
 export function buildInputsOf(buildScript: string): string[] {
-  return importClosure([buildScript], (file) => {
-    throw new Error(`${shown(file)}: the build imports it, but it does not exist.`);
+  return importClosure([buildScript], {
+    onMissing: (file) => {
+      throw new Error(`${shown(file)}: the build imports it, but it does not exist.`);
+    },
   });
 }
 

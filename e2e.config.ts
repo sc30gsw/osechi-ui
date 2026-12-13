@@ -1,5 +1,6 @@
 import type { WebEngine } from "@e2e-dev/web";
 import type { E2EConfig } from "e2e";
+import { affectedTests } from "#/scripts/affected-e2e.ts";
 import { enginesToVerify } from "#/scripts/browser-engines.mjs";
 import { playgroundEngines } from "#/apps/playground/e2e-engines.ts";
 
@@ -19,6 +20,7 @@ function servedPlayground(engine: string) {
 export default {
   tests: "apps/playground/tests/*.e2e.ts",
   retries: 0,
+  filters: [affectedTests({ apps: ["apps/playground"] })],
   targets: enginesToVerify().map((engine: string) => ({
     name: engine,
     engine: playgroundEngines[engine] as WebEngine,

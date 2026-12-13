@@ -4,10 +4,7 @@ import { sceneRenders } from "#/src/scenes.ts";
 import { codeOf } from "#/src/print-element.ts";
 import { sceneFilesIn, sceneTextOf, scenesIn } from "../../../scripts/configurator-scenes.ts";
 import { unprintedPropsOf, specsOfEachComponent } from "../../../scripts/story-controls.ts";
-import {
-  analyseTheLibrary,
-  libraryAnalysisTimeout,
-} from "../../../tests/support/every-component.ts";
+import { analyseTheLibraryFirst } from "../../../tests/support/every-component.ts";
 
 const scene = (body: string) => `import { Box, type BoxProps } from "@osechi/core";
 
@@ -18,14 +15,15 @@ export function Demo(props: BoxProps) {
 
 let texts: Record<string, string> = {};
 
+analyseTheLibraryFirst();
+
 beforeAll(() => {
-  analyseTheLibrary();
   texts = Object.fromEntries(
     Object.entries(scenesIn(undefined, (component) => unprintedPropsOf(component))).map(
       ([name, { before, after }]) => [name, codeOf([...before, ...after])],
     ),
   );
-}, libraryAnalysisTimeout);
+});
 
 const sceneNames = sceneFilesIn().map((file) => basename(file, ".tsx"));
 
@@ -44,8 +42,9 @@ test.for(sceneNames)(
   "the printed text of the %s scene is its module with Demo taking no props, no import of their type and no spread",
   { tags: ["rule:part-compound-stateful-component"] },
   (name) => {
-    const text = texts[name] ?? "";
+    const text = texts[name];
 
+    expect(text, `${name} has no printed text`).toBeDefined();
     expect(text, name).toContain("export function Demo()");
     expect(text.replace(/\bprops\.[A-Za-z_$][\w$]*/g, ""), name).not.toMatch(/\bprops\b/);
     expect(text, name).not.toContain(`type ${name}Props`);

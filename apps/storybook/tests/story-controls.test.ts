@@ -9,10 +9,7 @@ import { repositoryRoot } from "../../../scripts/repository.ts";
 import { argTypesOfEachComponent, type GeneratedArgType } from "../../../scripts/story-controls.ts";
 import { library } from "../../../packages/core/tests/built-library.ts";
 import { indexedStoryFiles } from "#/tests/support/stories.ts";
-import {
-  analyseTheLibrary,
-  libraryAnalysisTimeout,
-} from "../../../tests/support/every-component.ts";
+import { analyseTheLibraryFirst } from "../../../tests/support/every-component.ts";
 
 type Annotations = {
   component?: unknown;
@@ -39,7 +36,7 @@ const withTheCoreAnnotations = composeConfigs([...getCoreAnnotations(), { render
 
 beforeAll(async () => {
   indexed = await Promise.all(
-    (await indexedStoryFiles()).map(async ({ file, stories }) => ({
+    indexedFiles.map(async ({ file, stories }) => ({
       file,
       stories: [...stories],
       module: (await import(join(repositoryRoot, file))) as StoryModule,
@@ -47,7 +44,7 @@ beforeAll(async () => {
   );
 }, indexTimeout);
 
-beforeAll(analyseTheLibrary, libraryAnalysisTimeout);
+analyseTheLibraryFirst();
 
 function composed(module: StoryModule, story: string, meta: Annotations = module.default) {
   return composeStory(module[story] ?? {}, meta, withTheCoreAnnotations, undefined, story);

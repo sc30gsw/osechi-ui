@@ -938,11 +938,11 @@ function fallbacksIn(program: Program, source: ts.SourceFile, isProp: (node: ts.
   });
 }
 
-let analysed: { program: Program; elementFile: string; components: LibraryComponent[] } | undefined;
+let analysed: { program: Program; components: LibraryComponent[] } | undefined;
 
 beforeAll(() => {
   const { program, elementFile } = openLibraryProgram();
-  analysed = { program, elementFile, components: componentsIn(program, elementFile) };
+  analysed = { program, components: componentsIn(program, elementFile) };
 }, libraryAnalysisTimeout);
 
 afterAll(() => analysed?.program.dispose());
@@ -1031,7 +1031,8 @@ test(
 test("the library's components give props to check", () => {
   const { components: analysedComponents } = analysis();
   expect(
-    analysedComponents.flatMap(({ props }) => props.map(({ name }) => name)).length,
+    analysedComponents.flatMap(({ props }) => props.flatMap(({ declarations }) => declarations))
+      .length,
   ).toBeGreaterThan(0);
 });
 
@@ -1066,13 +1067,11 @@ test.for(librarySourcesOf().map((file) => [relativePath(file), file] as const))(
       );
     };
     const source = program.sourceFile(file);
-    const problems =
-      source === undefined
-        ? []
-        : fallbacksIn(program, source, isProp).map(
-            (node) =>
-              `${relativePath(source.fileName)}:${lineOf(node)}: ${node.getText()} falls back to a literal the controls cannot read. Give the prop its default in the component's \`const defaults = defaultsOf<Props>(name)({ ... })\`, merged with withDefaults, and read the prop.`,
-          );
+    if (source === undefined) throw new Error(`${relativePath(file)} is not in the program.`);
+    const problems = fallbacksIn(program, source, isProp).map(
+      (node) =>
+        `${relativePath(file)}:${lineOf(node)}: ${node.getText()} falls back to a literal the controls cannot read. Give the prop its default in the component's \`const defaults = defaultsOf<Props>(name)({ ... })\`, merged with withDefaults, and read the prop.`,
+    );
 
     expect(problems).toEqual([]);
   },

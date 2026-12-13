@@ -22,8 +22,9 @@ The work comes in this order. Each step has a status: not started, in progress o
 12. **More display and data** (not started): AspectRatio, Blockquote, Kbd, Mark, Typography, ThemeIcon, ColorSwatch, DataList, Timeline, Tree, Marquee, RollingNumber, OverflowList, RingProgress, SemiCircleProgress.
 13. **More inputs** (not started): SegmentedControl, Rating, ColorInput, ColorPicker, AngleSlider, JsonInput, MaskInput, PhoneInput, Mentions, TreeSelect.
 14. **More overlays and layers** (not started): HoverCard, Notification, Affix, FloatingWindow, Tour, ActionBar, Menubar, Toolbar.
+15. **Right-to-left** (not started): DirectionProvider.
 
-The UI SDK seam is the behaviour layer: `Tabs` builds on it, and every new behaviour component will. Storybook is where components are reviewed, and adds no component. Modal will move onto UI SDK's Dialog.
+The UI SDK seam is the behaviour layer: `Tabs` builds on it, and every new behaviour component will. Storybook is where components are reviewed, and adds no component. Modal will move onto UI SDK's Dialog. Step 15 also carries the primitive that reads the direction, `createDirection`, so a page's `dir` reaches every component that depends on it and v1.0 supports right-to-left layouts.
 
 ### Packages
 

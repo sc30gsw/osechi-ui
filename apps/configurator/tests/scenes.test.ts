@@ -1,10 +1,10 @@
 import { basename } from "node:path";
-import { expect, test } from "vite-plus/test";
+import { beforeAll, expect, test } from "vite-plus/test";
 import { sceneRenders } from "#/src/scenes.ts";
 import { codeOf } from "#/src/print-element.ts";
 import { sceneFilesIn, sceneTextOf, scenesIn } from "../../../scripts/configurator-scenes.ts";
 import { unprintedPropsOf, specsOfEachComponent } from "../../../scripts/story-controls.ts";
-import { everyComponentTimeout } from "../../../tests/support/every-component.ts";
+import { analyseTheLibraryFirst } from "../../../tests/support/every-component.ts";
 
 const scene = (body: string) => `import { Box, type BoxProps } from "@osechi/core";
 
@@ -13,26 +13,41 @@ export function Demo(props: BoxProps) {
 }
 `;
 
-test(
-  "every scene is the scene of a component the library exports, the configurator renders each one, and the printed text of each is its module with Demo taking no props, no import of their type and no spread",
-  { tags: ["rule:part-compound-stateful-component"], timeout: everyComponentTimeout },
-  () => {
-    const files = sceneFilesIn().map((file) => basename(file, ".tsx"));
-    const components = Object.keys(specsOfEachComponent());
-    const texts = Object.entries(
-      scenesIn(undefined, (component) => unprintedPropsOf(component)),
-    ).map(([name, { before, after }]) => ({
-      name,
-      text: codeOf([...before, ...after]),
-    }));
+let texts: Record<string, string> = {};
 
-    expect(files.filter((name) => !components.includes(name))).toEqual([]);
-    expect(Object.keys(sceneRenders).sort()).toEqual([...files].sort());
-    for (const { name, text } of texts) {
-      expect(text, name).toContain("export function Demo()");
-      expect(text.replace(/\bprops\.[A-Za-z_$][\w$]*/g, ""), name).not.toMatch(/\bprops\b/);
-      expect(text, name).not.toContain(`type ${name}Props`);
-    }
+analyseTheLibraryFirst();
+
+beforeAll(() => {
+  texts = Object.fromEntries(
+    Object.entries(scenesIn(undefined, (component) => unprintedPropsOf(component))).map(
+      ([name, { before, after }]) => [name, codeOf([...before, ...after])],
+    ),
+  );
+});
+
+const sceneNames = sceneFilesIn().map((file) => basename(file, ".tsx"));
+
+test(
+  "every scene is the scene of a component the library exports, and the configurator renders each one",
+  { tags: ["rule:part-compound-stateful-component"] },
+  () => {
+    const components = Object.keys(specsOfEachComponent());
+
+    expect(sceneNames.filter((name) => !components.includes(name))).toEqual([]);
+    expect(Object.keys(sceneRenders).sort()).toEqual([...sceneNames].sort());
+  },
+);
+
+test.for(sceneNames)(
+  "the printed text of the %s scene is its module with Demo taking no props, no import of their type and no spread",
+  { tags: ["rule:part-compound-stateful-component"] },
+  (name) => {
+    const text = texts[name];
+
+    expect(text, `${name} has no printed text`).toBeDefined();
+    expect(text, name).toContain("export function Demo()");
+    expect(text.replace(/\bprops\.[A-Za-z_$][\w$]*/g, ""), name).not.toMatch(/\bprops\b/);
+    expect(text, name).not.toContain(`type ${name}Props`);
   },
 );
 

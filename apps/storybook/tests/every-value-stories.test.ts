@@ -2,7 +2,7 @@ import { join } from "node:path";
 import { beforeAll, expect, test } from "vite-plus/test";
 import { repositoryRoot } from "../../../scripts/repository.ts";
 import { argTypesOfEachComponent } from "../../../scripts/story-controls.ts";
-import { everyComponentTimeout } from "../../../tests/support/every-component.ts";
+import { analyseTheLibraryFirst } from "../../../tests/support/every-component.ts";
 import { breakpointNames, breakpointsAlikeAt, separatingWidths } from "#/every-breakpoint.ts";
 import {
   isCssWideKeyword,
@@ -19,6 +19,8 @@ let stories: EveryValueStory[] = [];
 beforeAll(async () => {
   stories = (await Promise.all((await indexedStoryFiles()).map(everyValueStoriesIn))).flat();
 }, indexTimeout);
+
+analyseTheLibraryFirst();
 
 const byText = (a: string, b: string) => a.localeCompare(b);
 
@@ -66,37 +68,33 @@ test("the widths that separate the breakpoints lie between each two neighbours, 
   expect(told).toEqual(apart);
 });
 
-test(
-  "every prop that takes a breakpoint has an everyValueOf story at each width that separates two breakpoints, and none at another width or at none",
-  async () => {
-    const breakpointProps = new Set(
-      Object.values(argTypesOfEachComponent()).flatMap((argTypes) =>
-        Object.entries(argTypes).flatMap(([prop, { options }]) =>
-          JSON.stringify((options ?? []).map(String).sort(byText)) ===
-          JSON.stringify([...breakpointNames].sort(byText))
-            ? [prop]
-            : [],
-        ),
+test("every prop that takes a breakpoint has an everyValueOf story at each width that separates two breakpoints, and none at another width or at none", async () => {
+  const breakpointProps = new Set(
+    Object.values(argTypesOfEachComponent()).flatMap((argTypes) =>
+      Object.entries(argTypes).flatMap(([prop, { options }]) =>
+        JSON.stringify((options ?? []).map(String).sort(byText)) ===
+        JSON.stringify([...breakpointNames].sort(byText))
+          ? [prop]
+          : [],
       ),
-    );
-    const gaps = [...breakpointProps].flatMap((prop) => {
-      const widths = stories
-        .filter((story) => story.prop === prop)
-        .map(({ viewport }) => String(viewport ?? "no viewport"))
-        .sort(byText);
-      const wanted = separatingWidths.map(String).sort(byText);
-      return JSON.stringify(widths) === JSON.stringify(wanted)
-        ? []
-        : [
-            `${prop}: its everyValueOf stories run at ${widths.join(", ") || "no width"}, where each of ${wanted.join(", ")} needs one, made by everyBreakpointValueAt(meta, "${prop}", width).`,
-          ];
-    });
+    ),
+  );
+  const gaps = [...breakpointProps].flatMap((prop) => {
+    const widths = stories
+      .filter((story) => story.prop === prop)
+      .map(({ viewport }) => String(viewport ?? "no viewport"))
+      .sort(byText);
+    const wanted = separatingWidths.map(String).sort(byText);
+    return JSON.stringify(widths) === JSON.stringify(wanted)
+      ? []
+      : [
+          `${prop}: its everyValueOf stories run at ${widths.join(", ") || "no width"}, where each of ${wanted.join(", ")} needs one, made by everyBreakpointValueAt(meta, "${prop}", width).`,
+        ];
+  });
 
-    expect(breakpointProps.size).toBeGreaterThan(0);
-    expect(gaps).toEqual([]);
-  },
-  everyComponentTimeout,
-);
+  expect(breakpointProps.size).toBeGreaterThan(0);
+  expect(gaps).toEqual([]);
+});
 
 test(
   "every everyValueOf story of a prop that takes CSS-wide keywords declares them alike only through one of the two keyword helpers, for its own values",

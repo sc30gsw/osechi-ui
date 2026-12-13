@@ -98,14 +98,14 @@ export default skillChecks({
       edits: [{ file: buttonStories, replace: "  argTypes: argTypesOf(Button),\n", with: "" }],
       steps: [
         { run: { tool: "check" }, expect: { fail: [{ file: buttonStories, saying: "Property 'argTypes' is missing in type" }] } },
-        { run: { tool: "vitest", files: [controlsFile] }, expect: { fail: [{ file: controlsFile, test: "every story of every component the library exports is composed with exactly the controls the generated argTypes give each public prop" }] } },
+        { run: { tool: "vitest", files: [controlsFile] }, expect: { fail: [{ file: controlsFile, test: "that is of a component the library exports is composed with exactly the controls the generated argTypes give each public prop" }] } },
       ],
     },
     {
       name: "Button's size control is switched off",
       why: "A public prop may not lose the control its type gives.",
       edits: [{ file: buttonStories, replace: "  argTypes: argTypesOf(Button),", with: "  argTypes: { ...argTypesOf(Button), size: { control: false } }," }],
-      steps: [{ run: { tool: "vitest", files: [controlsFile] }, expect: { fail: [{ file: controlsFile, test: "every story of every component" }] } }],
+      steps: [{ run: { tool: "vitest", files: [controlsFile] }, expect: { fail: [{ file: controlsFile, test: "that is of a component the library exports is composed with exactly the controls" }] } }],
     },
     {
       name: "generated controls add actions",
@@ -123,19 +123,19 @@ export default skillChecks({
       name: "Button disables the size table row",
       why: "A generated control may not be hidden through Storybook's table metadata.",
       edits: [{ file: buttonStories, replace: "  argTypes: argTypesOf(Button),", with: "  argTypes: { ...argTypesOf(Button), size: { ...argTypesOf(Button).size, table: { disable: true } } }," }],
-      steps: [{ run: { tool: "vitest", files: [controlsFile] }, expect: { fail: [{ file: controlsFile, test: "every story of every component" }] } }],
+      steps: [{ run: { tool: "vitest", files: [controlsFile] }, expect: { fail: [{ file: controlsFile, test: "that is of a component the library exports is composed with exactly the controls" }] } }],
     },
     {
       name: "Button hides variant behind another arg",
       why: "A generated control may not be hidden conditionally.",
       edits: [{ file: buttonStories, replace: "  argTypes: argTypesOf(Button),", with: "  argTypes: { ...argTypesOf(Button), variant: { ...argTypesOf(Button).variant, if: { arg: \"disabled\" } } }," }],
-      steps: [{ run: { tool: "vitest", files: [controlsFile] }, expect: { fail: [{ file: controlsFile, test: "every story of every component" }] } }],
+      steps: [{ run: { tool: "vitest", files: [controlsFile] }, expect: { fail: [{ file: controlsFile, test: "that is of a component the library exports is composed with exactly the controls" }] } }],
     },
     {
       name: "an untyped story disables controls",
       why: "The hiding test must reject controls parameters that hide controls outside the typed meta contract.",
       edits: [{ file: buttonStories, replace: 'export const EveryUnstyled: Story = everyValueOf(meta, "unstyled");', with: 'export const EveryUnstyled: Story = everyValueOf(meta, "unstyled");\n\nexport const Hidden = { parameters: { controls: { disable: true } } };' }],
-      steps: [{ run: { tool: "vitest", files: [controlsFile] }, expect: { fail: [{ file: controlsFile, test: "every story of every component the library exports is composed with exactly the controls the generated argTypes give each public prop" }] } }],
+      steps: [{ run: { tool: "vitest", files: [controlsFile] }, expect: { fail: [{ file: controlsFile, test: "that is of a component the library exports is composed with exactly the controls the generated argTypes give each public prop" }] } }],
     },
     {
       name: "a stale library build is accepted",

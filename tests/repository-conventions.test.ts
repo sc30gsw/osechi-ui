@@ -731,7 +731,7 @@ test("every check in the repository runs through vp run verify, and every workfl
     "vp run check:fallow",
     "vp run build:packages",
     "OSECHI_PACKAGES_BUILT=production vp test",
-    "vp run e2e run",
+    "vp run e2e:run",
     "vp run e2e:dev",
     "vp run e2e:storybook",
     "vp run e2e:stylex",

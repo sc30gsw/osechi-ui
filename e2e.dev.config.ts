@@ -1,6 +1,7 @@
 import { globSync } from "node:fs";
 import { join } from "node:path";
 import { defineConfig } from "e2e";
+import { affectedTests } from "#/scripts/affected-e2e.ts";
 import { enginesToVerify } from "#/scripts/browser-engines.mjs";
 import { webEngine } from "#/tests/support/e2e-browser.ts";
 import { installedVp, repositoryRoot } from "#/scripts/repository.ts";
@@ -42,6 +43,7 @@ const fileCount = globSync(tests, { cwd: repositoryRoot }).length;
 export default defineConfig({
   tests,
   retries: 0,
+  filters: [affectedTests({ apps: ["apps/playground"] })],
   workers: engines.length * fileCount,
   services: { developmentDiagnostics },
   targets: engines.map((engine: string) => ({

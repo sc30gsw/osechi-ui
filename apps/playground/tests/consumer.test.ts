@@ -8,7 +8,7 @@ import { appDirectory } from "#/tests/support/playground.ts";
 const url = inject("playgroundUrl");
 
 describe("a consumer with no StyleX build setup", () => {
-  test("depends on no StyleX package", () => {
+  test("depends on no StyleX build plugin", () => {
     const manifest = JSON.parse(readFileSync(join(appDirectory, "package.json"), "utf8")) as {
       dependencies?: Record<string, string>;
       devDependencies?: Record<string, string>;

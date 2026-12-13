@@ -66,9 +66,10 @@ export const Rounded: Story = {
 };
 
 export const Centered: Story = {
-  args: { center: true },
+  args: { center: true, children: "Shown in the middle" },
   play: async ({ canvas }) => {
     const overlay = canvas.getByTestId("overlay");
+    await expect(overlay).toHaveTextContent("Shown in the middle");
     await expect(overlay).toHaveAttribute("data-center");
     await expect(getComputedStyle(overlay).display).toBe("flex");
   },

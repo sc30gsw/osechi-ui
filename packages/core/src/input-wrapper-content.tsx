@@ -1,6 +1,12 @@
 import { isServer, type JSX } from "@solidjs/web";
 import { children, createSignal, For, onCleanup, Show, untrack } from "solid-js";
-import { inputWiring } from "#/src/input-states.ts";
+import {
+  type ClaimChange,
+  claimStep,
+  fieldHolderOf,
+  holdsTheField,
+  inputWiring,
+} from "#/src/input-states.ts";
 import {
   type ClaimingInput,
   type InputCarriers,
@@ -37,11 +43,16 @@ type InputWrapperContentProps = {
 };
 
 export function InputWrapperContent(props: InputWrapperContentProps): JSX.Element {
-  const alive: ClaimingInput[] = [];
+  let alive: readonly ClaimingInput[] = [];
   const [claims, setClaims] = createSignal(0, { ownedWrite: true });
   const claimant = (): ClaimingInput | undefined => {
     claims();
-    return alive[0];
+    return fieldHolderOf(alive);
+  };
+  const move = (change: ClaimChange<ClaimingInput>) => {
+    const step = claimStep(alive, change);
+    alive = step.alive;
+    if (!isServer && step.holderChanged) setClaims((count) => count + 1);
   };
   const inputId = () => claimant()?.id() ?? props.inputId;
   const order = () => props.wrapper.inputWrapperOrder ?? defaultOrder;
@@ -70,15 +81,15 @@ export function InputWrapperContent(props: InputWrapperContentProps): JSX.Elemen
     labelledBy: () => (wiring().labelledBy ? `${inputId()}-label` : undefined),
   };
   const claim = (input: ClaimingInput) => {
-    alive.push(input);
-    if (isServer) return { ...field, held: () => alive[0] === input };
-    if (alive.length === 1) setClaims((count) => count + 1);
-    onCleanup(() => {
-      const at = alive.indexOf(input);
-      alive.splice(at, 1);
-      if (at === 0) setClaims((count) => count + 1);
-    });
-    return { ...field, held: () => claimant() === input };
+    move({ joins: input });
+    if (!isServer) onCleanup(() => move({ leaves: input }));
+    return {
+      ...field,
+      held: () => {
+        claims();
+        return holdsTheField(alive, input);
+      },
+    };
   };
   return (
     <InputWrapperContext value={{ ...props.carriers, claim }}>

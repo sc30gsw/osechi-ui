@@ -399,9 +399,11 @@ export type PartsOptions<Of, Props, Styles = object> = VariablesOption<Of, Props
   readonly carried?: CarriedStyling;
   readonly sdkWritesStyle?: boolean;
   readonly hiddenByStyle?: () => boolean;
+  readonly keptStyle?: JSX.CSSProperties;
   readonly control?: OtherPart<Styles>;
   readonly forwards?: CarriedPartOf<Props, Styles>;
   readonly fallback?: { readonly [Name in OwnKey<Props>]?: () => Props[Name] };
+  readonly wraps?: readonly string[];
 };
 
 type VariablesKept<Options> = Options extends { variables: infer Sources }
@@ -511,6 +513,35 @@ function forwardedPartOf(
   return merge(ownAttributes, forwarded) as Part;
 }
 
+function dataOf(attributes: PartAttributes): PartAttributes {
+  return Object.fromEntries(Object.entries(attributes).filter(([key]) => key.startsWith("data-")));
+}
+
+type RootData = {
+  readonly wraps: boolean;
+  readonly wrapsAComponent: () => boolean;
+  readonly mods: () => PartAttributes;
+  readonly carried: () => PartAttributes;
+  readonly given: () => PartAttributes;
+};
+
+function rootDataSources(data: RootData): object[] {
+  if (data.wraps) {
+    return [
+      {
+        get mod() {
+          return [data.mods(), dataOf(data.carried()), dataOf(data.given())];
+        },
+      },
+    ];
+  }
+  return [
+    data.mods,
+    data.carried,
+    () => (data.wrapsAComponent() ? dataOf(data.given()) : data.given()),
+  ];
+}
+
 export function createParts<
   Of extends string | Variables,
   Styles extends Compiled,
@@ -543,26 +574,45 @@ export function createParts(
   ].filter(isResolver);
   const rest = omit(props, ...(options?.keep ?? []), ...own.flatMap(({ keys }) => keys));
   const resolvers = [...own, stylePropResolver(rest)];
-  const wrapsAComponent = () =>
+  const wraps = options?.wraps;
+  const rootIsGivenAFunction = () =>
     props.renderRoot === undefined && typeof props.component === "function";
+  const wrapsAComponent = () => wraps !== undefined || rootIsGivenAFunction();
   const theme = useTheme();
+  const wrappedParts = () => (wraps ?? []).filter((name) => name !== rootPart);
   const stylesApi = merge(
     omit(rest, (key) => !isStylesApiPropKey(key) || !passedToAComponentRoot[key]),
-    {
-      get classes() {
-        return props.classes === undefined ? undefined : classesOf(props.classes, theme(), props);
-      },
-      get styles() {
-        return props.styles === undefined ? undefined : partsOf(props.styles, theme(), props);
-      },
-    },
+    wraps === undefined
+      ? {
+          get classes() {
+            return props.classes === undefined
+              ? undefined
+              : classesOf(props.classes, theme(), props);
+          },
+          get styles() {
+            return props.styles === undefined ? undefined : partsOf(props.styles, theme(), props);
+          },
+        }
+      : {
+          get classes() {
+            return Object.fromEntries(
+              wrappedParts().map((name) => [
+                name,
+                [stableClass(component, name), sourcesOf(name).map(givenClass)],
+              ]),
+            );
+          },
+          get styles() {
+            return Object.fromEntries(wrappedParts().map((name) => [name, partStyle(name)]));
+          },
+        },
   );
   const ownAttributes = options?.own ?? {};
   const ownNames = new Set(Object.keys(ownAttributes).map(asciiLowercase));
   const owned = (key: PropertyKey) =>
     options?.owns?.(key) === true ||
     (typeof key === "string" &&
-      !wrapsAComponent() &&
+      !rootIsGivenAFunction() &&
       !Object.hasOwn(ownAttributes, key) &&
       ownNames.has(asciiLowercase(key)));
   const kept = omit(rest, (key) => handled.has(key) || unwritable(key) || owned(key));
@@ -644,16 +694,13 @@ export function createParts(
   const control = options?.control;
   const forwards = options?.forwards;
   const root = merge(
-    mods,
-    () => carriedAttributes(rootPart, true),
-    (): PartAttributes =>
-      wrapsAComponent()
-        ? Object.fromEntries(
-            Object.entries(givenAttributes(props, rootPart, true)).filter(([key]) =>
-              key.startsWith("data-"),
-            ),
-          )
-        : givenAttributes(props, rootPart, true),
+    ...rootDataSources({
+      wraps: wraps !== undefined,
+      wrapsAComponent,
+      mods,
+      carried: () => carriedAttributes(rootPart, true),
+      given: () => givenAttributes(props, rootPart, true),
+    }),
     ...(control === undefined && forwards === undefined
       ? [ownAttributes, forwarded, () => (wrapsAComponent() ? stylesApi : {})]
       : []),
@@ -669,6 +716,7 @@ export function createParts(
         const style = styleOf(props.style, theme());
         const given = withConsumerStyle(
           {
+            ...options?.keptStyle,
             ...resolvers.reduce((all, { resolved }) => ({ ...all, ...resolved().properties }), {}),
             ...partStyle(rootPart),
           },

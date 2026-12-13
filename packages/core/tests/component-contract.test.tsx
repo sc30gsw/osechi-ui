@@ -151,12 +151,29 @@ function partsOn(name: string, element: Element): string[] {
   return partsOf(name).filter((part) => classes.includes(builtStableClass(name, part)));
 }
 
+function wrappedBy(name: string): string | undefined {
+  return fixtures[name as keyof typeof fixtures]?.wraps;
+}
+
+function keptStyleOf(name: string): [string, string][] {
+  return Object.entries(fixtures[name as keyof typeof fixtures]?.keptStyle ?? {});
+}
+
+function libraryClassesOf(name: string, part: string): string[] {
+  const wrapped = wrappedBy(name);
+  return [
+    ...(wrapped === undefined ? [] : libraryClassesOf(wrapped, part)),
+    ...(compiled[name][part] ?? []),
+    builtStableClass(name, part),
+  ];
+}
+
 function expectCompiledClassesFirst(name: string, part: string, element: Element): void {
-  const own = compiled[name][part];
+  const library = libraryClassesOf(name, part);
   expect(
-    classesOf(element).slice(0, own.length + 1),
-    `the ${part} part of ${name} starts with exactly the classes of its compiled styles, then its stable class`,
-  ).toEqual([...own, builtStableClass(name, part)]);
+    classesOf(element).slice(0, library.length),
+    `the ${part} part of ${name} starts with exactly the classes of its compiled styles, then its stable class, after those of the component it wraps`,
+  ).toEqual(library);
 }
 
 test(
@@ -180,7 +197,7 @@ function controlOf(name: string, html: string): Element {
 }
 
 test.for(components)(
-  "%s starts its root with exactly the classes of its compiled root styles and then its own stable root class, its only one, and puts every class and attribute a consumer passes on it",
+  "%s starts its root with exactly the classes of its compiled root styles and then its own stable root class, its only one but for that of a component it wraps, and puts every class and attribute a consumer passes on it",
   async ([name, component], context) => {
     const rootClasses = builtComponents.map((other) => builtStableClass(other, builtRootPart));
     await assertProperty(
@@ -199,8 +216,10 @@ test.for(components)(
         expect(valuesOf(root, "class")).toHaveLength(1);
         expect(
           classes.filter((found) => rootClasses.includes(found)),
-          "the root carries one stable root class, its own",
-        ).toEqual([builtStableClass(name, builtRootPart)]);
+          "the root carries one stable root class, its own, after that of the component it wraps",
+        ).toEqual(
+          libraryClassesOf(name, builtRootPart).filter((found) => rootClasses.includes(found)),
+        );
         expectCompiledClassesFirst(name, builtRootPart, root);
         for (const { token, applied } of tokens) {
           expect(classes.includes(token), `class "${token}"`).toBe(applied);
@@ -414,6 +433,7 @@ test.for(builtComponents)(
           for (const element of elementsOf(html)) {
             const [part] = partsOn(name, element);
             const wanted = [
+              ...(part === builtRootPart ? keptStyleOf(name) : []),
               ...presentDeclarations((part === undefined ? undefined : byPart[part]) ?? []),
               ...(part === builtRootPart ? declaredBy(consumerStyle) : []),
             ];
@@ -492,7 +512,11 @@ function expectStylePropsOnRoot(name: string, root: Element, generated: StylePro
   const stylesRootGave = presentDeclarations(
     Object.entries(Object.fromEntries(generated.stylesRoot)),
   );
-  const writtenByTheConsumer = [...consumerNames, ...stylesRootGave.map(([property]) => property)];
+  const writtenByTheConsumer = [
+    ...keptStyleOf(name).map(([property]) => property),
+    ...consumerNames,
+    ...stylesRootGave.map(([property]) => property),
+  ];
   const keptPairs = new Map(
     styleProps
       .toSorted(([prop], [other]) => stylePropNames.indexOf(prop) - stylePropNames.indexOf(other))

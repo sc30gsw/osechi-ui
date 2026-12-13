@@ -1,1 +1,11 @@
-[]
+[
+  {
+    "name": "playwright",
+    "reason": "@e2e-dev/web 0.17.2 requires playwright-core 1.65.1 exactly, and playwright 1.66.0 ships other browser revisions, so the two runners would not share the installed browsers",
+    "liftWhen": "the @e2e-dev/web the catalog pins no longer requires playwright-core 1.65.1 exactly",
+    "while": {
+      "pin": "@e2e-dev/web",
+      "requiresExactly": { "name": "playwright-core", "version": "1.65.1" }
+    }
+  }
+]

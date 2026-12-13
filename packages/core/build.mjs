@@ -3,6 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { buildSources } from "../../scripts/dist-specifiers.ts";
 import { buildWithASourceDigest } from "../../scripts/source-digest.ts";
+import { buildDeclarations } from "#/build-declarations.mjs";
 import {
   behaviourSdkHiddenRule,
   compileLibrarySource,
@@ -43,6 +44,7 @@ await buildWithASourceDigest({ layout, buildScript }, async () => {
       behaviourSdkHiddenRule(packageRoot),
     ),
   );
+  buildDeclarations(packageRoot);
   console.log(
     `dist/styles.css: ${rules.length} rules, the style-prop rules and the SDK's hidden rule`,
   );

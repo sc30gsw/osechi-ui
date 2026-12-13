@@ -8,6 +8,7 @@ import {
 
 const solidCondition = "solid";
 const typesCondition = "types";
+const sourceCondition = "source";
 const solidPeer = "solid-js";
 const solidRuntimes = [solidPeer, "@solidjs/web"];
 const javaScript = /\.[cm]?jsx?$/;
@@ -65,11 +66,13 @@ function conditionProblems(path: string, subpath: string, target: ExportTarget):
       `${path}: export "${subpath}" has no "${solidCondition}" condition. Add it before "default".`,
     ];
   }
-  const before = conditions.slice(0, at).filter((condition) => condition !== typesCondition);
+  const before = conditions
+    .slice(0, at)
+    .filter((condition) => condition !== typesCondition && condition !== sourceCondition);
   return before.length === 0
     ? []
     : [
-        `${path}: export "${subpath}" names ${before.map((condition) => `"${condition}"`).join(", ")} before "${solidCondition}", so a build that knows both picks that one first. Put "${solidCondition}" before every condition but "${typesCondition}".`,
+        `${path}: export "${subpath}" names ${before.map((condition) => `"${condition}"`).join(", ")} before "${solidCondition}", so a build that knows both picks that one first. Put "${solidCondition}" before every condition but "${typesCondition}" and "${sourceCondition}".`,
       ];
 }
 

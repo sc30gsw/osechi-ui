@@ -1,0 +1,75 @@
+import { join } from "node:path";
+import { expect, test } from "vite-plus/test";
+import { libraryLayout } from "../../../scripts/dist-specifiers.ts";
+import { withLocalSpecifiers, withoutStylexTypes } from "#/build-declarations.mjs";
+
+const stylesDeclaration = [
+  'import * as stylex from "@stylexjs/stylex";',
+  "declare const styles: Readonly<{",
+  "    readonly root: Readonly<{",
+  '        readonly "--button-bg": stylex.StyleXClassNameFor<"--button-bg", unknown>;',
+  '        readonly color: stylex.StyleXClassNameFor<"color", string>;',
+  "    }>;",
+  '    readonly "inner-part": Readonly<{',
+  '        readonly display: stylex.StyleXClassNameFor<"display", "flex">;',
+  "    }>;",
+  "}>;",
+  "export type ButtonProps = {",
+  "    size?: string;",
+  "};",
+].join("\n");
+
+test("a part's StyleX types become the library's own type, keyed by the part names", () => {
+  const written = withoutStylexTypes(stylesDeclaration, { importsParts: true });
+
+  expect(written).toContain(
+    'declare const styles: Readonly<Record<"root" | "inner-part", CompiledPart>>;',
+  );
+  expect(written).toContain('import type { CompiledPart } from "./parts.js";');
+  expect(written).toContain("export type ButtonProps = {");
+  expect(written).not.toContain("stylex");
+});
+
+test("the file that declares the part type imports nothing for it", () => {
+  const written = withoutStylexTypes(stylesDeclaration, { importsParts: false });
+
+  expect(written).not.toContain("import type { CompiledPart }");
+  expect(written).toContain('Record<"root" | "inner-part", CompiledPart>');
+});
+
+test("a variable group becomes the plain object it is at run time", () => {
+  const written = withoutStylexTypes(
+    [
+      'import * as stylex from "@stylexjs/stylex";',
+      "export declare const tokens: stylex.VarGroup<Readonly<{",
+      '    "--osechi-color-text": string;',
+      "}>, symbol>;",
+    ].join("\n"),
+    { importsParts: true },
+  );
+
+  expect(written).toBe(
+    ["export declare const tokens: Readonly<{", '    "--osechi-color-text": string;', "}>;"].join(
+      "\n",
+    ),
+  );
+});
+
+test("a declaration that holds no StyleX type is left as written", () => {
+  const text = "declare const styles: Readonly<{\n    readonly root: string;\n}>;\nexport {};";
+
+  expect(withoutStylexTypes(text, { importsParts: true })).toBe(text);
+});
+
+test("a subpath import in a declaration becomes the relative path of the file's output", () => {
+  const packageRoot = join(import.meta.dirname, "..");
+  const layout = libraryLayout(packageRoot, { ".ts": ".js", ".tsx": ".js" });
+  const written = withLocalSpecifiers(
+    'import { a } from "#/src/Button.tsx";\ntype T = import("#/src/colors.ts").X;\nimport type { J } from "@solidjs/web";',
+    { importer: join(packageRoot, "src/Group.ts"), layout },
+  );
+
+  expect(written).toBe(
+    'import { a } from "./Button.js";\ntype T = import("./colors.js").X;\nimport type { J } from "@solidjs/web";',
+  );
+});

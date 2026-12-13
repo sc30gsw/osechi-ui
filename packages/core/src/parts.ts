@@ -1,4 +1,3 @@
-import type * as stylex from "@stylexjs/stylex";
 import { merge, omit } from "solid-js";
 import {
   createComponent,
@@ -50,7 +49,9 @@ import {
 
 export const rootPart = "root";
 
-function compiledClass(style: stylex.CompiledStyles): string {
+export type CompiledPart = Readonly<Record<string, unknown>>;
+
+function compiledClass(style: CompiledPart): string {
   return Object.entries(style)
     .filter(([key, value]) => key !== "$$css" && typeof value === "string")
     .map(([, value]) => value)
@@ -199,8 +200,7 @@ type Part = {
   readonly style: JSX.CSSProperties | string | undefined;
 };
 
-type Compiled = Record<typeof rootPart, stylex.CompiledStyles> &
-  Readonly<Record<string, stylex.CompiledStyles>>;
+type Compiled = Record<typeof rootPart, CompiledPart> & Readonly<Record<string, CompiledPart>>;
 
 type RootProps<Props, KeptOffRoot extends keyof Props> = Omit<Props, HandledKey | KeptOffRoot> &
   Part;

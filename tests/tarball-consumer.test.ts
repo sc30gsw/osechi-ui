@@ -252,6 +252,7 @@ describe("installed into a consumer outside the workspace", () => {
         compilerOptions: {
           ...compilerOptionsOf(sharedSettings),
           ...compilerOptionsOf(settingsOfAnAppInThisRepository),
+          customConditions: [],
           strict: true,
         },
         include: ["src"],

@@ -41,7 +41,6 @@ import {
   lineOf,
   partsHelper,
   partsHelperFile,
-  partsModule,
   relativePath,
   stylePropTableFile,
   stylesVariable,
@@ -193,19 +192,17 @@ test(
 );
 
 test(
-  "no source file of the library but parts.ts calls stylex.attrs or stylex.props",
+  "no source file of the library calls stylex.attrs or stylex.props",
   { tags: ["rule:component-one-shape-function"] },
   () => {
     const files = libraries.flatMap(({ source }) =>
-      globSync("**/*.{ts,tsx}", { cwd: source })
-        .filter((entry) => entry !== partsModule)
-        .map((entry) => join(source, entry)),
+      globSync("**/*.{ts,tsx}", { cwd: source }).map((entry) => join(source, entry)),
     );
     const sources = parseAll(files);
     const violations = files.flatMap((file, index) =>
       stylexRuntimeCalls(sources[index]).map(
         (callee) =>
-          `${relativePath(file)}: call no ${callee}. ${partsHelper} in ${partsHelperFile} gives each part the classes of its ${stylesVariable} entry, and no other file calls the StyleX runtime.`,
+          `${relativePath(file)}: call no ${callee}. ${partsHelper} in ${partsHelperFile} gives each part the classes of its ${stylesVariable} entry, and no file of the library calls the StyleX runtime, so a consumer installs none.`,
       ),
     );
 

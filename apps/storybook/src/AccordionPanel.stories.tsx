@@ -84,7 +84,7 @@ export const OpensAndClosesCallingItsHandlersOnce: Story = {
     await userEvent.click(returnsControl(canvas));
     await expect(args.onTransitionStart).toHaveBeenCalledOnce();
     await waitFor(() => expect(args.onTransitionEnd).toHaveBeenCalledOnce(), settling);
-    await expect(canvas.getByText("Returns panel")).toBeVisible();
+    await waitFor(() => expect(canvas.getByText("Returns panel")).toBeVisible(), settling);
     await userEvent.click(returnsControl(canvas));
     await expect(args.onTransitionStart).toHaveBeenCalledTimes(2);
     await waitFor(() => expect(args.onTransitionEnd).toHaveBeenCalledTimes(2), settling);

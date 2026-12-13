@@ -272,6 +272,11 @@ test(
 
 const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
   {
+    file: "packages/core/src/after-transitions.ts",
+    reason:
+      "it reads the panel's style when the behaviour reports a change settled, so the engine has started the transition it then waits for",
+  },
+  {
     file: "packages/core/src/light-dismiss.ts",
     reason: "it reads the dialog's box at each press, to tell a press outside it",
   },

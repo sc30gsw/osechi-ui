@@ -2,14 +2,16 @@ import { render } from "@solidjs/web";
 import { createSignal, flush } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
+import { holdBackStartedTransitions } from "#/tests/unstarted-transition.ts";
 
 const { Collapse } = (await import("#/dist/index.js")) as typeof Library;
 
 const stylesheet = document.createElement("link");
 stylesheet.rel = "stylesheet";
 stylesheet.href = new URL("../dist/styles.css", import.meta.url).href;
-await new Promise((loaded) => {
+await new Promise((loaded, failed) => {
   stylesheet.addEventListener("load", loaded);
+  stylesheet.addEventListener("error", () => failed(new Error(`${stylesheet.href} did not load.`)));
   document.head.append(stylesheet);
 });
 
@@ -161,4 +163,17 @@ test("content expanded while an ancestor hides it shows at its full height once 
   await new Promise((resolve) => setTimeout(resolve, duration + 100));
   collapse.host.style.display = "";
   await expect.poll(() => collapse.size("height")).toBe(contentSize);
+});
+
+test("expanding reports its end only once its transition has run, even when the engine has not yet started that transition when the behaviour asks", async () => {
+  const opacities: string[] = [];
+  using collapse = mounted({
+    onTransitionEnd: () => opacities.push(getComputedStyle(collapse.root()).opacity),
+  });
+  const element = collapse.root();
+  holdBackStartedTransitions(element);
+
+  collapse.expand(true);
+  await expect.poll(() => opacities.length, { timeout: 5000 }).toBe(1);
+  expect(opacities, "the opacity when the end was reported").toEqual(["1"]);
 });

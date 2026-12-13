@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
-import { createEffect, createMemo, onSettled, Show, untrack } from "solid-js";
+import { createEffect, createMemo, onCleanup, onSettled, Show, untrack } from "solid-js";
 import { useAccordion, useAccordionItem } from "#/src/accordion-context.ts";
+import { afterTransitions } from "#/src/after-transitions.ts";
 import { partId } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
 import {
@@ -66,6 +67,8 @@ export function AccordionPanel(rawProps: AccordionPanelProps) {
   const open = createMemo(() => accordion.isOpen(item.value()));
   let announced = untrack(open);
   let changingTo: boolean | undefined;
+  let panel: HTMLElement | undefined;
+  onCleanup(() => (changingTo = undefined));
   const announce = (opening: boolean) => {
     announced = opening;
     changingTo = opening;
@@ -75,8 +78,11 @@ export function AccordionPanel(rawProps: AccordionPanelProps) {
     item.settle((settled) => {
       if (settled !== announced) announce(settled);
       if (settled !== changingTo) return;
-      changingTo = undefined;
-      untrack(() => props.onTransitionEnd)?.();
+      afterTransitions(panel, () => {
+        if (settled !== changingTo) return;
+        changingTo = undefined;
+        untrack(() => props.onTransitionEnd)?.();
+      });
     }),
   );
   createEffect(
@@ -103,7 +109,13 @@ export function AccordionPanel(rawProps: AccordionPanelProps) {
       carried: accordion.carried({ root: "panel", content: "content" }),
       hiddenByStyle: () => keepMounted() && keepMountedMode() === "display-none" && !present(),
     }),
-    { root: { slot: "panel", props: () => ({ value: item.value(), keepMounted: true }) } },
+    {
+      root: {
+        slot: "panel",
+        own: { ref: (element: HTMLElement) => (panel = element) },
+        props: () => ({ value: item.value(), keepMounted: true }),
+      },
+    },
   );
   return (
     <div {...root}>

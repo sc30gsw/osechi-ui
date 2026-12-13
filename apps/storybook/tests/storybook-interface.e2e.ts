@@ -173,13 +173,27 @@ for (const mode of interfaceModes) {
         withoutIdleCallbacks: mode.withoutIdleCallbacks,
       });
       await browser.locator(`[data-item-id="${components[0]}"]`).waitFor();
-      const listed = await browser.evaluate(() =>
-        [...document.querySelectorAll('[data-nodetype="component"]')].map((node) =>
-          node.getAttribute("data-item-id"),
-        ),
-      );
+      const differences = async () => {
+        const listed = new Set(
+          await browser.evaluate(() =>
+            [...document.querySelectorAll('[data-nodetype="component"]')].map((node) =>
+              node.getAttribute("data-item-id"),
+            ),
+          ),
+        );
+        return {
+          missing: components
+            .filter((component) => !listed.has(component))
+            .sort((a, b) => a.localeCompare(b)),
+          unexpected: [...listed]
+            .filter((id) => !components.includes(String(id)))
+            .sort((a, b) => String(a).localeCompare(String(b))),
+        };
+      };
 
-      expect(new Set(listed)).toEqual(new Set(components));
+      await expect
+        .poll(differences, { timeout: panelTimeout })
+        .toEqual({ missing: [], unexpected: [] });
     });
 
     test(

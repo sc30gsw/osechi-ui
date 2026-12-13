@@ -92,7 +92,7 @@ export default skillChecks({
       edits: [{ file: buttonStories, replace: "  argTypes: argTypesOf(Button),\n", with: "" }],
       steps: [
         { run: { tool: "check" }, expect: { fail: [{ file: buttonStories, saying: "Property 'argTypes' is missing in type" }] } },
-        { run: { tool: "vitest", files: [controlsFile] }, expect: { fail: [{ file: controlsFile, test: "every story of every component the library exports is composed with exactly the controls the generated argTypes give each public prop" }] } },
+        { run: { tool: "vitest", files: [controlsFile] }, expect: { fail: [{ file: controlsFile, test: "that is of a component the library exports is composed with exactly the controls the generated argTypes give each public prop" }] } },
       ],
     },
     {
@@ -129,7 +129,7 @@ export default skillChecks({
       name: "an untyped story disables controls",
       why: "The hiding test must reject controls parameters that hide controls outside the typed meta contract.",
       edits: [{ file: buttonStories, replace: 'export const EveryUnstyled: Story = everyValueOf(meta, "unstyled");', with: 'export const EveryUnstyled: Story = everyValueOf(meta, "unstyled");\n\nexport const Hidden = { parameters: { controls: { disable: true } } };' }],
-      steps: [{ run: { tool: "vitest", files: [controlsFile] }, expect: { fail: [{ file: controlsFile, test: "every story of every component the library exports is composed with exactly the controls the generated argTypes give each public prop" }] } }],
+      steps: [{ run: { tool: "vitest", files: [controlsFile] }, expect: { fail: [{ file: controlsFile, test: "that is of a component the library exports is composed with exactly the controls the generated argTypes give each public prop" }] } }],
     },
     {
       name: "a stale library build is accepted",

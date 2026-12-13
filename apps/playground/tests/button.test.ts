@@ -27,7 +27,10 @@ inEveryEngine((browser) => {
     let opened: OpenPage;
 
     beforeAll(async () => {
-      opened = await openPage(browser(), url, { javaScriptEnabled: false });
+      opened = await openPage(browser(), url, {
+        javaScriptEnabled: false,
+        reducedMotion: "reduce",
+      });
     });
 
     afterAll(async () => {

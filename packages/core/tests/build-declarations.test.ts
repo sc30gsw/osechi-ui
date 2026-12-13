@@ -3,7 +3,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { libraryLayout } from "../../../scripts/dist-specifiers.ts";
-import { buildDeclarations, withLocalSpecifiers, withoutStylexTypes } from "#/build-declarations.mjs";
+import {
+  buildDeclarations,
+  withLocalSpecifiers,
+  withoutStylexTypes,
+} from "#/build-declarations.mjs";
 
 const stylesDeclaration = [
   'import * as stylex from "@stylexjs/stylex";',

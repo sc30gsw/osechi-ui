@@ -1,0 +1,64 @@
+import { Button, FocusTrap } from "@osechi/core";
+import { argTypesOf } from "virtual:story-controls";
+import { expect, fn, waitFor } from "storybook/test";
+import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
+import { configuratorOf } from "#/configurator-story.tsx";
+
+const meta = {
+  component: FocusTrap,
+  argTypes: argTypesOf(FocusTrap),
+  args: {
+    active: true,
+    children: (
+      <div data-testid="trap">
+        <button
+          type="button"
+          style="min-width: 4rem; min-height: 2rem; margin: 4px; color: CanvasText; background: Canvas; border: 1px solid CanvasText"
+        >
+          First
+        </button>
+        <button
+          type="button"
+          style="min-width: 4rem; min-height: 2rem; margin: 4px; color: CanvasText; background: Canvas; border: 1px solid CanvasText"
+        >
+          Second
+        </button>
+      </div>
+    ),
+  },
+  render: (args) => (
+    <>
+      <Button>Outside</Button>
+      <FocusTrap {...args} />
+    </>
+  ),
+} satisfies ComponentMeta<typeof FocusTrap>;
+
+export default meta;
+
+type Story = ComponentStory<typeof meta>;
+
+export const Configurator: Story = configuratorOf(meta);
+
+export const HoldingFocusInItsElement: Story = {
+  play: async ({ canvas }) => {
+    const trap = canvas.getByTestId("trap");
+    await waitFor(() => expect(trap).toContainElement(document.activeElement as HTMLElement));
+  },
+};
+
+export const Inactive: Story = {
+  args: { active: false },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByTestId("trap")).not.toContainElement(
+      document.activeElement as HTMLElement,
+    );
+  },
+};
+
+export const GivingInnerRefItsElement: Story = {
+  args: { innerRef: fn() },
+  play: async ({ args, canvas }) => {
+    await waitFor(() => expect(args.innerRef).toHaveBeenCalledWith(canvas.getByTestId("trap")));
+  },
+};

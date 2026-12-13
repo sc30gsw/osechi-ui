@@ -2,7 +2,7 @@ import { render } from "@solidjs/web";
 import { createSignal, flush } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
-import { holdBackStartedTransitions } from "./unstarted-transition.ts";
+import { holdBackStartedTransitions } from "#/tests/unstarted-transition.ts";
 
 const { Collapse } = (await import("#/dist/index.js")) as typeof Library;
 

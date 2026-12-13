@@ -58,6 +58,13 @@ export const Gradient: Story = {
   },
 };
 
+export const Rounded: Story = {
+  args: { radius: "10px" },
+  play: async ({ canvas }) => {
+    await expect(getComputedStyle(canvas.getByTestId("overlay")).borderTopLeftRadius).toBe("10px");
+  },
+};
+
 export const Centered: Story = {
   args: { center: true },
   play: async ({ canvas }) => {

@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join, relative } from "node:path";
 import { distSpecifier, libraryLayout } from "../../scripts/dist-specifiers.ts";
@@ -10,6 +10,8 @@ const PARTS_DECLARATION = `${PARTS_MODULE}.d.ts`;
 const PART_TYPE = "CompiledPart";
 const DECLARATION_SUFFIX = ".d.ts";
 const LOCAL_SPECIFIER = /(\bfrom\s+|\bimport\()"(#\/[^"]+)"/g;
+const BARE_RELATIVE_SPECIFIER = /(\bfrom\s+|\bimport\()"(\.{1,2}\/[^".]+(?:\/[^".]+)*)"/g;
+const JAVASCRIPT_SUFFIX = ".js";
 const STYLES_DECLARATION = /^declare const (\w+): Readonly<\{$/;
 const PART_KEY = /^ {4}readonly ("[^"]+"|[A-Za-z_$][\w$]*):/;
 
@@ -72,10 +74,21 @@ export function withoutStylexTypes(text, { importsParts }) {
 }
 
 export function withLocalSpecifiers(text, { importer, layout }) {
-  return text.replace(
-    LOCAL_SPECIFIER,
-    (_, opening, specifier) => `${opening}"${distSpecifier(specifier, importer, layout)}"`,
-  );
+  return text
+    .replace(
+      LOCAL_SPECIFIER,
+      (_, opening, specifier) => `${opening}"${distSpecifier(specifier, importer, layout)}"`,
+    )
+    .replace(
+      BARE_RELATIVE_SPECIFIER,
+      (_, opening, specifier) => `${opening}"${specifier}${JAVASCRIPT_SUFFIX}"`,
+    );
+}
+
+function missingTargets(file, text) {
+  return [...text.matchAll(/(?:\bfrom\s+|\bimport\()"(\.{1,2}\/[^"]+)\.js"/g)]
+    .map((match) => match[1])
+    .filter((target) => !existsSync(join(file, "..", `${target}${DECLARATION_SUFFIX}`)));
 }
 
 function declarationFiles(directory) {
@@ -118,6 +131,12 @@ export function buildDeclarations(packageRoot) {
     if (written.includes(STYLEX_MODULE) || /(?<![\w.])stylex\./.test(written)) {
       throw new Error(
         `${relative(packageRoot, file)} still names ${STYLEX_MODULE} after its types were rewritten. A consumer would need it installed to read this file's types.`,
+      );
+    }
+    const missing = missingTargets(file, written);
+    if (missing.length > 0) {
+      throw new Error(
+        `${relative(packageRoot, file)} imports ${missing.join(", ")}, and no declaration file is there, so a consumer's compiler cannot resolve it.`,
       );
     }
     writeFileSync(file, written);

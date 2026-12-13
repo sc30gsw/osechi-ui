@@ -8,7 +8,7 @@ import { appDirectory } from "#/tests/support/playground.ts";
 const url = inject("playgroundUrl");
 
 describe("a consumer with no StyleX build setup", () => {
-  test("depends on no StyleX build plugin", () => {
+  test("depends on no StyleX package", () => {
     const manifest = JSON.parse(readFileSync(join(appDirectory, "package.json"), "utf8")) as {
       dependencies?: Record<string, string>;
       devDependencies?: Record<string, string>;
@@ -18,7 +18,7 @@ describe("a consumer with no StyleX build setup", () => {
       ...manifest.devDependencies,
     }).filter((name) => name.startsWith("@stylexjs/"));
 
-    expect(stylexPackages).toEqual(["@stylexjs/stylex"]);
+    expect(stylexPackages).toEqual([]);
   });
 
   test("gets server-rendered markup whose parts carry their stable classes, and a closed dialog", async () => {

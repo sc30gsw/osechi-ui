@@ -8,7 +8,7 @@ import {
 
 const solidCondition = "solid";
 const typesCondition = "types";
-const sourceCondition = "source";
+const sourceCondition = "osechi-source";
 const solidPeer = "solid-js";
 const solidRuntimes = [solidPeer, "@solidjs/web"];
 const javaScript = /\.[cm]?jsx?$/;

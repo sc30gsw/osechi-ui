@@ -93,3 +93,20 @@ test(
     );
   },
 );
+
+test(
+  "a relative import tsc wrote with no extension gets the .js that a nodenext compiler needs",
+  { tags: ["rule:library-dist-needs-no-stylex"] },
+  () => {
+    const packageRoot = join(import.meta.dirname, "..");
+    const layout = libraryLayout(packageRoot, { ".ts": ".js", ".tsx": ".js" });
+    const written = withLocalSpecifiers(
+      'type T = import("./create-theme").Theme;\nimport type { P } from "../parts/part";\nimport type { Q } from "./done.js";',
+      { importer: join(packageRoot, "src/Group.ts"), layout },
+    );
+
+    expect(written).toBe(
+      'type T = import("./create-theme.js").Theme;\nimport type { P } from "../parts/part.js";\nimport type { Q } from "./done.js";',
+    );
+  },
+);

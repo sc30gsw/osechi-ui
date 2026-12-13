@@ -16,7 +16,7 @@
   },
   "exports": {
     ".": {
-      "source": "./src/index.ts",
+      "osechi-source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "solid": "./dist/index.js",
       "default": "./dist/index.js"

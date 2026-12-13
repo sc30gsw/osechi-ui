@@ -15,7 +15,6 @@
     "@osechi/core": "workspace:*",
     "@osechi/primitives": "workspace:*",
     "@solidjs/web": "catalog:",
-    "@stylexjs/stylex": "catalog:",
     "solid-js": "catalog:"
   },
   "devDependencies": {

@@ -101,12 +101,12 @@ test(
     const packageRoot = join(import.meta.dirname, "..");
     const layout = libraryLayout(packageRoot, { ".ts": ".js", ".tsx": ".js" });
     const written = withLocalSpecifiers(
-      'type T = import("./create-theme").Theme;\nimport type { P } from "../parts/part";\nimport type { Q } from "./done.js";',
+      'type T = import("./create-theme").Theme;\nimport type { P } from "../parts/part";\nimport type { V } from "./Button.variables";\nimport type { Q } from "./done.js";',
       { importer: join(packageRoot, "src/Group.ts"), layout },
     );
 
     expect(written).toBe(
-      'type T = import("./create-theme.js").Theme;\nimport type { P } from "../parts/part.js";\nimport type { Q } from "./done.js";',
+      'type T = import("./create-theme.js").Theme;\nimport type { P } from "../parts/part.js";\nimport type { V } from "./Button.variables.js";\nimport type { Q } from "./done.js";',
     );
   },
 );

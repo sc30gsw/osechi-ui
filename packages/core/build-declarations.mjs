@@ -10,7 +10,7 @@ const PARTS_DECLARATION = `${PARTS_MODULE}.d.ts`;
 const PART_TYPE = "CompiledPart";
 const DECLARATION_SUFFIX = ".d.ts";
 const LOCAL_SPECIFIER = /(\bfrom\s+|\bimport\()"(#\/[^"]+)"/g;
-const BARE_RELATIVE_SPECIFIER = /(\bfrom\s+|\bimport\()"(\.{1,2}\/[^".]+(?:\/[^".]+)*)"/g;
+const EXTENSIONLESS_RELATIVE_SPECIFIER = /(\bfrom\s+|\bimport\()"(\.{1,2}\/[^"]+?)(?<!\.js)"/g;
 const JAVASCRIPT_SUFFIX = ".js";
 const STYLES_DECLARATION = /^declare const (\w+): Readonly<\{$/;
 const PART_KEY = /^ {4}readonly ("[^"]+"|[A-Za-z_$][\w$]*):/;
@@ -80,7 +80,7 @@ export function withLocalSpecifiers(text, { importer, layout }) {
       (_, opening, specifier) => `${opening}"${distSpecifier(specifier, importer, layout)}"`,
     )
     .replace(
-      BARE_RELATIVE_SPECIFIER,
+      EXTENSIONLESS_RELATIVE_SPECIFIER,
       (_, opening, specifier) => `${opening}"${specifier}${JAVASCRIPT_SUFFIX}"`,
     );
 }

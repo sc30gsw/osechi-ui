@@ -404,7 +404,7 @@ describe("installed into a consumer outside the workspace", () => {
 
       const ownErrors = typeErrors(directory)
         .split("\n")
-        .filter((line) => line.includes("@osechi") || line.includes("osechi-ui/packages"));
+        .filter((line) => line !== "" && !/node_modules\/\.pnpm\/(?!@osechi)/.test(line));
 
       expect(ownErrors).toEqual([]);
     },

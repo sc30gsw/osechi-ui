@@ -141,7 +141,7 @@ inEveryEngine((browser) => {
     ...(["before", "after"] as const).map((position) => ({
       position,
       recipe: "entry" as const,
-      imported: "no order statement of the app's and the library's Tailwind entry",
+      imported: "the library's Tailwind entry and no order statement of the app's",
     })),
   ])("with $imported imported $position Tailwind's", ({ position, recipe }) => {
     test(

@@ -49,6 +49,6 @@ await buildWithASourceDigest({ layout, buildScript }, async () => {
   );
   buildDeclarations(packageRoot);
   console.log(
-    `dist/styles.css: ${rules.length} rules, the style-prop rules and the SDK's hidden rule`,
+    `dist/${stylesheet}: ${rules.length} rules, the style-prop rules and the SDK's hidden rule`,
   );
 });

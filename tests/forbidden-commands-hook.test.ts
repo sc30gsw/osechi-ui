@@ -76,6 +76,9 @@ const refused: [keyof typeof refusals, string][] = [
   ["pullRequestDecision", "gh api -X PUT repos/o/r/pulls/12/merge#x"],
   ["rebase", "git rebase -x --abort main"],
   ["rebase", "git rebase --exec --continue main"],
+  ["rebase", "git rebase --ex --abort main"],
+  ["rebase", "git rebase --exe --continue main"],
+  ["rebase", "git rebase --strategy-o --continue main"],
 ];
 const allowed = [
   "git status",

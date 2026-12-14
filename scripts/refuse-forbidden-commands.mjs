@@ -99,7 +99,7 @@ function readLong(arg, args, at, { long }, given) {
     given.values.push([name, stuck.join("=")]);
     return at;
   }
-  if (!long.includes(name)) {
+  if (!long.some((each) => abbreviates(name, each, 3))) {
     given.flags.add(name);
     return at;
   }

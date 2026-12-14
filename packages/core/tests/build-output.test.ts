@@ -26,7 +26,6 @@ import { builtComponents, builtSource, dist } from "#/tests/built-library.ts";
 import { schemeValues, tokenKind, tokenValues } from "../../../scripts/tokens";
 import { layersAroundDeclaration, nestedLayerOrder } from "#/tests/cascade-layers.ts";
 import { rulesThatStyleThePage } from "#/tests/page-rules.ts";
-import { pageFontFamily } from "#/src/page-font.ts";
 
 import {
   stylesheet,
@@ -103,7 +102,7 @@ test("every declaration marked important sits in the SDK's layer and none in the
 });
 
 test(
-  "no selector of the stylesheet names an element type in its subject, and one that requires no class belongs to a rule that declares only custom properties and color-scheme, or, on :root alone and not important, the page font from --osechi-font-family, so the library sets nothing else on a page's own <html> and <body>",
+  "no selector of the stylesheet names an element type in its subject, and one that requires no class belongs to a rule that declares only custom properties and color-scheme, so the library sets nothing else on a page's own <html> and <body>",
   { tags: ["rule:library-styles-page-own"] },
   () => {
     expect(rulesThatStyleThePage(postcss.parse(stylesheet))).toEqual([]);
@@ -186,8 +185,8 @@ test("a token keeps its public custom property name", () => {
 });
 
 test(
-  "the stylesheet declares each font token with its default on :root, and sets the page's font family from the --osechi-font-family token in one rule on :root, in the library's layer",
-  { tags: ["rule:page-text-takes-osechi-font-family"] },
+  "the stylesheet declares each font token with its default on :root, and sets font-family from the --osechi-font-family token only in rules that require a class, so the page's text keeps the app's font",
+  { tags: ["rule:library-text-takes-osechi-font-family"] },
   () => {
     const values = tokenValues();
     const fontTokens = Object.keys(values).filter((token) =>
@@ -201,19 +200,15 @@ test(
     expect(fontTokens.filter((token) => !onTheRoot.includes(`${token}:${values[token]}`))).toEqual(
       [],
     );
+    const settingTheFont = placedRules().filter(({ declarations }) =>
+      declarations.some((declaration) => declaration.startsWith("font-family:")),
+    );
+    expect(settingTheFont.filter(({ selector }) => !selector.startsWith("."))).toEqual([]);
     expect(
-      placedRules()
-        .filter(({ declarations }) =>
-          declarations.some((declaration) => declaration.startsWith("font-family:")),
-        )
-        .filter(({ selector }) => !selector.startsWith(".")),
-    ).toEqual([
-      expect.objectContaining({
-        selector: pageRoot,
-        media: undefined,
-        declarations: [pageFontFamily],
-      }),
-    ]);
+      settingTheFont.filter(({ declarations }) =>
+        declarations.includes("font-family:var(--osechi-font-family)"),
+      ),
+    ).not.toEqual([]);
   },
 );
 

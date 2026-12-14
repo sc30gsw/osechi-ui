@@ -83,7 +83,7 @@ const styles = stylex.create({
       "[data-disabled]": "not-allowed",
     },
     display: "block",
-    fontFamily: "inherit",
+    fontFamily: tokens["--osechi-font-family"],
     fontSize: "var(--input-fz)",
     height: {
       default: "var(--input-height)",

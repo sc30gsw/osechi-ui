@@ -964,7 +964,7 @@ test.each(builtComponents)(
 );
 
 test.each(builtComponents)(
-  "%s renders no rule that styles a page's own <html> or <body>: none whose subject names an element type, and none that requires no class beside more than custom properties, color-scheme and, on :root alone and not important, the page font",
+  "%s renders no rule that styles a page's own <html> or <body>: none whose subject names an element type, and none that requires no class beside more than custom properties and color-scheme",
   { tags: ["rule:library-styles-page-own"] },
   (name) => {
     expect(

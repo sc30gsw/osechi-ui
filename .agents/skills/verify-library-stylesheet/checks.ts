@@ -7,6 +7,7 @@ const quickFiles = [
   "packages/core/tests/page-rules.test.ts",
   "apps/playground/tests/behaviour-seam.test.ts",
   "apps/playground/tests/font-family.test.ts",
+  "packages/core/tests/font-family.browser.test.tsx",
 ];
 
 export default skillChecks({

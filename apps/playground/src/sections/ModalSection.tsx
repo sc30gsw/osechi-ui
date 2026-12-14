@@ -1,6 +1,7 @@
-import { createSignal, For } from "solid-js";
-import { Box, Button, Group, Modal, TextInput } from "@osechi/core";
+import { createSignal } from "solid-js";
+import { Box, Button, Modal, TextInput } from "@osechi/core";
 import { refOf } from "#/src/ref-of.ts";
+import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
 
 const switches = [
   "Escape closes",
@@ -17,27 +18,12 @@ type Switch = (typeof switches)[number];
 
 export function ModalSection() {
   const [modalOpened, setModalOpened] = createSignal(false);
-  const [on, setOn] = createSignal<ReadonlySet<Switch>>(new Set<Switch>(switches));
-  const flip = (name: Switch) =>
-    setOn((current) => {
-      const next = new Set(current);
-      if (!next.delete(name)) next.add(name);
-      return next;
-    });
-  const has = (name: Switch) => on().has(name);
+  const { has, flip } = createToggles<Switch>(switches);
 
   return (
     <Box component="section" id="modal" aria-label="Modal">
       <h2>Modal</h2>
-      <Group>
-        <For each={switches}>
-          {(name) => (
-            <Button aria-pressed={has(name) ? "true" : "false"} onClick={() => flip(name)}>
-              {name}
-            </Button>
-          )}
-        </For>
-      </Group>
+      <ToggleButtons names={switches} has={has} flip={flip} />
       <Button onClick={() => setModalOpened(true)}>Open modal</Button>
       <p>The app records the modal as {modalOpened() ? "opened" : "closed"}.</p>
       <Modal

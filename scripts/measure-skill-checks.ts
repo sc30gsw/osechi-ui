@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
+import { checkSeconds } from "#/scripts/skill-check-seconds.ts";
 
 export type Seconds = Record<string, Record<string, number>>;
 
@@ -12,14 +13,20 @@ export function secondsOfLogs(logs: readonly string[]): Seconds {
   for (const line of logs.flatMap((log) => log.split("\n"))) {
     const json = secondsLine.exec(line)?.[1];
     if (json === undefined) continue;
-    const { skill, key, seconds } = JSON.parse(json) as {
-      skill: string;
-      key: string;
-      seconds: number;
-    };
+    const entry: unknown = JSON.parse(json);
+    const skill = Reflect.get(entry as object, "skill");
+    const key = Reflect.get(entry as object, "key");
+    const seconds = Reflect.get(entry as object, "seconds");
+    if (typeof skill !== "string" || typeof key !== "string" || typeof seconds !== "number") {
+      throw new Error(`Not a check-seconds line: ${line}`);
+    }
     (found[skill] ??= {})[key] = seconds;
   }
   return found;
+}
+
+export function overlaySeconds(base: Seconds, found: Seconds): Seconds {
+  return { ...base, ...found };
 }
 
 export function renderSeconds(seconds: Seconds): string {
@@ -66,6 +73,6 @@ if (isEntrypoint) {
   }
   writeFileSync(
     join(repositoryRoot, "scripts/skill-check-seconds.ts"),
-    renderSeconds(measure(runId)),
+    renderSeconds(overlaySeconds(checkSeconds, measure(runId))),
   );
 }

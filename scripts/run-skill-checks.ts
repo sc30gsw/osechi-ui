@@ -176,6 +176,7 @@ export type RunSkillsOptions = {
 
 type Task = {
   readonly job: number;
+  readonly skill: string;
   readonly key: string;
   readonly order: number;
   readonly cost: number;
@@ -193,6 +194,7 @@ function tasksOf(
     .filter(({ order }) => mode === "all" || (mode === "run") === order < quickCount)
     .map(({ key, order, cost }) => ({
       job,
+      skill,
       key,
       order,
       cost,
@@ -238,8 +240,7 @@ export async function runSkillsInWorktrees({
           resetWorktree(worktreeDirectory);
           const started = performance.now();
           found[task.job][task.order] = await task.run(worktreeDirectory);
-          const name = skills[task.job]?.skill ?? "";
-          timed?.(name, task.key, Math.round((performance.now() - started) / 1000));
+          timed?.(task.skill, task.key, Math.round((performance.now() - started) / 1000));
         }
       } catch (error) {
         queue.length = 0;

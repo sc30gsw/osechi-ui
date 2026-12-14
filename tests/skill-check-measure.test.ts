@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { expect, test } from "vite-plus/test";
-import { renderSeconds, secondsOfLogs } from "#/scripts/measure-skill-checks.ts";
+import { overlaySeconds, renderSeconds, secondsOfLogs } from "#/scripts/measure-skill-checks.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 
 const line = (skill: string, key: string, seconds: number) =>
@@ -35,5 +35,20 @@ test(
       const loaded: unknown = await import(pathToFileURL(join(directory, "table.ts")).href);
       expect(Reflect.get(loaded as object, "checkSeconds")).toEqual(seconds);
     });
+  },
+);
+
+test(
+  "a run that covers some skills replaces only those, and a malformed line fails loudly",
+  { tags: ["rule:skill-checks-data-runner"] },
+  () => {
+    const base = { "verify-a": { "run:1": 1 }, "verify-b": { "run:1": 2 } };
+    expect(overlaySeconds(base, { "verify-b": { "run:1": 9, "run:2": 3 } })).toEqual({
+      "verify-a": { "run:1": 1 },
+      "verify-b": { "run:1": 9, "run:2": 3 },
+    });
+    expect(() => secondsOfLogs(['check-seconds {"skill":"verify-a","key":"run:1"}'])).toThrow(
+      "Not a check-seconds line",
+    );
   },
 );

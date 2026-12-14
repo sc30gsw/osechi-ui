@@ -4,7 +4,6 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
-  readdirSync,
   readFileSync,
   renameSync,
   realpathSync,
@@ -32,11 +31,11 @@ import {
 } from "#/scripts/skill-checks.ts";
 import { receiptLine } from "#/scripts/pull-request-text.ts";
 import {
+  checkSkillNames,
   coveredDigest,
   coveredEntriesOf,
   coveredPathsForDigest,
   coversPath,
-  verificationSkillKind,
 } from "#/scripts/verification-skills.ts";
 import {
   cleanEnvironment,
@@ -330,19 +329,11 @@ export function affectedSkills(root: string, ref: string): string[] {
   const changed = gitIn(root, ["diff", "--name-only", `${ref}...HEAD`])
     .split("\n")
     .filter(Boolean);
-  const skillsRoot = join(root, ".agents/skills");
-  return readdirSync(skillsRoot)
-    .filter((name) => {
-      const directory = join(skillsRoot, name);
-      const kind = verificationSkillKind(directory);
-      if (kind !== "check" && kind !== "formal") return false;
-      const skillFile = join(directory, "SKILL.md");
-      if (!existsSync(skillFile) || !existsSync(join(directory, "checks.ts"))) return false;
-      const text = readFileSync(skillFile, "utf8");
-      const covered = coveredEntriesOf(text, root, name);
-      return changed.some((file) => covered.some((path) => coversPath(path, file)));
-    })
-    .sort();
+  return checkSkillNames(root).filter((name) => {
+    const text = readFileSync(join(root, ".agents/skills", name, "SKILL.md"), "utf8");
+    const covered = coveredEntriesOf(text, root, name);
+    return changed.some((file) => covered.some((path) => coversPath(path, file)));
+  });
 }
 
 function flagValue(argv: readonly string[], index: number, flag: string): string {

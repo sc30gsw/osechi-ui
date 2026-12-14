@@ -25,6 +25,7 @@
     "scripts/write-migration.ts",
     "scripts/vendor-skill.ts",
     "scripts/run-skill-checks.ts",
+    "scripts/skill-checks-ci.ts",
     "scripts/app-server.ts",
     "scripts/lint/osechi.ts",
     "formal/accordion/Accordion.chart.ts",

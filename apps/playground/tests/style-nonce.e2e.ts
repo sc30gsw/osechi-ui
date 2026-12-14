@@ -70,7 +70,7 @@ async function expectNonceState(
     inspection.styleTexts.some((text) => text === sdkHiddenRule),
     "the SDK hidden rule is in the library layer with scripts on",
   ).toEqual(true);
-  const selector = `[${themedByTheProvider}]`;
+  const selector = `:where([${themedByTheProvider}])`;
   expect(
     new RegExp(
       `${cssText(selector)}\\s*\\{\\s*--osechi-spacing-md:\\s*${cssText(themedSpacing.md)}`,

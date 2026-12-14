@@ -9,7 +9,7 @@ const origin = "http://half-column.test";
 const containerWidth = 600;
 const breakpoints = { xs: "5em", sm: "10em", md: "20em", lg: "60em", xl: "70em" } as const;
 
-export type Placement = "in the head" | "after the markup";
+type Placement = "in the head" | "after the markup";
 
 function grid() {
   return createComponent(library.Grid, {
@@ -49,7 +49,7 @@ export function pageWith(
     : `<!doctype html><html><head>${headOfTheApp}</head><body>${body}${sheet}</body></html>`;
 }
 
-export type HalfColumnPage = { share: number; token: (name: string) => Promise<string> };
+type HalfColumnPage = { share: number; token: (name: string) => Promise<string> };
 
 export async function onHalfColumnPage<T>(
   browser: Browser,

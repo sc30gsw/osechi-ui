@@ -100,7 +100,7 @@ describe.each<Position>(["before", "after"])(
   (position) => {
     test(
       "the first order statement of the built stylesheet is the host's, theme, base, components, utilities",
-      { tags: ["rule:stylesheet-starts-one-order"] },
+      { tags: ["rule:stylesheet-starts-host-order"] },
       async () => {
         const [first, ...rest] = layerStatementsOf(await builtWith(position));
 
@@ -112,7 +112,7 @@ describe.each<Position>(["before", "after"])(
     inEveryEngine((browser) => {
       test(
         "a Tailwind utility and an unlayered class of the app beat the library's own background, which the library's Button still has without them",
-        { tags: ["rule:stylesheet-starts-one-order"] },
+        { tags: ["rule:stylesheet-starts-host-order"] },
         async () => {
           const found = await backgrounds(browser(), await builtWith(position));
 

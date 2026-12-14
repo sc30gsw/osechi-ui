@@ -161,7 +161,7 @@ test(
       "rule:component-takes-style-prop",
       "rule:library-styles-page-own",
       "rule:library-stylesheet-first-orders",
-      "rule:stylesheet-starts-one-order",
+      "rule:stylesheet-starts-host-order",
     ],
     timeout: generatedDefinitionsTimeout,
   },

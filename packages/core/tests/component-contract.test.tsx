@@ -957,7 +957,7 @@ function containerRuleProblems(name: string, html: string): string[] {
 
 test.each(builtComponents)(
   "%s marks each style element it renders as the library's, and starts it with the library's layer order, then writes, in the container-queries layer, registrations not inherited and, in ascending container widths, rules that each set a variable's custom property from its own class, for one instance's classes",
-  { tags: ["rule:style-component-renders-carries", "rule:stylesheet-starts-one-order"] },
+  { tags: ["rule:style-component-renders-carries", "rule:stylesheet-starts-host-order"] },
   (name) => {
     expect(containerRuleProblems(name, render(name))).toEqual([]);
   },

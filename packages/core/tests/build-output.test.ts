@@ -245,7 +245,7 @@ test("input validity and the modal backdrop compile to the platform's own select
 
 test(
   "the library layer ranks its colours, then its components, then its style props, then the colour-scheme rules, then the container queries a component writes at run time, and the hidden layer last",
-  { tags: ["rule:stylesheet-starts-one-order"] },
+  { tags: ["rule:stylesheet-starts-host-order"] },
   () => {
     expect(libraryLayers).toEqual([
       colorLayer,

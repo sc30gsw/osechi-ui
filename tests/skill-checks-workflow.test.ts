@@ -25,11 +25,12 @@ function setUp() {
   };
 }
 
+const workflow = workflowAt<SkillChecksTrigger>(file);
+
 test(
-  "every check skill's breaks run weekly, on demand for the skills and the branch the dispatch names, and on every push to a branch for the skills the branch changes, and no leg can skip or cancel a skill",
+  "every check skill's breaks run weekly, on demand for the skills and the branch the dispatch names, and on every push to a branch for the skills the branch changes",
   { tags: ["rule:job-weekly-skill-checks"] },
   () => {
-    const workflow = workflowAt<SkillChecksTrigger>(file);
     const schedules = workflow.on?.schedule ?? [];
     expect(schedules.some(({ cron }) => cronProblems(cron).length === 0)).toBe(true);
     expect(workflow.on?.workflow_dispatch?.inputs).toEqual({
@@ -55,12 +56,25 @@ test(
       "cancel-in-progress": "${{ github.event_name == 'push' }}",
     });
     expect(workflow.permissions).toEqual({ contents: "read" });
+  },
+);
+
+test(
+  "no job of the skill checks can be cancelled or continue past a failure, and the jobs are the plan, the legs and the receipts",
+  { tags: ["rule:job-weekly-skill-checks"] },
+  () => {
     expect(Object.keys(workflow.jobs ?? {})).toEqual(["plan", "checks", "receipts"]);
     for (const job of Object.values(workflow.jobs ?? {})) {
       expect(job).not.toHaveProperty("continue-on-error");
       expect(job["runs-on"]).toBe("ubuntu-latest");
     }
+  },
+);
 
+test(
+  "the plan job lists the legs from the checked out branch and sets no condition",
+  { tags: ["rule:job-weekly-skill-checks"] },
+  () => {
     const plan = workflow.jobs?.plan;
     expect(plan).not.toHaveProperty("needs");
     expect(plan).not.toHaveProperty("if");
@@ -82,7 +96,13 @@ test(
         },
       },
     ]);
+  },
+);
 
+test(
+  "each leg runs one skill's checks with one worktree and uploads the receipt line it printed",
+  { tags: ["rule:job-weekly-skill-checks"] },
+  () => {
     const checks = workflow.jobs?.checks;
     expect(checks?.needs).toBe("plan");
     expect(checks?.if).toBe("${{ needs.plan.outputs.count != '0' }}");
@@ -115,7 +135,13 @@ test(
       },
     });
     expect(rest).toEqual([]);
+  },
+);
 
+test(
+  "the receipts job runs only after every leg passed and merges their lines",
+  { tags: ["rule:job-weekly-skill-checks"] },
+  () => {
     const receipts = workflow.jobs?.receipts;
     expect(receipts?.needs).toBe("checks");
     expect(receipts).not.toHaveProperty("if");

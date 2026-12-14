@@ -131,8 +131,17 @@ describe("the Portal section in a freshly hydrated page", () => {
       expect(await onAnElementOutside()).toBe(false);
     }
     await expect.poll(insideTrap).toBe(true);
-    await screen.getByRole("button", { name: "Hold focus", exact: true }).click();
-    await caption(browser, "Portal", "Hold focus: off again. Tab leaves the box once more.");
+    await page.keyboard.press("Escape");
+    await expect
+      .poll(() =>
+        page.getByRole("button", { name: "Hold focus", exact: true }).getAttribute("aria-pressed"),
+      )
+      .toBe("false");
+    await caption(
+      browser,
+      "Portal",
+      "Hold focus: off again, let go with Escape from the keyboard. Tab leaves the box once more.",
+    );
     await page.getByRole("button", { name: "First in the trap" }).focus();
     for (let press = 0; press < 2; press += 1) await page.keyboard.press("Tab");
     expect(await insideTrap()).toBe(false);

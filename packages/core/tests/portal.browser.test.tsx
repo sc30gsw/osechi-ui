@@ -78,7 +78,7 @@ test("a portal writes its class, style and id on the node it creates", async () 
   expect(node.style.color).toBe("red");
 });
 
-test("a portal splits its class at runs of spaces and ignores an empty class", async () => {
+test("a portal splits its class at runs of spaces, tabs and line breaks and ignores an empty class", async () => {
   using _page = mounted(() => (
     <>
       <Portal reuseTargetNode={false} class="" id="no-class">
@@ -87,11 +87,15 @@ test("a portal splits its class at runs of spaces and ignores an empty class", a
       <Portal reuseTargetNode={false} class="hello  world" id="two-classes">
         spaces
       </Portal>
+      <Portal reuseTargetNode={false} class={"first\tsecond\nthird\r\nfourth"} id="white-space">
+        white space
+      </Portal>
     </>
   ));
-  await expect.poll(() => document.querySelectorAll(own).length).toBe(2);
+  await expect.poll(() => document.querySelectorAll(own).length).toBe(3);
   expect([...found("#no-class").classList]).toEqual([]);
   expect([...found("#two-classes").classList]).toEqual(["hello", "world"]);
+  expect([...found("#white-space").classList]).toEqual(["first", "second", "third", "fourth"]);
 });
 
 test("portals share one node of the body by default", async () => {

@@ -73,6 +73,40 @@ describe("the repository's hooks, run from a session that starts outside it", ()
     expect(runFrom(outside, bash("git stash"), outside).status).toBe(2);
   });
 
+  test("runs every hook, and blocks on a later exit 2 after an earlier exit 1", () => {
+    const repository = mkdtempSync(join(tmpdir(), "project-hooks-copy-"));
+    try {
+      mkdirSync(join(repository, "scripts"));
+      mkdirSync(join(repository, ".claude"));
+      copyFileSync(dispatcher, join(repository, "scripts/run-project-hooks.mjs"));
+      writeFileSync(
+        join(repository, ".claude/settings.json"),
+        JSON.stringify({
+          hooks: {
+            PreToolUse: [
+              {
+                matcher: "Read",
+                hooks: [
+                  { type: "command", command: "echo one >&2; exit 1" },
+                  { type: "command", command: "echo two >&2; exit 2" },
+                ],
+              },
+            ],
+          },
+        }),
+      );
+      const run = spawnSync(process.execPath, [join(repository, "scripts/run-project-hooks.mjs")], {
+        cwd: outside,
+        input: JSON.stringify({ tool_name: "Read", tool_input: {} }),
+        encoding: "utf8",
+      });
+
+      expect({ status: run.status, said: run.stderr }).toEqual({ status: 2, said: "one\ntwo\n" });
+    } finally {
+      rmSync(repository, { recursive: true, force: true });
+    }
+  });
+
   test.each([
     ["exit 2", 2],
     ["exit 1", 1],

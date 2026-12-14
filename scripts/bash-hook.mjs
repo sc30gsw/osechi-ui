@@ -336,7 +336,7 @@ const gitOptionsWithAnArgument = new Set([
 const asksForHelp = new Set(["--help", "-h"]);
 const expandsUnseen = /^(?:\$.*)?$/;
 
-function gitSubcommandOf(args) {
+function gitCallOf(args) {
   if (asksForHelp.has(args[0])) return undefined;
   for (let at = 0; at < args.length; at++) {
     if (gitOptionsWithAnArgument.has(args[at])) at++;
@@ -347,11 +347,8 @@ function gitSubcommandOf(args) {
   return undefined;
 }
 
-export function gitCommandsOf(command) {
-  return commandsOf(command)
-    .flat()
-    .filter(({ name }) => name === "git")
-    .flatMap(({ args }) => gitSubcommandOf(args) ?? []);
+export function gitCallsOf(commands) {
+  return commands.filter(({ name }) => name === "git").flatMap(({ args }) => gitCallOf(args) ?? []);
 }
 
 export function refuseBashCommandWhen(refusalOf) {

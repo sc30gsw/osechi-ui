@@ -16,13 +16,11 @@ function rewrites({ localSha, remoteSha }) {
   return git("merge-base", "--is-ancestor", remoteSha, localSha).status !== 0;
 }
 
+const pushLine = /^(?<localRef>.*) (?<localSha>\S+) (?<remoteRef>\S+) (?<remoteSha>\S+)$/;
 const pushes = readFileSync(0, "utf8")
   .split("\n")
   .filter((line) => line.trim() !== "")
-  .map((line) => {
-    const [remoteSha, remoteRef, localSha] = line.split(" ").reverse();
-    return { localSha, remoteRef, remoteSha };
-  });
+  .map((line) => pushLine.exec(line).groups);
 const rewritten = pushes.filter(rewrites);
 
 if (rewritten.length > 0) {

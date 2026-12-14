@@ -27,6 +27,7 @@ if (!alreadyLoaded) {
     .flatMap(({ hooks }) => hooks)
     .filter(({ type }) => type === "command")
     .map(({ command }) => command);
+  let failure;
   for (const command of commands) {
     const run = spawnSync("sh", ["-c", command], {
       input,
@@ -35,7 +36,9 @@ if (!alreadyLoaded) {
     });
     if (run.status !== 0) {
       process.stderr.write(run.stderr);
-      process.exit(run.status ?? 1);
+      if (run.status === 2) process.exit(2);
+      failure ??= run.status ?? 1;
     }
   }
+  if (failure !== undefined) process.exit(failure);
 }

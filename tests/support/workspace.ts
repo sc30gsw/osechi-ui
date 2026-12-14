@@ -117,7 +117,7 @@ const primitivesPackageName = thePrimitivesPackageName();
 
 export const componentLibraries = librariesOfKind("components");
 
-const frameworkPeers = ["solid-js", "@solidjs/web", "@stylexjs/stylex"];
+const frameworkPeers = ["solid-js", "@solidjs/web"];
 
 type LibraryKindTraits = {
   what: string;

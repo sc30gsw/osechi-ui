@@ -53,7 +53,7 @@ const styles = stylex.create({
       "[data-disabled]": "not-allowed",
     },
     display: "inline-flex",
-    fontFamily: "inherit",
+    fontFamily: tokens["--osechi-font-family"],
     fontSize: "var(--cb-icon-size, calc(var(--cb-size) * 0.7))",
     height: "var(--cb-size)",
     justifyContent: "center",

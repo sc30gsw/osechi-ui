@@ -1,6 +1,6 @@
 # Theme and nonce
 
-Each response of the playground sends a Content Security Policy with a nonce of its own, and every `<style>` on the page carries that nonce, in the server's markup and after hydration. The theme a provider writes reaches the boxes under its selector, and a nested theme rethemes its island. The page's text takes the library's font family, and the theme's font family reaches only what its selector names.
+Each response of the playground sends a Content Security Policy with a nonce of its own, and every `<style>` on the page carries that nonce, in the server's markup and after hydration. The theme a provider writes reaches the boxes under its selector, and a nested theme rethemes its island. The page's text keeps its own font, the library's components take the `--osechi-font-family` token, and the theme's font family reaches the components under its selector and not the text beside them.
 
 ## Sub-features
 
@@ -8,15 +8,15 @@ Each response of the playground sends a Content Security Policy with a nonce of 
 - `nonce-every-style` puts the page's nonce on every `<style>` in the markup and on the page, so the policy refuses none.
 - `nonce-meta-lost` keeps the nonce on each `<style>` the page adds after hydration when no `<meta>` in its head carries the nonce.
 - `theme-spacing` gives a box inside the provider's theme the padding the theme sets, and one outside it the default.
-- `page-font` gives the page's text, a button and a text input the font family of the `--osechi-font-family` token, and not the browser's own font.
-- `theme-font-family` gives a box inside the provider's theme the font family the theme sets, and one outside it the page's.
+- `page-font` leaves the page's text in the browser's own font, since the playground sets none, and gives a button and a text input the font family of the `--osechi-font-family` token.
+- `theme-font-family` gives the button inside the provider's theme the font family the theme sets, and the boxes inside and outside it the page's.
 - `theme-nested-primary` rethemes the button, its hover and its light variant, the selected tab, the focused text input and the focus ring inside a nested theme.
 
 ## How to get to it (user POV)
 
 - Open the page and read its `Content-Security-Policy` header.
 - Read the boxes `Padding the provider's theme sets` and `Padding outside the provider's theme`, their padding and their font.
-- Read the font of the page's text, of the `Default` button and of a text input.
+- Read the font of the page's text, of the `Default` button, of a text input and of the `Button under the provider's theme`.
 - Read the components inside the nested theme islands.
 
 ## Driving it with the playground's tests

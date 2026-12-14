@@ -47,7 +47,7 @@ const styles = stylex.create({
       default: "row-reverse",
       [left]: "row",
     },
-    fontFamily: "inherit",
+    fontFamily: tokens["--osechi-font-family"],
     fontSize: tokens["--osechi-font-size-sm"],
     fontWeight: 500,
     gap: tokens["--osechi-spacing-sm"],

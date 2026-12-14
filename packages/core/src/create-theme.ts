@@ -17,9 +17,8 @@ import { gradientOf, type OsechiGradient } from "#/src/colors.ts";
 import { colorSchemeAttribute } from "#/src/color-schemes.ts";
 import { warnInTheBrowserDuringDevelopment } from "#/src/development-warning.ts";
 import { type Scale } from "#/src/style-prop-table.ts";
-import { colorLayer, componentLayer, layerOrder, libraryCascadeLayer } from "#/src/layers.ts";
+import { colorLayer, layerOrder, libraryCascadeLayer } from "#/src/layers.ts";
 import { declarable } from "#/src/css-syntax.ts";
-import { fontFamilyToken, pageFontFamily } from "#/src/page-font.ts";
 import { cssValue, type ScaleKey, type ScaleValue, tokenOf } from "#/src/style-props.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import { isRecord } from "#/src/box-mod.ts";
@@ -36,7 +35,11 @@ export const scaleOfThemeKey = {
 } as const satisfies Record<string, Scale>;
 
 export const themeFonts = [
-  { path: "fontFamily", token: fontFamilyToken, of: (theme: OsechiTheme) => theme.fontFamily },
+  {
+    path: "fontFamily",
+    token: "--osechi-font-family",
+    of: (theme: OsechiTheme) => theme.fontFamily,
+  },
   {
     path: "fontFamilyMonospace",
     token: "--osechi-font-family-monospace",
@@ -107,7 +110,7 @@ export type OsechiTheme = {
 } & {
   fontFamily?: string | null;
   fontFamilyMonospace?: string | null;
-  /** `fontFamily` defaults to the same stack as the page's, and does not follow a theme's `fontFamily`. */
+  /** `headings.fontFamily` defaults to the same stack as the theme's `fontFamily` default, and does not follow a theme's `fontFamily`. */
   headings?: { fontFamily?: string | null };
   primaryColor?: Exclude<Palette, typeof primaryName>;
   /** The shade a palette's `filled` variant paints and, one darker, hovers (shade 8 for 9): one for both schemes, or one for each. Shade 6 unless given. */
@@ -249,10 +252,6 @@ export function themeStyleSheet(theme: OsechiTheme, selector: string): string | 
         ...defaultRadiusDeclarationsOf(theme.defaultRadius),
         ...gradientDeclarationsOf(theme.defaultGradient),
       ],
-    ],
-    [
-      (block) => `@layer ${componentLayer}{${selector}${block}}`,
-      isWritableValue(theme.fontFamily) ? [`${pageFontFamily};`] : [],
     ],
     [
       (block) => `@scope (${selector}){:where(:scope,[${colorSchemeAttribute}])${block}}`,

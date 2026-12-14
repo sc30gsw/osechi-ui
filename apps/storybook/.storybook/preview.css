@@ -1,6 +1,7 @@
 body {
   background-color: var(--osechi-color-body);
   color: var(--osechi-color-text);
+  font-family: var(--osechi-font-family);
 }
 
 .docblock-argstable td {

@@ -15,28 +15,21 @@ const appLayers = "@layer theme, base, components, utilities;";
 const onTheRoot = `html,:host{font-family:${appFont}}`;
 const origin = "http://font-layer.test";
 
-type Placement = { before?: string; after?: string; wins: "the app" | "the library" };
+type Placement = { before?: string; after?: string };
 
 const placements: [label: string, placement: Placement][] = [
-  ["an unlayered rule on <html>", { before: onTheRoot, wins: "the app" }],
+  ["an unlayered rule on <html>", { before: onTheRoot }],
   [
     "a rule on <html> in a layer the app declares after the library's stylesheet",
-    { after: `${appLayers}@layer base{${onTheRoot}}`, wins: "the app" },
+    { after: `${appLayers}@layer base{${onTheRoot}}` },
   ],
   [
     "a rule on <html> in a layer the app declares before the library's stylesheet",
-    { before: `${appLayers}@layer base{${onTheRoot}}`, wins: "the library" },
-  ],
-  [
-    "the same layers, with ui-sdk and osechi listed first in the app's order statement",
-    {
-      before: `@layer ui-sdk, osechi, theme, base, components, utilities;@layer base{${onTheRoot}}`,
-      wins: "the app",
-    },
+    { before: `${appLayers}@layer base{${onTheRoot}}` },
   ],
   [
     "a rule on <body> in a layer the app declares before the library's stylesheet",
-    { before: `${appLayers}@layer base{body{font-family:${appFont}}}`, wins: "the app" },
+    { before: `${appLayers}@layer base{body{font-family:${appFont}}}` },
   ],
 ];
 
@@ -89,8 +82,8 @@ async function openWrittenPage(browser: Browser, html: string): Promise<void> {
 
 describe("the page font", { tags: ["ported"] }, () => {
   test(
-    "with scripts on, the page's text, a Button and a TextInput take the --osechi-font-family token's default and not the browser's own font, and the provider's fontFamily reaches only what its selector names",
-    { tags: ["rule:page-text-takes-osechi-font-family"] },
+    "with scripts on, the library leaves the page's text in the browser's own font, a Button and a TextInput take the --osechi-font-family token's default, and the provider's fontFamily reaches the Button under its selector and not the text beside it",
+    { tags: ["rule:library-text-takes-osechi-font-family"] },
     async ({ browser, expectedLiteral, styleOf }) => {
       const fonts = {
         body: await browser.evaluate(bodyFont),
@@ -106,29 +99,37 @@ describe("the page font", { tags: ["ported"] }, () => {
         ),
         untouched: await styleOf({ text: themeNames.untouched }, "font-family"),
         themed: await styleOf({ text: themeNames.themed }, "font-family"),
+        themedButton: await styleOf({ text: themeNames.themedButton }, "font-family"),
         browsersOwn: await browser.evaluate(browserFont),
       };
 
-      expect(fonts.body).toBe(expectedLiteral("--osechi-font-family"));
-      expect(fonts.body).not.toBe(fonts.browsersOwn);
+      expect(fonts.body).toBe(fonts.browsersOwn);
+      expect(fonts.body).not.toBe(expectedLiteral("--osechi-font-family"));
       expect({
         button: fonts.button,
         textInput: fonts.textInput,
         untouched: fonts.untouched,
-      }).toEqual({ button: fonts.body, textInput: fonts.body, untouched: fonts.body });
-      expect(fonts.themed).toBe(expectedLiteral("themedFontFamily"));
+        themed: fonts.themed,
+        themedButton: fonts.themedButton,
+      }).toEqual({
+        button: expectedLiteral("--osechi-font-family"),
+        textInput: expectedLiteral("--osechi-font-family"),
+        untouched: fonts.body,
+        themed: fonts.body,
+        themedButton: expectedLiteral("themedFontFamily"),
+      });
     },
   );
 
   for (const [label, placement] of placements) {
-    test(`with the built stylesheet alone, ${label} gives the page's text the font of the app or the library as the README says`, async ({
+    test(`with the built stylesheet alone, ${label} gives the page's text the app's font`, async ({
       browser,
     }) => {
       await openWrittenPage(browser, pageWith(placement));
       const fonts = await browser.evaluate(fontsInWrittenPage, { app: appFont });
 
       expect(fonts.app).not.toBe(fonts.library);
-      expect(fonts.text).toBe(placement.wins === "the app" ? fonts.app : fonts.library);
+      expect(fonts.text).toBe(fonts.app);
     });
   }
 });

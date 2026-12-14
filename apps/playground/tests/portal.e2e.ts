@@ -34,7 +34,7 @@ describe("the Portal section in a freshly hydrated page", () => {
     expect(await own.getAttribute("data-ref")).toBe("Portal");
     await toggle("Own node");
     await caption(browser, "Portal", "Own node: after (off). The badge is gone.");
-    expect(await page.getByTestId("portal-own-content").count()).toBe(0);
+    await expect.poll(() => page.getByTestId("portal-own-content").count()).toBe(0);
     await toggle("Own node");
 
     await turnOn(
@@ -47,6 +47,8 @@ describe("the Portal section in a freshly hydrated page", () => {
     expect(await shared.getAttribute("data-osechi-shared-portal-node")).not.toBeNull();
     expect(await shared.getAttribute("data-portal")).toBe("true");
     await toggle("Shared node");
+    await caption(browser, "Portal", "Shared node: off again. The badge is gone.");
+    await expect.poll(() => page.getByTestId("portal-shared").count()).toBe(0);
 
     await turnOn(
       "Selector target",
@@ -60,6 +62,10 @@ describe("the Portal section in a freshly hydrated page", () => {
       .poll(() => page.getByTestId("portal-target").getByTestId("portal-selected").count())
       .toBe(1);
     await toggle("Selector target");
+    await caption(browser, "Portal", "Selector target: off again. The target box is empty.");
+    await expect
+      .poll(() => page.getByTestId("portal-target").getByTestId("portal-selected").count())
+      .toBe(0);
 
     await turnOn(
       "Move the paragraph",
@@ -86,6 +92,7 @@ describe("the Portal section in a freshly hydrated page", () => {
     await expect
       .poll(() => page.getByTestId("portal-source").getByTestId("portal-moving").count())
       .toBe(1);
+    expect(await page.getByTestId("portal-target").getByTestId("portal-moving").count()).toBe(0);
   });
 
   test("a focus trap holds focus in its box while Hold focus is on, and lets go while it is off", async ({
@@ -108,7 +115,7 @@ describe("the Portal section in a freshly hydrated page", () => {
       "Portal",
       "Hold focus: before (off). Tab from the first button runs out of the box.",
     );
-    await screen.getByRole("button", { name: "First in the trap" }).click();
+    await page.getByRole("button", { name: "First in the trap" }).focus();
     for (let press = 0; press < 2; press += 1) await page.keyboard.press("Tab");
     expect(await insideTrap()).toBe(false);
 
@@ -126,7 +133,7 @@ describe("the Portal section in a freshly hydrated page", () => {
     await expect.poll(insideTrap).toBe(true);
     await screen.getByRole("button", { name: "Hold focus", exact: true }).click();
     await caption(browser, "Portal", "Hold focus: off again. Tab leaves the box once more.");
-    await screen.getByRole("button", { name: "First in the trap" }).click();
+    await page.getByRole("button", { name: "First in the trap" }).focus();
     for (let press = 0; press < 2; press += 1) await page.keyboard.press("Tab");
     expect(await insideTrap()).toBe(false);
   });

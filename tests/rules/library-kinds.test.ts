@@ -81,12 +81,13 @@ test(
   "every library of this repository has the same version",
   { tags: ["rule:libraries-share-version"] },
   () => {
-    const versions = libraryPackages.map(({ path, manifest }) => `${path}: ${manifest.version}`);
+    const versions = libraryPackages.map(({ manifest }) => manifest.version);
+    const listed = libraryPackages.map(({ path, manifest }) => `${path}: ${manifest.version}`);
 
     expect(libraryPackages.length).toBeGreaterThan(1);
     expect(
-      new Set(libraryPackages.map(({ manifest }) => manifest.version)),
-      `every library ships at one version, so a consumer installs them all at one release: ${versions.join(", ")}`,
-    ).toEqual(new Set([libraryPackages[0]?.manifest.version ?? "a version"]));
+      versions.every((version) => version !== undefined && version === versions[0]),
+      `every library ships at one version, so a consumer installs them all at one release: ${listed.join(", ")}`,
+    ).toBe(true);
   },
 );

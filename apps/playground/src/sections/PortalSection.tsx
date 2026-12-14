@@ -1,6 +1,6 @@
 import { Box, Button, FocusTrap, OptionalPortal, Portal } from "@osechi/core";
 import type { JSX } from "@solidjs/web";
-import { Show } from "solid-js";
+import { createEffect, Show } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
 import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
 
@@ -33,6 +33,17 @@ const box: JSX.CSSProperties = {
 
 export function PortalSection() {
   const { has, flip } = createToggles<Toggle>(["Own node"]);
+  createEffect(
+    () => has("Hold focus"),
+    (holding) => {
+      if (!holding) return;
+      const letGo = (event: KeyboardEvent) => {
+        if (event.key === "Escape") flip("Hold focus");
+      };
+      document.addEventListener("keydown", letGo);
+      return () => document.removeEventListener("keydown", letGo);
+    },
+  );
   return (
     <Box component="section" id="portal" aria-label="Portal">
       <h2>Portal</h2>
@@ -69,7 +80,7 @@ export function PortalSection() {
           </p>
         </Portal>
       </Show>
-      <p>Focus trap: Tab runs through the two buttons below.</p>
+      <p>Focus trap: Tab runs through the two buttons below, and Escape lets go.</p>
       <FocusTrap active={has("Hold focus")}>
         <div role="group" aria-label="Focus trap" style={box}>
           <Button>First in the trap</Button>

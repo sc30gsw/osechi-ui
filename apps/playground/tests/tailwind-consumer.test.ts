@@ -8,7 +8,6 @@ import type { Browser } from "playwright";
 import postcss from "postcss";
 import { afterAll, describe, expect, test } from "vite-plus/test";
 import { library } from "../../../packages/core/tests/built-library";
-import { hostLayerOrder } from "../../../packages/core/src/layers.ts";
 import { opened } from "#/tests/support/opening.ts";
 import { inEveryEngine } from "#/tests/support/playground.ts";
 
@@ -24,25 +23,33 @@ const appsOwnColour = "rgb(4, 5, 6)";
 const librarysOwnRuleBeaten = "the library's own background";
 
 type Position = "before" | "after";
+type Declaration = "declared" | "undeclared";
 
-const importsOf: Record<Position, string> = {
-  before: `@import "${stylesheet}";\n@import "${tailwindStylesheet}" source(none);\n@source inline("${utility}");\n`,
-  after: `@import "${tailwindStylesheet}" source(none);\n@import "${stylesheet}";\n@source inline("${utility}");\n`,
+const appsOrder = "@layer theme, base, ui-sdk, osechi, components, utilities;";
+const imports = {
+  before: `@import "${stylesheet}";\n@import "${tailwindStylesheet}" source(none);`,
+  after: `@import "${tailwindStylesheet}" source(none);\n@import "${stylesheet}";`,
 };
 
-const libraryAlone = readFileSync(stylesheet, "utf8");
-const builds = new Map<Position, Promise<string>>();
+function inputOf(position: Position, declaration: Declaration): string {
+  const order = declaration === "declared" ? `${appsOrder}\n` : "";
+  return `${order}${imports[position]}\n@source inline("${utility}");\n`;
+}
 
-function builtWith(position: Position): Promise<string> {
-  let build = builds.get(position);
+const libraryAlone = readFileSync(stylesheet, "utf8");
+const builds = new Map<string, Promise<string>>();
+
+function builtWith(position: Position, declaration: Declaration): Promise<string> {
+  const name = `${declaration}-${position}`;
+  let build = builds.get(name);
   if (build === undefined) {
-    const input = join(scratch, `${position}.css`);
-    const output = join(scratch, `${position}.out.css`);
-    writeFileSync(input, importsOf[position]);
+    const input = join(scratch, `${name}.css`);
+    const output = join(scratch, `${name}.out.css`);
+    writeFileSync(input, inputOf(position, declaration));
     build = run(tailwindCli, ["--input", input, "--output", output]).then(() =>
       readFileSync(output, "utf8"),
     );
-    builds.set(position, build);
+    builds.set(name, build);
   }
   return build;
 }
@@ -95,35 +102,60 @@ async function backgrounds(browser: Browser, css: string): Promise<Record<string
   return found;
 }
 
+const plain = "rgba(0, 0, 0, 0)";
+
 describe.each<Position>(["before", "after"])(
-  "with the library's stylesheet imported %s Tailwind's in one build",
+  "with the app's order statement and the library's stylesheet imported %s Tailwind's in one build",
   (position) => {
     test(
-      "the first order statement of the built stylesheet is the host's, theme, base, components, utilities",
-      { tags: ["rule:stylesheet-starts-host-order"] },
+      "the built stylesheet keeps the app's order statement first, before Tailwind's own and the library's",
+      { tags: ["rule:tailwind-layer-declaration"] },
       async () => {
-        const [first, ...rest] = layerStatementsOf(await builtWith(position));
+        const [first] = layerStatementsOf(await builtWith(position, "declared"));
 
-        expect(first).toBe(hostLayerOrder.replace(/^@layer /, "").replace(/;$/, ""));
-        expect(rest.filter((statement) => /\b(ui-sdk|osechi)\b/.test(statement))).toEqual([]);
+        expect(first).toBe(appsOrder.replace(/^@layer /, "").replace(/;$/, ""));
       },
     );
 
     inEveryEngine((browser) => {
       test(
-        "a Tailwind utility and an unlayered class of the app beat the library's own background, which the library's Button still has without them",
-        { tags: ["rule:stylesheet-starts-host-order"] },
+        "a Tailwind utility and an unlayered class of the app beat the library's own background, which beats Tailwind's reset, so the library's Button still has it",
+        { tags: ["rule:tailwind-layer-declaration"] },
         async () => {
-          const found = await backgrounds(browser(), await builtWith(position));
+          const found = await backgrounds(browser(), await builtWith(position, "declared"));
 
           expect(found.utility).toBe(utilityColour);
           expect(found.ownClass).toBe(appsOwnColour);
           expect(found.library).toBe((await backgrounds(browser(), libraryAlone)).library);
           expect(found.library).not.toBe(utilityColour);
           expect(found.library).not.toBe(appsOwnColour);
-          expect(found.library).not.toBe("rgba(0, 0, 0, 0)");
+          expect(found.library).not.toBe(plain);
         },
       );
     });
   },
 );
+
+describe("without the app's order statement", () => {
+  inEveryEngine((browser) => {
+    test(
+      "the library's stylesheet imported before Tailwind's ranks below Tailwind's reset, which clears a Button's background, as the README says",
+      { tags: ["rule:tailwind-layer-declaration"] },
+      async () => {
+        const found = await backgrounds(browser(), await builtWith("before", "undeclared"));
+
+        expect(found.library).toBe(plain);
+      },
+    );
+
+    test(
+      "the library's stylesheet imported after Tailwind's ranks above Tailwind's utilities, which then lose to it, as the README says",
+      { tags: ["rule:tailwind-layer-declaration"] },
+      async () => {
+        const found = await backgrounds(browser(), await builtWith("after", "undeclared"));
+
+        expect(found.utility).not.toBe(utilityColour);
+      },
+    );
+  });
+});

@@ -8,7 +8,7 @@ import { isPalette, palettes, paletteToken, primaryName, shades } from "#/src/co
 import { colorSchemeAttribute } from "#/src/color-schemes.ts";
 import type * as CreateTheme from "#/src/create-theme.ts";
 import { libraryStyleMark } from "#/src/style-prop-table.ts";
-import { componentLayer, layerOrder, libraryLayerPath } from "#/src/layers.ts";
+import { componentLayer, layerOrder, libraryCascadeLayer } from "#/src/layers.ts";
 import { pageFontFamily } from "#/src/page-font.ts";
 import { dist, library } from "#/tests/built-library.ts";
 import { elementsOf, valuesOf } from "#/tests/markup.ts";
@@ -221,7 +221,7 @@ test("on the server, the provider writes its theme as one marked style with the 
         expect(css.startsWith(layerOrder)).toBe(true);
         expect(layer?.type === "atrule" ? [layer.name, layer.params] : layer?.type).toEqual([
           "layer",
-          libraryLayerPath,
+          libraryCascadeLayer,
         ]);
         expect(rules.map((found) => (found.type === "rule" ? found.selector : found.type))).toEqual(
           isWritten(drawn.theme.fontFamily) ? [drawn.selector, "atrule"] : [drawn.selector],

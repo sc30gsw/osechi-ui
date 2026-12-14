@@ -8,7 +8,7 @@ import {
   LIBRARY_CLASS_PREFIX,
   sdkHiddenRuleSource,
 } from "#/build-pipeline.mjs";
-import { colorSchemeLayer, hostComponentLayer } from "#/src/layers.ts";
+import { colorSchemeLayer } from "#/src/layers.ts";
 import { stableClassPrefix } from "#/src/stable-class.ts";
 import { builtStylesheet } from "#/tests/built-library.ts";
 import { parse, ts } from "../../../scripts/syntax";
@@ -76,28 +76,16 @@ export type PlacedRule = {
   inColorSchemeLayer: boolean;
 };
 
-function layerNamed(parent: postcss.Container, name: string): postcss.AtRule | undefined {
-  return parent.nodes?.find(
-    (node): node is postcss.AtRule =>
-      node.type === "atrule" && node.name === "layer" && node.params === name,
-  );
-}
-
-function hostComponentLayerNode(): postcss.AtRule {
-  const layer = layerNamed(postcss.parse(stylesheet), hostComponentLayer);
-  if (!layer) {
-    throw new Error(
-      `packages/core/dist/styles.css: wrap the rules in @layer ${hostComponentLayer}.`,
-    );
-  }
-  return layer;
-}
-
 export function libraryLayer(): postcss.AtRule {
-  const layer = layerNamed(hostComponentLayerNode(), LIBRARY_CASCADE_LAYER);
+  const layer = postcss
+    .parse(stylesheet)
+    .nodes.find(
+      (node): node is postcss.AtRule =>
+        node.type === "atrule" && node.name === "layer" && node.params === LIBRARY_CASCADE_LAYER,
+    );
   if (!layer) {
     throw new Error(
-      `packages/core/dist/styles.css: put @layer ${LIBRARY_CASCADE_LAYER} inside @layer ${hostComponentLayer}.`,
+      `packages/core/dist/styles.css: wrap the rules in @layer ${LIBRARY_CASCADE_LAYER}.`,
     );
   }
   return layer;

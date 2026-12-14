@@ -13,13 +13,7 @@ import {
   libraryStylesheet,
 } from "#/build-pipeline.mjs";
 import { stylePropRules } from "#/src/style-prop-table.ts";
-import {
-  colorLayer,
-  hostComponentLayer,
-  hostLayerOrder,
-  libraryLayers,
-  stylePropLayer,
-} from "#/src/layers.ts";
+import { colorLayer, libraryLayers, stylePropLayer } from "#/src/layers.ts";
 import { builtVariables } from "#/tests/built-library.ts";
 import { layersAroundDeclaration, nestedLayerOrder } from "#/tests/cascade-layers.ts";
 import { rulesThatStyleThePage } from "#/tests/page-rules.ts";
@@ -161,7 +155,7 @@ test(
       "rule:component-takes-style-prop",
       "rule:library-styles-page-own",
       "rule:library-stylesheet-first-orders",
-      "rule:stylesheet-starts-host-order",
+      "rule:stylesheet-starts-one-order",
     ],
     timeout: generatedDefinitionsTimeout,
   },
@@ -186,25 +180,16 @@ test(
         );
 
         expect(rules.length).toBeGreaterThan(0);
-        const named = (nodes: postcss.ChildNode[]) =>
-          nodes.map((node) =>
+        expect(
+          stylesheet.nodes.map((node) =>
             node.type === "atrule" ? `@${node.name} ${node.params}` : node.type,
-          );
-        const host = stylesheet.nodes.find(
-          (node): node is postcss.AtRule =>
-            node.type === "atrule" && node.params === hostComponentLayer,
-        );
-
-        expect(named(stylesheet.nodes)).toEqual([
-          hostLayerOrder.replace(/;$/, ""),
-          `@layer ${hostComponentLayer}`,
-        ]);
-        expect(named(host?.nodes ?? [])).toEqual([
+          ),
+        ).toEqual([
           `@layer ${BEHAVIOUR_SDK_LAYER}, ${LIBRARY_CASCADE_LAYER}`,
           `@layer ${BEHAVIOUR_SDK_LAYER}`,
           `@layer ${LIBRARY_CASCADE_LAYER}`,
         ]);
-        host?.each((layer) => {
+        stylesheet.each((layer) => {
           if (layer.type !== "atrule" || layer.params !== LIBRARY_CASCADE_LAYER) return;
           expect(nestedLayerOrder(layer)).toEqual([...libraryLayers]);
         });

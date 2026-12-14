@@ -3,7 +3,6 @@ import {
   BEHAVIOUR_SDK_LAYER,
   LIBRARY_CASCADE_LAYER,
 } from "../../../packages/core/build-pipeline.mjs";
-import { hostComponentLayer } from "../../../packages/core/src/layers.ts";
 import { computed, inEveryEngine, openPage, type OpenPage } from "#/tests/support/playground.ts";
 import { pageStyleRules, stylesAddedToThePage } from "#/tests/support/page-styles.ts";
 import {
@@ -37,12 +36,12 @@ inEveryEngine((browser) => {
     test("before a script runs with scripts off, the page adds no style but the library's own, which it marks, and after it the page holds no rule, style, class or inert element but what the library, the SDK in its own layer, among them the hidden rule as the build reads it from the SDK, and the app give, and the linked stylesheet orders the SDK's layer before the library's", async () => {
       const { page } = onPage;
       const rules = await pageStyleRules(page);
-      const linkedLayers = rules
+      const linkedLayerOrder = rules
         .filter(
           ({ addedAtRunTime, fromTheLibrary, layers }) =>
             !addedAtRunTime && !fromTheLibrary && layers.length > 0,
         )
-        .map(({ layers }) => layers);
+        .map(({ layers: [outermost] }) => outermost);
 
       expect(await runTimeWrites(page)).toEqual({
         ...writesOfTheLibraryAndTheAppAlone,
@@ -50,11 +49,7 @@ inEveryEngine((browser) => {
       });
       expect(rules.filter(({ fromTheLibrary }) => fromTheLibrary)).not.toEqual([]);
       expect(await stylesAddedToThePage(page)).toEqual([]);
-      expect([
-        ...new Set(
-          linkedLayers.filter(([host]) => host === hostComponentLayer).map(([, inner]) => inner),
-        ),
-      ]).toEqual([BEHAVIOUR_SDK_LAYER, LIBRARY_CASCADE_LAYER]);
+      expect([...new Set(linkedLayerOrder)]).toEqual([BEHAVIOUR_SDK_LAYER, LIBRARY_CASCADE_LAYER]);
     });
   });
 });

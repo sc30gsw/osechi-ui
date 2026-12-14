@@ -29,7 +29,7 @@ import {
   writtenColor,
 } from "#/src/color-table.ts";
 import { stylePropClassPrefix } from "#/src/style-prop-table.ts";
-import { colorLayer, hostComponentLayer, libraryLayers } from "#/src/layers.ts";
+import { colorLayer, libraryLayers } from "#/src/layers.ts";
 import { type ColorProps, resolveColor, type OsechiColor } from "#/src/colors.ts";
 import type { createParts, PartsOptions } from "#/src/parts.ts";
 import type * as library from "#/src/index.ts";
@@ -117,7 +117,7 @@ test("every rule of the colours layer, the first sub-layer of the library's, but
             Object.keys(declarations).every((name) => name in primaryPointed)
           )) ||
         Object.keys(declarations).some((property) => !property.startsWith("--")) ||
-        layers.join(" ") !== [colorLayer, LIBRARY_CASCADE_LAYER, hostComponentLayer].join(" "),
+        layers.join(" ") !== [colorLayer, LIBRARY_CASCADE_LAYER].join(" "),
     ),
   ).toEqual([]);
 });

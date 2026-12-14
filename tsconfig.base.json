@@ -1,6 +1,7 @@
 {
   "compilerOptions": {
     "jsx": "preserve",
+    "customConditions": ["osechi-source"],
     "jsxImportSource": "@solidjs/web",
     "target": "ESNext",
     "allowImportingTsExtensions": true,

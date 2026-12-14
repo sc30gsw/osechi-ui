@@ -14,7 +14,10 @@ const takesARelativeSource =
   "apps/playground/tests/fixtures/formal-kernels/takes-a-relative-source.ts";
 const librarySourceFile = /^packages\/[\w-]+\/src\/.+\.tsx?$/;
 
-type Manifest = { name?: string; exports?: Record<string, { types?: string } | string> };
+type Manifest = {
+  name?: string;
+  exports?: Record<string, { types?: string; "osechi-source"?: string } | string>;
+};
 
 function read(file: string): string {
   return readFileSync(join(repositoryRoot, file), "utf8");
@@ -26,7 +29,7 @@ const workspaceEntries = new Map(
     .flatMap((file) => {
       const manifest: Manifest = JSON.parse(read(file));
       const entry = manifest.exports?.["."];
-      const types = typeof entry === "object" ? entry.types : entry;
+      const types = typeof entry === "object" ? (entry["osechi-source"] ?? entry.types) : entry;
       return manifest.name === undefined || types === undefined
         ? []
         : [[manifest.name, join(dirname(file), types)] as const];

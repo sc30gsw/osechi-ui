@@ -136,9 +136,9 @@ function compilerOptionsOf(settings: string): Record<string, unknown> {
   return compilerOptions;
 }
 
-function typeErrors(): string {
+function typeErrors(project = app): string {
   try {
-    run(join(app, "node_modules/.bin/tsc"), ["--project", app], app);
+    run(join(app, "node_modules/.bin/tsc"), ["--project", project], app);
     return "";
   } catch (error) {
     const { stdout, stderr } = error as { stdout?: string; stderr?: string };
@@ -236,7 +236,6 @@ describe("installed into a consumer outside the workspace", () => {
         dependencies: {
           "@solidjs/web": versionOf("@solidjs/web"),
           ...Object.fromEntries(tarballs),
-          "@stylexjs/stylex": versionOf("@stylexjs/stylex"),
           "solid-js": versionOf("solid-js"),
         },
         devDependencies: {
@@ -253,6 +252,7 @@ describe("installed into a consumer outside the workspace", () => {
         compilerOptions: {
           ...compilerOptionsOf(sharedSettings),
           ...compilerOptionsOf(settingsOfAnAppInThisRepository),
+          customConditions: [],
           strict: true,
         },
         include: ["src"],
@@ -366,9 +366,51 @@ describe("installed into a consumer outside the workspace", () => {
     expect(config).not.toMatch(/stylex|optimizeDeps|alias/);
   });
 
-  test("the consumer's app and every type the library hands it pass a strict type check against the installed tarballs, with the repository's compiler settings", () => {
-    expect(typeErrors()).toBe("");
-  });
+  test(
+    "the consumer's app and every type the library hands it pass a strict type check against the installed tarballs, with the repository's compiler settings",
+    { tags: ["rule:library-dist-needs-no-stylex"] },
+    () => {
+      expect(typeErrors()).toBe("");
+    },
+  );
+
+  test(
+    "the declarations of the component library pass a strict nodenext check with no library check skipped",
+    { tags: ["rule:library-dist-needs-no-stylex"] },
+    () => {
+      const directory = join(app, "nodenext-check");
+      mkdirSync(directory);
+      writeFileSync(
+        join(directory, "index.ts"),
+        'import type * as Library from "@osechi/core";\nexport type { Library };\n',
+      );
+      writeFileSync(
+        join(directory, "tsconfig.json"),
+        JSON.stringify({
+          compilerOptions: {
+            module: "nodenext",
+            moduleResolution: "nodenext",
+            target: "ESNext",
+            jsx: "preserve",
+            jsxImportSource: "@solidjs/web",
+            strict: true,
+            noEmit: true,
+            skipLibCheck: false,
+            types: [],
+          },
+          include: ["index.ts"],
+        }),
+      );
+
+      const ownErrors = typeErrors(directory)
+        .split(/\n(?=\S)/)
+        .filter(
+          (error) => error.trim() !== "" && !/^node_modules\/\.pnpm\/(?!@osechi)/.test(error),
+        );
+
+      expect(ownErrors).toEqual([]);
+    },
+  );
 
   test(
     "no module a library ships in dist names a subpath import, and each relative one names a file the tarball holds",

@@ -16,7 +16,8 @@
   },
   "exports": {
     ".": {
-      "types": "./src/index.ts",
+      "osechi-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
       "solid": "./dist/index.js",
       "default": "./dist/index.js"
     },
@@ -44,7 +45,6 @@
   "peerDependencies": {
     "@osechi/primitives": "workspace:^",
     "@solidjs/web": "^2.0.4",
-    "@stylexjs/stylex": "^0.19.2",
     "solid-js": "^2.0.4"
   }
 }

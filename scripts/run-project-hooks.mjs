@@ -35,7 +35,7 @@ if (!alreadyLoaded) {
       env: { ...process.env, CLAUDE_PROJECT_DIR: repository },
     });
     if (run.status !== 0) {
-      process.stderr.write(run.stderr);
+      process.stderr.write(run.stderr ?? "");
       if (run.status === 2) process.exit(2);
       failure ??= run.status ?? 1;
     }

@@ -62,6 +62,15 @@ const refused: [keyof typeof refusals, string][] = [
   ["pullRequestDecision", "gh api repos/o/r/pulls/12/merge -f merge_method=merge"],
   ["pullRequestDecision", "gh api repos/o/r/pulls/12/reviews -f event=APPROVE"],
   ["pullRequestDecision", "gh api repos/o/r/pulls/12/reviews -f event=approve -f body=ok"],
+  ["noVerify", "git commit -u -n -m x"],
+  ["noVerify", "git commit -S -n -m x"],
+  ["rebase", "git pull -S -r"],
+  ["pullRequestDecision", "gh api -iXPUT repos/o/r/pulls/12/merge"],
+  ["pullRequestDecision", "gh api -iX PUT repos/o/r/pulls/12/merge"],
+  ["pullRequestDecision", "gh api repos/o/r/pulls/12/reviews -if event=APPROVE"],
+  ["pullRequestDecision", "gh api -X PUT repos/o/r/pulls/12/merge?merge_method=squash"],
+  ["pullRequestDecision", 'gh api -X PUT "repos/o/r/pulls/12/merge?merge_method=squash"'],
+  ["pullRequestDecision", "gh pr review 12 --approve=TRUE"],
 ];
 const allowed = [
   "git status",
@@ -113,6 +122,13 @@ const allowed = [
   "gh api repos/o/r/commits/abc/check-runs",
   "gh api repos/o/r/pulls/12 -X PATCH -f title=x",
   "# git push --force\ngit status",
+  "git commit --fixup -n",
+  "git commit --fixup=amend:HEAD -m x",
+  "git commit -m x -- -n",
+  "gh pr review 12 --body -a",
+  "gh pr review 12 --approve=false",
+  "git push -o +x",
+  "git push --push-option -f origin",
 ];
 
 describe(`${hook}, ${howTheHookRuns}`, () => {

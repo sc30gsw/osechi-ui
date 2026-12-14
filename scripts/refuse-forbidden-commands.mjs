@@ -1,5 +1,49 @@
 import { commandsOf, gitCallsOf, refuseBashCommandWhen } from "./bash-hook.mjs";
 
+const options = {
+  commit: {
+    nextWord: "mFCct",
+    stuck: "uS",
+    long: [
+      "--message",
+      "--file",
+      "--reuse-message",
+      "--reedit-message",
+      "--template",
+      "--author",
+      "--date",
+      "--fixup",
+      "--squash",
+      "--cleanup",
+      "--trailer",
+      "--pathspec-from-file",
+    ],
+  },
+  push: { nextWord: "o", stuck: "", long: ["--push-option", "--repo", "--receive-pack", "--exec"] },
+  pull: {
+    nextWord: "Xsj",
+    stuck: "S",
+    long: ["--strategy", "--strategy-option", "--jobs", "--server-option"],
+  },
+  other: { nextWord: "", stuck: "", long: [] },
+  pullRequest: { nextWord: "bFR", stuck: "", long: ["--body", "--body-file", "--repo"] },
+  api: {
+    nextWord: "XfFHpqt",
+    stuck: "",
+    long: [
+      "--method",
+      "--field",
+      "--raw-field",
+      "--header",
+      "--input",
+      "--jq",
+      "--template",
+      "--preview",
+      "--cache",
+      "--hostname",
+    ],
+  },
+};
 const hookSkippingSubcommands = new Set([
   "commit",
   "push",
@@ -10,27 +54,23 @@ const hookSkippingSubcommands = new Set([
   "rebase",
   "pull",
 ]);
-const optionLetters = {
-  commit: "mFCctuS",
-  push: "o",
-  pull: "XsSjo",
-  review: "bFR",
+const startsOf = {
+  noVerify: ["--no-verify", 6],
+  force: [
+    ["--force", 4],
+    ["--force-with-lease", 4],
+    ["--force-if-includes", 4],
+    ["--mirror", 3],
+  ],
+  rebase: ["--rebase", 5],
 };
-const optionsWithTheValueNext = new Set([
-  "--message",
-  "--file",
-  "--reuse-message",
-  "--reedit-message",
-  "--template",
-  "--author",
-  "--date",
-]);
 const rebaseRecovery = new Set(["--abort", "--continue", "--quit", "--skip"]);
-const notARebase = /^--rebase=(?:false|no|off|0)$/i;
+const asksForAMerge = /^(?:false|no|off|0)$/i;
 const decidingMethods = new Set(["PUT", "POST", "PATCH"]);
 const mergeEndpoint = /\/pulls\/[^/]+\/(?:merge|ccr\/auto_merge)$/;
 const reviewEndpoint = /\/pulls\/[^/]+\/reviews(?:\/[^/]+\/events)?$/;
-const ghOptionsWithAValue = new Set(["-R", "--repo"]);
+const methodOptions = new Set(["X", "--method"]);
+const fieldOptions = new Set(["f", "F", "--field", "--raw-field"]);
 
 const reasons = {
   noVerify:
@@ -44,46 +84,77 @@ const reasons = {
 };
 
 function abbreviates(arg, name, shortest) {
-  const given = arg.split("=")[0];
-  return given.length >= shortest && name.startsWith(given);
+  return arg.length >= shortest && name.startsWith(arg);
 }
 
-function shortFlagsOf(rest, valueLetters) {
-  const flags = new Set();
-  for (let at = 0; at < rest.length; at++) {
-    const arg = rest[at];
-    if (optionsWithTheValueNext.has(arg)) at++;
-    if (!/^-[A-Za-z]/.test(arg)) continue;
-    for (let letter = 1; letter < arg.length; letter++) {
-      if (valueLetters.includes(arg[letter])) {
-        if (letter === arg.length - 1) at++;
-        break;
-      }
-      flags.add(arg[letter]);
-    }
+function readLong(arg, args, at, { long }, given) {
+  const [name, ...stuck] = arg.split("=");
+  if (stuck.length > 0) {
+    given.values.push([name, stuck.join("=")]);
+    return at;
   }
-  return flags;
+  if (!long.includes(name)) {
+    given.flags.add(name);
+    return at;
+  }
+  given.values.push([name, args[at + 1] ?? ""]);
+  return at + 1;
+}
+
+function readCluster(arg, args, at, { nextWord, stuck }, given) {
+  for (let letter = 1; letter < arg.length; letter++) {
+    const rest = arg.slice(letter + 1);
+    if (stuck.includes(arg[letter])) {
+      given.values.push([arg[letter], rest]);
+      return at;
+    }
+    if (nextWord.includes(arg[letter])) {
+      const takesNext = rest === "";
+      given.values.push([arg[letter], takesNext ? (args[at + 1] ?? "") : rest.replace(/^=/, "")]);
+      return takesNext ? at + 1 : at;
+    }
+    given.flags.add(arg[letter]);
+  }
+  return at;
+}
+
+function optionsOf(args, table) {
+  const given = { flags: new Set(), values: [], operands: [] };
+  for (let at = 0; at < args.length; at++) {
+    const arg = args[at];
+    if (arg === "--") {
+      given.operands.push(...args.slice(at + 1));
+      break;
+    }
+    if (arg.startsWith("--")) at = readLong(arg, args, at, table, given);
+    else if (/^-[A-Za-z]/.test(arg)) at = readCluster(arg, args, at, table, given);
+    else given.operands.push(arg);
+  }
+  return given;
+}
+
+function longNamesOf({ flags, values }) {
+  return [...flags, ...values.map(([name]) => name)].filter((name) => name.startsWith("--"));
 }
 
 function wantsNoVerify({ subcommand, rest }) {
   if (!hookSkippingSubcommands.has(subcommand)) return false;
+  const given = optionsOf(rest, options[subcommand] ?? options.other);
+  const [name, shortest] = startsOf.noVerify;
   return (
-    rest.some((arg) => abbreviates(arg, "--no-verify", 6)) ||
-    (subcommand === "commit" && shortFlagsOf(rest, optionLetters.commit).has("n"))
+    longNamesOf(given).some((each) => abbreviates(each, name, shortest)) ||
+    (subcommand === "commit" && given.flags.has("n"))
   );
 }
 
 function pushesByForce({ subcommand, rest }) {
   if (subcommand !== "push") return false;
+  const given = optionsOf(rest, options.push);
   return (
-    shortFlagsOf(rest, optionLetters.push).has("f") ||
-    rest.some(
-      (arg) =>
-        arg.startsWith("+") ||
-        abbreviates(arg, "--mirror", 3) ||
-        ["--force", "--force-with-lease", "--force-if-includes"].some((flag) =>
-          abbreviates(arg, flag, 4),
-        ),
+    given.flags.has("f") ||
+    given.operands.some((operand) => operand.startsWith("+")) ||
+    longNamesOf(given).some((each) =>
+      startsOf.force.some(([name, shortest]) => abbreviates(each, name, shortest)),
     )
   );
 }
@@ -91,58 +162,51 @@ function pushesByForce({ subcommand, rest }) {
 function rebases({ subcommand, rest }) {
   if (subcommand === "rebase") return !rest.some((arg) => rebaseRecovery.has(arg));
   if (subcommand !== "pull") return false;
+  const given = optionsOf(rest, options.pull);
+  const [name, shortest] = startsOf.rebase;
   return (
-    shortFlagsOf(rest, optionLetters.pull).has("r") ||
-    rest.some((arg) => abbreviates(arg, "--rebase", 5) && !notARebase.test(arg))
+    given.flags.has("r") ||
+    given.flags.has(name) ||
+    [...given.flags].some((each) => abbreviates(each, name, shortest)) ||
+    given.values.some(
+      ([each, value]) => abbreviates(each, name, shortest) && !asksForAMerge.test(value),
+    )
   );
 }
 
-function fieldsOf(args) {
-  return args.flatMap((arg, at) => {
-    if (["-f", "-F", "--field", "--raw-field"].includes(arg)) return args[at + 1] ?? [];
-    const joined = /^(?:--field=|--raw-field=|-[fF]=?)(.+)$/.exec(arg);
-    return joined === null ? [] : joined[1];
-  });
-}
-
-function methodOf(args, fields) {
-  const at = args.findIndex((arg) => arg === "-X" || arg === "--method");
-  if (at !== -1) return (args[at + 1] ?? "").toUpperCase();
-  const joined = args.find((arg) => /^(?:-X=?|--method=)/.test(arg));
-  if (joined !== undefined) return joined.replace(/^(?:-X=?|--method=)/, "").toUpperCase();
-  return fields.length > 0 || args.includes("--input") ? "POST" : "GET";
+function valuesOf(given, names) {
+  return given.values.filter(([name]) => names.has(name)).map(([, value]) => value);
 }
 
 function decidesWithApi(args) {
-  const fields = fieldsOf(args);
-  if (!decidingMethods.has(methodOf(args, fields))) return false;
-  if (args.some((arg) => mergeEndpoint.test(arg))) return true;
+  const given = optionsOf(args.slice(1), options.api);
+  const fields = valuesOf(given, fieldOptions);
+  const explicit = valuesOf(given, methodOptions).at(-1);
+  const sends = fields.length > 0 || given.values.some(([name]) => name === "--input");
+  const method = (explicit ?? (sends ? "POST" : "GET")).toUpperCase();
+  if (!decidingMethods.has(method)) return false;
+  const endpoints = given.operands.map((operand) => operand.split("?")[0]);
+  if (endpoints.some((endpoint) => mergeEndpoint.test(endpoint))) return true;
   return (
-    args.some((arg) => reviewEndpoint.test(arg)) &&
+    endpoints.some((endpoint) => reviewEndpoint.test(endpoint)) &&
     fields.some((field) => field.toLowerCase() === "event=approve")
   );
 }
 
-function ghPullRequestSubcommandOf(args) {
-  for (let at = 1; at < args.length; at++) {
-    if (ghOptionsWithAValue.has(args[at])) at++;
-    else if (!args[at].startsWith("-")) return { subcommand: args[at], rest: args.slice(at + 1) };
-  }
-  return undefined;
+function decidesWithPr(args) {
+  const given = optionsOf(args.slice(1), options.pullRequest);
+  const [subcommand] = given.operands;
+  if (subcommand === "merge") return true;
+  if (subcommand !== "review") return false;
+  const approves = ([name, value]) =>
+    (name === "--approve" && !/^false$/i.test(value)) || (name === "a" && value === "");
+  return given.flags.has("a") || given.flags.has("--approve") || given.values.some(approves);
 }
 
 function decidesAPullRequest({ name, args }) {
   if (name !== "gh") return false;
   if (args[0] === "api") return decidesWithApi(args);
-  if (args[0] !== "pr") return false;
-  const call = ghPullRequestSubcommandOf(args);
-  if (call === undefined) return false;
-  if (call.subcommand === "merge") return true;
-  return (
-    call.subcommand === "review" &&
-    (shortFlagsOf(call.rest, optionLetters.review).has("a") ||
-      call.rest.some((arg) => arg.startsWith("--approve")))
-  );
+  return args[0] === "pr" && decidesWithPr(args);
 }
 
 function reasonOf(command) {

@@ -162,7 +162,7 @@ test("setDirection sets the direction and writes it on <html>, and toggleDirecti
   expect(shown(page.host)).toBe("rtl");
 });
 
-test("setDirection to the dir <html> already has does not write the attribute again", async () => {
+test("setDirection writes dir on <html> each time, even when <html> already has that direction", async () => {
   html.setAttribute("dir", "rtl");
   const { Reader, controls } = reader();
   using _page = mounted(() => (
@@ -172,12 +172,13 @@ test("setDirection to the dir <html> already has does not write the attribute ag
   ));
   const writes: MutationRecord[] = [];
   const watching = new MutationObserver((records) => writes.push(...records));
-  watching.observe(html, { attributes: true, attributeFilter: ["dir"] });
+  watching.observe(html, { attributeFilter: ["dir"], attributeOldValue: true });
   controls().setDirection("rtl");
   flush();
   await new Promise((resolve) => setTimeout(resolve, 0));
   watching.disconnect();
-  expect(writes).toEqual([]);
+  expect(writes.map((write) => write.oldValue)).toEqual(["rtl"]);
+  expect(html.getAttribute("dir")).toBe("rtl");
   expect(controls().dir()).toBe("rtl");
 });
 

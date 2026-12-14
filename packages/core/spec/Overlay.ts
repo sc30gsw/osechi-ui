@@ -101,9 +101,9 @@ export const overlaySpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
-      says: "an empty gradient leaves the colour and the opacity",
+      says: "a blank gradient leaves the colour and the opacity",
       about: "prop gradient",
-      fixture: overlay({ gradient: "" }),
+      fixture: overlay({ gradient: "  " }),
       assert: ({ root }) => {
         const style = getComputedStyle(root);
         expect(style.backgroundImage, "image").toBe("none");

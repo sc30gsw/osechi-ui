@@ -1,8 +1,8 @@
-import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
+import { gitInScratchRepository, runInScratchRepository } from "#/tests/support/git.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 const script = join(repositoryRoot, "scripts/check-push-fast-forward.mjs");
@@ -13,10 +13,7 @@ let scratch = "";
 let clone = "";
 
 function git(cwd: string, ...args: string[]): string {
-  return execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...args], {
-    cwd,
-    encoding: "utf8",
-  });
+  return gitInScratchRepository(cwd, args);
 }
 
 function commit(name: string): void {
@@ -26,7 +23,12 @@ function commit(name: string): void {
 }
 
 function push(...args: string[]): { status: number | null; said: string } {
-  const run = spawnSync("git", ["push", ...args], { cwd: clone, encoding: "utf8" });
+  const run = runInScratchRepository(clone, [
+    "-c",
+    `core.hooksPath=${join(scratch, "hooks")}`,
+    "push",
+    ...args,
+  ]);
   return { status: run.status, said: run.stderr };
 }
 
@@ -38,7 +40,6 @@ beforeEach(() => {
   const hooks = join(scratch, "hooks");
   mkdirSync(hooks);
   writeFileSync(join(hooks, "pre-push"), `#!/bin/sh\nexec node ${script}\n`, { mode: 0o755 });
-  git(clone, "config", "core.hooksPath", hooks);
   git(clone, "checkout", "-q", "-b", "work");
   commit("one");
   commit("two");
@@ -66,7 +67,15 @@ describe("the pre-push hook, run by git itself", () => {
 
   test.each([
     ["an amended commit", () => git(clone, "commit", "-q", "--amend", "-m", "two again")],
-    ["a rebased branch", () => git(clone, "rebase", "-q", "--root", "--force-rebase")],
+    [
+      "a rebased branch",
+      () => {
+        git(clone, "checkout", "-q", "--orphan", "fresh");
+        commit("base");
+        git(clone, "checkout", "-q", "work");
+        git(clone, "rebase", "-q", "--root", "--onto", "fresh");
+      },
+    ],
     [
       "a reset and a new commit",
       () => (git(clone, "reset", "-q", "--hard", "HEAD~1"), commit("other")),

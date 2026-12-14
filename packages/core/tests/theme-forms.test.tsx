@@ -254,7 +254,7 @@ test("each Grid.Col writes no key of the Grid's attributes for col that is not a
   expect(valuesOf(col, "data-kept")).toEqual(["y"]);
 });
 
-test("a Modal takes styles and vars as functions of the theme on its parts, and still writes no open", () => {
+test("a Modal takes styles and vars as functions of the theme on its parts", () => {
   const elements = rendered(
     within({ primaryColor: "grape" }, () =>
       createComponent(library.Modal, {
@@ -265,7 +265,7 @@ test("a Modal takes styles and vars as functions of the theme on its parts, and 
           root: { "--a": "vars" },
           content: { "--c": theme.primaryColor ?? "" },
         }),
-        attributes: { root: { open: true, "data-kept": "y" } },
+        attributes: { root: { "data-kept": "y" } },
       }),
     ),
   );
@@ -274,7 +274,6 @@ test("a Modal takes styles and vars as functions of the theme on its parts, and 
   expect(styleOf(dialog)).toMatchObject({ "--a": "vars", "--b": "grape" });
   expect(styleOf(partOf(elements, "osechi-Modal-content"))).toEqual({ "--c": "grape" });
   expect(valuesOf(dialog, "data-kept")).toEqual(["y"]);
-  expect(dialog.attributes.filter(([name]) => name.toLowerCase() === "open")).toEqual([]);
 });
 
 test("a Container's vars sit over its own --container-size, and its size from the scale still writes data-size", () => {

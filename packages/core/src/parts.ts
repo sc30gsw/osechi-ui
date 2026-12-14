@@ -94,8 +94,10 @@ export type ControlledProps<V, Details extends unknown[] = []> = {
 };
 
 export type OpenedProps = {
-  /** `onClose`, the dialog's `close` event, fires both when the user closes the dialog and when the consumer sets this to `false`. */
+  /** Whether the modal is open. The app's `opened` stays the source of truth: `onClose` asks for `false`. */
   opened: boolean;
+  /** Called when the user closes the modal, by Escape, a press outside it or its close button; a change the app makes to `opened` does not call it. */
+  onClose?: () => void;
 };
 
 type StylesApiPropKey = keyof StylesApiProps<object>;

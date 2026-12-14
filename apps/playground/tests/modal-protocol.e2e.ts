@@ -5,7 +5,7 @@ import type { Locator, Page } from "playwright";
 import { assertPropertyWithin } from "../../../tests/support/properties.ts";
 import { seedFrom } from "../../../tests/support/property-seed.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
-import { openHydrated, test } from "#/tests/support/e2e-playground.ts";
+import { test } from "#/tests/support/e2e-playground.ts";
 import { opened } from "#/tests/support/opening.ts";
 const generatedRuns = 15;
 const longestSequence = 10;
@@ -19,11 +19,6 @@ function playgroundUrl(app: App): string {
 type Model = { open: boolean; name: string };
 type Real = { page: Page; dialog: Locator; opener: Locator; readout: Locator };
 
-function present<T>(value: T | null | undefined, what: string): T {
-  if (value === null || value === undefined) throw new Error(`${what} is not on the page`);
-  return value;
-}
-
 async function nextFrames(page: Page): Promise<void> {
   await page.evaluate(
     () =>
@@ -35,7 +30,7 @@ async function nextFrames(page: Page): Promise<void> {
 
 async function expectAgreement(model: Model, real: Real): Promise<void> {
   const observed = await real.page.evaluate(() => {
-    const dialog = document.querySelector("dialog");
+    const dialog = document.querySelector<HTMLElement>("[role=dialog]");
     const behind = document.querySelector<HTMLElement>("main > button");
     if (!dialog || !behind) throw new Error("the dialog or the first button is not on the page");
     const focused = document.activeElement as HTMLElement | null;
@@ -43,8 +38,7 @@ async function expectAgreement(model: Model, real: Real): Promise<void> {
     const pageBehindTookFocus = document.activeElement === behind;
     focused?.focus();
     return {
-      open: dialog.open,
-      modal: dialog.matches(":modal"),
+      open: dialog.matches(":popover-open"),
       focusBehindTheDialog:
         document.activeElement !== document.body && !dialog.contains(document.activeElement),
       pageBehindTookFocus,
@@ -55,8 +49,7 @@ async function expectAgreement(model: Model, real: Real): Promise<void> {
     };
   });
 
-  expect(observed.open, "the dialog's open property").toBe(model.open);
-  expect(observed.modal, "the dialog is modal exactly when it is open").toBe(model.open);
+  expect(observed.open, "the dialog is shown exactly when it is open").toBe(model.open);
   expect(observed.readout, "what the app recorded from onClose").toBe(
     `The app records the modal as ${model.open ? "opened" : "closed"}.`,
   );
@@ -187,7 +180,7 @@ describe("the modal protocol", { tags: ["ported"] }, () => {
           await opened(page, playgroundUrl(app), "hydrated");
           const real: Real = {
             page,
-            dialog: page.locator("dialog"),
+            dialog: page.locator("[role=dialog]"),
             opener: page.getByRole("button", { name: "Open modal" }),
             readout: page.getByText(/^The app records the modal as/),
           };
@@ -206,32 +199,4 @@ describe("the modal protocol", { tags: ["ported"] }, () => {
       );
     },
   );
-
-  test("the fallback alone closes on a press outside, and not on a press inside or a drag that ends outside", async ({
-    app,
-    hydrated,
-  }) => {
-    await hydrated.addInitScript(() => {
-      Reflect.deleteProperty(HTMLDialogElement.prototype, "closedBy");
-    });
-    await openHydrated(app, hydrated);
-    const page = playwrightPage(hydrated);
-    const dialog = page.locator("dialog");
-    await dialog.evaluate((node) => node.removeAttribute("closedby"));
-    const opener = page.getByRole("button", { name: "Open modal" });
-
-    await opener.click();
-    await dialog.getByText("Modal content").click();
-    expect(await dialog.evaluate((node: HTMLDialogElement) => node.open)).toBe(true);
-
-    const box = present(await dialog.boundingBox(), "the dialog");
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(2, 2);
-    await page.mouse.up();
-    expect(await dialog.evaluate((node: HTMLDialogElement) => node.open)).toBe(true);
-
-    await page.mouse.click(2, 2);
-    await expect.poll(() => dialog.evaluate((node: HTMLDialogElement) => node.open)).toBe(false);
-  });
 });

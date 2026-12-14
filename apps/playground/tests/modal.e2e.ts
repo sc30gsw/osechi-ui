@@ -4,6 +4,7 @@ import { located, test } from "#/tests/support/e2e-playground.ts";
 import { evaluateThroughTheNumber, styleThroughTheNumber } from "#/tests/support/targets.ts";
 
 type DialogState = {
+  shown: boolean;
   modal: boolean;
   backdrop: string;
 };
@@ -21,9 +22,12 @@ function inspectDialogNumbered(request: string[]): DialogState {
   };
   const found = find(document);
   if (found === null) throw new Error(`no element carries ${attribute}="${number}".`);
+  const backdrop = found.parentElement?.querySelector("[data-slot=dialog-backdrop]");
+  if (!backdrop) throw new Error("the dialog has no backdrop beside it.");
   return {
-    modal: found.matches(":modal"),
-    backdrop: getComputedStyle(found, "::backdrop").backgroundColor,
+    shown: found.matches(":popover-open") && backdrop.matches(":popover-open"),
+    modal: found.getAttribute("aria-modal") === "true",
+    backdrop: getComputedStyle(backdrop).backgroundColor,
   };
 }
 
@@ -43,6 +47,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
 
     await dialog.waitFor({ state: "visible" });
     const state = await evaluateThroughTheNumber(browser, dialog, inspectDialogNumbered);
+    expect(state.shown).toBe(true);
     expect(state.modal).toBe(true);
     await expect(screen.getByRole("heading", { name: "Settings" })).toBeVisible();
     expect(await styleThroughTheNumber(browser, dialog, "background-color")).toBe(
@@ -69,7 +74,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
       ["the Escape key", () => browser.keyboard.press("Escape")],
       [
         "the Close button",
-        () => browser.locator('xpath=//dialog[@open]//button[@aria-label="Close"]').click(),
+        () => browser.locator('xpath=//*[@role="dialog"]//button[@aria-label="Close"]').click(),
       ],
       [
         "a press outside the dialog",
@@ -100,8 +105,10 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     await opener.click();
     await dialog.waitFor({ state: "visible" });
 
-    await browser.locator('xpath=//dialog[@open]//p[normalize-space()="Modal content"]').click();
-    await browser.locator('xpath=//dialog[@open]//input[@aria-label="Name"]').click();
+    await browser
+      .locator('xpath=//*[@role="dialog"]//p[normalize-space()="Modal content"]')
+      .click();
+    await browser.locator('xpath=//*[@role="dialog"]//input[@aria-label="Name"]').click();
 
     await expect(dialog).toBeVisible();
     await expect.poll(() => readout.textContent()).toBe("The app records the modal as opened.");

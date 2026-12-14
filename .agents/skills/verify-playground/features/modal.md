@@ -11,7 +11,6 @@ A user opens the `Settings` modal, types in it, and closes it with Escape, a pre
 - `modal-press-inside` keeps it open on a press inside.
 - `modal-focus-contained` keeps focus inside it while it is open.
 - `modal-input-kept` keeps what the user typed in `Name`.
-- `modal-light-dismiss-fallback` closes on a press outside through the fallback alone, and not on a press inside or a drag that ends outside.
 
 ## How to get to it (user POV)
 
@@ -30,11 +29,9 @@ Preconditions:
 - **Close each way.** Press Escape, press outside, and press `Close`. `apps/playground/tests/modal.e2e.ts` drives "tells the app it closed, whichever way the user closed it".
 - **Press inside.** `apps/playground/tests/modal.e2e.ts` drives "stays open when the user presses inside it".
 - **Every sequence.** Run fixed and generated sequences of presses, keys and typing. `apps/playground/tests/modal-protocol.e2e.ts` drives "for fixed sequences that take every action, and for every generated sequence of user actions, the modal agrees with a model of open and closed", which covers focus and the typed value.
-- **Fallback.** `apps/playground/tests/modal-protocol.e2e.ts` drives "the fallback alone closes on a press outside, and not on a press inside or a drag that ends outside".
 
 ## Gotchas
 
 - Safari does not focus a button on press.
 - Tab may leave the page for the browser's own controls.
-- The light-dismiss fallback only runs in WebKit.
 - `verify-modal-protocol` holds the open state against its model for generated sequences.

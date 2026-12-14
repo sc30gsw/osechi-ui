@@ -126,17 +126,16 @@ test("Box hands attributes to the library component it renders, so TextInput's o
   expect(valuesOf(input, "type")).toEqual(["text"]);
 });
 
-test("Box hands attributes to the library component it renders, so Modal's label and light dismiss sit over the root's attributes", () => {
+test("Box hands attributes to the library component it renders, so Modal's label sits over the root's attributes", () => {
   const html = render("Box", {
     component: library.Modal,
     opened: true,
     label: "Dialog",
-    attributes: { root: { "aria-labelledby": "elsewhere", closedby: "none" } },
+    attributes: { root: { "aria-labelledby": "elsewhere" } },
   });
-  const dialog = wrappedElement(html, "dialog");
+  const dialog = wrappedElement(html, "div");
   const heading = wrappedElement(html, "h2");
 
-  expect(valuesOf(dialog, "closedby")).toEqual(["any"]);
   expect(valuesOf(dialog, "aria-labelledby")).not.toEqual(["elsewhere"]);
   expect(valuesOf(dialog, "aria-labelledby")).toEqual(valuesOf(heading, "id"));
 });

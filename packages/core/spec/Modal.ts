@@ -45,7 +45,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
           attributes: {
             root: { "aria-labelledby": "elsewhere", "data-test-id": "root" },
             heading: { id: "elsewhere" },
-            close: { type: "button", "data-test-id": "close" },
+            close: { type: "submit", "data-test-id": "close" },
           },
         },
         "Body",
@@ -58,7 +58,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
         expect(at({ part: "header" }).hasAttribute("data-test-id"), "a part not named").toBe(false);
         expect(heading.id, "the heading's id").not.toBe("elsewhere");
         expect(root.getAttribute("aria-labelledby"), "the root's label").toBe(heading.id);
-        expect(close.getAttribute("type"), "the close part's type").toBe("submit");
+        expect(close.getAttribute("type"), "the close part's type").toBe("button");
       },
       status: "holds",
     },

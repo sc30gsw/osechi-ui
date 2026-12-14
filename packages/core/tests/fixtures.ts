@@ -364,7 +364,7 @@ export const fixtures: {
     props: { children: "Content" },
   },
   Modal: {
-    tag: "dialog",
+    tag: "div",
     booleanAttribute: "hidden",
     takesDisplay: false,
     polymorphic: false,

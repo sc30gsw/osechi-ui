@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
-import { createEffect, createUniqueId, onSettled } from "solid-js";
-import { dismissOnOutsidePress, supportsClosedBy } from "#/src/light-dismiss.ts";
+import { createUniqueId, untrack } from "solid-js";
+import { createBehaviour, dialog } from "#/src/headless.ts";
 import {
   createParts,
   defaultsOf,
@@ -20,16 +20,25 @@ const styles = stylex.create({
     borderRadius: tokens["--osechi-radius-md"],
     borderStyle: "solid",
     borderWidth: "1px",
+    boxSizing: "border-box",
     color: tokens["--osechi-color-text"],
+    inset: 0,
+    margin: "auto",
     maxWidth: "min(32rem, calc(100vw - 2rem))",
     overscrollBehavior: "contain",
     padding: 0,
     width: "100%",
-    "::backdrop": {
-      backgroundColor: tokens["--osechi-color-backdrop"],
-      overflow: "hidden",
-      overscrollBehavior: "contain",
-    },
+  },
+  overlay: {
+    backgroundColor: tokens["--osechi-color-backdrop"],
+    border: 0,
+    height: "100%",
+    inset: 0,
+    margin: 0,
+    overflow: "hidden",
+    overscrollBehavior: "contain",
+    padding: 0,
+    width: "100%",
   },
   header: {
     alignItems: "center",
@@ -55,56 +64,55 @@ const styles = stylex.create({
 });
 
 export type ModalProps = ElementProps<
-  "dialog",
+  "div",
   typeof styles,
   OpenedProps & {
     /** The dialog's heading, and its accessible name. */
     label: string;
-    open?: never;
   } & Partial<Record<DisplayPropName, never>>
 >;
-
-const namesOpen = (key: PropertyKey) =>
-  typeof key === "string" && /^(?:prop:|attr:)?open$/i.test(key);
 
 const defaults = defaultsOf<ModalProps>("Modal")({});
 
 export function Modal(rawProps: ModalProps) {
   const props = withDefaults(defaults, rawProps);
   const headingId = createUniqueId();
-  const { root, part } = createParts("Modal", styles, props, {
-    keep: ["label", "children", "opened", "open", "ref", ...displayPropNames],
-    own: { "aria-labelledby": headingId, closedby: "any" },
-    owns: namesOpen,
-  });
-  let dialog: HTMLDialogElement;
-
-  createEffect(
-    () => props.opened,
-    (opened) => {
-      if (opened && !dialog.open) dialog.showModal();
-      if (!opened && dialog.open) dialog.close();
+  const behaviour = createBehaviour(dialog, () => ({
+    open: props.opened,
+    onOpenChange: (open: boolean, details: { cancel: () => void }) => {
+      if (open) return;
+      details.cancel();
+      untrack(() => props.onClose)?.();
+    },
+  }));
+  const { root, part } = behaviour.bind(
+    createParts("Modal", styles, props, {
+      keep: ["label", "children", "opened", ...displayPropNames],
+      own: { "aria-labelledby": headingId },
+    }),
+    {
+      root: { slot: "content" },
+      overlay: { slot: "backdrop" },
+      heading: { slot: "title" },
+      close: { slot: "close" },
     },
   );
 
-  onSettled(() => {
-    if (!supportsClosedBy()) return dismissOnOutsidePress(dialog);
-  });
-
   return (
-    <dialog {...root} ref={[props.ref, (node: HTMLDialogElement) => (dialog = node)]}>
-      <header {...part("header")}>
-        <h2 {...part("heading")} id={headingId}>
-          {props.label}
-        </h2>
-        <form method="dialog">
-          <button {...part("close")} type="submit" aria-label="Close">
+    <>
+      <div {...root}>
+        <header {...part("header")}>
+          <h2 {...part("heading")} id={headingId}>
+            {props.label}
+          </h2>
+          <button {...part("close")} aria-label="Close">
             ×
           </button>
-        </form>
-      </header>
-      <div {...part("content")}>{props.children}</div>
-    </dialog>
+        </header>
+        <div {...part("content")}>{props.children}</div>
+      </div>
+      <div {...part("overlay")} />
+    </>
   );
 }
 

@@ -79,4 +79,3 @@ permissions:
     skills: false
 allowBuilds:
   esbuild: false
-

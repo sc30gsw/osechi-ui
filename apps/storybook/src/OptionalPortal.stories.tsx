@@ -35,3 +35,13 @@ export const InPlace: Story = {
     await expect(canvas.getByTestId("optional")).toBeVisible();
   },
 };
+
+export const InANodeOfItsOwn: Story = {
+  args: { reuseTargetNode: false, class: "first second" },
+  play: async () => {
+    await waitFor(() => expect(document.querySelector("[data-testid=optional]")).not.toBeNull());
+    const node = document.querySelector("[data-testid=optional]")?.parentElement;
+    await expect(node).not.toHaveAttribute("data-osechi-shared-portal-node");
+    await expect(node).toHaveClass("first", "second");
+  },
+};

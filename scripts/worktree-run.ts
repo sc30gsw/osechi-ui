@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join, posix } from "node:path";
 import { engineNames } from "#/scripts/browser-engines.mjs";
 import { observedTestsOfE2eReport } from "#/scripts/e2e-report.ts";
+import { cachedBuildVariable } from "#/scripts/repository.ts";
 import { observedTestsVariable, parseObservedTests } from "#/scripts/observed-tests-reporter.ts";
 import type { Observed, Run, RunEnd } from "#/scripts/skill-checks.ts";
 import { narrowedProjects, testFilesOf, type ProjectScope } from "#/scripts/vitest-projects.ts";
@@ -23,7 +24,7 @@ export function cleanEnvironment(seed?: number): NodeJS.ProcessEnv {
     ([key]) =>
       !key.startsWith("GIT_") && key !== "OSECHI_PACKAGES_BUILT" && key !== "OSECHI_PROPERTY_SEED",
   );
-  const env: NodeJS.ProcessEnv = Object.fromEntries(entries);
+  const env: NodeJS.ProcessEnv = { ...Object.fromEntries(entries), [cachedBuildVariable]: "1" };
   if (seed !== undefined) {
     env.OSECHI_PROPERTY_SEED = String(seed);
   }
@@ -134,7 +135,13 @@ async function runE2eWithBuild(
   env: NodeJS.ProcessEnv,
   timeoutMs: number,
 ): Promise<Observed> {
-  const build = await runCommand(vp, ["run", "build:packages"], worktreeDirectory, env, timeoutMs);
+  const build = await runCommand(
+    vp,
+    ["run", "--cache", "-r", "build"],
+    worktreeDirectory,
+    { ...env, NODE_ENV: "production" },
+    timeoutMs,
+  );
   if (build.end.kind !== "exited" || build.end.code !== 0) {
     return {
       end: build.end.kind === "exited" ? infrastructureFailed : build.end,

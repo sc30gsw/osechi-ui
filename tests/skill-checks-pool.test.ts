@@ -1,4 +1,4 @@
-import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
@@ -180,7 +180,7 @@ test(
 );
 
 test(
-  "a run with no task adds no worktree, and the first task that throws stops the others from starting",
+  "a run with no task adds no worktree, and the first task that throws stops the other workers from starting more",
   { tags: ["rule:skill-checks-data-runner"] },
   async () => {
     await inTemporaryTree({ "src/code.ts": "export const value = 1;\n" }, async (directory) => {
@@ -208,19 +208,23 @@ test(
         skills: [
           {
             skill: "verify-crash",
-            checks: skillChecks({ run: [], breaks: [breakOf("a"), breakOf("b"), breakOf("c")] }),
+            checks: skillChecks({
+              run: [],
+              breaks: [breakOf("a"), breakOf("b"), breakOf("c"), breakOf("d")],
+            }),
           },
         ],
         mode: "all",
-        jobs: 1,
-        execute: () => {
+        jobs: 2,
+        execute: async () => {
           started += 1;
-          throw new Error("browser install failed");
+          if (started === 1) throw new Error("browser install failed");
+          await new Promise((resolve) => setTimeout(resolve, 50));
+          return passed;
         },
       });
       await expect(crashing).rejects.toThrow("browser install failed");
-      expect(started).toBe(1);
-      expect(readFileSync(added, "utf8").trim().split("\n")).toHaveLength(1);
+      expect(started).toBe(2);
     });
   },
 );

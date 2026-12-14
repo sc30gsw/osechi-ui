@@ -34,7 +34,7 @@ const titleStopWords = new Set([
 ]);
 
 function tokensOfTitle(title: string): Set<string> {
-  const withoutPrefix = title.replace(/^[a-z]+(?:\([^)]+\))?:\s*/i, "");
+  const withoutPrefix = title.replace(/^[a-z]+(?:\([^)]+\))?!?:\s*/i, "");
   return new Set(
     withoutPrefix
       .toLowerCase()

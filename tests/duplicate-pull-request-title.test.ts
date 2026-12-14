@@ -23,6 +23,9 @@ const buttonBindTitle = "feat(core): bind Button's native root to the UI SDK but
 const buttonPutTitle = "feat(core): put Button's native root on the UI SDK button";
 const accordionTitle =
   "feat(core): add Accordion with Item, Control, Panel and Chevron, and remove Disclosure";
+const breakingGiveTitle = "feat(core)!: give the colour-scheme manager one subscription contract";
+const useSubscriptionTitle =
+  "feat(core): use one subscription contract for the colour-scheme manager";
 
 const when194ClosedUnmerged: readonly PullRequestTitle[] = [
   { number: 194, title: textInputGiveTitle, state: "closed", mergedAt: null },
@@ -147,6 +150,23 @@ describe("duplicateTitleProblems", () => {
           includeClosedUnmerged: true,
         }),
       ).toEqual([expect.stringMatching(/near-identical title.*#192/)]);
+    },
+  );
+
+  test(
+    "before create, fails on a near-identical title when the closed twin has a breaking-change mark",
+    { tags: ["rule:pull-request-title-one-open"] },
+    () => {
+      expect(titleSimilarityOf(breakingGiveTitle, useSubscriptionTitle)).toBeGreaterThanOrEqual(
+        TITLE_SIMILARITY,
+      );
+      expect(
+        duplicateTitleProblems(
+          useSubscriptionTitle,
+          [{ number: 1, title: breakingGiveTitle, state: "closed", mergedAt: null }],
+          { includeClosedUnmerged: true },
+        ),
+      ).toEqual([expect.stringMatching(/near-identical title.*#1/)]);
     },
   );
 

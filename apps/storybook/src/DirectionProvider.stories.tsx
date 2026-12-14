@@ -1,10 +1,12 @@
 import { Button, createDirection, DirectionProvider } from "@osechi/core";
+import type { JSX } from "@solidjs/web";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, userEvent, waitFor } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 
 const html = () => document.documentElement;
+const inside = "Inside the provider";
 
 function DirectionButtons() {
   const { dir, setDirection, toggleDirection } = createDirection();
@@ -20,7 +22,14 @@ function DirectionButtons() {
 const meta = {
   component: DirectionProvider,
   argTypes: argTypesOf(DirectionProvider),
-  args: { children: "Inside the provider" },
+  args: {
+    children: (() => (
+      <>
+        <p>{inside}</p>
+        <DirectionButtons />
+      </>
+    )) as unknown as JSX.Element,
+  },
   beforeEach: () => {
     const before = html().getAttribute("dir");
     html().removeAttribute("dir");
@@ -29,18 +38,13 @@ const meta = {
       else html().setAttribute("dir", before);
     };
   },
-  render: (args) => (
-    <DirectionProvider {...args}>
-      <DirectionButtons />
-    </DirectionProvider>
-  ),
 } satisfies ComponentMeta<typeof DirectionProvider>;
 
 export default meta;
 
 type Story = ComponentStory<typeof meta>;
 
-export const Configurator: Story = configuratorOf(meta);
+export const Configurator: Story = { ...configuratorOf(meta), args: { children: inside } };
 
 export const StartsFromItsInitialDirection: Story = {
   args: { initialDirection: "rtl", detectDirection: false },

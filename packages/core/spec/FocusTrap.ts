@@ -11,6 +11,7 @@ const reference = {
 } as const satisfies Reference;
 
 const innerRef = vi.fn();
+const inactiveRef = vi.fn();
 
 const trapped = (props: { active?: boolean; innerRef?: (element: HTMLElement) => void } = {}) =>
   fixture("FocusTrap", props, [fixture("Box", {}, [button()])]);
@@ -42,11 +43,9 @@ export const focusTrapSpec: FunctionSpec<typeof reference> = {
     {
       says: "a FocusTrap with active false leaves focus where it is",
       about: "prop active",
-      fixture: trapped({ active: false }),
+      fixture: trapped({ active: false, innerRef: inactiveRef }),
       assert: async ({ root }) => {
-        await new Promise((resolve) => setTimeout(resolve, 0));
-        await new Promise((resolve) => requestAnimationFrame(resolve));
-        await new Promise((resolve) => requestAnimationFrame(resolve));
+        await vi.waitFor(() => expect(inactiveRef, "innerRef").toHaveBeenCalledWith(root));
         expect(root.contains(document.activeElement), "focus is inside").toBe(false);
       },
       status: "holds",

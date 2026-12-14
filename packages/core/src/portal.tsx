@@ -40,13 +40,15 @@ export function Portal(rawProps: PortalProps): JSX.Element {
     return () => waiting.disconnect();
   });
 
-  const mount = createMemo(() =>
-    bodyReady()
-      ? mountFor(
-          placement(),
-          untrack(() => ({ class: props.class, style: props.style, id: props.id })),
-        )
-      : undefined,
+  const mount = createMemo(
+    () =>
+      bodyReady()
+        ? mountFor(
+            placement(),
+            untrack(() => ({ class: props.class, style: props.style, id: props.id })),
+          )
+        : undefined,
+    { equals: (before, now) => before?.node === now?.node },
   );
 
   createEffect(mount, (made) => {

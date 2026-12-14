@@ -106,9 +106,9 @@ export const portalSpec: FunctionSpec<typeof reference> = {
         fixture("Portal", { reuseTargetNode: false, id: "made" }, "Content"),
       ]),
       assert: ({ root }) => {
-        expect(portalsIn(root, "#made")[0]?.getAttribute("data-portal"), "data-portal").toBe(
-          "true",
-        );
+        const node = portalsIn(root, "#made")[0];
+        expect(node?.id, "id").toBe("made");
+        expect(node?.getAttribute("data-portal"), "data-portal").toBe("true");
       },
       status: "holds",
     },

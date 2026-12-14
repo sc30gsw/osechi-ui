@@ -347,3 +347,23 @@ test("a portal writes a custom property of its style on the node it creates", as
   await expect.poll(() => document.querySelector("#custom")).not.toBeNull();
   expect(found("#custom").style.getPropertyValue("--portal-z")).toBe("5");
 });
+
+test("a portal keeps its children and calls ref once when it is moved to the node it is already in", async () => {
+  const target = document.createElement("section");
+  document.body.append(target);
+  target.id = "same-node";
+  const [place, setPlace] = createSignal<HTMLElement | string>(target);
+  const ref = vi.fn();
+  using _page = mounted(() => (
+    <Portal target={place()} ref={ref}>
+      <span id="kept">kept</span>
+    </Portal>
+  ));
+  await expect.poll(() => target.textContent).toBe("kept");
+  const kept = found("#kept");
+  setPlace("#same-node");
+  flush();
+  expect(found("#kept")).toBe(kept);
+  expect(ref).toHaveBeenCalledOnce();
+  target.remove();
+});

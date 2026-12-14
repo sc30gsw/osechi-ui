@@ -44,7 +44,7 @@ describe("the Portal section in a freshly hydrated page", () => {
       await page.keyboard.press("Tab");
       expect(await trap.evaluate((node) => node.contains(document.activeElement))).toBe(true);
     }
-    await toggle.click({ force: true });
+    await toggle.click();
     await toggle.focus();
     for (let press = 0; press < 3; press += 1) await page.keyboard.press("Tab");
     expect(await trap.evaluate((node) => node.contains(document.activeElement))).toBe(false);

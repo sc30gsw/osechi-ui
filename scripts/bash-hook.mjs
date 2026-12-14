@@ -324,6 +324,34 @@ export function commandsOf(command) {
   return lists;
 }
 
+const gitOptionsWithAnArgument = new Set([
+  "-C",
+  "-c",
+  "--git-dir",
+  "--work-tree",
+  "--namespace",
+  "--config-env",
+  "--attr-source",
+]);
+const asksForHelp = new Set(["--help", "-h"]);
+const expandsUnseen = /^(?:\$.*)?$/;
+
+function gitSubcommandOf(args) {
+  if (asksForHelp.has(args[0])) return undefined;
+  for (let at = 0; at < args.length; at++) {
+    if (gitOptionsWithAnArgument.has(args[at])) at++;
+    else if (!args[at].startsWith("-") && !expandsUnseen.test(args[at])) return args[at];
+  }
+  return undefined;
+}
+
+export function gitCommandsOf(command) {
+  return commandsOf(command)
+    .flat()
+    .filter(({ name }) => name === "git")
+    .map(({ args }) => ({ subcommand: gitSubcommandOf(args), args }));
+}
+
 export function refuseBashCommandWhen(refusalOf) {
   const input = JSON.parse(readFileSync(0, "utf8"));
   const refusal = refusalOf(input.tool_input?.command ?? "");

@@ -83,7 +83,7 @@ function layerNamed(parent: postcss.Container, name: string): postcss.AtRule | u
   );
 }
 
-export function hostComponentLayerNode(): postcss.AtRule {
+function hostComponentLayerNode(): postcss.AtRule {
   const layer = layerNamed(postcss.parse(stylesheet), hostComponentLayer);
   if (!layer) {
     throw new Error(

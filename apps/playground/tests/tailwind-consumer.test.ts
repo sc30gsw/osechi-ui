@@ -1,6 +1,7 @@
 import { execFile } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { createRequire } from "node:module";
 import { promisify } from "node:util";
 import { createComponent, renderToString } from "@solidjs/web";
 import type { Browser } from "playwright";
@@ -13,6 +14,7 @@ import { inEveryEngine } from "#/tests/support/playground.ts";
 
 const run = promisify(execFile);
 const stylesheet = join(import.meta.dirname, "../../../packages/core/dist/styles.css");
+const tailwindStylesheet = createRequire(import.meta.url).resolve("tailwindcss/index.css");
 const tailwindCli = join(import.meta.dirname, "../node_modules/.bin/tailwindcss");
 const scratch = mkdtempSync(join(import.meta.dirname, "../node_modules/.tailwind-consumer-"));
 const origin = "http://tailwind-consumer.test";
@@ -24,8 +26,8 @@ const librarysOwnRuleBeaten = "the library's own background";
 type Position = "before" | "after";
 
 const importsOf: Record<Position, string> = {
-  before: `@import "${stylesheet}";\n@import "tailwindcss" source(none);\n@source inline("${utility}");\n`,
-  after: `@import "tailwindcss" source(none);\n@import "${stylesheet}";\n@source inline("${utility}");\n`,
+  before: `@import "${stylesheet}";\n@import "${tailwindStylesheet}" source(none);\n@source inline("${utility}");\n`,
+  after: `@import "${tailwindStylesheet}" source(none);\n@import "${stylesheet}";\n@source inline("${utility}");\n`,
 };
 
 const builds = new Map<Position, Promise<string>>();

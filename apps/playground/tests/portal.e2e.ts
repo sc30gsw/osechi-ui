@@ -5,7 +5,7 @@ import { caption, focusOn } from "#/tests/support/captions.ts";
 import { test } from "#/tests/support/e2e-playground.ts";
 
 describe("the Portal section in a freshly hydrated page", () => {
-  test("each portal lands where it should, checked with its switch off and then on", async ({
+  test("each portal lands where it should, checked with its switch on and off", async ({
     browser,
     hydrated,
     screen,
@@ -24,7 +24,7 @@ describe("the Portal section in a freshly hydrated page", () => {
     await caption(
       browser,
       "Portal",
-      "Own node: before (on). The red badge at the bottom right is a Portal in a node of its own.",
+      "Own node: before (on). The red-bordered badge at the bottom right is a Portal in a node of its own.",
     );
     const own = parentOf("portal-own-content");
     await expect.poll(() => own.count()).toBe(1);
@@ -39,7 +39,7 @@ describe("the Portal section in a freshly hydrated page", () => {
 
     await turnOn(
       "Shared node",
-      "A red badge appears at the bottom left, in the body's shared node.",
+      "A red-bordered badge appears at the bottom left, in the body's shared node.",
       async () => expect(await page.getByTestId("portal-shared").count()).toBe(0),
     );
     const shared = parentOf("portal-shared");

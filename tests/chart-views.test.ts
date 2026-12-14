@@ -135,6 +135,13 @@ test.each(chartModels)(
     const steps = await chartStepsOfModel(model);
 
     expect(steps.length).toBeGreaterThan(0);
+    expect(
+      steps.filter(
+        ({ label, from, to }) =>
+          view.step(label, asThePluginGives(from), asThePluginGives(to)) !== null,
+      ),
+      "a view that hides every step leaves a chart with no arrow to read",
+    ).not.toHaveLength(0);
     expect(wordsOfSteps(view, steps)).toEqual([]);
   },
   60_000,

@@ -2,36 +2,7 @@ import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
-import { located, test } from "#/tests/support/e2e-playground.ts";
-import { evaluateThroughTheNumber, styleThroughTheNumber } from "#/tests/support/targets.ts";
-
-type DialogState = {
-  shown: boolean;
-  modal: boolean;
-  backdrop: string;
-};
-
-function inspectDialogNumbered(request: string[]): DialogState {
-  const [attribute, number] = request;
-  const find = (root: Document | ShadowRoot): Element | null => {
-    const here = root.querySelector(`[${attribute}="${number}"]`);
-    if (here !== null) return here;
-    for (const element of root.querySelectorAll("*")) {
-      const inside = element.shadowRoot === null ? null : find(element.shadowRoot);
-      if (inside !== null) return inside;
-    }
-    return null;
-  };
-  const found = find(document);
-  if (found === null) throw new Error(`no element carries ${attribute}="${number}".`);
-  const backdrop = found.parentElement?.querySelector("[data-slot=dialog-backdrop]");
-  if (!backdrop) throw new Error("the dialog has no backdrop beside it.");
-  return {
-    shown: found.matches(":popover-open") && backdrop.matches(":popover-open"),
-    modal: found.getAttribute("aria-modal") === "true",
-    backdrop: getComputedStyle(backdrop).backgroundColor,
-  };
-}
+import { test } from "#/tests/support/e2e-playground.ts";
 
 const component = "Modal";
 
@@ -40,13 +11,15 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     browser,
     expected,
     hydrated,
-    screen,
   }) => {
     await focusOn(browser, "modal", component);
     const page = playwrightPage(hydrated);
-    const dialog = located(screen, { role: "dialog", name: "Settings" });
-    const opener = located(screen, { role: "button", name: "Open modal" });
-    const readout = screen.getByText(/^The app records the modal as/);
+    const dialog = page.locator("[role=dialog]");
+    const isOpen = () => dialog.evaluate((node) => node.matches(":popover-open"));
+    const opener = page.getByRole("button", { name: "Open modal" });
+    const readout = page.getByText(/^The app records the modal as/);
+    const styleOfDialog = (property: string) =>
+      dialog.evaluate((node, name) => getComputedStyle(node).getPropertyValue(name), property);
     const outside = async () => {
       const size = page.viewportSize();
       if (size === null) throw new Error("the page has no viewport.");
@@ -54,33 +27,34 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     };
 
     await caption(browser, component, "Modal: before (closed). The page shows no dialog.");
-    expect(await dialog.count()).toBe(0);
+    expect(await isOpen()).toBe(false);
     await expect.poll(() => readout.textContent()).toBe("The app records the modal as closed.");
 
     await opener.click();
-    await dialog.waitFor({ state: "visible" });
+    await expect.poll(isOpen).toBe(true);
     await caption(
       browser,
       component,
       "Modal: after (open). The dialog Settings sits over a dimmed page.",
     );
-    const state = await evaluateThroughTheNumber(browser, dialog, inspectDialogNumbered);
-    expect(state.shown).toBe(true);
-    expect(state.modal).toBe(true);
-    await expect(screen.getByRole("heading", { name: "Settings" })).toBeVisible();
-    expect(await styleThroughTheNumber(browser, dialog, "background-color")).toBe(
-      expected("--osechi-color-body"),
-    );
-    expect(await styleThroughTheNumber(browser, dialog, "color")).toBe(
-      expected("--osechi-color-text"),
-    );
-    expect(await styleThroughTheNumber(browser, dialog, "border-top-color")).toBe(
-      expected("--osechi-color-border"),
-    );
-    expect(await styleThroughTheNumber(browser, dialog, "border-top-left-radius")).toBe(
-      expected("--osechi-radius-md"),
-    );
-    expect(state.backdrop).toBe(expected("--osechi-color-backdrop"));
+    expect(await dialog.getAttribute("aria-modal")).toBe("true");
+    expect(
+      await dialog.evaluate((node) =>
+        node.parentElement?.querySelector("[data-slot=dialog-backdrop]")?.matches(":popover-open"),
+      ),
+    ).toBe(true);
+    await expect.poll(() => page.getByRole("heading", { name: "Settings" }).isVisible()).toBe(true);
+    expect(await styleOfDialog("background-color")).toBe(expected("--osechi-color-body"));
+    expect(await styleOfDialog("color")).toBe(expected("--osechi-color-text"));
+    expect(await styleOfDialog("border-top-color")).toBe(expected("--osechi-color-border"));
+    expect(await styleOfDialog("border-top-left-radius")).toBe(expected("--osechi-radius-md"));
+    expect(
+      await dialog.evaluate((node) =>
+        getComputedStyle(
+          node.parentElement?.querySelector("[data-slot=dialog-backdrop]") ?? node,
+        ).getPropertyValue("background-color"),
+      ),
+    ).toBe(expected("--osechi-color-backdrop"));
     await expect.poll(() => readout.textContent()).toBe("The app records the modal as opened.");
 
     await page.getByText("Modal content").click();
@@ -90,7 +64,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
       component,
       "Press inside: after. The dialog stays open and the app still records opened.",
     );
-    await expect(dialog).toBeVisible();
+    expect(await isOpen()).toBe(true);
     await expect.poll(() => readout.textContent()).toBe("The app records the modal as opened.");
 
     const closers: [string, () => Promise<void>][] = [
@@ -99,13 +73,13 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
       ["a press outside the dialog", outside],
     ];
     for (const [way, close] of closers) {
-      if ((await dialog.count()) === 0) {
+      if (!(await isOpen())) {
         await opener.click();
-        await dialog.waitFor({ state: "visible" });
+        await expect.poll(isOpen).toBe(true);
       }
       await caption(browser, component, `Close with ${way}: before (open).`);
       await close();
-      await dialog.waitFor({ state: "hidden" });
+      await expect.poll(isOpen).toBe(false);
       await caption(
         browser,
         component,

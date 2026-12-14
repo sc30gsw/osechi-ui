@@ -19,6 +19,8 @@
   },
   "devDependencies": {
     "@solidjs/vite-plugin": "catalog:",
+    "@tailwindcss/cli": "catalog:",
+    "tailwindcss": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vite-plus": "catalog:"

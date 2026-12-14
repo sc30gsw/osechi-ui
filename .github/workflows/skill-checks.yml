@@ -1,40 +1,67 @@
 name: Skill checks
 
+run-name: "Skill checks for ${{ inputs.ref || github.ref_name }}: ${{ inputs.skills || (github.event_name == 'push' && 'the skills the branch changes') || 'every skill' }}"
+
 on:
   schedule:
     - cron: "41 2 * * 3"
+  push:
+    branches-ignore:
+      - main
   workflow_dispatch:
+    inputs:
+      skills:
+        description: "Check skills to run, separated by spaces or commas. Empty runs every check skill."
+        type: string
+        default: ""
+      ref:
+        description: "Branch or commit to run against. Empty runs the branch the workflow was dispatched on."
+        type: string
+        default: ""
 
 permissions:
   contents: read
 
+concurrency:
+  group: skill-checks-${{ github.event_name == 'push' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
 jobs:
-  checks:
-    timeout-minutes: 90
+  plan:
+    timeout-minutes: 10
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        skill:
-          - verify-color-scheme
-          - verify-component-contract
-          - verify-component-spec
-          - verify-configurator
-          - verify-formal-accordion
-          - verify-formal-button-states
-          - verify-formal-input-states
-          - verify-formal-tabs
-          - verify-headless-seam
-          - verify-library-stylesheet
-          - verify-modal-protocol
-          - verify-primitives
-          - verify-run-time-styles
-          - verify-story-contract
-          - verify-visual-spec
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      count: ${{ steps.plan.outputs.count }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          ref: ${{ inputs.ref }}
+      - uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          version: "1.10.0"
+          node-version-file: package.json
+          cache: true
+      - run: vp install
+      - id: plan
+        run: node scripts/skill-checks-ci.ts plan "$SKILLS" "$BASE" >> "$GITHUB_OUTPUT"
+        env:
+          SKILLS: ${{ inputs.skills }}
+          BASE: ${{ github.event_name == 'push' && 'origin/main' || '' }}
+  checks:
+    needs: plan
+    if: ${{ needs.plan.outputs.count != '0' }}
+    timeout-minutes: 90
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: ${{ inputs.ref }}
       - uses: voidzero-dev/setup-vp@v1.22.0
         with:
           version: "1.10.0"
@@ -46,4 +73,33 @@ jobs:
           java-version: "25"
       - run: vp install
       - run: vp exec playwright install --with-deps chromium firefox webkit
-      - run: node scripts/run-skill-checks.ts ${{ matrix.skill }} --jobs 2
+      - shell: bash
+        run: node scripts/run-skill-checks.ts ${{ matrix.skill }} --jobs 1 | tee skill-checks.log
+      - run: "grep '^- Skill checks: ' skill-checks.log > receipt-${{ matrix.skill }}.txt"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: receipt-${{ matrix.skill }}
+          path: receipt-${{ matrix.skill }}.txt
+          if-no-files-found: error
+          retention-days: 14
+  receipts:
+    needs: checks
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: ${{ inputs.ref }}
+      - uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          version: "1.10.0"
+          node-version-file: package.json
+          cache: true
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: receipt-*
+          path: receipts
+          merge-multiple: true
+      - shell: bash
+        run: node scripts/skill-checks-ci.ts merge receipts | tee -a "$GITHUB_STEP_SUMMARY"

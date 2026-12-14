@@ -292,7 +292,7 @@ function receiptProblems(markdown: Markdown, changes: PullRequestChanges | undef
   if (lines.length === 0) {
     return owed.map(
       ({ skill, head }) =>
-        `${skill} owes a skill-check receipt because its covered tree changed. Run \`node scripts/run-skill-checks.ts ${skill}\` and write its receipt for ${head}.`,
+        `${skill} owes a skill-check receipt because its covered tree changed. Take its receipt for ${head} from the CI run of the pushed head, as step 3 of open-pull-request says.`,
     );
   }
   const entries = lines
@@ -324,13 +324,13 @@ function receiptProblems(markdown: Markdown, changes: PullRequestChanges | undef
     .filter(({ skill }) => !receipts.has(skill))
     .map(
       ({ skill, head }) =>
-        `${skill} owes a skill-check receipt because its covered tree changed. Run \`node scripts/run-skill-checks.ts ${skill}\` and write its receipt for ${head}.`,
+        `${skill} owes a skill-check receipt because its covered tree changed. Take its receipt for ${head} from the CI run of the pushed head, as step 3 of open-pull-request says.`,
     );
   const wrong = owed.flatMap(({ skill, head }) => {
     const digest = receipts.get(skill);
     return digest !== undefined && digest !== head
       ? [
-          `${skill} was checked at ${digest}, but its covered tree at the head digests to ${head}. Run \`node scripts/run-skill-checks.ts ${skill}\` and replace the line with the one it prints.`,
+          `${skill} was checked at ${digest}, but its covered tree at the head digests to ${head}. Take its receipt from the CI run of the pushed head and replace the line with it.`,
         ]
       : [];
   });

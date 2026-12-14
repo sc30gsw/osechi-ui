@@ -20,6 +20,7 @@ const {
   InputBase,
   Loader,
   Modal,
+  Overlay,
   SimpleGrid,
   Space,
   Stack,
@@ -104,6 +105,7 @@ beforeAll(() => {
           Content
         </Collapse>
         <Loader data-testid="Loader" />
+        <Overlay data-testid="Overlay">Overlay</Overlay>
         <div data-case="TextInput">
           <TextInput {...throughTheRoot} label="Name" />
         </div>
@@ -202,6 +204,7 @@ const reads: {
     ["close button", theToken, () => inside("Modal", "button")],
     ["content", theApps, () => inside("Modal", "header + div")],
   ],
+  Overlay: [["root", theApps, () => byTestId("Overlay")]],
   SimpleGrid: [["root", theApps, () => byTestId("SimpleGrid")]],
   Space: [["root", theApps, () => byTestId("Space")]],
   Stack: [["root", theApps, () => byTestId("Stack")]],

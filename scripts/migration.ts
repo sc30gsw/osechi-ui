@@ -266,7 +266,7 @@ const rows: readonly MigrationRow[] = [
     ],
     status: "ported",
     e2e: "apps/playground/tests/modal.e2e.ts",
-    e2eTestsPerTarget: 3,
+    e2eTestsPerTarget: 10,
     note: "The scripts-on Modal cases port. Defect check: the dialog forced open with hydration close removed, both suites fail",
   },
   {

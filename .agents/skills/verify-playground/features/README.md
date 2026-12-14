@@ -67,7 +67,7 @@ Each feature file starts with an H1 title and one paragraph that describes what 
 - [Portal](./portal.md) covers `Portal`'s shared node, its node of its own, a `target` selector, `OptionalPortal`'s `withinPortal` and `FocusTrap`'s `active`.
 - [Input](./input.md) covers `Input` with its sections, loader and clear button, `Input.Wrapper` labelling and describing the Input that holds it as Inputs mount and unmount, `InputBase`, and `Input.Label` and `Input.Placeholder` alone.
 - [Text input](./text-input.md) covers the input's look, the error and focus borders and a disabled input.
-- [Modal](./modal.md) covers opening, every way to close, focus, typing and the light-dismiss fallback.
+- [Modal](./modal.md) covers opening, every way to close, focus and typing.
 - [Tabs](./tabs.md) covers clicks, keys, disabled tabs, controlled and held lists, generated ids and a shadow root.
 - [Tabs looks](./tabs-looks.md) covers the default, outline and pills variants, a colour with and without `autoContrast`, an inverted list, vertical lists on either side, `grow`, `justify`, a tab's own colour, tab sections and `keepMountedMode`.
 - [Primitives](./primitives.md) covers each primitive's value on the server, while the page hydrates and after.

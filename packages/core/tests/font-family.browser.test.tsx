@@ -86,7 +86,13 @@ beforeAll(() => {
             <Accordion.Panel data-testid="Accordion.Panel">Panel</Accordion.Panel>
           </Accordion.Item>
         </Accordion>
-        <Modal data-testid="Modal" label="Dialog" opened={false} onClose={() => undefined}>
+        <Modal
+          data-testid="Modal"
+          label="Dialog"
+          opened={false}
+          keepMounted
+          onClose={() => undefined}
+        >
           Body
         </Modal>
         <UnstyledButton data-testid="UnstyledButton">Plain</UnstyledButton>
@@ -130,7 +136,13 @@ beforeAll(() => {
           </Button.Group>
         </div>
         <div data-case="Modal">
-          <Modal {...throughTheRoot} label="Dialog" opened={false} onClose={() => undefined}>
+          <Modal
+            {...throughTheRoot}
+            label="Dialog"
+            opened={false}
+            keepMounted
+            onClose={() => undefined}
+          >
             Body
           </Modal>
         </div>

@@ -53,7 +53,7 @@ test("a library names as a peer, or as a library of this repository in any depen
 });
 
 test(
-  "a library names another library of this repository as a workspace:^ peer, linked as a workspace:* devDependency",
+  "a library names another library of this repository as a workspace:* peer, linked as a workspace:* devDependency",
   { tags: ["rule:library-runtime-dependency"] },
   () => {
     const violations = libraryPackages.flatMap(({ path, manifest }) =>
@@ -63,7 +63,7 @@ test(
           ...(range === ownLibraryPeerRange
             ? []
             : [
-                `${path}: write the peer "${name}" as "${ownLibraryPeerRange}", so publishing pins the version this workspace builds against.`,
+                `${path}: write the peer "${name}" as "${ownLibraryPeerRange}", so publishing pins the exact version this workspace builds against.`,
               ]),
           ...(manifest.devDependencies?.[name] === ownLibraryLink
             ? []
@@ -74,5 +74,20 @@ test(
     );
 
     expect(violations).toEqual([]);
+  },
+);
+
+test(
+  "every library of this repository has the same version",
+  { tags: ["rule:libraries-share-version"] },
+  () => {
+    const versions = libraryPackages.map(({ manifest }) => manifest.version);
+    const listed = libraryPackages.map(({ path, manifest }) => `${path}: ${manifest.version}`);
+
+    expect(libraryPackages.length).toBeGreaterThan(1);
+    expect(
+      versions.every((version) => version !== undefined && version === versions[0]),
+      `every library ships at one version, so a consumer installs them all at one release: ${listed.join(", ")}`,
+    ).toBe(true);
   },
 );

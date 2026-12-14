@@ -32,7 +32,7 @@ describe("a consumer with no StyleX build setup", () => {
     );
     expect(html).toMatch(
       new RegExp(
-        `<dialog(?![^>]*\\sopen)[^>]*class="[^"]*${builtStableClass("Modal", builtRootPart)}`,
+        `<div(?=[^>]*\\sdata-closed)(?=[^>]*\\shidden)[^>]*class="[^"]*${builtStableClass("Modal", "content")}`,
       ),
     );
   });

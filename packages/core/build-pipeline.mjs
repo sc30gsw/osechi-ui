@@ -9,7 +9,6 @@ import { distSpecifiers, libraryLayout } from "../../scripts/dist-specifiers.ts"
 import { tokensPerScheme } from "../../scripts/tokens-per-scheme.ts";
 import { colorClassPrefix } from "#/src/color-table.ts";
 import { colorSchemeRules, defaultColorScheme } from "#/src/color-schemes.ts";
-import { pageFontRule } from "#/src/page-font.ts";
 import { stableClassPrefix } from "#/src/stable-class.ts";
 
 import { stylePropClassPrefix } from "#/src/style-prop-table.ts";
@@ -206,6 +205,13 @@ function scopedToLibraryParts(css) {
   return parsed.toString();
 }
 
+const TAILWIND_COMPONENT_LAYER = "components";
+const TAILWIND_LAYERS = ["theme", "base", TAILWIND_COMPONENT_LAYER, "utilities"];
+
+export function tailwindEntry(stylesheet) {
+  return `@layer ${TAILWIND_LAYERS.join(", ")};\n@import ${JSON.stringify(`./${stylesheet}`)} layer(${TAILWIND_COMPONENT_LAYER});\n`;
+}
+
 export function libraryStylesheet(rules, rulesByLayer, behaviourSdkRules) {
   const { css, tokens } = tokensPerScheme(
     stylexPlugin.processStylexRules(rules, { useLayers: true }),
@@ -213,7 +219,7 @@ export function libraryStylesheet(rules, rulesByLayer, behaviourSdkRules) {
   );
   const written = {
     ...rulesByLayer,
-    [componentLayer]: `${pageFontRule}\n${css}`,
+    [componentLayer]: css,
     [colorSchemeLayer]: colorSchemeRules(tokens),
     [HIDDEN_LAYER]: `${HIDDEN_PART_SELECTOR}{display:none}`,
   };

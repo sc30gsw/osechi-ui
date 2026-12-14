@@ -1,4 +1,4 @@
-import { Box, OsechiProvider, type OsechiProviderProps } from "@osechi/core";
+import { Box, Button, OsechiProvider, type OsechiProviderProps } from "@osechi/core";
 
 export function Demo(props: OsechiProviderProps) {
   let root: HTMLDivElement | undefined;
@@ -8,6 +8,7 @@ export function Demo(props: OsechiProviderProps) {
         <Box p="md" bg="surface" c="text">
           Inside the provider
         </Box>
+        <Button>A button inside the provider</Button>
       </OsechiProvider>
     </div>
   );

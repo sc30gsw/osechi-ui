@@ -7,7 +7,7 @@ import {
 import { stableClassPrefix } from "../../../../packages/core/src/stable-class.ts";
 import { baseKey, stylePropClass } from "../../../../packages/core/src/style-prop-table.ts";
 import {
-  namesTheLibraryLayer,
+  inALayerOrSetsMoreThanCustomProperties,
   outsideTheSdkLayer,
   pageStyleRules,
   stylesAddedToThePage,
@@ -21,7 +21,7 @@ const classOfTheLibraryOrTheApp = `^(?:${LIBRARY_CLASS_PREFIX}|${stableClassPref
 
 type RunTimeWrites = {
   rulesTheSdkAddedOutsideItsLayer: string[];
-  libraryRulesThatNameNoLibraryLayer: string[];
+  libraryRulesInALayerOrSettingMoreThanCustomProperties: string[];
   importantRulesOutsideTheSdkLayer: string[];
   theSdkAddedTheHiddenRuleTheBuildReadsFromIt: boolean;
   styleAttributesOnTheTabsParts: string[];
@@ -38,7 +38,7 @@ const theSdksMeasureOfTheSelectedTab = `${measureOfTheSelectedTab}${measuredProp
 
 export const writesOfTheLibraryAndTheAppAlone: RunTimeWrites = {
   rulesTheSdkAddedOutsideItsLayer: [],
-  libraryRulesThatNameNoLibraryLayer: [],
+  libraryRulesInALayerOrSettingMoreThanCustomProperties: [],
   importantRulesOutsideTheSdkLayer: [],
   theSdkAddedTheHiddenRuleTheBuildReadsFromIt: true,
   styleAttributesOnTheTabsParts: [
@@ -90,8 +90,8 @@ export async function runTimeWrites(page: Page): Promise<RunTimeWrites> {
     rulesTheSdkAddedOutsideItsLayer: rules
       .filter((rule) => rule.addedAtRunTime && outsideTheSdkLayer(rule))
       .map(({ text }) => text),
-    libraryRulesThatNameNoLibraryLayer: rules
-      .filter((rule) => rule.fromTheLibrary && !namesTheLibraryLayer(rule))
+    libraryRulesInALayerOrSettingMoreThanCustomProperties: rules
+      .filter((rule) => rule.fromTheLibrary && inALayerOrSetsMoreThanCustomProperties(rule))
       .map(({ text }) => text),
     importantRulesOutsideTheSdkLayer: rules
       .filter((rule) => rule.important.length > 0 && outsideTheSdkLayer(rule))

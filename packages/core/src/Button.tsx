@@ -101,7 +101,7 @@ const styles = stylex.create({
       default: "inline-flex",
       "[data-block]": "flex",
     },
-    fontFamily: "inherit",
+    fontFamily: tokens["--osechi-font-family"],
     fontSize: "var(--button-fz)",
     fontWeight: 500,
     height: "var(--button-height)",

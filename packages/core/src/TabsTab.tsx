@@ -112,7 +112,7 @@ const styles = stylex.create({
     },
     display: "inline-flex",
     flexGrow: "var(--tabs-grow, 0)",
-    fontFamily: "inherit",
+    fontFamily: tokens["--osechi-font-family"],
     fontSize: tokens["--osechi-font-size-sm"],
     fontWeight: 500,
     gap: tokens["--osechi-spacing-xs"],

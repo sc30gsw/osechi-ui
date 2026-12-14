@@ -23,6 +23,7 @@ const styles = stylex.create({
     color: tokens["--osechi-color-text"],
     cursor: "default",
     display: "inline-block",
+    fontFamily: tokens["--osechi-font-family"],
     fontSize: `var(--input-label-size, ${tokens["--osechi-font-size-sm"]})`,
     fontWeight: 500,
     overflowWrap: "break-word",

@@ -6,8 +6,8 @@ const url = inject("playgroundUrl");
 
 inEveryEngine((browser) => {
   test(
-    "with scripts off, the page's text, a Button and a TextInput take the --osechi-font-family token's default and not the browser's own font, and the provider's fontFamily reaches only what its selector names",
-    { tags: ["rule:page-text-takes-osechi-font-family"] },
+    "with scripts off, the library leaves the page's text in the browser's own font, a Button and a TextInput take the --osechi-font-family token's default, and the provider's fontFamily reaches the Button under its selector and not the text beside it",
+    { tags: ["rule:library-text-takes-osechi-font-family"] },
     async () => {
       const { page, expected, close } = await openPage(
         browser(),
@@ -22,6 +22,7 @@ inEveryEngine((browser) => {
         textInput: await fontOf(page.getByRole("textbox").first()),
         untouched: await fontOf(page.getByText(themeNames.untouched, { exact: true })),
         themed: await fontOf(page.getByText(themeNames.themed, { exact: true })),
+        themedButton: await fontOf(page.getByText(themeNames.themedButton, { exact: true })),
         browsersOwn: await page.evaluate(() => {
           const probe = document.createElement("div");
           probe.style.fontFamily = "initial";
@@ -33,14 +34,21 @@ inEveryEngine((browser) => {
       };
       await close();
 
-      expect(fonts.body).toBe(expected("--osechi-font-family"));
-      expect(fonts.body).not.toBe(fonts.browsersOwn);
+      expect(fonts.body).toBe(fonts.browsersOwn);
+      expect(fonts.body).not.toBe(expected("--osechi-font-family"));
       expect({
         button: fonts.button,
         textInput: fonts.textInput,
         untouched: fonts.untouched,
-      }).toEqual({ button: fonts.body, textInput: fonts.body, untouched: fonts.body });
-      expect(fonts.themed).toBe(expected("themedFontFamily"));
+        themed: fonts.themed,
+        themedButton: fonts.themedButton,
+      }).toEqual({
+        button: expected("--osechi-font-family"),
+        textInput: expected("--osechi-font-family"),
+        untouched: fonts.body,
+        themed: fonts.body,
+        themedButton: expected("themedFontFamily"),
+      });
     },
   );
 });

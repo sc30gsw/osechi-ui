@@ -8,8 +8,6 @@ import { isPalette, palettes, paletteToken, primaryName, shades } from "#/src/co
 import { colorSchemeAttribute } from "#/src/color-schemes.ts";
 import type * as CreateTheme from "#/src/create-theme.ts";
 import { libraryStyleMark } from "#/src/style-prop-table.ts";
-import { componentLayer, layerOrder, libraryCascadeLayer } from "#/src/layers.ts";
-import { pageFontFamily } from "#/src/page-font.ts";
 import { dist, library } from "#/tests/built-library.ts";
 import { elementsOf, valuesOf } from "#/tests/markup.ts";
 import { rulesThatStyleThePage } from "#/tests/page-rules.ts";
@@ -132,15 +130,6 @@ function fontDeclarations(given: Record<string, unknown>): string[] {
   });
 }
 
-function shown(node: postcss.ChildNode): string {
-  if (node.type === "rule") {
-    return `${node.selector}{${node.nodes.map((child) => (child.type === "decl" ? `${child.prop}:${child.value}` : shown(child))).join(";")}}`;
-  }
-  return node.type === "atrule"
-    ? `@${node.name} ${node.params}{${(node.nodes ?? []).map(shown).join("")}}`
-    : node.type;
-}
-
 function expectedDeclarations({ theme: given }: Pick<Drawn, "theme">): string[] {
   const scales = Object.entries(given).flatMap(([key, written]) =>
     isThemeKey(key) && typeof written === "object" && written !== null
@@ -187,7 +176,7 @@ test("createTheme gives back the theme it is given", () => {
   expect(library.createTheme(given)).toBe(given);
 });
 
-test("on the server, the provider writes its theme as one marked style with the nonce it is given, in the library's layer, for generated themes, selectors and nonces", async (context) => {
+test("on the server, the provider writes its theme as one marked style with the nonce it is given, outside every cascade layer, for generated themes, selectors and nonces", async (context) => {
   await assertProperty(
     context,
     fc.property(
@@ -212,27 +201,11 @@ test("on the server, the provider writes its theme as one marked style with the 
         const [style] = styles;
         expect(valuesOf(style, "nonce")).toEqual(drawn.nonce === undefined ? [] : [drawn.nonce]);
         expect(valuesOf(style, libraryStyleMark)).toHaveLength(1);
-        const css = styleOf(html) ?? "";
-        const [layer, ...others] = postcss.parse(css.slice(layerOrder.length)).nodes;
-        const rules = layer?.type === "atrule" ? (layer.nodes ?? []) : [];
+        const rules = postcss.parse(styleOf(html) ?? "").nodes;
         const [rule] = rules;
 
-        expect(others).toEqual([]);
-        expect(css.startsWith(layerOrder)).toBe(true);
-        expect(layer?.type === "atrule" ? [layer.name, layer.params] : layer?.type).toEqual([
-          "layer",
-          libraryCascadeLayer,
-        ]);
         expect(rules.map((found) => (found.type === "rule" ? found.selector : found.type))).toEqual(
-          isWritten(drawn.theme.fontFamily) ? [drawn.selector, "atrule"] : [drawn.selector],
-        );
-        expect(
-          rules.filter((found) => found.type === "atrule").map(shown),
-          "the theme's font family sits in the components layer, below the style props",
-        ).toEqual(
-          isWritten(drawn.theme.fontFamily)
-            ? [`@layer ${componentLayer}{${drawn.selector}{${pageFontFamily}}}`]
-            : [],
+          [`:where(${drawn.selector})`],
         );
         expect(
           rule?.type === "rule"
@@ -261,11 +234,7 @@ test(
           rules.push(rule);
         });
 
-        expect(rules).toHaveLength(
-          expectedDeclarations({ theme: given }).length > 0
-            ? 1 + Number(isWritten(given.fontFamily))
-            : 0,
-        );
+        expect(rules).toHaveLength(expectedDeclarations({ theme: given }).length > 0 ? 1 : 0);
         expect(rulesThatStyleThePage(written)).toEqual([]);
       }),
       { numRuns: generatedRuns },

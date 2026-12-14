@@ -17,9 +17,7 @@ import { gradientOf, type OsechiGradient } from "#/src/colors.ts";
 import { colorSchemeAttribute } from "#/src/color-schemes.ts";
 import { warnInTheBrowserDuringDevelopment } from "#/src/development-warning.ts";
 import { type Scale } from "#/src/style-prop-table.ts";
-import { colorLayer, componentLayer, layerOrder, libraryCascadeLayer } from "#/src/layers.ts";
 import { declarable } from "#/src/css-syntax.ts";
-import { fontFamilyToken, pageFontFamily } from "#/src/page-font.ts";
 import { cssValue, type ScaleKey, type ScaleValue, tokenOf } from "#/src/style-props.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import { isRecord } from "#/src/box-mod.ts";
@@ -36,7 +34,11 @@ export const scaleOfThemeKey = {
 } as const satisfies Record<string, Scale>;
 
 export const themeFonts = [
-  { path: "fontFamily", token: fontFamilyToken, of: (theme: OsechiTheme) => theme.fontFamily },
+  {
+    path: "fontFamily",
+    token: "--osechi-font-family",
+    of: (theme: OsechiTheme) => theme.fontFamily,
+  },
   {
     path: "fontFamilyMonospace",
     token: "--osechi-font-family-monospace",
@@ -107,7 +109,7 @@ export type OsechiTheme = {
 } & {
   fontFamily?: string | null;
   fontFamilyMonospace?: string | null;
-  /** `fontFamily` defaults to the same stack as the page's, and does not follow a theme's `fontFamily`. */
+  /** `headings.fontFamily` defaults to the same stack as the theme's `fontFamily` default, and does not follow a theme's `fontFamily`. */
   headings?: { fontFamily?: string | null };
   primaryColor?: Exclude<Palette, typeof primaryName>;
   /** The shade a palette's `filled` variant paints and, one darker, hovers (shade 8 for 9): one for both schemes, or one for each. Shade 6 unless given. */
@@ -242,7 +244,7 @@ function scaleDeclarationsOf(theme: OsechiTheme): string[] {
 export function themeStyleSheet(theme: OsechiTheme, selector: string): string | undefined {
   const placed: [rule: (block: string) => string, declarations: string[]][] = [
     [
-      (block) => `${selector}${block}`,
+      (block) => `:where(${selector})${block}`,
       [
         ...scaleDeclarationsOf(theme),
         ...fontDeclarationsOf(theme),
@@ -251,21 +253,16 @@ export function themeStyleSheet(theme: OsechiTheme, selector: string): string | 
       ],
     ],
     [
-      (block) => `@layer ${componentLayer}{${selector}${block}}`,
-      isWritableValue(theme.fontFamily) ? [`${pageFontFamily};`] : [],
-    ],
-    [
       (block) => `@scope (${selector}){:where(:scope,[${colorSchemeAttribute}])${block}}`,
       primaryDeclarationsOf(theme.primaryColor),
     ],
     [
-      (block) =>
-        `@layer ${colorLayer}{@scope (${selector}){.${colorClass}:not(.${shadeClass})${block}}}`,
+      (block) => `@scope (${selector}){:where(.${colorClass}:not(.${shadeClass}))${block}}`,
       primaryShadeDeclarationsOf(theme.primaryShade),
     ],
     [
       (block) =>
-        `@layer ${colorLayer}{@scope (${selector}){.${colorClass}:not(.${shadeClass},.${whiteTextClass})${block}}}`,
+        `@scope (${selector}){:where(.${colorClass}:not(.${shadeClass},.${whiteTextClass}))${block}}`,
       primaryContrastDeclarationsOf(theme.primaryShade),
     ],
   ];
@@ -273,7 +270,7 @@ export function themeStyleSheet(theme: OsechiTheme, selector: string): string | 
     declarations.length === 0 ? [] : [rule(`{${declarations.join("")}}`)],
   );
   if (rules.length === 0 || !isWritable(selector)) return undefined;
-  return `${layerOrder}@layer ${libraryCascadeLayer}{${rules.join("")}}`;
+  return rules.join("");
 }
 
 export function createTheme(theme: OsechiTheme): OsechiTheme {

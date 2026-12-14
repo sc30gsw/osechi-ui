@@ -3,7 +3,6 @@ export const libraryCascadeLayer = "osechi";
 export const componentLayer = "components";
 export const stylePropLayer = "style-props";
 export const colorSchemeLayer = "color-scheme";
-export const containerQueryLayer = "container-queries";
 export const childRuleLayer = "child-rules";
 export const hiddenLayer = "hidden";
 export const behaviourSdkLayer = "ui-sdk";
@@ -14,9 +13,7 @@ export const libraryLayers = [
   componentLayer,
   stylePropLayer,
   colorSchemeLayer,
-  containerQueryLayer,
   hiddenLayer,
 ] as const;
 export const outerLayerOrder = `@layer ${outerLayers.join(", ")};`;
 export const libraryLayerOrder = `@layer ${libraryLayers.join(", ")};`;
-export const layerOrder = `${outerLayerOrder}@layer ${libraryCascadeLayer}{${libraryLayerOrder}}`;

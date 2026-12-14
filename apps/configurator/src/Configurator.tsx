@@ -10,7 +10,7 @@ import {
   Show,
 } from "solid-js";
 import { CodeView } from "#/src/code-view.tsx";
-import { ControlOf, PendingEdits, ResetCount, squareControl } from "#/src/controls.tsx";
+import { ControlOf, PendingEdits, ResetCount, squareControl, textFont } from "#/src/controls.tsx";
 import { argSpecsOf, elementOf, propsOf, sameValue } from "#/src/element.ts";
 import { firstProps, groupsOf } from "#/src/groups.ts";
 import { kindOf } from "#/src/kind-of.ts";
@@ -155,6 +155,7 @@ export function Configurator(props: ConfiguratorProps) {
         <Box
           component="section"
           aria-label={`${props.input.name} configurator`}
+          ff={textFont}
           bd="1px solid var(--osechi-color-border)"
           bdrs="md"
           bg="surface"

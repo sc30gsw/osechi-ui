@@ -47,6 +47,7 @@ function reportPending(id: string, pending: () => boolean): void {
   onCleanup(() => report(id, false));
 }
 
+export const textFont = "var(--osechi-font-family)";
 export const monospace = "var(--osechi-font-family-monospace)";
 const controlSize = "1.5rem";
 export const squareControl = {

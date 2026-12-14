@@ -16,17 +16,15 @@ import {
   colorLayer,
   colorSchemeLayer,
   componentLayer,
-  containerQueryLayer,
-  layerOrder,
   libraryLayerOrder,
   libraryLayers,
+  outerLayerOrder,
 } from "#/src/layers.ts";
 import { paletteToken, primaryName, shades } from "#/src/color-table.ts";
 import { builtComponents, builtSource, dist } from "#/tests/built-library.ts";
 import { schemeValues, tokenKind, tokenValues } from "../../../scripts/tokens";
 import { layersAroundDeclaration, nestedLayerOrder } from "#/tests/cascade-layers.ts";
 import { rulesThatStyleThePage } from "#/tests/page-rules.ts";
-import { pageFontFamily } from "#/src/page-font.ts";
 
 import {
   stylesheet,
@@ -103,7 +101,7 @@ test("every declaration marked important sits in the SDK's layer and none in the
 });
 
 test(
-  "no selector of the stylesheet names an element type in its subject, and one that requires no class belongs to a rule that declares only custom properties and color-scheme, or, on :root alone and not important, the page font from --osechi-font-family, so the library sets nothing else on a page's own <html> and <body>",
+  "no selector of the stylesheet names an element type in its subject, and one that requires no class belongs to a rule that declares only custom properties and color-scheme, so the library sets nothing else on a page's own <html> and <body>",
   { tags: ["rule:library-styles-page-own"] },
   () => {
     expect(rulesThatStyleThePage(postcss.parse(stylesheet))).toEqual([]);
@@ -186,8 +184,8 @@ test("a token keeps its public custom property name", () => {
 });
 
 test(
-  "the stylesheet declares each font token with its default on :root, and sets the page's font family from the --osechi-font-family token in one rule on :root, in the library's layer",
-  { tags: ["rule:page-text-takes-osechi-font-family"] },
+  "the stylesheet declares each font token with its default on :root, and sets font-family from the --osechi-font-family token only in rules that require a class, so the page's text keeps the app's font",
+  { tags: ["rule:library-text-takes-osechi-font-family"] },
   () => {
     const values = tokenValues();
     const fontTokens = Object.keys(values).filter((token) =>
@@ -201,19 +199,15 @@ test(
     expect(fontTokens.filter((token) => !onTheRoot.includes(`${token}:${values[token]}`))).toEqual(
       [],
     );
+    const settingTheFont = placedRules().filter(({ declarations }) =>
+      declarations.some((declaration) => declaration.startsWith("font-family:")),
+    );
+    expect(settingTheFont.filter(({ selector }) => !selector.startsWith("."))).toEqual([]);
     expect(
-      placedRules()
-        .filter(({ declarations }) =>
-          declarations.some((declaration) => declaration.startsWith("font-family:")),
-        )
-        .filter(({ selector }) => !selector.startsWith(".")),
-    ).toEqual([
-      expect.objectContaining({
-        selector: pageRoot,
-        media: undefined,
-        declarations: [pageFontFamily],
-      }),
-    ]);
+      settingTheFont.filter(({ declarations }) =>
+        declarations.includes("font-family:var(--osechi-font-family)"),
+      ),
+    ).not.toEqual([]);
   },
 );
 
@@ -240,7 +234,7 @@ test("input validity compiles to the platform's own selector", () => {
 });
 
 test(
-  "the library layer ranks its colours, then its components, then its style props, then the colour-scheme rules, then the container queries a component writes at run time, and the hidden layer last",
+  "the library layer ranks its colours, then its components, then its style props, then the colour-scheme rules, and the hidden layer last",
   { tags: ["rule:stylesheet-starts-one-order"] },
   () => {
     expect(libraryLayers).toEqual([
@@ -248,7 +242,6 @@ test(
       componentLayer,
       STYLE_PROP_LAYER,
       colorSchemeLayer,
-      containerQueryLayer,
       HIDDEN_LAYER,
     ]);
     expect(nestedLayerOrder(libraryLayer())).toEqual([...libraryLayers]);
@@ -403,7 +396,7 @@ test(
   },
 );
 
-test("the stylesheet first ranks the SDK's layer before the library's, and the library layer first names its sub-layers in the order it ranks them, the hidden layer last: the two statements a component's run-time rules start with. StyleX's layers sit in the first sub-layer", () => {
+test("the stylesheet first ranks the SDK's layer before the library's, and the library layer first names its sub-layers in the order it ranks them, the hidden layer last. StyleX's layers sit in the first sub-layer", () => {
   const statement = (node: postcss.ChildNode | undefined) =>
     node?.type === "atrule" ? `@layer ${node.params};` : node?.toString();
   const [opening] = postcss.parse(stylesheet).nodes;
@@ -415,10 +408,8 @@ test("the stylesheet first ranks the SDK's layer before the library's, and the l
     }
   });
 
+  expect(statement(opening)).toBe(outerLayerOrder);
   expect(statement(first)).toBe(libraryLayerOrder);
-  expect(layerOrder).toBe(
-    `${statement(opening)}@layer ${LIBRARY_CASCADE_LAYER}{${statement(first)}}`,
-  );
   expect(components && nestedLayerOrder(components).length).toBeGreaterThan(0);
 });
 

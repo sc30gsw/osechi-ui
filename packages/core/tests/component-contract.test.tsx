@@ -4,7 +4,7 @@ import type { JSX } from "@solidjs/web";
 import fc from "fast-check";
 import postcss from "postcss";
 import { expect, expectTypeOf, test } from "vite-plus/test";
-import { LIBRARY_CASCADE_LAYER, LIBRARY_CLASS_PREFIX } from "#/build-pipeline.mjs";
+import { LIBRARY_CLASS_PREFIX } from "#/build-pipeline.mjs";
 import type * as Library from "#/src/index.ts";
 import type { ElementProps, OwnOnly, PartsOptions, PolymorphicProps } from "#/src/parts.ts";
 import {
@@ -23,7 +23,6 @@ import {
   variableClass,
   visibilityClasses,
 } from "#/src/style-prop-table.ts";
-import { layerOrder, containerQueryLayer } from "#/src/layers.ts";
 import {
   classTokens,
   consumerToken,
@@ -877,23 +876,12 @@ function containerRuleProblems(name: string, html: string): string[] {
   return [
     ...markProblems,
     ...rulesOf(html).flatMap((rules) => {
-      if (!rules.startsWith(layerOrder)) return [`${name}: start its rules with ${layerOrder}.`];
-      const [layer, ...others] = postcss.parse(rules.slice(layerOrder.length)).nodes;
-      if (
-        others.length > 0 ||
-        layer?.type !== "atrule" ||
-        layer.name !== "layer" ||
-        layer.params !== `${LIBRARY_CASCADE_LAYER}.${containerQueryLayer}`
-      ) {
-        return [
-          `${name}: put its container rules in one @layer ${LIBRARY_CASCADE_LAYER}.${containerQueryLayer} after the order.`,
-        ];
-      }
+      const sheet = postcss.parse(rules);
       const problems: string[] = [];
       const registered = new Set<string>();
       const read: string[] = [];
       const widths: number[] = [];
-      layer.each((node) => {
+      sheet.each((node) => {
         if (node.type === "atrule" && node.name === "property") {
           registered.add(node.params);
           const declared = Object.fromEntries(
@@ -956,7 +944,7 @@ function containerRuleProblems(name: string, html: string): string[] {
 }
 
 test.each(builtComponents)(
-  "%s marks each style element it renders as the library's, and starts it with the library's layer order, then writes, in the container-queries layer, registrations not inherited and, in ascending container widths, rules that each set a variable's custom property from its own class, for one instance's classes",
+  "%s marks each style element it renders as the library's, then writes, outside every cascade layer, registrations not inherited and, in ascending container widths, rules that each set a variable's custom property from its own class, for one instance's classes",
   { tags: ["rule:style-component-renders-carries", "rule:stylesheet-starts-one-order"] },
   (name) => {
     expect(containerRuleProblems(name, render(name))).toEqual([]);
@@ -964,7 +952,7 @@ test.each(builtComponents)(
 );
 
 test.each(builtComponents)(
-  "%s renders no rule that styles a page's own <html> or <body>: none whose subject names an element type, and none that requires no class beside more than custom properties, color-scheme and, on :root alone and not important, the page font",
+  "%s renders no rule that styles a page's own <html> or <body>: none whose subject names an element type, and none that requires no class beside more than custom properties and color-scheme",
   { tags: ["rule:library-styles-page-own"] },
   (name) => {
     expect(

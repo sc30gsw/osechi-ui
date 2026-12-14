@@ -104,7 +104,8 @@ export const ThemedSpacing: Story = {
 
 const themedFont = "Georgia, serif";
 const fontScope = "data-themed-font";
-const textIn = { page: "Text in the page's font", theme: "Text in the theme's font" };
+const textIn = { page: "Text outside the theme", theme: "Text under the theme" };
+const buttonIn = { page: "Button outside the theme", theme: "Button under the theme" };
 
 function fontFamilyAs(written: string): string {
   const probe = document.createElement("div");
@@ -119,12 +120,16 @@ export const ThemedFontFamily: Story = {
   render: () => (
     <>
       <p>{textIn.page}</p>
+      <Button>{buttonIn.page}</Button>
       <OnItsOwnElement
         label="Themed font"
         theme={createTheme({ fontFamily: themedFont })}
         cssVariablesSelector={`[${fontScope}]`}
       >
-        <p {...{ [fontScope]: "" }}>{textIn.theme}</p>
+        <div {...{ [fontScope]: "" }}>
+          <p>{textIn.theme}</p>
+          <Button>{buttonIn.theme}</Button>
+        </div>
       </OnItsOwnElement>
     </>
   ),
@@ -133,10 +138,13 @@ export const ThemedFontFamily: Story = {
       "--osechi-font-family",
     );
     const fontOf = (text: string) => getComputedStyle(canvas.getByText(text)).fontFamily;
+    const pageFont = getComputedStyle(document.body).fontFamily;
 
-    await expect(fontOf(textIn.page)).toBe(fontFamilyAs(token));
-    await expect(fontOf(textIn.page)).not.toBe(fontFamilyAs("initial"));
-    await expect(fontOf(textIn.theme)).toBe(fontFamilyAs(themedFont));
+    await expect(pageFont).not.toBe(fontFamilyAs(token));
+    await expect(fontOf(textIn.page)).toBe(pageFont);
+    await expect(fontOf(textIn.theme)).toBe(pageFont);
+    await expect(fontOf(buttonIn.page)).toBe(fontFamilyAs(token));
+    await expect(fontOf(buttonIn.theme)).toBe(fontFamilyAs(themedFont));
   },
 };
 
@@ -153,15 +161,11 @@ export const OwnFontBeatsTheThemedFont: Story = {
         theme={createTheme({ fontFamily: themedFont })}
         cssVariablesSelector={`[${fontScope}]`}
       >
-        <Box {...{ [fontScope]: "" }} ff={ownFont}>
-          {ownFontBy.ff}
-        </Box>
-        <Box {...{ [fontScope]: "" }} classes={{ root: ownFontClass }}>
-          {ownFontBy.classes}
-        </Box>
-        <Box {...{ [fontScope]: "" }} styles={{ root: { "font-family": ownFont } }}>
-          {ownFontBy.styles}
-        </Box>
+        <div {...{ [fontScope]: "" }}>
+          <Button ff={ownFont}>{ownFontBy.ff}</Button>
+          <Button classes={{ root: ownFontClass }}>{ownFontBy.classes}</Button>
+          <Button styles={{ root: { "font-family": ownFont } }}>{ownFontBy.styles}</Button>
+        </div>
       </OnItsOwnElement>
     </>
   ),

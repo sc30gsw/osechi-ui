@@ -29,7 +29,7 @@ const styles = stylex.create({
     borderWidth: "var(--button-border-width, 0.0625rem)",
     color: "var(--section-color, var(--osechic-variant-color))",
     display: "inline-flex",
-    fontFamily: "inherit",
+    fontFamily: tokens["--osechi-font-family"],
     fontSize: "var(--section-fz)",
     fontWeight: 500,
     height: "var(--section-height)",

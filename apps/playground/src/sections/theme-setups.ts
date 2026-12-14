@@ -17,6 +17,7 @@ export const themeFunctionsPrimaryColor = "grape" satisfies OsechiTheme["primary
 export const themeNames = {
   themed: "Padding the provider's theme sets",
   untouched: "Padding outside the provider's theme",
+  themedButton: "Button under the provider's theme",
 };
 
 export const nestedThemes = {

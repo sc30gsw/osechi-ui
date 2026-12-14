@@ -400,7 +400,7 @@ test("every control is described by its prop's type and description, which its l
   expect(controlsOf(host).filter(({ name }) => name.startsWith("About "))).toEqual([]);
 });
 
-test("each colour choice is one mark, the radio drawn as the swatch, its choice shown by a ring, and the native controls take the page's font", async () => {
+test("each colour choice is one mark, the radio drawn as the swatch, its choice shown by a ring, and the configurator's own native controls take the page's font", async () => {
   const host = mount("Button");
   const red = page.elementLocator(host).getByRole("radio", { name: "red", exact: true });
   const swatch = red.element() as HTMLInputElement;
@@ -413,7 +413,13 @@ test("each colour choice is one mark, the radio drawn as the swatch, its choice 
   await userEvent.click(red);
   flush();
   expect(getComputedStyle(swatch).boxShadow).not.toBe(unchosenShadow);
-  for (const control of host.querySelectorAll("select, input[type=text], button")) {
+  const previewed = preview(host);
+  const ownControls = [...host.querySelectorAll("select, input[type=text], button")].filter(
+    (control) =>
+      !previewed.contains(control) && !control.matches(`[${groupsAttribute}] [aria-expanded]`),
+  );
+  expect(ownControls).not.toEqual([]);
+  for (const control of ownControls) {
     expect(getComputedStyle(control).fontFamily).toBe(getComputedStyle(host).fontFamily);
   }
   const unquoted = (family: string) => family.replaceAll('"', "").trim();
@@ -911,7 +917,7 @@ test("changing Tabs defaultValue remounts the preview so the new initial tab sho
   expect(code(host)).toContain('defaultValue="inbox"');
 });
 
-test("a theme edited in the OsechiProvider configurator styles the demo's wrapper alone and never the page, and the printed code carries the wrapper's selector", async () => {
+test("a theme edited in the OsechiProvider configurator reaches the Button under the demo's wrapper through the token, and neither the text beside it nor the page, and the printed code carries the wrapper's selector", async () => {
   const host = mount("OsechiProvider");
   const within = page.elementLocator(host);
   const probe = document.createElement("div");
@@ -927,11 +933,14 @@ test("a theme edited in the OsechiProvider configurator styles the demo's wrappe
   await userEvent.fill(theme, '{"fontFamily":"Georgia, serif"}');
   flush();
 
-  const inside = [...preview(host).querySelectorAll("*")].find(
-    (element) => element.textContent === "Inside the provider",
-  );
-  expect(inside).toBeDefined();
-  expect(getComputedStyle(inside as Element).fontFamily).toContain("Georgia");
+  const withText = (text: string) =>
+    [...preview(host).querySelectorAll("*")].find((element) => element.textContent === text);
+  const button = withText("A button inside the provider");
+  const text = withText("Inside the provider");
+  expect(button).toBeDefined();
+  expect(text).toBeDefined();
+  expect(getComputedStyle(button as Element).fontFamily).toContain("Georgia");
+  expect(getComputedStyle(text as Element).fontFamily).toBe(pageFontBefore);
   expect(getComputedStyle(probe).fontFamily).toBe(pageFontBefore);
   expect(getComputedStyle(document.documentElement).getPropertyValue("--osechi-font-family")).toBe(
     rootTokenBefore,

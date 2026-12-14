@@ -1,6 +1,5 @@
 import type postcss from "postcss";
 import selectorParser from "postcss-selector-parser";
-import { pageFontFamily } from "#/src/page-font.ts";
 
 type Described = { text: string; namesAnElementType: boolean; requiresAClass: boolean };
 
@@ -50,25 +49,11 @@ function selectorsOf(rule: postcss.Rule): Described[] {
   return described;
 }
 
-const pageRoot = ":root";
-
-function isThePageFont(node: postcss.Declaration, selector: Described): boolean {
-  return (
-    selector.text === pageRoot &&
-    node.important !== true &&
-    `${node.prop.toLowerCase()}:${node.value}` === pageFontFamily
-  );
-}
-
-function declaresMoreThanAnUnclassedElementMayTake(
-  node: postcss.ChildNode,
-  selector: Described,
-): boolean {
+function declaresMoreThanAnUnclassedElementMayTake(node: postcss.ChildNode): boolean {
   return (
     node.type === "decl" &&
     !node.prop.startsWith(customPropertyPrefix) &&
-    node.prop.toLowerCase() !== colorSchemeProperty &&
-    !isThePageFont(node, selector)
+    node.prop.toLowerCase() !== colorSchemeProperty
   );
 }
 
@@ -100,10 +85,8 @@ export function rulesThatStyleThePage(stylesheet: postcss.Root): string[] {
       );
     }
     if (node.type !== "rule" || around.some(isStyleRule) || around.some(isKeyframes)) return;
+    const more = node.nodes.filter(declaresMoreThanAnUnclassedElementMayTake);
     for (const selector of selectorsOf(node)) {
-      const more = node.nodes.filter((declared) =>
-        declaresMoreThanAnUnclassedElementMayTake(declared, selector),
-      );
       if (selector.namesAnElementType) {
         problems.push(
           `${selector.text}: its subject names an element type. Select a class the library puts on its own element, and leave <body>, <html> and every other element of the page to the app.`,
@@ -111,7 +94,7 @@ export function rulesThatStyleThePage(stylesheet: postcss.Root): string[] {
       }
       if (!selector.requiresAClass && more.length > 0) {
         problems.push(
-          `${selector.text}: it requires no class and declares ${more.map(String).join("; ")}. Without a class, declare only custom properties and ${colorSchemeProperty}, and ${pageFontFamily} only on ${pageRoot}, so the library sets nothing else on a page's own <html> and <body>.`,
+          `${selector.text}: it requires no class and declares ${more.map(String).join("; ")}. Without a class, declare only custom properties and ${colorSchemeProperty}, so the library sets nothing else on a page's own <html> and <body>.`,
         );
       }
     }

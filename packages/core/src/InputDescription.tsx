@@ -20,6 +20,7 @@ const styles = stylex.create({
   root: {
     color: tokens["--osechi-color-text"],
     display: "block",
+    fontFamily: tokens["--osechi-font-family"],
     fontSize: `var(--input-description-size, calc(${tokens["--osechi-font-size-sm"]} - 0.125rem))`,
     lineHeight: 1.2,
     margin: 0,

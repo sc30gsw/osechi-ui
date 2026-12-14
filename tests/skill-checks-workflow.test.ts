@@ -1,6 +1,6 @@
 import { expect, test } from "vite-plus/test";
 import { repositoryRoot } from "#/scripts/repository.ts";
-import { shardsOf } from "#/scripts/run-skill-checks.ts";
+import { shardsOf } from "#/scripts/skill-check-costs.ts";
 import { legsOf, mergedReceiptLine } from "#/scripts/skill-checks-ci.ts";
 import { importChecks } from "#/scripts/skill-checks.ts";
 import { checkSkillNames } from "#/scripts/verification-skills.ts";
@@ -180,7 +180,9 @@ test(
     expect(skillsOf(legs)).toEqual(all);
     expect(skillsOf(await legsOf(repositoryRoot, " , "))).toEqual(all);
     const tabs = legs.filter(({ skill }) => skill === "verify-formal-tabs");
-    expect(tabs.length).toBe(shardsOf(await importChecks(repositoryRoot, "verify-formal-tabs")));
+    expect(tabs.length).toBe(
+      shardsOf("verify-formal-tabs", await importChecks(repositoryRoot, "verify-formal-tabs")),
+    );
     expect(tabs.map(({ shard }) => shard)).toEqual(tabs.map((_, index) => index + 1));
     expect(tabs.every(({ shards }) => shards === tabs.length)).toBe(true);
     expect(

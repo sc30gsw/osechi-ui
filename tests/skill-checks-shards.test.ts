@@ -1,12 +1,12 @@
 import { expect, test } from "vite-plus/test";
+import { runSkillsInWorktrees, shardOf } from "#/scripts/run-skill-checks.ts";
 import {
-  runSkillsInWorktrees,
-  shardCostTarget,
-  shardOf,
+  costedTasks,
+  secondsPerEstimate,
+  shardSecondsTarget,
   shardsOf,
-  skillCost,
   tasksOfShard,
-} from "#/scripts/run-skill-checks.ts";
+} from "#/scripts/skill-check-costs.ts";
 import { skillChecks, type Observed } from "#/scripts/skill-checks.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
@@ -40,32 +40,43 @@ test(
 );
 
 test(
-  "a skill is split into one shard per target cost of its runs and breaks, at least one",
+  "a task costs its measured seconds when the table has its key, else its estimate in seconds",
   { tags: ["rule:skill-checks-data-runner"] },
   () => {
-    expect(shardsOf(skillChecks({ run: [], breaks: [] }))).toBe(1);
-    const light = skillChecks({ run: [{ tool: "check" }], breaks: [breakOf("a")] });
-    expect(skillCost(light)).toBe(3 + 2);
-    expect(shardsOf(light)).toBe(1);
-    const heavy = skillChecks({
-      run: [{ tool: "e2e", files: ["apps/playground/tests/x.e2e.ts"] }],
-      breaks: Array.from({ length: 20 }, (_, index) => breakOf(`b${index}`)),
+    const checks = skillChecks({ run: [{ tool: "check" }], breaks: [breakOf("a"), breakOf("b")] });
+    expect(costedTasks("verify-cost", checks, {})).toEqual([
+      { key: "run:1", order: 0, cost: 3 * secondsPerEstimate },
+      { key: "break:a", order: 1, cost: 2 * secondsPerEstimate },
+      { key: "break:b", order: 2, cost: 2 * secondsPerEstimate },
+    ]);
+    expect(costedTasks("verify-cost", checks, { "run:1": 7, "break:b": 91 })).toEqual([
+      { key: "run:1", order: 0, cost: 7 },
+      { key: "break:a", order: 1, cost: 2 * secondsPerEstimate },
+      { key: "break:b", order: 2, cost: 91 },
+    ]);
+  },
+);
+
+test(
+  "a skill is split into one shard per target seconds of its checks, at least one and never more than its tasks",
+  { tags: ["rule:skill-checks-data-runner"] },
+  () => {
+    expect(shardsOf("verify-cost", skillChecks({ run: [], breaks: [] }))).toBe(1);
+    const checks = skillChecks({
+      run: [{ tool: "check" }],
+      breaks: Array.from({ length: 5 }, (_, index) => breakOf(`b${index}`)),
     });
-    expect(skillCost(heavy)).toBe(9 + 40);
-    expect(shardsOf(heavy)).toBe(Math.round(49 / shardCostTarget));
-    expect(shardsOf(heavy)).toBe(2);
-    const long = breakOf("long");
-    const oneTask = skillChecks({
-      run: [],
-      breaks: [
-        {
-          ...long,
-          steps: Array.from({ length: 20 }, () => long.steps[0] as (typeof long.steps)[number]),
-        },
-      ],
-    });
-    expect(skillCost(oneTask)).toBe(40);
-    expect(shardsOf(oneTask)).toBe(1);
+    const seconds = (each: number) =>
+      Object.fromEntries(
+        ["run:1", ...Array.from({ length: 5 }, (_, index) => `break:b${index}`)].map((key) => [
+          key,
+          each,
+        ]),
+      );
+    expect(shardsOf("verify-cost", checks, seconds(shardSecondsTarget / 6))).toBe(1);
+    expect(shardsOf("verify-cost", checks, seconds(shardSecondsTarget / 2))).toBe(3);
+    expect(shardsOf("verify-cost", checks, seconds(shardSecondsTarget))).toBe(6);
+    expect(shardsOf("verify-cost", checks, seconds(shardSecondsTarget * 50))).toBe(6);
   },
 );
 

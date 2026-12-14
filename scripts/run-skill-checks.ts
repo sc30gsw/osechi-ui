@@ -29,6 +29,7 @@ import {
   type Run,
   type SkillChecks,
 } from "#/scripts/skill-checks.ts";
+import { costedTasks, tasksOfShard, type Shard } from "#/scripts/skill-check-costs.ts";
 import { receiptLine, shardReceiptLine } from "#/scripts/pull-request-text.ts";
 import {
   checkSkillNames,
@@ -163,8 +164,6 @@ export type SkillJob = {
   readonly checks: SkillChecks;
 };
 
-export type Shard = { readonly index: number; readonly count: number };
-
 export type RunSkillsOptions = {
   readonly repoRoot: string;
   readonly skills: readonly SkillJob[];
@@ -183,67 +182,25 @@ type Task = {
   readonly run: (worktreeDirectory: string) => Promise<string[]>;
 };
 
-const stepCost: Record<Run["tool"], number> = { e2e: 3, vitest: 2, check: 1, tlc: 1 };
-const quickRunFactor = 3;
-export const shardCostTarget = 25;
-
-export function skillCost({ run, breaks }: SkillChecks): number {
-  const quick = run.reduce((total, { tool }) => total + stepCost[tool] * quickRunFactor, 0);
-  const broken = breaks.reduce(
-    (total, entry) =>
-      total + entry.steps.reduce((sum, { run: step }) => sum + stepCost[step.tool], 0),
-    0,
-  );
-  return quick + broken;
-}
-
-export function shardsOf(checks: SkillChecks): number {
-  const tasks = checks.run.length + checks.breaks.length;
-  return Math.max(1, Math.min(tasks, Math.round(skillCost(checks) / shardCostTarget)));
-}
-
-export function tasksOfShard<T extends { readonly order: number; readonly cost: number }>(
-  tasks: readonly T[],
-  { index, count }: Shard,
-): T[] {
-  const loads = Array.from({ length: count }, () => 0);
-  const owner = new Map<T, number>();
-  for (const task of [...tasks].sort((a, b) => b.cost - a.cost || a.order - b.order)) {
-    const lightest = loads.indexOf(Math.min(...loads));
-    loads[lightest] += task.cost;
-    owner.set(task, lightest + 1);
-  }
-  return tasks.filter((task) => owner.get(task) === index);
-}
-
 function tasksOf(
   { skill, checks }: SkillJob,
   job: number,
   mode: RunMode,
   execute: ExecuteCommand,
 ): Task[] {
-  const quick =
-    mode === "all" || mode === "run"
-      ? checks.run.map((run, index) => ({
-          job,
-          key: `run:${index + 1}`,
-          order: index,
-          cost: stepCost[run.tool] * quickRunFactor,
-          run: (worktreeDirectory: string) =>
-            runQuickCheck(skill, run, index, worktreeDirectory, execute),
-        }))
-      : [];
-  const breaks =
-    mode === "all" || mode === "breaks"
-      ? checks.breaks.map((entry, index) => ({
-          job,
-          key: `break:${entry.name}`,
-          order: checks.run.length + index,
-          cost: entry.steps.reduce((total, { run }) => total + stepCost[run.tool], 0),
-          run: (worktreeDirectory: string) => runBreak(skill, entry, worktreeDirectory, execute),
-        }))
-      : [];
-  return [...quick, ...breaks];
+  const quickCount = checks.run.length;
+  return costedTasks(skill, checks)
+    .filter(({ order }) => mode === "all" || (mode === "run") === order < quickCount)
+    .map(({ key, order, cost }) => ({
+      job,
+      key,
+      order,
+      cost,
+      run: (worktreeDirectory: string) =>
+        order < quickCount
+          ? runQuickCheck(skill, checks.run[order] as Run, order, worktreeDirectory, execute)
+          : runBreak(skill, checks.breaks[order - quickCount] as Break, worktreeDirectory, execute),
+    }));
 }
 
 export async function runSkillsInWorktrees({

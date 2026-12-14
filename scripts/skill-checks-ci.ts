@@ -2,7 +2,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { receiptLine } from "#/scripts/pull-request-text.ts";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
-import { affectedSkills, shardsOf } from "#/scripts/run-skill-checks.ts";
+import { affectedSkills } from "#/scripts/run-skill-checks.ts";
+import { shardsOf } from "#/scripts/skill-check-costs.ts";
 import { importChecks } from "#/scripts/skill-checks.ts";
 import { checkSkillNames } from "#/scripts/verification-skills.ts";
 
@@ -26,7 +27,10 @@ export async function legsOf(root: string, requested: string, base = ""): Promis
   const skills =
     wanted.length > 0 ? wanted.sort() : base === "" ? known : affectedSkills(root, base);
   const counts = await Promise.all(
-    skills.map(async (skill) => ({ skill, shards: shardsOf(await importChecks(root, skill)) })),
+    skills.map(async (skill) => ({
+      skill,
+      shards: shardsOf(skill, await importChecks(root, skill)),
+    })),
   );
   return counts.flatMap(({ skill, shards }) =>
     Array.from({ length: shards }, (_, index) => ({ skill, shard: index + 1, shards })),

@@ -9,7 +9,7 @@ export function DirectionSection() {
         The page is <output data-testid="direction-shown">{dir()}</output>. The toggle writes the
         other direction on the page's root, and every section mirrors.
       </p>
-      <Button aria-pressed={dir() === "rtl" ? "true" : "false"} onClick={toggleDirection}>
+      <Button aria-pressed={dir() === "rtl" ? "true" : "false"} onClick={() => toggleDirection()}>
         Right to left
       </Button>
       <Button

@@ -1,5 +1,4 @@
 import { createMemo } from "solid-js";
-import { containerQueryLayer, layerOrder, libraryCascadeLayer } from "#/src/layers.ts";
 import {
   type Breakpoint,
   breakpointWidths,
@@ -90,7 +89,7 @@ function rulesFor(queries: ContainerQueries, used: readonly Used[]): string | un
     );
     return [`@container (min-width: ${width}){${read.join("")}}`];
   });
-  return `${layerOrder}@layer ${libraryCascadeLayer}.${containerQueryLayer}{${[...registrations, ...readers].join("")}}`;
+  return [...registrations, ...readers].join("");
 }
 
 function keyOf([name, slot]: Used): string {

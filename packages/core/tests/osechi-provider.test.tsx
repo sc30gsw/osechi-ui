@@ -8,7 +8,6 @@ import { isPalette, palettes, paletteToken, primaryName, shades } from "#/src/co
 import { colorSchemeAttribute } from "#/src/color-schemes.ts";
 import type * as CreateTheme from "#/src/create-theme.ts";
 import { libraryStyleMark } from "#/src/style-prop-table.ts";
-import { layerOrder, libraryCascadeLayer } from "#/src/layers.ts";
 import { dist, library } from "#/tests/built-library.ts";
 import { elementsOf, valuesOf } from "#/tests/markup.ts";
 import { rulesThatStyleThePage } from "#/tests/page-rules.ts";
@@ -177,7 +176,7 @@ test("createTheme gives back the theme it is given", () => {
   expect(library.createTheme(given)).toBe(given);
 });
 
-test("on the server, the provider writes its theme as one marked style with the nonce it is given, in the library's layer, for generated themes, selectors and nonces", async (context) => {
+test("on the server, the provider writes its theme as one marked style with the nonce it is given, outside every cascade layer, for generated themes, selectors and nonces", async (context) => {
   await assertProperty(
     context,
     fc.property(
@@ -202,19 +201,11 @@ test("on the server, the provider writes its theme as one marked style with the 
         const [style] = styles;
         expect(valuesOf(style, "nonce")).toEqual(drawn.nonce === undefined ? [] : [drawn.nonce]);
         expect(valuesOf(style, libraryStyleMark)).toHaveLength(1);
-        const css = styleOf(html) ?? "";
-        const [layer, ...others] = postcss.parse(css.slice(layerOrder.length)).nodes;
-        const rules = layer?.type === "atrule" ? (layer.nodes ?? []) : [];
+        const rules = postcss.parse(styleOf(html) ?? "").nodes;
         const [rule] = rules;
 
-        expect(others).toEqual([]);
-        expect(css.startsWith(layerOrder)).toBe(true);
-        expect(layer?.type === "atrule" ? [layer.name, layer.params] : layer?.type).toEqual([
-          "layer",
-          libraryCascadeLayer,
-        ]);
         expect(rules.map((found) => (found.type === "rule" ? found.selector : found.type))).toEqual(
-          [drawn.selector],
+          [`:where(${drawn.selector})`],
         );
         expect(
           rule?.type === "rule"

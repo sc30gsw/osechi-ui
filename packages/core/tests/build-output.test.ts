@@ -16,10 +16,9 @@ import {
   colorLayer,
   colorSchemeLayer,
   componentLayer,
-  containerQueryLayer,
-  layerOrder,
   libraryLayerOrder,
   libraryLayers,
+  outerLayerOrder,
 } from "#/src/layers.ts";
 import { paletteToken, primaryName, shades } from "#/src/color-table.ts";
 import { builtComponents, builtSource, dist } from "#/tests/built-library.ts";
@@ -236,7 +235,7 @@ test("input validity and the modal backdrop compile to the platform's own select
 });
 
 test(
-  "the library layer ranks its colours, then its components, then its style props, then the colour-scheme rules, then the container queries a component writes at run time, and the hidden layer last",
+  "the library layer ranks its colours, then its components, then its style props, then the colour-scheme rules, and the hidden layer last",
   { tags: ["rule:stylesheet-starts-one-order"] },
   () => {
     expect(libraryLayers).toEqual([
@@ -244,7 +243,6 @@ test(
       componentLayer,
       STYLE_PROP_LAYER,
       colorSchemeLayer,
-      containerQueryLayer,
       HIDDEN_LAYER,
     ]);
     expect(nestedLayerOrder(libraryLayer())).toEqual([...libraryLayers]);
@@ -399,7 +397,7 @@ test(
   },
 );
 
-test("the stylesheet first ranks the SDK's layer before the library's, and the library layer first names its sub-layers in the order it ranks them, the hidden layer last: the two statements a component's run-time rules start with. StyleX's layers sit in the first sub-layer", () => {
+test("the stylesheet first ranks the SDK's layer before the library's, and the library layer first names its sub-layers in the order it ranks them, the hidden layer last. StyleX's layers sit in the first sub-layer", () => {
   const statement = (node: postcss.ChildNode | undefined) =>
     node?.type === "atrule" ? `@layer ${node.params};` : node?.toString();
   const [opening] = postcss.parse(stylesheet).nodes;
@@ -411,10 +409,8 @@ test("the stylesheet first ranks the SDK's layer before the library's, and the l
     }
   });
 
+  expect(statement(opening)).toBe(outerLayerOrder);
   expect(statement(first)).toBe(libraryLayerOrder);
-  expect(layerOrder).toBe(
-    `${statement(opening)}@layer ${LIBRARY_CASCADE_LAYER}{${statement(first)}}`,
-  );
   expect(components && nestedLayerOrder(components).length).toBeGreaterThan(0);
 });
 

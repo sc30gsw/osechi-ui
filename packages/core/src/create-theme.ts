@@ -17,7 +17,6 @@ import { gradientOf, type OsechiGradient } from "#/src/colors.ts";
 import { colorSchemeAttribute } from "#/src/color-schemes.ts";
 import { warnInTheBrowserDuringDevelopment } from "#/src/development-warning.ts";
 import { type Scale } from "#/src/style-prop-table.ts";
-import { colorLayer, layerOrder, libraryCascadeLayer } from "#/src/layers.ts";
 import { declarable } from "#/src/css-syntax.ts";
 import { cssValue, type ScaleKey, type ScaleValue, tokenOf } from "#/src/style-props.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
@@ -245,7 +244,7 @@ function scaleDeclarationsOf(theme: OsechiTheme): string[] {
 export function themeStyleSheet(theme: OsechiTheme, selector: string): string | undefined {
   const placed: [rule: (block: string) => string, declarations: string[]][] = [
     [
-      (block) => `${selector}${block}`,
+      (block) => `:where(${selector})${block}`,
       [
         ...scaleDeclarationsOf(theme),
         ...fontDeclarationsOf(theme),
@@ -258,13 +257,12 @@ export function themeStyleSheet(theme: OsechiTheme, selector: string): string | 
       primaryDeclarationsOf(theme.primaryColor),
     ],
     [
-      (block) =>
-        `@layer ${colorLayer}{@scope (${selector}){.${colorClass}:not(.${shadeClass})${block}}}`,
+      (block) => `@scope (${selector}){:where(.${colorClass}:not(.${shadeClass}))${block}}`,
       primaryShadeDeclarationsOf(theme.primaryShade),
     ],
     [
       (block) =>
-        `@layer ${colorLayer}{@scope (${selector}){.${colorClass}:not(.${shadeClass},.${whiteTextClass})${block}}}`,
+        `@scope (${selector}){:where(.${colorClass}:not(.${shadeClass},.${whiteTextClass}))${block}}`,
       primaryContrastDeclarationsOf(theme.primaryShade),
     ],
   ];
@@ -272,7 +270,7 @@ export function themeStyleSheet(theme: OsechiTheme, selector: string): string | 
     declarations.length === 0 ? [] : [rule(`{${declarations.join("")}}`)],
   );
   if (rules.length === 0 || !isWritable(selector)) return undefined;
-  return `${layerOrder}@layer ${libraryCascadeLayer}{${rules.join("")}}`;
+  return rules.join("");
 }
 
 export function createTheme(theme: OsechiTheme): OsechiTheme {

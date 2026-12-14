@@ -1,8 +1,5 @@
 import type { Page } from "playwright";
-import {
-  BEHAVIOUR_SDK_LAYER,
-  LIBRARY_CASCADE_LAYER,
-} from "../../../../packages/core/build-pipeline.mjs";
+import { BEHAVIOUR_SDK_LAYER } from "../../../../packages/core/build-pipeline.mjs";
 import { libraryStyleMark } from "../../../../packages/core/src/style-prop-table.ts";
 
 export function stylesAddedToThePage(page: Page): Promise<string[]> {
@@ -23,6 +20,7 @@ type PageStyleRule = {
   addedAtRunTime: boolean;
   fromTheLibrary: boolean;
   layers: string[];
+  properties: string[];
   important: string[];
   text: string;
 };
@@ -31,10 +29,8 @@ export function outsideTheSdkLayer(rule: PageStyleRule): boolean {
   return rule.layers[0] !== BEHAVIOUR_SDK_LAYER;
 }
 
-export function namesTheLibraryLayer(rule: PageStyleRule): boolean {
-  return rule.layers.some(
-    (layer) => layer === LIBRARY_CASCADE_LAYER || layer.startsWith(`${LIBRARY_CASCADE_LAYER}.`),
-  );
+export function inALayerOrSetsMoreThanCustomProperties(rule: PageStyleRule): boolean {
+  return rule.layers.length > 0 || rule.properties.some((name) => !name.startsWith("--"));
 }
 
 export function pageStyleRules(page: Page): Promise<PageStyleRule[]> {
@@ -54,6 +50,10 @@ export function pageStyleRules(page: Page): Promise<PageStyleRule[]> {
         found.push({
           ...source,
           layers: rule instanceof CSSLayerStatementRule ? [...layers, ...rule.nameList] : layers,
+          properties:
+            "style" in rule && rule.style instanceof CSSStyleDeclaration
+              ? Array.from(rule.style)
+              : [],
           important: style
             ? Array.from(style).filter((name) => style.getPropertyPriority(name) === "important")
             : [],

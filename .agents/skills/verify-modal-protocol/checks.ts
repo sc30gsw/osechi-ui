@@ -27,8 +27,8 @@ export default skillChecks({
       edits: [
         {
           file: "packages/core/src/Modal.tsx",
-          replace: "open: props.opened,",
-          with: "open: props.opened,\n    closeOnOutsidePress: false,",
+          replace: "closeOnOutsidePress: props.closeOnClickOutside,",
+          with: "closeOnOutsidePress: false,",
         },
       ],
       steps: [failsOnTheFirstSequence],

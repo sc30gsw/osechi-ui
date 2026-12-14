@@ -102,9 +102,7 @@ describe.each<Position>(["before", "after"])(
       "the first order statement of the built stylesheet is the host's, theme, base, components, utilities",
       { tags: ["rule:stylesheet-starts-one-order"] },
       async () => {
-        const [first, ...rest] = layerStatementsOf(await builtWith(position)).filter(
-          (statement) => statement !== "properties",
-        );
+        const [first, ...rest] = layerStatementsOf(await builtWith(position));
 
         expect(first).toBe(hostLayerOrder.replace(/^@layer /, "").replace(/;$/, ""));
         expect(rest.filter((statement) => /\b(ui-sdk|osechi)\b/.test(statement))).toEqual([]);

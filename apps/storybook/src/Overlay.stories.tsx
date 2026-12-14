@@ -1,4 +1,5 @@
 import { Overlay, type OverlayProps } from "@osechi/core";
+import type { JSX } from "@solidjs/web";
 import { argTypesOf } from "virtual:story-controls";
 import { expect } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
@@ -75,10 +76,29 @@ export const Centered: Story = {
   },
 };
 
+const positioned = (overlay: JSX.Element) => (
+  <div style={{ position: "relative", height: "8rem", background: "white" }}>{overlay}</div>
+);
+
 export const AsSection: Story = {
-  render: () => <Overlay component="section" data-testid="overlay" />,
+  render: () => positioned(<Overlay component="section" data-testid="overlay" />),
   play: async ({ canvas }) => {
     await expect(canvas.getByTestId("overlay").tagName).toBe("SECTION");
+  },
+};
+
+export const RenderedAsALink: Story = {
+  render: () =>
+    positioned(
+      <Overlay
+        data-testid="overlay"
+        renderRoot={(root) => <a href="#rendered-as-a-link" aria-label="Dimmed area" {...root} />}
+      />,
+    ),
+  play: async ({ canvas }) => {
+    const overlay = canvas.getByTestId("overlay");
+    await expect(overlay.tagName).toBe("A");
+    await expect(overlay).toHaveAttribute("href", "#rendered-as-a-link");
   },
 };
 

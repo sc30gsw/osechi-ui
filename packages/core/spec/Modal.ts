@@ -10,6 +10,7 @@ const reference = {
     "closeButtonProps",
     "keepMounted",
     "keepMountedMode",
+    "stackId",
   ],
   parts: [],
   variables: ["--mb-z-index"],
@@ -22,6 +23,18 @@ const closed = (props: Record<string, unknown>) =>
 export const modalSpec: FunctionSpec<typeof reference> = {
   reference,
   entries: [
+    {
+      says: "a Modal whose stackId names no Modal.Stack draws its overlay as a lone Modal does",
+      about: "prop stackId",
+      fixture: fixture("Modal", { label: "Dialog", opened: true, stackId: "settings" }, "Body"),
+      assert: ({ at }) => {
+        expect(
+          getComputedStyle(at({ part: "overlay" })).backgroundColor,
+          "the overlay's background",
+        ).not.toBe("rgba(0, 0, 0, 0)");
+      },
+      status: "holds",
+    },
     {
       says: "an open Modal draws its overlay, and withOverlay={false} draws none",
       about: "prop withOverlay",

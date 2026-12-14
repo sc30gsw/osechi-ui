@@ -1,5 +1,5 @@
 import type { Page } from "playwright";
-import { describe } from "@e2e-dev/web";
+import { type Browser, describe } from "@e2e-dev/web";
 import { type App, expect } from "e2e";
 import { parseAction } from "../../../../scripts/formal/state-graph.ts";
 import { pathBetween, type StepTable } from "../../../../scripts/formal/step-table.ts";
@@ -25,6 +25,11 @@ export type GraphReplay<State extends object> = {
   countedPerInternalStep: 0 | 1;
   told: (state: Partial<State>) => string;
   toldAct: (label: string) => string;
+  recorded?: {
+    isolate: (browser: Browser, page: Page) => Promise<void>;
+    before: (browser: Browser, told: string) => Promise<void>;
+    after: (browser: Browser, told: string) => Promise<void>;
+  };
 };
 
 type Replay<State> = { from: State; label: string; to: State; internal: number; name: string };
@@ -132,13 +137,16 @@ export function replayGraph<State extends object>(
           started = true;
           reached = replay.table.start;
         }
+        await replay.recorded?.isolate(browser, page);
         await bringTo(from);
+        await replay.recorded?.before(browser, name);
         const counted = await replay.count(page);
         await perform(label);
         const shown = replay.shown(label, to);
         await replay.agrees(page, shown);
         await settled(page);
         await replay.agrees(page, shown);
+        await replay.recorded?.after(browser, name);
         expect(
           (await replay.count(page)) - counted,
           "the app heard each request the model's internal steps deliver, once",

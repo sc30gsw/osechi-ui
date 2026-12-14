@@ -10,6 +10,7 @@ import {
   accordionSuccessors,
   buttonStatesSuccessors,
   inputStatesSuccessors,
+  modalStackSuccessors,
   rovingSuccessors,
   stepOverSuccessors,
 } from "#/tests/support/formal-successors.ts";
@@ -20,6 +21,7 @@ const controlledTabs = "formal/tabs/ControlledTabs.tla";
 const buttonStates = "formal/button-states/ButtonStates.tla";
 const accordion = accordionModel;
 const inputStates = "formal/input-states/InputStates.tla";
+const modalStack = "formal/modal-stack/ModalStack.tla";
 
 type Model =
   | typeof rovingList
@@ -27,7 +29,8 @@ type Model =
   | typeof controlledTabs
   | typeof buttonStates
   | typeof accordion
-  | typeof inputStates;
+  | typeof inputStates
+  | typeof modalStack;
 
 const graphs = new Map<Model, Promise<StateGraph>>();
 
@@ -131,6 +134,24 @@ test(
     ]) {
       expect(() => accordionStartOf({ ...modelledAccordion, items })).toThrow(accordionModel);
     }
+  },
+);
+
+test(
+  "TLC passes ModalStack and reaches 16 states: the stack of three Modals that opens and closes, one for the empty stack, 3 for a stack of one, 6 for two and 6 for three",
+  { tags: ["rule:restated-model-modal-stack-tied"] },
+  async () => {
+    expect((await graphOf(modalStack)).states.size).toBe(16);
+  },
+);
+
+test(
+  "the modal stack model takes, from each state it reaches, the stack and the covered set that the kernel in packages/core/src/modal-stack.ts gives for an open, a close, an Escape and a close of all",
+  { tags: ["rule:restated-model-modal-stack-tied"] },
+  async () => {
+    expect(disagreementsOf(await graphOf(modalStack), modalStack, modalStackSuccessors)).toEqual(
+      [],
+    );
   },
 );
 

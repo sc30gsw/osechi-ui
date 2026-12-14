@@ -1,0 +1,192 @@
+import type { Locator, Page } from "playwright";
+import { afterEach, describe } from "@e2e-dev/web";
+import { expect } from "e2e";
+import { checkedGraph } from "../../../scripts/formal/tlc.ts";
+import { initialStateWhere, parseAction } from "../../../scripts/formal/state-graph.ts";
+import { stepTable } from "../../../scripts/formal/step-table.ts";
+import { numbersIn, type TlaValue } from "../../../scripts/formal/tla-value.ts";
+import {
+  closerName,
+  modalStackNames,
+  modalStackSection,
+  openerName,
+  stackedModals,
+} from "#/src/sections/modal-stack-setups.ts";
+import { caption, focusOn } from "#/tests/support/captions.ts";
+import { type GraphReplay, projected, replayGraph } from "#/tests/support/graph-replay.ts";
+import { manuallyOpenedTest as test } from "#/tests/support/e2e-playground.ts";
+import { consoleProblemsSinceLastAsked, opened } from "#/tests/support/opening.ts";
+
+afterEach(() => {
+  expect(
+    consoleProblemsSinceLastAsked(),
+    "the console errors, warnings and page errors that the pages opened through opened reported during this test, or before it in a hook. Fix their cause, or give opened the message a page must report as reportsToTheConsole.",
+  ).toEqual([]);
+});
+
+const where = "the playground's Modal stack";
+const labels: readonly string[] = stackedModals.map(({ label }) => label);
+
+type Seen = { stack: number[] };
+
+const graph = await checkedGraph("formal/modal-stack/ModalStack.tla");
+
+function modalIn(parameters: readonly TlaValue[]): number {
+  const [index] = parameters;
+  if (typeof index !== "number") throw new Error(`${JSON.stringify(parameters)} names no Modal.`);
+  return index;
+}
+
+function labelOf(index: number): string {
+  const label = labels[index];
+  if (label === undefined) throw new Error(`${index} is no Modal of ${labels.join(", ")}.`);
+  return label;
+}
+
+function toldStack(stack: readonly number[]): string {
+  return stack.length === 0 ? "no Modal open" : `${stack.map(labelOf).join(", then ")} open`;
+}
+
+async function buttonNamed(page: Page, name: string): Promise<Locator> {
+  const reachable = page.locator(
+    `section[aria-label="${modalStackSection}"] [role=dialog]:popover-open:not([inert] *)`,
+  );
+  const scope = (await reachable.count()) > 0 ? reachable.last() : page;
+  return scope.getByRole("button", { name, exact: true });
+}
+
+async function settledOn(page: Page): Promise<void> {
+  await expect
+    .poll(async () => (await drawnOn(page)).open.length === (await orderOn(page)).length, {
+      timeout: 5_000,
+      intervals: [50],
+    })
+    .toBe(true);
+}
+
+async function press(page: Page, name: string): Promise<void> {
+  await settledOn(page);
+  await (await buttonNamed(page, name)).click();
+  await settledOn(page);
+}
+
+async function orderOn(page: Page): Promise<number[]> {
+  const told = (await page.getByText(modalStackNames.order).locator("output").textContent()) ?? "";
+  return told === modalStackNames.none
+    ? []
+    : told.split(", ").map((label) => {
+        const index = labels.indexOf(label);
+        if (index === -1) throw new Error(`the page lists ${label}, which is no Modal.`);
+        return index;
+      });
+}
+
+type Drawn = { open: string[]; drawn: string[] };
+
+function drawnOn(page: Page): Promise<Drawn> {
+  return page.evaluate((section) => {
+    const dialogs = [
+      ...document.querySelectorAll<HTMLElement>(`section[aria-label="${section}"] [role=dialog]`),
+    ];
+    const open = dialogs.filter((dialog) => dialog.matches(":popover-open"));
+    const nameOf = (dialog: HTMLElement) => dialog.querySelector("h2")?.textContent ?? "";
+    return {
+      open: open.map(nameOf),
+      drawn: open
+        .filter((dialog) => {
+          const overlay = dialog.parentElement?.querySelector<HTMLElement>(
+            "[data-slot=dialog-backdrop]",
+          );
+          return (
+            overlay !== undefined &&
+            overlay !== null &&
+            getComputedStyle(overlay).backgroundColor !== "rgba(0, 0, 0, 0)"
+          );
+        })
+        .map(nameOf),
+    };
+  }, modalStackSection);
+}
+
+async function agrees(page: Page, shown: Partial<Seen>): Promise<void> {
+  const stack = shown.stack ?? [];
+  await expect
+    .poll(async () => projected({ stack: await orderOn(page) }, shown), {
+      timeout: 1_000,
+      intervals: [50],
+    })
+    .toEqual(shown);
+  await expect
+    .poll(
+      async () => {
+        const { open, drawn } = await drawnOn(page);
+        return { open: open.sort(), drawn };
+      },
+      { timeout: 2_000, intervals: [50] },
+    )
+    .toEqual({
+      open: stack.map(labelOf).sort(),
+      drawn: stack.length === 0 ? [] : [labelOf(stack[stack.length - 1])],
+    });
+}
+
+const start = initialStateWhere(graph, "formal/modal-stack/ModalStack.tla", () => true);
+
+const component = "Modal.Stack";
+const noPause = 0;
+
+const replay: GraphReplay<Seen> = {
+  recorded: {
+    isolate: async (browser, page) => {
+      if ((await page.locator("#recording-caption").count()) === 0) {
+        await focusOn(browser, "modal-stack", component);
+      }
+    },
+    before: async (browser, told) => {
+      await caption(browser, component, `Step: before. ${told}`, noPause);
+    },
+    after: async (browser, told) => {
+      await caption(browser, component, `Step: after. ${told}`, noPause);
+    },
+  },
+  name: where,
+  table: stepTable(graph, start, (vars) => ({ stack: numbersIn(vars.stack, where) })),
+  actions: {
+    open: (page, parameters) => press(page, openerName(labelOf(modalIn(parameters)))),
+    close: (page, parameters) => press(page, closerName(labelOf(modalIn(parameters)))),
+    closeAll: (page) => press(page, modalStackNames.closeAll),
+    escape: async (page) => {
+      await settledOn(page);
+      await page.keyboard.press("Escape");
+      await settledOn(page);
+    },
+  },
+  alsoFrom: () => [],
+  shown: (_label, to) => to,
+  reset: (page, url) => opened(page, url, "hydrated"),
+  read: async (page) => ({ stack: await orderOn(page) }),
+  agrees,
+  count: () => Promise.resolve(0),
+  countedPerInternalStep: 0,
+  told: ({ stack }) => `with ${stack === undefined ? "the Modals as they were" : toldStack(stack)}`,
+  toldAct: (label) => {
+    const { action, parameters } = parseAction(label);
+    if (action === "open") return `open ${labelOf(modalIn(parameters))}`;
+    if (action === "close") return `close ${labelOf(modalIn(parameters))}`;
+    if (action === "closeAll") return "close all";
+    return "press Escape";
+  },
+};
+
+describe(
+  "the model of Modal.Stack, replayed on the playground",
+  { tags: ["rule:drive-generated-check-replay", "rule:restated-model-modal-stack-tied"] },
+  () => {
+    test("reaches 16 states from the playground's start: every order of every subset of the three Modals", ({
+      platform: _platform,
+    }) => {
+      expect(replay.table.states.size).toBe(16);
+    });
+    replayGraph(replay, test);
+  },
+);

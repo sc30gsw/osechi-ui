@@ -17,6 +17,7 @@ import { GridSection } from "#/src/sections/GridSection.tsx";
 import { GroupSection } from "#/src/sections/GroupSection.tsx";
 import { LoaderSection } from "#/src/sections/LoaderSection.tsx";
 import { ModalSection } from "#/src/sections/ModalSection.tsx";
+import { ModalStackSection } from "#/src/sections/ModalStackSection.tsx";
 import { PrimitivesSection } from "#/src/sections/PrimitivesSection.tsx";
 import { SizeRadiusMotionSection } from "#/src/sections/SizeRadiusMotionSection.tsx";
 import { SimpleGridSection } from "#/src/sections/SimpleGridSection.tsx";
@@ -73,6 +74,7 @@ export default function App() {
         <InputSection />
         <TextInputSection />
         <ModalSection />
+        <ModalStackSection />
         <BoxSection />
         <StylesApiSection />
         <SpaceSection />

@@ -16,6 +16,7 @@ import {
   inputWiring,
   unheldInputWiring,
 } from "#/packages/core/src/input-states.ts";
+import { isCovered, stackAfter, topOf } from "#/packages/core/src/modal-stack.ts";
 import { stepPastDisabled } from "#/packages/core/src/roving-step.ts";
 import {
   afterClick,
@@ -342,5 +343,31 @@ export function inputStatesSuccessors(vars: Vars): Successor[] {
     toggled("toggleError", "error"),
     toggled("toggleSuccess", "success"),
     toggled("toggleInvalid", "invalid"),
+  ];
+}
+
+const stackedModals = [0, 1, 2] as const;
+
+export function modalStackSuccessors(vars: Vars): Successor[] {
+  const stack = numbersIn(vars.stack, "ModalStack").map(String);
+  const become = (label: string, next: readonly string[]): Successor => ({
+    label,
+    to: {
+      ...vars,
+      stack: next.map(Number),
+      covered: next
+        .filter((id) => isCovered(next, id))
+        .map(Number)
+        .sort((one, other) => one - other),
+    },
+  });
+  const top = topOf(stack);
+  return [
+    ...stackedModals.flatMap((modal) => [
+      become(`open_${modal}`, stackAfter(stack, { opens: String(modal) })),
+      become(`close_${modal}`, stackAfter(stack, { closes: String(modal) })),
+    ]),
+    ...(top === undefined ? [] : [become("escape", stackAfter(stack, { closes: top }))]),
+    become("closeAll", stackAfter(stack, { closesAll: true })),
   ];
 }

@@ -82,6 +82,7 @@ export const registry = {
   InputSuccess: { coveredBy: "Input" },
   InputWrapper: { coveredBy: "Input" },
   Loader: { function: { written: loaderSpec }, look: { written: loaderLook } },
+  ModalStack: { coveredBy: "Modal" },
   OptionalPortal: { coveredBy: "Portal" },
   Portal: { function: { written: portalSpec }, look: "draws none" },
   Overlay: { function: { written: overlaySpec }, look: { written: overlayLook } },

@@ -454,7 +454,7 @@ test(
       "run `node scripts/check-duplicate-pull-request-title.ts --title <title>`",
     );
     expect(parts.get("7. Open it")).toContain(
-      "never close an open pull request to open a replacement with the same title",
+      "never close an open pull request to open a replacement with the same title or a near-identical one",
     );
     for (const part of ["Merge status", "What this skill does not cover"]) {
       expect(parts.get(part)).toContain(

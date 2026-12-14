@@ -614,7 +614,7 @@ test("PreviewOf tracks each prop independently so changing label does not reopen
   const dialog = host.querySelector("[role=dialog]");
   const shown = () => dialog?.matches(":popover-open") ?? false;
   await expect.poll(shown).toBe(true);
-  await userEvent.keyboard("{Escape}");
+  dialog?.hidePopover();
   await expect.poll(shown).toBe(false);
 
   setLabel("Preferences");

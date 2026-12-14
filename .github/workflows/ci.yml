@@ -83,27 +83,56 @@ jobs:
       matrix:
         include:
           - script: e2e:run
-            arguments: --target chromium --shard 1/2
+            arguments: --target chromium --shard 1/4
+            engines: chromium
           - script: e2e:run
-            arguments: --target chromium --shard 2/2
+            arguments: --target chromium --shard 2/4
+            engines: chromium
           - script: e2e:run
-            arguments: --target firefox --shard 1/2
+            arguments: --target chromium --shard 3/4
+            engines: chromium
           - script: e2e:run
-            arguments: --target firefox --shard 2/2
+            arguments: --target chromium --shard 4/4
+            engines: chromium
           - script: e2e:run
-            arguments: --target webkit --shard 1/2
+            arguments: --target firefox --shard 1/4
+            engines: firefox
           - script: e2e:run
-            arguments: --target webkit --shard 2/2
+            arguments: --target firefox --shard 2/4
+            engines: firefox
+          - script: e2e:run
+            arguments: --target firefox --shard 3/4
+            engines: firefox
+          - script: e2e:run
+            arguments: --target firefox --shard 4/4
+            engines: firefox
+          - script: e2e:run
+            arguments: --target webkit --shard 1/4
+            engines: webkit
+          - script: e2e:run
+            arguments: --target webkit --shard 2/4
+            engines: webkit
+          - script: e2e:run
+            arguments: --target webkit --shard 3/4
+            engines: webkit
+          - script: e2e:run
+            arguments: --target webkit --shard 4/4
+            engines: webkit
           - script: e2e:dev
             arguments: ""
+            engines: chromium firefox webkit
           - script: e2e:storybook
             arguments: --target chromium
+            engines: chromium
           - script: e2e:storybook
             arguments: --target firefox
+            engines: firefox
           - script: e2e:storybook
             arguments: --target webkit
+            engines: webkit
           - script: e2e:stylex
             arguments: ""
+            engines: chromium firefox webkit
     steps:
       - uses: actions/checkout@v7
         with:
@@ -117,7 +146,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-      - run: vp exec playwright install --with-deps chromium firefox webkit
+      - run: vp exec playwright install --with-deps ${{ matrix.engines }}
       - run: vp run build:packages
       - run: vp run ${{ matrix.script }} ${{ matrix.arguments }}
         env:

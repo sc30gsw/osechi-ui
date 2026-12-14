@@ -3,8 +3,8 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join, relative } from "node:path";
 import { distSpecifier, libraryLayout } from "../../scripts/dist-specifiers.ts";
+import { STYLEX_MODULE } from "#/stylex-module.mjs";
 
-const STYLEX_MODULE = "@stylexjs/stylex";
 const PARTS_MODULE = "parts";
 const PARTS_DECLARATION = `${PARTS_MODULE}.d.ts`;
 const PART_TYPE = "CompiledPart";

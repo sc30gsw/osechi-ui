@@ -369,7 +369,7 @@ export const fixtures: {
     takesDisplay: false,
     polymorphic: false,
     elementProps: { children: true },
-    props: { label: "Label", opened: false, children: "Content" },
+    props: { label: "Label", opened: true, children: "Content" },
   },
   SimpleGrid: {
     tag: "div",

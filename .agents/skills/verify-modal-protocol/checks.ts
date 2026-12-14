@@ -39,8 +39,8 @@ export default skillChecks({
       edits: [
         {
           file: "packages/core/src/Modal.tsx",
-          replace: "if (!open) untrack(() => props.onClose)?.();",
-          with: "if (!open) return;",
+          replace: "untrack(() => props.onClose)?.();",
+          with: "untrack(() => props.onClose);",
         },
       ],
       steps: [failsOnTheFirstSequence],

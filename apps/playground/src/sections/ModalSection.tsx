@@ -11,6 +11,7 @@ export function ModalSection() {
       <p>The app records the modal as {modalOpened() ? "opened" : "closed"}.</p>
       <Modal
         label="Settings"
+        keepMounted
         opened={modalOpened()}
         onClose={() => setModalOpened(false)}
         ref={refOf("Modal")}

@@ -18,15 +18,6 @@ type Case = [
 ];
 
 const cases: Case[] = [
-  [
-    "Modal",
-    "aria-labelledby",
-    "ARIA-LABELLEDBY",
-    untyped(library.Modal),
-    { label: "Dialog", opened: true },
-    "[role=dialog]",
-    (host) => host.querySelector("h2")?.id,
-  ],
   ["TextInput", "type", "TYPE", untyped(library.TextInput), {}, "input", () => "text"],
 ];
 

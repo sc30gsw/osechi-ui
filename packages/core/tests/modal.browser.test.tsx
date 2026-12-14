@@ -15,7 +15,9 @@ await new Promise((loaded, failed) => {
   document.head.append(stylesheet);
 });
 
-function mounted(initial: boolean, onClose: () => void = () => undefined) {
+type Given = Record<string, unknown>;
+
+function mounted(initial: boolean, given: Given = {}) {
   const [opened, setOpened] = createSignal(initial);
   const closed: string[] = [];
   const host = document.createElement("div");
@@ -24,16 +26,16 @@ function mounted(initial: boolean, onClose: () => void = () => undefined) {
     () =>
       createComponent(library.Modal, {
         label: "Dialog",
+        ...given,
         get opened() {
           return opened();
         },
         onClose: () => {
           closed.push("closed");
           setOpened(false);
-          onClose();
         },
         children: "Body",
-      }),
+      } as never),
     host,
   );
   return {
@@ -93,3 +95,144 @@ test("the app opening and closing the Modal calls no onClose", async () => {
   await expect.poll(() => content(page.host)?.matches(":popover-open") ?? false).toBe(false);
   expect(page.closed).toEqual([]);
 });
+
+const overlayOf = (host: HTMLElement) =>
+  host.querySelector<HTMLElement>("[data-slot=dialog-backdrop]");
+
+const shown = (host: HTMLElement) => expect.poll(() => content(host)?.matches(":popover-open"));
+
+test("closeOnEscape false keeps the Modal open on Escape and calls no onClose", async () => {
+  using page = mounted(true, { closeOnEscape: false });
+  await shown(page.host).toBe(true);
+  await userEvent.keyboard("{Escape}");
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  expect(page.opened()).toBe(true);
+  expect(page.closed).toEqual([]);
+  expect(content(page.host)?.matches(":popover-open")).toBe(true);
+});
+
+test("closeOnClickOutside false keeps the Modal open on a press on the overlay", async () => {
+  using page = mounted(true, { closeOnClickOutside: false });
+  await shown(page.host).toBe(true);
+  await browserPage
+    .elementLocator(overlayOf(page.host) as HTMLElement)
+    .click({ position: { x: 2, y: 2 } });
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  expect(page.opened()).toBe(true);
+  expect(page.closed).toEqual([]);
+});
+
+test("withOverlay false renders no overlay, and withCloseButton false no Close button", async () => {
+  using page = mounted(true, { withOverlay: false, withCloseButton: false });
+  await shown(page.host).toBe(true);
+  expect(overlayOf(page.host)).toBeNull();
+  expect(page.host.querySelector("button")).toBeNull();
+  expect(page.host.querySelector("h2")?.textContent).toBe("Dialog");
+});
+
+test("closeButtonProps reach the Close button", async () => {
+  using page = mounted(true, { closeButtonProps: { "aria-label": "Dismiss", "data-kept": "y" } });
+  await shown(page.host).toBe(true);
+  const close = page.host.querySelector("button");
+  expect(close?.getAttribute("aria-label")).toBe("Dismiss");
+  expect(close?.getAttribute("data-kept")).toBe("y");
+  await userEvent.click(close as HTMLElement);
+  await expect.poll(() => page.opened()).toBe(false);
+  expect(page.closed).toEqual(["closed"]);
+});
+
+test.each([
+  [true, true],
+  [false, false],
+])(
+  "with returnFocus %s, closing the Modal returns focus to the opener: %s",
+  async (returnFocus, returns) => {
+    const opener = document.createElement("button");
+    opener.textContent = "Open";
+    document.body.append(opener);
+    try {
+      using page = mounted(false, { returnFocus });
+      opener.focus();
+      page.setOpened(true);
+      flush();
+      await shown(page.host).toBe(true);
+      await expect.poll(() => page.host.contains(document.activeElement)).toBe(true);
+      await userEvent.click(page.host.querySelector("button") as HTMLElement);
+      await expect.poll(() => page.opened()).toBe(false);
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      expect(document.activeElement === opener).toBe(returns);
+    } finally {
+      opener.remove();
+    }
+  },
+);
+
+test.each([
+  [true, false],
+  [false, true],
+])(
+  "with trapFocus %s, the page behind the open Modal can take focus: %s",
+  async (trapFocus, can) => {
+    const behind = document.createElement("button");
+    behind.textContent = "Behind";
+    document.body.append(behind);
+    try {
+      using page = mounted(false, { trapFocus });
+      page.setOpened(true);
+      flush();
+      await shown(page.host).toBe(true);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      behind.focus();
+      expect(document.activeElement === behind).toBe(can);
+    } finally {
+      behind.remove();
+    }
+  },
+);
+
+test.each([
+  [true, true],
+  [false, false],
+])(
+  "with lockScroll %s, the page behind the open Modal is locked: %s",
+  async (lockScroll, locked) => {
+    const before = getComputedStyle(document.documentElement).overflow;
+    using page = mounted(false, { lockScroll });
+    page.setOpened(true);
+    flush();
+    await shown(page.host).toBe(true);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    const during = [document.documentElement, document.body].map(
+      (node) => getComputedStyle(node).overflow,
+    );
+    expect(during.some((overflow) => overflow === "hidden") || during.includes("clip")).toBe(
+      locked,
+    );
+    expect(before).not.toBe("hidden");
+  },
+);
+
+test("a Modal that does not keep its content mounted holds none while closed", async () => {
+  using page = mounted(true);
+  await shown(page.host).toBe(true);
+  expect(page.host.textContent).toContain("Body");
+  page.setOpened(false);
+  flush();
+  await expect.poll(() => page.host.textContent?.includes("Body")).toBe(false);
+});
+
+test.each([
+  ["activity", false],
+  ["display-none", true],
+])(
+  "a kept closed Modal with keepMountedMode %s keeps its content and is display none: %s",
+  async (keepMountedMode, hidden) => {
+    using page = mounted(true, { keepMounted: true, keepMountedMode });
+    await shown(page.host).toBe(true);
+    page.setOpened(false);
+    flush();
+    await expect.poll(() => content(page.host)?.matches(":popover-open") ?? false).toBe(false);
+    expect(page.host.textContent).toContain("Body");
+    expect((page.host.firstElementChild as HTMLElement).style.display === "none").toBe(hidden);
+  },
+);

@@ -58,7 +58,7 @@ function compiledClass(style: CompiledPart): string {
     .join(" ");
 }
 
-type PartAttributes = Readonly<Record<string, string | number | boolean | undefined>> & {
+export type PartAttributes = Readonly<Record<string, string | number | boolean | undefined>> & {
   readonly class?: never;
   readonly style?: never;
 };

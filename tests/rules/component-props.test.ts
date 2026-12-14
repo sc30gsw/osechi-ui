@@ -393,6 +393,17 @@ test(
       InputPlaceholder: { error: "false" },
       InputWrapper: { labelElement: '"label"', required: "false" },
       Loader: { type: '"oval"' },
+      Modal: {
+        closeOnClickOutside: "true",
+        closeOnEscape: "true",
+        keepMounted: "false",
+        keepMountedMode: '"activity"',
+        lockScroll: "true",
+        returnFocus: "true",
+        trapFocus: "true",
+        withCloseButton: "true",
+        withOverlay: "true",
+      },
       Portal: { reuseTargetNode: "true" },
       Overlay: { component: '"div"' },
       SimpleGrid: { autoFlow: '"auto-fill"' },
@@ -517,7 +528,7 @@ test("a component is stateful when a prop drives its state, a callback other tha
   );
 
   expect(behaviour).toEqual({
-    Dialog: ["opened", "size"],
+    Dialog: ["opened", "onClose", "size"],
     Owner: ["value", "defaultValue", "onChange", "tone"],
     Part: ["size"],
     Rooted: [],

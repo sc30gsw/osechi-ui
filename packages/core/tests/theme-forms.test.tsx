@@ -259,11 +259,11 @@ test("a Modal takes styles and vars as functions of the theme on its parts", () 
     within({ primaryColor: "grape" }, () =>
       createComponent(library.Modal, {
         label: "Label",
-        opened: false,
+        opened: true,
         styles: (theme) => ({ root: { "--a": "styles", "--b": theme.primaryColor ?? "" } }),
         vars: (theme) => ({
           root: { "--a": "vars" },
-          content: { "--c": theme.primaryColor ?? "" },
+          body: { "--c": theme.primaryColor ?? "" },
         }),
         attributes: { root: { "data-kept": "y" } },
       }),
@@ -272,7 +272,7 @@ test("a Modal takes styles and vars as functions of the theme on its parts", () 
   const dialog = partOf(elements, "osechi-Modal-root");
 
   expect(styleOf(dialog)).toMatchObject({ "--a": "vars", "--b": "grape" });
-  expect(styleOf(partOf(elements, "osechi-Modal-content"))).toEqual({ "--c": "grape" });
+  expect(styleOf(partOf(elements, "osechi-Modal-body"))).toEqual({ "--c": "grape" });
   expect(valuesOf(dialog, "data-kept")).toEqual(["y"]);
 });
 

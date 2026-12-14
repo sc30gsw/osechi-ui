@@ -1,5 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
-import { createUniqueId, untrack } from "solid-js";
+import { createUniqueId, merge, Show, untrack } from "solid-js";
+import type { KeepMountedMode } from "#/src/keep-mounted.ts";
 import { createBehaviour, dialog } from "#/src/headless.ts";
 import {
   createParts,
@@ -7,6 +8,7 @@ import {
   type ElementProps,
   extend,
   type OpenedProps,
+  type PartAttributes,
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
@@ -15,6 +17,9 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 const styles = stylex.create({
   root: {
+    display: "contents",
+  },
+  content: {
     backgroundColor: tokens["--osechi-color-body"],
     borderColor: tokens["--osechi-color-border"],
     borderRadius: tokens["--osechi-radius-md"],
@@ -47,18 +52,28 @@ const styles = stylex.create({
     paddingBlock: "0.5rem",
     paddingInline: "1rem",
   },
-  heading: {
+  title: {
     fontSize: "1.125rem",
     margin: 0,
   },
   close: {
-    backgroundColor: "transparent",
+    alignItems: "center",
+    backgroundColor: {
+      default: "transparent",
+      ":hover": tokens["--osechi-color-surface"],
+    },
+    borderRadius: "9999px",
     borderWidth: 0,
+    color: "inherit",
     cursor: "pointer",
+    display: "inline-flex",
     fontFamily: "inherit",
-    fontSize: "1.25rem",
+    height: "1.75rem",
+    justifyContent: "center",
+    padding: 0,
+    width: "1.75rem",
   },
-  content: {
+  body: {
     padding: "1rem",
   },
 });
@@ -69,50 +84,131 @@ export type ModalProps = ElementProps<
   OpenedProps & {
     /** The dialog's heading, and its accessible name. */
     label: string;
+    /** On unless `false`: a dim layer covers the page behind the Modal. */
+    withOverlay?: boolean;
+    /** On unless `false`: the header holds the Close button. */
+    withCloseButton?: boolean;
+    /** Attributes of the Close button, such as its `aria-label`. */
+    closeButtonProps?: PartAttributes;
+    /** On unless `false`: Escape asks to close the Modal. */
+    closeOnEscape?: boolean;
+    /** On unless `false`: a press on the overlay asks to close the Modal. */
+    closeOnClickOutside?: boolean;
+    /** On unless `false`: focus stays inside the open Modal; `false` also leaves the page behind it usable. */
+    trapFocus?: boolean;
+    /** On unless `false`: closing the Modal returns focus to where it was before it opened. */
+    returnFocus?: boolean;
+    /** On unless `false`: the page behind the open Modal does not scroll. */
+    lockScroll?: boolean;
+    /** Keeps the Modal's content mounted while it is closed. */
+    keepMounted?: boolean;
+    /** How a kept closed Modal is hidden: `activity` by its `hidden` attribute, `display-none` also by `display: none` in its style. */
+    keepMountedMode?: KeepMountedMode;
   } & Partial<Record<DisplayPropName, never>>
 >;
 
-const defaults = defaultsOf<ModalProps>("Modal")({});
+const defaults = defaultsOf<ModalProps>("Modal")({
+  withOverlay: true,
+  withCloseButton: true,
+  closeOnEscape: true,
+  closeOnClickOutside: true,
+  trapFocus: true,
+  returnFocus: true,
+  lockScroll: true,
+  keepMounted: false,
+  keepMountedMode: "activity",
+});
+
+const modalOf = (
+  trapFocus: boolean | undefined,
+  lockScroll: boolean | undefined,
+): boolean | "trap-focus" => {
+  if (trapFocus === false) return false;
+  return lockScroll === false ? "trap-focus" : true;
+};
 
 export function Modal(rawProps: ModalProps) {
   const props = withDefaults(defaults, rawProps);
-  const headingId = createUniqueId();
+  const titleId = createUniqueId();
+  const given = merge(props, {
+    get attributes() {
+      return {
+        ...props.attributes,
+        close: { ...props.closeButtonProps, ...props.attributes?.close },
+      };
+    },
+  });
   const behaviour = createBehaviour(dialog, () => ({
     open: props.opened,
-    onOpenChange: (open: boolean, details: { cancel: () => void }) => {
+    modal: modalOf(props.trapFocus, props.lockScroll),
+    closeOnOutsidePress: props.closeOnClickOutside,
+    onOpenChange: (open: boolean, details: { cancel: () => void; reason: string }) => {
       if (open) return;
       details.cancel();
+      if (details.reason === "escape-key" && !untrack(() => props.closeOnEscape)) return;
       untrack(() => props.onClose)?.();
     },
   }));
+  const isShown = () => behaviour.present("content");
   const { root, part } = behaviour.bind(
-    createParts("Modal", styles, props, {
-      keep: ["label", "children", "opened", ...displayPropNames],
-      own: { "aria-labelledby": headingId },
+    createParts("Modal", styles, given, {
+      keep: [
+        "label",
+        "children",
+        "opened",
+        "onClose",
+        "withOverlay",
+        "withCloseButton",
+        "closeButtonProps",
+        "closeOnEscape",
+        "closeOnClickOutside",
+        "trapFocus",
+        "returnFocus",
+        "lockScroll",
+        "keepMounted",
+        "keepMountedMode",
+        ...displayPropNames,
+      ],
+      hiddenByStyle: () =>
+        props.keepMounted && props.keepMountedMode === "display-none" && !isShown(),
     }),
     {
-      root: { slot: "content" },
+      content: {
+        slot: "content",
+        props: () => ({ finalFocus: props.returnFocus ? "trigger" : "none", keepMounted: true }),
+      },
       overlay: { slot: "backdrop" },
-      heading: { slot: "title" },
+      title: { slot: "title" },
       close: { slot: "close" },
     },
   );
 
   return (
-    <>
-      <div {...root}>
-        <header {...part("header")}>
-          <h2 {...part("heading")} id={headingId}>
-            {props.label}
-          </h2>
-          <button {...part("close")} aria-label="Close">
-            ×
-          </button>
-        </header>
-        <div {...part("content")}>{props.children}</div>
+    <div {...root}>
+      <Show when={props.withOverlay}>
+        <div {...part("overlay")} />
+      </Show>
+      <div {...part("content")} aria-labelledby={titleId}>
+        <Show when={props.keepMounted || isShown()}>
+          <header {...part("header")}>
+            <h2 {...part("title")} id={titleId}>
+              {props.label}
+            </h2>
+            <Show when={props.withCloseButton}>
+              <button aria-label="Close" {...part("close")}>
+                <svg viewBox="0 0 15 15" width="1em" height="1em" fill="none" aria-hidden="true">
+                  <path
+                    d="M3.22 3.22a.75.75 0 0 1 1.06 0L7.5 6.44l3.22-3.22a.75.75 0 1 1 1.06 1.06L8.56 7.5l3.22 3.22a.75.75 0 1 1-1.06 1.06L7.5 8.56l-3.22 3.22a.75.75 0 0 1-1.06-1.06L6.44 7.5 3.22 4.28a.75.75 0 0 1 0-1.06Z"
+                    fill="currentColor"
+                  />
+                </svg>
+              </button>
+            </Show>
+          </header>
+          <div {...part("body")}>{props.children}</div>
+        </Show>
       </div>
-      <div {...part("overlay")} />
-    </>
+    </div>
   );
 }
 

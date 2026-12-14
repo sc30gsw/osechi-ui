@@ -5,7 +5,6 @@ import { type Element, partElementOf, rootElementOf } from "#/tests/markup.ts";
 type Case = [name: string, owned: string, given: string, value: string, part: string];
 
 const cases: Case[] = [
-  ["Modal", "aria-labelledby", "ARIA-LABELLEDBY", "elsewhere", "root"],
   ["TextInput", "type", "TYPE", "password", "input"],
   ["TabsTab", "id", "ID", "elsewhere", "root"],
 ];

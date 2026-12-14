@@ -394,6 +394,7 @@ test(
       InputWrapper: { labelElement: '"label"', required: "false" },
       Loader: { type: '"oval"' },
       Portal: { reuseTargetNode: "true" },
+      Overlay: { component: '"div"' },
       SimpleGrid: { autoFlow: '"auto-fill"' },
       OptionalPortal: { withinPortal: "true" },
       OsechiProvider: {

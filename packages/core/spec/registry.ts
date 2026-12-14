@@ -15,6 +15,7 @@ import { inputSpec } from "#/spec/Input.ts";
 import { groupSpec } from "#/spec/Group.ts";
 import { loaderSpec } from "#/spec/Loader.ts";
 import { portalSpec } from "#/spec/Portal.ts";
+import { overlaySpec } from "#/spec/Overlay.ts";
 import { simpleGridSpec } from "#/spec/SimpleGrid.ts";
 import { spaceSpec } from "#/spec/Space.ts";
 import { stackSpec } from "#/spec/Stack.ts";
@@ -26,6 +27,7 @@ import { collapseLook } from "#/spec/look/Collapse.ts";
 import { foundationsLook } from "#/spec/look/foundations.ts";
 import { inputLook } from "#/spec/look/Input.ts";
 import { loaderLook } from "#/spec/look/Loader.ts";
+import { overlayLook } from "#/spec/look/Overlay.ts";
 import { tabsLook } from "#/spec/look/Tabs.ts";
 import { textInputLook } from "#/spec/look/TextInput.ts";
 import { unstyledButtonLook } from "#/spec/look/UnstyledButton.ts";
@@ -82,6 +84,7 @@ export const registry = {
   Loader: { function: { written: loaderSpec }, look: { written: loaderLook } },
   OptionalPortal: { coveredBy: "Portal" },
   Portal: { function: { written: portalSpec }, look: "draws none" },
+  Overlay: { function: { written: overlaySpec }, look: { written: overlayLook } },
   Modal: {
     function: { written: modalSpec, completedBy: "step 13" },
     look: { writtenBy: "step 13" },

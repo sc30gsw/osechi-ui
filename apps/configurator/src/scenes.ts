@@ -12,6 +12,7 @@ import { Demo as Group } from "#/scenes/Group.tsx";
 import { Demo as Modal } from "#/scenes/Modal.tsx";
 import { Demo as OptionalPortal } from "#/scenes/OptionalPortal.tsx";
 import { Demo as Portal } from "#/scenes/Portal.tsx";
+import { Demo as Overlay } from "#/scenes/Overlay.tsx";
 import { Demo as SimpleGrid } from "#/scenes/SimpleGrid.tsx";
 import { Demo as OsechiProvider } from "#/scenes/OsechiProvider.tsx";
 import { Demo as Stack } from "#/scenes/Stack.tsx";
@@ -39,6 +40,7 @@ export const sceneRenders: Readonly<Record<string, Renders>> = {
   Modal,
   OptionalPortal,
   Portal,
+  Overlay,
   SimpleGrid,
   OsechiProvider,
   Stack,

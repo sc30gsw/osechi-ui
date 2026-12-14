@@ -929,6 +929,47 @@ test(
 );
 
 test(
+  "affected skill selection plans a skill whose covered table changes, since the receipt digest hashes the table",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    await inTemporaryTree(
+      {
+        ".agents/skills/verify-formal-tabs/SKILL.md": `# Verify formal tabs
+
+| Covered code | What it assumes |
+| --- | --- |
+| \`packages/core/src/Tabs*.tsx\` | It holds. |
+`,
+        ".agents/skills/verify-formal-tabs/checks.ts": "export default { run: [], breaks: [] };\n",
+        "packages/core/src/Tabs.tsx": "export const tabs = 1;\n",
+        "packages/core/src/Other.tsx": "export const other = 1;\n",
+      },
+      (root) => {
+        const git = (...args: string[]) => gitInScratchRepository(root, args).trim();
+        git("init", "--quiet", "--initial-branch=main");
+        git("add", "--all");
+        git("commit", "--quiet", "--message=add the skill");
+        git("switch", "--quiet", "--create", "topic");
+
+        writeFileSync(
+          join(root, ".agents/skills/verify-formal-tabs/SKILL.md"),
+          `# Verify formal tabs
+
+| Covered code | What it assumes |
+| --- | --- |
+| \`packages/core/src/Tabs*.tsx\` | It holds. |
+| \`packages/core/src/Other.tsx\` | It holds. |
+`,
+        );
+        git("add", "--all");
+        git("commit", "--quiet", "--message=cover another file");
+        expect(affectedSkills(root, "main")).toEqual(["verify-formal-tabs"]);
+      },
+    );
+  },
+);
+
+test(
   "the runner refuses a jobs count that is not a positive integer",
   { tags: ["rule:skill-checks-data-runner"] },
   () => {

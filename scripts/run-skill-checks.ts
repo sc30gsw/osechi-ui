@@ -330,8 +330,9 @@ export function affectedSkills(root: string, ref: string): string[] {
     .split("\n")
     .filter(Boolean);
   return checkSkillNames(root).filter((name) => {
-    const text = readFileSync(join(root, ".agents/skills", name, "SKILL.md"), "utf8");
-    const covered = coveredEntriesOf(text, root, name);
+    const skillFile = `.agents/skills/${name}/SKILL.md`;
+    if (changed.includes(skillFile)) return true;
+    const covered = coveredEntriesOf(readFileSync(join(root, skillFile), "utf8"), root, name);
     return changed.some((file) => covered.some((path) => coversPath(path, file)));
   });
 }

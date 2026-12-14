@@ -56,6 +56,12 @@ describe("the pre-push hook, run by git itself", () => {
     expect(push().status).toBe(0);
   });
 
+  test("lets a fast-forward through when its source is written with spaces", () => {
+    push("-u", "origin", "work");
+    commit("three");
+    expect(push("origin", "HEAD@{0 seconds ago}:refs/heads/work").status).toBe(0);
+  });
+
   test("lets the merge of a remote branch into yours through", () => {
     push("-u", "origin", "work");
     git(clone, "reset", "-q", "--hard", "HEAD~1");

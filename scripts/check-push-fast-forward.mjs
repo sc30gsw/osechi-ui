@@ -20,8 +20,8 @@ const pushes = readFileSync(0, "utf8")
   .split("\n")
   .filter((line) => line.trim() !== "")
   .map((line) => {
-    const [localRef, localSha, remoteRef, remoteSha] = line.split(" ");
-    return { localRef, localSha, remoteRef, remoteSha };
+    const [remoteSha, remoteRef, localSha] = line.split(" ").reverse();
+    return { localSha, remoteRef, remoteSha };
   });
 const rewritten = pushes.filter(rewrites);
 

@@ -1,11 +1,26 @@
-import { basename } from "node:path";
 import { commandsOf, gitCommandsOf, refuseBashCommandWhen } from "./bash-hook.mjs";
 
-const forcePushFlags = new Set(["-f", "--force", "--force-with-lease", "--force-if-includes"]);
-const shortFlags = /^-[A-Za-z]+$/;
+const forceFlags = ["--force", "--force-with-lease", "--force-if-includes", "--mirror"];
+const shortClusters = /^-[A-Za-z]+$/;
+const commitOptionsWithAValue = new Set([
+  "-m",
+  "-F",
+  "-C",
+  "-c",
+  "-t",
+  "--message",
+  "--file",
+  "--reuse-message",
+  "--reedit-message",
+  "--template",
+  "--author",
+  "--date",
+]);
+const rebaseRecovery = new Set(["--abort", "--continue", "--quit", "--skip"]);
+const decidingMethods = new Set(["PUT", "POST", "PATCH"]);
+const fieldOptions = new Set(["-f", "-F", "--field", "--raw-field"]);
 const mergeEndpoint = /\/pulls\/[^/]+\/(?:merge|ccr\/auto_merge)$/;
 const reviewEndpoint = /\/pulls\/[^/]+\/reviews(?:\/[^/]+\/events)?$/;
-const readMethods = new Set(["GET", "HEAD"]);
 
 const reasons = {
   noVerify:
@@ -14,44 +29,59 @@ const reasons = {
     "a forced push rewrites a branch other agents and the pull request already hold. Merge the base into your branch with git merge -m and push the merge.",
   rebase:
     "main takes merge commits only, and a rebase rewrites commits that may be pushed. Merge the base into your branch with git merge -m.",
-  playwrightInstall:
-    "the browsers are provided, and playwright install downloads ones the pinned Playwright cannot find. Use the provided browsers, and run playwright install-deps once per container if their libraries are missing.",
   pullRequestDecision:
     "the owner merges and approves pull requests. Leave it open and say whether it can merge now and what blocks it.",
 };
 
-function wantsNoVerify({ subcommand, args }) {
+function abbreviates(arg, name, shortest) {
+  const given = arg.split("=")[0];
+  return given.length >= shortest && name.startsWith(given);
+}
+
+function commitSkipsHooks(rest) {
+  return rest.some((arg, at) => {
+    if (commitOptionsWithAValue.has(rest[at - 1])) return false;
+    return (
+      shortClusters.test(arg) && !arg.startsWith("-u") && !arg.startsWith("-S") && arg.includes("n")
+    );
+  });
+}
+
+function wantsNoVerify({ subcommand, rest }) {
   return (
-    args.includes("--no-verify") ||
-    (subcommand === "commit" && args.some((arg) => shortFlags.test(arg) && arg.includes("n")))
+    rest.some((arg) => abbreviates(arg, "--no-verify", 6)) ||
+    (subcommand === "commit" && commitSkipsHooks(rest))
   );
 }
 
-function pushesByForce({ subcommand, args }) {
+function pushesByForce({ subcommand, rest }) {
   if (subcommand !== "push") return false;
-  return args.some(
+  return rest.some(
     (arg) =>
-      forcePushFlags.has(arg) ||
-      arg.startsWith("--force-with-lease=") ||
+      arg === "-f" ||
       arg.startsWith("+") ||
-      (shortFlags.test(arg) && arg.includes("f")),
+      (shortClusters.test(arg) && arg.includes("f")) ||
+      forceFlags.some((flag) => abbreviates(arg, flag, 5)),
   );
 }
 
-function rebases({ subcommand, args }) {
-  return (
-    subcommand === "rebase" ||
-    (subcommand === "pull" && args.some((arg) => arg === "--rebase" || arg.startsWith("--rebase=")))
+function pullsByRebase(rest) {
+  return rest.some(
+    (arg) =>
+      (shortClusters.test(arg) && arg.includes("r")) ||
+      (abbreviates(arg, "--rebase", 5) && arg !== "--rebase=false"),
   );
 }
 
-function installsPlaywrightBrowsers({ name, args }) {
-  const words =
-    name === "playwright"
-      ? args
-      : args.slice(args.findIndex((arg) => basename(arg) === "playwright") + 1);
-  if (name !== "playwright" && !args.some((arg) => basename(arg) === "playwright")) return false;
-  return words.find((word) => !word.startsWith("-")) === "install";
+function rebases({ subcommand, rest }) {
+  if (subcommand === "rebase") return !rest.some((arg) => rebaseRecovery.has(arg));
+  return subcommand === "pull" && pullsByRebase(rest);
+}
+
+function plain(arg) {
+  if (arg.startsWith("--field=") || arg.startsWith("--raw-field="))
+    return arg.slice(arg.indexOf("=") + 1);
+  return /^-[fF]./.test(arg) ? arg.slice(2) : arg;
 }
 
 function methodOf(args) {
@@ -59,19 +89,33 @@ function methodOf(args) {
   if (at !== -1) return (args[at + 1] ?? "").toUpperCase();
   const joined = args.find((arg) => arg.startsWith("-X") || arg.startsWith("--method="));
   if (joined !== undefined) return joined.replace(/^(?:-X|--method=)/, "").toUpperCase();
-  const sendsFields = args.some((arg) =>
-    ["-f", "-F", "--field", "--raw-field", "--input"].includes(arg),
+  const sendsFields = args.some(
+    (arg) =>
+      fieldOptions.has(arg) ||
+      arg === "--input" ||
+      arg.startsWith("--field=") ||
+      arg.startsWith("--raw-field=") ||
+      /^-[fF]./.test(arg),
   );
   return sendsFields ? "POST" : "GET";
 }
 
-function decidesAPullRequest({ name, args }) {
-  if (name !== "gh" || args[0] !== "api") return false;
-  if (readMethods.has(methodOf(args))) return false;
+function decidesWithApi(args) {
+  if (!decidingMethods.has(methodOf(args))) return false;
   if (args.some((arg) => mergeEndpoint.test(arg))) return true;
   return (
     args.some((arg) => reviewEndpoint.test(arg)) &&
-    args.some((arg) => arg.toLowerCase() === "event=approve")
+    args.some((arg) => plain(arg).toLowerCase() === "event=approve")
+  );
+}
+
+function decidesAPullRequest({ name, args }) {
+  if (name !== "gh") return false;
+  if (args[0] === "api") return decidesWithApi(args);
+  if (args[0] !== "pr") return false;
+  return (
+    args[1] === "merge" ||
+    (args[1] === "review" && args.some((arg) => arg === "--approve" || arg === "-a"))
   );
 }
 
@@ -80,9 +124,7 @@ function reasonOf(command) {
   if (git.some(wantsNoVerify)) return reasons.noVerify;
   if (git.some(pushesByForce)) return reasons.forcePush;
   if (git.some(rebases)) return reasons.rebase;
-  const commands = commandsOf(command).flat();
-  if (commands.some(installsPlaywrightBrowsers)) return reasons.playwrightInstall;
-  if (commands.some(decidesAPullRequest)) return reasons.pullRequestDecision;
+  if (commandsOf(command).flat().some(decidesAPullRequest)) return reasons.pullRequestDecision;
   return undefined;
 }
 

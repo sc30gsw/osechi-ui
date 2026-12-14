@@ -10,7 +10,12 @@ const alreadyLoaded =
   resolve(process.env.CLAUDE_PROJECT_DIR) === repository;
 
 function matches(matcher, toolName) {
-  return matcher === undefined || matcher === "" || new RegExp(`^(?:${matcher})$`).test(toolName);
+  return (
+    matcher === undefined ||
+    matcher === "" ||
+    matcher === "*" ||
+    new RegExp(`^(?:${matcher})$`).test(toolName)
+  );
 }
 
 if (!alreadyLoaded) {
@@ -28,9 +33,9 @@ if (!alreadyLoaded) {
       encoding: "utf8",
       env: { ...process.env, CLAUDE_PROJECT_DIR: repository },
     });
-    if (run.status === 2) {
+    if (run.status !== 0) {
       process.stderr.write(run.stderr);
-      process.exit(2);
+      process.exit(run.status ?? 1);
     }
   }
 }

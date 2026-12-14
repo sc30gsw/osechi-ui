@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
@@ -72,4 +72,45 @@ describe("the repository's hooks, run from a session that starts outside it", ()
   test("still runs them when the project directory is another repository", () => {
     expect(runFrom(outside, bash("git stash"), outside).status).toBe(2);
   });
+
+  test.each([
+    ["exit 2", 2],
+    ["exit 1", 1],
+  ])(
+    "carries the stderr and the status of a hook that fails with %s, under a star matcher",
+    (_name, status) => {
+      const repository = mkdtempSync(join(tmpdir(), "project-hooks-copy-"));
+      try {
+        mkdirSync(join(repository, "scripts"));
+        mkdirSync(join(repository, ".claude"));
+        copyFileSync(dispatcher, join(repository, "scripts/run-project-hooks.mjs"));
+        writeFileSync(
+          join(repository, ".claude/settings.json"),
+          JSON.stringify({
+            hooks: {
+              PreToolUse: [
+                {
+                  matcher: "*",
+                  hooks: [{ type: "command", command: `echo said >&2; exit ${status}` }],
+                },
+              ],
+            },
+          }),
+        );
+        const run = spawnSync(
+          process.execPath,
+          [join(repository, "scripts/run-project-hooks.mjs")],
+          {
+            cwd: outside,
+            input: JSON.stringify({ tool_name: "Read", tool_input: {} }),
+            encoding: "utf8",
+          },
+        );
+
+        expect({ status: run.status, said: run.stderr }).toEqual({ status, said: "said\n" });
+      } finally {
+        rmSync(repository, { recursive: true, force: true });
+      }
+    },
+  );
 });

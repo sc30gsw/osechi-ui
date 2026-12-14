@@ -340,7 +340,9 @@ function gitSubcommandOf(args) {
   if (asksForHelp.has(args[0])) return undefined;
   for (let at = 0; at < args.length; at++) {
     if (gitOptionsWithAnArgument.has(args[at])) at++;
-    else if (!args[at].startsWith("-") && !expandsUnseen.test(args[at])) return args[at];
+    else if (!args[at].startsWith("-") && !expandsUnseen.test(args[at])) {
+      return { subcommand: args[at], rest: args.slice(at + 1) };
+    }
   }
   return undefined;
 }
@@ -349,7 +351,7 @@ export function gitCommandsOf(command) {
   return commandsOf(command)
     .flat()
     .filter(({ name }) => name === "git")
-    .map(({ args }) => ({ subcommand: gitSubcommandOf(args), args }));
+    .flatMap(({ args }) => gitSubcommandOf(args) ?? []);
 }
 
 export function refuseBashCommandWhen(refusalOf) {

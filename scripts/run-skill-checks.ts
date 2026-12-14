@@ -172,10 +172,12 @@ export type RunSkillsOptions = {
   readonly execute?: ExecuteCommand;
   readonly jobs?: number;
   readonly shard?: Shard;
+  readonly timed?: (skill: string, key: string, seconds: number) => void;
 };
 
 type Task = {
   readonly job: number;
+  readonly key: string;
   readonly order: number;
   readonly cost: number;
   readonly run: (worktreeDirectory: string) => Promise<string[]>;
@@ -224,6 +226,7 @@ function tasksOf(
     mode === "all" || mode === "run"
       ? checks.run.map((run, index) => ({
           job,
+          key: `run:${index + 1}`,
           order: index,
           cost: stepCost[run.tool] * quickRunFactor,
           run: (worktreeDirectory: string) =>
@@ -234,6 +237,7 @@ function tasksOf(
     mode === "all" || mode === "breaks"
       ? checks.breaks.map((entry, index) => ({
           job,
+          key: `break:${entry.name}`,
           order: checks.run.length + index,
           cost: entry.steps.reduce((total, { run }) => total + stepCost[run.tool], 0),
           run: (worktreeDirectory: string) => runBreak(skill, entry, worktreeDirectory, execute),
@@ -249,6 +253,7 @@ export async function runSkillsInWorktrees({
   execute = executeNarrowed,
   jobs = 1,
   shard = { index: 1, count: 1 },
+  timed,
 }: RunSkillsOptions): Promise<SkillRunResult[]> {
   if (!Number.isInteger(jobs) || jobs < 1) {
     throw new Error(`jobs must be a positive integer, not ${jobs}.`);
@@ -274,7 +279,10 @@ export async function runSkillsInWorktrees({
       try {
         for (let task = queue.shift(); task !== undefined; task = queue.shift()) {
           resetWorktree(worktreeDirectory);
+          const started = performance.now();
           found[task.job][task.order] = await task.run(worktreeDirectory);
+          const name = skills[task.job]?.skill ?? "";
+          timed?.(name, task.key, Math.round((performance.now() - started) / 1000));
         }
       } catch (error) {
         queue.length = 0;
@@ -506,6 +514,8 @@ async function main(): Promise<void> {
     skills,
     mode: parsed.mode,
     jobs: parsed.jobs,
+    timed: (skill, key, seconds) =>
+      console.log(`check-seconds ${JSON.stringify({ skill, key, seconds })}`),
     ...(parsed.shard === undefined ? {} : { shard: parsed.shard }),
   });
   const receipts: string[] = [];

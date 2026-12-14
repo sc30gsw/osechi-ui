@@ -53,7 +53,7 @@ test("a library names as a peer, or as a library of this repository in any depen
 });
 
 test(
-  "a library names another library of this repository as a workspace:^ peer, linked as a workspace:* devDependency",
+  "a library names another library of this repository as a workspace:* peer, linked as a workspace:* devDependency",
   { tags: ["rule:library-runtime-dependency"] },
   () => {
     const violations = libraryPackages.flatMap(({ path, manifest }) =>
@@ -63,7 +63,7 @@ test(
           ...(range === ownLibraryPeerRange
             ? []
             : [
-                `${path}: write the peer "${name}" as "${ownLibraryPeerRange}", so publishing pins the version this workspace builds against.`,
+                `${path}: write the peer "${name}" as "${ownLibraryPeerRange}", so publishing pins the exact version this workspace builds against.`,
               ]),
           ...(manifest.devDependencies?.[name] === ownLibraryLink
             ? []
@@ -74,5 +74,27 @@ test(
     );
 
     expect(violations).toEqual([]);
+  },
+);
+
+test(
+  "every library of this repository has the same version",
+  { tags: ["rule:libraries-share-version"] },
+  () => {
+    const versions = libraryPackages.map(({ path, manifest }) => ({
+      path,
+      version: manifest.version,
+    }));
+    const [first] = versions;
+
+    expect(libraryPackages.length).toBeGreaterThan(1);
+    expect(
+      versions
+        .filter(({ version }) => version === undefined || version !== first?.version)
+        .map(
+          ({ path, version }) =>
+            `${path}: its version is ${JSON.stringify(version)}, not ${JSON.stringify(first?.version)}. Every library ships at one version, so each exact peer between them resolves.`,
+        ),
+    ).toEqual([]);
   },
 );

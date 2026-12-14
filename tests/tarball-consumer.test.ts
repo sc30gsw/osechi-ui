@@ -314,6 +314,25 @@ describe("installed into a consumer outside the workspace", () => {
   });
 
   test(
+    "the packed component library names each library of this repository it peers at the exact version that library ships at",
+    { tags: ["rule:library-runtime-dependency"] },
+    () => {
+      const shipped = (name: string) =>
+        JSON.parse(
+          readFileSync(join(besideTheLibrary(), name, "package.json"), "utf8"),
+        ) as Manifest;
+      const peers = Object.entries(shipped(libraryName).peerDependencies ?? {}).filter(([name]) =>
+        libraryNames.includes(name),
+      );
+
+      expect(peers).not.toEqual([]);
+      for (const [name, range] of peers) {
+        expect(range, `${libraryName} peers ${name}`).toBe(shipped(name).version);
+      }
+    },
+  );
+
+  test(
     "the consumer installs one copy of every package on the Solid 2 channel: each it names at the release the catalog pins, and each other one inside the range the installed packages it names give for it",
     { tags: ["rule:consumer-outside-workspace"] },
     () => {

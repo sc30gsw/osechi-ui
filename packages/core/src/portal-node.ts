@@ -18,7 +18,8 @@ type PortalMount = { readonly node: HTMLElement; readonly owned: boolean };
 function createPortalNode(given: PortalNodeOptions): HTMLElement {
   const node = document.createElement("div");
   node.setAttribute("data-portal", "true");
-  if (given.class !== undefined) node.classList.add(...given.class.split(" ").filter(Boolean));
+  if (given.class !== undefined)
+    node.classList.add(...given.class.split(/[\t\n\f\r ]+/).filter(Boolean));
   if (typeof given.style === "string") node.style.cssText = given.style;
   else
     for (const [name, value] of Object.entries(given.style ?? {})) {

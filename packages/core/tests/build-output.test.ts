@@ -57,7 +57,7 @@ test(
   () => {
     const [selector, ...others] = sdkSelectors();
     const narrowed = realHiddenRule.replace(selector, `${selector}${libraryPartCondition}`);
-    const order = `${hostLayerOrder}\n@layer ${hostComponentLayer} {\n${outerLayerOrder}\n${narrowed}\n`;
+    const order = `${hostLayerOrder}\n@layer ${hostComponentLayer} {\n@layer ${BEHAVIOUR_SDK_LAYER}, ${LIBRARY_CASCADE_LAYER};\n${narrowed}\n`;
     const layer = stylesheet.slice(order.length, -"}\n".length);
 
     expect(others).toEqual([]);

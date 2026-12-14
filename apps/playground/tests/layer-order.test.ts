@@ -69,10 +69,13 @@ const importedIntoALayer = `<!doctype html><html><head></head><body><div style="
 
 inEveryEngine((browser) => {
   test(
-    "with the library's stylesheet imported into a consumer's own layer after the markup, which the library does not cover, a column a container query gives 6 of 12 takes its whole row",
+    "with the library's stylesheet imported into a consumer's own layer after the markup, a column a container query gives 6 of 12 still takes about half its row, since the query's rules sit outside every layer",
     { tags: ["rule:style-component-renders-carries"] },
     async () => {
-      expect(await columnShare(browser(), importedIntoALayer)).toBeGreaterThan(0.95);
+      const share = await columnShare(browser(), importedIntoALayer);
+
+      expect(share).toBeGreaterThan(0.4);
+      expect(share).toBeLessThan(0.5);
     },
   );
 });

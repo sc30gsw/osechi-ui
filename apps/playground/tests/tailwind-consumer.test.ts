@@ -85,6 +85,64 @@ function pageWith(css: string): string {
   return `<!doctype html><html><head><style>${css}\n.mine{background-color:${appsOwnColour}}</style></head><body>${markup}</body></html>`;
 }
 
+const themedSpacing = "7px";
+const containerWidth = 600;
+
+const themedMarkup = renderToString(() =>
+  createComponent(library.OsechiProvider, {
+    theme: { spacing: { md: themedSpacing } },
+    get children() {
+      return createComponent(library.Grid, {
+        type: "container",
+        breakpoints: { xs: "5em", sm: "10em", md: "20em", lg: "60em", xl: "70em" },
+        get children() {
+          return [
+            createComponent(library.GridCol, { span: { base: 12, md: 6 }, children: "Half" }),
+            createComponent(library.GridCol, { span: { base: 12, md: 6 }, children: "Other half" }),
+          ];
+        },
+      });
+    },
+  }),
+);
+
+type Placement = "in the head" | "after the markup";
+
+function themedPageWith(css: string, placement: Placement): string {
+  const sheet = `<style>${css}</style>`;
+  const body = `<div style="width:${containerWidth}px">${themedMarkup}</div>`;
+  return placement === "in the head"
+    ? `<!doctype html><html><head>${sheet}</head><body>${body}</body></html>`
+    : `<!doctype html><html><head></head><body>${body}${sheet}</body></html>`;
+}
+
+type RunTimeLooks = { spacing: string; columnShare: number };
+
+async function runTimeLooks(browser: Browser, html: string): Promise<RunTimeLooks> {
+  const context = await browser.newContext();
+  try {
+    const page = await context.newPage();
+    await page.route(`${origin}/**`, (route) =>
+      route.fulfill({ contentType: "text/html", body: html }),
+    );
+    await opened(page, origin, "load");
+    return {
+      spacing: await page.evaluate(() =>
+        getComputedStyle(document.documentElement).getPropertyValue("--osechi-spacing-md"),
+      ),
+      columnShare: await page
+        .getByText("Half", { exact: true })
+        .evaluate(
+          (column) =>
+            column.getBoundingClientRect().width /
+            (column.parentElement?.getBoundingClientRect().width ?? 1),
+        ),
+    };
+  } finally {
+    await context.close();
+  }
+}
+
 type Looks = { utility: string; ownClass: string; library: string; libraryHeight: string };
 
 async function looks(browser: Browser, css: string): Promise<Looks> {
@@ -181,4 +239,28 @@ inEveryEngine((browser) => {
       },
     );
   });
+
+  describe.each(
+    (["before", "after"] as const).flatMap((position) =>
+      (["in the head", "after the markup"] as const).map((placement) => ({ position, placement })),
+    ),
+  )(
+    "with the library's Tailwind entry imported $position Tailwind's and the built stylesheet placed $placement",
+    ({ position, placement }) => {
+      test(
+        "the provider's theme and a container query's column span, which the page's markup writes at run time, beat the library's defaults",
+        { tags: ["rule:tailwind-layer-declaration"] },
+        async () => {
+          const found = await runTimeLooks(
+            browser(),
+            themedPageWith(await builtWith(position, "entry"), placement),
+          );
+
+          expect(found.spacing).toBe(themedSpacing);
+          expect(found.columnShare).toBeGreaterThan(0.4);
+          expect(found.columnShare).toBeLessThan(0.5);
+        },
+      );
+    },
+  );
 });

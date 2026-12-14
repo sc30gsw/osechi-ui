@@ -30,6 +30,7 @@ const importsOf: Record<Position, string> = {
   after: `@import "${tailwindStylesheet}" source(none);\n@import "${stylesheet}";\n@source inline("${utility}");\n`,
 };
 
+const libraryAlone = readFileSync(stylesheet, "utf8");
 const builds = new Map<Position, Promise<string>>();
 
 function builtWith(position: Position): Promise<string> {
@@ -101,7 +102,9 @@ describe.each<Position>(["before", "after"])(
       "the first order statement of the built stylesheet is the host's, theme, base, components, utilities",
       { tags: ["rule:stylesheet-starts-one-order"] },
       async () => {
-        const [first, ...rest] = layerStatementsOf(await builtWith(position));
+        const [first, ...rest] = layerStatementsOf(await builtWith(position)).filter(
+          (statement) => statement !== "properties",
+        );
 
         expect(first).toBe(hostLayerOrder.replace(/^@layer /, "").replace(/;$/, ""));
         expect(rest.filter((statement) => /\b(ui-sdk|osechi)\b/.test(statement))).toEqual([]);
@@ -117,8 +120,10 @@ describe.each<Position>(["before", "after"])(
 
           expect(found.utility).toBe(utilityColour);
           expect(found.ownClass).toBe(appsOwnColour);
+          expect(found.library).toBe((await backgrounds(browser(), libraryAlone)).library);
           expect(found.library).not.toBe(utilityColour);
           expect(found.library).not.toBe(appsOwnColour);
+          expect(found.library).not.toBe("rgba(0, 0, 0, 0)");
         },
       );
     });

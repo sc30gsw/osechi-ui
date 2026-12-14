@@ -1,0 +1,229 @@
+import { commandsOf, gitCallsOf, refuseBashCommandWhen } from "./bash-hook.mjs";
+
+const options = {
+  commit: {
+    nextWord: "mFCct",
+    stuck: "uS",
+    long: [
+      "--message",
+      "--file",
+      "--reuse-message",
+      "--reedit-message",
+      "--template",
+      "--author",
+      "--date",
+      "--fixup",
+      "--squash",
+      "--cleanup",
+      "--trailer",
+      "--pathspec-from-file",
+    ],
+  },
+  push: { nextWord: "o", stuck: "", long: ["--push-option", "--repo", "--receive-pack", "--exec"] },
+  rebase: {
+    nextWord: "xsXC",
+    stuck: "S",
+    long: ["--exec", "--strategy", "--strategy-option", "--onto", "--whitespace"],
+  },
+  pull: {
+    nextWord: "Xsjo",
+    stuck: "S",
+    long: ["--strategy", "--strategy-option", "--jobs", "--server-option"],
+  },
+  other: { nextWord: "", stuck: "", long: [] },
+  pullRequest: { nextWord: "bFR", stuck: "", long: ["--body", "--body-file", "--repo"] },
+  api: {
+    nextWord: "XfFHpqt",
+    stuck: "",
+    long: [
+      "--method",
+      "--field",
+      "--raw-field",
+      "--header",
+      "--input",
+      "--jq",
+      "--template",
+      "--preview",
+      "--cache",
+      "--hostname",
+    ],
+  },
+};
+const hookSkippingSubcommands = new Set([
+  "commit",
+  "push",
+  "merge",
+  "am",
+  "cherry-pick",
+  "revert",
+  "rebase",
+  "pull",
+]);
+const startsOf = {
+  noVerify: ["--no-verify", 6],
+  force: [
+    ["--force", 4],
+    ["--force-with-lease", 4],
+    ["--force-if-includes", 4],
+    ["--mirror", 3],
+  ],
+  rebase: ["--rebase", 5],
+};
+const rebaseRecovery = new Set(["--abort", "--continue", "--quit", "--skip"]);
+const asksForAMerge = /^(?:false|no|off|0)$/i;
+const asksForNo = /^(?:false|f|0)$/i;
+const decidingMethods = new Set(["PUT", "POST", "PATCH"]);
+const mergeEndpoint = /\/pulls\/[^/]+\/(?:merge|ccr\/auto_merge)$/;
+const reviewEndpoint = /\/pulls\/[^/]+\/reviews(?:\/[^/]+\/events)?$/;
+const methodOptions = new Set(["X", "--method"]);
+const fieldOptions = new Set(["f", "F", "--field", "--raw-field"]);
+
+const reasons = {
+  noVerify:
+    "--no-verify skips the commit-msg and pre-push checks, and CI does not run the commit-message check again. Fix what the hook reports and run the command without it.",
+  forcePush:
+    "a forced push rewrites a branch other agents and the pull request already hold. Merge the base into your branch with git merge -m and push the merge.",
+  rebase:
+    "main takes merge commits only, and a rebase rewrites commits that may be pushed. Merge the base into your branch with git merge -m.",
+  pullRequestDecision:
+    "the owner merges and approves pull requests. Leave it open and say whether it can merge now and what blocks it.",
+};
+
+function abbreviates(arg, name, shortest) {
+  return arg.length >= shortest && name.startsWith(arg);
+}
+
+function readLong(arg, args, at, { long }, given) {
+  const [name, ...stuck] = arg.split("=");
+  if (stuck.length > 0) {
+    given.values.push([name, stuck.join("=")]);
+    return at;
+  }
+  if (!long.some((each) => abbreviates(name, each, 3))) {
+    given.flags.add(name);
+    return at;
+  }
+  given.values.push([name, args[at + 1] ?? ""]);
+  return at + 1;
+}
+
+function readCluster(arg, args, at, { nextWord, stuck }, given) {
+  for (let letter = 1; letter < arg.length; letter++) {
+    const rest = arg.slice(letter + 1);
+    if (stuck.includes(arg[letter])) {
+      given.values.push([arg[letter], rest]);
+      return at;
+    }
+    if (nextWord.includes(arg[letter])) {
+      const takesNext = rest === "";
+      given.values.push([arg[letter], takesNext ? (args[at + 1] ?? "") : rest.replace(/^=/, "")]);
+      return takesNext ? at + 1 : at;
+    }
+    given.flags.add(arg[letter]);
+  }
+  return at;
+}
+
+function optionsOf(args, table) {
+  const given = { flags: new Set(), values: [], operands: [] };
+  for (let at = 0; at < args.length; at++) {
+    const arg = args[at];
+    if (arg === "--") {
+      given.operands.push(...args.slice(at + 1));
+      break;
+    }
+    if (arg.startsWith("--")) at = readLong(arg, args, at, table, given);
+    else if (/^-[A-Za-z0-9]/.test(arg)) at = readCluster(arg, args, at, table, given);
+    else given.operands.push(arg);
+  }
+  return given;
+}
+
+function longNamesOf({ flags, values }) {
+  return [...flags, ...values.map(([name]) => name)].filter((name) => name.startsWith("--"));
+}
+
+function wantsNoVerify({ subcommand, rest }) {
+  if (!hookSkippingSubcommands.has(subcommand)) return false;
+  const given = optionsOf(rest, options[subcommand] ?? options.other);
+  const [name, shortest] = startsOf.noVerify;
+  return (
+    longNamesOf(given).some((each) => abbreviates(each, name, shortest)) ||
+    (subcommand === "commit" && given.flags.has("n"))
+  );
+}
+
+function pushesByForce({ subcommand, rest }) {
+  if (subcommand !== "push") return false;
+  const given = optionsOf(rest, options.push);
+  return (
+    given.flags.has("f") ||
+    given.operands.some((operand) => operand.startsWith("+")) ||
+    longNamesOf(given).some((each) =>
+      startsOf.force.some(([name, shortest]) => abbreviates(each, name, shortest)),
+    )
+  );
+}
+
+function rebases({ subcommand, rest }) {
+  if (subcommand === "rebase") {
+    const given = optionsOf(rest, options.rebase);
+    return !longNamesOf(given).some((each) => rebaseRecovery.has(each));
+  }
+  if (subcommand !== "pull") return false;
+  const given = optionsOf(rest, options.pull);
+  const [name, shortest] = startsOf.rebase;
+  return (
+    given.flags.has("r") ||
+    [...given.flags].some((each) => abbreviates(each, name, shortest)) ||
+    given.values.some(
+      ([each, value]) => abbreviates(each, name, shortest) && !asksForAMerge.test(value),
+    )
+  );
+}
+
+function valuesOf(given, names) {
+  return given.values.filter(([name]) => names.has(name)).map(([, value]) => value);
+}
+
+function decidesWithApi(args) {
+  const given = optionsOf(args.slice(1), options.api);
+  const fields = valuesOf(given, fieldOptions);
+  const explicit = valuesOf(given, methodOptions).at(-1);
+  const sends = fields.length > 0 || given.values.some(([name]) => name === "--input");
+  const method = (explicit ?? (sends ? "POST" : "GET")).toUpperCase();
+  if (!decidingMethods.has(method)) return false;
+  const endpoints = given.operands.map((operand) => operand.split(/[?#]/)[0]);
+  if (endpoints.some((endpoint) => mergeEndpoint.test(endpoint))) return true;
+  return (
+    endpoints.some((endpoint) => reviewEndpoint.test(endpoint)) &&
+    fields.some((field) => field.toLowerCase() === "event=approve")
+  );
+}
+
+function decidesWithPr(args) {
+  const given = optionsOf(args.slice(1), options.pullRequest);
+  const [subcommand] = given.operands;
+  if (subcommand === "merge") return true;
+  if (subcommand !== "review") return false;
+  const approves = ([name, value]) => name === "--approve" && !asksForNo.test(value);
+  return given.flags.has("a") || given.flags.has("--approve") || given.values.some(approves);
+}
+
+function decidesAPullRequest({ name, args }) {
+  if (name !== "gh") return false;
+  if (args[0] === "api") return decidesWithApi(args);
+  return args[0] === "pr" && decidesWithPr(args);
+}
+
+function reasonOf(command) {
+  const commands = commandsOf(command).flat();
+  const git = gitCallsOf(commands);
+  if (git.some(wantsNoVerify)) return reasons.noVerify;
+  if (git.some(pushesByForce)) return reasons.forcePush;
+  if (git.some(rebases)) return reasons.rebase;
+  if (commands.some(decidesAPullRequest)) return reasons.pullRequestDecision;
+  return undefined;
+}
+
+refuseBashCommandWhen(reasonOf);

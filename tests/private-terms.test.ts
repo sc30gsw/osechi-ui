@@ -97,10 +97,13 @@ test("the commit-msg hook rejects a term anywhere above the scissors line, comme
   expect(run("sh", [hook, belowScissors], madeUpTerm, repository).status).toBe(0);
 });
 
-test("commit-msg is the only git hook", () => {
-  expect(trackedFiles().filter((file) => file.startsWith(".vite-hooks/"))).toEqual([
-    ".vite-hooks/commit-msg",
-  ]);
+test("commit-msg and pre-push are the only git hooks, and only commit-msg reads the terms", () => {
+  const hooks = trackedFiles().filter((file) => file.startsWith(".vite-hooks/"));
+
+  expect(hooks.toSorted()).toEqual([".vite-hooks/commit-msg", ".vite-hooks/pre-push"]);
+  expect(readFileSync(join(repositoryRoot, ".vite-hooks/pre-push"), "utf8")).not.toContain(
+    "check-private-terms",
+  );
 });
 
 function repositoryCommittingThroughTheHook(): {

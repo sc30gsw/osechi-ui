@@ -8,14 +8,14 @@ export type PortalNodeOptions = {
   readonly id?: string;
 };
 
-export type PortalPlacement = {
+type PortalPlacement = {
   readonly target: HTMLElement | string | undefined;
   readonly reuseTargetNode: boolean | undefined;
 };
 
-export type PortalMount = { readonly node: HTMLElement; readonly owned: boolean };
+type PortalMount = { readonly node: HTMLElement; readonly owned: boolean };
 
-export function createPortalNode(given: PortalNodeOptions): HTMLElement {
+function createPortalNode(given: PortalNodeOptions): HTMLElement {
   const node = document.createElement("div");
   node.setAttribute("data-portal", "true");
   if (given.class !== undefined) node.classList.add(...given.class.split(" ").filter(Boolean));
@@ -28,7 +28,7 @@ export function createPortalNode(given: PortalNodeOptions): HTMLElement {
   return node;
 }
 
-export function elementMatching(selector: string): HTMLElement | null {
+function elementMatching(selector: string): HTMLElement | null {
   try {
     return document.querySelector<HTMLElement>(selector);
   } catch {

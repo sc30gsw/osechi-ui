@@ -87,11 +87,13 @@ test(
     expect(plan?.outputs).toEqual({
       matrix: "${{ steps.plan.outputs.matrix }}",
       count: "${{ steps.plan.outputs.count }}",
+      sha: "${{ steps.sha.outputs.sha }}",
     });
     expect(plan?.steps).toEqual([
       checkout,
       setUp(),
       { run: "vp install" },
+      { id: "sha", run: 'echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"' },
       {
         id: "plan",
         run: 'node scripts/skill-checks-ci.ts plan "$SKILLS" "$BASE" >> "$GITHUB_OUTPUT"',
@@ -118,7 +120,10 @@ test(
     });
     const [firstCheckout, firstSetUp, java, install, browsers, run, receipt, upload, ...rest] =
       checks?.steps ?? [];
-    expect(firstCheckout).toEqual(checkout);
+    expect(firstCheckout).toEqual({
+      uses: "actions/checkout@v7",
+      with: { "fetch-depth": 0, ref: "${{ needs.plan.outputs.sha }}" },
+    });
     expect(firstSetUp).toEqual(setUp());
     expect(java?.uses).toMatch(/^actions\/setup-java@/);
     expect(install?.run).toBe("vp install");

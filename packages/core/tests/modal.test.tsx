@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { render } from "#/tests/fixtures.ts";
+import { render } from "#/tests/fixture-markup.ts";
 import { elementsOf, rootElementOf } from "#/tests/markup.ts";
 
 test.each(

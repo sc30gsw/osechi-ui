@@ -2,7 +2,7 @@ import { type JSX, renderToString } from "@solidjs/web";
 import { createMemo, Loading } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { library } from "#/tests/built-library.ts";
-import { render } from "#/tests/fixtures.ts";
+import { render } from "#/tests/fixture-markup.ts";
 import { elementsOf, partElementOf, rootElementOf, type Element } from "#/tests/markup.ts";
 
 type Where = [

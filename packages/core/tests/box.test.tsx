@@ -3,7 +3,7 @@ import { expect, test } from "vite-plus/test";
 import { LIBRARY_CLASS_PREFIX } from "#/build-pipeline.mjs";
 import type { BoxProps } from "#/src/index.ts";
 import { type ConsumerProps, library } from "#/tests/built-library.ts";
-import { render } from "#/tests/fixtures.ts";
+import { render } from "#/tests/fixture-markup.ts";
 import {
   classesOf,
   declarationsIn,

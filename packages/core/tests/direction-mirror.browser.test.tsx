@@ -1,11 +1,12 @@
-import { render } from "@solidjs/web";
+import { createComponent, type JSX, render } from "@solidjs/web";
 import { flush } from "solid-js";
 import { afterEach, expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
+import { type ComponentName, components, fixtures } from "#/tests/fixtures.ts";
 
-const { Accordion, Button, createDirection, DirectionProvider, Input, Tabs, TextInput } =
-  (await import("#/dist/index.js")) as typeof Library;
+const library = (await import("#/dist/index.js")) as typeof Library;
+const { Accordion, createDirection, DirectionProvider, Tabs } = library;
 
 const stylesheet = document.createElement("link");
 stylesheet.rel = "stylesheet";
@@ -49,46 +50,82 @@ const centre = (element: Element) => {
   return box.left + box.width / 2;
 };
 
-function fieldSectionsMirror(dir: Direction, name: string, field: () => unknown) {
-  test(`under dir="${dir}" ${name} draws leftSection at the inline start and rightSection at the inline end`, () => {
-    using page = mounted(dir, field);
-    const box = found(page.host, "input").getBoundingClientRect();
-    const start = found(page.host, '.osechi-Input-section[data-position="left"]');
-    const end = found(page.host, '.osechi-Input-section[data-position="right"]');
-    const edges = (element: Element) => {
-      const sides = element.getBoundingClientRect();
-      return { left: near(sides.left, box.left), right: near(sides.right, box.right) };
-    };
-    expect({ start: edges(start), end: edges(end) }).toEqual({
-      start: { left: dir === "ltr", right: dir === "rtl" },
-      end: { left: dir === "rtl", right: dir === "ltr" },
-    });
-    expect(centre(start) < centre(end)).toBe(dir === "ltr");
-  });
+type Built = (props: Record<string, unknown>) => JSX.Element;
+
+const built = (name: ComponentName) => library[name] as Built;
+
+const named = components
+  .map(([name]) => name)
+  .filter((name): name is ComponentName => Object.hasOwn(fixtures, name));
+
+function carrierOf(name: ComponentName): ComponentName | undefined {
+  return named.find(
+    (carrier) => carrier !== name && Object.values(library[carrier]).includes(library[name]),
+  );
+}
+
+function created(name: ComponentName): JSX.Element {
+  const { props, standalone, within } = fixtures[name];
+  const placed = (member: ComponentName | undefined, inside: () => JSX.Element) =>
+    member === undefined
+      ? inside()
+      : createComponent(built(member), {
+          ...fixtures[member].props,
+          get children() {
+            return inside();
+          },
+        });
+  const carrier = standalone ? undefined : carrierOf(name);
+  return placed(carrier, () => placed(within, () => createComponent(built(name), props)));
+}
+
+const sectioned = named.filter((name) => {
+  const { elementProps } = fixtures[name];
+  return "leftSection" in elementProps && "rightSection" in elementProps;
+});
+
+function sectionsOf(within: ParentNode) {
+  return {
+    start: found(within, '[data-position="left"]'),
+    end: found(within, '[data-position="right"]'),
+  };
+}
+
+function sectionsFromTheInlineStart(dir: Direction, name: ComponentName) {
+  using page = mounted(dir, () => created(name));
+  const { start, end } = sectionsOf(page.host);
+  let around = start;
+  while (!around.contains(end) && around.parentElement !== null) around = around.parentElement;
+  const box = around.getBoundingClientRect();
+  const span = (element: Element) => {
+    const sides = element.getBoundingClientRect();
+    const [from, to] =
+      dir === "ltr"
+        ? [sides.left - box.left, sides.right - box.left]
+        : [box.right - sides.right, box.right - sides.left];
+    return [Math.round(from), Math.round(to)];
+  };
+  return { start: span(start), end: span(end) };
 }
 
 afterEach(() => document.documentElement.removeAttribute("dir"));
 
-for (const dir of directions) {
-  test(`under dir="${dir}" a Button draws leftSection at the inline start and rightSection at the inline end`, () => {
-    using page = mounted(dir, () => (
-      <Button leftSection={<span>L</span>} rightSection={<span>R</span>}>
-        Label
-      </Button>
-    ));
-    const start = centre(found(page.host, '.osechi-Button-section[data-position="left"]'));
-    const label = centre(found(page.host, ".osechi-Button-label"));
-    const end = centre(found(page.host, '.osechi-Button-section[data-position="right"]'));
-    const order = dir === "ltr" ? [start, label, end] : [end, label, start];
-    expect(order).toEqual([...order].sort((a, b) => a - b));
+for (const name of sectioned) {
+  test(`${name} lays out its sections under dir="rtl" as the mirror image of dir="ltr"`, () => {
+    expect(sectionsFromTheInlineStart("rtl", name)).toEqual(
+      sectionsFromTheInlineStart("ltr", name),
+    );
   });
+}
 
-  fieldSectionsMirror(dir, "Input", () => (
-    <Input aria-label="Field" leftSection={<span>L</span>} rightSection={<span>R</span>} />
-  ));
-  fieldSectionsMirror(dir, "TextInput", () => (
-    <TextInput aria-label="Field" leftSection={<span>L</span>} rightSection={<span>R</span>} />
-  ));
+for (const dir of directions) {
+  for (const name of sectioned) {
+    test(`under dir="${dir}" ${name} draws leftSection at the inline start and rightSection at the inline end`, () => {
+      using page = mounted(dir, () => created(name));
+      const { start, end } = sectionsOf(page.host);
+      expect(centre(start) < centre(end)).toBe(dir === "ltr");
+    });
+  }
 
   test(`under dir="${dir}" the Accordion's chevron sits at the inline end of its control, and at the start with chevronPosition left`, () => {
     using page = mounted(dir, () => (

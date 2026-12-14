@@ -48,6 +48,8 @@ export const reviewLines = {
 } as const;
 export const reviewedHeadNote = " (reviewed at ";
 export const receiptLine = "- Skill checks: ";
+export const shardReceiptLine = ({ index, count }: { index: number; count: number }) =>
+  `- Skill checks shard ${index}/${count}: `;
 export const videoLine = "- Video: ";
 export const breakLine = "- Still breaks: ";
 export { claudeCode, footer, sessionTrailer };

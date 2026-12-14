@@ -1,3 +1,5 @@
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { isModelFile } from "#/scripts/formal-verification.ts";
 
 type ReplaceEdit = {
@@ -320,6 +322,17 @@ function validateBreak(
     problems.push(...validateStep(`${prefix} step ${index + 1}`, step, tree));
   }
   return problems;
+}
+
+export async function importChecks(root: string, skill: string): Promise<SkillChecks> {
+  const modulePath = join(root, ".agents/skills", skill, "checks.ts");
+  const loaded: unknown = await import(pathToFileURL(modulePath).href);
+  const checks: unknown =
+    typeof loaded === "object" && loaded !== null ? Reflect.get(loaded, "default") : undefined;
+  if (checks === undefined) {
+    throw new Error(`${skill}: ${modulePath} has no default export.`);
+  }
+  return checks as SkillChecks;
 }
 
 export function validateChecks(

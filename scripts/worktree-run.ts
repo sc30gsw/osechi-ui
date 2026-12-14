@@ -1,11 +1,13 @@
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, posix } from "node:path";
 import { engineNames } from "#/scripts/browser-engines.mjs";
 import { observedTestsOfE2eReport } from "#/scripts/e2e-report.ts";
+import { cachedBuildVariable } from "#/scripts/repository.ts";
 import { observedTestsVariable, parseObservedTests } from "#/scripts/observed-tests-reporter.ts";
 import type { Observed, Run, RunEnd } from "#/scripts/skill-checks.ts";
+import { narrowedProjects, testFilesOf, type ProjectScope } from "#/scripts/vitest-projects.ts";
 
 export type ExecuteCommand = (
   run: Run,
@@ -22,7 +24,7 @@ export function cleanEnvironment(seed?: number): NodeJS.ProcessEnv {
     ([key]) =>
       !key.startsWith("GIT_") && key !== "OSECHI_PACKAGES_BUILT" && key !== "OSECHI_PROPERTY_SEED",
   );
-  const env: NodeJS.ProcessEnv = Object.fromEntries(entries);
+  const env: NodeJS.ProcessEnv = { ...Object.fromEntries(entries), [cachedBuildVariable]: "1" };
   if (seed !== undefined) {
     env.OSECHI_PROPERTY_SEED = String(seed);
   }
@@ -133,7 +135,13 @@ async function runE2eWithBuild(
   env: NodeJS.ProcessEnv,
   timeoutMs: number,
 ): Promise<Observed> {
-  const build = await runCommand(vp, ["run", "build:packages"], worktreeDirectory, env, timeoutMs);
+  const build = await runCommand(
+    vp,
+    ["run", "--cache", "-r", "build"],
+    worktreeDirectory,
+    { ...env, NODE_ENV: "production" },
+    timeoutMs,
+  );
   if (build.end.kind !== "exited" || build.end.code !== 0) {
     return {
       end: build.end.kind === "exited" ? infrastructureFailed : build.end,
@@ -160,6 +168,36 @@ async function runE2eWithBuild(
       ? observedTestsOfE2eReport(readFileSync(report, "utf8"), projectDirectory)
       : [],
   };
+}
+
+export function projectScopesIn(worktreeDirectory: string): ProjectScope[] | undefined {
+  const read = spawnSync(process.execPath, ["scripts/vitest-project-scopes.ts"], {
+    cwd: worktreeDirectory,
+    env: cleanEnvironment(),
+    encoding: "utf8",
+    timeout: 60_000,
+  });
+  return read.status === 0 ? (JSON.parse(read.stdout) as ProjectScope[]) : undefined;
+}
+
+export function projectsOfVitestRun(
+  files: readonly string[],
+  worktreeDirectory: string,
+  scopes: readonly ProjectScope[] | undefined = projectScopesIn(worktreeDirectory),
+): string[] | undefined {
+  if (scopes === undefined) return undefined;
+  return narrowedProjects({
+    files,
+    scopes,
+    testFilesOf,
+    textOf: (scope, file) => readFileSync(join(scope.root, file), "utf8"),
+  });
+}
+
+export function withNarrowedProjects(run: Run, worktreeDirectory: string): Run {
+  if (run.tool !== "vitest" || run.projects !== undefined) return run;
+  const projects = projectsOfVitestRun(run.files, worktreeDirectory);
+  return projects === undefined ? run : { ...run, projects };
 }
 
 export async function defaultExecute(
@@ -235,6 +273,14 @@ export function installIfNeeded(worktreeDirectory: string): number {
     throw new Error(`pnpm install failed in worktree: ${result.stderr || result.stdout}`);
   }
   return Date.now() - started;
+}
+
+export function seedTaskCache(repoRoot: string, worktreeDirectory: string): void {
+  const shared = join(repoRoot, "node_modules", ".vite", "task-cache");
+  if (!existsSync(shared) || !existsSync(join(worktreeDirectory, "node_modules"))) return;
+  const own = join(worktreeDirectory, "node_modules", ".vite", "task-cache");
+  rmSync(own, { recursive: true, force: true });
+  cpSync(shared, own, { recursive: true });
 }
 
 export function installBrowsersIn(worktreeDirectory: string): void {

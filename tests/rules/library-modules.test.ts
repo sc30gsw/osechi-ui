@@ -2,6 +2,7 @@ import { globSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { VARIABLES_MODULE } from "#/packages/core/build-pipeline.mjs";
+import { STYLEX_MODULE } from "#/packages/core/stylex-module.mjs";
 import { stylePropKeys, stylePropTable } from "#/packages/core/src/style-prop-table.ts";
 import { themeModule, variableRows } from "#/packages/core/tests/built-library.ts";
 import { loads } from "#/scripts/runtime-dependencies.ts";
@@ -28,6 +29,7 @@ import {
   ts,
 } from "#/scripts/syntax.ts";
 import { layoutMembers } from "#/tests/support/primitive-rules/layout-reads.ts";
+import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import { componentLibraries, repositoryRoot, scriptFiles } from "#/tests/support/workspace.ts";
 import {
   componentFile,
@@ -50,7 +52,6 @@ import {
   variablesFile,
 } from "#/tests/support/library-sources.ts";
 
-const stylexModule = "@stylexjs/stylex";
 const stylexRuntimeFunctions = ["attrs", "props"];
 
 function stylexRuntimeCalls(source: ts.SourceFile): string[] {
@@ -58,7 +59,7 @@ function stylexRuntimeCalls(source: ts.SourceFile): string[] {
     if (
       !ts.isImportDeclaration(statement) ||
       !ts.isStringLiteral(statement.moduleSpecifier) ||
-      statement.moduleSpecifier.text !== stylexModule
+      statement.moduleSpecifier.text !== STYLEX_MODULE
     ) {
       return [];
     }
@@ -590,5 +591,34 @@ test(
 
     expect(variablesFiles.length).toBeGreaterThan(0);
     expect(violations).toEqual([]);
+  },
+);
+
+function mjsFilesThatWrite(directory: string, specifier: string): string[] {
+  return readdirSync(directory)
+    .filter((entry) => entry.endsWith(".mjs"))
+    .filter((entry) => readFileSync(join(directory, entry), "utf8").includes(specifier))
+    .sort();
+}
+
+test(
+  "the StyleX specifier the component library's build scripts hold is written once, in stylex-module.mjs",
+  { tags: ["rule:stylex-module-written-once"] },
+  async () => {
+    expect(mjsFilesThatWrite(join(repositoryRoot, "packages/core"), STYLEX_MODULE)).toEqual([
+      "stylex-module.mjs",
+    ]);
+    await inTemporaryTree(
+      {
+        "build-declarations.mjs": `const STYLEX_MODULE = ${JSON.stringify(STYLEX_MODULE)};\n`,
+        "build-pipeline.mjs": `const STYLEX_MODULE = ${JSON.stringify(STYLEX_MODULE)};\n`,
+      },
+      (root) => {
+        expect(mjsFilesThatWrite(root, STYLEX_MODULE)).toEqual([
+          "build-declarations.mjs",
+          "build-pipeline.mjs",
+        ]);
+      },
+    );
   },
 );

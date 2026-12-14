@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { installedVp, repositoryRoot } from "#/scripts/repository.ts";
+import { cachedBuildVariable, installedVp, repositoryRoot } from "#/scripts/repository.ts";
 import { gitVariablesIn } from "#/tests/support/git-free-environment.ts";
 import { withoutTestRunnerVariables } from "#/tests/support/test-runner-environment.ts";
 
@@ -9,6 +9,10 @@ const productionBuild = "production";
 
 export function productionEnvironment(): NodeJS.ProcessEnv {
   return { ...withoutTestRunnerVariables(), NODE_ENV: "production" };
+}
+
+export function packageBuildArguments(env: NodeJS.ProcessEnv): string[] {
+  return ["run", ...(env[cachedBuildVariable] === "1" ? ["--cache"] : []), "-r", "build"];
 }
 
 export function setup(): void {
@@ -23,7 +27,7 @@ export function setup(): void {
     Reflect.set(process, packagesBuilt, true);
     return;
   }
-  execFileSync(installedVp, ["run", "-r", "build"], {
+  execFileSync(installedVp, packageBuildArguments(process.env), {
     cwd: repositoryRoot,
     env: productionEnvironment(),
     stdio: "inherit",

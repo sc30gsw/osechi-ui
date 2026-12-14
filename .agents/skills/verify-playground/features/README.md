@@ -26,6 +26,7 @@ Step 3 of `open-pull-request` reads this list.
 - Open a page only through `opened`, or in an e2e test through the `hydrated` fixture.
 - Read the names a test shares with a section from its setups module.
 - Compare values, never pixels.
+- A drive that is recorded as evidence verifies one component at a time: `focusOn` hides the rest of the page and names the component, each feature is switched off and then on, `caption` says before and after what the viewer should see change, and each side is asserted. `apps/playground/tests/overlay.e2e.ts` is the model.
 - Merge the files of the features you drive into one `vp test` run, so that one server serves them all, and the e2e files into one `vp run e2e run`.
 
 ## Proof and skip reporting

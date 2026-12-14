@@ -100,3 +100,5 @@ export function installedVersions(
     path,
   }));
 }
+
+export const cachedBuildVariable = "OSECHI_CACHED_BUILD";

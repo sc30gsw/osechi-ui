@@ -1,5 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
+import { declarable } from "#/src/css-syntax.ts";
 import { overlayVariables } from "#/src/Overlay.variables.ts";
 import {
   createParts,
@@ -72,7 +73,8 @@ export function Overlay<T extends ValidComponent = "div">(rawProps: OverlayProps
     variables: {
       "overlay-color": "color",
       "overlay-gradient": "gradient",
-      "overlay-opacity": () => (props.gradient === undefined ? props.backgroundOpacity : 0),
+      "overlay-opacity": () =>
+        declarable(props.gradient) === undefined ? props.backgroundOpacity : 0,
       "overlay-filter": () => filter(props.blur),
       "overlay-radius": "radius",
       "overlay-z-index": "zIndex",

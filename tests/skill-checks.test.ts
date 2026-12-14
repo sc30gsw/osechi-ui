@@ -823,7 +823,7 @@ test(
     await inTemporaryTree(
       {
         "node_modules/.bin/vp": `#!/bin/sh
-if [ "$2" = build:packages ]; then outcome=$BUILD; else outcome=$E2E; fi
+if [ "$2" = --cache ]; then outcome=$BUILD; else outcome=$E2E; fi
 if [ "$outcome" = kill ]; then kill -KILL $$; fi
 if [ "$outcome" = unrunnable ]; then chmod -x "$0"; exit 0; fi
 exit "$outcome"

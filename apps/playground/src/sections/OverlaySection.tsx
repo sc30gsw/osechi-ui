@@ -1,6 +1,7 @@
-import { Button, Group, Overlay } from "@osechi/core";
-import { createSignal, For, Show } from "solid-js";
+import { Overlay } from "@osechi/core";
+import { Show } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
+import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
 
 const stripes =
   "linear-gradient(90deg, #f5c542 0 25%, #3fae8c 25% 50%, #4a90e2 50% 75%, #e0584f 75%)";
@@ -19,14 +20,7 @@ const toggles = [
 type Toggle = (typeof toggles)[number];
 
 export function OverlaySection() {
-  const [on, setOn] = createSignal<ReadonlySet<Toggle>>(new Set<Toggle>(["Overlay"]));
-  const flip = (name: Toggle) =>
-    setOn((current) => {
-      const next = new Set(current);
-      if (!next.delete(name)) next.add(name);
-      return next;
-    });
-  const has = (name: Toggle) => on().has(name);
+  const { has, flip } = createToggles<Toggle>(["Overlay"]);
   return (
     <section id="overlay" aria-label="Overlay">
       <h2>Overlay</h2>
@@ -63,15 +57,7 @@ export function OverlaySection() {
           </Overlay>
         </Show>
       </div>
-      <Group>
-        <For each={toggles}>
-          {(name) => (
-            <Button aria-pressed={has(name) ? "true" : "false"} onClick={() => flip(name)}>
-              {name}
-            </Button>
-          )}
-        </For>
-      </Group>
+      <ToggleButtons names={toggles} has={has} flip={flip} />
     </section>
   );
 }

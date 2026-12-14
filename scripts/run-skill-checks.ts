@@ -180,29 +180,24 @@ type Task = {
   readonly key: string;
   readonly order: number;
   readonly cost: number;
+  readonly quick: boolean;
   readonly run: (worktreeDirectory: string) => Promise<string[]>;
 };
 
-function tasksOf(
-  { skill, checks }: SkillJob,
-  job: number,
-  mode: RunMode,
-  execute: ExecuteCommand,
-): Task[] {
+function tasksOf({ skill, checks }: SkillJob, job: number, execute: ExecuteCommand): Task[] {
   const quickCount = checks.run.length;
-  return costedTasks(skill, checks)
-    .filter(({ order }) => mode === "all" || (mode === "run") === order < quickCount)
-    .map(({ key, order, cost }) => ({
-      job,
-      skill,
-      key,
-      order,
-      cost,
-      run: (worktreeDirectory: string) =>
-        order < quickCount
-          ? runQuickCheck(skill, checks.run[order] as Run, order, worktreeDirectory, execute)
-          : runBreak(skill, checks.breaks[order - quickCount] as Break, worktreeDirectory, execute),
-    }));
+  return costedTasks(skill, checks).map(({ key, order, cost }) => ({
+    job,
+    skill,
+    key,
+    order,
+    cost,
+    quick: order < quickCount,
+    run: (worktreeDirectory: string) =>
+      order < quickCount
+        ? runQuickCheck(skill, checks.run[order] as Run, order, worktreeDirectory, execute)
+        : runBreak(skill, checks.breaks[order - quickCount] as Break, worktreeDirectory, execute),
+  }));
 }
 
 export async function runSkillsInWorktrees({
@@ -218,7 +213,8 @@ export async function runSkillsInWorktrees({
     throw new Error(`jobs must be a positive integer, not ${jobs}.`);
   }
   const queue = skills
-    .flatMap((job, index) => tasksOfShard(tasksOf(job, index, mode, execute), shard))
+    .flatMap((job, index) => tasksOfShard(tasksOf(job, index, execute), shard))
+    .filter(({ quick }) => mode === "all" || (mode === "run") === quick)
     .sort((left, right) => right.cost - left.cost);
   const found = skills.map((): string[][] => []);
   const parentDirectory = realpathSync(mkdtempSync(join(tmpdir(), "osechi-skill-wt-")));

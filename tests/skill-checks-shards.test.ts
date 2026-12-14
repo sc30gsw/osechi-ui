@@ -139,3 +139,40 @@ test(
     });
   },
 );
+
+test(
+  "a shard owns the same checks whatever the mode, so a failed shard reruns with only its quick runs or only its breaks",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    await inTemporaryTree({ "src/code.ts": "export const value = 1;\n" }, async (directory) => {
+      const git = (args: readonly string[]) => gitInScratchRepository(directory, args);
+      git(["init"]);
+      git(["add", "."]);
+      git(["commit", "-m", "chore: init"]);
+      const checks = skillChecks({
+        run: [{ tool: "check" }],
+        breaks: ["a", "b", "c", "d"].map(breakOf),
+      });
+      async function ranIn(mode: "all" | "run" | "breaks", index: number): Promise<string[]> {
+        const ran: string[] = [];
+        await runSkillsInWorktrees({
+          repoRoot: directory,
+          skills: [{ skill: "verify-modes", checks }],
+          mode,
+          jobs: 1,
+          shard: { index, count: 2 },
+          execute: (run) => {
+            ran.push(run.tool === "vitest" ? (run.files[0] ?? "") : run.tool);
+            return passed;
+          },
+        });
+        return ran.sort();
+      }
+      for (const index of [1, 2]) {
+        const all = await ranIn("all", index);
+        expect(await ranIn("run", index)).toEqual(all.filter((name) => name === "check"));
+        expect(await ranIn("breaks", index)).toEqual(all.filter((name) => name !== "check"));
+      }
+    });
+  },
+);

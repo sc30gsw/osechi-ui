@@ -196,7 +196,7 @@ test.each([
 ])(
   "with lockScroll %s, the page behind the open Modal is locked: %s",
   async (lockScroll, locked) => {
-    const before = getComputedStyle(document.documentElement).overflow;
+    expect(getComputedStyle(document.documentElement).overflow).not.toBe("hidden");
     using page = mounted(false, { lockScroll });
     page.setOpened(true);
     flush();
@@ -208,9 +208,17 @@ test.each([
     expect(during.some((overflow) => overflow === "hidden") || during.includes("clip")).toBe(
       locked,
     );
-    expect(before).not.toBe("hidden");
   },
 );
+
+test.each([
+  [true, "true"],
+  [false, null],
+])("with lockScroll %s, the open dialog has aria-modal %s", async (lockScroll, ariaModal) => {
+  using page = mounted(true, { lockScroll });
+  await shown(page.host).toBe(true);
+  expect(content(page.host)?.getAttribute("aria-modal")).toBe(ariaModal);
+});
 
 test("a Modal that does not keep its content mounted holds none while closed", async () => {
   using page = mounted(true);

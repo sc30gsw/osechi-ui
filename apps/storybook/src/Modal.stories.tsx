@@ -5,6 +5,10 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 
 const opener = "Open settings";
 const settles = () => new Promise((resolve) => setTimeout(resolve, 400));
+const pageScrollLocked = () =>
+  [document.documentElement, document.body].some((node) =>
+    ["hidden", "clip"].includes(getComputedStyle(node).overflow),
+  );
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 
@@ -168,7 +172,7 @@ export const LetsThePageScrollWithoutLockScroll: Story = {
   play: async ({ canvas }) => {
     await dialogAfterOpening(canvas);
     await settles();
-    await expect(getComputedStyle(document.documentElement).overflow).not.toBe("hidden");
+    await expect(pageScrollLocked()).toBe(false);
   },
 };
 
@@ -176,7 +180,6 @@ export const LocksThePageScrollWithLockScroll: Story = {
   args: { lockScroll: true },
   play: async ({ canvas }) => {
     await dialogAfterOpening(canvas);
-    await settles();
-    await expect(getComputedStyle(document.documentElement).overflow).toBe("hidden");
+    await waitFor(() => expect(pageScrollLocked()).toBe(true));
   },
 };

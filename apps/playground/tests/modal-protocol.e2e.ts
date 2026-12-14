@@ -39,6 +39,7 @@ async function expectAgreement(model: Model, real: Real): Promise<void> {
     focused?.focus();
     return {
       open: dialog.matches(":popover-open"),
+      modal: dialog.getAttribute("aria-modal") === "true",
       focusBehindTheDialog:
         document.activeElement !== document.body && !dialog.contains(document.activeElement),
       pageBehindTookFocus,
@@ -56,6 +57,7 @@ async function expectAgreement(model: Model, real: Real): Promise<void> {
   expect(observed.pageBehindTookFocus, "the page behind can take focus").toBe(!model.open);
   expect(observed.name, "the Name field keeps what was typed").toBe(model.name);
   if (model.open) {
+    expect(observed.modal, "the open dialog is aria-modal").toBe(true);
     expect(observed.focusBehindTheDialog, "focus is on the page behind the open dialog").toBe(
       false,
     );

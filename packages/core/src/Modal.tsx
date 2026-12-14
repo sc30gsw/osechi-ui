@@ -92,13 +92,13 @@ export type ModalProps = ElementProps<
     closeButtonProps?: PartAttributes;
     /** On unless `false`: Escape asks to close the Modal. */
     closeOnEscape?: boolean;
-    /** On unless `false`: a press on the overlay asks to close the Modal. */
+    /** On unless `false`: a press outside the Modal asks to close it. */
     closeOnClickOutside?: boolean;
-    /** On unless `false`: focus stays inside the open Modal; `false` also leaves the page behind it usable. */
+    /** On unless `false`: focus stays inside the open Modal; `false` also leaves the page behind it usable and the dialog not `aria-modal`. */
     trapFocus?: boolean;
     /** On unless `false`: closing the Modal returns focus to where it was before it opened. */
     returnFocus?: boolean;
-    /** On unless `false`: the page behind the open Modal does not scroll. */
+    /** On unless `false`: the page behind the open Modal does not scroll; `false` also leaves it clickable and the dialog not `aria-modal`, because the UI SDK ties the three together. A Modal with `trapFocus` false leaves the page scrollable whatever this is. */
     lockScroll?: boolean;
     /** Keeps the Modal's content mounted while it is closed. */
     keepMounted?: boolean;
@@ -119,13 +119,8 @@ const defaults = defaultsOf<ModalProps>("Modal")({
   keepMountedMode: "activity",
 });
 
-const modalOf = (
-  trapFocus: boolean | undefined,
-  lockScroll: boolean | undefined,
-): boolean | "trap-focus" => {
-  if (trapFocus === false) return false;
-  return lockScroll === false ? "trap-focus" : true;
-};
+const modalOf = (trapFocus: boolean, lockScroll: boolean): boolean | "trap-focus" =>
+  trapFocus ? (lockScroll ? true : "trap-focus") : false;
 
 export function Modal(rawProps: ModalProps) {
   const props = withDefaults(defaults, rawProps);
@@ -142,7 +137,7 @@ export function Modal(rawProps: ModalProps) {
     open: props.opened,
     modal: modalOf(props.trapFocus, props.lockScroll),
     closeOnOutsidePress: props.closeOnClickOutside,
-    onOpenChange: (open: boolean, details: { cancel: () => void; reason: string }) => {
+    onOpenChange: (open, details) => {
       if (open) return;
       details.cancel();
       if (details.reason === "escape-key" && !untrack(() => props.closeOnEscape)) return;

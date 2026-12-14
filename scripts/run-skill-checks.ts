@@ -13,10 +13,10 @@ import {
 } from "node:fs";
 import { availableParallelism, tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 import {
   describeEnd,
+  importChecks,
   testNameOf,
   validateChecks,
   verdictOf,
@@ -29,7 +29,8 @@ import {
   type Run,
   type SkillChecks,
 } from "#/scripts/skill-checks.ts";
-import { receiptLine } from "#/scripts/pull-request-text.ts";
+import { costedTasks, tasksOfShard, type Shard } from "#/scripts/skill-check-costs.ts";
+import { receiptLine, shardReceiptLine } from "#/scripts/pull-request-text.ts";
 import {
   checkSkillNames,
   coveredDigest,
@@ -169,44 +170,34 @@ export type RunSkillsOptions = {
   readonly mode: RunMode;
   readonly execute?: ExecuteCommand;
   readonly jobs?: number;
+  readonly shard?: Shard;
+  readonly timed?: (skill: string, key: string, seconds: number) => void;
 };
 
 type Task = {
   readonly job: number;
+  readonly skill: string;
+  readonly key: string;
   readonly order: number;
   readonly cost: number;
+  readonly quick: boolean;
   readonly run: (worktreeDirectory: string) => Promise<string[]>;
 };
 
-const stepCost: Record<Run["tool"], number> = { e2e: 3, vitest: 2, check: 1, tlc: 1 };
-const quickRunFactor = 3;
-
-function tasksOf(
-  { skill, checks }: SkillJob,
-  job: number,
-  mode: RunMode,
-  execute: ExecuteCommand,
-): Task[] {
-  const quick =
-    mode === "all" || mode === "run"
-      ? checks.run.map((run, index) => ({
-          job,
-          order: index,
-          cost: stepCost[run.tool] * quickRunFactor,
-          run: (worktreeDirectory: string) =>
-            runQuickCheck(skill, run, index, worktreeDirectory, execute),
-        }))
-      : [];
-  const breaks =
-    mode === "all" || mode === "breaks"
-      ? checks.breaks.map((entry, index) => ({
-          job,
-          order: checks.run.length + index,
-          cost: entry.steps.reduce((total, { run }) => total + stepCost[run.tool], 0),
-          run: (worktreeDirectory: string) => runBreak(skill, entry, worktreeDirectory, execute),
-        }))
-      : [];
-  return [...quick, ...breaks];
+function tasksOf({ skill, checks }: SkillJob, job: number, execute: ExecuteCommand): Task[] {
+  const quickCount = checks.run.length;
+  return costedTasks(skill, checks).map(({ key, order, cost }) => ({
+    job,
+    skill,
+    key,
+    order,
+    cost,
+    quick: order < quickCount,
+    run: (worktreeDirectory: string) =>
+      order < quickCount
+        ? runQuickCheck(skill, checks.run[order] as Run, order, worktreeDirectory, execute)
+        : runBreak(skill, checks.breaks[order - quickCount] as Break, worktreeDirectory, execute),
+  }));
 }
 
 export async function runSkillsInWorktrees({
@@ -215,12 +206,15 @@ export async function runSkillsInWorktrees({
   mode,
   execute = executeNarrowed,
   jobs = 1,
+  shard = { index: 1, count: 1 },
+  timed,
 }: RunSkillsOptions): Promise<SkillRunResult[]> {
   if (!Number.isInteger(jobs) || jobs < 1) {
     throw new Error(`jobs must be a positive integer, not ${jobs}.`);
   }
   const queue = skills
-    .flatMap((job, index) => tasksOf(job, index, mode, execute))
+    .flatMap((job, index) => tasksOfShard(tasksOf(job, index, execute), shard))
+    .filter(({ quick }) => mode === "all" || (mode === "run") === quick)
     .sort((left, right) => right.cost - left.cost);
   const found = skills.map((): string[][] => []);
   const parentDirectory = realpathSync(mkdtempSync(join(tmpdir(), "osechi-skill-wt-")));
@@ -240,7 +234,9 @@ export async function runSkillsInWorktrees({
       try {
         for (let task = queue.shift(); task !== undefined; task = queue.shift()) {
           resetWorktree(worktreeDirectory);
+          const started = performance.now();
           found[task.job][task.order] = await task.run(worktreeDirectory);
+          timed?.(task.skill, task.key, Math.round((performance.now() - started) / 1000));
         }
       } catch (error) {
         queue.length = 0;
@@ -359,16 +355,38 @@ function jobCountOf(value: string): number {
   return Number(value);
 }
 
+export function shardOf(value: string): Shard {
+  const match = /^(\d+)\/(\d+)$/.exec(value);
+  const index = Number(match?.[1]);
+  const count = Number(match?.[2]);
+  if (match === null || index < 1 || index > count) {
+    throw new Error("--shard requires <index>/<count> with 1 <= index <= count.");
+  }
+  return { index, count };
+}
+
+function refuseShardOfMany(
+  shard: Shard | undefined,
+  skills: readonly string[],
+  affected: string | undefined,
+): void {
+  if (shard !== undefined && (affected !== undefined || skills.length !== 1)) {
+    throw new Error("--shard takes exactly one named skill, because shard counts differ by skill.");
+  }
+}
+
 function parseCliArguments(argv: readonly string[]): {
   readonly skills: string[];
   readonly mode: RunMode;
   readonly affected?: string;
   readonly jobs: number;
+  readonly shard?: Shard;
 } {
   const skills: string[] = [];
   let mode: RunMode = "all";
   let affected: string | undefined;
   let jobs = defaultJobs();
+  let shard: Shard | undefined;
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index] ?? "";
     if (arg === "--run") mode = "run";
@@ -379,22 +397,31 @@ function parseCliArguments(argv: readonly string[]): {
     } else if (arg === "--jobs") {
       jobs = jobCountOf(flagValue(argv, index, "--jobs"));
       index += 1;
+    } else if (arg === "--shard") {
+      shard = shardOf(flagValue(argv, index, "--shard"));
+      index += 1;
     } else if (arg.startsWith("-")) throw new Error(`Unknown flag: ${arg}`);
     else skills.push(arg);
   }
-  return { skills, mode, jobs, ...(affected === undefined ? {} : { affected }) };
+  refuseShardOfMany(shard, skills, affected);
+  return {
+    skills,
+    mode,
+    jobs,
+    ...(affected === undefined ? {} : { affected }),
+    ...(shard === undefined ? {} : { shard }),
+  };
 }
 
 async function loadSkillJob(skill: string, tree: CheckTree): Promise<SkillJob | undefined> {
-  const modulePath = join(repositoryRoot, ".agents/skills", skill, "checks.ts");
-  const loaded: unknown = await import(pathToFileURL(modulePath).href);
-  const checks: unknown =
-    typeof loaded === "object" && loaded !== null ? Reflect.get(loaded, "default") : undefined;
-  if (checks === undefined) {
-    console.error(`${skill}: ${modulePath} has no default export.`);
+  let checks: SkillChecks;
+  try {
+    checks = await importChecks(repositoryRoot, skill);
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
     return undefined;
   }
-  const validated = validateChecks(skill, checks as SkillChecks, tree);
+  const validated = validateChecks(skill, checks, tree);
   if (validated.problems.length > 0) {
     console.error(`${skill}: invalid checks.ts:`);
     for (const problem of validated.problems) console.error(`  - ${problem}`);
@@ -428,7 +455,7 @@ async function main(): Promise<void> {
       return;
     }
     console.error(
-      "Usage: node scripts/run-skill-checks.ts <skill...> [--run | --breaks] [--affected <ref>] [--jobs <n>]",
+      "Usage: node scripts/run-skill-checks.ts <skill...> [--run | --breaks] [--affected <ref>] [--jobs <n>] [--shard <index>/<count>]",
     );
     process.exit(1);
   }
@@ -441,6 +468,9 @@ async function main(): Promise<void> {
     skills,
     mode: parsed.mode,
     jobs: parsed.jobs,
+    timed: (skill, key, seconds) =>
+      console.log(`check-seconds ${JSON.stringify({ skill, key, seconds })}`),
+    ...(parsed.shard === undefined ? {} : { shard: parsed.shard }),
   });
   const receipts: string[] = [];
   for (const result of results) {
@@ -449,7 +479,11 @@ async function main(): Promise<void> {
     if (report.receipt !== undefined) receipts.push(report.receipt);
   }
   if (!failed && receipts.length === selected.length) {
-    console.log(`${receiptLine}${receipts.join(", ")}`);
+    console.log(
+      parsed.shard === undefined
+        ? `${receiptLine}${receipts.join(", ")}`
+        : `${shardReceiptLine(parsed.shard)}${receipts.join(", ")}`,
+    );
   }
   if (failed) process.exitCode = 1;
 }

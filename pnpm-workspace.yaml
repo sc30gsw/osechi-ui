@@ -2,8 +2,8 @@ packages:
   - packages/*
   - apps/*
 catalogMode: strict
-minimumReleaseAge: 1440
 minimumReleaseAgeStrict: true
+minimumReleaseAge: 1440
 ignorePnpmfile: true
 catalog:
   "@babel/core": ^8.1.7

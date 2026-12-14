@@ -86,7 +86,7 @@ export const IgnoresTheDirOfHtmlWithoutDetection: Story = {
   args: { detectDirection: false },
   play: async ({ canvas }) => {
     html().setAttribute("dir", "rtl");
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await new Promise((resolve) => setTimeout(resolve));
     await expect(canvas.getByRole("status", { name: "Direction" })).toHaveTextContent("ltr");
   },
 };

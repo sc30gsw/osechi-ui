@@ -3,7 +3,9 @@ import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { describe, expect, test } from "vite-plus/test";
 import {
+  TITLE_SIMILARITY,
   duplicateTitleProblems,
+  titleSimilarityOf,
   type PullRequestTitle,
 } from "#/scripts/duplicate-pull-request-title.ts";
 import { callsOf } from "#/tests/support/shims.ts";
@@ -15,6 +17,20 @@ const pullsEndpoint = "repos/{owner}/{repo}/pulls?state=all&per_page=100";
 
 const newestReleasesTitle = "refactor(scripts): close the newest-releases follow-ups";
 const lintTitle = "feat(lint): refuse clock and random reads in render and augmentation of Solid";
+const textInputGiveTitle = "feat(core): give TextInput its label, messages, sections and variants";
+const textInputAddTitle = "feat(core): add label, messages, sections and variants to TextInput";
+const buttonBindTitle = "feat(core): bind Button's native root to the UI SDK button";
+const buttonPutTitle = "feat(core): put Button's native root on the UI SDK button";
+const accordionTitle =
+  "feat(core): add Accordion with Item, Control, Panel and Chevron, and remove Disclosure";
+
+const when194ClosedUnmerged: readonly PullRequestTitle[] = [
+  { number: 194, title: textInputGiveTitle, state: "closed", mergedAt: null },
+];
+
+const when192ClosedUnmerged: readonly PullRequestTitle[] = [
+  { number: 192, title: buttonBindTitle, state: "closed", mergedAt: null },
+];
 
 const when139Opened: readonly PullRequestTitle[] = [
   { number: 139, title: newestReleasesTitle, state: "open", mergedAt: null },
@@ -103,6 +119,100 @@ describe("duplicateTitleProblems", () => {
       ).toEqual([]);
     },
   );
+
+  test(
+    "before create, fails on the paraphrased #195 title while #194 is closed unmerged",
+    { tags: ["rule:pull-request-title-one-open"] },
+    () => {
+      expect(titleSimilarityOf(textInputGiveTitle, textInputAddTitle)).toBeGreaterThanOrEqual(
+        TITLE_SIMILARITY,
+      );
+      expect(
+        duplicateTitleProblems(textInputAddTitle, when194ClosedUnmerged, {
+          includeClosedUnmerged: true,
+        }),
+      ).toEqual([expect.stringMatching(/near-identical title.*#194/)]);
+    },
+  );
+
+  test(
+    "before create, fails on the paraphrased #193 title while #192 is closed unmerged",
+    { tags: ["rule:pull-request-title-one-open"] },
+    () => {
+      expect(titleSimilarityOf(buttonBindTitle, buttonPutTitle)).toBeGreaterThanOrEqual(
+        TITLE_SIMILARITY,
+      );
+      expect(
+        duplicateTitleProblems(buttonPutTitle, when192ClosedUnmerged, {
+          includeClosedUnmerged: true,
+        }),
+      ).toEqual([expect.stringMatching(/near-identical title.*#192/)]);
+    },
+  );
+
+  test(
+    "a later Accordion title does not collide with the closed unmerged TextInput pull request",
+    { tags: ["rule:pull-request-title-one-open"] },
+    () => {
+      expect(titleSimilarityOf(textInputAddTitle, accordionTitle)).toBeLessThan(TITLE_SIMILARITY);
+      expect(
+        duplicateTitleProblems(accordionTitle, when194ClosedUnmerged, {
+          includeClosedUnmerged: true,
+        }),
+      ).toEqual([]);
+    },
+  );
+
+  test(
+    "before create, fails when another non-merged pull request has the same head, even with a different title",
+    { tags: ["rule:pull-request-title-one-open"] },
+    () => {
+      const sha = "8d61e8bd21018cf7330d979089de8dcbd95c5355";
+      expect(
+        duplicateTitleProblems(
+          textInputAddTitle,
+          [
+            {
+              number: 194,
+              title: "feat(core): unrelated",
+              state: "closed",
+              mergedAt: null,
+              headSha: sha,
+            },
+          ],
+          { includeClosedUnmerged: true, head: sha },
+        ),
+      ).toEqual([expect.stringMatching(/this head.*#194/)]);
+    },
+  );
+
+  test(
+    "on an open pull request, a closed unmerged near-identical twin does not block, and a same-head check without --head is skipped",
+    { tags: ["rule:pull-request-title-one-open"] },
+    () => {
+      expect(
+        duplicateTitleProblems(textInputAddTitle, when194ClosedUnmerged, {
+          except: 195,
+          includeClosedUnmerged: false,
+        }),
+      ).toEqual([]);
+      expect(
+        duplicateTitleProblems(
+          textInputAddTitle,
+          [
+            {
+              number: 194,
+              title: textInputGiveTitle,
+              state: "closed",
+              mergedAt: null,
+              headSha: "8d61e8bd21018cf7330d979089de8dcbd95c5355",
+            },
+          ],
+          { includeClosedUnmerged: true },
+        ),
+      ).toEqual([expect.stringMatching(/near-identical title.*#194/)]);
+    },
+  );
 });
 
 const ghStandIn = (answer: string, log: string) => `#!/usr/bin/env node
@@ -166,7 +276,9 @@ describe("the duplicate pull request title check", () => {
       ]);
 
       expect(alone.status).toBe(0);
-      expect(alone.stdout).toBe("No other non-merged pull request has this title.\n");
+      expect(alone.stdout).toBe(
+        "No other non-merged pull request has this title or a near-identical one.\n",
+      );
       expect(beside.status).toBe(1);
       expect(beside.stderr).toContain("#167");
     },
@@ -193,7 +305,47 @@ describe("the duplicate pull request title check", () => {
       );
 
       expect(run.status).toBe(0);
-      expect(run.stdout).toBe("No other non-merged pull request has this title.\n");
+      expect(run.stdout).toBe(
+        "No other non-merged pull request has this title or a near-identical one.\n",
+      );
+    },
+  );
+
+  test(
+    "before create, fails on the paraphrased #195 title against a closed unmerged #194, as #195 was opened",
+    { tags: ["rule:pull-request-title-one-open"] },
+    async () => {
+      const run = await checked(slurped(when194ClosedUnmerged), ["--title", textInputAddTitle]);
+
+      expect(run.status).toBe(1);
+      expect(run.stderr).toContain("#194");
+      expect(run.stderr).toContain("near-identical title");
+    },
+  );
+
+  test(
+    "with --head, fails when a closed unmerged pull request has that commit",
+    { tags: ["rule:pull-request-title-one-open"] },
+    async () => {
+      const sha = "8d61e8bd21018cf7330d979089de8dcbd95c5355";
+      const run = await checked(
+        JSON.stringify([
+          [
+            {
+              number: 194,
+              title: "feat(core): unrelated",
+              state: "closed",
+              merged_at: null,
+              head: { sha },
+            },
+          ],
+        ]),
+        ["--title", textInputAddTitle, "--head", sha],
+      );
+
+      expect(run.status).toBe(1);
+      expect(run.stderr).toContain("#194");
+      expect(run.stderr).toContain("this head");
     },
   );
 
@@ -227,6 +379,11 @@ describe("the duplicate pull request title check", () => {
     {
       case: "an except that is not a number",
       args: ["--title", lintTitle, "--except", "#168"],
+      message: "usage:",
+    },
+    {
+      case: "a head that is not a sha",
+      args: ["--title", lintTitle, "--head", "HEAD"],
       message: "usage:",
     },
     {

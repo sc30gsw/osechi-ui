@@ -214,7 +214,7 @@ test.each([
 test.each([
   [true, "true"],
   [false, null],
-])("with lockScroll %s, the open dialog has aria-modal %s", async (lockScroll, ariaModal) => {
+])("with lockScroll %s, the open dialog's aria-modal is %s", async (lockScroll, ariaModal) => {
   using page = mounted(true, { lockScroll });
   await shown(page.host).toBe(true);
   expect(content(page.host)?.getAttribute("aria-modal")).toBe(ariaModal);

@@ -22,6 +22,10 @@ type Direction = Library.Direction;
 
 const directions = ["ltr", "rtl"] as const satisfies readonly Direction[];
 
+function unsignedZero(pixels: number): number {
+  return pixels === 0 ? 0 : pixels;
+}
+
 function found(within: ParentNode, selector: string): HTMLElement {
   const element = within.querySelector<HTMLElement>(selector);
   if (element === null) throw new Error(`${selector} is not rendered.`);
@@ -88,7 +92,7 @@ function sectionsFromTheInlineStart(dir: Direction, name: ComponentName) {
       dir === "ltr"
         ? [sides.left - box.left, sides.right - box.left]
         : [box.right - sides.right, box.right - sides.left];
-    return [Math.round(from), Math.round(to)];
+    return [unsignedZero(Math.round(from)), unsignedZero(Math.round(to))];
   };
   return { start: span(start), end: span(end) };
 }

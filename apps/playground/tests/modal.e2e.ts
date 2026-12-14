@@ -32,7 +32,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     await caption(
       browser,
       component,
-      "Modal: after (open). The dialog Settings sits over a dimmed page.",
+      "Modal: after (open). The dialog Settings is open over the page.",
     );
     expect(await dialog.getAttribute("aria-modal")).toBe("true");
     expect(
@@ -184,7 +184,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     await expect.poll(isOpen).toBe(false);
   });
 
-  test("the header holds a Close button only while Close button is on", async ({
+  test("the dialog holds a Close button only while Close button is on", async ({
     browser,
     hydrated,
   }) => {
@@ -201,7 +201,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     await caption(
       browser,
       component,
-      "Close button: before (off). The header has no Close button.",
+      "Close button: before (off). The dialog has no Close button.",
     );
     expect(await closeButton.count()).toBe(0);
     await page.keyboard.press("Escape");
@@ -213,7 +213,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     await caption(
       browser,
       component,
-      "Close button: after (on). The header shows the Close button.",
+      "Close button: after (on). The dialog shows the Close button.",
     );
     expect(await closeButton.count()).toBe(1);
     await closeButton.click();
@@ -262,7 +262,8 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
         await page.keyboard.press("Tab");
         visited.push(
           await page.evaluate(() =>
-            document.activeElement?.closest("[role=dialog]") !== null
+            document.activeElement !== null &&
+            document.activeElement.closest("[role=dialog]") !== null
               ? "the dialog"
               : (document.activeElement?.textContent ?? "nothing"),
           ),
@@ -334,7 +335,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     expect(await focusedName()).toBe("Open modal");
   });
 
-  test("the page behind stays usable only while Lock scroll is off", async ({
+  test("the page behind is scroll-locked and the dialog aria-modal only while Lock scroll is on", async ({
     browser,
     hydrated,
   }) => {
@@ -357,7 +358,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     await caption(
       browser,
       component,
-      "Lock scroll: before (off). The page behind can scroll and the dialog is not aria-modal.",
+      "Lock scroll: before (off). The page behind is not scroll-locked and the dialog is not aria-modal.",
     );
     expect(await pageScrollLocked()).toBe(false);
     expect(await ariaModal()).not.toBe("true");
@@ -370,7 +371,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     await caption(
       browser,
       component,
-      "Lock scroll: after (on). The page behind cannot scroll and the dialog is aria-modal.",
+      "Lock scroll: after (on). The page behind is scroll-locked and the dialog is aria-modal.",
     );
     await expect.poll(pageScrollLocked).toBe(true);
     expect(await ariaModal()).toBe("true");
@@ -388,7 +389,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     await caption(
       browser,
       component,
-      "Keep mounted: before (off). The closed modal holds no content.",
+      "Keep mounted: before (off). The closed modal's content is not in the page.",
     );
     expect(await content.count()).toBe(0);
 

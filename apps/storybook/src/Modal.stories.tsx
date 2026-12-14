@@ -143,10 +143,21 @@ export const KeepsItsContentWhileClosed: Story = {
   },
 };
 
+const rootOf = (input: HTMLElement) => {
+  const root = input.closest("[class*=osechi-Modal-root]");
+  if (root === null) throw new Error("the kept content has no Modal root");
+  return root;
+};
+
 export const DropsItsContentWhileClosed: Story = {
   args: { keepMounted: false },
   play: async ({ canvas }) => {
-    await expect(canvas.queryByLabelText("Name", { selector: "input" })).toBeNull();
+    const dialog = await dialogAfterOpening(canvas);
+    await expect(canvas.getByLabelText("Name", { selector: "input" })).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    await waitFor(() =>
+      expect(canvas.queryByLabelText("Name", { selector: "input" })).not.toBeInTheDocument(),
+    );
   },
 };
 
@@ -154,9 +165,8 @@ export const KeepsItsContentByActivity: Story = {
   args: { keepMounted: true, keepMountedMode: "activity" },
   play: async ({ canvas }) => {
     const input = canvas.getByLabelText("Name", { selector: "input" });
-    await expect(
-      getComputedStyle(input.closest("[class*=osechi-Modal-root]") as Element).display,
-    ).not.toBe("none");
+    await expect(input).not.toBeVisible();
+    await expect(getComputedStyle(rootOf(input)).display).not.toBe("none");
   },
 };
 
@@ -165,9 +175,7 @@ export const HidesItsKeptContentByDisplayNone: Story = {
   play: async ({ canvas }) => {
     const input = canvas.getByLabelText("Name", { selector: "input" });
     await expect(input).not.toBeVisible();
-    await expect(
-      getComputedStyle(input.closest("[class*=osechi-Modal-root]") as Element).display,
-    ).toBe("none");
+    await expect(getComputedStyle(rootOf(input)).display).toBe("none");
   },
 };
 

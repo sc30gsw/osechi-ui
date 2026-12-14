@@ -185,25 +185,38 @@ test(
   },
 );
 
+const targetOf = (run: Run) => (run.tool === "e2e" ? run.target : undefined);
+const heavyE2e = (run: Run) => run.tool === "e2e" && run.grep === undefined;
+
+async function formalTabs() {
+  const checks = await importChecks(repositoryRoot, "verify-formal-tabs");
+  const suffix = new RegExp(` in (${engineNames.join("|")})$`);
+  const split = checks.breaks.filter(({ name }) => suffix.test(name));
+  return { checks, engines: enginesToTarget(), suffix, split };
+}
+
+function stepsOf(variant: Break | undefined, tool: "e2e" | "other") {
+  return (variant?.steps ?? []).filter(({ run }) => (run.tool === "e2e") === (tool === "e2e"));
+}
+
 test(
-  "verify-formal-tabs runs each heavy e2e run and break once in each engine, as tasks of their own with the same edits and expectations, and its other steps once",
+  "verify-formal-tabs gives each heavy e2e run one task for each engine",
   { tags: ["rule:skill-checks-data-runner"] },
   async () => {
-    const checks = await importChecks(repositoryRoot, "verify-formal-tabs");
-    const engines = enginesToTarget();
-    const targetOf = (run: Run) => (run.tool === "e2e" ? run.target : undefined);
-    const heavyRuns = checks.run.filter((run) => run.tool === "e2e" && run.grep === undefined);
-    expect(heavyRuns.map(targetOf).filter((target) => target !== undefined).length).toBe(
-      heavyRuns.length,
-    );
-    expect(heavyRuns.length % engines.length).toBe(0);
-    expect(heavyRuns.length).toBeGreaterThan(0);
-    const suffix = new RegExp(` in (${engineNames.join("|")})$`);
-    const split = checks.breaks.filter(({ name }) => suffix.test(name));
+    const { checks, engines } = await formalTabs();
+    const heavy = checks.run.filter(heavyE2e);
+    expect(heavy.length).toBeGreaterThan(0);
+    expect(heavy.length % engines.length).toBe(0);
+    expect(heavy.map(targetOf).every((target) => target !== undefined)).toBe(true);
+  },
+);
+
+test(
+  "verify-formal-tabs gives each heavy break one task for each engine, with the same edits and expectations, and its other steps in the first only",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    const { checks, engines, suffix, split } = await formalTabs();
     expect(split.length).toBeGreaterThan(0);
-    expect(
-      split.every(({ name }) => engines.some((engine) => name.endsWith(` in ${engine}`))),
-    ).toBe(true);
     for (const entry of split) {
       const base = entry.name.replace(suffix, "");
       const variants = engines.map((engine) =>
@@ -213,28 +226,34 @@ test(
         variants.every((variant) => variant !== undefined),
         base,
       ).toBe(true);
-      const expectations = (variant: Break | undefined) =>
-        (variant?.steps ?? []).map(({ run, expect: expected }) => ({
-          tool: run.tool,
-          expected,
-        }));
       for (const [index, variant] of variants.entries()) {
         expect(variant?.edits).toEqual(entry.edits);
-        for (const step of variant?.steps ?? []) {
-          if (step.run.tool === "e2e") expect(step.run.target).toBe(engines[index]);
-        }
-        const others = expectations(variant).filter(({ tool }) => tool !== "e2e").length;
-        expect(others, `${base} in ${engines[index]}`).toBe(index === 0 ? others : 0);
+        expect(stepsOf(variant, "e2e").map(({ run }) => targetOf(run))).toEqual(
+          stepsOf(variant, "e2e").map(() => engines[index]),
+        );
+        if (index > 0) expect(stepsOf(variant, "other")).toEqual([]);
+        expect(stepsOf(variant, "e2e").map(({ expect: expected }) => expected)).toEqual(
+          stepsOf(variants[0], "e2e").map(({ expect: expected }) => expected),
+        );
       }
-      const e2eOf = (variant: Break | undefined) =>
-        expectations(variant).filter(({ tool }) => tool === "e2e");
-      for (const variant of variants) expect(e2eOf(variant)).toEqual(e2eOf(variants[0]));
     }
-    for (const entry of checks.breaks) {
-      const unsplit = entry.steps.some(
-        ({ run }) => run.tool === "e2e" && run.grep === undefined && run.target === undefined,
-      );
-      expect(unsplit, entry.name).toBe(false);
+  },
+);
+
+test(
+  "verify-formal-tabs leaves no heavy e2e step without an engine, and names only engines it targets",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    const { checks, engines, split } = await formalTabs();
+    const unsplit = checks.breaks.filter(({ steps }) =>
+      steps.some(({ run }) => heavyE2e(run) && targetOf(run) === undefined),
+    );
+    expect(unsplit.map(({ name }) => name)).toEqual([]);
+    for (const { name } of split) {
+      expect(
+        engines.some((engine) => name.endsWith(` in ${engine}`)),
+        name,
+      ).toBe(true);
     }
   },
 );

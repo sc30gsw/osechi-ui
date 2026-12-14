@@ -41,7 +41,7 @@ test("the server gives each page a nonce of its own, and every <style> in its ma
     expect(
       styles.filter((style) => valuesOf(style, libraryStyleMark).length > 0).length,
     ).toBeGreaterThan(0);
-    expect(html).toContain(`[${themedByTheProvider}]{`);
+    expect(html).toContain(`:where([${themedByTheProvider}]){`);
   }
 });
 

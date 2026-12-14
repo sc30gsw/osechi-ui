@@ -244,7 +244,7 @@ function scaleDeclarationsOf(theme: OsechiTheme): string[] {
 export function themeStyleSheet(theme: OsechiTheme, selector: string): string | undefined {
   const placed: [rule: (block: string) => string, declarations: string[]][] = [
     [
-      (block) => `${selector}${block}`,
+      (block) => `:where(${selector})${block}`,
       [
         ...scaleDeclarationsOf(theme),
         ...fontDeclarationsOf(theme),
@@ -257,12 +257,12 @@ export function themeStyleSheet(theme: OsechiTheme, selector: string): string | 
       primaryDeclarationsOf(theme.primaryColor),
     ],
     [
-      (block) => `@scope (${selector}){.${colorClass}:not(.${shadeClass})${block}}`,
+      (block) => `@scope (${selector}){:where(.${colorClass}:not(.${shadeClass}))${block}}`,
       primaryShadeDeclarationsOf(theme.primaryShade),
     ],
     [
       (block) =>
-        `@scope (${selector}){.${colorClass}:not(.${shadeClass},.${whiteTextClass})${block}}`,
+        `@scope (${selector}){:where(.${colorClass}:not(.${shadeClass},.${whiteTextClass}))${block}}`,
       primaryContrastDeclarationsOf(theme.primaryShade),
     ],
   ];

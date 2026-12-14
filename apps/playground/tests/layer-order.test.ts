@@ -1,81 +1,55 @@
-import { createComponent, renderToString } from "@solidjs/web";
-import type { Browser } from "playwright";
-import { describe, expect, test } from "vite-plus/test";
-import { library, builtStylesheet } from "../../../packages/core/tests/built-library";
-import { opened } from "#/tests/support/opening.ts";
+import { describe, test, expect } from "vite-plus/test";
+import { builtStylesheet } from "../../../packages/core/tests/built-library";
+import {
+  expectHalfARow,
+  halfColumnMarkup,
+  onHalfColumnPage,
+  pageWith,
+} from "#/tests/support/half-column.ts";
 import { inEveryEngine } from "#/tests/support/playground.ts";
 
-const origin = "http://layer-order.test";
-const sheet = `<link rel="stylesheet" href="${origin}/styles.css">`;
-const containerWidth = 600;
-const breakpoints = { xs: "5em", sm: "10em", md: "20em", lg: "60em", xl: "70em" } as const;
-
-const markup = renderToString(() =>
-  createComponent(library.Grid, {
-    type: "container",
-    breakpoints,
-    get children() {
-      return [
-        createComponent(library.GridCol, { span: { base: 12, md: 6 }, children: "Half" }),
-        createComponent(library.GridCol, { span: { base: 12, md: 6 }, children: "Other half" }),
-      ];
-    },
-  }),
-);
+const files = { "/styles.css": builtStylesheet };
+const linked = `<link rel="stylesheet" href="/styles.css">`;
+const importedIntoALayer = `<style>@import url("/styles.css") layer(vendor);</style>`;
+const markup = halfColumnMarkup();
 
 const pages: [where: string, html: string][] = [
+  ["linked in the head", pageWith(markup, linked, "in the head")],
   [
-    "in the head",
-    `<!doctype html><html><head>${sheet}</head><body><div style="width:${containerWidth}px">${markup}</div></body></html>`,
+    "linked after the markup, as a page that streams its styles does",
+    pageWith(markup, linked, "after the markup"),
   ],
   [
-    "after the markup, as a page that streams its styles does",
-    `<!doctype html><html><head></head><body><div style="width:${containerWidth}px">${markup}</div>${sheet}</body></html>`,
+    "imported into a consumer's own layer after the markup",
+    pageWith(markup, importedIntoALayer, "after the markup"),
   ],
 ];
 
-async function columnShare(browser: Browser, html: string): Promise<number> {
-  const context = await browser.newContext();
-  const page = await context.newPage();
-  await page.route(`${origin}/**`, (route) =>
-    new URL(route.request().url()).pathname === "/styles.css"
-      ? route.fulfill({ contentType: "text/css", body: builtStylesheet })
-      : route.fulfill({ contentType: "text/html", body: html }),
-  );
-  await opened(page, origin, "load");
-  const share = await page
-    .getByText("Half", { exact: true })
-    .evaluate(
-      (column) =>
-        column.getBoundingClientRect().width /
-        (column.parentElement?.getBoundingClientRect().width ?? 1),
+const themedSpacing = "7px";
+const appsSpacing = "4px";
+const themed = halfColumnMarkup({ spacing: { md: themedSpacing } });
+
+inEveryEngine((browser) => {
+  describe.each(pages)("with the library's stylesheet %s", (_, html) => {
+    test(
+      "a column a container query gives 6 of 12 takes about half its row, so the query's rule, outside every layer, outranks the column's own default",
+      { tags: ["rule:style-component-renders-carries"] },
+      async () => {
+        expectHalfARow(await onHalfColumnPage(browser(), html, files, async ({ share }) => share));
+      },
     );
-  await context.close();
-  return share;
-}
-
-inEveryEngine((browser) => {
-  describe.each(pages)("with the library's stylesheet linked %s", (_, html) => {
-    test("a column a container query gives 6 of 12 takes about half its row, so the query's rule outranks the column's own default", async () => {
-      const share = await columnShare(browser(), html);
-
-      expect(share).toBeGreaterThan(0.4);
-      expect(share).toBeLessThan(0.5);
-    });
   });
-});
 
-const importedIntoALayer = `<!doctype html><html><head></head><body><div style="width:${containerWidth}px">${markup}</div><style>@import url("${origin}/styles.css") layer(vendor);</style></body></html>`;
-
-inEveryEngine((browser) => {
   test(
-    "with the library's stylesheet imported into a consumer's own layer after the markup, a column a container query gives 6 of 12 still takes about half its row, since the query's rules sit outside every layer",
-    { tags: ["rule:style-component-renders-carries"] },
+    "an unlayered rule of the app's own on the provider's selector beats the provider's theme, which beats the library's default",
+    { tags: ["rule:osechiprovider-writes-generated"] },
     async () => {
-      const share = await columnShare(browser(), importedIntoALayer);
+      const own = `<style>:root{--osechi-spacing-md:${appsSpacing}}</style>`;
+      const read = (html: string) =>
+        onHalfColumnPage(browser(), html, files, ({ token }) => token("--osechi-spacing-md"));
 
-      expect(share).toBeGreaterThan(0.4);
-      expect(share).toBeLessThan(0.5);
+      expect(await read(pageWith(themed, linked, "after the markup"))).toBe(themedSpacing);
+      expect(await read(pageWith(themed, linked, "after the markup", own))).toBe(appsSpacing);
     },
   );
 });

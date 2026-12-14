@@ -876,12 +876,12 @@ function containerRuleProblems(name: string, html: string): string[] {
   return [
     ...markProblems,
     ...rulesOf(html).flatMap((rules) => {
-      const layer = postcss.parse(rules);
+      const sheet = postcss.parse(rules);
       const problems: string[] = [];
       const registered = new Set<string>();
       const read: string[] = [];
       const widths: number[] = [];
-      layer.each((node) => {
+      sheet.each((node) => {
         if (node.type === "atrule" && node.name === "property") {
           registered.add(node.params);
           const declared = Object.fromEntries(

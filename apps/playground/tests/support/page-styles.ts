@@ -50,7 +50,10 @@ export function pageStyleRules(page: Page): Promise<PageStyleRule[]> {
         found.push({
           ...source,
           layers: rule instanceof CSSLayerStatementRule ? [...layers, ...rule.nameList] : layers,
-          properties: style ? Array.from(style) : [],
+          properties:
+            "style" in rule && rule.style instanceof CSSStyleDeclaration
+              ? Array.from(rule.style)
+              : [],
           important: style
             ? Array.from(style).filter((name) => style.getPropertyPriority(name) === "important")
             : [],

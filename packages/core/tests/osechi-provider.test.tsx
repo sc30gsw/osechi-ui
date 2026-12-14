@@ -205,7 +205,7 @@ test("on the server, the provider writes its theme as one marked style with the 
         const [rule] = rules;
 
         expect(rules.map((found) => (found.type === "rule" ? found.selector : found.type))).toEqual(
-          [drawn.selector],
+          [`:where(${drawn.selector})`],
         );
         expect(
           rule?.type === "rule"

@@ -51,6 +51,20 @@ type NarrowingInput = {
   readonly textOf: (scope: ProjectScope, file: string) => string;
 };
 
+type Match = { readonly scope: ProjectScope; readonly file: string };
+
+function matchesOf(
+  wanted: string,
+  scopes: readonly ProjectScope[],
+  listed: NarrowingInput["testFilesOf"],
+): Match[] {
+  return scopes.flatMap((scope) =>
+    listed(scope)
+      .filter((file) => `${scope.root}/${file}`.toLowerCase().includes(wanted))
+      .map((file) => ({ scope, file })),
+  );
+}
+
 export function narrowedProjects({
   files,
   scopes,
@@ -58,19 +72,9 @@ export function narrowedProjects({
   textOf,
 }: NarrowingInput): string[] | undefined {
   if (files.length === 0) return undefined;
-  const selected = new Set<string>();
-  for (const filter of files) {
-    const wanted = filter.toLowerCase();
-    let matched = false;
-    for (const scope of scopes) {
-      for (const file of listed(scope)) {
-        if (!`${scope.root}/${file}`.toLowerCase().includes(wanted)) continue;
-        matched = true;
-        selected.add(scope.name);
-        if (readsEveryProject.test(textOf(scope, file))) return undefined;
-      }
-    }
-    if (!matched) return undefined;
-  }
-  return [...selected];
+  const matches = files.map((filter) => matchesOf(filter.toLowerCase(), scopes, listed));
+  if (matches.some((found) => found.length === 0)) return undefined;
+  const all = matches.flat();
+  if (all.some(({ scope, file }) => readsEveryProject.test(textOf(scope, file)))) return undefined;
+  return [...new Set(all.map(({ scope }) => scope.name))];
 }

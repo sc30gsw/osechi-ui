@@ -107,6 +107,12 @@ function besideTheLibrary(): string {
   );
 }
 
+function installedManifest(name: string): Manifest {
+  return JSON.parse(
+    readFileSync(join(besideTheLibrary(), name, "package.json"), "utf8"),
+  ) as Manifest;
+}
+
 function ofTheSdk(modules: string[]): string[] {
   const packages = fromOutsideTheRepository.map((name) =>
     realpathSync(join(besideTheLibrary(), name)),
@@ -276,10 +282,6 @@ describe("installed into a consumer outside the workspace", () => {
   }, installAndBuildTimeout);
 
   test("a consumer that names every library by its packed tarball gets one copy of each, the one the component library resolves when it names it as a peer, and gets the SDK as a dependency of the component library, at the version the catalog pins, without listing it", () => {
-    const installed = (name: string) =>
-      JSON.parse(readFileSync(join(besideTheLibrary(), name, "package.json"), "utf8")) as {
-        version: string;
-      };
     const consumer = JSON.parse(readFileSync(join(app, "package.json"), "utf8")) as {
       dependencies: Record<string, string>;
       devDependencies: Record<string, string>;
@@ -309,7 +311,7 @@ describe("installed into a consumer outside the workspace", () => {
       ),
     ).toEqual([]);
     for (const name of fromOutsideTheRepository) {
-      expect(installed(name).version, name).toBe(catalog[name]);
+      expect(installedManifest(name).version, name).toBe(catalog[name]);
     }
   });
 
@@ -317,17 +319,13 @@ describe("installed into a consumer outside the workspace", () => {
     "the packed component library names each library of this repository it peers at the exact version that library ships at",
     { tags: ["rule:library-runtime-dependency"] },
     () => {
-      const shipped = (name: string) =>
-        JSON.parse(
-          readFileSync(join(besideTheLibrary(), name, "package.json"), "utf8"),
-        ) as Manifest;
-      const peers = Object.entries(shipped(libraryName).peerDependencies ?? {}).filter(([name]) =>
-        libraryNames.includes(name),
+      const peers = Object.entries(installedManifest(libraryName).peerDependencies ?? {}).filter(
+        ([name]) => libraryNames.includes(name),
       );
 
       expect(peers).not.toEqual([]);
       for (const [name, range] of peers) {
-        expect(range, `${libraryName} peers ${name}`).toBe(shipped(name).version);
+        expect(range, `${libraryName} peers ${name}`).toBe(installedManifest(name).version);
       }
     },
   );

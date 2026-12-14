@@ -23,7 +23,7 @@ export function setup(): void {
     Reflect.set(process, packagesBuilt, true);
     return;
   }
-  execFileSync(installedVp, ["run", "-r", "build"], {
+  execFileSync(installedVp, ["run", "--cache", "-r", "build"], {
     cwd: repositoryRoot,
     env: productionEnvironment(),
     stdio: "inherit",

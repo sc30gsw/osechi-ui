@@ -1,11 +1,12 @@
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, posix } from "node:path";
 import { engineNames } from "#/scripts/browser-engines.mjs";
 import { observedTestsOfE2eReport } from "#/scripts/e2e-report.ts";
 import { observedTestsVariable, parseObservedTests } from "#/scripts/observed-tests-reporter.ts";
 import type { Observed, Run, RunEnd } from "#/scripts/skill-checks.ts";
+import { narrowedProjects, testFilesOf, type ProjectScope } from "#/scripts/vitest-projects.ts";
 
 export type ExecuteCommand = (
   run: Run,
@@ -162,10 +163,37 @@ async function runE2eWithBuild(
   };
 }
 
+export function projectScopesIn(worktreeDirectory: string): ProjectScope[] | undefined {
+  const read = spawnSync(process.execPath, ["scripts/vitest-project-scopes.ts"], {
+    cwd: worktreeDirectory,
+    env: cleanEnvironment(),
+    encoding: "utf8",
+    timeout: 60_000,
+  });
+  return read.status === 0 ? (JSON.parse(read.stdout) as ProjectScope[]) : undefined;
+}
+
+export function projectsOfVitestRun(
+  files: readonly string[],
+  worktreeDirectory: string,
+  scopes: readonly ProjectScope[] | undefined = projectScopesIn(worktreeDirectory),
+): string[] | undefined {
+  if (scopes === undefined) return undefined;
+  return narrowedProjects({
+    files,
+    scopes,
+    testFilesOf,
+    textOf: (scope, file) => readFileSync(join(scope.root, file), "utf8"),
+  });
+}
+
+export type ExecuteOptions = { readonly narrowProjects?: boolean };
+
 export async function defaultExecute(
   run: Run,
   worktreeDirectory: string,
   env: NodeJS.ProcessEnv,
+  options: ExecuteOptions = {},
 ): Promise<Observed> {
   const timeoutMs = run.timeoutMs ?? defaultTimeoutMs;
   const vp = vpBinaryIn(worktreeDirectory);
@@ -196,7 +224,12 @@ export async function defaultExecute(
   const reportFile = join(reportDirectory, "observed-tests.json");
   try {
     const args = ["test", "run", `--reporter=${observedTestsReporter}`];
-    for (const project of run.projects ?? []) args.push("--project", project);
+    const projects =
+      run.projects ??
+      (options.narrowProjects === true
+        ? projectsOfVitestRun(run.files, worktreeDirectory)
+        : undefined);
+    for (const project of projects ?? []) args.push("--project", project);
     if (run.testNamePattern !== undefined) args.push("--testNamePattern", run.testNamePattern);
     if (run.passWithNoTests) args.push("--passWithNoTests");
     args.push(...run.files);
@@ -235,6 +268,18 @@ export function installIfNeeded(worktreeDirectory: string): number {
     throw new Error(`pnpm install failed in worktree: ${result.stderr || result.stdout}`);
   }
   return Date.now() - started;
+}
+
+export function shareTaskCache(repoRoot: string, worktreeDirectory: string): void {
+  const installed = join(repoRoot, "node_modules");
+  if (!existsSync(installed) || !existsSync(join(worktreeDirectory, "node_modules"))) return;
+  const shared = join(installed, ".vite", "task-cache");
+  mkdirSync(shared, { recursive: true });
+  const folder = join(worktreeDirectory, "node_modules", ".vite");
+  mkdirSync(folder, { recursive: true });
+  const link = join(folder, "task-cache");
+  rmSync(link, { recursive: true, force: true });
+  symlinkSync(shared, link, "dir");
 }
 
 export function installBrowsersIn(worktreeDirectory: string): void {

@@ -45,8 +45,12 @@ import {
   installIfNeeded,
   removeWorktree,
   resetWorktree,
+  shareTaskCache,
   type ExecuteCommand,
 } from "#/scripts/worktree-run.ts";
+
+const executeNarrowed: ExecuteCommand = (run, worktreeDirectory, environment) =>
+  defaultExecute(run, worktreeDirectory, environment, { narrowProjects: true });
 
 export type RunMode = "all" | "run" | "breaks";
 
@@ -198,7 +202,7 @@ export async function runSkillChecksInWorktree({
   skill,
   checks,
   mode,
-  execute = defaultExecute,
+  execute = executeNarrowed,
   jobs = 1,
 }: RunSkillOptions): Promise<SkillRunResult> {
   if (!Number.isInteger(jobs) || jobs < 1) {
@@ -217,6 +221,7 @@ export async function runSkillChecksInWorktree({
       gitIn(repoRoot, ["worktree", "add", "--detach", worktreeDirectory, "HEAD"]);
       added.push(worktreeDirectory);
       installMs = Math.max(installMs, installIfNeeded(worktreeDirectory));
+      shareTaskCache(repoRoot, worktreeDirectory);
     }
     const problems: string[] = [];
     const [firstWorktree] = worktreeDirectories;

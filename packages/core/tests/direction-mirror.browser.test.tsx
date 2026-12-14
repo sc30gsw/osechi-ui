@@ -1,12 +1,13 @@
-import { createComponent, type JSX, render } from "@solidjs/web";
+import { createComponent, type JSX } from "@solidjs/web";
 import { flush } from "solid-js";
 import { afterEach, expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
+import { mounted, reader } from "#/tests/direction-pages.tsx";
 import { type ComponentName, components, fixtures } from "#/tests/fixtures.ts";
 
 const library = (await import("#/dist/index.js")) as typeof Library;
-const { Accordion, createDirection, DirectionProvider, Tabs } = library;
+const { Accordion, DirectionProvider, Tabs } = library;
 
 const stylesheet = document.createElement("link");
 stylesheet.rel = "stylesheet";
@@ -20,22 +21,6 @@ await new Promise((loaded, failed) => {
 type Direction = Library.Direction;
 
 const directions = ["ltr", "rtl"] as const satisfies readonly Direction[];
-
-function mounted(dir: Direction, view: () => unknown) {
-  const host = document.createElement("div");
-  host.dir = dir;
-  host.style.width = "40rem";
-  document.body.append(host);
-  const dispose = render(view as () => never, host);
-  flush();
-  return {
-    host,
-    [Symbol.dispose]() {
-      dispose();
-      host.remove();
-    },
-  };
-}
 
 function found(within: ParentNode, selector: string): HTMLElement {
   const element = within.querySelector<HTMLElement>(selector);
@@ -92,7 +77,7 @@ function sectionsOf(within: ParentNode) {
 }
 
 function sectionsFromTheInlineStart(dir: Direction, name: ComponentName) {
-  using page = mounted(dir, () => created(name));
+  using page = mounted(() => created(name), dir);
   const { start, end } = sectionsOf(page.host);
   let around = start;
   while (!around.contains(end) && around.parentElement !== null) around = around.parentElement;
@@ -121,29 +106,32 @@ for (const name of sectioned) {
 for (const dir of directions) {
   for (const name of sectioned) {
     test(`under dir="${dir}" ${name} draws leftSection at the inline start and rightSection at the inline end`, () => {
-      using page = mounted(dir, () => created(name));
+      using page = mounted(() => created(name), dir);
       const { start, end } = sectionsOf(page.host);
       expect(centre(start) < centre(end)).toBe(dir === "ltr");
     });
   }
 
   test(`under dir="${dir}" the Accordion's chevron sits at the inline end of its control, and at the start with chevronPosition left`, () => {
-    using page = mounted(dir, () => (
-      <>
-        <Accordion>
-          <Accordion.Item value="end">
-            <Accordion.Control>At the end</Accordion.Control>
-            <Accordion.Panel>Panel</Accordion.Panel>
-          </Accordion.Item>
-        </Accordion>
-        <Accordion chevronPosition="left">
-          <Accordion.Item value="start">
-            <Accordion.Control>At the start</Accordion.Control>
-            <Accordion.Panel>Panel</Accordion.Panel>
-          </Accordion.Item>
-        </Accordion>
-      </>
-    ));
+    using page = mounted(
+      () => (
+        <>
+          <Accordion>
+            <Accordion.Item value="end">
+              <Accordion.Control>At the end</Accordion.Control>
+              <Accordion.Panel>Panel</Accordion.Panel>
+            </Accordion.Item>
+          </Accordion>
+          <Accordion chevronPosition="left">
+            <Accordion.Item value="start">
+              <Accordion.Control>At the start</Accordion.Control>
+              <Accordion.Panel>Panel</Accordion.Panel>
+            </Accordion.Item>
+          </Accordion>
+        </>
+      ),
+      dir,
+    );
     const [atTheEnd, atTheStart] = [...page.host.querySelectorAll("button")];
     if (atTheEnd === undefined || atTheStart === undefined) throw new Error("No controls.");
     const chevronAfterLabel = (control: HTMLElement) =>
@@ -154,23 +142,26 @@ for (const dir of directions) {
   });
 
   test(`under dir="${dir}" the Tabs indicator lies under the active tab, and the arrow toward the inline end moves to the next enabled tab`, async () => {
-    using page = mounted(dir, () => (
-      <Tabs defaultValue="one">
-        <Tabs.List aria-label="Mirrored">
-          <Tabs.Tab value="one">One</Tabs.Tab>
-          <Tabs.Tab value="two">Two</Tabs.Tab>
-          <Tabs.Tab value="three" disabled>
-            Three
-          </Tabs.Tab>
-          <Tabs.Tab value="four">Four</Tabs.Tab>
-          <Tabs.Indicator data-probe="" />
-        </Tabs.List>
-        <Tabs.Panel value="one">One panel</Tabs.Panel>
-        <Tabs.Panel value="two">Two panel</Tabs.Panel>
-        <Tabs.Panel value="three">Three panel</Tabs.Panel>
-        <Tabs.Panel value="four">Four panel</Tabs.Panel>
-      </Tabs>
-    ));
+    using page = mounted(
+      () => (
+        <Tabs defaultValue="one">
+          <Tabs.List aria-label="Mirrored">
+            <Tabs.Tab value="one">One</Tabs.Tab>
+            <Tabs.Tab value="two">Two</Tabs.Tab>
+            <Tabs.Tab value="three" disabled>
+              Three
+            </Tabs.Tab>
+            <Tabs.Tab value="four">Four</Tabs.Tab>
+            <Tabs.Indicator data-probe="" />
+          </Tabs.List>
+          <Tabs.Panel value="one">One panel</Tabs.Panel>
+          <Tabs.Panel value="two">Two panel</Tabs.Panel>
+          <Tabs.Panel value="three">Three panel</Tabs.Panel>
+          <Tabs.Panel value="four">Four panel</Tabs.Panel>
+        </Tabs>
+      ),
+      dir,
+    );
     const [one, two, , four] = [...page.host.querySelectorAll<HTMLElement>('[role="tab"]')];
     if (one === undefined || two === undefined || four === undefined) throw new Error("No tabs.");
     const indicator = found(page.host, "[data-probe]");
@@ -191,39 +182,25 @@ for (const dir of directions) {
 }
 
 test("after DirectionProvider's setDirection writes rtl on <html>, ArrowLeft moves Tabs to the next tab", async () => {
-  const read: { setDirection?: (dir: Direction) => void } = {};
-  const Reader = () => {
-    read.setDirection = createDirection().setDirection;
-    return null;
-  };
-  const host = document.createElement("div");
-  document.body.append(host);
-  const dispose = render(
-    () => (
-      <DirectionProvider>
-        <Reader />
-        <Tabs defaultValue="one">
-          <Tabs.List aria-label="Provided">
-            <Tabs.Tab value="one">One</Tabs.Tab>
-            <Tabs.Tab value="two">Two</Tabs.Tab>
-          </Tabs.List>
-        </Tabs>
-      </DirectionProvider>
-    ),
-    host,
-  );
-  try {
-    read.setDirection?.("rtl");
-    flush();
-    expect(document.documentElement.getAttribute("dir")).toBe("rtl");
-    const [one, two] = [...host.querySelectorAll<HTMLElement>('[role="tab"]')];
-    if (one === undefined || two === undefined) throw new Error("No tabs.");
-    expect(centre(one) > centre(two)).toBe(true);
-    one.focus();
-    await userEvent.keyboard("{ArrowLeft}");
-    await expect.poll(() => two.getAttribute("aria-selected")).toBe("true");
-  } finally {
-    dispose();
-    host.remove();
-  }
+  const { Reader, controls } = reader();
+  using page = mounted(() => (
+    <DirectionProvider>
+      <Reader />
+      <Tabs defaultValue="one">
+        <Tabs.List aria-label="Provided">
+          <Tabs.Tab value="one">One</Tabs.Tab>
+          <Tabs.Tab value="two">Two</Tabs.Tab>
+        </Tabs.List>
+      </Tabs>
+    </DirectionProvider>
+  ));
+  controls().setDirection("rtl");
+  flush();
+  expect(document.documentElement.getAttribute("dir")).toBe("rtl");
+  const [one, two] = [...page.host.querySelectorAll<HTMLElement>('[role="tab"]')];
+  if (one === undefined || two === undefined) throw new Error("No tabs.");
+  expect(centre(one) > centre(two)).toBe(true);
+  one.focus();
+  await userEvent.keyboard("{ArrowLeft}");
+  await expect.poll(() => two.getAttribute("aria-selected")).toBe("true");
 });

@@ -1,45 +1,34 @@
-import { render } from "@solidjs/web";
 import { flush } from "solid-js";
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
+import { mounted, reader } from "#/tests/direction-pages.tsx";
+import {
+  openSolidDiagnosticsGate,
+  type SolidDiagnosticsGate,
+} from "../../../tests/support/solid-diagnostics.ts";
 
-const { createDirection, DirectionProvider } = (await import("#/dist/index.js")) as typeof Library;
-
-type Controls = ReturnType<typeof Library.createDirection>;
+const { DirectionProvider } = (await import("#/dist/index.js")) as typeof Library;
 
 const html = document.documentElement;
 
-function mounted(view: () => unknown) {
-  const host = document.createElement("div");
-  document.body.append(host);
-  const dispose = render(view as () => never, host);
+const settled = async () => {
+  await new Promise((resolve) => setTimeout(resolve));
   flush();
-  return {
-    host,
-    [Symbol.dispose]() {
-      dispose();
-      host.remove();
-    },
-  };
-}
-
-function reader() {
-  const read: { controls?: Controls } = {};
-  const Reader = () => {
-    read.controls = createDirection();
-    return <output>{read.controls.dir()}</output>;
-  };
-  const controls = () => {
-    if (read.controls === undefined) throw new Error("The reader has not rendered.");
-    return read.controls;
-  };
-  return { Reader, controls };
-}
+};
 
 const shown = (host: HTMLElement) => host.querySelector("output")?.textContent;
 
-beforeEach(() => html.removeAttribute("dir"));
-afterEach(() => html.removeAttribute("dir"));
+let gate: SolidDiagnosticsGate;
+
+beforeEach(() => {
+  html.removeAttribute("dir");
+  gate = openSolidDiagnosticsGate({ exclusive: true });
+});
+
+afterEach(() => {
+  html.removeAttribute("dir");
+  expect(gate.finishDescribed()).toEqual([]);
+});
 
 test("outside a provider the direction is ltr and its setters change nothing", () => {
   const { Reader, controls } = reader();
@@ -96,7 +85,7 @@ test("on mount a provider keeps initialDirection when the dir of <html> is not l
       <Reader />
     </DirectionProvider>
   ));
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  await settled();
   expect(shown(page.host)).toBe("rtl");
   expect(html.getAttribute("dir")).toBe("auto");
 });
@@ -108,7 +97,6 @@ test("a provider follows each later change of the dir of <html>, and ignores a v
       <Reader />
     </DirectionProvider>
   ));
-  await new Promise((resolve) => setTimeout(resolve, 50));
   html.setAttribute("dir", "rtl");
   await expect.poll(() => shown(page.host)).toBe("rtl");
   html.setAttribute("dir", "ltr");
@@ -116,7 +104,7 @@ test("a provider follows each later change of the dir of <html>, and ignores a v
   html.setAttribute("dir", "rtl");
   await expect.poll(() => shown(page.host)).toBe("rtl");
   html.setAttribute("dir", "auto");
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  await settled();
   expect(shown(page.host)).toBe("rtl");
 });
 
@@ -128,11 +116,11 @@ test("with detectDirection false a provider ignores the dir of <html>, on mount 
       <Reader />
     </DirectionProvider>
   ));
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  await settled();
   expect(shown(page.host)).toBe("ltr");
   html.setAttribute("dir", "ltr");
   html.setAttribute("dir", "rtl");
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  await settled();
   expect(shown(page.host)).toBe("ltr");
   controls().setDirection("rtl");
   flush();
@@ -158,7 +146,7 @@ test("setDirection sets the direction and writes it on <html>, and toggleDirecti
   flush();
   expect(controls().dir()).toBe("rtl");
   expect(html.getAttribute("dir")).toBe("rtl");
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  await settled();
   expect(shown(page.host)).toBe("rtl");
 });
 
@@ -169,10 +157,9 @@ test("a provider stops following <html> once it is disposed", async () => {
       <Reader />
     </DirectionProvider>
   ));
-  await new Promise((resolve) => setTimeout(resolve, 50));
   const read = controls();
   page[Symbol.dispose]();
   html.setAttribute("dir", "rtl");
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  await settled();
   expect(read.dir()).toBe("ltr");
 });

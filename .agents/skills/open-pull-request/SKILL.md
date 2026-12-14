@@ -105,7 +105,7 @@ Once every rule holds, show that the check can still fail: break the code a rule
   node scripts/check-pull-request-text.ts --file <file> --base <base branch>
   ```
 
-- Before creating, run `node scripts/check-duplicate-pull-request-title.ts --title <title>`. When it fails, update or reopen the pull request it names; never close an open pull request to open a replacement with the same title. Fix a mis-typed Conventional commit on that branch (revert it and recommit with the right type), or reopen the closed pull request on that head.
+- Before creating, run `node scripts/check-duplicate-pull-request-title.ts --title <title>`. When it fails, update or reopen the pull request it names; never close an open pull request to open a replacement with the same title or a near-identical one. Fix a mis-typed Conventional commit on that branch (revert it and recommit with the right type), or reopen the closed pull request on that head.
 - Open it ready, with `gh pr create --title <title> --body-file <body>` or the PR tool. Read the body back. If the tool changed the footer, restore the body with `gh pr edit --body-file <body>` or the tool's update.
 
 ## 8. Reflect
@@ -124,7 +124,7 @@ Each time a task on the pull request ends, tell the person who started you wheth
 
 Each time, run `node scripts/check-bot-review-replies.ts <pull request>`. It lists each review thread a bot opened that has no answer after its latest finding: no reply by an account that is not a bot and no `Resolved` reply by the bot. The latest finding is the thread's first comment, or the bot's last reply in the thread that opens with 🔴 or 🟡, which reopens a thread already answered. Fix each finding it lists, or reply in its thread with the reason it stays, then run it again. While it exits with any status but 0, report the pull request as not ready to merge, exit 2 included, which means it could not read the comments: no CI job runs this check, so only these steps hold the merge. A bot that comments after the run is seen only by the next one.
 
-Each time, also run `node scripts/check-duplicate-pull-request-title.ts --title <title> --except <pull request>` with the pull request's current title. When it fails, close or retitle this pull request and update or reopen the one it names; never leave two open pull requests with the same title.
+Each time, also run `node scripts/check-duplicate-pull-request-title.ts --title <title> --except <pull request>` with the pull request's current title. When it fails, close or retitle this pull request and update or reopen the one it names; never leave two open pull requests with the same title or a near-identical one.
 
 While more commits are planned for the pull request, push each milestone so the work is safe, and give the CI verdict only on the last head, after step 8. A CI result on an earlier head goes stale with the next push, so report it as pending, not as a verdict.
 

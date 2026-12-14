@@ -7,7 +7,8 @@ import {
   shardsOf,
   tasksOfShard,
 } from "#/scripts/skill-check-costs.ts";
-import { skillChecks, type Observed } from "#/scripts/skill-checks.ts";
+import { repositoryRoot } from "#/scripts/repository-root.ts";
+import { importChecks, skillChecks, type Observed } from "#/scripts/skill-checks.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 
@@ -174,5 +175,43 @@ test(
         expect(await ranIn("breaks", index)).toEqual(all.filter((name) => name !== "check"));
       }
     });
+  },
+);
+
+test(
+  "verify-formal-tabs runs each heavy e2e run and break once in each engine, as tasks of their own with the same edits and expected failures",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    const checks = await importChecks(repositoryRoot, "verify-formal-tabs");
+    const engines = ["chromium", "firefox", "webkit"];
+    const heavyRuns = checks.run.filter((run) => run.tool === "e2e" && run.grep === undefined);
+    expect(heavyRuns.length).toBeGreaterThan(0);
+    for (const run of heavyRuns) {
+      expect(engines).toContain(run.tool === "e2e" ? run.target : undefined);
+    }
+    const heavy = checks.breaks.filter(({ name }) => / in (chromium|firefox|webkit)$/.test(name));
+    expect(heavy.length).toBeGreaterThan(0);
+    for (const entry of heavy) {
+      const base = entry.name.replace(/ in (chromium|firefox|webkit)$/, "");
+      const siblings = engines.map((engine) =>
+        checks.breaks.find(({ name }) => name === `${base} in ${engine}`),
+      );
+      expect(
+        siblings.every((sibling) => sibling !== undefined),
+        base,
+      ).toBe(true);
+      for (const sibling of siblings) {
+        expect(sibling?.edits).toEqual(entry.edits);
+        for (const step of sibling?.steps ?? []) {
+          if (step.run.tool === "e2e") expect(engines).toContain(step.run.target);
+        }
+      }
+    }
+    for (const entry of checks.breaks) {
+      const unsplit = entry.steps.some(
+        ({ run }) => run.tool === "e2e" && run.grep === undefined && run.target === undefined,
+      );
+      expect(unsplit, entry.name).toBe(false);
+    }
   },
 );

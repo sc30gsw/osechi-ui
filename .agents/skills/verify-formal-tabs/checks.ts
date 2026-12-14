@@ -1,4 +1,4 @@
-import { skillChecks } from "#/scripts/skill-checks.ts";
+import { type Break, type Run, skillChecks } from "#/scripts/skill-checks.ts";
 
 const kernelFiles = [
   "tests/formal-differential.test.ts",
@@ -17,7 +17,27 @@ const generatedKeyAndPlace = "for a generated list, key and place on the page";
 const replayFiles = ["apps/playground/tests/tabs.model.e2e.ts"];
 const sdkRovingFocus = "packages/core/node_modules/@ui-sdk/core/dist/foundation/focus/roving-focus.js";
 
-export default skillChecks({
+const engines = ["chromium", "firefox", "webkit"] as const;
+
+function onEachEngineRun(run: Run): Run[] {
+  return run.tool === "e2e" ? engines.map((target) => ({ ...run, target })) : [run];
+}
+
+function onEachEngine(entry: Break): Break[] {
+  const heavy = entry.steps.some(({ run }) => run.tool === "e2e" && run.grep === undefined);
+  if (!heavy) return [entry];
+  return engines.map((target, index) => ({
+    ...entry,
+    name: `${entry.name} in ${target}`,
+    steps: entry.steps
+      .filter(({ run }) => index === 0 || run.tool === "e2e")
+      .map((step) =>
+        step.run.tool === "e2e" ? { ...step, run: { ...step.run, target } } : step,
+      ),
+  }));
+}
+
+const checks = skillChecks({
   run: [
     { tool: "tlc", model: rovingList },
     { tool: "tlc", model: stepOver },
@@ -177,4 +197,9 @@ export default skillChecks({
       ],
     },
   ],
+});
+
+export default skillChecks({
+  run: checks.run.flatMap(onEachEngineRun),
+  breaks: checks.breaks.flatMap(onEachEngine),
 });

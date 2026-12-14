@@ -42,6 +42,7 @@ export const Opened: Story = {
 };
 
 export const OpenedAndClosedByItsCloseButton: Story = {
+  args: { withCloseButton: true },
   play: async ({ canvas }) => {
     await expect(canvas.queryByRole("dialog")).toBeNull();
     await userEvent.click(canvas.getByRole("button", { name: opener }));
@@ -59,6 +60,15 @@ const dialogAfterOpening = async (canvas: ReturnType<typeof within>) => {
   return dialog;
 };
 
+export const ClosesOnEscape: Story = {
+  args: { closeOnEscape: true },
+  play: async ({ canvas }) => {
+    const dialog = await dialogAfterOpening(canvas);
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(dialog).not.toBeVisible());
+  },
+};
+
 export const StaysOpenOnEscape: Story = {
   args: { closeOnEscape: false },
   play: async ({ canvas }) => {
@@ -66,6 +76,17 @@ export const StaysOpenOnEscape: Story = {
     await userEvent.keyboard("{Escape}");
     await settles();
     await expect(dialog).toBeVisible();
+  },
+};
+
+export const ClosesOnAPressOutside: Story = {
+  args: { closeOnClickOutside: true },
+  play: async ({ canvas }) => {
+    const dialog = await dialogAfterOpening(canvas);
+    const overlay = dialog.parentElement?.querySelector("[data-slot=dialog-backdrop]");
+    if (!(overlay instanceof HTMLElement)) throw new Error("the Modal drew no overlay");
+    await userEvent.click(overlay);
+    await waitFor(() => expect(dialog).not.toBeVisible());
   },
 };
 
@@ -78,6 +99,14 @@ export const StaysOpenOnAPressOutside: Story = {
     await userEvent.click(overlay);
     await settles();
     await expect(dialog).toBeVisible();
+  },
+};
+
+export const WithAnOverlay: Story = {
+  args: { withOverlay: true },
+  play: async ({ canvas }) => {
+    const dialog = await dialogAfterOpening(canvas);
+    await expect(dialog.parentElement?.querySelector("[data-slot=dialog-backdrop]")).not.toBeNull();
   },
 };
 
@@ -111,6 +140,23 @@ export const KeepsItsContentWhileClosed: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByLabelText("Name", { selector: "input" })).toBeInTheDocument();
     await expect(canvas.queryByRole("dialog", { name: "Settings" })).toBeNull();
+  },
+};
+
+export const DropsItsContentWhileClosed: Story = {
+  args: { keepMounted: false },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByLabelText("Name", { selector: "input" })).toBeNull();
+  },
+};
+
+export const KeepsItsContentByActivity: Story = {
+  args: { keepMounted: true, keepMountedMode: "activity" },
+  play: async ({ canvas }) => {
+    const input = canvas.getByLabelText("Name", { selector: "input" });
+    await expect(
+      getComputedStyle(input.closest("[class*=osechi-Modal-root]") as Element).display,
+    ).not.toBe("none");
   },
 };
 

@@ -42,8 +42,9 @@ function mount(
   name: string,
   scheme?: "light" | "dark",
   onChange?: (name: string, value: unknown) => void,
+  given?: Readonly<Record<string, unknown>>,
 ): HTMLElement {
-  const made = mountConfigurator(name, scheme, onChange);
+  const made = mountConfigurator(name, scheme, onChange, given);
   mounted.push(made);
   return made.host;
 }
@@ -107,6 +108,35 @@ test.for(configuredComponents)(
         .filter((named) => ![copyLabel, copiedLabel, resetLabel, schemeLabel].includes(named))
         .map((named) => `${name}: a control named ${JSON.stringify(named)} names no prop`),
     ];
+
+    expect(problems).toEqual([]);
+  },
+);
+
+test.for(configuredComponents)(
+  "for %s, no layer the preview positions out of the flow reaches beyond the preview's box, so an overlay covers the preview and not the page around it",
+  (name) => {
+    const fills = inputOf(name).props.some((prop) => prop.name === "fixed");
+    const problems = (fills ? [{}, { fixed: true }] : [{}]).flatMap((given) => {
+      const shown = preview(mount(name, undefined, undefined, given));
+      const box = shown.getBoundingClientRect();
+      return [...shown.querySelectorAll("*")]
+        .filter((element) => ["absolute", "fixed"].includes(getComputedStyle(element).position))
+        .filter((element) => {
+          const rect = element.getBoundingClientRect();
+          return (
+            rect.width > 0 &&
+            rect.height > 0 &&
+            (rect.left < box.left - 1 ||
+              rect.top < box.top - 1 ||
+              rect.right > box.right + 1 ||
+              rect.bottom > box.bottom + 1)
+          );
+        })
+        .map(
+          () => `${name} ${JSON.stringify(given)}: a positioned layer reaches beyond the preview`,
+        );
+    });
 
     expect(problems).toEqual([]);
   },
@@ -1071,3 +1101,24 @@ test("editing a Tabs.Panel value keeps the open panel visible and the renamed pa
   const visible = [...preview(host).querySelectorAll('[role="tabpanel"]:not([hidden])')];
   expect(visible).toHaveLength(1);
 });
+
+test.for([
+  [true, true],
+  [false, false],
+])(
+  "an Overlay's scene gives it a child, so with center %s the child is vertically in the middle of the box: %s, and the printed code holds it",
+  ([center, centred]) => {
+    const host = mount("Overlay", undefined, undefined, { center });
+    const child = [...preview(host).querySelectorAll("*")].find(
+      (element) => element.children.length === 0 && element.textContent === "Over the box",
+    );
+    const box = child?.parentElement?.getBoundingClientRect();
+    const at = child?.getBoundingClientRect();
+    const middleOf = (rect: DOMRect | undefined) => (rect?.top ?? 0) + (rect?.height ?? 0) / 2;
+
+    expect(code(host)).toContain("Over the box");
+    expect(box).toBeDefined();
+    expect(at).toBeDefined();
+    expect(Math.abs(middleOf(at) - middleOf(box)) < 2).toBe(centred);
+  },
+);

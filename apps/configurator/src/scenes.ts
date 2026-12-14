@@ -9,6 +9,7 @@ import { Demo as Grid } from "#/scenes/Grid.tsx";
 import { Demo as GridCol } from "#/scenes/GridCol.tsx";
 import { Demo as Group } from "#/scenes/Group.tsx";
 import { Demo as Modal } from "#/scenes/Modal.tsx";
+import { Demo as Overlay } from "#/scenes/Overlay.tsx";
 import { Demo as SimpleGrid } from "#/scenes/SimpleGrid.tsx";
 import { Demo as OsechiProvider } from "#/scenes/OsechiProvider.tsx";
 import { Demo as Stack } from "#/scenes/Stack.tsx";
@@ -33,6 +34,7 @@ export const sceneRenders: Readonly<Record<string, Renders>> = {
   GridCol,
   Group,
   Modal,
+  Overlay,
   SimpleGrid,
   OsechiProvider,
   Stack,

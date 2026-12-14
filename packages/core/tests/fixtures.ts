@@ -355,6 +355,14 @@ export const fixtures: {
     elementProps: { children: true },
     props: { children: "Content" },
   },
+  Overlay: {
+    tag: "div",
+    booleanAttribute: "hidden",
+    takesDisplay: true,
+    polymorphic: true,
+    elementProps: { children: true },
+    props: { children: "Content" },
+  },
   Modal: {
     tag: "dialog",
     booleanAttribute: "hidden",

@@ -44,6 +44,7 @@ const storyFiles = [
   "apps/storybook/src/InputWrapper.stories.tsx",
   "apps/storybook/src/Loader.stories.tsx",
   "apps/storybook/src/Modal.stories.tsx",
+  "apps/storybook/src/Overlay.stories.tsx",
   "apps/storybook/src/SimpleGrid.stories.tsx",
   "apps/storybook/src/OsechiProvider.stories.tsx",
   "apps/storybook/src/Space.stories.tsx",

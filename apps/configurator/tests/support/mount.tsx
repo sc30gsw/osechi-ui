@@ -10,13 +10,21 @@ export function mountConfigurator(
   name: string,
   scheme?: "light" | "dark",
   onChange?: (name: string, value: unknown) => void,
+  given: Readonly<Record<string, unknown>> = {},
 ): Mounted {
+  const input = inputOf(name);
   const host = document.createElement("div");
   if (scheme !== undefined) host.setAttribute("data-color-scheme", scheme);
   host.style.background = "var(--osechi-color-body)";
   document.body.append(host);
   const dispose = render(
-    () => <StandaloneConfigurator input={inputOf(name)} schemeSwitch onChange={onChange} />,
+    () => (
+      <StandaloneConfigurator
+        input={{ ...input, initial: { ...input.initial, ...given } }}
+        schemeSwitch
+        onChange={onChange}
+      />
+    ),
     host,
   );
   flush();

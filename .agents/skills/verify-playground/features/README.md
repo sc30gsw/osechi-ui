@@ -26,6 +26,7 @@ Step 3 of `open-pull-request` reads this list.
 - Open a page only through `opened`, or in an e2e test through the `hydrated` fixture.
 - Read the names a test shares with a section from its setups module.
 - Compare values, never pixels.
+- A drive that is recorded as evidence verifies one component at a time: `focusOn` hides the rest of the page and names the component, each feature is switched off and then on, `caption` says before and after what the viewer should see change, and each side is asserted. `apps/playground/tests/overlay.e2e.ts` is the model.
 - Merge the files of the features you drive into one `vp test` run, so that one server serves them all, and the e2e files into one `vp run e2e run`.
 
 ## Proof and skip reporting
@@ -57,6 +58,7 @@ Each feature file starts with an H1 title and one paragraph that describes what 
 - [Colour and variants](./colour-variants.md) covers the white and gradient variants, orange, `autoContrast`, a theme's `primaryShade` and `defaultGradient`, a field's focus ring and the disabled look.
 - [Size, radius and motion](./size-radius-motion.md) covers the control height and its step at 48rem, a theme's `defaultRadius` and a `radius` prop that wins, Button's motion and a `Transition` with and without reduced motion.
 - [UnstyledButton and Loader](./buttons-and-loader.md) covers `UnstyledButton`'s default `type="button"`, polymorphic anchor and click handling, and `Loader`'s `oval`, `bars` and `dots` shapes with `role="status"` and reduced motion.
+- [Overlay](./overlay.md) covers `Overlay`'s default dim, colour, opacity, blur, radius and `center`.
 - [CloseButton](./close-button.md) covers `CloseButton`'s `subtle` and `transparent` variants, `size`/`iconSize`, click handling and `disabled` state.
 - [Colour scheme](./color-scheme.md) covers the scheme buttons, the system's scheme, storage, the pre-paint script and a forced section.
 - [Accordion](./accordion.md) covers presses and keys, every step of its model, the panel's handlers, a controlled `multiple` accordion, `keepMounted={false}`, its look and reduced motion.

@@ -140,7 +140,7 @@ export const ThemedFontFamily: Story = {
     const fontOf = (text: string) => getComputedStyle(canvas.getByText(text)).fontFamily;
     const pageFont = getComputedStyle(document.body).fontFamily;
 
-    await expect(pageFont).not.toBe(fontFamilyAs(token));
+    await expect(pageFont).not.toBe(fontFamilyAs(themedFont));
     await expect(fontOf(textIn.page)).toBe(pageFont);
     await expect(fontOf(textIn.theme)).toBe(pageFont);
     await expect(fontOf(buttonIn.page)).toBe(fontFamilyAs(token));

@@ -13,10 +13,10 @@ import {
 } from "node:fs";
 import { availableParallelism, tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 import {
   describeEnd,
+  importChecks,
   testNameOf,
   validateChecks,
   verdictOf,
@@ -196,7 +196,8 @@ export function skillCost({ run, breaks }: SkillChecks): number {
 }
 
 export function shardsOf(checks: SkillChecks): number {
-  return Math.max(1, Math.round(skillCost(checks) / shardCostTarget));
+  const tasks = checks.run.length + checks.breaks.length;
+  return Math.max(1, Math.min(tasks, Math.round(skillCost(checks) / shardCostTarget)));
 }
 
 export function tasksOfShard<T extends { readonly order: number; readonly cost: number }>(
@@ -402,6 +403,16 @@ export function shardOf(value: string): Shard {
   return { index, count };
 }
 
+function refuseShardOfMany(
+  shard: Shard | undefined,
+  skills: readonly string[],
+  affected: string | undefined,
+): void {
+  if (shard !== undefined && (affected !== undefined || skills.length !== 1)) {
+    throw new Error("--shard takes exactly one named skill, because shard counts differ by skill.");
+  }
+}
+
 function parseCliArguments(argv: readonly string[]): {
   readonly skills: string[];
   readonly mode: RunMode;
@@ -430,6 +441,7 @@ function parseCliArguments(argv: readonly string[]): {
     } else if (arg.startsWith("-")) throw new Error(`Unknown flag: ${arg}`);
     else skills.push(arg);
   }
+  refuseShardOfMany(shard, skills, affected);
   return {
     skills,
     mode,
@@ -440,15 +452,14 @@ function parseCliArguments(argv: readonly string[]): {
 }
 
 async function loadSkillJob(skill: string, tree: CheckTree): Promise<SkillJob | undefined> {
-  const modulePath = join(repositoryRoot, ".agents/skills", skill, "checks.ts");
-  const loaded: unknown = await import(pathToFileURL(modulePath).href);
-  const checks: unknown =
-    typeof loaded === "object" && loaded !== null ? Reflect.get(loaded, "default") : undefined;
-  if (checks === undefined) {
-    console.error(`${skill}: ${modulePath} has no default export.`);
+  let checks: SkillChecks;
+  try {
+    checks = await importChecks(repositoryRoot, skill);
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
     return undefined;
   }
-  const validated = validateChecks(skill, checks as SkillChecks, tree);
+  const validated = validateChecks(skill, checks, tree);
   if (validated.problems.length > 0) {
     console.error(`${skill}: invalid checks.ts:`);
     for (const problem of validated.problems) console.error(`  - ${problem}`);

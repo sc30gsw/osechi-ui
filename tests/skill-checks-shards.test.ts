@@ -54,6 +54,18 @@ test(
     expect(skillCost(heavy)).toBe(9 + 40);
     expect(shardsOf(heavy)).toBe(Math.round(49 / shardCostTarget));
     expect(shardsOf(heavy)).toBe(2);
+    const long = breakOf("long");
+    const oneTask = skillChecks({
+      run: [],
+      breaks: [
+        {
+          ...long,
+          steps: Array.from({ length: 20 }, () => long.steps[0] as (typeof long.steps)[number]),
+        },
+      ],
+    });
+    expect(skillCost(oneTask)).toBe(40);
+    expect(shardsOf(oneTask)).toBe(1);
   },
 );
 

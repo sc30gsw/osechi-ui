@@ -22,19 +22,18 @@ const librarysOwnRuleBeaten = "the library's own background";
 const plain = "rgba(0, 0, 0, 0)";
 
 type Position = "before" | "after";
-type Declaration = "declared" | "undeclared";
+type Recipe = "declared" | "undeclared" | "entry";
 
 const appsLayers = "ui-sdk, theme, base, osechi, components, utilities";
 const tailwindsLayers = "theme, base, components, utilities";
 const librarysLayers = "ui-sdk, osechi";
-const imports = {
-  before: `@import "@osechi/core/styles.css";\n@import "${tailwindStylesheet}" source(none);`,
-  after: `@import "${tailwindStylesheet}" source(none);\n@import "@osechi/core/styles.css";`,
-};
+const tailwindsImport = `@import "${tailwindStylesheet}" source(none);`;
 
-function inputOf(position: Position, declaration: Declaration): string {
-  const order = declaration === "declared" ? `@layer ${appsLayers};\n` : "";
-  return `${order}${imports[position]}\n@source inline("${utility}");\n`;
+function inputOf(position: Position, recipe: Recipe): string {
+  const order = recipe === "declared" ? `@layer ${appsLayers};\n` : "";
+  const library = `@import "@osechi/core/${recipe === "entry" ? "tailwind" : "styles"}.css";`;
+  const imports = position === "before" ? [library, tailwindsImport] : [tailwindsImport, library];
+  return `${order}${imports.join("\n")}\n@source inline("${utility}");\n`;
 }
 
 let scratch = "";
@@ -45,13 +44,13 @@ afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 
 const builds = new Map<string, Promise<string>>();
 
-function builtWith(position: Position, declaration: Declaration): Promise<string> {
-  const name = `${declaration}-${position}`;
+function builtWith(position: Position, recipe: Recipe): Promise<string> {
+  const name = `${recipe}-${position}`;
   let build = builds.get(name);
   if (build === undefined) {
     const input = join(scratch, `${name}.css`);
     const output = join(scratch, `${name}.out.css`);
-    writeFileSync(input, inputOf(position, declaration));
+    writeFileSync(input, inputOf(position, recipe));
     build = run(tailwindCli, ["--input", input, "--output", output]).then(() =>
       readFileSync(output, "utf8"),
     );
@@ -133,26 +132,34 @@ inEveryEngine((browser) => {
   let alone: Promise<Looks> | undefined;
   const libraryAlone = () => (alone ??= looks(browser(), builtStylesheet));
 
-  describe.each<Position>(["before", "after"])(
-    "with the app's order statement and the library's stylesheet imported %s Tailwind's",
-    (position) => {
-      test(
-        "a Tailwind utility and an unlayered class of the app beat the library's own background, which beats Tailwind's reset, so the library's Button still has it",
-        { tags: ["rule:tailwind-layer-declaration"] },
-        async () => {
-          const found = await looks(browser(), await builtWith(position, "declared"));
-          const own = (await libraryAlone()).library;
+  describe.each([
+    ...(["before", "after"] as const).map((position) => ({
+      position,
+      recipe: "declared" as const,
+      imported: "the app's order statement and the library's stylesheet",
+    })),
+    ...(["before", "after"] as const).map((position) => ({
+      position,
+      recipe: "entry" as const,
+      imported: "no order statement of the app's and the library's Tailwind entry",
+    })),
+  ])("with $imported imported $position Tailwind's", ({ position, recipe }) => {
+    test(
+      "a Tailwind utility and an unlayered class of the app beat the library's own background, which beats Tailwind's reset, so the library's Button still has it",
+      { tags: ["rule:tailwind-layer-declaration"] },
+      async () => {
+        const found = await looks(browser(), await builtWith(position, recipe));
+        const own = (await libraryAlone()).library;
 
-          expect(own).not.toBe(plain);
-          expect(found.utility).toBe(utilityColour);
-          expect(found.ownClass).toBe(appsOwnColour);
-          expect(found.library).toBe(own);
-        },
-      );
-    },
-  );
+        expect(own).not.toBe(plain);
+        expect(found.utility).toBe(utilityColour);
+        expect(found.ownClass).toBe(appsOwnColour);
+        expect(found.library).toBe(own);
+      },
+    );
+  });
 
-  describe("without the app's order statement", () => {
+  describe("with the library's stylesheet and no order statement of the app's", () => {
     test(
       "the library's stylesheet imported before Tailwind's ranks below Tailwind's reset, which clears a Button's background while the Button keeps the library's height, as the README says",
       { tags: ["rule:tailwind-layer-declaration"] },

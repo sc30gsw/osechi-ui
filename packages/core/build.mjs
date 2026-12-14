@@ -10,6 +10,7 @@ import {
   componentLibraryLayout,
   definedVariables,
   libraryStylesheet,
+  tailwindEntry,
 } from "#/build-pipeline.mjs";
 
 const buildScript = fileURLToPath(import.meta.url);
@@ -33,8 +34,10 @@ await buildWithASourceDigest({ layout, buildScript }, async () => {
   const { colorRules } = await import(
     pathToFileURL(join(layout.outputDirectory, "color-rules.js")).href
   );
+  const stylesheet = "styles.css";
+  await writeFile(join(layout.outputDirectory, "tailwind.css"), tailwindEntry(stylesheet));
   await writeFile(
-    join(layout.outputDirectory, "styles.css"),
+    join(layout.outputDirectory, stylesheet),
     libraryStylesheet(
       rules,
       {

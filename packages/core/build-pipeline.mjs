@@ -205,6 +205,13 @@ function scopedToLibraryParts(css) {
   return parsed.toString();
 }
 
+const TAILWIND_COMPONENT_LAYER = "components";
+const TAILWIND_LAYERS = ["theme", "base", TAILWIND_COMPONENT_LAYER, "utilities"];
+
+export function tailwindEntry(stylesheet) {
+  return `@layer ${TAILWIND_LAYERS.join(", ")};\n@import ${JSON.stringify(`./${stylesheet}`)} layer(${TAILWIND_COMPONENT_LAYER});\n`;
+}
+
 export function libraryStylesheet(rules, rulesByLayer, behaviourSdkRules) {
   const { css, tokens } = tokensPerScheme(
     stylexPlugin.processStylexRules(rules, { useLayers: true }),

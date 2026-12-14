@@ -49,6 +49,24 @@ const centre = (element: Element) => {
   return box.left + box.width / 2;
 };
 
+function fieldSectionsMirror(dir: Direction, name: string, field: () => unknown) {
+  test(`under dir="${dir}" ${name} draws leftSection at the inline start and rightSection at the inline end`, () => {
+    using page = mounted(dir, field);
+    const box = found(page.host, "input").getBoundingClientRect();
+    const start = found(page.host, '.osechi-Input-section[data-position="left"]');
+    const end = found(page.host, '.osechi-Input-section[data-position="right"]');
+    const edges = (element: Element) => {
+      const sides = element.getBoundingClientRect();
+      return { left: near(sides.left, box.left), right: near(sides.right, box.right) };
+    };
+    expect({ start: edges(start), end: edges(end) }).toEqual({
+      start: { left: dir === "ltr", right: dir === "rtl" },
+      end: { left: dir === "rtl", right: dir === "ltr" },
+    });
+    expect(centre(start) < centre(end)).toBe(dir === "ltr");
+  });
+}
+
 afterEach(() => document.documentElement.removeAttribute("dir"));
 
 for (const dir of directions) {
@@ -65,28 +83,12 @@ for (const dir of directions) {
     expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 
-  for (const [name, Field] of [
-    ["Input", Input],
-    ["TextInput", TextInput],
-  ] as const) {
-    test(`under dir="${dir}" ${name} draws leftSection at the inline start and rightSection at the inline end`, () => {
-      using page = mounted(dir, () => (
-        <Field aria-label="Field" leftSection={<span>L</span>} rightSection={<span>R</span>} />
-      ));
-      const field = found(page.host, "input").getBoundingClientRect();
-      const start = found(page.host, '.osechi-Input-section[data-position="left"]');
-      const end = found(page.host, '.osechi-Input-section[data-position="right"]');
-      const edges = (element: Element) => {
-        const box = element.getBoundingClientRect();
-        return { left: near(box.left, field.left), right: near(box.right, field.right) };
-      };
-      expect({ start: edges(start), end: edges(end) }).toEqual({
-        start: { left: dir === "ltr", right: dir === "rtl" },
-        end: { left: dir === "rtl", right: dir === "ltr" },
-      });
-      expect(centre(start) < centre(end)).toBe(dir === "ltr");
-    });
-  }
+  fieldSectionsMirror(dir, "Input", () => (
+    <Input aria-label="Field" leftSection={<span>L</span>} rightSection={<span>R</span>} />
+  ));
+  fieldSectionsMirror(dir, "TextInput", () => (
+    <TextInput aria-label="Field" leftSection={<span>L</span>} rightSection={<span>R</span>} />
+  ));
 
   test(`under dir="${dir}" the Accordion's chevron sits at the inline end of its control, and at the start with chevronPosition left`, () => {
     using page = mounted(dir, () => (

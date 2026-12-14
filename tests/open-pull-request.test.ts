@@ -129,7 +129,7 @@ test("open-pull-request commits skill corrections before it asks for their recei
     text.indexOf("## 4. No comments"),
   );
   const corrections = step.indexOf("Commit each skill's corrections");
-  const receipt = step.indexOf("put the line it prints in `## Verification`");
+  const receipt = step.indexOf("Put it in `## Verification`");
 
   expect(corrections).not.toBe(-1);
   expect(receipt).not.toBe(-1);
@@ -186,6 +186,7 @@ const ownersRules = [
     names: [
       "Before you run a skill's check, run the text check of step 7 on a stub body",
       "Keep an earlier receipt whose digest equals the owed one, and run the check only for the others",
+      "Take each receipt from CI, never from your own machine",
     ],
   },
   {

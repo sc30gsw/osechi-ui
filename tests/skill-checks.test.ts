@@ -929,6 +929,36 @@ test(
 );
 
 test(
+  "affected skill selection plans a skill whose covered file is renamed away",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    await inTemporaryTree(
+      {
+        ".agents/skills/verify-formal-tabs/SKILL.md": `# Verify formal tabs
+
+| Covered code | What it assumes |
+| --- | --- |
+| \`packages/core/src/Tabs*.tsx\` | It holds. |
+`,
+        ".agents/skills/verify-formal-tabs/checks.ts": "export default { run: [], breaks: [] };\n",
+        "packages/core/src/Tabs.tsx": "export const tabs = 1;\n",
+      },
+      (root) => {
+        const git = (...args: string[]) => gitInScratchRepository(root, args).trim();
+        git("init", "--quiet", "--initial-branch=main");
+        git("add", "--all");
+        git("commit", "--quiet", "--message=add the skill");
+        git("switch", "--quiet", "--create", "topic");
+
+        git("mv", "packages/core/src/Tabs.tsx", "packages/core/src/tab-list.tsx");
+        git("commit", "--quiet", "--message=rename the covered component");
+        expect(affectedSkills(root, "main")).toEqual(["verify-formal-tabs"]);
+      },
+    );
+  },
+);
+
+test(
   "affected skill selection plans a skill whose covered table changes, since the receipt digest hashes the table",
   { tags: ["rule:skill-checks-data-runner"] },
   async () => {

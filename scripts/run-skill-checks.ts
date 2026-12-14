@@ -326,7 +326,7 @@ export function receiptOfSkillRun(
 }
 
 export function affectedSkills(root: string, ref: string): string[] {
-  const changed = gitIn(root, ["diff", "--name-only", `${ref}...HEAD`])
+  const changed = gitIn(root, ["diff", "--name-only", "--no-renames", `${ref}...HEAD`])
     .split("\n")
     .filter(Boolean);
   return checkSkillNames(root).filter((name) => {

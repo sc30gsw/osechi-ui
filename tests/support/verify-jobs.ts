@@ -27,10 +27,13 @@ const pullRequestOnly = "github.event_name == 'pull_request'";
 const runsDespiteAFailure = /\b(?:always|failure|cancelled)\s*\(/;
 const privateTermsEnv = { OSECHI_PRIVATE_TERMS: "${{ secrets.OSECHI_PRIVATE_TERMS }}" };
 const storySpecElsewhere = { ...privateTermsEnv, OSECHI_STORY_SPEC_ELSEWHERE: "1" };
-const e2eEnv = {
-  ...privateTermsEnv,
-  OSECHI_E2E_CHANGED_SINCE:
-    "${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}",
+const changedSince =
+  "${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}";
+const e2eEnv = { ...privateTermsEnv, OSECHI_E2E_CHANGED_SINCE: changedSince };
+const storySpecDecision = {
+  id: "affected",
+  command: "node scripts/story-spec-affected.ts",
+  env: { OSECHI_CHANGED_SINCE: changedSince },
 };
 const installEngines = `vp exec playwright install --with-deps ${engineNames.join(" ")}`;
 const storybookBuild = "vp run -F @osechi/storybook build-storybook";
@@ -356,6 +359,7 @@ export function verifyJobsProblems(
       setsUpJava: true,
       env: privateTermsEnv,
       runsBeforeTheGate: [installEngines, chain.build],
+      skippedBy: storySpecDecision,
     }),
     ...piece("e2e", "vp run ${{ matrix.script }} ${{ matrix.arguments }}", {
       setsUpJava: true,

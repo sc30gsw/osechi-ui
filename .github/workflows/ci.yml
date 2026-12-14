@@ -66,13 +66,21 @@ jobs:
           version: "1.10.0"
           node-version-file: package.json
           cache: true
-      - uses: actions/setup-java@v6
+      - id: affected
+        run: node scripts/story-spec-affected.ts
+        env:
+          OSECHI_CHANGED_SINCE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
+      - if: ${{ steps.affected.outputs.run == 'true' }}
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "25"
-      - run: vp exec playwright install --with-deps chromium firefox webkit
-      - run: vp run build:packages
-      - run: OSECHI_PACKAGES_BUILT=production vp test --project 'stories*' --project 'story spec'
+      - if: ${{ steps.affected.outputs.run == 'true' }}
+        run: vp exec playwright install --with-deps chromium firefox webkit
+      - if: ${{ steps.affected.outputs.run == 'true' }}
+        run: vp run build:packages
+      - if: ${{ steps.affected.outputs.run == 'true' }}
+        run: OSECHI_PACKAGES_BUILT=production vp test --project 'stories*' --project 'story spec'
         env:
           OSECHI_PRIVATE_TERMS: ${{ secrets.OSECHI_PRIVATE_TERMS }}
   e2e:

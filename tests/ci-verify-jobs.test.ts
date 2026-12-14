@@ -353,6 +353,90 @@ test("a stories job that leaves a stories project out, or takes another project 
   );
 });
 
+const decisionBroken: [string, Change][] = [
+  [
+    "no step that decides",
+    (_, job) => {
+      job.steps = job.steps?.filter((step) => step.id !== "affected");
+    },
+  ],
+  [
+    "a decision that runs nothing",
+    (_, job) => {
+      const decision = job.steps?.find((step) => step.id === "affected");
+      if (decision) decision.run = "echo run=false >> $GITHUB_OUTPUT";
+    },
+  ],
+  [
+    "a decision that is not given the base of the pull request",
+    (_, job) => {
+      const decision = job.steps?.find((step) => step.id === "affected");
+      if (decision) Reflect.deleteProperty(decision, "env");
+    },
+  ],
+  [
+    "a decision that is not the step after the set-up",
+    (_, job) => {
+      const steps = job.steps ?? [];
+      const index = steps.findIndex((step) => step.id === "affected");
+      job.steps = [...steps.slice(0, index), ...steps.slice(index + 1), steps[index]];
+    },
+  ],
+  [
+    "a gate command that runs when the decision says run is false",
+    (_, __, gate) => {
+      gate.if = "${{ steps.affected.outputs.run != 'true' }}";
+    },
+  ],
+  [
+    "a gate command that runs whatever the decision says",
+    (_, __, gate) => {
+      Reflect.deleteProperty(gate, "if");
+    },
+  ],
+  [
+    "a build that runs whatever the decision says",
+    (_, job) => {
+      const build = job.steps?.find((step) => step.run === "vp run build:packages");
+      if (build) Reflect.deleteProperty(build, "if");
+    },
+  ],
+  [
+    "a decision step that carries a condition of its own",
+    (_, job) => {
+      const decision = job.steps?.find((step) => step.id === "affected");
+      if (decision) decision.if = false;
+    },
+  ],
+];
+
+test.for(decisionBroken)("the verify jobs rule refuses, in the stories job, %s", ([, change]) => {
+  expect(problemsOf(ciWith(change, "stories"))).not.toEqual([]);
+});
+
+test("the stories job's problems number its steps by their place in the workflow, the decision among them", () => {
+  const broken = ciWith((_, job) => {
+    const java = job.steps?.find((step) => step.uses?.startsWith("actions/setup-java"));
+    if (java) java.with = { distribution: "zulu" };
+  }, "stories");
+  const [problem] = problemsOf(broken);
+
+  expect(problem).toContain("step 4 of the stories job");
+});
+
+test("a job that is not the stories job and decides on its own is refused", () => {
+  const decides = ciWith((_, job) => {
+    const [checkout, setUp, ...rest] = job.steps ?? [];
+    job.steps = [
+      checkout,
+      setUp,
+      { id: "affected", run: "node scripts/story-spec-affected.ts" },
+      ...rest,
+    ];
+  }, "test");
+  expect(problemsOf(decides)).not.toEqual([]);
+});
+
 test("a test job that leaves the story spec to another job without saying so, or filters by project, is refused", () => {
   const unflagged = ciWith((_, job) => {
     const gate = job.steps?.at(-1);

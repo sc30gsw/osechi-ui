@@ -106,7 +106,17 @@ type GateJobOptions = {
   runsBeforeTheGate?: readonly string[];
   stepsAfterTheGate?: number;
   matrixProblems?: (matrix: unknown) => string[];
+  skippedBy?: DecisionStep;
 };
+
+type DecisionStep = {
+  id: string;
+  command: string;
+  env: Record<string, unknown>;
+};
+
+const keysOfADecisionStep = ["id", "run", "env", "name"];
+const decidedAt = 2;
 
 function validateGateOptions(options?: GateJobOptions): void {
   if (options?.env !== undefined && Object.keys(options.env).length === 0) {
@@ -202,22 +212,67 @@ function gateStepProblem(
   return undefined;
 }
 
-function stepProblems(
+function decisionProblems(
   name: string,
   steps: readonly Step[],
+  { id, command, env }: DecisionStep,
+): { problems: string[]; rest: Step[] } {
+  const decision = steps[decidedAt];
+  const wantedIf = `\${{ steps.${id}.outputs.run == 'true' }}`;
+  const exactly = `after the checkout and the Vite+ setup, step ${decidedAt + 1} has id ${id}, runs ${command} with env ${JSON.stringify(env)} and sets nothing else; every step after it has if ${JSON.stringify(wantedIf)} and sets that alone beside what a gate job's step sets.`;
+  const rest = steps.filter((_, index) => index !== decidedAt);
+  const problems = [
+    ...(decision !== undefined &&
+    keysBeyond(decision, keysOfADecisionStep).length === 0 &&
+    decision.id === id &&
+    decision.run?.trim() === command &&
+    isDeepStrictEqual(decision.env, env)
+      ? []
+      : [`the ${name} job does not decide first: ${exactly}`]),
+    ...rest
+      .slice(decidedAt)
+      .flatMap((step, index) =>
+        step.if === wantedIf
+          ? []
+          : [
+              `step ${decidedAt + index + 2} of the ${name} job has if ${JSON.stringify(step.if)}, not ${JSON.stringify(wantedIf)}: ${exactly}`,
+            ],
+      ),
+  ];
+  return {
+    problems,
+    rest: rest.map((step, index) =>
+      index < decidedAt
+        ? step
+        : Object.fromEntries(Object.entries(step).filter(([key]) => key !== "if")),
+    ),
+  };
+}
+
+function stepProblems(
+  name: string,
+  allSteps: readonly Step[],
   command: string,
   pinned: string,
   options?: GateJobOptions,
 ): string[] {
+  const decided = options?.skippedBy
+    ? decisionProblems(name, allSteps, options.skippedBy)
+    : { problems: [], rest: [...allSteps] };
+  const steps = decided.rest;
   const expectedSteps = setUpStepsWith(pinned, options);
   const runsBefore = options?.runsBeforeTheGate ?? [];
   const exactly = `a gate job's steps are exactly ${gateStepsFor(command, expectedSteps, options)}.`;
   const gateAt = expectedSteps.length + runsBefore.length;
   const wanted = gateAt + 1 + (options?.stepsAfterTheGate ?? 0);
   if (steps.length !== wanted) {
-    return [`the ${name} job has ${steps.length} steps, not ${wanted}; ${exactly}`];
+    return [
+      ...decided.problems,
+      `the ${name} job has ${allSteps.length} steps, not ${wanted + (options?.skippedBy ? 1 : 0)}; ${exactly}`,
+    ];
   }
-  return steps.slice(0, gateAt + 1).flatMap((step, index) => {
+  const problems = steps.slice(0, gateAt + 1).flatMap((step, index) => {
+    const number = options?.skippedBy && index >= decidedAt ? index + 2 : index + 1;
     const expected = expectedSteps[index];
     const runBefore = runsBefore[index - expectedSteps.length];
     const problem =
@@ -228,8 +283,9 @@ function stepProblems(
           : gateStepProblem(step, command, options?.env);
     return problem === undefined
       ? []
-      : [`step ${index + 1} of the ${name} job ${problem}; ${exactly}`];
+      : [`step ${number} of the ${name} job ${problem}; ${exactly}`];
   });
+  return [...decided.problems, ...problems];
 }
 
 export function vitePlusVersionProblems(

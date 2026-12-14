@@ -7,6 +7,7 @@ import { BoxSection } from "#/src/sections/BoxSection.tsx";
 import { ButtonSection } from "#/src/sections/ButtonSection.tsx";
 import { CenterSection } from "#/src/sections/CenterSection.tsx";
 import { CollapseSection } from "#/src/sections/CollapseSection.tsx";
+import { PortalSection } from "#/src/sections/PortalSection.tsx";
 import { ColorSchemeSection } from "#/src/sections/ColorSchemeSection.tsx";
 import { ColourVariantsSection } from "#/src/sections/ColourVariantsSection.tsx";
 import { ContainerSection } from "#/src/sections/ContainerSection.tsx";
@@ -68,6 +69,7 @@ export default function App() {
         <ChangingPropsSection />
         <AccordionSection />
         <CollapseSection />
+        <PortalSection />
         <InputSection />
         <TextInputSection />
         <ModalSection />

@@ -175,11 +175,27 @@ for (const mode of interfaceModes) {
       await browser.locator(`[data-item-id="${components[0]}"]`).waitFor();
       const differences = async () => {
         const listed = new Set(
-          await browser.evaluate(() =>
-            [...document.querySelectorAll('[data-nodetype="component"]')].map((node) =>
-              node.getAttribute("data-item-id"),
-            ),
-          ),
+          await browser.evaluate(async () => {
+            const seen = new Set<string | null>();
+            const read = () => {
+              for (const node of document.querySelectorAll('[data-nodetype="component"]')) {
+                seen.add(node.getAttribute("data-item-id"));
+              }
+            };
+            let scroller = document.querySelector('[data-nodetype="component"]')?.parentElement;
+            while (scroller && scroller.scrollHeight <= scroller.clientHeight) {
+              scroller = scroller.parentElement;
+            }
+            read();
+            if (!scroller) return [...seen];
+            for (let top = 0; top <= scroller.scrollHeight; top += scroller.clientHeight / 2) {
+              scroller.scrollTop = top;
+              await new Promise((resolve) => setTimeout(resolve, 100));
+              read();
+            }
+            scroller.scrollTop = 0;
+            return [...seen];
+          }),
         );
         return {
           missing: components

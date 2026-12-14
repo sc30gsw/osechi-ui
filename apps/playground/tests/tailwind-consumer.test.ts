@@ -1,6 +1,7 @@
 import { execFile } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { createRequire } from "node:module";
 import { promisify } from "node:util";
 import { createComponent, renderToString } from "@solidjs/web";
 import type { Browser } from "playwright";
@@ -11,6 +12,7 @@ import { opened } from "#/tests/support/opening.ts";
 import { inEveryEngine } from "#/tests/support/playground.ts";
 
 const run = promisify(execFile);
+const tailwindStylesheet = createRequire(import.meta.url).resolve("tailwindcss/index.css");
 const tailwindCli = join(import.meta.dirname, "../node_modules/.bin/tailwindcss");
 const origin = "http://tailwind-consumer.test";
 const utility = "bg-[rgb(1,2,3)]";
@@ -26,8 +28,8 @@ const appsLayers = "ui-sdk, theme, base, osechi, components, utilities";
 const tailwindsLayers = "theme, base, components, utilities";
 const librarysLayers = "ui-sdk, osechi";
 const imports = {
-  before: '@import "@osechi/core/styles.css";\n@import "tailwindcss" source(none);',
-  after: '@import "tailwindcss" source(none);\n@import "@osechi/core/styles.css";',
+  before: `@import "@osechi/core/styles.css";\n@import "${tailwindStylesheet}" source(none);`,
+  after: `@import "${tailwindStylesheet}" source(none);\n@import "@osechi/core/styles.css";`,
 };
 
 function inputOf(position: Position, declaration: Declaration): string {

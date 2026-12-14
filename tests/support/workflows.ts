@@ -106,10 +106,10 @@ type GateJobOptions = {
   runsBeforeTheGate?: readonly string[];
   stepsAfterTheGate?: number;
   matrixProblems?: (matrix: unknown) => string[];
-  skippedBy?: Decision;
+  skippedBy?: DecisionStep;
 };
 
-type Decision = {
+type DecisionStep = {
   id: string;
   command: string;
   env: Record<string, unknown>;
@@ -215,7 +215,7 @@ function gateStepProblem(
 function decisionProblems(
   name: string,
   steps: readonly Step[],
-  { id, command, env }: Decision,
+  { id, command, env }: DecisionStep,
 ): { problems: string[]; rest: Step[] } {
   const decision = steps[decidedAt];
   const wantedIf = `\${{ steps.${id}.outputs.run == 'true' }}`;
@@ -272,6 +272,7 @@ function stepProblems(
     ];
   }
   const problems = steps.slice(0, gateAt + 1).flatMap((step, index) => {
+    const number = options?.skippedBy && index >= decidedAt ? index + 2 : index + 1;
     const expected = expectedSteps[index];
     const runBefore = runsBefore[index - expectedSteps.length];
     const problem =
@@ -282,7 +283,7 @@ function stepProblems(
           : gateStepProblem(step, command, options?.env);
     return problem === undefined
       ? []
-      : [`step ${index + 1} of the ${name} job ${problem}; ${exactly}`];
+      : [`step ${number} of the ${name} job ${problem}; ${exactly}`];
   });
   return [...decided.problems, ...problems];
 }

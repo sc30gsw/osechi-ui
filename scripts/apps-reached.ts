@@ -89,31 +89,34 @@ export function reachOf({
   apps,
   configReadsFiles = true,
   testsAreInputs = false,
+  decidedBy = [],
 }: {
   readonly projectRoot: string;
   readonly configFile: string;
   readonly apps: readonly string[];
   readonly configReadsFiles?: boolean;
   readonly testsAreInputs?: boolean;
+  readonly decidedBy?: readonly string[];
 }): Reach {
-  const closureOf = (entries: readonly string[]): string[] =>
-    importClosure(entries, { literalsFrom: projectRoot }).map((file) =>
+  const closureIn = (entries: readonly string[], byPath: boolean): string[] =>
+    importClosure(entries, byPath ? { literalsFrom: projectRoot } : {}).map((file) =>
       posix(relative(projectRoot, file)),
     );
   const directories = directoriesBuiltInto(workspaceAt(projectRoot), apps);
   const alwaysRuns = new Set([
     ...everyRunReads,
-    ...(configReadsFiles
-      ? closureOf([join(projectRoot, configFile)])
-      : importClosure([join(projectRoot, configFile)]).map((file) =>
-          posix(relative(projectRoot, file)),
-        )),
-    ...closureOf(
+    ...closureIn([join(projectRoot, configFile)], configReadsFiles),
+    ...closureIn(
+      decidedBy.map((file) => join(projectRoot, file)),
+      false,
+    ),
+    ...closureIn(
       [...directories].flatMap((directory) => sourcesOf(projectRoot, directory, testsAreInputs)),
+      true,
     ),
   ]);
   return {
-    closureOf,
+    closureOf: (entries) => closureIn(entries, true),
     firstReaching: (changed) =>
       changed.find(
         (file) => alwaysRuns.has(file) || reachesTheApp(directories, file, testsAreInputs),

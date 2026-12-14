@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterAll, expect, test } from "vite-plus/test";
-import { decide } from "#/scripts/story-spec-affected.ts";
+import { changedSince, decide } from "#/scripts/story-spec-affected.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 const manifest = (name: string, workspaceDependencies: readonly string[] = []) =>
@@ -128,11 +128,69 @@ test.for<[what: string, changed: string, run: boolean]>([
   ["the stories project", "apps/storybook/stories-project.ts", true],
   ["a rule document", "AGENTS.md", false],
   ["a skill of the agent kit", ".agents/skills/open-pull-request/SKILL.md", false],
+  ["the script that decides", "scripts/story-spec-affected.ts", true],
   ["a hook script", "scripts/refuse-git-stash.mjs", false],
 ])(
   "in this repository, with %s changed, the story spec run is %s",
   { tags: ["rule:pull-request-push-main"] },
   ([, changed, run]) => {
     expect(decide([changed]).run).toBe(run);
+  },
+);
+
+function gitIn(root: string) {
+  return (...args: string[]) =>
+    spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...args], {
+      cwd: root,
+      encoding: "utf8",
+    });
+}
+
+function repositoryWith(contents: Record<string, string>): string {
+  const root = projectOf(contents);
+  const git = gitIn(root);
+  git("init", "-q", "-b", "main");
+  git("add", "-A");
+  git("commit", "-q", "-m", "base");
+  git("checkout", "-q", "-b", "change");
+  return root;
+}
+
+function commitAll(root: string, change: (git: ReturnType<typeof gitIn>) => void) {
+  const git = gitIn(root);
+  change(git);
+  git("add", "-A");
+  git("commit", "-q", "-m", "change");
+}
+
+test(
+  "a story moved out of the app is listed by both of its paths",
+  { tags: ["rule:pull-request-push-main"] },
+  () => {
+    const root = repositoryWith({
+      "apps/storybook/src/Common.stories.tsx": "export const a = 1;\n".repeat(20),
+    });
+    commitAll(root, (git) => {
+      git("mv", "apps/storybook/src/Common.stories.tsx", "Common.txt");
+    });
+
+    expect(changedSince("main", root).toSorted()).toEqual([
+      "Common.txt",
+      "apps/storybook/src/Common.stories.tsx",
+    ]);
+  },
+);
+
+test(
+  "a path with characters beyond ASCII is listed as it is written",
+  { tags: ["rule:pull-request-push-main"] },
+  () => {
+    const root = repositoryWith({ "README.md": "x" });
+    commitAll(root, () => {
+      mkdirSync(join(root, "apps/storybook/src"), { recursive: true });
+      writeFileSync(join(root, "apps/storybook/src/Größe.stories.tsx"), "export {};");
+    });
+
+    expect(changedSince("main", root)).toEqual(["apps/storybook/src/Größe.stories.tsx"]);
   },
 );

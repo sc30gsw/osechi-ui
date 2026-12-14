@@ -411,7 +411,9 @@ export type PartsOptions<Of, Props, Styles = object> = VariablesOption<Of, Props
   readonly sdkWritesStyle?: boolean;
   readonly hiddenByStyle?: () => boolean;
   readonly keptStyle?: JSX.CSSProperties;
-  readonly attributesOf?: { readonly [Name in keyof Styles]?: () => PartAttributes | undefined };
+  readonly attributesOf?: {
+    readonly [Name in Exclude<keyof Styles, "root">]?: () => PartAttributes | undefined;
+  };
   readonly control?: OtherPart<Styles>;
   readonly forwards?: CarriedPartOf<Props, Styles>;
   readonly fallback?: { readonly [Name in OwnKey<Props>]?: () => Props[Name] };

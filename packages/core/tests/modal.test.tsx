@@ -27,6 +27,8 @@ test("the Close button takes closeButtonProps under the attributes of its part, 
       "aria-label": "Dismiss",
       "data-kept": "own",
       "data-own": "y",
+      "data-object": { nested: true } as never,
+      "data-bare": Object.create(null) as never,
     },
     attributes: { close: { "data-kept": "part", "data-listed": ["a"] as never } },
   });

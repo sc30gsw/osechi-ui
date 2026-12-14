@@ -1,29 +1,22 @@
 import { stackedModals } from "#/apps/playground/src/sections/modal-stack-setups.ts";
+import { numbersIn, type TlaValue } from "#/scripts/formal/tla-value.ts";
 import { listed } from "#/scripts/repository.ts";
 
-function nameOf(modal: unknown): string {
-  const found = typeof modal === "number" ? stackedModals[modal] : undefined;
+const where = "the Modal stack view";
+
+function nameOf(modal: number): string {
+  const found = stackedModals[modal];
   if (found === undefined) {
-    throw new Error(
-      `${String(modal)} is no Modal of ${listed(stackedModals.map(({ label }) => label))}.`,
-    );
+    throw new Error(`${modal} is no Modal of ${listed(stackedModals.map(({ label }) => label))}.`);
   }
   return found.label;
 }
 
-function stackedIn(stack: unknown): unknown[] {
-  if (Array.isArray(stack)) return stack;
-  if (typeof stack !== "object" || stack === null) return [];
-  return Object.entries(stack)
-    .sort(([left], [right]) => Number(left) - Number(right))
-    .map(([, modal]) => modal);
-}
-
 export const title = `The playground's three Modals in one stack: ${listed(stackedModals.map(({ label }) => label))}`;
 
-export function state(vars: { stack: unknown; covered: unknown }): Record<string, string> {
-  const stacked = stackedIn(vars.stack);
-  const covered = Array.isArray(vars.covered) ? vars.covered : [];
+export function state(vars: { stack: TlaValue; covered: TlaValue }): Record<string, string> {
+  const stacked = numbersIn(vars.stack, where);
+  const covered = numbersIn(vars.covered, where);
   return {
     Stack:
       stacked.length === 0

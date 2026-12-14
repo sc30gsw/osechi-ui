@@ -4,8 +4,10 @@ export type StackChange =
   | { readonly closesAll: true };
 
 export function stackAfter(stack: readonly string[], change: StackChange): readonly string[] {
-  if ("closesAll" in change) return [];
-  if ("closes" in change) return stack.filter((each) => each !== change.closes);
+  if ("closesAll" in change) return stack.length === 0 ? stack : [];
+  if ("closes" in change) {
+    return stack.includes(change.closes) ? stack.filter((each) => each !== change.closes) : stack;
+  }
   return stack.includes(change.opens) ? stack : [...stack, change.opens];
 }
 

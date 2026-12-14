@@ -1,4 +1,4 @@
-import { createSignal } from "solid-js";
+import { createSignal, type Signal } from "solid-js";
 
 export type ModalsStack<Id extends string> = {
   /** Whether each Modal is open. */
@@ -16,31 +16,29 @@ export type ModalsStack<Id extends string> = {
 };
 
 export function createModalsStack<const Id extends string>(ids: readonly Id[]): ModalsStack<Id> {
-  const flags = new Map(ids.map((id) => [id, createSignal(false)] as const));
-  const flagOf = (id: Id) => {
-    const flag = flags.get(id);
-    if (flag === undefined) throw new Error(`${id} is no Modal of this stack.`);
-    return flag;
-  };
+  const flags = Object.fromEntries(ids.map((id) => [id, createSignal(false)])) as Record<
+    Id,
+    Signal<boolean>
+  >;
   const state = Object.defineProperties(
     {},
     Object.fromEntries(
-      ids.map((id) => [id, { enumerable: true, get: () => flagOf(id)[0]() }] as const),
+      ids.map((id) => [id, { enumerable: true, get: () => flags[id][0]() }] as const),
     ),
   ) as Record<Id, boolean>;
-  const set = (id: Id, opened: boolean) => flagOf(id)[1](opened);
+  const set = (id: Id, opened: boolean) => flags[id][1](opened);
   const close = (id: Id) => set(id, false);
   return {
     state,
     open: (id) => set(id, true),
     close,
-    toggle: (id) => flagOf(id)[1]((opened) => !opened),
+    toggle: (id) => flags[id][1]((opened) => !opened),
     closeAll: () => {
       for (const id of ids) close(id);
     },
     register: (id) => ({
       get opened() {
-        return flagOf(id)[0]();
+        return flags[id][0]();
       },
       onClose: () => close(id),
       stackId: id,

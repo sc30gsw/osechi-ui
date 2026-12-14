@@ -1,5 +1,5 @@
 import { createComponent, render } from "@solidjs/web";
-import { flush, merge } from "solid-js";
+import { createSignal, flush, merge, Show } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
@@ -145,7 +145,55 @@ test("a press outside the top Modal asks the app to close that one and no other"
   top.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, composed: true }));
   top.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, composed: true }));
   await new Promise((resolve) => setTimeout(resolve, 150));
+  await expect.poll(() => page.stack.state.b).toBe(false);
   expect(page.stack.state.a).toBe(true);
+});
+
+test("a Modal that unmounts while open leaves the stack, so the Modal under it is uncovered again", async () => {
+  const stack = library.createModalsStack(ids);
+  const [shown, setShown] = createSignal(true);
+  const host = document.createElement("div");
+  document.body.append(host);
+  const dispose = render(
+    () =>
+      createComponent(library.ModalStack, {
+        get children() {
+          return [
+            createComponent(
+              library.Modal,
+              merge(stack.register("a"), { label: "a", children: "Body a" }) as never,
+            ),
+            createComponent(Show, {
+              get when() {
+                return shown();
+              },
+              children: () =>
+                createComponent(
+                  library.Modal,
+                  merge(stack.register("b"), { label: "b", children: "Body b" }) as never,
+                ),
+            }),
+          ];
+        },
+      }),
+    host,
+  );
+  try {
+    stack.open("a");
+    flush();
+    await expect.poll(() => openIn(host)).toEqual(["a"]);
+    stack.open("b");
+    flush();
+    await expect.poll(() => drawn(host).length).toBe(1);
+    expect(openIn(host)).toEqual(["a", "b"]);
+    setShown(false);
+    flush();
+    await expect.poll(() => openIn(host)).toEqual(["a"]);
+    expect(drawn(host)).toHaveLength(1);
+  } finally {
+    dispose();
+    host.remove();
+  }
 });
 
 test("one Escape closes the topmost Modal of the page, whichever stack holds it", async () => {

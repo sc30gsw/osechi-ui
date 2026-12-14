@@ -146,9 +146,9 @@ export function Modal(rawProps: ModalProps) {
   createEffect(
     () => (props.opened ? stacked() : undefined),
     (id) => {
-      if (id === undefined || stack === null) return;
-      stack.add(id);
-      return () => stack.remove(id);
+      if (id === undefined) return;
+      stack?.add(id);
+      return () => stack?.remove(id);
     },
   );
   const behaviour = createBehaviour(dialog, () => ({
@@ -165,7 +165,7 @@ export function Modal(rawProps: ModalProps) {
   const isShown = () => behaviour.present("content");
   const covered = () => {
     const id = stacked();
-    return id !== undefined && stack !== null && stack.isCovered(id);
+    return id !== undefined && stack?.isCovered(id) === true;
   };
   const { root, part } = behaviour.bind(
     createParts("Modal", styles, props, {

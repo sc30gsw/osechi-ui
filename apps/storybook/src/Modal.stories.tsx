@@ -140,8 +140,7 @@ export const DrawsItsBackdropWhenItsStackIdNamesNoStack: Story = {
   play: async ({ canvas }) => {
     const dialog = await dialogAfterOpening(canvas);
     const backdrop = dialog.parentElement?.querySelector("[data-slot=dialog-backdrop]");
-    await expect(backdrop).not.toBeNull();
-    if (backdrop === null || backdrop === undefined) return;
+    if (backdrop === null || backdrop === undefined) throw new Error("the Modal has no backdrop");
     await expect(getComputedStyle(backdrop).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
   },
 };

@@ -20,13 +20,15 @@ function dialogsOn(page: Page) {
     const dialogs = [...document.querySelectorAll<HTMLElement>(`${scope} [role=dialog]`)];
     return dialogs
       .filter((dialog) => dialog.matches(":popover-open"))
-      .map((dialog) => ({
-        name: dialog.querySelector("h2")?.textContent ?? "",
-        dimmed:
-          getComputedStyle(
-            dialog.parentElement?.querySelector("[data-slot=dialog-backdrop]") ?? dialog,
-          ).backgroundColor !== "rgba(0, 0, 0, 0)",
-      }));
+      .map((dialog) => {
+        const backdrop = dialog.parentElement?.querySelector("[data-slot=dialog-backdrop]");
+        if (backdrop === null || backdrop === undefined)
+          throw new Error("the Modal has no backdrop");
+        return {
+          name: dialog.querySelector("h2")?.textContent ?? "",
+          dimmed: getComputedStyle(backdrop).backgroundColor !== "rgba(0, 0, 0, 0)",
+        };
+      });
   }, section);
 }
 

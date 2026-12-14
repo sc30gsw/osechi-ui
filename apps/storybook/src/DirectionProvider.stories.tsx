@@ -13,7 +13,7 @@ function DirectionButtons() {
   return (
     <>
       <output aria-label="Direction">{dir()}</output>
-      <Button onClick={toggleDirection}>Toggle direction</Button>
+      <Button onClick={() => toggleDirection()}>Toggle direction</Button>
       <Button onClick={() => setDirection("rtl")}>Right to left</Button>
     </>
   );

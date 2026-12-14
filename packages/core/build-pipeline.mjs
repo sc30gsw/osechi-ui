@@ -25,6 +25,7 @@ import {
   stylePropLayer,
 } from "#/src/layers.ts";
 import { isVariables } from "#/src/variables.ts";
+import { STYLEX_MODULE } from "#/stylex-module.mjs";
 
 export const LIBRARY_CASCADE_LAYER = libraryCascadeLayer;
 export const LIBRARY_CLASS_PREFIX = stylePropClassPrefix;
@@ -57,8 +58,6 @@ export function componentLibraryLayout(packageRoot) {
 
 const typesStripped = [presetTypescript];
 const jsxKeptInTsx = [{ test: /\.tsx$/, plugins: [syntaxJsx] }];
-
-const STYLEX_MODULE = "@stylexjs/stylex";
 
 function withoutStylexImports() {
   return {

@@ -37,5 +37,6 @@ export function step(action: string): string | null {
   if (verb === "open") return `${nameOf(Number(modal))} opens`;
   if (verb === "close") return `${nameOf(Number(modal))} closes`;
   if (action === "escape") return "you press Escape";
-  return null;
+  if (action === "closeAll") return null;
+  throw new Error(`${action} is no action of the Modal stack model.`);
 }

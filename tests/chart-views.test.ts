@@ -69,7 +69,7 @@ test("each title names the tabs of the setup it draws", () => {
   expect(stepOver.title).toContain("with Billing disabled");
 });
 
-type View = { step: (action: string, from: unknown, to: unknown) => string };
+type View = { step: (action: string, from: unknown, to: unknown) => string | null };
 type ChartStep = { label: string; from: Vars; to: Vars };
 
 const chartModels = globSync("formal/**/*.chart.ts", { cwd: repositoryRoot }).map((file) =>
@@ -112,6 +112,7 @@ function chartStepsOf(graph: StateGraph, setup: ChartSetup): ChartStep[] {
 function wordsOfSteps(view: View, steps: readonly ChartStep[]): string[] {
   return steps.flatMap(({ label, from, to }) => {
     const said = view.step(label, asThePluginGives(from), asThePluginGives(to));
+    if (said === null) return [];
     return said.trim() === "" || said.includes(label)
       ? [`${label}: the view says "${said}", which is no sentence of its own`]
       : [];

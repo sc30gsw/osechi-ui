@@ -183,8 +183,12 @@ export type RunSkillsOptions = {
 type Task = {
   readonly skill: string;
   readonly order: number;
+  readonly cost: number;
   readonly run: (worktreeDirectory: string) => Promise<string[]>;
 };
+
+const stepCost: Record<Run["tool"], number> = { e2e: 3, vitest: 2, check: 1, tlc: 1 };
+const quickRunFactor = 3;
 
 function tasksOf({ skill, checks }: SkillJob, mode: RunMode, execute: ExecuteCommand): Task[] {
   const quick =
@@ -192,6 +196,7 @@ function tasksOf({ skill, checks }: SkillJob, mode: RunMode, execute: ExecuteCom
       ? checks.run.map((run, index) => ({
           skill,
           order: index,
+          cost: stepCost[run.tool] * quickRunFactor,
           run: (worktreeDirectory: string) =>
             runQuickCheck(skill, run, index, worktreeDirectory, execute),
         }))
@@ -201,6 +206,7 @@ function tasksOf({ skill, checks }: SkillJob, mode: RunMode, execute: ExecuteCom
       ? checks.breaks.map((entry, index) => ({
           skill,
           order: checks.run.length + index,
+          cost: entry.steps.reduce((total, { run }) => total + stepCost[run.tool], 0),
           run: (worktreeDirectory: string) => runBreak(skill, entry, worktreeDirectory, execute),
         }))
       : [];
@@ -217,7 +223,9 @@ export async function runSkillsInWorktrees({
   if (!Number.isInteger(jobs) || jobs < 1) {
     throw new Error(`jobs must be a positive integer, not ${jobs}.`);
   }
-  const queue = skills.flatMap((job) => tasksOf(job, mode, execute));
+  const queue = skills
+    .flatMap((job) => tasksOf(job, mode, execute))
+    .sort((left, right) => right.cost - left.cost);
   const found = new Map<string, { order: number; problems: string[] }[]>(
     skills.map(({ skill }) => [skill, []]),
   );

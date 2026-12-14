@@ -83,3 +83,45 @@ test(
     });
   },
 );
+
+test(
+  "the pool starts the tasks that cost most first, so a long run does not start last",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    await inTemporaryTree({ "src/code.ts": "export const value = 1;\n" }, async (directory) => {
+      const git = (args: readonly string[]) => gitInScratchRepository(directory, args);
+      git(["init"]);
+      git(["add", "."]);
+      git(["commit", "-m", "chore: init"]);
+
+      const started: string[] = [];
+      await runSkillsInWorktrees({
+        repoRoot: directory,
+        skills: [
+          {
+            skill: "verify-order",
+            checks: skillChecks({
+              run: [{ tool: "check" }],
+              breaks: [breakOf("a")],
+            }),
+          },
+          {
+            skill: "verify-e2e",
+            checks: skillChecks({
+              run: [{ tool: "e2e", files: ["apps/playground/tests/x.e2e.ts"] }],
+              breaks: [],
+            }),
+          },
+        ],
+        mode: "all",
+        jobs: 1,
+        execute: (run) => {
+          started.push(run.tool);
+          return passed;
+        },
+      });
+
+      expect(started).toEqual(["e2e", "check", "vitest"]);
+    });
+  },
+);

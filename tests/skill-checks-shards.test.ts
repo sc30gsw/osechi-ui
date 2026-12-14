@@ -8,7 +8,14 @@ import {
   tasksOfShard,
 } from "#/scripts/skill-check-costs.ts";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
-import { importChecks, skillChecks, type Observed } from "#/scripts/skill-checks.ts";
+import { engineNames, enginesToTarget } from "#/scripts/browser-engines.mjs";
+import {
+  importChecks,
+  skillChecks,
+  type Break,
+  type Observed,
+  type Run,
+} from "#/scripts/skill-checks.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 
@@ -179,33 +186,49 @@ test(
 );
 
 test(
-  "verify-formal-tabs runs each heavy e2e run and break once in each engine, as tasks of their own with the same edits and expected failures",
+  "verify-formal-tabs runs each heavy e2e run and break once in each engine, as tasks of their own with the same edits and expectations, and its other steps once",
   { tags: ["rule:skill-checks-data-runner"] },
   async () => {
     const checks = await importChecks(repositoryRoot, "verify-formal-tabs");
-    const engines = ["chromium", "firefox", "webkit"];
+    const engines = enginesToTarget();
+    const targetOf = (run: Run) => (run.tool === "e2e" ? run.target : undefined);
     const heavyRuns = checks.run.filter((run) => run.tool === "e2e" && run.grep === undefined);
+    expect(heavyRuns.map(targetOf).filter((target) => target !== undefined).length).toBe(
+      heavyRuns.length,
+    );
+    expect(heavyRuns.length % engines.length).toBe(0);
     expect(heavyRuns.length).toBeGreaterThan(0);
-    for (const run of heavyRuns) {
-      expect(engines).toContain(run.tool === "e2e" ? run.target : undefined);
-    }
-    const heavy = checks.breaks.filter(({ name }) => / in (chromium|firefox|webkit)$/.test(name));
-    expect(heavy.length).toBeGreaterThan(0);
-    for (const entry of heavy) {
-      const base = entry.name.replace(/ in (chromium|firefox|webkit)$/, "");
-      const siblings = engines.map((engine) =>
+    const suffix = new RegExp(` in (${engineNames.join("|")})$`);
+    const split = checks.breaks.filter(({ name }) => suffix.test(name));
+    expect(split.length).toBeGreaterThan(0);
+    expect(
+      split.every(({ name }) => engines.some((engine) => name.endsWith(` in ${engine}`))),
+    ).toBe(true);
+    for (const entry of split) {
+      const base = entry.name.replace(suffix, "");
+      const variants = engines.map((engine) =>
         checks.breaks.find(({ name }) => name === `${base} in ${engine}`),
       );
       expect(
-        siblings.every((sibling) => sibling !== undefined),
+        variants.every((variant) => variant !== undefined),
         base,
       ).toBe(true);
-      for (const sibling of siblings) {
-        expect(sibling?.edits).toEqual(entry.edits);
-        for (const step of sibling?.steps ?? []) {
-          if (step.run.tool === "e2e") expect(engines).toContain(step.run.target);
+      const expectations = (variant: Break | undefined) =>
+        (variant?.steps ?? []).map(({ run, expect: expected }) => ({
+          tool: run.tool,
+          expected,
+        }));
+      for (const [index, variant] of variants.entries()) {
+        expect(variant?.edits).toEqual(entry.edits);
+        for (const step of variant?.steps ?? []) {
+          if (step.run.tool === "e2e") expect(step.run.target).toBe(engines[index]);
         }
+        const others = expectations(variant).filter(({ tool }) => tool !== "e2e").length;
+        expect(others, `${base} in ${engines[index]}`).toBe(index === 0 ? others : 0);
       }
+      const e2eOf = (variant: Break | undefined) =>
+        expectations(variant).filter(({ tool }) => tool === "e2e");
+      for (const variant of variants) expect(e2eOf(variant)).toEqual(e2eOf(variants[0]));
     }
     for (const entry of checks.breaks) {
       const unsplit = entry.steps.some(

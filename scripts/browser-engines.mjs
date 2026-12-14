@@ -29,3 +29,7 @@ export function enginesToVerify() {
   }
   return installed;
 }
+
+export function enginesToTarget() {
+  return process.env.CI ? engineNames : enginesToVerify();
+}

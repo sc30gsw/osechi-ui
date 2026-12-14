@@ -1,3 +1,4 @@
+import { enginesToTarget } from "#/scripts/browser-engines.mjs";
 import { type Break, type Run, skillChecks } from "#/scripts/skill-checks.ts";
 
 const kernelFiles = [
@@ -17,7 +18,7 @@ const generatedKeyAndPlace = "for a generated list, key and place on the page";
 const replayFiles = ["apps/playground/tests/tabs.model.e2e.ts"];
 const sdkRovingFocus = "packages/core/node_modules/@ui-sdk/core/dist/foundation/focus/roving-focus.js";
 
-const engines = ["chromium", "firefox", "webkit"] as const;
+const engines = enginesToTarget();
 
 function onEachEngineRun(run: Run): Run[] {
   return run.tool === "e2e" ? engines.map((target) => ({ ...run, target })) : [run];

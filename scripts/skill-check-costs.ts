@@ -54,3 +54,11 @@ export function tasksOfShard<T extends { readonly order: number; readonly cost: 
   }
   return tasks.filter((task) => owner.get(task) === index);
 }
+
+export function shardLoads(skill: string, checks: SkillChecks, measured?: Measured): number[] {
+  const tasks = costedTasks(skill, checks, measured);
+  const count = shardsOf(skill, checks, measured);
+  return Array.from({ length: count }, (_, index) =>
+    tasksOfShard(tasks, { index: index + 1, count }).reduce((sum, task) => sum + task.cost, 0),
+  );
+}

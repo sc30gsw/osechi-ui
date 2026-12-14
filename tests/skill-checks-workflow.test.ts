@@ -1,6 +1,6 @@
 import { expect, test } from "vite-plus/test";
 import { repositoryRoot } from "#/scripts/repository.ts";
-import { shardsOf } from "#/scripts/skill-check-costs.ts";
+import { shardLoads } from "#/scripts/skill-check-costs.ts";
 import { legsOf, mergedReceiptLine } from "#/scripts/skill-checks-ci.ts";
 import { importChecks } from "#/scripts/skill-checks.ts";
 import { checkSkillNames } from "#/scripts/verification-skills.ts";
@@ -177,20 +177,23 @@ test(
     const all = checkSkillNames(repositoryRoot);
     expect(all).toContain("verify-formal-tabs");
     const legs = await legsOf(repositoryRoot, "");
-    expect(skillsOf(legs)).toEqual(all);
-    expect(skillsOf(await legsOf(repositoryRoot, " , "))).toEqual(all);
+    expect([...new Set(legs.map(({ skill }) => skill))].sort()).toEqual(all);
+    expect(skillsOf(await legsOf(repositoryRoot, " , "))).toEqual(skillsOf(legs));
     const tabs = legs.filter(({ skill }) => skill === "verify-formal-tabs");
-    expect(tabs.length).toBe(
-      shardsOf("verify-formal-tabs", await importChecks(repositoryRoot, "verify-formal-tabs")),
+    const loads = shardLoads(
+      "verify-formal-tabs",
+      await importChecks(repositoryRoot, "verify-formal-tabs"),
     );
-    expect(tabs.map(({ shard }) => shard)).toEqual(tabs.map((_, index) => index + 1));
-    expect(tabs.every(({ shards }) => shards === tabs.length)).toBe(true);
-    expect(
-      await legsOf(
-        repositoryRoot,
-        "verify-modal-protocol, verify-formal-tabs verify-modal-protocol",
-      ),
-    ).toEqual([...tabs, { skill: "verify-modal-protocol", shard: 1, shards: 1 }]);
+    expect(tabs.map(({ shard }) => shard).sort((a, b) => a - b)).toEqual(
+      loads.map((_, index) => index + 1),
+    );
+    expect(tabs.every(({ shards }) => shards === loads.length)).toBe(true);
+    const named = await legsOf(
+      repositoryRoot,
+      "verify-modal-protocol, verify-formal-tabs verify-modal-protocol",
+    );
+    expect(named).toHaveLength(loads.length + 1);
+    expect(named).toContainEqual({ skill: "verify-modal-protocol", shard: 1, shards: 1 });
   },
 );
 
@@ -256,5 +259,20 @@ test(
         line("verify-primitives", 1, 2, "0123456789ab"),
       ]),
     ).toThrow("verify-primitives has two receipts for shard 1");
+  },
+);
+
+test(
+  "the plan lists the legs that run longest first, so the last to start is not a long one",
+  { tags: ["rule:job-weekly-skill-checks"] },
+  async () => {
+    const legs = await legsOf(repositoryRoot, "");
+    const seconds = await Promise.all(
+      legs.map(
+        async ({ skill, shard }) =>
+          shardLoads(skill, await importChecks(repositoryRoot, skill))[shard - 1],
+      ),
+    );
+    expect(seconds).toEqual([...seconds].sort((a, b) => (b ?? 0) - (a ?? 0)));
   },
 );

@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 import { receiptLine } from "#/scripts/pull-request-text.ts";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 import { affectedSkills } from "#/scripts/run-skill-checks.ts";
-import { shardsOf } from "#/scripts/skill-check-costs.ts";
+import { shardLoads } from "#/scripts/skill-check-costs.ts";
 import { importChecks } from "#/scripts/skill-checks.ts";
 import { checkSkillNames } from "#/scripts/verification-skills.ts";
 
@@ -26,15 +26,18 @@ export async function legsOf(root: string, requested: string, base = ""): Promis
   }
   const skills =
     wanted.length > 0 ? wanted.sort() : base === "" ? known : affectedSkills(root, base);
-  const counts = await Promise.all(
+  const loaded = await Promise.all(
     skills.map(async (skill) => ({
       skill,
-      shards: shardsOf(skill, await importChecks(root, skill)),
+      loads: shardLoads(skill, await importChecks(root, skill)),
     })),
   );
-  return counts.flatMap(({ skill, shards }) =>
-    Array.from({ length: shards }, (_, index) => ({ skill, shard: index + 1, shards })),
-  );
+  return loaded
+    .flatMap(({ skill, loads }) =>
+      loads.map((seconds, index) => ({ skill, shard: index + 1, shards: loads.length, seconds })),
+    )
+    .sort((a, b) => b.seconds - a.seconds || (a.skill < b.skill ? -1 : 1) || a.shard - b.shard)
+    .map(({ skill, shard, shards }) => ({ skill, shard, shards }));
 }
 
 export function mergedReceiptLine(texts: readonly string[]): string {

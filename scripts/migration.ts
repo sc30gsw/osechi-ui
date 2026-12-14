@@ -193,7 +193,7 @@ const rows: readonly MigrationRow[] = [
   {
     source: "apps/playground/tests/tailwind-consumer.test.ts",
     status: "stays",
-    note: "It server-renders the built components and runs the Tailwind command line in the test process, which e2e does not do",
+    note: "It server-renders the built components and runs the Tailwind command line in the test process; e2e compiles their preserved JSX as React because Solid has no automatic jsx runtime",
   },
   {
     source: "apps/playground/tests/entry-preload.test.ts",

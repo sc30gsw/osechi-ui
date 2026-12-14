@@ -18,6 +18,7 @@ export const initials: { readonly [Name in keyof typeof Library]?: Values } = {
   Collapse: { expanded: true },
   ColorSchemeScript: { localStorageKey: "story-color-scheme", nonce: "story-nonce" },
   Container: { children: "Content held to the container's width" },
+  DirectionProvider: { children: "Inside the provider" },
   Flex: { gap: "md", align: "center" },
   Grid: { gap: "md" },
   GridCol: { span: 6, children: "A column of six" },

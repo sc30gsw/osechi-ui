@@ -8,6 +8,7 @@ import { closeButtonSpec } from "#/spec/CloseButton.ts";
 import { collapseSpec } from "#/spec/Collapse.ts";
 import { colorSchemeScriptSpec } from "#/spec/ColorSchemeScript.ts";
 import { containerSpec } from "#/spec/Container.ts";
+import { directionProviderSpec } from "#/spec/DirectionProvider.ts";
 import { flexSpec } from "#/spec/Flex.ts";
 import { focusTrapSpec } from "#/spec/FocusTrap.ts";
 import { gridSpec } from "#/spec/Grid.ts";
@@ -67,6 +68,7 @@ export const registry = {
     look: "draws none",
   },
   Container: { function: { written: containerSpec }, look: "draws none" },
+  DirectionProvider: { function: { written: directionProviderSpec }, look: "draws none" },
   Flex: { function: { written: flexSpec }, look: "draws none" },
   FocusTrap: { function: { written: focusTrapSpec }, look: "draws none" },
   Grid: { function: { written: gridSpec }, look: "draws none" },

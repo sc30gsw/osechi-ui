@@ -29,6 +29,7 @@ const storyFiles = [
   "apps/storybook/src/AccordionItem.stories.tsx",
   "apps/storybook/src/AccordionPanel.stories.tsx",
   "apps/storybook/src/CloseButton.stories.tsx",
+  "apps/storybook/src/DirectionProvider.stories.tsx",
   "apps/storybook/src/Flex.stories.tsx",
   "apps/storybook/src/FocusTrap.stories.tsx",
   "apps/storybook/src/Grid.stories.tsx",

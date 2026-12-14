@@ -359,6 +359,7 @@ test(
         localStorageKey: '"osechi-color-scheme-value"',
       },
       Container: { size: '"md"', strategy: '"block"' },
+      DirectionProvider: { detectDirection: "true", initialDirection: '"ltr"' },
       Flex: { component: '"div"' },
       FocusTrap: { active: "true" },
       Grid: { columns: "12", grow: "false" },

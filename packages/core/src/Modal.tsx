@@ -27,9 +27,12 @@ const styles = stylex.create({
     borderWidth: "1px",
     boxSizing: "border-box",
     color: tokens["--osechi-color-text"],
+    height: "fit-content",
     inset: 0,
     margin: "auto",
+    maxHeight: "calc(100% - 2rem)",
     maxWidth: "min(32rem, calc(100vw - 2rem))",
+    overflow: "auto",
     overscrollBehavior: "contain",
     padding: 0,
     width: "100%",
@@ -43,6 +46,10 @@ const styles = stylex.create({
     overflow: "hidden",
     overscrollBehavior: "contain",
     padding: 0,
+    pointerEvents: {
+      default: null,
+      "[data-through]": "none",
+    },
     width: "100%",
   },
   header: {
@@ -90,7 +97,7 @@ export type ModalProps = ElementProps<
     withCloseButton?: boolean;
     /** Attributes of the Close button, such as its `aria-label`. */
     closeButtonProps?: PartAttributes;
-    /** On unless `false`: Escape asks to close the Modal. */
+    /** On unless `false`: Escape asks to close the Modal. With `trapFocus` false, only while focus is inside it. */
     closeOnEscape?: boolean;
     /** On unless `false`: a press outside the Modal asks to close it. */
     closeOnClickOutside?: boolean;
@@ -125,9 +132,10 @@ const modalOf = (trapFocus: boolean, lockScroll: boolean): boolean | "trap-focus
 export function Modal(rawProps: ModalProps) {
   const props = withDefaults(defaults, rawProps);
   const titleId = createUniqueId();
+  const modal = () => modalOf(props.trapFocus, props.lockScroll);
   const behaviour = createBehaviour(dialog, () => ({
     open: props.opened,
-    modal: modalOf(props.trapFocus, props.lockScroll),
+    modal: modal(),
     closeOnOutsidePress: props.closeOnClickOutside,
     onOpenChange: (open, details) => {
       if (open) return;
@@ -139,7 +147,10 @@ export function Modal(rawProps: ModalProps) {
   const isShown = () => behaviour.present("content");
   const { root, part } = behaviour.bind(
     createParts("Modal", styles, props, {
-      attributesOf: { close: () => props.closeButtonProps },
+      attributesOf: {
+        close: () => props.closeButtonProps,
+        overlay: () => ({ "data-through": modal() !== true }),
+      },
       keep: [
         "label",
         "children",

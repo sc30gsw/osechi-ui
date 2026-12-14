@@ -51,9 +51,7 @@ export function DirectionProvider(rawProps: DirectionProviderProps): JSX.Element
   };
   const setDirection = (next: Direction) => {
     setDir(next);
-    if (document.documentElement.getAttribute("dir") !== next) {
-      document.documentElement.setAttribute("dir", next);
-    }
+    document.documentElement.setAttribute("dir", next);
   };
 
   onSettled(() => {

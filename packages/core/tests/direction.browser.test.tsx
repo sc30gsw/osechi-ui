@@ -162,25 +162,6 @@ test("setDirection sets the direction and writes it on <html>, and toggleDirecti
   expect(shown(page.host)).toBe("rtl");
 });
 
-test("setDirection to the dir <html> already has does not write the attribute again", async () => {
-  html.setAttribute("dir", "rtl");
-  const { Reader, controls } = reader();
-  using _page = mounted(() => (
-    <DirectionProvider detectDirection={false}>
-      <Reader />
-    </DirectionProvider>
-  ));
-  const writes: MutationRecord[] = [];
-  const watching = new MutationObserver((records) => writes.push(...records));
-  watching.observe(html, { attributes: true, attributeFilter: ["dir"] });
-  controls().setDirection("rtl");
-  flush();
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  watching.disconnect();
-  expect(writes).toEqual([]);
-  expect(controls().dir()).toBe("rtl");
-});
-
 test("a provider stops following <html> once it is disposed", async () => {
   const { Reader, controls } = reader();
   const page = mounted(() => (

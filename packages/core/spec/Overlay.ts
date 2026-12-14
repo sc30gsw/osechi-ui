@@ -101,6 +101,17 @@ export const overlaySpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      says: "an empty gradient leaves the colour and the opacity",
+      about: "prop gradient",
+      fixture: overlay({ gradient: "" }),
+      assert: ({ root }) => {
+        const style = getComputedStyle(root);
+        expect(style.backgroundImage, "image").toBe("none");
+        expect(channelsOf(style.backgroundColor), "background").toEqual([0, 0, 0, 0.6]);
+      },
+      status: "holds",
+    },
+    {
       says: "blur as a number is pixels on the backdrop filter",
       about: "prop blur",
       fixture: overlay({ blur: 4 }),

@@ -1101,3 +1101,19 @@ test("editing a Tabs.Panel value keeps the open panel visible and the renamed pa
   const visible = [...preview(host).querySelectorAll('[role="tabpanel"]:not([hidden])')];
   expect(visible).toHaveLength(1);
 });
+
+test("an Overlay's scene gives it a child, so center puts that child in the middle of the preview and the printed code holds it", () => {
+  const host = mount("Overlay", undefined, undefined, { center: true });
+  const child = [...preview(host).querySelectorAll("*")].find(
+    (element) => element.children.length === 0 && element.textContent === "Over the box",
+  );
+  const box = child?.parentElement?.getBoundingClientRect();
+  const at = child?.getBoundingClientRect();
+
+  expect(code(host)).toContain("Over the box");
+  expect(box).toBeDefined();
+  expect(at).toBeDefined();
+  expect(
+    Math.abs((at?.left ?? 0) + (at?.width ?? 0) / 2 - ((box?.left ?? 0) + (box?.width ?? 0) / 2)),
+  ).toBeLessThan(2);
+});

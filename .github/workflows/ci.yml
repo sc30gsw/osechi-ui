@@ -83,29 +83,17 @@ jobs:
       matrix:
         include:
           - script: e2e:run
-            arguments: --target chromium --shard 1/4
+            arguments: --target chromium --shard 1/2
           - script: e2e:run
-            arguments: --target chromium --shard 2/4
+            arguments: --target chromium --shard 2/2
           - script: e2e:run
-            arguments: --target chromium --shard 3/4
+            arguments: --target firefox --shard 1/2
           - script: e2e:run
-            arguments: --target chromium --shard 4/4
+            arguments: --target firefox --shard 2/2
           - script: e2e:run
-            arguments: --target firefox --shard 1/4
+            arguments: --target webkit --shard 1/2
           - script: e2e:run
-            arguments: --target firefox --shard 2/4
-          - script: e2e:run
-            arguments: --target firefox --shard 3/4
-          - script: e2e:run
-            arguments: --target firefox --shard 4/4
-          - script: e2e:run
-            arguments: --target webkit --shard 1/4
-          - script: e2e:run
-            arguments: --target webkit --shard 2/4
-          - script: e2e:run
-            arguments: --target webkit --shard 3/4
-          - script: e2e:run
-            arguments: --target webkit --shard 4/4
+            arguments: --target webkit --shard 2/2
           - script: e2e:dev
             arguments: ""
           - script: e2e:storybook

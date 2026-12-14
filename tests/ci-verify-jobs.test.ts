@@ -304,12 +304,12 @@ const matrixBroken: [string, PieceName, Change][] = [
       }),
   ],
   [
-    "an e2e matrix without the last webkit slice of the playground",
+    "an e2e matrix without the webkit half of the playground",
     "e2e",
     (_, job) => {
       const matrix = (job.strategy as { matrix: { include: { arguments: string }[] } }).matrix;
       matrix.include = matrix.include.filter(
-        ({ arguments: given }) => !given.includes("webkit --shard 4/4"),
+        ({ arguments: given }) => !given.includes("webkit --shard 2/2"),
       );
     },
   ],

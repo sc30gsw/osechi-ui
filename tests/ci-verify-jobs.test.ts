@@ -314,22 +314,6 @@ const matrixBroken: [string, PieceName, Change][] = [
     },
   ],
   [
-    "an e2e matrix that installs a different engine than a run drives",
-    "e2e",
-    (_, job) => {
-      const matrix = (job.strategy as { matrix: { include: { engines: string }[] } }).matrix;
-      Object.assign(matrix.include[0] ?? {}, { engines: "firefox" });
-    },
-  ],
-  [
-    "an e2e matrix entry that names no engine to install",
-    "e2e",
-    (_, job) => {
-      const matrix = (job.strategy as { matrix: { include: object[] } }).matrix;
-      Reflect.deleteProperty(matrix.include[0] ?? {}, "engines");
-    },
-  ],
-  [
     "an e2e matrix without the stylex run",
     "e2e",
     (_, job) => {

@@ -1,0 +1,230 @@
+import { chmodSync, existsSync, writeFileSync } from "node:fs";
+import { availableParallelism } from "node:os";
+import { join } from "node:path";
+import { expect, test } from "vite-plus/test";
+import { defaultJobs, runSkillsInWorktrees } from "#/scripts/run-skill-checks.ts";
+import { skillChecks, type Observed } from "#/scripts/skill-checks.ts";
+import { gitInScratchRepository } from "#/tests/support/git.ts";
+import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
+
+const passed: Observed = { end: { kind: "exited", code: 0 }, output: "", tests: [] };
+const failed: Observed = { end: { kind: "exited", code: 1 }, output: "", tests: [] };
+
+function breakOf(name: string) {
+  return {
+    name,
+    why: "A pool test.",
+    edits: [{ file: "src/code.ts", replace: "value = 1", with: "value = 2" }],
+    steps: [
+      {
+        run: { tool: "vitest" as const, files: [`tests/${name}.test.ts`] },
+        expect: { fail: [{ file: `tests/${name}.test.ts`, test: "checks value" }] },
+      },
+    ],
+  };
+}
+
+test(
+  "one pool of worktrees runs the quick runs and breaks of every skill at once, never more at a time than jobs, and each skill gets only its own problems in the order of its checks",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    await inTemporaryTree({ "src/code.ts": "export const value = 1;\n" }, async (directory) => {
+      const git = (args: readonly string[]) => gitInScratchRepository(directory, args);
+      git(["init"]);
+      git(["add", "."]);
+      git(["commit", "-m", "chore: init"]);
+
+      let running = 0;
+      let mostRunning = 0;
+      const worktrees = new Set<string>();
+      const skills = [
+        {
+          skill: "verify-first",
+          checks: skillChecks({
+            run: [
+              { tool: "vitest", files: ["tests/a.test.ts"], projects: ["node"] },
+              { tool: "vitest", files: ["tests/b.test.ts"], projects: ["node"] },
+            ],
+            breaks: [breakOf("a")],
+          }),
+        },
+        {
+          skill: "verify-second",
+          checks: skillChecks({ run: [], breaks: [breakOf("b"), breakOf("c")] }),
+        },
+      ];
+
+      const results = await runSkillsInWorktrees({
+        repoRoot: directory,
+        skills,
+        mode: "all",
+        jobs: 2,
+        execute: async (run, worktree) => {
+          running += 1;
+          mostRunning = Math.max(mostRunning, running);
+          worktrees.add(worktree);
+          await new Promise((resolve) => setTimeout(resolve, 50));
+          running -= 1;
+          const isBreak = run.tool === "vitest" && run.projects === undefined;
+          return isBreak
+            ? failed
+            : run.tool === "vitest" && run.files[0]?.includes("b.test")
+              ? failed
+              : passed;
+        },
+      });
+
+      expect(mostRunning).toBe(2);
+      expect(worktrees.size).toBe(2);
+      expect(results.map(({ skill }) => skill)).toEqual(["verify-first", "verify-second"]);
+      const [first, second] = results;
+      expect(first?.problems).toHaveLength(2);
+      expect(first?.problems[0]).toContain("verify-first quick run 2");
+      expect(first?.problems[1]).toContain('break "a"');
+      expect(second?.problems.every((problem) => problem.includes("verify-second"))).toBe(true);
+      expect(git(["worktree", "list", "--porcelain"]).match(/^worktree /gm)).toHaveLength(1);
+    });
+  },
+);
+
+test(
+  "the pool starts the tasks that cost most first, so a long run does not start last",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    await inTemporaryTree({ "src/code.ts": "export const value = 1;\n" }, async (directory) => {
+      const git = (args: readonly string[]) => gitInScratchRepository(directory, args);
+      git(["init"]);
+      git(["add", "."]);
+      git(["commit", "-m", "chore: init"]);
+
+      const started: string[] = [];
+      await runSkillsInWorktrees({
+        repoRoot: directory,
+        skills: [
+          {
+            skill: "verify-order",
+            checks: skillChecks({
+              run: [{ tool: "check" }],
+              breaks: [breakOf("a")],
+            }),
+          },
+          {
+            skill: "verify-e2e",
+            checks: skillChecks({
+              run: [{ tool: "e2e", files: ["apps/playground/tests/x.e2e.ts"] }],
+              breaks: [],
+            }),
+          },
+        ],
+        mode: "all",
+        jobs: 1,
+        execute: (run) => {
+          started.push(run.tool);
+          return passed;
+        },
+      });
+
+      expect(started).toEqual(["e2e", "check", "vitest"]);
+    });
+  },
+);
+
+test(
+  "a task starts in a worktree that holds nothing an earlier task left, and the same skill named twice reports each of its problems once in each result",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    await inTemporaryTree({ "src/code.ts": "export const value = 1;\n" }, async (directory) => {
+      const git = (args: readonly string[]) => gitInScratchRepository(directory, args);
+      git(["init"]);
+      git(["add", "."]);
+      git(["commit", "-m", "chore: init"]);
+
+      const leftBehind: boolean[] = [];
+      const twice = {
+        skill: "verify-twice",
+        checks: skillChecks({ run: [], breaks: [breakOf("a")] }),
+      };
+      const results = await runSkillsInWorktrees({
+        repoRoot: directory,
+        skills: [twice, twice],
+        mode: "breaks",
+        jobs: 1,
+        execute: (_run, worktree) => {
+          leftBehind.push(existsSync(join(worktree, "left-by-a-task.txt")));
+          writeFileSync(join(worktree, "left-by-a-task.txt"), "x\n");
+          return passed;
+        },
+      });
+
+      const [once] = await runSkillsInWorktrees({
+        repoRoot: directory,
+        skills: [twice],
+        mode: "breaks",
+        execute: () => passed,
+      });
+      expect(leftBehind).toEqual([false, false]);
+      expect(once?.problems.length).toBeGreaterThan(0);
+      expect(results.map(({ problems }) => problems)).toEqual([once?.problems, once?.problems]);
+    });
+  },
+);
+
+test(
+  "the default number of worktrees is half the processors, at least 1 and at most 4",
+  { tags: ["rule:skill-checks-data-runner"] },
+  () => {
+    expect(defaultJobs()).toBe(Math.max(1, Math.min(4, Math.floor(availableParallelism() / 2))));
+    expect(defaultJobs()).toBeGreaterThanOrEqual(1);
+    expect(defaultJobs()).toBeLessThanOrEqual(4);
+  },
+);
+
+test(
+  "a run with no task adds no worktree, and the first task that throws stops the other workers from starting more",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    await inTemporaryTree({ "src/code.ts": "export const value = 1;\n" }, async (directory) => {
+      const git = (args: readonly string[]) => gitInScratchRepository(directory, args);
+      git(["init"]);
+      git(["add", "."]);
+      git(["commit", "-m", "chore: init"]);
+      const hook = join(directory, ".git", "hooks", "post-checkout");
+      const added = join(directory, "added-worktrees.txt");
+      writeFileSync(hook, `#!/bin/sh\necho "$PWD" >> '${added}'\n`);
+      chmodSync(hook, 0o755);
+
+      await runSkillsInWorktrees({
+        repoRoot: directory,
+        skills: [{ skill: "verify-empty", checks: skillChecks({ run: [], breaks: [] }) }],
+        mode: "all",
+        jobs: 2,
+        execute: () => passed,
+      });
+      expect(existsSync(added)).toBe(false);
+
+      let started = 0;
+      const crashing = runSkillsInWorktrees({
+        repoRoot: directory,
+        skills: [
+          {
+            skill: "verify-crash",
+            checks: skillChecks({
+              run: [],
+              breaks: [breakOf("a"), breakOf("b"), breakOf("c"), breakOf("d")],
+            }),
+          },
+        ],
+        mode: "all",
+        jobs: 2,
+        execute: async () => {
+          started += 1;
+          if (started === 1) throw new Error("browser install failed");
+          await new Promise((resolve) => setTimeout(resolve, 50));
+          return passed;
+        },
+      });
+      await expect(crashing).rejects.toThrow("browser install failed");
+      expect(started).toBe(2);
+    });
+  },
+);

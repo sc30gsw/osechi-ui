@@ -1,5 +1,8 @@
+import { existsSync, writeFileSync } from "node:fs";
+import { availableParallelism } from "node:os";
+import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
-import { runSkillsInWorktrees } from "#/scripts/run-skill-checks.ts";
+import { defaultJobs, runSkillsInWorktrees } from "#/scripts/run-skill-checks.ts";
 import { skillChecks, type Observed } from "#/scripts/skill-checks.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
@@ -123,5 +126,55 @@ test(
 
       expect(started).toEqual(["e2e", "check", "vitest"]);
     });
+  },
+);
+
+test(
+  "a task starts in a worktree that holds nothing an earlier task left, and the same skill named twice reports each of its problems once in each result",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    await inTemporaryTree({ "src/code.ts": "export const value = 1;\n" }, async (directory) => {
+      const git = (args: readonly string[]) => gitInScratchRepository(directory, args);
+      git(["init"]);
+      git(["add", "."]);
+      git(["commit", "-m", "chore: init"]);
+
+      const leftBehind: boolean[] = [];
+      const twice = {
+        skill: "verify-twice",
+        checks: skillChecks({ run: [], breaks: [breakOf("a")] }),
+      };
+      const results = await runSkillsInWorktrees({
+        repoRoot: directory,
+        skills: [twice, twice],
+        mode: "breaks",
+        jobs: 1,
+        execute: (_run, worktree) => {
+          leftBehind.push(existsSync(join(worktree, "left-by-a-task.txt")));
+          writeFileSync(join(worktree, "left-by-a-task.txt"), "x\n");
+          return passed;
+        },
+      });
+
+      const [once] = await runSkillsInWorktrees({
+        repoRoot: directory,
+        skills: [twice],
+        mode: "breaks",
+        execute: () => passed,
+      });
+      expect(leftBehind).toEqual([false, false]);
+      expect(once?.problems.length).toBeGreaterThan(0);
+      expect(results.map(({ problems }) => problems)).toEqual([once?.problems, once?.problems]);
+    });
+  },
+);
+
+test(
+  "the default number of worktrees is half the processors, at least 1 and at most 4",
+  { tags: ["rule:skill-checks-data-runner"] },
+  () => {
+    expect(defaultJobs()).toBe(Math.max(1, Math.min(4, Math.floor(availableParallelism() / 2))));
+    expect(defaultJobs()).toBeGreaterThanOrEqual(1);
+    expect(defaultJobs()).toBeLessThanOrEqual(4);
   },
 );

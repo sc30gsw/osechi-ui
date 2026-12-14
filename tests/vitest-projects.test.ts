@@ -1,16 +1,26 @@
 import { spawnSync } from "node:child_process";
-import { chmodSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
+import {
+  chmodSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { expect, test } from "vite-plus/test";
-import { repositoryRoot } from "#/scripts/repository-root.ts";
+import { installedVp, repositoryRoot } from "#/scripts/repository.ts";
+import { withoutTestRunnerVariables } from "#/tests/support/test-runner-environment.ts";
 import type { Run, SkillChecks } from "#/scripts/skill-checks.ts";
 import { narrowedProjects, type ProjectScope } from "#/scripts/vitest-projects.ts";
 import {
   defaultExecute,
   projectScopesIn,
   projectsOfVitestRun,
-  shareTaskCache,
+  seedTaskCache,
+  withNarrowedProjects,
 } from "#/scripts/worktree-run.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 
@@ -56,16 +66,12 @@ test(
   "every Vitest run of a check skill that the runner narrows holds exactly the projects that Vitest lists for its files",
   { tags: ["rule:skill-checks-data-runner"], timeout: 180_000 },
   async () => {
-    const listed = spawnSync(
-      join(repositoryRoot, "node_modules/.bin/vp"),
-      ["test", "list", "--filesOnly", "--json"],
-      {
-        cwd: repositoryRoot,
-        encoding: "utf8",
-        env: { ...process.env, OSECHI_PACKAGES_BUILT: "production" },
-        maxBuffer: 64 * 1024 * 1024,
-      },
-    );
+    const listed = spawnSync(installedVp, ["test", "list", "--filesOnly", "--json"], {
+      cwd: repositoryRoot,
+      encoding: "utf8",
+      env: { ...withoutTestRunnerVariables(), OSECHI_PACKAGES_BUILT: "production" },
+      maxBuffer: 64 * 1024 * 1024,
+    });
     expect(listed.status, listed.stderr).toBe(0);
     const files: { file: string; projectName: string }[] = JSON.parse(listed.stdout);
     const skills = join(repositoryRoot, ".agents/skills");
@@ -125,7 +131,8 @@ printf '[]' > "$OSECHI_OBSERVED_TESTS"
         chmodSync(join(root, "node_modules/.bin/vp"), 0o755);
         const argsFile = join(root, "vp-args.txt");
         const argsOf = async (run: Run, narrowProjects: boolean) => {
-          await defaultExecute(run, root, { OSECHI_FAKE_VP_ARGS: argsFile }, { narrowProjects });
+          const given = narrowProjects ? withNarrowedProjects(run, root) : run;
+          await defaultExecute(given, root, { OSECHI_FAKE_VP_ARGS: argsFile });
           return readFileSync(argsFile, "utf8").split("\n");
         };
 
@@ -154,22 +161,34 @@ printf '[]' > "$OSECHI_OBSERVED_TESTS"
 );
 
 test(
-  "worktrees share one task cache, so a build that one worktree made is restored in the next",
+  "a worktree gets a private copy of the checkout's task cache, so a build written in one worktree is never read from, or deleted under, another",
   { tags: ["rule:skill-checks-data-runner"] },
   async () => {
     await inTemporaryTree(
-      { "main/node_modules/.keep": "", "wt/node_modules/.keep": "" },
+      {
+        "main/node_modules/.vite/task-cache/entry": "built\n",
+        "wt/node_modules/.keep": "",
+        "other/node_modules/.keep": "",
+        "bare/wt/node_modules/.keep": "",
+      },
       (root) => {
         const main = join(root, "main");
-        const worktree = join(root, "wt");
-        shareTaskCache(main, worktree);
-        shareTaskCache(main, worktree);
-        mkdirSync(join(worktree, "node_modules/.vite/task-cache/entry"), { recursive: true });
-        expect(existsSync(join(main, "node_modules/.vite/task-cache/entry"))).toBe(true);
-        const absent = join(root, "bare");
-        mkdirSync(join(absent, "wt/node_modules"), { recursive: true });
-        shareTaskCache(absent, join(absent, "wt"));
-        expect(existsSync(join(absent, "node_modules"))).toBe(false);
+        const cacheOf = (worktree: string, file: string) =>
+          join(worktree, "node_modules/.vite/task-cache", file);
+        seedTaskCache(main, join(root, "wt"));
+        seedTaskCache(main, join(root, "other"));
+        expect(readFileSync(cacheOf(join(root, "wt"), "entry"), "utf8")).toBe("built\n");
+
+        writeFileSync(cacheOf(join(root, "wt"), "entry"), "replaced\n");
+        writeFileSync(cacheOf(join(root, "wt"), "later"), "later\n");
+        expect(readFileSync(cacheOf(join(root, "other"), "entry"), "utf8")).toBe("built\n");
+        expect(existsSync(cacheOf(join(root, "other"), "later"))).toBe(false);
+        expect(readFileSync(join(main, "node_modules/.vite/task-cache/entry"), "utf8")).toBe(
+          "built\n",
+        );
+
+        seedTaskCache(join(root, "bare"), join(root, "bare/wt"));
+        expect(existsSync(join(root, "bare/wt/node_modules/.vite"))).toBe(false);
       },
     );
   },

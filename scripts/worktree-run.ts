@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, posix } from "node:path";
 import { engineNames } from "#/scripts/browser-engines.mjs";
@@ -187,13 +187,16 @@ export function projectsOfVitestRun(
   });
 }
 
-export type ExecuteOptions = { readonly narrowProjects?: boolean };
+export function withNarrowedProjects(run: Run, worktreeDirectory: string): Run {
+  if (run.tool !== "vitest" || run.projects !== undefined) return run;
+  const projects = projectsOfVitestRun(run.files, worktreeDirectory);
+  return projects === undefined ? run : { ...run, projects };
+}
 
 export async function defaultExecute(
   run: Run,
   worktreeDirectory: string,
   env: NodeJS.ProcessEnv,
-  options: ExecuteOptions = {},
 ): Promise<Observed> {
   const timeoutMs = run.timeoutMs ?? defaultTimeoutMs;
   const vp = vpBinaryIn(worktreeDirectory);
@@ -224,12 +227,7 @@ export async function defaultExecute(
   const reportFile = join(reportDirectory, "observed-tests.json");
   try {
     const args = ["test", "run", `--reporter=${observedTestsReporter}`];
-    const projects =
-      run.projects ??
-      (options.narrowProjects === true
-        ? projectsOfVitestRun(run.files, worktreeDirectory)
-        : undefined);
-    for (const project of projects ?? []) args.push("--project", project);
+    for (const project of run.projects ?? []) args.push("--project", project);
     if (run.testNamePattern !== undefined) args.push("--testNamePattern", run.testNamePattern);
     if (run.passWithNoTests) args.push("--passWithNoTests");
     args.push(...run.files);
@@ -270,16 +268,12 @@ export function installIfNeeded(worktreeDirectory: string): number {
   return Date.now() - started;
 }
 
-export function shareTaskCache(repoRoot: string, worktreeDirectory: string): void {
-  const installed = join(repoRoot, "node_modules");
-  if (!existsSync(installed) || !existsSync(join(worktreeDirectory, "node_modules"))) return;
-  const shared = join(installed, ".vite", "task-cache");
-  mkdirSync(shared, { recursive: true });
-  const folder = join(worktreeDirectory, "node_modules", ".vite");
-  mkdirSync(folder, { recursive: true });
-  const link = join(folder, "task-cache");
-  rmSync(link, { recursive: true, force: true });
-  symlinkSync(shared, link, "dir");
+export function seedTaskCache(repoRoot: string, worktreeDirectory: string): void {
+  const shared = join(repoRoot, "node_modules", ".vite", "task-cache");
+  if (!existsSync(shared) || !existsSync(join(worktreeDirectory, "node_modules"))) return;
+  const own = join(worktreeDirectory, "node_modules", ".vite", "task-cache");
+  rmSync(own, { recursive: true, force: true });
+  cpSync(shared, own, { recursive: true });
 }
 
 export function installBrowsersIn(worktreeDirectory: string): void {

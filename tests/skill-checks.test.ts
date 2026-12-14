@@ -19,7 +19,7 @@ import {
   affectedSkills,
   receiptOfSkillRun,
   repositoryTree,
-  runSkillChecksInWorktree,
+  runSkillsInWorktrees,
 } from "#/scripts/run-skill-checks.ts";
 import {
   describeEnd,
@@ -30,12 +30,26 @@ import {
   type Expect,
   type Observed,
   type ObservedTest,
+  type SkillChecks,
 } from "#/scripts/skill-checks.ts";
 import { coveredDigest } from "#/scripts/verification-skills.ts";
 import { defaultExecute, runCommand } from "#/scripts/worktree-run.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { assertProperty } from "#/tests/support/properties.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
+
+async function runOneSkill({
+  skill,
+  checks,
+  ...rest
+}: Omit<Parameters<typeof runSkillsInWorktrees>[0], "skills"> & {
+  skill: string;
+  checks: SkillChecks;
+}) {
+  const [result] = await runSkillsInWorktrees({ ...rest, skills: [{ skill, checks }] });
+  if (result === undefined) throw new Error("No skill result.");
+  return result;
+}
 
 function memoryTree(
   files: Record<string, string>,
@@ -448,7 +462,7 @@ test(
 );
 
 test(
-  "runSkillChecksInWorktree isolates edits from the caller checkout, cleans up worktrees, controls OSECHI_PROPERTY_SEED and OSECHI_PACKAGES_BUILT, and rejects timeouts",
+  "the runner isolates edits from the caller checkout, cleans up worktrees, controls OSECHI_PROPERTY_SEED and OSECHI_PACKAGES_BUILT, and rejects timeouts",
   { tags: ["rule:skill-checks-data-runner"] },
   async () => {
     await inTemporaryTree(
@@ -510,7 +524,7 @@ test(
             ],
           });
 
-          const result = await runSkillChecksInWorktree({
+          const result = await runOneSkill({
             repoRoot: directory,
             skill: "verify-scratch",
             checks,
@@ -577,7 +591,7 @@ test(
           expect(repoTree.isVitestTestFile("apps/storybook/src/Tabs.stories.tsx")).toBe(true);
           expect(repoTree.isVitestTestFile("apps/playground/tests/a.e2e.ts")).toBe(false);
 
-          const timedOutResult = await runSkillChecksInWorktree({
+          const timedOutResult = await runOneSkill({
             repoRoot: directory,
             skill: "verify-scratch",
             checks: skillChecks({
@@ -637,7 +651,7 @@ printf '[]' > "$OSECHI_OBSERVED_TESTS"
         const previousArgsFile = process.env.OSECHI_FAKE_VP_ARGS;
         process.env.OSECHI_FAKE_VP_ARGS = argsFile;
         try {
-          const result = await runSkillChecksInWorktree({
+          const result = await runOneSkill({
             repoRoot: directory,
             skill: "verify-scratch",
             checks: skillChecks({
@@ -703,7 +717,7 @@ exit 1
       git(["add", "-f", "."]);
       git(["commit", "-m", "chore: init"]);
 
-      const result = await runSkillChecksInWorktree({
+      const result = await runOneSkill({
         repoRoot: directory,
         skill: "verify-scratch",
         checks: skillChecks({
@@ -751,7 +765,7 @@ test(
       let active = 0;
       let mostActive = 0;
       const worktrees = new Set<string>();
-      const result = await runSkillChecksInWorktree({
+      const result = await runOneSkill({
         repoRoot: directory,
         skill: "verify-scratch",
         checks: skillChecks({ run: [], breaks: [entry("one"), entry("two")] }),

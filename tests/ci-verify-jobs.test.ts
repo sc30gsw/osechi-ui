@@ -414,6 +414,16 @@ test.for(decisionBroken)("the verify jobs rule refuses, in the stories job, %s",
   expect(problemsOf(ciWith(change, "stories"))).not.toEqual([]);
 });
 
+test("the stories job's problems number its steps by their place in the workflow, the decision among them", () => {
+  const broken = ciWith((_, job) => {
+    const java = job.steps?.find((step) => step.uses?.startsWith("actions/setup-java"));
+    if (java) java.with = { distribution: "zulu" };
+  }, "stories");
+  const [problem] = problemsOf(broken);
+
+  expect(problem).toContain("step 4 of the stories job");
+});
+
 test("a job that is not the stories job and decides on its own is refused", () => {
   const decides = ciWith((_, job) => {
     const [checkout, setUp, ...rest] = job.steps ?? [];

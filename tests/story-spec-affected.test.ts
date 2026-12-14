@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterAll, expect, test } from "vite-plus/test";
 import { changedSince, decide } from "#/scripts/story-spec-affected.ts";
+import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 const manifest = (name: string, workspaceDependencies: readonly string[] = []) =>
@@ -138,29 +139,19 @@ test.for<[what: string, changed: string, run: boolean]>([
   },
 );
 
-function gitIn(root: string) {
-  return (...args: string[]) =>
-    spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...args], {
-      cwd: root,
-      encoding: "utf8",
-    });
-}
-
 function repositoryWith(contents: Record<string, string>): string {
   const root = projectOf(contents);
-  const git = gitIn(root);
-  git("init", "-q", "-b", "main");
-  git("add", "-A");
-  git("commit", "-q", "-m", "base");
-  git("checkout", "-q", "-b", "change");
+  gitInScratchRepository(root, ["init", "-q", "-b", "main"]);
+  gitInScratchRepository(root, ["add", "-A"]);
+  gitInScratchRepository(root, ["commit", "-q", "-m", "base"]);
+  gitInScratchRepository(root, ["checkout", "-q", "-b", "change"]);
   return root;
 }
 
-function commitAll(root: string, change: (git: ReturnType<typeof gitIn>) => void) {
-  const git = gitIn(root);
-  change(git);
-  git("add", "-A");
-  git("commit", "-q", "-m", "change");
+function commitAll(root: string, change: () => void) {
+  change();
+  gitInScratchRepository(root, ["add", "-A"]);
+  gitInScratchRepository(root, ["commit", "-q", "-m", "change"]);
 }
 
 test(
@@ -170,8 +161,8 @@ test(
     const root = repositoryWith({
       "apps/storybook/src/Common.stories.tsx": "export const a = 1;\n".repeat(20),
     });
-    commitAll(root, (git) => {
-      git("mv", "apps/storybook/src/Common.stories.tsx", "Common.txt");
+    commitAll(root, () => {
+      gitInScratchRepository(root, ["mv", "apps/storybook/src/Common.stories.tsx", "Common.txt"]);
     });
 
     expect(changedSince("main", root).toSorted()).toEqual([

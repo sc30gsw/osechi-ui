@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -54,6 +55,12 @@ describe("the pre-push hook, run by git itself", () => {
     expect(push("-u", "origin", "work").status).toBe(0);
     commit("three");
     expect(push().status).toBe(0);
+  });
+
+  test("refuses a line it cannot read instead of letting the push through", () => {
+    const run = spawnSync("node", [script], { input: "two words\n", encoding: "utf8" });
+    expect(run.status).toBe(1);
+    expect(run.stderr).toContain("cannot read what git sent it: two words");
   });
 
   test("lets a fast-forward through when its source is written with spaces", () => {

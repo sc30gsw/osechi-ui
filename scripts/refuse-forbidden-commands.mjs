@@ -20,8 +20,13 @@ const options = {
     ],
   },
   push: { nextWord: "o", stuck: "", long: ["--push-option", "--repo", "--receive-pack", "--exec"] },
+  rebase: {
+    nextWord: "xsXC",
+    stuck: "S",
+    long: ["--exec", "--strategy", "--strategy-option", "--onto", "--whitespace"],
+  },
   pull: {
-    nextWord: "Xsj",
+    nextWord: "Xsjo",
     stuck: "S",
     long: ["--strategy", "--strategy-option", "--jobs", "--server-option"],
   },
@@ -66,6 +71,7 @@ const startsOf = {
 };
 const rebaseRecovery = new Set(["--abort", "--continue", "--quit", "--skip"]);
 const asksForAMerge = /^(?:false|no|off|0)$/i;
+const asksForNo = /^(?:false|f|0)$/i;
 const decidingMethods = new Set(["PUT", "POST", "PATCH"]);
 const mergeEndpoint = /\/pulls\/[^/]+\/(?:merge|ccr\/auto_merge)$/;
 const reviewEndpoint = /\/pulls\/[^/]+\/reviews(?:\/[^/]+\/events)?$/;
@@ -127,7 +133,7 @@ function optionsOf(args, table) {
       break;
     }
     if (arg.startsWith("--")) at = readLong(arg, args, at, table, given);
-    else if (/^-[A-Za-z]/.test(arg)) at = readCluster(arg, args, at, table, given);
+    else if (/^-[A-Za-z0-9]/.test(arg)) at = readCluster(arg, args, at, table, given);
     else given.operands.push(arg);
   }
   return given;
@@ -160,13 +166,15 @@ function pushesByForce({ subcommand, rest }) {
 }
 
 function rebases({ subcommand, rest }) {
-  if (subcommand === "rebase") return !rest.some((arg) => rebaseRecovery.has(arg));
+  if (subcommand === "rebase") {
+    const given = optionsOf(rest, options.rebase);
+    return !longNamesOf(given).some((each) => rebaseRecovery.has(each));
+  }
   if (subcommand !== "pull") return false;
   const given = optionsOf(rest, options.pull);
   const [name, shortest] = startsOf.rebase;
   return (
     given.flags.has("r") ||
-    given.flags.has(name) ||
     [...given.flags].some((each) => abbreviates(each, name, shortest)) ||
     given.values.some(
       ([each, value]) => abbreviates(each, name, shortest) && !asksForAMerge.test(value),
@@ -185,7 +193,7 @@ function decidesWithApi(args) {
   const sends = fields.length > 0 || given.values.some(([name]) => name === "--input");
   const method = (explicit ?? (sends ? "POST" : "GET")).toUpperCase();
   if (!decidingMethods.has(method)) return false;
-  const endpoints = given.operands.map((operand) => operand.split("?")[0]);
+  const endpoints = given.operands.map((operand) => operand.split(/[?#]/)[0]);
   if (endpoints.some((endpoint) => mergeEndpoint.test(endpoint))) return true;
   return (
     endpoints.some((endpoint) => reviewEndpoint.test(endpoint)) &&
@@ -198,8 +206,7 @@ function decidesWithPr(args) {
   const [subcommand] = given.operands;
   if (subcommand === "merge") return true;
   if (subcommand !== "review") return false;
-  const approves = ([name, value]) =>
-    (name === "--approve" && !/^false$/i.test(value)) || (name === "a" && value === "");
+  const approves = ([name, value]) => name === "--approve" && !asksForNo.test(value);
   return given.flags.has("a") || given.flags.has("--approve") || given.values.some(approves);
 }
 

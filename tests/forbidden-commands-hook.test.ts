@@ -71,6 +71,11 @@ const refused: [keyof typeof refusals, string][] = [
   ["pullRequestDecision", "gh api -X PUT repos/o/r/pulls/12/merge?merge_method=squash"],
   ["pullRequestDecision", 'gh api -X PUT "repos/o/r/pulls/12/merge?merge_method=squash"'],
   ["pullRequestDecision", "gh pr review 12 --approve=TRUE"],
+  ["forcePush", "git push -4f origin main"],
+  ["rebase", "git pull -4r"],
+  ["pullRequestDecision", "gh api -X PUT repos/o/r/pulls/12/merge#x"],
+  ["rebase", "git rebase -x --abort main"],
+  ["rebase", "git rebase --exec --continue main"],
 ];
 const allowed = [
   "git status",
@@ -128,6 +133,9 @@ const allowed = [
   "gh pr review 12 --body -a",
   "gh pr review 12 --approve=false",
   "git push -o +x",
+  "git pull -o -r",
+  "gh pr review 12 --approve=0",
+  "git rebase -C2 --continue",
   "git push --push-option -f origin",
 ];
 

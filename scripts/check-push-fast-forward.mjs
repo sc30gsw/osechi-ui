@@ -20,7 +20,12 @@ const pushLine = /^.* (?<localSha>\S+) (?<remoteRef>\S+) (?<remoteSha>\S+)$/;
 const pushes = readFileSync(0, "utf8")
   .split("\n")
   .filter((line) => line.trim() !== "")
-  .flatMap((line) => pushLine.exec(line)?.groups ?? []);
+  .map((line) => pushLine.exec(line)?.groups ?? line);
+const unreadable = pushes.filter((push) => typeof push === "string");
+if (unreadable.length > 0) {
+  console.error(`Refused: this hook cannot read what git sent it: ${unreadable.join(" | ")}`);
+  process.exit(1);
+}
 const rewritten = pushes.filter(rewrites);
 
 if (rewritten.length > 0) {

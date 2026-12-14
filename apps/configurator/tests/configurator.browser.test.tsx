@@ -611,7 +611,7 @@ test("PreviewOf tracks each prop independently so changing label does not reopen
     },
   });
   flush();
-  const dialog = host.querySelector("[role=dialog]");
+  const dialog = host.querySelector<HTMLElement>("[role=dialog]");
   const shown = () => dialog?.matches(":popover-open") ?? false;
   await expect.poll(shown).toBe(true);
   dialog?.hidePopover();

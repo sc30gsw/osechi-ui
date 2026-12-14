@@ -29,7 +29,7 @@ import {
   type Run,
   type SkillChecks,
 } from "#/scripts/skill-checks.ts";
-import { receiptLine } from "#/scripts/pull-request-text.ts";
+import { receiptLine, shardReceiptLine } from "#/scripts/pull-request-text.ts";
 import {
   checkSkillNames,
   coveredDigest,
@@ -163,12 +163,15 @@ export type SkillJob = {
   readonly checks: SkillChecks;
 };
 
+export type Shard = { readonly index: number; readonly count: number };
+
 export type RunSkillsOptions = {
   readonly repoRoot: string;
   readonly skills: readonly SkillJob[];
   readonly mode: RunMode;
   readonly execute?: ExecuteCommand;
   readonly jobs?: number;
+  readonly shard?: Shard;
 };
 
 type Task = {
@@ -180,6 +183,35 @@ type Task = {
 
 const stepCost: Record<Run["tool"], number> = { e2e: 3, vitest: 2, check: 1, tlc: 1 };
 const quickRunFactor = 3;
+export const shardCostTarget = 25;
+
+export function skillCost({ run, breaks }: SkillChecks): number {
+  const quick = run.reduce((total, { tool }) => total + stepCost[tool] * quickRunFactor, 0);
+  const broken = breaks.reduce(
+    (total, entry) =>
+      total + entry.steps.reduce((sum, { run: step }) => sum + stepCost[step.tool], 0),
+    0,
+  );
+  return quick + broken;
+}
+
+export function shardsOf(checks: SkillChecks): number {
+  return Math.max(1, Math.round(skillCost(checks) / shardCostTarget));
+}
+
+export function tasksOfShard<T extends { readonly order: number; readonly cost: number }>(
+  tasks: readonly T[],
+  { index, count }: Shard,
+): T[] {
+  const loads = Array.from({ length: count }, () => 0);
+  const owner = new Map<T, number>();
+  for (const task of [...tasks].sort((a, b) => b.cost - a.cost || a.order - b.order)) {
+    const lightest = loads.indexOf(Math.min(...loads));
+    loads[lightest] += task.cost;
+    owner.set(task, lightest + 1);
+  }
+  return tasks.filter((task) => owner.get(task) === index);
+}
 
 function tasksOf(
   { skill, checks }: SkillJob,
@@ -215,12 +247,13 @@ export async function runSkillsInWorktrees({
   mode,
   execute = executeNarrowed,
   jobs = 1,
+  shard = { index: 1, count: 1 },
 }: RunSkillsOptions): Promise<SkillRunResult[]> {
   if (!Number.isInteger(jobs) || jobs < 1) {
     throw new Error(`jobs must be a positive integer, not ${jobs}.`);
   }
   const queue = skills
-    .flatMap((job, index) => tasksOf(job, index, mode, execute))
+    .flatMap((job, index) => tasksOfShard(tasksOf(job, index, mode, execute), shard))
     .sort((left, right) => right.cost - left.cost);
   const found = skills.map((): string[][] => []);
   const parentDirectory = realpathSync(mkdtempSync(join(tmpdir(), "osechi-skill-wt-")));
@@ -359,16 +392,28 @@ function jobCountOf(value: string): number {
   return Number(value);
 }
 
+export function shardOf(value: string): Shard {
+  const match = /^(\d+)\/(\d+)$/.exec(value);
+  const index = Number(match?.[1]);
+  const count = Number(match?.[2]);
+  if (match === null || index < 1 || index > count) {
+    throw new Error("--shard requires <index>/<count> with 1 <= index <= count.");
+  }
+  return { index, count };
+}
+
 function parseCliArguments(argv: readonly string[]): {
   readonly skills: string[];
   readonly mode: RunMode;
   readonly affected?: string;
   readonly jobs: number;
+  readonly shard?: Shard;
 } {
   const skills: string[] = [];
   let mode: RunMode = "all";
   let affected: string | undefined;
   let jobs = defaultJobs();
+  let shard: Shard | undefined;
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index] ?? "";
     if (arg === "--run") mode = "run";
@@ -379,10 +424,19 @@ function parseCliArguments(argv: readonly string[]): {
     } else if (arg === "--jobs") {
       jobs = jobCountOf(flagValue(argv, index, "--jobs"));
       index += 1;
+    } else if (arg === "--shard") {
+      shard = shardOf(flagValue(argv, index, "--shard"));
+      index += 1;
     } else if (arg.startsWith("-")) throw new Error(`Unknown flag: ${arg}`);
     else skills.push(arg);
   }
-  return { skills, mode, jobs, ...(affected === undefined ? {} : { affected }) };
+  return {
+    skills,
+    mode,
+    jobs,
+    ...(affected === undefined ? {} : { affected }),
+    ...(shard === undefined ? {} : { shard }),
+  };
 }
 
 async function loadSkillJob(skill: string, tree: CheckTree): Promise<SkillJob | undefined> {
@@ -428,7 +482,7 @@ async function main(): Promise<void> {
       return;
     }
     console.error(
-      "Usage: node scripts/run-skill-checks.ts <skill...> [--run | --breaks] [--affected <ref>] [--jobs <n>]",
+      "Usage: node scripts/run-skill-checks.ts <skill...> [--run | --breaks] [--affected <ref>] [--jobs <n>] [--shard <index>/<count>]",
     );
     process.exit(1);
   }
@@ -441,6 +495,7 @@ async function main(): Promise<void> {
     skills,
     mode: parsed.mode,
     jobs: parsed.jobs,
+    ...(parsed.shard === undefined ? {} : { shard: parsed.shard }),
   });
   const receipts: string[] = [];
   for (const result of results) {
@@ -449,7 +504,11 @@ async function main(): Promise<void> {
     if (report.receipt !== undefined) receipts.push(report.receipt);
   }
   if (!failed && receipts.length === selected.length) {
-    console.log(`${receiptLine}${receipts.join(", ")}`);
+    console.log(
+      parsed.shard === undefined
+        ? `${receiptLine}${receipts.join(", ")}`
+        : `${shardReceiptLine(parsed.shard)}${receipts.join(", ")}`,
+    );
   }
   if (failed) process.exitCode = 1;
 }

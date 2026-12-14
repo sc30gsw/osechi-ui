@@ -75,12 +75,12 @@ jobs:
       - run: vp install
       - run: vp exec playwright install --with-deps chromium firefox webkit
       - shell: bash
-        run: node scripts/run-skill-checks.ts ${{ matrix.skill }} --jobs 1 | tee skill-checks.log
-      - run: "grep '^- Skill checks: ' skill-checks.log > receipt-${{ matrix.skill }}.txt"
+        run: node scripts/run-skill-checks.ts ${{ matrix.skill }} --shard ${{ matrix.shard }}/${{ matrix.shards }} --jobs 1 | tee skill-checks.log
+      - run: "grep '^- Skill checks shard ' skill-checks.log > receipt-${{ matrix.skill }}-${{ matrix.shard }}.txt"
       - uses: actions/upload-artifact@v7
         with:
-          name: receipt-${{ matrix.skill }}
-          path: receipt-${{ matrix.skill }}.txt
+          name: receipt-${{ matrix.skill }}-${{ matrix.shard }}
+          path: receipt-${{ matrix.skill }}-${{ matrix.shard }}.txt
           if-no-files-found: error
           retention-days: 14
   receipts:

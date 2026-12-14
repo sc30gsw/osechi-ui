@@ -21,7 +21,7 @@ type DirectionControls = {
 export type DirectionProviderProps = {
   /** The direction the provider starts with, read once when it mounts. */
   initialDirection?: Direction;
-  /** Takes the `dir` of `<html>` when the provider mounts and follows each later change of it, while it is `ltr` or `rtl`. */
+  /** Takes the `dir` of `<html>` when the provider mounts and follows each later change of it, while it is `ltr` or `rtl`. Turned on after the provider mounts, it follows only the changes that come after and does not read `<html>` again. */
   detectDirection?: boolean;
   children: JSX.Element;
 };

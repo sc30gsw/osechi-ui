@@ -582,7 +582,7 @@ test("dismissing an opened Modal turns opened off and typing its label does not 
   expect(code(host)).toContain('label="Account"');
 });
 
-test("PreviewOf tracks each prop independently so changing label does not reopen a closed dialog", async () => {
+test("PreviewOf tracks each prop independently so changing label updates the dialog in place and does not show a hidden one again", async () => {
   const input = inputOf("Modal");
   const [label, setLabel] = createSignal("Settings");
   const host = document.createElement("div");

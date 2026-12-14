@@ -8,6 +8,7 @@ const meta = {
   component: FocusTrap,
   argTypes: argTypesOf(FocusTrap),
   args: {
+    active: false,
     children: (
       <div data-testid="trap">
         <button
@@ -48,8 +49,8 @@ export const HoldingFocusInItsElement: Story = {
 };
 
 export const Inactive: Story = {
-  args: { active: false },
   play: async ({ canvas }) => {
+    await new Promise((resolve) => setTimeout(resolve, 50));
     await expect(canvas.getByTestId("trap")).not.toContainElement(
       document.activeElement as HTMLElement,
     );

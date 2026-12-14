@@ -44,7 +44,7 @@ export function testFilesOf(scope: ProjectScope): string[] {
   );
 }
 
-export type NarrowingInput = {
+type NarrowingInput = {
   readonly files: readonly string[];
   readonly scopes: readonly ProjectScope[];
   readonly testFilesOf: (scope: ProjectScope) => readonly string[];

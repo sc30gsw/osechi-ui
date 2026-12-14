@@ -392,6 +392,7 @@ test(
       InputPlaceholder: { error: "false" },
       InputWrapper: { labelElement: '"label"', required: "false" },
       Loader: { type: '"oval"' },
+      Overlay: { component: '"div"' },
       SimpleGrid: { autoFlow: '"auto-fill"' },
       OsechiProvider: {
         cssVariablesSelector: '":root"',

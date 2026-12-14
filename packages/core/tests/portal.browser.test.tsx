@@ -78,18 +78,20 @@ test("a portal writes its class, style and id on the node it creates", async () 
   expect(node.style.color).toBe("red");
 });
 
-test("a class that is empty or has extra spaces does not break the portal", async () => {
+test("a portal splits its class at runs of spaces and ignores an empty class", async () => {
   using _page = mounted(() => (
     <>
-      <Portal reuseTargetNode={false} class="">
+      <Portal reuseTargetNode={false} class="" id="no-class">
         empty
       </Portal>
-      <Portal reuseTargetNode={false} class="hello  world">
+      <Portal reuseTargetNode={false} class="hello  world" id="two-classes">
         spaces
       </Portal>
     </>
   ));
   await expect.poll(() => document.querySelectorAll(own).length).toBe(2);
+  expect([...found("#no-class").classList]).toEqual([]);
+  expect([...found("#two-classes").classList]).toEqual(["hello", "world"]);
 });
 
 test("portals share one node of the body by default", async () => {
@@ -270,4 +272,78 @@ test("a portal given an empty or invalid selector renders in a new node of the b
   await expect.poll(() => document.querySelector("#empty-selector")?.textContent).toBe("empty");
   await expect.poll(() => document.querySelector("#invalid-selector")?.textContent).toBe("invalid");
   expect(document.querySelector("#empty-selector")?.parentElement).toBe(document.body);
+});
+
+test("a focus trap lets go of its element when the element is removed", async () => {
+  const [shown, setShown] = createSignal(true);
+  using page = mounted(() => (
+    <>
+      <button id="outside">outside</button>
+      <FocusTrap>
+        {shown() ? (
+          <div id="trap">
+            <button id="inside">inside</button>
+          </div>
+        ) : null}
+      </FocusTrap>
+    </>
+  ));
+  await expect.poll(() => document.activeElement?.id).toBe("inside");
+  setShown(false);
+  flush();
+  found("#outside", page.host).focus();
+  await expect.poll(() => document.activeElement?.id).toBe("outside");
+});
+
+test("a portal given a selector waits for the body before it makes a node", async () => {
+  const body = document.body;
+  body.remove();
+  const host = document.createElement("div");
+  const dispose = render(
+    (() => (
+      <Portal target="#no-such-element" id="late">
+        late
+      </Portal>
+    )) as () => never,
+    host,
+  );
+  try {
+    flush();
+    document.documentElement.append(body);
+    await expect.poll(() => document.querySelector("#late")?.textContent).toBe("late");
+  } finally {
+    if (!body.isConnected) document.documentElement.append(body);
+    dispose();
+  }
+});
+
+test("a portal moves its children when its target changes, and gives ref each new node", async () => {
+  const first = document.createElement("section");
+  const second = document.createElement("section");
+  document.body.append(first, second);
+  const [target, setTarget] = createSignal<HTMLElement>(first);
+  const ref = vi.fn();
+  using _page = mounted(() => (
+    <Portal target={target()} ref={ref}>
+      <span>moving</span>
+    </Portal>
+  ));
+  await expect.poll(() => first.textContent).toBe("moving");
+  setTarget(second);
+  flush();
+  await expect.poll(() => second.textContent).toBe("moving");
+  expect(first.textContent).toBe("");
+  expect(ref.mock.calls.map(([node]) => node)).toEqual([first, second]);
+  first.remove();
+  second.remove();
+});
+
+test("a portal writes a custom property of its style on the node it creates", async () => {
+  using _page = mounted(() => (
+    <Portal reuseTargetNode={false} style={{ "--portal-z": "5" }} id="custom">
+      content
+    </Portal>
+  ));
+  await expect.poll(() => document.querySelector("#custom")).not.toBeNull();
+  expect(found("#custom").style.getPropertyValue("--portal-z")).toBe("5");
 });

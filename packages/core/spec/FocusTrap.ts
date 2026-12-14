@@ -44,7 +44,9 @@ export const focusTrapSpec: FunctionSpec<typeof reference> = {
       about: "prop active",
       fixture: trapped({ active: false }),
       assert: async ({ root }) => {
-        await new Promise((resolve) => setTimeout(resolve, 50));
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        await new Promise((resolve) => requestAnimationFrame(resolve));
         expect(root.contains(document.activeElement), "focus is inside").toBe(false);
       },
       status: "holds",

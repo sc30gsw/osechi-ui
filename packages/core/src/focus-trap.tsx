@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { children, createEffect, untrack } from "solid-js";
+import { children, createEffect, createMemo, untrack } from "solid-js";
 import { createFocusTrap } from "@osechi/primitives";
 import { defaultsOf, withDefaults } from "#/src/parts.ts";
 
@@ -19,18 +19,16 @@ const defaults = defaultsOf<FocusTrapProps>("FocusTrap")({ active: true });
 
 export function FocusTrap(rawProps: FocusTrapProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
-  const trap = createFocusTrap(() => props.active);
   const resolved = children(() => props.children);
-  createEffect(
-    () => {
-      const [only, ...rest] = resolved.toArray();
-      return isElement(only) && rest.length === 0 ? only : undefined;
-    },
-    (element) => {
-      if (element === undefined) return;
-      trap(element);
-      untrack(() => props.innerRef)?.(element);
-    },
-  );
+  const only = createMemo(() => {
+    const [first, ...rest] = resolved.toArray();
+    return isElement(first) && rest.length === 0 ? first : undefined;
+  });
+  const trap = createFocusTrap(() => props.active && Boolean(only()));
+  createEffect(only, (element) => {
+    if (element === undefined) return;
+    trap(element);
+    untrack(() => props.innerRef)?.(element);
+  });
   return <>{resolved()}</>;
 }

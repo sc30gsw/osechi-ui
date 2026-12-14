@@ -10,6 +10,7 @@ import { fileNamedBy } from "#/scripts/subpath.ts";
 import { joinWrappedExports } from "#/scripts/barrel-statements.ts";
 import { tokenValues } from "#/scripts/tokens.ts";
 import {
+  calledDeclaration,
   constructedClass,
   descendants,
   exportsOf,
@@ -281,11 +282,30 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
     file: "packages/core/src/light-dismiss.ts",
     reason: "it reads the dialog's box at each press, to tell a press outside it",
   },
+  {
+    file: "packages/core/src/step-over-disabled.ts",
+    reason: "it reads the list's direction at each key, to tell which arrow moves forward",
+  },
 ];
+
+const layoutReadsOfTheSeam: readonly string[] = ["isRTL"];
+
+function readsLayoutThroughTheSeam(node: ts.Node): boolean {
+  const called = ts.isCallExpression(node) ? calledDeclaration(librarySources, node) : undefined;
+  return (
+    called !== undefined &&
+    layoutReadsOfTheSeam.includes(nameOf(called)) &&
+    seamDependencies.some(({ directory }) => fileOf(called).startsWith(`${directory}/`))
+  );
+}
 
 function layoutReadsIn(file: string): string[] {
   return descendants(typedSource(file))
-    .filter((node) => domMembersOf(node).some((member) => layoutMembers.includes(member)))
+    .filter(
+      (node) =>
+        domMembersOf(node).some((member) => layoutMembers.includes(member)) ||
+        readsLayoutThroughTheSeam(node),
+    )
     .map(
       (node) =>
         `${relativePath(file)}:${lineOf(node)}: ${firstLine(node)} reads layout, and keeps what it read when a stylesheet or a resize changes the layout later. Read it at the event that needs it, in a module of layoutReadsAtTheEvent with its reason.`,

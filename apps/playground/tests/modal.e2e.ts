@@ -9,7 +9,6 @@ const component = "Modal";
 describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
   test("starts closed, opens as a modal over the page, closes each way and stays open on a press inside", async ({
     browser,
-    expected,
     hydrated,
   }) => {
     await focusOn(browser, "modal", component);
@@ -18,8 +17,6 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     const isOpen = () => dialog.evaluate((node) => node.matches(":popover-open"));
     const opener = page.getByRole("button", { name: "Open modal" });
     const readout = page.getByText(/^The app records the modal as/);
-    const styleOfDialog = (property: string) =>
-      dialog.evaluate((node, name) => getComputedStyle(node).getPropertyValue(name), property);
     const outside = async () => {
       const size = page.viewportSize();
       if (size === null) throw new Error("the page has no viewport.");
@@ -44,17 +41,6 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
       ),
     ).toBe(true);
     await expect.poll(() => page.getByRole("heading", { name: "Settings" }).isVisible()).toBe(true);
-    expect(await styleOfDialog("background-color")).toBe(expected("--osechi-color-body"));
-    expect(await styleOfDialog("color")).toBe(expected("--osechi-color-text"));
-    expect(await styleOfDialog("border-top-color")).toBe(expected("--osechi-color-border"));
-    expect(await styleOfDialog("border-top-left-radius")).toBe(expected("--osechi-radius-md"));
-    expect(
-      await dialog.evaluate((node) =>
-        getComputedStyle(
-          node.parentElement?.querySelector("[data-slot=dialog-backdrop]") ?? node,
-        ).getPropertyValue("background-color"),
-      ),
-    ).toBe(expected("--osechi-color-backdrop"));
     await expect.poll(() => readout.textContent()).toBe("The app records the modal as opened.");
 
     await page.getByText("Modal content").click();
@@ -87,6 +73,44 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
       );
       await expect.poll(() => readout.textContent()).toBe("The app records the modal as closed.");
     }
+  });
+
+  test("the open dialog takes its colours, border and radius from their own tokens", async ({
+    browser,
+    expected,
+    hydrated,
+  }) => {
+    await focusOn(browser, "modal", component);
+    const page = playwrightPage(hydrated);
+    const dialog = page.locator("[role=dialog]");
+    const isOpen = () => dialog.evaluate((node) => node.matches(":popover-open"));
+    const styleOfDialog = (property: string) =>
+      dialog.evaluate((node, name) => getComputedStyle(node).getPropertyValue(name), property);
+
+    await caption(
+      browser,
+      component,
+      "Tokens: before (closed). Each colour token is set to a sentinel colour of its own, so the page is painted in them.",
+    );
+    expect(await isOpen()).toBe(false);
+    await page.getByRole("button", { name: "Open modal" }).click();
+    await expect.poll(isOpen).toBe(true);
+    await caption(
+      browser,
+      component,
+      "Tokens: after (open). The dialog's background, text, border, radius and dim layer each show the sentinel of their own token.",
+    );
+    expect(await styleOfDialog("background-color")).toBe(expected("--osechi-color-body"));
+    expect(await styleOfDialog("color")).toBe(expected("--osechi-color-text"));
+    expect(await styleOfDialog("border-top-color")).toBe(expected("--osechi-color-border"));
+    expect(await styleOfDialog("border-top-left-radius")).toBe(expected("--osechi-radius-md"));
+    expect(
+      await dialog.evaluate((node) =>
+        getComputedStyle(
+          node.parentElement?.querySelector("[data-slot=dialog-backdrop]") ?? node,
+        ).getPropertyValue("background-color"),
+      ),
+    ).toBe(expected("--osechi-color-backdrop"));
   });
 
   test("Escape closes the modal only while Escape closes is on", async ({ browser, hydrated }) => {

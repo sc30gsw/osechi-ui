@@ -35,8 +35,8 @@ export default skillChecks({
       edits: [
         {
           file: kernel,
-          replace: '  if ("closes" in change) return stack.filter((each) => each !== change.closes);',
-          with: '  if ("closes" in change) return stack.slice(0, Math.max(0, stack.indexOf(change.closes)) || stack.length).filter((each) => each !== change.closes);',
+          replace: "    return stack.includes(change.closes) ? stack.filter((each) => each !== change.closes) : stack;",
+          with: "    return stack.includes(change.closes) ? stack.slice(0, stack.indexOf(change.closes)) : stack;",
         },
       ],
       steps: [

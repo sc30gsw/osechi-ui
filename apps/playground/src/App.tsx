@@ -30,6 +30,7 @@ import { InputSection } from "#/src/sections/InputSection.tsx";
 import { UnstyledButtonSection } from "#/src/sections/UnstyledButtonSection.tsx";
 import { ButtonStatesSection } from "#/src/sections/ButtonStatesSection.tsx";
 import { CloseButtonSection } from "#/src/sections/CloseButtonSection.tsx";
+import { OverlaySection } from "#/src/sections/OverlaySection.tsx";
 import { pageColorScheme, pageColorSchemeManager } from "#/src/page-color-scheme.ts";
 import {
   themedByTheProvider,
@@ -63,6 +64,7 @@ export default function App() {
         <ButtonStatesSection />
         <UnstyledButtonSection />
         <CloseButtonSection />
+        <OverlaySection />
         <LoaderSection />
         <ChangingPropsSection />
         <AccordionSection />

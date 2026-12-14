@@ -60,6 +60,7 @@ inEveryEngine((browser) => {
       async () => {
         const { page, expected, close } = await openPage(browser(), url, {
           javaScriptEnabled: false,
+          reducedMotion: "reduce",
           viewport: { width, height: viewportHeight },
         });
         try {

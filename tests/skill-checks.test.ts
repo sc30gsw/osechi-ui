@@ -19,7 +19,7 @@ import {
   affectedSkills,
   receiptOfSkillRun,
   repositoryTree,
-  runSkillChecksInWorktree,
+  runSkillsInWorktrees,
 } from "#/scripts/run-skill-checks.ts";
 import {
   describeEnd,
@@ -30,12 +30,26 @@ import {
   type Expect,
   type Observed,
   type ObservedTest,
+  type SkillChecks,
 } from "#/scripts/skill-checks.ts";
 import { coveredDigest } from "#/scripts/verification-skills.ts";
 import { defaultExecute, runCommand } from "#/scripts/worktree-run.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { assertProperty } from "#/tests/support/properties.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
+
+async function runOneSkill({
+  skill,
+  checks,
+  ...rest
+}: Omit<Parameters<typeof runSkillsInWorktrees>[0], "skills"> & {
+  skill: string;
+  checks: SkillChecks;
+}) {
+  const [result] = await runSkillsInWorktrees({ ...rest, skills: [{ skill, checks }] });
+  if (result === undefined) throw new Error("No skill result.");
+  return result;
+}
 
 function memoryTree(
   files: Record<string, string>,
@@ -448,7 +462,7 @@ test(
 );
 
 test(
-  "runSkillChecksInWorktree isolates edits from the caller checkout, cleans up worktrees, controls OSECHI_PROPERTY_SEED and OSECHI_PACKAGES_BUILT, and rejects timeouts",
+  "the runner isolates edits from the caller checkout, cleans up worktrees, controls OSECHI_PROPERTY_SEED and OSECHI_PACKAGES_BUILT, and rejects timeouts",
   { tags: ["rule:skill-checks-data-runner"] },
   async () => {
     await inTemporaryTree(
@@ -510,7 +524,7 @@ test(
             ],
           });
 
-          const result = await runSkillChecksInWorktree({
+          const result = await runOneSkill({
             repoRoot: directory,
             skill: "verify-scratch",
             checks,
@@ -577,7 +591,7 @@ test(
           expect(repoTree.isVitestTestFile("apps/storybook/src/Tabs.stories.tsx")).toBe(true);
           expect(repoTree.isVitestTestFile("apps/playground/tests/a.e2e.ts")).toBe(false);
 
-          const timedOutResult = await runSkillChecksInWorktree({
+          const timedOutResult = await runOneSkill({
             repoRoot: directory,
             skill: "verify-scratch",
             checks: skillChecks({
@@ -637,7 +651,7 @@ printf '[]' > "$OSECHI_OBSERVED_TESTS"
         const previousArgsFile = process.env.OSECHI_FAKE_VP_ARGS;
         process.env.OSECHI_FAKE_VP_ARGS = argsFile;
         try {
-          const result = await runSkillChecksInWorktree({
+          const result = await runOneSkill({
             repoRoot: directory,
             skill: "verify-scratch",
             checks: skillChecks({
@@ -703,7 +717,7 @@ exit 1
       git(["add", "-f", "."]);
       git(["commit", "-m", "chore: init"]);
 
-      const result = await runSkillChecksInWorktree({
+      const result = await runOneSkill({
         repoRoot: directory,
         skill: "verify-scratch",
         checks: skillChecks({
@@ -723,66 +737,6 @@ exit 1
         "verify-scratch quick run 2 was killed by a signal.\nThe end of its output:\n  checking the model",
         "verify-scratch quick run 3 exited 1.\nThese tests failed:\n  tests/a.test.ts > a adds: AssertionError: expected 1 to be 2\n  tests/a.test.ts > a divides",
       ]);
-    });
-  },
-);
-
-test(
-  "jobs run breaks at once in separate worktrees",
-  { tags: ["rule:skill-checks-data-runner"] },
-  async () => {
-    await inTemporaryTree({ "src/code.ts": "export const value = 1;\n" }, async (directory) => {
-      const git = (args: readonly string[]): string => gitInScratchRepository(directory, args);
-      git(["init"]);
-      git(["add", "."]);
-      git(["commit", "-m", "chore: init"]);
-
-      const entry = (name: string) => ({
-        name,
-        why: "Proves parallel execution.",
-        edits: [{ file: "src/code.ts", replace: "value = 1", with: "value = 2" }],
-        steps: [
-          {
-            run: { tool: "vitest" as const, files: ["tests/a.test.ts"] },
-            expect: { fail: [{ file: "tests/a.test.ts", test: "fails" }] },
-          },
-        ],
-      });
-      let active = 0;
-      let mostActive = 0;
-      const worktrees = new Set<string>();
-      const result = await runSkillChecksInWorktree({
-        repoRoot: directory,
-        skill: "verify-scratch",
-        checks: skillChecks({ run: [], breaks: [entry("one"), entry("two")] }),
-        mode: "breaks",
-        jobs: 2,
-        execute: async (_run, worktree) => {
-          worktrees.add(worktree);
-          active += 1;
-          mostActive = Math.max(mostActive, active);
-          await new Promise((resolvePromise) => setTimeout(resolvePromise, 25));
-          active -= 1;
-          return {
-            end: { kind: "exited", code: 1 },
-            output: "",
-            tests: [
-              {
-                file: "tests/a.test.ts",
-                name: "fails",
-                state: "failed",
-                messages: [],
-                ms: 1,
-              },
-            ],
-          };
-        },
-      });
-
-      expect(result.ok, result.problems.join("\n")).toBe(true);
-      expect(mostActive).toBe(2);
-      expect(worktrees.size).toBe(2);
-      expect(git(["worktree", "list", "--porcelain"]).match(/^worktree /gm)).toHaveLength(1);
     });
   },
 );
@@ -869,7 +823,7 @@ test(
     await inTemporaryTree(
       {
         "node_modules/.bin/vp": `#!/bin/sh
-if [ "$2" = build:packages ]; then outcome=$BUILD; else outcome=$E2E; fi
+if [ "$2" = --cache ]; then outcome=$BUILD; else outcome=$E2E; fi
 if [ "$outcome" = kill ]; then kill -KILL $$; fi
 if [ "$outcome" = unrunnable ]; then chmod -x "$0"; exit 0; fi
 exit "$outcome"

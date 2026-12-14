@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { globSync, rmSync } from "node:fs";
 import { installedVp, repositoryRoot } from "#/scripts/repository.ts";
 import { gitVariablesIn } from "#/tests/support/git-free-environment.ts";
 import { withoutTestRunnerVariables } from "#/tests/support/test-runner-environment.ts";
@@ -9,6 +10,12 @@ const productionBuild = "production";
 
 export function productionEnvironment(): NodeJS.ProcessEnv {
   return { ...withoutTestRunnerVariables(), NODE_ENV: "production" };
+}
+
+export function removePackageOutputs(root: string): void {
+  for (const output of globSync("packages/*/dist", { cwd: root })) {
+    rmSync(`${root}/${output}`, { recursive: true, force: true });
+  }
 }
 
 export function setup(): void {
@@ -23,6 +30,7 @@ export function setup(): void {
     Reflect.set(process, packagesBuilt, true);
     return;
   }
+  removePackageOutputs(repositoryRoot);
   execFileSync(installedVp, ["run", "--cache", "-r", "build"], {
     cwd: repositoryRoot,
     env: productionEnvironment(),

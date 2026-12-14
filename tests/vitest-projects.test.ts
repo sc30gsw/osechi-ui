@@ -52,6 +52,24 @@ test(
   },
 );
 
+test(
+  "the narrowing lists the files of each project once however many filters a run has",
+  { tags: ["rule:skill-checks-data-runner"] },
+  () => {
+    const listed: string[] = [];
+    narrowedProjects({
+      files: ["tests/b.test.ts", "tests/rules/a.test.ts", "tests/Spec"],
+      scopes,
+      testFilesOf: ({ name }) => {
+        listed.push(name);
+        return listing[name] ?? [];
+      },
+      textOf,
+    });
+    expect(listed.toSorted()).toEqual(["node", "rules", "spec"]);
+  },
+);
+
 function vitestRunsOf(checks: SkillChecks): Extract<Run, { tool: "vitest" }>[] {
   return [
     ...checks.run,

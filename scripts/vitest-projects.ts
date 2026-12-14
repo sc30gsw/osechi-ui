@@ -72,7 +72,13 @@ export function narrowedProjects({
   textOf,
 }: NarrowingInput): string[] | undefined {
   if (files.length === 0) return undefined;
-  const matches = files.map((filter) => matchesOf(filter.toLowerCase(), scopes, listed));
+  const cache = new Map<ProjectScope, readonly string[]>();
+  const listedOnce = (scope: ProjectScope) => {
+    const known = cache.get(scope) ?? listed(scope);
+    cache.set(scope, known);
+    return known;
+  };
+  const matches = files.map((filter) => matchesOf(filter.toLowerCase(), scopes, listedOnce));
   if (matches.some((found) => found.length === 0)) return undefined;
   const all = matches.flat();
   if (all.some(({ scope, file }) => readsEveryProject.test(textOf(scope, file)))) return undefined;

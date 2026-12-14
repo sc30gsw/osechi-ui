@@ -7,7 +7,7 @@
     "#/*": "./*"
   },
   "scripts": {
-    "build:packages": "NODE_ENV=production vp run --cache -r build",
+    "build:packages": "rm -rf packages/*/dist && NODE_ENV=production vp run --cache -r build",
     "check:lockfile": "pnpm install --frozen-lockfile --lockfile-only",
     "check:fallow": "vp exec fallow dead-code --fail-on-issues && vp exec fallow health --fail-on-issues",
     "check:private-terms": "node scripts/check-private-terms.mjs",

@@ -225,9 +225,8 @@ export async function runSkillsInWorktrees({
     .sort((left, right) => right.cost - left.cost);
   const found = skills.map((): string[][] => []);
   const parentDirectory = realpathSync(mkdtempSync(join(tmpdir(), "osechi-skill-wt-")));
-  const worktreeDirectories = Array.from(
-    { length: Math.min(jobs, Math.max(queue.length, 1)) },
-    (_, index) => join(parentDirectory, `wt-${index + 1}`),
+  const worktreeDirectories = Array.from({ length: Math.min(jobs, queue.length) }, (_, index) =>
+    join(parentDirectory, `wt-${index + 1}`),
   );
   const added: string[] = [];
   try {
@@ -239,10 +238,14 @@ export async function runSkillsInWorktrees({
       seedTaskCache(repoRoot, worktreeDirectory);
     }
     async function worker(worktreeDirectory: string): Promise<void> {
-      for (let task = queue.shift(); task !== undefined; task = queue.shift()) {
-        resetWorktree(worktreeDirectory);
-        const problems = await task.run(worktreeDirectory);
-        found[task.job][task.order] = problems;
+      try {
+        for (let task = queue.shift(); task !== undefined; task = queue.shift()) {
+          resetWorktree(worktreeDirectory);
+          found[task.job][task.order] = await task.run(worktreeDirectory);
+        }
+      } catch (error) {
+        queue.length = 0;
+        throw error;
       }
     }
     const settled = await Promise.allSettled(

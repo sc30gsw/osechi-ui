@@ -1,4 +1,4 @@
-import { existsSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
@@ -176,5 +176,51 @@ test(
     expect(defaultJobs()).toBe(Math.max(1, Math.min(4, Math.floor(availableParallelism() / 2))));
     expect(defaultJobs()).toBeGreaterThanOrEqual(1);
     expect(defaultJobs()).toBeLessThanOrEqual(4);
+  },
+);
+
+test(
+  "a run with no task adds no worktree, and the first task that throws stops the others from starting",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    await inTemporaryTree({ "src/code.ts": "export const value = 1;\n" }, async (directory) => {
+      const git = (args: readonly string[]) => gitInScratchRepository(directory, args);
+      git(["init"]);
+      git(["add", "."]);
+      git(["commit", "-m", "chore: init"]);
+      const hook = join(directory, ".git", "hooks", "post-checkout");
+      const added = join(directory, "added-worktrees.txt");
+      writeFileSync(hook, `#!/bin/sh\necho "$PWD" >> '${added}'\n`);
+      chmodSync(hook, 0o755);
+
+      await runSkillsInWorktrees({
+        repoRoot: directory,
+        skills: [{ skill: "verify-empty", checks: skillChecks({ run: [], breaks: [] }) }],
+        mode: "all",
+        jobs: 2,
+        execute: () => passed,
+      });
+      expect(existsSync(added)).toBe(false);
+
+      let started = 0;
+      const crashing = runSkillsInWorktrees({
+        repoRoot: directory,
+        skills: [
+          {
+            skill: "verify-crash",
+            checks: skillChecks({ run: [], breaks: [breakOf("a"), breakOf("b"), breakOf("c")] }),
+          },
+        ],
+        mode: "all",
+        jobs: 1,
+        execute: () => {
+          started += 1;
+          throw new Error("browser install failed");
+        },
+      });
+      await expect(crashing).rejects.toThrow("browser install failed");
+      expect(started).toBe(1);
+      expect(readFileSync(added, "utf8").trim().split("\n")).toHaveLength(1);
+    });
   },
 );

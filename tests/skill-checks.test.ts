@@ -742,66 +742,6 @@ exit 1
 );
 
 test(
-  "jobs run breaks at once in separate worktrees",
-  { tags: ["rule:skill-checks-data-runner"] },
-  async () => {
-    await inTemporaryTree({ "src/code.ts": "export const value = 1;\n" }, async (directory) => {
-      const git = (args: readonly string[]): string => gitInScratchRepository(directory, args);
-      git(["init"]);
-      git(["add", "."]);
-      git(["commit", "-m", "chore: init"]);
-
-      const entry = (name: string) => ({
-        name,
-        why: "Proves parallel execution.",
-        edits: [{ file: "src/code.ts", replace: "value = 1", with: "value = 2" }],
-        steps: [
-          {
-            run: { tool: "vitest" as const, files: ["tests/a.test.ts"] },
-            expect: { fail: [{ file: "tests/a.test.ts", test: "fails" }] },
-          },
-        ],
-      });
-      let active = 0;
-      let mostActive = 0;
-      const worktrees = new Set<string>();
-      const result = await runOneSkill({
-        repoRoot: directory,
-        skill: "verify-scratch",
-        checks: skillChecks({ run: [], breaks: [entry("one"), entry("two")] }),
-        mode: "breaks",
-        jobs: 2,
-        execute: async (_run, worktree) => {
-          worktrees.add(worktree);
-          active += 1;
-          mostActive = Math.max(mostActive, active);
-          await new Promise((resolvePromise) => setTimeout(resolvePromise, 25));
-          active -= 1;
-          return {
-            end: { kind: "exited", code: 1 },
-            output: "",
-            tests: [
-              {
-                file: "tests/a.test.ts",
-                name: "fails",
-                state: "failed",
-                messages: [],
-                ms: 1,
-              },
-            ],
-          };
-        },
-      });
-
-      expect(result.ok, result.problems.join("\n")).toBe(true);
-      expect(mostActive).toBe(2);
-      expect(worktrees.size).toBe(2);
-      expect(git(["worktree", "list", "--porcelain"]).match(/^worktree /gm)).toHaveLength(1);
-    });
-  },
-);
-
-test(
   "runCommand kills a timed-out command's process group",
   { tags: ["rule:skill-checks-data-runner"] },
   async () => {

@@ -78,7 +78,7 @@ function reachesTheApp(
   );
 }
 
-export type Reach = {
+type Reach = {
   readonly closureOf: (entries: readonly string[]) => string[];
   readonly firstReaching: (changed: readonly string[]) => string | undefined;
 };

@@ -109,7 +109,7 @@ type GateJobOptions = {
   skippedBy?: Decision;
 };
 
-export type Decision = {
+type Decision = {
   id: string;
   command: string;
   env: Record<string, unknown>;

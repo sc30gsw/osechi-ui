@@ -3,13 +3,13 @@ import type { Run, SkillChecks } from "#/scripts/skill-checks.ts";
 
 export type Shard = { readonly index: number; readonly count: number };
 
-export type CostedTask = {
+type CostedTask = {
   readonly key: string;
   readonly order: number;
   readonly cost: number;
 };
 
-export type Measured = Readonly<Record<string, number>>;
+type Measured = Readonly<Record<string, number>>;
 
 const stepCost: Record<Run["tool"], number> = { e2e: 3, vitest: 2, check: 1, tlc: 1 };
 const quickRunFactor = 3;

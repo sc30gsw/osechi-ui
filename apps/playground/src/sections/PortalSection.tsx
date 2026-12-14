@@ -13,9 +13,11 @@ export function PortalSection() {
       <Portal reuseTargetNode={false} id="portal-own" class="portal-own" ref={refOf("Portal")}>
         <p data-testid="portal-own-content">Rendered in a node of its own</p>
       </Portal>
-      <div id="portal-target" data-testid="portal-target" />
+      <div id="portal-target" data-testid="portal-target" style={{ height: "2rem" }} />
       <Portal target="#portal-target">
-        <p data-testid="portal-selected">Rendered in the element the selector names</p>
+        <p data-testid="portal-selected" style={{ margin: 0 }}>
+          Rendered in the element the selector names
+        </p>
       </Portal>
       <OptionalPortal withinPortal={false}>
         <p data-testid="portal-in-place">Rendered in place</p>

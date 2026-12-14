@@ -6,7 +6,7 @@ import {
   type PortalNodeOptions,
   sharedNodeOf,
 } from "#/src/portal-node.ts";
-import { defaultsOf, extend, withDefaults, withProps } from "#/src/parts.ts";
+import { defaultsOf, withDefaults } from "#/src/parts.ts";
 
 export type PortalProps = PortalNodeOptions & {
   /** Where the children are rendered: an element, or a selector for the first element that matches it. A selector that matches nothing, or is not a valid selector, falls back to a node the portal creates and appends to the body. Unless given, the children go to a node the portal creates. */
@@ -69,6 +69,3 @@ export function Portal(rawProps: PortalProps): JSX.Element {
     <Show when={node()}>{(mount) => <Mounted mount={mount()}>{props.children}</Mounted>}</Show>
   );
 }
-
-Portal.extend = extend<PortalProps>;
-Portal.withProps = withProps(Portal);

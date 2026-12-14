@@ -86,20 +86,44 @@ export const portalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
-      says: "a Portal writes its class, style and id on the node it creates",
+      says: "a Portal writes its class, split at its spaces, on the node it creates",
       about: "prop class",
+      fixture: fixture("Box", {}, [
+        fixture("Portal", { reuseTargetNode: false, class: "one  two", id: "made" }, "Content"),
+      ]),
+      assert: ({ root }) => {
+        expect([...(portalsIn(root, "#made")[0]?.classList ?? [])], "classList").toEqual([
+          "one",
+          "two",
+        ]);
+      },
+      status: "holds",
+    },
+    {
+      says: "a Portal writes its id on the node it creates",
+      about: "prop id",
+      fixture: fixture("Box", {}, [
+        fixture("Portal", { reuseTargetNode: false, id: "made" }, "Content"),
+      ]),
+      assert: ({ root }) => {
+        expect(portalsIn(root, "#made")[0]?.getAttribute("data-portal"), "data-portal").toBe(
+          "true",
+        );
+      },
+      status: "holds",
+    },
+    {
+      says: "a Portal writes a style given as an object on the node it creates",
+      about: "prop style",
       fixture: fixture("Box", {}, [
         fixture(
           "Portal",
-          { reuseTargetNode: false, class: "one  two", style: { color: "red" }, id: "made" },
+          { reuseTargetNode: false, style: { color: "red" }, id: "objected" },
           "Content",
         ),
       ]),
       assert: ({ root }) => {
-        const node = portalsIn(root, "#made")[0];
-        expect(node?.classList.contains("one"), "one").toBe(true);
-        expect(node?.classList.contains("two"), "two").toBe(true);
-        expect(node?.style.color, "style").toBe("red");
+        expect(portalsIn(root, "#objected")[0]?.style.color, "style").toBe("red");
       },
       status: "holds",
     },

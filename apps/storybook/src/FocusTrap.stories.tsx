@@ -8,7 +8,7 @@ const meta = {
   component: FocusTrap,
   argTypes: argTypesOf(FocusTrap),
   args: {
-    active: true,
+    active: false,
     children: (
       <div data-testid="trap">
         <button
@@ -41,6 +41,7 @@ type Story = ComponentStory<typeof meta>;
 export const Configurator: Story = configuratorOf(meta);
 
 export const HoldingFocusInItsElement: Story = {
+  args: { active: true },
   play: async ({ canvas }) => {
     const trap = canvas.getByTestId("trap");
     await waitFor(() => expect(trap).toContainElement(document.activeElement as HTMLElement));
@@ -48,7 +49,6 @@ export const HoldingFocusInItsElement: Story = {
 };
 
 export const Inactive: Story = {
-  args: { active: false },
   play: async ({ canvas }) => {
     await expect(canvas.getByTestId("trap")).not.toContainElement(
       document.activeElement as HTMLElement,

@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import { createUniqueId, merge, Show, untrack } from "solid-js";
+import { createUniqueId, Show, untrack } from "solid-js";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
 import { createBehaviour, dialog } from "#/src/headless.ts";
 import {
@@ -125,14 +125,6 @@ const modalOf = (trapFocus: boolean, lockScroll: boolean): boolean | "trap-focus
 export function Modal(rawProps: ModalProps) {
   const props = withDefaults(defaults, rawProps);
   const titleId = createUniqueId();
-  const given = merge(props, {
-    get attributes() {
-      return {
-        ...props.attributes,
-        close: { ...props.closeButtonProps, ...props.attributes?.close },
-      };
-    },
-  });
   const behaviour = createBehaviour(dialog, () => ({
     open: props.opened,
     modal: modalOf(props.trapFocus, props.lockScroll),
@@ -146,7 +138,8 @@ export function Modal(rawProps: ModalProps) {
   }));
   const isShown = () => behaviour.present("content");
   const { root, part } = behaviour.bind(
-    createParts("Modal", styles, given, {
+    createParts("Modal", styles, props, {
+      attributesOf: { close: () => props.closeButtonProps },
       keep: [
         "label",
         "children",

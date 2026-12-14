@@ -4,6 +4,7 @@ import { expect, test } from "vite-plus/test";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 const e2eFiles = globSync("apps/playground/tests/*.e2e.ts", { cwd: repositoryRoot }).sort();
+const legacyCap = 28;
 const captionsModule = "#/tests/support/captions.ts";
 const legacy = new Set([
   "accordion.e2e.ts",
@@ -44,6 +45,14 @@ function captionTexts(text: string): string[] {
   return [...text.matchAll(/\bcaption\(([^;]*?)\);/gs)].map(([, call = ""]) => call);
 }
 
+function distinctCalls(captions: readonly string[]): boolean {
+  return captions.some((first, at) =>
+    captions.some(
+      (second, other) => at !== other && /\bbefore\b/i.test(first) && /\bafter\b/i.test(second),
+    ),
+  );
+}
+
 export function problemsWith(text: string): string[] {
   const tests = text.match(/\btest\(/g)?.length ?? 0;
   const focused = text.match(/\bfocusOn\(/g)?.length ?? 0;
@@ -55,12 +64,11 @@ export function problemsWith(text: string): string[] {
       : [
           `call focusOn in each test (${focused} calls for ${tests} tests), so the recording shows only the component under test`,
         ]),
-    ...(captions.some((call) => /\bbefore\b/i.test(call))
+    ...(distinctCalls(captions)
       ? []
-      : ["caption a feature's state before it is switched, with the word before"]),
-    ...(captions.some((call) => /\bafter\b/i.test(call))
-      ? []
-      : ["caption a feature's state after it is switched, with the word after"]),
+      : [
+          "caption a feature's state before it is switched and, in another caption call, its state after, with the words before and after",
+        ]),
   ];
 }
 
@@ -76,7 +84,8 @@ test(
   },
 );
 
-test("the legacy list names only e2e files that exist and do not yet caption, so it only shrinks", () => {
+test("the legacy list names only e2e files that exist and do not yet caption, and it is not longer than its cap", () => {
+  expect(legacy.size).toBeLessThanOrEqual(legacyCap);
   const present = new Set(e2eFiles.map((file) => file.split("/").at(-1)));
   const stale = [...legacy].filter((name) => !present.has(name));
   const captioned = [...legacy].filter((name) =>
@@ -89,6 +98,10 @@ test("the legacy list names only e2e files that exist and do not yet caption, so
 
 test.for([
   ["a test that names no caption", `test("x", async () => { await toggle("A"); });`],
+  [
+    "one caption that says before and after",
+    `import { caption, focusOn } from "${captionsModule}";\ntest("x", async () => { await focusOn(b, "s", "C"); await caption(b, "C", "before and after"); });`,
+  ],
   [
     "captions that say only before",
     `import { caption, focusOn } from "${captionsModule}";\ntest("x", async () => { await focusOn(b, "s", "C"); await caption(b, "C", "before"); });`,

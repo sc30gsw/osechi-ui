@@ -19,7 +19,7 @@ const toggles = [
 type Toggle = (typeof toggles)[number];
 
 export function OverlaySection() {
-  const [on, setOn] = createSignal<ReadonlySet<Toggle>>(new Set());
+  const [on, setOn] = createSignal<ReadonlySet<Toggle>>(new Set<Toggle>(["Overlay"]));
   const flip = (name: Toggle) =>
     setOn((current) => {
       const next = new Set(current);

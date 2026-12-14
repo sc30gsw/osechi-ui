@@ -71,19 +71,27 @@ describe("Overlay in a freshly hydrated page", () => {
       await caption(browser, "Overlay", `${name}: after (on). ${check}`);
     };
 
-    await caption(browser, "Overlay", "Overlay: before (hidden). The stripes are bright.");
+    await caption(
+      browser,
+      "Overlay",
+      "Overlay: before (shown). It darkens the sample: black at 0.6.",
+    );
+    const plain = await look();
+    expect(plain.present).toBe(true);
+    expect(plain.background).toBe("0 0 0 / 0.6");
+    expect(plain.position).toBe("absolute");
+
+    await toggle("Overlay");
+    await caption(browser, "Overlay", "Overlay: after (hidden). The stripes are bright.");
     expect((await look()).present).toBe(false);
 
     await toggle("Overlay");
     await caption(
       browser,
       "Overlay",
-      "Overlay: after (shown). It darkens the sample: black at 0.6.",
+      "Overlay: before the props below (shown again, black at 0.6).",
     );
-    const plain = await look();
-    expect(plain.present).toBe(true);
-    expect(plain.background).toBe("0 0 0 / 0.6");
-    expect(plain.position).toBe("absolute");
+    expect((await look()).present).toBe(true);
 
     await turnOn("Dim to 0.9", "The overlay gets darker: 0.9.", async () =>
       expect((await look()).background).toBe("0 0 0 / 0.6"),
@@ -129,9 +137,5 @@ describe("Overlay in a freshly hydrated page", () => {
     );
     expect((await look()).position).toBe("fixed");
     await toggle("Fixed");
-
-    await toggle("Overlay");
-    await caption(browser, "Overlay", "Overlay: hidden again. The stripes are bright again.");
-    expect((await look()).present).toBe(false);
   });
 });

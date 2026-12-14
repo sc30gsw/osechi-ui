@@ -1106,7 +1106,7 @@ test.for([
   [true, true],
   [false, false],
 ])(
-  "an Overlay's scene gives it a child, so with center %s the child is in the middle of the box: %s, and the printed code holds it",
+  "an Overlay's scene gives it a child, so with center %s the child is vertically in the middle of the box: %s, and the printed code holds it",
   ([center, centred]) => {
     const host = mount("Overlay", undefined, undefined, { center });
     const child = [...preview(host).querySelectorAll("*")].find(

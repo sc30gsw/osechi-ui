@@ -10,7 +10,7 @@ describe("the Portal section in a freshly hydrated page", () => {
     hydrated,
     screen,
   }) => {
-    await focusOn(browser, "portal", "Portal");
+    await focusOn(browser, "portal", "Portal", ["#portal-own", "[data-osechi-shared-portal-node]"]);
     const page = playwrightPage(hydrated);
     const toggle = (name: string) => screen.getByRole("button", { name, exact: true }).click();
     const parentOf = (testId: string) => page.getByTestId(testId).locator("..");

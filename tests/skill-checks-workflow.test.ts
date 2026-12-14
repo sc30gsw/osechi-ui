@@ -100,7 +100,7 @@ test(
     expect(browsers?.run).toBe("vp exec playwright install --with-deps chromium firefox webkit");
     expect(run).toEqual({
       shell: "bash",
-      run: "node scripts/run-skill-checks.ts ${{ matrix.skill }} --jobs 2 | tee skill-checks.log",
+      run: "node scripts/run-skill-checks.ts ${{ matrix.skill }} --jobs 1 | tee skill-checks.log",
     });
     expect(receipt?.run).toBe(
       "grep '^- Skill checks: ' skill-checks.log > receipt-${{ matrix.skill }}.txt",

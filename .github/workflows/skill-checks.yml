@@ -74,7 +74,7 @@ jobs:
       - run: vp install
       - run: vp exec playwright install --with-deps chromium firefox webkit
       - shell: bash
-        run: node scripts/run-skill-checks.ts ${{ matrix.skill }} --jobs 2 | tee skill-checks.log
+        run: node scripts/run-skill-checks.ts ${{ matrix.skill }} --jobs 1 | tee skill-checks.log
       - run: "grep '^- Skill checks: ' skill-checks.log > receipt-${{ matrix.skill }}.txt"
       - uses: actions/upload-artifact@v7
         with:

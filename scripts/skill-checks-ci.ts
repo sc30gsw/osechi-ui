@@ -36,7 +36,7 @@ export async function legsOf(root: string, requested: string, base = ""): Promis
     .flatMap(({ skill, loads }) =>
       loads.map((seconds, index) => ({ skill, shard: index + 1, shards: loads.length, seconds })),
     )
-    .sort((a, b) => b.seconds - a.seconds || (a.skill < b.skill ? -1 : 1) || a.shard - b.shard)
+    .sort((a, b) => b.seconds - a.seconds || a.skill.localeCompare(b.skill) || a.shard - b.shard)
     .map(({ skill, shard, shards }) => ({ skill, shard, shards }));
 }
 

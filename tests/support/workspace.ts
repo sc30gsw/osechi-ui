@@ -63,7 +63,7 @@ const registeredLibraries: Readonly<Record<string, LibraryRegistration>> = {
 
 export const libraryHome = "packages/*";
 
-export const ownLibraryPeerRange = "workspace:^";
+export const ownLibraryPeerRange = "workspace:*";
 
 export function runtimeVersions(manifest: Manifest): Record<string, string> {
   return { ...manifest.optionalDependencies, ...manifest.dependencies };

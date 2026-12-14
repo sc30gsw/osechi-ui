@@ -1,44 +1,322 @@
 import { createComponent, render } from "@solidjs/web";
-import { createSignal } from "solid-js";
+import { createSignal, flush } from "solid-js";
 import { expect, test } from "vite-plus/test";
-import { userEvent } from "vite-plus/test/browser";
+import { page as browserPage, userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
 
 const library = (await import("#/dist/index.js")) as typeof Library;
 
-const openings: [string, Record<string, unknown>][] = [
-  ["an open attribute among its root's attributes", { attributes: { root: { open: true } } }],
-  ["an OPEN attribute among its root's attributes", { attributes: { root: { OPEN: true } } }],
-  ["an Open attribute among its root's attributes", { attributes: { root: { Open: true } } }],
-  ["a prop:open among its root's attributes", { attributes: { root: { "prop:open": true } } }],
-  ["a prop:open prop", { "prop:open": true }],
-];
+const stylesheet = document.createElement("link");
+stylesheet.rel = "stylesheet";
+stylesheet.href = new URL("../dist/styles.css", import.meta.url).href;
+await new Promise((loaded, failed) => {
+  stylesheet.addEventListener("load", loaded);
+  stylesheet.addEventListener("error", () => failed(new Error(`${stylesheet.href} did not load.`)));
+  document.head.append(stylesheet);
+});
 
-test.each(openings)("a Modal opened with %s is modal, and Escape closes it", async (_, given) => {
-  const [opened, setOpened] = createSignal(true);
+type Given = Record<string, unknown>;
+
+function mounted(initial: boolean, given: Given = {}) {
+  const [opened, setOpened] = createSignal(initial);
+  const closed: string[] = [];
   const host = document.createElement("div");
   document.body.append(host);
   const dispose = render(
     () =>
       createComponent(library.Modal, {
         label: "Dialog",
+        children: "Body",
+        ...given,
         get opened() {
           return opened();
         },
-        onClose: () => setOpened(false),
-        children: "Body",
-        ...given,
-      }),
+        onClose: () => {
+          closed.push("closed");
+          setOpened(false);
+        },
+      } as never),
     host,
   );
-  try {
-    const dialog = host.querySelector("dialog");
-    await expect.poll(() => dialog?.matches(":modal")).toBe(true);
-    await userEvent.keyboard("{Escape}");
-    await expect.poll(() => dialog?.open).toBe(false);
-    expect(opened(), "the app's opened after Escape").toBe(false);
-  } finally {
-    dispose();
-    host.remove();
+  return {
+    host,
+    opened,
+    setOpened,
+    closed,
+    [Symbol.dispose]() {
+      dispose();
+      host.remove();
+    },
+  };
+}
+
+const content = (host: HTMLElement) => host.querySelector<HTMLElement>("[role=dialog]");
+
+test("an open Modal is a dialog named by its label, and Escape closes it once", async () => {
+  using page = mounted(true);
+  await expect.poll(() => content(page.host)?.matches(":popover-open")).toBe(true);
+  expect(content(page.host)?.getAttribute("aria-modal")).toBe("true");
+  expect(content(page.host)?.getAttribute("aria-labelledby")).toBe(
+    page.host.querySelector("h2")?.id,
+  );
+  await userEvent.keyboard("{Escape}");
+  await expect.poll(() => page.opened()).toBe(false);
+  expect(page.closed).toEqual(["closed"]);
+  await expect.poll(() => content(page.host)?.matches(":popover-open")).toBe(false);
+});
+
+test("the close button closes the Modal and a press inside it does not", async () => {
+  using page = mounted(true);
+  await expect.poll(() => content(page.host)?.matches(":popover-open")).toBe(true);
+  await userEvent.click(page.host.querySelector("h2") as HTMLElement);
+  expect(page.opened()).toBe(true);
+  await userEvent.click(page.host.querySelector("button") as HTMLElement);
+  await expect.poll(() => page.opened()).toBe(false);
+  expect(page.closed).toEqual(["closed"]);
+});
+
+test("a press on the overlay closes the Modal", async () => {
+  using page = mounted(true);
+  await expect.poll(() => content(page.host)?.matches(":popover-open")).toBe(true);
+  const overlay = page.host.querySelector("[data-slot=dialog-backdrop]") as HTMLElement;
+  await browserPage.elementLocator(overlay).click({ position: { x: 2, y: 2 } });
+  await expect.poll(() => page.opened()).toBe(false);
+  expect(page.closed).toEqual(["closed"]);
+});
+
+test("the app opening and closing the Modal calls no onClose", async () => {
+  using page = mounted(false);
+  expect(content(page.host)?.matches(":popover-open") ?? false).toBe(false);
+  page.setOpened(true);
+  flush();
+  await expect.poll(() => content(page.host)?.matches(":popover-open")).toBe(true);
+  page.setOpened(false);
+  flush();
+  await expect.poll(() => content(page.host)?.matches(":popover-open") ?? false).toBe(false);
+  expect(page.closed).toEqual([]);
+});
+
+const overlayOf = (host: HTMLElement) =>
+  host.querySelector<HTMLElement>("[data-slot=dialog-backdrop]");
+
+const shown = (host: HTMLElement) => expect.poll(() => content(host)?.matches(":popover-open"));
+
+test("closeOnEscape false keeps the Modal open on Escape and calls no onClose", async () => {
+  using page = mounted(true, { closeOnEscape: false });
+  await shown(page.host).toBe(true);
+  await userEvent.keyboard("{Escape}");
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  expect(page.opened()).toBe(true);
+  expect(page.closed).toEqual([]);
+  expect(content(page.host)?.matches(":popover-open")).toBe(true);
+});
+
+test("closeOnClickOutside false keeps the Modal open on a press on the overlay", async () => {
+  using page = mounted(true, { closeOnClickOutside: false });
+  await shown(page.host).toBe(true);
+  await browserPage
+    .elementLocator(overlayOf(page.host) as HTMLElement)
+    .click({ position: { x: 2, y: 2 } });
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  expect(page.opened()).toBe(true);
+  expect(page.closed).toEqual([]);
+});
+
+test("withOverlay false renders no overlay, and withCloseButton false no Close button", async () => {
+  using page = mounted(true, { withOverlay: false, withCloseButton: false });
+  await shown(page.host).toBe(true);
+  expect(overlayOf(page.host)).toBeNull();
+  expect(page.host.querySelector("button")).toBeNull();
+  expect(page.host.querySelector("h2")?.textContent).toBe("Dialog");
+});
+
+test("closeButtonProps reach the Close button", async () => {
+  using page = mounted(true, { closeButtonProps: { "aria-label": "Dismiss", "data-kept": "y" } });
+  await shown(page.host).toBe(true);
+  const close = page.host.querySelector("button");
+  expect(close?.getAttribute("aria-label")).toBe("Dismiss");
+  expect(close?.getAttribute("data-kept")).toBe("y");
+  await userEvent.click(close as HTMLElement);
+  await expect.poll(() => page.opened()).toBe(false);
+  expect(page.closed).toEqual(["closed"]);
+});
+
+test.each([
+  [true, true],
+  [false, false],
+])(
+  "with returnFocus %s, closing the Modal returns focus to the opener: %s",
+  async (returnFocus, returns) => {
+    const opener = document.createElement("button");
+    opener.textContent = "Open";
+    document.body.append(opener);
+    try {
+      using page = mounted(false, { returnFocus });
+      opener.focus();
+      page.setOpened(true);
+      flush();
+      await shown(page.host).toBe(true);
+      await expect.poll(() => page.host.contains(document.activeElement)).toBe(true);
+      await userEvent.click(page.host.querySelector("button") as HTMLElement);
+      await expect.poll(() => page.opened()).toBe(false);
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      expect(document.activeElement === opener).toBe(returns);
+    } finally {
+      opener.remove();
+    }
+  },
+);
+
+test.each([
+  [true, false],
+  [false, true],
+])(
+  "with trapFocus %s, the page behind the open Modal can take focus: %s",
+  async (trapFocus, can) => {
+    const behind = document.createElement("button");
+    behind.textContent = "Behind";
+    document.body.append(behind);
+    try {
+      using page = mounted(false, { trapFocus });
+      page.setOpened(true);
+      flush();
+      await shown(page.host).toBe(true);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      behind.focus();
+      expect(document.activeElement === behind).toBe(can);
+    } finally {
+      behind.remove();
+    }
+  },
+);
+
+test.each([
+  [true, true],
+  [false, false],
+])(
+  "with lockScroll %s, the page behind the open Modal is locked: %s",
+  async (lockScroll, locked) => {
+    expect(getComputedStyle(document.documentElement).overflow).not.toBe("hidden");
+    using page = mounted(false, { lockScroll });
+    page.setOpened(true);
+    flush();
+    await shown(page.host).toBe(true);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    const during = [document.documentElement, document.body].map(
+      (node) => getComputedStyle(node).overflow,
+    );
+    expect(during.some((overflow) => overflow === "hidden") || during.includes("clip")).toBe(
+      locked,
+    );
+  },
+);
+
+test.each([
+  [true, "true"],
+  [false, null],
+])("with lockScroll %s, the open dialog's aria-modal is %s", async (lockScroll, ariaModal) => {
+  using page = mounted(true, { lockScroll });
+  await shown(page.host).toBe(true);
+  expect(content(page.host)?.getAttribute("aria-modal")).toBe(ariaModal);
+});
+
+test("a Modal that does not keep its content mounted holds none while closed", async () => {
+  using page = mounted(true);
+  await shown(page.host).toBe(true);
+  expect(page.host.textContent).toContain("Body");
+  page.setOpened(false);
+  flush();
+  await expect.poll(() => page.host.textContent?.includes("Body")).toBe(false);
+});
+
+test.each([
+  ["activity", false],
+  ["display-none", true],
+])(
+  "a kept closed Modal with keepMountedMode %s keeps its content and is display none: %s",
+  async (keepMountedMode, hidden) => {
+    using page = mounted(true, { keepMounted: true, keepMountedMode });
+    await shown(page.host).toBe(true);
+    page.setOpened(false);
+    flush();
+    await expect.poll(() => content(page.host)?.matches(":popover-open") ?? false).toBe(false);
+    expect(page.host.textContent).toContain("Body");
+    expect((page.host.firstElementChild as HTMLElement).style.display === "none").toBe(hidden);
+  },
+);
+
+function buttonBehind(style = "") {
+  const button = document.createElement("button");
+  button.textContent = "Behind";
+  button.style.cssText = style;
+  let pressed = 0;
+  button.addEventListener("click", () => {
+    pressed += 1;
+  });
+  document.body.append(button);
+  return {
+    button,
+    pressed: () => pressed,
+    [Symbol.dispose]() {
+      button.remove();
+    },
+  };
+}
+
+test("a short Modal is as tall as its content, and one taller than the window stays inside it and scrolls to its end", async () => {
+  {
+    using page = mounted(true);
+    await shown(page.host).toBe(true);
+    const dialog = content(page.host) as HTMLElement;
+    expect(dialog.getBoundingClientRect().height).toBeLessThan(window.innerHeight / 2);
   }
+  const tall = document.createElement("div");
+  tall.style.height = "3000px";
+  const end = document.createElement("button");
+  end.textContent = "End";
+  using page = mounted(true, { children: [tall, end] });
+  await shown(page.host).toBe(true);
+  const dialog = content(page.host) as HTMLElement;
+  const box = dialog.getBoundingClientRect();
+  expect(box.top).toBeGreaterThanOrEqual(0);
+  expect(box.bottom).toBeLessThanOrEqual(window.innerHeight);
+  expect(dialog.scrollHeight).toBeGreaterThan(dialog.clientHeight);
+  dialog.scrollTop = dialog.scrollHeight;
+  const reached = end.getBoundingClientRect();
+  expect(reached.top).toBeGreaterThanOrEqual(box.top);
+  expect(reached.bottom).toBeLessThanOrEqual(box.bottom);
+});
+
+test.each([{ lockScroll: false }, { trapFocus: false }])(
+  "with %o a press on the page behind reaches it, and closes the Modal only while closeOnClickOutside is on",
+  async (given) => {
+    using behind = buttonBehind("position:fixed;left:0;bottom:0;width:6rem;height:3rem");
+    {
+      using page = mounted(true, { closeOnClickOutside: false, ...given });
+      await shown(page.host).toBe(true);
+      await userEvent.click(behind.button);
+      expect(behind.pressed()).toBe(1);
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      expect(page.opened()).toBe(true);
+    }
+    using page = mounted(true, given);
+    await shown(page.host).toBe(true);
+    await userEvent.click(behind.button);
+    expect(behind.pressed()).toBe(2);
+    await expect.poll(() => page.opened()).toBe(false);
+  },
+);
+
+test("with trapFocus false, Escape closes the Modal only while focus is inside it", async () => {
+  using behind = buttonBehind();
+  using page = mounted(true, { trapFocus: false });
+  await shown(page.host).toBe(true);
+  behind.button.focus();
+  await userEvent.keyboard("{Escape}");
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  expect(page.opened()).toBe(true);
+  (page.host.querySelector("button") as HTMLElement).focus();
+  await userEvent.keyboard("{Escape}");
+  await expect.poll(() => page.opened()).toBe(false);
+  expect(page.closed).toEqual(["closed"]);
 });

@@ -572,29 +572,32 @@ test.for(configuredComponents)("%s's groups come in one order", (name) => {
 
 test("dismissing an opened Modal turns opened off and typing its label does not reopen it", async () => {
   const host = mount("Modal");
+  openEveryGroup(host);
   const within = page.elementLocator(host);
   const opened = within.getByRole("switch", { name: "opened", exact: true });
   const label = within.getByRole("textbox", { name: "label", exact: true });
-  const dialog = () => preview(host).querySelector("dialog");
+  const dialog = () => preview(host).querySelector("[role=dialog]");
+  const shown = () => dialog()?.matches(":popover-open") ?? false;
 
+  const toggle = opened.element() as HTMLInputElement;
   await userEvent.click(opened);
   flush();
-  expect(dialog()?.open).toBe(true);
-  expect((opened.element() as HTMLInputElement).checked).toBe(true);
+  await expect.poll(shown).toBe(true);
+  expect(toggle.checked).toBe(true);
 
   await userEvent.keyboard("{Escape}");
   flush();
-  await expect.poll(() => dialog()?.open).toBe(false);
-  expect((opened.element() as HTMLInputElement).checked).toBe(false);
+  await expect.poll(shown).toBe(false);
+  expect(toggle.checked).toBe(false);
   expect(code(host)).toContain("opened={false}");
 
   await userEvent.fill(label, "Account");
   flush();
-  expect(dialog()?.open).toBe(false);
+  expect(shown()).toBe(false);
   expect(code(host)).toContain('label="Account"');
 });
 
-test("PreviewOf tracks each prop independently so changing label does not reopen a closed dialog", () => {
+test("PreviewOf tracks each prop independently so changing label updates the dialog in place and does not show a hidden one again", async () => {
   const input = inputOf("Modal");
   const [label, setLabel] = createSignal("Settings");
   const host = document.createElement("div");
@@ -607,6 +610,7 @@ test("PreviewOf tracks each prop independently so changing label does not reopen
           name: "Modal",
           props: [
             ["label", label()],
+            ["keepMounted", true],
             ["opened", true],
           ],
         }}
@@ -622,14 +626,15 @@ test("PreviewOf tracks each prop independently so changing label does not reopen
     },
   });
   flush();
-  const dialog = host.querySelector("dialog");
-  expect(dialog?.open).toBe(true);
-  dialog?.close();
-  expect(dialog?.open).toBe(false);
+  const dialog = host.querySelector<HTMLElement>("[role=dialog]");
+  const shown = () => dialog?.matches(":popover-open") ?? false;
+  await expect.poll(shown).toBe(true);
+  dialog?.hidePopover();
+  await expect.poll(shown).toBe(false);
 
   setLabel("Preferences");
   flush();
-  expect(dialog?.open).toBe(false);
+  expect(shown()).toBe(false);
   expect(dialog?.textContent).toContain("Preferences");
 });
 

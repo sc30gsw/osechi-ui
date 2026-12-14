@@ -229,9 +229,8 @@ test.each(builtComponents)(
   },
 );
 
-test("input validity and the modal backdrop compile to the platform's own selectors", () => {
+test("input validity compiles to the platform's own selector", () => {
   expect(stylesheet).toMatch(new RegExp(`\\.${LIBRARY_CLASS_PREFIX}\\w+:user-invalid\\{`));
-  expect(stylesheet).toMatch(new RegExp(`\\.${LIBRARY_CLASS_PREFIX}\\w+::backdrop\\{`));
 });
 
 test(

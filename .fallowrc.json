@@ -19,6 +19,7 @@
     "scripts/require-agent-budget.mjs",
     "scripts/copy-kit-skills.ts",
     "scripts/spec-ledger.ts",
+    "scripts/vitest-project-scopes.ts",
     "scripts/chart-model.ts",
     "scripts/check-model.ts",
     "scripts/write-migration.ts",

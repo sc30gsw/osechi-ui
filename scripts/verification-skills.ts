@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, globSync, readFileSync, statSync } from "node:fs";
+import { existsSync, globSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join, matchesGlob, relative } from "node:path";
 import { parseMarkdown } from "#/scripts/markdown.ts";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
@@ -99,6 +99,21 @@ export function verificationSkillKind(directory: string): VerificationSkillKind 
   if (name.startsWith(formalSkillPrefix)) return "formal";
   if (!name.startsWith(verificationSkillPrefix)) return undefined;
   return existsSync(join(directory, featureMapIndex)) ? "app" : "check";
+}
+
+export function checkSkillNames(root: string): string[] {
+  const skillsRoot = join(root, ".agents/skills");
+  return readdirSync(skillsRoot)
+    .filter((name) => {
+      const directory = join(skillsRoot, name);
+      const kind = verificationSkillKind(directory);
+      return (
+        (kind === "check" || kind === "formal") &&
+        existsSync(join(directory, "SKILL.md")) &&
+        existsSync(join(directory, "checks.ts"))
+      );
+    })
+    .sort();
 }
 
 export function skillDocuments(

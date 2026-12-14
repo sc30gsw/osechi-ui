@@ -46,7 +46,7 @@ test("receiptProblems refuses missing, duplicate, stale or unneeded receipts and
       `${receiptLine}verify-primitives 111111111111, verify-story-contract bbbbbbbbbbbb`,
     ),
   ).toEqual([
-    "verify-primitives was checked at 111111111111, but its covered tree at the head digests to aaaaaaaaaaaa. Run `node scripts/run-skill-checks.ts verify-primitives` and replace the line with the one it prints.",
+    "verify-primitives was checked at 111111111111, but its covered tree at the head digests to aaaaaaaaaaaa. Take its receipt from the CI run of the pushed head and replace the line with it.",
   ]);
   expect(
     problems(

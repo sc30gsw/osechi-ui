@@ -28,6 +28,7 @@ const portaled = () => document.querySelector<HTMLElement>("[data-testid=portale
 export const Configurator: Story = configuratorOf(meta);
 
 export const SharedNode: Story = {
+  args: { reuseTargetNode: true },
   play: async ({ canvas }) => {
     await waitFor(() => expect(portaled()).not.toBeNull());
     await expect(canvas.queryByTestId("portaled")).toBeNull();

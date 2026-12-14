@@ -40,7 +40,7 @@ const cases: Case[] = [
     untyped(library.Modal),
     {
       label: "Dialog",
-      opened: false,
+      opened: true,
       attributes: { close: { ...notAttributeNames, "data-kept": "y" } },
     },
     "button",

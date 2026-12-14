@@ -364,12 +364,12 @@ export const fixtures: {
     props: { children: "Content" },
   },
   Modal: {
-    tag: "dialog",
+    tag: "div",
     booleanAttribute: "hidden",
     takesDisplay: false,
     polymorphic: false,
     elementProps: { children: true },
-    props: { label: "Label", opened: false, children: "Content" },
+    props: { label: "Label", opened: true, children: "Content" },
   },
   SimpleGrid: {
     tag: "div",

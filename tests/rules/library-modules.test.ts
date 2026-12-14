@@ -278,10 +278,6 @@ const layoutReadsAtTheEvent: readonly { file: string; reason: string }[] = [
       "it reads the panel's style when the behaviour reports a change settled, so the engine has started the transition it then waits for",
   },
   {
-    file: "packages/core/src/light-dismiss.ts",
-    reason: "it reads the dialog's box at each press, to tell a press outside it",
-  },
-  {
     file: "packages/core/src/step-over-disabled.ts",
     reason: "it reads the list's direction at each key, to tell which arrow moves forward",
   },

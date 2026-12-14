@@ -28,7 +28,7 @@ function setUp() {
 const workflow = workflowAt<SkillChecksTrigger>(file);
 
 test(
-  "every check skill's breaks run weekly, on demand for the skills and the branch the dispatch names, and on every push to a branch for the skills the branch changes",
+  "every check skill's breaks run weekly, on demand for the skills and the branch the dispatch names, and on a push to a branch whose head commit says Skill-Checks: run, for the skills the branch changes",
   { tags: ["rule:job-weekly-skill-checks"] },
   () => {
     const schedules = workflow.on?.schedule ?? [];
@@ -52,7 +52,8 @@ test(
       "Skill checks for ${{ inputs.ref || github.ref_name }}: ${{ inputs.skills || (github.event_name == 'push' && 'the skills the branch changes') || 'every skill' }}",
     );
     expect(workflow.concurrency).toEqual({
-      group: "skill-checks-${{ github.event_name == 'push' && github.ref || github.run_id }}",
+      group:
+        "skill-checks-${{ github.event_name == 'push' && contains(github.event.head_commit.message, 'Skill-Checks: run') && github.ref || github.run_id }}",
       "cancel-in-progress": "${{ github.event_name == 'push' }}",
     });
     expect(workflow.permissions).toEqual({ contents: "read" });
@@ -72,12 +73,14 @@ test(
 );
 
 test(
-  "the plan job lists the legs from the checked out branch and sets no condition",
+  "the plan job lists the legs from the checked out branch, and a push starts it only when its head commit says Skill-Checks: run",
   { tags: ["rule:job-weekly-skill-checks"] },
   () => {
     const plan = workflow.jobs?.plan;
     expect(plan).not.toHaveProperty("needs");
-    expect(plan).not.toHaveProperty("if");
+    expect(plan?.if).toBe(
+      "${{ github.event_name != 'push' || contains(github.event.head_commit.message, 'Skill-Checks: run') }}",
+    );
     expect(plan?.["timeout-minutes"]).toBe(10);
     expect(plan?.outputs).toEqual({
       matrix: "${{ steps.plan.outputs.matrix }}",

@@ -1,7 +1,8 @@
-import { Box, Button, FocusTrap, Group, OptionalPortal, Portal } from "@osechi/core";
+import { Box, Button, FocusTrap, OptionalPortal, Portal } from "@osechi/core";
 import type { JSX } from "@solidjs/web";
-import { createSignal, For, Show } from "solid-js";
+import { Show } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
+import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
 
 const toggles = [
   "Shared node",
@@ -31,26 +32,11 @@ const box: JSX.CSSProperties = {
 };
 
 export function PortalSection() {
-  const [on, setOn] = createSignal<ReadonlySet<Toggle>>(new Set<Toggle>(["Own node"]));
-  const flip = (name: Toggle) =>
-    setOn((current) => {
-      const next = new Set(current);
-      if (!next.delete(name)) next.add(name);
-      return next;
-    });
-  const has = (name: Toggle) => on().has(name);
+  const { has, flip } = createToggles<Toggle>(["Own node"]);
   return (
     <Box component="section" id="portal" aria-label="Portal">
       <h2>Portal</h2>
-      <Group>
-        <For each={toggles}>
-          {(name) => (
-            <Button aria-pressed={has(name) ? "true" : "false"} onClick={() => flip(name)}>
-              {name}
-            </Button>
-          )}
-        </For>
-      </Group>
+      <ToggleButtons names={toggles} has={has} flip={flip} />
       <p>Source box: the paragraph starts here.</p>
       <div data-testid="portal-source" style={box}>
         <OptionalPortal withinPortal={has("Move the paragraph")} target="#portal-target">

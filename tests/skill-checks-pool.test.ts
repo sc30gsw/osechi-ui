@@ -1,0 +1,85 @@
+import { expect, test } from "vite-plus/test";
+import { runSkillsInWorktrees } from "#/scripts/run-skill-checks.ts";
+import { skillChecks, type Observed } from "#/scripts/skill-checks.ts";
+import { gitInScratchRepository } from "#/tests/support/git.ts";
+import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
+
+const passed: Observed = { end: { kind: "exited", code: 0 }, output: "", tests: [] };
+const failed: Observed = { end: { kind: "exited", code: 1 }, output: "", tests: [] };
+
+function breakOf(name: string) {
+  return {
+    name,
+    why: "A pool test.",
+    edits: [{ file: "src/code.ts", replace: "value = 1", with: "value = 2" }],
+    steps: [
+      {
+        run: { tool: "vitest" as const, files: [`tests/${name}.test.ts`] },
+        expect: { fail: [{ file: `tests/${name}.test.ts`, test: "checks value" }] },
+      },
+    ],
+  };
+}
+
+test(
+  "one pool of worktrees runs the quick runs and breaks of every skill at once, never more at a time than jobs, and each skill gets only its own problems in the order of its checks",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    await inTemporaryTree({ "src/code.ts": "export const value = 1;\n" }, async (directory) => {
+      const git = (args: readonly string[]) => gitInScratchRepository(directory, args);
+      git(["init"]);
+      git(["add", "."]);
+      git(["commit", "-m", "chore: init"]);
+
+      let running = 0;
+      let mostRunning = 0;
+      const worktrees = new Set<string>();
+      const skills = [
+        {
+          skill: "verify-first",
+          checks: skillChecks({
+            run: [
+              { tool: "vitest", files: ["tests/a.test.ts"], projects: ["node"] },
+              { tool: "vitest", files: ["tests/b.test.ts"], projects: ["node"] },
+            ],
+            breaks: [breakOf("a")],
+          }),
+        },
+        {
+          skill: "verify-second",
+          checks: skillChecks({ run: [], breaks: [breakOf("b"), breakOf("c")] }),
+        },
+      ];
+
+      const results = await runSkillsInWorktrees({
+        repoRoot: directory,
+        skills,
+        mode: "all",
+        jobs: 2,
+        execute: async (run, worktree) => {
+          running += 1;
+          mostRunning = Math.max(mostRunning, running);
+          worktrees.add(worktree);
+          await new Promise((resolve) => setTimeout(resolve, 50));
+          running -= 1;
+          const isBreak = run.tool === "vitest" && run.projects === undefined;
+          return isBreak
+            ? failed
+            : run.tool === "vitest" && run.files[0]?.includes("b.test")
+              ? failed
+              : passed;
+        },
+      });
+
+      expect(mostRunning).toBe(2);
+      expect(worktrees.size).toBe(2);
+      expect(results.map(({ skill }) => skill)).toEqual(["verify-first", "verify-second"]);
+      const [first, second] = results;
+      expect(first?.problems).toHaveLength(2);
+      expect(first?.problems[0]).toContain("verify-first quick run 2");
+      expect(first?.problems[1]).toContain('break "a"');
+      expect(second?.problems.every((problem) => problem.includes("verify-second"))).toBe(true);
+      expect(git(["worktree", "list", "--porcelain"]).match(/^worktree /gm)).toHaveLength(1);
+    });
+  },
+);

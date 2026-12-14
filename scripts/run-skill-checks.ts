@@ -12,7 +12,7 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
+import { availableParallelism, tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
@@ -105,30 +105,24 @@ function failedTestLine(test: ObservedTest): string {
   return message === undefined ? testNameOf(test) : `${testNameOf(test)}: ${message.trim()}`;
 }
 
-async function runQuickChecks(
+async function runQuickCheck(
   skill: string,
-  runs: readonly Run[],
+  run: Run,
+  index: number,
   worktreeDirectory: string,
   execute: ExecuteCommand,
 ): Promise<string[]> {
-  const problems: string[] = [];
-  for (const [index, run] of runs.entries()) {
-    const env = cleanEnvironment(
-      run.tool === "vitest" || run.tool === "e2e" ? run.seed : undefined,
-    );
-    const observed = await execute(run, worktreeDirectory, env);
-    const { end } = observed;
-    if (end.kind !== "exited" || end.code !== 0) {
-      const failed = observed.tests.filter(({ state }) => state === "failed").map(failedTestLine);
-      const named = withSection(
-        `${skill} quick run ${index + 1} ${describeEnd(end)}.`,
-        "These tests failed:",
-        [...new Set(failed)],
-      );
-      problems.push(withOutputTail(named, observed));
-    }
-  }
-  return problems;
+  const env = cleanEnvironment(run.tool === "vitest" || run.tool === "e2e" ? run.seed : undefined);
+  const observed = await execute(run, worktreeDirectory, env);
+  const { end } = observed;
+  if (end.kind === "exited" && end.code === 0) return [];
+  const failed = observed.tests.filter(({ state }) => state === "failed").map(failedTestLine);
+  const named = withSection(
+    `${skill} quick run ${index + 1} ${describeEnd(end)}.`,
+    "These tests failed:",
+    [...new Set(failed)],
+  );
+  return [withOutputTail(named, observed)];
 }
 
 function restoreEditedFiles(
@@ -146,7 +140,6 @@ async function runBreak(
   worktreeDirectory: string,
   execute: ExecuteCommand,
 ): Promise<string[]> {
-  resetWorktree(worktreeDirectory);
   const originals = entry.edits.map((edit) => {
     const target = mutationTarget(worktreeDirectory, edit.file);
     return {
@@ -174,45 +167,64 @@ async function runBreak(
   }
 }
 
-async function runBreaksInParallel(
-  skill: string,
-  entries: readonly Break[],
-  worktreeDirectories: readonly string[],
-  execute: ExecuteCommand,
-): Promise<string[]> {
-  const problems: string[] = [];
-  let next = 0;
-  async function worker(worktreeDirectory: string): Promise<void> {
-    while (next < entries.length) {
-      const entry = entries[next];
-      next += 1;
-      problems.push(...(await runBreak(skill, entry, worktreeDirectory, execute)));
-    }
-  }
-  const settled = await Promise.allSettled(
-    worktreeDirectories.map((directory) => worker(directory)),
-  );
-  const rejected = settled.find((result) => result.status === "rejected");
-  if (rejected !== undefined && rejected.status === "rejected") throw rejected.reason;
-  return problems;
+export type SkillJob = {
+  readonly skill: string;
+  readonly checks: SkillChecks;
+};
+
+export type RunSkillsOptions = {
+  readonly repoRoot: string;
+  readonly skills: readonly SkillJob[];
+  readonly mode: RunMode;
+  readonly execute?: ExecuteCommand;
+  readonly jobs?: number;
+};
+
+type Task = {
+  readonly skill: string;
+  readonly order: number;
+  readonly run: (worktreeDirectory: string) => Promise<string[]>;
+};
+
+function tasksOf({ skill, checks }: SkillJob, mode: RunMode, execute: ExecuteCommand): Task[] {
+  const quick =
+    mode === "all" || mode === "run"
+      ? checks.run.map((run, index) => ({
+          skill,
+          order: index,
+          run: (worktreeDirectory: string) =>
+            runQuickCheck(skill, run, index, worktreeDirectory, execute),
+        }))
+      : [];
+  const breaks =
+    mode === "all" || mode === "breaks"
+      ? checks.breaks.map((entry, index) => ({
+          skill,
+          order: checks.run.length + index,
+          run: (worktreeDirectory: string) => runBreak(skill, entry, worktreeDirectory, execute),
+        }))
+      : [];
+  return [...quick, ...breaks];
 }
 
-export async function runSkillChecksInWorktree({
+export async function runSkillsInWorktrees({
   repoRoot,
-  skill,
-  checks,
+  skills,
   mode,
   execute = executeNarrowed,
   jobs = 1,
-}: RunSkillOptions): Promise<SkillRunResult> {
+}: RunSkillsOptions): Promise<SkillRunResult[]> {
   if (!Number.isInteger(jobs) || jobs < 1) {
     throw new Error(`jobs must be a positive integer, not ${jobs}.`);
   }
+  const queue = skills.flatMap((job) => tasksOf(job, mode, execute));
+  const found = new Map<string, { order: number; problems: string[] }[]>(
+    skills.map(({ skill }) => [skill, []]),
+  );
   const parentDirectory = realpathSync(mkdtempSync(join(tmpdir(), "osechi-skill-wt-")));
-  const runsBreaks = mode === "all" || mode === "breaks";
-  const worktreeCount = runsBreaks ? Math.min(jobs, Math.max(checks.breaks.length, 1)) : 1;
-  const worktreeDirectories = Array.from({ length: worktreeCount }, (_, index) =>
-    join(parentDirectory, `wt-${index + 1}`),
+  const worktreeDirectories = Array.from(
+    { length: Math.min(jobs, Math.max(queue.length, 1)) },
+    (_, index) => join(parentDirectory, `wt-${index + 1}`),
   );
   const added: string[] = [];
   try {
@@ -223,24 +235,49 @@ export async function runSkillChecksInWorktree({
       installMs = Math.max(installMs, installIfNeeded(worktreeDirectory));
       shareTaskCache(repoRoot, worktreeDirectory);
     }
-    const problems: string[] = [];
-    const [firstWorktree] = worktreeDirectories;
-    if (firstWorktree === undefined) throw new Error("No worktree was created.");
-    if (mode === "all" || mode === "run") {
-      problems.push(...(await runQuickChecks(skill, checks.run, firstWorktree, execute)));
+    async function worker(worktreeDirectory: string): Promise<void> {
+      for (let task = queue.shift(); task !== undefined; task = queue.shift()) {
+        resetWorktree(worktreeDirectory);
+        const problems = await task.run(worktreeDirectory);
+        found.get(task.skill)?.push({ order: task.order, problems });
+      }
     }
-    if (runsBreaks) {
-      problems.push(
-        ...(await runBreaksInParallel(skill, checks.breaks, worktreeDirectories, execute)),
-      );
-    }
-    return { skill, ok: problems.length === 0, problems, installMs };
+    const settled = await Promise.allSettled(
+      worktreeDirectories.map((directory) => worker(directory)),
+    );
+    const rejected = settled.find((result) => result.status === "rejected");
+    if (rejected !== undefined && rejected.status === "rejected") throw rejected.reason;
+    return skills.map(({ skill }) => {
+      const problems = (found.get(skill) ?? [])
+        .sort((left, right) => left.order - right.order)
+        .flatMap((entry) => entry.problems);
+      return { skill, ok: problems.length === 0, problems, installMs };
+    });
   } finally {
     for (const worktreeDirectory of added.reverse()) {
       removeWorktree(repoRoot, worktreeDirectory);
     }
     rmSync(parentDirectory, { recursive: true, force: true });
   }
+}
+
+export async function runSkillChecksInWorktree({
+  repoRoot,
+  skill,
+  checks,
+  mode,
+  execute,
+  jobs,
+}: RunSkillOptions): Promise<SkillRunResult> {
+  const [result] = await runSkillsInWorktrees({
+    repoRoot,
+    skills: [{ skill, checks }],
+    mode,
+    ...(jobs === undefined ? {} : { jobs }),
+    ...(execute === undefined ? {} : { execute }),
+  });
+  if (result === undefined) throw new Error("No skill result.");
+  return result;
 }
 
 export function repositoryTree(root: string): CheckTree {
@@ -334,6 +371,10 @@ function affectedRefOf(value: string): string {
   return value;
 }
 
+export function defaultJobs(): number {
+  return Math.max(1, Math.min(4, Math.floor(availableParallelism() / 2)));
+}
+
 function jobCountOf(value: string): number {
   if (!/^\d+$/.test(value) || Number(value) < 1) {
     throw new Error("--jobs requires a positive integer.");
@@ -350,7 +391,7 @@ function parseCliArguments(argv: readonly string[]): {
   const skills: string[] = [];
   let mode: RunMode = "all";
   let affected: string | undefined;
-  let jobs = 1;
+  let jobs = defaultJobs();
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index] ?? "";
     if (arg === "--run") mode = "run";
@@ -367,38 +408,32 @@ function parseCliArguments(argv: readonly string[]): {
   return { skills, mode, jobs, ...(affected === undefined ? {} : { affected }) };
 }
 
-async function runSingleSkill(
-  skill: string,
-  mode: RunMode,
-  tree: CheckTree,
-  jobs: number,
-): Promise<{ ok: boolean; receipt?: string }> {
+async function loadSkillJob(skill: string, tree: CheckTree): Promise<SkillJob | undefined> {
   const modulePath = join(repositoryRoot, ".agents/skills", skill, "checks.ts");
   const loaded: unknown = await import(pathToFileURL(modulePath).href);
   const checks: unknown =
     typeof loaded === "object" && loaded !== null ? Reflect.get(loaded, "default") : undefined;
   if (checks === undefined) {
     console.error(`${skill}: ${modulePath} has no default export.`);
-    return { ok: false };
+    return undefined;
   }
   const validated = validateChecks(skill, checks as SkillChecks, tree);
   if (validated.problems.length > 0) {
     console.error(`${skill}: invalid checks.ts:`);
     for (const problem of validated.problems) console.error(`  - ${problem}`);
-    return { ok: false };
+    return undefined;
   }
-  const result = await runSkillChecksInWorktree({
-    repoRoot: repositoryRoot,
-    skill,
-    checks: validated.checks,
-    mode,
-    jobs,
-  });
-  console.log(`${skill}: ${result.ok ? "PASS" : "FAIL"} (worktree install ${result.installMs}ms)`);
+  return { skill, checks: validated.checks };
+}
+
+function reportOf(result: SkillRunResult, mode: RunMode): { ok: boolean; receipt?: string } {
+  console.log(
+    `${result.skill}: ${result.ok ? "PASS" : "FAIL"} (worktree install ${result.installMs}ms)`,
+  );
   for (const problem of result.problems) {
     console.error(`  - ${problem.replaceAll("\n", "\n    ")}`);
   }
-  const receipt = receiptOfSkillRun(repositoryRoot, skill, mode, result.ok);
+  const receipt = receiptOfSkillRun(repositoryRoot, result.skill, mode, result.ok);
   if (receipt.problem !== undefined) console.error(receipt.problem);
   return {
     ok: result.ok && receipt.problem === undefined,
@@ -421,12 +456,20 @@ async function main(): Promise<void> {
     process.exit(1);
   }
   const tree = repositoryTree(repositoryRoot);
-  let failed = false;
+  const loaded = await Promise.all(selected.map((skill) => loadSkillJob(skill, tree)));
+  const skills = loaded.filter((job): job is SkillJob => job !== undefined);
+  let failed = skills.length !== selected.length;
+  const results = await runSkillsInWorktrees({
+    repoRoot: repositoryRoot,
+    skills,
+    mode: parsed.mode,
+    jobs: parsed.jobs,
+  });
   const receipts: string[] = [];
-  for (const skill of selected) {
-    const result = await runSingleSkill(skill, parsed.mode, tree, parsed.jobs);
-    if (!result.ok) failed = true;
-    if (result.receipt !== undefined) receipts.push(result.receipt);
+  for (const result of results) {
+    const report = reportOf(result, parsed.mode);
+    if (!report.ok) failed = true;
+    if (report.receipt !== undefined) receipts.push(report.receipt);
   }
   if (!failed && receipts.length === selected.length) {
     console.log(`${receiptLine}${receipts.join(", ")}`);

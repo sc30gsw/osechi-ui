@@ -110,7 +110,7 @@ export type OsechiTheme = {
 } & {
   fontFamily?: string | null;
   fontFamilyMonospace?: string | null;
-  /** `fontFamily` defaults to the same stack as `fontFamily`'s default, and does not follow a theme's `fontFamily`. */
+  /** `headings.fontFamily` defaults to the same stack as the theme's `fontFamily` default, and does not follow a theme's `fontFamily`. */
   headings?: { fontFamily?: string | null };
   primaryColor?: Exclude<Palette, typeof primaryName>;
   /** The shade a palette's `filled` variant paints and, one darker, hovers (shade 8 for 9): one for both schemes, or one for each. Shade 6 unless given. */

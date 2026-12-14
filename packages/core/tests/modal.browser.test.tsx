@@ -245,7 +245,31 @@ test.each([
   },
 );
 
-test("a Modal taller than the window stays inside it and scrolls to its end under the default scroll lock", async () => {
+function buttonBehind(style = "") {
+  const button = document.createElement("button");
+  button.textContent = "Behind";
+  button.style.cssText = style;
+  let pressed = 0;
+  button.addEventListener("click", () => {
+    pressed += 1;
+  });
+  document.body.append(button);
+  return {
+    button,
+    pressed: () => pressed,
+    [Symbol.dispose]() {
+      button.remove();
+    },
+  };
+}
+
+test("a short Modal is as tall as its content, and one taller than the window stays inside it and scrolls to its end", async () => {
+  {
+    using page = mounted(true);
+    await shown(page.host).toBe(true);
+    const dialog = content(page.host) as HTMLElement;
+    expect(dialog.getBoundingClientRect().height).toBeLessThan(window.innerHeight / 2);
+  }
   const tall = document.createElement("div");
   tall.style.height = "3000px";
   const end = document.createElement("button");
@@ -264,32 +288,30 @@ test("a Modal taller than the window stays inside it and scrolls to its end unde
 });
 
 test.each([{ lockScroll: false }, { trapFocus: false }])(
-  "with %o a press on the page behind reaches it and the Modal stays open",
+  "with %o a press on the page behind reaches it, and closes the Modal only while closeOnClickOutside is on",
   async (given) => {
-    const behind = document.createElement("button");
-    behind.textContent = "Behind";
-    behind.style.cssText = "position:fixed;left:0;bottom:0;width:6rem;height:3rem";
-    let pressed = 0;
-    behind.addEventListener("click", () => {
-      pressed += 1;
-    });
-    document.body.append(behind);
-    using page = mounted(true, { closeOnClickOutside: false, ...given });
+    using behind = buttonBehind("position:fixed;left:0;bottom:0;width:6rem;height:3rem");
+    {
+      using page = mounted(true, { closeOnClickOutside: false, ...given });
+      await shown(page.host).toBe(true);
+      await userEvent.click(behind.button);
+      expect(behind.pressed()).toBe(1);
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      expect(page.opened()).toBe(true);
+    }
+    using page = mounted(true, given);
     await shown(page.host).toBe(true);
-    await userEvent.click(behind);
-    behind.remove();
-    expect(pressed).toBe(1);
-    expect(page.opened()).toBe(true);
+    await userEvent.click(behind.button);
+    expect(behind.pressed()).toBe(2);
+    await expect.poll(() => page.opened()).toBe(false);
   },
 );
 
 test("with trapFocus false, Escape closes the Modal only while focus is inside it", async () => {
-  const behind = document.createElement("button");
-  behind.textContent = "Behind";
-  document.body.append(behind);
+  using behind = buttonBehind();
   using page = mounted(true, { trapFocus: false });
   await shown(page.host).toBe(true);
-  behind.focus();
+  behind.button.focus();
   await userEvent.keyboard("{Escape}");
   await new Promise((resolve) => setTimeout(resolve, 150));
   expect(page.opened()).toBe(true);
@@ -297,5 +319,4 @@ test("with trapFocus false, Escape closes the Modal only while focus is inside i
   await userEvent.keyboard("{Escape}");
   await expect.poll(() => page.opened()).toBe(false);
   expect(page.closed).toEqual(["closed"]);
-  behind.remove();
 });

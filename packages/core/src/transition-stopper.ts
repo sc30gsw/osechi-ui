@@ -26,9 +26,9 @@ export function createTransitionStopper(
   let release: (() => void) | undefined;
   let cancelFrames: (() => void) | undefined;
 
-  const apply = (event: StopEvent): void => {
+  const apply = (event: StopEvent, readsKeeps = true): void => {
     const keeps =
-      event === "change"
+      event === "change" && readsKeeps
         ? untrack(() =>
             typeof keepTransitions === "function" ? keepTransitions() : keepTransitions,
           )
@@ -45,7 +45,7 @@ export function createTransitionStopper(
   };
 
   const stopListening = onSchemeWritten(() => {
-    if (stop.stopped) apply("change");
+    if (stop.stopped) apply("change", false);
   });
   onCleanup(() => {
     stopListening();

@@ -51,8 +51,10 @@ describe("isValid", () => {
     ));
     const input = elementOf<HTMLInputElement>(host, "input");
     const buttons = () =>
-      [elementOf<HTMLButtonElement>(host, "#form"), elementOf<HTMLButtonElement>(host, "#field")]
-        .map((button) => button.disabled);
+      [
+        elementOf<HTMLButtonElement>(host, "#form"),
+        elementOf<HTMLButtonElement>(host, "#field"),
+      ].map((button) => button.disabled);
     expect(buttons()).toStrictEqual([true, true]);
 
     typeInto(input, "user@example.com");

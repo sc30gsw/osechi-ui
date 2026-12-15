@@ -195,8 +195,8 @@ test(
   { tags: ["rule:css-variables-resolver"] },
   () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const { host } = mounted({ cssVariablesResolver: () => undefined });
-    expect(read(host, "--probe-none")).toBe("");
+    mounted({ cssVariablesResolver: () => undefined });
+    expect(document.querySelector('style[data-osechi-rules="theme"]')).toBeNull();
     expect(warn).not.toHaveBeenCalled();
   },
 );

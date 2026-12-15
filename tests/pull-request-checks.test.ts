@@ -887,6 +887,15 @@ describe("the video lines of a pull request", () => {
       expect(
         problems([`${videoLine}verify-playground not recorded: no browser`], changing(core)),
       ).toEqual([expect.stringContaining(`has no line that starts "${caseLine}"`)]);
+      expect(problems([video, `${caseLine}press \`Next → Finish\``], changing(core))).toEqual([
+        expect.stringContaining("is not"),
+      ]);
+      expect(
+        problems(
+          [video, `${caseLine}press \`Next → Finish\` → the page shows Done`],
+          changing(core),
+        ),
+      ).toEqual([]);
       expect(problems([video, aCase], changing(core))).toEqual([]);
       expect(problems([video, `${caseLine}press Save, nothing is said`], changing(core))).toEqual([
         expect.stringContaining("is not"),

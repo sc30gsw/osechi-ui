@@ -29,7 +29,7 @@ function closes(line: string, { fence }: FencedBlock): boolean {
 
 const codeSpan = /(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)/g;
 
-function markerOutsideCodeSpans(text: string, marker: string): number {
+export function markerOutsideCodeSpans(text: string, marker: string): number {
   const spans = [...text.matchAll(codeSpan)].map(({ index, 0: span }) => [
     index,
     index + span.length,

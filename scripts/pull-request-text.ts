@@ -12,6 +12,7 @@ import {
 import {
   type FencedBlock,
   type Markdown,
+  markerOutsideCodeSpans,
   parseMarkdown,
   type Section,
 } from "#/scripts/markdown.ts";
@@ -54,7 +55,14 @@ export const videoLine = "- Video: ";
 export const breakLine = "- Still breaks: ";
 export const caseLine = "- Case: ";
 const caseForm = `"${caseLine}<what a user does, step by step> → <what then happens>"`;
-const caseShape = /^\S.* → \S/;
+const caseArrow = " → ";
+
+function statesAResult(rest: string): boolean {
+  const at = markerOutsideCodeSpans(rest, caseArrow);
+  return (
+    at > 0 && rest.slice(0, at).trim() !== "" && rest.slice(at + caseArrow.length).trim() !== ""
+  );
+}
 export { claudeCode, footer, sessionTrailer };
 
 type SectionName = (typeof sectionOrder)[number];
@@ -433,7 +441,7 @@ function owedVideosOf(changes: PullRequestChanges) {
 function caseProblems(markdown: Markdown, changes: PullRequestChanges | undefined): string[] {
   const cases = (verificationOf(markdown)?.prose ?? []).filter((line) => line.startsWith(caseLine));
   const malformed = cases
-    .filter((line) => !caseShape.test(line.slice(caseLine.length)))
+    .filter((line) => !statesAResult(line.slice(caseLine.length)))
     .map((line) => `The case line "${line}" is not ${caseForm}.`);
   const owed = changes === undefined ? [] : owedVideosOf(changes);
   return owed.length > 0 && cases.length === 0

@@ -1,5 +1,5 @@
 import { createEffect } from "solid-js";
-import { describe, expect, test } from "vite-plus/test";
+import { describe, expect, test, vi } from "vite-plus/test";
 import { type InputProps } from "#/src/index.ts";
 import { flush, mount, mountForm } from "#/tests/support/harness.ts";
 
@@ -375,6 +375,31 @@ describe("getInputProps", () => {
       one: "b",
       many: ["a", "c"],
     });
+  });
+
+  test("onChange ignores an event whose target is not a form control", () => {
+    const spy = vi.fn();
+    const form = mountForm({
+      initialValues: { a: "kept" },
+      initialErrors: { a: "wrong" },
+      onValuesChange: spy,
+    });
+    const event = (target: EventTarget) => {
+      const dispatched: Event[] = [];
+      target.addEventListener("change", (change) => dispatched.push(change), { once: true });
+      target.dispatchEvent(new Event("change"));
+      return dispatched[0];
+    };
+    const div = document.createElement("div");
+    Object.defineProperty(div, "value", { value: "from a div" });
+
+    form.getInputProps("a").onChange(event(div));
+    form.getInputProps("a").onChange(event(new EventTarget()));
+
+    expect(form.getValues()).toStrictEqual({ a: "kept" });
+    expect(form.isTouched("a")).toBe(false);
+    expect(form.getInputProps("a").error).toBe("wrong");
+    expect(spy).not.toHaveBeenCalled();
   });
 
   test("onChange with a function gives it the current value", () => {

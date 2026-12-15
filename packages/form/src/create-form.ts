@@ -269,7 +269,8 @@ export function createForm<Values extends object, TransformedValues>(
     const withError = inputOptions?.withError ?? true;
     const withFocus = inputOptions?.withFocus ?? type !== "radio";
     const onChange = (next: unknown) => {
-      setFieldValue(path, changedValue(next));
+      const changed = changedValue(next);
+      if (changed) setFieldValue(path, changed.value);
     };
     const name = options?.name;
     const props: InputProps = {

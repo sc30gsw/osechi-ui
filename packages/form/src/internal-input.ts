@@ -21,6 +21,8 @@ function selectedValues(control: Element): string[] {
   );
 }
 
+const controlNames = new Set(["input", "textarea", "select"]);
+
 function valueOfControl(control: Element): unknown {
   const type = Reflect.get(control, "type");
   if (control.localName === "input" && type === "checkbox") return Reflect.get(control, "checked");
@@ -32,8 +34,10 @@ function controlOf(event: Event): EventTarget | null {
   return event.currentTarget ?? event.target;
 }
 
-export function changedValue(next: unknown): unknown {
-  if (!isEvent(next)) return next;
+export function changedValue(next: unknown): { value: unknown } | undefined {
+  if (!isEvent(next)) return { value: next };
   const control = controlOf(next);
-  return isElement(control) ? valueOfControl(control) : undefined;
+  return isElement(control) && controlNames.has(control.localName)
+    ? { value: valueOfControl(control) }
+    : undefined;
 }

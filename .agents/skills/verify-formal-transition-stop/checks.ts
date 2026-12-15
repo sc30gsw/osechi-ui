@@ -136,7 +136,7 @@ export default skillChecks({
         {
           run: { tool: "tlc", model },
           expect: {
-            fail: [{ file: model, saying: "Temporal properties were violated" }],
+            fail: [{ file: model, saying: "Temporal property aStopAlwaysEnds was violated" }],
           },
         },
       ],

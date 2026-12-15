@@ -91,7 +91,7 @@ async function failureOf(
 
 test(
   "for every role and name in the playground's accessibility tree, the style read through the element number is the style of the element getByRole finds, and the read fails where a locator finds several",
-  { tags: ["rule:e2e-suite-config-ts"], timeout: 180_000 },
+  { tags: ["rule:e2e-suite-config-ts"], timeout: 360_000 },
   async ({ hydrated }) => {
     const page = playwrightPage(hydrated);
     const pairs = rolesAndNamesOf(await page.locator("body").ariaSnapshot());

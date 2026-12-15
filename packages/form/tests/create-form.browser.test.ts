@@ -1,0 +1,421 @@
+import { describe, expect, test, vi } from "vite-plus/test";
+import { flush, mountForm } from "#/tests/support/harness.ts";
+
+describe("values", () => {
+  test("sets the given initial values", () => {
+    const form = mountForm({ initialValues: { a: 1, b: 2 } });
+
+    expect(form.values).toStrictEqual({ a: 1, b: 2 });
+    expect(form.getValues()).toStrictEqual({ a: 1, b: 2 });
+  });
+
+  test("starts with no values when no initial values are given", () => {
+    const form = mountForm<{ a?: number }>();
+
+    expect(form.values).toStrictEqual({});
+    expect(form.getValues()).toStrictEqual({});
+  });
+
+  test("setValues writes values after initial values", () => {
+    const form = mountForm({ initialValues: { a: 1, b: 2 } });
+
+    form.setValues({ a: 3, b: 4 });
+
+    expect(form.getValues()).toStrictEqual({ a: 3, b: 4 });
+    flush();
+    expect(form.values).toStrictEqual({ a: 3, b: 4 });
+  });
+
+  test("setValues writes values with no initial values", () => {
+    const form = mountForm<{ a?: number; b?: number }>();
+
+    form.setValues({ a: 3, b: 4 });
+    flush();
+
+    expect(form.values).toStrictEqual({ a: 3, b: 4 });
+  });
+
+  test("calls onValuesChange when setValues is given values, a function or a partial", () => {
+    const spy = vi.fn();
+    const form = mountForm({ initialValues: { a: 1, b: 2 }, onValuesChange: spy });
+
+    form.setValues({ a: 3, b: 4 });
+    expect(spy).toHaveBeenLastCalledWith({ a: 3, b: 4 }, { a: 1, b: 2 });
+    form.setValues((current) => ({ ...current, a: 5 }));
+    expect(spy).toHaveBeenLastCalledWith({ a: 5, b: 4 }, { a: 3, b: 4 });
+    form.setValues({ b: 6 });
+    expect(spy).toHaveBeenLastCalledWith({ a: 5, b: 6 }, { a: 5, b: 4 });
+  });
+
+  test("calls onValuesChange when setFieldValue is called", () => {
+    const spy = vi.fn();
+    const form = mountForm({ initialValues: { a: 1, b: 2 }, onValuesChange: spy });
+
+    form.setFieldValue("a", 3);
+
+    expect(spy).toHaveBeenCalledWith({ a: 3, b: 2 }, { a: 1, b: 2 });
+  });
+
+  test("setValues clears errors unless clearInputErrorOnChange is false", () => {
+    const clearing = mountForm<{ a?: number; b?: number }>({ initialErrors: { a: 1, b: 2 } });
+    const keeping = mountForm<{ a?: number; b?: number }>({
+      initialErrors: { a: 1, b: 2 },
+      clearInputErrorOnChange: false,
+    });
+
+    clearing.setValues({ a: 1, b: 2 });
+    keeping.setValues({ a: 1, b: 2 });
+    flush();
+
+    expect(clearing.errors).toStrictEqual({});
+    expect(keeping.errors).toStrictEqual({ a: 1, b: 2 });
+  });
+
+  test("setValues merges a partial into the values", () => {
+    const form = mountForm({ initialValues: { a: 1, b: 2 } });
+
+    form.setValues({ a: 3 });
+
+    expect(form.getValues()).toStrictEqual({ a: 3, b: 2 });
+  });
+
+  test("setFieldValue writes at a root, a composite, a list and a mixed path", () => {
+    const form = mountForm({
+      initialValues: { a: 1, b: { d: 2, c: { e: 1 } }, list: [{ x: 1 }, { x: { y: 2 } }] },
+    });
+
+    form.setFieldValue("a", 10);
+    form.setFieldValue("b.c.e", 20);
+    form.setFieldValue("b.d", 30);
+    form.setFieldValue("list.0.x", 40);
+    form.setFieldValue("list.1.x.y", 50);
+
+    expect(form.getValues()).toStrictEqual({
+      a: 10,
+      b: { d: 30, c: { e: 20 } },
+      list: [{ x: 40 }, { x: { y: 50 } }],
+    });
+  });
+
+  test("setFieldValue with a function gives it the value staged before it in the same tick", () => {
+    const form = mountForm({ initialValues: { a: { d: 2, b: { c: 1 } } } });
+
+    form.setFieldValue("a.b.c", (previous) => previous + 1);
+    form.setFieldValue("a.b.c", (previous) => previous + 1);
+
+    expect(form.getValues()).toStrictEqual({ a: { d: 2, b: { c: 3 } } });
+    flush();
+    expect(form.values.a.b.c).toBe(3);
+  });
+
+  test("setFieldValue does not pollute Object.prototype through __proto__ or constructor.prototype", () => {
+    const form = mountForm({ initialValues: { name: "" } });
+
+    form.setFieldValue("__proto__.polluted", "YES");
+    form.setFieldValue("constructor.prototype.polluted", "YES");
+
+    expect(Reflect.get({}, "polluted")).toBeUndefined();
+    expect(form.getValues()).toStrictEqual({ name: "" });
+  });
+
+  test("form.values updates at the flush while getValues is exact at once", () => {
+    const form = mountForm({ initialValues: { a: 1 } });
+
+    form.setFieldValue("a", 2);
+
+    expect(form.getValues().a).toBe(2);
+    expect(form.values.a).toBe(1);
+    flush();
+    expect(form.values.a).toBe(2);
+  });
+
+  test("a write never changes the initial values object it was given", () => {
+    const initialValues = { a: 1, list: [{ b: 1 }] };
+    const form = mountForm({ initialValues });
+
+    form.setFieldValue("list.0.b", 2);
+    form.insertListItem("list", { b: 3 });
+    flush();
+
+    expect(initialValues).toStrictEqual({ a: 1, list: [{ b: 1 }] });
+  });
+});
+
+describe("initialize", () => {
+  test("sets values and the snapshot once, then only clears errors and notifies", () => {
+    const form = mountForm({ initialValues: { a: 1, b: 2 } });
+
+    form.initialize({ a: 3, b: 4 });
+    flush();
+
+    expect(form.getValues()).toStrictEqual({ a: 3, b: 4 });
+    expect(form.initialized).toBe(true);
+    expect(form.getInitialValues()).toStrictEqual({ a: 3, b: 4 });
+
+    form.setValues({ a: 1, b: 2 });
+    form.initialize({ a: 5, b: 6 });
+
+    expect(form.getValues()).toStrictEqual({ a: 1, b: 2 });
+  });
+
+  test("changes the key only the first time", () => {
+    const form = mountForm({ initialValues: { a: 1 } });
+    const before = form.key("a");
+
+    form.initialize({ a: 2 });
+    flush();
+    const initialized = form.key("a");
+    form.initialize({ a: 3 });
+    form.setFieldValue("a", 4);
+    flush();
+
+    expect(initialized).not.toBe(before);
+    expect(form.key("a")).toBe(initialized);
+  });
+});
+
+describe("reset", () => {
+  test("resets errors and values", () => {
+    const form = mountForm<Record<string, number>>({
+      initialErrors: { a: 1, b: 2 },
+      initialValues: { c: 3, d: 4 },
+    });
+
+    form.setValues({ c: 5, d: 6 });
+    form.setErrors({ a: 7, b: 8 });
+    flush();
+    expect(form.getValues()).toStrictEqual({ c: 5, d: 6 });
+    expect(form.errors).toStrictEqual({ a: 7, b: 8 });
+
+    form.reset();
+    flush();
+    expect(form.errors).toStrictEqual({});
+    expect(form.getValues()).toStrictEqual({ c: 3, d: 4 });
+  });
+
+  test("resets touched and dirty state", () => {
+    const form = mountForm({
+      initialValues: { a: 1 },
+      initialDirty: { a: true },
+      initialTouched: { a: true },
+    });
+
+    expect(form.isDirty()).toBe(true);
+    expect(form.isTouched()).toBe(true);
+    form.reset();
+    expect(form.isDirty()).toBe(false);
+    expect(form.isTouched()).toBe(false);
+  });
+
+  test("drops values added after the start", () => {
+    const form = mountForm<{ a: number; b?: number; c?: number }>({
+      initialValues: { a: 1, b: 2 },
+    });
+
+    form.setFieldValue("c", 3);
+    expect(form.isDirty()).toBe(true);
+    expect(form.getValues()).toStrictEqual({ a: 1, b: 2, c: 3 });
+
+    form.reset();
+    expect(form.isDirty()).toBe(false);
+    expect(form.getValues()).toStrictEqual({ a: 1, b: 2 });
+  });
+
+  test("returns to initial values set with setInitialValues", () => {
+    const form = mountForm({ initialValues: { a: 1, b: 2 } });
+
+    form.setValues({ a: 100, b: 200 });
+    form.setInitialValues({ a: 3, b: 4 });
+    form.reset();
+
+    expect(form.getValues()).toStrictEqual({ a: 3, b: 4 });
+  });
+
+  test("form.values shows the initial list after a read, a reorder and a reset", () => {
+    const form = mountForm({ initialValues: { tags: ["", "a"] } });
+    flush();
+    expect(form.values.tags).toStrictEqual(["", "a"]);
+
+    form.reorderListItem("tags", { from: 0, to: 1 });
+    form.reset();
+    flush();
+
+    expect(form.values.tags).toStrictEqual(["", "a"]);
+  });
+
+  test("changes the key of every path", () => {
+    const form = mountForm({ initialValues: { a: 1 } });
+    const before = form.key("a");
+
+    form.reset();
+    flush();
+
+    expect(form.key("a")).not.toBe(before);
+  });
+});
+
+describe("resetField", () => {
+  test("returns one field to its initial value and leaves a field with none alone", () => {
+    const form = mountForm<{ a: number; b: number; c?: number }>({
+      initialValues: { a: 1, b: 2 },
+    });
+
+    form.setFieldValue("a", 10);
+    expect(form.getValues()).toStrictEqual({ a: 10, b: 2 });
+    form.resetField("a");
+    expect(form.getValues()).toStrictEqual({ a: 1, b: 2 });
+    form.setFieldValue("b", 20);
+    form.resetField("b");
+    form.resetField("c");
+    flush();
+
+    expect(form.values).toStrictEqual({ a: 1, b: 2 });
+  });
+
+  test("clears the dirty state of the field and keeps that of other fields", () => {
+    const form = mountForm({ initialValues: { a: "x", b: "y" } });
+
+    form.setFieldValue("a", "changed");
+    expect(form.isDirty("a")).toBe(true);
+    form.resetField("a");
+    expect(form.getValues().a).toBe("x");
+    expect(form.isDirty("a")).toBe(false);
+    expect(form.isDirty()).toBe(false);
+
+    form.setFieldValue("a", "changed");
+    form.setFieldValue("b", "changed");
+    form.resetField("a");
+    expect(form.isDirty("a")).toBe(false);
+    expect(form.isDirty("b")).toBe(true);
+    expect(form.isDirty()).toBe(true);
+  });
+});
+
+describe("dirty", () => {
+  test("accepts initial dirty state", () => {
+    const form = mountForm({ initialDirty: { a: true, b: false } });
+
+    expect(form.isDirty("a")).toBe(true);
+    expect(form.isDirty("b")).toBe(false);
+    expect(form.isDirty()).toBe(true);
+  });
+
+  test("a field is dirty while its value differs from the initial one", () => {
+    const form = mountForm({ initialValues: { a: 1 } });
+
+    expect(form.isDirty("a")).toBe(false);
+    form.setFieldValue("a", 5);
+    expect(form.isDirty("a")).toBe(true);
+    expect(form.isDirty()).toBe(true);
+    form.setFieldValue("a", 1);
+    expect(form.isDirty("a")).toBe(false);
+    expect(form.isDirty()).toBe(false);
+  });
+
+  test("setDirty sets the dirty state", () => {
+    const form = mountForm();
+
+    expect(form.isDirty()).toBe(false);
+    form.setDirty({ a: true });
+    expect(form.isDirty()).toBe(true);
+    expect(form.isDirty("a")).toBe(true);
+    form.setDirty((current) => ({ ...current, b: true }));
+    expect(form.getDirty()).toStrictEqual({ a: true, b: true });
+  });
+
+  test("resetDirty clears the dirty state and takes the current values as initial", () => {
+    const overridden = mountForm({ initialDirty: { a: true } });
+    overridden.resetDirty();
+    expect(overridden.isDirty()).toBe(false);
+
+    const form = mountForm({ initialValues: { a: 1, b: 2 } });
+    form.setFieldValue("a", 3);
+    expect(form.isDirty()).toBe(true);
+    form.resetDirty();
+    expect(form.isDirty()).toBe(false);
+    form.setFieldValue("a", 1);
+    expect(form.isDirty()).toBe(true);
+    form.setFieldValue("a", 3);
+    expect(form.isDirty()).toBe(false);
+  });
+
+  test("resetDirty merges the values it is given into the new initial values", () => {
+    const partial = mountForm<{ a: number; b?: number }>({ initialValues: { a: 1, b: 2 } });
+    partial.setValues({ a: 2 });
+    partial.resetDirty({ a: 2 });
+    expect(partial.isDirty()).toBe(false);
+
+    const changed = mountForm({ initialValues: { a: 1, b: 2 } });
+    changed.resetDirty({ a: 2, b: 2 });
+    expect(changed.isDirty()).toBe(true);
+  });
+
+  test("a list is dirty while one of its items is", () => {
+    const form = mountForm({ initialValues: { a: [{ b: 1 }, { b: 2 }] } });
+
+    form.setFieldValue("a.0", { b: 3 });
+    expect(form.isDirty("a.0")).toBe(true);
+    expect(form.isDirty("a")).toBe(true);
+    form.setFieldValue("a", [{ b: 1 }, { b: 2 }]);
+    expect(form.isDirty("a.0")).toBe(false);
+    expect(form.isDirty("a")).toBe(false);
+    form.insertListItem("a", { b: 3 });
+    expect(form.isDirty("a.2")).toBe(true);
+    expect(form.isDirty("a")).toBe(true);
+    form.removeListItem("a", 2);
+    expect(form.isDirty("a.2")).toBe(false);
+    expect(form.isDirty("a")).toBe(false);
+  });
+
+  test("list changes stay dirty when an unrelated field is restored", () => {
+    const form = mountForm({ initialValues: { rows: [1, 2], name: "x" } });
+
+    form.insertListItem("rows", 3);
+    form.setFieldValue("name", "changed");
+    form.setFieldValue("name", "x");
+    expect(form.isDirty()).toBe(true);
+    form.removeListItem("rows", 2);
+    expect(form.isDirty()).toBe(false);
+    form.removeListItem("rows", 0);
+    expect(form.isDirty()).toBe(true);
+    form.insertListItem("rows", 1, 0);
+    expect(form.isDirty()).toBe(false);
+    form.reorderListItem("rows", { from: 0, to: 1 });
+    expect(form.isDirty()).toBe(true);
+    form.reorderListItem("rows", { from: 1, to: 0 });
+    expect(form.isDirty()).toBe(false);
+  });
+
+  test("a list is clean again when each changed row is restored", () => {
+    const rows = [{ name: "one" }, { name: "two" }];
+    const form = mountForm({ initialValues: { rows, name: "x" } });
+
+    form.setFieldValue("name", "x");
+    form.replaceListItem("rows", 0, { name: "changed" });
+    form.replaceListItem("rows", 1, { name: "changed" });
+    expect(form.isDirty()).toBe(true);
+    form.setFieldValue("rows.0", rows[0]);
+    expect(form.isDirty("rows")).toBe(true);
+    form.setFieldValue("rows.1.name", "two");
+    expect(form.isDirty("rows")).toBe(false);
+    expect(form.isDirty()).toBe(false);
+    form.replaceListItem("rows", 0, { name: "changed" });
+    form.resetField("rows.0");
+    expect(form.isDirty()).toBe(false);
+  });
+
+  test("setValues recalculates dirty state, back to clean when values return to initial", () => {
+    const form = mountForm({ initialValues: { a: "x", b: "y" } });
+
+    form.setFieldValue("a", "changed");
+    form.setFieldValue("a", "x");
+    expect(form.isDirty("a")).toBe(false);
+    form.setValues({ a: "demo", b: "demo" });
+    expect(form.isDirty("a")).toBe(true);
+    expect(form.isDirty("b")).toBe(true);
+    expect(form.isDirty()).toBe(true);
+    form.setValues((current) => ({ ...current, a: "x", b: "y" }));
+    expect(form.isDirty("a")).toBe(false);
+    expect(form.isDirty()).toBe(false);
+  });
+});

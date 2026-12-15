@@ -572,6 +572,12 @@ importers:
       '@babel/preset-typescript':
         specifier: 'catalog:'
         version: 8.1.5(@babel/core@8.1.7)
+      '@solidjs/web':
+        specifier: 'catalog:'
+        version: 2.0.5(solid-js@2.0.5)
+      solid-js:
+        specifier: 'catalog:'
+        version: 2.0.5
 
   packages/primitives:
     devDependencies:

@@ -6,6 +6,7 @@ import {
   createTheme,
   localStorageColorSchemeManager,
   type OsechiColorScheme,
+  type OsechiColorSchemeManager,
   type OsechiComputedColorScheme,
   OsechiProvider,
   type OsechiProviderProps,
@@ -398,6 +399,50 @@ export const KeepsAManagerWrittenInTheProp: Story = {
       ["Toggle in the provider", "dark", "dark"],
       ["Clear in the provider", "light", undefined],
     ]);
+  },
+};
+
+const callsOfTheCustomManager: string[] = [];
+
+function customManager(): OsechiColorSchemeManager {
+  const calls = callsOfTheCustomManager;
+  calls.length = 0;
+  let held: OsechiColorScheme | undefined;
+  return {
+    get: (defaultValue) => {
+      calls.push(`get ${defaultValue}`);
+      return held ?? defaultValue;
+    },
+    set: (value) => {
+      held = value;
+      calls.push(`set ${value}`);
+    },
+    clear: () => {
+      held = undefined;
+      calls.push("clear");
+    },
+    subscribe: () => void calls.push("subscribe"),
+    unsubscribe: () => void calls.push("unsubscribe"),
+  };
+}
+
+export const FollowsAManagerOfTheReferencesShape: Story = {
+  render: () => (
+    <OnItsOwnElement colorSchemeManager={customManager()}>
+      <SchemeButtons of="the provider" />
+    </OnItsOwnElement>
+  ),
+  play: async ({ canvas }) => {
+    const region = () => canvas.getByRole("region");
+
+    await waitFor(() => expect(region()).toHaveAttribute(colorSchemeAttribute, "light"));
+    await expect(callsOfTheCustomManager).toEqual(["get light", "subscribe"]);
+    await userEvent.click(canvas.getByRole("button", { name: "Dark in the provider" }));
+    await waitFor(() => expect(region()).toHaveAttribute(colorSchemeAttribute, "dark"));
+    await expect(callsOfTheCustomManager.at(-1)).toBe("set dark");
+    await userEvent.click(canvas.getByRole("button", { name: "Clear in the provider" }));
+    await waitFor(() => expect(region()).toHaveAttribute(colorSchemeAttribute, "light"));
+    await expect(callsOfTheCustomManager.at(-1)).toBe("clear");
   },
 };
 

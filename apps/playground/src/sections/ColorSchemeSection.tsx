@@ -1,15 +1,20 @@
 import {
   Box,
   Button,
+  type OsechiColorScheme,
+  type OsechiColorSchemeManager,
   createComputedColorScheme,
   createColorScheme,
   OsechiProvider,
   TextInput,
 } from "@osechi/core";
 import { pageColorSchemeManager } from "#/src/page-color-scheme.ts";
+import { createSignal } from "solid-js";
 import {
+  colorSchemeId,
   colorSchemeSection,
   forcedSection,
+  memorySection,
   schemeButtons,
   schemeTexts,
 } from "#/src/sections/color-scheme-setups.ts";
@@ -57,11 +62,53 @@ function ForcedScheme() {
   );
 }
 
+function MemoryControls(props: { held: () => OsechiColorScheme | undefined }) {
+  const { colorScheme, setColorScheme, clearColorScheme } = createColorScheme();
+  return (
+    <>
+      <Button onClick={() => setColorScheme("dark")}>{schemeButtons.memoryDark}</Button>
+      <Button onClick={clearColorScheme}>{schemeButtons.memoryClear}</Button>
+      <p>
+        {schemeTexts.memoryChosen}:{" "}
+        <output aria-label={schemeTexts.memoryChosen}>{colorScheme()}</output>
+      </p>
+      <p>
+        {schemeTexts.memoryHeld}:{" "}
+        <output aria-label={schemeTexts.memoryHeld}>
+          {props.held() ?? schemeTexts.memoryNothing}
+        </output>
+      </p>
+    </>
+  );
+}
+
+function MemoryScheme() {
+  const [held, setHeld] = createSignal<OsechiColorScheme>();
+  const manager: OsechiColorSchemeManager = {
+    get: (defaultValue) => held() ?? defaultValue,
+    set: setHeld,
+    clear: () => setHeld(undefined),
+    subscribe: () => undefined,
+    unsubscribe: () => undefined,
+  };
+  let section: HTMLElement | undefined;
+  return (
+    <section aria-label={memorySection} ref={(node: HTMLElement) => (section = node)}>
+      <OsechiProvider colorSchemeManager={manager} getRootElement={() => section}>
+        <MemoryControls held={held} />
+        <Box lightHidden display="flex">
+          {schemeTexts.memoryShownInDark}
+        </Box>
+      </OsechiProvider>
+    </section>
+  );
+}
+
 export function ColorSchemeSection() {
   const { setColorScheme, toggleColorScheme, clearColorScheme } = createColorScheme();
   const computedScheme = createComputedColorScheme();
   return (
-    <section aria-label={colorSchemeSection}>
+    <section id={colorSchemeId} aria-label={colorSchemeSection}>
       <Button onClick={() => setColorScheme("light")}>{schemeButtons.light}</Button>
       <Button onClick={() => setColorScheme("dark")}>{schemeButtons.dark}</Button>
       <Button onClick={() => setColorScheme("auto")}>{schemeButtons.auto}</Button>
@@ -76,6 +123,7 @@ export function ColorSchemeSection() {
       <Box darkHidden>{schemeTexts.shownInLight}</Box>
       <TextInput aria-label={schemeTexts.pageInput} />
       <ForcedScheme />
+      <MemoryScheme />
     </section>
   );
 }

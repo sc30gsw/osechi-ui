@@ -41,7 +41,7 @@ function controlOf(event: Event): EventTarget | null {
   return event.currentTarget ?? event.target;
 }
 
-export function changedValue(next: unknown, option?: RadioOption): { value: unknown } | undefined {
+function changedValue(next: unknown, option?: RadioOption): { value: unknown } | undefined {
   if (!isEvent(next)) return { value: next };
   const control = controlOf(next);
   return isElement(control) && controlNames.includes(control.localName)

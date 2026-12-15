@@ -38,7 +38,7 @@ type Handlers = { [Action in FormActionName]: (detail: ActionDetails[Action]) =>
 
 const eventPrefix = "osechi-form";
 
-export const actionEvents: Readonly<Record<FormActionName, string>> = Object.freeze({
+const actionEvents: Readonly<Record<FormActionName, string>> = Object.freeze({
   setFieldValue: "set-field-value",
   setValues: "set-values",
   setInitialValues: "set-initial-values",
@@ -58,7 +58,7 @@ export const actionEvents: Readonly<Record<FormActionName, string>> = Object.fre
   resetTouched: "reset-touched",
 });
 
-export function actionEventName(name: string, action: FormActionName): string {
+function actionEventName(name: string, action: FormActionName): string {
   return `${eventPrefix}:${name}:${actionEvents[action]}`;
 }
 

@@ -33,8 +33,7 @@ function rowId(rows: Rows, item: object, matched: unknown, used: Set<number>): n
   return rows.next;
 }
 
-function copyList(list: readonly unknown[], previous: unknown, rows: Rows): unknown[] {
-  const before = Array.isArray(previous) ? previous : [];
+function copyList(list: readonly unknown[], before: readonly unknown[], rows: Rows): unknown[] {
   const priorItems = new Set(before);
   const nextItems = new Set(list);
   const used = new Set<number>();
@@ -51,7 +50,9 @@ function copyList(list: readonly unknown[], previous: unknown, rows: Rows): unkn
 }
 
 function freshCopy<Value>(value: Value, previous: unknown, rows: Rows): Value {
-  if (Array.isArray(value)) return copyList(value, previous, rows) as Value;
+  if (Array.isArray(value)) {
+    return copyList(value, Array.isArray(previous) ? previous : [], rows) as Value;
+  }
   if (!isPlain(value)) return value;
   const copy: object = Object.create(Object.getPrototypeOf(value));
   for (const [key, member] of Object.entries(value)) {

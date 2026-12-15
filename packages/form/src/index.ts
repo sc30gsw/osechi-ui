@@ -14,6 +14,7 @@ export { schemaResolver } from "#/src/schema-resolver.ts";
 export {
   type Bounds,
   type CreateFormInput,
+  type CreateFormOptions,
   type CreateFormReturn,
   type ErrorsUpdate,
   type FormArrayElement,

@@ -21,7 +21,7 @@ function selectedValues(control: Element): string[] {
   );
 }
 
-const controlNames = new Set(["input", "textarea", "select"]);
+const controlNames: readonly string[] = ["input", "textarea", "select"] as const;
 
 function valueOfControl(control: Element): unknown {
   const type = Reflect.get(control, "type");
@@ -37,7 +37,7 @@ function controlOf(event: Event): EventTarget | null {
 export function changedValue(next: unknown): { value: unknown } | undefined {
   if (!isEvent(next)) return { value: next };
   const control = controlOf(next);
-  return isElement(control) && controlNames.has(control.localName)
+  return isElement(control) && controlNames.includes(control.localName)
     ? { value: valueOfControl(control) }
     : undefined;
 }

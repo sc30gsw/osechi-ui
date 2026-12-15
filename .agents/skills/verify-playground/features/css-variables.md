@@ -26,6 +26,5 @@ Preconditions:
 ## Gotchas
 
 - The drive starts with the case a user describes first: give the resolver, see the light colour and the gap, then switch the scheme and see the dark colour.
-
 - The colours are read through computed style, so the test polls until the provider's style has been added after a press.
 - The island is a plain element with `data-osechi-color-scheme="dark"`, so it needs no provider of its own.

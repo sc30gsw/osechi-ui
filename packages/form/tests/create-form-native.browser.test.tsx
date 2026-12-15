@@ -155,6 +155,16 @@ describe("createForm bound to native controls", () => {
     expect(form.getInputNode("name")).toBeNull();
   });
 
+  test("getInputNode finds a control again once it is back in the document", () => {
+    const form = profileForm();
+    const host = renderInto(() => <ProfileControls form={form} />);
+    const name = elementOf(host, "[aria-label=name]");
+    name.remove();
+    expect(form.getInputNode("name")).toBeNull();
+    host.prepend(name);
+    expect(form.getInputNode("name")).toBe(name);
+  });
+
   test("getInputNode tells apart two forms with no name and the same path", () => {
     const first = profileForm();
     const second = profileForm();

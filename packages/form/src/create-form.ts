@@ -523,17 +523,23 @@ export function createForm<Values extends object, TransformedValues>(
 
   const valueAt = (path: string) => getPath(path, staged.view().values);
 
-  const nodes = new Map<string, HTMLElement[]>();
+  const nodes = new Map<string, WeakRef<HTMLElement>[]>();
+
+  const elementsAt = (path: string) =>
+    (nodes.get(path) ?? []).flatMap((bound) => bound.deref() ?? []);
 
   const bindNode = (path: string) => (node: HTMLElement) => {
-    nodes.set(path, [...(nodes.get(path) ?? []), node]);
+    nodes.set(
+      path,
+      [...elementsAt(path), node].map((element) => new WeakRef(element)),
+    );
   };
 
-  const getInputNode = (path: string) => {
-    const connected = (nodes.get(path) ?? []).filter((node) => node.isConnected);
-    nodes.set(path, connected);
-    return connected.toSorted(inDocumentOrder).at(0) ?? null;
-  };
+  const getInputNode = (path: string) =>
+    elementsAt(path)
+      .filter((node) => node.isConnected)
+      .toSorted(inDocumentOrder)
+      .at(0) ?? null;
 
   const getInputProps = (path: string, inputOptions?: GetInputPropsOptions): InputProps => {
     const type = inputOptions?.type ?? "input";

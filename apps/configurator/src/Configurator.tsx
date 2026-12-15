@@ -85,7 +85,7 @@ type PreviewOfProps = {
   readonly onChange?: (name: string, value: Value | undefined) => void;
 };
 
-const readOnceAtMount = /^(default|initial)[A-Z]/;
+const initialStateProp = /^(default|initial)[A-Z]/;
 
 export function PreviewOf(props: PreviewOfProps) {
   const Shown = dynamicComponent(() =>
@@ -103,7 +103,7 @@ export function PreviewOf(props: PreviewOfProps) {
       : base;
   });
   const remountKey = () =>
-    JSON.stringify(props.element.props.filter(([name]) => readOnceAtMount.test(name)));
+    JSON.stringify(props.element.props.filter(([name]) => initialStateProp.test(name)));
   return (
     <Show when={remountKey()} keyed>
       {(_key) => <Shown {...shownProps} />}

@@ -4,6 +4,7 @@ import { afterEach, describe, expect, expectTypeOf, test } from "vite-plus/test"
 import {
   createFormContext,
   type FormFieldValidationResult,
+  type FormValidateInput,
   type FormValidationResult,
 } from "#/src/index.ts";
 import { mount } from "#/tests/support/harness.ts";
@@ -88,7 +89,7 @@ describe("createFormContext", () => {
   });
 
   test("the form it creates infers asynchronous rules", async () => {
-    const [FormProvider, , createUserForm] = createFormContext<Values>();
+    const [, , createUserForm] = createFormContext<Values>();
     const form = mount(() =>
       createUserForm({
         initialValues: { name: "" },
@@ -101,9 +102,7 @@ describe("createFormContext", () => {
     expectTypeOf(form.validateField).returns.toEqualTypeOf<
       FormFieldValidationResult | Promise<FormFieldValidationResult>
     >();
-    const host = renderInto(() => <FormProvider form={form}>content</FormProvider>);
     expect((await form.validate()).hasErrors).toBe(true);
-    expect(host.textContent).toBe("content");
   });
 
   test("the form it creates keeps synchronous types for synchronous rules and for none", () => {
@@ -131,8 +130,70 @@ describe("createFormContext", () => {
     ));
   });
 
+  test("a context with no rules type refuses a form with asynchronous rules, so its reader's validate is synchronous", () => {
+    const [FormProvider, , createUserForm] = createFormContext<Values>();
+    const asynchronous = mount(() =>
+      createUserForm({
+        initialValues: { name: "" },
+        validate: { name: async (value) => (value === "" ? "required" : null) },
+      }),
+    );
+    const whole = mount(() =>
+      createUserForm({
+        initialValues: { name: "" },
+        validate: async (values) => (values.name === "" ? { name: "required" } : {}),
+      }),
+    );
+    const synchronous = mount(() =>
+      createUserForm({
+        initialValues: { name: "" },
+        validate: { name: (value) => (value === "" ? "required" : null) },
+      }),
+    );
+    type Provided = Parameters<typeof FormProvider>[0]["form"];
+    expectTypeOf(asynchronous).not.toExtend<Provided>();
+    expectTypeOf(whole).not.toExtend<Provided>();
+    expectTypeOf(synchronous).toExtend<Provided>();
+  });
+
+  test("a context typed for asynchronous rules takes either form, and its reader's validate may give a promise", async () => {
+    const [FormProvider, useFormContext, createUserForm] = createFormContext<
+      Values,
+      Values,
+      FormValidateInput<Values>
+    >();
+    const asynchronous = mount(() =>
+      createUserForm({
+        initialValues: { name: "" },
+        validate: { name: async (value) => (value === "" ? "required" : null) },
+      }),
+    );
+    const synchronous = mount(() => createUserForm({ initialValues: { name: "" } }));
+    type Provided = Parameters<typeof FormProvider>[0]["form"];
+    expectTypeOf(asynchronous).toExtend<Provided>();
+    expectTypeOf(synchronous).toExtend<Provided>();
+    expectTypeOf<ReturnType<ReturnType<typeof useFormContext>["validate"]>>().toEqualTypeOf<
+      FormValidationResult | Promise<FormValidationResult>
+    >();
+    let read: ReturnType<typeof useFormContext> | undefined;
+    function Reader() {
+      read = useFormContext();
+      return <p />;
+    }
+    renderInto(() => (
+      <FormProvider form={asynchronous}>
+        <Reader />
+      </FormProvider>
+    ));
+    expect((await read?.validate())?.hasErrors).toBe(true);
+  });
+
   test("the form it creates infers transformed values and asynchronous validation of the values as a whole", () => {
-    const [FormProvider, , createUserForm] = createFormContext<Values, { upper: string }>();
+    const [FormProvider, , createUserForm] = createFormContext<
+      Values,
+      { upper: string },
+      FormValidateInput<Values>
+    >();
     renderInto(() => {
       const form = createUserForm({
         initialValues: { name: "" },

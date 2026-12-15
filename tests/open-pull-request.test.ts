@@ -208,7 +208,7 @@ const ownersRules = [
     names: [
       "for the whole pull request against its base branch",
       "from the report of the run at the head the body names",
-      "ask GitHub whether the pull request it builds on has merged",
+      "ask GitHub which branch the pull request it builds on merged into",
       "`node scripts/check-pull-request-status.ts <pull request>` of Merge status reads the base, any conflict and the required checks",
       "Merge it in only when the status check says to",
       "When committing as Claude Code, end its message with the `Claude-Session:` and `Co-Authored-By:` lines in one last paragraph",

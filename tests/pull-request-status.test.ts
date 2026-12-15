@@ -32,8 +32,8 @@ const pull133WhileOpen = parsePullRequest({
   state: "open",
   mergeable_state: "clean",
 });
-const ownersOf133 = parseOwners(fixture("parents-of-133.json"));
-const ownersOf235 = parseOwners(fixture("parents-of-235.json"));
+const ownersOf133 = parseOwners(fixture("parents-of-133.json"), "claude/tabs-change-details");
+const ownersOf235 = parseOwners(fixture("parents-of-235.json"), "claude/p3-13c-keep-transitions");
 const mainPull = parsePullRequest({
   number: 233,
   state: "open",
@@ -102,9 +102,63 @@ describe("statusOf", () => {
       expect(statusFor({ pull, owners: [open, merged] }).lines.join("\n")).toContain(
         "Merge #9 first",
       );
-      expect(statusFor({ pull, owners: [merged, closed] }).lines.join("\n")).toContain(
-        "closed without merging",
-      );
+      const closedLines = statusFor({ pull, owners: [merged, closed] }).lines.join("\n");
+
+      expect(closedLines).toContain("closed without merging");
+      expect(closedLines).toContain("-f base=main");
+    },
+  );
+
+  test(
+    "a parent closed without merging is retargeted to its own base, so an open grandparent is not skipped",
+    { tags: ["rule:pull-request-status-names-blockers"] },
+    () => {
+      const pull = { ...mainPull, number: 11, baseRef: "b10" };
+      const lines = statusFor({
+        pull,
+        owners: [{ number: 10, state: "closed", baseRef: "b9" }],
+      }).lines.join("\n");
+
+      expect(lines).toContain("-f base=b9");
+      expect(lines).not.toContain("base=main");
+    },
+  );
+
+  test(
+    "quotes a base branch name that holds a character the shell reads, in the command it prints",
+    { tags: ["rule:pull-request-status-names-blockers"] },
+    () => {
+      const lines = statusFor({
+        pull: { ...mainPull, baseRef: "b;rm" },
+        owners: [{ number: 3, state: "merged", baseRef: "x;touch y" }],
+      }).lines.join("\n");
+
+      expect(lines).toContain("-f base='x;touch y'");
+    },
+  );
+
+  test(
+    "reads only the pull requests whose head is the base branch, since GitHub drops a head filter it cannot read and lists every pull request",
+    { tags: ["rule:pull-request-status-names-blockers"] },
+    () => {
+      const listed = [
+        {
+          number: 8,
+          state: "open",
+          merged_at: null,
+          base: { ref: "main" },
+          head: { ref: "other" },
+        },
+        {
+          number: 7,
+          state: "open",
+          merged_at: null,
+          base: { ref: "main" },
+          head: { ref: "wanted" },
+        },
+      ];
+
+      expect(parseOwners(listed, "wanted").map(({ number }) => number)).toEqual([7]);
     },
   );
 
@@ -120,11 +174,13 @@ describe("statusOf", () => {
         runs: [],
       });
       const skipped = passing.map((run) => ({ ...run, conclusion: "skipped" }));
+      const neutral = passing.map((run) => ({ ...run, conclusion: "neutral" }));
 
       expect(none.lines).toContain(
         "blocker: No required check was found in the default branch's rules.",
       );
       expect(statusFor({ runs: skipped }).verdict).toBe("can merge");
+      expect(statusFor({ runs: neutral }).verdict).toBe("can merge");
     },
   );
 
@@ -353,7 +409,13 @@ describe("the pull request status check", () => {
       const answers = answersFor(fixture("check-runs-233.json"));
       answers[api.pull] = { ...pull233, base: { ref: "claude/parent" } };
       answers["repos/{owner}/{repo}/pulls?head={owner}%3Aclaude%2Fparent&state=all"] = [
-        { number: 7, state: "closed", merged_at: "2026-12-06T00:39:33Z", base: { ref: "main" } },
+        {
+          number: 7,
+          state: "closed",
+          merged_at: "2026-12-06T00:39:33Z",
+          base: { ref: "main" },
+          head: { ref: "claude/parent" },
+        },
       ];
       const run = await checked(answers);
 
@@ -369,7 +431,13 @@ describe("the pull request status check", () => {
       const answers = answersFor(fixture("check-runs-233.json"));
       answers[api.pull] = { ...pull233, base: { ref: "repo-cleanup" } };
       answers["repos/{owner}/{repo}/pulls?head={owner}%3Arepo-cleanup&state=all"] = [
-        { number: 7, state: "closed", merged_at: "2026-12-06T00:39:33Z", base: { ref: "main" } },
+        {
+          number: 7,
+          state: "closed",
+          merged_at: "2026-12-06T00:39:33Z",
+          base: { ref: "main" },
+          head: { ref: "repo-cleanup" },
+        },
       ];
       const run = await checked(answers);
 

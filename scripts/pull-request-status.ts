@@ -42,8 +42,12 @@ function sha7(sha: string): string {
   return sha.slice(0, 7);
 }
 
+function shellWord(value: string): string {
+  return /^[\w./-]+$/.test(value) ? value : `'${value.replaceAll("'", "'\\''")}'`;
+}
+
 function retarget(pull: PullRequest, base: string): string {
-  return `gh api -X PATCH repos/{owner}/{repo}/pulls/${pull.number} -f base=${base}`;
+  return `gh api -X PATCH repos/{owner}/{repo}/pulls/${pull.number} -f base=${shellWord(base)}`;
 }
 
 function baseReading(
@@ -63,15 +67,15 @@ function baseReading(
     ];
   }
   const own = `Its base \`${pull.baseRef}\` is the branch of pull request #${owner.number}`;
-  if (owner.state === "merged") {
+  if (owner.state === "open") {
     return [
-      `${own}, which merged into \`${owner.baseRef}\`, so a merge here lands on \`${pull.baseRef}\` and never reaches \`${owner.baseRef}\`. Retarget it: ${retarget(pull, owner.baseRef)}`,
+      `${own}, which has not merged, so a merge here lands on \`${pull.baseRef}\` and not on \`${defaultBranch}\`. Merge #${owner.number} first, then run this again.`,
     ];
   }
+  const outcome =
+    owner.state === "merged" ? "merged into" : "was closed without merging, and was based on";
   return [
-    owner.state === "open"
-      ? `${own}, which has not merged, so a merge here lands on \`${pull.baseRef}\` and not on \`${defaultBranch}\`. Merge #${owner.number} first, then run this again.`
-      : `${own}, which was closed without merging. Reopen it, or retarget this one: ${retarget(pull, defaultBranch)}`,
+    `${own}, which ${outcome} \`${owner.baseRef}\`, so a merge here lands on \`${pull.baseRef}\` and never reaches \`${owner.baseRef}\`. Retarget it: ${retarget(pull, owner.baseRef)}`,
   ];
 }
 
@@ -202,9 +206,8 @@ function textOf(value: unknown, what: string): string {
   return value;
 }
 
-function stateOf(pull: unknown): PullRequestState {
-  if (field(pull, "merged") === true) return "merged";
-  const state = field(pull, "state");
+function stateOf(state: unknown, merged: boolean): PullRequestState {
+  if (merged) return "merged";
   if (state === "open" || state === "closed") return state;
   throw new Error("the pull request's state is neither open nor closed.");
 }
@@ -213,7 +216,7 @@ export function parsePullRequest(pull: unknown): PullRequest {
   const draft = field(pull, "draft");
   return {
     number: numberOf(field(pull, "number"), "the pull request's number"),
-    state: stateOf(pull),
+    state: stateOf(field(pull, "state"), field(pull, "merged") === true),
     draft: draft === true,
     mergeableState: textOf(field(pull, "mergeable_state"), "the pull request's mergeable_state"),
     baseRef: textOf(field(field(pull, "base"), "ref"), "the pull request's base ref"),
@@ -221,14 +224,16 @@ export function parsePullRequest(pull: unknown): PullRequest {
   };
 }
 
-export function parseOwners(pulls: unknown): OwningPullRequest[] {
+export function parseOwners(pulls: unknown, headRef: string): OwningPullRequest[] {
   if (!Array.isArray(pulls))
     throw new Error("the pull requests of the base branch are not a list.");
-  return pulls.map((pull) => ({
-    number: numberOf(field(pull, "number"), "a pull request's number"),
-    state: stateOf({ ...pull, merged: typeof field(pull, "merged_at") === "string" }),
-    baseRef: textOf(field(field(pull, "base"), "ref"), "a pull request's base ref"),
-  }));
+  return pulls
+    .filter((pull) => field(field(pull, "head"), "ref") === headRef)
+    .map((pull) => ({
+      number: numberOf(field(pull, "number"), "a pull request's number"),
+      state: stateOf(field(pull, "state"), typeof field(pull, "merged_at") === "string"),
+      baseRef: textOf(field(field(pull, "base"), "ref"), "a pull request's base ref"),
+    }));
 }
 
 export function parseRequiredChecks(rules: unknown): RequiredCheck[] {

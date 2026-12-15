@@ -40,6 +40,7 @@ function main(args: readonly string[]): number {
             ghApiJson(
               `repos/{owner}/{repo}/pulls?head={owner}%3A${encodeURIComponent(pull.baseRef)}&state=all`,
             ),
+            pull.baseRef,
           );
     const required = parseRequiredChecks(
       ghApiJson(`repos/{owner}/{repo}/rules/branches/${defaultBranch}`),

@@ -1,4 +1,4 @@
-import { render } from "@solidjs/web";
+import { type JSX, render } from "@solidjs/web";
 import { afterEach, describe, expect, test, vi } from "vite-plus/test";
 import { type CreateFormReturn, schemaResolver, type StandardSchema } from "#/src/index.ts";
 import { flush, mountForm } from "#/tests/support/harness.ts";
@@ -7,10 +7,33 @@ const hosts: (() => void)[] = [];
 
 afterEach(() => {
   for (const dispose of hosts.splice(0)) dispose();
+  vi.restoreAllMocks();
 });
 
 function submitEvent(): Event {
   return new Event("submit", { cancelable: true });
+}
+
+function nativeSubmits() {
+  const prototype: HTMLFormElement = Object.getPrototypeOf(document.createElement("form"));
+  return vi.spyOn(prototype, "submit").mockImplementation(() => undefined);
+}
+
+function renderView(view: () => JSX.Element): HTMLElement {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const dispose = render(view, host);
+  hosts.push(() => {
+    dispose();
+    host.remove();
+  });
+  return host;
+}
+
+function buttonIn(host: HTMLElement): HTMLButtonElement {
+  const button = host.querySelector("button");
+  if (button === null) throw new Error("the button did not render");
+  return button;
 }
 
 const fruits = {
@@ -225,7 +248,7 @@ describe("the event's default", () => {
       onSubmitPreventDefault: "validation-failed",
     });
     const element = document.createElement("form");
-    const submit = vi.spyOn(element, "submit").mockImplementation(() => undefined);
+    const submit = nativeSubmits();
     const event = submitEvent();
     const handleSubmit = vi.fn();
     element.addEventListener("submit", form.onSubmit(handleSubmit));
@@ -235,6 +258,93 @@ describe("the event's default", () => {
     expect(event.defaultPrevented).toBe(true);
     expect(submit).not.toHaveBeenCalled();
     pending.resolve(null);
+    await vi.waitFor(() => {
+      expect(submit).toHaveBeenCalledTimes(1);
+    });
+    expect(handleSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  test.each(["never", "validation-failed"] as const)(
+    "with %s, a click on a button that does not submit runs handleSubmit and submits nothing once asynchronous rules pass",
+    async (prevents) => {
+      const submit = nativeSubmits();
+      const form = mountForm({
+        initialValues: { a: "" },
+        validate: { a: async () => null },
+        onSubmitPreventDefault: prevents,
+      });
+      const handleSubmit = vi.fn();
+      const submitted = vi.fn((event: Event) => {
+        event.preventDefault();
+      });
+      const host = renderView(() => (
+        <form onSubmit={submitted}>
+          <input {...form.getInputProps("a")} />
+          <button type="button" onClick={form.onSubmit(handleSubmit)}>
+            Save
+          </button>
+        </form>
+      ));
+
+      buttonIn(host).click();
+
+      await vi.waitFor(() => {
+        expect(handleSubmit).toHaveBeenCalledTimes(1);
+      });
+      await Promise.resolve();
+      expect(submit).not.toHaveBeenCalled();
+      expect(submitted).not.toHaveBeenCalled();
+    },
+  );
+
+  test("a submit whose default an earlier listener prevented is not submitted natively once asynchronous rules pass", async () => {
+    const submit = nativeSubmits();
+    const form = mountForm({
+      initialValues: { a: "" },
+      validate: { a: async () => null },
+      onSubmitPreventDefault: "never",
+    });
+    const handleSubmit = vi.fn();
+    const host = renderView(() => (
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+        }}
+      >
+        <input {...form.getInputProps("a")} />
+        <button type="submit">Send</button>
+      </form>
+    ));
+    host.querySelector("form")?.addEventListener("submit", form.onSubmit(handleSubmit));
+
+    buttonIn(host).click();
+
+    await vi.waitFor(() => {
+      expect(handleSubmit).toHaveBeenCalledTimes(1);
+    });
+    await Promise.resolve();
+    expect(submit).not.toHaveBeenCalled();
+  });
+
+  test("a click on a submit button is submitted natively once asynchronous rules pass", async () => {
+    const submit = nativeSubmits();
+    const form = mountForm({
+      initialValues: { a: "" },
+      validate: { a: async () => null },
+      onSubmitPreventDefault: "never",
+    });
+    const handleSubmit = vi.fn();
+    const host = renderView(() => (
+      <form>
+        <input {...form.getInputProps("a")} />
+        <button type="submit" onClick={form.onSubmit(handleSubmit)}>
+          Send
+        </button>
+      </form>
+    ));
+
+    buttonIn(host).click();
+
     await vi.waitFor(() => {
       expect(submit).toHaveBeenCalledTimes(1);
     });

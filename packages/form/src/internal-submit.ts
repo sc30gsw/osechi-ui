@@ -28,6 +28,24 @@ export function focusFirstOf(root: Element | undefined, dataPaths: ReadonlySet<s
   if (first !== undefined) call(first, "focus");
 }
 
+const submitControls = "button, input";
+
+const submitTypes: readonly unknown[] = ["submit", "image"] as const;
+
+function clicksSubmit(target: EventTarget | null): boolean {
+  const control = isElement(target) ? target.closest(submitControls) : null;
+  return (
+    control !== null &&
+    submitTypes.includes(Reflect.get(control, "type")) &&
+    isElement(Reflect.get(control, formName))
+  );
+}
+
+export function wouldSubmit(event: Event | undefined): boolean {
+  if (event === undefined || event.defaultPrevented) return false;
+  return event.type === "submit" || (event.type === "click" && clicksSubmit(event.target));
+}
+
 export function submitNatively(root: Element | undefined): void {
   if (root?.localName === formName) call(root, "submit");
 }

@@ -5,7 +5,7 @@ import { getPath, setPath } from "#/src/internal-paths.ts";
 import { createStaged } from "#/src/internal-staged.ts";
 import { filterErrors, getStatus, isError, updatedDirty } from "#/src/internal-status.ts";
 import { isThenable, thenOrNow } from "#/src/internal-outcome.ts";
-import { focusFirstOf, formOf, submitNatively } from "#/src/internal-submit.ts";
+import { focusFirstOf, formOf, submitNatively, wouldSubmit } from "#/src/internal-submit.ts";
 import { idleTiming, type Timing, timingAfter, type TimingEvent } from "#/src/internal-timing.ts";
 import {
   shouldValidateOnChange,
@@ -104,10 +104,10 @@ function mergedProps(props: InputProps, extra: object | undefined | void): Input
  * A validation that a newer one of the same scope (the form, or one path) or a reset supersedes
  * writes nothing and resolves with `superseded: true`; `onSubmit` then calls neither handler.
  * `onSubmit` hands `handleSubmit` the transformed values it validated, prevents the event's
- * default at once when validation is asynchronous (and submits the form natively on success
- * unless `onSubmitPreventDefault` is `"always"`), and, on failure, focuses the first element
- * under the event's form whose `data-path` has an error, unless `focusFirstErrorOnSubmit` is
- * `false`. Disposing the form's owner clears its debounce timers and aborts its validations.
+ * default at once when validation is asynchronous (and, on success, submits the form natively
+ * when the event would have submitted it and `onSubmitPreventDefault` is not `"always"`), and,
+ * on failure, focuses the first element under the event's form whose `data-path` has an error,
+ * unless `focusFirstErrorOnSubmit` is `false`. Disposing the form's owner clears its debounce timers and aborts its validations.
  *
  * ```tsx
  * const form = createForm({ initialValues: { email: "" }, validate: { email: isEmail("Invalid email") } });
@@ -416,6 +416,7 @@ export function createForm<Values extends object, TransformedValues>(
   const onSubmit: FormReturn["onSubmit"] = (handleSubmit, handleFailure) => (event) => {
     const prevents = options?.onSubmitPreventDefault ?? "always";
     const root = formOf(event);
+    const submits = wouldSubmit(event);
     if (prevents === "always") event?.preventDefault();
     advance({ kind: "submit" });
     const values = state().values;
@@ -430,7 +431,7 @@ export function createForm<Values extends object, TransformedValues>(
         return undefined;
       }
       const handled = handleSubmit(form.getTransformedValues(values), event);
-      if (waited && prevents !== "always") submitNatively(root);
+      if (waited && submits && prevents !== "always") submitNatively(root);
       return handled;
     };
     const pending: { outcome: unknown } = { outcome: undefined };

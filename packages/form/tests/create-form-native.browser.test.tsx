@@ -1,6 +1,7 @@
 import { flush } from "solid-js";
 import { For, render, type JSX } from "@solidjs/web";
 import { afterEach, describe, expect, test, vi } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
 import { createField, createForm, type InputProps, isNotEmpty } from "#/src/index.ts";
 import { mount } from "#/tests/support/harness.ts";
 
@@ -301,6 +302,39 @@ describe("createField bound to native controls", () => {
 
     expect(tags.getValue()).toStrictEqual(["y"]);
     expect(Array.from(select.selectedOptions, (option) => option.value)).toStrictEqual(["y"]);
+  });
+
+  test("a choice in a select with multiple writes a field and a form once", async () => {
+    const fieldChanges = vi.fn<(value: string[]) => void>();
+    const formChanges = vi.fn<(values: { tags: string[] }) => void>();
+    const tags = mount(() =>
+      createField<string[]>({ initialValue: ["x"], onValueChange: fieldChanges }),
+    );
+    const form = mount(() =>
+      createForm({ initialValues: { tags: ["x"] }, onValuesChange: formChanges }),
+    );
+    const host = renderInto(() => (
+      <>
+        <select aria-label="field" multiple {...tags.getInputProps()}>
+          <option value="x">X</option>
+          <option value="y">Y</option>
+        </select>
+        <select aria-label="form" multiple {...form.getInputProps("tags")}>
+          <option value="x">X</option>
+          <option value="y">Y</option>
+        </select>
+      </>
+    ));
+
+    await userEvent.selectOptions(elementOf(host, "[aria-label=field]"), ["y"]);
+    await userEvent.selectOptions(elementOf(host, "[aria-label=form]"), ["y"]);
+    flush();
+
+    expect({
+      field: fieldChanges.mock.calls,
+      form: formChanges.mock.calls.map(([values]) => values),
+    }).toStrictEqual({ field: [[["y"]]], form: [{ tags: ["y"] }] });
+    expect([tags.getValue(), form.getValues().tags]).toStrictEqual([["y"], ["y"]]);
   });
 
   test("a checkbox and a radio group with numeric values write the field and stay checked", () => {

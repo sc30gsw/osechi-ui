@@ -35,9 +35,8 @@ function hexToRgba(color: string): OsechiRgba {
 }
 
 const channel = String.raw`([-+]?(?:\d*\.)?\d+%?)`;
-const opacity = String.raw`([-+]?(?:\d*\.)?\d+%?)`;
 const rgbColor = new RegExp(
-  String.raw`^rgba?\(\s*${channel}(?:\s*,\s*|\s+)${channel}(?:\s*,\s*|\s+)${channel}(?:(?:\s*[,/]\s*|\s+)${opacity})?\s*\)$`,
+  String.raw`^rgba?\(\s*${channel}(?:\s*,\s*|\s+)${channel}(?:\s*,\s*|\s+)${channel}(?:(?:\s*[,/]\s*|\s+)${channel})?\s*\)$`,
   "i",
 );
 
@@ -86,10 +85,10 @@ function hslToRgba(color: string): OsechiRgba {
     [chroma, 0, x],
   ][Math.min(Math.floor(sector), 5)] ?? [0, 0, 0];
   return {
-    r: Math.round(((r ?? 0) + m) * 255),
-    g: Math.round(((g ?? 0) + m) * 255),
-    b: Math.round(((b ?? 0) + m) * 255),
-    a,
+    r: between(Math.round(((r ?? 0) + m) * 255), 0, 255),
+    g: between(Math.round(((g ?? 0) + m) * 255), 0, 255),
+    b: between(Math.round(((b ?? 0) + m) * 255), 0, 255),
+    a: between(a, 0, 1),
   };
 }
 
@@ -148,7 +147,7 @@ export function luminance(color: string): number {
     const matches = /^oklch\(\s*([-+]?(?:\d*\.)?\d+)(%?)/i.exec(color);
     if (matches === null) return 0;
     const lightness = Number.parseFloat(matches[1] ?? "0");
-    return matches[2] === "%" ? lightness / 100 : lightness;
+    return between(matches[2] === "%" ? lightness / 100 : lightness, 0, 1);
   }
   const { r, g, b } = toRgba(color);
   return 0.2126 * linear(r / 255) + 0.7152 * linear(g / 255) + 0.0722 * linear(b / 255);

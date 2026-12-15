@@ -3,18 +3,26 @@ import type { JSX } from "@solidjs/web";
 import { createForm } from "#/src/create-form.ts";
 import {
   type CreateContextForm,
-  type CreateFormReturn,
   type FormMembers,
   type FormProviderProps,
   type FormValidateInput,
+  type HasAsyncRules,
   type SyncFormRulesRecord,
 } from "#/src/types.ts";
+
+type ContextForm<Values, TransformedValues, Rules> = FormMembers<
+  Values,
+  TransformedValues,
+  HasAsyncRules<Rules>
+>;
 
 /**
  * A context for one shape of form values: `[FormProvider, useFormContext, createForm]`.
  * `FormProvider` takes a `form` and its `children`; `useFormContext()` returns the form of the
  * nearest provider and throws `useFormContext was called outside of FormProvider context`
- * outside one; the third member is `createForm` typed for these values.
+ * outside one; the third member is `createForm` typed for these values. The provider takes a form
+ * with asynchronous rules only when `Rules` has them, as `FormValidateInput<Values>` does, so the
+ * `validate()` a child reads is typed the way it runs.
  *
  * ```tsx
  * const [FormProvider, useFormContext, createUserForm] = createFormContext<{ name: string }>();
@@ -26,14 +34,12 @@ export function createFormContext<
   TransformedValues = Values,
   Rules extends FormValidateInput<Values> = SyncFormRulesRecord<Values>,
 >(): [
-  (props: FormProviderProps<FormMembers<Values, TransformedValues, boolean>>) => JSX.Element,
-  () => CreateFormReturn<Values, TransformedValues, Rules>,
+  (props: FormProviderProps<ContextForm<Values, TransformedValues, Rules>>) => JSX.Element,
+  () => ContextForm<Values, TransformedValues, Rules>,
   CreateContextForm<Values, TransformedValues>,
 ] {
-  const FormContext = createContext<FormMembers<Values, TransformedValues, boolean> | null>(null);
-  const FormProvider = (
-    props: FormProviderProps<FormMembers<Values, TransformedValues, boolean>>,
-  ) =>
+  const FormContext = createContext<ContextForm<Values, TransformedValues, Rules> | null>(null);
+  const FormProvider = (props: FormProviderProps<ContextForm<Values, TransformedValues, Rules>>) =>
     FormContext({
       value: props.form,
       get children() {
@@ -43,7 +49,7 @@ export function createFormContext<
   const useFormContext = () => {
     const form = useContext(FormContext);
     if (form === null) throw new Error("useFormContext was called outside of FormProvider context");
-    return form as CreateFormReturn<Values, TransformedValues, Rules>;
+    return form;
   };
   return [FormProvider, useFormContext, createForm as CreateContextForm<Values, TransformedValues>];
 }

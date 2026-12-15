@@ -29,11 +29,15 @@ function selectedValues(control: Element): string[] {
 
 const controlNames: readonly string[] = ["input", "textarea", "select"] as const;
 
+function isMultipleSelect(control: Element): boolean {
+  return control.localName === "select" && Reflect.get(control, "type") === "select-multiple";
+}
+
 function valueOfControl(control: Element, option: RadioOption | undefined): unknown {
   const type = Reflect.get(control, "type");
   if (control.localName === "input" && type === "checkbox") return Reflect.get(control, "checked");
   if (control.localName === "input" && type === "radio" && option) return option.value;
-  if (control.localName === "select" && type === "select-multiple") return selectedValues(control);
+  if (isMultipleSelect(control)) return selectedValues(control);
   return Reflect.get(control, "value");
 }
 
@@ -44,9 +48,9 @@ function controlOf(event: Event): EventTarget | null {
 function changedValue(next: unknown, option?: RadioOption): { value: unknown } | undefined {
   if (!isEvent(next)) return { value: next };
   const control = controlOf(next);
-  return isElement(control) && controlNames.includes(control.localName)
-    ? { value: valueOfControl(control, option) }
-    : undefined;
+  if (!isElement(control) || !controlNames.includes(control.localName)) return undefined;
+  if (next.type === "input" && isMultipleSelect(control)) return undefined;
+  return { value: valueOfControl(control, option) };
 }
 
 type Binding = {

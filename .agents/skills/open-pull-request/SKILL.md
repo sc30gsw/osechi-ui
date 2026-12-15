@@ -110,13 +110,14 @@ Once every rule holds, show that the check can still fail: break the code a rule
 
 ## 8. Reflect
 
-After it opens, follow pstack `reflect` over the whole transcript of the session. Show the person who started you its Accepted, Rejected and Backlog lists, with the destination of each edit, and edit no skill before they approve.
+After it opens, you may follow pstack `reflect` over the whole transcript of the session. Its output is a list of candidates.
 
-- An accepted edit of a skill in `.agents/skills` changes that skill.
-- An accepted edit of a plugin's skill changes a copy, never the installed plugin. Copy the skill folder to `~/.claude/skills/<skill>`, or to `.agents/skills/<skill>` with its link in `.claude/skills` when the repository is to keep it.
-- A Backlog item becomes a check through step 2.
+- Build each candidate that can become architecture, a type, a lint or CI check whose error names the fix, or a test as that check through pstack `correct`, on the next pull request's branch, and prove it fails on a real past mistake. Delete or reduce its prose through pstack `no-prose`. Do both before you show the list.
+- Keep a candidate that no check fits in the words reflect gave it. It is not Rejected for that reason.
+- Show the owner the Accepted, Rejected and Backlog lists, with each Accepted item phrased as the check that holds it.
+- Edit no skill before the owner approves. An approved edit of a plugin's skill changes a copy in `~/.claude/skills/<skill>` or `.agents/skills/<skill>`, never the installed plugin.
 
-Reflect opens no pull request and pushes nothing. Its edits and checks go into the next pull request.
+Approved edits and checks go into the next pull request. Reflect opens no pull request and pushes nothing.
 
 ## Merge status
 

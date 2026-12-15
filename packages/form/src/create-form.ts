@@ -128,7 +128,8 @@ function mergedProps(props: InputProps, extra: object | undefined | void): Input
  * form's `requestSubmit` and the submit button that was pressed, so the browser checks its
  * constraints and the button's `formaction` and value reach the submit, when the event would have
  * submitted the form, `onSubmitPreventDefault` is not `"always"` and the values are still the ones
- * it validated; the resumed `submit` event
+ * it validated, in a task of its own once the event's dispatch has ended (a reset, a newer submit
+ * or disposal drops it); the resumed `submit` event
  * skips this form's `onSubmit` once, and a browser without `requestSubmit` gets `submit()`), and,
  * on failure, focuses the first element under the event's form whose `data-path` has an error,
  * unless `focusFirstErrorOnSubmit` is `false`. Disposing the form's owner clears its debounce timers and aborts its validations.
@@ -172,6 +173,7 @@ export function createForm<Values extends object, TransformedValues>(
   const clearsErrorOnChange = () => options?.clearInputErrorOnChange ?? true;
   const controllers = new Map<Scope, AbortController>();
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
+  const resumes = new Set<ReturnType<typeof setTimeout>>();
   const lifetime = { disposed: false };
 
   const advance = (event: TimingEvent, unseen = false): boolean => {
@@ -195,10 +197,16 @@ export function createForm<Values extends object, TransformedValues>(
     timers.delete(path);
   };
 
+  const dropResumes = () => {
+    for (const timer of resumes) clearTimeout(timer);
+    resumes.clear();
+  };
+
   const stopAll = () => {
     for (const controller of controllers.values()) controller.abort();
     controllers.clear();
     for (const path of Array.from(timers.keys())) clearTimer(path);
+    dropResumes();
   };
 
   const owner = getOwner();
@@ -448,8 +456,7 @@ export function createForm<Values extends object, TransformedValues>(
 
   const resuming = new Set<Element>();
 
-  const resume = (root: Element | undefined, submitter: Element | undefined) => {
-    if (root === undefined) return;
+  const resume = (root: Element, submitter: Element | undefined) => {
     resuming.add(root);
     try {
       submitNatively(root, submitter);
@@ -458,9 +465,23 @@ export function createForm<Values extends object, TransformedValues>(
     }
   };
 
+  const resumeLater = (
+    root: Element | undefined,
+    submitter: Element | undefined,
+    values: Values,
+  ) => {
+    if (root === undefined) return;
+    const timer = setTimeout(() => {
+      resumes.delete(timer);
+      if (isDeepEqual(values, state().values)) resume(root, submitter);
+    }, 0);
+    resumes.add(timer);
+  };
+
   const onSubmit: FormReturn["onSubmit"] = (handleSubmit, handleFailure) => (event) => {
     const root = formOf(event);
     if (event?.type === "submit" && root !== undefined && resuming.delete(root)) return;
+    dropResumes();
     const prevents = options?.onSubmitPreventDefault ?? "always";
     const submits = wouldSubmit(event);
     const submitter = submitterOf(event, root);
@@ -478,9 +499,7 @@ export function createForm<Values extends object, TransformedValues>(
         return undefined;
       }
       const handled = handleSubmit(form.getTransformedValues(values), event);
-      if (waited && submits && prevents !== "always" && isDeepEqual(values, state().values)) {
-        resume(root, submitter);
-      }
+      if (waited && submits && prevents !== "always") resumeLater(root, submitter, values);
       return handled;
     };
     const pending: { outcome: unknown } = { outcome: undefined };

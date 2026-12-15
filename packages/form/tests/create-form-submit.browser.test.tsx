@@ -1,5 +1,6 @@
 import { type JSX, render } from "@solidjs/web";
 import { afterEach, describe, expect, test, vi } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
 import { type CreateFormReturn, schemaResolver, type StandardSchema } from "#/src/index.ts";
 import { flush, mountForm } from "#/tests/support/harness.ts";
 
@@ -412,6 +413,77 @@ describe("the event's default", () => {
       expect(blocked).not.toHaveBeenCalled();
     },
   );
+
+  test.each(["never", "validation-failed"] as const)(
+    "with %s, a user's press of a submit button is resumed once when asynchronous rules settle at once",
+    async (prevents) => {
+      const blocked = nativeSubmits();
+      const submits = submissions();
+      const form = mountForm({
+        initialValues: { a: "" },
+        validate: { a: async () => null },
+        onSubmitPreventDefault: prevents,
+      });
+      const handleSubmit = vi.fn();
+      const host = renderView(() => (
+        <>
+          <form onSubmit={form.onSubmit(handleSubmit)}>
+            <input {...form.getInputProps("a")} />
+            <button type="submit">Send</button>
+          </form>
+          <form>
+            <button type="submit" onClick={form.onSubmit(handleSubmit)}>
+              Click
+            </button>
+          </form>
+        </>
+      ));
+      const [send, click] = Array.from(host.querySelectorAll("button"));
+      if (send === undefined || click === undefined) throw new Error("the buttons did not render");
+
+      await userEvent.click(send);
+      await vi.waitFor(() => {
+        expect(submits.map((submit) => submit.submitter)).toStrictEqual([send, send]);
+      });
+      await userEvent.click(click);
+      await vi.waitFor(() => {
+        expect(submits.map((submit) => submit.submitter)).toStrictEqual([send, send, click]);
+      });
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(submits.map((submit) => submit.prevented)).toStrictEqual([true, false, false]);
+      expect(handleSubmit).toHaveBeenCalledTimes(2);
+      expect(blocked).not.toHaveBeenCalled();
+    },
+  );
+
+  test("a reset before the resume drops it", async () => {
+    const blocked = nativeSubmits();
+    const submits = submissions();
+    const form = mountForm({
+      initialValues: { a: "" },
+      validate: { a: async () => null },
+      onSubmitPreventDefault: "never",
+    });
+    const handleSubmit = vi.fn(() => {
+      queueMicrotask(() => {
+        form.reset();
+      });
+    });
+    const host = renderView(() => (
+      <form onSubmit={form.onSubmit(handleSubmit)}>
+        <input {...form.getInputProps("a")} />
+        <button type="submit">Send</button>
+      </form>
+    ));
+
+    await userEvent.click(buttonIn(host));
+    await vi.waitFor(() => {
+      expect(handleSubmit).toHaveBeenCalledTimes(1);
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(submits.map((submit) => submit.prevented)).toStrictEqual([true]);
+    expect(blocked).not.toHaveBeenCalled();
+  });
 
   test("a required input the browser finds empty blocks the resumed submit", async () => {
     const blocked = nativeSubmits();

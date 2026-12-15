@@ -29,6 +29,18 @@ The UI SDK seam is the behaviour layer: `Tabs` builds on it, and every new behav
 
 Step 16 is meant to come last, after every other step is merged and before v1.0 is published. It first measures, by the same task with and without a skill, which mistakes a skill prevents. It then ships only the skills that the measurement justifies, under `skills/<name>/SKILL.md` in the package that each belongs to, and the generated `llms.txt` files built from the component specs and types. Each such package adds `skills` to its `files`.
 
+These are the candidates. The measurement decides which of them ship, and none is promised:
+
+- Using Osechi UI: the components, the props, the styles API (`classes`, `styles`, `unstyled`) and Solid 2.0 habits.
+- Theming: `OsechiProvider`, `createTheme`, the tokens and the colour scheme.
+- Forms: `@osechi/form`.
+- Combobox: Combobox, Select, Autocomplete, MultiSelect and TagsInput.
+- Testing: how to test an app built with Osechi UI.
+- Custom components: building on the UI SDK seam.
+- One skill for each of `@osechi/dates`, `@osechi/modals`, `@osechi/carousel` and `@osechi/dropzone`.
+
+There is no skill for each component. The component specs and types give those facts, as `llms.txt`.
+
 ### Packages
 
 These packages will ship with v1.0:
@@ -45,7 +57,6 @@ The remaining primitives of `@osechi/primitives` will follow as components need 
 
 These will follow v1.0:
 
-- `@osechi/agent` and `@osechi/ai`, packages for agent and AI applications, in v1.1.0 or later. The names are not fixed.
 - Notifications.
 - Spotlight.
 - Charts.

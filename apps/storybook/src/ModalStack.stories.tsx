@@ -1,0 +1,70 @@
+import { Button, createModalsStack, Modal, ModalStack } from "@osechi/core";
+import { argTypesOf } from "virtual:story-controls";
+import { expect, userEvent, waitFor, within } from "storybook/test";
+import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
+import { configuratorOf } from "#/configurator-story.tsx";
+
+function Stacked() {
+  const stack = createModalsStack(["first", "second"]);
+  return (
+    <>
+      <Button onClick={() => stack.open("first")}>Open first</Button>
+      <Modal {...stack.register("first")} label="First">
+        <Button onClick={() => stack.open("second")}>Open second</Button>
+      </Modal>
+      <Modal {...stack.register("second")} label="Second">
+        Second body
+      </Modal>
+    </>
+  );
+}
+
+const meta = {
+  component: ModalStack,
+  argTypes: argTypesOf(ModalStack),
+  args: { children: null },
+  render: (args) => (
+    <ModalStack {...args}>
+      <Stacked />
+    </ModalStack>
+  ),
+} satisfies ComponentMeta<typeof ModalStack>;
+
+export default meta;
+
+type Story = ComponentStory<typeof meta>;
+
+export const Configurator: Story = configuratorOf(meta);
+
+const backdropOf = (dialog: HTMLElement) => {
+  const backdrop = dialog.parentElement?.querySelector<HTMLElement>("[data-slot=dialog-backdrop]");
+  if (backdrop === null || backdrop === undefined) throw new Error("the Modal has no backdrop");
+  return backdrop;
+};
+
+const drawn = (dialog: HTMLElement) =>
+  getComputedStyle(backdropOf(dialog)).backgroundColor !== "rgba(0, 0, 0, 0)";
+
+export const DrawsTheBackdropOfTheTopModalOnly: Story = {
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Open first" }));
+    const first = await canvas.findByRole("dialog", { name: "First" });
+    await userEvent.click(within(first).getByRole("button", { name: "Open second" }));
+    const second = await canvas.findByRole("dialog", { name: "Second" });
+    await waitFor(() => expect(drawn(first)).toBe(false));
+    await expect(drawn(second)).toBe(true);
+  },
+};
+
+export const ClosesTheTopModalOnEscape: Story = {
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Open first" }));
+    const first = await canvas.findByRole("dialog", { name: "First" });
+    await userEvent.click(within(first).getByRole("button", { name: "Open second" }));
+    const second = await canvas.findByRole("dialog", { name: "Second" });
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(second).not.toBeVisible());
+    await expect(first).toBeVisible();
+    await waitFor(() => expect(drawn(first)).toBe(true));
+  },
+};

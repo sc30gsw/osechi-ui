@@ -135,6 +135,16 @@ export const WithACloseButtonOfItsOwn: Story = {
   },
 };
 
+export const DrawsItsBackdropWhenItsStackIdNamesNoStack: Story = {
+  args: { stackId: "settings" },
+  play: async ({ canvas }) => {
+    const dialog = await dialogAfterOpening(canvas);
+    const backdrop = dialog.parentElement?.querySelector("[data-slot=dialog-backdrop]");
+    if (backdrop === null || backdrop === undefined) throw new Error("the Modal has no backdrop");
+    await expect(getComputedStyle(backdrop).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+  },
+};
+
 export const KeepsItsContentWhileClosed: Story = {
   args: { keepMounted: true },
   play: async ({ canvas }) => {

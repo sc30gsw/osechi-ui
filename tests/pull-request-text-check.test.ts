@@ -7,6 +7,7 @@ import {
   claudeCode,
   sectionOrder,
   sessionTrailer,
+  caseLine,
   videoLine,
 } from "#/scripts/pull-request-text.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
@@ -149,10 +150,24 @@ describe("the text check", () => {
         expect(check({ title, body }, recorded).stderr).toContain(
           "verify-page owes a video line, because the pull request changes src/a.ts,",
         );
-        expect(check({ title, body: inVerification(body, video) }, recorded).stderr).toBe("");
+        const covered = inVerification(
+          body,
+          `${video}\n${caseLine}open the page, press Save → the page shows Saved`,
+        );
+        expect(check({ title, body: inVerification(body, video) }, recorded).stderr).toContain(
+          `verify-page owes a video, but ## Verification has no line that starts "${caseLine}"`,
+        );
         expect(
-          check({ title, body: inVerification(body, video) }, commit("src/b.ts")).stderr,
-        ).toContain(
+          check(
+            {
+              title,
+              body: inVerification(body, `${video}\n${caseLine}press Save, nothing is said`),
+            },
+            recorded,
+          ).stderr,
+        ).toContain('is not "- Case: <what a user does, step by step> → <what then happens>"');
+        expect(check({ title, body: covered }, recorded).stderr).toBe("");
+        expect(check({ title, body: covered }, commit("src/b.ts")).stderr).toContain(
           `The video line of verify-page names ${recorded.slice(0, 7)}, but the pull request's own commits after it change src/b.ts,`,
         );
       });

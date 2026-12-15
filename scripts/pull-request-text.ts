@@ -12,6 +12,7 @@ import {
 import {
   type FencedBlock,
   type Markdown,
+  markerOutsideCodeSpans,
   parseMarkdown,
   type Section,
 } from "#/scripts/markdown.ts";
@@ -52,6 +53,16 @@ export const shardReceiptLine = ({ index, count }: { index: number; count: numbe
   `- Skill checks shard ${index}/${count}: `;
 export const videoLine = "- Video: ";
 export const breakLine = "- Still breaks: ";
+export const caseLine = "- Case: ";
+const caseForm = `"${caseLine}<what a user does, step by step> → <what then happens>"`;
+const caseArrow = " → ";
+
+function statesAResult(rest: string): boolean {
+  const at = markerOutsideCodeSpans(rest, caseArrow);
+  return (
+    at > 0 && rest.slice(0, at).trim() !== "" && rest.slice(at + caseArrow.length).trim() !== ""
+  );
+}
 export { claudeCode, footer, sessionTrailer };
 
 type SectionName = (typeof sectionOrder)[number];
@@ -418,6 +429,28 @@ function staleVideoProblems(
       ];
 }
 
+function owedVideosOf(changes: PullRequestChanges) {
+  return changes.appSkills.flatMap((app) => {
+    const reaching = changes.files.filter((file) =>
+      app.paths.some((path) => coversPath(path, file)),
+    );
+    return reaching.length === 0 ? [] : [{ app, reaching }];
+  });
+}
+
+function caseProblems(markdown: Markdown, changes: PullRequestChanges | undefined): string[] {
+  const cases = (verificationOf(markdown)?.prose ?? []).filter((line) => line.startsWith(caseLine));
+  const malformed = cases
+    .filter((line) => !statesAResult(line.slice(caseLine.length)))
+    .map((line) => `The case line "${line}" is not ${caseForm}.`);
+  const owed = changes === undefined ? [] : owedVideosOf(changes);
+  return owed.length > 0 && cases.length === 0
+    ? [
+        `${owed.map(({ app }) => app.skill).join(" and ")} owes a video, but ## Verification has no line that starts "${caseLine}". Write one line for each case the drive checks, as ${caseForm}.`,
+      ]
+    : malformed;
+}
+
 function videoProblems(markdown: Markdown, changes: PullRequestChanges | undefined): string[] {
   const entries = (verificationOf(markdown)?.prose ?? [])
     .filter((line) => line.startsWith(videoLine))
@@ -425,12 +458,7 @@ function videoProblems(markdown: Markdown, changes: PullRequestChanges | undefin
   const malformed = entries.flatMap((entry) => (entry.kind === "malformed" ? [entry.problem] : []));
   if (changes === undefined) return malformed;
   const named = entries.flatMap((entry) => (entry.kind === "malformed" ? [] : [entry]));
-  const owed = changes.appSkills.flatMap((app) => {
-    const reaching = changes.files.filter((file) =>
-      app.paths.some((path) => coversPath(path, file)),
-    );
-    return reaching.length === 0 ? [] : [{ app, reaching }];
-  });
+  const owed = owedVideosOf(changes);
   const repeated = repeatedSkills(named).map(
     (skill) => `${skill} has more than one video line. Keep the one for the last recording.`,
   );
@@ -551,6 +579,7 @@ export function problemsOf(
     ...reviewProblems(markdown, changes),
     ...receiptProblems(markdown, changes),
     ...videoProblems(markdown, changes),
+    ...caseProblems(markdown, changes),
     ...trailerProblems(changes),
     ...breakProblems(markdown, verificationOf(markdown)),
     ...chartProblems(markdown, changes),

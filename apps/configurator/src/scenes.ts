@@ -11,6 +11,7 @@ import { Demo as Grid } from "#/scenes/Grid.tsx";
 import { Demo as GridCol } from "#/scenes/GridCol.tsx";
 import { Demo as Group } from "#/scenes/Group.tsx";
 import { Demo as Modal } from "#/scenes/Modal.tsx";
+import { Demo as ModalStack } from "#/scenes/ModalStack.tsx";
 import { Demo as OptionalPortal } from "#/scenes/OptionalPortal.tsx";
 import { Demo as Portal } from "#/scenes/Portal.tsx";
 import { Demo as Overlay } from "#/scenes/Overlay.tsx";
@@ -40,6 +41,7 @@ export const sceneRenders: Readonly<Record<string, Renders>> = {
   GridCol,
   Group,
   Modal,
+  ModalStack,
   OptionalPortal,
   Portal,
   Overlay,

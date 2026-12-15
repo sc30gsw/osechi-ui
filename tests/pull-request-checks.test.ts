@@ -18,6 +18,7 @@ import {
   reviewedHeadNote,
   reviewLines,
   sectionOrder,
+  caseLine,
   videoLine,
 } from "#/scripts/pull-request-text.ts";
 import {
@@ -855,6 +856,7 @@ describe("the text of a pull request", () => {
 });
 
 describe("the video lines of a pull request", () => {
+  const aCase = `${caseLine}press Save → the page shows Saved`;
   const url = "https://example.com/evidence/0123abc/chromium.mp4";
   const appSkills = [
     { skill: "verify-playground", paths: ["packages/core/src", "e2e.config.ts"] },
@@ -868,8 +870,42 @@ describe("the video lines of a pull request", () => {
     problemsOf(
       { title, body: inVerification(bodyWith(minimal), lines.join("\n")) },
       changes,
-    ).filter((problem) => /video/i.test(problem));
+    ).filter((problem) => /video/i.test(problem) && !problem.includes(caseLine));
   const core = ["packages/core/src/Tabs.tsx"];
+
+  test(
+    "asks a case line, as steps, an arrow and a result, when an app skill owes a video line, and refuses a case line with no arrow",
+    { tags: ["rule:pull-request-text-one-minute"] },
+    () => {
+      const problems = (lines: readonly string[], changes: PullRequestChanges) =>
+        problemsOf({ title, body: inVerification(bodyWith(minimal), lines.join("\n")) }, changes);
+      const video = `${videoLine}verify-playground ${reviewed} ${url}`;
+
+      expect(problems([video], changing(core))).toEqual([
+        expect.stringContaining(`has no line that starts "${caseLine}"`),
+      ]);
+      expect(
+        problems([`${videoLine}verify-playground not recorded: no browser`], changing(core)),
+      ).toEqual([expect.stringContaining(`has no line that starts "${caseLine}"`)]);
+      expect(problems([video, `${caseLine}press \`Next → Finish\``], changing(core))).toEqual([
+        expect.stringContaining("is not"),
+      ]);
+      expect(
+        problems(
+          [video, `${caseLine}press \`Next → Finish\` → the page shows Done`],
+          changing(core),
+        ),
+      ).toEqual([]);
+      expect(problems([video, aCase], changing(core))).toEqual([]);
+      expect(problems([video, `${caseLine}press Save, nothing is said`], changing(core))).toEqual([
+        expect.stringContaining("is not"),
+      ]);
+      expect(problems([], changing(["docs/notes.md"]))).toEqual([]);
+      expect(
+        problems([`${caseLine}press Save, nothing is said`], changing(["docs/notes.md"])),
+      ).toEqual([expect.stringContaining("is not")]);
+    },
+  );
 
   test(
     "asks a video line of each app skill whose listed paths the pull request changes, and of no other",

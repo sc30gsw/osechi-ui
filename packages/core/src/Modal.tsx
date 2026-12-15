@@ -1,7 +1,9 @@
 import * as stylex from "@stylexjs/stylex";
-import { createUniqueId, Show, untrack } from "solid-js";
+import { createEffect, createUniqueId, Show, untrack, useContext } from "solid-js";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
 import { createBehaviour, dialog } from "#/src/headless.ts";
+import { ModalStack } from "#/src/modal-stack-provider.tsx";
+import { ModalStackContext } from "#/src/modal-stack-context.ts";
 import {
   createParts,
   defaultsOf,
@@ -38,7 +40,10 @@ const styles = stylex.create({
     width: "100%",
   },
   overlay: {
-    backgroundColor: tokens["--osechi-color-backdrop"],
+    backgroundColor: {
+      default: tokens["--osechi-color-backdrop"],
+      "[data-covered]": "transparent",
+    },
     border: 0,
     height: "100%",
     inset: 0,
@@ -94,6 +99,8 @@ export type ModalProps = ElementProps<
     label: string;
     /** On unless `false`: a dim layer covers the page behind the Modal. */
     withOverlay?: boolean;
+    /** Names the Modal in a `Modal.Stack`. Of the stack's open Modals only the one opened last draws its overlay. */
+    stackId?: string;
     /** On unless `false`: the header holds the Close button. */
     withCloseButton?: boolean;
     /** Attributes of the Close button, such as its `aria-label`. */
@@ -134,6 +141,16 @@ export function Modal(rawProps: ModalProps) {
   const props = withDefaults(defaults, rawProps);
   const titleId = createUniqueId();
   const modal = () => modalOf(props.trapFocus, props.lockScroll);
+  const stack = useContext(ModalStackContext);
+  const stacked = () => (stack === null ? undefined : props.stackId);
+  createEffect(
+    () => (props.opened ? stacked() : undefined),
+    (id) => {
+      if (id === undefined) return;
+      stack?.add(id);
+      return () => stack?.remove(id);
+    },
+  );
   const behaviour = createBehaviour(dialog, () => ({
     open: props.opened,
     modal: modal(),
@@ -146,11 +163,18 @@ export function Modal(rawProps: ModalProps) {
     },
   }));
   const isShown = () => behaviour.present("content");
+  const covered = () => {
+    const id = stacked();
+    return id !== undefined && stack?.isCovered(id) === true;
+  };
   const { root, part } = behaviour.bind(
     createParts("Modal", styles, props, {
       attributesOf: {
         close: () => props.closeButtonProps,
-        overlay: () => ({ "data-through": modal() !== true }),
+        overlay: () => ({
+          "data-through": modal() !== true,
+          "data-covered": covered(),
+        }),
       },
       keep: [
         "label",
@@ -160,6 +184,7 @@ export function Modal(rawProps: ModalProps) {
         "withOverlay",
         "withCloseButton",
         "closeButtonProps",
+        "stackId",
         "closeOnEscape",
         "closeOnClickOutside",
         "trapFocus",
@@ -212,5 +237,6 @@ export function Modal(rawProps: ModalProps) {
   );
 }
 
+Modal.Stack = ModalStack;
 Modal.extend = extend<ModalProps>;
 Modal.withProps = withProps(Modal);

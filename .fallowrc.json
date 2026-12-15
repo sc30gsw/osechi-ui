@@ -73,6 +73,7 @@
     "apps/playground/tests/color-scheme.e2e.ts",
     "apps/playground/tests/color-scheme-manager.e2e.ts",
     "apps/playground/tests/env.e2e.ts",
+    "apps/playground/tests/css-variables-resolver.e2e.ts",
     "apps/playground/tests/transition-stop.e2e.ts",
     "apps/playground/tests/transition-stop.model.e2e.ts",
     "apps/playground/tests/consumer.e2e.ts",

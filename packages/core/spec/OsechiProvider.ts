@@ -3,7 +3,7 @@ import { computed, fixture } from "#/spec/fixtures.ts";
 import type { FunctionSpec, Reference } from "#/spec/format.ts";
 
 const reference = {
-  props: ["colorSchemeManager", "defaultColorScheme", "env"],
+  props: ["colorSchemeManager", "cssVariablesResolver", "defaultColorScheme", "env"],
   parts: [],
   variables: [],
   exports: [],
@@ -42,6 +42,60 @@ export const osechiProviderSpec: FunctionSpec<typeof reference> = {
       },
       status: "holds",
       decision: "Q176",
+    },
+    {
+      says: "cssVariablesResolver variables reach a component below the provider in both schemes",
+      about: "prop cssVariablesResolver",
+      fixture: {
+        ...fixture("Box", {}, "Content"),
+        provider: {
+          props: { cssVariablesResolver: () => ({ variables: { "--spec-resolved": "7px" } }) },
+        },
+      },
+      assert: ({ root }) => {
+        expect(computed(root, "--spec-resolved"), "--spec-resolved").toBe("7px");
+      },
+      status: "holds",
+    },
+    {
+      says: "cssVariablesResolver light and dark give the value of the nearest scheme, light in the light scheme",
+      about: "prop cssVariablesResolver",
+      fixture: {
+        ...fixture("Box", {}, "Content"),
+        provider: {
+          props: {
+            defaultColorScheme: "light",
+            cssVariablesResolver: () => ({
+              light: { "--spec-scheme": "1px" },
+              dark: { "--spec-scheme": "2px" },
+            }),
+          },
+        },
+      },
+      assert: ({ root }) => {
+        expect(computed(root, "--spec-scheme"), "--spec-scheme in light").toBe("1px");
+      },
+      status: "holds",
+    },
+    {
+      says: "cssVariablesResolver light and dark give the value of the nearest scheme, dark in the dark scheme",
+      about: "prop cssVariablesResolver",
+      fixture: {
+        ...fixture("Box", {}, "Content"),
+        provider: {
+          props: {
+            defaultColorScheme: "dark",
+            cssVariablesResolver: () => ({
+              light: { "--spec-scheme": "1px" },
+              dark: { "--spec-scheme": "2px" },
+            }),
+          },
+        },
+      },
+      assert: ({ root }) => {
+        expect(computed(root, "--spec-scheme"), "--spec-scheme in dark").toBe("2px");
+      },
+      status: "holds",
     },
     {
       says: 'env="test" gives a Collapse a transition of 0',

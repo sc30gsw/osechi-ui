@@ -417,6 +417,58 @@ function addsOfTheTransitionStop(): { count: () => number; stop: () => void } {
   return { count: () => added, stop: () => watch.disconnect() };
 }
 
+const resolvedSection = "Resolved section";
+const resolvedTones = { light: "rgb(255, 235, 200)", dark: "rgb(40, 40, 90)" };
+const resolvedInk = { light: "rgb(0, 0, 0)", dark: "rgb(255, 255, 255)" };
+
+function ResolvedBox(props: { label: string }) {
+  return (
+    <Box
+      aria-label={props.label}
+      style={{
+        "background-color": "var(--story-tone, rgb(200, 200, 200))",
+        "padding-left": "var(--story-gap, 0px)",
+        color: "var(--story-ink, rgb(0, 0, 0))",
+      }}
+    >
+      {props.label}
+    </Box>
+  );
+}
+
+export const AResolverGivesVariablesForBothSchemesAndEachOne: Story = {
+  render: (args) => (
+    <OnItsOwnElement
+      {...args}
+      label={resolvedSection}
+      cssVariablesSelector={`[aria-label="${resolvedSection}"]`}
+      defaultColorScheme="light"
+      colorSchemeManager={localStorageColorSchemeManager({ key: storageKeys.mounted })}
+      cssVariablesResolver={() => ({
+        variables: { "--story-gap": "24px" },
+        light: { "--story-tone": resolvedTones.light, "--story-ink": resolvedInk.light },
+        dark: { "--story-tone": resolvedTones.dark, "--story-ink": resolvedInk.dark },
+      })}
+    >
+      <ResolvedBox label="Box in the provider's scheme" />
+      <div {...{ [colorSchemeAttribute]: "dark" }}>
+        <ResolvedBox label="Box in a dark island" />
+      </div>
+      <SchemeButtons of="the resolved section" />
+    </OnItsOwnElement>
+  ),
+  play: async ({ canvas }) => {
+    const own = canvas.getByLabelText("Box in the provider's scheme");
+    const island = canvas.getByLabelText("Box in a dark island");
+    await waitFor(() => expect(own).toHaveStyle({ backgroundColor: resolvedTones.light }));
+    await expect(own).toHaveStyle({ paddingLeft: "24px" });
+    await expect(island).toHaveStyle({ backgroundColor: resolvedTones.dark });
+    await userEvent.click(canvas.getByRole("button", { name: "Dark in the resolved section" }));
+    await waitFor(() => expect(own).toHaveStyle({ backgroundColor: resolvedTones.dark }));
+    await expect(island).toHaveStyle({ backgroundColor: resolvedTones.dark });
+  },
+};
+
 export const ASchemeChangeStopsTransitionsUnlessKept: Story = {
   render: (args) => (
     <OnItsOwnElement

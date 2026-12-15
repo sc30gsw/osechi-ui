@@ -82,10 +82,8 @@ export function createProvidedColorScheme(options: ColorSchemeOptions): Provided
       setHolders((count) => count - 1);
     };
   };
-  const followed = () => {
-    const forced = options.forceColorScheme();
-    return forced === undefined ? manager() : undefined;
-  };
+  const acceptsChange = () => !options.forceColorScheme();
+  const followed = () => (acceptsChange() ? manager() : undefined);
   const colorScheme = () =>
     options.forceColorScheme() ?? read()?.stored ?? options.defaultColorScheme();
   const computedColorScheme = () => resolvedColorScheme(colorScheme(), prefersDark());
@@ -113,7 +111,7 @@ export function createProvidedColorScheme(options: ColorSchemeOptions): Provided
   return {
     colorScheme,
     computedColorScheme,
-    acceptsChange: () => !options.forceColorScheme(),
+    acceptsChange,
     transitionsStopped: () => holders() > 0,
     holdTransitions,
     onSchemeWritten,

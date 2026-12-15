@@ -336,3 +336,22 @@ test("on the server a theme's primaryColor that names no palette writes nothing 
     warn.mockRestore();
   }
 });
+
+test(
+  "a colour scheme change made while a component renders on the server throws nothing and writes no transition-stop style into the markup",
+  { tags: ["rule:colour-scheme-keep-transitions"] },
+  () => {
+    function Probe() {
+      library.createColorScheme().setColorScheme("dark");
+      return null;
+    }
+    const markup = renderToString(() =>
+      createComponent(library.OsechiProvider, {
+        get children() {
+          return createComponent(Probe, {});
+        },
+      }),
+    );
+    expect(markup).not.toContain("transition-stop");
+  },
+);

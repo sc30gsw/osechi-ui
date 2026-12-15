@@ -1,3 +1,4 @@
+import { isServer } from "@solidjs/web";
 import { onCleanup, untrack } from "solid-js";
 import { type StopEvent, stopAfter, type TransitionStop } from "#/src/transition-stop.ts";
 
@@ -50,5 +51,9 @@ export function createTransitionStopper(
     stopListening();
     apply("unmount");
   });
-  return { change: () => apply("change") };
+  return {
+    change: () => {
+      if (!isServer) apply("change");
+    },
+  };
 }

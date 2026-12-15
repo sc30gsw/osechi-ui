@@ -270,10 +270,12 @@ test(
         <Probe />
       </OsechiProvider>
     ));
+    const pressed = controls;
+    if (pressed === undefined) throw new Error("the probe did not mount");
     for (const press of [
-      () => controls?.setColorScheme("light"),
-      () => controls?.toggleColorScheme(),
-      () => controls?.clearColorScheme(),
+      () => pressed.setColorScheme("light"),
+      () => pressed.toggleColorScheme(),
+      () => pressed.clearColorScheme(),
     ]) {
       press();
       flush();

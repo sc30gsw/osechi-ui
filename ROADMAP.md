@@ -23,8 +23,12 @@ The work comes in this order. Each step has a status: not started, in progress o
 13. **More inputs** (not started): SegmentedControl, Rating, ColorInput, ColorPicker, AngleSlider, JsonInput, MaskInput, PhoneInput, Mentions, TreeSelect.
 14. **More overlays and layers** (not started): HoverCard, Notification, Affix, FloatingWindow, Tour, ActionBar, Menubar, Toolbar.
 15. **Right-to-left** (not started): DirectionProvider.
+16. **Agent skills and text files for agents** (not started).
+   - Merged when: `tests/rules/agent-skills.test.ts` exists and `vp run verify` lists it.
 
 The UI SDK seam is the behaviour layer: `Tabs` builds on it, and every new behaviour component will. Storybook is where components are reviewed, and adds no component. Modal will move onto UI SDK's Dialog. Step 15 also carries the primitive that reads the direction, `useDirection`, so a page's `dir` reaches every component that depends on it and v1.0 supports right-to-left layouts.
+
+Step 16 comes last, once every other step is merged and before v1.0 is published. It first measures, by the same task with and without a skill, which mistakes a skill prevents. It then ships only the skills that the measurement justifies, inside the packages under `skills/<name>/SKILL.md`, and the generated `llms.txt` files built from the component specs and types.
 
 ### Packages
 
@@ -42,6 +46,7 @@ The remaining primitives of `@osechi/primitives` will follow as components need 
 
 These will follow v1.0:
 
+- `@osechi/agent` and `@osechi/ai`, for agent and AI applications, in v1.1.0 or later. The names are not fixed.
 - Notifications.
 - Spotlight.
 - Charts.

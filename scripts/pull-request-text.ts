@@ -438,7 +438,7 @@ function caseProblems(markdown: Markdown, changes: PullRequestChanges | undefine
   const owed = changes === undefined ? [] : owedVideosOf(changes);
   return owed.length > 0 && cases.length === 0
     ? [
-        `${owed.map(({ app }) => app.skill).join(" and ")} owes a video, but ## Verification has no line that starts "${caseLine}". Write one line for each case the video shows, as ${caseForm}.`,
+        `${owed.map(({ app }) => app.skill).join(" and ")} owes a video, but ## Verification has no line that starts "${caseLine}". Write one line for each case the drive checks, as ${caseForm}.`,
       ]
     : malformed;
 }

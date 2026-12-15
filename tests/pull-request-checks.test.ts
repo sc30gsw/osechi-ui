@@ -868,9 +868,9 @@ describe("the video lines of a pull request", () => {
   });
   const videoProblems = (lines: readonly string[], changes: PullRequestChanges) =>
     problemsOf(
-      { title, body: inVerification(bodyWith(minimal), [aCase, ...lines].join("\n")) },
+      { title, body: inVerification(bodyWith(minimal), lines.join("\n")) },
       changes,
-    ).filter((problem) => /video/i.test(problem));
+    ).filter((problem) => /video/i.test(problem) && !problem.includes(caseLine));
   const core = ["packages/core/src/Tabs.tsx"];
 
   test(
@@ -884,6 +884,9 @@ describe("the video lines of a pull request", () => {
       expect(problems([video], changing(core))).toEqual([
         expect.stringContaining(`has no line that starts "${caseLine}"`),
       ]);
+      expect(
+        problems([`${videoLine}verify-playground not recorded: no browser`], changing(core)),
+      ).toEqual([expect.stringContaining(`has no line that starts "${caseLine}"`)]);
       expect(problems([video, aCase], changing(core))).toEqual([]);
       expect(problems([video, `${caseLine}press Save, nothing is said`], changing(core))).toEqual([
         expect.stringContaining("is not"),

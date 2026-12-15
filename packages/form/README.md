@@ -43,6 +43,8 @@ A list command moves touched state with the items, as it moves errors: after `re
 
 `resetField(path)` returns a field whose initial value is an own `undefined` to `undefined`, and leaves a path the initial values do not hold as it is. The reference leaves both, since it cannot tell them apart.
 
+As in the reference, `formRootRule` runs only inside a nested object or list of the rules record; to check the values as a whole, pass a function as `validate`. `setInitialValues` changes only the initial values and keeps the dirty state; to take the current values as the new start and clear the dirty state, call `resetDirty()`.
+
 ## The rules this package follows
 
 It is a logic library: one kebab-case module per public function, named for it, a barrel in file order, no state at module level, no `instanceof`, no browser global, and no runtime dependency but its peers `solid-js` and `@solidjs/web`. Errors are caught in two places only: where a rule runs, so a rule that throws or rejects gives its error, and in `isJSONString`.

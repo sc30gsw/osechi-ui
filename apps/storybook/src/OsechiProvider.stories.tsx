@@ -280,15 +280,16 @@ export const EveryDefaultColorScheme: Story = {
 
 export const EveryForcedColorScheme: Story = everyValueOf(meta, "forceColorScheme");
 
-const unusedManager = localStorageColorSchemeManager({ key: storageKeys.unused });
-
 function settlesOnLight(
   given: Pick<OsechiProviderProps, "defaultColorScheme">,
   shown: string,
 ): Story {
   return {
     render: () => (
-      <OnItsOwnElement colorSchemeManager={unusedManager} {...given}>
+      <OnItsOwnElement
+        colorSchemeManager={localStorageColorSchemeManager({ key: storageKeys.unused })}
+        {...given}
+      >
         <SchemeButtons of="the provider" />
       </OnItsOwnElement>
     ),

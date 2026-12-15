@@ -308,6 +308,8 @@ test(
     manager.clear();
     sibling.unsubscribe();
     manager.set("light");
+    manager.unsubscribe();
+    stranger.unsubscribe();
     expect(told).toEqual(["dark", "auto"]);
     expect(heard).toEqual([]);
     expect(strangerHeard).toEqual([]);

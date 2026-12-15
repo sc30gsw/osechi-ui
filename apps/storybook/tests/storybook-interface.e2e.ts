@@ -58,7 +58,7 @@ function previewHtml(): string {
 function setFrameColorScheme(chosen: string): null {
   const frame = document.querySelector("#storybook-preview-iframe");
   if (!(frame instanceof HTMLIFrameElement)) throw new Error("The docs page has no preview frame.");
-  frame.contentDocument?.documentElement.setAttribute("data-color-scheme", chosen);
+  frame.contentDocument?.documentElement.setAttribute("data-osechi-color-scheme", chosen);
   return null;
 }
 

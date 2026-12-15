@@ -13,7 +13,7 @@ import { opened } from "#/tests/support/opening.ts";
 import { computed, inEveryEngine } from "#/tests/support/playground.ts";
 
 const url = inject("playgroundUrl");
-const ownerAttribute = "data-color-scheme";
+const ownerAttribute = "data-osechi-color-scheme";
 const schemes = ["light", "dark"] as const;
 type Scheme = (typeof schemes)[number];
 const tokens = tokenValues();

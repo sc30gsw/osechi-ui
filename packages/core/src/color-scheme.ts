@@ -40,13 +40,17 @@ export const ColorSchemeContext = createContext<ProvidedColorScheme | null>(null
 export function createProvidedColorScheme(options: ColorSchemeOptions): ProvidedColorScheme {
   const prefersDark = createMediaQuery(prefersColorScheme("dark"));
   const manager = createMemo(options.manager);
+  let push: ((stored: OsechiColorScheme) => void) | undefined;
   const read = createMemo(
     () => {
       const store = manager();
-      return from<{ stored: OsechiColorScheme | undefined }>((deliver) =>
+      const fallback = options.defaultColorScheme();
+      return from<{ stored: OsechiColorScheme }>((deliver) =>
         untrack(() => {
-          deliver({ stored: store.get() });
-          return store.subscribe((stored) => deliver({ stored }));
+          push = (stored) => deliver({ stored });
+          deliver({ stored: store.get(fallback) });
+          store.subscribe(push);
+          return () => store.unsubscribe();
         }),
       );
     },
@@ -59,7 +63,18 @@ export function createProvidedColorScheme(options: ColorSchemeOptions): Provided
   const colorScheme = () =>
     options.forceColorScheme() ?? read()?.stored ?? options.defaultColorScheme();
   const computedColorScheme = () => resolvedColorScheme(colorScheme(), prefersDark());
-  const setColorScheme = (value: OsechiColorScheme) => followed()?.set(value);
+  const setColorScheme = (value: OsechiColorScheme) => {
+    const store = followed();
+    if (store === undefined) return;
+    push?.(value);
+    store.set(value);
+  };
+  const clearColorScheme = () => {
+    const store = followed();
+    if (store === undefined) return;
+    push?.(options.defaultColorScheme());
+    store.clear();
+  };
 
   createEffect(
     () => read() && { element: options.getRootElement(), scheme: computedColorScheme() },
@@ -71,7 +86,7 @@ export function createProvidedColorScheme(options: ColorSchemeOptions): Provided
     computedColorScheme,
     setColorScheme,
     toggleColorScheme: () => setColorScheme(computedColorScheme() === "light" ? "dark" : "light"),
-    clearColorScheme: () => followed()?.clear(),
+    clearColorScheme,
   };
 }
 

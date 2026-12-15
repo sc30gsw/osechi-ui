@@ -21,14 +21,12 @@ export const parityGapItems = {
     "the white and gradient variants and the colour variables under the reference's names",
   "Button 22": "the look of each variant in each state and scheme",
   "ColorSchemeScript 2": "data-osechi-script on the script",
-  "ColorSchemeScript 4": 'osechiHtmlProps, which gives <html> data-color-scheme="light"',
+  "ColorSchemeScript 4": 'osechiHtmlProps, which gives <html> data-osechi-color-scheme="light"',
   "Group 1":
     "--group-align, --group-justify and --group-wrap on the root, under the reference's names",
   "Modal 8": "zIndex and the Modal's variables",
   "Stack 1":
     "--stack-gap, --stack-align and --stack-justify on the root, under the reference's names",
-  "OsechiProvider 8":
-    "the colour-scheme manager in the reference's shape, on data-osechi-color-scheme",
   "step 13": "Modal",
   "step 14": "the rest of OsechiProvider",
 } as const satisfies Record<GapKey, string>;

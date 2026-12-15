@@ -536,3 +536,40 @@ test("a component is stateful when a prop drives its state, a callback other tha
     Sharer: ["tone"],
   });
 });
+
+const noOpProbe = `import type { JSX } from "@solidjs/web";
+
+type Manager = {
+  get: (defaultValue: "light" | "dark") => "light" | "dark";
+  set: (value: "light" | "dark") => void;
+  subscribe: (onUpdate: (value: "light" | "dark") => void) => void;
+};
+
+type NoOpProps = { manager?: Manager; open?: () => "yes" | "no"; text?: () => string };
+
+function NoOp(props: NoOpProps): JSX.Element {
+  return <div>{String(props.manager)}</div>;
+}
+
+export { NoOp };
+`;
+
+test("a prop whose callbacks return nothing or a union of literals has a no-op to substitute, one that returns another type has none", () => {
+  const [props] = Object.values(componentPropsOf(virtualFile(noOpProbe, ".tsx")));
+  const substitutes = Object.fromEntries(props.map(({ name, substitute }) => [name, substitute]));
+
+  expect(substitutes).toEqual({
+    manager: {
+      kind: "no-op",
+      noOp: {
+        members: {
+          get: { returns: { gives: expect.toBeOneOf(["light", "dark"]) } },
+          set: { returns: "nothing" },
+          subscribe: { returns: "nothing" },
+        },
+      },
+    },
+    open: { kind: "no-op", noOp: { returns: { gives: expect.toBeOneOf(["yes", "no"]) } } },
+    text: undefined,
+  });
+});

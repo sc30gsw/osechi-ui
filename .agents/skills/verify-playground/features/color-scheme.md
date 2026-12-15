@@ -10,7 +10,7 @@ A user picks the light or the dark scheme, follows the system's, toggles or clea
 - `scheme-other-page` brings a scheme set or cleared on another page of the same origin to this one, and ignores a change of another key.
 - `scheme-pre-paint` writes the scheme on `<html>` from the pre-paint script and then once from the provider, never the default between them, with the page's nonce on that script.
 - `scheme-forced-section` writes the forced scheme on the `Forced dark scheme` section's own element, and its controls change nothing.
-- `scheme-hidden-boxes` shows and hides `lightHidden` and `darkHidden` by the nearest `data-color-scheme`, and resets a consumer's token override inside a nested scheme.
+- `scheme-hidden-boxes` shows and hides `lightHidden` and `darkHidden` by the nearest `data-osechi-color-scheme`, and resets a consumer's token override inside a nested scheme.
 
 ## How to get to it (user POV)
 
@@ -33,10 +33,10 @@ Preconditions:
 - **Pre-paint.** Read the server's markup and block the client script. `apps/playground/tests/color-scheme.test.ts` drives "the server writes the page's scheme on <html> and, in <head>, one script with the page's nonce that sets the scheme before the page paints". `apps/playground/tests/color-scheme.e2e.ts` drives "with the client blocked, the pre-paint script alone sets the stored scheme" and "the scheme on <html> is written by the pre-paint script and then once by the provider, both times the stored scheme, or with nothing stored the system's, and never the default between them".
 - **Forced section.** `apps/playground/tests/color-scheme.e2e.ts` drives "a provider given forceColorScheme and getRootElement writes the forced scheme on its own element, its controls neither change, store nor clear a scheme, and it leaves <html> to the page's provider".
 - **Storage failure.** Break localStorage before the page loads. `apps/playground/tests/color-scheme.e2e.ts` drives "with a storage that throws when it is read, the page still renders the default and each button still switches and clears it" and "with a storage whose every method throws, the page still renders the default and each button still switches and clears it".
-- **Hidden boxes.** Load the built stylesheet alone. `apps/playground/tests/color-scheme.e2e.ts` drives "with the built stylesheet alone, lightHidden and darkHidden follow the nearest data-color-scheme" and "with the built stylesheet alone, a consumer's override of a colour token on :root is reset inside a nested scheme".
+- **Hidden boxes.** Load the built stylesheet alone. `apps/playground/tests/color-scheme.e2e.ts` drives "with the built stylesheet alone, lightHidden and darkHidden follow the nearest data-osechi-color-scheme" and "with the built stylesheet alone, a consumer's override of a colour token on :root is reset inside a nested scheme".
 
 ## Gotchas
 
-- A wait of 30 s on the `data-color-scheme` attribute means the provider never wrote it.
+- A wait of 30 s on the `data-osechi-color-scheme` attribute means the provider never wrote it.
 - `revert-layer` in Firefox and WebKit is confirmed only where those engines are installed, which CI does.
 - `verify-color-scheme` holds the token contrast in both schemes and the pre-paint script against a model.

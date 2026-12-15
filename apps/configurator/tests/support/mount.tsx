@@ -14,7 +14,7 @@ export function mountConfigurator(
 ): Mounted {
   const input = inputOf(name);
   const host = document.createElement("div");
-  if (scheme !== undefined) host.setAttribute("data-color-scheme", scheme);
+  if (scheme !== undefined) host.setAttribute("data-osechi-color-scheme", scheme);
   host.style.background = "var(--osechi-color-body)";
   document.body.append(host);
   const dispose = render(

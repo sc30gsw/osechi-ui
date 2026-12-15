@@ -25,10 +25,7 @@ export const osechiProviderSpec: FunctionSpec<typeof reference> = {
           "dark",
         );
       },
-      status: {
-        until: "OsechiProvider 8",
-        fails: "data-osechi-color-scheme: expected undefined to be 'dark'",
-      },
+      status: "holds",
       decision: "Q176",
     },
     {
@@ -43,10 +40,7 @@ export const osechiProviderSpec: FunctionSpec<typeof reference> = {
         const get: unknown = Reflect.get(Object(manager), "get");
         expect(Reflect.apply(Object(get), manager, ["dark"]), "get(default)").toBe("dark");
       },
-      status: {
-        until: "OsechiProvider 8",
-        fails: "unsubscribe: expected 'undefined' to be 'function'",
-      },
+      status: "holds",
       decision: "Q176",
     },
   ],

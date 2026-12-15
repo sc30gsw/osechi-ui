@@ -6,6 +6,7 @@ import {
   createTheme,
   localStorageColorSchemeManager,
   type OsechiColorScheme,
+  type OsechiColorSchemeManager,
   type OsechiComputedColorScheme,
   OsechiProvider,
   type OsechiProviderProps,
@@ -29,6 +30,7 @@ const storageKeys = {
   inline: "story-inline-color-scheme",
   forced: "story-forced-color-scheme",
 };
+const pageStorageKey = "osechi-color-scheme-value";
 const storeOfThePage = localStorageColorSchemeManager();
 
 function OnItsOwnElement(props: OsechiProviderProps & { label?: string }) {
@@ -278,15 +280,16 @@ export const EveryDefaultColorScheme: Story = {
 
 export const EveryForcedColorScheme: Story = everyValueOf(meta, "forceColorScheme");
 
-const unusedManager = localStorageColorSchemeManager({ key: storageKeys.unused });
-
 function settlesOnLight(
   given: Pick<OsechiProviderProps, "defaultColorScheme">,
   shown: string,
 ): Story {
   return {
     render: () => (
-      <OnItsOwnElement colorSchemeManager={unusedManager} {...given}>
+      <OnItsOwnElement
+        colorSchemeManager={localStorageColorSchemeManager({ key: storageKeys.unused })}
+        {...given}
+      >
         <SchemeButtons of="the provider" />
       </OnItsOwnElement>
     ),
@@ -336,15 +339,19 @@ export const FollowsItsDefaultWhileNothingIsStored: Story = {
   },
 };
 
-const sharedManager = localStorageColorSchemeManager({ key: storageKeys.shared });
-
-export const TwoProvidersFollowOneManager: Story = {
+export const TwoProvidersFollowOneKey: Story = {
   render: () => (
     <>
-      <OnItsOwnElement label="the first" colorSchemeManager={sharedManager}>
+      <OnItsOwnElement
+        label="the first"
+        colorSchemeManager={localStorageColorSchemeManager({ key: storageKeys.shared })}
+      >
         <SchemeButtons of="the first" />
       </OnItsOwnElement>
-      <OnItsOwnElement label="the second" colorSchemeManager={sharedManager}>
+      <OnItsOwnElement
+        label="the second"
+        colorSchemeManager={localStorageColorSchemeManager({ key: storageKeys.shared })}
+      >
         <SchemeButtons of="the second" />
       </OnItsOwnElement>
     </>
@@ -367,18 +374,14 @@ async function everyRegionIn(canvas: Canvas, scheme: string, count?: number): Pr
 
 type Press = readonly [button: string, scheme: string, stored: OsechiColorScheme | undefined];
 
-async function pressAndSee(
-  canvas: Canvas,
-  stored: () => OsechiColorScheme | undefined,
-  presses: readonly Press[],
-) {
+async function pressAndSee(canvas: Canvas, key: string, presses: readonly Press[]) {
   for (const [button, scheme, kept] of presses) {
     await userEvent.click(canvas.getByRole("button", { name: button }));
     await waitFor(() => everyRegionIn(canvas, scheme));
     for (const chosen of canvas.getAllByRole("status")) {
       await expect(chosen).toHaveTextContent(scheme);
     }
-    await expect(stored()).toBe(kept);
+    await expect(localStorage.getItem(key) ?? undefined).toBe(kept);
   }
 }
 
@@ -391,7 +394,7 @@ export const KeepsAManagerWrittenInTheProp: Story = {
     </OnItsOwnElement>
   ),
   play: async ({ canvas }) => {
-    await pressAndSee(canvas, localStorageColorSchemeManager({ key: storageKeys.inline }).get, [
+    await pressAndSee(canvas, storageKeys.inline, [
       ["Dark in the provider", "dark", "dark"],
       ["Toggle in the provider", "light", "light"],
       ["Toggle in the provider", "dark", "dark"],
@@ -400,7 +403,51 @@ export const KeepsAManagerWrittenInTheProp: Story = {
   },
 };
 
-export const SharesThePageManagerWhenGivenNone: Story = {
+const callsOfTheCustomManager: string[] = [];
+
+function customManager(): OsechiColorSchemeManager {
+  const calls = callsOfTheCustomManager;
+  calls.length = 0;
+  let held: OsechiColorScheme | undefined;
+  return {
+    get: (defaultValue) => {
+      calls.push(`get ${defaultValue}`);
+      return held ?? defaultValue;
+    },
+    set: (value) => {
+      held = value;
+      calls.push(`set ${value}`);
+    },
+    clear: () => {
+      held = undefined;
+      calls.push("clear");
+    },
+    subscribe: () => void calls.push("subscribe"),
+    unsubscribe: () => void calls.push("unsubscribe"),
+  };
+}
+
+export const FollowsAManagerOfTheReferencesShape: Story = {
+  render: () => (
+    <OnItsOwnElement colorSchemeManager={customManager()}>
+      <SchemeButtons of="the provider" />
+    </OnItsOwnElement>
+  ),
+  play: async ({ canvas }) => {
+    const region = () => canvas.getByRole("region");
+
+    await waitFor(() => expect(region()).toHaveAttribute(colorSchemeAttribute, "light"));
+    await expect(callsOfTheCustomManager).toEqual(["get light", "subscribe"]);
+    await userEvent.click(canvas.getByRole("button", { name: "Dark in the provider" }));
+    await waitFor(() => expect(region()).toHaveAttribute(colorSchemeAttribute, "dark"));
+    await expect(callsOfTheCustomManager.at(-1)).toBe("set dark");
+    await userEvent.click(canvas.getByRole("button", { name: "Clear in the provider" }));
+    await waitFor(() => expect(region()).toHaveAttribute(colorSchemeAttribute, "light"));
+    await expect(callsOfTheCustomManager.at(-1)).toBe("clear");
+  },
+};
+
+export const SharesThePageKeyWhenGivenNone: Story = {
   render: () => (
     <>
       <OnItsOwnElement label="the first">
@@ -412,7 +459,7 @@ export const SharesThePageManagerWhenGivenNone: Story = {
     </>
   ),
   play: async ({ canvas }) => {
-    await pressAndSee(canvas, storeOfThePage.get, [
+    await pressAndSee(canvas, pageStorageKey, [
       ["Dark in the first", "dark", "dark"],
       ["Toggle in the second", "light", "light"],
       ["Toggle in the first", "dark", "dark"],

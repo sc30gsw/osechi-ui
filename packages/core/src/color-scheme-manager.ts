@@ -1,8 +1,9 @@
 import type { OsechiColorScheme } from "#/src/color-schemes.ts";
 
 export type OsechiColorSchemeManager = {
-  get: () => OsechiColorScheme | undefined;
+  get: (defaultValue: OsechiColorScheme) => OsechiColorScheme;
   set: (value: OsechiColorScheme) => void;
   clear: () => void;
-  subscribe: (onUpdate: (colorScheme: OsechiColorScheme | undefined) => void) => () => void;
+  subscribe: (onUpdate: (colorScheme: OsechiColorScheme) => void) => void;
+  unsubscribe: () => void;
 };

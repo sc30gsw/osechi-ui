@@ -34,7 +34,7 @@ export const ownerColorSchemes: [scheme: string, colorScheme: string][] = [
   ["dark", "dark"],
   ["auto", "light dark"],
 ];
-export const ownerAttribute = "data-color-scheme";
+export const ownerAttribute = "data-osechi-color-scheme";
 export const whereSchemeIs = (scheme: string) => `[${ownerAttribute}="${scheme}"]`;
 export const stylePropSelectorPrefix = `.${LIBRARY_CLASS_PREFIX}-`;
 export const stylePropCustomProperty = `--${LIBRARY_CLASS_PREFIX}-`;

@@ -30,13 +30,13 @@ export function ButtonSection() {
       </OsechiProvider>
       <OsechiProvider theme={outerTheme} cssVariablesSelector={`#${nestedThemes.outer.scope}`}>
         <div id={nestedThemes.outer.scope}>
-          <div data-color-scheme="dark">
+          <div data-osechi-color-scheme="dark">
             <Button>{nestedThemeNames.outerIsland}</Button>
           </div>
           <OsechiProvider theme={innerTheme} cssVariablesSelector={`.${nestedThemes.inner.scope}`}>
-            <div class={nestedThemes.inner.scope} data-color-scheme="dark">
+            <div class={nestedThemes.inner.scope} data-osechi-color-scheme="dark">
               <Button>{nestedThemeNames.innerScope}</Button>
-              <div data-color-scheme="light">
+              <div data-osechi-color-scheme="light">
                 <Button>{nestedThemeNames.innerIsland}</Button>
               </div>
             </div>

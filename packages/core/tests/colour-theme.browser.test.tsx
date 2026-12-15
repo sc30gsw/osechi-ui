@@ -25,7 +25,7 @@ function painted({ theme, scheme, props = {} }: Probe, property: string): string
   const host = document.createElement("div");
   host.id = "themed";
   const island = document.createElement("div");
-  island.setAttribute("data-color-scheme", scheme);
+  island.setAttribute("data-osechi-color-scheme", scheme);
   host.append(island);
   document.body.append(host);
   const dispose = render(

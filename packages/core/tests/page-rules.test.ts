@@ -28,8 +28,8 @@ const flagged = [
   ":not(.a){margin:0}",
   ":has(.a){margin:0}",
   ":is(.a, *){margin:0}",
-  '[data-color-scheme="dark"]{color-scheme:dark;background:black}',
-  '[data-color-scheme="dark"]{color-scheme:dark;@media all{background-color:Canvas;color:CanvasText}}',
+  '[data-osechi-color-scheme="dark"]{color-scheme:dark;background:black}',
+  '[data-osechi-color-scheme="dark"]{color-scheme:dark;@media all{background-color:Canvas;color:CanvasText}}',
   ":root{--a:1;@media screen{background:red}}",
   ":root{--a:1;@supports (display:grid){background:red}}",
   ":root{--a:1;@layer a{background:red}}",
@@ -41,7 +41,7 @@ const flagged = [
 ];
 const passed = [
   ":root{--a:1;color-scheme:light dark}",
-  '[data-color-scheme="dark"]{color-scheme:dark;--a:1}',
+  '[data-osechi-color-scheme="dark"]{color-scheme:dark;--a:1}',
   ".a{margin:0}",
   ".a>*{margin:0}",
   "body .a{margin:0}",

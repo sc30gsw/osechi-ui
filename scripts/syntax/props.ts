@@ -26,6 +26,7 @@ type MemberKind = "literal" | "suggested" | "text" | "number" | "object" | "func
 
 export type NoOp =
   | { readonly returns: "nothing" | NoOp }
+  | { readonly gives: Option }
   | { readonly members: Readonly<Record<string, NoOp>> };
 
 export type Substitute =
@@ -143,6 +144,16 @@ function takesNothing(type: Type): boolean {
   );
 }
 
+function firstLiteralOf(type: Type): Option | undefined {
+  const members = unionMembersOf(type);
+  const values = members.flatMap((member) =>
+    member.isStringLiteralType() || member.isNumberLiteralType() || member.isBooleanLiteralType()
+      ? [member.value as Option]
+      : [],
+  );
+  return values.length === members.length ? values[0] : undefined;
+}
+
 function callbackNoOp(program: Program, type: Type, depth: number): NoOp | undefined {
   const present = program.checker.getNonNullableType(type) ?? type;
   const signatures = program.checker.getSignaturesOfType(present, SignatureKind.Call);
@@ -154,6 +165,8 @@ function callbackNoOp(program: Program, type: Type, depth: number): NoOp | undef
     return { returns: "nothing" };
   }
   const [only] = returned;
+  const gives = returned.length === 1 && only !== undefined ? firstLiteralOf(only) : undefined;
+  if (gives !== undefined) return { returns: { gives } };
   const inner =
     returned.length === 1 && only !== undefined
       ? callbackNoOp(program, only, depth + 1)

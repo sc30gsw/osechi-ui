@@ -191,6 +191,17 @@ test(
 );
 
 test(
+  "a resolver that returns nothing writes nothing and does not warn",
+  { tags: ["rule:css-variables-resolver"] },
+  () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { host } = mounted({ cssVariablesResolver: () => undefined });
+    expect(read(host, "--probe-none")).toBe("");
+    expect(warn).not.toHaveBeenCalled();
+  },
+);
+
+test(
   "withCssVariables={false} writes none of it",
   { tags: ["rule:css-variables-resolver"] },
   () => {

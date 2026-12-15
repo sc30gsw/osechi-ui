@@ -13,8 +13,8 @@ export type OsechiCssVariables = {
   dark?: Readonly<Record<string, string>>;
 };
 
-/** Receives the provider's theme, merged over the providers around it, and returns custom properties the provider writes on its selector and on every colour-scheme element below it. */
-export type OsechiCssVariablesResolver = (theme: OsechiTheme) => OsechiCssVariables;
+/** Receives the provider's theme, merged over the providers around it, and returns custom properties the provider writes, or nothing to write none, on its selector and on every colour-scheme element below it. */
+export type OsechiCssVariablesResolver = (theme: OsechiTheme) => OsechiCssVariables | undefined;
 
 const customPropertyName = /^--[\w-]+$/;
 

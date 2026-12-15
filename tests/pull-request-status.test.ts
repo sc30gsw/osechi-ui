@@ -25,15 +25,21 @@ function fixture(name: string): unknown {
   );
 }
 
-const required = parseRequiredChecks(fixture("rules-main.json"));
-const runsOf233 = parseCheckRuns([fixture("check-runs-233.json")]);
-const pull133WhileOpen = parsePullRequest({
-  ...(fixture("pull-133.json") as object),
+const required = parseRequiredChecks(fixture("required-checks-rule.json"));
+const runsWithVerifyFailed = parseCheckRuns([fixture("check-runs-verify-failed.json")]);
+const stackedOnMergedParent = parsePullRequest({
+  ...(fixture("stacked-pull-request.json") as object),
   state: "open",
   mergeable_state: "clean",
 });
-const ownersOf133 = parseOwners(fixture("parents-of-133.json"), "claude/tabs-change-details");
-const ownersOf235 = parseOwners(fixture("parents-of-235.json"), "claude/p3-13c-keep-transitions");
+const parentMergedIntoMain = parseOwners(
+  fixture("parent-merged-into-main.json"),
+  "claude/tabs-change-details",
+);
+const parentMergedIntoAnotherBranch = parseOwners(
+  fixture("parent-merged-into-another-branch.json"),
+  "claude/p3-13c-keep-transitions",
+);
 const mainPull = parsePullRequest({
   number: 233,
   state: "open",
@@ -43,7 +49,7 @@ const mainPull = parsePullRequest({
   base: { ref: "main" },
   head: { ref: "claude/p3-13b-transitions", sha: "b6838e9aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" },
 });
-const passing: CheckRun[] = runsOf233.map((run) => ({ ...run, conclusion: "success" }));
+const passing: CheckRun[] = runsWithVerifyFailed.map((run) => ({ ...run, conclusion: "success" }));
 
 function statusFor(overrides: {
   pull?: PullRequest;
@@ -64,7 +70,7 @@ describe("statusOf", () => {
     "on #133 as it stood while open, with its base the branch of #130 which had merged, is blocked and gives the command that retargets it to main",
     { tags: ["rule:pull-request-status-names-blockers"] },
     () => {
-      const status = statusFor({ pull: pull133WhileOpen, owners: ownersOf133 });
+      const status = statusFor({ pull: stackedOnMergedParent, owners: parentMergedIntoMain });
 
       expect(status.verdict).toBe("blocked");
       expect(status.lines).toContain(
@@ -78,7 +84,7 @@ describe("statusOf", () => {
     { tags: ["rule:pull-request-status-names-blockers"] },
     () => {
       const pull = { ...mainPull, number: 235, baseRef: "claude/p3-13c-keep-transitions" };
-      const lines = statusFor({ pull, owners: ownersOf235 }).lines.join("\n");
+      const lines = statusFor({ pull, owners: parentMergedIntoAnotherBranch }).lines.join("\n");
 
       expect(lines).toContain(
         "Retarget it: gh api -X PATCH repos/{owner}/{repo}/pulls/235 -f base=claude/p3-13b-transitions",
@@ -202,7 +208,7 @@ describe("statusOf", () => {
     "on the head of #233, where verify finished with failure and newest-releases passed, is blocked by verify alone",
     { tags: ["rule:pull-request-status-names-blockers"] },
     () => {
-      const status = statusFor({ runs: runsOf233 });
+      const status = statusFor({ runs: runsWithVerifyFailed });
 
       expect(status.verdict).toBe("blocked");
       expect(status.lines.filter((line) => line.startsWith("blocker:"))).toEqual([
@@ -216,12 +222,12 @@ describe("statusOf", () => {
     "reads the latest run of a check by id, so a passing re-run replaces its failed first run",
     { tags: ["rule:pull-request-status-names-blockers"] },
     () => {
-      const rerun = runsOf233
+      const rerun = runsWithVerifyFailed
         .filter((run) => run.name === "verify")
         .map((run) => ({ ...run, id: run.id + 1, conclusion: "success" }));
 
-      expect(statusFor({ runs: [...runsOf233, ...rerun] }).verdict).toBe("can merge");
-      expect(statusFor({ runs: [...rerun, ...runsOf233] }).verdict).toBe("can merge");
+      expect(statusFor({ runs: [...runsWithVerifyFailed, ...rerun] }).verdict).toBe("can merge");
+      expect(statusFor({ runs: [...rerun, ...runsWithVerifyFailed] }).verdict).toBe("can merge");
     },
   );
 
@@ -291,7 +297,10 @@ describe("statusOf", () => {
       expect(statusFor({ pull: { ...mainPull, draft: true } }).lines).toContain(
         "blocker: It is a draft.",
       );
-      const merged = parsePullRequest({ ...(fixture("pull-133.json") as object), merged: true });
+      const merged = parsePullRequest({
+        ...(fixture("stacked-pull-request.json") as object),
+        merged: true,
+      });
 
       expect(statusFor({ pull: merged }).lines).toContain("blocker: It is merged.");
       expect(statusFor({ pull: merged }).lines.join("\n")).not.toContain("conflicts");
@@ -336,7 +345,7 @@ async function checked(answers: Record<string, unknown>, args = ["233"]) {
   });
 }
 
-const pull233 = {
+const pullOnMain = {
   number: 233,
   state: "open",
   draft: false,
@@ -355,9 +364,9 @@ const api = {
 
 function answersFor(runs: unknown): Record<string, unknown> {
   return {
-    [api.pull]: pull233,
+    [api.pull]: pullOnMain,
     [api.repository]: { default_branch: "main" },
-    [api.rules]: fixture("rules-main.json"),
+    [api.rules]: fixture("required-checks-rule.json"),
     [api.runs]: runs,
   };
 }
@@ -367,7 +376,7 @@ describe("the pull request status check", () => {
     "exits 1 on the head of #233 whose verify failed, printing the blocker and the head",
     { tags: ["rule:pull-request-status-names-blockers"] },
     async () => {
-      const run = await checked(answersFor(fixture("check-runs-233.json")));
+      const run = await checked(answersFor(fixture("check-runs-verify-failed.json")));
 
       expect(run.status).toBe(1);
       expect(run.stderr).toContain("blocker: Required check `verify` finished failure on b6838e9.");
@@ -387,7 +396,7 @@ describe("the pull request status check", () => {
     async () => {
       const run = await checked(
         answersFor({
-          check_runs: parseCheckRuns([fixture("check-runs-233.json")]).map((entry) => ({
+          check_runs: parseCheckRuns([fixture("check-runs-verify-failed.json")]).map((entry) => ({
             id: entry.id,
             name: entry.name,
             status: "completed",
@@ -406,8 +415,8 @@ describe("the pull request status check", () => {
     "reads the owners of a base branch that is not the default one",
     { tags: ["rule:pull-request-status-names-blockers"] },
     async () => {
-      const answers = answersFor(fixture("check-runs-233.json"));
-      answers[api.pull] = { ...pull233, base: { ref: "claude/parent" } };
+      const answers = answersFor(fixture("check-runs-verify-failed.json"));
+      answers[api.pull] = { ...pullOnMain, base: { ref: "claude/parent" } };
       answers["repos/{owner}/{repo}/pulls?head={owner}%3Aclaude%2Fparent&state=all"] = [
         {
           number: 7,
@@ -428,8 +437,8 @@ describe("the pull request status check", () => {
     "reads the owners of a base branch whose name starts with a word gh would take for a placeholder",
     { tags: ["rule:pull-request-status-names-blockers"] },
     async () => {
-      const answers = answersFor(fixture("check-runs-233.json"));
-      answers[api.pull] = { ...pull233, base: { ref: "repo-cleanup" } };
+      const answers = answersFor(fixture("check-runs-verify-failed.json"));
+      answers[api.pull] = { ...pullOnMain, base: { ref: "repo-cleanup" } };
       answers["repos/{owner}/{repo}/pulls?head={owner}%3Arepo-cleanup&state=all"] = [
         {
           number: 7,

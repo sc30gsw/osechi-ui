@@ -7,7 +7,6 @@ import {
   joinPath,
   type PathSegments,
   splitPath,
-  withIndexesAs,
 } from "#/src/internal-paths.ts";
 import { allOrNow, isThenable, thenOrNow } from "#/src/internal-outcome.ts";
 import { isContainer, tagOf } from "#/src/internal-values.ts";
@@ -179,6 +178,20 @@ export function shouldValidateOnChange(
   validateInputOnChange: boolean | readonly string[],
 ): boolean {
   if (typeof validateInputOnChange === "boolean") return validateInputOnChange;
-  const general = withIndexesAs(path, FORM_INDEX);
-  return general !== undefined && validateInputOnChange.includes(general);
+  const segments = splitPath(path);
+  return (
+    segments !== undefined &&
+    validateInputOnChange.some((named) => namesPath(splitPath(named), segments))
+  );
+}
+
+function namesPath(named: PathSegments | undefined, segments: PathSegments): boolean {
+  return (
+    named !== undefined &&
+    named.length === segments.length &&
+    named.every(
+      (segment, at) =>
+        segment === segments[at] || (segment === FORM_INDEX && isIndexSegment(segments[at] ?? "")),
+    )
+  );
 }

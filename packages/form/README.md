@@ -51,7 +51,7 @@ As in the reference, `formRootRule` runs only inside a nested object or list of 
 
 A newer validation of the same scope, the whole form or one path, supersedes an older one, and `reset` supersedes them all: the older's `AbortSignal` is aborted, its result writes no error, and it resolves with `superseded: true` beside `hasErrors: false` or `hasError: false`. The reference resolves a superseded `validate()` as valid, so its `onSubmit` could call `handleSubmit` on values a newer validation had not passed.
 
-`validateInputOnChange` and `validateInputOnBlur` take `true` or a list of paths, with `FORM_INDEX` for any list index. `validateDebounce` waits that many milliseconds after the last change or blur of a path. `reset`, a direct `validateField` of the path and the disposal of the form's owner drop a pending wait; the reference's `reset` keeps it.
+`validateInputOnChange` and `validateInputOnBlur` take `true` or a list of paths. A path in the list names a list item by its index (`"jobs.0.title"` is the first job only), or by `FORM_INDEX` for any index (`` `jobs.${FORM_INDEX}.title` ``); the reference matches only `FORM_INDEX`, so its list never names one item. `validateDebounce` waits that many milliseconds after the last change or blur of a path. `reset`, a direct `validateField` of the path and the disposal of the form's owner drop a pending wait; the reference's `reset` keeps it.
 
 ```tsx
 <form onSubmit={form.onSubmit((values) => save(values))} onReset={form.onReset} aria-busy={form.submitting}>

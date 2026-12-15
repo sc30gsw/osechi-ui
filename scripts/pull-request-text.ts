@@ -53,8 +53,8 @@ export const shardReceiptLine = ({ index, count }: { index: number; count: numbe
 export const videoLine = "- Video: ";
 export const breakLine = "- Still breaks: ";
 export const caseLine = "- Case: ";
-const caseForm = `"${caseLine}<what you do, step by step> → <what then happens>"`;
-const caseShape = /^- Case: \S.* → \S/;
+const caseForm = `"${caseLine}<what a user does, step by step> → <what then happens>"`;
+const caseShape = /^\S.* → \S/;
 export { claudeCode, footer, sessionTrailer };
 
 type SectionName = (typeof sectionOrder)[number];
@@ -433,15 +433,12 @@ function owedVideosOf(changes: PullRequestChanges) {
 function caseProblems(markdown: Markdown, changes: PullRequestChanges | undefined): string[] {
   const cases = (verificationOf(markdown)?.prose ?? []).filter((line) => line.startsWith(caseLine));
   const malformed = cases
-    .filter((line) => !caseShape.test(line))
-    .map(
-      (line) =>
-        `The case line "${line}" is not ${caseForm}. Write what a user does, step by step, then an arrow, then what the page shows or does, so a reader knows what the video checks.`,
-    );
+    .filter((line) => !caseShape.test(line.slice(caseLine.length)))
+    .map((line) => `The case line "${line}" is not ${caseForm}.`);
   const owed = changes === undefined ? [] : owedVideosOf(changes);
   return owed.length > 0 && cases.length === 0
     ? [
-        `${owed.map(({ app }) => app.skill).join(" and ")} owes a video, but ## Verification has no line that starts "${caseLine}". Write one line for each case the video shows, as ${caseForm}: the steps of the case and the result a reader should see, so the video and the body say the same thing.`,
+        `${owed.map(({ app }) => app.skill).join(" and ")} owes a video, but ## Verification has no line that starts "${caseLine}". Write one line for each case the video shows, as ${caseForm}.`,
       ]
     : malformed;
 }

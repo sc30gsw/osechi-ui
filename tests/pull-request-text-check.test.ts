@@ -165,7 +165,7 @@ describe("the text check", () => {
             },
             recorded,
           ).stderr,
-        ).toContain('is not "- Case: <what you do, step by step> → <what then happens>"');
+        ).toContain('is not "- Case: <what a user does, step by step> → <what then happens>"');
         expect(check({ title, body: covered }, recorded).stderr).toBe("");
         expect(check({ title, body: covered }, commit("src/b.ts")).stderr).toContain(
           `The video line of verify-page names ${recorded.slice(0, 7)}, but the pull request's own commits after it change src/b.ts,`,

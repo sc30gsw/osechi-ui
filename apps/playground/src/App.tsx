@@ -76,9 +76,9 @@ export default function App() {
           <CollapseSection />
           <PortalSection />
           <EnvSection />
-          <SchemeFadeSection />
           <InputSection />
           <TextInputSection />
+          <SchemeFadeSection />
           <ModalSection />
           <ModalStackSection />
           <BoxSection />

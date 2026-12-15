@@ -5,8 +5,10 @@ type Staged<State extends object, View extends object> = {
   read: () => State;
   view: () => View;
   track: () => number;
-  write: (patch: Partial<State>) => void;
+  write: (patch: Partial<State>, moved?: MovedRows) => void;
 };
+
+type MovedRows = { at: readonly string[]; slots: readonly (number | undefined)[] };
 
 type Mirror<View> = { view: View; revision: number };
 
@@ -37,32 +39,50 @@ function slotsOf(list: readonly unknown[], before: readonly unknown[]): (number 
   );
 }
 
+function under(moved: MovedRows | undefined, key: string): MovedRows | undefined {
+  return moved?.at[0] === key ? { at: moved.at.slice(1), slots: moved.slots } : undefined;
+}
+
 function copyList(
   list: readonly unknown[],
   before: readonly unknown[],
   shown: readonly unknown[],
   rows: Rows,
+  moved: MovedRows | undefined,
 ): unknown[] {
-  const slots = slotsOf(list, before);
+  const slots = moved?.at.length === 0 ? moved.slots : slotsOf(list, before);
   return list.map((item, index) => {
     if (!isContainer(item)) return item;
     const slot = slots[index];
     const previous = slot === undefined ? undefined : shown[slot];
     const prior: unknown = isContainer(previous) ? keyOfRow(previous) : undefined;
     const id = typeof prior === "number" ? prior : (rows.next += 1);
-    const copy = freshCopy(item, slot === undefined ? undefined : before[slot], previous, rows);
+    const copy = freshCopy(
+      item,
+      slot === undefined ? undefined : before[slot],
+      previous,
+      rows,
+      under(moved, String(index)),
+    );
     if (copy !== item) Object.defineProperty(copy, rowKey, { value: id });
     return copy;
   });
 }
 
-function freshCopy<Value>(value: Value, before: unknown, shown: unknown, rows: Rows): Value {
+function freshCopy<Value>(
+  value: Value,
+  before: unknown,
+  shown: unknown,
+  rows: Rows,
+  moved?: MovedRows,
+): Value {
   if (Array.isArray(value)) {
     return copyList(
       value,
       Array.isArray(before) ? before : [],
       Array.isArray(shown) ? shown : [],
       rows,
+      moved,
     ) as Value;
   }
   if (!isPlain(value)) return value;
@@ -74,6 +94,7 @@ function freshCopy<Value>(value: Value, before: unknown, shown: unknown, rows: R
         isPlain(before) ? Reflect.get(before, key) : undefined,
         isPlain(shown) ? Reflect.get(shown, key) : undefined,
         rows,
+        under(moved, key),
       ),
       writable: true,
       enumerable: true,
@@ -108,12 +129,12 @@ export function createStaged<State extends object, View extends object>(
     read: () => cell.state,
     view: () => mirror.view,
     track: () => mirror.revision,
-    write: (patch) => {
+    write: (patch, moved) => {
       if (!changedBy(cell.state, patch)) return;
       cell.state = { ...cell.state, ...patch };
       cell.revision += 1;
       const shown = viewOf(cell.state);
-      const view = freshCopy(shown, cell.shown, cell.copy, rows);
+      const view = freshCopy(shown, cell.shown, cell.copy, rows, moved);
       cell.shown = shown;
       cell.copy = view;
       setMirror(reconcile({ view, revision: cell.revision }, keyOfRow));

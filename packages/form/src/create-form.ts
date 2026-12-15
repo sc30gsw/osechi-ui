@@ -1,6 +1,11 @@
 import { changedValue } from "#/src/internal-input.ts";
-import { changeListAt, type ListOperation, moveListKeys } from "#/src/internal-lists.ts";
-import { getPath, hasPath, setPath } from "#/src/internal-paths.ts";
+import {
+  changeListAt,
+  type ListOperation,
+  moveListKeys,
+  slotsAfter,
+} from "#/src/internal-lists.ts";
+import { getPath, hasPath, setPath, splitPath } from "#/src/internal-paths.ts";
 import { createStaged } from "#/src/internal-staged.ts";
 import { filterErrors, getStatus, isError, updatedDirty } from "#/src/internal-status.ts";
 import { validateFieldValue, validateValues } from "#/src/internal-validate.ts";
@@ -226,12 +231,15 @@ export function createForm<Values extends object, TransformedValues>(
     const list = getPath(path, previous);
     const length = Array.isArray(list) ? list.length : 0;
     const { errors, touched, dirty, snapshot } = state();
-    staged.write({
-      values,
-      errors: moveListKeys(path, operation, errors, length),
-      touched: moveListKeys(path, operation, touched, length),
-      dirty: updatedDirty(dirty, path, values, snapshot),
-    });
+    staged.write(
+      {
+        values,
+        errors: moveListKeys(path, operation, errors, length),
+        touched: moveListKeys(path, operation, touched, length),
+        dirty: updatedDirty(dirty, path, values, snapshot),
+      },
+      { at: ["values", ...(splitPath(path) ?? [])], slots: slotsAfter(operation, length) },
+    );
     valuesChanged(previous);
     watchers.notifyChanged(previous, values);
   };

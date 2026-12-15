@@ -164,4 +164,44 @@ describe("a <For> over a list that holds one item twice", () => {
     expect(view.rows()).toStrictEqual(["a-first", "aa-second"]);
     expect(view.elements()).toStrictEqual(rows);
   });
+
+  test("keeps the second row when the first is removed", () => {
+    const form = mountForm({ initialValues: { items: [] as Item[] } });
+    const view = renderRows(form);
+    const empty = { name: "" };
+    form.insertListItem("items", empty);
+    form.insertListItem("items", empty);
+    flush();
+    view.marks[0]?.("-first");
+    view.marks[1]?.("-second");
+    flush();
+    const [, second] = view.elements();
+
+    form.removeListItem("items", 0);
+    flush();
+
+    expect(view.rows()).toStrictEqual(["-second"]);
+    expect(view.elements()).toStrictEqual([second]);
+  });
+
+  test("moves each row with its item when a reorder puts another item before both", () => {
+    const form = mountForm({ initialValues: { items: [] as Item[] } });
+    const view = renderRows(form);
+    const empty = { name: "" };
+    form.insertListItem("items", empty);
+    form.insertListItem("items", empty);
+    form.insertListItem("items", { name: "b" });
+    flush();
+    view.marks[0]?.("-first");
+    view.marks[1]?.("-second");
+    view.marks[2]?.("-third");
+    flush();
+    const [first, second, third] = view.elements();
+
+    form.reorderListItem("items", { from: 2, to: 0 });
+    flush();
+
+    expect(view.rows()).toStrictEqual(["b-third", "-first", "-second"]);
+    expect(view.elements()).toStrictEqual([third, first, second]);
+  });
 });

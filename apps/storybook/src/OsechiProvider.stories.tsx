@@ -392,6 +392,58 @@ export const TwoProvidersFollowOneKey: Story = {
   },
 };
 
+function SchemeButtonsThatKeepTransitions() {
+  const { setColorScheme } = createColorScheme({ keepTransitions: true });
+  return <Button onClick={() => setColorScheme("light")}>Light, keeping transitions</Button>;
+}
+
+function SchemeButtonsThatStopTransitions() {
+  const { setColorScheme } = createColorScheme();
+  return <Button onClick={() => setColorScheme("dark")}>Dark, stopping transitions</Button>;
+}
+
+function addsOfTheTransitionStop(): { count: () => number; stop: () => void } {
+  let added = 0;
+  const watch = new MutationObserver((records) => {
+    for (const { addedNodes } of records) {
+      for (const node of addedNodes) {
+        if (node instanceof Element && node.matches('style[data-osechi-rules="transition-stop"]')) {
+          added += 1;
+        }
+      }
+    }
+  });
+  watch.observe(document.body, { childList: true, subtree: true });
+  return { count: () => added, stop: () => watch.disconnect() };
+}
+
+export const ASchemeChangeStopsTransitionsUnlessKept: Story = {
+  render: (args) => (
+    <OnItsOwnElement
+      {...args}
+      colorSchemeManager={localStorageColorSchemeManager({ key: storageKeys.shared })}
+    >
+      <SchemeButtonsThatStopTransitions />
+      <SchemeButtonsThatKeepTransitions />
+    </OnItsOwnElement>
+  ),
+  play: async ({ canvas }) => {
+    const adds = addsOfTheTransitionStop();
+    try {
+      await userEvent.click(canvas.getByRole("button", { name: "Dark, stopping transitions" }));
+      await waitFor(() => expect(adds.count()).toBe(1));
+      await userEvent.click(canvas.getByRole("button", { name: "Light, keeping transitions" }));
+      await waitFor(() =>
+        expect(canvas.getByRole("region")).toHaveAttribute(colorSchemeAttribute, "light"),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      await expect(adds.count()).toBe(1);
+    } finally {
+      adds.stop();
+    }
+  },
+};
+
 type Canvas = Parameters<NonNullable<Story["play"]>>[0]["canvas"];
 
 async function everyRegionIn(canvas: Canvas, scheme: string, count?: number): Promise<void> {

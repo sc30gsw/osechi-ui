@@ -23,8 +23,23 @@ The work comes in this order. Each step has a status: not started, in progress o
 13. **More inputs** (not started): SegmentedControl, Rating, ColorInput, ColorPicker, AngleSlider, JsonInput, MaskInput, PhoneInput, Mentions, TreeSelect.
 14. **More overlays and layers** (not started): HoverCard, Notification, Affix, FloatingWindow, Tour, ActionBar, Menubar, Toolbar.
 15. **Right-to-left** (not started): DirectionProvider.
+16. **Agent skills and text files for agents** (not started).
 
 The UI SDK seam is the behaviour layer: `Tabs` builds on it, and every new behaviour component will. Storybook is where components are reviewed, and adds no component. Modal will move onto UI SDK's Dialog. Step 15 also carries the primitive that reads the direction, `createDirection`, so a page's `dir` reaches every component that depends on it and v1.0 supports right-to-left layouts.
+
+Step 16 is meant to come last, after every other step is merged and before v1.0 is published. It first measures, by the same task with and without a skill, which mistakes a skill prevents. It then ships only the skills that the measurement justifies, under `skills/<name>/SKILL.md` in the package that each belongs to, and the generated `llms.txt` files built from the component specs and types. Each such package adds `skills` to its `files`.
+
+These are the candidates. The measurement decides which of them ship, and none is promised:
+
+- Using Osechi UI: the components, the props, the styles API (`classes`, `styles`, `unstyled`) and Solid 2.0 habits.
+- Theming: `OsechiProvider`, `createTheme`, the tokens and the colour scheme.
+- Forms: `@osechi/form`.
+- Combobox: Combobox, Select, Autocomplete, MultiSelect and TagsInput.
+- Testing: how to test an app built with Osechi UI.
+- Custom components: building on the UI SDK seam.
+- One skill for each of `@osechi/dates`, `@osechi/modals`, `@osechi/carousel` and `@osechi/dropzone`.
+
+There is no skill for each component. The component specs and types give those facts, as `llms.txt`.
 
 ### Packages
 

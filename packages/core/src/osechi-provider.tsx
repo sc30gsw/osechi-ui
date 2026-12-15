@@ -8,6 +8,7 @@ import {
 import type { OsechiColorSchemeManager } from "#/src/color-scheme-manager.ts";
 import { type ColorSchemeOptions, defaultColorScheme } from "#/src/color-schemes.ts";
 import { mergeThemes, type OsechiTheme, themeStyleSheet } from "#/src/create-theme.ts";
+import { EnvContext, type OsechiEnv, createEnv } from "#/src/env.ts";
 import { LibraryStyle } from "#/src/library-style.tsx";
 import { localStorageColorSchemeManager } from "#/src/local-storage-manager.ts";
 import { type GetStyleNonce, nonceOf, PageNonceContext } from "#/src/run-time-style.ts";
@@ -24,6 +25,8 @@ export type OsechiProviderProps = ColorSchemeOptions & {
   withCssVariables?: boolean;
   /** Uses `localStorage` unless given. */
   colorSchemeManager?: OsechiColorSchemeManager;
+  /** `test` turns off what the browser would take time over: a `Transition` shows or hides its child at once, an `OptionalPortal` renders in place, and a `Collapse` and an `Accordion` open and close with no transition. A provider inside another that is not given it passes on the outer provider's. */
+  env?: OsechiEnv;
   /** `<html>` unless given. A provider inside another that is not given it passes on the outer provider's scheme, and throws if it is given `colorSchemeManager`, `defaultColorScheme` or `forceColorScheme`. */
   getRootElement?: () => HTMLElement | undefined;
   children?: JSX.Element;
@@ -71,6 +74,7 @@ export function OsechiProvider(rawProps: OsechiProviderProps) {
   const outerNonce = useContext(PageNonceContext);
   const colorScheme = colorSchemeOf(rawProps, props);
   const outerTheme = useTheme();
+  const outerEnv = createEnv();
   const styleSheet = () =>
     props.withCssVariables
       ? themeStyleSheet(props.theme ?? {}, props.cssVariablesSelector)
@@ -78,10 +82,12 @@ export function OsechiProvider(rawProps: OsechiProviderProps) {
   return (
     <PageNonceContext value={() => nonceOf(props.getStyleNonce?.()) ?? outerNonce()}>
       <ColorSchemeContext value={colorScheme}>
-        <ThemeContext value={() => mergeThemes(outerTheme(), props.theme)}>
-          <Show when={styleSheet()}>{(css) => <LibraryStyle of="theme" css={css()} />}</Show>
-          {props.children}
-        </ThemeContext>
+        <EnvContext value={() => props.env ?? outerEnv()}>
+          <ThemeContext value={() => mergeThemes(outerTheme(), props.theme)}>
+            <Show when={styleSheet()}>{(css) => <LibraryStyle of="theme" css={css()} />}</Show>
+            {props.children}
+          </ThemeContext>
+        </EnvContext>
       </ColorSchemeContext>
     </PageNonceContext>
   );

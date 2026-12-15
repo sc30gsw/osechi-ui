@@ -61,6 +61,7 @@ export {
   DirectionProvider,
   type DirectionProviderProps,
 } from "#/src/direction.tsx";
+export { createEnv, type OsechiEnv } from "#/src/env.ts";
 export { FocusTrap, type FocusTrapProps } from "#/src/focus-trap.tsx";
 export {
   type BuiltInLoader,

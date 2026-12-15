@@ -5,6 +5,7 @@ import {
   createColorScheme,
   createTheme,
   localStorageColorSchemeManager,
+  OptionalPortal,
   type OsechiColorScheme,
   type OsechiColorSchemeManager,
   type OsechiComputedColorScheme,
@@ -301,6 +302,33 @@ function settlesOnLight(
     },
   };
 }
+
+const portalledText = "Portalled text";
+
+export const EnvTestRendersAPortalInPlace: Story = {
+  args: { env: "test" },
+  render: (args) => (
+    <OnItsOwnElement {...args}>
+      <OptionalPortal>{portalledText}</OptionalPortal>
+    </OnItsOwnElement>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("region")).toHaveTextContent(portalledText);
+  },
+};
+
+export const EnvDefaultMovesAPortalToTheBody: Story = {
+  args: { env: "default" },
+  render: (args) => (
+    <OnItsOwnElement {...args}>
+      <OptionalPortal>{portalledText}</OptionalPortal>
+    </OnItsOwnElement>
+  ),
+  play: async ({ canvas }) => {
+    await waitFor(() => expect(document.body).toHaveTextContent(portalledText));
+    await expect(canvas.getByRole("region")).not.toHaveTextContent(portalledText);
+  },
+};
 
 export const DefaultsToLight: Story = settlesOnLight({}, "light");
 

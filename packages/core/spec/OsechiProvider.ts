@@ -1,9 +1,9 @@
 import { expect } from "vite-plus/test";
-import { fixture } from "#/spec/fixtures.ts";
+import { computed, fixture } from "#/spec/fixtures.ts";
 import type { FunctionSpec, Reference } from "#/spec/format.ts";
 
 const reference = {
-  props: ["colorSchemeManager", "defaultColorScheme"],
+  props: ["colorSchemeManager", "defaultColorScheme", "env"],
   parts: [],
   variables: [],
   exports: [],
@@ -42,6 +42,30 @@ export const osechiProviderSpec: FunctionSpec<typeof reference> = {
       },
       status: "holds",
       decision: "Q176",
+    },
+    {
+      says: 'env="test" gives a Collapse a transition of 0',
+      about: "prop env",
+      fixture: {
+        ...fixture("Collapse", { expanded: true, transitionDuration: 400 }, "Content"),
+        provider: { props: { env: "test" } },
+      },
+      assert: ({ root }) => {
+        expect(computed(root, "transition-duration"), "in the test env").toBe("0s");
+      },
+      status: "holds",
+    },
+    {
+      says: 'env="default" keeps a Collapse its own transition',
+      about: "prop env",
+      fixture: {
+        ...fixture("Collapse", { expanded: true, transitionDuration: 400 }, "Content"),
+        provider: { props: { env: "default" } },
+      },
+      assert: ({ root }) => {
+        expect(computed(root, "transition-duration"), "in the default env").toBe("0.4s");
+      },
+      status: "holds",
     },
   ],
 };

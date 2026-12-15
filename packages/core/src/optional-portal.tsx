@@ -1,5 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { omit, Show } from "solid-js";
+import { createEnv } from "#/src/env.ts";
 import { Portal, type PortalProps } from "#/src/portal.tsx";
 import { defaultsOf, withDefaults } from "#/src/parts.ts";
 
@@ -13,8 +14,9 @@ const defaults = defaultsOf<OptionalPortalProps>("OptionalPortal")({ withinPorta
 export function OptionalPortal(rawProps: OptionalPortalProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const portalProps = omit(props, "withinPortal");
+  const env = createEnv();
   return (
-    <Show when={props.withinPortal} fallback={props.children}>
+    <Show when={props.withinPortal && env() !== "test"} fallback={props.children}>
       <Portal {...portalProps} />
     </Show>
   );

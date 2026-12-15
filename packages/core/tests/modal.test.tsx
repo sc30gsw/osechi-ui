@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { render } from "#/tests/fixtures.ts";
+import { render } from "#/tests/fixture-markup.ts";
 import { elementsOf } from "#/tests/markup.ts";
 
 test("the server writes no key of a Modal part's attributes that is not an attribute name, as the browser does not", () => {

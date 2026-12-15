@@ -62,13 +62,15 @@ import {
   styleWritten,
 } from "#/tests/consumer-props.ts";
 import {
-  components,
-  fixtures,
-  polymorphicComponents,
   readsInOneRender,
   render,
   renderTwiceOnOnePage,
   renderUnderTheme,
+} from "#/tests/fixture-markup.ts";
+import {
+  components,
+  fixtures,
+  polymorphicComponents,
   type TakesDisplay,
 } from "#/tests/fixtures.ts";
 import {

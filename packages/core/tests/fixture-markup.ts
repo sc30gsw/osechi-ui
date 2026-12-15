@@ -1,0 +1,94 @@
+import { expect } from "vite-plus/test";
+import {
+  type Around,
+  builtHandledKeys,
+  carriedComponents,
+  type ConsumerProps,
+  renderBuilt,
+  renderBuiltTwice,
+  renderBuiltUnder,
+  renderBuiltWithin,
+} from "#/tests/built-library.ts";
+import { type ComponentName, fixtures } from "#/tests/fixtures.ts";
+import { elementsOf } from "#/tests/markup.ts";
+
+const childrenProp = "children";
+
+const handledOffEveryElement = builtHandledKeys.filter((key) => key !== "class" && key !== "style");
+
+function isComponentName(name: string): name is ComponentName {
+  return Object.hasOwn(fixtures, name);
+}
+
+function attributesNamed(html: string, props: readonly string[]): string[] {
+  return elementsOf(html).flatMap(({ tag, attributes }) =>
+    attributes
+      .filter(([name]) => props.some((prop) => prop.toLowerCase() === name.toLowerCase()))
+      .map(([name]) => `<${tag}> ${name}`),
+  );
+}
+
+function fixturePropsOf(name: string): ConsumerProps {
+  if (!isComponentName(name)) {
+    throw new Error(`packages/core/tests/fixtures.ts: add a fixture for ${name}.`);
+  }
+  return fixtures[name].props;
+}
+
+function aroundOf(name: string): Around | undefined {
+  if (isComponentName(name) && fixtures[name].standalone) return undefined;
+  const carrier = carriedComponents[name]?.carrier;
+  if (carrier === undefined) return undefined;
+  const within = isComponentName(name) ? fixtures[name].within : undefined;
+  return {
+    carrier,
+    props: fixturePropsOf(carrier),
+    ...(within === undefined ? {} : { within: { name: within, props: fixturePropsOf(within) } }),
+  };
+}
+
+function renderGiven(name: string, given: ConsumerProps): string {
+  const around = aroundOf(name);
+  return around === undefined ? renderBuilt(name, given) : renderBuiltWithin(around, name, given);
+}
+
+export function renderUnderTheme(name: string, theme: object, props: ConsumerProps): string {
+  return renderBuiltUnder(theme, name, { ...fixturePropsOf(name), ...props }, aroundOf(name));
+}
+
+export function renderTwiceOnOnePage(name: string): string {
+  return renderBuiltTwice(name, fixturePropsOf(name), aroundOf(name));
+}
+
+export function render(name: string, props: ConsumerProps = {}): string {
+  const fixtureProps = fixturePropsOf(name);
+  const html = renderGiven(name, { ...fixtureProps, ...props });
+  expect(
+    attributesNamed(
+      html,
+      Object.keys(fixtureProps).filter((prop) => prop !== childrenProp),
+    ),
+    `${name} keeps every prop its fixture gives, but children, off its elements`,
+  ).toEqual([]);
+  expect(
+    attributesNamed(html, handledOffEveryElement),
+    "no prop that createParts handles, but class and style, reaches an element as an attribute",
+  ).toEqual([]);
+  return html;
+}
+
+export function readsInOneRender(name: string, prop: string): number {
+  const props = fixturePropsOf(name);
+  let reads = 0;
+  renderGiven(
+    name,
+    Object.defineProperty({ ...props }, prop, {
+      enumerable: true,
+      get() {
+        reads += 1;
+        return props[prop];
+      },
+    }),
+  );
+  return reads;
+}

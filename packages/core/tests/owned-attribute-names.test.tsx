@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { render } from "#/tests/fixtures.ts";
+import { render } from "#/tests/fixture-markup.ts";
 import { type Element, partElementOf, rootElementOf } from "#/tests/markup.ts";
 
 type Case = [name: string, owned: string, given: string, value: string, part: string];

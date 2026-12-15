@@ -54,6 +54,12 @@ export { type ColorVariant } from "#/src/color-table.ts";
 export { type ColorProps, type OsechiColor, type OsechiGradient } from "#/src/colors.ts";
 export { type OsechiComputedColorScheme } from "#/src/computed-color-scheme.ts";
 export { createTheme, type OsechiTheme } from "#/src/create-theme.ts";
+export {
+  createDirection,
+  type Direction,
+  DirectionProvider,
+  type DirectionProviderProps,
+} from "#/src/direction.tsx";
 export { FocusTrap, type FocusTrapProps } from "#/src/focus-trap.tsx";
 export {
   type BuiltInLoader,

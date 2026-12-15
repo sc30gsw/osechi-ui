@@ -1,0 +1,115 @@
+import { createSignal, flush, For } from "solid-js";
+import { render } from "@solidjs/web";
+import { afterEach, describe, expect, test } from "vite-plus/test";
+import { mountForm } from "#/tests/support/harness.ts";
+
+type Item = { name: string };
+
+const hosts: (() => void)[] = [];
+
+afterEach(() => {
+  for (const dispose of hosts.splice(0)) dispose();
+});
+
+function renderRows(form: { readonly values: { items: Item[] } }) {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const marks: ((mark: string) => void)[] = [];
+  const dispose = render(
+    () => (
+      <ul>
+        <For each={form.values.items}>
+          {(item) => {
+            const [mark, setMark] = createSignal("");
+            marks.push(setMark);
+            return (
+              <li>
+                {item.name}
+                {mark()}
+              </li>
+            );
+          }}
+        </For>
+      </ul>
+    ),
+    host,
+  );
+  hosts.push(() => {
+    dispose();
+    host.remove();
+  });
+  const rows = () => Array.from(host.querySelectorAll("li"), (row) => row.textContent);
+  return { marks, rows, elements: () => Array.from(host.querySelectorAll("li")) };
+}
+
+describe("a <For> over a list of form.values", () => {
+  test("drops the removed row's state and keeps the surviving rows' state", () => {
+    const form = mountForm({ initialValues: { items: [{ name: "a" }, { name: "b" }] } });
+    const view = renderRows(form);
+    const survivor = form.values.items[1];
+    view.marks[0]?.("-first");
+    view.marks[1]?.("-second");
+    flush();
+
+    form.removeListItem("items", 0);
+    flush();
+
+    expect(view.rows()).toStrictEqual(["b-second"]);
+    expect(form.values.items[0]).toBe(survivor);
+  });
+
+  test("keeps each row's state through an insert, a reorder and a replace", () => {
+    const form = mountForm({ initialValues: { items: [{ name: "a" }, { name: "b" }] } });
+    const view = renderRows(form);
+    view.marks[0]?.("-first");
+    view.marks[1]?.("-second");
+    flush();
+    const [first, second] = view.elements();
+
+    form.insertListItem("items", { name: "c" }, 0);
+    flush();
+    expect(view.rows()).toStrictEqual(["c", "a-first", "b-second"]);
+
+    form.reorderListItem("items", { from: 1, to: 2 });
+    flush();
+    expect(view.rows()).toStrictEqual(["c", "b-second", "a-first"]);
+
+    form.replaceListItem("items", 2, { name: "z" });
+    flush();
+    expect(view.rows()).toStrictEqual(["c", "b-second", "z-first"]);
+    expect(view.elements().slice(1)).toStrictEqual([second, first]);
+  });
+
+  test("keeps a row while a field of its item changes", () => {
+    const form = mountForm({ initialValues: { items: [{ name: "a" }, { name: "b" }] } });
+    const view = renderRows(form);
+    view.marks[1]?.("-second");
+    flush();
+    const [, second] = view.elements();
+
+    form.setFieldValue("items.1.name", "bb");
+    flush();
+
+    expect(view.rows()).toStrictEqual(["a", "bb-second"]);
+    expect(view.elements()[1]).toBe(second);
+  });
+
+  test("keeps an edited row's state when a row before it is removed", () => {
+    const form = mountForm({ initialValues: { items: [{ name: "a" }, { name: "b" }] } });
+    const view = renderRows(form);
+    view.marks[1]?.("-second");
+    flush();
+
+    form.setFieldValue("items.1.name", "bb");
+    flush();
+    expect(view.rows()).toStrictEqual(["a", "bb-second"]);
+    form.removeListItem("items", 0);
+    flush();
+    expect(view.rows()).toStrictEqual(["bb-second"]);
+    form.setFieldValue("items.0.name", "bbb");
+    form.insertListItem("items", { name: "c" }, 0);
+    flush();
+
+    expect(view.rows()).toStrictEqual(["c", "bbb-second"]);
+  });
+});

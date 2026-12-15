@@ -263,6 +263,21 @@ export const osechiProviderSpec: FunctionSpec<typeof reference> = {
           a: 1,
         });
         expect(luminance("oklch(50 0 0)"), "a number above 1").toBe(1);
+        expect(toRgba("hsl(120 120% 50% / 150%)"), "saturation above 100%").toStrictEqual({
+          r: 0,
+          g: 255,
+          b: 0,
+          a: 1,
+        });
+        expect(toRgba("hsl(0 200% 30%)"), "saturation held before the conversion").toStrictEqual(
+          toRgba("hsl(0 100% 30%)"),
+        );
+        expect(toRgba("  rgb(255 0 0) \n"), "spaces around").toStrictEqual({
+          r: 255,
+          g: 0,
+          b: 0,
+          a: 1,
+        });
         expect(luminance("oklch(0.9702 0 0)"), "a number").toBe(0.9702);
         expect(luminance("oklch(97.02% 0 0)"), "a percentage").toBe(0.9702);
         for (const missing of ["rgb", "rgb()", "rgb(1, 2)", "rgb(a, b, c)", "rgb(1 2 3 4 5)"]) {

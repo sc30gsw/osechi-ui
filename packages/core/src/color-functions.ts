@@ -66,8 +66,8 @@ function hslToRgba(color: string): OsechiRgba {
   if (matches === null) return black;
   const [, hue = "", saturation = "", lightness = "", alpha] = matches;
   const h = ((Number.parseFloat(hue) % 360) + 360) % 360;
-  const s = Number.parseFloat(saturation) / 100;
-  const l = Number.parseFloat(lightness) / 100;
+  const s = between(Number.parseFloat(saturation) / 100, 0, 1);
+  const l = between(Number.parseFloat(lightness) / 100, 0, 1);
   const a =
     alpha === undefined || alpha === ""
       ? 1
@@ -94,9 +94,10 @@ function hslToRgba(color: string): OsechiRgba {
 
 /** Reads a hex colour of 3, 4, 6 or 8 digits, an `rgb()` or `rgba()` colour with commas or spaces and a slash before the alpha, and an `hsl()` or `hsla()` colour with commas or with spaces and a slash. Channels are held between 0 and 255 and the alpha between 0 and 1. Anything else, an `rgb()` with a missing channel included, reads as opaque black. */
 export function toRgba(color: string): OsechiRgba {
-  if (hexColor.test(color)) return hexToRgba(color);
-  if (color.startsWith("rgb")) return rgbToRgba(color);
-  if (color.startsWith("hsl")) return hslToRgba(color);
+  const trimmed = color.trim();
+  if (hexColor.test(trimmed)) return hexToRgba(trimmed);
+  if (trimmed.startsWith("rgb")) return rgbToRgba(trimmed);
+  if (trimmed.startsWith("hsl")) return hslToRgba(trimmed);
   return black;
 }
 

@@ -5,8 +5,10 @@ export type OsechiRgba = { r: number; g: number; b: number; a: number };
 
 const black: OsechiRgba = { r: 0, g: 0, b: 0, a: 1 };
 const hexColor = /^#?([0-9A-F]{3,4}|[0-9A-F]{6}|[0-9A-F]{8})$/i;
-const hslColor =
-  /^hsla?\(\s*([-+]?(?:\d*\.)?\d+)\s*,\s*((?:\d*\.)?\d+%)\s*,\s*((?:\d*\.)?\d+%)\s*(?:,\s*((?:\d*\.)?\d+%?)\s*)?\)$/i;
+const hslCommas =
+  /^hsla?\(\s*([-+]?(?:\d*\.)?\d+)(?:deg)?\s*,\s*((?:\d*\.)?\d+%)\s*,\s*((?:\d*\.)?\d+%)\s*(?:,\s*((?:\d*\.)?\d+%?)\s*)?\)$/i;
+const hslSpaces =
+  /^hsla?\(\s*([-+]?(?:\d*\.)?\d+)(?:deg)?\s+((?:\d*\.)?\d+%)\s+((?:\d*\.)?\d+%)\s*(?:\/\s*((?:\d*\.)?\d+%?)\s*)?\)$/i;
 const defaultLuminanceThreshold = 0.179;
 const defaultPrimaryShade = 6;
 const tupleLength = 10;
@@ -32,22 +34,36 @@ function hexToRgba(color: string): OsechiRgba {
   return { r: (parsed >> 16) & 255, g: (parsed >> 8) & 255, b: parsed & 255, a: 1 };
 }
 
+const channel = String.raw`([-+]?(?:\d*\.)?\d+%?)`;
+const opacity = String.raw`([-+]?(?:\d*\.)?\d+%?)`;
+const rgbColor = new RegExp(
+  String.raw`^rgba?\(\s*${channel}(?:\s*,\s*|\s+)${channel}(?:\s*,\s*|\s+)${channel}(?:(?:\s*[,/]\s*|\s+)${opacity})?\s*\)$`,
+  "i",
+);
+
+function between(value: number, low: number, high: number): number {
+  return Math.min(high, Math.max(low, value));
+}
+
 function rgbToRgba(color: string): OsechiRgba {
-  const [r = Number.NaN, g = Number.NaN, b = Number.NaN, a] = color
-    .replaceAll(/[^0-9,./%\s]/g, "")
-    .trim()
-    .replaceAll(/\s+/g, " ")
-    .split(/ ?[/,] ?| /, 4)
-    .map((value, index) =>
-      value.endsWith("%")
-        ? (Number.parseFloat(value) / 100) * (index === 3 ? 1 : 255)
-        : Number(value),
-    );
-  return { r, g, b, a: a ?? 1 };
+  const matches = rgbColor.exec(color);
+  if (matches === null) return black;
+  const [, ...tokens] = matches;
+  const [r, g, b, a] = tokens.map((token, index) =>
+    token?.endsWith("%")
+      ? (Number.parseFloat(token) / 100) * (index === 3 ? 1 : 255)
+      : Number(token),
+  );
+  return {
+    r: between(r ?? 0, 0, 255),
+    g: between(g ?? 0, 0, 255),
+    b: between(b ?? 0, 0, 255),
+    a: a === undefined || Number.isNaN(a) ? 1 : between(a, 0, 1),
+  };
 }
 
 function hslToRgba(color: string): OsechiRgba {
-  const matches = hslColor.exec(color);
+  const matches = hslCommas.exec(color) ?? hslSpaces.exec(color);
   if (matches === null) return black;
   const [, hue = "", saturation = "", lightness = "", alpha] = matches;
   const h = ((Number.parseFloat(hue) % 360) + 360) % 360;
@@ -77,7 +93,7 @@ function hslToRgba(color: string): OsechiRgba {
   };
 }
 
-/** Reads a hex colour of 3, 4, 6 or 8 digits, an `rgb()` or `rgba()` colour and an `hsl()` or `hsla()` colour, with commas or spaces and a slash before the alpha. Anything else reads as opaque black. */
+/** Reads a hex colour of 3, 4, 6 or 8 digits, an `rgb()` or `rgba()` colour with commas or spaces and a slash before the alpha, and an `hsl()` or `hsla()` colour with commas or with spaces and a slash. Channels are held between 0 and 255 and the alpha between 0 and 1. Anything else, an `rgb()` with a missing channel included, reads as opaque black. */
 export function toRgba(color: string): OsechiRgba {
   if (hexColor.test(color)) return hexToRgba(color);
   if (color.startsWith("rgb")) return rgbToRgba(color);
@@ -129,8 +145,10 @@ function linear(channel: number): number {
 /** The relative luminance from 0 to 1 of a colour that `toRgba` reads, and the lightness of an `oklch()` colour as a fraction. */
 export function luminance(color: string): number {
   if (color.startsWith("oklch(")) {
-    const lightness = /oklch\((.*?)%\s/.exec(color)?.[1];
-    return (lightness === undefined ? 0 : Number.parseFloat(lightness)) / 100;
+    const matches = /^oklch\(\s*([-+]?(?:\d*\.)?\d+)(%?)/i.exec(color);
+    if (matches === null) return 0;
+    const lightness = Number.parseFloat(matches[1] ?? "0");
+    return matches[2] === "%" ? lightness / 100 : lightness;
   }
   const { r, g, b } = toRgba(color);
   return 0.2126 * linear(r / 255) + 0.7152 * linear(g / 255) + 0.0722 * linear(b / 255);

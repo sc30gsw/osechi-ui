@@ -1,5 +1,4 @@
-import { field } from "#/scripts/bot-review-replies.ts";
-import { ghApiJson } from "#/scripts/github-api.ts";
+import { field, ghApiJson } from "#/scripts/github-api.ts";
 import {
   describeStatus,
   parseCheckRuns,
@@ -12,14 +11,10 @@ import {
 const usage = "usage: check-pull-request-status.ts <pull request number>";
 const pageSize = 100;
 
-function gh(endpoint: string): unknown {
-  return ghApiJson([endpoint]);
-}
-
 function checkRunPages(sha: string): unknown[] {
   const pages: unknown[] = [];
   for (let page = 1; ; page += 1) {
-    const answer = gh(
+    const answer = ghApiJson(
       `repos/{owner}/{repo}/commits/${sha}/check-runs?per_page=${pageSize}&page=${page}`,
     );
     pages.push(answer);
@@ -34,20 +29,20 @@ function main(args: readonly string[]): number {
     return 2;
   }
   try {
-    const pull = parsePullRequest(gh(`repos/{owner}/{repo}/pulls/${number}`));
-    const repository = gh("repos/{owner}/{repo}");
+    const pull = parsePullRequest(ghApiJson(`repos/{owner}/{repo}/pulls/${number}`));
+    const repository = ghApiJson("repos/{owner}/{repo}");
     const defaultBranch = field(repository, "default_branch");
     if (typeof defaultBranch !== "string") throw new Error("the repository has no default_branch.");
     const owners =
       pull.baseRef === defaultBranch
         ? []
         : parseOwners(
-            gh(
-              `repos/{owner}/{repo}/pulls?head={owner}:${encodeURIComponent(pull.baseRef)}&state=all`,
+            ghApiJson(
+              `repos/{owner}/{repo}/pulls?head={owner}%3A${encodeURIComponent(pull.baseRef)}&state=all`,
             ),
           );
     const required = parseRequiredChecks(
-      gh(`repos/{owner}/{repo}/rules/branches/${defaultBranch}`),
+      ghApiJson(`repos/{owner}/{repo}/rules/branches/${defaultBranch}`),
     );
     const status = statusOf({
       pull,

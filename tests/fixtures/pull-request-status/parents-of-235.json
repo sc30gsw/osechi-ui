@@ -1,0 +1,13 @@
+[
+  {
+    "number": 234,
+    "state": "closed",
+    "merged_at": "2026-12-15T14:11:47Z",
+    "base": {
+      "ref": "claude/p3-13b-transitions"
+    },
+    "head": {
+      "ref": "claude/p3-13c-keep-transitions"
+    }
+  }
+]

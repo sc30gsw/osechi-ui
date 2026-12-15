@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import { ghApiJson } from "#/scripts/github-api.ts";
 import {
   duplicateTitleProblems,
   type PullRequestTitle,
@@ -89,14 +89,7 @@ function rowOf(entry: unknown, index: number): PullRequestTitle {
 }
 
 function listPullRequests(): PullRequestTitle[] {
-  const run = spawnSync("gh", ["api", "--paginate", "--slurp", pullsEndpoint], {
-    encoding: "utf8",
-    maxBuffer: 1 << 28,
-  });
-  if (run.error !== undefined || run.status !== 0) {
-    throw new Error(`gh api ${pullsEndpoint} failed: ${run.error?.message ?? run.stderr.trim()}`);
-  }
-  const pages = JSON.parse(run.stdout) as unknown;
+  const pages = ghApiJson(pullsEndpoint, ["--paginate", "--slurp"]);
   const listed = Array.isArray(pages) ? pages.flat() : pages;
   if (!Array.isArray(listed)) {
     throw new Error(`gh api ${pullsEndpoint} gave no list of pull requests.`);

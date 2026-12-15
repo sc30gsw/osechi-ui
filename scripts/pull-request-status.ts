@@ -1,16 +1,21 @@
-import { field } from "#/scripts/bot-review-replies.ts";
+import { field } from "#/scripts/github-api.ts";
+
+type PullRequestState = "open" | "closed" | "merged";
 
 export type PullRequest = {
   number: number;
-  state: string;
+  state: PullRequestState;
   draft: boolean;
   mergeableState: string;
   baseRef: string;
-  headRef: string;
   headSha: string;
 };
 
-export type OwningPullRequest = { number: number; merged: boolean };
+export type OwningPullRequest = {
+  number: number;
+  state: PullRequestState;
+  baseRef: string;
+};
 
 type RequiredCheck = { context: string; integrationId: number | undefined };
 
@@ -28,15 +33,17 @@ type Status = { verdict: Verdict; head: string; lines: string[] };
 
 type Reading = { blockers: string[]; pending: string[]; notes: string[] };
 
-const behindHint =
+const passingConclusions: ReadonlySet<string> = new Set(["success", "skipped", "neutral"]);
+
+const newestReleasesHint =
   "If its message says a pin is behind and that pin's build(deps) pull request has merged, merge the base branch into this one: a re-run uses the pull request's old merge with the base.";
 
 function sha7(sha: string): string {
   return sha.slice(0, 7);
 }
 
-function retarget(pull: PullRequest, defaultBranch: string): string {
-  return `gh api -X PATCH repos/{owner}/{repo}/pulls/${pull.number} -f base=${defaultBranch}`;
+function retarget(pull: PullRequest, base: string): string {
+  return `gh api -X PATCH repos/{owner}/{repo}/pulls/${pull.number} -f base=${base}`;
 }
 
 function baseReading(
@@ -45,17 +52,26 @@ function baseReading(
   owners: readonly OwningPullRequest[],
 ): string[] {
   if (pull.baseRef === defaultBranch) return [];
-  const merged = owners.find((owner) => owner.merged);
-  if (merged !== undefined) {
+  const owner = owners.reduce<OwningPullRequest | undefined>(
+    (latest, candidate) =>
+      latest === undefined || candidate.number > latest.number ? candidate : latest,
+    undefined,
+  );
+  if (owner === undefined) {
     return [
-      `Its base \`${pull.baseRef}\` is the branch of merged pull request #${merged.number}, so a merge lands there and never reaches \`${defaultBranch}\`. Retarget it: ${retarget(pull, defaultBranch)}`,
+      `Its base \`${pull.baseRef}\` is not \`${defaultBranch}\` and no pull request has that branch.`,
     ];
   }
-  const open = owners[0];
+  const own = `Its base \`${pull.baseRef}\` is the branch of pull request #${owner.number}`;
+  if (owner.state === "merged") {
+    return [
+      `${own}, which merged into \`${owner.baseRef}\`, so a merge here lands on \`${pull.baseRef}\` and never reaches \`${owner.baseRef}\`. Retarget it: ${retarget(pull, owner.baseRef)}`,
+    ];
+  }
   return [
-    open === undefined
-      ? `Its base \`${pull.baseRef}\` is not \`${defaultBranch}\` and no pull request has that branch.`
-      : `Its base \`${pull.baseRef}\` is the branch of pull request #${open.number}, which has not merged, so a merge lands there and not on \`${defaultBranch}\`. Merge #${open.number} first, then retarget this one: ${retarget(pull, defaultBranch)}`,
+    owner.state === "open"
+      ? `${own}, which has not merged, so a merge here lands on \`${pull.baseRef}\` and not on \`${defaultBranch}\`. Merge #${owner.number} first, then run this again.`
+      : `${own}, which was closed without merging. Reopen it, or retarget this one: ${retarget(pull, defaultBranch)}`,
   ];
 }
 
@@ -105,17 +121,22 @@ function checkReading(
   required: readonly RequiredCheck[],
   runs: readonly CheckRun[],
 ): Reading {
-  const reading: Reading = { blockers: [], pending: [], notes: [] };
+  const reading: Reading = {
+    blockers:
+      required.length === 0 ? ["No required check was found in the default branch's rules."] : [],
+    pending: [],
+    notes: [],
+  };
   for (const check of required) {
     const run = latestRun(runs, check);
     if (run === undefined) {
       reading.pending.push(`Required check \`${check.context}\` has not reported on ${head}.`);
     } else if (run.status !== "completed") {
       reading.pending.push(`Required check \`${check.context}\` is ${run.status} on ${head}.`);
-    } else if (run.conclusion === "success") {
+    } else if (run.conclusion !== null && passingConclusions.has(run.conclusion)) {
       reading.notes.push(`Required check \`${check.context}\` passed on ${head}.`);
     } else {
-      const hint = check.context === "newest-releases" ? ` ${behindHint}` : "";
+      const hint = check.context === "newest-releases" ? ` ${newestReleasesHint}` : "";
       reading.blockers.push(
         `Required check \`${check.context}\` finished ${run.conclusion ?? "without a conclusion"} on ${head}.${hint}`,
       );
@@ -181,18 +202,21 @@ function textOf(value: unknown, what: string): string {
   return value;
 }
 
+function stateOf(pull: unknown): PullRequestState {
+  if (field(pull, "merged") === true) return "merged";
+  const state = field(pull, "state");
+  if (state === "open" || state === "closed") return state;
+  throw new Error("the pull request's state is neither open nor closed.");
+}
+
 export function parsePullRequest(pull: unknown): PullRequest {
   const draft = field(pull, "draft");
   return {
     number: numberOf(field(pull, "number"), "the pull request's number"),
-    state:
-      field(pull, "merged") === true
-        ? "merged"
-        : textOf(field(pull, "state"), "the pull request's state"),
+    state: stateOf(pull),
     draft: draft === true,
     mergeableState: textOf(field(pull, "mergeable_state"), "the pull request's mergeable_state"),
     baseRef: textOf(field(field(pull, "base"), "ref"), "the pull request's base ref"),
-    headRef: textOf(field(field(pull, "head"), "ref"), "the pull request's head ref"),
     headSha: textOf(field(field(pull, "head"), "sha"), "the pull request's head sha"),
   };
 }
@@ -202,7 +226,8 @@ export function parseOwners(pulls: unknown): OwningPullRequest[] {
     throw new Error("the pull requests of the base branch are not a list.");
   return pulls.map((pull) => ({
     number: numberOf(field(pull, "number"), "a pull request's number"),
-    merged: field(pull, "merged_at") !== null && field(pull, "merged_at") !== undefined,
+    state: stateOf({ ...pull, merged: typeof field(pull, "merged_at") === "string" }),
+    baseRef: textOf(field(field(pull, "base"), "ref"), "a pull request's base ref"),
   }));
 }
 

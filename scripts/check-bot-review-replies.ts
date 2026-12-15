@@ -4,7 +4,7 @@ import { describeThread, parseReviewComments, readThreads } from "#/scripts/bot-
 const usage = "usage: check-bot-review-replies.ts <pull request number>";
 
 function pagesOf(pullRequest: string): unknown {
-  return ghApiJson(["--paginate", "--slurp", `repos/{owner}/{repo}/pulls/${pullRequest}/comments`]);
+  return ghApiJson(`repos/{owner}/{repo}/pulls/${pullRequest}/comments`, ["--paginate", "--slurp"]);
 }
 
 function main(args: readonly string[]): number {

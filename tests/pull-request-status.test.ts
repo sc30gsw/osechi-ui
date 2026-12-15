@@ -33,6 +33,7 @@ const pull133WhileOpen = parsePullRequest({
   mergeable_state: "clean",
 });
 const ownersOf133 = parseOwners(fixture("parents-of-133.json"));
+const ownersOf235 = parseOwners(fixture("parents-of-235.json"));
 const mainPull = parsePullRequest({
   number: 233,
   state: "open",
@@ -67,8 +68,63 @@ describe("statusOf", () => {
 
       expect(status.verdict).toBe("blocked");
       expect(status.lines).toContain(
-        "blocker: Its base `claude/tabs-change-details` is the branch of merged pull request #130, so a merge lands there and never reaches `main`. Retarget it: gh api -X PATCH repos/{owner}/{repo}/pulls/133 -f base=main",
+        "blocker: Its base `claude/tabs-change-details` is the branch of pull request #130, which merged into `main`, so a merge here lands on `claude/tabs-change-details` and never reaches `main`. Retarget it: gh api -X PATCH repos/{owner}/{repo}/pulls/133 -f base=main",
       );
+    },
+  );
+
+  test(
+    "on #235 as it stood with its base the branch of #234, which merged into #233's branch and not into main, retargets to #233's branch and never to main",
+    { tags: ["rule:pull-request-status-names-blockers"] },
+    () => {
+      const pull = { ...mainPull, number: 235, baseRef: "claude/p3-13c-keep-transitions" };
+      const lines = statusFor({ pull, owners: ownersOf235 }).lines.join("\n");
+
+      expect(lines).toContain(
+        "Retarget it: gh api -X PATCH repos/{owner}/{repo}/pulls/235 -f base=claude/p3-13b-transitions",
+      );
+      expect(lines).not.toContain("base=main");
+    },
+  );
+
+  test(
+    "of several pull requests that had a base branch as their head, the latest decides, and one closed without merging is not a parent to wait for",
+    { tags: ["rule:pull-request-status-names-blockers"] },
+    () => {
+      const pull = { ...mainPull, baseRef: "claude/parent" };
+      const merged = { number: 5, state: "merged", baseRef: "main" } as const;
+      const open = { number: 9, state: "open", baseRef: "main" } as const;
+      const closed = { number: 12, state: "closed", baseRef: "main" } as const;
+
+      expect(statusFor({ pull, owners: [merged, open] }).lines.join("\n")).toContain(
+        "Merge #9 first",
+      );
+      expect(statusFor({ pull, owners: [open, merged] }).lines.join("\n")).toContain(
+        "Merge #9 first",
+      );
+      expect(statusFor({ pull, owners: [merged, closed] }).lines.join("\n")).toContain(
+        "closed without merging",
+      );
+    },
+  );
+
+  test(
+    "a pull request with no required check in the default branch's rules is blocked, and skipped and neutral runs count as passed",
+    { tags: ["rule:pull-request-status-names-blockers"] },
+    () => {
+      const none = statusOf({
+        pull: mainPull,
+        defaultBranch: "main",
+        owners: [],
+        required: [],
+        runs: [],
+      });
+      const skipped = passing.map((run) => ({ ...run, conclusion: "skipped" }));
+
+      expect(none.lines).toContain(
+        "blocker: No required check was found in the default branch's rules.",
+      );
+      expect(statusFor({ runs: skipped }).verdict).toBe("can merge");
     },
   );
 
@@ -78,7 +134,7 @@ describe("statusOf", () => {
     () => {
       const status = statusFor({
         pull: { ...mainPull, baseRef: "claude/parent" },
-        owners: [{ number: 7, merged: false }],
+        owners: [{ number: 7, state: "open", baseRef: "main" }],
       });
 
       expect(status.verdict).toBe("blocked");
@@ -296,13 +352,28 @@ describe("the pull request status check", () => {
     async () => {
       const answers = answersFor(fixture("check-runs-233.json"));
       answers[api.pull] = { ...pull233, base: { ref: "claude/parent" } };
-      answers["repos/{owner}/{repo}/pulls?head={owner}:claude%2Fparent&state=all"] = [
-        { number: 7, merged_at: "2026-12-06T00:39:33Z" },
+      answers["repos/{owner}/{repo}/pulls?head={owner}%3Aclaude%2Fparent&state=all"] = [
+        { number: 7, state: "closed", merged_at: "2026-12-06T00:39:33Z", base: { ref: "main" } },
       ];
       const run = await checked(answers);
 
       expect(run.status).toBe(1);
-      expect(run.stderr).toContain("is the branch of merged pull request #7");
+      expect(run.stderr).toContain("is the branch of pull request #7, which merged into `main`");
+    },
+  );
+
+  test(
+    "reads the owners of a base branch whose name starts with a word gh would take for a placeholder",
+    { tags: ["rule:pull-request-status-names-blockers"] },
+    async () => {
+      const answers = answersFor(fixture("check-runs-233.json"));
+      answers[api.pull] = { ...pull233, base: { ref: "repo-cleanup" } };
+      answers["repos/{owner}/{repo}/pulls?head={owner}%3Arepo-cleanup&state=all"] = [
+        { number: 7, state: "closed", merged_at: "2026-12-06T00:39:33Z", base: { ref: "main" } },
+      ];
+      const run = await checked(answers);
+
+      expect(run.stderr).toContain("is the branch of pull request #7");
     },
   );
 
@@ -310,12 +381,16 @@ describe("the pull request status check", () => {
     { case: "no pull request", args: [] },
     { case: "a word", args: ["abc"] },
     { case: "two arguments", args: ["1", "2"] },
-  ])("exits 2 with the usage for $case", async ({ args }) => {
-    const run = await checked({}, args);
+  ])(
+    "exits 2 with the usage for $case",
+    { tags: ["rule:pull-request-status-names-blockers"] },
+    async ({ args }) => {
+      const run = await checked({}, args);
 
-    expect(run.status).toBe(2);
-    expect(run.stderr).toContain("usage: check-pull-request-status.ts <pull request number>");
-  });
+      expect(run.status).toBe(2);
+      expect(run.stderr).toContain("usage: check-pull-request-status.ts <pull request number>");
+    },
+  );
 
   test(
     "exits 2 when gh cannot read an endpoint",

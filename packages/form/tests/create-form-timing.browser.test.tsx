@@ -110,6 +110,31 @@ describe("validateInputOnChange", () => {
     expect(form.errors).toStrictEqual({ "jobs.0.title": "error-title" });
   });
 
+  test("a list names one list item by its index, and FORM_INDEX beside an index", () => {
+    const job = () => ({ title: "", tags: [{ name: "" }, { name: "" }] });
+    const form = mountForm({
+      validateInputOnChange: ["jobs.0.title", `jobs.${FORM_INDEX}.tags.0.name`],
+      initialValues: { jobs: [job(), job()] },
+      validate: {
+        jobs: { title: atLeastTwo("error-title"), tags: { name: atLeastTwo("error-tag") } },
+      },
+    });
+
+    for (const path of [
+      "jobs.0.title",
+      "jobs.1.title",
+      "jobs.1.tags.0.name",
+      "jobs.1.tags.1.name",
+    ]) {
+      form.setFieldValue(path, "x");
+    }
+    flush();
+    expect(form.errors).toStrictEqual({
+      "jobs.0.title": "error-title",
+      "jobs.1.tags.0.name": "error-tag",
+    });
+  });
+
   test("a write that changes nothing validates nothing, and a validated field keeps its error on change", () => {
     const rule = vi.fn(atLeastTwo("error-a"));
     const form = mountForm({
@@ -170,6 +195,28 @@ describe("validateInputOnBlur", () => {
     last.focus();
     flush();
     expect(form.errors).toStrictEqual({});
+  });
+
+  test("validates the list item a path names by its index, and every item FORM_INDEX names", () => {
+    const form = mountForm({
+      initialValues: {
+        jobs: [
+          { title: "", note: "" },
+          { title: "", note: "" },
+        ],
+      },
+      validate: { jobs: { title: atLeastTwo("error-title"), note: atLeastTwo("error-note") } },
+      validateInputOnBlur: ["jobs.0.title", `jobs.${FORM_INDEX}.note`],
+    });
+
+    for (const path of ["jobs.0.title", "jobs.1.title", "jobs.1.note"]) {
+      form.getInputProps(path).onBlur?.();
+    }
+    flush();
+    expect(form.errors).toStrictEqual({
+      "jobs.0.title": "error-title",
+      "jobs.1.note": "error-note",
+    });
   });
 
   test("onBlur and onFocus are there unless withFocus is false", () => {

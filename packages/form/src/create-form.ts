@@ -155,7 +155,6 @@ export function createForm<Values extends object, TransformedValues>(
   };
 
   const replaceValues = (values: Values, previous: Values) => {
-    valuesChanged(previous);
     if (clearsErrorOnChange()) staged.write({ errors: {} });
     watchers.notifyChanged(previous, values);
   };
@@ -169,6 +168,7 @@ export function createForm<Values extends object, TransformedValues>(
       state().dirty,
     );
     staged.write({ values, dirty });
+    valuesChanged(previous);
     replaceValues(values, previous);
   };
 
@@ -181,6 +181,7 @@ export function createForm<Values extends object, TransformedValues>(
         snapshot: values,
         formKey: state().formKey + 1,
       });
+      valuesChanged(previous);
     }
     replaceValues(state().values, previous);
   };

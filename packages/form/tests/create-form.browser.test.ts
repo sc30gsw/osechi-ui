@@ -158,6 +158,17 @@ describe("initialize", () => {
     expect(form.getValues()).toStrictEqual({ a: 1, b: 2 });
   });
 
+  test("calls onValuesChange only the first time", () => {
+    const spy = vi.fn();
+    const form = mountForm({ initialValues: { a: 1 }, onValuesChange: spy });
+
+    form.initialize({ a: 2 });
+    form.initialize({ a: 3 });
+
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy).toHaveBeenCalledWith({ a: 2 }, { a: 1 });
+  });
+
   test("changes the key only the first time", () => {
     const form = mountForm({ initialValues: { a: 1 } });
     const before = form.key("a");

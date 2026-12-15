@@ -29,7 +29,6 @@ export type OsechiProviderProps = ColorSchemeOptions & {
   children?: JSX.Element;
 };
 
-const storedInLocalStorage = localStorageColorSchemeManager();
 const defaults = defaultsOf<OsechiProviderProps>()({
   defaultColorScheme,
   cssVariablesSelector: ":root",
@@ -52,7 +51,7 @@ function colorSchemeOf(
   }));
   if (outer === null || passedOn.root) {
     return createProvidedColorScheme({
-      manager: () => props.colorSchemeManager ?? storedInLocalStorage,
+      manager: () => props.colorSchemeManager ?? localStorageColorSchemeManager(),
       defaultColorScheme: () => props.defaultColorScheme,
       forceColorScheme: () => props.forceColorScheme,
       getRootElement: () =>

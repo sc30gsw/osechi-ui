@@ -29,6 +29,6 @@ Preconditions:
 ## Gotchas
 
 - The docs page renders in the preview frame, so the drive reads it through `#storybook-preview-iframe`.
-- The dark scheme is the page's `data-color-scheme`; Storybook's own docs chrome keeps its light theme.
+- The dark scheme is the page's `data-osechi-color-scheme`; Storybook's own docs chrome keeps its light theme.
 - WebKit logs an access-control error when a navigation cuts a pending `index.json` fetch, so the drive waits for the network to settle before it moves on.
 - What the configurator prints and how its controls work is `verify-configurator`'s.

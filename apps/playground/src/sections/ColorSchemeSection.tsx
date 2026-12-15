@@ -40,7 +40,7 @@ function ForcedScheme() {
     <section aria-label={forcedSection} ref={(node: HTMLElement) => (section = node)}>
       <OsechiProvider
         forceColorScheme="dark"
-        colorSchemeManager={pageColorSchemeManager}
+        colorSchemeManager={pageColorSchemeManager()}
         getRootElement={() => section}
       >
         <ChosenScheme label={schemeTexts.forcedChosen} />

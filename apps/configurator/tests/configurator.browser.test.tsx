@@ -326,7 +326,7 @@ test("by the keyboard alone, Space flips a switch, arrows move a closed union's 
 
 test("the preview's scheme switch sets the scheme on the preview alone, never on the page", async () => {
   const host = mount("Button");
-  const before = document.documentElement.getAttribute("data-color-scheme");
+  const before = document.documentElement.getAttribute("data-osechi-color-scheme");
   await userEvent.click(
     page
       .elementLocator(host)
@@ -335,8 +335,8 @@ test("the preview's scheme switch sets the scheme on the preview alone, never on
   );
   flush();
 
-  expect(preview(host).getAttribute("data-color-scheme")).toBe("dark");
-  expect(document.documentElement.getAttribute("data-color-scheme")).toBe(before);
+  expect(preview(host).getAttribute("data-osechi-color-scheme")).toBe("dark");
+  expect(document.documentElement.getAttribute("data-osechi-color-scheme")).toBe(before);
   expect(getComputedStyle(preview(host)).colorScheme).toBe("dark");
 });
 

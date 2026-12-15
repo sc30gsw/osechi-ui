@@ -49,7 +49,7 @@ import { assertProperty } from "../../../tests/support/properties.ts";
 import { schemeValues, tokenKind, tokenValues } from "../../../scripts/tokens";
 
 const primaryColorsFile = "packages/core/src/primary-colors.stylex.ts";
-const primaryRoots = ":root,[data-color-scheme]";
+const primaryRoots = ":root,[data-osechi-color-scheme]";
 const variantColorsFile = "packages/core/src/variant-colors.stylex.ts";
 const named = namedPalettes;
 const variants = Object.keys(colorVariantTable);

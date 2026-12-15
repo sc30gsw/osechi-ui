@@ -2,6 +2,5 @@ import { localStorageColorSchemeManager, type OsechiColorScheme } from "@osechi/
 import { playgroundColorSchemeKey } from "#/src/sections/color-scheme-setups.ts";
 
 export const pageColorScheme: OsechiColorScheme = "auto";
-export const pageColorSchemeManager = localStorageColorSchemeManager({
-  key: playgroundColorSchemeKey,
-});
+export const pageColorSchemeManager = () =>
+  localStorageColorSchemeManager({ key: playgroundColorSchemeKey });

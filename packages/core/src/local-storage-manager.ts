@@ -6,7 +6,11 @@ type LocalStorageColorSchemeManagerOptions = { key?: string };
 
 type Stored = OsechiColorScheme | undefined;
 
+type Listener = { key: string; deliver: (stored: Stored) => void };
+
 export const colorSchemeStorageKey = "osechi-color-scheme-value";
+
+const listeners = new Set<Listener>();
 
 function withStorage<T>(use: (storage: Storage) => T, fallback: T): T {
   try {
@@ -20,40 +24,55 @@ function schemeIn(value: string | null): Stored {
   return isColorScheme(value) ? value : undefined;
 }
 
+function tell(key: string, stored: Stored, except?: Listener) {
+  for (const listener of listeners) {
+    if (listener !== except && listener.key === key) listener.deliver(stored);
+  }
+}
+
+function followOtherPages(event: StorageEvent) {
+  if (!withStorage((storage) => event.storageArea === storage, false)) return;
+  if (event.key === null) {
+    for (const listener of listeners) listener.deliver(undefined);
+  } else {
+    tell(event.key, schemeIn(event.newValue));
+  }
+}
+
 export function localStorageColorSchemeManager({
   key = colorSchemeStorageKey,
 }: LocalStorageColorSchemeManagerOptions = {}): OsechiColorSchemeManager {
-  const subscribers = new Set<{ onUpdate: (colorScheme: Stored) => void }>();
-  const tell = (colorScheme: Stored) => {
-    for (const { onUpdate } of subscribers) onUpdate(colorScheme);
-  };
-  const followOtherPages = (event: StorageEvent) => {
-    if (!withStorage((storage) => event.storageArea === storage, false)) return;
-    if (event.key === key) tell(schemeIn(event.newValue));
-    if (event.key === null) tell(undefined);
+  let defaultValue: OsechiColorScheme = "light";
+  let own: Listener | undefined;
+  const unsubscribe = () => {
+    if (own === undefined) return;
+    listeners.delete(own);
+    own = undefined;
+    if (!isServer && listeners.size === 0) {
+      globalThis.removeEventListener("storage", followOtherPages);
+    }
   };
   return {
-    get: () => withStorage((storage) => schemeIn(storage.getItem(key)), undefined),
+    get: (given) => {
+      defaultValue = given;
+      return withStorage((storage) => schemeIn(storage.getItem(key)), undefined) ?? given;
+    },
     set: (value) => {
       withStorage((storage) => storage.setItem(key, value), undefined);
-      tell(value);
+      tell(key, value, own);
     },
     clear: () => {
       withStorage((storage) => storage.removeItem(key), undefined);
-      tell(undefined);
+      tell(key, undefined, own);
     },
     subscribe: (onUpdate) => {
-      const subscriber = { onUpdate };
-      if (!isServer && subscribers.size === 0) {
+      unsubscribe();
+      own = { key, deliver: (stored) => onUpdate(stored ?? defaultValue) };
+      if (!isServer && listeners.size === 0) {
         globalThis.addEventListener("storage", followOtherPages);
       }
-      subscribers.add(subscriber);
-      return () => {
-        subscribers.delete(subscriber);
-        if (!isServer && subscribers.size === 0) {
-          globalThis.removeEventListener("storage", followOtherPages);
-        }
-      };
+      listeners.add(own);
     },
+    unsubscribe,
   };
 }

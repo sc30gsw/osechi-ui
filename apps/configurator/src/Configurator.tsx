@@ -167,7 +167,7 @@ export function Configurator(props: ConfiguratorProps) {
               <Box
                 role="group"
                 aria-label={previewLabel}
-                data-color-scheme={scheme() === "page" ? undefined : scheme()}
+                data-osechi-color-scheme={scheme() === "page" ? undefined : scheme()}
                 bg="body"
                 c="text"
                 p="xl"

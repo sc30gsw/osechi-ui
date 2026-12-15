@@ -58,7 +58,7 @@ export default function App() {
       cssVariablesSelector={`[${themedByTheProvider}]`}
       getStyleNonce={styleNonce}
       defaultColorScheme={pageColorScheme}
-      colorSchemeManager={pageColorSchemeManager}
+      colorSchemeManager={pageColorSchemeManager()}
     >
       <DirectionProvider>
         <main>

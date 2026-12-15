@@ -2,7 +2,7 @@ import type { OsechiComputedColorScheme } from "#/src/computed-color-scheme.ts";
 import { hiddenInAScheme } from "#/src/style-prop-table.ts";
 import { schemeToggles } from "#/src/color-table.ts";
 
-export const colorSchemeAttribute = "data-color-scheme";
+export const colorSchemeAttribute = "data-osechi-color-scheme";
 
 const cssColorSchemeOf = {
   light: "light",

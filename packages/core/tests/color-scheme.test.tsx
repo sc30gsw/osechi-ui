@@ -15,7 +15,7 @@ const { colorSchemeScriptText } = (await import(
 const generatedRuns = 300;
 const ownerSchemes = ["light", "dark", "auto"];
 const anOwnerScheme: readonly unknown[] = ownerSchemes;
-const ownerAttribute = "data-color-scheme";
+const ownerAttribute = "data-osechi-color-scheme";
 const ownerStorageKey = "osechi-color-scheme-value";
 const darkQuery = "(prefers-color-scheme: dark)";
 
@@ -95,7 +95,7 @@ function runScript(drawn: Page, before = ""): Run {
 }
 
 test(
-  "the pre-paint script sets data-color-scheme on <html> to the forced scheme, else to the stored scheme, else, and when the storage throws, to the default, with auto resolved by prefers-color-scheme, and reads the storage key it is given, for generated pages",
+  "the pre-paint script sets data-osechi-color-scheme on <html> to the forced scheme, else to the stored scheme, else, and when the storage throws, to the default, with auto resolved by prefers-color-scheme, and reads the storage key it is given, for generated pages",
   { tags: ["rule:pre-paint-script-colorschemescript"] },
   async (context) => {
     await assertProperty(
@@ -289,23 +289,35 @@ test("isColorScheme is true for light, dark and auto, and false for any other va
 });
 
 test(
-  "on the server, the local-storage manager has nothing stored, tells its subscribers of a set and a clear until they leave, and touches no storage",
+  "on the server, the local-storage manager gives the default it is asked for, tells the other managers of its key of a set and a clear until they leave, and touches no storage",
   { tags: ["rule:colour-scheme-manager-gives"] },
   () => {
     const manager = library.localStorageColorSchemeManager({ key: "theme" });
+    const sibling = library.localStorageColorSchemeManager({ key: "theme" });
+    const stranger = library.localStorageColorSchemeManager({ key: "other" });
     const told: unknown[] = [];
-    const others: unknown[] = [];
-    const leave = manager.subscribe((scheme) => told.push(scheme));
-    manager.subscribe((scheme) => others.push(scheme));
+    const heard: unknown[] = [];
+    const strangerHeard: unknown[] = [];
+    sibling.get("auto");
+    sibling.subscribe((scheme) => told.push(scheme));
+    stranger.subscribe((scheme) => strangerHeard.push(scheme));
+    manager.subscribe((scheme) => heard.push(scheme));
 
-    expect(manager.get()).toBeUndefined();
+    expect(manager.get("dark")).toBe("dark");
     manager.set("dark");
     manager.clear();
-    leave();
+    sibling.unsubscribe();
     manager.set("light");
-    expect(told).toEqual(["dark", undefined]);
-    expect(others).toEqual(["dark", undefined, "light"]);
-    expect(Object.keys(manager).sort()).toEqual(["clear", "get", "set", "subscribe"]);
+    expect(told).toEqual(["dark", "auto"]);
+    expect(heard).toEqual([]);
+    expect(strangerHeard).toEqual([]);
+    expect(Object.keys(manager).sort()).toEqual([
+      "clear",
+      "get",
+      "set",
+      "subscribe",
+      "unsubscribe",
+    ]);
   },
 );
 

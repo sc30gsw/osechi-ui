@@ -22,7 +22,7 @@ import { styleThroughTheNumber } from "#/tests/support/targets.ts";
 const schemes = ["light", "dark"] as const;
 type Scheme = (typeof schemes)[number];
 const tokens = tokenValues();
-const ownerAttribute = "data-color-scheme";
+const ownerAttribute = "data-osechi-color-scheme";
 const clientScript = "**/assets/**/*.js";
 const theBlockedClientScript =
   /^error: <script type="module" nonce="[^"]*" src="\/assets\/[^"]+\.js" async=""><\/script> did not load$/;
@@ -445,7 +445,7 @@ describe("the colour scheme", { tags: ["ported"] }, () => {
       );
 
       test(
-        "with the built stylesheet alone, lightHidden and darkHidden follow the nearest data-color-scheme, the light scheme where no ancestor has one, and an element that is shown keeps the display a style prop gives it",
+        "with the built stylesheet alone, lightHidden and darkHidden follow the nearest data-osechi-color-scheme, the light scheme where no ancestor has one, and an element that is shown keeps the display a style prop gives it",
         { tags: ["rule:lighthidden-darkhidden-hide"] },
         async ({ browser }) => {
           const wrong: string[] = [];
@@ -472,7 +472,7 @@ describe("the colour scheme", { tags: ["ported"] }, () => {
       );
 
       test(
-        "with the built stylesheet alone, a consumer's override of a colour token on :root is reset inside a nested scheme, and reaches it once the consumer sets it on [data-color-scheme] too",
+        "with the built stylesheet alone, a consumer's override of a colour token on :root is reset inside a nested scheme, and reaches it once the consumer sets it on [data-osechi-color-scheme] too",
         { tags: ["rule:consumer-override-colour-token"] },
         async ({ browser }) => {
           const overridden = "rgb(0, 128, 0)";

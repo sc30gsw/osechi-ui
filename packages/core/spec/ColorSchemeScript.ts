@@ -9,7 +9,7 @@ const reference = {
   exports: ["osechiHtmlProps"],
 } as const satisfies Reference;
 
-const attribute = "data-color-scheme";
+const attribute = "data-osechi-color-scheme";
 const storageKey = "osechi-spec-color-scheme";
 
 function schemeAfterRunning(script: HTMLElement, stored?: string): string | null {
@@ -37,7 +37,7 @@ export const colorSchemeScriptSpec: FunctionSpec<typeof reference> = {
   reference,
   entries: [
     {
-      says: 'with nothing stored, the script writes defaultColorScheme on <html> as data-color-scheme, and "light" for a value that is not a scheme',
+      says: 'with nothing stored, the script writes defaultColorScheme on <html> as data-osechi-color-scheme, and "light" for a value that is not a scheme',
       about: "prop defaultColorScheme",
       fixture: script({ defaultColorScheme: "dark" }),
       assert: ({ root, update }) => {
@@ -88,7 +88,7 @@ export const colorSchemeScriptSpec: FunctionSpec<typeof reference> = {
       },
     },
     {
-      says: 'the library exports osechiHtmlProps, which give <html> data-color-scheme="light"',
+      says: 'the library exports osechiHtmlProps, which give <html> data-osechi-color-scheme="light"',
       about: "export osechiHtmlProps",
       fixture: fixture("ColorSchemeScript", {}),
       assert: ({ exports }) => {

@@ -61,6 +61,7 @@ Each feature file starts with an H1 title and one paragraph that describes what 
 - [Overlay](./overlay.md) covers `Overlay`'s default dim, colour, opacity, blur, radius and `center`.
 - [CloseButton](./close-button.md) covers `CloseButton`'s `subtle` and `transparent` variants, `size`/`iconSize`, click handling and `disabled` state.
 - [Colour scheme](./color-scheme.md) covers the scheme buttons, the system's scheme, storage, the pre-paint script and a forced section.
+- [Direction](./direction.md) covers `DirectionProvider`'s toggle, which writes `dir` on `<html>` and mirrors the page, and a `dir` the page writes itself.
 - [Accordion](./accordion.md) covers presses and keys, every step of its model, the panel's handlers, a controlled `multiple` accordion, `keepMounted={false}`, its look and reduced motion.
 - [Collapse](./collapse.md) covers the height and the width over the duration, the transition handlers, `keepMounted`, `keepMountedMode` and reduced motion.
 - [Portal](./portal.md) covers `Portal`'s shared node, its node of its own, a `target` selector, `OptionalPortal`'s `withinPortal` and `FocusTrap`'s `active`.

@@ -85,6 +85,8 @@ type PreviewOfProps = {
   readonly onChange?: (name: string, value: Value | undefined) => void;
 };
 
+const initialStateProp = /^(default|initial)[A-Z]/;
+
 export function PreviewOf(props: PreviewOfProps) {
   const Shown = dynamicComponent(() =>
     givenValues(props.input.scene?.render ?? props.input.component),
@@ -100,10 +102,8 @@ export function PreviewOf(props: PreviewOfProps) {
       ? { ...base, onClose: close }
       : base;
   });
-  const remountKey = () => {
-    const pair = props.element.props.find(([name]) => name === "defaultValue");
-    return pair === undefined ? "kept" : `defaultValue ${JSON.stringify(pair[1])}`;
-  };
+  const remountKey = () =>
+    JSON.stringify(props.element.props.filter(([name]) => initialStateProp.test(name)));
   return (
     <Show when={remountKey()} keyed>
       {(_key) => <Shown {...shownProps} />}

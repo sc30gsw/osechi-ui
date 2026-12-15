@@ -35,7 +35,7 @@ import type { createParts, PartsOptions } from "#/src/parts.ts";
 import type * as library from "#/src/index.ts";
 import { builtStylesheet } from "#/tests/built-library.ts";
 import { layersAround } from "#/tests/cascade-layers.ts";
-import { render } from "#/tests/fixtures.ts";
+import { render } from "#/tests/fixture-markup.ts";
 import { classesOf, declarationsIn, rootElementOf, valuesOf } from "#/tests/markup.ts";
 import {
   linearSrgb,

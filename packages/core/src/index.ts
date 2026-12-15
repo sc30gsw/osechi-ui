@@ -55,6 +55,12 @@ export { type ColorProps, type OsechiColor, type OsechiGradient } from "#/src/co
 export { type OsechiComputedColorScheme } from "#/src/computed-color-scheme.ts";
 export { createModalsStack, type ModalsStack } from "#/src/create-modals-stack.ts";
 export { createTheme, type OsechiTheme } from "#/src/create-theme.ts";
+export {
+  createDirection,
+  type Direction,
+  DirectionProvider,
+  type DirectionProviderProps,
+} from "#/src/direction.tsx";
 export { FocusTrap, type FocusTrapProps } from "#/src/focus-trap.tsx";
 export {
   type BuiltInLoader,

@@ -1,4 +1,4 @@
-import { createTheme, OsechiProvider } from "@osechi/core";
+import { createTheme, DirectionProvider, OsechiProvider } from "@osechi/core";
 import { createEffect } from "solid-js";
 import { DiagnosticProbe } from "#/src/diagnostic-probe.tsx";
 import { hydratedMark } from "#/src/hydrated-mark.ts";
@@ -11,6 +11,7 @@ import { PortalSection } from "#/src/sections/PortalSection.tsx";
 import { ColorSchemeSection } from "#/src/sections/ColorSchemeSection.tsx";
 import { ColourVariantsSection } from "#/src/sections/ColourVariantsSection.tsx";
 import { ContainerSection } from "#/src/sections/ContainerSection.tsx";
+import { DirectionSection } from "#/src/sections/DirectionSection.tsx";
 import { ChangingPropsSection } from "#/src/sections/ChangingPropsSection.tsx";
 import { FlexSection } from "#/src/sections/FlexSection.tsx";
 import { GridSection } from "#/src/sections/GridSection.tsx";
@@ -59,42 +60,45 @@ export default function App() {
       defaultColorScheme={pageColorScheme}
       colorSchemeManager={pageColorSchemeManager}
     >
-      <main>
-        <h1>Osechi playground</h1>
-        <ButtonSection />
-        <ButtonStatesSection />
-        <UnstyledButtonSection />
-        <CloseButtonSection />
-        <OverlaySection />
-        <LoaderSection />
-        <ChangingPropsSection />
-        <AccordionSection />
-        <CollapseSection />
-        <PortalSection />
-        <InputSection />
-        <TextInputSection />
-        <ModalSection />
-        <ModalStackSection />
-        <BoxSection />
-        <StylesApiSection />
-        <SpaceSection />
-        <CenterSection />
-        <StackSection />
-        <GroupSection />
-        <FlexSection />
-        <ContainerSection />
-        <SimpleGridSection />
-        <GridSection />
-        <TabsSection />
-        <TabsLooksSection />
-        <ThemeSection />
-        <ThemeDefaultsSection />
-        <ColourVariantsSection />
-        <SizeRadiusMotionSection />
-        <ColorSchemeSection />
-        <PrimitivesSection />
-        <DiagnosticProbe />
-      </main>
+      <DirectionProvider>
+        <main>
+          <h1>Osechi playground</h1>
+          <ButtonSection />
+          <ButtonStatesSection />
+          <UnstyledButtonSection />
+          <CloseButtonSection />
+          <OverlaySection />
+          <LoaderSection />
+          <ChangingPropsSection />
+          <AccordionSection />
+          <CollapseSection />
+          <PortalSection />
+          <InputSection />
+          <TextInputSection />
+          <ModalSection />
+          <ModalStackSection />
+          <BoxSection />
+          <StylesApiSection />
+          <SpaceSection />
+          <CenterSection />
+          <StackSection />
+          <GroupSection />
+          <FlexSection />
+          <ContainerSection />
+          <SimpleGridSection />
+          <GridSection />
+          <TabsSection />
+          <TabsLooksSection />
+          <ThemeSection />
+          <ThemeDefaultsSection />
+          <ColourVariantsSection />
+          <SizeRadiusMotionSection />
+          <ColorSchemeSection />
+          <DirectionSection />
+          <PrimitivesSection />
+          <DiagnosticProbe />
+        </main>
+      </DirectionProvider>
     </OsechiProvider>
   );
 }

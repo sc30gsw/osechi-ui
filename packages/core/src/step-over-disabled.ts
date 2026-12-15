@@ -1,9 +1,9 @@
+import { isRTL } from "#/src/headless.ts";
 import { stepPastDisabled } from "#/src/roving-step.ts";
 
 const disabled = ':disabled, [aria-disabled="true"]';
 const orientation = "data-orientation";
 const vertical = "vertical";
-const rightToLeft = "rtl";
 
 export type SteppedList<Value> = {
   onKeyDown: (event: KeyboardEvent & { currentTarget: HTMLElement }) => void;
@@ -37,7 +37,7 @@ export function stepOverDisabled<Value>(options: {
       event.key,
       {
         vertical: isVertical,
-        rightToLeft: !isVertical && getComputedStyle(container).direction === rightToLeft,
+        rightToLeft: !isVertical && isRTL(container),
         loop: options.loop(),
       },
     );

@@ -961,6 +961,27 @@ test("changing Tabs defaultValue remounts the preview so the new initial tab sho
   expect(code(host)).toContain('defaultValue="inbox"');
 });
 
+test("changing DirectionProvider initialDirection remounts the preview so it starts from the chosen direction", async () => {
+  const host = mount("DirectionProvider");
+  const shown = () => preview(host).querySelector("output")?.textContent;
+  const choose = (direction: string) =>
+    userEvent.click(
+      page
+        .elementLocator(host)
+        .getByRole("group", { name: "initialDirection", exact: true })
+        .getByRole("radio", { name: direction, exact: true }),
+    );
+
+  expect(shown()).toBe("ltr");
+  await choose("rtl");
+  flush();
+  expect(shown()).toBe("rtl");
+  expect(code(host)).toContain('initialDirection="rtl"');
+  await choose("ltr");
+  flush();
+  expect(shown()).toBe("ltr");
+});
+
 test("a theme edited in the OsechiProvider configurator reaches the Button under the demo's wrapper through the token, and neither the text beside it nor the page, and the printed code carries the wrapper's selector", async () => {
   const host = mount("OsechiProvider");
   const within = page.elementLocator(host);

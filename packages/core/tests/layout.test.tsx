@@ -21,7 +21,7 @@ import { breakpointWidths } from "#/src/style-prop-table.ts";
 import type { ContainerWidth } from "#/src/query-container.ts";
 import { builtQueryContainer, library } from "#/tests/built-library.ts";
 import { expectingSolidDiagnostic } from "../../../tests/support/solid-diagnostics.ts";
-import { render } from "#/tests/fixtures.ts";
+import { render } from "#/tests/fixture-markup.ts";
 import {
   classesOf,
   declarationsIn,

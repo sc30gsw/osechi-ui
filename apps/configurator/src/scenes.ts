@@ -4,6 +4,7 @@ import { Demo as AccordionControl } from "#/scenes/AccordionControl.tsx";
 import { Demo as AccordionItem } from "#/scenes/AccordionItem.tsx";
 import { Demo as AccordionPanel } from "#/scenes/AccordionPanel.tsx";
 import { Demo as Collapse } from "#/scenes/Collapse.tsx";
+import { Demo as DirectionProvider } from "#/scenes/DirectionProvider.tsx";
 import { Demo as FocusTrap } from "#/scenes/FocusTrap.tsx";
 import { Demo as Flex } from "#/scenes/Flex.tsx";
 import { Demo as Grid } from "#/scenes/Grid.tsx";
@@ -33,6 +34,7 @@ export const sceneRenders: Readonly<Record<string, Renders>> = {
   AccordionItem,
   AccordionPanel,
   Collapse,
+  DirectionProvider,
   Flex,
   FocusTrap,
   Grid,

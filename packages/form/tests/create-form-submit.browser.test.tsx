@@ -19,6 +19,38 @@ function nativeSubmits() {
   return vi.spyOn(prototype, "submit").mockImplementation(() => undefined);
 }
 
+type Submission = {
+  prevented: boolean;
+  submitter: HTMLElement | null;
+  action: string;
+  data: Record<string, string>;
+};
+
+function submissions(): Submission[] {
+  const seen: Submission[] = [];
+  const listener = (event: Event) => {
+    const prevented = event.defaultPrevented;
+    event.preventDefault();
+    const target = event.target;
+    if (!(target instanceof HTMLFormElement) || !(event instanceof SubmitEvent)) return;
+    const submitter = event.submitter;
+    const data = new FormData(target, submitter);
+    seen.push({
+      prevented,
+      submitter,
+      action: submitter instanceof HTMLButtonElement ? submitter.formAction : target.action,
+      data: Object.fromEntries(
+        Array.from(data, ([key, value]) => [key, typeof value === "string" ? value : value.name]),
+      ),
+    });
+  };
+  window.addEventListener("submit", listener);
+  hosts.push(() => {
+    window.removeEventListener("submit", listener);
+  });
+  return seen;
+}
+
 function renderView(view: () => JSX.Element): HTMLElement {
   const host = document.createElement("div");
   document.body.append(host);
@@ -242,43 +274,45 @@ describe("the event's default", () => {
 
   test("is prevented at once with asynchronous rules, and the form is submitted natively when they pass", async () => {
     const pending = deferred();
+    const blocked = nativeSubmits();
+    const submits = submissions();
     const form = mountForm({
       initialValues: { a: "" },
       validate: { a: () => pending.promise },
       onSubmitPreventDefault: "validation-failed",
     });
-    const element = document.createElement("form");
-    const submit = nativeSubmits();
-    const event = submitEvent();
     const handleSubmit = vi.fn();
-    element.addEventListener("submit", form.onSubmit(handleSubmit));
+    const host = renderView(() => (
+      <form onSubmit={form.onSubmit(handleSubmit)}>
+        <input {...form.getInputProps("a")} />
+        <button type="submit">Send</button>
+      </form>
+    ));
 
-    element.dispatchEvent(event);
+    buttonIn(host).click();
 
-    expect(event.defaultPrevented).toBe(true);
-    expect(submit).not.toHaveBeenCalled();
+    expect(submits.map((submit) => submit.prevented)).toStrictEqual([true]);
     pending.resolve(null);
     await vi.waitFor(() => {
-      expect(submit).toHaveBeenCalledTimes(1);
+      expect(submits.map((submit) => submit.prevented)).toStrictEqual([true, false]);
     });
     expect(handleSubmit).toHaveBeenCalledTimes(1);
+    expect(blocked).not.toHaveBeenCalled();
   });
 
   test.each(["never", "validation-failed"] as const)(
     "with %s, a click on a button that does not submit runs handleSubmit and submits nothing once asynchronous rules pass",
     async (prevents) => {
-      const submit = nativeSubmits();
+      const blocked = nativeSubmits();
+      const submits = submissions();
       const form = mountForm({
         initialValues: { a: "" },
         validate: { a: async () => null },
         onSubmitPreventDefault: prevents,
       });
       const handleSubmit = vi.fn();
-      const submitted = vi.fn((event: Event) => {
-        event.preventDefault();
-      });
       const host = renderView(() => (
-        <form onSubmit={submitted}>
+        <form>
           <input {...form.getInputProps("a")} />
           <button type="button" onClick={form.onSubmit(handleSubmit)}>
             Save
@@ -292,13 +326,14 @@ describe("the event's default", () => {
         expect(handleSubmit).toHaveBeenCalledTimes(1);
       });
       await Promise.resolve();
-      expect(submit).not.toHaveBeenCalled();
-      expect(submitted).not.toHaveBeenCalled();
+      expect(submits).toStrictEqual([]);
+      expect(blocked).not.toHaveBeenCalled();
     },
   );
 
   test("a submit whose default an earlier listener prevented is not submitted natively once asynchronous rules pass", async () => {
-    const submit = nativeSubmits();
+    const blocked = nativeSubmits();
+    const submits = submissions();
     const form = mountForm({
       initialValues: { a: "" },
       validate: { a: async () => null },
@@ -323,11 +358,65 @@ describe("the event's default", () => {
       expect(handleSubmit).toHaveBeenCalledTimes(1);
     });
     await Promise.resolve();
-    expect(submit).not.toHaveBeenCalled();
+    expect(submits.map((submit) => submit.prevented)).toStrictEqual([true]);
+    expect(blocked).not.toHaveBeenCalled();
   });
 
-  test("a click on a submit button is submitted natively once asynchronous rules pass", async () => {
-    const submit = nativeSubmits();
+  test.each(["never", "validation-failed"] as const)(
+    "with %s, the resumed submit carries the pressed button and its formaction, from the form's submit or the button's click",
+    async (prevents) => {
+      const blocked = nativeSubmits();
+      const submits = submissions();
+      const form = mountForm({
+        initialValues: { a: "" },
+        validate: { a: async () => null },
+        onSubmitPreventDefault: prevents,
+      });
+      const handleSubmit = vi.fn();
+      const host = renderView(() => (
+        <>
+          <form onSubmit={form.onSubmit(handleSubmit)}>
+            <input {...form.getInputProps("a")} />
+            <button type="submit">Send</button>
+            <button type="submit" formaction="/elsewhere" name="intent" value="save">
+              Save
+            </button>
+          </form>
+          <form>
+            <button type="submit" formaction="/clicked" onClick={form.onSubmit(handleSubmit)}>
+              Click
+            </button>
+          </form>
+        </>
+      ));
+      const [, save, click] = Array.from(host.querySelectorAll("button"));
+      if (save === undefined || click === undefined) throw new Error("the buttons did not render");
+
+      save.click();
+      await vi.waitFor(() => {
+        expect(submits.filter((submit) => !submit.prevented)).toHaveLength(1);
+      });
+      click.click();
+      await vi.waitFor(() => {
+        expect(submits.filter((submit) => !submit.prevented)).toHaveLength(2);
+      });
+
+      const resumed = submits.filter((submit) => !submit.prevented);
+      expect(resumed.map((submit) => submit.submitter)).toStrictEqual([save, click]);
+      expect(resumed.map((submit) => new URL(submit.action).pathname)).toStrictEqual([
+        "/elsewhere",
+        "/clicked",
+      ]);
+      expect(at(resumed, 0).data).toStrictEqual({ intent: "save" });
+      expect(handleSubmit).toHaveBeenCalledTimes(2);
+      expect(blocked).not.toHaveBeenCalled();
+    },
+  );
+
+  test("a required input the browser finds empty blocks the resumed submit", async () => {
+    const blocked = nativeSubmits();
+    const submits = submissions();
+    const invalid = vi.fn();
     const form = mountForm({
       initialValues: { a: "" },
       validate: { a: async () => null },
@@ -336,6 +425,7 @@ describe("the event's default", () => {
     const handleSubmit = vi.fn();
     const host = renderView(() => (
       <form>
+        <input name="native" required onInvalid={invalid} />
         <input {...form.getInputProps("a")} />
         <button type="submit" onClick={form.onSubmit(handleSubmit)}>
           Send
@@ -346,13 +436,80 @@ describe("the event's default", () => {
     buttonIn(host).click();
 
     await vi.waitFor(() => {
-      expect(submit).toHaveBeenCalledTimes(1);
+      expect(invalid).toHaveBeenCalledTimes(1);
     });
     expect(handleSubmit).toHaveBeenCalledTimes(1);
+    expect(submits).toStrictEqual([]);
+    expect(blocked).not.toHaveBeenCalled();
   });
 
-  test("a form with a control named submit is still submitted natively once asynchronous rules pass", async () => {
-    const submit = nativeSubmits();
+  test("the resumed submit runs no second validation of this form", async () => {
+    const blocked = nativeSubmits();
+    const submits = submissions();
+    const rule = vi.fn(async () => null);
+    const form = mountForm({
+      initialValues: { a: "" },
+      validate: { a: rule },
+      onSubmitPreventDefault: "never",
+    });
+    const handleSubmit = vi.fn();
+    const host = renderView(() => (
+      <form onSubmit={form.onSubmit(handleSubmit)}>
+        <input {...form.getInputProps("a")} />
+        <button type="submit">Send</button>
+      </form>
+    ));
+
+    buttonIn(host).click();
+
+    await vi.waitFor(() => {
+      expect(submits.map((submit) => submit.prevented)).toStrictEqual([true, false]);
+    });
+    await Promise.resolve();
+    expect(rule).toHaveBeenCalledTimes(1);
+    expect(handleSubmit).toHaveBeenCalledTimes(1);
+    expect(blocked).not.toHaveBeenCalled();
+  });
+
+  test.each(["submit", "requestSubmit"])(
+    "a form with a control named %s is still submitted natively once asynchronous rules pass",
+    async (name) => {
+      const blocked = nativeSubmits();
+      const submits = submissions();
+      const form = mountForm({
+        initialValues: { a: "" },
+        validate: { a: async () => null },
+        onSubmitPreventDefault: "never",
+      });
+      const handleSubmit = vi.fn();
+      const host = renderView(() => (
+        <form onSubmit={form.onSubmit(handleSubmit)}>
+          <input {...form.getInputProps("a")} />
+          <button type="submit" name={name}>
+            Send
+          </button>
+        </form>
+      ));
+
+      buttonIn(host).click();
+
+      await vi.waitFor(() => {
+        expect(submits.map((submit) => submit.prevented)).toStrictEqual([true, false]);
+      });
+      expect(handleSubmit).toHaveBeenCalledTimes(1);
+      expect(blocked).not.toHaveBeenCalled();
+    },
+  );
+
+  test("a browser without requestSubmit gets submit() once asynchronous rules pass", async () => {
+    const blocked = nativeSubmits();
+    const prototype: HTMLFormElement = Object.getPrototypeOf(document.createElement("form"));
+    const requestSubmit = Object.getOwnPropertyDescriptor(prototype, "requestSubmit");
+    if (requestSubmit === undefined) throw new Error("this browser has no requestSubmit");
+    Reflect.deleteProperty(prototype, "requestSubmit");
+    hosts.push(() => {
+      Object.defineProperty(prototype, "requestSubmit", requestSubmit);
+    });
     const form = mountForm({
       initialValues: { a: "" },
       validate: { a: async () => null },
@@ -362,16 +519,14 @@ describe("the event's default", () => {
     const host = renderView(() => (
       <form onSubmit={form.onSubmit(handleSubmit)}>
         <input {...form.getInputProps("a")} />
-        <button type="submit" name="submit">
-          Send
-        </button>
+        <button type="submit">Send</button>
       </form>
     ));
 
     buttonIn(host).click();
 
     await vi.waitFor(() => {
-      expect(submit).toHaveBeenCalledTimes(1);
+      expect(blocked).toHaveBeenCalledTimes(1);
     });
     expect(handleSubmit).toHaveBeenCalledTimes(1);
   });

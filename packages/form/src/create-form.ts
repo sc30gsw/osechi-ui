@@ -256,6 +256,7 @@ export function createForm<Values extends object, TransformedValues>(
     const ticket = state().timing.issued;
     const settle = (result: Result): Result => {
       if (!advance({ kind: "settle", path: scope, ticket })) return { ...superseded };
+      controllers.delete(scope);
       write(result);
       return result;
     };

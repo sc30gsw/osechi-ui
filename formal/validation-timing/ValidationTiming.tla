@@ -24,7 +24,7 @@ Begin(scope, isSubmit, isValid) ==
 
 Init ==
   /\ debounce \in BOOLEAN
-  /\ issued = 0
+  /\ issued \in {0, 1}
   /\ form = 0
   /\ field = 0
   /\ waiting = FALSE

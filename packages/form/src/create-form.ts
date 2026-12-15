@@ -1,6 +1,6 @@
 import { changedValue } from "#/src/internal-input.ts";
 import { changeListAt, type ListOperation, moveListKeys } from "#/src/internal-lists.ts";
-import { getPath, setPath } from "#/src/internal-paths.ts";
+import { getPath, hasPath, setPath } from "#/src/internal-paths.ts";
 import { createStaged } from "#/src/internal-staged.ts";
 import { filterErrors, getStatus, isError, updatedDirty } from "#/src/internal-status.ts";
 import { validateFieldValue, validateValues } from "#/src/internal-validate.ts";
@@ -204,12 +204,12 @@ export function createForm<Values extends object, TransformedValues>(
   };
 
   const resetField = (path: string) => {
-    const value = getPath(path, state().snapshot);
-    if (value === undefined) {
-      const { values, snapshot, dirty } = state();
+    const { values, snapshot, dirty } = state();
+    if (!hasPath(path, snapshot)) {
       staged.write({ dirty: updatedDirty(dirty, path, values, snapshot, true) });
       return;
     }
+    const value = getPath(path, snapshot);
     writeField(path, () => value, true);
   };
 

@@ -37,6 +37,7 @@ const defaults = defaultsOf<OsechiProviderProps>()({
   cssVariablesSelector: ":root",
   withCssVariables: true,
 });
+const transitionStopRule = "*,*::before,*::after{transition:none!important}";
 const schemeProps = [
   "colorSchemeManager",
   "defaultColorScheme",
@@ -75,6 +76,7 @@ export function OsechiProvider(rawProps: OsechiProviderProps) {
   const colorScheme = colorSchemeOf(rawProps, props);
   const outerTheme = useTheme();
   const outerEnv = createEnv();
+  const ownsScheme = untrack(() => useContext(ColorSchemeContext)) !== colorScheme;
   const styleSheet = () =>
     props.withCssVariables
       ? themeStyleSheet(props.theme ?? {}, props.cssVariablesSelector)
@@ -85,6 +87,9 @@ export function OsechiProvider(rawProps: OsechiProviderProps) {
         <EnvContext value={() => props.env ?? outerEnv()}>
           <ThemeContext value={() => mergeThemes(outerTheme(), props.theme)}>
             <Show when={styleSheet()}>{(css) => <LibraryStyle of="theme" css={css()} />}</Show>
+            <Show when={ownsScheme && colorScheme.transitionsStopped()}>
+              <LibraryStyle of="transition-stop" css={transitionStopRule} />
+            </Show>
             {props.children}
           </ThemeContext>
         </EnvContext>

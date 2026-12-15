@@ -42,7 +42,11 @@ export {
   type AccordionHeadingOrder,
   type AccordionVariant,
 } from "#/src/accordion-context.ts";
-export { createColorScheme, createComputedColorScheme } from "#/src/color-scheme.ts";
+export {
+  type ColorSchemeCreateOptions,
+  createColorScheme,
+  createComputedColorScheme,
+} from "#/src/color-scheme.ts";
 export { type OsechiColorSchemeManager } from "#/src/color-scheme-manager.ts";
 export { ColorSchemeScript, type ColorSchemeScriptProps } from "#/src/color-scheme-script.tsx";
 export {

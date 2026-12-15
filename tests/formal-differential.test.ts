@@ -13,6 +13,7 @@ import {
   modalStackSuccessors,
   rovingSuccessors,
   stepOverSuccessors,
+  transitionStopSuccessors,
 } from "#/tests/support/formal-successors.ts";
 
 const rovingList = "formal/tabs/RovingList.tla";
@@ -22,6 +23,7 @@ const buttonStates = "formal/button-states/ButtonStates.tla";
 const accordion = accordionModel;
 const inputStates = "formal/input-states/InputStates.tla";
 const modalStack = "formal/modal-stack/ModalStack.tla";
+const transitionStop = "formal/transition-stop/TransitionStop.tla";
 
 type Model =
   | typeof rovingList
@@ -30,7 +32,8 @@ type Model =
   | typeof buttonStates
   | typeof accordion
   | typeof inputStates
-  | typeof modalStack;
+  | typeof modalStack
+  | typeof transitionStop;
 
 const graphs = new Map<Model, Promise<StateGraph>>();
 
@@ -152,6 +155,24 @@ test(
     expect(disagreementsOf(await graphOf(modalStack), modalStack, modalStackSuccessors)).toEqual(
       [],
     );
+  },
+);
+
+test(
+  "TLC passes TransitionStop and reaches 6 states: a component on the page or gone, keepTransitions on or off, and the page's transitions turned off only for a component that is on the page with keepTransitions off",
+  { tags: ["rule:restated-model-transition-stop-tied"] },
+  async () => {
+    expect((await graphOf(transitionStop)).states.size).toBe(6);
+  },
+);
+
+test(
+  "the transition stop model takes, from each state it reaches, the state that the kernel in packages/core/src/transition-stop.ts gives for a mount, a change, a settle and an unmount",
+  { tags: ["rule:restated-model-transition-stop-tied"] },
+  async () => {
+    expect(
+      disagreementsOf(await graphOf(transitionStop), transitionStop, transitionStopSuccessors),
+    ).toEqual([]);
   },
 );
 

@@ -1,9 +1,10 @@
-import { createMediaQuery } from "@osechi/primitives";
+import { createMediaQuery, type MaybeAccessor } from "@osechi/primitives";
 import {
   type Accessor,
   createContext,
   createEffect,
   createMemo,
+  createSignal,
   from,
   untrack,
   useContext,
@@ -16,6 +17,7 @@ import {
   type OsechiColorScheme,
 } from "#/src/color-schemes.ts";
 import type { OsechiComputedColorScheme } from "#/src/computed-color-scheme.ts";
+import { createTransitionStopper } from "#/src/transition-stopper.ts";
 
 type ColorSchemeOptions = {
   manager: () => OsechiColorSchemeManager;
@@ -31,8 +33,16 @@ type OsechiColorSchemeControls = {
   clearColorScheme: () => void;
 };
 
+export type ColorSchemeCreateOptions = {
+  /** A change of the scheme through these controls turns the page's transitions off for the moment the browser takes to apply it, so the page does not fade from one scheme to the other, unless this is `true`. */
+  keepTransitions?: MaybeAccessor<boolean>;
+};
+
 export type ProvidedColorScheme = OsechiColorSchemeControls & {
   computedColorScheme: Accessor<OsechiComputedColorScheme>;
+  transitionsStopped: Accessor<boolean>;
+  holdTransitions: () => () => void;
+  onSchemeWritten: (listener: () => void) => () => void;
 };
 
 export const ColorSchemeContext = createContext<ProvidedColorScheme | null>(null);
@@ -56,6 +66,21 @@ export function createProvidedColorScheme(options: ColorSchemeOptions): Provided
     },
     { ssrSource: "client", loadingValue: undefined },
   );
+  const writtenListeners = new Set<() => void>();
+  const onSchemeWritten = (listener: () => void) => {
+    writtenListeners.add(listener);
+    return () => writtenListeners.delete(listener);
+  };
+  const [holders, setHolders] = createSignal(0, { ownedWrite: true });
+  const holdTransitions = () => {
+    let held = true;
+    setHolders((count) => count + 1);
+    return () => {
+      if (!held) return;
+      held = false;
+      setHolders((count) => count - 1);
+    };
+  };
   const followed = () => {
     const forced = options.forceColorScheme();
     return forced === undefined ? manager() : undefined;
@@ -78,12 +103,18 @@ export function createProvidedColorScheme(options: ColorSchemeOptions): Provided
 
   createEffect(
     () => read() && { element: options.getRootElement(), scheme: computedColorScheme() },
-    (write) => write?.element?.setAttribute(colorSchemeAttribute, write.scheme),
+    (write) => {
+      write?.element?.setAttribute(colorSchemeAttribute, write.scheme);
+      for (const listener of writtenListeners) listener();
+    },
   );
 
   return {
     colorScheme,
     computedColorScheme,
+    transitionsStopped: () => holders() > 0,
+    holdTransitions,
+    onSchemeWritten,
     setColorScheme,
     toggleColorScheme: () => setColorScheme(computedColorScheme() === "light" ? "dark" : "light"),
     clearColorScheme,
@@ -100,10 +131,24 @@ function provided(reader: () => unknown): ProvidedColorScheme {
   return scheme;
 }
 
-export function createColorScheme(): OsechiColorSchemeControls {
-  const { colorScheme, setColorScheme, toggleColorScheme, clearColorScheme } =
-    provided(createColorScheme);
-  return { colorScheme, setColorScheme, toggleColorScheme, clearColorScheme };
+export function createColorScheme(
+  options: ColorSchemeCreateOptions = {},
+): OsechiColorSchemeControls {
+  const scheme = provided(createColorScheme);
+  const stopper = createTransitionStopper(scheme, options.keepTransitions);
+  const changing =
+    <Arguments extends unknown[]>(change: (...given: Arguments) => void) =>
+    (...given: Arguments) => {
+      change(...given);
+      stopper.change();
+    };
+  const setColorScheme = changing(scheme.setColorScheme);
+  return {
+    colorScheme: scheme.colorScheme,
+    setColorScheme,
+    toggleColorScheme: changing(scheme.toggleColorScheme),
+    clearColorScheme: changing(scheme.clearColorScheme),
+  };
 }
 
 export function createComputedColorScheme(): Accessor<OsechiComputedColorScheme> {

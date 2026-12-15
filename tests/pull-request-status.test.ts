@@ -1,0 +1,482 @@
+import { spawnSync } from "node:child_process";
+import { chmodSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, test } from "vite-plus/test";
+import {
+  type CheckRun,
+  type OwningPullRequest,
+  type PullRequest,
+  describeStatus,
+  parseCheckRuns,
+  parseOwners,
+  parsePullRequest,
+  parseRequiredChecks,
+  statusOf,
+} from "#/scripts/pull-request-status.ts";
+import { callsOf } from "#/tests/support/shims.ts";
+import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
+import { repositoryRoot } from "#/tests/support/workspace.ts";
+
+const check = join(repositoryRoot, "scripts/check-pull-request-status.ts");
+
+function fixture(name: string): unknown {
+  return JSON.parse(
+    readFileSync(join(repositoryRoot, "tests/fixtures/pull-request-status", name), "utf8"),
+  );
+}
+
+const required = parseRequiredChecks(fixture("required-checks-rule.json"));
+const runsWithVerifyFailed = parseCheckRuns([fixture("check-runs-verify-failed.json")]);
+const stackedOnMergedParent = parsePullRequest({
+  ...(fixture("stacked-pull-request.json") as object),
+  state: "open",
+  mergeable_state: "clean",
+});
+const parentMergedIntoMain = parseOwners(
+  fixture("parent-merged-into-main.json"),
+  "claude/tabs-change-details",
+);
+const parentMergedIntoAnotherBranch = parseOwners(
+  fixture("parent-merged-into-another-branch.json"),
+  "claude/p3-13c-keep-transitions",
+);
+const mainPull = parsePullRequest({
+  number: 233,
+  state: "open",
+  draft: false,
+  merged: false,
+  mergeable_state: "clean",
+  base: { ref: "main" },
+  head: { ref: "claude/p3-13b-transitions", sha: "b6838e9aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" },
+});
+const passing: CheckRun[] = runsWithVerifyFailed.map((run) => ({ ...run, conclusion: "success" }));
+
+function statusFor(overrides: {
+  pull?: PullRequest;
+  runs?: CheckRun[];
+  owners?: OwningPullRequest[];
+}) {
+  return statusOf({
+    pull: overrides.pull ?? mainPull,
+    defaultBranch: "main",
+    owners: overrides.owners ?? [],
+    required,
+    runs: overrides.runs ?? passing,
+  });
+}
+
+describe("statusOf", () => {
+  test(
+    "on #133 as it stood while open, with its base the branch of #130 which had merged, is blocked and gives the command that retargets it to main",
+    { tags: ["rule:pull-request-status-names-blockers"] },
+    () => {
+      const status = statusFor({ pull: stackedOnMergedParent, owners: parentMergedIntoMain });
+
+      expect(status.verdict).toBe("blocked");
+      expect(status.lines).toContain(
+        "blocker: Its base `claude/tabs-change-details` is the branch of pull request #130, which merged into `main`, so a merge here lands on `claude/tabs-change-details` and never reaches `main`. Retarget it: gh api -X PATCH repos/{owner}/{repo}/pulls/133 -f base=main",
+      );
+    },
+  );
+
+  test(
+    "on #235 as it stood with its base the branch of #234, which merged into #233's branch and not into main, retargets to #233's branch and never to main",
+    { tags: ["rule:pull-request-status-names-blockers"] },
+    () => {
+      const pull = { ...mainPull, number: 235, baseRef: "claude/p3-13c-keep-transitions" };
+      const lines = statusFor({ pull, owners: parentMergedIntoAnotherBranch }).lines.join("\n");
+
+      expect(lines).toContain(
+        "Retarget it: gh api -X PATCH repos/{owner}/{repo}/pulls/235 -f base=claude/p3-13b-transitions",
+      );
+      expect(lines).not.toContain("base=main");
+    },
+  );
+
+  test(
+    "of several pull requests that had a base branch as their head, the latest decides, and one closed without merging is not a parent to wait for",
+    { tags: ["rule:pull-request-status-names-blockers"] },
+    () => {
+      const pull = { ...mainPull, baseRef: "claude/parent" };
+      const merged = { number: 5, state: "merged", baseRef: "main" } as const;
+      const open = { number: 9, state: "open", baseRef: "main" } as const;
+      const closed = { number: 12, state: "closed", baseRef: "main" } as const;
+
+      expect(statusFor({ pull, owners: [merged, open] }).lines.join("\n")).toContain(
+        "Merge #9 first",
+      );
+      expect(statusFor({ pull, owners: [open, merged] }).lines.join("\n")).toContain(
+        "Merge #9 first",
+      );
+      const closedLines = statusFor({ pull, owners: [merged, closed] }).lines.join("\n");
+
+      expect(closedLines).toContain("closed without merging");
+      expect(closedLines).toContain("-f base=main");
+    },
+  );
+
+  test(
+    "a parent closed without merging is retargeted to its own base, so an open grandparent is not skipped",
+    { tags: ["rule:pull-request-status-names-blockers"] },
+    () => {
+      const pull = { ...mainPull, number: 11, baseRef: "b10" };
+      const lines = statusFor({
+        pull,
+        owners: [{ number: 10, state: "closed", baseRef: "b9" }],
+      }).lines.join("\n");
+
+      expect(lines).toContain("-f base=b9");
+      expect(lines).not.toContain("base=main");
+    },
+  );
+
+  test(
+    "quotes a base branch name that holds a character the shell reads, in the command it prints",
+    { tags: ["rule:pull-request-status-names-blockers"] },
+    () => {
+      const lines = statusFor({
+        pull: { ...mainPull, baseRef: "b;rm" },
+        owners: [{ number: 3, state: "merged", baseRef: "x;touch y" }],
+      }).lines.join("\n");
+
+      expect(lines).toContain("-f base='x;touch y'");
+    },
+  );
+
+  test(
+    "reads only the pull requests whose head is the base branch, since GitHub drops a head filter it cannot read and lists every pull request",
+    { tags: ["rule:pull-request-status-names-blockers"] },
+    () => {
+      const listed = [
+        {
+          number: 8,
+          state: "open",
+          merged_at: null,
+          base: { ref: "main" },
+          head: { ref: "other" },
+        },
+        {
+          number: 7,
+          state: "open",
+          merged_at: null,
+          base: { ref: "main" },
+          head: { ref: "wanted" },
+        },
+      ];
+
+      expect(parseOwners(listed, "wanted").map(({ number }) => number)).toEqual([7]);
+    },
+  );
+
+  test(
+    "a pull request with no required check in the default branch's rules is blocked, and skipped and neutral runs count as passed",
+    { tags: ["rule:pull-request-status-names-blockers"] },
+    () => {
+      const none = statusOf({
+        pull: mainPull,
+        defaultBranch: "main",
+        owners: [],
+        required: [],
+        runs: [],
+      });
+      const skipped = passing.map((run) => ({ ...run, conclusion: "skipped" }));
+      const neutral = passing.map((run) => ({ ...run, conclusion: "neutral" }));
+
+      expect(none.lines).toContain(
+        "blocker: No required check was found in the default branch's rules.",
+      );
+      expect(statusFor({ runs: skipped }).verdict).toBe("can merge");
+      expect(statusFor({ runs: neutral }).verdict).toBe("can merge");
+    },
+  );
+
+  test(
+    "a pull request whose base is the branch of an open pull request is blocked until that one merges",
+    { tags: ["rule:pull-request-status-names-blockers"] },
+    () => {
+      const status = statusFor({
+        pull: { ...mainPull, baseRef: "claude/parent" },
+        owners: [{ number: 7, state: "open", baseRef: "main" }],
+      });
+
+      expect(status.verdict).toBe("blocked");
+      expect(status.lines.join("\n")).toContain("Merge #7 first");
+    },
+  );
+
+  test(
+    "on the head of #233, where verify finished with failure and newest-releases passed, is blocked by verify alone",
+    { tags: ["rule:pull-request-status-names-blockers"] },
+    () => {
+      const status = statusFor({ runs: runsWithVerifyFailed });
+
+      expect(status.verdict).toBe("blocked");
+      expect(status.lines.filter((line) => line.startsWith("blocker:"))).toEqual([
+        "blocker: Required check `verify` finished failure on b6838e9.",
+      ]);
+      expect(status.lines).toContain("note: Required check `newest-releases` passed on b6838e9.");
+    },
+  );
+
+  test(
+    "reads the latest run of a check by id, so a passing re-run replaces its failed first run",
+    { tags: ["rule:pull-request-status-names-blockers"] },
+    () => {
+      const rerun = runsWithVerifyFailed
+        .filter((run) => run.name === "verify")
+        .map((run) => ({ ...run, id: run.id + 1, conclusion: "success" }));
+
+      expect(statusFor({ runs: [...runsWithVerifyFailed, ...rerun] }).verdict).toBe("can merge");
+      expect(statusFor({ runs: [...rerun, ...runsWithVerifyFailed] }).verdict).toBe("can merge");
+    },
+  );
+
+  test(
+    "a check that has not reported, or has not completed, on the head is pending and the verdict is not a verdict",
+    { tags: ["rule:pull-request-status-names-blockers"] },
+    () => {
+      const missing = statusFor({ runs: passing.filter((run) => run.name !== "verify") });
+      const running = statusFor({
+        runs: passing.map((run) =>
+          run.name === "verify" ? { ...run, status: "in_progress", conclusion: null } : run,
+        ),
+      });
+
+      expect(missing.verdict).toBe("pending");
+      expect(missing.lines).toContain(
+        "pending: Required check `verify` has not reported on b6838e9.",
+      );
+      expect(running.verdict).toBe("pending");
+      expect(describeStatus(running)).toContain("PENDING on b6838e9: this is not a verdict");
+    },
+  );
+
+  test(
+    "a check from another app than the rule's does not stand for a required check",
+    { tags: ["rule:pull-request-status-names-blockers"] },
+    () => {
+      const impostor = passing.map((run) => ({ ...run, appId: 1 }));
+
+      expect(statusFor({ runs: impostor }).verdict).toBe("pending");
+    },
+  );
+
+  test(
+    "a conflict blocks and a branch only behind its base needs nothing",
+    { tags: ["rule:pull-request-status-names-blockers"] },
+    () => {
+      expect(statusFor({ pull: { ...mainPull, mergeableState: "dirty" } }).verdict).toBe("blocked");
+      const behind = statusFor({ pull: { ...mainPull, mergeableState: "behind" } });
+
+      expect(behind.verdict).toBe("can merge");
+      expect(behind.lines.join("\n")).toContain("needs nothing");
+      expect(statusFor({ pull: { ...mainPull, mergeableState: "unknown" } }).verdict).toBe(
+        "pending",
+      );
+    },
+  );
+
+  test(
+    "a failed newest-releases says to merge the base in once its pin's pull request landed",
+    { tags: ["rule:pull-request-status-names-blockers"] },
+    () => {
+      const failed = passing.map((run) =>
+        run.name === "newest-releases" ? { ...run, conclusion: "failure" } : run,
+      );
+
+      expect(statusFor({ runs: failed }).lines.join("\n")).toContain(
+        "merge the base branch into this one",
+      );
+    },
+  );
+
+  test(
+    "a draft, a closed and a merged pull request are blocked, and a merged one is not asked about conflicts",
+    { tags: ["rule:pull-request-status-names-blockers"] },
+    () => {
+      expect(statusFor({ pull: { ...mainPull, draft: true } }).lines).toContain(
+        "blocker: It is a draft.",
+      );
+      const merged = parsePullRequest({
+        ...(fixture("stacked-pull-request.json") as object),
+        merged: true,
+      });
+
+      expect(statusFor({ pull: merged }).lines).toContain("blocker: It is merged.");
+      expect(statusFor({ pull: merged }).lines.join("\n")).not.toContain("conflicts");
+    },
+  );
+
+  test(
+    "a clean pull request on main with every required check passed can merge, naming the head",
+    { tags: ["rule:pull-request-status-names-blockers"] },
+    () => {
+      const status = statusFor({});
+
+      expect(status.verdict).toBe("can merge");
+      expect(describeStatus(status).split("\n").at(-1)).toBe("CAN MERGE on b6838e9.");
+    },
+  );
+});
+
+const ghStandIn = (answers: string, log: string) => `#!${process.execPath}
+const { appendFileSync, readFileSync } = require("node:fs");
+const endpoint = process.argv.slice(2).join(" ");
+appendFileSync(${JSON.stringify(log)}, endpoint + "\\n");
+const answers = JSON.parse(readFileSync(${JSON.stringify(answers)}, "utf8"));
+const answer = answers[endpoint.replace(/^api /, "")];
+if (answer === undefined) {
+  process.stderr.write("HTTP 404: Not Found " + endpoint);
+  process.exit(1);
+}
+process.stdout.write(JSON.stringify(answer));
+`;
+
+async function checked(answers: Record<string, unknown>, args = ["233"]) {
+  return inTemporaryTree({ answers: JSON.stringify(answers), "bin/.keep": "" }, (root) => {
+    const gh = join(root, "bin/gh");
+    writeFileSync(gh, ghStandIn(join(root, "answers"), `${gh}.calls`));
+    chmodSync(gh, 0o755);
+    const env = { ...process.env, PATH: `${join(root, "bin")}:${process.env.PATH}` };
+    return {
+      ...spawnSync(process.execPath, [check, ...args], { encoding: "utf8", env }),
+      calls: callsOf(gh),
+    };
+  });
+}
+
+const pullOnMain = {
+  number: 233,
+  state: "open",
+  draft: false,
+  merged: false,
+  mergeable_state: "clean",
+  base: { ref: "main" },
+  head: { ref: "claude/p3-13b-transitions", sha: "b6838e9aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" },
+};
+
+const api = {
+  pull: "repos/{owner}/{repo}/pulls/233",
+  repository: "repos/{owner}/{repo}",
+  rules: "repos/{owner}/{repo}/rules/branches/main",
+  runs: "repos/{owner}/{repo}/commits/b6838e9aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/check-runs?per_page=100&page=1",
+};
+
+function answersFor(runs: unknown): Record<string, unknown> {
+  return {
+    [api.pull]: pullOnMain,
+    [api.repository]: { default_branch: "main" },
+    [api.rules]: fixture("required-checks-rule.json"),
+    [api.runs]: runs,
+  };
+}
+
+describe("the pull request status check", () => {
+  test(
+    "exits 1 on the head of #233 whose verify failed, printing the blocker and the head",
+    { tags: ["rule:pull-request-status-names-blockers"] },
+    async () => {
+      const run = await checked(answersFor(fixture("check-runs-verify-failed.json")));
+
+      expect(run.status).toBe(1);
+      expect(run.stderr).toContain("blocker: Required check `verify` finished failure on b6838e9.");
+      expect(run.stderr).toContain("BLOCKED on b6838e9.");
+      expect(run.calls).toEqual([
+        `api ${api.pull}`,
+        `api ${api.repository}`,
+        `api ${api.rules}`,
+        `api ${api.runs}`,
+      ]);
+    },
+  );
+
+  test(
+    "exits 0 and prints the verdict once both required checks passed on the head",
+    { tags: ["rule:pull-request-status-names-blockers"] },
+    async () => {
+      const run = await checked(
+        answersFor({
+          check_runs: parseCheckRuns([fixture("check-runs-verify-failed.json")]).map((entry) => ({
+            id: entry.id,
+            name: entry.name,
+            status: "completed",
+            conclusion: "success",
+            app: { id: entry.appId },
+          })),
+        }),
+      );
+
+      expect(run.status).toBe(0);
+      expect(run.stdout).toContain("CAN MERGE on b6838e9.");
+    },
+  );
+
+  test(
+    "reads the owners of a base branch that is not the default one",
+    { tags: ["rule:pull-request-status-names-blockers"] },
+    async () => {
+      const answers = answersFor(fixture("check-runs-verify-failed.json"));
+      answers[api.pull] = { ...pullOnMain, base: { ref: "claude/parent" } };
+      answers["repos/{owner}/{repo}/pulls?head={owner}%3Aclaude%2Fparent&state=all"] = [
+        {
+          number: 7,
+          state: "closed",
+          merged_at: "2026-12-06T00:39:33Z",
+          base: { ref: "main" },
+          head: { ref: "claude/parent" },
+        },
+      ];
+      const run = await checked(answers);
+
+      expect(run.status).toBe(1);
+      expect(run.stderr).toContain("is the branch of pull request #7, which merged into `main`");
+    },
+  );
+
+  test(
+    "reads the owners of a base branch whose name starts with a word gh would take for a placeholder",
+    { tags: ["rule:pull-request-status-names-blockers"] },
+    async () => {
+      const answers = answersFor(fixture("check-runs-verify-failed.json"));
+      answers[api.pull] = { ...pullOnMain, base: { ref: "repo-cleanup" } };
+      answers["repos/{owner}/{repo}/pulls?head={owner}%3Arepo-cleanup&state=all"] = [
+        {
+          number: 7,
+          state: "closed",
+          merged_at: "2026-12-06T00:39:33Z",
+          base: { ref: "main" },
+          head: { ref: "repo-cleanup" },
+        },
+      ];
+      const run = await checked(answers);
+
+      expect(run.stderr).toContain("is the branch of pull request #7");
+    },
+  );
+
+  test.each([
+    { case: "no pull request", args: [] },
+    { case: "a word", args: ["abc"] },
+    { case: "two arguments", args: ["1", "2"] },
+  ])(
+    "exits 2 with the usage for $case",
+    { tags: ["rule:pull-request-status-names-blockers"] },
+    async ({ args }) => {
+      const run = await checked({}, args);
+
+      expect(run.status).toBe(2);
+      expect(run.stderr).toContain("usage: check-pull-request-status.ts <pull request number>");
+    },
+  );
+
+  test(
+    "exits 2 when gh cannot read an endpoint",
+    { tags: ["rule:pull-request-status-names-blockers"] },
+    async () => {
+      const run = await checked({});
+
+      expect(run.status).toBe(2);
+      expect(run.stderr).toContain("failed");
+    },
+  );
+});

@@ -86,3 +86,15 @@ test(
     expect(getPrimaryShade({ primaryShade: 10 as never }, "dark")).toBe(6);
   },
 );
+
+test(
+  "toRgba and luminance read what the reference leaves as black or as zero",
+  { tags: ["rule:colour-functions-reference"] },
+  () => {
+    expect(library.toRgba("hsl(120 100% 50% / 50%)")).toStrictEqual({ r: 0, g: 255, b: 0, a: 0.5 });
+    expect(library.toRgba("rgb")).toStrictEqual({ r: 0, g: 0, b: 0, a: 1 });
+    expect(library.toRgba("rgb(-255 0 0)")).toStrictEqual({ r: 0, g: 0, b: 0, a: 1 });
+    expect(library.luminance("oklch(0.9702 0 0)")).toBe(library.luminance("oklch(97.02% 0 0)"));
+    expect(library.isLightColor("oklch(0.9702 0 0)")).toBe(true);
+  },
+);

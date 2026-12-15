@@ -226,6 +226,79 @@ export const osechiProviderSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      says: "toRgba reads a space-separated hsl() with a slash alpha and luminance reads an oklch() lightness written as a number, and an rgb() with a missing channel is opaque black and a channel is held between 0 and 255",
+      about: "export toRgba",
+      fixture: fixture("Box", {}, "Content"),
+      assert: ({ exports }) => {
+        const toRgba = colorFunction(exports, "toRgba");
+        const luminance = colorFunction(exports, "luminance");
+        expect(toRgba("hsl(120 100% 50% / 50%)"), "space-separated hsl").toStrictEqual({
+          r: 0,
+          g: 255,
+          b: 0,
+          a: 0.5,
+        });
+        expect(toRgba("hsl(120deg 100% 50%)"), "hue in degrees").toStrictEqual({
+          r: 0,
+          g: 255,
+          b: 0,
+          a: 1,
+        });
+        expect(toRgba("hsl(120 100%, 50%)"), "mixed separators").toStrictEqual({
+          r: 0,
+          g: 0,
+          b: 0,
+          a: 1,
+        });
+        expect(toRgba("hsl(0 0% 100% / 300%)"), "hsl above the range").toStrictEqual({
+          r: 255,
+          g: 255,
+          b: 255,
+          a: 1,
+        });
+        expect(toRgba("hsl(0, 0%, 150%)"), "lightness above 100%").toStrictEqual({
+          r: 255,
+          g: 255,
+          b: 255,
+          a: 1,
+        });
+        expect(luminance("oklch(50 0 0)"), "a number above 1").toBe(1);
+        expect(toRgba("hsl(120 120% 50% / 150%)"), "saturation above 100%").toStrictEqual({
+          r: 0,
+          g: 255,
+          b: 0,
+          a: 1,
+        });
+        expect(toRgba("hsl(0 200% 30%)"), "saturation held before the conversion").toStrictEqual(
+          toRgba("hsl(0 100% 30%)"),
+        );
+        expect(toRgba("  rgb(255 0 0) \n"), "spaces around").toStrictEqual({
+          r: 255,
+          g: 0,
+          b: 0,
+          a: 1,
+        });
+        expect(luminance("oklch(0.9702 0 0)"), "a number").toBe(0.9702);
+        expect(luminance("oklch(97.02% 0 0)"), "a percentage").toBe(0.9702);
+        for (const missing of ["rgb", "rgb()", "rgb(1, 2)", "rgb(a, b, c)", "rgb(1 2 3 4 5)"]) {
+          expect(toRgba(missing), missing).toStrictEqual({ r: 0, g: 0, b: 0, a: 1 });
+        }
+        expect(toRgba("rgb(-255 0 0)"), "a negative channel").toStrictEqual({
+          r: 0,
+          g: 0,
+          b: 0,
+          a: 1,
+        });
+        expect(toRgba("rgb(300 0 0 / 2)"), "above the range").toStrictEqual({
+          r: 255,
+          g: 0,
+          b: 0,
+          a: 1,
+        });
+      },
+      status: "holds",
+    },
+    {
       says: "rgba gives a colour its opacity, mix a var() with transparent, write an oklch() alpha and answer black for a bad input",
       about: "export rgba",
       fixture: fixture("Box", {}, "Content"),
@@ -240,6 +313,10 @@ export const osechiProviderSpec: FunctionSpec<typeof reference> = {
         expect(rgba("oklch(96.27% 0.0217 238.66 / 0.14)", 0.74), "oklch with alpha").toBe(
           "oklch(96.27% 0.0217 238.66 / 0.74)",
         );
+        expect(
+          rgba("oklch(96.27% 0.0217 238.66 / 50%)", 0.74),
+          "oklch with a percentage alpha",
+        ).toBe("oklch(96.27% 0.0217 238.66 / 0.74)");
         expect(rgba("var(--color-primary)", 0.74), "var").toBe(
           "color-mix(in srgb, var(--color-primary), transparent 26%)",
         );

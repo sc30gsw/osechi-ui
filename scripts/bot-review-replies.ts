@@ -83,7 +83,7 @@ export function describeThread({ id, path, firstLine, url }: UnhandledThread): s
   return `${id} ${path} ${firstLine} ${url}`;
 }
 
-function field(value: unknown, key: string): unknown {
+export function field(value: unknown, key: string): unknown {
   return typeof value === "object" && value !== null ? Reflect.get(value, key) : undefined;
 }
 

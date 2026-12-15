@@ -28,6 +28,6 @@ Preconditions:
 
 ## Gotchas
 
-- The style that turns the transitions off lives for about 10 milliseconds after the scheme is written, so the page counts the times it was added in `Times the page's transitions were turned off`, and the tests read that count, not the style.
+- The style that turns the transitions off lives until the browser has drawn two frames after the scheme is written, so the page counts the times it was added in `Times the page's transitions were turned off`, and the tests read that count, not the style.
 - The box's colour is read through its computed style, which follows a running transition, so a read a little after the press sees the fade part way.
 - `verify-formal-transition-stop` holds the rules against the model; `verify-color-scheme` holds the scheme itself.

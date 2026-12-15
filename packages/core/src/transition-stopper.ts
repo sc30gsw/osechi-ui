@@ -1,9 +1,14 @@
 import { onCleanup, untrack } from "solid-js";
 import { type StopEvent, stopAfter, type TransitionStop } from "#/src/transition-stop.ts";
 
-const stopWindowMilliseconds = 10;
-
 export type KeepTransitions = boolean | (() => boolean);
+
+function afterTwoFrames(run: () => void): () => void {
+  let id = requestAnimationFrame(() => {
+    id = requestAnimationFrame(run);
+  });
+  return () => cancelAnimationFrame(id);
+}
 
 export type TransitionStopper = { change: () => void };
 
@@ -18,7 +23,7 @@ export function createTransitionStopper(
 ): TransitionStopper {
   let stop: TransitionStop = stopAfter({ alive: false, keeps: false, stopped: false }, "mount");
   let release: (() => void) | undefined;
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  let cancelFrames: (() => void) | undefined;
 
   const apply = (event: StopEvent): void => {
     const keeps =
@@ -33,8 +38,8 @@ export function createTransitionStopper(
       release?.();
       release = undefined;
     }
-    clearTimeout(timer);
-    timer = next.stopped ? setTimeout(() => apply("settle"), stopWindowMilliseconds) : undefined;
+    cancelFrames?.();
+    cancelFrames = next.stopped ? afterTwoFrames(() => apply("settle")) : undefined;
     stop = next;
   };
 

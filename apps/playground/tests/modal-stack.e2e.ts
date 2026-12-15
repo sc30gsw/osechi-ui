@@ -41,7 +41,79 @@ async function opensIn(page: Page, names: readonly string[]) {
   }
 }
 
+async function opensOver(page: Page, under: string, name: string) {
+  const open = (await dialogsOn(page)).length;
+  await page
+    .getByRole("dialog", { name: under })
+    .getByRole("button", { name: openerName(name), exact: true })
+    .click();
+  await expect.poll(async () => (await dialogsOn(page)).length).toBe(open + 1);
+}
+
 describe("the Modals of a Modal.Stack in a freshly hydrated page", () => {
+  test("Account opens over Settings, closing Account shows Settings again, and each press outside closes one Modal", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "modal-stack", component);
+    const page = playwrightPage(hydrated);
+    const names = async () => (await dialogsOn(page)).map(({ name }) => name);
+    const outside = async () => {
+      const size = page.viewportSize();
+      if (size === null) throw new Error("the page has no viewport.");
+      await page.mouse.click(size.width - 6, size.height - 6);
+    };
+
+    await caption(browser, component, "Step 1. No Modal is open.");
+    await opensIn(page, [modalLabels.settings]);
+    await caption(browser, component, "Step 2. Settings is open and dims the page.");
+    expect(await dialogsOn(page)).toEqual([{ name: modalLabels.settings, dimmed: true }]);
+
+    await opensOver(page, modalLabels.settings, modalLabels.account);
+    await caption(
+      browser,
+      component,
+      "Step 3. Account is open over Settings. Account is on top and dims the page, Settings stays open under it.",
+    );
+    expect(await dialogsOn(page)).toEqual([
+      { name: modalLabels.account, dimmed: true },
+      { name: modalLabels.settings, dimmed: false },
+    ]);
+
+    await page
+      .getByRole("dialog", { name: modalLabels.account })
+      .getByRole("button", { name: closerName(modalLabels.account), exact: true })
+      .click();
+    await expect.poll(names).toEqual([modalLabels.settings]);
+    await caption(
+      browser,
+      component,
+      "Step 4. Account is closed. Settings is visible again and dims the page.",
+    );
+    expect((await dialogsOn(page))[0]?.dimmed).toBe(true);
+
+    await opensOver(page, modalLabels.settings, modalLabels.account);
+    await caption(
+      browser,
+      component,
+      "Step 5. Account is open over Settings again. One press outside the Modals comes next.",
+    );
+    await outside();
+    await expect.poll(names).toEqual([modalLabels.settings]);
+    await caption(
+      browser,
+      component,
+      "Step 6. One press outside closed Account only. Settings is still open.",
+    );
+    await outside();
+    await expect.poll(names).toEqual([]);
+    await caption(
+      browser,
+      component,
+      "Step 7. A second press outside closed Settings. No Modal is open.",
+    );
+  });
+
   test("with the stack off every open Modal dims the page, and with it on only the top Modal does", async ({
     browser,
     hydrated,

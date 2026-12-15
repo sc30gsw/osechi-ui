@@ -1,1 +1,1 @@
-export const setup = { debounce: true };
+export const setup = { debounce: true, issued: 1 };

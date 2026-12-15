@@ -1,5 +1,5 @@
 export const title =
-  "A form's validation timing with a debounce: idle, waiting, validating, superseded and submitting";
+  "A form's validation timing with a debounce and two runs left: idle, waiting, validating, superseded and submitting";
 
 type Run = { scope: unknown; submit: unknown; valid: unknown; phase: unknown };
 

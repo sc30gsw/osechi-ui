@@ -32,23 +32,50 @@ const submitControls = "button, input";
 
 const submitTypes: readonly unknown[] = ["submit", "image"] as const;
 
-function clicksSubmit(target: EventTarget | null): boolean {
-  const control = isElement(target) ? target.closest(submitControls) : null;
-  return (
-    control !== null &&
-    submitTypes.includes(Reflect.get(control, "type")) &&
-    isElement(Reflect.get(control, formName))
-  );
+function submitControlOf(node: unknown, root: Element | undefined): Element | undefined {
+  return isElement(node) &&
+    submitTypes.includes(Reflect.get(node, "type")) &&
+    (root === undefined
+      ? isElement(Reflect.get(node, formName))
+      : Reflect.get(node, formName) === root)
+    ? node
+    : undefined;
+}
+
+function clickedControl(event: Event): Element | null {
+  return isElement(event.target) ? event.target.closest(submitControls) : null;
 }
 
 export function wouldSubmit(event: Event | undefined): boolean {
   if (event === undefined || event.defaultPrevented) return false;
-  return event.type === "submit" || (event.type === "click" && clicksSubmit(event.target));
+  return (
+    event.type === "submit" ||
+    (event.type === "click" && submitControlOf(clickedControl(event), undefined) !== undefined)
+  );
 }
 
-export function submitNatively(root: Element | undefined): void {
+export function submitterOf(
+  event: Event | undefined,
+  root: Element | undefined,
+): Element | undefined {
+  if (event === undefined || root === undefined) return undefined;
+  const control = event.type === "submit" ? Reflect.get(event, "submitter") : clickedControl(event);
+  return submitControlOf(control, root);
+}
+
+function fromPrototype(node: Element, method: string): unknown {
+  const prototype = Reflect.getPrototypeOf(node);
+  return prototype === null ? undefined : Reflect.get(prototype, method);
+}
+
+export function submitNatively(root: Element | undefined, submitter: Element | undefined): void {
   if (root?.localName !== formName) return;
-  const prototype = Reflect.getPrototypeOf(root);
-  const submit: unknown = prototype === null ? undefined : Reflect.get(prototype, "submit");
+  const requestSubmit = fromPrototype(root, "requestSubmit");
+  if (typeof requestSubmit === "function") {
+    const control = submitControlOf(submitter, root);
+    Reflect.apply(requestSubmit, root, control === undefined ? [] : [control]);
+    return;
+  }
+  const submit = fromPrototype(root, "submit");
   if (typeof submit === "function") Reflect.apply(submit, root, []);
 }

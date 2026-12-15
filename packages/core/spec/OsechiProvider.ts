@@ -226,7 +226,7 @@ export const osechiProviderSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
-      says: "rgba and alpha give a colour its opacity, mix a var() with transparent, write an oklch() alpha and answer black for a bad input",
+      says: "rgba gives a colour its opacity, mix a var() with transparent, write an oklch() alpha and answer black for a bad input",
       about: "export rgba",
       fixture: fixture("Box", {}, "Content"),
       assert: ({ exports }) => {
@@ -253,17 +253,24 @@ export const osechiProviderSpec: FunctionSpec<typeof reference> = {
             "rgba(0, 0, 0, 1)",
           );
         }
-        expect(exports.alpha, "alpha").toBe(exports.rgba);
       },
       status: "holds",
     },
     {
-      says: "darken and lighten mix a colour with black or white and keep its alpha, and mix a var() with color-mix()",
+      says: "alpha is rgba under its other name",
+      about: "export alpha",
+      fixture: fixture("Box", {}, "Content"),
+      assert: ({ exports }) => {
+        expect(Reflect.get(exports, "alpha"), "alpha").toBe(Reflect.get(exports, "rgba"));
+      },
+      status: "holds",
+    },
+    {
+      says: "darken mixes a colour with black and keeps its alpha, and mixes a var() with color-mix()",
       about: "export darken",
       fixture: fixture("Box", {}, "Content"),
       assert: ({ exports }) => {
         const darken = colorFunction(exports, "darken");
-        const lighten = colorFunction(exports, "lighten");
         expect(darken("#12B886", 0.1), "darken hex").toBe("rgba(16, 166, 121, 1)");
         expect(darken("rgba(214, 51, 108, 0.6)", 0.5), "darken rgba").toBe(
           "rgba(107, 26, 54, 0.6)",
@@ -278,6 +285,15 @@ export const osechiProviderSpec: FunctionSpec<typeof reference> = {
         expect(darken("var(--color-primary)", 0.1), "darken var").toBe(
           "color-mix(in srgb, var(--color-primary), black 10%)",
         );
+      },
+      status: "holds",
+    },
+    {
+      says: "lighten mixes a colour with white and keeps its alpha, and mixes a var() with color-mix()",
+      about: "export lighten",
+      fixture: fixture("Box", {}, "Content"),
+      assert: ({ exports }) => {
+        const lighten = colorFunction(exports, "lighten");
         expect(lighten("#228BE6", 0.1), "lighten hex").toBe("rgba(56, 151, 233, 1)");
         expect(lighten("rgba(219, 91, 17, 0.6)", 0.5), "lighten rgba").toBe(
           "rgba(237, 173, 136, 0.6)",
@@ -293,14 +309,11 @@ export const osechiProviderSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
-      says: "luminance gives the relative luminance of a colour and the lightness of an oklch(), and isLightColor compares it with a threshold",
+      says: "luminance gives the relative luminance of a colour and the lightness of an oklch()",
       about: "export luminance",
       fixture: fixture("Box", {}, "Content"),
       assert: ({ exports }) => {
         const luminance = colorFunction(exports, "luminance");
-        const isLightColor = Reflect.get(exports, "isLightColor") as (
-          ...given: unknown[]
-        ) => unknown;
         for (const [color, expected] of [
           ["#fff", "1.00"],
           ["#000", "0.00"],
@@ -316,6 +329,15 @@ export const osechiProviderSpec: FunctionSpec<typeof reference> = {
         ] as const) {
           expect((luminance(color) as number).toFixed(2), color).toBe(expected);
         }
+      },
+      status: "holds",
+    },
+    {
+      says: "isLightColor compares the luminance of a colour with a threshold and never calls a var() light",
+      about: "export isLightColor",
+      fixture: fixture("Box", {}, "Content"),
+      assert: ({ exports }) => {
+        const isLightColor = colorFunction(exports, "isLightColor");
         expect(isLightColor("#fff"), "white is light").toBe(true);
         expect(isLightColor("#000"), "black is not light").toBe(false);
         expect(isLightColor("var(--tone)"), "a var is never light").toBe(false);
@@ -324,16 +346,24 @@ export const osechiProviderSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
-      says: "colorsTuple gives a list of 10 for one colour and a given list as it is, and getPrimaryShade gives the shade of the scheme, 6 when the theme gives none",
+      says: "colorsTuple gives a list of 10 for one colour and a given list as it is",
       about: "export colorsTuple",
       fixture: fixture("Box", {}, "Content"),
       assert: ({ exports }) => {
         const colorsTuple = colorFunction(exports, "colorsTuple");
-        const getPrimaryShade = colorFunction(exports, "getPrimaryShade");
         expect(colorsTuple("red"), "one colour").toStrictEqual(
           Array.from({ length: 10 }, () => "red"),
         );
         expect(colorsTuple(["red", "blue"]), "a list").toStrictEqual(["red", "blue"]);
+      },
+      status: "holds",
+    },
+    {
+      says: "getPrimaryShade gives the shade of the scheme, 6 when the theme gives none",
+      about: "export getPrimaryShade",
+      fixture: fixture("Box", {}, "Content"),
+      assert: ({ exports }) => {
+        const getPrimaryShade = colorFunction(exports, "getPrimaryShade");
         expect(getPrimaryShade({ primaryShade: { light: 4, dark: 8 } }, "dark"), "dark").toBe(8);
         expect(getPrimaryShade({ primaryShade: { light: 4, dark: 8 } }, "light"), "light").toBe(4);
         expect(getPrimaryShade({ primaryShade: { light: 4, dark: 8 } }, "auto"), "auto").toBe(4);

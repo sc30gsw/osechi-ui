@@ -66,6 +66,11 @@ function ProfileControls(props: { form: ReturnType<typeof profileForm> }) {
         <option value="s">S</option>
         <option value="m">M</option>
       </select>
+      <select aria-label="tags" multiple {...props.form.getInputProps("tags")}>
+        <option value="x">X</option>
+        <option value="y">Y</option>
+        <option value="z">Z</option>
+      </select>
       <input
         type="checkbox"
         aria-label="agreed"
@@ -86,13 +91,14 @@ function ProfileControls(props: { form: ReturnType<typeof profileForm> }) {
 }
 
 describe("createForm bound to native controls", () => {
-  test("a text input, a textarea, a select, a checkbox and a radio group write the form and show it", () => {
+  test("a text input, a textarea, two selects, a checkbox and a radio group write the form and show it", () => {
     const form = profileForm();
     const host = renderInto(() => <ProfileControls form={form} />);
 
     typeInto(elementOf(host, "[aria-label=name]"), "Grace");
     typeInto(elementOf(host, "[aria-label=bio]"), "Admiral");
     choose(elementOf(host, "[aria-label=size]"), ["m"]);
+    choose(elementOf(host, "[aria-label=tags]"), ["x", "z"]);
     elementOf<HTMLInputElement>(host, "[aria-label=agreed]").click();
     elementOf<HTMLInputElement>(host, "[aria-label=blue]").click();
     flush();
@@ -101,7 +107,7 @@ describe("createForm bound to native controls", () => {
       name: "Grace",
       bio: "Admiral",
       size: "m",
-      tags: [],
+      tags: ["x", "z"],
       agreed: true,
       color: "blue",
     });
@@ -278,6 +284,23 @@ describe("createField bound to native controls", () => {
     text.setValue("set");
     flush();
     expect(elementOf<HTMLInputElement>(host, "[aria-label=text]").value).toBe("set");
+  });
+
+  test("a select with multiple bound to a list field writes and shows the chosen options", () => {
+    const tags = mount(() => createField<string[]>({ initialValue: ["x"] }));
+    const host = renderInto(() => (
+      <select aria-label="tags" multiple {...tags.getInputProps()}>
+        <option value="x">X</option>
+        <option value="y">Y</option>
+      </select>
+    ));
+    const select = elementOf<HTMLSelectElement>(host, "select");
+
+    choose(select, ["y"]);
+    flush();
+
+    expect(tags.getValue()).toStrictEqual(["y"]);
+    expect(Array.from(select.selectedOptions, (option) => option.value)).toStrictEqual(["y"]);
   });
 
   test("a checkbox and a radio group with numeric values write the field and stay checked", () => {

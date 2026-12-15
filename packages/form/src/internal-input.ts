@@ -1,3 +1,5 @@
+import { deep, snapshot } from "solid-js";
+import { isContainer, tagOf } from "#/src/internal-values.ts";
 import { type GetInputPropsType } from "#/src/types.ts";
 
 const elementNode = 1;
@@ -68,6 +70,14 @@ type BoundProps = {
   [prop: string]: unknown;
 };
 
+const plainTag = "[object Object]";
+
+function plainOf(value: unknown): unknown {
+  return isContainer(value) && (Array.isArray(value) || tagOf(value) === plainTag)
+    ? snapshot(deep(value))
+    : value;
+}
+
 function getterOf(read: () => unknown): PropertyDescriptor {
   return { enumerable: true, configurable: true, get: read };
 }
@@ -88,7 +98,9 @@ export function boundInput(binding: Binding, bound: Bound) {
     props,
     bound.type === "input" ? "value" : "checked",
     getterOf(
-      bound.type === "radio" ? () => binding.value() === bound.options?.value : binding.value,
+      bound.type === "radio"
+        ? () => binding.value() === bound.options?.value
+        : () => plainOf(binding.value()),
     ),
   );
   if (bound.withFocus) {

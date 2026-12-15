@@ -1,7 +1,12 @@
 import { getOwner, onCleanup } from "solid-js";
 import { changedValue } from "#/src/internal-input.ts";
-import { changeListAt, type ListOperation, moveListKeys } from "#/src/internal-lists.ts";
-import { getPath, setPath } from "#/src/internal-paths.ts";
+import {
+  changeListAt,
+  type ListOperation,
+  moveListKeys,
+  slotsAfter,
+} from "#/src/internal-lists.ts";
+import { getPath, hasPath, setPath, splitPath } from "#/src/internal-paths.ts";
 import { createStaged } from "#/src/internal-staged.ts";
 import { filterErrors, getStatus, isError, updatedDirty } from "#/src/internal-status.ts";
 import { isThenable, thenOrNow } from "#/src/internal-outcome.ts";
@@ -369,12 +374,12 @@ export function createForm<Values extends object, TransformedValues>(
   };
 
   const resetField = (path: string) => {
-    const value = getPath(path, state().snapshot);
-    if (value === undefined) {
-      const { values, snapshot, dirty } = state();
+    const { values, snapshot, dirty } = state();
+    if (!hasPath(path, snapshot)) {
       staged.write({ dirty: updatedDirty(dirty, path, values, snapshot, true) });
       return;
     }
+    const value = getPath(path, snapshot);
     writeField(path, () => value, true);
   };
 
@@ -391,18 +396,22 @@ export function createForm<Values extends object, TransformedValues>(
     const list = getPath(path, previous);
     const length = Array.isArray(list) ? list.length : 0;
     const { errors, touched, dirty, snapshot } = state();
-    staged.write({
-      values,
-      errors: moveListKeys(path, operation, errors, length),
-      touched: moveListKeys(path, operation, touched, length),
-      dirty: updatedDirty(dirty, path, values, snapshot),
-    });
+    staged.write(
+      {
+        values,
+        errors: moveListKeys(path, operation, errors, length),
+        touched: moveListKeys(path, operation, touched, length),
+        dirty: updatedDirty(dirty, path, values, snapshot),
+      },
+      { at: ["values", ...(splitPath(path) ?? [])], slots: slotsAfter(operation, length) },
+    );
     valuesChanged(previous);
     watchers.notifyChanged(previous, values);
   };
 
-  const isValid = (path?: string) =>
-    path === undefined
+  const isValid = (path?: string) => {
+    staged.track();
+    return path === undefined
       ? thenOrNow(
           validateValues(options?.validate, state().values, options?.resolveValidationError),
           (result) => !result.hasErrors,
@@ -416,6 +425,7 @@ export function createForm<Values extends object, TransformedValues>(
           ),
           (result) => !result.hasError,
         );
+  };
 
   const dataPathOf = (path: string) => {
     const name = options?.name;
@@ -465,8 +475,12 @@ export function createForm<Values extends object, TransformedValues>(
     const type = inputOptions?.type ?? "input";
     const withError = inputOptions?.withError ?? true;
     const withFocus = inputOptions?.withFocus ?? type !== "radio";
+    const option =
+      type === "radio" && inputOptions !== undefined && Object.hasOwn(inputOptions, "value")
+        ? { value: inputOptions.value }
+        : undefined;
     const onChange = (next: unknown) => {
-      const changed = changedValue(next);
+      const changed = changedValue(next, option);
       if (changed) setFieldValue(path, changed.value);
     };
     const props: InputProps = { onChange, onInput: onChange, "data-path": dataPathOf(path) };

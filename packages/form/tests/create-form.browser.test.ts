@@ -300,6 +300,20 @@ describe("resetField", () => {
     expect(form.isDirty("b")).toBe(true);
     expect(form.isDirty()).toBe(true);
   });
+
+  test("returns a field to an initial value that is undefined, and leaves a path with none", () => {
+    const form = mountForm<{ person: { nickname?: string; title?: string } }>({
+      initialValues: { person: { nickname: undefined } },
+    });
+
+    form.setFieldValue("person.nickname", "Bob");
+    form.setFieldValue("person.title", "Dr");
+    form.resetField("person.nickname");
+    form.resetField("person.title");
+
+    expect(form.getValues()).toStrictEqual({ person: { nickname: undefined, title: "Dr" } });
+    expect(form.isDirty("person.nickname")).toBe(false);
+  });
 });
 
 describe("dirty", () => {

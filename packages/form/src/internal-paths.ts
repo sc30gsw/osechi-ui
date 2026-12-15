@@ -63,6 +63,17 @@ export function getPath(path: unknown, values: unknown): unknown {
   );
 }
 
+export function hasPath(path: unknown, values: unknown): boolean {
+  const segments = splitPath(path);
+  if (segments === undefined || !isContainer(values)) return false;
+  const parent = segments
+    .slice(0, -1)
+    .reduce<unknown>((current, segment) => childOf(current, segment), values);
+  return (
+    parent !== null && parent !== undefined && Object.hasOwn(Object(parent), segments.at(-1) ?? "")
+  );
+}
+
 function isCopyable(value: unknown): value is object {
   return Array.isArray(value) || (isContainer(value) && tagOf(value) === plainTag);
 }

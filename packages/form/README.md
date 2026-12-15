@@ -35,9 +35,15 @@ function Profile() {
 }
 ```
 
-A command writes at once to the form's own state, so `getValues()`, `isTouched()`, `isDirty()` and the next command see it in the same tick. `form.values`, `form.errors` and `form.initialized` are a mirror of that state that shows it after Solid's next flush, and `getInputProps().value`, `.checked` and `.error` and the accessor `watchValue()` returns read the same mirror.
+A command writes at once to the form's own state, so `getValues()`, `isTouched()`, `isDirty()` and the next command see it in the same tick. `form.values`, `form.errors` and `form.initialized` are a mirror of that state that shows it after Solid's next flush, and `getInputProps().value`, `.checked` and `.error` and the accessor `watchValue()` returns read the same mirror. `isTouched()`, `isDirty()` and `isValid()` run a tracking reader again at that flush, so `disabled={!form.isValid()}` follows the input; `getValues()` tracks nothing.
 
 A list command moves touched state with the items, as it moves errors: after `removeListItem("items", 0)` the touched state of `items.1` is that of `items.0`. The reference leaves touched state where it was.
+
+`getInputProps`' handler reads `currentTarget.value` only from an `input`, a `textarea` or a `select`: a custom element that fires `change` does not update the field. The reference reads the value of any target. From a native radio bound with `getInputProps(path, { type: "radio", value })` the handler stores that `value`, so a number stays a number and its radio stays checked; the reference stores the radio's string `value`, which unchecks a radio whose option is not a string.
+
+`resetField(path)` returns a field whose initial value is an own `undefined` to `undefined`, and leaves a path the initial values do not hold as it is. The reference leaves both, since it cannot tell them apart.
+
+As in the reference, `formRootRule` runs only inside a nested object or list of the rules record; to check the values as a whole, pass a function as `validate`. `setInitialValues` changes only the initial values and keeps the dirty state; to take the current values as the new start and clear the dirty state, call `resetDirty()`.
 
 ## Validation timing and submit
 
@@ -54,8 +60,6 @@ A newer validation of the same scope, the whole form or one path, supersedes an 
 `onSubmit(handleSubmit, handleFailure?)` validates, then calls `handleSubmit(transformedValues, event)` or `handleFailure(errors, values, event)`, with the values it validated: a field edited while asynchronous rules run is not handed over. A submit that a newer submit, `validate()` or `reset` supersedes calls neither. `form.submitting` is true until every submit in flight has settled, a promise `handleSubmit` returns included. `onSubmitPreventDefault` is `"always"` by default; with asynchronous rules the default is prevented at once in every mode, and with `"never"` or `"validation-failed"` the form is submitted with `HTMLFormElement.submit()` once the rules pass, but only when the event would have submitted it: a `submit` event, or a `click` on a submit button, whose default nothing prevented before `onSubmit` ran. A click on a `type="button"` submits nothing. A control named `submit` does not stop it. On a failed submit, focus moves to the first element under the event's form, in document order, whose `data-path` has an error; `focusFirstErrorOnSubmit: false` keeps focus where it is, as the reference does. A synchronous validation or `handleSubmit` that throws throws from the handler, and still ends `submitting`. The handler returns nothing, so an asynchronous validation that rejects (a `resolveValidationError` that throws on a rejected rule, say) or a promise of `handleSubmit` that rejects surfaces only as an unhandled rejection, which still ends `submitting`; catch inside `handleSubmit` or `resolveValidationError` to handle it. The reference swallows a rejected validation.
 
 `getInputNode`, `createField`, `createFormContext` and `createFormActions` come later.
-
-`getInputProps`' handler reads `currentTarget.value` only from an `input`, a `textarea` or a `select`: a custom element that fires `change` does not update the field. The reference reads the value of any target.
 
 ## The rules this package follows
 

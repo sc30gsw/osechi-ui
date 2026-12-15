@@ -1,6 +1,6 @@
 export const colorSchemeSection = "Colour scheme";
 
-export const colorSchemeId = "colour-scheme";
+export const colorSchemeId = "scheme-managers";
 
 export const forcedSection = "Forced dark scheme";
 

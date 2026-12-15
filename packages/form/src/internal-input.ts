@@ -9,7 +9,7 @@ function isEvent(value: unknown): value is Event {
   );
 }
 
-function isElement(value: unknown): value is Element {
+export function isElement(value: unknown): value is Element {
   return (
     typeof value === "object" && value !== null && Reflect.get(value, "nodeType") === elementNode
   );

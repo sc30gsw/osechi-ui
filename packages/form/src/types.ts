@@ -56,12 +56,14 @@ export type Bounds = { min?: number; max?: number };
 export type UrlOptions = { protocols?: readonly string[]; allowLocalhost?: boolean };
 
 export type FormValidationResult =
-  | { hasErrors: false; errors: Record<string, never> }
-  | { hasErrors: true; errors: FormErrors };
+  | { hasErrors: false; errors: Record<string, never>; superseded?: never }
+  | { hasErrors: true; errors: FormErrors; superseded?: never }
+  | { hasErrors: false; errors: Record<string, never>; superseded: true };
 
 export type FormFieldValidationResult =
-  | { hasError: false; error: null }
-  | { hasError: true; error: FormError };
+  | { hasError: false; error: null; superseded?: never }
+  | { hasError: true; error: FormError; superseded?: never }
+  | { hasError: false; error: null; superseded: true };
 
 export type ResolveValidationError = (error: unknown) => RuleResult;
 
@@ -169,6 +171,7 @@ export type InputProps<Value = unknown> = {
   checked?: boolean;
   error?: FormError;
   onFocus?: () => void;
+  onBlur?: () => void;
   [prop: string]: unknown;
 };
 
@@ -187,7 +190,24 @@ export type ErrorsUpdate =
   | Readonly<Record<string, RuleResult>>
   | ((current: FormErrors) => Readonly<Record<string, RuleResult>>);
 
-type WhenSync<Rules, Sync> = [HasAsyncRules<Rules>] extends [false] ? Sync : never;
+type ResultOf<Async extends boolean, Result> = [Async] extends [false]
+  ? Result
+  : Result | Promise<Result>;
+
+export type ValidateInputOn<Values> = boolean | readonly LooseKeys<Values>[];
+
+export type SubmitPreventDefault = "always" | "never" | "validation-failed";
+
+export type SubmitHandler<TransformedValues> = (
+  values: TransformedValues,
+  event: Event | undefined,
+) => unknown;
+
+export type SubmitFailureHandler<Values> = (
+  errors: FormErrors,
+  values: Values,
+  event: Event | undefined,
+) => void;
 
 type TransformRequirement<Values, TransformedValues> = [Values] extends [TransformedValues]
   ? [TransformedValues] extends [Values]
@@ -205,13 +225,18 @@ export type CreateFormOptions<Values, TransformedValues = Values, Rules = undefi
   transformValues?: (values: Values) => TransformedValues;
   validate?: Rules;
   clearInputErrorOnChange?: boolean;
+  validateInputOnChange?: ValidateInputOn<Values>;
+  validateInputOnBlur?: ValidateInputOn<Values>;
+  validateDebounce?: number;
+  onSubmitPreventDefault?: SubmitPreventDefault;
+  focusFirstErrorOnSubmit?: boolean;
   onValuesChange?: (values: Values, previous: Values) => void;
   enhanceGetInputProps?: (
     payload: NoInfer<{
       inputProps: InputProps;
       field: LooseKeys<Values>;
       options: GetInputPropsOptions;
-      form: CreateFormReturn<Values, TransformedValues, Rules>;
+      form: FormMembers<Values, TransformedValues, boolean>;
     }>,
   ) => Record<string, unknown> | undefined | void;
   touchTrigger?: TouchTrigger;
@@ -226,10 +251,18 @@ export type CreateFormInput<
 > = CreateFormOptions<Values, TransformedValues, Rules> &
   TransformRequirement<Values, TransformedValues>;
 
-export type CreateFormReturn<Values, TransformedValues = Values, Rules = undefined> = {
+export type CreateFormReturn<
+  Values,
+  TransformedValues = Values,
+  Rules = SyncFormRulesRecord<Values>,
+> = FormMembers<Values, TransformedValues, HasAsyncRules<Rules>>;
+
+export type FormMembers<Values, TransformedValues, Async extends boolean> = {
   readonly values: Values;
   readonly errors: FormErrors;
   readonly initialized: boolean;
+  readonly validating: boolean;
+  readonly submitting: boolean;
   getValues: () => Values;
   getInitialValues: () => Values;
   setInitialValues: (values: Values) => void;
@@ -269,9 +302,16 @@ export type CreateFormReturn<Values, TransformedValues = Values, Rules = undefin
     index: number,
     item: FormArrayElement<Values, Field>,
   ) => void;
-  validate: WhenSync<Rules, () => FormValidationResult>;
-  validateField: WhenSync<Rules, (path: LooseKeys<Values>) => FormFieldValidationResult>;
-  isValid: WhenSync<Rules, (path?: LooseKeys<Values>) => boolean>;
+  validate: () => ResultOf<Async, FormValidationResult>;
+  validateField: (path: LooseKeys<Values>) => ResultOf<Async, FormFieldValidationResult>;
+  isValid: (path?: LooseKeys<Values>) => ResultOf<Async, boolean>;
+  isValidating: (path?: LooseKeys<Values>) => boolean;
+  setSubmitting: (update: boolean | ((current: boolean) => boolean)) => void;
+  onSubmit: (
+    handleSubmit: SubmitHandler<TransformedValues>,
+    handleFailure?: SubmitFailureHandler<Values>,
+  ) => (event?: Event) => void;
+  onReset: (event?: Event) => void;
   getInputProps: <Field extends LooseKeys<Values>>(
     path: Field,
     options?: GetInputPropsOptions,

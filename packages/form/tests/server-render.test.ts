@@ -112,3 +112,48 @@ test(
     });
   },
 );
+
+test(
+  "createForm with on-change, on-blur and debounced validation and a submit handler renders on the server, starts no timer and reads no browser resource",
+  { tags: ["rule:form-create-form-server-render"] },
+  () => {
+    const rendered = { html: "", status: undefined as unknown };
+
+    const touched = browserResourcesReadDuring(() => {
+      rendered.html = renderToString(() =>
+        createComponent(() => {
+          const form = createForm({
+            initialValues: { name: "Ada" },
+            validate: { name: async (value: string) => (value === "" ? "Required" : null) },
+            validateInputOnChange: true,
+            validateInputOnBlur: ["name"],
+            validateDebounce: 200,
+            onSubmitPreventDefault: "validation-failed",
+          });
+          const name = form.getInputProps("name");
+          const submit = form.onSubmit(() => undefined);
+          rendered.status = {
+            validating: form.validating,
+            submitting: form.submitting,
+            isValidating: form.isValidating("name"),
+            blur: typeof name.onBlur,
+            submit: typeof submit,
+            reset: typeof form.onReset,
+          };
+          return String(name.value);
+        }, {}),
+      );
+    });
+
+    expect(touched).toEqual([]);
+    expect(rendered.html).toBe("Ada");
+    expect(rendered.status).toStrictEqual({
+      validating: false,
+      submitting: false,
+      isValidating: false,
+      blur: "function",
+      submit: "function",
+      reset: "function",
+    });
+  },
+);

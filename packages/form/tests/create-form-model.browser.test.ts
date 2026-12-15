@@ -1,5 +1,5 @@
 import fc from "fast-check";
-import { expect, test } from "vite-plus/test";
+import { expect, test, vi } from "vite-plus/test";
 import { createForm, type CreateFormReturn } from "#/src/index.ts";
 import { flush, mount, unmount } from "#/tests/support/harness.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
@@ -311,5 +311,239 @@ test(
         },
       ),
     );
+  },
+);
+
+type Run = { scope: "form" | "name"; submit: boolean; values: { name: string }; settled: boolean };
+
+type TimingReal = {
+  form: CreateFormReturn<{ name: string }, { name: string }, TimingRules>;
+  calls: { resolve: (error: string | null) => void }[];
+  succeeded: { name: string }[];
+  failed: { name: string }[];
+  handlers: (() => void)[];
+  debounce: number;
+};
+
+type TimingRules = { name: () => Promise<string | null> };
+
+type TimingModel = {
+  name: string;
+  snapshot: string;
+  runs: Run[];
+  current: { form: number | undefined; name: number | undefined };
+  waiting: boolean;
+  error: string | undefined;
+  submits: number;
+  succeeded: { name: string }[];
+  failed: { name: string }[];
+  handlers: number;
+};
+
+async function settleMicrotasks(): Promise<void> {
+  for (const _round of Array.from({ length: 12 })) await Promise.resolve();
+}
+
+function observeTiming(model: TimingModel, { form, succeeded, failed }: TimingReal): void {
+  expect(form.getValues(), "the values").toStrictEqual({ name: model.name });
+  expect(form.isValidating(), "the form is validating").toBe(
+    model.current.form !== undefined || model.current.name !== undefined,
+  );
+  expect(form.isValidating("name"), "name is validating").toBe(model.current.name !== undefined);
+  expect(succeeded, "the values handleSubmit was given").toStrictEqual(model.succeeded);
+  expect(failed, "the values handleFailure was given").toStrictEqual(model.failed);
+  flush();
+  expect({ ...form.errors }, "form.errors after the flush").toStrictEqual(
+    model.error === undefined ? {} : { name: model.error },
+  );
+  expect(form.validating, "form.validating after the flush").toBe(
+    model.current.form !== undefined || model.current.name !== undefined,
+  );
+  expect(form.submitting, "form.submitting after the flush").toBe(model.submits > 0);
+}
+
+function started(model: TimingModel, scope: Run["scope"], submit: boolean): void {
+  model.current[scope] = model.runs.length;
+  if (scope === "name") model.waiting = false;
+  model.runs.push({ scope, submit, values: { name: model.name }, settled: false });
+}
+
+function changed(model: TimingModel, debounce: number): void {
+  if (debounce > 0) model.waiting = true;
+  else started(model, "name", false);
+}
+
+function timingCommand(
+  label: string,
+  check: (model: TimingModel) => boolean,
+  run: (model: TimingModel, real: TimingReal) => Promise<void> | void,
+): fc.AsyncCommand<TimingModel, TimingReal> {
+  return {
+    check,
+    run: async (model, real) => {
+      await run(model, real);
+      observeTiming(model, real);
+    },
+    toString: () => label,
+  };
+}
+
+const timingCommands = [
+  text.map((name) =>
+    timingCommand(`setFieldValue name ${name}`, always, (model, real) => {
+      real.form.setFieldValue("name", name);
+      if (name === model.name) return;
+      model.name = name;
+      changed(model, real.debounce);
+    }),
+  ),
+  fc.constant(
+    timingCommand("blur name", always, (model, real) => {
+      real.form.getInputProps("name").onBlur?.();
+      changed(model, real.debounce);
+    }),
+  ),
+  fc.constant(
+    timingCommand("debounce passes", always, (model, real) => {
+      vi.advanceTimersByTime(real.debounce);
+      if (model.waiting) started(model, "name", false);
+    }),
+  ),
+  fc.constant(
+    timingCommand("validate", always, (model, { form }) => {
+      void form.validate();
+      started(model, "form", false);
+    }),
+  ),
+  fc.constant(
+    timingCommand("validateField name", always, (model, { form }) => {
+      void form.validateField("name");
+      started(model, "name", false);
+    }),
+  ),
+  fc.constant(
+    timingCommand("submit", always, (model, real) => {
+      real.form.onSubmit(
+        (values) => {
+          real.succeeded.push(values);
+          const { promise, resolve } = Promise.withResolvers<void>();
+          real.handlers.push(resolve);
+          return promise;
+        },
+        (_errors, values) => {
+          real.failed.push(values);
+        },
+      )();
+      model.submits += 1;
+      started(model, "form", true);
+    }),
+  ),
+  fc.tuple(fc.nat(9), fc.constantFrom("wrong", "")).map(([index, error]) =>
+    timingCommand(
+      `result ${index} ${error}`,
+      (model) => index < model.runs.length,
+      async (model, real) => {
+        const run = model.runs[index];
+        real.calls[index]?.resolve(error === "" ? null : error);
+        await settleMicrotasks();
+        if (run === undefined || run.settled) return;
+        model.runs[index] = { ...run, settled: true };
+        const current = model.current[run.scope] === index;
+        if (current) {
+          model.current[run.scope] = undefined;
+          model.error = error === "" ? undefined : error;
+        }
+        if (!run.submit) return;
+        if (current && error === "") {
+          model.succeeded.push(run.values);
+          model.handlers += 1;
+          return;
+        }
+        if (current) model.failed.push(run.values);
+        model.submits -= 1;
+      },
+    ),
+  ),
+  fc.constant(
+    timingCommand(
+      "handleSubmit settles",
+      (model) => model.handlers > 0,
+      async (model, real) => {
+        real.handlers.shift()?.();
+        await settleMicrotasks();
+        model.handlers -= 1;
+        model.submits -= 1;
+      },
+    ),
+  ),
+  fc.constant(
+    timingCommand("reset", always, (model, { form }) => {
+      form.reset();
+      model.name = model.snapshot;
+      model.current = { form: undefined, name: undefined };
+      model.waiting = false;
+      model.error = undefined;
+    }),
+  ),
+];
+
+test(
+  "for every generated sequence of edits, blurs, debounces, validations, submits, results in any order, settled handlers and resets, the errors, validating, submitting and the handlers called agree with a model",
+  { tags: ["rule:form-create-form-model"] },
+  async (context) => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      await assertProperty(
+        context,
+        fc.asyncProperty(
+          text,
+          fc.constantFrom(0, 50),
+          fc.commands(timingCommands, { maxCommands: 30, size: "medium" }),
+          async (name, debounce, sequence) => {
+            const real = mount((): TimingReal => {
+              const calls: TimingReal["calls"] = [];
+              const rules: TimingRules = {
+                name: () =>
+                  new Promise<string | null>((resolve) => {
+                    calls.push({ resolve });
+                  }),
+              };
+              return {
+                form: createForm<{ name: string }, { name: string }, TimingRules>({
+                  initialValues: { name },
+                  validate: rules,
+                  validateInputOnChange: true,
+                  validateInputOnBlur: true,
+                  validateDebounce: debounce,
+                }),
+                calls,
+                succeeded: [],
+                failed: [],
+                handlers: [],
+                debounce,
+              };
+            });
+            const model: TimingModel = {
+              name,
+              snapshot: name,
+              runs: [],
+              current: { form: undefined, name: undefined },
+              waiting: false,
+              error: undefined,
+              submits: 0,
+              succeeded: [],
+              failed: [],
+              handlers: 0,
+            };
+            observeTiming(model, real);
+            await fc.asyncModelRun(() => ({ model, real }), sequence);
+            unmount();
+            vi.clearAllTimers();
+          },
+        ),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
   },
 );

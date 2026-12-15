@@ -249,16 +249,3 @@ describe("isValid", () => {
     expect(form.isValid()).toBe(false);
   });
 });
-
-test("a form with a rule that returns a promise has no synchronous validate, validateField or isValid", () => {
-  const form = mountForm({
-    initialValues: { name: "" },
-    validate: { name: async (value: string) => (value === "" ? "Required" : null) },
-  });
-  const sync = mountForm({ initialValues: { name: "" }, validate: { name: isNotEmpty() } });
-
-  expectTypeOf(form.validate).toEqualTypeOf<never>();
-  expectTypeOf(form.validateField).toEqualTypeOf<never>();
-  expectTypeOf(form.isValid).toEqualTypeOf<never>();
-  expect(sync.isValid()).toBe(false);
-});

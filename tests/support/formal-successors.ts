@@ -20,6 +20,12 @@ import { isCovered, stackAfter, topOf } from "#/packages/core/src/modal-stack.ts
 import { stopAfter, type StopEvent } from "#/packages/core/src/transition-stop.ts";
 import { stepPastDisabled } from "#/packages/core/src/roving-step.ts";
 import {
+  idleTiming,
+  type Timing,
+  timingAfter,
+  type TimingEvent,
+} from "#/packages/form/src/internal-timing.ts";
+import {
   afterClick,
   afterKey,
   isEnabled,
@@ -392,5 +398,180 @@ export function transitionStopSuccessors(vars: Vars): Successor[] {
       return taken ? [{ label: event, to: { ...vars, ...next } }] : [];
     }),
     { label: "toggleKeep", to: { ...vars, keeps: !stop.keeps } },
+  ];
+}
+
+const timingPath = "a";
+const timingTickets = [1, 2, 3] as const;
+
+type TimingRun = { scope: string; submit: boolean; valid: boolean; phase: string };
+
+const doneRun: TimingRun = { scope: "none", submit: false, valid: false, phase: "done" };
+
+function timingRunsIn(value: TlaValue, where: string): TimingRun[] {
+  if (!Array.isArray(value)) throw new Error(`${where}: the model holds no list of runs.`);
+  return value.map((run) => {
+    if (typeof run !== "object" || run === null || Array.isArray(run)) {
+      throw new Error(`${where}: the model holds a run that is no record.`);
+    }
+    return {
+      scope: stringIn(run.scope, where),
+      submit: booleanIn(run.submit, where),
+      valid: booleanIn(run.valid, where),
+      phase: stringIn(run.phase, where),
+    };
+  });
+}
+
+function timingIn(vars: Vars, where: string): Timing {
+  const field = numberIn(vars.field, where);
+  return {
+    ...idleTiming(),
+    issued: numberIn(vars.issued, where),
+    form: numberIn(vars.form, where),
+    fields: field === 0 ? new Map() : new Map([[timingPath, field]]),
+    waiting: booleanIn(vars.waiting, where) ? new Set([timingPath]) : new Set(),
+    submits: numberIn(vars.submits, where),
+    submitting: booleanIn(vars.submitting, where),
+  };
+}
+
+function timingVars(timing: Timing): Vars {
+  return {
+    issued: timing.issued,
+    form: timing.form,
+    field: timing.fields.get(timingPath) ?? 0,
+    waiting: timing.waiting.has(timingPath),
+    submits: timing.submits,
+    submitting: timing.submitting,
+  };
+}
+
+function timingThrough(
+  timing: Timing,
+  events: readonly TimingEvent[],
+  step: typeof timingAfter,
+): Timing {
+  return events.reduce((current, event) => step(current, event).timing, timing);
+}
+
+function superseded(runs: readonly TimingRun[], scopes: readonly string[]): TimingRun[] {
+  return runs.map((run) =>
+    run.phase === "current" && scopes.includes(run.scope) ? { ...run, phase: "stale" } : run,
+  );
+}
+
+function begun(runs: readonly TimingRun[], ticket: number, run: TimingRun): TimingRun[] {
+  return superseded(runs, [run.scope]).with(ticket - 1, run);
+}
+
+export function validationTimingSuccessors(vars: Vars, step = timingAfter): Successor[] {
+  const where = "ValidationTiming";
+  const timing = timingIn(vars, where);
+  const runs = timingRunsIn(vars.runs, where);
+  const shown = vars.shown;
+  const room = timing.issued < timingTickets.length;
+  const ticket = timing.issued + 1;
+  const after = (events: readonly TimingEvent[], rest: Vars): Vars => ({
+    ...vars,
+    ...timingVars(timingThrough(timing, events, step)),
+    ...rest,
+  });
+  const fieldStart = (): Vars =>
+    after([{ kind: "start", path: timingPath }], {
+      runs: begun(runs, ticket, { scope: "field", submit: false, valid: false, phase: "current" }),
+    });
+  const change = (): Vars[] => {
+    if (booleanIn(vars.debounce, where)) return [after([{ kind: "wait", path: timingPath }], {})];
+    return room ? [fieldStart()] : [];
+  };
+  const fired = step(timing, { kind: "fire", path: timingPath });
+  const arrivals = timingTickets.flatMap((at): Successor[] => {
+    const run = runs[at - 1];
+    if (run === undefined || (run.phase !== "current" && run.phase !== "stale")) return [];
+    const path = run.scope === "form" ? undefined : timingPath;
+    const settled = step(timing, { kind: "settle", path, ticket: at });
+    const succeeds = run.submit && settled.current && run.valid;
+    const next =
+      run.submit && !succeeds ? step(settled.timing, { kind: "submitted" }).timing : settled.timing;
+    const written =
+      settled.current && typeof shown === "object" && shown !== null && !Array.isArray(shown)
+        ? { ...shown, [run.scope]: at }
+        : shown;
+    return [
+      {
+        label: `arrive_${at}`,
+        to: {
+          ...vars,
+          ...timingVars(next),
+          shown: written,
+          runs: runs.with(at - 1, succeeds ? { ...run, phase: "handling" } : doneRun),
+        },
+      },
+    ];
+  });
+  const handlings = timingTickets.flatMap((at): Successor[] =>
+    runs[at - 1]?.phase === "handling"
+      ? [
+          {
+            label: `handled_${at}`,
+            to: after([{ kind: "submitted" }], { runs: runs.with(at - 1, doneRun) }),
+          },
+        ]
+      : [],
+  );
+  return [
+    ...(room
+      ? [
+          {
+            label: "validate",
+            to: after([{ kind: "start" }], {
+              runs: begun(runs, ticket, {
+                scope: "form",
+                submit: false,
+                valid: false,
+                phase: "current",
+              }),
+            }),
+          },
+          { label: "validateField", to: fieldStart() },
+          ...[true, false].map((valid) => ({
+            label: "submit",
+            to: after([{ kind: "submit" }, { kind: "start" }], {
+              runs: begun(runs, ticket, { scope: "form", submit: true, valid, phase: "current" }),
+            }),
+          })),
+        ]
+      : []),
+    ...change().map((to) => ({ label: "edit", to })),
+    ...change().map((to) => ({ label: "blur", to })),
+    ...(fired.current && room
+      ? [
+          {
+            label: "fire",
+            to: {
+              ...vars,
+              ...timingVars(
+                timingThrough(fired.timing, [{ kind: "start", path: timingPath }], step),
+              ),
+              runs: begun(runs, ticket, {
+                scope: "field",
+                submit: false,
+                valid: false,
+                phase: "current",
+              }),
+            },
+          },
+        ]
+      : []),
+    ...arrivals,
+    ...handlings,
+    {
+      label: "reset",
+      to: after([{ kind: "reset" }], {
+        runs: superseded(runs, ["form", "field"]),
+        shown: { form: 0, field: 0 },
+      }),
+    },
   ];
 }

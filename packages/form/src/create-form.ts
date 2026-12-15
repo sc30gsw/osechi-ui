@@ -1,9 +1,17 @@
+import { getOwner, onCleanup } from "solid-js";
 import { changedValue } from "#/src/internal-input.ts";
 import { changeListAt, type ListOperation, moveListKeys } from "#/src/internal-lists.ts";
 import { getPath, setPath } from "#/src/internal-paths.ts";
 import { createStaged } from "#/src/internal-staged.ts";
 import { filterErrors, getStatus, isError, updatedDirty } from "#/src/internal-status.ts";
-import { validateFieldValue, validateValues } from "#/src/internal-validate.ts";
+import { isThenable, thenOrNow } from "#/src/internal-outcome.ts";
+import { focusFirstOf, formOf, submitNatively } from "#/src/internal-submit.ts";
+import { idleTiming, type Timing, timingAfter, type TimingEvent } from "#/src/internal-timing.ts";
+import {
+  shouldValidateOnChange,
+  validateFieldValue,
+  validateValues,
+} from "#/src/internal-validate.ts";
 import { isDeepEqual } from "#/src/internal-values.ts";
 import { createWatchers } from "#/src/internal-watch.ts";
 import {
@@ -13,6 +21,7 @@ import {
   type FormErrors,
   type FormFieldSubscriber,
   type FormFieldValidationResult,
+  type FormMembers,
   type FormValidateInput,
   type FormPathValue,
   type FormValidationResult,
@@ -31,9 +40,19 @@ type FormState<Values> = {
   dirty: FormStatus;
   initialized: boolean;
   formKey: number;
+  timing: Timing;
 };
 
-type FormView<Values> = Pick<FormState<Values>, "values" | "errors" | "initialized" | "formKey">;
+type FormView<Values> = Pick<FormState<Values>, "values" | "errors" | "initialized" | "formKey"> & {
+  validating: boolean;
+  submitting: boolean;
+};
+
+type Scope = string | undefined;
+
+function validatingAt(timing: Timing, path?: string): boolean {
+  return path === undefined ? timing.form !== 0 || timing.fields.size > 0 : timing.fields.has(path);
+}
 
 function viewOf<Values>(state: FormState<Values>): FormView<Values> {
   return {
@@ -41,8 +60,22 @@ function viewOf<Values>(state: FormState<Values>): FormView<Values> {
     errors: state.errors,
     initialized: state.initialized,
     formKey: state.formKey,
+    validating: validatingAt(state.timing),
+    submitting: state.timing.submitting,
   };
 }
+
+const supersededForm: FormValidationResult = Object.freeze({
+  hasErrors: false,
+  errors: {},
+  superseded: true,
+});
+
+const supersededField: FormFieldValidationResult = Object.freeze({
+  hasError: false,
+  error: null,
+  superseded: true,
+});
 
 function withoutKey<Value>(record: Readonly<Record<string, Value>>, key: string) {
   return Object.fromEntries(Object.entries(record).filter(([own]) => own !== key));
@@ -54,17 +87,27 @@ function mergedProps(props: InputProps, extra: object | undefined | void): Input
 
 /**
  * Form state for Solid: values, errors, touched and dirty state, list operations, watchers,
- * synchronous validation and the props an input binds to.
+ * validation, synchronous or asynchronous, on change, on blur and debounced, submit and reset
+ * handlers, and the props an input binds to.
  *
  * Every command decides on the state staged by the commands before it in the same tick, so
- * `getValues()`, `isDirty()` and `isTouched()` are exact right after a write. `form.values`,
- * `form.errors` and `form.initialized` are stores and getters that update at the next flush; read
+ * `getValues()`, `isDirty()`, `isTouched()` and `isValidating()` are exact right after a write.
+ * `form.values`, `form.errors`, `form.initialized`, `form.validating` and `form.submitting` are
+ * stores and getters that update at the next flush; read
  * them through `form.` in a tracking scope, as destructuring freezes them. `getInputProps().value`,
  * `.checked` and `.error` and the accessor `watchValue()` returns read the same stores, so they too
  * show a write after the next flush. Each option but the
  * `initial*` ones is read when it is used. `mode` and `forceUpdate` are accepted and change
  * nothing: an input bound with `getInputProps` always gets a live `value` or `checked`, and
  * `form.key(path)` changes only on `reset` and `initialize`.
+ *
+ * A validation that a newer one of the same scope (the form, or one path) or a reset supersedes
+ * writes nothing and resolves with `superseded: true`; `onSubmit` then calls neither handler.
+ * `onSubmit` hands `handleSubmit` the transformed values it validated, prevents the event's
+ * default at once when validation is asynchronous (and submits the form natively on success
+ * unless `onSubmitPreventDefault` is `"always"`), and, on failure, focuses the first element
+ * under the event's form whose `data-path` has an error, unless `focusFirstErrorOnSubmit` is
+ * `false`. Disposing the form's owner clears its debounce timers and aborts its validations.
  *
  * ```tsx
  * const form = createForm({ initialValues: { email: "" }, validate: { email: isEmail("Invalid email") } });
@@ -86,7 +129,8 @@ export function createForm<
 ): CreateFormReturn<Values, TransformedValues, SyncFormRulesRecord<Values>>;
 export function createForm<Values extends object, TransformedValues>(
   options?: CreateFormOptions<Values, Values | TransformedValues, FormValidateInput<Values>>,
-): CreateFormReturn<Values, Values | TransformedValues> {
+): FormMembers<Values, Values | TransformedValues, boolean> {
+  type FormReturn = FormMembers<Values, Values | TransformedValues, boolean>;
   const staged = createStaged<FormState<Values>, FormView<Values>>(
     {
       values: options?.initialValues ?? ({} as Values),
@@ -96,11 +140,48 @@ export function createForm<Values extends object, TransformedValues>(
       dirty: options?.initialDirty ?? {},
       initialized: false,
       formKey: 0,
+      timing: idleTiming(),
     },
     viewOf,
   );
   const state = staged.read;
   const clearsErrorOnChange = () => options?.clearInputErrorOnChange ?? true;
+  const controllers = new Map<Scope, AbortController>();
+  const timers = new Map<string, ReturnType<typeof setTimeout>>();
+  const lifetime = { disposed: false };
+
+  const advance = (event: TimingEvent): boolean => {
+    if (lifetime.disposed) return false;
+    const step = timingAfter(state().timing, event);
+    staged.write({ timing: step.timing });
+    return step.current;
+  };
+
+  const signalFor = (scope: Scope) => {
+    controllers.get(scope)?.abort();
+    const controller = new AbortController();
+    controllers.set(scope, controller);
+    return controller.signal;
+  };
+
+  const clearTimer = (path: string) => {
+    clearTimeout(timers.get(path));
+    timers.delete(path);
+  };
+
+  const stopAll = () => {
+    for (const controller of controllers.values()) controller.abort();
+    controllers.clear();
+    for (const path of Array.from(timers.keys())) clearTimer(path);
+  };
+
+  const owner = getOwner();
+  if (owner !== null) {
+    onCleanup(() => {
+      lifetime.disposed = true;
+      stopAll();
+    });
+  }
 
   const isTouched = (path?: string) => getStatus(state().touched, path);
   const isDirty = (path?: string) => {
@@ -146,15 +227,84 @@ export function createForm<Values extends object, TransformedValues>(
       values,
       dirty: updatedDirty(state().dirty, path, values, state().snapshot, clear),
     });
-    if (values === previous) return;
+    if (values === previous) return false;
     valuesChanged(previous);
     watchers.notifyField(path, previous, values);
+    return true;
+  };
+
+  const validated = <Result>(
+    scope: Scope,
+    run: (signal: AbortSignal) => Result | Promise<Result>,
+    write: (result: Result) => void,
+    superseded: Result,
+  ): Result | Promise<Result> => {
+    if (scope !== undefined) clearTimer(scope);
+    const outcome = run(signalFor(scope));
+    advance({ kind: "start", path: scope });
+    const ticket = state().timing.issued;
+    const settle = (result: Result): Result => {
+      if (!advance({ kind: "settle", path: scope, ticket })) return { ...superseded };
+      write(result);
+      return result;
+    };
+    if (!isThenable(outcome)) return settle(outcome);
+    return Promise.resolve(outcome).then(settle, (error: unknown) => {
+      advance({ kind: "settle", path: scope, ticket });
+      throw error;
+    });
+  };
+
+  const validate = () =>
+    validated(
+      undefined,
+      (signal) =>
+        validateValues(options?.validate, state().values, options?.resolveValidationError, signal),
+      (result: FormValidationResult) => {
+        setErrors(result.errors);
+      },
+      supersededForm,
+    );
+
+  const validateField = (path: string) =>
+    validated(
+      path,
+      (signal) =>
+        validateFieldValue(
+          path,
+          options?.validate,
+          state().values,
+          options?.resolveValidationError,
+          signal,
+        ),
+      (result: FormFieldValidationResult) => {
+        setFieldError(path, result.error);
+      },
+      supersededField,
+    );
+
+  const scheduleField = (path: string) => {
+    clearTimer(path);
+    const delay = options?.validateDebounce ?? 0;
+    if (delay <= 0) {
+      void validateField(path);
+      return;
+    }
+    advance({ kind: "wait", path });
+    timers.set(
+      path,
+      setTimeout(() => {
+        timers.delete(path);
+        if (advance({ kind: "fire", path })) void validateField(path);
+      }, delay),
+    );
   };
 
   const setFieldValue = (path: string, value: unknown) => {
+    const validates = shouldValidateOnChange(path, options?.validateInputOnChange ?? false);
     if ((options?.touchTrigger ?? "change") === "change") setFieldTouched(path, true);
-    if (clearsErrorOnChange()) setFieldError(path, null);
-    writeField(path, value, false);
+    if (!validates && clearsErrorOnChange()) setFieldError(path, null);
+    if (writeField(path, value, false) && validates) scheduleField(path);
   };
 
   const replaceValues = (values: Values, previous: Values) => {
@@ -162,7 +312,7 @@ export function createForm<Values extends object, TransformedValues>(
     watchers.notifyChanged(previous, values);
   };
 
-  const setValues: CreateFormReturn<Values, Values | TransformedValues>["setValues"] = (update) => {
+  const setValues: FormReturn["setValues"] = (update) => {
     const previous = state().values;
     const resolved = typeof update === "function" ? update(previous) : update;
     const values = { ...previous, ...resolved };
@@ -192,12 +342,14 @@ export function createForm<Values extends object, TransformedValues>(
   const reset = () => {
     const previous = state().values;
     const { snapshot } = state();
+    stopAll();
     staged.write({
       values: snapshot,
       errors: {},
       dirty: {},
       touched: {},
       formKey: state().formKey + 1,
+      timing: timingAfter(state().timing, { kind: "reset" }).timing,
     });
     valuesChanged(previous);
     watchers.notifyChanged(previous, snapshot);
@@ -213,7 +365,7 @@ export function createForm<Values extends object, TransformedValues>(
     writeField(path, () => value, true);
   };
 
-  const setErrors: CreateFormReturn<Values, Values | TransformedValues>["setErrors"] = (update) => {
+  const setErrors: FormReturn["setErrors"] = (update) => {
     const current = state().errors;
     const next = typeof update === "function" ? update(current) : update;
     if (next !== current) staged.write({ errors: filterErrors(next) });
@@ -236,34 +388,62 @@ export function createForm<Values extends object, TransformedValues>(
     watchers.notifyChanged(previous, values);
   };
 
-  const validationOf = () =>
-    validateValues(
-      options?.validate,
-      state().values,
-      options?.resolveValidationError,
-    ) as FormValidationResult;
-  const fieldValidationOf = (path: string) =>
-    validateFieldValue(
-      path,
-      options?.validate,
-      state().values,
-      options?.resolveValidationError,
-    ) as FormFieldValidationResult;
-
-  const validate = () => {
-    const result = validationOf();
-    setErrors(result.errors);
-    return result;
-  };
-
-  const validateField = (path: string) => {
-    const result = fieldValidationOf(path);
-    setFieldError(path, result.error);
-    return result;
-  };
-
   const isValid = (path?: string) =>
-    path === undefined ? !validationOf().hasErrors : !fieldValidationOf(path).hasError;
+    path === undefined
+      ? thenOrNow(
+          validateValues(options?.validate, state().values, options?.resolveValidationError),
+          (result) => !result.hasErrors,
+        )
+      : thenOrNow(
+          validateFieldValue(
+            path,
+            options?.validate,
+            state().values,
+            options?.resolveValidationError,
+          ),
+          (result) => !result.hasError,
+        );
+
+  const dataPathOf = (path: string) => {
+    const name = options?.name;
+    return name === undefined || name === "" ? path : `${name}-${path}`;
+  };
+
+  const submittedOnce = () => {
+    advance({ kind: "submitted" });
+  };
+
+  const onSubmit: FormReturn["onSubmit"] = (handleSubmit, handleFailure) => (event) => {
+    const prevents = options?.onSubmitPreventDefault ?? "always";
+    const root = formOf(event);
+    if (prevents === "always") event?.preventDefault();
+    advance({ kind: "submit" });
+    const values = state().values;
+    const decide = (result: FormValidationResult, waited: boolean): unknown => {
+      if (result.superseded === true) return undefined;
+      if (result.hasErrors) {
+        if (prevents === "validation-failed" && !waited) event?.preventDefault();
+        if (options?.focusFirstErrorOnSubmit ?? true) {
+          focusFirstOf(root, new Set(Object.keys(result.errors).map(dataPathOf)));
+        }
+        handleFailure?.(result.errors, values, event);
+        return undefined;
+      }
+      const handled = handleSubmit(form.getTransformedValues(values), event);
+      if (waited && prevents !== "always") submitNatively(root);
+      return handled;
+    };
+    const pending: { outcome: unknown } = { outcome: undefined };
+    try {
+      const validation = validate();
+      const waited = isThenable(validation);
+      if (waited) event?.preventDefault();
+      pending.outcome = thenOrNow(validation, (result) => decide(result, waited));
+    } finally {
+      if (!isThenable(pending.outcome)) submittedOnce();
+    }
+    if (isThenable(pending.outcome)) void Promise.resolve(pending.outcome).finally(submittedOnce);
+  };
 
   const valueAt = (path: string) => getPath(path, staged.view().values);
 
@@ -275,12 +455,7 @@ export function createForm<Values extends object, TransformedValues>(
       const changed = changedValue(next);
       if (changed) setFieldValue(path, changed.value);
     };
-    const name = options?.name;
-    const props: InputProps = {
-      onChange,
-      onInput: onChange,
-      "data-path": name === undefined || name === "" ? path : `${name}-${path}`,
-    };
+    const props: InputProps = { onChange, onInput: onChange, "data-path": dataPathOf(path) };
     if (withError) {
       Object.defineProperty(props, "error", {
         enumerable: true,
@@ -300,6 +475,10 @@ export function createForm<Values extends object, TransformedValues>(
       props.onFocus = () => {
         setFieldTouched(path, true);
       };
+      props.onBlur = () => {
+        if (shouldValidateOnChange(path, options?.validateInputOnBlur ?? false))
+          scheduleField(path);
+      };
     }
     return mergedProps(
       props,
@@ -312,7 +491,7 @@ export function createForm<Values extends object, TransformedValues>(
     );
   };
 
-  const form: CreateFormReturn<Values, Values | TransformedValues> = {
+  const form: FormReturn = {
     get values() {
       return staged.view().values;
     },
@@ -321,6 +500,12 @@ export function createForm<Values extends object, TransformedValues>(
     },
     get initialized() {
       return staged.view().initialized;
+    },
+    get validating() {
+      return staged.view().validating;
+    },
+    get submitting() {
+      return staged.view().submitting;
     },
     getValues: () => state().values,
     getInitialValues: () => state().snapshot,
@@ -386,6 +571,22 @@ export function createForm<Values extends object, TransformedValues>(
     validate,
     validateField,
     isValid,
+    isValidating: (path) => {
+      staged.track();
+      return validatingAt(state().timing, path);
+    },
+    setSubmitting: (update) => {
+      const current = state().timing.submitting;
+      advance({
+        kind: "set-submitting",
+        submitting: typeof update === "function" ? update(current) : update,
+      });
+    },
+    onSubmit,
+    onReset: (event) => {
+      event?.preventDefault();
+      reset();
+    },
     getInputProps: (path, inputOptions) =>
       getInputProps(path, inputOptions) as InputProps<FormPathValue<Values, typeof path>>,
     key: (path) => `${staged.view().formKey}-${path}`,

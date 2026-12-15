@@ -1,6 +1,6 @@
 # @osechi/form
 
-Form state and validation for Solid 2.0: `createForm`, the validators, `schemaResolver`, `formRootRule` and `FORM_INDEX`. `createForm` validates synchronously; async validation and submit come later.
+Form state and validation for Solid 2.0: `createForm`, the validators, `schemaResolver`, `formRootRule` and `FORM_INDEX`. `createForm` validates synchronously or asynchronously, on demand, on change, on blur and debounced, and gives submit and reset handlers.
 
 ## Quickstart
 
@@ -38,6 +38,22 @@ function Profile() {
 A command writes at once to the form's own state, so `getValues()`, `isTouched()`, `isDirty()` and the next command see it in the same tick. `form.values`, `form.errors` and `form.initialized` are a mirror of that state that shows it after Solid's next flush, and `getInputProps().value`, `.checked` and `.error` and the accessor `watchValue()` returns read the same mirror.
 
 A list command moves touched state with the items, as it moves errors: after `removeListItem("items", 0)` the touched state of `items.1` is that of `items.0`. The reference leaves touched state where it was.
+
+## Validation timing and submit
+
+`validate()`, `validateField(path)` and `isValid(path?)` return a plain result when every rule is synchronous, and their types say so. When a rule or the validate function can return a promise, the type is the result or a promise of it, and the value is a promise once a rule returns one. `form.validating` and `isValidating(path?)` are true while a validation of the form or of that path is unsettled.
+
+A newer validation of the same scope, the whole form or one path, supersedes an older one, and `reset` supersedes them all: the older's `AbortSignal` is aborted, its result writes no error, and it resolves with `superseded: true` beside `hasErrors: false` or `hasError: false`. The reference resolves a superseded `validate()` as valid, so its `onSubmit` could call `handleSubmit` on values a newer validation had not passed.
+
+`validateInputOnChange` and `validateInputOnBlur` take `true` or a list of paths, with `FORM_INDEX` for any list index. `validateDebounce` waits that many milliseconds after the last change or blur of a path. `reset`, a direct `validateField` of the path and the disposal of the form's owner drop a pending wait; the reference's `reset` keeps it.
+
+```tsx
+<form onSubmit={form.onSubmit((values) => save(values))} onReset={form.onReset} aria-busy={form.submitting}>
+```
+
+`onSubmit(handleSubmit, handleFailure?)` validates, then calls `handleSubmit(transformedValues, event)` or `handleFailure(errors, values, event)`, with the values it validated: a field edited while asynchronous rules run is not handed over. A submit that a newer submit, `validate()` or `reset` supersedes calls neither. `form.submitting` is true until every submit in flight has settled, a promise `handleSubmit` returns included. `onSubmitPreventDefault` is `"always"` by default; with asynchronous rules the default is prevented at once in every mode, and with `"never"` or `"validation-failed"` the form is submitted with `HTMLFormElement.submit()` once the rules pass. On a failed submit, focus moves to the first element under the event's form, in document order, whose `data-path` has an error; `focusFirstErrorOnSubmit: false` keeps focus where it is, as the reference does. A rejected validation or a throwing `handleSubmit` reaches the caller and still ends `submitting`; the reference swallows a rejected validation.
+
+`getInputNode`, `createField`, `createFormContext` and `createFormActions` come later.
 
 `getInputProps`' handler reads `currentTarget.value` only from an `input`, a `textarea` or a `select`: a custom element that fires `change` does not update the field. The reference reads the value of any target.
 

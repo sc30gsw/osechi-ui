@@ -1,0 +1,241 @@
+import { createRoot } from "solid-js";
+import { describe, expect, expectTypeOf, test } from "vite-plus/test";
+import {
+  createForm,
+  type FormFieldValidationResult,
+  type FormValidationResult,
+  isNotEmpty,
+  schemaResolver,
+  type StandardSchema,
+} from "#/src/index.ts";
+import { flush, mountForm } from "#/tests/support/harness.ts";
+
+type Pending = { value: string; signal: AbortSignal; resolve: (error: string | null) => void };
+
+function pendingRule() {
+  const calls: Pending[] = [];
+  const rule = (value: string, _values: unknown, _path: string, signal: AbortSignal) =>
+    new Promise<string | null>((resolve) => {
+      calls.push({ value, signal, resolve });
+    });
+  return { calls, rule };
+}
+
+function call(calls: readonly Pending[], index: number): Pending {
+  const found = calls[index];
+  if (found === undefined) throw new Error(`no call ${index} of the rule was made`);
+  return found;
+}
+
+const required = async (value: string) => (value === "" ? "required" : null);
+
+describe("asynchronous rules", () => {
+  test("validate, validateField and isValid return promises that settle to the results", async () => {
+    const form = mountForm({ initialValues: { a: "", b: "valid" }, validate: { a: required } });
+
+    const validation = form.validate();
+    const field = form.validateField("a");
+    const valid = form.isValid();
+    const validField = form.isValid("b");
+
+    expect(validation).toBeInstanceOf(Promise);
+    expect(field).toBeInstanceOf(Promise);
+    expect(valid).toBeInstanceOf(Promise);
+    expect(await validation).toStrictEqual({ hasErrors: true, errors: { a: "required" } });
+    expect(await field).toStrictEqual({ hasError: true, error: "required" });
+    expect(await valid).toBe(false);
+    expect(await validField).toBe(true);
+    flush();
+    expect(form.errors).toStrictEqual({ a: "required" });
+  });
+
+  test("an asynchronous validate function returns a promise and writes its errors", async () => {
+    const form = mountForm({
+      initialValues: { a: "" },
+      validate: async (values: { a: string }) => ({ a: values.a === "" ? "required" : null }),
+    });
+
+    const validation = form.validate();
+
+    expect(validation).toBeInstanceOf(Promise);
+    expect(await validation).toStrictEqual({ hasErrors: true, errors: { a: "required" } });
+    expect(form.getValues()).toStrictEqual({ a: "" });
+  });
+
+  test("an asynchronous Standard Schema sets the errors and validates a single field", async () => {
+    const schema: StandardSchema = {
+      "~standard": {
+        validate: async (value) => {
+          const { name } = value as { name: string };
+          return name.length < 2
+            ? { issues: [{ message: "Name too short", path: ["name"] }] }
+            : { issues: [] };
+        },
+      },
+    };
+    const form = mountForm({ initialValues: { name: "" }, validate: schemaResolver(schema) });
+
+    expect(await form.validate()).toStrictEqual({
+      hasErrors: true,
+      errors: { name: "Name too short" },
+    });
+    expect(await form.isValid()).toBe(false);
+    form.setFieldValue("name", "Ada");
+    expect(await form.validateField("name")).toStrictEqual({ hasError: false, error: null });
+  });
+
+  test("the types say a promise may come back when a rule returns one, and a plain result when none does", () => {
+    const form = mountForm({ initialValues: { name: "" }, validate: { name: required } });
+    const sync = mountForm({ initialValues: { name: "" }, validate: { name: isNotEmpty() } });
+
+    expectTypeOf(form.validate()).toEqualTypeOf<
+      FormValidationResult | Promise<FormValidationResult>
+    >();
+    expectTypeOf(form.validateField("name")).toEqualTypeOf<
+      FormFieldValidationResult | Promise<FormFieldValidationResult>
+    >();
+    expectTypeOf(form.isValid()).toEqualTypeOf<boolean | Promise<boolean>>();
+    expectTypeOf(sync.validate()).toEqualTypeOf<FormValidationResult>();
+    expectTypeOf(sync.isValid()).toEqualTypeOf<boolean>();
+    expect(sync.isValid()).toBe(false);
+  });
+});
+
+describe("validating", () => {
+  test("is not set by a synchronous validation", () => {
+    const form = mountForm({ initialValues: { a: "" }, validate: { a: isNotEmpty("required") } });
+
+    form.validate();
+    form.validateField("a");
+
+    expect(form.isValidating()).toBe(false);
+    flush();
+    expect(form.validating).toBe(false);
+  });
+
+  test("is set while an asynchronous validation is unsettled, for the form and for its path", async () => {
+    const { calls, rule } = pendingRule();
+    const form = mountForm({ initialValues: { a: "", b: "" }, validate: { a: rule } });
+
+    const validation = form.validateField("a");
+
+    expect([form.isValidating(), form.isValidating("a"), form.isValidating("b")]).toStrictEqual([
+      true,
+      true,
+      false,
+    ]);
+    flush();
+    expect(form.validating).toBe(true);
+    call(calls, 0).resolve("error-a");
+    await validation;
+    expect([form.isValidating(), form.isValidating("a")]).toStrictEqual([false, false]);
+    flush();
+    expect(form.validating).toBe(false);
+    expect(form.errors).toStrictEqual({ a: "error-a" });
+  });
+
+  test("returns to false when the rules reject, and the rejection reaches the caller", async () => {
+    const form = mountForm({
+      initialValues: { a: "" },
+      validate: async () => {
+        throw new Error("offline");
+      },
+    });
+
+    await expect(form.validate()).rejects.toThrow("offline");
+    expect(form.isValidating()).toBe(false);
+  });
+});
+
+describe("a newer validation supersedes an older one", () => {
+  test("the older form validation resolves superseded and writes nothing, the newer writes", async () => {
+    const { calls, rule } = pendingRule();
+    const form = mountForm({ initialValues: { a: "" }, validate: { a: rule } });
+
+    const older = form.validate();
+    const newer = form.validate();
+
+    expect(call(calls, 0).signal.aborted).toBe(true);
+    expect(call(calls, 1).signal.aborted).toBe(false);
+    call(calls, 1).resolve("newer");
+    expect(await newer).toStrictEqual({ hasErrors: true, errors: { a: "newer" } });
+    call(calls, 0).resolve("older");
+    expect(await older).toStrictEqual({ hasErrors: false, errors: {}, superseded: true });
+    expect(form.isValidating()).toBe(false);
+    flush();
+    expect(form.errors).toStrictEqual({ a: "newer" });
+  });
+
+  test("an older field validation that settles last writes nothing", async () => {
+    const { calls, rule } = pendingRule();
+    const form = mountForm({ initialValues: { a: "" }, validate: { a: rule } });
+
+    const older = form.validateField("a");
+    const newer = form.validateField("a");
+    call(calls, 1).resolve(null);
+    await newer;
+    call(calls, 0).resolve("stale");
+
+    expect(await older).toStrictEqual({ hasError: false, error: null, superseded: true });
+    flush();
+    expect(form.errors).toStrictEqual({});
+  });
+
+  test("a synchronous result supersedes a pending asynchronous one and validating returns to false", async () => {
+    const pending: Pending[] = [];
+    const form = mountForm({
+      initialValues: { a: "slow" },
+      validate: {
+        a: (value: string, _values: unknown, _path: string, signal: AbortSignal) =>
+          value === "slow"
+            ? new Promise<string | null>((resolve) => {
+                pending.push({ value, signal, resolve });
+              })
+            : "now",
+      },
+    });
+
+    const slow = form.validate();
+    form.setFieldValue("a", "fast");
+
+    expect(form.validate()).toStrictEqual({ hasErrors: true, errors: { a: "now" } });
+    expect(form.isValidating()).toBe(false);
+    call(pending, 0).resolve("late");
+    expect(await slow).toStrictEqual({ hasErrors: false, errors: {}, superseded: true });
+    flush();
+    expect(form.errors).toStrictEqual({ a: "now" });
+  });
+
+  test("reset aborts every validation, so none of their results writes", async () => {
+    const { calls, rule } = pendingRule();
+    const form = mountForm({ initialValues: { a: "", b: "" }, validate: { a: rule, b: rule } });
+
+    const whole = form.validate();
+    const field = form.validateField("a");
+    form.reset();
+
+    expect(calls.every(({ signal }) => signal.aborted)).toBe(true);
+    expect(form.isValidating()).toBe(false);
+    for (const each of calls) each.resolve("late");
+    expect(await whole).toStrictEqual({ hasErrors: false, errors: {}, superseded: true });
+    expect(await field).toStrictEqual({ hasError: false, error: null, superseded: true });
+    flush();
+    expect(form.errors).toStrictEqual({});
+  });
+
+  test("disposing the form aborts its validations, and a result after that writes nothing", async () => {
+    const { calls, rule } = pendingRule();
+    const made = createRoot((dispose) => ({
+      dispose,
+      form: createForm({ initialValues: { a: "" }, validate: { a: rule } }),
+    }));
+
+    const validation = made.form.validate();
+    made.dispose();
+    call(calls, 0).resolve("late");
+
+    expect(call(calls, 0).signal.aborted).toBe(true);
+    expect(await validation).toStrictEqual({ hasErrors: false, errors: {}, superseded: true });
+    expect(made.form.errors).toStrictEqual({});
+  });
+});

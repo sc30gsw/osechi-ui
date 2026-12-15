@@ -64,3 +64,38 @@ describe("isValid", () => {
     expect(buttons()).toStrictEqual([true, true]);
   });
 });
+
+describe("a radio group bound with getInputProps", () => {
+  test("stores the clicked radio's own number and keeps it checked", () => {
+    const form = mountForm({ initialValues: { size: 1 } });
+    const host = renderInto(() => (
+      <>
+        {[1, 2, 3].map((size) => (
+          <input
+            {...form.getInputProps("size", { type: "radio", value: size })}
+            type="radio"
+            name="size"
+            aria-label={String(size)}
+          />
+        ))}
+      </>
+    ));
+    const radios = Array.from(host.querySelectorAll("input"));
+    const checked = () => radios.map((radio) => radio.checked);
+    expect(checked()).toStrictEqual([true, false, false]);
+
+    radios[1]?.click();
+    flush();
+
+    expect(form.getValues()).toStrictEqual({ size: 2 });
+    expect(checked()).toStrictEqual([false, true, false]);
+  });
+
+  test("keeps the raw value a custom radio gives", () => {
+    const form = mountForm({ initialValues: { size: 1 } });
+
+    form.getInputProps("size", { type: "radio", value: 2 }).onChange("2");
+
+    expect(form.getValues()).toStrictEqual({ size: "2" });
+  });
+});

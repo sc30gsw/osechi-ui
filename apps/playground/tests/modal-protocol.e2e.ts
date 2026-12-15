@@ -30,7 +30,9 @@ async function nextFrames(page: Page): Promise<void> {
 
 async function expectAgreement(model: Model, real: Real): Promise<void> {
   const observed = await real.page.evaluate(() => {
-    const dialog = document.querySelector<HTMLElement>("[role=dialog]");
+    const dialog = [...document.querySelectorAll<HTMLElement>("[role=dialog]")].find((node) =>
+      node.textContent?.includes("Modal content"),
+    );
     const behind = document.querySelector<HTMLElement>("main > button");
     if (!dialog || !behind) throw new Error("the dialog or the first button is not on the page");
     const focused = document.activeElement as HTMLElement | null;
@@ -182,7 +184,7 @@ describe("the modal protocol", { tags: ["ported"] }, () => {
           await opened(page, playgroundUrl(app), "hydrated");
           const real: Real = {
             page,
-            dialog: page.locator("[role=dialog]"),
+            dialog: page.locator("[role=dialog]", { hasText: "Modal content" }),
             opener: page.getByRole("button", { name: "Open modal" }),
             readout: page.getByText(/^The app records the modal as/),
           };

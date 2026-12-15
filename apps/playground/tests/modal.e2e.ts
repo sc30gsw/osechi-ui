@@ -13,7 +13,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
   }) => {
     await focusOn(browser, "modal", component);
     const page = playwrightPage(hydrated);
-    const dialog = page.locator("[role=dialog]");
+    const dialog = page.locator("[role=dialog]", { hasText: "Modal content" });
     const isOpen = () => dialog.evaluate((node) => node.matches(":popover-open"));
     const opener = page.getByRole("button", { name: "Open modal" });
     const readout = page.getByText(/^The app records the modal as/);
@@ -82,7 +82,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
   }) => {
     await focusOn(browser, "modal", component);
     const page = playwrightPage(hydrated);
-    const dialog = page.locator("[role=dialog]");
+    const dialog = page.locator("[role=dialog]", { hasText: "Modal content" });
     const isOpen = () => dialog.evaluate((node) => node.matches(":popover-open"));
     const styleOfDialog = (property: string) =>
       dialog.evaluate((node, name) => getComputedStyle(node).getPropertyValue(name), property);
@@ -116,7 +116,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
   test("Escape closes the modal only while Escape closes is on", async ({ browser, hydrated }) => {
     await focusOn(browser, "modal", component);
     const page = playwrightPage(hydrated);
-    const dialog = page.locator("[role=dialog]");
+    const dialog = page.locator("[role=dialog]", { hasText: "Modal content" });
     const isOpen = () => dialog.evaluate((node) => node.matches(":popover-open"));
     const flip = () => page.getByRole("button", { name: "Escape closes", exact: true }).click();
     const open = () => page.getByRole("button", { name: "Open modal" }).click();
@@ -148,7 +148,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
   }) => {
     await focusOn(browser, "modal", component);
     const page = playwrightPage(hydrated);
-    const dialog = page.locator("[role=dialog]");
+    const dialog = page.locator("[role=dialog]", { hasText: "Modal content" });
     const isOpen = () => dialog.evaluate((node) => node.matches(":popover-open"));
     const flip = () =>
       page.getByRole("button", { name: "Press outside closes", exact: true }).click();
@@ -190,7 +190,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
   }) => {
     await focusOn(browser, "modal", component);
     const page = playwrightPage(hydrated);
-    const dialog = page.locator("[role=dialog]");
+    const dialog = page.locator("[role=dialog]", { hasText: "Modal content" });
     const isOpen = () => dialog.evaluate((node) => node.matches(":popover-open"));
     const closeButton = dialog.getByRole("button", { name: "Close", exact: true });
     const open = () => page.getByRole("button", { name: "Open modal" }).click();
@@ -223,9 +223,9 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
   test("a dim layer covers the page only while Overlay is on", async ({ browser, hydrated }) => {
     await focusOn(browser, "modal", component);
     const page = playwrightPage(hydrated);
-    const dialog = page.locator("[role=dialog]");
+    const dialog = page.locator("[role=dialog]", { hasText: "Modal content" });
     const isOpen = () => dialog.evaluate((node) => node.matches(":popover-open"));
-    const layer = page.locator("[data-slot=dialog-backdrop]");
+    const layer = dialog.locator("xpath=..").locator("[data-slot=dialog-backdrop]");
     const open = () => page.getByRole("button", { name: "Open modal" }).click();
 
     await page.getByRole("button", { name: "Overlay", exact: true }).click();
@@ -253,7 +253,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
   }) => {
     await focusOn(browser, "modal", component);
     const page = playwrightPage(hydrated);
-    const dialog = page.locator("[role=dialog]");
+    const dialog = page.locator("[role=dialog]", { hasText: "Modal content" });
     const isOpen = () => dialog.evaluate((node) => node.matches(":popover-open"));
     const open = () => page.getByRole("button", { name: "Open modal" }).click();
     const tabAround = async () => {
@@ -304,7 +304,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
   }) => {
     await focusOn(browser, "modal", component);
     const page = playwrightPage(hydrated);
-    const dialog = page.locator("[role=dialog]");
+    const dialog = page.locator("[role=dialog]", { hasText: "Modal content" });
     const isOpen = () => dialog.evaluate((node) => node.matches(":popover-open"));
     const opener = page.getByRole("button", { name: "Open modal" });
     const focusedName = () => page.evaluate(() => document.activeElement?.textContent ?? "nothing");
@@ -341,7 +341,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
   }) => {
     await focusOn(browser, "modal", component);
     const page = playwrightPage(hydrated);
-    const dialog = page.locator("[role=dialog]");
+    const dialog = page.locator("[role=dialog]", { hasText: "Modal content" });
     const isOpen = () => dialog.evaluate((node) => node.matches(":popover-open"));
     const open = () => page.getByRole("button", { name: "Open modal" }).click();
     const pageScrollLocked = () =>

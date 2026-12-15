@@ -1,5 +1,5 @@
-import { spawnSync } from "node:child_process";
 import { field } from "#/scripts/bot-review-replies.ts";
+import { ghApiJson } from "#/scripts/github-api.ts";
 import {
   describeStatus,
   parseCheckRuns,
@@ -13,11 +13,7 @@ const usage = "usage: check-pull-request-status.ts <pull request number>";
 const pageSize = 100;
 
 function gh(endpoint: string): unknown {
-  const run = spawnSync("gh", ["api", endpoint], { encoding: "utf8", maxBuffer: 1 << 28 });
-  if (run.error !== undefined || run.status !== 0) {
-    throw new Error(`gh api ${endpoint} failed: ${run.error?.message ?? run.stderr.trim()}`);
-  }
-  return JSON.parse(run.stdout);
+  return ghApiJson([endpoint]);
 }
 
 function checkRunPages(sha: string): unknown[] {

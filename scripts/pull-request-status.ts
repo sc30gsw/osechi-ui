@@ -12,7 +12,7 @@ export type PullRequest = {
 
 export type OwningPullRequest = { number: number; merged: boolean };
 
-export type RequiredCheck = { context: string; integrationId: number | undefined };
+type RequiredCheck = { context: string; integrationId: number | undefined };
 
 export type CheckRun = {
   id: number;
@@ -22,9 +22,9 @@ export type CheckRun = {
   appId: number | undefined;
 };
 
-export type Verdict = "can merge" | "pending" | "blocked";
+type Verdict = "can merge" | "pending" | "blocked";
 
-export type Status = { verdict: Verdict; head: string; lines: string[] };
+type Status = { verdict: Verdict; head: string; lines: string[] };
 
 type Reading = { blockers: string[]; pending: string[]; notes: string[] };
 

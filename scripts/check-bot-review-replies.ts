@@ -1,18 +1,10 @@
-import { spawnSync } from "node:child_process";
+import { ghApiJson } from "#/scripts/github-api.ts";
 import { describeThread, parseReviewComments, readThreads } from "#/scripts/bot-review-replies.ts";
 
 const usage = "usage: check-bot-review-replies.ts <pull request number>";
 
 function pagesOf(pullRequest: string): unknown {
-  const endpoint = `repos/{owner}/{repo}/pulls/${pullRequest}/comments`;
-  const run = spawnSync("gh", ["api", "--paginate", "--slurp", endpoint], {
-    encoding: "utf8",
-    maxBuffer: 1 << 28,
-  });
-  if (run.error !== undefined || run.status !== 0) {
-    throw new Error(`gh api ${endpoint} failed: ${run.error?.message ?? run.stderr.trim()}`);
-  }
-  return JSON.parse(run.stdout);
+  return ghApiJson(["--paginate", "--slurp", `repos/{owner}/{repo}/pulls/${pullRequest}/comments`]);
 }
 
 function main(args: readonly string[]): number {

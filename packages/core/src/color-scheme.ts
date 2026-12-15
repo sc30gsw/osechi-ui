@@ -40,6 +40,7 @@ export type ColorSchemeCreateOptions = {
 
 export type ProvidedColorScheme = OsechiColorSchemeControls & {
   computedColorScheme: Accessor<OsechiComputedColorScheme>;
+  acceptsChange: () => boolean;
   transitionsStopped: Accessor<boolean>;
   holdTransitions: () => () => void;
   onSchemeWritten: (listener: () => void) => () => void;
@@ -112,6 +113,7 @@ export function createProvidedColorScheme(options: ColorSchemeOptions): Provided
   return {
     colorScheme,
     computedColorScheme,
+    acceptsChange: () => !options.forceColorScheme(),
     transitionsStopped: () => holders() > 0,
     holdTransitions,
     onSchemeWritten,
@@ -140,7 +142,7 @@ export function createColorScheme(
     <Arguments extends unknown[]>(change: (...given: Arguments) => void) =>
     (...given: Arguments) => {
       change(...given);
-      stopper.change();
+      if (scheme.acceptsChange()) stopper.change();
     };
   const setColorScheme = changing(scheme.setColorScheme);
   return {

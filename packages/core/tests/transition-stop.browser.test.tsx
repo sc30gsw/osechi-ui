@@ -237,3 +237,47 @@ test(
     expect(diagnostics).toEqual([]);
   },
 );
+
+test(
+  "the style stays through the first frame the browser draws after it writes the scheme, so the new colour is computed with transitions off",
+  { tags: ["rule:colour-scheme-keep-transitions"] },
+  async () => {
+    const { change, host } = scene();
+    const seenInTheNextFrame: boolean[] = [];
+    new MutationObserver(() => {
+      requestAnimationFrame(() =>
+        seenInTheNextFrame.push(document.querySelector(stopRule) !== null),
+      );
+    }).observe(host, { attributes: true, attributeFilter: ["data-osechi-color-scheme"] });
+    change();
+    await expect.poll(() => seenInTheNextFrame.length).toBeGreaterThan(0);
+    expect(seenInTheNextFrame[0]).toBe(true);
+    await expect.poll(() => document.querySelector(stopRule)).toBeNull();
+  },
+);
+
+test(
+  "a control that a forced scheme refuses adds no style",
+  { tags: ["rule:colour-scheme-keep-transitions"] },
+  () => {
+    let controls: Controls | undefined;
+    function Probe() {
+      controls = createColorScheme();
+      return null;
+    }
+    mounted(() => (
+      <OsechiProvider colorSchemeManager={inMemory()} forceColorScheme="dark">
+        <Probe />
+      </OsechiProvider>
+    ));
+    for (const press of [
+      () => controls?.setColorScheme("light"),
+      () => controls?.toggleColorScheme(),
+      () => controls?.clearColorScheme(),
+    ]) {
+      press();
+      flush();
+      expect(document.querySelector(stopRule)).toBeNull();
+    }
+  },
+);

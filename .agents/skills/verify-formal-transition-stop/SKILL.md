@@ -36,7 +36,7 @@ node scripts/run-skill-checks.ts verify-formal-transition-stop
 
 - TLC and Java as `scripts/formal/tlc.ts` pins them.
 - One component stands for any number: the provider turns the transitions off while any component holds a change, which `packages/core/tests/transition-stop.browser.test.tsx` pins for two.
-- The settle is the model's one internal step. The page's window is 10 milliseconds after the browser applies the scheme, which `packages/core/tests/transition-stop.browser.test.tsx` pins; the model has no clock.
+- The settle is the model's one internal step. The page's window ends two frames after the browser applies the scheme, which `packages/core/tests/transition-stop.browser.test.tsx` pins; the model has no clock.
 
 ## What this does not check
 

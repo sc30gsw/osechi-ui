@@ -501,6 +501,46 @@ describe("the event's default", () => {
     },
   );
 
+  test("an edit while asynchronous rules run keeps the form from being submitted natively with values nobody validated", async () => {
+    const blocked = nativeSubmits();
+    const submits = submissions();
+    const pending = deferred();
+    const outcomes = [pending.promise];
+    const form = mountForm({
+      initialValues: { a: "first" },
+      validate: { a: () => outcomes.shift() ?? Promise.resolve(null) },
+      onSubmitPreventDefault: "never",
+    });
+    const handleSubmit = vi.fn();
+    const host = renderView(() => (
+      <form onSubmit={form.onSubmit(handleSubmit)}>
+        <input name="a" {...form.getInputProps("a")} />
+        <button type="submit">Send</button>
+      </form>
+    ));
+    const input = host.querySelector("input");
+    if (input === null) throw new Error("the input did not render");
+
+    buttonIn(host).click();
+    input.value = "edited";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    pending.resolve(null);
+
+    await vi.waitFor(() => {
+      expect(handleSubmit).toHaveBeenCalledTimes(1);
+    });
+    await Promise.resolve();
+    expect(handleSubmit).toHaveBeenCalledWith({ a: "first" }, expect.anything());
+    expect(submits.filter((submit) => !submit.prevented)).toStrictEqual([]);
+    buttonIn(host).click();
+    await vi.waitFor(() => {
+      expect(
+        submits.filter((submit) => !submit.prevented).map((submit) => submit.data),
+      ).toStrictEqual([{ a: "edited" }]);
+    });
+    expect(blocked).not.toHaveBeenCalled();
+  });
+
   test("a browser without requestSubmit gets submit() once asynchronous rules pass", async () => {
     const blocked = nativeSubmits();
     const prototype: HTMLFormElement = Object.getPrototypeOf(document.createElement("form"));

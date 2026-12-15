@@ -127,7 +127,8 @@ function mergedProps(props: InputProps, extra: object | undefined | void): Input
  * default at once when validation is asynchronous (and, on success, resumes the submit with the
  * form's `requestSubmit` and the submit button that was pressed, so the browser checks its
  * constraints and the button's `formaction` and value reach the submit, when the event would have
- * submitted the form and `onSubmitPreventDefault` is not `"always"`; the resumed `submit` event
+ * submitted the form, `onSubmitPreventDefault` is not `"always"` and the values are still the ones
+ * it validated; the resumed `submit` event
  * skips this form's `onSubmit` once, and a browser without `requestSubmit` gets `submit()`), and,
  * on failure, focuses the first element under the event's form whose `data-path` has an error,
  * unless `focusFirstErrorOnSubmit` is `false`. Disposing the form's owner clears its debounce timers and aborts its validations.
@@ -477,7 +478,9 @@ export function createForm<Values extends object, TransformedValues>(
         return undefined;
       }
       const handled = handleSubmit(form.getTransformedValues(values), event);
-      if (waited && submits && prevents !== "always") resume(root, submitter);
+      if (waited && submits && prevents !== "always" && isDeepEqual(values, state().values)) {
+        resume(root, submitter);
+      }
       return handled;
     };
     const pending: { outcome: unknown } = { outcome: undefined };

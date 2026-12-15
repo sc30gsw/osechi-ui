@@ -124,15 +124,20 @@ export type OsechiTheme = {
 
 const characterThatLeavesItsPlace = /[<!\\]|\/\*/;
 
+const unquotedUrlThatHoldsAQuote = /url\(\s*[^'"\s)][^)]*['"(]/i;
+
 const closerOf: Readonly<Record<string, string>> = { "(": ")", "[": "]" };
 
 const quotes = ['"', "'"];
+
+const lineBreaks = ["\n", "\r", "\f"];
 
 function isClosed(text: string): boolean {
   const open: string[] = [];
   let quote: string | undefined;
   for (const character of text) {
     if (quote !== undefined) {
+      if (lineBreaks.includes(character)) return false;
       if (character === quote) quote = undefined;
     } else if (quotes.includes(character)) {
       quote = character;
@@ -145,13 +150,16 @@ function isClosed(text: string): boolean {
   return quote === undefined && open.length === 0;
 }
 
-function isWritable(text: string): boolean {
+export function isWritable(text: string): boolean {
   return (
-    declarable(text) !== undefined && !characterThatLeavesItsPlace.test(text) && isClosed(text)
+    declarable(text) !== undefined &&
+    !characterThatLeavesItsPlace.test(text) &&
+    !unquotedUrlThatHoldsAQuote.test(text) &&
+    isClosed(text)
   );
 }
 
-function isWritableValue(value: unknown): value is string {
+export function isWritableValue(value: unknown): value is string {
   return typeof value === "string" && isWritable(value);
 }
 
@@ -241,8 +249,12 @@ function scaleDeclarationsOf(theme: OsechiTheme): string[] {
   });
 }
 
-export function themeStyleSheet(theme: OsechiTheme, selector: string): string | undefined {
-  const placed: [rule: (block: string) => string, declarations: string[]][] = [
+export function themeStyleSheet(
+  theme: OsechiTheme,
+  selector: string,
+  resolved: readonly string[] = [],
+): string | undefined {
+  const placed: [rule: (block: string) => string, declarations: readonly string[]][] = [
     [
       (block) => `:where(${selector})${block}`,
       [
@@ -265,6 +277,7 @@ export function themeStyleSheet(theme: OsechiTheme, selector: string): string | 
         `@scope (${selector}){:where(.${colorClass}:not(.${shadeClass},.${whiteTextClass}))${block}}`,
       primaryContrastDeclarationsOf(theme.primaryShade),
     ],
+    [(block) => `@scope (${selector}){:where(:scope,[${colorSchemeAttribute}])${block}}`, resolved],
   ];
   const rules = placed.flatMap(([rule, declarations]) =>
     declarations.length === 0 ? [] : [rule(`{${declarations.join("")}}`)],

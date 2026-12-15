@@ -7,6 +7,10 @@ import {
 } from "#/src/color-scheme.ts";
 import type { OsechiColorSchemeManager } from "#/src/color-scheme-manager.ts";
 import { type ColorSchemeOptions, defaultColorScheme } from "#/src/color-schemes.ts";
+import {
+  type OsechiCssVariablesResolver,
+  resolvedDeclarationsOf,
+} from "#/src/css-variables-resolver.ts";
 import { mergeThemes, type OsechiTheme, themeStyleSheet } from "#/src/create-theme.ts";
 import { EnvContext, type OsechiEnv, createEnv } from "#/src/env.ts";
 import { LibraryStyle } from "#/src/library-style.tsx";
@@ -24,6 +28,8 @@ export type OsechiProviderProps = ColorSchemeOptions & {
   /** The theme's custom properties go on what it selects, not on the children alone. */
   cssVariablesSelector?: string;
   withCssVariables?: boolean;
+  /** Adds custom properties to the ones the theme writes, `variables` in both schemes and `light` and `dark` over them where the nearest colour scheme is that one, on `cssVariablesSelector` and on every colour-scheme element below it. It receives this provider's theme merged over the providers around it, and a provider inside another does not pass it on. Nothing is written with `withCssVariables={false}`, and an entry whose name does not start with `--` or whose value cannot be written is left out. */
+  cssVariablesResolver?: OsechiCssVariablesResolver;
   /** Uses `localStorage` unless given. */
   colorSchemeManager?: OsechiColorSchemeManager;
   /** `test` turns off what the browser would take time over: a `Transition` shows or hides its child at once, an `OptionalPortal` renders in place, and a `Collapse` and an `Accordion` open and close with no transition. A provider inside another that is not given it passes on the outer provider's. */
@@ -78,15 +84,20 @@ export function OsechiProvider(rawProps: OsechiProviderProps) {
   const outerTheme = useTheme();
   const outerEnv = createEnv();
   const ownsScheme = untrack(() => useContext(ColorSchemeContext)) !== colorScheme;
+  const mergedTheme = () => mergeThemes(outerTheme(), props.theme);
   const styleSheet = () =>
     props.withCssVariables
-      ? themeStyleSheet(props.theme ?? {}, props.cssVariablesSelector)
+      ? themeStyleSheet(
+          props.theme ?? {},
+          props.cssVariablesSelector,
+          resolvedDeclarationsOf(props.cssVariablesResolver?.(mergedTheme())),
+        )
       : undefined;
   return (
     <PageNonceContext value={() => nonceOf(props.getStyleNonce?.()) ?? outerNonce()}>
       <ColorSchemeContext value={colorScheme}>
         <EnvContext value={() => props.env ?? outerEnv()}>
-          <ThemeContext value={() => mergeThemes(outerTheme(), props.theme)}>
+          <ThemeContext value={mergedTheme}>
             <Show when={styleSheet()}>{(css) => <LibraryStyle of="theme" css={css()} />}</Show>
             <Show when={ownsScheme && colorScheme.transitionsStopped()}>
               <LibraryStyle of={transitionStopRules} css={transitionStopRule} />

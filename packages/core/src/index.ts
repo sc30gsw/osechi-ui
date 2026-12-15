@@ -60,6 +60,10 @@ export { type OsechiComputedColorScheme } from "#/src/computed-color-scheme.ts";
 export { createModalsStack, type ModalsStack } from "#/src/create-modals-stack.ts";
 export { createTheme, type OsechiTheme } from "#/src/create-theme.ts";
 export {
+  type OsechiCssVariables,
+  type OsechiCssVariablesResolver,
+} from "#/src/css-variables-resolver.ts";
+export {
   createDirection,
   type Direction,
   DirectionProvider,

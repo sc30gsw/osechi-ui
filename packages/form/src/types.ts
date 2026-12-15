@@ -189,7 +189,13 @@ export type ErrorsUpdate =
 
 type WhenSync<Rules, Sync> = [HasAsyncRules<Rules>] extends [false] ? Sync : never;
 
-export type CreateFormInput<Values, TransformedValues = Values, Rules = undefined> = {
+type TransformRequirement<Values, TransformedValues> = [Values] extends [TransformedValues]
+  ? [TransformedValues] extends [Values]
+    ? unknown
+    : { transformValues: (values: Values) => TransformedValues }
+  : { transformValues: (values: Values) => TransformedValues };
+
+export type CreateFormOptions<Values, TransformedValues = Values, Rules = undefined> = {
   name?: string;
   mode?: FormMode;
   initialValues?: ReadOnce<Values>;
@@ -212,6 +218,13 @@ export type CreateFormInput<Values, TransformedValues = Values, Rules = undefine
   cascadeUpdates?: boolean;
   resolveValidationError?: ResolveValidationError;
 };
+
+export type CreateFormInput<
+  Values,
+  TransformedValues = Values,
+  Rules = undefined,
+> = CreateFormOptions<Values, TransformedValues, Rules> &
+  TransformRequirement<Values, TransformedValues>;
 
 export type CreateFormReturn<Values, TransformedValues = Values, Rules = undefined> = {
   readonly values: Values;

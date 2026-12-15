@@ -8,6 +8,7 @@ import { isDeepEqual } from "#/src/internal-values.ts";
 import { createWatchers } from "#/src/internal-watch.ts";
 import {
   type CreateFormInput,
+  type CreateFormOptions,
   type CreateFormReturn,
   type FormErrors,
   type FormFieldSubscriber,
@@ -70,8 +71,8 @@ function mergedProps(props: InputProps, extra: object | undefined | void): Input
  */
 export function createForm<
   Values extends object,
-  TransformedValues,
-  Rules extends FormValidateInput<Values>,
+  TransformedValues = Values,
+  Rules extends FormValidateInput<Values> = SyncFormRulesRecord<Values>,
 >(
   options: CreateFormInput<Values, TransformedValues, Rules> & { validate: Rules },
 ): CreateFormReturn<Values, TransformedValues, Rules>;
@@ -82,8 +83,8 @@ export function createForm<
   options?: CreateFormInput<Values, TransformedValues, SyncFormRulesRecord<Values>>,
 ): CreateFormReturn<Values, TransformedValues, SyncFormRulesRecord<Values>>;
 export function createForm<Values extends object, TransformedValues>(
-  options?: CreateFormInput<Values, TransformedValues, FormValidateInput<Values>>,
-): CreateFormReturn<Values, TransformedValues> {
+  options?: CreateFormOptions<Values, Values | TransformedValues, FormValidateInput<Values>>,
+): CreateFormReturn<Values, Values | TransformedValues> {
   const staged = createStaged<FormState<Values>, FormView<Values>>(
     {
       values: options?.initialValues ?? ({} as Values),
@@ -159,7 +160,7 @@ export function createForm<Values extends object, TransformedValues>(
     watchers.notifyChanged(previous, values);
   };
 
-  const setValues: CreateFormReturn<Values, TransformedValues>["setValues"] = (update) => {
+  const setValues: CreateFormReturn<Values, Values | TransformedValues>["setValues"] = (update) => {
     const previous = state().values;
     const resolved = typeof update === "function" ? update(previous) : update;
     const values = { ...previous, ...resolved };
@@ -210,7 +211,7 @@ export function createForm<Values extends object, TransformedValues>(
     writeField(path, () => value, true);
   };
 
-  const setErrors: CreateFormReturn<Values, TransformedValues>["setErrors"] = (update) => {
+  const setErrors: CreateFormReturn<Values, Values | TransformedValues>["setErrors"] = (update) => {
     const current = state().errors;
     const next = typeof update === "function" ? update(current) : update;
     if (next !== current) staged.write({ errors: filterErrors(next) });
@@ -309,7 +310,7 @@ export function createForm<Values extends object, TransformedValues>(
     );
   };
 
-  const form: CreateFormReturn<Values, TransformedValues> = {
+  const form: CreateFormReturn<Values, Values | TransformedValues> = {
     get values() {
       return staged.view().values;
     },
@@ -333,9 +334,7 @@ export function createForm<Values extends object, TransformedValues>(
     resetField,
     getTransformedValues: (values) => {
       const input = values ?? state().values;
-      return options?.transformValues
-        ? options.transformValues(input)
-        : (input as unknown as TransformedValues);
+      return options?.transformValues ? options.transformValues(input) : input;
     },
     setErrors,
     setFieldError,

@@ -350,6 +350,31 @@ describe("the event's default", () => {
     });
     expect(handleSubmit).toHaveBeenCalledTimes(1);
   });
+
+  test("a form with a control named submit is still submitted natively once asynchronous rules pass", async () => {
+    const submit = nativeSubmits();
+    const form = mountForm({
+      initialValues: { a: "" },
+      validate: { a: async () => null },
+      onSubmitPreventDefault: "never",
+    });
+    const handleSubmit = vi.fn();
+    const host = renderView(() => (
+      <form onSubmit={form.onSubmit(handleSubmit)}>
+        <input {...form.getInputProps("a")} />
+        <button type="submit" name="submit">
+          Send
+        </button>
+      </form>
+    ));
+
+    buttonIn(host).click();
+
+    await vi.waitFor(() => {
+      expect(submit).toHaveBeenCalledTimes(1);
+    });
+    expect(handleSubmit).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("submitting", () => {

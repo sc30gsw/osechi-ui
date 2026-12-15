@@ -47,5 +47,8 @@ export function wouldSubmit(event: Event | undefined): boolean {
 }
 
 export function submitNatively(root: Element | undefined): void {
-  if (root?.localName === formName) call(root, "submit");
+  if (root?.localName !== formName) return;
+  const prototype = Reflect.getPrototypeOf(root);
+  const submit: unknown = prototype === null ? undefined : Reflect.get(prototype, "submit");
+  if (typeof submit === "function") Reflect.apply(submit, root, []);
 }

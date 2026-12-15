@@ -27,7 +27,11 @@ describe("the colour-scheme manager of a provider in a freshly hydrated page", (
     const chosen = memory.getByLabel(schemeTexts.memoryChosen);
     const held = memory.getByLabel(schemeTexts.memoryHeld);
 
-    await caption(browser, component, "Step 1. The memory section holds nothing and shows light.");
+    await caption(
+      browser,
+      component,
+      "Step 1. Before: the memory section holds nothing and shows light.",
+    );
     await expect.poll(() => chosen.textContent()).toBe("light");
     await expect.poll(() => held.textContent()).toBe(schemeTexts.memoryNothing);
     await expect.poll(() => memory.getAttribute(ownerAttribute)).toBe("light");
@@ -36,7 +40,7 @@ describe("the colour-scheme manager of a provider in a freshly hydrated page", (
     await caption(
       browser,
       component,
-      "Step 2. Dark is pressed. The manager holds dark and the section's data-osechi-color-scheme is dark.",
+      "Step 2. After pressing Dark: the manager holds dark and the section's data-osechi-color-scheme is dark.",
     );
     await expect.poll(() => chosen.textContent()).toBe("dark");
     await expect.poll(() => held.textContent()).toBe("dark");
@@ -46,7 +50,7 @@ describe("the colour-scheme manager of a provider in a freshly hydrated page", (
     await caption(
       browser,
       component,
-      "Step 3. Clear is pressed. The manager holds nothing and the section is back to light.",
+      "Step 3. After pressing Clear: the manager holds nothing and the section is back to light, as it was before.",
     );
     await expect.poll(() => chosen.textContent()).toBe("light");
     await expect.poll(() => held.textContent()).toBe(schemeTexts.memoryNothing);
@@ -56,7 +60,7 @@ describe("the colour-scheme manager of a provider in a freshly hydrated page", (
     await caption(
       browser,
       component,
-      "Step 4. Dark is pressed on the page's own provider. Local storage keeps dark and the page shows dark.",
+      "Step 4. After pressing Dark on the page's own provider: local storage keeps dark and the page shows dark.",
     );
     await expect.poll(() => page2.getByLabel(schemeTexts.chosen).textContent()).toBe("dark");
     expect(await page.evaluate((key) => localStorage.getItem(key), playgroundColorSchemeKey)).toBe(
@@ -68,7 +72,7 @@ describe("the colour-scheme manager of a provider in a freshly hydrated page", (
     await caption(
       browser,
       component,
-      "Step 5. Clear is pressed. Local storage keeps nothing and the page is back to its default.",
+      "Step 5. After pressing Clear: local storage keeps nothing and the page is back to its default, as it was before.",
     );
     expect(
       await page.evaluate((key) => localStorage.getItem(key), playgroundColorSchemeKey),

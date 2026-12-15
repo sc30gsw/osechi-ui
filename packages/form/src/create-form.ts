@@ -262,8 +262,10 @@ export function createForm<Values extends object, TransformedValues>(
     return result;
   };
 
-  const isValid = (path?: string) =>
-    path === undefined ? !validationOf().hasErrors : !fieldValidationOf(path).hasError;
+  const isValid = (path?: string) => {
+    staged.track();
+    return path === undefined ? !validationOf().hasErrors : !fieldValidationOf(path).hasError;
+  };
 
   const valueAt = (path: string) => getPath(path, staged.view().values);
 

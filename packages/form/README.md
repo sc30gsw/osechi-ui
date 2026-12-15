@@ -35,7 +35,7 @@ function Profile() {
 }
 ```
 
-A command writes at once to the form's own state, so `getValues()`, `isTouched()`, `isDirty()` and the next command see it in the same tick. `form.values`, `form.errors` and `form.initialized` are a mirror of that state that shows it after Solid's next flush, and `getInputProps().value`, `.checked` and `.error` and the accessor `watchValue()` returns read the same mirror.
+A command writes at once to the form's own state, so `getValues()`, `isTouched()`, `isDirty()` and the next command see it in the same tick. `form.values`, `form.errors` and `form.initialized` are a mirror of that state that shows it after Solid's next flush, and `getInputProps().value`, `.checked` and `.error` and the accessor `watchValue()` returns read the same mirror. `isTouched()`, `isDirty()` and `isValid()` run a tracking reader again at that flush, so `disabled={!form.isValid()}` follows the input; `getValues()` tracks nothing.
 
 A list command moves touched state with the items, as it moves errors: after `removeListItem("items", 0)` the touched state of `items.1` is that of `items.0`. The reference leaves touched state where it was.
 

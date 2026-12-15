@@ -5,6 +5,7 @@ import {
   createColorScheme,
   createTheme,
   localStorageColorSchemeManager,
+  OptionalPortal,
   type OsechiColorScheme,
   type OsechiColorSchemeManager,
   type OsechiComputedColorScheme,
@@ -302,6 +303,33 @@ function settlesOnLight(
   };
 }
 
+const portalledText = "Portalled text";
+
+export const EnvTestRendersAPortalInPlace: Story = {
+  args: { env: "test" },
+  render: (args) => (
+    <OnItsOwnElement {...args}>
+      <OptionalPortal>{portalledText}</OptionalPortal>
+    </OnItsOwnElement>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("region")).toHaveTextContent(portalledText);
+  },
+};
+
+export const EnvDefaultMovesAPortalToTheBody: Story = {
+  args: { env: "default" },
+  render: (args) => (
+    <OnItsOwnElement {...args}>
+      <OptionalPortal>{portalledText}</OptionalPortal>
+    </OnItsOwnElement>
+  ),
+  play: async ({ canvas }) => {
+    await waitFor(() => expect(document.body).toHaveTextContent(portalledText));
+    await expect(canvas.getByRole("region")).not.toHaveTextContent(portalledText);
+  },
+};
+
 export const DefaultsToLight: Story = settlesOnLight({}, "light");
 
 export const FollowsTheSystemWhenItsDefaultIsAuto: Story = {
@@ -361,6 +389,58 @@ export const TwoProvidersFollowOneKey: Story = {
     await waitFor(() => everyRegionIn(canvas, "dark", 2));
     await userEvent.click(canvas.getByRole("button", { name: "Clear in the second" }));
     await waitFor(() => everyRegionIn(canvas, "light", 2));
+  },
+};
+
+function SchemeButtonsThatKeepTransitions() {
+  const { setColorScheme } = createColorScheme({ keepTransitions: true });
+  return <Button onClick={() => setColorScheme("light")}>Light, keeping transitions</Button>;
+}
+
+function SchemeButtonsThatStopTransitions() {
+  const { setColorScheme } = createColorScheme();
+  return <Button onClick={() => setColorScheme("dark")}>Dark, stopping transitions</Button>;
+}
+
+function addsOfTheTransitionStop(): { count: () => number; stop: () => void } {
+  let added = 0;
+  const watch = new MutationObserver((records) => {
+    for (const { addedNodes } of records) {
+      for (const node of addedNodes) {
+        if (node instanceof Element && node.matches('style[data-osechi-rules="transition-stop"]')) {
+          added += 1;
+        }
+      }
+    }
+  });
+  watch.observe(document.body, { childList: true, subtree: true });
+  return { count: () => added, stop: () => watch.disconnect() };
+}
+
+export const ASchemeChangeStopsTransitionsUnlessKept: Story = {
+  render: (args) => (
+    <OnItsOwnElement
+      {...args}
+      colorSchemeManager={localStorageColorSchemeManager({ key: storageKeys.shared })}
+    >
+      <SchemeButtonsThatStopTransitions />
+      <SchemeButtonsThatKeepTransitions />
+    </OnItsOwnElement>
+  ),
+  play: async ({ canvas }) => {
+    const adds = addsOfTheTransitionStop();
+    try {
+      await userEvent.click(canvas.getByRole("button", { name: "Dark, stopping transitions" }));
+      await waitFor(() => expect(adds.count()).toBe(1));
+      await userEvent.click(canvas.getByRole("button", { name: "Light, keeping transitions" }));
+      await waitFor(() =>
+        expect(canvas.getByRole("region")).toHaveAttribute(colorSchemeAttribute, "light"),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      await expect(adds.count()).toBe(1);
+    } finally {
+      adds.stop();
+    }
   },
 };
 

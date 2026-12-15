@@ -17,6 +17,7 @@ import {
   unheldInputWiring,
 } from "#/packages/core/src/input-states.ts";
 import { isCovered, stackAfter, topOf } from "#/packages/core/src/modal-stack.ts";
+import { stopAfter, type StopEvent } from "#/packages/core/src/transition-stop.ts";
 import { stepPastDisabled } from "#/packages/core/src/roving-step.ts";
 import {
   afterClick,
@@ -369,5 +370,27 @@ export function modalStackSuccessors(vars: Vars): Successor[] {
     ]),
     ...(top === undefined ? [] : [become("escape", stackAfter(stack, { closes: top }))]),
     become("closeAll", stackAfter(stack, { closesAll: true })),
+  ];
+}
+
+const stopEvents = ["mount", "change", "settle", "unmount"] as const satisfies readonly StopEvent[];
+
+export function transitionStopSuccessors(vars: Vars): Successor[] {
+  const stop = {
+    alive: vars.alive === true,
+    keeps: vars.keeps === true,
+    stopped: vars.stopped === true,
+  };
+  return [
+    ...stopEvents.flatMap((event) => {
+      const next = stopAfter(stop, event);
+      const taken =
+        (event === "mount" && !stop.alive) ||
+        event === "change" ||
+        (event === "settle" && stop.stopped) ||
+        (event === "unmount" && stop.alive);
+      return taken ? [{ label: event, to: { ...vars, ...next } }] : [];
+    }),
+    { label: "toggleKeep", to: { ...vars, keeps: !stop.keeps } },
   ];
 }

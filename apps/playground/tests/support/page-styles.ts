@@ -1,6 +1,9 @@
 import type { Page } from "playwright";
 import { BEHAVIOUR_SDK_LAYER } from "../../../../packages/core/build-pipeline.mjs";
-import { libraryStyleMark } from "../../../../packages/core/src/style-prop-table.ts";
+import {
+  libraryStyleMark,
+  transitionStopRules,
+} from "../../../../packages/core/src/style-prop-table.ts";
 
 export function stylesAddedToThePage(page: Page): Promise<string[]> {
   return page.evaluate(
@@ -34,47 +37,51 @@ export function inALayerOrSetsMoreThanCustomProperties(rule: PageStyleRule): boo
 }
 
 export function pageStyleRules(page: Page): Promise<PageStyleRule[]> {
-  return page.evaluate((mark) => {
-    const found: PageStyleRule[] = [];
-    const walk = (
-      rules: CSSRuleList,
-      layers: string[],
-      source: Pick<PageStyleRule, "addedAtRunTime" | "fromTheLibrary">,
-    ) => {
-      for (const rule of rules) {
-        if (rule instanceof CSSLayerBlockRule) {
-          walk(rule.cssRules, [...layers, rule.name], source);
-          continue;
-        }
-        const style = rule instanceof CSSStyleRule ? rule.style : undefined;
-        found.push({
-          ...source,
-          layers: rule instanceof CSSLayerStatementRule ? [...layers, ...rule.nameList] : layers,
-          properties:
-            "style" in rule && rule.style instanceof CSSStyleDeclaration
-              ? Array.from(rule.style)
+  return page.evaluate(
+    ([mark, stopRules]) => {
+      const found: PageStyleRule[] = [];
+      const walk = (
+        rules: CSSRuleList,
+        layers: string[],
+        source: Pick<PageStyleRule, "addedAtRunTime" | "fromTheLibrary">,
+      ) => {
+        for (const rule of rules) {
+          if (rule instanceof CSSLayerBlockRule) {
+            walk(rule.cssRules, [...layers, rule.name], source);
+            continue;
+          }
+          const style = rule instanceof CSSStyleRule ? rule.style : undefined;
+          found.push({
+            ...source,
+            layers: rule instanceof CSSLayerStatementRule ? [...layers, ...rule.nameList] : layers,
+            properties:
+              "style" in rule && rule.style instanceof CSSStyleDeclaration
+                ? Array.from(rule.style)
+                : [],
+            important: style
+              ? Array.from(style).filter((name) => style.getPropertyPriority(name) === "important")
               : [],
-          important: style
-            ? Array.from(style).filter((name) => style.getPropertyPriority(name) === "important")
-            : [],
-          text: rule.cssText,
-        });
-        if ("cssRules" in rule && rule.cssRules instanceof CSSRuleList) {
-          walk(rule.cssRules, layers, source);
+            text: rule.cssText,
+          });
+          if ("cssRules" in rule && rule.cssRules instanceof CSSRuleList) {
+            walk(rule.cssRules, layers, source);
+          }
         }
+      };
+      for (const sheet of document.styleSheets) {
+        const owner = sheet.ownerNode;
+        if (owner instanceof HTMLStyleElement && owner.getAttribute(mark) === stopRules) continue;
+        const fromTheLibrary = owner instanceof HTMLStyleElement && owner.hasAttribute(mark);
+        walk(sheet.cssRules, [], {
+          addedAtRunTime: owner instanceof HTMLStyleElement && !fromTheLibrary,
+          fromTheLibrary,
+        });
       }
-    };
-    for (const sheet of document.styleSheets) {
-      const owner = sheet.ownerNode;
-      const fromTheLibrary = owner instanceof HTMLStyleElement && owner.hasAttribute(mark);
-      walk(sheet.cssRules, [], {
-        addedAtRunTime: owner instanceof HTMLStyleElement && !fromTheLibrary,
-        fromTheLibrary,
-      });
-    }
-    for (const sheet of document.adoptedStyleSheets) {
-      walk(sheet.cssRules, [], { addedAtRunTime: true, fromTheLibrary: false });
-    }
-    return found;
-  }, libraryStyleMark);
+      for (const sheet of document.adoptedStyleSheets) {
+        walk(sheet.cssRules, [], { addedAtRunTime: true, fromTheLibrary: false });
+      }
+      return found;
+    },
+    [libraryStyleMark, transitionStopRules] as const,
+  );
 }

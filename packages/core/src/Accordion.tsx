@@ -9,6 +9,7 @@ import {
   type AccordionHeadingOrder,
   type AccordionVariant,
 } from "#/src/accordion-context.ts";
+import { createEnv } from "#/src/env.ts";
 import { focusStep } from "#/src/accordion-focus.ts";
 import { AccordionChevron } from "#/src/AccordionChevron.tsx";
 import { AccordionControl } from "#/src/AccordionControl.tsx";
@@ -178,12 +179,14 @@ export function Accordion(rawProps: AccordionProps) {
     },
     { defer: true },
   );
+  const env = createEnv();
   const { root } = behaviour.bind(
     createParts(accordionVariables, styles, props, {
       variables: {
         "accordion-chevron-size": "chevronSize",
         "accordion-radius": "radius",
-        "accordion-transition-duration": (given) => milliseconds(given.transitionDuration),
+        "accordion-transition-duration": (given) =>
+          env() === "test" ? "0ms" : milliseconds(given.transitionDuration),
       },
       mod: () => ({ accordion: true, variant: props.variant }),
       keep: [

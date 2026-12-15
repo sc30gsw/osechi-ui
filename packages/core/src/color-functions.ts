@@ -109,7 +109,7 @@ export function rgba(color: string, opacity: number): string {
   }
   if (color.startsWith("oklch")) {
     return color.includes("/")
-      ? color.replace(/\/\s*[\d.]+\s*\)/, `/ ${opacity})`)
+      ? color.replace(/\/\s*[\d.]+%?\s*\)/, `/ ${opacity})`)
       : color.replace(")", ` / ${opacity})`);
   }
   const { r, g, b } = toRgba(color);

@@ -10,7 +10,7 @@ type Staged<State extends object, View extends object> = {
 
 type Mirror<View> = { view: View; revision: number };
 
-type Rows = { ids: WeakMap<object, number>; next: number };
+type Rows = { next: number };
 
 const plainTag = "[object Object]";
 
@@ -20,44 +20,61 @@ function isPlain(value: unknown): value is object {
   return isContainer(value) && tagOf(value) === plainTag;
 }
 
-function rowId(rows: Rows, item: object, matched: unknown, used: Set<number>): number {
-  const own = rows.ids.get(item);
-  const inherited = isContainer(matched) ? rows.ids.get(matched) : undefined;
-  const id = own ?? inherited;
-  if (id !== undefined && !used.has(id)) {
-    if (own === undefined) rows.ids.set(item, id);
-    return id;
+function slotsOf(list: readonly unknown[], before: readonly unknown[]): (number | undefined)[] {
+  const slots = list.map((item, index) => (Object.is(before[index], item) ? index : undefined));
+  const claimed = new Set(slots);
+  const free = new Map<unknown, number[]>();
+  for (const [index, item] of before.entries()) {
+    if (claimed.has(index)) continue;
+    const indexes = free.get(item);
+    if (indexes === undefined) free.set(item, [index]);
+    else indexes.push(index);
   }
-  rows.next += 1;
-  if (own === undefined) rows.ids.set(item, rows.next);
-  return rows.next;
+  const kept = slots.map((slot, index) => slot ?? free.get(list[index])?.shift());
+  const taken = new Set(kept);
+  return kept.map((slot, index) =>
+    slot === undefined && index < before.length && !taken.has(index) ? index : slot,
+  );
 }
 
-function copyList(list: readonly unknown[], before: readonly unknown[], rows: Rows): unknown[] {
-  const priorItems = new Set(before);
-  const nextItems = new Set(list);
-  const used = new Set<number>();
+function copyList(
+  list: readonly unknown[],
+  before: readonly unknown[],
+  shown: readonly unknown[],
+  rows: Rows,
+): unknown[] {
+  const slots = slotsOf(list, before);
   return list.map((item, index) => {
     if (!isContainer(item)) return item;
-    const prior: unknown = before[index];
-    const matched = priorItems.has(item) ? item : nextItems.has(prior) ? undefined : prior;
-    const id = rowId(rows, item, matched, used);
-    used.add(id);
-    const copy = freshCopy(item, matched, rows);
+    const slot = slots[index];
+    const previous = slot === undefined ? undefined : shown[slot];
+    const prior: unknown = isContainer(previous) ? keyOfRow(previous) : undefined;
+    const id = typeof prior === "number" ? prior : (rows.next += 1);
+    const copy = freshCopy(item, slot === undefined ? undefined : before[slot], previous, rows);
     if (copy !== item) Object.defineProperty(copy, rowKey, { value: id });
     return copy;
   });
 }
 
-function freshCopy<Value>(value: Value, previous: unknown, rows: Rows): Value {
+function freshCopy<Value>(value: Value, before: unknown, shown: unknown, rows: Rows): Value {
   if (Array.isArray(value)) {
-    return copyList(value, Array.isArray(previous) ? previous : [], rows) as Value;
+    return copyList(
+      value,
+      Array.isArray(before) ? before : [],
+      Array.isArray(shown) ? shown : [],
+      rows,
+    ) as Value;
   }
   if (!isPlain(value)) return value;
   const copy: object = Object.create(Object.getPrototypeOf(value));
   for (const [key, member] of Object.entries(value)) {
     Object.defineProperty(copy, key, {
-      value: freshCopy(member, isPlain(previous) ? Reflect.get(previous, key) : undefined, rows),
+      value: freshCopy(
+        member,
+        isPlain(before) ? Reflect.get(before, key) : undefined,
+        isPlain(shown) ? Reflect.get(shown, key) : undefined,
+        rows,
+      ),
       writable: true,
       enumerable: true,
       configurable: true,
@@ -78,12 +95,15 @@ export function createStaged<State extends object, View extends object>(
   initial: State,
   viewOf: (state: State) => View,
 ): Staged<State, View> {
-  const rows: Rows = { ids: new WeakMap(), next: 0 };
-  const cell = { state: initial, revision: 0, shown: viewOf(initial) };
-  const [mirror, setMirror] = createStore<Mirror<View>>({
-    view: freshCopy(cell.shown, undefined, rows),
+  const rows: Rows = { next: 0 };
+  const shown = viewOf(initial);
+  const cell = {
+    state: initial,
     revision: 0,
-  });
+    shown,
+    copy: freshCopy(shown, undefined, undefined, rows),
+  };
+  const [mirror, setMirror] = createStore<Mirror<View>>({ view: cell.copy, revision: 0 });
   return {
     read: () => cell.state,
     view: () => mirror.view,
@@ -93,8 +113,9 @@ export function createStaged<State extends object, View extends object>(
       cell.state = { ...cell.state, ...patch };
       cell.revision += 1;
       const shown = viewOf(cell.state);
-      const view = freshCopy(shown, cell.shown, rows);
+      const view = freshCopy(shown, cell.shown, cell.copy, rows);
       cell.shown = shown;
+      cell.copy = view;
       setMirror(reconcile({ view, revision: cell.revision }, keyOfRow));
     },
   };

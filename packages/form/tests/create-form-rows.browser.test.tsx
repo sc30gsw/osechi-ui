@@ -113,3 +113,55 @@ describe("a <For> over a list of form.values", () => {
     expect(view.rows()).toStrictEqual(["c", "bbb-second"]);
   });
 });
+
+describe("a <For> over a list that holds one item twice", () => {
+  test("keeps the second row through writes to another field and to the row", () => {
+    const form = mountForm({ initialValues: { items: [] as Item[], other: "" } });
+    const view = renderRows(form);
+    const empty = { name: "" };
+    form.insertListItem("items", empty);
+    form.insertListItem("items", empty);
+    flush();
+    view.marks[1]?.("-second");
+    flush();
+    const [, second] = view.elements();
+
+    form.setFieldValue("other", "a");
+    flush();
+    form.setFieldValue("other", "ab");
+    flush();
+    form.setFieldValue("other", "abc");
+    flush();
+    expect(view.rows()).toStrictEqual(["", "-second"]);
+    expect(view.elements()[1]).toBe(second);
+
+    form.setFieldValue("items.1.name", "x");
+    flush();
+    expect(view.rows()).toStrictEqual(["", "x-second"]);
+    expect(view.elements()[1]).toBe(second);
+    expect(view.marks).toHaveLength(2);
+  });
+
+  test("keeps both rows when setValues holds an item and its edited copy", () => {
+    const form = mountForm({ initialValues: { items: [{ name: "a" }], other: "" } });
+    const [original] = form.getValues().items;
+    form.setFieldValue("items.0.name", "aa");
+    const [edited] = form.getValues().items;
+    if (original === undefined || edited === undefined) throw new Error("the list has an item");
+    form.setValues({ items: [original, edited] });
+    flush();
+    const view = renderRows(form);
+    view.marks[0]?.("-first");
+    view.marks[1]?.("-second");
+    flush();
+    const rows = view.elements();
+
+    form.setFieldValue("other", "a");
+    flush();
+    form.setFieldValue("other", "ab");
+    flush();
+
+    expect(view.rows()).toStrictEqual(["a-first", "aa-second"]);
+    expect(view.elements()).toStrictEqual(rows);
+  });
+});

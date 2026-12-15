@@ -1,4 +1,5 @@
 import { isRecord } from "#/src/box-mod.ts";
+import { hiddenInAScheme } from "#/src/style-prop-table.ts";
 import { schemeToggles } from "#/src/color-table.ts";
 import { isWritableValue, type OsechiTheme } from "#/src/create-theme.ts";
 import { warnInTheBrowserDuringDevelopment } from "#/src/development-warning.ts";
@@ -17,6 +18,11 @@ export type OsechiCssVariablesResolver = (theme: OsechiTheme) => OsechiCssVariab
 
 const customPropertyName = /^--[\w-]+$/;
 
+const keptByTheLibrary = new Set<string>([
+  ...Object.values(schemeToggles),
+  ...hiddenInAScheme.map(({ property }) => property),
+]);
+
 function writableEntries(given: unknown, group: string): Map<string, string> {
   const entries = new Map<string, string>();
   if (given === undefined) return entries;
@@ -28,12 +34,12 @@ function writableEntries(given: unknown, group: string): Map<string, string> {
     return entries;
   }
   for (const [name, value] of Object.entries(given)) {
-    if (customPropertyName.test(name) && isWritableValue(value)) {
+    if (customPropertyName.test(name) && !keptByTheLibrary.has(name) && isWritableValue(value)) {
       entries.set(name, value);
     } else {
       warnInTheBrowserDuringDevelopment(
         () =>
-          `cssVariablesResolver gave ${group} ${JSON.stringify(name)}: ${JSON.stringify(value)}, which is no custom property with a value that can be written, so it is left out.`,
+          `cssVariablesResolver gave ${group} ${JSON.stringify(name)}: ${JSON.stringify(value)}, which is no custom property the library leaves to a consumer or has no value that can be written, so it is left out.`,
       );
     }
   }
@@ -42,9 +48,9 @@ function writableEntries(given: unknown, group: string): Map<string, string> {
 
 function declarationOf(name: string, light: string | undefined, dark: string | undefined): string {
   if (light === dark) return `${name}:${light};`;
-  if (light === undefined) return `${name}:var(${schemeToggles.dark}) ${dark};`;
-  if (dark === undefined) return `${name}:var(${schemeToggles.light}) ${light};`;
-  return `${name}:var(${schemeToggles.dark},${light}) var(${schemeToggles.light},${dark});`;
+  if (light === undefined) return `${name}:var(${schemeToggles.dark})${dark};`;
+  if (dark === undefined) return `${name}:var(${schemeToggles.light})${light};`;
+  return `${name}:var(${schemeToggles.dark},${light})var(${schemeToggles.light},${dark});`;
 }
 
 export function resolvedDeclarationsOf(given: unknown): string[] {

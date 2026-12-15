@@ -1,5 +1,5 @@
 import { createComponent, render } from "@solidjs/web";
-import { flush } from "solid-js";
+import { createSignal, flush } from "solid-js";
 import { afterAll, afterEach, beforeAll, expect, test, vi } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
 
@@ -211,9 +211,87 @@ test(
       cssVariablesResolver: () => ({ variables: { "--probe-sheet": "6px" } }),
     });
     const sheet = document.querySelector<HTMLStyleElement>('style[data-osechi-rules="theme"]');
-    expect(sheet?.nonce || sheet?.getAttribute("nonce")).toBe("resolver-nonce");
+    expect(sheet?.nonce).toBe("resolver-nonce");
     expect(sheet?.textContent).toContain("--probe-sheet:6px");
+    expect(document.querySelectorAll('style[data-osechi-rules="theme"]')).toHaveLength(1);
+    expect(sheet?.textContent).toContain(
+      "@scope (#resolved){:where(:scope,[data-osechi-color-scheme]){--probe-sheet:6px;}}",
+    );
     expect(sheet?.textContent).not.toContain("@layer");
     expect(sheet?.textContent).not.toMatch(/(^|\})#resolved/);
+  },
+);
+
+test(
+  "a quoted value that holds a line break is left out and does not take the entries after it",
+  { tags: ["rule:css-variables-resolver"] },
+  () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { host } = mounted({
+      cssVariablesResolver: () => ({
+        variables: { "--probe-broken": "'a\nb'", "--probe-after": "8px" },
+        light: { "--probe-light-after": "9px" },
+      }),
+    });
+    expect(read(host, "--probe-after")).toBe("8px");
+    expect(read(host, "--probe-light-after")).toBe("9px");
+    expect(read(host, "--probe-broken")).toBe("");
+    expect(warn).toHaveBeenCalledTimes(1);
+  },
+);
+
+test(
+  "a value for one scheme, or a different value for each, computes with no space around it",
+  { tags: ["rule:css-variables-resolver"] },
+  () => {
+    const { islands } = mounted(
+      {
+        cssVariablesResolver: () => ({
+          light: { "--probe-one": "5px", "--probe-two": "red" },
+          dark: { "--probe-two": "blue" },
+        }),
+      },
+      ["light", "dark"],
+    );
+    const [light, dark] = islands;
+    const raw = (element: Element, name: string) =>
+      getComputedStyle(element).getPropertyValue(name);
+    expect(raw(light, "--probe-one")).toBe("5px");
+    expect(raw(light, "--probe-two")).toBe("red");
+    expect(raw(dark, "--probe-two")).toBe("blue");
+  },
+);
+
+test(
+  "a name the library keeps for itself is left out, so it cannot switch the scheme's toggles or show a hidden part",
+  { tags: ["rule:css-variables-resolver"] },
+  () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { islands } = mounted(
+      {
+        cssVariablesResolver: () => ({
+          variables: { "--osechic-in-dark": "x", "--probe-kept": "1px" },
+        }),
+      },
+      ["light"],
+    );
+    expect(read(islands[0], "--osechic-in-dark")).not.toBe("x");
+    expect(read(islands[0], "--probe-kept")).toBe("1px");
+    expect(warn).toHaveBeenCalledTimes(1);
+  },
+);
+
+test(
+  "the sheet is written again when a signal the resolver reads changes",
+  { tags: ["rule:css-variables-resolver"] },
+  () => {
+    const [gap, setGap] = createSignal("3px");
+    const { host } = mounted({
+      cssVariablesResolver: () => ({ variables: { "--probe-live": gap() } }),
+    });
+    expect(read(host, "--probe-live")).toBe("3px");
+    setGap("11px");
+    flush();
+    expect(read(host, "--probe-live")).toBe("11px");
   },
 );

@@ -128,11 +128,14 @@ const closerOf: Readonly<Record<string, string>> = { "(": ")", "[": "]" };
 
 const quotes = ['"', "'"];
 
+const lineBreaks = ["\n", "\r", "\f"];
+
 function isClosed(text: string): boolean {
   const open: string[] = [];
   let quote: string | undefined;
   for (const character of text) {
     if (quote !== undefined) {
+      if (lineBreaks.includes(character)) return false;
       if (character === quote) quote = undefined;
     } else if (quotes.includes(character)) {
       quote = character;
@@ -246,7 +249,7 @@ export function themeStyleSheet(
   selector: string,
   resolved: readonly string[] = [],
 ): string | undefined {
-  const placed: [rule: (block: string) => string, declarations: string[]][] = [
+  const placed: [rule: (block: string) => string, declarations: readonly string[]][] = [
     [
       (block) => `:where(${selector})${block}`,
       [
@@ -269,10 +272,7 @@ export function themeStyleSheet(
         `@scope (${selector}){:where(.${colorClass}:not(.${shadeClass},.${whiteTextClass}))${block}}`,
       primaryContrastDeclarationsOf(theme.primaryShade),
     ],
-    [
-      (block) => `@scope (${selector}){:where(:scope,[${colorSchemeAttribute}])${block}}`,
-      [...resolved],
-    ],
+    [(block) => `@scope (${selector}){:where(:scope,[${colorSchemeAttribute}])${block}}`, resolved],
   ];
   const rules = placed.flatMap(([rule, declarations]) =>
     declarations.length === 0 ? [] : [rule(`{${declarations.join("")}}`)],

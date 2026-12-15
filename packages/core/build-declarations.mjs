@@ -98,7 +98,7 @@ function declarationFiles(directory) {
     .map((entry) => join(entry.parentPath, entry.name));
 }
 
-export function buildDeclarations(packageRoot) {
+export function emitDeclarations(packageRoot, outputDirectory) {
   const require = createRequire(import.meta.url);
   const tsc = join(require.resolve("typescript/package.json"), "..", "bin", "tsc");
   const run = spawnSync(
@@ -112,7 +112,7 @@ export function buildDeclarations(packageRoot) {
       "--declaration",
       "--emitDeclarationOnly",
       "--outDir",
-      join(packageRoot, "dist"),
+      outputDirectory,
       "--rootDir",
       join(packageRoot, "src"),
     ],
@@ -121,8 +121,12 @@ export function buildDeclarations(packageRoot) {
   if (run.status !== 0 && run.status !== DECLARATIONS_WRITTEN_WITH_TYPE_ERRORS) {
     throw new Error(`tsc wrote no declarations:\n${run.stdout}${run.stderr}`);
   }
+  return declarationFiles(outputDirectory);
+}
+
+export function buildDeclarations(packageRoot) {
   const layout = libraryLayout(packageRoot, { ".ts": ".js", ".tsx": ".js" });
-  for (const file of declarationFiles(layout.outputDirectory)) {
+  for (const file of emitDeclarations(packageRoot, layout.outputDirectory)) {
     const name = relative(layout.outputDirectory, file);
     const source = join(layout.sourceDirectory, `${name.slice(0, -DECLARATION_SUFFIX.length)}.ts`);
     const text = readFileSync(file, "utf8");

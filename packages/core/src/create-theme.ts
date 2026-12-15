@@ -122,7 +122,7 @@ export type OsechiTheme = {
   components?: ThemeComponents;
 };
 
-const characterThatLeavesItsPlace = /[<!\\]|\/\*/;
+const characterThatLeavesItsPlace = /[<!\\\0]|\/\*/;
 
 const closerOf: Readonly<Record<string, string>> = { "(": ")", "[": "]" };
 

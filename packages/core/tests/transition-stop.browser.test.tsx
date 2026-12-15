@@ -144,6 +144,19 @@ test(
 );
 
 test(
+  "keepTransitions given as a function is read once for one change, not again when the scheme is written",
+  { tags: ["rule:colour-scheme-keep-transitions"] },
+  async () => {
+    const reads = vi.fn(() => false);
+    const { change, host } = scene({ keepTransitions: reads });
+    change();
+    await expect.poll(() => host.dataset.osechiColorScheme).toBe("dark");
+    await expect.poll(() => document.querySelector(stopRule)).toBeNull();
+    expect(reads).toHaveBeenCalledTimes(1);
+  },
+);
+
+test(
   "a component that leaves while the window is open takes the style with it, and a later change through its controls adds none",
   { tags: ["rule:colour-scheme-keep-transitions"] },
   async () => {

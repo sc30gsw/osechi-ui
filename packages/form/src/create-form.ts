@@ -54,6 +54,15 @@ function validatingAt(timing: Timing, path?: string): boolean {
   return path === undefined ? timing.form !== 0 || timing.fields.size > 0 : timing.fields.has(path);
 }
 
+function seesSame(shown: Timing, next: Timing): boolean {
+  return (
+    validatingAt(shown) === validatingAt(next) &&
+    shown.submitting === next.submitting &&
+    shown.fields.size === next.fields.size &&
+    Array.from(next.fields.keys()).every((path) => shown.fields.has(path))
+  );
+}
+
 function viewOf<Values>(state: FormState<Values>): FormView<Values> {
   return {
     values: state.values,
@@ -150,10 +159,12 @@ export function createForm<Values extends object, TransformedValues>(
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
   const lifetime = { disposed: false };
 
-  const advance = (event: TimingEvent): boolean => {
+  const advance = (event: TimingEvent, unseen = false): boolean => {
     if (lifetime.disposed) return false;
     const step = timingAfter(state().timing, event);
-    staged.write({ timing: step.timing });
+    const patch = { timing: step.timing };
+    if (unseen || seesSame(staged.published().timing, step.timing)) staged.stage(patch);
+    else staged.write(patch);
     return step.current;
   };
 
@@ -241,7 +252,7 @@ export function createForm<Values extends object, TransformedValues>(
   ): Result | Promise<Result> => {
     if (scope !== undefined) clearTimer(scope);
     const outcome = run(signalFor(scope));
-    advance({ kind: "start", path: scope });
+    advance({ kind: "start", path: scope }, !isThenable(outcome));
     const ticket = state().timing.issued;
     const settle = (result: Result): Result => {
       if (!advance({ kind: "settle", path: scope, ticket })) return { ...superseded };

@@ -1,8 +1,8 @@
-import { createRoot } from "solid-js";
+import { createEffect, createRoot } from "solid-js";
 import { render } from "@solidjs/web";
 import { afterEach, describe, expect, test, vi } from "vite-plus/test";
 import { createForm, FORM_INDEX } from "#/src/index.ts";
-import { flush, mountForm } from "#/tests/support/harness.ts";
+import { flush, mount, mountForm } from "#/tests/support/harness.ts";
 
 const atLeastTwo = (error: string) => (value: string) => (value.length < 2 ? error : null);
 
@@ -36,6 +36,36 @@ describe("validateInputOnChange", () => {
     form.setFieldValue("b", "valid");
     flush();
     expect(form.errors).toStrictEqual({});
+  });
+
+  test("a synchronous validation of a field re-runs no isDirty or isTouched reader beyond the edit's", () => {
+    const form = mountForm({
+      validateInputOnChange: true,
+      initialValues: { a: "" },
+      validate: { a: atLeastTwo("error-a") },
+    });
+    const reads = mount(() => {
+      const count = { runs: 0 };
+      createEffect(
+        () => {
+          count.runs += 1;
+          return [form.isDirty(), form.isTouched()];
+        },
+        () => undefined,
+      );
+      return count;
+    });
+    const before = reads.runs;
+
+    form.setFieldValue("a", "1");
+    flush();
+    expect(reads.runs).toBe(before + 1);
+    form.validateField("a");
+    form.validateField("a");
+    flush();
+
+    expect(reads.runs).toBe(before + 1);
+    expect(form.errors).toStrictEqual({ a: "error-a" });
   });
 
   test("a list validates only the paths it names", () => {

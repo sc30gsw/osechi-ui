@@ -13,6 +13,7 @@ import { LibraryStyle } from "#/src/library-style.tsx";
 import { localStorageColorSchemeManager } from "#/src/local-storage-manager.ts";
 import { type GetStyleNonce, nonceOf, PageNonceContext } from "#/src/run-time-style.ts";
 import { type DefaultValues, defaultsOf, type WithDefaults, withDefaults } from "#/src/parts.ts";
+import { transitionStopRules } from "#/src/style-prop-table.ts";
 import { ThemeContext, useTheme } from "#/src/theme-context.ts";
 
 export type OsechiProviderProps = ColorSchemeOptions & {
@@ -88,7 +89,7 @@ export function OsechiProvider(rawProps: OsechiProviderProps) {
           <ThemeContext value={() => mergeThemes(outerTheme(), props.theme)}>
             <Show when={styleSheet()}>{(css) => <LibraryStyle of="theme" css={css()} />}</Show>
             <Show when={ownsScheme && colorScheme.transitionsStopped()}>
-              <LibraryStyle of="transition-stop" css={transitionStopRule} />
+              <LibraryStyle of={transitionStopRules} css={transitionStopRule} />
             </Show>
             {props.children}
           </ThemeContext>

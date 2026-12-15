@@ -26,6 +26,8 @@ type AliasRow = { readonly aliasOf: string };
 
 export const stylePropClassPrefix = "sx";
 export const libraryStyleMark = "data-osechi-rules";
+
+export const transitionStopRules = "transition-stop";
 export const pixelsPerRem = 16;
 
 export const breakpointWidths = {

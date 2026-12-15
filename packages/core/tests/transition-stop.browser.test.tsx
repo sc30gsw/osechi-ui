@@ -1,6 +1,6 @@
 import { render } from "@solidjs/web";
 import { createSignal, flush } from "solid-js";
-import { afterAll, afterEach, beforeAll, expect, test } from "vite-plus/test";
+import { afterAll, afterEach, beforeAll, expect, test, vi } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
 
 const { OsechiProvider, createColorScheme } = (await import("#/dist/index.js")) as typeof Library;
@@ -212,5 +212,28 @@ test(
     const styles = document.querySelectorAll<HTMLStyleElement>(stopRule);
     expect(styles).toHaveLength(1);
     expect(styles[0]?.nonce).toBe("page-nonce");
+  },
+);
+
+test(
+  "a keepTransitions that reads a signal raises no Solid development diagnostic when the scheme changes",
+  { tags: ["rule:colour-scheme-keep-transitions"] },
+  async () => {
+    const [keeps] = createSignal(false);
+    const diagnostics: string[] = [];
+    const record = (...given: unknown[]) => {
+      diagnostics.push(given.map(String).join(" "));
+    };
+    const warn = vi.spyOn(console, "warn").mockImplementation(record);
+    const error = vi.spyOn(console, "error").mockImplementation(record);
+    try {
+      const { change } = scene({ keepTransitions: keeps });
+      change();
+      await expect.poll(() => document.querySelector(stopRule)).toBeNull();
+    } finally {
+      warn.mockRestore();
+      error.mockRestore();
+    }
+    expect(diagnostics).toEqual([]);
   },
 );

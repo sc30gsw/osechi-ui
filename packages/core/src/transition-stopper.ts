@@ -1,5 +1,5 @@
 import type { MaybeAccessor } from "@osechi/primitives";
-import { onCleanup } from "solid-js";
+import { onCleanup, untrack } from "solid-js";
 import { type StopEvent, stopAfter, type TransitionStop } from "#/src/transition-stop.ts";
 
 const stopWindowMilliseconds = 10;
@@ -20,7 +20,12 @@ export function createTransitionStopper(
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const apply = (event: StopEvent): void => {
-    const keeps = typeof keepTransitions === "function" ? keepTransitions() : keepTransitions;
+    const keeps =
+      event === "change"
+        ? untrack(() =>
+            typeof keepTransitions === "function" ? keepTransitions() : keepTransitions,
+          )
+        : stop.keeps;
     const next = stopAfter({ ...stop, keeps: keeps === true }, event);
     if (next.stopped && !stop.stopped) release = holdTransitions();
     if (!next.stopped && stop.stopped) {

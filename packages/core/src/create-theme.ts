@@ -124,6 +124,8 @@ export type OsechiTheme = {
 
 const characterThatLeavesItsPlace = /[<!\\]|\/\*/;
 
+const unquotedUrlThatHoldsAQuote = /url\(\s*[^'"\s)][^)]*['"(]/i;
+
 const closerOf: Readonly<Record<string, string>> = { "(": ")", "[": "]" };
 
 const quotes = ['"', "'"];
@@ -150,7 +152,10 @@ function isClosed(text: string): boolean {
 
 export function isWritable(text: string): boolean {
   return (
-    declarable(text) !== undefined && !characterThatLeavesItsPlace.test(text) && isClosed(text)
+    declarable(text) !== undefined &&
+    !characterThatLeavesItsPlace.test(text) &&
+    !unquotedUrlThatHoldsAQuote.test(text) &&
+    isClosed(text)
   );
 }
 

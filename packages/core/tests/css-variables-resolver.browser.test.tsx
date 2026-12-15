@@ -263,21 +263,32 @@ test(
 );
 
 test(
-  "a name the library keeps for itself is left out, so it cannot switch the scheme's toggles or show a hidden part",
+  "a scheme toggle or a hiding property of the library is left out, and the island keeps the values it has with no resolver",
   { tags: ["rule:css-variables-resolver"] },
   () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const kept = ["--osechic-in-dark", "--osechic-in-light", "--sx-light-hidden"];
+    const before = mounted({}, ["light"]);
+    const expected = kept.map((name) => read(before.islands[0], name));
+    for (const dispose of disposals.splice(0)) dispose();
+    for (const host of hosts.splice(0)) host.remove();
     const { islands } = mounted(
       {
         cssVariablesResolver: () => ({
-          variables: { "--osechic-in-dark": "x", "--probe-kept": "1px" },
+          variables: {
+            ...Object.fromEntries(kept.map((name) => [name, "x"])),
+            "--probe-kept": "1px",
+          },
         }),
       },
       ["light"],
     );
-    expect(read(islands[0], "--osechic-in-dark")).not.toBe("x");
+    expect(
+      kept.map((name) => read(islands[0], name)),
+      "kept names",
+    ).toEqual(expected);
     expect(read(islands[0], "--probe-kept")).toBe("1px");
-    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledTimes(kept.length);
   },
 );
 
@@ -293,5 +304,27 @@ test(
     setGap("11px");
     flush();
     expect(read(host, "--probe-live")).toBe("11px");
+  },
+);
+
+test(
+  "an unquoted url( that holds a quote or a bracket is left out and does not take the entries after it",
+  { tags: ["rule:css-variables-resolver"] },
+  () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const broken = ['url(a"b)")', "url(x'y)')", 'URL( a"b)")', "url(a(b))"];
+    const { host } = mounted({
+      cssVariablesResolver: () => ({
+        variables: {
+          ...Object.fromEntries(broken.map((value, index) => [`--probe-url-${index}`, value])),
+          "--probe-url-after": "8px",
+          "--probe-url-quoted": 'url("a.png")',
+        },
+      }),
+    });
+    expect(read(host, "--probe-url-after")).toBe("8px");
+    expect(read(host, "--probe-url-quoted")).toBe('url("a.png")');
+    for (const index of broken.keys()) expect(read(host, `--probe-url-${index}`)).toBe("");
+    expect(warn).toHaveBeenCalledTimes(broken.length);
   },
 );

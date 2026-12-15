@@ -43,6 +43,14 @@ function under(moved: MovedRows | undefined, key: string): MovedRows | undefined
   return moved?.at[0] === key ? { at: moved.at.slice(1), slots: moved.slots } : undefined;
 }
 
+function slotsFor(
+  list: readonly unknown[],
+  before: readonly unknown[],
+  moved: MovedRows | undefined,
+): readonly (number | undefined)[] {
+  return moved?.at.length === 0 ? moved.slots : slotsOf(list, before);
+}
+
 function copyList(
   list: readonly unknown[],
   before: readonly unknown[],
@@ -50,7 +58,7 @@ function copyList(
   rows: Rows,
   moved: MovedRows | undefined,
 ): unknown[] {
-  const slots = moved?.at.length === 0 ? moved.slots : slotsOf(list, before);
+  const slots = slotsFor(list, before, moved);
   return list.map((item, index) => {
     if (!isContainer(item)) return item;
     const slot = slots[index];

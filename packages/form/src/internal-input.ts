@@ -1,3 +1,5 @@
+import { type GetInputPropsType } from "#/src/types.ts";
+
 const elementNode = 1;
 
 type RadioOption = { value: unknown };
@@ -43,4 +45,55 @@ export function changedValue(next: unknown, option?: RadioOption): { value: unkn
   return isElement(control) && controlNames.includes(control.localName)
     ? { value: valueOfControl(control, option) }
     : undefined;
+}
+
+type Binding = {
+  value: () => unknown;
+  error: () => unknown;
+  change: (value: unknown) => void;
+  focus: () => void;
+  blur: () => void;
+};
+
+type Bound = {
+  type: GetInputPropsType;
+  withError: boolean;
+  withFocus: boolean;
+  options: Readonly<Record<string, unknown>> | undefined;
+};
+
+type BoundProps = {
+  onChange: (next: unknown) => void;
+  onInput: (next: unknown) => void;
+  [prop: string]: unknown;
+};
+
+function getterOf(read: () => unknown): PropertyDescriptor {
+  return { enumerable: true, configurable: true, get: read };
+}
+
+export function boundInput(binding: Binding, bound: Bound) {
+  const option =
+    bound.type === "radio" && bound.options !== undefined && Object.hasOwn(bound.options, "value")
+      ? { value: bound.options.value }
+      : undefined;
+  const onChange = (next: unknown) => {
+    const changed = changedValue(next, option);
+    if (changed) binding.change(changed.value);
+  };
+  const props: BoundProps = { onChange, onInput: onChange };
+  if (bound.withError) Object.defineProperty(props, "error", getterOf(binding.error));
+  if (bound.type === "radio") props.value = bound.options?.value;
+  Object.defineProperty(
+    props,
+    bound.type === "input" ? "value" : "checked",
+    getterOf(
+      bound.type === "radio" ? () => binding.value() === bound.options?.value : binding.value,
+    ),
+  );
+  if (bound.withFocus) {
+    props.onFocus = binding.focus;
+    props.onBlur = binding.blur;
+  }
+  return props;
 }

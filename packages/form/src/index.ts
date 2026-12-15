@@ -1,4 +1,7 @@
 export { FORM_INDEX, formRootRule } from "#/src/constants.ts";
+export { createField } from "#/src/create-field.ts";
+export { createFormActions } from "#/src/create-form-actions.ts";
+export { createFormContext } from "#/src/create-form-context.ts";
 export { createForm } from "#/src/create-form.ts";
 export { hasLength } from "#/src/has-length.ts";
 export { isEmail } from "#/src/is-email.ts";
@@ -13,10 +16,18 @@ export { matches } from "#/src/matches.ts";
 export { schemaResolver } from "#/src/schema-resolver.ts";
 export {
   type Bounds,
+  type CreateContextForm,
+  type CreateFieldInput,
+  type CreateFieldReturn,
   type CreateFormInput,
   type CreateFormOptions,
   type CreateFormReturn,
   type ErrorsUpdate,
+  type FieldInputProps,
+  type FieldInputPropsOptions,
+  type FieldRule,
+  type FormActionName,
+  type FormActions,
   type FormArrayElement,
   type FormError,
   type FormErrors,
@@ -25,6 +36,7 @@ export {
   type FormMembers,
   type FormMode,
   type FormPathValue,
+  type FormProviderProps,
   type FormRule,
   type FormRulesRecord,
   type FormStatus,

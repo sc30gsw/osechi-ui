@@ -172,6 +172,7 @@ export type InputProps<Value = unknown> = {
   error?: FormError;
   onFocus?: () => void;
   onBlur?: () => void;
+  ref: (node: HTMLElement) => void;
   [prop: string]: unknown;
 };
 
@@ -316,10 +317,102 @@ export type FormMembers<Values, TransformedValues, Async extends boolean> = {
     path: Field,
     options?: GetInputPropsOptions,
   ) => InputProps<FormPathValue<Values, Field>>;
+  getInputNode: (path: LooseKeys<Values>) => HTMLElement | null;
   key: (path: LooseKeys<Values>) => string;
   watch: <Field extends LooseKeys<Values>>(
     path: Field,
     subscriber: FormFieldSubscriber<FormPathValue<Values, Field>>,
   ) => void;
   watchValue: <Field extends LooseKeys<Values>>(path: Field) => () => FormPathValue<Values, Field>;
+};
+
+export type FormProviderProps<Form> = { form: Form; children?: JSX.Element };
+
+export type CreateContextForm<Values, TransformedValues> = {
+  <Rules extends FormValidateInput<Values>>(
+    options: CreateFormInput<Values, TransformedValues, Rules> & { validate: Rules },
+  ): CreateFormReturn<Values, TransformedValues, Rules>;
+  (
+    options?: CreateFormInput<Values, TransformedValues, SyncFormRulesRecord<Values>>,
+  ): CreateFormReturn<Values, TransformedValues, SyncFormRulesRecord<Values>>;
+};
+
+type ActionCommands = Exclude<FormActionName, "validate" | "validateField">;
+
+export type FormActionName =
+  | "setFieldValue"
+  | "setValues"
+  | "setInitialValues"
+  | "setErrors"
+  | "setFieldError"
+  | "clearFieldError"
+  | "clearErrors"
+  | "reset"
+  | "validate"
+  | "validateField"
+  | "reorderListItem"
+  | "removeListItem"
+  | "insertListItem"
+  | "setDirty"
+  | "setTouched"
+  | "resetDirty"
+  | "resetTouched";
+
+export type FormActions<Values> = Pick<FormMembers<Values, Values, false>, ActionCommands> & {
+  validate: () => void;
+  validateField: (path: LooseKeys<Values>) => void;
+};
+
+export type FieldRule<Value> = (
+  value: Value,
+  signal: AbortSignal,
+) => RuleResult | Promise<RuleResult>;
+
+export type CreateFieldInput<Value, Type extends GetInputPropsType = "input"> = {
+  mode?: FormMode;
+  initialValue: ReadOnce<Value>;
+  initialTouched?: ReadOnce<boolean>;
+  initialError?: ReadOnce<RuleResult>;
+  onValueChange?: (value: Value) => void;
+  validateOnChange?: boolean;
+  validateOnBlur?: boolean;
+  clearErrorOnChange?: boolean;
+  validate?: FieldRule<Value>;
+  type?: Type;
+  resolveValidationError?: ResolveValidationError;
+};
+
+export type FieldInputPropsOptions = {
+  withError?: boolean;
+  withFocus?: boolean;
+  [option: string]: unknown;
+};
+
+type FieldBinding<Value, Type extends GetInputPropsType> = Type extends "checkbox"
+  ? { checked: boolean }
+  : Type extends "radio"
+    ? { checked: boolean; value: Value }
+    : { value: Value };
+
+export type FieldInputProps<Value, Type extends GetInputPropsType = "input"> = {
+  onChange: (next: unknown) => void;
+  onInput: (next: unknown) => void;
+  error?: FormError | null;
+  onFocus?: () => void;
+  onBlur?: () => void;
+} & FieldBinding<Value, Type>;
+
+export type CreateFieldReturn<Value, Type extends GetInputPropsType = "input"> = {
+  readonly error: FormError | null;
+  readonly isValidating: boolean;
+  readonly key: number;
+  getInputProps: (options?: FieldInputPropsOptions) => FieldInputProps<Value, Type>;
+  getValue: () => Value;
+  setValue: (value: Value) => void;
+  reset: () => void;
+  validate: () => Promise<FormError | null>;
+  setError: (error: RuleResult) => void;
+  isTouched: () => boolean;
+  isDirty: () => boolean;
+  resetTouched: () => void;
 };

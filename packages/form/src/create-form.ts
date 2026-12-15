@@ -1,5 +1,6 @@
-import { getOwner, onCleanup } from "solid-js";
-import { changedValue } from "#/src/internal-input.ts";
+import { createEffect, getOwner, onCleanup } from "solid-js";
+import { checkFormName, listenForActions } from "#/src/internal-actions.ts";
+import { boundInput } from "#/src/internal-input.ts";
 import {
   changeListAt,
   type ListOperation,
@@ -93,6 +94,12 @@ const supersededField: FormFieldValidationResult = Object.freeze({
 
 function withoutKey<Value>(record: Readonly<Record<string, Value>>, key: string) {
   return Object.fromEntries(Object.entries(record).filter(([own]) => own !== key));
+}
+
+const following = 4;
+
+function inDocumentOrder(left: Node, right: Node): number {
+  return left.compareDocumentPosition(right) & following ? -1 : 1;
 }
 
 function mergedProps(props: InputProps, extra: object | undefined | void): InputProps {
@@ -471,43 +478,44 @@ export function createForm<Values extends object, TransformedValues>(
 
   const valueAt = (path: string) => getPath(path, staged.view().values);
 
+  const nodes = new Map<string, HTMLElement[]>();
+
+  const bindNode = (path: string) => (node: HTMLElement) => {
+    nodes.set(path, [...(nodes.get(path) ?? []), node]);
+  };
+
+  const getInputNode = (path: string) => {
+    const connected = (nodes.get(path) ?? []).filter((node) => node.isConnected);
+    nodes.set(path, connected);
+    return connected.toSorted(inDocumentOrder).at(0) ?? null;
+  };
+
   const getInputProps = (path: string, inputOptions?: GetInputPropsOptions): InputProps => {
     const type = inputOptions?.type ?? "input";
     const withError = inputOptions?.withError ?? true;
     const withFocus = inputOptions?.withFocus ?? type !== "radio";
-    const option =
-      type === "radio" && inputOptions !== undefined && Object.hasOwn(inputOptions, "value")
-        ? { value: inputOptions.value }
-        : undefined;
-    const onChange = (next: unknown) => {
-      const changed = changedValue(next, option);
-      if (changed) setFieldValue(path, changed.value);
-    };
-    const props: InputProps = { onChange, onInput: onChange, "data-path": dataPathOf(path) };
-    if (withError) {
-      Object.defineProperty(props, "error", {
-        enumerable: true,
-        configurable: true,
-        get: () => staged.view().errors[path],
-      });
-    }
-    if (type === "radio") {
-      props.value = inputOptions?.value;
-    }
-    Object.defineProperty(props, type === "input" ? "value" : "checked", {
-      enumerable: true,
-      configurable: true,
-      get: () => (type === "radio" ? valueAt(path) === inputOptions?.value : valueAt(path)),
+    const bound = boundInput(
+      {
+        value: () => valueAt(path),
+        error: () => staged.view().errors[path],
+        change: (value) => {
+          setFieldValue(path, value);
+        },
+        focus: () => {
+          setFieldTouched(path, true);
+        },
+        blur: () => {
+          if (shouldValidateOnChange(path, options?.validateInputOnBlur ?? false)) {
+            scheduleField(path);
+          }
+        },
+      },
+      { type, withError, withFocus, options: inputOptions },
+    );
+    const props: InputProps = Object.assign(bound, {
+      "data-path": dataPathOf(path),
+      ref: bindNode(path),
     });
-    if (withFocus) {
-      props.onFocus = () => {
-        setFieldTouched(path, true);
-      };
-      props.onBlur = () => {
-        if (shouldValidateOnChange(path, options?.validateInputOnBlur ?? false))
-          scheduleField(path);
-      };
-    }
     return mergedProps(
       props,
       options?.enhanceGetInputProps?.({
@@ -617,11 +625,21 @@ export function createForm<Values extends object, TransformedValues>(
     },
     getInputProps: (path, inputOptions) =>
       getInputProps(path, inputOptions) as InputProps<FormPathValue<Values, typeof path>>,
+    getInputNode,
     key: (path) => `${staged.view().formKey}-${path}`,
     watch: (path, subscriber) => {
       watchers.add(path, subscriber as FormFieldSubscriber<unknown>);
     },
     watchValue: (path) => () => valueAt(path) as never,
   };
+  if (options?.name !== undefined && options.name !== "") {
+    checkFormName(options.name);
+    if (owner !== null) {
+      createEffect(
+        () => options.name ?? "",
+        (name) => listenForActions(name, form),
+      );
+    }
+  }
   return form;
 }

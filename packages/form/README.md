@@ -1,6 +1,6 @@
 # @osechi/form
 
-Form state and validation for Solid 2.0: `createForm`, the validators, `schemaResolver`, `formRootRule` and `FORM_INDEX`. `createForm` validates synchronously or asynchronously, on demand, on change, on blur and debounced, and gives submit and reset handlers.
+Form state and validation for Solid 2.0: `createForm`, `createField`, `createFormContext`, `createFormActions`, the validators, `schemaResolver`, `formRootRule` and `FORM_INDEX`. `createForm` validates synchronously or asynchronously, on demand, on change, on blur and debounced, and gives submit and reset handlers.
 
 ## Quickstart
 
@@ -59,12 +59,20 @@ A newer validation of the same scope, the whole form or one path, supersedes an 
 
 `onSubmit(handleSubmit, handleFailure?)` validates, then calls `handleSubmit(transformedValues, event)` or `handleFailure(errors, values, event)`, with the values it validated: a field edited while asynchronous rules run is not handed over. A submit that a newer submit, `validate()` or `reset` supersedes calls neither. `form.submitting` is true until every submit in flight has settled, a promise `handleSubmit` returns included. `onSubmitPreventDefault` is `"always"` by default; with asynchronous rules the default is prevented at once in every mode, and with `"never"` or `"validation-failed"` the form is submitted with `HTMLFormElement.submit()` once the rules pass, but only when the event would have submitted it: a `submit` event, or a `click` on a submit button, whose default nothing prevented before `onSubmit` ran. A click on a `type="button"` submits nothing. A control named `submit` does not stop it. On a failed submit, focus moves to the first element under the event's form, in document order, whose `data-path` has an error; `focusFirstErrorOnSubmit: false` keeps focus where it is, as the reference does. A synchronous validation or `handleSubmit` that throws throws from the handler, and still ends `submitting`. The handler returns nothing, so an asynchronous validation that rejects (a `resolveValidationError` that throws on a rejected rule, say) or a promise of `handleSubmit` that rejects surfaces only as an unhandled rejection, which still ends `submitting`; catch inside `handleSubmit` or `resolveValidationError` to handle it. The reference swallows a rejected validation.
 
-`getInputNode`, `createField`, `createFormContext` and `createFormActions` come later.
+## Inputs, fields, context and actions
+
+`getInputProps` also gives a `ref`, and `getInputNode(path)` returns the element of the form bound to that path through it, the first in document order when several are, or `null`. It finds an element only while it is in the document, so two forms with no `name` and the same path, or a path a CSS selector cannot hold, find their own. The reference queries the document for the `data-path`.
+
+`createField({ initialValue, validate })` is one field with no form. `getValue()`, `isTouched()` and `isDirty()` are exact at once and run a tracking reader again at the next flush; `field.error`, `field.isValidating` and `field.key` show the field after that flush. `isDirty()` compares the value with `initialValue` by identity. `validate()` returns a promise of the error the field shows once it settles: a newer validation or `reset()` supersedes an older one, whose signal aborts and whose result writes nothing, and its promise gives what the newest leaves. The reference writes each result as it arrives, the stale one included, resolves an asynchronous success with nothing, and gives a rejected rule's raw error when no `resolveValidationError` is set; here it gives the error's message, as `createForm` does. `reset()` does not validate, and changes `key`; `mode` changes nothing.
+
+`createFormContext<Values>()` returns `[FormProvider, useFormContext, createForm]`: `<FormProvider form={form}>` gives its children the form, and `useFormContext()` throws `useFormContext was called outside of FormProvider context` outside one.
+
+`createFormActions<Values>("login")` returns seventeen commands that each dispatch a `CustomEvent` named `osechi-form:login:<action>` on `window`; every mounted `createForm({ name: "login" })` runs it. A form adds its listeners in an effect, so never on the server, and removes them with its owner; a form with no `name` listens for nothing, where the reference listens for the name `undefined`. Call the commands in the browser, as from an event handler. A `name` with anything but letters, digits and dashes throws, in `createForm` and in `createFormActions`.
 
 ## The rules this package follows
 
-It is a logic library: one kebab-case module per public function, named for it, a barrel in file order, no state at module level, no `instanceof`, no browser global, and no runtime dependency but its peers `solid-js` and `@solidjs/web`. Errors are caught in two places only: where a rule runs, so a rule that throws or rejects gives its error, and in `isJSONString`.
+It is a logic library: one kebab-case module per public function, named for it, a barrel in file order, no state at module level, no `instanceof`, no browser global outside an effect's apply or a function typed `BrowserCallback`, and no runtime dependency but its peers `solid-js` and `@solidjs/web`. Errors are caught in two places only: where a rule runs, so a rule that throws or rejects gives its error, and in `isJSONString`.
 
 ## Exports
 
-`src/index.ts` exports `createForm`, every validator, `schemaResolver`, the constants and the types. Each one's doc comment says what it does.
+`src/index.ts` exports `createForm`, `createField`, `createFormContext`, `createFormActions`, every validator, `schemaResolver`, the constants and the types. Each one's doc comment says what it does.

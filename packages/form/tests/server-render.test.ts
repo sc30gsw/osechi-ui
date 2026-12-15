@@ -1,6 +1,6 @@
 import { createComponent, renderToString } from "@solidjs/web";
 import { expect, test } from "vite-plus/test";
-import { createForm } from "#/src/index.ts";
+import { createField, createForm, createFormActions, createFormContext } from "#/src/index.ts";
 
 const browserResources = [
   "window",
@@ -25,6 +25,9 @@ const browserResources = [
   "requestAnimationFrame",
   "cancelAnimationFrame",
   "queueMicrotask",
+  "dispatchEvent",
+  "CustomEvent",
+  "CSS",
   "MutationObserver",
   "ResizeObserver",
   "IntersectionObserver",
@@ -155,5 +158,77 @@ test(
       submit: "function",
       reset: "function",
     });
+  },
+);
+
+test(
+  "createField, createFormContext and createFormActions render on the server, start no timer and read no browser resource",
+  { tags: ["rule:form-create-form-server-render"] },
+  () => {
+    const rendered = {
+      html: "",
+      field: undefined as unknown,
+      named: undefined as unknown,
+      actions: 0,
+    };
+
+    const touched = browserResourcesReadDuring(() => {
+      const [FormProvider, useFormContext, createNamedForm] = createFormContext<{ name: string }>();
+      const Reader = () => {
+        const form = useFormContext();
+        rendered.named = {
+          value: form.getInputProps("name").value,
+          path: form.getInputProps("name")["data-path"],
+          node: form.getInputNode("name"),
+        };
+        return String(form.values.name);
+      };
+      rendered.html = renderToString(() =>
+        createComponent(() => {
+          const field = createField({
+            initialValue: "Ada",
+            initialError: "Taken",
+            validate: async (value: string) => (value === "" ? "Required" : null),
+            validateOnChange: true,
+            validateOnBlur: true,
+          });
+          const props = field.getInputProps();
+          rendered.field = {
+            value: props.value,
+            error: field.error,
+            validating: field.isValidating,
+            touched: field.isTouched(),
+            dirty: field.isDirty(),
+            key: field.key,
+            blur: typeof props.onBlur,
+          };
+          const form = createNamedForm({ name: "profile", initialValues: { name: "Grace" } });
+          rendered.actions = Object.keys(createFormActions<{ name: string }>("profile")).length;
+          return [
+            String(props.value),
+            createComponent(FormProvider, {
+              form,
+              get children() {
+                return createComponent(Reader, {});
+              },
+            }),
+          ];
+        }, {}),
+      );
+    });
+
+    expect(touched).toEqual([]);
+    expect(rendered.html.replaceAll(/<!--.*?-->/g, "")).toBe("AdaGrace");
+    expect(rendered.field).toStrictEqual({
+      value: "Ada",
+      error: "Taken",
+      validating: false,
+      touched: false,
+      dirty: false,
+      key: 0,
+      blur: "function",
+    });
+    expect(rendered.named).toStrictEqual({ value: "Grace", path: "profile-name", node: null });
+    expect(rendered.actions).toBe(17);
   },
 );

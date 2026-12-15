@@ -1,4 +1,4 @@
-import { createMediaQuery, type MaybeAccessor } from "@osechi/primitives";
+import { createMediaQuery } from "@osechi/primitives";
 import {
   type Accessor,
   createContext,
@@ -17,7 +17,7 @@ import {
   type OsechiColorScheme,
 } from "#/src/color-schemes.ts";
 import type { OsechiComputedColorScheme } from "#/src/computed-color-scheme.ts";
-import { createTransitionStopper } from "#/src/transition-stopper.ts";
+import { createTransitionStopper, type KeepTransitions } from "#/src/transition-stopper.ts";
 
 type ColorSchemeOptions = {
   manager: () => OsechiColorSchemeManager;
@@ -35,7 +35,7 @@ type OsechiColorSchemeControls = {
 
 export type ColorSchemeCreateOptions = {
   /** A change of the scheme through these controls turns the page's transitions off for the moment the browser takes to apply it, so the page does not fade from one scheme to the other, unless this is `true`. */
-  keepTransitions?: MaybeAccessor<boolean>;
+  keepTransitions?: KeepTransitions;
 };
 
 export type ProvidedColorScheme = OsechiColorSchemeControls & {

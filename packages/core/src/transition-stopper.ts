@@ -1,8 +1,9 @@
-import type { MaybeAccessor } from "@osechi/primitives";
 import { onCleanup, untrack } from "solid-js";
 import { type StopEvent, stopAfter, type TransitionStop } from "#/src/transition-stop.ts";
 
 const stopWindowMilliseconds = 10;
+
+export type KeepTransitions = boolean | (() => boolean);
 
 export type TransitionStopper = { change: () => void };
 
@@ -13,7 +14,7 @@ type Holder = {
 
 export function createTransitionStopper(
   { holdTransitions, onSchemeWritten }: Holder,
-  keepTransitions: MaybeAccessor<boolean> | undefined,
+  keepTransitions: KeepTransitions | undefined,
 ): TransitionStopper {
   let stop: TransitionStop = stopAfter({ alive: false, keeps: false, stopped: false }, "mount");
   let release: (() => void) | undefined;

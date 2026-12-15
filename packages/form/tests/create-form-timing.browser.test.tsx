@@ -240,4 +240,25 @@ describe("validateDebounce", () => {
     vi.advanceTimersByTime(200);
     expect(rule).not.toHaveBeenCalled();
   });
+
+  test("a change after the form is disposed starts no debounce timer", () => {
+    vi.useFakeTimers();
+    const rule = vi.fn(() => null);
+    const made = createRoot((dispose) => ({
+      dispose,
+      form: createForm({
+        initialValues: { name: "" },
+        validateInputOnChange: true,
+        validateDebounce: 100,
+        validate: { name: rule },
+      }),
+    }));
+
+    made.dispose();
+    made.form.setFieldValue("name", "a");
+
+    expect(vi.getTimerCount()).toBe(0);
+    vi.advanceTimersByTime(200);
+    expect(rule).not.toHaveBeenCalled();
+  });
 });

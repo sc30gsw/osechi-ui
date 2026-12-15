@@ -284,6 +284,7 @@ export function createForm<Values extends object, TransformedValues>(
     );
 
   const scheduleField = (path: string) => {
+    if (lifetime.disposed) return;
     clearTimer(path);
     const delay = options?.validateDebounce ?? 0;
     if (delay <= 0) {

@@ -35,7 +35,9 @@ function Profile() {
 }
 ```
 
-A command writes at once to the form's own state, so `getValues()` and the next command see it in the same tick. `form.values`, `form.errors` and what `getInputProps` gives are stores that show the new state after Solid's next flush.
+A command writes at once to the form's own state, so `getValues()`, `isTouched()`, `isDirty()` and the next command see it in the same tick. `form.values`, `form.errors` and `form.initialized` are a mirror of that state that shows it after Solid's next flush, and `getInputProps().value`, `.checked` and `.error` and the accessor `watchValue()` returns read the same mirror.
+
+A list command moves touched state with the items, as it moves errors: after `removeListItem("items", 0)` the touched state of `items.1` is that of `items.0`. The reference leaves touched state where it was.
 
 ## The rules this package follows
 

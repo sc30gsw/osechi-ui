@@ -59,7 +59,9 @@ function mergedProps(props: InputProps, extra: object | undefined | void): Input
  * Every command decides on the state staged by the commands before it in the same tick, so
  * `getValues()`, `isDirty()` and `isTouched()` are exact right after a write. `form.values`,
  * `form.errors` and `form.initialized` are stores and getters that update at the next flush; read
- * them through `form.` in a tracking scope, as destructuring freezes them. Each option but the
+ * them through `form.` in a tracking scope, as destructuring freezes them. `getInputProps().value`,
+ * `.checked` and `.error` and the accessor `watchValue()` returns read the same stores, so they too
+ * show a write after the next flush. Each option but the
  * `initial*` ones is read when it is used. `mode` and `forceUpdate` are accepted and change
  * nothing: an input bound with `getInputProps` always gets a live `value` or `checked`, and
  * `form.key(path)` changes only on `reset` and `initialize`.

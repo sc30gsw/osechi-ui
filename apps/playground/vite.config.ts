@@ -9,7 +9,7 @@ const dependenciesOfTheLinkedLibrariesViteMustNotPreBundle = allowedRuntimeDepen
 export default defineConfig({
   plugins: [
     builtFromItsSources(),
-    readyWhenRendered("/src/App.tsx"),
+    readyWhenRendered(),
     solid({
       start: { nodeServer: true, middleware: "src/middleware.ts" },
       ssr: true,

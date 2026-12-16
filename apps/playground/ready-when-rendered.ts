@@ -1,32 +1,45 @@
+import { setTimeout as delay } from "node:timers/promises";
 import type { Plugin, ViteDevServer } from "vite-plus";
 
 const readinessProbe = /^\/@vite\/client(?:\?|$)/;
+const moduleScript = /<script[^>]*\btype="module"[^>]*\bsrc="([^"]+)"/g;
+const virtualModulePrefix = "/@id/";
 const renderTimeout = 30_000;
 
-async function renderOnce(server: ViteDevServer, appModule: string): Promise<void> {
+async function renderAndTransform(server: ViteDevServer): Promise<void> {
   const address = server.httpServer?.address();
   if (typeof address !== "object" || address === null) return;
   const host = address.family === "IPv6" ? `[${address.address}]` : address.address;
-  const page = fetch(`http://${host}:${address.port}/`, {
-    signal: AbortSignal.timeout(renderTimeout),
-  }).then((response) => response.text());
-  const clientModules = server.environments.client.transformRequest(appModule);
-  const results = await Promise.allSettled([page, clientModules]);
-  for (const result of results) {
-    if (result.status === "rejected") {
-      server.config.logger.warn(`ready-when-rendered: ${String(result.reason)}`);
-    }
+  const page = await (await fetch(`http://${host}:${address.port}/`)).text();
+  const entries = [...page.matchAll(moduleScript)].map(([, source]) =>
+    source.startsWith(virtualModulePrefix) ? source.slice(virtualModulePrefix.length) : source,
+  );
+  await Promise.all(entries.map((entry) => server.environments.client.transformRequest(entry)));
+}
+
+async function renderOnce(server: ViteDevServer): Promise<void> {
+  const timeout = new AbortController();
+  const timedOut = delay(renderTimeout, undefined, { signal: timeout.signal }).then(() => {
+    throw new Error(`the page did not render within ${renderTimeout} ms`);
+  });
+  try {
+    await Promise.race([renderAndTransform(server), timedOut]);
+  } catch (error) {
+    server.config.logger.warn(`ready-when-rendered: ${String(error)}`);
+  } finally {
+    timeout.abort();
+    timedOut.catch(() => undefined);
   }
 }
 
-export function readyWhenRendered(appModule: string): Plugin {
+export function readyWhenRendered(): Plugin {
   return {
     name: "osechi:ready-when-rendered",
     apply: "serve",
     configureServer(server) {
       let rendered: Promise<void> = Promise.resolve();
       server.httpServer?.once("listening", () => {
-        rendered = renderOnce(server, appModule);
+        rendered = renderOnce(server);
       });
       server.middlewares.use(async (request, _response, next) => {
         if (request.url !== undefined && readinessProbe.test(request.url)) await rendered;

@@ -8,6 +8,7 @@ import { localHost, supervisor, viteOnAFreePort } from "#/tests/support/server-p
 const announcedUrl = /http:\/\/127\.0\.0\.1:(\d+)/;
 const readinessPath = "/@vite/client";
 const sectionModule = "/src/sections/ButtonSection.tsx";
+const clientEntry = "virtual:solid-ssr-entry-client.tsx";
 const startupTimeout = 90_000;
 const pollInterval = 50;
 
@@ -58,6 +59,7 @@ test(
       expect(ready, `${readinessPath} never answered:\n${printed.slice(-2_000)}`).toBe(true);
 
       expect(printed).toContain(sectionModule);
+      expect(printed).toContain(clientEntry);
     } finally {
       running.stdin.end();
       await closed;

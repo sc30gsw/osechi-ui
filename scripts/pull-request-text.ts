@@ -550,6 +550,22 @@ function videoProblems(markdown: Markdown, changes: PullRequestChanges | undefin
   return [...malformed, ...repeated, ...missing, ...unneeded, ...stale];
 }
 
+const videoMarker = "<!-- evidence-video -->";
+const attachedVideo = "<!-- evidence-video:sha=";
+
+function videoMarkerProblems(markdown: Markdown): string[] {
+  const lines = markdown.lines.map((line) => line.trim());
+  const linked = (verificationOf(markdown)?.prose ?? []).some(
+    (line) => line.startsWith(videoLine) && line.split(/\s+/).some(isHttps),
+  );
+  const attached = lines.some((line) => line.startsWith(attachedVideo));
+  return (linked || attached) && !lines.includes(videoMarker)
+    ? [
+        `The body has a "${videoLine.trim()}" line with an https URL or an "${attachedVideo}… -->" block, but no line "${videoMarker}". Put that line right after the Video line, so the owner's bot attaches the video. This check cannot read the docs repository, so it asks for the line whenever the body links or holds a video.`,
+      ]
+    : [];
+}
+
 function trailerProblems(changes: PullRequestChanges | undefined): string[] {
   return (changes?.commits ?? [])
     .filter(
@@ -648,6 +664,7 @@ export function problemsOf(
     ...reviewProblems(markdown, changes),
     ...receiptProblems(markdown, changes),
     ...videoProblems(markdown, changes),
+    ...videoMarkerProblems(markdown),
     ...caseProblems(markdown, changes),
     ...trailerProblems(changes),
     ...breakProblems(markdown, verificationOf(markdown)),

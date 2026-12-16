@@ -397,6 +397,16 @@ test(
 );
 
 test(
+  "open-pull-request says in step 7 that the text check refuses a body that links or holds a video without the marker line",
+  { tags: ["rule:pull-request-video-marker"] },
+  () => {
+    expect(partsOf(read(openPullRequest)).get("7. Open it")).toContain(
+      "The text check below refuses a body whose Video line links a video, or that holds such a block, without the marker line.",
+    );
+  },
+);
+
+test(
   "open-pull-request asks in step 7 for the body's Video line to be edited in the turn that pushes a video to the docs repository, keeping the marker and the attached blocks, which the workflow that tells the owner's bot of the edit names",
   { tags: ["rule:evidence-video-pull-request-event"] },
   () => {

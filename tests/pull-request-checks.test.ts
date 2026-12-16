@@ -968,19 +968,44 @@ describe("the video lines of a pull request", () => {
     ...changesOf(files, after),
     appSkills,
   });
+  const marker = "<!-- evidence-video -->";
+  const marked = (lines: readonly string[]) =>
+    inVerification(bodyWith(minimal), [...lines, marker].join("\n"));
   const videoProblems = (lines: readonly string[], changes: PullRequestChanges) =>
-    problemsOf(
-      { title, body: inVerification(bodyWith(minimal), lines.join("\n")) },
-      changes,
-    ).filter((problem) => /video/i.test(problem) && !problem.includes(caseLine));
+    problemsOf({ title, body: marked(lines) }, changes).filter(
+      (problem) => /video/i.test(problem) && !problem.includes(caseLine),
+    );
   const core = ["packages/core/src/Tabs.tsx"];
+
+  test(
+    "asks for the evidence-video marker line when a Video line links a video or the body holds an attached video block",
+    { tags: ["rule:pull-request-video-marker"] },
+    () => {
+      const recorded = `${videoLine}verify-playground ${reviewed} ${url}`;
+      const notRecorded = `${videoLine}verify-playground not recorded: no drive reaches it`;
+      const attached =
+        "<!-- evidence-video:sha=0123abc name=tabs -->\n\nhttps://github.com/user-attachments/assets/1\n\n<!-- /evidence-video -->";
+      const unmarked = `The body has a "${videoLine.trim()}" line with an https URL or an "<!-- evidence-video:sha=… -->" block, but no line "${marker}". Put that line right after the Video line, so the owner's bot attaches the video. This check cannot read the docs repository, so it asks for the line whenever the body links or holds a video.`;
+      const markerProblems = (lines: readonly string[]) =>
+        problemsOf(
+          { title, body: inVerification(bodyWith(minimal), lines.join("\n")) },
+          changing(core),
+        ).filter((problem) => problem.includes(marker));
+
+      expect(markerProblems([aCase, recorded])).toEqual([unmarked]);
+      expect(markerProblems([aCase, notRecorded, attached])).toEqual([unmarked]);
+      expect(markerProblems([aCase, recorded, marker])).toEqual([]);
+      expect(markerProblems([aCase, recorded, `  ${marker}`, attached])).toEqual([]);
+      expect(markerProblems([aCase, notRecorded])).toEqual([]);
+    },
+  );
 
   test(
     "asks a case line, as steps, an arrow and a result, when an app skill owes a video line, and refuses a case line with no arrow",
     { tags: ["rule:pull-request-text-one-minute"] },
     () => {
       const problems = (lines: readonly string[], changes: PullRequestChanges) =>
-        problemsOf({ title, body: inVerification(bodyWith(minimal), lines.join("\n")) }, changes);
+        problemsOf({ title, body: marked(lines) }, changes);
       const video = `${videoLine}verify-playground ${reviewed} ${url}`;
 
       expect(problems([video], changing(core))).toEqual([

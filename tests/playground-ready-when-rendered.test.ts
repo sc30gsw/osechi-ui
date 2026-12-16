@@ -3,10 +3,8 @@ import { setTimeout as delay } from "node:timers/promises";
 import { stripVTControlCharacters } from "node:util";
 import { expect, test } from "vite-plus/test";
 import { installedVp } from "#/scripts/repository.ts";
-import { ruleTag, type RuleId } from "#/scripts/rules-table.ts";
 import { localHost, supervisor, viteOnAFreePort } from "#/tests/support/server-process.ts";
 
-const rule = "playground-ready-when-rendered" as RuleId;
 const announcedUrl = /http:\/\/127\.0\.0\.1:(\d+)/;
 const readinessPath = "/@vite/client";
 const sectionModule = "/src/sections/ButtonSection.tsx";
@@ -23,7 +21,7 @@ async function answers(url: string): Promise<boolean> {
 
 test(
   "the development playground answers its readiness path only after it has rendered its page once, so a browser that arrives next finds the page's modules transformed",
-  { tags: [ruleTag(rule)], timeout: startupTimeout + 30_000 },
+  { tags: ["rule:playground-ready-when-rendered"], timeout: startupTimeout + 30_000 },
   async () => {
     const running = spawn(
       process.execPath,

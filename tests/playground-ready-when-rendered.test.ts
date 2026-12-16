@@ -50,9 +50,12 @@ test(
         if (origin === undefined) await delay(pollInterval);
       }
       expect(origin, `the server printed no address:\n${printed.slice(-2_000)}`).toBeDefined();
-      while (!(await answers(`${origin}${readinessPath}`)) && Date.now() < deadline) {
+      let ready = await answers(`${origin}${readinessPath}`);
+      while (!ready && Date.now() < deadline) {
         await delay(pollInterval);
+        ready = await answers(`${origin}${readinessPath}`);
       }
+      expect(ready, `${readinessPath} never answered:\n${printed.slice(-2_000)}`).toBe(true);
 
       expect(printed).toContain(sectionModule);
     } finally {

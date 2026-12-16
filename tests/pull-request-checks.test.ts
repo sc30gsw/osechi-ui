@@ -217,7 +217,7 @@ describe("the markdown of a body", () => {
 
 describe("the text of a pull request", () => {
   test("reads no heading inside fenced code", () => {
-    const body = bodyWith(sectionOrder).replace(
+    const body = bodyWith(minimal).replace(
       "## Verification\n\nText.\n",
       "## Verification\n\n```md\n## Notes\n## Why\n```\n\n~~~\n## Scope\n~~~\n",
     );
@@ -233,8 +233,16 @@ describe("the text of a pull request", () => {
     ).toEqual([]);
   });
 
-  test("passes with every heading of pstack's opening-a-pr playbook in its order, Blast Radius between Tradeoffs and Verification, and with Blast Radius dropped", () => {
-    const playbook = ["Why", "What changed", "Scope", "Tradeoffs", "Blast Radius", "Verification"];
+  test("passes with every heading of pstack's opening-a-pr playbook and Specification in their order, Specification after What changed, Blast Radius between Tradeoffs and Verification, and with Blast Radius dropped", () => {
+    const playbook = [
+      "Why",
+      "What changed",
+      "Specification",
+      "Scope",
+      "Tradeoffs",
+      "Blast Radius",
+      "Verification",
+    ];
     const withoutBlastRadius = playbook.filter((section) => section !== "Blast Radius");
 
     expect(problemsOf({ title, body: bodyWith(playbook) }, unchanged)).toEqual([]);
@@ -738,7 +746,11 @@ describe("the text of a pull request", () => {
     "fails the plugin's chart of a broken %s until Verification names each rule it marks",
     (name, rules) => {
       const changes = changesOf([skill]);
-      const charted = inVerification(bodyWith(minimal), redChart(name));
+      const short = bodyWith(minimal)
+        .replace("## Specification\n\nText.\n", "## Specification\nText.\n")
+        .replace("## Scope\n\nText.\n", "## Scope\nText.\n")
+        .replace("## Verification\n\nText.\n\n", "## Verification\n\n");
+      const charted = inVerification(short, redChart(name));
       const stating = `${breakLine}${rules.map((rule) => `\`${rule}\``).join(" and ")}, left for the owner.`;
 
       expect(problemsOf({ title, body: charted }, changes)).toEqual(rules.map(unstated));
@@ -853,6 +865,46 @@ describe("the text of a pull request", () => {
       ),
     ).toEqual([]);
   });
+});
+
+describe("the Specification section of a pull request", () => {
+  const asks =
+    "Say in it, in Japanese and in the words of someone who uses the library, what they can now do: one bullet per feature, each with an example call or a sentence about what the screen shows.";
+  const sections = ["Why", "What changed", "Specification", "Scope", "Verification"];
+  const specified = bodyWith(sections).replace(
+    "## Specification\n\nText.\n",
+    '## Specification\n\n- `createField({ initialValue: "" })` で 1 つの入力欄を作れます。\n',
+  );
+
+  test(
+    "is asked of every body, after What changed, with a line of prose outside code spans",
+    { tags: ["rule:pull-request-specification-section"] },
+    () => {
+      const unspecified = bodyWith(sections.filter((section) => section !== "Specification"));
+      const onlyCode = specified.replace(
+        /## Specification\n\n.*\n/,
+        "## Specification\n\n- `createField()`\n<!-- 例 -->\n\n```ts\ncreateField();\n```\n",
+      );
+      const beforeWhatChanged = bodyWith([
+        "Why",
+        "Specification",
+        "What changed",
+        "Scope",
+        "Verification",
+      ]);
+
+      expect(problemsOf({ title, body: specified }, unchanged)).toEqual([]);
+      expect(problemsOf({ title, body: unspecified }, unchanged)).toEqual([
+        `The body has no "## Specification" section. Every pull request has one, after ## What changed. ${asks}`,
+      ]);
+      expect(problemsOf({ title, body: onlyCode }, unchanged)).toEqual([
+        `The "## Specification" section has no line of prose outside code spans. ${asks}`,
+      ]);
+      expect(problemsOf({ title, body: beforeWhatChanged }, unchanged)).toEqual([
+        "The body has its sections in the order Why, Specification, What changed, Scope, Verification. Put them in the order Why, What changed, Specification, Scope, Tradeoffs, Blast Radius, Verification, dropping any but Specification, Scope and Verification that has nothing to say.",
+      ]);
+    },
+  );
 });
 
 describe("the video lines of a pull request", () => {

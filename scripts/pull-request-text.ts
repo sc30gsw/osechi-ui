@@ -13,6 +13,7 @@ import {
   type FencedBlock,
   type Markdown,
   markerOutsideCodeSpans,
+  outsideCodeSpans,
   parseMarkdown,
   type Section,
 } from "#/scripts/markdown.ts";
@@ -34,12 +35,19 @@ export type PullRequestChanges = {
 export const sectionOrder = [
   "Why",
   "What changed",
+  "Specification",
   "Scope",
   "Tradeoffs",
   "Blast Radius",
   "Verification",
 ] as const;
-const requiredSections = ["Scope", "Verification"] as const;
+const specificationAsks =
+  "Say in it, in Japanese and in the words of someone who uses the library, what they can now do: one bullet per feature, each with an example call or a sentence about what the screen shows.";
+const requiredSections = [
+  ["Specification", `Every pull request has one, after ## What changed. ${specificationAsks}`],
+  ["Scope", "Every pull request has one."],
+  ["Verification", "Every pull request has one."],
+] as const satisfies readonly (readonly [SectionName, string])[];
 export const lineLimit = 40;
 export const chartLineCap = 60;
 export const chartLinesCap = 120;
@@ -121,16 +129,30 @@ function sectionProblems({ sections }: Markdown): string[] {
   const repeated = known
     .filter((heading, index) => known.indexOf(heading) !== index)
     .map((heading) => `The body has "## ${heading}" more than once.`);
+  const required = requiredSections.map(([section]) => section);
   const ranks = known.map((heading) => sectionOrder.indexOf(heading));
   const outOfOrder = ranks.some((rank, index) => index > 0 && rank < ranks[index - 1])
     ? [
-        `The body has its sections in the order ${known.join(", ")}. Put them in the order ${sectionOrder.join(", ")}, dropping any but ${requiredSections.join(" and ")} that has nothing to say.`,
+        `The body has its sections in the order ${known.join(", ")}. Put them in the order ${sectionOrder.join(", ")}, dropping any but ${required.slice(0, -1).join(", ")} and ${required.at(-1)} that has nothing to say.`,
       ]
     : [];
   const missing = requiredSections
-    .filter((section) => !known.includes(section))
-    .map((section) => `The body has no "## ${section}" section. Every pull request has one.`);
+    .filter(([section]) => !known.includes(section))
+    .map(([section, asks]) => `The body has no "## ${section}" section. ${asks}`);
   return [...missing, ...unknown, ...repeated, ...outOfOrder];
+}
+
+function hasProse(line: string): boolean {
+  return /\p{L}/u.test(outsideCodeSpans(line));
+}
+
+function specificationProblems(markdown: Markdown): string[] {
+  const specification = sectionNamed(markdown, "Specification");
+  return specification === undefined || specification.prose.some(hasProse)
+    ? []
+    : [
+        `The "## Specification" section has no line of prose outside code spans. ${specificationAsks}`,
+      ];
 }
 
 function diagramLine(lines: readonly string[]): string {
@@ -169,8 +191,12 @@ function lengthProblems({ blocks, lines }: Markdown): string[] {
       ];
 }
 
-function verificationOf({ sections }: Markdown) {
-  return sections.find(({ level, heading }) => level === 2 && heading === "Verification");
+function sectionNamed({ sections }: Markdown, name: SectionName): Section | undefined {
+  return sections.find(({ level, heading }) => level === 2 && heading === name);
+}
+
+function verificationOf(markdown: Markdown) {
+  return sectionNamed(markdown, "Verification");
 }
 
 function reachableFrom(sha: string, commits: readonly Commit[]): Set<string> {
@@ -575,6 +601,7 @@ export function problemsOf(
   return [
     ...titleProblems(title.trim()),
     ...sectionProblems(markdown),
+    ...specificationProblems(markdown),
     ...lengthProblems(markdown),
     ...reviewProblems(markdown, changes),
     ...receiptProblems(markdown, changes),

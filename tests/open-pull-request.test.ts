@@ -377,6 +377,16 @@ test(
 );
 
 test(
+  "open-pull-request asks in step 7 for the Specification section after What changed, which pstack's playbook does not name",
+  { tags: ["rule:pull-request-specification-section"] },
+  () => {
+    expect(partsOf(read(openPullRequest)).get("7. Open it")).toContain(
+      "The body also has a `## Specification` section after `## What changed`, which the playbook does not name.",
+    );
+  },
+);
+
+test(
   "open-pull-request asks in step 7 for the body's Video line to be edited in the turn that pushes a video to the docs repository, keeping the marker and the attached blocks, which the workflow that tells the owner's bot of the edit names",
   { tags: ["rule:evidence-video-pull-request-event"] },
   () => {

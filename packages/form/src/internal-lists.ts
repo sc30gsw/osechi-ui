@@ -9,11 +9,11 @@ import {
 } from "#/src/internal-paths.ts";
 import { type ReorderPayload } from "#/src/types.ts";
 
-export type ListOperation =
-  | { kind: "insert"; item: unknown; index?: number }
+export type ListOperation<Item = unknown> =
+  | { kind: "insert"; item: Item; index?: number }
   | { kind: "remove"; index: number }
   | ({ kind: "reorder" } & ReorderPayload)
-  | { kind: "replace"; index: number; item: unknown };
+  | { kind: "replace"; index: number; item: Item };
 
 function listIndexOf(segment: string): number | undefined {
   return isIndexSegment(segment) ? Number(segment) : undefined;
@@ -39,7 +39,7 @@ function inRange(operation: ListOperation, length: number): ListOperation | unde
   }
 }
 
-function reordered(list: readonly unknown[], from: number, to: number): unknown[] {
+function reordered<Item>(list: readonly Item[], from: number, to: number): Item[] {
   const copy = list.slice();
   if (from < to) copy.copyWithin(from, from + 1, to + 1);
   else copy.copyWithin(to + 1, to, from);
@@ -48,7 +48,7 @@ function reordered(list: readonly unknown[], from: number, to: number): unknown[
   return copy;
 }
 
-function changed(list: readonly unknown[], operation: ListOperation): readonly unknown[] {
+function changed<Item>(list: readonly Item[], operation: ListOperation<Item>): readonly Item[] {
   const copy = list.slice();
   switch (operation.kind) {
     case "insert":
@@ -63,6 +63,18 @@ function changed(list: readonly unknown[], operation: ListOperation): readonly u
       copy[operation.index] = operation.item;
       return copy;
   }
+}
+
+export function slotsAfter(operation: ListOperation, length: number): (number | undefined)[] {
+  const slots = Array.from({ length }, (_slot, index) => index);
+  const resolved = inRange(operation, length);
+  if (resolved === undefined || resolved.kind === "replace") return slots;
+  return [
+    ...changed<number | undefined>(
+      slots,
+      resolved.kind === "insert" ? { ...resolved, item: undefined } : resolved,
+    ),
+  ];
 }
 
 export function changeListAt<Values>(

@@ -1,4 +1,5 @@
-import { isAtOrUnder } from "#/src/internal-paths.ts";
+import { getPath, isAtOrUnder, isNestedUnder } from "#/src/internal-paths.ts";
+import { isDeepEqual } from "#/src/internal-values.ts";
 import { type FormError, type FormErrors, type FormStatus, type RuleResult } from "#/src/types.ts";
 
 export function getStatus(status: Readonly<FormStatus>, path?: string): boolean {
@@ -24,4 +25,29 @@ export function filterErrors(
 
 export function failureOf(error: RuleResult): FormError {
   return isError(error) ? error : true;
+}
+
+function sameStatus(left: Readonly<FormStatus>, right: Readonly<FormStatus>): boolean {
+  const keys = Object.keys(left);
+  return (
+    keys.length === Object.keys(right).length &&
+    keys.every((key) => Object.hasOwn(right, key) && left[key] === right[key])
+  );
+}
+
+export function updatedDirty(
+  current: FormStatus,
+  path: string,
+  values: unknown,
+  snapshot: unknown,
+  clear = false,
+): FormStatus {
+  const isDirtyAt = (field: string) =>
+    !isDeepEqual(getPath(field, values), getPath(field, snapshot));
+  const kept = Object.entries(current).flatMap(([field, dirty]): [string, boolean][] => {
+    if (isNestedUnder(field, path) || (clear && field === path)) return [];
+    return [[field, isNestedUnder(path, field) ? isDirtyAt(field) : dirty]];
+  });
+  const next = Object.fromEntries(clear ? kept : [...kept, [path, isDirtyAt(path)]]);
+  return sameStatus(current, next) ? current : next;
 }

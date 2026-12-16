@@ -142,7 +142,7 @@ export const libraryKinds: Readonly<Record<LibraryKind, LibraryKindTraits>> = {
   logic: {
     what: "a logic library",
     project: "withNodeTypes",
-    allowedNames: ["solid-js"],
+    allowedNames: frameworkPeers,
     rules: "shared",
   },
 };

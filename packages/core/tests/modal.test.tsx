@@ -1,6 +1,8 @@
+import { renderToString } from "@solidjs/web";
 import { expect, test } from "vite-plus/test";
+import { library } from "#/tests/built-library.ts";
 import { render } from "#/tests/fixture-markup.ts";
-import { elementsOf } from "#/tests/markup.ts";
+import { elementsOf, valuesOf } from "#/tests/markup.ts";
 
 test("the server writes no key of a Modal part's attributes that is not an attribute name, as the browser does not", () => {
   const html = render("Modal", {
@@ -48,4 +50,31 @@ test("the Close button takes closeButtonProps as the props of a CloseButton, ove
   });
   expect(Object.keys(written)).not.toContain("");
   expect(Object.keys(written)).not.toContain("a b");
+});
+
+test("the server names a Modal built from its parts by its Modal.Title, and leaves one without a title unnamed", () => {
+  const { Modal } = library;
+  const dialogOf = (titled: boolean) => {
+    const html = renderToString(() => (
+      <Modal.Root opened>
+        <Modal.Content>
+          <Modal.Header>{titled ? <Modal.Title>Profile</Modal.Title> : null}</Modal.Header>
+          <Modal.Body>Body</Modal.Body>
+        </Modal.Content>
+      </Modal.Root>
+    ));
+    const dialog = elementsOf(html).find((element) => valuesOf(element, "role")[0] === "dialog");
+    if (dialog === undefined) throw new Error(`no dialog in ${html}`);
+    const heading = elementsOf(html).find((element) => element.tag === "h2");
+    return { dialog, heading };
+  };
+  const titled = dialogOf(true);
+  const untitled = dialogOf(false);
+
+  expect(valuesOf(titled.dialog, "aria-labelledby")).toHaveLength(1);
+  expect(valuesOf(titled.dialog, "aria-labelledby")).toEqual(
+    titled.heading === undefined ? [] : valuesOf(titled.heading, "id"),
+  );
+  expect(untitled.heading).toBeUndefined();
+  expect(valuesOf(untitled.dialog, "aria-labelledby")).toEqual([]);
 });

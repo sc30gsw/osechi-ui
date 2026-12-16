@@ -3,9 +3,11 @@ import {
   createEffect,
   createSignal,
   createUniqueId,
+  onCleanup,
   untrack,
   useContext,
 } from "solid-js";
+import { isServer } from "@solidjs/web";
 import type { BoxMod } from "#/src/box-mod.ts";
 import { type Behaviour, createBehaviour, dialog } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
@@ -50,7 +52,7 @@ export type ModalBase = {
   readonly behaviour: Behaviour<typeof dialog>;
   readonly titleId: string;
   readonly labelledBy: () => string | undefined;
-  readonly entitle: (id: () => string) => () => void;
+  readonly entitle: (id: () => string) => void;
   readonly mountsContent: () => boolean;
   readonly hiddenByStyle: () => boolean;
   readonly returnFocus: () => boolean;
@@ -103,14 +105,22 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
     const id = stacked();
     return id !== undefined && stack?.isCovered(id) === true;
   };
-  const [titles, setTitles] = createSignal<readonly (() => string)[]>([]);
+  let titles: readonly (() => string)[] = [];
+  const [retitled, setRetitled] = createSignal(0, { ownedWrite: true });
+  const retitle = (next: readonly (() => string)[]) => {
+    titles = next;
+    if (!isServer) setRetitled((count) => count + 1);
+  };
   return {
     behaviour,
     titleId: createUniqueId(),
-    labelledBy: () => titles()[0]?.(),
+    labelledBy: () => {
+      retitled();
+      return titles[0]?.();
+    },
     entitle: (id) => {
-      setTitles((all) => [...all, id]);
-      return () => setTitles((all) => all.filter((each) => each !== id));
+      retitle([...titles, id]);
+      if (!isServer) onCleanup(() => retitle(titles.filter((each) => each !== id)));
     },
     mountsContent: () => props.keepMounted || shown(),
     hiddenByStyle: () => props.keepMounted && props.keepMountedMode === "display-none" && !shown(),

@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import { Show } from "solid-js";
+import { children, untrack } from "solid-js";
 import { useModal } from "#/src/modal-base.ts";
 import {
   createParts,
@@ -54,9 +54,11 @@ export function ModalContent(rawProps: ModalContentProps) {
       },
     },
   );
+  const body = children(() => modal.mountsContent() && props.children);
+  untrack(body);
   return (
     <div {...root} aria-labelledby={modal.labelledBy()}>
-      <Show when={modal.mountsContent()}>{props.children}</Show>
+      {body()}
     </div>
   );
 }

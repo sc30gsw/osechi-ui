@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { Show, untrack, useContext } from "solid-js";
+import { createMemo, Show, untrack, useContext } from "solid-js";
 import {
   ColorSchemeContext,
   createProvidedColorScheme,
@@ -84,7 +84,7 @@ export function OsechiProvider(rawProps: OsechiProviderProps) {
   const outerTheme = useTheme();
   const outerEnv = createEnv();
   const ownsScheme = untrack(() => useContext(ColorSchemeContext)) !== colorScheme;
-  const mergedTheme = () => mergeThemes(outerTheme(), props.theme);
+  const mergedTheme = createMemo(() => mergeThemes(outerTheme(), props.theme));
   const styleSheet = () =>
     props.withCssVariables
       ? themeStyleSheet(

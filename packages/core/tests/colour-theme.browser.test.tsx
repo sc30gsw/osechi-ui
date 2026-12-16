@@ -1,5 +1,5 @@
 import { createComponent, render } from "@solidjs/web";
-import { afterAll, beforeAll, expect, test } from "vite-plus/test";
+import { afterAll, beforeAll, expect, test, vi } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
 import { brandShades as brand, testColours } from "#/spec/fixtures.ts";
 
@@ -214,6 +214,95 @@ test(
       expect(inSrgb(painted({ theme, scheme: "light", props: { color } }, "color")), color).toBe(
         white,
       );
+    }
+  },
+);
+
+type Nested = {
+  outer: unknown;
+  inner: unknown;
+  props?: Record<string, unknown>;
+  buttons?: number;
+};
+
+function paintedInside(
+  { outer, inner, props = {}, buttons = 1 }: Nested,
+  property: string,
+): string {
+  const host = document.createElement("div");
+  host.id = "themed";
+  const island = document.createElement("div");
+  island.id = "inner";
+  island.setAttribute("data-osechi-color-scheme", "light");
+  host.append(island);
+  document.body.append(host);
+  const dispose = render(
+    () =>
+      createComponent(library.OsechiProvider, {
+        theme: outer as Library.OsechiTheme,
+        cssVariablesSelector: "#themed",
+        get children() {
+          return createComponent(library.OsechiProvider, {
+            theme: inner as Library.OsechiTheme,
+            cssVariablesSelector: "#inner",
+            get children() {
+              return Array.from({ length: buttons }, () =>
+                createComponent(library.Button, { ...props, children: "Save" }),
+              );
+            },
+          });
+        },
+      }),
+    island,
+  );
+  const value = getComputedStyle(island.querySelector("button") ?? island).getPropertyValue(
+    property,
+  );
+  dispose();
+  host.remove();
+  return value;
+}
+
+test(
+  "an inner provider's virtual colour over a palette of the outer provider's colors paints a Button as that palette",
+  { tags: ["rule:theme-colour-keys"] },
+  () => {
+    const outer = { colors: { brand } };
+    const inner = {
+      colors: { accent: library.virtualColor({ name: "accent", light: "brand", dark: "blue" }) },
+    };
+    for (const property of [background, "color"]) {
+      expect(paintedInside({ outer, inner, props: { color: "accent" } }, property), property).toBe(
+        paintedInside({ outer, inner: {}, props: { color: "brand" } }, property),
+      );
+    }
+    expect(paintedInside({ outer, inner, props: { color: "accent" } }, background)).toBe(
+      testColours.salmon,
+    );
+  },
+);
+
+test(
+  "a theme's colors entry that is no palette warns once, however many Buttons and providers read the theme",
+  { tags: ["rule:theme-colour-keys"] },
+  () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    try {
+      paintedInside(
+        {
+          outer: { colors: { bad: ["#fff"], brand } },
+          inner: { colors: { ocean: brand } },
+          buttons: 3,
+          props: { color: "ocean" },
+        },
+        background,
+      );
+      const aboutBad = warn.mock.calls.filter(([message]) =>
+        String(message).includes("theme.colors.bad"),
+      );
+      expect(aboutBad).toHaveLength(1);
+    } finally {
+      warn.mockRestore();
     }
   },
 );

@@ -65,18 +65,23 @@ function shadesOf(given: unknown): OsechiColorsTuple | undefined {
   return isColorsTuple(given) ? given : undefined;
 }
 
+type PaletteRegistry = ReadonlyMap<string, ThemePalette>;
+
+const noPalettes: PaletteRegistry = new Map();
+const parsedColors = new WeakMap<object, PaletteRegistry>();
+
+function isPaletteName(name: string): boolean {
+  return (
+    paletteName.test(name) && name !== primaryName && (!isCssColorKeyword(name) || isPalette(name))
+  );
+}
+
 function parsedPalette(
   name: string,
   given: unknown,
   shadeNames: ReadonlySet<string>,
 ): ThemePalette | undefined {
-  if (
-    !paletteName.test(name) ||
-    name === primaryName ||
-    (isCssColorKeyword(name) && !isPalette(name))
-  ) {
-    return undefined;
-  }
+  if (!isPaletteName(name)) return undefined;
   if (isVirtualColor(given)) {
     const named = (palette: string) =>
       palette !== name && (isPalette(palette) || shadeNames.has(palette));
@@ -88,27 +93,56 @@ function parsedPalette(
   return shades === undefined ? undefined : { kind: "shades", shades };
 }
 
-/** The palettes of a theme's `colors` keyed by name, each a list of ten or more colours or a virtual colour over two palettes. An entry that is neither, or whose name is no identifier, is `primary` or is a CSS colour keyword that names no library palette, is left out with a development warning. */
-export function themePalettesOf(theme: OsechiTheme): ReadonlyMap<string, ThemePalette> {
-  const given: unknown = theme.colors;
-  if (!isRecord(given)) return new Map();
-  const entries = Object.entries(given);
+function parsePalettes(
+  colors: Readonly<Record<string, unknown>>,
+  warnsAbout: (name: string) => boolean,
+): PaletteRegistry {
+  const entries = Object.entries(colors);
   const shadeNames = new Set(
-    entries.flatMap(([name, value]) => (shadesOf(value) === undefined ? [] : [name])),
+    entries.flatMap(([name, value]) =>
+      isPaletteName(name) && shadesOf(value) !== undefined ? [name] : [],
+    ),
   );
   const palettes = new Map<string, ThemePalette>();
   for (const [name, value] of entries) {
     const palette = parsedPalette(name, value, shadeNames);
-    if (palette === undefined) {
+    if (palette !== undefined) {
+      palettes.set(name, palette);
+    } else if (warnsAbout(name)) {
       warnInTheBrowserDuringDevelopment(
         () =>
           `theme.colors.${name} is neither a list of ten or more colours nor a virtual colour over two other palettes, or its name is no palette name, so the theme writes no palette for it.`,
       );
-    } else {
-      palettes.set(name, palette);
     }
   }
   return palettes;
+}
+
+function remembered(colors: object, palettes: PaletteRegistry): PaletteRegistry {
+  parsedColors.set(colors, palettes);
+  return palettes;
+}
+
+export function themePalettesOf(theme: OsechiTheme): PaletteRegistry {
+  const colors: unknown = theme.colors;
+  if (!isRecord(colors)) return noPalettes;
+  return (
+    parsedColors.get(colors) ??
+    remembered(
+      colors,
+      parsePalettes(colors, () => true),
+    )
+  );
+}
+
+export function rememberMergedPalettes(
+  merged: Readonly<Record<string, unknown>>,
+  own: Readonly<Record<string, unknown>>,
+): void {
+  parsedColors.set(
+    merged,
+    parsePalettes(merged, (name) => Object.hasOwn(own, name)),
+  );
 }
 
 export function isPaletteOf(theme: OsechiTheme): (name: string) => boolean {

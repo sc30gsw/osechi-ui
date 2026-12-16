@@ -34,6 +34,7 @@ import type { ElementKey, Fixed } from "#/src/parts.ts";
 import {
   isPaletteOf,
   type OsechiColorsTuple,
+  rememberMergedPalettes,
   type ThemePalette,
   themePalettesOf,
 } from "#/src/theme-palettes.ts";
@@ -222,8 +223,21 @@ function paletteContrastOf(name: string, palette: ThemePalette, merged: OsechiTh
   return perScheme(light, dark);
 }
 
-function paletteTokenDeclarationsOf(theme: OsechiTheme, merged: OsechiTheme): string[] {
-  return [...themePalettesOf(theme)].flatMap(([name, palette]) => [
+function ownPalettesOf(theme: OsechiTheme, merged: OsechiTheme): [string, ThemePalette][] {
+  const own: unknown = theme.colors;
+  if (!isRecord(own)) return [];
+  const palettes = themePalettesOf(merged);
+  return Object.entries(own).flatMap(([name, given]) => {
+    const palette = palettes.get(name);
+    return isGiven(given) && palette !== undefined ? [[name, palette]] : [];
+  });
+}
+
+function paletteTokenDeclarationsOf(
+  own: readonly (readonly [string, ThemePalette])[],
+  merged: OsechiTheme,
+): string[] {
+  return own.flatMap(([name, palette]) => [
     ...paletteShadesOf(palette).map(
       (value, shade) => `${paletteToken(name, shadeNumbers[shade])}:${value};`,
     ),
@@ -233,8 +247,12 @@ function paletteTokenDeclarationsOf(theme: OsechiTheme, merged: OsechiTheme): st
 
 type Placed = readonly [rule: (block: string) => string, declarations: readonly string[]];
 
-function paletteClassRulesOf(theme: OsechiTheme, selector: string): Placed[] {
-  return [...themePalettesOf(theme).keys()]
+function paletteClassRulesOf(
+  own: readonly (readonly [string, ThemePalette])[],
+  selector: string,
+): Placed[] {
+  return own
+    .map(([name]) => name)
     .filter((name) => !isPalette(name))
     .flatMap((name) => {
       const byExclusion = Map.groupBy(paletteDeclarations(name), ([property]) =>
@@ -298,6 +316,7 @@ export function themeStyleSheet(
   merged: OsechiTheme = theme,
 ): string | undefined {
   const isPaletteName = isPaletteOf(merged);
+  const own = ownPalettesOf(theme, merged);
   const placed: Placed[] = [
     [
       (block) => `:where(${selector})${block}`,
@@ -314,10 +333,10 @@ export function themeStyleSheet(
       [
         ...primaryDeclarationsOf(theme.primaryColor, isPaletteName),
         ...blackAndWhiteDeclarationsOf(theme),
-        ...paletteTokenDeclarationsOf(theme, merged),
+        ...paletteTokenDeclarationsOf(own, merged),
       ],
     ],
-    ...paletteClassRulesOf(theme, selector),
+    ...paletteClassRulesOf(own, selector),
     [
       (block) => `@scope (${selector}){:where(.${colorClass}:not(.${shadeClass}))${block}}`,
       primaryShadeDeclarationsOf(theme.primaryShade),
@@ -357,6 +376,9 @@ export function mergeThemes(outer: OsechiTheme, inner: OsechiTheme | undefined):
       configurable: true,
     });
   }
+  const ownColors: unknown = inner.colors;
+  const colors: unknown = merged.colors;
+  if (isRecord(ownColors) && isRecord(colors)) rememberMergedPalettes(colors, ownColors);
   return merged;
 }
 

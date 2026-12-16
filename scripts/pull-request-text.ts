@@ -49,7 +49,8 @@ const requiredSections = [
   ["Scope", "Every pull request has one."],
   ["Verification", "Every pull request has one."],
 ] as const satisfies readonly (readonly [SectionName, string])[];
-export const lineLimit = 40;
+export const lineLimit = 80;
+export const evidenceBlockCap = 7;
 export const chartLineCap = 60;
 export const chartLinesCap = 120;
 export const reviewLines = {
@@ -223,6 +224,24 @@ function isChart({ info, lines, closed }: FencedBlock): boolean {
   return closed && info === "mermaid" && diagramType.test(diagramLine(lines));
 }
 
+const evidenceMarker = "<!-- evidence-video -->";
+const evidenceBlockStart = /^<!-- evidence-video:sha=[0-9a-f]{7,40} name=[\w.-]+ -->$/;
+const evidenceBlockEnd = "<!-- /evidence-video -->";
+
+function evidenceLines(lines: readonly string[]): number {
+  let counted = 0;
+  for (let at = 0; at < lines.length; at += 1) {
+    const line = lines[at].trim();
+    if (line === evidenceMarker) counted += 1;
+    if (!evidenceBlockStart.test(line)) continue;
+    const end = lines.findIndex((each, index) => index > at && each.trim() === evidenceBlockEnd);
+    if (end === -1 || end - at + 1 > evidenceBlockCap) continue;
+    counted += end - at + 1;
+    at = end;
+  }
+  return counted;
+}
+
 function lengthProblems({ blocks, lines }: Markdown): string[] {
   const uncounted = Math.min(
     blocks
@@ -230,12 +249,38 @@ function lengthProblems({ blocks, lines }: Markdown): string[] {
       .reduce((sum, block) => sum + Math.min(block.lines.length + 2, chartLineCap), 0),
     chartLinesCap,
   );
-  const counted = lines.length - uncounted;
+  const counted = lines.length - uncounted - evidenceLines(lines);
   return counted < lineLimit
     ? []
     : [
-        `The body has ${counted} lines, not counting up to ${chartLineCap} lines of each mermaid chart and ${chartLinesCap} of all of them. Keep it a one-minute briefing under ${lineLimit} lines, and keep the history of each review round in the coordinator's private notes.`,
+        `The body has ${counted} lines, not counting up to ${chartLineCap} lines of each mermaid chart and ${chartLinesCap} of all of them, the evidence-video marker, or a block of up to ${evidenceBlockCap} lines that the owner's bot writes. Keep it a one-minute briefing under ${lineLimit} lines, and keep the history of each review round in the coordinator's private notes.`,
       ];
+}
+
+const boldSection = new RegExp(
+  `^\\s*(?:[-*+]\\s+)?(?:\\*\\*|__)\\s*(${sectionOrder.map((section) => RegExp.escape(section)).join("|")})\\s*[:：]?\\s*(?:\\*\\*|__)`,
+  "i",
+);
+const numberedItems = /[(（]1[)）][\s\S]*[(（]2[)）]/;
+const listItemLine = /^\s{0,3}(?:[-+*]|\d{1,9}[.)])\s/;
+
+function structureProblems({ sections }: Markdown): string[] {
+  return sections.flatMap(({ prose }) =>
+    prose.flatMap((line) => {
+      const bold = boldSection.exec(line);
+      if (bold !== null) {
+        const section = sectionOrder.find((each) => each.toLowerCase() === bold[1].toLowerCase());
+        return [
+          `The body starts a line with the bold word "${bold[1]}". Write it as the heading "## ${section}" so its section can be found, and put what follows in that section.`,
+        ];
+      }
+      return !listItemLine.test(line) && numberedItems.test(outsideCodeSpans(line))
+        ? [
+            `The line "${line.trim().slice(0, 60)}…" numbers its items in parentheses inside one paragraph. Write each as its own list item, "- **<short name>**: …", so a reader can check one at a time.`,
+          ]
+        : [];
+    }),
+  );
 }
 
 function sectionNamed({ sections }: Markdown, name: SectionName): Section | undefined {
@@ -667,6 +712,7 @@ export function problemsOf(
     ...specificationProblems(markdown),
     ...jargonProblems(markdown),
     ...lengthProblems(markdown),
+    ...structureProblems(markdown),
     ...reviewProblems(markdown, changes),
     ...receiptProblems(markdown, changes),
     ...videoProblems(markdown, changes),

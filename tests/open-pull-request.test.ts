@@ -208,10 +208,9 @@ const ownersRules = [
     names: [
       "for the whole pull request against its base branch",
       "from the report of the run at the head the body names",
-      "Once the pull request it builds on has merged, target `main`, and do not merge `main` into the branch for that alone",
-      "main's own CI on the push of the merge is the check of the combination",
-      "Merge `main` in only when GitHub reports a conflict with it, or when a required check's failure asks for `main`'s newer state, such as `newest-releases` failing on a pin behind once its `build(deps)` pull request has landed",
-      "a re-run of a check uses the commit of the event that started it, the pull request's old merge with `main`, so the check needs a new test merge. A new push, or closing and reopening the pull request, also makes GitHub build one; this repository merges `main`.",
+      "ask GitHub which branch the pull request it builds on merged into",
+      "`node scripts/check-pull-request-status.ts <pull request>` of Merge status reads the base, any conflict and the required checks",
+      "Merge it in only when the status check says to",
       "When committing as Claude Code, end its message with the `Claude-Session:` and `Co-Authored-By:` lines in one last paragraph",
       "correct it in every section of the body that repeats it",
     ],
@@ -219,10 +218,10 @@ const ownersRules = [
   {
     part: "Merge status",
     names: [
-      "Each time a task on the pull request ends",
+      "Each time a task on the pull request ends, run `node scripts/check-pull-request-status.ts <pull request>`",
       "whether it can merge now",
       "give the CI verdict only on the last head",
-      "report it as pending, not as a verdict",
+      "a `PENDING` or an older head's result is not a verdict",
     ],
   },
   {
@@ -230,7 +229,7 @@ const ownersRules = [
     names: [
       "before the first poll, declare its mode in that first reply",
       "a branch GitHub reports only `behind` its base needs nothing",
-      "Merge the base branch in only when GitHub reports a conflict with it, or when a required check's failure asks for the base's newer state, as `newest-releases` does once the `build(deps)` pull request it names has landed, since a re-run tests the old test merge (a new push or closing and reopening the pull request would also build a new one; this repository merges): make a merge commit through the commit-msg hook (no `--no-verify`; when committing as Claude Code, end its message with the `Claude-Session:` and `Co-Authored-By:` lines in one last paragraph), resolve any conflict in it",
+      "When the status check names a conflict, or a failed `newest-releases` whose pin's `build(deps)` pull request has landed, merge the base branch in: make a merge commit through the commit-msg hook (no `--no-verify`; when committing as Claude Code, end its message with the `Claude-Session:` and `Co-Authored-By:` lines in one last paragraph), resolve any conflict in it",
       "run the text check of step 7 with `--file` before you push it, push it, and give the CI verdict on that head",
       "Never rebase.",
       "That merge adds a review round",
@@ -247,11 +246,8 @@ test(
     const parts = partsOf(read(openPullRequest));
 
     expect(advice.at(-1)).toContain("then merge main into this branch");
-    expect(parts.get("7. Open it")).toContain(
-      "`newest-releases` failing on a pin behind once its `build(deps)` pull request has landed",
-    );
     expect(parts.get("What this skill does not cover")).toContain(
-      "as `newest-releases` does once the `build(deps)` pull request it names has landed",
+      "a failed `newest-releases` whose pin's `build(deps)` pull request has landed",
     );
   },
 );

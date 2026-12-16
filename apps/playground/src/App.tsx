@@ -41,6 +41,9 @@ import {
 } from "#/src/sections/theme-setups.ts";
 import { ThemeDefaultsSection } from "#/src/sections/ThemeDefaultsSection.tsx";
 import { ThemeSection } from "#/src/sections/ThemeSection.tsx";
+import { EnvSection } from "#/src/sections/EnvSection.tsx";
+import { CssVariablesSection } from "#/src/sections/CssVariablesSection.tsx";
+import { SchemeFadeSection } from "#/src/sections/SchemeFadeSection.tsx";
 import { styleNonce } from "#/src/style-nonce.ts";
 import "#/src/app.css";
 import "@osechi/core/styles.css";
@@ -73,8 +76,11 @@ export default function App() {
           <AccordionSection />
           <CollapseSection />
           <PortalSection />
+          <EnvSection />
           <InputSection />
           <TextInputSection />
+          <SchemeFadeSection />
+          <CssVariablesSection />
           <ModalSection />
           <ModalStackSection />
           <BoxSection />

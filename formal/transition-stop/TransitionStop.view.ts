@@ -1,0 +1,23 @@
+import type { TlaValue } from "#/scripts/formal/tla-value.ts";
+
+export const title =
+  "The page's transitions while a component of a provider changes the colour scheme";
+
+type StopVars = { alive: TlaValue; keeps: TlaValue; stopped: TlaValue };
+
+export function state(vars: StopVars): Record<string, string> {
+  return {
+    Component: vars.alive === true ? "on the page" : "gone",
+    "Keep transitions": vars.keeps === true ? "on" : "off",
+    Transitions: vars.stopped === true ? "turned off" : "running",
+  };
+}
+
+export function step(action: string): string {
+  if (action === "change") return "the component sets another colour scheme";
+  if (action === "settle") return "the browser has applied the new scheme";
+  if (action === "unmount") return "the component leaves the page";
+  if (action === "mount") return "the component comes back";
+  if (action === "toggleKeep") return "keepTransitions is switched";
+  throw new Error(`${action} is no action of the transition stop model.`);
+}

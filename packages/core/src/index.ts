@@ -42,7 +42,11 @@ export {
   type AccordionHeadingOrder,
   type AccordionVariant,
 } from "#/src/accordion-context.ts";
-export { createColorScheme, createComputedColorScheme } from "#/src/color-scheme.ts";
+export {
+  type ColorSchemeCreateOptions,
+  createColorScheme,
+  createComputedColorScheme,
+} from "#/src/color-scheme.ts";
 export { type OsechiColorSchemeManager } from "#/src/color-scheme-manager.ts";
 export { ColorSchemeScript, type ColorSchemeScriptProps } from "#/src/color-scheme-script.tsx";
 export {
@@ -56,11 +60,16 @@ export { type OsechiComputedColorScheme } from "#/src/computed-color-scheme.ts";
 export { createModalsStack, type ModalsStack } from "#/src/create-modals-stack.ts";
 export { createTheme, type OsechiTheme } from "#/src/create-theme.ts";
 export {
+  type OsechiCssVariables,
+  type OsechiCssVariablesResolver,
+} from "#/src/css-variables-resolver.ts";
+export {
   createDirection,
   type Direction,
   DirectionProvider,
   type DirectionProviderProps,
 } from "#/src/direction.tsx";
+export { createEnv, type OsechiEnv } from "#/src/env.ts";
 export { FocusTrap, type FocusTrapProps } from "#/src/focus-trap.tsx";
 export {
   type BuiltInLoader,

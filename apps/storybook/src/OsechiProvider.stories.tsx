@@ -5,6 +5,7 @@ import {
   createColorScheme,
   createTheme,
   localStorageColorSchemeManager,
+  OptionalPortal,
   type OsechiColorScheme,
   type OsechiColorSchemeManager,
   type OsechiComputedColorScheme,
@@ -302,6 +303,33 @@ function settlesOnLight(
   };
 }
 
+const portalledText = "Portalled text";
+
+export const EnvTestRendersAPortalInPlace: Story = {
+  args: { env: "test" },
+  render: (args) => (
+    <OnItsOwnElement {...args}>
+      <OptionalPortal>{portalledText}</OptionalPortal>
+    </OnItsOwnElement>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("region")).toHaveTextContent(portalledText);
+  },
+};
+
+export const EnvDefaultMovesAPortalToTheBody: Story = {
+  args: { env: "default" },
+  render: (args) => (
+    <OnItsOwnElement {...args}>
+      <OptionalPortal>{portalledText}</OptionalPortal>
+    </OnItsOwnElement>
+  ),
+  play: async ({ canvas }) => {
+    await waitFor(() => expect(document.body).toHaveTextContent(portalledText));
+    await expect(canvas.getByRole("region")).not.toHaveTextContent(portalledText);
+  },
+};
+
 export const DefaultsToLight: Story = settlesOnLight({}, "light");
 
 export const FollowsTheSystemWhenItsDefaultIsAuto: Story = {
@@ -361,6 +389,110 @@ export const TwoProvidersFollowOneKey: Story = {
     await waitFor(() => everyRegionIn(canvas, "dark", 2));
     await userEvent.click(canvas.getByRole("button", { name: "Clear in the second" }));
     await waitFor(() => everyRegionIn(canvas, "light", 2));
+  },
+};
+
+function SchemeButtonsThatKeepTransitions() {
+  const { setColorScheme } = createColorScheme({ keepTransitions: true });
+  return <Button onClick={() => setColorScheme("light")}>Light, keeping transitions</Button>;
+}
+
+function SchemeButtonsThatStopTransitions() {
+  const { setColorScheme } = createColorScheme();
+  return <Button onClick={() => setColorScheme("dark")}>Dark, stopping transitions</Button>;
+}
+
+function addsOfTheTransitionStop(): { count: () => number; stop: () => void } {
+  let added = 0;
+  const watch = new MutationObserver((records) => {
+    for (const { addedNodes } of records) {
+      for (const node of addedNodes) {
+        if (node instanceof Element && node.matches('style[data-osechi-rules="transition-stop"]')) {
+          added += 1;
+        }
+      }
+    }
+  });
+  watch.observe(document.body, { childList: true, subtree: true });
+  return { count: () => added, stop: () => watch.disconnect() };
+}
+
+const resolvedSection = "Resolved section";
+const resolvedTones = { light: "rgb(255, 235, 200)", dark: "rgb(40, 40, 90)" };
+const resolvedInk = { light: "rgb(0, 0, 0)", dark: "rgb(255, 255, 255)" };
+
+function ResolvedBox(props: { label: string }) {
+  return (
+    <Box
+      aria-label={props.label}
+      style={{
+        "background-color": "var(--story-tone, rgb(200, 200, 200))",
+        "padding-left": "var(--story-gap, 0px)",
+        color: "var(--story-ink, rgb(0, 0, 0))",
+      }}
+    >
+      {props.label}
+    </Box>
+  );
+}
+
+export const AResolverGivesVariablesForBothSchemesAndEachOne: Story = {
+  render: (args) => (
+    <OnItsOwnElement
+      {...args}
+      label={resolvedSection}
+      cssVariablesSelector={`[aria-label="${resolvedSection}"]`}
+      defaultColorScheme="light"
+      colorSchemeManager={localStorageColorSchemeManager({ key: storageKeys.mounted })}
+      cssVariablesResolver={() => ({
+        variables: { "--story-gap": "24px" },
+        light: { "--story-tone": resolvedTones.light, "--story-ink": resolvedInk.light },
+        dark: { "--story-tone": resolvedTones.dark, "--story-ink": resolvedInk.dark },
+      })}
+    >
+      <ResolvedBox label="Box in the provider's scheme" />
+      <div {...{ [colorSchemeAttribute]: "dark" }}>
+        <ResolvedBox label="Box in a dark island" />
+      </div>
+      <SchemeButtons of="the resolved section" />
+    </OnItsOwnElement>
+  ),
+  play: async ({ canvas }) => {
+    const own = canvas.getByLabelText("Box in the provider's scheme");
+    const island = canvas.getByLabelText("Box in a dark island");
+    await waitFor(() => expect(own).toHaveStyle({ backgroundColor: resolvedTones.light }));
+    await expect(own).toHaveStyle({ paddingLeft: "24px" });
+    await expect(island).toHaveStyle({ backgroundColor: resolvedTones.dark });
+    await userEvent.click(canvas.getByRole("button", { name: "Dark in the resolved section" }));
+    await waitFor(() => expect(own).toHaveStyle({ backgroundColor: resolvedTones.dark }));
+    await expect(island).toHaveStyle({ backgroundColor: resolvedTones.dark });
+  },
+};
+
+export const ASchemeChangeStopsTransitionsUnlessKept: Story = {
+  render: (args) => (
+    <OnItsOwnElement
+      {...args}
+      colorSchemeManager={localStorageColorSchemeManager({ key: storageKeys.shared })}
+    >
+      <SchemeButtonsThatStopTransitions />
+      <SchemeButtonsThatKeepTransitions />
+    </OnItsOwnElement>
+  ),
+  play: async ({ canvas }) => {
+    const adds = addsOfTheTransitionStop();
+    try {
+      await userEvent.click(canvas.getByRole("button", { name: "Dark, stopping transitions" }));
+      await waitFor(() => expect(adds.count()).toBe(1));
+      await userEvent.click(canvas.getByRole("button", { name: "Light, keeping transitions" }));
+      await waitFor(() =>
+        expect(canvas.getByRole("region")).toHaveAttribute(colorSchemeAttribute, "light"),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      await expect(adds.count()).toBe(1);
+    } finally {
+      adds.stop();
+    }
   },
 };
 

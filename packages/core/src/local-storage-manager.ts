@@ -1,5 +1,6 @@
 import { isServer } from "@solidjs/web";
 import type { OsechiColorSchemeManager } from "#/src/color-scheme-manager.ts";
+import { warnInTheBrowserDuringDevelopment } from "#/src/development-warning.ts";
 import { isColorScheme, type OsechiColorScheme } from "#/src/color-schemes.ts";
 
 type LocalStorageColorSchemeManagerOptions = { key?: string };
@@ -66,6 +67,12 @@ export function localStorageColorSchemeManager({
       tell(key, undefined, own);
     },
     subscribe: (onUpdate) => {
+      if (own !== undefined) {
+        warnInTheBrowserDuringDevelopment(
+          () =>
+            `A colour-scheme manager for the key "${key}" was given to a second provider, which takes the first one's place: a manager serves one provider. Give each provider its own manager.`,
+        );
+      }
       unsubscribe();
       own = { key, deliver: (stored) => onUpdate(stored ?? defaultValue) };
       if (!isServer && listeners.size === 0) {

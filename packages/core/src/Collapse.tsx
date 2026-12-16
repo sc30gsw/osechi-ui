@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { createEffect, onCleanup, Show, untrack } from "solid-js";
 import { afterTransitions } from "#/src/after-transitions.ts";
+import { createEnv } from "#/src/env.ts";
 import { collapseVariables } from "#/src/Collapse.variables.ts";
 import { collapsible, createBehaviour, createCollapsibleController } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
@@ -113,10 +114,12 @@ export function Collapse(rawProps: CollapseProps) {
   );
   const shown = () => behaviour.present("panel", () => ({ keepMounted: false }));
   const present = () => props.expanded || shown();
+  const env = createEnv();
   const { root } = behaviour.bind(
     createParts(collapseVariables, styles, props, {
       variables: {
-        "collapse-transition-duration": (given) => milliseconds(given.transitionDuration),
+        "collapse-transition-duration": (given) =>
+          env() === "test" ? "0ms" : milliseconds(given.transitionDuration),
         "collapse-transition-timing-function": "transitionTimingFunction",
       },
       keep: [

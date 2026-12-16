@@ -14,7 +14,18 @@ async function renderAndTransform(server: ViteDevServer): Promise<void> {
   const entries = [...page.matchAll(moduleScript)].map(([, source]) =>
     source.startsWith(virtualModulePrefix) ? source.slice(virtualModulePrefix.length) : source,
   );
-  await Promise.all(entries.map((entry) => server.environments.client.transformRequest(entry)));
+  const client = server.environments.client;
+  const warmed = new Set<string>();
+  const warm = async (url: string): Promise<void> => {
+    if (warmed.has(url)) return;
+    warmed.add(url);
+    await client.transformRequest(url);
+    const imported = (await client.moduleGraph.getModuleByUrl(url))?.importedModules ?? [];
+    await Promise.all(
+      [...imported].flatMap(({ url: next }) => (next.startsWith("/") ? [warm(next)] : [])),
+    );
+  };
+  await Promise.all(entries.map(warm));
 }
 
 async function renderOnce(server: ViteDevServer): Promise<void> {

@@ -137,53 +137,67 @@ const brand = [
   "#000040",
 ];
 
-test("a theme's virtual colour paints a Button as its light palette in the light scheme and as its dark palette in the dark scheme", () => {
-  const accent = library.virtualColor({ name: "accent", light: "blue", dark: "grape" });
-  const theme = { colors: { accent } };
-  for (const [scheme, palette] of [
-    ["light", "blue"],
-    ["dark", "grape"],
-  ] as const) {
-    for (const [color, as] of [
-      ["accent", palette],
-      ["accent.3", `${palette}.3`],
-    ]) {
-      for (const property of [background, "color"]) {
-        expect(
-          painted({ theme, scheme, props: { color } }, property),
-          `${color} in ${scheme}`,
-        ).toBe(painted({ theme: {}, scheme, props: { color: as } }, property));
+test(
+  "a theme's virtual colour paints a Button as its light palette in the light scheme and as its dark palette in the dark scheme",
+  { tags: ["rule:theme-colour-keys"] },
+  () => {
+    const accent = library.virtualColor({ name: "accent", light: "blue", dark: "grape" });
+    const theme = { colors: { accent } };
+    for (const [scheme, palette] of [
+      ["light", "blue"],
+      ["dark", "grape"],
+    ] as const) {
+      for (const [color, as] of [
+        ["accent", palette],
+        ["accent.3", `${palette}.3`],
+      ]) {
+        for (const property of [background, "color"]) {
+          expect(
+            painted({ theme, scheme, props: { color } }, property),
+            `${color} in ${scheme}`,
+          ).toBe(painted({ theme: {}, scheme, props: { color: as } }, property));
+        }
       }
     }
-  }
-});
+  },
+);
 
-test("a theme's primaryColor may name a palette of its colors, and a palette of its colors may take the place of the library's", () => {
-  const named = { colors: { brand }, primaryColor: "brand" };
-  const replaced = { colors: { blue: brand } };
-  for (const scheme of ["light", "dark"] as const) {
-    for (const property of [background, "color"]) {
-      const brandButton = painted(
-        { theme: { colors: { brand } }, scheme, props: { color: "brand" } },
-        property,
-      );
-      expect(painted({ theme: named, scheme }, property), `primary in ${scheme}`).toBe(brandButton);
-      expect(
-        painted({ theme: replaced, scheme, props: { color: "blue" } }, property),
-        `blue in ${scheme}`,
-      ).toBe(brandButton);
+test(
+  "a theme's primaryColor may name a palette of its colors, and a palette of its colors may take the place of the library's",
+  { tags: ["rule:theme-colour-keys"] },
+  () => {
+    const named = { colors: { brand }, primaryColor: "brand" };
+    const replaced = { colors: { blue: brand } };
+    for (const scheme of ["light", "dark"] as const) {
+      for (const property of [background, "color"]) {
+        const brandButton = painted(
+          { theme: { colors: { brand } }, scheme, props: { color: "brand" } },
+          property,
+        );
+        expect(painted({ theme: named, scheme }, property), `primary in ${scheme}`).toBe(
+          brandButton,
+        );
+        expect(
+          painted({ theme: replaced, scheme, props: { color: "blue" } }, property),
+          `blue in ${scheme}`,
+        ).toBe(brandButton);
+      }
     }
-  }
-  expect(painted({ theme: replaced, scheme: "light", props: { color: "blue" } }, background)).toBe(
-    "rgb(250, 128, 114)",
-  );
-});
+    expect(
+      painted({ theme: replaced, scheme: "light", props: { color: "blue" } }, background),
+    ).toBe("rgb(250, 128, 114)");
+  },
+);
 
-test("a theme palette's text is the theme's black on a light shade 6 and its white with autoContrast off, and a shade given after the palette takes the text of the same colour given as it is", () => {
-  const theme = { colors: { brand }, white: "rgb(1, 2, 3)", black: "rgb(4, 5, 6)" };
-  const textOf = (props: Record<string, unknown>) =>
-    painted({ theme, scheme: "light", props }, "color");
-  expect(textOf({ color: "brand" })).toBe("rgb(4, 5, 6)");
-  expect(textOf({ color: "brand", autoContrast: false })).toBe("rgb(1, 2, 3)");
-  expect(textOf({ color: "brand.9" })).toBe(textOf({ color: "#000040" }));
-});
+test(
+  "a theme palette's text is the theme's black on a light shade 6 and its white with autoContrast off, and a shade given after the palette takes the text of the same colour given as it is",
+  { tags: ["rule:theme-colour-keys"] },
+  () => {
+    const theme = { colors: { brand }, white: "rgb(1, 2, 3)", black: "rgb(4, 5, 6)" };
+    const textOf = (props: Record<string, unknown>) =>
+      painted({ theme, scheme: "light", props }, "color");
+    expect(textOf({ color: "brand" })).toBe("rgb(4, 5, 6)");
+    expect(textOf({ color: "brand", autoContrast: false })).toBe("rgb(1, 2, 3)");
+    expect(textOf({ color: "brand.9" })).toBe(textOf({ color: "#000040" }));
+  },
+);

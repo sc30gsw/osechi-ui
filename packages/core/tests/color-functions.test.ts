@@ -137,7 +137,7 @@ test(
 
 test(
   "getThemeColor gives a palette's token at the theme's primary shade per scheme, a shade's token, the white and black tokens, and any other colour as it is",
-  { tags: ["rule:colour-functions-reference"] },
+  { tags: ["rule:theme-colour-keys"] },
   () => {
     expect(getThemeColor("blue", {})).toBe("var(--osechi-color-blue-6)");
     expect(getThemeColor("blue.5", {})).toBe("var(--osechi-color-blue-5)");
@@ -157,7 +157,7 @@ test(
 
 test(
   "parseThemeColor reads a theme palette's shade as the theme gives it, a library palette's as its token, white and black as the theme gives them, and throws for a colour that is no string",
-  { tags: ["rule:colour-functions-reference"] },
+  { tags: ["rule:theme-colour-keys"] },
   () => {
     expect(parseThemeColor({ color: "blue.5", theme: {} })).toStrictEqual({
       color: "blue",
@@ -203,7 +203,7 @@ test(
 
 test(
   "getContrastColor gives a palette's contrast token, the CSS that picks black or white for a colour in a token, the black or white token for a colour it reads, and the white token with autoContrast off here or in the theme",
-  { tags: ["rule:colour-functions-reference"] },
+  { tags: ["rule:theme-colour-keys"] },
   () => {
     expect(getContrastColor({ color: "blue", theme: {} })).toBe(
       "var(--osechi-color-blue-contrast)",
@@ -231,7 +231,7 @@ test(
 
 test(
   "getPrimaryContrastColor gives the text on the theme's primary colour, and getVirtualColorContrast the text on the palette a virtual colour takes in the scheme",
-  { tags: ["rule:colour-functions-reference"] },
+  { tags: ["rule:theme-colour-keys"] },
   () => {
     expect(getPrimaryContrastColor({}, "light")).toBe("var(--osechi-color-primary-contrast)");
     expect(getPrimaryContrastColor({ primaryColor: "red", primaryShade: 4 }, "dark")).toBe(
@@ -250,7 +250,7 @@ test(
 
 test(
   "getGradient lays the given gradient over the theme's default over the library's, with a palette at its shade 6",
-  { tags: ["rule:colour-functions-reference"] },
+  { tags: ["rule:theme-colour-keys"] },
   () => {
     expect(getGradient(undefined, {})).toBe("linear-gradient(45deg, #228be6 0%, #15aabf 100%)");
     expect(getGradient({ from: "#FEFEFE", to: "#CDCDCD", deg: 0 }, {})).toBe(
@@ -270,7 +270,7 @@ test(
 
 test(
   "virtualColor gives ten shades that point at its own tokens and carries its name and two palettes, which isVirtualColor knows",
-  { tags: ["rule:colour-functions-reference"] },
+  { tags: ["rule:theme-colour-keys"] },
   () => {
     const value = virtualColor({ name: "accent", light: "blue", dark: "grape" });
     expect([...value]).toStrictEqual(
@@ -283,8 +283,12 @@ test(
   },
 );
 
-test("a palette that augments OsechiPalettes is a colour and a primary colour", () => {
-  expectTypeOf<"brand.3">().toExtend<OsechiColor>();
-  expectTypeOf<{ primaryColor: "brand" }>().toExtend<OsechiTheme>();
-  expectTypeOf<"brnad">().not.toExtend<OsechiColor>();
-});
+test(
+  "a palette that augments OsechiPalettes is a colour and a primary colour",
+  { tags: ["rule:theme-colour-keys"] },
+  () => {
+    expectTypeOf<"brand.3">().toExtend<OsechiColor>();
+    expectTypeOf<{ primaryColor: "brand" }>().toExtend<OsechiTheme>();
+    expectTypeOf<"brnad">().not.toExtend<OsechiColor>();
+  },
+);

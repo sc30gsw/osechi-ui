@@ -10,7 +10,7 @@ const hexColour = fc
   .map((digits) => `#${digits.join("")}`);
 const freeNumber = fc.integer({ min: -50, max: 400 });
 const freeLength = fc.constantFrom("1rem", "12px", "2.5em", "calc(1rem + 2px)");
-/** The name Solid calls as a function, so a generated value under it would throw on the page. */
+/** The name Solid calls as a function, so a generated value under it that is not a function throws on the page. */
 const callsItsValue = "ref";
 export const plainKey = fc.oneof(
   fc.string({ maxLength: 8 }).filter((text) => text !== callsItsValue),

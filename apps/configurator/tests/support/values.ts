@@ -10,10 +10,10 @@ const hexColour = fc
   .map((digits) => `#${digits.join("")}`);
 const freeNumber = fc.integer({ min: -50, max: 400 });
 const freeLength = fc.constantFrom("1rem", "12px", "2.5em", "calc(1rem + 2px)");
-/** The name Solid calls as a function, so a generated value under it that is not a function throws on the page. */
-const callsItsValue = "ref";
+/** A name Solid reads as a function, `ref` or an event handler, so a truthy value under it that is not one throws on the page. */
+export const readsItsValueAsAFunction = /^(?:ref|on[A-Z].*)$/;
 export const plainKey = fc.oneof(
-  fc.string({ maxLength: 8 }).filter((text) => text !== callsItsValue),
+  fc.string({ maxLength: 8 }).filter((text) => !readsItsValueAsAFunction.test(text)),
   fc.constantFrom("root", "__proto__", "a-b"),
 );
 const scalar = fc.oneof(

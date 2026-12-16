@@ -217,7 +217,7 @@ describe("the markdown of a body", () => {
 
 describe("the text of a pull request", () => {
   test("reads no heading inside fenced code", () => {
-    const body = bodyWith(sectionOrder).replace(
+    const body = bodyWith(minimal).replace(
       "## Verification\n\nText.\n",
       "## Verification\n\n```md\n## Notes\n## Why\n```\n\n~~~\n## Scope\n~~~\n",
     );
@@ -233,8 +233,16 @@ describe("the text of a pull request", () => {
     ).toEqual([]);
   });
 
-  test("passes with every heading of pstack's opening-a-pr playbook in its order, Blast Radius between Tradeoffs and Verification, and with Blast Radius dropped", () => {
-    const playbook = ["Why", "What changed", "Scope", "Tradeoffs", "Blast Radius", "Verification"];
+  test("passes with every heading of pstack's opening-a-pr playbook and Specification in their order, Specification after What changed, Blast Radius between Tradeoffs and Verification, and with Blast Radius dropped", () => {
+    const playbook = [
+      "Why",
+      "What changed",
+      "Specification",
+      "Scope",
+      "Tradeoffs",
+      "Blast Radius",
+      "Verification",
+    ];
     const withoutBlastRadius = playbook.filter((section) => section !== "Blast Radius");
 
     expect(problemsOf({ title, body: bodyWith(playbook) }, unchanged)).toEqual([]);
@@ -738,7 +746,11 @@ describe("the text of a pull request", () => {
     "fails the plugin's chart of a broken %s until Verification names each rule it marks",
     (name, rules) => {
       const changes = changesOf([skill]);
-      const charted = inVerification(bodyWith(minimal), redChart(name));
+      const short = bodyWith(minimal)
+        .replace("## Specification\n\nText.\n", "## Specification\nText.\n")
+        .replace("## Scope\n\nText.\n", "## Scope\nText.\n")
+        .replace("## Verification\n\nText.\n\n", "## Verification\n\n");
+      const charted = inVerification(short, redChart(name));
       const stating = `${breakLine}${rules.map((rule) => `\`${rule}\``).join(" and ")}, left for the owner.`;
 
       expect(problemsOf({ title, body: charted }, changes)).toEqual(rules.map(unstated));
@@ -855,6 +867,108 @@ describe("the text of a pull request", () => {
   });
 });
 
+describe("the Specification section of a pull request", () => {
+  const asks =
+    "Say in it, in Japanese and in the words of someone who uses the library, what they can now do: one bullet per feature, each with an example call or a sentence about what the screen shows.";
+  const sections = ["Why", "What changed", "Specification", "Scope", "Verification"];
+  const specified = bodyWith(sections).replace(
+    "## Specification\n\nText.\n",
+    '## Specification\n\n- `createField({ initialValue: "" })` で 1 つの入力欄を作れます。\n',
+  );
+
+  test(
+    "is asked of every body, after What changed, with a line of prose outside code spans",
+    { tags: ["rule:pull-request-specification-section"] },
+    () => {
+      const unspecified = bodyWith(sections.filter((section) => section !== "Specification"));
+      const onlyCode = specified.replace(
+        /## Specification\n\n.*\n/,
+        "## Specification\n\n- `createField()`\n<!-- 例 -->\n\n```ts\ncreateField();\n```\n",
+      );
+      const beforeWhatChanged = bodyWith([
+        "Why",
+        "Specification",
+        "What changed",
+        "Scope",
+        "Verification",
+      ]);
+
+      expect(problemsOf({ title, body: specified }, unchanged)).toEqual([]);
+      expect(problemsOf({ title, body: unspecified }, unchanged)).toEqual([
+        `The body has no "## Specification" section. Every pull request has one, after ## What changed. ${asks}`,
+      ]);
+      expect(problemsOf({ title, body: onlyCode }, unchanged)).toEqual([
+        `The "## Specification" section has no line of prose outside code spans. ${asks}`,
+      ]);
+      expect(problemsOf({ title, body: beforeWhatChanged }, unchanged)).toEqual([
+        "The body has its sections in the order Why, Specification, What changed, Scope, Verification. Put them in the order Why, What changed, Specification, Scope, Tradeoffs, Blast Radius, Verification, dropping any but Specification, Scope and Verification that has nothing to say.",
+      ]);
+    },
+  );
+});
+
+describe("the hard words of a pull request", () => {
+  const unexplained = (word: string, sentence: string) =>
+    `The body uses "${word}" in the sentence "${sentence}" without saying what it means. Write the plain word, or explain it in the same sentence: in parentheses right after it, after a dash, or with つまり or すなわち, or put it in parentheses right after the plain words. Only the first use of each word that scripts/pull-request-jargon.ts lists needs this.`;
+  const inScope = (text: string) =>
+    problemsOf(
+      { title, body: bodyWith(minimal).replace("## Scope\n\nText.\n", `## Scope\n\n${text}\n`) },
+      unchanged,
+    );
+
+  test(
+    "asks the first use of each listed word to be glossed in its own sentence, outside code spans, links and fenced code",
+    { tags: ["rule:pull-request-jargon-glossed"] },
+    () => {
+      expect(inScope("値は store に入ります。")).toEqual([
+        unexplained("store", "値は store に入ります。"),
+      ]);
+      expect(inScope("- Case: 値を消す → store は空になり、入れ物（箱）は残る")).toEqual([
+        unexplained("store", "- Case: 値を消す → store は空になり、入れ物（箱）は残る"),
+      ]);
+      expect(inScope("[store](./docs/store.md) を使います。")).toEqual([
+        unexplained("store", "[store](…) を使います。"),
+      ]);
+      expect(inScope("It reads the store.")).toEqual([unexplained("store", "It reads the store.")]);
+      expect(inScope("### Store\n\n値は store に入ります。")).toEqual([
+        unexplained("store", "値は store に入ります。"),
+      ]);
+      expect(inScope("値は store に入ります。入れ物（箱）です。")).toEqual([
+        unexplained("store", "値は store に入ります。"),
+      ]);
+      expect(inScope("store に入ります。store（入れ物）は消えます。")).toEqual([
+        unexplained("store", "store に入ります。"),
+      ]);
+      expect(
+        inScope("A Provider wraps it. The run was Superseded. Resuming waits. A one-shot skip."),
+      ).toEqual([
+        unexplained("Superseded", "The run was Superseded."),
+        unexplained("one-shot", "A one-shot skip."),
+        unexplained("Provider", "A Provider wraps it."),
+        unexplained("Resuming", "Resuming waits."),
+      ]);
+      for (const glossed of [
+        "値は store（値の入れ物）に入ります。store は消えます。",
+        "値は値の入れ物（store）に入ります。",
+        "The kernel — the pure step function — runs once.",
+        "The shim - a thin wrapper - calls it.",
+        "値は store、つまり値の入れ物に入ります。",
+        "値は store すなわち値の入れ物に入ります。",
+        "`createStore` と `FormProvider` と FormProvider と verify-store を使います。",
+        "[the docs](https://example.com/store/snapshot) を読みます。",
+        "```ts\nconst store = createStore();\n```",
+        "- See [docs](./docs/snapshot.md).",
+        "- createStore を solid-js/store から読めるようになった。",
+        "src/store.ts",
+        "### Store\n\n#### The kernel\n\n   ###### Snapshot",
+        ".snapshot/ と mirror.d.ts と ../island と shim/ を足しました。",
+      ]) {
+        expect(inScope(glossed)).toEqual([]);
+      }
+    },
+  );
+});
+
 describe("the video lines of a pull request", () => {
   const aCase = `${caseLine}press Save → the page shows Saved`;
   const url = "https://example.com/evidence/0123abc/chromium.mp4";
@@ -866,19 +980,46 @@ describe("the video lines of a pull request", () => {
     ...changesOf(files, after),
     appSkills,
   });
+  const marker = "<!-- evidence-video -->";
+  const marked = (lines: readonly string[]) =>
+    inVerification(bodyWith(minimal), [...lines, marker].join("\n"));
   const videoProblems = (lines: readonly string[], changes: PullRequestChanges) =>
-    problemsOf(
-      { title, body: inVerification(bodyWith(minimal), lines.join("\n")) },
-      changes,
-    ).filter((problem) => /video/i.test(problem) && !problem.includes(caseLine));
+    problemsOf({ title, body: marked(lines) }, changes).filter(
+      (problem) => /video/i.test(problem) && !problem.includes(caseLine),
+    );
   const core = ["packages/core/src/Tabs.tsx"];
+
+  test(
+    "asks for the evidence-video marker line when a Video line links a video or the body holds an attached video block",
+    { tags: ["rule:pull-request-video-marker"] },
+    () => {
+      const recorded = `${videoLine}verify-playground ${reviewed} ${url}`;
+      const notRecorded = `${videoLine}verify-playground not recorded: no drive reaches it`;
+      const notRecordedWithALink = `${videoLine}verify-playground not recorded: the runner broke, see https://github.com/o/r/issues/1`;
+      const attached =
+        "<!-- evidence-video:sha=0123abc name=tabs -->\n\nhttps://github.com/user-attachments/assets/1\n\n<!-- /evidence-video -->";
+      const unmarked = `The body has a recorded "${videoLine.trim()}" line, one that names a skill, a commit and an https URL, or an "<!-- evidence-video:sha=… -->" block, but no line "${marker}". Put that line right after the Video line, so the owner's bot attaches the video. This check cannot read the docs repository, so it asks for the line whenever the body links or holds a video.`;
+      const markerProblems = (lines: readonly string[]) =>
+        problemsOf(
+          { title, body: inVerification(bodyWith(minimal), lines.join("\n")) },
+          changing(core),
+        ).filter((problem) => problem.includes(marker));
+
+      expect(markerProblems([aCase, recorded])).toEqual([unmarked]);
+      expect(markerProblems([aCase, notRecorded, attached])).toEqual([unmarked]);
+      expect(markerProblems([aCase, recorded, marker])).toEqual([]);
+      expect(markerProblems([aCase, recorded, `  ${marker}`, attached])).toEqual([]);
+      expect(markerProblems([aCase, notRecorded])).toEqual([]);
+      expect(markerProblems([aCase, notRecordedWithALink])).toEqual([]);
+    },
+  );
 
   test(
     "asks a case line, as steps, an arrow and a result, when an app skill owes a video line, and refuses a case line with no arrow",
     { tags: ["rule:pull-request-text-one-minute"] },
     () => {
       const problems = (lines: readonly string[], changes: PullRequestChanges) =>
-        problemsOf({ title, body: inVerification(bodyWith(minimal), lines.join("\n")) }, changes);
+        problemsOf({ title, body: marked(lines) }, changes);
       const video = `${videoLine}verify-playground ${reviewed} ${url}`;
 
       expect(problems([video], changing(core))).toEqual([

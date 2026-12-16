@@ -5,10 +5,13 @@ export type FencedBlock = {
   closed: boolean;
 };
 
+type ProseKind = "text" | "list" | "code";
+
 export type Section = {
   level: 1 | 2;
   heading: string;
   prose: string[];
+  proseKinds: ProseKind[];
   blocks: FencedBlock[];
   lastProseLine: number | undefined;
 };
@@ -66,9 +69,15 @@ function liesWhollyOutsideComments(text: string, line: string): boolean {
   return text === line;
 }
 
-function appendProse(section: Section | undefined, text: string, index: number): void {
+function appendProse(
+  section: Section | undefined,
+  text: string,
+  index: number,
+  kind: ProseKind,
+): void {
   if (section === undefined) return;
   section.prose.push(text);
+  section.proseKinds.push(kind);
   if (showsText(text)) section.lastProseLine = index;
 }
 
@@ -80,6 +89,7 @@ type MarkdownScan = {
   open: FencedBlock | undefined;
   inComment: boolean;
   paragraph: Paragraph | "none" | "in a list or quote";
+  listOpen: boolean;
 };
 
 function readFencedLine(scan: MarkdownScan, open: FencedBlock, line: string): void {
@@ -98,13 +108,14 @@ function openFence(scan: MarkdownScan, [, fence, info]: RegExpExecArray): void {
 }
 
 function sectionOf(level: Section["level"], heading: string): Section {
-  return { level, heading, prose: [], blocks: [], lastProseLine: undefined };
+  return { level, heading, prose: [], proseKinds: [], blocks: [], lastProseLine: undefined };
 }
 
 function underlined(scan: MarkdownScan, { lines, lastProseLineBefore }: Paragraph): void {
   const section = scan.sections.at(-1);
   if (section !== undefined) {
     section.prose.splice(-lines.length);
+    section.proseKinds.splice(-lines.length);
     section.lastProseLine = lastProseLineBefore;
   }
   scan.sections.push(sectionOf(1, lines.map((line) => line.trim()).join(" ")));
@@ -122,6 +133,18 @@ function paragraphAfter(
   return { lines: [text], lastProseLineBefore: section?.lastProseLine };
 }
 
+const listContent = /^(?: {2,}|\t)/;
+
+function proseKindOf(
+  scan: MarkdownScan,
+  before: MarkdownScan["paragraph"],
+  text: string,
+): ProseKind {
+  if (scan.paragraph === "in a list or quote") return "list";
+  if (scan.listOpen && listContent.test(text)) return "list";
+  return before === "none" && indentedCode.test(text) ? "code" : "text";
+}
+
 function readOutsideFence(scan: MarkdownScan, line: string, index: number): void {
   const outside = outsideComments(line, scan.inComment);
   const fence = scan.inComment ? null : opening.exec(outside.text);
@@ -131,13 +154,16 @@ function readOutsideFence(scan: MarkdownScan, line: string, index: number): void
   if (fence !== null) return openFence(scan, fence);
   const title = heading.exec(outside.text);
   if (title !== null) {
+    scan.listOpen = false;
     scan.sections.push(sectionOf(title[1] === "#" ? 1 : 2, title[2]));
   } else if (typeof paragraph === "object" && underline.test(outside.text)) {
     underlined(scan, paragraph);
   } else {
     scan.paragraph = paragraphAfter(paragraph, outside.text, scan.sections.at(-1));
     if (showsText(outside.text) || liesWhollyOutsideComments(outside.text, line)) {
-      appendProse(scan.sections.at(-1), outside.text, index);
+      const kind = proseKindOf(scan, paragraph, outside.text);
+      if (showsText(outside.text)) scan.listOpen = kind === "list";
+      appendProse(scan.sections.at(-1), outside.text, index, kind);
     }
   }
 }
@@ -150,6 +176,7 @@ export function parseMarkdown(text: string): Markdown {
     open: undefined,
     inComment: false,
     paragraph: "none",
+    listOpen: false,
   };
   for (const [index, line] of lines.entries()) {
     if (scan.open === undefined) readOutsideFence(scan, line, index);

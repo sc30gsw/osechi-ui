@@ -485,7 +485,7 @@ export const osechiProviderSpec: FunctionSpec<typeof reference> = {
             backgroundOf(root),
           );
         }
-        for (const color of ["blue", "blue.5", "red.3", "primary"]) {
+        for (const color of ["blue", "blue.5", "red.3", "primary", "blue.contrast", "bleu"]) {
           update({ color });
           expect(painted(container, getThemeColor(color, {})), color).toBe(backgroundOf(root));
         }
@@ -584,7 +584,15 @@ export const osechiProviderSpec: FunctionSpec<typeof reference> = {
       fixture: fixture("Button", { color: "yellow.4" }, "Save"),
       assert: ({ container, exports, root, update }) => {
         const getContrastColor = colorFunction(exports, "getContrastColor");
-        for (const color of ["blue", "red", "yellow.4", "blue.1", "lime.5"]) {
+        for (const color of [
+          "blue",
+          "red",
+          "yellow.4",
+          "blue.1",
+          "lime.5",
+          "blue.contrast",
+          "bleu",
+        ]) {
           update({ color, autoContrast: true });
           expect(
             painted(container, getContrastColor({ color, theme: {} }), "light", "color"),

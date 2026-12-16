@@ -135,11 +135,9 @@ test(
       "var(--osechic-in-dark,var(--osechi-color-red-4)) var(--osechic-in-light,var(--osechi-color-red-8))",
     );
     expect(getThemeColor("brand.3", { colors: { brand } })).toBe("var(--osechi-color-brand-3)");
-    expect(getThemeColor("brand.3", {})).toBe("brand.3");
     expect(getThemeColor("white", { white: "#fafafa" })).toBe(whiteText);
     expect(getThemeColor("black", {})).toBe(blackText);
     expect(getThemeColor("#fefefe", {})).toBe("#fefefe");
-    expect(getThemeColor("blue.10", {})).toBe("blue.10");
   },
 );
 
@@ -290,5 +288,28 @@ test(
     expect(isLightColor("#006dfb")).toBe(false);
     expect(parseThemeColor({ color: "#006dfb", theme: {} }).isLight).toBe(false);
     expect(getContrastColor({ color: "#006dfb", theme: {} })).toBe(whiteText);
+  },
+);
+
+test(
+  "the theme colour functions read a colour as a component does: a palette's contrast shade, and text that names no colour as the theme's primary colour",
+  { tags: ["rule:theme-colour-keys"] },
+  () => {
+    expect(getThemeColor("blue.contrast", {})).toBe("var(--osechi-color-blue-contrast)");
+    expect(getContrastColor({ color: "blue.contrast", theme: {} })).toBe(
+      textOn("var(--osechi-color-blue-contrast)"),
+    );
+    for (const theme of [
+      {},
+      { primaryColor: "red" },
+      { colors: { brand }, primaryColor: "brand" },
+    ] as const) {
+      for (const unread of ["bleu", "blue.10", "ocean.3", "red;"]) {
+        expect(getThemeColor(unread, theme), unread).toBe(getThemeColor(undefined, theme));
+        expect(getContrastColor({ color: unread, theme }), unread).toBe(
+          getContrastColor({ color: undefined, theme }),
+        );
+      }
+    }
   },
 );

@@ -46,6 +46,12 @@ export const colorProperty = `--${colorClassPrefix}-color`;
 export const shadeClass = `${colorClassPrefix}-shade`;
 export const customColorClass = `${colorClassPrefix}-custom`;
 export const whiteTextClass = `${colorClassPrefix}-white-text`;
+const libraryClasses: readonly string[] = [
+  colorClass,
+  shadeClass,
+  customColorClass,
+  whiteTextClass,
+];
 export const contrastShade = "contrast" satisfies Shade;
 export const blackAndWhite = {
   white: { token: "--osechi-color-white", value: "#fff" },
@@ -272,6 +278,10 @@ export const derivedShades = {
 
 export function paletteClass(palette: string): string {
   return `${colorClassPrefix}-${palette}`;
+}
+
+export function isLibraryClass(className: string): boolean {
+  return libraryClasses.includes(className);
 }
 
 export function paletteToken(palette: string, shade: Shade): ColourToken {

@@ -4,7 +4,15 @@ import fc from "fast-check";
 import postcss from "postcss";
 import { expect, test, vi } from "vite-plus/test";
 import { tokenValues } from "../../../scripts/tokens";
-import { isPalette, palettes, paletteToken, primaryName, shades } from "#/src/color-table.ts";
+import {
+  isLibraryClass,
+  isPalette,
+  paletteClass,
+  palettes,
+  paletteToken,
+  primaryName,
+  shades,
+} from "#/src/color-table.ts";
 import { colorSchemeAttribute } from "#/src/color-schemes.ts";
 import type * as CreateTheme from "#/src/create-theme.ts";
 import { libraryStyleMark } from "#/src/style-prop-table.ts";
@@ -399,7 +407,7 @@ test(
 );
 
 test(
-  "a theme's colors writes the ten shades of a palette of ten or more writable colours as its tokens, and its contrast, in a scope rooted at the selector, and nothing for a palette with a shade isWritable refuses, fewer than ten shades, or a name that is primary, no identifier or a CSS colour keyword of no library palette, for generated palettes",
+  "a theme's colors writes the ten shades of a palette of ten or more writable colours as its tokens, and its contrast, in a scope rooted at the selector, and nothing for a palette with a shade isWritable refuses, fewer than ten shades, or a name that is primary, no identifier, a CSS colour keyword of no library palette or one whose class is the library's own, for generated palettes",
   { tags: ["rule:osechiprovider-writes-generated"] },
   async (context) => {
     await assertProperty(
@@ -414,6 +422,9 @@ test(
           "2x",
           "a b",
           "__proto__",
+          "shade",
+          "custom",
+          "white-text",
         ),
         fc.array(fc.oneof(writable, fc.constantFrom(...refusedValues)), {
           minLength: 8,
@@ -430,7 +441,11 @@ test(
               }),
             ),
           );
-          const named = /^[a-z][\w-]*$/i.test(name) && name !== primaryName && name !== "salmon";
+          const named =
+            /^[a-z][\w-]*$/i.test(name) &&
+            name !== primaryName &&
+            name !== "salmon" &&
+            !isLibraryClass(paletteClass(name));
           if (!named || given.length < 10 || !given.every(isWritten)) {
             expect(css).toBeUndefined();
             return;

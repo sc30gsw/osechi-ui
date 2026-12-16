@@ -1,5 +1,12 @@
 import { isRecord } from "#/src/box-mod.ts";
-import { isPalette, type Palette, primaryName, shadeNumbers } from "#/src/color-table.ts";
+import {
+  isLibraryClass,
+  isPalette,
+  type Palette,
+  paletteClass,
+  primaryName,
+  shadeNumbers,
+} from "#/src/color-table.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import { isCssColorKeyword } from "#/src/css-colors.ts";
 import { isWritableValue } from "#/src/css-syntax.ts";
@@ -72,7 +79,10 @@ const parsedColors = new WeakMap<object, PaletteRegistry>();
 
 function isPaletteName(name: string): boolean {
   return (
-    paletteName.test(name) && name !== primaryName && (!isCssColorKeyword(name) || isPalette(name))
+    paletteName.test(name) &&
+    name !== primaryName &&
+    !isLibraryClass(paletteClass(name)) &&
+    (!isCssColorKeyword(name) || isPalette(name))
   );
 }
 

@@ -323,3 +323,25 @@ test(
     }
   },
 );
+
+test(
+  "a theme's colors entry whose class would be one of the library's own writes nothing, so a Button keeps its colour",
+  { tags: ["rule:theme-colour-keys"] },
+  () => {
+    for (const name of ["shade", "custom", "white-text"]) {
+      const theme = { colors: { [name]: brand } };
+      for (const props of [
+        { color: "red", autoContrast: false },
+        { color: "red.3" },
+        { color: "#123456" },
+      ]) {
+        for (const property of [background, "color"]) {
+          expect(
+            painted({ theme, scheme: "light", props }, property),
+            `${name} ${JSON.stringify(props)} ${property}`,
+          ).toBe(painted({ theme: {}, scheme: "light", props }, property));
+        }
+      }
+    }
+  },
+);

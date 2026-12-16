@@ -10,7 +10,12 @@ const hexColour = fc
   .map((digits) => `#${digits.join("")}`);
 const freeNumber = fc.integer({ min: -50, max: 400 });
 const freeLength = fc.constantFrom("1rem", "12px", "2.5em", "calc(1rem + 2px)");
-const key = fc.oneof(fc.string({ maxLength: 8 }), fc.constantFrom("root", "__proto__", "a-b"));
+/** The name Solid calls as a function, so a generated value under it would throw on the page. */
+const callsItsValue = "ref";
+export const plainKey = fc.oneof(
+  fc.string({ maxLength: 8 }).filter((text) => text !== callsItsValue),
+  fc.constantFrom("root", "__proto__", "a-b"),
+);
 const scalar = fc.oneof(
   fc.string({ maxLength: 12 }),
   fc.integer({ min: -1000, max: 1000 }),
@@ -19,10 +24,10 @@ const scalar = fc.oneof(
 );
 const plainData: fc.Arbitrary<PlainData> = fc.oneof(
   fc.dictionary(
-    key,
+    plainKey,
     fc.oneof(
       scalar,
-      fc.dictionary(key, scalar, { maxKeys: 3 }),
+      fc.dictionary(plainKey, scalar, { maxKeys: 3 }),
       fc.array(scalar, { maxLength: 3 }),
     ),
     { maxKeys: 4 },

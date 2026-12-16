@@ -54,6 +54,8 @@ jobs:
         env:
           OSECHI_PRIVATE_TERMS: ${{ secrets.OSECHI_PRIVATE_TERMS }}
           OSECHI_STORY_SPEC_ELSEWHERE: "1"
+          DEBUG: vitest:browser:pool,vitest:browser:playwright
+          VITEST_PW_DEBUG: "1"
   stories:
     timeout-minutes: 45
     runs-on: ubuntu-latest

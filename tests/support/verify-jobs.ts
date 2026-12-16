@@ -26,7 +26,15 @@ const uploadAction = "actions/upload-artifact";
 const pullRequestOnly = "github.event_name == 'pull_request'";
 const runsDespiteAFailure = /\b(?:always|failure|cancelled)\s*\(/;
 const privateTermsEnv = { OSECHI_PRIVATE_TERMS: "${{ secrets.OSECHI_PRIVATE_TERMS }}" };
-const storySpecElsewhere = { ...privateTermsEnv, OSECHI_STORY_SPEC_ELSEWHERE: "1" };
+export const browserSessionDiagnostics = {
+  DEBUG: "vitest:browser:pool,vitest:browser:playwright",
+  VITEST_PW_DEBUG: "1",
+};
+const storySpecElsewhere = {
+  ...privateTermsEnv,
+  OSECHI_STORY_SPEC_ELSEWHERE: "1",
+  ...browserSessionDiagnostics,
+};
 const changedSince =
   "${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}";
 const e2eEnv = { ...privateTermsEnv, OSECHI_E2E_CHANGED_SINCE: changedSince };

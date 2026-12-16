@@ -306,3 +306,20 @@ test(
     }
   },
 );
+
+test(
+  "a filled Button given white or black as its color paints the theme's white or black, and the CSS colour where the theme gives none",
+  { tags: ["rule:theme-colour-keys"] },
+  () => {
+    const theme = { white: testColours.olive, black: testColours.salmon };
+    for (const [color, themed, plain] of [
+      ["white", testColours.olive, "rgb(255, 255, 255)"],
+      ["black", testColours.salmon, "rgb(0, 0, 0)"],
+    ] as const) {
+      expect(painted({ theme, scheme: "light", props: { color } }, background), color).toBe(themed);
+      expect(painted({ theme: {}, scheme: "light", props: { color } }, background), color).toBe(
+        plain,
+      );
+    }
+  },
+);

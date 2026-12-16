@@ -302,10 +302,22 @@ const colourSyntax = new RegExp(
   `^(?:#(?:${hexDigitCounts.map((count) => `${hexDigit}{${count}}`).join("|")})|(?:${cssColorFunctions.join("|")})\\(.+\\))$`,
 );
 
+type BlackOrWhite = keyof typeof blackAndWhite;
+
 export type ParsedColor =
   | { readonly kind: "palette"; readonly palette: string }
-  | { readonly kind: "shade"; readonly palette: string; readonly value: string }
+  | {
+      readonly kind: "shade";
+      readonly palette: string;
+      readonly shade: Shade;
+      readonly value: string;
+    }
+  | { readonly kind: "black or white"; readonly name: BlackOrWhite; readonly value: string }
   | { readonly kind: "colour"; readonly value: string };
+
+function isBlackOrWhite(text: string): text is BlackOrWhite {
+  return Object.hasOwn(blackAndWhite, text);
+}
 
 export function parseColor(
   given: unknown,
@@ -318,7 +330,10 @@ export function parseColor(
   const palette = text.slice(0, at);
   const shade = text.slice(at + 1);
   if (at > 0 && isPaletteName(palette) && isShade(shade)) {
-    return { kind: "shade", palette, value: `var(${paletteToken(palette, shade)})` };
+    return { kind: "shade", palette, shade, value: `var(${paletteToken(palette, shade)})` };
+  }
+  if (isBlackOrWhite(text)) {
+    return { kind: "black or white", name: text, value: blackOrWhiteText(text) };
   }
   return isCssColorKeyword(text) || colourSyntax.test(text)
     ? { kind: "colour", value: text }

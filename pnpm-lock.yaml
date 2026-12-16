@@ -259,8 +259,8 @@ catalogs:
       specifier: 12.4.1
       version: 12.4.1
     modern-web-guidance:
-      specifier: 1.0.4
-      version: 1.0.4
+      specifier: 1.0.5
+      version: 1.0.5
     playwright:
       specifier: 1.65.2
       version: 1.65.2
@@ -365,7 +365,7 @@ importers:
         version: 12.4.1
       modern-web-guidance:
         specifier: 'catalog:'
-        version: 1.0.4
+        version: 1.0.5
       playwright:
         specifier: 'catalog:'
         version: 1.65.2
@@ -3454,8 +3454,8 @@ packages:
     resolution: {integrity: sha512-8uCLCSeow+N6CrNzAB54lbNFipC1DOPXZeOTeSlfvJaNUohg0A9eebmJNxs4Ik/OyEDqmF2thvyCzkwkmNnTtg==}
     engines: {node: '>=22.12.0'}
 
-  modern-web-guidance@1.0.4:
-    resolution: {integrity: sha512-OudeK9K1TMmHc9v7eEwX7oULGeEzwQXry2JKNeLdqcLuWrqHCx5zyt+vTFX35PPBXsN4ym/45JQ+HWgdFiWSPA==}
+  modern-web-guidance@1.0.5:
+    resolution: {integrity: sha512-/v3qjzCq5qJJT2WfILhMpBGwmkcYTYPW7RiXvdasHzjaAOZyhzdy7aVUb3/PxL43AcT8VJEIDnG1WE6YSyxqfQ==}
     engines: {node: '>=22.0.0', vscode: ^1.90.0}
     hasBin: true
 
@@ -6288,7 +6288,7 @@ snapshots:
       stylis: 4.4.0
       ts-dedent: 2.3.0
 
-  modern-web-guidance@1.0.4: {}
+  modern-web-guidance@1.0.5: {}
 
   mri@1.2.0: {}
 

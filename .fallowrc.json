@@ -11,6 +11,7 @@
     "scripts/check-commit-message.ts",
     "scripts/check-pull-request-text.ts",
     "scripts/check-bot-review-replies.ts",
+    "scripts/check-pull-request-status.ts",
     "scripts/check-duplicate-pull-request-title.ts",
     "scripts/notify-evidence-video.ts",
     "scripts/pack-video-evidence.ts",

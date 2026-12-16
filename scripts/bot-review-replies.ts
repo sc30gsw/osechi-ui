@@ -1,3 +1,5 @@
+import { field } from "#/scripts/github-api.ts";
+
 type Account = { login: string; isBot: boolean };
 
 const deletedAccount = "deleted account";
@@ -81,10 +83,6 @@ export function readThreads(comments: readonly ReviewComment[]): ThreadReading {
 
 export function describeThread({ id, path, firstLine, url }: UnhandledThread): string {
   return `${id} ${path} ${firstLine} ${url}`;
-}
-
-function field(value: unknown, key: string): unknown {
-  return typeof value === "object" && value !== null ? Reflect.get(value, key) : undefined;
 }
 
 function authorOf(user: unknown): ReviewComment["author"] | undefined {

@@ -1,0 +1,23 @@
+{
+  "total_count": 2,
+  "check_runs": [
+    {
+      "id": 152377503552,
+      "name": "verify",
+      "status": "completed",
+      "conclusion": "failure",
+      "app": {
+        "id": 15368
+      }
+    },
+    {
+      "id": 152370827008,
+      "name": "newest-releases",
+      "status": "completed",
+      "conclusion": "success",
+      "app": {
+        "id": 15368
+      }
+    }
+  ]
+}

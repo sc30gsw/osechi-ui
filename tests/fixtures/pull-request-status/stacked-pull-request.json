@@ -1,0 +1,14 @@
+{
+  "number": 133,
+  "state": "closed",
+  "draft": false,
+  "merged": false,
+  "mergeable_state": "dirty",
+  "base": {
+    "ref": "claude/tabs-change-details"
+  },
+  "head": {
+    "ref": "claude/tabs-indicator",
+    "sha": "f585147c48df7fa7bb87f30f9f0b24a09c31addb"
+  }
+}

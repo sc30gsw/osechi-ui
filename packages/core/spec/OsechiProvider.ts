@@ -57,16 +57,17 @@ function painted(
 
 const defaultStops = / 0%| 100%/g;
 
+function settled(element: HTMLElement): CSSStyleDeclaration {
+  for (const animation of element.getAnimations()) animation.finish();
+  return getComputedStyle(element);
+}
+
 function backgroundOf(element: HTMLElement): string {
-  return getComputedStyle(element).backgroundColor;
+  return settled(element).backgroundColor;
 }
 
 function textOf(element: HTMLElement): string {
-  return getComputedStyle(element).color;
-}
-
-function pending(name: string) {
-  return { until: "step 14", fails: `${name}: expected 'undefined' to be 'function'` } as const;
+  return settled(element).color;
 }
 
 function colorFunction(
@@ -517,7 +518,7 @@ export const osechiProviderSpec: FunctionSpec<typeof reference> = {
         expect(getThemeColor("#FEFEFE", {}), "hex").toBe("#FEFEFE");
         expect(getThemeColor("rgba(0, 55, 12, 0.8)", {}), "rgba").toBe("rgba(0, 55, 12, 0.8)");
       },
-      status: pending("getThemeColor"),
+      status: "holds",
     },
     {
       says: "getThemeColor gives a palette under a theme's primaryShade the shade of the nearest scheme, as a filled Button under that theme paints it",
@@ -537,7 +538,7 @@ export const osechiProviderSpec: FunctionSpec<typeof reference> = {
           getThemeColor("red", {}),
         );
       },
-      status: pending("getThemeColor"),
+      status: "holds",
     },
     {
       says: "parseThemeColor reads a palette and its shade as getThemeColor's value with the token it names, a CSS colour as it is, and white and black as the theme's",
@@ -579,7 +580,7 @@ export const osechiProviderSpec: FunctionSpec<typeof reference> = {
         }
         expect(() => parseThemeColor({ color: 1, theme: {} }), "a number").toThrow();
       },
-      status: pending("parseThemeColor"),
+      status: "holds",
     },
     {
       says: "parseThemeColor reads a theme palette's shades, its filled shade at the primaryShade of the scheme, and measures them against the theme's luminanceThreshold",
@@ -601,7 +602,7 @@ export const osechiProviderSpec: FunctionSpec<typeof reference> = {
         });
         expect(Reflect.get(Object(light), "isLight"), "threshold 0.5").toBe(false);
       },
-      status: pending("parseThemeColor"),
+      status: "holds",
     },
     {
       says: "getContrastColor gives the text a filled Button of that colour draws: the white of autoContrast={false}, a palette's own text and the text computed from a shade",
@@ -631,7 +632,7 @@ export const osechiProviderSpec: FunctionSpec<typeof reference> = {
           ).toBe(getContrastColor({ color, theme: {}, autoContrast: false }));
         }
       },
-      status: pending("getContrastColor"),
+      status: "holds",
     },
     {
       says: "getContrastColor gives a theme palette and a CSS colour the black of a light colour or the white of a dark one, by the theme's luminanceThreshold",
@@ -652,7 +653,7 @@ export const osechiProviderSpec: FunctionSpec<typeof reference> = {
         expect(contrastOf("#fefefe"), "a light hex").toBe(onLight);
         expect(contrastOf("#123456"), "a dark hex").toBe(onDark);
       },
-      status: pending("getContrastColor"),
+      status: "holds",
     },
     {
       says: "getPrimaryContrastColor gives the text a filled Button given no color draws, and the white of autoContrast={false} under a theme without it",
@@ -676,7 +677,7 @@ export const osechiProviderSpec: FunctionSpec<typeof reference> = {
           "a theme palette",
         ).toBe(getContrastColor({ color: "#fefefe", theme: {} }));
       },
-      status: pending("getPrimaryContrastColor"),
+      status: "holds",
     },
     {
       says: "getVirtualColorContrast gives the contrast of the palette the scheme takes, whatever the theme's autoContrast",
@@ -693,7 +694,7 @@ export const osechiProviderSpec: FunctionSpec<typeof reference> = {
           getContrastColor({ color: "violet", theme: {} }),
         );
       },
-      status: pending("getVirtualColorContrast"),
+      status: "holds",
     },
     {
       says: "getGradient gives the gradient a Button given that gradient paints, its stops at 0% and 100% written out: the given colours and angle over the theme's defaultGradient over the library's",
@@ -725,7 +726,7 @@ export const osechiProviderSpec: FunctionSpec<typeof reference> = {
           "theme",
         ).toBe(getGradient({ from: "grape", to: "lime", deg: 10 }, {}));
       },
-      status: pending("getGradient"),
+      status: "holds",
     },
     {
       says: "virtualColor gives ten shades that point at the palette's own tokens and keeps its light and dark palettes",
@@ -742,7 +743,7 @@ export const osechiProviderSpec: FunctionSpec<typeof reference> = {
         expect(Reflect.get(Object(virtual), "dark"), "dark").toBe("dark");
         expect(Reflect.get(Object(virtual), "light"), "light").toBe("gray");
       },
-      status: pending("virtualColor"),
+      status: "holds",
     },
     {
       says: "isVirtualColor tells a virtual colour from a list of shades",
@@ -757,7 +758,7 @@ export const osechiProviderSpec: FunctionSpec<typeof reference> = {
         ).toBe(true);
         expect(isVirtualColor(brandShades), "shades").toBe(false);
       },
-      status: pending("isVirtualColor"),
+      status: "holds",
     },
     {
       says: 'env="test" gives a Collapse a transition of 0',

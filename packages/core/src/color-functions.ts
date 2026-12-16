@@ -1,17 +1,20 @@
 import {
   blackAndWhite,
   blackOrWhiteText,
+  defaultGradient,
   isPalette,
   isPrimaryShade,
   paletteToken,
+  perScheme,
   primaryName,
   type PrimaryShade,
   shadePairOf,
 } from "#/src/color-table.ts";
 import { contrastingText } from "#/src/color-rules.ts";
 import type { OsechiColorScheme } from "#/src/color-schemes.ts";
+import { gradientStopsOf, type OsechiGradient } from "#/src/colors.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
-import { type OsechiColorsTuple, themePalettesOf } from "#/src/theme-palettes.ts";
+import { isPaletteOf, type OsechiColorsTuple, themePalettesOf } from "#/src/theme-palettes.ts";
 
 export type OsechiRgba = { r: number; g: number; b: number; a: number };
 
@@ -313,4 +316,36 @@ export function getVirtualColorContrast(
     colorScheme,
     autoContrast: true,
   });
+}
+
+/** The CSS value of a colour as a filled component paints it: a palette given without a shade at the theme's `primaryShade` in each scheme, a palette's shade, `white` and `black` as their tokens, the colour as given otherwise, and the theme's primary colour for none. */
+export function getThemeColor(color: string | null | undefined, theme: OsechiTheme): string {
+  const given = color === undefined || color === null || color === "" ? primaryOf(theme) : color;
+  if (given === "white" || given === "black") return blackOrWhiteText(given);
+  const parsed = parseThemeColor({ color: given, theme });
+  if (parsed.variable === undefined) return given;
+  if (parsed.shade !== undefined) return `var(${parsed.variable})`;
+  const [light, dark] = (["light", "dark"] as const).map(
+    (scheme) => `var(${paletteToken(parsed.color, `${getPrimaryShade(theme, scheme)}`)})`,
+  );
+  return perScheme(light, dark);
+}
+
+/** The text a filled component given no `color` paints in the scheme. */
+export function getPrimaryContrastColor(
+  theme: OsechiTheme,
+  colorScheme: Exclude<OsechiColorScheme, "auto">,
+): string {
+  return getContrastColor({ color: primaryOf(theme), theme, colorScheme });
+}
+
+/** The gradient the `gradient` variant paints for the given gradient: its colours and angle over the theme's `defaultGradient` over the library's, from `#228be6` to `#15aabf` at 45 degrees, with its stops at 0% and 100%. A colour that is not one `color` takes falls back as one not given does. */
+export function getGradient(gradient: OsechiGradient | undefined, theme: OsechiTheme): string {
+  const isPaletteName = isPaletteOf(theme);
+  const { from, to, deg } = {
+    ...defaultGradient,
+    ...gradientStopsOf(theme.defaultGradient, isPaletteName),
+    ...gradientStopsOf(gradient, isPaletteName),
+  };
+  return `linear-gradient(${deg}, ${from} 0%, ${to} 100%)`;
 }

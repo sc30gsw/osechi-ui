@@ -26,7 +26,7 @@ export default skillChecks({
       why: "The modal protocol only holds when a press on the backdrop reaches the dialog behaviour, which closes it.",
       edits: [
         {
-          file: "packages/core/src/Modal.tsx",
+          file: "packages/core/src/modal-base.ts",
           replace: "closeOnOutsidePress: props.closeOnClickOutside,",
           with: "closeOnOutsidePress: false,",
         },
@@ -38,7 +38,7 @@ export default skillChecks({
       why: "The app's own record of the modal stays opened, so the app and the dialog disagree about whether it is open.",
       edits: [
         {
-          file: "packages/core/src/Modal.tsx",
+          file: "packages/core/src/modal-base.ts",
           replace: "untrack(() => props.onClose)?.();",
           with: "untrack(() => props.onClose);",
         },

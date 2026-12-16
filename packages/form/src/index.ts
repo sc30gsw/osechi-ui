@@ -1,4 +1,5 @@
 export { FORM_INDEX, formRootRule } from "#/src/constants.ts";
+export { createForm } from "#/src/create-form.ts";
 export { hasLength } from "#/src/has-length.ts";
 export { isEmail } from "#/src/is-email.ts";
 export { isInRange } from "#/src/is-in-range.ts";
@@ -12,19 +13,30 @@ export { matches } from "#/src/matches.ts";
 export { schemaResolver } from "#/src/schema-resolver.ts";
 export {
   type Bounds,
+  type CreateFormInput,
+  type CreateFormOptions,
+  type CreateFormReturn,
+  type ErrorsUpdate,
   type FormArrayElement,
   type FormError,
   type FormErrors,
+  type FormFieldSubscriber,
   type FormFieldValidationResult,
+  type FormMode,
   type FormPathValue,
   type FormRule,
   type FormRulesRecord,
   type FormStatus,
   type FormValidateInput,
   type FormValidationResult,
+  type GetInputPropsOptions,
+  type GetInputPropsType,
+  type HasAsyncRules,
+  type InputProps,
   type LooseKeys,
   type Path,
   type PathValue,
+  type ReadOnce,
   type ReorderPayload,
   type ResolveValidationError,
   type Rule,
@@ -32,5 +44,9 @@ export {
   type StandardSchema,
   type StandardSchemaIssue,
   type StandardSchemaResult,
+  type StatusUpdate,
+  type SyncFormRulesRecord,
+  type TouchTrigger,
   type UrlOptions,
+  type ValuesUpdate,
 } from "#/src/types.ts";

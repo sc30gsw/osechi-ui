@@ -1,5 +1,5 @@
 import { isRecord } from "#/src/box-mod.ts";
-import { isPalette, type Palette, primaryName } from "#/src/color-table.ts";
+import { isPalette, type Palette, primaryName, shadeNumbers } from "#/src/color-table.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import { isCssColorKeyword } from "#/src/css-colors.ts";
 import { isWritableValue } from "#/src/css-syntax.ts";
@@ -31,7 +31,6 @@ export type ThemePalette =
   | { readonly kind: "shades"; readonly shades: OsechiColorsTuple }
   | { readonly kind: "virtual"; readonly light: string; readonly dark: string };
 
-const tupleLength = 10;
 const paletteName = /^[a-z][\w-]*$/i;
 
 /** A palette for a theme's `colors` that takes the shades of `light` in the light scheme and those of `dark` in the dark scheme. Its ten shades point at the palette's own tokens, named by `name`. */
@@ -40,10 +39,7 @@ export function virtualColor(input: {
   light: Palette;
   dark: Palette;
 }): OsechiVirtualColor {
-  const shades = Array.from(
-    { length: tupleLength },
-    (_, shade) => `var(--osechi-color-${input.name}-${shade})`,
-  );
+  const shades = shadeNumbers.map((shade) => `var(--osechi-color-${input.name}-${shade})`);
   for (const [key, value] of [
     [virtualMark, true],
     ["name", input.name],
@@ -60,7 +56,9 @@ export function isVirtualColor(value: unknown): value is OsechiVirtualColor {
 }
 
 function isColorsTuple(value: unknown): value is OsechiColorsTuple {
-  return Array.isArray(value) && value.length >= tupleLength && value.every(isWritableValue);
+  return (
+    Array.isArray(value) && value.length >= shadeNumbers.length && value.every(isWritableValue)
+  );
 }
 
 function shadesOf(given: unknown): OsechiColorsTuple | undefined {

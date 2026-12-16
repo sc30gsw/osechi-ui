@@ -3,22 +3,19 @@ import {
   colorProperty,
   type ColorVariant,
   customColorClass,
-  gradientProperties,
+  gradientOf,
   type Palette,
   paletteClass,
-  paletteToken,
   type ParsedColor,
   parseColor,
   primaryName,
   type Shade,
   shadeClass,
   shadeProperty,
-  solidShade,
   variantAttribute,
   whiteTextClass,
 } from "#/src/color-table.ts";
 import { createMemo } from "solid-js";
-import { isRecord } from "#/src/box-mod.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import { isPaletteOf } from "#/src/theme-palettes.ts";
 import type { CssColorFunction, CssColorKeyword, HexDigit } from "#/src/css-colors.ts";
@@ -109,39 +106,6 @@ function classesOf(parsed: ParsedColor | undefined): Omit<Resolved, "mod"> {
         : [colorClass, shadeClass, customColorClass],
     properties: { [colorProperty]: parsed.value },
   };
-}
-
-function stopOf(given: unknown, isPaletteName: (name: string) => boolean): string | undefined {
-  const parsed = parseColor(given, isPaletteName);
-  if (parsed?.kind === "palette") return `var(${paletteToken(parsed.palette, solidShade)})`;
-  return parsed?.value;
-}
-
-type GradientStops = { readonly from?: string; readonly to?: string; readonly deg?: string };
-
-export function gradientStopsOf(
-  given: unknown,
-  isPaletteName: (name: string) => boolean,
-): GradientStops {
-  if (!isRecord(given)) return {};
-  const stops = {
-    from: stopOf(given.from, isPaletteName),
-    to: stopOf(given.to, isPaletteName),
-    deg: Number.isFinite(given.deg) ? `${String(given.deg)}deg` : undefined,
-  };
-  return Object.fromEntries(Object.entries(stops).filter(([, value]) => value !== undefined));
-}
-
-export function gradientOf(
-  given: unknown,
-  isPaletteName: (name: string) => boolean,
-): Record<string, string> {
-  return Object.fromEntries(
-    Object.entries(gradientStopsOf(given, isPaletteName)).map(([stop, value]) => [
-      gradientProperties[stop as keyof GradientStops],
-      value,
-    ]),
-  );
 }
 
 function withoutContrast(autoContrast: unknown, theme: OsechiTheme): boolean {

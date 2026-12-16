@@ -2,17 +2,19 @@ import {
   blackAndWhite,
   blackOrWhiteText,
   defaultGradient,
+  gradientStopsOf,
   isPalette,
   isPrimaryShade,
   paletteToken,
   perScheme,
   primaryName,
   type PrimaryShade,
+  shadeNumbers,
   shadePairOf,
 } from "#/src/color-table.ts";
 import { contrastingText } from "#/src/color-rules.ts";
 import type { OsechiColorScheme } from "#/src/color-schemes.ts";
-import { gradientStopsOf, type OsechiGradient } from "#/src/colors.ts";
+import type { OsechiGradient } from "#/src/colors.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import { isPaletteOf, type OsechiColorsTuple, themePalettesOf } from "#/src/theme-palettes.ts";
 
@@ -26,7 +28,6 @@ const hslSpaces =
   /^hsla?\(\s*([-+]?(?:\d*\.)?\d+)(?:deg)?\s+((?:\d*\.)?\d+%)\s+((?:\d*\.)?\d+%)\s*(?:\/\s*((?:\d*\.)?\d+%?)\s*)?\)$/i;
 const defaultLuminanceThreshold = 0.179;
 const defaultPrimaryShade = 6;
-const tupleLength = 10;
 
 function hexToRgba(color: string): OsechiRgba {
   const digits = color.replace("#", "");
@@ -181,7 +182,7 @@ export function isLightColor(
 export function colorsTuple<const Shades extends readonly string[]>(input: Shades): Shades;
 export function colorsTuple(input: string): OsechiColorsTuple;
 export function colorsTuple(input: string | readonly string[]): readonly string[] {
-  return typeof input === "string" ? Array.from({ length: tupleLength }, () => input) : input;
+  return typeof input === "string" ? shadeNumbers.map(() => input) : input;
 }
 
 /** The shade a theme's `primaryShade` gives for a scheme, `dark` for the dark scheme and the light shade for every other, 6 when the theme gives none. */

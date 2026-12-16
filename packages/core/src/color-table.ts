@@ -24,7 +24,9 @@ export const palettes = [
   "orange",
 ] as const;
 
-export const shades = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "contrast"] as const;
+export const shadeNumbers = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"] as const;
+
+export const shades = [...shadeNumbers, "contrast"] as const;
 
 type TokenPalette = (typeof palettes)[number];
 export type Shade = (typeof shades)[number];
@@ -327,4 +329,40 @@ export function colorValueOf(written: string): string | undefined {
   const parsed = parseColor(written);
   if (parsed?.kind === "palette") return `var(${paletteToken(parsed.palette, solidShade)})`;
   return parsed?.kind === "shade" ? parsed.value : undefined;
+}
+
+function stopOf(given: unknown, isPaletteName: (name: string) => boolean): string | undefined {
+  const parsed = parseColor(given, isPaletteName);
+  if (parsed?.kind === "palette") return `var(${paletteToken(parsed.palette, solidShade)})`;
+  return parsed?.value;
+}
+
+const gradientStops = ["from", "to", "deg"] as const;
+
+type GradientStops = { readonly [Stop in (typeof gradientStops)[number]]?: string };
+
+export function gradientStopsOf(
+  given: unknown,
+  isPaletteName: (name: string) => boolean,
+): GradientStops {
+  if (!isRecord(given)) return {};
+  const stops = {
+    from: stopOf(given.from, isPaletteName),
+    to: stopOf(given.to, isPaletteName),
+    deg: Number.isFinite(given.deg) ? `${String(given.deg)}deg` : undefined,
+  };
+  return Object.fromEntries(Object.entries(stops).filter(([, value]) => value !== undefined));
+}
+
+export function gradientOf(
+  given: unknown,
+  isPaletteName: (name: string) => boolean,
+): Record<string, string> {
+  const stops = gradientStopsOf(given, isPaletteName);
+  return Object.fromEntries(
+    gradientStops.flatMap((stop) => {
+      const value = stops[stop];
+      return value === undefined ? [] : [[gradientProperties[stop], value]];
+    }),
+  );
 }

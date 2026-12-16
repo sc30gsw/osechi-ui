@@ -1,6 +1,7 @@
 import {
   blackAndWhite,
   colorClass,
+  gradientOf,
   isPalette,
   luminanceThresholdProperty,
   type Palette,
@@ -12,13 +13,14 @@ import {
   type ShadePair,
   shadeClass,
   shadePairOf,
+  shadeNumbers,
   shadeProperty,
   shades,
   whiteTextClass,
 } from "#/src/color-table.ts";
 import { getContrastColor, getVirtualColorContrast } from "#/src/color-functions.ts";
 import { contrastingText, declaredBesideAPalette, paletteDeclarations } from "#/src/color-rules.ts";
-import { gradientOf, type OsechiGradient } from "#/src/colors.ts";
+import type { OsechiGradient } from "#/src/colors.ts";
 import { colorSchemeAttribute } from "#/src/color-schemes.ts";
 import { warnInTheBrowserDuringDevelopment } from "#/src/development-warning.ts";
 import { type Scale } from "#/src/style-prop-table.ts";
@@ -200,8 +202,6 @@ function luminanceThresholdDeclarationsOf(given: unknown): string[] {
     ? [`${luminanceThresholdProperty}:${given};`]
     : [];
 }
-
-const shadeNumbers = shades.filter((shade) => shade !== "contrast");
 
 function paletteShadesOf(palette: ThemePalette): readonly string[] {
   if (palette.kind === "shades") return palette.shades.slice(0, shadeNumbers.length);

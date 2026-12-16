@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { fixture, modal, unbuilt } from "#/spec/fixtures.ts";
+import { compoundModal, fixture, modal, unbuilt } from "#/spec/fixtures.ts";
 import type { FunctionSpec, Reference } from "#/spec/format.ts";
 
 const reference = {
@@ -8,14 +8,34 @@ const reference = {
     "withOverlay",
     "withCloseButton",
     "closeButtonProps",
+    "overlayProps",
     "keepMounted",
     "keepMountedMode",
     "stackId",
   ],
   parts: [],
   variables: ["--mb-z-index"],
-  exports: [],
+  exports: [
+    "ModalRoot",
+    "ModalOverlay",
+    "ModalContent",
+    "ModalHeader",
+    "ModalTitle",
+    "ModalCloseButton",
+    "ModalBody",
+  ],
 } as const satisfies Reference;
+
+const member = {
+  overlay: { of: "Modal.Overlay", part: "root" },
+  content: { of: "Modal.Content", part: "root" },
+  header: { of: "Modal.Header", part: "root" },
+  title: { of: "Modal.Title", part: "root" },
+  close: { of: "Modal.CloseButton", part: "root" },
+  body: { of: "Modal.Body", part: "root" },
+} as const;
+
+const missingRoot = { export: "Modal.Root" } as const;
 
 const closed = (props: Record<string, unknown>) =>
   fixture("Modal", { label: "Dialog", opened: false, ...props }, "Body");
@@ -80,6 +100,154 @@ export const modalSpec: FunctionSpec<typeof reference> = {
         expect(close.getAttribute("type"), "its type").toBe("button");
       },
       status: "holds",
+    },
+    {
+      says: "Modal.Root with Modal.Overlay, Modal.Content, Modal.Header, Modal.Title, Modal.CloseButton and Modal.Body renders an open modal dialog that its title names, with the Close button in its header",
+      about: "export ModalRoot",
+      fixture: compoundModal(),
+      assert: ({ all, at }) => {
+        const content = at(member.content);
+        expect(content.getAttribute("role"), "the content's role").toBe("dialog");
+        expect(content.getAttribute("aria-modal"), "aria-modal").toBe("true");
+        expect(content.getAttribute("aria-labelledby"), "the dialog's label").toBe(
+          at(member.title).id,
+        );
+        expect(at(member.title).localName, "the title's element").toBe("h2");
+        expect(at(member.close).closest("header"), "the header holds the Close button").toBe(
+          at(member.header),
+        );
+        expect(all(member.overlay), "overlays").toHaveLength(1);
+      },
+      status: { until: "Modal 15", fails: missingRoot },
+    },
+    {
+      says: "unstyled on Modal.Root drops the library's look from every member, and each keeps its stable class",
+      about: "export ModalRoot",
+      fixture: compoundModal({ root: { unstyled: true } }),
+      assert: ({ at }) => {
+        for (const address of Object.values(member)) {
+          expect(at(address).classList, `the ${address.of} classes`).toContain(
+            `osechi-${address.of.replace(".", "")}-root`,
+          );
+        }
+        expect(getComputedStyle(at(member.content)).borderTopStyle, "the content's border").toBe(
+          "none",
+        );
+        expect(getComputedStyle(at(member.body)).paddingTop, "the body's padding").toBe("0px");
+      },
+      status: { until: "Modal 15", fails: missingRoot },
+    },
+    {
+      says: "Modal.Overlay is the open Modal's backdrop and takes the classes, styles and attributes Modal.Root gives its overlay part",
+      about: "export ModalOverlay",
+      fixture: compoundModal({
+        root: {
+          classes: { overlay: "given-on-root" },
+          styles: { overlay: { "--given-on-root": "1" } },
+          attributes: { overlay: { "data-given-on-root": "" } },
+        },
+      }),
+      assert: ({ at }) => {
+        const overlay = at(member.overlay);
+        expect(overlay.getAttribute("role"), "the overlay's role").toBe("presentation");
+        expect(overlay.matches(":popover-open"), "the overlay is shown").toBe(true);
+        expect(overlay.classList, "the class given on Modal.Root").toContain("given-on-root");
+        expect(overlay.style.getPropertyValue("--given-on-root"), "the style given").toBe("1");
+        expect(overlay.hasAttribute("data-given-on-root"), "the attribute given").toBe(true);
+      },
+      status: { until: "Modal 15", fails: missingRoot },
+    },
+    {
+      says: "Modal.Content mounts its children only while the Modal is open, unless Modal.Root keeps them mounted",
+      about: "export ModalContent",
+      fixture: compoundModal({ root: { opened: false } }),
+      assert: ({ all, update }) => {
+        expect(all(member.body), "bodies while closed").toHaveLength(0);
+        update({ keepMounted: true });
+        expect(all(member.body), "bodies while closed and kept").toHaveLength(1);
+      },
+      status: { until: "Modal 15", fails: missingRoot },
+    },
+    {
+      says: "a Modal.Content with no Modal.Title gives the dialog no aria-labelledby",
+      about: "export ModalContent",
+      fixture: compoundModal({ titled: false }),
+      assert: ({ at }) => {
+        expect(at(member.content).hasAttribute("aria-labelledby"), "aria-labelledby").toBe(false);
+      },
+      status: { until: "Modal 15", fails: missingRoot },
+    },
+    {
+      says: "Modal.Header is a header element and takes the classes Modal.Root gives its header part",
+      about: "export ModalHeader",
+      fixture: compoundModal({ root: { classes: { header: "given-on-root" } } }),
+      assert: ({ at }) => {
+        expect(at(member.header).localName, "the header's element").toBe("header");
+        expect(at(member.header).classList, "the class given on Modal.Root").toContain(
+          "given-on-root",
+        );
+      },
+      status: { until: "Modal 15", fails: missingRoot },
+    },
+    {
+      says: "attributes cannot move Modal.Title's id, which the dialog's aria-labelledby names",
+      about: "export ModalTitle",
+      fixture: compoundModal({ root: { attributes: { title: { id: "elsewhere" } } } }),
+      assert: ({ at }) => {
+        expect(at(member.title).id, "the title's id").not.toBe("elsewhere");
+        expect(at(member.content).getAttribute("aria-labelledby"), "the dialog's label").toBe(
+          at(member.title).id,
+        );
+      },
+      status: { until: "Modal 15", fails: missingRoot },
+    },
+    {
+      says: "Modal.CloseButton is a CloseButton named Close, which takes CloseButton's size and variant",
+      about: "export ModalCloseButton",
+      fixture: compoundModal({ close: { size: "lg", variant: "transparent" } }),
+      assert: ({ at }) => {
+        const close = at(member.close);
+        expect(close.classList, "its classes").toContain("osechi-CloseButton-root");
+        expect(close.getAttribute("aria-label"), "its label").toBe("Close");
+        expect(close.dataset.size, "its size").toBe("lg");
+        expect(close.dataset.variant, "its variant").toBe("transparent");
+        expect(close.getAttribute("type"), "its type").toBe("button");
+      },
+      status: { until: "Modal 15", fails: missingRoot },
+    },
+    {
+      says: "Modal.Body holds the Modal's content and takes the styles Modal.Root gives its body part",
+      about: "export ModalBody",
+      fixture: compoundModal({ root: { styles: { body: { "--given-on-root": "1" } } } }),
+      assert: ({ at }) => {
+        const body = at(member.body);
+        expect(body.textContent, "its content").toBe("Body");
+        expect(body.closest("[role=dialog]"), "the dialog holds it").toBe(at(member.content));
+        expect(body.style.getPropertyValue("--given-on-root"), "the style given").toBe("1");
+      },
+      status: { until: "Modal 15", fails: missingRoot },
+    },
+    {
+      says: "overlayProps reach the Modal's overlay",
+      about: "prop overlayProps",
+      fixture: modal({ overlayProps: { class: "given-overlay", "data-given": "overlay" } }),
+      assert: ({ at }) => {
+        const overlay = at({ part: "overlay" });
+        expect(overlay.dataset.given, "the attribute").toBe("overlay");
+        expect(overlay.classList, "the class").toContain("given-overlay");
+      },
+      status: { until: "Modal 15", fails: "the attribute: expected undefined to be 'overlay'" },
+    },
+    {
+      says: "closeButtonProps reach the Close button as the props of a CloseButton",
+      about: "prop closeButtonProps",
+      fixture: modal({ closeButtonProps: { size: "lg", variant: "transparent" } }),
+      assert: ({ at }) => {
+        const close = at({ part: "close" });
+        expect(close.dataset.size, "its size").toBe("lg");
+        expect(close.dataset.variant, "its variant").toBe("transparent");
+      },
+      status: { until: "Modal 15", fails: "its size: expected undefined to be 'lg'" },
     },
     {
       says: "a closed Modal mounts no header and no body, and keepMounted keeps both",

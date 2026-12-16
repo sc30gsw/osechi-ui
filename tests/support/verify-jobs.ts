@@ -26,8 +26,8 @@ const uploadAction = "actions/upload-artifact";
 const pullRequestOnly = "github.event_name == 'pull_request'";
 const runsDespiteAFailure = /\b(?:always|failure|cancelled)\s*\(/;
 const privateTermsEnv = { OSECHI_PRIVATE_TERMS: "${{ secrets.OSECHI_PRIVATE_TERMS }}" };
-export const browserSessionDiagnostics = {
-  DEBUG: "vitest:browser:pool,vitest:browser:playwright",
+const browserSessionDiagnostics = {
+  DEBUG: "vitest:browser:pool,vitest:browser:playwright,vitest:browser:api",
   VITEST_PW_DEBUG: "1",
 };
 const storySpecElsewhere = {
@@ -365,7 +365,7 @@ export function verifyJobsProblems(
     }),
     ...piece("stories", `${chain.vitest} --project 'stories*' --project 'story spec'`, {
       setsUpJava: true,
-      env: privateTermsEnv,
+      env: { ...privateTermsEnv, ...browserSessionDiagnostics },
       runsBeforeTheGate: [installEngines, chain.build],
       skippedBy: storySpecDecision,
     }),

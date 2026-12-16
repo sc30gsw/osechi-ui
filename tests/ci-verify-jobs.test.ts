@@ -1,7 +1,6 @@
 import { expect, test } from "vite-plus/test";
 import { configuredProjectNames } from "#/vite.config.ts";
 import {
-  browserSessionDiagnostics,
   ciWorkflow,
   pieceNames,
   type PieceName,
@@ -476,14 +475,3 @@ const decoys: [string, () => Record<string, Workflow>][] = [
 test.for(decoys)("the verify jobs rule refuses %s", ([, workflows]) => {
   expect(problemsOf(workflows())).not.toEqual([]);
 });
-
-test(
-  "the test job prints how each browser session of Vitest is created and connected, so a session that never connects leaves its cause in the log",
-  { tags: ["rule:pull-request-push-main"] },
-  () => {
-    const steps = theWorkflows()[ciWorkflow].jobs?.test?.steps ?? [];
-    const vitest = steps.find((step) => String(step.run).startsWith("OSECHI_PACKAGES_BUILT"));
-
-    expect(vitest?.env).toMatchObject(browserSessionDiagnostics);
-  },
-);

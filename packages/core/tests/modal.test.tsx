@@ -10,15 +10,18 @@ test("the server writes no key of a Modal part's attributes that is not an attri
   const close = elementsOf(html).find((element) => element.tag === "button");
 
   expect(close?.attributes.map(([name]) => name).sort()).toEqual([
+    "_hk",
     "aria-label",
     "class",
     "data-kept",
+    "data-size",
     "data-slot",
+    "data-variant",
     "type",
   ]);
 });
 
-test("the Close button takes closeButtonProps under the attributes of its part, and writes no key that is not an attribute name", () => {
+test("the Close button takes closeButtonProps as the props of a CloseButton, over the attributes of its part, and writes no key that is not an attribute name", () => {
   const html = render("Modal", {
     opened: true,
     closeButtonProps: {
@@ -27,22 +30,22 @@ test("the Close button takes closeButtonProps under the attributes of its part, 
       "aria-label": "Dismiss",
       "data-kept": "own",
       "data-own": "y",
-      "data-object": { nested: true } as never,
-      "data-bare": Object.create(null) as never,
-    },
-    attributes: { close: { "data-kept": "part", "data-listed": ["a"] as never } },
+      size: "lg",
+      variant: "transparent",
+    } as never,
+    attributes: { close: { "data-kept": "part", "data-part": "z" } },
   });
   const close = elementsOf(html).find((element) => element.tag === "button");
   const written = Object.fromEntries(close?.attributes ?? []);
 
   expect(written).toMatchObject({
     "aria-label": "Dismiss",
-    "data-kept": "part",
+    "data-kept": "own",
     "data-own": "y",
+    "data-part": "z",
+    "data-size": "lg",
+    "data-variant": "transparent",
   });
   expect(Object.keys(written)).not.toContain("");
   expect(Object.keys(written)).not.toContain("a b");
-  expect(Object.keys(written)).not.toContain("data-object");
-  expect(Object.keys(written)).not.toContain("data-bare");
-  expect(Object.keys(written)).not.toContain("data-listed");
 });

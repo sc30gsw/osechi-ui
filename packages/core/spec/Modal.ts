@@ -234,7 +234,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
         expect(overlay.dataset.given, "the attribute").toBe("overlay");
         expect(overlay.classList, "the class").toContain("given-overlay");
       },
-      status: { until: "Modal 15", fails: "the attribute: expected undefined to be 'overlay'" },
+      status: "holds",
     },
     {
       says: "closeButtonProps reach the Close button as the props of a CloseButton",
@@ -245,7 +245,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
         expect(close.dataset.size, "its size").toBe("lg");
         expect(close.dataset.variant, "its variant").toBe("transparent");
       },
-      status: { until: "Modal 15", fails: "its size: expected undefined to be 'lg'" },
+      status: "holds",
     },
     {
       says: "a closed Modal mounts no header and no body, and keepMounted keeps both",

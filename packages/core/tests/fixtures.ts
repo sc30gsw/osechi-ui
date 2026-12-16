@@ -358,6 +358,7 @@ export const fixtures: {
     polymorphic: false,
     elementProps: { children: true },
     props: { label: "Label", opened: true, children: "Content" },
+    wraps: "ModalRoot",
   },
   ModalBody: {
     tag: "div",

@@ -25,8 +25,6 @@ export const parityGapItems = {
   "Group 1":
     "--group-align, --group-justify and --group-wrap on the root, under the reference's names",
   "Modal 8": "zIndex and the Modal's variables",
-  "Modal 15":
-    "Modal.Root, Modal.Overlay, Modal.Content, Modal.Header, Modal.Title, Modal.CloseButton and Modal.Body",
   "Stack 1":
     "--stack-gap, --stack-align and --stack-justify on the root, under the reference's names",
   "step 13": "Modal",

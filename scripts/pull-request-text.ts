@@ -1,6 +1,7 @@
 import { isFormalVerificationFile, isModelFile } from "#/scripts/formal-verification.ts";
 import { type CoveredDigest, coversPath } from "#/scripts/verification-skills.ts";
 import { type Commit } from "#/scripts/git.ts";
+import { jargon } from "#/scripts/pull-request-jargon.ts";
 import {
   type AgentTool,
   carriesTheSession,
@@ -13,6 +14,7 @@ import {
   type FencedBlock,
   type Markdown,
   markerOutsideCodeSpans,
+  outsideCodeSpans,
   parseMarkdown,
   type Section,
 } from "#/scripts/markdown.ts";
@@ -34,12 +36,19 @@ export type PullRequestChanges = {
 export const sectionOrder = [
   "Why",
   "What changed",
+  "Specification",
   "Scope",
   "Tradeoffs",
   "Blast Radius",
   "Verification",
 ] as const;
-const requiredSections = ["Scope", "Verification"] as const;
+const specificationAsks =
+  "Say in it, in Japanese and in the words of someone who uses the library, what they can now do: one bullet per feature, each with an example call or a sentence about what the screen shows.";
+const requiredSections = [
+  ["Specification", `Every pull request has one, after ## What changed. ${specificationAsks}`],
+  ["Scope", "Every pull request has one."],
+  ["Verification", "Every pull request has one."],
+] as const satisfies readonly (readonly [SectionName, string])[];
 export const lineLimit = 40;
 export const chartLineCap = 60;
 export const chartLinesCap = 120;
@@ -121,16 +130,76 @@ function sectionProblems({ sections }: Markdown): string[] {
   const repeated = known
     .filter((heading, index) => known.indexOf(heading) !== index)
     .map((heading) => `The body has "## ${heading}" more than once.`);
+  const required = requiredSections.map(([section]) => section);
   const ranks = known.map((heading) => sectionOrder.indexOf(heading));
   const outOfOrder = ranks.some((rank, index) => index > 0 && rank < ranks[index - 1])
     ? [
-        `The body has its sections in the order ${known.join(", ")}. Put them in the order ${sectionOrder.join(", ")}, dropping any but ${requiredSections.join(" and ")} that has nothing to say.`,
+        `The body has its sections in the order ${known.join(", ")}. Put them in the order ${sectionOrder.join(", ")}, dropping any but ${required.slice(0, -1).join(", ")} and ${required.at(-1)} that has nothing to say.`,
       ]
     : [];
   const missing = requiredSections
-    .filter((section) => !known.includes(section))
-    .map((section) => `The body has no "## ${section}" section. Every pull request has one.`);
+    .filter(([section]) => !known.includes(section))
+    .map(([section, asks]) => `The body has no "## ${section}" section. ${asks}`);
   return [...missing, ...unknown, ...repeated, ...outOfOrder];
+}
+
+function hasProse(line: string): boolean {
+  return /\p{L}/u.test(outsideCodeSpans(line));
+}
+
+function specificationProblems(markdown: Markdown): string[] {
+  const specification = sectionNamed(markdown, "Specification");
+  return specification === undefined || specification.prose.some(hasProse)
+    ? []
+    : [
+        `The "## Specification" section has no line of prose outside code spans. ${specificationAsks}`,
+      ];
+}
+
+const deeperHeading = /^ {0,3}#{3,6}(?:\s|$)/;
+const linkTarget = /\]\([^)]*\)/g;
+const url = /https?:\/\/\S+/g;
+const sentenceEnd = /(?<=[。！？])|(?<=[.!?])\s+/;
+const glossAfter = /^\s*(?:[(（—–―-]|[、,]?\s*(?:つまり|すなわち))/;
+const openedBefore = /[(（]\s*$/;
+const closedAfter = /^\s*[)）]/;
+
+function wordPattern(word: string): RegExp {
+  const forms = [
+    `${RegExp.escape(word)}(?:s|es|d|ed|ing)?`,
+    ...(word.endsWith("e") ? [`${RegExp.escape(word.slice(0, -1))}ing`] : []),
+  ];
+  return new RegExp(`(?<![\\w./-])(?:${forms.join("|")})(?![\\w/-]|\\.[\\w/])`, "i");
+}
+
+function isGlossed(sentence: string, { index, 0: word }: RegExpExecArray): boolean {
+  const before = sentence.slice(0, index);
+  const after = sentence.slice(index + word.length);
+  return glossAfter.test(after) || (openedBefore.test(before) && closedAfter.test(after));
+}
+
+function jargonProblems({ sections }: Markdown): string[] {
+  const sentences = sections.flatMap(({ prose }) =>
+    prose
+      .filter((line) => !deeperHeading.test(line))
+      .flatMap((line) =>
+        outsideCodeSpans(line).replace(linkTarget, "](…)").replace(url, "…").split(sentenceEnd),
+      ),
+  );
+  return jargon.flatMap((word) => {
+    const pattern = wordPattern(word);
+    for (const sentence of sentences) {
+      const found = pattern.exec(sentence);
+      if (found !== null) {
+        return isGlossed(sentence, found)
+          ? []
+          : [
+              `The body uses "${found[0]}" in the sentence "${sentence.trim()}" without saying what it means. Write the plain word, or explain it in the same sentence: in parentheses right after it, after a dash, or with つまり or すなわち, or put it in parentheses right after the plain words. Only the first use of each word that scripts/pull-request-jargon.ts lists needs this.`,
+            ];
+      }
+    }
+    return [];
+  });
 }
 
 function diagramLine(lines: readonly string[]): string {
@@ -169,8 +238,12 @@ function lengthProblems({ blocks, lines }: Markdown): string[] {
       ];
 }
 
-function verificationOf({ sections }: Markdown) {
-  return sections.find(({ level, heading }) => level === 2 && heading === "Verification");
+function sectionNamed({ sections }: Markdown, name: SectionName): Section | undefined {
+  return sections.find(({ level, heading }) => level === 2 && heading === name);
+}
+
+function verificationOf(markdown: Markdown) {
+  return sectionNamed(markdown, "Verification");
 }
 
 function reachableFrom(sha: string, commits: readonly Commit[]): Set<string> {
@@ -483,6 +556,22 @@ function videoProblems(markdown: Markdown, changes: PullRequestChanges | undefin
   return [...malformed, ...repeated, ...missing, ...unneeded, ...stale];
 }
 
+const videoMarker = "<!-- evidence-video -->";
+const attachedVideo = "<!-- evidence-video:sha=";
+
+function videoMarkerProblems(markdown: Markdown): string[] {
+  const lines = markdown.lines.map((line) => line.trim());
+  const linked = (verificationOf(markdown)?.prose ?? []).some(
+    (line) => line.startsWith(videoLine) && videoEntryOf(line).kind === "recorded",
+  );
+  const attached = lines.some((line) => line.startsWith(attachedVideo));
+  return (linked || attached) && !lines.includes(videoMarker)
+    ? [
+        `The body has a recorded "${videoLine.trim()}" line, one that names a skill, a commit and an https URL, or an "${attachedVideo}… -->" block, but no line "${videoMarker}". Put that line right after the Video line, so the owner's bot attaches the video. This check cannot read the docs repository, so it asks for the line whenever the body links or holds a video.`,
+      ]
+    : [];
+}
+
 function trailerProblems(changes: PullRequestChanges | undefined): string[] {
   return (changes?.commits ?? [])
     .filter(
@@ -575,10 +664,13 @@ export function problemsOf(
   return [
     ...titleProblems(title.trim()),
     ...sectionProblems(markdown),
+    ...specificationProblems(markdown),
+    ...jargonProblems(markdown),
     ...lengthProblems(markdown),
     ...reviewProblems(markdown, changes),
     ...receiptProblems(markdown, changes),
     ...videoProblems(markdown, changes),
+    ...videoMarkerProblems(markdown),
     ...caseProblems(markdown, changes),
     ...trailerProblems(changes),
     ...breakProblems(markdown, verificationOf(markdown)),

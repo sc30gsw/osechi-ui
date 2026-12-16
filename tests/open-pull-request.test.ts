@@ -100,11 +100,7 @@ const skillsOfThePlaybooks = [
   },
   {
     part: "8. Reflect",
-    names: [
-      "pstack `reflect`",
-      "Accepted, Rejected and Backlog",
-      "edit no skill before they approve",
-    ],
+    names: ["pstack `reflect`", "pstack `correct`", "pstack `no-prose`"],
   },
   {
     part: "What this skill does not cover",
@@ -214,6 +210,19 @@ const ownersRules = [
       "a re-run of a check uses the commit of the event that started it, the pull request's old merge with `main`, so the check needs a new test merge. A new push, or closing and reopening the pull request, also makes GitHub build one; this repository merges `main`.",
       "When committing as Claude Code, end its message with the `Claude-Session:` and `Co-Authored-By:` lines in one last paragraph",
       "correct it in every section of the body that repeats it",
+    ],
+  },
+  {
+    part: "8. Reflect",
+    names: [
+      "Its output is a list of candidates",
+      "architecture, a type, a lint or CI check whose error names the fix, or a test as that check through pstack `correct`",
+      "prove it fails on a real past mistake",
+      "Delete or reduce its prose through pstack `no-prose`. Do both before you show the list",
+      "Keep a candidate that no check fits in the words reflect gave it. It is not Rejected for that reason",
+      "Show the owner the Accepted, Rejected and Backlog lists, with each Accepted item phrased as the check that holds it",
+      "Edit no skill before the owner approves",
+      "Approved edits and checks go into the next pull request",
     ],
   },
   {
@@ -344,7 +353,7 @@ test.for(upToDateSentences)("the up-to-date rule, on %s, refuses it: %s", ([sent
   expect(upToDateRules(sentence).length > 0).toBe(refused);
 });
 
-test("open-pull-request holds the owner's rules for verifying, receipts, review rounds, opening, the body, the merge status and the watch, in the part each applies to", () => {
+test("open-pull-request holds the owner's rules for verifying, receipts, review rounds, opening, the body, reflect, the merge status and the watch, in the part each applies to", () => {
   const parts = partsOf(read(openPullRequest));
   const missing = ownersRules.flatMap(({ part, names }) =>
     names
@@ -364,6 +373,36 @@ test(
     for (const part of ["3. Verification skills", "7. Open it"]) {
       expect(parts.get(part)).toContain("`videoLine` in `scripts/pull-request-text.ts`");
     }
+  },
+);
+
+test(
+  "open-pull-request asks in step 7 for the Specification section after What changed, which pstack's playbook does not name",
+  { tags: ["rule:pull-request-specification-section"] },
+  () => {
+    expect(partsOf(read(openPullRequest)).get("7. Open it")).toContain(
+      "The body also has a `## Specification` section after `## What changed`, which the playbook does not name.",
+    );
+  },
+);
+
+test(
+  "open-pull-request names in step 7 the list of hard words the text check asks the body to explain",
+  { tags: ["rule:pull-request-jargon-glossed"] },
+  () => {
+    expect(partsOf(read(openPullRequest)).get("7. Open it")).toContain(
+      "names each word of `jargon` in `scripts/pull-request-jargon.ts` that the body uses with no plain explanation",
+    );
+  },
+);
+
+test(
+  "open-pull-request says in step 7 that the text check refuses a body that links or holds a video without the marker line",
+  { tags: ["rule:pull-request-video-marker"] },
+  () => {
+    expect(partsOf(read(openPullRequest)).get("7. Open it")).toContain(
+      "The text check below refuses a body whose Video line links a video, or that holds such a block, without the marker line.",
+    );
   },
 );
 

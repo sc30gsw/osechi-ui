@@ -339,3 +339,42 @@ test(
     expect(warn).toHaveBeenCalledTimes(broken.length);
   },
 );
+
+test(
+  "a value is written whole when every string, url( and bracket in it closes as the browser reads them, and is left out otherwise",
+  { tags: ["rule:css-variables-resolver"] },
+  () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const written = ["'a'", "url(x)", "URL(x)", "url(a[b)", 'myurl(a"b)")', '#url(a"b)")'];
+    const refused = [
+      '"a\\"b"',
+      "u\\72l(x)",
+      "a/*b*/c",
+      "'a",
+      '"a;b"',
+      "'a}b'",
+      "url(a b)",
+      "url(a\u0001b)",
+    ];
+    const entries = [...written, ...refused].map((value, index) => [
+      `--probe-token-${index}`,
+      value,
+    ]);
+    const { host } = mounted({
+      cssVariablesResolver: () => ({
+        variables: { ...Object.fromEntries(entries), "--probe-token-after": "8px" },
+      }),
+    });
+    const inline = document.createElement("div");
+    document.body.append(inline);
+    hosts.push(inline);
+    for (const [name, value] of entries) inline.style.setProperty(name, value);
+    expect(read(host, "--probe-token-after")).toBe("8px");
+    expect(entries.map(([name]) => read(host, name))).toEqual([
+      ...written.map((_, index) => read(inline, `--probe-token-${index}`)),
+      ...refused.map(() => ""),
+    ]);
+    expect(written.map((_, index) => read(inline, `--probe-token-${index}`))).not.toContain("");
+    expect(warn).toHaveBeenCalledTimes(refused.length);
+  },
+);

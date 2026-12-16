@@ -89,9 +89,23 @@ const radiusTheme = fc.record(
   },
   { requiredKeys: [] },
 );
+const thresholdTheme = fc.record(
+  {
+    luminanceThreshold: fc.oneof(
+      fc.double(),
+      fc.constantFrom(0, 0.5, 1, "0.5", null, true, { light: 0.5 }),
+    ),
+  },
+  { requiredKeys: [] },
+);
 const theme = fc
-  .tuple(scaleTheme, fontTheme, radiusTheme)
-  .map(([scales, fonts, radius]): Record<string, unknown> => ({ ...scales, ...fonts, ...radius }));
+  .tuple(scaleTheme, fontTheme, radiusTheme, thresholdTheme)
+  .map(([scales, fonts, radius, threshold]): Record<string, unknown> => ({
+    ...scales,
+    ...fonts,
+    ...radius,
+    ...threshold,
+  }));
 const selector = fc.oneof(
   fc.constantFrom(":root", ".app", "[data-theme]", "#page > main"),
   fc.constantFrom(...refusedSelectors),
@@ -139,7 +153,18 @@ function expectedDeclarations({ theme: given }: Pick<Drawn, "theme">): string[] 
         })
       : [],
   );
-  return [...scales, ...fontDeclarations(given), ...defaultRadiusDeclarations(given.defaultRadius)];
+  return [
+    ...scales,
+    ...fontDeclarations(given),
+    ...defaultRadiusDeclarations(given.defaultRadius),
+    ...thresholdDeclarations(given.luminanceThreshold),
+  ];
+}
+
+function thresholdDeclarations(given: unknown): string[] {
+  return typeof given === "number" && Number.isFinite(given)
+    ? [`--osechi-luminance-threshold:${given}`]
+    : [];
 }
 
 function defaultRadiusDeclarations(given: unknown): string[] {
@@ -316,6 +341,112 @@ test(
               ),
             ],
           ]);
+        },
+      ),
+      { numRuns: generatedRuns },
+    );
+  },
+);
+
+type WrittenRule = [scope: string, selector: string, declarations: string[]];
+
+function writtenRules(css: string | undefined): WrittenRule[] {
+  const rules: WrittenRule[] = [];
+  postcss.parse(css ?? "").walkRules((rule) => {
+    rules.push([
+      rule.parent?.type === "atrule" ? `@${rule.parent.name} ${rule.parent.params}` : "",
+      rule.selector,
+      rule.nodes.map((node) => (node.type === "decl" ? `${node.prop}:${node.value}` : "")),
+    ]);
+  });
+  return rules;
+}
+
+const themedSelector = fc.constantFrom(":root", ".app", "[data-theme]", "#page > main");
+
+test(
+  "a theme's white and black write their tokens at no specificity in a scope rooted at the selector, on the root and on every element with a colour scheme inside it, and nothing for a value that isWritable refuses, for generated values",
+  { tags: ["rule:osechiprovider-writes-generated"] },
+  async (context) => {
+    await assertProperty(
+      context,
+      fc.property(value, value, themedSelector, (white, black, selector) => {
+        const css = styleOf(
+          renderToString(() =>
+            createComponent(library.OsechiProvider, {
+              theme: { white, black } as CreateTheme.OsechiTheme,
+              cssVariablesSelector: selector,
+            }),
+          ),
+        );
+        const declarations = (
+          [
+            ["--osechi-color-white", white],
+            ["--osechi-color-black", black],
+          ] as const
+        ).flatMap(([token, given]) => (isWritten(given) ? [`${token}:${given}`] : []));
+        if (declarations.length === 0) {
+          expect(css).toBeUndefined();
+          return;
+        }
+        expect(writtenRules(css)).toEqual([
+          [`@scope (${selector})`, `:where(:scope,[${colorSchemeAttribute}])`, declarations],
+        ]);
+      }),
+      { numRuns: generatedRuns },
+    );
+  },
+);
+
+test(
+  "a theme's colors writes the ten shades of a palette of ten or more writable colours as its tokens, and its contrast, in a scope rooted at the selector, and nothing for a palette with a shade isWritable refuses, fewer than ten shades, or a name that is primary, no identifier or a CSS colour keyword of no library palette, for generated palettes",
+  { tags: ["rule:osechiprovider-writes-generated"] },
+  async (context) => {
+    await assertProperty(
+      context,
+      fc.property(
+        fc.constantFrom(
+          "brand",
+          "ocean-2",
+          "blue",
+          primaryName,
+          "salmon",
+          "2x",
+          "a b",
+          "__proto__",
+        ),
+        fc.array(fc.oneof(writable, fc.constantFrom(...refusedValues)), {
+          minLength: 8,
+          maxLength: 12,
+        }),
+        themedSelector,
+        (name, given, selector) => {
+          const colors = Object.defineProperty({}, name, { value: given, enumerable: true });
+          const css = styleOf(
+            renderToString(() =>
+              createComponent(library.OsechiProvider, {
+                theme: { colors } as CreateTheme.OsechiTheme,
+                cssVariablesSelector: selector,
+              }),
+            ),
+          );
+          const named = /^[a-z][\w-]*$/i.test(name) && name !== primaryName && name !== "salmon";
+          if (!named || given.length < 10 || !given.every(isWritten)) {
+            expect(css).toBeUndefined();
+            return;
+          }
+          const [scheme] = writtenRules(css);
+          expect(scheme?.slice(0, 2)).toEqual([
+            `@scope (${selector})`,
+            `:where(:scope,[${colorSchemeAttribute}])`,
+          ]);
+          expect(scheme?.[2].slice(0, 10)).toEqual(
+            shades
+              .filter((shade) => shade !== "contrast")
+              .map((shade, index) => `${paletteToken(name, shade)}:${given[index]}`),
+          );
+          expect(scheme?.[2][10]).toMatch(new RegExp(`^${paletteToken(name, "contrast")}:.`));
+          expect(scheme?.[2]).toHaveLength(11);
         },
       ),
       { numRuns: generatedRuns },

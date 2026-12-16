@@ -983,9 +983,10 @@ describe("the video lines of a pull request", () => {
     () => {
       const recorded = `${videoLine}verify-playground ${reviewed} ${url}`;
       const notRecorded = `${videoLine}verify-playground not recorded: no drive reaches it`;
+      const notRecordedWithALink = `${videoLine}verify-playground not recorded: the runner broke, see https://github.com/o/r/issues/1`;
       const attached =
         "<!-- evidence-video:sha=0123abc name=tabs -->\n\nhttps://github.com/user-attachments/assets/1\n\n<!-- /evidence-video -->";
-      const unmarked = `The body has a "${videoLine.trim()}" line with an https URL or an "<!-- evidence-video:sha=… -->" block, but no line "${marker}". Put that line right after the Video line, so the owner's bot attaches the video. This check cannot read the docs repository, so it asks for the line whenever the body links or holds a video.`;
+      const unmarked = `The body has a recorded "${videoLine.trim()}" line, one that names a skill, a commit and an https URL, or an "<!-- evidence-video:sha=… -->" block, but no line "${marker}". Put that line right after the Video line, so the owner's bot attaches the video. This check cannot read the docs repository, so it asks for the line whenever the body links or holds a video.`;
       const markerProblems = (lines: readonly string[]) =>
         problemsOf(
           { title, body: inVerification(bodyWith(minimal), lines.join("\n")) },
@@ -997,6 +998,7 @@ describe("the video lines of a pull request", () => {
       expect(markerProblems([aCase, recorded, marker])).toEqual([]);
       expect(markerProblems([aCase, recorded, `  ${marker}`, attached])).toEqual([]);
       expect(markerProblems([aCase, notRecorded])).toEqual([]);
+      expect(markerProblems([aCase, notRecordedWithALink])).toEqual([]);
     },
   );
 

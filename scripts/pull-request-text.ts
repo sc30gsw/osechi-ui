@@ -556,12 +556,12 @@ const attachedVideo = "<!-- evidence-video:sha=";
 function videoMarkerProblems(markdown: Markdown): string[] {
   const lines = markdown.lines.map((line) => line.trim());
   const linked = (verificationOf(markdown)?.prose ?? []).some(
-    (line) => line.startsWith(videoLine) && line.split(/\s+/).some(isHttps),
+    (line) => line.startsWith(videoLine) && videoEntryOf(line).kind === "recorded",
   );
   const attached = lines.some((line) => line.startsWith(attachedVideo));
   return (linked || attached) && !lines.includes(videoMarker)
     ? [
-        `The body has a "${videoLine.trim()}" line with an https URL or an "${attachedVideo}… -->" block, but no line "${videoMarker}". Put that line right after the Video line, so the owner's bot attaches the video. This check cannot read the docs repository, so it asks for the line whenever the body links or holds a video.`,
+        `The body has a recorded "${videoLine.trim()}" line, one that names a skill, a commit and an https URL, or an "${attachedVideo}… -->" block, but no line "${videoMarker}". Put that line right after the Video line, so the owner's bot attaches the video. This check cannot read the docs repository, so it asks for the line whenever the body links or holds a video.`,
       ]
     : [];
 }

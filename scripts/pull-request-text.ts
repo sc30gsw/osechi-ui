@@ -50,7 +50,6 @@ const requiredSections = [
   ["Verification", "Every pull request has one."],
 ] as const satisfies readonly (readonly [SectionName, string])[];
 export const lineLimit = 80;
-export const evidenceBlockCap = 7;
 export const chartLineCap = 60;
 export const chartLinesCap = 120;
 export const reviewLines = {
@@ -226,20 +225,26 @@ function isChart({ info, lines, closed }: FencedBlock): boolean {
 
 const evidenceMarker = "<!-- evidence-video -->";
 const evidenceBlockStart = /^<!-- evidence-video:sha=[0-9a-f]{7,40} name=[\w.-]+ -->$/;
+const evidenceAsset = /^https:\/\/github\.com\/user-attachments\/assets\/[\w-]+$/;
 const evidenceBlockEnd = "<!-- /evidence-video -->";
 
+function isEvidenceBlock(lines: readonly string[], at: number): boolean {
+  return (
+    evidenceBlockStart.test(lines[at].trim()) &&
+    lines[at + 1]?.trim() === "" &&
+    evidenceAsset.test(lines[at + 2]?.trim() ?? "") &&
+    lines[at + 3]?.trim() === "" &&
+    lines[at + 4]?.trim() === evidenceBlockEnd
+  );
+}
+
+const evidenceBlockLines = 5;
+const evidenceBlocksCap = 4;
+
 function evidenceLines(lines: readonly string[]): number {
-  let counted = 0;
-  for (let at = 0; at < lines.length; at += 1) {
-    const line = lines[at].trim();
-    if (line === evidenceMarker) counted += 1;
-    if (!evidenceBlockStart.test(line)) continue;
-    const end = lines.findIndex((each, index) => index > at && each.trim() === evidenceBlockEnd);
-    if (end === -1 || end - at + 1 > evidenceBlockCap) continue;
-    counted += end - at + 1;
-    at = end;
-  }
-  return counted;
+  const markers = lines.filter((line) => line.trim() === evidenceMarker).length;
+  const blocks = lines.filter((_, at) => isEvidenceBlock(lines, at)).length;
+  return markers + Math.min(blocks, evidenceBlocksCap) * evidenceBlockLines;
 }
 
 function lengthProblems({ blocks, lines }: Markdown): string[] {
@@ -253,30 +258,33 @@ function lengthProblems({ blocks, lines }: Markdown): string[] {
   return counted < lineLimit
     ? []
     : [
-        `The body has ${counted} lines, not counting up to ${chartLineCap} lines of each mermaid chart and ${chartLinesCap} of all of them, the evidence-video marker, or a block of up to ${evidenceBlockCap} lines that the owner's bot writes. Keep it a one-minute briefing under ${lineLimit} lines, and keep the history of each review round in the coordinator's private notes.`,
+        `The body has ${counted} lines, not counting up to ${chartLineCap} lines of each mermaid chart and ${chartLinesCap} of all of them, the evidence-video marker, or up to ${evidenceBlocksCap} blocks of ${evidenceBlockLines} lines in the shape the owner's bot writes. Keep it a one-minute briefing under ${lineLimit} lines, and keep the history of each review round in the coordinator's private notes.`,
       ];
 }
 
 const boldSection = new RegExp(
-  `^\\s*(?:[-*+]\\s+)?(?:\\*\\*|__)\\s*(${sectionOrder.map((section) => RegExp.escape(section)).join("|")})\\s*[:：]?\\s*(?:\\*\\*|__)`,
+  `^\\s*(?:>\\s*)*(?:(?:[-*+]|\\d{1,9}[.)])\\s+)?(?:\\[[ xX]\\]\\s+)?(\\*{2,3}|__)\\s*(${sectionOrder.map((section) => RegExp.escape(section)).join("|")})\\s*[:：]?\\s*\\1`,
   "i",
 );
-const numberedItems = /[(（]1[)）][\s\S]*[(（]2[)）]/;
-const listItemLine = /^\s{0,3}(?:[-+*]|\d{1,9}[.)])\s/;
+const numberedItems = /[(（]1[)）].*[(（]2[)）]/;
+const sectionByLowerCase = new Map(sectionOrder.map((section) => [section.toLowerCase(), section]));
 
 function structureProblems({ sections }: Markdown): string[] {
-  return sections.flatMap(({ prose }) =>
-    prose.flatMap((line) => {
+  return sections.flatMap(({ prose, proseKinds }) =>
+    prose.flatMap((line, at) => {
+      if (proseKinds[at] === "code") return [];
       const bold = boldSection.exec(line);
       if (bold !== null) {
-        const section = sectionOrder.find((each) => each.toLowerCase() === bold[1].toLowerCase());
+        const section = sectionByLowerCase.get(bold[2].toLowerCase());
         return [
-          `The body starts a line with the bold word "${bold[1]}". Write it as the heading "## ${section}" so its section can be found, and put what follows in that section.`,
+          `The body starts a line with the bold word "${bold[2]}". Write it as the heading "## ${section}" so its section can be found, and put what follows in that section.`,
         ];
       }
-      return !listItemLine.test(line) && numberedItems.test(outsideCodeSpans(line))
+      const trimmed = line.trim();
+      const shown = trimmed.length > 60 ? `${trimmed.slice(0, 60)}…` : trimmed;
+      return proseKinds[at] === "text" && numberedItems.test(outsideCodeSpans(line))
         ? [
-            `The line "${line.trim().slice(0, 60)}…" numbers its items in parentheses inside one paragraph. Write each as its own list item, "- **<short name>**: …", so a reader can check one at a time.`,
+            `The line "${shown}" numbers its items in parentheses inside one paragraph. Write each as its own list item, "- **<short name>**: …", so a reader can check one at a time.`,
           ]
         : [];
     }),

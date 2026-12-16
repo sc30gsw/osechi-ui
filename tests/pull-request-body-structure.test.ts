@@ -35,18 +35,22 @@ describe("a body's structure", () => {
   );
 
   test(
-    "counts an evidence-video block that holds more than the lines the bot writes",
+    "counts an evidence-video block whose lines are not the shape the bot writes, and the blocks past the fourth",
     { tags: ["rule:pull-request-body-structure"] },
     () => {
       const base = bodyWith(minimal);
       const spare = lineLimit - base.trimEnd().split("\n").length;
       const stuffed = [
         "<!-- evidence-video:sha=5204018 name=form-chromium -->",
-        ...Array.from({ length: spare + 8 }, () => "Text."),
+        ...Array.from({ length: 5 }, () => "Text."),
         "<!-- /evidence-video -->",
       ].join("\n");
+      const twenty = Array.from({ length: 20 }, () => evidenceBlock("5204018")).join("\n");
 
-      expect(countedLines(inVerification(base, stuffed))).toHaveLength(1);
+      expect(
+        countedLines(inVerification(withScope(base, "Text.\n".repeat(spare)), stuffed)),
+      ).toHaveLength(1);
+      expect(countedLines(inVerification(base, twenty))).toHaveLength(1);
     },
   );
 
@@ -55,6 +59,10 @@ describe("a body's structure", () => {
       [section, `**${section}:** Text.`],
       [section, `**${section}**`],
       [section, `- **${section.toLowerCase()}:** Text.`],
+      [section, `1. **${section}:** Text.`],
+      [section, `> **${section}:** Text.`],
+      [section, `- [ ] **${section}**: Text.`],
+      [section, `***${section}:*** Text.`],
     ]),
   )(
     "fails a bold line that names the section %s with %j in place of its heading",
@@ -80,7 +88,7 @@ describe("a body's structure", () => {
   );
 
   test.for([
-    ["(1) a (2) b", "- one\n(1) a、(2) b"],
+    ["(1) a (2) b", "Text.\n(1) a、(2) b"],
     ["（1）a（2）b", "Text.\n（1）a、（2）b"],
   ])(
     "fails a paragraph that numbers its items %s",
@@ -92,16 +100,20 @@ describe("a body's structure", () => {
     },
   );
 
-  test(
-    "lets a list item hold a number in parentheses",
+  test.for([
+    ["a list item", "- (1) a and (2) b.\n"],
+    ["a code span in a paragraph", "Calls `f(1)` and `f(2)` agree.\n"],
+    [
+      "an indented continuation of a list item",
+      "- **Order**: the stack closes\n  first, (1) on Escape and (2) on close all.\n",
+    ],
+    ["a lazy continuation of a list item", "- one\n(1) a、(2) b\n"],
+    ["an indented code block", "Text.\n\n    f(1) + f(2)\n\n    **Scope** = 1\n"],
+  ])(
+    "lets %s hold a number in parentheses",
     { tags: ["rule:pull-request-body-structure"] },
-    () => {
-      const body = withScope(
-        bodyWith(minimal),
-        "- A call such as `f(1)` and (1) in a list.\n- (1) one.\n",
-      );
-
-      expect(problems(body)).toEqual([]);
+    ([, text]) => {
+      expect(problems(withScope(bodyWith(minimal), text))).toEqual([]);
     },
   );
 });

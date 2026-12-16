@@ -5,10 +5,13 @@ export type FencedBlock = {
   closed: boolean;
 };
 
+export type ProseKind = "text" | "list" | "code";
+
 export type Section = {
   level: 1 | 2;
   heading: string;
   prose: string[];
+  proseKinds: ProseKind[];
   blocks: FencedBlock[];
   lastProseLine: number | undefined;
 };
@@ -66,9 +69,15 @@ function liesWhollyOutsideComments(text: string, line: string): boolean {
   return text === line;
 }
 
-function appendProse(section: Section | undefined, text: string, index: number): void {
+function appendProse(
+  section: Section | undefined,
+  text: string,
+  index: number,
+  kind: ProseKind,
+): void {
   if (section === undefined) return;
   section.prose.push(text);
+  section.proseKinds.push(kind);
   if (showsText(text)) section.lastProseLine = index;
 }
 
@@ -98,13 +107,14 @@ function openFence(scan: MarkdownScan, [, fence, info]: RegExpExecArray): void {
 }
 
 function sectionOf(level: Section["level"], heading: string): Section {
-  return { level, heading, prose: [], blocks: [], lastProseLine: undefined };
+  return { level, heading, prose: [], proseKinds: [], blocks: [], lastProseLine: undefined };
 }
 
 function underlined(scan: MarkdownScan, { lines, lastProseLineBefore }: Paragraph): void {
   const section = scan.sections.at(-1);
   if (section !== undefined) {
     section.prose.splice(-lines.length);
+    section.proseKinds.splice(-lines.length);
     section.lastProseLine = lastProseLineBefore;
   }
   scan.sections.push(sectionOf(1, lines.map((line) => line.trim()).join(" ")));
@@ -122,6 +132,15 @@ function paragraphAfter(
   return { lines: [text], lastProseLineBefore: section?.lastProseLine };
 }
 
+function proseKindOf(
+  scan: MarkdownScan,
+  before: MarkdownScan["paragraph"],
+  text: string,
+): ProseKind {
+  if (scan.paragraph === "in a list or quote") return "list";
+  return before === "none" && indentedCode.test(text) && showsText(text) ? "code" : "text";
+}
+
 function readOutsideFence(scan: MarkdownScan, line: string, index: number): void {
   const outside = outsideComments(line, scan.inComment);
   const fence = scan.inComment ? null : opening.exec(outside.text);
@@ -137,7 +156,12 @@ function readOutsideFence(scan: MarkdownScan, line: string, index: number): void
   } else {
     scan.paragraph = paragraphAfter(paragraph, outside.text, scan.sections.at(-1));
     if (showsText(outside.text) || liesWhollyOutsideComments(outside.text, line)) {
-      appendProse(scan.sections.at(-1), outside.text, index);
+      appendProse(
+        scan.sections.at(-1),
+        outside.text,
+        index,
+        proseKindOf(scan, paragraph, outside.text),
+      );
     }
   }
 }

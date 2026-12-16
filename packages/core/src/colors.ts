@@ -19,6 +19,8 @@ import {
 } from "#/src/color-table.ts";
 import { createMemo } from "solid-js";
 import { isRecord } from "#/src/box-mod.ts";
+import type { OsechiTheme } from "#/src/create-theme.ts";
+import { isPaletteOf } from "#/src/theme-palettes.ts";
 import type { CssColorFunction, CssColorKeyword, HexDigit } from "#/src/css-colors.ts";
 import { warnInTheBrowserDuringDevelopment } from "#/src/development-warning.ts";
 import type { Resolved, Resolver } from "#/src/style-props.ts";
@@ -41,7 +43,7 @@ export type OsechiGradient = {
 export type ColorProps<Variant extends ColorVariant = ColorVariant> = {
   color?: OsechiColor;
   variant?: Variant;
-  /** On unless `false`: the text on a solid colour is the one that meets its contrast, a palette's own text or black or white for a shade or any other colour; `false` makes it white. */
+  /** On unless `false`, here or in the theme: the text on a solid colour is the one that meets its contrast, a palette's own text or black or white for a shade or any other colour; `false` makes it the theme's white. */
   autoContrast?: boolean;
 } & ("gradient" extends Variant
   ? {
@@ -78,8 +80,12 @@ export const colorPropKeys = Object.keys(colorProps).filter(isColorPropKey);
 
 const defaultPalette = primaryName satisfies Palette;
 
-function parsedOrWarned(color: unknown, instead: string): ParsedColor | undefined {
-  const parsed = parseColor(color);
+function parsedOrWarned(
+  color: unknown,
+  instead: string,
+  isPaletteName: (name: string) => boolean,
+): ParsedColor | undefined {
+  const parsed = parseColor(color, isPaletteName);
   if (parsed === undefined && color !== undefined) {
     warnInTheBrowserDuringDevelopment(
       () =>
@@ -105,35 +111,57 @@ function classesOf(parsed: ParsedColor | undefined): Omit<Resolved, "mod"> {
   };
 }
 
-function stopOf(given: unknown): string | undefined {
-  const parsed = parseColor(given);
+function stopOf(given: unknown, isPaletteName: (name: string) => boolean): string | undefined {
+  const parsed = parseColor(given, isPaletteName);
   if (parsed?.kind === "palette") return `var(${paletteToken(parsed.palette, solidShade)})`;
   return parsed?.value;
 }
 
-export function gradientOf(given: unknown): Record<string, string> {
+type GradientStops = { readonly from?: string; readonly to?: string; readonly deg?: string };
+
+export function gradientStopsOf(
+  given: unknown,
+  isPaletteName: (name: string) => boolean,
+): GradientStops {
   if (!isRecord(given)) return {};
-  const { from, to, deg } = given;
+  const stops = {
+    from: stopOf(given.from, isPaletteName),
+    to: stopOf(given.to, isPaletteName),
+    deg: Number.isFinite(given.deg) ? `${String(given.deg)}deg` : undefined,
+  };
+  return Object.fromEntries(Object.entries(stops).filter(([, value]) => value !== undefined));
+}
+
+export function gradientOf(
+  given: unknown,
+  isPaletteName: (name: string) => boolean,
+): Record<string, string> {
   return Object.fromEntries(
-    [
-      [gradientProperties.from, stopOf(from)],
-      [gradientProperties.to, stopOf(to)],
-      [gradientProperties.deg, Number.isFinite(deg) ? `${String(deg)}deg` : undefined],
-    ].filter((entry): entry is [string, string] => entry[1] !== undefined),
+    Object.entries(gradientStopsOf(given, isPaletteName)).map(([stop, value]) => [
+      gradientProperties[stop as keyof GradientStops],
+      value,
+    ]),
   );
+}
+
+function withoutContrast(autoContrast: unknown, theme: OsechiTheme): boolean {
+  return (autoContrast ?? theme.autoContrast) === false;
 }
 
 export function resolveColor(
   option: ColorOption,
   props: Readonly<Record<string, unknown>>,
+  theme: OsechiTheme,
 ): Resolved {
+  const isPaletteName = isPaletteOf(theme);
   const resolved = classesOf(
-    parsedOrWarned(props.color, `the component takes the ${defaultPalette} palette`),
+    parsedOrWarned(props.color, `the component takes the ${defaultPalette} palette`, isPaletteName),
   );
   return {
-    classes:
-      props.autoContrast === false ? [...resolved.classes, whiteTextClass] : resolved.classes,
-    properties: { ...resolved.properties, ...gradientOf(props.gradient) },
+    classes: withoutContrast(props.autoContrast, theme)
+      ? [...resolved.classes, whiteTextClass]
+      : resolved.classes,
+    properties: { ...resolved.properties, ...gradientOf(props.gradient, isPaletteName) },
     mod: {
       [variantAttribute]:
         option.variants.find((variant) => variant === props.variant) ?? option.default,
@@ -150,16 +178,19 @@ const nothingResolved: Resolved = { classes: [], properties: {}, mod: {} };
 function resolveFilled(
   option: FilledColorOption,
   props: Readonly<Record<string, unknown>>,
+  theme: OsechiTheme,
 ): Resolved {
   if (option.unless?.()) return nothingResolved;
-  const parsed = parsedOrWarned(props.color, "the component writes no colour");
+  const parsed = parsedOrWarned(props.color, "the component writes no colour", isPaletteOf(theme));
   if (parsed === undefined) return nothingResolved;
   const resolved = classesOf(parsed);
   const { color, text } = option.filled;
   const autoContrast =
     option.autoContrast === undefined ? props.autoContrast : option.autoContrast();
   return {
-    classes: autoContrast === false ? [...resolved.classes, whiteTextClass] : resolved.classes,
+    classes: withoutContrast(autoContrast, theme)
+      ? [...resolved.classes, whiteTextClass]
+      : resolved.classes,
     properties: {
       ...resolved.properties,
       [color]: `var(${shadeProperty("filled")})`,
@@ -172,9 +203,16 @@ function resolveFilled(
 export function colorResolver(
   option: ColorOption | FilledColorOption,
   props: Readonly<Record<string, unknown>>,
+  theme: () => OsechiTheme,
 ): Resolver {
   if ("filled" in option) {
-    return { keys: filledKeys, resolved: createMemo(() => resolveFilled(option, props)) };
+    return {
+      keys: filledKeys,
+      resolved: createMemo(() => resolveFilled(option, props, theme())),
+    };
   }
-  return { keys: colorPropKeys, resolved: createMemo(() => resolveColor(option, props)) };
+  return {
+    keys: colorPropKeys,
+    resolved: createMemo(() => resolveColor(option, props, theme())),
+  };
 }

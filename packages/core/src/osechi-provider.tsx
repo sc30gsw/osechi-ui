@@ -91,6 +91,7 @@ export function OsechiProvider(rawProps: OsechiProviderProps) {
           props.theme ?? {},
           props.cssVariablesSelector,
           resolvedDeclarationsOf(props.cssVariablesResolver?.(mergedTheme())),
+          mergedTheme(),
         )
       : undefined;
   return (

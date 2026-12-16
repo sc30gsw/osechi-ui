@@ -1,5 +1,17 @@
+import {
+  blackAndWhite,
+  blackOrWhiteText,
+  isPalette,
+  isPrimaryShade,
+  paletteToken,
+  primaryName,
+  type PrimaryShade,
+  shadePairOf,
+} from "#/src/color-table.ts";
+import { contrastingText } from "#/src/color-rules.ts";
 import type { OsechiColorScheme } from "#/src/color-schemes.ts";
-import { type OsechiTheme, shadePairOf } from "#/src/create-theme.ts";
+import type { OsechiTheme } from "#/src/create-theme.ts";
+import { type OsechiColorsTuple, themePalettesOf } from "#/src/theme-palettes.ts";
 
 export type OsechiRgba = { r: number; g: number; b: number; a: number };
 
@@ -163,13 +175,142 @@ export function isLightColor(
 }
 
 /** A list of 10 shades: the given list as it is, or the one colour 10 times. */
-export function colorsTuple(input: string | string[]): string[] {
-  return Array.isArray(input) ? input : Array.from({ length: tupleLength }, () => input);
+export function colorsTuple<const Shades extends readonly string[]>(input: Shades): Shades;
+export function colorsTuple(input: string): OsechiColorsTuple;
+export function colorsTuple(input: string | readonly string[]): readonly string[] {
+  return typeof input === "string" ? Array.from({ length: tupleLength }, () => input) : input;
 }
 
 /** The shade a theme's `primaryShade` gives for a scheme, `dark` for the dark scheme and the light shade for every other, 6 when the theme gives none. */
-export function getPrimaryShade(theme: OsechiTheme, colorScheme: OsechiColorScheme): number {
+export function getPrimaryShade(theme: OsechiTheme, colorScheme: OsechiColorScheme): PrimaryShade {
   const pair = shadePairOf(theme.primaryShade);
   if (pair === undefined) return defaultPrimaryShade;
   return colorScheme === "dark" ? pair.dark : pair.light;
+}
+
+export type OsechiThemeColor = {
+  /** The palette's name, or the colour as given when it names no palette. */
+  color: string;
+  /** A theme palette's shade as the theme gives it, a library palette's token in `var()`, or the colour as given. */
+  value: string;
+  /** The shade given after the palette's name. */
+  shade: PrimaryShade | undefined;
+  /** The custom property that holds the colour, for a palette, `white` and `black`. */
+  variable: `--${string}` | undefined;
+  isThemeColor: boolean;
+  /** Whether `isLightColor` calls `value` light at the theme's `luminanceThreshold`: never for a value in `var()`. */
+  isLight: boolean;
+};
+
+type ThemeColorInput = {
+  color: unknown;
+  theme: OsechiTheme;
+  /** The scheme whose `primaryShade` a palette given without a shade takes: light unless given. */
+  colorScheme?: OsechiColorScheme;
+};
+
+function luminanceThresholdOf(theme: OsechiTheme): number {
+  const given = theme.luminanceThreshold;
+  return typeof given === "number" && Number.isFinite(given) ? given : defaultLuminanceThreshold;
+}
+
+function shadeOf(text: string | undefined): PrimaryShade | undefined {
+  const shade = text === undefined || text === "" ? Number.NaN : Number(text);
+  return isPrimaryShade(shade) ? shade : undefined;
+}
+
+/** Reads a colour as the library does: `white` and `black`, a palette of the library or of the theme's `colors` with or without a shade after a dot, and any other colour as it is. Throws when the colour is no string. */
+export function parseThemeColor({ color, theme, colorScheme }: ThemeColorInput): OsechiThemeColor {
+  if (typeof color !== "string") {
+    throw new TypeError(
+      `parseThemeColor reads a colour written as a string, not a ${typeof color}.`,
+    );
+  }
+  const threshold = luminanceThresholdOf(theme);
+  if (color === "white" || color === "black") {
+    const given = theme[color];
+    const value = typeof given === "string" ? given : blackAndWhite[color].value;
+    return {
+      color,
+      value,
+      shade: undefined,
+      isThemeColor: false,
+      isLight: isLightColor(value, threshold),
+      variable: blackAndWhite[color].token,
+    };
+  }
+  const [name = "", shadeText, ...rest] = color.split(".");
+  const shade = shadeOf(shadeText);
+  const palette = themePalettesOf(theme).get(name);
+  if (
+    rest.length === 0 &&
+    (isPalette(name) || palette !== undefined) &&
+    (shadeText === undefined || shade !== undefined)
+  ) {
+    const at = shade ?? getPrimaryShade(theme, colorScheme ?? "light");
+    const variable = paletteToken(name, `${at}`);
+    const value = palette?.kind === "shades" ? palette.shades[at] : `var(${variable})`;
+    return {
+      color: name,
+      value,
+      shade,
+      isThemeColor: true,
+      isLight: isLightColor(value, threshold),
+      variable,
+    };
+  }
+  return {
+    color,
+    value: color,
+    shade: undefined,
+    isThemeColor: false,
+    isLight: isLightColor(color, threshold),
+    variable: undefined,
+  };
+}
+
+function primaryOf(theme: OsechiTheme): string {
+  return theme.primaryColor ?? primaryName;
+}
+
+const whiteText = blackOrWhiteText("white");
+const blackText = blackOrWhiteText("black");
+
+/** The text a filled component paints on a colour. With `autoContrast` off, given or the theme's, it is the white token. Otherwise a colour the function reads takes the black token when it is light and the white token when it is not; a palette given without a shade, under no `primaryShade`, takes its own text, its `contrast` token; and a colour held in a token takes the CSS that picks black or white in the browser, as the component does. */
+export function getContrastColor({
+  color,
+  theme,
+  autoContrast,
+  colorScheme,
+}: ThemeColorInput & { autoContrast?: boolean | null }): string {
+  const auto = typeof autoContrast === "boolean" ? autoContrast : theme.autoContrast !== false;
+  if (!auto) return whiteText;
+  const parsed = parseThemeColor({
+    color: typeof color === "string" && color !== "" ? color : primaryOf(theme),
+    theme,
+    colorScheme,
+  });
+  if (!parsed.value.startsWith("var(")) return parsed.isLight ? blackText : whiteText;
+  if (
+    parsed.isThemeColor &&
+    parsed.shade === undefined &&
+    shadePairOf(theme.primaryShade) === undefined
+  ) {
+    return `var(${paletteToken(parsed.color, "contrast")})`;
+  }
+  return contrastingText(parsed.value);
+}
+
+/** The text on a virtual colour in the scheme: the contrast of the palette it takes there, whatever the theme's `autoContrast`. */
+export function getVirtualColorContrast(
+  value: { readonly light: string; readonly dark: string },
+  theme: OsechiTheme,
+  colorScheme: Exclude<OsechiColorScheme, "auto">,
+): string {
+  return getContrastColor({
+    color: colorScheme === "dark" ? value.dark : value.light,
+    theme,
+    colorScheme,
+    autoContrast: true,
+  });
 }

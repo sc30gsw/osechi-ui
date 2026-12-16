@@ -39,7 +39,7 @@ const brandShades = [
   "#f03e3e",
   "#e03131",
   "#c92a2a",
-];
+] as const;
 
 function radiusOf(element: HTMLElement): string {
   return getComputedStyle(element).borderTopLeftRadius;
@@ -157,18 +157,28 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
-      says: "a theme's colors adds a palette that a filled Button names as color, painted in its shade 6, and as color.3 in its shade 3",
+      says: "a theme's colors adds a palette that a filled Button names as color and paints in its shade 6",
       about: "prop theme.colors",
       fixture: {
         ...unbuilt("Button", { color: "brand" }, "Save"),
-        provider: { unbuilt: { theme: { colors: { brand: brandShades } } } },
+        provider: { props: { theme: { colors: { brand: brandShades } } } },
       },
-      assert: ({ root, update }) => {
+      assert: ({ root }) => {
         expect(backgroundOf(root), "brand").toBe(testColours.salmon);
-        update({ color: "brand.3" });
+      },
+      status: "holds",
+    },
+    {
+      says: "a filled Button given a theme palette's shade as color.3 paints that shade",
+      about: "prop theme.colors",
+      fixture: {
+        ...unbuilt("Button", { color: "brand.3" }, "Save"),
+        provider: { props: { theme: { colors: { brand: brandShades } } } },
+      },
+      assert: ({ root }) => {
         expect(backgroundOf(root), "brand.3").toBe(testColours.olive);
       },
-      status: { until: "step 14", fails: "brand: expected" },
+      status: "holds",
     },
     {
       says: "a theme's palette of fewer than ten colours writes nothing, so a Button that names it takes the primary palette",
@@ -189,12 +199,12 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
       about: "prop theme.white",
       fixture: {
         ...fixture("Button", { autoContrast: false }, "Save"),
-        provider: { unbuilt: { theme: { white: testColours.olive } } },
+        provider: { props: { theme: { white: testColours.olive } } },
       },
       assert: ({ root }) => {
         expect(textOf(root), "white").toBe(testColours.olive);
       },
-      status: { until: "step 14", fails: "white: expected" },
+      status: "holds",
     },
     {
       says: "a theme's black is the text on a filled Button of a theme palette whose shade 6 is light",
@@ -202,20 +212,20 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
       fixture: {
         ...unbuilt("Button", { color: "brand" }, "Save"),
         provider: {
-          unbuilt: { theme: { colors: { brand: brandShades }, black: testColours.olive } },
+          props: { theme: { colors: { brand: brandShades }, black: testColours.olive } },
         },
       },
       assert: ({ root }) => {
         expect(textOf(root), "black").toBe(testColours.olive);
       },
-      status: { until: "step 14", fails: "black: expected" },
+      status: "holds",
     },
     {
       says: "a theme's autoContrast={false} makes the text on a filled Button given none the one autoContrast={false} gives, and the Button's own autoContrast wins over it",
       about: "prop theme.autoContrast",
       fixture: {
         ...fixture("Button", { color: "yellow.4" }, "Save"),
-        provider: { unbuilt: { theme: { autoContrast: false } } },
+        provider: { props: { theme: { autoContrast: false } } },
       },
       assert: ({ root, update }) => {
         const themed = textOf(root);
@@ -224,14 +234,14 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
         update({ autoContrast: true });
         expect(textOf(root), "own autoContrast").not.toBe(themed);
       },
-      status: { until: "step 14", fails: "theme autoContrast: expected" },
+      status: "holds",
     },
     {
       says: "a theme's luminanceThreshold of 0.5 gives a filled #777777 Button the text of a black one and a #cccccc Button the text of a white one",
       about: "prop theme.luminanceThreshold",
       fixture: {
         ...fixture("Button", { color: "#777777" }, "Save"),
-        provider: { unbuilt: { theme: { luminanceThreshold: 0.5 } } },
+        provider: { props: { theme: { luminanceThreshold: 0.5 } } },
       },
       assert: ({ root, update }) => {
         const below = textOf(root);
@@ -242,7 +252,7 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
         update({ color: "#ffffff" });
         expect(textOf(root), "above 0.5").toBe(above);
       },
-      status: { until: "step 14", fails: "below 0.5: expected" },
+      status: "holds",
     },
     {
       says: "a theme's defaultRadius given a number of pixels is the radius of a Button given that number",

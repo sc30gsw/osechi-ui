@@ -580,8 +580,9 @@ export function createParts(
   },
 ): Parts<Compiled, PartsInput, never> {
   const component = typeof of === "string" ? of : of.component;
+  const theme = useTheme();
   const own = [
-    options?.color === undefined ? undefined : colorResolver(options.color, props),
+    options?.color === undefined ? undefined : colorResolver(options.color, props, theme),
     typeof of === "string" || options?.variables === undefined
       ? undefined
       : variablesResolver(of, options.variables, props, options.queries, options.report),
@@ -592,7 +593,6 @@ export function createParts(
   const rootIsGivenAFunction = () =>
     props.renderRoot === undefined && typeof props.component === "function";
   const wrapsAComponent = () => wraps !== undefined || rootIsGivenAFunction();
-  const theme = useTheme();
   const wrappedParts = () => (wraps ?? []).filter((name) => name !== rootPart);
   const stylesApi = merge(
     omit(rest, (key) => !isStylesApiPropKey(key) || !passedToAComponentRoot[key]),

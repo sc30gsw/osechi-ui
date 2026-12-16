@@ -926,6 +926,10 @@ describe("the hard words of a pull request", () => {
       expect(inScope("- Case: 値を消す → store は空になり、入れ物（箱）は残る")).toEqual([
         unexplained("store", "- Case: 値を消す → store は空になり、入れ物（箱）は残る"),
       ]);
+      expect(inScope("[store](./docs/store.md) を使います。")).toEqual([
+        unexplained("store", "[store](…) を使います。"),
+      ]);
+      expect(inScope("It reads the store.")).toEqual([unexplained("store", "It reads the store.")]);
       expect(inScope("値は store に入ります。入れ物（箱）です。")).toEqual([
         unexplained("store", "値は store に入ります。"),
       ]);
@@ -950,6 +954,10 @@ describe("the hard words of a pull request", () => {
         "`createStore` と `FormProvider` と FormProvider と verify-store を使います。",
         "[the docs](https://example.com/store/snapshot) を読みます。",
         "```ts\nconst store = createStore();\n```",
+        "- See [docs](./docs/snapshot.md).",
+        "- createStore を solid-js/store から読めるようになった。",
+        "src/store.ts",
+        ".snapshot/ と mirror.d.ts と ../island と shim/ を足しました。",
       ]) {
         expect(inScope(glossed)).toEqual([]);
       }

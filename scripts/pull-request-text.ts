@@ -156,6 +156,7 @@ function specificationProblems(markdown: Markdown): string[] {
       ];
 }
 
+const linkTarget = /\]\([^)]*\)/g;
 const url = /https?:\/\/\S+/g;
 const sentenceEnd = /(?<=[。！？])|(?<=[.!?])\s+/;
 const glossAfter = /^\s*(?:[(（—–―-]|[、,]?\s*(?:つまり|すなわち))/;
@@ -167,7 +168,7 @@ function wordPattern(word: string): RegExp {
     `${RegExp.escape(word)}(?:s|es|d|ed|ing)?`,
     ...(word.endsWith("e") ? [`${RegExp.escape(word.slice(0, -1))}ing`] : []),
   ];
-  return new RegExp(`(?<![\\w-])(?:${forms.join("|")})(?![\\w-])`, "i");
+  return new RegExp(`(?<![\\w./-])(?:${forms.join("|")})(?![\\w/-]|\\.[\\w/])`, "i");
 }
 
 function isGlossed(sentence: string, { index, 0: word }: RegExpExecArray): boolean {
@@ -178,7 +179,9 @@ function isGlossed(sentence: string, { index, 0: word }: RegExpExecArray): boole
 
 function jargonProblems({ sections }: Markdown): string[] {
   const sentences = sections.flatMap(({ prose }) =>
-    prose.flatMap((line) => outsideCodeSpans(line).replace(url, "…").split(sentenceEnd)),
+    prose.flatMap((line) =>
+      outsideCodeSpans(line).replace(linkTarget, "](…)").replace(url, "…").split(sentenceEnd),
+    ),
   );
   return jargon.flatMap((word) => {
     const pattern = wordPattern(word);

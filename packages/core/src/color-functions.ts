@@ -279,7 +279,7 @@ function primaryOf(theme: OsechiTheme): string {
 const whiteText = blackOrWhiteText("white");
 const blackText = blackOrWhiteText("black");
 
-/** The text a filled component paints on a colour. With `autoContrast` off, given or the theme's, it is the white token. Otherwise a colour the function reads takes the black token when it is light and the white token when it is not; a palette given without a shade, under no `primaryShade`, takes its own text, its `contrast` token; and a colour held in a token takes the CSS that picks black or white in the browser, as the component does. */
+/** The text a filled component paints on a colour. With `autoContrast` off, given or the theme's, it is the white token. Otherwise a colour the function reads takes the black token when it is light and the white token when it is not; a palette given without a shade, under no `primaryShade`, takes its own text, its `contrast` token; and a colour held in a token takes the CSS that picks black or white in the browser, as the component does. A component paints the text on a shade or a CSS colour pure black or white, so for a colour this function reads, the two differ while the theme gives `white` or `black`. */
 export function getContrastColor({
   color,
   theme,

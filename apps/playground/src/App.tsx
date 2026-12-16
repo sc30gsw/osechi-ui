@@ -17,6 +17,7 @@ import { FlexSection } from "#/src/sections/FlexSection.tsx";
 import { GridSection } from "#/src/sections/GridSection.tsx";
 import { GroupSection } from "#/src/sections/GroupSection.tsx";
 import { LoaderSection } from "#/src/sections/LoaderSection.tsx";
+import { ModalPartsSection } from "#/src/sections/ModalPartsSection.tsx";
 import { ModalSection } from "#/src/sections/ModalSection.tsx";
 import { ModalStackSection } from "#/src/sections/ModalStackSection.tsx";
 import { PrimitivesSection } from "#/src/sections/PrimitivesSection.tsx";
@@ -84,6 +85,7 @@ export default function App() {
           <CssVariablesSection />
           <ColourFunctionsSection />
           <ModalSection />
+          <ModalPartsSection />
           <ModalStackSection />
           <BoxSection />
           <StylesApiSection />

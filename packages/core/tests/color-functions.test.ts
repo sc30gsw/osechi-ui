@@ -1,5 +1,6 @@
 import { expect, expectTypeOf, test } from "vite-plus/test";
 import type { OsechiColor, OsechiTheme } from "#/src/index.ts";
+import { brandShades as brand } from "#/spec/fixtures.ts";
 import { library } from "#/tests/built-library.ts";
 
 const {
@@ -21,19 +22,6 @@ const {
   toRgba,
   virtualColor,
 } = library;
-
-const brand = [
-  "#f0f0ff",
-  "#e0e0ff",
-  "#c0c0ff",
-  "#808000",
-  "#8080ff",
-  "#6060ff",
-  "#fa8072",
-  "#2020c0",
-  "#101080",
-  "#000040",
-] as const;
 
 declare module "#/src/color-table.ts" {
   interface OsechiPalettes {

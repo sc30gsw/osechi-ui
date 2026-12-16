@@ -1,5 +1,12 @@
 import { expect } from "vite-plus/test";
-import { fixture, testColours, unbuilt } from "#/spec/fixtures.ts";
+import {
+  backgroundOf,
+  brandShades,
+  fixture,
+  testColours,
+  textOf,
+  unbuilt,
+} from "#/spec/fixtures.ts";
 import {
   type Fixture,
   type FunctionSpec,
@@ -28,19 +35,6 @@ const reference = {
   exports: ["Transition"],
 } as const satisfies Reference;
 
-const brandShades = [
-  "#fff5f5",
-  "#ffe3e3",
-  "#ffc9c9",
-  "#808000",
-  "#ff8787",
-  "#ff6b6b",
-  "#fa8072",
-  "#f03e3e",
-  "#e03131",
-  "#c92a2a",
-] as const;
-
 function radiusOf(element: HTMLElement): string {
   return getComputedStyle(element).borderTopLeftRadius;
 }
@@ -49,14 +43,6 @@ type Theme = { readonly primaryColor?: string };
 
 function variableOf(element: HTMLElement, variable: string): string {
   return getComputedStyle(element).getPropertyValue(variable);
-}
-
-function backgroundOf(element: HTMLElement): string {
-  return getComputedStyle(element).backgroundColor;
-}
-
-function textOf(element: HTMLElement): string {
-  return getComputedStyle(element).color;
 }
 
 function themedBox(props: Props): Fixture {

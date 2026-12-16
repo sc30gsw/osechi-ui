@@ -1,6 +1,7 @@
 import { createComponent, render } from "@solidjs/web";
 import { afterAll, beforeAll, expect, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
+import { brandShades as brand, testColours } from "#/spec/fixtures.ts";
 
 const library = (await import("#/dist/index.js")) as typeof Library;
 
@@ -124,19 +125,6 @@ test("a gradient with a colour that is none, or an angle that is no number, keep
   expect(given).toMatch(/^linear-gradient\(90deg, /);
 });
 
-const brand = [
-  "#f0f0ff",
-  "#e0e0ff",
-  "#c0c0ff",
-  "#808000",
-  "#8080ff",
-  "#6060ff",
-  "#fa8072",
-  "#2020c0",
-  "#101080",
-  "#000040",
-];
-
 test(
   "a theme's virtual colour paints a Button as its light palette in the light scheme and as its dark palette in the dark scheme",
   { tags: ["rule:theme-colour-keys"] },
@@ -185,7 +173,7 @@ test(
     }
     expect(
       painted({ theme: replaced, scheme: "light", props: { color: "blue" } }, background),
-    ).toBe("rgb(250, 128, 114)");
+    ).toBe(testColours.salmon);
   },
 );
 
@@ -194,10 +182,10 @@ test(
   { tags: ["rule:theme-colour-keys"] },
   () => {
     const theme = { colors: { brand }, white: "rgb(1, 2, 3)", black: "rgb(4, 5, 6)" };
-    const textOf = (props: Record<string, unknown>) =>
+    const textWith = (props: Record<string, unknown>) =>
       painted({ theme, scheme: "light", props }, "color");
-    expect(textOf({ color: "brand" })).toBe("rgb(4, 5, 6)");
-    expect(textOf({ color: "brand", autoContrast: false })).toBe("rgb(1, 2, 3)");
-    expect(textOf({ color: "brand.9" })).toBe(textOf({ color: "#000040" }));
+    expect(textWith({ color: "brand" })).toBe("rgb(4, 5, 6)");
+    expect(textWith({ color: "brand", autoContrast: false })).toBe("rgb(1, 2, 3)");
+    expect(textWith({ color: "brand.9" })).toBe(textWith({ color: brand[9] }));
   },
 );

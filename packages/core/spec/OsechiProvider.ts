@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { computed, fixture } from "#/spec/fixtures.ts";
+import { backgroundOf, brandShades, computed, fixture, textOf } from "#/spec/fixtures.ts";
 import type { FunctionSpec, Reference } from "#/spec/format.ts";
 
 const reference = {
@@ -27,19 +27,6 @@ const reference = {
   ],
 } as const satisfies Reference;
 
-const brandShades = [
-  "#fff5f5",
-  "#ffe3e3",
-  "#ffc9c9",
-  "#808000",
-  "#ff8787",
-  "#ff6b6b",
-  "#fa8072",
-  "#f03e3e",
-  "#e03131",
-  "#c92a2a",
-];
-
 function painted(
   container: HTMLElement,
   value: unknown,
@@ -56,19 +43,6 @@ function painted(
 }
 
 const defaultStops = / 0%| 100%/g;
-
-function settled(element: HTMLElement): CSSStyleDeclaration {
-  for (const animation of element.getAnimations()) animation.finish();
-  return getComputedStyle(element);
-}
-
-function backgroundOf(element: HTMLElement): string {
-  return settled(element).backgroundColor;
-}
-
-function textOf(element: HTMLElement): string {
-  return settled(element).color;
-}
 
 function colorFunction(
   exports: Readonly<Record<string, unknown>>,

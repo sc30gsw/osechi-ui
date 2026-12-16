@@ -5,7 +5,7 @@ export type FencedBlock = {
   closed: boolean;
 };
 
-export type ProseKind = "text" | "list" | "code";
+type ProseKind = "text" | "list" | "code";
 
 export type Section = {
   level: 1 | 2;

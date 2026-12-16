@@ -1,0 +1,134 @@
+import { describe, expect, test, vi } from "vite-plus/test";
+import { createForm, createFormActions } from "#/src/index.ts";
+import { flush, mountForm, unmount } from "#/tests/support/harness.ts";
+
+type Values = { name: string; tags: string[] };
+
+const initialValues: Values = { name: "Ada", tags: ["a", "b", "c"] };
+
+function namedForm(name = "profile") {
+  return mountForm<Values>({
+    name,
+    initialValues,
+    validate: { name: (value) => (value === "" ? "Required" : null) },
+  });
+}
+
+describe("createFormActions", () => {
+  test("sets values, initial values and fields of the form with its name", () => {
+    const form = namedForm();
+    const actions = createFormActions<Values>("profile");
+
+    actions.setFieldValue("name", "Grace");
+    expect(form.getValues().name).toBe("Grace");
+    actions.setFieldValue("name", (previous) => `${previous}!`);
+    expect(form.getValues().name).toBe("Grace!");
+    actions.setValues({ tags: ["x"] });
+    expect(form.getValues()).toStrictEqual({ name: "Grace!", tags: ["x"] });
+    actions.setInitialValues({ name: "Linus", tags: [] });
+    expect(form.getInitialValues()).toStrictEqual({ name: "Linus", tags: [] });
+  });
+
+  test("sets and clears errors, and validates", () => {
+    const form = namedForm();
+    const actions = createFormActions<Values>("profile");
+
+    actions.setErrors({ name: "one", tags: "two" });
+    actions.setFieldError("tags.0", "three");
+    actions.clearFieldError("tags");
+    flush();
+    expect({ ...form.errors }).toStrictEqual({ name: "one", "tags.0": "three" });
+    actions.clearErrors();
+    flush();
+    expect({ ...form.errors }).toStrictEqual({});
+    form.setFieldValue("name", "");
+    actions.validateField("name");
+    flush();
+    expect({ ...form.errors }).toStrictEqual({ name: "Required" });
+    form.clearErrors();
+    actions.validate();
+    flush();
+    expect({ ...form.errors }).toStrictEqual({ name: "Required" });
+  });
+
+  test("changes lists", () => {
+    const form = namedForm();
+    const actions = createFormActions<Values>("profile");
+
+    actions.insertListItem("tags", "d");
+    actions.insertListItem("tags", "z", 0);
+    actions.removeListItem("tags", 1);
+    actions.reorderListItem("tags", { from: 0, to: 3 });
+    expect(form.getValues().tags).toStrictEqual(["b", "c", "d", "z"]);
+  });
+
+  test("sets and resets touched and dirty state, and resets the form", () => {
+    const form = namedForm();
+    const actions = createFormActions<Values>("profile");
+
+    actions.setTouched({ name: true });
+    actions.setDirty({ tags: true });
+    expect([form.isTouched("name"), form.isDirty("tags")]).toStrictEqual([true, true]);
+    actions.resetTouched();
+    actions.resetDirty();
+    expect([form.isTouched("name"), form.isDirty("tags")]).toStrictEqual([false, false]);
+    form.setFieldValue("name", "Grace");
+    actions.resetDirty({ name: "Ada" });
+    expect(form.getInitialValues().name).toBe("Ada");
+    actions.reset();
+    expect(form.getValues()).toStrictEqual(form.getInitialValues());
+  });
+
+  test("dispatches a CustomEvent named for the form and the action on window", () => {
+    const heard = vi.fn();
+    window.addEventListener("osechi-form:profile:set-field-value", heard);
+    try {
+      createFormActions<Values>("profile").setFieldValue("name", "Grace");
+      expect(heard).toHaveBeenCalledTimes(1);
+      expect(heard.mock.calls[0]?.[0]).toMatchObject({
+        type: "osechi-form:profile:set-field-value",
+        detail: { path: "name", value: "Grace" },
+      });
+    } finally {
+      window.removeEventListener("osechi-form:profile:set-field-value", heard);
+    }
+  });
+
+  test("reaches no form with another name, and no form with no name", () => {
+    const other = namedForm("other");
+    const unnamed = mountForm<Values>({ initialValues });
+    createFormActions<Values>("profile").setFieldValue("name", "Grace");
+    createFormActions<Values>("undefined").setFieldValue("name", "Grace");
+    expect([other.getValues().name, unnamed.getValues().name]).toStrictEqual(["Ada", "Ada"]);
+  });
+
+  test("reaches every mounted form with the name", () => {
+    const first = namedForm();
+    const second = namedForm();
+    createFormActions<Values>("profile").setFieldValue("name", "Grace");
+    expect([first.getValues().name, second.getValues().name]).toStrictEqual(["Grace", "Grace"]);
+  });
+
+  test("reaches no form once its owner is disposed", () => {
+    const form = namedForm();
+    unmount();
+    createFormActions<Values>("profile").setFieldValue("name", "Grace");
+    expect(form.getValues().name).toBe("Ada");
+  });
+
+  test("a form created outside an owner listens for nothing", () => {
+    const form = createForm<Values>({ name: "profile", initialValues });
+    flush();
+    createFormActions<Values>("profile").setFieldValue("name", "Grace");
+    expect(form.getValues().name).toBe("Ada");
+  });
+
+  test.each(["", "with space", "dot.name", 'quote"'])(
+    "throws for the name %j, in createFormActions and in createForm",
+    (name) => {
+      const message = `Form name "${name}" is invalid, it should contain only letters, numbers and dashes`;
+      expect(() => createFormActions(name)).toThrow(message);
+      if (name !== "") expect(() => createForm({ name })).toThrow(message);
+    },
+  );
+});

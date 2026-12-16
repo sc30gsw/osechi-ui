@@ -181,7 +181,7 @@ function isGlossed(sentence: string, { index, 0: word }: RegExpExecArray): boole
 function jargonProblems({ sections }: Markdown): string[] {
   const sentences = sections.flatMap(({ prose }) =>
     prose
-      .filter((line) => !anyHeading.test(line))
+      .filter((line) => !deeperHeading.test(line))
       .flatMap((line) =>
         outsideCodeSpans(line).replace(linkTarget, "](…)").replace(url, "…").split(sentenceEnd),
       ),

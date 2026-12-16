@@ -280,3 +280,15 @@ test(
     expectTypeOf<"brnad">().not.toExtend<OsechiColor>();
   },
 );
+
+test(
+  "getContrastColor, parseThemeColor and isLightColor measure a colour against the crossover the CSS text rule uses, so #006dfb, a hair under it, is dark",
+  { tags: ["rule:theme-colour-keys"] },
+  () => {
+    expect(luminance("#006dfb")).toBeGreaterThan(0.179);
+    expect(luminance("#006dfb")).toBeLessThan(Math.sqrt(1.05 * 0.05) - 0.05);
+    expect(isLightColor("#006dfb")).toBe(false);
+    expect(parseThemeColor({ color: "#006dfb", theme: {} }).isLight).toBe(false);
+    expect(getContrastColor({ color: "#006dfb", theme: {} })).toBe(whiteText);
+  },
+);

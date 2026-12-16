@@ -1,6 +1,7 @@
 import {
   blackAndWhite,
   blackOrWhiteText,
+  contrastLuminance,
   defaultGradient,
   gradientStopsOf,
   isPalette,
@@ -26,7 +27,6 @@ const hslCommas =
   /^hsla?\(\s*([-+]?(?:\d*\.)?\d+)(?:deg)?\s*,\s*((?:\d*\.)?\d+%)\s*,\s*((?:\d*\.)?\d+%)\s*(?:,\s*((?:\d*\.)?\d+%?)\s*)?\)$/i;
 const hslSpaces =
   /^hsla?\(\s*([-+]?(?:\d*\.)?\d+)(?:deg)?\s+((?:\d*\.)?\d+%)\s+((?:\d*\.)?\d+%)\s*(?:\/\s*((?:\d*\.)?\d+%?)\s*)?\)$/i;
-const defaultLuminanceThreshold = 0.179;
 const defaultPrimaryShade = 6;
 
 function hexToRgba(color: string): OsechiRgba {
@@ -170,11 +170,8 @@ export function luminance(color: string): number {
   return 0.2126 * linear(r / 255) + 0.7152 * linear(g / 255) + 0.0722 * linear(b / 255);
 }
 
-/** Whether the colour's luminance is above the threshold, 0.179 unless given. A `var()` colour is never light. */
-export function isLightColor(
-  color: string,
-  luminanceThreshold = defaultLuminanceThreshold,
-): boolean {
+/** Whether the colour's luminance is above the threshold: the WCAG crossover, about 0.179, where black and white text meet a colour at the same contrast, unless given. A `var()` colour is never light. */
+export function isLightColor(color: string, luminanceThreshold = contrastLuminance): boolean {
   return !color.startsWith("var(") && luminance(color) > luminanceThreshold;
 }
 
@@ -215,7 +212,7 @@ type ThemeColorInput = {
 
 function luminanceThresholdOf(theme: OsechiTheme): number {
   const given = theme.luminanceThreshold;
-  return typeof given === "number" && Number.isFinite(given) ? given : defaultLuminanceThreshold;
+  return typeof given === "number" && Number.isFinite(given) ? given : contrastLuminance;
 }
 
 function shadeOf(text: string | undefined): PrimaryShade | undefined {

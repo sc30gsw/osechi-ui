@@ -50,6 +50,15 @@ function painted({ theme, scheme, props = {} }: Probe, property: string): string
 
 const background = "background-color";
 
+function inSrgb(colour: string): string {
+  const probe = document.createElement("div");
+  probe.style.color = `color(from ${colour} srgb r g b / alpha)`;
+  document.body.append(probe);
+  const read = getComputedStyle(probe).color;
+  probe.remove();
+  return read;
+}
+
 test("a theme's primaryShade pair paints the filled Button in the nearest scheme's shade, as the shade given as color does", () => {
   const theme = { primaryShade: { light: 8, dark: 3 } };
   for (const [scheme, shade] of [
@@ -187,5 +196,24 @@ test(
     expect(textWith({ color: "brand" })).toBe("rgb(4, 5, 6)");
     expect(textWith({ color: "brand", autoContrast: false })).toBe("rgb(1, 2, 3)");
     expect(textWith({ color: "brand.9" })).toBe(textWith({ color: brand[9] }));
+  },
+);
+
+test(
+  "the text on a filled Button of a colour a hair under the crossover, given as it is, as a theme palette or as that palette's shade, is the same white",
+  { tags: ["rule:theme-colour-keys"] },
+  () => {
+    const theme = { colors: { hair: library.colorsTuple("#006dfb") } };
+    const white = inSrgb(
+      painted({ theme: {}, scheme: "light", props: { color: "#006dfb" } }, "color"),
+    );
+    expect(white).toBe(
+      inSrgb(painted({ theme: {}, scheme: "light", props: { color: "#000000" } }, "color")),
+    );
+    for (const color of ["hair", "hair.6"]) {
+      expect(inSrgb(painted({ theme, scheme: "light", props: { color } }, "color")), color).toBe(
+        white,
+      );
+    }
   },
 );

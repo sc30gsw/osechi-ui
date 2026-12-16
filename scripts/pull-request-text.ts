@@ -156,7 +156,7 @@ function specificationProblems(markdown: Markdown): string[] {
       ];
 }
 
-const anyHeading = /^ {0,3}#{1,6}(?:\s|$)/;
+const deeperHeading = /^ {0,3}#{3,6}(?:\s|$)/;
 const linkTarget = /\]\([^)]*\)/g;
 const url = /https?:\/\/\S+/g;
 const sentenceEnd = /(?<=[。！？])|(?<=[.!?])\s+/;

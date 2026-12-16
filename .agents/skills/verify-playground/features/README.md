@@ -63,6 +63,7 @@ Each feature file starts with an H1 title and one paragraph that describes what 
 - [Colour scheme](./color-scheme.md) covers the scheme buttons, the system's scheme, storage, the pre-paint script and a forced section.
 - [Scheme change fade](./scheme-fade.md) covers a box that takes the other colour at once on a change of the scheme, `keepTransitions` keeping the fade, a probe that leaves, and every step of its model.
 - [CSS variables resolver](./css-variables.md) covers the custom properties a provider's resolver writes for both schemes and for each one, a box in a dark island, and withdrawing the resolver.
+- [Colour functions](./colour-functions.md) covers a colour the user types read by `toRgba`, `darken`, `lighten`, `alpha`, `luminance` and `isLightColor`, and a text that is no colour.
 - [Direction](./direction.md) covers `DirectionProvider`'s toggle, which writes `dir` on `<html>` and mirrors the page, and a `dir` the page writes itself.
 - [Accordion](./accordion.md) covers presses and keys, every step of its model, the panel's handlers, a controlled `multiple` accordion, `keepMounted={false}`, its look and reduced motion.
 - [Collapse](./collapse.md) covers the height and the width over the duration, the transition handlers, `keepMounted`, `keepMountedMode` and reduced motion.

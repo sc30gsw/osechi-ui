@@ -183,7 +183,7 @@ function primaryDeclarationsOf(primaryColor: unknown): string[] {
 
 type ShadePair = Readonly<Record<keyof typeof schemeToggles, PrimaryShade>>;
 
-function shadePairOf(given: unknown): ShadePair | undefined {
+export function shadePairOf(given: unknown): ShadePair | undefined {
   if (isPrimaryShade(given)) return { light: given, dark: given };
   return isRecord(given) && isPrimaryShade(given.light) && isPrimaryShade(given.dark)
     ? { light: given.light, dark: given.dark }

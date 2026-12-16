@@ -43,6 +43,18 @@ export {
   type AccordionVariant,
 } from "#/src/accordion-context.ts";
 export {
+  alpha,
+  colorsTuple,
+  darken,
+  getPrimaryShade,
+  isLightColor,
+  lighten,
+  luminance,
+  type OsechiRgba,
+  rgba,
+  toRgba,
+} from "#/src/color-functions.ts";
+export {
   type ColorSchemeCreateOptions,
   createColorScheme,
   createComputedColorScheme,

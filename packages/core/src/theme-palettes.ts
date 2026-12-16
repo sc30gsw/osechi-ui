@@ -72,7 +72,13 @@ function parsedPalette(
   given: unknown,
   shadeNames: ReadonlySet<string>,
 ): ThemePalette | undefined {
-  if (!paletteName.test(name) || name === primaryName || isCssColorKeyword(name)) return undefined;
+  if (
+    !paletteName.test(name) ||
+    name === primaryName ||
+    (isCssColorKeyword(name) && !isPalette(name))
+  ) {
+    return undefined;
+  }
   if (isVirtualColor(given)) {
     const named = (palette: string) =>
       palette !== name && (isPalette(palette) || shadeNames.has(palette));
@@ -84,7 +90,7 @@ function parsedPalette(
   return shades === undefined ? undefined : { kind: "shades", shades };
 }
 
-/** The palettes of a theme's `colors` keyed by name, each a list of ten or more colours or a virtual colour over two palettes. An entry that is neither, or whose name is no identifier, is `primary` or is a CSS colour keyword, is left out with a development warning. */
+/** The palettes of a theme's `colors` keyed by name, each a list of ten or more colours or a virtual colour over two palettes. An entry that is neither, or whose name is no identifier, is `primary` or is a CSS colour keyword that names no library palette, is left out with a development warning. */
 export function themePalettesOf(theme: OsechiTheme): ReadonlyMap<string, ThemePalette> {
   const given: unknown = theme.colors;
   if (!isRecord(given)) return new Map();

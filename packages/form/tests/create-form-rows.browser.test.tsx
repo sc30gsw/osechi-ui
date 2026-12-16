@@ -205,3 +205,46 @@ describe("a <For> over a list that holds one item twice", () => {
     expect(view.elements()).toStrictEqual([third, first, second]);
   });
 });
+
+describe("a <For> over a list while validations run", () => {
+  test("keeps the second row when the first is removed after a staged validation step", async () => {
+    const pending: (() => void)[] = [];
+    const form = mountForm({
+      initialValues: { items: [] as Item[] },
+      validate: {
+        items: {
+          name: () =>
+            new Promise<null>((resolve) => {
+              pending.push(() => resolve(null));
+            }),
+        },
+      },
+    });
+    const view = renderRows(form);
+    const empty = { name: "" };
+    form.insertListItem("items", empty);
+    form.insertListItem("items", empty);
+    flush();
+    view.marks[0]?.("-first");
+    view.marks[1]?.("-second");
+    flush();
+    const [, second] = view.elements();
+
+    const first = form.validate();
+    const latest = form.validate();
+    form.removeListItem("items", 0);
+    flush();
+
+    expect(form.validating).toBe(true);
+    expect(view.rows()).toStrictEqual(["-second"]);
+    expect(view.elements()).toStrictEqual([second]);
+
+    for (const resolve of pending.splice(0)) resolve();
+    await Promise.all([first, latest]);
+    flush();
+
+    expect(form.validating).toBe(false);
+    expect(view.rows()).toStrictEqual(["-second"]);
+    expect(view.elements()).toStrictEqual([second]);
+  });
+});

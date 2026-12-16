@@ -3,9 +3,11 @@ import { isContainer, tagOf } from "#/src/internal-values.ts";
 
 type Staged<State extends object, View extends object> = {
   read: () => State;
+  published: () => State;
   view: () => View;
   track: () => number;
   write: (patch: Partial<State>, moved?: MovedRows) => void;
+  stage: (patch: Partial<State>) => void;
 };
 
 type MovedRows = { at: readonly string[]; slots: readonly (number | undefined)[] };
@@ -128,6 +130,7 @@ export function createStaged<State extends object, View extends object>(
   const shown = viewOf(initial);
   const cell = {
     state: initial,
+    published: initial,
     revision: 0,
     shown,
     copy: freshCopy(shown, undefined, undefined, rows),
@@ -135,17 +138,22 @@ export function createStaged<State extends object, View extends object>(
   const [mirror, setMirror] = createStore<Mirror<View>>({ view: cell.copy, revision: 0 });
   return {
     read: () => cell.state,
+    published: () => cell.published,
     view: () => mirror.view,
     track: () => mirror.revision,
     write: (patch, moved) => {
       if (!changedBy(cell.state, patch)) return;
       cell.state = { ...cell.state, ...patch };
+      cell.published = cell.state;
       cell.revision += 1;
       const shown = viewOf(cell.state);
       const view = freshCopy(shown, cell.shown, cell.copy, rows, moved);
       cell.shown = shown;
       cell.copy = view;
       setMirror(reconcile({ view, revision: cell.revision }, keyOfRow));
+    },
+    stage: (patch) => {
+      cell.state = { ...cell.state, ...patch };
     },
   };
 }

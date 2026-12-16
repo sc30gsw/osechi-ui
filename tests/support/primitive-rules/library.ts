@@ -243,10 +243,12 @@ export function reaches(
   );
 }
 
-function isRole(alias: Alias, roles: readonly string[]): boolean {
+function isRole(alias: Alias, roles: readonly string[], ownSource: string): boolean {
   return (
     roles.includes(alias.name) &&
-    (alias.file.startsWith(primitivesSource) || solidPackage.test(alias.file))
+    (alias.file.startsWith(primitivesSource) ||
+      alias.file.startsWith(ownSource) ||
+      solidPackage.test(alias.file))
   );
 }
 
@@ -263,7 +265,7 @@ function mayTakeARole(node: ts.Node): boolean {
 export function hasRole(library: Library, node: ts.Node, roles: readonly string[]): boolean {
   return (
     mayTakeARole(node) &&
-    contextualAliases(library.compiled, node).some((alias) => isRole(alias, roles))
+    contextualAliases(library.compiled, node).some((alias) => isRole(alias, roles, library.source))
   );
 }
 

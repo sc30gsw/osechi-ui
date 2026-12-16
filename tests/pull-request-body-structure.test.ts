@@ -109,11 +109,30 @@ describe("a body's structure", () => {
     ],
     ["a lazy continuation of a list item", "- one\n(1) a、(2) b\n"],
     ["an indented code block", "Text.\n\n    f(1) + f(2)\n\n    **Scope** = 1\n"],
+    [
+      "a second paragraph of a list item",
+      "- **Order**: closes first.\n\n  Then (1) on Escape and (2) on close all.\n",
+    ],
+    ["a second paragraph of a numbered item", "1. First.\n\n   It does (1) a and (2) b.\n"],
+    ["a quote", "> We do (1) x and (2) y.\n"],
   ])(
     "lets %s hold a number in parentheses",
     { tags: ["rule:pull-request-body-structure"] },
     ([, text]) => {
       expect(problems(withScope(bodyWith(minimal), text))).toEqual([]);
+    },
+  );
+
+  test.for([
+    ["a second paragraph of a list item", "- First point.\n\n    **Tradeoffs:** we drop X.\n"],
+    ["a nested item", "- Notes:\n\n    - **Tradeoffs:** we drop X.\n"],
+  ])(
+    "fails a bold section name in %s",
+    { tags: ["rule:pull-request-body-structure"] },
+    ([, text]) => {
+      expect(problems(withScope(bodyWith(minimal), text)).join("\n")).toContain(
+        'Write it as the heading "## Tradeoffs"',
+      );
     },
   );
 });

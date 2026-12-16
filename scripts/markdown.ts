@@ -89,6 +89,7 @@ type MarkdownScan = {
   open: FencedBlock | undefined;
   inComment: boolean;
   paragraph: Paragraph | "none" | "in a list or quote";
+  listOpen: boolean;
 };
 
 function readFencedLine(scan: MarkdownScan, open: FencedBlock, line: string): void {
@@ -132,13 +133,16 @@ function paragraphAfter(
   return { lines: [text], lastProseLineBefore: section?.lastProseLine };
 }
 
+const listContent = /^(?: {2,}|\t)/;
+
 function proseKindOf(
   scan: MarkdownScan,
   before: MarkdownScan["paragraph"],
   text: string,
 ): ProseKind {
   if (scan.paragraph === "in a list or quote") return "list";
-  return before === "none" && indentedCode.test(text) && showsText(text) ? "code" : "text";
+  if (scan.listOpen && listContent.test(text)) return "list";
+  return before === "none" && indentedCode.test(text) ? "code" : "text";
 }
 
 function readOutsideFence(scan: MarkdownScan, line: string, index: number): void {
@@ -150,18 +154,16 @@ function readOutsideFence(scan: MarkdownScan, line: string, index: number): void
   if (fence !== null) return openFence(scan, fence);
   const title = heading.exec(outside.text);
   if (title !== null) {
+    scan.listOpen = false;
     scan.sections.push(sectionOf(title[1] === "#" ? 1 : 2, title[2]));
   } else if (typeof paragraph === "object" && underline.test(outside.text)) {
     underlined(scan, paragraph);
   } else {
     scan.paragraph = paragraphAfter(paragraph, outside.text, scan.sections.at(-1));
     if (showsText(outside.text) || liesWhollyOutsideComments(outside.text, line)) {
-      appendProse(
-        scan.sections.at(-1),
-        outside.text,
-        index,
-        proseKindOf(scan, paragraph, outside.text),
-      );
+      const kind = proseKindOf(scan, paragraph, outside.text);
+      if (showsText(outside.text)) scan.listOpen = kind === "list";
+      appendProse(scan.sections.at(-1), outside.text, index, kind);
     }
   }
 }
@@ -174,6 +176,7 @@ export function parseMarkdown(text: string): Markdown {
     open: undefined,
     inComment: false,
     paragraph: "none",
+    listOpen: false,
   };
   for (const [index, line] of lines.entries()) {
     if (scan.open === undefined) readOutsideFence(scan, line, index);

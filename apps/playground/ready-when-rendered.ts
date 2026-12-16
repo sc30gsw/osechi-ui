@@ -1,7 +1,7 @@
 import { setTimeout as delay } from "node:timers/promises";
 import type { Plugin, ViteDevServer } from "vite-plus";
 
-const readinessProbe = /^\/@vite\/client(?:\?|$)/;
+const readinessProbe = "@vite/client";
 const moduleScript = /<script[^>]*\btype="module"[^>]*\bsrc="([^"]+)"/g;
 const virtualModulePrefix = "/@id/";
 const renderTimeout = 30_000;
@@ -10,10 +10,14 @@ async function renderAndTransform(server: ViteDevServer): Promise<void> {
   const address = server.httpServer?.address();
   if (typeof address !== "object" || address === null) return;
   const host = address.family === "IPv6" ? `[${address.address}]` : address.address;
-  const page = await (await fetch(`http://${host}:${address.port}/`)).text();
-  const entries = [...page.matchAll(moduleScript)].map(([, source]) =>
-    source.startsWith(virtualModulePrefix) ? source.slice(virtualModulePrefix.length) : source,
-  );
+  const { base } = server.config;
+  const page = await (await fetch(`http://${host}:${address.port}${base}`)).text();
+  const entries = [...page.matchAll(moduleScript)].map(([, source]) => {
+    const unprefixed = source.startsWith(base) ? `/${source.slice(base.length)}` : source;
+    return unprefixed.startsWith(virtualModulePrefix)
+      ? unprefixed.slice(virtualModulePrefix.length)
+      : unprefixed;
+  });
   const client = server.environments.client;
   const warmed = new Set<string>();
   const warm = async (url: string): Promise<void> => {
@@ -53,7 +57,9 @@ export function readyWhenRendered(): Plugin {
         rendered = renderOnce(server);
       });
       server.middlewares.use(async (request, _response, next) => {
-        if (request.url !== undefined && readinessProbe.test(request.url)) await rendered;
+        const probe = `${server.config.base}${readinessProbe}`;
+        const asked = request.url?.split("?")[0];
+        if (asked === probe) await rendered;
         next();
       });
     },

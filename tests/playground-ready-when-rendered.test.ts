@@ -6,7 +6,7 @@ import { installedVp } from "#/scripts/repository.ts";
 import { localHost, supervisor, viteOnAFreePort } from "#/tests/support/server-process.ts";
 
 const announcedUrl = /http:\/\/127\.0\.0\.1:(\d+)/;
-const readinessPath = "/@vite/client";
+const readinessPath = "@vite/client";
 const sectionModule = "/src/sections/ButtonSection.tsx";
 const clientEntry = "virtual:solid-ssr-entry-client.tsx";
 const startupTimeout = 90_000;
@@ -20,13 +20,13 @@ async function answers(url: string): Promise<boolean> {
   }
 }
 
-test(
-  "the development playground answers its readiness path only after it has rendered its page once, so a browser that arrives next finds the page's modules transformed",
+test.for(["/", "/demo/"])(
+  "the development playground served under %s answers its readiness path only after it has rendered its page once, so a browser that arrives next finds the page's modules transformed",
   { tags: ["rule:playground-ready-when-rendered"], timeout: startupTimeout + 30_000 },
-  async () => {
+  async (base) => {
     const running = spawn(
       process.execPath,
-      [supervisor, installedVp, "dev", "--bypass-lock", ...viteOnAFreePort],
+      [supervisor, installedVp, "dev", "--bypass-lock", "--base", base, ...viteOnAFreePort],
       {
         cwd: "apps/playground",
         env: { ...process.env, NODE_ENV: "development", DEBUG: "vite:transform" },
@@ -51,12 +51,12 @@ test(
         if (origin === undefined) await delay(pollInterval);
       }
       expect(origin, `the server printed no address:\n${printed.slice(-2_000)}`).toBeDefined();
-      let ready = await answers(`${origin}${readinessPath}`);
+      let ready = await answers(`${origin}${base}${readinessPath}`);
       while (!ready && Date.now() < deadline) {
         await delay(pollInterval);
-        ready = await answers(`${origin}${readinessPath}`);
+        ready = await answers(`${origin}${base}${readinessPath}`);
       }
-      expect(ready, `${readinessPath} never answered:\n${printed.slice(-2_000)}`).toBe(true);
+      expect(ready, `${base}${readinessPath} never answered:\n${printed.slice(-2_000)}`).toBe(true);
 
       expect(printed).toContain(sectionModule);
       expect(printed).toContain(clientEntry);

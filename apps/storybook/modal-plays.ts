@@ -1,0 +1,128 @@
+import { expect, userEvent, waitFor, within } from "storybook/test";
+
+type Canvas = ReturnType<typeof within>;
+
+type Play = (context: { readonly canvas: Canvas }) => Promise<void>;
+
+export const opener = "Open settings";
+
+const settles = () => new Promise((resolve) => setTimeout(resolve, 400));
+
+const pageScrollLocked = () =>
+  [document.documentElement, document.body].some((node) =>
+    ["hidden", "clip"].includes(getComputedStyle(node).overflow),
+  );
+
+export async function dialogAfterOpening(canvas: Canvas): Promise<HTMLElement> {
+  await userEvent.click(canvas.getByRole("button", { name: opener }));
+  const dialog = await canvas.findByRole("dialog", { name: "Settings" });
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
+
+function overlayOf(dialog: HTMLElement): HTMLElement {
+  const overlay = dialog.parentElement?.querySelector("[data-slot=dialog-backdrop]");
+  if (!(overlay instanceof HTMLElement)) throw new Error("the Modal drew no overlay");
+  return overlay;
+}
+
+function rootOf(input: HTMLElement): Element {
+  const root = input.closest("[class*=osechi-ModalRoot-root]");
+  if (root === null) throw new Error("the kept content has no Modal root");
+  return root;
+}
+
+const closeButtonOf = (dialog: HTMLElement) =>
+  within(dialog).getByRole("button", { name: "Close" });
+
+const nameInput = (canvas: Canvas) => canvas.queryByLabelText("Name", { selector: "input" });
+
+export const modalPlays = {
+  closedByItsCloseButton: async ({ canvas }) => {
+    await expect(canvas.queryByRole("dialog")).toBeNull();
+    const dialog = await dialogAfterOpening(canvas);
+    await userEvent.click(closeButtonOf(dialog));
+    await waitFor(() => expect(dialog).not.toBeVisible());
+  },
+  closesOnEscape: async ({ canvas }) => {
+    const dialog = await dialogAfterOpening(canvas);
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(dialog).not.toBeVisible());
+  },
+  staysOpenOnEscape: async ({ canvas }) => {
+    const dialog = await dialogAfterOpening(canvas);
+    await userEvent.keyboard("{Escape}");
+    await settles();
+    await expect(dialog).toBeVisible();
+  },
+  closesOnAPressOutside: async ({ canvas }) => {
+    const dialog = await dialogAfterOpening(canvas);
+    await userEvent.click(overlayOf(dialog));
+    await waitFor(() => expect(dialog).not.toBeVisible());
+  },
+  staysOpenOnAPressOutside: async ({ canvas }) => {
+    const dialog = await dialogAfterOpening(canvas);
+    await userEvent.click(overlayOf(dialog));
+    await settles();
+    await expect(dialog).toBeVisible();
+  },
+  drawsAnOverlay: async ({ canvas }) => {
+    const dialog = await dialogAfterOpening(canvas);
+    await expect(getComputedStyle(overlayOf(dialog)).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+  },
+  keepsItsContentWhileClosed: async ({ canvas }) => {
+    await expect(nameInput(canvas)).toBeInTheDocument();
+    await expect(canvas.queryByRole("dialog", { name: "Settings" })).toBeNull();
+  },
+  dropsItsContentWhileClosed: async ({ canvas }) => {
+    const dialog = await dialogAfterOpening(canvas);
+    await expect(nameInput(canvas)).toBeInTheDocument();
+    await userEvent.click(closeButtonOf(dialog));
+    await waitFor(() => expect(nameInput(canvas)).not.toBeInTheDocument());
+  },
+  keepsItsContentByActivity: async ({ canvas }) => {
+    const input = canvas.getByLabelText("Name", { selector: "input" });
+    await expect(input).not.toBeVisible();
+    await expect(getComputedStyle(rootOf(input)).display).not.toBe("none");
+  },
+  hidesItsKeptContentByDisplayNone: async ({ canvas }) => {
+    const input = canvas.getByLabelText("Name", { selector: "input" });
+    await expect(input).not.toBeVisible();
+    await expect(getComputedStyle(rootOf(input)).display).toBe("none");
+  },
+  letsFocusLeave: async ({ canvas }) => {
+    await dialogAfterOpening(canvas);
+    await settles();
+    const behind = canvas.getByRole("button", { name: opener });
+    behind.focus();
+    await expect(behind).toHaveFocus();
+  },
+  keepsFocusInside: async ({ canvas }) => {
+    await dialogAfterOpening(canvas);
+    await settles();
+    canvas.getByRole("button", { name: opener }).focus();
+    await expect(canvas.getByRole("button", { name: opener })).not.toHaveFocus();
+  },
+  leavesFocusWhereItIs: async ({ canvas }) => {
+    const dialog = await dialogAfterOpening(canvas);
+    await userEvent.click(closeButtonOf(dialog));
+    await waitFor(() => expect(dialog).not.toBeVisible());
+    await settles();
+    await expect(canvas.getByRole("button", { name: opener })).not.toHaveFocus();
+  },
+  returnsFocusToTheOpener: async ({ canvas }) => {
+    const dialog = await dialogAfterOpening(canvas);
+    await userEvent.click(closeButtonOf(dialog));
+    await waitFor(() => expect(dialog).not.toBeVisible());
+    await waitFor(() => expect(canvas.getByRole("button", { name: opener })).toHaveFocus());
+  },
+  letsThePageScroll: async ({ canvas }) => {
+    await dialogAfterOpening(canvas);
+    await settles();
+    await expect(pageScrollLocked()).toBe(false);
+  },
+  locksThePageScroll: async ({ canvas }) => {
+    await dialogAfterOpening(canvas);
+    await waitFor(() => expect(pageScrollLocked()).toBe(true));
+  },
+} satisfies Record<string, Play>;

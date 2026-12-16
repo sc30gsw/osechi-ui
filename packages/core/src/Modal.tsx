@@ -2,7 +2,14 @@ import * as stylex from "@stylexjs/stylex";
 import { createEffect, createUniqueId, Show, untrack, useContext } from "solid-js";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
 import { createBehaviour, dialog } from "#/src/headless.ts";
+import { ModalBody } from "#/src/ModalBody.tsx";
+import { ModalCloseButton } from "#/src/ModalCloseButton.tsx";
+import { ModalContent } from "#/src/ModalContent.tsx";
+import { ModalHeader } from "#/src/ModalHeader.tsx";
+import { ModalOverlay } from "#/src/ModalOverlay.tsx";
+import { ModalRoot } from "#/src/ModalRoot.tsx";
 import { ModalStack } from "#/src/modal-stack-provider.tsx";
+import { ModalTitle } from "#/src/ModalTitle.tsx";
 import { ModalStackContext } from "#/src/modal-stack-context.ts";
 import {
   createParts,
@@ -237,6 +244,13 @@ export function Modal(rawProps: ModalProps) {
   );
 }
 
+Modal.Root = ModalRoot;
+Modal.Overlay = ModalOverlay;
+Modal.Content = ModalContent;
+Modal.Header = ModalHeader;
+Modal.Title = ModalTitle;
+Modal.CloseButton = ModalCloseButton;
+Modal.Body = ModalBody;
 Modal.Stack = ModalStack;
 Modal.extend = extend<ModalProps>;
 Modal.withProps = withProps(Modal);

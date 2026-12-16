@@ -131,6 +131,7 @@ export const contrastExceptions: readonly ContrastException[] = [
     bothSchemes,
     componentPart("Modal", "content", "default"),
   ),
+  ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("ModalContent")),
   ...excused("edge", border, "--osechi-color-body", bothSchemes, rootOf("TabsList")),
   ...excused(
     "edge",

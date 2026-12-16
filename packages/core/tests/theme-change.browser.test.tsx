@@ -13,6 +13,7 @@ import {
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import type * as Library from "#/src/index.ts";
+import { fixtures } from "#/tests/fixtures.ts";
 
 const library = (await import("#/dist/index.js")) as typeof Library;
 
@@ -24,7 +25,11 @@ const themed = exported.flatMap(([name, value]) =>
   typeof value === "function" && "withProps" in value ? [name] : [],
 );
 
-function carrierOf(component: unknown): Untyped | undefined {
+function carrierOf(name: string, component: unknown): Untyped | undefined {
+  const given = Object.hasOwn(fixtures, name)
+    ? fixtures[name as keyof typeof fixtures].carrier
+    : undefined;
+  if (given !== undefined) return library[given] as unknown as Untyped;
   const found = exported.find(
     ([, value]) =>
       typeof value === "function" && Object.values(value).some((member) => member === component),
@@ -71,7 +76,7 @@ function mount(
   props: Record<string, unknown> = required,
 ) {
   const component = Reflect.get(library, name) as Untyped;
-  const carrier = standsAlone(component, props) ? undefined : carrierOf(component);
+  const carrier = standsAlone(component, props) ? undefined : carrierOf(name, component);
   const item = itemOf.get(component);
   const member = () =>
     createComponent(component, {

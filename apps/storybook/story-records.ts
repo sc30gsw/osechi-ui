@@ -208,7 +208,7 @@ function atTheEnd(props: Props, name: string): unknown {
 }
 
 function givenOf({ component, props, readByIt }: Live): string[] {
-  const { elements } = readOf(component);
+  const elements = ["children", ...readOf(component).elements];
   return Object.keys(props).filter(
     (name) =>
       readByIt.has(name) || (!elements.includes(name) && atTheEnd(props, name) !== undefined),

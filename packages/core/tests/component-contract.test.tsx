@@ -319,7 +319,7 @@ test(
       expect(name).toBe(`${carrier}${member}`);
       if (fixtures[name as keyof typeof fixtures]?.standalone) continue;
       expect(() => renderBuilt(name, {}), name).toThrow(
-        new RegExp(`must be rendered inside ${carrier}\\.$`),
+        new RegExp(`must be rendered inside ${carrier}(?:\\.Root)?\\.$`),
       );
     }
   },

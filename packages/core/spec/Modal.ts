@@ -35,8 +35,6 @@ const member = {
   body: { of: "Modal.Body", part: "root" },
 } as const;
 
-const missingRoot = { export: "Modal.Root" } as const;
-
 const closed = (props: Record<string, unknown>) =>
   fixture("Modal", { label: "Dialog", opened: false, ...props }, "Body");
 
@@ -118,7 +116,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
         );
         expect(all(member.overlay), "overlays").toHaveLength(1);
       },
-      status: { until: "Modal 15", fails: missingRoot },
+      status: "holds",
     },
     {
       says: "unstyled on Modal.Root drops the library's look from every member, and each keeps its stable class",
@@ -135,7 +133,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
         );
         expect(getComputedStyle(at(member.body)).paddingTop, "the body's padding").toBe("0px");
       },
-      status: { until: "Modal 15", fails: missingRoot },
+      status: "holds",
     },
     {
       says: "Modal.Overlay is the open Modal's backdrop and takes the classes, styles and attributes Modal.Root gives its overlay part",
@@ -155,7 +153,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
         expect(overlay.style.getPropertyValue("--given-on-root"), "the style given").toBe("1");
         expect(overlay.hasAttribute("data-given-on-root"), "the attribute given").toBe(true);
       },
-      status: { until: "Modal 15", fails: missingRoot },
+      status: "holds",
     },
     {
       says: "Modal.Content mounts its children only while the Modal is open, unless Modal.Root keeps them mounted",
@@ -166,7 +164,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
         update({ keepMounted: true });
         expect(all(member.body), "bodies while closed and kept").toHaveLength(1);
       },
-      status: { until: "Modal 15", fails: missingRoot },
+      status: "holds",
     },
     {
       says: "a Modal.Content with no Modal.Title gives the dialog no aria-labelledby",
@@ -175,7 +173,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       assert: ({ at }) => {
         expect(at(member.content).hasAttribute("aria-labelledby"), "aria-labelledby").toBe(false);
       },
-      status: { until: "Modal 15", fails: missingRoot },
+      status: "holds",
     },
     {
       says: "Modal.Header is a header element and takes the classes Modal.Root gives its header part",
@@ -187,7 +185,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
           "given-on-root",
         );
       },
-      status: { until: "Modal 15", fails: missingRoot },
+      status: "holds",
     },
     {
       says: "attributes cannot move Modal.Title's id, which the dialog's aria-labelledby names",
@@ -199,7 +197,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
           at(member.title).id,
         );
       },
-      status: { until: "Modal 15", fails: missingRoot },
+      status: "holds",
     },
     {
       says: "Modal.CloseButton is a CloseButton named Close, which takes CloseButton's size and variant",
@@ -213,7 +211,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
         expect(close.dataset.variant, "its variant").toBe("transparent");
         expect(close.getAttribute("type"), "its type").toBe("button");
       },
-      status: { until: "Modal 15", fails: missingRoot },
+      status: "holds",
     },
     {
       says: "Modal.Body holds the Modal's content and takes the styles Modal.Root gives its body part",
@@ -225,7 +223,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
         expect(body.closest("[role=dialog]"), "the dialog holds it").toBe(at(member.content));
         expect(body.style.getPropertyValue("--given-on-root"), "the style given").toBe("1");
       },
-      status: { until: "Modal 15", fails: missingRoot },
+      status: "holds",
     },
     {
       says: "overlayProps reach the Modal's overlay",

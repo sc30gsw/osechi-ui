@@ -1,0 +1,39 @@
+import * as stylex from "@stylexjs/stylex";
+import { useModal } from "#/src/modal-base.ts";
+import {
+  createParts,
+  defaultsOf,
+  type ElementProps,
+  extend,
+  withDefaults,
+  withProps,
+} from "#/src/parts.ts";
+import { tokens } from "#/src/tokens.stylex.ts";
+
+const styles = stylex.create({
+  root: {
+    alignItems: "center",
+    display: "flex",
+    fontFamily: tokens["--osechi-font-family"],
+    justifyContent: "space-between",
+    paddingBlock: "0.5rem",
+    paddingInline: "1rem",
+  },
+});
+
+export type ModalHeaderProps = ElementProps<"header", typeof styles>;
+
+const defaults = defaultsOf<ModalHeaderProps>("ModalHeader")({});
+
+export function ModalHeader(rawProps: ModalHeaderProps) {
+  const props = withDefaults(defaults, rawProps);
+  const modal = useModal("Modal.Header");
+  const { root } = createParts("ModalHeader", styles, props, {
+    keep: ["children"],
+    carried: modal.carried({ root: "header" }),
+  });
+  return <header {...root}>{props.children}</header>;
+}
+
+ModalHeader.extend = extend<ModalHeaderProps>;
+ModalHeader.withProps = withProps(ModalHeader);

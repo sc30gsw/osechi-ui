@@ -387,6 +387,16 @@ test(
 );
 
 test(
+  "open-pull-request names in step 7 the list of hard words the text check asks the body to explain",
+  { tags: ["rule:pull-request-jargon-glossed"] },
+  () => {
+    expect(partsOf(read(openPullRequest)).get("7. Open it")).toContain(
+      "names each word of `jargon` in `scripts/pull-request-jargon.ts` that the body uses with no plain explanation",
+    );
+  },
+);
+
+test(
   "open-pull-request asks in step 7 for the body's Video line to be edited in the turn that pushes a video to the docs repository, keeping the marker and the attached blocks, which the workflow that tells the owner's bot of the edit names",
   { tags: ["rule:evidence-video-pull-request-event"] },
   () => {

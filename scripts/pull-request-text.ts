@@ -1,6 +1,7 @@
 import { isFormalVerificationFile, isModelFile } from "#/scripts/formal-verification.ts";
 import { type CoveredDigest, coversPath } from "#/scripts/verification-skills.ts";
 import { type Commit } from "#/scripts/git.ts";
+import { jargon } from "#/scripts/pull-request-jargon.ts";
 import {
   type AgentTool,
   carriesTheSession,
@@ -153,6 +154,46 @@ function specificationProblems(markdown: Markdown): string[] {
     : [
         `The "## Specification" section has no line of prose outside code spans. ${specificationAsks}`,
       ];
+}
+
+const url = /https?:\/\/\S+/g;
+const sentenceEnd = /(?<=[。！？])|(?<=[.!?])\s+/;
+const glossAfter = /^\s*(?:[(（—–―-]|[、,]?\s*(?:つまり|すなわち))/;
+const openedBefore = /[(（]\s*$/;
+const closedAfter = /^\s*[)）]/;
+
+function wordPattern(word: string): RegExp {
+  const forms = [
+    `${RegExp.escape(word)}(?:s|es|d|ed|ing)?`,
+    ...(word.endsWith("e") ? [`${RegExp.escape(word.slice(0, -1))}ing`] : []),
+  ];
+  return new RegExp(`(?<![\\w-])(?:${forms.join("|")})(?![\\w-])`, "i");
+}
+
+function isGlossed(sentence: string, { index, 0: word }: RegExpExecArray): boolean {
+  const before = sentence.slice(0, index);
+  const after = sentence.slice(index + word.length);
+  return glossAfter.test(after) || (openedBefore.test(before) && closedAfter.test(after));
+}
+
+function jargonProblems({ sections }: Markdown): string[] {
+  const sentences = sections.flatMap(({ prose }) =>
+    prose.flatMap((line) => outsideCodeSpans(line).replace(url, "…").split(sentenceEnd)),
+  );
+  return jargon.flatMap((word) => {
+    const pattern = wordPattern(word);
+    for (const sentence of sentences) {
+      const found = pattern.exec(sentence);
+      if (found !== null) {
+        return isGlossed(sentence, found)
+          ? []
+          : [
+              `The body uses "${found[0]}" in the sentence "${sentence.trim()}" without saying what it means. Write the plain word, or explain it in the same sentence: in parentheses right after it, after a dash, or with つまり or すなわち, or put it in parentheses right after the plain words. Only the first use of each word that scripts/pull-request-jargon.ts lists needs this.`,
+            ];
+      }
+    }
+    return [];
+  });
 }
 
 function diagramLine(lines: readonly string[]): string {
@@ -602,6 +643,7 @@ export function problemsOf(
     ...titleProblems(title.trim()),
     ...sectionProblems(markdown),
     ...specificationProblems(markdown),
+    ...jargonProblems(markdown),
     ...lengthProblems(markdown),
     ...reviewProblems(markdown, changes),
     ...receiptProblems(markdown, changes),

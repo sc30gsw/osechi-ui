@@ -907,6 +907,56 @@ describe("the Specification section of a pull request", () => {
   );
 });
 
+describe("the hard words of a pull request", () => {
+  const unexplained = (word: string, sentence: string) =>
+    `The body uses "${word}" in the sentence "${sentence}" without saying what it means. Write the plain word, or explain it in the same sentence: in parentheses right after it, after a dash, or with つまり or すなわち, or put it in parentheses right after the plain words. Only the first use of each word that scripts/pull-request-jargon.ts lists needs this.`;
+  const inScope = (text: string) =>
+    problemsOf(
+      { title, body: bodyWith(minimal).replace("## Scope\n\nText.\n", `## Scope\n\n${text}\n`) },
+      unchanged,
+    );
+
+  test(
+    "asks the first use of each listed word to be glossed in its own sentence, outside code spans, links and fenced code",
+    { tags: ["rule:pull-request-jargon-glossed"] },
+    () => {
+      expect(inScope("値は store に入ります。")).toEqual([
+        unexplained("store", "値は store に入ります。"),
+      ]);
+      expect(inScope("- Case: 値を消す → store は空になり、入れ物（箱）は残る")).toEqual([
+        unexplained("store", "- Case: 値を消す → store は空になり、入れ物（箱）は残る"),
+      ]);
+      expect(inScope("値は store に入ります。入れ物（箱）です。")).toEqual([
+        unexplained("store", "値は store に入ります。"),
+      ]);
+      expect(inScope("store に入ります。store（入れ物）は消えます。")).toEqual([
+        unexplained("store", "store に入ります。"),
+      ]);
+      expect(
+        inScope("A Provider wraps it. The run was Superseded. Resuming waits. A one-shot skip."),
+      ).toEqual([
+        unexplained("Superseded", "The run was Superseded."),
+        unexplained("one-shot", "A one-shot skip."),
+        unexplained("Provider", "A Provider wraps it."),
+        unexplained("Resuming", "Resuming waits."),
+      ]);
+      for (const glossed of [
+        "値は store（値の入れ物）に入ります。store は消えます。",
+        "値は値の入れ物（store）に入ります。",
+        "The kernel — the pure step function — runs once.",
+        "The shim - a thin wrapper - calls it.",
+        "値は store、つまり値の入れ物に入ります。",
+        "値は store すなわち値の入れ物に入ります。",
+        "`createStore` と `FormProvider` と FormProvider と verify-store を使います。",
+        "[the docs](https://example.com/store/snapshot) を読みます。",
+        "```ts\nconst store = createStore();\n```",
+      ]) {
+        expect(inScope(glossed)).toEqual([]);
+      }
+    },
+  );
+});
+
 describe("the video lines of a pull request", () => {
   const aCase = `${caseLine}press Save → the page shows Saved`;
   const url = "https://example.com/evidence/0123abc/chromium.mp4";

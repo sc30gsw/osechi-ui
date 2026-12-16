@@ -930,6 +930,9 @@ describe("the hard words of a pull request", () => {
         unexplained("store", "[store](…) を使います。"),
       ]);
       expect(inScope("It reads the store.")).toEqual([unexplained("store", "It reads the store.")]);
+      expect(inScope("### Store\n\n値は store に入ります。")).toEqual([
+        unexplained("store", "値は store に入ります。"),
+      ]);
       expect(inScope("値は store に入ります。入れ物（箱）です。")).toEqual([
         unexplained("store", "値は store に入ります。"),
       ]);
@@ -957,6 +960,7 @@ describe("the hard words of a pull request", () => {
         "- See [docs](./docs/snapshot.md).",
         "- createStore を solid-js/store から読めるようになった。",
         "src/store.ts",
+        "### Store\n\n#### The kernel\n\n   ###### Snapshot",
         ".snapshot/ と mirror.d.ts と ../island と shim/ を足しました。",
       ]) {
         expect(inScope(glossed)).toEqual([]);

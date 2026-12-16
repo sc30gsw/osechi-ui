@@ -156,6 +156,7 @@ function specificationProblems(markdown: Markdown): string[] {
       ];
 }
 
+const anyHeading = /^ {0,3}#{1,6}(?:\s|$)/;
 const linkTarget = /\]\([^)]*\)/g;
 const url = /https?:\/\/\S+/g;
 const sentenceEnd = /(?<=[。！？])|(?<=[.!?])\s+/;
@@ -179,9 +180,11 @@ function isGlossed(sentence: string, { index, 0: word }: RegExpExecArray): boole
 
 function jargonProblems({ sections }: Markdown): string[] {
   const sentences = sections.flatMap(({ prose }) =>
-    prose.flatMap((line) =>
-      outsideCodeSpans(line).replace(linkTarget, "](…)").replace(url, "…").split(sentenceEnd),
-    ),
+    prose
+      .filter((line) => !anyHeading.test(line))
+      .flatMap((line) =>
+        outsideCodeSpans(line).replace(linkTarget, "](…)").replace(url, "…").split(sentenceEnd),
+      ),
   );
   return jargon.flatMap((word) => {
     const pattern = wordPattern(word);

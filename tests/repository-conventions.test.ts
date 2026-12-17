@@ -784,6 +784,15 @@ test("storyFilesExcluding derives sorted story lists minus named exclusions and 
   }
 });
 
+test("stories-loop runs the stories and story spec projects and story-spec.test.ts names the default-value arg fix", () => {
+  expect(rootManifest().scripts?.["stories-loop"]).toBe(
+    'vp test run --project "stories*" --project "story spec" apps/storybook/src apps/storybook/tests/story-spec.test.ts',
+  );
+  expect(read("apps/storybook/tests/story-spec.test.ts")).toContain(
+    "give the default value as an arg in the story whose play checks it",
+  );
+});
+
 test("no project-owned skill copies a version from the catalog", () => {
   const versions = Object.entries(pnpmSettings().catalog)
     .filter(([, version]) => !version.includes(":"))

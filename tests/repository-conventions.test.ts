@@ -739,6 +739,24 @@ test("featureTestTitleProblems refuses a feature line whose quoted test title is
   ).toEqual([]);
 });
 
+test("every check and formal skill's Covered code table uses the Covered code column header so coveredEntriesOf finds at least one entry beyond checks.ts", () => {
+  const violations = checkSkillNames.flatMap((name) =>
+    coveredCodeHeaderProblems(name, skillText(name), repositoryRoot),
+  );
+
+  expect(violations).toEqual([]);
+});
+
+test("every feature file line that names a test file and quoted test titles points at a file that declares those titles", () => {
+  const features = projectSkillDocuments("features/*.md");
+  const violations = features.flatMap(({ path, text }) =>
+    featureTestTitleProblems(path, text, readRepositoryFile),
+  );
+
+  expect(features.length).toBeGreaterThan(0);
+  expect(violations).toEqual([]);
+});
+
 test("no project-owned skill copies a version from the catalog", () => {
   const versions = Object.entries(pnpmSettings().catalog)
     .filter(([, version]) => !version.includes(":"))

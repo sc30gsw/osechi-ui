@@ -208,13 +208,17 @@ function titleMatcherOf(node: ts.Expression): RegExp | undefined {
   return undefined;
 }
 
+function isTestCall(name: string): boolean {
+  return testCalls.has(name) || name.endsWith("Test");
+}
+
 function declaredTestTitlesIn(file: string, source: string): RegExp[] {
   const ast = parseText(source, file);
   const matchers: RegExp[] = [];
   for (const node of descendants(ast)) {
     if (!ts.isCallExpression(node) || node.arguments.length === 0) continue;
     const name = testCallName(node.expression);
-    if (name === undefined || !testCalls.has(name)) continue;
+    if (name === undefined || !isTestCall(name)) continue;
     const first = node.arguments[0];
     if (first === undefined) continue;
     const matcher = titleMatcherOf(first);

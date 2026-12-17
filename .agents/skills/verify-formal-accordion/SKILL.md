@@ -13,7 +13,7 @@ A press on an enabled control of an `Accordion` opens its item and, unless `mult
 
 ## Covered code
 
-| Source | What this skill checks |
+| Covered code | What this skill checks |
 | --- | --- |
 | `packages/core/src/accordion-focus.ts`: `accordionFocusKeys`, `focusStep` | The pure kernel `Accordion` calls for the keys it handles and the control a key moves focus to. |
 | `formal/accordion` | The model `Accordion.tla` with its `.cfg`, its chart setup `Accordion.chart.ts`, its setups and its view `Accordion.view.ts`. |

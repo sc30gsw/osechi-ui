@@ -349,7 +349,7 @@ function textOn(value: string, theme: OsechiTheme): string {
   return luminanceOf(read) > luminanceThresholdOf(theme) ? blackText : whiteText;
 }
 
-/** The text a filled component paints on a colour. With `autoContrast` off, given or the theme's, it is the white token. Otherwise a colour the function reads takes the black token when it is light and the white token when it is not; a library or virtual palette given without a shade, under no `primaryShade`, takes its own text, its `contrast` token; and a colour in a token takes the CSS that picks black or white in the browser, as the component does. */
+/** The text on a colour, read as `parseThemeColor` reads it. With `autoContrast` off, given or the theme's, it is the white token. Otherwise a hex, `rgb()` or `hsl()` colour, a theme palette's shade among them, takes the black token when its luminance is above the theme's `luminanceThreshold` and the white token when it is not; a library or virtual palette given without a shade, under no `primaryShade`, takes its own `contrast` token; and any other colour, one held in a token included, takes the CSS that picks black or white for it in the browser. */
 export function getContrastColor({
   color,
   theme,
@@ -408,7 +408,7 @@ export function getThemeColor(color: string | null | undefined, theme: OsechiThe
   }
 }
 
-/** The text a filled component given no `color` paints in the scheme. */
+/** `getContrastColor` of the theme's primary colour in the scheme. */
 export function getPrimaryContrastColor(
   theme: OsechiTheme,
   colorScheme: Exclude<OsechiColorScheme, "auto">,

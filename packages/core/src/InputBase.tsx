@@ -14,7 +14,7 @@ import { given, inputLook } from "#/src/input-states.ts";
 import { InputWrapperContent } from "#/src/input-wrapper-content.tsx";
 import type { InputFieldPart, InputWrapperPart } from "#/src/input-wrapper-context.ts";
 import {
-  type CarriedStyling,
+  carrierOf,
   createParts,
   defaultsOf,
   type ElementProps,
@@ -70,19 +70,13 @@ export function InputBase(rawProps: InputBaseProps) {
       success: look() === "success",
     }),
   });
-  const carry = <OwnPart extends string, OuterPart extends string>(
-    parts: CarriedStyling<OwnPart, OuterPart>["parts"],
-  ): CarriedStyling<OwnPart, OuterPart> => ({
-    component: "InputBase",
-    from: props,
-    parts,
-    theme,
-    passesUnstyled: true,
-  });
   return (
     <div {...root} ref={(element) => props.rootRef?.(element)}>
       <InputWrapperContent
-        carriers={{ messages: carry, field: carry }}
+        carriers={{
+          messages: carrierOf("InputBase", props, theme, true),
+          field: carrierOf("InputBase", props, theme, true),
+        }}
         wrapper={wrapperProps(props)}
         inputId={typeof props.id === "string" ? props.id : generatedId}
         label={label()}

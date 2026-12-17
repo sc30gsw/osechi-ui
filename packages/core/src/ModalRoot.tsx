@@ -6,7 +6,7 @@ import {
   type ModalRootOwnProps,
 } from "#/src/modal-base.ts";
 import {
-  type CarriedStyling,
+  carrierOf,
   createParts,
   defaultsOf,
   type ElementProps,
@@ -67,13 +67,7 @@ export function ModalRoot(rawProps: ModalRootProps) {
         value={{
           ...base,
           unstyled: () => props.unstyled === true,
-          carried: (parts) => ({
-            component: "ModalRoot",
-            from: props as CarriedStyling["from"],
-            parts,
-            theme,
-            passesUnstyled: true,
-          }),
+          carried: carrierOf("ModalRoot", props, theme, true),
         }}
       >
         {props.children}

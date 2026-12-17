@@ -13,7 +13,7 @@ import type { BoxMod } from "#/src/box-mod.ts";
 import { type Behaviour, createBehaviour, dialog } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
 import { ModalStackContext } from "#/src/modal-stack-context.ts";
-import type { CarriedStyling, OpenedProps } from "#/src/parts.ts";
+import type { Carrier, OpenedProps } from "#/src/parts.ts";
 
 export type ModalPart = "overlay" | "content" | "header" | "title" | "close" | "body";
 
@@ -62,9 +62,7 @@ export type ModalBase = {
 
 export type ModalContextValue = ModalBase & {
   readonly unstyled: () => boolean;
-  readonly carried: <OwnPart extends string>(
-    parts: CarriedStyling<OwnPart, ModalPart>["parts"],
-  ) => CarriedStyling<OwnPart, ModalPart>;
+  readonly carried: Carrier<ModalPart>;
 };
 
 export const ModalContext = createContext<ModalContextValue | null>(null);

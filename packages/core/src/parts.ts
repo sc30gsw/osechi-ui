@@ -373,7 +373,7 @@ export function extend<P>(entry: ThemeComponent<P>): ThemeComponent<P> {
 }
 
 type StylesApiInput = Pick<
-  StylesApiProps<Readonly<Record<string, unknown>>, object>,
+  StylesApiProps<Readonly<Record<string, unknown>>, never>,
   "classes" | "styles" | "vars" | "attributes" | "unstyled"
 >;
 
@@ -384,6 +384,19 @@ export type CarriedStyling<OwnPart extends string = string, OuterPart extends st
   readonly theme: () => OsechiTheme;
   readonly passesUnstyled: boolean;
 };
+
+export type Carrier<OuterPart extends string> = <OwnPart extends string>(
+  parts: CarriedStyling<OwnPart, OuterPart>["parts"],
+) => CarriedStyling<OwnPart, OuterPart>;
+
+export function carrierOf<OuterPart extends string>(
+  component: string,
+  from: StylesApiInput,
+  theme: () => OsechiTheme,
+  passesUnstyled: boolean,
+): Carrier<OuterPart> {
+  return (parts) => ({ component, from, parts, theme, passesUnstyled });
+}
 
 type VariablesOption<Of, Props> = [Of] extends [Variables<infer Rows>]
   ? { readonly variables: { readonly [Variable in keyof Rows & string]: VariableSource<Props> } }

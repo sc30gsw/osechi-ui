@@ -313,3 +313,14 @@ test(
     }
   },
 );
+
+test(
+  "colorsTuple takes a colour or a list given as a value typed as either",
+  { tags: ["rule:colour-functions-reference"] },
+  () => {
+    const given = (value: string | readonly string[]) => colorsTuple(value);
+    expectTypeOf(given).returns.toEqualTypeOf<readonly string[]>();
+    expect(given("red")).toStrictEqual(colorsTuple("red"));
+    expect(given(["red", "blue"])).toStrictEqual(["red", "blue"]);
+  },
+);

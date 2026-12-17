@@ -199,6 +199,7 @@ export function isLightColor(color: string, luminanceThreshold = contrastLuminan
 /** A list of 10 shades: the given list as it is, or the one colour 10 times. */
 export function colorsTuple<const Shades extends readonly string[]>(input: Shades): Shades;
 export function colorsTuple(input: string): OsechiColorsTuple;
+export function colorsTuple(input: string | readonly string[]): readonly string[];
 export function colorsTuple(input: string | readonly string[]): readonly string[] {
   return typeof input === "string" ? shadeNumbers.map(() => input) : input;
 }

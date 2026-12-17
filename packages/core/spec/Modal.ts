@@ -59,13 +59,13 @@ const closed = (props: Record<string, unknown>) =>
 
 const box = (element: HTMLElement) => element.getBoundingClientRect();
 
-const timed = (opened: boolean, ends: string[]) =>
+const timed = (opened: boolean, ends: string[], transitionProps: Record<string, unknown> = {}) =>
   unbuilt(
     "Modal",
     {
       label: "Dialog",
       opened,
-      transitionProps: { transition: "fade", duration: 120 },
+      transitionProps: { transition: "fade", duration: 120, ...transitionProps },
       onEnterTransitionEnd: () => ends.push("enter"),
       onExitTransitionEnd: () => ends.push("exit"),
     },
@@ -661,15 +661,21 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
-      says: "in the test environment the Modal runs no transition: it hides as it closes, and still calls onEnterTransitionEnd and onExitTransitionEnd once each",
+      says: "in the test environment the Modal runs no transition and waits no delay: it hides as it closes, and still calls onEnterTransitionEnd and onExitTransitionEnd once each",
       about: "prop transitionProps",
-      fixture: { ...timed(false, testEnvEnds), provider: { props: { env: "test" } } },
+      fixture: {
+        ...timed(false, testEnvEnds, { enterDelay: 200, exitDelay: 200 }),
+        provider: { props: { env: "test" } },
+      },
       assert: async ({ at, update }) => {
         testEnvEnds.length = 0;
         update({ opened: true });
         await vi.waitFor(() => expect(testEnvEnds, "once it has opened").toEqual(["enter"]));
         const content = at({ part: "content" });
+        const overlay = at({ part: "overlay" });
         expect(computed(content, "transition-duration"), "the content's duration").toBe("0s");
+        expect(computed(content, "transition-delay"), "the content's enter delay").toBe("0s");
+        expect(computed(overlay, "transition-delay"), "the overlay's enter delay").toBe("0s");
         update({ opened: false });
         expect(content.matches(":popover-open"), "shown as it closes").toBe(false);
         expect(testEnvEnds, "as it closes").toEqual(["enter", "exit"]);

@@ -129,20 +129,60 @@ test(
 );
 
 test(
-  "a Modal inside another Modal takes none of the outer Modal's motion: its own transition, no delay, and no transform the outer one moves by",
+  "under reduced motion an exitDelay still applies: the closing Modal stays shown until it has passed, then hides and calls onExitTransitionEnd once",
+  { tags: ["rule:modal-motion-on-presence"] },
+  async () => {
+    await commands.emulateReducedMotion(true);
+    try {
+      const ends: string[] = [];
+      using page = mounted(false, {
+        transitionProps: { transition: "fade", duration: 400, exitDelay: 300 },
+        onEnterTransitionEnd: () => ends.push("enter"),
+        onExitTransitionEnd: () => ends.push("exit"),
+      });
+      page.setOpened(true);
+      flush();
+      await expect.poll(() => ends).toEqual(["enter"]);
+      const dialog = content(page.host) as HTMLElement;
+      page.setOpened(false);
+      flush();
+      expect(dialog.matches(":popover-open"), "shown as it closes").toBe(true);
+      expect(ends, "as it closes").toEqual(["enter"]);
+      await expect.poll(() => ends).toEqual(["enter", "exit"]);
+      expect(dialog.matches(":popover-open"), "shown once its delay has passed").toBe(false);
+    } finally {
+      await commands.emulateReducedMotion(false);
+    }
+  },
+);
+
+test(
+  "a Modal inside another Modal takes none of the outer Modal's motion: its own transition, no delay, no opacity, transform or origin the outer one moves by, and its own timing function",
   { tags: ["rule:modal-motion-on-presence"] },
   async () => {
     const { Modal } = library;
     const [inner, setInner] = createSignal(false);
     const ends: string[] = [];
+    const outer = {
+      transition: {
+        in: { opacity: "0.6", transform: "translateY(0)" },
+        out: { opacity: "0.4", transform: "translateY(-30px)" },
+        common: { "transform-origin": "top left" },
+        transitionProperty: "opacity, transform",
+      },
+      enterDelay: 300,
+      exitDelay: 300,
+      timingFunction: "linear",
+    };
+    const shrinks = { in: {}, out: { transform: "scale(0.5)" }, transitionProperty: "transform" };
     using page = mountedParts(() => (
-      <Modal opened label="Outer" transitionProps={{ transition: "fade-down", enterDelay: 300 }}>
+      <Modal opened label="Outer" transitionProps={outer}>
         <Modal
           opened={inner()}
           label="Inner"
           onClose={() => setInner(false)}
           onEnterTransitionEnd={() => ends.push("enter")}
-          transitionProps={{ transition: "fade" }}
+          transitionProps={{ transition: shrinks }}
         >
           Inner body
         </Modal>
@@ -155,13 +195,21 @@ test(
     const [dialog, overlay] = ["[role=dialog]", "[data-slot=dialog-backdrop]"].map(
       (selector) => page.host.querySelectorAll<HTMLElement>(selector)[1] as HTMLElement,
     );
-    expect(getComputedStyle(dialog).transitionProperty, "the content's property").toBe("opacity");
-    expect(getComputedStyle(dialog).transitionDelay, "the content's delay").toBe("0s");
-    expect(getComputedStyle(overlay).transitionDelay, "the overlay's delay").toBe("0s");
+    const open = getComputedStyle(dialog);
+    expect(open.transitionProperty, "the content's property").toBe("transform");
+    expect(open.transitionDelay, "the content's enter delay").toBe("0s");
+    expect(getComputedStyle(overlay).transitionDelay, "the overlay's enter delay").toBe("0s");
+    expect(open.opacity, "the content's opacity").toBe("1");
+    expect(open.transform, "the content's transform").toBe("none");
+    expect(open.transformOrigin, "the content's origin").not.toBe("0px 0px");
+    expect(open.transitionTimingFunction, "the content's timing function").not.toBe("linear");
     setInner(false);
     flush();
     await expect.poll(() => dialog.hasAttribute("data-ending-style")).toBe(true);
-    expect(getComputedStyle(dialog).transform, "the content's transform as it closes").toBe("none");
+    const closing = getComputedStyle(dialog);
+    expect(closing.transitionDelay, "the content's exit delay").toBe("0s");
+    expect(getComputedStyle(overlay).transitionDelay, "the overlay's exit delay").toBe("0s");
+    expect(closing.opacity, "the content's opacity as it closes").toBe("1");
   },
 );
 

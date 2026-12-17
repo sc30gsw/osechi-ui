@@ -7,6 +7,7 @@ import { configuratorOf } from "#/configurator-story.tsx";
 const meta = {
   component: OptionalPortal,
   argTypes: argTypesOf(OptionalPortal),
+  args: { children: undefined },
   render: (args) => (
     <>
       <p data-testid="stand">Where it stands</p>

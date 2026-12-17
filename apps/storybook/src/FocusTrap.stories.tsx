@@ -7,7 +7,7 @@ import { configuratorOf } from "#/configurator-story.tsx";
 const meta = {
   component: FocusTrap,
   argTypes: argTypesOf(FocusTrap),
-  args: { active: false },
+  args: { active: false, children: undefined },
   render: (args) => (
     <>
       <Button>Outside</Button>

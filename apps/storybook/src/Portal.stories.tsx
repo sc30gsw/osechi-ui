@@ -9,6 +9,7 @@ const content = "Rendered in a node of the body";
 const meta = {
   component: Portal,
   argTypes: argTypesOf(Portal),
+  args: { children: undefined },
   render: (args) => (
     <>
       <p>The portal stands here and renders nowhere in this paragraph.</p>

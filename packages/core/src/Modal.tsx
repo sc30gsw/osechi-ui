@@ -40,7 +40,7 @@ export type ModalProps = ElementProps<
     overlayProps?: ModalOverlayProps;
     /** On unless `false`: the header holds the Close button. */
     withCloseButton?: boolean;
-    /** The props of the Modal's `Modal.CloseButton`, a `CloseButton`: its `aria-label`, `size`, `variant`, `radius`, `iconSize` or `icon`. */
+    /** The props of the Modal's `Modal.CloseButton`, a `CloseButton`. */
     closeButtonProps?: ModalCloseButtonProps;
   } & Partial<Record<DisplayPropName, never>>,
   ModalPart

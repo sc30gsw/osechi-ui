@@ -631,6 +631,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       about: "prop onEnterTransitionEnd",
       fixture: timed(false, opensEnds),
       assert: async ({ update }) => {
+        opensEnds.length = 0;
         update({ opened: true });
         expect(opensEnds, "as it opens").toEqual([]);
         await vi.waitFor(() => expect(opensEnds, "once it has opened").toEqual(["enter"]));
@@ -644,6 +645,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       about: "prop onExitTransitionEnd",
       fixture: timed(true, closesEnds),
       assert: async ({ at, update }) => {
+        closesEnds.length = 0;
         const content = at({ part: "content" });
         await vi.waitFor(() => {
           expect(content.hasAttribute("data-starting-style"), "entering").toBe(false);
@@ -663,6 +665,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       about: "prop transitionProps",
       fixture: { ...timed(false, testEnvEnds), provider: { props: { env: "test" } } },
       assert: async ({ at, update }) => {
+        testEnvEnds.length = 0;
         update({ opened: true });
         await vi.waitFor(() => expect(testEnvEnds, "once it has opened").toEqual(["enter"]));
         const content = at({ part: "content" });

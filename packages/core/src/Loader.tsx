@@ -122,9 +122,7 @@ export function Loader(rawProps: LoaderProps) {
         return isHidden() ? undefined : "status";
       },
       get "aria-label"() {
-        return isHidden() || given("aria-labelledby") !== undefined
-          ? undefined
-          : "Loading";
+        return isHidden() || given("aria-labelledby") !== undefined ? undefined : "Loading";
       },
     },
   });

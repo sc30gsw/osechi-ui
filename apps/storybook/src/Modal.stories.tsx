@@ -191,28 +191,17 @@ export const WithItsOwnLook: Story = {
     yOffset: 40,
     xOffset: 24,
   },
-  play: async ({ canvas }) => {
-    const dialog = await dialogAfterOpening(canvas);
-    await waitFor(() => expect(dialog.getBoundingClientRect().top).toBe(40));
-    await expect(getComputedStyle(dialog).borderTopLeftRadius).not.toBe("0px");
-    await expect(getComputedStyle(dialog).boxShadow).not.toBe("none");
-  },
+  play: modalPlays.withItsOwnLook,
 };
 
 export const SizedToItsContent: Story = {
   args: { size: "auto" },
-  play: async ({ canvas }) => {
-    const dialog = await dialogAfterOpening(canvas);
-    await expect(dialog.getBoundingClientRect().width).toBeLessThan(innerWidth);
-  },
+  play: modalPlays.sizedToItsContent,
 };
 
 export const WithAScaleTransition: Story = {
   args: { transitionProps: { transition: "scale", duration: 150 } },
-  play: async ({ canvas }) => {
-    const dialog = await dialogAfterOpening(canvas);
-    await expect(getComputedStyle(dialog).transitionDuration).toBe("0.15s");
-  },
+  play: modalPlays.withAScaleTransition,
 };
 
 export const CallsItsTransitionHandlersOnce: Story = {

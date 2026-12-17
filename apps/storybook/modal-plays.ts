@@ -158,6 +158,20 @@ export const modalPlays = {
     await expect(dialog).not.toHaveAttribute("data-full-screen");
     await expect(dialog.getBoundingClientRect().width).toBeLessThan(innerWidth);
   },
+  withItsOwnLook: async ({ canvas }) => {
+    const dialog = await dialogAfterOpening(canvas);
+    await waitFor(() => expect(dialog.getBoundingClientRect().top).toBe(40));
+    await expect(getComputedStyle(dialog).borderTopLeftRadius).not.toBe("0px");
+    await expect(getComputedStyle(dialog).boxShadow).not.toBe("none");
+  },
+  sizedToItsContent: async ({ canvas }) => {
+    const dialog = await dialogAfterOpening(canvas);
+    await expect(dialog.getBoundingClientRect().width).toBeLessThan(innerWidth);
+  },
+  withAScaleTransition: async ({ canvas }) => {
+    const dialog = await dialogAfterOpening(canvas);
+    await expect(getComputedStyle(dialog).transitionDuration).toBe("0.15s");
+  },
 } satisfies Record<string, Play>;
 
 export async function callsItsTransitionHandlersOnce({

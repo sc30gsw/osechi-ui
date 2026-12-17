@@ -42,6 +42,20 @@ test.each([
   },
 );
 
+test.each([
+  "--x: {a; b}; color: rgb(1, 2, 3)",
+  "--x: [a; b]; color: rgb(1, 2, 3)",
+  'content: "a\n; color: rgb(1, 2, 3)',
+])(
+  "a string style that gives %j keeps the declaration after it, as a plain element does",
+  (style) => {
+    using page = mounted(() => <Box style={style}>x</Box>);
+    const plain = plainWith(page.host, style);
+    expect(getComputedStyle(page.root).color).toBe(getComputedStyle(plain).color);
+    expect(getComputedStyle(plain).color).toBe("rgb(1, 2, 3)");
+  },
+);
+
 test("a longhand after its shorthand in a string style wins over the part's own value of the longhand", () => {
   using page = mounted(() => (
     <Box styles={{ root: { "margin-top": "10px" } }} style="margin: 0; margin-top: 5px">

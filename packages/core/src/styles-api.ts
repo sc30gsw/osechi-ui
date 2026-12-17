@@ -82,7 +82,13 @@ export type Style = JSX.CSSProperties | string;
 type Declaration = readonly [property: string, value: string | number];
 
 const styleToken =
-  /\/\*[\s\S]*?(?:\*\/|$)|(["'])(?:\\[\s\S]|(?!\1)[^\\])*(\1?)|\\[\s\S]?|url\(\s*(?!["'\s])(?:\\[\s\S]|[^\\)])*(\)?)|[^"'/;()\\u]+|[\s\S]/gi;
+  /\/\*[\s\S]*?(?:\*\/|$)|(["'])(?:\\[\s\S]|(?!\1)[^\\\n\r\f])*(\1|[\n\r\f]|)|\\[\s\S]?|url\(\s*(?!["'\s])(?:\\[\s\S]|[^\\)])*(\)?)|[^"'/;()[\]{}\\u]+|[\s\S]/gi;
+
+const closerOf = new Map([
+  ["(", ")"],
+  ["[", "]"],
+  ["{", "}"],
+]);
 
 function writtenToken([token, quote, quoteEnd, urlEnd]: RegExpMatchArray): string {
   if (token.startsWith("/*")) return " ";
@@ -93,18 +99,25 @@ function writtenToken([token, quote, quoteEnd, urlEnd]: RegExpMatchArray): strin
 
 function declarationsIn(text: string): (readonly [property: string, value: string])[] {
   const written = [""];
-  let depth = 0;
+  const dropped = new Set<number>();
+  const open: string[] = [];
   for (const match of text.matchAll(styleToken)) {
-    if (match[0] === ";" && depth === 0) {
+    const [token, quote, quoteEnd] = match;
+    if (token === ";" && open.length === 0) {
       written.push("");
       continue;
     }
-    if (match[0] === "(") depth += 1;
-    if (match[0] === ")") depth = Math.max(0, depth - 1);
+    const closer = closerOf.get(token);
+    if (closer !== undefined) open.push(closer);
+    else if (token === open.at(-1)) open.pop();
+    if (quote !== undefined && quoteEnd !== quote && quoteEnd !== "") {
+      dropped.add(written.length - 1);
+    }
     written[written.length - 1] += writtenToken(match);
   }
-  written[written.length - 1] += ")".repeat(depth);
-  return written.flatMap((declaration): (readonly [string, string])[] => {
+  written[written.length - 1] += open.reverse().join("");
+  return written.flatMap((declaration, index): (readonly [string, string])[] => {
+    if (dropped.has(index)) return [];
     const colon = declaration.indexOf(":");
     const property = declaration.slice(0, colon).trim();
     const value = declaration.slice(colon + 1).trim();

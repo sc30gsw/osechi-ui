@@ -9,7 +9,7 @@ import {
   type TypesOf,
 } from "@ui-sdk/core";
 import { usePrimitive } from "@ui-sdk/solid/primitive";
-import { isServer, type JSX } from "@solidjs/web";
+import { DelegatedEvents, isServer, type JSX } from "@solidjs/web";
 import { merge, omit, untrack, useContext } from "solid-js";
 import type { ChangeDetails } from "#/src/change-details.ts";
 import { rootPart } from "#/src/parts.ts";
@@ -54,7 +54,7 @@ type Handled = Event & { readonly defaultPrevented: boolean };
 
 type Handler =
   | ((event: Handled) => void)
-  | readonly [(data: unknown, event: Handled) => void, unknown];
+  | readonly [(first: unknown, event?: Handled) => void, unknown];
 
 type RefGiven = ((element: never) => void) | readonly ((element: never) => void)[];
 
@@ -85,9 +85,10 @@ function isOursAlone(name: PropertyKey): boolean {
   );
 }
 
-function call(handler: unknown, event: Handled): void {
+function call(handler: unknown, event: Handled, delegated: boolean): void {
   const given = handler as Handler | undefined;
   if (typeof given === "function") given(event);
+  else if (Array.isArray(given) && delegated && given[1] === undefined) given[0](event);
   else if (Array.isArray(given)) given[0](given[1], event);
 }
 
@@ -141,6 +142,7 @@ export function bindSlot(
   const inOrder: AnyProps[] = [styled, component, behaviour];
   const dispatchers = new Map<string, (event: Handled) => void>();
   const dispatcherOf = (name: string) => {
+    const delegated = DelegatedEvents.has(name.slice(2).toLowerCase());
     const dispatch =
       dispatchers.get(name) ??
       ((event: Handled) => {
@@ -148,7 +150,7 @@ export function bindSlot(
         for (const props of inOrder) {
           if (stopped || (props === behaviour && event.defaultPrevented)) continue;
           const before = event.defaultPrevented;
-          call(props[name], event);
+          call(props[name], event, delegated);
           stopped = !before && event.defaultPrevented;
         }
       });

@@ -5,6 +5,7 @@ import {
   isCssColorKeyword,
 } from "#/src/css-colors.ts";
 import { declarable } from "#/src/css-syntax.ts";
+import { isRecord } from "#/src/box-mod.ts";
 
 export const palettes = [
   "dark",
@@ -28,10 +29,15 @@ export const shades = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "contra
 type TokenPalette = (typeof palettes)[number];
 export type Shade = (typeof shades)[number];
 
+export const shadeNumbers = shades.filter((shade) => shade !== "contrast");
+
 export const primaryName = "primary";
 export const primaryPalette = "blue" satisfies TokenPalette;
 
-export type Palette = TokenPalette | typeof primaryName;
+/** Each key names a palette that `color` and a virtual colour take, and each key but `primary` one that `primaryColor` takes. A theme's `colors` adds a palette at run time; to type it, add its name as a key set to `true`: `declare module "@osechi/core" { interface OsechiPalettes { brand: true } }`. */
+export interface OsechiPalettes extends Record<TokenPalette | typeof primaryName, true> {}
+
+export type Palette = Extract<keyof OsechiPalettes, string>;
 
 export const colorClassPrefix = "osechic";
 export const variantAttribute = "data-variant";
@@ -40,9 +46,24 @@ export const colorProperty = `--${colorClassPrefix}-color`;
 export const shadeClass = `${colorClassPrefix}-shade`;
 export const customColorClass = `${colorClassPrefix}-custom`;
 export const whiteTextClass = `${colorClassPrefix}-white-text`;
+const libraryClasses: readonly string[] = [
+  colorClass,
+  shadeClass,
+  customColorClass,
+  whiteTextClass,
+];
 export const contrastShade = "contrast" satisfies Shade;
-export const textWithoutAPalette = "white";
+export const blackAndWhite = {
+  white: { token: "--osechi-color-white", value: "#fff" },
+  black: { token: "--osechi-color-black", value: "#000" },
+} as const;
+export function blackOrWhiteText(name: keyof typeof blackAndWhite): string {
+  return `var(${blackAndWhite[name].token},${blackAndWhite[name].value})`;
+}
+
+export const textWithoutAPalette = blackOrWhiteText("white");
 export const contrastLuminance = Math.sqrt(1.05 * 0.05) - 0.05;
+export const luminanceThresholdProperty = "--osechi-luminance-threshold";
 export const luminanceWeights = { r: 0.2126, g: 0.7152, b: 0.0722 } as const;
 
 export const slotDefaults = {
@@ -70,13 +91,28 @@ export function isPrimaryShade(value: unknown): value is PrimaryShade {
 
 export const schemeToggles = { light: "--osechic-in-light", dark: "--osechic-in-dark" } as const;
 
-export const gradientProperties = {
+export type ShadePair = Readonly<Record<keyof typeof schemeToggles, PrimaryShade>>;
+
+export function shadePairOf(given: unknown): ShadePair | undefined {
+  if (isPrimaryShade(given)) return { light: given, dark: given };
+  return isRecord(given) && isPrimaryShade(given.light) && isPrimaryShade(given.dark)
+    ? { light: given.light, dark: given.dark }
+    : undefined;
+}
+
+export function perScheme(light: string, dark: string): string {
+  return light === dark
+    ? light
+    : `var(${schemeToggles.dark},${light}) var(${schemeToggles.light},${dark})`;
+}
+
+const gradientProperties = {
   from: "--osechic-gradient-from",
   to: "--osechic-gradient-to",
   deg: "--osechic-gradient-deg",
 } as const;
 
-const defaultGradient = { from: "#228be6", to: "#15aabf", deg: "45deg" } as const;
+export const defaultGradient = { from: "#228be6", to: "#15aabf", deg: "45deg" } as const;
 
 export const gradientImage = `linear-gradient(${(["deg", "from", "to"] as const)
   .map((key) => `var(${gradientProperties[key]},${defaultGradient[key]})`)
@@ -244,7 +280,11 @@ export function paletteClass(palette: string): string {
   return `${colorClassPrefix}-${palette}`;
 }
 
-export function paletteToken(palette: Palette, shade: Shade): ColourToken {
+export function isLibraryClass(className: string): boolean {
+  return libraryClasses.includes(className);
+}
+
+export function paletteToken(palette: string, shade: Shade): ColourToken {
   return `--osechi-color-${palette}-${shade}`;
 }
 
@@ -272,20 +312,38 @@ const colourSyntax = new RegExp(
   `^(?:#(?:${hexDigitCounts.map((count) => `${hexDigit}{${count}}`).join("|")})|(?:${cssColorFunctions.join("|")})\\(.+\\))$`,
 );
 
+type BlackOrWhite = keyof typeof blackAndWhite;
+
 export type ParsedColor =
-  | { readonly kind: "palette"; readonly palette: Palette }
-  | { readonly kind: "shade"; readonly palette: Palette; readonly value: string }
+  | { readonly kind: "palette"; readonly palette: string }
+  | {
+      readonly kind: "shade";
+      readonly palette: string;
+      readonly shade: Shade;
+      readonly value: string;
+    }
+  | { readonly kind: "black or white"; readonly name: BlackOrWhite; readonly value: string }
   | { readonly kind: "colour"; readonly value: string };
 
-export function parseColor(given: unknown): ParsedColor | undefined {
+function isBlackOrWhite(text: string): text is BlackOrWhite {
+  return Object.hasOwn(blackAndWhite, text);
+}
+
+export function parseColor(
+  given: unknown,
+  isPaletteName: (name: string) => boolean = isPalette,
+): ParsedColor | undefined {
   const text = typeof given === "string" ? declarable(given) : undefined;
   if (text === undefined) return undefined;
-  if (isPalette(text)) return { kind: "palette", palette: text };
+  if (isPaletteName(text)) return { kind: "palette", palette: text };
   const at = text.lastIndexOf(shadeSeparator);
   const palette = text.slice(0, at);
   const shade = text.slice(at + 1);
-  if (at > 0 && isPalette(palette) && isShade(shade)) {
-    return { kind: "shade", palette, value: `var(${paletteToken(palette, shade)})` };
+  if (at > 0 && isPaletteName(palette) && isShade(shade)) {
+    return { kind: "shade", palette, shade, value: `var(${paletteToken(palette, shade)})` };
+  }
+  if (isBlackOrWhite(text)) {
+    return { kind: "black or white", name: text, value: blackOrWhiteText(text) };
   }
   return isCssColorKeyword(text) || colourSyntax.test(text)
     ? { kind: "colour", value: text }
@@ -296,4 +354,40 @@ export function colorValueOf(written: string): string | undefined {
   const parsed = parseColor(written);
   if (parsed?.kind === "palette") return `var(${paletteToken(parsed.palette, solidShade)})`;
   return parsed?.kind === "shade" ? parsed.value : undefined;
+}
+
+function stopOf(given: unknown, isPaletteName: (name: string) => boolean): string | undefined {
+  const parsed = parseColor(given, isPaletteName);
+  if (parsed?.kind === "palette") return `var(${paletteToken(parsed.palette, solidShade)})`;
+  return parsed?.value;
+}
+
+const gradientStops = ["from", "to", "deg"] as const;
+
+type GradientStops = { readonly [Stop in (typeof gradientStops)[number]]?: string };
+
+export function gradientStopsOf(
+  given: unknown,
+  isPaletteName: (name: string) => boolean,
+): GradientStops {
+  if (!isRecord(given)) return {};
+  const stops = {
+    from: stopOf(given.from, isPaletteName),
+    to: stopOf(given.to, isPaletteName),
+    deg: Number.isFinite(given.deg) ? `${String(given.deg)}deg` : undefined,
+  };
+  return Object.fromEntries(Object.entries(stops).filter(([, value]) => value !== undefined));
+}
+
+export function gradientOf(
+  given: unknown,
+  isPaletteName: (name: string) => boolean,
+): Record<string, string> {
+  const stops = gradientStopsOf(given, isPaletteName);
+  return Object.fromEntries(
+    gradientStops.flatMap((stop) => {
+      const value = stops[stop];
+      return value === undefined ? [] : [[gradientProperties[stop], value]];
+    }),
+  );
 }

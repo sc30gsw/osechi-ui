@@ -24,7 +24,7 @@ const textArg = "children";
 const typedArg = "Saved again";
 const selectedProp = "variant";
 const configuratorStory = "button--configurator";
-const switchedArg = "autoContrast";
+const switchedArg = "fullWidth";
 const docsOfTheConfigurator = "button--docs";
 const typedAfterEmptying = "Go";
 const selectAll = process.platform === "darwin" ? "Meta" : "Control";
@@ -317,7 +317,7 @@ for (const mode of interfaceModes) {
           .poll(() => browser.locator(`#control-${switchedArg}`).isChecked(), {
             timeout: panelTimeout,
           })
-          .toBe(false);
+          .toBe(true);
         await expect
           .poll(() => code.textContent(), { timeout: panelTimeout })
           .toContain(switchedArg);
@@ -346,7 +346,7 @@ for (const mode of interfaceModes) {
         await field.press("Backspace");
         await expect
           .poll(() => code.textContent(), { timeout: panelTimeout })
-          .toContain("<Button autoContrast={false} />");
+          .toContain("<Button fullWidth />");
         await expect
           .poll(() => browser.locator(`#control-${textArg}`).inputValue(), {
             timeout: panelTimeout,
@@ -409,10 +409,11 @@ for (const mode of interfaceModes) {
               configurator
                 .getByRole("group", "Preview", { exact: true })
                 .getByRole("button")
-                .getAttribute("class"),
+                .getAttribute("data-block")
+                .then((value) => value !== null),
             { timeout: panelTimeout },
           )
-          .toContain("osechic-white-text");
+          .toBe(true);
         expect(await frame.locator("#stories").count()).toBe(0);
         expect(await frame.getByRole("button", /copy|show code/i).allTextContents()).toEqual([
           "Copy code",

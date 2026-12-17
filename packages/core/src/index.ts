@@ -53,11 +53,18 @@ export {
   alpha,
   colorsTuple,
   darken,
+  getContrastColor,
+  getGradient,
+  getPrimaryContrastColor,
   getPrimaryShade,
+  getThemeColor,
+  getVirtualColorContrast,
   isLightColor,
   lighten,
   luminance,
   type OsechiRgba,
+  type OsechiThemeColor,
+  parseThemeColor,
   rgba,
   toRgba,
 } from "#/src/color-functions.ts";
@@ -73,7 +80,7 @@ export {
   isColorScheme,
   type OsechiColorScheme,
 } from "#/src/color-schemes.ts";
-export { type ColorVariant } from "#/src/color-table.ts";
+export { type ColorVariant, type OsechiPalettes } from "#/src/color-table.ts";
 export { type ColorProps, type OsechiColor, type OsechiGradient } from "#/src/colors.ts";
 export { type OsechiComputedColorScheme } from "#/src/computed-color-scheme.ts";
 export { createModalsStack, type ModalsStack } from "#/src/create-modals-stack.ts";
@@ -102,5 +109,11 @@ export { OptionalPortal, type OptionalPortalProps } from "#/src/optional-portal.
 export { OsechiProvider, type OsechiProviderProps } from "#/src/osechi-provider.tsx";
 export { Portal, type PortalProps } from "#/src/portal.tsx";
 export { type TabsChangeDetails, type TabsChangeReason } from "#/src/tabs-change.ts";
+export {
+  isVirtualColor,
+  type OsechiColorsTuple,
+  type OsechiVirtualColor,
+  virtualColor,
+} from "#/src/theme-palettes.ts";
 export { Transition, type TransitionProps } from "#/src/transition.tsx";
 export { type TransitionName, type TransitionStyles } from "#/src/transitions.ts";

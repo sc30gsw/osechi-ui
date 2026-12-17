@@ -66,7 +66,6 @@ export type ButtonGroupSectionProps = ElementProps<
 const unlistedVariant = "default";
 const defaults = defaultsOf<ButtonGroupSectionProps>(buttonGroupSectionVariables)({
   variant: unlistedVariant,
-  autoContrast: true,
 });
 
 export function ButtonGroupSection(rawProps: ButtonGroupSectionProps) {

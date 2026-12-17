@@ -52,7 +52,7 @@ export const { handledKeys: builtHandledKeys, rootPart: builtRootPart } = (await
 const { resolveColor } = (await import(join(dist, "colors.js"))) as typeof Colors;
 
 export const defaultColorClasses: ReadonlySet<string> = new Set(
-  resolveColor({ variants: [], default: "filled" }, {}).classes,
+  resolveColor({ variants: [], default: "filled" }, {}, {}).classes,
 );
 
 export const themeModule = (await import(join(dist, "create-theme.js"))) as typeof CreateTheme;

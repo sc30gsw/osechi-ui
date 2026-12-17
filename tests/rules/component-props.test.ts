@@ -343,9 +343,9 @@ test(
         variant: '"default"',
       },
       Box: { component: '"div"' },
-      Button: { autoContrast: "true", component: '"button"', variant: '"filled"' },
+      Button: { component: '"button"', variant: '"filled"' },
       ButtonGroup: { borderWidth: "1", orientation: '"horizontal"' },
-      ButtonGroupSection: { autoContrast: "true", variant: '"default"' },
+      ButtonGroupSection: { variant: '"default"' },
       Center: { component: '"div"' },
       CloseButton: { component: '"button"', size: '"md"', variant: '"subtle"' },
       Collapse: {

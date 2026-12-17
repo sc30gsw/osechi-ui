@@ -227,7 +227,6 @@ const unlistedVariant = "filled";
 const defaults = defaultsOf<ButtonProps>(buttonVariables)({
   component: "button",
   variant: unlistedVariant,
-  autoContrast: true,
 });
 
 function isCompactSize(size: unknown): size is CompactSize {

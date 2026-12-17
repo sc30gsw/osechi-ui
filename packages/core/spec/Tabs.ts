@@ -222,7 +222,7 @@ export const tabsSpec: FunctionSpec<typeof reference> = {
       about: "prop autoContrast",
       fixture: tabs({ root: { color: "#123456", autoContrast: false } }),
       assert: ({ root, update }) => {
-        expect(computed(root, "--tabs-text-color"), "--tabs-text-color").toBe("white");
+        expect(computed(root, "--tabs-text-color"), "--tabs-text-color").toBe("#fff");
         update({ autoContrast: undefined });
         expect(computed(root, "--tabs-text-color"), "--tabs-text-color with autoContrast").toMatch(
           /#123456/,

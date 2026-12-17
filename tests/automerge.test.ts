@@ -116,7 +116,7 @@ describe("when auto-merge may be turned on", () => {
 describe("the automerge workflow", () => {
   test(
     "it is the only workflow on pull_request_target, runs only for the automerge label, writes only contents and pull requests in one job, and runs the script from the base branch's checkout",
-    { tags: ["rule:automerge-label-enables-merge"] },
+    { tags: ["rule:automerge-label-enables-merge", "rule:workflow-job-push-repository"] },
     () => {
       const workflow = workflowAt(automergeWorkflow);
       const job = workflow.jobs?.automerge;
@@ -126,11 +126,15 @@ describe("the automerge workflow", () => {
           JSON.stringify(workflowAt(file).on).includes("pull_request_target"),
         ),
       ).toEqual([automergeWorkflow]);
-      expect(workflow.on).toEqual({ pull_request_target: { types: ["labeled", "unlabeled"] } });
+      expect(workflow.on).toEqual({
+        pull_request_target: { types: ["labeled", "unlabeled", "synchronize", "edited"] },
+      });
       expect(workflow.permissions).toEqual({ contents: "read" });
       expect(Object.keys(workflow.jobs ?? {})).toEqual(["automerge"]);
       expect(job?.permissions).toEqual({ contents: "write", "pull-requests": "write" });
-      expect(job?.if).toBe(`\${{ github.event.label.name == '${automergeLabel}' }}`);
+      expect(job?.if).toBe(
+        `\${{ github.event.label.name == '${automergeLabel}' || (contains(fromJSON('["synchronize","edited"]'), github.event.action) && contains(github.event.pull_request.labels.*.name, '${automergeLabel}')) }}`,
+      );
       const [checkout, , run, ...rest] = job?.steps ?? [];
       expect(rest).toEqual([]);
       expect(checkout?.uses?.startsWith("actions/checkout@")).toBe(true);
@@ -144,12 +148,52 @@ describe("the automerge workflow", () => {
   );
 });
 
+type Answers = {
+  pull?: object;
+  rules?: unknown;
+  files?: string[];
+  graphql?: "errors" | "unavailable";
+};
+
+function answerTo(path: string, answers: Answers): { status: number; body: unknown } {
+  const pull = {
+    node_id: "PR_node",
+    auto_merge: null,
+    mergeable_state: "blocked",
+    state: "open",
+    draft: false,
+    base: { ref: "main", repo: { full_name: "owner/repo" } },
+    head: { sha: "a".repeat(40), repo: { full_name: "owner/repo" } },
+    ...answers.pull,
+  };
+  const graphql =
+    answers.graphql === "errors"
+      ? { errors: [{ message: "Pull request is not mergeable" }] }
+      : { data: {} };
+  const files = (answers.files ?? ["packages/core/src/Button.tsx"]).map((filename) => ({
+    filename,
+  }));
+  const known: Record<string, { status: number; body: unknown }> = {
+    "/repos/owner/repo/pulls/7": { status: 200, body: pull },
+    "/repos/owner/repo": { status: 200, body: { default_branch: "main" } },
+    "/repos/owner/repo/rules/branches/main": {
+      status: 200,
+      body: answers.rules ?? rulesetWithGate,
+    },
+    "/repos/owner/repo/pulls/7/files": { status: 200, body: files },
+    "/repos/owner/repo/issues/7/labels/automerge": { status: 200, body: [] },
+    "/repos/owner/repo/pulls/7/merge": { status: 200, body: {} },
+    "/graphql": { status: answers.graphql === "unavailable" ? 502 : 200, body: graphql },
+  };
+  return known[path] ?? { status: 404, body: {} };
+}
+
 describe("enable-automerge.ts against a stand-in for the API", () => {
   type Call = { method: string; path: string; body: string };
 
   async function runAgainst(
-    action: "labeled" | "unlabeled",
-    answers: { pull?: object; rules?: unknown; files?: string[] } = {},
+    action: "labeled" | "unlabeled" | "synchronize" | "edited",
+    answers: Answers = {},
   ): Promise<{ status: number | null; calls: Call[]; stdout: string; stderr: string }> {
     const calls: Call[] = [];
     const server = createServer((request, response) => {
@@ -160,36 +204,10 @@ describe("enable-automerge.ts against a stand-in for the API", () => {
       request.on("end", () => {
         const path = new URL(request.url ?? "/", "http://stand-in").pathname;
         calls.push({ method: request.method ?? "", path, body });
+        const answer = answerTo(path, answers);
+        response.statusCode = answer.status;
         response.setHeader("content-type", "application/json");
-        if (path === "/repos/owner/repo/pulls/7") {
-          response.end(
-            JSON.stringify({
-              node_id: "PR_node",
-              state: "open",
-              draft: false,
-              base: { ref: "main", repo: { full_name: "owner/repo" } },
-              head: { repo: { full_name: "owner/repo" } },
-              ...answers.pull,
-            }),
-          );
-        } else if (path === "/repos/owner/repo") {
-          response.end(JSON.stringify({ default_branch: "main" }));
-        } else if (path === "/repos/owner/repo/rules/branches/main") {
-          response.end(JSON.stringify(answers.rules ?? rulesetWithGate));
-        } else if (path === "/repos/owner/repo/pulls/7/files") {
-          response.end(
-            JSON.stringify(
-              (answers.files ?? ["packages/core/src/Button.tsx"]).map((filename) => ({ filename })),
-            ),
-          );
-        } else if (path === "/repos/owner/repo/issues/7/labels/automerge") {
-          response.statusCode = 200;
-          response.end("[]");
-        } else if (path === "/graphql") response.end(JSON.stringify({ data: {} }));
-        else {
-          response.statusCode = 404;
-          response.end("{}");
-        }
+        response.end(JSON.stringify(answer.body));
       });
     });
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -262,17 +280,71 @@ describe("enable-automerge.ts against a stand-in for the API", () => {
     },
   );
 
-  test("removing the label turns auto-merge off", async () => {
-    const run = await runAgainst("unlabeled");
+  const merged = (calls: Call[]) =>
+    calls.filter((call) => call.method === "PUT" && call.path.endsWith("/pulls/7/merge"));
+  const disabled = (calls: Call[]) =>
+    calls.filter(
+      (call) => call.path === "/graphql" && call.body.includes("disablePullRequestAutoMerge"),
+    );
+  const on = { auto_merge: { merge_method: "merge" } };
 
-    expect(run.status).toBe(0);
-    expect(
-      run.calls.filter(
-        (call) => call.path === "/graphql" && call.body.includes("disablePullRequestAutoMerge"),
-      ),
-    ).toHaveLength(1);
-    expect(enabled(run.calls)).toEqual([]);
-  });
+  test(
+    "a pull request that can already merge is merged with a merge commit, and a refusal by GitHub removes the label and fails the job",
+    { tags: ["rule:automerge-label-enables-merge"] },
+    async () => {
+      const clean = await runAgainst("labeled", { pull: { mergeable_state: "clean" } });
+      expect(clean.status).toBe(0);
+      expect(merged(clean.calls)).toHaveLength(1);
+      expect(merged(clean.calls)[0]?.body).toContain('"merge_method":"merge"');
+      expect(merged(clean.calls)[0]?.body).toContain("a".repeat(40));
+      expect(enabled(clean.calls)).toEqual([]);
+
+      const refused = await runAgainst("labeled", { graphql: "errors" });
+      expect(refused.status).toBe(1);
+      expect(labelRemoved(refused.calls)).toBe(true);
+      expect(refused.stderr).toContain("Pull request is not mergeable");
+
+      const already = await runAgainst("labeled", { pull: on });
+      expect(already.status).toBe(0);
+      expect(enabled(already.calls)).toEqual([]);
+    },
+  );
+
+  test(
+    "a push or an edit after the label runs the refusals again, and turns auto-merge off and removes the label when one holds",
+    { tags: ["rule:automerge-label-enables-merge"] },
+    async () => {
+      for (const action of ["synchronize", "edited"] as const) {
+        const harmless = await runAgainst(action, { pull: on });
+        expect(harmless.status, action).toBe(0);
+        expect(disabled(harmless.calls), action).toEqual([]);
+        expect(labelRemoved(harmless.calls), action).toBe(false);
+
+        const edited = await runAgainst(action, { pull: on, files: ["scripts/gate.ts"] });
+        expect(edited.status, action).toBe(1);
+        expect(disabled(edited.calls), action).toHaveLength(1);
+        expect(labelRemoved(edited.calls), action).toBe(true);
+      }
+    },
+  );
+
+  test(
+    "removing the label turns auto-merge off, and a failure to turn it off fails the job instead of reporting it off",
+    { tags: ["rule:automerge-label-enables-merge"] },
+    async () => {
+      const wasOn = await runAgainst("unlabeled", { pull: on });
+      expect(wasOn.status).toBe(0);
+      expect(disabled(wasOn.calls)).toHaveLength(1);
+      expect(enabled(wasOn.calls)).toEqual([]);
+
+      const wasOff = await runAgainst("unlabeled");
+      expect(wasOff.status).toBe(0);
+      expect(disabled(wasOff.calls)).toEqual([]);
+
+      const unreachable = await runAgainst("unlabeled", { pull: on, graphql: "unavailable" });
+      expect(unreachable.status).not.toBe(0);
+    },
+  );
 
   test("it refuses to run without its arguments and its token", async () => {
     const run = await new Promise<{ status: number | null; stderr: string }>((resolve) => {

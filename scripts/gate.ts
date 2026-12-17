@@ -154,14 +154,24 @@ export async function waitForGate(
 ): Promise<GateReading> {
   const started = now();
   for (;;) {
-    const input = await read();
-    if (input === "superseded") {
-      return {
-        verdict: "fail",
-        lines: ["The pull request has a newer head. The check of that head decides."],
+    let reading: GateReading;
+    try {
+      const input = await read();
+      if (input === "superseded") {
+        return {
+          verdict: "fail",
+          lines: ["The pull request has a newer head. The check of that head decides."],
+        };
+      }
+      reading = evaluateGate(input);
+    } catch (error) {
+      reading = {
+        verdict: "wait",
+        lines: [
+          `GitHub could not be read: ${error instanceof Error ? error.message : String(error)}`,
+        ],
       };
     }
-    const reading = evaluateGate(input);
     if (reading.verdict !== "wait") return reading;
     if (now() - started >= deadline) {
       return {

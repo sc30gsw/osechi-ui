@@ -247,6 +247,38 @@ describe("waiting for the gate", () => {
     },
   );
 
+  test(
+    "a read that fails is tried again a minute later, and one that never succeeds turns the gate red at the deadline naming the failure",
+    { tags: ["rule:pull-request-gate-requires-checks"] },
+    async () => {
+      let attempts = 0;
+      let clock = 0;
+      const flaky = {
+        read: async () => {
+          attempts += 1;
+          if (attempts === 1) throw new Error("GET answered 502");
+          return input();
+        },
+        sleep: async (milliseconds: number) => {
+          clock += milliseconds;
+        },
+        now: () => clock,
+      };
+      expect((await waitForGate(flaky)).verdict).toBe("pass");
+
+      const broken = {
+        read: async (): Promise<GateInput> => {
+          throw new Error("GET answered 502");
+        },
+        sleep: flaky.sleep,
+        now: flaky.now,
+      };
+      const reading = await waitForGate(broken);
+      expect(reading.verdict).toBe("fail");
+      expect(reading.lines.join("\n")).toContain("GitHub could not be read: GET answered 502");
+    },
+  );
+
   test("a pull request that has a newer head stops the old head's gate", async () => {
     const moved = reader(["superseded"]);
 
@@ -269,7 +301,7 @@ function neededBy(workflow: Workflow, name: string): string[] {
 
 describe("the gate workflow and the checks it names", () => {
   test(
-    "the gate workflow runs on every pull request, in a read-only gate job named gate that waits for the checks past the longest job's timeout",
+    "the gate workflow runs on every pull request, in a read-only gate job named gate whose deadline is longer than the timeout of any job of the workflows it waits for",
     { tags: ["rule:pull-request-gate-requires-checks"] },
     () => {
       const workflow = workflowAt(gateWorkflow);
@@ -279,9 +311,15 @@ describe("the gate workflow and the checks it names", () => {
       expect(Number(workflow.jobs?.[gateName]?.["timeout-minutes"]) * 60_000).toBeGreaterThan(
         gateDeadline,
       );
+      const longest = Math.max(
+        ...requiredChecks.flatMap(({ workflow: file }) =>
+          Object.values(workflowAt(file).jobs ?? {}).map((job) => Number(job["timeout-minutes"])),
+        ),
+      );
+      expect(gateDeadline).toBeGreaterThan(longest * 60_000);
       expect(
         gateJobProblems(workflow, gateName, gateStep, {
-          checkoutWith: { ref: "${{ github.event.pull_request.head.sha }}" },
+          checkoutWith: { ref: "${{ github.event.pull_request.base.sha }}" },
           env: {
             GITHUB_TOKEN: "${{ github.token }}",
             PULL_REQUEST: "${{ github.event.pull_request.number }}",

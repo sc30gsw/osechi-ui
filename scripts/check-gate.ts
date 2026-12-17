@@ -1,6 +1,6 @@
-import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
+import { field, numberAt, textAt } from "#/scripts/github-api.ts";
 import {
   type CheckRunReading,
   type GateInput,
@@ -28,8 +28,10 @@ if (
 
 const cache = new Map<string, { etag: string; body: unknown }>();
 
+const api = process.env.GITHUB_API_URL ?? "https://api.github.com";
+
 async function get(path: string): Promise<unknown> {
-  const url = `${process.env.GITHUB_API_URL ?? "https://api.github.com"}/repos/${repository}/${path}`;
+  const url = `${api}/repos/${repository}/${path}`;
   const cached = cache.get(url);
   const response = await fetch(url, {
     headers: {
@@ -47,45 +49,46 @@ async function get(path: string): Promise<unknown> {
   return body;
 }
 
-function member(value: unknown, key: string): unknown {
-  return typeof value === "object" && value !== null ? Reflect.get(value, key) : undefined;
-}
-
 function listOf(value: unknown, key: string): unknown[] {
-  const found = member(value, key);
+  const found = field(value, key);
   return Array.isArray(found) ? found : [];
 }
 
 function checkRunOf(raw: unknown): CheckRunReading {
-  const app = member(member(raw, "app"), "slug");
-  const conclusion = member(raw, "conclusion");
+  const app = field(field(raw, "app"), "slug");
+  const conclusion = field(raw, "conclusion");
   return {
-    id: Number(member(raw, "id")),
-    name: String(member(raw, "name")),
-    status: String(member(raw, "status")),
+    id: numberAt(raw, "id"),
+    name: textAt(raw, "name"),
+    status: textAt(raw, "status"),
     conclusion: typeof conclusion === "string" ? conclusion : null,
     app: typeof app === "string" ? app : undefined,
   };
 }
 
-function stringOf(value: unknown): string {
-  return typeof value === "string" ? value : "";
-}
-
 function statusOf(raw: unknown): StatusReading {
+  const description = field(raw, "description");
   return {
-    context: String(member(raw, "context")),
-    state: String(member(raw, "state")),
-    description: stringOf(member(raw, "description")),
+    context: textAt(raw, "context"),
+    state: textAt(raw, "state"),
+    description: typeof description === "string" ? description : "",
   };
 }
 
-function manifestHash(): string | undefined {
-  try {
-    return createHash("sha256").update(readFileSync(referenceCoverage.manifest)).digest("hex");
-  } catch {
-    return undefined;
-  }
+async function manifestHash(): Promise<string | undefined> {
+  const url = `${api}/repos/${repository}/contents/${referenceCoverage.manifest}?ref=${head}`;
+  const response = await fetch(url, {
+    headers: {
+      authorization: `Bearer ${token}`,
+      accept: "application/vnd.github.raw+json",
+      "x-github-api-version": "2022-11-28",
+    },
+  });
+  if (response.status === 404) return undefined;
+  if (!response.ok) throw new Error(`GET ${url} answered ${response.status}`);
+  return createHash("sha256")
+    .update(Buffer.from(await response.arrayBuffer()))
+    .digest("hex");
 }
 
 const pageSize = 100;
@@ -104,17 +107,19 @@ async function checkRunPages(): Promise<unknown[]> {
 
 async function read(): Promise<GateInput | "superseded"> {
   const pull = await get(`pulls/${pullRequest}`);
-  if (member(member(pull, "head"), "sha") !== head) return "superseded";
-  const [runs, combined] = await Promise.all([
+  if (field(field(pull, "head"), "sha") !== head) return "superseded";
+  const required = referenceCoverage.required;
+  const [runs, combined, hash] = await Promise.all([
     checkRunPages(),
-    get(`commits/${head}/status?per_page=${pageSize}`),
+    required ? get(`commits/${head}/status?per_page=${pageSize}`) : undefined,
+    required ? manifestHash() : undefined,
   ]);
   return {
     head: head ?? "",
     checkRuns: runs.map(checkRunOf),
     statuses: listOf(combined, "statuses").map(statusOf),
-    manifestHash: manifestHash(),
-    referenceRequired: referenceCoverage.required,
+    manifestHash: hash,
+    referenceRequired: required,
   };
 }
 

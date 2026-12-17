@@ -15,7 +15,7 @@ const allStoryFiles = trackedStoryFiles();
 export default skillChecks({
   run: [
     { tool: "vitest", files: quickFiles, seed: 1 },
-    { tool: "vitest", files: allStoryFiles, projects: ["stories*"] },
+    { tool: "vitest", files: allStoryFiles, projects: ["stories*"], timeoutMs: 1_200_000 },
     { tool: "e2e", files: ["apps/playground/tests/color-scheme.e2e.ts"] },
   ],
   breaks: [

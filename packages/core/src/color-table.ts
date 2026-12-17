@@ -24,12 +24,12 @@ export const palettes = [
   "orange",
 ] as const;
 
-export const shadeNumbers = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"] as const;
-
-export const shades = [...shadeNumbers, "contrast"] as const;
+export const shades = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "contrast"] as const;
 
 type TokenPalette = (typeof palettes)[number];
 export type Shade = (typeof shades)[number];
+
+export const shadeNumbers = shades.filter((shade) => shade !== "contrast");
 
 export const primaryName = "primary";
 export const primaryPalette = "blue" satisfies TokenPalette;

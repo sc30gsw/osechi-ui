@@ -553,3 +553,20 @@ test(
     }
   },
 );
+
+test(
+  "the text on a theme palette of an hsl() grey just over the crossover is the theme's black, on the side the browser picks for the same colour given as it is",
+  { tags: ["rule:theme-colour-keys", "rule:colour-functions-reference"] },
+  () => {
+    const grey = "hsl(0 0% 46.05%)";
+    const black = testColours.olive;
+    expect(inSrgb(painted({ theme: {}, scheme: "light", props: { color: grey } }, "color"))).toBe(
+      inSrgb("rgb(0, 0, 0)"),
+    );
+    const theme = { colors: { ash: library.colorsTuple(grey) }, black };
+    expect(painted({ theme, scheme: "light", props: { color: "ash" } }, "color")).toBe(black);
+    expect(library.getContrastColor({ color: grey, theme })).toBe(
+      library.getContrastColor({ color: "#ffffff", theme }),
+    );
+  },
+);

@@ -113,16 +113,18 @@ function hslToRgba(color: string): OsechiRgba | undefined {
     [chroma, 0, x],
   ][Math.min(Math.floor(sector), 5)] ?? [0, 0, 0];
   return {
-    r: between(Math.round(((r ?? 0) + m) * 255), 0, 255),
-    g: between(Math.round(((g ?? 0) + m) * 255), 0, 255),
-    b: between(Math.round(((b ?? 0) + m) * 255), 0, 255),
+    r: between(((r ?? 0) + m) * 255, 0, 255),
+    g: between(((g ?? 0) + m) * 255, 0, 255),
+    b: between(((b ?? 0) + m) * 255, 0, 255),
     a: between(a, 0, 1),
   };
 }
 
-/** Reads a hex colour of 3, 4, 6 or 8 digits, an `rgb()` or `rgba()` colour with commas or spaces and a slash before the alpha, and an `hsl()` or `hsla()` colour with commas or with spaces and a slash. Channels are held between 0 and 255 and the alpha between 0 and 1. Anything else, an `rgb()` with a missing channel included, reads as opaque black. */
+/** Reads a hex colour of 3, 4, 6 or 8 digits, an `rgb()` or `rgba()` colour with commas or spaces and a slash before the alpha, and an `hsl()` or `hsla()` colour with commas or with spaces and a slash. Channels are held between 0 and 255, an `hsl()` colour's rounded to whole numbers, and the alpha between 0 and 1. Anything else, an `rgb()` with a missing channel included, reads as opaque black. */
 export function toRgba(color: string): OsechiRgba {
-  return readRgba(color) ?? black;
+  const read = readRgba(color) ?? black;
+  if (!color.trim().startsWith("hsl")) return read;
+  return { r: Math.round(read.r), g: Math.round(read.g), b: Math.round(read.b), a: read.a };
 }
 
 function readRgba(color: string): OsechiRgba | undefined {
@@ -174,7 +176,7 @@ function linear(channel: number): number {
   return channel <= 0.039_28 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
 }
 
-/** The relative luminance from 0 to 1 of a colour that `toRgba` reads, and the lightness of an `oklch()` colour as a fraction. */
+/** The relative luminance from 0 to 1 of a colour that `toRgba` reads, from the channels of an `hsl()` colour before `toRgba` rounds them, as the browser takes them, and the lightness of an `oklch()` colour as a fraction. */
 export function luminance(color: string): number {
   if (color.startsWith("oklch(")) {
     const matches = /^oklch\(\s*([-+]?(?:\d*\.)?\d+)(%?)/i.exec(color);
@@ -182,7 +184,7 @@ export function luminance(color: string): number {
     const lightness = Number.parseFloat(matches[1] ?? "0");
     return between(matches[2] === "%" ? lightness / 100 : lightness, 0, 1);
   }
-  return luminanceOf(toRgba(color));
+  return luminanceOf(readRgba(color) ?? black);
 }
 
 function luminanceOf({ r, g, b }: OsechiRgba): number {

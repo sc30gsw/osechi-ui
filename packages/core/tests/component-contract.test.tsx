@@ -31,6 +31,7 @@ import {
   elementsToRender,
   inAnyCase,
   ownAttributeKeys,
+  type PartAttributeCase,
   partAttributeCases,
   partClassTokens,
   declaredStyleProp,
@@ -1058,6 +1059,88 @@ const ownKeySet: ReadonlySet<string> = new Set(ownAttributeKeys);
 const isWrittenValue = (value: unknown): value is string | number | boolean =>
   typeof value === "string" || typeof value === "number" || typeof value === "boolean";
 
+type PartAttributeProps = {
+  readonly attributes: Record<string, Record<string, unknown>>;
+  readonly direct: Record<string, unknown>;
+  readonly lowerBelow: string;
+  readonly lowerAria: string;
+  readonly ariaDescriptionKey: string;
+};
+
+function partAttributeProps(
+  cases: readonly PartAttributeCase[],
+  controlPart: string,
+  rootNullish: unknown,
+  ariaDescriptionKey: string,
+): PartAttributeProps {
+  const attributes: Record<string, Record<string, unknown>> = {};
+  const direct: Record<string, unknown> = { "data-below": rootNullish };
+  let lowerBelow = "";
+  let lowerAria = "";
+  for (const entry of cases) {
+    const given: Record<string, unknown> = { [entry.consumerKey]: entry.consumerValue };
+    if (entry.part === controlPart) {
+      lowerBelow = entry.lowerValue;
+      lowerAria = entry.lowerValue;
+      given["data-below"] = entry.lowerValue;
+      given["aria-description"] = entry.lowerValue;
+      direct[ariaDescriptionKey] = entry.upperValue;
+    }
+    for (const [canonical, writtenKey, value] of entry.ownOverrides) {
+      given[writtenKey] = value;
+      if (entry.part !== controlPart || isWrittenValue(value)) continue;
+      if (canonical.startsWith("aria-")) direct[writtenKey] = value;
+      else if (value === undefined || value === null) direct[canonical] = value;
+    }
+    attributes[entry.part] = given;
+  }
+  return { attributes, direct, lowerBelow, lowerAria, ariaDescriptionKey };
+}
+
+function expectPartAttributes({
+  name,
+  html,
+  entry,
+  ownByPart,
+  controlPart,
+  given,
+}: {
+  readonly name: string;
+  readonly html: string;
+  readonly entry: PartAttributeCase;
+  readonly ownByPart: Readonly<Record<string, Record<string, string | true>>>;
+  readonly controlPart: string;
+  readonly given: PartAttributeProps;
+}) {
+  const matched = elementsOf(html).filter((element) => partsOn(name, element).includes(entry.part));
+  expect(matched.length, `${name} ${entry.part}: at least one element`).toBeGreaterThan(0);
+  for (const element of matched) {
+    expect(
+      valuesOf(element, entry.consumerKey),
+      `${name} ${entry.part}: consumer ${entry.consumerKey}`,
+    ).toEqual([entry.consumerValue]);
+    if (entry.part === controlPart) {
+      expect(
+        valuesOf(element, "data-below"),
+        `${name} ${entry.part}: nullish direct data-below must not hide attributes.${entry.part}`,
+      ).toEqual([given.lowerBelow]);
+      expect(
+        valuesOf(element, "aria-description"),
+        `${name} ${entry.part}: unwritten direct ${given.ariaDescriptionKey} must not hide attributes.${entry.part}`,
+      ).toEqual([given.lowerAria]);
+    }
+    for (const [canonical, , value] of entry.ownOverrides) {
+      const baselineValue = ownByPart[entry.part]?.[canonical];
+      if (!isWrittenValue(value) && baselineValue !== undefined) {
+        expect(
+          valuesOf(element, canonical),
+          `${name} ${entry.part}: unwritten ${canonical} must keep component's own value`,
+        ).toEqual([baselineValue]);
+      }
+    }
+  }
+}
+
 test.for(builtComponents)(
   "%s merges attributes.<part> for every part in any case, keeps a component's own or lower-source attribute when a higher source passes an unwritten value, and lets a written consumer attribute win unless the component owns it",
   async (name, context) => {
@@ -1086,71 +1169,10 @@ test.for(builtComponents)(
         fc.constantFrom(undefined, null),
         inAnyCase("aria-description"),
         (cases, rootNullish, ariaDescriptionKey) => {
-          const consumerAttributes: Record<string, Record<string, unknown>> = {};
-          const directProps: Record<string, unknown> = {
-            "data-below": rootNullish,
-          };
-          let lowerBelow = "";
-          let lowerAria = "";
+          const given = partAttributeProps(cases, controlPart, rootNullish, ariaDescriptionKey);
+          const html = render(name, { attributes: given.attributes, ...given.direct });
           for (const entry of cases) {
-            const given: Record<string, unknown> = {
-              [entry.consumerKey]: entry.consumerValue,
-            };
-            if (entry.part === controlPart) {
-              lowerBelow = entry.lowerValue;
-              lowerAria = entry.lowerValue;
-              given["data-below"] = entry.lowerValue;
-              given["aria-description"] = entry.lowerValue;
-              directProps[ariaDescriptionKey] = entry.upperValue;
-            }
-            for (const [canonical, writtenKey, value] of entry.ownOverrides) {
-              given[writtenKey] = value;
-              if (entry.part === controlPart && !isWrittenValue(value)) {
-                if (canonical.startsWith("aria-")) {
-                  directProps[writtenKey] = value;
-                } else if (value === undefined || value === null) {
-                  directProps[canonical] = value;
-                }
-              }
-            }
-            consumerAttributes[entry.part] = given;
-          }
-          const html = render(name, {
-            attributes: consumerAttributes,
-            ...directProps,
-          });
-          for (const entry of cases) {
-            const matched = elementsOf(html).filter((element) =>
-              partsOn(name, element).includes(entry.part),
-            );
-            expect(matched.length, `${name} ${entry.part}: at least one element`).toBeGreaterThan(
-              0,
-            );
-            for (const element of matched) {
-              expect(
-                valuesOf(element, entry.consumerKey),
-                `${name} ${entry.part}: consumer ${entry.consumerKey}`,
-              ).toEqual([entry.consumerValue]);
-              if (entry.part === controlPart) {
-                expect(
-                  valuesOf(element, "data-below"),
-                  `${name} ${entry.part}: nullish direct data-below must not hide attributes.${entry.part}`,
-                ).toEqual([lowerBelow]);
-                expect(
-                  valuesOf(element, "aria-description"),
-                  `${name} ${entry.part}: unwritten direct ${ariaDescriptionKey} must not hide attributes.${entry.part}`,
-                ).toEqual([lowerAria]);
-              }
-              for (const [canonical, , value] of entry.ownOverrides) {
-                const baselineValue = ownByPart[entry.part]?.[canonical];
-                if (!isWrittenValue(value) && baselineValue !== undefined) {
-                  expect(
-                    valuesOf(element, canonical),
-                    `${name} ${entry.part}: unwritten ${canonical} must keep component's own value`,
-                  ).toEqual([baselineValue]);
-                }
-              }
-            }
+            expectPartAttributes({ name, html, entry, ownByPart, controlPart, given });
           }
         },
       ),

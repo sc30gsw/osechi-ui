@@ -64,44 +64,50 @@ type LocatorCounts = {
   nonExactNames: number;
 };
 
+function nameOptionOf(options: ts.ObjectLiteralExpression): ts.Node | undefined {
+  const property = options.properties.find(
+    (candidate) =>
+      (ts.isPropertyAssignment(candidate) || ts.isShorthandPropertyAssignment(candidate)) &&
+      ts.isIdentifier(candidate.name) &&
+      candidate.name.text === "name",
+  );
+  if (property !== undefined && ts.isPropertyAssignment(property)) return property.initializer;
+  if (property !== undefined && ts.isShorthandPropertyAssignment(property)) return property.name;
+  return undefined;
+}
+
+function isLooseRoleName(node: ts.CallExpression): boolean {
+  const options = node.arguments[1];
+  if (options === undefined) return false;
+  if (!ts.isObjectLiteralExpression(options)) return !isRegExpArgument(options);
+  const name = nameOptionOf(options);
+  return name !== undefined && !isRegExpArgument(name) && !hasExactTrue(options);
+}
+
+function isLooseTextName(node: ts.CallExpression): boolean {
+  return (
+    node.arguments.length >= 1 &&
+    !isRegExpArgument(node.arguments[0]) &&
+    !hasExactTrue(node.arguments[1])
+  );
+}
+
+function isLooseName(node: ts.CallExpression, method: string): boolean {
+  if (method === "getByRole") return isLooseRoleName(node);
+  return textQueryMethods.has(method) && isLooseTextName(node);
+}
+
 function countInSource(source: ts.SourceFile): LocatorCounts {
-  let pageReads = 0;
-  let nonExactNames = 0;
+  const counts: LocatorCounts = { pageReads: 0, nonExactNames: 0 };
   for (const node of descendants(source)) {
     if (!ts.isCallExpression(node) || !ts.isPropertyAccessExpression(node.expression)) continue;
     const method = node.expression.name.text;
     if (queryMethods.has(method) && isPageReceiver(node.expression.expression)) {
-      pageReads += 1;
+      counts.pageReads += 1;
     }
-    if (method === "getByRole" && node.arguments.length >= 2) {
-      const options = node.arguments[1];
-      if (ts.isObjectLiteralExpression(options)) {
-        const nameProperty = options.properties.find(
-          (property) =>
-            (ts.isPropertyAssignment(property) || ts.isShorthandPropertyAssignment(property)) &&
-            ts.isIdentifier(property.name) &&
-            property.name.text === "name",
-        );
-        if (nameProperty) {
-          const value = ts.isPropertyAssignment(nameProperty)
-            ? nameProperty.initializer
-            : ts.isShorthandPropertyAssignment(nameProperty)
-              ? nameProperty.name
-              : undefined;
-          if (!isRegExpArgument(value) && !hasExactTrue(options)) {
-            nonExactNames += 1;
-          }
-        }
-      } else if (!isRegExpArgument(options)) {
-        nonExactNames += 1;
-      }
-    } else if (textQueryMethods.has(method) && node.arguments.length >= 1) {
-      if (!isRegExpArgument(node.arguments[0]) && !hasExactTrue(node.arguments[1])) {
-        nonExactNames += 1;
-      }
-    }
+    if (isLooseName(node, method)) counts.nonExactNames += 1;
   }
-  return { pageReads, nonExactNames };
+  return counts;
 }
 
 test(

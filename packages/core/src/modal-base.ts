@@ -9,6 +9,7 @@ import {
 } from "solid-js";
 import { isServer, type JSX } from "@solidjs/web";
 import type { BoxMod } from "#/src/box-mod.ts";
+import { everyKeyOf } from "#/src/every-key.ts";
 import { type Behaviour, createBehaviour, dialog } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
 import { modalMotion, type ModalTransitionProps } from "#/src/modal-motion.ts";
@@ -70,6 +71,31 @@ const defaultTransitionProps = {
   duration: 200,
   transition: "fade-down",
 } as const satisfies ModalTransitionProps;
+
+export const modalRootPropNames = everyKeyOf<ModalRootOwnProps>()([
+  "opened",
+  "onClose",
+  "stackId",
+  "closeOnEscape",
+  "closeOnClickOutside",
+  "trapFocus",
+  "returnFocus",
+  "lockScroll",
+  "keepMounted",
+  "keepMountedMode",
+  "size",
+  "radius",
+  "padding",
+  "shadow",
+  "zIndex",
+  "centered",
+  "fullScreen",
+  "yOffset",
+  "xOffset",
+  "transitionProps",
+  "onEnterTransitionEnd",
+  "onExitTransitionEnd",
+]);
 
 export const modalRootDefaults = {
   closeOnEscape: true,

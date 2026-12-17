@@ -1,10 +1,10 @@
 import { renderToString } from "@solidjs/web";
 import fc from "fast-check";
 import { expect, test } from "vite-plus/test";
-import { consumerToken } from "#/tests/arbitraries.ts";
+import { consumerToken, inAnyCase } from "#/tests/arbitraries.ts";
 import { library } from "#/tests/built-library.ts";
 import { render } from "#/tests/fixture-markup.ts";
-import { elementsOf, valuesOf } from "#/tests/markup.ts";
+import { elementsOf, valuesInAnyCase, valuesOf } from "#/tests/markup.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 
 test("the server writes no key of a Modal part's attributes that is not an attribute name or whose value is an object, a null-prototype object or a list, as the browser does not", () => {
@@ -99,12 +99,12 @@ const labelledByWays = [
   "Modal attributes",
 ] as const;
 
-type LabelledBy = { way: (typeof labelledByWays)[number]; label: string } | undefined;
+type LabelledBy = { way: (typeof labelledByWays)[number]; key: string; label: string } | undefined;
 
 function dialogLabelOf(given: LabelledBy, titled: boolean) {
   const { Modal, OsechiProvider } = library;
   const on = (way: (typeof labelledByWays)[number]) =>
-    given?.way === way ? { "aria-labelledby": given.label } : {};
+    given?.way === way ? { [given.key]: given.label } : {};
   const themed = "ModalContent";
   const theme = { components: { [themed]: { defaultProps: on("theme") } } };
   const html = renderToString(() => (
@@ -132,18 +132,23 @@ function dialogLabelOf(given: LabelledBy, titled: boolean) {
   if (dialog === undefined) throw new Error(`no dialog in ${html}`);
   const heading = elementsOf(html).find((element) => element.tag === "h2");
   return {
-    labelledBy: valuesOf(dialog, "aria-labelledby"),
+    labelledBy: valuesInAnyCase(dialog, "aria-labelledby"),
     headingId: heading === undefined ? [] : valuesOf(heading, "id"),
   };
 }
 
-test("the server names a Modal's dialog by the aria-labelledby a consumer gives its content, by prop, by attributes on Modal.Root or Modal, or by the theme, over its Modal.Title, and by the title when none is given", async (context) => {
+test("the server names a Modal's dialog by the aria-labelledby a consumer gives its content, in any case, by prop, by attributes on Modal.Root or Modal, or by the theme, over its Modal.Title, and by the title when none is given", async (context) => {
   await assertProperty(
     context,
     fc.property(
-      fc.option(fc.record({ way: fc.constantFrom(...labelledByWays), label: consumerToken }), {
-        nil: undefined,
-      }),
+      fc.option(
+        fc.record({
+          way: fc.constantFrom(...labelledByWays),
+          key: inAnyCase("aria-labelledby"),
+          label: consumerToken,
+        }),
+        { nil: undefined },
+      ),
       fc.boolean(),
       (given, titled) => {
         const shown = given?.way === "Modal attributes" || titled;
@@ -154,6 +159,25 @@ test("the server names a Modal's dialog by the aria-labelledby a consumer gives 
     ),
   );
 });
+
+test.each(
+  labelledByWays.flatMap((way) =>
+    [null, { nested: true }, ["h"]].flatMap((label) =>
+      [true, false].map((titled) => ({ way, label, titled })),
+    ),
+  ),
+)(
+  "the server writes nothing of an aria-labelledby that is $label given by $way, and names the dialog as with none given, titled: $titled",
+  ({ way, label, titled }) => {
+    const shown = way === "Modal attributes" || titled;
+    const { labelledBy, headingId } = dialogLabelOf(
+      { way, key: "aria-labelledby", label: label as never },
+      titled,
+    );
+
+    expect(labelledBy).toEqual(shown ? headingId : []);
+  },
+);
 
 test("each Modal.Title with no id of its own gets an id of its own, and the dialog names the first", () => {
   const { Modal } = library;

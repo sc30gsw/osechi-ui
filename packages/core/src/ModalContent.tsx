@@ -7,7 +7,6 @@ import {
   defaultsOf,
   type ElementProps,
   extend,
-  type PartAttributes,
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
@@ -91,25 +90,12 @@ const defaults = defaultsOf<ModalContentProps>("ModalContent")({});
 export function ModalContent(rawProps: ModalContentProps) {
   const props = withDefaults(defaults, rawProps);
   const modal = useModal("Modal.Content");
-  const carried = modal.carried({ root: "content" });
-  const labelledBy = (attributes: PartAttributes | undefined) => {
-    const given = attributes?.["aria-labelledby"];
-    return given === undefined ? undefined : String(given);
-  };
   const { root } = modal.behaviour.bind(
     createParts("ModalContent", styles, props, {
       keep: ["children"],
       mod: modal.contentMod,
-      own: {
-        get "aria-labelledby"() {
-          return (
-            labelledBy(props.attributes?.root) ??
-            labelledBy(carried.from.attributes?.content) ??
-            modal.labelledBy()
-          );
-        },
-      },
-      carried,
+      fallback: { "aria-labelledby": modal.labelledBy },
+      carried: modal.carried({ root: "content" }),
     }),
     {
       root: {

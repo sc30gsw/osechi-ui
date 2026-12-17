@@ -377,16 +377,17 @@ function mountedParts(view: () => JSX.Element) {
   };
 }
 
-test.each([
-  ["Modal.Content", true],
-  ["Modal.Content", false],
-  ["Modal.Root attributes", true],
-  ["Modal.Root attributes", false],
-])(
-  "a dialog whose aria-labelledby a consumer gives by %s, with a Modal.Title: %s, is named by the consumer's element",
-  async (way, titled) => {
+test.each(
+  ["Modal.Content", "Modal.Root attributes"].flatMap((way) =>
+    ["aria-labelledby", "ARIA-LABELLEDBY", "Aria-Labelledby"].flatMap((key) =>
+      [true, false].map((titled) => [way, key, titled] as const),
+    ),
+  ),
+)(
+  "a dialog whose aria-labelledby a consumer gives by %s as %s, with a Modal.Title: %s, is named by the consumer's element",
+  async (way, key, titled) => {
     const { Modal } = library;
-    const given = { "aria-labelledby": "profile-heading" };
+    const given = { [key]: "profile-heading" };
     using page = mountedParts(() => (
       <Modal.Root opened attributes={{ content: way === "Modal.Content" ? {} : given }}>
         <Modal.Content {...(way === "Modal.Content" ? given : {})}>

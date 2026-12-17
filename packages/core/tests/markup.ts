@@ -106,6 +106,12 @@ export function valuesOf(element: Element, name: string): (string | true)[] {
   return element.attributes.filter(([found]) => found === name).map(([, value]) => value);
 }
 
+export function valuesInAnyCase(element: Element, name: string): (string | true)[] {
+  return element.attributes
+    .filter(([found]) => found.toLowerCase() === name.toLowerCase())
+    .map(([, value]) => value);
+}
+
 export function classesOf(element: Element): string[] {
   return String(valuesOf(element, "class")[0] ?? "")
     .split(/\s+/)

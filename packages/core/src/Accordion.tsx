@@ -233,7 +233,7 @@ export function Accordion(rawProps: AccordionProps) {
           keepMounted: () => props.keepMounted,
           keepMountedMode: () => props.keepMountedMode,
           onKeyDown,
-          carried: carrierOf("Accordion", props, theme, false),
+          carried: carrierOf("Accordion", props, theme, { passesUnstyled: false }),
         }}
       >
         {props.children}

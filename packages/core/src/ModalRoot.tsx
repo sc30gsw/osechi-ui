@@ -5,6 +5,7 @@ import {
   ModalContext,
   type ModalPart,
   modalRootDefaults,
+  modalRootPropNames,
   type ModalRootOwnProps,
 } from "#/src/modal-base.ts";
 import { modalRootVariables } from "#/src/ModalRoot.variables.ts";
@@ -58,26 +59,7 @@ export function ModalRoot(rawProps: ModalRootProps) {
       "modal-x-offset": "xOffset",
     },
     mod: () => [sizeMod(props.size), { centered: props.centered, fullScreen: props.fullScreen }],
-    keep: [
-      "children",
-      "size",
-      "centered",
-      "fullScreen",
-      "opened",
-      "onClose",
-      "stackId",
-      "closeOnEscape",
-      "closeOnClickOutside",
-      "trapFocus",
-      "returnFocus",
-      "lockScroll",
-      "keepMounted",
-      "keepMountedMode",
-      "transitionProps",
-      "onEnterTransitionEnd",
-      "onExitTransitionEnd",
-      ...displayPropNames,
-    ],
+    keep: ["children", ...modalRootPropNames, ...displayPropNames],
     hiddenByStyle: base.hiddenByStyle,
     keptStyle: base.motion,
   });
@@ -86,7 +68,7 @@ export function ModalRoot(rawProps: ModalRootProps) {
       <ModalContext
         value={{
           ...base,
-          carried: carrierOf("ModalRoot", props, theme, true),
+          carried: carrierOf("ModalRoot", props, theme, { passesUnstyled: true }),
         }}
       >
         {props.children}

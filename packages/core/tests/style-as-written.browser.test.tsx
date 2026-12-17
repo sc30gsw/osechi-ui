@@ -77,6 +77,31 @@ test("a string style on Collapse that gives a custom property an empty value set
   expect(getComputedStyle(page.root).color).toBe("rgb(1, 2, 3)");
 });
 
+const escapedLineBreaks = 'font-family: "a\\\r\nb"; --label: "x\\\r\ny"';
+
+function quotedValues(element: HTMLElement) {
+  const computed = getComputedStyle(element);
+  return { fontFamily: computed.fontFamily, label: computed.getPropertyValue("--label") };
+}
+
+test("a string style on Box keeps a quoted value whose backslash escapes a CR LF line break, as a plain element does", () => {
+  using page = mounted(() => <Box style={escapedLineBreaks}>x</Box>);
+  const plain = plainWith(page.host, escapedLineBreaks);
+  expect(quotedValues(plain).label).not.toBe("");
+  expect(quotedValues(page.root)).toEqual(quotedValues(plain));
+});
+
+test("a string style on Collapse keeps a quoted value whose backslash escapes a CR LF line break, as a plain element does", () => {
+  using page = mounted(() => (
+    <Collapse expanded style={escapedLineBreaks}>
+      x
+    </Collapse>
+  ));
+  const plain = plainWith(page.host, escapedLineBreaks);
+  expect(quotedValues(plain).label).not.toBe("");
+  expect(quotedValues(page.root)).toEqual(quotedValues(plain));
+});
+
 test("a longhand after its shorthand in a string style wins over the part's own value of the longhand", () => {
   using page = mounted(() => (
     <Box styles={{ root: { "margin-top": "10px" } }} style="margin: 0; margin-top: 5px">

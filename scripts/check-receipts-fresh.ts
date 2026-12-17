@@ -18,7 +18,9 @@ const usage = "usage: check-receipts-fresh.ts --base <commit> --head <commit> --
 const pageSize = 100;
 const pagesToRead = 3;
 
-function receiptsOfRun(run: number) {
+type Reading = { receipts: Receipt[]; unreadable?: string };
+
+function receiptsOfRun(run: number): Reading {
   try {
     const jobs = ghApiJson(`repos/{owner}/{repo}/actions/runs/${run}/jobs`, [
       "-X",
@@ -27,11 +29,17 @@ function receiptsOfRun(run: number) {
       "per_page=100",
     ]);
     const job = receiptsJobIdOf(jobs);
-    return job === undefined
-      ? []
-      : receiptsInLog(ghApiText(`repos/{owner}/{repo}/actions/jobs/${job}/logs`));
-  } catch {
-    return [];
+    return {
+      receipts:
+        job === undefined
+          ? []
+          : receiptsInLog(ghApiText(`repos/{owner}/{repo}/actions/jobs/${job}/logs`)),
+    };
+  } catch (error) {
+    return {
+      receipts: [],
+      unreadable: `Passed over run ${run}: ${error instanceof Error ? error.message : String(error)}`,
+    };
   }
 }
 
@@ -67,6 +75,7 @@ function owedAt(base: string, head: string) {
 
 function stillOwedAfterReading(branch: string, owed: Receipt[]) {
   const seen = new Set<number>();
+  const unreadable: string[] = [];
   let left = owed;
   for (const listRuns of [
     () => runsOf([`branch=${branch}`]),
@@ -76,10 +85,12 @@ function stillOwedAfterReading(branch: string, owed: Receipt[]) {
       if (left.length === 0) break;
       if (seen.has(run)) continue;
       seen.add(run);
-      left = stillOwed(left, receiptsOfRun(run));
+      const read = receiptsOfRun(run);
+      if (read.unreadable !== undefined) unreadable.push(read.unreadable);
+      left = stillOwed(left, read.receipts);
     }
   }
-  return left;
+  return { left, unreadable };
 }
 
 function main(): number {
@@ -98,8 +109,9 @@ function main(): number {
       console.log("No check skill's covered tree changed, so no receipt is owed.");
       return 0;
     }
-    const left = stillOwedAfterReading(branch, owed);
-    for (const receipt of left) console.error(problemOf(receipt, branch));
+    const { left, unreadable } = stillOwedAfterReading(branch, owed);
+    for (const line of unreadable) console.error(line);
+    for (const receipt of left) console.error(problemOf(receipt, branch, unreadable.length));
     return left.length === 0 ? 0 : 1;
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));

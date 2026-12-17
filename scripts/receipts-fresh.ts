@@ -35,8 +35,8 @@ export function stillOwed(owed: readonly Receipt[], found: readonly Receipt[]): 
   );
 }
 
-export function problemOf({ skill, digest }: Receipt, branch: string): string {
-  return `${skill} owes a skill-check receipt at ${digest}, and no run of ${skillChecksWorkflow} whose ${receiptsJob} job passed printed it, on ${branch} or started by hand. Push the last code commit with a Skill-Checks: run line at the end of its message, or run the workflow by hand for the skill with the branch as its ref input, as step 3 of open-pull-request says.`;
+export function problemOf({ skill, digest }: Receipt, branch: string, unreadable = 0): string {
+  return `${skill} owes a skill-check receipt at ${digest}, and no run of ${skillChecksWorkflow} whose ${receiptsJob} job passed printed it, on ${branch} or started by hand. Push the last code commit with a Skill-Checks: run line at the end of its message, or run the workflow by hand for the skill with the branch as its ref input, as step 3 of open-pull-request says.${unreadable === 0 ? "" : ` ${unreadable} run${unreadable === 1 ? "" : "s"} could not be read, so run this job again first: a run that printed the digest may be among them.`}`;
 }
 
 export function runIdsOf(
@@ -52,7 +52,7 @@ export function runIdsOf(
 }
 
 export function mayHoldReceipts(conclusion: unknown): boolean {
-  return conclusion !== "skipped" && conclusion !== "cancelled";
+  return conclusion !== "skipped";
 }
 
 export function receiptsJobIdOf(answer: unknown): number | undefined {

@@ -43,7 +43,7 @@ export type ModalRootOwnProps = OpenedProps & {
   keepMountedMode?: KeepMountedMode;
   /** The content's width, `--modal-size`: a key of the `modal-size` scale (`md` unless given), `auto` to fit what it holds, a number of pixels or any CSS length. */
   size?: VariableProp<typeof modalRootVariables, "modal-size", ScaleValue<"modal-size"> | "auto">;
-  /** The content's corners, `--modal-radius`: a key of the `radius` scale, a number of pixels or any CSS length; the theme's default radius unless given. */
+  /** The content's corners, `--modal-radius`: a key of the `radius` scale, a number of pixels or any CSS length; unless given, the theme's default radius, or with none the `3xl` radius up to 2rem, so a theme whose `3xl` is larger does not round the dialog further. */
   radius?: VariableProp<typeof modalRootVariables, "modal-radius">;
   /** The header's and the body's padding, `--mb-padding`: a key of the `spacing` scale (`md` unless given), a number of pixels or any CSS length. */
   padding?: VariableProp<typeof modalRootVariables, "mb-padding">;

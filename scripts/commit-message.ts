@@ -1,4 +1,4 @@
-import { fixesWithoutATest } from "#/scripts/fixes-carry-tests.ts";
+import { fixesFailsFirstCannotCredit, fixesWithoutATest } from "#/scripts/fixes-carry-tests.ts";
 import { hunksOf, sessionTrailerKey } from "#/scripts/git.ts";
 import { carriesTheSession, claudeCode, missingSessionTrailer } from "#/scripts/session-trailer.ts";
 
@@ -94,13 +94,13 @@ export function unmeasuredTimeoutProblems({
 }
 
 export function commitMessageProblems(pending: PendingCommit): string[] {
+  const staged = { sha: "staged", ...pending, files: pending.stagedFiles };
   const commitProblems = pending.isMerge
     ? []
     : [
-        ...fixesWithoutATest([
-          { sha: "staged", subject: pending.subject, files: [...pending.stagedFiles] },
-        ]),
-        ...unmeasuredTimeoutProblems({ sha: "staged", ...pending }),
+        ...fixesWithoutATest([staged]),
+        ...fixesFailsFirstCannotCredit([staged]),
+        ...unmeasuredTimeoutProblems(staged),
       ];
   const trailerProblems =
     pending.committerEmail === claudeCode.committerEmail && !carriesTheSession(pending.sessions)

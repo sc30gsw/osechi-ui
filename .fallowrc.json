@@ -21,6 +21,7 @@
     "scripts/refuse-forbidden-commands.mjs",
     "scripts/run-project-hooks.mjs",
     "scripts/check-push-fast-forward.mjs",
+    "scripts/check-pushed-fixes.ts",
     "scripts/require-agent-budget.mjs",
     "scripts/copy-kit-skills.ts",
     "scripts/spec-ledger.ts",

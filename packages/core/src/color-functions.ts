@@ -7,6 +7,7 @@ import {
   gradientStopsOf,
   isPalette,
   isPrimaryShade,
+  luminanceWeights,
   paletteToken,
   parseColor,
   perScheme,
@@ -69,9 +70,9 @@ function between(value: number, low: number, high: number): number {
   return Math.min(high, Math.max(low, value));
 }
 
-function rgbToRgba(color: string): OsechiRgba {
+function rgbToRgba(color: string): OsechiRgba | undefined {
   const matches = rgbColor.exec(color);
-  if (matches === null) return black;
+  if (matches === null) return undefined;
   const [, ...tokens] = matches;
   const [r, g, b, a] = tokens.map((token, index) =>
     token?.endsWith("%")
@@ -86,9 +87,9 @@ function rgbToRgba(color: string): OsechiRgba {
   };
 }
 
-function hslToRgba(color: string): OsechiRgba {
+function hslToRgba(color: string): OsechiRgba | undefined {
   const matches = hslCommas.exec(color) ?? hslSpaces.exec(color);
-  if (matches === null) return black;
+  if (matches === null) return undefined;
   const [, hue = "", saturation = "", lightness = "", alpha] = matches;
   const h = ((Number.parseFloat(hue) % 360) + 360) % 360;
   const s = between(Number.parseFloat(saturation) / 100, 0, 1);
@@ -119,11 +120,15 @@ function hslToRgba(color: string): OsechiRgba {
 
 /** Reads a hex colour of 3, 4, 6 or 8 digits, an `rgb()` or `rgba()` colour with commas or spaces and a slash before the alpha, and an `hsl()` or `hsla()` colour with commas or with spaces and a slash. Channels are held between 0 and 255 and the alpha between 0 and 1. Anything else, an `rgb()` with a missing channel included, reads as opaque black. */
 export function toRgba(color: string): OsechiRgba {
+  return readRgba(color) ?? black;
+}
+
+function readRgba(color: string): OsechiRgba | undefined {
   const trimmed = color.trim();
   if (hexColor.test(trimmed)) return hexToRgba(trimmed);
   if (trimmed.startsWith("rgb")) return rgbToRgba(trimmed);
   if (trimmed.startsWith("hsl")) return hslToRgba(trimmed);
-  return black;
+  return undefined;
 }
 
 /** The colour with the given opacity from 0 to 1. A `var()` colour mixes with transparent, an `oklch()` colour gets its alpha written, and an opacity outside 0 to 1 or a colour that is no string gives opaque black. */
@@ -175,8 +180,15 @@ export function luminance(color: string): number {
     const lightness = Number.parseFloat(matches[1] ?? "0");
     return between(matches[2] === "%" ? lightness / 100 : lightness, 0, 1);
   }
-  const { r, g, b } = toRgba(color);
-  return 0.2126 * linear(r / 255) + 0.7152 * linear(g / 255) + 0.0722 * linear(b / 255);
+  return luminanceOf(toRgba(color));
+}
+
+function luminanceOf({ r, g, b }: OsechiRgba): number {
+  return (
+    luminanceWeights.r * linear(r / 255) +
+    luminanceWeights.g * linear(g / 255) +
+    luminanceWeights.b * linear(b / 255)
+  );
 }
 
 /** Whether the colour's luminance is above the threshold: the WCAG crossover, about 0.179, where black and white text meet a colour at the same contrast, unless given. A `var()` colour is never light. */
@@ -331,7 +343,9 @@ const whiteText = blackOrWhiteText("white");
 const blackText = blackOrWhiteText("black");
 
 function textOn(value: string, theme: OsechiTheme): string {
-  return isLightColor(value, luminanceThresholdOf(theme)) ? blackText : whiteText;
+  const read = readRgba(value);
+  if (read === undefined) return contrastingText(value);
+  return luminanceOf(read) > luminanceThresholdOf(theme) ? blackText : whiteText;
 }
 
 /** The text a filled component paints on a colour. With `autoContrast` off, given or the theme's, it is the white token. Otherwise a colour the function reads takes the black token when it is light and the white token when it is not; a library or virtual palette given without a shade, under no `primaryShade`, takes its own text, its `contrast` token; and a colour in a token takes the CSS that picks black or white in the browser, as the component does. */
@@ -356,7 +370,7 @@ export function getContrastColor({
         (read.kind === "library palette" || read.entry.kind === "virtual");
       if (ownText) return `var(${paletteToken(read.palette, contrastShade)})`;
       const value = paletteValueOf(read, shadeAt(read, theme, colorScheme ?? "light"));
-      return value.startsWith("var(") ? contrastingText(value) : textOn(value, theme);
+      return textOn(value, theme);
     }
   }
 }

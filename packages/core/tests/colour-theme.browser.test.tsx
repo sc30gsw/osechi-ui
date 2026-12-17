@@ -410,3 +410,34 @@ test(
     expect(text({ white: testColours.olive, luminanceThreshold: 0.5 })).toBe(testColours.olive);
   },
 );
+
+test(
+  "a theme palette of a colour the colour functions cannot read takes the text the browser picks for it, as a Button given that colour does and as getContrastColor says",
+  { tags: ["rule:theme-colour-keys"] },
+  () => {
+    const onYellow = (theme: object, color: string) =>
+      inSrgb(painted({ theme, scheme: "light", props: { color } }, "color"));
+    expect(onYellow({ colors: { brand: library.colorsTuple("yellow") } }, "brand")).toBe(
+      onYellow({}, "#ffff00"),
+    );
+    for (const colour of [
+      "gold",
+      "navy",
+      "lab(90 0 80)",
+      "oklab(0.3 0 -0.1)",
+      "hwb(60 0% 0%)",
+      "color-mix(in srgb, yellow 80%, white)",
+      "oklch(0.95 0.1 100)",
+    ]) {
+      const theme = { colors: { brand: library.colorsTuple(colour) } };
+      const given = inSrgb(
+        painted({ theme: {}, scheme: "light", props: { color: colour } }, "color"),
+      );
+      expect(
+        inSrgb(painted({ theme, scheme: "light", props: { color: "brand" } }, "color")),
+        colour,
+      ).toBe(given);
+      expect(inSrgb(library.getContrastColor({ color: colour, theme: {} })), colour).toBe(given);
+    }
+  },
+);

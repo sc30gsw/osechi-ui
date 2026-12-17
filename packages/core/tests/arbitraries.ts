@@ -45,15 +45,29 @@ export const classTokens = fc.uniqueArray(
   { maxLength: 6, selector: ({ token }) => token },
 );
 
-export const stringAttributes = fc.record(
-  {
-    id: consumerToken,
-    title: consumerToken,
-    "aria-label": consumerToken,
-    "data-state": consumerToken,
-  },
-  { requiredKeys: [] },
-);
+export const inAnyCase = (name: string) =>
+  fc
+    .array(fc.boolean(), { minLength: name.length, maxLength: name.length })
+    .map((upper) =>
+      name.replace(/./g, (at, index: number) => (upper[index] ? at.toUpperCase() : at)),
+    );
+
+export const stringAttributes = fc
+  .tuple(
+    fc.record(
+      {
+        id: consumerToken,
+        title: consumerToken,
+        "aria-label": consumerToken,
+        "data-state": consumerToken,
+      },
+      { requiredKeys: [] },
+    ),
+    fc.option(fc.tuple(inAnyCase("aria-labelledby"), consumerToken), { nil: undefined }),
+  )
+  .map(([attributes, labelledBy]): Readonly<Record<string, string>> =>
+    labelledBy === undefined ? attributes : { ...attributes, [labelledBy[0]]: labelledBy[1] },
+  );
 
 export function partClassTokens(parts: string[]): fc.Arbitrary<PartClassToken[]> {
   return fc.uniqueArray(

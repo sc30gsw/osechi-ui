@@ -82,6 +82,7 @@ import {
   rootElementOf,
   rulesOf,
   topLevelTags,
+  valuesInAnyCase,
   valuesOf,
   withoutLeadingRules,
 } from "#/tests/markup.ts";
@@ -226,7 +227,10 @@ test.for(components)(
           expect(classes.includes(token), `class "${token}"`).toBe(applied);
         }
         for (const [attribute, value] of Object.entries(attributes)) {
-          expect(valuesOf(control, attribute), attribute).toEqual([value]);
+          expect(valuesOf(control, attribute.toLowerCase()), attribute).toEqual([value]);
+          expect(valuesInAnyCase(control, attribute), `${attribute} in no other case`).toEqual([
+            value,
+          ]);
         }
         expect(valuesOf(control, component.booleanAttribute)).toEqual(flag ? [true] : []);
       }),
@@ -315,11 +319,17 @@ test(
     const carried = Object.entries(carriedComponents);
 
     expect(carried).not.toEqual([]);
+    const dotted = (component: string) => {
+      const carriedBy = carriedComponents[component];
+      return carriedBy === undefined ? component : `${carriedBy.carrier}.${carriedBy.member}`;
+    };
     for (const [name, { carrier, member }] of carried) {
       expect(name).toBe(`${carrier}${member}`);
-      if (fixtures[name as keyof typeof fixtures]?.standalone) continue;
+      const fixture = fixtures[name as keyof typeof fixtures];
+      if (fixture?.standalone) continue;
+      const named = dotted(fixture?.carrier ?? carrier);
       expect(() => renderBuilt(name, {}), name).toThrow(
-        new RegExp(`must be rendered inside ${carrier}\\.$`),
+        new RegExp(`must be rendered inside ${named.replace(".", "\\.")}\\.$`),
       );
     }
   },

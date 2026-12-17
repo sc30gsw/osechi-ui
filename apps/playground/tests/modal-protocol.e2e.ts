@@ -19,13 +19,19 @@ function playgroundUrl(app: App): string {
 type Model = { open: boolean; name: string };
 type Real = { page: Page; dialog: Locator; opener: Locator; readout: Locator };
 
-async function nextFrames(page: Page): Promise<void> {
-  await page.evaluate(
-    () =>
+async function settled(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    const nextFrames = () =>
       new Promise<void>((resolve) => {
         requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-      }),
-  );
+      });
+    await nextFrames();
+    const ending = document
+      .getAnimations()
+      .filter((animation) => Number.isFinite(animation.effect?.getComputedTiming().endTime));
+    await Promise.allSettled(ending.map((animation) => animation.finished));
+    await nextFrames();
+  });
 }
 
 async function expectAgreement(model: Model, real: Real): Promise<void> {
@@ -72,7 +78,7 @@ abstract class Step implements fc.AsyncCommand<Model, Real> {
   abstract toString(): string;
   async run(model: Model, real: Real): Promise<void> {
     await this.act(model, real);
-    await nextFrames(real.page);
+    await settled(real.page);
     await expectAgreement(model, real);
   }
 }

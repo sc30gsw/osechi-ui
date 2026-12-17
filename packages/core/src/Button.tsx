@@ -20,6 +20,7 @@ import {
   createParts,
   defaultsOf,
   extend,
+  givenUnder,
   type PolymorphicProps,
   withDefaults,
   withProps,
@@ -290,11 +291,8 @@ export function Button(rawProps: ButtonProps) {
   );
   const wrapsAComponent = () =>
     props.renderRoot === undefined && typeof props.component === "function";
-  const givenOnRoot = (key: string) => {
-    if (wrapsAComponent()) return undefined;
-    const given = (props.attributes?.root as Record<string, unknown> | undefined)?.[key];
-    return typeof given === "boolean" && key.startsWith("aria-") ? String(given) : given;
-  };
+  const givenOnRoot = (key: string) =>
+    wrapsAComponent() ? undefined : givenUnder(props.attributes?.root, key);
   const handleClick = (
     event: MouseEvent & { currentTarget: HTMLButtonElement; target: Element },
   ) => {

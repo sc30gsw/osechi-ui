@@ -47,6 +47,7 @@ type Fixture<Component> = {
   props: PropsOf<Component>;
   standalone?: true;
   within?: ComponentName;
+  carrier?: ComponentName;
   controlPart?: string;
   wraps?: string;
   keptStyle?: Readonly<Record<string, string>>;
@@ -357,6 +358,71 @@ export const fixtures: {
     polymorphic: false,
     elementProps: { children: true },
     props: { label: "Label", opened: true, children: "Content" },
+    wraps: "ModalRoot",
+  },
+  ModalBody: {
+    tag: "div",
+    booleanAttribute: "hidden",
+    takesDisplay: true,
+    polymorphic: false,
+    elementProps: { children: true },
+    props: { children: "Content" },
+    carrier: "ModalRoot",
+  },
+  ModalCloseButton: {
+    tag: "button",
+    booleanAttribute: "disabled",
+    takesDisplay: true,
+    polymorphic: false,
+    elementProps: { children: true, icon: true },
+    props: { icon: "x", children: "Content" },
+    carrier: "ModalRoot",
+    wraps: "CloseButton",
+  },
+  ModalContent: {
+    tag: "div",
+    booleanAttribute: "hidden",
+    takesDisplay: true,
+    polymorphic: false,
+    elementProps: { children: true },
+    props: { children: "Content" },
+    carrier: "ModalRoot",
+  },
+  ModalHeader: {
+    tag: "header",
+    booleanAttribute: "hidden",
+    takesDisplay: true,
+    polymorphic: false,
+    elementProps: { children: true },
+    props: { children: "Content" },
+    carrier: "ModalRoot",
+  },
+  ModalOverlay: {
+    tag: "div",
+    booleanAttribute: "hidden",
+    takesDisplay: true,
+    polymorphic: false,
+    elementProps: { children: true },
+    props: { children: "Content" },
+    carrier: "ModalRoot",
+  },
+  ModalRoot: {
+    tag: "div",
+    booleanAttribute: "hidden",
+    takesDisplay: false,
+    polymorphic: false,
+    elementProps: { children: true },
+    props: { opened: true, children: "Content" },
+    standalone: true,
+  },
+  ModalTitle: {
+    tag: "h2",
+    booleanAttribute: "hidden",
+    takesDisplay: true,
+    polymorphic: false,
+    elementProps: { children: true },
+    props: { children: "Content" },
+    carrier: "ModalRoot",
   },
   SimpleGrid: {
     tag: "div",

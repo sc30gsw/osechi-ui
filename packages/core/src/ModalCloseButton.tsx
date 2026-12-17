@@ -1,0 +1,59 @@
+import * as stylex from "@stylexjs/stylex";
+import { CloseButton, type CloseButtonProps } from "#/src/CloseButton.tsx";
+import { useModal } from "#/src/modal-base.ts";
+import {
+  createParts,
+  defaultsOf,
+  type ElementProps,
+  extend,
+  withDefaults,
+  withProps,
+} from "#/src/parts.ts";
+
+const styles = stylex.create({
+  root: {},
+});
+
+export type ModalCloseButtonProps = ElementProps<
+  "button",
+  typeof styles,
+  {
+    size?: CloseButtonProps["size"];
+    variant?: CloseButtonProps["variant"];
+    radius?: CloseButtonProps["radius"];
+    iconSize?: CloseButtonProps["iconSize"];
+    icon?: CloseButtonProps["icon"];
+    disabled?: CloseButtonProps["disabled"];
+    children?: CloseButtonProps["children"];
+  }
+>;
+
+const defaults = defaultsOf<ModalCloseButtonProps>("ModalCloseButton")({});
+
+export function ModalCloseButton(rawProps: ModalCloseButtonProps) {
+  const props = withDefaults(defaults, rawProps);
+  const modal = useModal("Modal.CloseButton");
+  const carried = modal.carried({ root: "close" });
+  const { root } = modal.behaviour.bind(
+    createParts("ModalCloseButton", styles, props, {
+      keep: ["children", "size", "variant"],
+      carried,
+      wraps: [],
+    }),
+    { root: { slot: "close" } },
+  );
+  return (
+    <CloseButton
+      aria-label="Close"
+      {...root}
+      size={props.size}
+      variant={props.variant}
+      unstyled={props.unstyled || (carried.passesUnstyled && carried.from.unstyled)}
+    >
+      {props.children}
+    </CloseButton>
+  );
+}
+
+ModalCloseButton.extend = extend<ModalCloseButtonProps>;
+ModalCloseButton.withProps = withProps(ModalCloseButton);

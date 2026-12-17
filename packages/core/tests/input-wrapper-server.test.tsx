@@ -2,7 +2,7 @@ import { createComponent, renderToString } from "@solidjs/web";
 import { expect, test } from "vite-plus/test";
 import { Input, TextInput } from "#/dist/index.js";
 import { compiledClassesOf } from "#/tests/built-library.ts";
-import { elementsOf, valuesOf } from "#/tests/markup.ts";
+import { elementsOf, valuesInAnyCase, valuesOf } from "#/tests/markup.ts";
 
 function rendered(inputs: number): string {
   return renderToString(() =>
@@ -44,6 +44,26 @@ test("on the server, only the first Input created under a wrapper takes its id a
   expect(attribute(html, "input", "id", 1)).toBeUndefined();
   expect(attribute(html, "input", "aria-describedby", 1)).toBeUndefined();
 });
+
+test.each(["ARIA-DESCRIBEDBY", "Aria-Describedby", "aria-describedby"])(
+  "on the server, an Input under a wrapper takes the aria-describedby it is given as %s over the wrapper's, once",
+  (key) => {
+    const html = renderToString(() =>
+      createComponent(Input.Wrapper, {
+        label: "Email",
+        error: "Bad",
+        get children() {
+          return createComponent(Input, { [key]: "own-help" });
+        },
+      }),
+    );
+    const input = elementsOf(html).find((each) => each.tag === "input");
+
+    expect(input === undefined ? [] : valuesInAnyCase(input, "aria-describedby")).toEqual([
+      "own-help",
+    ]);
+  },
+);
 
 test("on the server, an Input.ClearButton in an Input's section takes the Input's size, and keeps its own", () => {
   const button = (size?: string) =>

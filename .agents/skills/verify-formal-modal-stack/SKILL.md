@@ -1,6 +1,6 @@
 ---
 name: verify-formal-modal-stack
-description: Model-checks with TLC, on a hand-written TLA+ model, the order of the Modals of a Modal.Stack for three Modals that open, close, close all and close on Escape, replays every step of the model's state graph against the kernel in packages/core/src/modal-stack.ts that Modal.Stack calls and against the playground's three stacked Modals in every engine. Use when a change edits Modal, Modal.Stack, createModalsStack, packages/core/src/modal-stack.ts, packages/core/src/modal-stack-provider.tsx, formal/modal-stack, tests/formal-differential.test.ts, tests/support/formal-successors.ts, the playground's Modal stack section or apps/playground/tests/support/graph-replay.ts.
+description: Model-checks with TLC, on a hand-written TLA+ model, the order of the Modals of a Modal.Stack for three Modals that open, close, close all and close on Escape, replays every step of the model's state graph against the kernel in packages/core/src/modal-stack.ts that Modal.Stack calls and against the playground's three stacked Modals in every engine. Use when a change edits Modal, Modal.Root, Modal.Overlay, Modal.Stack, createModalsStack, packages/core/src/modal-base.ts, packages/core/src/modal-stack.ts, packages/core/src/modal-stack-provider.tsx, formal/modal-stack, tests/formal-differential.test.ts, tests/support/formal-successors.ts, the playground's Modal stack section or apps/playground/tests/support/graph-replay.ts.
 ---
 
 # Verify formal modal stack
@@ -13,9 +13,10 @@ The Modals that name themselves with `stackId` inside one `Modal.Stack` form an 
 
 ## Covered code
 
-| Source | What this skill checks |
+| Covered code | What this skill checks |
 | --- | --- |
 | `packages/core/src/modal-stack.ts`: `stackAfter`, `topOf`, `isCovered` | The pure kernel `Modal.Stack` calls for the order of its Modals and the Modal that is covered. |
+| `packages/core/src/modal-base.ts`: `createModalBase` | `Modal.Root`, and `Modal` through it, puts its `stackId` in the nearest `Modal.Stack` while it is open, takes it out when it closes, and gives `Modal.Overlay` the covered flag that draws its overlay transparent. |
 | `formal/modal-stack` | The model `ModalStack.tla` with its `.cfg`, its chart setup `ModalStack.chart.ts` and its view `ModalStack.view.ts`. |
 | `tests/formal-differential.test.ts`, `tests/support/formal-successors.ts` | The replay: the state graph TLC dumps against the kernel's steps, and the number of states pinned, 16. |
 | `apps/playground/src/sections/modal-stack-setups.ts`, `apps/playground/tests/modal-stack.model.e2e.ts`, `apps/playground/tests/support/graph-replay.ts` | The page replay: every step of the graph from the empty stack, against the built playground. |

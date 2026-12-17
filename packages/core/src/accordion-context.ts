@@ -2,7 +2,7 @@ import type { JSX } from "@solidjs/web";
 import { createContext, useContext } from "solid-js";
 import type { accordion, Behaviour } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
-import type { CarriedStyling } from "#/src/parts.ts";
+import type { Carrier } from "#/src/parts.ts";
 
 export type AccordionVariant = "default" | "contained" | "filled" | "separated";
 
@@ -31,9 +31,7 @@ type AccordionContextValue = {
   chevron: () => JSX.Element;
   keepMounted: () => boolean;
   keepMountedMode: () => KeepMountedMode;
-  carried: <OwnPart extends string>(
-    parts: CarriedStyling<OwnPart, AccordionCarriedPart>["parts"],
-  ) => CarriedStyling<OwnPart, AccordionCarriedPart>;
+  carried: Carrier<AccordionCarriedPart>;
   onKeyDown: (event: KeyboardEvent & { currentTarget: HTMLElement }) => void;
 };
 

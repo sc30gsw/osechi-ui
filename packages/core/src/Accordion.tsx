@@ -20,6 +20,7 @@ import { accordionRadius } from "#/src/accordion-shape.stylex.ts";
 import { accordion, createAccordionController, createBehaviour } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
 import {
+  carrierOf,
   createParts,
   defaultsOf,
   type ElementProps,
@@ -232,13 +233,7 @@ export function Accordion(rawProps: AccordionProps) {
           keepMounted: () => props.keepMounted,
           keepMountedMode: () => props.keepMountedMode,
           onKeyDown,
-          carried: (parts) => ({
-            component: "Accordion",
-            from: props,
-            parts,
-            theme,
-            passesUnstyled: false,
-          }),
+          carried: carrierOf("Accordion", props, theme, { passesUnstyled: false }),
         }}
       >
         {props.children}

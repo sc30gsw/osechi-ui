@@ -11,7 +11,14 @@ import { Demo as Grid } from "#/scenes/Grid.tsx";
 import { Demo as GridCol } from "#/scenes/GridCol.tsx";
 import { Demo as Group } from "#/scenes/Group.tsx";
 import { Demo as Modal } from "#/scenes/Modal.tsx";
+import { Demo as ModalBody } from "#/scenes/ModalBody.tsx";
+import { Demo as ModalCloseButton } from "#/scenes/ModalCloseButton.tsx";
+import { Demo as ModalContent } from "#/scenes/ModalContent.tsx";
+import { Demo as ModalHeader } from "#/scenes/ModalHeader.tsx";
+import { Demo as ModalOverlay } from "#/scenes/ModalOverlay.tsx";
+import { Demo as ModalRoot } from "#/scenes/ModalRoot.tsx";
 import { Demo as ModalStack } from "#/scenes/ModalStack.tsx";
+import { Demo as ModalTitle } from "#/scenes/ModalTitle.tsx";
 import { Demo as OptionalPortal } from "#/scenes/OptionalPortal.tsx";
 import { Demo as Portal } from "#/scenes/Portal.tsx";
 import { Demo as Overlay } from "#/scenes/Overlay.tsx";
@@ -41,7 +48,14 @@ export const sceneRenders: Readonly<Record<string, Renders>> = {
   GridCol,
   Group,
   Modal,
+  ModalBody,
+  ModalCloseButton,
+  ModalContent,
+  ModalHeader,
+  ModalOverlay,
+  ModalRoot,
   ModalStack,
+  ModalTitle,
   OptionalPortal,
   Portal,
   Overlay,

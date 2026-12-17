@@ -144,6 +144,35 @@ export function modal(unbuiltProps?: Props): Node<"Modal"> {
     : unbuilt("Modal", { ...dialog, ...unbuiltProps }, "Body");
 }
 
+type CompoundModalFixture = {
+  readonly root?: Props;
+  readonly overlay?: Props;
+  readonly content?: Props;
+  readonly close?: Props;
+  readonly body?: Props;
+  readonly titled?: boolean;
+};
+
+export function compoundModal({
+  root = {},
+  overlay = {},
+  content = {},
+  close = {},
+  body = {},
+  titled = true,
+}: CompoundModalFixture = {}): Node<"Modal.Root"> {
+  return unbuilt("Modal.Root", { opened: true, ...root }, [
+    unbuilt("Modal.Overlay", overlay),
+    unbuilt("Modal.Content", content, [
+      fixture("Modal.Header", {}, [
+        ...(titled ? [fixture("Modal.Title", {}, "Settings")] : []),
+        unbuilt("Modal.CloseButton", close),
+      ]),
+      unbuilt("Modal.Body", body, "Body"),
+    ]),
+  ]);
+}
+
 export function looks(
   fixture: LookFixture,
   property: LookProperty,

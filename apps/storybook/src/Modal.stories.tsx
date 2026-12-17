@@ -2,15 +2,9 @@ import { Button, Modal, TextInput } from "@osechi/core";
 import { createSignal } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-
-const opener = "Open settings";
-const settles = () => new Promise((resolve) => setTimeout(resolve, 400));
-const pageScrollLocked = () =>
-  [document.documentElement, document.body].some((node) =>
-    ["hidden", "clip"].includes(getComputedStyle(node).overflow),
-  );
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
+import { dialogAfterOpening, modalPlays, opener, overlayOf } from "#/modal-plays.ts";
 
 const meta = {
   component: Modal,
@@ -43,78 +37,47 @@ export const Opened: Story = {
 
 export const OpenedAndClosedByItsCloseButton: Story = {
   args: { withCloseButton: true },
-  play: async ({ canvas }) => {
-    await expect(canvas.queryByRole("dialog")).toBeNull();
-    await userEvent.click(canvas.getByRole("button", { name: opener }));
-    const dialog = await canvas.findByRole("dialog", { name: "Settings" });
-    await expect(dialog).toBeVisible();
-    await userEvent.click(within(dialog).getByRole("button", { name: "Close" }));
-    await waitFor(() => expect(dialog).not.toBeVisible());
-  },
-};
-
-const dialogAfterOpening = async (canvas: ReturnType<typeof within>) => {
-  await userEvent.click(canvas.getByRole("button", { name: opener }));
-  const dialog = await canvas.findByRole("dialog", { name: "Settings" });
-  await expect(dialog).toBeVisible();
-  return dialog;
+  play: modalPlays.closedByItsCloseButton,
 };
 
 export const ClosesOnEscape: Story = {
   args: { closeOnEscape: true },
-  play: async ({ canvas }) => {
-    const dialog = await dialogAfterOpening(canvas);
-    await userEvent.keyboard("{Escape}");
-    await waitFor(() => expect(dialog).not.toBeVisible());
-  },
+  play: modalPlays.closesOnEscape,
 };
 
 export const StaysOpenOnEscape: Story = {
   args: { closeOnEscape: false },
-  play: async ({ canvas }) => {
-    const dialog = await dialogAfterOpening(canvas);
-    await userEvent.keyboard("{Escape}");
-    await settles();
-    await expect(dialog).toBeVisible();
-  },
+  play: modalPlays.staysOpenOnEscape,
 };
 
 export const ClosesOnAPressOutside: Story = {
   args: { closeOnClickOutside: true },
-  play: async ({ canvas }) => {
-    const dialog = await dialogAfterOpening(canvas);
-    const overlay = dialog.parentElement?.querySelector("[data-slot=dialog-backdrop]");
-    if (!(overlay instanceof HTMLElement)) throw new Error("the Modal drew no overlay");
-    await userEvent.click(overlay);
-    await waitFor(() => expect(dialog).not.toBeVisible());
-  },
+  play: modalPlays.closesOnAPressOutside,
 };
 
 export const StaysOpenOnAPressOutside: Story = {
   args: { closeOnClickOutside: false },
-  play: async ({ canvas }) => {
-    const dialog = await dialogAfterOpening(canvas);
-    const overlay = dialog.parentElement?.querySelector("[data-slot=dialog-backdrop]");
-    if (!(overlay instanceof HTMLElement)) throw new Error("the Modal drew no overlay");
-    await userEvent.click(overlay);
-    await settles();
-    await expect(dialog).toBeVisible();
-  },
+  play: modalPlays.staysOpenOnAPressOutside,
 };
 
 export const WithAnOverlay: Story = {
   args: { withOverlay: true },
-  play: async ({ canvas }) => {
-    const dialog = await dialogAfterOpening(canvas);
-    await expect(dialog.parentElement?.querySelector("[data-slot=dialog-backdrop]")).not.toBeNull();
-  },
+  play: modalPlays.drawsAnOverlay,
 };
 
 export const WithoutAnOverlay: Story = {
   args: { withOverlay: false },
   play: async ({ canvas }) => {
     const dialog = await dialogAfterOpening(canvas);
-    await expect(dialog.parentElement?.querySelector("[data-slot=dialog-backdrop]")).toBeNull();
+    await expect(overlayOf(dialog)).toBeNull();
+  },
+};
+
+export const WithOverlayProps: Story = {
+  args: { overlayProps: { "data-given": "overlay" } },
+  play: async ({ canvas }) => {
+    const dialog = await dialogAfterOpening(canvas);
+    await expect(overlayOf(dialog)).toHaveAttribute("data-given", "overlay");
   },
 };
 
@@ -127,123 +90,67 @@ export const WithoutACloseButton: Story = {
 };
 
 export const WithACloseButtonOfItsOwn: Story = {
-  args: { closeButtonProps: { "aria-label": "Dismiss settings" } },
+  args: { closeButtonProps: { "aria-label": "Dismiss settings", size: "lg" } },
   play: async ({ canvas }) => {
     const dialog = await dialogAfterOpening(canvas);
-    await userEvent.click(within(dialog).getByRole("button", { name: "Dismiss settings" }));
+    const close = within(dialog).getByRole("button", { name: "Dismiss settings" });
+    await expect(close).toHaveAttribute("data-size", "lg");
+    await userEvent.click(close);
     await waitFor(() => expect(dialog).not.toBeVisible());
   },
 };
 
 export const DrawsItsBackdropWhenItsStackIdNamesNoStack: Story = {
   args: { stackId: "settings" },
-  play: async ({ canvas }) => {
-    const dialog = await dialogAfterOpening(canvas);
-    const backdrop = dialog.parentElement?.querySelector("[data-slot=dialog-backdrop]");
-    if (backdrop === null || backdrop === undefined) throw new Error("the Modal has no backdrop");
-    await expect(getComputedStyle(backdrop).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
-  },
+  play: modalPlays.drawsAnOverlay,
 };
 
 export const KeepsItsContentWhileClosed: Story = {
   args: { keepMounted: true },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByLabelText("Name", { selector: "input" })).toBeInTheDocument();
-    await expect(canvas.queryByRole("dialog", { name: "Settings" })).toBeNull();
-  },
-};
-
-const rootOf = (input: HTMLElement) => {
-  const root = input.closest("[class*=osechi-Modal-root]");
-  if (root === null) throw new Error("the kept content has no Modal root");
-  return root;
+  play: modalPlays.keepsItsContentWhileClosed,
 };
 
 export const DropsItsContentWhileClosed: Story = {
   args: { keepMounted: false },
-  play: async ({ canvas }) => {
-    const dialog = await dialogAfterOpening(canvas);
-    await expect(canvas.getByLabelText("Name", { selector: "input" })).toBeInTheDocument();
-    await userEvent.click(within(dialog).getByRole("button", { name: "Close" }));
-    await waitFor(() =>
-      expect(canvas.queryByLabelText("Name", { selector: "input" })).not.toBeInTheDocument(),
-    );
-  },
+  play: modalPlays.dropsItsContentWhileClosed,
 };
 
 export const KeepsItsContentByActivity: Story = {
   args: { keepMounted: true, keepMountedMode: "activity" },
-  play: async ({ canvas }) => {
-    const input = canvas.getByLabelText("Name", { selector: "input" });
-    await expect(input).not.toBeVisible();
-    await expect(getComputedStyle(rootOf(input)).display).not.toBe("none");
-  },
+  play: modalPlays.keepsItsContentByActivity,
 };
 
 export const HidesItsKeptContentByDisplayNone: Story = {
   args: { keepMounted: true, keepMountedMode: "display-none" },
-  play: async ({ canvas }) => {
-    const input = canvas.getByLabelText("Name", { selector: "input" });
-    await expect(input).not.toBeVisible();
-    await expect(getComputedStyle(rootOf(input)).display).toBe("none");
-  },
+  play: modalPlays.hidesItsKeptContentByDisplayNone,
 };
 
 export const LetsFocusLeaveWithoutTrapFocus: Story = {
   args: { trapFocus: false },
-  play: async ({ canvas }) => {
-    await dialogAfterOpening(canvas);
-    await settles();
-    const behind = canvas.getByRole("button", { name: opener });
-    behind.focus();
-    await expect(behind).toHaveFocus();
-  },
+  play: modalPlays.letsFocusLeave,
 };
 
 export const KeepsFocusInsideWithTrapFocus: Story = {
   args: { trapFocus: true },
-  play: async ({ canvas }) => {
-    await dialogAfterOpening(canvas);
-    await settles();
-    canvas.getByRole("button", { name: opener }).focus();
-    await expect(canvas.getByRole("button", { name: opener })).not.toHaveFocus();
-  },
+  play: modalPlays.keepsFocusInside,
 };
 
 export const LeavesFocusWhereItIsWithoutReturnFocus: Story = {
   args: { returnFocus: false },
-  play: async ({ canvas }) => {
-    const dialog = await dialogAfterOpening(canvas);
-    await userEvent.click(within(dialog).getByRole("button", { name: "Close" }));
-    await waitFor(() => expect(dialog).not.toBeVisible());
-    await settles();
-    await expect(canvas.getByRole("button", { name: opener })).not.toHaveFocus();
-  },
+  play: modalPlays.leavesFocusWhereItIs,
 };
 
 export const ReturnsFocusToTheOpener: Story = {
   args: { returnFocus: true },
-  play: async ({ canvas }) => {
-    const dialog = await dialogAfterOpening(canvas);
-    await userEvent.click(within(dialog).getByRole("button", { name: "Close" }));
-    await waitFor(() => expect(dialog).not.toBeVisible());
-    await waitFor(() => expect(canvas.getByRole("button", { name: opener })).toHaveFocus());
-  },
+  play: modalPlays.returnsFocusToTheOpener,
 };
 
 export const LetsThePageScrollWithoutLockScroll: Story = {
   args: { lockScroll: false },
-  play: async ({ canvas }) => {
-    await dialogAfterOpening(canvas);
-    await settles();
-    await expect(pageScrollLocked()).toBe(false);
-  },
+  play: modalPlays.letsThePageScroll,
 };
 
 export const LocksThePageScrollWithLockScroll: Story = {
   args: { lockScroll: true },
-  play: async ({ canvas }) => {
-    await dialogAfterOpening(canvas);
-    await waitFor(() => expect(pageScrollLocked()).toBe(true));
-  },
+  play: modalPlays.locksThePageScroll,
 };

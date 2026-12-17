@@ -95,6 +95,16 @@ beforeAll(() => {
         >
           Body
         </Modal>
+        <Modal.Root data-testid="Modal.Root" opened={false} keepMounted onClose={() => undefined}>
+          <Modal.Overlay data-testid="Modal.Overlay" />
+          <Modal.Content data-testid="Modal.Content">
+            <Modal.Header data-testid="Modal.Header">
+              <Modal.Title data-testid="Modal.Title">Dialog</Modal.Title>
+              <Modal.CloseButton data-testid="Modal.CloseButton" />
+            </Modal.Header>
+            <Modal.Body data-testid="Modal.Body">Body</Modal.Body>
+          </Modal.Content>
+        </Modal.Root>
         <UnstyledButton data-testid="UnstyledButton">Plain</UnstyledButton>
         <Box data-testid="Box">Box</Box>
         <Center data-testid="Center">Center</Center>
@@ -216,6 +226,13 @@ const reads: {
     ["close button", theToken, () => inside("Modal", "button")],
     ["content", theApps, () => inside("Modal", "header + div")],
   ],
+  ModalBody: [["root", theApps, () => byTestId("Modal.Body")]],
+  ModalCloseButton: [["root", theToken, () => byTestId("Modal.CloseButton")]],
+  ModalContent: [["root", theApps, () => byTestId("Modal.Content")]],
+  ModalHeader: [["root", theToken, () => byTestId("Modal.Header")]],
+  ModalOverlay: [["root", theApps, () => byTestId("Modal.Overlay")]],
+  ModalRoot: [["root", theApps, () => byTestId("Modal.Root")]],
+  ModalTitle: [["root", theToken, () => byTestId("Modal.Title")]],
   Overlay: [["root", theApps, () => byTestId("Overlay")]],
   SimpleGrid: [["root", theApps, () => byTestId("SimpleGrid")]],
   Space: [["root", theApps, () => byTestId("Space")]],

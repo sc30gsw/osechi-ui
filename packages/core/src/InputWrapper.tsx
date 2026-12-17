@@ -12,6 +12,7 @@ import {
 import { InputWrapperContent } from "#/src/input-wrapper-content.tsx";
 import type { InputWrapperPart } from "#/src/input-wrapper-context.ts";
 import {
+  carrierOf,
   createParts,
   defaultsOf,
   type ElementProps,
@@ -62,13 +63,7 @@ export function InputWrapper(rawProps: InputWrapperProps) {
     <div {...root}>
       <InputWrapperContent
         carriers={{
-          messages: (parts) => ({
-            component: "InputWrapper",
-            from: props,
-            parts,
-            theme,
-            passesUnstyled: true,
-          }),
+          messages: carrierOf("InputWrapper", props, theme, { passesUnstyled: true }),
           field: () => undefined,
         }}
         wrapper={wrapperProps(props)}

@@ -1,7 +1,7 @@
 import { createContext, useContext } from "solid-js";
 import type { Behaviour, tabs } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
-import type { CarriedStyling } from "#/src/parts.ts";
+import type { Carrier } from "#/src/parts.ts";
 import type { SteppedList } from "#/src/step-over-disabled.ts";
 
 export type TabsOrientation = "horizontal" | "vertical";
@@ -54,9 +54,7 @@ type TabsContextValue = {
   keepMountedMode: () => KeepMountedMode;
   look: () => ReturnType<typeof lookAttributes>;
   autoContrast: () => boolean | undefined;
-  carried: <OwnPart extends string>(
-    parts: CarriedStyling<OwnPart, TabsCarriedPart>["parts"],
-  ) => CarriedStyling<OwnPart, TabsCarriedPart>;
+  carried: Carrier<TabsCarriedPart>;
   indicated: () => boolean;
   indicate: () => () => void;
 };

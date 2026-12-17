@@ -68,11 +68,14 @@ const values: [key: string, given: boolean, written: string | true | undefined][
 ];
 
 test.each(places.flatMap((place) => values.map((value) => [...value, ...place] as const)))(
-  "the server writes %s given %s as %s on %s",
+  "the server writes %s given %s as %s, under its lowercase name alone, on %s",
   (key, given, written, _, name, props, element) => {
     const html = render(name, props({ [key]: given }));
+    const named = element(html)?.attributes.filter(
+      ([attribute]) => attribute.toLowerCase() === key.toLowerCase(),
+    );
 
-    expect(element(html)?.attributes.find(([attribute]) => attribute === key)?.[1]).toBe(written);
+    expect(named).toEqual(written === undefined ? [] : [[key.toLowerCase(), written]]);
   },
 );
 

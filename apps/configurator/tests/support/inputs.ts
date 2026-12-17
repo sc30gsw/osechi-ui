@@ -35,6 +35,8 @@ export const initials: { readonly [Name in keyof typeof Library]?: Values } = {
   FocusTrap: { active: false },
   Overlay: {},
   Modal: { label: "Settings", opened: false },
+  ModalCloseButton: { "aria-label": "Close settings" },
+  ModalRoot: { opened: false },
   SimpleGrid: { cols: 3, spacing: "md" },
   OsechiProvider: {
     theme: library.createTheme({ spacing: { md: "3rem" } }),

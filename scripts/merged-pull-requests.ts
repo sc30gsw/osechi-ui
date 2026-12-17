@@ -35,14 +35,20 @@ export function pullRequestsIn(answer: unknown): PullRequest[] {
   });
 }
 
+type Merged = { headRepository: string; head: string; base: string };
+
+type Repository = { name: string; defaultBranch: string };
+
+export function mayHaveChildren(merged: Merged, repository: Repository): boolean {
+  return merged.headRepository === repository.name && merged.head !== repository.defaultBranch;
+}
+
 export function retargets(
   open: readonly PullRequest[],
-  merged: { headRepository: string; head: string; base: string },
-  repository: { name: string; defaultBranch: string },
+  merged: Merged,
+  repository: Repository,
 ): Retarget[] {
-  if (merged.headRepository !== repository.name || merged.head === repository.defaultBranch) {
-    return [];
-  }
+  if (!mayHaveChildren(merged, repository)) return [];
   return open
     .filter(({ base }) => base === merged.head)
     .map(({ number }) => ({ number, base: merged.base }));

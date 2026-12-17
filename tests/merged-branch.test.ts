@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import {
@@ -168,6 +168,52 @@ test(
         thisRepository,
       ),
     ).toEqual([{ number: 261, base: "main" }]);
+  },
+);
+
+test(
+  "the retarget script asks GitHub for no pull request when the merged head names no branch of this repository but the default one, or when the workflow gives no head repository",
+  { tags: ["rule:merged-parent-retargets-children"] },
+  async () => {
+    const merged = {
+      GH_REPO: thisRepository.name,
+      DEFAULT_BRANCH: thisRepository.defaultBranch,
+      MERGED_HEAD_REPOSITORY: thisRepository.name,
+      MERGED_HEAD: "release",
+      MERGED_BASE: "main",
+    };
+    await withStandInGh("echo '[[]]'", (env, calls) => {
+      const run = (given: Record<string, string | undefined>) => {
+        const ran = spawnSync(process.execPath, [retargetScript], {
+          encoding: "utf8",
+          env: { ...env, ...merged, ...given },
+        });
+        const asked = existsSync(calls) ? readFileSync(calls, "utf8") : "";
+        return { status: ran.status, stdout: ran.stdout, stderr: ran.stderr, asked };
+      };
+
+      expect(run({ MERGED_HEAD_REPOSITORY: undefined })).toMatchObject({
+        status: 2,
+        stderr: expect.stringContaining("MERGED_HEAD_REPOSITORY, MERGED_HEAD and MERGED_BASE"),
+        asked: "",
+      });
+      expect(run({ MERGED_HEAD_REPOSITORY: "someone/osechi-ui" })).toEqual({
+        status: 0,
+        stdout:
+          "someone/osechi-ui:release is not a branch of sc30gsw/osechi-ui other than main, so no pull request is retargeted.\n",
+        stderr: "",
+        asked: "",
+      });
+      expect(run({ MERGED_HEAD: "main", MERGED_BASE: "claude/x" })).toMatchObject({
+        status: 0,
+        asked: "",
+      });
+      expect(run({})).toMatchObject({
+        status: 0,
+        stderr: "",
+        asked: expect.stringContaining("api"),
+      });
+    });
   },
 );
 

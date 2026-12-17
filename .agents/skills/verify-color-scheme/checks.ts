@@ -1,8 +1,8 @@
-import { globSync } from "node:fs";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
+import { trackedStories } from "#/scripts/storybook-stories.ts";
 
-const stories = globSync("apps/storybook/src/**/*.stories.tsx", { cwd: repositoryRoot }).sort();
+const stories = trackedStories(repositoryRoot);
 const failingUnderTheDarkTextBreakToo = new Set(
   [
     "AccordionChevron",

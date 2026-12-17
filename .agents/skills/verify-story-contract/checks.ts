@@ -1,6 +1,6 @@
-import { globSync } from "node:fs";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
+import { trackedStories } from "#/scripts/storybook-stories.ts";
 
 const quickFiles = [
   "apps/storybook/tests/accessibility-scan.test.ts",
@@ -16,7 +16,7 @@ const quickFiles = [
   "tests/rules/workspace-rules.test.ts",
 ];
 const storyFiles = [
-  ...globSync("apps/storybook/src/**/*.stories.tsx", { cwd: repositoryRoot }).sort(),
+  ...trackedStories(repositoryRoot),
   "apps/storybook/tests/story-spec.test.ts",
 ];
 const brokenFile = "apps/storybook/tests/broken-stories.test.ts";

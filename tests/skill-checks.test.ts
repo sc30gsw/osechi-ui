@@ -14,6 +14,7 @@ import { pathToFileURL } from "node:url";
 import fc from "fast-check";
 import { expect, test } from "vite-plus/test";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
+import { trackedStories } from "#/scripts/storybook-stories.ts";
 import {
   replaceFileAtomically,
   affectedSkills,
@@ -851,6 +852,30 @@ exit "$outcome"
         );
         chmodSync(standIn, 0o644);
         expect(await failureOf("0", "0")).toBe("could not start or failed in its infrastructure");
+      },
+    );
+  },
+);
+
+test(
+  "the story lists of the check skills hold the tracked stories only, so an untracked story never stops their runs",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    await inTemporaryTree(
+      {
+        "apps/storybook/src/Button.stories.tsx": "export default {};\n",
+        "apps/storybook/src/nested/Card.stories.tsx": "export default {};\n",
+        "apps/storybook/src/Button.tsx": "export {};\n",
+      },
+      (root) => {
+        gitInScratchRepository(root, ["init", "--quiet"]);
+        gitInScratchRepository(root, ["add", "--all"]);
+        writeFileSync(join(root, "apps/storybook/src/Badge.stories.tsx"), "export default {};\n");
+
+        expect(trackedStories(root)).toEqual([
+          "apps/storybook/src/Button.stories.tsx",
+          "apps/storybook/src/nested/Card.stories.tsx",
+        ]);
       },
     );
   },

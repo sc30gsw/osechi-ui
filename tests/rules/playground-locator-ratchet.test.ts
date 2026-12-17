@@ -100,6 +100,7 @@ function countInSource(source: ts.SourceFile): LocatorCounts {
   return counts;
 }
 
+const millisecondsInDay = 86_400_000;
 const baselineLimit =
   "Scope queries with inSection(page, id) from apps/playground/tests/support/in-section.ts.";
 const nameLimit =
@@ -110,7 +111,11 @@ function baselineProblems(
   baseline: { reason: string; expires: string },
   files: readonly string[],
 ): string[] {
-  const dated = isoDate.test(baseline.expires) && !Number.isNaN(Date.parse(baseline.expires));
+  const expiresAt = Date.parse(baseline.expires);
+  const dated =
+    isoDate.test(baseline.expires) &&
+    !Number.isNaN(expiresAt) &&
+    new Date(expiresAt).toISOString().slice(0, 10) === baseline.expires;
   return [
     files.includes(file)
       ? ""
@@ -121,7 +126,7 @@ function baselineProblems(
     dated
       ? ""
       : `${file}: baseline expiry ${JSON.stringify(baseline.expires)} is not a date as YYYY-MM-DD.`,
-    dated && Date.parse(baseline.expires) < Date.now()
+    dated && expiresAt + millisecondsInDay <= Date.now()
       ? `${file}: baseline expired on ${baseline.expires}; fix the reads.`
       : "",
   ].filter((problem) => problem !== "");

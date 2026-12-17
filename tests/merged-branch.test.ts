@@ -34,6 +34,8 @@ function refusalOf239(pushed: string, mergeCommit = mergeOf239): string {
   return `Refused: ${mergedBranch} is the head of #239, which merged into main at 2026-12-16T21:57:57Z as ${mergeCommit.slice(0, 7)}, and the pushed commit ${pushed.slice(0, 7)} does not hold that merge, so it builds on ${mergedBranch} as it stood before the merge and never reaches main. Start ${mergedBranch} again from main, or merge main into it, and open a new pull request.`;
 }
 
+const thisRepository = { name: "sc30gsw/osechi-ui", defaultBranch: "main" };
+
 function pullRequest(number: number, base: string): PullRequest {
   return { number, base, merged: null };
 }
@@ -76,13 +78,17 @@ test(
           pullRequest(240, "claude/p3-14b-validation-timing"),
           pullRequest(241, "claude/p3-13e-color-functions"),
         ],
-        { head: "claude/p3-13e-color-functions", base: "claude/p3-13d-css-variables-resolver" },
+        {
+          headRepository: thisRepository.name,
+          head: "claude/p3-13e-color-functions",
+          base: "claude/p3-13d-css-variables-resolver",
+        },
+        thisRepository,
       ),
     ).toEqual([
       { number: 238, base: "claude/p3-13d-css-variables-resolver" },
       { number: 241, base: "claude/p3-13d-css-variables-resolver" },
     ]);
-    expect(retargets([pullRequest(1, "main")], { head: "main", base: "main" })).toEqual([]);
     expect(() => pullRequestsIn([{ number: "1" }])).toThrow("not a pull request");
 
     await withStandInGh(
@@ -97,7 +103,9 @@ test(
           encoding: "utf8",
           env: {
             ...env,
-            GH_REPO: "sc30gsw/osechi-ui",
+            GH_REPO: thisRepository.name,
+            DEFAULT_BRANCH: thisRepository.defaultBranch,
+            MERGED_HEAD_REPOSITORY: thisRepository.name,
             MERGED_HEAD: "claude/p3-12e-modal-compound",
             MERGED_BASE: "main",
           },
@@ -122,10 +130,44 @@ test(
       env: {
         GH_TOKEN: "${{ github.token }}",
         GH_REPO: "${{ github.repository }}",
+        DEFAULT_BRANCH: "${{ github.event.repository.default_branch }}",
+        MERGED_HEAD_REPOSITORY: "${{ github.event.pull_request.head.repo.full_name }}",
         MERGED_HEAD: "${{ github.event.pull_request.head.ref }}",
         MERGED_BASE: "${{ github.event.pull_request.base.ref }}",
       },
     });
+  },
+);
+
+test(
+  "a merged pull request whose head is the default branch, or a branch of a fork, retargets nothing, so a merge of main into a branch or a fork's release branch moves no pull request of this repository",
+  { tags: ["rule:merged-parent-retargets-children"] },
+  () => {
+    const open = [pullRequest(260, "main"), pullRequest(261, "release")];
+    expect(
+      retargets(
+        open,
+        { headRepository: thisRepository.name, head: "main", base: "claude/x" },
+        thisRepository,
+      ),
+    ).toEqual([]);
+    expect(
+      retargets(
+        open,
+        { headRepository: "someone/osechi-ui", head: "release", base: "main" },
+        thisRepository,
+      ),
+    ).toEqual([]);
+    expect(
+      retargets(open, { headRepository: "", head: "release", base: "main" }, thisRepository),
+    ).toEqual([]);
+    expect(
+      retargets(
+        open,
+        { headRepository: thisRepository.name, head: "release", base: "main" },
+        thisRepository,
+      ),
+    ).toEqual([{ number: 261, base: "main" }]);
   },
 );
 

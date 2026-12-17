@@ -37,10 +37,14 @@ export function pullRequestsIn(answer: unknown): PullRequest[] {
 
 export function retargets(
   open: readonly PullRequest[],
-  merged: { head: string; base: string },
+  merged: { headRepository: string; head: string; base: string },
+  repository: { name: string; defaultBranch: string },
 ): Retarget[] {
+  if (merged.headRepository !== repository.name || merged.head === repository.defaultBranch) {
+    return [];
+  }
   return open
-    .filter(({ base }) => base === merged.head && merged.head !== merged.base)
+    .filter(({ base }) => base === merged.head)
     .map(({ number }) => ({ number, base: merged.base }));
 }
 

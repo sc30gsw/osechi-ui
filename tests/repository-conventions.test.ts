@@ -30,6 +30,7 @@ import { exportsOf, parse } from "#/scripts/syntax.ts";
 import {
   buildOutputs,
   coveredCellsOf,
+  coveredEntriesOf,
   formalSkillPrefix,
   ignoredByGit,
   namedPathIsThere,
@@ -689,6 +690,20 @@ test(
     expect(violations).toEqual([]);
   },
 );
+
+test("every covered-code entry of a check skill that names no catalog dependency matches a file from the repository root, so a change to that file selects the skill", () => {
+  const dependencies = new Set(Object.keys(pnpmSettings().catalog));
+  const violations = checkSkillNames.flatMap((name) =>
+    coveredEntriesOf(skillText(name), repositoryRoot, name)
+      .filter((entry) => !dependencies.has(entry) && filesUnder(entry).length === 0)
+      .map(
+        (entry) =>
+          `.agents/skills/${name}/SKILL.md: the covered-code entry ${entry} matches no file from the repository root. Write its whole path.`,
+      ),
+  );
+
+  expect(violations).toEqual([]);
+});
 
 test("no project-owned skill copies a version from the catalog", () => {
   const versions = Object.entries(pnpmSettings().catalog)

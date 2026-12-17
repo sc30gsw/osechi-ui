@@ -15,6 +15,7 @@ const protocolFiles = ["apps/playground/tests/tabs.test.ts"];
 const protocolE2eFiles = ["apps/playground/tests/tabs-protocol.e2e.ts"];
 const generatedKeyAndPlace = "for a generated list, key and place on the page";
 const replayFiles = ["apps/playground/tests/tabs.model.e2e.ts"];
+const replayTimeoutMs = 900_000;
 const sdkRovingFocus = "packages/core/node_modules/@ui-sdk/core/dist/foundation/focus/roving-focus.js";
 
 export default skillChecks({
@@ -26,7 +27,7 @@ export default skillChecks({
     { tool: "vitest", files: protocolFiles },
     { tool: "e2e", files: protocolE2eFiles, seed: -742600836 },
     { tool: "e2e", files: ["apps/playground/tests/tabs.e2e.ts"] },
-    { tool: "e2e", files: replayFiles, timeoutMs: 900_000 },
+    { tool: "e2e", files: replayFiles, timeoutMs: replayTimeoutMs },
   ],
   breaks: [
     {
@@ -34,7 +35,7 @@ export default skillChecks({
       why: "The DOM shell must call the kernel and move focus past disabled tabs.",
       edits: [{ file: "packages/core/src/step-over-disabled.ts", replace: "  const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }) => {\n", with: "  const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }) => {\n    return;\n" }],
       steps: [
-        { run: { tool: "e2e", files: replayFiles, timeoutMs: 600_000 }, expect: { fail: [{ file: "apps/playground/tests/tabs.model.e2e.ts", test: "in Optional, with Notes selected and focus on Notes, press ArrowLeft: with Files selected and focus on Files" }] } },
+        { run: { tool: "e2e", files: replayFiles, timeoutMs: replayTimeoutMs }, expect: { fail: [{ file: "apps/playground/tests/tabs.model.e2e.ts", test: "in Optional, with Notes selected and focus on Notes, press ArrowLeft: with Files selected and focus on Files" }] } },
         { run: { tool: "e2e", files: protocolE2eFiles, seed: -742600836, timeoutMs: 600_000 }, expect: { fail: [{ file: "apps/playground/tests/tabs-protocol.e2e.ts", test: "the sequences that failed in CI as the first run in a cold engine agree with the model" }] } },
       ],
     },
@@ -44,7 +45,7 @@ export default skillChecks({
       edits: [{ file: "packages/core/src/roving-step.ts", replace: "  if (disabled[index]) return walkPast(disabled, from, walk, walked + 1);\n", with: "" }],
       steps: [
         { run: { tool: "vitest", files: [differential] }, expect: { fail: [{ file: differential, test: "the step over model takes, from each state it reaches, the step that stepPastDisabled in packages/core gives" }] } },
-        { run: { tool: "e2e", files: replayFiles, timeoutMs: 600_000 }, expect: { fail: [{ file: "apps/playground/tests/tabs.model.e2e.ts", test: "in Optional, with Notes selected and focus on Notes, press ArrowLeft: with Files selected and focus on Files" }] } },
+        { run: { tool: "e2e", files: replayFiles, timeoutMs: replayTimeoutMs }, expect: { fail: [{ file: "apps/playground/tests/tabs.model.e2e.ts", test: "in Optional, with Notes selected and focus on Notes, press ArrowLeft: with Files selected and focus on Files" }] } },
       ],
     },
     {
@@ -59,7 +60,7 @@ export default skillChecks({
       name: "the drive prevents Enter and Space",
       why: "The drive may prevent only keys the browser would scroll for, never keys that activate a tab.",
       edits: [{ file: "apps/playground/tests/support/press-key.ts", replace: 'const keysThatScroll = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"];', with: 'const keysThatScroll = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "Enter", " "];' }],
-      steps: [{ run: { tool: "e2e", files: replayFiles, timeoutMs: 600_000 }, expect: { fail: [{ file: "apps/playground/tests/tabs.model.e2e.ts", test: "in Manual vertical, with One selected and focus on Two, press Enter: with Two selected and focus on Two" }] } }],
+      steps: [{ run: { tool: "e2e", files: replayFiles, timeoutMs: replayTimeoutMs }, expect: { fail: [{ file: "apps/playground/tests/tabs.model.e2e.ts", test: "in Manual vertical, with One selected and focus on Two, press Enter: with Two selected and focus on Two" }] } }],
     },
     {
       name: "the drive records after preventing",
@@ -95,7 +96,7 @@ export default skillChecks({
       name: "Tabs never notify the app",
       why: "A Tabs root must forward every selection request to its consumer, with the details of the request.",
       edits: [{ file: "packages/core/src/Tabs.tsx", replace: "      props.onChange?.(selected, changeDetailsOf(sdk));\n", with: "" }],
-      steps: [{ run: { tool: "e2e", files: replayFiles, timeoutMs: 600_000 }, expect: { fail: [{ file: "apps/playground/tests/tabs.model.e2e.ts", test: "in Controlled, with the app's value Drafts, focus on no tab and the tab stop on Drafts, click Inbox: with the app's value Inbox" }] } }],
+      steps: [{ run: { tool: "e2e", files: replayFiles, timeoutMs: replayTimeoutMs }, expect: { fail: [{ file: "apps/playground/tests/tabs.model.e2e.ts", test: "in Controlled, with the app's value Drafts, focus on no tab and the tab stop on Drafts, click Inbox: with the app's value Inbox" }] } }],
     },
     {
       name: "a held list follows the request anyway",

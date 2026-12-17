@@ -200,13 +200,17 @@ function shadesPerScheme(pair: ShadePair, shadeOf: (shade: PrimaryShade) => numb
   return perScheme(light, dark);
 }
 
-function primaryShadeDeclarationsOf(primaryShade: unknown): string[] {
+function filledShadesOf(primaryShade: unknown): [property: string, value: string][] {
   const pair = shadePairOf(primaryShade);
   if (pair === undefined) return [];
   return [
-    `${shadeProperty("filled")}:${shadesPerScheme(pair, (shade) => shade)};`,
-    `${shadeProperty("filled-hover")}:${shadesPerScheme(pair, hoverOf)};`,
+    [shadeProperty("filled"), shadesPerScheme(pair, (shade) => shade)],
+    [shadeProperty("filled-hover"), shadesPerScheme(pair, hoverOf)],
   ];
+}
+
+function primaryShadeDeclarationsOf(primaryShade: unknown): string[] {
+  return filledShadesOf(primaryShade).map(([property, value]) => `${property}:${value};`);
 }
 
 function blackAndWhiteDeclarationsOf(theme: OsechiTheme): string[] {
@@ -253,13 +257,25 @@ function ownPalettesOf(theme: OsechiTheme, merged: OsechiTheme): NamedPalette[] 
   });
 }
 
-function dependentPalettesOf(own: readonly NamedPalette[], merged: OsechiTheme): NamedPalette[] {
+const contrastKeys = [
+  "white",
+  "black",
+  "luminanceThreshold",
+  "primaryShade",
+] as const satisfies readonly (keyof OsechiTheme)[];
+
+function redeclaredPalettesOf(
+  theme: OsechiTheme,
+  own: readonly NamedPalette[],
+  merged: OsechiTheme,
+): NamedPalette[] {
+  const palettes = [...themePalettesOf(merged)];
+  if (contrastKeys.some((key) => isGiven(theme[key]))) return palettes;
   const replaced = new Set(own.map(([name]) => name));
-  return [...themePalettesOf(merged)].filter(
+  return palettes.filter(
     ([name, palette]) =>
-      !replaced.has(name) &&
-      palette.kind === "virtual" &&
-      (replaced.has(palette.light) || replaced.has(palette.dark)),
+      replaced.has(name) ||
+      (palette.kind === "virtual" && (replaced.has(palette.light) || replaced.has(palette.dark))),
   );
 }
 
@@ -274,21 +290,32 @@ function paletteTokenDeclarationsOf(own: readonly NamedPalette[], merged: Osechi
 
 type Placed = readonly [rule: (block: string) => string, declarations: readonly string[]];
 
-function paletteClassRulesOf(own: readonly NamedPalette[], selector: string): Placed[] {
+const propertiesByExclusion = Map.groupBy(
+  paletteDeclarations(primaryName).map(([property]) => property),
+  (property) =>
+    declaredBesideAPalette
+      .filter(([, properties]) => properties.includes(property))
+      .map(([className]) => `.${className}`)
+      .join(","),
+);
+
+function paletteClassRulesOf(
+  own: readonly NamedPalette[],
+  selector: string,
+  primaryShade: unknown,
+): Placed[] {
+  const filled = new Map(filledShadesOf(primaryShade));
   return own
     .map(([name]) => name)
     .filter((name) => !isPalette(name))
     .flatMap((name) => {
-      const byExclusion = Map.groupBy(paletteDeclarations(name), ([property]) =>
-        declaredBesideAPalette
-          .filter(([, properties]) => properties.includes(property))
-          .map(([className]) => `.${className}`)
-          .join(","),
-      );
-      return [...byExclusion].map(([excluded, declarations]): Placed => [
+      const declared = new Map(paletteDeclarations(name));
+      return [...propertiesByExclusion].map(([excluded, properties]): Placed => [
         (block) =>
           `@scope (${selector}){:where(.${paletteClass(name)}${excluded === "" ? "" : `:not(${excluded})`})${block}}`,
-        declarations.map(([property, value]) => `${property}:${value};`),
+        properties.map(
+          (property) => `${property}:${filled.get(property) ?? declared.get(property)};`,
+        ),
       ]);
     });
 }
@@ -341,7 +368,7 @@ export function themeStyleSheet(
 ): string | undefined {
   const isPaletteName = isPaletteOf(merged);
   const own = ownPalettesOf(theme, merged);
-  const redeclared = [...own, ...dependentPalettesOf(own, merged)];
+  const redeclared = redeclaredPalettesOf(theme, own, merged);
   const placed: Placed[] = [
     [
       (block) => `:where(${selector})${block}`,
@@ -366,7 +393,7 @@ export function themeStyleSheet(
         ...paletteTokenDeclarationsOf(redeclared, merged),
       ],
     ],
-    ...paletteClassRulesOf(own, selector),
+    ...paletteClassRulesOf(own, selector, merged.primaryShade),
     [
       (block) => `@scope (${selector}){:where(.${colorClass}:not(.${shadeClass}))${block}}`,
       primaryShadeDeclarationsOf(theme.primaryShade),

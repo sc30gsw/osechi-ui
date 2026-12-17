@@ -374,3 +374,39 @@ test(
     }
   },
 );
+
+test(
+  "a theme palette under an outer provider's primaryShade paints that shade and its text, as getThemeColor and getContrastColor say under the merged theme",
+  { tags: ["rule:theme-colour-keys"] },
+  () => {
+    const outer = { primaryShade: 4 } as const;
+    const inner = { colors: { brand } };
+    const merged = { ...outer, ...inner };
+    const button = (property: string) =>
+      paintedInside({ outer, inner, props: { color: "brand" } }, property);
+    expect(inSrgb(button(background))).toBe(
+      inSrgb(library.parseThemeColor({ color: "brand", theme: merged }).value),
+    );
+    expect(button(background)).toBe(
+      paintedInside({ outer, inner, props: { color: "brand.4" } }, background),
+    );
+    expect(inSrgb(button("color"))).toBe(
+      inSrgb(library.getContrastColor({ color: "brand", theme: merged })),
+    );
+    expect(inSrgb(button("color"))).toBe(
+      inSrgb(paintedInside({ outer, inner, props: { color: "brand.4" } }, "color")),
+    );
+  },
+);
+
+test(
+  "an inner provider's black, white and luminanceThreshold reach the text of a palette of the outer provider's colors",
+  { tags: ["rule:theme-colour-keys"] },
+  () => {
+    const outer = { colors: { brand } };
+    const text = (inner: object, props: Record<string, unknown> = { color: "brand" }) =>
+      paintedInside({ outer, inner, props }, "color");
+    expect(text({ black: testColours.olive })).toBe(testColours.olive);
+    expect(text({ white: testColours.olive, luminanceThreshold: 0.5 })).toBe(testColours.olive);
+  },
+);

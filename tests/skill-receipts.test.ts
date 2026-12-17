@@ -186,7 +186,7 @@ test(
       const skillText = `# Verify primitives\n\n| Covered code | What the checks assume about it |\n| --- | --- |\n| \`packages/primitives\`, \`pnpm-workspace.yaml\` | fixture |\n`;
       git("init", "--quiet", "--initial-branch=main");
       write(skillFile, skillText, "add skill");
-      write(checksFile, "export default {};\n", "add checks");
+      write(checksFile, "export default { run: [], breaks: [] };\n", "add checks");
       write("packages/primitives/index.ts", "export const x = 1;\n", "add code");
       git("update-ref", "refs/remotes/origin/main", "main");
       git("switch", "--quiet", "--create", "topic");

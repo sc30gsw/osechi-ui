@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { isModelFile } from "#/scripts/formal-verification.ts";
+import { coveredEntriesOf } from "#/scripts/verification-skills.ts";
 
 type ReplaceEdit = {
   readonly file: string;
@@ -324,12 +325,21 @@ function validateBreak(
   return problems;
 }
 
-export function filesRunBy({ run, breaks }: SkillChecks): Set<string> {
+function filesRunBy({ run, breaks }: SkillChecks): Set<string> {
   return new Set(
     [...run, ...breaks.flatMap(({ steps }) => steps.map((step) => step.run))].flatMap((each) =>
       each.tool === "tlc" ? [each.model] : each.tool === "check" ? [] : each.files,
     ),
   );
+}
+
+export function owedEntriesOf(
+  text: string,
+  root: string,
+  skill: string,
+  checks: SkillChecks,
+): string[] {
+  return [...new Set([...coveredEntriesOf(text, root, skill), ...filesRunBy(checks)])];
 }
 
 export async function importChecks(root: string, skill: string): Promise<SkillChecks> {

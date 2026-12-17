@@ -34,10 +34,14 @@ import {
   type SkillChecks,
 } from "#/scripts/skill-checks.ts";
 import { coveredDigest } from "#/scripts/verification-skills.ts";
+import { receiptLine } from "#/scripts/pull-request-text.ts";
+import { workspaceFile } from "#/scripts/workspace-file.ts";
 import { defaultExecute, runCommand } from "#/scripts/worktree-run.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { assertProperty } from "#/tests/support/properties.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
+
+const textCheck = join(repositoryRoot, "scripts/check-pull-request-text.ts");
 
 async function runOneSkill({
   skill,
@@ -882,9 +886,10 @@ test(
 );
 
 test(
-  "affected skill selection plans a skill whose checks.ts runs a changed file, such as a new story its derived list takes in, and no skill for a file none covers or runs",
+  "a file a check skill's checks.ts runs, such as a new story its derived list takes in, selects the skill and changes the digest its receipt names and the text check owes, and a file none covers or runs does neither",
   { tags: ["rule:skill-checks-data-runner"] },
   async () => {
+    const storySkills = ["verify-color-scheme", "verify-story-contract"];
     const skill = (name: string) => ({
       [`.agents/skills/${name}/SKILL.md`]: `# ${name}
 
@@ -905,31 +910,51 @@ export default { run: [{ tool: "vitest", files: stories }], breaks: [] };
     });
     await inTemporaryTree(
       {
-        ...skill("verify-color-scheme"),
-        ...skill("verify-story-contract"),
+        ...Object.assign({}, ...storySkills.map(skill)),
         "apps/storybook/src/Button.stories.tsx": "export default {};\n",
         "packages/core/src/color-scheme.ts": "export const scheme = 1;\n",
         "README.md": "# Scratch\n",
+        [workspaceFile]: "catalog: {}\n",
       },
       async (root) => {
         const git = (...args: string[]) => gitInScratchRepository(root, args).trim();
+        const receiptProblems = (receipts: string) => {
+          writeFileSync(
+            join(root, ".git/pull-request.md"),
+            `test: change the stories\n\n## Verification\n\n${receiptLine}${receipts}\n`,
+          );
+          const { stderr } = spawnSync(
+            process.execPath,
+            [textCheck, "--file", join(root, ".git/pull-request.md"), "--base", "main"],
+            { cwd: root, encoding: "utf8", env: { ...process.env, OSECHI_PRIVATE_TERMS: "" } },
+          );
+          return stderr.split("\n").filter((line) => line.includes("receipt"));
+        };
         git("init", "--quiet", "--initial-branch=main");
         git("add", "--all");
         git("commit", "--quiet", "--message=add the skills");
+        git("update-ref", "refs/remotes/origin/main", "main");
 
         git("switch", "--quiet", "--create", "story");
         writeFileSync(join(root, "apps/storybook/src/Badge.stories.tsx"), "export default {};\n");
         git("add", "--all");
         git("commit", "--quiet", "--message=add a story");
-        expect(await affectedSkills(root, "main")).toEqual([
-          "verify-color-scheme",
-          "verify-story-contract",
-        ]);
+        expect(await affectedSkills(root, "main")).toEqual(storySkills);
+        expect(receiptProblems("")).toEqual(
+          storySkills.map((name) => expect.stringContaining(`${name} owes a skill-check receipt`)),
+        );
+        const receipts = await Promise.all(
+          storySkills.map(
+            async (name) => (await receiptOfSkillRun(root, name, "all", true)).receipt,
+          ),
+        );
+        expect(receiptProblems(receipts.join(", "))).toEqual([]);
 
         git("switch", "--quiet", "--create", "readme", "main");
         writeFileSync(join(root, "README.md"), "# Scratch, changed\n");
         git("commit", "--quiet", "--all", "--message=change the readme");
         expect(await affectedSkills(root, "main")).toEqual([]);
+        expect(receiptProblems("")).toEqual([]);
       },
     );
   },
@@ -1166,7 +1191,7 @@ Last confirmed against commit \`0000000\`. Run \`git diff 0000000 -- src\`. Move
         ".agents/skills/verify-x/checks.ts": "export default { run: [], breaks: [] };\n",
         "src/a.ts": "export const a = 1;\n",
       },
-      (root) => {
+      async (root) => {
         const git = (...args: string[]) => gitInScratchRepository(root, args).trim();
         const commit = (message: string) => {
           git("add", "--all");
@@ -1175,29 +1200,31 @@ Last confirmed against commit \`0000000\`. Run \`git diff 0000000 -- src\`. Move
         git("init", "--quiet", "--initial-branch=main");
         commit("add the skill");
 
-        const first = receiptOfSkillRun(root, "verify-x", "all", true);
+        const first = await receiptOfSkillRun(root, "verify-x", "all", true);
         expect(first.problem).toBeUndefined();
         expect(first.receipt).toMatch(/^verify-x [0-9a-f]{12}$/);
-        expect(receiptOfSkillRun(root, "verify-x", "run", true).receipt).toBeUndefined();
-        expect(receiptOfSkillRun(root, "verify-x", "all", false).receipt).toBeUndefined();
+        expect((await receiptOfSkillRun(root, "verify-x", "run", true)).receipt).toBeUndefined();
+        expect((await receiptOfSkillRun(root, "verify-x", "all", false)).receipt).toBeUndefined();
 
         writeFileSync(
           join(root, ".agents/skills/verify-x/checks.ts"),
           "export default { run: [], breaks: [] } as const;\n",
         );
         commit("change only the checks");
-        const second = receiptOfSkillRun(root, "verify-x", "all", true);
+        const second = await receiptOfSkillRun(root, "verify-x", "all", true);
         expect(second.receipt).toMatch(/^verify-x [0-9a-f]{12}$/);
         expect(second.receipt).not.toBe(first.receipt);
 
         writeFileSync(join(root, "src/a.ts"), "export const a = 2;\n");
         commit("change a covered file");
-        expect(receiptOfSkillRun(root, "verify-x", "all", true).receipt).not.toBe(second.receipt);
+        expect((await receiptOfSkillRun(root, "verify-x", "all", true)).receipt).not.toBe(
+          second.receipt,
+        );
 
         mkdirSync(dirname(join(root, "src/dirty.ts")), { recursive: true });
         writeFileSync(join(root, "src/dirty.ts"), "export const dirty = true;\n");
-        expect(receiptOfSkillRun(root, "verify-x", "all", true).receipt).toBeUndefined();
-        expect(receiptOfSkillRun(root, "verify-x", "all", true).problem).toContain(
+        expect((await receiptOfSkillRun(root, "verify-x", "all", true)).receipt).toBeUndefined();
+        expect((await receiptOfSkillRun(root, "verify-x", "all", true)).problem).toContain(
           "covered path is dirty",
         );
       },

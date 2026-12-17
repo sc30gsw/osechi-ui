@@ -13,10 +13,11 @@ import { parseArgs } from "node:util";
 import { tmpdir } from "node:os";
 import { sharedSkills } from "#/scripts/agent-kit.ts";
 import { commitsBetween, git, gitRun, pathsIn } from "#/scripts/git.ts";
+import { importChecks, owedEntriesOf, type SkillChecks } from "#/scripts/skill-checks.ts";
 import {
   coveredDigest,
-  coveredPathsForDigest,
   featureMapIndex,
+  pathsForDigest,
   pathsReachingTheMap,
   verificationSkillKind,
 } from "#/scripts/verification-skills.ts";
@@ -91,11 +92,11 @@ function checkSkillsAt(commit: string): string[] {
     .sort();
 }
 
-function digestOfSkill(commit: string, tree: TreeRead, skill: string) {
+function digestOfSkill(commit: string, tree: TreeRead, skill: string, checks: SkillChecks) {
   const path = `${sharedSkills}/${skill}/SKILL.md`;
   if (!tree.objectIds.has(path)) return coveredDigest([], () => undefined);
   const text = git(["show", `${commit}:${path}`]);
-  const paths = coveredPathsForDigest(text, tree.directory, skill);
+  const paths = pathsForDigest(owedEntriesOf(text, tree.directory, skill, checks), tree.directory);
   return coveredDigest(paths, (covered) => tree.objectIds.get(covered));
 }
 
@@ -111,19 +112,25 @@ function appSkillsIn({ directory }: TreeRead): AppSkill[] {
     }));
 }
 
-function skillsOf(
+async function skillsOf(
   base: string,
   head: string,
-): { coverage: SkillCoverage[]; appSkills: AppSkill[] } {
+): Promise<{ coverage: SkillCoverage[]; appSkills: AppSkill[] }> {
+  const root = git(["rev-parse", "--show-toplevel"]).trim();
   const baseTree = readTree(base);
   const headTree = readTree(head);
   try {
     return {
-      coverage: checkSkillsAt(head).map((skill) => ({
-        skill,
-        base: digestOfSkill(base, baseTree, skill),
-        head: digestOfSkill(head, headTree, skill),
-      })),
+      coverage: await Promise.all(
+        checkSkillsAt(head).map(async (skill) => {
+          const checks = await importChecks(root, skill);
+          return {
+            skill,
+            base: digestOfSkill(base, baseTree, skill, checks),
+            head: digestOfSkill(head, headTree, skill, checks),
+          };
+        }),
+      ),
       appSkills: appSkillsIn(headTree),
     };
   } finally {
@@ -140,7 +147,7 @@ function cannotRead(why: string, remedy?: string): ChangesReading {
   };
 }
 
-function changesOf({ baseBranch, head }: PullRequest): ChangesReading {
+async function changesOf({ baseBranch, head }: PullRequest): Promise<ChangesReading> {
   if (head === undefined) return cannotRead("There is no head commit to read");
   const remote = `refs/remotes/origin/${baseBranch}`;
   const base = commitOf(remote);
@@ -160,7 +167,7 @@ function changesOf({ baseBranch, head }: PullRequest): ChangesReading {
     changes: {
       files: pathsIn(diff.stdout),
       commits: commitsBetween(base, head),
-      ...skillsOf(mergeBase.stdout.trim(), head),
+      ...(await skillsOf(mergeBase.stdout.trim(), head)),
     },
   };
 }
@@ -208,7 +215,7 @@ if (reading === undefined) {
   process.exit(2);
 }
 const { pullRequest } = reading;
-const read = changesOf(pullRequest);
+const read = await changesOf(pullRequest);
 const problems = [
   ...reading.problems,
   ...("cannotRead" in read ? [read.cannotRead] : []),

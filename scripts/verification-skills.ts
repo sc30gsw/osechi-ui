@@ -59,10 +59,10 @@ export function skillsSelectedByNoCode(
     );
 }
 
-export function coveredPathsForDigest(text: string, root: string, skill: string): string[] {
+export function pathsForDigest(entries: readonly string[], root: string): string[] {
   return [
     ...new Set(
-      coveredEntriesOf(text, root, skill).flatMap((entry) =>
+      entries.flatMap((entry) =>
         globCharacter.test(entry)
           ? globSync(entry, { cwd: root }).filter((file) => statSync(join(root, file)).isFile())
           : [entry],

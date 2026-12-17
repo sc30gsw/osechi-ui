@@ -16,8 +16,8 @@ import { basename, dirname, join, resolve } from "node:path";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 import {
   describeEnd,
-  filesRunBy,
   importChecks,
+  owedEntriesOf,
   testNameOf,
   validateChecks,
   verdictOf,
@@ -35,9 +35,8 @@ import { receiptLine, shardReceiptLine } from "#/scripts/pull-request-text.ts";
 import {
   checkSkillNames,
   coveredDigest,
-  coveredEntriesOf,
-  coveredPathsForDigest,
   coversPath,
+  pathsForDigest,
 } from "#/scripts/verification-skills.ts";
 import {
   cleanEnvironment,
@@ -285,9 +284,12 @@ function objectIdAtHead(root: string, path: string): string | undefined {
   return run.status === 0 ? run.stdout.trim() : undefined;
 }
 
-export function coveredDigestForSkill(root: string, skill: string) {
+export async function coveredDigestForSkill(root: string, skill: string) {
   const text = gitIn(root, ["show", `HEAD:${join(".agents/skills", skill, "SKILL.md")}`]);
-  const paths = coveredPathsForDigest(text, root, skill);
+  const paths = pathsForDigest(
+    owedEntriesOf(text, root, skill, await importChecks(root, skill)),
+    root,
+  );
   return {
     paths,
     digest: coveredDigest(paths, (path) => objectIdAtHead(root, path)),
@@ -306,14 +308,14 @@ function hasDirtyPath(root: string, paths: readonly string[]): boolean {
   return run.stdout.length > 0;
 }
 
-export function receiptOfSkillRun(
+export async function receiptOfSkillRun(
   root: string,
   skill: string,
   mode: RunMode,
   ok: boolean,
-): { receipt?: string; problem?: string } {
+): Promise<{ receipt?: string; problem?: string }> {
   if (!ok || mode === "run") return {};
-  const coverage = coveredDigestForSkill(root, skill);
+  const coverage = await coveredDigestForSkill(root, skill);
   if (hasDirtyPath(root, coverage.paths)) {
     return {
       problem: `${skill}: a covered path is dirty, so no receipt names HEAD's covered tree.`,
@@ -331,10 +333,13 @@ export async function affectedSkills(root: string, ref: string): Promise<string[
     names.map(async (name) => {
       const skillFile = `.agents/skills/${name}/SKILL.md`;
       if (changed.includes(skillFile)) return true;
-      const covered = coveredEntriesOf(readFileSync(join(root, skillFile), "utf8"), root, name);
-      if (changed.some((file) => covered.some((path) => coversPath(path, file)))) return true;
-      const run = filesRunBy(await importChecks(root, name));
-      return changed.some((file) => run.has(file));
+      const owed = owedEntriesOf(
+        readFileSync(join(root, skillFile), "utf8"),
+        root,
+        name,
+        await importChecks(root, name),
+      );
+      return changed.some((file) => owed.some((path) => coversPath(path, file)));
     }),
   );
   return names.filter((_, index) => selected[index]);
@@ -437,14 +442,17 @@ async function loadSkillJob(skill: string, tree: CheckTree): Promise<SkillJob | 
   return { skill, checks: validated.checks };
 }
 
-function reportOf(result: SkillRunResult, mode: RunMode): { ok: boolean; receipt?: string } {
+async function reportOf(
+  result: SkillRunResult,
+  mode: RunMode,
+): Promise<{ ok: boolean; receipt?: string }> {
   console.log(
     `${result.skill}: ${result.ok ? "PASS" : "FAIL"} (worktree install ${result.installMs}ms)`,
   );
   for (const problem of result.problems) {
     console.error(`  - ${problem.replaceAll("\n", "\n    ")}`);
   }
-  const receipt = receiptOfSkillRun(repositoryRoot, result.skill, mode, result.ok);
+  const receipt = await receiptOfSkillRun(repositoryRoot, result.skill, mode, result.ok);
   if (receipt.problem !== undefined) console.error(receipt.problem);
   return {
     ok: result.ok && receipt.problem === undefined,
@@ -483,7 +491,7 @@ async function main(): Promise<void> {
   });
   const receipts: string[] = [];
   for (const result of results) {
-    const report = reportOf(result, parsed.mode);
+    const report = await reportOf(result, parsed.mode);
     if (!report.ok) failed = true;
     if (report.receipt !== undefined) receipts.push(report.receipt);
   }

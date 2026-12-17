@@ -121,7 +121,8 @@ function declarationsIn(text: string): (readonly [property: string, value: strin
     const colon = declaration.indexOf(":");
     const property = declaration.slice(0, colon).trim();
     const value = declaration.slice(colon + 1).trim();
-    return colon === -1 || property === "" || value === "" ? [] : [[property, value]];
+    const valued = value !== "" || property.startsWith("--");
+    return colon === -1 || property === "" || !valued ? [] : [[property, value]];
   });
 }
 
@@ -142,8 +143,8 @@ export function objectStyleOf(style: unknown): JSX.CSSProperties {
   return inOrder(
     declarationsIn(style).flatMap(([property, value]) => {
       const kept = value.replace(/!\s*important$/i, "").trim();
-      if (kept === "") return [];
-      return [{ [property.startsWith("--") ? property : property.toLowerCase()]: kept }];
+      if (property.startsWith("--")) return [{ [property]: kept === "" ? " " : kept }];
+      return kept === "" ? [] : [{ [property.toLowerCase()]: kept }];
     }),
   );
 }

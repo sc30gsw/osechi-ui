@@ -4,7 +4,7 @@ import { expect, test } from "vite-plus/test";
 import type * as Headless from "#/src/headless.ts";
 import type * as Library from "#/src/index.ts";
 
-const { Box, Tabs } = (await import("#/dist/index.js")) as typeof Library;
+const { Box, Collapse, Tabs } = (await import("#/dist/index.js")) as typeof Library;
 const { bindSlot } = (await import("#/dist/headless.js")) as typeof Headless;
 
 function mounted(view: () => unknown) {
@@ -55,6 +55,27 @@ test.each([
     expect(getComputedStyle(plain).color).toBe("rgb(1, 2, 3)");
   },
 );
+
+test.each([
+  ["--on: ; color: var(--on) rgb(1, 2, 3)", "color"],
+  ["--gap:; padding-left: calc(var(--gap, 40px) + 3px)", "paddingLeft"],
+] as const)(
+  "a string style that gives a custom property an empty value, %s, sets it, as a plain element does",
+  (style, property) => {
+    using page = mounted(() => <Box style={style}>x</Box>);
+    const plain = plainWith(page.host, style);
+    expect(getComputedStyle(page.root)[property]).toBe(getComputedStyle(plain)[property]);
+  },
+);
+
+test("a string style on Collapse that gives a custom property an empty value sets it", () => {
+  using page = mounted(() => (
+    <Collapse expanded style="--on: ; color: var(--on) rgb(1, 2, 3)">
+      x
+    </Collapse>
+  ));
+  expect(getComputedStyle(page.root).color).toBe("rgb(1, 2, 3)");
+});
 
 test("a longhand after its shorthand in a string style wins over the part's own value of the longhand", () => {
   using page = mounted(() => (

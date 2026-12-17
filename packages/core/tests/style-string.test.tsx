@@ -45,6 +45,11 @@ test.each([
   ["a later declaration over an earlier one", "color: red; color: blue", { color: "blue" }],
   ["no declaration from a part without a name or a value", "color; : red; margin:", {}],
   ["the value of a declaration marked important", "color: red !important", { color: "red" }],
+  [
+    "a custom property with an empty value, as a space",
+    "--on: ; color: red",
+    { "--on": " ", color: "red" },
+  ],
 ])(
   "a style string is read as an object for a part whose behaviour writes its style: %s",
   (_, given, read) => {
@@ -63,6 +68,11 @@ test.each([
   ["a comment between two values", "margin: 1px/**/2px", "margin:1px 2px;"],
   ["a property given twice", "color: red; color: blue", "color:red;color:blue;"],
   ["no declaration from a part without a name or a value", "color; : red; margin:", ""],
+  [
+    "a custom property with an empty value",
+    "--on: ; --gap:; color: red",
+    "--on:;--gap:;color:red;",
+  ],
   ["the important mark", "color: red !important", "color:red !important;"],
   ["a quote left open", `content: "a`, `content:"a";`],
   ["a parenthesis left open", "color: rgb(1, 2, 3", "color:rgb(1, 2, 3);"],

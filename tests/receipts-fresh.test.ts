@@ -291,9 +291,45 @@ describe("check-receipts-fresh", () => {
         ({ run }) => {
           const done = run(check, ...head);
 
-          expect([done.status, done.stderr]).toEqual([0, ""]);
+          expect(done.status).toBe(0);
+          expect(done.stderr).toContain("Passed over run 6: gh api");
           expect(done.calls.some((call) => call.endsWith("actions/runs/9/jobs"))).toBe(false);
           expect(done.calls.some((call) => call.includes("event=workflow_dispatch"))).toBe(false);
+        },
+      );
+    },
+  );
+
+  test(
+    "counts a cancelled run whose receipts job passed, and says how many runs it could not read when a digest is still owed",
+    { tags: ["rule:pull-request-receipts-fresh"] },
+    async () => {
+      const list = `api -X GET -f branch=topic -f per_page=100 -f page=1 ${runs}`;
+      await inScratchBranch(
+        (digest) => ({
+          [list]: { workflow_runs: [{ id: 7, conclusion: "cancelled" }] },
+          [jobsEndpoint]: jobs("success"),
+          [logEndpoint]: logOf(`verify-primitives ${digest}`),
+        }),
+        ({ run }) => {
+          const done = run(check, ...head);
+
+          expect([done.status, done.stderr]).toEqual([0, ""]);
+        },
+      );
+      await inScratchBranch(
+        () => ({
+          [list]: { workflow_runs: [{ id: 7, conclusion: "success" }] },
+          [`api -X GET -f event=workflow_dispatch -f per_page=100 -f page=1 ${runs}`]: {
+            workflow_runs: [],
+          },
+        }),
+        ({ run }) => {
+          const unread = run(check, ...head);
+
+          expect(unread.status).toBe(1);
+          expect(unread.stderr).toContain("Passed over run 7: gh api");
+          expect(unread.stderr).toContain("1 run could not be read, so run this job again first");
         },
       );
     },

@@ -4,6 +4,7 @@ import {
   ModalContext,
   type ModalPart,
   modalRootDefaults,
+  modalRootPropNames,
   type ModalRootOwnProps,
 } from "#/src/modal-base.ts";
 import {
@@ -38,20 +39,7 @@ export function ModalRoot(rawProps: ModalRootProps) {
   const theme = useTheme();
   const base = createModalBase(props);
   const { root } = createParts("ModalRoot", styles, props, {
-    keep: [
-      "children",
-      "opened",
-      "onClose",
-      "stackId",
-      "closeOnEscape",
-      "closeOnClickOutside",
-      "trapFocus",
-      "returnFocus",
-      "lockScroll",
-      "keepMounted",
-      "keepMountedMode",
-      ...displayPropNames,
-    ],
+    keep: ["children", ...modalRootPropNames, ...displayPropNames],
     hiddenByStyle: base.hiddenByStyle,
   });
   return (

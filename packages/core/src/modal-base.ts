@@ -37,6 +37,24 @@ export type ModalRootOwnProps = OpenedProps & {
   keepMountedMode?: KeepMountedMode;
 };
 
+const modalRootProps = {
+  opened: true,
+  onClose: true,
+  stackId: true,
+  closeOnEscape: true,
+  closeOnClickOutside: true,
+  trapFocus: true,
+  returnFocus: true,
+  lockScroll: true,
+  keepMounted: true,
+  keepMountedMode: true,
+} satisfies Record<keyof ModalRootOwnProps, true>;
+
+const isModalRootPropName = (name: string): name is keyof ModalRootOwnProps =>
+  Object.hasOwn(modalRootProps, name);
+
+export const modalRootPropNames = Object.keys(modalRootProps).filter(isModalRootPropName);
+
 export const modalRootDefaults = {
   closeOnEscape: true,
   closeOnClickOutside: true,

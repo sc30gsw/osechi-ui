@@ -114,8 +114,10 @@ function parsedPalette(
 }
 
 function namesItself(name: string, given: readonly string[]): boolean {
-  const ownTokens = shades.map((shade) => new RegExp(`${paletteToken(name, shade)}(?![\\w-])`));
-  return given.some((value) => ownTokens.some((token) => token.test(value)));
+  const ownToken = new RegExp(
+    `(?:${shades.map((shade) => paletteToken(name, shade)).join("|")})(?![\\w-])`,
+  );
+  return given.some((value) => ownToken.test(value));
 }
 
 function parsePalettes(colors: Readonly<Record<string, unknown>>): PaletteRegistry {

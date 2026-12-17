@@ -1,0 +1,189 @@
+import { globSync } from "node:fs";
+import { join } from "node:path";
+import { expect, test } from "vite-plus/test";
+import { inSection } from "#/apps/playground/tests/support/in-section.ts";
+import { descendants, parse, parseText, ts } from "#/scripts/syntax.ts";
+import { playgroundLocatorRatchetBaselines } from "#/tests/rules/fixtures/playground-locator-ratchet.ts";
+import { repositoryRoot } from "#/tests/support/workspace.ts";
+
+const queryMethods = new Set([
+  "locator",
+  "getByRole",
+  "getByText",
+  "getByLabel",
+  "getByPlaceholder",
+  "getByAltText",
+  "getByTitle",
+  "getByTestId",
+]);
+
+const textQueryMethods = new Set([
+  "getByText",
+  "getByLabel",
+  "getByPlaceholder",
+  "getByAltText",
+  "getByTitle",
+]);
+
+const pageRoots = new Set(["page", "browser", "screen"]);
+const pageFactories = new Set(["playwrightPage", "livePage"]);
+const isoDate = /^\d{4}-\d{2}-\d{2}$/;
+
+function isRegExpArgument(node: ts.Expression | undefined): boolean {
+  if (!node) return false;
+  if (ts.isRegularExpressionLiteral(node)) return true;
+  return (
+    ts.isNewExpression(node) &&
+    ts.isIdentifier(node.expression) &&
+    node.expression.text === "RegExp"
+  );
+}
+
+function hasExactTrue(node: ts.Expression | undefined): boolean {
+  if (!node || !ts.isObjectLiteralExpression(node)) return false;
+  return node.properties.some(
+    (property) =>
+      ts.isPropertyAssignment(property) &&
+      ts.isIdentifier(property.name) &&
+      property.name.text === "exact" &&
+      property.initializer.kind === ts.SyntaxKind.TrueKeyword,
+  );
+}
+
+function isPageReceiver(expression: ts.Expression): boolean {
+  if (ts.isIdentifier(expression) && pageRoots.has(expression.text)) return true;
+  return (
+    ts.isCallExpression(expression) &&
+    ts.isIdentifier(expression.expression) &&
+    pageFactories.has(expression.expression.text)
+  );
+}
+
+type LocatorCounts = {
+  pageReads: number;
+  nonExactNames: number;
+};
+
+function countInSource(source: ts.SourceFile): LocatorCounts {
+  let pageReads = 0;
+  let nonExactNames = 0;
+  for (const node of descendants(source)) {
+    if (!ts.isCallExpression(node) || !ts.isPropertyAccessExpression(node.expression)) continue;
+    const method = node.expression.name.text;
+    if (queryMethods.has(method) && isPageReceiver(node.expression.expression)) {
+      pageReads += 1;
+    }
+    if (method === "getByRole" && node.arguments.length >= 2) {
+      const options = node.arguments[1];
+      if (ts.isObjectLiteralExpression(options)) {
+        const nameProperty = options.properties.find(
+          (property) =>
+            (ts.isPropertyAssignment(property) || ts.isShorthandPropertyAssignment(property)) &&
+            ts.isIdentifier(property.name) &&
+            property.name.text === "name",
+        );
+        if (nameProperty) {
+          const value = ts.isPropertyAssignment(nameProperty)
+            ? nameProperty.initializer
+            : nameProperty.name;
+          if (!isRegExpArgument(value) && !hasExactTrue(options)) {
+            nonExactNames += 1;
+          }
+        }
+      } else if (!isRegExpArgument(options)) {
+        nonExactNames += 1;
+      }
+    } else if (textQueryMethods.has(method) && node.arguments.length >= 1) {
+      if (!isRegExpArgument(node.arguments[0]) && !hasExactTrue(node.arguments[1])) {
+        nonExactNames += 1;
+      }
+    }
+  }
+  return { pageReads, nonExactNames };
+}
+
+test(
+  "playground e2e tests do not add page-wide reads or string name matches without exact: true above their baseline",
+  { tags: ["rule:playground-locator-ratchet"] },
+  () => {
+    const files = globSync("apps/playground/tests/*.e2e.ts", { cwd: repositoryRoot }).sort();
+    expect(files.length).toBeGreaterThan(20);
+
+    const violations: string[] = [];
+    for (const [file, baseline] of Object.entries(playgroundLocatorRatchetBaselines)) {
+      if (!files.includes(file)) {
+        violations.push(`${file}: listed in baseline but no longer exists; remove the entry.`);
+      }
+      if (baseline.reason.trim() === "") {
+        violations.push(`${file}: baseline exception must carry a non-empty reason.`);
+      }
+      if (!isoDate.test(baseline.expires)) {
+        violations.push(
+          `${file}: baseline expiry ${JSON.stringify(baseline.expires)} is not YYYY-MM-DD.`,
+        );
+      }
+    }
+
+    for (const file of files) {
+      const counts = countInSource(parse(join(repositoryRoot, file)));
+      const baseline = playgroundLocatorRatchetBaselines[file];
+      const allowedPageReads = baseline?.pageReads ?? 0;
+      const allowedNonExact = baseline?.nonExactNames ?? 0;
+      if (counts.pageReads > allowedPageReads) {
+        violations.push(
+          `${file}: page-wide reads rose from ${allowedPageReads} to ${counts.pageReads}. Scope queries with inSection(page, id) from apps/playground/tests/support/in-section.ts.`,
+        );
+      }
+      if (counts.nonExactNames > allowedNonExact) {
+        violations.push(
+          `${file}: string name matches without exact: true rose from ${allowedNonExact} to ${counts.nonExactNames}. Pass { exact: true } (or a RegExp) so substring matches cannot hit sibling controls.`,
+        );
+      }
+    }
+
+    expect(violations).toEqual([]);
+  },
+);
+
+test("counts a page-wide locator and a non-exact string name match, and accepts inSection with exact: true", () => {
+  const broken = parseText(
+    `
+    async function check(page: any, browser: any, section: any) {
+      await browser.locator("input").first().click();
+      await section.getByRole("textbox", { name: "Email" }).fill("a@b.c");
+      await section.getByText("Email").click();
+    }
+    `,
+    "broken.e2e.ts",
+  );
+  expect(countInSource(broken)).toEqual({ pageReads: 1, nonExactNames: 2 });
+
+  const clean = parseText(
+    `
+    async function check(page: any, browser: any) {
+      const section = inSection(page, "text-input");
+      await inSection(browser, "font-family").locator("input").first().click();
+      await section.getByRole("textbox", { name: "Email", exact: true }).fill("a@b.c");
+      await section.getByRole("textbox", { name: /^Email$/ }).fill("a@b.c");
+      await section.getByText("Email", { exact: true }).click();
+    }
+    `,
+    "clean.e2e.ts",
+  );
+  expect(countInSource(clean)).toEqual({ pageReads: 0, nonExactNames: 0 });
+});
+
+test("inSection scopes a page to the element with that id and rejects an empty id", () => {
+  const seen: string[] = [];
+  const fakePage = {
+    locator(selector: string) {
+      seen.push(selector);
+      return selector;
+    },
+  };
+  expect(inSection(fakePage, "font-family")).toBe('[id="font-family"]');
+  expect(inSection(fakePage, 'a"b\\c')).toBe('[id="a\\"b\\\\c"]');
+  expect(seen).toEqual(['[id="font-family"]', '[id="a\\"b\\\\c"]']);
+  expect(() => inSection(fakePage, "")).toThrow(/non-empty/);
+  expect(() => inSection(fakePage, "   ")).toThrow(/non-empty/);
+});

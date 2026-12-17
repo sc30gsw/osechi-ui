@@ -23,6 +23,8 @@ import {
   getContrastColor,
   getPrimaryShade,
   getVirtualColorContrast,
+  givenBlackOrWhite,
+  givenLuminanceThreshold,
 } from "#/src/color-functions.ts";
 import { declaredBesideAPalette, paletteDeclarations } from "#/src/color-rules.ts";
 import type { OsechiGradient } from "#/src/colors.ts";
@@ -40,6 +42,7 @@ import {
   isPaletteOf,
   type OsechiColorsTuple,
   type OsechiVirtualColor,
+  primaryPaletteOf,
   type ThemePalette,
   themePalettesOf,
   warnOnceAboutRefused,
@@ -156,15 +159,6 @@ function isThemeKey(key: string): key is ThemeKey {
   return Object.hasOwn(scaleOfThemeKey, key);
 }
 
-function isPrimaryColor(
-  primaryColor: unknown,
-  isPaletteName: (name: string) => boolean,
-): primaryColor is string {
-  return (
-    typeof primaryColor === "string" && isPaletteName(primaryColor) && primaryColor !== primaryName
-  );
-}
-
 function pointersAt(palette: string): string[] {
   return shades.map(
     (shade) => `${paletteToken(primaryName, shade)}:var(${paletteToken(palette, shade)});`,
@@ -179,19 +173,18 @@ function primaryDeclarationsOf(
 ): string[] {
   const own = theme.primaryColor;
   if (own === undefined) {
-    const pointed = isPrimaryColor(merged.primaryColor, isPaletteName)
-      ? merged.primaryColor
-      : primaryPalette;
+    const pointed = primaryPaletteOf(merged.primaryColor, isPaletteName) ?? primaryPalette;
     return redeclared.has(pointed) ? pointersAt(pointed) : [];
   }
-  if (!isPrimaryColor(own, isPaletteName)) {
+  const palette = primaryPaletteOf(own, isPaletteName);
+  if (palette === undefined) {
     warnInTheBrowserDuringDevelopment(
       () =>
         `theme.primaryColor=${JSON.stringify(own)} is not a palette other than the ${primaryName}, so the theme leaves the ${primaryName} as it was.`,
     );
     return [];
   }
-  return pointersAt(own);
+  return pointersAt(palette);
 }
 
 function hoverOf(shade: PrimaryShade): number {
@@ -220,15 +213,14 @@ function primaryShadeDeclarationsOf(primaryShade: unknown): string[] {
 
 function blackAndWhiteDeclarationsOf(theme: OsechiTheme): string[] {
   return (["white", "black"] as const).flatMap((name) => {
-    const value = theme[name];
-    return isWritableValue(value) ? [`${blackAndWhite[name].token}:${value};`] : [];
+    const value = givenBlackOrWhite(name, theme);
+    return value === undefined ? [] : [`${blackAndWhite[name].token}:${value};`];
   });
 }
 
-function luminanceThresholdDeclarationsOf(given: unknown): string[] {
-  return typeof given === "number" && Number.isFinite(given)
-    ? [`${luminanceThresholdProperty}:${given};`]
-    : [];
+function luminanceThresholdDeclarationsOf(theme: OsechiTheme): string[] {
+  const given = givenLuminanceThreshold(theme);
+  return given === undefined ? [] : [`${luminanceThresholdProperty}:${given};`];
 }
 
 type DeclaredPalette = ThemePalette | { readonly kind: "library" };
@@ -402,7 +394,7 @@ export function themeStyleSheet(
         ...fontDeclarationsOf(theme),
         ...defaultRadiusDeclarationsOf(theme.defaultRadius),
         ...gradientDeclarationsOf(theme.defaultGradient, isPaletteName),
-        ...luminanceThresholdDeclarationsOf(theme.luminanceThreshold),
+        ...luminanceThresholdDeclarationsOf(theme),
       ],
     ],
     [

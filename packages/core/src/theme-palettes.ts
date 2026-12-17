@@ -148,6 +148,17 @@ export function warnOnceAboutRefused(colors: object, name: string): void {
   );
 }
 
+export function primaryPaletteOf(
+  primaryColor: unknown,
+  isPaletteName: (name: string) => boolean,
+): string | undefined {
+  return typeof primaryColor === "string" &&
+    isPaletteName(primaryColor) &&
+    primaryColor !== primaryName
+    ? primaryColor
+    : undefined;
+}
+
 export function isPaletteOf(theme: OsechiTheme): (name: string) => boolean {
   const palettes = themePalettesOf(theme);
   return (name) => isPalette(name) || palettes.has(name);

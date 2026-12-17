@@ -5,7 +5,6 @@ import {
   contrastShade,
   defaultGradient,
   gradientStopsOf,
-  isPalette,
   isPrimaryShade,
   luminanceWeights,
   paletteToken,
@@ -25,6 +24,7 @@ import { isWritableValue } from "#/src/css-syntax.ts";
 import {
   isPaletteOf,
   type OsechiColorsTuple,
+  primaryPaletteOf,
   type ThemePalette,
   themePalettesOf,
 } from "#/src/theme-palettes.ts";
@@ -243,16 +243,19 @@ type ThemeColor =
   | { readonly kind: "black or white"; readonly name: keyof typeof blackAndWhite }
   | { readonly kind: "literal"; readonly value: string };
 
-function luminanceThresholdOf(theme: OsechiTheme): number {
+export function givenLuminanceThreshold(theme: OsechiTheme): number | undefined {
   const given = theme.luminanceThreshold;
-  return typeof given === "number" && Number.isFinite(given) ? given : contrastLuminance;
+  return typeof given === "number" && Number.isFinite(given) ? given : undefined;
+}
+
+function luminanceThresholdOf(theme: OsechiTheme): number {
+  return givenLuminanceThreshold(theme) ?? contrastLuminance;
 }
 
 function themeColorOf(color: unknown, theme: OsechiTheme): ThemeColor {
   const palettes = themePalettesOf(theme);
-  const isPaletteName = (name: string) => isPalette(name) || palettes.has(name);
-  const given = theme.primaryColor;
-  const primary = given !== undefined && isPaletteName(given) ? given : primaryName;
+  const isPaletteName = isPaletteOf(theme);
+  const primary = primaryPaletteOf(theme.primaryColor, isPaletteName) ?? primaryName;
   const parsed = parseColor(color, isPaletteName) ?? { kind: "palette", palette: primary };
   switch (parsed.kind) {
     case "colour":
@@ -284,9 +287,16 @@ function paletteValueOf(color: PaletteColor, shade: Shade): string {
   return literal ?? `var(${paletteToken(color.palette, shade)})`;
 }
 
-function blackOrWhiteOf(name: keyof typeof blackAndWhite, theme: OsechiTheme): string {
+export function givenBlackOrWhite(
+  name: keyof typeof blackAndWhite,
+  theme: OsechiTheme,
+): string | undefined {
   const given = theme[name];
-  return isWritableValue(given) ? given : blackAndWhite[name].value;
+  return isWritableValue(given) ? given : undefined;
+}
+
+function blackOrWhiteOf(name: keyof typeof blackAndWhite, theme: OsechiTheme): string {
+  return givenBlackOrWhite(name, theme) ?? blackAndWhite[name].value;
 }
 
 function shadeNumberOf(shade: Shade | undefined): OsechiThemeColor["shade"] {

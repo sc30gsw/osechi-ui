@@ -1,28 +1,37 @@
 import { field } from "#/scripts/github-api.ts";
 import type { Push } from "#/scripts/git.ts";
 
-export type PullRequest = { number: number; base: string; mergedAt: string | null };
+type Merge = { at: string; commit: string };
+
+export type PullRequest = { number: number; base: string; merged: Merge | null };
 
 export type Answer = { pullRequests: readonly PullRequest[] } | { unanswered: string };
+
+export type Contains = (commit: string, pushed: string) => boolean | undefined;
 
 type Retarget = { number: number; base: string };
 
 const branchRef = "refs/heads/";
+
+function mergeIn(entry: unknown): Merge | null {
+  const at = field(entry, "merged_at");
+  const commit = field(entry, "merge_commit_sha");
+  if (at === null) return null;
+  if (typeof at !== "string" || typeof commit !== "string") {
+    throw new Error("GitHub's answer holds a merged pull request with no merge commit.");
+  }
+  return { at, commit };
+}
 
 export function pullRequestsIn(answer: unknown): PullRequest[] {
   if (!Array.isArray(answer)) throw new Error("GitHub's answer is not a list of pull requests.");
   return answer.map((entry: unknown) => {
     const number = field(entry, "number");
     const base = field(field(entry, "base"), "ref");
-    const mergedAt = field(entry, "merged_at");
-    if (
-      typeof number !== "number" ||
-      typeof base !== "string" ||
-      (mergedAt !== null && typeof mergedAt !== "string")
-    ) {
+    if (typeof number !== "number" || typeof base !== "string") {
       throw new Error("GitHub's answer holds an entry that is not a pull request.");
     }
-    return { number, base, mergedAt };
+    return { number, base, merged: mergeIn(entry) };
   });
 }
 
@@ -38,17 +47,13 @@ export function retargets(
 export function mergedBranchProblems(
   pushes: readonly Push[],
   mergedFrom: (branch: string) => Answer,
+  contains: Contains,
 ): { refusals: string[]; notes: string[] } {
-  const branches = [
-    ...new Set(
-      pushes
-        .filter(({ remoteRef }) => remoteRef.startsWith(branchRef))
-        .map(({ remoteRef }) => remoteRef.slice(branchRef.length)),
-    ),
-  ];
   const refusals: string[] = [];
   const notes: string[] = [];
-  for (const branch of branches) {
+  for (const { localSha, remoteRef } of pushes) {
+    if (!remoteRef.startsWith(branchRef)) continue;
+    const branch = remoteRef.slice(branchRef.length);
     const answer = mergedFrom(branch);
     if ("unanswered" in answer) {
       notes.push(
@@ -56,11 +61,19 @@ export function mergedBranchProblems(
       );
       continue;
     }
-    for (const { number, base, mergedAt } of answer.pullRequests) {
-      if (mergedAt === null) continue;
-      refusals.push(
-        `Refused: ${branch} is the head of #${number}, which merged into ${base} at ${mergedAt}, so a commit pushed to ${branch} now never reaches ${base}. Branch from ${base}, push the commits there, and open a new pull request.`,
-      );
+    for (const { number, base, merged } of answer.pullRequests) {
+      if (merged === null) continue;
+      const mergeCommit = merged.commit.slice(0, 7);
+      const held = contains(merged.commit, localSha);
+      if (held === undefined) {
+        notes.push(
+          `Note: this push goes ahead unchecked, since #${number} from ${branch} merged into ${base} as ${mergeCommit}, a commit this checkout lacks, so it cannot tell whether the push holds that merge. Fetch ${base} to have it checked.`,
+        );
+      } else if (!held) {
+        refusals.push(
+          `Refused: ${branch} is the head of #${number}, which merged into ${base} at ${merged.at} as ${mergeCommit}, and the pushed commit ${localSha.slice(0, 7)} does not hold that merge, so it builds on ${branch} as it stood before the merge and never reaches ${base}. Start ${branch} again from ${base}, or merge ${base} into it, and open a new pull request.`,
+        );
+      }
     }
   }
   return { refusals, notes };

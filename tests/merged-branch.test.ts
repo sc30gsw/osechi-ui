@@ -3,11 +3,13 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import {
+  type Contains,
   mergedBranchProblems,
   type PullRequest,
   pullRequestsIn,
   retargets,
 } from "#/scripts/merged-pull-requests.ts";
+import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
 import { workflowAt } from "#/tests/support/workflows.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
@@ -21,19 +23,27 @@ const recorded = readFileSync(
   "utf8",
 );
 const mergedBranch = "claude/p3-14b-validation-timing";
+const mergeOf239 = "632d38f769c539d009063c843f41c9978e55d1d1";
 const pushedAfterTheMerge = {
   localSha: "7c4066bf3d0e5a1c4a0f4d2a7e3b0c5d6e7f8a9b",
   remoteRef: `refs/heads/${mergedBranch}`,
   remoteSha: "89498c04abda4f51062e105f61784cfb1e8c6e54",
 };
-const refusalOf239 = `Refused: ${mergedBranch} is the head of #239, which merged into main at 2026-12-16T21:57:57Z, so a commit pushed to ${mergedBranch} now never reaches main. Branch from main, push the commits there, and open a new pull request.`;
 
-function pullRequest(number: number, base: string, mergedAt: string | null = null): PullRequest {
-  return { number, base, mergedAt };
+function refusalOf239(pushed: string, mergeCommit = mergeOf239): string {
+  return `Refused: ${mergedBranch} is the head of #239, which merged into main at 2026-12-16T21:57:57Z as ${mergeCommit.slice(0, 7)}, and the pushed commit ${pushed.slice(0, 7)} does not hold that merge, so it builds on ${mergedBranch} as it stood before the merge and never reaches main. Start ${mergedBranch} again from main, or merge main into it, and open a new pull request.`;
 }
 
-function withStandInGh<T>(script: string, run: (env: NodeJS.ProcessEnv, calls: string) => T) {
-  return inTemporaryTree({ "bin/.keep": "", answer: recorded }, (root) => {
+function pullRequest(number: number, base: string): PullRequest {
+  return { number, base, merged: null };
+}
+
+function withStandInGh<T>(
+  script: string,
+  run: (env: NodeJS.ProcessEnv, calls: string, root: string) => T,
+  answer = recorded,
+) {
+  return inTemporaryTree({ "bin/.keep": "", answer }, (root) => {
     const calls = join(root, "calls");
     writeFileSync(
       join(root, "bin/gh"),
@@ -42,13 +52,17 @@ function withStandInGh<T>(script: string, run: (env: NodeJS.ProcessEnv, calls: s
         mode: 0o755,
       },
     );
-    return run({ ...process.env, PATH: `${join(root, "bin")}:${process.env.PATH}` }, calls);
+    return run({ ...process.env, PATH: `${join(root, "bin")}:${process.env.PATH}` }, calls, root);
   });
 }
 
-function pushChecked(env: NodeJS.ProcessEnv, url = "https://github.com/sc30gsw/osechi-ui.git") {
-  const line = `refs/heads/work ${pushedAfterTheMerge.localSha} ${pushedAfterTheMerge.remoteRef} ${pushedAfterTheMerge.remoteSha}\n`;
-  return spawnSync(process.execPath, [pushCheck, url], { input: line, encoding: "utf8", env });
+function pushChecked(
+  env: NodeJS.ProcessEnv,
+  { cwd = repositoryRoot, localSha = pushedAfterTheMerge.localSha } = {},
+  url = "https://github.com/sc30gsw/osechi-ui.git",
+) {
+  const line = `refs/heads/work ${localSha} ${pushedAfterTheMerge.remoteRef} ${pushedAfterTheMerge.remoteSha}\n`;
+  return spawnSync(process.execPath, [pushCheck, url], { cwd, input: line, encoding: "utf8", env });
 }
 
 test(
@@ -116,28 +130,81 @@ test(
 );
 
 test(
-  "pre-push refuses a push to a branch whose pull request merged, as the commits pushed to #239's branch after its merge were, on GitHub's recorded answer",
+  "pre-push refuses a push to a branch whose pull request merged when the pushed commit does not hold the merge, as the commits pushed to #239's branch after its merge did not, and lets through a branch started again from the base, on GitHub's recorded answer",
   { tags: ["rule:push-merged-branch-refused"] },
   async () => {
+    const answered = () => ({ pullRequests: pullRequestsIn(JSON.parse(recorded)) });
+    const restarted = {
+      ...pushedAfterTheMerge,
+      localSha: "5d9e33e9dabad7f8e670038d503d3b67d8147c2c",
+      remoteSha: undefined,
+    };
+    const fromTheBase: Contains = (commit, pushed) =>
+      commit === mergeOf239 && pushed === restarted.localSha;
+    expect(mergedBranchProblems([pushedAfterTheMerge, restarted], answered, fromTheBase)).toEqual({
+      refusals: [refusalOf239(pushedAfterTheMerge.localSha)],
+      notes: [],
+    });
     expect(
-      mergedBranchProblems([pushedAfterTheMerge], () => ({
-        pullRequests: pullRequestsIn(JSON.parse(recorded)),
-      })),
-    ).toEqual({ refusals: [refusalOf239], notes: [] });
+      mergedBranchProblems(
+        [{ ...pushedAfterTheMerge, remoteSha: undefined }],
+        answered,
+        () => false,
+      ),
+    ).toEqual({ refusals: [refusalOf239(pushedAfterTheMerge.localSha)], notes: [] });
+    expect(mergedBranchProblems([pushedAfterTheMerge], answered, () => undefined)).toEqual({
+      refusals: [],
+      notes: [
+        `Note: this push goes ahead unchecked, since #239 from ${mergedBranch} merged into main as 632d38f, a commit this checkout lacks, so it cannot tell whether the push holds that merge. Fetch main to have it checked.`,
+      ],
+    });
     expect(
       mergedBranchProblems(
         [pushedAfterTheMerge, { ...pushedAfterTheMerge, remoteRef: "refs/tags/v1" }],
         () => ({ pullRequests: [pullRequest(250, "main")] }),
+        () => false,
       ),
     ).toEqual({ refusals: [], notes: [] });
 
-    await withStandInGh("cat answer", (env, calls) => {
-      const run = pushChecked(env);
-      expect([run.status, run.stderr]).toEqual([1, `${refusalOf239}\n`]);
+    await withStandInGh("cat answer", (env, calls, root) => {
+      const repository = join(root, "repository");
+      const git = (...args: string[]) => gitInScratchRepository(root, args).trim();
+      const commit = (message: string) => {
+        git("-C", repository, "commit", "--quiet", "--allow-empty", `--message=${message}`);
+        return git("-C", repository, "rev-parse", "HEAD");
+      };
+      git("init", "--quiet", "--initial-branch=main", repository);
+      commit("base");
+      git("-C", repository, "switch", "--quiet", "--create", mergedBranch);
+      commit("the pull request's head");
+      git("-C", repository, "switch", "--quiet", "main");
+      git("-C", repository, "merge", "--quiet", "--no-ff", "--message=merge #239", mergedBranch);
+      const merge = git("-C", repository, "rev-parse", "HEAD");
+      const startedAgain = commit("started again from main");
+      git("-C", repository, "switch", "--quiet", mergedBranch);
+      const afterTheMerge = commit("pushed after the merge");
+      writeFileSync(join(root, "answer"), recorded.replace(mergeOf239, merge));
+
+      const run = pushChecked(env, { cwd: repository, localSha: afterTheMerge });
+      expect([run.status, run.stderr]).toEqual([1, `${refusalOf239(afterTheMerge, merge)}\n`]);
       expect(readFileSync(calls, "utf8")).toBe(
         "api repos/sc30gsw/osechi-ui/pulls?head=sc30gsw%3Aclaude%2Fp3-14b-validation-timing&state=closed&per_page=100\n",
       );
-      expect(pushChecked(env, "/tmp/remote.git")).toMatchObject({ status: 0, stderr: "" });
+      expect(pushChecked(env, { cwd: repository, localSha: startedAgain })).toMatchObject({
+        status: 0,
+        stderr: "",
+      });
+      writeFileSync(join(root, "answer"), recorded);
+      expect(pushChecked(env, { cwd: repository, localSha: afterTheMerge })).toMatchObject({
+        status: 0,
+        stderr: expect.stringMatching(
+          /^Note: this push goes ahead unchecked, since #239 .* a commit this checkout lacks/,
+        ),
+      });
+      expect(pushChecked(env, { cwd: repository }, "/tmp/remote.git")).toMatchObject({
+        status: 0,
+        stderr: "",
+      });
     });
     expect(readFileSync(hookFile, "utf8")).toBe(
       [

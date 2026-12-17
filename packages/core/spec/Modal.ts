@@ -59,20 +59,24 @@ const closed = (props: Record<string, unknown>) =>
 
 const box = (element: HTMLElement) => element.getBoundingClientRect();
 
-const transitionEnds: string[] = [];
-
-const timed = (opened: boolean) =>
+const timed = (opened: boolean, ends: string[]) =>
   unbuilt(
     "Modal",
     {
       label: "Dialog",
       opened,
       transitionProps: { transition: "fade", duration: 120 },
-      onEnterTransitionEnd: () => transitionEnds.push("enter"),
-      onExitTransitionEnd: () => transitionEnds.push("exit"),
+      onEnterTransitionEnd: () => ends.push("enter"),
+      onExitTransitionEnd: () => ends.push("exit"),
     },
     "Body",
   );
+
+const opensEnds: string[] = [];
+
+const closesEnds: string[] = [];
+
+const testEnvEnds: string[] = [];
 
 export const modalSpec: FunctionSpec<typeof reference> = {
   reference,
@@ -614,33 +618,47 @@ export const modalSpec: FunctionSpec<typeof reference> = {
     {
       says: "opening calls onEnterTransitionEnd once, after the enter transition has run",
       about: "prop onEnterTransitionEnd",
-      fixture: timed(false),
+      fixture: timed(false, opensEnds),
       assert: async ({ update }) => {
-        transitionEnds.length = 0;
         update({ opened: true });
-        expect(transitionEnds, "as it opens").toEqual([]);
-        await vi.waitFor(() => expect(transitionEnds, "once it has opened").toEqual(["enter"]));
+        expect(opensEnds, "as it opens").toEqual([]);
+        await vi.waitFor(() => expect(opensEnds, "once it has opened").toEqual(["enter"]));
         await new Promise((settled) => setTimeout(settled, 150));
-        expect(transitionEnds, "later").toEqual(["enter"]);
+        expect(opensEnds, "later").toEqual(["enter"]);
       },
       status: "holds",
     },
     {
       says: "closing keeps the dialog shown until its exit transition has run, and then calls onExitTransitionEnd once",
       about: "prop onExitTransitionEnd",
-      fixture: timed(true),
+      fixture: timed(true, closesEnds),
       assert: async ({ at, update }) => {
         const content = at({ part: "content" });
         await vi.waitFor(() => {
           expect(content.hasAttribute("data-starting-style"), "entering").toBe(false);
           expect(content.getAnimations(), "its enter transition").toEqual([]);
         });
-        transitionEnds.length = 0;
+        expect(closesEnds, "once it has mounted open").toEqual([]);
         update({ opened: false });
         expect(content.matches(":popover-open"), "shown as it closes").toBe(true);
-        expect(transitionEnds, "as it closes").toEqual([]);
-        await vi.waitFor(() => expect(transitionEnds, "once it has closed").toEqual(["exit"]));
+        expect(closesEnds, "as it closes").toEqual([]);
+        await vi.waitFor(() => expect(closesEnds, "once it has closed").toEqual(["exit"]));
         expect(content.matches(":popover-open"), "shown once it has closed").toBe(false);
+      },
+      status: "holds",
+    },
+    {
+      says: "in the test environment the Modal runs no transition: it hides as it closes, and still calls onEnterTransitionEnd and onExitTransitionEnd once each",
+      about: "prop transitionProps",
+      fixture: { ...timed(false, testEnvEnds), provider: { props: { env: "test" } } },
+      assert: async ({ at, update }) => {
+        update({ opened: true });
+        await vi.waitFor(() => expect(testEnvEnds, "once it has opened").toEqual(["enter"]));
+        const content = at({ part: "content" });
+        expect(computed(content, "transition-duration"), "the content's duration").toBe("0s");
+        update({ opened: false });
+        expect(content.matches(":popover-open"), "shown as it closes").toBe(false);
+        expect(testEnvEnds, "as it closes").toEqual(["enter", "exit"]);
       },
       status: "holds",
     },

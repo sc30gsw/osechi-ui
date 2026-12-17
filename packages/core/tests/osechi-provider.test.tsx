@@ -481,6 +481,25 @@ test(
   },
 );
 
+test(
+  "a theme palette whose shades name its own tokens, as a spread virtual colour's do, writes nothing",
+  { tags: ["rule:osechiprovider-writes-generated"] },
+  () => {
+    const spread = [...library.virtualColor({ name: "accent", light: "blue", dark: "grape" })];
+    for (const accent of [spread, spread.map((shade) => `color-mix(in srgb, ${shade}, white)`)]) {
+      const theme: unknown = { colors: { accent } };
+      const css = styleOf(
+        renderToString(() =>
+          createComponent(library.OsechiProvider, {
+            theme: theme as CreateTheme.OsechiTheme,
+          }),
+        ),
+      );
+      expect(css).toBeUndefined();
+    }
+  },
+);
+
 test("on the server a theme's primaryColor that names no palette writes nothing without a warning, which only the browser's development build gives", () => {
   const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
   try {

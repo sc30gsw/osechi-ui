@@ -7,6 +7,7 @@ import {
   paletteToken,
   primaryName,
   shadeNumbers,
+  shades,
 } from "#/src/color-table.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
 import { isCssColorKeyword } from "#/src/css-colors.ts";
@@ -96,7 +97,12 @@ function parsedPalette(
       : undefined;
   }
   const shades = shadesOf(given);
-  return shades === undefined ? undefined : { kind: "shades", shades };
+  return shades === undefined || namesItself(name, shades) ? undefined : { kind: "shades", shades };
+}
+
+function namesItself(name: string, given: readonly string[]): boolean {
+  const ownTokens = shades.map((shade) => new RegExp(`${paletteToken(name, shade)}(?![\\w-])`));
+  return given.some((value) => ownTokens.some((token) => token.test(value)));
 }
 
 function parsePalettes(

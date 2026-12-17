@@ -1,0 +1,50 @@
+import { join } from "node:path";
+import { expect, test } from "vite-plus/test";
+import type * as Headless from "#/src/headless.ts";
+import type * as StylesApi from "#/src/styles-api.ts";
+import { dist } from "#/tests/built-library.ts";
+
+const { bindSlot } = (await import(join(dist, "headless.js"))) as typeof Headless;
+const { styleOf } = (await import(join(dist, "styles-api.js"))) as typeof StylesApi;
+
+const theme = { primaryColor: "grape" } as const;
+
+test("bindSlot keeps the placement and custom properties of a behaviour style that is a string", () => {
+  const bound = bindSlot({ style: { color: "red" } }, {}, () => ({
+    style: "position:fixed;--x:1",
+  }));
+  expect(bound.style).toEqual({ color: "red", position: "fixed", "--x": "1" });
+});
+
+test("a consumer style string that ends inside a comment keeps the behaviour's placement", () => {
+  const bound = bindSlot({ style: "color:red /*" }, {}, () => ({
+    style: { position: "absolute", top: "1px" },
+  }));
+  expect(bound.style).toEqual({ color: "red", position: "absolute", top: "1px" });
+});
+
+test.each([
+  ["a declaration per semicolon", "color: red; margin: 0", { color: "red", margin: "0" }],
+  [
+    "a semicolon inside quotes or parentheses",
+    `content: ";"; background: url(a;b)`,
+    {
+      content: `";"`,
+      background: "url(a;b)",
+    },
+  ],
+  ["a comment, closed or not", "/* a */ color: red; /* b", { color: "red" }],
+  [
+    "a property name in any case, and a custom property as written",
+    "COLOR: red; --My-Var: 1",
+    {
+      color: "red",
+      "--My-Var": "1",
+    },
+  ],
+  ["a later declaration over an earlier one", "color: red; color: blue", { color: "blue" }],
+  ["no declaration from a part without a name or a value", "color; : red; margin:", {}],
+  ["the value of a declaration marked important", "color: red !important", { color: "red" }],
+])("a style string is read as an object: %s", (_, given, read) => {
+  expect(styleOf(given, theme)).toStrictEqual(read);
+});

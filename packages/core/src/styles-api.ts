@@ -1,7 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { isRecord } from "#/src/box-mod.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
-import { declarations } from "#/src/style-props.ts";
 
 export type PartRecord<Styles, V> = { readonly [Part in keyof Styles]?: V };
 
@@ -78,10 +77,43 @@ export function varsOf(
   );
 }
 
-function piecesOf(given: unknown, theme: OsechiTheme): (JSX.CSSProperties | string)[] {
+const styleToken =
+  /\/\*[\s\S]*?(?:\*\/|$)|"(?:\\[\s\S]|[^"\\])*"?|'(?:\\[\s\S]|[^'\\])*'?|[^"'/;()]+|[\s\S]/g;
+
+function declarationsIn(text: string): string[] {
+  const found = [""];
+  let depth = 0;
+  for (const [written] of text.matchAll(styleToken)) {
+    if (written === ";" && depth === 0) found.push("");
+    else if (!written.startsWith("/*")) {
+      if (written === "(") depth += 1;
+      if (written === ")") depth = Math.max(0, depth - 1);
+      found[found.length - 1] += written;
+    }
+  }
+  return found;
+}
+
+export function parsedStyle(text: string): JSX.CSSProperties {
+  return inOrder(
+    declarationsIn(text).flatMap((declaration) => {
+      const colon = declaration.indexOf(":");
+      if (colon === -1) return [];
+      const name = declaration.slice(0, colon).trim();
+      const value = declaration
+        .slice(colon + 1)
+        .replace(/!\s*important\s*$/i, "")
+        .trim();
+      if (name === "" || value === "") return [];
+      return [{ [name.startsWith("--") ? name : name.toLowerCase()]: value }];
+    }),
+  );
+}
+
+function piecesOf(given: unknown, theme: OsechiTheme): JSX.CSSProperties[] {
   if (Array.isArray(given)) return given.flatMap((each: unknown) => piecesOf(each, theme));
   if (typeof given === "function") return piecesOf(applied(given, theme), theme);
-  if (typeof given === "string") return [given];
+  if (typeof given === "string") return [parsedStyle(given)];
   return isRecord(given) ? [stylesOf(given)] : [];
 }
 
@@ -94,13 +126,7 @@ export function inOrder(objects: readonly JSX.CSSProperties[]): JSX.CSSPropertie
   return merged;
 }
 
-export function styleOf(
-  given: unknown,
-  theme: OsechiTheme,
-): JSX.CSSProperties | string | undefined {
+export function styleOf(given: unknown, theme: OsechiTheme): JSX.CSSProperties | undefined {
   const pieces = piecesOf(given, theme);
-  if (pieces.length === 0) return undefined;
-  const objects = pieces.filter((piece) => typeof piece !== "string");
-  if (objects.length === pieces.length) return inOrder(objects);
-  return pieces.map((piece) => (typeof piece === "string" ? piece : declarations(piece))).join(";");
+  return pieces.length === 0 ? undefined : inOrder(pieces);
 }

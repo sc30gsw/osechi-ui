@@ -193,16 +193,10 @@ function presentStyle(style: JSX.CSSProperties | undefined): JSX.CSSProperties {
 
 export function withConsumerStyle(
   own: JSX.CSSProperties,
-  consumer?: JSX.CSSProperties | string,
+  consumer?: JSX.CSSProperties,
   kept: JSX.CSSProperties = {},
-): JSX.CSSProperties | string | undefined {
-  const keptDeclarations = declarations(kept);
-  if (typeof consumer === "string") {
-    return keptDeclarations === ""
-      ? `${declarations(own)}${consumer}`
-      : `${declarations(own)}${consumer};${keptDeclarations}`;
-  }
-  if (consumer === undefined && Object.keys(own).length === 0 && keptDeclarations === "") {
+): JSX.CSSProperties | undefined {
+  if (consumer === undefined && Object.keys(own).length === 0 && declarations(kept) === "") {
     return undefined;
   }
   return { ...own, ...presentStyle(consumer), ...presentStyle(kept) };

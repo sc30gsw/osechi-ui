@@ -15,6 +15,7 @@ import type { ChangeDetails } from "#/src/change-details.ts";
 import { rootPart } from "#/src/parts.ts";
 import { PageNonceContext } from "#/src/run-time-style.ts";
 import { withConsumerStyle } from "#/src/style-props.ts";
+import { parsedStyle, stylesOf } from "#/src/styles-api.ts";
 
 import type { createAgent as createSdkAgent } from "@ui-sdk/core/agent";
 
@@ -48,8 +49,6 @@ export function changeDetailsOf<Reason extends string>(
 export type AnyProps = Readonly<Record<string, unknown>>;
 
 type ComponentProps = AnyProps & { readonly class?: never; readonly style?: never };
-
-type Style = JSX.CSSProperties | string | undefined;
 
 type Handled = Event & { readonly defaultPrevented: boolean };
 
@@ -92,8 +91,8 @@ function call(handler: unknown, event: Handled): void {
   else if (Array.isArray(given)) given[0](given[1], event);
 }
 
-function isDeclarations(style: unknown): style is JSX.CSSProperties {
-  return typeof style === "object" && style !== null;
+function declarationsOf(style: unknown): JSX.CSSProperties {
+  return typeof style === "string" ? parsedStyle(style) : stylesOf(style);
 }
 
 const sdkPlacement =
@@ -175,10 +174,12 @@ export function bindSlot(
       return styled.class;
     },
     get style() {
-      const { yielded, kept } = splitSdkStyle(
-        isDeclarations(behaviour.style) ? behaviour.style : {},
+      const { yielded, kept } = splitSdkStyle(declarationsOf(behaviour.style));
+      return withConsumerStyle(
+        yielded,
+        styled.style === undefined ? undefined : declarationsOf(styled.style),
+        kept,
       );
-      return withConsumerStyle(yielded, styled.style as Style, kept);
     },
   });
 }

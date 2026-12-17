@@ -179,7 +179,7 @@ export type ElementProps<
 
 type RootGiven = {
   readonly class: JSX.ClassValue;
-  readonly style: JSX.CSSProperties | string | undefined;
+  readonly style: JSX.CSSProperties | undefined;
   readonly [attribute: string]: unknown;
 };
 
@@ -201,7 +201,7 @@ export type PolymorphicProps<
 
 type Part = {
   readonly class: JSX.ClassValue;
-  readonly style: JSX.CSSProperties | string | undefined;
+  readonly style: JSX.CSSProperties | undefined;
 };
 
 type Compiled = Record<typeof rootPart, CompiledPart> & Readonly<Record<string, CompiledPart>>;
@@ -529,8 +529,8 @@ function isResolver(resolver: Resolver | undefined): resolver is Resolver {
   return resolver !== undefined;
 }
 
-function displayedNone(given: JSX.CSSProperties | string | undefined): JSX.CSSProperties | string {
-  return typeof given === "string" ? `${given};display:none` : { ...given, display: "none" };
+function displayedNone(given: JSX.CSSProperties | undefined): JSX.CSSProperties {
+  return { ...given, display: "none" };
 }
 
 function forwardedPartOf(

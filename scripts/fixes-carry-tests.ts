@@ -1,11 +1,10 @@
 import { matchesGlob } from "node:path";
 import { type Commit, commitsBetween, hunksOf, isMerge } from "#/scripts/git.ts";
+import { ruleIdOfRow, ruleTag, ruleTagsIn } from "#/scripts/rules-table.ts";
 
 export const testFiles = "**/*.test.{ts,tsx,mjs}";
 const typeTestFiles = "**/*-types.test.{ts,tsx}";
 const rulesFile = "AGENTS.md";
-const ruleRow = /^\| ([a-z0-9]+(?:-[a-z0-9]+)*) \|/;
-const ruleTag = /["'`]rule:([a-z0-9]+(?:-[a-z0-9]+)*)["'`]/g;
 
 export const verificationFiles = [
   ".agents/skills/*/checks.ts",
@@ -43,48 +42,46 @@ export function fixesWithoutATest(
     );
 }
 
-type ChangedFix = Pick<Commit, "sha" | "subject" | "files"> & { diff: string };
+type ChangedFix = Pick<Commit, "sha" | "subject"> & { diff: string };
 
 function rowsIn(lines: readonly string[]): Set<string> {
-  return new Set(lines.flatMap((line) => ruleRow.exec(line)?.slice(1) ?? []));
+  return new Set(lines.flatMap((line) => ruleIdOfRow(line) ?? []));
 }
 
-function rowsTaggedByItsTests({ diff }: ChangedFix): string[] {
+function whyTestsCannotFail({ diff }: ChangedFix): string[] {
   const hunks = hunksOf(diff);
   const rows = hunks.filter(({ file }) => file === rulesFile);
   const kept = rowsIn(rows.flatMap(({ removed }) => removed));
-  const tags = new Set(
-    hunks
-      .filter(({ file }) => matchesGlob(file, testFiles))
-      .flatMap(({ added }) =>
-        added.flatMap((line) => [...line.matchAll(ruleTag)].map(([, id]) => id)),
-      ),
+  const addedRows = new Set(
+    [...rowsIn(rows.flatMap(({ added }) => added))].filter((id) => !kept.has(id)),
   );
-  return [...rowsIn(rows.flatMap(({ added }) => added))].filter(
-    (id) => !kept.has(id) && tags.has(id),
+  const tests = Map.groupBy(
+    hunks.filter(({ file, deleted }) => !deleted && matchesGlob(file, testFiles)),
+    ({ file }) => file,
   );
-}
-
-function onlyTypeTests({ files }: ChangedFix): string[] {
-  const tests = files.filter((file) => matchesGlob(file, testFiles));
-  return tests.length > 0 && tests.every((file) => matchesGlob(file, typeTestFiles)) ? tests : [];
+  const reasons = [...tests].map(([file, changed]) => {
+    const tags = changed
+      .flatMap(({ added }) => added.flatMap(ruleTagsIn))
+      .filter((id) => addedRows.has(id));
+    if (tags.length > 0) {
+      return `${file} is tagged ${[...new Set(tags)].map(ruleTag).join(", ")}, which this same commit adds to ${rulesFile}, so it cannot load there`;
+    }
+    return matchesGlob(file, typeTestFiles)
+      ? `${file} is a type test, which passes there at run time`
+      : undefined;
+  });
+  return reasons.every((reason): reason is string => reason !== undefined) ? reasons : [];
 }
 
 export function fixesFailsFirstCannotCredit(commits: readonly ChangedFix[]): string[] {
   return commits
     .filter(({ subject }) => isFix(subject))
     .flatMap((commit) => {
-      const named = `${commit.sha.slice(0, 7)} "${commit.subject}" is a fix that fails-first cannot credit`;
-      const rows = rowsTaggedByItsTests(commit).map(
-        (id) =>
-          `${named}: a test it changes is tagged rule:${id}, a row this same commit adds to ${rulesFile}, so the test cannot load on the parent. Land the row and its test in an earlier commit that is not a fix, or type this commit feat.`,
-      );
-      const typeTests = onlyTypeTests(commit);
-      return typeTests.length === 0
-        ? rows
+      const reasons = whyTestsCannotFail(commit);
+      return reasons.length === 0
+        ? []
         : [
-            ...rows,
-            `${named}: its only tests, ${typeTests.join(", ")}, are type tests, which pass on the parent at run time. Add a test that fails at run time without the fix, or type this commit feat.`,
+            `${commit.sha.slice(0, 7)} "${commit.subject}" is a fix that fails-first cannot credit, since no test it changes can fail on its parent: ${reasons.join("; ")}. Add a test that fails at run time without the fix, land a new row and its test in an earlier commit that is not a fix, or type this commit feat.`,
           ];
     });
 }

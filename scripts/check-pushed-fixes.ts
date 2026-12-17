@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { fixesFailsFirstCannotCredit } from "#/scripts/fixes-carry-tests.ts";
-import { git, gitRun, pathsIn, type Push, pushesIn } from "#/scripts/git.ts";
+import { git, gitRun, type Push, pushesIn } from "#/scripts/git.ts";
 
 function remoteHolds(sha: string | undefined): string[] {
   return sha === undefined || gitRun(["cat-file", "-e", `${sha}^{commit}`]).status !== 0
@@ -19,18 +19,6 @@ const problems = fixesFailsFirstCannotCredit(
   shas.map((sha) => ({
     sha,
     subject: git(["log", "-1", "--format=%s", sha]).trim(),
-    files: pathsIn(
-      git([
-        "diff-tree",
-        "-r",
-        "-z",
-        "--name-only",
-        "--no-renames",
-        "--root",
-        "--no-commit-id",
-        sha,
-      ]),
-    ),
     diff: git(["show", "--format=", "-U0", "--no-color", "--no-ext-diff", "--no-renames", sha]),
   })),
 );

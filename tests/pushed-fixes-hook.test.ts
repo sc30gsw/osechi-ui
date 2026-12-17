@@ -90,7 +90,7 @@ test(
 
     expect(refused.status).not.toBe(0);
     expect(refused.said).toContain(
-      `"fix(playground): answer the probe after the render" ${cannotCredit}: a test it changes is tagged rule:playground-ready-when-rendered, a row this same commit adds to AGENTS.md`,
+      `"fix(playground): answer the probe after the render" ${cannotCredit}, since no test it changes can fail on its parent: tests/app.test.ts is tagged rule:playground-ready-when-rendered, which this same commit adds to AGENTS.md`,
     );
     expect(remoteHas("work")).toBe(false);
   },
@@ -112,7 +112,7 @@ test(
     const refused = push();
     expect(refused.status).not.toBe(0);
     expect(refused.said).toContain(
-      `"fix(core): keep a's type" ${cannotCredit}: its only tests, tests/app-types.test.ts, are type tests, which pass on the parent at run time.`,
+      `"fix(core): keep a's type" ${cannotCredit}, since no test it changes can fail on its parent: tests/app-types.test.ts is a type test, which passes there at run time.`,
     );
     expect(refused.said).not.toContain("feat(core): a's type");
 

@@ -14,12 +14,24 @@ export type Rule = {
 
 type TableLine = { readonly line: number; readonly text: string };
 
-const kebabCaseId = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const idPattern = "[a-z0-9]+(?:-[a-z0-9]+)*";
+const kebabCaseId = new RegExp(`^${idPattern}$`);
+const tagPrefix = "rule:";
+const quotedTag = new RegExp(`["'\`]${tagPrefix}(${idPattern})["'\`]`, "g");
 const separatorCell = /^-{3,}$/;
 const levelSet: ReadonlySet<string> = new Set(levels);
 
-export function ruleTag(id: RuleId): `rule:${string}` {
-  return `rule:${id}`;
+export function ruleTag(id: RuleId): `${typeof tagPrefix}${string}` {
+  return `${tagPrefix}${id}`;
+}
+
+export function ruleTagsIn(line: string): RuleId[] {
+  return [...line.matchAll(quotedTag)].map(([, id]) => id as RuleId);
+}
+
+export function ruleIdOfRow(line: string): RuleId | undefined {
+  const [id] = splitCells(line) ?? [];
+  return id !== undefined && kebabCaseId.test(id) ? (id as RuleId) : undefined;
 }
 
 function sourceLinesOf(markdown: string): readonly TableLine[] {

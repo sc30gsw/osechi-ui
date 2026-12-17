@@ -250,6 +250,8 @@ const rulesTable = "| Id | Rule | Level | Enforced by |\n| --- | --- | --- | ---
 const keptRow = "| kept-rule | Kept. | test | `tests/app.test.ts`. |\n";
 const addedRow = "| added-rule | Added. | test | `tests/app.test.ts`. |\n";
 const cannotCredit = "is a fix that fails-first cannot credit";
+const waysOut =
+  "Add a test that fails at run time without the fix, land a new row and its test in an earlier commit that is not a fix, or type this commit feat.";
 
 test(
   "commit-msg refuses a fix whose test is tagged with a row the same commit adds, as #192 and #243 were, and a fix whose only tests are type tests, as #170's were, and lets each through typed feat",
@@ -272,7 +274,7 @@ test(
     const rowAndTest = runHookGit(["commit", "-q", "-m", "fix(core): a, with its rule"]);
     expect(rowAndTest.status).toBe(1);
     expect(rowAndTest.stderr).toContain(
-      `"fix(core): a, with its rule" ${cannotCredit}: a test it changes is tagged rule:added-rule, a row this same commit adds to AGENTS.md, so the test cannot load on the parent. Land the row and its test in an earlier commit that is not a fix, or type this commit feat.`,
+      `"fix(core): a, with its rule" ${cannotCredit}, since no test it changes can fail on its parent: tests/app.test.ts is tagged rule:added-rule, which this same commit adds to AGENTS.md, so it cannot load there. ${waysOut}`,
     );
     expect(runHookGit(["commit", "-q", "-m", "feat(core): a, with its rule"]).status).toBe(0);
 
@@ -286,10 +288,45 @@ test(
     const typesOnly = runHookGit(["commit", "-q", "-m", "fix(core): a's type"]);
     expect(typesOnly.status).toBe(1);
     expect(typesOnly.stderr).toContain(
-      `"fix(core): a's type" ${cannotCredit}: its only tests, tests/app-types.test.ts, are type tests, which pass on the parent at run time. Add a test that fails at run time without the fix, or type this commit feat.`,
+      `"fix(core): a's type" ${cannotCredit}, since no test it changes can fail on its parent: tests/app-types.test.ts is a type test, which passes there at run time. ${waysOut}`,
     );
     write("tests/app.test.ts", 'test("a", () => expect(a).toBe(4));\n');
     expect(runHookGit(["commit", "-q", "-m", "fix(core): a's type and value"]).status).toBe(0);
+  },
+);
+
+test(
+  "commit-msg lets through a fix with a test that can fail on its parent beside one tagged with a row the same commit adds, and refuses a fix whose only test left, once a deleted one is set aside, is a type test",
+  { tags: ["rule:fix-commit-fails-first-credit"] },
+  () => {
+    const { repository, git, runHookGit } = scratchHookRepository();
+    const write = (file: string, text: string) => {
+      mkdirSync(join(repository, file, ".."), { recursive: true });
+      writeFileSync(join(repository, file), text);
+      git(["add", file]);
+    };
+    write("AGENTS.md", `${rulesTable}${keptRow}`);
+    write("app.ts", "export const a = 1;\n");
+    write("tests/old.test.ts", 'test("old", () => expect(a).toBe(1));\n');
+    write("tests/foo-types.test.ts", "expectTypeOf(a).toBeNumber();\n");
+    expect(runHookGit(["commit", "-q", "-m", "chore: initial"]).status).toBe(0);
+
+    write("AGENTS.md", `${rulesTable}${keptRow}${addedRow}`);
+    write("app.ts", "export const a = 2;\n");
+    write("tests/a.test.ts", 'test("a", { tags: ["rule:kept-rule"] }, () => expect(a).toBe(2));\n');
+    write("tests/b.test.ts", 'test("b", { tags: ["rule:added-rule"] }, () => {});\n');
+    expect(
+      runHookGit(["commit", "-q", "-m", "fix(core): a, with a new rule beside"]),
+    ).toMatchObject({ status: 0, stderr: expect.not.stringContaining(cannotCredit) });
+
+    write("app.ts", "export const a = 3;\n");
+    write("tests/foo-types.test.ts", "expectTypeOf(a).toEqualTypeOf<number>();\n");
+    git(["rm", "-q", "tests/old.test.ts"]);
+    const typesLeft = runHookGit(["commit", "-q", "-m", "fix(core): a's type, old test gone"]);
+    expect(typesLeft.status).toBe(1);
+    expect(typesLeft.stderr).toContain(
+      `"fix(core): a's type, old test gone" ${cannotCredit}, since no test it changes can fail on its parent: tests/foo-types.test.ts is a type test, which passes there at run time. ${waysOut}`,
+    );
   },
 );
 

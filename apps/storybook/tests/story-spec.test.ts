@@ -7,7 +7,8 @@ import {
   type SpecComponent,
   type SpecProp,
 } from "../../../scripts/component-spec.ts";
-import { storyIndex } from "#/tests/support/stories.ts";
+import { storyFileOf, storyIndex } from "#/tests/support/stories.ts";
+import { modalLookStories } from "#/modal-plays.ts";
 
 type Holder = { readonly kind: "component"; readonly name: string } | { readonly kind: "shared" };
 type Held = { readonly holder: Holder; readonly prop: SpecProp };
@@ -18,6 +19,7 @@ type Received = {
 };
 
 const indexTimeout = 120_000;
+const playFunctionTag = "play-fn";
 let components: SpecComponent[] = [];
 let stories: StoryIndexEntry[] = [];
 let records: RecordedStory[] = [];
@@ -101,6 +103,24 @@ test("every indexed story ran again in Chromium, in the light scheme, with each 
     );
 
   expect(unsubstituted).toEqual([]);
+});
+
+test("every story file that exports the look stories modalLookStories builds gives each of them the play-fn tag in Storybook's index", () => {
+  const names = new Set<string>(Object.keys(modalLookStories()));
+  const look = [...Map.groupBy(stories, storyFileOf).values()]
+    .filter((file) =>
+      [...names].every((name) => file.some(({ exportName }) => exportName === name)),
+    )
+    .flatMap((file) => file.filter(({ exportName }) => names.has(exportName ?? "")));
+  const untagged = look
+    .filter(({ tags = [] }) => !tags.includes(playFunctionTag))
+    .map(
+      ({ id }) =>
+        `${id}: its play function runs, but Storybook's index gives it no ${playFunctionTag} tag, because the index reads play only from the object literal a story file exports. Export the story as an object literal that names play.`,
+    );
+
+  expect(look.length).toBeGreaterThan(0);
+  expect(untagged, untagged.join("\n")).toEqual([]);
 });
 
 test("every prop with behaviour has another value to substitute for it, which its type gives", () => {

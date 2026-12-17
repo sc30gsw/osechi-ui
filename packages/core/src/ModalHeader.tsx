@@ -16,8 +16,7 @@ const styles = stylex.create({
     display: "flex",
     fontFamily: tokens["--osechi-font-family"],
     justifyContent: "space-between",
-    paddingBlock: "0.5rem",
-    paddingInline: "1rem",
+    padding: `var(--mb-padding, ${tokens["--osechi-spacing-md"]})`,
   },
 });
 

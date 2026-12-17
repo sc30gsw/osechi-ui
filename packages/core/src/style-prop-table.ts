@@ -13,7 +13,8 @@ export type Scale =
   | "shadow"
   | "control-height"
   | "control-padding"
-  | "loader-size";
+  | "loader-size"
+  | "modal-size";
 
 export type PropertyRow = {
   readonly property: keyof JSX.CSSProperties;

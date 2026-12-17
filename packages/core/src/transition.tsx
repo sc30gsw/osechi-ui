@@ -1,9 +1,8 @@
 import type { JSX } from "@solidjs/web";
-import { createMediaQuery } from "@osechi/primitives";
 import { createEffect, createSignal, Show, untrack } from "solid-js";
-import { createEnv } from "#/src/env.ts";
 import { defaultsOf, withDefaults } from "#/src/parts.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
+import { createTransitionTiming, defaultDuration } from "#/src/transition-timing.ts";
 import {
   type TransitionName,
   type TransitionPhase,
@@ -36,20 +35,13 @@ export type TransitionProps = {
   children: (style: () => JSX.CSSProperties) => JSX.Element;
 };
 
-const defaults = defaultsOf<TransitionProps>()({ transition: "fade", duration: 250 });
+const defaults = defaultsOf<TransitionProps>()({ transition: "fade", duration: defaultDuration });
 
 const settled = (mounted: boolean): TransitionPhase => (mounted ? "entered" : "exited");
 
 export function Transition(rawProps: TransitionProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
-  const reducedMotion = createMediaQuery("(prefers-reduced-motion: reduce)");
-  const env = createEnv();
-  const durationOf = (mounted: boolean) => {
-    if (reducedMotion() || env() === "test") return 0;
-    return mounted ? props.duration : (props.exitDuration ?? props.duration);
-  };
-  const delayOf = (mounted: boolean) =>
-    env() === "test" ? undefined : mounted ? props.enterDelay : props.exitDelay;
+  const { durationOf, delayOf } = createTransitionTiming(props);
   const atOnce = (mounted: boolean) => durationOf(mounted) === 0 && delayOf(mounted) === undefined;
   const [phase, setPhase] = createSignal(settled(untrack(() => props.mounted)));
   const shown = () => (atOnce(props.mounted) ? settled(props.mounted) : phase());

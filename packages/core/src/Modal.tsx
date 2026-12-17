@@ -58,6 +58,7 @@ export function Modal(rawProps: ModalProps) {
     keep: [
       "label",
       "children",
+      "size",
       "withOverlay",
       "overlayProps",
       "withCloseButton",
@@ -67,7 +68,7 @@ export function Modal(rawProps: ModalProps) {
     wraps: modalParts,
   });
   return (
-    <ModalRoot {...root}>
+    <ModalRoot {...root} size={props.size}>
       <Show when={props.withOverlay}>
         <ModalOverlay {...props.overlayProps} />
       </Show>

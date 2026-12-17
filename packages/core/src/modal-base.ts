@@ -7,13 +7,18 @@ import {
   untrack,
   useContext,
 } from "solid-js";
-import { isServer } from "@solidjs/web";
+import { isServer, type JSX } from "@solidjs/web";
 import type { BoxMod } from "#/src/box-mod.ts";
 import { everyKeyOf } from "#/src/every-key.ts";
 import { type Behaviour, createBehaviour, dialog } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
+import { modalMotion, type ModalTransitionProps } from "#/src/modal-motion.ts";
 import { ModalStackContext } from "#/src/modal-stack-context.ts";
+import type { modalRootVariables } from "#/src/ModalRoot.variables.ts";
 import type { Carrier, OpenedProps, WithDefaults } from "#/src/parts.ts";
+import type { ScaleKey, ScaleValue, VariableProp } from "#/src/style-props.ts";
+import { tokens } from "#/src/tokens.stylex.ts";
+import { createTransitionTiming, defaultDuration } from "#/src/transition-timing.ts";
 
 export const modalParts = ["overlay", "content", "header", "title", "close", "body"] as const;
 
@@ -36,7 +41,36 @@ export type ModalRootOwnProps = OpenedProps & {
   keepMounted?: boolean;
   /** How a kept closed Modal is hidden: `activity` by its `hidden` attribute, `display-none` also by `display: none` in its style. */
   keepMountedMode?: KeepMountedMode;
+  /** The content's width, `--modal-size`: a key of the `modal-size` scale (`md` unless given), `auto` to fit what it holds, a number of pixels or any CSS length. */
+  size?: VariableProp<typeof modalRootVariables, "modal-size", ScaleValue<"modal-size"> | "auto">;
+  /** The content's corners, `--modal-radius`: a key of the `radius` scale, a number of pixels or any CSS length; unless given, the theme's default radius, or with none the `3xl` radius up to 2rem, so a theme whose `3xl` is larger does not round the dialog further. */
+  radius?: VariableProp<typeof modalRootVariables, "modal-radius">;
+  /** The header's and the body's padding, `--mb-padding`: a key of the `spacing` scale (`md` unless given), a number of pixels or any CSS length. */
+  padding?: VariableProp<typeof modalRootVariables, "mb-padding">;
+  /** The content's shadow, `--mb-shadow`: a key of the `shadow` scale or any CSS box-shadow; the `md` shadow unless given. */
+  shadow?: VariableProp<typeof modalRootVariables, "mb-shadow", ScaleKey<"shadow"> | (string & {})>;
+  /** `--mb-z-index` on the root and `--overlay-z-index` on the overlay, 200 unless given. The content and the overlay are in the top layer, which stacks them over the page in the order they opened whatever their z-index, so it changes nothing a user sees. */
+  zIndex?: VariableProp<typeof modalRootVariables, "mb-z-index", number | string>;
+  /** Puts the content in the middle of the page, `data-centered` on the root and the content; otherwise it sits `yOffset` below the top. */
+  centered?: boolean;
+  /** The content fills the page with square corners, `data-full-screen` on the root and the content; `size`, `yOffset` and `xOffset` then do nothing. */
+  fullScreen?: boolean;
+  /** The space above the content and the least below it, `--modal-y-offset`: a number of pixels or any CSS length, `5dvh` unless given. */
+  yOffset?: VariableProp<typeof modalRootVariables, "modal-y-offset">;
+  /** The least space on each side of the content, `--modal-x-offset`: a number of pixels or any CSS length, `5vw` unless given. */
+  xOffset?: VariableProp<typeof modalRootVariables, "modal-x-offset">;
+  /** How the content and the overlay enter and leave, `{ duration: 200, transition: "fade-down" }` unless given: the content takes the transition, and the overlay fades with its timing. The dialog stays on the page until its exit transition has run. */
+  transitionProps?: ModalTransitionProps;
+  /** Called once each time the Modal opens, after its enter transition has run; a Modal that mounts open runs none and calls nothing. */
+  onEnterTransitionEnd?: () => void;
+  /** Called once each time the Modal closes, after its exit transition has run and the dialog has left the page. */
+  onExitTransitionEnd?: () => void;
 };
+
+const defaultTransitionProps = {
+  duration: 200,
+  transition: "fade-down",
+} as const satisfies ModalTransitionProps;
 
 export const modalRootPropNames = everyKeyOf<ModalRootOwnProps>()([
   "opened",
@@ -49,6 +83,18 @@ export const modalRootPropNames = everyKeyOf<ModalRootOwnProps>()([
   "lockScroll",
   "keepMounted",
   "keepMountedMode",
+  "size",
+  "radius",
+  "padding",
+  "shadow",
+  "zIndex",
+  "centered",
+  "fullScreen",
+  "yOffset",
+  "xOffset",
+  "transitionProps",
+  "onEnterTransitionEnd",
+  "onExitTransitionEnd",
 ]);
 
 export const modalRootDefaults = {
@@ -71,6 +117,9 @@ export type ModalBase = {
   readonly hiddenByStyle: () => boolean;
   readonly returnFocus: () => boolean;
   readonly overlayMod: () => BoxMod;
+  readonly layoutMod: () => BoxMod;
+  readonly contentMod: () => BoxMod;
+  readonly motion: () => JSX.CSSProperties;
 };
 
 export type ModalContextValue = ModalBase & {
@@ -100,10 +149,35 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
       return () => stack?.remove(id);
     },
   );
+  const transition = (): ModalTransitionProps => props.transitionProps ?? defaultTransitionProps;
+  const timing = createTransitionTiming({
+    get duration() {
+      return transition().duration ?? defaultDuration;
+    },
+    get exitDuration() {
+      return transition().exitDuration;
+    },
+    get enterDelay() {
+      return transition().enterDelay;
+    },
+    get exitDelay() {
+      return transition().exitDelay;
+    },
+  });
   const behaviour = createBehaviour(dialog, () => ({
     open: props.opened,
     modal: modal(),
     closeOnOutsidePress: props.closeOnClickOutside,
+    onOpenChangeComplete: (open) =>
+      untrack(() => {
+        if (open) {
+          props.onEnterTransitionEnd?.();
+          transition().onEntered?.();
+          return;
+        }
+        props.onExitTransitionEnd?.();
+        transition().onExited?.();
+      }),
     onOpenChange: (open, details) => {
       if (open) return;
       details.cancel();
@@ -117,6 +191,7 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
     const id = stacked();
     return id !== undefined && stack?.isCovered(id) === true;
   };
+  const layoutMod = () => ({ centered: props.centered, fullScreen: props.fullScreen });
   let titles: readonly (() => string)[] = [];
   const [retitled, setRetitled] = createSignal(0, { ownedWrite: true });
   const retitle = (next: readonly (() => string)[]) => {
@@ -137,5 +212,15 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
     hiddenByStyle: () => props.keepMounted && props.keepMountedMode === "display-none" && !shown(),
     returnFocus: () => props.returnFocus,
     overlayMod: () => ({ through: modal() !== true, covered: covered() }),
+    layoutMod,
+    contentMod: () => ({ modalContent: true, ...layoutMod() }),
+    motion: () =>
+      modalMotion(transition().transition ?? "pop", {
+        enter: timing.durationOf(true),
+        exit: timing.durationOf(false),
+        enterDelay: timing.delayOf(true),
+        exitDelay: timing.delayOf(false),
+        timingFunction: transition().timingFunction ?? tokens["--osechi-ease-smooth"],
+      }),
   };
 }

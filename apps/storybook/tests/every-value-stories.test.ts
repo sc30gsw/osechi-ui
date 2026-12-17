@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { beforeAll, expect, test } from "vite-plus/test";
 import { repositoryRoot } from "../../../scripts/repository.ts";
-import { argTypesOfEachComponent } from "../../../scripts/story-controls.ts";
+import { specsOfEachComponent } from "../../../scripts/story-controls.ts";
 import { analyseTheLibraryFirst } from "../../../tests/support/every-component.ts";
 import { breakpointNames, breakpointsAlikeAt, separatingWidths } from "#/every-breakpoint.ts";
 import {
@@ -70,11 +70,12 @@ test("the widths that separate the breakpoints lie between each two neighbours, 
 
 test("every prop that takes a breakpoint has an everyValueOf story at each width that separates two breakpoints, and none at another width or at none", async () => {
   const breakpointProps = new Set(
-    Object.values(argTypesOfEachComponent()).flatMap((argTypes) =>
-      Object.entries(argTypes).flatMap(([prop, { options }]) =>
+    Object.values(specsOfEachComponent()).flatMap((specs) =>
+      specs.flatMap(({ name, options, scale }) =>
+        scale === undefined &&
         JSON.stringify((options ?? []).map(String).sort(byText)) ===
-        JSON.stringify([...breakpointNames].sort(byText))
-          ? [prop]
+          JSON.stringify([...breakpointNames].sort(byText))
+          ? [name]
           : [],
       ),
     ),

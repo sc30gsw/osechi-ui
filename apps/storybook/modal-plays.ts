@@ -1,12 +1,34 @@
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, type Mock, userEvent, waitFor, within } from "storybook/test";
 
 type Canvas = ReturnType<typeof within>;
 
 type Play = (context: { readonly canvas: Canvas }) => Promise<void>;
 
+type TransitionHandlers = {
+  readonly onEnterTransitionEnd: Mock;
+  readonly onExitTransitionEnd: Mock;
+};
+
 export const opener = "Open settings";
 
 const settles = () => new Promise((resolve) => setTimeout(resolve, 400));
+
+const drawnFrames = 60;
+
+const nextFrame = () => new Promise((drawn) => requestAnimationFrame(drawn));
+
+export async function entered(dialog: HTMLElement): Promise<void> {
+  for (
+    let frames = 0;
+    dialog.hasAttribute("data-starting-style") || dialog.getAnimations().length > 0;
+    frames++
+  ) {
+    if (frames === drawnFrames) {
+      throw new Error(`the dialog is still entering after ${drawnFrames} drawn frames`);
+    }
+    await nextFrame();
+  }
+}
 
 const pageScrollLocked = () =>
   [document.documentElement, document.body].some((node) =>
@@ -16,6 +38,7 @@ const pageScrollLocked = () =>
 export async function dialogAfterOpening(canvas: Canvas): Promise<HTMLElement> {
   await userEvent.click(canvas.getByRole("button", { name: opener }));
   const dialog = await canvas.findByRole("dialog", { name: "Settings" });
+  await entered(dialog);
   await expect(dialog).toBeVisible();
   return dialog;
 }
@@ -131,4 +154,83 @@ export const modalPlays = {
     await dialogAfterOpening(canvas);
     await waitFor(() => expect(pageScrollLocked()).toBe(true));
   },
+  centered: async ({ canvas }) => {
+    const dialog = await dialogAfterOpening(canvas);
+    await expect(dialog).toHaveAttribute("data-centered");
+    const { top, bottom } = dialog.getBoundingClientRect();
+    await expect(Math.abs(top - (innerHeight - bottom))).toBeLessThan(2);
+  },
+  notCentered: async ({ canvas }) => {
+    const dialog = await dialogAfterOpening(canvas);
+    await expect(dialog).not.toHaveAttribute("data-centered");
+  },
+  fullScreen: async ({ canvas }) => {
+    const dialog = await dialogAfterOpening(canvas);
+    await expect(dialog).toHaveAttribute("data-full-screen");
+    await expect(dialog.getBoundingClientRect().width).toBe(innerWidth);
+  },
+  notFullScreen: async ({ canvas }) => {
+    const dialog = await dialogAfterOpening(canvas);
+    await expect(dialog).not.toHaveAttribute("data-full-screen");
+    await expect(dialog.getBoundingClientRect().width).toBeLessThan(innerWidth);
+  },
+  withItsOwnLook: async ({ canvas }) => {
+    const dialog = await dialogAfterOpening(canvas);
+    await expect(dialog.getBoundingClientRect().top).toBe(40);
+    await expect(getComputedStyle(dialog).borderTopLeftRadius).not.toBe("0px");
+    await expect(getComputedStyle(dialog).boxShadow).not.toBe("none");
+  },
+  sizedToItsContent: async ({ canvas }) => {
+    const dialog = await dialogAfterOpening(canvas);
+    await expect(dialog.getBoundingClientRect().width).toBeLessThan(innerWidth);
+  },
+  withAScaleTransition: async ({ canvas }) => {
+    const dialog = await dialogAfterOpening(canvas);
+    await expect(getComputedStyle(dialog).transitionDuration).toBe("0.15s");
+  },
 } satisfies Record<string, Play>;
+
+async function callsItsTransitionHandlersOnce(
+  handlers: TransitionHandlers,
+  canvas: Canvas,
+): Promise<void> {
+  const dialog = await dialogAfterOpening(canvas);
+  await waitFor(() => expect(handlers.onEnterTransitionEnd).toHaveBeenCalledOnce());
+  await expect(handlers.onExitTransitionEnd).not.toHaveBeenCalled();
+  await userEvent.click(closeButtonOf(dialog));
+  await waitFor(() => expect(handlers.onExitTransitionEnd).toHaveBeenCalledOnce());
+  await expect(dialog).not.toBeVisible();
+  await expect(handlers.onEnterTransitionEnd).toHaveBeenCalledOnce();
+}
+
+export function modalLookStories() {
+  const handlers: TransitionHandlers = { onEnterTransitionEnd: fn(), onExitTransitionEnd: fn() };
+  return {
+    Centered: { args: { centered: true }, play: modalPlays.centered },
+    BelowTheTop: { args: { centered: false }, play: modalPlays.notCentered },
+    FullScreen: { args: { fullScreen: true }, play: modalPlays.fullScreen },
+    NotFullScreen: { args: { fullScreen: false }, play: modalPlays.notFullScreen },
+    WithItsOwnLook: {
+      args: {
+        size: "lg",
+        radius: "xs",
+        padding: "lg",
+        shadow: "xl",
+        zIndex: 300,
+        yOffset: 40,
+        xOffset: 24,
+      },
+      play: modalPlays.withItsOwnLook,
+    },
+    SizedToItsContent: { args: { size: "auto" }, play: modalPlays.sizedToItsContent },
+    WithAScaleTransition: {
+      args: { transitionProps: { transition: "scale", duration: 150 } },
+      play: modalPlays.withAScaleTransition,
+    },
+    CallsItsTransitionHandlersOnce: {
+      args: handlers,
+      play: ({ canvas }: { readonly canvas: Canvas }) =>
+        callsItsTransitionHandlersOnce(handlers, canvas),
+    },
+  } as const;
+}

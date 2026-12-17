@@ -72,7 +72,7 @@ const sideOf = {
   exiting: "out",
 } as const satisfies Record<TransitionPhase, keyof Pick<TransitionStyles, "in" | "out">>;
 
-function stylesOf(transition: unknown): TransitionStyles | undefined {
+export function transitionOf(transition: unknown): TransitionStyles | undefined {
   if (typeof transition === "string") {
     return Object.hasOwn(transitions, transition)
       ? transitions[transition as TransitionName]
@@ -98,7 +98,7 @@ export function transitionStyles(
   phase: TransitionPhase,
   { duration, timingFunction }: Timing,
 ): JSX.CSSProperties {
-  const styles = stylesOf(transition);
+  const styles = transitionOf(transition);
   if (styles === undefined) return {};
   return {
     "-webkit-backface-visibility": "hidden",

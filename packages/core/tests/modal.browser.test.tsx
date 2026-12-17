@@ -1,7 +1,8 @@
 import { createComponent, type JSX, render } from "@solidjs/web";
 import { createSignal, flush } from "solid-js";
 import { expect, test } from "vite-plus/test";
-import { page as browserPage, userEvent } from "vite-plus/test/browser";
+import { page as browserPage, commands, userEvent } from "vite-plus/test/browser";
+import { drawnUntil } from "#/spec/fixtures.ts";
 import type * as Library from "#/src/index.ts";
 
 const library = (await import("#/dist/index.js")) as typeof Library;
@@ -100,6 +101,141 @@ const overlayOf = (host: HTMLElement) =>
   host.querySelector<HTMLElement>("[data-slot=dialog-backdrop]");
 
 const shown = (host: HTMLElement) => expect.poll(() => content(host)?.matches(":popover-open"));
+
+test(
+  "under reduced motion the Modal runs no transition: it hides as it closes, and still calls onEnterTransitionEnd and onExitTransitionEnd once each",
+  { tags: ["rule:modal-motion-on-presence"] },
+  async () => {
+    await commands.emulateReducedMotion(true);
+    try {
+      const ends: string[] = [];
+      using page = mounted(false, {
+        transitionProps: { transition: "fade", duration: 400 },
+        onEnterTransitionEnd: () => ends.push("enter"),
+        onExitTransitionEnd: () => ends.push("exit"),
+      });
+      page.setOpened(true);
+      flush();
+      await drawnUntil(() => ends.length > 0, "no transition end was called");
+      expect(ends).toEqual(["enter"]);
+      const dialog = content(page.host) as HTMLElement;
+      expect(getComputedStyle(dialog).transitionDuration, "the content's duration").toBe("0s");
+      page.setOpened(false);
+      flush();
+      expect(dialog.matches(":popover-open"), "shown as it closes").toBe(false);
+      expect(ends, "as it closes").toEqual(["enter", "exit"]);
+    } finally {
+      await commands.emulateReducedMotion(false);
+    }
+  },
+);
+
+test(
+  "under reduced motion an exitDelay still applies: the closing Modal stays shown until it has passed, then hides and calls onExitTransitionEnd once",
+  { tags: ["rule:modal-motion-on-presence"] },
+  async () => {
+    await commands.emulateReducedMotion(true);
+    try {
+      const ends: string[] = [];
+      using page = mounted(false, {
+        transitionProps: { transition: "fade", duration: 400, exitDelay: 300 },
+        onEnterTransitionEnd: () => ends.push("enter"),
+        onExitTransitionEnd: () => ends.push("exit"),
+      });
+      page.setOpened(true);
+      flush();
+      await drawnUntil(() => ends.length > 0, "no transition end was called");
+      expect(ends).toEqual(["enter"]);
+      const dialog = content(page.host) as HTMLElement;
+      page.setOpened(false);
+      flush();
+      expect(dialog.matches(":popover-open"), "shown as it closes").toBe(true);
+      expect(ends, "as it closes").toEqual(["enter"]);
+      await expect.poll(() => ends).toEqual(["enter", "exit"]);
+      expect(dialog.matches(":popover-open"), "shown once its delay has passed").toBe(false);
+    } finally {
+      await commands.emulateReducedMotion(false);
+    }
+  },
+);
+
+test(
+  "a Modal inside another Modal takes none of the outer Modal's motion: its own transition, no delay, no opacity, transform or origin the outer one moves by, and its own timing function",
+  { tags: ["rule:modal-motion-on-presence"] },
+  async () => {
+    const { Modal } = library;
+    const [inner, setInner] = createSignal(false);
+    const ends: string[] = [];
+    const outer = {
+      transition: {
+        in: { opacity: "0.6", transform: "translateY(0)" },
+        out: { opacity: "0.4", transform: "translateY(-30px)" },
+        common: { "transform-origin": "top left" },
+        transitionProperty: "opacity, transform",
+      },
+      enterDelay: 300,
+      exitDelay: 300,
+      timingFunction: "linear",
+    };
+    const shrinks = { in: {}, out: { transform: "scale(0.5)" }, transitionProperty: "transform" };
+    using page = mountedParts(() => (
+      <Modal opened label="Outer" transitionProps={outer}>
+        <Modal
+          opened={inner()}
+          label="Inner"
+          onClose={() => setInner(false)}
+          onEnterTransitionEnd={() => ends.push("enter")}
+          transitionProps={{ transition: shrinks }}
+        >
+          Inner body
+        </Modal>
+      </Modal>
+    ));
+    await shown(page.host).toBe(true);
+    setInner(true);
+    flush();
+    await drawnUntil(() => ends.length > 0, "no transition end was called");
+    expect(ends).toEqual(["enter"]);
+    const [dialog, overlay] = ["[role=dialog]", "[data-slot=dialog-backdrop]"].map(
+      (selector) => page.host.querySelectorAll<HTMLElement>(selector)[1] as HTMLElement,
+    );
+    await drawnUntil(
+      () => dialog.getAnimations().length === 0,
+      "the inner content still runs a transition",
+    );
+    const open = getComputedStyle(dialog);
+    expect(open.transitionProperty, "the content's property").toBe("transform");
+    expect(open.transitionDelay, "the content's enter delay").toBe("0s");
+    expect(getComputedStyle(overlay).transitionDelay, "the overlay's enter delay").toBe("0s");
+    expect(open.opacity, "the content's opacity").toBe("1");
+    expect(open.transform, "the content's transform").toBe("none");
+    expect(open.transformOrigin, "the content's origin").not.toBe("0px 0px");
+    expect(open.transitionTimingFunction, "the content's timing function").not.toBe("linear");
+    setInner(false);
+    flush();
+    await expect.poll(() => dialog.hasAttribute("data-ending-style")).toBe(true);
+    const closing = getComputedStyle(dialog);
+    expect(closing.transitionDelay, "the content's exit delay").toBe("0s");
+    expect(getComputedStyle(overlay).transitionDelay, "the overlay's exit delay").toBe("0s");
+    expect(closing.opacity, "the content's opacity as it closes").toBe("1");
+  },
+);
+
+test("zIndex changes nothing a user sees: the open Modal stays over a page element with the highest z-index", async () => {
+  const cover = document.createElement("div");
+  Object.assign(cover.style, { position: "fixed", inset: "0", zIndex: "2147483647" });
+  document.body.append(cover);
+  try {
+    using page = mounted(true, { zIndex: -1 });
+    await shown(page.host).toBe(true);
+    const dialog = content(page.host) as HTMLElement;
+    const { left, top, width, height } = dialog.getBoundingClientRect();
+    const hit = document.elementFromPoint(left + width / 2, top + height / 2);
+    expect(dialog.contains(hit), "the dialog is under the pointer").toBe(true);
+  } finally {
+    cover.remove();
+  }
+});
 
 test("closeOnEscape false keeps the Modal open on Escape and calls no onClose", async () => {
   using page = mounted(true, { closeOnEscape: false });

@@ -3,6 +3,7 @@ import { argTypesOf } from "virtual:story-controls";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
+import { entered } from "#/modal-plays.ts";
 
 function Stacked() {
   const stack = createModalsStack(["first", "second"]);
@@ -64,6 +65,7 @@ export const ClosesTheTopModalOnEscape: Story = {
     const second = await canvas.findByRole("dialog", { name: "Second" });
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(second).not.toBeVisible());
+    await entered(first);
     await expect(first).toBeVisible();
     await waitFor(() => expect(drawn(first)).toBe(true));
   },

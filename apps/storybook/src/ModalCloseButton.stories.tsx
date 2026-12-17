@@ -55,7 +55,7 @@ export const Disabled: Story = {
   play: async ({ canvas }) => {
     const close = await closeButtonOf(canvas);
     await expect(close).toBeDisabled();
-    await expect(canvas.getByRole("dialog", { name: "Settings" })).toBeVisible();
+    await waitFor(() => expect(canvas.getByRole("dialog", { name: "Settings" })).toBeVisible());
   },
 };
 

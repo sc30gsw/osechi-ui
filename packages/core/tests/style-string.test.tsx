@@ -82,6 +82,12 @@ test.each([
     "background-image:url(http://a.test/*.png);color:red;display:none",
   ],
   ["a url left open", "background-image: url(a.png", "background-image:url(a.png);display:none"],
+  ["a function whose name ends in url", "--x: curl(a(b)", "--x:curl(a(b));display:none"],
+  [
+    "a function whose name ends in url, with a quote",
+    '--x: curl(a"b)',
+    '--x:curl(a"b)");display:none',
+  ],
   [
     "an escaped semicolon",
     "font-family: a\\;b; color: red",

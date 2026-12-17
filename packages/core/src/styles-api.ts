@@ -82,7 +82,7 @@ export type Style = JSX.CSSProperties | string;
 type Declaration = readonly [property: string, value: string | number];
 
 const styleToken =
-  /\/\*[\s\S]*?(?:\*\/|$)|(["'])(?:\\(?:\r\n|[\s\S])|(?!\1)[^\\\n\r\f])*(\1|[\n\r\f]|)|\\[\s\S]?|url\(\s*(?!["'\s])(?:\\[\s\S]|[^\\)])*(\)?)|[^"'/;()[\]{}\\u]+|[\s\S]/gi;
+  /\/\*[\s\S]*?(?:\*\/|$)|(["'])(?:\\(?:\r\n|[\s\S])|(?!\1)[^\\\n\r\f])*(\1|[\n\r\f]|)|\\[\s\S]?|(?<![-\w\u0080-\uffff])url\(\s*(?!["'\s])(?:\\[\s\S]|[^\\)])*(\)?)|[^"'/;()[\]{}\\u]+|[\s\S]/gi;
 
 const closerOf = new Map([
   ["(", ")"],

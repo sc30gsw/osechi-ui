@@ -56,6 +56,14 @@ test.each([
   },
 );
 
+test.each(["--x: aurl([a)", "--x: myurl({a)"])(
+  "a string style that gives %j keeps the next entry of a style list",
+  (style) => {
+    using page = mounted(() => <Box style={[style, { color: "rgb(1, 2, 3)" }]}>x</Box>);
+    expect(getComputedStyle(page.root).color).toBe("rgb(1, 2, 3)");
+  },
+);
+
 test.each([
   ["--on: ; color: var(--on) rgb(1, 2, 3)", "color"],
   ["--gap:; padding-left: calc(var(--gap, 40px) + 3px)", "paddingLeft"],

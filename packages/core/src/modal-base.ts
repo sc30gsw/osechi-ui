@@ -117,6 +117,7 @@ export type ModalBase = {
   readonly hiddenByStyle: () => boolean;
   readonly returnFocus: () => boolean;
   readonly overlayMod: () => BoxMod;
+  readonly layoutMod: () => BoxMod;
   readonly contentMod: () => BoxMod;
   readonly motion: () => JSX.CSSProperties;
 };
@@ -190,6 +191,7 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
     const id = stacked();
     return id !== undefined && stack?.isCovered(id) === true;
   };
+  const layoutMod = () => ({ centered: props.centered, fullScreen: props.fullScreen });
   let titles: readonly (() => string)[] = [];
   const [retitled, setRetitled] = createSignal(0, { ownedWrite: true });
   const retitle = (next: readonly (() => string)[]) => {
@@ -210,11 +212,8 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
     hiddenByStyle: () => props.keepMounted && props.keepMountedMode === "display-none" && !shown(),
     returnFocus: () => props.returnFocus,
     overlayMod: () => ({ through: modal() !== true, covered: covered() }),
-    contentMod: () => ({
-      modalContent: true,
-      centered: props.centered,
-      fullScreen: props.fullScreen,
-    }),
+    layoutMod,
+    contentMod: () => ({ modalContent: true, ...layoutMod() }),
     motion: () =>
       modalMotion(transition().transition ?? "pop", {
         enter: timing.durationOf(true),

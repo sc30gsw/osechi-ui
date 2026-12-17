@@ -58,7 +58,7 @@ export function ModalRoot(rawProps: ModalRootProps) {
       "modal-y-offset": "yOffset",
       "modal-x-offset": "xOffset",
     },
-    mod: () => [sizeMod(props.size), { centered: props.centered, fullScreen: props.fullScreen }],
+    mod: () => [sizeMod(props.size), base.layoutMod()],
     keep: ["children", ...modalRootPropNames, ...displayPropNames],
     hiddenByStyle: base.hiddenByStyle,
     keptStyle: base.motion,

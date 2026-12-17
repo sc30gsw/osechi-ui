@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 jobs:
-  probe:
+  workers:
     timeout-minutes: 45
     runs-on: ubuntu-latest
     strategy:
@@ -18,18 +18,12 @@ jobs:
         rep: [1, 2, 3, 4, 5]
         variant:
           - name: base
-            browsers: chromium firefox webkit
-            workers: ""
-          - name: one-browser
-            browsers: firefox
             workers: ""
           - name: workers-2
-            browsers: firefox
             workers: "--workers 2"
           - name: workers-4
-            browsers: firefox
             workers: "--workers 4"
-    name: probe (${{ matrix.variant.name }}, ${{ matrix.rep }})
+    name: workers (${{ matrix.variant.name }}, ${{ matrix.rep }})
     steps:
       - uses: actions/checkout@v7
         with:
@@ -46,17 +40,38 @@ jobs:
       - run: |
           echo "cpus $(nproc)"
           free -m
-      - run: vp exec playwright install --with-deps ${{ matrix.variant.browsers }}
+      - run: vp exec playwright install --with-deps chromium firefox webkit
       - run: vp run build:packages
       - run: |
           (while true; do awk '/MemAvailable/ {print $2}' /proc/meminfo >> /tmp/memavail.txt; sleep 2; done) &
           started=$(date +%s)
+          set +e
           vp run e2e:run --target firefox --shard 2/2 ${{ matrix.variant.workers }} | tee /tmp/e2e.log
           status=${PIPESTATUS[0]}
+          echo "probe-status $status"
           echo "probe-seconds $(( $(date +%s) - started ))"
           echo "probe-min-mem-available-kb $(sort -n /tmp/memavail.txt | head -1)"
           exit $status
         env:
           OSECHI_PRIVATE_TERMS: ${{ secrets.OSECHI_PRIVATE_TERMS }}
-          OSECHI_E2E_CHANGED_SINCE: origin/main
-        continue-on-error: true
+          OSECHI_E2E_CHANGED_SINCE: ""
+  install:
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        rep: [1, 2, 3, 4, 5]
+        browsers: ["chromium firefox webkit", "firefox"]
+    name: install (${{ matrix.browsers }}, ${{ matrix.rep }})
+    steps:
+      - uses: actions/checkout@v7
+      - uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          version: "1.11.0"
+          node-version-file: package.json
+          cache: true
+      - run: |
+          started=$(date +%s)
+          vp exec playwright install --with-deps ${{ matrix.browsers }}
+          echo "probe-install-seconds $(( $(date +%s) - started ))"

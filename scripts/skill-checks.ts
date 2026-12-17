@@ -328,7 +328,13 @@ function validateBreak(
 function filesRunBy({ run, breaks }: SkillChecks): Set<string> {
   return new Set(
     [...run, ...breaks.flatMap(({ steps }) => steps.map((step) => step.run))].flatMap((each) =>
-      each.tool === "tlc" ? [each.model] : each.tool === "check" ? [] : each.files,
+      each.tool === "tlc"
+        ? [each.model]
+        : each.tool === "check"
+          ? []
+          : each.tool === "e2e" && each.config !== undefined
+            ? [...each.files, each.config]
+            : each.files,
     ),
   );
 }

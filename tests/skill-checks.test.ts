@@ -961,6 +961,49 @@ export default { run: [{ tool: "vitest", files: stories }], breaks: [] };
 );
 
 test(
+  "affected skill selection plans a skill whose checks.ts runs an e2e file under a changed config",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    const configs = {
+      "verify-primitives": "e2e.dev.config.ts",
+      "verify-story-contract": "e2e.storybook.config.ts",
+    };
+    await inTemporaryTree(
+      Object.assign(
+        {},
+        ...Object.entries(configs).map(([name, config]) => ({
+          [`.agents/skills/${name}/SKILL.md`]: `# ${name}
+
+| Covered code | What it assumes |
+| --- | --- |
+| \`src/${name}.ts\` | It holds. |
+`,
+          [`.agents/skills/${name}/checks.ts`]: `export default {
+  run: [],
+  breaks: [{ steps: [{ run: { tool: "e2e", files: ["tests/${name}.e2e.ts"], config: "${config}" } }] }],
+};
+`,
+          [config]: "export default {};\n",
+        })),
+      ),
+      async (root) => {
+        const git = (...args: string[]) => gitInScratchRepository(root, args).trim();
+        git("init", "--quiet", "--initial-branch=main");
+        git("add", "--all");
+        git("commit", "--quiet", "--message=add the skills");
+
+        for (const [name, config] of Object.entries(configs)) {
+          git("switch", "--quiet", "--create", name, "main");
+          writeFileSync(join(root, config), "export default { workers: 1 };\n");
+          git("commit", "--quiet", "--all", `--message=change ${config}`);
+          expect(await affectedSkills(root, "main")).toEqual([name]);
+        }
+      },
+    );
+  },
+);
+
+test(
   "affected skill selection ignores a covered change only the base made",
   { tags: ["rule:skill-checks-data-runner"] },
   async () => {

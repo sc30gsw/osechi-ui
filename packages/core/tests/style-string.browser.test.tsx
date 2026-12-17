@@ -3,7 +3,7 @@ import { createSignal, flush } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
 
-const { Accordion, Collapse } = (await import("#/dist/index.js")) as typeof Library;
+const { Accordion, Collapse, Tabs } = (await import("#/dist/index.js")) as typeof Library;
 
 const stylesheet = document.createElement("link");
 stylesheet.rel = "stylesheet";
@@ -89,3 +89,46 @@ test.each(styles)(
     }).toEqual({ measured: expect.stringMatching(/px$/), partway: true, color: "rgb(1, 2, 3)" });
   },
 );
+
+test("a Collapse keeps the measured height when its string style changes partway through its transition", async () => {
+  const [shown, setShown] = createSignal(false);
+  const [color, setColor] = createSignal("rgb(1, 2, 3)");
+  using page = mounted(() => (
+    <Collapse expanded={shown()} transitionDuration={duration} style={`color: ${color()}`}>
+      <div style={{ height: `${contentSize}px` }}>Content</div>
+    </Collapse>
+  ));
+  const root = page.host.firstElementChild as HTMLElement;
+  setShown(true);
+  flush();
+  await wait(duration / 5);
+  setColor("rgb(4, 5, 6)");
+  flush();
+  expect({
+    measure: root.style.getPropertyValue("--collapsible-panel-height"),
+    color: root.style.color,
+  }).toEqual({ measure: `${contentSize}px`, color: "rgb(4, 5, 6)" });
+});
+
+test("a Tabs.Indicator keeps the measured tab size when its string style changes", async () => {
+  const [color, setColor] = createSignal("rgb(1, 2, 3)");
+  using page = mounted(() => (
+    <Tabs defaultValue="a">
+      <Tabs.List>
+        <Tabs.Tab value="a">A</Tabs.Tab>
+        <Tabs.Tab value="b">B</Tabs.Tab>
+        <Tabs.Indicator data-indicator="" style={`color: ${color()}`} />
+      </Tabs.List>
+    </Tabs>
+  ));
+  const indicator = page.host.querySelector<HTMLElement>("[data-indicator]") as HTMLElement;
+  await wait(100);
+  const measured = indicator.style.getPropertyValue("--active-tab-width");
+  setColor("rgb(4, 5, 6)");
+  flush();
+  expect(measured).toMatch(/px$/);
+  expect({
+    measure: indicator.style.getPropertyValue("--active-tab-width"),
+    color: indicator.style.color,
+  }).toEqual({ measure: measured, color: "rgb(4, 5, 6)" });
+});

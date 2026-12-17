@@ -95,7 +95,8 @@ function dialogLabelOf(given: LabelledBy, titled: boolean) {
   const { Modal, OsechiProvider } = library;
   const on = (way: (typeof labelledByWays)[number]) =>
     given?.way === way ? { "aria-labelledby": given.label } : {};
-  const theme = { components: { ModalContent: { defaultProps: on("theme") } } };
+  const themed = "ModalContent";
+  const theme = { components: { [themed]: { defaultProps: on("theme") } } };
   const html = renderToString(() => (
     <OsechiProvider theme={theme}>
       {given?.way === "Modal attributes" ? (

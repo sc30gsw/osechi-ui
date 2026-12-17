@@ -383,15 +383,15 @@ const remounts: readonly Remount[] = ["keepMounted", "theme", "theme over defaul
 
 test.each(
   remounts.flatMap((change) => [
-    ["Modal", change],
-    ["Modal.Root", change],
+    { built: "Modal", themed: "Modal", change },
+    { built: "Modal.Root", themed: "ModalRoot", change },
   ]),
 )(
-  "an open %s keeps the input a user typed into, and its value, when %s changes",
-  async (built, change) => {
+  "an open $built keeps the input a user typed into, and its value, when $change changes",
+  async ({ built, themed, change }) => {
     const { Modal, OsechiProvider, TextInput } = library;
     const keep = { defaultProps: { keepMounted: true } };
-    const kept = change === "theme over defaultProps" ? { Modal: keep, ModalRoot: keep } : {};
+    const kept = change === "theme over defaultProps" ? { [themed]: keep } : {};
     const [keepMounted, setKeepMounted] = createSignal(false);
     const [theme, setTheme] = createSignal<object>({ components: kept });
     const field = () => <TextInput label="Name" />;

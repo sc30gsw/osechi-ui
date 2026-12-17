@@ -570,3 +570,25 @@ test(
     );
   },
 );
+
+test(
+  "a virtual colour whose name is not its key in the theme's colors writes nothing and warns once, so a Button that names it paints the primary",
+  { tags: ["rule:theme-colour-keys"] },
+  () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    try {
+      const other = library.virtualColor({ name: "other", light: "teal", dark: "grape" });
+      const theme = { colors: { accent: other } };
+      const props = { color: "accent" };
+      expect(painted({ theme, scheme: "light", props }, background)).toBe(
+        painted({ theme: {}, scheme: "light", props }, background),
+      );
+      const aboutAccent = warn.mock.calls.filter(([message]) =>
+        String(message).includes("theme.colors.accent"),
+      );
+      expect(aboutAccent).toHaveLength(1);
+    } finally {
+      warn.mockRestore();
+    }
+  },
+);

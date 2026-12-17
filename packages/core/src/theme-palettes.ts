@@ -103,7 +103,7 @@ function parsedPalette(
   if (isVirtualColor(given)) {
     const named = (palette: string) =>
       palette !== name && (isPalette(palette) || shadeNames.has(palette));
-    return named(given.light) && named(given.dark)
+    return given.name === name && named(given.light) && named(given.dark)
       ? { kind: "virtual", light: given.light, dark: given.dark }
       : undefined;
   }
@@ -146,7 +146,7 @@ export function warnOnceAboutRefused(colors: object, name: string): void {
   warnedNames.set(colors, warned.add(name));
   warnInTheBrowserDuringDevelopment(
     () =>
-      `theme.colors.${name} is neither a list of ten or more colours nor a virtual colour over two other palettes, or its name is no palette name, so the theme writes no palette for it.`,
+      `theme.colors.${name} is neither a list of ten or more colours nor a virtual colour named after it over two other palettes, or its name is no palette name, so the theme writes no palette for it.`,
   );
 }
 

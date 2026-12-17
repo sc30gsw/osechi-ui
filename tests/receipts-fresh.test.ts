@@ -1,0 +1,278 @@
+import { spawnSync } from "node:child_process";
+import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { describe, expect, test } from "vite-plus/test";
+import {
+  owedOf,
+  receiptsInLog,
+  receiptsJobIdOf,
+  runIdsOf,
+  stillOwed,
+} from "#/scripts/receipts-fresh.ts";
+import { coveredDigest, type CoveredDigest } from "#/scripts/verification-skills.ts";
+import { workspaceFile } from "#/scripts/workspace-file.ts";
+import { gitInScratchRepository } from "#/tests/support/git.ts";
+import { callsOf } from "#/tests/support/shims.ts";
+import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
+import { repositoryRoot } from "#/tests/support/workspace.ts";
+
+const check = join(repositoryRoot, "scripts/check-receipts-fresh.ts");
+const rerun = join(repositoryRoot, "scripts/rerun-receipts-fresh.ts");
+const digest = (hex: string) => hex as CoveredDigest;
+const runs = "repos/{owner}/{repo}/actions/workflows/skill-checks.yml/runs";
+const rerunRuns = "repos/{owner}/{repo}/actions/workflows/receipts-fresh.yml/runs";
+
+const ghStandIn = (answers: string, log: string) => `#!${process.execPath}
+const { appendFileSync, readFileSync } = require("node:fs");
+const args = process.argv.slice(2);
+appendFileSync(${JSON.stringify(log)}, args.join(" ") + "\\n");
+const answers = JSON.parse(readFileSync(${JSON.stringify(answers)}, "utf8"));
+const answer = answers[args.at(-1)];
+if (answer === undefined) {
+  process.stderr.write("HTTP 404: Not Found " + args.at(-1));
+  process.exit(1);
+}
+process.stdout.write(typeof answer === "string" ? answer : JSON.stringify(answer));
+`;
+
+describe("the receipts a pull request owes", () => {
+  test(
+    "a skill owes the head digest of its covered tree only when that digest differs from the merge-base's",
+    { tags: ["rule:pull-request-receipts-fresh"] },
+    () => {
+      expect(
+        owedOf([
+          { skill: "verify-a", base: digest("111111111111"), head: digest("aaaaaaaaaaaa") },
+          { skill: "verify-b", base: digest("222222222222"), head: digest("222222222222") },
+        ]),
+      ).toEqual([{ skill: "verify-a", digest: "aaaaaaaaaaaa" }]);
+    },
+  );
+
+  test(
+    "the receipt line of the receipts job is read through the timestamp, the shard lines and the command echo are not, and a run's digest of another tree leaves the skill owing",
+    { tags: ["rule:pull-request-receipts-fresh"] },
+    () => {
+      const log = [
+        '2026-12-17T10:00:00.0000000Z ##[group]Run node scripts/skill-checks-ci.ts merge receipts | tee -a "$GITHUB_STEP_SUMMARY"',
+        "2026-12-17T10:00:01.0000000Z - Skill checks shard 1/2: verify-a aaaaaaaaaaaa",
+        "2026-12-17T10:00:02.0000000Z - Skill checks: verify-a aaaaaaaaaaaa, verify-b bbbbbbbbbbbb\r",
+      ].join("\n");
+
+      expect(receiptsInLog(log)).toEqual([
+        { skill: "verify-a", digest: "aaaaaaaaaaaa" },
+        { skill: "verify-b", digest: "bbbbbbbbbbbb" },
+      ]);
+      expect(
+        stillOwed(
+          [
+            { skill: "verify-a", digest: "aaaaaaaaaaaa" },
+            { skill: "verify-b", digest: "cccccccccccc" },
+          ],
+          receiptsInLog(log),
+        ),
+      ).toEqual([{ skill: "verify-b", digest: "cccccccccccc" }]);
+    },
+  );
+
+  test("the runs and the receipts job are read from GitHub's answers, a failed receipts job not at all", () => {
+    expect(runIdsOf({ workflow_runs: [{ id: 3 }, { id: 2 }, { status: "queued" }] })).toEqual([
+      3, 2,
+    ]);
+    expect(runIdsOf({})).toEqual([]);
+    const jobs = (conclusion: string) => ({
+      jobs: [
+        { id: 10, name: "checks (verify-a)", conclusion: "success" },
+        { id: 11, name: "receipts", conclusion },
+      ],
+    });
+    expect(receiptsJobIdOf(jobs("success"))).toBe(11);
+    expect(receiptsJobIdOf(jobs("failure"))).toBeUndefined();
+  });
+});
+
+async function inScratchBranch(
+  answers: (digest: string) => Record<string, unknown>,
+  use: (scratch: {
+    digest: string;
+    run: (script: string, ...args: string[]) => ReturnType<typeof spawnSync> & { calls: string[] };
+  }) => void,
+): Promise<void> {
+  await inTemporaryTree({ workspaceFile: "catalog: {}\n", "bin/.keep": "" }, (root) => {
+    const git = (...args: string[]) => gitInScratchRepository(root, args).trim();
+    const skill = "verify-primitives";
+    const write = (file: string, text: string, message: string) => {
+      mkdirSync(dirname(join(root, file)), { recursive: true });
+      writeFileSync(join(root, file), text);
+      git("add", "--all");
+      git("commit", "--quiet", `--message=${message}`);
+    };
+    git("init", "--quiet", "--initial-branch=main");
+    write(
+      `.agents/skills/${skill}/SKILL.md`,
+      `# Verify primitives\n\n| Covered code | What the checks assume about it |\n| --- | --- |\n| \`packages/primitives\`, \`pnpm-workspace.yaml\` | fixture |\n`,
+      "add skill",
+    );
+    write(`.agents/skills/${skill}/checks.ts`, "export default {};\n", "add checks");
+    write("packages/primitives/index.ts", "export const x = 1;\n", "add code");
+    git("update-ref", "refs/remotes/origin/main", "main");
+    git("switch", "--quiet", "--create", "topic");
+    write(workspaceFile, "catalog: { a: 2 }\n", "bump");
+    const objectIds = new Map(
+      git("ls-tree", "-r", "-t", "-z", "HEAD")
+        .split("\0")
+        .filter(Boolean)
+        .flatMap((entry) => {
+          const match = /^[0-7]+ \w+ ([0-9a-f]{40})\t(.+)$/.exec(entry);
+          return match === null ? [] : [[match[2] as string, match[1] as string] as const];
+        }),
+    );
+    const headDigest = coveredDigest(
+      ["packages/primitives", workspaceFile, `.agents/skills/${skill}/checks.ts`],
+      (path) => objectIds.get(path),
+    );
+    const gh = join(root, "bin/gh");
+    writeFileSync(join(root, "answers"), JSON.stringify(answers(headDigest)));
+    writeFileSync(gh, ghStandIn(join(root, "answers"), `${gh}.calls`));
+    chmodSync(gh, 0o755);
+    const env = { ...process.env, PATH: `${join(root, "bin")}:${process.env.PATH}` };
+    use({
+      digest: headDigest,
+      run: (script, ...args) => ({
+        ...spawnSync(process.execPath, [script, ...args], { cwd: root, encoding: "utf8", env }),
+        calls: callsOf(gh),
+      }),
+    });
+  });
+}
+
+const jobs = (conclusion: string) => ({
+  jobs: [{ id: 11, name: "receipts", conclusion }],
+});
+const logOf = (receipts: string) => `2026-12-17T10:00:02.0000000Z - Skill checks: ${receipts}\n`;
+const jobsEndpoint = "repos/{owner}/{repo}/actions/runs/7/jobs";
+const logEndpoint = "repos/{owner}/{repo}/actions/jobs/11/logs";
+const head = ["--base", "refs/remotes/origin/main", "--head", "HEAD", "--branch", "topic"];
+
+describe("check-receipts-fresh", () => {
+  test(
+    "fails for a skill whose covered tree changed when no run of the branch printed its digest, and passes once a run did",
+    { tags: ["rule:pull-request-receipts-fresh"] },
+    async () => {
+      await inScratchBranch(
+        () => ({ [runs]: { workflow_runs: [] } }),
+        ({ digest, run }) => {
+          const missing = run(check, ...head);
+
+          expect(missing.status).toBe(1);
+          expect(missing.stderr).toContain(
+            `verify-primitives owes a skill-check receipt at ${digest}, and no successful run of skill-checks.yml on topic printed it.`,
+          );
+        },
+      );
+      await inScratchBranch(
+        (digest) => ({
+          [runs]: { workflow_runs: [{ id: 7 }] },
+          [jobsEndpoint]: jobs("success"),
+          [logEndpoint]: logOf(`verify-primitives ${digest}`),
+        }),
+        ({ run }) => {
+          const fresh = run(check, ...head);
+
+          expect([fresh.status, fresh.stderr]).toEqual([0, ""]);
+        },
+      );
+    },
+  );
+
+  test(
+    "fails for a receipt of another digest, and reads no log of a run whose receipts job failed",
+    { tags: ["rule:pull-request-receipts-fresh"] },
+    async () => {
+      await inScratchBranch(
+        () => ({
+          [runs]: { workflow_runs: [{ id: 7 }] },
+          [jobsEndpoint]: jobs("success"),
+          [logEndpoint]: logOf("verify-primitives 111111111111"),
+        }),
+        ({ digest, run }) => {
+          const stale = run(check, ...head);
+
+          expect(stale.status).toBe(1);
+          expect(stale.stderr).toContain(
+            `verify-primitives owes a skill-check receipt at ${digest}`,
+          );
+        },
+      );
+      await inScratchBranch(
+        (digest) => ({
+          [runs]: { workflow_runs: [{ id: 7 }] },
+          [jobsEndpoint]: jobs("failure"),
+          [logEndpoint]: logOf(`verify-primitives ${digest}`),
+        }),
+        ({ run }) => {
+          const failed = run(check, ...head);
+
+          expect(failed.status).toBe(1);
+          expect(failed.calls.some((call) => call.endsWith("/logs"))).toBe(false);
+        },
+      );
+    },
+  );
+
+  test(
+    "asks GitHub nothing when no check skill's covered tree changed",
+    { tags: ["rule:pull-request-receipts-fresh"] },
+    async () => {
+      await inScratchBranch(
+        () => ({}),
+        ({ run }) => {
+          const nothing = run(check, "--base", "HEAD", "--head", "HEAD", "--branch", "topic");
+
+          expect([nothing.status, nothing.calls]).toEqual([0, []]);
+        },
+      );
+    },
+  );
+
+  test("exits 2 with the usage when an argument is missing", async () => {
+    await inScratchBranch(
+      () => ({}),
+      ({ run }) => {
+        expect(run(check, "--base", "HEAD").status).toBe(2);
+      },
+    );
+  });
+});
+
+describe("rerun-receipts-fresh", () => {
+  test(
+    "runs the failed jobs of the branch's latest failed receipts-fresh run again, and does nothing when there is none",
+    { tags: ["rule:pull-request-receipts-fresh"] },
+    async () => {
+      await inScratchBranch(
+        () => ({
+          [rerunRuns]: { workflow_runs: [{ id: 5 }] },
+          "repos/{owner}/{repo}/actions/runs/5/rerun-failed-jobs": "",
+        }),
+        ({ run }) => {
+          const done = run(rerun, "topic");
+
+          expect(done.status).toBe(0);
+          expect(done.calls.at(-1)).toBe(
+            "api -X POST repos/{owner}/{repo}/actions/runs/5/rerun-failed-jobs",
+          );
+        },
+      );
+      await inScratchBranch(
+        () => ({ [rerunRuns]: { workflow_runs: [] } }),
+        ({ run }) => {
+          const nothing = run(rerun, "topic");
+
+          expect(nothing.status).toBe(0);
+          expect(nothing.calls.some((call) => call.includes("-X POST"))).toBe(false);
+        },
+      );
+    },
+  );
+});

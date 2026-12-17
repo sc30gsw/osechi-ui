@@ -1,29 +1,21 @@
 import { spawnSync } from "node:child_process";
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { tmpdir } from "node:os";
 import { sharedSkills } from "#/scripts/agent-kit.ts";
-import { commitsBetween, git, gitRun, pathsIn } from "#/scripts/git.ts";
+import { commitsBetween, gitRun, pathsIn } from "#/scripts/git.ts";
 import {
-  coveredDigest,
-  coveredPathsForDigest,
   featureMapIndex,
   pathsReachingTheMap,
   verificationSkillKind,
 } from "#/scripts/verification-skills.ts";
+import { coverageOf, type TreeRead, withTrees } from "#/scripts/skill-coverage.ts";
 import { parseMarkdown } from "#/scripts/markdown.ts";
 import { chartSyntaxProblems } from "#/scripts/mermaid-syntax.ts";
 import {
   type AppSkill,
+  type Checked,
   type PullRequestChanges,
   type PullRequestText,
   type SkillCoverage,
@@ -33,10 +25,10 @@ import {
 const privateTermsCheck = join(import.meta.dirname, "check-private-terms.mjs");
 const privateTermsVariable = "OSECHI_PRIVATE_TERMS";
 const usage =
-  "usage: check-pull-request-text.ts --file <title on line 1, a blank line 2, the body from line 3> --base <base branch>";
+  "usage: check-pull-request-text.ts --file <title on line 1, a blank line 2, the body from line 3> --base <base branch> [--ignore-footer]";
 
 type PullRequest = PullRequestText & { baseBranch: string; head: string | undefined };
-type Reading = { pullRequest: PullRequest; problems: string[] };
+type Reading = { pullRequest: PullRequest; problems: string[]; checked: Checked };
 
 function commitOf(revision: string): string | undefined {
   return (
@@ -44,11 +36,14 @@ function commitOf(revision: string): string | undefined {
   );
 }
 
-function readFile(file: string, baseBranch: string): Reading {
-  const [title = "", second = "", ...body] = readFileSync(file, "utf8").split("\n");
+function readFile(file: string, baseBranch: string, checked: Checked): Reading {
+  const [title = "", second = "", ...body] = readFileSync(file, "utf8")
+    .replaceAll("\r\n", "\n")
+    .split("\n");
   const head = commitOf("HEAD");
   return {
     pullRequest: { title, body: body.join("\n"), baseBranch, head },
+    checked,
     problems:
       second.trim() === ""
         ? []
@@ -56,47 +51,6 @@ function readFile(file: string, baseBranch: string): Reading {
             `${file}: line 2 is "${second}". Leave it blank, with the title on line 1 and the body from line 3.`,
           ],
   };
-}
-
-type TreeRead = { directory: string; objectIds: Map<string, string> };
-
-function readTree(commit: string): TreeRead {
-  const temporary = mkdtempSync(join(tmpdir(), "covered-tree-"));
-  const archive = join(temporary, "tree.tar.gz");
-  const directory = join(temporary, "tree");
-  mkdirSync(directory);
-  git(["archive", "--format=tar.gz", `--output=${archive}`, commit]);
-  const extracted = spawnSync("tar", ["-xzf", archive, "-C", directory], { encoding: "utf8" });
-  if (extracted.status !== 0) {
-    rmSync(temporary, { recursive: true, force: true });
-    throw new Error(`git archive of ${commit} cannot be extracted: ${extracted.stderr}`);
-  }
-  const objectIds = new Map(
-    pathsIn(git(["ls-tree", "-r", "-t", "-z", commit])).flatMap((entry) => {
-      const match = /^[0-7]+ \w+ ([0-9a-f]{40})\t(.+)$/.exec(entry);
-      return match === null ? [] : [[match[2] ?? "", match[1] ?? ""] as const];
-    }),
-  );
-  return { directory, objectIds };
-}
-
-function checkSkillsAt(commit: string): string[] {
-  return pathsIn(git(["ls-tree", "-r", "--name-only", "-z", commit, "--", sharedSkills]))
-    .flatMap((path) => {
-      const parts = path.split("/");
-      return parts.length === 4 && parts[3] === "checks.ts" && parts[2]?.startsWith("verify-")
-        ? [parts[2]]
-        : [];
-    })
-    .sort();
-}
-
-function digestOfSkill(commit: string, tree: TreeRead, skill: string) {
-  const path = `${sharedSkills}/${skill}/SKILL.md`;
-  if (!tree.objectIds.has(path)) return coveredDigest([], () => undefined);
-  const text = git(["show", `${commit}:${path}`]);
-  const paths = coveredPathsForDigest(text, tree.directory, skill);
-  return coveredDigest(paths, (covered) => tree.objectIds.get(covered));
 }
 
 function appSkillsIn({ directory }: TreeRead): AppSkill[] {
@@ -115,21 +69,10 @@ function skillsOf(
   base: string,
   head: string,
 ): { coverage: SkillCoverage[]; appSkills: AppSkill[] } {
-  const baseTree = readTree(base);
-  const headTree = readTree(head);
-  try {
-    return {
-      coverage: checkSkillsAt(head).map((skill) => ({
-        skill,
-        base: digestOfSkill(base, baseTree, skill),
-        head: digestOfSkill(head, headTree, skill),
-      })),
-      appSkills: appSkillsIn(headTree),
-    };
-  } finally {
-    rmSync(join(baseTree.directory, ".."), { recursive: true, force: true });
-    rmSync(join(headTree.directory, ".."), { recursive: true, force: true });
-  }
+  return withTrees(base, head, (baseTree, headTree) => ({
+    coverage: coverageOf({ commit: base, tree: baseTree }, { commit: head, tree: headTree }),
+    appSkills: appSkillsIn(headTree),
+  }));
 }
 
 type ChangesReading = { changes: PullRequestChanges } | { cannotRead: string };
@@ -193,12 +136,16 @@ function readArguments(): Reading | undefined {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
     strict: false,
-    options: { file: { type: "string" }, base: { type: "string" } },
+    options: {
+      file: { type: "string" },
+      base: { type: "string" },
+      "ignore-footer": { type: "boolean" },
+    },
   });
-  const { file, base, ...unknown } = values;
+  const { file, base, "ignore-footer": ignoreFooter, ...unknown } = values;
   if (Object.keys(unknown).length > 0) return undefined;
   return typeof file === "string" && typeof base === "string" && positionals.length === 0
-    ? readFile(file, base)
+    ? readFile(file, base, { footer: ignoreFooter !== true })
     : undefined;
 }
 
@@ -212,7 +159,7 @@ const read = changesOf(pullRequest);
 const problems = [
   ...reading.problems,
   ...("cannotRead" in read ? [read.cannotRead] : []),
-  ...problemsOf(pullRequest, "changes" in read ? read.changes : undefined),
+  ...problemsOf(pullRequest, "changes" in read ? read.changes : undefined, reading.checked),
   ...(await chartSyntaxProblems(parseMarkdown(pullRequest.body.trimEnd()))),
   ...privateTermProblems(pullRequest),
 ];

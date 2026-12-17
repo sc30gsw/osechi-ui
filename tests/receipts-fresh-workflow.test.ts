@@ -1,0 +1,64 @@
+import { expect, test } from "vite-plus/test";
+import { catalogVitePlus, type Step, workflowAt } from "#/tests/support/workflows.ts";
+
+const file = ".github/workflows/receipts-fresh.yml";
+const skillChecks = ".github/workflows/skill-checks.yml";
+const pullRequestTypes = ["opened", "edited", "synchronize", "reopened"];
+
+type PullRequestTrigger = { pull_request?: { types?: string[] } };
+type SkillChecksJob = { needs?: string; if?: string; permissions?: unknown; steps?: Step[] };
+
+const setUp = {
+  uses: "voidzero-dev/setup-vp@v1.22.0",
+  with: { version: catalogVitePlus(), "node-version-file": "package.json", cache: true },
+};
+
+test(
+  "the receipts-fresh job runs on every opening, edit, push and reopening with read access to runs, checks out the head, and hands the event's values to the script through the environment",
+  { tags: ["rule:pull-request-receipts-fresh"] },
+  () => {
+    const workflow = workflowAt<PullRequestTrigger>(file);
+    const steps = workflow.jobs?.["receipts-fresh"]?.steps ?? [];
+
+    expect(Object.keys(workflow.jobs ?? {})).toEqual(["receipts-fresh"]);
+    expect(workflow.on?.pull_request?.types).toEqual(pullRequestTypes);
+    expect(workflow.permissions).toEqual({ contents: "read", actions: "read" });
+    expect(steps[0]).toEqual({
+      uses: "actions/checkout@v7",
+      with: { ref: "${{ github.event.pull_request.head.sha }}", "fetch-depth": 0 },
+    });
+    expect(steps[1]).toEqual(setUp);
+    expect(steps[2]).toEqual({ run: "vp install" });
+    expect(steps[3]).toEqual({
+      run: 'node scripts/check-receipts-fresh.ts --base "refs/remotes/origin/$BASE_REF" --head "$HEAD_SHA" --branch "$HEAD_REF"',
+      env: {
+        BASE_REF: "${{ github.event.pull_request.base.ref }}",
+        HEAD_SHA: "${{ github.event.pull_request.head.sha }}",
+        HEAD_REF: "${{ github.event.pull_request.head.ref }}",
+        GH_TOKEN: "${{ github.token }}",
+        GH_REPO: "${{ github.repository }}",
+      },
+    });
+    expect(steps).toHaveLength(4);
+  },
+);
+
+test(
+  "the skill checks run, once every check has passed, runs the branch's failed receipts-fresh run again in a job that holds actions: write and nothing else that writes",
+  { tags: ["rule:pull-request-receipts-fresh"] },
+  () => {
+    const job = workflowAt(skillChecks).jobs?.["rerun-receipts-fresh"] as SkillChecksJob;
+
+    expect(job.needs).toBe("receipts");
+    expect(job.if).toBe("${{ github.event_name != 'schedule' }}");
+    expect(job.permissions).toEqual({ contents: "read", actions: "write" });
+    expect(job.steps?.at(-1)).toEqual({
+      run: 'node scripts/rerun-receipts-fresh.ts "$BRANCH"',
+      env: {
+        BRANCH: "${{ inputs.ref || github.ref_name }}",
+        GH_TOKEN: "${{ github.token }}",
+        GH_REPO: "${{ github.repository }}",
+      },
+    });
+  },
+);

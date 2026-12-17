@@ -107,3 +107,26 @@ jobs:
           merge-multiple: true
       - shell: bash
         run: node scripts/skill-checks-ci.ts merge receipts | tee -a "$GITHUB_STEP_SUMMARY"
+  rerun-receipts-fresh:
+    needs: receipts
+    if: ${{ github.event_name != 'schedule' }}
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: ${{ inputs.ref }}
+      - uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          version: "1.10.0"
+          node-version-file: package.json
+          cache: true
+      - run: node scripts/rerun-receipts-fresh.ts "$BRANCH"
+        env:
+          BRANCH: ${{ inputs.ref || github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

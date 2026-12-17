@@ -709,9 +709,12 @@ function footerProblems(markdown: Markdown, changes: PullRequestChanges | undefi
       ];
 }
 
+export type Checked = { footer: boolean };
+
 export function problemsOf(
   { title, body }: PullRequestText,
   changes: PullRequestChanges | undefined,
+  { footer: checksFooter }: Checked = { footer: true },
 ): string[] {
   const markdown = parseMarkdown(body.trimEnd());
   return [
@@ -729,6 +732,6 @@ export function problemsOf(
     ...trailerProblems(changes),
     ...breakProblems(markdown, verificationOf(markdown)),
     ...chartProblems(markdown, changes),
-    ...footerProblems(markdown, changes),
+    ...(checksFooter ? footerProblems(markdown, changes) : []),
   ];
 }

@@ -35,16 +35,17 @@ const asTheAgent = ["-c", "user.name=Claude", "-c", `user.email=${claudeCode.com
 
 type Run = { status: number | null; stdout: string; stderr: string };
 
-type PullRequestFile = { title: string; body: string; base?: string };
+type PullRequestFile = { title: string; body: string; base?: string; ignoreFooter?: boolean };
 
 function checkFile(
   root: string,
-  { title: titleLine, body, base = "main" }: PullRequestFile,
+  { title: titleLine, body, base = "main", ignoreFooter = false }: PullRequestFile,
   environment: NodeJS.ProcessEnv,
   file = join(root, ".git", "pull-request.md"),
 ): Run {
   writeFileSync(file, `${titleLine}\n\n${body}`);
-  return spawnSync(process.execPath, [textCheck, "--file", file, "--base", base], {
+  const options = ignoreFooter ? ["--ignore-footer"] : [];
+  return spawnSync(process.execPath, [textCheck, "--file", file, "--base", base, ...options], {
     cwd: root,
     encoding: "utf8",
     env: environment,
@@ -410,6 +411,42 @@ describe("the text check", () => {
         expect(withClaudeCodeFooterOnly.stderr).toContain(
           "The body does not end with the footer of Cursor, whose commits",
         );
+      });
+    },
+  );
+
+  test(
+    "with --ignore-footer leaves out the footer problem alone, and reads a body whose lines end in carriage returns as GitHub sends it",
+    { tags: ["rule:pull-request-text-one-minute"] },
+    async () => {
+      await inScratchPullRequest(({ git, check }) => {
+        git(
+          "-c",
+          "user.name=Cursor Agent",
+          "-c",
+          "user.email=cursoragent@cursor.com",
+          "commit",
+          "--quiet",
+          "--allow-empty",
+          "--message=docs: a note by Cursor",
+        );
+        const byCursor = git("rev-parse", "HEAD");
+        const noFooter = bodyWith(minimal, "", byCursor);
+        const refused = check({ title, body: noFooter }, byCursor);
+        const left = check({ title, body: noFooter, ignoreFooter: true }, byCursor);
+        const missingScope = check(
+          { title, body: noFooter.replace("## Scope", "## Tradeoffs"), ignoreFooter: true },
+          byCursor,
+        );
+        const carriageReturns = check(
+          { title, body: noFooter.replaceAll("\n", "\r\n"), ignoreFooter: true },
+          byCursor,
+        );
+
+        expect(refused.stderr).toContain("The body does not end with the footer of Cursor");
+        expect([left.status, left.stderr]).toEqual([0, ""]);
+        expect(missingScope.stderr).toContain('The body has no "## Scope" section.');
+        expect([carriageReturns.status, carriageReturns.stderr]).toEqual([0, ""]);
       });
     },
   );

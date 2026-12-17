@@ -101,28 +101,32 @@ const overlayOf = (host: HTMLElement) =>
 
 const shown = (host: HTMLElement) => expect.poll(() => content(host)?.matches(":popover-open"));
 
-test("under reduced motion the Modal runs no transition: it hides as it closes, and still calls onEnterTransitionEnd and onExitTransitionEnd once each", async () => {
-  await commands.emulateReducedMotion(true);
-  try {
-    const ends: string[] = [];
-    using page = mounted(false, {
-      transitionProps: { transition: "fade", duration: 400 },
-      onEnterTransitionEnd: () => ends.push("enter"),
-      onExitTransitionEnd: () => ends.push("exit"),
-    });
-    page.setOpened(true);
-    flush();
-    await expect.poll(() => ends).toEqual(["enter"]);
-    const dialog = content(page.host) as HTMLElement;
-    expect(getComputedStyle(dialog).transitionDuration, "the content's duration").toBe("0s");
-    page.setOpened(false);
-    flush();
-    expect(dialog.matches(":popover-open"), "shown as it closes").toBe(false);
-    expect(ends, "as it closes").toEqual(["enter", "exit"]);
-  } finally {
-    await commands.emulateReducedMotion(false);
-  }
-});
+test(
+  "under reduced motion the Modal runs no transition: it hides as it closes, and still calls onEnterTransitionEnd and onExitTransitionEnd once each",
+  { tags: ["rule:modal-motion-on-presence"] },
+  async () => {
+    await commands.emulateReducedMotion(true);
+    try {
+      const ends: string[] = [];
+      using page = mounted(false, {
+        transitionProps: { transition: "fade", duration: 400 },
+        onEnterTransitionEnd: () => ends.push("enter"),
+        onExitTransitionEnd: () => ends.push("exit"),
+      });
+      page.setOpened(true);
+      flush();
+      await expect.poll(() => ends).toEqual(["enter"]);
+      const dialog = content(page.host) as HTMLElement;
+      expect(getComputedStyle(dialog).transitionDuration, "the content's duration").toBe("0s");
+      page.setOpened(false);
+      flush();
+      expect(dialog.matches(":popover-open"), "shown as it closes").toBe(false);
+      expect(ends, "as it closes").toEqual(["enter", "exit"]);
+    } finally {
+      await commands.emulateReducedMotion(false);
+    }
+  },
+);
 
 test("zIndex changes nothing a user sees: the open Modal stays over a page element with the highest z-index", async () => {
   const cover = document.createElement("div");

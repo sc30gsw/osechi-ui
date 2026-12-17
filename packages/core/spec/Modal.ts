@@ -219,6 +219,20 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      says: "an aria-labelledby written in any case that Modal.Root's attributes give its content part names the dialog, over a Modal.Title",
+      about: "export ModalContent",
+      fixture: compoundModal({
+        root: { attributes: { content: { "ARIA-LABELLEDBY": "profile-body" } } },
+        body: { id: "profile-body" },
+      }),
+      assert: ({ at }) => {
+        expect(at(member.content).getAttribute("aria-labelledby"), "the dialog's label").toBe(
+          "profile-body",
+        );
+      },
+      status: "holds",
+    },
+    {
       says: "Modal.Header is a header element and takes the classes Modal.Root gives its header part",
       about: "export ModalHeader",
       fixture: compoundModal({ root: { classes: { header: "given-on-root" } } }),

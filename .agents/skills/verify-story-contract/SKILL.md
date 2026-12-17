@@ -84,6 +84,8 @@ node scripts/run-skill-checks.ts verify-story-contract --run
 
 The first line builds the library and runs the listing, coverage, broken-story, interface and interface-library checks. Run it without `--project`, so the listing holds every project. The second runs every story in each engine and scheme. Each project builds the library before its stories run, and a story refuses a build that is not of the library's current sources. It then runs the story spec on the records those stories wrote. The story spec fails on a run that leaves out any story, so the first line leaves it out. With `CI` set, all three engines must be installed.
 
+To iterate on stories and the story spec without running the full skill check, run `vp run stories-loop`.
+
 To look at the stories yourself, run `vp exec storybook dev --ci` in `apps/storybook`; the configuration keeps telemetry off there too.
 
 ## The tool and why

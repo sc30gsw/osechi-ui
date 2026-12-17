@@ -1,7 +1,7 @@
 import { globSync } from "node:fs";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 
-export const storyFilesPattern = "apps/storybook/src/*.stories.tsx";
+const storyFilesPattern = "apps/storybook/src/*.stories.tsx";
 
 export function storyFilesExcluding(
   all: readonly string[],

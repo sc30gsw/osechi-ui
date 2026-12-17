@@ -291,10 +291,14 @@ function validatePassEntries(
   return problems;
 }
 
+function testFilesOf(run: Run): readonly string[] | undefined {
+  return run.tool === "vitest" || run.tool === "e2e" ? run.files : undefined;
+}
+
 function validateStep(prefix: string, step: Step, tree: CheckTree): string[] {
   const problems = validateRun(prefix, step.run, tree);
-  const runFiles =
-    step.run.tool === "vitest" || step.run.tool === "e2e" ? new Set(step.run.files) : undefined;
+  const testFiles = testFilesOf(step.run);
+  const runFiles = testFiles === undefined ? undefined : new Set(testFiles);
   const expectProblems =
     "fail" in step.expect
       ? validateFailureEntries(prefix, step.expect, runFiles, step.run.tool)
@@ -330,11 +334,10 @@ function filesRunBy({ run, breaks }: SkillChecks): Set<string> {
     [...run, ...breaks.flatMap(({ steps }) => steps.map((step) => step.run))].flatMap((each) =>
       each.tool === "tlc"
         ? [each.model]
-        : each.tool === "check"
-          ? []
-          : each.tool === "e2e" && each.config !== undefined
-            ? [...each.files, each.config]
-            : each.files,
+        : [
+            ...(testFilesOf(each) ?? []),
+            ...(each.tool === "e2e" && each.config !== undefined ? [each.config] : []),
+          ],
     ),
   );
 }

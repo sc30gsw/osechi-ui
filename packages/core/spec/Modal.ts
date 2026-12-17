@@ -1,5 +1,5 @@
 import { expect, vi } from "vite-plus/test";
-import { compoundModal, computed, fixture, modal, unbuilt } from "#/spec/fixtures.ts";
+import { compoundModal, computed, drawnUntil, fixture, modal, unbuilt } from "#/spec/fixtures.ts";
 import type { FunctionSpec, Reference } from "#/spec/format.ts";
 
 const reference = {
@@ -634,7 +634,8 @@ export const modalSpec: FunctionSpec<typeof reference> = {
         try {
           update({ opened: true });
           expect(opensEnds, "as it opens").toEqual([]);
-          await vi.waitFor(() => expect(opensEnds, "once it has opened").toEqual(["enter"]));
+          await drawnUntil(() => opensEnds.length > 0, "no transition end was called");
+          expect(opensEnds, "once it has opened").toEqual(["enter"]);
           await new Promise((settled) => setTimeout(settled, 150));
           expect(opensEnds, "later").toEqual(["enter"]);
         } finally {
@@ -650,10 +651,11 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       assert: async ({ at, update }) => {
         try {
           const content = at({ part: "content" });
-          await vi.waitFor(() => {
-            expect(content.hasAttribute("data-starting-style"), "entering").toBe(false);
-            expect(content.getAnimations(), "its enter transition").toEqual([]);
-          });
+          await drawnUntil(
+            () =>
+              !content.hasAttribute("data-starting-style") && content.getAnimations().length === 0,
+            "the content is still entering",
+          );
           expect(closesEnds, "once it has mounted open").toEqual([]);
           update({ opened: false });
           expect(content.matches(":popover-open"), "shown as it closes").toBe(true);
@@ -676,7 +678,8 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       assert: async ({ at, update }) => {
         try {
           update({ opened: true });
-          await vi.waitFor(() => expect(testEnvEnds, "once it has opened").toEqual(["enter"]));
+          await drawnUntil(() => testEnvEnds.length > 0, "no transition end was called");
+          expect(testEnvEnds, "once it has opened").toEqual(["enter"]);
           const content = at({ part: "content" });
           const overlay = at({ part: "overlay" });
           expect(computed(content, "transition-duration"), "the content's duration").toBe("0s");

@@ -2,6 +2,7 @@ import { createComponent, type JSX, render } from "@solidjs/web";
 import { createSignal, flush } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { page as browserPage, commands, userEvent } from "vite-plus/test/browser";
+import { drawnUntil } from "#/spec/fixtures.ts";
 import type * as Library from "#/src/index.ts";
 
 const library = (await import("#/dist/index.js")) as typeof Library;
@@ -115,7 +116,8 @@ test(
       });
       page.setOpened(true);
       flush();
-      await expect.poll(() => ends).toEqual(["enter"]);
+      await drawnUntil(() => ends.length > 0, "no transition end was called");
+      expect(ends).toEqual(["enter"]);
       const dialog = content(page.host) as HTMLElement;
       expect(getComputedStyle(dialog).transitionDuration, "the content's duration").toBe("0s");
       page.setOpened(false);
@@ -142,7 +144,8 @@ test(
       });
       page.setOpened(true);
       flush();
-      await expect.poll(() => ends).toEqual(["enter"]);
+      await drawnUntil(() => ends.length > 0, "no transition end was called");
+      expect(ends).toEqual(["enter"]);
       const dialog = content(page.host) as HTMLElement;
       page.setOpened(false);
       flush();
@@ -191,11 +194,15 @@ test(
     await shown(page.host).toBe(true);
     setInner(true);
     flush();
-    await expect.poll(() => ends).toEqual(["enter"]);
+    await drawnUntil(() => ends.length > 0, "no transition end was called");
+    expect(ends).toEqual(["enter"]);
     const [dialog, overlay] = ["[role=dialog]", "[data-slot=dialog-backdrop]"].map(
       (selector) => page.host.querySelectorAll<HTMLElement>(selector)[1] as HTMLElement,
     );
-    await expect.poll(() => dialog.getAnimations().length).toBe(0);
+    await drawnUntil(
+      () => dialog.getAnimations().length === 0,
+      "the inner content still runs a transition",
+    );
     const open = getComputedStyle(dialog);
     expect(open.transitionProperty, "the content's property").toBe("transform");
     expect(open.transitionDelay, "the content's enter delay").toBe("0s");

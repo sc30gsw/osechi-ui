@@ -1,10 +1,16 @@
 import { Button, Modal, TextInput } from "@osechi/core";
 import { createSignal } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
-import { dialogAfterOpening, modalPlays, opener, overlayOf } from "#/modal-plays.ts";
+import {
+  callsItsTransitionHandlersOnce,
+  dialogAfterOpening,
+  modalPlays,
+  opener,
+  overlayOf,
+} from "#/modal-plays.ts";
 
 const meta = {
   component: Modal,
@@ -153,4 +159,63 @@ export const LetsThePageScrollWithoutLockScroll: Story = {
 export const LocksThePageScrollWithLockScroll: Story = {
   args: { lockScroll: true },
   play: modalPlays.locksThePageScroll,
+};
+
+export const Centered: Story = {
+  args: { centered: true },
+  play: modalPlays.centered,
+};
+
+export const BelowTheTop: Story = {
+  args: { centered: false },
+  play: modalPlays.notCentered,
+};
+
+export const FullScreen: Story = {
+  args: { fullScreen: true },
+  play: modalPlays.fullScreen,
+};
+
+export const NotFullScreen: Story = {
+  args: { fullScreen: false },
+  play: modalPlays.notFullScreen,
+};
+
+export const WithItsOwnLook: Story = {
+  args: {
+    size: "lg",
+    radius: "xs",
+    padding: "lg",
+    shadow: "xl",
+    zIndex: 300,
+    yOffset: 40,
+    xOffset: 24,
+  },
+  play: async ({ canvas }) => {
+    const dialog = await dialogAfterOpening(canvas);
+    await waitFor(() => expect(dialog.getBoundingClientRect().top).toBe(40));
+    await expect(getComputedStyle(dialog).borderTopLeftRadius).not.toBe("0px");
+    await expect(getComputedStyle(dialog).boxShadow).not.toBe("none");
+  },
+};
+
+export const SizedToItsContent: Story = {
+  args: { size: "auto" },
+  play: async ({ canvas }) => {
+    const dialog = await dialogAfterOpening(canvas);
+    await expect(dialog.getBoundingClientRect().width).toBeLessThan(innerWidth);
+  },
+};
+
+export const WithAScaleTransition: Story = {
+  args: { transitionProps: { transition: "scale", duration: 150 } },
+  play: async ({ canvas }) => {
+    const dialog = await dialogAfterOpening(canvas);
+    await expect(getComputedStyle(dialog).transitionDuration).toBe("0.15s");
+  },
+};
+
+export const CallsItsTransitionHandlersOnce: Story = {
+  args: { onEnterTransitionEnd: fn(), onExitTransitionEnd: fn() },
+  play: callsItsTransitionHandlersOnce,
 };

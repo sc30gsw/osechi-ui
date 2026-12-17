@@ -64,7 +64,7 @@ export const ClosesTheTopModalOnEscape: Story = {
     const second = await canvas.findByRole("dialog", { name: "Second" });
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(second).not.toBeVisible());
-    await expect(first).toBeVisible();
+    await waitFor(() => expect(first).toBeVisible());
     await waitFor(() => expect(drawn(first)).toBe(true));
   },
 };

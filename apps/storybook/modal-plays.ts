@@ -1,8 +1,13 @@
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, type Mock, userEvent, waitFor, within } from "storybook/test";
 
 type Canvas = ReturnType<typeof within>;
 
 type Play = (context: { readonly canvas: Canvas }) => Promise<void>;
+
+type TransitionHandlers = {
+  readonly onEnterTransitionEnd?: Mock | (() => void);
+  readonly onExitTransitionEnd?: Mock | (() => void);
+};
 
 export const opener = "Open settings";
 
@@ -16,7 +21,7 @@ const pageScrollLocked = () =>
 export async function dialogAfterOpening(canvas: Canvas): Promise<HTMLElement> {
   await userEvent.click(canvas.getByRole("button", { name: opener }));
   const dialog = await canvas.findByRole("dialog", { name: "Settings" });
-  await expect(dialog).toBeVisible();
+  await waitFor(() => expect(dialog).toBeVisible());
   return dialog;
 }
 
@@ -131,4 +136,42 @@ export const modalPlays = {
     await dialogAfterOpening(canvas);
     await waitFor(() => expect(pageScrollLocked()).toBe(true));
   },
+  centered: async ({ canvas }) => {
+    const dialog = await dialogAfterOpening(canvas);
+    await expect(dialog).toHaveAttribute("data-centered");
+    await waitFor(() => {
+      const { top, bottom } = dialog.getBoundingClientRect();
+      return expect(Math.abs(top - (innerHeight - bottom))).toBeLessThan(2);
+    });
+  },
+  notCentered: async ({ canvas }) => {
+    const dialog = await dialogAfterOpening(canvas);
+    await expect(dialog).not.toHaveAttribute("data-centered");
+  },
+  fullScreen: async ({ canvas }) => {
+    const dialog = await dialogAfterOpening(canvas);
+    await expect(dialog).toHaveAttribute("data-full-screen");
+    await waitFor(() => expect(dialog.getBoundingClientRect().width).toBe(innerWidth));
+  },
+  notFullScreen: async ({ canvas }) => {
+    const dialog = await dialogAfterOpening(canvas);
+    await expect(dialog).not.toHaveAttribute("data-full-screen");
+    await expect(dialog.getBoundingClientRect().width).toBeLessThan(innerWidth);
+  },
 } satisfies Record<string, Play>;
+
+export async function callsItsTransitionHandlersOnce({
+  args,
+  canvas,
+}: {
+  readonly args: TransitionHandlers;
+  readonly canvas: Canvas;
+}): Promise<void> {
+  const dialog = await dialogAfterOpening(canvas);
+  await waitFor(() => expect(args.onEnterTransitionEnd).toHaveBeenCalledOnce());
+  await expect(args.onExitTransitionEnd).not.toHaveBeenCalled();
+  await userEvent.click(closeButtonOf(dialog));
+  await waitFor(() => expect(args.onExitTransitionEnd).toHaveBeenCalledOnce());
+  await expect(dialog).not.toBeVisible();
+  await expect(args.onEnterTransitionEnd).toHaveBeenCalledOnce();
+}

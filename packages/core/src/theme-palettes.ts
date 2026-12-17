@@ -4,6 +4,7 @@ import {
   isPalette,
   type Palette,
   paletteClass,
+  paletteToken,
   primaryName,
   shadeNumbers,
 } from "#/src/color-table.ts";
@@ -26,9 +27,10 @@ export type OsechiColorsTuple = readonly [
   ...string[],
 ];
 
-const virtualMark = "osechi-virtual-color";
+const virtualMark = "osechi-virtual-color" as const;
 
-export type OsechiVirtualColor = OsechiColorsTuple & {
+export type OsechiVirtualColor = readonly string[] & {
+  readonly [virtualMark]: true;
   readonly name: string;
   readonly light: Palette;
   readonly dark: Palette;
@@ -46,16 +48,10 @@ export function virtualColor(input: {
   light: Palette;
   dark: Palette;
 }): OsechiVirtualColor {
-  const shades = shadeNumbers.map((shade) => `var(--osechi-color-${input.name}-${shade})`);
-  for (const [key, value] of [
-    [virtualMark, true],
-    ["name", input.name],
-    ["light", input.light],
-    ["dark", input.dark],
-  ] as const) {
-    Object.defineProperty(shades, key, { value, enumerable: false });
-  }
-  return shades as unknown as OsechiVirtualColor;
+  return Object.assign(
+    shadeNumbers.map((shade) => `var(${paletteToken(input.name, shade)})`),
+    { [virtualMark]: true as const, name: input.name, light: input.light, dark: input.dark },
+  );
 }
 
 export function isVirtualColor(value: unknown): value is OsechiVirtualColor {

@@ -35,6 +35,7 @@ import type { ElementKey, Fixed } from "#/src/parts.ts";
 import {
   isPaletteOf,
   type OsechiColorsTuple,
+  type OsechiVirtualColor,
   rememberMergedPalettes,
   type ThemePalette,
   themePalettesOf,
@@ -127,7 +128,7 @@ export type OsechiTheme = {
   /** `headings.fontFamily` defaults to the same stack as the theme's `fontFamily` default, and does not follow a theme's `fontFamily`. */
   headings?: { fontFamily?: string | null };
   /** Palettes that `color` and `primaryColor` name beside the library's, or in place of one of them: ten or more colours from shade 0 up, or a `virtualColor`. A name is an identifier that is not `primary` and no CSS colour keyword other than a library palette's name; `OsechiPalettes` types it. An entry that is not such a palette writes nothing. */
-  colors?: Readonly<Record<string, OsechiColorsTuple>> | null;
+  colors?: Readonly<Record<string, OsechiColorsTuple | OsechiVirtualColor>> | null;
   /** `--osechi-color-white`, the text of `autoContrast={false}` and of a dark colour. The library reads it with `#fff` in its place, and the provider writes it only when it is given. */
   white?: string | null;
   /** `--osechi-color-black`, the text of a light theme palette and of a light colour that `getContrastColor` reads. The library reads it with `#000` in its place, and the provider writes it only when it is given. */

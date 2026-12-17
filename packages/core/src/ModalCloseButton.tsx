@@ -48,7 +48,7 @@ export function ModalCloseButton(rawProps: ModalCloseButtonProps) {
       {...root}
       size={props.size}
       variant={props.variant}
-      unstyled={props.unstyled || carried.from.unstyled}
+      unstyled={props.unstyled || (carried.passesUnstyled && carried.from.unstyled)}
     >
       {props.children}
     </CloseButton>

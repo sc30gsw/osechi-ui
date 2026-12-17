@@ -6,10 +6,11 @@ type MigrationStatus = (typeof migrationStatuses)[number];
 export type MigrationRow = {
   source: string;
   tests?: readonly string[];
-  status: MigrationStatus;
-  e2e?: string;
   note: string;
-};
+} & (
+  | { status: Extract<MigrationStatus, "ported">; e2e: string }
+  | { status: Exclude<MigrationStatus, "ported">; e2e?: undefined }
+);
 
 const notPlaywright =
   "Vitest runs it without driving Playwright itself, so it stays outside the migration";
@@ -510,7 +511,7 @@ export function migrationProblems(
           : [];
       });
       const e2eProblems =
-        row.status === "ported" && (row.e2e === undefined || !e2eFiles.has(row.e2e))
+        row.status === "ported" && !e2eFiles.has(row.e2e)
           ? [`${where} names no e2e file that e2e list gives.`]
           : [];
       return [...statusProblems, ...titleProblems, ...e2eProblems];

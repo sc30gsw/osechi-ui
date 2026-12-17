@@ -30,11 +30,11 @@ test(
       problems: [],
     });
 
-    const roundOneOfP305 = reviewCheckoutReport({
+    const installFailed = reviewCheckoutReport({
       ...ready,
       install: { ok: false, output: "no node_modules after the install" },
     });
-    expect(roundOneOfP305.problems).toEqual([
+    expect(installFailed.problems).toEqual([
       "pnpm install --frozen-lockfile failed in /work/review-77347b33: no node_modules after the install",
     ]);
 

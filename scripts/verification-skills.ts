@@ -55,7 +55,7 @@ export function skillsSelectedByNoCode(
     .filter(({ name, text }) => coveredEntriesOf(text, root, name).length < 2)
     .map(
       ({ name }) =>
-        `.agents/skills/${name}/SKILL.md: no table has a \`${coveredCodeHeader}\` column, so affectedSkills selects the skill only for its own checks.ts. Head the column that names the code it checks \`${coveredCodeHeader}\`.`,
+        `.agents/skills/${name}/SKILL.md: no \`${coveredCodeHeader}\` column names code beyond the skill's own checks.ts, so affectedSkills selects the skill only for that file. Head the column that names the code it checks \`${coveredCodeHeader}\`, and name that code in it.`,
     );
 }
 

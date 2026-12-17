@@ -22,8 +22,7 @@ export function reviewCheckoutProblems(probe: ReviewCheckoutProbe): string[] {
   const problems: string[] = [];
   if (!probe.worktreeCreated) {
     problems.push(`Could not create git worktree at ${probe.worktree}.`);
-  }
-  if (!probe.dependenciesInstalled) {
+  } else if (!probe.dependenciesInstalled) {
     problems.push(
       `Dependencies are missing in ${probe.worktree}: run \`pnpm install --frozen-lockfile\`.`,
     );

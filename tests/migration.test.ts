@@ -120,7 +120,7 @@ test(
   },
 );
 
-test("the migration ledger holds every source test file, each ported test only in e2e, and the e2e count on each target that e2e list gives", () => {
+test("the migration ledger holds every source test file, each ported test only in e2e, and at least one listed e2e test per ported file", () => {
   const counted = e2eTestsOfEachFile();
   const problems = migrationProblems(migrationRows, {
     sourceFiles: globSync(sourceTests, { cwd: repositoryRoot }).sort(),

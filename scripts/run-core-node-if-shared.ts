@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { globSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
-import { repositoryRoot } from "#/scripts/repository-root.ts";
+import { installedVp, repositoryRoot } from "#/scripts/repository.ts";
 import { fileNamedBy } from "#/scripts/subpath.ts";
 
 export const sharedFanInThreshold = 10;
@@ -90,7 +90,7 @@ function main(): void {
   }
   const summary = decision.matched.map(({ file, fanIn }) => `${file} (fan-in ${fanIn})`).join(", ");
   console.log(`Shared core module changed (${summary}); running vp ${coreNodeCommand.join(" ")}.`);
-  const run = spawnSync(join(repositoryRoot, "node_modules/.bin/vp"), [...coreNodeCommand], {
+  const run = spawnSync(installedVp, [...coreNodeCommand], {
     cwd: repositoryRoot,
     stdio: "inherit",
   });

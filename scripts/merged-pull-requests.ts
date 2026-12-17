@@ -1,7 +1,7 @@
 import { field } from "#/scripts/github-api.ts";
 import type { Push } from "#/scripts/git.ts";
 
-type Merge = { at: string; commit: string };
+type Merge = { at: string; commit: string; head: string };
 
 export type PullRequest = { number: number; base: string; merged: Merge | null };
 
@@ -16,11 +16,12 @@ const branchRef = "refs/heads/";
 function mergeIn(entry: unknown): Merge | null {
   const at = field(entry, "merged_at");
   const commit = field(entry, "merge_commit_sha");
+  const head = field(field(entry, "head"), "sha");
   if (at === null) return null;
-  if (typeof at !== "string" || typeof commit !== "string") {
-    throw new Error("GitHub's answer holds a merged pull request with no merge commit.");
+  if (typeof at !== "string" || typeof commit !== "string" || typeof head !== "string") {
+    throw new Error("GitHub's answer holds a merged pull request with no merge commit or head.");
   }
-  return { at, commit };
+  return { at, commit, head };
 }
 
 export function pullRequestsIn(answer: unknown): PullRequest[] {
@@ -72,7 +73,7 @@ export function mergedBranchProblems(
       continue;
     }
     for (const { number, base, merged } of answer.pullRequests) {
-      if (merged === null) continue;
+      if (merged === null || contains(merged.head, localSha) !== true) continue;
       const mergeCommit = merged.commit.slice(0, 7);
       const held = contains(merged.commit, localSha);
       if (held === undefined) {

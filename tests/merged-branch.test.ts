@@ -24,6 +24,7 @@ const recorded = readFileSync(
 );
 const mergedBranch = "claude/p3-14b-validation-timing";
 const mergeOf239 = "632d38f769c539d009063c843f41c9978e55d1d1";
+const headOf239 = "89498c04abda4f51062e105f61784cfb1e8c6e54";
 const pushedAfterTheMerge = {
   localSha: "7c4066bf3d0e5a1c4a0f4d2a7e3b0c5d6e7f8a9b",
   remoteRef: `refs/heads/${mergedBranch}`,
@@ -218,7 +219,7 @@ test(
 );
 
 test(
-  "pre-push refuses a push to a branch whose pull request merged when the pushed commit does not hold the merge, as the commits pushed to #239's branch after its merge did not, and lets through a branch started again from the base, on GitHub's recorded answer",
+  "pre-push refuses a push to a branch whose pull request merged when the pushed commit holds the head that merged but not the merge, as the commits pushed to #239's branch after its merge did, and lets through a branch started again from the base, newer or older than the merge, on GitHub's recorded answer",
   { tags: ["rule:push-merged-branch-refused"] },
   async () => {
     const answered = () => ({ pullRequests: pullRequestsIn(JSON.parse(recorded)) });
@@ -228,19 +229,24 @@ test(
       remoteSha: undefined,
     };
     const fromTheBase: Contains = (commit, pushed) =>
-      commit === mergeOf239 && pushed === restarted.localSha;
+      commit === headOf239 || pushed === restarted.localSha;
+    const onTheHead: Contains = (commit) => commit === headOf239;
     expect(mergedBranchProblems([pushedAfterTheMerge, restarted], answered, fromTheBase)).toEqual({
       refusals: [refusalOf239(pushedAfterTheMerge.localSha)],
       notes: [],
     });
     expect(
-      mergedBranchProblems(
-        [{ ...pushedAfterTheMerge, remoteSha: undefined }],
-        answered,
-        () => false,
-      ),
+      mergedBranchProblems([{ ...pushedAfterTheMerge, remoteSha: undefined }], answered, onTheHead),
     ).toEqual({ refusals: [refusalOf239(pushedAfterTheMerge.localSha)], notes: [] });
-    expect(mergedBranchProblems([pushedAfterTheMerge], answered, () => undefined)).toEqual({
+    expect(mergedBranchProblems([restarted], answered, () => false)).toEqual({
+      refusals: [],
+      notes: [],
+    });
+    expect(
+      mergedBranchProblems([pushedAfterTheMerge], answered, (commit) =>
+        commit === headOf239 ? true : undefined,
+      ),
+    ).toEqual({
       refusals: [],
       notes: [
         `Note: this push goes ahead unchecked, since #239 from ${mergedBranch} merged into main as 632d38f, a commit this checkout lacks, so it cannot tell whether the push holds that merge. Fetch main to have it checked.`,
@@ -262,27 +268,32 @@ test(
         return git("-C", repository, "rev-parse", "HEAD");
       };
       git("init", "--quiet", "--initial-branch=main", repository);
-      commit("base");
+      const base = commit("base");
       git("-C", repository, "switch", "--quiet", "--create", mergedBranch);
-      commit("the pull request's head");
+      const head = commit("the pull request's head");
       git("-C", repository, "switch", "--quiet", "main");
       git("-C", repository, "merge", "--quiet", "--no-ff", "--message=merge #239", mergedBranch);
       const merge = git("-C", repository, "rev-parse", "HEAD");
       const startedAgain = commit("started again from main");
       git("-C", repository, "switch", "--quiet", mergedBranch);
       const afterTheMerge = commit("pushed after the merge");
-      writeFileSync(join(root, "answer"), recorded.replace(mergeOf239, merge));
+      git("-C", repository, "switch", "--quiet", "--detach", base);
+      const fromAnOlderBase = commit("started again from main before the merge");
+      const answered = recorded.replace(headOf239, head);
+      writeFileSync(join(root, "answer"), answered.replace(mergeOf239, merge));
 
       const run = pushChecked(env, { cwd: repository, localSha: afterTheMerge });
       expect([run.status, run.stderr]).toEqual([1, `${refusalOf239(afterTheMerge, merge)}\n`]);
       expect(readFileSync(calls, "utf8")).toBe(
         "api repos/sc30gsw/osechi-ui/pulls?head=sc30gsw%3Aclaude%2Fp3-14b-validation-timing&state=closed&per_page=100\n",
       );
-      expect(pushChecked(env, { cwd: repository, localSha: startedAgain })).toMatchObject({
-        status: 0,
-        stderr: "",
-      });
-      writeFileSync(join(root, "answer"), recorded);
+      for (const localSha of [startedAgain, fromAnOlderBase]) {
+        expect(pushChecked(env, { cwd: repository, localSha })).toMatchObject({
+          status: 0,
+          stderr: "",
+        });
+      }
+      writeFileSync(join(root, "answer"), answered);
       expect(pushChecked(env, { cwd: repository, localSha: afterTheMerge })).toMatchObject({
         status: 0,
         stderr: expect.stringMatching(

@@ -4,10 +4,7 @@ import { argTypesOf } from "virtual:story-controls";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
-import { dialogAfterOpening, modalPlays, opener } from "#/modal-plays.ts";
-
-const overlayOf = (dialog: HTMLElement) =>
-  dialog.parentElement?.querySelector("[data-slot=dialog-backdrop]");
+import { dialogAfterOpening, modalPlays, opener, overlayOf } from "#/modal-plays.ts";
 
 const meta = {
   component: Modal,

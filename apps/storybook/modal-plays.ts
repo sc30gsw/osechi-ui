@@ -20,9 +20,13 @@ export async function dialogAfterOpening(canvas: Canvas): Promise<HTMLElement> {
   return dialog;
 }
 
-function overlayOf(dialog: HTMLElement): HTMLElement {
-  const overlay = dialog.parentElement?.querySelector("[data-slot=dialog-backdrop]");
-  if (!(overlay instanceof HTMLElement)) throw new Error("the Modal drew no overlay");
+export function overlayOf(dialog: HTMLElement): HTMLElement | null {
+  return dialog.parentElement?.querySelector<HTMLElement>("[data-slot=dialog-backdrop]") ?? null;
+}
+
+function drawnOverlayOf(dialog: HTMLElement): HTMLElement {
+  const overlay = overlayOf(dialog);
+  if (overlay === null) throw new Error("the Modal drew no overlay");
   return overlay;
 }
 
@@ -57,18 +61,20 @@ export const modalPlays = {
   },
   closesOnAPressOutside: async ({ canvas }) => {
     const dialog = await dialogAfterOpening(canvas);
-    await userEvent.click(overlayOf(dialog));
+    await userEvent.click(drawnOverlayOf(dialog));
     await waitFor(() => expect(dialog).not.toBeVisible());
   },
   staysOpenOnAPressOutside: async ({ canvas }) => {
     const dialog = await dialogAfterOpening(canvas);
-    await userEvent.click(overlayOf(dialog));
+    await userEvent.click(drawnOverlayOf(dialog));
     await settles();
     await expect(dialog).toBeVisible();
   },
   drawsAnOverlay: async ({ canvas }) => {
     const dialog = await dialogAfterOpening(canvas);
-    await expect(getComputedStyle(overlayOf(dialog)).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+    await expect(getComputedStyle(drawnOverlayOf(dialog)).backgroundColor).not.toBe(
+      "rgba(0, 0, 0, 0)",
+    );
   },
   keepsItsContentWhileClosed: async ({ canvas }) => {
     await expect(nameInput(canvas)).toBeInTheDocument();

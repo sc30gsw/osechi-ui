@@ -40,9 +40,9 @@ import {
   isPaletteOf,
   type OsechiColorsTuple,
   type OsechiVirtualColor,
-  rememberMergedPalettes,
   type ThemePalette,
   themePalettesOf,
+  warnOnceAboutRefused,
 } from "#/src/theme-palettes.ts";
 
 export const scaleOfThemeKey = {
@@ -266,8 +266,13 @@ function ownPalettesOf(theme: OsechiTheme, merged: OsechiTheme): NamedPalette[] 
   if (!isRecord(own)) return [];
   const palettes = themePalettesOf(merged);
   return Object.entries(own).flatMap(([name, given]) => {
+    if (!isGiven(given)) return [];
     const palette = palettes.get(name);
-    return isGiven(given) && palette !== undefined ? [[name, palette] as const] : [];
+    if (palette === undefined) {
+      warnOnceAboutRefused(own, name);
+      return [];
+    }
+    return [[name, palette] as const];
   });
 }
 
@@ -448,9 +453,6 @@ export function mergeThemes(outer: OsechiTheme, inner: OsechiTheme | undefined):
       configurable: true,
     });
   }
-  const ownColors: unknown = inner.colors;
-  const colors: unknown = merged.colors;
-  if (isRecord(ownColors) && isRecord(colors)) rememberMergedPalettes(colors, ownColors);
   return merged;
 }
 

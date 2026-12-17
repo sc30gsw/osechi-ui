@@ -531,3 +531,25 @@ test(
     }
   },
 );
+
+test(
+  "a theme's colors entry that is no palette warns once for providers given that theme one after another, and the colour functions reading it add no warning",
+  { tags: ["rule:theme-colour-keys"] },
+  () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    try {
+      const theme = { colors: { bad: ["#fff"], brand } } as unknown as Library.OsechiTheme;
+      for (const scheme of ["light", "dark"] as const) {
+        painted({ theme, scheme, props: { color: "brand" } }, background);
+      }
+      library.getThemeColor("bad", theme);
+      library.getContrastColor({ color: "brand", theme });
+      const aboutBad = warn.mock.calls.filter(([message]) =>
+        String(message).includes("theme.colors.bad"),
+      );
+      expect(aboutBad).toHaveLength(1);
+    } finally {
+      warn.mockRestore();
+    }
+  },
+);

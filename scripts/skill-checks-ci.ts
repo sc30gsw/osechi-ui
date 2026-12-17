@@ -25,7 +25,7 @@ export async function legsOf(root: string, requested: string, base = ""): Promis
     );
   }
   const skills =
-    wanted.length > 0 ? wanted.sort() : base === "" ? known : affectedSkills(root, base);
+    wanted.length > 0 ? wanted.sort() : base === "" ? known : await affectedSkills(root, base);
   const loaded = await Promise.all(
     skills.map(async (skill) => ({
       skill,

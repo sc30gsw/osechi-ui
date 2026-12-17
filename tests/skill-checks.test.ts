@@ -882,6 +882,60 @@ test(
 );
 
 test(
+  "affected skill selection plans a skill whose checks.ts runs a changed file, such as a new story its derived list takes in, and no skill for a file none covers or runs",
+  { tags: ["rule:skill-checks-data-runner"] },
+  async () => {
+    const skill = (name: string) => ({
+      [`.agents/skills/${name}/SKILL.md`]: `# ${name}
+
+| Covered code | What it assumes |
+| --- | --- |
+| \`packages/core/src/color-scheme.ts\` | It holds. |
+`,
+      [`.agents/skills/${name}/checks.ts`]: `import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
+const root = fileURLToPath(new URL("../../..", import.meta.url));
+const stories = execFileSync("git", ["ls-files", "apps/storybook/src"], { cwd: root, encoding: "utf8" })
+  .split("\\n")
+  .filter((file) => file.endsWith(".stories.tsx"));
+
+export default { run: [{ tool: "vitest", files: stories }], breaks: [] };
+`,
+    });
+    await inTemporaryTree(
+      {
+        ...skill("verify-color-scheme"),
+        ...skill("verify-story-contract"),
+        "apps/storybook/src/Button.stories.tsx": "export default {};\n",
+        "packages/core/src/color-scheme.ts": "export const scheme = 1;\n",
+        "README.md": "# Scratch\n",
+      },
+      async (root) => {
+        const git = (...args: string[]) => gitInScratchRepository(root, args).trim();
+        git("init", "--quiet", "--initial-branch=main");
+        git("add", "--all");
+        git("commit", "--quiet", "--message=add the skills");
+
+        git("switch", "--quiet", "--create", "story");
+        writeFileSync(join(root, "apps/storybook/src/Badge.stories.tsx"), "export default {};\n");
+        git("add", "--all");
+        git("commit", "--quiet", "--message=add a story");
+        expect(await affectedSkills(root, "main")).toEqual([
+          "verify-color-scheme",
+          "verify-story-contract",
+        ]);
+
+        git("switch", "--quiet", "--create", "readme", "main");
+        writeFileSync(join(root, "README.md"), "# Scratch, changed\n");
+        git("commit", "--quiet", "--all", "--message=change the readme");
+        expect(await affectedSkills(root, "main")).toEqual([]);
+      },
+    );
+  },
+);
+
+test(
   "affected skill selection ignores a covered change only the base made",
   { tags: ["rule:skill-checks-data-runner"] },
   async () => {
@@ -896,7 +950,7 @@ test(
         ".agents/skills/verify-x/checks.ts": "export default { run: [], breaks: [] };\n",
         "src/index.ts": "export const x = 1;\n",
       },
-      (root) => {
+      async (root) => {
         const git = (...args: string[]) => gitInScratchRepository(root, args).trim();
         const commit = (message: string) => {
           git("add", "--all");
@@ -910,7 +964,7 @@ test(
         commit("change covered code only on the base");
         git("switch", "--quiet", "topic");
 
-        expect(affectedSkills(root, "main")).toEqual([]);
+        expect(await affectedSkills(root, "main")).toEqual([]);
       },
     );
   },
@@ -931,7 +985,7 @@ test(
         ".agents/skills/verify-formal-tabs/checks.ts": "export default { run: [], breaks: [] };\n",
         "packages/core/src/Tabs.tsx": "export const tabs = 1;\n",
       },
-      (root) => {
+      async (root) => {
         const git = (...args: string[]) => gitInScratchRepository(root, args).trim();
         const commit = (message: string) => {
           git("add", "--all");
@@ -943,11 +997,11 @@ test(
 
         writeFileSync(join(root, "packages/core/src/Tabs.tsx"), "export const tabs = 2;\n");
         commit("change a globbed component");
-        expect(affectedSkills(root, "main")).toEqual(["verify-formal-tabs"]);
+        expect(await affectedSkills(root, "main")).toEqual(["verify-formal-tabs"]);
 
         git("rm", "--quiet", "packages/core/src/Tabs.tsx");
         commit("delete a globbed component");
-        expect(affectedSkills(root, "main")).toEqual(["verify-formal-tabs"]);
+        expect(await affectedSkills(root, "main")).toEqual(["verify-formal-tabs"]);
       },
     );
   },
@@ -968,7 +1022,7 @@ test(
         ".agents/skills/verify-formal-tabs/checks.ts": "export default { run: [], breaks: [] };\n",
         "packages/core/src/Tabs.tsx": "export const tabs = 1;\n",
       },
-      (root) => {
+      async (root) => {
         const git = (...args: string[]) => gitInScratchRepository(root, args).trim();
         git("init", "--quiet", "--initial-branch=main");
         git("add", "--all");
@@ -977,7 +1031,7 @@ test(
 
         git("mv", "packages/core/src/Tabs.tsx", "packages/core/src/tab-list.tsx");
         git("commit", "--quiet", "--message=rename the covered component");
-        expect(affectedSkills(root, "main")).toEqual(["verify-formal-tabs"]);
+        expect(await affectedSkills(root, "main")).toEqual(["verify-formal-tabs"]);
       },
     );
   },
@@ -999,7 +1053,7 @@ test(
         "packages/core/src/Tabs.tsx": "export const tabs = 1;\n",
         "packages/core/src/Other.tsx": "export const other = 1;\n",
       },
-      (root) => {
+      async (root) => {
         const git = (...args: string[]) => gitInScratchRepository(root, args).trim();
         git("init", "--quiet", "--initial-branch=main");
         git("add", "--all");
@@ -1018,7 +1072,7 @@ test(
         );
         git("add", "--all");
         git("commit", "--quiet", "--message=cover another file");
-        expect(affectedSkills(root, "main")).toEqual(["verify-formal-tabs"]);
+        expect(await affectedSkills(root, "main")).toEqual(["verify-formal-tabs"]);
       },
     );
   },

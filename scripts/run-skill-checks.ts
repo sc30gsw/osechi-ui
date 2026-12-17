@@ -16,6 +16,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 import {
   describeEnd,
+  filesRunBy,
   importChecks,
   testNameOf,
   validateChecks,
@@ -321,16 +322,22 @@ export function receiptOfSkillRun(
   return { receipt: `${skill} ${coverage.digest}` };
 }
 
-export function affectedSkills(root: string, ref: string): string[] {
+export async function affectedSkills(root: string, ref: string): Promise<string[]> {
   const changed = gitIn(root, ["diff", "--name-only", "--no-renames", `${ref}...HEAD`])
     .split("\n")
     .filter(Boolean);
-  return checkSkillNames(root).filter((name) => {
-    const skillFile = `.agents/skills/${name}/SKILL.md`;
-    if (changed.includes(skillFile)) return true;
-    const covered = coveredEntriesOf(readFileSync(join(root, skillFile), "utf8"), root, name);
-    return changed.some((file) => covered.some((path) => coversPath(path, file)));
-  });
+  const names = checkSkillNames(root);
+  const selected = await Promise.all(
+    names.map(async (name) => {
+      const skillFile = `.agents/skills/${name}/SKILL.md`;
+      if (changed.includes(skillFile)) return true;
+      const covered = coveredEntriesOf(readFileSync(join(root, skillFile), "utf8"), root, name);
+      if (changed.some((file) => covered.some((path) => coversPath(path, file)))) return true;
+      const run = filesRunBy(await importChecks(root, name));
+      return changed.some((file) => run.has(file));
+    }),
+  );
+  return names.filter((_, index) => selected[index]);
 }
 
 function flagValue(argv: readonly string[], index: number, flag: string): string {
@@ -448,7 +455,9 @@ function reportOf(result: SkillRunResult, mode: RunMode): { ok: boolean; receipt
 async function main(): Promise<void> {
   const parsed = parseCliArguments(process.argv.slice(2));
   const selected =
-    parsed.affected === undefined ? parsed.skills : affectedSkills(repositoryRoot, parsed.affected);
+    parsed.affected === undefined
+      ? parsed.skills
+      : await affectedSkills(repositoryRoot, parsed.affected);
   if (selected.length === 0) {
     if (parsed.affected !== undefined) {
       console.log("No affected skills with checks.ts.");

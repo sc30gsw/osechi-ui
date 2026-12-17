@@ -324,6 +324,14 @@ function validateBreak(
   return problems;
 }
 
+export function filesRunBy({ run, breaks }: SkillChecks): Set<string> {
+  return new Set(
+    [...run, ...breaks.flatMap(({ steps }) => steps.map((step) => step.run))].flatMap((each) =>
+      each.tool === "tlc" ? [each.model] : each.tool === "check" ? [] : each.files,
+    ),
+  );
+}
+
 export async function importChecks(root: string, skill: string): Promise<SkillChecks> {
   const modulePath = join(root, ".agents/skills", skill, "checks.ts");
   const loaded: unknown = await import(pathToFileURL(modulePath).href);

@@ -7,10 +7,20 @@ import { render } from "#/tests/fixture-markup.ts";
 import { elementsOf, valuesOf } from "#/tests/markup.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 
-test("the server writes no key of a Modal part's attributes that is not an attribute name, as the browser does not", () => {
+test("the server writes no key of a Modal part's attributes that is not an attribute name or whose value is an object, a null-prototype object or a list, as the browser does not", () => {
   const html = render("Modal", {
     opened: true,
-    attributes: { close: { "": 0, "a b": 1, "a=b": 2, "data-kept": "y" } },
+    attributes: {
+      close: {
+        "": 0,
+        "a b": 1,
+        "a=b": 2,
+        "data-kept": "y",
+        "data-object": { nested: true } as never,
+        "data-bare": Object.create(null) as never,
+        "data-listed": ["a"] as never,
+      },
+    },
   });
   const close = elementsOf(html).find((element) => element.tag === "button");
 

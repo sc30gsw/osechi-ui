@@ -52,7 +52,7 @@ export function ThemeColoursSection() {
                     {getThemeColor(color, theme())}
                   </output>{" "}
                   <output aria-label={themeColoursNames.contrastColor(color)}>
-                    {getContrastColor({ color: color, theme: theme() })}
+                    {getContrastColor({ color, theme: theme() })}
                   </output>
                 </li>
               )}

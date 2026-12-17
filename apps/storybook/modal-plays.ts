@@ -13,6 +13,23 @@ export const opener = "Open settings";
 
 const settles = () => new Promise((resolve) => setTimeout(resolve, 400));
 
+const drawnFrames = 60;
+
+const nextFrame = () => new Promise((drawn) => requestAnimationFrame(drawn));
+
+export async function entered(dialog: HTMLElement): Promise<void> {
+  for (
+    let frames = 0;
+    dialog.hasAttribute("data-starting-style") || dialog.getAnimations().length > 0;
+    frames++
+  ) {
+    if (frames === drawnFrames) {
+      throw new Error(`the dialog is still entering after ${drawnFrames} drawn frames`);
+    }
+    await nextFrame();
+  }
+}
+
 const pageScrollLocked = () =>
   [document.documentElement, document.body].some((node) =>
     ["hidden", "clip"].includes(getComputedStyle(node).overflow),
@@ -21,7 +38,8 @@ const pageScrollLocked = () =>
 export async function dialogAfterOpening(canvas: Canvas): Promise<HTMLElement> {
   await userEvent.click(canvas.getByRole("button", { name: opener }));
   const dialog = await canvas.findByRole("dialog", { name: "Settings" });
-  await waitFor(() => expect(dialog).toBeVisible());
+  await entered(dialog);
+  await expect(dialog).toBeVisible();
   return dialog;
 }
 
@@ -139,10 +157,8 @@ export const modalPlays = {
   centered: async ({ canvas }) => {
     const dialog = await dialogAfterOpening(canvas);
     await expect(dialog).toHaveAttribute("data-centered");
-    await waitFor(() => {
-      const { top, bottom } = dialog.getBoundingClientRect();
-      return expect(Math.abs(top - (innerHeight - bottom))).toBeLessThan(2);
-    });
+    const { top, bottom } = dialog.getBoundingClientRect();
+    await expect(Math.abs(top - (innerHeight - bottom))).toBeLessThan(2);
   },
   notCentered: async ({ canvas }) => {
     const dialog = await dialogAfterOpening(canvas);
@@ -151,7 +167,7 @@ export const modalPlays = {
   fullScreen: async ({ canvas }) => {
     const dialog = await dialogAfterOpening(canvas);
     await expect(dialog).toHaveAttribute("data-full-screen");
-    await waitFor(() => expect(dialog.getBoundingClientRect().width).toBe(innerWidth));
+    await expect(dialog.getBoundingClientRect().width).toBe(innerWidth);
   },
   notFullScreen: async ({ canvas }) => {
     const dialog = await dialogAfterOpening(canvas);
@@ -160,7 +176,7 @@ export const modalPlays = {
   },
   withItsOwnLook: async ({ canvas }) => {
     const dialog = await dialogAfterOpening(canvas);
-    await waitFor(() => expect(dialog.getBoundingClientRect().top).toBe(40));
+    await expect(dialog.getBoundingClientRect().top).toBe(40);
     await expect(getComputedStyle(dialog).borderTopLeftRadius).not.toBe("0px");
     await expect(getComputedStyle(dialog).boxShadow).not.toBe("none");
   },

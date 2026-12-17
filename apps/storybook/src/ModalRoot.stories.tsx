@@ -4,7 +4,13 @@ import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
-import { dialogAfterOpening, modalLookStories, modalPlays, opener } from "#/modal-plays.ts";
+import {
+  dialogAfterOpening,
+  entered,
+  modalLookStories,
+  modalPlays,
+  opener,
+} from "#/modal-plays.ts";
 
 const meta = {
   component: Modal.Root,
@@ -56,7 +62,8 @@ export const Opened: Story = {
   args: { opened: true },
   play: async ({ canvas }) => {
     const dialog = await canvas.findByRole("dialog", { name: "Settings" });
-    await waitFor(() => expect(dialog).toBeVisible());
+    await entered(dialog);
+    await expect(dialog).toBeVisible();
   },
 };
 

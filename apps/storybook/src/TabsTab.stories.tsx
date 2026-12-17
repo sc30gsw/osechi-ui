@@ -34,7 +34,16 @@ export const SelectedByAPress: Story = {
 };
 
 export const WithSections: Story = {
-  args: { leftSection: <span>L</span>, rightSection: <span>R</span> },
+  render: (args) => (
+    <Tabs defaultValue="profile">
+      <Tabs.List aria-label="Account">
+        <Tabs.Tab value="profile">Profile</Tabs.Tab>
+        <Tabs.Tab {...args} leftSection={<span>L</span>} rightSection={<span>R</span>} />
+      </Tabs.List>
+      <Tabs.Panel value="profile">Profile panel</Tabs.Panel>
+      <Tabs.Panel value="security">Security panel</Tabs.Panel>
+    </Tabs>
+  ),
 };
 
 export const Disabled: Story = {

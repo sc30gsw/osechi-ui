@@ -9,12 +9,12 @@ const content = "Rendered in a node of the body";
 const meta = {
   component: Portal,
   argTypes: argTypesOf(Portal),
-  args: { children: <span data-testid="portaled">{content}</span> },
+  args: { children: "" },
   render: (args) => (
     <>
       <p>The portal stands here and renders nowhere in this paragraph.</p>
       <div id="story-portal-target" data-testid="portal-target" />
-      <Portal {...args} />
+      <Portal {...args}>{args.children || <span data-testid="portaled">{content}</span>}</Portal>
     </>
   ),
 } satisfies ComponentMeta<typeof Portal>;

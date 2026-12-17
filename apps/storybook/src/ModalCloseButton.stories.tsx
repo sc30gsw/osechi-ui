@@ -83,9 +83,9 @@ export const LargeWithARadiusAndAnIconSize: Story = {
 export const WithAnIconAndChildren: Story = {
   args: {
     "aria-label": "Dismiss settings",
-    icon: <span data-testid="given-icon" />,
     children: "Dismiss",
   },
+  render: (args) => meta.render({ ...args, icon: <span data-testid="given-icon" /> }),
   play: async ({ canvas }) => {
     const close = await closeButtonOf(canvas, "Dismiss settings");
     await expect(close).toHaveTextContent("Dismiss");

@@ -67,7 +67,13 @@ export const Rounded: Story = {
 };
 
 export const Centered: Story = {
-  args: { center: true, children: <span style={{ color: "white" }}>Shown in the middle</span> },
+  args: { center: true },
+  render: (args) =>
+    positioned(
+      <Overlay {...args} data-testid="overlay">
+        <span style={{ color: "white" }}>Shown in the middle</span>
+      </Overlay>,
+    ),
   play: async ({ canvas }) => {
     const overlay = canvas.getByTestId("overlay");
     await expect(overlay).toHaveTextContent("Shown in the middle");

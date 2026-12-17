@@ -41,12 +41,6 @@ export function isAtOrUnder(key: string, path: string): boolean {
   return key === path || isNestedUnder(key, path);
 }
 
-export function withIndexesAs(path: string, marker: string): string | undefined {
-  return splitPath(path)
-    ?.map((segment) => (isIndexSegment(segment) ? marker : segment))
-    .join(".");
-}
-
 export function childOf(container: unknown, key: PropertyKey): unknown {
   if (container === null || container === undefined) return undefined;
   const boxed: object = Object(container);

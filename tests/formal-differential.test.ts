@@ -1,10 +1,13 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { modelledAccordion } from "#/apps/playground/src/sections/accordion-setups.ts";
 import { accordionModel, accordionStartOf } from "#/formal/accordion/setups.ts";
 import { stepPastDisabled } from "#/packages/core/src/roving-step.ts";
+import { timingAfter } from "#/packages/form/src/internal-timing.ts";
 import { disagreementsOf } from "#/scripts/formal/differential.ts";
 import type { StateGraph } from "#/scripts/formal/state-graph.ts";
-import { checkedGraph } from "#/scripts/formal/tlc.ts";
+import { checkedGraph, runTlc } from "#/scripts/formal/tlc.ts";
 import { stringIn } from "#/scripts/formal/tla-value.ts";
 import {
   accordionSuccessors,
@@ -14,7 +17,9 @@ import {
   rovingSuccessors,
   stepOverSuccessors,
   transitionStopSuccessors,
+  validationTimingSuccessors,
 } from "#/tests/support/formal-successors.ts";
+import { repositoryRoot } from "#/scripts/repository-root.ts";
 
 const rovingList = "formal/tabs/RovingList.tla";
 const stepOver = "formal/tabs/StepOver.tla";
@@ -24,6 +29,7 @@ const accordion = accordionModel;
 const inputStates = "formal/input-states/InputStates.tla";
 const modalStack = "formal/modal-stack/ModalStack.tla";
 const transitionStop = "formal/transition-stop/TransitionStop.tla";
+const validationTiming = "formal/validation-timing/ValidationTiming.tla";
 
 type Model =
   | typeof rovingList
@@ -33,7 +39,8 @@ type Model =
   | typeof accordion
   | typeof inputStates
   | typeof modalStack
-  | typeof transitionStop;
+  | typeof transitionStop
+  | typeof validationTiming;
 
 const graphs = new Map<Model, Promise<StateGraph>>();
 
@@ -173,6 +180,53 @@ test(
     expect(
       disagreementsOf(await graphOf(transitionStop), transitionStop, transitionStopSuccessors),
     ).toEqual([]);
+  },
+);
+
+test(
+  "TLC passes ValidationTiming and reaches 3027 states: a form validation, a field validation and a submit started up to three times in all, or twice after one spent ticket, with and without a debounce, each result arriving in any order, current or superseded, and each submit's handler settling",
+  { tags: ["rule:restated-model-validation-timing-tied"] },
+  async () => {
+    expect((await graphOf(validationTiming)).states.size).toBe(3027);
+  },
+);
+
+test(
+  "the validation timing model takes, from each state it reaches, the steps that the kernel in packages/form/src/internal-timing.ts gives for a start, a settle, a wait, a fire, a reset, a submit and a settled submit",
+  { tags: ["rule:restated-model-validation-timing-tied"] },
+  async () => {
+    expect(
+      disagreementsOf(
+        await graphOf(validationTiming),
+        validationTiming,
+        validationTimingSuccessors,
+      ),
+    ).toEqual([]);
+  },
+);
+
+test(
+  "TLC refuses the validation timing model when a superseded result writes its errors, and the model disagrees with a kernel that takes a superseded result as current",
+  { tags: ["rule:restated-model-validation-timing-tied"] },
+  async () => {
+    const written =
+      "  /\\ shown' = IF IsCurrent(t) THEN [shown EXCEPT ![run.scope] = t] ELSE shown";
+    const source = readFileSync(join(repositoryRoot, validationTiming), "utf8");
+    expect(source).toContain(written);
+    const broken = await runTlc(validationTiming, {
+      source: source.replace(written, "  /\\ shown' = [shown EXCEPT ![run.scope] = t]"),
+    });
+    const takesStale = (vars: Parameters<typeof validationTimingSuccessors>[0]) =>
+      validationTimingSuccessors(vars, (timing, event) =>
+        event.kind === "settle"
+          ? { timing: timingAfter(timing, event).timing, current: true }
+          : timingAfter(timing, event),
+      );
+
+    expect(broken.rule).toBe("aStaleResultNeverWrites");
+    expect(
+      disagreementsOf(await graphOf(validationTiming), validationTiming, takesStale),
+    ).not.toEqual([]);
   },
 );
 

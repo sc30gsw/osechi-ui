@@ -6,7 +6,7 @@ export const fixCheck = join(repositoryRoot, "scripts/check-fixes-carry-tests.ts
 export const session = "https://claude.ai/code/session_01AbCdEf";
 export const title = "ci: check the text of every pull request";
 export const reviewed = "0123abc";
-export const minimal = ["Scope", "Verification"] as const;
+export const minimal = ["Specification", "Scope", "Verification"] as const;
 
 function reviewsAt(commit: string): string {
   return `${reviewLines["comment-sicko"]}${commit}.\n${reviewLines.Thermos}${commit}, after 2 rounds.\n`;

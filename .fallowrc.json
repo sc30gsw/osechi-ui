@@ -49,6 +49,8 @@
     "formal/tabs/RovingList.view.ts",
     "formal/tabs/StepOver.chart.ts",
     "formal/tabs/StepOver.view.ts",
+    "formal/validation-timing/ValidationTiming.chart.ts",
+    "formal/validation-timing/ValidationTiming.view.ts",
     "tests/support/git-free-environment.ts",
     "tests/support/build-packages.ts",
     "tests/support/global-setup.ts",

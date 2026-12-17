@@ -461,6 +461,7 @@ const outsideTheMigration = [
   "apps/configurator/tests/normalised.test.ts",
   "apps/configurator/tests/print-element.test.ts",
   "apps/configurator/tests/scenes.test.ts",
+  "apps/configurator/tests/values.test.ts",
   "apps/playground/tests/dev-server.test.ts",
   "apps/playground/tests/keyboard-table.test.ts",
   "apps/storybook/tests/accessibility-scan.test.ts",

@@ -84,7 +84,7 @@ test("style as a list writes a property given again after the properties that fo
 
 test("style takes an object, a string, a function of the theme, and a list of those nested to any depth, a later declaration winning", () => {
   expect(styleOf({ color: "red" }, theme)).toStrictEqual({ color: "red" });
-  expect(styleOf("color: red", theme)).toStrictEqual({ color: "red" });
+  expect(styleOf("color: red", theme)).toBe("color:red");
   expect(styleOf((given: typeof theme) => ({ color: given.primaryColor }), theme)).toStrictEqual({
     color: "grape",
   });
@@ -103,7 +103,7 @@ test("style takes an object, a string, a function of the theme, and a list of th
       [{ color: "red", margin: "1px" }, "background: blue; color: green", { margin: 0 }],
       theme,
     ),
-  ).toStrictEqual({ background: "blue", color: "green", margin: 0 });
+  ).toBe("color:red;margin:1px;background:blue;color:green;margin:0");
 });
 
 test("no style, an empty list and a value that is none of the forms write nothing", () => {

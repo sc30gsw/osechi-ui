@@ -5,7 +5,7 @@ import type * as StylesApi from "#/src/styles-api.ts";
 import { dist } from "#/tests/built-library.ts";
 
 const { bindSlot } = (await import(join(dist, "headless.js"))) as typeof Headless;
-const { styleOf } = (await import(join(dist, "styles-api.js"))) as typeof StylesApi;
+const { objectStyleOf, styleOf } = (await import(join(dist, "styles-api.js"))) as typeof StylesApi;
 
 const theme = { primaryColor: "grape" } as const;
 
@@ -20,7 +20,7 @@ test("a consumer style string that ends inside a comment keeps the behaviour's p
   const bound = bindSlot({ style: "color:red /*" }, {}, () => ({
     style: { position: "absolute", top: "1px" },
   }));
-  expect(bound.style).toEqual({ color: "red", position: "absolute", top: "1px" });
+  expect(bound.style).toBe("color:red;position:absolute;top:1px");
 });
 
 test.each([
@@ -45,6 +45,76 @@ test.each([
   ["a later declaration over an earlier one", "color: red; color: blue", { color: "blue" }],
   ["no declaration from a part without a name or a value", "color; : red; margin:", {}],
   ["the value of a declaration marked important", "color: red !important", { color: "red" }],
-])("a style string is read as an object: %s", (_, given, read) => {
-  expect(styleOf(given, theme)).toStrictEqual(read);
+  [
+    "a custom property with an empty value, as a space",
+    "--on: ; color: red",
+    { "--on": " ", color: "red" },
+  ],
+])(
+  "a style string is read as an object for a part whose behaviour writes its style: %s",
+  (_, given, read) => {
+    expect(objectStyleOf(given)).toStrictEqual(read);
+  },
+);
+
+test.each([
+  ["a declaration per semicolon", "color: red; margin: 0", "color:red;margin:0;display:none"],
+  [
+    "a semicolon inside quotes or parentheses",
+    `content: ";"; background: url(a;b)`,
+    `content:";";background:url(a;b);display:none`,
+  ],
+  ["a comment, closed or not", "/* a */ color: red; /* b", "color:red;display:none"],
+  ["a comment between two values", "margin: 1px/**/2px", "margin:1px 2px;display:none"],
+  ["a property given twice", "color: red; color: blue", "color:red;color:blue;display:none"],
+  ["no declaration from a part without a name or a value", "color; : red; margin:", "display:none"],
+  [
+    "a custom property with an empty value",
+    "--on: ; --gap:; color: red",
+    "--on:;--gap:;color:red;display:none",
+  ],
+  ["the important mark", "color: red !important", "color:red !important;display:none"],
+  ["a quote left open", `content: "a`, `content:"a";display:none`],
+  ["a parenthesis left open", "color: rgb(1, 2, 3", "color:rgb(1, 2, 3);display:none"],
+  [
+    "a url that holds a comment opener",
+    "background-image: url(http://a.test/*.png); color: red",
+    "background-image:url(http://a.test/*.png);color:red;display:none",
+  ],
+  ["a url left open", "background-image: url(a.png", "background-image:url(a.png);display:none"],
+  ["a function whose name ends in url", "--x: curl(a(b)", "--x:curl(a(b));display:none"],
+  [
+    "a function whose name ends in url, with a quote",
+    '--x: curl(a"b)',
+    '--x:curl(a"b)");display:none',
+  ],
+  [
+    "an escaped semicolon",
+    "font-family: a\\;b; color: red",
+    "font-family:a\\;b;color:red;display:none",
+  ],
+  ["a backslash at the end", "color: red\\", "color:red;display:none"],
+  ["a semicolon inside braces", "--x: {a; b}; color: red", "--x:{a; b};color:red;display:none"],
+  [
+    "a semicolon inside square brackets",
+    "--x: [a; b]; color: red",
+    "--x:[a; b];color:red;display:none",
+  ],
+  [
+    "brackets left open, closed in reverse order",
+    "--x: {a; [b; (c",
+    "--x:{a; [b; (c)]};display:none",
+  ],
+  [
+    "a closing bracket that closes no open one",
+    "--x: (a]; b); color: red",
+    "--x:(a]; b);color:red;display:none",
+  ],
+  [
+    "a quote left open at a line break, as a dropped declaration",
+    'content: "a\n; color: red',
+    "color:red;display:none",
+  ],
+])("a style string is written as given, one declaration after another: %s", (_, given, written) => {
+  expect(styleOf([given, { display: "none" }], theme)).toBe(written);
 });

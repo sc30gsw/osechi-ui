@@ -30,12 +30,16 @@ import {
   type PartRecord,
   classesOf,
   inOrder,
+  mergedStyle,
+  objectStyleOf,
   partsOf,
+  type Style,
   type StyleValue,
   styleOf,
   stylesOf,
   type ThemeForm,
   varsOf,
+  withConsumerStyle,
 } from "#/src/styles-api.ts";
 import { useTheme } from "#/src/theme-context.ts";
 import type { ContainerQueries, Used } from "#/src/query-container.ts";
@@ -45,7 +49,6 @@ import {
   type StyleProps,
   stylePropResolver,
   variablesResolver,
-  withConsumerStyle,
 } from "#/src/style-props.ts";
 
 export const rootPart = "root";
@@ -81,7 +84,7 @@ export type StylesApiProps<Styles, Given = never> = DataProps & {
   /** Receives the theme and the component's props and gives each part custom properties, which sit over its `styles` and the component's own value of the same variable, and under the root's `style`. */
   vars?: (theme: OsechiTheme, props: Given) => PartRecord<Styles, CustomProperties>;
   unstyled?: boolean;
-  /** Each goes on the part it names, but a key that is empty or holds a space, a control character, a noncharacter or one of `"'<>/=` writes nothing, and so does a key Solid sets as a property, a ref or a handler: `children`, `innerHTML`, `innerText`, `textContent`, `ref`, a key that starts with `prop:` and one that starts with `on` and a capital letter. A key that starts with `aria-`, in any case, is written in lowercase, and a boolean given to it as `"true"` or `"false"`, here or as a prop to a root that is an element; a function given as `component` without `renderRoot` receives such a prop unchanged. On any other key, `true` writes the attribute empty and `false` leaves it out. A value that is not a string, a number or a boolean, such as `null`, an object, a list or a function, writes nothing and leaves the value given under it, as does such a value given to an `aria-*` prop of a root that is an element; an empty string is written as given. On the root it sits over `variant`, `size`, `mod` and the component's own data attributes, such as a `Center`'s `data-inline`, and under the data attributes its behaviour writes, such as a tab's `data-selected` and `data-orientation`, under the component's other attributes and under the props given to the component; on another part, under the attributes the component gives that part. An attribute the component's behaviour leaves to the caller, such as a tab's `aria-label` or a tab panel's `aria-labelledby`, takes the given value, as a prop given to the component does: `hidden: true` hides the selected panel, but `hidden: false` does not show a panel that is not selected, since the behaviour writes its `hidden`, and a `data-selected` shows on a tab that is not selected, since the behaviour writes none there. With `renderRoot`, the root's are written here and the function receives no `attributes`. With a function as `component`, only the root's data attributes are written here, over `variant`, `size` and `mod`: that function receives `attributes` as a prop, and a component of this library writes the others by these rules. A part that is another component of this library, such as the `close` part of `Modal` and `Modal.Root`, a `CloseButton`, takes only its data attributes from here; give it the others through its own props, such as `closeButtonProps`. */
+  /** Each goes on the part it names, but a key that is empty or holds a space, a control character, a noncharacter or one of `"'<>/=` writes nothing, and so do `children`, `innerHTML`, `innerText`, `textContent`, `ref`, a key that starts with `prop:` and one that starts with `on` and a capital letter. A key that starts with `aria-`, in any case, is written in lowercase, and a boolean given to it as `"true"` or `"false"`, here or as a prop to a root that is an element; a function given as `component` without `renderRoot` receives such a prop unchanged. On any other key, `true` writes the attribute empty and `false` leaves it out. A value that is not a string, a number or a boolean, such as `null`, an object, a list or a function, writes nothing and leaves the value given under it, as does such a value given to an `aria-*` prop of a root that is an element; an empty string is written as given. On the root it sits over `variant`, `size`, `mod` and the component's own data attributes, such as a `Center`'s `data-inline`, and under the data attributes its behaviour writes, such as a tab's `data-selected` and `data-orientation`, under the component's other attributes and under the props given to the component; on another part, under the attributes the component gives that part. An attribute the component's behaviour leaves to the caller, such as a tab's `aria-label` or a tab panel's `aria-labelledby`, takes the given value, as a prop given to the component does: `hidden: true` hides the selected panel, but `hidden: false` does not show a panel that is not selected, since the behaviour writes its `hidden`, and a `data-selected` shows on a tab that is not selected, since the behaviour writes none there. With `renderRoot`, the root's are written here and the function receives no `attributes`. With a function as `component`, only the root's data attributes are written here, over `variant`, `size` and `mod`: that function receives `attributes` as a prop, and a component of this library writes the others by these rules. A part that is another component of this library, such as the `close` part of `Modal` and `Modal.Root`, a `CloseButton`, takes only its data attributes from here; give it the others through its own props, such as `closeButtonProps`. */
   attributes?: Partial<Record<keyof Styles, PartAttributes>>;
 };
 
@@ -149,7 +152,7 @@ const ariaValue = <Value>(key: string, value: Value): Value | string =>
 type Styling = {
   /** They go on the root, next to the component's own classes. */
   class?: JSX.ClassValue;
-  /** It goes on the root, over the component's own style. A function receives the theme, and a list applies its entries in order, a later declaration winning. */
+  /** It goes on the root, over the component's own style. A function receives the theme, and a list applies its entries in order, a later declaration winning. A string is written as given, a repeated property and an `!important` mark included, except on a root whose behaviour writes its style too, as `Collapse`, `Accordion.Panel` and `Tabs.Indicator` do: there it is written as an object style is, so each property keeps only its last value, without the mark, and a change to a shorthand overrides a longhand the string gives after it. */
   style?: StyleValue;
 };
 
@@ -180,7 +183,7 @@ export type ElementProps<
 
 type RootGiven = {
   readonly class: JSX.ClassValue;
-  readonly style: JSX.CSSProperties | undefined;
+  readonly style: Style | undefined;
   readonly [attribute: string]: unknown;
 };
 
@@ -202,7 +205,7 @@ export type PolymorphicProps<
 
 type Part = {
   readonly class: JSX.ClassValue;
-  readonly style: JSX.CSSProperties | undefined;
+  readonly style: Style | undefined;
 };
 
 type Compiled = Record<typeof rootPart, CompiledPart> & Readonly<Record<string, CompiledPart>>;
@@ -530,8 +533,8 @@ function isResolver(resolver: Resolver | undefined): resolver is Resolver {
   return resolver !== undefined;
 }
 
-function displayedNone(given: JSX.CSSProperties | undefined): JSX.CSSProperties {
-  return { ...given, display: "none" };
+function displayedNone(given: Style | undefined): Style | undefined {
+  return mergedStyle([given, { display: "none" }]);
 }
 
 function forwardedPartOf(
@@ -834,12 +837,14 @@ export function createParts(
       get style() {
         const style = styleOf(props.style, theme());
         const given = withConsumerStyle(
-          {
-            ...options?.keptStyle?.(),
-            ...resolvers.reduce((all, { resolved }) => ({ ...all, ...resolved().properties }), {}),
-            ...partStyle(rootPart),
-          },
-          options?.sdkWritesStyle && !isServer ? (style ?? {}) : style,
+          inOrder([
+            options?.keptStyle?.() ?? {},
+            ...resolvers.map(({ resolved }) => resolved().properties),
+            partStyle(rootPart),
+          ]),
+          options?.sdkWritesStyle && (style !== undefined || !isServer)
+            ? objectStyleOf(style)
+            : style,
         );
         return options?.hiddenByStyle?.() ? displayedNone(given) : given;
       },

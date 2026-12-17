@@ -1,32 +1,52 @@
+import { rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
-import {
-  coreImportsIn,
-  sharedModules,
-  sharedModulesTouched,
-} from "#/scripts/run-core-node-if-shared.ts";
-import { repositoryRoot } from "#/tests/support/workspace.ts";
+import { sharedModulesTouched } from "#/scripts/run-core-node-if-shared.ts";
+import { gitInScratchRepository } from "#/tests/support/git.ts";
+import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
+
+const source = "packages/core/src";
 
 test(
-  "a change to a core module that the threshold's number of core modules import runs the core node project, and a change to any other runs nothing",
+  "a change to a core module that a component imports, at the head or at the merge base, runs the core node project, and a change to a module only the barrel or no component imports runs nothing",
   { tags: ["rule:core-node-run-shared-module"] },
-  () => {
-    const imports = new Map([
-      ["src/A.tsx", ["src/parts.ts", "src/parts.ts", "src/a.ts"]],
-      ["src/B.tsx", ["src/parts.ts"]],
-      ["src/parts.ts", ["src/tokens.ts"]],
-      ["src/a.ts", []],
-      ["src/tokens.ts", []],
-    ]);
+  async () => {
+    await inTemporaryTree(
+      {
+        "packages/core/package.json": "{}\n",
+        [`${source}/index.ts`]:
+          'export * from "./Button.tsx";\nexport * from "./Card.tsx";\nexport * from "./barrel-only.ts";\n',
+        [`${source}/Button.tsx`]:
+          'import { parts } from "#/src/parts.ts";\nimport { old } from "./old.ts";\nexport const Button = [parts, old];\n',
+        [`${source}/Card.tsx`]: "export const Card = 1;\n",
+        [`${source}/parts.ts`]: "export const parts = 1;\n",
+        [`${source}/old.ts`]: "export const old = 1;\n",
+        [`${source}/barrel-only.ts`]: "export const barrelOnly = 1;\n",
+      },
+      (root) => {
+        const git = (...args: string[]) => gitInScratchRepository(root, args);
+        const edit = (file: string, text: string) => writeFileSync(join(root, source, file), text);
+        git("init", "--quiet", "--initial-branch=main");
+        git("add", "--all");
+        git("commit", "--quiet", "--message=add the core");
+        git("switch", "--quiet", "--create", "topic");
 
-    expect(sharedModules(imports, 2)).toEqual(["src/parts.ts"]);
-    expect(sharedModulesTouched(["src/parts.ts", "README.md"], ["src/parts.ts"])).toEqual([
-      "src/parts.ts",
-    ]);
-    expect(sharedModulesTouched(["src/A.tsx", "src/a.ts"], ["src/parts.ts"])).toEqual([]);
+        edit("barrel-only.ts", "export const barrelOnly = 2;\n");
+        edit("Card.tsx", "export const Card = 2;\n");
+        expect(sharedModulesTouched(root, "main")).toEqual([]);
 
-    const shared = sharedModules(coreImportsIn(repositoryRoot));
-    expect(shared).toContain("packages/core/src/parts.ts");
-    expect(shared).toContain("packages/core/src/create-theme.ts");
-    expect(shared).not.toContain("packages/core/src/Button.tsx");
+        edit("parts.ts", "export const parts = 2;\n");
+        expect(sharedModulesTouched(root, "main")).toEqual([`${source}/parts.ts`]);
+
+        git("checkout", "--quiet", "--", ".");
+        rmSync(join(root, source, "old.ts"));
+        edit(
+          "Button.tsx",
+          'import { parts } from "#/src/parts.ts";\nexport const Button = [parts];\n',
+        );
+        git("commit", "--quiet", "--all", "--message=drop old.ts");
+        expect(sharedModulesTouched(root, "main")).toEqual([`${source}/old.ts`]);
+      },
+    );
   },
 );

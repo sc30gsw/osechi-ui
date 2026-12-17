@@ -692,7 +692,17 @@ export function createParts(
               : classesOf(props.classes, theme(), props);
           },
           get styles() {
-            return props.styles === undefined ? undefined : partsOf(props.styles, theme(), props);
+            if (props.styles === undefined && props.vars === undefined) return undefined;
+            const named = [
+              ...Object.keys(partsOf(props.styles, theme(), props)),
+              ...Object.keys(varsOf(props.vars, theme(), props)),
+            ];
+            return Object.fromEntries(
+              [...new Set(named)].map((part) => [
+                part,
+                givenStyle({ styling: () => props, props, part, theme }),
+              ]),
+            );
           },
         }
       : {

@@ -1492,8 +1492,43 @@ test(
     });
     const workflow = readFileSync(join(repositoryRoot, workflowFile), "utf8");
     expect(workflow).toContain(
-      '      - run: node scripts/check-raised-timeouts.ts "$PULL_REQUEST_BASE" "$PULL_REQUEST_HEAD"\n        env:\n          PULL_REQUEST_BASE: ${{ github.event.pull_request.base.sha }}\n          PULL_REQUEST_HEAD: ${{ github.event.pull_request.head.sha }}\n',
+      '      - run: node scripts/check-raised-timeouts.ts "$PULL_REQUEST_BASE" "$PULL_REQUEST_HEAD" "$DEFAULT_BRANCH"\n        env:\n          PULL_REQUEST_BASE: ${{ github.event.pull_request.base.sha }}\n          PULL_REQUEST_HEAD: ${{ github.event.pull_request.head.sha }}\n          DEFAULT_BRANCH: refs/remotes/origin/${{ github.event.repository.default_branch }}\n',
     );
+  },
+);
+
+test(
+  "the raised-timeout check of the pull request workflow leaves out every commit the default branch holds, so a stacked branch that merges main is not refused for 28bf3dc8 and the other raises already there",
+  { tags: ["rule:commit-raises-timeout-measured"] },
+  async () => {
+    const timeoutCheck = join(repositoryRoot, "scripts/check-raised-timeouts.ts");
+    await inTemporaryTree({ "checks.ts": "export const timeoutMs = 600_000;\n" }, (root) => {
+      const git = (...args: string[]) => gitInScratchRepository(root, args).trim();
+      git("init", "--quiet", "--initial-branch=main");
+      git("add", ".");
+      git("commit", "--quiet", "--message=base");
+      git("switch", "--quiet", "--create", "parent");
+      git("commit", "--quiet", "--allow-empty", "--message=feat: the parent pull request");
+      const parent = git("rev-parse", "HEAD");
+      git("switch", "--quiet", "--create", "child");
+      git("switch", "--quiet", "main");
+      writeFileSync(join(root, "checks.ts"), "export const timeoutMs = 900_000;\n");
+      git("add", ".");
+      git(
+        "commit",
+        "--quiet",
+        "--message=test(skills): give the model replay of verify-formal-tabs 15 minutes",
+      );
+      git("switch", "--quiet", "child");
+      git("merge", "--quiet", "--no-ff", "--message=merge main", "main");
+      const run = (...range: string[]) =>
+        spawnSync(process.execPath, [timeoutCheck, ...range], { cwd: root, encoding: "utf8" });
+
+      expect(run(parent, "HEAD").stderr).toContain(
+        '"test(skills): give the model replay of verify-formal-tabs 15 minutes" raises timeoutMs from 600000 to 900000',
+      );
+      expect(run(parent, "HEAD", "main")).toMatchObject({ status: 0, stderr: "" });
+    });
   },
 );
 

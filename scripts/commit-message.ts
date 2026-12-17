@@ -24,6 +24,7 @@ const timeoutKey = /^(?:timeout-minutes|[\w$]*[tT]imeout(?:Ms)?)$/;
 const measuredLine =
   /^Measured:.*\d\s*(?:ms|s|sec|seconds?|min|minutes?|h|hours?|%)(?![\p{L}\p{N}])/imu;
 const measuredExample = "Measured: 612 s on a 4-core runner";
+const maskedTimeout = "#";
 
 export function aboveScissors(message: string): string {
   const cut = scissorsLine.exec(message);
@@ -58,26 +59,48 @@ function valueOf(expression: string): number {
     .reduce((product, factor) => product * factor, 1);
 }
 
-function timeoutsIn(lines: readonly string[]): Map<string, number[]> {
-  const found = new Map<string, number[]>();
-  for (const line of lines) {
-    for (const [, , key = "", value = ""] of line.matchAll(numericSetting)) {
-      if (timeoutKey.test(key)) found.set(key, [...(found.get(key) ?? []), valueOf(value)]);
-    }
-  }
-  return found;
+function timeoutsOn(line: string): { key: string; value: number }[] {
+  return [...line.matchAll(numericSetting)].flatMap(([, , key = "", value = ""]) =>
+    timeoutKey.test(key) ? [{ key, value: valueOf(value) }] : [],
+  );
+}
+
+function masked(line: string): string {
+  return line.replaceAll(numericSetting, (setting: string, _quote, key: string, value: string) =>
+    timeoutKey.test(key) ? `${setting.slice(0, -value.length)}${maskedTimeout}` : setting,
+  );
+}
+
+function placed(lines: readonly string[]): { line: string; place: string }[] {
+  const owners: { indent: number; text: string }[] = [];
+  return lines.flatMap((line) => {
+    if (line.trim() === "") return [];
+    const indent = line.length - line.trimStart().length;
+    while ((owners.at(-1)?.indent ?? -1) >= indent) owners.pop();
+    const text = masked(line);
+    const place = [...owners.map((owner) => owner.text), text].join("\n");
+    owners.push({ indent, text });
+    return [{ line, place }];
+  });
 }
 
 export function raisedTimeouts(diff: string): RaisedTimeout[] {
-  return hunksOf(diff).flatMap(({ file, removed, added }) => {
-    const before = timeoutsIn(removed);
-    return [...timeoutsIn(added)].flatMap(([key, values]) =>
-      values.flatMap((to, at) => {
-        const from = before.get(key)?.[at];
-        return from !== undefined && to > from ? [{ file, key, from, to }] : [];
-      }),
+  const raised = new Map<string, RaisedTimeout>();
+  for (const { file, removed, added } of hunksOf(diff)) {
+    const before = new Map(
+      placed(removed).map(({ line, place }) => [place, timeoutsOn(line).map(({ value }) => value)]),
     );
-  });
+    for (const { line, place } of placed(added)) {
+      for (const [at, { key, value: to }] of timeoutsOn(line).entries()) {
+        const from = before.get(place)?.[at];
+        const named = `${file}\0${key}`;
+        if (from !== undefined && to > from && !raised.has(named)) {
+          raised.set(named, { file, key, from, to });
+        }
+      }
+    }
+  }
+  return [...raised.values()];
 }
 
 export function unmeasuredTimeoutProblems({

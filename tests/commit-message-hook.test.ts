@@ -402,6 +402,50 @@ test("raisedTimeouts reads only the changed lines and pairs each timeout with th
 });
 
 test(
+  "raisedTimeouts pairs a timeout only with the removed line it equals once the number is masked, under the same owning lines of its hunk, and names each raise once per file and key, which 0e3e7cf named seven times",
+  { tags: ["rule:commit-raises-timeout-measured"] },
+  () => {
+    expect(
+      raisedTimeouts(
+        [
+          diffOf(
+            "a.test.ts",
+            ['test("quick", { timeout: 1_000 }, run);', 'test("slow", { timeout: 60_000 }, run);'],
+            ['test("slow", { timeout: 60_000 }, runSlowly);'],
+          ),
+          diffOf(
+            ".github/workflows/ci.yml",
+            ["  lint:", "    runs-on: ubuntu-latest", "    timeout-minutes: 5"],
+            ["  e2e:", "    runs-on: ubuntu-latest", "    timeout-minutes: 30"],
+          ),
+        ].join(""),
+      ),
+    ).toEqual([]);
+    expect(
+      raisedTimeouts(
+        [
+          diffOf(
+            ".github/workflows/ci.yml",
+            ["  lint:", "    runs-on: ubuntu-latest", "    timeout-minutes: 5"],
+            ["  lint:", "    runs-on: ubuntu-24.04", "    timeout-minutes: 30"],
+          ),
+          ...["a", "b"].map((skill) =>
+            diffOf(
+              "checks.ts",
+              [`  { skill: "${skill}", timeoutMs: 600_000 },`],
+              [`  { skill: "${skill}", timeoutMs: 1_200_000 },`],
+            ),
+          ),
+        ].join(""),
+      ),
+    ).toEqual([
+      { file: ".github/workflows/ci.yml", key: "timeout-minutes", from: 5, to: 30 },
+      { file: "checks.ts", key: "timeoutMs", from: 600_000, to: 1_200_000 },
+    ]);
+  },
+);
+
+test(
   "a commit that raises a numeric timeout is refused until its message holds a Measured: line with a number and a unit, as 28bf3dc8's raise of the replay limit from 600 s to 900 s is",
   { tags: ["rule:commit-raises-timeout-measured"] },
   () => {

@@ -1,19 +1,20 @@
 import { unmeasuredTimeoutProblems } from "#/scripts/commit-message.ts";
-import { commitsBetween, git, isMerge } from "#/scripts/git.ts";
+import { git } from "#/scripts/git.ts";
 
-const usage = "usage: check-raised-timeouts.ts <base commit> <head commit>";
+const usage = "usage: check-raised-timeouts.ts <base commit> <head commit> [<default branch>]";
 
-function main([base, head, ...extra]: readonly string[]): number {
-  if (base === undefined || head === undefined || extra.length > 0) {
+function main([base, head, ...leftOut]: readonly string[]): number {
+  if (base === undefined || head === undefined || leftOut.length > 1) {
     console.error(usage);
     return 2;
   }
-  const problems = commitsBetween(base, head)
-    .filter((commit) => !isMerge(commit))
-    .flatMap(({ sha, subject }) =>
+  const problems = git(["rev-list", "--no-merges", head, "--not", base, ...leftOut])
+    .split("\n")
+    .filter((sha) => sha !== "")
+    .flatMap((sha) =>
       unmeasuredTimeoutProblems({
         sha,
-        subject,
+        subject: git(["log", "-1", "--format=%s", sha]).trim(),
         message: git(["log", "-1", "--format=%B", sha]),
         diff: git(["show", "--format=", "-U0", "--no-color", "--no-ext-diff", "--no-renames", sha]),
       }),

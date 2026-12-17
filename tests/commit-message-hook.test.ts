@@ -402,7 +402,7 @@ test("raisedTimeouts reads only the changed lines and pairs each timeout with th
 });
 
 test(
-  "raisedTimeouts pairs a timeout only with the removed line it equals once the number is masked, under the same owning lines of its hunk, and names each raise once per file and key, which 0e3e7cf named seven times",
+  "raisedTimeouts pairs a timeout only with the removed one of its own text up to its key under the same owning lines of its hunk, and names each raise once per file and key, which 0e3e7cf named seven times",
   { tags: ["rule:commit-raises-timeout-measured"] },
   () => {
     expect(
@@ -442,6 +442,77 @@ test(
       { file: ".github/workflows/ci.yml", key: "timeout-minutes", from: 5, to: 30 },
       { file: "checks.ts", key: "timeoutMs", from: 600_000, to: 1_200_000 },
     ]);
+  },
+);
+
+test(
+  "raisedTimeouts sees a raise whose line gains other text after the key, a key once in each side of its hunk under the same owners, b73ba04e's among them, and a call the formatter wraps, and pairs equal places in order",
+  { tags: ["rule:commit-raises-timeout-measured"] },
+  () => {
+    const longerPattern = (pattern: string, timeoutMs: string) =>
+      `      steps: [{ run: { tool: "vitest", files: [interfaceFile], testNamePattern: "${pattern}", timeoutMs: ${timeoutMs} }, expect: { fail: [{ file: interfaceFile, test: "a control changed in the configurator" }] } }],`;
+    expect(
+      raisedTimeouts(
+        [
+          diffOf(
+            "vite.config.ts",
+            ["    timeout: 5_000"],
+            ["    timeout: 60_000,", "    retry: 2,"],
+          ),
+          diffOf(
+            ".github/workflows/ci.yml",
+            ["    timeout-minutes: 10"],
+            ["    timeout-minutes: 30 # slow runner"],
+          ),
+          diffOf(
+            ".agents/skills/verify-story-contract/checks.ts",
+            [longerPattern("a control changed in the configurator", "600_000")],
+            [
+              longerPattern(
+                "a control changed in the configurator's canvas changes the Controls panel, and a control changed in the panel changes the configurator's preview, code and field, one state",
+                "900_000",
+              ),
+            ],
+          ),
+          diffOf(
+            "a.test.ts",
+            [
+              '  test("renders the whole table", { timeout: 9_000 }, async () => {',
+              "    await rendered();",
+              "  });",
+            ],
+            [
+              "  test(",
+              '    "renders the whole table",',
+              "    { timeout: 120_000 },",
+              "    async () => {",
+              "      await rendered();",
+              "    },",
+              "  );",
+            ],
+          ),
+        ].join(""),
+      ),
+    ).toEqual([
+      { file: "vite.config.ts", key: "timeout", from: 5_000, to: 60_000 },
+      { file: ".github/workflows/ci.yml", key: "timeout-minutes", from: 10, to: 30 },
+      {
+        file: ".agents/skills/verify-story-contract/checks.ts",
+        key: "timeoutMs",
+        from: 600_000,
+        to: 900_000,
+      },
+      { file: "a.test.ts", key: "timeout", from: 9_000, to: 120_000 },
+    ]);
+    expect(
+      raisedTimeouts(
+        diffOf(
+          "checks.ts",
+          ["    timeoutMs: 600_000,", "    timeoutMs: 60_000,"],
+          ["    timeoutMs: 300_000,", "    timeoutMs: 60_000,"],
+        ),
+      ),
+    ).toEqual([]);
   },
 );
 

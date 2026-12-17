@@ -24,7 +24,6 @@ const timeoutKey = /^(?:timeout-minutes|[\w$]*[tT]imeout(?:Ms)?)$/;
 const measuredLine =
   /^Measured:.*\d\s*(?:ms|s|sec|seconds?|min|minutes?|h|hours?|%)(?![\p{L}\p{N}])/imu;
 const measuredExample = "Measured: 612 s on a 4-core runner";
-const maskedTimeout = "#";
 
 export function aboveScissors(message: string): string {
   const cut = scissorsLine.exec(message);
@@ -59,45 +58,75 @@ function valueOf(expression: string): number {
     .reduce((product, factor) => product * factor, 1);
 }
 
-function timeoutsOn(line: string): { key: string; value: number }[] {
-  return [...line.matchAll(numericSetting)].flatMap(([, , key = "", value = ""]) =>
-    timeoutKey.test(key) ? [{ key, value: valueOf(value) }] : [],
-  );
-}
+type Owner = { indent: number; text: string };
 
-function masked(line: string): string {
-  return line.replaceAll(numericSetting, (setting: string, _quote, key: string, value: string) =>
-    timeoutKey.test(key) ? `${setting.slice(0, -value.length)}${maskedTimeout}` : setting,
-  );
-}
+type PlacedTimeout = {
+  key: string;
+  value: number;
+  indent: number;
+  owners: readonly Owner[];
+  place: string;
+};
 
-function placed(lines: readonly string[]): { line: string; place: string }[] {
-  const owners: { indent: number; text: string }[] = [];
-  return lines.flatMap((line) => {
-    if (line.trim() === "") return [];
-    const indent = line.length - line.trimStart().length;
+function timeoutsIn(lines: readonly string[]): PlacedTimeout[] {
+  const owners: Owner[] = [];
+  return lines.flatMap((text) => {
+    if (text.trim() === "") return [];
+    const indent = text.length - text.trimStart().length;
     while ((owners.at(-1)?.indent ?? -1) >= indent) owners.pop();
-    const text = masked(line);
-    const place = [...owners.map((owner) => owner.text), text].join("\n");
+    const above = [...owners];
     owners.push({ indent, text });
-    return [{ line, place }];
+    return [...text.matchAll(numericSetting)].flatMap(
+      ({ index, 1: quote = "", 2: key = "", 3: value = "" }) => {
+        if (!timeoutKey.test(key)) return [];
+        const keyEnd = index + quote.length + key.length;
+        const place = [...above.map((owner) => owner.text), text.slice(0, keyEnd)].join("\n");
+        return [{ key, value: valueOf(value), indent, owners: above, place }];
+      },
+    );
   });
+}
+
+function ownersAbove(timeout: PlacedTimeout, indent: number): string {
+  return timeout.owners
+    .filter((owner) => owner.indent < indent)
+    .map((owner) => owner.text)
+    .join("\n");
+}
+
+function paired(
+  before: readonly PlacedTimeout[],
+  after: readonly PlacedTimeout[],
+): [PlacedTimeout, PlacedTimeout][] {
+  const unpaired = [...before];
+  const pairs: [PlacedTimeout, PlacedTimeout][] = [];
+  const unplaced: PlacedTimeout[] = [];
+  for (const added of after) {
+    const at = unpaired.findIndex(({ place }) => place === added.place);
+    const removed = at === -1 ? undefined : unpaired.splice(at, 1)[0];
+    if (removed === undefined) unplaced.push(added);
+    else pairs.push([removed, added]);
+  }
+  for (const added of unplaced) {
+    const removed = before.filter(({ key }) => key === added.key);
+    const [only] = removed;
+    if (only === undefined || removed.length > 1) continue;
+    if (after.filter(({ key }) => key === added.key).length > 1) continue;
+    const indent = Math.min(only.indent, added.indent);
+    if (ownersAbove(only, indent) === ownersAbove(added, indent)) pairs.push([only, added]);
+  }
+  return pairs;
 }
 
 export function raisedTimeouts(diff: string): RaisedTimeout[] {
   const raised = new Map<string, RaisedTimeout>();
   for (const { file, removed, added } of hunksOf(diff)) {
-    const before = new Map(
-      placed(removed).map(({ line, place }) => [place, timeoutsOn(line).map(({ value }) => value)]),
-    );
-    for (const { line, place } of placed(added)) {
-      for (const [at, { key, value: to }] of timeoutsOn(line).entries()) {
-        const from = before.get(place)?.[at];
-        const named = `${file}\0${key}`;
-        if (from !== undefined && to > from && !raised.has(named)) {
-          raised.set(named, { file, key, from, to });
-        }
-      }
+    for (const [{ value: from }, { key, value: to }] of paired(
+      timeoutsIn(removed),
+      timeoutsIn(added),
+    )) {
+      const named = `${file}\0${key}`;
+      if (to > from && !raised.has(named)) raised.set(named, { file, key, from, to });
     }
   }
   return [...raised.values()];

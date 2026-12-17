@@ -5,7 +5,7 @@ import type * as StylesApi from "#/src/styles-api.ts";
 import { dist } from "#/tests/built-library.ts";
 
 const { bindSlot } = (await import(join(dist, "headless.js"))) as typeof Headless;
-const { styleOf } = (await import(join(dist, "styles-api.js"))) as typeof StylesApi;
+const { objectStyleOf, styleOf } = (await import(join(dist, "styles-api.js"))) as typeof StylesApi;
 
 const theme = { primaryColor: "grape" } as const;
 
@@ -20,7 +20,7 @@ test("a consumer style string that ends inside a comment keeps the behaviour's p
   const bound = bindSlot({ style: "color:red /*" }, {}, () => ({
     style: { position: "absolute", top: "1px" },
   }));
-  expect(bound.style).toEqual({ color: "red", position: "absolute", top: "1px" });
+  expect(bound.style).toBe("color:red;position:absolute;top:1px;");
 });
 
 test.each([
@@ -45,6 +45,27 @@ test.each([
   ["a later declaration over an earlier one", "color: red; color: blue", { color: "blue" }],
   ["no declaration from a part without a name or a value", "color; : red; margin:", {}],
   ["the value of a declaration marked important", "color: red !important", { color: "red" }],
-])("a style string is read as an object: %s", (_, given, read) => {
-  expect(styleOf(given, theme)).toStrictEqual(read);
+])(
+  "a style string is read as an object for a part whose behaviour writes its style: %s",
+  (_, given, read) => {
+    expect(objectStyleOf(given)).toStrictEqual(read);
+  },
+);
+
+test.each([
+  ["a declaration per semicolon", "color: red; margin: 0", "color:red;margin:0;"],
+  [
+    "a semicolon inside quotes or parentheses",
+    `content: ";"; background: url(a;b)`,
+    `content:";";background:url(a;b);`,
+  ],
+  ["a comment, closed or not", "/* a */ color: red; /* b", "color:red;"],
+  ["a comment between two values", "margin: 1px/**/2px", "margin:1px 2px;"],
+  ["a property given twice", "color: red; color: blue", "color:red;color:blue;"],
+  ["no declaration from a part without a name or a value", "color; : red; margin:", ""],
+  ["the important mark", "color: red !important", "color:red !important;"],
+  ["a quote left open", `content: "a`, `content:"a";`],
+  ["a parenthesis left open", "color: rgb(1, 2, 3", "color:rgb(1, 2, 3);"],
+])("a style string is written as given, one declaration after another: %s", (_, given, written) => {
+  expect(styleOf([given, { display: "none" }], theme)).toBe(`${written}display:none;`);
 });

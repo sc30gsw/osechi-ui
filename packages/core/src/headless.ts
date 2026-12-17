@@ -14,8 +14,7 @@ import { merge, omit, untrack, useContext } from "solid-js";
 import type { ChangeDetails } from "#/src/change-details.ts";
 import { rootPart } from "#/src/parts.ts";
 import { PageNonceContext } from "#/src/run-time-style.ts";
-import { withConsumerStyle } from "#/src/style-props.ts";
-import { parsedStyle, stylesOf } from "#/src/styles-api.ts";
+import { objectStyleOf, type Style, withConsumerStyle } from "#/src/styles-api.ts";
 
 import type { createAgent as createSdkAgent } from "@ui-sdk/core/agent";
 
@@ -90,10 +89,6 @@ function call(handler: unknown, event: Handled, delegated: boolean): void {
   if (typeof given === "function") given(event);
   else if (Array.isArray(given) && delegated && given[1] === undefined) given[0](event);
   else if (Array.isArray(given)) given[0](given[1], event);
-}
-
-function declarationsOf(style: unknown): JSX.CSSProperties {
-  return typeof style === "string" ? parsedStyle(style) : stylesOf(style);
 }
 
 const sdkPlacement =
@@ -176,12 +171,8 @@ export function bindSlot(
       return styled.class;
     },
     get style() {
-      const { yielded, kept } = splitSdkStyle(declarationsOf(behaviour.style));
-      return withConsumerStyle(
-        yielded,
-        styled.style === undefined ? undefined : declarationsOf(styled.style),
-        kept,
-      );
+      const { yielded, kept } = splitSdkStyle(objectStyleOf(behaviour.style));
+      return withConsumerStyle(yielded, styled.style as Style | undefined, kept);
     },
   });
 }

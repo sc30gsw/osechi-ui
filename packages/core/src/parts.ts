@@ -30,12 +30,16 @@ import {
   type PartRecord,
   classesOf,
   inOrder,
+  mergedStyle,
+  objectStyleOf,
   partsOf,
+  type Style,
   type StyleValue,
   styleOf,
   stylesOf,
   type ThemeForm,
   varsOf,
+  withConsumerStyle,
 } from "#/src/styles-api.ts";
 import { useTheme } from "#/src/theme-context.ts";
 import type { ContainerQueries, Used } from "#/src/query-container.ts";
@@ -45,7 +49,6 @@ import {
   type StyleProps,
   stylePropResolver,
   variablesResolver,
-  withConsumerStyle,
 } from "#/src/style-props.ts";
 
 export const rootPart = "root";
@@ -149,7 +152,7 @@ const ariaValue = <Value>(key: string, value: Value): Value | string =>
 type Styling = {
   /** They go on the root, next to the component's own classes. */
   class?: JSX.ClassValue;
-  /** It goes on the root, over the component's own style. A function receives the theme, and a list applies its entries in order, a later declaration winning. */
+  /** It goes on the root, over the component's own style. A function receives the theme, and a list applies its entries in order, a later declaration winning. A string is written as given, a repeated property and an `!important` mark included, except on a root whose behaviour writes its style too, as `Collapse`, `Accordion.Panel` and `Tabs.Indicator` do: there each property keeps only its last value, without the mark. */
   style?: StyleValue;
 };
 
@@ -180,7 +183,7 @@ export type ElementProps<
 
 type RootGiven = {
   readonly class: JSX.ClassValue;
-  readonly style: JSX.CSSProperties | undefined;
+  readonly style: Style | undefined;
   readonly [attribute: string]: unknown;
 };
 
@@ -202,7 +205,7 @@ export type PolymorphicProps<
 
 type Part = {
   readonly class: JSX.ClassValue;
-  readonly style: JSX.CSSProperties | undefined;
+  readonly style: Style | undefined;
 };
 
 type Compiled = Record<typeof rootPart, CompiledPart> & Readonly<Record<string, CompiledPart>>;
@@ -530,8 +533,8 @@ function isResolver(resolver: Resolver | undefined): resolver is Resolver {
   return resolver !== undefined;
 }
 
-function displayedNone(given: JSX.CSSProperties | undefined): JSX.CSSProperties {
-  return { ...given, display: "none" };
+function displayedNone(given: Style | undefined): Style | undefined {
+  return mergedStyle([given, { display: "none" }]);
 }
 
 function forwardedPartOf(
@@ -834,12 +837,14 @@ export function createParts(
       get style() {
         const style = styleOf(props.style, theme());
         const given = withConsumerStyle(
-          {
-            ...options?.keptStyle?.(),
-            ...resolvers.reduce((all, { resolved }) => ({ ...all, ...resolved().properties }), {}),
-            ...partStyle(rootPart),
-          },
-          options?.sdkWritesStyle && !isServer ? (style ?? {}) : style,
+          inOrder([
+            options?.keptStyle?.() ?? {},
+            ...resolvers.map(({ resolved }) => resolved().properties),
+            partStyle(rootPart),
+          ]),
+          options?.sdkWritesStyle && (style !== undefined || !isServer)
+            ? objectStyleOf(style)
+            : style,
         );
         return options?.hiddenByStyle?.() ? displayedNone(given) : given;
       },

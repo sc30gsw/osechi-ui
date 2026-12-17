@@ -548,6 +548,32 @@ function forwardedPartOf(
   return merge(ownAttributes, forwarded) as Part;
 }
 
+const isWritten = (value: unknown) =>
+  value !== undefined && value !== null && typeof value !== "object";
+
+function withFallback(given: Part, fallback: readonly [string, () => unknown][]): Part {
+  if (fallback.length === 0) return given;
+  return merge(
+    given,
+    Object.defineProperties(
+      {},
+      Object.fromEntries(
+        fallback.map(([key, make]) => [
+          key,
+          {
+            enumerable: true,
+            configurable: true,
+            get: () => {
+              const value: unknown = Reflect.get(given, key);
+              return isWritten(value) ? value : make();
+            },
+          },
+        ]),
+      ),
+    ),
+  );
+}
+
 function dataOf(attributes: PartAttributes): PartAttributes {
   return Object.fromEntries(Object.entries(attributes).filter(([key]) => key.startsWith("data-")));
 }
@@ -673,31 +699,6 @@ export function createParts(
       ),
     omit(kept, converted),
   );
-  const fallback = Object.entries(options?.fallback ?? {});
-  const withFallback = (given: Part): Part =>
-    fallback.length === 0
-      ? given
-      : merge(
-          given,
-          Object.defineProperties(
-            {},
-            Object.fromEntries(
-              fallback.map(([key, make]) => [
-                key,
-                {
-                  enumerable: true,
-                  configurable: true,
-                  get: () => {
-                    const value: unknown = Reflect.get(given, key);
-                    return value === undefined || value === null || typeof value === "object"
-                      ? make()
-                      : value;
-                  },
-                },
-              ]),
-            ),
-          ),
-        );
   const givenAttributes = (from: StylesApiInput, name: string, onRoot: boolean): PartAttributes => {
     const attributes = from.attributes?.[name];
     if (!isRecord(attributes)) return {};
@@ -759,6 +760,9 @@ export function createParts(
     ]);
   const control = options?.control;
   const forwards = options?.forwards;
+  const fallback = Object.entries(options?.fallback ?? {});
+  const fallenBackOn = (name: string, given: Part): Part =>
+    name === (control ?? rootPart) ? withFallback(given, fallback) : given;
   const root = merge(
     ...rootDataSources({
       wraps: wraps !== undefined,
@@ -824,7 +828,7 @@ export function createParts(
         },
       },
     );
-    return control === name ? withFallback(given) : given;
+    return fallenBackOn(name, given);
   };
   const controlPart = control === undefined ? undefined : partOf(control);
   const forwardedPart = forwardedPartOf(component, options, ownAttributes, forwarded);
@@ -832,5 +836,5 @@ export function createParts(
     if (forwardedPart !== undefined && name === forwards) return forwardedPart;
     return controlPart !== undefined && name === control ? controlPart : partOf(name);
   };
-  return { root: control === undefined ? withFallback(root) : root, part };
+  return { root: fallenBackOn(rootPart, root), part };
 }

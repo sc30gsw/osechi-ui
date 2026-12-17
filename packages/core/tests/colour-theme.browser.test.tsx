@@ -592,3 +592,22 @@ test(
     }
   },
 );
+
+test(
+  "an inner provider's colors entry that is no palette hides the outer provider's palette of the same name below it, so a Button that names it paints the primary",
+  { tags: ["rule:theme-colour-keys"] },
+  () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    try {
+      const props = { color: "brand" };
+      expect(
+        paintedInside(
+          { outer: { colors: { brand } }, inner: { colors: { brand: ["#fff"] } }, props },
+          background,
+        ),
+      ).toBe(paintedInside({ outer: {}, inner: {}, props }, background));
+    } finally {
+      warn.mockRestore();
+    }
+  },
+);

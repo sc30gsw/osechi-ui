@@ -409,7 +409,7 @@ test(
 
 test(
   "a theme's colors writes the ten shades of a palette of ten or more writable colours as its tokens, and its contrast, in a scope rooted at the selector, after the primary's pointers when it replaces the palette the primary points at, and nothing for a palette with a shade isWritable refuses, fewer than ten shades, or a name that is primary, no identifier, a CSS colour keyword of no library palette or one whose class is the library's own, for generated palettes",
-  { tags: ["rule:osechiprovider-writes-generated"] },
+  { tags: ["rule:osechiprovider-writes-generated", "rule:theme-colour-keys"] },
   async (context) => {
     await assertProperty(
       context,
@@ -483,7 +483,7 @@ test(
 
 test(
   "a theme palette whose shades name its own tokens, as a spread virtual colour's do, writes nothing",
-  { tags: ["rule:osechiprovider-writes-generated"] },
+  { tags: ["rule:osechiprovider-writes-generated", "rule:theme-colour-keys"] },
   () => {
     const spread = [...library.virtualColor({ name: "accent", light: "blue", dark: "grape" })];
     for (const accent of [spread, spread.map((shade) => `color-mix(in srgb, ${shade}, white)`)]) {

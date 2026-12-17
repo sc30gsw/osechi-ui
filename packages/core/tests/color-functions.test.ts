@@ -281,7 +281,7 @@ test(
 
 test(
   "getContrastColor, parseThemeColor and isLightColor measure a colour against the crossover the CSS text rule uses, so #006dfb, a hair under it, is dark",
-  { tags: ["rule:theme-colour-keys"] },
+  { tags: ["rule:theme-colour-keys", "rule:colour-functions-reference"] },
   () => {
     expect(luminance("#006dfb")).toBeGreaterThan(0.179);
     expect(luminance("#006dfb")).toBeLessThan(Math.sqrt(1.05 * 0.05) - 0.05);

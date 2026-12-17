@@ -631,12 +631,15 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       about: "prop onEnterTransitionEnd",
       fixture: timed(false, opensEnds),
       assert: async ({ update }) => {
-        opensEnds.length = 0;
-        update({ opened: true });
-        expect(opensEnds, "as it opens").toEqual([]);
-        await vi.waitFor(() => expect(opensEnds, "once it has opened").toEqual(["enter"]));
-        await new Promise((settled) => setTimeout(settled, 150));
-        expect(opensEnds, "later").toEqual(["enter"]);
+        try {
+          update({ opened: true });
+          expect(opensEnds, "as it opens").toEqual([]);
+          await vi.waitFor(() => expect(opensEnds, "once it has opened").toEqual(["enter"]));
+          await new Promise((settled) => setTimeout(settled, 150));
+          expect(opensEnds, "later").toEqual(["enter"]);
+        } finally {
+          opensEnds.length = 0;
+        }
       },
       status: "holds",
     },
@@ -645,18 +648,21 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       about: "prop onExitTransitionEnd",
       fixture: timed(true, closesEnds),
       assert: async ({ at, update }) => {
-        closesEnds.length = 0;
-        const content = at({ part: "content" });
-        await vi.waitFor(() => {
-          expect(content.hasAttribute("data-starting-style"), "entering").toBe(false);
-          expect(content.getAnimations(), "its enter transition").toEqual([]);
-        });
-        expect(closesEnds, "once it has mounted open").toEqual([]);
-        update({ opened: false });
-        expect(content.matches(":popover-open"), "shown as it closes").toBe(true);
-        expect(closesEnds, "as it closes").toEqual([]);
-        await vi.waitFor(() => expect(closesEnds, "once it has closed").toEqual(["exit"]));
-        expect(content.matches(":popover-open"), "shown once it has closed").toBe(false);
+        try {
+          const content = at({ part: "content" });
+          await vi.waitFor(() => {
+            expect(content.hasAttribute("data-starting-style"), "entering").toBe(false);
+            expect(content.getAnimations(), "its enter transition").toEqual([]);
+          });
+          expect(closesEnds, "once it has mounted open").toEqual([]);
+          update({ opened: false });
+          expect(content.matches(":popover-open"), "shown as it closes").toBe(true);
+          expect(closesEnds, "as it closes").toEqual([]);
+          await vi.waitFor(() => expect(closesEnds, "once it has closed").toEqual(["exit"]));
+          expect(content.matches(":popover-open"), "shown once it has closed").toBe(false);
+        } finally {
+          closesEnds.length = 0;
+        }
       },
       status: "holds",
     },
@@ -668,17 +674,20 @@ export const modalSpec: FunctionSpec<typeof reference> = {
         provider: { props: { env: "test" } },
       },
       assert: async ({ at, update }) => {
-        testEnvEnds.length = 0;
-        update({ opened: true });
-        await vi.waitFor(() => expect(testEnvEnds, "once it has opened").toEqual(["enter"]));
-        const content = at({ part: "content" });
-        const overlay = at({ part: "overlay" });
-        expect(computed(content, "transition-duration"), "the content's duration").toBe("0s");
-        expect(computed(content, "transition-delay"), "the content's enter delay").toBe("0s");
-        expect(computed(overlay, "transition-delay"), "the overlay's enter delay").toBe("0s");
-        update({ opened: false });
-        expect(content.matches(":popover-open"), "shown as it closes").toBe(false);
-        expect(testEnvEnds, "as it closes").toEqual(["enter", "exit"]);
+        try {
+          update({ opened: true });
+          await vi.waitFor(() => expect(testEnvEnds, "once it has opened").toEqual(["enter"]));
+          const content = at({ part: "content" });
+          const overlay = at({ part: "overlay" });
+          expect(computed(content, "transition-duration"), "the content's duration").toBe("0s");
+          expect(computed(content, "transition-delay"), "the content's enter delay").toBe("0s");
+          expect(computed(overlay, "transition-delay"), "the overlay's enter delay").toBe("0s");
+          update({ opened: false });
+          expect(content.matches(":popover-open"), "shown as it closes").toBe(false);
+          expect(testEnvEnds, "as it closes").toEqual(["enter", "exit"]);
+        } finally {
+          testEnvEnds.length = 0;
+        }
       },
       status: "holds",
     },

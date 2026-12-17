@@ -75,6 +75,16 @@ test(
 );
 
 test(
+  "a JSX element or fragment at module scope, inside an object literal or in a static class field is found, and JSX inside a function or instance field is not",
+  { tags: ["rule:no-module-scope-jsx"] },
+  async () => {
+    const rule = "no-module-scope-jsx";
+    expect(await linesFoundIn(rule, fixture(`${rule}.broken.txt`))).toEqual([1, 2, 5, 12, 18]);
+    expect(await linesFoundIn(rule, fixture(`${rule}.clean.txt`))).toEqual([]);
+  },
+);
+
+test(
   "a setter called in the function an effect runs, or given to the effect as that function, is found, through an alias or a namespace, and a write in a callback the effect registers or in onSettled is not",
   { tags: ["rule:no-effect-writes-signal"] },
   async () => {

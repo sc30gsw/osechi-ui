@@ -1,0 +1,20 @@
+const element = <span>shared</span>;
+const fragment = <>shared</>;
+const meta = {
+  args: {
+    icon: <span>icon</span>,
+  },
+};
+const theme = {
+  components: {
+    Button: {
+      defaultProps: {
+        leftSection: <span>L</span>,
+      },
+    },
+  },
+};
+class Box {
+  static fallback = <div>static</div>;
+}
+export { Box, element, fragment, meta, theme };

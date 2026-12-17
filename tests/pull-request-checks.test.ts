@@ -1498,8 +1498,8 @@ test(
 );
 
 test(
-  "the raised-timeout check of the pull request workflow leaves out every commit the default branch holds, so a stacked branch that merges main is not refused for 28bf3dc8 and the other raises already there",
-  { tags: ["rule:commit-raises-timeout-measured"] },
+  "both steps of the fixes-carry-tests job leave out every commit the default branch holds, so a stacked branch that merges main is not refused for 28bf3dc8, 3666eb4 and the other commits already there",
+  { tags: ["rule:commit-raises-timeout-measured", "rule:commit-conventional-type-fix"] },
   async () => {
     const timeoutCheck = join(repositoryRoot, "scripts/check-raised-timeouts.ts");
     await inTemporaryTree({ "checks.ts": "export const timeoutMs = 600_000;\n" }, (root) => {
@@ -1517,17 +1517,24 @@ test(
       git(
         "commit",
         "--quiet",
-        "--message=test(skills): give the model replay of verify-formal-tabs 15 minutes",
+        "--message=fix(skills): give the model replay of verify-formal-tabs 15 minutes",
       );
       git("switch", "--quiet", "child");
       git("merge", "--quiet", "--no-ff", "--message=merge main", "main");
-      const run = (...range: string[]) =>
-        spawnSync(process.execPath, [timeoutCheck, ...range], { cwd: root, encoding: "utf8" });
+      const run = (check: string, ...range: string[]) =>
+        spawnSync(process.execPath, [check, ...range], { cwd: root, encoding: "utf8" });
 
-      expect(run(parent, "HEAD").stderr).toContain(
-        '"test(skills): give the model replay of verify-formal-tabs 15 minutes" raises timeoutMs from 600000 to 900000',
-      );
-      expect(run(parent, "HEAD", "main")).toMatchObject({ status: 0, stderr: "" });
+      for (const [check, refusal] of [
+        [timeoutCheck, "raises timeoutMs from 600000 to 900000"],
+        [fixCheck, "is a fix that changes no file of verificationFiles"],
+      ] as const) {
+        const stacked = run(check, parent, "HEAD");
+        expect(stacked.status).toBe(1);
+        expect(stacked.stderr).toContain(
+          `"fix(skills): give the model replay of verify-formal-tabs 15 minutes" ${refusal}`,
+        );
+        expect(run(check, parent, "HEAD", "main")).toMatchObject({ status: 0, stderr: "" });
+      }
     });
   },
 );
@@ -1539,7 +1546,7 @@ test("the pull request workflow runs the fixes check on every open, edit, push a
     "  pull_request:\n    types: [opened, edited, synchronize, reopened]\n",
   );
   expect(workflow).toContain(
-    '      - run: node scripts/check-fixes-carry-tests.ts "$PULL_REQUEST_BASE" "$PULL_REQUEST_HEAD"\n        env:\n          PULL_REQUEST_BASE: ${{ github.event.pull_request.base.sha }}\n          PULL_REQUEST_HEAD: ${{ github.event.pull_request.head.sha }}\n',
+    '      - run: node scripts/check-fixes-carry-tests.ts "$PULL_REQUEST_BASE" "$PULL_REQUEST_HEAD" "$DEFAULT_BRANCH"\n        env:\n          PULL_REQUEST_BASE: ${{ github.event.pull_request.base.sha }}\n          PULL_REQUEST_HEAD: ${{ github.event.pull_request.head.sha }}\n          DEFAULT_BRANCH: refs/remotes/origin/${{ github.event.repository.default_branch }}\n',
   );
   expect(
     workflowFiles.filter((file) =>

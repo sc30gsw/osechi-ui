@@ -101,7 +101,7 @@ type Scratch = {
   readonly temporary: string;
   readonly commit: (subject: string, change: Change) => string;
   readonly git: (...args: string[]) => string;
-  readonly check: (base: string, head: string) => CheckRun;
+  readonly check: (base: string, head: string, ...leftOut: string[]) => CheckRun;
 };
 
 function testOf(tests: Record<string, string>, loads: readonly string[] = []): string {
@@ -158,8 +158,8 @@ async function inScratchRepository(
     };
     git("init", "--quiet", "--initial-branch=main");
     const base = commit("base", baseFiles);
-    const check = (from: string, to: string): CheckRun => {
-      const run = spawnSync(process.execPath, [failsFirstCheck, from, to], {
+    const check = (from: string, to: string, ...leftOut: string[]): CheckRun => {
+      const run = spawnSync(process.execPath, [failsFirstCheck, from, to, ...leftOut], {
         cwd: repository,
         encoding: "utf8",
         env: {
@@ -213,6 +213,33 @@ test(
       expect(run.stderr).toContain(
         '"fix: b" is a fix with no test that passes at the commit and fails on its parent with only the commit\'s verification files applied: each of its tests (tests/b.test.ts) that passes at the commit passes on its parent too',
       );
+    });
+  },
+);
+
+test(
+  "the check leaves out every commit the default branch holds when it is given that branch, so a stacked branch that merges main is not held to main's own fixes",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    await inScratchRepository(brokenSources, ({ commit, check, git }) => {
+      git("switch", "--quiet", "--create", "parent");
+      const parent = commit("feat: the parent pull request", { "src/c.ts": "parent\n" });
+      git("switch", "--quiet", "--create", "child");
+      git("switch", "--quiet", "main");
+      commit("fix: b on main", {
+        "src/b.ts": "new\n",
+        "tests/b.test.ts": testOf({ "a is still broken": "src/a.ts has broken" }),
+      });
+      git("switch", "--quiet", "child");
+      git("merge", "--quiet", "--no-ff", "--message=merge main", "main");
+
+      expect(check(parent, "HEAD")).toMatchObject({ status: 1, flagged: ["fix: b on main"] });
+      expect(check(parent, "HEAD", "main")).toMatchObject({
+        status: 0,
+        held: [],
+        skipped: [],
+        flagged: [],
+      });
     });
   },
 );
@@ -693,7 +720,7 @@ test(
 
 const failsFirstWorkflow = ".github/workflows/fails-first.yml";
 const failsFirstStep =
-  'node scripts/check-fails-first.ts "$PULL_REQUEST_BASE" "$PULL_REQUEST_HEAD"';
+  'node scripts/check-fails-first.ts "$PULL_REQUEST_BASE" "$PULL_REQUEST_HEAD" "$DEFAULT_BRANCH"';
 
 test(
   `${failsFirstWorkflow} runs on each pull request's opening, push and reopening, not on an edit of its text, in a read-only gate job of at most 30 minutes that installs every browser engine and then runs the check over the commits the pull request adds`,
@@ -709,6 +736,7 @@ test(
         env: {
           PULL_REQUEST_BASE: "${{ github.event.pull_request.base.sha }}",
           PULL_REQUEST_HEAD: "${{ github.event.pull_request.head.sha }}",
+          DEFAULT_BRANCH: "refs/remotes/origin/${{ github.event.repository.default_branch }}",
         },
         runsBeforeTheGate: [
           "vp install",

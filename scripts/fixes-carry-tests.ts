@@ -27,8 +27,14 @@ function isFix(subject: string): boolean {
   return fixType.test(subject);
 }
 
-export function nonMergeFixesBetween(base: string, head: string): Commit[] {
-  return commitsBetween(base, head).filter((commit) => !isMerge(commit) && isFix(commit.subject));
+export function nonMergeFixesBetween(
+  base: string,
+  head: string,
+  ...leftOut: readonly string[]
+): Commit[] {
+  return commitsBetween(base, head, ...leftOut).filter(
+    (commit) => !isMerge(commit) && isFix(commit.subject),
+  );
 }
 
 export function fixesWithoutATest(

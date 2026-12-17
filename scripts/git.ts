@@ -153,7 +153,7 @@ function loggedIn(output: string): Logged[] {
   return logged;
 }
 
-function logOf(range: string, ...view: readonly string[]): Logged[] {
+function logOf(revisions: readonly string[], ...view: readonly string[]): Logged[] {
   return loggedIn(
     git([
       "log",
@@ -164,16 +164,20 @@ function logOf(range: string, ...view: readonly string[]): Logged[] {
       "--name-only",
       "--no-renames",
       `--format=${recordStart}%x00%H%x00%P%x00%ce%x00%s%x00%(trailers:key=${sessionTrailerKey},valueonly,unfold)`,
-      range,
+      ...revisions,
     ]),
   );
 }
 
-export function commitsBetween(base: string, head: string): Commit[] {
-  const range = `${base}..${head}`;
-  const logged = logOf(range, "--cc");
+export function commitsBetween(
+  base: string,
+  head: string,
+  ...leftOut: readonly string[]
+): Commit[] {
+  const revisions = [`${base}..${head}`, ...leftOut.map((ref) => `^${ref}`)];
+  const logged = logOf(revisions, "--cc");
   const remerged = logged.some(({ parents }) => parents.length === 2)
-    ? logOf(range, "--remerge-diff", "--merges", "--max-parents=2")
+    ? logOf(revisions, "--remerge-diff", "--merges", "--max-parents=2")
     : [];
   const remergedFiles = new Map(remerged.map(({ sha, files }) => [sha, files]));
   return logged.map((commit) => ({

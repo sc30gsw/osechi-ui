@@ -20,7 +20,7 @@ import {
   resetWorktree,
 } from "#/scripts/worktree-run.ts";
 
-const usage = "usage: check-fails-first.ts <base commit> <head commit>";
+const usage = "usage: check-fails-first.ts <base commit> <head commit> [<default branch>]";
 const treePrefix = "osechi-fails-first-";
 const treeOfAProcess = new RegExp(`/${treePrefix}(\\d+)-[^/]*$`);
 
@@ -99,8 +99,8 @@ async function findingFor(tree: string, commit: Commit): Promise<Finding> {
   return parentFindingOf(named, plan, atCommit, await runIn(tree, plan));
 }
 
-const [base, head, ...extra] = process.argv.slice(2);
-if (base === undefined || head === undefined || extra.length > 0) {
+const [base, head, ...leftOut] = process.argv.slice(2);
+if (base === undefined || head === undefined || leftOut.length > 1) {
   console.error(usage);
   process.exit(2);
 }
@@ -109,7 +109,7 @@ const tree = realpathSync(mkdtempSync(join(tmpdir(), `${treePrefix}${process.pid
 let problems = 0;
 try {
   git(["worktree", "add", "--quiet", "--detach", tree, head]);
-  for (const commit of nonMergeFixesBetween(base, head).reverse()) {
+  for (const commit of nonMergeFixesBetween(base, head, ...leftOut).reverse()) {
     const { kind, line } = await findingFor(tree, commit);
     if (kind === "flagged") {
       problems += 1;

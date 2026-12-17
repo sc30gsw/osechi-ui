@@ -9,6 +9,7 @@ import {
 } from "solid-js";
 import { isServer } from "@solidjs/web";
 import type { BoxMod } from "#/src/box-mod.ts";
+import { everyKeyOf } from "#/src/every-key.ts";
 import { type Behaviour, createBehaviour, dialog } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
 import { ModalStackContext } from "#/src/modal-stack-context.ts";
@@ -37,23 +38,18 @@ export type ModalRootOwnProps = OpenedProps & {
   keepMountedMode?: KeepMountedMode;
 };
 
-const modalRootProps = {
-  opened: true,
-  onClose: true,
-  stackId: true,
-  closeOnEscape: true,
-  closeOnClickOutside: true,
-  trapFocus: true,
-  returnFocus: true,
-  lockScroll: true,
-  keepMounted: true,
-  keepMountedMode: true,
-} satisfies Record<keyof ModalRootOwnProps, true>;
-
-const isModalRootPropName = (name: string): name is keyof ModalRootOwnProps =>
-  Object.hasOwn(modalRootProps, name);
-
-export const modalRootPropNames = Object.keys(modalRootProps).filter(isModalRootPropName);
+export const modalRootPropNames = everyKeyOf<ModalRootOwnProps>()([
+  "opened",
+  "onClose",
+  "stackId",
+  "closeOnEscape",
+  "closeOnClickOutside",
+  "trapFocus",
+  "returnFocus",
+  "lockScroll",
+  "keepMounted",
+  "keepMountedMode",
+]);
 
 export const modalRootDefaults = {
   closeOnEscape: true,

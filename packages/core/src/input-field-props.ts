@@ -1,5 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { omit } from "solid-js";
+import { everyKeyOf } from "#/src/every-key.ts";
 import type { inputVariables } from "#/src/Input.variables.ts";
 import type { InputWrapperOrderItem } from "#/src/input-wrapper-content.tsx";
 import type { LoaderProps } from "#/src/Loader.tsx";
@@ -50,17 +51,6 @@ export type InputWrapperOwnProps = {
   inputWrapperOrder?: readonly InputWrapperOrderItem[];
   labelElement?: "label" | "div";
 };
-
-type EveryKey<Props, Keys extends readonly PropertyKey[]> = [
-  Exclude<keyof Props, Keys[number]>,
-] extends [never]
-  ? unknown
-  : { readonly missing: Exclude<keyof Props, Keys[number]> };
-
-function everyKeyOf<Props>() {
-  return <const Keys extends readonly (keyof Props)[]>(keys: Keys & EveryKey<Props, Keys>): Keys =>
-    keys;
-}
 
 export const inputFieldKeys = everyKeyOf<Omit<InputFieldProps, "children">>()([
   "bottomSection",

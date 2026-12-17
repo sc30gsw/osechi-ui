@@ -32,7 +32,9 @@ import {
 export type OsechiRgba = { r: number; g: number; b: number; a: number };
 
 const black: OsechiRgba = { r: 0, g: 0, b: 0, a: 1 };
-const hexColor = /^#?([0-9A-F]{3,4}|[0-9A-F]{6}|[0-9A-F]{8})$/i;
+const hexBody = "([0-9A-F]{3,4}|[0-9A-F]{6}|[0-9A-F]{8})";
+const hexColor = new RegExp(`^#?${hexBody}$`, "i");
+const hexWithoutHash = new RegExp(`^${hexBody}$`, "i");
 const hslCommas =
   /^hsla?\(\s*([-+]?(?:\d*\.)?\d+)(?:deg)?\s*,\s*((?:\d*\.)?\d+%)\s*,\s*((?:\d*\.)?\d+%)\s*(?:,\s*((?:\d*\.)?\d+%?)\s*)?\)$/i;
 const hslSpaces =
@@ -354,7 +356,7 @@ const whiteText = blackOrWhiteText("white");
 const blackText = blackOrWhiteText("black");
 
 function textOn(value: string, theme: OsechiTheme): string {
-  const read = readRgba(value);
+  const read = hexWithoutHash.test(value.trim()) ? undefined : readRgba(value);
   if (read === undefined) return contrastingText(value);
   return luminanceOf(read) > luminanceThresholdOf(theme) ? blackText : whiteText;
 }

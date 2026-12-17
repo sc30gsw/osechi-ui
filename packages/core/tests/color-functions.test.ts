@@ -219,6 +219,17 @@ test(
 );
 
 test(
+  "getContrastColor reads a hex shade only with its #, as the browser does, so a shade the browser refuses takes the CSS rule, not a text of its own",
+  { tags: ["rule:theme-colour-keys"] },
+  () => {
+    const bare = { colors: { brand: colorsTuple("fa8072") } };
+    expect(getContrastColor({ color: "brand.6", theme: bare })).toBe(textOn("fa8072"));
+    const hashed = { colors: { brand: colorsTuple("#fa8072") } };
+    expect(getContrastColor({ color: "brand.6", theme: hashed })).toBe(blackText);
+  },
+);
+
+test(
   "getPrimaryContrastColor gives the text on the theme's primary colour, and getVirtualColorContrast the text on the palette a virtual colour takes in the scheme",
   { tags: ["rule:theme-colour-keys"] },
   () => {

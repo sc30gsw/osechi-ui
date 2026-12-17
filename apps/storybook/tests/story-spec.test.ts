@@ -8,6 +8,7 @@ import {
   type SpecProp,
 } from "../../../scripts/component-spec.ts";
 import { storyFileOf, storyIndex } from "#/tests/support/stories.ts";
+import { unplayedMessage, unplayedValuesMessage } from "#/tests/support/story-spec-messages.ts";
 import { modalLookStories } from "#/modal-plays.ts";
 
 type Holder = { readonly kind: "component"; readonly name: string } | { readonly kind: "shared" };
@@ -158,7 +159,7 @@ test(
         ? []
         : [
             entry.prop.behaviour
-              ? `No story's play function failed when ${named(entry)} as ${unseen.join(", ")}, received by a component mounted in its canvas, was substituted with another value, while it passed as written. Give it as each in ${where(entry)} whose play function checks what that value does, so another value fails it.`
+              ? unplayedValuesMessage(named(entry), where(entry), unseen.join(", "))
               : `No indexed story mounted a component that received ${named(entry)} as ${unseen.join(", ")}. Export everyValueOf(meta, "${entry.prop.name}") from "#/every-value.tsx" in ${where(entry)}.`,
           ];
     });
@@ -171,10 +172,7 @@ test("every prop with behaviour, which its type tells, played: a component in it
   const behaviour = held(({ behaviour }) => behaviour);
   const unplayed = behaviour
     .filter((entry) => receivedBy(entry, played).length === 0)
-    .map(
-      (entry) =>
-        `No story's play function failed when ${named(entry)}, received by a component mounted in its canvas, was substituted with another value, while it passed as written. Give it in ${where(entry)} whose play function checks what it does, so another value fails it.`,
-    );
+    .map((entry) => unplayedMessage(named(entry), where(entry)));
 
   expect(behaviour.length).toBeGreaterThan(0);
   expect(unplayed, unplayed.join("\n")).toEqual([]);

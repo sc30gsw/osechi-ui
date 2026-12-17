@@ -20,7 +20,7 @@ test("a consumer style string that ends inside a comment keeps the behaviour's p
   const bound = bindSlot({ style: "color:red /*" }, {}, () => ({
     style: { position: "absolute", top: "1px" },
   }));
-  expect(bound.style).toBe("color:red;position:absolute;top:1px;");
+  expect(bound.style).toBe("color:red;position:absolute;top:1px");
 });
 
 test.each([
@@ -58,45 +58,57 @@ test.each([
 );
 
 test.each([
-  ["a declaration per semicolon", "color: red; margin: 0", "color:red;margin:0;"],
+  ["a declaration per semicolon", "color: red; margin: 0", "color:red;margin:0;display:none"],
   [
     "a semicolon inside quotes or parentheses",
     `content: ";"; background: url(a;b)`,
-    `content:";";background:url(a;b);`,
+    `content:";";background:url(a;b);display:none`,
   ],
-  ["a comment, closed or not", "/* a */ color: red; /* b", "color:red;"],
-  ["a comment between two values", "margin: 1px/**/2px", "margin:1px 2px;"],
-  ["a property given twice", "color: red; color: blue", "color:red;color:blue;"],
-  ["no declaration from a part without a name or a value", "color; : red; margin:", ""],
+  ["a comment, closed or not", "/* a */ color: red; /* b", "color:red;display:none"],
+  ["a comment between two values", "margin: 1px/**/2px", "margin:1px 2px;display:none"],
+  ["a property given twice", "color: red; color: blue", "color:red;color:blue;display:none"],
+  ["no declaration from a part without a name or a value", "color; : red; margin:", "display:none"],
   [
     "a custom property with an empty value",
     "--on: ; --gap:; color: red",
-    "--on:;--gap:;color:red;",
+    "--on:;--gap:;color:red;display:none",
   ],
-  ["the important mark", "color: red !important", "color:red !important;"],
-  ["a quote left open", `content: "a`, `content:"a";`],
-  ["a parenthesis left open", "color: rgb(1, 2, 3", "color:rgb(1, 2, 3);"],
+  ["the important mark", "color: red !important", "color:red !important;display:none"],
+  ["a quote left open", `content: "a`, `content:"a";display:none`],
+  ["a parenthesis left open", "color: rgb(1, 2, 3", "color:rgb(1, 2, 3);display:none"],
   [
     "a url that holds a comment opener",
     "background-image: url(http://a.test/*.png); color: red",
-    "background-image:url(http://a.test/*.png);color:red;",
+    "background-image:url(http://a.test/*.png);color:red;display:none",
   ],
-  ["a url left open", "background-image: url(a.png", "background-image:url(a.png);"],
-  ["an escaped semicolon", "font-family: a\\;b; color: red", "font-family:a\\;b;color:red;"],
-  ["a backslash at the end", "color: red\\", "color:red;"],
-  ["a semicolon inside braces", "--x: {a; b}; color: red", "--x:{a; b};color:red;"],
-  ["a semicolon inside square brackets", "--x: [a; b]; color: red", "--x:[a; b];color:red;"],
-  ["brackets left open, closed in reverse order", "--x: {a; [b; (c", "--x:{a; [b; (c)]};"],
+  ["a url left open", "background-image: url(a.png", "background-image:url(a.png);display:none"],
+  [
+    "an escaped semicolon",
+    "font-family: a\\;b; color: red",
+    "font-family:a\\;b;color:red;display:none",
+  ],
+  ["a backslash at the end", "color: red\\", "color:red;display:none"],
+  ["a semicolon inside braces", "--x: {a; b}; color: red", "--x:{a; b};color:red;display:none"],
+  [
+    "a semicolon inside square brackets",
+    "--x: [a; b]; color: red",
+    "--x:[a; b];color:red;display:none",
+  ],
+  [
+    "brackets left open, closed in reverse order",
+    "--x: {a; [b; (c",
+    "--x:{a; [b; (c)]};display:none",
+  ],
   [
     "a closing bracket that closes no open one",
     "--x: (a]; b); color: red",
-    "--x:(a]; b);color:red;",
+    "--x:(a]; b);color:red;display:none",
   ],
   [
     "a quote left open at a line break, as a dropped declaration",
     'content: "a\n; color: red',
-    "color:red;",
+    "color:red;display:none",
   ],
 ])("a style string is written as given, one declaration after another: %s", (_, given, written) => {
-  expect(styleOf([given, { display: "none" }], theme)).toBe(`${written}display:none;`);
+  expect(styleOf([given, { display: "none" }], theme)).toBe(written);
 });

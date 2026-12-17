@@ -132,10 +132,10 @@ function presentEntries(style: JSX.CSSProperties): Declaration[] {
   );
 }
 
-function textOf(style: Style): string {
-  return (typeof style === "string" ? declarationsIn(style) : presentEntries(style))
-    .map(([property, value]) => `${property}:${value};`)
-    .join("");
+function writtenDeclarations(style: Style): string[] {
+  return (typeof style === "string" ? declarationsIn(style) : presentEntries(style)).map(
+    ([property, value]) => `${property}:${value}`,
+  );
 }
 
 export function objectStyleOf(style: unknown): JSX.CSSProperties {
@@ -168,7 +168,8 @@ export function inOrder(objects: readonly JSX.CSSProperties[]): JSX.CSSPropertie
 export function mergedStyle(pieces: readonly (Style | undefined)[]): Style | undefined {
   const given = pieces.filter((piece) => piece !== undefined);
   if (given.length === 0) return undefined;
-  if (given.some((piece) => typeof piece === "string")) return given.map(textOf).join("");
+  if (given.some((piece) => typeof piece === "string"))
+    return given.flatMap(writtenDeclarations).join(";");
   return inOrder(given.map(stylesOf));
 }
 

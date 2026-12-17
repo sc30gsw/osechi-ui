@@ -168,7 +168,7 @@ export function Tabs(rawProps: TabsProps) {
           keepMountedMode: () => props.keepMountedMode,
           look,
           autoContrast: () => props.autoContrast,
-          carried: carrierOf("Tabs", props, theme, false),
+          carried: carrierOf("Tabs", props, theme, { passesUnstyled: false }),
           indicated: () => indicators() > 0,
           indicate: () => {
             setIndicators((count) => count + 1);

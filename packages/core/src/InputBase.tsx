@@ -70,13 +70,11 @@ export function InputBase(rawProps: InputBaseProps) {
       success: look() === "success",
     }),
   });
+  const carried = carrierOf("InputBase", props, theme, { passesUnstyled: true });
   return (
     <div {...root} ref={(element) => props.rootRef?.(element)}>
       <InputWrapperContent
-        carriers={{
-          messages: carrierOf("InputBase", props, theme, true),
-          field: carrierOf("InputBase", props, theme, true),
-        }}
+        carriers={{ messages: carried, field: carried }}
         wrapper={wrapperProps(props)}
         inputId={typeof props.id === "string" ? props.id : generatedId}
         label={label()}

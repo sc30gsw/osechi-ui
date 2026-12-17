@@ -47,7 +47,7 @@ export function ModalRoot(rawProps: ModalRootProps) {
       <ModalContext
         value={{
           ...base,
-          carried: carrierOf("ModalRoot", props, theme, true),
+          carried: carrierOf("ModalRoot", props, theme, { passesUnstyled: true }),
         }}
       >
         {props.children}

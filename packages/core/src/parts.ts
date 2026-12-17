@@ -374,8 +374,10 @@ export function extend<P>(entry: ThemeComponent<P>): ThemeComponent<P> {
   return entry;
 }
 
+type PropsEveryFunctionAccepts = never;
+
 type StylesApiInput = Pick<
-  StylesApiProps<Readonly<Record<string, unknown>>, never>,
+  StylesApiProps<Readonly<Record<string, unknown>>, PropsEveryFunctionAccepts>,
   "classes" | "styles" | "vars" | "attributes" | "unstyled"
 >;
 
@@ -391,12 +393,14 @@ export type Carrier<OuterPart extends string> = <OwnPart extends string>(
   parts: CarriedStyling<OwnPart, OuterPart>["parts"],
 ) => CarriedStyling<OwnPart, OuterPart>;
 
-export function carrierOf<OuterPart extends string>(
+export function carrierOf(
   component: string,
   from: StylesApiInput,
   theme: () => OsechiTheme,
-  passesUnstyled: boolean,
-): Carrier<OuterPart> {
+  { passesUnstyled }: { readonly passesUnstyled: boolean },
+): <OwnPart extends string, OuterPart extends string>(
+  parts: CarriedStyling<OwnPart, OuterPart>["parts"],
+) => CarriedStyling<OwnPart, OuterPart> {
   return (parts) => ({ component, from, parts, theme, passesUnstyled });
 }
 

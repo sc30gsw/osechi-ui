@@ -227,7 +227,10 @@ test.for(components)(
           expect(classes.includes(token), `class "${token}"`).toBe(applied);
         }
         for (const [attribute, value] of Object.entries(attributes)) {
-          expect(valuesInAnyCase(control, attribute), attribute).toEqual([value]);
+          expect(valuesOf(control, attribute.toLowerCase()), attribute).toEqual([value]);
+          expect(valuesInAnyCase(control, attribute), `${attribute} in no other case`).toEqual([
+            value,
+          ]);
         }
         expect(valuesOf(control, component.booleanAttribute)).toEqual(flag ? [true] : []);
       }),

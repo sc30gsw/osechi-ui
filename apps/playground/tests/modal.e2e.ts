@@ -402,4 +402,70 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     await expect.poll(() => content.count()).toBe(1);
     expect(await content.isVisible()).toBe(false);
   });
+
+  test("Centered puts the dialog in the middle of the page, Full screen makes it fill the page, and the modal tells the app once each time it finished opening and closing", async ({
+    browser,
+    hydrated,
+  }) => {
+    await focusOn(browser, "modal", component);
+    const page = playwrightPage(hydrated);
+    const dialog = page.locator("[role=dialog]", { hasText: "Modal content" });
+    const isOpen = () => dialog.evaluate((node) => node.matches(":popover-open"));
+    const box = () =>
+      dialog.evaluate((node) => {
+        const { top, bottom, width } = node.getBoundingClientRect();
+        return { above: top, below: innerHeight - bottom, width, pageWidth: innerWidth };
+      });
+    const finished = page.getByText(/^The modal finished opening/);
+    const openAndSettle = async () => {
+      await page.getByRole("button", { name: "Open modal" }).click();
+      await expect.poll(isOpen).toBe(true);
+      await page.waitForFunction(() => document.getAnimations().length === 0);
+    };
+    const close = async () => {
+      await page.keyboard.press("Escape");
+      await expect.poll(isOpen).toBe(false);
+    };
+
+    expect(await finished.textContent()).toBe(
+      "The modal finished opening 0 times and closing 0 times.",
+    );
+    await openAndSettle();
+    await caption(
+      browser,
+      component,
+      "Centered and Full screen: before (off). The dialog sits below the top of the page.",
+    );
+    const below = await box();
+    expect(below.above).toBeLessThan(below.below);
+    await expect
+      .poll(() => finished.textContent())
+      .toBe("The modal finished opening 1 times and closing 0 times.");
+    await close();
+    await expect
+      .poll(() => finished.textContent())
+      .toBe("The modal finished opening 1 times and closing 1 times.");
+
+    await page.getByRole("button", { name: "Centered", exact: true }).click();
+    await openAndSettle();
+    await caption(
+      browser,
+      component,
+      "Centered: after (on). The dialog sits in the middle of the page.",
+    );
+    const centred = await box();
+    expect(Math.abs(centred.above - centred.below)).toBeLessThan(2);
+    await close();
+
+    await page.getByRole("button", { name: "Full screen", exact: true }).click();
+    await openAndSettle();
+    await caption(browser, component, "Full screen: after (on). The dialog fills the page.");
+    const filled = await box();
+    expect(filled.width).toBe(filled.pageWidth);
+    expect(filled.above).toBe(0);
+    await close();
+    await expect
+      .poll(() => finished.textContent())
+      .toBe("The modal finished opening 3 times and closing 3 times.");
+  });
 });

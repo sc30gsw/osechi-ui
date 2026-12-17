@@ -8,10 +8,17 @@ import {
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
+import { tokens } from "#/src/tokens.stylex.ts";
+
+const padding = `var(--mb-padding, ${tokens["--osechi-spacing-md"]})`;
 
 const styles = stylex.create({
   root: {
-    padding: "1rem",
+    padding,
+    paddingTop: {
+      default: 0,
+      ":only-child": padding,
+    },
   },
 });
 

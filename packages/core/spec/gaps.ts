@@ -24,7 +24,6 @@ export const parityGapItems = {
   "ColorSchemeScript 4": 'osechiHtmlProps, which gives <html> data-osechi-color-scheme="light"',
   "Group 1":
     "--group-align, --group-justify and --group-wrap on the root, under the reference's names",
-  "Modal 8": "zIndex and the Modal's variables",
   "Modal 9": "centered, fullScreen, yOffset and xOffset",
   "Modal 11": "transitionProps, onEnterTransitionEnd and onExitTransitionEnd",
   "Stack 1":

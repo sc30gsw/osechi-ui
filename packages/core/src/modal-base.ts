@@ -12,7 +12,9 @@ import type { BoxMod } from "#/src/box-mod.ts";
 import { type Behaviour, createBehaviour, dialog } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
 import { ModalStackContext } from "#/src/modal-stack-context.ts";
+import type { modalRootVariables } from "#/src/ModalRoot.variables.ts";
 import type { CarriedStyling, OpenedProps } from "#/src/parts.ts";
+import type { ScaleKey, ScaleValue, VariableProp } from "#/src/style-props.ts";
 
 export type ModalPart = "overlay" | "content" | "header" | "title" | "close" | "body";
 
@@ -33,6 +35,16 @@ export type ModalRootOwnProps = OpenedProps & {
   keepMounted?: boolean;
   /** How a kept closed Modal is hidden: `activity` by its `hidden` attribute, `display-none` also by `display: none` in its style. */
   keepMountedMode?: KeepMountedMode;
+  /** The content's width, `--modal-size`: a key of the `modal-size` scale (`md` unless given), `auto` to fit what it holds, a number of pixels or any CSS length. */
+  size?: VariableProp<typeof modalRootVariables, "modal-size", ScaleValue<"modal-size"> | "auto">;
+  /** The content's corners, `--modal-radius`: a key of the `radius` scale, a number of pixels or any CSS length; the theme's default radius unless given. */
+  radius?: VariableProp<typeof modalRootVariables, "modal-radius">;
+  /** The header's and the body's padding, `--mb-padding`: a key of the `spacing` scale (`md` unless given), a number of pixels or any CSS length. */
+  padding?: VariableProp<typeof modalRootVariables, "mb-padding">;
+  /** The content's shadow, `--mb-shadow`: a key of the `shadow` scale or any CSS box-shadow; the `md` shadow unless given. */
+  shadow?: VariableProp<typeof modalRootVariables, "mb-shadow", ScaleKey<"shadow"> | (string & {})>;
+  /** `--mb-z-index` on the root and `--overlay-z-index` on the overlay, 200 unless given. The content and the overlay are in the top layer, which stacks them over the page in the order they opened whatever their z-index, so it changes nothing a user sees. */
+  zIndex?: VariableProp<typeof modalRootVariables, "mb-z-index", number | string>;
 };
 
 type ModalBaseInput = {

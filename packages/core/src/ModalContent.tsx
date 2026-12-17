@@ -1,5 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { children, untrack } from "solid-js";
+import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import { useModal } from "#/src/modal-base.ts";
 import {
   createParts,
@@ -15,20 +16,22 @@ const styles = stylex.create({
   root: {
     backgroundColor: tokens["--osechi-color-body"],
     borderColor: tokens["--osechi-color-border"],
-    borderRadius: tokens["--osechi-radius-md"],
+    borderRadius: `var(--modal-radius, var(${defaultRadius.property}, min(2rem, ${tokens["--osechi-radius-3xl"]})))`,
     borderStyle: "solid",
     borderWidth: "1px",
+    boxShadow: `var(--mb-shadow, ${tokens["--osechi-shadow-md"]})`,
     boxSizing: "border-box",
     color: tokens["--osechi-color-text"],
     height: "fit-content",
     inset: 0,
     margin: "auto",
     maxHeight: "calc(100% - 2rem)",
-    maxWidth: "min(32rem, calc(100vw - 2rem))",
+    maxWidth: "calc(100% - 2rem)",
     overflow: "auto",
     overscrollBehavior: "contain",
     padding: 0,
-    width: "100%",
+    width: "var(--modal-size)",
+    zIndex: "var(--mb-z-index)",
   },
 });
 

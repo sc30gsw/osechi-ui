@@ -262,4 +262,9 @@ export const tokens = stylex.defineVars({
   "--osechi-loader-size-md": "1.5rem",
   "--osechi-loader-size-lg": "2rem",
   "--osechi-loader-size-xl": "2.5rem",
+  "--osechi-modal-size-xs": "20rem",
+  "--osechi-modal-size-sm": "24rem",
+  "--osechi-modal-size-md": "28rem",
+  "--osechi-modal-size-lg": "32rem",
+  "--osechi-modal-size-xl": "36rem",
 });

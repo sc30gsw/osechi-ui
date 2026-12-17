@@ -101,6 +101,22 @@ const overlayOf = (host: HTMLElement) =>
 
 const shown = (host: HTMLElement) => expect.poll(() => content(host)?.matches(":popover-open"));
 
+test("zIndex changes nothing a user sees: the open Modal stays over a page element with the highest z-index", async () => {
+  const cover = document.createElement("div");
+  Object.assign(cover.style, { position: "fixed", inset: "0", zIndex: "2147483647" });
+  document.body.append(cover);
+  try {
+    using page = mounted(true, { zIndex: -1 });
+    await shown(page.host).toBe(true);
+    const dialog = content(page.host) as HTMLElement;
+    const { left, top, width, height } = dialog.getBoundingClientRect();
+    const hit = document.elementFromPoint(left + width / 2, top + height / 2);
+    expect(dialog.contains(hit), "the dialog is under the pointer").toBe(true);
+  } finally {
+    cover.remove();
+  }
+});
+
 test("closeOnEscape false keeps the Modal open on Escape and calls no onClose", async () => {
   using page = mounted(true, { closeOnEscape: false });
   await shown(page.host).toBe(true);

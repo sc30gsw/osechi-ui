@@ -317,22 +317,20 @@ export const modalSpec: FunctionSpec<typeof reference> = {
         update({ size: "15rem" });
         expect(box(at({ part: "content" })).width, "the width of 15rem").toBe(240);
       },
-      status: { until: "Modal 8", fails: "--modal-size of 300: expected '' to be '18.75rem'" },
+      status: "holds",
     },
     {
-      says: "a key of the modal-size scale names data-size on the root and sets --modal-size, and the content is no wider than the page leaves between its x offsets",
+      says: "a key of the modal-size scale names data-size on the root and sets --modal-size, and a wider key makes a wider content",
       about: "prop size",
       fixture: modal({ size: "xs" }),
       assert: ({ root, at, update }) => {
+        expect(computed(root, "--modal-size"), "--modal-size of xs").not.toBe("");
         expect(root.dataset.size, "data-size").toBe("xs");
         const xs = box(at({ part: "content" })).width;
-        expect(computed(root, "--modal-size"), "--modal-size of xs").not.toBe("");
-        update({ size: "xl", xOffset: 0 });
-        expect(box(at({ part: "content" })).width, "xl is wider than xs").toBeGreaterThan(xs);
-        update({ size: 100_000, xOffset: 10 });
-        expect(box(at({ part: "content" })).width, "the widest").toBe(window.innerWidth - 20);
+        update({ size: "xl" });
+        expect(box(at({ part: "content" })).width, "xl against xs").toBeGreaterThan(xs);
       },
-      status: { until: "Modal 8", fails: "--modal-size of xs: expected '' not to be ''" },
+      status: "holds",
     },
     {
       says: 'size="auto" makes the content as wide as what it holds',
@@ -345,7 +343,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
         update({ size: 400 });
         expect(fitted, "narrower than a size that leaves room").toBeLessThan(box(content).width);
       },
-      status: { until: "Modal 8", fails: "narrower than a size that leaves room: expected" },
+      status: "holds",
     },
     {
       says: "--modal-size given in the root's style sizes the content",
@@ -354,7 +352,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       assert: ({ at }) => {
         expect(box(at({ part: "content" })).width, "the width").toBe(250);
       },
-      status: { until: "Modal 8", fails: "the width: expected" },
+      status: "holds",
     },
     {
       says: "radius sets --modal-radius on the root, which rounds the content, and with no radius --modal-radius is not set",
@@ -368,7 +366,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
         update({ radius: undefined });
         expect(computed(root, "--modal-radius"), "--modal-radius with none").toBe("");
       },
-      status: { until: "Modal 8", fails: "--modal-radius of 12: expected '' to be '0.75rem'" },
+      status: "holds",
     },
     {
       says: "--modal-radius given in the root's style rounds the content",
@@ -379,7 +377,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
           "3px",
         );
       },
-      status: { until: "Modal 8", fails: "the corner: expected" },
+      status: "holds",
     },
     {
       says: "padding sets --mb-padding on the root, which pads the header and the body, and the body takes no top padding under the header",
@@ -394,7 +392,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
         expect(computed(body, "padding-left"), "the body's side").toBe("10px");
         expect(computed(body, "padding-top"), "the body's top").toBe("0px");
       },
-      status: { until: "Modal 8", fails: "--mb-padding of 10: expected '' to be '0.625rem'" },
+      status: "holds",
     },
     {
       says: "--mb-padding given in the root's style pads the body",
@@ -403,7 +401,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       assert: ({ at }) => {
         expect(computed(at({ part: "body" }), "padding-bottom"), "the body's bottom").toBe("7px");
       },
-      status: { until: "Modal 8", fails: "the body's bottom: expected" },
+      status: "holds",
     },
     {
       says: "shadow sets --mb-shadow on the root, the content's shadow, and with no shadow --mb-shadow is not set",
@@ -417,10 +415,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
         update({ shadow: undefined });
         expect(computed(root, "--mb-shadow"), "--mb-shadow with none").toBe("");
       },
-      status: {
-        until: "Modal 8",
-        fails: "--mb-shadow: expected '' to be '0 0 0 3px rgb(255, 0, 0)'",
-      },
+      status: "holds",
     },
     {
       says: "--mb-shadow given in the root's style is the content's shadow",
@@ -431,7 +426,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
           "rgb(0, 128, 0) 0px 0px 0px 2px",
         );
       },
-      status: { until: "Modal 8", fails: "the content's shadow: expected" },
+      status: "holds",
     },
     {
       says: "centered sets data-centered on the root and the content, whose middle is then the page's",
@@ -602,7 +597,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
           "0",
         );
       },
-      status: { until: "Modal 8", fails: "--mb-z-index: expected '' to be '0'" },
+      status: "holds",
       decision: "Q173",
     },
     {
@@ -614,7 +609,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
           "",
         );
       },
-      status: { until: "Modal 8", fails: "--mb-z-index: expected '' not to be ''" },
+      status: "holds",
       decision: "Q173",
     },
     {

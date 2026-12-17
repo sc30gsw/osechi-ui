@@ -1,10 +1,12 @@
 import * as stylex from "@stylexjs/stylex";
+import { sizeMod } from "#/src/box-mod.ts";
 import {
   createModalBase,
   ModalContext,
   type ModalPart,
   type ModalRootOwnProps,
 } from "#/src/modal-base.ts";
+import { modalRootVariables } from "#/src/ModalRoot.variables.ts";
 import {
   type CarriedStyling,
   createParts,
@@ -16,9 +18,15 @@ import {
 } from "#/src/parts.ts";
 import { type DisplayPropName, displayPropNames } from "#/src/style-prop-table.ts";
 import { useTheme } from "#/src/theme-context.ts";
+import { tokens } from "#/src/tokens.stylex.ts";
 
 const styles = stylex.create({
   root: {
+    "--mb-padding": "initial",
+    "--mb-shadow": "initial",
+    "--mb-z-index": "200",
+    "--modal-radius": "initial",
+    "--modal-size": tokens["--osechi-modal-size-md"],
     display: "contents",
   },
 });
@@ -30,7 +38,7 @@ export type ModalRootProps = ElementProps<
   ModalPart
 >;
 
-const defaults = defaultsOf<ModalRootProps>("ModalRoot")({
+const defaults = defaultsOf<ModalRootProps>(modalRootVariables)({
   closeOnEscape: true,
   closeOnClickOutside: true,
   trapFocus: true,
@@ -44,9 +52,18 @@ export function ModalRoot(rawProps: ModalRootProps) {
   const props = withDefaults(defaults, rawProps);
   const theme = useTheme();
   const base = createModalBase(props);
-  const { root } = createParts("ModalRoot", styles, props, {
+  const { root } = createParts(modalRootVariables, styles, props, {
+    variables: {
+      "modal-size": (given) => (given.size === "auto" ? "fit-content" : given.size),
+      "modal-radius": "radius",
+      "mb-padding": "padding",
+      "mb-shadow": "shadow",
+      "mb-z-index": "zIndex",
+    },
+    mod: () => sizeMod(props.size),
     keep: [
       "children",
+      "size",
       "opened",
       "onClose",
       "stackId",

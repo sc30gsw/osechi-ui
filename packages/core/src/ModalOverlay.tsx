@@ -12,6 +12,7 @@ import { tokens } from "#/src/tokens.stylex.ts";
 
 const styles = stylex.create({
   root: {
+    "--overlay-z-index": "var(--mb-z-index)",
     backgroundColor: {
       default: tokens["--osechi-color-backdrop"],
       "[data-covered]": "transparent",
@@ -28,6 +29,7 @@ const styles = stylex.create({
       "[data-through]": "none",
     },
     width: "100%",
+    zIndex: "var(--overlay-z-index)",
   },
 });
 

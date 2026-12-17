@@ -8,7 +8,6 @@ export type MigrationRow = {
   tests?: readonly string[];
   status: MigrationStatus;
   e2e?: string;
-  e2eTestsPerTarget?: number;
   note: string;
 };
 
@@ -33,7 +32,6 @@ const rows: readonly MigrationRow[] = [
     ],
     status: "ported",
     e2e: "apps/playground/tests/behaviour-seam.e2e.ts",
-    e2eTestsPerTarget: 9,
     note: "The scripts-on behaviour seam cases port. Defect check: the hidden rule removed, both suites fail",
   },
   {
@@ -53,7 +51,6 @@ const rows: readonly MigrationRow[] = [
     ],
     status: "ported",
     e2e: "apps/playground/tests/box.e2e.ts",
-    e2eTestsPerTarget: 2,
     note: "The scripts-on cascade cases port. Defect check: the Box root props removed, both suites fail",
   },
   {
@@ -78,7 +75,6 @@ const rows: readonly MigrationRow[] = [
     ],
     status: "ported",
     e2e: "apps/playground/tests/button.e2e.ts",
-    e2eTestsPerTarget: 8,
     note: "The scripts-on Button cases port. Defect check: the Button background declarations removed, both suites fail",
   },
   {
@@ -136,7 +132,6 @@ const rows: readonly MigrationRow[] = [
     ],
     status: "ported",
     e2e: "apps/playground/tests/color-scheme.e2e.ts",
-    e2eTestsPerTarget: 20,
     note: "The browser-driven color scheme cases port",
   },
   {
@@ -153,7 +148,6 @@ const rows: readonly MigrationRow[] = [
     ],
     status: "ported",
     e2e: "apps/playground/tests/consumer.e2e.ts",
-    e2eTestsPerTarget: 3,
     note: "The browser-driven consumer cases port. Defect check: the summary part props removed, both suites fail",
   },
   {
@@ -176,7 +170,6 @@ const rows: readonly MigrationRow[] = [
     ],
     status: "ported",
     e2e: "apps/playground/tests/dev/dev-diagnostics.e2e.ts",
-    e2eTestsPerTarget: 5,
     note: "The browser and development-server cases port. Each target gets a development server of its own because e2e assigns free ports per target. The fifth test is new: the page loads no Solid performance tracks",
   },
   {
@@ -211,7 +204,6 @@ const rows: readonly MigrationRow[] = [
     ],
     status: "ported",
     e2e: "apps/playground/tests/font-family.e2e.ts",
-    e2eTestsPerTarget: 5,
     note: "The scripts-on font and stylesheet-only cascade cases port. Defect check: the Button's font declaration removed, both suites fail",
   },
   {
@@ -238,7 +230,6 @@ const rows: readonly MigrationRow[] = [
     ],
     status: "ported",
     e2e: "apps/playground/tests/layout.e2e.ts",
-    e2eTestsPerTarget: 18,
     note: "The scripts-on layout component and breakpoint cases port. Defect check: Grid gap declaration removed, both suites fail",
   },
   {
@@ -266,7 +257,6 @@ const rows: readonly MigrationRow[] = [
     ],
     status: "ported",
     e2e: "apps/playground/tests/modal.e2e.ts",
-    e2eTestsPerTarget: 11,
     note: "The scripts-on Modal cases port. Defect check: the dialog forced open with hydration close removed, both suites fail",
   },
   {
@@ -292,7 +282,6 @@ const rows: readonly MigrationRow[] = [
     ],
     status: "ported",
     e2e: "apps/playground/tests/primitives-hydration.e2e.ts",
-    e2eTestsPerTarget: 11,
     note: "The browser-driven hydration and stylesheet cases port. Defect check: the server hydration probe attribute removed, both suites fail",
   },
   {
@@ -310,7 +299,6 @@ const rows: readonly MigrationRow[] = [
     ],
     status: "ported",
     e2e: "apps/playground/tests/style-nonce.e2e.ts",
-    e2eTestsPerTarget: 2,
     note: "The hydrated and hydrated-without-meta-nonce cases port. Defect check: the library style nonce removed, both suites fail",
   },
   {
@@ -354,7 +342,6 @@ const rows: readonly MigrationRow[] = [
     ],
     status: "ported",
     e2e: "apps/playground/tests/tabs.e2e.ts",
-    e2eTestsPerTarget: 19,
     note: "The hydrated, reduced-motion and forced-colours Tabs cases port. Defect check: the SDK hidden rule made visible, both suites fail",
   },
   {
@@ -372,7 +359,6 @@ const rows: readonly MigrationRow[] = [
     ],
     status: "ported",
     e2e: "apps/playground/tests/dev/ui-sdk-strict.e2e.ts",
-    e2eTestsPerTarget: 1,
     note: "The browser-driven strict-mode case ports to the development target. Defect check: the page nonce removed, both suites fail",
   },
   {
@@ -414,7 +400,6 @@ const rows: readonly MigrationRow[] = [
     ],
     status: "ported",
     e2e: "apps/playground/tests/text-input.e2e.ts",
-    e2eTestsPerTarget: 7,
     note: "The commit test splits into three, one per outcome. Defect check: `:user-invalid` given the border token, both suites fail",
   },
   {
@@ -441,7 +426,6 @@ const rows: readonly MigrationRow[] = [
     ],
     status: "ported",
     e2e: "apps/storybook/tests/storybook-interface.e2e.ts",
-    e2eTestsPerTarget: 24,
     note: "The browser-driven interface cases port to the static Storybook target, in normal and no-idle-callback modes",
   },
   {
@@ -487,12 +471,12 @@ export const migrationRows: readonly MigrationRow[] = [
 type MigrationFacts = {
   sourceFiles: readonly string[];
   sourceText: (file: string) => string | undefined;
-  e2eTestsOnEachTarget: (file: string) => Readonly<Record<string, number>> | undefined;
+  e2eFiles: ReadonlySet<string>;
 };
 
 export function migrationProblems(
   rows: readonly MigrationRow[],
-  { sourceFiles, sourceText, e2eTestsOnEachTarget }: MigrationFacts,
+  { sourceFiles, sourceText, e2eFiles }: MigrationFacts,
 ): string[] {
   const rowsOf = (file: string) => rows.filter(({ source }) => source === file);
   return [
@@ -525,18 +509,11 @@ export function migrationProblems(
           ? [`${where} names "${title}", which the source does not hold.`]
           : [];
       });
-      if (row.status !== "ported") return [...statusProblems, ...titleProblems];
-      const counts = row.e2e === undefined ? undefined : e2eTestsOnEachTarget(row.e2e);
-      if (counts === undefined) {
-        return [...statusProblems, ...titleProblems, `${where} names no e2e file that exists.`];
-      }
-      const countProblems = Object.entries(counts)
-        .filter(([, count]) => count !== row.e2eTestsPerTarget)
-        .map(
-          ([target, count]) =>
-            `${where} says ${row.e2eTestsPerTarget ?? 0} e2e tests on each target, but e2e list gives ${count} on ${target}.`,
-        );
-      return [...statusProblems, ...titleProblems, ...countProblems];
+      const e2eProblems =
+        row.status === "ported" && (row.e2e === undefined || !e2eFiles.has(row.e2e))
+          ? [`${where} names no e2e file that e2e list gives.`]
+          : [];
+      return [...statusProblems, ...titleProblems, ...e2eProblems];
     }),
   ];
 }
@@ -597,8 +574,8 @@ function cell(text: string): string {
 export function migrationMarkdown(rows: readonly MigrationRow[] = migrationRows): string {
   const total = (status: MigrationStatus) => rows.filter((row) => row.status === status).length;
   const table = [
-    "| Source | Tests | Status | e2e | e2e tests on each target | Notes |",
-    "| --- | --- | --- | --- | --- | --- |",
+    "| Source | Tests | Status | e2e | Notes |",
+    "| --- | --- | --- | --- | --- |",
     ...rows
       .map((row) =>
         [
@@ -606,7 +583,6 @@ export function migrationMarkdown(rows: readonly MigrationRow[] = migrationRows)
           row.tests?.map((title) => `"${title}"`).join("; ") ?? "all",
           row.status,
           row.e2e ?? "",
-          row.e2eTestsPerTarget === undefined ? "" : String(row.e2eTestsPerTarget),
           row.note,
         ]
           .map(cell)

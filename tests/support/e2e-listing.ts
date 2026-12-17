@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 type ListedPair = { file: string; title: string; target: string; kind: string };
-export type E2eListing = { pairs: readonly ListedPair[] } | { refused: string };
+type E2eListing = { pairs: readonly ListedPair[] } | { refused: string };
 
 function e2e(args: readonly string[]): { status: number | null; stdout: string; stderr: string } {
   return spawnSync(join(repositoryRoot, "node_modules/.bin/e2e"), args, {

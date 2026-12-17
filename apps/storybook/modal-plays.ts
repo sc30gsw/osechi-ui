@@ -1,12 +1,12 @@
-import { expect, type Mock, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, type Mock, userEvent, waitFor, within } from "storybook/test";
 
 type Canvas = ReturnType<typeof within>;
 
 type Play = (context: { readonly canvas: Canvas }) => Promise<void>;
 
 type TransitionHandlers = {
-  readonly onEnterTransitionEnd?: Mock | (() => void);
-  readonly onExitTransitionEnd?: Mock | (() => void);
+  readonly onEnterTransitionEnd: Mock;
+  readonly onExitTransitionEnd: Mock;
 };
 
 export const opener = "Open settings";
@@ -174,18 +174,47 @@ export const modalPlays = {
   },
 } satisfies Record<string, Play>;
 
-export async function callsItsTransitionHandlersOnce({
-  args,
-  canvas,
-}: {
-  readonly args: TransitionHandlers;
-  readonly canvas: Canvas;
-}): Promise<void> {
+async function callsItsTransitionHandlersOnce(
+  handlers: TransitionHandlers,
+  canvas: Canvas,
+): Promise<void> {
   const dialog = await dialogAfterOpening(canvas);
-  await waitFor(() => expect(args.onEnterTransitionEnd).toHaveBeenCalledOnce());
-  await expect(args.onExitTransitionEnd).not.toHaveBeenCalled();
+  await waitFor(() => expect(handlers.onEnterTransitionEnd).toHaveBeenCalledOnce());
+  await expect(handlers.onExitTransitionEnd).not.toHaveBeenCalled();
   await userEvent.click(closeButtonOf(dialog));
-  await waitFor(() => expect(args.onExitTransitionEnd).toHaveBeenCalledOnce());
+  await waitFor(() => expect(handlers.onExitTransitionEnd).toHaveBeenCalledOnce());
   await expect(dialog).not.toBeVisible();
-  await expect(args.onEnterTransitionEnd).toHaveBeenCalledOnce();
+  await expect(handlers.onEnterTransitionEnd).toHaveBeenCalledOnce();
+}
+
+export function modalLookStories() {
+  const handlers: TransitionHandlers = { onEnterTransitionEnd: fn(), onExitTransitionEnd: fn() };
+  return {
+    Centered: { args: { centered: true }, play: modalPlays.centered },
+    BelowTheTop: { args: { centered: false }, play: modalPlays.notCentered },
+    FullScreen: { args: { fullScreen: true }, play: modalPlays.fullScreen },
+    NotFullScreen: { args: { fullScreen: false }, play: modalPlays.notFullScreen },
+    WithItsOwnLook: {
+      args: {
+        size: "lg",
+        radius: "xs",
+        padding: "lg",
+        shadow: "xl",
+        zIndex: 300,
+        yOffset: 40,
+        xOffset: 24,
+      },
+      play: modalPlays.withItsOwnLook,
+    },
+    SizedToItsContent: { args: { size: "auto" }, play: modalPlays.sizedToItsContent },
+    WithAScaleTransition: {
+      args: { transitionProps: { transition: "scale", duration: 150 } },
+      play: modalPlays.withAScaleTransition,
+    },
+    CallsItsTransitionHandlersOnce: {
+      args: handlers,
+      play: ({ canvas }: { readonly canvas: Canvas }) =>
+        callsItsTransitionHandlersOnce(handlers, canvas),
+    },
+  } as const;
 }

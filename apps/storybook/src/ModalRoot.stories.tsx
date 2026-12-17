@@ -4,12 +4,7 @@ import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
-import {
-  callsItsTransitionHandlersOnce,
-  dialogAfterOpening,
-  modalPlays,
-  opener,
-} from "#/modal-plays.ts";
+import { dialogAfterOpening, modalLookStories, modalPlays, opener } from "#/modal-plays.ts";
 
 const meta = {
   component: Modal.Root,
@@ -149,50 +144,20 @@ export const LocksThePageScrollWithLockScroll: Story = {
   play: modalPlays.locksThePageScroll,
 };
 
-export const Centered: Story = {
-  args: { centered: true },
-  play: modalPlays.centered,
-};
+const look = modalLookStories();
 
-export const BelowTheTop: Story = {
-  args: { centered: false },
-  play: modalPlays.notCentered,
-};
+export const Centered: Story = look.Centered;
 
-export const FullScreen: Story = {
-  args: { fullScreen: true },
-  play: modalPlays.fullScreen,
-};
+export const BelowTheTop: Story = look.BelowTheTop;
 
-export const NotFullScreen: Story = {
-  args: { fullScreen: false },
-  play: modalPlays.notFullScreen,
-};
+export const FullScreen: Story = look.FullScreen;
 
-export const WithItsOwnLook: Story = {
-  args: {
-    size: "lg",
-    radius: "xs",
-    padding: "lg",
-    shadow: "xl",
-    zIndex: 300,
-    yOffset: 40,
-    xOffset: 24,
-  },
-  play: modalPlays.withItsOwnLook,
-};
+export const NotFullScreen: Story = look.NotFullScreen;
 
-export const SizedToItsContent: Story = {
-  args: { size: "auto" },
-  play: modalPlays.sizedToItsContent,
-};
+export const WithItsOwnLook: Story = look.WithItsOwnLook;
 
-export const WithAScaleTransition: Story = {
-  args: { transitionProps: { transition: "scale", duration: 150 } },
-  play: modalPlays.withAScaleTransition,
-};
+export const SizedToItsContent: Story = look.SizedToItsContent;
 
-export const CallsItsTransitionHandlersOnce: Story = {
-  args: { onEnterTransitionEnd: fn(), onExitTransitionEnd: fn() },
-  play: callsItsTransitionHandlersOnce,
-};
+export const WithAScaleTransition: Story = look.WithAScaleTransition;
+
+export const CallsItsTransitionHandlersOnce: Story = look.CallsItsTransitionHandlersOnce;

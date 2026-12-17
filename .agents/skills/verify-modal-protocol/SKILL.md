@@ -54,6 +54,7 @@ No model checker runs on a Solid component, so this is not a proof. The test use
 ## What a pass does not cover
 
 - A modal that is open at first load. The server renders it closed.
+- A change to `keepMounted` or to the theme while the modal is open. The typed text survives it because `createModalBase` memoises whether the content mounts, which `packages/core/tests/modal.browser.test.tsx` pins and this check does not.
 - Two modals open together, or a modal opened from inside another.
 - Touch, the mobile back gesture, and Escape pressed while a field inside the dialog consumes it.
 - Focus returning to the button that opened the dialog. Safari does not focus a button on press, so the check does not require it.

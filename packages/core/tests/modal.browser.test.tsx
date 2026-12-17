@@ -195,6 +195,7 @@ test(
     const [dialog, overlay] = ["[role=dialog]", "[data-slot=dialog-backdrop]"].map(
       (selector) => page.host.querySelectorAll<HTMLElement>(selector)[1] as HTMLElement,
     );
+    await expect.poll(() => dialog.getAnimations().length).toBe(0);
     const open = getComputedStyle(dialog);
     expect(open.transitionProperty, "the content's property").toBe("transform");
     expect(open.transitionDelay, "the content's enter delay").toBe("0s");

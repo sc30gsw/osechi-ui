@@ -4,6 +4,7 @@ import { ghApiJson, ghApiText } from "#/scripts/github-api.ts";
 import {
   owedOf,
   problemOf,
+  type Receipt,
   receiptsInLog,
   receiptsJobIdOf,
   mayHoldReceipts,
@@ -18,16 +19,20 @@ const pageSize = 100;
 const pagesToRead = 3;
 
 function receiptsOfRun(run: number) {
-  const jobs = ghApiJson(`repos/{owner}/{repo}/actions/runs/${run}/jobs`, [
-    "-X",
-    "GET",
-    "-f",
-    "per_page=100",
-  ]);
-  const job = receiptsJobIdOf(jobs);
-  return job === undefined
-    ? []
-    : receiptsInLog(ghApiText(`repos/{owner}/{repo}/actions/jobs/${job}/logs`));
+  try {
+    const jobs = ghApiJson(`repos/{owner}/{repo}/actions/runs/${run}/jobs`, [
+      "-X",
+      "GET",
+      "-f",
+      "per_page=100",
+    ]);
+    const job = receiptsJobIdOf(jobs);
+    return job === undefined
+      ? []
+      : receiptsInLog(ghApiText(`repos/{owner}/{repo}/actions/jobs/${job}/logs`));
+  } catch {
+    return [];
+  }
 }
 
 function runsOf(filters: readonly string[]): number[] {
@@ -48,6 +53,35 @@ function runsOf(filters: readonly string[]): number[] {
   return found;
 }
 
+function owedAt(base: string, head: string) {
+  const mergeBase = gitRun(["merge-base", base, head]);
+  if (mergeBase.status !== 0)
+    throw new Error(`git cannot find the merge-base of ${base} and ${head}.`);
+  const from = mergeBase.stdout.trim();
+  return owedOf(
+    withTrees(from, head, (fromTree, headTree) =>
+      coverageOf({ commit: from, tree: fromTree }, { commit: head, tree: headTree }),
+    ),
+  );
+}
+
+function stillOwedAfterReading(branch: string, owed: Receipt[]) {
+  const seen = new Set<number>();
+  let left = owed;
+  for (const listRuns of [
+    () => runsOf([`branch=${branch}`]),
+    () => runsOf(["event=workflow_dispatch"]),
+  ]) {
+    for (const run of left.length === 0 ? [] : listRuns()) {
+      if (left.length === 0) break;
+      if (seen.has(run)) continue;
+      seen.add(run);
+      left = stillOwed(left, receiptsOfRun(run));
+    }
+  }
+  return left;
+}
+
 function main(): number {
   const { values } = parseArgs({
     strict: false,
@@ -59,29 +93,14 @@ function main(): number {
     return 2;
   }
   try {
-    const mergeBase = gitRun(["merge-base", base, head]);
-    if (mergeBase.status !== 0)
-      throw new Error(`git cannot find the merge-base of ${base} and ${head}.`);
-    const from = mergeBase.stdout.trim();
-    let owed = owedOf(
-      withTrees(from, head, (fromTree, headTree) =>
-        coverageOf({ commit: from, tree: fromTree }, { commit: head, tree: headTree }),
-      ),
-    );
+    const owed = owedAt(base, head);
     if (owed.length === 0) {
       console.log("No check skill's covered tree changed, so no receipt is owed.");
       return 0;
     }
-    const runs = [
-      ...new Set([...runsOf([`branch=${branch}`]), ...runsOf(["event=workflow_dispatch"])]),
-    ];
-    for (const run of runs) {
-      if (owed.length === 0) break;
-      const found = receiptsOfRun(run);
-      owed = stillOwed(owed, found);
-    }
-    for (const receipt of owed) console.error(problemOf(receipt, branch));
-    return owed.length === 0 ? 0 : 1;
+    const left = stillOwedAfterReading(branch, owed);
+    for (const receipt of left) console.error(problemOf(receipt, branch));
+    return left.length === 0 ? 0 : 1;
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
     return 2;

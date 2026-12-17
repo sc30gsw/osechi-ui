@@ -30,14 +30,17 @@ import { exportsOf, parse } from "#/scripts/syntax.ts";
 import {
   buildOutputs,
   coveredCellsOf,
+  coveredCodeHeader,
   coveredEntriesOf,
   formalSkillPrefix,
   ignoredByGit,
   namedPathIsThere,
   skillDocuments,
+  skillsSelectedByNoCode,
   verificationSkillKind,
   verificationSkillPrefix,
 } from "#/scripts/verification-skills.ts";
+import { featureTitleProblems, stringsOfFile } from "#/scripts/rule-holdings.ts";
 import { tableLinesOf, uncompactRowsOf } from "#/scripts/rules-table.ts";
 import { parseMarkdown } from "#/scripts/markdown.ts";
 import { validateChecks, type Run, type SkillChecks } from "#/scripts/skill-checks.ts";
@@ -704,6 +707,49 @@ test("every covered-code entry of a check skill that names no catalog dependency
 
   expect(violations).toEqual([]);
 });
+
+test(
+  "every check and formal skill heads the column that names the code it checks Covered code, so a change to that code selects the skill",
+  { tags: ["rule:check-skill-covered-code-header"] },
+  () => {
+    const table = (head: string) =>
+      `## Covered code\n\n| ${head} | What this skill checks |\n| --- | --- |\n| \`packages/core/src/accordion-focus.ts\`: \`focusStep\` | The kernel. |\n`;
+
+    expect(
+      skillsSelectedByNoCode(repositoryRoot, [
+        { name: "verify-formal-source", text: table("Source") },
+        { name: "verify-formal-covered", text: table(coveredCodeHeader) },
+      ]),
+    ).toEqual([expect.stringContaining(".agents/skills/verify-formal-source/SKILL.md:")]);
+  },
+);
+
+test(
+  "each line of a feature file names, for every test title it quotes after a test file, a file from the repository root that holds that title",
+  { tags: ["rule:feature-line-names-title-file"] },
+  () => {
+    const e2e = "apps/storybook/tests/storybook-interface.e2e.ts";
+    const vitest = "apps/storybook/tests/storybook-interface.test.ts";
+    const held: Record<string, readonly string[]> = {
+      [e2e]: stringsOfFile(
+        e2e,
+        'const block = "Storybook\'s own interface, built";\ntest.describe(block, () => {\n  test("the sidebar lists every component the story index holds", () => {});\n  test(`axe finds no violation in the ${scheme} scheme`, () => {});\n});\n',
+      ),
+      [vitest]: stringsOfFile(vitest, 'test("the static build passes", () => {});\n'),
+    };
+    const lines = [
+      `- **Sidebar.** \`${vitest}\` drives "the sidebar lists every component the story index holds".`,
+      `- **Sidebar.** \`${e2e}\` drives "the sidebar lists every component" in the block "Storybook's own interface, built".`,
+      `- **Axe.** \`${e2e}\` drives "axe finds no violation in the %s scheme", and \`${vitest}\` drives "the static build passes".`,
+      '- **Claim.** Check "Use a work address" and set `mod="active"`. `storybook-interface.e2e.ts` drives "the static build passes".',
+    ];
+
+    expect(featureTitleProblems("features/a.md", lines.join("\n"), (file) => held[file])).toEqual([
+      `features/a.md:1: \`${vitest}\` holds no string that starts "the sidebar lists every component the story index holds". Name the file that holds the test, or copy its title or the start of it, with %s for each \${…} of a template.`,
+      "features/a.md:4 names `storybook-interface.e2e.ts`, which is no file from the repository root. Write its whole path.",
+    ]);
+  },
+);
 
 test("no project-owned skill copies a version from the catalog", () => {
   const versions = Object.entries(pnpmSettings().catalog)

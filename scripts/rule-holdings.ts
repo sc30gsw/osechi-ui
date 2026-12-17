@@ -29,6 +29,7 @@ type StoryReference = {
 
 const backtickedSpan = /`([^`]+)`/g;
 const concreteTestFile = /^(?:[A-Za-z0-9_.-]+\/)*[A-Za-z0-9_.-]+\.(?:test|e2e)\.(?:ts|tsx|mjs|js)$/;
+const codeSpanOrQuote = /`([^`]*)`|"([^"]+)"/g;
 const verifySkillName = /^verify-[a-z0-9-]+$/;
 const storyListInFile =
   /stor(?:y|ies)\s+((?:`[A-Z][A-Za-z0-9]*`(?:,\s*and\s+|,\s*|\s+and\s+)?)+)\s+in\s+`([^`]+\.stories\.tsx)`/gi;
@@ -43,6 +44,41 @@ function backtickedIn(text: string): string[] {
 
 function testFilesIn(text: string): string[] {
   return [...new Set(backtickedIn(text).filter((token) => concreteTestFile.test(token)))];
+}
+
+type DrivenTitle = { readonly file: string; readonly title: string };
+
+function drivenTitlesIn(line: string): DrivenTitle[] {
+  let file: string | undefined;
+  return [...line.matchAll(codeSpanOrQuote)].flatMap(([, code, title]) => {
+    if (code !== undefined && concreteTestFile.test(code)) file = code;
+    return title === undefined || file === undefined ? [] : [{ file, title }];
+  });
+}
+
+export function featureTitleProblems(
+  path: string,
+  text: string,
+  titlesIn: (file: string) => readonly string[] | undefined,
+): string[] {
+  return text.split("\n").flatMap((line, index) => {
+    const where = `${path}:${index + 1}`;
+    const driven = Map.groupBy(drivenTitlesIn(line), ({ file }) => file);
+    return [...driven].flatMap(([file, titles]) => {
+      const held = titlesIn(file);
+      if (held === undefined) {
+        return [
+          `${where} names \`${file}\`, which is no file from the repository root. Write its whole path.`,
+        ];
+      }
+      return titles
+        .filter(({ title }) => !held.some((found) => found.startsWith(title)))
+        .map(
+          ({ title }) =>
+            `${where}: \`${file}\` holds no string that starts "${title}". Name the file that holds the test, or copy its title or the start of it, with %s for each \${…} of a template.`,
+        );
+    });
+  });
 }
 
 function storyReferencesIn(text: string): StoryReference[] {
@@ -331,6 +367,18 @@ function collectTaggedTests(
     }
   }
   node.forEachChild((child) => collectTaggedTests(child, file, source, comments, found));
+}
+
+function stringTextOf(node: ts.Node): string | undefined {
+  if (ts.isStringLiteralLikeNode(node)) return node.text;
+  if (!ts.isTemplateExpression(node)) return undefined;
+  return node.head.text + node.templateSpans.map(({ literal }) => `%s${literal.text}`).join("");
+}
+
+export function stringsOfFile(file: string, text: string): string[] {
+  return descendants(parseText(text, file.endsWith(".tsx") ? ".tsx" : ".ts")).flatMap(
+    (node) => stringTextOf(node) ?? [],
+  );
 }
 
 export function taggedTestsIn(file: string, text: string): TaggedTest[] {

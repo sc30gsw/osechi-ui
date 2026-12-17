@@ -47,6 +47,18 @@ export function coveredEntriesOf(text: string, root: string, skill: string): str
   ];
 }
 
+export function skillsSelectedByNoCode(
+  root: string,
+  skills: readonly { readonly name: string; readonly text: string }[],
+): string[] {
+  return skills
+    .filter(({ name, text }) => coveredEntriesOf(text, root, name).length < 2)
+    .map(
+      ({ name }) =>
+        `.agents/skills/${name}/SKILL.md: no table has a \`${coveredCodeHeader}\` column, so affectedSkills selects the skill only for its own checks.ts. Head the column that names the code it checks \`${coveredCodeHeader}\`.`,
+    );
+}
+
 export function coveredPathsForDigest(text: string, root: string, skill: string): string[] {
   return [
     ...new Set(

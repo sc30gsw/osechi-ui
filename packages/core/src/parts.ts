@@ -679,7 +679,7 @@ export function createParts(
   const resolvers = [...own, stylePropResolver(rest)];
   const wraps = options?.wraps;
   const rootIsGivenAFunction = () =>
-    props.renderRoot === undefined && typeof props.component === "function";
+    !isGiven(props.renderRoot) && typeof props.component === "function";
   const wrapsAComponent = () => wraps !== undefined || rootIsGivenAFunction();
   const wrappedParts = () => (wraps ?? []).filter((name) => name !== rootPart);
   const stylesApi = merge(

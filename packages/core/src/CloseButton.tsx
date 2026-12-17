@@ -4,6 +4,7 @@ import { children, Show } from "solid-js";
 import { sizeMod } from "#/src/box-mod.ts";
 import { callHandler } from "#/src/call-handler.ts";
 import { closeButtonVariables } from "#/src/CloseButton.variables.ts";
+import { isGiven } from "#/src/create-theme.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import {
   createParts,
@@ -145,7 +146,7 @@ export function CloseButton<T extends ValidComponent = "button">(rawProps: Close
       },
     ],
   });
-  const isNativeButton = () => props.renderRoot === undefined && props.component === "button";
+  const isNativeButton = () => !isGiven(props.renderRoot) && props.component === "button";
   const handleClick = (event: MouseEvent) => {
     if (props.disabled) {
       event.preventDefault();

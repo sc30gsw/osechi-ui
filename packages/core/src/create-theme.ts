@@ -280,8 +280,11 @@ function redeclaredPalettesOf(
   );
 }
 
-function paletteTokenDeclarationsOf(own: readonly NamedPalette[], merged: OsechiTheme): string[] {
-  return own.flatMap(([name, palette]) => [
+function paletteTokenDeclarationsOf(
+  palettes: readonly NamedPalette[],
+  merged: OsechiTheme,
+): string[] {
+  return palettes.flatMap(([name, palette]) => [
     ...paletteShadesOf(palette).map(
       (value, shade) => `${paletteToken(name, shadeNumbers[shade])}:${value};`,
     ),

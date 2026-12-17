@@ -617,20 +617,24 @@ export const osechiProviderSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
-      says: "getContrastColor gives a theme palette and a CSS colour the black of a light colour or the white of a dark one, by the theme's luminanceThreshold",
+      says: "getContrastColor gives a theme palette's shade and a CSS colour the black of a light colour or the white of a dark one, by the theme's luminanceThreshold, and a theme palette without a shade its own contrast token",
       about: "export getContrastColor",
       fixture: fixture("Box", {}, "Content"),
       assert: ({ exports }) => {
         const getContrastColor = colorFunction(exports, "getContrastColor");
+        const getThemeColor = colorFunction(exports, "getThemeColor");
         const contrastOf = (color: string, theme: object = {}) =>
           getContrastColor({ color, theme });
         const [onLight, onDark] = [contrastOf("white"), contrastOf("black")];
         expect(onLight, "white and black").not.toBe(onDark);
         const theme = { colors: { brand: brandShades } };
-        expect(contrastOf("brand", theme), "brand").toBe(onLight);
+        expect(contrastOf("brand.6", theme), "brand.6").toBe(onLight);
         expect(contrastOf("brand.9", theme), "brand.9").toBe(onDark);
-        expect(contrastOf("brand", { ...theme, luminanceThreshold: 0.5 }), "threshold 0.5").toBe(
+        expect(contrastOf("brand.6", { ...theme, luminanceThreshold: 0.5 }), "threshold 0.5").toBe(
           onDark,
+        );
+        expect(contrastOf("brand", { ...theme, primaryShade: 9 }), "brand").toBe(
+          getThemeColor("brand.contrast", theme),
         );
         expect(contrastOf("#fefefe"), "a light hex").toBe(onLight);
         expect(contrastOf("#123456"), "a dark hex").toBe(onDark);
@@ -644,6 +648,8 @@ export const osechiProviderSpec: FunctionSpec<typeof reference> = {
       assert: ({ container, exports, root }) => {
         const getPrimaryContrastColor = colorFunction(exports, "getPrimaryContrastColor");
         const getContrastColor = colorFunction(exports, "getContrastColor");
+        const getThemeColor = colorFunction(exports, "getThemeColor");
+        const theme = { primaryColor: "brand", colors: { brand: brandShades } };
         expect(
           painted(container, getPrimaryContrastColor({}, "light"), "light", "color"),
           "light",
@@ -651,13 +657,9 @@ export const osechiProviderSpec: FunctionSpec<typeof reference> = {
         expect(getPrimaryContrastColor({ autoContrast: false }, "dark"), "autoContrast").toBe(
           getContrastColor({ color: "blue", theme: {}, autoContrast: false }),
         );
-        expect(
-          getPrimaryContrastColor(
-            { primaryColor: "brand", colors: { brand: brandShades } },
-            "dark",
-          ),
-          "a theme palette",
-        ).toBe(getContrastColor({ color: "#fefefe", theme: {} }));
+        expect(getPrimaryContrastColor(theme, "dark"), "a theme palette").toBe(
+          getThemeColor("brand.contrast", theme),
+        );
       },
       status: "holds",
     },

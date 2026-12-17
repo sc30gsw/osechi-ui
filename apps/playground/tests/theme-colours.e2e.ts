@@ -51,7 +51,7 @@ describe("the theme's colours in a freshly hydrated page", () => {
         `var(--osechi-color-${palette}-6)`,
       );
       expect(await read(themeColoursNames.contrastColor(palette)).textContent()).toBe(
-        "var(--osechi-color-black,#000)",
+        `var(--osechi-color-${palette}-contrast)`,
       );
 
       await caption(

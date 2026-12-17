@@ -24,9 +24,26 @@ type Probe = {
   theme: unknown;
   scheme: "light" | "dark" | undefined;
   props?: Record<string, unknown>;
+  probe?: string;
 };
 
-function painted({ theme, scheme, props = {} }: Probe, property: string): string {
+function childrenOf(props: Record<string, unknown>, buttons: number, probe: string | undefined) {
+  const shown = Array.from({ length: buttons }, () =>
+    createComponent(library.Button, { ...props, children: "Save" }),
+  );
+  if (probe === undefined) return shown;
+  const span = document.createElement("span");
+  span.dataset.probe = "";
+  span.style.color = probe;
+  return [...shown, span];
+}
+
+function readFrom(island: HTMLElement, probe: string | undefined, property: string): string {
+  const read = island.querySelector(probe === undefined ? "button" : "[data-probe]") ?? island;
+  return getComputedStyle(read).getPropertyValue(property);
+}
+
+function painted({ theme, scheme, props = {}, probe }: Probe, property: string): string {
   const host = document.createElement("div");
   host.id = "themed";
   const island = document.createElement("div");
@@ -39,14 +56,12 @@ function painted({ theme, scheme, props = {} }: Probe, property: string): string
         theme: theme as Library.OsechiTheme,
         cssVariablesSelector: "#themed",
         get children() {
-          return createComponent(library.Button, { ...props, children: "Save" });
+          return childrenOf(props, 1, probe);
         },
       }),
     island,
   );
-  const value = getComputedStyle(island.querySelector("button") ?? island).getPropertyValue(
-    property,
-  );
+  const value = readFrom(island, probe, property);
   dispose();
   host.remove();
   return value;
@@ -228,10 +243,11 @@ type Nested = {
   props?: Record<string, unknown>;
   buttons?: number;
   scheme?: "light" | null;
+  probe?: string;
 };
 
 function paintedInside(
-  { outer, inner, props = {}, buttons = 1, scheme = "light" }: Nested,
+  { outer, inner, props = {}, buttons = 1, scheme = "light", probe }: Nested,
   property: string,
 ): string {
   const host = document.createElement("div");
@@ -251,18 +267,14 @@ function paintedInside(
             theme: inner as Library.OsechiTheme,
             cssVariablesSelector: "#inner",
             get children() {
-              return Array.from({ length: buttons }, () =>
-                createComponent(library.Button, { ...props, children: "Save" }),
-              );
+              return childrenOf(props, buttons, probe);
             },
           });
         },
       }),
     island,
   );
-  const value = getComputedStyle(island.querySelector("button") ?? island).getPropertyValue(
-    property,
-  );
+  const value = readFrom(island, probe, property);
   dispose();
   host.remove();
   return value;
@@ -391,7 +403,12 @@ test(
       paintedInside({ outer, inner, props: { color: "brand.4" } }, background),
     );
     expect(inSrgb(button("color"))).toBe(
-      inSrgb(library.getContrastColor({ color: "brand", theme: merged })),
+      inSrgb(
+        paintedInside(
+          { outer, inner, probe: library.getContrastColor({ color: "brand", theme: merged }) },
+          "color",
+        ),
+      ),
     );
     expect(inSrgb(button("color"))).toBe(
       inSrgb(paintedInside({ outer, inner, props: { color: "brand.4" } }, "color")),
@@ -474,6 +491,43 @@ test(
         painted({ theme, scheme: "light", props: { color: "brand" } }, "color"),
         JSON.stringify(primaryShade),
       ).toBe(testColours.olive);
+    }
+  },
+);
+
+test(
+  "under a theme's primaryShade a palette's text is its own contrast token, the text getContrastColor and getPrimaryContrastColor give, and the default shade given as primaryShade paints the text it paints when not given",
+  { tags: ["rule:theme-colour-keys"] },
+  () => {
+    const black = "rgb(4, 5, 6)";
+    const accent = library.virtualColor({ name: "accent", light: "brand", dark: "brand" });
+    const cases = [
+      { theme: { colors: { blue: brand }, black }, color: "blue" },
+      { theme: { colors: { brand }, primaryColor: "brand", black }, color: undefined },
+      { theme: { colors: { brand, accent }, black }, color: "accent" },
+    ] as const;
+    for (const { theme, color } of cases) {
+      for (const given of [theme, { ...theme, primaryShade: 6 as const }]) {
+        const label = JSON.stringify({ color, given });
+        const props = color === undefined ? {} : { color };
+        const said =
+          color === undefined
+            ? library.getPrimaryContrastColor(given, "light")
+            : library.getContrastColor({ color, theme: given });
+        expect.soft(painted({ theme: given, scheme: "light", props }, "color"), label).toBe(black);
+        expect
+          .soft(painted({ theme: given, scheme: "light", probe: said }, "color"), label)
+          .toBe(black);
+      }
+    }
+    const outer = { colors: { brand }, black };
+    for (const inner of [{}, { primaryShade: 6 as const }]) {
+      const label = JSON.stringify(inner);
+      const said = library.getContrastColor({ color: "brand", theme: { ...outer, ...inner } });
+      expect
+        .soft(paintedInside({ outer, inner, props: { color: "brand" } }, "color"), label)
+        .toBe(black);
+      expect.soft(paintedInside({ outer, inner, probe: said }, "color"), label).toBe(black);
     }
   },
 );

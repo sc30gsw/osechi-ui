@@ -349,12 +349,11 @@ function textOn(value: string, theme: OsechiTheme): string {
   return luminanceOf(read) > luminanceThresholdOf(theme) ? blackText : whiteText;
 }
 
-/** The text on a colour, read as `parseThemeColor` reads it. With `autoContrast` off, given or the theme's, it is the white token. Otherwise a hex, `rgb()` or `hsl()` colour, a theme palette's shade among them, takes the black token when its luminance is above the theme's `luminanceThreshold` and the white token when it is not; a library or virtual palette given without a shade, under no `primaryShade`, takes its own `contrast` token; and any other colour, one held in a token included, takes the CSS that picks black or white for it in the browser. */
+/** The text on a colour, read as `parseThemeColor` reads it. With `autoContrast` off, given or the theme's, it is the white token. Otherwise a palette given without a shade takes its own `contrast` token in every scheme, the token a filled component of that palette reads, which the provider writes at the theme's `primaryShade`; a hex, `rgb()` or `hsl()` colour, a theme palette's shade among them, takes the black token when its luminance is above the theme's `luminanceThreshold` and the white token when it is not; and any other colour, one held in a token included, takes the CSS that picks black or white for it in the browser. */
 export function getContrastColor({
   color,
   theme,
   autoContrast,
-  colorScheme,
 }: ThemeColorInput & { autoContrast?: boolean | null }): string {
   const auto = typeof autoContrast === "boolean" ? autoContrast : theme.autoContrast !== false;
   if (!auto) return whiteText;
@@ -364,15 +363,10 @@ export function getContrastColor({
       return textOn(read.value, theme);
     case "black or white":
       return textOn(blackOrWhiteOf(read.name, theme), theme);
-    default: {
-      const ownText =
-        read.shade === undefined &&
-        shadePairOf(theme.primaryShade) === undefined &&
-        (read.kind === "library palette" || read.entry.kind === "virtual");
-      if (ownText) return `var(${paletteToken(read.palette, contrastShade)})`;
-      const value = paletteValueOf(read, shadeAt(read, theme, colorScheme ?? "light"));
-      return textOn(value, theme);
-    }
+    default:
+      return read.shade === undefined
+        ? `var(${paletteToken(read.palette, contrastShade)})`
+        : textOn(paletteValueOf(read, read.shade), theme);
   }
 }
 

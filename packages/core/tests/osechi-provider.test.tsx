@@ -492,6 +492,7 @@ const nestedDraw = fc.record({
   innerName: fc.constantFrom("ocean", "teal", "blue", "brand", "shade", "white-text"),
   innerShades: fc.option(hexShades, { nil: undefined }),
   contrastKey: fc.constantFrom(undefined, "black", "luminanceThreshold"),
+  innerPrimaryShade: fc.constantFrom(undefined, 6, { light: 3, dark: 6 }),
 });
 
 type NestedDraw = typeof nestedDraw extends fc.Arbitrary<infer Drawn> ? Drawn : never;
@@ -509,6 +510,7 @@ function nestedThemesOf(drawn: NestedDraw) {
     colors: { [drawn.innerName]: innerPalette },
     ...(drawn.contrastKey === "black" ? { black: "#111111" } : {}),
     ...(drawn.contrastKey === "luminanceThreshold" ? { luminanceThreshold: 0.5 } : {}),
+    ...(drawn.innerPrimaryShade === undefined ? {} : { primaryShade: drawn.innerPrimaryShade }),
   } as CreateTheme.OsechiTheme;
   return { outer, inner };
 }
@@ -544,16 +546,24 @@ function filledShadeOf(rules: readonly WrittenRule[], name: string): string | un
     .find((declaration) => declaration.startsWith("--osechic-shade-filled:"));
 }
 
+function mergedShadeOf(drawn: NestedDraw) {
+  return drawn.innerPrimaryShade ?? drawn.primaryShade;
+}
+
+function rewritesText(drawn: NestedDraw): boolean {
+  return drawn.contrastKey !== undefined || drawn.innerPrimaryShade !== undefined;
+}
+
 function expectedFilledShade(drawn: NestedDraw): RegExp | undefined {
   if (isPalette(drawn.innerName)) {
     return undefined;
   }
-  if (drawn.primaryShade === undefined) {
-    return /^--osechic-shade-filled:var\(--osechic-shade-6\)$/;
+  const shade = mergedShadeOf(drawn) ?? 6;
+  if (typeof shade === "number") {
+    return new RegExp(`^--osechic-shade-filled:var\\(--osechic-shade-${shade}\\)$`);
   }
-  return typeof drawn.primaryShade === "number"
-    ? /^--osechic-shade-filled:var\(--osechic-shade-4\)$/
-    : /--osechic-shade-2.*--osechic-shade-8|--osechic-shade-8.*--osechic-shade-2/;
+  const [light, dark] = [shade.light, shade.dark].map((each) => `--osechic-shade-${each}\\)`);
+  return new RegExp(`${light}.*${dark}|${dark}.*${light}`);
 }
 
 function expectInnerRules(drawn: NestedDraw, rules: readonly WrittenRule[]): void {
@@ -564,18 +574,26 @@ function expectInnerRules(drawn: NestedDraw, rules: readonly WrittenRule[]): voi
   expect(first, "its shade 0").toContain(
     drawn.innerShades?.[0] ?? `var(${paletteToken(drawn.outerName, "0")})`,
   );
+  const libraryText = rewritesText(drawn) && mergedShadeOf(drawn) !== undefined;
   expect(
     declared.includes(
       `${paletteToken(primaryName, "0")}:var(${paletteToken(primaryPalette, "0")})`,
     ),
     "the primary's pointers",
-  ).toBe(drawn.innerName === primaryPalette);
+  ).toBe(drawn.innerName === primaryPalette || libraryText);
   expect(declaresToken(declared, "accent", "0"), "the outer virtual colour").toBe(
-    drawn.outerAccent && (drawn.innerName === "teal" || drawn.contrastKey !== undefined),
+    drawn.outerAccent && (drawn.innerName === "teal" || rewritesText(drawn)),
   );
   expect(declaresToken(declared, drawn.outerName, "contrast"), "the outer palette's text").toBe(
-    drawn.innerName === drawn.outerName || drawn.contrastKey !== undefined,
+    drawn.innerName === drawn.outerName || rewritesText(drawn),
   );
+  expect(declaresToken(declared, "red", "contrast"), "a library palette's text").toBe(libraryText);
+  expect(declaresToken(declared, "red", "0"), "a library palette's shade").toBe(false);
+  for (const text of declared.filter((each) => each.startsWith("--osechic-shade-contrast:"))) {
+    expect(text, "the text of a palette's class").toMatch(
+      /^--osechic-shade-contrast:var\(--osechi-color-[\w-]+-contrast\)$/,
+    );
+  }
   const filled = filledShadeOf(rules, drawn.innerName);
   const expected = expectedFilledShade(drawn);
   if (expected === undefined) {

@@ -188,7 +188,7 @@ test(
 );
 
 test(
-  "getContrastColor gives a palette's contrast token, the CSS that picks black or white for a colour in a token, the black or white token for a colour it reads, and the white token with autoContrast off here or in the theme",
+  "getContrastColor gives a palette without a shade its contrast token under any primaryShade, a shade in a token the CSS that picks black or white for it, the black or white token for a colour it reads, and the white token with autoContrast off here or in the theme",
   { tags: ["rule:theme-colour-keys"] },
   () => {
     expect(getContrastColor({ color: "blue", theme: {} })).toBe(
@@ -198,7 +198,7 @@ test(
       textOn("var(--osechi-color-blue-5)"),
     );
     expect(getContrastColor({ color: "blue", theme: { primaryShade: 4 } })).toBe(
-      textOn("var(--osechi-color-blue-4)"),
+      "var(--osechi-color-blue-contrast)",
     );
     expect(getContrastColor({ color: "blue", theme: {}, autoContrast: false })).toBe(whiteText);
     expect(getContrastColor({ color: "blue", theme: { autoContrast: false } })).toBe(whiteText);
@@ -207,7 +207,10 @@ test(
     ).toBe("var(--osechi-color-blue-contrast)");
     expect(getContrastColor({ color: "#fefefe", theme: {} })).toBe(blackText);
     expect(getContrastColor({ color: "#123456", theme: {} })).toBe(whiteText);
-    expect(getContrastColor({ color: "brand", theme: { colors: { brand } } })).toBe(blackText);
+    expect(
+      getContrastColor({ color: "brand", theme: { colors: { brand }, primaryShade: 9 } }),
+    ).toBe("var(--osechi-color-brand-contrast)");
+    expect(getContrastColor({ color: "brand.6", theme: { colors: { brand } } })).toBe(blackText);
     expect(getContrastColor({ color: "brand.9", theme: { colors: { brand } } })).toBe(whiteText);
     expect(
       getContrastColor({ color: "brand.6", theme: { colors: { brand }, luminanceThreshold: 0.5 } }),
@@ -221,10 +224,10 @@ test(
   () => {
     expect(getPrimaryContrastColor({}, "light")).toBe("var(--osechi-color-primary-contrast)");
     expect(getPrimaryContrastColor({ primaryColor: "red", primaryShade: 4 }, "dark")).toBe(
-      textOn("var(--osechi-color-red-4)"),
+      "var(--osechi-color-red-contrast)",
     );
     expect(getPrimaryContrastColor({ colors: { brand }, primaryColor: "brand" }, "light")).toBe(
-      blackText,
+      "var(--osechi-color-brand-contrast)",
     );
     const value = { light: "yellow", dark: "violet" } as const;
     expect(getVirtualColorContrast(value, {}, "light")).toBe("var(--osechi-color-yellow-contrast)");

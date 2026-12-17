@@ -6,6 +6,7 @@ import {
   luminanceThresholdProperty,
   type Palette,
   paletteClass,
+  palettes as libraryPalettes,
   paletteToken,
   perScheme,
   primaryName,
@@ -17,10 +18,13 @@ import {
   shadeNumbers,
   shadeProperty,
   shades,
-  whiteTextClass,
 } from "#/src/color-table.ts";
-import { getContrastColor, getVirtualColorContrast } from "#/src/color-functions.ts";
-import { contrastingText, declaredBesideAPalette, paletteDeclarations } from "#/src/color-rules.ts";
+import {
+  getContrastColor,
+  getPrimaryShade,
+  getVirtualColorContrast,
+} from "#/src/color-functions.ts";
+import { declaredBesideAPalette, paletteDeclarations } from "#/src/color-rules.ts";
 import type { OsechiGradient } from "#/src/colors.ts";
 import { colorSchemeAttribute } from "#/src/color-schemes.ts";
 import { warnInTheBrowserDuringDevelopment } from "#/src/development-warning.ts";
@@ -227,7 +231,12 @@ function luminanceThresholdDeclarationsOf(given: unknown): string[] {
     : [];
 }
 
-function paletteShadesOf(palette: ThemePalette): readonly string[] {
+type DeclaredPalette = ThemePalette | { readonly kind: "library" };
+
+const libraryPalette: DeclaredPalette = { kind: "library" };
+
+function paletteShadesOf(palette: DeclaredPalette): readonly string[] {
+  if (palette.kind === "library") return [];
   if (palette.kind === "shades") return palette.shades.slice(0, shadeNumbers.length);
   return shadeNumbers.map((shade) =>
     perScheme(
@@ -237,16 +246,20 @@ function paletteShadesOf(palette: ThemePalette): readonly string[] {
   );
 }
 
-function paletteContrastOf(name: string, palette: ThemePalette, merged: OsechiTheme): string {
+function paletteContrastOf(name: string, palette: DeclaredPalette, merged: OsechiTheme): string {
   const [light, dark] = (["light", "dark"] as const).map((colorScheme) =>
     palette.kind === "virtual"
       ? getVirtualColorContrast(palette, merged, colorScheme)
-      : getContrastColor({ color: name, theme: merged, colorScheme, autoContrast: true }),
+      : getContrastColor({
+          color: `${name}.${getPrimaryShade(merged, colorScheme)}`,
+          theme: merged,
+          autoContrast: true,
+        }),
   );
   return perScheme(light, dark);
 }
 
-type NamedPalette = readonly [name: string, palette: ThemePalette];
+type NamedPalette = readonly [name: string, palette: DeclaredPalette];
 
 function ownPalettesOf(theme: OsechiTheme, merged: OsechiTheme): NamedPalette[] {
   const own: unknown = theme.colors;
@@ -270,8 +283,17 @@ function redeclaredPalettesOf(
   own: readonly NamedPalette[],
   merged: OsechiTheme,
 ): NamedPalette[] {
-  const palettes = [...themePalettesOf(merged)];
-  if (contrastKeys.some((key) => isGiven(theme[key]))) return palettes;
+  const themePalettes = themePalettesOf(merged);
+  const palettes: NamedPalette[] = [...themePalettes];
+  if (contrastKeys.some((key) => isGiven(theme[key]))) {
+    const library: NamedPalette[] =
+      shadePairOf(merged.primaryShade) === undefined
+        ? []
+        : libraryPalettes
+            .filter((name) => !themePalettes.has(name))
+            .map((name) => [name, libraryPalette]);
+    return [...library, ...palettes];
+  }
   const replaced = new Set(own.map(([name]) => name));
   return palettes.filter(
     ([name, palette]) =>
@@ -322,12 +344,6 @@ function paletteClassRulesOf(
         ),
       ]);
     });
-}
-
-function primaryContrastDeclarationsOf(primaryShade: unknown): string[] {
-  return shadePairOf(primaryShade) === undefined
-    ? []
-    : [`${shadeProperty("contrast")}:${contrastingText(`var(${shadeProperty("filled")})`)};`];
 }
 
 function gradientDeclarationsOf(
@@ -400,11 +416,6 @@ export function themeStyleSheet(
     [
       (block) => `@scope (${selector}){:where(.${colorClass}:not(.${shadeClass}))${block}}`,
       primaryShadeDeclarationsOf(theme.primaryShade),
-    ],
-    [
-      (block) =>
-        `@scope (${selector}){:where(.${colorClass}:not(.${shadeClass},.${whiteTextClass}))${block}}`,
-      primaryContrastDeclarationsOf(theme.primaryShade),
     ],
     ...paletteClassRulesOf(own, selector, merged.primaryShade),
     [(block) => `@scope (${selector}){:where(:scope,[${colorSchemeAttribute}])${block}}`, resolved],

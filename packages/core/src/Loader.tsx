@@ -10,6 +10,7 @@ import {
   defaultsOf,
   type ElementProps,
   extend,
+  givenUnder,
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
@@ -101,7 +102,7 @@ export function Loader(rawProps: LoaderProps) {
   const hasChildren = () => rendersSomething(resolved());
   const hasCustomLoader = () => loaderFor(props.loaders, props.type) !== undefined;
   const builtInType = () => (props.type === "bars" || props.type === "dots" ? props.type : "oval");
-  const isHidden = () => String(props["aria-hidden"]) === "true";
+  const isHidden = () => String(givenUnder(props, "aria-hidden")) === "true";
   const { root } = createParts(loaderVariables, styles, props, {
     keep: ["type", "loaders", "children"],
     variables: {
@@ -120,7 +121,9 @@ export function Loader(rawProps: LoaderProps) {
         return isHidden() ? undefined : "status";
       },
       get "aria-label"() {
-        return isHidden() || props["aria-labelledby"] !== undefined ? undefined : "Loading";
+        return isHidden() || givenUnder(props, "aria-labelledby") !== undefined
+          ? undefined
+          : "Loading";
       },
     },
   });

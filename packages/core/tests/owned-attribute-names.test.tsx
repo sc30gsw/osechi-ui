@@ -52,3 +52,32 @@ test.each(cases)(
     expect(written(root, owned)).toEqual([[owned, value]]);
   },
 );
+
+const givenInAnyCase: [
+  name: string,
+  props: Record<string, unknown>,
+  key: string,
+  value?: string,
+][] = [
+  ["Loader", { "ARIA-LABEL": "Saving" }, "aria-label", "Saving"],
+  ["Loader", { "ARIA-HIDDEN": "true" }, "role"],
+  ["Loader", { "ARIA-LABELLEDBY": "title" }, "aria-label"],
+  ["InputError", { "ARIA-LIVE": "assertive" }, "aria-live", "assertive"],
+  ["Button", { loading: false, "ARIA-DISABLED": "true" }, "aria-disabled", "true"],
+  [
+    "Button",
+    { loading: false, attributes: { root: { "ARIA-DISABLED": "true" } } },
+    "aria-disabled",
+    "true",
+  ],
+  ["Button", { loading: true, "ARIA-DISABLED": "false" }, "aria-disabled", "true"],
+];
+
+test.each(givenInAnyCase)(
+  "the server reads an aria key given in any case as its lowercase name on a %s given %j: %s is %s",
+  (name, props, key, value) => {
+    const root = rootElementOf(render(name, props));
+
+    expect(written(root, key)).toEqual(value === undefined ? [] : [[key, value]]);
+  },
+);

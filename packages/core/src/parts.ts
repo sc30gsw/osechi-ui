@@ -551,6 +551,13 @@ function forwardedPartOf(
 const isWritten = (value: unknown) =>
   value !== undefined && value !== null && typeof value !== "object";
 
+export function givenUnder(from: unknown, name: string): unknown {
+  if (!isRecord(from)) return undefined;
+  const key = Object.keys(from).findLast((given) => ariaName(given) === name);
+  if (key === undefined || !isWritten(from[key])) return undefined;
+  return ariaValue(key, from[key]);
+}
+
 function withFallback(given: Part, fallback: readonly [string, () => unknown][]): Part {
   if (fallback.length === 0) return given;
   return merge(
@@ -672,10 +679,10 @@ export function createParts(
   const ownAttributes = options?.own ?? {};
   const ownNames = new Set(Object.keys(ownAttributes).map(asciiLowercase));
   const owned = (key: PropertyKey) =>
-    options?.owns?.(key) === true ||
+    options?.owns?.(typeof key === "string" ? ariaName(key) : key) === true ||
     (typeof key === "string" &&
       !rootIsGivenAFunction() &&
-      !Object.hasOwn(ownAttributes, key) &&
+      !Object.hasOwn(ownAttributes, ariaName(key)) &&
       ownNames.has(asciiLowercase(key)));
   const kept = omit(rest, (key) => handled.has(key) || unwritable(key) || owned(key));
   const converted = (key: PropertyKey) =>

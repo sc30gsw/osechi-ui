@@ -32,12 +32,6 @@ function isFile(file: string): boolean {
   return existsSync(file) && statSync(file).isFile();
 }
 
-export function importedFiles(file: string, source: string): string[] {
-  return [...source.matchAll(moduleSpecifier)].flatMap(
-    ([, , specifier]) => fileNamedBy(file, specifier) ?? [],
-  );
-}
-
 export function importClosure(entries: readonly string[], options: Options = {}): string[] {
   const { onMissing = () => {}, literalsFrom } = options;
   const seen = new Map<string, boolean>();
@@ -51,7 +45,10 @@ export function importClosure(entries: readonly string[], options: Options = {})
     seen.set(file, byLiteral);
     if (!statSync(file).isFile()) return;
     const source = readFileSync(file, "utf8");
-    for (const target of importedFiles(file, source)) visit(target, byLiteral);
+    for (const [, , specifier] of source.matchAll(moduleSpecifier)) {
+      const target = fileNamedBy(file, specifier);
+      if (target !== undefined) visit(target, byLiteral);
+    }
     if (literalsFrom === undefined || byLiteral) return;
     for (const target of filesNamedBy(file, source, literalsFrom)) visit(target, true);
   };

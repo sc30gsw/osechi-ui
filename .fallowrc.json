@@ -23,7 +23,7 @@
     "scripts/check-pushed-fixes.ts",
     "scripts/check-push-merged-branch.ts",
     "scripts/review-checkout.ts",
-    "scripts/run-core-node-if-shared.ts",
+    "scripts/run-core-node-if-core-changed.ts",
     "scripts/require-agent-budget.mjs",
     "scripts/copy-kit-skills.ts",
     "scripts/spec-ledger.ts",

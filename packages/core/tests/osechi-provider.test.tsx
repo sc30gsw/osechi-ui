@@ -11,6 +11,7 @@ import {
   palettes,
   paletteToken,
   primaryName,
+  primaryPalette,
   shades,
 } from "#/src/color-table.ts";
 import { colorSchemeAttribute } from "#/src/color-schemes.ts";
@@ -407,7 +408,7 @@ test(
 );
 
 test(
-  "a theme's colors writes the ten shades of a palette of ten or more writable colours as its tokens, and its contrast, in a scope rooted at the selector, and nothing for a palette with a shade isWritable refuses, fewer than ten shades, or a name that is primary, no identifier, a CSS colour keyword of no library palette or one whose class is the library's own, for generated palettes",
+  "a theme's colors writes the ten shades of a palette of ten or more writable colours as its tokens, and its contrast, in a scope rooted at the selector, after the primary's pointers when it replaces the palette the primary points at, and nothing for a palette with a shade isWritable refuses, fewer than ten shades, or a name that is primary, no identifier, a CSS colour keyword of no library palette or one whose class is the library's own, for generated palettes",
   { tags: ["rule:osechiprovider-writes-generated"] },
   async (context) => {
     await assertProperty(
@@ -455,13 +456,24 @@ test(
             `@scope (${selector})`,
             `:where(:scope,[${colorSchemeAttribute}])`,
           ]);
-          expect(scheme?.[2].slice(0, 10)).toEqual(
+          const pointers =
+            name === primaryPalette
+              ? shades.map(
+                  (shade) =>
+                    `${paletteToken(primaryName, shade)}:var(${paletteToken(name, shade)})`,
+                )
+              : [];
+          const written = scheme?.[2] ?? [];
+          expect(written.slice(0, pointers.length)).toEqual(pointers);
+          expect(written.slice(pointers.length, pointers.length + 10)).toEqual(
             shades
               .filter((shade) => shade !== "contrast")
               .map((shade, index) => `${paletteToken(name, shade)}:${given[index]}`),
           );
-          expect(scheme?.[2][10]).toMatch(new RegExp(`^${paletteToken(name, "contrast")}:.`));
-          expect(scheme?.[2]).toHaveLength(11);
+          expect(written[pointers.length + 10]).toMatch(
+            new RegExp(`^${paletteToken(name, "contrast")}:.`),
+          );
+          expect(written).toHaveLength(pointers.length + 11);
         },
       ),
       { numRuns: generatedRuns },

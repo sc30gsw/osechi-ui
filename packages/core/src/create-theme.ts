@@ -9,6 +9,7 @@ import {
   paletteToken,
   perScheme,
   primaryName,
+  primaryPalette,
   type PrimaryShade,
   type ShadePair,
   shadeClass,
@@ -150,25 +151,42 @@ function isThemeKey(key: string): key is ThemeKey {
   return Object.hasOwn(scaleOfThemeKey, key);
 }
 
-function primaryDeclarationsOf(
+function isPrimaryColor(
   primaryColor: unknown,
   isPaletteName: (name: string) => boolean,
+): primaryColor is string {
+  return (
+    typeof primaryColor === "string" && isPaletteName(primaryColor) && primaryColor !== primaryName
+  );
+}
+
+function pointersAt(palette: string): string[] {
+  return shades.map(
+    (shade) => `${paletteToken(primaryName, shade)}:var(${paletteToken(palette, shade)});`,
+  );
+}
+
+function primaryDeclarationsOf(
+  theme: OsechiTheme,
+  merged: OsechiTheme,
+  redeclared: ReadonlySet<string>,
+  isPaletteName: (name: string) => boolean,
 ): string[] {
-  if (primaryColor === undefined) return [];
-  if (
-    typeof primaryColor !== "string" ||
-    !isPaletteName(primaryColor) ||
-    primaryColor === primaryName
-  ) {
+  const own = theme.primaryColor;
+  if (own === undefined) {
+    const pointed = isPrimaryColor(merged.primaryColor, isPaletteName)
+      ? merged.primaryColor
+      : primaryPalette;
+    return redeclared.has(pointed) ? pointersAt(pointed) : [];
+  }
+  if (!isPrimaryColor(own, isPaletteName)) {
     warnInTheBrowserDuringDevelopment(
       () =>
-        `theme.primaryColor=${JSON.stringify(primaryColor)} is not a palette other than the ${primaryName}, so the theme leaves the ${primaryName} as it was.`,
+        `theme.primaryColor=${JSON.stringify(own)} is not a palette other than the ${primaryName}, so the theme leaves the ${primaryName} as it was.`,
     );
     return [];
   }
-  return shades.map(
-    (shade) => `${paletteToken(primaryName, shade)}:var(${paletteToken(primaryColor, shade)});`,
-  );
+  return pointersAt(own);
 }
 
 function hoverOf(shade: PrimaryShade): number {
@@ -223,20 +241,29 @@ function paletteContrastOf(name: string, palette: ThemePalette, merged: OsechiTh
   return perScheme(light, dark);
 }
 
-function ownPalettesOf(theme: OsechiTheme, merged: OsechiTheme): [string, ThemePalette][] {
+type NamedPalette = readonly [name: string, palette: ThemePalette];
+
+function ownPalettesOf(theme: OsechiTheme, merged: OsechiTheme): NamedPalette[] {
   const own: unknown = theme.colors;
   if (!isRecord(own)) return [];
   const palettes = themePalettesOf(merged);
   return Object.entries(own).flatMap(([name, given]) => {
     const palette = palettes.get(name);
-    return isGiven(given) && palette !== undefined ? [[name, palette]] : [];
+    return isGiven(given) && palette !== undefined ? [[name, palette] as const] : [];
   });
 }
 
-function paletteTokenDeclarationsOf(
-  own: readonly (readonly [string, ThemePalette])[],
-  merged: OsechiTheme,
-): string[] {
+function dependentPalettesOf(own: readonly NamedPalette[], merged: OsechiTheme): NamedPalette[] {
+  const replaced = new Set(own.map(([name]) => name));
+  return [...themePalettesOf(merged)].filter(
+    ([name, palette]) =>
+      !replaced.has(name) &&
+      palette.kind === "virtual" &&
+      (replaced.has(palette.light) || replaced.has(palette.dark)),
+  );
+}
+
+function paletteTokenDeclarationsOf(own: readonly NamedPalette[], merged: OsechiTheme): string[] {
   return own.flatMap(([name, palette]) => [
     ...paletteShadesOf(palette).map(
       (value, shade) => `${paletteToken(name, shadeNumbers[shade])}:${value};`,
@@ -247,10 +274,7 @@ function paletteTokenDeclarationsOf(
 
 type Placed = readonly [rule: (block: string) => string, declarations: readonly string[]];
 
-function paletteClassRulesOf(
-  own: readonly (readonly [string, ThemePalette])[],
-  selector: string,
-): Placed[] {
+function paletteClassRulesOf(own: readonly NamedPalette[], selector: string): Placed[] {
   return own
     .map(([name]) => name)
     .filter((name) => !isPalette(name))
@@ -317,6 +341,7 @@ export function themeStyleSheet(
 ): string | undefined {
   const isPaletteName = isPaletteOf(merged);
   const own = ownPalettesOf(theme, merged);
+  const redeclared = [...own, ...dependentPalettesOf(own, merged)];
   const placed: Placed[] = [
     [
       (block) => `:where(${selector})${block}`,
@@ -331,9 +356,14 @@ export function themeStyleSheet(
     [
       (block) => `@scope (${selector}){:where(:scope,[${colorSchemeAttribute}])${block}}`,
       [
-        ...primaryDeclarationsOf(theme.primaryColor, isPaletteName),
+        ...primaryDeclarationsOf(
+          theme,
+          merged,
+          new Set(redeclared.map(([name]) => name)),
+          isPaletteName,
+        ),
         ...blackAndWhiteDeclarationsOf(theme),
-        ...paletteTokenDeclarationsOf(own, merged),
+        ...paletteTokenDeclarationsOf(redeclared, merged),
       ],
     ],
     ...paletteClassRulesOf(own, selector),

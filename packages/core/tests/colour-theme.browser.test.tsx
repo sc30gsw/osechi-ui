@@ -20,13 +20,17 @@ beforeAll(async () => {
 
 afterAll(() => stylesheet.remove());
 
-type Probe = { theme: unknown; scheme: "light" | "dark"; props?: Record<string, unknown> };
+type Probe = {
+  theme: unknown;
+  scheme: "light" | "dark" | undefined;
+  props?: Record<string, unknown>;
+};
 
 function painted({ theme, scheme, props = {} }: Probe, property: string): string {
   const host = document.createElement("div");
   host.id = "themed";
   const island = document.createElement("div");
-  island.setAttribute("data-osechi-color-scheme", scheme);
+  if (scheme !== undefined) island.setAttribute("data-osechi-color-scheme", scheme);
   host.append(island);
   document.body.append(host);
   const dispose = render(
@@ -223,17 +227,18 @@ type Nested = {
   inner: unknown;
   props?: Record<string, unknown>;
   buttons?: number;
+  scheme?: "light" | null;
 };
 
 function paintedInside(
-  { outer, inner, props = {}, buttons = 1 }: Nested,
+  { outer, inner, props = {}, buttons = 1, scheme = "light" }: Nested,
   property: string,
 ): string {
   const host = document.createElement("div");
   host.id = "themed";
   const island = document.createElement("div");
   island.id = "inner";
-  island.setAttribute("data-osechi-color-scheme", "light");
+  if (scheme !== null) island.setAttribute("data-osechi-color-scheme", scheme);
   host.append(island);
   document.body.append(host);
   const dispose = render(
@@ -342,6 +347,30 @@ test(
           ).toBe(painted({ theme: {}, scheme: "light", props }, property));
         }
       }
+    }
+  },
+);
+
+test(
+  "a theme palette that replaces the one the primary or a virtual colour points at repaints them under the provider's selector, with no colour-scheme element below it",
+  { tags: ["rule:theme-colour-keys"] },
+  () => {
+    const replaced = { colors: { blue: brand } };
+    for (const props of [{}, { color: "primary" }, { color: "blue" }]) {
+      expect(
+        painted({ theme: replaced, scheme: undefined, props }, background),
+        JSON.stringify(props),
+      ).toBe(testColours.salmon);
+    }
+    const outer = {
+      colors: { accent: library.virtualColor({ name: "accent", light: "teal", dark: "grape" }) },
+    };
+    const inner = { colors: { teal: brand } };
+    for (const color of ["accent", "teal"]) {
+      expect(
+        paintedInside({ outer, inner, props: { color }, scheme: null }, background),
+        color,
+      ).toBe(testColours.salmon);
     }
   },
 );

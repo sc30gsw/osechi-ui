@@ -23,7 +23,7 @@ Preconditions:
 
 `apps/playground/tests/transition-stop.e2e.ts` isolates the section with `focusOn` and captions each state before and after, as `features/README.md` asks.
 
-- **Off then on.** `transition-stop.e2e.ts` drives "a change of the scheme turns the box's colour at once, and with keepTransitions the box fades over the time of its transition".
+- **Off then on.** `apps/playground/tests/transition-stop.e2e.ts` drives "a change of the scheme turns the box's colour at once, and with keepTransitions the box fades over the time of its transition".
 - **Every step of the model.** `apps/playground/tests/transition-stop.model.e2e.ts` replays each change, removal, addition and switch of `Keep transitions` from each of the 4 states a page shows.
 
 ## Gotchas

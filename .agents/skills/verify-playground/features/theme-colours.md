@@ -22,7 +22,7 @@ Preconditions:
 
 `apps/playground/tests/theme-colours.e2e.ts` isolates the section with `focusOn` and captions each state before and after, as `features/README.md` asks.
 
-- **Paint, read, toggle.** `theme-colours.e2e.ts` drives "a Button names a palette of the theme's colors, takes the theme's black and white as its text, and a virtual colour takes one palette in each scheme".
+- **Paint, read, toggle.** `apps/playground/tests/theme-colours.e2e.ts` drives "a Button names a palette of the theme's colors, takes the theme's black and white as its text, and a virtual colour takes one palette in each scheme".
 
 ## Gotchas
 

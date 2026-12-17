@@ -23,8 +23,8 @@ Preconditions:
 
 `apps/playground/tests/modal-stack.e2e.ts` isolates the section with `focusOn` and captions each state before and after, as `features/README.md` asks.
 
-- **Dim layers, off then on.** `modal-stack.e2e.ts` drives "with the stack off every open Modal dims the page, and with it on only the top Modal does".
-- **Escape and a close under the top.** `modal-stack.e2e.ts` drives "Escape closes the top Modal alone, and the Modal under it dims the page again".
+- **Dim layers, off then on.** `apps/playground/tests/modal-stack.e2e.ts` drives "with the stack off every open Modal dims the page, and with it on only the top Modal does".
+- **Escape and a close under the top.** `apps/playground/tests/modal-stack.e2e.ts` drives "Escape closes the top Modal alone, and the Modal under it dims the page again".
 - **Every step of the model.** `apps/playground/tests/modal-stack.model.e2e.ts` replays each open, close, `Close all` and Escape from each of the 16 states the model reaches from the empty stack.
 
 ## Gotchas

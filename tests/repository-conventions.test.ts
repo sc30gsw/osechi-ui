@@ -721,6 +721,12 @@ test(
         { name: "verify-formal-covered", text: table(coveredCodeHeader) },
       ]),
     ).toEqual([expect.stringContaining(".agents/skills/verify-formal-source/SKILL.md:")]);
+    expect(
+      skillsSelectedByNoCode(
+        repositoryRoot,
+        checkSkillNames.map((name) => ({ name, text: skillText(name) })),
+      ),
+    ).toEqual([]);
   },
 );
 
@@ -748,6 +754,13 @@ test(
       `features/a.md:1: \`${vitest}\` holds no string that starts "the sidebar lists every component the story index holds". Name the file that holds the test, or copy its title or the start of it, with %s for each \${…} of a template.`,
       "features/a.md:4 names `storybook-interface.e2e.ts`, which is no file from the repository root. Write its whole path.",
     ]);
+    expect(
+      skillDocuments(skillsDirectory, "*/features/*.md").flatMap(({ path, text }) =>
+        featureTitleProblems(path, text, (file) =>
+          existsSync(join(repositoryRoot, file)) ? stringsOfFile(file, read(file)) : undefined,
+        ),
+      ),
+    ).toEqual([]);
   },
 );
 

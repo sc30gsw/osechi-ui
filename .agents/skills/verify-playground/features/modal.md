@@ -33,8 +33,8 @@ Preconditions:
 
 `apps/playground/tests/modal.e2e.ts` isolates the section with `focusOn` and captions each state before and after, as `features/README.md` asks.
 
-- **Open, close each way, press inside.** `modal.e2e.ts` drives "starts closed, opens as a modal over the page, closes each way and stays open on a press inside".
-- **Tokens.** `modal.e2e.ts` drives "the open dialog takes its colours, border and radius from their own tokens", with each colour token set to a sentinel colour of its own, so the page is painted in them.
+- **Open, close each way, press inside.** `apps/playground/tests/modal.e2e.ts` drives "starts closed, opens as a modal over the page, closes each way and stays open on a press inside".
+- **Tokens.** `apps/playground/tests/modal.e2e.ts` drives "the open dialog takes its colours, border and radius from their own tokens", with each colour token set to a sentinel colour of its own, so the page is painted in them.
 - **Each option, off then on.** One test per switch: "Escape closes the modal only while Escape closes is on", "a press outside closes the modal only while Press outside closes is on", "the dialog holds a Close button only while Close button is on", "a dim layer covers the page only while Overlay is on", "focus stays in the open modal only while Trap focus is on", "closing the modal returns focus to its opener only while Return focus is on", "the page behind is scroll-locked and the dialog aria-modal only while Lock scroll is on" and "a closed modal keeps its content in the page only while Keep mounted is on".
 - **Every sequence.** Run fixed and generated sequences of presses, keys and typing. `apps/playground/tests/modal-protocol.e2e.ts` drives "for fixed sequences that take every action, and for every generated sequence of user actions, the modal agrees with a model of open and closed", which covers focus and the typed value.
 

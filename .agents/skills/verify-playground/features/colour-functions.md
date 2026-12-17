@@ -21,7 +21,7 @@ Preconditions:
 
 `apps/playground/tests/colour-functions.e2e.ts` isolates the section with `focusOn` and captions each state before and after, as `features/README.md` asks.
 
-- **Type, read, retype.** `colour-functions.e2e.ts` drives "a colour the user types is read by toRgba, darkened, lightened, given an alpha and measured, and a text that is no colour reads as opaque black".
+- **Type, read, retype.** `apps/playground/tests/colour-functions.e2e.ts` drives "a colour the user types is read by toRgba, darkened, lightened, given an alpha and measured, and a text that is no colour reads as opaque black".
 
 ## Gotchas
 

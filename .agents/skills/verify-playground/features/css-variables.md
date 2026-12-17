@@ -21,7 +21,7 @@ Preconditions:
 
 `apps/playground/tests/css-variables-resolver.e2e.ts` isolates the section with `focusOn` and captions each state before and after, as `features/README.md` asks.
 
-- **Give, switch, withdraw.** `css-variables-resolver.e2e.ts` drives "a resolver gives a box the colour of its scheme and a gap, the scheme switch changes the colour, a dark island keeps its own, and withdrawing the resolver takes them away".
+- **Give, switch, withdraw.** `apps/playground/tests/css-variables-resolver.e2e.ts` drives "a resolver gives a box the colour of its scheme and a gap, the scheme switch changes the colour, a dark island keeps its own, and withdrawing the resolver takes them away".
 
 ## Gotchas
 

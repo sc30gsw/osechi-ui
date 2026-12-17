@@ -23,7 +23,7 @@ Preconditions:
 
 `apps/playground/tests/modal-parts.e2e.ts` isolates the section with `focusOn` and captions each state before and after, as `features/README.md` asks.
 
-- **Open, then close each way.** `modal-parts.e2e.ts` drives "opens as a modal dialog its title names, with its overlay and its Close button, and closes by that button and by Escape".
+- **Open, then close each way.** `apps/playground/tests/modal-parts.e2e.ts` drives "opens as a modal dialog its title names, with its overlay and its Close button, and closes by that button and by Escape".
 - **Refs.** `apps/playground/tests/consumer.e2e.ts` drives "a consumer's ref receives the root element of every component", which reads the ref of each part of the section.
 
 ## Gotchas

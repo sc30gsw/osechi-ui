@@ -20,10 +20,10 @@ Preconditions:
 
 - The Doctor in `../SKILL.md` passes.
 
-- **Sidebar.** Open the build. `apps/storybook/tests/storybook-interface.test.ts` drives "the sidebar lists every component the story index holds".
-- **Open a story.** Click a component and a story with a play function. `apps/storybook/tests/storybook-interface.test.ts` drives "a story picked in the sidebar renders in the preview, and its play function passes in the interactions panel".
-- **Idle callbacks.** Open the build with both callbacks removed before load. `apps/storybook/tests/storybook-interface.test.ts` drives "the interface has requestIdleCallback and cancelIdleCallback" in the block "Storybook's own interface, built, opened where the engine has no idle callbacks".
-- **Console.** `apps/storybook/tests/storybook-interface.test.ts` drives "the interface reports no console error", after every other test of its block.
+- **Sidebar.** Open the build. `apps/storybook/tests/storybook-interface.e2e.ts` drives "the sidebar lists every component the story index holds".
+- **Open a story.** Click a component and a story with a play function. `apps/storybook/tests/storybook-interface.e2e.ts` drives "a story picked in the sidebar renders in the preview, and its play function passes in the interactions panel".
+- **Idle callbacks.** Open the build with both callbacks removed before load. `apps/storybook/tests/storybook-interface.e2e.ts` drives "the interface has requestIdleCallback and cancelIdleCallback" in the block "Storybook's own interface, built, opened where the engine has no idle callbacks".
+- **Console.** `apps/storybook/tests/storybook-interface.e2e.ts` drives "the interface reports no console error", after every other test of its block.
 
 ## Gotchas
 

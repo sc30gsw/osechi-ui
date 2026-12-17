@@ -3,6 +3,7 @@ import {
   createModalBase,
   ModalContext,
   type ModalPart,
+  modalRootDefaults,
   type ModalRootOwnProps,
 } from "#/src/modal-base.ts";
 import {
@@ -30,15 +31,7 @@ export type ModalRootProps = ElementProps<
   ModalPart
 >;
 
-const defaults = defaultsOf<ModalRootProps>("ModalRoot")({
-  closeOnEscape: true,
-  closeOnClickOutside: true,
-  trapFocus: true,
-  returnFocus: true,
-  lockScroll: true,
-  keepMounted: false,
-  keepMountedMode: "activity",
-});
+const defaults = defaultsOf<ModalRootProps>("ModalRoot")(modalRootDefaults);
 
 export function ModalRoot(rawProps: ModalRootProps) {
   const props = withDefaults(defaults, rawProps);
@@ -66,7 +59,6 @@ export function ModalRoot(rawProps: ModalRootProps) {
       <ModalContext
         value={{
           ...base,
-          unstyled: () => props.unstyled === true,
           carried: carrierOf("ModalRoot", props, theme, true),
         }}
       >

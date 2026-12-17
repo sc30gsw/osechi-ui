@@ -1,4 +1,3 @@
-import type { JSX } from "@solidjs/web";
 import * as stylex from "@stylexjs/stylex";
 import { CloseButton, type CloseButtonProps } from "#/src/CloseButton.tsx";
 import { useModal } from "#/src/modal-base.ts";
@@ -23,9 +22,9 @@ export type ModalCloseButtonProps = ElementProps<
     variant?: CloseButtonProps["variant"];
     radius?: CloseButtonProps["radius"];
     iconSize?: CloseButtonProps["iconSize"];
-    icon?: JSX.Element;
-    disabled?: boolean;
-    children?: JSX.Element;
+    icon?: CloseButtonProps["icon"];
+    disabled?: CloseButtonProps["disabled"];
+    children?: CloseButtonProps["children"];
   }
 >;
 
@@ -34,10 +33,11 @@ const defaults = defaultsOf<ModalCloseButtonProps>("ModalCloseButton")({});
 export function ModalCloseButton(rawProps: ModalCloseButtonProps) {
   const props = withDefaults(defaults, rawProps);
   const modal = useModal("Modal.CloseButton");
+  const carried = modal.carried({ root: "close" });
   const { root } = modal.behaviour.bind(
     createParts("ModalCloseButton", styles, props, {
       keep: ["children", "size", "variant"],
-      carried: modal.carried({ root: "close" }),
+      carried,
       wraps: [],
     }),
     { root: { slot: "close" } },
@@ -48,7 +48,7 @@ export function ModalCloseButton(rawProps: ModalCloseButtonProps) {
       {...root}
       size={props.size}
       variant={props.variant}
-      unstyled={props.unstyled || modal.unstyled()}
+      unstyled={props.unstyled || carried.from.unstyled}
     >
       {props.children}
     </CloseButton>

@@ -13,9 +13,11 @@ import type { BoxMod } from "#/src/box-mod.ts";
 import { type Behaviour, createBehaviour, dialog } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
 import { ModalStackContext } from "#/src/modal-stack-context.ts";
-import type { Carrier, OpenedProps } from "#/src/parts.ts";
+import type { Carrier, OpenedProps, WithDefaults } from "#/src/parts.ts";
 
-export type ModalPart = "overlay" | "content" | "header" | "title" | "close" | "body";
+export const modalParts = ["overlay", "content", "header", "title", "close", "body"] as const;
+
+export type ModalPart = (typeof modalParts)[number];
 
 export type ModalRootOwnProps = OpenedProps & {
   /** Names the Modal in a `Modal.Stack`. Of the stack's open Modals only the one opened last draws its overlay. */
@@ -36,18 +38,17 @@ export type ModalRootOwnProps = OpenedProps & {
   keepMountedMode?: KeepMountedMode;
 };
 
-type ModalBaseInput = {
-  readonly opened: boolean;
-  readonly onClose?: () => void;
-  readonly stackId?: string;
-  readonly closeOnEscape: boolean;
-  readonly closeOnClickOutside: boolean;
-  readonly trapFocus: boolean;
-  readonly returnFocus: boolean;
-  readonly lockScroll: boolean;
-  readonly keepMounted: boolean;
-  readonly keepMountedMode: KeepMountedMode;
-};
+export const modalRootDefaults = {
+  closeOnEscape: true,
+  closeOnClickOutside: true,
+  trapFocus: true,
+  returnFocus: true,
+  lockScroll: true,
+  keepMounted: false,
+  keepMountedMode: "activity",
+} as const;
+
+type ModalBaseInput = Readonly<WithDefaults<ModalRootOwnProps, typeof modalRootDefaults>>;
 
 export type ModalBase = {
   readonly behaviour: Behaviour<typeof dialog>;
@@ -61,7 +62,6 @@ export type ModalBase = {
 };
 
 export type ModalContextValue = ModalBase & {
-  readonly unstyled: () => boolean;
   readonly carried: Carrier<ModalPart>;
 };
 

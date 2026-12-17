@@ -25,6 +25,10 @@ jobs:
         env:
           PULL_REQUEST_BASE: ${{ github.event.pull_request.base.sha }}
           PULL_REQUEST_HEAD: ${{ github.event.pull_request.head.sha }}
+      - run: node scripts/check-raised-timeouts.ts "$PULL_REQUEST_BASE" "$PULL_REQUEST_HEAD"
+        env:
+          PULL_REQUEST_BASE: ${{ github.event.pull_request.base.sha }}
+          PULL_REQUEST_HEAD: ${{ github.event.pull_request.head.sha }}
 
   fallow:
     timeout-minutes: 10

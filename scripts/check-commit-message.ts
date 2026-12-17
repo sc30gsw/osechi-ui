@@ -35,9 +35,14 @@ const committerEmail = committerEmailFromIdent(git(["var", "GIT_COMMITTER_IDENT"
 const stagedFiles = isMerge
   ? []
   : pathsIn(git(["diff", "--cached", "--name-only", "--no-renames", "-z"]));
+const diff = isMerge
+  ? ""
+  : git(["diff", "--cached", "-U0", "--no-color", "--no-ext-diff", "--no-renames"]);
 
 const problems = commitMessageProblems({
   subject: subjectOf(cleaned.stdout),
+  message: cleaned.stdout,
+  diff,
   committerEmail,
   isMerge,
   stagedFiles,

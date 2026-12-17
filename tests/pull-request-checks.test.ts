@@ -1448,6 +1448,55 @@ describe("the git runner of scripts/git.ts", () => {
   });
 });
 
+test(
+  "the pull request workflow reads every commit the pull request adds for a raised timeout with no Measured: line, and passes over merge commits",
+  { tags: ["rule:commit-raises-timeout-measured"] },
+  async () => {
+    const timeoutCheck = join(repositoryRoot, "scripts/check-raised-timeouts.ts");
+    await inTemporaryTree({ "checks.ts": "export const timeoutMs = 600_000;\n" }, (root) => {
+      const git = (...args: string[]) => gitInScratchRepository(root, args).trim();
+      const commit = (timeoutMs: string, message: string) => {
+        writeFileSync(join(root, "checks.ts"), `export const timeoutMs = ${timeoutMs};\n`);
+        git("add", ".");
+        git("commit", "--quiet", `--message=${message}`);
+      };
+      git("init", "--quiet", "--initial-branch=main");
+      git("add", ".");
+      git("commit", "--quiet", "--message=base");
+      const base = git("rev-parse", "HEAD");
+      commit("700_000", "test: give the replay 700 s\n\nMeasured: 640 s on a 4-core runner");
+      git("switch", "--quiet", "--create", "side");
+      commit("800_000", "test: give the replay 800 s on the side");
+      git("switch", "--quiet", "main");
+      git(
+        "merge",
+        "--quiet",
+        "--no-ff",
+        "--strategy=ours",
+        "--message=merge the side branch",
+        "side",
+      );
+      const measured = git("rev-parse", "HEAD");
+      commit("900_000", "test: give the replay 900 s");
+      const run = (from: string, head: string) =>
+        spawnSync(process.execPath, [timeoutCheck, from, head], { cwd: root, encoding: "utf8" });
+
+      expect([run(base, "HEAD~2").status, run(base, "HEAD~2").stderr]).toEqual([0, ""]);
+      const flagged = run(measured, "HEAD");
+      expect(flagged.status).toBe(1);
+      expect(flagged.stderr).toContain(
+        '"test: give the replay 900 s" raises timeoutMs from 700000 to 900000 in checks.ts with no measurement',
+      );
+      expect(run(base, measured).stderr).toContain("give the replay 800 s on the side");
+      expect(run(base, measured).stderr).not.toContain("merge the side branch");
+    });
+    const workflow = readFileSync(join(repositoryRoot, workflowFile), "utf8");
+    expect(workflow).toContain(
+      '      - run: node scripts/check-raised-timeouts.ts "$PULL_REQUEST_BASE" "$PULL_REQUEST_HEAD"\n        env:\n          PULL_REQUEST_BASE: ${{ github.event.pull_request.base.sha }}\n          PULL_REQUEST_HEAD: ${{ github.event.pull_request.head.sha }}\n',
+    );
+  },
+);
+
 test("the pull request workflow runs the fixes check on every open, edit, push and reopening, in a step that only calls the script, and no workflow runs the text check, which open-pull-request step 7 runs locally before the pull request opens and again before every later push and every edit of its text", () => {
   const workflow = readFileSync(join(repositoryRoot, workflowFile), "utf8");
 

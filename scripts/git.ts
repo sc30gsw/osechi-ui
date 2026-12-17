@@ -71,6 +71,36 @@ export function isMerge({ parents }: Pick<Commit, "parents">): boolean {
   return parents.length > 1;
 }
 
+type Hunk = { file: string; removed: string[]; added: string[] };
+
+const sidePrefix = /^[ab]\//;
+const noFile = "/dev/null";
+
+export function hunksOf(diff: string): Hunk[] {
+  const hunks: Hunk[] = [];
+  let from = "";
+  let file = "";
+  let inHunk = false;
+  for (const line of diff.split("\n")) {
+    if (line.startsWith("diff --git ")) {
+      inHunk = false;
+    } else if (!inHunk && line.startsWith("--- ")) {
+      from = line.slice(4).replace(sidePrefix, "");
+    } else if (!inHunk && line.startsWith("+++ ")) {
+      const to = line.slice(4);
+      file = to === noFile ? from : to.replace(sidePrefix, "");
+    } else if (line.startsWith("@@")) {
+      inHunk = true;
+      hunks.push({ file, removed: [], added: [] });
+    } else if (inHunk && line.startsWith("-")) {
+      hunks.at(-1)?.removed.push(line.slice(1));
+    } else if (inHunk && line.startsWith("+")) {
+      hunks.at(-1)?.added.push(line.slice(1));
+    }
+  }
+  return hunks;
+}
+
 type Logged = Omit<Commit, "files"> & { files: string[] };
 
 function loggedOf([

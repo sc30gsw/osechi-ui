@@ -16,7 +16,9 @@ import {
   commitMessageProblems,
   committerEmailFromIdent,
   parseSessionTrailers,
+  raisedTimeouts,
   subjectOf,
+  unmeasuredTimeoutProblems,
 } from "#/scripts/commit-message.ts";
 import type { GitRun } from "#/scripts/git.ts";
 import { claudeCode, sessionTrailer } from "#/scripts/pull-request-text.ts";
@@ -95,6 +97,8 @@ test("pure commit-message helpers strip default and custom scissors, extract sub
   expect(
     commitMessageProblems({
       subject: "fix(core): broken",
+      message: "fix(core): broken\n",
+      diff: "",
       committerEmail: "owner@example.com",
       isMerge: false,
       stagedFiles: ["packages/core/src/Box.tsx"],
@@ -104,6 +108,8 @@ test("pure commit-message helpers strip default and custom scissors, extract sub
   expect(
     commitMessageProblems({
       subject: "fix: merge branch",
+      message: "fix: merge branch\n",
+      diff: "",
       committerEmail: "owner@example.com",
       isMerge: true,
       stagedFiles: [],
@@ -237,6 +243,135 @@ test(
       ).status,
     ).toBe(0);
     expect(git(["log", "-1", "--format=%s"]).trim()).toBe("Merge branch 'other'");
+  },
+);
+
+const replayLimitSubject = "test(skills): give the model replay of verify-formal-tabs 15 minutes";
+const replayLimitDiff = [
+  "diff --git a/.agents/skills/verify-formal-tabs/checks.ts b/.agents/skills/verify-formal-tabs/checks.ts",
+  "index 1c936bf2..683b800d 100644",
+  "--- a/.agents/skills/verify-formal-tabs/checks.ts",
+  "+++ b/.agents/skills/verify-formal-tabs/checks.ts",
+  "@@ -29 +29 @@ export default skillChecks({",
+  '-    { tool: "e2e", files: replayFiles, timeoutMs: 600_000 },',
+  '+    { tool: "e2e", files: replayFiles, timeoutMs: 900_000 },',
+  "",
+].join("\n");
+const replayLimitMessage = [
+  replayLimitSubject,
+  "",
+  "The replay run took 493 s and 502 s in CI before main was merged, and 614 s and 616 s after",
+  "it, which ended at the 600 s limit twice.",
+  "",
+].join("\n");
+const unmeasured = "with no measurement. Measure what fills the wait";
+
+function diffOf(file: string, removed: readonly string[], added: readonly string[]): string {
+  return [
+    `diff --git a/${file} b/${file}`,
+    `--- a/${file}`,
+    `+++ b/${file}`,
+    "@@ -1 +1 @@",
+    ...removed.map((line) => `-${line}`),
+    ...added.map((line) => `+${line}`),
+    "",
+  ].join("\n");
+}
+
+test("raisedTimeouts reads only the changed lines and pairs each timeout with the one its hunk removes", () => {
+  expect(raisedTimeouts(replayLimitDiff)).toEqual([
+    {
+      file: ".agents/skills/verify-formal-tabs/checks.ts",
+      key: "timeoutMs",
+      from: 600_000,
+      to: 900_000,
+    },
+  ]);
+  expect(
+    raisedTimeouts(
+      [
+        diffOf(
+          ".github/workflows/ci.yml",
+          ["    timeout-minutes: 30"],
+          ["    timeout-minutes: 60"],
+        ),
+        diffOf(
+          "a.test.ts",
+          ['test("a", { "timeout": 1000 }, run);'],
+          ['test("a", { "timeout": 2000 }, run);'],
+        ),
+        diffOf(
+          "b.ts",
+          ["const replayTimeoutMs = 10 * 60_000;"],
+          ["const replayTimeoutMs = 15 * 60_000;"],
+        ),
+        diffOf("c.ts", ["  testTimeout: 5000,"], ["  testTimeout: 4000,"]),
+        diffOf("d.ts", [], ["const buildTimeout = 90_000;"]),
+        diffOf("e.ts", ["const retries = 2;"], ["const retries = 3;"]),
+      ].join(""),
+    ),
+  ).toEqual([
+    { file: ".github/workflows/ci.yml", key: "timeout-minutes", from: 30, to: 60 },
+    { file: "a.test.ts", key: "timeout", from: 1000, to: 2000 },
+    { file: "b.ts", key: "replayTimeoutMs", from: 600_000, to: 900_000 },
+  ]);
+});
+
+test(
+  "a commit that raises a numeric timeout is refused until its message holds a Measured: line with a number and a unit, as 28bf3dc8's raise of the replay limit from 600 s to 900 s is",
+  { tags: ["rule:commit-raises-timeout-measured"] },
+  () => {
+    const replayLimit = {
+      sha: "28bf3dc8e",
+      subject: replayLimitSubject,
+      message: replayLimitMessage,
+      diff: replayLimitDiff,
+    };
+    expect(unmeasuredTimeoutProblems(replayLimit)).toEqual([
+      `28bf3dc "${replayLimitSubject}" raises timeoutMs from 600000 to 900000 in .agents/skills/verify-formal-tabs/checks.ts ${unmeasured} and give it in the message as a line such as "Measured: 612 s on a 4-core runner", or keep the limit and fix what makes the run slow.`,
+    ]);
+    for (const line of [
+      "Measured: 614 s",
+      "measured: 2 frames in 3000 ms under load",
+      "Measured: 95 % CPU",
+    ]) {
+      expect(
+        unmeasuredTimeoutProblems({ ...replayLimit, message: `${replayLimitMessage}\n${line}\n` }),
+        line,
+      ).toEqual([]);
+    }
+    for (const line of [
+      "Measured: slow runners",
+      "Measured: 614",
+      "Measured: 4 shards",
+      "Took 614 s.",
+    ]) {
+      expect(
+        unmeasuredTimeoutProblems({ ...replayLimit, message: `${replayLimitMessage}\n${line}\n` }),
+        line,
+      ).toHaveLength(1);
+    }
+
+    const { repository, git, runHookGit } = scratchHookRepository();
+    const checks = join(repository, "checks.ts");
+    writeFileSync(checks, "export const checks = { timeoutMs: 600_000 };\n");
+    git(["add", "checks.ts"]);
+    expect(runHookGit(["commit", "-q", "-m", "test: replay"]).status).toBe(0);
+    writeFileSync(checks, "export const checks = { timeoutMs: 900_000 };\n");
+    git(["add", "checks.ts"]);
+    const refused = runHookGit(["commit", "-q", "-m", replayLimitMessage]);
+    expect(refused.status).toBe(1);
+    expect(refused.stderr).toContain(
+      `raises timeoutMs from 600000 to 900000 in checks.ts ${unmeasured}`,
+    );
+    expect(
+      runHookGit([
+        "commit",
+        "-q",
+        "-m",
+        `${replayLimitMessage}\nMeasured: 614 s on the CI runner\n`,
+      ]).status,
+    ).toBe(0);
   },
 );
 

@@ -6,7 +6,7 @@ A consumer gives a provider a theme with its own palettes, `white` and `black`, 
 
 - `theme-colours-palette` paints `color="sunset"` in the theme palette's shade 6, salmon, and `sunset.3` in its shade 3.
 - `theme-colours-text` draws the sunset Button's text in the theme's `black`, and in its `white` once the theme's `autoContrast` is off.
-- `theme-colours-functions` prints `var(--osechi-color-sunset-6)` as `getThemeColor` of `sunset`, and the black or white token as `getContrastColor` of it.
+- `theme-colours-functions` prints `var(--osechi-color-sunset-6)` as `getThemeColor` of `sunset`, and the palette's own contrast token as `getContrastColor` of it, or the white token once the theme's `autoContrast` is off.
 - `theme-colours-virtual` paints the `accent` virtual colour as teal in a light island and as grape in a dark one.
 
 ## How to get to it (user POV)

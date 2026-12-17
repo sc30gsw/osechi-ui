@@ -6,6 +6,7 @@ import {
   problemOf,
   receiptsInLog,
   receiptsJobIdOf,
+  mayHoldReceipts,
   runIdsOf,
   skillChecksWorkflow,
   stillOwed,
@@ -13,7 +14,8 @@ import {
 import { coverageOf, withTrees } from "#/scripts/skill-coverage.ts";
 
 const usage = "usage: check-receipts-fresh.ts --base <commit> --head <commit> --branch <name>";
-const runsToRead = 30;
+const pageSize = 100;
+const pagesToRead = 3;
 
 function receiptsOfRun(run: number) {
   const jobs = ghApiJson(`repos/{owner}/{repo}/actions/runs/${run}/jobs`, [
@@ -26,6 +28,24 @@ function receiptsOfRun(run: number) {
   return job === undefined
     ? []
     : receiptsInLog(ghApiText(`repos/{owner}/{repo}/actions/jobs/${job}/logs`));
+}
+
+function runsOf(filters: readonly string[]): number[] {
+  const found: number[] = [];
+  for (let page = 1; page <= pagesToRead; page += 1) {
+    const answer = ghApiJson(`repos/{owner}/{repo}/actions/workflows/${skillChecksWorkflow}/runs`, [
+      "-X",
+      "GET",
+      ...filters.flatMap((filter) => ["-f", filter]),
+      "-f",
+      `per_page=${pageSize}`,
+      "-f",
+      `page=${page}`,
+    ]);
+    found.push(...runIdsOf(answer, mayHoldReceipts));
+    if (runIdsOf(answer).length < pageSize) break;
+  }
+  return found;
 }
 
 function main(): number {
@@ -52,16 +72,9 @@ function main(): number {
       console.log("No check skill's covered tree changed, so no receipt is owed.");
       return 0;
     }
-    const runs = runIdsOf(
-      ghApiJson(`repos/{owner}/{repo}/actions/workflows/${skillChecksWorkflow}/runs`, [
-        "-X",
-        "GET",
-        "-f",
-        `branch=${branch}`,
-        "-f",
-        `per_page=${runsToRead}`,
-      ]),
-    );
+    const runs = [
+      ...new Set([...runsOf([`branch=${branch}`]), ...runsOf(["event=workflow_dispatch"])]),
+    ];
     for (const run of runs) {
       if (owed.length === 0) break;
       const found = receiptsOfRun(run);

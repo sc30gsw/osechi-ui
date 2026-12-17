@@ -627,7 +627,7 @@ function rootDataSources(data: RootData): object[] {
     return [
       {
         get mod() {
-          return [data.mods(), dataOf(data.carried()), dataOf(data.given())];
+          return data.mods();
         },
       },
     ];
@@ -702,6 +702,16 @@ export function createParts(
           },
           get styles() {
             return Object.fromEntries(wrappedParts().map((name) => [name, partStyle(name)]));
+          },
+          get attributes() {
+            const given = isRecord(props.attributes) ? props.attributes : {};
+            return {
+              ...given,
+              root: {
+                ...dataOf(carriedAttributes(rootPart, true)),
+                ...(isRecord(given.root) ? given.root : {}),
+              },
+            };
           },
         },
   );

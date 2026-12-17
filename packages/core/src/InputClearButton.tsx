@@ -34,7 +34,7 @@ export function InputClearButton(rawProps: InputClearButtonProps) {
   const input = useInput();
   const { root } = createParts("InputClearButton", styles, props, {
     keep: ["disabled", "size", "variant"],
-    keptStyle: { "pointer-events": "all" },
+    keptStyle: () => ({ "pointer-events": "all" }),
     wraps: [],
   });
   return (

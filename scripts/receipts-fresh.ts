@@ -36,21 +36,23 @@ export function stillOwed(owed: readonly Receipt[], found: readonly Receipt[]): 
 }
 
 export function problemOf({ skill, digest }: Receipt, branch: string): string {
-  return `${skill} owes a skill-check receipt at ${digest}, and no successful run of ${skillChecksWorkflow} on ${branch} printed it. Push the last code commit with a Skill-Checks: run line at the end of its message, or run the workflow by hand with the skill and the branch, as step 3 of open-pull-request says.`;
+  return `${skill} owes a skill-check receipt at ${digest}, and no successful run of ${skillChecksWorkflow} on ${branch} printed it. Push the last code commit with a Skill-Checks: run line at the end of its message, or run the workflow by hand for the skill with the branch as its ref input, as step 3 of open-pull-request says.`;
 }
 
-function idsIn(answer: unknown, key: string): number[] {
-  const list = field(answer, key);
-  return Array.isArray(list)
-    ? list.flatMap((each) => {
-        const id = field(each, "id");
-        return typeof id === "number" ? [id] : [];
-      })
-    : [];
+export function runIdsOf(
+  answer: unknown,
+  keep: (conclusion: unknown) => boolean = () => true,
+): number[] {
+  const list = field(answer, "workflow_runs");
+  if (!Array.isArray(list)) return [];
+  return list.flatMap((each) => {
+    const id = field(each, "id");
+    return typeof id === "number" && keep(field(each, "conclusion")) ? [id] : [];
+  });
 }
 
-export function runIdsOf(answer: unknown): number[] {
-  return idsIn(answer, "workflow_runs");
+export function mayHoldReceipts(conclusion: unknown): boolean {
+  return conclusion === null || conclusion === "success";
 }
 
 export function receiptsJobIdOf(answer: unknown): number | undefined {

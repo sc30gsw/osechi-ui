@@ -25,7 +25,11 @@ test(
     expect(workflow.permissions).toEqual({ contents: "read", actions: "read" });
     expect(steps[0]).toEqual({
       uses: "actions/checkout@v7",
-      with: { ref: "${{ github.event.pull_request.head.sha }}", "fetch-depth": 0 },
+      with: {
+        ref: "${{ github.event.pull_request.head.sha }}",
+        "fetch-depth": 0,
+        "persist-credentials": false,
+      },
     });
     expect(steps[1]).toEqual(setUp);
     expect(steps[2]).toEqual({ run: "vp install" });
@@ -52,6 +56,10 @@ test(
     expect(job.needs).toBe("receipts");
     expect(job.if).toBe("${{ github.event_name != 'schedule' }}");
     expect(job.permissions).toEqual({ contents: "read", actions: "write" });
+    expect(job.steps?.[0]).toEqual({
+      uses: "actions/checkout@v7",
+      with: { "fetch-depth": 0, ref: "${{ inputs.ref }}", "persist-credentials": false },
+    });
     expect(job.steps?.at(-1)).toEqual({
       run: 'node scripts/rerun-receipts-fresh.ts "$BRANCH"',
       env: {

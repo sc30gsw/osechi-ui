@@ -28,7 +28,14 @@ function main(args: readonly string[]): number {
       console.log(`No failed ${receiptsFreshWorkflow} run of ${branch} to run again.`);
       return 0;
     }
-    ghApiText(`repos/{owner}/{repo}/actions/runs/${run}/rerun-failed-jobs`, ["-X", "POST"]);
+    try {
+      ghApiText(`repos/{owner}/{repo}/actions/runs/${run}/rerun-failed-jobs`, ["-X", "POST"]);
+    } catch (error) {
+      console.log(
+        `The failed jobs of ${receiptsFreshWorkflow} run ${run} cannot be run again, so run them again by hand: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return 0;
+    }
     console.log(`Ran the failed jobs of ${receiptsFreshWorkflow} run ${run} again.`);
     return 0;
   } catch (error) {

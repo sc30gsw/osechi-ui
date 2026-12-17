@@ -22,7 +22,11 @@ test(
     expect(workflow.permissions).toEqual({ contents: "read" });
     expect(steps[0]).toEqual({
       uses: "actions/checkout@v7",
-      with: { ref: "${{ github.event.pull_request.head.sha }}", "fetch-depth": 0 },
+      with: {
+        ref: "${{ github.event.pull_request.head.sha }}",
+        "fetch-depth": 0,
+        "persist-credentials": false,
+      },
     });
     expect(steps[1]).toEqual({
       uses: "voidzero-dev/setup-vp@v1.22.0",
@@ -38,7 +42,7 @@ test(
       PULL_REQUEST_BASE: "${{ github.event.pull_request.base.ref }}",
       OSECHI_PRIVATE_TERMS: "${{ secrets.OSECHI_PRIVATE_TERMS }}",
     });
-    expect(steps.flatMap(({ run }) => run ?? "")).not.toContain("${{");
+    expect(steps.some(({ run }) => run?.includes("${{"))).toBe(false);
     expect(steps).toHaveLength(4);
   },
 );

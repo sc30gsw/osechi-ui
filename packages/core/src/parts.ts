@@ -550,11 +550,14 @@ function forwardedPartOf(
 const isWritten = (value: unknown) =>
   value !== undefined && value !== null && typeof value !== "object";
 
-function keptOver(under: object, kept: object, converted: (key: PropertyKey) => boolean): object {
-  const written = (key: string) => {
-    const value: unknown = Reflect.get(kept, key);
-    return isWritten(value) ? ariaValue(key, value) : Reflect.get(under, ariaName(key));
-  };
+function keptOver(
+  under: object,
+  kept: object,
+  converted: (key: PropertyKey) => boolean,
+  fallsBack: (key: PropertyKey) => boolean,
+): object {
+  const written = (key: string, name: string): unknown =>
+    (converted(key) ? givenUnder(kept, name) : Reflect.get(kept, key)) ?? Reflect.get(under, name);
   return merge(
     under,
     () =>
@@ -562,22 +565,26 @@ function keptOver(under: object, kept: object, converted: (key: PropertyKey) => 
         {},
         Object.fromEntries(
           Object.keys(kept)
-            .filter(converted)
-            .map((key) => [
-              ariaName(key),
-              { enumerable: true, configurable: true, get: () => written(key) },
-            ]),
+            .filter(fallsBack)
+            .map((key) => {
+              const name = converted(key) ? ariaName(key) : key;
+              return [
+                name,
+                { enumerable: true, configurable: true, get: () => written(key, name) },
+              ];
+            }),
         ),
       ),
-    omit(kept, converted),
+    omit(kept, fallsBack),
   );
 }
 
 export function givenUnder(from: unknown, name: string): unknown {
   if (!isRecord(from)) return undefined;
-  const key = Object.keys(from).findLast((given) => ariaName(given) === name);
-  if (key === undefined || !isWritten(from[key])) return undefined;
-  return ariaValue(key, from[key]);
+  const key = Object.keys(from).findLast(
+    (given) => ariaName(given) === name && isWritten(from[given]),
+  );
+  return key === undefined ? undefined : ariaValue(key, from[key]);
 }
 
 function withFallback(given: Part, fallback: readonly [string, () => unknown][]): Part {
@@ -709,7 +716,10 @@ export function createParts(
   const kept = omit(rest, (key) => handled.has(key) || unwritable(key) || owned(key));
   const converted = (key: PropertyKey) =>
     typeof key === "string" && ariaKey.test(key) && !wrapsAComponent();
-  const forwardedOver = (under: object): object => keptOver(under, kept, converted);
+  const fallsBack = (key: PropertyKey) =>
+    converted(key) ||
+    (typeof key === "string" && (Object.hasOwn(ownAttributes, key) || key.startsWith("data-")));
+  const forwardedOver = (under: object): object => keptOver(under, kept, converted, fallsBack);
   const givenAttributes = (from: StylesApiInput, name: string, onRoot: boolean): PartAttributes => {
     const attributes = from.attributes?.[name];
     if (!isRecord(attributes)) return {};

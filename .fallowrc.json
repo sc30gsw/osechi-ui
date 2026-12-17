@@ -34,6 +34,7 @@
     "scripts/measure-skill-checks.ts",
     "scripts/skill-checks-ci.ts",
     "scripts/app-server.ts",
+    "scripts/review-checkout.ts",
     "scripts/lint/osechi.ts",
     "formal/accordion/Accordion.chart.ts",
     "formal/accordion/Accordion.view.ts",

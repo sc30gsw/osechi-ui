@@ -146,18 +146,27 @@ export const LocksThePageScrollWithLockScroll: Story = {
 
 const look = modalLookStories();
 
-export const Centered: Story = look.Centered;
+export const Centered: Story = { ...look.Centered, play: look.Centered.play };
 
-export const BelowTheTop: Story = look.BelowTheTop;
+export const BelowTheTop: Story = { ...look.BelowTheTop, play: look.BelowTheTop.play };
 
-export const FullScreen: Story = look.FullScreen;
+export const FullScreen: Story = { ...look.FullScreen, play: look.FullScreen.play };
 
-export const NotFullScreen: Story = look.NotFullScreen;
+export const NotFullScreen: Story = { ...look.NotFullScreen, play: look.NotFullScreen.play };
 
-export const WithItsOwnLook: Story = look.WithItsOwnLook;
+export const WithItsOwnLook: Story = { ...look.WithItsOwnLook, play: look.WithItsOwnLook.play };
 
-export const SizedToItsContent: Story = look.SizedToItsContent;
+export const SizedToItsContent: Story = {
+  ...look.SizedToItsContent,
+  play: look.SizedToItsContent.play,
+};
 
-export const WithAScaleTransition: Story = look.WithAScaleTransition;
+export const WithAScaleTransition: Story = {
+  ...look.WithAScaleTransition,
+  play: look.WithAScaleTransition.play,
+};
 
-export const CallsItsTransitionHandlersOnce: Story = look.CallsItsTransitionHandlersOnce;
+export const CallsItsTransitionHandlersOnce: Story = {
+  ...look.CallsItsTransitionHandlersOnce,
+  play: look.CallsItsTransitionHandlersOnce.play,
+};

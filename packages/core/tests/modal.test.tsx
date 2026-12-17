@@ -94,22 +94,27 @@ test("the server names a Modal built from its parts by its Modal.Title, and leav
 
 const labelledByWays = [
   "Modal.Content",
-  "Modal.Root attributes",
   "theme",
+  "Modal.Content attributes",
+  "Modal.Root attributes",
   "Modal attributes",
 ] as const;
 
-type LabelledBy = { way: (typeof labelledByWays)[number]; key: string; label: string } | undefined;
+type LabelledByWay = (typeof labelledByWays)[number];
 
-function dialogLabelOf(given: LabelledBy, titled: boolean) {
+type LabelledBy = { way: LabelledByWay; key: string; label: string };
+
+function dialogLabelOf(givens: readonly LabelledBy[], titled: boolean) {
   const { Modal, OsechiProvider } = library;
-  const on = (way: (typeof labelledByWays)[number]) =>
-    given?.way === way ? { [given.key]: given.label } : {};
+  const on = (way: LabelledByWay) =>
+    Object.fromEntries(
+      givens.filter((given) => given.way === way).map((given) => [given.key, given.label]),
+    );
   const themed = "ModalContent";
   const theme = { components: { [themed]: { defaultProps: on("theme") } } };
   const html = renderToString(() => (
     <OsechiProvider theme={theme}>
-      {given?.way === "Modal attributes" ? (
+      {givens.some((given) => given.way === "Modal attributes") ? (
         <Modal
           opened
           label="Profile"
@@ -120,7 +125,10 @@ function dialogLabelOf(given: LabelledBy, titled: boolean) {
         </Modal>
       ) : (
         <Modal.Root opened attributes={{ content: on("Modal.Root attributes") }}>
-          <Modal.Content {...on("Modal.Content")}>
+          <Modal.Content
+            {...on("Modal.Content")}
+            attributes={{ root: on("Modal.Content attributes") }}
+          >
             {titled ? <Modal.Title>Profile</Modal.Title> : null}
             <Modal.Body>Body</Modal.Body>
           </Modal.Content>
@@ -152,7 +160,7 @@ test("the server names a Modal's dialog by the aria-labelledby a consumer gives 
       fc.boolean(),
       (given, titled) => {
         const shown = given?.way === "Modal attributes" || titled;
-        const { labelledBy, headingId } = dialogLabelOf(given, titled);
+        const { labelledBy, headingId } = dialogLabelOf(given === undefined ? [] : [given], titled);
 
         expect(labelledBy).toEqual(given === undefined ? (shown ? headingId : []) : [given.label]);
       },
@@ -171,11 +179,37 @@ test.each(
   ({ way, label, titled }) => {
     const shown = way === "Modal attributes" || titled;
     const { labelledBy, headingId } = dialogLabelOf(
-      { way, key: "aria-labelledby", label: label as never },
+      [{ way, key: "aria-labelledby", label: label as never }],
       titled,
     );
 
     expect(labelledBy).toEqual(shown ? headingId : []);
+  },
+);
+
+const unwritten: unknown[] = [null, { nested: true }, ["h"]];
+
+test.each(
+  labelledByWays.flatMap((over, at) =>
+    labelledByWays
+      .slice(at + 1)
+      .filter(
+        (under) => under !== "Modal attributes" && !(over === "Modal.Content" && under === "theme"),
+      )
+      .flatMap((under) => unwritten.map((label) => ({ over, under, label }))),
+  ),
+)(
+  "the server names a Modal's dialog by the aria-labelledby given by $under under one that is $label given by $over",
+  ({ over, under, label }) => {
+    const { labelledBy } = dialogLabelOf(
+      [
+        { way: under, key: "aria-labelledby", label: "x" },
+        { way: over, key: "aria-labelledby", label: label as never },
+      ],
+      true,
+    );
+
+    expect(labelledBy).toEqual(["x"]);
   },
 );
 

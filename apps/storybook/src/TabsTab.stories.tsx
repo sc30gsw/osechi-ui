@@ -1,4 +1,5 @@
 import { Tabs } from "@osechi/core";
+import { merge } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, userEvent } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
@@ -34,16 +35,8 @@ export const SelectedByAPress: Story = {
 };
 
 export const WithSections: Story = {
-  render: (args) => (
-    <Tabs defaultValue="profile">
-      <Tabs.List aria-label="Account">
-        <Tabs.Tab value="profile">Profile</Tabs.Tab>
-        <Tabs.Tab {...args} leftSection={<span>L</span>} rightSection={<span>R</span>} />
-      </Tabs.List>
-      <Tabs.Panel value="profile">Profile panel</Tabs.Panel>
-      <Tabs.Panel value="security">Security panel</Tabs.Panel>
-    </Tabs>
-  ),
+  render: (args) =>
+    meta.render(merge(args, { leftSection: <span>L</span>, rightSection: <span>R</span> })),
 };
 
 export const Disabled: Story = {

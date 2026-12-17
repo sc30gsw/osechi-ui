@@ -29,16 +29,6 @@ const pageRoots = new Set(["page", "browser", "screen"]);
 const pageFactories = new Set(["playwrightPage", "livePage"]);
 const isoDate = /^\d{4}-\d{2}-\d{2}$/;
 
-function isRegExpArgument(node: ts.Node | undefined): boolean {
-  if (!node) return false;
-  if (ts.isRegularExpressionLiteral(node)) return true;
-  return (
-    ts.isNewExpression(node) &&
-    ts.isIdentifier(node.expression) &&
-    node.expression.text === "RegExp"
-  );
-}
-
 function hasExactTrue(node: ts.Expression | undefined): boolean {
   if (!node || !ts.isObjectLiteralExpression(node)) return false;
   return node.properties.some(
@@ -76,20 +66,20 @@ function nameOptionOf(options: ts.ObjectLiteralExpression): ts.Node | undefined 
   return undefined;
 }
 
+const isStringName = (node: ts.Node | undefined): boolean =>
+  node !== undefined && (ts.isStringLiteralLikeNode(node) || ts.isTemplateExpression(node));
+
+const isOptionsWithoutExact = (node: ts.Expression | undefined): boolean =>
+  node === undefined || (ts.isObjectLiteralExpression(node) && !hasExactTrue(node));
+
 function isLooseRoleName(node: ts.CallExpression): boolean {
   const options = node.arguments[1];
-  if (options === undefined) return false;
-  if (!ts.isObjectLiteralExpression(options)) return !isRegExpArgument(options);
-  const name = nameOptionOf(options);
-  return name !== undefined && !isRegExpArgument(name) && !hasExactTrue(options);
+  if (options === undefined || !ts.isObjectLiteralExpression(options)) return false;
+  return isStringName(nameOptionOf(options)) && !hasExactTrue(options);
 }
 
 function isLooseTextName(node: ts.CallExpression): boolean {
-  return (
-    node.arguments.length >= 1 &&
-    !isRegExpArgument(node.arguments[0]) &&
-    !hasExactTrue(node.arguments[1])
-  );
+  return isStringName(node.arguments[0]) && isOptionsWithoutExact(node.arguments[1]);
 }
 
 function isLooseName(node: ts.CallExpression, method: string): boolean {
@@ -174,6 +164,11 @@ test("counts a page-wide locator and a non-exact string name match, and accepts 
       await section.getByRole("textbox", { name: "Email", exact: true }).fill("a@b.c");
       await section.getByRole("textbox", { name: /^Email$/ }).fill("a@b.c");
       await section.getByText("Email", { exact: true }).click();
+      const saved = /^Save$/;
+      const exactly = { name: "Save", exact: true };
+      await section.getByRole("button", { name: saved }).click();
+      await section.getByText(saved).click();
+      await section.getByRole("button", exactly).click();
     }
     `,
     "clean.e2e.ts",

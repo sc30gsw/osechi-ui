@@ -1,5 +1,5 @@
 import { Button, Modal, TextInput } from "@osechi/core";
-import { createSignal } from "solid-js";
+import { createSignal, merge } from "solid-js";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
@@ -85,7 +85,7 @@ export const WithAnIconAndChildren: Story = {
     "aria-label": "Dismiss settings",
     children: "Dismiss",
   },
-  render: (args) => meta.render({ ...args, icon: <span data-testid="given-icon" /> }),
+  render: (args) => meta.render(merge(args, { icon: <span data-testid="given-icon" /> })),
   play: async ({ canvas }) => {
     const close = await closeButtonOf(canvas, "Dismiss settings");
     await expect(close).toHaveTextContent("Dismiss");

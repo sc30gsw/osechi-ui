@@ -1142,7 +1142,7 @@ function expectPartAttributes({
 }
 
 test.for(builtComponents)(
-  "%s merges attributes.<part> for every part in any case, keeps a component's own or lower-source attribute when a higher source passes an unwritten value, and lets a written consumer attribute win unless the component owns it",
+  "%s merges attributes.<part> for every part in any case, keeps a component's own or lower-source attribute when a higher source passes an unwritten value, and lets a written consumer attribute win",
   async (name, context) => {
     const parts = partsOf(name);
     const controlPart = fixtures[name as keyof typeof fixtures]?.controlPart ?? builtRootPart;

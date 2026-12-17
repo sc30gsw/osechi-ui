@@ -341,18 +341,20 @@ export function withDefaults<P extends object, D extends LiteralValues<D>>(
     const given = createProjection(() =>
       Object.fromEntries([...givenKeys(entry())].map((key) => [key, true])),
     );
-    const read = (key: string | symbol) =>
-      key in given
-        ? [props, entry(), values].map((layer) => Reflect.get(layer, key)).find(isGiven)
-        : undefined;
+    const themedKey = (key: string | symbol): key is string =>
+      typeof key === "string" && key in given;
+    const read = (key: string) =>
+      [props, entry(), values].map((layer) => Reflect.get(layer, key)).find(isGiven);
     return new Proxy(
       {},
       {
-        has: (_, key) => key in given,
+        has: (_, key) => themedKey(key),
         ownKeys: () => Reflect.ownKeys(given),
         getOwnPropertyDescriptor: (_, key) =>
-          key in given ? { configurable: true, enumerable: true, get: () => read(key) } : undefined,
-        get: (_, key) => read(key),
+          themedKey(key)
+            ? { configurable: true, enumerable: true, get: () => read(key) }
+            : undefined,
+        get: (_, key) => (themedKey(key) ? read(key) : undefined),
       },
     );
   };

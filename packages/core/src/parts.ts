@@ -337,24 +337,26 @@ export function withDefaults<P extends object, D extends LiteralValues<D>>(
   if (component === undefined) return own as WithDefaults<P, D>;
   const theme = useTheme();
   const entry = () => themeEntryOf(theme(), component).defaultProps;
-  const given = createProjection(() =>
-    Object.fromEntries([...givenKeys(entry())].map((key) => [key, true])),
-  );
-  const read = (key: string | symbol) =>
-    key in given
-      ? [props, entry(), values].map((layer) => Reflect.get(layer, key)).find(isGiven)
-      : undefined;
-  const themed = new Proxy(
-    {},
-    {
-      has: (_, key) => key in given,
-      ownKeys: () => Reflect.ownKeys(given),
-      getOwnPropertyDescriptor: (_, key) =>
-        key in given ? { configurable: true, enumerable: true, get: () => read(key) } : undefined,
-      get: (_, key) => read(key),
-    },
-  );
-  return merge(own, given, themed) as WithDefaults<P, D>;
+  const themed = () => {
+    const given = createProjection(() =>
+      Object.fromEntries([...givenKeys(entry())].map((key) => [key, true])),
+    );
+    const read = (key: string | symbol) =>
+      key in given
+        ? [props, entry(), values].map((layer) => Reflect.get(layer, key)).find(isGiven)
+        : undefined;
+    return new Proxy(
+      {},
+      {
+        has: (_, key) => key in given,
+        ownKeys: () => Reflect.ownKeys(given),
+        getOwnPropertyDescriptor: (_, key) =>
+          key in given ? { configurable: true, enumerable: true, get: () => read(key) } : undefined,
+        get: (_, key) => read(key),
+      },
+    );
+  };
+  return merge(own, themed) as WithDefaults<P, D>;
 }
 
 export type FixedComponent<P> = ((props: P) => JSX.Element) & {

@@ -144,3 +144,24 @@ test("the server names a Modal's dialog by the aria-labelledby a consumer gives 
     ),
   );
 });
+
+test("each Modal.Title with no id of its own gets an id of its own, and the dialog names the first", () => {
+  const { Modal } = library;
+  const html = renderToString(() => (
+    <Modal.Root opened>
+      <Modal.Content>
+        <Modal.Title>Profile</Modal.Title>
+        <Modal.Title>Settings</Modal.Title>
+        <Modal.Body>Body</Modal.Body>
+      </Modal.Content>
+    </Modal.Root>
+  ));
+  const ids = elementsOf(html)
+    .filter((element) => element.tag === "h2")
+    .flatMap((heading) => valuesOf(heading, "id"));
+  const dialog = elementsOf(html).find((element) => valuesOf(element, "role")[0] === "dialog");
+
+  expect(ids).toHaveLength(2);
+  expect(new Set(ids).size, "distinct ids").toBe(2);
+  expect(dialog === undefined ? [] : valuesOf(dialog, "aria-labelledby")).toEqual([ids[0]]);
+});

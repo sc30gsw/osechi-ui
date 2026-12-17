@@ -3,7 +3,6 @@ import {
   createEffect,
   createMemo,
   createSignal,
-  createUniqueId,
   onCleanup,
   untrack,
   useContext,
@@ -52,7 +51,6 @@ type ModalBaseInput = Readonly<WithDefaults<ModalRootOwnProps, typeof modalRootD
 
 export type ModalBase = {
   readonly behaviour: Behaviour<typeof dialog>;
-  readonly titleId: string;
   readonly labelledBy: () => string | undefined;
   readonly entitle: (id: () => string) => void;
   readonly mountsContent: () => boolean;
@@ -113,7 +111,6 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
   };
   return {
     behaviour,
-    titleId: createUniqueId(),
     labelledBy: () => {
       retitled();
       return titles[0]?.();

@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { createUniqueId } from "solid-js";
 import { useModal } from "#/src/modal-base.ts";
 import {
   createParts,
@@ -23,7 +24,8 @@ const defaults = defaultsOf<ModalTitleProps>("ModalTitle")({});
 export function ModalTitle(rawProps: ModalTitleProps) {
   const props = withDefaults(defaults, rawProps);
   const modal = useModal("Modal.Title");
-  const id = () => (typeof props.id === "string" ? props.id : modal.titleId);
+  const generated = createUniqueId();
+  const id = () => (typeof props.id === "string" ? props.id : generated);
   modal.entitle(id);
   const { root } = modal.behaviour.bind(
     createParts("ModalTitle", styles, props, {

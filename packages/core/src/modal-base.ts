@@ -45,6 +45,14 @@ export type ModalRootOwnProps = OpenedProps & {
   shadow?: VariableProp<typeof modalRootVariables, "mb-shadow", ScaleKey<"shadow"> | (string & {})>;
   /** `--mb-z-index` on the root and `--overlay-z-index` on the overlay, 200 unless given. The content and the overlay are in the top layer, which stacks them over the page in the order they opened whatever their z-index, so it changes nothing a user sees. */
   zIndex?: VariableProp<typeof modalRootVariables, "mb-z-index", number | string>;
+  /** Puts the content in the middle of the page, `data-centered` on the root and the content; otherwise it sits `yOffset` below the top. */
+  centered?: boolean;
+  /** The content fills the page with square corners, `data-full-screen` on the root and the content; `size`, `yOffset` and `xOffset` then do nothing. */
+  fullScreen?: boolean;
+  /** The space above the content and the least below it, `--modal-y-offset`: a number of pixels or any CSS length, `5dvh` unless given. */
+  yOffset?: VariableProp<typeof modalRootVariables, "modal-y-offset">;
+  /** The least space on each side of the content, `--modal-x-offset`: a number of pixels or any CSS length, `5vw` unless given. */
+  xOffset?: VariableProp<typeof modalRootVariables, "modal-x-offset">;
 };
 
 type ModalBaseInput = {
@@ -58,6 +66,8 @@ type ModalBaseInput = {
   readonly lockScroll: boolean;
   readonly keepMounted: boolean;
   readonly keepMountedMode: KeepMountedMode;
+  readonly centered?: boolean;
+  readonly fullScreen?: boolean;
 };
 
 export type ModalBase = {
@@ -69,6 +79,7 @@ export type ModalBase = {
   readonly hiddenByStyle: () => boolean;
   readonly returnFocus: () => boolean;
   readonly overlayMod: () => BoxMod;
+  readonly contentMod: () => BoxMod;
 };
 
 export type ModalContextValue = ModalBase & {
@@ -138,5 +149,10 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
     hiddenByStyle: () => props.keepMounted && props.keepMountedMode === "display-none" && !shown(),
     returnFocus: () => props.returnFocus,
     overlayMod: () => ({ through: modal() !== true, covered: covered() }),
+    contentMod: () => ({
+      modalContent: true,
+      centered: props.centered,
+      fullScreen: props.fullScreen,
+    }),
   };
 }

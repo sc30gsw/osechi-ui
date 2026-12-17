@@ -441,13 +441,13 @@ export const modalSpec: FunctionSpec<typeof reference> = {
           1,
         );
       },
-      status: { until: "Modal 9", fails: "data-centered on the root: expected false to be true" },
+      status: "holds",
     },
     {
       says: "fullScreen sets data-full-screen on the root and the content, which then fills the page with square corners",
       about: "prop fullScreen",
       fixture: modal({ fullScreen: true }),
-      assert: ({ root, at }) => {
+      assert: ({ root, at, update }) => {
         const content = at({ part: "content" });
         expect(root.hasAttribute("data-full-screen"), "data-full-screen on the root").toBe(true);
         expect(content.hasAttribute("data-full-screen"), "data-full-screen on the content").toBe(
@@ -460,11 +460,10 @@ export const modalSpec: FunctionSpec<typeof reference> = {
           height: window.innerHeight,
         });
         expect(computed(content, "border-top-left-radius"), "the corner").toBe("0px");
+        update({ centered: true, yOffset: 40 });
+        expect(box(content).top, "the top when also centered").toBe(0);
       },
-      status: {
-        until: "Modal 9",
-        fails: "data-full-screen on the root: expected false to be true",
-      },
+      status: "holds",
     },
     {
       says: "yOffset sets --modal-y-offset on the root, the space above the content",
@@ -474,7 +473,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
         expect(computed(root, "--modal-y-offset"), "--modal-y-offset of 40").toBe("2.5rem");
         expect(box(at({ part: "content" })).top, "the content's top").toBe(40);
       },
-      status: { until: "Modal 9", fails: "--modal-y-offset of 40: expected" },
+      status: "holds",
     },
     {
       says: "--modal-y-offset given in the root's style is the space above the content",
@@ -483,7 +482,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       assert: ({ at }) => {
         expect(box(at({ part: "content" })).top, "the content's top").toBe(24);
       },
-      status: { until: "Modal 9", fails: "the content's top: expected" },
+      status: "holds",
     },
     {
       says: "xOffset sets --modal-x-offset on the root, the least space beside the content",
@@ -493,7 +492,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
         expect(computed(root, "--modal-x-offset"), "--modal-x-offset of 30").toBe("1.875rem");
         expect(box(at({ part: "content" })).left, "the content's left").toBe(30);
       },
-      status: { until: "Modal 9", fails: "--modal-x-offset of 30: expected" },
+      status: "holds",
     },
     {
       says: "--modal-x-offset given in the root's style is the least space beside the content",
@@ -502,7 +501,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       assert: ({ at }) => {
         expect(box(at({ part: "content" })).left, "the content's left").toBe(12);
       },
-      status: { until: "Modal 9", fails: "the content's left: expected" },
+      status: "holds",
     },
     {
       says: "Modal.Content carries data-modal-content",
@@ -513,7 +512,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
           true,
         );
       },
-      status: { until: "Modal 9", fails: "data-modal-content: expected false to be true" },
+      status: "holds",
     },
     {
       says: "with no transitionProps the content fades down in 200ms and the overlay fades with it",

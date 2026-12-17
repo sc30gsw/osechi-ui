@@ -6,4 +6,6 @@ export const modalRootVariables = defineVariables("ModalRoot", {
   "mb-padding": { kind: "length", scale: "spacing", responsive: false },
   "mb-shadow": { kind: "raw", scale: "shadow", responsive: false },
   "mb-z-index": { kind: "raw", responsive: false },
+  "modal-y-offset": { kind: "length", responsive: false },
+  "modal-x-offset": { kind: "length", responsive: false },
 });

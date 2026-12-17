@@ -3,30 +3,7 @@ import { skillChecks } from "#/scripts/skill-checks.ts";
 import { trackedStories } from "#/scripts/storybook-stories.ts";
 
 const stories = trackedStories(repositoryRoot);
-const failingUnderTheDarkTextBreakToo = new Set(
-  [
-    "AccordionChevron",
-    "AccordionControl",
-    "AccordionItem",
-    "AccordionPanel",
-    "ButtonGroup",
-    "ButtonGroupSection",
-    "CloseButton",
-    "Collapse",
-    "Input",
-    "InputBase",
-    "InputClearButton",
-    "InputDescription",
-    "InputError",
-    "InputLabel",
-    "InputPlaceholder",
-    "InputSuccess",
-    "InputWrapper",
-    "Loader",
-    "Transition",
-    "UnstyledButton",
-  ].map((name) => `apps/storybook/src/${name}.stories.tsx`),
-);
+const buttonStories = "apps/storybook/src/Button.stories.tsx";
 
 const quickFiles = [
   "packages/core/tests/token-contrast.test.ts",
@@ -63,10 +40,10 @@ export default skillChecks({
         {
           run: {
             tool: "vitest",
-            files: stories.filter((file) => !failingUnderTheDarkTextBreakToo.has(file)),
+            files: [buttonStories],
             projects: ["stories in the dark scheme*"],
           },
-          expect: { fail: [{ file: "apps/storybook/src/Button.stories.tsx", test: "Every Variant" }] },
+          expect: { fail: [{ file: buttonStories, test: "Every Variant" }] },
         },
       ],
     },

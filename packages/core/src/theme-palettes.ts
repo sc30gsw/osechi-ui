@@ -49,10 +49,21 @@ export function virtualColor(input: {
   light: Palette;
   dark: Palette;
 }): OsechiVirtualColor {
-  return Object.assign(
-    shadeNumbers.map((shade) => `var(${paletteToken(input.name, shade)})`),
-    { [virtualMark]: true as const, name: input.name, light: input.light, dark: input.dark },
-  );
+  const shades = shadeNumbers.map((shade) => `var(${paletteToken(input.name, shade)})`);
+  markVirtual(shades, input);
+  return shades;
+}
+
+function markVirtual(
+  shades: string[],
+  input: { name: string; light: Palette; dark: Palette },
+): asserts shades is string[] & OsechiVirtualColor {
+  Object.defineProperties(shades, {
+    [virtualMark]: { value: true },
+    name: { value: input.name },
+    light: { value: input.light },
+    dark: { value: input.dark },
+  });
 }
 
 export function isVirtualColor(value: unknown): value is OsechiVirtualColor {

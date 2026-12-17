@@ -32,15 +32,15 @@ test("the server writes a string style after the part's own declarations", () =>
   ]);
 });
 
-test.each([
-  ["Box", {}],
-  ["Collapse", { expanded: true }],
-] as const)(
-  "the server writes a custom property a string style gives an empty value on %s",
-  (name, props) => {
-    expect(writtenStyle({ ...props, style: "--on: ; color: var(--on) red" }, name)).toContainEqual([
-      "--on",
-      "",
-    ]);
-  },
-);
+const emptyCustomProperty = "--on: ; color: var(--on) red";
+
+test("the server writes a custom property a string style gives an empty value", () => {
+  expect(writtenStyle({ style: emptyCustomProperty })).toContainEqual(["--on", ""]);
+});
+
+test("the server writes a custom property a string style gives an empty value on Collapse", () => {
+  expect(writtenStyle({ expanded: true, style: emptyCustomProperty }, "Collapse")).toContainEqual([
+    "--on",
+    "",
+  ]);
+});

@@ -61,6 +61,28 @@ test(
 );
 
 test(
+  "a function given to children() may test props.children alone, as in a comparison with undefined or a typeof, or a negated memo, also one cast to its accessor type",
+  { tags: ["rule:children-function-condition-memo"] },
+  () => {
+    const shapes = sourcesOf({
+      "shapes.tsx": [
+        "const shut = createMemo(() => !props.opened) as Accessor<boolean>;",
+        "const a = children(() => (props.children === undefined ? fallback : props.children));",
+        'const b = children(() => (typeof props.children === "function" ? props.children(api) : props.children));',
+        "const c = children(() => !shut() && props.children);",
+        "const d = children(() => (!!shut() ? props.children : undefined));",
+        "const e = children(() => (props.children === props.fallback ? fallback : props.children));",
+        "const f = children(() => !props.opened && props.children);",
+      ].join("\n"),
+    });
+    expect(childrenConditionProblems(shapes).map((problem) => problem.split(": the")[0])).toEqual([
+      "shapes.tsx:6",
+      "shapes.tsx:7",
+    ]);
+  },
+);
+
+test(
   "no function given to merge() in packages/core/src returns an object literal, which a source rebuilt on each run would",
   { tags: ["rule:merge-function-object-literal"] },
   () => {

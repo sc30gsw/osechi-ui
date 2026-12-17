@@ -38,12 +38,19 @@ function at(file: string, node: ts.Node): string {
   return `${file}:${line + 1}`;
 }
 
+function holderOf(call: ts.CallExpression): ts.Node {
+  let holder = call.parent;
+  while (ts.isExpression(holder) && unwrapped(holder) === call) holder = holder.parent;
+  return holder;
+}
+
 function memoNamesIn(sources: readonly Source[]): Set<string> {
   return new Set(
     callsTo(sources, "createMemo").flatMap(({ call }) => {
-      const name = staticPropertyName(call.parent);
+      const holder = holderOf(call);
+      const name = staticPropertyName(holder);
       return name !== undefined &&
-        (ts.isVariableDeclaration(call.parent) || ts.isPropertyAssignment(call.parent))
+        (ts.isVariableDeclaration(holder) || ts.isPropertyAssignment(holder))
         ? [name]
         : [];
     }),
@@ -68,8 +75,24 @@ function testedOperand(node: ts.Node): ts.Expression | undefined {
   return undefined;
 }
 
-function readsAMemo(expression: ts.Expression, memos: ReadonlySet<string>): boolean {
+function readsOnlyChildren(condition: ts.Expression): boolean {
+  return [condition, ...descendants(condition)].every(
+    (node) =>
+      !ts.isIdentifier(node) ||
+      node.text === "undefined" ||
+      (ts.isPropertyAccessExpression(node.parent) && readsPropsChildren(node.parent)),
+  );
+}
+
+function negationsOff(expression: ts.Expression): ts.Expression {
   const read = unwrapped(expression);
+  return ts.isPrefixUnaryExpression(read) && read.operator === ts.SyntaxKind.ExclamationToken
+    ? negationsOff(read.operand)
+    : read;
+}
+
+function readsAMemo(expression: ts.Expression, memos: ReadonlySet<string>): boolean {
+  const read = negationsOff(expression);
   if (!ts.isCallExpression(read) || read.arguments.length > 0) return false;
   const callee = read.expression;
   const name = ts.isIdentifier(callee)
@@ -89,7 +112,7 @@ export function childrenConditionProblems(sources: readonly Source[]): string[] 
       return read
         .map(testedOperand)
         .filter((tested): tested is ts.Expression => tested !== undefined)
-        .filter((tested) => !readsPropsChildren(unwrapped(tested)) && !readsAMemo(tested, memos))
+        .filter((tested) => !readsOnlyChildren(tested) && !readsAMemo(tested, memos))
         .map(
           (tested) =>
             `${at(file, tested)}: the function given to children() reads props.children beside the condition \`${tested.getText()}\`, which is not a memo, so each change of what that condition reads makes the children again. Memoise the condition with createMemo and read the memo here, as <Show when> does.`,

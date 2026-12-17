@@ -1,4 +1,4 @@
-export type LocatorRatchetEntry = {
+type LocatorRatchetEntry = {
   pageReads: number;
   nonExactNames: number;
   reason: string;

@@ -63,9 +63,7 @@ export const ownAttributeKeys = [
   "id",
 ] as const;
 
-export type OwnAttributeKey = (typeof ownAttributeKeys)[number];
-
-export const unwrittenAttributeValue: fc.Arbitrary<unknown> = fc.constantFrom(
+const unwrittenAttributeValue: fc.Arbitrary<unknown> = fc.constantFrom(
   undefined,
   null,
   { nested: 1 },

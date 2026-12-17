@@ -103,7 +103,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     expect(await styleOfDialog("background-color")).toBe(expected("--osechi-color-body"));
     expect(await styleOfDialog("color")).toBe(expected("--osechi-color-text"));
     expect(await styleOfDialog("border-top-color")).toBe(expected("--osechi-color-border"));
-    expect(await styleOfDialog("border-top-left-radius")).toBe(expected("--osechi-radius-md"));
+    expect(await styleOfDialog("border-top-left-radius")).toBe(expected("--osechi-radius-3xl"));
     expect(
       await dialog.evaluate((node) =>
         getComputedStyle(

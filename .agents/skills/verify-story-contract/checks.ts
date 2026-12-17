@@ -252,6 +252,30 @@ export default skillChecks({
       ],
     },
     {
+      name: "a scale named like the breakpoints counts as a breakpoint",
+      why: "A prop that takes a key of a scale whose keys share the breakpoints' names, as the Modal's shadow does, takes no breakpoint, so it needs no story at each width.",
+      edits: [
+        {
+          file: "apps/storybook/tests/every-value-stories.test.ts",
+          replace: "        scale === undefined &&\n",
+          with: "",
+        },
+      ],
+      steps: [
+        {
+          run: { tool: "vitest", files: ["apps/storybook/tests/every-value-stories.test.ts"] },
+          expect: {
+            fail: [
+              {
+                file: "apps/storybook/tests/every-value-stories.test.ts",
+                test: "every prop that takes a breakpoint has an everyValueOf story at each width",
+              },
+            ],
+          },
+        },
+      ],
+    },
+    {
       name: "every pseudo-element is read for every element",
       why: "The every-value judge must read only pseudo-elements the element generates, not pseudo-elements that cannot carry the value.",
       edits: [

@@ -1,0 +1,167 @@
+import { isRecord } from "#/src/box-mod.ts";
+import {
+  isLibraryClass,
+  isPalette,
+  type Palette,
+  paletteClass,
+  paletteToken,
+  primaryName,
+  shadeNumbers,
+  shades,
+} from "#/src/color-table.ts";
+import type { OsechiTheme } from "#/src/create-theme.ts";
+import { isCssColorKeyword } from "#/src/css-colors.ts";
+import { isWritableValue } from "#/src/css-syntax.ts";
+import { warnInTheBrowserDuringDevelopment } from "#/src/development-warning.ts";
+
+export type OsechiColorsTuple = readonly [
+  string,
+  string,
+  string,
+  string,
+  string,
+  string,
+  string,
+  string,
+  string,
+  string,
+  ...string[],
+];
+
+const virtualMark = "osechi-virtual-color" as const;
+
+export type OsechiVirtualColor = readonly string[] & {
+  readonly [virtualMark]: true;
+  readonly name: string;
+  readonly light: Palette;
+  readonly dark: Palette;
+};
+
+export type ThemePalette =
+  | { readonly kind: "shades"; readonly shades: OsechiColorsTuple }
+  | { readonly kind: "virtual"; readonly light: string; readonly dark: string };
+
+const paletteName = /^[a-z][\w-]*$/i;
+
+/** A palette for a theme's `colors` that takes the shades of `light` in the light scheme and those of `dark` in the dark scheme. Its ten shades point at the palette's own tokens, named by `name`. */
+export function virtualColor(input: {
+  name: string;
+  light: Palette;
+  dark: Palette;
+}): OsechiVirtualColor {
+  const shades = shadeNumbers.map((shade) => `var(${paletteToken(input.name, shade)})`);
+  markVirtual(shades, input);
+  return shades;
+}
+
+function markVirtual(
+  shades: string[],
+  input: { name: string; light: Palette; dark: Palette },
+): asserts shades is string[] & OsechiVirtualColor {
+  Object.defineProperties(shades, {
+    [virtualMark]: { value: true },
+    name: { value: input.name },
+    light: { value: input.light },
+    dark: { value: input.dark },
+  });
+}
+
+export function isVirtualColor(value: unknown): value is OsechiVirtualColor {
+  return typeof value === "object" && value !== null && virtualMark in value;
+}
+
+function isColorsTuple(value: unknown): value is OsechiColorsTuple {
+  return (
+    Array.isArray(value) && value.length >= shadeNumbers.length && value.every(isWritableValue)
+  );
+}
+
+function shadesOf(given: unknown): OsechiColorsTuple | undefined {
+  return isColorsTuple(given) ? given : undefined;
+}
+
+type PaletteRegistry = ReadonlyMap<string, ThemePalette>;
+
+const noPalettes: PaletteRegistry = new Map();
+const warnedNames = new WeakMap<object, Set<string>>();
+
+function isPaletteName(name: string): boolean {
+  return (
+    paletteName.test(name) &&
+    name !== primaryName &&
+    !isLibraryClass(paletteClass(name)) &&
+    (!isCssColorKeyword(name) || isPalette(name))
+  );
+}
+
+function parsedPalette(
+  name: string,
+  given: unknown,
+  shadeNames: ReadonlySet<string>,
+): ThemePalette | undefined {
+  if (!isPaletteName(name)) return undefined;
+  if (isVirtualColor(given)) {
+    const named = (palette: string) =>
+      palette !== name && (isPalette(palette) || shadeNames.has(palette));
+    return given.name === name && named(given.light) && named(given.dark)
+      ? { kind: "virtual", light: given.light, dark: given.dark }
+      : undefined;
+  }
+  const tuple = shadesOf(given);
+  return tuple === undefined || namesItself(name, tuple)
+    ? undefined
+    : { kind: "shades", shades: tuple };
+}
+
+function namesItself(name: string, given: readonly string[]): boolean {
+  const ownToken = new RegExp(
+    `(?:${shades.map((shade) => paletteToken(name, shade)).join("|")})(?![\\w-])`,
+  );
+  return given.some((value) => ownToken.test(value));
+}
+
+function parsePalettes(colors: Readonly<Record<string, unknown>>): PaletteRegistry {
+  const entries = Object.entries(colors);
+  const shadeNames = new Set(
+    entries.flatMap(([name, value]) =>
+      isPaletteName(name) && shadesOf(value) !== undefined ? [name] : [],
+    ),
+  );
+  return new Map(
+    entries.flatMap(([name, value]) => {
+      const palette = parsedPalette(name, value, shadeNames);
+      return palette === undefined ? [] : [[name, palette] as const];
+    }),
+  );
+}
+
+export function themePalettesOf(theme: OsechiTheme): PaletteRegistry {
+  const colors: unknown = theme.colors;
+  return isRecord(colors) ? parsePalettes(colors) : noPalettes;
+}
+
+export function warnOnceAboutRefused(colors: object, name: string): void {
+  const warned = warnedNames.get(colors) ?? new Set<string>();
+  if (warned.has(name)) return;
+  warnedNames.set(colors, warned.add(name));
+  warnInTheBrowserDuringDevelopment(
+    () =>
+      `theme.colors.${name} is neither a list of ten or more colours nor a virtual colour named after it over two other palettes, or its name is no palette name, so the theme writes no palette for it.`,
+  );
+}
+
+export function primaryPaletteOf(
+  primaryColor: unknown,
+  isPaletteName: (name: string) => boolean,
+): string | undefined {
+  return typeof primaryColor === "string" &&
+    isPaletteName(primaryColor) &&
+    primaryColor !== primaryName
+    ? primaryColor
+    : undefined;
+}
+
+export function isPaletteOf(theme: OsechiTheme): (name: string) => boolean {
+  const palettes = themePalettesOf(theme);
+  return (name) => isPalette(name) || palettes.has(name);
+}

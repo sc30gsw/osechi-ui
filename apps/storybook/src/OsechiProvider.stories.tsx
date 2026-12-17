@@ -105,6 +105,50 @@ export const ThemedSpacing: Story = {
   },
 };
 
+declare module "@osechi/core" {
+  interface OsechiPalettes {
+    dusk: true;
+  }
+}
+
+const dusk = [
+  "#f3f0ff",
+  "#e5dbff",
+  "#d0bfff",
+  "#b197fc",
+  "#9775fa",
+  "#845ef7",
+  "#b8a6f2",
+  "#6741d9",
+  "#5f3dc4",
+  "#3b2a80",
+] as const;
+const themedText = { white: "rgb(255, 250, 240)", black: "rgb(26, 26, 46)" };
+
+export const ThemeColours: Story = {
+  args: {
+    theme: createTheme({ colors: { dusk }, white: themedText.white, black: themedText.black }),
+  },
+  render: (args) => (
+    <OnItsOwnElement {...args}>
+      <Button color="dusk">Dusk</Button>
+      <Button color="dusk.9">Dusk 9</Button>
+      <Button color="dusk.9" autoContrast={false}>
+        Dusk 9 without autoContrast
+      </Button>
+    </OnItsOwnElement>
+  ),
+  play: async ({ canvas }) => {
+    const button = (name: string) => canvas.getByRole("button", { name });
+    await expect(button("Dusk")).toHaveStyle({
+      backgroundColor: "rgb(184, 166, 242)",
+      color: themedText.black,
+    });
+    await expect(button("Dusk 9")).toHaveStyle({ backgroundColor: "rgb(59, 42, 128)" });
+    await expect(button("Dusk 9 without autoContrast")).toHaveStyle({ color: themedText.white });
+  },
+};
+
 const themedFont = "Georgia, serif";
 const fontScope = "data-themed-font";
 const textIn = { page: "Text outside the theme", theme: "Text under the theme" };

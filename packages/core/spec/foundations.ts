@@ -1,5 +1,12 @@
 import { expect } from "vite-plus/test";
-import { fixture, unbuilt } from "#/spec/fixtures.ts";
+import {
+  backgroundOf,
+  brandShades,
+  fixture,
+  testColours,
+  textOf,
+  unbuilt,
+} from "#/spec/fixtures.ts";
 import {
   type Fixture,
   type FunctionSpec,
@@ -17,6 +24,11 @@ const reference = {
     "theme.defaultGradient",
     "theme.defaultRadius",
     "theme.components",
+    "theme.colors",
+    "theme.white",
+    "theme.black",
+    "theme.autoContrast",
+    "theme.luminanceThreshold",
   ],
   parts: [],
   variables: [],
@@ -31,10 +43,6 @@ type Theme = { readonly primaryColor?: string };
 
 function variableOf(element: HTMLElement, variable: string): string {
   return getComputedStyle(element).getPropertyValue(variable);
-}
-
-function backgroundOf(element: HTMLElement): string {
-  return getComputedStyle(element).backgroundColor;
 }
 
 function themedBox(props: Props): Fixture {
@@ -131,6 +139,104 @@ export const foundationsSpec: FunctionSpec<typeof reference> = {
         const themed = radiusOf(root);
         update({ radius: "xs" });
         expect(radiusOf(root), "defaultRadius").toBe(themed);
+      },
+      status: "holds",
+    },
+    {
+      says: "a theme's colors adds a palette that a filled Button names as color and paints in its shade 6",
+      about: "prop theme.colors",
+      fixture: {
+        ...unbuilt("Button", { color: "brand" }, "Save"),
+        provider: { props: { theme: { colors: { brand: brandShades } } } },
+      },
+      assert: ({ root }) => {
+        expect(backgroundOf(root), "brand").toBe(testColours.salmon);
+      },
+      status: "holds",
+    },
+    {
+      says: "a filled Button given a theme palette's shade as color.3 paints that shade",
+      about: "prop theme.colors",
+      fixture: {
+        ...unbuilt("Button", { color: "brand.3" }, "Save"),
+        provider: { props: { theme: { colors: { brand: brandShades } } } },
+      },
+      assert: ({ root }) => {
+        expect(backgroundOf(root), "brand.3").toBe(testColours.olive);
+      },
+      status: "holds",
+    },
+    {
+      says: "a theme's palette of fewer than ten colours writes nothing, so a Button that names it takes the primary palette",
+      about: "prop theme.colors",
+      fixture: {
+        ...unbuilt("Button", { color: "brand" }, "Save"),
+        provider: { unbuilt: { theme: { colors: { brand: brandShades.slice(0, 9) } } } },
+      },
+      assert: ({ root, update }) => {
+        const named = backgroundOf(root);
+        update({ color: undefined });
+        expect(named, "the primary palette").toBe(backgroundOf(root));
+      },
+      status: "holds",
+    },
+    {
+      says: "a theme's white is the text on a filled Button given autoContrast={false}",
+      about: "prop theme.white",
+      fixture: {
+        ...fixture("Button", { autoContrast: false }, "Save"),
+        provider: { props: { theme: { white: testColours.olive } } },
+      },
+      assert: ({ root }) => {
+        expect(textOf(root), "white").toBe(testColours.olive);
+      },
+      status: "holds",
+    },
+    {
+      says: "a theme's black is the text on a filled Button of a theme palette whose shade 6 is light",
+      about: "prop theme.black",
+      fixture: {
+        ...unbuilt("Button", { color: "brand" }, "Save"),
+        provider: {
+          props: { theme: { colors: { brand: brandShades }, black: testColours.olive } },
+        },
+      },
+      assert: ({ root }) => {
+        expect(textOf(root), "black").toBe(testColours.olive);
+      },
+      status: "holds",
+    },
+    {
+      says: "a theme's autoContrast={false} makes the text on a filled Button given none the one autoContrast={false} gives, and the Button's own autoContrast wins over it",
+      about: "prop theme.autoContrast",
+      fixture: {
+        ...fixture("Button", { color: "yellow.4" }, "Save"),
+        provider: { props: { theme: { autoContrast: false } } },
+      },
+      assert: ({ root, update }) => {
+        const themed = textOf(root);
+        update({ autoContrast: false });
+        expect(textOf(root), "theme autoContrast").toBe(themed);
+        update({ autoContrast: true });
+        expect(textOf(root), "own autoContrast").not.toBe(themed);
+      },
+      status: "holds",
+    },
+    {
+      says: "a theme's luminanceThreshold of 0.5 gives a filled #777777 Button the text of a black one and a #cccccc Button the text of a white one",
+      about: "prop theme.luminanceThreshold",
+      fixture: {
+        ...fixture("Button", { color: "#777777" }, "Save"),
+        provider: { props: { theme: { luminanceThreshold: 0.5 } } },
+      },
+      assert: ({ root, update }) => {
+        const below = textOf(root);
+        update({ color: "#cccccc" });
+        const above = textOf(root);
+        update({ color: "#000000" });
+        expect(textOf(root), "below 0.5").toBe(below);
+        update({ color: "#ffffff" });
+        expect(textOf(root), "above 0.5").toBe(above);
       },
       status: "holds",
     },

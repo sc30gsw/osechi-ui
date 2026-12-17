@@ -5,6 +5,7 @@ import {
   contrastLuminance,
   filledShades,
   gradientImage,
+  luminanceThresholdProperty,
   luminanceWeights,
   slotDefaults,
   tintShades,
@@ -18,7 +19,6 @@ import {
   primaryPalette,
   type ColorSlotValue,
   type Mix,
-  type Shade,
   shadeClass,
   shadeProperty,
   solidShade,
@@ -36,7 +36,7 @@ const schemeRoots = `:root,[${colorSchemeAttribute}]`;
 
 export function contrastingText(colour: string): string {
   const { r, g, b } = luminanceWeights;
-  const channel = `clamp(0, (${contrastLuminance} - (${r} * r + ${g} * g + ${b} * b)) * 1000000, 1)`;
+  const channel = `clamp(0, (var(${luminanceThresholdProperty}, ${contrastLuminance}) - (${r} * r + ${g} * g + ${b} * b)) * 1000000, 1)`;
   return `color(from ${colour} srgb-linear ${channel} ${channel} ${channel} / 1)`;
 }
 
@@ -48,15 +48,42 @@ function declared(declarations: readonly (readonly [string, string])[]): string 
   return declarations.map(([property, value]) => `${property}:${value}`).join(";");
 }
 
-function shadesFrom(source: (shade: Shade) => string): string {
-  return declared([
-    ...shades.map((shade): [string, string] => [shadeProperty(shade), `var(${source(shade)})`]),
-    ...Object.entries(filledShades).map(([name, shade]): [string, string] => [
+type Declaration = readonly [property: string, value: string];
+
+export function paletteDeclarations(palette: string): readonly Declaration[] {
+  return [
+    ...shades.map((shade): Declaration => [
+      shadeProperty(shade),
+      `var(${paletteToken(palette, shade)})`,
+    ]),
+    ...Object.entries(filledShades).map(([name, shade]): Declaration => [
       shadeProperty(name),
       `var(${shadeProperty(shade)})`,
     ]),
-  ]);
+  ];
 }
+
+const shadeDeclarations: readonly Declaration[] = [
+  [shadeProperty(solidShade), theColor],
+  [shadeProperty("filled"), theColor],
+  ...Object.entries(tintShades).map(([shade, mix]): Declaration => [
+    shadeProperty(shade),
+    mixed(mix),
+  ]),
+  [shadeProperty(contrastShade), contrastingText(theColor)],
+];
+
+const whiteTextDeclarations: readonly Declaration[] = [
+  [shadeProperty(contrastShade), textWithoutAPalette],
+];
+
+export const declaredBesideAPalette: readonly (readonly [
+  className: string,
+  properties: readonly string[],
+])[] = [
+  [shadeClass, shadeDeclarations.map(([property]) => property)],
+  [whiteTextClass, whiteTextDeclarations.map(([property]) => property)],
+];
 
 function slotValue(value: ColorSlotValue): string {
   if (typeof value !== "string") return mixed(value);
@@ -74,31 +101,22 @@ export function colorRules(): string {
   const variants = Object.entries(colorVariantTable);
   const rules = [
     `${schemeRoots}{${declared(
-      shades.map((shade) => [
+      shades.map((shade): Declaration => [
         paletteToken(primaryName, shade),
         `var(${paletteToken(primaryPalette, shade)})`,
       ]),
     )}}`,
     ...namedPalettes.map(
-      (palette) =>
-        `.${paletteClass(palette)}{${shadesFrom((shade) => paletteToken(palette, shade))}}`,
+      (palette) => `.${paletteClass(palette)}{${declared(paletteDeclarations(palette))}}`,
     ),
-    `.${shadeClass}{${declared([
-      [shadeProperty(solidShade), theColor],
-      [shadeProperty("filled"), theColor],
-      ...Object.entries(tintShades).map(([shade, mix]): [string, string] => [
-        shadeProperty(shade),
-        mixed(mix),
-      ]),
-      [shadeProperty(contrastShade), contrastingText(theColor)],
-    ])}}`,
+    `.${shadeClass}{${declared(shadeDeclarations)}}`,
     `.${customColorClass}{${declared(
       Object.entries(derivedShades).map(([shade, mix]): [string, string] => [
         shadeProperty(shade),
         mixed(mix),
       ]),
     )}}`,
-    `.${whiteTextClass}{${declared([[shadeProperty(contrastShade), textWithoutAPalette]])}}`,
+    `.${whiteTextClass}{${declared(whiteTextDeclarations)}}`,
     `.${colorClass}{${declared(Object.entries(slotDefaults))}}`,
     ...variants.map(([variant, row]) =>
       variantRule(`.${colorClass}[${variantAttribute}="${variant}"]`, row.palette),

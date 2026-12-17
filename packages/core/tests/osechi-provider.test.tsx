@@ -4,7 +4,17 @@ import fc from "fast-check";
 import postcss from "postcss";
 import { expect, test, vi } from "vite-plus/test";
 import { tokenValues } from "../../../scripts/tokens";
-import { isPalette, palettes, paletteToken, primaryName, shades } from "#/src/color-table.ts";
+import {
+  isLibraryClass,
+  isPalette,
+  paletteClass,
+  palettes,
+  paletteToken,
+  primaryName,
+  primaryPalette,
+  type Shade,
+  shades,
+} from "#/src/color-table.ts";
 import { colorSchemeAttribute } from "#/src/color-schemes.ts";
 import type * as CreateTheme from "#/src/create-theme.ts";
 import { libraryStyleMark } from "#/src/style-prop-table.ts";
@@ -108,9 +118,23 @@ const radiusTheme = fc.record(
   },
   { requiredKeys: [] },
 );
+const thresholdTheme = fc.record(
+  {
+    luminanceThreshold: fc.oneof(
+      fc.double(),
+      fc.constantFrom(0, 0.5, 1, "0.5", null, true, { light: 0.5 }),
+    ),
+  },
+  { requiredKeys: [] },
+);
 const theme = fc
-  .tuple(scaleTheme, fontTheme, radiusTheme)
-  .map(([scales, fonts, radius]): Record<string, unknown> => ({ ...scales, ...fonts, ...radius }));
+  .tuple(scaleTheme, fontTheme, radiusTheme, thresholdTheme)
+  .map(([scales, fonts, radius, threshold]): Record<string, unknown> => ({
+    ...scales,
+    ...fonts,
+    ...radius,
+    ...threshold,
+  }));
 const selector = fc.oneof(
   fc.constantFrom(":root", ".app", "[data-theme]", "#page > main"),
   fc.constantFrom(...refusedSelectors),
@@ -158,7 +182,18 @@ function expectedDeclarations({ theme: given }: Pick<Drawn, "theme">): string[] 
         })
       : [],
   );
-  return [...scales, ...fontDeclarations(given), ...defaultRadiusDeclarations(given.defaultRadius)];
+  return [
+    ...scales,
+    ...fontDeclarations(given),
+    ...defaultRadiusDeclarations(given.defaultRadius),
+    ...thresholdDeclarations(given.luminanceThreshold),
+  ];
+}
+
+function thresholdDeclarations(given: unknown): string[] {
+  return typeof given === "number" && Number.isFinite(given)
+    ? [`--osechi-luminance-threshold:${given}`]
+    : [];
 }
 
 function defaultRadiusDeclarations(given: unknown): string[] {
@@ -339,6 +374,300 @@ test(
       ),
       { numRuns: generatedRuns },
     );
+  },
+);
+
+type WrittenRule = [scope: string, selector: string, declarations: string[]];
+
+function writtenRules(css: string | undefined): WrittenRule[] {
+  const rules: WrittenRule[] = [];
+  postcss.parse(css ?? "").walkRules((rule) => {
+    rules.push([
+      rule.parent?.type === "atrule" ? `@${rule.parent.name} ${rule.parent.params}` : "",
+      rule.selector,
+      rule.nodes.map((node) => (node.type === "decl" ? `${node.prop}:${node.value}` : "")),
+    ]);
+  });
+  return rules;
+}
+
+const themedSelector = fc.constantFrom(":root", ".app", "[data-theme]", "#page > main");
+
+test(
+  "a theme's white and black write their tokens at no specificity in a scope rooted at the selector, on the root and on every element with a colour scheme inside it, and nothing for a value that isWritable refuses, for generated values",
+  { tags: ["rule:osechiprovider-writes-generated"] },
+  async (context) => {
+    await assertProperty(
+      context,
+      fc.property(value, value, themedSelector, (white, black, selector) => {
+        const css = styleOf(
+          renderToString(() =>
+            createComponent(library.OsechiProvider, {
+              theme: { white, black } as CreateTheme.OsechiTheme,
+              cssVariablesSelector: selector,
+            }),
+          ),
+        );
+        const declarations = (
+          [
+            ["--osechi-color-white", white],
+            ["--osechi-color-black", black],
+          ] as const
+        ).flatMap(([token, given]) => (isWritten(given) ? [`${token}:${given}`] : []));
+        if (declarations.length === 0) {
+          expect(css).toBeUndefined();
+          return;
+        }
+        expect(writtenRules(css)).toEqual([
+          [`@scope (${selector})`, `:where(:scope,[${colorSchemeAttribute}])`, declarations],
+        ]);
+      }),
+      { numRuns: generatedRuns },
+    );
+  },
+);
+
+test(
+  "a theme's colors writes the ten shades of a palette of ten or more writable colours as its tokens, and its contrast, in a scope rooted at the selector, after the primary's pointers when it replaces the palette the primary points at, and nothing for a palette with a shade isWritable refuses, fewer than ten shades, or a name that is primary, no identifier, a CSS colour keyword of no library palette or one whose class is the library's own, for generated palettes",
+  { tags: ["rule:osechiprovider-writes-generated", "rule:theme-colour-keys"] },
+  async (context) => {
+    await assertProperty(
+      context,
+      fc.property(
+        fc.constantFrom(
+          "brand",
+          "ocean-2",
+          "blue",
+          primaryName,
+          "salmon",
+          "2x",
+          "a b",
+          "__proto__",
+          "shade",
+          "custom",
+          "white-text",
+        ),
+        fc.array(fc.oneof(writable, fc.constantFrom(...refusedValues)), {
+          minLength: 8,
+          maxLength: 12,
+        }),
+        themedSelector,
+        (name, given, selector) => {
+          const colors = Object.defineProperty({}, name, { value: given, enumerable: true });
+          const css = styleOf(
+            renderToString(() =>
+              createComponent(library.OsechiProvider, {
+                theme: { colors } as CreateTheme.OsechiTheme,
+                cssVariablesSelector: selector,
+              }),
+            ),
+          );
+          const named =
+            /^[a-z][\w-]*$/i.test(name) &&
+            name !== primaryName &&
+            name !== "salmon" &&
+            !isLibraryClass(paletteClass(name));
+          if (!named || given.length < 10 || !given.every(isWritten)) {
+            expect(css).toBeUndefined();
+            return;
+          }
+          const [scheme] = writtenRules(css);
+          expect(scheme?.slice(0, 2)).toEqual([
+            `@scope (${selector})`,
+            `:where(:scope,[${colorSchemeAttribute}])`,
+          ]);
+          const pointers =
+            name === primaryPalette
+              ? shades.map(
+                  (shade) =>
+                    `${paletteToken(primaryName, shade)}:var(${paletteToken(name, shade)})`,
+                )
+              : [];
+          const written = scheme?.[2] ?? [];
+          expect(written.slice(0, pointers.length)).toEqual(pointers);
+          expect(written.slice(pointers.length, pointers.length + 10)).toEqual(
+            shades
+              .filter((shade) => shade !== "contrast")
+              .map((shade, index) => `${paletteToken(name, shade)}:${given[index]}`),
+          );
+          expect(written[pointers.length + 10]).toMatch(
+            new RegExp(`^${paletteToken(name, "contrast")}:.`),
+          );
+          expect(written).toHaveLength(pointers.length + 11);
+        },
+      ),
+      { numRuns: generatedRuns },
+    );
+  },
+);
+
+const hexShades = fc.array(fc.stringMatching(/^#[0-9a-f]{6}$/), { minLength: 10, maxLength: 10 });
+
+const nestedDraw = fc.record({
+  outerName: fc.constantFrom("brand", "teal"),
+  outerShades: hexShades,
+  outerAccent: fc.boolean(),
+  primaryShade: fc.constantFrom(undefined, 4, { light: 2, dark: 8 }),
+  innerName: fc.constantFrom("ocean", "teal", "blue", "brand", "shade", "white-text"),
+  innerShades: fc.option(hexShades, { nil: undefined }),
+  contrastKey: fc.constantFrom(undefined, "black", "luminanceThreshold"),
+  innerPrimaryShade: fc.constantFrom(undefined, 6, { light: 3, dark: 6 }),
+});
+
+type NestedDraw = typeof nestedDraw extends fc.Arbitrary<infer Drawn> ? Drawn : never;
+
+function nestedThemesOf(drawn: NestedDraw) {
+  const accent = library.virtualColor({ name: "accent", light: "teal", dark: "grape" });
+  const outer = {
+    colors: { [drawn.outerName]: drawn.outerShades, ...(drawn.outerAccent ? { accent } : {}) },
+    primaryShade: drawn.primaryShade,
+  } as CreateTheme.OsechiTheme;
+  const innerPalette =
+    drawn.innerShades ??
+    library.virtualColor({ name: drawn.innerName, light: drawn.outerName, dark: "grape" });
+  const inner = {
+    colors: { [drawn.innerName]: innerPalette },
+    ...(drawn.contrastKey === "black" ? { black: "#111111" } : {}),
+    ...(drawn.contrastKey === "luminanceThreshold" ? { luminanceThreshold: 0.5 } : {}),
+    ...(drawn.innerPrimaryShade === undefined ? {} : { primaryShade: drawn.innerPrimaryShade }),
+  } as CreateTheme.OsechiTheme;
+  return { outer, inner };
+}
+
+function innerRulesOf(
+  outer: CreateTheme.OsechiTheme,
+  inner: CreateTheme.OsechiTheme,
+): WrittenRule[] {
+  const html = renderToString(() =>
+    createComponent(library.OsechiProvider, {
+      theme: outer,
+      get children() {
+        return createComponent(library.OsechiProvider, {
+          theme: inner,
+          cssVariablesSelector: ".inner",
+        });
+      },
+    }),
+  );
+  return [...html.matchAll(/<style[^>]*>([^<]*)<\/style>/g)]
+    .flatMap(([, css]) => writtenRules(css))
+    .filter(([scope]) => scope === "@scope (.inner)");
+}
+
+function declaresToken(declared: readonly string[], name: string, shade: Shade): boolean {
+  return declared.some((declaration) => declaration.startsWith(`${paletteToken(name, shade)}:`));
+}
+
+function filledShadeOf(rules: readonly WrittenRule[], name: string): string | undefined {
+  return rules
+    .filter(([, selector]) => selector.includes(`.${paletteClass(name)}`))
+    .flatMap(([, , declarations]) => declarations)
+    .find((declaration) => declaration.startsWith("--osechic-shade-filled:"));
+}
+
+function mergedShadeOf(drawn: NestedDraw) {
+  return drawn.innerPrimaryShade ?? drawn.primaryShade;
+}
+
+function rewritesText(drawn: NestedDraw): boolean {
+  return drawn.contrastKey !== undefined || drawn.innerPrimaryShade !== undefined;
+}
+
+function expectedFilledShade(drawn: NestedDraw): RegExp | undefined {
+  if (isPalette(drawn.innerName)) {
+    return undefined;
+  }
+  const shade = mergedShadeOf(drawn) ?? 6;
+  if (typeof shade === "number") {
+    return new RegExp(`^--osechic-shade-filled:var\\(--osechic-shade-${shade}\\)$`);
+  }
+  const [light, dark] = [shade.light, shade.dark].map((each) => `--osechic-shade-${each}\\)`);
+  return new RegExp(`${light}.*${dark}|${dark}.*${light}`);
+}
+
+function expectInnerRules(drawn: NestedDraw, rules: readonly WrittenRule[]): void {
+  const declared = rules.flatMap(([, , declarations]) => declarations);
+  const first = declared.find((declaration) =>
+    declaration.startsWith(`${paletteToken(drawn.innerName, "0")}:`),
+  );
+  expect(first, "its shade 0").toContain(
+    drawn.innerShades?.[0] ?? `var(${paletteToken(drawn.outerName, "0")})`,
+  );
+  const libraryText = rewritesText(drawn) && mergedShadeOf(drawn) !== undefined;
+  expect(
+    declared.includes(
+      `${paletteToken(primaryName, "0")}:var(${paletteToken(primaryPalette, "0")})`,
+    ),
+    "the primary's pointers",
+  ).toBe(drawn.innerName === primaryPalette || libraryText);
+  expect(declaresToken(declared, "accent", "0"), "the outer virtual colour").toBe(
+    drawn.outerAccent && (drawn.innerName === "teal" || rewritesText(drawn)),
+  );
+  expect(declaresToken(declared, drawn.outerName, "contrast"), "the outer palette's text").toBe(
+    drawn.innerName === drawn.outerName || rewritesText(drawn),
+  );
+  expect(declaresToken(declared, "red", "contrast"), "a library palette's text").toBe(libraryText);
+  expect(declaresToken(declared, "red", "0"), "a library palette's shade").toBe(false);
+  for (const text of declared.filter((each) => each.startsWith("--osechic-shade-contrast:"))) {
+    expect(text, "the text of a palette's class").toMatch(
+      /^--osechic-shade-contrast:var\(--osechi-color-[\w-]+-contrast\)$/,
+    );
+  }
+  const filled = filledShadeOf(rules, drawn.innerName);
+  const expected = expectedFilledShade(drawn);
+  if (expected === undefined) {
+    expect(filled, "a library palette's class").toBeUndefined();
+  } else {
+    expect(filled).toMatch(expected);
+  }
+}
+
+test(
+  "an inner provider writes under its own selector its palettes, the primary's pointers and each outer virtual colour over a palette it replaces, its palette classes at the merged primaryShade, and every palette of the merged theme when it gives a key their text reads, for generated nested themes",
+  { tags: ["rule:osechiprovider-writes-generated", "rule:theme-colour-keys"] },
+  async (context) => {
+    await assertProperty(
+      context,
+      fc.property(nestedDraw, (drawn) => {
+        const { outer, inner } = nestedThemesOf(drawn);
+        const rules = innerRulesOf(outer, inner);
+        const kept =
+          !isLibraryClass(paletteClass(drawn.innerName)) &&
+          (drawn.innerShades !== undefined || drawn.innerName !== drawn.outerName);
+        if (kept) {
+          expectInnerRules(drawn, rules);
+        } else {
+          expect(
+            declaresToken(
+              rules.flatMap(([, , declarations]) => declarations),
+              drawn.innerName,
+              "0",
+            ),
+            "a refused palette",
+          ).toBe(false);
+        }
+      }),
+      { numRuns: generatedRuns },
+    );
+  },
+);
+
+test(
+  "a theme palette whose shades name its own tokens, as a spread virtual colour's do, writes nothing",
+  { tags: ["rule:osechiprovider-writes-generated", "rule:theme-colour-keys"] },
+  () => {
+    const spread = [...library.virtualColor({ name: "accent", light: "blue", dark: "grape" })];
+    for (const accent of [spread, spread.map((shade) => `color-mix(in srgb, ${shade}, white)`)]) {
+      const theme: unknown = { colors: { accent } };
+      const css = styleOf(
+        renderToString(() =>
+          createComponent(library.OsechiProvider, {
+            theme: theme as CreateTheme.OsechiTheme,
+          }),
+        ),
+      );
+      expect(css).toBeUndefined();
+    }
   },
 );
 

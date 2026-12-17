@@ -1,7 +1,8 @@
 import { isRecord } from "#/src/box-mod.ts";
 import { hiddenInAScheme } from "#/src/style-prop-table.ts";
 import { schemeToggles } from "#/src/color-table.ts";
-import { isWritableValue, type OsechiTheme } from "#/src/create-theme.ts";
+import type { OsechiTheme } from "#/src/create-theme.ts";
+import { isWritableValue } from "#/src/css-syntax.ts";
 import { warnInTheBrowserDuringDevelopment } from "#/src/development-warning.ts";
 
 export type OsechiCssVariables = {

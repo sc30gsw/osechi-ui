@@ -1,29 +1,52 @@
 import {
+  blackAndWhite,
   colorClass,
+  gradientOf,
   isPalette,
-  isPrimaryShade,
+  luminanceThresholdProperty,
   type Palette,
+  paletteClass,
+  palettes as libraryPalettes,
   paletteToken,
+  perScheme,
   primaryName,
+  primaryPalette,
   type PrimaryShade,
-  schemeToggles,
+  type ShadePair,
   shadeClass,
+  shadePairOf,
+  shadeNumbers,
   shadeProperty,
   shades,
-  whiteTextClass,
 } from "#/src/color-table.ts";
-import { contrastingText } from "#/src/color-rules.ts";
-import { gradientOf, type OsechiGradient } from "#/src/colors.ts";
+import {
+  getContrastColor,
+  getPrimaryShade,
+  getVirtualColorContrast,
+  givenBlackOrWhite,
+  givenLuminanceThreshold,
+} from "#/src/color-functions.ts";
+import { declaredBesideAPalette, paletteDeclarations } from "#/src/color-rules.ts";
+import type { OsechiGradient } from "#/src/colors.ts";
 import { colorSchemeAttribute } from "#/src/color-schemes.ts";
 import { warnInTheBrowserDuringDevelopment } from "#/src/development-warning.ts";
 import { type Scale } from "#/src/style-prop-table.ts";
-import { declarable } from "#/src/css-syntax.ts";
+import { isWritable, isWritableValue } from "#/src/css-syntax.ts";
 import { cssValue, type ScaleKey, type ScaleValue, tokenOf } from "#/src/style-props.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import { isRecord } from "#/src/box-mod.ts";
 import type { JSX, ValidComponent } from "@solidjs/web";
 import type * as Library from "#/src/index.ts";
 import type { ElementKey, Fixed } from "#/src/parts.ts";
+import {
+  isPaletteOf,
+  type OsechiColorsTuple,
+  type OsechiVirtualColor,
+  primaryPaletteOf,
+  type ThemePalette,
+  themePalettesOf,
+  warnOnceAboutRefused,
+} from "#/src/theme-palettes.ts";
 
 export const scaleOfThemeKey = {
   spacing: "spacing",
@@ -111,6 +134,16 @@ export type OsechiTheme = {
   fontFamilyMonospace?: string | null;
   /** `headings.fontFamily` defaults to the same stack as the theme's `fontFamily` default, and does not follow a theme's `fontFamily`. */
   headings?: { fontFamily?: string | null };
+  /** Palettes that `color`, `primaryColor` and a gradient's stops name beside the library's, or in place of one of them: ten or more colours from shade 0 up, none of which names the palette's own tokens, or a `virtualColor` named after its key over two other palettes, each the library's or a list of colours of these `colors`. A name starts with a letter and holds only letters, digits, `_` and `-`; it is not `primary`, no CSS colour keyword other than a library palette's name, and none whose palette class is one the library uses, as `shade`, `custom` and `white-text` are; `OsechiPalettes` types it. An entry that is not such a palette writes nothing, and inside a provider given it, it hides a palette of the same name that an outer provider gives, so `color` reads that name as the primary. */
+  colors?: Readonly<Record<string, OsechiColorsTuple | OsechiVirtualColor>> | null;
+  /** `--osechi-color-white`: what `color="white"` paints, the text of `autoContrast={false}`, of a theme palette whose filled shade is a dark hex, `rgb()` or `hsl()` colour, and of a dark colour `getContrastColor` reads. The text a component paints on a shade given after a palette's name or on a CSS colour is pure white. The library reads it with `#fff` in its place, and the provider writes it only when it is given. */
+  white?: string | null;
+  /** `--osechi-color-black`: what `color="black"` paints, the text of a theme palette whose filled shade is a light hex, `rgb()` or `hsl()` colour, and of a light colour `getContrastColor` reads. The text a component paints on a shade given after a palette's name or on a CSS colour is pure black. The library reads it with `#000` in its place, and the provider writes it only when it is given. */
+  black?: string | null;
+  /** The `autoContrast` of a component given none: on unless `false`. */
+  autoContrast?: boolean | null;
+  /** The luminance above which the text is black, in the browser and in the colour functions, on a theme palette of colours, on a shade given after a palette's name, on a CSS colour and, under a `primaryShade` of this theme or an outer one, on a library palette: the WCAG crossover, about 0.179, unless given. A library palette under no `primaryShade` keeps its own `contrast` text, and a virtual colour takes the text of the palette it points at in each scheme. */
+  luminanceThreshold?: number | null;
   primaryColor?: Exclude<Palette, typeof primaryName>;
   /** The shade a palette's `filled` variant paints and, one darker, hovers (shade 8 for 9): one for both schemes, or one for each. Shade 6 unless given. */
   primaryShade?: PrimaryShade | { light: PrimaryShade; dark: PrimaryShade };
@@ -122,153 +155,199 @@ export type OsechiTheme = {
   components?: ThemeComponents;
 };
 
-const characterThatLeavesItsPlace = /[<!\\\0]|\/\*/;
-
-const closerOf: Readonly<Record<string, string>> = { "(": ")", "[": "]" };
-
-const quotes = ['"', "'"];
-
-const lineBreaks = ["\n", "\r", "\f"];
-
-const whitespace = [" ", "\t", ...lineBreaks];
-
-const identCodePoint = /[\w\-\u0080-\u{10FFFF}]/u;
-
-function isNonPrintable(character: string): boolean {
-  const code = character.charCodeAt(0);
-  return code <= 0x08 || code === 0x0b || (code >= 0x0e && code <= 0x1f) || code === 0x7f;
-}
-
-const startsAWord = ["#", "@"];
-
-function afterWhitespace(text: string, at: number): number {
-  let end = at;
-  while (whitespace.includes(text[end] ?? "")) end += 1;
-  return end;
-}
-
-function afterWord(text: string, at: number): number {
-  let end = at + 1;
-  while (identCodePoint.test(text[end] ?? "")) end += 1;
-  return end;
-}
-
-function afterString(text: string, at: number): number | undefined {
-  for (let end = at + 1; end < text.length; end += 1) {
-    if (text[end] === text[at]) return end + 1;
-    if (lineBreaks.includes(text[end])) return undefined;
-  }
-  return undefined;
-}
-
-function afterUrl(text: string, at: number): number | undefined {
-  for (let end = afterWhitespace(text, at); end < text.length; end += 1) {
-    const character = text[end];
-    if (character === ")") return end + 1;
-    if (whitespace.includes(character)) {
-      const closing = afterWhitespace(text, end);
-      return text[closing] === ")" ? closing + 1 : undefined;
-    }
-    if (quotes.includes(character) || character === "(" || isNonPrintable(character)) {
-      return undefined;
-    }
-  }
-  return undefined;
-}
-
-function isClosed(text: string): boolean {
-  const open: string[] = [];
-  let at = 0;
-  while (at < text.length) {
-    const character = text[at];
-    let next: number | undefined = at + 1;
-    if (quotes.includes(character)) {
-      next = afterString(text, at);
-    } else if (identCodePoint.test(character) || startsAWord.includes(character)) {
-      next = afterWord(text, at);
-      const opensAUrl =
-        text.slice(at, next).toLowerCase() === "url" &&
-        text[next] === "(" &&
-        !quotes.includes(text[afterWhitespace(text, next + 1)] ?? "");
-      if (opensAUrl) next = afterUrl(text, next + 1);
-    } else if (Object.hasOwn(closerOf, character)) {
-      open.push(closerOf[character]);
-    } else if (Object.values(closerOf).includes(character) && open.pop() !== character) {
-      return false;
-    }
-    if (next === undefined) return false;
-    at = next;
-  }
-  return open.length === 0;
-}
-
-export function isWritable(text: string): boolean {
-  return (
-    declarable(text) !== undefined && !characterThatLeavesItsPlace.test(text) && isClosed(text)
-  );
-}
-
-export function isWritableValue(value: unknown): value is string {
-  return typeof value === "string" && isWritable(value);
-}
-
 function isThemeKey(key: string): key is ThemeKey {
   return Object.hasOwn(scaleOfThemeKey, key);
 }
 
-function primaryDeclarationsOf(primaryColor: unknown): string[] {
-  if (primaryColor === undefined) return [];
-  if (!isPalette(primaryColor) || primaryColor === primaryName) {
-    warnInTheBrowserDuringDevelopment(
-      () =>
-        `theme.primaryColor=${JSON.stringify(primaryColor)} is not a palette other than the ${primaryName}, so the theme leaves the ${primaryName} as it was.`,
-    );
-    return [];
-  }
+function pointersAt(palette: string): string[] {
   return shades.map(
-    (shade) => `${paletteToken(primaryName, shade)}:var(${paletteToken(primaryColor, shade)});`,
+    (shade) => `${paletteToken(primaryName, shade)}:var(${paletteToken(palette, shade)});`,
   );
 }
 
-type ShadePair = Readonly<Record<keyof typeof schemeToggles, PrimaryShade>>;
-
-export function shadePairOf(given: unknown): ShadePair | undefined {
-  if (isPrimaryShade(given)) return { light: given, dark: given };
-  return isRecord(given) && isPrimaryShade(given.light) && isPrimaryShade(given.dark)
-    ? { light: given.light, dark: given.dark }
-    : undefined;
+function primaryDeclarationsOf(
+  theme: OsechiTheme,
+  merged: OsechiTheme,
+  redeclared: ReadonlySet<string>,
+  isPaletteName: (name: string) => boolean,
+): string[] {
+  const own = theme.primaryColor;
+  if (own === undefined) {
+    const pointed = primaryPaletteOf(merged.primaryColor, isPaletteName) ?? primaryPalette;
+    return redeclared.has(pointed) ? pointersAt(pointed) : [];
+  }
+  const palette = primaryPaletteOf(own, isPaletteName);
+  if (palette === undefined) {
+    warnInTheBrowserDuringDevelopment(
+      () =>
+        `theme.primaryColor=${JSON.stringify(own)} is not a palette other than the ${primaryName}, so the theme leaves the ${primaryName} as it was.`,
+    );
+    return [];
+  }
+  return pointersAt(palette);
 }
 
 function hoverOf(shade: PrimaryShade): number {
   return shade === 9 ? 8 : shade + 1;
 }
 
-function perScheme(pair: ShadePair, shadeOf: (shade: PrimaryShade) => number): string {
+function shadesPerScheme(pair: ShadePair, shadeOf: (shade: PrimaryShade) => number): string {
   const [light, dark] = [pair.light, pair.dark].map(
     (shade) => `var(${shadeProperty(String(shadeOf(shade)))})`,
   );
-  return light === dark
-    ? light
-    : `var(${schemeToggles.dark},${light}) var(${schemeToggles.light},${dark})`;
+  return perScheme(light, dark);
 }
 
-function primaryShadeDeclarationsOf(primaryShade: unknown): string[] {
+function filledShadesOf(primaryShade: unknown): [property: string, value: string][] {
   const pair = shadePairOf(primaryShade);
   if (pair === undefined) return [];
   return [
-    `${shadeProperty("filled")}:${perScheme(pair, (shade) => shade)};`,
-    `${shadeProperty("filled-hover")}:${perScheme(pair, hoverOf)};`,
+    [shadeProperty("filled"), shadesPerScheme(pair, (shade) => shade)],
+    [shadeProperty("filled-hover"), shadesPerScheme(pair, hoverOf)],
   ];
 }
 
-function primaryContrastDeclarationsOf(primaryShade: unknown): string[] {
-  return shadePairOf(primaryShade) === undefined
-    ? []
-    : [`${shadeProperty("contrast")}:${contrastingText(`var(${shadeProperty("filled")})`)};`];
+function primaryShadeDeclarationsOf(primaryShade: unknown): string[] {
+  return filledShadesOf(primaryShade).map(([property, value]) => `${property}:${value};`);
 }
 
-function gradientDeclarationsOf(defaultGradient: unknown): string[] {
-  return Object.entries(gradientOf(defaultGradient))
+function blackAndWhiteDeclarationsOf(theme: OsechiTheme): string[] {
+  return (["white", "black"] as const).flatMap((name) => {
+    const value = givenBlackOrWhite(name, theme);
+    return value === undefined ? [] : [`${blackAndWhite[name].token}:${value};`];
+  });
+}
+
+function luminanceThresholdDeclarationsOf(theme: OsechiTheme): string[] {
+  const given = givenLuminanceThreshold(theme);
+  return given === undefined ? [] : [`${luminanceThresholdProperty}:${given};`];
+}
+
+type DeclaredPalette = ThemePalette | { readonly kind: "library" };
+
+const libraryPalette: DeclaredPalette = { kind: "library" };
+
+function paletteShadesOf(palette: DeclaredPalette): readonly string[] {
+  if (palette.kind === "library") return [];
+  if (palette.kind === "shades") return palette.shades.slice(0, shadeNumbers.length);
+  return shadeNumbers.map((shade) =>
+    perScheme(
+      `var(${paletteToken(palette.light, shade)})`,
+      `var(${paletteToken(palette.dark, shade)})`,
+    ),
+  );
+}
+
+function paletteContrastOf(name: string, palette: DeclaredPalette, merged: OsechiTheme): string {
+  const [light, dark] = (["light", "dark"] as const).map((colorScheme) =>
+    palette.kind === "virtual"
+      ? getVirtualColorContrast(palette, merged, colorScheme)
+      : getContrastColor({
+          color: `${name}.${getPrimaryShade(merged, colorScheme)}`,
+          theme: merged,
+          autoContrast: true,
+        }),
+  );
+  return perScheme(light, dark);
+}
+
+type NamedPalette = readonly [name: string, palette: DeclaredPalette];
+
+function ownPalettesOf(theme: OsechiTheme, merged: OsechiTheme): NamedPalette[] {
+  const own: unknown = theme.colors;
+  if (!isRecord(own)) return [];
+  const palettes = themePalettesOf(merged);
+  return Object.entries(own).flatMap(([name, given]) => {
+    if (!isGiven(given)) return [];
+    const palette = palettes.get(name);
+    if (palette === undefined) {
+      warnOnceAboutRefused(own, name);
+      return [];
+    }
+    return [[name, palette] as const];
+  });
+}
+
+const contrastKeys = [
+  "white",
+  "black",
+  "luminanceThreshold",
+  "primaryShade",
+] as const satisfies readonly (keyof OsechiTheme)[];
+
+function redeclaredPalettesOf(
+  theme: OsechiTheme,
+  own: readonly NamedPalette[],
+  merged: OsechiTheme,
+): NamedPalette[] {
+  const themePalettes = themePalettesOf(merged);
+  const palettes: NamedPalette[] = [...themePalettes];
+  if (contrastKeys.some((key) => isGiven(theme[key]))) {
+    const library: NamedPalette[] =
+      shadePairOf(merged.primaryShade) === undefined
+        ? []
+        : libraryPalettes
+            .filter((name) => !themePalettes.has(name))
+            .map((name) => [name, libraryPalette]);
+    return [...library, ...palettes];
+  }
+  const replaced = new Set(own.map(([name]) => name));
+  return palettes.filter(
+    ([name, palette]) =>
+      replaced.has(name) ||
+      (palette.kind === "virtual" && (replaced.has(palette.light) || replaced.has(palette.dark))),
+  );
+}
+
+function paletteTokenDeclarationsOf(
+  palettes: readonly NamedPalette[],
+  merged: OsechiTheme,
+): string[] {
+  return palettes.flatMap(([name, palette]) => [
+    ...paletteShadesOf(palette).map(
+      (value, shade) => `${paletteToken(name, shadeNumbers[shade])}:${value};`,
+    ),
+    `${paletteToken(name, "contrast")}:${paletteContrastOf(name, palette, merged)};`,
+  ]);
+}
+
+type Placed = readonly [rule: (block: string) => string, declarations: readonly string[]];
+
+const propertiesByExclusion = Map.groupBy(
+  paletteDeclarations(primaryName).map(([property]) => property),
+  (property) =>
+    declaredBesideAPalette
+      .filter(([, properties]) => properties.includes(property))
+      .map(([className]) => `.${className}`)
+      .join(","),
+);
+
+function paletteClassRulesOf(
+  own: readonly NamedPalette[],
+  selector: string,
+  primaryShade: unknown,
+): Placed[] {
+  const filled = new Map(filledShadesOf(primaryShade));
+  return own
+    .map(([name]) => name)
+    .filter((name) => !isPalette(name))
+    .flatMap((name) => {
+      const declared = new Map(paletteDeclarations(name));
+      return [...propertiesByExclusion].map(([excluded, properties]): Placed => [
+        (block) =>
+          `@scope (${selector}){:where(.${paletteClass(name)}${excluded === "" ? "" : `:not(${excluded})`})${block}}`,
+        properties.map(
+          (property) => `${property}:${filled.get(property) ?? declared.get(property)};`,
+        ),
+      ]);
+    });
+}
+
+function gradientDeclarationsOf(
+  defaultGradient: unknown,
+  isPaletteName: (name: string) => boolean,
+): string[] {
+  return Object.entries(gradientOf(defaultGradient, isPaletteName))
     .filter(([, value]) => isWritableValue(value))
     .map(([property, value]) => `${property}:${value};`);
 }
@@ -302,30 +381,40 @@ export function themeStyleSheet(
   theme: OsechiTheme,
   selector: string,
   resolved: readonly string[] = [],
+  merged: OsechiTheme = theme,
 ): string | undefined {
-  const placed: [rule: (block: string) => string, declarations: readonly string[]][] = [
+  const isPaletteName = isPaletteOf(merged);
+  const own = ownPalettesOf(theme, merged);
+  const redeclared = redeclaredPalettesOf(theme, own, merged);
+  const placed: Placed[] = [
     [
       (block) => `:where(${selector})${block}`,
       [
         ...scaleDeclarationsOf(theme),
         ...fontDeclarationsOf(theme),
         ...defaultRadiusDeclarationsOf(theme.defaultRadius),
-        ...gradientDeclarationsOf(theme.defaultGradient),
+        ...gradientDeclarationsOf(theme.defaultGradient, isPaletteName),
+        ...luminanceThresholdDeclarationsOf(theme),
       ],
     ],
     [
       (block) => `@scope (${selector}){:where(:scope,[${colorSchemeAttribute}])${block}}`,
-      primaryDeclarationsOf(theme.primaryColor),
+      [
+        ...primaryDeclarationsOf(
+          theme,
+          merged,
+          new Set(redeclared.map(([name]) => name)),
+          isPaletteName,
+        ),
+        ...blackAndWhiteDeclarationsOf(theme),
+        ...paletteTokenDeclarationsOf(redeclared, merged),
+      ],
     ],
     [
       (block) => `@scope (${selector}){:where(.${colorClass}:not(.${shadeClass}))${block}}`,
       primaryShadeDeclarationsOf(theme.primaryShade),
     ],
-    [
-      (block) =>
-        `@scope (${selector}){:where(.${colorClass}:not(.${shadeClass},.${whiteTextClass}))${block}}`,
-      primaryContrastDeclarationsOf(theme.primaryShade),
-    ],
+    ...paletteClassRulesOf(own, selector, merged.primaryShade),
     [(block) => `@scope (${selector}){:where(:scope,[${colorSchemeAttribute}])${block}}`, resolved],
   ];
   const rules = placed.flatMap(([rule, declarations]) =>

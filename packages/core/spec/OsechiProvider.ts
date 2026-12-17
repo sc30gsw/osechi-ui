@@ -1,5 +1,5 @@
 import { expect } from "vite-plus/test";
-import { computed, fixture } from "#/spec/fixtures.ts";
+import { backgroundOf, brandShades, computed, fixture, textOf } from "#/spec/fixtures.ts";
 import type { FunctionSpec, Reference } from "#/spec/format.ts";
 
 const reference = {
@@ -16,16 +16,41 @@ const reference = {
     "luminance",
     "rgba",
     "toRgba",
+    "getThemeColor",
+    "parseThemeColor",
+    "getContrastColor",
+    "getPrimaryContrastColor",
+    "getVirtualColorContrast",
+    "getGradient",
+    "virtualColor",
+    "isVirtualColor",
   ],
 } as const satisfies Reference;
+
+function painted(
+  container: HTMLElement,
+  value: unknown,
+  scheme = "light",
+  property = "background-color",
+): string {
+  const probe = document.createElement("div");
+  probe.setAttribute("data-osechi-color-scheme", scheme);
+  probe.style.setProperty(property, String(value));
+  container.append(probe);
+  const read = getComputedStyle(probe).getPropertyValue(property);
+  probe.remove();
+  return read;
+}
+
+const defaultStops = / 0%| 100%/g;
 
 function colorFunction(
   exports: Readonly<Record<string, unknown>>,
   name: string,
 ): (...given: unknown[]) => unknown {
   const found: unknown = Reflect.get(exports, name);
-  if (typeof found !== "function") throw new Error(`the built library exports no ${name}`);
-  return (...given) => Reflect.apply(found, undefined, given);
+  expect(typeof found, name).toBe("function");
+  return (...given) => Reflect.apply(Object(found), undefined, given);
 }
 
 export const osechiProviderSpec: FunctionSpec<typeof reference> = {
@@ -446,6 +471,276 @@ export const osechiProviderSpec: FunctionSpec<typeof reference> = {
         expect(getPrimaryShade({ primaryShade: { light: 4, dark: 8 } }, "auto"), "auto").toBe(4);
         expect(getPrimaryShade({ primaryShade: 3 }, "dark"), "one shade").toBe(3);
         expect(getPrimaryShade({}, "dark"), "none given").toBe(6);
+      },
+      status: "holds",
+    },
+    {
+      says: "getThemeColor gives a palette, a palette's shade and no colour as the background a filled Button of that colour paints, and a CSS colour as it is",
+      about: "export getThemeColor",
+      fixture: fixture("Button", {}, "Save"),
+      assert: ({ container, exports, root, update }) => {
+        const getThemeColor = colorFunction(exports, "getThemeColor");
+        for (const none of [undefined, null, ""]) {
+          expect(painted(container, getThemeColor(none, {})), String(none)).toBe(
+            backgroundOf(root),
+          );
+        }
+        for (const color of ["blue", "blue.5", "red.3", "primary", "blue.contrast", "bleu"]) {
+          update({ color });
+          expect(painted(container, getThemeColor(color, {})), color).toBe(backgroundOf(root));
+        }
+        expect(getThemeColor("#FEFEFE", {}), "hex").toBe("#FEFEFE");
+        expect(getThemeColor("rgba(0, 55, 12, 0.8)", {}), "rgba").toBe("rgba(0, 55, 12, 0.8)");
+      },
+      status: "holds",
+    },
+    {
+      says: "getThemeColor gives a palette under a theme's primaryShade the shade of the nearest scheme, as a filled Button under that theme paints it",
+      about: "export getThemeColor",
+      fixture: {
+        ...fixture("Button", { color: "red" }, "Save"),
+        provider: { props: { theme: { primaryShade: { light: 4, dark: 8 } } } },
+      },
+      assert: ({ container, exports, root }) => {
+        const getThemeColor = colorFunction(exports, "getThemeColor");
+        const themed = getThemeColor("red", { primaryShade: { light: 4, dark: 8 } });
+        expect(painted(container, themed), "light").toBe(backgroundOf(root));
+        expect(painted(container, themed, "dark"), "dark").toBe(
+          painted(container, getThemeColor("red.8", {}), "dark"),
+        );
+        expect(getThemeColor(undefined, { primaryColor: "red" }), "primaryColor").toBe(
+          getThemeColor("red", {}),
+        );
+      },
+      status: "holds",
+    },
+    {
+      says: "parseThemeColor reads a palette and its shade as getThemeColor's value with the token it names, a CSS colour as it is, and white and black as the theme's",
+      about: "export parseThemeColor",
+      fixture: fixture("Box", {}, "Content"),
+      assert: ({ exports }) => {
+        const parseThemeColor = colorFunction(exports, "parseThemeColor");
+        const getThemeColor = colorFunction(exports, "getThemeColor");
+        for (const [color, name, shade] of [
+          ["red", "red", undefined],
+          ["orange.5", "orange", 5],
+        ] as const) {
+          const value = getThemeColor(color, {});
+          expect(parseThemeColor({ color, theme: {} }), color).toStrictEqual({
+            color: name,
+            value,
+            shade,
+            isThemeColor: true,
+            isLight: false,
+            variable: String(value).slice("var(".length, -1),
+          });
+        }
+        expect(parseThemeColor({ color: "#FEFEFE", theme: {} }), "hex").toStrictEqual({
+          color: "#FEFEFE",
+          value: "#FEFEFE",
+          isThemeColor: false,
+          isLight: true,
+          shade: undefined,
+          variable: undefined,
+        });
+        for (const [color, given, isLight] of [
+          ["white", "#fff", true],
+          ["black", "#222", false],
+        ] as const) {
+          const parsed: unknown = parseThemeColor({ color, theme: { [color]: given } });
+          expect(Reflect.get(Object(parsed), "value"), color).toBe(given);
+          expect(Reflect.get(Object(parsed), "isLight"), color).toBe(isLight);
+          expect(Reflect.get(Object(parsed), "variable"), color).toMatch(new RegExp(`-${color}$`));
+        }
+        expect(() => parseThemeColor({ color: 1, theme: {} }), "a number").toThrow();
+      },
+      status: "holds",
+    },
+    {
+      says: "parseThemeColor reads a theme palette's shades, its filled shade at the primaryShade of the scheme, and measures them against the theme's luminanceThreshold",
+      about: "export parseThemeColor",
+      fixture: fixture("Box", {}, "Content"),
+      assert: ({ exports }) => {
+        const parseThemeColor = colorFunction(exports, "parseThemeColor");
+        const theme = { colors: { brand: brandShades }, primaryShade: { light: 6, dark: 3 } };
+        const dark: unknown = parseThemeColor({ color: "brand", theme, colorScheme: "dark" });
+        expect(Reflect.get(Object(dark), "value"), "dark").toBe("#808000");
+        expect(Reflect.get(Object(dark), "variable"), "dark").toMatch(/-brand-3$/);
+        const six: unknown = parseThemeColor({ color: "brand.6", theme });
+        expect(Reflect.get(Object(six), "value"), "brand.6").toBe("#fa8072");
+        expect(Reflect.get(Object(six), "isThemeColor"), "brand.6").toBe(true);
+        expect(Reflect.get(Object(six), "isLight"), "brand.6").toBe(true);
+        const light: unknown = parseThemeColor({
+          color: "brand.6",
+          theme: { ...theme, luminanceThreshold: 0.5 },
+        });
+        expect(Reflect.get(Object(light), "isLight"), "threshold 0.5").toBe(false);
+      },
+      status: "holds",
+    },
+    {
+      says: "getContrastColor gives the text a filled Button of that colour draws: the white of autoContrast={false}, a palette's own text and the text computed from a shade",
+      about: "export getContrastColor",
+      fixture: fixture("Button", { color: "yellow.4" }, "Save"),
+      assert: ({ container, exports, root, update }) => {
+        const getContrastColor = colorFunction(exports, "getContrastColor");
+        for (const color of [
+          "blue",
+          "red",
+          "yellow.4",
+          "blue.1",
+          "lime.5",
+          "blue.contrast",
+          "bleu",
+        ]) {
+          update({ color, autoContrast: true });
+          expect(
+            painted(container, getContrastColor({ color, theme: {} }), "light", "color"),
+            color,
+          ).toBe(textOf(root));
+          update({ autoContrast: false });
+          expect(
+            painted(
+              container,
+              getContrastColor({ color, theme: {}, autoContrast: false }),
+              "light",
+              "color",
+            ),
+            `${color} without autoContrast`,
+          ).toBe(textOf(root));
+          expect(
+            getContrastColor({ color, theme: { autoContrast: false } }),
+            `${color} under a theme without autoContrast`,
+          ).toBe(getContrastColor({ color, theme: {}, autoContrast: false }));
+        }
+      },
+      status: "holds",
+    },
+    {
+      says: "getContrastColor gives a theme palette's shade and a CSS colour the black of a light colour or the white of a dark one, by the theme's luminanceThreshold, and a theme palette without a shade its own contrast token",
+      about: "export getContrastColor",
+      fixture: fixture("Box", {}, "Content"),
+      assert: ({ exports }) => {
+        const getContrastColor = colorFunction(exports, "getContrastColor");
+        const getThemeColor = colorFunction(exports, "getThemeColor");
+        const contrastOf = (color: string, theme: object = {}) =>
+          getContrastColor({ color, theme });
+        const [onLight, onDark] = [contrastOf("white"), contrastOf("black")];
+        expect(onLight, "white and black").not.toBe(onDark);
+        const theme = { colors: { brand: brandShades } };
+        expect(contrastOf("brand.6", theme), "brand.6").toBe(onLight);
+        expect(contrastOf("brand.9", theme), "brand.9").toBe(onDark);
+        expect(contrastOf("brand.6", { ...theme, luminanceThreshold: 0.5 }), "threshold 0.5").toBe(
+          onDark,
+        );
+        expect(contrastOf("brand", { ...theme, primaryShade: 9 }), "brand").toBe(
+          getThemeColor("brand.contrast", theme),
+        );
+        expect(contrastOf("#fefefe"), "a light hex").toBe(onLight);
+        expect(contrastOf("#123456"), "a dark hex").toBe(onDark);
+      },
+      status: "holds",
+    },
+    {
+      says: "getPrimaryContrastColor gives the text a filled Button given no color draws, and the white of autoContrast={false} under a theme without it",
+      about: "export getPrimaryContrastColor",
+      fixture: fixture("Button", {}, "Save"),
+      assert: ({ container, exports, root }) => {
+        const getPrimaryContrastColor = colorFunction(exports, "getPrimaryContrastColor");
+        const getContrastColor = colorFunction(exports, "getContrastColor");
+        const getThemeColor = colorFunction(exports, "getThemeColor");
+        const theme = { primaryColor: "brand", colors: { brand: brandShades } };
+        expect(
+          painted(container, getPrimaryContrastColor({}, "light"), "light", "color"),
+          "light",
+        ).toBe(textOf(root));
+        expect(getPrimaryContrastColor({ autoContrast: false }, "dark"), "autoContrast").toBe(
+          getContrastColor({ color: "blue", theme: {}, autoContrast: false }),
+        );
+        expect(getPrimaryContrastColor(theme, "dark"), "a theme palette").toBe(
+          getThemeColor("brand.contrast", theme),
+        );
+      },
+      status: "holds",
+    },
+    {
+      says: "getVirtualColorContrast gives the contrast of the palette the scheme takes, whatever the theme's autoContrast",
+      about: "export getVirtualColorContrast",
+      fixture: fixture("Box", {}, "Content"),
+      assert: ({ exports }) => {
+        const getVirtualColorContrast = colorFunction(exports, "getVirtualColorContrast");
+        const getContrastColor = colorFunction(exports, "getContrastColor");
+        const virtual = { light: "yellow", dark: "violet" };
+        expect(getVirtualColorContrast(virtual, {}, "light"), "light").toBe(
+          getContrastColor({ color: "yellow", theme: {} }),
+        );
+        expect(getVirtualColorContrast(virtual, { autoContrast: false }, "dark"), "dark").toBe(
+          getContrastColor({ color: "violet", theme: {} }),
+        );
+      },
+      status: "holds",
+    },
+    {
+      says: "getGradient gives the gradient a Button given that gradient paints, its stops at 0% and 100% written out: the given colours and angle over the theme's defaultGradient over the library's",
+      about: "export getGradient",
+      fixture: fixture("Button", { variant: "gradient" }, "Save"),
+      assert: ({ container, exports, root, update }) => {
+        const getGradient = colorFunction(exports, "getGradient");
+        for (const gradient of [
+          undefined,
+          { from: "red", to: "blue", deg: 90 },
+          { from: "red.3", to: "blue.8", deg: 90 },
+          { from: "#FEFEFE", to: "#CDCDCD", deg: 0 },
+          { from: "bleu", deg: 30 },
+        ]) {
+          update({ gradient });
+          expect(
+            painted(container, getGradient(gradient, {}), "light", "background-image").replaceAll(
+              defaultStops,
+              "",
+            ),
+            JSON.stringify(gradient),
+          ).toBe(getComputedStyle(root).backgroundImage);
+        }
+        expect(getGradient({ from: "#FEFEFE", to: "#CDCDCD", deg: 0 }, {}), "deg 0").toBe(
+          "linear-gradient(0deg, #FEFEFE 0%, #CDCDCD 100%)",
+        );
+        expect(
+          getGradient({ to: "lime" }, { defaultGradient: { from: "grape", deg: 10 } }),
+          "theme",
+        ).toBe(getGradient({ from: "grape", to: "lime", deg: 10 }, {}));
+      },
+      status: "holds",
+    },
+    {
+      says: "virtualColor gives ten shades that point at the palette's own tokens and keeps its light and dark palettes",
+      about: "export virtualColor",
+      fixture: fixture("Box", {}, "Content"),
+      assert: ({ exports }) => {
+        const virtualColor = colorFunction(exports, "virtualColor");
+        const getThemeColor = colorFunction(exports, "getThemeColor");
+        const theme = { colors: { test: brandShades } };
+        const virtual = virtualColor({ name: "test", dark: "dark", light: "gray" });
+        expect(virtual, "shades").toStrictEqual(
+          brandShades.map((_, shade) => getThemeColor(`test.${shade}`, theme)),
+        );
+        expect(Reflect.get(Object(virtual), "dark"), "dark").toBe("dark");
+        expect(Reflect.get(Object(virtual), "light"), "light").toBe("gray");
+      },
+      status: "holds",
+    },
+    {
+      says: "isVirtualColor tells a virtual colour from a list of shades",
+      about: "export isVirtualColor",
+      fixture: fixture("Box", {}, "Content"),
+      assert: ({ exports }) => {
+        const isVirtualColor = colorFunction(exports, "isVirtualColor");
+        const virtualColor = colorFunction(exports, "virtualColor");
+        expect(
+          isVirtualColor(virtualColor({ name: "test", dark: "dark", light: "gray" })),
+          "virtual",
+        ).toBe(true);
+        expect(isVirtualColor(brandShades), "shades").toBe(false);
       },
       status: "holds",
     },

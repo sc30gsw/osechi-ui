@@ -43,6 +43,7 @@ import { ThemeDefaultsSection } from "#/src/sections/ThemeDefaultsSection.tsx";
 import { ThemeSection } from "#/src/sections/ThemeSection.tsx";
 import { EnvSection } from "#/src/sections/EnvSection.tsx";
 import { ColourFunctionsSection } from "#/src/sections/ColourFunctionsSection.tsx";
+import { ThemeColoursSection } from "#/src/sections/ThemeColoursSection.tsx";
 import { CssVariablesSection } from "#/src/sections/CssVariablesSection.tsx";
 import { SchemeFadeSection } from "#/src/sections/SchemeFadeSection.tsx";
 import { styleNonce } from "#/src/style-nonce.ts";
@@ -83,6 +84,7 @@ export default function App() {
           <SchemeFadeSection />
           <CssVariablesSection />
           <ColourFunctionsSection />
+          <ThemeColoursSection />
           <ModalSection />
           <ModalStackSection />
           <BoxSection />

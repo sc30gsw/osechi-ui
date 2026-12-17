@@ -456,6 +456,17 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      says: "a Modal.Body that is the only child of its Modal.Content takes the top padding too",
+      about: "export ModalBody",
+      fixture: unbuilt("Modal.Root", { opened: true, padding: 10 }, [
+        unbuilt("Modal.Content", {}, [unbuilt("Modal.Body", {}, "Body")]),
+      ]),
+      assert: ({ at }) => {
+        expect(computed(at(member.body), "padding-top"), "the body's top").toBe("10px");
+      },
+      status: "holds",
+    },
+    {
       says: "--mb-padding given in the root's style pads the body",
       about: "variable --mb-padding",
       fixture: modal({ style: { "--mb-padding": "7px" } }),

@@ -4,6 +4,7 @@ import { existsSync, globSync, readdirSync, readFileSync, statSync } from "node:
 import { basename, join, matchesGlob, relative } from "node:path";
 import { parseMarkdown } from "#/scripts/markdown.ts";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
+import { descendants, parseText, ts } from "#/scripts/syntax.ts";
 
 export const verificationSkillPrefix = "verify-";
 export const formalSkillPrefix = `${verificationSkillPrefix}formal-`;
@@ -164,4 +165,113 @@ export function namedPathIsThere(
     if (tracked.has(path) || !ignoredByGit(root, path)) return existsSync(join(root, path));
     return outputs.some(({ folder }) => path === folder || path.startsWith(`${folder}/`));
   };
+}
+
+export function coveredCodeHeaderProblems(name: string, text: string, root: string): string[] {
+  const self = `.agents/skills/${name}/checks.ts`;
+  const covered = coveredEntriesOf(text, root, name).filter((entry) => entry !== self);
+  return covered.length > 0
+    ? []
+    : [
+        `.agents/skills/${name}/SKILL.md: its Covered code table has no "${coveredCodeHeader}" column header, so coveredEntriesOf finds only checks.ts. Name the column "${coveredCodeHeader}".`,
+      ];
+}
+
+const drivenTestFile = /`([^`\n]+\/[^`\n]+\.(?:test|e2e)\.tsx?)`\s+drives\s+/g;
+const quotedTitle = /^"([^"\n]+)"/;
+const chainedTitle = /^\s+and\s+"([^"\n]+)"/;
+const testCalls = new Set(["test", "it", "describe"]);
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function testCallName(callee: ts.Expression): string | undefined {
+  if (ts.isIdentifier(callee)) return callee.text;
+  if (ts.isPropertyAccessExpression(callee)) return testCallName(callee.expression);
+  if (ts.isCallExpression(callee)) return testCallName(callee.expression);
+  return undefined;
+}
+
+function titleMatcherOf(node: ts.Expression): RegExp | undefined {
+  if (ts.isStringLiteralLikeNode(node)) {
+    const pattern = node.text.split("%s").map(escapeRegExp).join(".+");
+    return new RegExp(`^${pattern}$`);
+  }
+  if (ts.isTemplateExpression(node)) {
+    const parts = [
+      escapeRegExp(node.head.text),
+      ...node.templateSpans.map((span) => `.+${escapeRegExp(span.literal.text)}`),
+    ];
+    return new RegExp(`^${parts.join("")}$`);
+  }
+  return undefined;
+}
+
+function declaredTestTitlesIn(file: string, source: string): RegExp[] {
+  const ast = parseText(source, file);
+  const matchers: RegExp[] = [];
+  for (const node of descendants(ast)) {
+    if (!ts.isCallExpression(node) || node.arguments.length === 0) continue;
+    const name = testCallName(node.expression);
+    if (name === undefined || !testCalls.has(name)) continue;
+    const first = node.arguments[0];
+    if (first === undefined) continue;
+    const matcher = titleMatcherOf(first);
+    if (matcher !== undefined) matchers.push(matcher);
+  }
+  return matchers;
+}
+
+function drivenTitlesOn(line: string): { file: string; title: string }[] {
+  const matches = [...line.matchAll(drivenTestFile)];
+  return matches.flatMap((match, index) => {
+    const file = match[1];
+    if (file === undefined) return [];
+    const start = (match.index ?? 0) + match[0].length;
+    const end = matches[index + 1]?.index ?? line.length;
+    let rest = line.slice(start, end);
+    const first = quotedTitle.exec(rest);
+    if (first?.[1] === undefined) return [];
+    const titles = [first[1]];
+    rest = rest.slice(first[0].length);
+    for (
+      let next = chainedTitle.exec(rest);
+      next?.[1] !== undefined;
+      next = chainedTitle.exec(rest)
+    ) {
+      titles.push(next[1]);
+      rest = rest.slice(next[0].length);
+    }
+    return titles.map((title) => ({ file, title }));
+  });
+}
+
+function titleMatchesDeclared(title: string, declared: readonly RegExp[]): boolean {
+  const sample = title.replaceAll("%s", "placeholder");
+  return declared.some((matcher) => matcher.test(title) || matcher.test(sample));
+}
+
+export function featureTestTitleProblems(
+  document: string,
+  text: string,
+  readTest: (path: string) => string | undefined,
+): string[] {
+  const cache = new Map<string, RegExp[] | undefined>();
+  const titlesOf = (file: string): RegExp[] | undefined => {
+    if (cache.has(file)) return cache.get(file);
+    const source = readTest(file);
+    const matchers = source === undefined ? undefined : declaredTestTitlesIn(file, source);
+    cache.set(file, matchers);
+    return matchers;
+  };
+  return text.split("\n").flatMap((line, index) =>
+    drivenTitlesOn(line).flatMap(({ file, title }) => {
+      const declared = titlesOf(file);
+      if (declared === undefined || titleMatchesDeclared(title, declared)) return [];
+      return [
+        `${document}:${index + 1}: names "${title}" in ${file}, which does not declare that test. Point at the file that holds it, or update the title.`,
+      ];
+    }),
+  );
 }

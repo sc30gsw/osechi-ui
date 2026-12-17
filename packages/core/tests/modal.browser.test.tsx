@@ -376,3 +376,50 @@ test.each([true, false])(
     );
   },
 );
+
+type Remount = "keepMounted" | "theme" | "theme over defaultProps";
+
+const remounts: readonly Remount[] = ["keepMounted", "theme", "theme over defaultProps"];
+
+test.each(
+  remounts.flatMap((change) => [
+    ["Modal", change],
+    ["Modal.Root", change],
+  ]),
+)(
+  "an open %s keeps the input a user typed into, and its value, when %s changes",
+  async (built, change) => {
+    const { Modal, OsechiProvider, TextInput } = library;
+    const keep = { defaultProps: { keepMounted: true } };
+    const kept = change === "theme over defaultProps" ? { Modal: keep, ModalRoot: keep } : {};
+    const [keepMounted, setKeepMounted] = createSignal(false);
+    const [theme, setTheme] = createSignal<object>({ components: kept });
+    const field = () => <TextInput label="Name" />;
+    using page = mountedParts(() => (
+      <OsechiProvider theme={theme()}>
+        {built === "Modal" ? (
+          <Modal opened label="Profile" keepMounted={keepMounted()}>
+            {field()}
+          </Modal>
+        ) : (
+          <Modal.Root opened keepMounted={keepMounted()}>
+            <Modal.Content>
+              <Modal.Title>Profile</Modal.Title>
+              <Modal.Body>{field()}</Modal.Body>
+            </Modal.Content>
+          </Modal.Root>
+        )}
+      </OsechiProvider>
+    ));
+    await shown(page.host).toBe(true);
+    const typedInto = page.host.querySelector("input") as HTMLInputElement;
+    await userEvent.type(typedInto, "abc");
+    if (change === "keepMounted") setKeepMounted(true);
+    else setTheme({ primaryColor: "grape", components: kept });
+    flush();
+    await shown(page.host).toBe(true);
+    const input = page.host.querySelector("input");
+    expect(input === typedInto, "the same input").toBe(true);
+    expect(input?.value).toBe("abc");
+  },
+);

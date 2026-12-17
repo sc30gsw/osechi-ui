@@ -1,6 +1,7 @@
 import {
   createContext,
   createEffect,
+  createMemo,
   createSignal,
   createUniqueId,
   onCleanup,
@@ -101,6 +102,7 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
     },
   }));
   const shown = () => behaviour.present("content");
+  const mountsContent = createMemo(() => props.keepMounted || shown());
   const covered = () => {
     const id = stacked();
     return id !== undefined && stack?.isCovered(id) === true;
@@ -122,7 +124,7 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
       retitle([...titles, id]);
       if (!isServer) onCleanup(() => retitle(titles.filter((each) => each !== id)));
     },
-    mountsContent: () => props.keepMounted || shown(),
+    mountsContent,
     hiddenByStyle: () => props.keepMounted && props.keepMountedMode === "display-none" && !shown(),
     returnFocus: () => props.returnFocus,
     overlayMod: () => ({ through: modal() !== true, covered: covered() }),

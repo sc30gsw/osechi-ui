@@ -81,11 +81,14 @@ export type Style = JSX.CSSProperties | string;
 
 type Declaration = readonly [property: string, value: string | number];
 
-const styleToken = /\/\*[\s\S]*?(?:\*\/|$)|(["'])(?:\\[\s\S]|(?!\1)[^\\])*(\1?)|[^"'/;()]+|[\s\S]/g;
+const styleToken =
+  /\/\*[\s\S]*?(?:\*\/|$)|(["'])(?:\\[\s\S]|(?!\1)[^\\])*(\1?)|\\[\s\S]?|url\(\s*(?!["'\s])(?:\\[\s\S]|[^\\)])*(\)?)|[^"'/;()\\u]+|[\s\S]/gi;
 
-function writtenToken([token, quote, quoteEnd]: RegExpMatchArray): string {
+function writtenToken([token, quote, quoteEnd, urlEnd]: RegExpMatchArray): string {
   if (token.startsWith("/*")) return " ";
-  return quoteEnd === "" ? `${token}${quote}` : token;
+  if (token === "\\") return "";
+  if (quoteEnd === "") return `${token}${quote}`;
+  return urlEnd === "" ? `${token})` : token;
 }
 
 function declarationsIn(text: string): (readonly [property: string, value: string])[] {

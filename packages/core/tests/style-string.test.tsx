@@ -66,6 +66,14 @@ test.each([
   ["the important mark", "color: red !important", "color:red !important;"],
   ["a quote left open", `content: "a`, `content:"a";`],
   ["a parenthesis left open", "color: rgb(1, 2, 3", "color:rgb(1, 2, 3);"],
+  [
+    "a url that holds a comment opener",
+    "background-image: url(http://a.test/*.png); color: red",
+    "background-image:url(http://a.test/*.png);color:red;",
+  ],
+  ["a url left open", "background-image: url(a.png", "background-image:url(a.png);"],
+  ["an escaped semicolon", "font-family: a\\;b; color: red", "font-family:a\\;b;color:red;"],
+  ["a backslash at the end", "color: red\\", "color:red;"],
 ])("a style string is written as given, one declaration after another: %s", (_, given, written) => {
   expect(styleOf([given, { display: "none" }], theme)).toBe(`${written}display:none;`);
 });

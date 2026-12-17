@@ -315,11 +315,17 @@ test(
     const carried = Object.entries(carriedComponents);
 
     expect(carried).not.toEqual([]);
+    const dotted = (component: string) => {
+      const carriedBy = carriedComponents[component];
+      return carriedBy === undefined ? component : `${carriedBy.carrier}.${carriedBy.member}`;
+    };
     for (const [name, { carrier, member }] of carried) {
       expect(name).toBe(`${carrier}${member}`);
-      if (fixtures[name as keyof typeof fixtures]?.standalone) continue;
+      const fixture = fixtures[name as keyof typeof fixtures];
+      if (fixture?.standalone) continue;
+      const named = dotted(fixture?.carrier ?? carrier);
       expect(() => renderBuilt(name, {}), name).toThrow(
-        new RegExp(`must be rendered inside ${carrier}(?:\\.Root)?\\.$`),
+        new RegExp(`must be rendered inside ${named.replace(".", "\\.")}\\.$`),
       );
     }
   },

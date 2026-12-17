@@ -63,10 +63,15 @@ test(
 );
 
 test(
-  "no job of the skill checks can be cancelled or continue past a failure, and the jobs are the plan, the legs and the receipts",
+  "no job of the skill checks can be cancelled or continue past a failure, and the jobs are the plan, the legs, the receipts and the run again of receipts-fresh",
   { tags: ["rule:job-weekly-skill-checks"] },
   () => {
-    expect(Object.keys(workflow.jobs ?? {})).toEqual(["plan", "checks", "receipts"]);
+    expect(Object.keys(workflow.jobs ?? {})).toEqual([
+      "plan",
+      "checks",
+      "receipts",
+      "rerun-receipts-fresh",
+    ]);
     for (const job of Object.values(workflow.jobs ?? {})) {
       expect(job).not.toHaveProperty("continue-on-error");
       expect(job["runs-on"]).toBe("ubuntu-latest");

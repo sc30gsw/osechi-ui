@@ -61,7 +61,6 @@ const ported: MigrationRow = {
   tests: ["gone"],
   status: "ported",
   e2e: "apps/a/tests/a.e2e.ts",
-  e2eTestsPerTarget: 2,
   note: "",
 };
 const fixtureRows: MigrationRow[] = [
@@ -71,7 +70,7 @@ const fixtureRows: MigrationRow[] = [
 ];
 
 test(
-  "the migration ledger fails a test file with no row, a split file with a row that names no tests, a row for a file that is gone, a status outside the list, a ported test still in its source, an e2e file that does not exist, and an e2e count that is not what e2e list gives",
+  "the migration ledger fails a test file with no row, a split file with a row that names no tests, a row for a file that is gone, a status outside the list, a ported test still in its source, an e2e file that does not exist, and an e2e file with no listed tests, while adding more e2e tests to a ported file passes with no ledger edit",
   { tags: ["rule:migration-md-generated-ledger"] },
   () => {
     expect(migrationProblems(fixtureRows, fixtureFacts)).toEqual([]);
@@ -103,10 +102,21 @@ test(
     expect(
       problemsWith([{ ...ported, e2e: "apps/a/tests/missing.e2e.ts" }, ...fixtureRows.slice(1)]),
     ).toContainEqual(expect.stringContaining("names no e2e file that exists"));
-    expect(problemsWith([{ ...ported, e2eTestsPerTarget: 3 }, ...fixtureRows.slice(1)])).toEqual([
-      "MIGRATION.md: the ported row of apps/a/tests/a.test.ts says 3 e2e tests on each target, but e2e list gives 2 on chromium.",
-      "MIGRATION.md: the ported row of apps/a/tests/a.test.ts says 3 e2e tests on each target, but e2e list gives 2 on webkit.",
+    expect(
+      migrationProblems(fixtureRows, {
+        ...fixtureFacts,
+        e2eTestsOnEachTarget: (file) => (file === "apps/a/tests/a.e2e.ts" ? {} : undefined),
+      }),
+    ).toEqual([
+      "MIGRATION.md: the ported row of apps/a/tests/a.test.ts lists no e2e tests in e2e list.",
     ]);
+    expect(
+      migrationProblems(fixtureRows, {
+        ...fixtureFacts,
+        e2eTestsOnEachTarget: (file) =>
+          file === "apps/a/tests/a.e2e.ts" ? { chromium: 11, webkit: 11 } : undefined,
+      }),
+    ).toEqual([]);
   },
 );
 

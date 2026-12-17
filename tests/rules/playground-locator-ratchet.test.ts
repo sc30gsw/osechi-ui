@@ -29,7 +29,7 @@ const pageRoots = new Set(["page", "browser", "screen"]);
 const pageFactories = new Set(["playwrightPage", "livePage"]);
 const isoDate = /^\d{4}-\d{2}-\d{2}$/;
 
-function isRegExpArgument(node: ts.Expression | undefined): boolean {
+function isRegExpArgument(node: ts.Node | undefined): boolean {
   if (!node) return false;
   if (ts.isRegularExpressionLiteral(node)) return true;
   return (
@@ -85,7 +85,9 @@ function countInSource(source: ts.SourceFile): LocatorCounts {
         if (nameProperty) {
           const value = ts.isPropertyAssignment(nameProperty)
             ? nameProperty.initializer
-            : nameProperty.name;
+            : ts.isShorthandPropertyAssignment(nameProperty)
+              ? nameProperty.name
+              : undefined;
           if (!isRegExpArgument(value) && !hasExactTrue(options)) {
             nonExactNames += 1;
           }

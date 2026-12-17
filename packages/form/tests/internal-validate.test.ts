@@ -39,6 +39,21 @@ test("shouldValidateOnChange matches each list index of a path to FORM_INDEX", (
   ).toBe(false);
 });
 
+test("shouldValidateOnChange matches a list index a path names only to that index", () => {
+  expect(shouldValidateOnChange("jobs.0.title", ["jobs.0.title"])).toBe(true);
+  expect(shouldValidateOnChange("jobs.1.title", ["jobs.0.title"])).toBe(false);
+  expect(shouldValidateOnChange("jobs.0", ["jobs.0"])).toBe(true);
+  expect(shouldValidateOnChange("jobs.0.title", ["jobs.0"])).toBe(false);
+});
+
+test("shouldValidateOnChange matches FORM_INDEX beside a list index a path names", () => {
+  const mixed = [`jobs.${FORM_INDEX}.tags.0`];
+  expect(shouldValidateOnChange("jobs.3.tags.0", mixed)).toBe(true);
+  expect(shouldValidateOnChange("jobs.3.tags.1", mixed)).toBe(false);
+  expect(shouldValidateOnChange("jobs.name.tags.0", mixed)).toBe(false);
+  expect(shouldValidateOnChange("jobs.3.tags", mixed)).toBe(false);
+});
+
 test("validateFieldValue runs the rule of a field at the root", async () => {
   expect(
     await validateFieldValue(

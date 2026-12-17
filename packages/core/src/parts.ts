@@ -80,7 +80,7 @@ export type StylesApiProps<Styles, Given = never> = DataProps & {
   /** Receives the theme and the component's props and gives each part custom properties, which sit over its `styles` and the component's own value of the same variable, and under the root's `style`. */
   vars?: (theme: OsechiTheme, props: Given) => PartRecord<Styles, CustomProperties>;
   unstyled?: boolean;
-  /** Each goes on the part it names, but a key that is empty or holds a space, a control character, a noncharacter or one of `"'<>/=` writes nothing. A key that starts with `aria-`, in any case, is written in lowercase, and a boolean given to it as `"true"` or `"false"`, here or as a prop to a root that is an element; a function given as `component` without `renderRoot` receives such a prop unchanged. On any other key, `true` writes the attribute empty and `false` leaves it out. A value that is an object writes nothing. On the root it sits over `variant`, `size`, `mod` and the component's own data attributes, such as a `Center`'s `data-inline`, and under the data attributes its behaviour writes, such as a tab's `data-selected` and `data-orientation`, under the component's other attributes and under the props given to the component; on another part, under the attributes the component gives that part. An attribute the component's behaviour leaves to the caller, such as a tab's `aria-label` or a tab panel's `aria-labelledby`, takes the given value, as a prop given to the component does: `hidden: true` hides the selected panel, but `hidden: false` does not show a panel that is not selected, since the behaviour writes its `hidden`, and a `data-selected` shows on a tab that is not selected, since the behaviour writes none there. With `renderRoot`, the root's are written here and the function receives no `attributes`. With a function as `component`, only the root's data attributes are written here, over `variant`, `size` and `mod`: that function receives `attributes` as a prop, and a component of this library writes the others by these rules. A part that is another component of this library, such as the `close` part of `Modal` and `Modal.Root`, a `CloseButton`, takes only its data attributes from here; give it the others through its own props, such as `closeButtonProps`. */
+  /** Each goes on the part it names, but a key that is empty or holds a space, a control character, a noncharacter or one of `"'<>/=` writes nothing. A key that starts with `aria-`, in any case, is written in lowercase, and a boolean given to it as `"true"` or `"false"`, here or as a prop to a root that is an element; a function given as `component` without `renderRoot` receives such a prop unchanged. On any other key, `true` writes the attribute empty and `false` leaves it out. A value that is `null` or an object, a list among them, writes nothing and leaves the value given under it, as does such a value given to an `aria-*` prop of a root that is an element; an empty string is written as given. On the root it sits over `variant`, `size`, `mod` and the component's own data attributes, such as a `Center`'s `data-inline`, and under the data attributes its behaviour writes, such as a tab's `data-selected` and `data-orientation`, under the component's other attributes and under the props given to the component; on another part, under the attributes the component gives that part. An attribute the component's behaviour leaves to the caller, such as a tab's `aria-label` or a tab panel's `aria-labelledby`, takes the given value, as a prop given to the component does: `hidden: true` hides the selected panel, but `hidden: false` does not show a panel that is not selected, since the behaviour writes its `hidden`, and a `data-selected` shows on a tab that is not selected, since the behaviour writes none there. With `renderRoot`, the root's are written here and the function receives no `attributes`. With a function as `component`, only the root's data attributes are written here, over `variant`, `size` and `mod`: that function receives `attributes` as a prop, and a component of this library writes the others by these rules. A part that is another component of this library, such as the `close` part of `Modal` and `Modal.Root`, a `CloseButton`, takes only its data attributes from here; give it the others through its own props, such as `closeButtonProps`. */
   attributes?: Partial<Record<keyof Styles, PartAttributes>>;
 };
 
@@ -536,8 +536,7 @@ function displayedNone(given: JSX.CSSProperties | string | undefined): JSX.CSSPr
 function forwardedPartOf(
   component: string,
   options: { readonly forwards?: string; readonly fallback?: object } | undefined,
-  ownAttributes: PartAttributes,
-  forwarded: object,
+  forwarded: () => object,
 ): Part | undefined {
   if (options?.forwards === undefined) return undefined;
   if (options.fallback !== undefined) {
@@ -545,11 +544,41 @@ function forwardedPartOf(
       `${component}: a part that is forwarded to another component takes no fallback; that component writes its own attributes.`,
     );
   }
-  return merge(ownAttributes, forwarded) as Part;
+  return forwarded() as Part;
 }
 
 const isWritten = (value: unknown) =>
   value !== undefined && value !== null && typeof value !== "object";
+
+function keptOver(under: object, kept: object, converted: (key: PropertyKey) => boolean): object {
+  const written = (key: string) => {
+    const value: unknown = Reflect.get(kept, key);
+    return isWritten(value) ? ariaValue(key, value) : Reflect.get(under, ariaName(key));
+  };
+  return merge(
+    under,
+    () =>
+      Object.defineProperties(
+        {},
+        Object.fromEntries(
+          Object.keys(kept)
+            .filter(converted)
+            .map((key) => [
+              ariaName(key),
+              { enumerable: true, configurable: true, get: () => written(key) },
+            ]),
+        ),
+      ),
+    omit(kept, converted),
+  );
+}
+
+export function givenUnder(from: unknown, name: string): unknown {
+  if (!isRecord(from)) return undefined;
+  const key = Object.keys(from).findLast((given) => ariaName(given) === name);
+  if (key === undefined || !isWritten(from[key])) return undefined;
+  return ariaValue(key, from[key]);
+}
 
 function withFallback(given: Part, fallback: readonly [string, () => unknown][]): Part {
   if (fallback.length === 0) return given;
@@ -672,44 +701,21 @@ export function createParts(
   const ownAttributes = options?.own ?? {};
   const ownNames = new Set(Object.keys(ownAttributes).map(asciiLowercase));
   const owned = (key: PropertyKey) =>
-    options?.owns?.(key) === true ||
+    options?.owns?.(typeof key === "string" ? ariaName(key) : key) === true ||
     (typeof key === "string" &&
       !rootIsGivenAFunction() &&
-      !Object.hasOwn(ownAttributes, key) &&
+      !Object.hasOwn(ownAttributes, ariaName(key)) &&
       ownNames.has(asciiLowercase(key)));
   const kept = omit(rest, (key) => handled.has(key) || unwritable(key) || owned(key));
   const converted = (key: PropertyKey) =>
     typeof key === "string" && ariaKey.test(key) && !wrapsAComponent();
-  const forwarded: object = merge(
-    () =>
-      Object.defineProperties(
-        {},
-        Object.fromEntries(
-          Object.keys(kept)
-            .filter(converted)
-            .map((key) => [
-              ariaName(key),
-              {
-                enumerable: true,
-                configurable: true,
-                get: () => ariaValue(key, Reflect.get(kept, key)),
-              },
-            ]),
-        ),
-      ),
-    omit(kept, converted),
-  );
+  const forwardedOver = (under: object): object => keptOver(under, kept, converted);
   const givenAttributes = (from: StylesApiInput, name: string, onRoot: boolean): PartAttributes => {
     const attributes = from.attributes?.[name];
     if (!isRecord(attributes)) return {};
     return Object.fromEntries(
       Object.entries(attributes)
-        .filter(
-          ([key, value]) =>
-            !unwritable(key) &&
-            !(onRoot && owned(key)) &&
-            !(typeof value === "object" && value !== null),
-        )
+        .filter(([key, value]) => !unwritable(key) && !(onRoot && owned(key)) && isWritten(value))
         .map(([key, value]) => [ariaName(key), ariaValue(key, value)]),
     );
   };
@@ -763,17 +769,20 @@ export function createParts(
   const fallback = Object.entries(options?.fallback ?? {});
   const fallenBackOn = (name: string, given: Part): Part =>
     name === (control ?? rootPart) ? withFallback(given, fallback) : given;
+  const rootData = rootDataSources({
+    wraps: wraps !== undefined,
+    wrapsAComponent,
+    mods,
+    carried: () => carriedAttributes(rootPart, true),
+    given: () => givenAttributes(props, rootPart, true),
+  });
   const root = merge(
-    ...rootDataSources({
-      wraps: wraps !== undefined,
-      wrapsAComponent,
-      mods,
-      carried: () => carriedAttributes(rootPart, true),
-      given: () => givenAttributes(props, rootPart, true),
-    }),
     ...(control === undefined && forwards === undefined
-      ? [ownAttributes, forwarded, () => (wrapsAComponent() ? stylesApi : {})]
-      : []),
+      ? [
+          forwardedOver(merge(...rootData, ownAttributes)),
+          () => (wrapsAComponent() ? stylesApi : {}),
+        ]
+      : rootData),
     {
       get class() {
         return [
@@ -809,16 +818,21 @@ export function createParts(
       onRoot,
     );
   const partOf = (name: string): Part => {
-    const given = merge(
+    const attributes = [
       () =>
         control === name
           ? withoutProps(carriedAttributes(name, false))
           : carriedAttributes(name, false),
       () => attributesOfOption(name, control === name),
       () => givenAttributes(props, name, control === name),
+    ];
+    const given = merge(
       ...(control === name
-        ? [ownAttributes, forwarded, () => (wrapsAComponent() ? stylesApi : {})]
-        : []),
+        ? [
+            forwardedOver(merge(...attributes, ownAttributes)),
+            () => (wrapsAComponent() ? stylesApi : {}),
+          ]
+        : attributes),
       {
         get class() {
           return partClass(name);
@@ -831,7 +845,7 @@ export function createParts(
     return fallenBackOn(name, given);
   };
   const controlPart = control === undefined ? undefined : partOf(control);
-  const forwardedPart = forwardedPartOf(component, options, ownAttributes, forwarded);
+  const forwardedPart = forwardedPartOf(component, options, () => forwardedOver(ownAttributes));
   const part = (name: string): Part => {
     if (forwardedPart !== undefined && name === forwards) return forwardedPart;
     return controlPart !== undefined && name === control ? controlPart : partOf(name);

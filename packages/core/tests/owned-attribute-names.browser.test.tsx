@@ -52,3 +52,55 @@ test.each(ways.flatMap(([way, given]) => cases.map((entry) => [way, ...entry, gi
     }
   },
 );
+
+const givenInAnyCase: [
+  name: string,
+  component: Component<Record<string, unknown>>,
+  props: Record<string, unknown>,
+  key: string,
+  value: string | null,
+][] = [
+  ["Loader", untyped(library.Loader), { "ARIA-LABEL": "Saving" }, "aria-label", "Saving"],
+  ["Loader", untyped(library.Loader), { "ARIA-HIDDEN": "true" }, "role", null],
+  ["Loader", untyped(library.Loader), { "ARIA-LABELLEDBY": "title" }, "aria-label", null],
+  [
+    "InputError",
+    untyped(library.InputError),
+    { "ARIA-LIVE": "assertive" },
+    "aria-live",
+    "assertive",
+  ],
+  ["Button", untyped(library.Button), { "ARIA-DISABLED": "true" }, "aria-disabled", "true"],
+  [
+    "Button",
+    untyped(library.Button),
+    { attributes: { root: { "ARIA-DISABLED": "true" } } },
+    "aria-disabled",
+    "true",
+  ],
+  [
+    "Button",
+    untyped(library.Button),
+    { loading: true, "ARIA-DISABLED": "false" },
+    "aria-disabled",
+    "true",
+  ],
+];
+
+test.each(givenInAnyCase)(
+  "an aria key given in any case is read as its lowercase name on a %s",
+  (_, component, props, key, value) => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    try {
+      const dispose = render(() => createComponent(component, props), host);
+      try {
+        expect(host.firstElementChild?.getAttribute(key)).toBe(value);
+      } finally {
+        dispose();
+      }
+    } finally {
+      host.remove();
+    }
+  },
+);

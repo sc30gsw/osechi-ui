@@ -53,6 +53,17 @@ type Fixture<Component> = {
   keptStyle?: Readonly<Record<string, string>>;
 };
 
+const modalMotionStyle = {
+  "--modal-enter-duration": "200ms",
+  "--modal-exit-duration": "200ms",
+  "--modal-in-opacity": "1",
+  "--modal-in-transform": "translateY(0)",
+  "--modal-out-opacity": "0",
+  "--modal-out-transform": "translateY(-30px)",
+  "--modal-timing-function": "var(--osechi-ease-smooth)",
+  "--modal-transition-property": "opacity, transform",
+};
+
 const accordionItemWithControl = (() =>
   createComponent(library.AccordionItem, {
     value: "first",
@@ -359,6 +370,7 @@ export const fixtures: {
     elementProps: { children: true },
     props: { label: "Label", opened: true, children: "Content" },
     wraps: "ModalRoot",
+    keptStyle: modalMotionStyle,
   },
   ModalBody: {
     tag: "div",
@@ -414,6 +426,7 @@ export const fixtures: {
     elementProps: { children: true },
     props: { opened: true, children: "Content" },
     standalone: true,
+    keptStyle: modalMotionStyle,
   },
   ModalTitle: {
     tag: "h2",

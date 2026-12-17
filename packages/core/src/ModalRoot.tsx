@@ -80,9 +80,13 @@ export function ModalRoot(rawProps: ModalRootProps) {
       "lockScroll",
       "keepMounted",
       "keepMountedMode",
+      "transitionProps",
+      "onEnterTransitionEnd",
+      "onExitTransitionEnd",
       ...displayPropNames,
     ],
     hiddenByStyle: base.hiddenByStyle,
+    keptStyle: base.motion,
   });
   return (
     <div {...root}>

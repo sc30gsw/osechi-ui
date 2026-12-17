@@ -51,9 +51,30 @@ const styles = stylex.create({
       default: "calc(100% - 2 * var(--modal-x-offset))",
       "[data-full-screen]": "none",
     },
+    opacity: {
+      default: "var(--modal-in-opacity, 1)",
+      "[data-starting-style]": "var(--modal-out-opacity, 1)",
+      "[data-ending-style]": "var(--modal-out-opacity, 1)",
+    },
     overflow: "auto",
     overscrollBehavior: "contain",
     padding: 0,
+    transform: {
+      default: "var(--modal-in-transform, none)",
+      "[data-starting-style]": "var(--modal-out-transform, none)",
+      "[data-ending-style]": "var(--modal-out-transform, none)",
+    },
+    transformOrigin: "var(--modal-transform-origin, center)",
+    transitionDelay: {
+      default: "var(--modal-enter-delay, 0ms)",
+      "[data-ending-style]": "var(--modal-exit-delay, 0ms)",
+    },
+    transitionDuration: {
+      default: "var(--modal-enter-duration, 0ms)",
+      "[data-ending-style]": "var(--modal-exit-duration, 0ms)",
+    },
+    transitionProperty: "var(--modal-transition-property, none)",
+    transitionTimingFunction: "var(--modal-timing-function, ease)",
     width: {
       default: "var(--modal-size)",
       "[data-full-screen]": "100%",

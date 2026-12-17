@@ -1,6 +1,8 @@
 import { createMediaQuery } from "@osechi/primitives";
 import { createEnv } from "#/src/env.ts";
 
+export const defaultDuration = 250;
+
 export type TransitionTiming = {
   readonly duration: number;
   readonly exitDuration?: number;

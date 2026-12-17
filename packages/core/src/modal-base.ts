@@ -7,14 +7,17 @@ import {
   untrack,
   useContext,
 } from "solid-js";
-import { isServer } from "@solidjs/web";
+import { isServer, type JSX } from "@solidjs/web";
 import type { BoxMod } from "#/src/box-mod.ts";
 import { type Behaviour, createBehaviour, dialog } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
+import { modalMotion, type ModalTransitionProps } from "#/src/modal-motion.ts";
 import { ModalStackContext } from "#/src/modal-stack-context.ts";
 import type { modalRootVariables } from "#/src/ModalRoot.variables.ts";
 import type { CarriedStyling, OpenedProps } from "#/src/parts.ts";
 import type { ScaleKey, ScaleValue, VariableProp } from "#/src/style-props.ts";
+import { tokens } from "#/src/tokens.stylex.ts";
+import { createTransitionTiming, defaultDuration } from "#/src/transition-timing.ts";
 
 export type ModalPart = "overlay" | "content" | "header" | "title" | "close" | "body";
 
@@ -53,7 +56,18 @@ export type ModalRootOwnProps = OpenedProps & {
   yOffset?: VariableProp<typeof modalRootVariables, "modal-y-offset">;
   /** The least space on each side of the content, `--modal-x-offset`: a number of pixels or any CSS length, `5vw` unless given. */
   xOffset?: VariableProp<typeof modalRootVariables, "modal-x-offset">;
+  /** How the content and the overlay enter and leave, `{ duration: 200, transition: "fade-down" }` unless given: the content takes the transition, and the overlay fades with its timing. The dialog stays on the page until its exit transition has run. */
+  transitionProps?: ModalTransitionProps;
+  /** Called once each time the Modal opens, after its enter transition has run; a Modal that mounts open runs none and calls nothing. */
+  onEnterTransitionEnd?: () => void;
+  /** Called once each time the Modal closes, after its exit transition has run and the dialog has left the page. */
+  onExitTransitionEnd?: () => void;
 };
+
+const defaultTransitionProps = {
+  duration: 200,
+  transition: "fade-down",
+} as const satisfies ModalTransitionProps;
 
 type ModalBaseInput = {
   readonly opened: boolean;
@@ -68,6 +82,9 @@ type ModalBaseInput = {
   readonly keepMountedMode: KeepMountedMode;
   readonly centered?: boolean;
   readonly fullScreen?: boolean;
+  readonly transitionProps?: ModalTransitionProps;
+  readonly onEnterTransitionEnd?: () => void;
+  readonly onExitTransitionEnd?: () => void;
 };
 
 export type ModalBase = {
@@ -80,6 +97,7 @@ export type ModalBase = {
   readonly returnFocus: () => boolean;
   readonly overlayMod: () => BoxMod;
   readonly contentMod: () => BoxMod;
+  readonly motion: () => JSX.CSSProperties;
 };
 
 export type ModalContextValue = ModalBase & {
@@ -112,10 +130,35 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
       return () => stack?.remove(id);
     },
   );
+  const transition = (): ModalTransitionProps => props.transitionProps ?? defaultTransitionProps;
+  const timing = createTransitionTiming({
+    get duration() {
+      return transition().duration ?? defaultDuration;
+    },
+    get exitDuration() {
+      return transition().exitDuration;
+    },
+    get enterDelay() {
+      return transition().enterDelay;
+    },
+    get exitDelay() {
+      return transition().exitDelay;
+    },
+  });
   const behaviour = createBehaviour(dialog, () => ({
     open: props.opened,
     modal: modal(),
     closeOnOutsidePress: props.closeOnClickOutside,
+    onOpenChangeComplete: (open) =>
+      untrack(() => {
+        if (open) {
+          props.onEnterTransitionEnd?.();
+          transition().onEntered?.();
+          return;
+        }
+        props.onExitTransitionEnd?.();
+        transition().onExited?.();
+      }),
     onOpenChange: (open, details) => {
       if (open) return;
       details.cancel();
@@ -154,5 +197,13 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
       centered: props.centered,
       fullScreen: props.fullScreen,
     }),
+    motion: () =>
+      modalMotion(transition().transition ?? "pop", {
+        enter: timing.durationOf(true),
+        exit: timing.durationOf(false),
+        enterDelay: timing.delayOf(true),
+        exitDelay: timing.delayOf(false),
+        timingFunction: transition().timingFunction ?? tokens["--osechi-ease-smooth"],
+      }),
   };
 }

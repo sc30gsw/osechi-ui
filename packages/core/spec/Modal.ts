@@ -530,7 +530,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
         );
         expect(computed(overlay, "transition-duration"), "the overlay's duration").toBe("0.2s");
       },
-      status: { until: "Modal 11", fails: "the content's properties: expected" },
+      status: "holds",
     },
     {
       says: "transitionProps names the content's transition, its duration, timing function and delay",
@@ -552,7 +552,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
         expect(computed(content, "transition-timing-function"), "the timing").toBe("linear");
         expect(computed(content, "transition-delay"), "the delay").toBe("0.05s");
       },
-      status: { until: "Modal 11", fails: "the properties: expected" },
+      status: "holds",
     },
     {
       says: "opening calls onEnterTransitionEnd once, after the enter transition has run",
@@ -566,10 +566,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
         await new Promise((settled) => setTimeout(settled, 150));
         expect(transitionEnds, "later").toEqual(["enter"]);
       },
-      status: {
-        until: "Modal 11",
-        fails: "once it has opened: expected [] to deeply equal [ 'enter' ]",
-      },
+      status: "holds",
     },
     {
       says: "closing keeps the dialog shown until its exit transition has run, and then calls onExitTransitionEnd once",
@@ -577,6 +574,10 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       fixture: timed(true),
       assert: async ({ at, update }) => {
         const content = at({ part: "content" });
+        await vi.waitFor(() => {
+          expect(content.hasAttribute("data-starting-style"), "entering").toBe(false);
+          expect(content.getAnimations(), "its enter transition").toEqual([]);
+        });
         transitionEnds.length = 0;
         update({ opened: false });
         expect(content.matches(":popover-open"), "shown as it closes").toBe(true);
@@ -584,7 +585,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
         await vi.waitFor(() => expect(transitionEnds, "once it has closed").toEqual(["exit"]));
         expect(content.matches(":popover-open"), "shown once it has closed").toBe(false);
       },
-      status: { until: "Modal 11", fails: "shown as it closes: expected false to be true" },
+      status: "holds",
     },
     {
       says: "zIndex={0} sets --mb-z-index to 0 on the Modal's root and --overlay-z-index to 0 on its overlay",

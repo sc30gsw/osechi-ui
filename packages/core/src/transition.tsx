@@ -2,7 +2,7 @@ import type { JSX } from "@solidjs/web";
 import { createEffect, createSignal, Show, untrack } from "solid-js";
 import { defaultsOf, withDefaults } from "#/src/parts.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
-import { createTransitionTiming } from "#/src/transition-timing.ts";
+import { createTransitionTiming, defaultDuration } from "#/src/transition-timing.ts";
 import {
   type TransitionName,
   type TransitionPhase,
@@ -35,7 +35,7 @@ export type TransitionProps = {
   children: (style: () => JSX.CSSProperties) => JSX.Element;
 };
 
-const defaults = defaultsOf<TransitionProps>()({ transition: "fade", duration: 250 });
+const defaults = defaultsOf<TransitionProps>()({ transition: "fade", duration: defaultDuration });
 
 const settled = (mounted: boolean): TransitionPhase => (mounted ? "entered" : "exited");
 

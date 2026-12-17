@@ -212,6 +212,49 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      says: "an aria-labelledby a consumer gives Modal.Content names the dialog, over a Modal.Title",
+      about: "export ModalContent",
+      fixture: compoundModal({
+        content: { "aria-labelledby": "profile-body" },
+        body: { id: "profile-body" },
+      }),
+      assert: ({ at }) => {
+        expect(at(member.content).getAttribute("aria-labelledby"), "the dialog's label").toBe(
+          "profile-body",
+        );
+      },
+      status: "holds",
+    },
+    {
+      says: "an aria-labelledby a consumer gives Modal.Content names a dialog with no Modal.Title",
+      about: "export ModalContent",
+      fixture: compoundModal({
+        titled: false,
+        content: { "aria-labelledby": "profile-body" },
+        body: { id: "profile-body" },
+      }),
+      assert: ({ at }) => {
+        expect(at(member.content).getAttribute("aria-labelledby"), "the dialog's label").toBe(
+          "profile-body",
+        );
+      },
+      status: "holds",
+    },
+    {
+      says: "an aria-labelledby Modal.Root's attributes give its content part names the dialog, over a Modal.Title",
+      about: "export ModalContent",
+      fixture: compoundModal({
+        root: { attributes: { content: { "aria-labelledby": "profile-body" } } },
+        body: { id: "profile-body" },
+      }),
+      assert: ({ at }) => {
+        expect(at(member.content).getAttribute("aria-labelledby"), "the dialog's label").toBe(
+          "profile-body",
+        );
+      },
+      status: "holds",
+    },
+    {
       says: "Modal.Header is a header element and takes the classes Modal.Root gives its header part",
       about: "export ModalHeader",
       fixture: compoundModal({ root: { classes: { header: "given-on-root" } } }),
@@ -613,7 +656,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       decision: "Q173",
     },
     {
-      says: "attributes add to the root and to the parts they name, and change no attribute the Modal gives them",
+      says: "attributes add to the root and to the parts they name, label the dialog by the content's aria-labelledby, and change no other attribute the Modal gives them",
       about: "shared attributes",
       fixture: fixture(
         "Modal",
@@ -637,7 +680,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
         expect(at({ part: "header" }).hasAttribute("data-test-id"), "a part not named").toBe(false);
         expect(heading.id, "the heading's id").not.toBe("elsewhere");
         expect(at({ part: "content" }).getAttribute("aria-labelledby"), "the dialog's label").toBe(
-          heading.id,
+          "elsewhere",
         );
         expect(close.getAttribute("type"), "the close part's type").toBe("button");
       },

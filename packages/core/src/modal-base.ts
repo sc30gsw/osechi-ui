@@ -1,8 +1,8 @@
 import {
   createContext,
   createEffect,
+  createMemo,
   createSignal,
-  createUniqueId,
   onCleanup,
   untrack,
   useContext,
@@ -14,12 +14,14 @@ import type { KeepMountedMode } from "#/src/keep-mounted.ts";
 import { modalMotion, type ModalTransitionProps } from "#/src/modal-motion.ts";
 import { ModalStackContext } from "#/src/modal-stack-context.ts";
 import type { modalRootVariables } from "#/src/ModalRoot.variables.ts";
-import type { CarriedStyling, OpenedProps } from "#/src/parts.ts";
+import type { Carrier, OpenedProps, WithDefaults } from "#/src/parts.ts";
 import type { ScaleKey, ScaleValue, VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { createTransitionTiming, defaultDuration } from "#/src/transition-timing.ts";
 
-export type ModalPart = "overlay" | "content" | "header" | "title" | "close" | "body";
+export const modalParts = ["overlay", "content", "header", "title", "close", "body"] as const;
+
+export type ModalPart = (typeof modalParts)[number];
 
 export type ModalRootOwnProps = OpenedProps & {
   /** Names the Modal in a `Modal.Stack`. Of the stack's open Modals only the one opened last draws its overlay. */
@@ -69,27 +71,20 @@ const defaultTransitionProps = {
   transition: "fade-down",
 } as const satisfies ModalTransitionProps;
 
-type ModalBaseInput = {
-  readonly opened: boolean;
-  readonly onClose?: () => void;
-  readonly stackId?: string;
-  readonly closeOnEscape: boolean;
-  readonly closeOnClickOutside: boolean;
-  readonly trapFocus: boolean;
-  readonly returnFocus: boolean;
-  readonly lockScroll: boolean;
-  readonly keepMounted: boolean;
-  readonly keepMountedMode: KeepMountedMode;
-  readonly centered?: boolean;
-  readonly fullScreen?: boolean;
-  readonly transitionProps?: ModalTransitionProps;
-  readonly onEnterTransitionEnd?: () => void;
-  readonly onExitTransitionEnd?: () => void;
-};
+export const modalRootDefaults = {
+  closeOnEscape: true,
+  closeOnClickOutside: true,
+  trapFocus: true,
+  returnFocus: true,
+  lockScroll: true,
+  keepMounted: false,
+  keepMountedMode: "activity",
+} as const;
+
+type ModalBaseInput = Readonly<WithDefaults<ModalRootOwnProps, typeof modalRootDefaults>>;
 
 export type ModalBase = {
   readonly behaviour: Behaviour<typeof dialog>;
-  readonly titleId: string;
   readonly labelledBy: () => string | undefined;
   readonly entitle: (id: () => string) => void;
   readonly mountsContent: () => boolean;
@@ -101,10 +96,7 @@ export type ModalBase = {
 };
 
 export type ModalContextValue = ModalBase & {
-  readonly unstyled: () => boolean;
-  readonly carried: <OwnPart extends string>(
-    parts: CarriedStyling<OwnPart, ModalPart>["parts"],
-  ) => CarriedStyling<OwnPart, ModalPart>;
+  readonly carried: Carrier<ModalPart>;
 };
 
 export const ModalContext = createContext<ModalContextValue | null>(null);
@@ -167,6 +159,7 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
     },
   }));
   const shown = () => behaviour.present("content");
+  const mountsContent = createMemo(() => props.keepMounted || shown());
   const covered = () => {
     const id = stacked();
     return id !== undefined && stack?.isCovered(id) === true;
@@ -179,7 +172,6 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
   };
   return {
     behaviour,
-    titleId: createUniqueId(),
     labelledBy: () => {
       retitled();
       return titles[0]?.();
@@ -188,7 +180,7 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
       retitle([...titles, id]);
       if (!isServer) onCleanup(() => retitle(titles.filter((each) => each !== id)));
     },
-    mountsContent: () => props.keepMounted || shown(),
+    mountsContent,
     hiddenByStyle: () => props.keepMounted && props.keepMountedMode === "display-none" && !shown(),
     returnFocus: () => props.returnFocus,
     overlayMod: () => ({ through: modal() !== true, covered: covered() }),

@@ -1,13 +1,26 @@
 import { renderToString } from "@solidjs/web";
+import fc from "fast-check";
 import { expect, test } from "vite-plus/test";
+import { consumerToken } from "#/tests/arbitraries.ts";
 import { library } from "#/tests/built-library.ts";
 import { render } from "#/tests/fixture-markup.ts";
 import { elementsOf, valuesOf } from "#/tests/markup.ts";
+import { assertProperty } from "../../../tests/support/properties.ts";
 
-test("the server writes no key of a Modal part's attributes that is not an attribute name, as the browser does not", () => {
+test("the server writes no key of a Modal part's attributes that is not an attribute name or whose value is an object, a null-prototype object or a list, as the browser does not", () => {
   const html = render("Modal", {
     opened: true,
-    attributes: { close: { "": 0, "a b": 1, "a=b": 2, "data-kept": "y" } },
+    attributes: {
+      close: {
+        "": 0,
+        "a b": 1,
+        "a=b": 2,
+        "data-kept": "y",
+        "data-object": { nested: true } as never,
+        "data-bare": Object.create(null) as never,
+        "data-listed": ["a"] as never,
+      },
+    },
   });
   const close = elementsOf(html).find((element) => element.tag === "button");
 
@@ -77,4 +90,88 @@ test("the server names a Modal built from its parts by its Modal.Title, and leav
   );
   expect(untitled.heading).toBeUndefined();
   expect(valuesOf(untitled.dialog, "aria-labelledby")).toEqual([]);
+});
+
+const labelledByWays = [
+  "Modal.Content",
+  "Modal.Root attributes",
+  "theme",
+  "Modal attributes",
+] as const;
+
+type LabelledBy = { way: (typeof labelledByWays)[number]; label: string } | undefined;
+
+function dialogLabelOf(given: LabelledBy, titled: boolean) {
+  const { Modal, OsechiProvider } = library;
+  const on = (way: (typeof labelledByWays)[number]) =>
+    given?.way === way ? { "aria-labelledby": given.label } : {};
+  const themed = "ModalContent";
+  const theme = { components: { [themed]: { defaultProps: on("theme") } } };
+  const html = renderToString(() => (
+    <OsechiProvider theme={theme}>
+      {given?.way === "Modal attributes" ? (
+        <Modal
+          opened
+          label="Profile"
+          withCloseButton={false}
+          attributes={{ content: on("Modal attributes") }}
+        >
+          Body
+        </Modal>
+      ) : (
+        <Modal.Root opened attributes={{ content: on("Modal.Root attributes") }}>
+          <Modal.Content {...on("Modal.Content")}>
+            {titled ? <Modal.Title>Profile</Modal.Title> : null}
+            <Modal.Body>Body</Modal.Body>
+          </Modal.Content>
+        </Modal.Root>
+      )}
+    </OsechiProvider>
+  ));
+  const dialog = elementsOf(html).find((element) => valuesOf(element, "role")[0] === "dialog");
+  if (dialog === undefined) throw new Error(`no dialog in ${html}`);
+  const heading = elementsOf(html).find((element) => element.tag === "h2");
+  return {
+    labelledBy: valuesOf(dialog, "aria-labelledby"),
+    headingId: heading === undefined ? [] : valuesOf(heading, "id"),
+  };
+}
+
+test("the server names a Modal's dialog by the aria-labelledby a consumer gives its content, by prop, by attributes on Modal.Root or Modal, or by the theme, over its Modal.Title, and by the title when none is given", async (context) => {
+  await assertProperty(
+    context,
+    fc.property(
+      fc.option(fc.record({ way: fc.constantFrom(...labelledByWays), label: consumerToken }), {
+        nil: undefined,
+      }),
+      fc.boolean(),
+      (given, titled) => {
+        const shown = given?.way === "Modal attributes" || titled;
+        const { labelledBy, headingId } = dialogLabelOf(given, titled);
+
+        expect(labelledBy).toEqual(given === undefined ? (shown ? headingId : []) : [given.label]);
+      },
+    ),
+  );
+});
+
+test("each Modal.Title with no id of its own gets an id of its own, and the dialog names the first", () => {
+  const { Modal } = library;
+  const html = renderToString(() => (
+    <Modal.Root opened>
+      <Modal.Content>
+        <Modal.Title>Profile</Modal.Title>
+        <Modal.Title>Settings</Modal.Title>
+        <Modal.Body>Body</Modal.Body>
+      </Modal.Content>
+    </Modal.Root>
+  ));
+  const ids = elementsOf(html)
+    .filter((element) => element.tag === "h2")
+    .flatMap((heading) => valuesOf(heading, "id"));
+  const dialog = elementsOf(html).find((element) => valuesOf(element, "role")[0] === "dialog");
+
+  expect(ids).toHaveLength(2);
+  expect(new Set(ids).size, "distinct ids").toBe(2);
+  expect(dialog === undefined ? [] : valuesOf(dialog, "aria-labelledby")).toEqual([ids[0]]);
 });

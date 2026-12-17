@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex";
 import type { OsechiColor } from "#/src/colors.ts";
 import { changeDetailsOf, createBehaviour, tabs } from "#/src/headless.ts";
 import {
+  carrierOf,
   type ControlledProps,
   createParts,
   defaultsOf,
@@ -167,13 +168,7 @@ export function Tabs(rawProps: TabsProps) {
           keepMountedMode: () => props.keepMountedMode,
           look,
           autoContrast: () => props.autoContrast,
-          carried: (parts) => ({
-            component: "Tabs",
-            from: props,
-            parts,
-            theme,
-            passesUnstyled: false,
-          }),
+          carried: carrierOf("Tabs", props, theme, false),
           indicated: () => indicators() > 0,
           indicate: () => {
             setIndicators((count) => count + 1);

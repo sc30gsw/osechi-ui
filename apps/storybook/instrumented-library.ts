@@ -29,7 +29,9 @@ function instrumentedSource(): string {
       name,
       {
         values: props.filter(takesALiteralAndNoElement).map((prop) => prop.name),
-        elements: props.filter(takesAnElement).map((prop) => prop.name),
+        elements: [
+          ...new Set(["children", ...props.filter(takesAnElement).map((prop) => prop.name)]),
+        ],
         substitutes: Object.fromEntries(
           props.flatMap(({ name: prop, substitute }) =>
             substitute !== undefined && behaviour[name]?.includes(prop) ? [[prop, substitute]] : [],

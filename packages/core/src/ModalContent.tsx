@@ -7,6 +7,7 @@ import {
   defaultsOf,
   type ElementProps,
   extend,
+  type PartAttributes,
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
@@ -90,15 +91,30 @@ const defaults = defaultsOf<ModalContentProps>("ModalContent")({});
 export function ModalContent(rawProps: ModalContentProps) {
   const props = withDefaults(defaults, rawProps);
   const modal = useModal("Modal.Content");
+  const carried = modal.carried({ root: "content" });
+  const labelledBy = (attributes: PartAttributes | undefined) => {
+    const given = attributes?.["aria-labelledby"];
+    return given === undefined ? undefined : String(given);
+  };
   const { root } = modal.behaviour.bind(
     createParts("ModalContent", styles, props, {
       keep: ["children"],
       mod: modal.contentMod,
-      carried: modal.carried({ root: "content" }),
+      own: {
+        get "aria-labelledby"() {
+          return (
+            labelledBy(props.attributes?.root) ??
+            labelledBy(carried.from.attributes?.content) ??
+            modal.labelledBy()
+          );
+        },
+      },
+      carried,
     }),
     {
       root: {
         slot: "content",
+        ours: ["aria-labelledby"],
         props: () => ({
           finalFocus: modal.returnFocus() ? "trigger" : "none",
           keepMounted: true,
@@ -108,11 +124,7 @@ export function ModalContent(rawProps: ModalContentProps) {
   );
   const body = children(() => modal.mountsContent() && props.children);
   untrack(body);
-  return (
-    <div {...root} aria-labelledby={modal.labelledBy()}>
-      {body()}
-    </div>
-  );
+  return <div {...root}>{body()}</div>;
 }
 
 ModalContent.extend = extend<ModalContentProps>;

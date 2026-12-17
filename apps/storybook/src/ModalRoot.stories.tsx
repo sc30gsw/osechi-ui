@@ -11,7 +11,7 @@ const meta = {
   argTypes: argTypesOf(Modal.Root),
   args: { opened: false },
   render: (args) => {
-    const [opened, setOpened] = createSignal(args.opened);
+    const [opened, setOpened] = createSignal(() => args.opened);
     return (
       <>
         <Button onClick={() => setOpened(true)}>{opener}</Button>

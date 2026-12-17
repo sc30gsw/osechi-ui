@@ -1,6 +1,11 @@
 import * as stylex from "@stylexjs/stylex";
 import { Show } from "solid-js";
-import type { ModalPart, ModalRootOwnProps } from "#/src/modal-base.ts";
+import {
+  type ModalPart,
+  modalParts,
+  modalRootDefaults,
+  type ModalRootOwnProps,
+} from "#/src/modal-base.ts";
 import { ModalBody } from "#/src/ModalBody.tsx";
 import { ModalCloseButton, type ModalCloseButtonProps } from "#/src/ModalCloseButton.tsx";
 import { ModalContent } from "#/src/ModalContent.tsx";
@@ -35,7 +40,7 @@ export type ModalProps = ElementProps<
     overlayProps?: ModalOverlayProps;
     /** On unless `false`: the header holds the Close button. */
     withCloseButton?: boolean;
-    /** The props of the Modal's `Modal.CloseButton`, a `CloseButton`: its `aria-label`, `size`, `variant`, `radius`, `iconSize` or `icon`. */
+    /** The props of the Modal's `Modal.CloseButton`, a `CloseButton`. */
     closeButtonProps?: ModalCloseButtonProps;
   } & Partial<Record<DisplayPropName, never>>,
   ModalPart
@@ -44,13 +49,7 @@ export type ModalProps = ElementProps<
 const defaults = defaultsOf<ModalProps>("Modal")({
   withOverlay: true,
   withCloseButton: true,
-  closeOnEscape: true,
-  closeOnClickOutside: true,
-  trapFocus: true,
-  returnFocus: true,
-  lockScroll: true,
-  keepMounted: false,
-  keepMountedMode: "activity",
+  ...modalRootDefaults,
 });
 
 export function Modal(rawProps: ModalProps) {
@@ -66,7 +65,7 @@ export function Modal(rawProps: ModalProps) {
       "closeButtonProps",
       ...displayPropNames,
     ],
-    wraps: ["overlay", "content", "header", "title", "close", "body"],
+    wraps: modalParts,
   });
   return (
     <ModalRoot {...root} size={props.size}>

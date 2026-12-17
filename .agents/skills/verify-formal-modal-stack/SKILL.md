@@ -13,7 +13,7 @@ The Modals that name themselves with `stackId` inside one `Modal.Stack` form an 
 
 ## Covered code
 
-| Source | What this skill checks |
+| Covered code | What this skill checks |
 | --- | --- |
 | `packages/core/src/modal-stack.ts`: `stackAfter`, `topOf`, `isCovered` | The pure kernel `Modal.Stack` calls for the order of its Modals and the Modal that is covered. |
 | `packages/core/src/modal-base.ts`: `createModalBase` | `Modal.Root`, and `Modal` through it, puts its `stackId` in the nearest `Modal.Stack` while it is open, takes it out when it closes, and gives `Modal.Overlay` the covered flag that draws its overlay transparent. |

@@ -1,5 +1,5 @@
-import { expect } from "vite-plus/test";
-import { compoundModal, fixture, modal, unbuilt } from "#/spec/fixtures.ts";
+import { expect, vi } from "vite-plus/test";
+import { compoundModal, computed, fixture, modal, unbuilt } from "#/spec/fixtures.ts";
 import type { FunctionSpec, Reference } from "#/spec/format.ts";
 
 const reference = {
@@ -12,9 +12,28 @@ const reference = {
     "keepMounted",
     "keepMountedMode",
     "stackId",
+    "size",
+    "radius",
+    "padding",
+    "shadow",
+    "centered",
+    "fullScreen",
+    "yOffset",
+    "xOffset",
+    "transitionProps",
+    "onEnterTransitionEnd",
+    "onExitTransitionEnd",
   ],
   parts: [],
-  variables: ["--mb-z-index"],
+  variables: [
+    "--mb-z-index",
+    "--modal-size",
+    "--modal-radius",
+    "--mb-padding",
+    "--mb-shadow",
+    "--modal-y-offset",
+    "--modal-x-offset",
+  ],
   exports: [
     "ModalRoot",
     "ModalOverlay",
@@ -37,6 +56,23 @@ const member = {
 
 const closed = (props: Record<string, unknown>) =>
   fixture("Modal", { label: "Dialog", opened: false, ...props }, "Body");
+
+const box = (element: HTMLElement) => element.getBoundingClientRect();
+
+const transitionEnds: string[] = [];
+
+const timed = (opened: boolean) =>
+  unbuilt(
+    "Modal",
+    {
+      label: "Dialog",
+      opened,
+      transitionProps: { transition: "fade", duration: 120 },
+      onEnterTransitionEnd: () => transitionEnds.push("enter"),
+      onExitTransitionEnd: () => transitionEnds.push("exit"),
+    },
+    "Body",
+  );
 
 export const modalSpec: FunctionSpec<typeof reference> = {
   reference,
@@ -272,11 +308,299 @@ export const modalSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
-      says: "zIndex={0} sets --mb-z-index to 0 on the Modal's root",
+      says: "size sets --modal-size on the root, a number of pixels in rem or a CSS length as given, and the content is that wide",
+      about: "prop size",
+      fixture: modal({ size: 300 }),
+      assert: ({ root, at, update }) => {
+        expect(computed(root, "--modal-size"), "--modal-size of 300").toBe("18.75rem");
+        expect(box(at({ part: "content" })).width, "the width of 300").toBe(300);
+        update({ size: "15rem" });
+        expect(box(at({ part: "content" })).width, "the width of 15rem").toBe(240);
+      },
+      status: { until: "Modal 8", fails: "--modal-size of 300: expected '' to be '18.75rem'" },
+    },
+    {
+      says: "a key of the modal-size scale names data-size on the root and sets --modal-size, and the content is no wider than the page leaves between its x offsets",
+      about: "prop size",
+      fixture: modal({ size: "xs" }),
+      assert: ({ root, at, update }) => {
+        expect(root.dataset.size, "data-size").toBe("xs");
+        const xs = box(at({ part: "content" })).width;
+        expect(computed(root, "--modal-size"), "--modal-size of xs").not.toBe("");
+        update({ size: "xl", xOffset: 0 });
+        expect(box(at({ part: "content" })).width, "xl is wider than xs").toBeGreaterThan(xs);
+        update({ size: 100_000, xOffset: 10 });
+        expect(box(at({ part: "content" })).width, "the widest").toBe(window.innerWidth - 20);
+      },
+      status: { until: "Modal 8", fails: "--modal-size of xs: expected '' not to be ''" },
+    },
+    {
+      says: 'size="auto" makes the content as wide as what it holds',
+      about: "prop size",
+      fixture: modal({ size: "auto" }),
+      assert: ({ at, update }) => {
+        const content = at({ part: "content" });
+        const fitted = box(content).width;
+        expect(content.scrollWidth, "nothing overflows").toBeLessThanOrEqual(content.clientWidth);
+        update({ size: 400 });
+        expect(fitted, "narrower than a size that leaves room").toBeLessThan(box(content).width);
+      },
+      status: { until: "Modal 8", fails: "narrower than a size that leaves room: expected" },
+    },
+    {
+      says: "--modal-size given in the root's style sizes the content",
+      about: "variable --modal-size",
+      fixture: modal({ style: { "--modal-size": "250px" } }),
+      assert: ({ at }) => {
+        expect(box(at({ part: "content" })).width, "the width").toBe(250);
+      },
+      status: { until: "Modal 8", fails: "the width: expected" },
+    },
+    {
+      says: "radius sets --modal-radius on the root, which rounds the content, and with no radius --modal-radius is not set",
+      about: "prop radius",
+      fixture: modal({ radius: 12 }),
+      assert: ({ root, at, update }) => {
+        expect(computed(root, "--modal-radius"), "--modal-radius of 12").toBe("0.75rem");
+        expect(computed(at({ part: "content" }), "border-top-left-radius"), "the corner").toBe(
+          "12px",
+        );
+        update({ radius: undefined });
+        expect(computed(root, "--modal-radius"), "--modal-radius with none").toBe("");
+      },
+      status: { until: "Modal 8", fails: "--modal-radius of 12: expected '' to be '0.75rem'" },
+    },
+    {
+      says: "--modal-radius given in the root's style rounds the content",
+      about: "variable --modal-radius",
+      fixture: modal({ style: { "--modal-radius": "3px" } }),
+      assert: ({ at }) => {
+        expect(computed(at({ part: "content" }), "border-top-left-radius"), "the corner").toBe(
+          "3px",
+        );
+      },
+      status: { until: "Modal 8", fails: "the corner: expected" },
+    },
+    {
+      says: "padding sets --mb-padding on the root, which pads the header and the body, and the body takes no top padding under the header",
+      about: "prop padding",
+      fixture: modal({ padding: 10 }),
+      assert: ({ root, at }) => {
+        expect(computed(root, "--mb-padding"), "--mb-padding of 10").toBe("0.625rem");
+        const header = at({ part: "header" });
+        const body = at({ part: "body" });
+        expect(computed(header, "padding-top"), "the header's top").toBe("10px");
+        expect(computed(body, "padding-bottom"), "the body's bottom").toBe("10px");
+        expect(computed(body, "padding-left"), "the body's side").toBe("10px");
+        expect(computed(body, "padding-top"), "the body's top").toBe("0px");
+      },
+      status: { until: "Modal 8", fails: "--mb-padding of 10: expected '' to be '0.625rem'" },
+    },
+    {
+      says: "--mb-padding given in the root's style pads the body",
+      about: "variable --mb-padding",
+      fixture: modal({ style: { "--mb-padding": "7px" } }),
+      assert: ({ at }) => {
+        expect(computed(at({ part: "body" }), "padding-bottom"), "the body's bottom").toBe("7px");
+      },
+      status: { until: "Modal 8", fails: "the body's bottom: expected" },
+    },
+    {
+      says: "shadow sets --mb-shadow on the root, the content's shadow, and with no shadow --mb-shadow is not set",
+      about: "prop shadow",
+      fixture: modal({ shadow: "0 0 0 3px rgb(255, 0, 0)" }),
+      assert: ({ root, at, update }) => {
+        expect(computed(root, "--mb-shadow"), "--mb-shadow").toBe("0 0 0 3px rgb(255, 0, 0)");
+        expect(computed(at({ part: "content" }), "box-shadow"), "the content's shadow").toBe(
+          "rgb(255, 0, 0) 0px 0px 0px 3px",
+        );
+        update({ shadow: undefined });
+        expect(computed(root, "--mb-shadow"), "--mb-shadow with none").toBe("");
+      },
+      status: {
+        until: "Modal 8",
+        fails: "--mb-shadow: expected '' to be '0 0 0 3px rgb(255, 0, 0)'",
+      },
+    },
+    {
+      says: "--mb-shadow given in the root's style is the content's shadow",
+      about: "variable --mb-shadow",
+      fixture: modal({ style: { "--mb-shadow": "0 0 0 2px rgb(0, 128, 0)" } }),
+      assert: ({ at }) => {
+        expect(computed(at({ part: "content" }), "box-shadow"), "the content's shadow").toBe(
+          "rgb(0, 128, 0) 0px 0px 0px 2px",
+        );
+      },
+      status: { until: "Modal 8", fails: "the content's shadow: expected" },
+    },
+    {
+      says: "centered sets data-centered on the root and the content, whose middle is then the page's",
+      about: "prop centered",
+      fixture: modal({ centered: true }),
+      assert: ({ root, at }) => {
+        const content = at({ part: "content" });
+        expect(root.hasAttribute("data-centered"), "data-centered on the root").toBe(true);
+        expect(content.hasAttribute("data-centered"), "data-centered on the content").toBe(true);
+        const { top, bottom } = box(content);
+        expect(Math.abs(top - (window.innerHeight - bottom)), "above against below").toBeLessThan(
+          1,
+        );
+      },
+      status: { until: "Modal 9", fails: "data-centered on the root: expected false to be true" },
+    },
+    {
+      says: "fullScreen sets data-full-screen on the root and the content, which then fills the page with square corners",
+      about: "prop fullScreen",
+      fixture: modal({ fullScreen: true }),
+      assert: ({ root, at }) => {
+        const content = at({ part: "content" });
+        expect(root.hasAttribute("data-full-screen"), "data-full-screen on the root").toBe(true);
+        expect(content.hasAttribute("data-full-screen"), "data-full-screen on the content").toBe(
+          true,
+        );
+        expect(box(content).toJSON(), "the content's box").toMatchObject({
+          top: 0,
+          left: 0,
+          width: window.innerWidth,
+          height: window.innerHeight,
+        });
+        expect(computed(content, "border-top-left-radius"), "the corner").toBe("0px");
+      },
+      status: {
+        until: "Modal 9",
+        fails: "data-full-screen on the root: expected false to be true",
+      },
+    },
+    {
+      says: "yOffset sets --modal-y-offset on the root, the space above the content",
+      about: "prop yOffset",
+      fixture: modal({ yOffset: 40 }),
+      assert: ({ root, at }) => {
+        expect(computed(root, "--modal-y-offset"), "--modal-y-offset of 40").toBe("2.5rem");
+        expect(box(at({ part: "content" })).top, "the content's top").toBe(40);
+      },
+      status: { until: "Modal 9", fails: "--modal-y-offset of 40: expected" },
+    },
+    {
+      says: "--modal-y-offset given in the root's style is the space above the content",
+      about: "variable --modal-y-offset",
+      fixture: modal({ style: { "--modal-y-offset": "24px" } }),
+      assert: ({ at }) => {
+        expect(box(at({ part: "content" })).top, "the content's top").toBe(24);
+      },
+      status: { until: "Modal 9", fails: "the content's top: expected" },
+    },
+    {
+      says: "xOffset sets --modal-x-offset on the root, the least space beside the content",
+      about: "prop xOffset",
+      fixture: modal({ xOffset: 30, size: 100_000 }),
+      assert: ({ root, at }) => {
+        expect(computed(root, "--modal-x-offset"), "--modal-x-offset of 30").toBe("1.875rem");
+        expect(box(at({ part: "content" })).left, "the content's left").toBe(30);
+      },
+      status: { until: "Modal 9", fails: "--modal-x-offset of 30: expected" },
+    },
+    {
+      says: "--modal-x-offset given in the root's style is the least space beside the content",
+      about: "variable --modal-x-offset",
+      fixture: modal({ size: 100_000, style: { "--modal-x-offset": "12px" } }),
+      assert: ({ at }) => {
+        expect(box(at({ part: "content" })).left, "the content's left").toBe(12);
+      },
+      status: { until: "Modal 9", fails: "the content's left: expected" },
+    },
+    {
+      says: "Modal.Content carries data-modal-content",
+      about: "export ModalContent",
+      fixture: compoundModal(),
+      assert: ({ at }) => {
+        expect(at(member.content).hasAttribute("data-modal-content"), "data-modal-content").toBe(
+          true,
+        );
+      },
+      status: { until: "Modal 9", fails: "data-modal-content: expected false to be true" },
+    },
+    {
+      says: "with no transitionProps the content fades down in 200ms and the overlay fades with it",
+      about: "prop transitionProps",
+      fixture: modal(),
+      assert: ({ at }) => {
+        const content = at({ part: "content" });
+        const overlay = at({ part: "overlay" });
+        expect(computed(content, "transition-property"), "the content's properties").toBe(
+          "opacity, transform",
+        );
+        expect(computed(content, "transition-duration"), "the content's duration").toBe("0.2s");
+        expect(computed(overlay, "transition-property"), "the overlay's properties").toBe(
+          "opacity",
+        );
+        expect(computed(overlay, "transition-duration"), "the overlay's duration").toBe("0.2s");
+      },
+      status: { until: "Modal 11", fails: "the content's properties: expected" },
+    },
+    {
+      says: "transitionProps names the content's transition, its duration, timing function and delay",
+      about: "prop transitionProps",
+      fixture: modal({
+        transitionProps: {
+          transition: "scale",
+          duration: 300,
+          timingFunction: "linear",
+          enterDelay: 50,
+        },
+      }),
+      assert: ({ at }) => {
+        const content = at({ part: "content" });
+        expect(computed(content, "transition-property"), "the properties").toBe(
+          "transform, opacity",
+        );
+        expect(computed(content, "transition-duration"), "the duration").toBe("0.3s");
+        expect(computed(content, "transition-timing-function"), "the timing").toBe("linear");
+        expect(computed(content, "transition-delay"), "the delay").toBe("0.05s");
+      },
+      status: { until: "Modal 11", fails: "the properties: expected" },
+    },
+    {
+      says: "opening calls onEnterTransitionEnd once, after the enter transition has run",
+      about: "prop onEnterTransitionEnd",
+      fixture: timed(false),
+      assert: async ({ update }) => {
+        transitionEnds.length = 0;
+        update({ opened: true });
+        expect(transitionEnds, "as it opens").toEqual([]);
+        await vi.waitFor(() => expect(transitionEnds, "once it has opened").toEqual(["enter"]));
+        await new Promise((settled) => setTimeout(settled, 150));
+        expect(transitionEnds, "later").toEqual(["enter"]);
+      },
+      status: {
+        until: "Modal 11",
+        fails: "once it has opened: expected [] to deeply equal [ 'enter' ]",
+      },
+    },
+    {
+      says: "closing keeps the dialog shown until its exit transition has run, and then calls onExitTransitionEnd once",
+      about: "prop onExitTransitionEnd",
+      fixture: timed(true),
+      assert: async ({ at, update }) => {
+        const content = at({ part: "content" });
+        transitionEnds.length = 0;
+        update({ opened: false });
+        expect(content.matches(":popover-open"), "shown as it closes").toBe(true);
+        expect(transitionEnds, "as it closes").toEqual([]);
+        await vi.waitFor(() => expect(transitionEnds, "once it has closed").toEqual(["exit"]));
+        expect(content.matches(":popover-open"), "shown once it has closed").toBe(false);
+      },
+      status: { until: "Modal 11", fails: "shown as it closes: expected false to be true" },
+    },
+    {
+      says: "zIndex={0} sets --mb-z-index to 0 on the Modal's root and --overlay-z-index to 0 on its overlay",
       about: "prop zIndex",
       fixture: modal({ zIndex: 0 }),
-      assert: ({ root }) => {
+      assert: ({ root, at }) => {
         expect(getComputedStyle(root).getPropertyValue("--mb-z-index"), "--mb-z-index").toBe("0");
+        expect(computed(at({ part: "overlay" }), "--overlay-z-index"), "--overlay-z-index").toBe(
+          "0",
+        );
       },
       status: { until: "Modal 8", fails: "--mb-z-index: expected '' to be '0'" },
       decision: "Q173",

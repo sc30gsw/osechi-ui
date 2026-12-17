@@ -54,13 +54,16 @@ type Fixture<Component> = {
 };
 
 const modalMotionStyle = {
+  "--modal-enter-delay": "initial",
   "--modal-enter-duration": "200ms",
+  "--modal-exit-delay": "initial",
   "--modal-exit-duration": "200ms",
   "--modal-in-opacity": "1",
   "--modal-in-transform": "translateY(0)",
   "--modal-out-opacity": "0",
   "--modal-out-transform": "translateY(-30px)",
   "--modal-timing-function": "var(--osechi-ease-smooth)",
+  "--modal-transform-origin": "initial",
   "--modal-transition-property": "opacity, transform",
 };
 

@@ -47,9 +47,12 @@ const milliseconds = (value: number | undefined) =>
 
 function written(declarations: Readonly<Record<`--${string}`, unknown>>): JSX.CSSProperties {
   return Object.fromEntries(
-    Object.entries(declarations).flatMap(([property, value]) => {
+    Object.entries(declarations).map(([property, value]) => {
       const kept = declarable(value);
-      return typeof kept === "string" || typeof kept === "number" ? [[property, String(kept)]] : [];
+      return [
+        property,
+        typeof kept === "string" || typeof kept === "number" ? String(kept) : "initial",
+      ];
     }),
   );
 }

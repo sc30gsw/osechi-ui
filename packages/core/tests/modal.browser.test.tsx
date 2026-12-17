@@ -128,6 +128,43 @@ test(
   },
 );
 
+test(
+  "a Modal inside another Modal takes none of the outer Modal's motion: its own transition, no delay, and no transform the outer one moves by",
+  { tags: ["rule:modal-motion-on-presence"] },
+  async () => {
+    const { Modal } = library;
+    const [inner, setInner] = createSignal(false);
+    const ends: string[] = [];
+    using page = mountedParts(() => (
+      <Modal opened label="Outer" transitionProps={{ transition: "fade-down", enterDelay: 300 }}>
+        <Modal
+          opened={inner()}
+          label="Inner"
+          onClose={() => setInner(false)}
+          onEnterTransitionEnd={() => ends.push("enter")}
+          transitionProps={{ transition: "fade" }}
+        >
+          Inner body
+        </Modal>
+      </Modal>
+    ));
+    await shown(page.host).toBe(true);
+    setInner(true);
+    flush();
+    await expect.poll(() => ends).toEqual(["enter"]);
+    const [dialog, overlay] = ["[role=dialog]", "[data-slot=dialog-backdrop]"].map(
+      (selector) => page.host.querySelectorAll<HTMLElement>(selector)[1] as HTMLElement,
+    );
+    expect(getComputedStyle(dialog).transitionProperty, "the content's property").toBe("opacity");
+    expect(getComputedStyle(dialog).transitionDelay, "the content's delay").toBe("0s");
+    expect(getComputedStyle(overlay).transitionDelay, "the overlay's delay").toBe("0s");
+    setInner(false);
+    flush();
+    await expect.poll(() => dialog.hasAttribute("data-ending-style")).toBe(true);
+    expect(getComputedStyle(dialog).transform, "the content's transform as it closes").toBe("none");
+  },
+);
+
 test("zIndex changes nothing a user sees: the open Modal stays over a page element with the highest z-index", async () => {
   const cover = document.createElement("div");
   Object.assign(cover.style, { position: "fixed", inset: "0", zIndex: "2147483647" });

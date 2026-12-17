@@ -324,3 +324,17 @@ test(
     expect(given(["red", "blue"])).toStrictEqual(["red", "blue"]);
   },
 );
+
+test(
+  "the theme colour functions read a theme's colors again after the same record gains or changes an entry",
+  { tags: ["rule:theme-colour-keys"] },
+  () => {
+    const colors: Record<string, readonly string[]> = { brand };
+    const theme = { colors } as OsechiTheme;
+    expect(getThemeColor("ocean.3", theme)).toBe(getThemeColor(undefined, theme));
+    colors.ocean = brand;
+    expect(getThemeColor("ocean.3", theme)).toBe("var(--osechi-color-ocean-3)");
+    colors.ocean = [...brand].reverse();
+    expect(parseThemeColor({ color: "ocean.0", theme }).value).toBe(brand[9]);
+  },
+);

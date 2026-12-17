@@ -71,8 +71,13 @@ function shadesOf(given: unknown): OsechiColorsTuple | undefined {
 
 type PaletteRegistry = ReadonlyMap<string, ThemePalette>;
 
+type Parsed = {
+  readonly entries: readonly (readonly [string, unknown])[];
+  readonly palettes: PaletteRegistry;
+};
+
 const noPalettes: PaletteRegistry = new Map();
-const parsedColors = new WeakMap<object, PaletteRegistry>();
+const parsedColors = new WeakMap<object, Parsed>();
 
 function isPaletteName(name: string): boolean {
   return (
@@ -96,8 +101,10 @@ function parsedPalette(
       ? { kind: "virtual", light: given.light, dark: given.dark }
       : undefined;
   }
-  const shades = shadesOf(given);
-  return shades === undefined || namesItself(name, shades) ? undefined : { kind: "shades", shades };
+  const tuple = shadesOf(given);
+  return tuple === undefined || namesItself(name, tuple)
+    ? undefined
+    : { kind: "shades", shades: tuple };
 }
 
 function namesItself(name: string, given: readonly string[]): boolean {
@@ -130,31 +137,40 @@ function parsePalettes(
   return palettes;
 }
 
-function remembered(colors: object, palettes: PaletteRegistry): PaletteRegistry {
-  parsedColors.set(colors, palettes);
+function remembered(
+  colors: Readonly<Record<string, unknown>>,
+  warnsAbout: (name: string) => boolean,
+): PaletteRegistry {
+  const palettes = parsePalettes(colors, warnsAbout);
+  parsedColors.set(colors, { entries: Object.entries(colors), palettes });
   return palettes;
+}
+
+function isCurrent(parsed: Parsed, colors: Readonly<Record<string, unknown>>): boolean {
+  const entries = Object.entries(colors);
+  return (
+    entries.length === parsed.entries.length &&
+    entries.every(([name, value], index) => {
+      const [before, given] = parsed.entries[index] ?? [];
+      return name === before && value === given;
+    })
+  );
 }
 
 export function themePalettesOf(theme: OsechiTheme): PaletteRegistry {
   const colors: unknown = theme.colors;
   if (!isRecord(colors)) return noPalettes;
-  return (
-    parsedColors.get(colors) ??
-    remembered(
-      colors,
-      parsePalettes(colors, () => true),
-    )
-  );
+  const parsed = parsedColors.get(colors);
+  return parsed !== undefined && isCurrent(parsed, colors)
+    ? parsed.palettes
+    : remembered(colors, () => true);
 }
 
 export function rememberMergedPalettes(
   merged: Readonly<Record<string, unknown>>,
   own: Readonly<Record<string, unknown>>,
 ): void {
-  parsedColors.set(
-    merged,
-    parsePalettes(merged, (name) => Object.hasOwn(own, name)),
-  );
+  remembered(merged, (name) => Object.hasOwn(own, name));
 }
 
 export function isPaletteOf(theme: OsechiTheme): (name: string) => boolean {

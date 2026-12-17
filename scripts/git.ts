@@ -71,6 +71,19 @@ export function isMerge({ parents }: Pick<Commit, "parents">): boolean {
   return parents.length > 1;
 }
 
+export type Push = { localSha: string; remoteRef: string; remoteSha: string | undefined };
+
+const pushLine = /^.* (?<localSha>\S+) (?<remoteRef>\S+) (?<remoteSha>\S+)$/;
+const unsetSha = /^0+$/;
+
+export function pushesIn(text: string): Push[] {
+  return text.split("\n").flatMap((line) => {
+    const { localSha = "", remoteRef = "", remoteSha = "" } = pushLine.exec(line)?.groups ?? {};
+    if (localSha === "" || unsetSha.test(localSha)) return [];
+    return [{ localSha, remoteRef, remoteSha: unsetSha.test(remoteSha) ? undefined : remoteSha }];
+  });
+}
+
 type Hunk = { file: string; removed: string[]; added: string[] };
 
 const sidePrefix = /^[ab]\//;

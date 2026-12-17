@@ -1,9 +1,14 @@
 import { spawnSync } from "node:child_process";
 
-export function ghApiJson(endpoint: string, flags: readonly string[] = []): unknown {
+export function ghApiJson(
+  endpoint: string,
+  flags: readonly string[] = [],
+  timeout?: number,
+): unknown {
   const run = spawnSync("gh", ["api", ...flags, endpoint], {
     encoding: "utf8",
     maxBuffer: 1 << 28,
+    timeout,
   });
   if (run.error !== undefined || run.status !== 0) {
     throw new Error(`gh api ${endpoint} failed: ${run.error?.message ?? run.stderr.trim()}`);

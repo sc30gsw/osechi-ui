@@ -1,0 +1,23 @@
+[
+  {
+    "url": "https://api.github.com/repos/sc30gsw/osechi-ui/pulls/239",
+    "html_url": "https://github.com/sc30gsw/osechi-ui/pull/239",
+    "number": 239,
+    "state": "closed",
+    "title": "feat(form): validate asynchronously, on change, on blur and debounced, and submit",
+    "created_at": "2026-12-15T19:57:10Z",
+    "closed_at": "2026-12-16T21:57:57Z",
+    "merged_at": "2026-12-16T21:57:57Z",
+    "merge_commit_sha": "632d38f769c539d009063c843f41c9978e55d1d1",
+    "head": {
+      "label": "sc30gsw:claude/p3-14b-validation-timing",
+      "ref": "claude/p3-14b-validation-timing",
+      "sha": "89498c04abda4f51062e105f61784cfb1e8c6e54"
+    },
+    "base": {
+      "label": "sc30gsw:main",
+      "ref": "main",
+      "sha": "5d9e33e9dabad7f8e670038d503d3b67d8147c2c"
+    }
+  }
+]

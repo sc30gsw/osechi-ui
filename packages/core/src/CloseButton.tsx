@@ -158,7 +158,7 @@ export function CloseButton<T extends ValidComponent = "button">(rawProps: Close
   return (
     <Root
       {...root}
-      {...(isNativeButton() && !isGiven(root.type) ? { type: "button" } : {})}
+      {...(isNativeButton() && !("type" in root && isGiven(root.type)) ? { type: "button" } : {})}
       {...(props.disabled
         ? isNativeButton()
           ? { disabled: true }

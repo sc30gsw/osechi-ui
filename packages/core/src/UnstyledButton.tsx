@@ -57,7 +57,9 @@ export function UnstyledButton<T extends ValidComponent = "button">(
   return (
     <Root
       {...root}
-      {...(!isGiven(props.renderRoot) && props.component === "button" && !isGiven(root.type)
+      {...(!isGiven(props.renderRoot) &&
+      props.component === "button" &&
+      !("type" in root && isGiven(root.type))
         ? { type: "button" }
         : {})}
     />

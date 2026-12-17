@@ -7,6 +7,7 @@ import { seedFrom } from "../../../tests/support/property-seed.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test } from "#/tests/support/e2e-playground.ts";
 import { opened } from "#/tests/support/opening.ts";
+import { settled } from "#/tests/support/settled.ts";
 const generatedRuns = 15;
 const longestSequence = 10;
 const generatedSequencesTimeout = 70_000;
@@ -18,21 +19,6 @@ function playgroundUrl(app: App): string {
 
 type Model = { open: boolean; name: string };
 type Real = { page: Page; dialog: Locator; opener: Locator; readout: Locator };
-
-async function settled(page: Page): Promise<void> {
-  await page.evaluate(async () => {
-    const nextFrames = () =>
-      new Promise<void>((resolve) => {
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-      });
-    await nextFrames();
-    const ending = document
-      .getAnimations()
-      .filter((animation) => Number.isFinite(animation.effect?.getComputedTiming().endTime));
-    await Promise.allSettled(ending.map((animation) => animation.finished));
-    await nextFrames();
-  });
-}
 
 async function expectAgreement(model: Model, real: Real): Promise<void> {
   const observed = await real.page.evaluate(() => {

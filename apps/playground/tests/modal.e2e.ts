@@ -3,6 +3,7 @@ import { expect } from "e2e";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { test } from "#/tests/support/e2e-playground.ts";
+import { settled } from "#/tests/support/settled.ts";
 
 const component = "Modal";
 
@@ -420,7 +421,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
       const openAndSettle = async () => {
         await page.getByRole("button", { name: "Open modal" }).click();
         await expect.poll(isOpen).toBe(true);
-        await page.waitForFunction(() => document.getAnimations().length === 0);
+        await settled(page);
       };
       const close = async () => {
         await page.keyboard.press("Escape");

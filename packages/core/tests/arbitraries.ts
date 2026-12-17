@@ -50,6 +50,7 @@ export const stringAttributes = fc.record(
     id: consumerToken,
     title: consumerToken,
     "aria-label": consumerToken,
+    "aria-labelledby": consumerToken,
     "data-state": consumerToken,
   },
   { requiredKeys: [] },

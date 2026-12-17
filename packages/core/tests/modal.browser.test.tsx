@@ -1,4 +1,4 @@
-import { createComponent, render } from "@solidjs/web";
+import { createComponent, type JSX, render } from "@solidjs/web";
 import { createSignal, flush } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { page as browserPage, userEvent } from "vite-plus/test/browser";
@@ -320,3 +320,59 @@ test("with trapFocus false, Escape closes the Modal only while focus is inside i
   await expect.poll(() => page.opened()).toBe(false);
   expect(page.closed).toEqual(["closed"]);
 });
+
+function mountedParts(view: () => JSX.Element) {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const dispose = render(view, host);
+  return {
+    host,
+    [Symbol.dispose]() {
+      dispose();
+      host.remove();
+    },
+  };
+}
+
+test.each([
+  ["Modal.Content", true],
+  ["Modal.Content", false],
+  ["Modal.Root attributes", true],
+  ["Modal.Root attributes", false],
+])(
+  "a dialog whose aria-labelledby a consumer gives by %s, with a Modal.Title: %s, is named by the consumer's element",
+  async (way, titled) => {
+    const { Modal } = library;
+    const given = { "aria-labelledby": "profile-heading" };
+    using page = mountedParts(() => (
+      <Modal.Root opened attributes={{ content: way === "Modal.Content" ? {} : given }}>
+        <Modal.Content {...(way === "Modal.Content" ? given : {})}>
+          <h3 id="profile-heading">Profile</h3>
+          {titled ? <Modal.Title>Settings</Modal.Title> : null}
+          <Modal.Body>Body</Modal.Body>
+        </Modal.Content>
+      </Modal.Root>
+    ));
+    await shown(page.host).toBe(true);
+    expect(content(page.host)?.getAttribute("aria-labelledby")).toBe("profile-heading");
+  },
+);
+
+test.each([true, false])(
+  "a dialog no consumer labels names its Modal.Title, or has no aria-labelledby without one: %s",
+  async (titled) => {
+    const { Modal } = library;
+    using page = mountedParts(() => (
+      <Modal.Root opened>
+        <Modal.Content>
+          {titled ? <Modal.Title>Settings</Modal.Title> : null}
+          <Modal.Body>Body</Modal.Body>
+        </Modal.Content>
+      </Modal.Root>
+    ));
+    await shown(page.host).toBe(true);
+    expect(content(page.host)?.getAttribute("aria-labelledby")).toBe(
+      titled ? (page.host.querySelector("h2")?.id ?? "") : null,
+    );
+  },
+);

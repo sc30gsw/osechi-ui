@@ -441,3 +441,25 @@ test(
     }
   },
 );
+
+test(
+  "a gradient's stops and a theme's defaultGradient may name a palette of the theme's colors, which paints its shade 6",
+  { tags: ["rule:theme-colour-keys"] },
+  () => {
+    const props = { variant: "gradient", gradient: { from: "brand", to: "#000000", deg: 90 } };
+    const expected = "linear-gradient(90deg, rgb(250, 128, 114), rgb(0, 0, 0))";
+    expect(
+      painted({ theme: { colors: { brand } }, scheme: "light", props }, "background-image"),
+    ).toBe(expected);
+    expect(
+      painted(
+        {
+          theme: { colors: { brand }, defaultGradient: props.gradient },
+          scheme: "light",
+          props: { variant: "gradient" },
+        },
+        "background-image",
+      ),
+    ).toBe(expected);
+  },
+);

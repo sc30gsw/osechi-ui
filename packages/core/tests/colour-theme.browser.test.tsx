@@ -555,6 +555,37 @@ test(
 );
 
 test(
+  "a provider with withCssVariables off writes no sheet for a theme's colors entry that is no palette, so it gives no warning",
+  { tags: ["rule:theme-colour-keys"] },
+  () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const host = document.createElement("div");
+    document.body.append(host);
+    const dispose = render(
+      () =>
+        createComponent(library.OsechiProvider, {
+          theme: { colors: { bad: ["#fff"], brand } } as unknown as Library.OsechiTheme,
+          withCssVariables: false,
+          get children() {
+            return childrenOf({ color: "brand" }, 1, undefined);
+          },
+        }),
+      host,
+    );
+    try {
+      const aboutBad = warn.mock.calls.filter(([message]) =>
+        String(message).includes("theme.colors.bad"),
+      );
+      expect(aboutBad).toHaveLength(0);
+    } finally {
+      dispose();
+      host.remove();
+      warn.mockRestore();
+    }
+  },
+);
+
+test(
   "the text on a theme palette of an hsl() grey just over the crossover is the theme's black, on the side the browser picks for the same colour given as it is",
   { tags: ["rule:theme-colour-keys", "rule:colour-functions-reference"] },
   () => {

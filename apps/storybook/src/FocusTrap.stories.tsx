@@ -7,12 +7,12 @@ import { configuratorOf } from "#/configurator-story.tsx";
 const meta = {
   component: FocusTrap,
   argTypes: argTypesOf(FocusTrap),
-  args: { active: false, children: "" },
+  args: { active: false },
   render: (args) => (
     <>
       <Button>Outside</Button>
       <FocusTrap {...args}>
-        {args.children || (
+        {args.children ?? (
           <div data-testid="trap">
             <button
               type="button"

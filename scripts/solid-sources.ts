@@ -75,12 +75,21 @@ function testedOperand(node: ts.Node): ts.Expression | undefined {
   return undefined;
 }
 
+function inATypeOf(node: ts.Node, condition: ts.Expression): boolean {
+  for (let above = node.parent; above !== condition.parent; above = above.parent) {
+    if (ts.isTypeNode(above)) return true;
+  }
+  return false;
+}
+
 function readsOnlyChildren(condition: ts.Expression): boolean {
   return [condition, ...descendants(condition)].every(
     (node) =>
-      !ts.isIdentifier(node) ||
-      node.text === "undefined" ||
-      (ts.isPropertyAccessExpression(node.parent) && readsPropsChildren(node.parent)),
+      !ts.isCallExpression(node) &&
+      (!ts.isIdentifier(node) ||
+        node.text === "undefined" ||
+        (ts.isPropertyAccessExpression(node.parent) && readsPropsChildren(node.parent)) ||
+        inATypeOf(node, condition)),
   );
 }
 

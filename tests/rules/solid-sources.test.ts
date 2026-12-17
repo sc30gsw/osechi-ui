@@ -83,6 +83,25 @@ test(
 );
 
 test(
+  "a function given to children() may cast the props.children it tests, and may not test a call of props.children, which reads what the function child reads",
+  { tags: ["rule:children-function-condition-memo"] },
+  () => {
+    const shapes = sourcesOf({
+      "shapes.tsx": [
+        "const a = children(() => ((props.children as JSX.Element) ? props.children : null));",
+        'const b = children(() => (typeof (props.children as unknown) === "function" ? props.children(api) : props.children));',
+        "const c = children(() => props.children() && props.children);",
+        "const d = children(() => (props.children?.() ? props.children : null));",
+      ].join("\n"),
+    });
+    expect(childrenConditionProblems(shapes).map((problem) => problem.split(": the")[0])).toEqual([
+      "shapes.tsx:3",
+      "shapes.tsx:4",
+    ]);
+  },
+);
+
+test(
   "no function given to merge() in packages/core/src returns an object literal, which a source rebuilt on each run would",
   { tags: ["rule:merge-function-object-literal"] },
   () => {

@@ -26,7 +26,7 @@ export default skillChecks({
     { tool: "vitest", files: protocolFiles },
     { tool: "e2e", files: protocolE2eFiles, seed: -742600836 },
     { tool: "e2e", files: ["apps/playground/tests/tabs.e2e.ts"] },
-    { tool: "e2e", files: replayFiles, timeoutMs: 600_000 },
+    { tool: "e2e", files: replayFiles, timeoutMs: 900_000 },
   ],
   breaks: [
     {

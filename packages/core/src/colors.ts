@@ -40,7 +40,7 @@ export type OsechiGradient = {
 export type ColorProps<Variant extends ColorVariant = ColorVariant> = {
   color?: OsechiColor;
   variant?: Variant;
-  /** On unless `false`, here or in the theme: the text on a solid colour is the one that meets its contrast, a palette's own text or black or white for a shade or any other colour; `false` makes it the theme's white. */
+  /** On unless `false`; given here, it wins over the theme's `autoContrast`, which applies when it is not given: the text on a solid colour is the one that meets its contrast, a palette's own text or black or white for a shade or any other colour; `false` makes it the theme's white. */
   autoContrast?: boolean;
 } & ("gradient" extends Variant
   ? {

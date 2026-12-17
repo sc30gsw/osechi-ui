@@ -134,7 +134,7 @@ export type OsechiTheme = {
   fontFamilyMonospace?: string | null;
   /** `headings.fontFamily` defaults to the same stack as the theme's `fontFamily` default, and does not follow a theme's `fontFamily`. */
   headings?: { fontFamily?: string | null };
-  /** Palettes that `color`, `primaryColor` and a gradient's stops name beside the library's, or in place of one of them: ten or more colours from shade 0 up, none of which names the palette's own tokens, or a `virtualColor` named after its key over two other palettes, each the library's or a list of colours of these `colors`. A name is an identifier that is not `primary`, no CSS colour keyword other than a library palette's name, and none whose palette class is one the library uses, as `shade`, `custom` and `white-text` are; `OsechiPalettes` types it. An entry that is not such a palette writes nothing, and inside a provider given it, it hides a palette of the same name that an outer provider gives, so `color` reads that name as the primary. */
+  /** Palettes that `color`, `primaryColor` and a gradient's stops name beside the library's, or in place of one of them: ten or more colours from shade 0 up, none of which names the palette's own tokens, or a `virtualColor` named after its key over two other palettes, each the library's or a list of colours of these `colors`. A name starts with a letter and holds only letters, digits, `_` and `-`; it is not `primary`, no CSS colour keyword other than a library palette's name, and none whose palette class is one the library uses, as `shade`, `custom` and `white-text` are; `OsechiPalettes` types it. An entry that is not such a palette writes nothing, and inside a provider given it, it hides a palette of the same name that an outer provider gives, so `color` reads that name as the primary. */
   colors?: Readonly<Record<string, OsechiColorsTuple | OsechiVirtualColor>> | null;
   /** `--osechi-color-white`: what `color="white"` paints, the text of `autoContrast={false}`, of a theme palette whose filled shade is a dark hex, `rgb()` or `hsl()` colour, and of a dark colour `getContrastColor` reads. The text a component paints on a shade given after a palette's name or on a CSS colour is pure white. The library reads it with `#fff` in its place, and the provider writes it only when it is given. */
   white?: string | null;
@@ -142,7 +142,7 @@ export type OsechiTheme = {
   black?: string | null;
   /** The `autoContrast` of a component given none: on unless `false`. */
   autoContrast?: boolean | null;
-  /** The luminance above which the text on a theme palette, on a shade given after a palette's name and on a CSS colour is black, in the browser and in the colour functions: the WCAG crossover, about 0.179, unless given. A library palette given without a shade keeps its own `contrast` text. */
+  /** The luminance above which the text is black, in the browser and in the colour functions, on a theme palette of colours, on a shade given after a palette's name, on a CSS colour and, under a `primaryShade` of this theme or an outer one, on a library palette: the WCAG crossover, about 0.179, unless given. A library palette under no `primaryShade` keeps its own `contrast` text, and a virtual colour takes the text of the palette it points at in each scheme. */
   luminanceThreshold?: number | null;
   primaryColor?: Exclude<Palette, typeof primaryName>;
   /** The shade a palette's `filled` variant paints and, one darker, hovers (shade 8 for 9): one for both schemes, or one for each. Shade 6 unless given. */

@@ -218,7 +218,7 @@ export function getPrimaryShade(theme: OsechiTheme, colorScheme: OsechiColorSche
 export type OsechiThemeColor = {
   /** The palette's name, the colour as given, or the theme's primary colour for text that names no colour. */
   color: string;
-  /** A theme palette's shade as the theme gives it, a library or virtual palette's token in `var()`, the theme's `white` or `black`, or the colour as given. */
+  /** A theme palette's shade as the theme gives it, a library or virtual palette's token in `var()`, the `contrast` token in `var()` for a palette given with `contrast` after its name, the theme's `white` or `black`, or the colour as given. */
   value: string;
   /** The shade given after the palette's name. */
   shade: PrimaryShade | typeof contrastShade | undefined;
@@ -384,7 +384,7 @@ export function getContrastColor({
   }
 }
 
-/** The text on a virtual colour in the scheme: the contrast of the palette it takes there, whatever the theme's `autoContrast`. */
+/** `getContrastColor` of the palette a virtual colour takes in the scheme, with `autoContrast` on whatever the theme's: that palette's `contrast` token. */
 export function getVirtualColorContrast(
   value: { readonly light: string; readonly dark: string },
   theme: OsechiTheme,

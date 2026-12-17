@@ -132,3 +132,24 @@ test("a Tabs.Indicator keeps the measured tab size when its string style changes
     color: indicator.style.color,
   }).toEqual({ measure: measured, color: "rgb(4, 5, 6)" });
 });
+
+test("a Collapse whose string style changes a shorthand resets the longhand the string gives after it, as an object style does", () => {
+  const [wide, setWide] = createSignal(false);
+  const padding = () => `${wide() ? 20 : 4}px`;
+  using page = mounted(() => (
+    <>
+      <Collapse expanded style={`padding: ${padding()}; padding-left: 10px`}>
+        x
+      </Collapse>
+      <Collapse expanded style={{ padding: padding(), "padding-left": "10px" }}>
+        x
+      </Collapse>
+    </>
+  ));
+  setWide(true);
+  flush();
+  const [string, object] = [...page.host.children].map(
+    (root) => getComputedStyle(root).paddingLeft,
+  );
+  expect({ string, object }).toEqual({ string: "20px", object: "20px" });
+});

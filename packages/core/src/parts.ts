@@ -152,7 +152,7 @@ const ariaValue = <Value>(key: string, value: Value): Value | string =>
 type Styling = {
   /** They go on the root, next to the component's own classes. */
   class?: JSX.ClassValue;
-  /** It goes on the root, over the component's own style. A function receives the theme, and a list applies its entries in order, a later declaration winning. A string is written as given, a repeated property and an `!important` mark included, except on a root whose behaviour writes its style too, as `Collapse`, `Accordion.Panel` and `Tabs.Indicator` do: there each property keeps only its last value, without the mark. */
+  /** It goes on the root, over the component's own style. A function receives the theme, and a list applies its entries in order, a later declaration winning. A string is written as given, a repeated property and an `!important` mark included, except on a root whose behaviour writes its style too, as `Collapse`, `Accordion.Panel` and `Tabs.Indicator` do: there it is written as an object style is, so each property keeps only its last value, without the mark, and a change to a shorthand overrides a longhand the string gives after it. */
   style?: StyleValue;
 };
 

@@ -47,8 +47,8 @@ function repositoryApi(path: string): string {
   return path === "" ? `${api}/repos/${repository}` : `${api}/repos/${repository}/${path}`;
 }
 
-async function graphql(query: string, id: string): Promise<void> {
-  const answer = await call("POST", `${api}/graphql`, { query, variables: { id } });
+async function graphql(query: string, variables: Record<string, string>): Promise<void> {
+  const answer = await call("POST", `${api}/graphql`, { query, variables });
   const errors = field(answer, "errors");
   if (Array.isArray(errors) && errors.length > 0) {
     throw new Error(
@@ -58,7 +58,7 @@ async function graphql(query: string, id: string): Promise<void> {
 }
 
 const enableMutation =
-  "mutation($id: ID!) { enablePullRequestAutoMerge(input: {pullRequestId: $id, mergeMethod: MERGE}) { clientMutationId } }";
+  "mutation($id: ID!, $sha: GitObjectID!) { enablePullRequestAutoMerge(input: {pullRequestId: $id, mergeMethod: MERGE, expectedHeadOid: $sha}) { clientMutationId } }";
 const disableMutation =
   "mutation($id: ID!) { disablePullRequestAutoMerge(input: {pullRequestId: $id}) { clientMutationId } }";
 
@@ -91,12 +91,13 @@ const nodeId = textAt(pull, "node_id");
 const autoMergeIsOn = field(pull, "auto_merge") !== null && field(pull, "auto_merge") !== undefined;
 
 if (action === "unlabeled") {
-  if (autoMergeIsOn) await graphql(disableMutation, nodeId);
+  if (autoMergeIsOn) await graphql(disableMutation, { id: nodeId });
   console.log(`Auto-merge is off for #${number}.`);
   process.exit(0);
 }
 
 const base = field(pull, "base");
+const headSha = textAt(field(pull, "head"), "sha");
 const reading: PullReading = {
   state: textAt(pull, "state"),
   draft: field(pull, "draft") === true,
@@ -104,6 +105,12 @@ const reading: PullReading = {
   baseRepository: textAt(field(base, "repo"), "full_name"),
   headRepository: textAt(field(field(pull, "head"), "repo"), "full_name"),
 };
+
+if (action !== "labeled" && reading.state !== "open") {
+  console.log(`#${number} is ${reading.state}, so there is nothing to recheck.`);
+  process.exit(0);
+}
+
 const defaultBranch = textAt(await call("GET", repositoryApi("")), "default_branch");
 const refusals = automergeRefusals({
   pull: reading,
@@ -116,37 +123,35 @@ const refusals = automergeRefusals({
 
 if (refusals.length > 0) {
   for (const refusal of refusals) console.error(refusal);
-  if (autoMergeIsOn) await graphql(disableMutation, nodeId);
+  if (autoMergeIsOn) await graphql(disableMutation, { id: nodeId });
   await removeLabel();
   process.exit(1);
-}
-
-if (action !== "labeled") {
-  console.log(`Nothing to change for #${number}: the pull request still passes the refusals.`);
-  process.exit(0);
 }
 
 if (autoMergeIsOn) {
-  console.log(`Auto-merge was already on for #${number}.`);
+  console.log(`Auto-merge is on for #${number}.`);
   process.exit(0);
 }
 
-if (field(pull, "mergeable_state") === "clean") {
-  await call("PUT", repositoryApi(`pulls/${number}/merge`), {
-    merge_method: "merge",
-    sha: textAt(field(pull, "head"), "sha"),
-  });
-  console.log(`#${number} could already merge, so it is merged with a merge commit.`);
-  process.exit(0);
-}
+const mergeableNow = ["clean", "unstable", "has_hooks"].includes(
+  String(field(pull, "mergeable_state")),
+);
 
 try {
-  await graphql(enableMutation, nodeId);
+  if (mergeableNow) {
+    await call("PUT", repositoryApi(`pulls/${number}/merge`), {
+      merge_method: "merge",
+      sha: headSha,
+    });
+    console.log(`#${number} could already merge, so it is merged with a merge commit.`);
+  } else {
+    await graphql(enableMutation, { id: nodeId, sha: headSha });
+    console.log(
+      `Auto-merge is on for #${number}: it merges with a merge commit once every required check is green.`,
+    );
+  }
 } catch (error) {
-  console.error(`Auto-merge could not be turned on for #${number}: ${String(error)}`);
+  console.error(`#${number} could not be merged or set to auto-merge: ${String(error)}`);
   await removeLabel();
   process.exit(1);
 }
-console.log(
-  `Auto-merge is on for #${number}: it merges with a merge commit once every required check is green.`,
-);

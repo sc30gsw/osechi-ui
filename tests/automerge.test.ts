@@ -115,7 +115,7 @@ describe("when auto-merge may be turned on", () => {
 
 describe("the automerge workflow", () => {
   test(
-    "it is the only workflow on pull_request_target, runs only for the automerge label, writes only contents and pull requests in one job, and runs the script from the base branch's checkout",
+    "it is the only workflow on pull_request_target, runs for the automerge label and for a push or an edit of an open pull request that carries it, writes only contents and pull requests in one job, and runs the script from the base branch's checkout",
     { tags: ["rule:automerge-label-enables-merge", "rule:workflow-job-push-repository"] },
     () => {
       const workflow = workflowAt(automergeWorkflow);
@@ -133,7 +133,7 @@ describe("the automerge workflow", () => {
       expect(Object.keys(workflow.jobs ?? {})).toEqual(["automerge"]);
       expect(job?.permissions).toEqual({ contents: "write", "pull-requests": "write" });
       expect(job?.if).toBe(
-        `\${{ github.event.label.name == '${automergeLabel}' || (contains(fromJSON('["synchronize","edited"]'), github.event.action) && contains(github.event.pull_request.labels.*.name, '${automergeLabel}')) }}`,
+        `\${{ github.event.label.name == '${automergeLabel}' || (contains(fromJSON('["synchronize","edited"]'), github.event.action) && contains(github.event.pull_request.labels.*.name, '${automergeLabel}') && github.event.pull_request.state == 'open') }}`,
       );
       const [checkout, , run, ...rest] = job?.steps ?? [];
       expect(rest).toEqual([]);
@@ -153,6 +153,7 @@ type Answers = {
   rules?: unknown;
   files?: string[];
   graphql?: "errors" | "unavailable";
+  merge?: "refused";
 };
 
 function answerTo(path: string, answers: Answers): { status: number; body: unknown } {
@@ -182,7 +183,10 @@ function answerTo(path: string, answers: Answers): { status: number; body: unkno
     },
     "/repos/owner/repo/pulls/7/files": { status: 200, body: files },
     "/repos/owner/repo/issues/7/labels/automerge": { status: 200, body: [] },
-    "/repos/owner/repo/pulls/7/merge": { status: 200, body: {} },
+    "/repos/owner/repo/pulls/7/merge": {
+      status: answers.merge === "refused" ? 409 : 200,
+      body: {},
+    },
     "/graphql": { status: answers.graphql === "unavailable" ? 502 : 200, body: graphql },
   };
   return known[path] ?? { status: 404, body: {} };
@@ -299,6 +303,24 @@ describe("enable-automerge.ts against a stand-in for the API", () => {
       expect(merged(clean.calls)[0]?.body).toContain("a".repeat(40));
       expect(enabled(clean.calls)).toEqual([]);
 
+      for (const state of ["unstable", "has_hooks"]) {
+        const mergeable = await runAgainst("labeled", { pull: { mergeable_state: state } });
+        expect(mergeable.status, state).toBe(0);
+        expect(merged(mergeable.calls), state).toHaveLength(1);
+        expect(enabled(mergeable.calls), state).toEqual([]);
+      }
+
+      const pinned = await runAgainst("labeled");
+      expect(enabled(pinned.calls)[0]?.body).toContain("expectedHeadOid");
+      expect(enabled(pinned.calls)[0]?.body).toContain("a".repeat(40));
+
+      const mergeRefused = await runAgainst("labeled", {
+        pull: { mergeable_state: "clean" },
+        merge: "refused",
+      });
+      expect(mergeRefused.status).toBe(1);
+      expect(labelRemoved(mergeRefused.calls)).toBe(true);
+
       const refused = await runAgainst("labeled", { graphql: "errors" });
       expect(refused.status).toBe(1);
       expect(labelRemoved(refused.calls)).toBe(true);
@@ -319,6 +341,18 @@ describe("enable-automerge.ts against a stand-in for the API", () => {
         expect(harmless.status, action).toBe(0);
         expect(disabled(harmless.calls), action).toEqual([]);
         expect(labelRemoved(harmless.calls), action).toBe(false);
+
+        const off = await runAgainst(action);
+        expect(off.status, action).toBe(0);
+        expect(enabled(off.calls), action).toHaveLength(1);
+
+        const closed = await runAgainst(action, { pull: { state: "closed" } });
+        expect(closed.status, action).toBe(0);
+        expect(labelRemoved(closed.calls), action).toBe(false);
+        expect(
+          closed.calls.filter((call) => call.method !== "GET"),
+          action,
+        ).toEqual([]);
 
         const edited = await runAgainst(action, { pull: on, files: ["scripts/gate.ts"] });
         expect(edited.status, action).toBe(1);

@@ -1,3 +1,4 @@
+import { field } from "#/scripts/github-api.ts";
 import { gateName } from "#/scripts/gate.ts";
 
 export const automergeLabel = "automerge";
@@ -6,6 +7,7 @@ export const protectedPaths: readonly string[] = [
   ".github/",
   "scripts/gate.ts",
   "scripts/check-gate.ts",
+  "scripts/github-api.ts",
   "scripts/automerge.ts",
   "scripts/enable-automerge.ts",
 ];
@@ -27,22 +29,17 @@ export type AutomergeInput = {
 
 export function requiredContextsOf(rules: unknown): string[] {
   if (!Array.isArray(rules)) return [];
-  return rules.flatMap((rule: unknown) => {
-    if (typeof rule !== "object" || rule === null) return [];
-    if (Reflect.get(rule, "type") !== "required_status_checks") return [];
-    const parameters: unknown = Reflect.get(rule, "parameters");
-    const checks: unknown =
-      typeof parameters === "object" && parameters !== null
-        ? Reflect.get(parameters, "required_status_checks")
-        : undefined;
-    return Array.isArray(checks)
-      ? checks.flatMap((check: unknown) => {
-          const context: unknown =
-            typeof check === "object" && check !== null ? Reflect.get(check, "context") : undefined;
-          return typeof context === "string" ? [context] : [];
-        })
-      : [];
-  });
+  return rules
+    .filter((rule: unknown) => field(rule, "type") === "required_status_checks")
+    .flatMap((rule: unknown) => {
+      const checks = field(field(rule, "parameters"), "required_status_checks");
+      return Array.isArray(checks)
+        ? checks.flatMap((check: unknown) => {
+            const context = field(check, "context");
+            return typeof context === "string" ? [context] : [];
+          })
+        : [];
+    });
 }
 
 export function protectedFilesOf(files: readonly string[]): string[] {
@@ -77,7 +74,7 @@ export function automergeRefusals({
     ...(protectedFiles.length === 0
       ? []
       : [
-          `It changes ${protectedFiles.join(", ")}, which hold the gate and this workflow. A pull request can edit the checks it faces, so the owner merges it by hand.`,
+          `It changes ${protectedFiles.join(", ")}, which hold the gate and this workflow. A pull request that changes them can fail its own gate, which runs the base's scripts, and a push to it can race the recheck, so the owner merges it by hand.`,
         ]),
   ];
 }

@@ -9,8 +9,11 @@ permissions:
 
 jobs:
   automerge:
-    if: ${{ github.event.label.name == 'automerge' || (contains(fromJSON('["synchronize","edited"]'), github.event.action) && contains(github.event.pull_request.labels.*.name, 'automerge')) }}
+    if: ${{ github.event.label.name == 'automerge' || (contains(fromJSON('["synchronize","edited"]'), github.event.action) && contains(github.event.pull_request.labels.*.name, 'automerge') && github.event.pull_request.state == 'open') }}
     timeout-minutes: 5
+    concurrency:
+      group: automerge-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     permissions:
       contents: write

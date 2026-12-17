@@ -1,4 +1,4 @@
-import { globSync } from "node:fs";
+import { globSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { parseAll, parseText } from "#/scripts/syntax.ts";
@@ -23,13 +23,13 @@ function sourcesOf(files: Record<string, string>): Source[] {
   }));
 }
 
-const modalContent = [
-  "export function ModalContent(props: ModalContentProps) {",
-  "  const modal = useModal();",
-  "  const body = children(() => modal.mountsContent() && props.children);",
-  "  return <div>{body()}</div>;",
-  "}",
-].join("\n");
+const beforeBfeffdf2 = join(repositoryRoot, "tests/fixtures/solid-sources/bfeffdf2-parent");
+const modalSourcesBeforeTheFix = Object.fromEntries(
+  ["ModalContent.tsx", "modal-base.ts"].map((file) => [
+    `packages/core/src/${file}`,
+    readFileSync(join(beforeBfeffdf2, `${file}.txt`), "utf8"),
+  ]),
+);
 
 test(
   "no function given to children() in packages/core/src reads props.children beside a condition that is not a memo, which the Modal content before bfeffdf2 did",
@@ -38,20 +38,9 @@ test(
     expect(coreSourceFiles.length).toBeGreaterThan(0);
     expect(childrenConditionProblems(coreSources)).toEqual([]);
 
-    const beforeTheFix = sourcesOf({
-      "ModalContent.tsx": modalContent,
-      "modal-base.ts":
-        "export const base = (props, shown) => ({ mountsContent: () => props.keepMounted || shown() });",
-    });
-    expect(childrenConditionProblems(beforeTheFix)).toEqual([
-      "ModalContent.tsx:3: the function given to children() reads props.children beside the condition `modal.mountsContent()`, which is not a memo, so each change of what that condition reads makes the children again. Memoise the condition with createMemo and read the memo here, as <Show when> does.",
+    expect(childrenConditionProblems(sourcesOf(modalSourcesBeforeTheFix))).toEqual([
+      "packages/core/src/ModalContent.tsx:73: the function given to children() reads props.children beside the condition `modal.mountsContent()`, which is not a memo, so each change of what that condition reads makes the children again. Memoise the condition with createMemo and read the memo here, as <Show when> does.",
     ]);
-    const afterTheFix = sourcesOf({
-      "ModalContent.tsx": modalContent,
-      "modal-base.ts":
-        "const mountsContent = createMemo(() => props.keepMounted || shown());\nexport const base = { mountsContent };",
-    });
-    expect(childrenConditionProblems(afterTheFix)).toEqual([]);
 
     const shapes = sourcesOf({
       "shapes.tsx": [

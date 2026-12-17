@@ -463,3 +463,17 @@ test(
     ).toBe(expected);
   },
 );
+
+test(
+  "a theme palette's text is the theme's black under the same theme's primaryShade too",
+  { tags: ["rule:theme-colour-keys"] },
+  () => {
+    for (const primaryShade of [6, { light: 6, dark: 3 }]) {
+      const theme = { colors: { brand }, black: testColours.olive, primaryShade };
+      expect(
+        painted({ theme, scheme: "light", props: { color: "brand" } }, "color"),
+        JSON.stringify(primaryShade),
+      ).toBe(testColours.olive);
+    }
+  },
+);

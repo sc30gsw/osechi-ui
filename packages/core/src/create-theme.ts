@@ -394,7 +394,6 @@ export function themeStyleSheet(
         ...paletteTokenDeclarationsOf(redeclared, merged),
       ],
     ],
-    ...paletteClassRulesOf(own, selector, merged.primaryShade),
     [
       (block) => `@scope (${selector}){:where(.${colorClass}:not(.${shadeClass}))${block}}`,
       primaryShadeDeclarationsOf(theme.primaryShade),
@@ -404,6 +403,7 @@ export function themeStyleSheet(
         `@scope (${selector}){:where(.${colorClass}:not(.${shadeClass},.${whiteTextClass}))${block}}`,
       primaryContrastDeclarationsOf(theme.primaryShade),
     ],
+    ...paletteClassRulesOf(own, selector, merged.primaryShade),
     [(block) => `@scope (${selector}){:where(:scope,[${colorSchemeAttribute}])${block}}`, resolved],
   ];
   const rules = placed.flatMap(([rule, declarations]) =>

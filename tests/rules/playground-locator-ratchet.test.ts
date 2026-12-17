@@ -115,10 +115,12 @@ test(
       if (baseline.reason.trim() === "") {
         violations.push(`${file}: baseline exception must carry a non-empty reason.`);
       }
-      if (!isoDate.test(baseline.expires)) {
+      if (!isoDate.test(baseline.expires) || Number.isNaN(Date.parse(baseline.expires))) {
         violations.push(
-          `${file}: baseline expiry ${JSON.stringify(baseline.expires)} is not YYYY-MM-DD.`,
+          `${file}: baseline expiry ${JSON.stringify(baseline.expires)} is not a date as YYYY-MM-DD.`,
         );
+      } else if (Date.parse(baseline.expires) < Date.now()) {
+        violations.push(`${file}: baseline expired on ${baseline.expires}; fix the reads.`);
       }
     }
 
@@ -130,6 +132,16 @@ test(
       if (counts.pageReads > allowedPageReads) {
         violations.push(
           `${file}: page-wide reads rose from ${allowedPageReads} to ${counts.pageReads}. Scope queries with inSection(page, id) from apps/playground/tests/support/in-section.ts.`,
+        );
+      }
+      if (counts.pageReads < allowedPageReads) {
+        violations.push(
+          `${file}: page-wide reads fell from ${allowedPageReads} to ${counts.pageReads}. Lower the baseline.`,
+        );
+      }
+      if (counts.nonExactNames < allowedNonExact) {
+        violations.push(
+          `${file}: string name matches without exact: true fell from ${allowedNonExact} to ${counts.nonExactNames}. Lower the baseline.`,
         );
       }
       if (counts.nonExactNames > allowedNonExact) {

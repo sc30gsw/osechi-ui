@@ -20,6 +20,7 @@ export const kernelModules = [
   "packages/core/src/modal-stack.ts",
   "packages/core/src/roving-step.ts",
   "packages/core/src/transition-stop.ts",
+  "packages/form/src/internal-timing.ts",
 ] as const;
 
 export const kernelReplays = ["tests/support/formal-successors.ts"] as const;

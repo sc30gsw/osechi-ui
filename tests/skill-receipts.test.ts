@@ -118,7 +118,7 @@ test(
       git("rm", "--quiet", "-r", `.agents/skills/${skill}`);
       git("commit", "--quiet", "--message=delete the skill");
       const reviewed = git("rev-parse", "--short=8", "HEAD");
-      const body = `## Scope\n\nText.\n\n## Verification\n\n${reviewLines["comment-sicko"]}${reviewed}.\n${reviewLines.Thermos}${reviewed}.\n\n${footer}\n`;
+      const body = `## Specification\n\nText.\n\n## Scope\n\nText.\n\n## Verification\n\n${reviewLines["comment-sicko"]}${reviewed}.\n${reviewLines.Thermos}${reviewed}.\n\n${footer}\n`;
       expect(check(body)).toBe("");
     });
   },
@@ -193,7 +193,7 @@ test(
       write(workspaceFile, "catalog: { a: 2 }\n", "bump");
       const reviewed = git("rev-parse", "--short=8", "HEAD");
       const body = (line = "") =>
-        `## Scope\n\nText.\n\n## Verification\n\n${reviewLines["comment-sicko"]}${reviewed}.\n${reviewLines.Thermos}${reviewed}.\n${line}\n\n${footer}\n`;
+        `## Specification\n\nText.\n\n## Scope\n\nText.\n\n## Verification\n\n${reviewLines["comment-sicko"]}${reviewed}.\n${reviewLines.Thermos}${reviewed}.\n${line}\n\n${footer}\n`;
       expect(check(body())).toContain(`${skill} owes a skill-check receipt`);
       const objectIds = new Map(
         git("ls-tree", "-r", "-t", "-z", "HEAD")

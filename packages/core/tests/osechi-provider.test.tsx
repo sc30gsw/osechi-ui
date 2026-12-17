@@ -51,6 +51,18 @@ const refusedValues = [
   "'open",
   "a /* b",
   "a\\b",
+  '"a\\"b"',
+  "u\\72l(x)",
+  "a/*b*/c",
+  '"a;b"',
+  "'a}b'",
+  'url(a"b)")',
+  "url(a(b))",
+  "url(a b)",
+  "url(a\u0001b)",
+  "url(x",
+  "\0url(a[b)",
+  "x\0url([)",
 ];
 const refusedSelectors = ["", " ", "a{", "b}", ":root;", "<x>", ":not(.a", "[data-x"];
 const writable = fc.oneof(
@@ -63,6 +75,13 @@ const writable = fc.oneof(
     "a & b",
     "> x",
     "[a] 1rem",
+    "'a'",
+    "url(x)",
+    "URL(x)",
+    "url( a.png )",
+    "url(a[b)",
+    'myurl(a"b)")',
+    '#url(a"b)")',
   ),
 );
 const value = fc.oneof(

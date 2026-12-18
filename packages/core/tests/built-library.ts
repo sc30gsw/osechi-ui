@@ -15,6 +15,7 @@ import {
   exportsReturningAJsxElement,
   openLibraryProgram,
 } from "../../../scripts/component-props.ts";
+import { writeCommand } from "../../../scripts/core-barrel.ts";
 import { parse, staticPropertyName, ts } from "../../../scripts/syntax";
 import { memberMarkupOf } from "#/tests/markup.ts";
 
@@ -110,7 +111,9 @@ export function componentExports(): string[] {
 export function builtNamed(name: string): Component<ConsumerProps> {
   const built = builtByName[name];
   if (typeof built !== "function") {
-    throw new Error(`packages/core/dist/index.js: export the component ${name}.`);
+    throw new Error(
+      `packages/core/dist/index.js: export the component ${name}. Run ${writeCommand}, which writes the barrel.`,
+    );
   }
   return built as Component<ConsumerProps>;
 }

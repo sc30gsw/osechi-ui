@@ -856,7 +856,6 @@ for (const [stop, steps] of Object.entries(wrapsPast)) {
   });
 }
 
-const tied = { tags: ["rule:restated-model-focus-tied"] };
 const trapStack = await modelGraph("formal/focus/TrapStack.tla");
 const stackDocuments = ["first", "second"] as const;
 const inTheStack = "the trap stack replay";
@@ -906,7 +905,7 @@ for (const start of trapStack.initial) {
     .join(" and ");
   test(
     `every step the trap stack model takes with ${told}: in each document focus that lands outside the traps moves once, to the trap that guards there, and stays outside where none is on`,
-    tied,
+    { tags: ["rule:restated-model-focus-tied"] },
     async () => {
       const framed = new Map<string, Framed>(
         stackDocuments.map((place) => [place, framedDocument()]),
@@ -1022,7 +1021,7 @@ const landingsOfBringBack = Map.groupBy(bringBack.initial, ({ vars }) =>
 for (const [told, starts] of landingsOfBringBack) {
   test(
     `every step the bring back model takes for ${told}, with each list of up to three stops that take focus or not: focus goes where the model says`,
-    tied,
+    { tags: ["rule:restated-model-focus-tied"] },
     async () => {
       const disagreements: string[] = [];
       for (const start of starts) {

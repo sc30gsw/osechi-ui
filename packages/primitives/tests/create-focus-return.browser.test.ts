@@ -145,7 +145,6 @@ test("the page around a surface that returned focus has no WCAG 2.2 A or AA viol
   await expectNoAxeViolations(document.body);
 });
 
-const tied = { tags: ["rule:restated-model-focus-tied"] };
 const focusReturn = await modelGraph("formal/focus/FocusReturn.tla");
 const inFocusReturn = "the focus return replay";
 const toldPlaces: Readonly<Record<string, string>> = {
@@ -157,7 +156,7 @@ const placesInAPageWithABody = Object.keys(toldPlaces);
 
 test(
   "the focus return model puts focus on nothing at the close, besides the places the page replay reaches, which a document with a body never does",
-  tied,
+  { tags: ["rule:restated-model-focus-tied"] },
   () => {
     const places = new Set(
       focusReturn.initial.map(({ vars }) => stringIn(vars.focus, inFocusReturn)),
@@ -178,7 +177,7 @@ for (const start of closesOfFocusReturn) {
   const shouldReturnFocus = booleanIn(start.vars.shouldReturnFocus, inFocusReturn);
   test(
     `the step the focus return model takes when the surface closes with focus ${toldPlaces[place]}, ${surfaceGiven ? "the surface given" : "no surface given"} and shouldReturnFocus ${shouldReturnFocus ? "on" : "off"}: focus returns exactly when the model says`,
-    tied,
+    { tags: ["rule:restated-model-focus-tied"] },
     () => {
       const [edge] = focusReturn.out.get(start.id) ?? [];
       if (edge === undefined) throw new Error(`the model takes no step from ${keyOf(start.vars)}.`);

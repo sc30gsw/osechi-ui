@@ -11,7 +11,7 @@ export type UncontrolledOptions<T, P extends unknown[] = []> = {
   defaultValue?: ReadOnce<T | undefined>;
   /** The first uncontrolled value when `defaultValue` is `undefined`. */
   finalValue?: ReadOnce<T>;
-  /** Called after a request that changes the value, with the value and the request's payload. */
+  /** Called with the requested value and its payload, when `createUncontrolled` says. */
   onChange?: (value: T, ...payload: P) => void;
 };
 

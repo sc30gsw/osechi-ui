@@ -6,7 +6,6 @@ import type { BrowserValue } from "#/src/types.ts";
 /** A scroll position of the window, in CSS pixels. */
 export type ScrollPosition = { x: number; y: number };
 
-/** The window's scroll position, and `scrollTo`, which scrolls it smoothly. */
 export type WindowScrollReturn = [
   position: BrowserValue<ScrollPosition>,
   scrollTo: (position: Partial<ScrollPosition>) => void,

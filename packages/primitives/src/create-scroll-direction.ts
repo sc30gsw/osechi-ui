@@ -9,7 +9,7 @@ export type ScrollDirection = "up" | "down" | "unknown";
  * `scrollY` or else the document element's `scrollTop`, with the one before: smaller is `"up"`,
  * larger is `"down"`, and an unchanged one, as a horizontal scroll leaves it, changes nothing.
  *
- * Scroll events are ignored from a window `resize` until resizing has settled, and then the
+ * Scroll events are ignored from a window `resize` until 300 ms pass with no other, and then the
  * position is read again, so a layout shift is not taken for a scroll. Its loading value is
  * `"unknown"`, and it stays so until the first scroll.
  *

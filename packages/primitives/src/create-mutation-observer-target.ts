@@ -6,7 +6,7 @@ import type { MaybeAccessor } from "#/src/types.ts";
 
 /**
  * Calls `callback` with the mutations of `target` that `options` asks for, as
- * `createMutationObserver` does for the element its ref is on. It returns nothing.
+ * `createMutationObserver` does for the element its ref is on.
  *
  * `target` is a node, the document included, or an accessor of one, and is live. It is read only
  * in the browser, once the page is hydrated, so an accessor may reach a node that exists only

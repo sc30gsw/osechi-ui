@@ -110,8 +110,7 @@ function listenToPresses(current: Listening, handler: (event: Event) => void): (
  * pointer, both outside, and the handler gets the `pointerup`. A press that starts inside and ends
  * outside, or the reverse, does nothing (WCAG 2.5.2), and a touch that scrolls ends in
  * `pointercancel` and does nothing. Each pointer is followed on its own. Where a press starts is
- * read before any handler on the page runs, so a widget that stops its `pointerdown` cannot hide
- * it.
+ * read in the document's capture phase, so a widget that stops its `pointerdown` cannot hide it.
  *
  * With a list of `events`, such as `["mousedown", "touchstart"]`, each listed event outside calls
  * the handler on its own, and the handler gets that event. Only mouse, pointer and touch events
@@ -127,9 +126,11 @@ function listenToPresses(current: Listening, handler: (event: Event) => void): (
  * host. A closed shadow root hides its content from that path, so there a listener on each inside
  * node tells a press that starts inside, and the rest of the press, or a listed event, is decided
  * on the path the page sees. An event whose target has left the page, removed by the same press,
- * is never outside. `events` (compared by value), `nodes` (compared by value), `enabled` (default
- * `true`) and `capture` (default `false`), which puts the listener that ends a press, or the listed
- * events' listener, in the capture phase, are live.
+ * is never outside.
+ *
+ * `events`, `nodes`, `enabled` (default `true`) and `capture` (default `false`) are live, and the
+ * lists are compared by value. `capture` puts the listener that ends a press, or the listed events'
+ * listener, in the capture phase.
  *
  * ```tsx
  * const ref = createClickOutside(() => setOpened(false));

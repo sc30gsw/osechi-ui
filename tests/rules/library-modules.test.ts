@@ -8,6 +8,13 @@ import { themeModule, variableRows } from "#/packages/core/tests/built-library.t
 import { loads } from "#/scripts/runtime-dependencies.ts";
 import { fileNamedBy } from "#/scripts/subpath.ts";
 import { joinWrappedExports } from "#/scripts/barrel-statements.ts";
+import {
+  barrelFile,
+  coreBarrel,
+  coreReadme,
+  readmeFile,
+  writeCommand,
+} from "#/scripts/core-barrel.ts";
 import { tokenValues } from "#/scripts/tokens.ts";
 import {
   calledDeclaration,
@@ -405,6 +412,22 @@ test(
         ]),
       );
     }
+  },
+);
+
+test(
+  `${barrelFile} and the components of ${readmeFile} are what ${writeCommand} writes`,
+  { tags: ["rule:component-one-shape-function"] },
+  () => {
+    const readme = readFileSync(join(repositoryRoot, readmeFile), "utf8");
+
+    expect(
+      readFileSync(join(repositoryRoot, barrelFile), "utf8"),
+      `${barrelFile} is generated: run ${writeCommand}`,
+    ).toBe(coreBarrel());
+    expect(readme, `${readmeFile} lists the components ${writeCommand} finds: run it`).toBe(
+      coreReadme(readme),
+    );
   },
 );
 

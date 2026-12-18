@@ -10,6 +10,7 @@ import {
 } from "solid-js";
 import { defaultsOf, withDefaults } from "#/src/parts.ts";
 
+/** @public */
 export type Direction = "ltr" | "rtl";
 
 type DirectionControls = {
@@ -18,6 +19,7 @@ type DirectionControls = {
   setDirection: (dir: Direction) => void;
 };
 
+/** @public */
 export type DirectionProviderProps = {
   /** The direction the provider starts with, read once when it mounts. */
   initialDirection?: Direction;
@@ -41,7 +43,10 @@ function isDirection(value: string | null): value is Direction {
   return value === "ltr" || value === "rtl";
 }
 
-/** Gives the components below it a direction, which `createDirection` reads. Its `setDirection` and `toggleDirection` write the direction on `<html>` as `dir`. */
+/**
+ * Gives the components below it a direction, which `createDirection` reads. Its `setDirection` and `toggleDirection` write the direction on `<html>` as `dir`.
+ * @public
+ */
 export function DirectionProvider(rawProps: DirectionProviderProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const [dir, setDir] = createSignal<Direction>(untrack(() => props.initialDirection));
@@ -74,7 +79,10 @@ export function DirectionProvider(rawProps: DirectionProviderProps): JSX.Element
   );
 }
 
-/** Reads the direction of the nearest `DirectionProvider`, and `ltr` with setters that change nothing outside one. */
+/**
+ * Reads the direction of the nearest `DirectionProvider`, and `ltr` with setters that change nothing outside one.
+ * @public
+ */
 export function createDirection(): DirectionControls {
   return useContext(DirectionContext);
 }

@@ -2,6 +2,32 @@
 
 The components of Osechi UI, a component library for Solid 2.0. The components are written in StyleX and ship as JSX source with their styles compiled to plain class names and one stylesheet, so a consumer needs no StyleX build setup and installs no StyleX package. The headless layer is the platform where it has one: a modal is a `<dialog>`. `Tabs` takes it from UI SDK.
 
+## Components
+
+`node scripts/core-barrel.ts` writes this list and `src/index.ts` from the files in `src`: each component, its props type, and the members it carries, each also exported under its own name, such as `ModalRoot` for `Modal.Root`. The barrel exports by name the declarations of other modules whose doc comment holds `@public`.
+
+- `Accordion`, with `AccordionProps`, carries `Accordion.Item`, `Accordion.Control`, `Accordion.Panel`, `Accordion.Chevron`
+- `Box`, with `BoxProps`
+- `Button`, with `ButtonProps`, carries `Button.Group`, `Button.GroupSection`
+- `Center`, with `CenterProps`
+- `CloseButton`, with `CloseButtonProps`
+- `Collapse`, with `CollapseProps`
+- `Container`, with `ContainerProps`
+- `Flex`, with `FlexProps`
+- `Grid`, with `GridProps`, carries `Grid.Col`
+- `Group`, with `GroupProps`
+- `Input`, with `InputProps`, carries `Input.Wrapper`, `Input.ClearButton`, `Input.Label`, `Input.Description`, `Input.Error`, `Input.Success`, `Input.Placeholder`
+- `InputBase`, with `InputBaseProps`
+- `Loader`, with `LoaderProps`
+- `Modal`, with `ModalProps`, carries `Modal.Root`, `Modal.Overlay`, `Modal.Content`, `Modal.Header`, `Modal.Title`, `Modal.CloseButton`, `Modal.Body`, `Modal.Stack`
+- `Overlay`, with `OverlayProps`
+- `SimpleGrid`, with `SimpleGridProps`
+- `Space`, with `SpaceProps`
+- `Stack`, with `StackProps`
+- `Tabs`, with `TabsProps`, carries `Tabs.Indicator`, `Tabs.List`, `Tabs.Tab`, `Tabs.Panel`
+- `TextInput`, with `TextInputProps`
+- `UnstyledButton`, with `UnstyledButtonProps`
+
 ## Build it
 
 From the repository root, with the Vite+ CLI (`vp`). Without a global `vp`, put `pnpm exec` in front of each command.

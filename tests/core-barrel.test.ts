@@ -1,8 +1,10 @@
+import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, expect, test } from "vite-plus/test";
-import { coreBarrel, readCoreSources } from "#/scripts/core-barrel.ts";
+import { barrelFile, coreBarrel, readCoreSources } from "#/scripts/core-barrel.ts";
+import { installedVp, repositoryRoot } from "#/scripts/repository.ts";
 
 const directories: string[] = [];
 
@@ -97,5 +99,30 @@ test(
         "",
       ].join("\n"),
     );
+  },
+);
+
+test(
+  "a barrel line over the formatter's width is what the formatter prints, one name or several",
+  rule,
+  () => {
+    const oneName = "theOnePublicHelperOfAModuleWhoseNameIsLongEnoughToPassTheWidthAlone";
+    const barrel = barrelOf({
+      "long-helper-module.ts": `/** @public */\nexport const ${oneName} = 1;\n`,
+      "long-pair-module.ts": [
+        "/** @public */",
+        "export const firstPublicHelperWithALongName = 1;",
+        "/** @public */",
+        "export const secondPublicHelperWithALongName = 2;",
+      ].join("\n"),
+    });
+    const formatted = execFileSync(installedVp, ["fmt", `--stdin-filepath=${barrelFile}`], {
+      cwd: repositoryRoot,
+      encoding: "utf8",
+      input: barrel,
+    });
+
+    expect(barrel).toBe(formatted);
+    expect(barrel.split("\n").filter((line) => line.length > 100)).toHaveLength(1);
   },
 );

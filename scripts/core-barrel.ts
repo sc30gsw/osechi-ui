@@ -98,7 +98,7 @@ function exportStatement({ file, exported }: Module): string {
     .map(({ name, type }) => (type ? `type ${name}` : name));
   const from = `} from "#/src/${file}";`;
   const line = `export { ${specifiers.join(", ")} ${from}`;
-  return line.length <= lineWidth
+  return line.length <= lineWidth || specifiers.length === 1
     ? line
     : ["export {", ...specifiers.map((specifier) => `  ${specifier},`), from].join("\n");
 }

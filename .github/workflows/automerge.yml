@@ -15,9 +15,6 @@ jobs:
       group: automerge-${{ github.event.pull_request.number }}
       cancel-in-progress: false
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      pull-requests: write
     steps:
       - uses: actions/checkout@v7
         with:
@@ -29,6 +26,6 @@ jobs:
           cache: true
       - run: node scripts/enable-automerge.ts "$PULL_REQUEST_ACTION" "$PULL_REQUEST"
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ secrets.AUTOMERGE_TOKEN }}
           PULL_REQUEST_ACTION: ${{ github.event.action }}
           PULL_REQUEST: ${{ github.event.pull_request.number }}

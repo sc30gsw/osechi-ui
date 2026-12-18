@@ -115,7 +115,7 @@ describe("when auto-merge may be turned on", () => {
 
 describe("the automerge workflow", () => {
   test(
-    "it is the only workflow on pull_request_target, runs for the automerge label and for a push or an edit of an open pull request that carries it, writes only contents and pull requests in one job, and runs the script from the base branch's checkout",
+    "it is the only workflow on pull_request_target, runs for the automerge label and for a push or an edit of an open pull request that carries it, gives its one job a read-only token and the AUTOMERGE_TOKEN secret to write with, and runs the script from the base branch's checkout",
     { tags: ["rule:automerge-label-enables-merge", "rule:workflow-job-push-repository"] },
     () => {
       const workflow = workflowAt(automergeWorkflow);
@@ -131,7 +131,7 @@ describe("the automerge workflow", () => {
       });
       expect(workflow.permissions).toEqual({ contents: "read" });
       expect(Object.keys(workflow.jobs ?? {})).toEqual(["automerge"]);
-      expect(job?.permissions).toEqual({ contents: "write", "pull-requests": "write" });
+      expect(job?.permissions).toBeUndefined();
       expect(job?.if).toBe(
         `\${{ github.event.label.name == '${automergeLabel}' || (contains(fromJSON('["synchronize","edited"]'), github.event.action) && contains(github.event.pull_request.labels.*.name, '${automergeLabel}') && github.event.pull_request.state == 'open') }}`,
       );
@@ -142,6 +142,11 @@ describe("the automerge workflow", () => {
       expect(run?.run).toBe(
         'node scripts/enable-automerge.ts "$PULL_REQUEST_ACTION" "$PULL_REQUEST"',
       );
+      expect(run?.env).toEqual({
+        GITHUB_TOKEN: "${{ secrets.AUTOMERGE_TOKEN }}",
+        PULL_REQUEST_ACTION: "${{ github.event.action }}",
+        PULL_REQUEST: "${{ github.event.pull_request.number }}",
+      });
       expect(JSON.stringify(workflow)).not.toContain("head.sha");
       expect(JSON.stringify(workflow)).not.toContain("head.ref");
     },

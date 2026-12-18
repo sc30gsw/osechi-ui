@@ -32,14 +32,18 @@ import {
 
 const ciWorkflow = ".github/workflows/ci.yml";
 const automergeWorkflow = ".github/workflows/automerge.yml";
-const automergeWrites = ["contents: write", "pull-requests: write"];
 const secretsTheWorkflowsRead = ["OSECHI_PRIVATE_TERMS"];
 const evidenceVideoWorkflow = ".github/workflows/evidence-video-pr.yml";
 const webhookSecrets = [webhookUrlVariable, webhookSecretVariable];
+const automergeSecret = "AUTOMERGE_TOKEN";
+const secretsOfAWorkflow: Record<string, string[]> = {
+  [evidenceVideoWorkflow]: webhookSecrets,
+  [automergeWorkflow]: [automergeSecret],
+};
 
 test(
-  `no job of any workflow can push to the repository or write to its pull requests or issues, but the job of ${automergeWorkflow}, which may write ${automergeWrites.join(" and ")}: each job's permissions, its own or its workflow's, are written out and grant nothing but read`,
-  { tags: ["rule:workflow-job-push-repository", "rule:automerge-label-enables-merge"] },
+  `no job of any workflow can push to the repository or write to its pull requests or issues, each job's permissions, its own or its workflow's, are written out and grant nothing but read`,
+  { tags: ["rule:workflow-job-push-repository"] },
   () => {
     const violations = workflowFiles.flatMap((file) => {
       const { permissions, jobs = {} } = workflowAt(file);
@@ -50,12 +54,10 @@ test(
             `${file}: the ${name} job takes the repository's default token permissions, which may write. Give the workflow or the job permissions that only read.`,
           ];
         }
-        return writeScopes(given)
-          .filter((scope) => !(file === automergeWorkflow && automergeWrites.includes(scope)))
-          .map(
-            (scope) =>
-              `${file}: the ${name} job is given ${scope}. A check reads; it does not push, comment or label.`,
-          );
+        return writeScopes(given).map(
+          (scope) =>
+            `${file}: the ${name} job is given ${scope}. A check reads; it does not push, comment or label.`,
+        );
       });
     });
 
@@ -81,18 +83,20 @@ function secretsReadIn(
   ];
 }
 
-test(`no workflow reads a secret but ${secretsTheWorkflowsRead.join(", ")}, by name, and ${evidenceVideoWorkflow} alone reads ${webhookSecrets.join(" and ")} too, so no token that could write reaches a job`, () => {
-  const violations = workflowFiles.flatMap((file) =>
-    secretsReadIn(
-      workflowAt(file),
-      file === evidenceVideoWorkflow
-        ? [...secretsTheWorkflowsRead, ...webhookSecrets]
-        : secretsTheWorkflowsRead,
-    ).map((read) => `${file}: ${read}. Give a job no secret that could write.`),
-  );
+test(
+  `no workflow reads a secret but ${secretsTheWorkflowsRead.join(", ")}, by name, and ${evidenceVideoWorkflow} alone reads ${webhookSecrets.join(" and ")} too and ${automergeWorkflow} alone ${automergeSecret}, so no token that could write reaches another job`,
+  { tags: ["rule:automerge-label-enables-merge"] },
+  () => {
+    const violations = workflowFiles.flatMap((file) =>
+      secretsReadIn(workflowAt(file), [
+        ...secretsTheWorkflowsRead,
+        ...(secretsOfAWorkflow[file] ?? []),
+      ]).map((read) => `${file}: ${read}. Give a job no secret that could write.`),
+    );
 
-  expect(violations).toEqual([]);
-});
+    expect(violations).toEqual([]);
+  },
+);
 
 const secretSpellings: [spelling: string, refused: boolean, workflow: Workflow][] = [
   [

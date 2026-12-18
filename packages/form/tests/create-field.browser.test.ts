@@ -19,10 +19,6 @@ function handlers(fields: Record<string, unknown>): Record<string, unknown> {
   };
 }
 
-async function settled(): Promise<void> {
-  for (const _round of Array.from({ length: 6 })) await Promise.resolve();
-}
-
 describe("value", () => {
   test("starts with the initial value", () => {
     expect(mountField({ initialValue: "test" }).getValue()).toBe("test");
@@ -436,7 +432,6 @@ describe("validate", () => {
     const running = field.validate();
     unmount();
     calls[0]?.("late");
-    await settled();
     expect(await running).toBeNull();
   });
 });

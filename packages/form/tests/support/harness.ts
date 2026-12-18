@@ -19,6 +19,10 @@ export function mount<T>(create: () => T): T {
   return created;
 }
 
+export function disposeOnUnmount(dispose: () => void): void {
+  disposers.push(dispose);
+}
+
 export const mountForm = ((options?: Parameters<typeof createForm>[0]) =>
   mount(() => createForm(options))) as typeof createForm;
 

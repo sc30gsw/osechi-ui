@@ -97,8 +97,8 @@ export function readCoreSources(directory = join(repositoryRoot, sourceDirectory
       : publicExportsOf(sources[index]);
     return { name, file, exported };
   });
-  const exportedNames = new Set(
-    modules.flatMap(({ exported }) => exported.map(({ name }) => name)),
+  const exportedValues = new Set(
+    modules.flatMap(({ exported }) => exported.filter(({ type }) => !type).map(({ name }) => name)),
   );
   const components = files.flatMap((file, index) =>
     componentModule.test(file)
@@ -106,7 +106,7 @@ export function readCoreSources(directory = join(repositoryRoot, sourceDirectory
           {
             name: moduleName(file),
             members: membersOf(moduleName(file), sources[index]).filter(({ component }) =>
-              exportedNames.has(component),
+              exportedValues.has(component),
             ),
           },
         ]

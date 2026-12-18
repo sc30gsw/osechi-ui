@@ -142,7 +142,7 @@ test(
 );
 
 test(
-  "the README lists, in code-unit order, each component no other carries, with the exported members it carries",
+  "the README lists, in code-unit order, each component no other carries, with the members it carries whose value the barrel exports",
   { tags: ["rule:component-one-shape-function"] },
   () => {
     const sources = sourcesOf({
@@ -153,10 +153,12 @@ test(
         "Card.Section = CardSection;",
         "Card.helper = helper;",
         "Card.Stack = CardStack;",
+        "Card.Size = Size;",
       ].join("\n"),
       "CardSection.tsx": "export function CardSection() {}\n",
       "card-stack.tsx": "/** @public */\nexport function CardStack() {}\n",
       "CB.tsx": "export function CB() {}\n",
+      "size.ts": "/** @public */\nexport type Size = number;\nexport const Size = 1;\n",
     });
     const readme = coreReadme("# Title\n\n## Components\n\nOld list.\n\n## Next\n", sources);
 

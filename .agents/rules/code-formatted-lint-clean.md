@@ -1,0 +1,1 @@
+| code-formatted-lint-clean | Code is formatted, lint-clean and type-correct, and uses only TypeScript syntax that stripping the types removes: no enum, namespace or parameter property. | lint | `vp check --deny-warnings`, with `erasableSyntaxOnly` in `tsconfig.base.json`. |

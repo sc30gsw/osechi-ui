@@ -1,0 +1,1 @@
+| rule-tests-support-primitive-rules | A rule in `tests/support/primitive-rules/` that follows what a public function reaches starts from every declaration of it, its overloads and its implementation: `reaches` takes the list of them that `exportedFunctions` gives. | test | `vp check --deny-warnings` and `tests/rules/primitive-conventions.test.ts`. |

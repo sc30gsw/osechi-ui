@@ -1,0 +1,1 @@
+| source-primitives-package-refers | No source of the primitives package refers to Solid's `createRenderEffect` or `createTrackedEffect`, by name or as a string looked up on an object. | test | `tests/rules/primitive-conventions.test.ts`. |

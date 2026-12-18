@@ -1,0 +1,1 @@
+| rule-tests-support-primitive-rules-2 | Each rule in `tests/support/primitive-rules/` passes the fixture in `tests/fixtures/primitive-rules/allowed`, which holds only what it allows, and flags every line of the fixture in `tests/fixtures/primitive-rules/forbidden` that breaks it, and nothing else. | test | The fixture tests in `tests/rules/primitive-conventions.test.ts`. |

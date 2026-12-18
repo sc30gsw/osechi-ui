@@ -1,0 +1,1 @@
+| osechiprovider-defaults-to-light | A `OsechiProvider` given no `defaultColorScheme` is in the light scheme while nothing is stored. | test | The story `DefaultsToLight` in `apps/storybook/src/OsechiProvider.stories.tsx`, which writes the scheme on an element of its own, in the stories project of each scheme. |

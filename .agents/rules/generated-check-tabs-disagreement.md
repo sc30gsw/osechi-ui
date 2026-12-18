@@ -1,0 +1,1 @@
+| generated-check-tabs-disagreement | In the generated check of `Tabs`, a disagreement with the model fails with the expected state and the last snapshot of the page it polled, with no second query, within seconds even when the page has not rendered the list. | test | `apps/playground/tests/tabs-protocol.e2e.ts`, on a forced disagreement and on a page with no list of tabs. |

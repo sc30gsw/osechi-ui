@@ -552,27 +552,19 @@ test(
 );
 
 const inlineCode = /`([^`\n]+)`/g;
-const fence = /^\s*(`{3,}|~{3,})/;
-const indentedCode = /^(?: {4}|\t)/;
 const commandSeparator = /&&|\|\||;|\|/;
 const leadingAssignments = /^(?:[A-Z][A-Z0-9_]*=\S*\s+)*/;
 const bareE2eCommand = /^(?:(?:npx|bunx)\s+(?:--yes\s+)?|pnpm\s+(?:exec\s+|dlx\s+)?)?e2e\s+\S/;
 
 function codeOf(text: string): string[] {
-  let open: string | undefined;
-  return text.split("\n").flatMap((line) => {
-    const marker = fence.exec(line)?.[1];
-    if (open === undefined && marker !== undefined) {
-      open = marker;
-      return [];
-    }
-    if (open !== undefined) {
-      if (marker?.[0] === open[0] && marker.length >= open.length) open = undefined;
-      return open === undefined ? [] : [line];
-    }
-    const spans = [...line.matchAll(inlineCode)].map(([, code]) => code);
-    return indentedCode.test(line) ? [line, ...spans] : spans;
-  });
+  return parseMarkdown(`# text\n${text}`).sections.flatMap((section) => [
+    ...section.blocks.flatMap((block) => block.lines),
+    ...section.prose.flatMap((line, index) =>
+      section.proseKinds[index] === "code"
+        ? [line]
+        : [...line.matchAll(inlineCode)].map(([, code]) => code),
+    ),
+  ]);
 }
 
 function bareE2eCommandsIn(text: string): string[] {
@@ -602,6 +594,7 @@ test(
       "```bash\nnpx e2e run apps/a.e2e.ts\n```",
       "~~~bash\nnpx e2e run apps/a.e2e.ts\n~~~",
       "Run it:\n\n    npx e2e run apps/a.e2e.ts\n",
+      "```\nx\n```bash\nnpx e2e run apps/a.e2e.ts\n```",
     ]) {
       expect(bareE2eCommandsIn(refused), refused).toHaveLength(1);
     }
@@ -612,6 +605,7 @@ test(
       "Read `.agents/skills/e2e/SKILL.md`.",
       "Read the `e2e` skill first.",
       "```bash\nvp run e2e list\n```",
+      "1. Port the test.\n\n    e2e runs it in all three engines.\n",
     ]) {
       expect(bareE2eCommandsIn(passed), passed).toEqual([]);
     }

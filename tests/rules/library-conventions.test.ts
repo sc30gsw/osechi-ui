@@ -11,7 +11,7 @@ import {
   isWithDefaults,
   librarySourcesOf,
   openLibraryProgram,
-  sharedPropTypes,
+  sharedDefaults,
 } from "#/scripts/component-props.ts";
 import { fileNamedBy } from "#/scripts/subpath.ts";
 import {
@@ -1024,7 +1024,7 @@ test(
       const fn = findAncestor(node, ts.isFunctionDeclaration);
       return (
         fn !== undefined &&
-        fileOf(fn) === sharedPropTypes &&
+        fileOf(fn) === sharedDefaults &&
         calls.some((call) => calledDeclaration(program, call) === fn)
       );
     };
@@ -1072,7 +1072,7 @@ test.for(librarySourcesOf().map((file) => [relativePath(file), file] as const))(
         (declaration) =>
           ts.isTypeAliasDeclaration(declaration) &&
           declaration.name.text === mergedTypeName &&
-          fileOf(declaration) === sharedPropTypes,
+          fileOf(declaration) === sharedDefaults,
       );
     };
     const isProp = (node: ts.Node) => {

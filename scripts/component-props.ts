@@ -54,8 +54,9 @@ type StaticParts = Readonly<Record<string, readonly string[]>>;
 type Library = { readonly props: ComponentProps; readonly staticParts: StaticParts };
 
 export const libraryEntry = join(repositoryRoot, "packages/core/src/index.ts");
-export const sharedPropTypes = join(repositoryRoot, "packages/core/src/parts.ts");
-const librarySource = dirname(sharedPropTypes);
+const librarySource = join(repositoryRoot, "packages/core/src");
+export const sharedPropTypes = join(librarySource, "part-props.ts");
+export const sharedDefaults = join(librarySource, "defaults.ts");
 const colorDeclarations = {
   file: join(librarySource, "colors.ts"),
   alias: "OsechiColor",
@@ -221,13 +222,13 @@ export function isWithDefaults(program: Program, call: ts.CallExpression): boole
     called !== undefined &&
     ts.isFunctionDeclaration(called) &&
     called.name?.text === withDefaultsName &&
-    fileOf(called) === sharedPropTypes
+    fileOf(called) === sharedDefaults
   );
 }
 
 function isTheDefaultsBrand(declaration: ts.Node): boolean {
   const owner = findAncestor(declaration, ts.isTypeAliasDeclaration);
-  return owner?.name.text === defaultsTypeName && fileOf(owner) === sharedPropTypes;
+  return owner?.name.text === defaultsTypeName && fileOf(owner) === sharedDefaults;
 }
 
 export function nodesHoldingDefaults<N extends ts.Node>(

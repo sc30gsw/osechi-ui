@@ -12,7 +12,13 @@ import type { CarriedStyling } from "#/src/carried-styling.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { type Variables } from "#/src/variables.ts";
 import { isGiven } from "#/src/create-theme.ts";
-import { carriedAttributes, dataOf, givenAttributes, isWritten } from "#/src/part-attributes.ts";
+import {
+  carriedAttributes,
+  dataOf,
+  givenAttributes,
+  isWritten,
+  nothingRefused,
+} from "#/src/part-attributes.ts";
 import { ownershipOf } from "#/src/part-ownership.ts";
 import {
   type CompiledPart,
@@ -388,7 +394,7 @@ export function createParts(
       },
     },
   );
-  const refusedOn = (name: string) => (control === name ? ownership.owned : undefined);
+  const refusedOn = (name: string) => (control === name ? ownership.owned : nothingRefused);
   const attributesOfOption = (name: string): PartAttributes =>
     givenAttributes(
       { attributes: { [name]: Reflect.get(options?.attributesOf ?? {}, name)?.() } },
@@ -399,8 +405,8 @@ export function createParts(
     const attributes = [
       () =>
         control === name
-          ? ownership.withoutKept(carriedAttributes(options?.carried, name))
-          : carriedAttributes(options?.carried, name),
+          ? ownership.withoutKept(carriedAttributes(options?.carried, name, nothingRefused))
+          : carriedAttributes(options?.carried, name, nothingRefused),
       () => attributesOfOption(name),
       () => givenAttributes(props, name, refusedOn(name)),
     ];

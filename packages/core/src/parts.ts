@@ -1,6 +1,6 @@
 import { merge, omit } from "solid-js";
-import { ChildProperties, isServer, type JSX } from "@solidjs/web";
-import { type BoxMod, boxAttributes, isAttributeName, isRecord } from "#/src/box-mod.ts";
+import { isServer, type JSX } from "@solidjs/web";
+import { type BoxMod, boxAttributes, isRecord } from "#/src/box-mod.ts";
 import {
   type ColorOption,
   type ColorPropKey,
@@ -8,13 +8,14 @@ import {
   type FilledColorKey,
   type FilledColorOption,
 } from "#/src/colors.ts";
-import { type CarriedStyling, carriedAs, type StylesApiInput } from "#/src/carried-styling.ts";
+import { type CarriedStyling, carriedAs } from "#/src/carried-styling.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { type Variables } from "#/src/variables.ts";
 import { isGiven, type OsechiTheme, type ThemeEntry, themeEntryOf } from "#/src/create-theme.ts";
+import { carriedAttributes, dataOf, givenAttributes, isWritten } from "#/src/part-attributes.ts";
+import { ownershipOf } from "#/src/part-ownership.ts";
 import {
   type HandledKey,
-  handledKeys,
   isPassedToAComponentRoot,
   type OwnableKey,
   type PartAttributes,
@@ -44,6 +45,7 @@ import {
 } from "#/src/style-props.ts";
 
 export { carrierOf } from "#/src/carried-styling.ts";
+export { givenUnder } from "#/src/part-attributes.ts";
 export {
   type DefaultValues,
   defaultsOf,
@@ -64,19 +66,6 @@ function compiledClass(style: CompiledPart): string {
     .map(([, value]) => value)
     .join(" ");
 }
-
-const handled = new Set<PropertyKey>(handledKeys);
-
-const unwritable = (key: PropertyKey) => typeof key === "string" && !isAttributeName(key);
-
-const asciiLowercase = (name: string) => name.replace(/[A-Z]+/g, (upper) => upper.toLowerCase());
-
-const ariaKey = /^aria-/i;
-
-const ariaName = (key: string) => (ariaKey.test(key) ? asciiLowercase(key) : key);
-
-const ariaValue = <Value>(key: string, value: Value): Value | string =>
-  typeof value === "boolean" && ariaKey.test(key) ? String(value) : value;
 
 type Part = {
   readonly class: JSX.ClassValue;
@@ -245,49 +234,6 @@ function forwardedPartOf(
   return forwarded() as Part;
 }
 
-const isWritten = (value: unknown) =>
-  typeof value === "string" || typeof value === "number" || typeof value === "boolean";
-
-const writtenAsAProperty = (key: string) =>
-  ChildProperties.has(key) || key === "ref" || key.startsWith("prop:") || /^on[A-Z]/.test(key);
-
-function keptOver(
-  under: object,
-  kept: object,
-  converted: (key: PropertyKey) => boolean,
-  fallsBack: (key: PropertyKey) => boolean,
-): object {
-  const written = (key: string, name: string): unknown =>
-    (converted(key) ? givenUnder(kept, name) : Reflect.get(kept, key)) ?? Reflect.get(under, name);
-  return merge(
-    under,
-    () =>
-      Object.defineProperties(
-        {},
-        Object.fromEntries(
-          Object.keys(kept)
-            .filter(fallsBack)
-            .map((key) => {
-              const name = converted(key) ? ariaName(key) : key;
-              return [
-                name,
-                { enumerable: true, configurable: true, get: () => written(key, name) },
-              ];
-            }),
-        ),
-      ),
-    omit(kept, fallsBack),
-  );
-}
-
-export function givenUnder(from: unknown, name: string): unknown {
-  if (!isRecord(from)) return undefined;
-  const key = Object.keys(from).findLast(
-    (given) => ariaName(given) === name && isWritten(from[given]),
-  );
-  return key === undefined ? undefined : ariaValue(key, from[key]);
-}
-
 function withFallback(given: Part, fallback: readonly [string, () => unknown][]): Part {
   if (fallback.length === 0) return given;
   return merge(
@@ -309,10 +255,6 @@ function withFallback(given: Part, fallback: readonly [string, () => unknown][])
       ),
     ),
   );
-}
-
-function dataOf(attributes: PartAttributes): PartAttributes {
-  return Object.fromEntries(Object.entries(attributes).filter(([key]) => key.startsWith("data-")));
 }
 
 type RootData = {
@@ -419,47 +361,21 @@ export function createParts(
             return {
               ...given,
               root: {
-                ...dataOf(carriedAttributes(rootPart, true)),
+                ...dataOf(carriedAttributes(options?.carried, rootPart, ownership.owned)),
                 ...(isRecord(given.root) ? given.root : {}),
               },
             };
           },
         },
   );
-  const ownAttributes = options?.own ?? {};
-  const ownNames = new Set(Object.keys(ownAttributes).map(asciiLowercase));
-  const owned = (key: PropertyKey) =>
-    options?.owns?.(typeof key === "string" ? ariaName(key) : key) === true ||
-    (typeof key === "string" &&
-      !rootIsGivenAFunction() &&
-      !Object.hasOwn(ownAttributes, ariaName(key)) &&
-      ownNames.has(asciiLowercase(key)));
-  const kept = omit(rest, (key) => handled.has(key) || unwritable(key) || owned(key));
-  const converted = (key: PropertyKey) =>
-    typeof key === "string" && ariaKey.test(key) && !wrapsAComponent();
-  const fallsBack = (key: PropertyKey) =>
-    converted(key) ||
-    (typeof key === "string" && (Object.hasOwn(ownAttributes, key) || key.startsWith("data-")));
-  const forwardedOver = (under: object): object => keptOver(under, kept, converted, fallsBack);
+  const ownership = ownershipOf(rest, options, {
+    givenAFunction: rootIsGivenAFunction,
+    wrapsAComponent,
+  });
   const heldByTheConsumer = (attributes: readonly object[]): object[] => [
-    forwardedOver(merge(...attributes, ownAttributes)),
+    ownership.over(merge(...attributes, ownership.own)),
     () => (wrapsAComponent() ? stylesApi : {}),
   ];
-  const givenAttributes = (from: StylesApiInput, name: string, onRoot: boolean): PartAttributes => {
-    const attributes = from.attributes?.[name];
-    if (!isRecord(attributes)) return {};
-    return Object.fromEntries(
-      Object.entries(attributes)
-        .filter(
-          ([key, value]) =>
-            !unwritable(key) &&
-            !writtenAsAProperty(key) &&
-            !(onRoot && owned(key)) &&
-            isWritten(value),
-        )
-        .map(([key, value]) => [ariaName(key), ariaValue(key, value)]),
-    );
-  };
   const sourcesOf = (name: string): readonly Source[] => {
     const carried = carriedAs(options?.carried, name);
     return [
@@ -472,10 +388,6 @@ export function createParts(
       themeSource(component, name, props, theme),
       givenSource(props, name, theme),
     ];
-  };
-  const carriedAttributes = (name: string, onRoot: boolean): PartAttributes => {
-    const carried = carriedAs(options?.carried, name);
-    return carried === undefined ? {} : givenAttributes(carried.from, carried.as, onRoot);
   };
   const partClass = (name: string): JSX.ClassValue => {
     const carried = carriedAs(options?.carried, name);
@@ -503,8 +415,8 @@ export function createParts(
     wraps: wraps !== undefined,
     wrapsAComponent,
     mods,
-    carried: () => carriedAttributes(rootPart, true),
-    given: () => givenAttributes(props, rootPart, true),
+    carried: () => carriedAttributes(options?.carried, rootPart, ownership.owned),
+    given: () => givenAttributes(props, rootPart, ownership.owned),
   });
   const root = merge(
     ...(control === undefined && forwards === undefined ? heldByTheConsumer(rootData) : rootData),
@@ -532,26 +444,21 @@ export function createParts(
       },
     },
   );
-  const withoutProps = (attributes: PartAttributes): PartAttributes => {
-    const props = new Set(Object.keys(kept).map(asciiLowercase));
-    return Object.fromEntries(
-      Object.entries(attributes).filter(([key]) => !props.has(asciiLowercase(key))),
-    );
-  };
-  const attributesOfOption = (name: string, onRoot: boolean): PartAttributes =>
+  const refusedOn = (name: string) => (control === name ? ownership.owned : undefined);
+  const attributesOfOption = (name: string): PartAttributes =>
     givenAttributes(
       { attributes: { [name]: Reflect.get(options?.attributesOf ?? {}, name)?.() } },
       name,
-      onRoot,
+      refusedOn(name),
     );
   const partOf = (name: string): Part => {
     const attributes = [
       () =>
         control === name
-          ? withoutProps(carriedAttributes(name, false))
-          : carriedAttributes(name, false),
-      () => attributesOfOption(name, control === name),
-      () => givenAttributes(props, name, control === name),
+          ? ownership.withoutKept(carriedAttributes(options?.carried, name))
+          : carriedAttributes(options?.carried, name),
+      () => attributesOfOption(name),
+      () => givenAttributes(props, name, refusedOn(name)),
     ];
     const given = merge(...(control === name ? heldByTheConsumer(attributes) : attributes), {
       get class() {
@@ -564,7 +471,7 @@ export function createParts(
     return fallenBackOn(name, given);
   };
   const controlPart = control === undefined ? undefined : partOf(control);
-  const forwardedPart = forwardedPartOf(component, options, () => forwardedOver(ownAttributes));
+  const forwardedPart = forwardedPartOf(component, options, () => ownership.over(ownership.own));
   const part = (name: string): Part => {
     if (forwardedPart !== undefined && name === forwards) return forwardedPart;
     return controlPart !== undefined && name === control ? controlPart : partOf(name);

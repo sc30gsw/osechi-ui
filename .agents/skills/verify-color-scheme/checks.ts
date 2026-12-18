@@ -38,6 +38,7 @@ export default skillChecks({
             tool: "vitest",
             files: storyFiles,
             projects: ["stories in the dark scheme*"],
+            timeoutMs: 1_200_000,
           },
           expect: { fail: [{ file: "apps/storybook/src/Button.stories.tsx", test: "Every Variant" }] },
         },

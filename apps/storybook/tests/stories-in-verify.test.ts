@@ -27,13 +27,16 @@ beforeAll(async () => {
 }, indexTimeout);
 
 test(
-  "the story files the check skills run, which scripts/story-files.ts reads from Storybook's main config, are the files of every story Storybook indexes",
+  "the story files the check skills run, which scripts/story-files.ts reads from Storybook's main config and the files git tracks, are the files of every story Storybook indexes",
   { tags: ["rule:check-skills-run-every-story"] },
   () => {
     const indexed = [...new Set(stories.map(storyFileOf))].sort();
 
     expect(indexed.length).toBeGreaterThan(0);
-    expect(storyFiles).toEqual(indexed);
+    expect(
+      storyFiles,
+      "storyFiles reads the stories globs of apps/storybook/.storybook/main.ts from the files git tracks: git add a new story file so the check skills run it",
+    ).toEqual(indexed);
   },
 );
 

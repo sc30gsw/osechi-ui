@@ -529,6 +529,14 @@ function themeSource(
   return { styling: () => themeEntryOf(theme(), component), props, part, theme };
 }
 
+function givenSource(
+  given: Pick<ThemeEntry, "classes" | "styles" | "vars">,
+  part: string,
+  theme: () => OsechiTheme,
+): Source {
+  return { styling: () => given, props: given, part, theme };
+}
+
 function givenClass({ styling, props, part, theme }: Source): JSX.ClassValue {
   return classesOf(styling().classes, theme(), props)[part];
 }
@@ -715,7 +723,7 @@ export function createParts(
             return Object.fromEntries(
               [...new Set(named)].map((part) => [
                 part,
-                givenStyle({ styling: () => props, props, part, theme }),
+                givenStyle(givenSource(props, part, theme)),
               ]),
             );
           },
@@ -759,6 +767,10 @@ export function createParts(
     converted(key) ||
     (typeof key === "string" && (Object.hasOwn(ownAttributes, key) || key.startsWith("data-")));
   const forwardedOver = (under: object): object => keptOver(under, kept, converted, fallsBack);
+  const heldByTheConsumer = (attributes: readonly object[]): object[] => [
+    forwardedOver(merge(...attributes, ownAttributes)),
+    () => (wrapsAComponent() ? stylesApi : {}),
+  ];
   const givenAttributes = (from: StylesApiInput, name: string, onRoot: boolean): PartAttributes => {
     const attributes = from.attributes?.[name];
     if (!isRecord(attributes)) return {};
@@ -787,15 +799,10 @@ export function createParts(
         ? []
         : [
             themeSource(carried.component, carried.as, carried.from, carried.theme),
-            {
-              styling: () => carried.from,
-              props: carried.from,
-              part: carried.as,
-              theme: carried.theme,
-            },
+            givenSource(carried.from, carried.as, carried.theme),
           ]),
       themeSource(component, name, props, theme),
-      { styling: () => props, props, part: name, theme },
+      givenSource(props, name, theme),
     ];
   };
   const carriedAttributes = (name: string, onRoot: boolean): PartAttributes => {
@@ -832,12 +839,7 @@ export function createParts(
     given: () => givenAttributes(props, rootPart, true),
   });
   const root = merge(
-    ...(control === undefined && forwards === undefined
-      ? [
-          forwardedOver(merge(...rootData, ownAttributes)),
-          () => (wrapsAComponent() ? stylesApi : {}),
-        ]
-      : rootData),
+    ...(control === undefined && forwards === undefined ? heldByTheConsumer(rootData) : rootData),
     {
       get class() {
         return [
@@ -883,22 +885,14 @@ export function createParts(
       () => attributesOfOption(name, control === name),
       () => givenAttributes(props, name, control === name),
     ];
-    const given = merge(
-      ...(control === name
-        ? [
-            forwardedOver(merge(...attributes, ownAttributes)),
-            () => (wrapsAComponent() ? stylesApi : {}),
-          ]
-        : attributes),
-      {
-        get class() {
-          return partClass(name);
-        },
-        get style() {
-          return withConsumerStyle(partStyle(name));
-        },
+    const given = merge(...(control === name ? heldByTheConsumer(attributes) : attributes), {
+      get class() {
+        return partClass(name);
       },
-    );
+      get style() {
+        return withConsumerStyle(partStyle(name));
+      },
+    });
     return fallenBackOn(name, given);
   };
   const controlPart = control === undefined ? undefined : partOf(control);

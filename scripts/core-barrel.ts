@@ -18,6 +18,10 @@ type Exported = { readonly name: string; readonly type: boolean };
 type Module = { readonly name: string; readonly file: string; readonly exported: Exported[] };
 type Component = { readonly name: string; readonly members: readonly Member[] };
 type Member = { readonly name: string; readonly component: string };
+export type CoreSources = {
+  readonly modules: readonly Module[];
+  readonly components: readonly Component[];
+};
 
 function moduleName(file: string): string {
   return basename(file).replace(/\.tsx?$/, "");
@@ -67,8 +71,7 @@ function membersOf(name: string, source: ts.SourceFile): Member[] {
   );
 }
 
-function readSources(): { modules: Module[]; components: Component[] } {
-  const directory = join(repositoryRoot, sourceDirectory);
+export function readCoreSources(directory = join(repositoryRoot, sourceDirectory)): CoreSources {
   const files = readdirSync(directory)
     .filter((file) => componentModule.test(file) || otherModule.test(file))
     .filter((file) => file !== basename(barrelFile));
@@ -107,8 +110,8 @@ function exportStatement({ file, exported }: Module): string {
     : ["export {", ...specifiers.map((specifier) => `  ${specifier},`), from].join("\n");
 }
 
-export function coreBarrel(): string {
-  return `${readSources().modules.map(exportStatement).join("\n")}\n`;
+export function coreBarrel({ modules }: CoreSources): string {
+  return `${modules.map(exportStatement).join("\n")}\n`;
 }
 
 function componentLine({ name, members }: Component): string {
@@ -116,8 +119,7 @@ function componentLine({ name, members }: Component): string {
   return `- \`${name}\`, with \`${name}Props\`${carried === "" ? "" : `, carries ${carried}`}`;
 }
 
-function componentsSection(): string {
-  const { components } = readSources();
+function componentsSection(components: readonly Component[]): string {
   const carried = new Set(
     components.flatMap(({ members }) => members.map(({ component }) => component)),
   );
@@ -131,18 +133,19 @@ function componentsSection(): string {
   ].join("\n");
 }
 
-export function coreReadme(current: string): string {
+export function coreReadme(current: string, { components }: CoreSources): string {
   const start = current.indexOf(`\n${componentsHeading}\n`);
   if (start === -1) {
     throw new Error(`${readmeFile}: add a ${componentsHeading} heading for ${writeCommand}.`);
   }
   const next = current.indexOf("\n## ", start + 1);
   const end = next === -1 ? current.length : next + 1;
-  return `${current.slice(0, start + 1)}${componentsSection()}${next === -1 ? "" : "\n"}${current.slice(end)}`;
+  return `${current.slice(0, start + 1)}${componentsSection(components)}${next === -1 ? "" : "\n"}${current.slice(end)}`;
 }
 
 if (import.meta.main) {
+  const sources = readCoreSources();
   const readme = join(repositoryRoot, readmeFile);
-  writeFileSync(join(repositoryRoot, barrelFile), coreBarrel());
-  writeFileSync(readme, coreReadme(readFileSync(readme, "utf8")));
+  writeFileSync(join(repositoryRoot, barrelFile), coreBarrel(sources));
+  writeFileSync(readme, coreReadme(readFileSync(readme, "utf8"), sources));
 }

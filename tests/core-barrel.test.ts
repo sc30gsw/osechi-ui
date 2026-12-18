@@ -1,0 +1,48 @@
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, expect, test } from "vite-plus/test";
+import { coreBarrel, readCoreSources } from "#/scripts/core-barrel.ts";
+
+const directories: string[] = [];
+
+function barrelOf(files: Readonly<Record<string, string>>): string {
+  const directory = mkdtempSync(join(tmpdir(), "core-barrel-"));
+  directories.push(directory);
+  for (const [file, text] of Object.entries(files)) writeFileSync(join(directory, file), text);
+  return coreBarrel(readCoreSources(directory));
+}
+
+afterAll(() => {
+  for (const directory of directories) rmSync(directory, { recursive: true, force: true });
+});
+
+const rule = { tags: ["rule:component-one-shape-function"] };
+
+test(
+  "a component exports itself and its props type, another module what its doc comments tag @public",
+  rule,
+  () => {
+    expect(
+      barrelOf({
+        "Badge.tsx": "export function Badge() {}\nexport type BadgeProps = {};\n",
+        "badge-size.ts": [
+          "/**",
+          " * The sizes of a badge.",
+          " * @public",
+          " */",
+          "export type BadgeSize = string;",
+          "/** Not for consumers. */",
+          "export const badgeSizes = [];",
+          "export function sizeOf() {}",
+        ].join("\n"),
+      }),
+    ).toBe(
+      [
+        'export { Badge, type BadgeProps } from "#/src/Badge.tsx";',
+        'export { type BadgeSize } from "#/src/badge-size.ts";',
+        "",
+      ].join("\n"),
+    );
+  },
+);

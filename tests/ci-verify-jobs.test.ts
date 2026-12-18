@@ -314,6 +314,38 @@ const matrixBroken: [string, PieceName, Change][] = [
     },
   ],
   [
+    "an e2e matrix that runs the playground with one worker",
+    "e2e",
+    (_, job) => {
+      const matrix = (job.strategy as { matrix: { include: { arguments: string }[] } }).matrix;
+      for (const entry of matrix.include) {
+        entry.arguments = entry.arguments.replace(/ ?--workers \d+/, "");
+      }
+    },
+  ],
+  [
+    "an e2e matrix that runs the playground with four workers",
+    "e2e",
+    (_, job) => {
+      const matrix = (job.strategy as { matrix: { include: { arguments: string }[] } }).matrix;
+      for (const entry of matrix.include) {
+        entry.arguments = entry.arguments.replace("--workers 2", "--workers 4");
+      }
+    },
+  ],
+  [
+    "an e2e matrix that gives the stylex run a worker count its config already sets",
+    "e2e",
+    (_, job) => {
+      const matrix = (
+        job.strategy as { matrix: { include: { script: string; arguments: string }[] } }
+      ).matrix;
+      for (const entry of matrix.include.filter(({ script }) => script === "e2e:stylex")) {
+        entry.arguments = "--workers 2";
+      }
+    },
+  ],
+  [
     "an e2e matrix without the stylex run",
     "e2e",
     (_, job) => {

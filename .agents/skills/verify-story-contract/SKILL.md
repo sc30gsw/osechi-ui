@@ -43,6 +43,7 @@ A component ships with no story, so no one sees its states and no gate runs on i
 
 | Covered code | What the checks assume about it |
 | --- | --- |
+| `scripts/story-files.ts`: `storyFiles` | The story files `checks.ts` runs in the stories projects: every file the `stories` globs of `apps/storybook/.storybook/main.ts` match, which `apps/storybook/tests/stories-in-verify.test.ts` holds to Storybook's index. |
 | `apps/storybook/src` | Story files whose default export names a component export, or the static member that holds a part, as `component`, sets `argTypes: argTypesOf(component)` from `virtual:story-controls`, `satisfies ComponentMeta<typeof component>`, and types its stories `ComponentStory<typeof meta>`. Each story file of a component exports `Configurator`, which `configuratorOf(meta)` makes, first, so it is the file's first story and its docs page's primary one. A play function uses the user-event and expect that `storybook/test` gives, so it runs in the interface as well as in the tests. |
 | `apps/storybook/.storybook/manager.ts` | It adds `requestIdleCallback` and `cancelIdleCallback`, on a timer, only where the engine has no `requestIdleCallback`. |
 | `apps/storybook/accessibility-scan.ts` | The selectors the accessibility addon leaves out of its scan and the globals it reads to skip it, which the preview refuses and `apps/storybook/tests/accessibility-scan.test.ts` compares with the addon's built files. |

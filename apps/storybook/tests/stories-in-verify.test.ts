@@ -1,6 +1,7 @@
 import type { StoryIndexEntry } from "storybook/internal/types";
 import { beforeAll, describe, expect, inject, type ProvidedContext, test } from "vite-plus/test";
 import { enginesToVerify } from "../../../scripts/browser-engines.mjs";
+import { storyFiles } from "../../../scripts/story-files.ts";
 import {
   isRunByTheProject,
   refuseARunWithoutTheStoriesProjects,
@@ -24,6 +25,17 @@ beforeAll(async () => {
   refuseARunWithoutTheStoriesProjects(run);
   stories = await storyIndex();
 }, indexTimeout);
+
+test(
+  "the story files the check skills run, which scripts/story-files.ts reads from Storybook's main config, are the files of every story Storybook indexes",
+  { tags: ["rule:check-skills-run-every-story"] },
+  () => {
+    const indexed = [...new Set(stories.map(storyFileOf))].sort();
+
+    expect(indexed.length).toBeGreaterThan(0);
+    expect(storyFiles).toEqual(indexed);
+  },
+);
 
 test("the stories projects are one for the light scheme and one for the dark", () => {
   expect(storiesServers.map(({ colorScheme }) => colorScheme).sort()).toEqual(["dark", "light"]);

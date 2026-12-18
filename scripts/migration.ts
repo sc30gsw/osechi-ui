@@ -135,7 +135,7 @@ export function migrationProblems(
   { sourceFiles, sourceText, targets, e2eTestsOnEachTarget }: MigrationFacts,
 ): string[] {
   const rowsOf = (file: string) => rows.filter(({ source }) => source === file);
-  const ported = rows.filter((row): row is PortedRow => row.status === "ported");
+  const ported = rows.filter((row) => row.status === "ported");
   const said = (listed: readonly { target: string; count: number }[]) =>
     `e2e list gives ${listed.map(({ target, count }) => `${count} on ${target}`).join(", ")}`;
   return [

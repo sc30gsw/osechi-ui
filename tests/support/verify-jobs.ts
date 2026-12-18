@@ -164,7 +164,7 @@ function scriptProblems(script: string, entries: readonly Entry[]): string[] {
   const given = slices.filter((slice) => slice !== undefined);
   if (given.length !== slices.length) {
     return [
-      `the e2e matrix runs ${script} with arguments that are not --target and --shard alone.`,
+      `the e2e matrix runs ${script} with arguments that are not --target, --shard and --workers, in that order and written with single spaces.`,
     ];
   }
   const byTarget = Map.groupBy(given, ({ target }) => target ?? "");
@@ -174,8 +174,8 @@ function scriptProblems(script: string, entries: readonly Entry[]): string[] {
     ...(given.some((slice) => slice.workers !== workers)
       ? [
           workers === undefined
-            ? `the e2e matrix gives ${script} a worker count, which its config sets.`
-            : `the e2e matrix runs ${script} with a worker count other than --workers ${workers}.`,
+            ? `the e2e matrix gives ${script} --workers, which its config sets.`
+            : `the e2e matrix must give every ${script} entry --workers ${workers}.`,
         ]
       : []),
     ...(everyEngineAtOnce ? [""] : engineNames).flatMap((target) =>

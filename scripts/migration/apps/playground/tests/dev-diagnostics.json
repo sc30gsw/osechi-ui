@@ -8,7 +8,7 @@
     ],
     "status": "ported",
     "e2e": "apps/playground/tests/dev/dev-diagnostics.e2e.ts",
-    "note": "The browser and development-server cases port. Each target gets a development server of its own because e2e assigns free ports per target. The fifth test is new: the page loads no Solid performance tracks"
+    "note": "The browser and development-server cases port. Each target gets a development server of its own because e2e assigns free ports per target. The test \"the development page loads no Solid performance tracks and paints no timeline entry\" is new"
   },
   {
     "tests": ["no upstream exception is past its expiry date"],

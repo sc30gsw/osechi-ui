@@ -22,6 +22,6 @@
       "the server renders the regions and lines the page shows, and probes the client has not claimed yet"
     ],
     "status": "stays",
-    "note": "notPlaywright"
+    "note": "Vitest runs it without driving Playwright itself, so it stays outside the migration"
   }
 ]

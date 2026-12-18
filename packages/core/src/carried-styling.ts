@@ -1,0 +1,41 @@
+import type { OsechiTheme } from "#/src/create-theme.ts";
+import type { StylesApiProps } from "#/src/part-props.ts";
+
+type PropsEveryFunctionAccepts = never;
+
+export type StylesApiInput = Pick<
+  StylesApiProps<Readonly<Record<string, unknown>>, PropsEveryFunctionAccepts>,
+  "classes" | "styles" | "vars" | "attributes" | "unstyled"
+>;
+
+export type CarriedStyling<OwnPart extends string = string, OuterPart extends string = string> = {
+  readonly component: string;
+  readonly from: StylesApiInput;
+  readonly parts: { readonly [Part in OwnPart]?: OuterPart };
+  readonly theme: () => OsechiTheme;
+  readonly passesUnstyled: boolean;
+};
+
+export type Carrier<OuterPart extends string> = <OwnPart extends string>(
+  parts: CarriedStyling<OwnPart, OuterPart>["parts"],
+) => CarriedStyling<OwnPart, OuterPart>;
+
+export function carrierOf(
+  component: string,
+  from: StylesApiInput,
+  theme: () => OsechiTheme,
+  { passesUnstyled }: { readonly passesUnstyled: boolean },
+): <OwnPart extends string, OuterPart extends string>(
+  parts: CarriedStyling<OwnPart, OuterPart>["parts"],
+) => CarriedStyling<OwnPart, OuterPart> {
+  return (parts) => ({ component, from, parts, theme, passesUnstyled });
+}
+
+export function carriedAs(
+  carried: CarriedStyling | undefined,
+  name: string,
+): (CarriedStyling & { readonly as: string }) | undefined {
+  const as =
+    carried !== undefined && Object.hasOwn(carried.parts, name) ? carried.parts[name] : undefined;
+  return carried === undefined || as === undefined ? undefined : { ...carried, as };
+}

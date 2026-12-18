@@ -8,6 +8,7 @@ import {
   type FilledColorKey,
   type FilledColorOption,
 } from "#/src/colors.ts";
+import { type CarriedStyling, carriedAs, type StylesApiInput } from "#/src/carried-styling.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { type Variables } from "#/src/variables.ts";
 import { isGiven, type OsechiTheme, type ThemeEntry, themeEntryOf } from "#/src/create-theme.ts";
@@ -42,6 +43,7 @@ import {
   variablesResolver,
 } from "#/src/style-props.ts";
 
+export { carrierOf } from "#/src/carried-styling.ts";
 export {
   type DefaultValues,
   defaultsOf,
@@ -91,36 +93,6 @@ type OtherPart<Styles> = Exclude<keyof Styles, typeof rootPart> & string;
 type CarriedPartOf<Props, Styles> = Props extends { readonly attributes?: infer Given }
   ? Exclude<keyof NonNullable<Given>, keyof Styles> & string
   : never;
-
-type PropsEveryFunctionAccepts = never;
-
-type StylesApiInput = Pick<
-  StylesApiProps<Readonly<Record<string, unknown>>, PropsEveryFunctionAccepts>,
-  "classes" | "styles" | "vars" | "attributes" | "unstyled"
->;
-
-export type CarriedStyling<OwnPart extends string = string, OuterPart extends string = string> = {
-  readonly component: string;
-  readonly from: StylesApiInput;
-  readonly parts: { readonly [Part in OwnPart]?: OuterPart };
-  readonly theme: () => OsechiTheme;
-  readonly passesUnstyled: boolean;
-};
-
-export type Carrier<OuterPart extends string> = <OwnPart extends string>(
-  parts: CarriedStyling<OwnPart, OuterPart>["parts"],
-) => CarriedStyling<OwnPart, OuterPart>;
-
-export function carrierOf(
-  component: string,
-  from: StylesApiInput,
-  theme: () => OsechiTheme,
-  { passesUnstyled }: { readonly passesUnstyled: boolean },
-): <OwnPart extends string, OuterPart extends string>(
-  parts: CarriedStyling<OwnPart, OuterPart>["parts"],
-) => CarriedStyling<OwnPart, OuterPart> {
-  return (parts) => ({ component, from, parts, theme, passesUnstyled });
-}
 
 type VariablesOption<Of, Props> = [Of] extends [Variables<infer Rows>]
   ? { readonly variables: { readonly [Variable in keyof Rows & string]: VariableSource<Props> } }
@@ -488,14 +460,8 @@ export function createParts(
         .map(([key, value]) => [ariaName(key), ariaValue(key, value)]),
     );
   };
-  const carriedAs = (name: string): (CarriedStyling & { readonly as: string }) | undefined => {
-    const carried = options?.carried;
-    const as =
-      carried !== undefined && Object.hasOwn(carried.parts, name) ? carried.parts[name] : undefined;
-    return carried === undefined || as === undefined ? undefined : { ...carried, as };
-  };
   const sourcesOf = (name: string): readonly Source[] => {
-    const carried = carriedAs(name);
+    const carried = carriedAs(options?.carried, name);
     return [
       ...(carried === undefined
         ? []
@@ -508,11 +474,11 @@ export function createParts(
     ];
   };
   const carriedAttributes = (name: string, onRoot: boolean): PartAttributes => {
-    const carried = carriedAs(name);
+    const carried = carriedAs(options?.carried, name);
     return carried === undefined ? {} : givenAttributes(carried.from, carried.as, onRoot);
   };
   const partClass = (name: string): JSX.ClassValue => {
-    const carried = carriedAs(name);
+    const carried = carriedAs(options?.carried, name);
     return [
       props.unstyled || (carried !== undefined && carried.passesUnstyled && carried.from.unstyled)
         ? undefined

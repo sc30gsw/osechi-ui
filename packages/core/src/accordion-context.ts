@@ -2,7 +2,7 @@ import type { JSX } from "@solidjs/web";
 import { createContext, useContext } from "solid-js";
 import type { accordion, Behaviour } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
-import type { Carrier } from "#/src/parts.ts";
+import type { Carrier } from "#/src/carried-styling.ts";
 
 export type AccordionVariant = "default" | "contained" | "filled" | "separated";
 

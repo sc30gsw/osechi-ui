@@ -1,7 +1,7 @@
-import { createEffect } from "solid-js";
+import { createEffect, flush } from "solid-js";
 import { describe, expect, test, vi } from "vite-plus/test";
 import { type InputProps } from "#/src/index.ts";
-import { flush, mount, mountForm } from "#/tests/support/harness.ts";
+import { mount, mountForm } from "#/tests/support/harness.ts";
 
 function inputProps(fields: Record<string, unknown>): Record<string, unknown> {
   return {

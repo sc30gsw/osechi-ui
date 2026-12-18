@@ -1,8 +1,8 @@
-import { createEffect, createRoot } from "solid-js";
+import { createEffect, createRoot, flush } from "solid-js";
 import { render } from "@solidjs/web";
 import { afterEach, describe, expect, test, vi } from "vite-plus/test";
 import { createForm, FORM_INDEX } from "#/src/index.ts";
-import { flush, mount, mountForm } from "#/tests/support/harness.ts";
+import { mount, mountForm } from "#/tests/support/harness.ts";
 
 const atLeastTwo = (error: string) => (value: string) => (value.length < 2 ? error : null);
 

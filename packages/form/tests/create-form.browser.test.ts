@@ -1,5 +1,6 @@
+import { flush } from "solid-js";
 import { describe, expect, test, vi } from "vite-plus/test";
-import { flush, mountForm } from "#/tests/support/harness.ts";
+import { mountForm } from "#/tests/support/harness.ts";
 
 describe("values", () => {
   test("sets the given initial values", () => {

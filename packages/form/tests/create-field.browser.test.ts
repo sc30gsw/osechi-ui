@@ -1,7 +1,7 @@
-import { createEffect } from "solid-js";
+import { createEffect, flush } from "solid-js";
 import { describe, expect, test, vi } from "vite-plus/test";
 import { createField, type CreateFieldInput, isNotEmpty } from "#/src/index.ts";
-import { flush, mount, unmount } from "#/tests/support/harness.ts";
+import { mount, unmount } from "#/tests/support/harness.ts";
 
 function mountField<Value, Type extends "input" | "checkbox" | "radio" = "input">(
   options: CreateFieldInput<Value, Type>,

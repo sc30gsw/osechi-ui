@@ -1,6 +1,7 @@
+import { flush } from "solid-js";
 import { describe, expect, test, vi } from "vite-plus/test";
 import { createForm, createFormActions } from "#/src/index.ts";
-import { flush, mountForm, unmount } from "#/tests/support/harness.ts";
+import { mountForm, unmount } from "#/tests/support/harness.ts";
 
 type Values = { name: string; tags: string[] };
 

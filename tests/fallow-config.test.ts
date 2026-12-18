@@ -40,6 +40,7 @@ const nodeOtherValueFlags = new Set([
 ]);
 const shellCommentOrQuote = /"[^"]*"|'[^']*'|(^|[\s;|&])#.*$/g;
 const globCharacters = /[*?[{]/;
+const chartOrView = /\.(chart|view)\.ts$/;
 const e2eTestGlobs = [e2eConfig, devE2eConfig, storybookE2eConfig, stylexE2eConfig].map(
   ({ tests }) => tests,
 );
@@ -133,7 +134,17 @@ function matchesAny(file: string, patterns: readonly string[]): boolean {
 }
 
 function isBesideItsModel(file: string): boolean {
-  return existsSync(join(repositoryRoot, file.replace(/\.(chart|view)\.ts$/, ".tla")));
+  return (
+    chartOrView.test(file) && existsSync(join(repositoryRoot, file.replace(chartOrView, ".tla")))
+  );
+}
+
+function isGlobbedSupportFile(file: string, setups: ReadonlySet<string>): boolean {
+  return (
+    matchesAny(file, e2eTestGlobs) ||
+    (file.startsWith("formal/") && isBesideItsModel(file)) ||
+    setups.has(file)
+  );
 }
 
 function isRuleOff(rule: unknown): boolean {
@@ -224,7 +235,7 @@ test(`${configFile} ignores exactly the overrides that pnpm-workspace.yaml sets 
 });
 
 test(
-  `supportEntry in ${configFile} holds the agent kit's copy script, every file outside node_modules/ that a test project of vp run verify names in globalSetup or setupFiles, every e2e test file the tests glob of e2e.config.ts takes, and every script scriptsRunByNodeIn finds in a tracked ${hooksDirectory}* hook`,
+  `supportEntry in ${configFile} holds the agent kit's copy script, every file outside node_modules/ that a test project of vp run verify names in globalSetup or setupFiles, every e2e test file the tests glob of an e2e config takes, and every script scriptsRunByNodeIn finds in a tracked ${hooksDirectory}* hook`,
   { tags: ["rule:fallowrc-json-file-entry"] },
   () => {
     const settings = allProjectSettings(
@@ -234,7 +245,7 @@ test(
       .flatMap(({ globalSetup, setupFiles }) => [...globalSetup, ...setupFiles])
       .filter((file) => !file.split("/").includes("node_modules"));
     const hooks = trackedFiles().filter((file) => file.startsWith(hooksDirectory));
-    const e2eTests = globSync(e2eConfig.tests, { cwd: repositoryRoot });
+    const e2eTests = globSync(e2eTestGlobs, { cwd: repositoryRoot });
     const named = new Set([...projectSetups, copyScript, ...e2eTests, ...runByTheHooks(hooks)]);
     const support = fallowConfig.supportEntry ?? [];
 
@@ -262,12 +273,8 @@ test(
       globCharacters.test(pattern),
     );
     const matched = trackedFiles().filter((file) => matchesAny(file, globs));
-    const isExpected = (file: string) =>
-      matchesAny(file, e2eTestGlobs) ||
-      (file.startsWith("formal/") && isBesideItsModel(file)) ||
-      setups.has(file);
     const strays = matched
-      .filter((file) => !isExpected(file))
+      .filter((file) => !isGlobbedSupportFile(file, setups))
       .map(
         (file) =>
           `${configFile}: a supportEntry glob makes ${file} an entry point, but it is no e2e test an e2e config takes, no chart or view beside its model and no setup file a test project names. Rename a module that other files import out of the glob, or list a file a tool loads by its path in supportEntry.`,
@@ -278,6 +285,14 @@ test(
     expect(strays).toEqual([]);
   },
 );
+
+test("a plain module under formal/ and a chart with no model are no support files a supportEntry glob may match, and a chart beside its model is one", () => {
+  const noSetups = new Set<string>();
+
+  expect(isGlobbedSupportFile("formal/tabs/RovingList.chart.ts", noSetups)).toBe(true);
+  expect(isGlobbedSupportFile("formal/tabs/roving-list.ts", noSetups)).toBe(false);
+  expect(isGlobbedSupportFile("formal/tabs/Orphan.chart.ts", noSetups)).toBe(false);
+});
 
 test(`fallow reports no tracked file that an override in vite.config.ts turning ${defaultExportRule} off lists as unused, so each file a tool loads by convention is an entry point or imported`, () => {
   const patterns = defaultExportFiles();

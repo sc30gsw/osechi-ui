@@ -28,6 +28,7 @@ import {
   stringsIn,
   symbolOf,
   ts,
+  unwrapped,
 } from "#/scripts/syntax.ts";
 import { layoutMembers } from "#/tests/support/primitive-rules/layout-reads.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
@@ -48,7 +49,6 @@ import {
   stylePropTableFile,
   stylesVariable,
   typedSource,
-  unwrapped,
   variablesDefiner,
   variablesFile,
 } from "#/tests/support/library-sources.ts";

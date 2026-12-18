@@ -67,3 +67,19 @@ test("a one-line doc comment and one with a line comment after it both carry @pu
     ),
   );
 });
+
+test("a name whose overloads each carry @public is exported once", rule, () => {
+  expect(
+    barrelOf({
+      "colors.ts": [
+        "/** @public */",
+        "export function tuple(one: string): string[];",
+        "/** @public */",
+        "export function tuple(one: string, other: string): string[];",
+        "export function tuple(...all: string[]): string[] {",
+        "  return all;",
+        "}",
+      ].join("\n"),
+    }),
+  ).toBe('export { tuple } from "#/src/colors.ts";\n');
+});

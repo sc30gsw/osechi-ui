@@ -43,14 +43,12 @@ function namesOf(statement: ts.Statement): string[] {
 }
 
 function publicExportsOf(source: ts.SourceFile): Exported[] {
-  return source.statements.flatMap((statement) =>
-    isPublic(statement)
-      ? namesOf(statement).map((name) => ({
-          name,
-          type: ts.isTypeAliasDeclaration(statement) || ts.isInterfaceDeclaration(statement),
-        }))
-      : [],
-  );
+  const typeOnly = new Map<string, boolean>();
+  for (const statement of source.statements.filter(isPublic)) {
+    const type = ts.isTypeAliasDeclaration(statement) || ts.isInterfaceDeclaration(statement);
+    for (const name of namesOf(statement)) typeOnly.set(name, (typeOnly.get(name) ?? true) && type);
+  }
+  return [...typeOnly].map(([name, type]) => ({ name, type }));
 }
 
 function membersOf(name: string, source: ts.SourceFile): Member[] {

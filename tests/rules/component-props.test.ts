@@ -1,5 +1,3 @@
-/// <reference types="vite-plus/client" />
-
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import {

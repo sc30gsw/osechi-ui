@@ -1,5 +1,3 @@
-/// <reference types="vite-plus/client" />
-
 import { merged, tablesIn } from "#/spec/collected.ts";
 import type { FunctionSpec, GapItem, LookSpec, OneOf } from "#/spec/format.ts";
 import type { Section } from "#/spec/gaps.ts";

@@ -1,3 +1,12 @@
+declare global {
+  interface ImportMeta {
+    glob<Module>(
+      pattern: string,
+      options: { readonly eager: true },
+    ): Readonly<Record<string, Module>>;
+  }
+}
+
 type Modules<Table> = Readonly<Record<string, Readonly<Record<string, Table>>>>;
 
 type Tables<Row> = readonly (readonly [file: string, table?: Readonly<Record<string, Row>>])[];

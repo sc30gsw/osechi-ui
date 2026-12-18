@@ -1,5 +1,3 @@
-/// <reference types="vite-plus/client" />
-
 import type { JSX } from "@solidjs/web";
 import { merged, tablesIn } from "#/spec/collected.ts";
 import type * as Library from "#/src/index.ts";

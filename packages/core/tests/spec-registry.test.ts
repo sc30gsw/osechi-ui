@@ -1,3 +1,5 @@
+import { globSync, readFileSync } from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { describeLook, type FunctionSpec } from "#/spec/format.ts";
 import { parityGapItems } from "#/spec/gaps.ts";
@@ -21,26 +23,95 @@ test("the registry names the shared foundations and exactly the components the b
   ]).toEqual([]);
 });
 
+function waitedItems(): Set<string> {
+  const waited = new Set<string>(
+    [
+      ...functionSpecs.flatMap(([, spec]) => spec.entries.map(({ status }) => status)),
+      ...lookSpecs.flatMap(([, spec]) => spec.map(({ status }) => status)),
+    ].flatMap((status) => (status === "holds" ? [] : [status.until])),
+  );
+  for (const registered of slots) {
+    for (const slot of [registered.function, registered.look]) {
+      if (typeof slot !== "object") continue;
+      for (const item of [slot.writtenBy, slot.completedBy]) {
+        if (item !== undefined) waited.add(item);
+      }
+    }
+  }
+  return waited;
+}
+
 test(
   "every parity-gap item is one that an entry or a slot of the registry waits on",
   { tags: ["rule:registry-packages-core-spec"] },
   () => {
-    const waited = new Set<string>(
-      [
-        ...functionSpecs.flatMap(([, spec]) => spec.entries.map(({ status }) => status)),
-        ...lookSpecs.flatMap(([, spec]) => spec.map(({ status }) => status)),
-      ].flatMap((status) => (status === "holds" ? [] : [status.until])),
-    );
-    for (const registered of slots) {
-      for (const slot of [registered.function, registered.look]) {
-        if (typeof slot !== "object") continue;
-        for (const item of [slot.writtenBy, slot.completedBy]) {
-          if (item !== undefined) waited.add(item);
-        }
-      }
-    }
+    const waited = waitedItems();
 
     expect(Object.keys(parityGapItems).filter((item) => !waited.has(item))).toEqual([]);
+  },
+);
+
+test(
+  "every item an entry or a slot waits on is declared by a module of packages/core/spec/gaps",
+  { tags: ["rule:registry-packages-core-spec"] },
+  () => {
+    expect(
+      [...waitedItems()]
+        .filter((item) => !Object.hasOwn(parityGapItems, item))
+        .map(
+          (item) =>
+            `${item}: no module of packages/core/spec/gaps declares it. Add it to the parity items of its section's module there.`,
+        ),
+    ).toEqual([]);
+  },
+);
+
+const repositoryRoot = join(import.meta.dirname, "../../..");
+const packageRoot = join(import.meta.dirname, "..");
+const collectors = ["spec/gaps.ts", "spec/registry.ts", "tests/fixtures.ts"].map((file) =>
+  join(packageRoot, file),
+);
+const augmentation = /declare\s+module\s+["']([^"']+)["']/g;
+
+function augmentedModule(file: string, specifier: string): string | undefined {
+  if (specifier.startsWith("#/")) {
+    const root = file.startsWith(`${packageRoot}/`) ? packageRoot : repositoryRoot;
+    return join(root, specifier.slice(2));
+  }
+  return specifier.startsWith(".") ? resolve(dirname(file), specifier) : undefined;
+}
+
+function collectorAugmentations(): { readonly file: string; readonly collector: string }[] {
+  const files = globSync("**/*.{ts,tsx,mts,cts}", {
+    cwd: repositoryRoot,
+    exclude: (path) => /(^|\/)(node_modules|dist|\.git)$/.test(path),
+  }).map((file) => join(repositoryRoot, file));
+  return files.flatMap((file) =>
+    [...readFileSync(file, "utf8").matchAll(augmentation)].flatMap(([, specifier = ""]) => {
+      const collector = augmentedModule(file, specifier);
+      return collector !== undefined && collectors.includes(collector) ? [{ file, collector }] : [];
+    }),
+  );
+}
+
+test(
+  "every augmentation of the gap items, the registry or the fixtures sits in a module that the collector's glob takes",
+  { tags: ["rule:registry-packages-core-spec"] },
+  () => {
+    const augmentations = collectorAugmentations();
+
+    expect(new Set(augmentations.map(({ collector }) => collector))).toEqual(new Set(collectors));
+    expect(
+      augmentations
+        .filter(({ file, collector }) => {
+          const folder = collector.slice(0, -".ts".length);
+          return dirname(file) !== folder || !/\/[^/.]+\.ts$/.test(file);
+        })
+        .map(
+          ({ file, collector }) =>
+            `${relative(repositoryRoot, file)}: augment ${relative(repositoryRoot, collector)} only from a module directly in ${relative(repositoryRoot, collector.slice(0, -".ts".length))}, which its glob collects.`,
+        ),
+    ).toEqual([]);
   },
 );
 

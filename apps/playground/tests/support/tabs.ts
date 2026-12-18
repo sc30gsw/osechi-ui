@@ -122,7 +122,7 @@ type PanelSnapshot = {
   focused: boolean;
 };
 
-type ListSnapshot = { tabs: TabSnapshot[]; panels: PanelSnapshot[] };
+export type ListSnapshot = { tabs: TabSnapshot[]; panels: PanelSnapshot[] };
 
 export type TabsSnapshot = { document: DocumentSnapshot; lists: ListSnapshot[] };
 
@@ -149,7 +149,7 @@ function listSnapshots(lists: Element[]): ListSnapshot[] {
   });
 }
 
-function listsOf(page: Page, list: string): Promise<ListSnapshot[]> {
+export function listsOf(page: Page, list: string): Promise<ListSnapshot[]> {
   return tabList(page, list).evaluateAll(listSnapshots);
 }
 

@@ -18,9 +18,9 @@ import {
   optional,
   panelOf,
   setupOf,
-  snapshotOf,
+  listsOf,
   stateFrom,
-  type TabsSnapshot,
+  type ListSnapshot,
   afterClickByName,
   afterKeyByName,
   tabStopByName,
@@ -69,13 +69,16 @@ async function expectAgreement(model: Model, { page, readyAt }: Real): Promise<v
     shown: model.selected === null ? [] : [panelOf(model.selected)],
   };
   const firstPoll = performance.now();
-  let last: TabsSnapshot | undefined;
+  let last: ListSnapshot[] | undefined;
   try {
     await expect
       .poll(
         async () => {
-          last = await snapshotOf(page, list);
-          return stateFrom(last.lists, list);
+          const readStarted = performance.now();
+          last = await listsOf(page, list);
+          const read = Math.round(performance.now() - readStarted);
+          if (read > 250) process.stderr.write(`probe-slow-read ${read}\n`);
+          return stateFrom(last, list);
         },
         { timeout: 1_000, intervals: [50] },
       )
@@ -87,7 +90,7 @@ async function expectAgreement(model: Model, { page, readyAt }: Real): Promise<v
     );
   }
   if (last === undefined) throw new Error(`${list}: the poll agreed with no snapshot of the page.`);
-  const { active, ariaSelected, tabStops } = stateFrom(last.lists, list);
+  const { active, ariaSelected, tabStops } = stateFrom(last, list);
   expect(
     active,
     "the tabs that carry data-active are the ones whose aria-selected is true",
@@ -363,9 +366,7 @@ const marksItselfThenStreams = [
   `  setTimeout(() => response.end(${JSON.stringify(`<p>${streamedAfterTheMark}</p></body></html>`)}), ${streamsAfterItsMark});`,
   '}).listen(0, "127.0.0.1", function () { console.log(`Listening on http://127.0.0.1:${this.address().port}`); });',
 ].join("\n");
-const routedPages = new Set<Page>();
 async function withItsClientScriptAfter(page: Page, delay: string): Promise<void> {
-  routedPages.add(page);
   await page.route("**/*.js", async (route) => {
     const response = await route.fetch();
     await route.fulfill({ response, body: `${delay}\n${await response.text()}` });
@@ -382,9 +383,7 @@ function playgroundUrl(app: App): string {
   return `${app.baseUrl}/`;
 }
 
-afterEach(async () => {
-  for (const page of routedPages) await page.unrouteAll({ behavior: "ignoreErrors" });
-  routedPages.clear();
+afterEach(() => {
   expect(
     consoleProblemsSinceLastAsked(),
     "the console errors, warnings and page errors that the pages opened through opened reported during this test, or before it in a hook. Fix their cause, or give opened the message a page must report as reportsToTheConsole.",

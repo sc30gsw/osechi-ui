@@ -42,9 +42,13 @@ export const InPlace: Story = {
   },
 };
 
-export const InANodeOfItsOwn: Story = inANodeOfItsOwn(optional);
+const own = inANodeOfItsOwn(optional);
 
-export const GivingRefTheNode: Story = givingRefTheNode(optional);
+export const InANodeOfItsOwn: Story = { ...own, play: own.play };
+
+const givenTheNode = givingRefTheNode(optional);
+
+export const GivingRefTheNode: Story = { ...givenTheNode, play: givenTheNode.play };
 
 export const IntoAnElementBySelector: Story = {
   args: { target: "#story-optional-target", withinPortal: true },

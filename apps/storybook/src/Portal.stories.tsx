@@ -38,7 +38,9 @@ export const SharedNode: Story = {
   },
 };
 
-export const OwnNode: Story = inANodeOfItsOwn(portaled);
+const own = inANodeOfItsOwn(portaled);
+
+export const OwnNode: Story = { ...own, play: own.play };
 
 export const IntoAnElementBySelector: Story = {
   args: { target: "#story-portal-target" },
@@ -55,4 +57,6 @@ export const IntoANodeWhenNoElementMatches: Story = {
   },
 };
 
-export const GivingRefTheNode: Story = givingRefTheNode(portaled);
+const givenTheNode = givingRefTheNode(portaled);
+
+export const GivingRefTheNode: Story = { ...givenTheNode, play: givenTheNode.play };

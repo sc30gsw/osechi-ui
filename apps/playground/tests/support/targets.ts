@@ -1,3 +1,5 @@
+import type { Browser } from "@e2e-dev/web";
+
 type TargetRole =
   | "button"
   | "checkbox"
@@ -66,7 +68,6 @@ async function computedStyleOfNumbered([attribute, number, property]: string[]):
 type Evaluates = {
   evaluate(probe: (attribute: string) => number | null, attribute: string): Promise<number | null>;
   evaluate<Result>(probe: (request: string[]) => Result, request: string[]): Promise<Result>;
-  evaluate<Result>(source: string, request: string[]): Promise<Result>;
 };
 
 type NumberedTarget = {
@@ -113,7 +114,7 @@ function probeTheNumbered<Result>(
 }
 
 export async function evaluateThroughTheNumbers<Result>(
-  page: Evaluates,
+  page: Browser,
   targets: readonly NumberedTarget[],
   probe: (elements: Element[], values: string[]) => Result,
   values: readonly string[] = [],
@@ -127,10 +128,10 @@ export async function evaluateThroughTheNumbers<Result>(
       if (number === null) throw new Error(`a target carries no ${nodeNumber}.`);
       numbers.push(number);
     }
-    return await page.evaluate(
+    return (await page.evaluate(
       `(request) => (${probeTheNumbered.toString()})(${probe.toString()}, request)`,
       [nodeNumber, String(numbers.length), ...numbers, ...values],
-    );
+    )) as Result;
   } finally {
     await page.evaluate(unnumberEveryElement, nodeNumber);
   }

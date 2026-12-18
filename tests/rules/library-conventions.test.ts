@@ -649,7 +649,7 @@ function parameterProblems(name: string, fn: ts.FunctionDeclaration): string[] {
     ...(fn.parameters.length === 1 && (named === "props" || (named === "rawProps" && merged))
       ? []
       : [
-          'take one parameter named "props", or one named "rawProps" that its first statement merges as `const props = withDefaults(defaults, rawProps);`: one const named props, given by withDefaults of parts.ts with that parameter.',
+          'take one parameter named "props", or one named "rawProps" that its first statement merges as `const props = withDefaults(defaults, rawProps);`: one const named props, given by withDefaults of defaults.ts with that parameter.',
         ]),
     ...(parameter?.type?.getText() === parameterType ? [] : [`type props as ${parameterType}.`]),
   ];

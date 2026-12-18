@@ -155,7 +155,7 @@ inEveryEngine((browser) => {
 
       expect(
         await lookOf(button),
-        "packages/core/src/parts.ts: with unstyled, leave out the library's classes, so the Unstyled button looks like the Plain button the library does not style, in every property lookOf reads",
+        "packages/core/src/part-sources.ts: with unstyled, leave out the library's classes, so the Unstyled button looks like the Plain button the library does not style, in every property lookOf reads",
       ).toEqual(await lookOf(opened.page.getByRole("button", { name: "Plain button" })));
       expect((await button.getAttribute("class"))?.split(/\s+/)).toContain(
         builtStableClass("Button", builtRootPart),

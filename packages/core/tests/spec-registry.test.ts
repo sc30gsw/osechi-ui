@@ -73,12 +73,19 @@ const collectors = ["spec/gaps.ts", "spec/registry.ts", "tests/fixtures.ts"].map
 );
 const augmentation = /declare\s+module\s+["']([^"']+)["']/g;
 
-function augmentedModule(file: string, specifier: string): string | undefined {
+function augmentedCollector(file: string, specifier: string): string | undefined {
+  let path: string;
   if (specifier.startsWith("#/")) {
     const root = file.startsWith(`${packageRoot}/`) ? packageRoot : repositoryRoot;
-    return join(root, specifier.slice(2));
+    path = join(root, specifier.slice(2));
+  } else if (specifier.startsWith(".")) {
+    path = resolve(dirname(file), specifier);
+  } else {
+    return undefined;
   }
-  return specifier.startsWith(".") ? resolve(dirname(file), specifier) : undefined;
+  return [path, `${path}.ts`, path.replace(/\.js$/, ".ts")].find((candidate) =>
+    collectors.includes(candidate),
+  );
 }
 
 function collectorAugmentations(): { readonly file: string; readonly collector: string }[] {
@@ -88,8 +95,8 @@ function collectorAugmentations(): { readonly file: string; readonly collector: 
   }).map((file) => join(repositoryRoot, file));
   return files.flatMap((file) =>
     [...readFileSync(file, "utf8").matchAll(augmentation)].flatMap(([, specifier = ""]) => {
-      const collector = augmentedModule(file, specifier);
-      return collector !== undefined && collectors.includes(collector) ? [{ file, collector }] : [];
+      const collector = augmentedCollector(file, specifier);
+      return collector === undefined ? [] : [{ file, collector }];
     }),
   );
 }

@@ -88,7 +88,8 @@ const helperFile =
 const tokenName = /^--osechi-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const libraryEntry = /(?:^|\/)src\/index\.ts$/;
 const builtLibraryFile = "packages/core/tests/built-library.ts";
-const fixturesFile = "packages/core/tests/fixtures/Button.ts";
+const fixturesFile = "packages/core/tests/fixtures.ts";
+const collectedTableFolders = ["packages/core/tests/fixtures", "tests/rules/shown-defaults"];
 const testDirectory = "tests";
 const libraryCode = ["*.{ts,tsx,mjs,js}", "src/**/*.{ts,tsx,mjs,js}"];
 
@@ -510,12 +511,23 @@ function keysOfTheLibrary(type: ts.TypeNode, source: ts.SourceFile): boolean {
   return alias !== undefined && keysOfTheLibrary(alias.type, source);
 }
 
+function mayLeaveComponentsOut(source: ts.SourceFile): boolean {
+  return collectedTableFolders.includes(dirname(relative(repositoryRoot, source.fileName)));
+}
+
 function mappedOverTheLibrary(literal: ts.ObjectLiteralExpression, source: ts.SourceFile): boolean {
   const holder = literal.parent;
   const type =
     ts.isVariableDeclaration(holder) || ts.isSatisfiesExpression(holder) ? holder.type : undefined;
-  const constraint = type && ts.isMappedTypeNode(type) ? type.typeParameter.constraint : undefined;
-  return constraint !== undefined && keysOfTheLibrary(constraint, source);
+  if (type === undefined || !ts.isMappedTypeNode(type)) return false;
+  const optional =
+    type.questionToken !== undefined && type.questionToken.kind !== ts.SyntaxKind.MinusToken;
+  const constraint = type.typeParameter.constraint;
+  return (
+    constraint !== undefined &&
+    keysOfTheLibrary(constraint, source) &&
+    (!optional || mayLeaveComponentsOut(source))
+  );
 }
 
 function componentListsIn(
@@ -540,7 +552,7 @@ function componentListsIn(
 }
 
 test(
-  "no array or object in a test file lists the components by hand, unless the object is typed as a mapped type over the keys of the library's exports",
+  "no array or object in a test file lists the components by hand, unless the object is typed as a mapped type over the keys of the library's exports, optional only in a module the fixtures or the shown defaults collect",
   { tags: ["rule:check-covers-component-reads"] },
   () => {
     const names = components.map(({ name }) => name);
@@ -549,7 +561,7 @@ test(
     const violations = testFiles.flatMap((file, index) =>
       componentListsIn(sources[index], names).map(
         ({ line, listed, kind }) =>
-          `${file}:${line}: this ${kind} lists the components ${listed.join(", ")} by hand. Read the components from the build with builtComponents in ${builtLibraryFile}, and write a per-component table as a mapped type over the library's exports, as each fixture module does, such as ${fixturesFile}, so a flag in it says what sets the ones a test picks out apart.`,
+          `${file}:${line}: this ${kind} lists the components ${listed.join(", ")} by hand. Read the components from the build with builtComponents in ${builtLibraryFile}, and write a per-component table as a mapped type over the library's exports that no ? makes optional, as fixtures does in ${fixturesFile}, so a flag in it says what sets the ones a test picks out apart.`,
       ),
     );
 

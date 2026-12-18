@@ -142,7 +142,7 @@ describe("values", () => {
 });
 
 describe("initialize", () => {
-  test("sets values and the snapshot once, then only clears errors and notifies", () => {
+  test("sets values and the snapshot once, then only clears errors", () => {
     const form = mountForm({ initialValues: { a: 1, b: 2 } });
 
     form.initialize({ a: 3, b: 4 });
@@ -153,9 +153,13 @@ describe("initialize", () => {
     expect(form.getInitialValues()).toStrictEqual({ a: 3, b: 4 });
 
     form.setValues({ a: 1, b: 2 });
+    form.setFieldError("a", "error");
     form.initialize({ a: 5, b: 6 });
+    flush();
 
     expect(form.getValues()).toStrictEqual({ a: 1, b: 2 });
+    expect(form.getInitialValues()).toStrictEqual({ a: 3, b: 4 });
+    expect({ ...form.errors }).toStrictEqual({});
   });
 
   test("calls onValuesChange only the first time", () => {
@@ -200,7 +204,7 @@ describe("reset", () => {
 
     form.reset();
     flush();
-    expect(form.errors).toStrictEqual({});
+    expect({ ...form.errors }).toStrictEqual({});
     expect(form.getValues()).toStrictEqual({ c: 3, d: 4 });
   });
 

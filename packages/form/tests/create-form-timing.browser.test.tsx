@@ -135,7 +135,7 @@ describe("validateInputOnChange", () => {
     });
   });
 
-  test("a write that changes nothing validates nothing, and a validated field keeps its error on change", () => {
+  test("a write that changes nothing validates nothing and keeps the field's error", () => {
     const rule = vi.fn(atLeastTwo("error-a"));
     const form = mountForm({
       validateInputOnChange: true,

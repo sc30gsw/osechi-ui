@@ -214,7 +214,7 @@ describe("a newer validation supersedes an older one", () => {
     const field = form.validateField("a");
     form.reset();
 
-    expect(calls.every(({ signal }) => signal.aborted)).toBe(true);
+    expect(calls.map(({ signal }) => signal.aborted)).toStrictEqual([true, true, true]);
     expect(form.isValidating()).toBe(false);
     for (const each of calls) each.resolve("late");
     expect(await whole).toStrictEqual({ hasErrors: false, errors: {}, superseded: true });

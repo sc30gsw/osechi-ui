@@ -30,7 +30,7 @@ function attributesNamed(html: string, props: readonly string[]): string[] {
 
 function fixturePropsOf(name: string): ConsumerProps {
   if (!isComponentName(name)) {
-    throw new Error(`packages/core/tests/fixtures.ts: add a fixture for ${name}.`);
+    throw new Error(`packages/core/tests/fixtures/${name}.ts: add a fixture for ${name}.`);
   }
   return fixtures[name].props;
 }

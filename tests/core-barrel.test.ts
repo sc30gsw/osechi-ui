@@ -175,3 +175,22 @@ test(
     ]);
   },
 );
+
+test(
+  "a tagged statement that is not one exported declaration with a plain name is an error naming its file",
+  { tags: ["rule:component-one-shape-function"] },
+  () => {
+    const sources = [
+      "/** @public */\nexport const { alpha, beta } = { alpha: 1, beta: 2 };\n",
+      "const alpha = 1;\n/** @public */\nexport { alpha };\n",
+      '/** @public */\nexport { alpha } from "#/src/alpha.ts";\n',
+      "/** @public */\nexport default function alpha() {}\n",
+      "/** @public */\nconst alpha = 1;\n",
+    ];
+    for (const source of sources) {
+      expect(() => barrelOf({ "tagged.ts": source }), source).toThrow(
+        /tagged\.ts: @public tags .* Tag one plain declaration/,
+      );
+    }
+  },
+);

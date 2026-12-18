@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { basename, join } from "node:path";
+import { basename, join, relative } from "node:path";
 import { repositoryRoot } from "#/scripts/repository.ts";
-import { descendants, isExported, nameOf, parseAll, ts } from "#/scripts/syntax.ts";
+import { descendants, isExported, modifierFlags, parseAll, ts } from "#/scripts/syntax.ts";
 
 export const barrelFile = "packages/core/src/index.ts";
 export const readmeFile = "packages/core/README.md";
@@ -30,23 +30,40 @@ function byCodeUnits(one: string, other: string): number {
   return Number(one > other) - Number(one < other);
 }
 
-function isPublic(statement: ts.Statement): boolean {
-  return isExported(statement) && ts.getJSDocTags(statement).some(ts.isJSDocPublicTag);
+function isTagged(statement: ts.Statement): boolean {
+  return ts.getJSDocTags(statement).some(ts.isJSDocPublicTag);
 }
 
-function namesOf(statement: ts.Statement): string[] {
-  if (ts.isVariableStatement(statement)) {
-    return statement.declarationList.declarations.map(({ name }) => name.getText());
+function declaredNames(statement: ts.Statement): readonly (ts.Node | undefined)[] {
+  if (!isExported(statement) || (modifierFlags(statement) & ts.ModifierFlags.Default) !== 0) {
+    return [];
   }
-  const name = nameOf(statement);
-  return name === "" ? [] : [name];
+  return ts.isVariableStatement(statement)
+    ? statement.declarationList.declarations.map(({ name }) => name)
+    : [(statement as { readonly name?: ts.Node }).name];
+}
+
+function isPlainName(name: ts.Node | undefined): name is ts.Identifier {
+  return name !== undefined && ts.isIdentifier(name);
+}
+
+function namesOf(statement: ts.Statement, source: ts.SourceFile): string[] {
+  const names = declaredNames(statement);
+  if (names.length === 0 || !names.every(isPlainName)) {
+    throw new Error(
+      `${relative(repositoryRoot, source.fileName)}: @public tags a statement that is not one exported declaration with a plain name. Tag one plain declaration, such as \`export const name\` or \`export function name\`, not a destructuring pattern, an export list, a re-export or a default export.`,
+    );
+  }
+  return names.map(({ text }) => text);
 }
 
 function publicExportsOf(source: ts.SourceFile): Exported[] {
   const typeOnly = new Map<string, boolean>();
-  for (const statement of source.statements.filter(isPublic)) {
+  for (const statement of source.statements.filter(isTagged)) {
     const type = ts.isTypeAliasDeclaration(statement) || ts.isInterfaceDeclaration(statement);
-    for (const name of namesOf(statement)) typeOnly.set(name, (typeOnly.get(name) ?? true) && type);
+    for (const name of namesOf(statement, source)) {
+      typeOnly.set(name, (typeOnly.get(name) ?? true) && type);
+    }
   }
   return [...typeOnly].map(([name, type]) => ({ name, type }));
 }

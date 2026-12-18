@@ -428,12 +428,6 @@ function receiptProblems(markdown: Markdown, changes: PullRequestChanges | undef
   const owed = changes.coverage.filter(({ base, head }) => base !== head);
   const prose = verificationOf(markdown)?.prose ?? [];
   const lines = prose.filter((each) => each.startsWith(receiptLine));
-  if (lines.length === 0) {
-    return owed.map(
-      ({ skill, head }) =>
-        `${skill} owes a skill-check receipt because its covered tree changed. Take its receipt for ${head} from the CI run of the pushed head, as step 3 of open-pull-request says.`,
-    );
-  }
   const entries = lines
     .flatMap((line) => line.slice(receiptLine.length).split(","))
     .map((entry) => entry.trim())
@@ -609,7 +603,6 @@ function videoProblems(markdown: Markdown, changes: PullRequestChanges | undefin
   return [...malformed, ...repeated, ...missing, ...unneeded, ...stale];
 }
 
-const videoMarker = "<!-- evidence-video -->";
 const attachedVideo = "<!-- evidence-video:sha=";
 
 function videoMarkerProblems(markdown: Markdown): string[] {
@@ -618,9 +611,9 @@ function videoMarkerProblems(markdown: Markdown): string[] {
     (line) => line.startsWith(videoLine) && videoEntryOf(line).kind === "recorded",
   );
   const attached = lines.some((line) => line.startsWith(attachedVideo));
-  return (linked || attached) && !lines.includes(videoMarker)
+  return (linked || attached) && !lines.includes(evidenceMarker)
     ? [
-        `The body has a recorded "${videoLine.trim()}" line, one that names a skill, a commit and an https URL, or an "${attachedVideo}… -->" block, but no line "${videoMarker}". Put that line right after the Video line, so the owner's bot attaches the video. This check cannot read the docs repository, so it asks for the line whenever the body links or holds a video.`,
+        `The body has a recorded "${videoLine.trim()}" line, one that names a skill, a commit and an https URL, or an "${attachedVideo}… -->" block, but no line "${evidenceMarker}". Put that line right after the Video line, so the owner's bot attaches the video. This check cannot read the docs repository, so it asks for the line whenever the body links or holds a video.`,
       ]
     : [];
 }

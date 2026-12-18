@@ -12,6 +12,8 @@ import {
 } from "#/scripts/rule-holdings.ts";
 import {
   levels,
+  maxEnforcedByCellLength,
+  maxRuleCellLength,
   ruleTag,
   rulesOf,
   uncompactRowsOf,
@@ -101,6 +103,28 @@ test("rulesOf refuses missing table, bad header, bad separator, missing cells, e
     expect.stringContaining("AGENTS.md:10 (`empty-enforced`): empty Enforced by cell."),
   ]);
 });
+
+test(
+  "rulesOf refuses a Rule cell or an Enforced by cell over its length limit and names the fix",
+  { tags: ["rule:rules-table-holdings"] },
+  () => {
+    const row = (rule: string, enforcedBy: string) =>
+      [
+        "| Id | Rule | Level | Enforced by |",
+        "| --- | --- | --- | --- |",
+        `| long-row | ${rule} | test | ${enforcedBy} |`,
+      ].join("\n");
+    expect(
+      rulesOf(row("a".repeat(maxRuleCellLength), "b".repeat(maxEnforcedByCellLength))).problems,
+    ).toEqual([]);
+    expect(rulesOf(row("a".repeat(maxRuleCellLength + 1), "`tests/a.test.ts`.")).problems).toEqual([
+      `AGENTS.md:3 (\`long-row\`): the Rule cell is ${maxRuleCellLength + 1} characters, over the limit of ${maxRuleCellLength}. State what the check guards and what it does not see, and move any other detail into the title of a test tagged \`rule:long-row\`.`,
+    ]);
+    expect(rulesOf(row("A rule.", "b".repeat(maxEnforcedByCellLength + 1))).problems).toEqual([
+      expect.stringContaining("the Enforced by cell is"),
+    ]);
+  },
+);
 
 test("uncompactRowsOf flags padded, tight, or tabbed cell borders", () => {
   const mixed = [

@@ -14,6 +14,9 @@ export type Rule = {
 
 type TableLine = { readonly line: number; readonly text: string };
 
+export const maxRuleCellLength = 1000;
+export const maxEnforcedByCellLength = 600;
+
 const kebabCaseId = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const separatorCell = /^-{3,}$/;
 const levelSet: ReadonlySet<string> = new Set(levels);
@@ -156,8 +159,16 @@ function parseRuleRow(
   if (enforcedBy.length === 0) {
     return { problem: `AGENTS.md:${line} (\`${rawId}\`): empty Enforced by cell.` };
   }
+  const tooLong = (name: string, cell: string, limit: number): string | undefined =>
+    cell.length > limit
+      ? `AGENTS.md:${line} (\`${rawId}\`): the ${name} cell is ${cell.length} characters, over the limit of ${limit}. State what the check guards and what it does not see, and move any other detail into the title of a test tagged \`rule:${rawId}\`.`
+      : undefined;
+  const lengthProblem =
+    tooLong("Rule", rule, maxRuleCellLength) ??
+    tooLong("Enforced by", enforcedBy, maxEnforcedByCellLength);
   return {
     rule: { id: rawId as RuleId, line, rule, level: rawLevel, enforcedBy },
+    ...(lengthProblem === undefined ? {} : { problem: lengthProblem }),
   };
 }
 

@@ -16,6 +16,14 @@ const protocolE2eFiles = ["apps/playground/tests/tabs-protocol.e2e.ts"];
 const generatedKeyAndPlace = "for a generated list, key and place on the page";
 const replayFiles = ["apps/playground/tests/tabs.model.e2e.ts"];
 const replayTimeoutMs = 900_000;
+const agentReplay = {
+  tool: "e2e",
+  config: "e2e.dev.config.ts",
+  files: ["apps/playground/tests/dev/tabs-agent.model.e2e.ts"],
+  timeoutMs: replayTimeoutMs,
+} as const;
+const agentAsksForNone =
+  "in Controlled, with the app's value Drafts, focus on no tab, an agent sets no tab: with the app's value Drafts, focus on no tab";
 const sdkRovingFocus = "packages/core/node_modules/@ui-sdk/core/dist/foundation/focus/roving-focus.js";
 
 export default skillChecks({
@@ -28,8 +36,30 @@ export default skillChecks({
     { tool: "e2e", files: protocolE2eFiles, seed: -742600836 },
     { tool: "e2e", files: ["apps/playground/tests/tabs.e2e.ts"] },
     { tool: "e2e", files: replayFiles, timeoutMs: replayTimeoutMs },
+    agentReplay,
   ],
   breaks: [
+    {
+      name: "Tabs let an agent ask for no tab",
+      why: "With allowTabDeactivation off, the list must never ask the app for no tab, whoever sets the value.",
+      edits: [{ file: "packages/core/src/tabs-request.ts", replace: "  return selected !== null || allowTabDeactivation;", with: "  return true;" }],
+      steps: [
+        { run: { tool: "vitest", files: [differential] }, expect: { fail: [{ file: differential, test: "the controlled tabs model takes, from each state it reaches, the steps that tests/support/formal-successors.ts restates" }] } },
+        { run: agentReplay, expect: { fail: [{ file: agentReplay.files[0], test: agentAsksForNone }] } },
+      ],
+    },
+    {
+      name: "Tabs skip the guard",
+      why: "Tabs must refuse an agent's request for no tab before it reaches onChange, not only keep the kernel that says so.",
+      edits: [{ file: "packages/core/src/Tabs.tsx", replace: "      if (!reachesTheApp(selected, props.allowTabDeactivation)) {\n        sdk.cancel();\n        return;\n      }\n", with: "" }],
+      steps: [{ run: agentReplay, expect: { fail: [{ file: agentReplay.files[0], test: agentAsksForNone }] } }],
+    },
+    {
+      name: "the model passes a request for no tab on",
+      why: "The model must state that a list that keeps a tab never asks the app for none.",
+      edits: [{ file: controlled, replace: "IF request # value /\\ ReachesTheApp(request) THEN", with: "IF request # value THEN" }],
+      steps: [{ run: { tool: "tlc", model: controlled }, expect: { fail: [{ file: controlled, saying: "Invariant aListThatKeepsATabNeverAsksForNone is violated" }] } }],
+    },
     {
       name: "the shell does not step over disabled tabs",
       why: "The DOM shell must call the kernel and move focus past disabled tabs.",

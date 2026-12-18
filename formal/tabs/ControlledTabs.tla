@@ -16,7 +16,9 @@ Init ==
   /\ asked = Undefined
   /\ stop = IF value = Null THEN 0 ELSE value
 
-Ask(tab) == asked' = IF tab # value THEN tab ELSE asked
+ReachesTheApp(request) == request # Null \/ List.deselects
+
+Ask(request) == asked' = IF request # value /\ ReachesTheApp(request) THEN request ELSE asked
 
 PressOn(tab) == IF tab # refused THEN Ask(tab) ELSE UNCHANGED asked
 
@@ -50,11 +52,18 @@ appSelectsNone ==
   /\ stop' = 0
   /\ UNCHANGED <<size, follows, refused, asked>>
 
+AgentSets(request) ==
+  /\ asked = Undefined
+  /\ request \in {Null} \cup (0..(size - 1))
+  /\ stop' \in IF focused # Null THEN {stop, focused} ELSE {stop}
+  /\ Ask(request)
+  /\ UNCHANGED <<size, follows, refused, value, focused>>
+
 appHearsTheRequest ==
   /\ asked # Undefined
   /\ IF follows
        THEN /\ value' = asked
-            /\ stop' = IF focused # Null THEN focused ELSE stop
+            /\ stop' = IF focused # Null THEN focused ELSE asked
        ELSE UNCHANGED <<value, stop>>
   /\ asked' = Undefined
   /\ UNCHANGED <<size, follows, refused, focused>>
@@ -71,11 +80,17 @@ press_Home == Press("Home") /\ TRUE
 press_End == Press("End") /\ TRUE
 press_Enter == Press("Enter") /\ TRUE
 press_Space == Press("Space") /\ TRUE
+agent_none == AgentSets(Null) /\ TRUE
+agent_0 == AgentSets(0) /\ TRUE
+agent_1 == AgentSets(1) /\ TRUE
+agent_2 == AgentSets(2) /\ TRUE
+agent_3 == AgentSets(3) /\ TRUE
 
 Next ==
   \/ click_0 \/ click_1 \/ click_2 \/ click_3
   \/ press_ArrowLeft \/ press_ArrowRight \/ press_ArrowUp \/ press_ArrowDown
   \/ press_Home \/ press_End \/ press_Enter \/ press_Space
+  \/ agent_none \/ agent_0 \/ agent_1 \/ agent_2 \/ agent_3
   \/ appSelectsNone
   \/ appHearsTheRequest
 
@@ -84,6 +99,8 @@ Spec == Init /\ [][Next]_vars /\ WF_vars(appHearsTheRequest)
 focusRestsOnATabOfTheList == focused = Null \/ IsEnabled(List, focused)
 
 theValueIsATabOfTheList == value = Null \/ IsEnabled(List, value)
+
+aListThatKeepsATabNeverAsksForNone == List.deselects \/ asked # Null
 
 aHeldListKeepsItsValue == [][follows \/ value' = value]_vars
 

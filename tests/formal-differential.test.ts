@@ -12,6 +12,7 @@ import { stringIn } from "#/scripts/formal/tla-value.ts";
 import {
   accordionSuccessors,
   buttonStatesSuccessors,
+  controlledTabsSuccessors,
   inputStatesSuccessors,
   modalStackSuccessors,
   rovingSuccessors,
@@ -55,7 +56,7 @@ function graphOf(model: Model): Promise<StateGraph> {
 const reachedStates: [Model, number][] = [
   [rovingList, 33_280],
   [stepOver, 8_352],
-  [controlledTabs, 862],
+  [controlledTabs, 2111],
 ];
 
 test.each(reachedStates)(
@@ -96,6 +97,16 @@ test(
   { tags: ["rule:restated-model-tabs-tied"] },
   async () => {
     expect(disagreementsOf(await graphOf(rovingList), rovingList, rovingSuccessors)).toEqual([]);
+  },
+);
+
+test(
+  "the controlled tabs model takes, from each state it reaches, the steps that tests/support/formal-successors.ts restates for a click, a key and the app, and the request reachesTheApp in packages/core/src/tabs-request.ts lets through for an agent that sets the value",
+  { tags: ["rule:restated-model-tabs-tied"] },
+  async () => {
+    expect(
+      disagreementsOf(await graphOf(controlledTabs), controlledTabs, controlledTabsSuccessors),
+    ).toEqual([]);
   },
 );
 

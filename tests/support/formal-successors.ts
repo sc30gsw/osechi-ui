@@ -23,6 +23,16 @@ import { stepPastDisabled } from "#/packages/core/src/roving-step.ts";
 import { reachesTheApp } from "#/packages/core/src/tabs-request.ts";
 import { acceptsTheRequest } from "#/packages/core/src/accordion-request.ts";
 import {
+  bringBackEdge,
+  firstTaking,
+  type FocusAtClose,
+  type FocusSide,
+  guards,
+  newerAfter,
+  returnsFocus,
+  type TrapSignal,
+} from "#/packages/primitives/src/internal-focus-decisions.ts";
+import {
   idleTiming,
   type Timing,
   timingAfter,
@@ -47,6 +57,7 @@ import {
   numberIn,
   numbersIn,
   stringIn,
+  tlaText,
   type TlaValue,
   type Vars,
 } from "#/scripts/formal/tla-value.ts";
@@ -682,6 +693,113 @@ export function validationTimingSuccessors(vars: Vars, step = timingAfter): Succ
         runs: superseded(runs, ["form", "field"]),
         shown: { form: 0, field: 0 },
       }),
+    },
+  ];
+}
+
+type FocusTrap = string;
+
+function trapsIn(value: TlaValue, where: string): FocusTrap[] {
+  if (!Array.isArray(value)) throw new Error(`${where}: the model holds no set of traps.`);
+  return value.map((trap) => stringIn(trap, where));
+}
+
+function perTrapIn(value: TlaValue, where: string): Record<FocusTrap, TlaValue> {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new Error(`${where}: the model holds ${tlaText(value)}, not a value for each trap.`);
+  }
+  return value;
+}
+
+const sorted = (traps: Iterable<FocusTrap>) => [...traps].sort();
+
+export function trapStackSuccessors(vars: Vars): Successor[] {
+  const where = "TrapStack";
+  const doc = perTrapIn(vars.doc, where);
+  const counted = perTrapIn(vars.newer, where);
+  const on = trapsIn(vars.on, where);
+  const order = trapsIn(vars.order, where);
+  const traps = Object.keys(doc).sort();
+  const become = (
+    label: string,
+    trap: FocusTrap,
+    signal: TrapSignal<FocusTrap>,
+    onNow: FocusTrap[],
+  ) => {
+    const newer = Object.fromEntries(
+      traps.map((other) => {
+        const hears = on.includes(other) && other !== trap && doc[other] === doc[trap];
+        if (other === trap) {
+          const fresh: ReadonlySet<FocusTrap> = new Set();
+          return [other, sorted("activated" in signal ? newerAfter(fresh, trap, signal) : fresh)];
+        }
+        const before = new Set(trapsIn(counted[other], where));
+        return [other, sorted(hears ? newerAfter(before, other, signal) : before)];
+      }),
+    );
+    return {
+      label,
+      to: {
+        ...vars,
+        on: sorted(onNow),
+        newer,
+        guarding: onNow.filter((each) => guards(new Set(trapsIn(newer[each], where)))).sort(),
+        order: "activated" in signal ? [...order, trap] : order.filter((each) => each !== trap),
+      },
+    };
+  };
+  return traps.map((trap) =>
+    on.includes(trap)
+      ? become(
+          `release_${trap}`,
+          trap,
+          { released: trap },
+          on.filter((each) => each !== trap),
+        )
+      : become(`activate_${trap}`, trap, { activated: trap }, [...on, trap]),
+  );
+}
+
+const focusSides = ["inside", "before", "after"] as const satisfies readonly FocusSide[];
+
+export function bringBackSuccessors(vars: Vars): Successor[] {
+  const where = "BringBack";
+  if (booleanIn(vars.decided, where)) return [];
+  const named = stringIn(vars.side, where);
+  const side = focusSides.find((each) => each === named);
+  if (side === undefined) throw new Error(`${where}: ${named} is no side of a trap.`);
+  if (!Array.isArray(vars.stops))
+    throw new Error(`${where}: ${tlaText(vars.stops)} is no list of stops.`);
+  const stops = vars.stops.map((stop) => booleanIn(stop, where));
+  const edge = bringBackEdge({
+    guards: booleanIn(vars.guards, where),
+    side,
+    fromOutsideThePage: booleanIn(vars.fromOutsideThePage, where),
+  });
+  const inOrder = stops.map((_, index) => index + 1);
+  const target =
+    edge === undefined
+      ? undefined
+      : firstTaking(edge === "last" ? inOrder.toReversed() : inOrder, (stop) => stops[stop - 1]);
+  const focus = edge === undefined ? "landed" : target === undefined ? "container" : "stop";
+  return [{ label: "bringBack", to: { ...vars, focus, at: target ?? 0, decided: true } }];
+}
+
+const focusPlaces = ["nothing", "body", "insideTheSurface", "elsewhere"] as const;
+
+export function focusReturnSuccessors(vars: Vars): Successor[] {
+  const where = "FocusReturn";
+  if (booleanIn(vars.closed, where)) return [];
+  const focus = stringIn(vars.focus, where);
+  const insideNamed = booleanIn(vars.surfaceGiven, where) ? "inside" : "elsewhere";
+  const place = focusPlaces.find((each) => each === focus);
+  if (place === undefined) throw new Error(`${where}: ${focus} is no place focus can be.`);
+  const at: FocusAtClose = place === "insideTheSurface" ? insideNamed : place;
+  const shouldReturnFocus = booleanIn(vars.shouldReturnFocus, where);
+  return [
+    {
+      label: "close",
+      to: { ...vars, closed: true, returned: returnsFocus(at, () => shouldReturnFocus) },
     },
   ];
 }

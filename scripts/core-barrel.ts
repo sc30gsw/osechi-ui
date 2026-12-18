@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { repositoryRoot } from "#/scripts/repository.ts";
-import { commentsIn, descendants, isExported, nameOf, parseAll, ts } from "#/scripts/syntax.ts";
+import { descendants, isExported, nameOf, parseAll, ts } from "#/scripts/syntax.ts";
 
 export const barrelFile = "packages/core/src/index.ts";
 export const readmeFile = "packages/core/README.md";
@@ -10,7 +10,6 @@ export const writeCommand = "node scripts/core-barrel.ts";
 const sourceDirectory = "packages/core/src";
 const componentModule = /^[A-Z][A-Za-z0-9]*\.tsx$/;
 const otherModule = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.tsx?$/;
-const publicTag = /^\s*(?:\/\*\*|\*)?\s*@public\b/m;
 const lineWidth = 100;
 const componentsHeading = "## Components";
 
@@ -31,12 +30,8 @@ function byCodeUnits(one: string, other: string): number {
   return Number(one > other) - Number(one < other);
 }
 
-function docCommentOf(source: ts.SourceFile, statement: ts.Statement): string | undefined {
-  const start = statement.getStart();
-  return commentsIn(source).find(
-    ({ end, text }) =>
-      text.startsWith("/**") && end <= start && source.text.slice(end, start).trim() === "",
-  )?.text;
+function isPublic(statement: ts.Statement): boolean {
+  return isExported(statement) && ts.getJSDocTags(statement).some(ts.isJSDocPublicTag);
 }
 
 function namesOf(statement: ts.Statement): string[] {
@@ -49,7 +44,7 @@ function namesOf(statement: ts.Statement): string[] {
 
 function publicExportsOf(source: ts.SourceFile): Exported[] {
   return source.statements.flatMap((statement) =>
-    isExported(statement) && publicTag.test(docCommentOf(source, statement) ?? "")
+    isPublic(statement)
       ? namesOf(statement).map((name) => ({
           name,
           type: ts.isTypeAliasDeclaration(statement) || ts.isInterfaceDeclaration(statement),

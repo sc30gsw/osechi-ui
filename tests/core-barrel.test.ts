@@ -46,3 +46,24 @@ test(
     );
   },
 );
+
+test("a one-line doc comment and one with a line comment after it both carry @public", rule, () => {
+  expect(
+    barrelOf({
+      "mix.ts":
+        "/** Mixes two colours. @public */\nexport function mix(one: string): string {\n  return one;\n}\n",
+      "shade.ts": [
+        "/**",
+        " * A shade.",
+        " * @public",
+        " */",
+        "// oxlint-disable-next-line no-magic-numbers",
+        "export const shade = 1;",
+      ].join("\n"),
+    }),
+  ).toBe(
+    ['export { mix } from "#/src/mix.ts";', 'export { shade } from "#/src/shade.ts";', ""].join(
+      "\n",
+    ),
+  );
+});

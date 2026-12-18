@@ -11,11 +11,13 @@ import { join } from "node:path";
 import fc from "fast-check";
 import { expect, test } from "vite-plus/test";
 import {
+  entryOf,
+  ledgerOf,
   migrationFile,
   migrationMarkdown,
   migrationProblems,
   type MigrationRow,
-  migrationRows,
+  readLedger,
 } from "#/scripts/migration.ts";
 import { type E2eListing, e2eListing } from "#/tests/support/e2e-listing.ts";
 import { assertProperty } from "#/tests/support/properties.ts";
@@ -54,14 +56,17 @@ const fixtureFacts = {
   sourceFiles: ["apps/a/tests/a.test.ts", "apps/b/tests/b.test.ts"],
   sourceText: (file: string) => (file.startsWith("apps/") ? fixtureSource : undefined),
   e2eTestsOnEachTarget: (file: string) =>
-    file === "apps/a/tests/a.e2e.ts" ? { chromium: 2, webkit: 2 } : undefined,
+    file === "apps/a/tests/a.e2e.ts"
+      ? { chromium: 2, webkit: 2 }
+      : file === "apps/a/tests/uneven.e2e.ts"
+        ? { chromium: 2, webkit: 1 }
+        : undefined,
 };
 const ported: MigrationRow = {
   source: "apps/a/tests/a.test.ts",
   tests: ["gone"],
   status: "ported",
   e2e: "apps/a/tests/a.e2e.ts",
-  e2eTestsPerTarget: 2,
   note: "",
 };
 const fixtureRows: MigrationRow[] = [
@@ -71,14 +76,14 @@ const fixtureRows: MigrationRow[] = [
 ];
 
 test(
-  "the migration ledger fails a test file with no row, a split file with a row that names no tests, a row for a file that is gone, a status outside the list, a ported test still in its source, an e2e file that does not exist, and an e2e count that is not what e2e list gives",
+  "the migration ledger fails a test file with no row, a split file with a row that names no tests, a row for a file that is gone, a ported test still in its source, an e2e file that does not exist, and an e2e file whose tests differ by target",
   { tags: ["rule:migration-md-generated-ledger"] },
   () => {
     expect(migrationProblems(fixtureRows, fixtureFacts)).toEqual([]);
     const problemsWith = (rows: MigrationRow[]) => migrationProblems(rows, fixtureFacts);
 
     expect(problemsWith(fixtureRows.slice(0, 2))).toEqual([
-      "MIGRATION.md: apps/b/tests/b.test.ts has no row. Add one to scripts/migration.ts.",
+      "MIGRATION.md: apps/b/tests/b.test.ts has no row. Add scripts/migration/apps/b/tests/b.json and run node scripts/write-migration.ts.",
     ]);
     expect(problemsWith([...fixtureRows.slice(1), { ...ported, tests: undefined }])).toContainEqual(
       expect.stringContaining("has several rows, and one of them names no tests"),
@@ -89,44 +94,87 @@ test(
         { source: "apps/c/tests/c.test.ts", status: "todo", note: "" },
       ]),
     ).toContainEqual(expect.stringContaining("names a test file that does not exist"));
-    expect(
-      problemsWith([
-        ...fixtureRows.slice(0, 2),
-        { source: "apps/b/tests/b.test.ts", status: JSON.parse('"done"'), note: "" },
-      ]),
-    ).toContainEqual(
-      expect.stringContaining("has a status that is not one of ported, stays, todo"),
-    );
     expect(problemsWith([{ ...ported, tests: ["moved"] }, ...fixtureRows.slice(1)])).toContainEqual(
       expect.stringContaining('still finds "moved" in the source'),
     );
     expect(
       problemsWith([{ ...ported, e2e: "apps/a/tests/missing.e2e.ts" }, ...fixtureRows.slice(1)]),
     ).toContainEqual(expect.stringContaining("names no e2e file that exists"));
-    expect(problemsWith([{ ...ported, e2eTestsPerTarget: 3 }, ...fixtureRows.slice(1)])).toEqual([
-      "MIGRATION.md: the ported row of apps/a/tests/a.test.ts says 3 e2e tests on each target, but e2e list gives 2 on chromium.",
-      "MIGRATION.md: the ported row of apps/a/tests/a.test.ts says 3 e2e tests on each target, but e2e list gives 2 on webkit.",
+    expect(
+      problemsWith([{ ...ported, e2e: "apps/a/tests/uneven.e2e.ts" }, ...fixtureRows.slice(1)]),
+    ).toEqual([
+      "MIGRATION.md: the ported row of apps/a/tests/a.test.ts names apps/a/tests/uneven.e2e.ts, whose tests differ by target: e2e list gives 2 on chromium, 1 on webkit.",
     ]);
   },
 );
 
-test("the migration ledger holds every source test file, each ported test only in e2e, and the e2e count on each target that e2e list gives", () => {
+test(
+  "the ledger reads one entry per source file, its source from the entry's path, and fails an entry that is not JSON, holds no rows, or has a row with a status outside the list, no note, or a key it does not know, such as a count of e2e tests",
+  { tags: ["rule:migration-md-generated-ledger"] },
+  () => {
+    const entry = (rows: unknown) => ({
+      file: "scripts/migration/apps/a/tests/a.json",
+      text: JSON.stringify(rows),
+    });
+    expect(ledgerOf([entry([{ status: "stays", note: "kept" }])])).toEqual({
+      rows: [{ source: "apps/a/tests/a.test.ts", status: "stays", note: "kept" }],
+      problems: [],
+    });
+    expect(
+      ledgerOf([
+        { file: "scripts/migration/apps/b/tests/b.json", text: '[{"status":"todo","note":""}]' },
+        entry([{ status: "stays", note: "" }]),
+      ]).rows.map(({ source }) => source),
+    ).toEqual(["apps/a/tests/a.test.ts", "apps/b/tests/b.test.ts"]);
+    expect(entryOf("apps/a/tests/a.test.ts")).toBe("scripts/migration/apps/a/tests/a.json");
+
+    const problemOf = (text: string) =>
+      ledgerOf([{ file: "scripts/migration/apps/a/tests/a.json", text }]).problems;
+    expect(problemOf("[")).toEqual([
+      expect.stringMatching(/^scripts\/migration\/apps\/a\/tests\/a\.json: /),
+    ]);
+    expect(problemOf("[]")).toEqual([
+      "scripts/migration/apps/a/tests/a.json: holds no list of rows.",
+    ]);
+    expect(problemOf('[{"status":"done","note":""}]')).toEqual([
+      "scripts/migration/apps/a/tests/a.json: row 1 has a status that is not one of ported, stays, todo.",
+    ]);
+    expect(problemOf('[{"status":"stays"}]')).toEqual([
+      "scripts/migration/apps/a/tests/a.json: row 1 has no note.",
+    ]);
+    expect(
+      problemOf(
+        '[{"status":"ported","e2e":"apps/a/tests/a.e2e.ts","e2eTestsPerTarget":2,"note":""}]',
+      ),
+    ).toEqual([
+      "scripts/migration/apps/a/tests/a.json: row 1 holds e2eTestsPerTarget; a row holds only tests, status, e2e, note, and no count of e2e tests, which e2e list gives.",
+    ]);
+  },
+);
+
+test("the migration ledger holds every source test file, each ported test only in e2e, and each ported row's e2e file with the same tests on every target that e2e list gives", () => {
   const counted = e2eTestsOfEachFile();
-  const problems = migrationProblems(migrationRows, {
-    sourceFiles: globSync(sourceTests, { cwd: repositoryRoot }).sort(),
-    sourceText: (file) =>
-      existsSync(join(repositoryRoot, file))
-        ? readFileSync(join(repositoryRoot, file), "utf8")
-        : undefined,
-    e2eTestsOnEachTarget: (file) => counted.get(file),
-  });
+  const { rows, problems } = readLedger();
 
   expect(counted.size).toBeGreaterThan(0);
-  expect(problems).toEqual([]);
+  expect([
+    ...problems,
+    ...migrationProblems(rows, {
+      sourceFiles: globSync(sourceTests, { cwd: repositoryRoot }).sort(),
+      sourceText: (file) =>
+        existsSync(join(repositoryRoot, file))
+          ? readFileSync(join(repositoryRoot, file), "utf8")
+          : undefined,
+      e2eTestsOnEachTarget: (file) => counted.get(file),
+    }),
+  ]).toEqual([]);
 }, 120_000);
 
-test(`${migrationFile} is the table the ledger in scripts/migration.ts generates, so the file and the ledger never disagree; node scripts/write-migration.ts writes it`, () => {
-  expect(readFileSync(join(repositoryRoot, migrationFile), "utf8")).toBe(migrationMarkdown());
+test(`${migrationFile} is the table node scripts/write-migration.ts writes from the ledger in scripts/migration, so the file and the ledger never disagree`, () => {
+  expect(
+    readFileSync(join(repositoryRoot, migrationFile), "utf8"),
+    `${migrationFile} is not what node scripts/write-migration.ts writes from the ledger in scripts/migration. Run it.`,
+  ).toBe(migrationMarkdown(readLedger().rows));
 });
 
 type Declared =

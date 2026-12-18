@@ -12,7 +12,7 @@ import {
   openerName,
   stackedModals,
 } from "#/src/sections/modal-stack-setups.ts";
-import { caption, focusOn } from "#/tests/support/captions.ts";
+import { stepCaptions } from "#/tests/support/captions.ts";
 import { type GraphReplay, projected, replayGraph } from "#/tests/support/graph-replay.ts";
 import { manuallyOpenedTest as test } from "#/tests/support/e2e-playground.ts";
 import { consoleProblemsSinceLastAsked, opened } from "#/tests/support/opening.ts";
@@ -132,23 +132,8 @@ async function agrees(page: Page, shown: Partial<Seen>): Promise<void> {
 
 const start = initialStateWhere(graph, "formal/modal-stack/ModalStack.tla", () => true);
 
-const component = "Modal.Stack";
-const noPause = 0;
-
 const replay: GraphReplay<Seen> = {
-  recorded: {
-    isolate: async (browser, page) => {
-      if ((await page.locator("#recording-caption").count()) === 0) {
-        await focusOn(browser, "modal-stack", component);
-      }
-    },
-    before: async (browser, told) => {
-      await caption(browser, component, `Step: before. ${told}`, noPause);
-    },
-    after: async (browser, told) => {
-      await caption(browser, component, `Step: after. ${told}`, noPause);
-    },
-  },
+  recorded: stepCaptions("modal-stack", "Modal.Stack"),
   name: where,
   table: stepTable(graph, start, (vars) => ({ stack: numbersIn(vars.stack, where) })),
   actions: {

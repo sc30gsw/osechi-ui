@@ -1,4 +1,5 @@
 import type { Browser } from "@e2e-dev/web";
+import type { Page } from "playwright";
 
 const bannerId = "recording-caption";
 const bannerStyle =
@@ -53,4 +54,18 @@ export async function caption(browser: Browser, component: string, check: string
     },
     [component, check, bannerId, pauseMs],
   );
+}
+
+export function stepCaptions(sectionId: string, component: string) {
+  return {
+    isolate: async (browser: Browser, page: Page) => {
+      if ((await page.locator(`#${bannerId}`).count()) === 0) {
+        await focusOn(browser, sectionId, component);
+      }
+    },
+    before: (browser: Browser, told: string) =>
+      caption(browser, component, `Step: before. ${told}`, 0),
+    after: (browser: Browser, told: string) =>
+      caption(browser, component, `Step: after. ${told}`, 0),
+  };
 }

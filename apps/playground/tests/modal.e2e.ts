@@ -1,28 +1,35 @@
-import { describe } from "@e2e-dev/web";
+import { type Browser, describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { test } from "#/tests/support/e2e-playground.ts";
+import { pressOutside } from "#/tests/support/press-outside.ts";
 import { settled } from "#/tests/support/settled.ts";
 
 const component = "Modal";
+
+async function modalOn(browser: Browser, hydrated: Browser) {
+  await focusOn(browser, "modal", component);
+  const page = playwrightPage(hydrated);
+  const dialog = page.locator("[role=dialog]", { hasText: "Modal content" });
+  const opener = page.getByRole("button", { name: "Open modal" });
+  return {
+    page,
+    dialog,
+    opener,
+    isOpen: () => dialog.evaluate((node) => node.matches(":popover-open")),
+    open: () => opener.click(),
+    click: (name: string) => page.getByRole("button", { name, exact: true }).click(),
+  };
+}
 
 describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
   test("starts closed, opens as a modal over the page, closes each way and stays open on a press inside", async ({
     browser,
     hydrated,
   }) => {
-    await focusOn(browser, "modal", component);
-    const page = playwrightPage(hydrated);
-    const dialog = page.locator("[role=dialog]", { hasText: "Modal content" });
-    const isOpen = () => dialog.evaluate((node) => node.matches(":popover-open"));
-    const opener = page.getByRole("button", { name: "Open modal" });
+    const { page, dialog, isOpen, opener, click } = await modalOn(browser, hydrated);
     const readout = page.getByText(/^The app records the modal as/);
-    const outside = async () => {
-      const size = page.viewportSize();
-      if (size === null) throw new Error("the page has no viewport.");
-      await page.mouse.click(size.width - 6, size.height - 6);
-    };
 
     await caption(browser, component, "Modal: before (closed). The page shows no dialog.");
     expect(await isOpen()).toBe(false);
@@ -56,8 +63,8 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
 
     const closers: [string, () => Promise<void>][] = [
       ["the Escape key", () => page.keyboard.press("Escape")],
-      ["the Close button", () => page.getByRole("button", { name: "Close", exact: true }).click()],
-      ["a press outside the dialog", outside],
+      ["the Close button", () => click("Close")],
+      ["a press outside the dialog", () => pressOutside(page)],
     ];
     for (const [way, close] of closers) {
       if (!(await isOpen())) {
@@ -81,10 +88,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     expected,
     hydrated,
   }) => {
-    await focusOn(browser, "modal", component);
-    const page = playwrightPage(hydrated);
-    const dialog = page.locator("[role=dialog]", { hasText: "Modal content" });
-    const isOpen = () => dialog.evaluate((node) => node.matches(":popover-open"));
+    const { dialog, isOpen, open } = await modalOn(browser, hydrated);
     const styleOfDialog = (property: string) =>
       dialog.evaluate((node, name) => getComputedStyle(node).getPropertyValue(name), property);
 
@@ -94,7 +98,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
       "Tokens: before (closed). Each colour token is set to a sentinel colour of its own, so the page is painted in them.",
     );
     expect(await isOpen()).toBe(false);
-    await page.getByRole("button", { name: "Open modal" }).click();
+    await open();
     await expect.poll(isOpen).toBe(true);
     await caption(
       browser,
@@ -115,14 +119,9 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
   });
 
   test("Escape closes the modal only while Escape closes is on", async ({ browser, hydrated }) => {
-    await focusOn(browser, "modal", component);
-    const page = playwrightPage(hydrated);
-    const dialog = page.locator("[role=dialog]", { hasText: "Modal content" });
-    const isOpen = () => dialog.evaluate((node) => node.matches(":popover-open"));
-    const flip = () => page.getByRole("button", { name: "Escape closes", exact: true }).click();
-    const open = () => page.getByRole("button", { name: "Open modal" }).click();
+    const { page, isOpen, open, click } = await modalOn(browser, hydrated);
 
-    await flip();
+    await click("Escape closes");
     await open();
     await expect.poll(isOpen).toBe(true);
     await page.keyboard.press("Escape");
@@ -132,10 +131,10 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
       "Escape closes: before (off). Escape leaves the dialog open.",
     );
     expect(await isOpen()).toBe(true);
-    await page.getByRole("button", { name: "Close", exact: true }).click();
+    await click("Close");
     await expect.poll(isOpen).toBe(false);
 
-    await flip();
+    await click("Escape closes");
     await open();
     await expect.poll(isOpen).toBe(true);
     await page.keyboard.press("Escape");
@@ -147,23 +146,12 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     browser,
     hydrated,
   }) => {
-    await focusOn(browser, "modal", component);
-    const page = playwrightPage(hydrated);
-    const dialog = page.locator("[role=dialog]", { hasText: "Modal content" });
-    const isOpen = () => dialog.evaluate((node) => node.matches(":popover-open"));
-    const flip = () =>
-      page.getByRole("button", { name: "Press outside closes", exact: true }).click();
-    const open = () => page.getByRole("button", { name: "Open modal" }).click();
-    const outside = async () => {
-      const size = page.viewportSize();
-      if (size === null) throw new Error("the page has no viewport.");
-      await page.mouse.click(size.width - 6, size.height - 6);
-    };
+    const { page, isOpen, open, click } = await modalOn(browser, hydrated);
 
-    await flip();
+    await click("Press outside closes");
     await open();
     await expect.poll(isOpen).toBe(true);
-    await outside();
+    await pressOutside(page);
     await caption(
       browser,
       component,
@@ -173,10 +161,10 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     await page.keyboard.press("Escape");
     await expect.poll(isOpen).toBe(false);
 
-    await flip();
+    await click("Press outside closes");
     await open();
     await expect.poll(isOpen).toBe(true);
-    await outside();
+    await pressOutside(page);
     await caption(
       browser,
       component,
@@ -189,14 +177,10 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     browser,
     hydrated,
   }) => {
-    await focusOn(browser, "modal", component);
-    const page = playwrightPage(hydrated);
-    const dialog = page.locator("[role=dialog]", { hasText: "Modal content" });
-    const isOpen = () => dialog.evaluate((node) => node.matches(":popover-open"));
+    const { page, dialog, isOpen, open, click } = await modalOn(browser, hydrated);
     const closeButton = dialog.getByRole("button", { name: "Close", exact: true });
-    const open = () => page.getByRole("button", { name: "Open modal" }).click();
 
-    await page.getByRole("button", { name: "Close button", exact: true }).click();
+    await click("Close button");
     await open();
     await expect.poll(isOpen).toBe(true);
     await caption(
@@ -208,7 +192,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     await page.keyboard.press("Escape");
     await expect.poll(isOpen).toBe(false);
 
-    await page.getByRole("button", { name: "Close button", exact: true }).click();
+    await click("Close button");
     await open();
     await expect.poll(isOpen).toBe(true);
     await caption(
@@ -222,14 +206,10 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
   });
 
   test("a dim layer covers the page only while Overlay is on", async ({ browser, hydrated }) => {
-    await focusOn(browser, "modal", component);
-    const page = playwrightPage(hydrated);
-    const dialog = page.locator("[role=dialog]", { hasText: "Modal content" });
-    const isOpen = () => dialog.evaluate((node) => node.matches(":popover-open"));
+    const { page, dialog, isOpen, open, click } = await modalOn(browser, hydrated);
     const layer = dialog.locator("xpath=..").locator("[data-slot=dialog-backdrop]");
-    const open = () => page.getByRole("button", { name: "Open modal" }).click();
 
-    await page.getByRole("button", { name: "Overlay", exact: true }).click();
+    await click("Overlay");
     await open();
     await expect.poll(isOpen).toBe(true);
     await caption(browser, component, "Overlay: before (off). The page behind is not dimmed.");
@@ -237,7 +217,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     await page.keyboard.press("Escape");
     await expect.poll(isOpen).toBe(false);
 
-    await page.getByRole("button", { name: "Overlay", exact: true }).click();
+    await click("Overlay");
     await open();
     await expect.poll(isOpen).toBe(true);
     await caption(browser, component, "Overlay: after (on). The page behind is dimmed.");
@@ -252,11 +232,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     browser,
     hydrated,
   }) => {
-    await focusOn(browser, "modal", component);
-    const page = playwrightPage(hydrated);
-    const dialog = page.locator("[role=dialog]", { hasText: "Modal content" });
-    const isOpen = () => dialog.evaluate((node) => node.matches(":popover-open"));
-    const open = () => page.getByRole("button", { name: "Open modal" }).click();
+    const { page, dialog, isOpen, open, click } = await modalOn(browser, hydrated);
     const tabAround = async () => {
       const visited: string[] = [];
       for (let press = 0; press < 5; press += 1) {
@@ -273,7 +249,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
       return visited;
     };
 
-    await page.getByRole("button", { name: "Trap focus", exact: true }).click();
+    await click("Trap focus");
     await open();
     await expect.poll(isOpen).toBe(true);
     const free = await tabAround();
@@ -286,7 +262,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     await dialog.getByRole("button", { name: "Close", exact: true }).click();
     await expect.poll(isOpen).toBe(false);
 
-    await page.getByRole("button", { name: "Trap focus", exact: true }).click();
+    await click("Trap focus");
     await open();
     await expect.poll(isOpen).toBe(true);
     const held = await tabAround();
@@ -303,11 +279,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     browser,
     hydrated,
   }) => {
-    await focusOn(browser, "modal", component);
-    const page = playwrightPage(hydrated);
-    const dialog = page.locator("[role=dialog]", { hasText: "Modal content" });
-    const isOpen = () => dialog.evaluate((node) => node.matches(":popover-open"));
-    const opener = page.getByRole("button", { name: "Open modal" });
+    const { page, isOpen, opener, click } = await modalOn(browser, hydrated);
     const focusedName = () => page.evaluate(() => document.activeElement?.textContent ?? "nothing");
     const openAndEscape = async () => {
       await opener.focus();
@@ -317,7 +289,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
       await expect.poll(isOpen).toBe(false);
     };
 
-    await page.getByRole("button", { name: "Return focus", exact: true }).click();
+    await click("Return focus");
     await openAndEscape();
     await caption(
       browser,
@@ -326,7 +298,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     );
     expect(await focusedName()).not.toBe("Open modal");
 
-    await page.getByRole("button", { name: "Return focus", exact: true }).click();
+    await click("Return focus");
     await openAndEscape();
     await caption(
       browser,
@@ -340,11 +312,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     browser,
     hydrated,
   }) => {
-    await focusOn(browser, "modal", component);
-    const page = playwrightPage(hydrated);
-    const dialog = page.locator("[role=dialog]", { hasText: "Modal content" });
-    const isOpen = () => dialog.evaluate((node) => node.matches(":popover-open"));
-    const open = () => page.getByRole("button", { name: "Open modal" }).click();
+    const { page, dialog, isOpen, open, click } = await modalOn(browser, hydrated);
     const pageScrollLocked = () =>
       page.evaluate(() =>
         [document.documentElement, document.body].some((node) =>
@@ -353,7 +321,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
       );
     const ariaModal = () => dialog.evaluate((node) => node.getAttribute("aria-modal"));
 
-    await page.getByRole("button", { name: "Lock scroll", exact: true }).click();
+    await click("Lock scroll");
     await open();
     await expect.poll(isOpen).toBe(true);
     await caption(
@@ -366,7 +334,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     await page.keyboard.press("Escape");
     await expect.poll(isOpen).toBe(false);
 
-    await page.getByRole("button", { name: "Lock scroll", exact: true }).click();
+    await click("Lock scroll");
     await open();
     await expect.poll(isOpen).toBe(true);
     await caption(
@@ -382,11 +350,10 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     browser,
     hydrated,
   }) => {
-    await focusOn(browser, "modal", component);
-    const page = playwrightPage(hydrated);
+    const { page, click } = await modalOn(browser, hydrated);
     const content = page.locator("[role=dialog] p");
 
-    await page.getByRole("button", { name: "Keep mounted", exact: true }).click();
+    await click("Keep mounted");
     await caption(
       browser,
       component,
@@ -394,7 +361,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     );
     expect(await content.count()).toBe(0);
 
-    await page.getByRole("button", { name: "Keep mounted", exact: true }).click();
+    await click("Keep mounted");
     await caption(
       browser,
       component,
@@ -408,10 +375,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     "Centered puts the dialog in the middle of the page, Full screen makes it fill the page, and the modal tells the app once each time it finished opening and closing",
     { tags: ["rule:modal-motion-on-presence"] },
     async ({ browser, hydrated }) => {
-      await focusOn(browser, "modal", component);
-      const page = playwrightPage(hydrated);
-      const dialog = page.locator("[role=dialog]", { hasText: "Modal content" });
-      const isOpen = () => dialog.evaluate((node) => node.matches(":popover-open"));
+      const { page, dialog, isOpen, open, click } = await modalOn(browser, hydrated);
       const box = () =>
         dialog.evaluate((node) => {
           const { top, bottom, width } = node.getBoundingClientRect();
@@ -419,7 +383,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
         });
       const finished = page.getByText(/^The modal finished opening/);
       const openAndSettle = async () => {
-        await page.getByRole("button", { name: "Open modal" }).click();
+        await open();
         await expect.poll(isOpen).toBe(true);
         await settled(page);
       };
@@ -447,7 +411,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
         .poll(() => finished.textContent())
         .toBe("The modal finished opening 1 times and closing 1 times.");
 
-      await page.getByRole("button", { name: "Centered", exact: true }).click();
+      await click("Centered");
       await openAndSettle();
       await caption(
         browser,
@@ -458,7 +422,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
       expect(Math.abs(centred.above - centred.below)).toBeLessThan(2);
       await close();
 
-      await page.getByRole("button", { name: "Full screen", exact: true }).click();
+      await click("Full screen");
       await openAndSettle();
       await caption(browser, component, "Full screen: after (on). The dialog fills the page.");
       const filled = await box();

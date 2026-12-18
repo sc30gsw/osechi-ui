@@ -3,16 +3,26 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, expect, test } from "vite-plus/test";
-import { barrelFile, coreBarrel, readCoreSources } from "#/scripts/core-barrel.ts";
+import {
+  barrelFile,
+  coreBarrel,
+  coreReadme,
+  readCoreSources,
+  type CoreSources,
+} from "#/scripts/core-barrel.ts";
 import { installedVp, repositoryRoot } from "#/scripts/repository.ts";
 
 const directories: string[] = [];
 
-function barrelOf(files: Readonly<Record<string, string>>): string {
+function sourcesOf(files: Readonly<Record<string, string>>): CoreSources {
   const directory = mkdtempSync(join(tmpdir(), "core-barrel-"));
   directories.push(directory);
   for (const [file, text] of Object.entries(files)) writeFileSync(join(directory, file), text);
-  return coreBarrel(readCoreSources(directory));
+  return readCoreSources(directory);
+}
+
+function barrelOf(files: Readonly<Record<string, string>>): string {
+  return coreBarrel(sourcesOf(files));
 }
 
 afterAll(() => {
@@ -124,5 +134,40 @@ test(
 
     expect(barrel).toBe(formatted);
     expect(barrel.split("\n").filter((line) => line.length > 100)).toHaveLength(1);
+  },
+);
+
+test(
+  "the README lists, in code-unit order, each component no other carries, with the exported members it carries",
+  rule,
+  () => {
+    const sources = sourcesOf({
+      "Zeta.tsx": "export function Zeta() {}\n",
+      "Card.tsx": [
+        "export function Card() {}",
+        "function helper() {}",
+        "Card.Section = CardSection;",
+        "Card.helper = helper;",
+        "Card.Stack = CardStack;",
+      ].join("\n"),
+      "CardSection.tsx": "export function CardSection() {}\n",
+      "card-stack.tsx": "/** @public */\nexport function CardStack() {}\n",
+      "CB.tsx": "export function CB() {}\n",
+    });
+    const readme = coreReadme("# Title\n\n## Components\n\nOld list.\n\n## Next\n", sources);
+
+    expect(readme.split("\n").filter((line) => !line.startsWith("The package"))).toEqual([
+      "# Title",
+      "",
+      "## Components",
+      "",
+      "",
+      "- `CB`, with `CBProps`",
+      "- `Card`, with `CardProps`, carries `Card.Section`, `Card.Stack`",
+      "- `Zeta`, with `ZetaProps`",
+      "",
+      "## Next",
+      "",
+    ]);
   },
 );

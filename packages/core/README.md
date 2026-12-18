@@ -4,7 +4,7 @@ The components of Osechi UI, a component library for Solid 2.0. The components a
 
 ## Components
 
-`node scripts/core-barrel.ts` writes this list and `src/index.ts` from the files in `src`: each component, its props type, and the members it carries, each also exported under its own name, such as `ModalRoot` for `Modal.Root`. The barrel exports by name the declarations of other modules whose doc comment holds `@public`.
+The package exports each component below with its props type, such as `ButtonProps`. Each member a component carries, such as `Modal.Root`, is exported under its own name too, such as `ModalRoot`.
 
 - `Accordion`, with `AccordionProps`, carries `Accordion.Item`, `Accordion.Control`, `Accordion.Panel`, `Accordion.Chevron`
 - `Box`, with `BoxProps`

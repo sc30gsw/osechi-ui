@@ -67,7 +67,8 @@ function membersOf(name: string, source: ts.SourceFile): Member[] {
 export function readCoreSources(directory = join(repositoryRoot, sourceDirectory)): CoreSources {
   const files = readdirSync(directory)
     .filter((file) => componentModule.test(file) || otherModule.test(file))
-    .filter((file) => file !== basename(barrelFile));
+    .filter((file) => file !== basename(barrelFile))
+    .toSorted((one, other) => byCodeUnits(moduleName(one), moduleName(other)));
   const sources = parseAll(files.map((file) => join(directory, file)));
   const modules = files.map((file, index) => {
     const name = moduleName(file);
@@ -79,17 +80,22 @@ export function readCoreSources(directory = join(repositoryRoot, sourceDirectory
       : publicExportsOf(sources[index]);
     return { name, file, exported };
   });
+  const exportedNames = new Set(
+    modules.flatMap(({ exported }) => exported.map(({ name }) => name)),
+  );
   const components = files.flatMap((file, index) =>
     componentModule.test(file)
-      ? [{ name: moduleName(file), members: membersOf(moduleName(file), sources[index]) }]
+      ? [
+          {
+            name: moduleName(file),
+            members: membersOf(moduleName(file), sources[index]).filter(({ component }) =>
+              exportedNames.has(component),
+            ),
+          },
+        ]
       : [],
   );
-  return {
-    modules: modules
-      .filter(({ exported }) => exported.length > 0)
-      .toSorted((one, other) => byCodeUnits(one.name, other.name)),
-    components,
-  };
+  return { modules: modules.filter(({ exported }) => exported.length > 0), components };
 }
 
 function exportStatement({ file, exported }: Module): string {
@@ -119,7 +125,7 @@ function componentsSection(components: readonly Component[]): string {
   return [
     componentsHeading,
     "",
-    `\`${writeCommand}\` writes this list and \`src/index.ts\` from the files in \`src\`: each component, its props type, and the members it carries, each also exported under its own name, such as \`ModalRoot\` for \`Modal.Root\`. The barrel exports by name the declarations of other modules whose doc comment holds \`@public\`.`,
+    "The package exports each component below with its props type, such as `ButtonProps`. Each member a component carries, such as `Modal.Root`, is exported under its own name too, such as `ModalRoot`.",
     "",
     ...components.filter(({ name }) => !carried.has(name)).map(componentLine),
     "",

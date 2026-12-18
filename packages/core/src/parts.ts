@@ -1,4 +1,4 @@
-import { merge, omit } from "solid-js";
+import { createProjection, merge, omit } from "solid-js";
 import {
   ChildProperties,
   createComponent,
@@ -309,9 +309,6 @@ const givenKeys = (layer: Layer) =>
     Object.entries(layer).flatMap(([key, value]) => (fillable(key) && isGiven(value) ? [key] : [])),
   );
 
-const hasKeys = (object: object, keys: ReadonlySet<string>) =>
-  Object.keys(object).length === keys.size && [...keys].every((key) => Object.hasOwn(object, key));
-
 function filled(props: object, keys: ReadonlySet<string>, layers: () => readonly Layer[]): object {
   return Object.defineProperties(
     {},
@@ -340,11 +337,26 @@ export function withDefaults<P extends object, D extends LiteralValues<D>>(
   if (component === undefined) return own as WithDefaults<P, D>;
   const theme = useTheme();
   const entry = () => themeEntryOf(theme(), component).defaultProps;
-  const themed = (previous?: object) => {
-    const keys = givenKeys(entry());
-    return previous !== undefined && hasKeys(previous, keys)
-      ? previous
-      : filled(props, keys, () => [entry(), values]);
+  const themed = () => {
+    const given = createProjection(() =>
+      Object.fromEntries([...givenKeys(entry())].map((key) => [key, true])),
+    );
+    const themedKey = (key: string | symbol): key is string =>
+      typeof key === "string" && key in given;
+    const read = (key: string) =>
+      [props, entry(), values].map((layer) => Reflect.get(layer, key)).find(isGiven);
+    return new Proxy(
+      {},
+      {
+        has: (_, key) => themedKey(key),
+        ownKeys: () => Reflect.ownKeys(given),
+        getOwnPropertyDescriptor: (_, key) =>
+          themedKey(key)
+            ? { configurable: true, enumerable: true, get: () => read(key) }
+            : undefined,
+        get: (_, key) => (themedKey(key) ? read(key) : undefined),
+      },
+    );
   };
   return merge(own, themed) as WithDefaults<P, D>;
 }

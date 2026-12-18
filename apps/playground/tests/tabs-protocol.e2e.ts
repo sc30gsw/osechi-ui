@@ -440,6 +440,7 @@ describe("the tabs protocol", { tags: ["ported"] }, () => {
           [{ list: verticalList, key: "ArrowLeft", at: "theList", wide: true }],
           [{ list: verticalList, key: "ArrowRight", at: "halfway", wide: true }],
           [{ list: verticalList, key: "ArrowDown", at: "theList", wide: false }],
+          [{ list: verticalList, key: "Home", at: "theList", wide: true }],
           [{ list: optionalList, key: "End", at: "bottom", wide: true }],
           [{ list: optionalList, key: "Enter", at: "theList", wide: false }],
         ],

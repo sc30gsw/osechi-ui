@@ -1,6 +1,5 @@
 import { globSync } from "node:fs";
 import { join } from "node:path";
-import type { WebEngine } from "@e2e-dev/web";
 import { defineConfig } from "e2e";
 import { affectedTests } from "#/scripts/affected-e2e.ts";
 import { enginesToVerify } from "#/scripts/browser-engines.mjs";
@@ -49,7 +48,7 @@ export default defineConfig({
   services: { developmentDiagnostics },
   targets: engines.map((engine: string) => ({
     name: engine,
-    engine: playgroundEngines[engine] as WebEngine,
+    engine: playgroundEngines[engine],
     app: developmentPlayground(engine),
   })),
 });

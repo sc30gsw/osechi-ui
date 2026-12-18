@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { createComponent, renderToString } from "@solidjs/web";
 import type { Component } from "solid-js";
@@ -111,9 +111,10 @@ export function componentExports(): string[] {
 export function builtNamed(name: string): Component<ConsumerProps> {
   const built = builtByName[name];
   if (typeof built !== "function") {
-    throw new Error(
-      `packages/core/dist/index.js: export the component ${name}. Run ${writeCommand}, which writes the barrel.`,
-    );
+    const generate = existsSync(join(import.meta.dirname, "../src", `${name}.tsx`))
+      ? ` Run ${writeCommand}, which writes the barrel.`
+      : "";
+    throw new Error(`packages/core/dist/index.js: export the component ${name}.${generate}`);
   }
   return built as Component<ConsumerProps>;
 }

@@ -156,6 +156,12 @@ function appSkillProblems(directory: string): string[] {
     ...writtenListProblems(files, featureFiles),
     ...features.flatMap((file) => featureProblems(files, file)),
     ...documents.flatMap((path) => documentProblems(files, path)),
+    ...documents
+      .filter((path) => path.startsWith("features/") && path.includes("/", "features/".length))
+      .map(
+        (path) =>
+          `${files.where(path)}: put each feature file directly in features/, where the index and \`node scripts/feature-index.ts\` read it.`,
+      ),
   ];
 }
 
@@ -261,6 +267,11 @@ test.each([
     "start the written list with the line",
   ],
   [
+    "puts a feature file in a folder under features/",
+    { "features/extra/notes.md": appSkill["features/load.md"] },
+    "features/extra/notes.md: put each feature file directly in features/",
+  ],
+  [
     "puts a feature's sections out of order",
     { "features/load.md": appSkill["features/load.md"].replace("## Gotchas", "## Gotcha") },
     "a feature has the sections",
@@ -334,13 +345,28 @@ test("the app-skill rule passes an app skill with its six sections and a feature
   await inTemporaryTree({ ...appSkill, [featureMapIndex]: writtenIndex }, (root) => {
     expect(appSkillProblems(root)).toEqual([]);
   });
+  const playground = join(skillsDirectory, "verify-playground");
   expect(
-    readFileSync(join(skillsDirectory, "verify-playground", featureMapIndex), "utf8"),
-  ).toContain(featureListStart);
+    withFeatureList(
+      readFileSync(join(playground, featureMapIndex), "utf8"),
+      featureFilesOf(playground),
+    ),
+  ).not.toBeUndefined();
   expect(appSkillNames.flatMap((name) => appSkillProblems(join(skillsDirectory, name)))).toEqual(
     [],
   );
 });
+
+test(
+  "a feature map whose marker lines each carry a trailing space holds no written list, so the playground's map with such markers fails the check that it holds one",
+  { tags: ["rule:verify-skill-one-kinds"] },
+  () => {
+    const spaced = writtenIndex
+      .replace(featureListStart, `${featureListStart} `)
+      .replace(featureListEnd, `${featureListEnd} `);
+    expect(withFeatureList(spaced, [])).toBeUndefined();
+  },
+);
 
 test(
   "the written-list rule reads its markers as whole lines, so a feature map with CRLF line breaks or with its end marker on the last line and no line break after it passes",

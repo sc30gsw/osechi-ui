@@ -32,11 +32,22 @@ test(
   () => {
     const indexed = [...new Set(stories.map(storyFileOf))].sort();
 
+    const untracked = indexed.filter((file) => !storyFiles.includes(file));
+    const indexedNowhere = storyFiles.filter((file) => !indexed.includes(file));
+
     expect(indexed.length).toBeGreaterThan(0);
-    expect(
-      storyFiles,
-      "storyFiles reads the stories globs of apps/storybook/.storybook/main.ts from the files git tracks: git add a new story file so the check skills run it",
-    ).toEqual(indexed);
+    expect
+      .soft(
+        untracked,
+        "Storybook indexes these story files and git does not track them: git add them so the check skills run them",
+      )
+      .toEqual([]);
+    expect
+      .soft(
+        indexedNowhere,
+        "git tracks these story files and Storybook indexes no story in them: git rm a story file deleted from disk",
+      )
+      .toEqual([]);
   },
 );
 

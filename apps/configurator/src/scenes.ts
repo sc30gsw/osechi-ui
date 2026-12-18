@@ -9,7 +9,7 @@ export function fileNameOf(path: string): string {
   return path.slice(path.lastIndexOf("/") + 1, path.lastIndexOf("."));
 }
 
-function sceneOf([path, demo]: [string, Renders | undefined]): [string, Renders] {
+function demoEntryOf([path, demo]: [string, Renders | undefined]): [string, Renders] {
   if (demo === undefined) {
     throw new Error(`apps/configurator/${path.slice("../".length)}: export the scene as Demo.`);
   }
@@ -17,5 +17,5 @@ function sceneOf([path, demo]: [string, Renders | undefined]): [string, Renders]
 }
 
 export const sceneRenders: Readonly<Record<string, Renders>> = Object.fromEntries(
-  Object.entries(demos).map(sceneOf),
+  Object.entries(demos).map(demoEntryOf),
 );

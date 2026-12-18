@@ -68,18 +68,34 @@ test("a one-line doc comment and one with a line comment after it both carry @pu
   );
 });
 
-test("a name whose overloads each carry @public is exported once", rule, () => {
-  expect(
-    barrelOf({
-      "colors.ts": [
-        "/** @public */",
-        "export function tuple(one: string): string[];",
-        "/** @public */",
-        "export function tuple(one: string, other: string): string[];",
-        "export function tuple(...all: string[]): string[] {",
-        "  return all;",
-        "}",
+test(
+  "a name that several tagged declarations give is exported once, as a value when one is",
+  rule,
+  () => {
+    expect(
+      barrelOf({
+        "colors.ts": [
+          "/** @public */",
+          "export function tuple(one: string): string[];",
+          "/** @public */",
+          "export function tuple(one: string, other: string): string[];",
+          "export function tuple(...all: string[]): string[] {",
+          "  return all;",
+          "}",
+        ].join("\n"),
+        "size.ts": [
+          "/** @public */",
+          "export const Size = 1;",
+          "/** @public */",
+          "export type Size = number;",
+        ].join("\n"),
+      }),
+    ).toBe(
+      [
+        'export { tuple } from "#/src/colors.ts";',
+        'export { Size } from "#/src/size.ts";',
+        "",
       ].join("\n"),
-    }),
-  ).toBe('export { tuple } from "#/src/colors.ts";\n');
-});
+    );
+  },
+);

@@ -23,15 +23,15 @@ It does if it edits any of these:
 
 | Covered code | What the check assumes about it |
 | --- | --- |
-| `packages/core/src/modal-base.ts`: `createModalBase` | `Modal.Root` calls it once, and the members of the Modal read what it returns. Its `opened` is the dialog behaviour's `open` option. A close the user makes (Escape, a press on the backdrop, the Close button) reaches the app's `onClose` once, and a change the app makes to `opened` calls no `onClose`. |
-| `packages/core/src/Modal.tsx`: `Modal`, and `packages/core/src/ModalRoot.tsx`, `packages/core/src/ModalOverlay.tsx`, `packages/core/src/ModalContent.tsx`, `packages/core/src/ModalHeader.tsx`, `packages/core/src/ModalTitle.tsx`, `packages/core/src/ModalCloseButton.tsx` and `packages/core/src/ModalBody.tsx` | `Modal` renders `Modal.Root` and its members, and passes its `opened`, `onClose` and behaviour props to `Modal.Root`. The dialog has one button named `Close`, the `Modal.CloseButton`, which is bound to the dialog behaviour's close slot. |
-| `packages/core/src/modal-motion.ts`: `modalMotion` | It writes the exit transition's duration and delay each as a finite length or as `initial`, which the content and the overlay read as 0ms, so a closing dialog's exit transition ends and the dialog leaves the page. |
+| `packages/core/src/modal-base.ts`: `createModalBase` | Its `opened` is the dialog behaviour's `open` option. A close the user makes reaches the app's `onClose` once, and a change the app makes to `opened` calls no `onClose`. |
+| `packages/core/src/Modal.tsx`: `Modal`, and `packages/core/src/ModalRoot.tsx`, `packages/core/src/ModalOverlay.tsx`, `packages/core/src/ModalContent.tsx`, `packages/core/src/ModalHeader.tsx`, `packages/core/src/ModalTitle.tsx`, `packages/core/src/ModalCloseButton.tsx` and `packages/core/src/ModalBody.tsx` | `Modal` passes its `opened`, `onClose` and behaviour props to `Modal.Root`. The dialog has one button named `Close`, the `Modal.CloseButton`, bound to the dialog behaviour's close slot. |
+| `packages/core/src/modal-motion.ts`: `modalMotion` | The exit transition's duration and delay are finite, so a closing dialog's exit transition ends and the dialog leaves the page. |
 | `packages/core/src/transition-timing.ts`: `createTransitionTiming` | It gives the Modal a finite exit duration, 0 under reduced motion and in the test environment. |
 | `packages/core/src/headless.ts` | It exports the SDK's `dialog` behaviour. |
 | `apps/playground/src/App.tsx` and `apps/playground/src/sections` | The page has one element with the role `dialog` that holds the text `Modal content`, a button named `Open modal`, a first button directly under `main`, a text input named `Name` inside the dialog, which the Modal keeps mounted while closed (`keepMounted`), and a paragraph that starts `The app records the modal as` and ends `opened.` or `closed.` |
-| `apps/playground/tests/modal-protocol.e2e.ts` | It runs the commands against the built app in each installed engine and holds the model of the two facts. It runs the fixed sequences in `everyActionInEachRun` before the generated ones. After each action it calls `settled`. |
-| `apps/playground/tests/support/settled.ts`: `settled` | It waits two frames, then for every running transition and animation that has an end, then two frames more, so a closing dialog has run its exit transition and left the page before the page is compared with the model. |
-| `tests/support` | It runs `vp run -r build` in production mode, with `--cache` inside a skill-check worktree, before any test, which builds the library and the app, and then starts the built app once and gives the test its URL as `playgroundUrl`. `solid-diagnostics-check.ts`, a setup file of the node project, holds each test, and what runs between tests, to no Solid development diagnostic through `tests/support/solid-diagnostics.ts`. |
+| `apps/playground/tests/modal-protocol.e2e.ts` | It runs the commands against the built app and holds the model of the two facts. |
+| `apps/playground/tests/support/settled.ts`: `settled` | A closing dialog has run its exit transition and left the page before the page is compared with the model. |
+| `tests/support` | It builds the library and the app before any test, starts the built app once, and holds each test to no Solid development diagnostic. |
 | `scripts/browser-engines.mjs` | It lists the engines the test runs on, and which of them are installed. |
 | `vite.config.ts` | It sets the test include globs, the global setup and the node project's setup files. |
 | `playwright`, `solid-js`, `@solidjs/signals`, `@solidjs/web`, `@solidjs/compiler`, `@solidjs/vite-plugin` and `fast-check` in the catalog in `pnpm-workspace.yaml` | At the versions the catalog pins. |
@@ -42,17 +42,16 @@ It does if it edits any of these:
 node scripts/run-skill-checks.ts verify-modal-protocol --run
 ```
 
-It takes about fifteen seconds per installed engine, most of it the library and app build that every test run starts with. With `CI` set, all three engines must be installed.
+It takes about fifteen seconds per installed engine, most of it the build that every test run starts with.
 
 ## The tool and why
 
-No model checker runs on a Solid component, so this is not a proof. The test uses fast-check's model-based commands. It runs three fixed sequences first, then sequences of up to ten user actions that fast-check generates, each against the built app in a real browser engine, and after every action compares the page with the model. A failing generated sequence is shrunk to the shortest one that still fails, and a failing fixed sequence is reported whole. Nothing about the modal is modelled by hand beyond the two facts above.
+No model checker runs on a Solid component, so this is not a proof. The test uses fast-check's model-based commands against the built app in a real browser engine, and after every action compares the page with the model. It runs three fixed sequences first, so every action runs in every run, then generated sequences. A failing generated sequence is shrunk to the shortest one that still fails. Nothing about the modal is modelled by hand beyond the two facts above.
 
 ## What a pass covers
 
-- Three fixed sequences per engine per run, the same each run, so every action runs in every run: open and press outside, open and press Escape, and open, press inside, Tab, Shift+Tab, type `ab`, press Close and open again.
-- Then 15 generated sequences per engine per run, drawn from the fixed seed in `checks.ts`. Each sequence starts from a fresh page load.
-- Seven actions: press Open modal, Escape, press outside, press inside, Close button, Tab and Shift+Tab, typing up to six letters in the Name field.
+- Three fixed sequences per engine: open and press outside, open and press Escape, and open, press inside, Tab, Shift+Tab, type `ab`, press Close and open again.
+- The generated sequences per engine, each from a fresh page load, of seven actions: press Open modal, Escape, press outside, press inside, Close button, Tab and Shift+Tab, and typing up to six letters in the Name field.
 
 ## What a pass does not cover
 
@@ -66,7 +65,7 @@ No model checker runs on a Solid component, so this is not a proof. The test use
 
 ## Reading a failure
 
-- **An `expect` fails after `Counterexample`.** This is a real break unless it is listed below. fast-check prints a generated sequence shrunk to the shortest that still fails, such as `[press the Open modal button,press outside the dialog /*replayPath="BF:C"*/]`, and a fixed sequence whole and in double brackets, such as `[[press the Open modal button,press outside the dialog]]`. The message names the observation, such as `the dialog is shown exactly when it is open: expected true to be false`. Report it in those terms. Do not loosen the assertion.
+- **An `expect` fails after `Counterexample`.** This is a real break unless it is listed below. fast-check prints a generated sequence shrunk to the shortest that still fails, such as `[press the Open modal button,press outside the dialog /*replayPath="BF:C"*/]`, and a fixed sequence whole and in double brackets. The message names the observation, such as `the dialog is shown exactly when it is open: expected true to be false`. Report it in those terms. Do not loosen the assertion.
 - **`the dialog is shown exactly when it is open: expected true to be false` straight after a close.** The dialog stays shown while its exit transition runs, and the wait after each action waits only for transitions and animations that have an end. Check that the exit transition still ends.
 - **`focus is on the page behind the open dialog`.** Tab and Shift+Tab may leave the dialog for the browser's own controls, so `document.body` is allowed. An element of the page behind is not.
 - **A timeout in `page.goto` or a click.** The server did not start or the page is not the one in the table. Run `vp run -r build`, then the test.

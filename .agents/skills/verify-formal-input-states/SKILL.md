@@ -9,7 +9,7 @@ description: Model-checks with TLC, on a hand-written TLA+ model, which Input un
 
 Under an `Input.Wrapper`, exactly one mounted Input holds the wrapper's field: the first one created that is still mounted. It keeps the field until it unmounts, and then the next mounted Input takes it. The label names that Input, and only it has the wrapper's id, `aria-describedby`, `aria-labelledby` and `aria-required`. An Input is required natively or by `aria-required`, never both. `withAria={false}` wires nothing. The description comes last in `aria-describedby`, and an Input's look follows its own error, never the wrapper's messages.
 
-`formal/input-states/InputStates.tla` is the hand-written TLA+ specification of that behaviour, for two Inputs. TLC checks every rule of `InputStates.cfg`. The model restates the kernel in `packages/core/src/input-states.ts`, which `Input.Wrapper`'s content calls to keep its mounted Inputs and to wire and style them, and `tests/formal-differential.test.ts` ties the two: from every state TLC reaches, the steps the kernel gives are the steps the model takes.
+`formal/input-states/InputStates.tla` specifies it for two Inputs. From every state TLC reaches, `tests/formal-differential.test.ts` requires the steps of the kernel in `packages/core/src/input-states.ts` to be the model's steps.
 
 ## Covered code
 
@@ -38,7 +38,6 @@ node scripts/run-skill-checks.ts verify-formal-input-states
 
 ## Assumptions
 
-- TLC and Java as `scripts/formal/tlc.ts` pins them.
 - Two Inputs stand for any number: the claim only compares the first mounted Input with the rest.
 - Both Inputs take the same props, and the label and the description are always given, so the count of states stays one a reader can check by hand.
 - The look is modelled for an Input's own error with `withErrorStyles` on. An Input's own `success`, `withSuccessStyles` and `withErrorStyles={false}` are not modelled: `inputLook` is replayed for the error and the rest look only.

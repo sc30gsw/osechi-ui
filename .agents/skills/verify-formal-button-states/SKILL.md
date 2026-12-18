@@ -9,7 +9,7 @@ description: Model-checks the loading, disabled, data-disabled, focus and click 
 
 A Button never calls `onClick` while it is disabled or loading, takes focus unless it is disabled, shows its loading state to assistive technology, and keeps its loader mounted until the leaving transition ends.
 
-`formal/button-states/ButtonStates.tla` is the hand-written TLA+ specification of that behaviour. TLC checks every rule of `ButtonStates.cfg`. The model restates the kernel in `packages/core/src/button-states.ts`, which `Button` calls, and `tests/formal-differential.test.ts` ties the two: from every state TLC reaches, the steps the kernel gives are the steps the model takes.
+`formal/button-states/ButtonStates.tla` specifies it. From every state TLC reaches, `tests/formal-differential.test.ts` requires the steps of the kernel in `packages/core/src/button-states.ts` to be the model's steps.
 
 ## Covered code
 
@@ -36,7 +36,6 @@ node scripts/run-skill-checks.ts verify-formal-button-states
 
 ## Assumptions
 
-- TLC and Java as `scripts/formal/tlc.ts` pins them.
 - A transition ends only while the loader is entering or leaving, and every one that starts ends. A `loading` flip reversed within two animation frames can skip the end, and the next change of `loading` brings the phase back in step.
 - A Button is not given `disabled` while it has focus. Whether and how a browser moves focus off a Button that becomes disabled differs by engine, and the library leaves it to the browser, so the model leaves that step out.
 

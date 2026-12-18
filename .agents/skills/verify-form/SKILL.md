@@ -13,7 +13,7 @@ For any sequence of commands with flushes between some of them, `createForm`'s v
 
 Bound with `getInputProps`, a text input, a textarea, a select, a select with `multiple`, a checkbox and a radio group write the form or the field and show what it holds after the next flush, a numeric radio value stays a number and its radio stays checked, and no Solid development diagnostic fires. On a real `<form>`, a click on the submit button and `requestSubmit()` run `onSubmit`'s handler once with the default prevented, a failed submit focuses the invalid control, and the reset button and `form.reset()` restore the initial values in the form and in every control. `getInputNode(path)` returns the element bound through the `ref` of `getInputProps` that is still in the document, the first in document order, for each form apart.
 
-`useFormContext()` returns the form of the nearest `FormProvider` and throws outside one. Each of the seventeen commands of `createFormActions(name)` reaches every mounted `createForm({ name })` with that name and no other, a form stops listening when its owner is disposed, and a form with no name or no owner listens for nothing. A name with anything but letters, digits and dashes throws.
+`useFormContext()` returns the form of the nearest `FormProvider` and throws outside one. Each command of `createFormActions(name)` reaches every mounted `createForm({ name })` with that name and no other, a form stops listening when its owner is disposed, and a form with no name or no owner listens for nothing. A name with anything but letters, digits and dashes throws.
 
 Every public member renders inside `renderToString` while every browser resource the server test lists throws when read, reads none, and starts no timer: a named form adds its listeners in an effect, which the server never runs.
 
@@ -29,7 +29,7 @@ A stale validation result overwrites a newer one, so a field shows `Required` af
 | --- | --- |
 | `packages/form/src` | `createForm` and `createField` keep their state in `createStaged` of `internal-staged.ts` and step their validations through `timingAfter` of `internal-timing.ts`. `boundInput` in `internal-input.ts` builds the props both bind an input to. `internal-actions.ts` names the action events, adds and removes a form's listeners, and dispatches an action on `window` from a function typed `BrowserCallback`. |
 | `packages/form/tests` | The checks. The model tests draw their sequences with fast-check from the seed in `checks.ts`; `server-render.test.ts` traps the browser resources it lists; `support/harness.ts` mounts each form under a root and fails a test on any Solid development diagnostic. The `.tsx` tests carry type assertions that `vp check` evaluates. |
-| `tests/support/properties.ts` | `assertProperty` runs a property with the seed `OSECHI_PROPERTY_SEED` gives. |
+| `tests/support/properties.ts` | The property runner, `assertProperty`. |
 | `tests/support/solid-diagnostics.ts` | It collects Solid's development diagnostics for the harness. |
 | `tests/support/primitive-rules` | The shared rules of a logic library, which the rules project runs on `packages/form`, accept a role type the library declares in its own source. |
 | `vite.config.ts` | It puts `packages/form/tests/**/*.browser.test.{ts,tsx}` in the browser project, in every installed engine, and the other test files in the node project. |
@@ -50,7 +50,6 @@ No model checker runs on a Solid store, so the agreement with a model is checked
 ## What a pass covers
 
 - For each model test, the generated sequences its `assertProperty` runs per engine, drawn from the fixed seed in `checks.ts`, at the size its `fc.commands` sets, with results of the asynchronous rules arriving in any order.
-- The edge cases each browser test names: an initial value that is an own `undefined`, an equal copy of an object, a rule that throws or rejects, options changed after creation, a radio with numeric values, a list bound to a select with `multiple`, a path a CSS selector cannot hold, two unnamed forms with the same path, an action dispatched before and after the owner is disposed.
 - The ported tests of the reference's single-field tests and its context type tests.
 - Every public member under `renderToString` with the browser resources trapped.
 

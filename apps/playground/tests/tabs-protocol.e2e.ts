@@ -363,7 +363,9 @@ const marksItselfThenStreams = [
   `  setTimeout(() => response.end(${JSON.stringify(`<p>${streamedAfterTheMark}</p></body></html>`)}), ${streamsAfterItsMark});`,
   '}).listen(0, "127.0.0.1", function () { console.log(`Listening on http://127.0.0.1:${this.address().port}`); });',
 ].join("\n");
+const routedPages = new Set<Page>();
 async function withItsClientScriptAfter(page: Page, delay: string): Promise<void> {
+  routedPages.add(page);
   await page.route("**/*.js", async (route) => {
     const response = await route.fetch();
     await route.fulfill({ response, body: `${delay}\n${await response.text()}` });
@@ -380,7 +382,9 @@ function playgroundUrl(app: App): string {
   return `${app.baseUrl}/`;
 }
 
-afterEach(() => {
+afterEach(async () => {
+  for (const page of routedPages) await page.unrouteAll({ behavior: "ignoreErrors" });
+  routedPages.clear();
   expect(
     consoleProblemsSinceLastAsked(),
     "the console errors, warnings and page errors that the pages opened through opened reported during this test, or before it in a hook. Fix their cause, or give opened the message a page must report as reportsToTheConsole.",

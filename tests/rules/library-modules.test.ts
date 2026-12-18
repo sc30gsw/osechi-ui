@@ -89,7 +89,11 @@ const tokenName = /^--osechi-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const libraryEntry = /(?:^|\/)src\/index\.ts$/;
 const builtLibraryFile = "packages/core/tests/built-library.ts";
 const fixturesFile = "packages/core/tests/fixtures.ts";
-const collectedTableFolders = ["packages/core/tests/fixtures", "tests/rules/shown-defaults"];
+const collectedTableFolders = [
+  "packages/core/tests/fixtures",
+  "packages/core/tests/font-family",
+  "tests/rules/shown-defaults",
+];
 const testDirectory = "tests";
 const libraryCode = ["*.{ts,tsx,mjs,js}", "src/**/*.{ts,tsx,mjs,js}"];
 

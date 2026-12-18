@@ -104,7 +104,7 @@ export default skillChecks({
         {
           run: { tool: "tlc", model },
           expect: {
-            fail: [{ file: model, saying: "Action property escapeClosesExactlyWhileOn is violated" }],
+            fail: [{ file: model, saying: "Invariant aModalClosesWhereverItIsAllowedTo is violated" }],
           },
         },
         {

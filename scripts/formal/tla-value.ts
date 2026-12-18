@@ -115,10 +115,11 @@ export function tlaText(value: TlaValue): string {
 export function keyOf(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(keyOf).join(",")}]`;
   if (typeof value === "object" && value !== null) {
-    return `{${Object.entries(value)
-      .filter(([, field]) => field !== undefined)
-      .sort(([one], [other]) => (one < other ? -1 : one > other ? 1 : 0))
-      .map(([name, field]) => `${JSON.stringify(name)}:${keyOf(field)}`)
+    const record: Record<string, unknown> = { ...value };
+    return `{${Object.keys(record)
+      .filter((name) => record[name] !== undefined)
+      .sort()
+      .map((name) => `${JSON.stringify(name)}:${keyOf(record[name])}`)
       .join(",")}}`;
   }
   return value === undefined ? "undefined" : JSON.stringify(value);

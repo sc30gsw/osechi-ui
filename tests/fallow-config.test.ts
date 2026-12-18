@@ -1,11 +1,14 @@
-import { globSync, readFileSync } from "node:fs";
+import { existsSync, globSync, readFileSync } from "node:fs";
 import { join, matchesGlob, relative, resolve } from "node:path";
 import { expect, test } from "vite-plus/test";
 import e2eConfig from "#/e2e.config.ts";
+import devE2eConfig from "#/e2e.dev.config.ts";
+import storybookE2eConfig from "#/e2e.storybook.config.ts";
+import stylexE2eConfig from "#/e2e.stylex.config.ts";
 import { copyScript } from "#/scripts/agent-kit.ts";
 import { unusedFilesIn } from "#/scripts/fallow-audit.ts";
 import { pnpmSettings } from "#/scripts/pnpm-settings.ts";
-import { exportsOf, parse } from "#/scripts/syntax.ts";
+import { exportsOf, parse, ts } from "#/scripts/syntax.ts";
 import { allProjectSettings } from "#/tests/support/run-settings.ts";
 import { repositoryRoot, trackedFiles } from "#/tests/support/workspace.ts";
 import config from "#/vite.config.ts";
@@ -36,6 +39,10 @@ const nodeOtherValueFlags = new Set([
   "--input-type",
 ]);
 const shellCommentOrQuote = /"[^"]*"|'[^']*'|(^|[\s;|&])#.*$/g;
+const globCharacters = /[*?[{]/;
+const e2eTestGlobs = [e2eConfig, devE2eConfig, storybookE2eConfig, stylexE2eConfig].map(
+  ({ tests }) => tests,
+);
 
 function commandsOf(line: string): string[][] {
   const token = /"([^"]*)"|'([^']*)'|(&&|\|\||[|;&])|(\s+)|([^\s"'|;&]+|["'])/g;
@@ -121,6 +128,31 @@ function runByTheHooks(hooks: readonly string[]): string[] {
   );
 }
 
+function matchesAny(file: string, patterns: readonly string[]): boolean {
+  return patterns.some((pattern) => matchesGlob(file, pattern));
+}
+
+function isDeclaration(statement: ts.Statement): boolean {
+  return (
+    ts.isImportDeclaration(statement) ||
+    ts.isExportDeclaration(statement) ||
+    ts.isFunctionDeclaration(statement) ||
+    ts.isClassDeclaration(statement) ||
+    ts.isInterfaceDeclaration(statement) ||
+    ts.isTypeAliasDeclaration(statement) ||
+    ts.isModuleDeclaration(statement) ||
+    ts.isVariableStatement(statement)
+  );
+}
+
+function runsWhenLoaded(file: string): boolean {
+  return !parse(join(repositoryRoot, file)).statements.every(isDeclaration);
+}
+
+function isBesideItsModel(file: string): boolean {
+  return existsSync(join(repositoryRoot, file.replace(/\.(chart|view)\.ts$/, ".tla")));
+}
+
 function isRuleOff(rule: unknown): boolean {
   const severity = Array.isArray(rule) ? rule[0] : rule;
   return severity === "off" || severity === 0;
@@ -171,14 +203,14 @@ test("a hook command line splits at a separator written alone or glued to a word
   expect(commandsOf(`echo don't`)).toEqual([["echo", "don't"]]);
 });
 
-test(`every file ${configFile} lists in entry, supportEntry and ignoreExports is tracked, every ignoreExports name is exported by its file, and every ignoreFindings pattern matches a tracked file`, () => {
+test(`every entry and supportEntry pattern of ${configFile} matches a tracked file, every file ignoreExports names is tracked, every ignoreExports name is exported by its file, and every ignoreFindings pattern matches a tracked file`, () => {
   const allTracked = trackedFiles();
   const tracked = new Set(allTracked);
-  const listed = [
-    ...(fallowConfig.entry ?? []),
-    ...(fallowConfig.supportEntry ?? []),
-    ...(fallowConfig.ignoreExports ?? []).map(({ file }) => file),
-  ];
+  const entryPatterns = [...(fallowConfig.entry ?? []), ...(fallowConfig.supportEntry ?? [])];
+  const unmatchedEntries = entryPatterns.filter(
+    (pattern) => !allTracked.some((file) => matchesGlob(file, pattern)),
+  );
+  const listed = (fallowConfig.ignoreExports ?? []).map(({ file }) => file);
   const exportProblems = (fallowConfig.ignoreExports ?? []).flatMap(({ file, exports }) => {
     if (!tracked.has(file)) return [];
     const { functions, types, others } = exportsOf(parse(join(repositoryRoot, file)));
@@ -192,7 +224,8 @@ test(`every file ${configFile} lists in entry, supportEntry and ignoreExports is
     (pattern) => !allTracked.some((file) => matchesGlob(file, pattern)),
   );
 
-  expect(listed.length).toBeGreaterThan(0);
+  expect(entryPatterns.length).toBeGreaterThan(0);
+  expect(unmatchedEntries).toEqual([]);
   expect(listed.filter((file) => !tracked.has(file))).toEqual([]);
   expect(exportProblems).toEqual([]);
   expect(unmatchedFindings).toEqual([]);
@@ -225,7 +258,42 @@ test(
     expect(hooks.length).toBeGreaterThan(0);
     expect(named.size).toBeGreaterThan(0);
     expect(e2eTests.length).toBeGreaterThan(0);
-    expect([...named].filter((file) => !support.includes(file))).toEqual([]);
+    expect([...named].filter((file) => !matchesAny(file, support))).toEqual([]);
+  },
+);
+
+test(
+  `every tracked file a glob of supportEntry in ${configFile} matches is a script under scripts/ that runs when loaded, an e2e test file the tests glob of an e2e config takes, a chart or view beside its model in formal/, or a setup file a test project of vp run verify names, so a glob never makes a module an entry point and hides its unused exports`,
+  { tags: ["rule:fallowrc-json-file-entry"] },
+  () => {
+    const settings = allProjectSettings(
+      `whether each setup file a supportEntry glob of ${configFile} matches is named by a test project`,
+    );
+    const setups = new Set(
+      Object.values(settings).flatMap(({ globalSetup, setupFiles }) => [
+        ...globalSetup,
+        ...setupFiles,
+      ]),
+    );
+    const globs = (fallowConfig.supportEntry ?? []).filter((pattern) =>
+      globCharacters.test(pattern),
+    );
+    const matched = trackedFiles().filter((file) => matchesAny(file, globs));
+    const isExpected = (file: string) =>
+      (file.startsWith("scripts/") && runsWhenLoaded(file)) ||
+      matchesAny(file, e2eTestGlobs) ||
+      (file.startsWith("formal/") && isBesideItsModel(file)) ||
+      setups.has(file);
+    const strays = matched
+      .filter((file) => !isExpected(file))
+      .map(
+        (file) =>
+          `${configFile}: a supportEntry glob makes ${file} an entry point, but it is no script that runs when loaded, no e2e test an e2e config takes, no chart or view beside its model and no setup file a test project names. Rename it out of the glob, or list it by its path in supportEntry.`,
+      );
+
+    expect(globs.length).toBeGreaterThan(0);
+    expect(matched.length).toBeGreaterThan(0);
+    expect(strays).toEqual([]);
   },
 );
 

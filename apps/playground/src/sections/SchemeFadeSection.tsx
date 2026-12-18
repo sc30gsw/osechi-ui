@@ -93,3 +93,5 @@ export function SchemeFadeSection() {
     </section>
   );
 }
+
+SchemeFadeSection.pageOrder = 140;

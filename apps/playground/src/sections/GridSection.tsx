@@ -111,3 +111,5 @@ export function GridSection() {
     </Box>
   );
 }
+
+GridSection.pageOrder = 300;

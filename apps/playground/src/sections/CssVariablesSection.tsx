@@ -84,3 +84,5 @@ export function CssVariablesSection() {
     </section>
   );
 }
+
+CssVariablesSection.pageOrder = 150;

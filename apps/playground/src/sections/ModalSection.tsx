@@ -62,3 +62,5 @@ export function ModalSection() {
     </Box>
   );
 }
+
+ModalSection.pageOrder = 180;

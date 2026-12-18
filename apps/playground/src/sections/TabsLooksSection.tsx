@@ -43,3 +43,5 @@ export function TabsLooksSection() {
     </Box>
   );
 }
+
+TabsLooksSection.pageOrder = 320;

@@ -23,3 +23,5 @@ export function DirectionSection() {
     </Box>
   );
 }
+
+DirectionSection.pageOrder = 380;

@@ -55,3 +55,5 @@ export function ColourVariantsSection() {
     </Box>
   );
 }
+
+ColourVariantsSection.pageOrder = 350;

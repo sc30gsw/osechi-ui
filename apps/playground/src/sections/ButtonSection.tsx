@@ -46,3 +46,5 @@ export function ButtonSection() {
     </>
   );
 }
+
+ButtonSection.pageOrder = 10;

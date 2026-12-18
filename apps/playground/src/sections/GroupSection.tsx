@@ -21,3 +21,5 @@ export function GroupSection() {
     </Box>
   );
 }
+
+GroupSection.pageOrder = 260;

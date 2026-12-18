@@ -77,3 +77,5 @@ export function ThemeColoursSection() {
     </section>
   );
 }
+
+ThemeColoursSection.pageOrder = 170;

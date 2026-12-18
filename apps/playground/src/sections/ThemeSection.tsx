@@ -12,3 +12,5 @@ export function ThemeSection() {
     </section>
   );
 }
+
+ThemeSection.pageOrder = 330;

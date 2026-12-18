@@ -242,3 +242,5 @@ export function TabsSection() {
     </Box>
   );
 }
+
+TabsSection.pageOrder = 310;

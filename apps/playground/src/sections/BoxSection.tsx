@@ -34,3 +34,5 @@ export function BoxSection() {
     </Box>
   );
 }
+
+BoxSection.pageOrder = 210;

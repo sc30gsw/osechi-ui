@@ -10,3 +10,5 @@ export function TextInputSection() {
     </>
   );
 }
+
+TextInputSection.pageOrder = 130;

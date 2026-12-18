@@ -65,3 +65,5 @@ export function SimpleGridSection() {
     </Box>
   );
 }
+
+SimpleGridSection.pageOrder = 290;

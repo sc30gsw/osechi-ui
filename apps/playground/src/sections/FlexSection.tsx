@@ -24,3 +24,5 @@ export function FlexSection() {
     </Box>
   );
 }
+
+FlexSection.pageOrder = 270;

@@ -16,3 +16,5 @@ export function StackSection() {
     </Box>
   );
 }
+
+StackSection.pageOrder = 250;

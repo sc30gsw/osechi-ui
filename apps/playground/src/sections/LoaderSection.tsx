@@ -25,3 +25,5 @@ export function LoaderSection() {
     </section>
   );
 }
+
+LoaderSection.pageOrder = 60;

@@ -28,3 +28,5 @@ export function SpaceSection() {
     </Box>
   );
 }
+
+SpaceSection.pageOrder = 230;

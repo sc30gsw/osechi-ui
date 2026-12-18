@@ -70,3 +70,5 @@ export function ThemeDefaultsSection() {
     </Box>
   );
 }
+
+ThemeDefaultsSection.pageOrder = 340;

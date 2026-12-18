@@ -20,3 +20,5 @@ export function UnstyledButtonSection() {
     </section>
   );
 }
+
+UnstyledButtonSection.pageOrder = 30;

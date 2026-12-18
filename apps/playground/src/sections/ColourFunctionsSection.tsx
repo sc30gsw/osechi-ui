@@ -54,3 +54,5 @@ export function ColourFunctionsSection() {
     </section>
   );
 }
+
+ColourFunctionsSection.pageOrder = 160;

@@ -34,3 +34,5 @@ export function ChangingPropsSection() {
     </>
   );
 }
+
+ChangingPropsSection.pageOrder = 70;

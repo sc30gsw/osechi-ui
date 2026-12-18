@@ -49,3 +49,5 @@ export function StylesApiSection() {
     </Box>
   );
 }
+
+StylesApiSection.pageOrder = 220;

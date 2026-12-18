@@ -26,3 +26,5 @@ export function CloseButtonSection() {
     </section>
   );
 }
+
+CloseButtonSection.pageOrder = 40;

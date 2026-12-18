@@ -52,3 +52,5 @@ export function SizeRadiusMotionSection() {
     </Box>
   );
 }
+
+SizeRadiusMotionSection.pageOrder = 360;

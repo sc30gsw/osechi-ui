@@ -50,3 +50,5 @@ export function ButtonStatesSection() {
     </section>
   );
 }
+
+ButtonStatesSection.pageOrder = 20;

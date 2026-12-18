@@ -94,3 +94,5 @@ export function PrimitivesSection() {
     </section>
   );
 }
+
+PrimitivesSection.pageOrder = 390;

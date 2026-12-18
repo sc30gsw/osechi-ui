@@ -18,3 +18,5 @@ export function CenterSection() {
     </Box>
   );
 }
+
+CenterSection.pageOrder = 240;

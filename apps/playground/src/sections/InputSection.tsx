@@ -77,3 +77,5 @@ export function InputSection() {
     </section>
   );
 }
+
+InputSection.pageOrder = 120;

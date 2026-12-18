@@ -127,3 +127,5 @@ export function ColorSchemeSection() {
     </section>
   );
 }
+
+ColorSchemeSection.pageOrder = 370;

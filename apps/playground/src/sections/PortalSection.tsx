@@ -91,3 +91,5 @@ export function PortalSection() {
     </Box>
   );
 }
+
+PortalSection.pageOrder = 100;

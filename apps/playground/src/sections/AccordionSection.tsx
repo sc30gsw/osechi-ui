@@ -76,3 +76,5 @@ export function AccordionSection() {
     </Box>
   );
 }
+
+AccordionSection.pageOrder = 80;

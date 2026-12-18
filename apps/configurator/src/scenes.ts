@@ -33,7 +33,7 @@ import { Demo as TabsTab } from "#/scenes/TabsTab.tsx";
 import { Demo as Transition } from "#/scenes/Transition.tsx";
 import type { Renders } from "#/src/spec.ts";
 
-/** The scene each part, compound or stateful component is shown in, by its export name. */
+/** The scene each component with a module in `apps/configurator/scenes` is shown in, by its export name. */
 export const sceneRenders: Readonly<Record<string, Renders>> = {
   Accordion,
   AccordionChevron,

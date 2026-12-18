@@ -16,6 +16,7 @@ Of the focus traps that are on in one document, only the one turned on last guar
 | Covered code | What this skill checks |
 | --- | --- |
 | `packages/primitives/src/internal-focus-decisions.ts`: `newerAfter`, `guards`, `bringBackEdge`, `firstTaking`, `returnsFocus` | The pure kernel the focus trap and the focus return decide through. |
+| `packages/primitives/src/internal-focus.ts`: `focusFirst` | The one function that moves focus to the first stop that takes it, which `firstTaking` drives; the bring back replay runs it on real stops. |
 | `packages/primitives/src/create-focus-trap.ts`, `packages/primitives/src/create-focus-return.ts` | The primitives that call the kernel, which the browser replays drive. |
 | `formal/focus` | The models `TrapStack.tla`, `BringBack.tla` and `FocusReturn.tla`, each with its `.cfg`, its chart setup and its view. |
 | `tests/formal-differential.test.ts`, `tests/support/formal-successors.ts`, `packages/primitives/tests/internal-focus-decisions.test.ts` | The kernel replay and the number of states pinned for each model, 128, 360 and 32, and what the kernel does that no model state shows: a trap tells its own token from another's, `firstTaking` tries no candidate after the one that takes, and `returnsFocus` reads `shouldReturnFocus` only where a close may return focus. |

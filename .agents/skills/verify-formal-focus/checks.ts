@@ -22,7 +22,12 @@ const focusReturnStep = (close: string) =>
   `the step the focus return model takes when the surface closes with focus ${close}: focus returns exactly when the model says`;
 
 const inTheBrowser = (file: string) =>
-  ({ tool: "vitest", files: [file], testNamePattern: modelSteps, seed }) as const;
+  ({
+    tool: "vitest",
+    files: [file],
+    testNamePattern: modelSteps,
+    ...(file === trapTest ? { seed } : {}),
+  }) as const;
 
 export default skillChecks({
   run: [

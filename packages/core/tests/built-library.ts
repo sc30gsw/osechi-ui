@@ -6,6 +6,7 @@ import { definedVariables } from "#/build-pipeline.mjs";
 import type * as Colors from "#/src/colors.ts";
 import type * as CreateTheme from "#/src/create-theme.ts";
 import type * as Library from "#/src/index.ts";
+import type * as PartProps from "#/src/part-props.ts";
 import type * as Parts from "#/src/parts.ts";
 import type * as QueryContainer from "#/src/query-container.ts";
 import type * as StableClass from "#/src/stable-class.ts";
@@ -45,9 +46,11 @@ export function isBuiltComponent(exported: unknown): boolean {
   return builtComponentModules.some((module) => Object.values(module).includes(exported));
 }
 
-export const { handledKeys: builtHandledKeys, rootPart: builtRootPart } = (await import(
-  join(dist, "parts.js")
-)) as typeof Parts;
+export const { handledKeys: builtHandledKeys } = (await import(
+  join(dist, "part-props.js")
+)) as typeof PartProps;
+
+export const { rootPart: builtRootPart } = (await import(join(dist, "parts.js"))) as typeof Parts;
 
 const { resolveColor } = (await import(join(dist, "colors.js"))) as typeof Colors;
 

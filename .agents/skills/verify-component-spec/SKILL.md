@@ -9,7 +9,7 @@ description: Checks every entry of the written function spec of the shared found
 
 Each stateless fact of the functional reference holds in the built library, or its entry fails as its pin says until the gap item it names lands.
 
-Every component has a written function spec, or the registry names the parity-gap item that will write it. A spec is data: a `reference`, which lists the reference's props, parts, CSS variables and exports, and a list of `entries`. A later component's spec adds a module of that data and one row in `registry` in `packages/core/spec/registry.ts`.
+Every component has a written function spec, or the registry names the parity-gap item that will write it. A spec is data: a `reference`, which lists the reference's props, parts, CSS variables and exports, and a list of `entries`. A later component's spec adds a module of that data, a module of its rows in `packages/core/spec/registry`, and a module of its gap items in `packages/core/spec/gaps` when an entry waits on one.
 
 Each entry states one stateless promise of the functional reference, which the library matches exactly (Q166, Q209): the DOM, the ARIA, the attributes and the CSS variable names that the component renders for the props its fixture gives. Its `about` names the prop, part, variable or export of the reference that it promises, a shared promise, or every part, and the type takes no name the reference does not list. A fixture's props are typed by the built component's own props, and a prop the build does not take yet goes in `unbuilt`. Each entry is checked by assertions on its rendered fixture. An owner's decision is an entry of its component's spec, tagged `decision`.
 
@@ -55,7 +55,7 @@ A component ships without a feature of the reference and nothing says so, or a f
 | `packages/core/tests/spec-runner.browser.test.ts` | It holds each rule of the runner, the diagnostics gate among them, in every engine. |
 | `packages/core/tests/spec-format.test.ts` | It holds `held` to the rule. |
 | `packages/core/tests/spec-types.test.ts` | It holds the refusals of the types, which `vp check` runs. |
-| `packages/core/tests/spec-registry.test.ts` | It holds the registry to the build, to every gap item, each written spec to its reference's lists, and each document to unique test names. |
+| `packages/core/tests/spec-registry.test.ts` | It holds the registry to the build, to every gap item both ways, each augmentation of the collected interfaces to the folder its collector's glob reads, each written spec to its reference's lists, and each document to unique test names. |
 | `scripts/spec-ledger.ts` | It prints every entry and every behaviour gap item, one line each, with its section, its test name and its status. |
 | `packages/core/tests/built-library.ts`: `componentExports` | The components the build exports. |
 | `tests/support/solid-diagnostics.ts`: `openSolidDiagnosticsGate`, `solidDevelopmentBuildLoaded` | The gate the runner reads Solid's diagnostics through. |

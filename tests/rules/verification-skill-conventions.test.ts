@@ -1,6 +1,12 @@
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { expect, test } from "vite-plus/test";
+import {
+  featureList,
+  featureListEnd,
+  featureListStart,
+  withFeatureList,
+} from "#/scripts/feature-index.ts";
 import { parseMarkdown } from "#/scripts/markdown.ts";
 import {
   coveredCodeHeader,
@@ -55,6 +61,22 @@ function indexProblems({ where, text }: SkillFiles, features: readonly string[])
       .filter((file) => linked.indexOf(file) !== linked.lastIndexOf(file))
       .map((file) => `${where(featureMapIndex)}: it links ${file} more than once.`),
   ];
+}
+
+function writtenListProblems({ where, text }: SkillFiles, features: readonly string[]): string[] {
+  const index = text(featureMapIndex);
+  if (!index.includes(featureListStart)) return [];
+  const written = withFeatureList(
+    index,
+    featureList(features.map((file) => ({ file, text: text(`features/${file}`) }))),
+  );
+  if (written === undefined)
+    return [`${where(featureMapIndex)}: end the written list with the line ${featureListEnd}`];
+  return written === index
+    ? []
+    : [
+        `${where(featureMapIndex)}: the list between its markers is not the one \`node scripts/feature-index.ts\` writes from the feature files beside it. Run it.`,
+      ];
 }
 
 function featureProblems({ where, text }: SkillFiles, file: string): string[] {
@@ -131,6 +153,7 @@ function appSkillProblems(directory: string): string[] {
         ]),
     ...evidenceProblems(files),
     ...indexProblems(files, features),
+    ...writtenListProblems(files, features),
     ...features.flatMap((file) => featureProblems(files, file)),
     ...documents.flatMap((path) => documentProblems(files, path)),
   ];
@@ -181,6 +204,8 @@ const appSkill = {
   ].join("\n"),
 };
 
+const writtenIndex = `# Map\n\n## Features\n\n${featureListStart}\n- [Load](./load.md)\n${featureListEnd}\n`;
+
 test.each([
   [
     "drops a section",
@@ -206,6 +231,29 @@ test.each([
     "links a feature twice",
     { [featureMapIndex]: `${appSkill[featureMapIndex]}- [Again](./load.md).\n` },
     "it links load.md more than once",
+  ],
+  [
+    "writes a line by hand between the markers of its written list",
+    {
+      [featureMapIndex]: writtenIndex.replace(
+        featureListEnd,
+        `- [Gone](./gone.md)\n${featureListEnd}`,
+      ),
+    },
+    "is not the one `node scripts/feature-index.ts` writes",
+  ],
+  [
+    "adds a feature file and does not write its list again",
+    {
+      [featureMapIndex]: writtenIndex,
+      "features/scroll.md": `# Scroll\n${appSkill["features/load.md"].slice("# Load\n".length)}`,
+    },
+    "is not the one `node scripts/feature-index.ts` writes",
+  ],
+  [
+    "starts a written list and does not end it",
+    { [featureMapIndex]: writtenIndex.replace(`${featureListEnd}\n`, "") },
+    "end the written list with the line",
   ],
   [
     "puts a feature's sections out of order",
@@ -274,10 +322,16 @@ test("no verify-* skill records a confirmation commit", () => {
   ).toEqual([]);
 });
 
-test("the app-skill rule passes an app skill with its six sections and a feature map that indexes each feature, and every app skill of the repository has that shape", async () => {
+test("the app-skill rule passes an app skill with its six sections and a feature map that indexes each feature, by hand or in the list `node scripts/feature-index.ts` writes, and every app skill of the repository has that shape, the playground's with a written list", async () => {
   await inTemporaryTree(appSkill, (root) => {
     expect(appSkillProblems(root)).toEqual([]);
   });
+  await inTemporaryTree({ ...appSkill, [featureMapIndex]: writtenIndex }, (root) => {
+    expect(appSkillProblems(root)).toEqual([]);
+  });
+  expect(
+    readFileSync(join(skillsDirectory, "verify-playground", featureMapIndex), "utf8"),
+  ).toContain(featureListStart);
   expect(appSkillNames.flatMap((name) => appSkillProblems(join(skillsDirectory, name)))).toEqual(
     [],
   );

@@ -42,7 +42,7 @@ Step 3 of `open-pull-request` reads this list.
 
 ## Feature entry contract
 
-Each feature file starts with an H1 title and one paragraph that describes what the user sees. Then come exactly four H2 sections in this order:
+Each feature file starts with an H1 title, which the list under Features links it by, and one paragraph that describes what the user sees. Then come exactly four H2 sections in this order:
 
 1. `Sub-features` lists short IDs, with one line for each behaviour.
 2. `How to get to it (user POV)` lists every way a user reaches the feature.
@@ -51,30 +51,32 @@ Each feature file starts with an H1 title and one paragraph that describes what 
 
 ## Features
 
-- [Page load](./page-load.md) covers the server's markup, the page with scripts off, hydration, stylesheets, the console and the development build.
-- [Consumer styling](./consumer-styling.md) covers a consumer's class, `classes`, `styles`, `unstyled`, changed props, refs, a retheme and the StyleX consumer.
-- [Theme and nonce](./theme-and-nonce.md) covers the policy's nonce on every `<style>` and the theme under its selector.
-- [Theme defaults](./theme-defaults.md) covers a theme's default props and root class, a Button's own props, `withProps` and a theme change that keeps a field's text and focus.
-- [Colour and variants](./colour-variants.md) covers the white and gradient variants, orange, `autoContrast`, a theme's `primaryShade` and `defaultGradient`, a field's focus ring and the disabled look.
-- [Size, radius and motion](./size-radius-motion.md) covers the control height and its step at 48rem, a theme's `defaultRadius` and a `radius` prop that wins, Button's motion and a `Transition` with and without reduced motion.
-- [UnstyledButton and Loader](./buttons-and-loader.md) covers `UnstyledButton`'s default `type="button"`, polymorphic anchor and click handling, and `Loader`'s `oval`, `bars` and `dots` shapes with `role="status"` and reduced motion.
-- [Overlay](./overlay.md) covers `Overlay`'s default dim, colour, opacity, blur, radius and `center`.
-- [CloseButton](./close-button.md) covers `CloseButton`'s `subtle` and `transparent` variants, `size`/`iconSize`, click handling and `disabled` state.
-- [Colour scheme](./color-scheme.md) covers the scheme buttons, the system's scheme, storage, the pre-paint script and a forced section.
-- [Scheme change fade](./scheme-fade.md) covers a box that takes the other colour at once on a change of the scheme, `keepTransitions` keeping the fade, a probe that leaves, and every step of its model.
-- [CSS variables resolver](./css-variables.md) covers the custom properties a provider's resolver writes for both schemes and for each one, a box in a dark island, and withdrawing the resolver.
-- [Colour functions](./colour-functions.md) covers a colour the user types read by `toRgba`, `darken`, `lighten`, `alpha`, `luminance` and `isLightColor`, and a text that is no colour.
-- [Theme colours](./theme-colours.md) covers a Button that names a palette of the theme's `colors`, the theme's `black` and `white` as its text with `autoContrast` on and off, `getThemeColor` and `getContrastColor` of each sample, and a virtual colour in a light and a dark island.
-- [Direction](./direction.md) covers `DirectionProvider`'s toggle, which writes `dir` on `<html>` and mirrors the page, and a `dir` the page writes itself.
-- [Accordion](./accordion.md) covers presses and keys, every step of its model, the panel's handlers, a controlled `multiple` accordion, `keepMounted={false}`, its look and reduced motion.
-- [Collapse](./collapse.md) covers the height and the width over the duration, the transition handlers, `keepMounted`, `keepMountedMode` and reduced motion.
-- [Portal](./portal.md) covers `Portal`'s shared node, its node of its own, a `target` selector, `OptionalPortal`'s `withinPortal` and `FocusTrap`'s `active`.
-- [Input](./input.md) covers `Input` with its sections, loader and clear button, `Input.Wrapper` labelling and describing the Input that holds it as Inputs mount and unmount, `InputBase`, and `Input.Label` and `Input.Placeholder` alone.
-- [Text input](./text-input.md) covers the input's look, the error and focus borders and a disabled input.
-- [Modal](./modal.md) covers opening, every way to close, focus and typing.
-- [Modal built from parts](./modal-parts.md) covers a Modal built from `Modal.Root` and its members, opened, closed by its Close button and by Escape, and kept mounted.
-- [Modal stack](./modal-stack.md) covers the dim layer of stacked Modals with the stack off and on, one Escape closing the top Modal, a close under the top and every step of its model.
-- [Tabs](./tabs.md) covers clicks, keys, disabled tabs, controlled and held lists, generated ids and a shadow root.
-- [Tabs looks](./tabs-looks.md) covers the default, outline and pills variants, a colour with and without `autoContrast`, an inverted list, vertical lists on either side, `grow`, `justify`, a tab's own colour, tab sections and `keepMountedMode`.
-- [Primitives](./primitives.md) covers each primitive's value on the server, while the page hydrates and after.
-- [Layout](./layout.md) covers `Box`'s style props and the layout components at each breakpoint.
+<!-- `node scripts/feature-index.ts` writes the list from here to the end marker, one link for each feature file beside this one, by its title. -->
+- [Accordion](./accordion.md)
+- [UnstyledButton and Loader](./buttons-and-loader.md)
+- [CloseButton](./close-button.md)
+- [Collapse](./collapse.md)
+- [Colour scheme](./color-scheme.md)
+- [Colour functions](./colour-functions.md)
+- [Colour and variants](./colour-variants.md)
+- [Consumer styling](./consumer-styling.md)
+- [CSS variables resolver](./css-variables.md)
+- [Direction](./direction.md)
+- [Input](./input.md)
+- [Layout](./layout.md)
+- [Modal built from parts](./modal-parts.md)
+- [Modal stack](./modal-stack.md)
+- [Modal](./modal.md)
+- [Overlay](./overlay.md)
+- [Page load](./page-load.md)
+- [Portal](./portal.md)
+- [Primitives](./primitives.md)
+- [Scheme change fade](./scheme-fade.md)
+- [Size, radius and motion](./size-radius-motion.md)
+- [Tabs looks](./tabs-looks.md)
+- [Tabs](./tabs.md)
+- [Text input](./text-input.md)
+- [Theme and nonce](./theme-and-nonce.md)
+- [Theme colours](./theme-colours.md)
+- [Theme defaults](./theme-defaults.md)
+<!-- End of the written list. -->

@@ -100,6 +100,60 @@ function countInSource(source: ts.SourceFile): LocatorCounts {
   return counts;
 }
 
+const millisecondsInDay = 86_400_000;
+const baselineLimit =
+  "Scope queries with inSection(page, id) from apps/playground/tests/support/in-section.ts.";
+const nameLimit =
+  "Pass { exact: true } (or a RegExp) so substring matches cannot hit sibling controls.";
+
+function baselineProblems(
+  file: string,
+  baseline: { reason: string; expires: string },
+  files: readonly string[],
+): string[] {
+  const expiresAt = Date.parse(baseline.expires);
+  const dated =
+    isoDate.test(baseline.expires) &&
+    !Number.isNaN(expiresAt) &&
+    new Date(expiresAt).toISOString().slice(0, 10) === baseline.expires;
+  return [
+    files.includes(file)
+      ? ""
+      : `${file}: listed in baseline but no longer exists; remove the entry.`,
+    baseline.reason.trim() === ""
+      ? `${file}: baseline exception must carry a non-empty reason.`
+      : "",
+    dated
+      ? ""
+      : `${file}: baseline expiry ${JSON.stringify(baseline.expires)} is not a date as YYYY-MM-DD.`,
+    dated && expiresAt + millisecondsInDay <= Date.now()
+      ? `${file}: baseline expired on ${baseline.expires}; fix the reads.`
+      : "",
+  ].filter((problem) => problem !== "");
+}
+
+function countProblems(
+  file: string,
+  counts: { pageReads: number; nonExactNames: number },
+  baseline: { pageReads: number; nonExactNames: number } | undefined,
+): string[] {
+  const kinds = [
+    ["page-wide reads", counts.pageReads, baseline?.pageReads ?? 0, baselineLimit],
+    [
+      "string name matches without exact: true",
+      counts.nonExactNames,
+      baseline?.nonExactNames ?? 0,
+      nameLimit,
+    ],
+  ] as const;
+  return kinds.flatMap(([what, now, allowed, fix]) => {
+    if (now > allowed) return [`${file}: ${what} rose from ${allowed} to ${now}. ${fix}`];
+    if (now < allowed)
+      return [`${file}: ${what} fell from ${allowed} to ${now}. Lower the baseline.`];
+    return [];
+  });
+}
+
 test(
   "playground e2e tests do not add page-wide reads or string name matches without exact: true above their baseline",
   { tags: ["rule:playground-locator-ratchet"] },
@@ -107,37 +161,18 @@ test(
     const files = globSync("apps/playground/tests/*.e2e.ts", { cwd: repositoryRoot }).sort();
     expect(files.length).toBeGreaterThan(20);
 
-    const violations: string[] = [];
-    for (const [file, baseline] of Object.entries(playgroundLocatorRatchetBaselines)) {
-      if (!files.includes(file)) {
-        violations.push(`${file}: listed in baseline but no longer exists; remove the entry.`);
-      }
-      if (baseline.reason.trim() === "") {
-        violations.push(`${file}: baseline exception must carry a non-empty reason.`);
-      }
-      if (!isoDate.test(baseline.expires)) {
-        violations.push(
-          `${file}: baseline expiry ${JSON.stringify(baseline.expires)} is not YYYY-MM-DD.`,
-        );
-      }
-    }
-
-    for (const file of files) {
-      const counts = countInSource(parse(join(repositoryRoot, file)));
-      const baseline = playgroundLocatorRatchetBaselines[file];
-      const allowedPageReads = baseline?.pageReads ?? 0;
-      const allowedNonExact = baseline?.nonExactNames ?? 0;
-      if (counts.pageReads > allowedPageReads) {
-        violations.push(
-          `${file}: page-wide reads rose from ${allowedPageReads} to ${counts.pageReads}. Scope queries with inSection(page, id) from apps/playground/tests/support/in-section.ts.`,
-        );
-      }
-      if (counts.nonExactNames > allowedNonExact) {
-        violations.push(
-          `${file}: string name matches without exact: true rose from ${allowedNonExact} to ${counts.nonExactNames}. Pass { exact: true } (or a RegExp) so substring matches cannot hit sibling controls.`,
-        );
-      }
-    }
+    const violations = [
+      ...Object.entries(playgroundLocatorRatchetBaselines).flatMap(([file, baseline]) =>
+        baselineProblems(file, baseline, files),
+      ),
+      ...files.flatMap((file) =>
+        countProblems(
+          file,
+          countInSource(parse(join(repositoryRoot, file))),
+          playgroundLocatorRatchetBaselines[file],
+        ),
+      ),
+    ];
 
     expect(violations).toEqual([]);
   },

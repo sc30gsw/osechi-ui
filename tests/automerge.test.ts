@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { describe, expect, test } from "vite-plus/test";
@@ -103,6 +104,19 @@ describe("when auto-merge may be turned on", () => {
     expect(
       protectedFilesOf([".github/workflows/ci.yml", "scripts/gate.tsx", "docs/.github/x"]),
     ).toEqual([".github/workflows/ci.yml"]);
+  });
+
+  test("every protected path has a CODEOWNERS entry that names the owner, so the ruleset's code owner review covers it", () => {
+    const entries = readFileSync(join(repositoryRoot, ".github/CODEOWNERS"), "utf8")
+      .split("\n")
+      .filter((line) => line.trim() !== "")
+      .map((line) => line.trim().split(/\s+/));
+    for (const path of protectedPaths) {
+      expect(
+        entries.some(([pattern, ...owners]) => pattern === `/${path}` && owners.length > 0),
+        path,
+      ).toBe(true);
+    }
   });
 
   test("the required checks of a branch are read from the rules the API lists for it", () => {

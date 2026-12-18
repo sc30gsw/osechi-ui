@@ -1,11 +1,6 @@
 import fc from "fast-check";
 import { expect, test } from "vite-plus/test";
-import {
-  changeListAt,
-  clearListKeys,
-  type ListOperation,
-  moveListKeys,
-} from "#/src/internal-lists.ts";
+import { changeListAt, type ListOperation, moveListKeys } from "#/src/internal-lists.ts";
 import { getPath } from "#/src/internal-paths.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 
@@ -306,37 +301,6 @@ test("a reorder to the same index, or at a path no key names, changes no key", (
 
 test("a replace changes no key", () => {
   expect(moveListKeys("fruits", replaceAt(4, null), errors, 50)).toStrictEqual(errors);
-});
-
-test("clearing a list's keys drops every key under it and keeps the list's own key and those of lists with a longer name", () => {
-  expect(
-    clearListKeys("items", {
-      items: true,
-      "items.0.name": true,
-      "lineitems.0.name": true,
-      "billing.items.0.name": true,
-      "itemsExtra.0.name": true,
-    }),
-  ).toStrictEqual({
-    items: true,
-    "lineitems.0.name": true,
-    "billing.items.0.name": true,
-    "itemsExtra.0.name": true,
-  });
-  expect(
-    Object.keys(clearListKeys("fruits", errors)).filter((key) => key.startsWith("fruits")),
-  ).toEqual([]);
-  expect(clearListKeys("nested.0.inner", errors)).toStrictEqual({
-    name: "name-error",
-    "fruits.0.name": "fruit-error-1",
-    "fruits.0.available": "fruit-error-2",
-    "fruits.4.available": "fruit-error-3",
-    "fruits.15.inner.name": "fruit-error-4",
-    "fruits.15.inner.0.name": "fruit-error-5",
-    "nested.2.inner.2.name": "keep-nested-error-1",
-    "nested.3.inner.0.name": "keep-nested-error-2",
-    "nested.5.inner.1.check": "keep-nested-error-3",
-  });
 });
 
 const suffixes = ["", "name", "inner.0.name", "1"];

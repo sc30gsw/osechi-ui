@@ -2,7 +2,7 @@ import { createEffect, createRoot, createSignal, flush } from "solid-js";
 import { render } from "@solidjs/web";
 import { describe, expect, expectTypeOf, test, vi } from "vite-plus/test";
 import type { InputProps } from "#/src/index.ts";
-import { mount, mountForm } from "#/tests/support/harness.ts";
+import { disposeOnUnmount, mount, mountForm } from "#/tests/support/harness.ts";
 
 function typeInto(element: HTMLInputElement, text: string): void {
   element.value = text;
@@ -336,16 +336,19 @@ describe("watchValue", () => {
   test("a component that reads it updates when an input bound to the form changes", () => {
     const host = document.createElement("div");
     document.body.append(host);
+    disposeOnUnmount(() => host.remove());
     const form = mountForm({ initialValues: { name: "" } });
-    const dispose = render(() => {
-      const name = form.watchValue("name");
-      return (
-        <>
-          <input {...form.getInputProps("name")} aria-label="name" />
-          <div data-testid="watched">{name()}</div>
-        </>
-      );
-    }, host);
+    disposeOnUnmount(
+      render(() => {
+        const name = form.watchValue("name");
+        return (
+          <>
+            <input {...form.getInputProps("name")} aria-label="name" />
+            <div data-testid="watched">{name()}</div>
+          </>
+        );
+      }, host),
+    );
     const input = host.querySelector("input");
     if (input === null) throw new Error("the input was not rendered");
 
@@ -353,7 +356,5 @@ describe("watchValue", () => {
     flush();
 
     expect(host.querySelector("[data-testid=watched]")?.textContent).toBe("test");
-    dispose();
-    host.remove();
   });
 });

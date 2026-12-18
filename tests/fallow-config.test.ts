@@ -288,7 +288,7 @@ test(
       .filter((file) => !isExpected(file))
       .map(
         (file) =>
-          `${configFile}: a supportEntry glob makes ${file} an entry point, but it is no script that runs when loaded, no e2e test an e2e config takes, no chart or view beside its model and no setup file a test project names. Rename it out of the glob, or list it by its path in supportEntry.`,
+          `${configFile}: a supportEntry glob makes ${file} an entry point, but it is no script that runs when loaded, no e2e test an e2e config takes, no chart or view beside its model and no setup file a test project names. Rename a module that other files import out of the glob, or list a file a tool loads by its path in supportEntry.`,
       );
 
     expect(globs.length).toBeGreaterThan(0);

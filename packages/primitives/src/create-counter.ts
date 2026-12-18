@@ -22,11 +22,11 @@ export type CounterHandlers = {
 
 /**
  * A number kept between `min` and `max`. It starts at `initialValue`, clamped.
- * `increment` and `decrement` move it by the absolute value of `step`, `set` writes a value, and
- * `reset` returns to `initialValue`, each clamped to the bounds as they are when the handler runs. A
+ * `increment` and `decrement` move it by `step`, `set` writes a value, and `reset` returns to
+ * `initialValue`, each clamped to the bounds as they are when the handler runs. A
  * count that is already out of new bounds stays until the next handler. Each request decides on
  * the value staged by the requests before it in the same tick; a request that changes nothing
- * writes nothing and calls nothing.
+ * writes nothing.
  *
  * ```ts
  * const [count, { increment, decrement, set, reset }] = createCounter(0, { min: 0, max: () => props.max });

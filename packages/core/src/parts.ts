@@ -8,12 +8,20 @@ import {
   type FilledColorKey,
   type FilledColorOption,
 } from "#/src/colors.ts";
-import { type CarriedStyling, carriedAs } from "#/src/carried-styling.ts";
+import type { CarriedStyling } from "#/src/carried-styling.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { type Variables } from "#/src/variables.ts";
-import { isGiven, type OsechiTheme, type ThemeEntry, themeEntryOf } from "#/src/create-theme.ts";
+import { isGiven } from "#/src/create-theme.ts";
 import { carriedAttributes, dataOf, givenAttributes, isWritten } from "#/src/part-attributes.ts";
 import { ownershipOf } from "#/src/part-ownership.ts";
+import {
+  type CompiledPart,
+  givenPartStyle,
+  partClass,
+  partStyle,
+  type PartStyling,
+  sourceClasses,
+} from "#/src/part-sources.ts";
 import {
   type HandledKey,
   isPassedToAComponentRoot,
@@ -30,7 +38,6 @@ import {
   partsOf,
   type Style,
   styleOf,
-  stylesOf,
   varsOf,
   withConsumerStyle,
 } from "#/src/styles-api.ts";
@@ -55,17 +62,9 @@ export {
   withProps,
 } from "#/src/defaults.ts";
 export type { ControlledProps, ElementProps, PolymorphicProps } from "#/src/part-props.ts";
+export type { CompiledPart } from "#/src/part-sources.ts";
 
 export const rootPart = "root";
-
-export type CompiledPart = Readonly<Record<string, unknown>>;
-
-function compiledClass(style: CompiledPart): string {
-  return Object.entries(style)
-    .filter(([key, value]) => key !== "$$css" && typeof value === "string")
-    .map(([, value]) => value)
-    .join(" ");
-}
 
 type Part = {
   readonly class: JSX.ClassValue;
@@ -176,42 +175,6 @@ type PartsInput = StylesApiProps<Compiled, object> &
   StyleProps &
   Styling & { component?: unknown } & Record<string, unknown>;
 
-type Source = {
-  readonly styling: () => Pick<ThemeEntry, "classes" | "styles" | "vars">;
-  readonly props: object;
-  readonly part: string;
-  readonly theme: () => OsechiTheme;
-};
-
-function themeSource(
-  component: string,
-  part: string,
-  props: object,
-  theme: () => OsechiTheme,
-): Source {
-  return { styling: () => themeEntryOf(theme(), component), props, part, theme };
-}
-
-function givenSource(
-  given: Pick<ThemeEntry, "classes" | "styles" | "vars">,
-  part: string,
-  theme: () => OsechiTheme,
-): Source {
-  return { styling: () => given, props: given, part, theme };
-}
-
-function givenClass({ styling, props, part, theme }: Source): JSX.ClassValue {
-  return classesOf(styling().classes, theme(), props)[part];
-}
-
-function givenStyle({ styling, props, part, theme }: Source): JSX.CSSProperties {
-  const given = styling();
-  return {
-    ...stylesOf(partsOf(given.styles, theme(), props)[part]),
-    ...varsOf(given.vars, theme(), props)[part],
-  };
-}
-
 function isResolver(resolver: Resolver | undefined): resolver is Resolver {
   return resolver !== undefined;
 }
@@ -308,6 +271,7 @@ export function createParts(
 ): Parts<Compiled, PartsInput, never> {
   const component = typeof of === "string" ? of : of.component;
   const theme = useTheme();
+  const styling: PartStyling = { component, compiled, props, theme, carried: options?.carried };
   const own = [
     options?.color === undefined ? undefined : colorResolver(options.color, props, theme),
     typeof of === "string" || options?.variables === undefined
@@ -337,10 +301,7 @@ export function createParts(
               ...Object.keys(varsOf(props.vars, theme(), props)),
             ];
             return Object.fromEntries(
-              [...new Set(named)].map((part) => [
-                part,
-                givenStyle(givenSource(props, part, theme)),
-              ]),
+              [...new Set(named)].map((part) => [part, givenPartStyle(props, part, theme)]),
             );
           },
         }
@@ -349,12 +310,14 @@ export function createParts(
             return Object.fromEntries(
               wrappedParts().map((name) => [
                 name,
-                [stableClass(component, name), sourcesOf(name).map(givenClass)],
+                [stableClass(component, name), sourceClasses(styling, name)],
               ]),
             );
           },
           get styles() {
-            return Object.fromEntries(wrappedParts().map((name) => [name, partStyle(name)]));
+            return Object.fromEntries(
+              wrappedParts().map((name) => [name, partStyle(styling, name)]),
+            );
           },
           get attributes() {
             const given = isRecord(props.attributes) ? props.attributes : {};
@@ -376,31 +339,6 @@ export function createParts(
     ownership.over(merge(...attributes, ownership.own)),
     () => (wrapsAComponent() ? stylesApi : {}),
   ];
-  const sourcesOf = (name: string): readonly Source[] => {
-    const carried = carriedAs(options?.carried, name);
-    return [
-      ...(carried === undefined
-        ? []
-        : [
-            themeSource(carried.component, carried.as, carried.from, carried.theme),
-            givenSource(carried.from, carried.as, carried.theme),
-          ]),
-      themeSource(component, name, props, theme),
-      givenSource(props, name, theme),
-    ];
-  };
-  const partClass = (name: string): JSX.ClassValue => {
-    const carried = carriedAs(options?.carried, name);
-    return [
-      props.unstyled || (carried !== undefined && carried.passesUnstyled && carried.from.unstyled)
-        ? undefined
-        : compiledClass(compiled[name]),
-      stableClass(component, name),
-      carried === undefined ? undefined : stableClass(carried.component, carried.as),
-      sourcesOf(name).map(givenClass),
-    ];
-  };
-  const partStyle = (name: string): JSX.CSSProperties => inOrder(sourcesOf(name).map(givenStyle));
   const mods = () =>
     boxAttributes(rest, [
       ...resolvers.map(({ resolved }) => resolved().mod),
@@ -423,7 +361,7 @@ export function createParts(
     {
       get class() {
         return [
-          partClass(rootPart),
+          partClass(styling, rootPart),
           resolvers.flatMap(({ resolved }) => resolved().classes),
           props.class,
         ];
@@ -434,7 +372,7 @@ export function createParts(
           inOrder([
             options?.keptStyle?.() ?? {},
             ...resolvers.map(({ resolved }) => resolved().properties),
-            partStyle(rootPart),
+            partStyle(styling, rootPart),
           ]),
           options?.sdkWritesStyle && (style !== undefined || !isServer)
             ? objectStyleOf(style)
@@ -462,10 +400,10 @@ export function createParts(
     ];
     const given = merge(...(control === name ? heldByTheConsumer(attributes) : attributes), {
       get class() {
-        return partClass(name);
+        return partClass(styling, name);
       },
       get style() {
-        return withConsumerStyle(partStyle(name));
+        return withConsumerStyle(partStyle(styling, name));
       },
     });
     return fallenBackOn(name, given);

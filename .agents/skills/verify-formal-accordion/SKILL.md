@@ -16,9 +16,10 @@ A press on an enabled control of an `Accordion` opens its item and, unless `mult
 | Covered code | What this skill checks |
 | --- | --- |
 | `packages/core/src/accordion-focus.ts`: `accordionFocusKeys`, `focusStep` | The pure kernel `Accordion` calls for the keys it handles and the control a key moves focus to. |
+| `packages/core/src/Accordion*.tsx`, `packages/core/src/accordion-context.ts` | `Accordion` gives the SDK's accordion `multiple` and `collapsible` as the opposite of `disableCollapse`, and on a key on a control with no modifier calls `focusStep` with which controls beside it are disabled, the control's index, the key and `loop`; when the step is handled it prevents the key's default and focuses the control it steps to. Only the page replay covers it. |
 | `formal/accordion` | The model `Accordion.tla` with its `.cfg`, its chart setup `Accordion.chart.ts`, its setups and its view `Accordion.view.ts`. |
 | `tests/formal-differential.test.ts`, `tests/support/formal-successors.ts` | The replay: the state graph TLC dumps against the code's steps, and the number of states pinned. |
-| `apps/playground/src/sections/accordion-setups.ts`, `apps/playground/tests/accordion.model.e2e.ts`, `apps/playground/tests/support/graph-replay.ts` | The page replay: every step of the graph from the modelled accordion's start, against the built playground. |
+| `apps/playground/src/sections/accordion-setups.ts`, `apps/playground/src/sections/AccordionSection.tsx`, `apps/playground/tests/accordion.model.e2e.ts`, `apps/playground/tests/support/graph-replay.ts` | The page replay: every step of the graph from the modelled accordion's start, against the built playground. |
 
 ## Run it
 

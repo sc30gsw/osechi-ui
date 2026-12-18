@@ -1,4 +1,4 @@
-import { expect, test } from "vite-plus/test";
+import { expect, expectTypeOf, test } from "vite-plus/test";
 import { inPageOrder, placeOnPage } from "#/apps/playground/src/section-order.ts";
 
 function section(name: string, order?: number) {
@@ -58,11 +58,12 @@ test.each([
 );
 
 test(
-  "placeOnPage takes no component that needs a prop, as the page renders each section with none",
+  "placeOnPage takes, in its type, a component whose props may all be left out and no component that needs a prop, as the page renders each section with none",
   { tags: ["rule:playground-sections-page-order"] },
   () => {
-    const labelled = (props: { readonly label: string }) => props.label;
-    // @ts-expect-error the page would render it without its label
-    expect(() => placeOnPage(labelled, 10)).not.toThrow();
+    type Placeable = Parameters<typeof placeOnPage>[0];
+    expectTypeOf<() => string>().toExtend<Placeable>();
+    expectTypeOf<(props: { readonly label?: string }) => string>().toExtend<Placeable>();
+    expectTypeOf<(props: { readonly label: string }) => string>().not.toExtend<Placeable>();
   },
 );

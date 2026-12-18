@@ -30,19 +30,23 @@ function expanded(host: HTMLElement): string[] {
   );
 }
 
-test("with disableCollapse, an agent that sets no open item leaves open the item a press opened, and is told its step failed", async () => {
-  const host = document.createElement("div");
-  document.body.append(host);
-  const dispose = render(() => lockedAccordion(), host);
-  try {
-    host.querySelector<HTMLButtonElement>("button[aria-expanded]")?.click();
-    await expect.poll(() => expanded(host)).toEqual(["Control one"]);
-    const agent = await createAgent();
-    const ref = agent.snapshot().find((entry) => entry.component === "accordion")?.ref ?? "";
-    const result = await agent.act({ steps: [{ ref, action: "setValue", args: [[]] }] });
-    expect({ ok: result.ok, open: expanded(host) }).toEqual({ ok: false, open: ["Control one"] });
-  } finally {
-    dispose();
-    host.remove();
-  }
-});
+test(
+  "with disableCollapse, an agent that sets no open item leaves open the item a press opened, and is told its step failed",
+  { tags: ["rule:restated-model-accordion-tied"] },
+  async () => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    const dispose = render(() => lockedAccordion(), host);
+    try {
+      host.querySelector<HTMLButtonElement>("button[aria-expanded]")?.click();
+      await expect.poll(() => expanded(host)).toEqual(["Control one"]);
+      const agent = await createAgent();
+      const ref = agent.snapshot().find((entry) => entry.component === "accordion")?.ref ?? "";
+      const result = await agent.act({ steps: [{ ref, action: "setValue", args: [[]] }] });
+      expect({ ok: result.ok, open: expanded(host) }).toEqual({ ok: false, open: ["Control one"] });
+    } finally {
+      dispose();
+      host.remove();
+    }
+  },
+);

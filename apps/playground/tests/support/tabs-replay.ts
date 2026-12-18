@@ -52,8 +52,9 @@ const agentSets = "agent";
 const noTab = "none";
 const headless = `/@fs${realpathSync(join(repositoryRoot, "packages/core/dist/headless.js"))}`;
 
-const heldValueWarning =
-  /^warning: \[ui-sdk\] tabs#\S+: asked for `value` "\w+" .*and `value` stayed "\w+"\./;
+const heldValueWarning = new RegExp(
+  '^warning: \\[ui-sdk\\] tabs#\\S+: asked for `value` "\\w+" .*and `value` stayed "\\w+"\\.',
+);
 
 type Seen = { selected: number | null; focused: number | null; inPanel?: boolean };
 type Asked = { value: number | null; focused: number | null; stop?: number | null };

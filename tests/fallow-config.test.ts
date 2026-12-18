@@ -147,6 +147,34 @@ function isGlobbedSupportFile(file: string, setups: ReadonlySet<string>): boolea
   );
 }
 
+function projectSetupFiles(purpose: string): string[] {
+  return Object.values(allProjectSettings(purpose)).flatMap(({ globalSetup, setupFiles }) => [
+    ...globalSetup,
+    ...setupFiles,
+  ]);
+}
+
+const strayFixes: readonly { name: RegExp; fix: string }[] = [
+  {
+    name: /\.e2e\.ts$/,
+    fix: "No e2e config runs it: make the tests glob of an e2e config take it, or move it out of the supportEntry glob.",
+  },
+  {
+    name: chartOrView,
+    fix: "Add the .tla model of the same name beside it, or remove the file.",
+  },
+  {
+    name: /\.setup\.ts$/,
+    fix: "Name it in the globalSetup or setupFiles of a test project, or remove the file.",
+  },
+];
+const otherStrayFix =
+  "Rename a module that other files import out of the glob, or list a file a tool loads by its path in supportEntry.";
+
+function strayFix(file: string): string {
+  return strayFixes.find(({ name }) => name.test(file))?.fix ?? otherStrayFix;
+}
+
 function isRuleOff(rule: unknown): boolean {
   const severity = Array.isArray(rule) ? rule[0] : rule;
   return severity === "off" || severity === 0;
@@ -238,12 +266,9 @@ test(
   `supportEntry in ${configFile} holds the agent kit's copy script, every file outside node_modules/ that a test project of vp run verify names in globalSetup or setupFiles, every e2e test file the tests glob of an e2e config takes, and every script scriptsRunByNodeIn finds in a tracked ${hooksDirectory}* hook`,
   { tags: ["rule:fallowrc-json-file-entry"] },
   () => {
-    const settings = allProjectSettings(
+    const projectSetups = projectSetupFiles(
       `whether supportEntry in ${configFile} holds every test project's globalSetup and setupFiles`,
-    );
-    const projectSetups = Object.values(settings)
-      .flatMap(({ globalSetup, setupFiles }) => [...globalSetup, ...setupFiles])
-      .filter((file) => !file.split("/").includes("node_modules"));
+    ).filter((file) => !file.split("/").includes("node_modules"));
     const hooks = trackedFiles().filter((file) => file.startsWith(hooksDirectory));
     const e2eTests = globSync(e2eTestGlobs, { cwd: repositoryRoot });
     const named = new Set([...projectSetups, copyScript, ...e2eTests, ...runByTheHooks(hooks)]);
@@ -257,17 +282,13 @@ test(
 );
 
 test(
-  `every tracked file a glob of supportEntry in ${configFile} matches is an e2e test file the tests glob of an e2e config takes, a chart or view beside its model in formal/, or a setup file a test project of vp run verify names, so a glob never makes a module an entry point and hides its unused exports`,
+  `every tracked file a glob of supportEntry in ${configFile} matches is an e2e test file the tests glob of an e2e config takes, a chart or view beside its model in formal/, or a setup file a test project of vp run verify names, so a glob never makes a file outside these three kinds an entry point`,
   { tags: ["rule:fallowrc-json-file-entry"] },
   () => {
-    const settings = allProjectSettings(
-      `whether each setup file a supportEntry glob of ${configFile} matches is named by a test project`,
-    );
     const setups = new Set(
-      Object.values(settings).flatMap(({ globalSetup, setupFiles }) => [
-        ...globalSetup,
-        ...setupFiles,
-      ]),
+      projectSetupFiles(
+        `whether each setup file a supportEntry glob of ${configFile} matches is named by a test project`,
+      ),
     );
     const globs = (fallowConfig.supportEntry ?? []).filter((pattern) =>
       globCharacters.test(pattern),
@@ -277,7 +298,7 @@ test(
       .filter((file) => !isGlobbedSupportFile(file, setups))
       .map(
         (file) =>
-          `${configFile}: a supportEntry glob makes ${file} an entry point, but it is no e2e test an e2e config takes, no chart or view beside its model and no setup file a test project names. Rename a module that other files import out of the glob, or list a file a tool loads by its path in supportEntry.`,
+          `${configFile}: a supportEntry glob makes ${file} an entry point, but it is no e2e test an e2e config takes, no chart or view beside its model and no setup file a test project names. ${strayFix(file)}`,
       );
 
     expect(globs.length).toBeGreaterThan(0);

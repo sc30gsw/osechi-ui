@@ -14,6 +14,7 @@ import { type Behaviour, createBehaviour, dialog } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
 import { modalMotion, type ModalTransitionProps } from "#/src/modal-motion.ts";
 import { ModalStackContext } from "#/src/modal-stack-context.ts";
+import { callsOnClose, mountsContent } from "#/src/modal-states.ts";
 import type { modalRootVariables } from "#/src/ModalRoot.variables.ts";
 import type { Carrier, OpenedProps, WithDefaults } from "#/src/parts.ts";
 import type { ScaleKey, ScaleValue, VariableProp } from "#/src/style-props.ts";
@@ -181,12 +182,12 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
     onOpenChange: (open, details) => {
       if (open) return;
       details.cancel();
-      if (details.reason === "escape-key" && !untrack(() => props.closeOnEscape)) return;
-      untrack(() => props.onClose)?.();
+      const closeOnEscape = untrack(() => props.closeOnEscape);
+      if (callsOnClose(details.reason, closeOnEscape)) untrack(() => props.onClose)?.();
     },
   }));
   const shown = () => behaviour.present("content");
-  const mountsContent = createMemo(() => props.keepMounted || shown());
+  const keepsContent = createMemo(() => mountsContent(props.keepMounted, shown()));
   const covered = () => {
     const id = stacked();
     return id !== undefined && stack?.isCovered(id) === true;
@@ -208,7 +209,7 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
       retitle([...titles, id]);
       if (!isServer) onCleanup(() => retitle(titles.filter((each) => each !== id)));
     },
-    mountsContent,
+    mountsContent: keepsContent,
     hiddenByStyle: () => props.keepMounted && props.keepMountedMode === "display-none" && !shown(),
     returnFocus: () => props.returnFocus,
     overlayMod: () => ({ through: modal() !== true, covered: covered() }),

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, test } from "vite-plus/test";
 import {
   assertProperty,
@@ -34,7 +34,7 @@ function delay(ms: number): Promise<void> {
 const leftHanging = Promise.withResolvers<void>();
 const countedInTheFirstAttempt: number[] = [];
 
-const slow = fc.asyncProperty(fc.nat(), async () => {
+const slow = fc.property(fc.nat(), async () => {
   await delay(runTime);
 });
 
@@ -59,7 +59,7 @@ export function definePropertyRunnerTests(): void {
       await expect(
         assertProperty(
           context,
-          fc.asyncProperty(fc.maxSafeNat(), async (value) => {
+          fc.property(fc.maxSafeNat(), async (value) => {
             await delay(runTime);
             expect(value).toBe(0);
           }),
@@ -84,7 +84,7 @@ export function definePropertyRunnerTests(): void {
     { timeout: shortTimeout, retry: attemptsAfterAStall },
     async (context) => {
       const runs = { going: 0 };
-      const counted = fc.asyncProperty(fc.nat(), async () => {
+      const counted = fc.property(fc.nat(), async () => {
         runs.going += 1;
         await delay(runTime);
         runs.going -= 1;
@@ -98,23 +98,24 @@ export function definePropertyRunnerTests(): void {
   );
 
   test(
-    "a run still going when the time runs out ends with the property's own hooks, its afterEach included, before the property fails",
+    "a run still going when the time runs out ends with the hooks around it, the one that runs after it included, before the property fails",
     { timeout: shortTimeout, retry: attemptsAfterAStall },
     async (context) => {
       const hooks = { going: 0 };
-      const hooked = fc
-        .asyncProperty(fc.nat(), async () => {
-          await delay(runTime);
-        })
-        .beforeEach(async (previous) => {
+      const around = fc.property(fc.nat(), async () => {
+        await delay(runTime);
+      });
+      const hooked: fc.Property<[number]> = {
+        generate: (mrng, runId) => around.generate(mrng, runId),
+        shrink: (value) => around.shrink(value),
+        run: async (value, executionContext) => {
           hooks.going += 1;
-          await previous();
-        })
-        .afterEach(async (previous) => {
+          const outcome = await around.run(value, executionContext);
           await delay(runTime);
-          await previous();
           hooks.going -= 1;
-        });
+          return outcome;
+        },
+      };
 
       await expect(assertProperty(context, hooked, { numRuns: slowRuns })).rejects.toThrow(
         interruption,
@@ -128,7 +129,7 @@ export function definePropertyRunnerTests(): void {
     { timeout: shortTimeout, retry: attemptsAfterAStall },
     async (context) => {
       const hang = Promise.withResolvers<void>();
-      const hanging = fc.asyncProperty(fc.nat(), async () => {
+      const hanging = fc.property(fc.nat(), async () => {
         await hang.promise;
       });
 
@@ -144,7 +145,7 @@ export function definePropertyRunnerTests(): void {
     async (context) => {
       const attemptsBefore = context.task.result?.attempts?.length ?? 0;
       if (attemptsBefore === 0) {
-        const hanging = fc.asyncProperty(fc.nat(), async () => {
+        const hanging = fc.property(fc.nat(), async () => {
           await leftHanging.promise;
         });
         await expect(assertProperty(context, hanging)).rejects.toThrow(stillGoing);

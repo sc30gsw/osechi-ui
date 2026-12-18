@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import type * as StylesApi from "#/src/styles-api.ts";
 import { dist } from "#/tests/built-library.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";

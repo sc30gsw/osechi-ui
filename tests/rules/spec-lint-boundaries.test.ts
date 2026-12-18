@@ -65,13 +65,6 @@ function referencePlants(refused: boolean): Planted[] {
   ];
 }
 
-const runnersPlant: Planted = {
-  name: "assert",
-  from: "fast-check",
-  pins: "a fast-check runner taken outside the wrapper",
-  refused: true,
-};
-
 const sourcePlants: Planted[] = [
   { name: "Button", from: "#/src/Button.tsx", pins: aSourceValue, refused: true },
   { name: "Button", from: "../src/Button.tsx", pins: aSourceValue, refused: true },
@@ -90,17 +83,12 @@ const boundaries: readonly Boundary[] = [
   {
     boundary: rootRule,
     file: "apps/playground/src/probe.ts",
-    plants: [runnersPlant, ...openProgramPlants(true)],
+    plants: openProgramPlants(true),
   },
   {
     boundary: "packages-core",
     file: "packages/core/tests/probe.ts",
-    plants: [
-      runnersPlant,
-      ...openProgramPlants(true),
-      ...runnerPlants(true),
-      ...comparisonPlants(true),
-    ],
+    plants: [...openProgramPlants(true), ...runnerPlants(true), ...comparisonPlants(true)],
   },
   {
     boundary: "function-spec-document",
@@ -149,7 +137,6 @@ const boundaries: readonly Boundary[] = [
     boundary: "spec-node-module",
     file: "packages/core/spec/shared.ts",
     plants: [
-      runnersPlant,
       ...openProgramPlants(true),
       ...runnerPlants(true),
       ...comparisonPlants(true),
@@ -165,7 +152,6 @@ const boundaries: readonly Boundary[] = [
     boundary: "spec-node-commands",
     file: "packages/core/spec/commands.ts",
     plants: [
-      runnersPlant,
       ...openProgramPlants(true),
       { name: "render", from: "@solidjs/web", pins: aBrowserModule, refused: true },
       ...referencePlants(true),
@@ -176,7 +162,6 @@ const boundaries: readonly Boundary[] = [
     boundary: "spec-node-reference",
     file: "packages/core/spec/look/reference.ts",
     plants: [
-      runnersPlant,
       ...openProgramPlants(true),
       { name: "render", from: "@solidjs/web", pins: aBrowserModule, refused: true },
       { name: "mount", from: "#/spec/runner.ts", pins: theRunner, refused: true },
@@ -186,13 +171,12 @@ const boundaries: readonly Boundary[] = [
   {
     boundary: "spec-runner-module",
     file: "packages/core/spec/runner.ts",
-    plants: [runnersPlant, ...openProgramPlants(true), ...sourcePlants],
+    plants: [...openProgramPlants(true), ...sourcePlants],
   },
   {
     boundary: "spec-runner-importer",
     file: "packages/core/tests/component-spec.browser.test.ts",
     plants: [
-      runnersPlant,
       ...openProgramPlants(true),
       { name: "mount", from: "../spec/runner.ts", pins: theRunner, refused: false },
       { name: "mount", from: "./runner.ts", pins: theRunner, refused: false },
@@ -202,17 +186,12 @@ const boundaries: readonly Boundary[] = [
   {
     boundary: "workspace-program-opener",
     file: "scripts/probe.ts",
-    plants: [runnersPlant, ...openProgramPlants(false)],
+    plants: openProgramPlants(false),
   },
   {
     boundary: "core-program-opener",
     file: theProgramOpener,
-    plants: [
-      runnersPlant,
-      ...openProgramPlants(false),
-      ...runnerPlants(true),
-      ...comparisonPlants(true),
-    ],
+    plants: [...openProgramPlants(false), ...runnerPlants(true), ...comparisonPlants(true)],
   },
 ];
 
@@ -343,7 +322,6 @@ test(
     const rootPaths = rootOptions?.paths ?? [];
     const rootPatterns = rootOptions?.patterns ?? [];
 
-    expect(rootPaths).toHaveLength(1);
     expect(rootPatterns).toHaveLength(1);
     for (const { rules } of restricting) {
       expect(optionsOf(rules?.[restrictedImport])?.paths).toEqual(

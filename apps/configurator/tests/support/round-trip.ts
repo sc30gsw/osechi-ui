@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { contentProp, elementOf } from "#/src/element.ts";
 import type { ConfiguratorInput, Element } from "#/src/spec.ts";
 import { valuesOf } from "#/tests/support/values.ts";

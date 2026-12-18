@@ -25,12 +25,14 @@ function listIndexOf(segment: string): number | undefined {
 
 function inRange(operation: ListOperation, length: number): ResolvedListOperation | undefined {
   switch (operation.kind) {
-    case "insert": {
-      const index = operation.index ?? length;
-      return isListIndex(index)
-        ? { kind: "insert", item: operation.item, index: Math.min(index, length) }
+    case "insert":
+      return isListIndex(operation.index ?? length)
+        ? {
+            kind: "insert",
+            item: operation.item,
+            index: Math.min(operation.index ?? length, length),
+          }
         : undefined;
-    }
     case "remove":
     case "replace":
       return isListIndex(operation.index) && operation.index < length ? operation : undefined;

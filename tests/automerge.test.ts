@@ -135,8 +135,11 @@ describe("the automerge workflow", () => {
       expect(job?.if).toBe(
         `\${{ github.event.label.name == '${automergeLabel}' || (contains(fromJSON('["synchronize","edited"]'), github.event.action) && contains(github.event.pull_request.labels.*.name, '${automergeLabel}') && github.event.pull_request.state == 'open') }}`,
       );
-      const [checkout, , run, ...rest] = job?.steps ?? [];
+      const [checkout, setup, run, ...rest] = job?.steps ?? [];
       expect(rest).toEqual([]);
+      expect(workflow.env).toBeUndefined();
+      expect(job?.env).toBeUndefined();
+      expect(JSON.stringify(setup)).not.toContain("secrets.");
       expect(checkout?.uses?.startsWith("actions/checkout@")).toBe(true);
       expect(checkout?.with).toEqual({ "persist-credentials": false });
       expect(run?.run).toBe(

@@ -64,12 +64,21 @@ const closeButtonOf = (dialog: HTMLElement) =>
 
 const nameInput = (canvas: Canvas) => canvas.queryByLabelText("Name", { selector: "input" });
 
+async function closedByItsCloseButton(canvas: Canvas): Promise<void> {
+  const dialog = await dialogAfterOpening(canvas);
+  await userEvent.click(closeButtonOf(dialog));
+  await waitFor(() => expect(dialog).not.toBeVisible());
+}
+
+export const afterOpening =
+  (check: (dialog: HTMLElement) => Promise<void>): Play =>
+  async ({ canvas }) =>
+    check(await dialogAfterOpening(canvas));
+
 export const modalPlays = {
   closedByItsCloseButton: async ({ canvas }) => {
     await expect(canvas.queryByRole("dialog")).toBeNull();
-    const dialog = await dialogAfterOpening(canvas);
-    await userEvent.click(closeButtonOf(dialog));
-    await waitFor(() => expect(dialog).not.toBeVisible());
+    await closedByItsCloseButton(canvas);
   },
   closesOnEscape: async ({ canvas }) => {
     const dialog = await dialogAfterOpening(canvas);
@@ -133,16 +142,12 @@ export const modalPlays = {
     await expect(canvas.getByRole("button", { name: opener })).not.toHaveFocus();
   },
   leavesFocusWhereItIs: async ({ canvas }) => {
-    const dialog = await dialogAfterOpening(canvas);
-    await userEvent.click(closeButtonOf(dialog));
-    await waitFor(() => expect(dialog).not.toBeVisible());
+    await closedByItsCloseButton(canvas);
     await settles();
     await expect(canvas.getByRole("button", { name: opener })).not.toHaveFocus();
   },
   returnsFocusToTheOpener: async ({ canvas }) => {
-    const dialog = await dialogAfterOpening(canvas);
-    await userEvent.click(closeButtonOf(dialog));
-    await waitFor(() => expect(dialog).not.toBeVisible());
+    await closedByItsCloseButton(canvas);
     await waitFor(() => expect(canvas.getByRole("button", { name: opener })).toHaveFocus());
   },
   letsThePageScroll: async ({ canvas }) => {

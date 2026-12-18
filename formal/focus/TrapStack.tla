@@ -2,7 +2,7 @@
 EXTENDS Naturals, Sequences, FiniteSets
 
 Traps == {"a", "b", "c"}
-Documents == {"page", "frame"}
+Documents == {"first", "second"}
 
 VARIABLES doc, on, newer, guarding, order
 vars == <<doc, on, newer, guarding, order>>

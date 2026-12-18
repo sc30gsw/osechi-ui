@@ -1,1 +1,1 @@
-export const setup = { doc: { a: "page", b: "page", c: "page" } };
+export const setup = { doc: { a: "first", b: "first", c: "first" } };

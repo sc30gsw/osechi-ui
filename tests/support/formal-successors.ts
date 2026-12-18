@@ -658,7 +658,9 @@ export function bringBackSuccessors(vars: Vars): Successor[] {
   const named = stringIn(vars.side, where);
   const side = focusSides.find((each) => each === named);
   if (side === undefined) throw new Error(`${where}: ${named} is no side of a trap.`);
-  const stops = Array.isArray(vars.stops) ? vars.stops.map((stop) => booleanIn(stop, where)) : [];
+  if (!Array.isArray(vars.stops))
+    throw new Error(`${where}: ${tlaText(vars.stops)} is no list of stops.`);
+  const stops = vars.stops.map((stop) => booleanIn(stop, where));
   const edge = bringBackEdge({
     guards: booleanIn(vars.guards, where),
     side,

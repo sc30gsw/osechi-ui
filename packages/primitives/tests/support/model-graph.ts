@@ -1,0 +1,54 @@
+import { server } from "vite-plus/test/browser";
+import type { GraphEdge, GraphState } from "../../../../scripts/formal/state-graph.ts";
+import { keyOf, type Vars } from "../../../../scripts/formal/tla-value.ts";
+
+export type ModelGraph = {
+  states: ReadonlyMap<string, GraphState>;
+  initial: readonly GraphState[];
+  out: ReadonlyMap<string, readonly GraphEdge[]>;
+};
+
+export async function modelGraph(model: string): Promise<ModelGraph> {
+  const listed = await server.commands.stateGraphOf(model);
+  const out = new Map<string, GraphEdge[]>();
+  for (const edge of listed.edges) out.set(edge.from, [...(out.get(edge.from) ?? []), edge]);
+  return {
+    states: new Map(listed.states.map((state) => [state.id, state])),
+    initial: listed.states.filter(({ initial }) => initial),
+    out,
+  };
+}
+
+export function varsOf(graph: ModelGraph, id: string): Vars {
+  const state = graph.states.get(id);
+  if (state === undefined) throw new Error(`the model's graph has no state ${id}.`);
+  return state.vars;
+}
+
+export function pathBetween(graph: ModelGraph, from: string, to: string): GraphEdge[] {
+  const paths = new Map<string, GraphEdge[]>([[from, []]]);
+  const queue = [from];
+  for (const id of queue) {
+    const path = paths.get(id) ?? [];
+    if (id === to) return path;
+    for (const edge of graph.out.get(id) ?? []) {
+      if (!paths.has(edge.to)) {
+        paths.set(edge.to, [...path, edge]);
+        queue.push(edge.to);
+      }
+    }
+  }
+  throw new Error(
+    `the model reaches no ${keyOf(varsOf(graph, to))} from ${keyOf(varsOf(graph, from))}.`,
+  );
+}
+
+export function reachedFrom(graph: ModelGraph, start: string): string[] {
+  const reached = [start];
+  for (const id of reached) {
+    for (const edge of graph.out.get(id) ?? []) {
+      if (!reached.includes(edge.to)) reached.push(edge.to);
+    }
+  }
+  return reached;
+}

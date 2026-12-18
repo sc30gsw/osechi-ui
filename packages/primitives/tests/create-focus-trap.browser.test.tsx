@@ -28,6 +28,16 @@ import {
   type Step,
 } from "#/tests/support/tab-order.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
+import { parseAction, type GraphEdge } from "../../../scripts/formal/state-graph.ts";
+import {
+  booleanIn,
+  keyOf,
+  numberIn,
+  stringIn,
+  type TlaValue,
+  type Vars,
+} from "../../../scripts/formal/tla-value.ts";
+import { modelGraph, pathBetween, reachedFrom, varsOf } from "#/tests/support/model-graph.ts";
 
 async function trapped(container: HTMLElement, active?: Accessor<boolean>): Promise<void> {
   mountOn(() => createFocusTrap(active), container);
@@ -844,4 +854,193 @@ for (const [stop, steps] of Object.entries(wrapsPast)) {
   test(`with only ${stop} in the trap, Tab from the container keeps focus in the trap and in its document`, async () => {
     await followTheEngineOrder([], steps, false);
   });
+}
+
+const tied = { tags: ["rule:restated-model-focus-tied"] };
+const trapStack = await modelGraph("formal/focus/TrapStack.tla");
+const stackDocuments = ["first", "second"] as const;
+const inTheStack = "the trap stack replay";
+
+function namesIn(value: TlaValue): string[] {
+  if (!Array.isArray(value)) throw new Error(`${keyOf(value)} is no set of traps.`);
+  return value.map((name) => stringIn(name, inTheStack));
+}
+
+function documentOf(vars: Vars): Record<string, string> {
+  const doc = vars.doc;
+  if (typeof doc !== "object" || doc === null || Array.isArray(doc)) {
+    throw new Error(`${keyOf(doc)} gives no document for each trap.`);
+  }
+  return Object.fromEntries(
+    Object.entries(doc).map(([trap, place]) => [trap, stringIn(place, inTheStack)]),
+  );
+}
+
+type Framed = { page: Document; landings: FocusEvent[] };
+
+function framedDocument(): Framed {
+  const frame = attached(document.createElement("iframe"));
+  const page = frame.contentDocument;
+  if (page === null) throw new Error("the frame has no document.");
+  button("outside", page.body);
+  return { page, landings: record(page, "focusin", true) };
+}
+
+function guardSeenIn({ page, landings }: Framed): string {
+  (page.activeElement as HTMLElement | null)?.blur();
+  const before = landings.length;
+  page.getElementById("outside")?.focus();
+  return landings
+    .slice(before)
+    .map(({ target }) => (target as Element).id)
+    .join(", then ");
+}
+
+for (const start of trapStack.initial) {
+  const doc = documentOf(start.vars);
+  const told = stackDocuments
+    .map((place) => {
+      const there = Object.keys(doc).filter((trap) => doc[trap] === place);
+      return `${there.length === 0 ? "no trap" : there.join(", ")} in the ${place} document`;
+    })
+    .join(" and ");
+  test(
+    `every step the trap stack model takes with ${told}: in each document focus that lands outside the traps moves once, to the trap that guards there, and stays outside where none is on`,
+    tied,
+    async () => {
+      const framed = new Map<string, Framed>(
+        stackDocuments.map((place) => [place, framedDocument()]),
+      );
+      const switches = new Map(
+        Object.entries(doc).map(([trap, place]) => {
+          const there = framed.get(place);
+          if (there === undefined) throw new Error(`${place} is no document of the model.`);
+          const region = attached(there.page.createElement("div"), there.page.body);
+          button(`stop-${trap}`, region);
+          const [on, setOn] = createSignal(false);
+          mountOn(() => createFocusTrap(on), region);
+          return [trap, setOn] as const;
+        }),
+      );
+      const take = async (edge: GraphEdge) => {
+        const { action, parameters } = parseAction(edge.label);
+        switches.get(stringIn(parameters[0], inTheStack))?.(action === "activate");
+        flush();
+        await nextTask();
+      };
+      const disagreements: string[] = [];
+      let at = start.id;
+      for (const from of reachedFrom(trapStack, start.id)) {
+        for (const edge of trapStack.out.get(from) ?? []) {
+          for (const step of pathBetween(trapStack, at, from)) await take(step);
+          await take(edge);
+          at = edge.to;
+          const guarding = namesIn(varsOf(trapStack, edge.to).guarding);
+          const expected = stackDocuments.map((place) => {
+            const guard = guarding.filter((trap) => doc[trap] === place);
+            return ["outside", ...guard.map((trap) => `stop-${trap}`)].join(", then ");
+          });
+          const seen = stackDocuments.map((place) => {
+            const there = framed.get(place);
+            return there === undefined ? "no document" : guardSeenIn(there);
+          });
+          if (keyOf(seen) !== keyOf(expected)) {
+            disagreements.push(
+              `after ${namesIn(varsOf(trapStack, from).order).join(", ") || "no trap"} on, ${edge.label}: the model expects ${expected.join(" | ")}, the page shows ${seen.join(" | ")}`,
+            );
+          }
+        }
+      }
+      expect(disagreements).toEqual([]);
+    },
+  );
+}
+
+const bringBack = await modelGraph("formal/focus/BringBack.tla");
+const inBringBack = "the bring back replay";
+
+type Landing = {
+  guards: boolean;
+  side: string;
+  fromOutsideThePage: boolean;
+  stops: boolean[];
+};
+
+function landingOf(vars: Vars): Landing {
+  if (!Array.isArray(vars.stops)) throw new Error(`${keyOf(vars.stops)} is no list of stops.`);
+  return {
+    guards: booleanIn(vars.guards, inBringBack),
+    side: stringIn(vars.side, inBringBack),
+    fromOutsideThePage: booleanIn(vars.fromOutsideThePage, inBringBack),
+    stops: vars.stops.map((takes) => booleanIn(takes, inBringBack)),
+  };
+}
+
+function toldLanding({ guards, side, fromOutsideThePage }: Landing): string {
+  const trap = guards ? "the trap that guards" : "a trap under a newer one";
+  const from = fromOutsideThePage ? "with nothing focused before it" : "from the container";
+  return `focus that lands ${side === "inside" ? "inside" : side} ${trap}, ${from}`;
+}
+
+function whereFocusGoes(vars: Vars, landed: string): string[] {
+  const focus = stringIn(vars.focus, inBringBack);
+  if (focus === "landed") return [landed];
+  if (focus === "container") return [landed, "container"];
+  return [landed, `stop-${numberIn(vars.at, inBringBack)}`];
+}
+
+async function landedOn(landing: Landing): Promise<string[]> {
+  const landings = record(document, "focusin", true);
+  button("before");
+  const region = html(
+    `<div id="container" tabindex="-1"><span id="inside" tabindex="-1">Inside</span></div>`,
+  );
+  for (const [index, takes] of landing.stops.entries()) {
+    const stop = document.createElement(takes ? "button" : "a");
+    stop.id = `stop-${index + 1}`;
+    stop.textContent = stop.id;
+    region.append(stop);
+  }
+  button("after");
+  await trapped(region);
+  if (!landing.guards) await trapped(html(`<div inert><button id="newer">Newer</button></div>`));
+  if (landing.fromOutsideThePage) (document.activeElement as HTMLElement | null)?.blur();
+  else region.focus();
+  await nextTask();
+  const target = document.getElementById(landing.side);
+  if (target === null) throw new Error(`${landing.side} is no side of a trap.`);
+  const from = landings.length;
+  target.focus();
+  await nextTask();
+  return landings.slice(from).map((event) => (event.target as Element).id);
+}
+
+const landingsOfBringBack = Map.groupBy(bringBack.initial, ({ vars }) =>
+  toldLanding(landingOf(vars)),
+);
+
+for (const [told, starts] of landingsOfBringBack) {
+  test(
+    `every step the bring back model takes for ${told}, with each list of up to three stops that take focus or not: focus goes where the model says`,
+    tied,
+    async () => {
+      const disagreements: string[] = [];
+      for (const start of starts) {
+        const landing = landingOf(start.vars);
+        const [edge] = bringBack.out.get(start.id) ?? [];
+        if (edge === undefined)
+          throw new Error(`the model takes no step from ${keyOf(start.vars)}.`);
+        const expected = whereFocusGoes(varsOf(bringBack, edge.to), landing.side);
+        const seen = await landedOn(landing);
+        if (keyOf(seen) !== keyOf(expected)) {
+          disagreements.push(
+            `with stops ${keyOf(landing.stops)}: the model expects ${expected.join(", then ")}, the page shows ${seen.join(", then ")}`,
+          );
+        }
+        unmount();
+        document.body.replaceChildren();
+      }
+      expect(disagreements).toEqual([]);
+    },
+  );
 }

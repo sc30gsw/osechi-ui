@@ -87,9 +87,12 @@ test(
     expect(problemsWith(fixtureRows.slice(0, 2))).toEqual([
       "MIGRATION.md: apps/b/tests/b.test.ts has no row. Add scripts/migration/apps/b/tests/b.json and run node scripts/write-migration.ts.",
     ]);
-    expect(problemsWith([...fixtureRows.slice(1), { ...ported, tests: undefined }])).toContainEqual(
-      expect.stringContaining("has several rows, and one of them names no tests"),
-    );
+    expect(
+      problemsWith([
+        ...fixtureRows.slice(1),
+        { source: "apps/a/tests/a.test.ts", status: "todo", note: "" },
+      ]),
+    ).toContainEqual(expect.stringContaining("has several rows, and one of them names no tests"));
     expect(
       problemsWith([
         ...fixtureRows,
@@ -129,7 +132,7 @@ test(
 );
 
 test(
-  "the ledger reads one entry per source file, its source from the entry's path, and fails an entry that is not JSON, holds no rows, or has a row with a status outside the list, no note, a note of fewer than two words, or a key it does not know, such as a count of e2e tests",
+  "the ledger reads one entry per source file, its source from the entry's path, and fails an entry that is not JSON, holds no rows, or has a row with a status outside the list, no note, a note of fewer than two words, or a key it does not know, such as a count of e2e tests, and a ported row that names no tests or no e2e file",
   { tags: ["rule:migration-md-generated-ledger"] },
   () => {
     const entry = (rows: unknown) => ({
@@ -170,6 +173,17 @@ test(
         `scripts/migration/apps/a/tests/a.json: row 1 has the note ${JSON.stringify(note)}, fewer than two words; write the note as a sentence.`,
       ]);
     }
+    for (const row of [
+      { status: "ported", e2e: "x.e2e.ts", tests: [], note: "moved whole" },
+      { status: "ported", e2e: "x.e2e.ts", note: "moved whole" },
+    ]) {
+      expect(problemOf(JSON.stringify([row]))).toEqual([
+        "scripts/migration/apps/a/tests/a.json: row 1 is ported and names no tests; a ported row names the tests it moved.",
+      ]);
+    }
+    expect(problemOf('[{"status":"ported","tests":["gone"],"note":"moved to e2e"}]')).toEqual([
+      "scripts/migration/apps/a/tests/a.json: row 1 is ported and names no e2e file; a ported row names the e2e file its tests moved to.",
+    ]);
     expect(
       problemOf(
         '[{"status":"ported","e2e":"apps/a/tests/a.e2e.ts","e2eTestsPerTarget":2,"note":""}]',

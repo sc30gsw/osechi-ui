@@ -9,13 +9,23 @@ const rowKeys = ["tests", "status", "e2e", "note"];
 
 type MigrationStatus = (typeof migrationStatuses)[number];
 
-export type MigrationRow = {
+type PortedRow = {
   source: string;
-  tests?: readonly string[];
-  status: MigrationStatus;
-  e2e?: string;
+  tests: readonly string[];
+  status: "ported";
+  e2e: string;
   note: string;
 };
+
+export type MigrationRow =
+  | PortedRow
+  | {
+      source: string;
+      tests?: readonly string[];
+      status: Exclude<MigrationStatus, "ported">;
+      e2e?: string;
+      note: string;
+    };
 
 type Ledger = { rows: readonly MigrationRow[]; problems: readonly string[] };
 
@@ -54,6 +64,15 @@ function rowOf(source: string, value: unknown): MigrationRow | string {
   if (e2e !== undefined && !isText(e2e)) return "has an e2e that is not a path";
   if (tests !== undefined && !(Array.isArray(tests) && tests.every(isText))) {
     return "has tests that are not a list of titles";
+  }
+  if (status === "ported") {
+    if (tests === undefined || tests.length === 0) {
+      return "is ported and names no tests; a ported row names the tests it moved";
+    }
+    if (e2e === undefined) {
+      return "is ported and names no e2e file; a ported row names the e2e file its tests moved to";
+    }
+    return { source, tests, status, e2e, note };
   }
   return {
     source,
@@ -147,7 +166,7 @@ export function migrationProblems(
           : [];
       });
       if (row.status !== "ported") return titleProblems;
-      const listed = row.e2e === undefined ? undefined : listedOnEachTarget(row.e2e);
+      const listed = listedOnEachTarget(row.e2e);
       if (listed === undefined)
         return [...titleProblems, `${where} names no e2e file that exists.`];
       return new Set(listed.map(({ count }) => count)).size > 1

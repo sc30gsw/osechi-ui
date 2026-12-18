@@ -5,7 +5,15 @@
     "liftWhen": "the @e2e-dev/web the catalog pins no longer requires playwright-core 1.65.1 exactly",
     "while": {
       "pin": "@e2e-dev/web",
-      "requiresExactly": { "name": "playwright-core", "version": "1.65.1" }
+      "requiresExactly": {
+        "name": "playwright-core",
+        "version": "1.65.1"
+      }
     }
+  },
+  {
+    "name": "fast-check",
+    "reason": "fast-check 5 drops the default export that 58 test files import and that the lint rule and the script-file rule test name its runners through, and its property API changed (no IRawProperty, no beforeEach or afterEach on a property, a decorateRun that takes two arguments), so tests/support/properties.ts, the lint rule and the rule test need a migration of their own",
+    "liftWhen": "a pull request moves every fast-check import to the namespace import, ports tests/support/properties.ts to the version 5 property API and rewrites the runner rule and its refused spellings for it"
   }
 ]

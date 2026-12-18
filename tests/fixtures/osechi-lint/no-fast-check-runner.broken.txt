@@ -13,3 +13,4 @@ export const { statistics } = fc;
 export const { sample: renamed } = other;
 
 export const kept = [assert, run, property];
+export const reset = fc.resetConfigureGlobal;

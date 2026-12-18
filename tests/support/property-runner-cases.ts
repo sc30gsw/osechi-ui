@@ -220,7 +220,7 @@ export function definePropertyRunnerTests(): void {
     async (context) => {
       const carried: PropertyParameters<[number]> = Object.assign(
         { numRuns: quickRuns },
-        { reporter: () => undefined, asyncReporter: async () => undefined, plugins: [] },
+        { noDefaultPlugins: true, noGlobalPlugins: true, plugins: [] },
       );
       await expect(
         assertProperty(

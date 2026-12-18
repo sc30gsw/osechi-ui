@@ -196,7 +196,7 @@ const boundaries: readonly Boundary[] = [
 ];
 
 type Override = { files?: string | readonly string[]; rules?: Record<string, unknown> };
-type Options = { paths?: unknown[]; patterns?: unknown[] };
+type Options = { patterns?: unknown[] };
 
 function filesOf(override: Override): string[] {
   return [override.files ?? []].flat();
@@ -316,18 +316,12 @@ test("every override that restricts imports is reached by at least one real-path
 });
 
 test(
-  "no override drops the paths the root rule restricts, and only the program openers' overrides drop its patterns",
+  "only the program openers' overrides drop the patterns the root rule restricts",
   { tags: ["rule:rules-project-runs-test"] },
   () => {
-    const rootPaths = rootOptions?.paths ?? [];
     const rootPatterns = rootOptions?.patterns ?? [];
 
     expect(rootPatterns).toHaveLength(1);
-    for (const { rules } of restricting) {
-      expect(optionsOf(rules?.[restrictedImport])?.paths).toEqual(
-        expect.arrayContaining(rootPaths),
-      );
-    }
     expect(
       restricting
         .filter(

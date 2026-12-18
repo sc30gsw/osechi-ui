@@ -132,7 +132,6 @@ const openProgramsOnlyInTheirOwn = {
 };
 type RestrictedPath = {
   name: string;
-  importNames?: string[];
   allowImportNames?: string[];
   message: string;
 };

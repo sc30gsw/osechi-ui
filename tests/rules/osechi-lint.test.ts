@@ -146,14 +146,14 @@ test(
   async () => {
     const rule = "no-fast-check-runner";
     expect(await linesFoundIn(rule, fixture(`${rule}.broken.txt`))).toEqual([
-      1, 2, 6, 7, 9, 10, 11, 12, 13,
+      1, 2, 6, 7, 9, 10, 11, 12, 13, 16,
     ]);
     expect(await linesFoundIn(rule, fixture(`${rule}.clean.txt`))).toEqual([]);
   },
 );
 
 test(
-  "the repository's lint configuration runs the eight osechi rules over packages/*/src and apps/*/src, and over no test",
+  "the repository's lint configuration runs the eight osechi rules of the product sources over packages/*/src and apps/*/src, and over no test",
   {
     tags: [
       "rule:no-module-scope-state",

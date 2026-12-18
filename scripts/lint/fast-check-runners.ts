@@ -4,6 +4,7 @@ export const fastCheckRunners: readonly string[] = [
   "assert",
   "configureGlobal",
   "installGlobalPlugin",
+  "resetConfigureGlobal",
   "sample",
   "statistics",
 ];

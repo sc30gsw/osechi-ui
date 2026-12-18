@@ -1,8 +1,9 @@
 import { Portal } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
-import { expect, fn, waitFor } from "storybook/test";
+import { expect, waitFor } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
+import { givingRefTheNode, inANodeOfItsOwn } from "#/story-plays.ts";
 
 const content = "Rendered in a node of the body";
 
@@ -37,22 +38,7 @@ export const SharedNode: Story = {
   },
 };
 
-export const OwnNode: Story = {
-  args: {
-    reuseTargetNode: false,
-    class: "first second",
-    id: "story-own-node",
-    style: "margin: 4px",
-  },
-  play: async () => {
-    await waitFor(() => expect(portaled()).not.toBeNull());
-    const node = portaled()?.parentElement;
-    await expect(node).not.toHaveAttribute("data-osechi-shared-portal-node");
-    await expect(node).toHaveAttribute("id", "story-own-node");
-    await expect(node).toHaveClass("first", "second");
-    await expect(node?.style.margin).toBe("4px");
-  },
-};
+export const OwnNode: Story = inANodeOfItsOwn(portaled);
 
 export const IntoAnElementBySelector: Story = {
   args: { target: "#story-portal-target" },
@@ -69,10 +55,4 @@ export const IntoANodeWhenNoElementMatches: Story = {
   },
 };
 
-export const GivingRefTheNode: Story = {
-  args: { reuseTargetNode: false, ref: fn() },
-  play: async ({ args }) => {
-    await waitFor(() => expect(args.ref).toHaveBeenCalledOnce());
-    await expect(args.ref).toHaveBeenCalledWith(portaled()?.parentElement);
-  },
-};
+export const GivingRefTheNode: Story = givingRefTheNode(portaled);

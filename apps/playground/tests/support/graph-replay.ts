@@ -17,6 +17,7 @@ export type GraphReplay<State extends object> = {
   table: StepTable<State>;
   actions: Readonly<Record<string, (page: Page, parameters: TlaValue[]) => Promise<void>>>;
   alsoFrom: (state: State) => string[];
+  tests?: (from: State, label: string) => boolean;
   shown: (label: string, to: State) => Partial<State>;
   reset: (page: Page, url: string) => Promise<void>;
   read: (page: Page) => Promise<State>;
@@ -60,17 +61,19 @@ function replaysOf<State extends object>(replay: GraphReplay<State>): Replay<Sta
     const labels = [...new Set([...steps.keys(), ...replay.alsoFrom(from)])].sort((one, other) =>
       one.localeCompare(other),
     );
-    return labels.map((label) => {
-      const step = steps.get(label);
-      const to = step?.to ?? from;
-      return {
-        from,
-        label,
-        to,
-        internal: step?.internal ?? 0,
-        name: `in ${replay.name}, ${replay.told(from)}, ${replay.toldAct(label)}: ${replay.told(replay.shown(label, to))}`,
-      };
-    });
+    return labels
+      .filter((label) => replay.tests?.(from, label) ?? true)
+      .map((label) => {
+        const step = steps.get(label);
+        const to = step?.to ?? from;
+        return {
+          from,
+          label,
+          to,
+          internal: step?.internal ?? 0,
+          name: `in ${replay.name}, ${replay.told(from)}, ${replay.toldAct(label)}: ${replay.told(replay.shown(label, to))}`,
+        };
+      });
   });
 }
 

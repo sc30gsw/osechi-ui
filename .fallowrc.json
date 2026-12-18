@@ -86,6 +86,8 @@
     "apps/playground/tests/consumer.e2e.ts",
     "apps/playground/tests/dev/dev-diagnostics.e2e.ts",
     "apps/playground/tests/dev/ui-sdk-strict.e2e.ts",
+    "apps/playground/tests/dev/tabs-agent.model.e2e.ts",
+    "apps/playground/tests/dev/accordion-agent.model.e2e.ts",
     "apps/playground/tests/font-family.e2e.ts",
     "apps/playground/tests/input.e2e.ts",
     "apps/playground/tests/layout.e2e.ts",

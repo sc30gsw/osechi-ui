@@ -5,15 +5,39 @@ const kernel = "packages/core/src/accordion-focus.ts";
 const differential = "tests/formal-differential.test.ts";
 const replayFiles = ["apps/playground/tests/accordion.model.e2e.ts"];
 const component = "packages/core/src/Accordion.tsx";
-const replay = "the accordion model takes, from each state it reaches, the open set that toggled in tests/support/formal-successors.ts restates for a press and the focus step of focusStep in packages/core/src/accordion-focus.ts";
+const replay = "the accordion model takes, from each state it reaches, the open set that toggled in tests/support/formal-successors.ts restates for a press, the focus step of focusStep in packages/core/src/accordion-focus.ts, and the request acceptsTheRequest in packages/core/src/accordion-request.ts lets through for an agent that sets the open items";
+const agentTest = "packages/core/tests/accordion-agent.browser.test.tsx";
+const agentReplay = {
+  tool: "e2e",
+  config: "e2e.dev.config.ts",
+  files: ["apps/playground/tests/dev/accordion-agent.model.e2e.ts"],
+  timeoutMs: 600_000,
+} as const;
 
 export default skillChecks({
   run: [
     { tool: "tlc", model },
     { tool: "vitest", files: [differential, "tests/formal-kernels.test.ts"] },
     { tool: "e2e", files: replayFiles, timeoutMs: 600_000 },
+    { tool: "vitest", files: [agentTest] },
+    agentReplay,
   ],
   breaks: [
+    {
+      name: "an agent closes the item disableCollapse keeps open",
+      why: "With disableCollapse and one item at most, no request closes the open item, whoever makes it.",
+      edits: [{ file: "packages/core/src/accordion-request.ts", replace: "  return multiple || !disableCollapse || open.length === 0 || next.length > 0;", with: "  return true;" }],
+      steps: [
+        { run: { tool: "vitest", files: [differential] }, expect: { fail: [{ file: differential, test: replay }] } },
+        { run: { tool: "vitest", files: [agentTest] }, expect: { fail: [{ file: agentTest, test: "with disableCollapse, an agent that sets no open item leaves open the item a press opened" }] } },
+      ],
+    },
+    {
+      name: "the model lets an agent close the kept item",
+      why: "The model must state that disableCollapse keeps an item open against an agent too.",
+      edits: [{ file: model, replace: "IF AcceptsTheRequest(request) THEN request ELSE open", with: "request" }],
+      steps: [{ run: { tool: "tlc", model }, expect: { fail: [{ file: model, saying: "Invariant disableCollapseKeepsAnItemOpenOncePressed is violated" }] } }],
+    },
     {
       name: "End lands on the first control",
       why: "Accordion 3: End moves focus to the last enabled control.",

@@ -19,6 +19,8 @@ import {
 import { isCovered, stackAfter, topOf } from "#/packages/core/src/modal-stack.ts";
 import { stopAfter, type StopEvent } from "#/packages/core/src/transition-stop.ts";
 import { stepPastDisabled } from "#/packages/core/src/roving-step.ts";
+import { reachesTheApp } from "#/packages/core/src/tabs-request.ts";
+import { acceptsTheRequest } from "#/packages/core/src/accordion-request.ts";
 import {
   idleTiming,
   type Timing,
@@ -29,6 +31,7 @@ import {
   afterClick,
   afterKey,
   isEnabled,
+  isPress,
   keys,
   type RovingList,
   type Selection,
@@ -36,6 +39,7 @@ import {
   tabLeavesForThePanel,
 } from "#/formal/tabs/roving-list.ts";
 import type { Successor } from "#/scripts/formal/differential.ts";
+import { actionLabel } from "#/scripts/formal/state-graph.ts";
 import {
   booleanIn,
   indexOrNoneIn,
@@ -103,6 +107,56 @@ export function rovingSuccessors(vars: Vars): Successor[] {
         ]
       : []),
   ];
+}
+
+export function controlledTabsSuccessors(vars: Vars): Successor[] {
+  const where = "ControlledTabs";
+  const list: RovingList = {
+    size: numberIn(vars.size, where),
+    disabled: new Set(),
+    vertical: false,
+    rightToLeft: false,
+    loop: true,
+    selectsOnMove: true,
+    deselects: false,
+  };
+  const value = indexOrNoneIn(vars.value, where);
+  const focused = indexOrNoneIn(vars.focused, where);
+  const refused = indexOrNoneIn(vars.refused, where);
+  const stop = numberIn(vars.stop, where);
+  const follows = booleanIn(vars.follows, where);
+  if (vars.asked !== undefined) {
+    const asked = indexOrNoneIn(vars.asked, where);
+    const taken = follows ? { value: asked, stop: focused ?? asked } : { value, stop };
+    return [{ label: "appHearsTheRequest", to: { ...vars, ...taken, asked: undefined } }];
+  }
+  const ask = (request: number | null) =>
+    request !== value && reachesTheApp(request, list.deselects) ? request : undefined;
+  const press = (tab: number) => (tab === refused ? undefined : ask(tab));
+  const clicks = tabsOf(list).map((tab) => ({
+    label: `click_${tab}`,
+    to: { ...vars, focused: tab, stop: tab === focused ? stop : (value ?? 0), asked: press(tab) },
+  }));
+  const keySteps = keys.flatMap((key): Successor[] => {
+    if (focused === null) return [];
+    if (isPress(key)) return [{ label: `press_${key}`, to: { ...vars, asked: press(focused) } }];
+    const to = afterKey(list, { selected: value, focused }, key).focused;
+    return to === null || to === focused
+      ? []
+      : [{ label: `press_${key}`, to: { ...vars, focused: to, stop: to, asked: ask(to) } }];
+  });
+  const selectsNone =
+    follows && value !== null
+      ? [{ label: "appSelectsNone", to: { ...vars, value: null, focused: null, stop: 0 } }]
+      : [];
+  const stops = focused === null ? [stop] : [stop, focused];
+  const agent = [null, ...tabsOf(list)].flatMap((request) =>
+    stops.map((next) => ({
+      label: `agent_${request ?? "none"}`,
+      to: { ...vars, stop: next, asked: ask(request) },
+    })),
+  );
+  return [...clicks, ...keySteps, ...selectsNone, ...agent];
 }
 
 export function stepOverSuccessors(vars: Vars): Successor[] {
@@ -225,6 +279,10 @@ export function accordionSuccessors(vars: Vars): Successor[] {
     keepsOne: booleanIn(vars.keepsOne, where),
   };
   const flags = Array.from({ length: size }, (_, index) => disabled.includes(index));
+  const enabled = flags.flatMap((isDisabled, index) => (isDisabled ? [] : [index]));
+  const requests = enabled
+    .reduce<number[][]>((sets, item) => [...sets, ...sets.map((set) => [...set, item])], [[]])
+    .filter((request) => kind.multiple || request.length <= 1);
   return [
     ...flags.flatMap((isDisabled, control) =>
       isDisabled
@@ -242,6 +300,13 @@ export function accordionSuccessors(vars: Vars): Successor[] {
           label: `press_${key}`,
           to: { ...vars, focused: focusStep(flags, focused, key, loop).to },
         }))),
+    ...requests.map((request) => ({
+      label: actionLabel("agentSets", request),
+      to: {
+        ...vars,
+        open: acceptsTheRequest(open, request, kind.multiple, kind.keepsOne) ? request : open,
+      },
+    })),
   ];
 }
 

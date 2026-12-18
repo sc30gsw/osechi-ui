@@ -12,6 +12,7 @@ import { stringIn } from "#/scripts/formal/tla-value.ts";
 import {
   accordionSuccessors,
   buttonStatesSuccessors,
+  controlledTabsSuccessors,
   inputStatesSuccessors,
   modalStackSuccessors,
   rovingSuccessors,
@@ -55,7 +56,7 @@ function graphOf(model: Model): Promise<StateGraph> {
 const reachedStates: [Model, number][] = [
   [rovingList, 33_280],
   [stepOver, 8_352],
-  [controlledTabs, 862],
+  [controlledTabs, 2111],
 ];
 
 test.each(reachedStates)(
@@ -100,6 +101,16 @@ test(
 );
 
 test(
+  "the controlled tabs model takes, from each state it reaches, the steps that tests/support/formal-successors.ts restates for a click, a key and the app, and the request reachesTheApp in packages/core/src/tabs-request.ts lets through for an agent that sets the value",
+  { tags: ["rule:restated-model-tabs-tied"] },
+  async () => {
+    expect(
+      disagreementsOf(await graphOf(controlledTabs), controlledTabs, controlledTabsSuccessors),
+    ).toEqual([]);
+  },
+);
+
+test(
   "the step over model takes, from each state it reaches, the step that stepPastDisabled in packages/core gives, for every list of two to four tabs that has an enabled tab, every starting tab, disabled or not, and every move",
   { tags: ["rule:restated-model-tabs-tied"] },
   async () => {
@@ -118,15 +129,15 @@ test(
 );
 
 test(
-  "TLC passes Accordion and reaches 392 states: for each loop, the start and every open set and focused control a press of three controls reaches over the seven disabled sets that leave one enabled, 61 with multiple, 61 with multiple and disableCollapse, 43 with one item open at most and 31 with disableCollapse too",
+  "TLC passes Accordion and reaches 516 states: for each loop, the start and every open set and focused control that a press of three controls or an agent that sets the open items reaches over the seven disabled sets that leave one enabled, 80 with multiple, 80 with multiple and disableCollapse, 55 with one item open at most and 43 with disableCollapse too",
   { tags: ["rule:restated-model-accordion-tied"] },
   async () => {
-    expect((await graphOf(accordion)).states.size).toBe(392);
+    expect((await graphOf(accordion)).states.size).toBe(516);
   },
 );
 
 test(
-  "the accordion model takes, from each state it reaches, the open set that toggled in tests/support/formal-successors.ts restates for a press and the focus step of focusStep in packages/core/src/accordion-focus.ts",
+  "the accordion model takes, from each state it reaches, the open set that toggled in tests/support/formal-successors.ts restates for a press, the focus step of focusStep in packages/core/src/accordion-focus.ts, and the request acceptsTheRequest in packages/core/src/accordion-request.ts lets through for an agent that sets the open items",
   { tags: ["rule:restated-model-accordion-tied"] },
   async () => {
     expect(disagreementsOf(await graphOf(accordion), accordion, accordionSuccessors)).toEqual([]);

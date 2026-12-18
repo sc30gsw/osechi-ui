@@ -78,7 +78,7 @@ const fixtureRows: MigrationRow[] = [
 ];
 
 test(
-  "the migration ledger fails a test file with no row, a split file with a row that names no tests, a row for a file that is gone, a ported test still in its source, an e2e file that does not exist, an e2e file whose tests differ by target or that a target does not list, and an e2e file that lists fewer tests than the ported rows name",
+  "the migration ledger fails a test file with no row, a split file with a row that names no tests, a row for a file that is gone, a ported test still in its source, an e2e file that does not exist, an e2e file whose tests differ by target or that a target does not list, and an e2e file that lists fewer tests than the ported rows name, each once per e2e file",
   { tags: ["rule:migration-md-generated-ledger"] },
   () => {
     expect(migrationProblems(fixtureRows, fixtureFacts)).toEqual([]);
@@ -104,11 +104,13 @@ test(
     );
     expect(
       problemsWith([{ ...ported, e2e: "apps/a/tests/missing.e2e.ts" }, ...fixtureRows.slice(1)]),
-    ).toContainEqual(expect.stringContaining("names no e2e file that exists"));
+    ).toEqual([
+      "MIGRATION.md: the ported rows name apps/a/tests/missing.e2e.ts, where e2e list finds no test.",
+    ]);
     expect(
       problemsWith([{ ...ported, e2e: "apps/a/tests/uneven.e2e.ts" }, ...fixtureRows.slice(1)]),
     ).toEqual([
-      "MIGRATION.md: the ported row of apps/a/tests/a.test.ts names apps/a/tests/uneven.e2e.ts, whose tests differ by target: e2e list gives 2 on chromium, 1 on webkit.",
+      "MIGRATION.md: the ported rows name apps/a/tests/uneven.e2e.ts, whose tests differ by target: e2e list gives 2 on chromium, 1 on webkit.",
     ]);
     expect(
       problemsWith([
@@ -116,8 +118,23 @@ test(
         ...fixtureRows.slice(1),
       ]),
     ).toEqual([
-      "MIGRATION.md: the ported row of apps/a/tests/a.test.ts names apps/a/tests/chromium-only.e2e.ts, whose tests differ by target: e2e list gives 3 on chromium, 0 on webkit.",
+      "MIGRATION.md: the ported rows name apps/a/tests/chromium-only.e2e.ts, whose tests differ by target: e2e list gives 3 on chromium, 0 on webkit.",
       "MIGRATION.md: the ported rows move 1 of their tests to apps/a/tests/chromium-only.e2e.ts, but e2e list gives 3 on chromium, 0 on webkit.",
+    ]);
+    expect(
+      problemsWith([
+        { ...ported, e2e: "apps/a/tests/chromium-only.e2e.ts" },
+        fixtureRows[1],
+        {
+          ...ported,
+          source: "apps/b/tests/b.test.ts",
+          tests: ["went"],
+          e2e: "apps/a/tests/chromium-only.e2e.ts",
+        },
+      ]),
+    ).toEqual([
+      "MIGRATION.md: the ported rows name apps/a/tests/chromium-only.e2e.ts, whose tests differ by target: e2e list gives 3 on chromium, 0 on webkit.",
+      "MIGRATION.md: the ported rows move 2 of their tests to apps/a/tests/chromium-only.e2e.ts, but e2e list gives 3 on chromium, 0 on webkit.",
     ]);
     expect(
       problemsWith([

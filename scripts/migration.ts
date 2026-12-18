@@ -128,11 +128,7 @@ export function migrationProblems(
   { sourceFiles, sourceText, targets, e2eTestsOnEachTarget }: MigrationFacts,
 ): string[] {
   const rowsOf = (file: string) => rows.filter(({ source }) => source === file);
-  const ported = rows.filter(({ status }) => status === "ported");
-  const listedOnEachTarget = (file: string) => {
-    const counts = e2eTestsOnEachTarget(file);
-    return counts && targets.map((target) => ({ target, count: counts[target] ?? 0 }));
-  };
+  const ported = rows.filter((row): row is PortedRow => row.status === "ported");
   const said = (listed: readonly { target: string; count: number }[]) =>
     `e2e list gives ${listed.map(({ target, count }) => `${count} on ${target}`).join(", ")}`;
   return [
@@ -154,7 +150,7 @@ export function migrationProblems(
       if (!sourceFiles.includes(row.source) || text === undefined) {
         return [`${where} names a test file that does not exist.`];
       }
-      const titleProblems = (row.tests ?? []).flatMap((title) => {
+      return (row.tests ?? []).flatMap((title) => {
         const present = text.includes(title);
         if (row.status === "ported" && present) {
           return [
@@ -165,30 +161,24 @@ export function migrationProblems(
           ? [`${where} names "${title}", which the source does not hold.`]
           : [];
       });
-      if (row.status !== "ported") return titleProblems;
-      const listed = listedOnEachTarget(row.e2e);
-      if (listed === undefined)
-        return [...titleProblems, `${where} names no e2e file that exists.`];
-      return new Set(listed.map(({ count }) => count)).size > 1
-        ? [
-            ...titleProblems,
-            `${where} names ${row.e2e}, whose tests differ by target: ${said(listed)}.`,
-          ]
-        : titleProblems;
     }),
-    ...[...new Set(ported.flatMap(({ e2e }) => (e2e === undefined ? [] : [e2e])))].flatMap(
-      (file) => {
-        const moved = ported
-          .filter(({ e2e }) => e2e === file)
-          .reduce((sum, { tests }) => sum + (tests?.length ?? 0), 0);
-        const listed = listedOnEachTarget(file);
-        return listed?.some(({ count }) => count < moved)
+    ...[...Map.groupBy(ported, ({ e2e }) => e2e)].flatMap(([file, portedTo]) => {
+      const where = `${migrationFile}: the ported rows name ${file}`;
+      const counts = e2eTestsOnEachTarget(file);
+      if (counts === undefined) return [`${where}, where e2e list finds no test.`];
+      const listed = targets.map((target) => ({ target, count: counts[target] ?? 0 }));
+      const moved = portedTo.reduce((sum, { tests }) => sum + tests.length, 0);
+      return [
+        ...(new Set(listed.map(({ count }) => count)).size > 1
+          ? [`${where}, whose tests differ by target: ${said(listed)}.`]
+          : []),
+        ...(listed.some(({ count }) => count < moved)
           ? [
               `${migrationFile}: the ported rows move ${moved} of their tests to ${file}, but ${said(listed)}.`,
             ]
-          : [];
-      },
-    ),
+          : []),
+      ];
+    }),
   ];
 }
 

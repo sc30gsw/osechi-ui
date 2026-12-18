@@ -20,6 +20,7 @@ import { isCovered, stackAfter, topOf } from "#/packages/core/src/modal-stack.ts
 import { stopAfter, type StopEvent } from "#/packages/core/src/transition-stop.ts";
 import { stepPastDisabled } from "#/packages/core/src/roving-step.ts";
 import { reachesTheApp } from "#/packages/core/src/tabs-request.ts";
+import { acceptsTheRequest } from "#/packages/core/src/accordion-request.ts";
 import {
   idleTiming,
   type Timing,
@@ -38,6 +39,7 @@ import {
   tabLeavesForThePanel,
 } from "#/formal/tabs/roving-list.ts";
 import type { Successor } from "#/scripts/formal/differential.ts";
+import { actionLabel } from "#/scripts/formal/state-graph.ts";
 import {
   booleanIn,
   indexOrNoneIn,
@@ -277,6 +279,10 @@ export function accordionSuccessors(vars: Vars): Successor[] {
     keepsOne: booleanIn(vars.keepsOne, where),
   };
   const flags = Array.from({ length: size }, (_, index) => disabled.includes(index));
+  const enabled = flags.flatMap((isDisabled, index) => (isDisabled ? [] : [index]));
+  const requests = enabled
+    .reduce<number[][]>((sets, item) => [...sets, ...sets.map((set) => [...set, item])], [[]])
+    .filter((request) => kind.multiple || request.length <= 1);
   return [
     ...flags.flatMap((isDisabled, control) =>
       isDisabled
@@ -294,6 +300,13 @@ export function accordionSuccessors(vars: Vars): Successor[] {
           label: `press_${key}`,
           to: { ...vars, focused: focusStep(flags, focused, key, loop).to },
         }))),
+    ...requests.map((request) => ({
+      label: actionLabel("agentSets", request),
+      to: {
+        ...vars,
+        open: acceptsTheRequest(open, request, kind.multiple, kind.keepsOne) ? request : open,
+      },
+    })),
   ];
 }
 

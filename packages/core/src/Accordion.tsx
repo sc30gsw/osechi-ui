@@ -11,6 +11,7 @@ import {
 } from "#/src/accordion-context.ts";
 import { createEnv } from "#/src/env.ts";
 import { focusStep } from "#/src/accordion-focus.ts";
+import { acceptsTheRequest } from "#/src/accordion-request.ts";
 import { AccordionChevron } from "#/src/AccordionChevron.tsx";
 import { AccordionControl } from "#/src/AccordionControl.tsx";
 import { AccordionItem } from "#/src/AccordionItem.tsx";
@@ -154,6 +155,10 @@ export function Accordion(rawProps: AccordionProps) {
     keepMounted: true,
     onValueChange: (next: string[], sdk: { cancel: () => void }) => {
       if (pushing) return;
+      if (!acceptsTheRequest(openListOf(value()), next, multiple(), props.disableCollapse)) {
+        sdk.cancel();
+        return;
+      }
       setValue(multiple() ? next : (next[0] ?? null));
       if (props.value !== undefined) sdk.cancel();
     },

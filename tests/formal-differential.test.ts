@@ -129,15 +129,15 @@ test(
 );
 
 test(
-  "TLC passes Accordion and reaches 392 states: for each loop, the start and every open set and focused control a press of three controls reaches over the seven disabled sets that leave one enabled, 61 with multiple, 61 with multiple and disableCollapse, 43 with one item open at most and 31 with disableCollapse too",
+  "TLC passes Accordion and reaches 516 states: for each loop, the start and every open set and focused control that a press of three controls or an agent that sets the open items reaches over the seven disabled sets that leave one enabled, 80 with multiple, 80 with multiple and disableCollapse, 55 with one item open at most and 43 with disableCollapse too",
   { tags: ["rule:restated-model-accordion-tied"] },
   async () => {
-    expect((await graphOf(accordion)).states.size).toBe(392);
+    expect((await graphOf(accordion)).states.size).toBe(516);
   },
 );
 
 test(
-  "the accordion model takes, from each state it reaches, the open set that toggled in tests/support/formal-successors.ts restates for a press and the focus step of focusStep in packages/core/src/accordion-focus.ts",
+  "the accordion model takes, from each state it reaches, the open set that toggled in tests/support/formal-successors.ts restates for a press, the focus step of focusStep in packages/core/src/accordion-focus.ts, and the request acceptsTheRequest in packages/core/src/accordion-request.ts lets through for an agent that sets the open items",
   { tags: ["rule:restated-model-accordion-tied"] },
   async () => {
     expect(disagreementsOf(await graphOf(accordion), accordion, accordionSuccessors)).toEqual([]);

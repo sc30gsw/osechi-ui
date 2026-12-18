@@ -112,6 +112,7 @@ const acts: Readonly<Record<string, string>> = {
   escape: "press Escape",
   pressOutside: "press outside the dialog",
   closeButton: "press the Close button",
+  pressInside: "press inside the dialog",
   dragOut: "press inside the dialog and release outside it",
   typeText: "type in the Name field",
   toggleEscape: `switch ${switches.escapeCloses}`,
@@ -154,6 +155,8 @@ const replay: GraphReplay<Seen> = {
     pressOutside: (page) => settledThen(page, () => page.mouse.click(2, 2)),
     closeButton: (page) =>
       settledThen(page, () => dialogOf(page).getByRole("button", { name: "Close" }).click()),
+    pressInside: (page) =>
+      settledThen(page, () => dialogOf(page).getByText("Modal content").click()),
     dragOut: (page) => settledThen(page, () => dragOut(page)),
     typeText: (page) =>
       settledThen(page, () => dialogOf(page).getByRole("textbox", { name: "Name" }).fill("a")),

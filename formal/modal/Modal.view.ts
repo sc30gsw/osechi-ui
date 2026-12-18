@@ -38,6 +38,7 @@ export function step(action: string, from: ModalVars): string {
       : "you press outside the dialog [while Press outside closes is off]";
   }
   if (action === "closeButton") return "you press Close";
+  if (action === "pressInside") return "you press inside the dialog";
   if (action === "dragOut") return "you press inside the dialog and release outside it";
   if (action === "typeText") return "you type in the Name field";
   if (action === "exitEnds") return "the exit transition ends";

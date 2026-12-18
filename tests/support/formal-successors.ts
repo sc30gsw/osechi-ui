@@ -396,6 +396,7 @@ export function modalSuccessors(vars: Vars): Successor[] {
       asked("escape", "escape-key"),
       outsideCloses ? asked("pressOutside", "outside-press") : { label: "pressOutside", to: vars },
       asked("closeButton", "close-press"),
+      { label: "pressInside", to: vars },
       { label: "dragOut", to: vars },
       { label: "typeText", to: { ...vars, typed: mountsContent(keepMounted, true) } },
     ];

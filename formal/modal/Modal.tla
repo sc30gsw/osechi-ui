@@ -39,6 +39,8 @@ pressOutside ==
 
 closeButton == dialog = "open" /\ AsksToClose("close-press")
 
+pressInside == dialog = "open" /\ UNCHANGED vars
+
 dragOut == dialog = "open" /\ UNCHANGED vars
 
 typeText ==
@@ -69,7 +71,7 @@ toggleKeep ==
   /\ UNCHANGED <<opened, dialog, escapeCloses, outsideCloses>>
 
 Next ==
-  \/ open \/ escape \/ pressOutside \/ closeButton \/ dragOut \/ typeText
+  \/ open \/ escape \/ pressOutside \/ closeButton \/ pressInside \/ dragOut \/ typeText
   \/ exitEnds
   \/ toggleEscape \/ toggleOutside \/ toggleKeep
 
@@ -93,7 +95,7 @@ aPressOutsideClosesExactlyWhileOn == [][pressOutside => (opened' = ~outsideClose
 
 theCloseButtonCloses == [][closeButton => ~opened']_vars
 
-aDragOutNeverCloses == [][dragOut => UNCHANGED vars]_vars
+aPressStartingInsideNeverCloses == [][(pressInside \/ dragOut) => UNCHANGED vars]_vars
 
 theTextGoesOnlyWithTheContent ==
   [][(typed /\ ~typed') => (dialog' = "closed" /\ ~keepMounted')]_vars

@@ -7,12 +7,14 @@ import { configuratorOf } from "#/configurator-story.tsx";
 const meta = {
   component: OptionalPortal,
   argTypes: argTypesOf(OptionalPortal),
-  args: { children: <span data-testid="optional">Rendered in a portal, or in place</span> },
+  args: { children: undefined },
   render: (args) => (
     <>
       <p data-testid="stand">Where it stands</p>
       <div id="story-optional-target" data-testid="optional-target" />
-      <OptionalPortal {...args} />
+      <OptionalPortal {...args}>
+        {args.children ?? <span data-testid="optional">Rendered in a portal, or in place</span>}
+      </OptionalPortal>
     </>
   ),
 } satisfies ComponentMeta<typeof OptionalPortal>;

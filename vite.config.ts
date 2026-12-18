@@ -424,6 +424,7 @@ export default defineConfig({
         files: productSources,
         rules: {
           "osechi/no-effect-writes-signal": "error",
+          "osechi/no-module-scope-jsx": "error",
           "osechi/no-module-scope-reactive": "error",
           "osechi/no-module-scope-let": "error",
           "osechi/no-prop-seeded-state": "error",

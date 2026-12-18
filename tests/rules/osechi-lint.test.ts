@@ -75,6 +75,16 @@ test(
 );
 
 test(
+  "a JSX element or fragment at module scope, inside an object literal or in a static class field is found, and JSX inside a function or instance field is not",
+  { tags: ["rule:no-module-scope-jsx"] },
+  async () => {
+    const rule = "no-module-scope-jsx";
+    expect(await linesFoundIn(rule, fixture(`${rule}.broken.txt`))).toEqual([1, 2, 5, 12, 18]);
+    expect(await linesFoundIn(rule, fixture(`${rule}.clean.txt`))).toEqual([]);
+  },
+);
+
+test(
   "a setter called in the function an effect runs, or given to the effect as that function, is found, through an alias or a namespace, and a write in a callback the effect registers or in onSettled is not",
   { tags: ["rule:no-effect-writes-signal"] },
   async () => {
@@ -141,7 +151,7 @@ test(
 );
 
 test(
-  "the repository's lint configuration runs the eight osechi rules over packages/*/src and apps/*/src, and over no test",
+  "the repository's lint configuration runs the nine osechi rules over packages/*/src and apps/*/src, and over no test",
   {
     tags: [
       "rule:no-module-scope-state",
@@ -162,6 +172,7 @@ test(
     const body = fixture("no-signal-write-in-component-body.broken.txt");
     const augment = fixture("no-augment-solid-js.broken.txt");
     const clock = fixture("no-nondeterminism-in-render.broken.txt");
+    const jsx = fixture("no-module-scope-jsx.broken.txt");
     const tree = {
       "package.json": JSON.stringify({ name: "osechi-lint-wiring", type: "module" }),
       "vite.config.ts": `export default { lint: ${JSON.stringify(config.lint)} };\n`,
@@ -182,6 +193,8 @@ test(
       "packages/any/tests/augment.ts": augment,
       "apps/any/src/clock.tsx": clock,
       "packages/any/tests/clock.tsx": clock,
+      "apps/any/src/jsx.tsx": jsx,
+      "packages/any/tests/jsx.tsx": jsx,
     };
     const found = await inTemporaryTree(tree, (root) => {
       symlinkSync(join(repositoryRoot, "node_modules"), join(root, "node_modules"));
@@ -195,6 +208,7 @@ test(
       "apps/any/src/body.tsx",
       "apps/any/src/browser.tsx",
       "apps/any/src/clock.tsx",
+      "apps/any/src/jsx.tsx",
       "apps/any/src/nested/writable.ts",
       "apps/any/src/seeded.tsx",
       "packages/any/src/augment.ts",

@@ -13,7 +13,7 @@
   },
   {
     "name": "fast-check",
-    "reason": "fast-check 5 drops the default export that 58 test files import and that the lint rule and the script-file rule test name its runners through, and its property API changed (no IRawProperty, no beforeEach or afterEach on a property, a decorateRun that takes two arguments), so tests/support/properties.ts, the lint rule and the rule test need a migration of their own",
-    "liftWhen": "a pull request moves every fast-check import to the namespace import, ports tests/support/properties.ts to the version 5 property API and rewrites the runner rule and its refused spellings for it"
+    "reason": "fast-check 5 drops the default export that 58 test files import and that the runner lint rule and the script-file rule test name through `fc`, and it changes the property API: no IRawProperty, no beforeEach or afterEach on a property, and the run that decorateRun wraps takes the value and an execution context. tests/support/properties.ts, tests/support/property-runner-cases.ts, the runner lint rule and its rule test need a migration of their own",
+    "liftWhen": "a pull request moves every fast-check import to the namespace import, ports tests/support/properties.ts and tests/support/property-runner-cases.ts to the version 5 property API and rewrites the runner rule and its refused spellings for it"
   }
 ]

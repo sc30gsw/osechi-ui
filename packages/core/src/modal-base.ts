@@ -17,7 +17,7 @@ import { ModalStackContext } from "#/src/modal-stack-context.ts";
 import type { modalRootVariables } from "#/src/ModalRoot.variables.ts";
 import type { OpenedProps } from "#/src/part-props.ts";
 import type { WithDefaults } from "#/src/defaults.ts";
-import type { Carrier } from "#/src/parts.ts";
+import type { Carrier } from "#/src/carried-styling.ts";
 import type { ScaleKey, ScaleValue, VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
 import { createTransitionTiming, defaultDuration } from "#/src/transition-timing.ts";

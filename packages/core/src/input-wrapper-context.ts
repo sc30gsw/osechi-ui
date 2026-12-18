@@ -1,6 +1,6 @@
 import { createContext, useContext } from "solid-js";
 import type { InputWiring } from "#/src/input-states.ts";
-import type { CarriedStyling } from "#/src/parts.ts";
+import type { CarriedStyling } from "#/src/carried-styling.ts";
 
 export type InputWrapperPart = "label" | "required" | "description" | "error" | "success";
 

@@ -2,7 +2,7 @@ import type { BrowserCommand } from "vite-plus/test/node";
 import type { GraphEdge, GraphState } from "#/scripts/formal/state-graph.ts";
 import { checkedGraph } from "#/scripts/formal/tlc.ts";
 
-export type ListedGraph = { states: GraphState[]; edges: GraphEdge[] };
+type ListedGraph = { states: GraphState[]; edges: GraphEdge[] };
 
 declare module "vite-plus/test/browser" {
   interface BrowserCommands {

@@ -2,7 +2,7 @@ import { server } from "vite-plus/test/browser";
 import type { GraphEdge, GraphState } from "../../../../scripts/formal/state-graph.ts";
 import { keyOf, type Vars } from "../../../../scripts/formal/tla-value.ts";
 
-export type ModelGraph = {
+type ModelGraph = {
   states: ReadonlyMap<string, GraphState>;
   initial: readonly GraphState[];
   out: ReadonlyMap<string, readonly GraphEdge[]>;

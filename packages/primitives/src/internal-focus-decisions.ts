@@ -22,13 +22,13 @@ export function guards(newer: ReadonlySet<unknown>): boolean {
 
 export type FocusSide = "inside" | "before" | "after";
 
-export type Landing = {
+type Landing = {
   readonly guards: boolean;
   readonly side: FocusSide;
   readonly fromOutsideThePage: boolean;
 };
 
-export type Edge = "first" | "last";
+type Edge = "first" | "last";
 
 export function bringBackEdge(landing: Landing): Edge | undefined {
   if (!landing.guards || landing.side === "inside") return undefined;

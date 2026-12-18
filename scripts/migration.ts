@@ -45,6 +45,21 @@ function isText(value: unknown): value is string {
   return typeof value === "string";
 }
 
+function portedRowOf(
+  source: string,
+  tests: readonly string[] | undefined,
+  e2e: string | undefined,
+  note: string,
+): PortedRow | string {
+  if (tests === undefined || tests.length === 0) {
+    return "is ported and names no tests; a ported row names the tests it moved";
+  }
+  if (e2e === undefined) {
+    return "is ported and names no e2e file; a ported row names the e2e file its tests moved to";
+  }
+  return { source, tests, status: "ported", e2e, note };
+}
+
 function rowOf(source: string, value: unknown): MigrationRow | string {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return "is not an object";
@@ -65,15 +80,7 @@ function rowOf(source: string, value: unknown): MigrationRow | string {
   if (tests !== undefined && !(Array.isArray(tests) && tests.every(isText))) {
     return "has tests that are not a list of titles";
   }
-  if (status === "ported") {
-    if (tests === undefined || tests.length === 0) {
-      return "is ported and names no tests; a ported row names the tests it moved";
-    }
-    if (e2e === undefined) {
-      return "is ported and names no e2e file; a ported row names the e2e file its tests moved to";
-    }
-    return { source, tests, status, e2e, note };
-  }
+  if (status === "ported") return portedRowOf(source, tests, e2e, note);
   return {
     source,
     ...(tests === undefined ? {} : { tests }),

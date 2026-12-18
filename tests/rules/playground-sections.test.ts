@@ -20,7 +20,26 @@ function placesItself(call: ts.CallExpression, name: string): boolean {
 
 function sectionProblems(file: string, source: ts.SourceFile): string[] {
   const name = basename(file, ".tsx");
-  const { functions, types, others } = exportsOf(source);
+  const found = exportsOf(source);
+  const lists = source.statements.filter(
+    (statement): statement is ts.ExportDeclaration =>
+      ts.isExportDeclaration(statement) &&
+      statement.moduleSpecifier === undefined &&
+      statement.exportClause !== undefined &&
+      ts.isNamedExports(statement.exportClause),
+  );
+  const listed = lists.flatMap(({ exportClause }) =>
+    exportClause && ts.isNamedExports(exportClause)
+      ? exportClause.elements.map(({ name: exported }) => exported.text)
+      : [],
+  );
+  const { functions, types } = found;
+  const others = [
+    ...found.others.filter(
+      (exported) => !lists.some((list) => list.getText().startsWith(exported)),
+    ),
+    ...listed,
+  ];
   const extra = [...functions, ...types, ...others].filter((exported) => exported !== name);
   const calls = descendants(source).filter((node) => isCallTo(node, "placeOnPage"));
   const placed = calls.some((call) => placesItself(call, name));
@@ -125,4 +144,18 @@ test.for([
 
 test("the section rule passes a section file that exports its component and places it once", () => {
   expect(sectionProblems(loaderFile, parseText(loader, ".tsx"))).toEqual([]);
+});
+
+test("the section rule passes a section file that exports its component in an export list", () => {
+  const listed = loader
+    .replace("export function", "function")
+    .replace("\nplaceOnPage", "\nexport { LoaderSection };\nplaceOnPage");
+  expect(sectionProblems(loaderFile, parseText(listed, ".tsx"))).toEqual([]);
+});
+
+test("the section rule refuses a section file whose export list names a helper", () => {
+  const listed = `${loader}const unusedHelper = 1;\nexport { unusedHelper };\n`;
+  expect(sectionProblems(loaderFile, parseText(listed, ".tsx")).join("\n")).toContain(
+    "it also exports unusedHelper.",
+  );
 });

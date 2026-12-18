@@ -114,17 +114,25 @@ function shardProblems(matrix: unknown): string[] {
   ];
 }
 
-const argumentsOfARun = /^(?:--target (\S+))?(?: ?--shard (\d+)\/(\d+))?$/;
+const argumentsOfARun = /^(?:--target (\S+))?(?: ?--shard (\d+)\/(\d+))?(?: ?--workers (\d+))?$/;
 
-type Slice = { target: string | undefined; index: number; total: number };
+const playgroundWorkers = 2;
+
+type Slice = {
+  target: string | undefined;
+  index: number;
+  total: number;
+  workers: number | undefined;
+};
 
 function sliceOf(text: string): Slice | undefined {
-  const [, target, index, total] = argumentsOfARun.exec(text) ?? [];
+  const [, target, index, total, workers] = argumentsOfARun.exec(text) ?? [];
   if (argumentsOfARun.exec(text) === null) return undefined;
   return {
     target,
     index: index === undefined ? 1 : Number(index),
     total: total === undefined ? 1 : Number(total),
+    workers: workers === undefined ? undefined : Number(workers),
   };
 }
 
@@ -161,7 +169,15 @@ function scriptProblems(script: string, entries: readonly Entry[]): string[] {
   }
   const byTarget = Map.groupBy(given, ({ target }) => target ?? "");
   const everyEngineAtOnce = byTarget.has("") && byTarget.size === 1;
+  const workers = script === "e2e:run" ? playgroundWorkers : undefined;
   return [
+    ...(given.some((slice) => slice.workers !== workers)
+      ? [
+          workers === undefined
+            ? `the e2e matrix gives ${script} a worker count, which its config sets.`
+            : `the e2e matrix runs ${script} with a worker count other than --workers ${workers}.`,
+        ]
+      : []),
     ...(everyEngineAtOnce ? [""] : engineNames).flatMap((target) =>
       targetProblems(script, target, byTarget.get(target) ?? []),
     ),

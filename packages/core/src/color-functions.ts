@@ -152,7 +152,7 @@ export function rgba(color: string, opacity: number): string {
 
 export const alpha = rgba;
 
-/** Mixes the colour with black by `amount` from 0 to 1, keeping its alpha. */
+/** Mixes the colour with black by `amount` from 0 to 1. A colour not in `var()` keeps its alpha. */
 export function darken(color: string, amount: number): string {
   if (color.startsWith("var(")) {
     return `color-mix(in srgb, ${color}, black ${amount * 100}%)`;
@@ -162,7 +162,7 @@ export function darken(color: string, amount: number): string {
   return `rgba(${dark(r)}, ${dark(g)}, ${dark(b)}, ${a})`;
 }
 
-/** Mixes the colour with white by `amount` from 0 to 1, keeping its alpha. */
+/** Mixes the colour with white by `amount` from 0 to 1. A colour not in `var()` keeps its alpha. */
 export function lighten(color: string, amount: number): string {
   if (color.startsWith("var(")) {
     return `color-mix(in srgb, ${color}, white ${amount * 100}%)`;
@@ -200,7 +200,7 @@ export function isLightColor(color: string, luminanceThreshold = contrastLuminan
   return !color.startsWith("var(") && luminance(color) > luminanceThreshold;
 }
 
-/** A list of 10 shades: the given list as it is, or the one colour 10 times. */
+/** The given list as it is, or the one colour 10 times, once for each shade. */
 export function colorsTuple<const Shades extends readonly string[]>(input: Shades): Shades;
 export function colorsTuple(input: string): OsechiColorsTuple;
 export function colorsTuple(input: string | readonly string[]): readonly string[];

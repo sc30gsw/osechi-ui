@@ -64,7 +64,7 @@ export type TabsListProps = ElementProps<
   "div",
   typeof styles,
   {
-    /** Every tab takes an equal share of the list. */
+    /** The tabs grow to fill the list, each taking an equal share of its free space. */
     grow?: boolean;
     /** How the tabs sit along the list, as `justify-content`. */
     justify?: VariableProp<typeof tabsListVariables, "tabs-justify">;

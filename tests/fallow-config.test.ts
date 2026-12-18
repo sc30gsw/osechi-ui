@@ -6,7 +6,7 @@ import devE2eConfig from "#/e2e.dev.config.ts";
 import storybookE2eConfig from "#/e2e.storybook.config.ts";
 import stylexE2eConfig from "#/e2e.stylex.config.ts";
 import { copyScript } from "#/scripts/agent-kit.ts";
-import { unusedFilesIn } from "#/scripts/fallow-audit.ts";
+import { manualEntryPointsIn, unusedFilesIn } from "#/scripts/fallow-audit.ts";
 import { pnpmSettings } from "#/scripts/pnpm-settings.ts";
 import { exportsOf, parse } from "#/scripts/syntax.ts";
 import { allProjectSettings } from "#/tests/support/run-settings.ts";
@@ -282,7 +282,7 @@ test(
 );
 
 test(
-  `every tracked file a glob of supportEntry in ${configFile} matches is an e2e test file the tests glob of an e2e config takes, a chart or view beside its model in formal/, or a setup file a test project of vp run verify names, so a glob never makes a file outside these three kinds an entry point`,
+  `every tracked file fallow takes as an entry point through a glob of supportEntry in ${configFile} is an e2e test file the tests glob of an e2e config takes, a chart or view beside its model in formal/, or a setup file a test project of vp run verify names, so a glob never makes a file outside these three kinds an entry point`,
   { tags: ["rule:fallowrc-json-file-entry"] },
   () => {
     const setups = new Set(
@@ -290,19 +290,21 @@ test(
         `whether each setup file a supportEntry glob of ${configFile} matches is named by a test project`,
       ),
     );
-    const globs = (fallowConfig.supportEntry ?? []).filter((pattern) =>
-      globCharacters.test(pattern),
+    const patterns = [...(fallowConfig.entry ?? []), ...(fallowConfig.supportEntry ?? [])];
+    const listedByPath = new Set(patterns.filter((pattern) => !globCharacters.test(pattern)));
+    const tracked = new Set(trackedFiles());
+    const globbed = manualEntryPointsIn(repositoryRoot).filter(
+      (file) => tracked.has(file) && !listedByPath.has(file),
     );
-    const matched = trackedFiles().filter((file) => matchesAny(file, globs));
-    const strays = matched
+    const strays = globbed
       .filter((file) => !isGlobbedSupportFile(file, setups))
       .map(
         (file) =>
           `${configFile}: a supportEntry glob makes ${file} an entry point, but it is no e2e test an e2e config takes, no chart or view beside its model and no setup file a test project names. ${strayFix(file)}`,
       );
 
-    expect(globs.length).toBeGreaterThan(0);
-    expect(matched.length).toBeGreaterThan(0);
+    expect(patterns.some((pattern) => globCharacters.test(pattern))).toBe(true);
+    expect(globbed.length).toBeGreaterThan(0);
     expect(strays).toEqual([]);
   },
 );

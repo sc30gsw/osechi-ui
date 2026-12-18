@@ -301,7 +301,7 @@ const rows: readonly MigrationRow[] = [
       "the server renders the regions and lines the page shows, and probes the client has not claimed yet",
     ],
     status: "stays",
-    note: "notPlaywright",
+    note: notPlaywright,
   },
   {
     source: "apps/playground/tests/style-nonce.test.ts",

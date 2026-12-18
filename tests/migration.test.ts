@@ -129,6 +129,10 @@ test(`${migrationFile} is the table the ledger in scripts/migration.ts generates
   expect(readFileSync(join(repositoryRoot, migrationFile), "utf8")).toBe(migrationMarkdown());
 });
 
+test("no note of the ledger is a bare identifier, such as the name of a note constant written as a string", () => {
+  expect(migrationRows.filter(({ note }) => /^[A-Za-z_$][\w$]*$/.test(note))).toEqual([]);
+});
+
 type Declared =
   | { kind: "test"; mode: "runs" | "skipped" | "todo"; tags: readonly string[] }
   | { kind: "describe"; tags: readonly string[]; children: readonly Declared[] };

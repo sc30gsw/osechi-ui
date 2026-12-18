@@ -36,6 +36,9 @@ test(
     const indexedNowhere = storyFiles.filter((file) => !indexed.includes(file));
 
     expect(indexed.length).toBeGreaterThan(0);
+    expect(storyFiles, "storyFiles lists each file once, in order").toEqual(
+      [...new Set(storyFiles)].sort(),
+    );
     expect
       .soft(
         untracked,

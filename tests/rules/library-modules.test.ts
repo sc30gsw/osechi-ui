@@ -352,7 +352,7 @@ function moduleNameOf(file: string): string {
 
 test(
   "the barrel exports every component and its props type once, and by name what other modules give consumers, one line per module in the order of the module names, and nothing else",
-  { tags: ["rule:component-rendered-app-source"] },
+  { tags: ["rule:component-one-shape-function", "rule:component-rendered-app-source"] },
   () => {
     for (const { source } of libraries) {
       const barrel = join(source, "index.ts");

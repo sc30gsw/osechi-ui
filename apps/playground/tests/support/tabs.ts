@@ -149,7 +149,7 @@ function listSnapshots(lists: Element[]): ListSnapshot[] {
   });
 }
 
-function listsOf(page: Page, list: string): Promise<ListSnapshot[]> {
+export function listsOf(page: Page, list: string): Promise<ListSnapshot[]> {
   return tabList(page, list).evaluateAll(listSnapshots);
 }
 

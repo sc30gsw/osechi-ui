@@ -1,3 +1,6 @@
+import { appendFileSync } from "node:fs";
+import { loadavg } from "node:os";
+import { monitorEventLoopDelay } from "node:perf_hooks";
 import { afterEach, describe } from "@e2e-dev/web";
 import { type App, expect } from "e2e";
 import fc from "fast-check";
@@ -10,15 +13,19 @@ import { livePage } from "#/tests/support/e2e-page.ts";
 import { manuallyOpenedTest as test } from "#/tests/support/e2e-playground.ts";
 import { type Key, keys } from "#/tests/support/formal.ts";
 import { pressKey } from "#/tests/support/press-key.ts";
-import { consoleProblemsSinceLastAsked, opened } from "#/tests/support/opening.ts";
+import {
+  consoleProblemsSinceLastAsked,
+  opened,
+  snapshotOfDocument,
+} from "#/tests/support/opening.ts";
 import { hydrationTimeout, pageDidNotBecomeReady } from "#/tests/support/readiness.ts";
 import {
   clickMissedItsTab,
   clickTab,
   optional,
+  listsOf,
   panelOf,
   setupOf,
-  snapshotOf,
   stateFrom,
   type TabsSnapshot,
   afterClickByName,
@@ -61,6 +68,54 @@ async function rejectionText(work: Promise<unknown>): Promise<string> {
   }
 }
 
+const probeLog = "/tmp/probe-reads.log";
+const loopDelay = monitorEventLoopDelay({ resolution: 10 });
+loopDelay.enable();
+let cpuBefore = process.cpuUsage();
+let readSequence = 0;
+let inFlight: { sequence: number; phase: string; started: number; listsMs: number } | undefined;
+
+function probeNote(line: string): void {
+  const cpu = process.cpuUsage(cpuBefore);
+  cpuBefore = process.cpuUsage();
+  appendFileSync(
+    probeLog,
+    `${line} at=${Math.round(performance.timeOrigin + performance.now())} pid=${process.pid} load=${loadavg()[0]?.toFixed(2)} loopMax=${Math.round(loopDelay.max / 1e6)} cpuMs=${Math.round((cpu.user + cpu.system) / 1000)}\n`,
+  );
+  loopDelay.reset();
+}
+
+async function probedSnapshotOf(page: Page, list: string): Promise<TabsSnapshot> {
+  const sequence = readSequence++;
+  const started = performance.now();
+  inFlight = { sequence, phase: "lists", started, listsMs: 0 };
+  try {
+    const lists = await listsOf(page, list);
+    const listsDone = performance.now();
+    const listsMs = Math.round(listsDone - started);
+    inFlight = { sequence, phase: "document", started, listsMs };
+    const document = await snapshotOfDocument(page);
+    probeNote(
+      `read seq=${sequence} list=${list} lists=${listsMs} document=${Math.round(performance.now() - listsDone)}`,
+    );
+    return { lists, document };
+  } catch (error) {
+    probeNote(
+      `readError seq=${sequence} list=${list} phase=${inFlight?.phase} ms=${Math.round(performance.now() - started)} error=${String(error).slice(0, 80).replaceAll("\n", " ")}`,
+    );
+    throw error;
+  } finally {
+    if (inFlight?.sequence === sequence) inFlight = undefined;
+  }
+}
+
+function probeCut(list: string, noReadCompleted: boolean): void {
+  const cut = inFlight;
+  probeNote(
+    `cut list=${list} noReadCompleted=${noReadCompleted} seq=${cut?.sequence ?? "none"} phase=${cut?.phase ?? "none"} sinceStart=${cut === undefined ? 0 : Math.round(performance.now() - cut.started)} listsMs=${cut?.listsMs ?? 0}`,
+  );
+}
+
 async function expectAgreement(model: Model, { page, readyAt }: Real): Promise<void> {
   const { name: list } = model.list;
   const expected = {
@@ -74,13 +129,14 @@ async function expectAgreement(model: Model, { page, readyAt }: Real): Promise<v
     await expect
       .poll(
         async () => {
-          last = await snapshotOf(page, list);
+          last = await probedSnapshotOf(page, list);
           return stateFrom(last.lists, list);
         },
         { timeout: 1_000, intervals: [50] },
       )
       .toMatchObject(expected);
   } catch (cause) {
+    probeCut(list, last === undefined);
     throw new Error(
       `${list}: the page does not agree with the model, which expects ${JSON.stringify(expected)}. It first polled ${Math.round(firstPoll - readyAt)} ms after the page was ready, and gave up ${Math.round(performance.now() - firstPoll)} ms later. The page showed ${last === undefined ? "nothing: no snapshot of it came back" : JSON.stringify(last)}.`,
       { cause },

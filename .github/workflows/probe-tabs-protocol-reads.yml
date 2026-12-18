@@ -1,0 +1,110 @@
+name: Probe tabs protocol reads
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/probe-tabs-protocol-reads.yml
+
+permissions:
+  contents: read
+
+jobs:
+  read:
+    timeout-minutes: 45
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { workers: 2, rep: 1 }
+          - { workers: 2, rep: 2 }
+          - { workers: 2, rep: 3 }
+          - { workers: 2, rep: 4 }
+          - { workers: 2, rep: 5 }
+          - { workers: 2, rep: 6 }
+          - { workers: 2, rep: 7 }
+          - { workers: 2, rep: 8 }
+          - { workers: 2, rep: 9 }
+          - { workers: 2, rep: 10 }
+          - { workers: 2, rep: 11 }
+          - { workers: 2, rep: 12 }
+          - { workers: 2, rep: 13 }
+          - { workers: 2, rep: 14 }
+          - { workers: 2, rep: 15 }
+          - { workers: 2, rep: 16 }
+          - { workers: 2, rep: 17 }
+          - { workers: 2, rep: 18 }
+          - { workers: 2, rep: 19 }
+          - { workers: 2, rep: 20 }
+          - { workers: 2, rep: 21 }
+          - { workers: 2, rep: 22 }
+          - { workers: 2, rep: 23 }
+          - { workers: 2, rep: 24 }
+          - { workers: 2, rep: 25 }
+          - { workers: 2, rep: 26 }
+          - { workers: 2, rep: 27 }
+          - { workers: 2, rep: 28 }
+          - { workers: 2, rep: 29 }
+          - { workers: 2, rep: 30 }
+          - { workers: 2, rep: 31 }
+          - { workers: 2, rep: 32 }
+          - { workers: 2, rep: 33 }
+          - { workers: 2, rep: 34 }
+          - { workers: 2, rep: 35 }
+          - { workers: 2, rep: 36 }
+          - { workers: 2, rep: 37 }
+          - { workers: 2, rep: 38 }
+          - { workers: 2, rep: 39 }
+          - { workers: 2, rep: 40 }
+          - { workers: 1, rep: 1 }
+          - { workers: 1, rep: 2 }
+          - { workers: 1, rep: 3 }
+          - { workers: 1, rep: 4 }
+          - { workers: 1, rep: 5 }
+          - { workers: 1, rep: 6 }
+          - { workers: 1, rep: 7 }
+          - { workers: 1, rep: 8 }
+          - { workers: 1, rep: 9 }
+          - { workers: 1, rep: 10 }
+          - { workers: 1, rep: 11 }
+          - { workers: 1, rep: 12 }
+          - { workers: 1, rep: 13 }
+          - { workers: 1, rep: 14 }
+          - { workers: 1, rep: 15 }
+          - { workers: 1, rep: 16 }
+          - { workers: 1, rep: 17 }
+          - { workers: 1, rep: 18 }
+          - { workers: 1, rep: 19 }
+          - { workers: 1, rep: 20 }
+    name: read (w${{ matrix.workers }}, ${{ matrix.rep }})
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          version: "1.11.0"
+          node-version-file: package.json
+          cache: true
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+      - run: vp exec playwright install --with-deps chromium firefox webkit
+      - run: vp run build:packages
+      - run: |
+          started=$(date +%s)
+          set +e
+          vp run e2e:run --target firefox --shard 2/2 --workers ${{ matrix.workers }} 2>&1 | tee /tmp/e2e.log
+          status=${PIPESTATUS[0]}
+          echo "probe-status $status"
+          echo "probe-seconds $(( $(date +%s) - started ))"
+          exit $status
+        env:
+          OSECHI_PRIVATE_TERMS: ${{ secrets.OSECHI_PRIVATE_TERMS }}
+          OSECHI_E2E_CHANGED_SINCE: ""
+      - if: ${{ always() }}
+        run: |
+          echo "probe-reads-begin"
+          cat /tmp/probe-reads.log || true
+          echo "probe-reads-end"

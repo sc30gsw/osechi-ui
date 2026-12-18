@@ -3,6 +3,8 @@ import { skillChecks } from "#/scripts/skill-checks.ts";
 const model = "formal/modal-stack/ModalStack.tla";
 const kernel = "packages/core/src/modal-stack.ts";
 const differential = "tests/formal-differential.test.ts";
+const page = "apps/playground/tests/modal-stack.model.e2e.ts";
+const provider = "packages/core/src/modal-stack-provider.tsx";
 const replay =
   "the modal stack model takes, from each state it reaches, the stack and the covered set that the kernel in packages/core/src/modal-stack.ts gives for an open, a close, an Escape and a close of all";
 
@@ -10,8 +12,33 @@ export default skillChecks({
   run: [
     { tool: "tlc", model },
     { tool: "vitest", files: [differential, "tests/formal-kernels.test.ts"] },
+    { tool: "e2e", files: [page], timeoutMs: 600_000 },
   ],
   breaks: [
+    {
+      name: "Modal.Stack covers no Modal",
+      why: "Of the stack's open Modals only the top one draws its overlay, which Modal.Stack decides with isCovered.",
+      edits: [
+        {
+          file: provider,
+          replace: "        isCovered: (id) => isCovered(stack(), id),",
+          with: "        isCovered: () => false,",
+        },
+      ],
+      steps: [
+        {
+          run: { tool: "e2e", files: [page], timeoutMs: 600_000 },
+          expect: {
+            fail: [
+              {
+                file: page,
+                test: "in the playground's Modal stack, with Account open, open Settings: with Account, then Settings open",
+              },
+            ],
+          },
+        },
+      ],
+    },
     {
       name: "an open of a Modal already in the stack moves it to the top",
       why: "A Modal that is already open keeps its place when the app opens it again, so a second open never reorders the stack.",

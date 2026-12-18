@@ -3,6 +3,8 @@ import { skillChecks } from "#/scripts/skill-checks.ts";
 const model = "formal/transition-stop/TransitionStop.tla";
 const kernel = "packages/core/src/transition-stop.ts";
 const differential = "tests/formal-differential.test.ts";
+const page = "apps/playground/tests/transition-stop.model.e2e.ts";
+const stopper = "packages/core/src/transition-stopper.ts";
 const replay =
   "the transition stop model takes, from each state it reaches, the state that the kernel in packages/core/src/transition-stop.ts gives for a mount, a change, a settle and an unmount";
 
@@ -10,8 +12,27 @@ export default skillChecks({
   run: [
     { tool: "tlc", model },
     { tool: "vitest", files: [differential, "tests/formal-kernels.test.ts"] },
+    { tool: "e2e", files: [page], timeoutMs: 600_000 },
   ],
   breaks: [
+    {
+      name: "the stopper ignores a change",
+      why: "A change through createColorScheme turns the page's transitions off for a component on the page with keepTransitions off, which the stopper does by stepping the kernel.",
+      edits: [{ file: stopper, replace: '      if (!isServer) apply("change");', with: "      if (isServer) apply(\"change\");" }],
+      steps: [
+        {
+          run: { tool: "e2e", files: [page], timeoutMs: 600_000 },
+          expect: {
+            fail: [
+              {
+                file: page,
+                test: "in the playground's scheme change fade, with the probe on the page and keepTransitions off, change the scheme: with the probe on the page and keepTransitions off",
+              },
+            ],
+          },
+        },
+      ],
+    },
     {
       name: "a change turns the transitions off for a component that keeps them",
       why: "keepTransitions keeps the page's transitions on, so a change through a component that keeps them turns nothing off.",

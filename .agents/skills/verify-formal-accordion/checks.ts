@@ -4,6 +4,7 @@ const model = "formal/accordion/Accordion.tla";
 const kernel = "packages/core/src/accordion-focus.ts";
 const differential = "tests/formal-differential.test.ts";
 const replayFiles = ["apps/playground/tests/accordion.model.e2e.ts"];
+const component = "packages/core/src/Accordion.tsx";
 const replay = "the accordion model takes, from each state it reaches, the open set that toggled in tests/support/formal-successors.ts restates for a press and the focus step of focusStep in packages/core/src/accordion-focus.ts";
 
 export default skillChecks({
@@ -21,6 +22,12 @@ export default skillChecks({
         { run: { tool: "vitest", files: [differential] }, expect: { fail: [{ file: differential, test: replay }] } },
         { run: { tool: "e2e", files: replayFiles, timeoutMs: 600_000 }, expect: { fail: [{ file: replayFiles[0], test: "in the modelled accordion, with Shipping open and focus on Shipping, press End: with Shipping open and focus on Returns" }] } },
       ],
+    },
+    {
+      name: "Accordion handles a key and leaves focus where it was",
+      why: "Accordion 3: a key the kernel handles moves focus to the control it steps to.",
+      edits: [{ file: component, replace: "    controls[step.to]?.focus();", with: "" }],
+      steps: [{ run: { tool: "e2e", files: replayFiles, timeoutMs: 600_000 }, expect: { fail: [{ file: replayFiles[0], test: "in the modelled accordion, with Shipping open and focus on Shipping, press ArrowDown: with Shipping open and focus on Returns" }] } }],
     },
     {
       name: "Home lands on a disabled first control",

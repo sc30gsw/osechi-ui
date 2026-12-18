@@ -38,9 +38,17 @@ function declaredNames(statement: ts.Statement): readonly (ts.Node | undefined)[
   if (!isExported(statement) || (modifierFlags(statement) & ts.ModifierFlags.Default) !== 0) {
     return [];
   }
-  return ts.isVariableStatement(statement)
-    ? statement.declarationList.declarations.map(({ name }) => name)
-    : [(statement as { readonly name?: ts.Node }).name];
+  if (ts.isVariableStatement(statement)) {
+    return statement.declarationList.declarations.map(({ name }) => name);
+  }
+  return ts.isFunctionDeclaration(statement) ||
+    ts.isClassDeclaration(statement) ||
+    ts.isInterfaceDeclaration(statement) ||
+    ts.isTypeAliasDeclaration(statement) ||
+    ts.isEnumDeclaration(statement) ||
+    ts.isModuleDeclaration(statement)
+    ? [statement.name]
+    : [undefined];
 }
 
 function isPlainName(name: ts.Node | undefined): name is ts.Identifier {

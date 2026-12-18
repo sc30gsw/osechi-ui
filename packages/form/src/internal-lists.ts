@@ -15,20 +15,22 @@ export type ListOperation<Item = unknown> =
   | ({ kind: "reorder" } & ReorderPayload)
   | { kind: "replace"; index: number; item: Item };
 
+type ResolvedListOperation<Item = unknown> =
+  | Exclude<ListOperation<Item>, { kind: "insert" }>
+  | { kind: "insert"; item: Item; index: number };
+
 function listIndexOf(segment: string): number | undefined {
   return isIndexSegment(segment) ? Number(segment) : undefined;
 }
 
-function inRange(operation: ListOperation, length: number): ListOperation | undefined {
+function inRange(operation: ListOperation, length: number): ResolvedListOperation | undefined {
   switch (operation.kind) {
-    case "insert":
-      return isListIndex(operation.index ?? length)
-        ? {
-            kind: "insert",
-            item: operation.item,
-            index: Math.min(operation.index ?? length, length),
-          }
+    case "insert": {
+      const index = operation.index ?? length;
+      return isListIndex(index)
+        ? { kind: "insert", item: operation.item, index: Math.min(index, length) }
         : undefined;
+    }
     case "remove":
     case "replace":
       return isListIndex(operation.index) && operation.index < length ? operation : undefined;
@@ -48,11 +50,14 @@ function reordered<Item>(list: readonly Item[], from: number, to: number): Item[
   return copy;
 }
 
-function changed<Item>(list: readonly Item[], operation: ListOperation<Item>): readonly Item[] {
+function changed<Item>(
+  list: readonly Item[],
+  operation: ResolvedListOperation<Item>,
+): readonly Item[] {
   const copy = list.slice();
   switch (operation.kind) {
     case "insert":
-      copy.splice(operation.index ?? copy.length, 0, operation.item);
+      copy.splice(operation.index, 0, operation.item);
       return copy;
     case "remove":
       copy.splice(operation.index, 1);
@@ -94,10 +99,10 @@ function reorderedIndex(index: number, move: ReorderPayload): number {
   return move.from < move.to ? index - 1 : index + 1;
 }
 
-function movedIndex(index: number, operation: ListOperation): number | undefined {
+function movedIndex(index: number, operation: ResolvedListOperation): number | undefined {
   switch (operation.kind) {
     case "insert":
-      return operation.index === undefined || index < operation.index ? index : index + 1;
+      return index < operation.index ? index : index + 1;
     case "remove":
       if (index === operation.index) return undefined;
       return index > operation.index ? index - 1 : index;
@@ -108,7 +113,7 @@ function movedIndex(index: number, operation: ListOperation): number | undefined
   }
 }
 
-function movedKey(key: string, path: string, operation: ListOperation): string | undefined {
+function movedKey(key: string, path: string, operation: ResolvedListOperation): string | undefined {
   if (!isNestedUnder(key, path)) return key;
   const [segment, ...rest] = splitPath(key.slice(path.length + 1)) ?? [""];
   const index = listIndexOf(segment);
@@ -130,11 +135,4 @@ export function moveListKeys<Value>(
       return moved === undefined ? [] : [[moved, value]];
     }),
   );
-}
-
-export function clearListKeys<Value>(
-  path: string,
-  record: Readonly<Record<string, Value>>,
-): Record<string, Value> {
-  return Object.fromEntries(Object.entries(record).filter(([key]) => !isNestedUnder(key, path)));
 }

@@ -716,7 +716,7 @@ function checkedCodeProblems(name: string, text: string, checks: SkillChecks): s
   );
   if (covered.length === 0) {
     return [
-      `${where}: no covered-code entry names more than its own checks.ts, so a change to the code it checks selects no skill. Head the first column of its covered-code table \`${coveredCodeHeader}\` and list the code it checks.`,
+      `${where}: its \`${coveredCodeHeader}\` column lists no code but its own checks.ts, or has no such column, so a change to the code it checks selects no skill. Give a table a \`${coveredCodeHeader}\` column and list the code it checks.`,
     ];
   }
   const models = runsOf(checks).flatMap((run) => (run.tool === "tlc" ? [run.model] : []));
@@ -775,7 +775,7 @@ test.each([
       "`packages/core/src/accordion-focus.ts`: `focusStep`",
       "`formal/accordion`",
     ),
-    "no covered-code entry names more than its own checks.ts",
+    "lists no code but its own checks.ts, or has no such column",
   ],
   [
     "leaves out the folder of the model its checks run",

@@ -570,7 +570,7 @@ function codeOf(text: string): string[] {
       open = undefined;
       return [];
     }
-    return [line];
+    return [line, ...[...line.matchAll(inlineCode)].map(([, code]) => code)];
   });
 }
 
@@ -601,6 +601,7 @@ test(
       "```bash\nnpx e2e run apps/a.e2e.ts\n```",
       "~~~bash\nnpx e2e run apps/a.e2e.ts\n~~~",
       "## Run `npx e2e doctor` first",
+      "~~~md\nRun `npx e2e run apps/a.e2e.ts`.\n~~~",
       "- Run it:\n\n  ```bash\n  npx e2e run apps/a.e2e.ts\n  ```",
       "```\nx\n```bash\nnpx e2e run apps/a.e2e.ts\n```",
     ]) {

@@ -552,19 +552,26 @@ test(
 );
 
 const inlineCode = /`([^`\n]+)`/g;
-const fence = /^\s*```/;
+const fence = /^\s*(`{3,}|~{3,})/;
+const indentedCode = /^(?: {4}|\t)/;
 const commandSeparator = /&&|\|\||;|\|/;
 const leadingAssignments = /^(?:[A-Z][A-Z0-9_]*=\S*\s+)*/;
 const bareE2eCommand = /^(?:(?:npx|bunx)\s+(?:--yes\s+)?|pnpm\s+(?:exec\s+|dlx\s+)?)?e2e\s+\S/;
 
 function codeOf(text: string): string[] {
-  let fenced = false;
+  let open: string | undefined;
   return text.split("\n").flatMap((line) => {
-    if (fence.test(line)) {
-      fenced = !fenced;
+    const marker = fence.exec(line)?.[1];
+    if (open === undefined && marker !== undefined) {
+      open = marker;
       return [];
     }
-    return fenced ? [line] : [...line.matchAll(inlineCode)].map(([, code]) => code);
+    if (open !== undefined) {
+      if (marker?.[0] === open[0] && marker.length >= open.length) open = undefined;
+      return open === undefined ? [] : [line];
+    }
+    const spans = [...line.matchAll(inlineCode)].map(([, code]) => code);
+    return indentedCode.test(line) ? [line, ...spans] : spans;
   });
 }
 
@@ -593,6 +600,8 @@ test(
       "Run `E2E_TELEMETRY_DISABLED=1 npx e2e guide setup`.",
       "Bug bash it with `e2e explore`.",
       "```bash\nnpx e2e run apps/a.e2e.ts\n```",
+      "~~~bash\nnpx e2e run apps/a.e2e.ts\n~~~",
+      "Run it:\n\n    npx e2e run apps/a.e2e.ts\n",
     ]) {
       expect(bareE2eCommandsIn(refused), refused).toHaveLength(1);
     }

@@ -11,12 +11,15 @@ import { checkedGraph, runTlc } from "#/scripts/formal/tlc.ts";
 import { stringIn } from "#/scripts/formal/tla-value.ts";
 import {
   accordionSuccessors,
+  bringBackSuccessors,
   buttonStatesSuccessors,
+  focusReturnSuccessors,
   inputStatesSuccessors,
   modalStackSuccessors,
   rovingSuccessors,
   stepOverSuccessors,
   transitionStopSuccessors,
+  trapStackSuccessors,
   validationTimingSuccessors,
 } from "#/tests/support/formal-successors.ts";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
@@ -30,6 +33,9 @@ const inputStates = "formal/input-states/InputStates.tla";
 const modalStack = "formal/modal-stack/ModalStack.tla";
 const transitionStop = "formal/transition-stop/TransitionStop.tla";
 const validationTiming = "formal/validation-timing/ValidationTiming.tla";
+const trapStack = "formal/focus/TrapStack.tla";
+const bringBack = "formal/focus/BringBack.tla";
+const focusReturn = "formal/focus/FocusReturn.tla";
 
 type Model =
   | typeof rovingList
@@ -40,7 +46,10 @@ type Model =
   | typeof inputStates
   | typeof modalStack
   | typeof transitionStop
-  | typeof validationTiming;
+  | typeof validationTiming
+  | typeof trapStack
+  | typeof bringBack
+  | typeof focusReturn;
 
 const graphs = new Map<Model, Promise<StateGraph>>();
 
@@ -254,3 +263,53 @@ test("a kernel that ends one tab early and a spec that ignores the wrap each dis
     to: 0,
   });
 });
+
+test(
+  "TLC passes TrapStack and reaches 128 states: for each of the 8 ways to put three traps in two documents, the 16 orders in which the traps that are on were turned on, one with none on, 3 with one, 6 with two and 6 with three",
+  { tags: ["rule:restated-model-focus-tied"] },
+  async () => {
+    expect((await graphOf(trapStack)).states.size).toBe(128);
+  },
+);
+
+test(
+  "the trap stack model takes, from each state it reaches, the newer traps each trap counts and the traps that guard that newerAfter and guards in packages/primitives/src/internal-focus-decisions.ts give for each trap turned on or off",
+  { tags: ["rule:restated-model-focus-tied"] },
+  async () => {
+    expect(disagreementsOf(await graphOf(trapStack), trapStack, trapStackSuccessors)).toEqual([]);
+  },
+);
+
+test(
+  "TLC passes BringBack and reaches 360 states: 180 landings, a trap that guards or not, focus inside, before or after it, from the page or from outside it, and 15 lists of up to three stops that take focus or not, each before and after the trap decides",
+  { tags: ["rule:restated-model-focus-tied"] },
+  async () => {
+    expect((await graphOf(bringBack)).states.size).toBe(360);
+  },
+);
+
+test(
+  "the bring back model takes, from each landing, the place that bringBackEdge and firstTaking in packages/primitives/src/internal-focus-decisions.ts give focus",
+  { tags: ["rule:restated-model-focus-tied"] },
+  async () => {
+    expect(disagreementsOf(await graphOf(bringBack), bringBack, bringBackSuccessors)).toEqual([]);
+  },
+);
+
+test(
+  "TLC passes FocusReturn and reaches 32 states: focus on nothing, the body, inside the surface or elsewhere, with a surface given or not and shouldReturnFocus on or off, each before and after the close",
+  { tags: ["rule:restated-model-focus-tied"] },
+  async () => {
+    expect((await graphOf(focusReturn)).states.size).toBe(32);
+  },
+);
+
+test(
+  "the focus return model takes, from each place focus is at the close, the decision that returnsFocus in packages/primitives/src/internal-focus-decisions.ts gives",
+  { tags: ["rule:restated-model-focus-tied"] },
+  async () => {
+    expect(disagreementsOf(await graphOf(focusReturn), focusReturn, focusReturnSuccessors)).toEqual(
+      [],
+    );
+  },
+);

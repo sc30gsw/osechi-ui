@@ -5,7 +5,6 @@ import { expect, test } from "vite-plus/test";
 import {
   type FeatureFile,
   featureFilesOf,
-  featureList,
   featureListEnd,
   featureListStart,
   withFeatureList,
@@ -71,7 +70,7 @@ function writtenListProblems(
   features: readonly FeatureFile[],
 ): string[] {
   const index = text(featureMapIndex);
-  const written = withFeatureList(index, featureList(features));
+  const written = withFeatureList(index, features);
   if (written === undefined) return [];
   if ("problem" in written) return [`${where(featureMapIndex)}: ${written.problem}`];
   return written.index === index
@@ -352,6 +351,51 @@ test(
         expect(appSkillProblems(root)).toEqual([]);
       });
     }
+  },
+);
+
+test(
+  "the written-list rule and `node scripts/feature-index.ts` leave a feature map with no markers alone, even beside a feature file with no H1 title",
+  { tags: ["rule:verify-skill-one-kinds"] },
+  async () => {
+    const untitled = appSkill["features/load.md"].replace("# Load\n", "");
+    await inTemporaryTree({ ...appSkill, "features/load.md": untitled }, (root) => {
+      expect(appSkillProblems(root)).toEqual([]);
+    });
+    await inTemporaryTree(
+      {
+        [`verify-app/${featureMapIndex}`]: appSkill[featureMapIndex],
+        "verify-app/features/load.md": untitled,
+      },
+      (skills) => {
+        const run = spawnSync(
+          process.execPath,
+          [join(repositoryRoot, "scripts/feature-index.ts"), skills],
+          { encoding: "utf8" },
+        );
+        expect({ status: run.status, stderr: run.stderr }).toEqual({ status: 0, stderr: "" });
+      },
+    );
+  },
+);
+
+test(
+  "the written list keeps every line break of a feature map with mixed line endings, and ends each line it writes with the start marker's",
+  { tags: ["rule:verify-skill-one-kinds"] },
+  async () => {
+    const mixed = `# Map\r\n\n${featureListStart}\n- [Load](./load.md)\n${featureListEnd}\r\n`;
+    await inTemporaryTree({ ...appSkill, [featureMapIndex]: mixed }, (root) => {
+      expect(appSkillProblems(root)).toEqual([]);
+    });
+    const scroll = { file: "scroll.md", text: "# Scroll\n" };
+    expect(
+      withFeatureList(mixed.replace(`${featureListStart}\n`, `${featureListStart}\r\n`), [
+        { file: "load.md", text: appSkill["features/load.md"] },
+        scroll,
+      ]),
+    ).toEqual({
+      index: `# Map\r\n\n${featureListStart}\r\n- [Load](./load.md)\r\n- [Scroll](./scroll.md)\r\n${featureListEnd}\r\n`,
+    });
   },
 );
 

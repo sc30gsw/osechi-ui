@@ -22,7 +22,7 @@ export function featureFilesOf(skill: string): FeatureFile[] {
     .map(({ file, text }) => ({ file: file.slice("features/".length), text }));
 }
 
-export function featureList(features: readonly FeatureFile[]): string[] {
+function featureList(features: readonly FeatureFile[]): string[] {
   return [...features]
     .sort((one, other) => (one.file < other.file ? -1 : 1))
     .map(({ file, text }) => {
@@ -33,16 +33,21 @@ export function featureList(features: readonly FeatureFile[]): string[] {
     });
 }
 
-export function withFeatureList(index: string, list: readonly string[]): WrittenIndex {
-  const lines = index.split(/\r?\n/);
-  const start = lines.indexOf(featureListStart);
-  const end = lines.indexOf(featureListEnd, start + 1);
+export function withFeatureList(index: string, features: readonly FeatureFile[]): WrittenIndex {
+  const lines = index.split(/(?<=\n)/);
+  const texts = lines.map((line) => line.replace(/\r?\n$/, ""));
+  const start = texts.indexOf(featureListStart);
+  const end = texts.indexOf(featureListEnd, start + 1);
   if (start === -1 && end === -1) return undefined;
   if (start === -1) return { problem: `start the written list with the line ${featureListStart}` };
   if (end === -1) return { problem: `end the written list with the line ${featureListEnd}` };
-  const lineBreak = index.includes("\r\n") ? "\r\n" : "\n";
+  const lineBreak = lines[start].slice(texts[start].length);
   return {
-    index: [...lines.slice(0, start + 1), ...list, ...lines.slice(end)].join(lineBreak),
+    index: [
+      ...lines.slice(0, start + 1),
+      ...featureList(features).map((line) => `${line}${lineBreak}`),
+      ...lines.slice(end),
+    ].join(""),
   };
 }
 
@@ -53,7 +58,7 @@ if (import.meta.main) {
     if (verificationSkillKind(skill) !== "app") continue;
     const path = join(skill, featureMapIndex);
     const index = readFileSync(path, "utf8");
-    const written = withFeatureList(index, featureList(featureFilesOf(skill)));
+    const written = withFeatureList(index, featureFilesOf(skill));
     if (written === undefined) continue;
     if ("problem" in written) {
       process.stderr.write(`${name}/${featureMapIndex}: ${written.problem}\n`);

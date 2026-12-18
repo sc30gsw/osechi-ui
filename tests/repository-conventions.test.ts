@@ -552,19 +552,26 @@ test(
 );
 
 const inlineCode = /`([^`\n]+)`/g;
+const openingFence = /^\s*(`{3,}|~{3,})/;
+const closingFence = /^\s*(`{3,}|~{3,})\s*$/;
 const commandSeparator = /&&|\|\||;|\|/;
 const leadingAssignments = /^(?:[A-Z][A-Z0-9_]*=\S*\s+)*/;
 const bareE2eCommand = /^(?:(?:npx|bunx)\s+(?:--yes\s+)?|pnpm\s+(?:exec\s+|dlx\s+)?)?e2e\s+\S/;
 
 function codeOf(text: string): string[] {
-  return parseMarkdown(`# text\n${text}`).sections.flatMap((section) => [
-    ...section.blocks.flatMap((block) => block.lines),
-    ...section.prose.flatMap((line, index) =>
-      section.proseKinds[index] === "code"
-        ? [line]
-        : [...line.matchAll(inlineCode)].map(([, code]) => code),
-    ),
-  ]);
+  let open: string | undefined;
+  return text.split("\n").flatMap((line) => {
+    if (open === undefined) {
+      open = openingFence.exec(line)?.[1];
+      return open === undefined ? [...line.matchAll(inlineCode)].map(([, code]) => code) : [];
+    }
+    const closing = closingFence.exec(line)?.[1];
+    if (closing !== undefined && closing[0] === open[0] && closing.length >= open.length) {
+      open = undefined;
+      return [];
+    }
+    return [line];
+  });
 }
 
 function bareE2eCommandsIn(text: string): string[] {
@@ -593,7 +600,8 @@ test(
       "Bug bash it with `e2e explore`.",
       "```bash\nnpx e2e run apps/a.e2e.ts\n```",
       "~~~bash\nnpx e2e run apps/a.e2e.ts\n~~~",
-      "Run it:\n\n    npx e2e run apps/a.e2e.ts\n",
+      "## Run `npx e2e doctor` first",
+      "- Run it:\n\n  ```bash\n  npx e2e run apps/a.e2e.ts\n  ```",
       "```\nx\n```bash\nnpx e2e run apps/a.e2e.ts\n```",
     ]) {
       expect(bareE2eCommandsIn(refused), refused).toHaveLength(1);

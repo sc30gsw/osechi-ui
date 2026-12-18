@@ -56,7 +56,7 @@ type Library = { readonly props: ComponentProps; readonly staticParts: StaticPar
 export const libraryEntry = join(repositoryRoot, "packages/core/src/index.ts");
 const librarySource = join(repositoryRoot, "packages/core/src");
 export const sharedPropTypes = join(librarySource, "part-props.ts");
-export const sharedDefaults = join(librarySource, "parts.ts");
+export const sharedDefaults = join(librarySource, "defaults.ts");
 const colorDeclarations = {
   file: join(librarySource, "colors.ts"),
   alias: "OsechiColor",

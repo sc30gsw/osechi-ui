@@ -37,7 +37,7 @@ import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import { isRecord } from "#/src/box-mod.ts";
 import type { JSX, ValidComponent } from "@solidjs/web";
 import type * as Library from "#/src/index.ts";
-import type { ElementKey, Fixed } from "#/src/parts.ts";
+import type { ElementKey, Fixed } from "#/src/defaults.ts";
 import {
   isPaletteOf,
   type OsechiColorsTuple,

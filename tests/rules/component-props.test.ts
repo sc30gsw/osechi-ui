@@ -74,7 +74,7 @@ test("a prop's control is a select only for a closed union of literals or litera
 });
 
 const sharedPropTypes = join(repositoryRoot, "packages/core/src/part-props.ts");
-const sharedDefaults = join(repositoryRoot, "packages/core/src/parts.ts");
+const sharedDefaults = join(repositoryRoot, "packages/core/src/defaults.ts");
 const librarySource = join(repositoryRoot, "packages/core/src");
 
 const factsProbe = `import type { JSX } from "@solidjs/web";

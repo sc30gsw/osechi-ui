@@ -29,11 +29,9 @@ afterAll(() => {
   for (const directory of directories) rmSync(directory, { recursive: true, force: true });
 });
 
-const rule = { tags: ["rule:component-one-shape-function"] };
-
 test(
   "a component exports itself and its props type, a kebab-case module what its doc comments tag @public, and a StyleX or variables module nothing",
-  rule,
+  { tags: ["rule:component-one-shape-function"] },
   () => {
     expect(
       barrelOf({
@@ -61,30 +59,34 @@ test(
   },
 );
 
-test("a one-line doc comment and one with a line comment after it both carry @public", rule, () => {
-  expect(
-    barrelOf({
-      "mix.ts":
-        "/** Mixes two colours. @public */\nexport function mix(one: string): string {\n  return one;\n}\n",
-      "shade.ts": [
-        "/**",
-        " * A shade.",
-        " * @public",
-        " */",
-        "// oxlint-disable-next-line no-magic-numbers",
-        "export const shade = 1;",
-      ].join("\n"),
-    }),
-  ).toBe(
-    ['export { mix } from "#/src/mix.ts";', 'export { shade } from "#/src/shade.ts";', ""].join(
-      "\n",
-    ),
-  );
-});
+test(
+  "a one-line doc comment and one with a line comment after it both carry @public",
+  { tags: ["rule:component-one-shape-function"] },
+  () => {
+    expect(
+      barrelOf({
+        "mix.ts":
+          "/** Mixes two colours. @public */\nexport function mix(one: string): string {\n  return one;\n}\n",
+        "shade.ts": [
+          "/**",
+          " * A shade.",
+          " * @public",
+          " */",
+          "// oxlint-disable-next-line no-magic-numbers",
+          "export const shade = 1;",
+        ].join("\n"),
+      }),
+    ).toBe(
+      ['export { mix } from "#/src/mix.ts";', 'export { shade } from "#/src/shade.ts";', ""].join(
+        "\n",
+      ),
+    );
+  },
+);
 
 test(
   "a name that several tagged declarations give is exported once, as a value when one is",
-  rule,
+  { tags: ["rule:component-one-shape-function"] },
   () => {
     expect(
       barrelOf({
@@ -116,7 +118,7 @@ test(
 
 test(
   "a barrel line over the formatter's width is what the formatter prints, one name or several",
-  rule,
+  { tags: ["rule:component-one-shape-function"] },
   () => {
     const oneName = "theOnePublicHelperOfAModuleWhoseNameIsLongEnoughToPassTheWidthAlone";
     const barrel = barrelOf({
@@ -141,7 +143,7 @@ test(
 
 test(
   "the README lists, in code-unit order, each component no other carries, with the exported members it carries",
-  rule,
+  { tags: ["rule:component-one-shape-function"] },
   () => {
     const sources = sourcesOf({
       "Zeta.tsx": "export function Zeta() {}\n",

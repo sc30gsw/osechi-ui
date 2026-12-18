@@ -17,6 +17,7 @@ import {
   unheldInputWiring,
 } from "#/packages/core/src/input-states.ts";
 import { isCovered, stackAfter, topOf } from "#/packages/core/src/modal-stack.ts";
+import { callsOnClose, mountsContent } from "#/packages/core/src/modal-states.ts";
 import { stopAfter, type StopEvent } from "#/packages/core/src/transition-stop.ts";
 import { stepPastDisabled } from "#/packages/core/src/roving-step.ts";
 import {
@@ -376,6 +377,49 @@ export function modalStackSuccessors(vars: Vars): Successor[] {
     ]),
     ...(top === undefined ? [] : [become("escape", stackAfter(stack, { closes: top }))]),
     become("closeAll", stackAfter(stack, { closesAll: true })),
+  ];
+}
+
+export function modalSuccessors(vars: Vars): Successor[] {
+  const where = "Modal";
+  const dialog = stringIn(vars.dialog, where);
+  const escapeCloses = booleanIn(vars.escapeCloses, where);
+  const outsideCloses = booleanIn(vars.outsideCloses, where);
+  const keepMounted = booleanIn(vars.keepMounted, where);
+  const typed = booleanIn(vars.typed, where);
+  const asked = (label: string, reason: string): Successor => ({
+    label,
+    to: callsOnClose(reason, escapeCloses) ? { ...vars, opened: false, dialog: "closing" } : vars,
+  });
+  if (dialog === "open") {
+    return [
+      asked("escape", "escape-key"),
+      outsideCloses ? asked("pressOutside", "outside-press") : { label: "pressOutside", to: vars },
+      asked("closeButton", "close-press"),
+      { label: "dragOut", to: vars },
+      { label: "typeText", to: { ...vars, typed: mountsContent(keepMounted, true) } },
+    ];
+  }
+  if (dialog === "closing") {
+    return [
+      {
+        label: "exitEnds",
+        to: { ...vars, dialog: "closed", typed: typed && mountsContent(keepMounted, false) },
+      },
+    ];
+  }
+  return [
+    { label: "open", to: { ...vars, opened: true, dialog: "open" } },
+    { label: "toggleEscape", to: { ...vars, escapeCloses: !escapeCloses } },
+    { label: "toggleOutside", to: { ...vars, outsideCloses: !outsideCloses } },
+    {
+      label: "toggleKeep",
+      to: {
+        ...vars,
+        keepMounted: !keepMounted,
+        typed: typed && mountsContent(!keepMounted, false),
+      },
+    },
   ];
 }
 

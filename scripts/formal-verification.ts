@@ -18,6 +18,7 @@ export const kernelModules = [
   "packages/core/src/button-states.ts",
   "packages/core/src/input-states.ts",
   "packages/core/src/modal-stack.ts",
+  "packages/core/src/modal-states.ts",
   "packages/core/src/roving-step.ts",
   "packages/core/src/transition-stop.ts",
   "packages/form/src/internal-timing.ts",

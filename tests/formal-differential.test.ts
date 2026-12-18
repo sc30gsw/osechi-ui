@@ -14,6 +14,7 @@ import {
   buttonStatesSuccessors,
   inputStatesSuccessors,
   modalStackSuccessors,
+  modalSuccessors,
   rovingSuccessors,
   stepOverSuccessors,
   transitionStopSuccessors,
@@ -28,6 +29,7 @@ const buttonStates = "formal/button-states/ButtonStates.tla";
 const accordion = accordionModel;
 const inputStates = "formal/input-states/InputStates.tla";
 const modalStack = "formal/modal-stack/ModalStack.tla";
+const modal = "formal/modal/Modal.tla";
 const transitionStop = "formal/transition-stop/TransitionStop.tla";
 const validationTiming = "formal/validation-timing/ValidationTiming.tla";
 
@@ -39,6 +41,7 @@ type Model =
   | typeof accordion
   | typeof inputStates
   | typeof modalStack
+  | typeof modal
   | typeof transitionStop
   | typeof validationTiming;
 
@@ -162,6 +165,22 @@ test(
     expect(disagreementsOf(await graphOf(modalStack), modalStack, modalStackSuccessors)).toEqual(
       [],
     );
+  },
+);
+
+test(
+  "TLC passes Modal and reaches 44 states over the 8 settings of closeOnEscape, closeOnClickOutside and keepMounted: 12 closed, each setting with its content empty and the 4 kept ones holding text too, and 16 open and 16 closing, each setting with its content empty or holding text",
+  { tags: ["rule:restated-model-modal-tied"] },
+  async () => {
+    expect((await graphOf(modal)).states.size).toBe(44);
+  },
+);
+
+test(
+  "the modal model takes, from each state it reaches, the onClose call and the mounted content that the kernel in packages/core/src/modal-states.ts gives for an Escape, a press outside, the Close button, typing, the end of the exit transition and a switch of keepMounted",
+  { tags: ["rule:restated-model-modal-tied"] },
+  async () => {
+    expect(disagreementsOf(await graphOf(modal), modal, modalSuccessors)).toEqual([]);
   },
 );
 

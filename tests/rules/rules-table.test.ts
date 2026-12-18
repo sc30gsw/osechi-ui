@@ -123,11 +123,13 @@ test(
     expect(rulesOf(row("A rule.", "b".repeat(maxEnforcedByCellLength + 1))).problems).toEqual([
       expect.stringContaining("the Enforced by cell is"),
     ]);
-    const both = rulesOf(
-      row("a".repeat(maxRuleCellLength + 1), "b".repeat(maxEnforcedByCellLength + 1)),
-    ).problems.join("\n");
-    expect(both).toContain("the Rule cell is");
-    expect(both).toContain("the Enforced by cell is");
+    expect(
+      rulesOf(row("a".repeat(maxRuleCellLength + 1), "b".repeat(maxEnforcedByCellLength + 1)))
+        .problems,
+    ).toEqual([
+      expect.stringContaining("the Rule cell is"),
+      expect.stringContaining("the Enforced by cell is"),
+    ]);
   },
 );
 

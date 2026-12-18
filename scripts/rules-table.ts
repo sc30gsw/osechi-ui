@@ -128,7 +128,11 @@ function headerProblem(header: TableLine, separator: TableLine): string | undefi
 function parseRuleRow(
   { line, text }: TableLine,
   seen: Map<string, number>,
-): { readonly rule?: Rule; readonly problem?: string } {
+): {
+  readonly rule?: Rule;
+  readonly problem?: string;
+  readonly lengthProblems?: readonly string[];
+} {
   const cells = splitCells(text);
   if (cells === undefined || cells.length !== 4) {
     return {
@@ -163,16 +167,13 @@ function parseRuleRow(
     cell.length > limit
       ? `AGENTS.md:${line} (\`${rawId}\`): the ${name} cell is ${cell.length} characters, over the limit of ${limit}. State what the check guards and what it does not see, and move any other detail into the title of a test tagged \`rule:${rawId}\`.`
       : undefined;
-  const lengthProblem =
-    [
-      tooLong("Rule", rule, maxRuleCellLength),
-      tooLong("Enforced by", enforcedBy, maxEnforcedByCellLength),
-    ]
-      .filter((problem) => problem !== undefined)
-      .join("\n") || undefined;
+  const lengthProblems = [
+    tooLong("Rule", rule, maxRuleCellLength),
+    tooLong("Enforced by", enforcedBy, maxEnforcedByCellLength),
+  ].filter((problem) => problem !== undefined);
   return {
     rule: { id: rawId as RuleId, line, rule, level: rawLevel, enforcedBy },
-    ...(lengthProblem === undefined ? {} : { problem: lengthProblem }),
+    lengthProblems,
   };
 }
 
@@ -197,12 +198,14 @@ export function rulesOf(markdown: string): {
   for (const row of body) {
     const parsed = parseRuleRow(row, seen);
     if (parsed.problem !== undefined) problems.push(parsed.problem);
+    problems.push(...(parsed.lengthProblems ?? []));
     if (parsed.rule !== undefined) rules.push(parsed.rule);
   }
   for (const row of afterTable) {
     problems.push(`AGENTS.md:${row.line}: rule row is outside the contiguous rules table.`);
     const parsed = parseRuleRow(row, seen);
     if (parsed.problem !== undefined) problems.push(parsed.problem);
+    problems.push(...(parsed.lengthProblems ?? []));
   }
 
   return { rules, problems };

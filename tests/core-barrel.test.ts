@@ -32,12 +32,14 @@ afterAll(() => {
 const rule = { tags: ["rule:component-one-shape-function"] };
 
 test(
-  "a component exports itself and its props type, another module what its doc comments tag @public",
+  "a component exports itself and its props type, a kebab-case module what its doc comments tag @public, and a StyleX or variables module nothing",
   rule,
   () => {
     expect(
       barrelOf({
         "Badge.tsx": "export function Badge() {}\nexport type BadgeProps = {};\n",
+        "Badge.variables.ts": "/** @public */\nexport const badgeVariables = {};\n",
+        "badge.stylex.ts": "/** @public */\nexport const badgeStyles = {};\n",
         "badge-size.ts": [
           "/**",
           " * The sizes of a badge.",

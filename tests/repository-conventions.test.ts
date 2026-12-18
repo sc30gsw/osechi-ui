@@ -30,7 +30,9 @@ import { exportsOf, parse } from "#/scripts/syntax.ts";
 import {
   buildOutputs,
   coveredCellsOf,
+  coveredCodeHeader,
   coveredEntriesOf,
+  coversPath,
   formalSkillPrefix,
   ignoredByGit,
   namedPathIsThere,
@@ -43,6 +45,7 @@ import { parseMarkdown } from "#/scripts/markdown.ts";
 import { validateChecks, type Run, type SkillChecks } from "#/scripts/skill-checks.ts";
 import { repositoryTree } from "#/scripts/run-skill-checks.ts";
 import { writtenForOneAgent } from "#/scripts/agent-kit.ts";
+import { isModelFile, kernelModules } from "#/scripts/formal-verification.ts";
 
 const skillsDirectory = join(repositoryRoot, ".agents/skills");
 const linkedSkillsDirectory = join(repositoryRoot, ".claude/skills");
@@ -704,6 +707,118 @@ test("every covered-code entry of a check skill that names no catalog dependency
 
   expect(violations).toEqual([]);
 });
+
+function checkedCodeProblems(name: string, text: string, checks: SkillChecks): string[] {
+  const where = `.agents/skills/${name}/SKILL.md`;
+  const ownChecks = `.agents/skills/${name}/checks.ts`;
+  const covered = coveredEntriesOf(text, repositoryRoot, name).filter(
+    (entry) => entry !== ownChecks,
+  );
+  if (covered.length === 0) {
+    return [
+      `${where}: no table has a \`${coveredCodeHeader}\` column, so a change to the code it checks selects no skill. Head the first column of its covered-code table \`${coveredCodeHeader}\`.`,
+    ];
+  }
+  const models = runsOf(checks).flatMap((run) => (run.tool === "tlc" ? [run.model] : []));
+  const modelFiles = [...new Set(models.map(dirname))].flatMap((folder) =>
+    globSync(`${folder}/*`, { cwd: repositoryRoot }).filter(isModelFile),
+  );
+  const kernels = checks.breaks
+    .flatMap(({ edits }) => edits.map(({ file }) => file))
+    .filter((file) => (kernelModules as readonly string[]).includes(file));
+  const uncovered = (file: string) => !covered.some((entry) => coversPath(entry, file));
+  return [
+    ...[...new Set(modelFiles)]
+      .filter(uncovered)
+      .map(
+        (file) =>
+          `${where}: no covered-code entry covers ${file}, a model file beside a model its checks.ts runs TLC on.`,
+      ),
+    ...[...new Set(kernels)]
+      .filter(uncovered)
+      .map(
+        (file) =>
+          `${where}: no covered-code entry covers ${file}, one of kernelModules that a break of its checks.ts edits.`,
+      ),
+  ];
+}
+
+const accordionChecks: SkillChecks = {
+  run: [{ tool: "tlc", model: "formal/accordion/Accordion.tla" }],
+  breaks: [
+    {
+      name: "fixture",
+      why: "fixture",
+      edits: [{ file: "packages/core/src/accordion-focus.ts", replace: "old", with: "new" }],
+      steps: [
+        {
+          run: { tool: "vitest", files: ["tests/formal-differential.test.ts"] },
+          expect: { fail: [{ file: "tests/formal-differential.test.ts" }] },
+        },
+      ],
+    },
+  ],
+};
+
+const coveredTable = (header: string, ...rows: string[]) =>
+  [
+    `| ${header} | What this skill checks |`,
+    "| --- | --- |",
+    ...rows.map((row) => `| ${row} | Why. |`),
+  ].join("\n");
+
+test.each([
+  [
+    "heads its table Source, as verify-formal-accordion did, so its kernel and model select no skill",
+    coveredTable(
+      "Source",
+      "`packages/core/src/accordion-focus.ts`: `focusStep`",
+      "`formal/accordion`",
+    ),
+    "no table has a `Covered code` column",
+  ],
+  [
+    "leaves out the folder of the model its checks run",
+    coveredTable(coveredCodeHeader, "`packages/core/src/accordion-focus.ts`: `focusStep`"),
+    "no covered-code entry covers formal/accordion/Accordion.tla",
+  ],
+  [
+    "leaves out the kernel a break edits",
+    coveredTable(coveredCodeHeader, "`formal/accordion`"),
+    "no covered-code entry covers packages/core/src/accordion-focus.ts, one of kernelModules",
+  ],
+])(
+  "the checked-code rule fails a skill that %s",
+  { tags: ["rule:check-skill-covers-checked-code"] },
+  (_, text, said) => {
+    expect(
+      checkedCodeProblems(`${formalSkillPrefix}fixture`, text, accordionChecks).join("\n"),
+    ).toContain(said);
+  },
+);
+
+test(
+  "every check skill's covered-code table covers more than its checks.ts, the folder of every model its checks run TLC on and every kernel module a break edits, so a change to them selects the skill",
+  { tags: ["rule:check-skill-covers-checked-code"] },
+  async () => {
+    expect(
+      checkedCodeProblems(
+        `${formalSkillPrefix}fixture`,
+        coveredTable(
+          coveredCodeHeader,
+          "`packages/core/src/accordion-focus.ts`: `focusStep`",
+          "`formal/accordion`",
+        ),
+        accordionChecks,
+      ),
+    ).toEqual([]);
+    const violations = (await checksOfEverySkill()).flatMap(([name, checks]) =>
+      checkedCodeProblems(name, skillText(name), checks),
+    );
+
+    expect(violations).toEqual([]);
+  },
+);
 
 test("no project-owned skill copies a version from the catalog", () => {
   const versions = Object.entries(pnpmSettings().catalog)

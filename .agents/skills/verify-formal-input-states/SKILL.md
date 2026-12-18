@@ -13,7 +13,7 @@ Under an `Input.Wrapper`, exactly one mounted Input holds the wrapper's field: t
 
 ## Covered code
 
-| Source | What this skill checks |
+| Covered code | What this skill checks |
 | --- | --- |
 | `packages/core/src/input-states.ts`: `claimStep`, `fieldHolderOf`, `holdsTheField`, `inputWiring`, `unheldInputWiring`, `inputLook`, `given` | The pure kernel the wrapper and the Input call: the step that adds or removes a mounted Input and says whether the holder changed, which the wrapper renders again on, whether an Input holds the field, the wiring of the holder and of any other Input, and the look. |
 | `formal/input-states` | The model `InputStates.tla` with its `.cfg`, its chart setup `InputStates.chart.ts` and its view `InputStates.view.ts`. |

@@ -93,6 +93,11 @@ oneItemAtMostUnlessMultiple == multiple \/ Cardinality(open) <= 1
 disableCollapseKeepsAnItemOpenOncePressed ==
   (~multiple /\ keepsOne /\ focused # Null) => Cardinality(open) = 1
 
+anAgentsRequestThatLeavesAnItemOpenIsTaken ==
+  \A request \in SUBSET Enabled :
+    (request # {} /\ (multiple \/ Cardinality(request) <= 1))
+      => ENABLED (AgentSets(request) /\ open' = request)
+
 aKeyMovesFocusAndLeavesTheItems ==
   [][(press_ArrowDown \/ press_ArrowUp \/ press_Home \/ press_End) => open' = open]_vars
 

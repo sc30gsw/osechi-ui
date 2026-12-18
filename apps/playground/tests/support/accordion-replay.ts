@@ -116,8 +116,9 @@ async function agentSetsOn(page: Page, parameters: TlaValue[]): Promise<void> {
           (each) =>
             each.component === "accordion" && JSON.stringify(each).includes(JSON.stringify(item)),
         );
+      if (entry === undefined) throw new Error("the agent's snapshot has no modelled accordion.");
       const result = await agent.act({
-        steps: [{ ref: entry?.ref ?? "", action: "setValue", args: [request] }],
+        steps: [{ ref: entry.ref, action: "setValue", args: [request] }],
       });
       return { ok: result.ok, error: result.error?.message };
     },

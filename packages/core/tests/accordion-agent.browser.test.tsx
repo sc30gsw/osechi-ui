@@ -41,7 +41,9 @@ test(
       host.querySelector<HTMLButtonElement>("button[aria-expanded]")?.click();
       await expect.poll(() => expanded(host)).toEqual(["Control one"]);
       const agent = await createAgent();
-      const ref = agent.snapshot().find((entry) => entry.component === "accordion")?.ref ?? "";
+      const entry = agent.snapshot().find((each) => each.component === "accordion");
+      if (entry === undefined) throw new Error("the agent's snapshot has no accordion.");
+      const { ref } = entry;
       const result = await agent.act({ steps: [{ ref, action: "setValue", args: [[]] }] });
       expect({ ok: result.ok, open: expanded(host) }).toEqual({ ok: false, open: ["Control one"] });
     } finally {

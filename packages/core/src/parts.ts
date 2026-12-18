@@ -271,7 +271,13 @@ export function createParts(
 ): Parts<Compiled, PartsInput, never> {
   const component = typeof of === "string" ? of : of.component;
   const theme = useTheme();
-  const styling: PartStyling = { component, compiled, props, theme, carried: options?.carried };
+  const styling: PartStyling = {
+    component,
+    compiled,
+    props,
+    theme,
+    carried: () => options?.carried,
+  };
   const own = [
     options?.color === undefined ? undefined : colorResolver(options.color, props, theme),
     typeof of === "string" || options?.variables === undefined

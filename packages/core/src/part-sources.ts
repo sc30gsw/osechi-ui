@@ -13,7 +13,7 @@ export type PartStyling = {
   readonly compiled: Readonly<Record<string, CompiledPart>>;
   readonly props: Given & { readonly unstyled?: boolean };
   readonly theme: () => OsechiTheme;
-  readonly carried: CarriedStyling | undefined;
+  readonly carried: () => CarriedStyling | undefined;
 };
 
 type Source = {
@@ -59,7 +59,7 @@ function sourcesOf(
   { component, props, theme, carried }: PartStyling,
   name: string,
 ): readonly Source[] {
-  const as = carriedAs(carried, name);
+  const as = carriedAs(carried(), name);
   return [
     ...(as === undefined
       ? []
@@ -86,7 +86,7 @@ export function sourceClasses(styling: PartStyling, name: string): JSX.ClassValu
 
 export function partClass(styling: PartStyling, name: string): JSX.ClassValue {
   const { component, compiled, props, carried } = styling;
-  const as = carriedAs(carried, name);
+  const as = carriedAs(carried(), name);
   return [
     props.unstyled || (as !== undefined && as.passesUnstyled && as.from.unstyled)
       ? undefined

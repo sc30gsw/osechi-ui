@@ -9,7 +9,7 @@ description: Model-checks with TLC, on a hand-written TLA+ model, the page's tra
 
 A change of the colour scheme through the controls of `createColorScheme` turns the page's transitions off for the moment the browser takes to apply it, so a box does not fade from one scheme to the other. `keepTransitions`, given as a value or as a function read at each change, keeps the transitions on. A component that leaves the page lets go of what it holds, and a change through the controls of a component that has left turns nothing off.
 
-`formal/transition-stop/TransitionStop.tla` specifies it for one component: it is on the page or gone, `keepTransitions` is on or off, and the page's transitions are turned off or running. From every state TLC reaches, `tests/formal-differential.test.ts` requires the state that the kernel in `packages/core/src/transition-stop.ts` gives for a mount, a change, a settle and an unmount to be the model's. `apps/playground/tests/transition-stop.model.e2e.ts` ties the model to the page: from each of the 4 states a page shows, it changes the scheme, removes and adds the probe and switches `keepTransitions` in the playground's section, in every engine, and counts the times the page's transitions were turned off, once for each internal step of the model.
+`formal/transition-stop/TransitionStop.tla` is the hand-written TLA+ specification of that behaviour for one component: it is on the page or gone, `keepTransitions` is on or off, and the page's transitions are turned off or running. TLC checks every rule of `TransitionStop.cfg`, among them that a stop always ends. The model restates the kernel in `packages/core/src/transition-stop.ts`, which `createColorScheme` calls through `packages/core/src/transition-stopper.ts`. `tests/formal-differential.test.ts` ties the two: from every state TLC reaches, the state the kernel gives for a mount, a change, a settle and an unmount is the one the model takes. `apps/playground/tests/transition-stop.model.e2e.ts` ties the model to the page: from each of the 4 states a page shows, it changes the scheme, removes and adds the probe and switches `keepTransitions` in the playground's section, in every engine, and counts the times the page's transitions were turned off, once for each internal step of the model.
 
 ## Covered code
 
@@ -34,6 +34,7 @@ node scripts/run-skill-checks.ts verify-formal-transition-stop
 
 ## Assumptions
 
+- TLC and Java as `scripts/formal/tlc.ts` pins them.
 - One component stands for any number: the provider turns the transitions off while any component holds a change, which `packages/core/tests/transition-stop.browser.test.tsx` pins for two.
 - The settle is the model's one internal step. The page's window ends two frames after the browser applies the scheme, which `packages/core/tests/transition-stop.browser.test.tsx` pins; the model has no clock.
 

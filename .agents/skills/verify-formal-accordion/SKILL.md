@@ -9,7 +9,7 @@ description: Model-checks which items of Accordion are open and where the arrow 
 
 A press on an enabled control of an `Accordion` opens its item and, unless `multiple`, closes the open one; a press on the open item closes it unless `disableCollapse` keeps one item open; a disabled control never opens its item. ArrowDown and ArrowUp move focus to the next and the previous enabled control, wrapping only with `loop`, Home and End to the first and the last enabled control, and no key opens or closes an item.
 
-`formal/accordion/Accordion.tla` specifies it. The UI SDK keeps the open set, so the model restates the SDK's protocol. The library keeps focus, so the model restates `focusStep` in `packages/core/src/accordion-focus.ts`. From every state TLC reaches, `tests/formal-differential.test.ts` requires the focus steps of `focusStep` to be the model's, and the open sets to be those of `toggled` in `tests/support/formal-successors.ts`. `toggled` is a second restatement of the SDK's protocol by hand, not the SDK itself. `apps/playground/tests/accordion.model.e2e.ts` ties the model to the page: from each of the 7 states the model reaches from the playground's modelled accordion, it presses each control, the disabled one too, and each key, in every engine, and compares the open items, their panels and the focused control with the model.
+`formal/accordion/Accordion.tla` is the hand-written TLA+ specification of that behaviour. TLC checks every rule of `Accordion.cfg`. The open set is the UI SDK's accordion's to keep, so the model restates its protocol; focus is the library's, and the model restates `focusStep` in `packages/core/src/accordion-focus.ts`, which `Accordion` calls. `tests/formal-differential.test.ts` ties the model to the kernel: from every state TLC reaches, the focus steps `focusStep` gives are the steps the model takes, and the open sets are those of `toggled` in `tests/support/formal-successors.ts`, a second restatement of the SDK's protocol by hand, not the SDK itself. `apps/playground/tests/accordion.model.e2e.ts` ties it to the page: from each of the 7 states the model reaches from the playground's modelled accordion, it presses each control, the disabled one too, and each key, in every engine, and compares the open items, their panels and the focused control with the model.
 
 ## Covered code
 
@@ -37,9 +37,10 @@ node scripts/run-skill-checks.ts verify-formal-accordion
 
 ## Assumptions
 
+- TLC and Java as `scripts/formal/tlc.ts` pins them.
 - Three controls stand for any number: each rule speaks of a control and its neighbours, and three give a first, a middle and a last.
 - A disabled control is a native disabled button: no press reaches it and Tab skips it, so the model gives it no step.
-- The model has no `value` change from the app: a controlled `Accordion` pushes the value it is given to the SDK as the SDK's own step.
+- The open set is the SDK's protocol, restated. The model has no `value` change from the app: a controlled `Accordion` pushes the value it is given to the SDK as the SDK's own step.
 
 ## What this does not check
 

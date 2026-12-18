@@ -76,8 +76,9 @@ function trap(container: HTMLElement): () => void {
     pending: undefined,
   };
   const bringBack = (landed: Node, fromOutsideThePage: boolean) => {
+    if (!guards(stack.newer)) return;
     const edge = bringBackEdge({
-      guards: guards(stack.newer),
+      guards: true,
       side: sideOf(container, landed),
       fromOutsideThePage,
     });

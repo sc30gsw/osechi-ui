@@ -113,7 +113,9 @@ function probeTheNumbered<Result>(
   return probe(elements, rest.slice(Number(count)));
 }
 
-export async function evaluateThroughTheNumbers<Result>(
+type Json = Awaited<ReturnType<Browser["evaluate"]>>;
+
+export async function evaluateThroughTheNumbers<Result extends Json>(
   page: Browser,
   targets: readonly NumberedTarget[],
   probe: (elements: Element[], values: string[]) => Result,
@@ -128,10 +130,10 @@ export async function evaluateThroughTheNumbers<Result>(
       if (number === null) throw new Error(`a target carries no ${nodeNumber}.`);
       numbers.push(number);
     }
-    return (await page.evaluate(
+    return await page.evaluate<Result, string[]>(
       `(request) => (${probeTheNumbered.toString()})(${probe.toString()}, request)`,
       [nodeNumber, String(numbers.length), ...numbers, ...values],
-    )) as Result;
+    );
   } finally {
     await page.evaluate(unnumberEveryElement, nodeNumber);
   }

@@ -129,7 +129,7 @@ test(
 );
 
 test(
-  "the ledger reads one entry per source file, its source from the entry's path, and fails an entry that is not JSON, holds no rows, or has a row with a status outside the list, no note, a note of one word, or a key it does not know, such as a count of e2e tests",
+  "the ledger reads one entry per source file, its source from the entry's path, and fails an entry that is not JSON, holds no rows, or has a row with a status outside the list, no note, a note of fewer than two words, or a key it does not know, such as a count of e2e tests",
   { tags: ["rule:migration-md-generated-ledger"] },
   () => {
     const entry = (rows: unknown) => ({
@@ -142,8 +142,11 @@ test(
     });
     expect(
       ledgerOf([
-        { file: "scripts/migration/apps/b/tests/b.json", text: '[{"status":"todo","note":""}]' },
-        entry([{ status: "stays", note: "" }]),
+        {
+          file: "scripts/migration/apps/b/tests/b.json",
+          text: '[{"status":"todo","note":"not yet moved"}]',
+        },
+        entry([{ status: "stays", note: "kept as is" }]),
       ]).rows.map(({ source }) => source),
     ).toEqual(["apps/a/tests/a.test.ts", "apps/b/tests/b.test.ts"]);
     expect(entryOf("apps/a/tests/a.test.ts")).toBe("scripts/migration/apps/a/tests/a.json");
@@ -162,9 +165,11 @@ test(
     expect(problemOf('[{"status":"stays"}]')).toEqual([
       "scripts/migration/apps/a/tests/a.json: row 1 has no note.",
     ]);
-    expect(problemOf('[{"status":"stays","note":"notPlaywright"}]')).toEqual([
-      'scripts/migration/apps/a/tests/a.json: row 1 has the note "notPlaywright", one word; write the sentence out, as every entry that shares a note does.',
-    ]);
+    for (const note of ["notPlaywright", "", "   ", "x "]) {
+      expect(problemOf(JSON.stringify([{ status: "stays", note }]))).toEqual([
+        `scripts/migration/apps/a/tests/a.json: row 1 has the note ${JSON.stringify(note)}, fewer than two words; write the note as a sentence.`,
+      ]);
+    }
     expect(
       problemOf(
         '[{"status":"ported","e2e":"apps/a/tests/a.e2e.ts","e2eTestsPerTarget":2,"note":""}]',

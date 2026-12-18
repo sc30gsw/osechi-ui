@@ -48,8 +48,8 @@ function rowOf(source: string, value: unknown): MigrationRow | string {
   );
   if (!isStatus(status)) return `has a status that is not one of ${migrationStatuses.join(", ")}`;
   if (!isText(note)) return "has no note";
-  if (/^\S+$/.test(note)) {
-    return `has the note "${note}", one word; write the sentence out, as every entry that shares a note does`;
+  if (!/\S\s+\S/.test(note)) {
+    return `has the note ${JSON.stringify(note)}, fewer than two words; write the note as a sentence`;
   }
   if (e2e !== undefined && !isText(e2e)) return "has an e2e that is not a path";
   if (tests !== undefined && !(Array.isArray(tests) && tests.every(isText))) {

@@ -8,7 +8,7 @@ import stylexE2eConfig from "#/e2e.stylex.config.ts";
 import { copyScript } from "#/scripts/agent-kit.ts";
 import { unusedFilesIn } from "#/scripts/fallow-audit.ts";
 import { pnpmSettings } from "#/scripts/pnpm-settings.ts";
-import { exportsOf, parse, ts } from "#/scripts/syntax.ts";
+import { exportsOf, parse } from "#/scripts/syntax.ts";
 import { allProjectSettings } from "#/tests/support/run-settings.ts";
 import { repositoryRoot, trackedFiles } from "#/tests/support/workspace.ts";
 import config from "#/vite.config.ts";
@@ -132,23 +132,6 @@ function matchesAny(file: string, patterns: readonly string[]): boolean {
   return patterns.some((pattern) => matchesGlob(file, pattern));
 }
 
-function isDeclaration(statement: ts.Statement): boolean {
-  return (
-    ts.isImportDeclaration(statement) ||
-    ts.isExportDeclaration(statement) ||
-    ts.isFunctionDeclaration(statement) ||
-    ts.isClassDeclaration(statement) ||
-    ts.isInterfaceDeclaration(statement) ||
-    ts.isTypeAliasDeclaration(statement) ||
-    ts.isModuleDeclaration(statement) ||
-    ts.isVariableStatement(statement)
-  );
-}
-
-function runsWhenLoaded(file: string): boolean {
-  return !parse(join(repositoryRoot, file)).statements.every(isDeclaration);
-}
-
 function isBesideItsModel(file: string): boolean {
   return existsSync(join(repositoryRoot, file.replace(/\.(chart|view)\.ts$/, ".tla")));
 }
@@ -263,7 +246,7 @@ test(
 );
 
 test(
-  `every tracked file a glob of supportEntry in ${configFile} matches is a script under scripts/ that runs when loaded, an e2e test file the tests glob of an e2e config takes, a chart or view beside its model in formal/, or a setup file a test project of vp run verify names, so a glob never makes a module an entry point and hides its unused exports`,
+  `every tracked file a glob of supportEntry in ${configFile} matches is an e2e test file the tests glob of an e2e config takes, a chart or view beside its model in formal/, or a setup file a test project of vp run verify names, so a glob never makes a module an entry point and hides its unused exports`,
   { tags: ["rule:fallowrc-json-file-entry"] },
   () => {
     const settings = allProjectSettings(
@@ -280,7 +263,6 @@ test(
     );
     const matched = trackedFiles().filter((file) => matchesAny(file, globs));
     const isExpected = (file: string) =>
-      (file.startsWith("scripts/") && runsWhenLoaded(file)) ||
       matchesAny(file, e2eTestGlobs) ||
       (file.startsWith("formal/") && isBesideItsModel(file)) ||
       setups.has(file);
@@ -288,7 +270,7 @@ test(
       .filter((file) => !isExpected(file))
       .map(
         (file) =>
-          `${configFile}: a supportEntry glob makes ${file} an entry point, but it is no script that runs when loaded, no e2e test an e2e config takes, no chart or view beside its model and no setup file a test project names. Rename a module that other files import out of the glob, or list a file a tool loads by its path in supportEntry.`,
+          `${configFile}: a supportEntry glob makes ${file} an entry point, but it is no e2e test an e2e config takes, no chart or view beside its model and no setup file a test project names. Rename a module that other files import out of the glob, or list a file a tool loads by its path in supportEntry.`,
       );
 
     expect(globs.length).toBeGreaterThan(0);

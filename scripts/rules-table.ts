@@ -164,8 +164,12 @@ function parseRuleRow(
       ? `AGENTS.md:${line} (\`${rawId}\`): the ${name} cell is ${cell.length} characters, over the limit of ${limit}. State what the check guards and what it does not see, and move any other detail into the title of a test tagged \`rule:${rawId}\`.`
       : undefined;
   const lengthProblem =
-    tooLong("Rule", rule, maxRuleCellLength) ??
-    tooLong("Enforced by", enforcedBy, maxEnforcedByCellLength);
+    [
+      tooLong("Rule", rule, maxRuleCellLength),
+      tooLong("Enforced by", enforcedBy, maxEnforcedByCellLength),
+    ]
+      .filter((problem) => problem !== undefined)
+      .join("\n") || undefined;
   return {
     rule: { id: rawId as RuleId, line, rule, level: rawLevel, enforcedBy },
     ...(lengthProblem === undefined ? {} : { problem: lengthProblem }),

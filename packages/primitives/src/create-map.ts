@@ -10,8 +10,8 @@ import type { ReadOnce } from "#/src/types.ts";
  * Each change makes a new `Map`, so the accessor returns a new instance after every change. A
  * mutator called on an older instance writes to the latest one. Each request decides on the value
  * staged by the requests before it in the same tick, and one that changes nothing writes nothing.
- * `set` with the value a key already holds, and `delete` or `clear` of nothing,
- * change nothing. `get`, `has`, `size` and iteration are the platform's own.
+ * `set` with the value a key already holds, and `delete` or `clear` of nothing, change nothing.
+ * `get`, `has`, `size` and iteration are the platform's own.
  *
  * ```ts
  * const users = createMap<string, User>();

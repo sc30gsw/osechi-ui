@@ -1,10 +1,10 @@
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
 const model = "formal/accordion/Accordion.tla";
-const kernel = "packages/core/src/accordion-focus.ts";
+const kernel = "packages/core/src/roving-step.ts";
 const differential = "tests/formal-differential.test.ts";
 const replayFiles = ["apps/playground/tests/accordion.model.e2e.ts"];
-const replay = "the accordion model takes, from each state it reaches, the open set that toggled in tests/support/formal-successors.ts restates for a press and the focus step of focusStep in packages/core/src/accordion-focus.ts";
+const replay = "the accordion model takes, from each state it reaches, the open set that toggled in tests/support/formal-successors.ts restates for a press and the focus step of stepPastDisabled in packages/core/src/roving-step.ts";
 
 export default skillChecks({
   run: [
@@ -16,7 +16,7 @@ export default skillChecks({
     {
       name: "End lands on the first control",
       why: "Accordion 3: End moves focus to the last enabled control.",
-      edits: [{ file: kernel, replace: "  if (key === \"End\") return indexes(last, 0);", with: "  if (key === \"End\") return indexes(0, last);" }],
+      edits: [{ file: kernel, replace: "  if (key === \"End\") return all.toReversed();", with: "  if (key === \"End\") return all;" }],
       steps: [
         { run: { tool: "vitest", files: [differential] }, expect: { fail: [{ file: differential, test: replay }] } },
         { run: { tool: "e2e", files: replayFiles, timeoutMs: 600_000 }, expect: { fail: [{ file: replayFiles[0], test: "in the modelled accordion, with Shipping open and focus on Shipping, press End: with Shipping open and focus on Returns" }] } },
@@ -25,13 +25,13 @@ export default skillChecks({
     {
       name: "Home lands on a disabled first control",
       why: "Accordion 3: Home moves focus to the first enabled control.",
-      edits: [{ file: kernel, replace: "  if (key === \"Home\") return indexes(0, last);", with: "  if (key === \"Home\") return [0];" }],
+      edits: [{ file: kernel, replace: "  if (key === \"Home\") return all;", with: "  if (key === \"Home\") return [0];" }],
       steps: [{ run: { tool: "vitest", files: [differential] }, expect: { fail: [{ file: differential, test: replay }] } }],
     },
     {
       name: "the arrows wrap without loop",
       why: "Accordion 3: ArrowDown and ArrowUp wrap only with loop.",
-      edits: [{ file: kernel, replace: "...(loop ? around : [])", with: "...around" }],
+      edits: [{ file: kernel, replace: "  if (layout.loop) return all.map(", with: "  return all.map(" }],
       steps: [{ run: { tool: "vitest", files: [differential] }, expect: { fail: [{ file: differential, test: replay }] } }],
     },
     {

@@ -1,5 +1,4 @@
 import { expect, test } from "vite-plus/test";
-import { focusStep } from "#/packages/core/src/accordion-focus.ts";
 import { stepPastDisabled } from "#/packages/core/src/roving-step.ts";
 
 type Layout = { vertical: boolean; rightToLeft: boolean; loop: boolean };
@@ -7,11 +6,17 @@ type Layout = { vertical: boolean; rightToLeft: boolean; loop: boolean };
 type Step = { handled: boolean; to: number };
 
 function tabsStep(disabled: readonly boolean[], from: number, key: string, layout: Layout): Step {
-  return stepPastDisabled(disabled, from, key, layout);
+  return stepPastDisabled(disabled, from, key, layout, "disabledTarget");
 }
 
 function accordionStep(disabled: readonly boolean[], from: number, key: string, loop: boolean) {
-  return focusStep(disabled, from, key, loop);
+  return stepPastDisabled(
+    disabled,
+    from,
+    key,
+    { vertical: true, rightToLeft: false, loop },
+    "everyMove",
+  );
 }
 
 const keys = ["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight", "Home", "End", "Enter", "a"];

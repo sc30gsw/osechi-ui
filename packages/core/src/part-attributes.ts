@@ -29,10 +29,12 @@ export function givenUnder(from: unknown, name: string): unknown {
   return key === undefined ? undefined : ariaValue(key, from[key]);
 }
 
+export const nothingRefused = () => false;
+
 export function givenAttributes(
   from: StylesApiInput,
   name: string,
-  refused?: (key: PropertyKey) => boolean,
+  refused: (key: PropertyKey) => boolean,
 ): PartAttributes {
   const attributes = from.attributes?.[name];
   if (!isRecord(attributes)) return {};
@@ -40,10 +42,7 @@ export function givenAttributes(
     Object.entries(attributes)
       .filter(
         ([key, value]) =>
-          !unwritable(key) &&
-          !writtenAsAProperty(key) &&
-          refused?.(key) !== true &&
-          isWritten(value),
+          !unwritable(key) && !writtenAsAProperty(key) && !refused(key) && isWritten(value),
       )
       .map(([key, value]) => [ariaName(key), ariaValue(key, value)]),
   );
@@ -52,7 +51,7 @@ export function givenAttributes(
 export function carriedAttributes(
   carried: CarriedStyling | undefined,
   name: string,
-  refused?: (key: PropertyKey) => boolean,
+  refused: (key: PropertyKey) => boolean,
 ): PartAttributes {
   const as = carriedAs(carried, name);
   return as === undefined ? {} : givenAttributes(as.from, as.as, refused);

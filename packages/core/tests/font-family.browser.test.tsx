@@ -41,6 +41,19 @@ for (const [file, { reads }] of sections) {
   }
 }
 
+const casesDeclaredIn = new Map<string, string>();
+for (const [file, { throughTheRoot = [] }] of sections) {
+  for (const { name } of throughTheRoot) {
+    const earlier = casesDeclaredIn.get(name);
+    if (earlier !== undefined) {
+      throw new Error(
+        `${file}: the root case ${name} is also in ${earlier}. Keep it in one module.`,
+      );
+    }
+    casesDeclaredIn.set(name, file);
+  }
+}
+
 const reads: {
   [Name in keyof typeof Library as Name extends ComponentName ? Name : never]: Read[];
 } = Object.assign({}, ...sections.map(([, section]) => section.reads)) as FontFamilyReads;

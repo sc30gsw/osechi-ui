@@ -1,5 +1,5 @@
 import fc from "fast-check";
-import { describe, expect, test } from "vite-plus/test";
+import { describe, expect, test, vi } from "vite-plus/test";
 import {
   assertProperty,
   propertyRunsGoing,
@@ -39,8 +39,20 @@ const slow = fc.asyncProperty(fc.nat(), async () => {
 });
 
 export function definePropertyRunnerTests(): void {
-  test(`the run gives every test ${seedVariable} as a string, and assertProperty reads it as the seed of each property that names none`, () => {
+  test(`the run gives every test ${seedVariable} as a string, and assertProperty reads it as the seed of each property that names none`, async (context) => {
     expect(typeof seedOfThisRun()).toBe("string");
+    vi.stubEnv(seedVariable, "42");
+    try {
+      await expect(
+        assertProperty(
+          context,
+          fc.property(fc.nat(), () => false),
+          { numRuns: 1 },
+        ),
+      ).rejects.toThrow(/\{ seed: 42, /);
+    } finally {
+      vi.unstubAllEnvs();
+    }
     expect([seedFrom(""), seedFrom(undefined), seedFrom("42"), seedFrom(" -7 ")]).toEqual([
       undefined,
       undefined,

@@ -10,6 +10,7 @@ import {
   portalledText,
   toggleName,
 } from "#/src/sections/env-setups.ts";
+import { placeOnPage } from "#/src/section-order.ts";
 
 function EnvCase(props: { env: "default" | "test"; label: string }) {
   const [expanded, setExpanded] = createSignal(true);
@@ -37,4 +38,4 @@ export function EnvSection() {
   );
 }
 
-EnvSection.pageOrder = 110;
+placeOnPage(EnvSection, 110);

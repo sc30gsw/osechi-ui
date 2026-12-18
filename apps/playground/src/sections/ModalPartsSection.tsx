@@ -1,6 +1,7 @@
 import { createSignal } from "solid-js";
 import { Box, Button, Modal, TextInput } from "@osechi/core";
 import { refOf } from "#/src/ref-of.ts";
+import { placeOnPage } from "#/src/section-order.ts";
 
 export function ModalPartsSection() {
   const [opened, setOpened] = createSignal(false);
@@ -36,4 +37,4 @@ export function ModalPartsSection() {
   );
 }
 
-ModalPartsSection.pageOrder = 190;
+placeOnPage(ModalPartsSection, 190);

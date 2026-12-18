@@ -1,12 +1,14 @@
 import { expect, test } from "vite-plus/test";
-import { inPageOrder } from "#/apps/playground/src/section-order.ts";
+import { inPageOrder, placeOnPage } from "#/apps/playground/src/section-order.ts";
 
-function section(name: string, pageOrder?: number) {
-  return Object.assign(() => name, pageOrder === undefined ? {} : { pageOrder });
+function section(name: string, order?: number) {
+  const component = () => name;
+  if (order !== undefined) placeOnPage(component, order);
+  return component;
 }
 
 test(
-  "the playground renders its sections in ascending pageOrder, and two sections with one pageOrder in file name order, whatever order the glob lists them in",
+  "the playground renders its sections in ascending order of placeOnPage, and two sections placed at one order in file name order, whatever order the glob lists them in",
   { tags: ["rule:playground-sections-page-order"] },
   () => {
     const soup = section("Soup", 20);
@@ -24,26 +26,43 @@ test(
 
 test.each([
   [
-    "gives its component no pageOrder",
+    "never places its component on the page",
+    "./sections/RiceSection.tsx",
     { RiceSection: section("Rice") },
-    "set RiceSection.pageOrder",
+    "call placeOnPage(RiceSection, <number>)",
   ],
   [
-    "gives its component a pageOrder that is no finite number",
+    "places its component at an order that is no finite number",
+    "./sections/RiceSection.tsx",
     { RiceSection: section("Rice", Number.NaN) },
-    "set RiceSection.pageOrder",
+    "call placeOnPage(RiceSection, <number>)",
   ],
   [
     "exports no component named after its file",
+    "./sections/RiceSection.tsx",
     { Rice: section("Rice", 10) },
     "export the section's component as RiceSection.",
+  ],
+  [
+    "has a file name that does not end in Section.tsx",
+    "./sections/Rice.tsx",
+    { RiceSection: section("Rice", 10) },
+    "name the section file <Name>Section.tsx.",
   ],
 ])(
   "a section module that %s fails the page, naming its file and the fix",
   { tags: ["rule:playground-sections-page-order"] },
-  (_, module, said) => {
-    expect(() => inPageOrder({ "./sections/RiceSection.tsx": module })).toThrow(
-      `./sections/RiceSection.tsx: ${said}`,
-    );
+  (_, path, module, said) => {
+    expect(() => inPageOrder({ [path]: module })).toThrow(`${path}: ${said}`);
+  },
+);
+
+test(
+  "placeOnPage takes no component that needs a prop, as the page renders each section with none",
+  { tags: ["rule:playground-sections-page-order"] },
+  () => {
+    const labelled = (props: { readonly label: string }) => props.label;
+    // @ts-expect-error the page would render it without its label
+    expect(() => placeOnPage(labelled, 10)).not.toThrow();
   },
 );

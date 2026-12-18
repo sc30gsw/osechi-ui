@@ -1,5 +1,6 @@
 import { Box, Button, Group } from "@osechi/core";
 import { refOf } from "#/src/ref-of.ts";
+import { placeOnPage } from "#/src/section-order.ts";
 
 export function GroupSection() {
   return (
@@ -22,4 +23,4 @@ export function GroupSection() {
   );
 }
 
-GroupSection.pageOrder = 260;
+placeOnPage(GroupSection, 260);

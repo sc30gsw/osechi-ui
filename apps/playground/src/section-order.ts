@@ -6,17 +6,22 @@ export type SectionModule = Readonly<Record<string, Section>>;
 
 const sectionName = /([^/]+Section)\.tsx$/;
 
+export function placeOnPage(section: Component<Record<string, never>>, order: number): void {
+  Object.assign(section, { pageOrder: order });
+}
+
 export function inPageOrder(modules: Readonly<Record<string, SectionModule>>): Component[] {
   return Object.entries(modules)
     .map(([path, module]) => {
-      const name = sectionName.exec(path)?.[1] ?? path;
+      const name = sectionName.exec(path)?.[1];
+      if (name === undefined) throw new Error(`${path}: name the section file <Name>Section.tsx.`);
       const section = module[name];
       if (typeof section !== "function")
         throw new Error(`${path}: export the section's component as ${name}.`);
       const { pageOrder } = section;
       if (typeof pageOrder !== "number" || !Number.isFinite(pageOrder))
         throw new Error(
-          `${path}: set ${name}.pageOrder = <number>, the section's place on the page. Sections render in ascending pageOrder, a tie in file name order.`,
+          `${path}: call placeOnPage(${name}, <number>) after ${name}, with a finite number, the section's place on the page. Sections render in ascending order, a tie in file name order.`,
         );
       return { path, pageOrder, section };
     })

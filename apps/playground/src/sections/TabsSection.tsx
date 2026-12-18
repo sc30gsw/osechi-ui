@@ -16,6 +16,7 @@ import {
   tabsSetups,
   valueOf,
 } from "#/src/sections/tabs-setups.ts";
+import { placeOnPage } from "#/src/section-order.ts";
 
 const { inbox, drafts, locked } = tabNames.controlled;
 const { kept, asked, styled, classed } = tabNames.held;
@@ -243,4 +244,4 @@ export function TabsSection() {
   );
 }
 
-TabsSection.pageOrder = 310;
+placeOnPage(TabsSection, 310);

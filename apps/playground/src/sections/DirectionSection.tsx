@@ -1,4 +1,5 @@
 import { Box, Button, createDirection, TextInput } from "@osechi/core";
+import { placeOnPage } from "#/src/section-order.ts";
 
 export function DirectionSection() {
   const { dir, toggleDirection } = createDirection();
@@ -24,4 +25,4 @@ export function DirectionSection() {
   );
 }
 
-DirectionSection.pageOrder = 380;
+placeOnPage(DirectionSection, 380);

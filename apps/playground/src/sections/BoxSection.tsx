@@ -1,5 +1,6 @@
 import { Box, Button } from "@osechi/core";
 import { refOf } from "#/src/ref-of.ts";
+import { placeOnPage } from "#/src/section-order.ts";
 
 export function BoxSection() {
   return (
@@ -35,4 +36,4 @@ export function BoxSection() {
   );
 }
 
-BoxSection.pageOrder = 210;
+placeOnPage(BoxSection, 210);

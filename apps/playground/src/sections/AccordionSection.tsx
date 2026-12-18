@@ -10,6 +10,7 @@ import {
   accordionPanelOf,
   styledItems,
 } from "#/src/sections/accordion-setups.ts";
+import { placeOnPage } from "#/src/section-order.ts";
 
 export function AccordionSection() {
   const [started, setStarted] = createSignal(0);
@@ -77,4 +78,4 @@ export function AccordionSection() {
   );
 }
 
-AccordionSection.pageOrder = 80;
+placeOnPage(AccordionSection, 80);

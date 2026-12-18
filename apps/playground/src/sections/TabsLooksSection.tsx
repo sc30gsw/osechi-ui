@@ -7,6 +7,7 @@ import {
   tabsLooksSection,
   tabsLooksValues,
 } from "#/src/sections/tabs-looks-setups.ts";
+import { placeOnPage } from "#/src/section-order.ts";
 
 const { first, second, third, left, right } = tabsLooksNames;
 
@@ -44,4 +45,4 @@ export function TabsLooksSection() {
   );
 }
 
-TabsLooksSection.pageOrder = 320;
+placeOnPage(TabsLooksSection, 320);

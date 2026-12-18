@@ -1,5 +1,6 @@
 import { TextInput } from "@osechi/core";
 import { refOf } from "#/src/ref-of.ts";
+import { placeOnPage } from "#/src/section-order.ts";
 
 export function TextInputSection() {
   return (
@@ -11,4 +12,4 @@ export function TextInputSection() {
   );
 }
 
-TextInputSection.pageOrder = 130;
+placeOnPage(TextInputSection, 130);

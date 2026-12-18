@@ -16,6 +16,7 @@ import {
   themeColoursSection,
   themeColoursValues,
 } from "#/src/sections/theme-colours-setups.ts";
+import { placeOnPage } from "#/src/section-order.ts";
 
 const { accent, black, sunset, white } = themeColoursValues;
 
@@ -78,4 +79,4 @@ export function ThemeColoursSection() {
   );
 }
 
-ThemeColoursSection.pageOrder = 170;
+placeOnPage(ThemeColoursSection, 170);

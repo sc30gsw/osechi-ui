@@ -1,5 +1,6 @@
 import { Box, Button, Stack } from "@osechi/core";
 import { refOf } from "#/src/ref-of.ts";
+import { placeOnPage } from "#/src/section-order.ts";
 
 export function StackSection() {
   return (
@@ -17,4 +18,4 @@ export function StackSection() {
   );
 }
 
-StackSection.pageOrder = 250;
+placeOnPage(StackSection, 250);

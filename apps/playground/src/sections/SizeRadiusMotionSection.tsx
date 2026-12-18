@@ -5,6 +5,7 @@ import {
   sizeRadiusMotionSection,
   sizeRadiusMotionValues,
 } from "#/src/sections/size-radius-motion-setups.ts";
+import { placeOnPage } from "#/src/section-order.ts";
 
 const radiusTheme = createTheme({ defaultRadius: sizeRadiusMotionValues.defaultRadius });
 
@@ -53,4 +54,4 @@ export function SizeRadiusMotionSection() {
   );
 }
 
-SizeRadiusMotionSection.pageOrder = 360;
+placeOnPage(SizeRadiusMotionSection, 360);

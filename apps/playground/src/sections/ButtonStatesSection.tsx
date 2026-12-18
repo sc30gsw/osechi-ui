@@ -1,6 +1,7 @@
 import { Button } from "@osechi/core";
 import { createSignal } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
+import { placeOnPage } from "#/src/section-order.ts";
 
 export function ButtonStatesSection() {
   const [busy, setBusy] = createSignal(false);
@@ -51,4 +52,4 @@ export function ButtonStatesSection() {
   );
 }
 
-ButtonStatesSection.pageOrder = 20;
+placeOnPage(ButtonStatesSection, 20);

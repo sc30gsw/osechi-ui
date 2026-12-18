@@ -1,6 +1,7 @@
 import { CloseButton } from "@osechi/core";
 import { createSignal } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
+import { placeOnPage } from "#/src/section-order.ts";
 
 export function CloseButtonSection() {
   const [closed, setClosed] = createSignal(0);
@@ -27,4 +28,4 @@ export function CloseButtonSection() {
   );
 }
 
-CloseButtonSection.pageOrder = 40;
+placeOnPage(CloseButtonSection, 40);

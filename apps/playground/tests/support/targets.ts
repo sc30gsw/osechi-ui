@@ -66,6 +66,7 @@ async function computedStyleOfNumbered([attribute, number, property]: string[]):
 type Evaluates = {
   evaluate(probe: (attribute: string) => number | null, attribute: string): Promise<number | null>;
   evaluate<Result>(probe: (request: string[]) => Result, request: string[]): Promise<Result>;
+  evaluate<Result>(source: string, request: string[]): Promise<Result>;
 };
 
 type NumberedTarget = {
@@ -90,10 +91,31 @@ export async function evaluateThroughTheNumber<Result>(
   }
 }
 
+function probeTheNumbered<Result>(
+  probe: (elements: Element[], values: string[]) => Result,
+  [attribute, count, ...rest]: string[],
+): Result {
+  const find = (root: Document | ShadowRoot, number: string): Element | null => {
+    const here = root.querySelector(`[${attribute}="${number}"]`);
+    if (here !== null) return here;
+    for (const element of root.querySelectorAll("*")) {
+      const inside = element.shadowRoot === null ? null : find(element.shadowRoot, number);
+      if (inside !== null) return inside;
+    }
+    return null;
+  };
+  const elements = rest.slice(0, Number(count)).map((number) => {
+    const found = find(document, number);
+    if (found === null) throw new Error(`no element carries ${attribute}="${number}".`);
+    return found;
+  });
+  return probe(elements, rest.slice(Number(count)));
+}
+
 export async function evaluateThroughTheNumbers<Result>(
   page: Evaluates,
   targets: readonly NumberedTarget[],
-  probe: (request: string[]) => Result,
+  probe: (elements: Element[], values: string[]) => Result,
   values: readonly string[] = [],
 ): Promise<Result> {
   await Promise.all(targets.map((target) => target.waitFor({ state: "attached" })));
@@ -105,7 +127,10 @@ export async function evaluateThroughTheNumbers<Result>(
       if (number === null) throw new Error(`a target carries no ${nodeNumber}.`);
       numbers.push(number);
     }
-    return await page.evaluate(probe, [nodeNumber, ...numbers, ...values]);
+    return await page.evaluate(
+      `(request) => (${probeTheNumbered.toString()})(${probe.toString()}, request)`,
+      [nodeNumber, String(numbers.length), ...numbers, ...values],
+    );
   } finally {
     await page.evaluate(unnumberEveryElement, nodeNumber);
   }

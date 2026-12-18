@@ -56,7 +56,7 @@ A component ships without a feature of the reference and nothing says so, or a f
 | `packages/core/tests/spec-format.test.ts` | It holds `held` to the rule. |
 | `packages/core/tests/spec-types.test.ts` | It holds the refusals of the types, which `vp check` runs. |
 | `packages/core/tests/spec-registry.test.ts` | It holds the registry to the build, to every gap item both ways, each augmentation of the collected interfaces to the folder its collector's glob reads, each written spec to its reference's lists, and each document to unique test names. |
-| `scripts/spec-ledger.ts` | It prints every entry and every behaviour gap item, one line each, with its section, its test name and its status. |
+| `scripts/spec-ledger.ts` and `tests/spec-ledger.test.ts` | It prints every entry and every behaviour gap item, one line each, with its section, its test name and its status, loading the registry and the gap items through Vite's module runner; the test runs it under plain Node and finds a known function, look and behaviour line. |
 | `packages/core/tests/built-library.ts`: `componentExports` | The components the build exports. |
 | `tests/support/solid-diagnostics.ts`: `openSolidDiagnosticsGate`, `solidDevelopmentBuildLoaded` | The gate the runner reads Solid's diagnostics through. |
 | `packages/core/src` | The components under spec, built to `packages/core/dist`. |

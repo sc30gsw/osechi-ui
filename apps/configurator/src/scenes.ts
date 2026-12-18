@@ -1,12 +1,21 @@
 import type { Renders } from "#/src/spec.ts";
 
-const demos = import.meta.glob<Renders>("../scenes/*.tsx", { eager: true, import: "Demo" });
+const demos = import.meta.glob<Renders | undefined>("../scenes/*.tsx", {
+  eager: true,
+  import: "Demo",
+});
 
-function exportNameOf(path: string): string {
-  return path.slice(path.lastIndexOf("/") + 1, -".tsx".length);
+export function fileNameOf(path: string): string {
+  return path.slice(path.lastIndexOf("/") + 1, path.lastIndexOf("."));
 }
 
-/** The scene each part, compound or stateful component is shown in, by its export name: the `Demo` of each module in `apps/configurator/scenes`, named for the export. */
+function sceneOf([path, demo]: [string, Renders | undefined]): [string, Renders] {
+  if (demo === undefined) {
+    throw new Error(`apps/configurator/${path.slice("../".length)}: export the scene as Demo.`);
+  }
+  return [fileNameOf(path), demo];
+}
+
 export const sceneRenders: Readonly<Record<string, Renders>> = Object.fromEntries(
-  Object.entries(demos).map(([path, demo]) => [exportNameOf(path), demo]),
+  Object.entries(demos).map(sceneOf),
 );

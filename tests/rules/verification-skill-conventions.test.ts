@@ -1,7 +1,10 @@
+import { spawnSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { expect, test } from "vite-plus/test";
 import {
+  type FeatureFile,
+  featureFilesOf,
   featureList,
   featureListEnd,
   featureListStart,
@@ -63,16 +66,15 @@ function indexProblems({ where, text }: SkillFiles, features: readonly string[])
   ];
 }
 
-function writtenListProblems({ where, text }: SkillFiles, features: readonly string[]): string[] {
+function writtenListProblems(
+  { where, text }: SkillFiles,
+  features: readonly FeatureFile[],
+): string[] {
   const index = text(featureMapIndex);
-  if (!index.includes(featureListStart)) return [];
-  const written = withFeatureList(
-    index,
-    featureList(features.map((file) => ({ file, text: text(`features/${file}`) }))),
-  );
-  if (written === undefined)
-    return [`${where(featureMapIndex)}: end the written list with the line ${featureListEnd}`];
-  return written === index
+  const written = withFeatureList(index, featureList(features));
+  if (written === undefined) return [];
+  if ("problem" in written) return [`${where(featureMapIndex)}: ${written.problem}`];
+  return written.index === index
     ? []
     : [
         `${where(featureMapIndex)}: the list between its markers is not the one \`node scripts/feature-index.ts\` writes from the feature files beside it. Run it.`,
@@ -142,9 +144,8 @@ function appSkillProblems(directory: string): string[] {
   };
   const documents = [...texts.keys()];
   const sections = headingsOf(files.text("SKILL.md"));
-  const features = documents
-    .filter((path) => path.startsWith("features/") && path !== featureMapIndex)
-    .map((path) => path.slice("features/".length));
+  const featureFiles = featureFilesOf(directory);
+  const features = featureFiles.map(({ file }) => file);
   return [
     ...(sections.join("\n") === appSkillSections.join("\n")
       ? []
@@ -153,7 +154,7 @@ function appSkillProblems(directory: string): string[] {
         ]),
     ...evidenceProblems(files),
     ...indexProblems(files, features),
-    ...writtenListProblems(files, features),
+    ...writtenListProblems(files, featureFiles),
     ...features.flatMap((file) => featureProblems(files, file)),
     ...documents.flatMap((path) => documentProblems(files, path)),
   ];
@@ -256,6 +257,11 @@ test.each([
     "end the written list with the line",
   ],
   [
+    "puts a space after the start marker of its written list",
+    { [featureMapIndex]: writtenIndex.replace(featureListStart, `${featureListStart} `) },
+    "start the written list with the line",
+  ],
+  [
     "puts a feature's sections out of order",
     { "features/load.md": appSkill["features/load.md"].replace("## Gotchas", "## Gotcha") },
     "a feature has the sections",
@@ -336,3 +342,39 @@ test("the app-skill rule passes an app skill with its six sections and a feature
     [],
   );
 });
+
+test(
+  "the written-list rule reads its markers as whole lines, so a feature map with CRLF line breaks or with its end marker on the last line and no line break after it passes",
+  { tags: ["rule:verify-skill-one-kinds"] },
+  async () => {
+    for (const index of [writtenIndex.replaceAll("\n", "\r\n"), writtenIndex.trimEnd()]) {
+      await inTemporaryTree({ ...appSkill, [featureMapIndex]: index }, (root) => {
+        expect(appSkillProblems(root)).toEqual([]);
+      });
+    }
+  },
+);
+
+test(
+  "`node scripts/feature-index.ts` exits 1, naming the marker that is missing, when a feature map starts a written list and does not end it",
+  { tags: ["rule:verify-skill-one-kinds"] },
+  async () => {
+    await inTemporaryTree(
+      {
+        [`verify-app/${featureMapIndex}`]: writtenIndex.replace(`${featureListEnd}\n`, ""),
+        "verify-app/features/load.md": appSkill["features/load.md"],
+      },
+      (skills) => {
+        const run = spawnSync(
+          process.execPath,
+          [join(repositoryRoot, "scripts/feature-index.ts"), skills],
+          { encoding: "utf8" },
+        );
+        expect({ status: run.status, stderr: run.stderr }).toEqual({
+          status: 1,
+          stderr: `verify-app/${featureMapIndex}: end the written list with the line ${featureListEnd}\n`,
+        });
+      },
+    );
+  },
+);

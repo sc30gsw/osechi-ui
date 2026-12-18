@@ -7,7 +7,18 @@ import { componentExports } from "#/tests/built-library.ts";
 const slots: readonly Registered[] = Object.values(registry);
 
 test("the registry names the shared foundations and exactly the components the built library exports", () => {
-  expect(Object.keys(registry).sort()).toEqual(["foundations", ...componentExports()].sort());
+  const sections = ["foundations", ...componentExports()];
+  expect([
+    ...sections
+      .filter((section) => !Object.hasOwn(registry, section))
+      .map(
+        (section) =>
+          `${section}: add its row in packages/core/spec/registry/${section}.ts, or a coveredBy row in the module of the section whose spec covers it.`,
+      ),
+    ...Object.keys(registry)
+      .filter((section) => !sections.includes(section))
+      .map((section) => `${section}: the built library exports no such component; drop its row.`),
+  ]).toEqual([]);
 });
 
 test(

@@ -158,7 +158,7 @@ export default skillChecks({
     {
       name: "coveredBy points at another covered row",
       why: "A coveredBy row must name a section that owns a function spec, not another alias.",
-      edits: [{ file: "packages/core/spec/registry.ts", replace: '  TabsList: { coveredBy: "Tabs" },', with: '  TabsList: { coveredBy: "TabsPanel" },' }],
+      edits: [{ file: "packages/core/spec/registry/Tabs.ts", replace: '  TabsList: { coveredBy: "Tabs" },', with: '  TabsList: { coveredBy: "TabsPanel" },' }],
       steps: [{ run: { tool: "vitest", files: [registryFile] }, expect: { fail: [{ file: registryFile, test: "every coveredBy row" }] } }],
     },
   ],

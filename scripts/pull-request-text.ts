@@ -1,3 +1,4 @@
+import { agentsFile, rulesFolder } from "#/scripts/agents-md.ts";
 import { isFormalVerificationFile, isModelFile } from "#/scripts/formal-verification.ts";
 import { type CoveredDigest, coversPath } from "#/scripts/verification-skills.ts";
 import { type Commit } from "#/scripts/git.ts";
@@ -93,7 +94,6 @@ export const agentTools: readonly AgentTool[] = [
   },
 ];
 
-const agentsFile = "AGENTS.md";
 const writtenCommit = /^(`?)([0-9a-fA-F]{7,40})\1(?!\w)/;
 const notedHead = /^(`?)([0-9a-fA-F]{7,40})\1\)/;
 const frontmatterFence = /^\s*---\s*$/;
@@ -410,11 +410,13 @@ function statementFixProblems(
       `${fixNamed} is not the one commit after ${reviewedHead}. Run ${review} again on the commits after ${reviewedHead} and name the last one alone.`,
     ];
   }
-  const others = fix.files.filter((file) => file !== agentsFile);
+  const others = fix.files.filter(
+    (file) => file !== agentsFile && !file.startsWith(`${rulesFolder}/`),
+  );
   return others.length === 0
     ? []
     : [
-        `${fixNamed} changes ${others.join(", ")}, not only ${agentsFile}. Run ${review} again on it and name it alone.`,
+        `${fixNamed} changes ${others.join(", ")}, not only ${agentsFile} and ${rulesFolder}. Run ${review} again on it and name it alone.`,
       ];
 }
 

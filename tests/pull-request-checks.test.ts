@@ -489,7 +489,7 @@ describe("the text of a pull request", () => {
   );
 
   test(
-    "passes review lines that name the one commit after the reviewed head when it changes only AGENTS.md and the lines state that head beside it, and fails any other commit written so",
+    "passes review lines that name the one commit after the reviewed head when it changes only AGENTS.md and .agents/rules and the lines state that head beside it, and fails any other commit written so",
     { tags: ["rule:pull-request-text-one-minute"] },
     () => {
       const statements: After = ["AGENTS.md"];
@@ -509,6 +509,11 @@ describe("the text of a pull request", () => {
       );
 
       expect(fixedAfter(`a000000${reviewedHeadNote}${reviewed})`)).toEqual([]);
+      expect(
+        fixedAfter(`a000000${reviewedHeadNote}${reviewed})`, [
+          ["AGENTS.md", ".agents/rules/a-rule.md"],
+        ]),
+      ).toEqual([]);
       expect(fixedAfter(`\`a000000\`${reviewedHeadNote}${reviewed})`)).toEqual([]);
       expect(fixedAfter(`a000000${reviewedHeadNote}\`${reviewed}\`)`)).toEqual([]);
       expect(
@@ -516,7 +521,7 @@ describe("the text of a pull request", () => {
       ).toEqual(
         eachReview(
           (review) =>
-            `The ${review} line names a000000 beside the head its round reviewed, ${reviewed}, but a000000 changes src/a.ts, not only AGENTS.md. Run ${review} again on it and name it alone.`,
+            `The ${review} line names a000000 beside the head its round reviewed, ${reviewed}, but a000000 changes src/a.ts, not only AGENTS.md and .agents/rules. Run ${review} again on it and name it alone.`,
         ),
       );
       expect(

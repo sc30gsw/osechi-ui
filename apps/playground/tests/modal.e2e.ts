@@ -8,8 +8,7 @@ import { settled } from "#/tests/support/settled.ts";
 
 const component = "Modal";
 
-async function modalOn(browser: Browser, hydrated: Browser) {
-  await focusOn(browser, "modal", component);
+function modalOn(hydrated: Browser) {
   const page = playwrightPage(hydrated);
   const dialog = page.locator("[role=dialog]", { hasText: "Modal content" });
   const opener = page.getByRole("button", { name: "Open modal" });
@@ -28,7 +27,8 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     browser,
     hydrated,
   }) => {
-    const { page, dialog, isOpen, opener, click } = await modalOn(browser, hydrated);
+    await focusOn(browser, "modal", component);
+    const { page, dialog, isOpen, opener, click } = modalOn(hydrated);
     const readout = page.getByText(/^The app records the modal as/);
 
     await caption(browser, component, "Modal: before (closed). The page shows no dialog.");
@@ -88,7 +88,8 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     expected,
     hydrated,
   }) => {
-    const { dialog, isOpen, open } = await modalOn(browser, hydrated);
+    await focusOn(browser, "modal", component);
+    const { dialog, isOpen, open } = modalOn(hydrated);
     const styleOfDialog = (property: string) =>
       dialog.evaluate((node, name) => getComputedStyle(node).getPropertyValue(name), property);
 
@@ -119,7 +120,8 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
   });
 
   test("Escape closes the modal only while Escape closes is on", async ({ browser, hydrated }) => {
-    const { page, isOpen, open, click } = await modalOn(browser, hydrated);
+    await focusOn(browser, "modal", component);
+    const { page, isOpen, open, click } = modalOn(hydrated);
 
     await click("Escape closes");
     await open();
@@ -146,7 +148,8 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     browser,
     hydrated,
   }) => {
-    const { page, isOpen, open, click } = await modalOn(browser, hydrated);
+    await focusOn(browser, "modal", component);
+    const { page, isOpen, open, click } = modalOn(hydrated);
 
     await click("Press outside closes");
     await open();
@@ -177,7 +180,8 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     browser,
     hydrated,
   }) => {
-    const { page, dialog, isOpen, open, click } = await modalOn(browser, hydrated);
+    await focusOn(browser, "modal", component);
+    const { page, dialog, isOpen, open, click } = modalOn(hydrated);
     const closeButton = dialog.getByRole("button", { name: "Close", exact: true });
 
     await click("Close button");
@@ -206,7 +210,8 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
   });
 
   test("a dim layer covers the page only while Overlay is on", async ({ browser, hydrated }) => {
-    const { page, dialog, isOpen, open, click } = await modalOn(browser, hydrated);
+    await focusOn(browser, "modal", component);
+    const { page, dialog, isOpen, open, click } = modalOn(hydrated);
     const layer = dialog.locator("xpath=..").locator("[data-slot=dialog-backdrop]");
 
     await click("Overlay");
@@ -232,7 +237,8 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     browser,
     hydrated,
   }) => {
-    const { page, dialog, isOpen, open, click } = await modalOn(browser, hydrated);
+    await focusOn(browser, "modal", component);
+    const { page, dialog, isOpen, open, click } = modalOn(hydrated);
     const tabAround = async () => {
       const visited: string[] = [];
       for (let press = 0; press < 5; press += 1) {
@@ -279,7 +285,8 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     browser,
     hydrated,
   }) => {
-    const { page, isOpen, opener, click } = await modalOn(browser, hydrated);
+    await focusOn(browser, "modal", component);
+    const { page, isOpen, opener, click } = modalOn(hydrated);
     const focusedName = () => page.evaluate(() => document.activeElement?.textContent ?? "nothing");
     const openAndEscape = async () => {
       await opener.focus();
@@ -312,7 +319,8 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     browser,
     hydrated,
   }) => {
-    const { page, dialog, isOpen, open, click } = await modalOn(browser, hydrated);
+    await focusOn(browser, "modal", component);
+    const { page, dialog, isOpen, open, click } = modalOn(hydrated);
     const pageScrollLocked = () =>
       page.evaluate(() =>
         [document.documentElement, document.body].some((node) =>
@@ -350,7 +358,8 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     browser,
     hydrated,
   }) => {
-    const { page, click } = await modalOn(browser, hydrated);
+    await focusOn(browser, "modal", component);
+    const { page, click } = modalOn(hydrated);
     const content = page.locator("[role=dialog] p");
 
     await click("Keep mounted");
@@ -375,7 +384,8 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     "Centered puts the dialog in the middle of the page, Full screen makes it fill the page, and the modal tells the app once each time it finished opening and closing",
     { tags: ["rule:modal-motion-on-presence"] },
     async ({ browser, hydrated }) => {
-      const { page, dialog, isOpen, open, click } = await modalOn(browser, hydrated);
+      await focusOn(browser, "modal", component);
+      const { page, dialog, isOpen, open, click } = modalOn(hydrated);
       const box = () =>
         dialog.evaluate((node) => {
           const { top, bottom, width } = node.getBoundingClientRect();

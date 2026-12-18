@@ -9,7 +9,7 @@ import {
   schemeFadeNames,
   schemeFadeSection,
 } from "#/src/sections/scheme-fade-setups.ts";
-import { stepCaptions } from "#/tests/support/captions.ts";
+import { caption, focusOn } from "#/tests/support/captions.ts";
 import { type GraphReplay, projected, replayGraph } from "#/tests/support/graph-replay.ts";
 import { manuallyOpenedTest as test } from "#/tests/support/e2e-playground.ts";
 import { consoleProblemsSinceLastAsked, opened } from "#/tests/support/opening.ts";
@@ -53,8 +53,23 @@ async function agrees(page: Page, shown: Partial<Seen>): Promise<void> {
 
 const start = initialStateWhere(graph, "formal/transition-stop/TransitionStop.tla", () => true);
 
+const component = "createColorScheme keepTransitions";
+const noPause = 0;
+
 const replay: GraphReplay<Seen> = {
-  recorded: stepCaptions(schemeFadeId, "createColorScheme keepTransitions"),
+  recorded: {
+    isolate: async (browser, page) => {
+      if ((await page.locator("#recording-caption").count()) === 0) {
+        await focusOn(browser, schemeFadeId, component);
+      }
+    },
+    before: async (browser, told) => {
+      await caption(browser, component, `Step: before. ${told}`, noPause);
+    },
+    after: async (browser, told) => {
+      await caption(browser, component, `Step: after. ${told}`, noPause);
+    },
+  },
   name: where,
   table: stepTable(
     graph,

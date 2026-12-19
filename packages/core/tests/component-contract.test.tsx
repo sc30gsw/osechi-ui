@@ -1158,7 +1158,7 @@ function ownAttributesByPart(name: string): Record<string, Record<string, string
 }
 
 test.for(builtComponents)(
-  "%s keeps its own aria attribute on its root when a consumer passes it directly as null, undefined, an array or an object",
+  "%s keeps each aria attribute it writes on its control part when a consumer passes that attribute directly as null, undefined, an array or an object",
   (name) => {
     const controlPart = fixtures[name as keyof typeof fixtures]?.controlPart ?? builtRootPart;
     const own = ownAttributesByPart(name)[controlPart] ?? {};

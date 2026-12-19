@@ -141,10 +141,14 @@ export function ignoredByGit(root: string, path: string): boolean {
 }
 
 export function trackedIgnoredFilesIn(root: string): string[] {
-  const { status, stdout } = spawnSync("git", ["ls-files", "-ci", "--exclude-standard", "-z"], {
-    cwd: root,
-    encoding: "utf8",
-  });
+  const { status, stdout } = spawnSync(
+    "git",
+    ["ls-files", "-ci", "--exclude-per-directory=.gitignore", "-z"],
+    {
+      cwd: root,
+      encoding: "utf8",
+    },
+  );
   if (status !== 0) throw new Error(`git ls-files in ${root} ended with status ${status}.`);
   return stdout.split("\0").filter(Boolean);
 }

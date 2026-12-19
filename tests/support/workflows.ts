@@ -103,6 +103,7 @@ type GateJobOptions = {
   setsUpJava?: true;
   checkoutWith?: Record<string, unknown>;
   env?: Record<string, unknown>;
+  jobKeys?: readonly string[];
   runsBeforeTheGate?: readonly string[];
   stepsAfterTheGate?: number;
   matrixProblems?: (matrix: unknown) => string[];
@@ -341,10 +342,11 @@ export function gateJobProblems(
       (key) =>
         `the workflow of the ${name} job sets ${key}; a gate job's workflow sets only ${keysOfAGateWorkflow.join(", ")}.`,
     ),
-    ...keysBeyond(
-      job,
-      options?.matrixProblems ? [...keysOfAGateJob, "strategy"] : keysOfAGateJob,
-    ).map(
+    ...keysBeyond(job, [
+      ...keysOfAGateJob,
+      ...(options?.matrixProblems ? ["strategy"] : []),
+      ...(options?.jobKeys ?? []),
+    ]).map(
       (key) => `the ${name} job sets ${key}; a gate job sets only ${keysOfAGateJob.join(", ")}.`,
     ),
     ...strategyProblems(name, job, options),

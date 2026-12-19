@@ -1,12 +1,10 @@
 export const gateName = "gate";
 
-export const actionsApp = "github-actions";
-
 type RequiredCheck = { name: string; workflow: string; requiredByRuleset?: true };
 
 export const requiredChecks: readonly RequiredCheck[] = [
   { name: "verify", workflow: ".github/workflows/ci.yml", requiredByRuleset: true },
-  { name: "fails-first", workflow: ".github/workflows/fails-first.yml" },
+  { name: "fails-first", workflow: ".github/workflows/fails-first.yml", requiredByRuleset: true },
   { name: "fallow", workflow: ".github/workflows/pull-request.yml" },
   { name: "fixes-carry-tests", workflow: ".github/workflows/pull-request.yml" },
   {
@@ -32,19 +30,11 @@ export const referenceCoverage = {
 
 export const hashLength = 24;
 
-export type CheckRunReading = {
-  id: number;
-  name: string;
-  status: string;
-  conclusion: string | null;
-  app: string | undefined;
-};
-
 export type StatusReading = { context: string; state: string; description: string };
 
 export type GateInput = {
   head: string;
-  checkRuns: readonly CheckRunReading[];
+  needs: Readonly<Record<string, string>>;
   statuses: readonly StatusReading[];
   manifestHash: string | undefined;
   referenceRequired: boolean;
@@ -56,27 +46,18 @@ type GateReading = { verdict: GateVerdict; lines: string[] };
 
 type Line = { verdict: GateVerdict; text: string };
 
-const finished = "completed";
-
-function latestRun(runs: readonly CheckRunReading[], name: string): CheckRunReading | undefined {
-  return runs
-    .filter((run) => run.name === name && run.app === actionsApp)
-    .reduce<CheckRunReading | undefined>(
-      (latest, run) => (latest === undefined || run.id > latest.id ? run : latest),
-      undefined,
-    );
-}
-
-function runLine(runs: readonly CheckRunReading[], { name }: RequiredCheck): Line {
-  const run = latestRun(runs, name);
-  if (run === undefined) {
-    return { verdict: "wait", text: `${name}: no run of GitHub Actions has reported it yet.` };
+function needLine(needs: GateInput["needs"], { name }: RequiredCheck): Line {
+  const result = needs[name];
+  if (result === undefined) {
+    return {
+      verdict: "fail",
+      text: `${name}: the gate job does not list it in needs, so nothing says how it ended.`,
+    };
   }
-  if (run.status !== finished) return { verdict: "wait", text: `${name}: ${run.status}.` };
-  if (run.conclusion === "success") return { verdict: "pass", text: `${name}: success.` };
+  if (result === "success") return { verdict: "pass", text: `${name}: success.` };
   return {
     verdict: "fail",
-    text: `${name}: ${run.conclusion ?? "no conclusion"}. Only success passes; a skipped job does not.`,
+    text: `${name}: ${result}. Only success passes; a skipped job does not.`,
   };
 }
 
@@ -140,7 +121,7 @@ function coverageLine({ head, statuses, manifestHash }: GateInput): Line {
 
 export function evaluateGate(input: GateInput): GateReading {
   const lines = [
-    ...gatedChecks.map((check) => runLine(input.checkRuns, check)),
+    ...gatedChecks.map((check) => needLine(input.needs, check)),
     ...(input.referenceRequired ? [coverageLine(input)] : []),
   ];
   const verdict: GateVerdict = lines.some((line) => line.verdict === "fail")

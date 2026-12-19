@@ -1,12 +1,9 @@
-import { spawn, spawnSync } from "node:child_process";
-import { createServer, type Server } from "node:http";
+import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { describe, expect, test } from "vite-plus/test";
 import {
-  type CheckRunReading,
   type GateInput,
   type StatusReading,
-  actionsApp,
   evaluateGate,
   gateDeadline,
   gateName,
@@ -29,18 +26,14 @@ const head = "a".repeat(40);
 const manifest = "b".repeat(64);
 const inventory = "c".repeat(64);
 
-function run(name: string, conclusion: string | null, status = "completed"): CheckRunReading {
-  return { id: 1, name, status, conclusion, app: actionsApp };
-}
-
-function allGreen(): CheckRunReading[] {
-  return requiredChecks.map(({ name }, index) => ({ ...run(name, "success"), id: index + 1 }));
+function allGreen(): Record<string, string> {
+  return Object.fromEntries(gatedChecks.map(({ name }) => [name, "success"]));
 }
 
 function input(change: Partial<GateInput> = {}): GateInput {
   return {
     head,
-    checkRuns: allGreen(),
+    needs: allGreen(),
     statuses: [],
     manifestHash: manifest,
     referenceRequired: false,
@@ -48,102 +41,52 @@ function input(change: Partial<GateInput> = {}): GateInput {
   };
 }
 
+const firstGated = gatedChecks[0]?.name ?? "";
+
 function coverage(description: string, state = "success"): StatusReading {
   return { context: referenceCoverage.context, state, description };
 }
 
 const rightDescription = statusDescription(head, manifest, inventory);
 
-describe("what each required check must be for the gate to pass", () => {
+describe("what each gated check must be for the gate to pass", () => {
   test(
-    "the gate passes only when every gated check has completed with success on a run of GitHub Actions, and names each that has not",
+    "the gate passes only when every job it needs has ended with success, and names each that has not",
     { tags: ["rule:pull-request-gate-requires-checks"] },
     () => {
       expect(evaluateGate(input()).verdict).toBe("pass");
 
       for (const { name } of gatedChecks) {
-        const others = allGreen().filter((reading) => reading.name !== name);
-        const cases: [string, CheckRunReading[], string][] = [
-          ["missing", others, "wait"],
-          ["queued", [...others, run(name, null, "queued")], "wait"],
-          ["in progress", [...others, run(name, null, "in_progress")], "wait"],
-          ["failed", [...others, run(name, "failure")], "fail"],
-          ["cancelled", [...others, run(name, "cancelled")], "fail"],
-          ["skipped", [...others, run(name, "skipped")], "fail"],
-          ["neutral", [...others, run(name, "neutral")], "fail"],
-          ["timed out", [...others, run(name, "timed_out")], "fail"],
-          ["from another app", [...others, { ...run(name, "success"), app: "someone" }], "wait"],
-        ];
-        for (const [what, checkRuns, verdict] of cases) {
-          const reading = evaluateGate(input({ checkRuns }));
-          expect(reading.verdict, `${name} ${what}`).toBe(verdict);
-          expect(reading.lines.join("\n"), `${name} ${what}`).toContain(`${name}:`);
+        for (const result of ["failure", "cancelled", "skipped"]) {
+          const reading = evaluateGate(input({ needs: { ...allGreen(), [name]: result } }));
+          expect(reading.verdict, `${name} ${result}`).toBe("fail");
+          expect(reading.lines.join("\n"), `${name} ${result}`).toContain(`${name}: ${result}`);
         }
+        const { [name]: left, ...others } = allGreen();
+        expect(left).toBe("success");
+        const reading = evaluateGate(input({ needs: others }));
+        expect(reading.verdict, `${name} missing`).toBe("fail");
+        expect(reading.lines.join("\n"), `${name} missing`).toContain(`${name}: the gate job`);
       }
     },
   );
 
   test(
-    "a required check that the ruleset requires itself never holds or turns the gate red, so a queue behind verify leaves the gate green",
+    "a check that the ruleset requires itself never holds or turns the gate red, so a queue behind verify leaves the gate green",
     { tags: ["rule:pull-request-gate-requires-checks"] },
     () => {
-      expect(rulesetChecks).toEqual(["verify", "newest-releases"]);
+      expect(rulesetChecks).toEqual(["verify", "fails-first", "newest-releases"]);
+      expect(gatedChecks.map(({ name }) => name)).toEqual(["fallow", "fixes-carry-tests"]);
       for (const name of rulesetChecks) {
-        const others = allGreen().filter((reading) => reading.name !== name);
-        for (const checkRuns of [
-          others,
-          [...others, run(name, null, "queued")],
-          [...others, run(name, null, "in_progress")],
-          [...others, run(name, "failure")],
-        ]) {
-          expect(evaluateGate(input({ checkRuns })).verdict, name).toBe("pass");
-        }
+        expect(evaluateGate(input({ needs: { ...allGreen(), [name]: "failure" } })).verdict).toBe(
+          "pass",
+        );
       }
-      const onlyGated = allGreen().filter(({ name }) =>
-        gatedChecks.some((gated) => gated.name === name),
+      expect(evaluateGate(input({ needs: allGreen() })).lines).not.toContain(
+        expect.stringContaining("verify"),
       );
-      expect(evaluateGate(input({ checkRuns: onlyGated })).verdict).toBe("pass");
     },
   );
-
-  test("a later run of a check decides, so a re-run that passes clears an earlier failure", () => {
-    const first = allGreen().find(({ name }) => name === gatedChecks[0]?.name);
-    const others = allGreen().filter(({ name }) => name !== gatedChecks[0]?.name);
-    const checkRuns = [
-      ...others,
-      { ...(first as CheckRunReading), id: 1, conclusion: "failure" },
-      { ...(first as CheckRunReading), id: 9, conclusion: "success" },
-    ];
-
-    expect(evaluateGate(input({ checkRuns })).verdict).toBe("pass");
-    expect(
-      evaluateGate(
-        input({
-          checkRuns: [
-            ...others,
-            { ...(first as CheckRunReading), id: 1, conclusion: "success" },
-            { ...(first as CheckRunReading), id: 9, conclusion: "failure" },
-          ],
-        }),
-      ).verdict,
-    ).toBe("fail");
-  });
-
-  test("a failure decides even while another check is still running", () => {
-    const [first, second] = gatedChecks.map(({ name }) =>
-      allGreen().find((reading) => reading.name === name),
-    );
-    const others = allGreen().filter(
-      ({ name }) => name !== gatedChecks[0]?.name && name !== gatedChecks[1]?.name,
-    );
-    const checkRuns = [
-      ...others,
-      { ...(first as CheckRunReading), conclusion: "failure" },
-      { ...(second as CheckRunReading), conclusion: null, status: "in_progress" },
-    ];
-
-    expect(evaluateGate(input({ checkRuns })).verdict).toBe("fail");
-  });
 });
 
 describe("the reference-coverage status contract", () => {
@@ -196,23 +139,26 @@ describe("the reference-coverage status contract", () => {
     },
   );
 
-  test("a required status does not excuse a red check, and a green status does not excuse a missing one", () => {
-    const failing = allGreen().map((reading) =>
-      reading.name === gatedChecks[0]?.name ? { ...reading, conclusion: "failure" } : reading,
-    );
+  test("a required status does not excuse a red check, and a green status does not excuse a job that is not in needs", () => {
+    const failing = { ...allGreen(), [firstGated]: "failure" };
 
     expect(
       evaluateGate(
         input({
           referenceRequired: true,
           statuses: [coverage(rightDescription)],
-          checkRuns: failing,
+          needs: failing,
         }),
       ).verdict,
     ).toBe("fail");
     expect(
       evaluateGate(
-        input({ referenceRequired: true, statuses: [coverage(rightDescription)], checkRuns: [] }),
+        input({ referenceRequired: true, statuses: [coverage(rightDescription)], needs: {} }),
+      ).verdict,
+    ).toBe("fail");
+    expect(
+      evaluateGate(
+        input({ referenceRequired: true, statuses: [coverage(rightDescription, "pending")] }),
       ).verdict,
     ).toBe("wait");
   });
@@ -251,34 +197,36 @@ describe("waiting for the gate", () => {
     };
   }
 
-  test("it reads again after a minute while a check has not finished, and returns as soon as the verdict is decided", async () => {
-    const pending = input({
-      checkRuns: allGreen().filter((reading) => reading.name !== gatedChecks[0]?.name),
-    });
-    const waiting = reader([pending, pending, input()]);
+  const pending = input({
+    referenceRequired: true,
+    statuses: [coverage(rightDescription, "pending")],
+  });
+  const posted = input({ referenceRequired: true, statuses: [coverage(rightDescription)] });
+
+  test("with no gated job to wait for it reads once, and with a status that is still pending it reads again after a minute", async () => {
+    const once = reader([input()]);
+    expect((await waitForGate(once.reader)).verdict).toBe("pass");
+    expect(once.slept).toEqual([]);
+
+    const waiting = reader([pending, pending, posted]);
 
     expect((await waitForGate(waiting.reader)).verdict).toBe("pass");
     expect(waiting.slept).toEqual([pollInterval, pollInterval]);
 
-    const failing = reader([
-      input({ checkRuns: [run(gatedChecks[0]?.name ?? "", "failure")] }),
-      input(),
-    ]);
+    const failing = reader([input({ needs: { ...allGreen(), [firstGated]: "failure" } }), input()]);
     expect((await waitForGate(failing.reader)).verdict).toBe("fail");
     expect(failing.reads()).toBe(1);
   });
 
   test(
-    "a check that never reports turns the gate red at the deadline and names it, so nothing merges unproven",
+    "a status that never arrives turns the gate red at the deadline and names it, so nothing merges unproven",
     { tags: ["rule:pull-request-gate-requires-checks"] },
     async () => {
-      const never = reader([
-        input({ checkRuns: allGreen().filter((reading) => reading.name !== gatedChecks[0]?.name) }),
-      ]);
+      const never = reader([input({ referenceRequired: true, statuses: [] })]);
       const reading = await waitForGate(never.reader);
 
       expect(reading.verdict).toBe("fail");
-      expect(reading.lines.join("\n")).toContain(`${gatedChecks[0]?.name}: no run`);
+      expect(reading.lines.join("\n")).toContain(`${referenceCoverage.context}: no status`);
       expect(never.slept.reduce((sum, value) => sum + value, 0)).toBeGreaterThanOrEqual(
         gateDeadline,
       );
@@ -325,7 +273,7 @@ describe("waiting for the gate", () => {
   });
 });
 
-const gateWorkflow = ".github/workflows/gate.yml";
+const gateWorkflow = ".github/workflows/pull-request.yml";
 const gateStep = 'node scripts/check-gate.ts "$PULL_REQUEST" "$PULL_REQUEST_HEAD"';
 
 function jobsOf(workflow: Workflow): string[] {
@@ -339,27 +287,30 @@ function neededBy(workflow: Workflow, name: string): string[] {
 
 describe("the gate workflow and the checks it names", () => {
   test(
-    "the gate workflow runs on every pull request, in a read-only gate job named gate whose deadline is longer than the timeout of any job of the workflows it waits for",
+    "the gate is a job named gate of the workflow that holds the checks it gates, needs exactly those, runs whatever they ended with, and reads only",
     { tags: ["rule:pull-request-gate-requires-checks"] },
     () => {
       const workflow = workflowAt(gateWorkflow);
+      const job = workflow.jobs?.[gateName];
 
-      expect(jobsOf(workflow)).toEqual([gateName]);
+      expect(workflowFiles).not.toContain(".github/workflows/gate.yml");
       expect(triggerProblems(workflow.on, onEveryPullRequest)).toEqual([]);
-      expect(Number(workflow.jobs?.[gateName]?.["timeout-minutes"]) * 60_000).toBeGreaterThan(
-        gateDeadline,
+      expect(gatedChecks.map(({ workflow: file }) => file)).toEqual(
+        gatedChecks.map(() => gateWorkflow),
       );
-      const longest = Math.max(
-        ...gatedChecks.flatMap(({ workflow: file }) =>
-          Object.values(workflowAt(file).jobs ?? {}).map((job) => Number(job["timeout-minutes"])),
-        ),
+      expect(neededBy(workflow, gateName).sort()).toEqual(
+        gatedChecks.map(({ name }) => name).sort(),
       );
-      expect(gateDeadline).toBeGreaterThan(longest * 60_000);
+      expect(job?.if).toBe("${{ always() }}");
+      expect(job?.permissions).toEqual({ contents: "read", statuses: "read" });
+      expect(Number(job?.["timeout-minutes"]) * 60_000).toBeGreaterThan(gateDeadline);
       expect(
         gateJobProblems(workflow, gateName, gateStep, {
+          jobKeys: ["needs", "if"],
           checkoutWith: { ref: "${{ github.event.pull_request.base.sha }}" },
           env: {
             GITHUB_TOKEN: "${{ github.token }}",
+            NEEDS: "${{ toJSON(needs) }}",
             PULL_REQUEST: "${{ github.event.pull_request.number }}",
             PULL_REQUEST_HEAD: "${{ github.event.pull_request.head.sha }}",
           },
@@ -396,78 +347,46 @@ describe("the gate workflow and the checks it names", () => {
   );
 });
 
-describe("check-gate.ts against a stand-in for the API", () => {
+describe("check-gate.ts", () => {
   const script = join(repositoryRoot, "scripts/check-gate.ts");
 
-  async function runAgainst(
-    answers: { pullHead: string; runs: CheckRunReading[] },
-    pullNumber = "7",
-  ): Promise<{ status: number | null; stdout: string }> {
-    const server: Server = createServer((request, response) => {
-      const path = new URL(request.url ?? "/", "http://stand-in").pathname;
-      response.setHeader("content-type", "application/json");
-      if (path.endsWith(`/pulls/${pullNumber}`)) {
-        response.end(JSON.stringify({ head: { sha: answers.pullHead } }));
-      } else if (path.endsWith("/check-runs")) {
-        response.end(
-          JSON.stringify({
-            check_runs: answers.runs.map(({ app, ...rest }) => ({ ...rest, app: { slug: app } })),
-          }),
-        );
-      } else if (path.endsWith("/status")) response.end(JSON.stringify({ statuses: [] }));
-      else {
-        response.statusCode = 404;
-        response.end("{}");
-      }
+  function runWith(needs: Record<string, string>) {
+    const results = Object.fromEntries(
+      Object.entries(needs).map(([name, result]) => [name, { result, outputs: {} }]),
+    );
+    return spawnSync(process.execPath, [script, "7", head], {
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        GITHUB_TOKEN: "token",
+        GITHUB_REPOSITORY: "owner/repo",
+        GITHUB_API_URL: "http://127.0.0.1:1",
+        NEEDS: JSON.stringify(results),
+      },
     });
-    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-    const address = server.address();
-    const port = typeof address === "object" && address !== null ? address.port : 0;
-    try {
-      return await new Promise((resolve) => {
-        const child = spawn(process.execPath, [script, pullNumber, head], {
-          env: {
-            ...process.env,
-            GITHUB_TOKEN: "token",
-            GITHUB_REPOSITORY: "owner/repo",
-            GITHUB_API_URL: `http://127.0.0.1:${port}`,
-          },
-        });
-        let stdout = "";
-        child.stdout.on("data", (chunk) => {
-          stdout += String(chunk);
-        });
-        child.on("close", (status) => resolve({ status, stdout }));
-      });
-    } finally {
-      server.close();
-    }
   }
 
   test(
-    "it exits 0 when every required check succeeded, 1 when one failed, and 1 when the head moved on",
+    "it exits 0 when every job it needs succeeded and 1 when one did not, naming it, without reading the API",
     { tags: ["rule:pull-request-gate-requires-checks"] },
-    async () => {
-      const green = await runAgainst({ pullHead: head, runs: allGreen() });
+    () => {
+      const green = runWith(allGreen());
       expect(green.status).toBe(0);
       expect(green.stdout).toContain(`gate: every gated check passed on ${head}.`);
 
-      const failed = await runAgainst({
-        pullHead: head,
-        runs: allGreen().map((reading, index) =>
-          index === 2 ? { ...reading, conclusion: "failure" } : reading,
-        ),
-      });
+      const failed = runWith({ ...allGreen(), [firstGated]: "failure" });
       expect(failed.status).toBe(1);
-      expect(failed.stdout).toContain(`${requiredChecks[2]?.name}: failure`);
+      expect(failed.stdout).toContain(`${firstGated}: failure`);
 
-      const moved = await runAgainst({ pullHead: "f".repeat(40), runs: allGreen() });
-      expect(moved.status).toBe(1);
-      expect(moved.stdout).toContain("newer head");
+      const skipped = runWith({ ...allGreen(), [firstGated]: "skipped" });
+      expect(skipped.status).toBe(1);
+
+      const left = runWith({});
+      expect(left.status).toBe(1);
     },
   );
 
-  test("it refuses to run without its arguments and its token", () => {
+  test("it refuses to run without its arguments, its token and the needs", () => {
     const run = spawnSync(process.execPath, [script], {
       encoding: "utf8",
       env: { PATH: process.env.PATH ?? "" },

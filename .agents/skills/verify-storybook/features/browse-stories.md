@@ -20,10 +20,10 @@ Preconditions:
 
 - The Doctor in `../SKILL.md` passes.
 
-- **Sidebar.** Open the build. `apps/storybook/tests/storybook-interface.test.ts` drives "the sidebar lists every component the story index holds".
-- **Open a story.** Click a component and a story with a play function. `apps/storybook/tests/storybook-interface.test.ts` drives "a story picked in the sidebar renders in the preview, and its play function passes in the interactions panel".
-- **Idle callbacks.** Open the build with both callbacks removed before load. `apps/storybook/tests/storybook-interface.test.ts` drives "the interface has requestIdleCallback and cancelIdleCallback" in the block "Storybook's own interface, built, opened where the engine has no idle callbacks".
-- **Console.** `apps/storybook/tests/storybook-interface.test.ts` drives "the interface reports no console error", after every other test of its block.
+- **Sidebar.** Open the build. `apps/storybook/tests/storybook-interface.e2e.ts` drives "the sidebar lists every component the story index holds".
+- **Open a story.** Click a component and a story with a play function. `apps/storybook/tests/storybook-interface.e2e.ts` drives "a story picked in the sidebar renders in the preview, and its play function passes in the interactions panel".
+- **Idle callbacks.** Open the build with both callbacks removed before load. `apps/storybook/tests/storybook-interface.e2e.ts` drives "the interface has requestIdleCallback and cancelIdleCallback" in the block "Storybook's own interface, built, opened where the engine has no idle callbacks".
+- **Console.** Every test of `apps/storybook/tests/storybook-interface.e2e.ts` fails on a console error or page error, and `apps/storybook/tests/storybook-interface.e2e.ts` drives "the interface reports no console error" on a fresh load.
 
 ## Gotchas
 
@@ -32,4 +32,4 @@ Preconditions:
 - On a console error, read the stack. An error from a story's own module is a story problem, and an error in Storybook's chunks after an upgrade is Storybook's.
 - The development server is not driven.
 - Only one story is opened in the interface. Every story runs as a test under `verify-story-contract`.
-- The same file drives "the scripts of the Storybook package are the ones this test runs under the telemetry collector" and "the static build succeeds and sends no Storybook telemetry". Those hold the build, not a reader's path, and `verify-story-contract` keeps them.
+- `apps/storybook/tests/storybook-interface.test.ts` holds the package's scripts and the build's telemetry. Those hold the build, not a reader's path, and `verify-story-contract` keeps them.

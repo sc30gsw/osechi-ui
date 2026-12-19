@@ -1,5 +1,6 @@
+import { flush } from "solid-js";
 import { describe, expect, test, vi } from "vite-plus/test";
-import { flush, mountForm } from "#/tests/support/harness.ts";
+import { mountForm } from "#/tests/support/harness.ts";
 
 describe("insertListItem", () => {
   test("appends with no index and inserts at an index, in a root and a nested list", () => {

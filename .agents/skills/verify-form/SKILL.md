@@ -1,6 +1,6 @@
 ---
 name: verify-form
-description: Checks that `createForm` and `createField` in `@osechi/form` agree with a plain model for generated sequences of edits, focus, blurs, validations whose results arrive in any order, resets and flushes, that their props drive native inputs, textareas, selects, checkboxes and radios and a real `<form>` in Chromium, Firefox and WebKit with no Solid diagnostic, that `createFormContext` hands a provider's form to its children, that `createFormActions` reaches exactly the mounted forms of its name, and that every member renders on the server without reading a browser resource. Use when a change edits `packages/form`, its tests, or Solid, the Solid plugin, Vitest, Playwright or fast-check.
+description: Checks that `createForm` and `createField` in `@osechi/form` agree with a plain model for generated sequences of edits, focus, blurs, validations whose results arrive in any order, resets and flushes, that their props drive native inputs, textareas, selects, checkboxes and radios and a real `<form>` in Chromium, Firefox and WebKit with no Solid diagnostic, that `createFormContext` hands a provider's form to its children, that `createFormActions` reaches exactly the mounted forms of its name, and that `createForm`, `createField`, `createFormContext` and `createFormActions` render on the server without reading a browser resource. Use when a change edits `packages/form`, its tests, or Solid, the Solid plugin, Vitest, Playwright or fast-check.
 ---
 
 # Verify the form package
@@ -15,7 +15,7 @@ Bound with `getInputProps`, a text input, a textarea, a select, a select with `m
 
 `useFormContext()` returns the form of the nearest `FormProvider` and throws outside one. Each of the seventeen commands of `createFormActions(name)` reaches every mounted `createForm({ name })` with that name and no other, a form stops listening when its owner is disposed, and a form with no name or no owner listens for nothing. A name with anything but letters, digits and dashes throws.
 
-Every public member renders inside `renderToString` while every browser resource the server test lists throws when read, reads none, and starts no timer: a named form adds its listeners in an effect, which the server never runs.
+`createForm`, `createField`, `createFormContext` and `createFormActions` render inside `renderToString` while every browser resource the server test lists throws when read, reads none, and starts no timer: a named form adds its listeners in an effect, which the server never runs.
 
 ## The harm when it breaks
 
@@ -33,6 +33,7 @@ A stale validation result overwrites a newer one, so a field shows `Required` af
 | `tests/support/solid-diagnostics.ts` | It collects Solid's development diagnostics for the harness. |
 | `tests/support/primitive-rules` | The shared rules of a logic library, which the rules project runs on `packages/form`, accept a role type the library declares in its own source. |
 | `vite.config.ts` | It puts `packages/form/tests/**/*.browser.test.{ts,tsx}` in the browser project, in every installed engine, and the other test files in the node project. |
+| `scripts/browser-engines.mjs` | With `CI` set, it requires every engine it names. |
 | `solid-js`, `@solidjs/web`, `@solidjs/vite-plugin`, `vite-plus` and `fast-check` in the catalog in `pnpm-workspace.yaml` | At the versions the catalog pins. |
 
 ## Run it
@@ -45,18 +46,19 @@ It runs `vp check`, then every test of `packages/form/tests`: the node tests, th
 
 ## The tool and why
 
-No model checker runs on a Solid store, so the agreement with a model is checked on the real code with generated inputs: fast-check's `fc.commands` draws sequences and `fc.asyncModelRun` runs them against `createForm` and `createField` under a Solid root, beside a plain model that holds what each command should leave. The timing of validations is a kernel that the TLA+ model `formal/validation-timing/ValidationTiming.tla` specifies and `tests/formal-differential.test.ts` replays. What the DOM and Solid's renderer do is held by browser tests in three engines, and what the server sees by a test that traps every browser global.
+No model checker runs on a Solid store, so the agreement with a model is checked on the real code with generated inputs: fast-check's `fc.commands` draws sequences and `fc.modelRun` or `fc.asyncModelRun` runs them against `createForm` and `createField` under a Solid root, beside a plain model that holds what each command should leave. The timing of validations is a kernel that the TLA+ model `formal/validation-timing/ValidationTiming.tla` specifies and `tests/formal-differential.test.ts` replays. What the DOM and Solid's renderer do is held by browser tests in three engines, and what the server sees by a test that traps every browser global.
 
 ## What a pass covers
 
 - For each model test, the generated sequences its `assertProperty` runs per engine, drawn from the fixed seed in `checks.ts`, at the size its `fc.commands` sets, with results of the asynchronous rules arriving in any order.
 - The edge cases each browser test names: an initial value that is an own `undefined`, an equal copy of an object, a rule that throws or rejects, options changed after creation, a radio with numeric values, a list bound to a select with `multiple`, a path a CSS selector cannot hold, two unnamed forms with the same path, an action dispatched before and after the owner is disposed.
 - The ported tests of the reference's single-field tests and its context type tests.
-- Every public member under `renderToString` with the browser resources trapped.
+- `createForm`, `createField`, `createFormContext` and `createFormActions` under `renderToString` with the browser resources trapped.
 
 ## What a pass does not cover
 
 - An action called on the server: it needs `window`, and the server test only creates the actions.
+- The validators, `schemaResolver`, `FORM_INDEX` and `formRootRule` on the server: the server test renders none of them.
 - The kernel's state space: `tests/formal-differential.test.ts` replays the TLA+ model of validation timing, outside this skill.
 - Osechi's input components bound with `getInputProps`: they come later, with the typed fit of the props to each input.
 - A user typing with a keyboard: the tests set a control's value and dispatch `input` or `change`, and click with `click()`.

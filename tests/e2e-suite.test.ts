@@ -83,7 +83,7 @@ test("the Storybook e2e config adds only services and one worker for every engin
   expect(outside(Object.keys(storybookE2eConfig), [...configKeys, "services", "workers"])).toEqual(
     [],
   );
-  expect(storybookE2eConfig.workers).toBe(storybookE2eConfig.targets.length);
+  expect(storybookE2eConfig.workers).toBe(engineNames.length);
   expect(storybookE2eConfig.tests).toBe("apps/storybook/tests/**/*.e2e.ts");
   expect(storybookE2eConfig.targets.map(({ name }) => name)).toEqual(enginesToVerify());
   expect(

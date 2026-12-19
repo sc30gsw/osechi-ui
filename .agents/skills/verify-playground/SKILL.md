@@ -74,7 +74,9 @@ An e2e test imports `test` from `apps/playground/tests/support/e2e-playground.ts
 
 The drive reads values, never pixels: a computed colour, an attribute, the markup's bytes, a header.
 
-A user path that no test drives is a gap in the drive. Fix the gap as a test commit of its own, as step 3 of `open-pull-request` asks, and then name the new test in the feature file.
+A user path that no test drives is a gap in the drive. Fix the gap as a test commit of its own, as step 3 of `open-pull-request` asks, and then name the new test in the feature file as `` `<path>` drives "<title>" ``, with its title as the file declares it. `featureTestTitleProblems` in `scripts/verification-skills.ts`, which `tests/repository-conventions.test.ts` runs over every feature file, fails a title that the named file does not declare.
+
+An e2e test scopes each read to its section with `inSection(page, id)` from `apps/playground/tests/support/in-section.ts` and gives each name with `{ exact: true }` or a RegExp. `tests/rules/playground-locator-ratchet.test.ts` fails a file whose page-wide reads or inexact names rise above, or fall below, its baseline in `tests/rules/fixtures/playground-locator-ratchet.ts`, so lower the baseline in the same change when they fall.
 
 ## Evidence
 
@@ -108,4 +110,4 @@ Nothing that a `vp test` run or an e2e run starts outlives it. Stop a server you
 
 ## Helpers
 
-The skill ships no script. A new drive uses the repository's test support: `opened`, `openPage`, `inEveryEngine`, `computed`, `startServer`, `viteOnAFreePort`, `stateOf` and `clickTab`. A new e2e drive uses `test`, `located` and `committed` from `apps/playground/tests/support/e2e-playground.ts`, and `pressOutside` from `apps/playground/tests/support/press-outside.ts`.
+The skill ships no script. A new drive uses the repository's test support: `opened`, `openPage`, `inEveryEngine`, `computed`, `startServer`, `viteOnAFreePort`, `stateOf` and `clickTab`. A new e2e drive uses `test`, `located` and `committed` from `apps/playground/tests/support/e2e-playground.ts`, `inSection` from `apps/playground/tests/support/in-section.ts`, and `pressOutside` from `apps/playground/tests/support/press-outside.ts`.

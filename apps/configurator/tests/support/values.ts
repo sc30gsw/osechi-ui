@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { kindOf } from "#/src/kind-of.ts";
 import type { ControlKind, PlainData, PropSpec, Value } from "#/src/spec.ts";
 

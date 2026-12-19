@@ -10,6 +10,7 @@ import {
   transitionStyles,
 } from "#/src/transitions.ts";
 
+/** @public */
 export type TransitionProps = {
   /** Whether the child is shown: a change runs the enter or the exit transition. */
   mounted: boolean;
@@ -39,6 +40,7 @@ const defaults = defaultsOf<TransitionProps>()({ transition: "fade", duration: d
 
 const settled = (mounted: boolean): TransitionPhase => (mounted ? "entered" : "exited");
 
+/** @public */
 export function Transition(rawProps: TransitionProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const { durationOf, delayOf } = createTransitionTiming(props);

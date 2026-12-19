@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import type * as CreateTheme from "#/src/create-theme.ts";
 import type { ButtonProps } from "#/src/index.ts";
 import { dist } from "#/tests/built-library.ts";

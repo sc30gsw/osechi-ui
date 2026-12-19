@@ -46,12 +46,17 @@ const backdropOf = (dialog: HTMLElement) => {
 const drawn = (dialog: HTMLElement) =>
   getComputedStyle(backdropOf(dialog)).backgroundColor !== "rgba(0, 0, 0, 0)";
 
+async function bothOpened(canvas: ReturnType<typeof within>) {
+  await userEvent.click(canvas.getByRole("button", { name: "Open first" }));
+  const first = await canvas.findByRole("dialog", { name: "First" });
+  await userEvent.click(within(first).getByRole("button", { name: "Open second" }));
+  const second = await canvas.findByRole("dialog", { name: "Second" });
+  return { first, second };
+}
+
 export const DrawsTheBackdropOfTheTopModalOnly: Story = {
   play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Open first" }));
-    const first = await canvas.findByRole("dialog", { name: "First" });
-    await userEvent.click(within(first).getByRole("button", { name: "Open second" }));
-    const second = await canvas.findByRole("dialog", { name: "Second" });
+    const { first, second } = await bothOpened(canvas);
     await waitFor(() => expect(drawn(first)).toBe(false));
     await expect(drawn(second)).toBe(true);
   },
@@ -59,10 +64,7 @@ export const DrawsTheBackdropOfTheTopModalOnly: Story = {
 
 export const ClosesTheTopModalOnEscape: Story = {
   play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Open first" }));
-    const first = await canvas.findByRole("dialog", { name: "First" });
-    await userEvent.click(within(first).getByRole("button", { name: "Open second" }));
-    const second = await canvas.findByRole("dialog", { name: "Second" });
+    const { first, second } = await bothOpened(canvas);
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(second).not.toBeVisible());
     await entered(first);

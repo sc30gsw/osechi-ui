@@ -1,4 +1,5 @@
 import { skillChecks } from "#/scripts/skill-checks.ts";
+import { storyFiles } from "#/scripts/story-files.ts";
 
 const quickFiles = [
   "apps/storybook/tests/accessibility-scan.test.ts",
@@ -13,64 +14,7 @@ const quickFiles = [
   "packages/core/tests/component-exports.test.ts",
   "tests/rules/workspace-rules.test.ts",
 ];
-const storyFiles = [
-  "apps/storybook/src/Box.stories.tsx",
-  "apps/storybook/src/Button.stories.tsx",
-  "apps/storybook/src/ButtonGroup.stories.tsx",
-  "apps/storybook/src/ButtonGroupSection.stories.tsx",
-  "apps/storybook/src/Center.stories.tsx",
-  "apps/storybook/src/Collapse.stories.tsx",
-  "apps/storybook/src/ColorSchemeScript.stories.tsx",
-  "apps/storybook/src/CommonProps.stories.tsx",
-  "apps/storybook/src/Container.stories.tsx",
-  "apps/storybook/src/Accordion.stories.tsx",
-  "apps/storybook/src/AccordionChevron.stories.tsx",
-  "apps/storybook/src/AccordionControl.stories.tsx",
-  "apps/storybook/src/AccordionItem.stories.tsx",
-  "apps/storybook/src/AccordionPanel.stories.tsx",
-  "apps/storybook/src/CloseButton.stories.tsx",
-  "apps/storybook/src/DirectionProvider.stories.tsx",
-  "apps/storybook/src/Flex.stories.tsx",
-  "apps/storybook/src/FocusTrap.stories.tsx",
-  "apps/storybook/src/Grid.stories.tsx",
-  "apps/storybook/src/GridCol.stories.tsx",
-  "apps/storybook/src/Group.stories.tsx",
-  "apps/storybook/src/Input.stories.tsx",
-  "apps/storybook/src/InputBase.stories.tsx",
-  "apps/storybook/src/InputClearButton.stories.tsx",
-  "apps/storybook/src/InputDescription.stories.tsx",
-  "apps/storybook/src/InputError.stories.tsx",
-  "apps/storybook/src/InputLabel.stories.tsx",
-  "apps/storybook/src/InputPlaceholder.stories.tsx",
-  "apps/storybook/src/InputSuccess.stories.tsx",
-  "apps/storybook/src/InputWrapper.stories.tsx",
-  "apps/storybook/src/Loader.stories.tsx",
-  "apps/storybook/src/Modal.stories.tsx",
-  "apps/storybook/src/ModalBody.stories.tsx",
-  "apps/storybook/src/ModalCloseButton.stories.tsx",
-  "apps/storybook/src/ModalContent.stories.tsx",
-  "apps/storybook/src/ModalHeader.stories.tsx",
-  "apps/storybook/src/ModalOverlay.stories.tsx",
-  "apps/storybook/src/ModalRoot.stories.tsx",
-  "apps/storybook/src/ModalStack.stories.tsx",
-  "apps/storybook/src/ModalTitle.stories.tsx",
-  "apps/storybook/src/OptionalPortal.stories.tsx",
-  "apps/storybook/src/Portal.stories.tsx",
-  "apps/storybook/src/Overlay.stories.tsx",
-  "apps/storybook/src/SimpleGrid.stories.tsx",
-  "apps/storybook/src/OsechiProvider.stories.tsx",
-  "apps/storybook/src/Space.stories.tsx",
-  "apps/storybook/src/Stack.stories.tsx",
-  "apps/storybook/src/Tabs.stories.tsx",
-  "apps/storybook/src/TabsIndicator.stories.tsx",
-  "apps/storybook/src/TabsList.stories.tsx",
-  "apps/storybook/src/TabsPanel.stories.tsx",
-  "apps/storybook/src/TabsTab.stories.tsx",
-  "apps/storybook/src/TextInput.stories.tsx",
-  "apps/storybook/src/Transition.stories.tsx",
-  "apps/storybook/src/UnstyledButton.stories.tsx",
-  "apps/storybook/tests/story-spec.test.ts",
-];
+const storyRunFiles = [...storyFiles, "apps/storybook/tests/story-spec.test.ts"];
 const brokenFile = "apps/storybook/tests/broken-stories.test.ts";
 const controlsFile = "apps/storybook/tests/story-controls.test.ts";
 const coverageFile = "apps/storybook/tests/story-coverage.test.ts";
@@ -84,7 +28,7 @@ const previewFile = "apps/storybook/.storybook/preview.ts";
 export default skillChecks({
   run: [
     { tool: "vitest", files: quickFiles, seed: 1, timeoutMs: 600_000 },
-    { tool: "vitest", files: storyFiles, projects: ["stories*", "story spec"], timeoutMs: 1_200_000 },
+    { tool: "vitest", files: storyRunFiles, projects: ["stories*", "story spec"], timeoutMs: 1_200_000 },
   ],
   breaks: [
     {
@@ -335,7 +279,7 @@ export default skillChecks({
       ],
       steps: [
         {
-          run: { tool: "vitest", files: storyFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 1_200_000 },
+          run: { tool: "vitest", files: storyRunFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 1_200_000 },
           expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "Flex's prop rowGap", test: "every own prop of every component was received by that component, mounted in the canvas of an indexed story" }] },
         },
       ],
@@ -352,7 +296,7 @@ export default skillChecks({
       ],
       steps: [
         {
-          run: { tool: "vitest", files: storyFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 1_200_000 },
+          run: { tool: "vitest", files: storyRunFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 1_200_000 },
           expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "the shared prop tt", test: "every own prop of every component was received by that component, mounted in the canvas of an indexed story" }] },
         },
       ],
@@ -363,7 +307,7 @@ export default skillChecks({
       edits: [{ file: "apps/storybook/every-value.tsx", replace: "<For each={valuesOf(meta, prop)}>", with: '<For each={valuesOf(meta, prop).filter((value) => prop !== "strategy" || value !== "grid")}>' }],
       steps: [
         {
-          run: { tool: "vitest", files: storyFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 1_200_000 },
+          run: { tool: "vitest", files: storyRunFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 1_200_000 },
           expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "Container's prop strategy as grid", test: "every value of every prop whose type is a closed union of literals was received by a component mounted in its story's canvas" }] },
         },
       ],
@@ -386,7 +330,7 @@ export default skillChecks({
       ],
       steps: [
         {
-          run: { tool: "vitest", files: storyFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 1_200_000 },
+          run: { tool: "vitest", files: storyRunFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 1_200_000 },
           expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "Tabs's prop onChange", test: "every prop with behaviour, which its type tells, played" }] },
         },
       ],
@@ -410,7 +354,7 @@ export default skillChecks({
       ],
       steps: [
         {
-          run: { tool: "vitest", files: storyFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 1_200_000 },
+          run: { tool: "vitest", files: storyRunFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 1_200_000 },
           expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "OsechiProvider's prop getStyleNonce", test: "every prop with behaviour, which its type tells, played" }] },
         },
       ],

@@ -1,5 +1,6 @@
 import { createSignal, type Signal } from "solid-js";
 
+/** @public */
 export type ModalsStack<Id extends string> = {
   /** Whether each Modal is open. */
   readonly state: Readonly<Record<Id, boolean>>;
@@ -15,6 +16,7 @@ export type ModalsStack<Id extends string> = {
   };
 };
 
+/** @public */
 export function createModalsStack<const Id extends string>(ids: readonly Id[]): ModalsStack<Id> {
   const flags = Object.fromEntries(ids.map((id) => [id, createSignal(false)])) as Record<
     Id,

@@ -1,6 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import { isRecord } from "#/src/box-mod.ts";
 
+/** @public */
 export type TransitionStyles = {
   readonly common?: JSX.CSSProperties;
   readonly in: JSX.CSSProperties;
@@ -53,6 +54,7 @@ const transitions = {
   "pop-top-right": popped("top right", "-10px"),
 } as const satisfies Record<string, TransitionStyles>;
 
+/** @public */
 export type TransitionName = keyof typeof transitions;
 
 export type TransitionPhase =

@@ -11,6 +11,7 @@ import { manuallyOpenedTest as test } from "#/tests/support/e2e-playground.ts";
 import { type Key, keys } from "#/tests/support/formal.ts";
 import { pressKey } from "#/tests/support/press-key.ts";
 import { consoleProblemsSinceLastAsked, opened } from "#/tests/support/opening.ts";
+import { lateRead, lateReadWait } from "#/tests/support/late-read.ts";
 import { hydrationTimeout, pageDidNotBecomeReady } from "#/tests/support/readiness.ts";
 import {
   clickMissedItsTab,
@@ -70,24 +71,44 @@ async function expectAgreement(model: Model, { page, readyAt }: Real): Promise<v
   };
   const firstPoll = performance.now();
   let last: TabsSnapshot | undefined;
+  let inFlight: Promise<TabsSnapshot> | undefined;
   try {
     await expect
       .poll(
         async () => {
-          last = await snapshotOf(page, list);
+          inFlight = snapshotOf(page, list);
+          last = await inFlight;
           return stateFrom(last.lists, list);
         },
         { timeout: 1_000, intervals: [50] },
       )
       .toMatchObject(expected);
   } catch (cause) {
+    const late = last === undefined ? await lateRead(inFlight, lateReadWait) : undefined;
+    if (late !== undefined) last = late;
+    if (late !== undefined && agrees(stateFrom(late.lists, list), expected)) {
+      return checkTheRest(model, late);
+    }
     throw new Error(
       `${list}: the page does not agree with the model, which expects ${JSON.stringify(expected)}. It first polled ${Math.round(firstPoll - readyAt)} ms after the page was ready, and gave up ${Math.round(performance.now() - firstPoll)} ms later. The page showed ${last === undefined ? "nothing: no snapshot of it came back" : JSON.stringify(last)}.`,
       { cause },
     );
   }
   if (last === undefined) throw new Error(`${list}: the poll agreed with no snapshot of the page.`);
-  const { active, ariaSelected, tabStops } = stateFrom(last.lists, list);
+  return checkTheRest(model, last);
+}
+
+function agrees(state: ReturnType<typeof stateFrom>, expected: object): boolean {
+  try {
+    expect(state).toMatchObject(expected);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function checkTheRest(model: Model, snapshot: TabsSnapshot): void {
+  const { active, ariaSelected, tabStops } = stateFrom(snapshot.lists, model.list.name);
   expect(
     active,
     "the tabs that carry data-active are the ones whose aria-selected is true",

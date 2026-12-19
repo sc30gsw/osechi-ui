@@ -28,11 +28,11 @@ function engineResizeSettlesIn(): number {
   return settleArmedBy.at + resizeSettleMs - performance.now();
 }
 
-export async function engineResizeSettled(): Promise<void> {
-  while (engineResizeSettlesIn() > 0) {
-    await new Promise((resolve) => setTimeout(resolve, engineResizeSettlesIn() + 1));
-  }
-  await nextTask();
+async function engineResizeSettled(): Promise<void> {
+  do {
+    const wait = Math.max(engineResizeSettlesIn() + 1, 0);
+    await new Promise((resolve) => setTimeout(resolve, wait));
+  } while (engineResizeSettlesIn() > 0);
 }
 
 export async function engineResizedBy(cause: () => Promise<void>): Promise<void> {

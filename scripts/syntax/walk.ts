@@ -1,4 +1,4 @@
-import { createScanner, type ModifiersBase } from "typescript/unstable/ast";
+import { createScanner, type ModifiersBase } from "typescript/ast";
 import * as ts from "#/scripts/syntax/ast.ts";
 
 type Exports = { functions: string[]; types: string[]; others: string[] };

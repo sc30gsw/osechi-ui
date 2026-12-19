@@ -10,10 +10,5 @@
         "version": "1.65.1"
       }
     }
-  },
-  {
-    "name": "typescript",
-    "reason": "typescript 7.1.2 renames the subpaths typescript/unstable/sync and typescript/unstable/ast to typescript/sync and typescript/ast and makes API.updateSnapshot private, with createSnapshot taking createPrograms, openFiles and fileChanges in its place, and it gives ExpressionWithTypeArguments | TypeReferenceNode to the bases of a class heritage clause, so scripts/syntax/program.ts, checker.ts, props.ts, ast.ts, walk.ts, tests/rules/workspace-rules.test.ts and tests/support/primitive-rules/layout-reads.ts need a migration of their own",
-    "liftWhen": "a pull request ports scripts/syntax to the version 7.1 API, which opens its programs with createSnapshot and rereads files through its file changes, and moves the typescript import paths of the repository to typescript/sync and typescript/ast"
   }
 ]

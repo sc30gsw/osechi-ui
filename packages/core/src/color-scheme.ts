@@ -35,7 +35,7 @@ type OsechiColorSchemeControls = {
 
 /** @public */
 export type ColorSchemeCreateOptions = {
-  /** A change of the scheme through these controls turns the page's transitions off for the moment the browser takes to apply it, so the page does not fade from one scheme to the other, unless this is `true`. */
+  /** A change of the scheme through these controls turns the page's transitions off for the moment the browser takes to apply it, so the page does not fade from one scheme to the other, unless this is `true` or a function that returns `true` at the change. */
   keepTransitions?: KeepTransitions;
 };
 

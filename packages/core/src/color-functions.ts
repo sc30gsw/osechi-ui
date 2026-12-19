@@ -161,7 +161,7 @@ export function rgba(color: string, opacity: number): string {
 export const alpha = rgba;
 
 /**
- * Mixes the colour with black by `amount` from 0 to 1, keeping its alpha.
+ * Mixes the colour with black by `amount` from 0 to 1. A `var()` colour is mixed by the browser. Any other colour keeps its alpha, and one that `toRgba` cannot read counts as opaque black.
  * @public
  */
 export function darken(color: string, amount: number): string {
@@ -174,7 +174,7 @@ export function darken(color: string, amount: number): string {
 }
 
 /**
- * Mixes the colour with white by `amount` from 0 to 1, keeping its alpha.
+ * Mixes the colour with white by `amount` from 0 to 1. A `var()` colour is mixed by the browser. Any other colour keeps its alpha, and one that `toRgba` cannot read counts as opaque black.
  * @public
  */
 export function lighten(color: string, amount: number): string {
@@ -221,7 +221,7 @@ export function isLightColor(color: string, luminanceThreshold = contrastLuminan
 }
 
 /**
- * A list of 10 shades: the given list as it is, or the one colour 10 times.
+ * The given list as it is, or the one colour once for each of the 10 shades.
  * @public
  */
 export function colorsTuple<const Shades extends readonly string[]>(input: Shades): Shades;

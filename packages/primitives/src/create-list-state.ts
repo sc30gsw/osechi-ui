@@ -4,10 +4,8 @@ import { sameItems } from "#/src/internal-equal.ts";
 import { createValue } from "#/src/internal-value.ts";
 import type { ReadOnce } from "#/src/types.ts";
 
-/** Two positions in the list, for `reorder` and `swap`. */
 export type ListMove = { from: number; to: number };
 
-/** Each command makes a new array and never changes the old one. */
 export type ListStateHandlers<T> = {
   readonly setState: (next: T[] | ((current: T[]) => T[])) => void;
   readonly append: (...items: T[]) => void;
@@ -27,7 +25,7 @@ export type ListStateHandlers<T> = {
   readonly reorder: (move: ListMove) => void;
   readonly swap: (move: ListMove) => void;
   readonly setItem: (index: number, item: T) => void;
-  /** Replaces one property of the object at `index` with a shallow copy. */
+  /** Replaces the object at `index` with a shallow copy that sets `prop` to `value`. */
   readonly setItemProp: <K extends keyof T>(index: number, prop: K, value: T[K]) => void;
   readonly filter: (fn: (item: T, index: number) => boolean) => void;
 };
@@ -36,8 +34,8 @@ export type ListStateHandlers<T> = {
  * A list with commands that each make a new array. It starts with `initialValue`, which may be an
  * array or a function that returns one, `[]` by default. Indices are not checked: one out of range
  * does what the array method does. Each request decides on the value staged by the requests before
- * it in the same tick; a request that changes nothing writes nothing and calls nothing. A request
- * that leaves every item where it was changes nothing.
+ * it in the same tick; a request that changes nothing writes nothing. A request that leaves every
+ * item where it was changes nothing.
  *
  * ```ts
  * const [todos, { append, remove, setItemProp }] = createListState<Todo>([]);

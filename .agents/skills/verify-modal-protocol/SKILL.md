@@ -23,9 +23,9 @@ It does if it edits any of these:
 
 | Covered code | What the check assumes about it |
 | --- | --- |
-| `packages/core/src/modal-base.ts`: `createModalBase` | `Modal.Root` calls it once, and the members of the Modal read what it returns. Its `opened` is the dialog behaviour's `open` option. A close the user makes (Escape, a press on the backdrop, the Close button) reaches the app's `onClose` once, and a change the app makes to `opened` calls no `onClose`. |
-| `packages/core/src/Modal.tsx`: `Modal`, and `packages/core/src/ModalRoot.tsx`, `packages/core/src/ModalOverlay.tsx`, `packages/core/src/ModalContent.tsx`, `packages/core/src/ModalHeader.tsx`, `packages/core/src/ModalTitle.tsx`, `packages/core/src/ModalCloseButton.tsx` and `packages/core/src/ModalBody.tsx` | `Modal` renders `Modal.Root` and its members, and passes its `opened`, `onClose` and behaviour props to `Modal.Root`. The dialog has one button named `Close`, the `Modal.CloseButton`, which is bound to the dialog behaviour's close slot. |
-| `packages/core/src/modal-motion.ts`: `modalMotion` | It writes the exit transition's duration and delay each as a finite length or as `initial`, which the content and the overlay read as 0ms, so a closing dialog's exit transition ends and the dialog leaves the page. |
+| `packages/core/src/modal-base.ts`: `createModalBase` | Its `opened` is the dialog behaviour's `open` option. A close the user makes reaches the app's `onClose` once, and a change the app makes to `opened` calls no `onClose`. |
+| `packages/core/src/Modal.tsx`: `Modal`, and `packages/core/src/ModalRoot.tsx`, `packages/core/src/ModalOverlay.tsx`, `packages/core/src/ModalContent.tsx`, `packages/core/src/ModalHeader.tsx`, `packages/core/src/ModalTitle.tsx`, `packages/core/src/ModalCloseButton.tsx` and `packages/core/src/ModalBody.tsx` | `Modal` passes its `opened`, `onClose` and behaviour props to `Modal.Root`. The dialog has one button named `Close`, the `Modal.CloseButton`, bound to the dialog behaviour's close slot. |
+| `packages/core/src/modal-motion.ts`: `modalMotion` | The exit transition's duration and delay are finite, so a closing dialog's exit transition ends and the dialog leaves the page. |
 | `packages/core/src/transition-timing.ts`: `createTransitionTiming` | It gives the Modal a finite exit duration, 0 under reduced motion and in the test environment. |
 | `packages/core/src/headless.ts` | It exports the SDK's `dialog` behaviour. |
 | `apps/playground/src/App.tsx` and `apps/playground/src/sections` | The page has one element with the role `dialog` that holds the text `Modal content`, a button named `Open modal`, a first button directly under `main`, a text input named `Name` inside the dialog, which the Modal keeps mounted while closed (`keepMounted`), and a paragraph that starts `The app records the modal as` and ends `opened.` or `closed.` |
@@ -46,7 +46,7 @@ It builds the library and the app before the test. With `CI` set, all three engi
 
 ## The tool and why
 
-No model checker runs on a Solid component, so this is not a proof. The test uses fast-check's model-based commands. It runs three fixed sequences first, then sequences of up to ten user actions that fast-check generates, each against the built app in a real browser engine, and after every action compares the page with the model. A failing generated sequence is shrunk to the shortest one that still fails, and a failing fixed sequence is reported whole. Nothing about the modal is modelled by hand beyond the two facts above.
+No model checker runs on a Solid component, so this is not a proof. The test uses fast-check's model-based commands against the built app in a real browser engine, and after every action compares the page with the model. It runs three fixed sequences first, so every action runs in every run, then generated sequences. A failing generated sequence is shrunk to the shortest one that still fails. Nothing about the modal is modelled by hand beyond the two facts above.
 
 ## What a pass covers
 
@@ -66,7 +66,7 @@ No model checker runs on a Solid component, so this is not a proof. The test use
 
 ## Reading a failure
 
-- **An `expect` fails after `Counterexample`.** This is a real break unless it is listed below. fast-check prints a generated sequence shrunk to the shortest that still fails, such as `[press the Open modal button,press outside the dialog /*replayPath="BF:C"*/]`, and a fixed sequence whole and in double brackets, such as `[[press the Open modal button,press outside the dialog]]`. The message names the observation, such as `the dialog is shown exactly when it is open: expected true to be false`. Report it in those terms. Do not loosen the assertion.
+- **An `expect` fails after `Counterexample`.** This is a real break unless it is listed below. fast-check prints a generated sequence shrunk to the shortest that still fails, such as `[press the Open modal button,press outside the dialog /*replayPath="BF:C"*/]`, and a fixed sequence whole and in double brackets. The message names the observation, such as `the dialog is shown exactly when it is open: expected true to be false`. Report it in those terms. Do not loosen the assertion.
 - **`the dialog is shown exactly when it is open: expected true to be false` straight after a close.** The dialog stays shown while its exit transition runs, and the wait after each action waits only for transitions and animations that have an end. Check that the exit transition still ends.
 - **`focus is on the page behind the open dialog`.** Tab and Shift+Tab may leave the dialog for the browser's own controls, so `document.body` is allowed. An element of the page behind is not.
 - **A timeout in `page.goto` or a click.** The server did not start or the page is not the one in the table. Run `vp run -r build`, then the test.

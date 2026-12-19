@@ -188,11 +188,6 @@ export function printElement(element: Element): Token[] {
   ];
 }
 
-/**
- * Writes each `props.<name>` a scene reads as the value the control gives it, since the printed
- * code takes no props: the same value the spread gives the element the configurator sets, or
- * `undefined` when no control gives it. A read the generator refused never reaches here.
- */
 function substituteReads(
   tokens: readonly Token[],
   values: Readonly<Record<string, Value>>,

@@ -1,6 +1,6 @@
 import { createComponent, type JSX } from "@solidjs/web";
 import type * as Library from "#/src/index.ts";
-import type { StylesApiProps } from "#/src/parts.ts";
+import type { StylesApiProps } from "#/src/part-props.ts";
 import type { DisplayPropName } from "#/src/style-prop-table.ts";
 
 const library = (await import("#/dist/index.js")) as typeof Library;

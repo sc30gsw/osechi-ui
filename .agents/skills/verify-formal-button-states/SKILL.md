@@ -13,7 +13,7 @@ A Button never calls `onClick` while it is disabled or loading, takes focus unle
 
 ## Covered code
 
-| Source | What this skill checks |
+| Covered code | What this skill checks |
 | --- | --- |
 | `packages/core/src/button-states.ts`: `nextLoadingPhase`, `isLoaderMounted`, `buttonFocusAttributes`, `decideButtonClick` | The pure kernel that `Button` calls for its loading phase, its attributes and its click gating. |
 | `formal/button-states` | The model `ButtonStates.tla` with its `.cfg`, its chart setup `ButtonStates.chart.ts` and its view `ButtonStates.view.ts`. |

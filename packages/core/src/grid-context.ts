@@ -1,5 +1,5 @@
 import { createContext, useContext } from "solid-js";
-import type { CarriedStyling } from "#/src/parts.ts";
+import type { CarriedStyling } from "#/src/carried-styling.ts";
 import type { ContainerQueries } from "#/src/query-container.ts";
 
 type GridContextValue = {

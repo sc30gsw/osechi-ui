@@ -1,2 +1,5 @@
 set -e
-node scripts/check-push-fast-forward.mjs
+pushed=$(cat)
+printf '%s\n' "$pushed" | node scripts/check-push-fast-forward.mjs
+printf '%s\n' "$pushed" | node scripts/check-pushed-fixes.ts
+printf '%s\n' "$pushed" | node scripts/check-push-merged-branch.ts "$2"

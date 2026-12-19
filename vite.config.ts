@@ -26,7 +26,10 @@ const e2eModules = [
   "apps/playground/tests/support/targets.ts",
   "tests/support/console-recorder.ts",
   "tests/support/development-diagnostics-service.ts",
+  "tests/support/development-e2e-config.ts",
+  "tests/support/e2e-files.ts",
   "e2e.dev.config.ts",
+  "e2e.agents.config.ts",
   "e2e.storybook.config.ts",
   "e2e.stylex.config.ts",
 ];
@@ -504,6 +507,7 @@ export default defineConfig({
           "vite.config.ts",
           "e2e.config.ts",
           "e2e.dev.config.ts",
+          "e2e.agents.config.ts",
           "e2e.storybook.config.ts",
           "e2e.stylex.config.ts",
           "apps/*/vite.config.ts",

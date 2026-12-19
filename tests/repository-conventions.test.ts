@@ -769,7 +769,7 @@ const coveredTable = (header: string, ...rows: string[]) =>
 
 test.each([
   [
-    "heads its table Source, as verify-formal-accordion did, so its kernel and model select no skill",
+    "heads its table Source, so its kernel and model select no skill",
     coveredTable(
       "Source",
       "`packages/core/src/accordion-focus.ts`: `focusStep`",
@@ -798,7 +798,7 @@ test.each([
 );
 
 test(
-  "every check skill's covered-code table covers more than its checks.ts, the folder of every model its checks run TLC on and every kernel module a break edits, so a change to them selects the skill",
+  "every check skill's covered-code table covers more than its checks.ts, the model files beside every model its checks run TLC on and every kernel module a break edits, so a change to them selects the skill",
   { tags: ["rule:check-skill-covers-checked-code"] },
   async () => {
     expect(

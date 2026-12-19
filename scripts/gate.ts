@@ -12,6 +12,7 @@ export const requiredChecks: readonly RequiredCheck[] = [
     workflow: ".github/workflows/newest-releases-on-pr.yml",
     requiredByRuleset: true,
   },
+  { name: "text", workflow: ".github/workflows/pull-request-text.yml", requiredByRuleset: true },
 ];
 
 export const gatedChecks: readonly RequiredCheck[] = requiredChecks.filter(
@@ -184,5 +185,10 @@ export const outsideTheGate: readonly { name: string; reason: string }[] = [
   {
     name: "notify",
     reason: "tells the owner's bot about a pull request's text and decides nothing about its code",
+  },
+  {
+    name: "receipts-fresh",
+    reason:
+      "can stay red until a later skill-checks run starts it again, so a ruleset that required it would hold a pull request the rerun is about to fix",
   },
 ];

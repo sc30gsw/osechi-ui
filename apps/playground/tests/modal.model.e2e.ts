@@ -1,5 +1,5 @@
 import type { Page } from "playwright";
-import { inSection } from "./support/in-section.ts";
+import { inSection } from "#/tests/support/in-section.ts";
 import { afterEach, describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { checkedGraph } from "../../../scripts/formal/tlc.ts";

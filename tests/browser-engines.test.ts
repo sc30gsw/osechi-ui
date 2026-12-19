@@ -24,25 +24,29 @@ test("an engine the project does not verify is refused", () => {
   ).toThrow('"opera" is not a browser engine');
 });
 
-test("in CI a job that names only firefox needs only firefox installed, while a job that names none fails for each engine that is missing", () => {
-  expect(
-    selectEngines({
-      named: ["firefox"],
-      installed: ["firefox"],
-      everyWantedEngineIsRequired: true,
-    }),
-  ).toEqual(["firefox"]);
-  expect(() =>
-    selectEngines({ named: [], installed: ["firefox"], everyWantedEngineIsRequired: true }),
-  ).toThrow("No Playwright browser is installed for: chromium, webkit");
-  expect(() =>
-    selectEngines({
-      named: ["firefox"],
-      installed: ["chromium"],
-      everyWantedEngineIsRequired: true,
-    }),
-  ).toThrow("No Playwright browser is installed for: firefox");
-});
+test(
+  "in CI a job that names only firefox needs only firefox installed, while a job that names none fails for each engine that is missing",
+  { tags: ["rule:component-primitive-behaves"] },
+  () => {
+    expect(
+      selectEngines({
+        named: ["firefox"],
+        installed: ["firefox"],
+        everyWantedEngineIsRequired: true,
+      }),
+    ).toEqual(["firefox"]);
+    expect(() =>
+      selectEngines({ named: [], installed: ["firefox"], everyWantedEngineIsRequired: true }),
+    ).toThrow("No Playwright browser is installed for: chromium, webkit");
+    expect(() =>
+      selectEngines({
+        named: ["firefox"],
+        installed: ["chromium"],
+        everyWantedEngineIsRequired: true,
+      }),
+    ).toThrow("No Playwright browser is installed for: firefox");
+  },
+);
 
 test("with no engine installed that a job wants, a local run fails and names the install command", () => {
   expect(() =>

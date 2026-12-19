@@ -20,7 +20,7 @@ function problemsOf(workflows: Record<string, Workflow>): string[] {
 }
 
 test(
-  `the job keyed ${verifyJob} of ${ciWorkflow}, the check the branch rules require, gathers every other job of the workflow, which together run each command of vp run verify, on every pull request and on every push to main, and no other job of any workflow is keyed or named ${verifyJob}`,
+  `the job keyed ${verifyJob} of ${ciWorkflow}, the check the branch rules require, gathers every other job of the workflow, which together run each command of vp run verify, on every pull request and on every push to main, where each e2e entry names its engines, its --target or every engine when it has none, installs those and gives them to enginesToVerify as OSECHI_ENGINES, and no other job of any workflow is keyed or named ${verifyJob}`,
   {
     tags: [
       "rule:component-primitive-behaves",

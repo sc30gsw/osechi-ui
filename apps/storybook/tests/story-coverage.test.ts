@@ -88,7 +88,7 @@ test(
         return sameValue(expected, args)
           ? []
           : [
-              `${file} (${name}): initials in apps/configurator/tests/support/inputs.ts (${JSON.stringify(expected)}) differ from the Configurator story's effective args (${JSON.stringify(args)}).`,
+              `${file} (${name}): initials in apps/configurator/tests/support/initials/${name}.ts (${JSON.stringify(expected)}) differ from the Configurator story's effective args (${JSON.stringify(args)}).`,
             ];
       }),
     ];

@@ -3,11 +3,13 @@ import { createSignal } from "solid-js";
 import { ModalStackContext } from "#/src/modal-stack-context.ts";
 import { isCovered, stackAfter } from "#/src/modal-stack.ts";
 
+/** @public */
 export type ModalStackProps = {
   /** The Modals that share the stack. Each one names itself with `stackId`. The stack renders no element of its own. */
   children: JSX.Element;
 };
 
+/** @public */
 export function ModalStack(props: ModalStackProps): JSX.Element {
   const [stack, setStack] = createSignal<readonly string[]>([], { ownedWrite: true });
   return (

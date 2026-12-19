@@ -1,35 +1,16 @@
-import { Button, Modal, TextInput } from "@osechi/core";
-import { createSignal } from "solid-js";
+import { Modal } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
-import { dialogAfterOpening, opener } from "#/modal-plays.ts";
+import { dialogAfterOpening } from "#/modal-plays.ts";
+import { ModalScene } from "#/modal-scene.tsx";
 
 const meta = {
   component: Modal.CloseButton,
   argTypes: argTypesOf(Modal.CloseButton),
   args: { "aria-label": "Close settings" },
-  render: (args) => {
-    const [opened, setOpened] = createSignal(false);
-    return (
-      <>
-        <Button onClick={() => setOpened(true)}>{opener}</Button>
-        <Modal.Root opened={opened()} onClose={() => setOpened(false)} keepMounted>
-          <Modal.Overlay />
-          <Modal.Content>
-            <Modal.Header>
-              <Modal.Title>Settings</Modal.Title>
-              <Modal.CloseButton {...args} />
-            </Modal.Header>
-            <Modal.Body>
-              <TextInput aria-label="Name" />
-            </Modal.Body>
-          </Modal.Content>
-        </Modal.Root>
-      </>
-    );
-  },
+  render: (args) => <ModalScene root={{ keepMounted: true }} closeButton={args} />,
 } satisfies ComponentMeta<typeof Modal.CloseButton>;
 
 export default meta;

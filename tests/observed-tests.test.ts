@@ -11,7 +11,7 @@ import { withoutTestRunnerVariables } from "#/tests/support/test-runner-environm
 
 const fixturePackage = JSON.stringify({ name: "fixture", private: true, type: "module" });
 
-const failuresOfEveryKind = `import fc from "fast-check";
+const failuresOfEveryKind = `import * as fc from "fast-check";
 import { describe, expect, test } from "vite-plus/test";
 
 const step = (index: number): number => (index > 3 ? (undefined as never as { by: number }).by : index);
@@ -20,8 +20,8 @@ test("production throws", () => {
   expect(step(5)).toBe(5);
 });
 
-test("production throws inside a property", () => {
-  fc.assert(fc.property(fc.integer({ min: 0, max: 9 }), (index) => {
+test("production throws inside a property", async () => {
+  await fc.assert(fc.property(fc.integer({ min: 0, max: 9 }), (index) => {
     expect(step(index)).toBe(index);
   }));
 });
@@ -31,8 +31,8 @@ describe("an assertion", () => {
     expect(step(1)).toBe(2);
   });
 
-  test("judges inside a property", () => {
-    fc.assert(fc.property(fc.integer({ min: 0, max: 9 }), (index) => {
+  test("judges inside a property", async () => {
+    await fc.assert(fc.property(fc.integer({ min: 0, max: 9 }), (index) => {
       expect(index).toBeLessThan(3);
     }));
   });

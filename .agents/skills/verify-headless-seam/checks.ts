@@ -34,8 +34,8 @@ export default skillChecks({
       edits: [
         {
           file: "packages/core/src/headless.ts",
-          replace: "return withConsumerStyle(yielded, styled.style as Style, kept);",
-          with: "return withConsumerStyle({ ...yielded, ...kept }, styled.style as Style);",
+          replace: "return withConsumerStyle(yielded, styled.style as Style | undefined, kept);",
+          with: "return withConsumerStyle({ ...yielded, ...kept }, styled.style as Style | undefined);",
         },
       ],
       steps: [

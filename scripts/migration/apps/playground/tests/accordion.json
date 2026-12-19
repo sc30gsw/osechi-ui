@@ -1,0 +1,6 @@
+[
+  {
+    "status": "stays",
+    "note": "The case reads the section with scripts off and on, and `web()` has no `javaScriptEnabled`; apps/playground/tests/accordion.e2e.ts drives presses, keys, the controlled accordion and reduced motion, and apps/playground/tests/accordion.model.e2e.ts every step of the model"
+  }
+]

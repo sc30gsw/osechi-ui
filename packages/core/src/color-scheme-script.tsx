@@ -18,6 +18,7 @@ export type ColorSchemeScriptOptions = ColorSchemeOptions & {
   localStorageKey?: string;
 };
 
+/** @public */
 export type ColorSchemeScriptProps = ColorSchemeScriptOptions &
   Omit<
     JSX.ScriptHTMLAttributes<HTMLScriptElement>,
@@ -61,6 +62,7 @@ export function colorSchemeScriptText(options: OptionsAsGiven): string {
   ].join("");
 }
 
+/** @public */
 export function ColorSchemeScript(props: ColorSchemeScriptProps) {
   const pageNonce = useContext(PageNonceContext);
   const others = omit(

@@ -12,11 +12,6 @@
     }
   },
   {
-    "name": "fast-check",
-    "reason": "fast-check 5 drops the default export that 58 test files import and that the runner lint rule and the script-file rule test name through `fc`, and it changes the property API: no IRawProperty, no beforeEach or afterEach on a property, and the run that decorateRun wraps takes the value and an execution context. tests/support/properties.ts, tests/support/property-runner-cases.ts, the runner lint rule and its rule test need a migration of their own",
-    "liftWhen": "a pull request moves every fast-check import to the namespace import, ports tests/support/properties.ts and tests/support/property-runner-cases.ts to the version 5 property API and rewrites the runner rule and its refused spellings for it"
-  },
-  {
     "name": "typescript",
     "reason": "typescript 7.1.2 renames the subpaths typescript/unstable/sync and typescript/unstable/ast to typescript/sync and typescript/ast and makes API.updateSnapshot private, with createSnapshot taking createPrograms, openFiles and fileChanges in its place, and it gives ExpressionWithTypeArguments | TypeReferenceNode to the bases of a class heritage clause, so scripts/syntax/program.ts, checker.ts, props.ts, ast.ts, walk.ts, tests/rules/workspace-rules.test.ts and tests/support/primitive-rules/layout-reads.ts need a migration of their own",
     "liftWhen": "a pull request ports scripts/syntax to the version 7.1 API, which opens its programs with createSnapshot and rereads files through its file changes, and moves the typescript import paths of the repository to typescript/sync and typescript/ast"

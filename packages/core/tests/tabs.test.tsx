@@ -1,5 +1,5 @@
 import { createComponent, renderToString } from "@solidjs/web";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, test } from "vite-plus/test";
 import { library } from "#/tests/built-library.ts";
 import { elementsOf, valuesOf } from "#/tests/markup.ts";

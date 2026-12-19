@@ -2,6 +2,32 @@
 
 The components of Osechi UI, a component library for Solid 2.0. The components are written in StyleX and ship as JSX source with their styles compiled to plain class names and one stylesheet, so a consumer needs no StyleX build setup and installs no StyleX package. The headless layer is the platform where it has one: a modal is a `<dialog>`. `Tabs` takes it from UI SDK.
 
+## Components
+
+The package exports each component below with its props type, such as `ButtonProps`. Each member a component carries, such as `Modal.Root`, is exported under its own name too, such as `ModalRoot`.
+
+- `Accordion`, with `AccordionProps`, carries `Accordion.Item`, `Accordion.Control`, `Accordion.Panel`, `Accordion.Chevron`
+- `Box`, with `BoxProps`
+- `Button`, with `ButtonProps`, carries `Button.Group`, `Button.GroupSection`
+- `Center`, with `CenterProps`
+- `CloseButton`, with `CloseButtonProps`
+- `Collapse`, with `CollapseProps`
+- `Container`, with `ContainerProps`
+- `Flex`, with `FlexProps`
+- `Grid`, with `GridProps`, carries `Grid.Col`
+- `Group`, with `GroupProps`
+- `Input`, with `InputProps`, carries `Input.Wrapper`, `Input.ClearButton`, `Input.Label`, `Input.Description`, `Input.Error`, `Input.Success`, `Input.Placeholder`
+- `InputBase`, with `InputBaseProps`
+- `Loader`, with `LoaderProps`
+- `Modal`, with `ModalProps`, carries `Modal.Root`, `Modal.Overlay`, `Modal.Content`, `Modal.Header`, `Modal.Title`, `Modal.CloseButton`, `Modal.Body`, `Modal.Stack`
+- `Overlay`, with `OverlayProps`
+- `SimpleGrid`, with `SimpleGridProps`
+- `Space`, with `SpaceProps`
+- `Stack`, with `StackProps`
+- `Tabs`, with `TabsProps`, carries `Tabs.Indicator`, `Tabs.List`, `Tabs.Tab`, `Tabs.Panel`
+- `TextInput`, with `TextInputProps`
+- `UnstyledButton`, with `UnstyledButtonProps`
+
 ## Build it
 
 From the repository root, with the Vite+ CLI (`vp`). Without a global `vp`, put `pnpm exec` in front of each command.
@@ -21,7 +47,7 @@ vp run -r build
 ## How it is built
 
 - It ships JSX source under a `solid` export condition. This is the library model the Solid Vite plugin documents.
-- Each component's `stylex.create` block compiles to plain class strings at build time. `createParts` in `src/parts.ts` joins the class strings of a compiled part itself. No file in `src` calls `stylex.attrs` or `stylex.props`, and the build drops the `@stylexjs/stylex` imports that the StyleX plugin leaves unused, so `dist` names no StyleX package. `tests/rules/library-modules.test.ts` at the repository root and `tests/build-output.test.ts` check it.
+- Each component's `stylex.create` block compiles to plain class strings at build time. `createParts` in `src/parts.ts`, with `src/part-sources.ts`, joins the class strings of a compiled part itself. No file in `src` calls `stylex.attrs` or `stylex.props`, and the build drops the `@stylexjs/stylex` imports that the StyleX plugin leaves unused, so `dist` names no StyleX package. `tests/rules/library-modules.test.ts` at the repository root and `tests/build-output.test.ts` check it.
 - `types` in `exports` is `dist/index.d.ts`. The `osechi-source` condition before it names `src/index.ts`, which `customConditions` in `tsconfig.base.json` makes this repository's own type check read, so its apps check against the sources and need no build first.
 - Every component, `Box` included, gets the props of its root and of each other part from one `createParts` call, so it takes every style prop and every prop that hides it, such as `hiddenFrom` and `lightHidden`, with no code of its own, except `Modal`, below. Its root carries one stable class, `osechi-<Component>-root`, unless `component` names another component. Each component exports its props type, such as `ButtonProps<T>` or `AccordionProps`, for a wrapper to use.
 - A component takes `component` when its job does not depend on one element, as `Box` and `Button` do, and renders that element through `dynamic()`. A component whose behaviour belongs to one element, such as `dialog` or `input`, does not take it and renders that element itself. Given a component as `component`, `Box` and `Button` take that component's props, and their type refuses a style prop that component's type declares `never`. At run time they resolve every style prop they are given, display ones included, into classes and custom properties for that component's root, and they pass it `classes`, `styles` and `unstyled` as well as applying them to their own root.

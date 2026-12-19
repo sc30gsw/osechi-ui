@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { parse as parseYaml } from "yaml";
+import { supersededRunProblems } from "#/tests/support/workflow-concurrency.ts";
 import { pnpmSettings } from "#/scripts/pnpm-settings.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
 
@@ -31,7 +32,7 @@ export function jobsRunning(workflow: Workflow, script: string): string[] {
   );
 }
 
-const keysOfAGateWorkflow = ["name", "on", "permissions", "jobs"];
+const keysOfAGateWorkflow = ["name", "on", "permissions", "concurrency", "jobs"];
 const keysOfAGateJob = ["runs-on", "timeout-minutes", "steps", "permissions"];
 const keysOfAStrategy = ["matrix", "fail-fast"];
 const keysOfASetUpStep = ["uses", "with", "name"];
@@ -341,6 +342,12 @@ export function gateJobProblems(
       (key) =>
         `the workflow of the ${name} job sets ${key}; a gate job's workflow sets only ${keysOfAGateWorkflow.join(", ")}.`,
     ),
+    ...(workflow.concurrency === undefined
+      ? []
+      : supersededRunProblems(
+          workflow,
+          typeof workflow.name === "string" ? workflow.name : "unnamed",
+        ).map((problem) => `the workflow of the ${name} job sets concurrency, and ${problem}`)),
     ...keysBeyond(
       job,
       options?.matrixProblems ? [...keysOfAGateJob, "strategy"] : keysOfAGateJob,

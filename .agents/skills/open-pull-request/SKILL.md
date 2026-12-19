@@ -27,7 +27,7 @@ vp check --deny-warnings
 
 Then run the tests the branch adds or changes, and the `Run it` command of each check skill whose covered-code table covers a file the branch changes, where its engines can run.
 
-Before the first push, run the two cheap projects that CI's `verify` reports last: `vp test run --project rules --project "component spec"`. They hold the repository's rules over components, tokens and conventions. When the branch changes a page of the playground, also run each e2e file under `apps/playground/tests` that reads that page before the pull request opens, in Chromium alone: `vp run e2e run --target chromium <file>` for a file in that folder, `vp run e2e:dev --target chromium <file>` for a file under `dev/`. When the branch exports a new component, run `apps/playground/tests/consumer.e2e.ts` the same way: it fails until a page of the playground renders the component and hands the consumer's ref to it.
+Before the first push, run the two cheap projects that CI's `verify` reports last: `vp test run --project rules --project "component spec"`. They hold the repository's rules over components, tokens and conventions. Also run `node scripts/run-core-node-if-shared.ts origin/<base branch>` so a change to a high fan-in core module runs the whole core node suite. When the branch changes a page of the playground, also run each e2e file under `apps/playground/tests` that reads that page before the pull request opens, in Chromium alone: `vp run e2e run --target chromium <file>` for a file in that folder, `vp run e2e:dev --target chromium <file>` for a file under `dev/`. When the branch exports a new component, run `apps/playground/tests/consumer.e2e.ts` the same way: it fails until a page of the playground renders the component and hands the consumer's ref to it. Give the measurement beside every option you offer the owner.
 
 Use `OSECHI_PACKAGES_BUILT=production` only after a run of the current source has built the packages once. Setting it before that reuses the previous `dist`, so the result does not describe the branch.
 
@@ -60,6 +60,8 @@ Bring the skills that verify the changed code in line with it before anyone revi
 Follow pstack `no-comments` over `git diff origin/<base branch>...HEAD`. It starts `subagent_type: "comment-sicko"`. It is a pass of its own, beside the `/deslop` pass before each commit. After you fix its findings, start it again on the new commits, and repeat until a pass finds nothing to fix.
 
 ## 5. Review
+
+When preparing a separate review worktree, run `node scripts/review-checkout.ts <head>`.
 
 Start two reviewers, each an agent of its own. The first instruction of one is to read and follow `.agents/skills/thermo-nuclear-review/SKILL.md`, and the first instruction of the other is to read and follow `.agents/skills/thermo-nuclear-code-quality-review/SKILL.md`. Give each `git diff origin/<base branch>...HEAD` and the full text of the changed files. Beside them, review the diff with `.agents/skills/review-solid2/SKILL.md`. `.agents/skills/thermos/SKILL.md` says how to merge their findings.
 

@@ -1,5 +1,6 @@
 import { Box, Center } from "@osechi/core";
 import { refOf } from "#/src/ref-of.ts";
+import { placeOnPage } from "#/src/section-order.ts";
 
 export function CenterSection() {
   return (
@@ -18,3 +19,5 @@ export function CenterSection() {
     </Box>
   );
 }
+
+placeOnPage(CenterSection, 240);

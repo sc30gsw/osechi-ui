@@ -1,7 +1,7 @@
-import { createEffect } from "solid-js";
+import { createEffect, flush } from "solid-js";
 import { describe, expect, test, vi } from "vite-plus/test";
 import { type InputProps } from "#/src/index.ts";
-import { flush, mount, mountForm } from "#/tests/support/harness.ts";
+import { disposeOnUnmount, mount, mountForm } from "#/tests/support/harness.ts";
 
 function inputProps(fields: Record<string, unknown>): Record<string, unknown> {
   return {
@@ -355,20 +355,24 @@ describe("getInputProps", () => {
       element.dispatchEvent(new Event("change"));
       return dispatched[0];
     };
+    disposeOnUnmount(() => document.body.replaceChildren());
     document.body.innerHTML = `
       <input id="text" value="typed">
       <input id="box" type="checkbox" checked>
       <textarea id="area">written</textarea>
       <select id="one"><option>a</option><option selected>b</option></select>
       <select id="many" multiple><option selected>a</option><option>b</option><option selected>c</option></select>`;
-    const element = (id: string) => document.getElementById(id) ?? document.body;
+    const element = (id: string) => {
+      const found = document.getElementById(id);
+      if (found === null) throw new Error(`no element has the id ${id}`);
+      return found;
+    };
 
     form.getInputProps("text").onChange(event(element("text")));
     form.getInputProps("box", { type: "checkbox" }).onChange(event(element("box")));
     form.getInputProps("area").onChange(event(element("area")));
     form.getInputProps("one").onChange(event(element("one")));
     form.getInputProps("many").onChange(event(element("many")));
-    document.body.replaceChildren();
 
     expect(form.getValues()).toStrictEqual({
       text: "typed",

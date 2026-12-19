@@ -37,7 +37,14 @@ function carrierOf(name: string, component: unknown): Untyped | undefined {
   return found?.[1] as Untyped | undefined;
 }
 
-const required = { value: "first", label: "Label" };
+const showsContent = (name: string): Record<string, unknown> => {
+  const props: Record<string, unknown> = Object.hasOwn(fixtures, name)
+    ? fixtures[name as keyof typeof fixtures].props
+    : {};
+  return Object.hasOwn(props, "opened") ? { opened: props.opened } : {};
+};
+
+const required = (name: string) => ({ value: "first", label: "Label", ...showsContent(name) });
 
 const accordionItem = library.AccordionItem as unknown as Untyped;
 
@@ -73,7 +80,7 @@ function mount(
   name: string,
   theme: () => Library.OsechiTheme,
   child: () => Node,
-  props: Record<string, unknown> = required,
+  props: Record<string, unknown> = required(name),
 ) {
   const component = Reflect.get(library, name) as Untyped;
   const carrier = standsAlone(component, props) ? undefined : carrierOf(name, component);
@@ -124,6 +131,11 @@ const changes: [what: string, to: (name: string) => Library.OsechiTheme][] = [
     (name) => entry(name, { defaultProps: { "data-themed": "a" }, classes: { root: "changed" } }),
   ],
   ["a default's value", (name) => entry(name, { defaultProps: { "data-themed": "b" } })],
+  [
+    "a default the theme adds",
+    (name) => entry(name, { defaultProps: { "data-themed": "a", "data-added": "c" } }),
+  ],
+  ["a default the theme removes", (name) => entry(name, { defaultProps: {} })],
 ];
 
 test.for(themed.flatMap((name) => changes.map(([what, to]) => [name, what, to] as const)))(

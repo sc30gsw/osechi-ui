@@ -1,5 +1,6 @@
 import { Box, SimpleGrid } from "@osechi/core";
 import { refOf } from "#/src/ref-of.ts";
+import { placeOnPage } from "#/src/section-order.ts";
 
 const containerCols = { base: 1, "18em": 2, "30em": 4 } as const;
 
@@ -65,3 +66,5 @@ export function SimpleGridSection() {
     </Box>
   );
 }
+
+placeOnPage(SimpleGridSection, 290);

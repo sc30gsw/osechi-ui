@@ -175,39 +175,6 @@ export function cssValue(
   return row.scale === colorScale ? (colorValueOf(written) ?? written) : written;
 }
 
-function presentEntries(style: JSX.CSSProperties): [string, string | number][] {
-  return Object.entries(style).flatMap(([property, value]): [string, string | number][] =>
-    value === undefined || value === null ? [] : [[property, value]],
-  );
-}
-
-export function declarations(style: JSX.CSSProperties): string {
-  return presentEntries(style)
-    .map(([property, value]) => `${property}:${value};`)
-    .join("");
-}
-
-function presentStyle(style: JSX.CSSProperties | undefined): JSX.CSSProperties {
-  return Object.fromEntries(presentEntries(style ?? {}));
-}
-
-export function withConsumerStyle(
-  own: JSX.CSSProperties,
-  consumer?: JSX.CSSProperties | string,
-  kept: JSX.CSSProperties = {},
-): JSX.CSSProperties | string | undefined {
-  const keptDeclarations = declarations(kept);
-  if (typeof consumer === "string") {
-    return keptDeclarations === ""
-      ? `${declarations(own)}${consumer}`
-      : `${declarations(own)}${consumer};${keptDeclarations}`;
-  }
-  if (consumer === undefined && Object.keys(own).length === 0 && keptDeclarations === "") {
-    return undefined;
-  }
-  return { ...own, ...presentStyle(consumer), ...presentStyle(kept) };
-}
-
 type Declared = { classes: string[]; properties: Record<`--${string}`, string> };
 
 function declare(into: Declared, className: string, value: string, takesKeywords: boolean): void {

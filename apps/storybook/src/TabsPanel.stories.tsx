@@ -1,15 +1,14 @@
-import { Tabs } from "@osechi/core";
+import { Tabs, type TabsProps } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, userEvent } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 
-const meta = {
-  component: Tabs.Panel,
-  argTypes: argTypesOf(Tabs.Panel),
-  args: { value: "profile", children: "Profile panel" },
-  render: (args) => (
-    <Tabs defaultValue="profile">
+function inAccountTabs(
+  tabs: Pick<TabsProps, "defaultValue" | "keepMounted">,
+): ComponentMeta<typeof Tabs.Panel>["render"] {
+  return (args) => (
+    <Tabs {...tabs}>
       <Tabs.List aria-label="Account">
         <Tabs.Tab value="profile">Profile</Tabs.Tab>
         <Tabs.Tab value="security">Security</Tabs.Tab>
@@ -17,7 +16,14 @@ const meta = {
       <Tabs.Panel {...args} />
       <Tabs.Panel value="security">Security panel</Tabs.Panel>
     </Tabs>
-  ),
+  );
+}
+
+const meta = {
+  component: Tabs.Panel,
+  argTypes: argTypesOf(Tabs.Panel),
+  args: { value: "profile", children: "Profile panel" },
+  render: inAccountTabs({ defaultValue: "profile" }),
 } satisfies ComponentMeta<typeof Tabs.Panel>;
 
 export default meta;
@@ -36,16 +42,7 @@ export const Selected: Story = {
 
 export const KeptMountedWhileHidden: Story = {
   args: { keepMounted: true },
-  render: (args) => (
-    <Tabs defaultValue="security" keepMounted={false}>
-      <Tabs.List aria-label="Account">
-        <Tabs.Tab value="profile">Profile</Tabs.Tab>
-        <Tabs.Tab value="security">Security</Tabs.Tab>
-      </Tabs.List>
-      <Tabs.Panel {...args} />
-      <Tabs.Panel value="security">Security panel</Tabs.Panel>
-    </Tabs>
-  ),
+  render: inAccountTabs({ defaultValue: "security", keepMounted: false }),
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Profile panel")).not.toBeVisible();
   },
@@ -53,16 +50,7 @@ export const KeptMountedWhileHidden: Story = {
 
 export const UnmountedWhileHidden: Story = {
   args: { keepMounted: false },
-  render: (args) => (
-    <Tabs defaultValue="security" keepMounted={false}>
-      <Tabs.List aria-label="Account">
-        <Tabs.Tab value="profile">Profile</Tabs.Tab>
-        <Tabs.Tab value="security">Security</Tabs.Tab>
-      </Tabs.List>
-      <Tabs.Panel {...args} />
-      <Tabs.Panel value="security">Security panel</Tabs.Panel>
-    </Tabs>
-  ),
+  render: inAccountTabs({ defaultValue: "security", keepMounted: false }),
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("tabpanel", { name: "Security" })).toBeVisible();
     await expect(canvas.queryByText("Profile panel")).toBeNull();

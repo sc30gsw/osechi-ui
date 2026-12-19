@@ -11,7 +11,6 @@ import {
   ts,
   unwrapped,
 } from "#/scripts/syntax.ts";
-import { repositoryRoot } from "#/tests/support/workspace.ts";
 import {
   callTaking,
   enclosingFunction,
@@ -26,10 +25,9 @@ import {
   type Declared,
   type Library,
   located,
+  primitivesSource,
   refersToDomMember,
 } from "#/tests/support/primitive-rules/library.ts";
-
-const primitivesSource = join(repositoryRoot, "packages/primitives/src");
 
 const runsLaterTypes: readonly Declared[] = [
   { file: join(primitivesSource, "internal-listener.ts"), name: "Listener" },

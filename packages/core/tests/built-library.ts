@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { createComponent, renderToString } from "@solidjs/web";
 import type { Component } from "solid-js";
@@ -6,6 +6,7 @@ import { definedVariables } from "#/build-pipeline.mjs";
 import type * as Colors from "#/src/colors.ts";
 import type * as CreateTheme from "#/src/create-theme.ts";
 import type * as Library from "#/src/index.ts";
+import type * as PartProps from "#/src/part-props.ts";
 import type * as Parts from "#/src/parts.ts";
 import type * as QueryContainer from "#/src/query-container.ts";
 import type * as StableClass from "#/src/stable-class.ts";
@@ -15,6 +16,7 @@ import {
   exportsReturningAJsxElement,
   openLibraryProgram,
 } from "../../../scripts/component-props.ts";
+import { writeCommand } from "../../../scripts/core-barrel.ts";
 import { parse, staticPropertyName, ts } from "../../../scripts/syntax";
 import { memberMarkupOf } from "#/tests/markup.ts";
 
@@ -45,9 +47,11 @@ export function isBuiltComponent(exported: unknown): boolean {
   return builtComponentModules.some((module) => Object.values(module).includes(exported));
 }
 
-export const { handledKeys: builtHandledKeys, rootPart: builtRootPart } = (await import(
-  join(dist, "parts.js")
-)) as typeof Parts;
+export const { handledKeys: builtHandledKeys } = (await import(
+  join(dist, "part-props.js")
+)) as typeof PartProps;
+
+export const { rootPart: builtRootPart } = (await import(join(dist, "parts.js"))) as typeof Parts;
 
 const { resolveColor } = (await import(join(dist, "colors.js"))) as typeof Colors;
 
@@ -110,7 +114,10 @@ export function componentExports(): string[] {
 export function builtNamed(name: string): Component<ConsumerProps> {
   const built = builtByName[name];
   if (typeof built !== "function") {
-    throw new Error(`packages/core/dist/index.js: export the component ${name}.`);
+    const generate = existsSync(join(import.meta.dirname, "../src", `${name}.tsx`))
+      ? ` Run ${writeCommand}, which writes the barrel.`
+      : "";
+    throw new Error(`packages/core/dist/index.js: export the component ${name}.${generate}`);
   }
   return built as Component<ConsumerProps>;
 }

@@ -2,6 +2,7 @@ import { createSignal } from "solid-js";
 import { Box, Button, Modal, TextInput } from "@osechi/core";
 import { refOf } from "#/src/ref-of.ts";
 import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
+import { placeOnPage } from "#/src/section-order.ts";
 
 const switches = [
   "Escape closes",
@@ -62,3 +63,5 @@ export function ModalSection() {
     </Box>
   );
 }
+
+placeOnPage(ModalSection, 180);

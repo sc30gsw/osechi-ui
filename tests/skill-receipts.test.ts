@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, test } from "vite-plus/test";
 import {
   footer,
@@ -84,7 +84,7 @@ test(
   "the text check asks for no receipt from a deleted skill",
   { tags: ["rule:pull-request-text-one-minute"] },
   async () => {
-    await inTemporaryTree({ workspaceFile: "catalog: {}\n" }, (root) => {
+    await inTemporaryTree({ [workspaceFile]: "catalog: {}\n" }, (root) => {
       const git = (...args: string[]) => gitInScratchRepository(root, args).trim();
       const skill = "verify-old";
       const write = (file: string, text: string, message: string) => {
@@ -156,7 +156,7 @@ test(
   "the text check refuses the #54 lag, a stale receipt, and accepts the receipt at the head",
   { tags: ["rule:pull-request-text-one-minute"] },
   async () => {
-    await inTemporaryTree({ workspaceFile: "catalog: {}\n" }, (root) => {
+    await inTemporaryTree({ [workspaceFile]: "catalog: {}\n" }, (root) => {
       const git = (...args: string[]) => gitInScratchRepository(root, args).trim();
       const skill = "verify-primitives";
       const skillFile = `.agents/skills/${skill}/SKILL.md`;
@@ -191,6 +191,7 @@ test(
       git("update-ref", "refs/remotes/origin/main", "main");
       git("switch", "--quiet", "--create", "topic");
       write(workspaceFile, "catalog: { a: 2 }\n", "bump");
+      expect(git("diff", "--name-status", "main", "HEAD")).toBe(`M\t${workspaceFile}`);
       const reviewed = git("rev-parse", "--short=8", "HEAD");
       const body = (line = "") =>
         `## Specification\n\nText.\n\n## Scope\n\nText.\n\n## Verification\n\n${reviewLines["comment-sicko"]}${reviewed}.\n${reviewLines.Thermos}${reviewed}.\n${line}\n\n${footer}\n`;

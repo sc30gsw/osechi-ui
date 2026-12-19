@@ -91,6 +91,22 @@ export function unusedFilesIn(cwd: string): string[] {
   });
 }
 
+export function manualEntryPointsIn(cwd: string): string[] {
+  const { data } = fallowJson(["list", "--entry-points"], cwd);
+  const items = isRecord(data) ? data.entry_points : undefined;
+  if (!Array.isArray(items)) {
+    throw new Error("fallow list --entry-points --format json returned no entry_points array.");
+  }
+  return items.flatMap((entry: unknown) => {
+    if (!isRecord(entry) || typeof entry.path !== "string" || typeof entry.source !== "string") {
+      throw new Error(
+        "fallow list --entry-points --format json returned an entry point without path or source.",
+      );
+    }
+    return entry.source === "manual entry" ? [relative(cwd, resolve(cwd, entry.path))] : [];
+  });
+}
+
 export function emptyChangesetProblems(audited: number, changed: readonly string[]): string[] {
   return audited === 0 && changed.length > 0
     ? [

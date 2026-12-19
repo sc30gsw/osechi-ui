@@ -1,6 +1,7 @@
 import { createSignal } from "solid-js";
 import { Accordion, Button } from "@osechi/core";
 import { refOf } from "#/src/ref-of.ts";
+import { placeOnPage } from "#/src/section-order.ts";
 
 export function ChangingPropsSection() {
   const [emphasised, setEmphasised] = createSignal(false);
@@ -34,3 +35,5 @@ export function ChangingPropsSection() {
     </>
   );
 }
+
+placeOnPage(ChangingPropsSection, 70);

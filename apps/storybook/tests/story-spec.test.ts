@@ -158,7 +158,7 @@ test(
         ? []
         : [
             entry.prop.behaviour
-              ? `No story's play function failed when ${named(entry)} as ${unseen.join(", ")}, received by a component mounted in its canvas, was substituted with another value, while it passed as written. Give it as each in ${where(entry)} whose play function checks what that value does, so another value fails it.`
+              ? `No story's play function failed when ${named(entry)} as ${unseen.join(", ")}, received by a component mounted in its canvas, was substituted with another value, while it passed as written. Give it as each in ${where(entry)} whose play function checks what that value does, so another value fails it; give the default value as an arg in the story whose play checks it.`
               : `No indexed story mounted a component that received ${named(entry)} as ${unseen.join(", ")}. Export everyValueOf(meta, "${entry.prop.name}") from "#/every-value.tsx" in ${where(entry)}.`,
           ];
     });
@@ -173,7 +173,7 @@ test("every prop with behaviour, which its type tells, played: a component in it
     .filter((entry) => receivedBy(entry, played).length === 0)
     .map(
       (entry) =>
-        `No story's play function failed when ${named(entry)}, received by a component mounted in its canvas, was substituted with another value, while it passed as written. Give it in ${where(entry)} whose play function checks what it does, so another value fails it.`,
+        `No story's play function failed when ${named(entry)}, received by a component mounted in its canvas, was substituted with another value, while it passed as written. Give it in ${where(entry)} whose play function checks what it does, so another value fails it; give the default value as an arg in the story whose play checks it.`,
     );
 
   expect(behaviour.length).toBeGreaterThan(0);

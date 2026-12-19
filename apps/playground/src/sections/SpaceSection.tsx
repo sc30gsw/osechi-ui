@@ -1,5 +1,6 @@
 import { Box, Space } from "@osechi/core";
 import { refOf } from "#/src/ref-of.ts";
+import { placeOnPage } from "#/src/section-order.ts";
 
 export function SpaceSection() {
   return (
@@ -28,3 +29,5 @@ export function SpaceSection() {
     </Box>
   );
 }
+
+placeOnPage(SpaceSection, 230);

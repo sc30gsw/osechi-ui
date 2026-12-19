@@ -3,6 +3,7 @@ import type { JSX } from "@solidjs/web";
 import { createEffect, Show } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
 import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
+import { placeOnPage } from "#/src/section-order.ts";
 
 const toggles = [
   "Shared node",
@@ -91,3 +92,5 @@ export function PortalSection() {
     </Box>
   );
 }
+
+placeOnPage(PortalSection, 100);

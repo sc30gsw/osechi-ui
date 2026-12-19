@@ -25,7 +25,7 @@ const browserTestsUseTheHarness: Rule = (library) =>
     )
       ? []
       : [
-          `${testAt(library, file, source)}: import ${browserHarness}, so this file's tests fail on a Solid diagnostic and on a listener, timer or observer left after dispose.`,
+          `${testAt(library, file)}: import ${browserHarness}, so this file's tests fail on a Solid diagnostic and on a listener, timer or observer left after dispose.`,
         ];
     const flushFromSolid = imports
       .filter(({ specifier }) => specifier === solidModule)
@@ -33,7 +33,7 @@ const browserTestsUseTheHarness: Rule = (library) =>
       .filter(({ imported }) => imported === flushName)
       .map(
         ({ node }) =>
-          `${testAt(library, file, source, node)}: take ${flushName} from ${browserHarness}, not from ${solidModule}, so what a flush runs is attributed to the primitive.`,
+          `${testAt(library, file, node)}: take ${flushName} from ${browserHarness}, not from ${solidModule}, so what a flush runs is attributed to the primitive.`,
       );
     return [...harness, ...flushFromSolid];
   });

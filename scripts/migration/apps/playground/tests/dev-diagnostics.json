@@ -1,0 +1,18 @@
+[
+  {
+    "tests": [
+      "the page reports no console error or warning, nor a diagnostic of Solid's development build from our own code",
+      "the development server prints its address, and the report Solid's development build makes of the diagnostic probe, so what it printed is read and its render runs that build",
+      "the development server prints no error, warning or diagnostic of Solid's from our own code while it renders the page",
+      "every upstream exception still describes a diagnostic that is reported, in a browser or by the development server"
+    ],
+    "status": "ported",
+    "e2e": "apps/playground/tests/dev/dev-diagnostics.e2e.ts",
+    "note": "The browser and development-server cases port. Each target gets a development server of its own because e2e assigns free ports per target. The test \"the development page loads no Solid performance tracks and paints no timeline entry\" is new"
+  },
+  {
+    "tests": ["no upstream exception is past its expiry date"],
+    "status": "stays",
+    "note": "Vitest runs it without driving Playwright itself, so it stays outside the migration"
+  }
+]

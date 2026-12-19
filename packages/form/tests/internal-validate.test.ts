@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, test, vi } from "vite-plus/test";
 import { FORM_INDEX, formRootRule } from "#/src/constants.ts";
 import {
@@ -472,7 +472,9 @@ const ruleKey = fc.constantFrom("a", "b", "list");
 
 const oddRule = (_value: unknown, _values: unknown, path: string) => path;
 
-const { rules: generatedRules } = fc.letrec((tie) => ({
+type GeneratedRules = { [key: string]: typeof oddRule | GeneratedRules };
+
+const { rules: generatedRules } = fc.letrec<{ rules: GeneratedRules }>((tie) => ({
   rules: fc.dictionary(
     ruleKey,
     fc.oneof({ depthSize: "small" }, fc.constant(oddRule), tie("rules")),
@@ -481,8 +483,6 @@ const { rules: generatedRules } = fc.letrec((tie) => ({
     },
   ),
 }));
-
-type GeneratedRules = { [key: string]: typeof oddRule | GeneratedRules };
 
 const listIndex = fc.constantFrom("0", "1", "2");
 
@@ -526,9 +526,8 @@ function pathThrough(rules: GeneratedRules, values: unknown): fc.Arbitrary<strin
 
 const anyFieldPath = fc.array(fc.oneof(ruleKey, listIndex), { minLength: 1, maxLength: 4 });
 
-const fieldCase = generatedRules.chain((generated) => {
-  const rules = generated as GeneratedRules;
-  return valuesFor(rules).chain((values) =>
+const fieldCase = generatedRules.chain((rules) =>
+  valuesFor(rules).chain((values) =>
     fc.record({
       rules: fc.constant(rules),
       values: fc.constant(values),
@@ -537,8 +536,8 @@ const fieldCase = generatedRules.chain((generated) => {
         : fc.oneof({ arbitrary: pathThrough(rules, values), weight: 4 }, anyFieldPath)
       ).map((segments) => segments.join(".")),
     }),
-  );
-});
+  ),
+);
 
 function firstErrorAtOrUnder(path: string, errors: Record<string, unknown>) {
   const key = Object.keys(errors).find((each) => each === path || each.startsWith(`${path}.`));

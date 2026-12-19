@@ -1,5 +1,6 @@
 import { expectTypeOf, test } from "vite-plus/test";
-import type { ControlledProps, Defaults, defaultsOf, withDefaults } from "#/src/parts.ts";
+import type { Defaults, defaultsOf, withDefaults } from "#/src/defaults.ts";
+import type { ControlledProps } from "#/src/part-props.ts";
 
 type Props = ControlledProps<string | null> & { loop?: boolean; label?: string };
 type Indexed = ControlledProps<string | null> & { [key: string]: unknown; loop?: boolean };

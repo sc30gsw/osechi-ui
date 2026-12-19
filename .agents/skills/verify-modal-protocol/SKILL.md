@@ -28,12 +28,12 @@ It does if it edits any of these:
 | `packages/core/src/modal-motion.ts`: `modalMotion` | The exit transition's duration and delay are finite, so a closing dialog's exit transition ends and the dialog leaves the page. |
 | `packages/core/src/transition-timing.ts`: `createTransitionTiming` | It gives the Modal a finite exit duration, 0 under reduced motion and in the test environment. |
 | `packages/core/src/headless.ts` | It exports the SDK's `dialog` behaviour. |
-| `apps/playground/src/App.tsx` and `apps/playground/src/sections` | The page has one element with the role `dialog` that holds the text `Modal content`, a button named `Open modal`, a first button directly under `main`, a text input named `Name` inside the dialog, which the Modal keeps mounted while closed (`keepMounted`), and a paragraph that starts `The app records the modal as` and ends `opened.` or `closed.` |
-| `apps/playground/tests/modal-protocol.e2e.ts` | It runs the commands against the built app and holds the model of the two facts. |
-| `apps/playground/tests/support/settled.ts`: `settled` | A closing dialog has run its exit transition and left the page before the page is compared with the model. |
-| `tests/support` | It builds the library and the app before any test, starts the built app once, and holds each test to no Solid development diagnostic. |
+| `apps/playground/src/App.tsx`, `apps/playground/src/section-order.ts` and `apps/playground/src/sections` | The page has one element with the role `dialog` that holds the text `Modal content`, a button named `Open modal`, a first button directly under `main`, a text input named `Name` inside the dialog, which the Modal keeps mounted while closed (`keepMounted`), and a paragraph that starts `The app records the modal as` and ends `opened.` or `closed.` |
+| `apps/playground/tests/modal-protocol.e2e.ts` | It runs the commands against the built app in each installed engine and holds the model of the two facts. It runs the fixed sequences in `everyActionInEachRun` before the generated ones. After each action it calls `settled`. |
+| `apps/playground/tests/support/settled.ts`: `settled` | It waits two frames, then for every running transition and animation that has an end, then two frames more, so a closing dialog has run its exit transition and left the page before the page is compared with the model. |
+| `tests/support` | `assertPropertyWithin` of `properties.ts` runs the property within the test's time limit, and `seedFrom` of `property-seed.ts` reads its seed from `OSECHI_PROPERTY_SEED`. |
 | `scripts/browser-engines.mjs` | It lists the engines the test runs on, and which of them are installed. |
-| `vite.config.ts` | It sets the test include globs, the global setup and the node project's setup files. |
+| `e2e.config.ts`, `apps/playground/tests/support/e2e-playground.ts`: `test`, and `apps/playground/tests/support/opening.ts`: `opened` | `e2e.config.ts` serves the production build of the playground, `dist/server/node.js`, once for each installed engine, and gives the test its URL as `app.baseUrl`. `test` opens the page and waits for hydration before the test, and after it fails the test on any console error, warning or page error that the page it ends on recorded. `opened` loads the page afresh for each sequence and waits for hydration. |
 | `playwright`, `solid-js`, `@solidjs/signals`, `@solidjs/web`, `@solidjs/compiler`, `@solidjs/vite-plugin` and `fast-check` in the catalog in `pnpm-workspace.yaml` | At the versions the catalog pins. |
 
 ## Run it
@@ -42,7 +42,7 @@ It does if it edits any of these:
 node scripts/run-skill-checks.ts verify-modal-protocol --run
 ```
 
-It takes about fifteen seconds per installed engine, most of it the build that every test run starts with.
+It builds the library and the app before the test. With `CI` set, all three engines must be installed.
 
 ## The tool and why
 
@@ -50,8 +50,9 @@ No model checker runs on a Solid component, so this is not a proof. The test use
 
 ## What a pass covers
 
-- Three fixed sequences per engine: open and press outside, open and press Escape, and open, press inside, Tab, Shift+Tab, type `ab`, press Close and open again.
-- The generated sequences per engine, each from a fresh page load, of seven actions: press Open modal, Escape, press outside, press inside, Close button, Tab and Shift+Tab, and typing up to six letters in the Name field.
+- Three fixed sequences per engine per run, the same each run, so every action runs in every run: open and press outside, open and press Escape, and open, press inside, Tab, Shift+Tab, type `ab`, press Close and open again.
+- Then 15 generated sequences per engine per run, drawn from the fixed seed in `checks.ts`, so two runs draw the same sequences. Each sequence starts from a fresh page load.
+- Seven actions: press Open modal, Escape, press outside, press inside, Close button, Tab and Shift+Tab, typing up to six letters in the Name field.
 
 ## What a pass does not cover
 
@@ -60,7 +61,7 @@ No model checker runs on a Solid component, so this is not a proof. The test use
 - Two modals open together, or a modal opened from inside another.
 - Touch, the mobile back gesture, and Escape pressed while a field inside the dialog consumes it.
 - Focus returning to the button that opened the dialog. Safari does not focus a button on press, so the check does not require it.
-- What the dialog looks like. `apps/storybook/src/Modal.stories.tsx` shows it to a person, and no check compares its look until Storybook's screenshot comparisons land.
+- What the dialog looks like. `apps/storybook/src/Modal.stories.tsx` shows it to a person, and `verify-visual-spec` checks the width of its content at each size from `packages/core/spec/look/Modal.ts`.
 - The journey a user takes through it on the served page, which `verify-playground` drives in `.agents/skills/verify-playground/features/modal.md`.
 
 ## Reading a failure
@@ -69,7 +70,7 @@ No model checker runs on a Solid component, so this is not a proof. The test use
 - **`the dialog is shown exactly when it is open: expected true to be false` straight after a close.** The dialog stays shown while its exit transition runs, and the wait after each action waits only for transitions and animations that have an end. Check that the exit transition still ends.
 - **`focus is on the page behind the open dialog`.** Tab and Shift+Tab may leave the dialog for the browser's own controls, so `document.body` is allowed. An element of the page behind is not.
 - **A timeout in `page.goto` or a click.** The server did not start or the page is not the one in the table. Run `vp run -r build`, then the test.
-- To replay one failure, add the printed `seed` and `path` to the parameters passed to `assertProperty`, run again, and remove them afterwards.
+- To replay one failure, run with `OSECHI_PROPERTY_SEED` set to the printed `seed`, add the printed `path` to the parameters passed to `assertPropertyWithin`, and remove it afterwards.
 
 ## When the change is intended
 

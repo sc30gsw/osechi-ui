@@ -8,6 +8,14 @@ import { themeModule, variableRows } from "#/packages/core/tests/built-library.t
 import { loads } from "#/scripts/runtime-dependencies.ts";
 import { fileNamedBy } from "#/scripts/subpath.ts";
 import { joinWrappedExports } from "#/scripts/barrel-statements.ts";
+import {
+  barrelFile,
+  coreBarrel,
+  coreReadme,
+  readCoreSources,
+  readmeFile,
+  writeCommand,
+} from "#/scripts/core-barrel.ts";
 import { tokenValues } from "#/scripts/tokens.ts";
 import {
   calledDeclaration,
@@ -28,6 +36,7 @@ import {
   stringsIn,
   symbolOf,
   ts,
+  unwrapped,
 } from "#/scripts/syntax.ts";
 import { layoutMembers } from "#/tests/support/primitive-rules/layout-reads.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
@@ -48,7 +57,6 @@ import {
   stylePropTableFile,
   stylesVariable,
   typedSource,
-  unwrapped,
   variablesDefiner,
   variablesFile,
 } from "#/tests/support/library-sources.ts";
@@ -352,7 +360,7 @@ function moduleNameOf(file: string): string {
 
 test(
   "the barrel exports every component and its props type once, and by name what other modules give consumers, one line per module in the order of the module names, and nothing else",
-  { tags: ["rule:component-rendered-app-source"] },
+  { tags: ["rule:component-one-shape-function", "rule:component-rendered-app-source"] },
   () => {
     for (const { source } of libraries) {
       const barrel = join(source, "index.ts");
@@ -405,6 +413,23 @@ test(
         ]),
       );
     }
+  },
+);
+
+test(
+  `${barrelFile} and the components of ${readmeFile} are what ${writeCommand} writes`,
+  { tags: ["rule:component-one-shape-function"] },
+  () => {
+    const sources = readCoreSources();
+    const readme = readFileSync(join(repositoryRoot, readmeFile), "utf8");
+
+    expect(
+      readFileSync(join(repositoryRoot, barrelFile), "utf8"),
+      `${barrelFile} is generated: run ${writeCommand}`,
+    ).toBe(coreBarrel(sources));
+    expect(readme, `${readmeFile} lists the components ${writeCommand} finds: run it`).toBe(
+      coreReadme(readme, sources),
+    );
   },
 );
 

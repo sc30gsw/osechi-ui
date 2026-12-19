@@ -24,7 +24,10 @@ async function setupIn(file: string): Promise<ChartSetup> {
 
 const { positionals } = parseArgs({ allowPositionals: true });
 const [model] = positionals;
-if (model === undefined || positionals.length > 1) throw new Error(usage);
+if (model === undefined || positionals.length > 1) {
+  console.error(usage);
+  process.exit(2);
+}
 
 const files = await checkAndWriteChartFiles(model, await setupIn(besideModel(model, ".chart.ts")));
 

@@ -1,4 +1,5 @@
 export {
+  getJSDocTags,
   isArrayLiteralExpression,
   isArrowFunction,
   isAsExpression,
@@ -16,9 +17,11 @@ export {
   isConstructorDeclaration,
   isElementAccessExpression,
   isExportAssignment,
+  isEnumDeclaration,
   isExportDeclaration,
   isExportSpecifier,
   isExpression,
+  isExpressionWithTypeArguments,
   isForOfStatement,
   isFunctionDeclaration,
   isFunctionExpression,
@@ -31,6 +34,7 @@ export {
   isImportSpecifier,
   isImportTypeNode,
   isInterfaceDeclaration,
+  isJSDocPublicTag,
   isIntersectionTypeNode,
   isJsxAttribute,
   isJsxAttributes,
@@ -127,4 +131,4 @@ export {
   type TypeAliasDeclaration,
   type TypeNode,
   type VariableDeclaration,
-} from "typescript/unstable/ast";
+} from "typescript/ast";

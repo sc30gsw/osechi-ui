@@ -29,12 +29,12 @@ export type UncontrolledReturn<T, P extends unknown[] = [], V extends T | undefi
  *
  * `setValue` is a request: each request decides on the value staged by the requests before it in
  * the same tick. While uncontrolled, the staged value is the uncontrolled value. A request for it
- * writes nothing and calls nothing, and any other request writes the value, then calls
- * `onChange`. While controlled, the staged value is that of the request before it in the same
- * tick, if any. A request for it calls nothing, and any other request, every one with none before
- * it among them, writes nothing and calls `onChange`, so the consumer decides. `setValue` takes a
- * `T` with or without `finalValue`; passing `finalValue` makes the value a `T` too, and without it
- * the value may be `undefined`.
+ * writes nothing and calls nothing, and any other request writes the value, then calls `onChange`.
+ * While controlled, the staged value is that of the request before it in the same tick, if any. A
+ * request for it calls nothing, and any other request, the first of a tick included, writes nothing
+ * and calls `onChange`, so the consumer decides. `setValue` takes a `T` with or without
+ * `finalValue`; passing `finalValue` makes the value a `T` too, and without it the value may be
+ * `undefined`.
  *
  * ```ts
  * const [value, setValue, controlled] = createUncontrolled({

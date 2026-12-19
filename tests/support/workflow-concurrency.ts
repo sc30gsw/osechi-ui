@@ -93,63 +93,68 @@ export function runGroup(
   return concurrencyOf(workflow, workflowName, run)?.group;
 }
 
+type Resolve = (run: Run) => Concurrency | undefined;
+
+function pullRequestProblems(concurrency: Resolve, workflowName: string): string[] {
+  const pushed = concurrency({ event: "pull_request", action: "synchronize", id: 2, number: 7 });
+  if (pushed === undefined) {
+    return [
+      `the ${workflowName} workflow runs on a pull request and sets no concurrency, so each push to a pull request starts a run beside the runs of the heads it replaced.`,
+    ];
+  }
+  const earlier = concurrency({ event: "pull_request", action: "opened", id: 1, number: 7 });
+  const other = concurrency({ event: "pull_request", action: "synchronize", id: 3, number: 8 });
+  const problems: string[] = [];
+  if (!pushed.group.includes(workflowName)) {
+    problems.push(
+      `the ${workflowName} workflow's group does not hold the workflow's name, so another workflow may put the same pull request in the same group.`,
+    );
+  }
+  if (earlier?.group !== pushed.group || !pushed.cancel) {
+    problems.push(
+      `a push to a pull request does not cancel the earlier run of the ${workflowName} workflow, so the run of a replaced head keeps running.`,
+    );
+  }
+  if (pushed.group === other?.group) {
+    problems.push(
+      `the ${workflowName} workflow gives pull requests 7 and 8 the same group, so a push to one can cancel the run of the other.`,
+    );
+  }
+  for (const action of ["edited", "reopened"]) {
+    const same = concurrency({ event: "pull_request", action, id: 4, number: 7 });
+    if (same?.cancel && same.group === pushed.group) {
+      problems.push(
+        `the ${action} event cancels the run in progress of the ${workflowName} workflow on the head that is still current, so the checks of that head end cancelled until the next run reports.`,
+      );
+    }
+  }
+  return problems;
+}
+
+function pushProblems(concurrency: Resolve, workflowName: string): string[] {
+  const first = concurrency({ event: "push", id: 5 });
+  const second = concurrency({ event: "push", id: 6 });
+  if (first !== undefined && (first.group === second?.group || first.cancel || second?.cancel)) {
+    return [
+      `two pushes to main in the ${workflowName} workflow share a group or cancel in progress, so a later push cancels or replaces the run that checks the merge before it.`,
+    ];
+  }
+  return [];
+}
+
 export function supersededRunProblems(
   workflow: Record<string, unknown>,
   workflowName: string,
 ): string[] {
   const triggers = events(workflow.on);
-  const concurrency = (run: Run) => concurrencyOf(workflow, workflowName, run);
-  const problems: string[] = [];
-  if (
-    workflow.concurrency !== undefined &&
-    !triggers.includes(pullRequestEvent) &&
-    !triggers.includes(pushEvent)
-  ) {
+  const onPullRequest = triggers.includes(pullRequestEvent);
+  const onPush = triggers.includes(pushEvent);
+  if (workflow.concurrency !== undefined && !onPullRequest && !onPush) {
     return [
       `the ${workflowName} workflow runs on neither a pull request nor a push and sets concurrency, which this check does not model; remove it.`,
     ];
   }
-  if (triggers.includes(pullRequestEvent)) {
-    const pushed = concurrency({ event: "pull_request", action: "synchronize", id: 2, number: 7 });
-    if (pushed === undefined) {
-      return [
-        `the ${workflowName} workflow runs on a pull request and sets no concurrency, so each push to a pull request starts a run beside the runs of the heads it replaced.`,
-      ];
-    }
-    const earlier = concurrency({ event: "pull_request", action: "opened", id: 1, number: 7 });
-    const other = concurrency({ event: "pull_request", action: "synchronize", id: 3, number: 8 });
-    if (!pushed.group.includes(workflowName)) {
-      problems.push(
-        `the ${workflowName} workflow's group does not hold the workflow's name, so another workflow may put the same pull request in the same group.`,
-      );
-    }
-    if (earlier?.group !== pushed.group || !pushed.cancel) {
-      problems.push(
-        `a push to a pull request does not cancel the earlier run of the ${workflowName} workflow, so the run of a replaced head keeps running.`,
-      );
-    }
-    if (pushed.group === other?.group) {
-      problems.push(
-        `the ${workflowName} workflow gives pull requests 7 and 8 the same group, so a push to one can cancel the run of the other.`,
-      );
-    }
-    for (const action of ["edited", "reopened"]) {
-      const same = concurrency({ event: "pull_request", action, id: 4, number: 7 });
-      if (same?.cancel && same.group === pushed.group) {
-        problems.push(
-          `the ${action} event cancels the run in progress of the ${workflowName} workflow on the head that is still current, so the checks of that head end cancelled until the next run reports.`,
-        );
-      }
-    }
-  }
-  if (triggers.includes(pushEvent)) {
-    const first = concurrency({ event: "push", id: 5 });
-    const second = concurrency({ event: "push", id: 6 });
-    if (first !== undefined && (first.group === second?.group || first.cancel || second?.cancel)) {
-      problems.push(
-        `two pushes to main in the ${workflowName} workflow share a group or cancel in progress, so a later push cancels or replaces the run that checks the merge before it.`,
-      );
-    }
-  }
-  return problems;
+  const concurrency: Resolve = (run) => concurrencyOf(workflow, workflowName, run);
+  const pullRequest = onPullRequest ? pullRequestProblems(concurrency, workflowName) : [];
+  return onPush ? [...pullRequest, ...pushProblems(concurrency, workflowName)] : pullRequest;
 }

@@ -288,7 +288,7 @@ describe("enable-automerge.ts against a stand-in for the API", () => {
       expect(labelRemoved(noGate.calls)).toBe(true);
       expect(noGate.stderr).toContain("does not require the gate");
 
-      const edited = await runAgainst("labeled", { files: [".github/workflows/gate.yml"] });
+      const edited = await runAgainst("labeled", { files: [".github/workflows/ci.yml"] });
       expect(edited.status).toBe(1);
       expect(enabled(edited.calls)).toEqual([]);
       expect(edited.stderr).toContain("owner merges it by hand");

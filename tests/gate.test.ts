@@ -82,9 +82,9 @@ describe("what each gated check must be for the gate to pass", () => {
           "pass",
         );
       }
-      expect(evaluateGate(input({ needs: allGreen() })).lines).not.toContain(
-        expect.stringContaining("verify"),
-      );
+      expect(
+        evaluateGate(input({ needs: allGreen() })).lines.some((line) => line.includes("verify")),
+      ).toBe(false);
     },
   );
 });
@@ -383,6 +383,28 @@ describe("check-gate.ts", () => {
 
       const left = runWith({});
       expect(left.status).toBe(1);
+    },
+  );
+
+  test(
+    "a NEEDS that is not toJSON(needs) ends the script at once, without a wait",
+    { tags: ["rule:pull-request-gate-requires-checks"] },
+    () => {
+      for (const needs of ["not json", '{"fallow":{"outputs":{}}}']) {
+        const run = spawnSync(process.execPath, [script, "7", head], {
+          encoding: "utf8",
+          timeout: 20_000,
+          env: {
+            ...process.env,
+            GITHUB_TOKEN: "token",
+            GITHUB_REPOSITORY: "owner/repo",
+            GITHUB_API_URL: "http://127.0.0.1:1",
+            NEEDS: needs,
+          },
+        });
+        expect(run.status, needs).toBe(2);
+        expect(run.stderr).toContain("NEEDS is not toJSON(needs)");
+      }
     },
   );
 

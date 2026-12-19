@@ -27,6 +27,25 @@ if (
   process.exit(2);
 }
 
+function needsOf(json: string): Record<string, string> {
+  const parsed: unknown = JSON.parse(json);
+  const results: Record<string, string> = {};
+  if (typeof parsed === "object" && parsed !== null) {
+    for (const name of Object.keys(parsed)) results[name] = textAt(field(parsed, name), "result");
+  }
+  return results;
+}
+
+let needs: Record<string, string>;
+try {
+  needs = needsOf(needsJson);
+} catch (error) {
+  console.error(
+    `NEEDS is not toJSON(needs): ${error instanceof Error ? error.message : String(error)}`,
+  );
+  process.exit(2);
+}
+
 const cache = new Map<string, { etag: string; body: unknown }>();
 
 const api = process.env.GITHUB_API_URL ?? "https://api.github.com";
@@ -82,15 +101,6 @@ async function manifestHash(): Promise<string | undefined> {
 
 const pageSize = 100;
 
-function needsOf(json: string): Record<string, string> {
-  const parsed: unknown = JSON.parse(json);
-  const results: Record<string, string> = {};
-  if (typeof parsed === "object" && parsed !== null) {
-    for (const name of Object.keys(parsed)) results[name] = textAt(field(parsed, name), "result");
-  }
-  return results;
-}
-
 async function read(): Promise<GateInput | "superseded"> {
   const required = referenceCoverage.required;
   if (required) {
@@ -103,7 +113,7 @@ async function read(): Promise<GateInput | "superseded"> {
   ]);
   return {
     head: head ?? "",
-    needs: needsOf(needsJson ?? "{}"),
+    needs,
     statuses: listOf(combined, "statuses").map(statusOf),
     manifestHash: hash,
     referenceRequired: required,

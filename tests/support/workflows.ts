@@ -347,7 +347,8 @@ export function gateJobProblems(
       ...(options?.matrixProblems ? ["strategy"] : []),
       ...(options?.jobKeys ?? []),
     ]).map(
-      (key) => `the ${name} job sets ${key}; a gate job sets only ${keysOfAGateJob.join(", ")}.`,
+      (key) =>
+        `the ${name} job sets ${key}; a gate job sets only ${[...keysOfAGateJob, ...(options?.jobKeys ?? [])].join(", ")}.`,
     ),
     ...strategyProblems(name, job, options),
     ...(typeof job["timeout-minutes"] === "number"

@@ -172,9 +172,9 @@ const ownersRules = [
   {
     part: "1. Verify",
     names: [
-      "CI's `verify` job is the gate, so never run `vp run verify` locally",
-      'Before the first push, run the two cheap projects that CI\'s `verify` reports last: `vp test run --project rules --project "component spec"`',
-      "vp run fallow:audit origin/<base branch>",
+      "CI runs on the pull request only (Q407). Run no CI job here",
+      "Then push and open the pull request at once",
+      "Read each CI job at its head and fix from its log",
     ],
   },
   {

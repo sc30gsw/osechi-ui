@@ -1,0 +1,14 @@
+function Icon() {
+  return <span>icon</span>;
+}
+const renderIcon = () => <>icon</>;
+const meta = {
+  render: () => <div>fresh</div>,
+};
+class Box {
+  fallback = <div>instance</div>;
+  render() {
+    return <span>method</span>;
+  }
+}
+export { Box, Icon, meta, renderIcon };

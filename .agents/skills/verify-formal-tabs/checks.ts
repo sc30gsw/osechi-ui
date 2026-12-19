@@ -42,7 +42,7 @@ export default skillChecks({
     {
       name: "the kernel stops on a disabled tab",
       why: "The kernel must walk past every disabled item; the model and replay prove the same rule.",
-      edits: [{ file: "packages/core/src/roving-step.ts", replace: "  if (disabled[index]) return walkPast(disabled, from, walk, walked + 1);\n", with: "" }],
+      edits: [{ file: "packages/core/src/roving-step.ts", replace: "to: walk.find((index) => disabled[index] === false) ?? from", with: "to: walk[1] ?? from" }],
       steps: [
         { run: { tool: "vitest", files: [differential] }, expect: { fail: [{ file: differential, test: "the step over model takes, from each state it reaches, the step that stepPastDisabled in packages/core gives" }] } },
         { run: { tool: "e2e", files: replayFiles, timeoutMs: replayTimeoutMs }, expect: { fail: [{ file: "apps/playground/tests/tabs.model.e2e.ts", test: "in Optional, with Notes selected and focus on Notes, press ArrowLeft: with Files selected and focus on Files" }] } },

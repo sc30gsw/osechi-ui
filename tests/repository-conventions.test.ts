@@ -30,7 +30,9 @@ import { exportsOf, parse } from "#/scripts/syntax.ts";
 import {
   buildOutputs,
   coveredCellsOf,
+  coveredCodeHeaderProblems,
   coveredEntriesOf,
+  featureTestTitleProblems,
   formalSkillPrefix,
   ignoredByGit,
   namedPathIsThere,
@@ -715,6 +717,65 @@ test("every covered-code entry of a check skill that names no catalog dependency
   );
 
   expect(violations).toEqual([]);
+});
+
+test("coveredCodeHeaderProblems refuses a check or formal skill whose Covered code table uses another column header such as Source", () => {
+  const broken =
+    "## Covered code\n\n| Source | What this skill checks |\n| --- | --- |\n| `packages/core/src/a.ts` | A. |\n";
+  const fixed =
+    "## Covered code\n\n| Covered code | What this skill checks |\n| --- | --- |\n| `packages/core/src/a.ts` | A. |\n";
+
+  expect(coveredCodeHeaderProblems("verify-formal-x", broken, repositoryRoot)).toEqual([
+    expect.stringContaining('has no "Covered code" column header'),
+  ]);
+  expect(coveredCodeHeaderProblems("verify-formal-x", fixed, repositoryRoot)).toEqual([]);
+});
+
+test("featureTestTitleProblems refuses a feature line whose quoted test title is not declared in the named test file, and accepts string, template and %s titles", () => {
+  const files: Record<string, string> = {
+    "apps/a/tests/a.test.ts": 'test("kept test", () => {});\n',
+    "apps/a/tests/a.e2e.ts":
+      'test("moved test", () => {});\ntest(`in the ${scheme} scheme`, () => {});\n',
+  };
+  const readTest = (file: string) => files[file];
+  const broken =
+    '- **Moved.** `apps/a/tests/a.test.ts` drives "moved test".\n- **Template.** `apps/a/tests/a.e2e.ts` drives "in the %s scheme".\n';
+  const fixed =
+    '- **Moved.** `apps/a/tests/a.e2e.ts` drives "moved test".\n- **Template.** `apps/a/tests/a.e2e.ts` drives "in the %s scheme".\n';
+
+  expect(
+    featureTestTitleProblems(".agents/skills/verify-a/features/f.md", broken, readTest),
+  ).toEqual([expect.stringContaining('names "moved test" in apps/a/tests/a.test.ts')]);
+  expect(
+    featureTestTitleProblems(".agents/skills/verify-a/features/f.md", fixed, readTest),
+  ).toEqual([]);
+});
+
+test("every check and formal skill's Covered code table uses the Covered code column header so coveredEntriesOf finds at least one entry beyond checks.ts", () => {
+  const violations = checkSkillNames.flatMap((name) =>
+    coveredCodeHeaderProblems(name, skillText(name), repositoryRoot),
+  );
+
+  expect(violations).toEqual([]);
+});
+
+test("every feature file line that names a test file and quoted test titles points at a file that declares those titles", () => {
+  const features = projectSkillDocuments("features/*.md");
+  const violations = features.flatMap(({ path, text }) =>
+    featureTestTitleProblems(path, text, readRepositoryFile),
+  );
+
+  expect(features.length).toBeGreaterThan(0);
+  expect(violations).toEqual([]);
+});
+
+test("stories-loop runs the stories and story spec projects and story-spec.test.ts names the default-value arg fix", () => {
+  expect(rootManifest().scripts?.["stories-loop"]).toBe(
+    'vp test run --project "stories*" --project "story spec" apps/storybook/src apps/storybook/tests/story-spec.test.ts',
+  );
+  expect(read("apps/storybook/tests/story-spec.test.ts")).toContain(
+    "give the default value as an arg in the story whose play checks it",
+  );
 });
 
 test("no project-owned skill copies a version from the catalog", () => {

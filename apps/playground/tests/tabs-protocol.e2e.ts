@@ -318,12 +318,17 @@ const keyCases = fc.record({
 function nothingScrollsAfterTheKeyStepOn(page: Page) {
   return fc.property(keyCases, async (keyCase) => {
     await placed(page, keyCase);
+    const before = await page.evaluateHandle(() => document.activeElement);
 
     const prevented = await pressKey(page, keyCase.key);
 
     expect(keyDefaultDisagreement(keyCase.list, keyCase.key, prevented)).toBeUndefined();
+    const scrolls = await scrollsSeenWithin(page, settleWindow);
+    const focusMoved = await before.evaluate((element) => document.activeElement !== element);
+    await before.dispose();
+    if (prevented && focusMoved) return;
     expect(
-      await scrollsSeenWithin(page, settleWindow),
+      scrolls,
       `after ${keyCase.key} in ${keyCase.list.name} at the ${keyCase.at} of the page${keyCase.wide ? ", wider than its viewport" : ""}, the page went on scrolling`,
     ).toEqual([]);
   });

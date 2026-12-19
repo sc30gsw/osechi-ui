@@ -1,6 +1,7 @@
 import { Input, InputWrapper } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
-import { expect, within } from "storybook/test";
+import { expect } from "storybook/test";
+import { inAContainer, inWrapperOrder } from "#/input-plays.ts";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 
@@ -95,21 +96,12 @@ export const LabelAsDiv: Story = {
 
 export const InWrapperOrder: Story = {
   args: { description: "We keep it private", inputWrapperOrder: ["input", "description", "label"] },
-  play: async ({ canvas }) => {
-    const input = canvas.getByRole("textbox");
-    const label = canvas.getByText("Email");
-    await expect(input.compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(
-      0,
-    );
-  },
+  play: inWrapperOrder("Email"),
 };
 
 export const InAContainer: Story = {
   args: { inputContainer: (field) => <div data-testid="container">{field}</div> },
-  play: async ({ canvas }) => {
-    const container = canvas.getByTestId("container");
-    await expect(within(container).getByRole("textbox", { name: "Email" })).toBeInTheDocument();
-  },
+  play: inAContainer,
 };
 
 export const Sized: Story = {

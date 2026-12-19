@@ -339,9 +339,7 @@ function settlesOnLight(
       </OnItsOwnElement>
     ),
     play: async ({ canvas }) => {
-      await waitFor(() =>
-        expect(canvas.getByRole("region")).toHaveAttribute(colorSchemeAttribute, "light"),
-      );
+      await regionSettlesOn(canvas, "light");
       await expect(canvas.getByRole("status")).toHaveTextContent(shown);
     },
   };
@@ -399,15 +397,13 @@ export const FollowsItsDefaultWhileNothingIsStored: Story = {
   beforeEach: () => systemPrefers("dark"),
   render: () => <ChangingDefault />,
   play: async ({ canvas }) => {
-    const region = () => canvas.getByRole("region");
-
-    await waitFor(() => expect(region()).toHaveAttribute(colorSchemeAttribute, "light"));
+    await regionSettlesOn(canvas, "light");
     await userEvent.click(canvas.getByRole("button", { name: "Default to dark" }));
-    await waitFor(() => expect(region()).toHaveAttribute(colorSchemeAttribute, "dark"));
+    await regionSettlesOn(canvas, "dark");
     await userEvent.click(canvas.getByRole("button", { name: "Toggle in the provider" }));
-    await waitFor(() => expect(region()).toHaveAttribute(colorSchemeAttribute, "light"));
+    await regionSettlesOn(canvas, "light");
     await userEvent.click(canvas.getByRole("button", { name: "Clear in the provider" }));
-    await waitFor(() => expect(region()).toHaveAttribute(colorSchemeAttribute, "dark"));
+    await regionSettlesOn(canvas, "dark");
   },
 };
 
@@ -529,9 +525,7 @@ export const ASchemeChangeStopsTransitionsUnlessKept: Story = {
       await userEvent.click(canvas.getByRole("button", { name: "Dark, stopping transitions" }));
       await waitFor(() => expect(adds.count()).toBe(1));
       await userEvent.click(canvas.getByRole("button", { name: "Light, keeping transitions" }));
-      await waitFor(() =>
-        expect(canvas.getByRole("region")).toHaveAttribute(colorSchemeAttribute, "light"),
-      );
+      await regionSettlesOn(canvas, "light");
       await new Promise((resolve) => setTimeout(resolve, 100));
       await expect(adds.count()).toBe(1);
     } finally {
@@ -541,6 +535,12 @@ export const ASchemeChangeStopsTransitionsUnlessKept: Story = {
 };
 
 type Canvas = Parameters<NonNullable<Story["play"]>>[0]["canvas"];
+
+async function regionSettlesOn(canvas: Canvas, scheme: string): Promise<void> {
+  await waitFor(() =>
+    expect(canvas.getByRole("region")).toHaveAttribute(colorSchemeAttribute, scheme),
+  );
+}
 
 async function everyRegionIn(canvas: Canvas, scheme: string, count?: number): Promise<void> {
   const regions = canvas.getAllByRole("region");
@@ -610,15 +610,13 @@ export const FollowsAManagerOfTheReferencesShape: Story = {
     </OnItsOwnElement>
   ),
   play: async ({ canvas }) => {
-    const region = () => canvas.getByRole("region");
-
-    await waitFor(() => expect(region()).toHaveAttribute(colorSchemeAttribute, "light"));
+    await regionSettlesOn(canvas, "light");
     await expect(callsOfTheCustomManager).toEqual(["get light", "subscribe"]);
     await userEvent.click(canvas.getByRole("button", { name: "Dark in the provider" }));
-    await waitFor(() => expect(region()).toHaveAttribute(colorSchemeAttribute, "dark"));
+    await regionSettlesOn(canvas, "dark");
     await expect(callsOfTheCustomManager.at(-1)).toBe("set dark");
     await userEvent.click(canvas.getByRole("button", { name: "Clear in the provider" }));
-    await waitFor(() => expect(region()).toHaveAttribute(colorSchemeAttribute, "light"));
+    await regionSettlesOn(canvas, "light");
     await expect(callsOfTheCustomManager.at(-1)).toBe("clear");
   },
 };
@@ -655,16 +653,15 @@ export const NestedProviderPassesTheSchemeOn: Story = {
     </OnItsOwnElement>
   ),
   play: async ({ canvas }) => {
-    const region = () => canvas.getByRole("region");
     const ofThePage = schemeOn(document.documentElement);
 
-    await waitFor(() => expect(region()).toHaveAttribute(colorSchemeAttribute, "light"));
+    await regionSettlesOn(canvas, "light");
     await userEvent.click(canvas.getByRole("button", { name: "Dark in the inner provider" }));
-    await waitFor(() => expect(region()).toHaveAttribute(colorSchemeAttribute, "dark"));
+    await regionSettlesOn(canvas, "dark");
     await expect(canvas.getByRole("status")).toHaveTextContent("dark");
     await expect(schemeOn(document.documentElement)).toBe(ofThePage);
     await userEvent.click(canvas.getByRole("button", { name: "Clear in the inner provider" }));
-    await waitFor(() => expect(region()).toHaveAttribute(colorSchemeAttribute, "light"));
+    await regionSettlesOn(canvas, "light");
   },
 };
 
@@ -685,9 +682,7 @@ export const WritesOnARootThatMountsLater: Story = {
   render: () => <RootThatMountsLater />,
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Show the root" }));
-    await waitFor(() =>
-      expect(canvas.getByRole("region")).toHaveAttribute(colorSchemeAttribute, "dark"),
-    );
+    await regionSettlesOn(canvas, "dark");
   },
 };
 
@@ -722,16 +717,15 @@ export const GivesTheStoredSchemeWhenTheForceIsLifted: Story = {
   },
   render: () => <ForcedThenFree />,
   play: async ({ canvas }) => {
-    const region = () => canvas.getByRole("region");
     const forceOrFree = canvas.getByRole("button", { name: "Force or free" });
 
-    await waitFor(() => expect(region()).toHaveAttribute(colorSchemeAttribute, "light"));
+    await regionSettlesOn(canvas, "light");
     await userEvent.click(forceOrFree);
-    await waitFor(() => expect(region()).toHaveAttribute(colorSchemeAttribute, "dark"));
+    await regionSettlesOn(canvas, "dark");
     await userEvent.click(forceOrFree);
-    await waitFor(() => expect(region()).toHaveAttribute(colorSchemeAttribute, "light"));
+    await regionSettlesOn(canvas, "light");
     await userEvent.click(forceOrFree);
-    await waitFor(() => expect(region()).toHaveAttribute(colorSchemeAttribute, "dark"));
+    await regionSettlesOn(canvas, "dark");
     await expect(canvas.getByRole("status")).toHaveTextContent(/^light dark light dark$/);
   },
 };

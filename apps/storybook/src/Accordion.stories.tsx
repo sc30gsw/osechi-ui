@@ -3,6 +3,7 @@ import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
+import { closedPanelDisplay } from "#/story-plays.ts";
 
 const meta = {
   component: Accordion,
@@ -64,14 +65,6 @@ function headedAt(order: 2 | 3 | 4 | 5 | 6): Story {
         control(canvas, "Returns"),
       );
     },
-  };
-}
-
-function closedPanelDisplay(display: string): Story["play"] {
-  return async ({ canvas }) => {
-    const panel = canvas.getByText("Returns panel").parentElement;
-    await expect(panel).toHaveAttribute("hidden");
-    await expect(panel?.style.display).toBe(display);
   };
 }
 

@@ -17,6 +17,8 @@
     "story-meta.ts",
     "configurator-story.tsx",
     "every-value.tsx",
+    "modal-scene.tsx",
+    "input-plays.ts",
     "story-records.ts",
     "story-records.setup.ts",
     "story-records-command.ts",

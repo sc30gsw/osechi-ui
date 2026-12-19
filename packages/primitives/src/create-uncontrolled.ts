@@ -11,7 +11,7 @@ export type UncontrolledOptions<T, P extends unknown[] = []> = {
   defaultValue?: ReadOnce<T | undefined>;
   /** The first uncontrolled value when `defaultValue` is `undefined`. */
   finalValue?: ReadOnce<T>;
-  /** Called after a request that changes the value, with the value and the request's payload. */
+  /** Called with the requested value and its payload. The doc of `createUncontrolled` says when. */
   onChange?: (value: T, ...payload: P) => void;
 };
 
@@ -28,13 +28,13 @@ export type UncontrolledReturn<T, P extends unknown[] = [], V extends T | undefi
  * accessor itself, `() => props.value`, so the switch is followed.
  *
  * `setValue` is a request: each request decides on the value staged by the requests before it in
- * the same tick; a request that changes nothing writes nothing and calls nothing. While
- * uncontrolled, the staged value is the uncontrolled value, which the request writes before it
- * calls `onChange`. While controlled, the staged value is the request made before it in the same
- * tick, if any, and the request writes nothing and calls `onChange`, so the consumer decides. A
- * controlled request with none before it always calls `onChange`. `setValue` takes a `T` with or
- * without `finalValue`; passing `finalValue` makes the value a `T` too, and without it the value
- * may be `undefined`.
+ * the same tick. While uncontrolled, the staged value is the uncontrolled value. A request for it
+ * writes nothing and calls nothing, and any other request writes the value, then calls `onChange`.
+ * While controlled, the staged value is that of the request before it in the same tick, if any. A
+ * request for it calls nothing, and any other request, the first of a tick included, writes nothing
+ * and calls `onChange`, so the consumer decides. `setValue` takes a `T` with or without
+ * `finalValue`; passing `finalValue` makes the value a `T` too, and without it the value may be
+ * `undefined`.
  *
  * ```ts
  * const [value, setValue, controlled] = createUncontrolled({

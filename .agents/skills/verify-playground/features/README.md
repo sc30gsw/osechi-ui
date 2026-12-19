@@ -13,6 +13,9 @@ This directory is the maintained source for verifying what a user and a consumer
 - `apps/playground`
 - `apps/stylex-consumer`
 - `e2e.config.ts`
+- `e2e.dev.config.ts`
+- `e2e.stylex.config.ts`
+- `packages/core/build-pipeline.mjs`
 - `packages/core/src`
 - `packages/primitives/src`
 - `scripts/app-server.ts`
@@ -60,7 +63,7 @@ Each feature file starts with an H1 title and one paragraph that describes what 
 - [UnstyledButton and Loader](./buttons-and-loader.md) covers `UnstyledButton`'s default `type="button"`, polymorphic anchor and click handling, and `Loader`'s `oval`, `bars` and `dots` shapes with `role="status"` and reduced motion.
 - [Overlay](./overlay.md) covers `Overlay`'s default dim, colour, opacity, blur, radius and `center`.
 - [CloseButton](./close-button.md) covers `CloseButton`'s `subtle` and `transparent` variants, `size`/`iconSize`, click handling and `disabled` state.
-- [Colour scheme](./color-scheme.md) covers the scheme buttons, the system's scheme, storage, the pre-paint script and a forced section.
+- [Colour scheme](./color-scheme.md) covers the scheme buttons, the system's scheme, storage, the pre-paint script, a forced section and a manager held in memory.
 - [Scheme change fade](./scheme-fade.md) covers a box that takes the other colour at once on a change of the scheme, `keepTransitions` keeping the fade, a probe that leaves, and every step of its model.
 - [CSS variables resolver](./css-variables.md) covers the custom properties a provider's resolver writes for both schemes and for each one, a box in a dark island, and withdrawing the resolver.
 - [Colour functions](./colour-functions.md) covers a colour the user types read by `toRgba`, `darken`, `lighten`, `alpha`, `luminance` and `isLightColor`, and a text that is no colour.

@@ -7,7 +7,6 @@ import { sameItems } from "#/src/internal-equal.ts";
 import { disposeAll, watchEvents } from "#/src/internal-listener.ts";
 import type { BrowserValue, MaybeAccessor } from "#/src/types.ts";
 
-/** How deep to look for the focused element, and whether to notice it being removed. */
 export type ActiveElementOptions = {
   /**
    * Follow the focused element into open shadow roots, to the element that really has focus.

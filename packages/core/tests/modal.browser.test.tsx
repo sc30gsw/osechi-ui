@@ -227,9 +227,9 @@ test(
   { tags: ["rule:modal-motion-on-presence"] },
   async () => {
     const moves = {
-      in: { opacity: "1", "transform-origin": "10px 20px" },
-      out: { opacity: "0", "transform-origin": "30px 40px" },
-      transitionProperty: "opacity",
+      in: { transform: "scale(1)", "transform-origin": "10px 20px" },
+      out: { transform: "scale(0.5)", "transform-origin": "30px 40px" },
+      transitionProperty: "transform",
     };
     using page = mounted(true, { transitionProps: { transition: moves, duration: 1000 } });
     await shown(page.host).toBe(true);

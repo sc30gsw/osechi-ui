@@ -1,4 +1,5 @@
 import { activeElementOf } from "#/src/internal-active.ts";
+import { firstTaking } from "#/src/internal-focus-decisions.ts";
 import { isHtmlOrSvgElement } from "#/src/internal-node.ts";
 
 export type Focusable = HTMLElement | SVGElement;
@@ -16,8 +17,5 @@ export function focusFirst(
   candidates: Iterable<Focusable>,
   options?: FocusOptions,
 ): Focusable | undefined {
-  for (const candidate of candidates) {
-    if (moveFocus(candidate, options)) return candidate;
-  }
-  return undefined;
+  return firstTaking(candidates, (candidate) => moveFocus(candidate, options));
 }

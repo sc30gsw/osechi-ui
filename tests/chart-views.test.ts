@@ -30,6 +30,11 @@ test("a click on the tab that has focus is told as a click, and Enter or Space o
   );
 });
 
+test("an agent's request is told by the tab it names, or as no tab", () => {
+  expect(controlled.step("agent_1", onDrafts, onDrafts)).toBe("an agent sets Drafts");
+  expect(controlled.step("agent_none", onDrafts, onDrafts)).toBe("an agent sets no tab");
+});
+
 test("a view reads the model's Null and Undefined as no tab and no request", () => {
   expect(controlled.state({ ...onDrafts, value: "Null", focused: "Null" })).toEqual([
     "the app holds none",
@@ -38,6 +43,10 @@ test("a view reads the model's Null and Undefined as no tab and no request", () 
   expect(controlled.state({ ...onDrafts, asked: 1 })).toEqual([
     "the app holds Inbox",
     "focus on Drafts, which the app is asked for",
+  ]);
+  expect(controlled.state({ ...onDrafts, focused: "Null", asked: 1 })).toEqual([
+    "the app holds Inbox",
+    "focus on no tab, and the app is asked for Drafts",
   ]);
   expect(roving.state({ selected: "Null", focused: 1, inPanel: false })).toBe(
     "no tab selected, focus on Notes",

@@ -20,7 +20,11 @@ export function state(vars: { open: unknown; focused: unknown }): Record<string,
 }
 
 export function step(action: string): string {
-  const [verb, argument] = action.split("_");
+  const [verb, argument, ...more] = action.split("_");
   if (verb === "pressControl") return `you press ${labelOf(Number(argument))}`;
+  if (verb === "agentSets") {
+    const items = argument === undefined ? [] : [argument, ...more].map(Number).map(labelOf);
+    return items.length === 0 ? "an agent closes every item" : `an agent opens ${listed(items)}`;
+  }
   return `you press ${argument}`;
 }

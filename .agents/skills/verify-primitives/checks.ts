@@ -196,8 +196,8 @@ export default skillChecks({
       edits: [
         {
           file: "packages/primitives/src/create-focus-trap.ts",
-          replace: "        !fromOutsideThePage && comesBefore(activeElementOf(container) ?? landed, container),",
-          with: "        false,",
+          replace: "  return comesBefore(activeElementOf(container) ?? landed, container) ? \"before\" : \"after\";",
+          with: "  return \"after\";",
         },
       ],
       steps: [{ run: { tool: "vitest", files: ["packages/primitives/tests/create-focus-trap.browser.test.tsx"], seed: -1963831030 }, expect: { fail: [{ file: "packages/primitives/tests/create-focus-trap.browser.test.tsx", saying: "focus lands where the engine's order says", test: "after its only stop, a focused input, is removed, Tab brings focus to the container, and two buttons are added, Shift+Tab from the container keeps focus in the trap" }] } }],

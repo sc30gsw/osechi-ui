@@ -5,6 +5,8 @@ import { createClickOutside, createFocusReturn } from "#/src/index.ts";
 import { expectNoAxeViolations } from "#/tests/support/accessibility.ts";
 import { flush, mount, unmount } from "#/tests/support/browser-harness.ts";
 import { attached, button, focusedId } from "#/tests/support/dom.ts";
+import { modelGraph, varsOf } from "#/tests/support/model-graph.ts";
+import { booleanIn, keyOf, stringIn } from "../../../scripts/formal/tla-value.ts";
 
 function surface() {
   const trigger = button("trigger");
@@ -142,3 +144,60 @@ test("the page around a surface that returned focus has no WCAG 2.2 A or AA viol
   expect(focusedId()).toBe("trigger");
   await expectNoAxeViolations(document.body);
 });
+
+const focusReturn = await modelGraph("formal/focus/FocusReturn.tla");
+const inFocusReturn = "the focus return replay";
+const toldPlaces: Readonly<Record<string, string>> = {
+  body: "on the body",
+  insideTheSurface: "inside the surface",
+  elsewhere: "on an element outside",
+};
+const placesInAPageWithABody = Object.keys(toldPlaces);
+
+test(
+  "the focus return model takes a step with focus on nothing at the close, besides the places the page replay reaches, which a document with a body never does",
+  { tags: ["rule:restated-model-focus-tied"] },
+  () => {
+    const places = new Set(
+      focusReturn.initial.map(({ vars }) => stringIn(vars.focus, inFocusReturn)),
+    );
+    expect([...places].filter((place) => !placesInAPageWithABody.includes(place))).toEqual([
+      "nothing",
+    ]);
+  },
+);
+
+const closesOfFocusReturn = focusReturn.initial.filter(({ vars }) =>
+  placesInAPageWithABody.includes(stringIn(vars.focus, inFocusReturn)),
+);
+
+for (const start of closesOfFocusReturn) {
+  const place = stringIn(start.vars.focus, inFocusReturn);
+  const surfaceGiven = booleanIn(start.vars.surfaceGiven, inFocusReturn);
+  const shouldReturnFocus = booleanIn(start.vars.shouldReturnFocus, inFocusReturn);
+  test(
+    `the step the focus return model takes when the surface closes with focus ${toldPlaces[place]}, ${surfaceGiven ? "the surface given" : "no surface given"} and shouldReturnFocus ${shouldReturnFocus ? "on" : "off"}: focus returns exactly when the model says`,
+    { tags: ["rule:restated-model-focus-tied"] },
+    () => {
+      const [edge] = focusReturn.out.get(start.id) ?? [];
+      if (edge === undefined) throw new Error(`the model takes no step from ${keyOf(start.vars)}.`);
+      const { opened, open, close, element, inside } = surface();
+      const elsewhere = button("elsewhere");
+      mount(() =>
+        createFocusReturn({
+          opened,
+          shouldReturnFocus,
+          surface: surfaceGiven ? () => element : undefined,
+        }),
+      );
+
+      open();
+      if (place === "body") inside.blur();
+      if (place === "elsewhere") elsewhere.focus();
+      const left = focusedId();
+      close();
+      const returned = booleanIn(varsOf(focusReturn, edge.to).returned, inFocusReturn);
+      expect(focusedId()).toBe(returned ? "trigger" : left);
+    },
+  );
+}

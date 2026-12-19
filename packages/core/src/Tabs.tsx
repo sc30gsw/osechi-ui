@@ -16,6 +16,7 @@ import {
 import type { VariableProp } from "#/src/style-props.ts";
 import type { TabsChangeDetails } from "#/src/tabs-change.ts";
 import { stepOverDisabled } from "#/src/step-over-disabled.ts";
+import { reachesTheApp } from "#/src/tabs-request.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
 import {
   lookAttributes,
@@ -109,7 +110,7 @@ export function Tabs(rawProps: TabsProps) {
   const behaviour = createBehaviour(tabs, () => ({
     value: value(),
     onValueChange: (selected, sdk) => {
-      if (selected === null && !props.allowTabDeactivation) {
+      if (!reachesTheApp(selected, props.allowTabDeactivation)) {
         sdk.cancel();
         return;
       }

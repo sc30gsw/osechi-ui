@@ -16,10 +16,11 @@ The Modals that name themselves with `stackId` inside one `Modal.Stack` form an 
 | Covered code | What this skill checks |
 | --- | --- |
 | `packages/core/src/modal-stack.ts`: `stackAfter`, `topOf`, `isCovered` | The pure kernel `Modal.Stack` calls for the order of its Modals and the Modal that is covered. |
-| `packages/core/src/modal-base.ts`: `createModalBase` | `Modal.Root`, and `Modal` through it, puts its `stackId` in the nearest `Modal.Stack` while it is open, takes it out when it closes, and gives `Modal.Overlay` the covered flag that draws its overlay transparent. |
+| `packages/core/src/modal-base.ts`: `createModalBase`, `packages/core/src/ModalOverlay.tsx`: `ModalOverlay` | `Modal.Root`, and `Modal` through it, puts its `stackId` in the nearest `Modal.Stack` while it is open, takes it out when it closes, and gives `Modal.Overlay` the covered flag, which draws its overlay transparent under `data-covered`. |
+| `packages/core/src/modal-stack-provider.tsx`: `ModalStack`, `packages/core/src/modal-stack-context.ts`: `ModalStackContext`, `packages/core/src/create-modals-stack.ts`: `createModalsStack` | `Modal.Stack` keeps its order with `stackAfter` and answers whether a Modal is covered with `isCovered`, and gives both to its Modals through `ModalStackContext`. `createModalsStack` opens and closes the Modals it names. Only the page replay covers them. |
 | `formal/modal-stack` | The model `ModalStack.tla` with its `.cfg`, its chart setup `ModalStack.chart.ts` and its view `ModalStack.view.ts`. |
 | `tests/formal-differential.test.ts`, `tests/support/formal-successors.ts` | The replay: the state graph TLC dumps against the kernel's steps, and the number of states pinned, 16. |
-| `apps/playground/src/sections/modal-stack-setups.ts`, `apps/playground/tests/modal-stack.model.e2e.ts`, `apps/playground/tests/support/graph-replay.ts` | The page replay: every step of the graph from the empty stack, against the built playground. |
+| `apps/playground/src/sections/modal-stack-setups.ts`, `apps/playground/src/sections/ModalStackSection.tsx`, `apps/playground/tests/modal-stack.model.e2e.ts`, `apps/playground/tests/support/graph-replay.ts` | The page replay: every step of the graph from the empty stack, against the built playground. |
 
 ## Run it
 

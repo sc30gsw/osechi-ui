@@ -19,25 +19,15 @@ Before each commit, follow `/deslop` over the diff of the working tree against `
 
 ## 1. Verify
 
-Run only the cheap checks here. CI's `verify` job is the gate, so never run `vp run verify` locally (Q268).
+CI runs on the pull request only (Q407). Run no CI job here beyond the cheap check below: not `vp run verify` (Q268), the rules and component spec projects, the whole core node suite, an e2e file, fallow or a check skill's `Run it`. Run the tests the branch adds or changes while you write them.
 
 ```bash
 vp check --deny-warnings
 ```
 
-Then run the tests the branch adds or changes, and the `Run it` command of each check skill whose covered-code table covers a file the branch changes, where its engines can run.
+Then push and open the pull request at once, as step 7 says: its base, its title's duplicate check and `gh pr create`, with a body as far as you know it, so CI starts while steps 2 to 6 go on. When it is already open, push. After each push, read each CI job at its head and fix from its log. The `text` job stays red until step 7 fills in the body.
 
-Before the first push, run the two cheap projects that CI's `verify` reports last: `vp test run --project rules --project "component spec"`. They hold the repository's rules over components, tokens and conventions. Also run `node scripts/run-core-node-if-shared.ts origin/<base branch>` so a change to a high fan-in core module runs the whole core node suite. When the branch changes a page of the playground, also run each e2e file under `apps/playground/tests` that reads that page before the pull request opens, in Chromium alone: `vp run e2e run --target chromium <file>` for a file in that folder, `vp run e2e:dev --target chromium <file>` for a file under `dev/`. When the branch exports a new component, run `apps/playground/tests/consumer.e2e.ts` the same way: it fails until a page of the playground renders the component and hands the consumer's ref to it. Give the measurement beside every option you offer the owner.
-
-Use `OSECHI_PACKAGES_BUILT=production` only after a run of the current source has built the packages once. Setting it before that reuses the previous `dist`, so the result does not describe the branch.
-
-Last, with everything committed, run fallow's audit of the branch against its merge-base with its base branch:
-
-```bash
-vp run fallow:audit origin/<base branch>
-```
-
-Fix every error it reports. CI's `fallow` job runs the same check on the pull request. Then run `vp run check:fallow`, the whole-repository check that `verify` and the `static` job run: the audit reads only the changed files, so a test of the branch that crosses the health threshold fails `check:fallow` alone. Judge each warning as step 5 judges a finding below Medium. fallow warns with `weakened-tests` on each entry the branch adds to `.fallowrc.json`: a file that runs in the product belongs in `entry`, and a script, setup file or other tooling in `supportEntry`.
+CI's `fallow` job warns with `weakened-tests` on each entry the branch adds to `.fallowrc.json`: a file that runs in the product belongs in `entry`, and a script, setup file or other tooling in `supportEntry`. Judge each fallow warning as step 5 judges a finding below Medium. Give the measurement beside every option you offer the owner.
 
 ## 2. Correct
 
@@ -108,7 +98,7 @@ Once every rule holds, show that the check can still fail: break the code a rule
   ```
 
 - Before creating, run `node scripts/check-duplicate-pull-request-title.ts --title <title>`. When it fails, update or reopen the pull request it names; never close an open pull request to open a replacement with the same title or a near-identical one. Fix a mis-typed Conventional commit on that branch (revert it and recommit with the right type), or reopen the closed pull request on that head.
-- Open it ready, with `gh pr create --title <title> --body-file <body>` or the PR tool. Read the body back. If the tool changed the body, restore it with `gh pr edit --body-file <body>` or the tool's update.
+- Open it ready, with `gh pr create --title <title> --body-file <body>` or the PR tool, unless step 1 already opened it: then edit it with `gh pr edit --body-file <body>`. Read the body back. If the tool changed the body, restore it with `gh pr edit --body-file <body>` or the tool's update.
 
 ## 8. Reflect
 

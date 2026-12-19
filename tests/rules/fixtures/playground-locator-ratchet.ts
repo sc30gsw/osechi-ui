@@ -12,11 +12,6 @@ const phaseFiveSweep = {
 
 export const playgroundLocatorRatchetBaselines: Readonly<Record<string, LocatorRatchetEntry>> = {
   "apps/playground/tests/accordion.e2e.ts": { pageReads: 3, nonExactNames: 2, ...phaseFiveSweep },
-  "apps/playground/tests/accordion.model.e2e.ts": {
-    pageReads: 3,
-    nonExactNames: 0,
-    ...phaseFiveSweep,
-  },
   "apps/playground/tests/behaviour-seam.e2e.ts": {
     pageReads: 13,
     nonExactNames: 12,
@@ -117,11 +112,6 @@ export const playgroundLocatorRatchetBaselines: Readonly<Record<string, LocatorR
     ...phaseFiveSweep,
   },
   "apps/playground/tests/tabs.e2e.ts": { pageReads: 9, nonExactNames: 6, ...phaseFiveSweep },
-  "apps/playground/tests/tabs.model.e2e.ts": {
-    pageReads: 3,
-    nonExactNames: 3,
-    ...phaseFiveSweep,
-  },
   "apps/playground/tests/targets.e2e.ts": { pageReads: 4, nonExactNames: 0, ...phaseFiveSweep },
   "apps/playground/tests/theme-colours.e2e.ts": {
     pageReads: 1,

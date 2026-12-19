@@ -27,7 +27,7 @@ const contracts: { [K in PageValuePrimitive]: () => ValueContract } = {
         return () => [headroom.pinned(), headroom.scrollProgress()];
       },
       before: async () => {
-        scroll.to(50);
+        await scroll.to(50);
         await applied();
       },
       live: true,

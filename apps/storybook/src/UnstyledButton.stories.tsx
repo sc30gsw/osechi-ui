@@ -1,8 +1,9 @@
 import { UnstyledButton } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
-import { expect, fn, userEvent } from "storybook/test";
+import { expect, fn } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
+import { clickedOnceWith } from "#/story-plays.ts";
 
 const meta = {
   component: UnstyledButton,
@@ -17,12 +18,7 @@ type Story = ComponentStory<typeof meta>;
 export const Configurator: Story = configuratorOf(meta);
 
 export const Default: Story = {
-  play: async ({ args, canvas }) => {
-    const button = canvas.getByRole("button", { name: "Action" });
-    await expect(button).toHaveAttribute("type", "button");
-    await userEvent.click(button);
-    await expect(args.onClick).toHaveBeenCalledOnce();
-  },
+  play: clickedOnceWith("Action", { type: "button" }),
 };
 
 export const SubmitType: Story = {

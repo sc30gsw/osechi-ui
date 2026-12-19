@@ -19,3 +19,15 @@ export function ghApiJson(
 export function field(value: unknown, key: string): unknown {
   return typeof value === "object" && value !== null ? Reflect.get(value, key) : undefined;
 }
+
+export function textAt(value: unknown, key: string): string {
+  const found = field(value, key);
+  if (typeof found !== "string") throw new Error(`GitHub's answer has no text at ${key}.`);
+  return found;
+}
+
+export function numberAt(value: unknown, key: string): number {
+  const found = field(value, key);
+  if (typeof found !== "number") throw new Error(`GitHub's answer has no number at ${key}.`);
+  return found;
+}

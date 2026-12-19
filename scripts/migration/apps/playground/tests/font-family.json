@@ -1,0 +1,21 @@
+[
+  {
+    "tests": [
+      "with scripts on, the library leaves the page's text in the browser's own font, a Button and a TextInput take the --osechi-font-family token's default, and the provider's fontFamily reaches the Button under its selector and not the text beside it",
+      "with the built stylesheet alone, an unlayered rule on <html> gives the page's text the app's font",
+      "with the built stylesheet alone, a rule on <html> in a layer the app declares after the library's stylesheet gives the page's text the app's font",
+      "with the built stylesheet alone, a rule on <html> in a layer the app declares before the library's stylesheet gives the page's text the app's font",
+      "with the built stylesheet alone, a rule on <body> in a layer the app declares before the library's stylesheet gives the page's text the app's font"
+    ],
+    "status": "ported",
+    "e2e": "apps/playground/tests/font-family.e2e.ts",
+    "note": "The scripts-on font and stylesheet-only cascade cases port. Defect check: the Button's font declaration removed, both suites fail"
+  },
+  {
+    "tests": [
+      "with scripts off, the library leaves the page's text in the browser's own font, a Button and a TextInput take the --osechi-font-family token's default, and the provider's fontFamily reaches the Button under its selector and not the text beside it"
+    ],
+    "status": "stays",
+    "note": "`web()` has no `javaScriptEnabled`"
+  }
+]

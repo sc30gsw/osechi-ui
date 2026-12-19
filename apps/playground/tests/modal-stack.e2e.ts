@@ -4,6 +4,7 @@ import { expect } from "e2e";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { test } from "#/tests/support/e2e-playground.ts";
+import { pressOutside } from "#/tests/support/press-outside.ts";
 import {
   closerName,
   modalLabels,
@@ -58,11 +59,6 @@ describe("the Modals of a Modal.Stack in a freshly hydrated page", () => {
     await focusOn(browser, "modal-stack", component);
     const page = playwrightPage(hydrated);
     const names = async () => (await dialogsOn(page)).map(({ name }) => name);
-    const outside = async () => {
-      const size = page.viewportSize();
-      if (size === null) throw new Error("the page has no viewport.");
-      await page.mouse.click(size.width - 6, size.height - 6);
-    };
 
     await caption(browser, component, "Step 1. No Modal is open.");
     await opensIn(page, [modalLabels.settings]);
@@ -98,14 +94,14 @@ describe("the Modals of a Modal.Stack in a freshly hydrated page", () => {
       component,
       "Step 5. Account is open over Settings again. One press outside the Modals comes next.",
     );
-    await outside();
+    await pressOutside(page);
     await expect.poll(names).toEqual([modalLabels.settings]);
     await caption(
       browser,
       component,
       "Step 6. One press outside closed Account only. Settings is still open.",
     );
-    await outside();
+    await pressOutside(page);
     await expect.poll(names).toEqual([]);
     await caption(
       browser,

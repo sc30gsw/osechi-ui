@@ -1,0 +1,25 @@
+import * as fc from "fast-check";
+import { type Arbitrary, nat } from "fast-check";
+import type { Plugin } from "fast-check";
+import type * as types from "fast-check";
+import { assertProperty } from "#/tests/support/properties.ts";
+
+export const numbers: Arbitrary<number> = fc.nat();
+export const plugins: Plugin<number>[] = [];
+export const typed: types.Parameters = {};
+export const property = fc.property(fc.nat(), () => true);
+export const commands = fc.commands([]);
+export const { asyncModelRun, modelRun } = fc;
+export const ran = fc["modelRun"];
+export const named = nat;
+export const run = assertProperty;
+
+const other = { assert: 1 };
+export const unrelated = other.assert;
+
+function shadow(fc: { assert: number }) {
+  return fc.assert;
+}
+export { shadow };
+
+export { property as prop } from "fast-check";

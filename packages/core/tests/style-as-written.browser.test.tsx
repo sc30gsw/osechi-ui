@@ -110,6 +110,31 @@ test("a string style on Collapse keeps a quoted value whose backslash escapes a 
   expect(quotedValues(page.root)).toEqual(quotedValues(plain));
 });
 
+test.each(["font-family: a\\ ; color: rgb(1, 2, 3)", "font-family: a\\\t; color: rgb(1, 2, 3)"])(
+  "a string style that gives %j keeps the escaped white space at the end of a value on Box and Collapse, as a plain element does",
+  (style) => {
+    using page = mounted(() => (
+      <>
+        <Box style={style}>x</Box>
+        <Collapse expanded style={style}>
+          x
+        </Collapse>
+      </>
+    ));
+    const [box, collapse] = [...page.host.children] as HTMLElement[];
+    const plain = plainWith(page.host, style);
+    const look = (element: HTMLElement) => {
+      const computed = getComputedStyle(element);
+      return { fontFamily: computed.fontFamily, color: computed.color };
+    };
+    expect(look(plain).color).toBe("rgb(1, 2, 3)");
+    expect({ box: look(box), collapse: look(collapse) }).toEqual({
+      box: look(plain),
+      collapse: look(plain),
+    });
+  },
+);
+
 test("a longhand after its shorthand in a string style wins over the part's own value of the longhand", () => {
   using page = mounted(() => (
     <Box styles={{ root: { "margin-top": "10px" } }} style="margin: 0; margin-top: 5px">

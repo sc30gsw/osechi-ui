@@ -1,21 +1,31 @@
-import { globSync } from "node:fs";
-import { repositoryRoot } from "#/scripts/repository-root.ts";
+import { join, matchesGlob, relative } from "node:path";
+import storybook from "#/apps/storybook/.storybook/main.ts";
+import { git, pathsIn } from "#/scripts/git.ts";
+import { repositoryRoot } from "#/scripts/repository.ts";
 
-const storyFilesPattern = "apps/storybook/src/**/*.stories.tsx";
+const configDirectory = join(repositoryRoot, "apps/storybook/.storybook");
+const unreadStories =
+  "apps/storybook/.storybook/main.ts: write stories as a list of glob strings, the one form storyFiles reads.";
 
-export function storyFilesExcluding(
-  all: readonly string[],
-  exclude: readonly string[] = [],
-): string[] {
-  const known = new Set(all);
-  const stale = exclude.filter((path) => !known.has(path));
-  if (stale.length > 0) {
-    throw new Error(`Excluded story files do not exist: ${stale.join(", ")}.`);
-  }
-  const excluded = new Set(exclude);
-  return [...all].filter((path) => !excluded.has(path)).sort();
+function patternOf(entry: unknown): string {
+  if (typeof entry !== "string") throw new Error(unreadStories);
+  return relative(repositoryRoot, join(configDirectory, entry));
 }
 
-export function trackedStoryFiles(exclude: readonly string[] = []): string[] {
-  return storyFilesExcluding(globSync(storyFilesPattern, { cwd: repositoryRoot }).sort(), exclude);
+function patternsOf(stories: unknown): string[] {
+  if (!Array.isArray(stories)) throw new Error(unreadStories);
+  return stories.map(patternOf);
 }
+
+export function trackedFilesIn(root: string): string[] {
+  return pathsIn(git(["-C", root, "ls-files", "-z", "--deduplicate"]));
+}
+
+export function storyFilesOf(patterns: readonly string[], tracked: readonly string[]): string[] {
+  return tracked.filter((file) => patterns.some((pattern) => matchesGlob(file, pattern))).sort();
+}
+
+export const storyFiles: readonly string[] = storyFilesOf(
+  patternsOf(storybook.stories),
+  trackedFilesIn(repositoryRoot),
+);

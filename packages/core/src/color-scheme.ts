@@ -33,6 +33,7 @@ type OsechiColorSchemeControls = {
   clearColorScheme: () => void;
 };
 
+/** @public */
 export type ColorSchemeCreateOptions = {
   /** A change of the scheme through these controls turns the page's transitions off for the moment the browser takes to apply it, so the page does not fade from one scheme to the other, unless this is `true`. */
   keepTransitions?: KeepTransitions;
@@ -131,6 +132,7 @@ function provided(reader: () => unknown): ProvidedColorScheme {
   return scheme;
 }
 
+/** @public */
 export function createColorScheme(
   options: ColorSchemeCreateOptions = {},
 ): OsechiColorSchemeControls {
@@ -151,6 +153,7 @@ export function createColorScheme(
   };
 }
 
+/** @public */
 export function createComputedColorScheme(): Accessor<OsechiComputedColorScheme> {
   return provided(createComputedColorScheme).computedColorScheme;
 }

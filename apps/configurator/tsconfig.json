@@ -1,4 +1,7 @@
 {
   "extends": "../../tsconfig.base.json",
-  "include": ["src", "scenes"]
+  "compilerOptions": {
+    "types": ["vite-plus/client", "node"]
+  },
+  "include": ["src", "scenes", "tests", "../storybook/story-controls.d.ts"]
 }

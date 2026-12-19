@@ -310,7 +310,7 @@ function replaceVendoredSkill(
   const targetExists = lstatSync(target, { throwIfNoEntry: false }) !== undefined;
   if (targetExists) {
     renameSync(target, backup);
-    if (lockHashOf(backup, lockFilesOf(backup)) !== firstSnapshot) {
+    if (lockHashOf(backup) !== firstSnapshot) {
       renameSync(backup, target);
       throw new VendorRefusal(
         `${relativeTarget}: its files changed while it was being replaced, so the replacement was stopped before any edit was discarded.`,
@@ -340,7 +340,7 @@ export function vendorSkill(root: string, name: string, repository?: string): st
   ensureCleanTarget(root, relativeTarget, name);
   const target = join(root, relativeTarget);
   const targetExists = lstatSync(target, { throwIfNoEntry: false }) !== undefined;
-  const firstSnapshot = targetExists ? lockHashOf(target, lockFilesOf(target)) : "";
+  const firstSnapshot = targetExists ? lockHashOf(target) : "";
   const scratch = mkdtempSync(join(tmpdir(), "vendor-skill-"));
   const incoming = `${target}.vendoring`;
   try {
@@ -391,10 +391,6 @@ export function frontMatterOf(text: string): Record<string, string> {
   );
 }
 
-function byCodeUnit(left: string, right: string): number {
-  return left < right ? -1 : left > right ? 1 : 0;
-}
-
 function skillFolderEntries(folder: string): { files: string[]; neitherFileNorFolder: string[] } {
   const files: string[] = [];
   const neitherFileNorFolder: string[] = [];
@@ -409,8 +405,8 @@ function skillFolderEntries(folder: string): { files: string[]; neitherFileNorFo
   };
   walk("");
   return {
-    files: files.sort(byCodeUnit),
-    neitherFileNorFolder: neitherFileNorFolder.sort(byCodeUnit),
+    files: files.sort(),
+    neitherFileNorFolder: neitherFileNorFolder.sort(),
   };
 }
 

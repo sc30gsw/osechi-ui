@@ -636,7 +636,7 @@ test.skipIf(!installed)(
   },
 );
 
-test(`the Solid 2 canary checks the package skills in a step of its own with plain Node, and no workflow picks tests by title`, () => {
+test(`a workflow checks the package skills in a step of its own with plain Node, and no workflow picks tests by title`, () => {
   const lines = workflowFiles.flatMap((file) =>
     readFileSync(join(repositoryRoot, file), "utf8")
       .split("\n")

@@ -118,4 +118,4 @@ Nothing that a `vp test` run starts outlives it, because the supervisor stops ea
 
 ## Helpers
 
-The skill ships no script. A new drive uses the repository's test support: `opened`, `openPage`, `serveApp`, `inEveryEngine`, `computed`, `startServer`, `viteOnAFreePort`, `stateOf` and `clickTab`. A new e2e drive uses `test`, `located` and `committed` from `apps/playground/tests/support/e2e-playground.ts`.
+The skill ships no script. A new drive uses the repository's test support: `opened`, `openPage`, `inEveryEngine`, `computed`, `startServer`, `viteOnAFreePort`, `stateOf` and `clickTab`. A new e2e drive uses `test`, `located` and `committed` from `apps/playground/tests/support/e2e-playground.ts`, and `pressOutside` from `apps/playground/tests/support/press-outside.ts`.

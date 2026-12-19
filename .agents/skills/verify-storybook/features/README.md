@@ -4,7 +4,7 @@ This directory is the maintained source for verifying the Storybook interface th
 
 ## Baseline preconditions
 
-- Launch and teardown follow `Launch` in `../SKILL.md`. The interface test builds the static Storybook and serves it on a port the system gives.
+- Launch and teardown follow `Launch` in `../SKILL.md`. The `staticStorybook` service builds the static Storybook, and each engine's target serves it on a port the runner picks.
 - Run `Doctor` in `../SKILL.md` first, and again after any failed drive.
 
 ## A change to any of these reaches this map
@@ -16,6 +16,7 @@ This directory is the maintained source for verifying the Storybook interface th
 - `scripts/story-controls.ts`
 - `scripts/component-props.ts`
 - `apps/configurator`
+- `e2e.storybook.config.ts`
 
 Step 3 of `open-pull-request` reads this list.
 
@@ -24,11 +25,11 @@ Step 3 of `open-pull-request` reads this list.
 - Find interface elements by Storybook's own ids and by the tab's accessible name.
 - Read the story ids from the build's `index.json`.
 - Compare values, never pixels.
-- Every feature runs in the one test file, so one run drives them all.
+- `apps/storybook/tests/storybook-interface.e2e.ts` drives every feature but `docs-entries`, which `apps/storybook/tests/storybook-interface.test.ts` holds.
 
 ## Proof and skip reporting
 
-- A feature is driven when each of its sub-features maps to a test that passed in each installed engine, in both interface blocks.
+- A feature is driven when each of its sub-features maps to a test that passed, for an e2e test in each installed engine and in both interface blocks.
 - Record the report's path with the outcome.
 - An engine that is not installed is `verified-unreachable`, with `vp exec playwright install --with-deps <engine>` as its prerequisite.
 - Do not report a skipped entry point as verified through a different path.

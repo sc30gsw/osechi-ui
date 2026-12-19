@@ -36,7 +36,7 @@ export const solidModule = "solid-js";
 
 const internalModule = /^internal(?:-[a-z0-9]+)+\.ts$/;
 const primitivePrefix = "create-";
-const primitivesSource = join(repositoryRoot, "packages/primitives/src");
+export const primitivesSource = join(repositoryRoot, "packages/primitives/src");
 const solidPackage = /[\\/]node_modules[\\/](?:solid-js|@solidjs[\\/][a-z-]+)[\\/]/;
 
 export const browserOnlyRoles = Object.freeze([
@@ -119,12 +119,7 @@ export function at(module: Module, node?: ts.Node): string {
   return node ? located(node) : relative(repositoryRoot, module.path);
 }
 
-export function testAt(
-  library: Library,
-  file: string,
-  source: ts.SourceFile,
-  node?: ts.Node,
-): string {
+export function testAt(library: Library, file: string, node?: ts.Node): string {
   return node ? located(node) : relative(repositoryRoot, join(library.testDirectory, file));
 }
 

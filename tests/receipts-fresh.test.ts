@@ -98,7 +98,7 @@ async function inScratchBranch(
     run: (script: string, ...args: string[]) => ReturnType<typeof spawnSync> & { calls: string[] };
   }) => void,
 ): Promise<void> {
-  await inTemporaryTree({ workspaceFile: "catalog: {}\n", "bin/.keep": "" }, (root) => {
+  await inTemporaryTree({ [workspaceFile]: "catalog: {}\n", "bin/.keep": "" }, (root) => {
     const git = (...args: string[]) => gitInScratchRepository(root, args).trim();
     const skill = "verify-primitives";
     const write = (file: string, text: string, message: string) => {
@@ -118,6 +118,7 @@ async function inScratchBranch(
     git("update-ref", "refs/remotes/origin/main", "main");
     git("switch", "--quiet", "--create", "topic");
     write(workspaceFile, "catalog: { a: 2 }\n", "bump");
+    expect(git("diff", "--name-status", "main", "HEAD")).toBe(`M\t${workspaceFile}`);
     const objectIds = new Map(
       git("ls-tree", "-r", "-t", "-z", "HEAD")
         .split("\0")

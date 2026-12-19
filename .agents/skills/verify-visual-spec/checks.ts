@@ -52,6 +52,12 @@ export default skillChecks({
       steps: [{ run: { tool: "vitest", files: visualOnly }, expect: { fail: [{ file: visualOnly[0], test: "Button variant=filled, rest, light: background-color is oklch(0.6204 0.195 253.83)" }] } }],
     },
     {
+      name: "colour comparison accepts every colour",
+      why: "The tolerance must be tight enough that a pending colour still differs from the reference.",
+      edits: [{ file: "packages/core/spec/computed.ts", replace: "const channelTolerance = 2;", with: "const channelTolerance = 255;" }],
+      steps: [{ run: { tool: "vitest", files: visualOnly }, expect: { fail: [{ file: visualOnly[0], saying: "now holds: mark it holds", test: "Button variant=default, rest, light: background-color is oklch(94% 0.001 286.375)" }] } }],
+    },
+    {
       name: "the reference accent is indirection",
       why: "A visual reference value must be literal so a wrong spec fails before any fixture mounts.",
       edits: [{ file: "packages/core/spec/look/reference.ts", replace: 'const accent = "oklch(0.6204 0.195 253.83)";', with: 'const accent = "var(--osechi-color-blue-6)";' }],

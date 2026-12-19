@@ -46,6 +46,11 @@ test.each([
   ["no declaration from a part without a name or a value", "color; : red; margin:", {}],
   ["the value of a declaration marked important", "color: red !important", { color: "red" }],
   [
+    "an escaped space at the end of a value",
+    "font-family: a\\ ; color: red",
+    { "font-family": "a\\ ", color: "red" },
+  ],
+  [
     "a custom property with an empty value, as a space",
     "--on: ; color: red",
     { "--on": " ", color: "red" },
@@ -94,6 +99,22 @@ test.each([
     "font-family:a\\;b;color:red;display:none",
   ],
   ["a backslash at the end", "color: red\\", "color:red;display:none"],
+  [
+    "an escaped space at the end of a value",
+    "font-family: a\\ ; color: red",
+    "font-family:a\\ ;color:red;display:none",
+  ],
+  [
+    "an escaped space at the end of a property name",
+    "--a\\ : 1; color: red",
+    "--a\\ :1;color:red;display:none",
+  ],
+  ["an escaped tab at the end of a value", "color: a\\\t", "color:a\\\t;display:none"],
+  [
+    "an escaped backslash before a space at the end of a value",
+    "font-family: a\\\\ ; color: red",
+    "font-family:a\\\\;color:red;display:none",
+  ],
   ["a semicolon inside braces", "--x: {a; b}; color: red", "--x:{a; b};color:red;display:none"],
   [
     "a semicolon inside square brackets",

@@ -2,6 +2,7 @@ import type { OsechiComputedColorScheme } from "#/src/computed-color-scheme.ts";
 import { hiddenInAScheme } from "#/src/style-prop-table.ts";
 import { schemeToggles } from "#/src/color-table.ts";
 
+/** @public */
 export const colorSchemeAttribute = "data-osechi-color-scheme";
 
 const cssColorSchemeOf = {
@@ -10,6 +11,7 @@ const cssColorSchemeOf = {
   auto: "light dark",
 } as const;
 
+/** @public */
 export type OsechiColorScheme = keyof typeof cssColorSchemeOf;
 
 export type ColorSchemeOptions = {
@@ -22,6 +24,7 @@ export const systemColorScheme = "auto" satisfies OsechiColorScheme;
 
 export const defaultColorScheme = "light" satisfies OsechiComputedColorScheme;
 
+/** @public */
 export function isColorScheme(value: unknown): value is OsechiColorScheme {
   return typeof value === "string" && Object.hasOwn(cssColorSchemeOf, value);
 }

@@ -77,9 +77,9 @@ export function coveredCellsOf(text: string): string[][] {
     const header = rows.slice(0, index + 1).findLastIndex((line) => line === undefined) + 1;
     if (header === index) return [];
     const cells = (rows[header] ?? "").replace(/^\| | \|$/g, "").split(" | ");
-    const column = cells.indexOf(coveredCodeHeader);
-    if (column === -1) return [];
-    return [[...(row.split(" | ")[column] ?? "").matchAll(backticked)].map(([, path]) => path)];
+    const found = cells.indexOf(coveredCodeHeader);
+    if (found === -1) return [];
+    return [[...(row.split(" | ")[found] ?? "").matchAll(backticked)].map(([, path]) => path)];
   });
 }
 

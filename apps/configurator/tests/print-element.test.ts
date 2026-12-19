@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, test } from "vite-plus/test";
 import { elementOf } from "#/src/element.ts";
 import { canBeUnset, kindOf } from "#/src/kind-of.ts";

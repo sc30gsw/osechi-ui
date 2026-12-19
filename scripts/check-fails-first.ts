@@ -18,6 +18,7 @@ import {
   installBrowsersIn,
   removeWorktree,
   resetWorktree,
+  withTheTreesOwnBin,
 } from "#/scripts/worktree-run.ts";
 
 const usage = "usage: check-fails-first.ts <base commit> <head commit> [<default branch>]";
@@ -53,7 +54,7 @@ async function runIn(tree: string, { tests }: RunPlan): Promise<Observed> {
   return defaultExecute(
     { tool: "vitest", files: tests, passWithNoTests: true },
     tree,
-    cleanEnvironment(),
+    withTheTreesOwnBin(cleanEnvironment(), tree),
   );
 }
 

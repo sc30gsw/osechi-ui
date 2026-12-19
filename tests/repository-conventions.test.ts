@@ -43,7 +43,6 @@ import {
 import { tableLinesOf, uncompactRowsOf } from "#/scripts/rules-table.ts";
 import { parseMarkdown } from "#/scripts/markdown.ts";
 import { validateChecks, type Run, type SkillChecks } from "#/scripts/skill-checks.ts";
-import { storyFilesExcluding, trackedStoryFiles } from "#/scripts/story-files.ts";
 import { repositoryTree } from "#/scripts/run-skill-checks.ts";
 import { writtenForOneAgent } from "#/scripts/agent-kit.ts";
 
@@ -555,19 +554,25 @@ test(
 );
 
 const inlineCode = /`([^`\n]+)`/g;
-const fence = /^\s*```/;
+const openingFence = /^\s*(`{3,}|~{3,})/;
+const closingFence = /^\s*(`{3,}|~{3,})\s*$/;
 const commandSeparator = /&&|\|\||;|\|/;
 const leadingAssignments = /^(?:[A-Z][A-Z0-9_]*=\S*\s+)*/;
 const bareE2eCommand = /^(?:(?:npx|bunx)\s+(?:--yes\s+)?|pnpm\s+(?:exec\s+|dlx\s+)?)?e2e\s+\S/;
 
 function codeOf(text: string): string[] {
-  let fenced = false;
+  let open: string | undefined;
   return text.split("\n").flatMap((line) => {
-    if (fence.test(line)) {
-      fenced = !fenced;
+    if (open === undefined) {
+      open = openingFence.exec(line)?.[1];
+      return open === undefined ? [...line.matchAll(inlineCode)].map(([, code]) => code) : [];
+    }
+    const closing = closingFence.exec(line)?.[1];
+    if (closing !== undefined && closing[0] === open[0] && closing.length >= open.length) {
+      open = undefined;
       return [];
     }
-    return fenced ? [line] : [...line.matchAll(inlineCode)].map(([, code]) => code);
+    return [line, ...[...line.matchAll(inlineCode)].map(([, code]) => code)];
   });
 }
 
@@ -596,6 +601,11 @@ test(
       "Run `E2E_TELEMETRY_DISABLED=1 npx e2e guide setup`.",
       "Bug bash it with `e2e explore`.",
       "```bash\nnpx e2e run apps/a.e2e.ts\n```",
+      "~~~bash\nnpx e2e run apps/a.e2e.ts\n~~~",
+      "## Run `npx e2e doctor` first",
+      "~~~md\nRun `npx e2e run apps/a.e2e.ts`.\n~~~",
+      "- Run it:\n\n  ```bash\n  npx e2e run apps/a.e2e.ts\n  ```",
+      "```\nx\n```bash\nnpx e2e run apps/a.e2e.ts\n```",
     ]) {
       expect(bareE2eCommandsIn(refused), refused).toHaveLength(1);
     }
@@ -606,6 +616,7 @@ test(
       "Read `.agents/skills/e2e/SKILL.md`.",
       "Read the `e2e` skill first.",
       "```bash\nvp run e2e list\n```",
+      "1. Port the test.\n\n    e2e runs it in all three engines.\n",
     ]) {
       expect(bareE2eCommandsIn(passed), passed).toEqual([]);
     }
@@ -756,32 +767,6 @@ test("every feature file line that names a test file and quoted test titles poin
 
   expect(features.length).toBeGreaterThan(0);
   expect(violations).toEqual([]);
-});
-
-test("storyFilesExcluding derives sorted story lists minus named exclusions and refuses stale exclusions, and verify-color-scheme and verify-story-contract cover every tracked story file", async () => {
-  const sample = [
-    "apps/storybook/src/ModalStack.stories.tsx",
-    "apps/storybook/src/Box.stories.tsx",
-  ];
-  expect(storyFilesExcluding(sample)).toEqual([
-    "apps/storybook/src/Box.stories.tsx",
-    "apps/storybook/src/ModalStack.stories.tsx",
-  ]);
-  expect(storyFilesExcluding(sample, ["apps/storybook/src/Box.stories.tsx"])).toEqual([
-    "apps/storybook/src/ModalStack.stories.tsx",
-  ]);
-  expect(() => storyFilesExcluding(sample, ["apps/storybook/src/Missing.stories.tsx"])).toThrow(
-    "Excluded story files do not exist",
-  );
-
-  const allStories = trackedStoryFiles();
-  expect(allStories.length).toBeGreaterThan(0);
-  for (const skill of ["verify-color-scheme", "verify-story-contract"]) {
-    const checks = await checksOfSkill(skill);
-    const covered = new Set(checks.run.flatMap((run) => (run.tool === "vitest" ? run.files : [])));
-    const missing = allStories.filter((file) => !covered.has(file));
-    expect(missing, `${skill}/checks.ts omits tracked stories`).toEqual([]);
-  }
 });
 
 test("stories-loop runs the stories and story spec projects and story-spec.test.ts names the default-value arg fix", () => {

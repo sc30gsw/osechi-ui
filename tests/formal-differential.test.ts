@@ -230,7 +230,7 @@ test(
   },
 );
 
-test("a kernel that ends one tab early and a spec that ignores the wrap each disagree with the model", async () => {
+test("a kernel that ends one tab early and a spec that ignores the wrap each disagree with the model, and stepPastDisabled leaves End to the roving list when the last tab is enabled", async () => {
   const endsEarly = (vars: Parameters<typeof stepOverSuccessors>[0]) =>
     stepOverSuccessors(vars).map(({ label, to }) => {
       const stepped = to.stepped;

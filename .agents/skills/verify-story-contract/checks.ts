@@ -1,5 +1,5 @@
 import { skillChecks } from "#/scripts/skill-checks.ts";
-import { trackedStoryFiles } from "#/scripts/story-files.ts";
+import { storyFiles } from "#/scripts/story-files.ts";
 
 const quickFiles = [
   "apps/storybook/tests/accessibility-scan.test.ts",
@@ -14,7 +14,7 @@ const quickFiles = [
   "packages/core/tests/component-exports.test.ts",
   "tests/rules/workspace-rules.test.ts",
 ];
-const storyFiles = [...trackedStoryFiles(), "apps/storybook/tests/story-spec.test.ts"];
+const storyRunFiles = [...storyFiles, "apps/storybook/tests/story-spec.test.ts"];
 const brokenFile = "apps/storybook/tests/broken-stories.test.ts";
 const controlsFile = "apps/storybook/tests/story-controls.test.ts";
 const coverageFile = "apps/storybook/tests/story-coverage.test.ts";
@@ -28,7 +28,7 @@ const previewFile = "apps/storybook/.storybook/preview.ts";
 export default skillChecks({
   run: [
     { tool: "vitest", files: quickFiles, seed: 1, timeoutMs: 600_000 },
-    { tool: "vitest", files: storyFiles, projects: ["stories*", "story spec"], timeoutMs: 1_200_000 },
+    { tool: "vitest", files: storyRunFiles, projects: ["stories*", "story spec"], timeoutMs: 1_200_000 },
   ],
   breaks: [
     {
@@ -279,7 +279,7 @@ export default skillChecks({
       ],
       steps: [
         {
-          run: { tool: "vitest", files: storyFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 1_200_000 },
+          run: { tool: "vitest", files: storyRunFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 1_200_000 },
           expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "Flex's prop rowGap", test: "every own prop of every component was received by that component, mounted in the canvas of an indexed story" }] },
         },
       ],
@@ -296,7 +296,7 @@ export default skillChecks({
       ],
       steps: [
         {
-          run: { tool: "vitest", files: storyFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 1_200_000 },
+          run: { tool: "vitest", files: storyRunFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 1_200_000 },
           expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "the shared prop tt", test: "every own prop of every component was received by that component, mounted in the canvas of an indexed story" }] },
         },
       ],
@@ -307,7 +307,7 @@ export default skillChecks({
       edits: [{ file: "apps/storybook/every-value.tsx", replace: "<For each={valuesOf(meta, prop)}>", with: '<For each={valuesOf(meta, prop).filter((value) => prop !== "strategy" || value !== "grid")}>' }],
       steps: [
         {
-          run: { tool: "vitest", files: storyFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 1_200_000 },
+          run: { tool: "vitest", files: storyRunFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 1_200_000 },
           expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "Container's prop strategy as grid", test: "every value of every prop whose type is a closed union of literals was received by a component mounted in its story's canvas" }] },
         },
       ],
@@ -330,7 +330,7 @@ export default skillChecks({
       ],
       steps: [
         {
-          run: { tool: "vitest", files: storyFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 1_200_000 },
+          run: { tool: "vitest", files: storyRunFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 1_200_000 },
           expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "Tabs's prop onChange", test: "every prop with behaviour, which its type tells, played" }] },
         },
       ],
@@ -354,7 +354,7 @@ export default skillChecks({
       ],
       steps: [
         {
-          run: { tool: "vitest", files: storyFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 1_200_000 },
+          run: { tool: "vitest", files: storyRunFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 1_200_000 },
           expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "OsechiProvider's prop getStyleNonce", test: "every prop with behaviour, which its type tells, played" }] },
         },
       ],

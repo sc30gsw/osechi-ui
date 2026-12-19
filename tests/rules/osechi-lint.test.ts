@@ -151,7 +151,19 @@ test(
 );
 
 test(
-  "the repository's lint configuration runs the nine osechi rules over packages/*/src and apps/*/src, and over no test",
+  "a runner of fast-check is found as a named import, a re-export, a member of its namespace import by name or by a string, and a destructuring of it, and a property, a type, a shadowed namespace and a name another object holds are not",
+  { tags: ["rule:test-runs-generated-property"] },
+  async () => {
+    const rule = "no-fast-check-runner";
+    expect(await linesFoundIn(rule, fixture(`${rule}.broken.txt`))).toEqual([
+      1, 2, 6, 7, 9, 10, 11, 12, 13, 16,
+    ]);
+    expect(await linesFoundIn(rule, fixture(`${rule}.clean.txt`))).toEqual([]);
+  },
+);
+
+test(
+  "the repository's lint configuration runs the nine osechi rules of the product sources over packages/*/src and apps/*/src, and over no test",
   {
     tags: [
       "rule:no-module-scope-state",

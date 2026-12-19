@@ -5,7 +5,10 @@
     "liftWhen": "the @e2e-dev/web the catalog pins no longer requires playwright-core 1.65.1 exactly",
     "while": {
       "pin": "@e2e-dev/web",
-      "requiresExactly": { "name": "playwright-core", "version": "1.65.1" }
+      "requiresExactly": {
+        "name": "playwright-core",
+        "version": "1.65.1"
+      }
     }
   }
 ]

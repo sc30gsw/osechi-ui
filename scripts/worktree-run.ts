@@ -1,7 +1,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, posix } from "node:path";
+import { delimiter, join, posix } from "node:path";
 import { engineNames } from "#/scripts/browser-engines.mjs";
 import { observedTestsOfE2eReport } from "#/scripts/e2e-report.ts";
 import { cachedBuildVariable } from "#/scripts/repository.ts";
@@ -29,6 +29,14 @@ export function cleanEnvironment(seed?: number): NodeJS.ProcessEnv {
     env.OSECHI_PROPERTY_SEED = String(seed);
   }
   return env;
+}
+
+export function withTheTreesOwnBin(
+  environment: NodeJS.ProcessEnv,
+  worktreeDirectory: string,
+): NodeJS.ProcessEnv {
+  const own = join(worktreeDirectory, "node_modules/.bin");
+  return { ...environment, PATH: [own, environment.PATH].filter(Boolean).join(delimiter) };
 }
 
 export function gitIn(cwd: string, args: readonly string[]): string {

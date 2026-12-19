@@ -90,10 +90,22 @@ function unjudgeable(
   );
 }
 
+const reasonLength = 300;
+
+function reasonOf({ messages }: ObservedTest): string {
+  const [first = ""] = messages;
+  const [line = ""] = first.trim().split("\n");
+  return line.length === 0 ? "" : ` (${line.slice(0, reasonLength)})`;
+}
+
 function failureAtCommit(plan: RunPlan, observed: Observed): string {
   const { tests } = observed;
   const failed = tests.filter(({ state }) => state === "failed");
-  const ofPlan = new Set(failed.filter(({ file }) => plan.tests.includes(file)).map(testNameOf));
+  const ofPlan = new Set(
+    failed
+      .filter(({ file }) => plan.tests.includes(file))
+      .map((test) => `${testNameOf(test)}${reasonOf(test)}`),
+  );
   if (ofPlan.size > 0) {
     return `not every one of its ${testsIn(plan)} passes at the commit, where ${[...ofPlan].join(", ")} fails.`;
   }

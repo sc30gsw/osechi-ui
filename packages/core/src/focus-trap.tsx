@@ -3,6 +3,7 @@ import { children, createEffect, createMemo, untrack } from "solid-js";
 import { createFocusTrap } from "@osechi/primitives";
 import { defaultsOf, withDefaults } from "#/src/parts.ts";
 
+/** @public */
 export type FocusTrapProps = {
   /** The element to hold focus in. The trap renders no element of its own: it holds focus in this one, and does nothing for anything else. */
   children: JSX.Element;
@@ -17,6 +18,7 @@ const isElement = (node: unknown): node is HTMLElement =>
 
 const defaults = defaultsOf<FocusTrapProps>("FocusTrap")({ active: true });
 
+/** @public */
 export function FocusTrap(rawProps: FocusTrapProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const resolved = children(() => props.children);

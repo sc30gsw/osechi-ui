@@ -34,9 +34,15 @@ const ciWorkflow = ".github/workflows/ci.yml";
 const writesPullRequests: Record<string, Record<string, string>> = {
   ".github/workflows/retarget-children.yml": { retarget: "pull-requests: write" },
 };
+const automergeWorkflow = ".github/workflows/automerge.yml";
 const secretsTheWorkflowsRead = ["OSECHI_PRIVATE_TERMS"];
 const evidenceVideoWorkflow = ".github/workflows/evidence-video-pr.yml";
 const webhookSecrets = [webhookUrlVariable, webhookSecretVariable];
+const automergeSecret = "AUTOMERGE_TOKEN";
+const secretsOfAWorkflow: Record<string, string[]> = {
+  [evidenceVideoWorkflow]: webhookSecrets,
+  [automergeWorkflow]: [automergeSecret],
+};
 
 test(
   "no job of any workflow can push to the repository or write to its pull requests or issues: each job's permissions, its own or its workflow's, are written out and grant nothing but read, but the job that retargets the children of a merged pull request, which writes pull requests alone",
@@ -82,18 +88,20 @@ function secretsReadIn(
   ];
 }
 
-test(`no workflow reads a secret but ${secretsTheWorkflowsRead.join(", ")}, by name, and ${evidenceVideoWorkflow} alone reads ${webhookSecrets.join(" and ")} too, so no token that could write reaches a job`, () => {
-  const violations = workflowFiles.flatMap((file) =>
-    secretsReadIn(
-      workflowAt(file),
-      file === evidenceVideoWorkflow
-        ? [...secretsTheWorkflowsRead, ...webhookSecrets]
-        : secretsTheWorkflowsRead,
-    ).map((read) => `${file}: ${read}. Give a job no secret that could write.`),
-  );
+test(
+  `no workflow reads a secret but ${secretsTheWorkflowsRead.join(", ")}, by name, and ${evidenceVideoWorkflow} alone reads ${webhookSecrets.join(" and ")} too and ${automergeWorkflow} alone ${automergeSecret}, so no token that could write reaches another job`,
+  { tags: ["rule:automerge-label-enables-merge"] },
+  () => {
+    const violations = workflowFiles.flatMap((file) =>
+      secretsReadIn(workflowAt(file), [
+        ...secretsTheWorkflowsRead,
+        ...(secretsOfAWorkflow[file] ?? []),
+      ]).map((read) => `${file}: ${read}. Give a job no secret that could write.`),
+    );
 
-  expect(violations).toEqual([]);
-});
+    expect(violations).toEqual([]);
+  },
+);
 
 const secretSpellings: [spelling: string, refused: boolean, workflow: Workflow][] = [
   [

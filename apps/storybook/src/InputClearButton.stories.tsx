@@ -4,6 +4,7 @@ import { expect, fn, userEvent } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
 import { everyValueOf } from "#/every-value.tsx";
+import { clickedOnceWith, subtleLikeTransparent } from "#/story-plays.ts";
 
 const meta = {
   component: InputClearButton,
@@ -18,14 +19,11 @@ type Story = ComponentStory<typeof meta>;
 export const Configurator: Story = configuratorOf(meta);
 
 export const Default: Story = {
-  play: async ({ args, canvas }) => {
-    const button = canvas.getByRole("button", { name: "Clear" });
-    await expect(button).toHaveAttribute("type", "button");
-    await expect(button).toHaveAttribute("data-variant", "transparent");
-    await expect(button).toHaveAttribute("data-size", "sm");
-    await userEvent.click(button);
-    await expect(args.onClick).toHaveBeenCalledOnce();
-  },
+  play: clickedOnceWith("Clear", {
+    type: "button",
+    "data-variant": "transparent",
+    "data-size": "sm",
+  }),
 };
 
 export const InAnInput: Story = {
@@ -96,12 +94,7 @@ export const Enabled: Story = {
 };
 
 export const EveryVariant: Story = everyValueOf(meta, "variant", {
-  alike: [
-    {
-      values: ["subtle", "transparent"],
-      because: { kind: "design", reason: "subtle differs from transparent only while hovered" },
-    },
-  ],
+  alike: [subtleLikeTransparent],
 });
 
 export const EveryDisabled: Story = everyValueOf(meta, "disabled");

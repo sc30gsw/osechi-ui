@@ -10,7 +10,7 @@ import {
   Show,
 } from "solid-js";
 import { CodeView } from "#/src/code-view.tsx";
-import { ControlOf, PendingEdits, ResetCount, squareControl, textFont } from "#/src/controls.tsx";
+import { ControlOf, ReportPendingEdit, ResetCount, squareControl, textFont } from "#/src/controls.tsx";
 import { argSpecsOf, elementOf, propsOf, sameValue } from "#/src/element.ts";
 import { firstProps, groupsOf } from "#/src/groups.ts";
 import { kindOf } from "#/src/kind-of.ts";
@@ -22,7 +22,6 @@ export type ConfiguratorProps = {
   readonly values: Values;
   readonly onChange: (name: string, value: Value | undefined) => void;
   readonly onReset: () => void;
-  /** Lets the reader show the preview in the light or dark scheme apart from the page's. */
   readonly schemeSwitch?: boolean;
 };
 
@@ -111,11 +110,6 @@ export function PreviewOf(props: PreviewOfProps) {
   );
 }
 
-/**
- * A component's prop configurator: its preview, a control for every public prop, and the code
- * that renders the preview. It holds no values of its own: the page binds `values` and the two
- * callbacks to its own state.
- */
 export function Configurator(props: ConfiguratorProps) {
   const element = createMemo(() => elementOf(props.input, props.values));
   const tokens = createMemo(() => snippetTokens(props.input, element()));
@@ -150,7 +144,7 @@ export function Configurator(props: ConfiguratorProps) {
     props.onReset();
   };
   return (
-    <PendingEdits value={reportPending}>
+    <ReportPendingEdit value={reportPending}>
       <ResetCount value={resets}>
         <Box
           component="section"
@@ -261,18 +255,16 @@ export function Configurator(props: ConfiguratorProps) {
           </Flex>
         </Box>
       </ResetCount>
-    </PendingEdits>
+    </ReportPendingEdit>
   );
 }
 
 export type StandaloneConfiguratorProps = {
   readonly input: ConfiguratorInput;
   readonly schemeSwitch?: boolean;
-  /** Told of each value the controls give, after the store takes it. */
   readonly onChange?: (name: string, value: Value | undefined) => void;
 };
 
-/** The configurator with its values in a store of its own, for a page with no other state. */
 export function StandaloneConfigurator(props: StandaloneConfiguratorProps) {
   const [values, setValues] = createStore<Record<string, unknown>>(() => ({
     ...props.input.initial,

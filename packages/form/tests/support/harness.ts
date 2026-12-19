@@ -10,8 +10,6 @@ import { createForm } from "#/src/index.ts";
 const disposers: (() => void)[] = [];
 const diagnostics: { gate?: SolidDiagnosticsGate } = {};
 
-export { flush };
-
 export function mount<T>(create: () => T): T {
   const created = createRoot((dispose) => {
     disposers.push(dispose);
@@ -19,6 +17,10 @@ export function mount<T>(create: () => T): T {
   });
   flush();
   return created;
+}
+
+export function disposeOnUnmount(dispose: () => void): void {
+  disposers.push(dispose);
 }
 
 export const mountForm = ((options?: Parameters<typeof createForm>[0]) =>

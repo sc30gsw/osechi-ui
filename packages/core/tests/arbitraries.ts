@@ -63,12 +63,14 @@ export const ownAttributeKeys = [
   "id",
 ] as const;
 
-const unwrittenAttributeValue: fc.Arbitrary<unknown> = fc.constantFrom(
+export const unwrittenAttributeValues: readonly unknown[] = [
   undefined,
   null,
   { nested: 1 },
   ["item"],
-);
+];
+
+const unwrittenAttributeValue: fc.Arbitrary<unknown> = fc.constantFrom(...unwrittenAttributeValues);
 
 export const stringAttributes = fc
   .tuple(

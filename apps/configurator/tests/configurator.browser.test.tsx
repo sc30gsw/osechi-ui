@@ -1,7 +1,7 @@
 import { render } from "@solidjs/web";
 import axe from "axe-core";
 import { createSignal, createStore, flush } from "solid-js";
-import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vite-plus/test";
+import { afterEach, beforeAll, beforeEach, expect, onTestFinished, test, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { copiedLabel, copyFailedLabel, copyLabel, resetLabel } from "#/src/code-view.tsx";
 import { Configurator, groupsAttribute, PreviewOf, schemeLabel } from "#/src/Configurator.tsx";
@@ -51,6 +51,21 @@ function mount(
 
 function code(host: HTMLElement): string {
   return host.querySelector("pre")?.textContent ?? "";
+}
+
+type CopyLabels = { status: string; button: string };
+
+function watchCopyLabels(host: HTMLElement, copy: HTMLElement | undefined): () => CopyLabels[] {
+  const seen: CopyLabels[] = [];
+  const observer = new MutationObserver(() => {
+    seen.push({
+      status: host.querySelector('[role="status"]')?.textContent ?? "",
+      button: copy?.textContent ?? "",
+    });
+  });
+  observer.observe(host, { subtree: true, childList: true, characterData: true });
+  onTestFinished(() => observer.disconnect());
+  return () => seen;
 }
 
 function preview(host: HTMLElement): Element {
@@ -313,14 +328,14 @@ test("by the keyboard alone, Space flips a switch, arrows move a closed union's 
   const writes = vi
     .spyOn(navigator.clipboard, "writeText")
     .mockImplementation(async (text) => void copied.push(text));
+  const shown = watchCopyLabels(host, copy);
   copy?.focus();
   await userEvent.keyboard("{Enter}");
-  await expect.poll(() => host.querySelector('[role="status"]')?.textContent).toBe(copiedLabel);
+  await expect.poll(() => shown()).toContainEqual({ status: copiedLabel, button: copiedLabel });
   expect(copied).toEqual([code(host)]);
-  expect(copy?.textContent).toBe(copiedLabel);
   writes.mockImplementation(() => Promise.reject(new Error("refused")));
   copy?.click();
-  await expect.poll(() => host.querySelector('[role="status"]')?.textContent).toBe(copyFailedLabel);
+  await expect.poll(() => shown().map(({ status }) => status)).toContain(copyFailedLabel);
   writes.mockRestore();
 });
 

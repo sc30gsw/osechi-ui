@@ -29,6 +29,7 @@ function everyE2eListing(): E2eListing {
   const listings = [
     e2eListing([]),
     e2eListing(["--config", "e2e.dev.config.ts"]),
+    e2eListing(["--config", "e2e.agents.config.ts"]),
     e2eListing(["--config", "e2e.storybook.config.ts"]),
     e2eListing(["--config", "e2e.stylex.config.ts"]),
   ];

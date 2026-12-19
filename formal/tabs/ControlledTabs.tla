@@ -23,7 +23,7 @@ PressOn(tab) == IF tab # refused THEN Ask(tab) ELSE UNCHANGED asked
 Click(tab) ==
   /\ asked = Undefined
   /\ IsEnabled(List, tab)
-  /\ stop' = IF tab # focused THEN (IF value = Null THEN 0 ELSE value) ELSE stop
+  /\ stop' = tab
   /\ focused' = tab
   /\ PressOn(tab)
   /\ UNCHANGED <<size, follows, refused, value>>

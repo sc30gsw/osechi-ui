@@ -16,16 +16,18 @@ const receipts = fc.array(
   { minLength: 1, maxLength: 6 },
 );
 
-test("the entries of a receipt line are the receipts it was written from", () => {
-  assertProperty(
+test("the entries of a receipt line are the receipts it was written from", async (context) => {
+  await assertProperty(
+    context,
     fc.property(receipts, (written) => {
       expect(entriesOfReceiptLine(receiptLineOf(written))).toEqual(written);
     }),
   );
 });
 
-test("a shard receipt line reads back as its shard, its count and its receipt", () => {
-  assertProperty(
+test("a shard receipt line reads back as its shard, its count and its receipt", async (context) => {
+  await assertProperty(
+    context,
     fc.property(
       receipts,
       fc.integer({ min: 1, max: 9 }),

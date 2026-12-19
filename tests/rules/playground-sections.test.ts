@@ -34,12 +34,11 @@ function sectionProblems(file: string, source: ts.SourceFile): string[] {
       : [],
   );
   const { functions, types } = found;
-  const others = [
-    ...found.others.filter(
-      (exported) => !lists.some((list) => list.getText().startsWith(exported)),
-    ),
-    ...listed,
-  ];
+  const remaining = [...found.others];
+  for (const list of lists) {
+    remaining.splice(remaining.indexOf(list.getText().split("\n")[0]), 1);
+  }
+  const others = [...remaining, ...listed];
   const extra = [...functions, ...types, ...others].filter((exported) => exported !== name);
   const calls = descendants(source).filter((node) => isCallTo(node, "placeOnPage"));
   const placed = calls.some((call) => placesItself(call, name));
@@ -151,6 +150,15 @@ test("the section rule passes a section file that exports its component in an ex
     .replace("export function", "function")
     .replace("\nplaceOnPage", "\nexport { LoaderSection };\nplaceOnPage");
   expect(sectionProblems(loaderFile, parseText(listed, ".tsx"))).toEqual([]);
+});
+
+test("the section rule refuses a section file that exports a name another export starts with, beside an export list", () => {
+  const listed = loader
+    .replace("export function", "function")
+    .replace("\nplaceOnPage", "\nexport { LoaderSection };\nexport const e = 1;\nplaceOnPage");
+  expect(sectionProblems(loaderFile, parseText(listed, ".tsx")).join("\n")).toContain(
+    "it also exports e.",
+  );
 });
 
 test("the section rule refuses a section file whose export list names a helper", () => {

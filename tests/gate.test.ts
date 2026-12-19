@@ -56,7 +56,7 @@ const rightDescription = statusDescription(head, manifest, inventory);
 
 describe("what each required check must be for the gate to pass", () => {
   test(
-    "the gate passes only when every required check has completed with success on a run of GitHub Actions, and names each that has not",
+    "the gate passes only when every gated check has completed with success on a run of GitHub Actions, and names each that has not",
     { tags: ["rule:pull-request-gate-requires-checks"] },
     () => {
       expect(evaluateGate(input()).verdict).toBe("pass");
@@ -450,7 +450,7 @@ describe("check-gate.ts against a stand-in for the API", () => {
     async () => {
       const green = await runAgainst({ pullHead: head, runs: allGreen() });
       expect(green.status).toBe(0);
-      expect(green.stdout).toContain(`gate: every required check passed on ${head}.`);
+      expect(green.stdout).toContain(`gate: every gated check passed on ${head}.`);
 
       const failed = await runAgainst({
         pullHead: head,

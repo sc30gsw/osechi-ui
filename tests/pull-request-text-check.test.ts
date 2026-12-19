@@ -419,7 +419,7 @@ describe("the text check", () => {
 
   test(
     "with --ignore-footer leaves out the footer problem alone, and reads a body whose lines end in carriage returns as GitHub sends it",
-    { tags: ["rule:pull-request-text-one-minute"] },
+    { tags: ["rule:pull-request-text-job"] },
     async () => {
       await inScratchPullRequest(({ git, check }) => {
         git(
@@ -455,7 +455,7 @@ describe("the text check", () => {
 
   test(
     "with --ignore-footer reads the body as the cloud environment leaves it, with its rewritten tail left out of the line count",
-    { tags: ["rule:pull-request-text-one-minute"] },
+    { tags: ["rule:pull-request-text-job"] },
     async () => {
       await inScratchPullRequest(({ head, check }) => {
         const local = bodyWith(minimal, undefined, head);

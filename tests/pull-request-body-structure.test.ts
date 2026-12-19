@@ -20,7 +20,7 @@ const evidenceBlock = (sha: string) =>
 describe("a body's structure", () => {
   test(
     "does not count the lines of the evidence-video marker and blocks the owner's bot writes",
-    { tags: ["rule:pull-request-body-structure"] },
+    { tags: ["rule:pull-request-text-one-minute"] },
     () => {
       const base = bodyWith(minimal);
       const spare = lineLimit - base.trimEnd().split("\n").length;
@@ -36,7 +36,7 @@ describe("a body's structure", () => {
 
   test(
     "counts an evidence-video block whose lines are not the shape the bot writes, and the blocks past the fourth",
-    { tags: ["rule:pull-request-body-structure"] },
+    { tags: ["rule:pull-request-text-one-minute"] },
     () => {
       const base = bodyWith(minimal);
       const spare = lineLimit - base.trimEnd().split("\n").length;
@@ -65,8 +65,8 @@ describe("a body's structure", () => {
       [section, `***${section}:*** Text.`],
     ]),
   )(
-    "fails a bold line that names the section %s with %j in place of its heading",
-    { tags: ["rule:pull-request-body-structure"] },
+    "fails a bold line that names the section %s with %j in place of its heading. It does not see a heading in disguise under another bold word, a list item that holds more than one fact, or a numbered run-on written as 1. or with a letter. It reads a table or link line as text",
+    { tags: ["rule:pull-request-text-one-minute"] },
     ([section, line]) => {
       const body = withScope(bodyWith(minimal), `${line}\n`);
 
@@ -76,7 +76,7 @@ describe("a body's structure", () => {
 
   test(
     "lets a bold word start a line when it names no section, and a section's own heading stand",
-    { tags: ["rule:pull-request-body-structure"] },
+    { tags: ["rule:pull-request-text-one-minute"] },
     () => {
       const body = withScope(
         bodyWith(minimal),
@@ -92,7 +92,7 @@ describe("a body's structure", () => {
     ["（1）a（2）b", "Text.\n（1）a、（2）b"],
   ])(
     "fails a paragraph that numbers its items %s",
-    { tags: ["rule:pull-request-body-structure"] },
+    { tags: ["rule:pull-request-text-one-minute"] },
     ([, text]) => {
       const body = withScope(bodyWith(minimal), `${text}\n`);
 
@@ -116,8 +116,8 @@ describe("a body's structure", () => {
     ["a second paragraph of a numbered item", "1. First.\n\n   It does (1) a and (2) b.\n"],
     ["a quote", "> We do (1) x and (2) y.\n"],
   ])(
-    "lets %s hold a number in parentheses",
-    { tags: ["rule:pull-request-body-structure"] },
+    "lets %s hold a number in parentheses. A quote line, and a line indented two spaces or more under a list item, is read as part of the list, so it is exempt from the numbered-items check and not from the bold one. A list nested under a quote is read as that quote",
+    { tags: ["rule:pull-request-text-one-minute"] },
     ([, text]) => {
       expect(problems(withScope(bodyWith(minimal), text))).toEqual([]);
     },
@@ -128,7 +128,7 @@ describe("a body's structure", () => {
     ["a nested item", "- Notes:\n\n    - **Tradeoffs:** we drop X.\n"],
   ])(
     "fails a bold section name in %s",
-    { tags: ["rule:pull-request-body-structure"] },
+    { tags: ["rule:pull-request-text-one-minute"] },
     ([, text]) => {
       expect(problems(withScope(bodyWith(minimal), text)).join("\n")).toContain(
         'Write it as the heading "## Tradeoffs"',

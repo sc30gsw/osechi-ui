@@ -374,7 +374,7 @@ test(
 
 test(
   "open-pull-request asks in step 7 for the Specification section after What changed, which pstack's playbook does not name",
-  { tags: ["rule:pull-request-specification-section"] },
+  { tags: ["rule:pull-request-text-one-minute"] },
   () => {
     expect(partsOf(read(openPullRequest)).get("7. Open it")).toContain(
       "The body also has a `## Specification` section after `## What changed`, which the playbook does not name.",
@@ -394,7 +394,7 @@ test(
 
 test(
   "open-pull-request says in step 7 that the text check refuses a body that links or holds a video without the marker line",
-  { tags: ["rule:pull-request-video-marker"] },
+  { tags: ["rule:pull-request-text-one-minute"] },
   () => {
     expect(partsOf(read(openPullRequest)).get("7. Open it")).toContain(
       "The text check below refuses a body whose Video line links a video, or that holds such a block, without the marker line.",

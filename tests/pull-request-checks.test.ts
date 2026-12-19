@@ -459,7 +459,7 @@ describe("the text of a pull request", () => {
   );
 
   test(
-    "passes review lines that name the one commit after the reviewed head when it changes only AGENTS.md and .agents/rules and the lines state that head beside it, and fails any other commit written so",
+    "passes review lines that name the one commit after the reviewed head when it changes only AGENTS.md and .agents/rules and the lines state that head beside it, and fails any other commit written so. It does not see which round wrote a review line, what a review's AGENTS.md commit leaves open or changes, or a review line that spaces or breaks the words reviewed at differently, which it reads as naming its commit alone",
     { tags: ["rule:pull-request-text-one-minute"] },
     () => {
       const statements: After = ["AGENTS.md"];
@@ -632,7 +632,7 @@ describe("the text of a pull request", () => {
     ["models/Tabs.tla", true],
     ["models/Tabs.cfg", true],
   ])(
-    "fails a pull request that changes %s with no mermaid chart in Verification, or without naming the model there",
+    "fails a pull request that changes %s with no mermaid chart in Verification, or without naming the model there. It asks no chart for an edit to a module a model imports",
     (file, isModel) => {
       const changes = changesOf([file]);
       const charted = inVerification(bodyWith(minimal), chart);
@@ -808,8 +808,8 @@ describe("the Specification section of a pull request", () => {
   );
 
   test(
-    "is asked of every body, after What changed, with a line of prose outside code spans",
-    { tags: ["rule:pull-request-specification-section"] },
+    "is asked of every body, after What changed, with a line of prose outside code spans. It does not see whether the prose is Japanese, speaks as a user, has one bullet per feature or gives an example, and it counts a heading of level 3 or deeper inside the section as prose. It starts a section only at an ATX heading or a top-level setext heading underlined with =, so a body can hide a section behind any other setext heading, or one after an HTML block or a comment that spans lines",
+    { tags: ["rule:pull-request-text-one-minute"] },
     () => {
       const unspecified = bodyWith(sections.filter((section) => section !== "Specification"));
       const onlyCode = specified.replace(
@@ -921,8 +921,8 @@ describe("the video lines of a pull request", () => {
   const core = ["packages/core/src/Tabs.tsx"];
 
   test(
-    "asks for the evidence-video marker line when a Video line links a video or the body holds an attached video block",
-    { tags: ["rule:pull-request-video-marker"] },
+    "asks for the evidence-video marker line when a Video line links a video or the body holds an attached video block. It does not see whether the marker sits next to the Video line, whether a URL serves a video, or that a marker or block sits inside fenced code, which it counts. A not recorded line asks for no marker, even when its reason holds a URL. It cannot read the docs repository, so it does not see a video in notes/evidence/pr-<N>/ that the body neither links nor holds",
+    { tags: ["rule:pull-request-text-one-minute"] },
     () => {
       const recorded = `${videoLine}verify-playground ${reviewed} ${url}`;
       const notRecorded = `${videoLine}verify-playground not recorded: no drive reaches it`;

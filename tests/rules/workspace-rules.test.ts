@@ -406,11 +406,11 @@ test("the TypeScript API rule flags each way a file can load typescript, and an 
   const file = "tests/typescript-api-imports.ts";
   const lines = [
     'import ts from "typescript";',
-    'import { API } from "typescript/unstable/sync";',
-    'export { SyntaxKind } from "typescript/unstable/ast";',
+    'import { API } from "typescript/sync";',
+    'export { SyntaxKind } from "typescript/ast";',
     'const later = await import("typescript");',
     'const required = require("typescript");',
-    'type Tree = import("typescript/unstable/ast").Node;',
+    'type Tree = import("typescript/ast").Node;',
     'import { parse } from "#/scripts/syntax.ts";',
     'const named = "typescript";',
   ];

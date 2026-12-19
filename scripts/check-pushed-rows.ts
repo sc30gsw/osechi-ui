@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import {
   type AgentsSources,
@@ -14,17 +15,41 @@ function showAt(tip: string, path: string): string {
   return run.status === 0 ? run.stdout : "";
 }
 
-function sourcesAt(tip: string): AgentsSources | undefined {
-  const listing = gitRun(["ls-tree", tip, `${rulesFolder}/`]).stdout.trim();
-  if (listing === "") return undefined;
-  const entries = listing.split("\n").map((line) => {
-    const [meta = "", path = ""] = line.split("\t");
-    return { isFile: meta.split(" ")[1] === "blob", name: path.slice(rulesFolder.length + 1) };
+function blobTexts(ids: readonly string[]): string[] {
+  const { stdout } = spawnSync("git", ["cat-file", "--batch"], {
+    input: `${ids.join("\n")}\n`,
+    maxBuffer: 1 << 28,
   });
-  const files = entries.filter(({ isFile, name }) => isFile && name !== pageFile);
+  const texts: string[] = [];
+  let at = 0;
+  for (const id of ids) {
+    const lineEnd = stdout.indexOf("\n", at);
+    const size = Number(stdout.subarray(at, lineEnd).toString().split(" ")[2]);
+    if (lineEnd < 0 || Number.isNaN(size))
+      throw new Error(`git cat-file --batch has no blob ${id}`);
+    texts.push(stdout.subarray(lineEnd + 1, lineEnd + 1 + size).toString("utf8"));
+    at = lineEnd + 2 + size;
+  }
+  return texts;
+}
+
+function sourcesAt(tip: string): AgentsSources | undefined {
+  const listing = gitRun(["ls-tree", "-z", tip, `${rulesFolder}/`]).stdout;
+  if (listing === "") return undefined;
+  const entries = listing
+    .split("\0")
+    .filter((line) => line !== "")
+    .map((line) => {
+      const [meta = "", path = ""] = line.split("\t");
+      const [, type, id = ""] = meta.split(" ");
+      return { isFile: type === "blob", id, name: path.slice(rulesFolder.length + 1) };
+    });
+  const files = entries.filter(({ isFile }) => isFile);
+  const texts = blobTexts(files.map(({ id }) => id));
+  const textOf = new Map(files.map(({ name }, index) => [name, texts[index] ?? ""]));
   return {
-    page: showAt(tip, `${rulesFolder}/${pageFile}`),
-    rules: new Map(files.map(({ name }) => [name, showAt(tip, `${rulesFolder}/${name}`)])),
+    page: textOf.get(pageFile) ?? "",
+    rules: new Map([...textOf].filter(([name]) => name !== pageFile)),
     folders: entries.filter(({ isFile }) => !isFile).map(({ name }) => name),
   };
 }

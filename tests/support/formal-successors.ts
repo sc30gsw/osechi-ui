@@ -68,7 +68,7 @@ export function rovingSuccessors(vars: Vars): Successor[] {
     label,
     to: { ...vars, selected: next.selected, focused: next.focused, inPanel: false, last },
   });
-  const inPanel = vars.inPanel === true;
+  const inPanel = booleanIn(vars.inPanel, where);
   return [
     ...tabsOf(list).flatMap((tab) =>
       isEnabled(list, tab) ? [become(`click_${tab}`, afterClick(list, before, tab), "click")] : [],
@@ -382,10 +382,11 @@ export function modalStackSuccessors(vars: Vars): Successor[] {
 const stopEvents = ["mount", "change", "settle", "unmount"] as const satisfies readonly StopEvent[];
 
 export function transitionStopSuccessors(vars: Vars): Successor[] {
+  const where = "TransitionStop";
   const stop = {
-    alive: vars.alive === true,
-    keeps: vars.keeps === true,
-    stopped: vars.stopped === true,
+    alive: booleanIn(vars.alive, where),
+    keeps: booleanIn(vars.keeps, where),
+    stopped: booleanIn(vars.stopped, where),
   };
   return [
     ...stopEvents.flatMap((event) => {

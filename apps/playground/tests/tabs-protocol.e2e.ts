@@ -11,6 +11,7 @@ import { manuallyOpenedTest as test } from "#/tests/support/e2e-playground.ts";
 import { type Key, keys } from "#/tests/support/formal.ts";
 import { pressKey } from "#/tests/support/press-key.ts";
 import { consoleProblemsSinceLastAsked, opened } from "#/tests/support/opening.ts";
+import { lateRead, lateReadWait } from "#/tests/support/late-read.ts";
 import { hydrationTimeout, pageDidNotBecomeReady } from "#/tests/support/readiness.ts";
 import {
   clickMissedItsTab,
@@ -43,6 +44,7 @@ const scrollAwayFromThePointer = 200;
 const notATab = "a tab the list does not have";
 const unrenderedList = "<main><p>no list of tabs yet</p></main>";
 const failsWithin = 5_000;
+const pastTheBudget = 1_500;
 const neverHydratesTestTimeout = 30_000;
 type Model = NamedSelection & { list: NamedRovingList };
 type Real = { page: Page; readyAt: number; url: string };
@@ -61,6 +63,20 @@ async function rejectionText(work: Promise<unknown>): Promise<string> {
   }
 }
 
+async function holdsItsNextRead(page: Page, milliseconds: number): Promise<void> {
+  await page.evaluate((hold) => {
+    const original: (selectors: string) => NodeListOf<Element> = Reflect.get(
+      Element.prototype,
+      "querySelectorAll",
+    );
+    Reflect.set(Element.prototype, "querySelectorAll", function (this: Element, selectors: string) {
+      Reflect.set(Element.prototype, "querySelectorAll", original);
+      for (const end = Date.now() + hold; Date.now() < end;);
+      return original.call(this, selectors);
+    });
+  }, milliseconds);
+}
+
 async function expectAgreement(model: Model, { page, readyAt }: Real): Promise<void> {
   const { name: list } = model.list;
   const expected = {
@@ -70,24 +86,44 @@ async function expectAgreement(model: Model, { page, readyAt }: Real): Promise<v
   };
   const firstPoll = performance.now();
   let last: TabsSnapshot | undefined;
+  let inFlight: Promise<TabsSnapshot> | undefined;
   try {
     await expect
       .poll(
         async () => {
-          last = await snapshotOf(page, list);
+          inFlight = snapshotOf(page, list);
+          last = await inFlight;
           return stateFrom(last.lists, list);
         },
         { timeout: 1_000, intervals: [50] },
       )
       .toMatchObject(expected);
   } catch (cause) {
+    const late = last === undefined ? await lateRead(inFlight, lateReadWait) : undefined;
+    if (late !== undefined) last = late;
+    if (late !== undefined && agrees(late, list, expected)) {
+      return checkTheRest(model, late);
+    }
     throw new Error(
       `${list}: the page does not agree with the model, which expects ${JSON.stringify(expected)}. It first polled ${Math.round(firstPoll - readyAt)} ms after the page was ready, and gave up ${Math.round(performance.now() - firstPoll)} ms later. The page showed ${last === undefined ? "nothing: no snapshot of it came back" : JSON.stringify(last)}.`,
       { cause },
     );
   }
   if (last === undefined) throw new Error(`${list}: the poll agreed with no snapshot of the page.`);
-  const { active, ariaSelected, tabStops } = stateFrom(last.lists, list);
+  return checkTheRest(model, last);
+}
+
+function agrees(snapshot: TabsSnapshot, list: string, expected: object): boolean {
+  try {
+    expect(stateFrom(snapshot.lists, list)).toMatchObject(expected);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function checkTheRest(model: Model, snapshot: TabsSnapshot): void {
+  const { active, ariaSelected, tabStops } = stateFrom(snapshot.lists, model.list.name);
   expect(
     active,
     "the tabs that carry data-active are the ones whose aria-selected is true",
@@ -597,6 +633,53 @@ describe("the tabs protocol", { tags: ["ported"] }, () => {
     }
     expect(failure).toContain(notATab);
   });
+
+  test(
+    "a first read that the page holds past the poll's budget and returns within the wait is judged as a snapshot, and agrees",
+    { tags: ["rule:generated-check-tabs-disagreement"] },
+    async ({ app, browser }) => {
+      const page = await livePage(app, browser);
+      const [list] = namedLists;
+      if (list === undefined) throw new Error("the playground renders no list of tabs.");
+      await opened(page, playgroundUrl(app), "hydrated");
+      await holdsItsNextRead(page, pastTheBudget);
+
+      await expectAgreement(atTheStartOf(list), {
+        page,
+        readyAt: performance.now(),
+        url: playgroundUrl(app),
+      });
+    },
+  );
+
+  test(
+    "a first read that the page holds past the poll's budget and returns within the wait says what the page showed when it disagrees",
+    { tags: ["rule:generated-check-tabs-disagreement"] },
+    async ({ app, browser }) => {
+      const page = await livePage(app, browser);
+      const [list] = namedLists;
+      if (list === undefined) throw new Error("the playground renders no list of tabs.");
+      const model = atTheStartOf(list);
+      model.focused = notATab;
+      await opened(page, playgroundUrl(app), "hydrated");
+      await holdsItsNextRead(page, pastTheBudget);
+      const asked = performance.now();
+
+      const failure = await expectAgreement(model, {
+        page,
+        readyAt: asked,
+        url: playgroundUrl(app),
+      }).then(
+        () => "",
+        (error: unknown) => String(error),
+      );
+
+      expect(performance.now() - asked).toBeLessThan(failsWithin);
+      expect(failure).toContain(notATab);
+      expect(failure).toContain("readyState");
+      expect(failure).not.toContain("no snapshot of it came back");
+    },
+  );
 
   test(
     "a disagreement on a page that renders no such list of tabs says what the page showed, well within the test's timeout",

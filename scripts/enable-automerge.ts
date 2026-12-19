@@ -97,13 +97,15 @@ if (action === "unlabeled") {
 }
 
 const base = field(pull, "base");
-const headSha = textAt(field(pull, "head"), "sha");
+const head = field(pull, "head");
+const headSha = textAt(head, "sha");
+const headRepositoryName = field(field(head, "repo"), "full_name");
 const reading: PullReading = {
   state: textAt(pull, "state"),
   draft: field(pull, "draft") === true,
   baseRef: textAt(base, "ref"),
   baseRepository: textAt(field(base, "repo"), "full_name"),
-  headRepository: textAt(field(field(pull, "head"), "repo"), "full_name"),
+  headRepository: typeof headRepositoryName === "string" ? headRepositoryName : undefined,
 };
 
 if (action !== "labeled" && reading.state !== "open") {

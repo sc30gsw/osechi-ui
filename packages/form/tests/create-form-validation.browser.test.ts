@@ -1,3 +1,4 @@
+import { flush } from "solid-js";
 import { describe, expect, expectTypeOf, test, vi } from "vite-plus/test";
 import {
   formRootRule,
@@ -14,7 +15,7 @@ import {
   schemaResolver,
   type StandardSchema,
 } from "#/src/index.ts";
-import { flush, mountForm } from "#/tests/support/harness.ts";
+import { mountForm } from "#/tests/support/harness.ts";
 
 const fruits = {
   banana: (value: string) => (value !== "test-banana" ? "invalid banana" : null),

@@ -1,5 +1,6 @@
 import { resolve, sep } from "node:path";
-import { API, type Checker, type CompilerOptions } from "typescript/unstable/sync";
+import { serverFS } from "typescript/fs";
+import { API, type Checker, type CompilerOptions } from "typescript/sync";
 import type { Node, SourceFile } from "#/scripts/syntax/ast.ts";
 
 type CompileError = { readonly code: number; readonly text: string };
@@ -34,8 +35,14 @@ function normalised(file: string): string {
 function startedCompiler(): API {
   compiler ??= new API({
     fs: {
-      readFile: (file) => virtualFiles.get(normalised(file)),
-      fileExists: (file) => (virtualFiles.has(normalised(file)) ? true : undefined),
+      directoryExists: serverFS.useOS,
+      getAccessibleEntries: serverFS.useOS,
+      realpath: serverFS.useOS,
+      stat: serverFS.useOS,
+      writeFile: serverFS.useOS,
+      removeFile: serverFS.useOS,
+      readFile: (file) => virtualFiles.get(normalised(file)) ?? serverFS.useOS,
+      fileExists: (file) => (virtualFiles.has(normalised(file)) ? true : serverFS.useOS),
     },
   });
   return compiler;
@@ -52,9 +59,8 @@ function openProject(rootFiles: readonly string[], compilerOptions: CompilerOpti
     config,
     JSON.stringify({ extends: sharedSettings, compilerOptions, files: rootFiles }),
   );
-  const api = startedCompiler();
-  const snapshot = api.updateSnapshot({ openProjects: [config] });
-  const project = snapshot.getProject(config);
+  const snapshot = startedCompiler().createSnapshot({ openProjects: [config] });
+  const project = snapshot.getConfiguredProject(config);
   if (!project) throw new Error(`${rootFiles.join(", ")}: TypeScript opened no program for these.`);
   return {
     sourceFile: (file) => project.program.getSourceFile(normalised(file)),
@@ -70,7 +76,6 @@ function openProject(rootFiles: readonly string[], compilerOptions: CompilerOpti
       ].map(({ code, text }) => ({ code, text }));
     },
     dispose: () => {
-      api.updateSnapshot({ closeProjects: [config] }).dispose();
       snapshot.dispose();
       virtualFiles.delete(config);
     },
@@ -111,7 +116,7 @@ export function parseText(text: string, extension: string): SourceFile {
 
 export function rereadFiles(files: readonly string[]): void {
   startedCompiler()
-    .updateSnapshot({ fileChanges: { changed: files.map(normalised) } })
+    .createSnapshot({ fileNotifications: { changed: files.map(normalised) } })
     .dispose();
 }
 

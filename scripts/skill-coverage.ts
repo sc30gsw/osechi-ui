@@ -5,7 +5,11 @@ import { join } from "node:path";
 import { sharedSkills } from "#/scripts/agent-kit.ts";
 import { git, pathsIn } from "#/scripts/git.ts";
 import type { SkillCoverage } from "#/scripts/pull-request-text.ts";
-import { coveredDigest, coveredPathsForDigest } from "#/scripts/verification-skills.ts";
+import {
+  coveredDigest,
+  coveredPathsForDigest,
+  verificationSkillPrefix,
+} from "#/scripts/verification-skills.ts";
 
 export type TreeRead = { directory: string; objectIds: Map<string, string> };
 type CommitTree = { commit: string; tree: TreeRead };
@@ -49,7 +53,9 @@ function checkSkillsAt(commit: string): string[] {
   return pathsIn(git(["ls-tree", "-r", "--name-only", "-z", commit, "--", sharedSkills]))
     .flatMap((path) => {
       const parts = path.split("/");
-      return parts.length === 4 && parts[3] === "checks.ts" && parts[2]?.startsWith("verify-")
+      return parts.length === 4 &&
+        parts[3] === "checks.ts" &&
+        parts[2]?.startsWith(verificationSkillPrefix)
         ? [parts[2]]
         : [];
     })

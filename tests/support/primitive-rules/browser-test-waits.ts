@@ -64,7 +64,7 @@ const browserTestWaits: Rule = (library) =>
       .filter((node) => waitsByItself(library, node))
       .map(
         (node) =>
-          `${testAt(library, file, source, node)}: ${firstLine(node)}: poll with engineWait, wait with reported, or assert that nothing happened once witnessed has seen a control, all from tests/support/dom.ts.`,
+          `${testAt(library, file, node)}: ${firstLine(node)}: poll with engineWait, wait with reported, or assert that nothing happened once witnessed has seen a control, all from tests/support/dom.ts.`,
       ),
   );
 

@@ -284,7 +284,7 @@ function objectIdAtHead(root: string, path: string): string | undefined {
   return run.status === 0 ? run.stdout.trim() : undefined;
 }
 
-export function coveredDigestForSkill(root: string, skill: string) {
+function coveredDigestForSkill(root: string, skill: string) {
   const text = gitIn(root, ["show", `HEAD:${join(".agents/skills", skill, "SKILL.md")}`]);
   const paths = coveredPathsForDigest(text, root, skill);
   return {

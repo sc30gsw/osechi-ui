@@ -72,7 +72,7 @@ function scratchHookRepository(): {
   };
 }
 
-test("pure commit-message helpers strip default and custom scissors, extract subjects and committer emails, and parse session trailers case-insensitively", () => {
+test("pure commit-message helpers strip default and custom scissors, extract subjects and committer emails, parse session trailers case-insensitively, and refuse a fix that changes no verification file but not a merge named fix:", () => {
   const message = [
     "# comment",
     "fix(core): guard input",

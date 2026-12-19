@@ -5,6 +5,7 @@ import type { OsechiTheme } from "#/src/create-theme.ts";
 import { isWritableValue } from "#/src/css-syntax.ts";
 import { warnInTheBrowserDuringDevelopment } from "#/src/development-warning.ts";
 
+/** @public */
 export type OsechiCssVariables = {
   /** Custom properties that hold in both schemes. */
   variables?: Readonly<Record<string, string>>;
@@ -14,7 +15,10 @@ export type OsechiCssVariables = {
   dark?: Readonly<Record<string, string>>;
 };
 
-/** Receives the provider's theme, merged over the providers around it, and returns custom properties the provider writes, or nothing to write none, on its selector and on every colour-scheme element below it. */
+/**
+ * Receives the provider's theme, merged over the providers around it, and returns custom properties the provider writes, or nothing to write none, on its selector and on every colour-scheme element below it.
+ * @public
+ */
 export type OsechiCssVariablesResolver = (theme: OsechiTheme) => OsechiCssVariables | undefined;
 
 const customPropertyName = /^--[\w-]+$/;

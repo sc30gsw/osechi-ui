@@ -1,6 +1,7 @@
 import type { StoryIndexEntry } from "storybook/internal/types";
 import { beforeAll, describe, expect, inject, type ProvidedContext, test } from "vite-plus/test";
 import { enginesToVerify } from "../../../scripts/browser-engines.mjs";
+import { storyFiles } from "../../../scripts/story-files.ts";
 import {
   isRunByTheProject,
   refuseARunWithoutTheStoriesProjects,
@@ -24,6 +25,34 @@ beforeAll(async () => {
   refuseARunWithoutTheStoriesProjects(run);
   stories = await storyIndex();
 }, indexTimeout);
+
+test(
+  "the story files the check skills run, which scripts/story-files.ts reads from Storybook's main config and the files git tracks, are the files of every story Storybook indexes",
+  { tags: ["rule:check-skills-run-every-story"] },
+  () => {
+    const indexed = [...new Set(stories.map(storyFileOf))].sort();
+
+    const untracked = indexed.filter((file) => !storyFiles.includes(file));
+    const indexedNowhere = storyFiles.filter((file) => !indexed.includes(file));
+
+    expect(indexed.length).toBeGreaterThan(0);
+    expect(storyFiles, "storyFiles lists each file once, in order").toEqual(
+      [...new Set(storyFiles)].sort(),
+    );
+    expect
+      .soft(
+        untracked,
+        "Storybook indexes these story files and git does not track them: git add them so the check skills run them",
+      )
+      .toEqual([]);
+    expect
+      .soft(
+        indexedNowhere,
+        "git tracks these story files and Storybook indexes no story in them: git rm a story file deleted from disk",
+      )
+      .toEqual([]);
+  },
+);
 
 test("the stories projects are one for the light scheme and one for the dark", () => {
   expect(storiesServers.map(({ colorScheme }) => colorScheme).sort()).toEqual(["dark", "light"]);

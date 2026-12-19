@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, test } from "vite-plus/test";
 import { assertProperty } from "../../../tests/support/properties.ts";
 import { plainKey, readsItsValueAsAFunction } from "#/tests/support/values.ts";

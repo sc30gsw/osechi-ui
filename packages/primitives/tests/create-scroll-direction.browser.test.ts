@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import type { Accessor } from "solid-js";
 import { afterEach, expect, test, vi } from "vite-plus/test";
 import { createScrollDirection, type ScrollDirection } from "#/src/index.ts";
@@ -61,7 +61,7 @@ function scrollTo(y: number): fc.AsyncCommand<Model, Real> {
 test("for every generated sequence of scroll positions, it agrees with a model of the last move", async (context) => {
   await assertProperty(
     context,
-    fc.asyncProperty(
+    fc.property(
       onScrollGrid(12),
       fc.commands([onScrollGrid(12).map(scrollTo)], { maxCommands: 25, size: "medium" }),
       async (start, sequence) => {

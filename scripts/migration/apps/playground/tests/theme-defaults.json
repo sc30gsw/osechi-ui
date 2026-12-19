@@ -1,0 +1,6 @@
+[
+  {
+    "status": "stays",
+    "note": "Each case reads the section with scripts off and on, and `web()` has no `javaScriptEnabled`; apps/playground/tests/theme-defaults.e2e.ts drives the theme change at run time"
+  }
+]

@@ -34,7 +34,10 @@ export const shadeNumbers = shades.filter((shade) => shade !== "contrast");
 export const primaryName = "primary";
 export const primaryPalette = "blue" satisfies TokenPalette;
 
-/** Each key names a palette that `color` and a virtual colour take, and each key but `primary` one that `primaryColor` takes. A theme's `colors` adds a palette at run time; to type it, add its name as a key set to `true`: `declare module "@osechi/core" { interface OsechiPalettes { brand: true } }`. */
+/**
+ * Each key names a palette that `color` and a virtual colour take, and each key but `primary` one that `primaryColor` takes. A theme's `colors` adds a palette at run time; to type it, add its name as a key set to `true`: `declare module "@osechi/core" { interface OsechiPalettes { brand: true } }`.
+ * @public
+ */
 export interface OsechiPalettes extends Record<TokenPalette | typeof primaryName, true> {}
 
 export type Palette = Extract<keyof OsechiPalettes, string>;
@@ -260,6 +263,7 @@ export const colorVariantTable = {
   },
 } as const satisfies Record<string, VariantRow>;
 
+/** @public */
 export type ColorVariant = keyof typeof colorVariantTable;
 
 export const tintShades = {

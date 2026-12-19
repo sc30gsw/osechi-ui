@@ -1,0 +1,264 @@
+import type { InputProps } from "@osechi/core";
+import { expect, fn, userEvent, within } from "storybook/test";
+
+type Canvas = ReturnType<typeof within>;
+
+type CanvasContext = { readonly canvas: Canvas };
+
+type ElementContext = { readonly canvasElement: HTMLElement };
+
+type PointerEvents = NonNullable<InputProps["leftSectionPointerEvents"]>;
+
+const emailBox = (canvas: Canvas) => canvas.getByRole("textbox", { name: "Email" });
+
+export function inputStories<const Mark extends true | string>({
+  error,
+  success,
+}: {
+  readonly error: Mark;
+  readonly success: Mark;
+}) {
+  return {
+    Typed: {
+      play: async ({ canvas }: CanvasContext) => {
+        const input = emailBox(canvas);
+        await userEvent.type(input, "someone@example.com");
+        await expect(input).toHaveValue("someone@example.com");
+      },
+    },
+    Disabled: {
+      args: { disabled: true },
+      play: async ({ canvas }: CanvasContext) => {
+        await expect(emailBox(canvas)).toBeDisabled();
+      },
+    },
+    Enabled: {
+      args: { disabled: false },
+      play: async ({ canvas }: CanvasContext) => {
+        await expect(emailBox(canvas)).toBeEnabled();
+      },
+    },
+    DefaultVariant: {
+      args: { variant: "default" },
+      play: async ({ canvas }: CanvasContext) => {
+        await expect(emailBox(canvas)).toHaveAttribute("data-variant", "default");
+      },
+    },
+    FilledVariant: {
+      args: { variant: "filled" },
+      play: async ({ canvas }: CanvasContext) => {
+        await expect(emailBox(canvas)).toHaveAttribute("data-variant", "filled");
+      },
+    },
+    UnstyledVariant: {
+      args: { variant: "unstyled" },
+      play: async ({ canvas }: CanvasContext) => {
+        await expect(emailBox(canvas)).toHaveAttribute("data-variant", "unstyled");
+      },
+    },
+    LoadingOnTheRight: {
+      args: { loading: true, loadingPosition: "right", loaderProps: { size: "sm" } },
+      play: async ({ canvasElement }: ElementContext) => {
+        await expect(canvasElement.querySelector('[data-position="right"]')).not.toBeNull();
+        await expect(canvasElement.querySelector('[data-position="left"]')).toBeNull();
+      },
+    },
+    LoadingOnTheLeft: {
+      args: { loading: true, loadingPosition: "left" },
+      play: async ({ canvasElement }: ElementContext) => {
+        await expect(canvasElement.querySelector('[data-position="left"]')).not.toBeNull();
+        await expect(canvasElement.querySelector('[data-position="right"]')).toBeNull();
+      },
+    },
+    NotLoading: {
+      args: { loading: false },
+      play: async ({ canvasElement }: ElementContext) => {
+        await expect(canvasElement.querySelector("[data-position]")).toBeNull();
+      },
+    },
+    Sections: {
+      args: {
+        leftSection: "L",
+        leftSectionWidth: 40,
+        rightSection: "R",
+        rightSectionWidth: 40,
+        bottomSection: "B",
+        size: "lg",
+        radius: "xs",
+        inputSize: "20",
+      },
+      play: async ({ canvas }: CanvasContext) => {
+        await expect(canvas.getByText("L")).toBeInTheDocument();
+        await expect(canvas.getByText("R")).toBeInTheDocument();
+        await expect(canvas.getByText("B")).toBeInTheDocument();
+        await expect(emailBox(canvas)).toHaveAttribute("size", "20");
+      },
+    },
+    Pointer: {
+      args: { pointer: true },
+      play: async ({ canvas }: CanvasContext) => {
+        await expect(emailBox(canvas)).toHaveAttribute("data-pointer");
+      },
+    },
+    NotPointer: {
+      args: { pointer: false },
+      play: async ({ canvas }: CanvasContext) => {
+        await expect(emailBox(canvas)).not.toHaveAttribute("data-pointer");
+      },
+    },
+    Multiline: {
+      args: { multiline: true },
+      play: async ({ canvas }: CanvasContext) => {
+        await expect(emailBox(canvas)).toHaveAttribute("data-multiline");
+      },
+    },
+    SingleLine: {
+      args: { multiline: false },
+      play: async ({ canvas }: CanvasContext) => {
+        await expect(emailBox(canvas)).not.toHaveAttribute("data-multiline");
+      },
+    },
+    WithErrorStyles: {
+      args: { error, withErrorStyles: true },
+      play: async ({ canvas }: CanvasContext) => {
+        await expect(emailBox(canvas)).toHaveAttribute("data-error");
+      },
+    },
+    WithoutErrorStyles: {
+      args: { error, withErrorStyles: false },
+      play: async ({ canvas }: CanvasContext) => {
+        await expect(emailBox(canvas)).not.toHaveAttribute("data-error");
+      },
+    },
+    WithSuccessStyles: {
+      args: { success, withSuccessStyles: true },
+      play: async ({ canvas }: CanvasContext) => {
+        await expect(emailBox(canvas)).toHaveAttribute("data-success");
+      },
+    },
+    WithoutSuccessStyles: {
+      args: { success, withSuccessStyles: false },
+      play: async ({ canvas }: CanvasContext) => {
+        await expect(emailBox(canvas)).not.toHaveAttribute("data-success");
+      },
+    },
+    GivesItsRoot: {
+      args: { rootRef: fn() },
+      play: async ({ args }: { readonly args: { readonly rootRef?: unknown } }) => {
+        await expect(args.rootRef).toHaveBeenCalledOnce();
+      },
+    },
+  } as const;
+}
+
+export function inWrapperOrder(label: string) {
+  return async ({ canvas }: CanvasContext) => {
+    const input = canvas.getByRole("textbox");
+    await expect(
+      input.compareDocumentPosition(canvas.getByText(label)) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).not.toBe(0);
+  };
+}
+
+export async function inAContainer({ canvas }: CanvasContext): Promise<void> {
+  const container = canvas.getByTestId("container");
+  await expect(within(container).getByRole("textbox", { name: "Email" })).toBeInTheDocument();
+}
+
+export const fieldStories = {
+  Labelled: {
+    args: { label: "Email address", description: "We keep it private" },
+    play: async ({ canvas }: CanvasContext) => {
+      await expect(canvas.getByRole("textbox")).toHaveAccessibleDescription("We keep it private");
+    },
+  },
+  WithError: {
+    args: { label: "Email address", error: "Enter an address" },
+    play: async ({ canvas }: CanvasContext) => {
+      const input = canvas.getByRole("textbox");
+      await expect(input).toHaveAttribute("aria-invalid", "true");
+      await expect(input).toHaveAccessibleDescription("Enter an address");
+    },
+  },
+  WithSuccess: {
+    args: { label: "Email address", success: "Looks good" },
+    play: async ({ canvas }: CanvasContext) => {
+      await expect(canvas.getByRole("textbox")).toHaveAccessibleDescription("Looks good");
+    },
+  },
+  Required: {
+    args: { label: "Email address", required: true },
+    play: async ({ canvas }: CanvasContext) => {
+      await expect(canvas.getByRole("textbox")).toBeRequired();
+      await expect(canvas.getByText("*")).toBeInTheDocument();
+    },
+  },
+  NotRequired: {
+    args: { label: "Email address", required: false },
+    play: async ({ canvas }: CanvasContext) => {
+      await expect(canvas.getByRole("textbox")).not.toBeRequired();
+    },
+  },
+  WithAsterisk: {
+    args: { label: "Email address", withAsterisk: true },
+    play: async ({ canvas }: CanvasContext) => {
+      await expect(canvas.getByText("*")).toBeInTheDocument();
+    },
+  },
+  WithoutAsterisk: {
+    args: { label: "Email address", required: true, withAsterisk: false },
+    play: async ({ canvas }: CanvasContext) => {
+      await expect(canvas.queryByText("*")).toBeNull();
+    },
+  },
+  LabelElement: {
+    args: { label: "Email address", labelElement: "label" },
+    play: async ({ canvas }: CanvasContext) => {
+      await expect(canvas.getByText("Email address").tagName).toBe("LABEL");
+    },
+  },
+  LabelAsDiv: {
+    args: { label: "Email address", labelElement: "div" },
+    play: async ({ canvas }: CanvasContext) => {
+      await expect(canvas.getByText("Email address").tagName).toBe("DIV");
+    },
+  },
+  WithAria: {
+    args: { label: "Email address", description: "We keep it private", withAria: true },
+    play: async ({ canvas }: CanvasContext) => {
+      await expect(canvas.getByRole("textbox")).toHaveAttribute("aria-describedby");
+    },
+  },
+  WithoutAria: {
+    args: { label: "Email address", description: "We keep it private", withAria: false },
+    play: async ({ canvas }: CanvasContext) => {
+      await expect(canvas.getByRole("textbox")).not.toHaveAttribute("aria-describedby");
+    },
+  },
+  InWrapperOrder: {
+    args: {
+      label: "Email address",
+      description: "We keep it private",
+      inputWrapperOrder: ["input", "description", "label"],
+    },
+    play: inWrapperOrder("Email address"),
+  },
+} as const;
+
+function givenInlineBy(element: Element, property: string): string | undefined {
+  const holder = element.closest(`[style*="${property}"]`);
+  return holder instanceof HTMLElement ? holder.style.getPropertyValue(property) : undefined;
+}
+
+export function pointerEventsOf(side: "left" | "right", value: PointerEvents) {
+  const variable = `--sx-input-${side}-section-pointer-events`;
+  return {
+    args:
+      side === "left"
+        ? { leftSection: "L", leftSectionPointerEvents: value }
+        : { rightSection: "R", rightSectionPointerEvents: value },
+    play: async ({ canvas }: CanvasContext) => {
+      await expect(givenInlineBy(emailBox(canvas), variable)).toBe(value);
+    },
+  };
+}

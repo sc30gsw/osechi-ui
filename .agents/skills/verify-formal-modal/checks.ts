@@ -104,7 +104,7 @@ export default skillChecks({
         {
           run: { tool: "tlc", model },
           expect: {
-            fail: [{ file: model, saying: "Action property escapeClosesExactlyWhileOn is violated" }],
+            fail: [{ file: model, saying: "Invariant aModalClosesWhereverItIsAllowedTo is violated" }],
           },
         },
         {
@@ -130,6 +130,44 @@ export default skillChecks({
             fail: [
               { file: model, saying: "Action property theTextGoesOnlyWithTheContent is violated" },
             ],
+          },
+        },
+      ],
+    },
+    {
+      name: "the model has Escape close nothing",
+      why: "The model's rule that Escape closes the Modal while closeOnEscape is on must fail when Escape never closes it.",
+      edits: [
+        {
+          file: model,
+          replace: 'CallsOnClose(reason) == reason # "escape-key" \\/ escapeCloses',
+          with: 'CallsOnClose(reason) == reason # "escape-key"',
+        },
+      ],
+      steps: [
+        {
+          run: { tool: "tlc", model },
+          expect: {
+            fail: [{ file: model, saying: "Invariant aModalClosesWhereverItIsAllowedTo is violated" }],
+          },
+        },
+      ],
+    },
+    {
+      name: "the model has the Close button close nothing",
+      why: "The model's rule that the Close button always closes the Modal must fail when it changes nothing.",
+      edits: [
+        {
+          file: model,
+          replace: 'closeButton == dialog = "open" /\\ AsksToClose("close-press")',
+          with: 'closeButton == dialog = "open" /\\ UNCHANGED vars',
+        },
+      ],
+      steps: [
+        {
+          run: { tool: "tlc", model },
+          expect: {
+            fail: [{ file: model, saying: "Invariant aModalClosesWhereverItIsAllowedTo is violated" }],
           },
         },
       ],

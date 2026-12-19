@@ -14,7 +14,7 @@ import { type Behaviour, createBehaviour, dialog } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
 import { modalMotion, type ModalTransitionProps } from "#/src/modal-motion.ts";
 import { ModalStackContext } from "#/src/modal-stack-context.ts";
-import { callsOnClose, mountsContent } from "#/src/modal-states.ts";
+import { callsOnClose, mountsContent as mountsContentOf } from "#/src/modal-states.ts";
 import type { modalRootVariables } from "#/src/ModalRoot.variables.ts";
 import type { Carrier, OpenedProps, WithDefaults } from "#/src/parts.ts";
 import type { ScaleKey, ScaleValue, VariableProp } from "#/src/style-props.ts";
@@ -187,7 +187,7 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
     },
   }));
   const shown = () => behaviour.present("content");
-  const keepsContent = createMemo(() => mountsContent(props.keepMounted, shown()));
+  const mountsContent = createMemo(() => mountsContentOf(props.keepMounted, shown()));
   const covered = () => {
     const id = stacked();
     return id !== undefined && stack?.isCovered(id) === true;
@@ -209,7 +209,7 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
       retitle([...titles, id]);
       if (!isServer) onCleanup(() => retitle(titles.filter((each) => each !== id)));
     },
-    mountsContent: keepsContent,
+    mountsContent,
     hiddenByStyle: () => props.keepMounted && props.keepMountedMode === "display-none" && !shown(),
     returnFocus: () => props.returnFocus,
     overlayMod: () => ({ through: modal() !== true, covered: covered() }),

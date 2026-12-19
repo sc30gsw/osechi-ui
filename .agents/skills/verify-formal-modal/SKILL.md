@@ -11,7 +11,7 @@ The app holds a Modal's `opened` and closes it from `onClose`. Escape asks to cl
 
 `formal/modal/Modal.tla` is the hand-written TLA+ specification of that behaviour for one Modal under the 8 settings of the three props. TLC checks every rule of `Modal.cfg` over 44 states, among them that a closing dialog always finishes closing. The model restates the kernel in `packages/core/src/modal-states.ts`, which `createModalBase` asks whether a close the dialog behaviour asks for calls `onClose`, and whether the content stays mounted. `tests/formal-differential.test.ts` ties the two: from every state TLC reaches, the step the kernel gives is the one the model takes. `apps/playground/tests/modal.model.e2e.ts` ties the model to the page: from each of the 28 states the playground's Modal reaches once an exit transition has ended, it takes every step of the model in every engine, compares the dialog, the app's record, the switches and the Name field with the model, and counts the times the Modal finished closing.
 
-`verify-formal-modal-stack` checks the order of several Modals in a `Modal.Stack` and which one Escape closes; this skill checks one Modal and its own props. `verify-modal-protocol` runs generated sequences against the playground's Modal with its props at their defaults, and keeps what the dialog does to the page behind it.
+`verify-formal-modal-stack` checks the order of several Modals in a `Modal.Stack` and which one Escape closes; this skill checks one Modal and its own props. `verify-modal-protocol` runs generated sequences against the playground's Modal with its props as the playground sets them, and keeps what the dialog does to the page behind it.
 
 ## Covered code
 
@@ -19,7 +19,7 @@ The app holds a Modal's `opened` and closes it from `onClose`. Escape asks to cl
 | --- | --- |
 | `packages/core/src/modal-states.ts`: `callsOnClose`, `mountsContent` | The pure kernel `createModalBase` calls: a close the dialog behaviour asks for calls `onClose` unless it is Escape with `closeOnEscape` off, and the content is mounted while the Modal is kept or shown. |
 | `packages/core/src/modal-base.ts`: `createModalBase` | It gives the dialog behaviour `opened` as `open` and `closeOnClickOutside` as `closeOnOutsidePress`, cancels each close the behaviour asks for and calls `onClose` when the kernel says so, mounts the content by the kernel, and calls `onExitTransitionEnd` when the behaviour finishes closing. |
-| `packages/core/src/Modal.tsx`, `packages/core/src/ModalRoot.tsx`, `packages/core/src/ModalContent.tsx`, `packages/core/src/ModalCloseButton.tsx` | `Modal` passes its props to `Modal.Root`, renders its children in the content, and renders a Close button bound to the dialog behaviour's close slot. |
+| `packages/core/src/Modal.tsx`, `packages/core/src/ModalRoot.tsx`, `packages/core/src/ModalContent.tsx`, `packages/core/src/ModalCloseButton.tsx`, `packages/core/src/ModalOverlay.tsx` | `Modal` passes its props to `Modal.Root`, renders its children in the content, and renders a Close button bound to the dialog behaviour's close slot. |
 | `formal/modal` | The model `Modal.tla` with its `.cfg`, its chart setup `Modal.chart.ts` and its view `Modal.view.ts`. |
 | `tests/formal-differential.test.ts`, `tests/support/formal-successors.ts` | The replay: the state graph TLC dumps against the kernel's steps, and the number of states pinned, 44. |
 | `apps/playground/src/sections/ModalSection.tsx`, `apps/playground/tests/modal.model.e2e.ts`, `apps/playground/tests/support/graph-replay.ts` | The page replay: every step of the graph from the playground's start, against the built playground. |
@@ -35,7 +35,7 @@ It runs TLC, the differential replay, and the page replay, which builds the libr
 ## What holds
 
 - The dialog is open exactly while the app's `opened` is true.
-- Escape closes the Modal exactly while `closeOnEscape` is on, and a press outside exactly while `closeOnClickOutside` is on. The Close button always closes it. Every close calls `onClose`.
+- Escape closes the Modal exactly while `closeOnEscape` is on, and a press outside exactly while `closeOnClickOutside` is on. The Close button always closes it. Every close calls `onClose`. The rule `aModalClosesWhereverItIsAllowedTo` holds the closing half, because a step that changes nothing satisfies the action rules.
 - A press inside the dialog, and a press that starts inside and is released outside, change nothing.
 - The text typed in the Name field comes only from typing and goes only when the content unmounts, so a closed Modal holds text only while `keepMounted` is on.
 - A closing dialog always finishes closing, and the page hears `onExitTransitionEnd` once for each close.

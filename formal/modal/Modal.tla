@@ -95,6 +95,12 @@ aPressOutsideClosesExactlyWhileOn == [][pressOutside => (opened' = ~outsideClose
 
 theCloseButtonCloses == [][closeButton => ~opened']_vars
 
+aModalClosesWhereverItIsAllowedTo ==
+  [](dialog = "open" =>
+       /\ (ENABLED (escape /\ ~opened')) = escapeCloses
+       /\ (ENABLED (pressOutside /\ ~opened')) = outsideCloses
+       /\ ENABLED (closeButton /\ ~opened'))
+
 aPressStartingInsideNeverCloses == [][(pressInside \/ dragOut) => UNCHANGED vars]_vars
 
 theTextGoesOnlyWithTheContent ==

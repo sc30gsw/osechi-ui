@@ -312,7 +312,7 @@ export function Button(rawProps: ButtonProps) {
     createParts(buttonVariables, styles, props, {
       owns: (key) =>
         key === "onClick" ||
-        (key === "type" && !("type" in props && props.type !== undefined)) ||
+        (key === "type" && !isGiven(props.type)) ||
         (key === "aria-disabled" && focusAttrs().ariaDisabled) ||
         (key === "aria-busy" && focusAttrs().ariaBusy),
       own: {

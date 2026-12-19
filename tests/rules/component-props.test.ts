@@ -74,7 +74,8 @@ test("a prop's control is a select only for a closed union of literals or litera
   expect(callable.handler).toBe(true);
 });
 
-const sharedPropTypes = join(repositoryRoot, "packages/core/src/parts.ts");
+const sharedPropTypes = join(repositoryRoot, "packages/core/src/part-props.ts");
+const sharedDefaults = join(repositoryRoot, "packages/core/src/defaults.ts");
 const librarySource = join(repositoryRoot, "packages/core/src");
 
 const factsProbe = `import type { JSX } from "@solidjs/web";
@@ -179,7 +180,8 @@ test(
 );
 
 const statefulProbe = `import type { JSX } from "@solidjs/web";
-import { type ControlledProps, defaultsOf, type ElementProps, withDefaults } from ${JSON.stringify(sharedPropTypes)};
+import type { ControlledProps, ElementProps } from ${JSON.stringify(sharedPropTypes)};
+import { defaultsOf, withDefaults } from ${JSON.stringify(sharedDefaults)};
 
 type StatefulProps = ElementProps<
   "div",
@@ -276,7 +278,7 @@ test("each public prop of every component the library exports has at most one do
 });
 
 const sharedDefaultsProbe = `import type { JSX } from "@solidjs/web";
-import { defaultsOf, withDefaults } from ${JSON.stringify(sharedPropTypes)};
+import { defaultsOf, withDefaults } from ${JSON.stringify(sharedDefaults)};
 
 type Shared = {
   /** The tone. */

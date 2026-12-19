@@ -1,7 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import { merged, tablesIn } from "#/spec/collected.ts";
 import type * as Library from "#/src/index.ts";
-import type { StylesApiProps } from "#/src/parts.ts";
+import type { StylesApiProps } from "#/src/part-props.ts";
 import type { DisplayPropName } from "#/src/style-prop-table.ts";
 
 type PropsOf<Component> = Component extends (props: infer Props) => unknown ? Props : never;

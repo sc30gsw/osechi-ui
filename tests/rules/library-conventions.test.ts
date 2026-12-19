@@ -11,7 +11,7 @@ import {
   isWithDefaults,
   librarySourcesOf,
   openLibraryProgram,
-  sharedPropTypes,
+  sharedDefaults,
 } from "#/scripts/component-props.ts";
 import { fileNamedBy } from "#/scripts/subpath.ts";
 import {
@@ -617,7 +617,7 @@ function parameterProblems(name: string, fn: ts.FunctionDeclaration): string[] {
     ...(fn.parameters.length === 1 && (named === "props" || (named === "rawProps" && merged))
       ? []
       : [
-          'take one parameter named "props", or one named "rawProps" that its first statement merges as `const props = withDefaults(defaults, rawProps);`: one const named props, given by withDefaults of parts.ts with that parameter.',
+          'take one parameter named "props", or one named "rawProps" that its first statement merges as `const props = withDefaults(defaults, rawProps);`: one const named props, given by withDefaults of defaults.ts with that parameter.',
         ]),
     ...(parameter?.type?.getText() === parameterType ? [] : [`type props as ${parameterType}.`]),
   ];
@@ -983,7 +983,7 @@ test(
       const fn = findAncestor(node, ts.isFunctionDeclaration);
       return (
         fn !== undefined &&
-        fileOf(fn) === sharedPropTypes &&
+        fileOf(fn) === sharedDefaults &&
         calls.some((call) => calledDeclaration(program, call) === fn)
       );
     };
@@ -1031,7 +1031,7 @@ test.for(librarySourcesOf().map((file) => [relativePath(file), file] as const))(
         (declaration) =>
           ts.isTypeAliasDeclaration(declaration) &&
           declaration.name.text === mergedTypeName &&
-          fileOf(declaration) === sharedPropTypes,
+          fileOf(declaration) === sharedDefaults,
       );
     };
     const isProp = (node: ts.Node) => {

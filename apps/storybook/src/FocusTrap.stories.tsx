@@ -7,29 +7,28 @@ import { configuratorOf } from "#/configurator-story.tsx";
 const meta = {
   component: FocusTrap,
   argTypes: argTypesOf(FocusTrap),
-  args: {
-    active: false,
-    children: (
-      <div data-testid="trap">
-        <button
-          type="button"
-          style="min-width: 4rem; min-height: 2rem; margin: 4px; color: CanvasText; background: Canvas; border: 1px solid CanvasText"
-        >
-          First
-        </button>
-        <button
-          type="button"
-          style="min-width: 4rem; min-height: 2rem; margin: 4px; color: CanvasText; background: Canvas; border: 1px solid CanvasText"
-        >
-          Second
-        </button>
-      </div>
-    ),
-  },
+  args: { active: false, children: undefined },
   render: (args) => (
     <>
       <Button>Outside</Button>
-      <FocusTrap {...args} />
+      <FocusTrap {...args}>
+        {args.children ?? (
+          <div data-testid="trap">
+            <button
+              type="button"
+              style="min-width: 4rem; min-height: 2rem; margin: 4px; color: CanvasText; background: Canvas; border: 1px solid CanvasText"
+            >
+              First
+            </button>
+            <button
+              type="button"
+              style="min-width: 4rem; min-height: 2rem; margin: 4px; color: CanvasText; background: Canvas; border: 1px solid CanvasText"
+            >
+              Second
+            </button>
+          </div>
+        )}
+      </FocusTrap>
     </>
   ),
 } satisfies ComponentMeta<typeof FocusTrap>;

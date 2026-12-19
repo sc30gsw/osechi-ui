@@ -52,6 +52,24 @@ export const inAnyCase = (name: string) =>
       name.replace(/./g, (at, index: number) => (upper[index] ? at.toUpperCase() : at)),
     );
 
+export const ownAttributeKeys = [
+  "aria-disabled",
+  "aria-busy",
+  "aria-hidden",
+  "aria-live",
+  "aria-label",
+  "role",
+  "type",
+  "id",
+] as const;
+
+const unwrittenAttributeValue: fc.Arbitrary<unknown> = fc.constantFrom(
+  undefined,
+  null,
+  { nested: 1 },
+  ["item"],
+);
+
 export const stringAttributes = fc
   .tuple(
     fc.record(
@@ -68,6 +86,50 @@ export const stringAttributes = fc
   .map(([attributes, labelledBy]): Readonly<Record<string, string>> =>
     labelledBy === undefined ? attributes : { ...attributes, [labelledBy[0]]: labelledBy[1] },
   );
+
+export type PartAttributeCase = {
+  readonly part: string;
+  readonly lowerValue: string;
+  readonly upperValue: unknown;
+  readonly consumerKey: string;
+  readonly consumerValue: string;
+  readonly ownOverrides: readonly (readonly [
+    canonical: string,
+    writtenKey: string,
+    value: unknown,
+  ])[];
+};
+
+export function partAttributeCases(
+  parts: readonly string[],
+  ownKeysByPart: Readonly<Record<string, readonly string[]>>,
+): fc.Arbitrary<PartAttributeCase[]> {
+  return fc.tuple(
+    ...parts.map((part) => {
+      const ownKeys = ownKeysByPart[part] ?? [];
+      return fc.record({
+        part: fc.constant(part),
+        lowerValue: consumerToken,
+        upperValue: unwrittenAttributeValue,
+        consumerKey: fc.constantFrom("data-part-attr", "title"),
+        consumerValue: consumerToken,
+        ownOverrides: fc
+          .subarray([...ownKeys], { maxLength: Math.min(3, ownKeys.length) })
+          .chain((chosen) =>
+            fc.tuple(
+              ...chosen.map((canonical) =>
+                fc.tuple(
+                  fc.constant(canonical),
+                  inAnyCase(canonical),
+                  fc.oneof(consumerToken, unwrittenAttributeValue),
+                ),
+              ),
+            ),
+          ),
+      });
+    }),
+  );
+}
 
 export function partClassTokens(parts: string[]): fc.Arbitrary<PartClassToken[]> {
   return fc.uniqueArray(

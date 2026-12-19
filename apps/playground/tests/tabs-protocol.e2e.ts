@@ -344,6 +344,19 @@ function scrollsSeenWithin(page: Page, milliseconds: number) {
   );
 }
 
+function focusedTabIsShown(page: Page): Promise<boolean> {
+  return page.evaluate(() => {
+    const box = document.activeElement?.getBoundingClientRect();
+    return (
+      box !== undefined &&
+      box.top >= -1 &&
+      box.left >= -1 &&
+      box.bottom <= window.innerHeight + 1 &&
+      box.right <= window.innerWidth + 1
+    );
+  });
+}
+
 const keyCases = fc.record({
   list: fc.constantFrom(...namedLists),
   key: fc.constantFrom(...keys),
@@ -351,17 +364,27 @@ const keyCases = fc.record({
   wide: fc.boolean(),
 });
 
-function nothingScrollsAfterTheKeyStepOn(page: Page) {
+function onlyWebKitsRevealScrollsAfterTheKeyStepOn(page: Page, isWebKit: boolean) {
   return fc.property(keyCases, async (keyCase) => {
     await placed(page, keyCase);
+    const before = await page.evaluateHandle(() => document.activeElement);
 
     const prevented = await pressKey(page, keyCase.key);
 
     expect(keyDefaultDisagreement(keyCase.list, keyCase.key, prevented)).toBeUndefined();
-    expect(
-      await scrollsSeenWithin(page, settleWindow),
-      `after ${keyCase.key} in ${keyCase.list.name} at the ${keyCase.at} of the page${keyCase.wide ? ", wider than its viewport" : ""}, the page went on scrolling`,
-    ).toEqual([]);
+    const focusMoved = await before.evaluate((element) => document.activeElement !== element);
+    await before.dispose();
+    const shownAtOnce = await focusedTabIsShown(page);
+    const scrolls = await scrollsSeenWithin(page, settleWindow);
+    const where = `after ${keyCase.key} in ${keyCase.list.name} at the ${keyCase.at} of the page${keyCase.wide ? ", wider than its viewport" : ""}`;
+    if (isWebKit && prevented && focusMoved && !shownAtOnce) {
+      expect(
+        await focusedTabIsShown(page),
+        `${where}, the tab that took focus was not scrolled into view; the page scrolled ${JSON.stringify(scrolls)}`,
+      ).toBe(true);
+      return;
+    }
+    expect(scrolls, `${where}, the page went on scrolling`).toEqual([]);
   });
 }
 
@@ -458,29 +481,32 @@ describe("the tabs protocol", { tags: ["ported"] }, () => {
   );
 
   test(
-    "for a generated list, key and place on the page, the list in view or not and the page wider than its viewport or not, the list prevents the default of the arrows along it, Home and End and leaves the arrows across it to the browser, as the tabs pattern says, and once the drive's key step returns nothing on the page scrolls, since the drive holds back the scroll of a key the page left to the browser",
+    "for a generated list, key and place on the page, the list in view or not and the page wider than its viewport or not, the list prevents the default of the arrows along it, Home and End and leaves the arrows across it to the browser, as the tabs pattern says, and once the drive's key step returns nothing on the page scrolls, except in WebKit the reveal of a tab that took focus, since the drive holds back the scroll of a key the page left to the browser",
     { tags: ["rule:drive-generated-check-replay"], timeout: generatedSequencesTimeout },
     async ({ app, browser }) => {
       const page = await livePage(app, browser);
       await opened(page, playgroundUrl(app), "hydrated");
       const [optionalList, verticalList] = [theList(optional), theList(vertical)];
 
-      await assertPropertyWithin(nothingScrollsAfterTheKeyStepOn(page), {
-        numRuns: keyRuns,
-        seed: seedFrom(process.env.OSECHI_PROPERTY_SEED),
-        startedAt: Date.now(),
-        timeout: generatedSequencesTimeout,
-        examples: [
-          [{ list: optionalList, key: "ArrowUp", at: "halfway", wide: false }],
-          [{ list: optionalList, key: "ArrowDown", at: "theList", wide: false }],
-          [{ list: verticalList, key: "ArrowLeft", at: "theList", wide: true }],
-          [{ list: verticalList, key: "ArrowRight", at: "halfway", wide: true }],
-          [{ list: verticalList, key: "ArrowDown", at: "theList", wide: false }],
-          [{ list: verticalList, key: "Home", at: "theList", wide: true }],
-          [{ list: optionalList, key: "End", at: "bottom", wide: true }],
-          [{ list: optionalList, key: "Enter", at: "theList", wide: false }],
-        ],
-      });
+      await assertPropertyWithin(
+        onlyWebKitsRevealScrollsAfterTheKeyStepOn(page, browser.name === "webkit"),
+        {
+          numRuns: keyRuns,
+          seed: seedFrom(process.env.OSECHI_PROPERTY_SEED),
+          startedAt: Date.now(),
+          timeout: generatedSequencesTimeout,
+          examples: [
+            [{ list: optionalList, key: "ArrowUp", at: "halfway", wide: false }],
+            [{ list: optionalList, key: "ArrowDown", at: "theList", wide: false }],
+            [{ list: verticalList, key: "ArrowLeft", at: "theList", wide: true }],
+            [{ list: verticalList, key: "ArrowRight", at: "halfway", wide: true }],
+            [{ list: verticalList, key: "ArrowDown", at: "theList", wide: false }],
+            [{ list: verticalList, key: "Home", at: "theList", wide: true }],
+            [{ list: optionalList, key: "End", at: "bottom", wide: true }],
+            [{ list: optionalList, key: "Enter", at: "theList", wide: false }],
+          ],
+        },
+      );
     },
   );
 

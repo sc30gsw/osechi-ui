@@ -40,6 +40,7 @@ export function stepOverDisabled<Value>(options: {
         rightToLeft: !isVertical && isRTL(container),
         loop: options.loop(),
       },
+      "disabledTarget",
     );
     if (!step.handled) return;
     event.preventDefault();

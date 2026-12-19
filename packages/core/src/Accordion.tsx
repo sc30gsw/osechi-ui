@@ -10,7 +10,6 @@ import {
   type AccordionVariant,
 } from "#/src/accordion-context.ts";
 import { createEnv } from "#/src/env.ts";
-import { focusStep } from "#/src/accordion-focus.ts";
 import { AccordionChevron } from "#/src/AccordionChevron.tsx";
 import { AccordionControl } from "#/src/AccordionControl.tsx";
 import { AccordionItem } from "#/src/AccordionItem.tsx";
@@ -29,6 +28,7 @@ import {
   withProps,
 } from "#/src/parts.ts";
 import { rendersSomething } from "#/src/renders-something.ts";
+import { stepPastDisabled } from "#/src/roving-step.ts";
 import type { VariableProp } from "#/src/style-props.ts";
 import { useTheme } from "#/src/theme-context.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
@@ -161,11 +161,12 @@ export function Accordion(rawProps: AccordionProps) {
   const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }) => {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const controls = controlsBeside(event.currentTarget);
-    const step = focusStep(
+    const step = stepPastDisabled(
       controls.map((each) => each.matches(":disabled")),
       controls.indexOf(event.currentTarget),
       event.key,
-      props.loop,
+      { vertical: true, rightToLeft: false, loop: props.loop },
+      "everyMove",
     );
     if (!step.handled) return;
     event.preventDefault();

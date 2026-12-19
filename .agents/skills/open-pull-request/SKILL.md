@@ -19,13 +19,13 @@ Before each commit, follow `/deslop` over the diff of the working tree against `
 
 ## 1. Verify
 
-CI runs on the pull request only (Q407). Run no CI job here beyond the cheap check below, which `static` runs too: not `vp run verify` (Q268), the rules and component spec projects, the whole core node suite, an e2e file, fallow or a check skill's `Run it`. Run the tests the branch adds or changes while you write them.
+CI runs on the pull request only (Q407). Run no CI job here beyond the cheap check below: not `vp run verify` (Q268), the rules and component spec projects, the whole core node suite, an e2e file, fallow or a check skill's `Run it`. Run the tests the branch adds or changes while you write them.
 
 ```bash
 vp check --deny-warnings
 ```
 
-Then open the pull request at once, as step 7 says: its base, its title's duplicate check and `gh pr create`, with a body as far as you know it, so CI starts while steps 2 to 6 go on. When it is already open, push. After each push, read each CI job at its head and fix from its log.
+Then push and open the pull request at once, as step 7 says: its base, its title's duplicate check and `gh pr create`, with a body as far as you know it, so CI starts while steps 2 to 6 go on. When it is already open, push. After each push, read each CI job at its head and fix from its log. The `text` job stays red until step 7 fills in the body.
 
 CI's `fallow` job warns with `weakened-tests` on each entry the branch adds to `.fallowrc.json`: a file that runs in the product belongs in `entry`, and a script, setup file or other tooling in `supportEntry`. Judge each fallow warning as step 5 judges a finding below Medium. Give the measurement beside every option you offer the owner.
 

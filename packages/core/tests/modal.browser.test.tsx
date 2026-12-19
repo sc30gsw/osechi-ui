@@ -227,15 +227,19 @@ test(
   { tags: ["rule:modal-motion-on-presence"] },
   async () => {
     const moves = {
-      in: { opacity: "1", "transform-origin": "10px 20px" },
-      out: { opacity: "0", "transform-origin": "30px 40px" },
-      transitionProperty: "opacity",
+      in: { transform: "scale(1)", "transform-origin": "10px 20px" },
+      out: { transform: "scale(0.5)", "transform-origin": "30px 40px" },
+      transitionProperty: "transform",
     };
-    using page = mounted(true, { transitionProps: { transition: moves, duration: 1000 } });
+    using page = mounted(true, { transitionProps: { transition: moves, duration: 400 } });
     await shown(page.host).toBe(true);
     const dialog = content(page.host) as HTMLElement;
     await expect.poll(() => dialog.hasAttribute("data-starting-style")).toBe(false);
     expect(getComputedStyle(dialog).transformOrigin, "the origin while open").toBe("10px 20px");
+    await drawnUntil(
+      () => dialog.getAnimations().length === 0,
+      "the content still runs its enter transition",
+    );
     page.setOpened(false);
     flush();
     await expect.poll(() => dialog.hasAttribute("data-ending-style")).toBe(true);

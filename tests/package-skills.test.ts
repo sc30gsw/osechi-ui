@@ -190,9 +190,15 @@ test(
         ...folder("unlinked", skill),
         ...folder("edited", skill),
         ...folder("shipped", skill),
+        ...folder("drifted", skill),
+        ...folder("matching", skill),
         ".agents/skills/gone/references/more.md": "More.",
         "node_modules/e2e/skills/shipped/SKILL.md": `${skillText}Another release.\n`,
         "node_modules/e2e/skills/shipped/references/more.md": "More.",
+        "packages/core/node_modules/@ui-sdk/core/skills/drifted/SKILL.md": `${skillText}Another release.\n`,
+        "packages/core/node_modules/@ui-sdk/core/skills/drifted/references/more.md": "More.",
+        "packages/core/node_modules/@ui-sdk/core/skills/matching/SKILL.md": skillText,
+        "packages/core/node_modules/@ui-sdk/core/skills/matching/references/more.md": "More.",
       },
       (root) => {
         const hash = lockHashOf(join(root, ".agents/skills/kept"));
@@ -210,12 +216,14 @@ test(
               unlinked: lock("someone/skills"),
               edited: lock("someone/skills"),
               shipped: lock("e2e-inc/e2e"),
+              drifted: lock("vercel-labs/ui"),
+              matching: lock("vercel-labs/ui"),
               gone: lock("someone/skills"),
             },
           }),
         );
         mkdirSync(join(root, ".claude/skills"), { recursive: true });
-        for (const name of ["kept", "edited", "shipped", "gone"]) {
+        for (const name of ["kept", "edited", "shipped", "drifted", "matching", "gone"]) {
           symlinkSync(`../../.agents/skills/${name}`, join(root, ".claude/skills", name));
         }
         writeFileSync(join(root, ".agents/skills/edited/references/more.md"), "Edited.");
@@ -225,6 +233,9 @@ test(
           expect.stringContaining(".agents/skills/edited: its files hash to"),
           expect.stringContaining(
             ".agents/skills/shipped: it differs from the copy the installed e2e package ships",
+          ),
+          expect.stringContaining(
+            ".agents/skills/drifted: it differs from the copy the installed @ui-sdk/core package ships",
           ),
           `.agents/skills/gone: skills-lock.json vendors this skill, but its SKILL.md is missing. Run node scripts/vendor-skill.ts gone, which copies the skill from someone/skills at ${aCommit}, the commit skills-lock.json records, and records its hash.`,
         ]);

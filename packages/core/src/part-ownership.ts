@@ -4,6 +4,7 @@ import {
   ariaName,
   asciiLowercase,
   givenUnder,
+  isWritten,
   unwritable,
 } from "#/src/part-attributes.ts";
 import { handledKeys, type PartAttributes } from "#/src/part-props.ts";
@@ -33,8 +34,12 @@ function keptOver(
   converted: (key: PropertyKey) => boolean,
   fallsBack: (key: PropertyKey) => boolean,
 ): object {
+  const writtenValue = (key: string): unknown => {
+    const value: unknown = Reflect.get(kept, key);
+    return isWritten(value) ? value : undefined;
+  };
   const written = (key: string, name: string): unknown =>
-    (converted(key) ? givenUnder(kept, name) : Reflect.get(kept, key)) ?? Reflect.get(under, name);
+    (converted(key) ? givenUnder(kept, name) : writtenValue(key)) ?? Reflect.get(under, name);
   return merge(
     under,
     () =>

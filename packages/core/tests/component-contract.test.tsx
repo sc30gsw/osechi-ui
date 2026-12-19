@@ -33,6 +33,7 @@ import {
   ownAttributeKeys,
   type PartAttributeCase,
   partAttributeCases,
+  unwrittenAttributeValues,
   partClassTokens,
   declaredStyleProp,
   stringAttributes,
@@ -1141,23 +1142,48 @@ function expectPartAttributes({
   }
 }
 
+function ownAttributesByPart(name: string): Record<string, Record<string, string | true>> {
+  const ownByPart: Record<string, Record<string, string | true>> = {};
+  for (const element of elementsOf(render(name))) {
+    const [part] = partsOn(name, element);
+    if (part === undefined) continue;
+    const own: Record<string, string | true> = {};
+    for (const [key, value] of element.attributes) {
+      const lower = key.toLowerCase();
+      if (ownKeySet.has(lower)) own[lower] = value;
+    }
+    ownByPart[part] = { ...ownByPart[part], ...own };
+  }
+  return ownByPart;
+}
+
+test.for(builtComponents)(
+  "%s keeps its own aria attribute on its root when a consumer passes it directly as null, undefined, an array or an object",
+  (name) => {
+    const controlPart = fixtures[name as keyof typeof fixtures]?.controlPart ?? builtRootPart;
+    const own = ownAttributesByPart(name)[controlPart] ?? {};
+    for (const [key, baseline] of Object.entries(own)) {
+      if (!key.startsWith("aria-")) continue;
+      for (const unwritten of unwrittenAttributeValues) {
+        const html = render(name, { [key]: unwritten });
+        const element = elementsOf(html).find((candidate) =>
+          partsOn(name, candidate).includes(controlPart),
+        );
+        expect(
+          element === undefined ? undefined : valuesOf(element, key),
+          `${name} ${controlPart}: ${key}=${JSON.stringify(unwritten) ?? "undefined"} must keep ${key}="${String(baseline)}"`,
+        ).toEqual([baseline]);
+      }
+    }
+  },
+);
+
 test.for(builtComponents)(
   "%s merges attributes.<part> for every part in any case, keeps a component's own or lower-source attribute when a higher source passes an unwritten value, and lets a written consumer attribute win",
   async (name, context) => {
     const parts = partsOf(name);
     const controlPart = fixtures[name as keyof typeof fixtures]?.controlPart ?? builtRootPart;
-    const baselineHtml = render(name);
-    const ownByPart: Record<string, Record<string, string | true>> = {};
-    for (const element of elementsOf(baselineHtml)) {
-      const [part] = partsOn(name, element);
-      if (part === undefined) continue;
-      const own: Record<string, string | true> = {};
-      for (const [key, value] of element.attributes) {
-        const lower = key.toLowerCase();
-        if (ownKeySet.has(lower)) own[lower] = value;
-      }
-      ownByPart[part] = { ...ownByPart[part], ...own };
-    }
+    const ownByPart = ownAttributesByPart(name);
     const ownKeysByPart = Object.fromEntries(
       parts.map((part) => [part, Object.keys(ownByPart[part] ?? {})]),
     );

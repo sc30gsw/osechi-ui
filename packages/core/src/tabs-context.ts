@@ -1,7 +1,7 @@
 import { createContext, useContext } from "solid-js";
 import type { Behaviour, tabs } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
-import type { Carrier } from "#/src/parts.ts";
+import type { Carrier } from "#/src/carried-styling.ts";
 import type { SteppedList } from "#/src/step-over-disabled.ts";
 
 export type TabsOrientation = "horizontal" | "vertical";

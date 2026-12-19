@@ -33,7 +33,7 @@ export type OsechiProviderProps = ColorSchemeOptions & {
   cssVariablesResolver?: OsechiCssVariablesResolver;
   /** Uses `localStorage` unless given. */
   colorSchemeManager?: OsechiColorSchemeManager;
-  /** `test` turns off what the browser would take time over: a `Transition` shows or hides its child at once, an `OptionalPortal` renders in place, and a `Collapse` and an `Accordion` open and close with no transition. A provider inside another that is not given it passes on the outer provider's. */
+  /** `test` turns off what the browser would take time over: a `Transition` shows or hides its child at once, an `OptionalPortal` renders in place, and a `Collapse`, an `Accordion` and a `Modal` open and close with no transition. A provider inside another that is not given it passes on the outer provider's. */
   env?: OsechiEnv;
   /** `<html>` unless given. A provider inside another that is not given it passes on the outer provider's scheme, and throws if it is given `colorSchemeManager`, `defaultColorScheme` or `forceColorScheme`. */
   getRootElement?: () => HTMLElement | undefined;

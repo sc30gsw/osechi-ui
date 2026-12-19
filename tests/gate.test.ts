@@ -206,20 +206,27 @@ describe("waiting for the gate", () => {
   });
   const posted = input({ referenceRequired: true, statuses: [coverage(rightDescription)] });
 
-  test("with no gated job to wait for it reads once, and with a status that is still pending it reads again after a minute", async () => {
-    const once = reader([input()]);
-    expect((await waitForGate(once.reader)).verdict).toBe("pass");
-    expect(once.slept).toEqual([]);
+  test(
+    "with no gated job to wait for it reads once, and with a status that is still pending it reads again after a minute",
+    { tags: ["rule:pull-request-gate-requires-checks"] },
+    async () => {
+      const once = reader([input()]);
+      expect((await waitForGate(once.reader)).verdict).toBe("pass");
+      expect(once.slept).toEqual([]);
 
-    const waiting = reader([pending, pending, posted]);
+      const waiting = reader([pending, pending, posted]);
 
-    expect((await waitForGate(waiting.reader)).verdict).toBe("pass");
-    expect(waiting.slept).toEqual([pollInterval, pollInterval]);
+      expect((await waitForGate(waiting.reader)).verdict).toBe("pass");
+      expect(waiting.slept).toEqual([pollInterval, pollInterval]);
 
-    const failing = reader([input({ needs: { ...allGreen(), [firstGated]: "failure" } }), input()]);
-    expect((await waitForGate(failing.reader)).verdict).toBe("fail");
-    expect(failing.reads()).toBe(1);
-  });
+      const failing = reader([
+        input({ needs: { ...allGreen(), [firstGated]: "failure" } }),
+        input(),
+      ]);
+      expect((await waitForGate(failing.reader)).verdict).toBe("fail");
+      expect(failing.reads()).toBe(1);
+    },
+  );
 
   test(
     "a status that never arrives turns the gate red at the deadline and names it, so nothing merges unproven",
@@ -268,12 +275,16 @@ describe("waiting for the gate", () => {
     },
   );
 
-  test("a pull request that has a newer head stops the old head's gate", async () => {
-    const moved = reader(["superseded"]);
+  test(
+    "a pull request that has a newer head stops the old head's gate",
+    { tags: ["rule:pull-request-gate-requires-checks"] },
+    async () => {
+      const moved = reader(["superseded"]);
 
-    expect((await waitForGate(moved.reader)).verdict).toBe("fail");
-    expect(moved.slept).toEqual([]);
-  });
+      expect((await waitForGate(moved.reader)).verdict).toBe("fail");
+      expect(moved.slept).toEqual([]);
+    },
+  );
 });
 
 const gateWorkflow = ".github/workflows/pull-request.yml";

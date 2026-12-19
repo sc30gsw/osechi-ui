@@ -322,7 +322,7 @@ describe("enable-automerge.ts against a stand-in for the API", () => {
   const on = { auto_merge: { merge_method: "merge" } };
 
   test(
-    "a pull request that can already merge is merged with a merge commit, and a refusal by GitHub removes the label and fails the job",
+    "a pull request that can already merge is merged with a merge commit, auto-merge is pinned to the head the job read, and a refusal by GitHub removes the label and fails the job",
     { tags: ["rule:automerge-label-enables-merge"] },
     async () => {
       const clean = await runAgainst("labeled", { pull: { mergeable_state: "clean" } });
@@ -362,7 +362,7 @@ describe("enable-automerge.ts against a stand-in for the API", () => {
   );
 
   test(
-    "a push or an edit after the label runs the refusals again, and turns auto-merge off and removes the label when one holds",
+    "a push or an edit after the label runs the refusals again, turns auto-merge off and removes the label when one holds, and turns auto-merge on again when it is off and none holds",
     { tags: ["rule:automerge-label-enables-merge"] },
     async () => {
       for (const action of ["synchronize", "edited"] as const) {

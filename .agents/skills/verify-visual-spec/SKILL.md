@@ -9,9 +9,9 @@ description: Checks the computed look of each component, per part, state, colour
 
 Each component computes the reference's literal look in every state, scheme and media its look spec lists, or the entry fails as its pin says until the gap item it names lands.
 
-Every component that draws a look has a look spec in `packages/core/spec/look/<Component>.ts`, beside the shared looks in `packages/core/spec/look/foundations.ts`, or the registry in `packages/core/spec/registry.ts` names the gap item that will write it, or says it draws no look of its own. Each entry states one computed style, one key of `lookProperties`, of the root or of the part at `at`, in one state (rest, hover, pressed or focused by the keyboard), in the light or the dark scheme, under the media the entry gives (a viewport width, reduced motion). `looks` in `packages/core/spec/fixtures.ts` builds an entry that holds or waits on a gap item with the pin `differs`.
+Every component that draws a look has a look spec in `packages/core/spec/look/<Component>.ts`, beside the shared looks in `packages/core/spec/look/foundations.ts`, or the registry in `packages/core/spec/registry.ts` names the gap item that will write it, or says it draws no look of its own. Each entry states one computed style of the root or of a part, in one state (rest, hover, pressed or focused by the keyboard), in the light or the dark scheme, under the media the entry gives.
 
-Every computed value the library is held to against the reference's literal is here, and only here. The function spec holds the DOM, the attributes and the names of the CSS variables, and where one of its entries reads a computed value it never compares it with the reference's literal or with a `--osechi-*` token. A value here is the reference's literal one: the visual reference's colours and statuses and the functional reference's default gradient, from `packages/core/spec/look/reference.ts`, its breakpoints, from `breakpoints` in `packages/core/spec/format.ts`, or a scale's value written out, as the sizes and the radii are.
+Every computed value the library is held to against the reference's literal is here, and only here. The function spec holds the DOM, the attributes and the names of the CSS variables, and never compares a computed value with the reference's literal or with a `--osechi-*` token. A value here is the reference's literal one: the visual reference's colours and statuses and the functional reference's default gradient from `packages/core/spec/look/reference.ts`, its breakpoints from `breakpoints` in `packages/core/spec/format.ts`, or a scale's value written out, as the sizes and the radii are.
 
 Only the entry sets its scheme. The host carries it as the library's colour-scheme attribute, and a provider in the fixture gets it as `forceColorScheme`; the type of a look fixture refuses a colour-scheme prop on its provider.
 
@@ -25,25 +25,25 @@ Each entry runs in the same `scope` as a function entry, so it fails when Solid'
 
 A component looks other than the reference, and no check says so.
 
-A variant renders like another, a hover or a pressed state draws nothing, the dark scheme keeps a light colour, or a disabled button looks pressable, and no check says so because each story only looks right to whoever last opened it.
+A variant renders like another, a hover or a pressed state draws nothing, the dark scheme keeps a light colour, or a disabled button looks pressable, and each story only looks right to whoever last opened it.
 
 ## Does your change touch it?
 
 | Covered code | What the checks assume about it |
 | --- | --- |
 | `packages/core/spec/look` | The look entries, each exported under a name of its own, such as `buttonLook`, and `reference.ts`, the reference's literal values. |
-| `packages/core/spec/format.ts`: `describeLook`, `lookProperties`, `held`, `styledChild` | A look entry's type, its test name with every prop its fixture gives, the comparison of each property, and the rule. `styledChild` stands for the child of a component whose child takes a style accessor, as `Transition`'s does: the runner renders it as a `<div>` that reads the accessor, and the entry reads that element. |
-| `packages/core/spec/runner.ts`: `runLookSpecs`, `checkLook`, `expected`, `enter` | It mounts each fixture in a host with the entry's scheme, under its media, checks the attribute the entry requires, enters the state with the user's pointer, a held press or the keyboard's Tab, up to twenty stops, waits for every CSS transition to finish, and compares the computed value with the one it read for the entry's value before it mounted. It restores the viewport it read at start. |
+| `packages/core/spec/format.ts`: `describeLook`, `lookProperties`, `held`, `styledChild` | A look entry's type, its test name, the comparison of each property, and the rule. `styledChild` stands for the child of a component whose child takes a style accessor, as `Transition`'s does. |
+| `packages/core/spec/runner.ts`: `runLookSpecs`, `checkLook`, `expected`, `enter` | It enters each state the way a user does, waits for every CSS transition to finish, and compares the computed value with the one the engine computes for the entry's value before anything mounts. |
 | `packages/core/spec/computed.ts`: `sameColour` | The colour comparison on a canvas over white and over black. |
 | `packages/core/spec/commands.ts`: `specCommands` | The press held down and the reduced-motion emulation, through Playwright. |
 | `packages/core/spec/fixtures.ts`: `fixture`, `unbuilt`, `tabs`, `looks`, `button`, `unbuiltButton`, `group`, `testColours` | The fixtures and the look-entry builder. |
 | `packages/core/spec/registry.ts`: `lookSpecs`, `registry` | Every look spec the runner reads. |
 | `packages/core/spec/gaps.ts`: `parityGapItems` | Each gap item a pending look entry or a waiting cell names. |
 | `packages/core/tests/visual-spec.browser.test.ts` | It runs `lookSpecs` through `runLookSpecs`. |
-| `packages/core/tests/spec-runner.browser.test.ts` | It holds the runner's rules for a look entry: the value read before mounting, the scheme forced on a provider, and the pointer let go. |
+| `packages/core/tests/spec-runner.browser.test.ts` | It holds the runner's rules for a look entry. |
 | `packages/core/tests/spec-registry.test.ts` | The registry rule, read from the build, and the unique test names. |
-| `packages/core/src` | The styles, tokens and colour rules, built to `packages/core/dist/styles.css`. A token may take a `@media` value beside its default, as the control heights do from 48rem, and the motion tokens `--osechi-duration-*` and `--osechi-ease-*` are probed as `transition-duration` and `transition-timing-function`. |
-| `scripts/tokens.ts`, `scripts/expected-values.ts` | The token reader takes a value or `{ default, "@media …": value }`, and the expected value of a token is the one whose condition the page meets. |
+| `packages/core/src` | The styles, tokens and colour rules, built to `packages/core/dist/styles.css`. A token may take a `@media` value beside its default, and the motion tokens are probed as `transition-duration` and `transition-timing-function`. |
+| `scripts/tokens.ts`, `scripts/expected-values.ts` | The expected value of a token is the one whose condition the page meets. |
 | `vite.config.ts` | It defines the `component spec` project in every engine with `specCommands`. |
 | `tests/support/solid-diagnostics.ts`: `openSolidDiagnosticsGate`, `solidDevelopmentBuildLoaded` | The gate the runner reads Solid's diagnostics through. |
 | `scripts/browser-instances.ts`: `browserInEveryEngine` | The engines the project runs in. |
@@ -55,7 +55,7 @@ A variant renders like another, a hover or a pressed state draws nothing, the da
 node scripts/run-skill-checks.ts verify-visual-spec --run
 ```
 
-It takes about a minute with all three engines installed, most of it the build every run starts with. With `CI` set, all three engines must be installed.
+It takes about a minute with all three engines installed, most of it the build every run starts with.
 
 ## The tool and why
 
@@ -74,11 +74,11 @@ No tool proves what a browser paints, so this is not a proof. Each entry reads t
 
 ## Reading a failure
 
-- **`<property>: expected <value>, computed <probe>; it is <actual>`.** The part computes another value than the reference's. For an entry that holds that is a regression of the look.
+- **`<property>: expected <value>, computed <probe>; it is <actual>`.** The part computes another value than the reference's. For an entry that holds, that is a regression of the look.
 - **`data-variant="<variant>" is not on it`.** The variant is not built, or falls back to another.
 - **`now holds: mark it holds`.** The look landed. If the component draws it on purpose, mark the entry `"holds"`.
-- **`Solid raised …`.** Mounting the fixture, or entering its state, made Solid's development build raise a diagnostic. The message names the code; read it in the `reactivity-diagnostics` skill.
-- **`SpecError`.** The spec is wrong; its message says how: a value that names a custom property, one the engine does not take, one that follows its context, a colour the canvas cannot paint, or a part the keyboard does not reach.
+- **`Solid raised …`.** Mounting the fixture, or entering its state, made Solid's development build raise a diagnostic. The message names the code. Read it in the `reactivity-diagnostics` skill.
+- **`SpecError`.** The spec is wrong. Its message says how: a value that names a custom property, one the engine does not take, one that follows its context, a colour the canvas cannot paint, or a part the keyboard does not reach.
 
 ## When the change is intended
 

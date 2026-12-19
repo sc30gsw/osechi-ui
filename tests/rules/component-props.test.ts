@@ -6,6 +6,7 @@ import {
   libraryComponentProps,
   libraryEntry,
 } from "#/scripts/component-props.ts";
+import { merged, tablesIn } from "#/packages/core/spec/collected.ts";
 import { repositoryRoot } from "#/scripts/repository.ts";
 import { palettes, shades } from "#/packages/core/src/color-table.ts";
 import { openSpecProgram } from "#/scripts/component-spec.ts";
@@ -333,111 +334,29 @@ test(
       }),
     );
 
-    expect(shown).toEqual({
-      Accordion: {
-        chevronIconSize: "16",
-        chevronPosition: '"right"',
-        disableChevronRotation: "false",
-        disableCollapse: "false",
-        keepMounted: "true",
-        keepMountedMode: '"activity"',
-        loop: "true",
-        variant: '"default"',
-      },
-      Box: { component: '"div"' },
-      Button: { component: '"button"', variant: '"filled"' },
-      ButtonGroup: { borderWidth: "1", orientation: '"horizontal"' },
-      ButtonGroupSection: { variant: '"default"' },
-      Center: { component: '"div"' },
-      CloseButton: { component: '"button"', size: '"md"', variant: '"subtle"' },
-      Collapse: {
-        animateOpacity: "true",
-        keepMounted: "true",
-        keepMountedMode: '"activity"',
-        orientation: '"vertical"',
-      },
-      ColorSchemeScript: {
-        defaultColorScheme: '"light"',
-        localStorageKey: '"osechi-color-scheme-value"',
-      },
-      Container: { size: '"md"', strategy: '"block"' },
-      DirectionProvider: { detectDirection: "true", initialDirection: '"ltr"' },
-      Flex: { component: '"div"' },
-      FocusTrap: { active: "true" },
-      Grid: { columns: "12", grow: "false" },
-      Group: { preventGrowOverflow: "true" },
-      Input: {
-        loading: "false",
-        loadingPosition: '"right"',
-        multiline: "false",
-        pointer: "false",
-        required: "false",
-        size: '"sm"',
-        variant: '"default"',
-        withAria: "true",
-        withErrorStyles: "true",
-        withSuccessStyles: "true",
-      },
-      InputBase: {
-        labelElement: '"label"',
-        loading: "false",
-        loadingPosition: '"right"',
-        multiline: "false",
-        pointer: "false",
-        required: "false",
-        size: '"sm"',
-        variant: '"default"',
-        withAria: "true",
-        withErrorStyles: "true",
-        withSuccessStyles: "true",
-      },
-      InputClearButton: { variant: '"transparent"' },
-      InputLabel: { component: '"label"', required: "false" },
-      InputPlaceholder: { error: "false" },
-      InputWrapper: { labelElement: '"label"', required: "false" },
-      Loader: { type: '"oval"' },
-      Modal: {
-        closeOnClickOutside: "true",
-        closeOnEscape: "true",
-        keepMounted: "false",
-        keepMountedMode: '"activity"',
-        lockScroll: "true",
-        returnFocus: "true",
-        trapFocus: "true",
-        withCloseButton: "true",
-        withOverlay: "true",
-      },
-      ModalRoot: {
-        closeOnClickOutside: "true",
-        closeOnEscape: "true",
-        keepMounted: "false",
-        keepMountedMode: '"activity"',
-        lockScroll: "true",
-        returnFocus: "true",
-        trapFocus: "true",
-      },
-      Portal: { reuseTargetNode: "true" },
-      Overlay: { component: '"div"' },
-      SimpleGrid: { autoFlow: '"auto-fill"' },
-      OptionalPortal: { withinPortal: "true" },
-      OsechiProvider: {
-        cssVariablesSelector: '":root"',
-        defaultColorScheme: '"light"',
-        withCssVariables: "true",
-      },
-      Tabs: {
-        activateTabWithKeyboard: "true",
-        allowTabDeactivation: "false",
-        inverted: "false",
-        keepMounted: "true",
-        keepMountedMode: '"activity"',
-        loop: "true",
-        placement: '"left"',
-        variant: '"default"',
-      },
-      Transition: { duration: "250", transition: '"fade"' },
-      UnstyledButton: { component: '"button"' },
-    });
+    const pinned = merged(
+      tablesIn<Readonly<Record<string, Readonly<Record<string, string>>>>>(
+        "tests/rules/shown-defaults",
+        "Defaults",
+        import.meta.glob("./shown-defaults/*.ts", { eager: true }),
+      ),
+    );
+
+    expect([
+      ...Object.keys(shown)
+        .filter((component) => !Object.hasOwn(pinned, component))
+        .map(
+          (component) =>
+            `${component}: pin the defaults its controls show, ${JSON.stringify(shown[component])}, in tests/rules/shown-defaults/${component}.ts, or in the module of the section whose spec covers it.`,
+        ),
+      ...Object.keys(pinned)
+        .filter((component) => !Object.hasOwn(shown, component))
+        .map(
+          (component) =>
+            `${component}: its controls show no default; drop its pin from tests/rules/shown-defaults.`,
+        ),
+    ]).toEqual([]);
+    expect(shown).toEqual(pinned);
   },
 );
 

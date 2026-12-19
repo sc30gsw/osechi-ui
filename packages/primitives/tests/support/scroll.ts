@@ -1,16 +1,54 @@
 import * as fc from "fast-check";
 import { onTestFinished } from "vite-plus/test";
+import { resizeSettleMs } from "#/src/internal-scroll.ts";
 import { flush } from "#/tests/support/browser-harness.ts";
 import { nextTask, reported, stylesheetArrives } from "#/tests/support/dom.ts";
 import { replaced } from "#/tests/support/replace.ts";
 
 export type ScrollStub = {
-  to: (y: number) => void;
+  to: (y: number) => Promise<void>;
+  toAtOnce: (y: number) => void;
   resize: () => void;
   restore: () => void;
 };
 
 const scrollGrid = 25;
+
+const settleArmedBy = { at: Number.NEGATIVE_INFINITY };
+
+window.addEventListener("resize", (event) => {
+  if (!event.isTrusted) return;
+  settleArmedBy.at = performance.now();
+  setTimeout(() => {
+    settleArmedBy.at = performance.now();
+  }, 0);
+});
+
+function engineResizeSettlesIn(): number {
+  return settleArmedBy.at + resizeSettleMs - performance.now();
+}
+
+async function engineResizeSettled(): Promise<void> {
+  do {
+    const wait = Math.max(engineResizeSettlesIn() + 1, 0);
+    await new Promise((resolve) => setTimeout(resolve, wait));
+  } while (engineResizeSettlesIn() > 0);
+}
+
+export async function engineResizedBy(cause: () => Promise<void>): Promise<void> {
+  let resized = false;
+  window.addEventListener(
+    "resize",
+    () => {
+      resized = true;
+    },
+    { once: true },
+  );
+  await cause();
+  await reported(() => resized, "the resize event of the viewport change");
+}
+
+export const testViewport = { width: 414, height: 896 };
 
 export function onScrollGrid(steps: number): fc.Arbitrary<number> {
   return fc.integer({ min: 0, max: steps }).map((step) => step * scrollGrid);
@@ -22,11 +60,16 @@ export function stubbedScroll(start: number): ScrollStub {
     for (const undo of restores.splice(0).reverse()) undo();
   };
   onTestFinished(restore);
+  const toAtOnce = (y: number) => {
+    restores.push(replaced(window, "scrollY", y));
+    window.dispatchEvent(new Event("scroll"));
+  };
   return {
-    to: (y) => {
-      restores.push(replaced(window, "scrollY", y));
-      window.dispatchEvent(new Event("scroll"));
+    to: async (y) => {
+      await engineResizeSettled();
+      toAtOnce(y);
     },
+    toAtOnce,
     resize: () => {
       window.dispatchEvent(new Event("resize"));
     },

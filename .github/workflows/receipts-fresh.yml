@@ -1,0 +1,33 @@
+name: Receipts fresh
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  receipts-fresh:
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          version: "1.11.0"
+          node-version-file: package.json
+          cache: true
+      - run: vp install
+      - run: node scripts/check-receipts-fresh.ts --base "refs/remotes/origin/$BASE_REF" --head "$HEAD_SHA" --branch "$HEAD_REF"
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

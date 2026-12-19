@@ -74,7 +74,7 @@ No model checker runs on a Solid component, so this is not a proof. The test use
 
 ## When the change is intended
 
-- A new way to close the modal: add a command class to `steps`, with its precondition and the model change, and a fixed sequence to `everyActionInEachRun` that opens the modal and closes it that way.
+- A new way to close the modal: add a command class to `steps`, with its precondition and the model change, and a fixed sequence to `everyActionInEachRun` that opens the modal and closes it that way. Find its element through `real.dialog` or `inSection(page, "modal")` from `apps/playground/tests/support/in-section.ts`, and name it with `{ exact: true }` or a RegExp. `tests/rules/playground-locator-ratchet.test.ts` holds `apps/playground/tests/modal-protocol.e2e.ts` to its baseline of page-wide reads and inexact names in `tests/rules/fixtures/playground-locator-ratchet.ts`.
 - A new element in the dialog that takes focus: keep the focus assertion as it is. It only forbids focus on the page behind.
 - Upgrading Solid, Playwright or fast-check: change the versions in the catalog in `pnpm-workspace.yaml`, then run the check.
 - Mutation check after editing covered code: run `node scripts/run-skill-checks.ts verify-modal-protocol --breaks`. Each break and why it must fail is in `checks.ts` beside this file.

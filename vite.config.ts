@@ -67,8 +67,11 @@ const lookSpecDocuments = [
 ];
 const specNodeModules = [
   "format",
+  "collected",
   "gaps",
+  "gaps/*",
   "registry",
+  "registry/*",
   "shared",
   "fixtures",
   "commands",

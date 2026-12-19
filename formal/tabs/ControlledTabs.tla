@@ -1,8 +1,8 @@
 ---- MODULE ControlledTabs ----
 EXTENDS RovingSpec
 
-VARIABLES size, follows, refused, value, focused, asked, stop
-vars == <<size, follows, refused, value, focused, asked, stop>>
+VARIABLES size, follows, refused, value, focused, asked
+vars == <<size, follows, refused, value, focused, asked>>
 
 List == [size |-> size, disabled |-> {}, vertical |-> FALSE, rightToLeft |-> FALSE,
          loop |-> TRUE, selectsOnMove |-> TRUE, deselects |-> FALSE]
@@ -14,7 +14,6 @@ Init ==
   /\ value \in {Null} \cup (0..(size - 1))
   /\ focused = Null
   /\ asked = Undefined
-  /\ stop = IF value = Null THEN 0 ELSE value
 
 Ask(tab) == asked' = IF tab # value THEN tab ELSE asked
 
@@ -23,7 +22,6 @@ PressOn(tab) == IF tab # refused THEN Ask(tab) ELSE UNCHANGED asked
 Click(tab) ==
   /\ asked = Undefined
   /\ IsEnabled(List, tab)
-  /\ stop' = IF tab # focused THEN (IF value = Null THEN 0 ELSE value) ELSE stop
   /\ focused' = tab
   /\ PressOn(tab)
   /\ UNCHANGED <<size, follows, refused, value>>
@@ -33,11 +31,10 @@ Press(key) ==
   /\ focused # Null
   /\ IF IsPress(key)
        THEN /\ PressOn(focused)
-            /\ UNCHANGED <<focused, stop>>
+            /\ UNCHANGED focused
        ELSE LET to == DestinationOf(List, focused, key)
             IN  /\ to # focused
                 /\ focused' = to
-                /\ stop' = to
                 /\ Ask(to)
   /\ UNCHANGED <<size, follows, refused, value>>
 
@@ -47,15 +44,13 @@ appSelectsNone ==
   /\ value # Null
   /\ value' = Null
   /\ focused' = Null
-  /\ stop' = 0
   /\ UNCHANGED <<size, follows, refused, asked>>
 
 appHearsTheRequest ==
   /\ asked # Undefined
   /\ IF follows
        THEN /\ value' = asked
-            /\ stop' = IF focused # Null THEN focused ELSE stop
-       ELSE UNCHANGED <<value, stop>>
+       ELSE UNCHANGED value
   /\ asked' = Undefined
   /\ UNCHANGED <<size, follows, refused, focused>>
 

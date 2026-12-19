@@ -45,7 +45,11 @@ const fullCommit = /^[0-9a-f]{40}$/;
 export class VendorRefusal extends Error {}
 export const vendorScript = "scripts/vendor-skill.ts";
 
-const lockedSourcePackages: Readonly<Record<string, string>> = { "e2e-inc/e2e": "e2e" };
+type ShippingPackage = { pack: string; folder: string };
+const lockedSourcePackages: Readonly<Record<string, ShippingPackage>> = {
+  "e2e-inc/e2e": { pack: "e2e", folder: "node_modules/e2e" },
+  "vercel-labs/ui": { pack: "@ui-sdk/core", folder: "packages/core/node_modules/@ui-sdk/core" },
+};
 const lockExcludedFiles = ["metadata.json"];
 const lockExcludedFolders = [".git", "__pycache__", "__pypackages__"];
 
@@ -162,6 +166,22 @@ export function lockHashOf(folder: string, files: readonly string[] = lockFilesO
   return hash.digest("hex");
 }
 
+function shippedCopyProblems(
+  root: string,
+  name: string,
+  hash: string,
+  source: string,
+  revendor: string,
+): string[] {
+  const shipping = lockedSourcePackages[source];
+  if (shipping === undefined) return [];
+  const shipped = join(root, shipping.folder, "skills", name);
+  if (!existsSync(shipped) || lockHashOf(shipped) === hash) return [];
+  return [
+    `${skillDirectories[0]}/${name}: it differs from the copy the installed ${shipping.pack} package ships, so it documents another release. Record the upstream commit of the pinned release in ${skillsLockFile}, then: ${revendor}`,
+  ];
+}
+
 export function vendoredSkillProblems(root: string): string[] {
   const [agentsDirectory, linksDirectory] = skillDirectories;
   return Object.entries(lockedSkills(root)).flatMap(([name, locked]) => {
@@ -180,8 +200,6 @@ export function vendoredSkillProblems(root: string): string[] {
       lstatSync(link).isSymbolicLink() &&
       readlinkSync(link) === `../../${agentsDirectory}/${name}`;
     const hash = lockHashOf(folder, skillFilesOf(root, `${agentsDirectory}/${name}`));
-    const pack = lockedSourcePackages[source];
-    const shipped = pack === undefined ? "" : join(root, "node_modules", pack, "skills", name);
     return [
       ...(linked
         ? []
@@ -193,11 +211,7 @@ export function vendoredSkillProblems(root: string): string[] {
         : [
             `${agentsDirectory}/${name}: its files hash to ${hash}, not the ${computedHash} ${skillsLockFile} records, so it changed since it was vendored. ${revendor}`,
           ]),
-      ...(shipped !== "" && existsSync(shipped) && lockHashOf(shipped) !== hash
-        ? [
-            `${agentsDirectory}/${name}: it differs from the copy the installed ${pack} package ships, so it documents another release. Record the upstream commit of the pinned release in ${skillsLockFile}, then: ${revendor}`,
-          ]
-        : []),
+      ...shippedCopyProblems(root, name, hash, source, revendor),
     ];
   });
 }

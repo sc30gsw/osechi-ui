@@ -181,8 +181,11 @@ test("cancel keeps an uncontrolled Tabs on its tab, and a later press still sele
     await Promise.resolve();
     expect(heard).toEqual(["two"]);
     expect(probe.selected()).toBe("One");
-    expect(probe.tab("One").tabIndex).toBe(0);
-    expect(probe.tab("Two").tabIndex).toBe(-1);
+    expect(probe.tab("One").tabIndex, "One while Two has focus").toBe(-1);
+    expect(probe.tab("Two").tabIndex, "Two while it has focus").toBe(0);
+    probe.tab("Two").blur();
+    await expect.poll(() => probe.tab("One").tabIndex, { message: "One once focus left" }).toBe(0);
+    expect(probe.tab("Two").tabIndex, "Two once focus left").toBe(-1);
     cancels = false;
     await userEvent.click(probe.tab("Two"));
     expect(heard).toEqual(["two", "two"]);

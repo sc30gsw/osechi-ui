@@ -5,6 +5,7 @@ import {
   agentsFile,
   agentsMarkdownOf,
   agentsSourcesOf,
+  replacedRowsOf,
   pageFile,
   readAgentsSources,
   rulesFolder,
@@ -103,4 +104,45 @@ test("splitting a hand-written table keeps every row and the text after the tabl
   const { markdown } = agentsMarkdownOf(split);
   expect(rulesOf(markdown).rules.map(({ id }) => id)).toEqual(["a-rule", "b-rule"]);
   expect(markdown.endsWith("\n\nAfter.\n")).toBe(true);
+});
+
+test("a rule file with CRLF or no final line break fails, naming the file", () => {
+  expect(
+    agentsMarkdownOf(sources({ "a-rule.md": row("a-rule").replace("\n", "\r\n") })).problems,
+  ).toEqual([
+    expect.stringContaining(`${rulesFolder}/a-rule.md: not in the form the script writes.`),
+  ]);
+  expect(agentsMarkdownOf(sources({ "a-rule.md": row("a-rule").trimEnd() })).problems).toEqual([
+    expect.stringContaining(`${rulesFolder}/a-rule.md: not in the form the script writes.`),
+  ]);
+});
+
+test("a page with conflict markers fails, naming the page", () => {
+  expect(
+    agentsMarkdownOf(sources({}, `${page}<<<<<<< HEAD\nA\n=======\nB\n>>>>>>> main\n`)).problems,
+  ).toEqual([expect.stringContaining(`${rulesFolder}/${pageFile}: holds conflict markers.`)]);
+});
+
+test("a row of the table on disk that the written file drops or replaces is named", () => {
+  const rules = new Map([["a-rule.md", row("a-rule")]]);
+  const reworded = row("a-rule").replace("A rule.", "A reworded rule.").trimEnd();
+  const hand = [
+    "| Id | Rule | Level | Enforced by |",
+    "| --- | --- | --- | --- |",
+    reworded,
+    row("b-rule").trimEnd(),
+  ].join("\n");
+  expect(replacedRowsOf(hand, rules)).toEqual([
+    expect.stringContaining("the row `a-rule` differs from .agents/rules/a-rule.md"),
+    expect.stringContaining("the row `b-rule` has no .agents/rules/b-rule.md"),
+  ]);
+  expect(replacedRowsOf(`| a-rule | A rule. | test | \`tests/a.test.ts\`. |\n`, rules)).toEqual([]);
+});
+
+test("splitting a table with an id that is not kebab case or is repeated throws", () => {
+  const head = ["| Id | Rule | Level | Enforced by |", "| --- | --- | --- | --- |"];
+  expect(() => agentsSourcesOf([...head, row("../x").trimEnd()].join("\n"))).toThrow("kebab case");
+  expect(() =>
+    agentsSourcesOf([...head, row("a-rule").trimEnd(), row("a-rule").trimEnd()].join("\n")),
+  ).toThrow("two rows have the id `a-rule`");
 });

@@ -24,11 +24,11 @@ Preconditions:
 - The Doctor in `../SKILL.md` passes.
 
 - **Server value.** Read the server's markup. `apps/playground/tests/primitives-hydration.test.ts` drives "the server renders the regions and lines the page shows, and probes the client has not claimed yet".
-- **While hydrating.** Hold the page in hydration. `apps/playground/tests/primitives-hydration.test.ts` drives "after each primitive, the client claims the probe the server sent, with the server's id" and "each value its server case reads gives, while the page hydrates, what the server's markup shows".
-- **Browser value.** `apps/playground/tests/primitives-hydration.test.ts` drives "each BrowserValue then reads the browser's value".
-- **Commands.** `apps/playground/tests/primitives-hydration.test.ts` drives "while the page hydrates, a browser command called in a component's body or from the first run of an effect created before its primitive does nothing, and called from the first run of an effect created after it acts".
-- **Headroom.** `apps/playground/tests/primitives-hydration.test.ts` drives "a page that hydrates scrolled past fixedAt calls no headroom callback, and one that hydrates at the top calls onPin and onFix".
-- **Press outside.** `apps/playground/tests/primitives-hydration.test.ts` drives "the primitives attached after hydration: a press inside the click-outside region does nothing and one outside counts, and a click on the listening region counts".
+- **While hydrating.** Hold the page in hydration. `apps/playground/tests/primitives-hydration.e2e.ts` drives "after each primitive, the client claims the probe the server sent, with the server's id" and "each value its server case reads gives, while the page hydrates, what the server's markup shows".
+- **Browser value.** `apps/playground/tests/primitives-hydration.e2e.ts` drives "each BrowserValue then reads the browser's value".
+- **Commands.** `apps/playground/tests/primitives-hydration.e2e.ts` drives "while the page hydrates, a browser command called in a component's body or from the first run of an effect created before its primitive does nothing, and called from the first run of an effect created after it acts".
+- **Headroom.** `apps/playground/tests/primitives-hydration.e2e.ts` drives "a page that hydrates scrolled past fixedAt calls no headroom callback, and one that hydrates at the top calls onPin and onFix".
+- **Press outside.** `apps/playground/tests/primitives-hydration.e2e.ts` drives "the primitives attached after hydration: a press inside the click-outside region does nothing and one outside counts, and a click on the listening region counts".
 - **Development build.** `apps/playground/tests/dev-diagnostics.test.ts` drives the same page under Solid's development build, which reports no diagnostic of our own code.
 
 ## Gotchas

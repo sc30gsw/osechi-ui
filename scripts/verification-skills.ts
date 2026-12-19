@@ -69,7 +69,7 @@ export function coveredDigest(
 
 const backticked = /`([^`]+)`/g;
 
-function tableColumnMatches(text: string, fallbackFirstColumn: boolean): string[][] {
+export function coveredCellsOf(text: string): string[][] {
   const rows = text.split("\n").map((line) => (line.startsWith("| ") ? line : undefined));
   return rows.flatMap((row, index) => {
     if (row === undefined || row.startsWith("| ---")) return [];
@@ -77,14 +77,9 @@ function tableColumnMatches(text: string, fallbackFirstColumn: boolean): string[
     if (header === index) return [];
     const cells = (rows[header] ?? "").replace(/^\| | \|$/g, "").split(" | ");
     const found = cells.indexOf(coveredCodeHeader);
-    if (found === -1 && !fallbackFirstColumn) return [];
-    const column = found === -1 ? 0 : found;
-    return [[...(row.split(" | ")[column] ?? "").matchAll(backticked)].map(([, path]) => path)];
+    if (found === -1) return [];
+    return [[...(row.split(" | ")[found] ?? "").matchAll(backticked)].map(([, path]) => path)];
   });
-}
-
-export function coveredCellsOf(text: string): string[][] {
-  return tableColumnMatches(text, false);
 }
 
 export function coversPath(listed: string, path: string): boolean {

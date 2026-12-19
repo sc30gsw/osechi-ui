@@ -120,6 +120,7 @@ jobs:
             engines: chromium firefox webkit
             arguments: ""
           - script: e2e:agents
+            engines: chromium firefox webkit
             arguments: ""
           - script: e2e:storybook
             engines: chromium

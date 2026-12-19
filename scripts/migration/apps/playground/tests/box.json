@@ -1,0 +1,18 @@
+[
+  {
+    "tests": [
+      "one pixel below the md breakpoint with scripts on, ranks component default < style prop < consumer class < consumer style, lets a longhand beat its shorthand, inherits nothing, and switches at md",
+      "at the md breakpoint with scripts on, ranks component default < style prop < consumer class < consumer style, lets a longhand beat its shorthand, inherits nothing, and switches at md"
+    ],
+    "status": "ported",
+    "e2e": "apps/playground/tests/box.e2e.ts",
+    "note": "The scripts-on cascade cases port. Defect check: the Box root props removed, both suites fail"
+  },
+  {
+    "tests": [
+      "with scripts off, ranks component default < style prop < consumer class < consumer style, lets a longhand beat its shorthand, inherits nothing, and switches at md"
+    ],
+    "status": "stays",
+    "note": "`web()` has no `javaScriptEnabled`"
+  }
+]

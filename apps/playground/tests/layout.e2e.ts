@@ -26,25 +26,9 @@ type SpaceInspection = {
   miwFromMd: string;
 };
 
-function inspectSpacesNumbered(request: string[]): SpaceInspection {
-  const [attribute, ...numbers] = request;
-  const element = (index: number) => {
-    const number = numbers[index] ?? "";
-    const find = (root: Document | ShadowRoot): Element | null => {
-      const here = root.querySelector(`[${attribute}="${number}"]`);
-      if (here !== null) return here;
-      for (const item of root.querySelectorAll("*")) {
-        const inside = item.shadowRoot === null ? null : find(item.shadowRoot);
-        if (inside !== null) return inside;
-      }
-      return null;
-    };
-    const found = find(document);
-    if (found === null) throw new Error(`no element carries ${attribute}="${number}".`);
-    return found;
-  };
+function inspectSpaces(labels: Element[]): SpaceInspection {
   const after = (index: number) => {
-    const found = element(index).nextElementSibling;
+    const found = labels[index].nextElementSibling;
     if (found === null) throw new Error("the label has no following sibling.");
     return found;
   };
@@ -68,25 +52,7 @@ type CenterInspection = {
   href: string | null;
 };
 
-function inspectCenterNumbered(request: string[]): CenterInspection {
-  const [attribute, contentNumber, linkNumber] = request;
-  const numbered = (number: string | undefined) => {
-    const wanted = number ?? "";
-    const find = (root: Document | ShadowRoot): Element | null => {
-      const here = root.querySelector(`[${attribute}="${wanted}"]`);
-      if (here !== null) return here;
-      for (const item of root.querySelectorAll("*")) {
-        const inside = item.shadowRoot === null ? null : find(item.shadowRoot);
-        if (inside !== null) return inside;
-      }
-      return null;
-    };
-    const found = find(document);
-    if (found === null) throw new Error(`no element carries ${attribute}="${wanted}".`);
-    return found;
-  };
-  const content = numbered(contentNumber);
-  const link = numbered(linkNumber);
+function inspectCenter([content, link]: Element[]): CenterInspection {
   const center = content.parentElement;
   if (center === null) throw new Error("the centered content has no parent.");
   const around = center.getBoundingClientRect();
@@ -111,26 +77,7 @@ type StackInspection = {
   centredAlign: string;
 };
 
-function inspectStackNumbered(request: string[]): StackInspection {
-  const [attribute, firstNumber, secondNumber, centredNumber] = request;
-  const numbered = (number: string | undefined) => {
-    const wanted = number ?? "";
-    const find = (root: Document | ShadowRoot): Element | null => {
-      const here = root.querySelector(`[${attribute}="${wanted}"]`);
-      if (here !== null) return here;
-      for (const item of root.querySelectorAll("*")) {
-        const inside = item.shadowRoot === null ? null : find(item.shadowRoot);
-        if (inside !== null) return inside;
-      }
-      return null;
-    };
-    const found = find(document);
-    if (found === null) throw new Error(`no element carries ${attribute}="${wanted}".`);
-    return found;
-  };
-  const first = numbered(firstNumber);
-  const second = numbered(secondNumber);
-  const centredContent = numbered(centredNumber);
+function inspectStack([first, second, centredContent]: Element[]): StackInspection {
   const stack = first.parentElement;
   const centred = centredContent.parentElement;
   if (stack === null || centred === null) throw new Error("a stack child has no parent.");
@@ -159,36 +106,15 @@ type GroupInspection = {
   shortWidth: number;
 };
 
-function inspectGroupNumbered(request: string[]): GroupInspection {
-  const [
-    attribute,
-    firstNumber,
-    growOneNumber,
-    growTwoNumber,
-    growThreeNumber,
-    wideNumber,
-    shortNumber,
-  ] = request;
-  const numbered = (number: string | undefined) => {
-    const wanted = number ?? "";
-    const find = (root: Document | ShadowRoot): Element | null => {
-      const here = root.querySelector(`[${attribute}="${wanted}"]`);
-      if (here !== null) return here;
-      for (const item of root.querySelectorAll("*")) {
-        const inside = item.shadowRoot === null ? null : find(item.shadowRoot);
-        if (inside !== null) return inside;
-      }
-      return null;
-    };
-    const found = find(document);
-    if (found === null) throw new Error(`no element carries ${attribute}="${wanted}".`);
-    return found;
-  };
-  const first = numbered(firstNumber);
-  const growOne = numbered(growOneNumber);
-  const growing = [growOne, numbered(growTwoNumber), numbered(growThreeNumber)];
-  const wide = numbered(wideNumber);
-  const short = numbered(shortNumber);
+function inspectGroup([
+  first,
+  growOne,
+  growTwo,
+  growThree,
+  wide,
+  short,
+]: Element[]): GroupInspection {
+  const growing = [growOne, growTwo, growThree];
   const group = first.parentElement;
   const growingGroup = growOne.parentElement;
   if (group === null || growingGroup === null) throw new Error("a group child has no parent.");
@@ -218,25 +144,7 @@ type FlexInspection = {
   listColumnGap: string;
 };
 
-function inspectFlexNumbered(request: string[]): FlexInspection {
-  const [attribute, flexNumber, listNumber] = request;
-  const numbered = (number: string | undefined) => {
-    const wanted = number ?? "";
-    const find = (root: Document | ShadowRoot): Element | null => {
-      const here = root.querySelector(`[${attribute}="${wanted}"]`);
-      if (here !== null) return here;
-      for (const item of root.querySelectorAll("*")) {
-        const inside = item.shadowRoot === null ? null : find(item.shadowRoot);
-        if (inside !== null) return inside;
-      }
-      return null;
-    };
-    const found = find(document);
-    if (found === null) throw new Error(`no element carries ${attribute}="${wanted}".`);
-    return found;
-  };
-  const first = numbered(flexNumber);
-  const list = numbered(listNumber);
+function inspectFlex([first, list]: Element[]): FlexInspection {
   const flex = first.parentElement;
   if (flex === null) throw new Error("the flex child has no parent.");
   return {
@@ -268,36 +176,25 @@ type ContainerInspection = {
   backCentred: boolean;
 };
 
-function inspectContainerNumbered(request: string[]): ContainerInspection {
-  const [attribute, plainNumber, xsNumber, fluidNumber, middleNumber, breakoutNumber, backNumber] =
-    request;
-  const numbered = (number: string | undefined) => {
-    const wanted = number ?? "";
-    const find = (root: Document | ShadowRoot): Element | null => {
-      const here = root.querySelector(`[${attribute}="${wanted}"]`);
-      if (here !== null) return here;
-      for (const item of root.querySelectorAll("*")) {
-        const inside = item.shadowRoot === null ? null : find(item.shadowRoot);
-        if (inside !== null) return inside;
-      }
-      return null;
-    };
-    const found = find(document);
-    if (found === null) throw new Error(`no element carries ${attribute}="${wanted}".`);
-    return found;
-  };
-  const parent = (number: string | undefined) => {
-    const element = numbered(number).parentElement;
+function inspectContainer([
+  plainText,
+  xsText,
+  fluidText,
+  middleText,
+  breakoutText,
+  backText,
+]: Element[]): ContainerInspection {
+  const parent = (child: Element) => {
+    const element = child.parentElement;
     if (element === null) throw new Error("a container child has no parent.");
     return element;
   };
-  const plain = parent(plainNumber);
-  const xs = parent(xsNumber);
-  const fluid = parent(fluidNumber);
-  const middleText = numbered(middleNumber);
+  const plain = parent(plainText);
+  const xs = parent(xsText);
+  const fluid = parent(fluidText);
   const grid = middleText.parentElement;
-  const breakout = parent(breakoutNumber);
-  const back = parent(backNumber);
+  const breakout = parent(breakoutText);
+  const back = parent(backText);
   const outside = plain.parentElement;
   if (grid === null || outside === null) throw new Error("a container has no parent.");
   const centred = (outer: Element, inner: Element) => {
@@ -342,56 +239,39 @@ type SimpleGridInspection = {
   filledColumns: number;
 };
 
-function inspectSimpleGridNumbered(request: string[]): SimpleGridInspection {
-  const [
-    attribute,
-    mediaNumber,
-    narrowNumber,
-    wideNumber,
-    nestedNumber,
-    pastMdNumber,
-    largerTypeNumber,
-    shortMdNumber,
-    autoNumber,
-  ] = request;
-  const numbered = (number: string | undefined) => {
-    const wanted = number ?? "";
-    const find = (root: Document | ShadowRoot): Element | null => {
-      const here = root.querySelector(`[${attribute}="${wanted}"]`);
-      if (here !== null) return here;
-      for (const item of root.querySelectorAll("*")) {
-        const inside = item.shadowRoot === null ? null : find(item.shadowRoot);
-        if (inside !== null) return inside;
-      }
-      return null;
-    };
-    const found = find(document);
-    if (found === null) throw new Error(`no element carries ${attribute}="${wanted}".`);
-    return found;
-  };
-  const around = (number: string | undefined) => {
-    const element = numbered(number).parentElement;
+function inspectSimpleGrid([
+  mediaCell,
+  narrowCell,
+  wideCell,
+  nestedCell,
+  pastMdCell,
+  largerTypeCell,
+  shortMdCell,
+  autoCell,
+]: Element[]): SimpleGridInspection {
+  const around = (cell: Element) => {
+    const element = cell.parentElement;
     if (element === null) throw new Error("a grid cell has no parent.");
     return element;
   };
   const columns = (grid: Element) =>
     getComputedStyle(grid).gridTemplateColumns.split(" ").filter(Boolean).length;
-  const media = around(mediaNumber);
-  const narrow = around(narrowNumber);
-  const filled = around(autoNumber);
+  const media = around(mediaCell);
+  const narrow = around(narrowCell);
+  const filled = around(autoCell);
   return {
     mediaDisplay: getComputedStyle(media).getPropertyValue("display"),
     mediaColumns: columns(media),
     mediaColumnGap: getComputedStyle(media).getPropertyValue("column-gap"),
     mediaRowGap: getComputedStyle(media).getPropertyValue("row-gap"),
     narrowColumns: columns(narrow),
-    wideColumns: columns(around(wideNumber)),
-    nestedColumns: columns(around(nestedNumber)),
-    pastMdColumns: columns(around(pastMdNumber)),
-    largerTypeColumns: columns(around(largerTypeNumber)),
-    shortMdColumns: columns(around(shortMdNumber)),
+    wideColumns: columns(around(wideCell)),
+    nestedColumns: columns(around(nestedCell)),
+    pastMdColumns: columns(around(pastMdCell)),
+    largerTypeColumns: columns(around(largerTypeCell)),
+    shortMdColumns: columns(around(shortMdCell)),
     narrowRowGap: getComputedStyle(narrow).getPropertyValue("row-gap"),
-    autoCellWidth: numbered(autoNumber).getBoundingClientRect().width,
+    autoCellWidth: autoCell.getBoundingClientRect().width,
     filledColumns: columns(filled),
   };
 }
@@ -443,44 +323,28 @@ type GridInspection = {
   beforeRules: RulesAround;
 };
 
-function inspectGridNumbered(request: string[]): GridInspection {
-  const [
-    attribute,
-    halfNumber,
-    thirdNumber,
-    offsetNumber,
-    orderedOneNumber,
-    orderedTwoNumber,
-    contentNumber,
-    autoNumber,
-    tallNumber,
-    otherNumber,
-    wideNumber,
-    narrowNumber,
-    pastMdNumber,
-    shortMdNumber,
-    afterNumber,
-    beforeNumber,
-    streamedNumber,
-    lastStreamedNumber,
-    halfSpanText,
-    mark,
-  ] = request;
-  const numbered = (number: string | undefined) => {
-    const wanted = number ?? "";
-    const find = (root: Document | ShadowRoot): Element | null => {
-      const here = root.querySelector(`[${attribute}="${wanted}"]`);
-      if (here !== null) return here;
-      for (const item of root.querySelectorAll("*")) {
-        const inside = item.shadowRoot === null ? null : find(item.shadowRoot);
-        if (inside !== null) return inside;
-      }
-      return null;
-    };
-    const found = find(document);
-    if (found === null) throw new Error(`no element carries ${attribute}="${wanted}".`);
-    return found;
-  };
+function inspectGrid(
+  [
+    half,
+    third,
+    offset,
+    orderedOne,
+    orderedTwo,
+    content,
+    auto,
+    tall,
+    other,
+    wideColumn,
+    narrowColumn,
+    pastMdColumn,
+    shortMdColumn,
+    afterColumn,
+    beforeColumn,
+    streamedColumn,
+    lastStreamedColumn,
+  ]: Element[],
+  [halfSpanText, mark]: string[],
+): GridInspection {
   const innerOf = (element: Element) => {
     const inner = element.parentElement;
     if (inner === null) throw new Error("a grid column has no parent.");
@@ -492,21 +356,10 @@ function inspectGridNumbered(request: string[]): GridInspection {
     const gap = Number.parseFloat(getComputedStyle(inner).columnGap);
     return ((width + gap) * span) / columns - gap;
   };
-  const measured = (number: string | undefined, span: number, columns: number) => {
-    const column = numbered(number);
-    return {
-      width: column.getBoundingClientRect().width,
-      expected: spanWidth(column, span, columns),
-    };
-  };
-  const half = numbered(halfNumber);
-  const third = numbered(thirdNumber);
-  const offset = numbered(offsetNumber);
-  const orderedOne = numbered(orderedOneNumber);
-  const orderedTwo = numbered(orderedTwoNumber);
-  const content = numbered(contentNumber);
-  const tall = numbered(tallNumber);
-  const other = numbered(otherNumber);
+  const measured = (column: Element, span: number, columns: number) => ({
+    width: column.getBoundingClientRect().width,
+    expected: spanWidth(column, span, columns),
+  });
   const grownInner = innerOf(tall);
   const grownRoot = grownInner.parentElement;
   if (grownRoot === null) throw new Error("the growing grid has no root.");
@@ -516,16 +369,16 @@ function inspectGridNumbered(request: string[]): GridInspection {
   const orderedTwoBox = orderedTwo.getBoundingClientRect();
   const tallBox = tall.getBoundingClientRect();
   const otherBox = other.getBoundingClientRect();
-  const wide = measured(wideNumber, 6, 12);
-  const narrow = measured(narrowNumber, 12, 12);
-  const pastMd = measured(pastMdNumber, 6, 12);
-  const shortMd = measured(shortMdNumber, 12, 12);
-  const after = measured(afterNumber, 6, 12);
-  const before = measured(beforeNumber, 6, 12);
-  const streamed = measured(streamedNumber, 6, 12);
-  const lastStreamed = measured(lastStreamedNumber, 6, 12);
-  const rulesAround = (number: string | undefined) => {
-    const inner = innerOf(numbered(number));
+  const wide = measured(wideColumn, 6, 12);
+  const narrow = measured(narrowColumn, 12, 12);
+  const pastMd = measured(pastMdColumn, 6, 12);
+  const shortMd = measured(shortMdColumn, 12, 12);
+  const after = measured(afterColumn, 6, 12);
+  const before = measured(beforeColumn, 6, 12);
+  const streamed = measured(streamedColumn, 6, 12);
+  const lastStreamed = measured(lastStreamedColumn, 6, 12);
+  const rulesAround = (column: Element) => {
+    const inner = innerOf(column);
     const selector = `style[${mark ?? ""}]`;
     let grid = 0;
     for (
@@ -553,7 +406,7 @@ function inspectGridNumbered(request: string[]): GridInspection {
     contentWidth: getComputedStyle(content).getPropertyValue("width"),
     contentGridWidth: getComputedStyle(innerOf(content)).getPropertyValue("width"),
     contentFlexBasis: getComputedStyle(content).getPropertyValue("flex-basis"),
-    autoFlexGrow: getComputedStyle(numbered(autoNumber)).getPropertyValue("flex-grow"),
+    autoFlexGrow: getComputedStyle(auto).getPropertyValue("flex-grow"),
     tallWidth: tallBox.width,
     tallExpected: spanWidth(tall, 12, 24),
     tallTop: tallBox.top,
@@ -579,8 +432,8 @@ function inspectGridNumbered(request: string[]): GridInspection {
     streamedExpected: streamed.expected,
     lastStreamedWidth: lastStreamed.width,
     lastStreamedExpected: lastStreamed.expected,
-    afterRules: rulesAround(afterNumber),
-    beforeRules: rulesAround(beforeNumber),
+    afterRules: rulesAround(afterColumn),
+    beforeRules: rulesAround(beforeColumn),
   };
 }
 
@@ -910,7 +763,7 @@ describe("layout", { tags: ["ported"] }, () => {
       const inspection = await evaluateThroughTheNumbers(
         hydrated,
         spaceTargets(screen),
-        inspectSpacesNumbered,
+        inspectSpaces,
       );
 
       expectSpaceInspection(inspection, expected, fromMd);
@@ -925,7 +778,7 @@ describe("layout", { tags: ["ported"] }, () => {
       const inspection = await evaluateThroughTheNumbers(
         hydrated,
         centerTargets(screen),
-        inspectCenterNumbered,
+        inspectCenter,
       );
 
       expectCenterInspection(inspection);
@@ -941,7 +794,7 @@ describe("layout", { tags: ["ported"] }, () => {
       const inspection = await evaluateThroughTheNumbers(
         hydrated,
         stackTargets(screen),
-        inspectStackNumbered,
+        inspectStack,
       );
 
       expectStackInspection(inspection, expected);
@@ -957,7 +810,7 @@ describe("layout", { tags: ["ported"] }, () => {
       const inspection = await evaluateThroughTheNumbers(
         hydrated,
         groupTargets(screen),
-        inspectGroupNumbered,
+        inspectGroup,
       );
 
       expectGroupInspection(inspection, expected);
@@ -973,7 +826,7 @@ describe("layout", { tags: ["ported"] }, () => {
       const inspection = await evaluateThroughTheNumbers(
         hydrated,
         flexTargets(screen),
-        inspectFlexNumbered,
+        inspectFlex,
       );
 
       expectFlexInspection(inspection, expected, fromMd);
@@ -989,7 +842,7 @@ describe("layout", { tags: ["ported"] }, () => {
       const inspection = await evaluateThroughTheNumbers(
         hydrated,
         containerTargets(screen),
-        inspectContainerNumbered,
+        inspectContainer,
       );
 
       expectContainerInspection(inspection, expected);
@@ -1006,7 +859,7 @@ describe("layout", { tags: ["ported"] }, () => {
       const inspection = await evaluateThroughTheNumbers(
         hydrated,
         simpleGridTargets(screen),
-        inspectSimpleGridNumbered,
+        inspectSimpleGrid,
       );
 
       expectSimpleGridInspection(inspection, expected, fromMd);
@@ -1020,7 +873,7 @@ describe("layout", { tags: ["ported"] }, () => {
         const inspection = await evaluateThroughTheNumbers(
           hydrated,
           gridTargets(screen),
-          inspectGridNumbered,
+          inspectGrid,
           [String(fromMd ? 6 : 12), libraryStyleMark],
         );
         expectGridInspection(inspection, expected, fromMd);
@@ -1037,7 +890,7 @@ describe("layout", { tags: ["ported"] }, () => {
     const inspection = await evaluateThroughTheNumbers(
       hydrated,
       spaceTargets(screen),
-      inspectSpacesNumbered,
+      inspectSpaces,
     );
 
     expect(inspection.blankMih, "a blank mih leaves h as the minimum height").toBe(
@@ -1068,61 +921,39 @@ describe("layout", { tags: ["ported"] }, () => {
 
     await expectTheBoxCascade({ expected, fromMd: true, screen, styleOf });
 
-    const space = await evaluateThroughTheNumbers(
-      hydrated,
-      spaceTargets(screen),
-      inspectSpacesNumbered,
-    );
+    const space = await evaluateThroughTheNumbers(hydrated, spaceTargets(screen), inspectSpaces);
     expectSpaceInspection(space, expected, true);
 
-    const center = await evaluateThroughTheNumbers(
-      hydrated,
-      centerTargets(screen),
-      inspectCenterNumbered,
-    );
+    const center = await evaluateThroughTheNumbers(hydrated, centerTargets(screen), inspectCenter);
     expectCenterInspection(center);
 
-    const stack = await evaluateThroughTheNumbers(
-      hydrated,
-      stackTargets(screen),
-      inspectStackNumbered,
-    );
+    const stack = await evaluateThroughTheNumbers(hydrated, stackTargets(screen), inspectStack);
     expectStackInspection(stack, expected);
 
-    const group = await evaluateThroughTheNumbers(
-      hydrated,
-      groupTargets(screen),
-      inspectGroupNumbered,
-    );
+    const group = await evaluateThroughTheNumbers(hydrated, groupTargets(screen), inspectGroup);
     expectGroupInspection(group, expected);
 
-    const flex = await evaluateThroughTheNumbers(
-      hydrated,
-      flexTargets(screen),
-      inspectFlexNumbered,
-    );
+    const flex = await evaluateThroughTheNumbers(hydrated, flexTargets(screen), inspectFlex);
     expectFlexInspection(flex, expected, true);
 
     const container = await evaluateThroughTheNumbers(
       hydrated,
       containerTargets(screen),
-      inspectContainerNumbered,
+      inspectContainer,
     );
     expectContainerInspection(container, expected);
 
     const simpleGrid = await evaluateThroughTheNumbers(
       hydrated,
       simpleGridTargets(screen),
-      inspectSimpleGridNumbered,
+      inspectSimpleGrid,
     );
     expectSimpleGridInspection(simpleGrid, expected, true);
 
-    const grid = await evaluateThroughTheNumbers(
-      hydrated,
-      gridTargets(screen),
-      inspectGridNumbered,
-      ["6", libraryStyleMark],
-    );
+    const grid = await evaluateThroughTheNumbers(hydrated, gridTargets(screen), inspectGrid, [
+      "6",
+      libraryStyleMark,
+    ]);
     expectGridInspection(grid, expected, true);
   });
 });

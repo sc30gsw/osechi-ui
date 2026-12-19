@@ -1,4 +1,4 @@
-import { describe } from "@e2e-dev/web";
+import { type Browser, describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import {
   sizeRadiusMotionNames,
@@ -8,13 +8,19 @@ import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { openHydrated, test } from "#/tests/support/e2e-playground.ts";
 import { computed } from "#/tests/support/playground.ts";
 
+function toggleAndPanel(hydrated: Browser) {
+  const page = playwrightPage(hydrated);
+  return {
+    toggle: page.getByRole("button", { name: sizeRadiusMotionNames.toggle, exact: true }),
+    panel: page.getByText(sizeRadiusMotionNames.panel, { exact: true }),
+  };
+}
+
 describe("the Size, radius and motion section in a freshly hydrated page", () => {
   test("the toggle fades the panel out over its duration and back in, and the Button moves with its transitions", async ({
     hydrated,
   }) => {
-    const page = playwrightPage(hydrated);
-    const toggle = page.getByRole("button", { name: sizeRadiusMotionNames.toggle, exact: true });
-    const panel = page.getByText(sizeRadiusMotionNames.panel, { exact: true });
+    const { toggle, panel } = toggleAndPanel(hydrated);
 
     expect(await computed(toggle, "transition-property")).toBe(
       "transform, background-color, box-shadow",
@@ -37,9 +43,7 @@ describe("the Size, radius and motion section in a freshly hydrated page", () =>
   }) => {
     await hydrated.emulateMedia({ reducedMotion: "reduce" });
     await openHydrated(app, hydrated);
-    const page = playwrightPage(hydrated);
-    const toggle = page.getByRole("button", { name: sizeRadiusMotionNames.toggle, exact: true });
-    const panel = page.getByText(sizeRadiusMotionNames.panel, { exact: true });
+    const { toggle, panel } = toggleAndPanel(hydrated);
 
     expect(await computed(toggle, "transition-property")).toBe("none");
     expect(await computed(panel, "transition-duration")).toBe("0s");

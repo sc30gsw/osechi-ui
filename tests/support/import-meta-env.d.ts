@@ -1,7 +1,12 @@
-interface ImportMetaEnv {
-  readonly OSECHI_PROPERTY_SEED?: string;
-}
+import type { ImportGlobFunction } from "vite-plus/types/importGlob.d.ts";
 
-interface ImportMeta {
-  readonly env: ImportMetaEnv;
+declare global {
+  interface ImportMetaEnv {
+    readonly OSECHI_PROPERTY_SEED?: string;
+  }
+
+  interface ImportMeta {
+    readonly env: ImportMetaEnv;
+    glob: ImportGlobFunction;
+  }
 }

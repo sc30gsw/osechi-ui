@@ -8,13 +8,12 @@ import {
 } from "#/scripts/skill-receipt.ts";
 import { assertProperty } from "#/tests/support/properties.ts";
 
-const receipts = fc.array(
-  fc.record({
-    skill: fc.stringMatching(/^[a-z][a-z0-9-]{0,20}$/),
-    digest: fc.stringMatching(/^[0-9a-f]{12}$/),
-  }),
-  { minLength: 1, maxLength: 6 },
-);
+const receipt = fc.record({
+  skill: fc.stringMatching(/^[a-z][a-z0-9-]{0,20}$/),
+  digest: fc.stringMatching(/^[0-9a-f]{12}$/),
+});
+
+const receipts = fc.array(receipt, { minLength: 1, maxLength: 6 });
 
 test("the entries of a receipt line are the receipts it was written from", async (context) => {
   await assertProperty(
@@ -29,13 +28,12 @@ test("a shard receipt line reads back as its shard, its count and its receipt", 
   await assertProperty(
     context,
     fc.property(
-      receipts,
+      receipt,
       fc.integer({ min: 1, max: 9 }),
       fc.integer({ min: 1, max: 9 }),
       (written, index, count) => {
-        const [only] = written;
-        const line = shardReceiptLineOf({ index, count }, [only as (typeof written)[number]]);
-        expect(shardReceiptOf(line)).toEqual({ ...only, shard: index, shards: count });
+        const line = shardReceiptLineOf({ index, count }, [written]);
+        expect(shardReceiptOf(line)).toEqual({ ...written, shard: index, shards: count });
       },
     ),
   );

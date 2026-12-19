@@ -1,8 +1,8 @@
 export type Receipt = { readonly skill: string; readonly digest: string };
 
-export type ShardReceipt = Receipt & { readonly shard: number; readonly shards: number };
+type ShardReceipt = Receipt & { readonly shard: number; readonly shards: number };
 
-export type ReceiptEntry = Receipt | { readonly malformed: string };
+type ReceiptEntry = Receipt | { readonly malformed: string };
 
 export const receiptLine = "- Skill checks: ";
 

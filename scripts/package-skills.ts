@@ -185,7 +185,10 @@ export function vendoredSkillProblems(root: string): string[] {
       readlinkSync(link) === `../../${agentsDirectory}/${name}`;
     const hash = lockHashOf(folder, skillFilesOf(root, `${agentsDirectory}/${name}`));
     const shipping = lockedSourcePackages[source];
-    const shipped = shipping === undefined ? "" : join(root, shipping.folder, "skills", name);
+    const shipped =
+      shipping === undefined
+        ? undefined
+        : { pack: shipping.pack, folder: join(root, shipping.folder, "skills", name) };
     return [
       ...(linked
         ? []
@@ -197,9 +200,9 @@ export function vendoredSkillProblems(root: string): string[] {
         : [
             `${agentsDirectory}/${name}: its files hash to ${hash}, not the ${computedHash} ${skillsLockFile} records, so it changed since it was vendored. ${revendor}`,
           ]),
-      ...(shipped !== "" && existsSync(shipped) && lockHashOf(shipped) !== hash
+      ...(shipped !== undefined && existsSync(shipped.folder) && lockHashOf(shipped.folder) !== hash
         ? [
-            `${agentsDirectory}/${name}: it differs from the copy the installed ${shipping?.pack} package ships, so it documents another release. Record the upstream commit of the pinned release in ${skillsLockFile}, then: ${revendor}`,
+            `${agentsDirectory}/${name}: it differs from the copy the installed ${shipped.pack} package ships, so it documents another release. Record the upstream commit of the pinned release in ${skillsLockFile}, then: ${revendor}`,
           ]
         : []),
     ];

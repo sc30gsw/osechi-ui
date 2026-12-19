@@ -90,7 +90,3 @@ export const libraryStyleModule = "packages/core/src/library-style.tsx";
 export const importedThroughASeam = allowedRuntimeDependencies();
 
 export const seams = [...new Set(importedThroughASeam.map(({ seam }) => seam))];
-
-export function unwrapped(node: ts.Expression): ts.Expression {
-  return ts.isParenthesizedExpression(node) ? unwrapped(node.expression) : node;
-}

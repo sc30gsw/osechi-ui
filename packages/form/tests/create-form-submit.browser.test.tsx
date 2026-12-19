@@ -1,8 +1,9 @@
+import { flush } from "solid-js";
 import { type JSX, render } from "@solidjs/web";
 import { afterEach, describe, expect, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { type CreateFormReturn, schemaResolver, type StandardSchema } from "#/src/index.ts";
-import { flush, mountForm } from "#/tests/support/harness.ts";
+import { mountForm } from "#/tests/support/harness.ts";
 
 const hosts: (() => void)[] = [];
 

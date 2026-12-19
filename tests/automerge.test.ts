@@ -292,6 +292,20 @@ describe("enable-automerge.ts against a stand-in for the API", () => {
     },
   );
 
+  test(
+    "a pull request whose head repository was deleted is refused as one from another repository, and loses its label",
+    { tags: ["rule:automerge-label-enables-merge"] },
+    async () => {
+      const orphan = await runAgainst("labeled", {
+        pull: { head: { sha: "a".repeat(40), repo: null } },
+      });
+      expect(orphan.status).toBe(1);
+      expect(enabled(orphan.calls)).toEqual([]);
+      expect(labelRemoved(orphan.calls)).toBe(true);
+      expect(orphan.stderr).toContain("another repository");
+    },
+  );
+
   const merged = (calls: Call[]) =>
     calls.filter((call) => call.method === "PUT" && call.path.endsWith("/pulls/7/merge"));
   const disabled = (calls: Call[]) =>

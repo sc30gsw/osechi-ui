@@ -1,7 +1,8 @@
+import { flush } from "solid-js";
 import * as fc from "fast-check";
 import { expect, test, vi } from "vite-plus/test";
 import { createForm, type CreateFormReturn } from "#/src/index.ts";
-import { flush, mount, unmount } from "#/tests/support/harness.ts";
+import { mount, unmount } from "#/tests/support/harness.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 
 type Values = { name: string; tags: string[] };

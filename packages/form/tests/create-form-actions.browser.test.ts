@@ -1,6 +1,7 @@
+import { flush } from "solid-js";
 import { describe, expect, test, vi } from "vite-plus/test";
 import { createForm, createFormActions } from "#/src/index.ts";
-import { flush, mountForm, unmount } from "#/tests/support/harness.ts";
+import { mountForm, unmount } from "#/tests/support/harness.ts";
 
 type Values = { name: string; tags: string[] };
 
@@ -123,12 +124,19 @@ describe("createFormActions", () => {
     expect(form.getValues().name).toBe("Ada");
   });
 
-  test.each(["", "with space", "dot.name", 'quote"'])(
+  const invalidName = (name: string) =>
+    `Form name "${name}" is invalid, it should contain only letters, numbers and dashes`;
+
+  test.each(["with space", "dot.name", 'quote"'])(
     "throws for the name %j, in createFormActions and in createForm",
     (name) => {
-      const message = `Form name "${name}" is invalid, it should contain only letters, numbers and dashes`;
-      expect(() => createFormActions(name)).toThrow(message);
-      if (name !== "") expect(() => createForm({ name })).toThrow(message);
+      expect(() => createFormActions(name)).toThrow(invalidName(name));
+      expect(() => createForm({ name })).toThrow(invalidName(name));
     },
   );
+
+  test("throws for the empty name in createFormActions, but not in createForm", () => {
+    expect(() => createFormActions("")).toThrow(invalidName(""));
+    expect(() => createForm({ name: "" })).not.toThrow();
+  });
 });

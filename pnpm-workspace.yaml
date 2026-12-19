@@ -29,7 +29,7 @@ catalog:
   "@vitest/browser-playwright": 5.1.2
   axe-core: 4.14.1
   e2e: 0.26.1
-  fallow: 3.58.0
+  fallow: 3.59.0
   fast-check: 4.11.0
   jsdom: 31.3.0
   mermaid: 13.0.0
@@ -42,7 +42,7 @@ catalog:
   solid-js: 2.0.5
   solid2-agent-kit: 0.30.0
   storybook: 11.0.7
-  storybook-solidjs-vite: 11.0.1
+  storybook-solidjs-vite: 11.0.2
   tailwindcss: 4.3.5
   typescript: 7.0.2
   vite: npm:@voidzero-dev/vite-plus-core@8.4.4000

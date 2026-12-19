@@ -9,7 +9,10 @@ export type ValidatedState<T> = {
   readonly value: Accessor<T>;
   /** The last value that passed `validate`, or `undefined` while none has. */
   readonly lastValidValue: Accessor<T | undefined>;
-  /** Whether `value` passed `validate`. */
+  /**
+   * Whether `value` passed `validate`. A boolean `initialValidationState` stands in until the
+   * first set.
+   */
   readonly valid: Accessor<boolean>;
 };
 
@@ -17,8 +20,8 @@ export type ValidatedState<T> = {
  * A value that remembers the last one that passed `validate`. It starts at `initialValue`, which is
  * also the last valid value when it passes. `initialValidationState` replaces the first verdict
  * when it is a boolean; every value set after that is judged by `validate`, called when the value
- * is set. Each request decides on the value staged by the requests before it in the same tick; a
- * request that changes nothing writes nothing and calls nothing.
+ * is set, even when the value does not change. Each request decides on the value staged by the
+ * requests before it in the same tick; a request that changes nothing writes nothing.
  *
  * ```ts
  * const [{ value, lastValidValue, valid }, setValue] = createValidatedState("", (text) => text.length > 2);

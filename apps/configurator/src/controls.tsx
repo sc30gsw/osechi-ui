@@ -34,10 +34,6 @@ const fallbackUnsetLabel = "unset";
 
 export const ResetCount = createContext<() => number>(() => 0);
 
-/**
- * Reports a control's uncommitted edit — a custom choice not yet typed or text that does not
- * parse — so Reset is offered for it even while no committed value differs from the start.
- */
 export const PendingEdits = createContext<(id: string, pending: boolean) => void>(() => {});
 
 function reportPending(id: string, pending: () => boolean): void {

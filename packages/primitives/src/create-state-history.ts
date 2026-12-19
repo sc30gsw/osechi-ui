@@ -22,11 +22,9 @@ export type StateHistory<T> = {
 };
 
 /**
- * A value with an undo history. It starts with one entry, `initialValue`. `set` drops the entries
- * after the current one and appends, as an editor's undo does, `back` and `forward` move through the
- * entries and stop at either end, and `reset` returns to the initial value alone. Each request
- * decides on the value staged by the requests before it in the same tick; a request that changes
- * nothing writes nothing and calls nothing. A move past either end changes nothing.
+ * A value with an undo history. It starts with one entry, `initialValue`. Each request decides on
+ * the value staged by the requests before it in the same tick; a request that changes nothing
+ * writes nothing.
  *
  * ```ts
  * const [text, { set, back, forward }, { history, current }] = createStateHistory("");

@@ -1,0 +1,102 @@
+name: Probe stories split
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/probe-stories-split.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: ${{ github.event.action == 'synchronize' }}
+
+jobs:
+  stories:
+    timeout-minutes: 45
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: baseline
+            rep: 1
+            arguments: "--project 'stories*' --project 'story spec'"
+          - variant: baseline
+            rep: 2
+            arguments: "--project 'stories*' --project 'story spec'"
+          - variant: baseline
+            rep: 3
+            arguments: "--project 'stories*' --project 'story spec'"
+          - variant: chromium-light-a
+            rep: 1
+            arguments: "--project 'stories (chromium)' apps/storybook/src/Modal.stories.tsx apps/storybook/src/ModalCloseButton.stories.tsx apps/storybook/src/Collapse.stories.tsx apps/storybook/src/ModalStack.stories.tsx apps/storybook/src/TextInput.stories.tsx apps/storybook/src/Input.stories.tsx apps/storybook/src/Accordion.stories.tsx apps/storybook/src/ModalHeader.stories.tsx apps/storybook/src/ModalTitle.stories.tsx apps/storybook/src/ModalBody.stories.tsx apps/storybook/src/Button.stories.tsx apps/storybook/src/FocusTrap.stories.tsx apps/storybook/src/TabsPanel.stories.tsx apps/storybook/src/Group.stories.tsx apps/storybook/src/InputClearButton.stories.tsx apps/storybook/src/TabsList.stories.tsx apps/storybook/src/Loader.stories.tsx apps/storybook/src/Box.stories.tsx apps/storybook/src/ButtonGroupSection.stories.tsx apps/storybook/src/Portal.stories.tsx apps/storybook/src/Flex.stories.tsx apps/storybook/src/InputError.stories.tsx apps/storybook/src/Container.stories.tsx apps/storybook/src/InputLabel.stories.tsx apps/storybook/src/InputDescription.stories.tsx apps/storybook/src/ButtonGroup.stories.tsx apps/storybook/src/ColorSchemeScript.stories.tsx apps/storybook/src/DirectionProvider.stories.tsx"
+          - variant: chromium-light-a
+            rep: 2
+            arguments: "--project 'stories (chromium)' apps/storybook/src/Modal.stories.tsx apps/storybook/src/ModalCloseButton.stories.tsx apps/storybook/src/Collapse.stories.tsx apps/storybook/src/ModalStack.stories.tsx apps/storybook/src/TextInput.stories.tsx apps/storybook/src/Input.stories.tsx apps/storybook/src/Accordion.stories.tsx apps/storybook/src/ModalHeader.stories.tsx apps/storybook/src/ModalTitle.stories.tsx apps/storybook/src/ModalBody.stories.tsx apps/storybook/src/Button.stories.tsx apps/storybook/src/FocusTrap.stories.tsx apps/storybook/src/TabsPanel.stories.tsx apps/storybook/src/Group.stories.tsx apps/storybook/src/InputClearButton.stories.tsx apps/storybook/src/TabsList.stories.tsx apps/storybook/src/Loader.stories.tsx apps/storybook/src/Box.stories.tsx apps/storybook/src/ButtonGroupSection.stories.tsx apps/storybook/src/Portal.stories.tsx apps/storybook/src/Flex.stories.tsx apps/storybook/src/InputError.stories.tsx apps/storybook/src/Container.stories.tsx apps/storybook/src/InputLabel.stories.tsx apps/storybook/src/InputDescription.stories.tsx apps/storybook/src/ButtonGroup.stories.tsx apps/storybook/src/ColorSchemeScript.stories.tsx apps/storybook/src/DirectionProvider.stories.tsx"
+          - variant: chromium-light-a
+            rep: 3
+            arguments: "--project 'stories (chromium)' apps/storybook/src/Modal.stories.tsx apps/storybook/src/ModalCloseButton.stories.tsx apps/storybook/src/Collapse.stories.tsx apps/storybook/src/ModalStack.stories.tsx apps/storybook/src/TextInput.stories.tsx apps/storybook/src/Input.stories.tsx apps/storybook/src/Accordion.stories.tsx apps/storybook/src/ModalHeader.stories.tsx apps/storybook/src/ModalTitle.stories.tsx apps/storybook/src/ModalBody.stories.tsx apps/storybook/src/Button.stories.tsx apps/storybook/src/FocusTrap.stories.tsx apps/storybook/src/TabsPanel.stories.tsx apps/storybook/src/Group.stories.tsx apps/storybook/src/InputClearButton.stories.tsx apps/storybook/src/TabsList.stories.tsx apps/storybook/src/Loader.stories.tsx apps/storybook/src/Box.stories.tsx apps/storybook/src/ButtonGroupSection.stories.tsx apps/storybook/src/Portal.stories.tsx apps/storybook/src/Flex.stories.tsx apps/storybook/src/InputError.stories.tsx apps/storybook/src/Container.stories.tsx apps/storybook/src/InputLabel.stories.tsx apps/storybook/src/InputDescription.stories.tsx apps/storybook/src/ButtonGroup.stories.tsx apps/storybook/src/ColorSchemeScript.stories.tsx apps/storybook/src/DirectionProvider.stories.tsx"
+          - variant: chromium-light-b
+            rep: 1
+            arguments: "--project 'stories (chromium)' apps/storybook/src/ModalRoot.stories.tsx apps/storybook/src/Transition.stories.tsx apps/storybook/src/OsechiProvider.stories.tsx apps/storybook/src/Tabs.stories.tsx apps/storybook/src/InputBase.stories.tsx apps/storybook/src/AccordionPanel.stories.tsx apps/storybook/src/ModalOverlay.stories.tsx apps/storybook/src/ModalContent.stories.tsx apps/storybook/src/TabsTab.stories.tsx apps/storybook/src/TabsIndicator.stories.tsx apps/storybook/src/InputWrapper.stories.tsx apps/storybook/src/OptionalPortal.stories.tsx apps/storybook/src/Grid.stories.tsx apps/storybook/src/SimpleGrid.stories.tsx apps/storybook/src/CloseButton.stories.tsx apps/storybook/src/Center.stories.tsx apps/storybook/src/Overlay.stories.tsx apps/storybook/src/GridCol.stories.tsx apps/storybook/src/InputPlaceholder.stories.tsx apps/storybook/src/AccordionChevron.stories.tsx apps/storybook/src/AccordionItem.stories.tsx apps/storybook/src/CommonProps.stories.tsx apps/storybook/src/InputSuccess.stories.tsx apps/storybook/src/Stack.stories.tsx apps/storybook/src/AccordionControl.stories.tsx apps/storybook/src/UnstyledButton.stories.tsx apps/storybook/src/Space.stories.tsx"
+          - variant: chromium-light-b
+            rep: 2
+            arguments: "--project 'stories (chromium)' apps/storybook/src/ModalRoot.stories.tsx apps/storybook/src/Transition.stories.tsx apps/storybook/src/OsechiProvider.stories.tsx apps/storybook/src/Tabs.stories.tsx apps/storybook/src/InputBase.stories.tsx apps/storybook/src/AccordionPanel.stories.tsx apps/storybook/src/ModalOverlay.stories.tsx apps/storybook/src/ModalContent.stories.tsx apps/storybook/src/TabsTab.stories.tsx apps/storybook/src/TabsIndicator.stories.tsx apps/storybook/src/InputWrapper.stories.tsx apps/storybook/src/OptionalPortal.stories.tsx apps/storybook/src/Grid.stories.tsx apps/storybook/src/SimpleGrid.stories.tsx apps/storybook/src/CloseButton.stories.tsx apps/storybook/src/Center.stories.tsx apps/storybook/src/Overlay.stories.tsx apps/storybook/src/GridCol.stories.tsx apps/storybook/src/InputPlaceholder.stories.tsx apps/storybook/src/AccordionChevron.stories.tsx apps/storybook/src/AccordionItem.stories.tsx apps/storybook/src/CommonProps.stories.tsx apps/storybook/src/InputSuccess.stories.tsx apps/storybook/src/Stack.stories.tsx apps/storybook/src/AccordionControl.stories.tsx apps/storybook/src/UnstyledButton.stories.tsx apps/storybook/src/Space.stories.tsx"
+          - variant: chromium-light-b
+            rep: 3
+            arguments: "--project 'stories (chromium)' apps/storybook/src/ModalRoot.stories.tsx apps/storybook/src/Transition.stories.tsx apps/storybook/src/OsechiProvider.stories.tsx apps/storybook/src/Tabs.stories.tsx apps/storybook/src/InputBase.stories.tsx apps/storybook/src/AccordionPanel.stories.tsx apps/storybook/src/ModalOverlay.stories.tsx apps/storybook/src/ModalContent.stories.tsx apps/storybook/src/TabsTab.stories.tsx apps/storybook/src/TabsIndicator.stories.tsx apps/storybook/src/InputWrapper.stories.tsx apps/storybook/src/OptionalPortal.stories.tsx apps/storybook/src/Grid.stories.tsx apps/storybook/src/SimpleGrid.stories.tsx apps/storybook/src/CloseButton.stories.tsx apps/storybook/src/Center.stories.tsx apps/storybook/src/Overlay.stories.tsx apps/storybook/src/GridCol.stories.tsx apps/storybook/src/InputPlaceholder.stories.tsx apps/storybook/src/AccordionChevron.stories.tsx apps/storybook/src/AccordionItem.stories.tsx apps/storybook/src/CommonProps.stories.tsx apps/storybook/src/InputSuccess.stories.tsx apps/storybook/src/Stack.stories.tsx apps/storybook/src/AccordionControl.stories.tsx apps/storybook/src/UnstyledButton.stories.tsx apps/storybook/src/Space.stories.tsx"
+          - variant: chromium-dark
+            rep: 1
+            arguments: "--project 'stories in the dark scheme (chromium)'"
+          - variant: chromium-dark
+            rep: 2
+            arguments: "--project 'stories in the dark scheme (chromium)'"
+          - variant: chromium-dark
+            rep: 3
+            arguments: "--project 'stories in the dark scheme (chromium)'"
+          - variant: firefox
+            rep: 1
+            arguments: "--project 'stories (firefox)' --project 'stories in the dark scheme (firefox)'"
+          - variant: firefox
+            rep: 2
+            arguments: "--project 'stories (firefox)' --project 'stories in the dark scheme (firefox)'"
+          - variant: firefox
+            rep: 3
+            arguments: "--project 'stories (firefox)' --project 'stories in the dark scheme (firefox)'"
+          - variant: webkit
+            rep: 1
+            arguments: "--project 'stories (webkit)' --project 'stories in the dark scheme (webkit)' --project 'story spec'"
+          - variant: webkit
+            rep: 2
+            arguments: "--project 'stories (webkit)' --project 'stories in the dark scheme (webkit)' --project 'story spec'"
+          - variant: webkit
+            rep: 3
+            arguments: "--project 'stories (webkit)' --project 'stories in the dark scheme (webkit)' --project 'story spec'"
+    name: stories (${{ matrix.variant }}, ${{ matrix.rep }})
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          version: "1.11.0"
+          node-version-file: package.json
+          cache: true
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+      - run: vp exec playwright install --with-deps chromium firefox webkit
+      - run: vp run build:packages
+      - run: |
+          started=$(date +%s)
+          set +e
+          OSECHI_PACKAGES_BUILT=production vp test ${{ matrix.arguments }} 2>&1 | tee /tmp/stories.log
+          status=${PIPESTATUS[0]}
+          echo "probe-status $status"
+          echo "probe-seconds $(( $(date +%s) - started ))"
+          exit $status
+        env:
+          OSECHI_PRIVATE_TERMS: ${{ secrets.OSECHI_PRIVATE_TERMS }}

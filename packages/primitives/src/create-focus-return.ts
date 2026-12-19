@@ -3,6 +3,7 @@ import { access } from "#/src/internal-access.ts";
 import { containsComposed, deepActiveElement } from "#/src/internal-active.ts";
 import { createBrowserCommand } from "#/src/internal-command.ts";
 import { isFocusTarget, moveFocus } from "#/src/internal-focus.ts";
+import { type FocusAtClose, returnsFocus } from "#/src/internal-focus-decisions.ts";
 import type { MaybeAccessor } from "#/src/types.ts";
 
 /** Each option is live. */
@@ -17,6 +18,16 @@ export type FocusReturnOptions = {
    */
   surface?: Accessor<Element | undefined>;
 };
+
+function focusAtClose(
+  page: Document,
+  focused: Element | null,
+  surface: Element | undefined,
+): FocusAtClose {
+  if (focused === null) return "nothing";
+  if (focused === page.body) return "body";
+  return surface !== undefined && containsComposed(surface, focused) ? "inside" : "elsewhere";
+}
 
 /**
  * Gives focus back to the element that had it before a surface opened, by the rule the platform
@@ -59,11 +70,10 @@ export function createFocusReturn(options: FocusReturnOptions): () => void {
         return;
       }
       const surface = untrack(() => options.surface?.());
-      const unmoved =
-        focused === null ||
-        focused === page.body ||
-        (surface !== undefined && containsComposed(surface, focused));
-      if (unmoved && untrack(() => access(options.shouldReturnFocus ?? true))) returnFocus();
+      const at = focusAtClose(page, focused, surface);
+      if (returnsFocus(at, () => untrack(() => access(options.shouldReturnFocus ?? true)))) {
+        returnFocus();
+      }
     },
     { defer: true },
   );

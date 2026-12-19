@@ -14,6 +14,7 @@ import { type Behaviour, createBehaviour, dialog } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
 import { modalMotion, type ModalTransitionProps } from "#/src/modal-motion.ts";
 import { ModalStackContext } from "#/src/modal-stack-context.ts";
+import { callsOnClose, mountsContent as mountsContentOf } from "#/src/modal-states.ts";
 import type { modalRootVariables } from "#/src/ModalRoot.variables.ts";
 import type { OpenedProps } from "#/src/part-props.ts";
 import type { WithDefaults } from "#/src/defaults.ts";
@@ -183,12 +184,12 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
     onOpenChange: (open, details) => {
       if (open) return;
       details.cancel();
-      if (details.reason === "escape-key" && !untrack(() => props.closeOnEscape)) return;
-      untrack(() => props.onClose)?.();
+      const closeOnEscape = untrack(() => props.closeOnEscape);
+      if (callsOnClose(details.reason, closeOnEscape)) untrack(() => props.onClose)?.();
     },
   }));
   const shown = () => behaviour.present("content");
-  const mountsContent = createMemo(() => props.keepMounted || shown());
+  const mountsContent = createMemo(() => mountsContentOf(props.keepMounted, shown()));
   const covered = () => {
     const id = stacked();
     return id !== undefined && stack?.isCovered(id) === true;

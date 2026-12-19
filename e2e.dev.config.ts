@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { defineConfig } from "e2e";
 import { affectedTests } from "#/scripts/affected-e2e.ts";
 import { enginesToVerify } from "#/scripts/browser-engines.mjs";
-import { webEngine } from "#/tests/support/e2e-browser.ts";
+import { playgroundEngines } from "#/apps/playground/e2e-engines.ts";
 import { installedVp, repositoryRoot } from "#/scripts/repository.ts";
 import { developmentDiagnostics } from "#/tests/support/development-diagnostics-service.ts";
 
@@ -48,7 +48,7 @@ export default defineConfig({
   services: { developmentDiagnostics },
   targets: engines.map((engine: string) => ({
     name: engine,
-    engine: webEngine(engine, "e2e.dev.config.ts"),
+    engine: playgroundEngines[engine],
     app: developmentPlayground(engine),
   })),
 });

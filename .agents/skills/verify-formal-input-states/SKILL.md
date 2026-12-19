@@ -16,6 +16,7 @@ Under an `Input.Wrapper`, exactly one mounted Input holds the wrapper's field: t
 | Covered code | What this skill checks |
 | --- | --- |
 | `packages/core/src/input-states.ts`: `claimStep`, `fieldHolderOf`, `holdsTheField`, `inputWiring`, `unheldInputWiring`, `inputLook`, `given` | The pure kernel the wrapper and the Input call: the step that adds or removes a mounted Input and says whether the holder changed, which the wrapper renders again on, whether an Input holds the field, the wiring of the holder and of any other Input, and the look. |
+| `packages/core/src/input-wrapper-content.tsx`: `InputWrapperContent`, `packages/core/src/Input.tsx`: `Input`, `packages/core/src/InputWrapper.tsx`: `InputWrapper`, `packages/core/src/InputBase.tsx`: `InputBase`, `packages/core/src/TextInput.tsx`: `TextInput` | The wrapper's content keeps its mounted Inputs through `claimStep` and renders the label again when it says the holder changed, and the input family renders the wiring and look the kernel gives. No check of this skill renders them: `tests/formal-kernels.test.ts` holds only that a library source imports the kernel. |
 | `formal/input-states` | The model `InputStates.tla` with its `.cfg`, its chart setup `InputStates.chart.ts` and its view `InputStates.view.ts`. |
 | `tests/formal-differential.test.ts`, `tests/support/formal-successors.ts` | The replay: the state graph TLC dumps against the kernel's steps, and the number of states pinned, 1920. |
 

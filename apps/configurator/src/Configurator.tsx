@@ -10,7 +10,13 @@ import {
   Show,
 } from "solid-js";
 import { CodeView } from "#/src/code-view.tsx";
-import { ControlOf, ReportPendingEdit, ResetCount, squareControl, textFont } from "#/src/controls.tsx";
+import {
+  ControlOf,
+  ReportPendingEdit,
+  ResetCount,
+  squareControl,
+  textFont,
+} from "#/src/controls.tsx";
 import { argSpecsOf, elementOf, propsOf, sameValue } from "#/src/element.ts";
 import { firstProps, groupsOf } from "#/src/groups.ts";
 import { kindOf } from "#/src/kind-of.ts";

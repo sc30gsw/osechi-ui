@@ -43,7 +43,7 @@ import {
 import { tableLinesOf, uncompactRowsOf } from "#/scripts/rules-table.ts";
 import { parseMarkdown } from "#/scripts/markdown.ts";
 import { validateChecks, type Run, type SkillChecks } from "#/scripts/skill-checks.ts";
-import { storyFilesExcluding, trackedStoryFiles } from "#/scripts/story-files.ts";
+import { storyFiles } from "#/scripts/story-files.ts";
 import { repositoryTree } from "#/scripts/run-skill-checks.ts";
 import { writtenForOneAgent } from "#/scripts/agent-kit.ts";
 
@@ -758,23 +758,8 @@ test("every feature file line that names a test file and quoted test titles poin
   expect(violations).toEqual([]);
 });
 
-test("storyFilesExcluding derives sorted story lists minus named exclusions and refuses stale exclusions, and verify-color-scheme and verify-story-contract cover every tracked story file", async () => {
-  const sample = [
-    "apps/storybook/src/ModalStack.stories.tsx",
-    "apps/storybook/src/Box.stories.tsx",
-  ];
-  expect(storyFilesExcluding(sample)).toEqual([
-    "apps/storybook/src/Box.stories.tsx",
-    "apps/storybook/src/ModalStack.stories.tsx",
-  ]);
-  expect(storyFilesExcluding(sample, ["apps/storybook/src/Box.stories.tsx"])).toEqual([
-    "apps/storybook/src/ModalStack.stories.tsx",
-  ]);
-  expect(() => storyFilesExcluding(sample, ["apps/storybook/src/Missing.stories.tsx"])).toThrow(
-    "Excluded story files do not exist",
-  );
-
-  const allStories = trackedStoryFiles();
+test("verify-color-scheme and verify-story-contract cover every story file Storybook indexes", async () => {
+  const allStories = storyFiles;
   expect(allStories.length).toBeGreaterThan(0);
   for (const skill of ["verify-color-scheme", "verify-story-contract"]) {
     const checks = await checksOfSkill(skill);

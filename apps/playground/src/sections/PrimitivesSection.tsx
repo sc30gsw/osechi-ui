@@ -6,6 +6,7 @@ import {
   serverCases,
   startCase,
 } from "../../../../packages/primitives/fixtures/server-cases";
+import { placeOnPage } from "#/src/section-order.ts";
 
 function HydrationProbe(props: { after: string; reading?: () => string }) {
   const id = createUniqueId();
@@ -94,3 +95,5 @@ export function PrimitivesSection() {
     </section>
   );
 }
+
+placeOnPage(PrimitivesSection, 390);

@@ -9,7 +9,7 @@ description: Checks the computed look of each component, per part, state, colour
 
 Each component computes the reference's literal look in every state, scheme and media its look spec lists, or the entry fails as its pin says until the gap item it names lands.
 
-Every component that draws a look has a look spec in `packages/core/spec/look/<Component>.ts`, beside the shared looks in `packages/core/spec/look/foundations.ts`, or the registry in `packages/core/spec/registry.ts` names the gap item that will write it, or says it draws no look of its own. Each entry states one computed style of the root or of a part, in one state (rest, hover, pressed or focused by the keyboard), in the light or the dark scheme, under the media the entry gives.
+Every component that draws a look has a look spec in `packages/core/spec/look/<Component>.ts`, beside the shared looks in `packages/core/spec/look/foundations.ts`, or its section's row in `packages/core/spec/registry` names the gap item that will write it, or says it draws no look of its own. Each entry states one computed style of the root or of a part, in one state (rest, hover, pressed or focused by the keyboard), in the light or the dark scheme, under the media the entry gives.
 
 Every computed value the library is held to against the reference's literal is here, and only here. The function spec holds the DOM, the attributes and the names of the CSS variables, and never compares a computed value with the reference's literal or with a `--osechi-*` token. A value here is the reference's literal one: the visual reference's colours and statuses and the functional reference's default gradient from `packages/core/spec/look/reference.ts`, its breakpoints from `breakpoints` in `packages/core/spec/format.ts`, or a scale's value written out, as the sizes and the radii are.
 
@@ -37,8 +37,10 @@ A variant renders like another, a hover or a pressed state draws nothing, the da
 | `packages/core/spec/computed.ts`: `sameColour` | The colour comparison on a canvas over white and over black. |
 | `packages/core/spec/commands.ts`: `specCommands` | The press held down and the reduced-motion emulation, through Playwright. |
 | `packages/core/spec/fixtures.ts`: `fixture`, `unbuilt`, `tabs`, `looks`, `button`, `unbuiltButton`, `group`, `testColours` | The fixtures and the look-entry builder. |
-| `packages/core/spec/registry.ts`: `lookSpecs`, `registry` | Every look spec the runner reads. |
-| `packages/core/spec/gaps.ts`: `parityGapItems` | Each gap item a pending look entry or a waiting cell names. |
+| `packages/core/spec/registry.ts`: `lookSpecs`, `registry` | Every look spec the runner reads, merged from the rows of `packages/core/spec/registry`. |
+| `packages/core/spec/registry` | One module per section that owns a function spec, exported as `<section>Rows`, such as `buttonRows`, whose row names the section's look spec, the gap item that will write it, or that it draws none. |
+| `packages/core/spec/collected.ts`: `tablesIn`, `merged` | It reads the rows each module of `packages/core/spec/registry` exports under the name its file gives, and merges them, refusing a module without them and a section two modules declare. |
+| `packages/core/spec/gaps.ts`: `parityGapItems` | Each gap item a pending look entry or a waiting cell names, merged from `packages/core/spec/gaps`, one module per section. |
 | `packages/core/tests/visual-spec.browser.test.ts` | It runs `lookSpecs` through `runLookSpecs`. |
 | `packages/core/tests/spec-runner.browser.test.ts` | It holds the runner's rules for a look entry. |
 | `packages/core/tests/spec-registry.test.ts` | The registry rule, read from the build, and the unique test names. |

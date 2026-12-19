@@ -1,6 +1,7 @@
 import { Input, InputBase } from "@osechi/core";
 import { createSignal, Show } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
+import { placeOnPage } from "#/src/section-order.ts";
 
 export function InputSection() {
   const [value, setValue] = createSignal("");
@@ -77,3 +78,5 @@ export function InputSection() {
     </section>
   );
 }
+
+placeOnPage(InputSection, 120);

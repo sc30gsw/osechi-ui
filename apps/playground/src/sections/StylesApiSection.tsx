@@ -1,5 +1,6 @@
 import { Accordion, Box, Button, createTheme, OsechiProvider } from "@osechi/core";
 import { themeFunctionsPrimaryColor } from "#/src/sections/theme-setups.ts";
+import { placeOnPage } from "#/src/section-order.ts";
 
 const functionsTheme = createTheme({ primaryColor: themeFunctionsPrimaryColor });
 
@@ -49,3 +50,5 @@ export function StylesApiSection() {
     </Box>
   );
 }
+
+placeOnPage(StylesApiSection, 220);

@@ -1,0 +1,108 @@
+import type * as Library from "#/src/index.ts";
+import type { FixtureOf } from "#/tests/fixtures.ts";
+
+export const inputFixtures = {
+  Input: {
+    tag: "div",
+    booleanAttribute: "disabled",
+    takesDisplay: true,
+    polymorphic: false,
+    elementProps: {
+      bottomSection: true,
+      leftSection: true,
+      rightSection: true,
+    },
+    props: {
+      error: true,
+      success: true,
+      leftSection: "L",
+      rightSection: "R",
+      bottomSection: "B",
+    },
+    controlPart: "input",
+  },
+  InputClearButton: {
+    tag: "button",
+    booleanAttribute: "disabled",
+    takesDisplay: true,
+    polymorphic: false,
+    elementProps: { children: true },
+    props: { children: "Clear" },
+    standalone: true,
+    wraps: "CloseButton",
+    keptStyle: { "pointer-events": "all" },
+  },
+  InputDescription: {
+    tag: "p",
+    booleanAttribute: "hidden",
+    takesDisplay: true,
+    polymorphic: false,
+    elementProps: { children: true },
+    props: { children: "Content" },
+    standalone: true,
+  },
+  InputError: {
+    tag: "p",
+    booleanAttribute: "hidden",
+    takesDisplay: true,
+    polymorphic: false,
+    elementProps: { children: true },
+    props: { children: "Content" },
+    standalone: true,
+  },
+  InputLabel: {
+    tag: "label",
+    booleanAttribute: "hidden",
+    takesDisplay: true,
+    polymorphic: true,
+    elementProps: { children: true },
+    props: { required: true, children: "Content" },
+    standalone: true,
+  },
+  InputPlaceholder: {
+    tag: "span",
+    booleanAttribute: "hidden",
+    takesDisplay: true,
+    polymorphic: false,
+    elementProps: { children: true },
+    props: { children: "Content" },
+    standalone: true,
+  },
+  InputSuccess: {
+    tag: "p",
+    booleanAttribute: "hidden",
+    takesDisplay: true,
+    polymorphic: false,
+    elementProps: { children: true },
+    props: { children: "Content" },
+    standalone: true,
+  },
+  InputWrapper: {
+    tag: "div",
+    booleanAttribute: "hidden",
+    takesDisplay: true,
+    polymorphic: false,
+    elementProps: {
+      children: true,
+      description: true,
+      error: "flag",
+      label: true,
+      success: "flag",
+    },
+    props: {
+      label: "Label",
+      withAsterisk: true,
+      description: "Hint",
+      error: "Err",
+      success: "Ok",
+      children: "Field",
+    },
+    standalone: true,
+  },
+} satisfies { readonly [Name in keyof typeof Library]?: FixtureOf<Name> };
+
+type Own = typeof inputFixtures;
+
+declare module "#/tests/fixtures.ts" {
+  interface Fixtures extends Own {}
+}

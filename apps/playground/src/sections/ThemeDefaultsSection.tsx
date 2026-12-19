@@ -13,6 +13,7 @@ import {
   themeDefaultsSection,
   themeDefaultsValues,
 } from "#/src/sections/theme-defaults-setups.ts";
+import { placeOnPage } from "#/src/section-order.ts";
 
 const themeWithDefaultVariant = (variant: ButtonProps["variant"]) =>
   createTheme({
@@ -70,3 +71,5 @@ export function ThemeDefaultsSection() {
     </Box>
   );
 }
+
+placeOnPage(ThemeDefaultsSection, 340);

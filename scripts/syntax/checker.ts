@@ -4,7 +4,7 @@ import {
   TypeFlags,
   type Symbol as CheckerSymbol,
   type Type,
-} from "typescript/unstable/sync";
+} from "typescript/sync";
 import * as ts from "#/scripts/syntax/ast.ts";
 import { type Program, stringLiteralTypesOf } from "#/scripts/syntax/program.ts";
 import {

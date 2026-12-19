@@ -6,6 +6,7 @@ import {
   nestedThemeNames,
   nestedThemes,
 } from "#/src/sections/theme-setups.ts";
+import { placeOnPage } from "#/src/section-order.ts";
 
 const brandTheme = createTheme({ primaryColor: brandPrimaryColor });
 const outerTheme = createTheme({ primaryColor: nestedThemes.outer.primaryColor });
@@ -46,3 +47,5 @@ export function ButtonSection() {
     </>
   );
 }
+
+placeOnPage(ButtonSection, 10);

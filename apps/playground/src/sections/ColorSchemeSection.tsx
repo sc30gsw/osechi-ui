@@ -18,6 +18,7 @@ import {
   schemeButtons,
   schemeTexts,
 } from "#/src/sections/color-scheme-setups.ts";
+import { placeOnPage } from "#/src/section-order.ts";
 
 function ChosenScheme(props: { label: string }) {
   const { colorScheme } = createColorScheme();
@@ -127,3 +128,5 @@ export function ColorSchemeSection() {
     </section>
   );
 }
+
+placeOnPage(ColorSchemeSection, 370);

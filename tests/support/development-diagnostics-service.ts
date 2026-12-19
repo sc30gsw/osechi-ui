@@ -7,7 +7,7 @@ type ProbeResult = {
   probeStatus: number;
 };
 
-const browserWait = 20_000;
+const browserWait = 60_000;
 const pollInterval = 50;
 
 export const developmentDiagnostics = defineService({

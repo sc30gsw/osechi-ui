@@ -318,7 +318,7 @@ test.each([
   ],
 ])(
   "the app-skill rule fails an app skill that %s",
-  { tags: ["rule:verify-skill-one-kinds"] },
+  { tags: ["rule:verify-skill-one-kinds", "rule:verify-app-skill-feature-list"] },
   async (_, changed, said) => {
     await inTemporaryTree({ ...appSkill, ...changed }, (root) => {
       expect(appSkillProblems(root).join("\n")).toContain(said);
@@ -359,7 +359,7 @@ test("the app-skill rule passes an app skill with its six sections and a feature
 
 test(
   "a feature map whose marker lines each carry a trailing space holds no written list, so the playground's map with such markers fails the check that it holds one",
-  { tags: ["rule:verify-skill-one-kinds"] },
+  { tags: ["rule:verify-app-skill-feature-list"] },
   () => {
     const spaced = writtenIndex
       .replace(featureListStart, `${featureListStart} `)
@@ -370,7 +370,7 @@ test(
 
 test(
   "the written-list rule reads its markers as whole lines, so a feature map with CRLF line breaks or with its end marker on the last line and no line break after it passes",
-  { tags: ["rule:verify-skill-one-kinds"] },
+  { tags: ["rule:verify-app-skill-feature-list"] },
   async () => {
     for (const index of [writtenIndex.replaceAll("\n", "\r\n"), writtenIndex.trimEnd()]) {
       await inTemporaryTree({ ...appSkill, [featureMapIndex]: index }, (root) => {
@@ -382,7 +382,7 @@ test(
 
 test(
   "the written-list rule and `node scripts/feature-index.ts` leave a feature map with no markers alone, even beside a feature file with no H1 title",
-  { tags: ["rule:verify-skill-one-kinds"] },
+  { tags: ["rule:verify-app-skill-feature-list"] },
   async () => {
     const untitled = appSkill["features/load.md"].replace("# Load\n", "");
     await inTemporaryTree({ ...appSkill, "features/load.md": untitled }, (root) => {

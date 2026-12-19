@@ -34,10 +34,8 @@ export type Substitute =
   | { readonly kind: "null" }
   | { readonly kind: "no-op"; readonly noOp: NoOp };
 
-/** What a prop takes beside its literals: free text, a number, both, or nothing. */
 type Open = false | "text" | "number" | "text-or-number";
 
-/** A type alias that a prop's type was instantiated from, with its string literal arguments. */
 type InstantiatedAlias = {
   readonly name: string;
   readonly declarations: readonly ts.Node[];

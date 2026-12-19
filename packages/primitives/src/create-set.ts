@@ -9,8 +9,8 @@ import type { ReadOnce } from "#/src/types.ts";
  *
  * Each change makes a new `Set`, so the accessor returns a new instance after every change. A
  * mutator called on an older instance writes to the latest one. Each request decides on the value
- * staged by the requests before it in the same tick; a request that changes nothing writes nothing
- * and calls nothing. Adding a member it holds, and deleting or clearing nothing, change nothing.
+ * staged by the requests before it in the same tick, and one that changes nothing writes nothing.
+ * Adding a member it holds, and deleting or clearing nothing, change nothing.
  * `union`, `intersection`, `difference` and `symmetricDifference` are the platform's own: each
  * takes a `Set` or anything with `size`, `has` and `keys`, and returns a new plain `Set` without
  * changing this one.

@@ -70,7 +70,7 @@ function sectionProblems(file: string, source: ts.SourceFile): string[] {
 
 test(
   "every playground section file exports only its component and sets its order with one statement placeOnPage(<its component>, <number>), so fallow sees an unused export nowhere else and vp check types every order",
-  { tags: ["rule:playground-sections-page-order"] },
+  { tags: ["rule:playground-section-files"] },
   () => {
     const files = trackedFiles().filter((file) => matchesGlob(file, sectionFiles));
     expect(files).toContain("apps/playground/src/sections/LoaderSection.tsx");

@@ -3,7 +3,6 @@ import { mapBrowserValue } from "#/src/internal-browser-value.ts";
 import { createScrollFold, type ScrollMove } from "#/src/internal-scroll.ts";
 import type { BrowserValue, MaybeAccessor } from "#/src/types.ts";
 
-/** Where the element is fixed, how far a scroll reveals or hides it, and what to call. */
 export type HeadroomOptions = {
   /** The scroll position, in pixels, at or above which the element is fixed. Default `0`. */
   fixedAt?: MaybeAccessor<number>;
@@ -20,7 +19,6 @@ export type HeadroomOptions = {
   onRelease?: () => void;
 };
 
-/** Whether any of the element shows, and how much of it shows. */
 export type HeadroomReturn = {
   pinned: BrowserValue<boolean>;
   scrollProgress: BrowserValue<number>;

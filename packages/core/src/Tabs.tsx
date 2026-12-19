@@ -69,7 +69,7 @@ export type TabsProps = ElementProps<
     inverted?: boolean;
     /** The selected tab's line, or its pill. */
     color?: OsechiColor;
-    /** On unless `false`: the text of a selected pill in `color` is the one that meets its contrast; `false` makes it white. */
+    /** The theme's `autoContrast` unless given. On, the text of a selected pill in `color` is the one that meets its contrast; `false` makes it the theme's white. */
     autoContrast?: boolean;
     radius?: VariableProp<typeof tabsVariables, "tabs-radius">;
   },

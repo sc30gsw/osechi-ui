@@ -14,8 +14,8 @@ import type { ListenerOptions, MaybeAccessor, RefSetter } from "#/src/types.ts";
  * removed when the owner is disposed. Nothing is added on the server, or before the ref receives
  * an element.
  *
- * The event is typed by the element's event map, `E`, which takes an SVG element's map for an SVG
- * element; a name the map does not hold gives an `Event`. `type` and `options` are live, as
+ * The event is typed by the event map of `E`, an SVG or MathML element's own map or else an HTML
+ * element's; a name the map does not hold gives an `Event`. `type` and `options` are live, as
  * `ListenerOptions` says.
  *
  * ```tsx

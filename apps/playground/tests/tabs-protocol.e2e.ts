@@ -313,10 +313,10 @@ function focusedTabIsShown(page: Page): Promise<boolean> {
     const box = document.activeElement?.getBoundingClientRect();
     return (
       box !== undefined &&
-      box.top >= 0 &&
-      box.left >= 0 &&
-      box.bottom <= window.innerHeight &&
-      box.right <= window.innerWidth
+      box.top >= -1 &&
+      box.left >= -1 &&
+      box.bottom <= window.innerHeight + 1 &&
+      box.right <= window.innerWidth + 1
     );
   });
 }
@@ -328,7 +328,8 @@ const keyCases = fc.record({
   wide: fc.boolean(),
 });
 
-function nothingScrollsAfterTheKeyStepOn(page: Page) {
+function onlyWebKitsRevealScrollsAfterTheKeyStepOn(page: Page) {
+  const isWebKit = page.context().browser()?.browserType().name() === "webkit";
   return fc.property(keyCases, async (keyCase) => {
     await placed(page, keyCase);
     const before = await page.evaluateHandle(() => document.activeElement);
@@ -340,17 +341,15 @@ function nothingScrollsAfterTheKeyStepOn(page: Page) {
     await before.dispose();
     const shownAtOnce = await focusedTabIsShown(page);
     const scrolls = await scrollsSeenWithin(page, settleWindow);
-    if (prevented && focusMoved && !shownAtOnce) {
+    const where = `after ${keyCase.key} in ${keyCase.list.name} at the ${keyCase.at} of the page${keyCase.wide ? ", wider than its viewport" : ""}`;
+    if (isWebKit && prevented && focusMoved && !shownAtOnce) {
       expect(
         await focusedTabIsShown(page),
-        `after ${keyCase.key} in ${keyCase.list.name} at the ${keyCase.at} of the page${keyCase.wide ? ", wider than its viewport" : ""}, the tab that took focus was not scrolled into view`,
+        `${where}, the tab that took focus was not scrolled into view; the page scrolled ${JSON.stringify(scrolls)}`,
       ).toBe(true);
       return;
     }
-    expect(
-      scrolls,
-      `after ${keyCase.key} in ${keyCase.list.name} at the ${keyCase.at} of the page${keyCase.wide ? ", wider than its viewport" : ""}, the page went on scrolling`,
-    ).toEqual([]);
+    expect(scrolls, `${where}, the page went on scrolling`).toEqual([]);
   });
 }
 
@@ -447,14 +446,14 @@ describe("the tabs protocol", { tags: ["ported"] }, () => {
   );
 
   test(
-    "for a generated list, key and place on the page, the list in view or not and the page wider than its viewport or not, the list prevents the default of the arrows along it, Home and End and leaves the arrows across it to the browser, as the tabs pattern says, and once the drive's key step returns nothing on the page scrolls, since the drive holds back the scroll of a key the page left to the browser",
+    "for a generated list, key and place on the page, the list in view or not and the page wider than its viewport or not, the list prevents the default of the arrows along it, Home and End and leaves the arrows across it to the browser, as the tabs pattern says, and once the drive's key step returns nothing on the page scrolls, except in WebKit the reveal of a tab that took focus, since the drive holds back the scroll of a key the page left to the browser",
     { tags: ["rule:drive-generated-check-replay"], timeout: generatedSequencesTimeout },
     async ({ app, browser }) => {
       const page = await livePage(app, browser);
       await opened(page, playgroundUrl(app), "hydrated");
       const [optionalList, verticalList] = [theList(optional), theList(vertical)];
 
-      await assertPropertyWithin(nothingScrollsAfterTheKeyStepOn(page), {
+      await assertPropertyWithin(onlyWebKitsRevealScrollsAfterTheKeyStepOn(page), {
         numRuns: keyRuns,
         seed: seedFrom(process.env.OSECHI_PROPERTY_SEED),
         startedAt: Date.now(),

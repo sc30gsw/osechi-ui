@@ -1,0 +1,6 @@
+[
+  {
+    "status": "stays",
+    "note": "It tests the console check of the Vitest runner, which the `hydrated` fixture takes over in e2e, so it goes when the last playground test leaves Vitest"
+  }
+]

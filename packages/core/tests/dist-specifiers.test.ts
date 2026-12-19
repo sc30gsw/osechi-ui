@@ -1,6 +1,6 @@
 import { transformAsync } from "@babel/core";
 import presetTypescript from "@babel/preset-typescript";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
@@ -91,7 +91,7 @@ test(
   async (context) => {
     await assertProperty(
       context,
-      fc.asyncProperty(generatedPackage, async (generated) => {
+      fc.property(generatedPackage, async (generated) => {
         const { extensions, sourceDirectory, outputDirectory, files, loads } = generated;
         const sources = files.map((file, index): [string, string] => {
           const statements = loads[index].map((load, at) =>

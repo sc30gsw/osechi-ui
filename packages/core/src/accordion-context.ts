@@ -4,10 +4,13 @@ import type { accordion, Behaviour } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
 import type { Carrier } from "#/src/parts.ts";
 
+/** @public */
 export type AccordionVariant = "default" | "contained" | "filled" | "separated";
 
+/** @public */
 export type AccordionChevronPosition = "left" | "right";
 
+/** @public */
 export type AccordionHeadingOrder = 2 | 3 | 4 | 5 | 6;
 
 export type AccordionCarriedPart =

@@ -1,4 +1,5 @@
 export {
+  getJSDocTags,
   isArrayLiteralExpression,
   isArrowFunction,
   isAsExpression,
@@ -16,6 +17,7 @@ export {
   isConstructorDeclaration,
   isElementAccessExpression,
   isExportAssignment,
+  isEnumDeclaration,
   isExportDeclaration,
   isExportSpecifier,
   isExpression,
@@ -31,6 +33,7 @@ export {
   isImportSpecifier,
   isImportTypeNode,
   isInterfaceDeclaration,
+  isJSDocPublicTag,
   isIntersectionTypeNode,
   isJsxAttribute,
   isJsxAttributes,

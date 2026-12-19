@@ -22,6 +22,7 @@
     "story-records.ts",
     "story-records.setup.ts",
     "story-records-command.ts",
-    "instrumented-library.ts"
+    "instrumented-library.ts",
+    "tests/story-coverage.test.ts"
   ]
 }

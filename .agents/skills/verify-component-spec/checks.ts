@@ -96,7 +96,7 @@ export default skillChecks({
       name: "spec node modules may open programs",
       why: "A spec module loaded by Node must not become a program opener and bypass the import boundary.",
       edits: [{ file: "vite.config.ts", replace: "          \"no-restricted-imports\": restrictedImports({\n            patterns: [\n              sourceValues,", with: "          \"no-restricted-imports\": restrictedImports({\n            opensPrograms: true,\n            patterns: [\n              sourceValues," }],
-      steps: [{ run: lintRun, expect: { fail: [{ file: lintFile, test: "no override drops the paths the root rule restricts" }] } }],
+      steps: [{ run: lintRun, expect: { fail: [{ file: lintFile, test: "only the program openers' overrides drop the patterns" }] } }],
     },
     {
       name: "spec node modules may import the look reference",

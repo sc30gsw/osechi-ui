@@ -25,6 +25,7 @@ if (process.argv[2] === "exec") {
   appendFileSync(join(__dirname, "vp.calls"), process.cwd() + " " + process.argv.slice(2).join(" ") + "\\n");
   process.exit(0);
 }
+appendFileSync(join(__dirname, "path.first"), process.env.PATH.split(":")[0] + "\\n");
 const [, , , , ...args] = process.argv;
 let filtered = false;
 let passWithNoTests = false;
@@ -92,6 +93,7 @@ type CheckRun = {
   readonly flagged: readonly string[];
   readonly installs: readonly string[];
   readonly browserInstalls: readonly string[];
+  readonly pathFirsts: readonly string[];
   readonly stdout: string;
   readonly stderr: string;
 };
@@ -176,6 +178,11 @@ async function inScratchRepository(
         ? readFileSync(browserCalls, "utf8").trim().split("\n")
         : [];
       rmSync(browserCalls, { force: true });
+      const pathFirstRecord = join(bin, "path.first");
+      const pathFirsts = existsSync(pathFirstRecord)
+        ? readFileSync(pathFirstRecord, "utf8").trim().split("\n")
+        : [];
+      rmSync(pathFirstRecord, { force: true });
       return {
         status: run.status,
         held: subjectsIn(run.stdout, (line) => !line.includes(": skipped, because")),
@@ -183,6 +190,7 @@ async function inScratchRepository(
         flagged: subjectsIn(run.stderr, () => true),
         installs,
         browserInstalls,
+        pathFirsts,
         stdout: run.stdout,
         stderr: run.stderr,
       };
@@ -240,6 +248,26 @@ test(
         skipped: [],
         flagged: [],
       });
+    });
+  },
+);
+
+test(
+  "the check runs a fix's tests with the checked-out tree's own node_modules/.bin first on PATH, so the vp a test asks for is the release that tree installs",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    await inScratchRepository(brokenSources, ({ base, commit, check }) => {
+      const head = commit("fix: a", {
+        "src/a.ts": "fixed\n",
+        "tests/a.test.ts": testOf({ "a is fixed": "src/a.ts has fixed" }),
+      });
+      const run = check(base, head);
+
+      expect(run.held).toEqual(["fix: a"]);
+      expect(run.pathFirsts.length).toBeGreaterThan(0);
+      for (const first of run.pathFirsts) {
+        expect(first).toMatch(/osechi-fails-first-\d+-[^/]+\/node_modules\/\.bin$/);
+      }
     });
   },
 );

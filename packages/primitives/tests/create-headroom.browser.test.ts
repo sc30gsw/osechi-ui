@@ -12,7 +12,7 @@ afterEach(() => {
 
 async function scrolled(scroll: ScrollStub, positions: number[]): Promise<void> {
   for (const y of positions) {
-    scroll.to(y);
+    await scroll.to(y);
     await applied();
   }
 }
@@ -218,7 +218,7 @@ function scrollTo(y: number): fc.AsyncCommand<Model, Real> {
   return {
     check: () => true,
     run: async (model, real) => {
-      real.scroll.to(y);
+      await real.scroll.to(y);
       await applied();
       const next = movedTo(model, y);
       model.calls.push(...callsBetween(model.state, next));
@@ -286,7 +286,7 @@ test("for every generated sequence of scroll positions, the documented rules hol
         const at = { y: setup.start };
         for (const y of positions) {
           const before = { progress: headroom.scrollProgress(), calls: calls.length };
-          scroll.to(y);
+          await scroll.to(y);
           await applied();
           const progress = headroom.scrollProgress();
           const step = `a scroll from ${at.y} to ${y}`;

@@ -34,6 +34,7 @@ const ciWorkflow = ".github/workflows/ci.yml";
 const writesOnPurpose: Record<string, Record<string, string>> = {
   ".github/workflows/retarget-children.yml": { retarget: "pull-requests: write" },
   ".github/workflows/cancel-closed-runs.yml": { cancel: "actions: write" },
+  ".github/workflows/skill-checks.yml": { "rerun-receipts-fresh": "actions: write" },
 };
 const automergeWorkflow = ".github/workflows/automerge.yml";
 const secretsTheWorkflowsRead = ["OSECHI_PRIVATE_TERMS"];
@@ -46,7 +47,7 @@ const secretsOfAWorkflow: Record<string, string[]> = {
 };
 
 test(
-  "no job of any workflow can push to the repository or write to its pull requests or issues: each job's permissions, its own or its workflow's, are written out and grant nothing but read, but the job that retargets the children of a merged pull request, which writes pull requests alone, and the job that cancels the runs of a closed pull request, which writes actions alone",
+  "no job of any workflow can push to the repository or write to its pull requests or issues: each job's permissions, its own or its workflow's, are written out and grant nothing but read, but the job that retargets the children of a merged pull request, which writes pull requests alone, the job that runs a failed receipts-fresh run again and the job that cancels the runs of a closed pull request, which write actions alone",
   { tags: ["rule:workflow-job-push-repository"] },
   () => {
     const violations = workflowFiles.flatMap((file) => {

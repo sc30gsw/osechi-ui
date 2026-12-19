@@ -12,7 +12,7 @@ import type {
   Rendered,
 } from "#/spec/format.ts";
 import type { behaviourGapItems, GapItem, Section } from "#/spec/gaps.ts";
-import type { Registered, registry, Slot } from "#/spec/registry.ts";
+import type { Registered, Registry, Slot } from "#/spec/registry.ts";
 import type { SharedPromise, SharedSuite } from "#/spec/shared.ts";
 
 type ButtonReference = (typeof buttonSpec)["reference"];
@@ -156,7 +156,7 @@ test("a section has its documents or the section whose spec covers it, never bot
   }>().not.toExtend<Registered>();
 });
 
-test("the registry has a row for every section", () => {
-  expectTypeOf<typeof registry>().toExtend<Record<Section, Registered>>();
-  expectTypeOf<Omit<typeof registry, "foundations">>().not.toExtend<Record<Section, Registered>>();
+test("the registry modules together have a row for every section", () => {
+  expectTypeOf<Registry>().toExtend<Record<Section, Registered>>();
+  expectTypeOf<Omit<Registry, "foundations">>().not.toExtend<Record<Section, Registered>>();
 });

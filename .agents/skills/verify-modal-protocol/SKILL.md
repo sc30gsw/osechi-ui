@@ -28,7 +28,7 @@ It does if it edits any of these:
 | `packages/core/src/modal-motion.ts`: `modalMotion` | The exit transition's duration and delay are finite, so a closing dialog's exit transition ends and the dialog leaves the page. |
 | `packages/core/src/transition-timing.ts`: `createTransitionTiming` | It gives the Modal a finite exit duration, 0 under reduced motion and in the test environment. |
 | `packages/core/src/headless.ts` | It exports the SDK's `dialog` behaviour. |
-| `apps/playground/src/App.tsx` and `apps/playground/src/sections` | The page has one element with the role `dialog` that holds the text `Modal content`, a button named `Open modal`, a first button directly under `main`, a text input named `Name` inside the dialog, which the Modal keeps mounted while closed (`keepMounted`), and a paragraph that starts `The app records the modal as` and ends `opened.` or `closed.` |
+| `apps/playground/src/App.tsx`, `apps/playground/src/section-order.ts` and `apps/playground/src/sections` | The page has one element with the role `dialog` that holds the text `Modal content`, a button named `Open modal`, a first button directly under `main`, a text input named `Name` inside the dialog, which the Modal keeps mounted while closed (`keepMounted`), and a paragraph that starts `The app records the modal as` and ends `opened.` or `closed.` |
 | `apps/playground/tests/modal-protocol.e2e.ts` | It runs the commands against the built app in each installed engine and holds the model of the two facts. It runs the fixed sequences in `everyActionInEachRun` before the generated ones. After each action it calls `settled`. |
 | `apps/playground/tests/support/settled.ts`: `settled` | It waits two frames, then for every running transition and animation that has an end, then two frames more, so a closing dialog has run its exit transition and left the page before the page is compared with the model. |
 | `tests/support` | `assertPropertyWithin` of `properties.ts` runs the property within the test's time limit, and `seedFrom` of `property-seed.ts` reads its seed from `OSECHI_PROPERTY_SEED`. |
@@ -74,7 +74,7 @@ No model checker runs on a Solid component, so this is not a proof. The test use
 
 ## When the change is intended
 
-- A new way to close the modal: add a command class to `steps`, with its precondition and the model change, and a fixed sequence to `everyActionInEachRun` that opens the modal and closes it that way.
+- A new way to close the modal: add a command class to `steps`, with its precondition and the model change, and a fixed sequence to `everyActionInEachRun` that opens the modal and closes it that way. Find its element through `real.dialog` or `inSection(page, "modal")` from `apps/playground/tests/support/in-section.ts`, and name it with `{ exact: true }` or a RegExp. `tests/rules/playground-locator-ratchet.test.ts` holds `apps/playground/tests/modal-protocol.e2e.ts` to its baseline of page-wide reads and inexact names in `tests/rules/fixtures/playground-locator-ratchet.ts`.
 - A new element in the dialog that takes focus: keep the focus assertion as it is. It only forbids focus on the page behind.
 - Upgrading Solid, Playwright or fast-check: change the versions in the catalog in `pnpm-workspace.yaml`, then run the check.
 - Mutation check after editing covered code: run `node scripts/run-skill-checks.ts verify-modal-protocol --breaks`. Each break and why it must fail is in `checks.ts` beside this file.

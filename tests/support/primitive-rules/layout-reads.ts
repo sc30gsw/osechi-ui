@@ -212,7 +212,8 @@ function runEach(
 function classChainOf(walk: Walk, declaration: ts.Node): ts.Node[] {
   if (!ts.isClassLikeDeclaration(declaration) || !inSource(declaration)) return [];
   const bases = (declaration.heritageClauses ?? [])
-    .flatMap((clause) => clause.types)
+    .filter((clause) => clause.token === ts.SyntaxKind.ExtendsKeyword)
+    .flatMap((clause) => clause.types.filter(ts.isExpressionWithTypeArguments))
     .flatMap((base) => declarationsOf(walk.library.compiled, unwrapped(base.expression)));
   return [declaration, ...bases.flatMap((base) => classChainOf(walk, base))];
 }

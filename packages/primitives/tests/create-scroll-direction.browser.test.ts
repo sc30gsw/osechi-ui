@@ -24,7 +24,7 @@ test("it is unknown until the first scroll, then down for a larger position and 
   const seen: ScrollDirection[] = [direction()];
 
   for (const y of [150, 150, 120, 120, 200]) {
-    scroll.to(y);
+    await scroll.to(y);
     await applied();
     seen.push(direction());
   }
@@ -48,7 +48,7 @@ function scrollTo(y: number): fc.AsyncCommand<Model, Real> {
   return {
     check: () => true,
     run: async (model, real) => {
-      real.scroll.to(y);
+      await real.scroll.to(y);
       await applied();
       if (y !== model.y) model.direction = y < model.y ? "up" : "down";
       model.y = y;

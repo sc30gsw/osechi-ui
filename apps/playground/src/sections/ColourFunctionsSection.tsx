@@ -6,6 +6,7 @@ import {
   colourFunctionsNames,
   colourFunctionsSection,
 } from "#/src/sections/colour-functions-setups.ts";
+import { placeOnPage } from "#/src/section-order.ts";
 
 export function ColourFunctionsSection() {
   const [colour, setColour] = createSignal("");
@@ -54,3 +55,5 @@ export function ColourFunctionsSection() {
     </section>
   );
 }
+
+placeOnPage(ColourFunctionsSection, 160);

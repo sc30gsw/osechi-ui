@@ -1,6 +1,7 @@
 import { Box, Grid } from "@osechi/core";
 import { createMemo, Loading } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
+import { placeOnPage } from "#/src/section-order.ts";
 
 const containerBreakpoints = {
   xs: "10em",
@@ -111,3 +112,5 @@ export function GridSection() {
     </Box>
   );
 }
+
+placeOnPage(GridSection, 300);

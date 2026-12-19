@@ -79,6 +79,14 @@ const sourcePlants: Planted[] = [
   },
 ];
 
+const sectionModulePlants: Planted[] = [
+  { name: "accent", from: "#/spec/look/reference.ts", pins: theReference, refused: true },
+  { name: "accent", from: "../look/reference.ts", pins: theReference, refused: true },
+  { name: "createSignal", from: "solid-js", pins: aBrowserModule, refused: true },
+  { name: "Button", from: "#/src/Button.tsx", pins: aSourceValue, refused: true },
+  { name: "Button", from: "../../src/Button.tsx", pins: aSourceValue, refused: true },
+];
+
 const boundaries: readonly Boundary[] = [
   {
     boundary: rootRule,
@@ -147,6 +155,16 @@ const boundaries: readonly Boundary[] = [
       ...referencePlants(true),
       ...sourcePlants,
     ],
+  },
+  {
+    boundary: "spec-node-registry-module",
+    file: "packages/core/spec/registry/Button.ts",
+    plants: sectionModulePlants,
+  },
+  {
+    boundary: "spec-node-gaps-module",
+    file: "packages/core/spec/gaps/Button.ts",
+    plants: sectionModulePlants,
   },
   {
     boundary: "spec-node-commands",

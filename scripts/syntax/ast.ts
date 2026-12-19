@@ -21,6 +21,7 @@ export {
   isExportDeclaration,
   isExportSpecifier,
   isExpression,
+  isExpressionWithTypeArguments,
   isForOfStatement,
   isFunctionDeclaration,
   isFunctionExpression,
@@ -130,4 +131,4 @@ export {
   type TypeAliasDeclaration,
   type TypeNode,
   type VariableDeclaration,
-} from "typescript/unstable/ast";
+} from "typescript/ast";

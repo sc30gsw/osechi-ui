@@ -4,6 +4,7 @@ import {
   colourVariantsSection,
   colourVariantsValues,
 } from "#/src/sections/colour-variants-setups.ts";
+import { placeOnPage } from "#/src/section-order.ts";
 
 const shadedTheme = createTheme({
   primaryShade: colourVariantsValues.primaryShade,
@@ -55,3 +56,5 @@ export function ColourVariantsSection() {
     </Box>
   );
 }
+
+placeOnPage(ColourVariantsSection, 350);

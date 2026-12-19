@@ -80,7 +80,7 @@ describe("what each gated check must be for the gate to pass", () => {
     "a check that the ruleset requires itself never holds or turns the gate red, so a queue behind verify leaves the gate green",
     { tags: ["rule:pull-request-gate-requires-checks"] },
     () => {
-      expect(rulesetChecks).toEqual(["verify", "fails-first", "newest-releases"]);
+      expect(rulesetChecks).toEqual(["verify", "fails-first", "newest-releases", "text"]);
       expect(gatedChecks.map(({ name }) => name)).toEqual(["fallow", "fixes-carry-tests"]);
       for (const name of rulesetChecks) {
         expect(evaluateGate(input({ needs: { ...allGreen(), [name]: "failure" } })).verdict).toBe(

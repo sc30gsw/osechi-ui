@@ -9,7 +9,7 @@ description: Checks every entry of the written function spec of the shared found
 
 Each stateless fact of the functional reference holds in the built library, or its entry fails as its pin says until the gap item it names lands.
 
-Every component has a written function spec, or the registry names the section whose spec covers it, with `coveredBy`, or the parity-gap item that will write it. A spec is data: a `reference`, which lists the reference's props, parts, CSS variables and exports, and a list of `entries`. A later component's spec adds a module of that data and one row in `registry` in `packages/core/spec/registry.ts`.
+Every component has a written function spec, or the registry names the section whose spec covers it, with `coveredBy`, or the parity-gap item that will write it. A spec is data: a `reference`, which lists the reference's props, parts, CSS variables and exports, and a list of `entries`. A later component's spec adds a module of that data, a module of its rows in `packages/core/spec/registry`, and a module of its gap items in `packages/core/spec/gaps` when an entry waits on one.
 
 Each entry states one stateless promise of the functional reference, which the library matches exactly (Q166, Q209). Its `about` names the prop, part, variable or export of the reference that it promises, a shared promise, or every part, and the type takes no name the reference does not list. A fixture's props are typed by the built component's own props, and a prop the build does not take yet goes in `unbuilt`. Each entry is checked by assertions on its rendered fixture. An owner's decision is an entry of its component's spec, tagged `decision`.
 
@@ -45,8 +45,8 @@ A component ships without a feature of the reference and nothing says so, or a f
 | `packages/core/tests/spec-runner.browser.test.ts` | It holds each rule of the runner, the diagnostics gate among them, in every engine. |
 | `packages/core/tests/spec-format.test.ts` | It holds `held` to the rule. |
 | `packages/core/tests/spec-types.test.ts` | It holds the refusals of the types, which `vp check` runs. |
-| `packages/core/tests/spec-registry.test.ts` | It holds the registry to the build, to every gap item, each written spec to its reference's lists, and each document to unique test names. |
-| `scripts/spec-ledger.ts` | It prints every entry and every behaviour gap item, one line each, with its section, its test name and its status. |
+| `packages/core/tests/spec-registry.test.ts` | It holds the registry to the build, to every gap item both ways, each augmentation of the collected interfaces to the folder its collector's glob reads, each written spec to its reference's lists, and each document to unique test names. |
+| `scripts/spec-ledger.ts` and `tests/spec-ledger.test.ts` | It prints every entry and every behaviour gap item, one line each, with its section, its test name and its status, loading the registry and the gap items through Vite's module runner; the test runs it under plain Node and finds a known function, look and behaviour line. |
 | `packages/core/tests/built-library.ts`: `componentExports` | The components the build exports. |
 | `tests/support/solid-diagnostics.ts`: `openSolidDiagnosticsGate`, `solidDevelopmentBuildLoaded` | The gate the runner reads Solid's diagnostics through. |
 | `tests/support/browser-gates.ts`: `wcag2AAndAATags`; `tests/support/contrast-exceptions.ts`: `colorContrastRule` | The WCAG 2 A and AA tags the runner's axe scan runs, and the colour-contrast rule it configures, which leaves out the text a contrast exception names. |
@@ -61,8 +61,11 @@ The checks assume this of the other modules of the spec:
 | Spec module | What the checks assume about it |
 | --- | --- |
 | `packages/core/spec/format.ts`: `held`, `nowHolds`, `givenProps`, `linkRoot`, `breakpoints` | The types of a reference, an entry, a fixture, a status and a pin, which refuse a status that holds with a gap item, an unknown gap item, a pin with no label, a name the reference does not list, a prop the built component does not take outside `unbuilt`, and `Rendered` user events; the rule, `held`, which matches a failure by who raised it; `linkRoot`, the stand-in a fixture gives `renderRoot`; and `breakpoints`, the viewport widths a look entry names. |
-| `packages/core/spec/gaps.ts`: `parityGapItems`, `behaviourGapItems` | Each gap item an entry or the registry waits on, keyed `<section> <n>` for the n-th check to write first of a section of the parity audit, its section `foundations` or a component, or `step <n>` for a step of the audit's order; and each behaviour that no entry checks, keyed the same way, with what specifies it. |
-| `packages/core/spec/registry.ts`: `registry`, `functionSpecs`, `lookSpecs` | One row per section, its type exhaustive over the shared foundations and the library's components. |
+| `packages/core/spec/gaps.ts`: `parityGapItems`, `behaviourGapItems` | Each gap item an entry or the registry waits on, keyed `<section> <n>` for the n-th check to write first of a section of the parity audit, its section `foundations` or a component, or `step <n>` for a step of the audit's order; and each behaviour that no entry checks, keyed the same way, with what specifies it. Both are merged from `packages/core/spec/gaps`, one module per section, which adds its items to `ParityGapItems` and `BehaviourGapItems` by module augmentation, so `GapItem` names exactly the items there. |
+| `packages/core/spec/gaps` | The gap items of each section, exported as `<section>Gaps`, such as `buttonGaps`. |
+| `packages/core/spec/collected.ts`: `tablesIn`, `merged` | It reads the table each module of a folder exports under the name its file gives, and merges them, refusing a module without it and a key two modules declare. |
+| `packages/core/spec/registry.ts`: `registry`, `functionSpecs`, `lookSpecs` | One row per section, merged from `packages/core/spec/registry`, whose modules add their rows to `Registry` by module augmentation, so the type of `registry` is exhaustive over the shared foundations and the library's components. |
+| `packages/core/spec/registry` | One module per section that owns a function spec, exported as `<section>Rows`, such as `buttonRows`, with that section's row and the rows of the sections its spec covers. |
 | `packages/core/spec/shared.ts`: `sharedSuite` | The shared promises and their checks. |
 | `packages/core/spec/fixtures.ts`: `fixture`, `unbuilt`, `tabs`, `modal`, `button`, `unbuiltButton`, `group`, `buttonLabel`, `testColours` | The fixtures and the test colours the specs share. |
 | `packages/core/spec/runner.ts`: `runFunctionSpecs`, `mount`, `runCleanups`, `linkedStylesheet`, `resolveProps`, `specTest` | It imports the built library and its stable-class module from `packages/core/dist`, links its stylesheet once, refuses Solid's production build, opens Solid's diagnostics gate for each entry, resolves each fixture before it mounts it in a host that carries the library's colour-scheme attribute, and gives a check the root, the parts by their stable class, a reactive `update`, the exports and an axe scan with every WCAG 2 A and AA tag. `resolveProps` turns `linkRoot` into a root that hands its props to Solid's `spread`, and `specTest` runs a test in a scope that holds Solid's exclusive diagnostics gate and runs its cleanups and reads the gate in a `finally`, so a test that throws still has both. |
@@ -92,7 +95,7 @@ No model checker runs on a rendered component, so this is not a proof. Each entr
 - A shared promise on a component whose spec does not call `sharedSuite`, such as `Tabs`. No check requires a spec to call it.
 - Whether a pin names the feature: it pins today's failure, which a reviewer reads when the entry is written.
 - A public prop that no reference lists. The coverage rule reads the reference, not the component's type.
-- A spec module that no registry imports. Fallow's audit, in the `fallow` job of the `Pull request` workflow, reports it as an unused file.
+- A spec module that no module of `packages/core/spec/registry` imports. Fallow's audit, in the `fallow` job of the `Pull request` workflow, reports it as an unused file.
 - The look. `.agents/skills/verify-visual-spec` covers it.
 - Firefox and WebKit where they are not installed.
 
@@ -109,6 +112,6 @@ No model checker runs on a rendered component, so this is not a proof. Each entr
 ## When the change is intended
 
 - A feature lands: run the check, and mark each entry that fails with `now holds` as `"holds"`.
-- A component gets its spec: write `packages/core/spec/<Component>.ts` with its `reference` and `entries`, give it `sharedSuite` with its fixture and its `statuses`, and set its row in `registry`.
-- A behaviour lands in a TLA+ model: delete its item from `behaviourGapItems`.
+- A component gets its spec: write `packages/core/spec/<Component>.ts` with its `reference` and `entries`, give it `sharedSuite` with its fixture and its `statuses`, and set its row, with a row for each member its spec covers, in `packages/core/spec/registry/<Component>.ts`.
+- A behaviour lands in a TLA+ model: delete its item from its section's module in `packages/core/spec/gaps`.
 - Mutation check after editing covered code: run `node scripts/run-skill-checks.ts verify-component-spec --breaks`. Each break and why it must fail is in `checks.ts` beside this file.

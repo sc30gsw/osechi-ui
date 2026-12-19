@@ -2,6 +2,7 @@ import { Overlay } from "@osechi/core";
 import { Show } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
 import { createToggles, ToggleButtons } from "#/src/toggles.tsx";
+import { placeOnPage } from "#/src/section-order.ts";
 
 const stripes =
   "linear-gradient(90deg, #f5c542 0 25%, #3fae8c 25% 50%, #4a90e2 50% 75%, #e0584f 75%)";
@@ -61,3 +62,5 @@ export function OverlaySection() {
     </section>
   );
 }
+
+placeOnPage(OverlaySection, 50);

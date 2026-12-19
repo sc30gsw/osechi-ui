@@ -14,6 +14,7 @@ import {
   schemeFadeSection,
   schemeFadeSeconds,
 } from "#/src/sections/scheme-fade-setups.ts";
+import { placeOnPage } from "#/src/section-order.ts";
 
 const stopRule = 'style[data-osechi-rules="transition-stop"]';
 
@@ -93,3 +94,5 @@ export function SchemeFadeSection() {
     </section>
   );
 }
+
+placeOnPage(SchemeFadeSection, 140);

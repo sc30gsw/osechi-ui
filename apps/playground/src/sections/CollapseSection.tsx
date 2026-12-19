@@ -2,6 +2,7 @@ import { Box, Button, Collapse, Group } from "@osechi/core";
 import { createSignal } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
 import { collapseNames, collapseSection, collapseValues } from "#/src/sections/collapse-setups.ts";
+import { placeOnPage } from "#/src/section-order.ts";
 
 const size = `${collapseValues.contentSize}px`;
 
@@ -65,3 +66,5 @@ export function CollapseSection() {
     </Box>
   );
 }
+
+placeOnPage(CollapseSection, 90);

@@ -16,7 +16,7 @@ The configurator shows a component's preview, a control for every public prop, a
 - Each control is described by its prop's type and description, shown as its label's tooltip, with no tab stop of its own; each swatch is one mark, the radio drawn as it.
 - Reset is offered while any value differs from the start, and while a custom choice is chosen but not yet typed or a JSON field does not parse even when no committed value differs, and drops them all; Copy says `Copy failed` without a clipboard, and `Copied` gives way to `Copy code` again.
 - The preview's scheme switch writes `data-osechi-color-scheme` on the preview alone.
-- axe finds no violation of WCAG 2 A or AA, colour contrast included, in any component's block, every group open, in either scheme.
+- axe finds no violation of WCAG 2 A or AA, colour contrast included but on the parts `contrastExceptions` in `tests/support/contrast-exceptions.ts` lists, in any component's block, every group open, in either scheme.
 - For generated values of every component, the printed code, compiled as a module of its own, renders the markup the preview renders, in Chromium and on the server, and the type checker finds no error in the code each component starts with and none but a refused value in the generated modules. A scene's code is its own module's text, with the printed attributes where it spreads its props and each read of `props.<name>` written as the value the control gives; the generator refuses a scene that writes an attribute a control prints or reads its props other than as `props.<name>`. Editing a prop named `default…` or `initial…`, such as `defaultValue` or `initialDirection`, remounts the preview so the new initial state shows; editing any other prop keeps the preview's own state.
 - The package imports nothing but the library, `solid-js` and `@solidjs/web`, so a page without Storybook mounts it.
 
@@ -64,6 +64,8 @@ No model checker runs on a Solid component, so this is not a proof. The printer'
 - 50 generated sets of values per component in the round trip, in Chromium and on the server, every kind of control among them.
 - 300 generated elements read back through the TypeScript parser, and 200 checked token by token.
 - The keyboard per kind on `Button` and `Tabs`.
+- The round trip's own helpers: `normalised` numbers each per-instance scope by where it first appears and tells two apart, and 300,000 generated keys never name a key Solid reads as a function.
+- A configurator disposed while a custom colour is chosen and not yet typed raises no Solid diagnostic.
 
 ## What a pass does not cover
 
@@ -84,6 +86,6 @@ No model checker runs on a Solid component, so this is not a proof. The printer'
 
 ## When the change is intended
 
-- A new component: add `apps/configurator/scenes/<Name>.tsx` exporting `Demo` when it is a part or compound, and `apps/configurator/tests/support/initials/<Name>.ts` exporting `const <Name>` when its `Configurator` story has args.
+- A new component: add `apps/configurator/scenes/<Name>.tsx` exporting `Demo` when it is a part, a compound or a component that needs children or state to show, as the layouts and providers do, and `apps/configurator/tests/support/initials/<Name>.ts` exporting `const <Name>` when its `Configurator` story has args.
 - A new control kind: add it to `kindOf`, `ControlOf` and the generated values in `apps/configurator/tests/support/values.ts`.
 - Mutation check after editing covered code: run `node scripts/run-skill-checks.ts verify-configurator --breaks`. Each break and why it must fail is in `checks.ts` beside this file.

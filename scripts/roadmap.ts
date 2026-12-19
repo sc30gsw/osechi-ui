@@ -236,6 +236,19 @@ function mergedStepProblems(steps: readonly Step[], built: Built): string[] {
     });
 }
 
+function notStartedStepProblems(steps: readonly Step[], built: Built): string[] {
+  return steps
+    .filter(({ status }) => status === "not started")
+    .flatMap(({ name, components }) => {
+      const landed = components.filter((component) => built.components.includes(component));
+      return landed.length === 0
+        ? []
+        : [
+            `${roadmapFile}: ${name} is marked not started, but the built library exports ${listed(landed)}. Mark it in progress.`,
+          ];
+    });
+}
+
 function placementProblems(roadmap: Roadmap, built: Built): string[] {
   return built.components.flatMap((component) => {
     const carrier = built.carriedBy[component];
@@ -284,6 +297,7 @@ function leavingProblems({ steps, leaving }: Roadmap, built: Built): string[] {
 export function roadmapProblems(roadmap: Roadmap, built: Built): string[] {
   return [
     ...mergedStepProblems(roadmap.steps, built),
+    ...notStartedStepProblems(roadmap.steps, built),
     ...placementProblems(roadmap, built),
     ...leavingProblems(roadmap, built),
   ];

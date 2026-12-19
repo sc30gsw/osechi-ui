@@ -103,6 +103,14 @@ test("a merged step missing a component, a component in no step, and a leaving c
   ]);
 });
 
+test("a step marked not started that lists a built component fails", () => {
+  const roadmap = parseRoadmap("## v1.0\n\n1. **Docs** (not started): Doc, Page.\n");
+
+  expect(roadmapProblems(roadmap, { components: ["Doc"], carriedBy: {} })).toEqual([
+    `${roadmapFile}: Docs is marked not started, but the built library exports Doc. Mark it in progress.`,
+  ]);
+});
+
 test("a leaving component that is gone, or whose replacement no step plans, fails", () => {
   const roadmap = parseRoadmap(
     withLine(

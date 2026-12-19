@@ -1,4 +1,12 @@
-import { existsSync, globSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  globSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { spawnSync } from "node:child_process";
 import { findPackageJSON } from "node:module";
 import { tmpdir } from "node:os";
@@ -594,10 +602,15 @@ test(
       commentsOtherThanDocComments(file, sources[index]),
     );
     const markupFiles = [
-      ...globSync("**/*.css", { cwd: repositoryRoot, exclude: outsideGeneratedOrInstalled }),
+      ...globSync(["**/*.css", "**/.*/**/*.css"], {
+        cwd: repositoryRoot,
+        exclude: outsideGeneratedOrInstalled,
+      }),
       ...globSync(".github/**/*.{yml,yaml}", { cwd: repositoryRoot }),
       ...globSync(".agents/**/*.{yml,yaml}", { cwd: repositoryRoot }),
-      ...globSync(".vite-hooks/*", { cwd: repositoryRoot }),
+      ...globSync(".vite-hooks/*", { cwd: repositoryRoot }).filter((file) =>
+        statSync(join(repositoryRoot, file)).isFile(),
+      ),
     ];
 
     expect(scriptFiles.length).toBeGreaterThan(10);

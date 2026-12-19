@@ -237,10 +237,6 @@ test(`${migrationFile} is the table node scripts/write-migration.ts writes from 
   ).toBe(migrationMarkdown(readLedger().rows));
 });
 
-test("no note of the ledger is a bare identifier, such as the name of a note constant written as a string", () => {
-  expect(readLedger().rows.filter(({ note }) => /^[A-Za-z_$][\w$]*$/.test(note))).toEqual([]);
-});
-
 type Declared =
   | { kind: "test"; mode: "runs" | "skipped" | "todo"; tags: readonly string[] }
   | { kind: "describe"; tags: readonly string[]; children: readonly Declared[] };

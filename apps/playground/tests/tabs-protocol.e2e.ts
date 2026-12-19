@@ -328,8 +328,7 @@ const keyCases = fc.record({
   wide: fc.boolean(),
 });
 
-function onlyWebKitsRevealScrollsAfterTheKeyStepOn(page: Page) {
-  const isWebKit = page.context().browser()?.browserType().name() === "webkit";
+function onlyWebKitsRevealScrollsAfterTheKeyStepOn(page: Page, isWebKit: boolean) {
   return fc.property(keyCases, async (keyCase) => {
     await placed(page, keyCase);
     const before = await page.evaluateHandle(() => document.activeElement);
@@ -453,22 +452,25 @@ describe("the tabs protocol", { tags: ["ported"] }, () => {
       await opened(page, playgroundUrl(app), "hydrated");
       const [optionalList, verticalList] = [theList(optional), theList(vertical)];
 
-      await assertPropertyWithin(onlyWebKitsRevealScrollsAfterTheKeyStepOn(page), {
-        numRuns: keyRuns,
-        seed: seedFrom(process.env.OSECHI_PROPERTY_SEED),
-        startedAt: Date.now(),
-        timeout: generatedSequencesTimeout,
-        examples: [
-          [{ list: optionalList, key: "ArrowUp", at: "halfway", wide: false }],
-          [{ list: optionalList, key: "ArrowDown", at: "theList", wide: false }],
-          [{ list: verticalList, key: "ArrowLeft", at: "theList", wide: true }],
-          [{ list: verticalList, key: "ArrowRight", at: "halfway", wide: true }],
-          [{ list: verticalList, key: "ArrowDown", at: "theList", wide: false }],
-          [{ list: verticalList, key: "Home", at: "theList", wide: true }],
-          [{ list: optionalList, key: "End", at: "bottom", wide: true }],
-          [{ list: optionalList, key: "Enter", at: "theList", wide: false }],
-        ],
-      });
+      await assertPropertyWithin(
+        onlyWebKitsRevealScrollsAfterTheKeyStepOn(page, browser.name === "webkit"),
+        {
+          numRuns: keyRuns,
+          seed: seedFrom(process.env.OSECHI_PROPERTY_SEED),
+          startedAt: Date.now(),
+          timeout: generatedSequencesTimeout,
+          examples: [
+            [{ list: optionalList, key: "ArrowUp", at: "halfway", wide: false }],
+            [{ list: optionalList, key: "ArrowDown", at: "theList", wide: false }],
+            [{ list: verticalList, key: "ArrowLeft", at: "theList", wide: true }],
+            [{ list: verticalList, key: "ArrowRight", at: "halfway", wide: true }],
+            [{ list: verticalList, key: "ArrowDown", at: "theList", wide: false }],
+            [{ list: verticalList, key: "Home", at: "theList", wide: true }],
+            [{ list: optionalList, key: "End", at: "bottom", wide: true }],
+            [{ list: optionalList, key: "Enter", at: "theList", wide: false }],
+          ],
+        },
+      );
     },
   );
 

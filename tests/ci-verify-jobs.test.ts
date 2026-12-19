@@ -362,6 +362,47 @@ const matrixBroken: [string, PieceName, Change][] = [
       });
     },
   ],
+  [
+    "an e2e entry that installs an engine its target does not drive",
+    "e2e",
+    (_, job) => {
+      const matrix = (job.strategy as { matrix: { include: { engines: string }[] } }).matrix;
+      matrix.include[0].engines = "chromium firefox";
+    },
+  ],
+  [
+    "an e2e entry whose engines name another engine than its target",
+    "e2e",
+    (_, job) => {
+      const matrix = (job.strategy as { matrix: { include: { engines: string }[] } }).matrix;
+      matrix.include[0].engines = "webkit";
+    },
+  ],
+  [
+    "an e2e entry without engines",
+    "e2e",
+    (_, job) => {
+      const matrix = (job.strategy as { matrix: { include: { engines?: string }[] } }).matrix;
+      delete matrix.include[0].engines;
+    },
+  ],
+  [
+    "an e2e job that installs every engine whatever its entry drives",
+    "e2e",
+    (_, job) => {
+      const install = job.steps?.find((step) => step.run?.includes("playwright install"));
+      if (install !== undefined)
+        install.run = "vp exec playwright install --with-deps chromium firefox webkit";
+    },
+  ],
+  [
+    "an e2e run that does not tell the config which engines are installed",
+    "e2e",
+    (_, job) => {
+      const run = job.steps?.find((step) => step.run?.includes("matrix.script"));
+      if (run?.env !== undefined) delete (run.env as Record<string, unknown>).OSECHI_ENGINES;
+    },
+  ],
 ];
 
 test.for(matrixBroken)("the verify jobs rule refuses %s", ([, piece, change]) => {

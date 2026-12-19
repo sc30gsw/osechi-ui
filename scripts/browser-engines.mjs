@@ -18,11 +18,18 @@ function installedEngines() {
   return engineNames.filter((name) => existsSync(browserType(name).executablePath()));
 }
 
+function enginesNamedByTheJob() {
+  const named = (process.env.OSECHI_ENGINES ?? "").split(/\s+/).filter(Boolean);
+  for (const name of named) browserType(name);
+  return named.length === 0 ? engineNames : engineNames.filter((name) => named.includes(name));
+}
+
 export function enginesToVerify() {
-  const installed = installedEngines();
-  const missing = engineNames.filter((name) => !installed.includes(name));
-  const everyEngineIsRequired = Boolean(process.env.CI);
-  if (installed.length === 0 || (everyEngineIsRequired && missing.length > 0)) {
+  const wanted = enginesNamedByTheJob();
+  const installed = installedEngines().filter((name) => wanted.includes(name));
+  const missing = wanted.filter((name) => !installed.includes(name));
+  const everyWantedEngineIsRequired = Boolean(process.env.CI);
+  if (installed.length === 0 || (everyWantedEngineIsRequired && missing.length > 0)) {
     throw new Error(
       `No Playwright browser is installed for: ${missing.join(", ")}. Run \`vp exec playwright install --with-deps ${missing.join(" ")}\`.`,
     );

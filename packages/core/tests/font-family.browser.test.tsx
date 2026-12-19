@@ -2,32 +2,61 @@ import { render } from "@solidjs/web";
 import { flush } from "solid-js";
 import { afterAll, beforeAll, expect, test } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
-import type { ComponentName } from "#/tests/fixtures.ts";
+import {
+  type FontFamilyReads,
+  type FontFamilySection,
+  type Read,
+  rootFont,
+  theToken,
+  throughTheRoot,
+} from "#/tests/font-family.ts";
+import { type ComponentName, fixtures } from "#/tests/fixtures.ts";
 import { openSolidDiagnosticsGate } from "../../../tests/support/solid-diagnostics.ts";
 
-const {
-  Accordion,
-  Box,
-  Button,
-  Center,
-  CloseButton,
-  Collapse,
-  Container,
-  Flex,
-  Grid,
-  Group,
-  Input,
-  InputBase,
-  Loader,
-  Modal,
-  Overlay,
-  SimpleGrid,
-  Space,
-  Stack,
-  Tabs,
-  TextInput,
-  UnstyledButton,
-} = (await import("#/dist/index.js")) as typeof Library;
+const folder = "packages/core/tests/font-family";
+
+const sections = Object.entries(
+  import.meta.glob<Readonly<Record<string, FontFamilySection>>>("./font-family/*.tsx", {
+    eager: true,
+  }),
+).map(([path, module]) => {
+  const name = path.slice(path.lastIndexOf("/") + 1, -".tsx".length);
+  const file = `${folder}/${name}.tsx`;
+  const exported = `${name.charAt(0).toLowerCase()}${name.slice(1)}FontFamily`;
+  const section = module[exported];
+  if (section === undefined) {
+    throw new Error(`${file}: export the case this module adds to ${folder} as ${exported}.`);
+  }
+  return [file, section] as const;
+});
+
+const declaredIn = new Map<string, string>();
+for (const [file, { reads }] of sections) {
+  for (const name of Object.keys(reads)) {
+    const earlier = declaredIn.get(name);
+    if (earlier !== undefined) {
+      throw new Error(`${file}: ${name} is read in ${earlier} too. Keep it in one module.`);
+    }
+    declaredIn.set(name, file);
+  }
+}
+
+const casesDeclaredIn = new Map<string, string>();
+for (const [file, { throughTheRoot = [] }] of sections) {
+  for (const { name } of throughTheRoot) {
+    const earlier = casesDeclaredIn.get(name);
+    if (earlier !== undefined) {
+      throw new Error(
+        `${file}: the root case ${name} is also in ${earlier}. Keep it in one module.`,
+      );
+    }
+    casesDeclaredIn.set(name, file);
+  }
+}
+
+const reads: {
+  [Name in keyof typeof Library as Name extends ComponentName ? Name : never]: Read[];
+} = Object.assign({}, ...sections.map(([, section]) => section.reads)) as FontFamilyReads;
 
 const stylesheet = document.createElement("link");
 stylesheet.rel = "stylesheet";
@@ -39,125 +68,23 @@ await new Promise((loaded, failed) => {
 });
 
 const appFont = "Palatino, serif";
-const rootFont = "Georgia, serif";
 
 const host = document.createElement("div");
 host.style.fontFamily = appFont;
 document.body.append(host);
 let dispose = () => {};
 
-const throughTheRoot = { ff: "monospace", styles: { root: { "--osechi-font-family": rootFont } } };
-
 beforeAll(() => {
   const gate = openSolidDiagnosticsGate();
   dispose = render(
-    () => (
-      <>
-        <Button data-testid="Button">Save</Button>
-        <Button.Group data-testid="Button.Group">
-          <Button.GroupSection data-testid="Button.GroupSection">Section</Button.GroupSection>
-        </Button.Group>
-        <CloseButton data-testid="CloseButton" aria-label="Close" />
-        <Input data-testid="Input" aria-label="Mail" />
-        <InputBase data-testid="InputBase" label="Street" />
-        <TextInput data-testid="TextInput" label="Name" />
-        <Input.Wrapper data-testid="Input.Wrapper" label="Wrapped" description="Hint">
-          <Input aria-label="Wrapped" />
-        </Input.Wrapper>
-        <Input.ClearButton data-testid="Input.ClearButton" aria-label="Clear" />
-        <Input.Label data-testid="Input.Label">Label</Input.Label>
-        <Input.Description data-testid="Input.Description">Hint</Input.Description>
-        <Input.Error data-testid="Input.Error">Wrong</Input.Error>
-        <Input.Success data-testid="Input.Success">Fine</Input.Success>
-        <Input.Placeholder data-testid="Input.Placeholder">Pick one</Input.Placeholder>
-        <Tabs data-testid="Tabs" defaultValue="first">
-          <Tabs.List data-testid="Tabs.List">
-            <Tabs.Tab data-testid="Tabs.Tab" value="first">
-              First
-            </Tabs.Tab>
-          </Tabs.List>
-          <Tabs.Panel data-testid="Tabs.Panel" value="first">
-            Panel
-          </Tabs.Panel>
-        </Tabs>
-        <Accordion data-testid="Accordion">
-          <Accordion.Item data-testid="Accordion.Item" value="first">
-            <Accordion.Control data-testid="Accordion.Control">Shipping</Accordion.Control>
-            <Accordion.Panel data-testid="Accordion.Panel">Panel</Accordion.Panel>
-          </Accordion.Item>
-        </Accordion>
-        <Modal
-          data-testid="Modal"
-          label="Dialog"
-          opened={false}
-          keepMounted
-          onClose={() => undefined}
-        >
-          Body
-        </Modal>
-        <Modal.Root data-testid="Modal.Root" opened={false} keepMounted onClose={() => undefined}>
-          <Modal.Overlay data-testid="Modal.Overlay" />
-          <Modal.Content data-testid="Modal.Content">
-            <Modal.Header data-testid="Modal.Header">
-              <Modal.Title data-testid="Modal.Title">Dialog</Modal.Title>
-              <Modal.CloseButton data-testid="Modal.CloseButton" />
-            </Modal.Header>
-            <Modal.Body data-testid="Modal.Body">Body</Modal.Body>
-          </Modal.Content>
-        </Modal.Root>
-        <UnstyledButton data-testid="UnstyledButton">Plain</UnstyledButton>
-        <Box data-testid="Box">Box</Box>
-        <Center data-testid="Center">Center</Center>
-        <Container data-testid="Container">Container</Container>
-        <Flex data-testid="Flex">Flex</Flex>
-        <Grid data-testid="Grid">
-          <Grid.Col data-testid="Grid.Col">Column</Grid.Col>
-        </Grid>
-        <Group data-testid="Group">Group</Group>
-        <SimpleGrid data-testid="SimpleGrid">Cell</SimpleGrid>
-        <Space data-testid="Space" />
-        <Stack data-testid="Stack">Stack</Stack>
-        <Collapse data-testid="Collapse" expanded>
-          Content
-        </Collapse>
-        <Loader data-testid="Loader" />
-        <Overlay data-testid="Overlay">Overlay</Overlay>
-        <div data-case="TextInput">
-          <TextInput {...throughTheRoot} label="Name" />
-        </div>
-        <div data-case="Tabs">
-          <Tabs {...throughTheRoot} defaultValue="first">
-            <Tabs.List>
-              <Tabs.Tab value="first">First</Tabs.Tab>
-            </Tabs.List>
-          </Tabs>
-        </div>
-        <div data-case="Accordion">
-          <Accordion {...throughTheRoot}>
-            <Accordion.Item value="first">
-              <Accordion.Control>Shipping</Accordion.Control>
-            </Accordion.Item>
-          </Accordion>
-        </div>
-        <div data-case="Button.Group">
-          <Button.Group {...throughTheRoot}>
-            <Button.GroupSection data-read="section">Section</Button.GroupSection>
-            <Button data-read="button">Save</Button>
-          </Button.Group>
-        </div>
-        <div data-case="Modal">
-          <Modal
-            {...throughTheRoot}
-            label="Dialog"
-            opened={false}
-            keepMounted
-            onClose={() => undefined}
-          >
-            Body
-          </Modal>
-        </div>
-      </>
-    ),
+    () => [
+      ...sections.map(([, { markup }]) => markup()),
+      ...sections.flatMap(([, section]) =>
+        (section.throughTheRoot ?? []).map(({ name, markup }) => (
+          <div data-case={name}>{markup(throughTheRoot)}</div>
+        )),
+      ),
+    ],
     host,
   );
   flush();
@@ -172,87 +99,6 @@ afterAll(() => {
   stylesheet.remove();
 });
 
-const byTestId = (id: string) => host.querySelector(`[data-testid="${id}"]`);
-const inside = (id: string, selector: string) => byTestId(id)?.querySelector(selector) ?? null;
-
-const theToken = "the --osechi-font-family token";
-const theApps = "the app's font";
-
-type Read = [part: string, font: typeof theToken | typeof theApps, of: () => Element | null];
-
-const reads: {
-  [Name in keyof typeof Library as Name extends ComponentName ? Name : never]: Read[];
-} = {
-  Accordion: [["root", theApps, () => byTestId("Accordion")]],
-  AccordionChevron: [],
-  AccordionControl: [["root", theToken, () => byTestId("Accordion.Control")]],
-  AccordionItem: [["root", theApps, () => byTestId("Accordion.Item")]],
-  AccordionPanel: [["root", theApps, () => byTestId("Accordion.Panel")]],
-  Box: [["root", theApps, () => byTestId("Box")]],
-  Button: [["root", theToken, () => byTestId("Button")]],
-  ButtonGroup: [["root", theApps, () => byTestId("Button.Group")]],
-  ButtonGroupSection: [["root", theToken, () => byTestId("Button.GroupSection")]],
-  Center: [["root", theApps, () => byTestId("Center")]],
-  CloseButton: [["root", theToken, () => byTestId("CloseButton")]],
-  Collapse: [["root", theApps, () => byTestId("Collapse")]],
-  Container: [["root", theApps, () => byTestId("Container")]],
-  Flex: [["root", theApps, () => byTestId("Flex")]],
-  Grid: [["root", theApps, () => byTestId("Grid")]],
-  GridCol: [["root", theApps, () => byTestId("Grid.Col")]],
-  Group: [["root", theApps, () => byTestId("Group")]],
-  Input: [
-    ["control", theToken, () => byTestId("Input")],
-    ["root", theApps, () => byTestId("Input")?.parentElement ?? null],
-  ],
-  InputBase: [
-    ["control", theToken, () => byTestId("InputBase")],
-    [
-      "label",
-      theToken,
-      () => byTestId("InputBase")?.closest("div:has(> label)")?.querySelector("label") ?? null,
-    ],
-  ],
-  InputClearButton: [["root", theToken, () => byTestId("Input.ClearButton")]],
-  InputDescription: [["root", theToken, () => byTestId("Input.Description")]],
-  InputError: [["root", theToken, () => byTestId("Input.Error")]],
-  InputLabel: [["root", theToken, () => byTestId("Input.Label")]],
-  InputPlaceholder: [["root", theToken, () => byTestId("Input.Placeholder")]],
-  InputSuccess: [["root", theToken, () => byTestId("Input.Success")]],
-  InputWrapper: [["root", theApps, () => byTestId("Input.Wrapper")]],
-  Loader: [["root", theApps, () => byTestId("Loader")]],
-  Modal: [
-    ["root", theApps, () => byTestId("Modal")],
-    ["heading", theToken, () => inside("Modal", "h2")],
-    ["close button", theToken, () => inside("Modal", "button")],
-    ["content", theApps, () => inside("Modal", "header + div")],
-  ],
-  ModalBody: [["root", theApps, () => byTestId("Modal.Body")]],
-  ModalCloseButton: [["root", theToken, () => byTestId("Modal.CloseButton")]],
-  ModalContent: [["root", theApps, () => byTestId("Modal.Content")]],
-  ModalHeader: [["root", theToken, () => byTestId("Modal.Header")]],
-  ModalOverlay: [["root", theApps, () => byTestId("Modal.Overlay")]],
-  ModalRoot: [["root", theApps, () => byTestId("Modal.Root")]],
-  ModalTitle: [["root", theToken, () => byTestId("Modal.Title")]],
-  Overlay: [["root", theApps, () => byTestId("Overlay")]],
-  SimpleGrid: [["root", theApps, () => byTestId("SimpleGrid")]],
-  Space: [["root", theApps, () => byTestId("Space")]],
-  Stack: [["root", theApps, () => byTestId("Stack")]],
-  Tabs: [["root", theApps, () => byTestId("Tabs")]],
-  TabsIndicator: [],
-  TabsList: [["root", theApps, () => byTestId("Tabs.List")]],
-  TabsPanel: [["root", theApps, () => byTestId("Tabs.Panel")]],
-  TabsTab: [["root", theToken, () => byTestId("Tabs.Tab")]],
-  TextInput: [
-    ["control", theToken, () => byTestId("TextInput")],
-    [
-      "label",
-      theToken,
-      () => byTestId("TextInput")?.closest("div:has(> label)")?.querySelector("label") ?? null,
-    ],
-  ],
-  UnstyledButton: [["root", theApps, () => byTestId("UnstyledButton")]],
-};
-
 function fontAs(written: string): string {
   const probe = document.createElement("span");
   probe.style.fontFamily = written;
@@ -262,11 +108,29 @@ function fontAs(written: string): string {
   return font;
 }
 
-function computedFont(of: () => Element | null, what: string): string {
-  const element = of();
+function computedFont(of: Read[2], what: string): string {
+  const element = of(host);
   if (element === null) throw new Error(`${what} did not render.`);
   return getComputedStyle(element).fontFamily;
 }
+
+test(
+  "the modules of packages/core/tests/font-family read every component the fixtures hold, and no other",
+  { tags: ["rule:library-text-takes-osechi-font-family"] },
+  () => {
+    expect([
+      ...Object.keys(fixtures)
+        .filter((name) => !Object.hasOwn(reads, name))
+        .map(
+          (name) =>
+            `${name}: read its parts in a module directly in ${folder}, which the glob of this test collects.`,
+        ),
+      ...Object.keys(reads)
+        .filter((name) => !Object.hasOwn(fixtures, name))
+        .map((name) => `${name}: the fixtures hold no such component; drop its reads.`),
+    ]).toEqual([]);
+  },
+);
 
 test.each(
   Object.entries(reads).flatMap(([name, parts]) =>
@@ -282,19 +146,22 @@ test.each(
   },
 );
 
-const ofCase = (name: string, selector: string) => () =>
-  host.querySelector(`[data-case="${name}"]`)?.querySelector(selector) ?? null;
+const ofCase =
+  (name: string, selector: string): Read[2] =>
+  () =>
+    host.querySelector(`[data-case="${name}"]`)?.querySelector(selector) ?? null;
 
-test.each([
-  ["TextInput", "label", ofCase("TextInput", "label")],
-  ["TextInput", "field", ofCase("TextInput", "input")],
-  ["Tabs", "tab", ofCase("Tabs", "[role=tab]")],
-  ["Accordion", "control", ofCase("Accordion", "[data-accordion-control]")],
-  ["Button.Group", "section", ofCase("Button.Group", "[data-read=section]")],
-  ["Button.Group", "button", ofCase("Button.Group", "[data-read=button]")],
-  ["Modal", "heading", ofCase("Modal", "h2")],
-  ["Modal", "close button", ofCase("Modal", "button")],
-])(
+test.each(
+  sections.flatMap(([, section]) =>
+    (section.throughTheRoot ?? []).flatMap(({ name, parts }) =>
+      parts.map(([part, selector]): [string, string, Read[2]] => [
+        name,
+        part,
+        ofCase(name, selector),
+      ]),
+    ),
+  ),
+)(
   "--osechi-font-family on the %s's root reaches its %s, where ff on that root does not",
   { tags: ["rule:library-text-takes-osechi-font-family"] },
   (name, part, of) => {

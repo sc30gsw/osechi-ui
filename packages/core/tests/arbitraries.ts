@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { tokenValues } from "../../../scripts/tokens";
 import { LIBRARY_CLASS_PREFIX } from "#/build-pipeline.mjs";
 import {

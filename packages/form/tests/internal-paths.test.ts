@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, expectTypeOf, test } from "vite-plus/test";
 import { getPath, setPath, splitPath } from "#/src/internal-paths.ts";
 import {

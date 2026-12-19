@@ -1,0 +1,16 @@
+import { assert } from "fast-check";
+import { sample as run, property } from "fast-check";
+import * as fc from "fast-check";
+import * as other from "fast-check";
+
+export { statistics as drawn } from "fast-check";
+export * from "fast-check";
+
+export const named = fc.assert;
+export const viaElement = fc["configureGlobal"];
+export const viaOther = other.installGlobalPlugin;
+export const { statistics } = fc;
+export const { sample: renamed } = other;
+
+export const kept = [assert, run, property];
+export const reset = fc.resetConfigureGlobal;

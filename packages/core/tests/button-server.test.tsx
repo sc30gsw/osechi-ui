@@ -1,5 +1,5 @@
 import { createComponent, type JSX, renderToString } from "@solidjs/web";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import type { Component } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { Button as Library } from "#/dist/index.js";

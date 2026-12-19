@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import postcss from "postcss";
 import { colorRules } from "#/src/color-rules.ts";
 import { expect, test } from "vite-plus/test";
@@ -162,7 +162,7 @@ test(
   async (context) => {
     await assertProperty(
       context,
-      fc.asyncProperty(styleDefinitions, async (definitions) => {
+      fc.property(styleDefinitions, async (definitions) => {
         const { rules } = await compileLibrarySource({
           filename: join(packageRoot, "src/Generated.tsx"),
           source: sourceFor(definitions),

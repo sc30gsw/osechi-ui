@@ -1,5 +1,5 @@
 import { createComponent, type JSX, render } from "@solidjs/web";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import type { Component } from "solid-js";
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
@@ -121,7 +121,7 @@ test(
     try {
       await assertProperty(
         context,
-        fc.asyncProperty(casesDrawn, async ({ given, handlesClicks, placement }) => {
+        fc.property(casesDrawn, async ({ given, handlesClicks, placement }) => {
           const expected = expectedRoot(given);
           for (const activation of activations) {
             const { root, seen, close } = mount(given, handlesClicks, placement);

@@ -25,6 +25,7 @@ import {
   capturesIn,
   refusedCaptureSpellings,
 } from "#/tests/support/image-captures.ts";
+import { fastCheckName, fastCheckRunners } from "#/scripts/lint/fast-check-runners.ts";
 import { definePropertyRunnerTests } from "#/tests/support/property-runner-cases.ts";
 import { located } from "#/tests/support/primitive-rules/library.ts";
 import {
@@ -35,36 +36,19 @@ import {
 } from "#/tests/support/workspace.ts";
 import config from "#/vite.config.ts";
 
-type RestrictedImport = { name: string; importNames: string[] };
-
-const restrictedImport = "no-restricted-imports";
+const lintRule = "osechi/no-fast-check-runner";
 const anyScriptFile = /\.[cm]?[jt]sx?$/;
 const useTheRunner =
   "run the property with assertProperty from the property runner, which gives it its test's time limit.";
 
-function restrictedRunners(): RestrictedImport {
-  const rule: unknown = config.lint?.rules?.[restrictedImport];
-  const options: unknown = Array.isArray(rule) ? rule[1] : undefined;
-  const paths: unknown =
-    typeof options === "object" && options !== null ? Reflect.get(options, "paths") : undefined;
-  const [first]: unknown[] = Array.isArray(paths) ? paths : [];
-  if (typeof first !== "object" || first === null) {
-    throw new Error(`vite.config.ts: ${restrictedImport} names no restricted package.`);
-  }
-  return {
-    name: String(Reflect.get(first, "name")),
-    importNames: [...(Reflect.get(first, "importNames") as string[])],
-  };
-}
-
 function exemptFiles(): string[] {
   return (config.lint?.overrides ?? [])
-    .filter(({ rules }) => rules?.[restrictedImport] === "off")
+    .filter(({ rules }) => rules?.[lintRule] === "off")
     .flatMap(({ files }) => [files].flat())
     .map((file) => join(repositoryRoot, file));
 }
 
-const runners = restrictedRunners();
+const runners = { name: fastCheckName, importNames: fastCheckRunners };
 const exempt = exemptFiles();
 const checkedFiles = [...scriptFiles, ...scriptFilesInDotDirectories];
 
@@ -191,28 +175,26 @@ const reExportingModule = virtualFile(`export * from "${runners.name}";\n`, ".ts
 const refusedSpellings: Record<string, string> = {
   "an import under another name": `import { assert as run } from "${runners.name}";\nexport const kept = run;`,
   "a namespace import": `import * as whole from "${runners.name}";\nexport const kept = whole.assert;`,
-  "a default import under another name": `import other from "${runners.name}";\nexport const kept = other.check;`,
   "a re-export under another name": `export { sample as drawn } from "${runners.name}";`,
   "an import from a module that re-exports the package": `import { statistics } from "./${basename(reExportingModule)}";\nexport const kept = statistics;`,
   "a dynamic import": `export const later = await import("${runners.name}");`,
   "a dynamic import of a constant": `const name = "${runners.name}";\nexport const later: unknown = await import(name);`,
   "a dynamic import of a file of the package": `export const later: unknown = await import(${JSON.stringify(packageEntry)});`,
   "a require": `import { createRequire } from "node:module";\nexport const required: unknown = createRequire(import.meta.url)("${runners.name}");`,
-  "a runner called through call": `import other from "${runners.name}";\nexport const called = other.assert.call(undefined, other.property(other.nat(), () => true));`,
-  "a runner passed on as a value": `import other from "${runners.name}";\nexport const passed = [other.property(other.nat(), () => true)].map(other.check);`,
-  "an element access": `import other from "${runners.name}";\nexport const kept = other["configureGlobal"];`,
-  "a destructuring": `import other from "${runners.name}";\nexport const { installGlobalPlugin: kept } = other;`,
-  "the package under a new name": `import other from "${runners.name}";\nexport const renamed = other;`,
-  "the package asserted to another type": `import other from "${runners.name}";\nexport const loose = other as unknown as Record<string, unknown>;`,
+  "a runner called through call": `import * as other from "${runners.name}";\nexport const called = other.assert.call(undefined, other.property(other.nat(), () => true));`,
+  "a runner passed on as a value": `import * as other from "${runners.name}";\nexport const passed = [other.property(other.nat(), () => true)].map(other.sample);`,
+  "an element access": `import * as other from "${runners.name}";\nexport const kept = other["configureGlobal"];`,
+  "a destructuring": `import * as other from "${runners.name}";\nexport const { installGlobalPlugin: kept } = other;`,
+  "the package under a new name": `import * as other from "${runners.name}";\nexport const renamed = other;`,
+  "the package asserted to another type": `import * as other from "${runners.name}";\nexport const loose = other as unknown as Record<string, unknown>;`,
   "the package through a module that re-exports it": `import * as whole from "./${basename(reExportingModule)}";\nexport const loose = whole as unknown as Record<string, unknown>;`,
-  "the default member of a namespace import, kept": `import * as whole from "${runners.name}";\nexport const renamed = whole.default;`,
-  "an element access by any of its names": `import other from "${runners.name}";\nexport const kept = (name: keyof typeof other) => other[name];`,
-  "an element access by a name the type checker does not know": `import other from "${runners.name}";\nexport const kept = (name: string) => other[name as never];`,
-  "the package handed to a function": `import other from "${runners.name}";\nexport const kept = (name: string) => Reflect.get(other, name);`,
+  "an element access by any of its names": `import * as other from "${runners.name}";\nexport const kept = (name: keyof typeof other) => other[name];`,
+  "an element access by a name the type checker does not know": `import * as other from "${runners.name}";\nexport const kept = (name: string) => other[name as never];`,
+  "the package handed to a function": `import * as other from "${runners.name}";\nexport const kept = (name: string) => Reflect.get(other, name);`,
 };
 const allowedSpellings: Record<string, string> = {
-  "arbitraries, properties and commands by name": `import fc from "${runners.name}";\nexport const property = fc.property(fc.nat(), () => true);\nexport const commands = fc.commands([]);\nexport const ran = fc["modelRun"];`,
-  "a type": `import type fc from "${runners.name}";\nexport type Numbers = fc.Arbitrary<number>;\nexport type Whole = typeof import("${runners.name}");`,
+  "arbitraries, properties and commands by name": `import * as fc from "${runners.name}";\nexport const property = fc.property(fc.nat(), () => true);\nexport const commands = fc.commands([]);\nexport const ran = fc["modelRun"];`,
+  "a type": `import type * as fc from "${runners.name}";\nexport type Numbers = fc.Arbitrary<number>;\nexport type Whole = typeof import("${runners.name}");`,
   "the property runner": `import { assertProperty } from "#/tests/support/properties.ts";\nexport const run = assertProperty;`,
   "a module name built at run time, which the rule cannot follow": `export const later: unknown = await import(${JSON.stringify(runners.name.split("-"))}.join("-"));`,
 };
@@ -239,7 +221,8 @@ afterAll(() => {
   spellings.dispose();
 });
 
-test("the lint rule that refuses fast-check's runners exempts exactly one module, and that module names a runner", () => {
+test("the lint rule that refuses fast-check's runners is on, exempts exactly one module, and that module names a runner", () => {
+  expect(config.lint?.rules?.[lintRule]).toBe("error");
   expect(exempt).toHaveLength(1);
   expect(waysRoundTheRunner(program, exempt[0])).not.toEqual([]);
 });

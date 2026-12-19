@@ -1,7 +1,7 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { renderToString } from "@solidjs/web";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, expect, test } from "vite-plus/test";
 import { PreviewOf } from "#/src/Configurator.tsx";
 import { elementOf } from "#/src/element.ts";
@@ -64,7 +64,7 @@ test(
       const input = inputOf(name);
       await assertProperty(
         context,
-        fc.asyncProperty(elementsOf(input), async (element) => {
+        fc.property(elementsOf(input), async (element) => {
           const code = codeOf(snippetTokens(input, element));
           const Demo = await compiled(name, code);
           const printed = normalised(renderToString(() => <Demo />));

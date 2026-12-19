@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { createComponent, renderToString } from "@solidjs/web";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import postcss from "postcss";
 import { expect, test, vi } from "vite-plus/test";
 import { tokenValues } from "../../../scripts/tokens";

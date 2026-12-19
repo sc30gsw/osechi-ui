@@ -36,12 +36,12 @@ The copied snippet drops a prop, writes text JSX collapses, or orders a style ob
 | `apps/configurator/src/Configurator.tsx`: `Configurator`, `PreviewOf`, `StandaloneConfigurator` | The block renders `PreviewOf` and `snippetTokens` of the same element; the standalone binding keeps the values in a store. The preview remounts when a prop named `default…` or `initial…` changes and only then, and Reset is offered while a control reports an uncommitted edit. |
 | `apps/configurator/src/controls.tsx`: `ControlOf` | Each control is a native element named after its prop by a label or a legend; the radios of a group share a `name`. A custom choice not yet typed and text that does not parse are reported as pending edits. |
 | `apps/configurator/src/code-view.tsx`, `apps/configurator/src/groups.ts`, `apps/configurator/src/scenes.ts`, `apps/configurator/src/spec.ts` and `apps/configurator/src/index.ts` | The code view, the groups of shared props, the scene of each component and the types. |
-| `apps/configurator/scenes` | One module per scene, named for the export, whose `Demo` spreads its props once and reads them only as `props.<name>`. |
+| `apps/configurator/scenes` | One module per scene, named for the export, whose `Demo` spreads its props once and reads them only as `props.<name>`. `src/scenes.ts` collects every module of the folder by its file name. |
 | `scripts/configurator-scenes.ts`: `sceneTextOf`, `scenesIn`, `sceneFilesIn` | The generator cuts each scene at its spread and refuses one that spreads its props other than once, reads them other than as `props.<name>` or writes a printed attribute. |
 | `scripts/syntax/program.ts`: `compileErrorsOf` and `scripts/syntax.ts` | The round-trip check type-checks the printed modules together through `compileErrorsOf`, re-exported by `scripts/syntax.ts`. |
 | `scripts/story-controls.ts`: `specsOfEachComponent`, `unprintedPropsOf`, `storyControls` | `virtual:story-controls` serves `specOf`, `sceneOf`, `exportNameOf` and `configuredComponents` from the same read as the argTypes. |
 | `scripts/component-props.ts`: `componentsIn` | Each prop carries its literals, what else it takes, whether it is shared (attributing redeclared shared props to their shared owner), its token scale and its colour facts. |
-| `apps/configurator/tests` | The checks: the printer and kinds on Node, the block in each engine, the round trip in Chromium and on the server, the scenes and the imports. |
+| `apps/configurator/tests` | The checks: the printer and kinds on Node, the block in each engine, the round trip in Chromium and on the server, the scenes and the imports. `support/initials` holds one module per component, named for the export, that exports the values its configurator starts from under that name, and `support/inputs.ts` collects them by file name. |
 | `vite.config.ts` | It gives the configurator's browser tests a project in every engine with the generator's plugin, and keeps them out of the node project. |
 | `tests/support` | The property runner, the build before every run and the Solid diagnostics gate. |
 | `solid-js`, `@solidjs/web`, `@solidjs/vite-plugin`, `fast-check`, `axe-core` and `playwright` in the catalog in `pnpm-workspace.yaml` | At the versions the catalog pins. |
@@ -84,6 +84,6 @@ No model checker runs on a Solid component, so this is not a proof. The printer'
 
 ## When the change is intended
 
-- A new component: nothing to edit unless it is a part or compound; then add its scene to `apps/configurator/scenes` and `sceneRenders`.
+- A new component: add `apps/configurator/scenes/<Name>.tsx` exporting `Demo` when it is a part or compound, and `apps/configurator/tests/support/initials/<Name>.ts` exporting `const <Name>` when its `Configurator` story has args.
 - A new control kind: add it to `kindOf`, `ControlOf` and the generated values in `apps/configurator/tests/support/values.ts`.
 - Mutation check after editing covered code: run `node scripts/run-skill-checks.ts verify-configurator --breaks`. Each break and why it must fail is in `checks.ts` beside this file.

@@ -20,6 +20,7 @@ import { type DefaultValues, defaultsOf, type WithDefaults, withDefaults } from 
 import { transitionStopRules } from "#/src/style-prop-table.ts";
 import { ThemeContext, useTheme } from "#/src/theme-context.ts";
 
+/** @public */
 export type OsechiProviderProps = ColorSchemeOptions & {
   /** The components below it take their `components` entry from it, and the function forms of `classes`, `styles`, `vars` and `style` below it receive it. A provider inside another gives them the outer provider's theme with its own keys over it: where both hold a record the two merge one level down, so an inner `components` entry for a component replaces the outer one, and an entry given `undefined` or `null`, at either level, leaves the outer value. A new theme keeps the children of every component whose entry gives the same `defaultProps` keys as before; one that adds or removes such a key renders that component's children again. With no provider they receive an empty theme. */
   theme?: OsechiTheme;
@@ -77,6 +78,7 @@ function colorSchemeOf(
   return outer;
 }
 
+/** @public */
 export function OsechiProvider(rawProps: OsechiProviderProps) {
   const props = withDefaults(defaults, rawProps);
   const outerNonce = useContext(PageNonceContext);

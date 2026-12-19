@@ -22,6 +22,7 @@ import type { CssColorFunction, CssColorKeyword, HexDigit } from "#/src/css-colo
 import { warnInTheBrowserDuringDevelopment } from "#/src/development-warning.ts";
 import type { Resolved, Resolver } from "#/src/style-props.ts";
 
+/** @public */
 export type OsechiColor =
   | Palette
   | `${Palette}.${Shade}`
@@ -29,6 +30,7 @@ export type OsechiColor =
   | `#${HexDigit}${HexDigit}${HexDigit}${string}`
   | `${CssColorFunction}(${string})`;
 
+/** @public */
 export type OsechiGradient = {
   /** A palette gives its solid shade. */
   from?: OsechiColor;
@@ -37,6 +39,7 @@ export type OsechiGradient = {
   deg?: number;
 };
 
+/** @public */
 export type ColorProps<Variant extends ColorVariant = ColorVariant> = {
   color?: OsechiColor;
   variant?: Variant;

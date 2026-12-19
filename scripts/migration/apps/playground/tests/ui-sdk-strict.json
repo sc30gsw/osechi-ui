@@ -1,0 +1,17 @@
+[
+  {
+    "tests": [
+      "strict mode keeps the hydrated Tabs behavior unchanged and turns the controlled-refusal warning into a page error"
+    ],
+    "status": "ported",
+    "e2e": "apps/playground/tests/dev/ui-sdk-strict.e2e.ts",
+    "note": "The browser-driven strict-mode case ports to the development target. Defect check: the page nonce removed, both suites fail"
+  },
+  {
+    "tests": [
+      "the development server's SSR markup carries Tabs and the style nonce before hydration"
+    ],
+    "status": "stays",
+    "note": "Vitest runs it without driving Playwright itself, so it stays outside the migration"
+  }
+]

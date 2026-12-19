@@ -1,5 +1,5 @@
-import { expect, test } from "vite-plus/test";
-import { engineNames, selectEngines } from "#/scripts/browser-engines.mjs";
+import { expect, test, vi } from "vite-plus/test";
+import { engineNames, enginesToVerify, selectEngines } from "#/scripts/browser-engines.mjs";
 
 const everyEngineInstalled = [...engineNames];
 
@@ -52,4 +52,14 @@ test("with no engine installed that a job wants, a local run fails and names the
       everyWantedEngineIsRequired: false,
     }),
   ).toThrow("vp exec playwright install --with-deps webkit");
+});
+
+test("enginesToVerify reads the engines a job names from OSECHI_ENGINES, trimmed of white space", () => {
+  vi.stubEnv("OSECHI_ENGINES", "\n chromium ");
+
+  try {
+    expect(enginesToVerify()).toEqual(["chromium"]);
+  } finally {
+    vi.unstubAllEnvs();
+  }
 });

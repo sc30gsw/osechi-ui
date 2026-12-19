@@ -107,7 +107,6 @@ describe("the reference-coverage status contract", () => {
     "when required, a missing, pending, failed, malformed, stale or other-manifest status keeps the gate from passing, and only a success for this head and this manifest passes",
     { tags: ["rule:pull-request-gate-requires-checks"] },
     () => {
-      const manifestAt = (hash: string) => hash.slice(0, hashLength);
       const cases: [string, GateInput, string][] = [
         ["missing", required({ statuses: [] }), "wait"],
         ["pending", required({ statuses: [coverage(rightDescription, "pending")] }), "wait"],
@@ -140,7 +139,6 @@ describe("the reference-coverage status contract", () => {
       for (const [what, given, verdict] of cases) {
         expect(evaluateGate(given).verdict, what).toBe(verdict);
       }
-      expect(manifestAt(manifest)).toHaveLength(hashLength);
     },
   );
 

@@ -183,7 +183,7 @@ async function execute(spec: string, options: RunOptions): Promise<TlcRun> {
     const { stdout, stderr, missing } = await collect(javaBinary(), args, scratch);
     if (missing) {
       throw new Error(
-        `TLC needs Java 11 or later, and ${javaBinary()} was not found. Install one, or set JAVA to its binary.`,
+        `TLC needs Java ${tlcRelease.minimumJava} or later, and ${javaBinary()} was not found. Install one, or set JAVA to its binary.`,
       );
     }
     const output = `${stdout}${stderr}`.replaceAll(scratch, "<scratch>");

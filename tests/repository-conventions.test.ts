@@ -552,19 +552,25 @@ test(
 );
 
 const inlineCode = /`([^`\n]+)`/g;
-const fence = /^\s*```/;
+const openingFence = /^\s*(`{3,}|~{3,})/;
+const closingFence = /^\s*(`{3,}|~{3,})\s*$/;
 const commandSeparator = /&&|\|\||;|\|/;
 const leadingAssignments = /^(?:[A-Z][A-Z0-9_]*=\S*\s+)*/;
 const bareE2eCommand = /^(?:(?:npx|bunx)\s+(?:--yes\s+)?|pnpm\s+(?:exec\s+|dlx\s+)?)?e2e\s+\S/;
 
 function codeOf(text: string): string[] {
-  let fenced = false;
+  let open: string | undefined;
   return text.split("\n").flatMap((line) => {
-    if (fence.test(line)) {
-      fenced = !fenced;
+    if (open === undefined) {
+      open = openingFence.exec(line)?.[1];
+      return open === undefined ? [...line.matchAll(inlineCode)].map(([, code]) => code) : [];
+    }
+    const closing = closingFence.exec(line)?.[1];
+    if (closing !== undefined && closing[0] === open[0] && closing.length >= open.length) {
+      open = undefined;
       return [];
     }
-    return fenced ? [line] : [...line.matchAll(inlineCode)].map(([, code]) => code);
+    return [line, ...[...line.matchAll(inlineCode)].map(([, code]) => code)];
   });
 }
 
@@ -593,6 +599,11 @@ test(
       "Run `E2E_TELEMETRY_DISABLED=1 npx e2e guide setup`.",
       "Bug bash it with `e2e explore`.",
       "```bash\nnpx e2e run apps/a.e2e.ts\n```",
+      "~~~bash\nnpx e2e run apps/a.e2e.ts\n~~~",
+      "## Run `npx e2e doctor` first",
+      "~~~md\nRun `npx e2e run apps/a.e2e.ts`.\n~~~",
+      "- Run it:\n\n  ```bash\n  npx e2e run apps/a.e2e.ts\n  ```",
+      "```\nx\n```bash\nnpx e2e run apps/a.e2e.ts\n```",
     ]) {
       expect(bareE2eCommandsIn(refused), refused).toHaveLength(1);
     }
@@ -603,6 +614,7 @@ test(
       "Read `.agents/skills/e2e/SKILL.md`.",
       "Read the `e2e` skill first.",
       "```bash\nvp run e2e list\n```",
+      "1. Port the test.\n\n    e2e runs it in all three engines.\n",
     ]) {
       expect(bareE2eCommandsIn(passed), passed).toEqual([]);
     }

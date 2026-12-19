@@ -3,6 +3,7 @@ import { createEffect, createMemo, createSignal, onSettled, Show, untrack } from
 import { mountFor, type PortalNodeOptions } from "#/src/portal-node.ts";
 import { defaultsOf, withDefaults } from "#/src/parts.ts";
 
+/** @public */
 export type PortalProps = PortalNodeOptions & {
   /** Where the children are rendered: an element, or a selector for the first element that matches it. A selector that matches nothing, or is not a valid selector, falls back to a node the portal creates and appends to the body. Unless given, the children go to a node the portal creates. Changing it to another node renders the children again there, so their state starts over. `class`, `style` and `id` are read when the portal makes a node, and the shared node keeps those of the portal that made it. */
   target?: HTMLElement | string;
@@ -15,6 +16,7 @@ export type PortalProps = PortalNodeOptions & {
 
 const defaults = defaultsOf<PortalProps>("Portal")({ reuseTargetNode: true });
 
+/** @public */
 export function Portal(rawProps: PortalProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const [bodyReady, setBodyReady] = createSignal(false);

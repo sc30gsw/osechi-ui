@@ -19,6 +19,7 @@ import {
   featureMapIndex,
   pathsReachingTheMap,
   verificationSkillKind,
+  verificationSkillPrefix,
 } from "#/scripts/verification-skills.ts";
 import { parseMarkdown } from "#/scripts/markdown.ts";
 import { chartSyntaxProblems } from "#/scripts/mermaid-syntax.ts";
@@ -84,7 +85,9 @@ function checkSkillsAt(commit: string): string[] {
   return pathsIn(git(["ls-tree", "-r", "--name-only", "-z", commit, "--", sharedSkills]))
     .flatMap((path) => {
       const parts = path.split("/");
-      return parts.length === 4 && parts[3] === "checks.ts" && parts[2]?.startsWith("verify-")
+      return parts.length === 4 &&
+        parts[3] === "checks.ts" &&
+        parts[2]?.startsWith(verificationSkillPrefix)
         ? [parts[2]]
         : [];
     })

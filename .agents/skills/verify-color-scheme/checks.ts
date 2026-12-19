@@ -1,5 +1,5 @@
 import { skillChecks } from "#/scripts/skill-checks.ts";
-import { trackedStoryFiles } from "#/scripts/story-files.ts";
+import { storyFiles } from "#/scripts/story-files.ts";
 
 const quickFiles = [
   "packages/core/tests/token-contrast.test.ts",
@@ -10,13 +10,18 @@ const quickFiles = [
   "apps/storybook/tests/broken-stories.test.ts",
   "apps/storybook/tests/stories-in-verify.test.ts",
 ];
-const allStoryFiles = trackedStoryFiles();
 
 export default skillChecks({
   run: [
     { tool: "vitest", files: quickFiles, seed: 1 },
-    { tool: "vitest", files: allStoryFiles, projects: ["stories*"], timeoutMs: 1_200_000 },
-    { tool: "e2e", files: ["apps/playground/tests/color-scheme.e2e.ts"] },
+    { tool: "vitest", files: storyFiles, projects: ["stories*"], timeoutMs: 1_200_000 },
+    {
+      tool: "e2e",
+      files: [
+        "apps/playground/tests/color-scheme.e2e.ts",
+        "apps/playground/tests/color-scheme-manager.e2e.ts",
+      ],
+    },
   ],
   breaks: [
     {
@@ -37,8 +42,9 @@ export default skillChecks({
         {
           run: {
             tool: "vitest",
-            files: allStoryFiles,
+            files: storyFiles,
             projects: ["stories in the dark scheme*"],
+            timeoutMs: 1_200_000,
           },
           expect: { fail: [{ file: "apps/storybook/src/Button.stories.tsx", test: "Every Variant" }] },
         },

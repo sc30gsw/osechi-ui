@@ -127,6 +127,7 @@ type ThemeComponents = {
   readonly [Name in Themed]?: ThemeComponent<PropsOf<ThemedExports[Name]>>;
 };
 
+/** @public */
 export type OsechiTheme = {
   [Key in ThemeKey]?: { [Size in ScaleKey<(typeof scaleOfThemeKey)[Key]>]?: string | null };
 } & {
@@ -424,6 +425,7 @@ export function themeStyleSheet(
   return rules.join("");
 }
 
+/** @public */
 export function createTheme(theme: OsechiTheme): OsechiTheme {
   return theme;
 }

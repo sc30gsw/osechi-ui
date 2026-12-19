@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { createComponent, type JSX, renderToString } from "@solidjs/web";
 import type { CompiledStyles } from "@stylexjs/stylex";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, expectTypeOf, test } from "vite-plus/test";
 import type * as Headless from "#/src/headless.ts";
 import type * as Parts from "#/src/parts.ts";

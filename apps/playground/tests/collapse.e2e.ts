@@ -1,11 +1,9 @@
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import type { Locator, Page } from "playwright";
-import { hydratedMark } from "#/src/hydrated-mark.ts";
 import { collapseNames, collapseValues } from "#/src/sections/collapse-setups.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
-import { test } from "#/tests/support/e2e-playground.ts";
-import { hydrationTimeout } from "#/tests/support/readiness.ts";
+import { openHydrated, test } from "#/tests/support/e2e-playground.ts";
 import { computed } from "#/tests/support/playground.ts";
 
 function showTheSection(page: Page): Promise<void> {
@@ -72,13 +70,11 @@ describe("the Collapse section in a freshly hydrated page", () => {
   });
 
   test("where the user asks for reduced motion, each Collapse collapses and expands at once", async ({
+    app,
     hydrated,
   }) => {
     await hydrated.emulateMedia({ reducedMotion: "reduce" });
-    await hydrated.reload();
-    await hydrated
-      .locator(`html[${hydratedMark}]`)
-      .waitFor({ state: "attached", timeout: hydrationTimeout });
+    await openHydrated(app, hydrated);
     const page = playwrightPage(hydrated);
     await showTheSection(page);
     const toggle = page.getByRole("button", { name: collapseNames.toggle, exact: true });

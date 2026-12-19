@@ -1,0 +1,6 @@
+[
+  {
+    "status": "stays",
+    "note": "The case reads the section with scripts off and on, and `web()` has no `javaScriptEnabled`; apps/playground/tests/collapse.e2e.ts drives the toggle with and without reduced motion"
+  }
+]

@@ -109,15 +109,18 @@ describe("the Portal section in a freshly hydrated page", () => {
         (node) =>
           document.activeElement !== document.body && !node.contains(document.activeElement),
       );
+    const tabsOutOfTheBox = async () => {
+      await page.getByRole("button", { name: "First in the trap" }).focus();
+      for (let press = 0; press < 2; press += 1) await page.keyboard.press("Tab");
+      expect(await insideTrap()).toBe(false);
+    };
 
     await caption(
       browser,
       "Portal",
       "Hold focus: before (off). Tab from the first button runs out of the box.",
     );
-    await page.getByRole("button", { name: "First in the trap" }).focus();
-    for (let press = 0; press < 2; press += 1) await page.keyboard.press("Tab");
-    expect(await insideTrap()).toBe(false);
+    await tabsOutOfTheBox();
 
     await screen.getByRole("button", { name: "Hold focus", exact: true }).click();
     await caption(
@@ -142,8 +145,6 @@ describe("the Portal section in a freshly hydrated page", () => {
       "Portal",
       "Hold focus: off again, let go with Escape from the keyboard. Tab leaves the box once more.",
     );
-    await page.getByRole("button", { name: "First in the trap" }).focus();
-    for (let press = 0; press < 2; press += 1) await page.keyboard.press("Tab");
-    expect(await insideTrap()).toBe(false);
+    await tabsOutOfTheBox();
   });
 });

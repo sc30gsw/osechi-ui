@@ -3,11 +3,14 @@ import { skillChecks } from "#/scripts/skill-checks.ts";
 const allTests = [
   "apps/configurator/tests/configurator.browser.test.tsx",
   "apps/configurator/tests/imports.test.ts",
+  "apps/configurator/tests/normalised.test.ts",
+  "apps/configurator/tests/pending-edits.browser.test.tsx",
   "apps/configurator/tests/print-element.test.ts",
   "apps/configurator/tests/round-trip.browser.test.tsx",
   "apps/configurator/tests/round-trip.test.tsx",
   "apps/configurator/tests/scenes.test.ts",
   "apps/configurator/tests/server-render.test.tsx",
+  "apps/configurator/tests/values.test.ts",
 ];
 const printFiles = ["apps/configurator/tests/round-trip.test.tsx", "apps/configurator/tests/print-element.test.ts"];
 const browserFile = "apps/configurator/tests/configurator.browser.test.tsx";

@@ -97,6 +97,13 @@ function writtenToken([token, quote, quoteEnd, urlEnd]: RegExpMatchArray): strin
   return urlEnd === "" ? `${token})` : token;
 }
 
+const escapeAtEnd = /(?<!\\)(?:\\\\)*\\$/;
+
+function trimmed(text: string): string {
+  const inner = text.trim();
+  return escapeAtEnd.test(inner) ? text.trimStart().slice(0, inner.length + 1) : inner;
+}
+
 function declarationsIn(text: string): (readonly [property: string, value: string])[] {
   const written = [""];
   const dropped = new Set<number>();
@@ -119,8 +126,8 @@ function declarationsIn(text: string): (readonly [property: string, value: strin
   return written.flatMap((declaration, index): (readonly [string, string])[] => {
     if (dropped.has(index)) return [];
     const colon = declaration.indexOf(":");
-    const property = declaration.slice(0, colon).trim();
-    const value = declaration.slice(colon + 1).trim();
+    const property = trimmed(declaration.slice(0, colon));
+    const value = trimmed(declaration.slice(colon + 1));
     const valued = value !== "" || property.startsWith("--");
     return colon === -1 || property === "" || !valued ? [] : [[property, value]];
   });
@@ -142,7 +149,7 @@ export function objectStyleOf(style: unknown): JSX.CSSProperties {
   if (typeof style !== "string") return stylesOf(style);
   return inOrder(
     declarationsIn(style).flatMap(([property, value]) => {
-      const kept = value.replace(/!\s*important$/i, "").trim();
+      const kept = trimmed(value.replace(/!\s*important$/i, ""));
       if (property.startsWith("--")) return [{ [property]: kept === "" ? " " : kept }];
       return kept === "" ? [] : [{ [property.toLowerCase()]: kept }];
     }),

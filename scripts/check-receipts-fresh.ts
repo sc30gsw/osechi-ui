@@ -33,7 +33,11 @@ function receiptsOfRun(run: number): Reading {
       receipts:
         job === undefined
           ? []
-          : receiptsInLog(ghApiText(`repos/{owner}/{repo}/actions/jobs/${job}/logs`)),
+          : receiptsInLog(
+              ghApiText(`repos/{owner}/{repo}/actions/jobs/${job}/logs`, [
+                "--allow-escape-sequences",
+              ]),
+            ),
     };
   } catch (error) {
     return {

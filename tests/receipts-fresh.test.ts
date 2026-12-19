@@ -32,7 +32,12 @@ if (answer === undefined) {
   process.stderr.write("HTTP 404: Not Found " + args.at(-1));
   process.exit(1);
 }
-process.stdout.write(typeof answer === "string" ? answer : JSON.stringify(answer));
+const text = typeof answer === "string" ? answer : JSON.stringify(answer);
+if (text.includes("\\u001b") && !args.includes("--allow-escape-sequences")) {
+  process.stderr.write("the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway");
+  process.exit(1);
+}
+process.stdout.write(text);
 `;
 
 describe("the receipts a pull request owes", () => {
@@ -150,7 +155,8 @@ async function inScratchBranch(
 const jobs = (conclusion: string) => ({
   jobs: [{ id: 11, name: "receipts", conclusion }],
 });
-const logOf = (receipts: string) => `2026-12-17T10:00:02.0000000Z - Skill checks: ${receipts}\n`;
+const logOf = (receipts: string) =>
+  `2026-12-17T10:00:01.0000000Z \u001b[36;1mnode scripts/run-skill-checks.ts\u001b[0m\n2026-12-17T10:00:02.0000000Z - Skill checks: ${receipts}\n`;
 const jobsEndpoint = "repos/{owner}/{repo}/actions/runs/7/jobs";
 const logEndpoint = "repos/{owner}/{repo}/actions/jobs/11/logs";
 const head = ["--base", "refs/remotes/origin/main", "--head", "HEAD", "--branch", "topic"];

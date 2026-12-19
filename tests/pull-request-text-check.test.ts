@@ -545,7 +545,7 @@ describe("the text check", () => {
   });
 
   test(
-    "refuses a mermaid chart that GitHub cannot render, naming the line the parser stops on, and passes the same regions inside their state",
+    "refuses a mermaid chart that GitHub cannot render, naming the line the parser stops on, and passes the same regions inside their state. It does not see if a parsed chart renders, a fence in a quote, in a list item indented four spaces or left open, or GitHub's Mermaid release",
     { tags: ["rule:pull-request-text-one-minute"] },
     async () => {
       const chartNamed = (name: string) =>

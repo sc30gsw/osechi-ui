@@ -10,7 +10,7 @@ import {
   protectedPaths,
   requiredContextsOf,
 } from "#/scripts/automerge.ts";
-import { gateName } from "#/scripts/gate.ts";
+import { gateName, rulesetChecks } from "#/scripts/gate.ts";
 import { workflowAt } from "#/tests/support/workflows.ts";
 import { repositoryRoot, trackedFiles, workflowFiles } from "#/tests/support/workspace.ts";
 
@@ -27,7 +27,7 @@ function input(change: Partial<AutomergeInput> = {}): AutomergeInput {
       headRepository: "owner/repo",
     },
     defaultBranch: "main",
-    requiredContexts: ["verify", gateName],
+    requiredContexts: [...rulesetChecks, gateName],
     files: ["packages/core/src/Button.tsx"],
     ...change,
   };
@@ -37,7 +37,9 @@ const rulesetWithGate = [
   { type: "deletion" },
   {
     type: "required_status_checks",
-    parameters: { required_status_checks: [{ context: "verify" }, { context: gateName }] },
+    parameters: {
+      required_status_checks: [...rulesetChecks, gateName].map((context) => ({ context })),
+    },
   },
 ];
 
@@ -68,6 +70,11 @@ describe("when auto-merge may be turned on", () => {
           "does not require the gate",
         ],
         ["no ruleset at all", input({ requiredContexts: [] }), "does not require the gate"],
+        [
+          "a ruleset that leaves out a check the gate does not hold",
+          input({ requiredContexts: [gateName] }),
+          "does not require the verify check",
+        ],
         [
           "an edit of the workflow",
           input({ files: [automergeWorkflow] }),
@@ -106,7 +113,7 @@ describe("when auto-merge may be turned on", () => {
   });
 
   test("the required checks of a branch are read from the rules the API lists for it", () => {
-    expect(requiredContextsOf(rulesetWithGate)).toEqual(["verify", gateName]);
+    expect(requiredContextsOf(rulesetWithGate)).toEqual([...rulesetChecks, gateName]);
     expect(requiredContextsOf([])).toEqual([]);
     expect(requiredContextsOf({ message: "Not Found" })).toEqual([]);
     expect(requiredContextsOf([{ type: "required_status_checks" }, null, "x"])).toEqual([]);
@@ -281,7 +288,7 @@ describe("enable-automerge.ts against a stand-in for the API", () => {
       expect(labelRemoved(noGate.calls)).toBe(true);
       expect(noGate.stderr).toContain("does not require the gate");
 
-      const edited = await runAgainst("labeled", { files: [".github/workflows/gate.yml"] });
+      const edited = await runAgainst("labeled", { files: [".github/workflows/ci.yml"] });
       expect(edited.status).toBe(1);
       expect(enabled(edited.calls)).toEqual([]);
       expect(edited.stderr).toContain("owner merges it by hand");

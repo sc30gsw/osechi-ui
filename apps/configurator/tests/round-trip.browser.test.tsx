@@ -1,5 +1,5 @@
 import { render } from "@solidjs/web";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { flush } from "solid-js";
 import { afterAll, beforeAll, expect, test } from "vite-plus/test";
 import { commands, server } from "vite-plus/test/browser";
@@ -57,7 +57,7 @@ test.runIf(server.browser === onlyIn)(
       const input = inputOf(name);
       await assertProperty(
         context,
-        fc.asyncProperty(elementsOf(input), async (element) => {
+        fc.property(elementsOf(input), async (element) => {
           const code = codeOf(snippetTokens(input, element));
           const Demo = await compiled(name, code);
           const printed = rendered(() => <Demo />);

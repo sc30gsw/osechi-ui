@@ -1,6 +1,6 @@
 import { describe } from "@e2e-dev/web";
 import { type App, expect } from "e2e";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import type { Locator, Page } from "playwright";
 import { assertPropertyWithin } from "../../../tests/support/properties.ts";
 import { seedFrom } from "../../../tests/support/property-seed.ts";
@@ -172,7 +172,7 @@ describe("the modal protocol", { tags: ["ported"] }, () => {
       const page = playwrightPage(hydrated);
 
       await assertPropertyWithin(
-        fc.asyncProperty(fc.commands(steps, { maxCommands: longestSequence }), async (sequence) => {
+        fc.property(fc.commands(steps, { maxCommands: longestSequence }), async (sequence) => {
           await opened(page, playgroundUrl(app), "hydrated");
           const real: Real = {
             page,

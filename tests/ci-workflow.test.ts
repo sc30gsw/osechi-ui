@@ -31,8 +31,9 @@ import {
 } from "#/tests/support/triggers.ts";
 
 const ciWorkflow = ".github/workflows/ci.yml";
-const writesPullRequests: Record<string, Record<string, string>> = {
+const writesOnPurpose: Record<string, Record<string, string>> = {
   ".github/workflows/retarget-children.yml": { retarget: "pull-requests: write" },
+  ".github/workflows/cancel-closed-runs.yml": { cancel: "actions: write" },
 };
 const automergeWorkflow = ".github/workflows/automerge.yml";
 const secretsTheWorkflowsRead = ["OSECHI_PRIVATE_TERMS"];
@@ -45,7 +46,7 @@ const secretsOfAWorkflow: Record<string, string[]> = {
 };
 
 test(
-  "no job of any workflow can push to the repository or write to its pull requests or issues: each job's permissions, its own or its workflow's, are written out and grant nothing but read, but the job that retargets the children of a merged pull request, which writes pull requests alone",
+  "no job of any workflow can push to the repository or write to its pull requests or issues: each job's permissions, its own or its workflow's, are written out and grant nothing but read, but the job that retargets the children of a merged pull request, which writes pull requests alone, and the job that cancels the runs of a closed pull request, which writes actions alone",
   { tags: ["rule:workflow-job-push-repository"] },
   () => {
     const violations = workflowFiles.flatMap((file) => {
@@ -58,7 +59,7 @@ test(
           ];
         }
         return writeScopes(given)
-          .filter((scope) => writesPullRequests[file]?.[name] !== scope)
+          .filter((scope) => writesOnPurpose[file]?.[name] !== scope)
           .map(
             (scope) =>
               `${file}: the ${name} job is given ${scope}. A check reads; it does not push, comment or label.`,

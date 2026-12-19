@@ -21,7 +21,7 @@ test(
   async () => {
     const started = performance.now();
     expect(await lateRead(after(wait * 10, "snapshot"), wait)).toBeUndefined();
-    expect(performance.now() - started).toBeLessThan(1_000);
+    expect(performance.now() - started).toBeLessThan(wait * 5);
   },
 );
 

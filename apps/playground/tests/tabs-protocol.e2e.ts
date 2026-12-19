@@ -44,6 +44,7 @@ const scrollAwayFromThePointer = 200;
 const notATab = "a tab the list does not have";
 const unrenderedList = "<main><p>no list of tabs yet</p></main>";
 const failsWithin = 5_000;
+const pastTheBudget = 1_500;
 const neverHydratesTestTimeout = 30_000;
 type Model = NamedSelection & { list: NamedRovingList };
 type Real = { page: Page; readyAt: number; url: string };
@@ -60,6 +61,20 @@ async function rejectionText(work: Promise<unknown>): Promise<string> {
   } catch (error) {
     return String(error);
   }
+}
+
+async function holdsItsNextRead(page: Page, milliseconds: number): Promise<void> {
+  await page.evaluate((hold) => {
+    const original: (selectors: string) => NodeListOf<Element> = Reflect.get(
+      Element.prototype,
+      "querySelectorAll",
+    );
+    Reflect.set(Element.prototype, "querySelectorAll", function (this: Element, selectors: string) {
+      Reflect.set(Element.prototype, "querySelectorAll", original);
+      for (const end = Date.now() + hold; Date.now() < end;);
+      return original.call(this, selectors);
+    });
+  }, milliseconds);
 }
 
 async function expectAgreement(model: Model, { page, readyAt }: Real): Promise<void> {
@@ -592,6 +607,53 @@ describe("the tabs protocol", { tags: ["ported"] }, () => {
     }
     expect(failure).toContain(notATab);
   });
+
+  test(
+    "a first read that the page holds past the poll's budget and returns within the wait is judged as a snapshot, and agrees",
+    { tags: ["rule:generated-check-tabs-disagreement"] },
+    async ({ app, browser }) => {
+      const page = await livePage(app, browser);
+      const [list] = namedLists;
+      if (list === undefined) throw new Error("the playground renders no list of tabs.");
+      await opened(page, playgroundUrl(app), "hydrated");
+      await holdsItsNextRead(page, pastTheBudget);
+
+      await expectAgreement(atTheStartOf(list), {
+        page,
+        readyAt: performance.now(),
+        url: playgroundUrl(app),
+      });
+    },
+  );
+
+  test(
+    "a first read that the page holds past the poll's budget and returns within the wait says what the page showed when it disagrees",
+    { tags: ["rule:generated-check-tabs-disagreement"] },
+    async ({ app, browser }) => {
+      const page = await livePage(app, browser);
+      const [list] = namedLists;
+      if (list === undefined) throw new Error("the playground renders no list of tabs.");
+      const model = atTheStartOf(list);
+      model.focused = notATab;
+      await opened(page, playgroundUrl(app), "hydrated");
+      await holdsItsNextRead(page, pastTheBudget);
+      const asked = performance.now();
+
+      const failure = await expectAgreement(model, {
+        page,
+        readyAt: asked,
+        url: playgroundUrl(app),
+      }).then(
+        () => "",
+        (error: unknown) => String(error),
+      );
+
+      expect(performance.now() - asked).toBeLessThan(failsWithin);
+      expect(failure).toContain(notATab);
+      expect(failure).toContain("readyState");
+      expect(failure).not.toContain("no snapshot of it came back");
+    },
+  );
 
   test(
     "a disagreement on a page that renders no such list of tabs says what the page showed, well within the test's timeout",

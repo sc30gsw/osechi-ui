@@ -20,7 +20,7 @@ Preconditions:
 
 - The Doctor in `../SKILL.md` passes.
 
-- **Height, radius and the shown panel.** Read the section with scripts off and on, at 414 and 1024 pixels wide. `apps/playground/tests/size-radius-motion.test.ts` drives "a Button is the control height the width gives, a theme's defaultRadius rounds the Buttons under its provider and a radius prop wins, and the panel is shown".
+- **Height, radius and the shown panel.** Read the section with scripts off and on, at 414 and 1024 pixels wide. `apps/playground/tests/size-radius-motion.test.ts` drives "%s, a Button is the control height the width gives, a theme's defaultRadius rounds the Buttons under its provider and a radius prop wins, and the panel is shown".
 - **The toggle, with and without reduced motion.** Press the toggle twice in a usual page and in one that emulates `prefers-reduced-motion: reduce`. `apps/playground/tests/size-radius-motion.e2e.ts` drives "the toggle fades the panel out over its duration and back in, and the Button moves with its transitions" and "where the user asks for reduced motion, the panel goes and comes with no transition, and the Button has none".
 
 ## Gotchas

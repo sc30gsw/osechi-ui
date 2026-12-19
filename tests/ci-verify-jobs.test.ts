@@ -45,6 +45,7 @@ test("the commands of vp run verify are the ones this test expects, so a new com
     "OSECHI_PACKAGES_BUILT=production vp test",
     "vp run e2e:run",
     "vp run e2e:dev",
+    "vp run e2e:agents",
     "vp run e2e:storybook",
     "vp run e2e:stylex",
   ]);

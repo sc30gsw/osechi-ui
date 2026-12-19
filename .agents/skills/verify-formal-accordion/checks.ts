@@ -9,7 +9,7 @@ const replay = "the accordion model takes, from each state it reaches, the open 
 const agentTest = "packages/core/tests/accordion-agent.browser.test.tsx";
 const agentReplay = {
   tool: "e2e",
-  config: "e2e.dev.config.ts",
+  config: "e2e.agents.config.ts",
   files: ["apps/playground/tests/dev/accordion-agent.model.e2e.ts"],
   timeoutMs: 600_000,
 } as const;

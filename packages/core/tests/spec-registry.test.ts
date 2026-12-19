@@ -102,8 +102,8 @@ function collectorAugmentations(): { readonly file: string; readonly collector: 
 }
 
 test(
-  "every augmentation of the gap items, the registry or the fixtures sits in a module that the collector's glob takes",
-  { tags: ["rule:registry-packages-core-spec", "rule:spec-declare-module-folder"] },
+  "every declare module of the gap items, the registry or the fixtures, by a #/ or relative specifier that names the collector's file, with .ts, with no extension or with .js for .ts, sits in a module that the collector's glob takes",
+  { tags: ["rule:registry-packages-core-spec", "rule:spec-collected-per-section"] },
   () => {
     const augmentations = collectorAugmentations();
 

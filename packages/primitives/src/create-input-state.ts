@@ -4,7 +4,6 @@ import { isEvent, isInputOfType } from "#/src/internal-node.ts";
 import { createValue } from "#/src/internal-value.ts";
 import type { ReadOnce } from "#/src/types.ts";
 
-/** What `onChange` takes: a value, an updater, or the event of a form control. */
 export type InputChange<T> = T | ((current: T) => T) | Event;
 
 /**
@@ -15,7 +14,7 @@ export type InputChange<T> = T | ((current: T) => T) | Event;
  * from `currentTarget`, or from `target` when the event has left its handler. Given a function, it
  * stores what the function returns for the current value. Anything else, `""`, `0`, `false` and
  * `null` included, is stored as it is. Each request decides on the value staged by the requests
- * before it in the same tick; a request that changes nothing writes nothing and calls nothing.
+ * before it in the same tick; a request that changes nothing writes nothing.
  *
  * ```tsx
  * const [name, onNameInput] = createInputState("");

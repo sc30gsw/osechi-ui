@@ -27,7 +27,7 @@ type ContainerWidthUnit = (typeof containerWidthUnits)[number];
 
 /**
  * A container width that a value keyed for container queries applies from: a non-negative
- * decimal length with a unit and no space, such as `"40em"` or `"2.5rem"`.
+ * decimal length in `rem`, `px` or `em` with no space, such as `"40em"` or `"2.5rem"`.
  */
 export type ContainerWidth =
   | `${UnsignedInteger}${ContainerWidthUnit}`

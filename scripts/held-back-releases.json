@@ -10,5 +10,15 @@
         "version": "1.65.1"
       }
     }
+  },
+  {
+    "name": "@ui-sdk/core",
+    "reason": "@ui-sdk/core 0.1.0-beta.26 changes its presence code (a 2 ms tolerance in the startsNow test of foundation/motion/presence.js is the likely cause, inferred from the diff and not shown), so under reduced motion a Modal's dialog stays :popover-open after setOpened(false) and flush() and hides on a later tick: packages/core/tests/modal.browser.test.tsx fails 'under reduced motion the Modal runs no transition' in Chromium, Firefox and WebKit, and passes on beta.25",
+    "liftWhen": "the Modal hides in the same flush as it closes under reduced motion on the SDK release the catalog pins, by a change in the SDK or by a pull request that makes the Modal's exit wait on no finished transition"
+  },
+  {
+    "name": "@ui-sdk/solid",
+    "reason": "@ui-sdk/solid 0.1.0-beta.26 peers on @ui-sdk/core ^0.1.0-beta.26, which the Modal's reduced-motion close test refuses, so the two stay on beta.25 together",
+    "liftWhen": "@ui-sdk/core is lifted from its hold"
   }
 ]

@@ -40,6 +40,7 @@ function followOtherPages(event: StorageEvent) {
   }
 }
 
+/** @public */
 export function localStorageColorSchemeManager({
   key = colorSchemeStorageKey,
 }: LocalStorageColorSchemeManagerOptions = {}): OsechiColorSchemeManager {

@@ -10,7 +10,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join, relative } from "node:path";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { createServer, loadConfigFromFile, type Plugin } from "vite-plus";
 import { describe, expect, test } from "vite-plus/test";
 import { compiledSourcesOf, libraryLayout } from "#/scripts/dist-specifiers.ts";

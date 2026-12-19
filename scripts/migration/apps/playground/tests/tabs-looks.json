@@ -1,0 +1,6 @@
+[
+  {
+    "status": "stays",
+    "note": "The case reads the section with scripts off and on, and `web()` has no `javaScriptEnabled`; apps/playground/tests/tabs-looks.e2e.ts drives keepMountedMode at run time"
+  }
+]

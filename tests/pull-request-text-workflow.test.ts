@@ -7,8 +7,8 @@ const file = ".github/workflows/pull-request-text.yml";
 type PullRequestTrigger = { pull_request?: { types?: string[] } };
 
 test(
-  "the text job runs on every opening, edit, push and reopening, reads the title and body from the environment and never from the script text, and leaves the footer to the local check",
-  { tags: ["rule:pull-request-text-one-minute"] },
+  "the text job runs on every opening, edit, push and reopening, reads the title and body from the environment and never from the script text",
+  { tags: ["rule:pull-request-text-job"] },
   () => {
     const workflow = workflowAt<PullRequestTrigger>(file);
     const steps = workflow.jobs?.text?.steps ?? [];
@@ -35,7 +35,7 @@ test(
     });
     expect(steps[2]).toEqual({ run: "vp install" });
     expect(steps[3]?.run).toBe(
-      'printf \'%s\\n\\n%s\\n\' "$PULL_REQUEST_TITLE" "$PULL_REQUEST_BODY" > "$RUNNER_TEMP/pull-request.md"\nnode scripts/check-pull-request-text.ts --file "$RUNNER_TEMP/pull-request.md" --base "$PULL_REQUEST_BASE" --ignore-footer\n',
+      'printf \'%s\\n\\n%s\\n\' "$PULL_REQUEST_TITLE" "$PULL_REQUEST_BODY" > "$RUNNER_TEMP/pull-request.md"\nnode scripts/check-pull-request-text.ts --file "$RUNNER_TEMP/pull-request.md" --base "$PULL_REQUEST_BASE"\n',
     );
     expect(steps[3]?.env).toEqual({
       PULL_REQUEST_TITLE: "${{ github.event.pull_request.title }}",
@@ -50,7 +50,7 @@ test(
 
 test(
   "the ruleset is to require the text job, so a title or body that fails the text check stops an automatic merge",
-  { tags: ["rule:pull-request-text-one-minute"] },
+  { tags: ["rule:pull-request-text-job"] },
   () => {
     expect(requiredChecks).toContainEqual({
       name: "text",

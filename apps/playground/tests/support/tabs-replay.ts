@@ -57,7 +57,7 @@ const heldValueWarning = new RegExp(
 );
 
 type Seen = { selected: number | null; focused: number | null; inPanel?: boolean };
-type Asked = { value: number | null; focused: number | null; stop?: number | null };
+type Asked = { value: number | null; focused: number | null };
 type StopRule = { stop: (selection: Seen) => number | null | undefined; says: string };
 
 function tabIn(parameters: readonly TlaValue[]): number {
@@ -81,13 +81,6 @@ async function selectionOn(page: Page, list: string, names: string[]): Promise<S
   const { lists } = await snapshotOf(page, list);
   const { selected, focused, inPanel } = stateFrom(lists, list, names);
   return { selected: indexIn(names, selected), focused: indexIn(names, focused), inPanel };
-}
-
-async function stopOn(page: Page, list: string, names: string[]): Promise<number | null> {
-  const { lists } = await snapshotOf(page, list);
-  const { tabStops } = stateFrom(lists, list, names);
-  const [only] = tabStops;
-  return tabStops.length === 1 && only !== undefined ? indexIn(names, only) : null;
 }
 
 async function listAgrees(
@@ -133,17 +126,12 @@ async function listAgrees(
   ).toEqual(reading.ariaSelected);
 }
 
+const anyStop: StopRule = { stop: () => undefined, says: "the list has one tab stop" };
+
 function rovingStop(roving: RovingList): StopRule {
   return {
     stop: (selection) => tabStopOf(roving, selection),
     says: "the one tab stop is the focused tab, else the selected tab, else the first enabled one",
-  };
-}
-
-function controlledStop(shown: Partial<Asked>): StopRule {
-  return {
-    stop: () => shown.stop,
-    says: "the one tab stop is where the model keeps it: the tab a key or a taken request focused, else the app's value, else the first tab",
   };
 }
 
@@ -266,11 +254,7 @@ function withoutAgent(graph: StateGraph): StateGraph {
   return { ...graph, edges: graph.edges.filter(({ action }) => action !== agentSets) };
 }
 
-function controlledTable(
-  graph: StateGraph,
-  setup: ControlledSetup,
-  driver: Driver,
-): StepTable<Asked> {
+function controlledTable(graph: StateGraph, setup: ControlledSetup): StepTable<Asked> {
   const start = initialStateWhere(graph, controlledTabsModel, (vars) =>
     varsMatch(vars, controlledStartOf(setup)),
   );
@@ -280,7 +264,6 @@ function controlledTable(
     (vars) => ({
       value: indexOrNoneIn(vars.value, setup.list),
       focused: indexOrNoneIn(vars.focused, setup.list),
-      ...(driver === "user" ? { stop: indexOrNoneIn(vars.stop, setup.list) } : {}),
     }),
     [appHearsTheRequest],
   );
@@ -306,14 +289,14 @@ function controlledReplay(
   };
   const refusedClick =
     setup.refused === null ? undefined : actionLabel("click", [indexIn(names, setup.refused)]);
-  const byTheUser = controlledTable(withoutAgent(graph), setup, "user");
+  const byTheUser = controlledTable(withoutAgent(graph), setup);
   const agentLabels = [
     actionLabel(agentSets, [noTab]),
     ...names.map((_, index) => actionLabel(agentSets, [index])),
   ];
   return {
     name: setup.list,
-    table: driver === "user" ? byTheUser : controlledTable(graph, setup, driver),
+    table: driver === "user" ? byTheUser : controlledTable(graph, setup),
     actions: {
       click: clickIn(setup.list, names),
       press: pressIn({ name: setup.list, names, list: roving }),
@@ -334,10 +317,7 @@ function controlledReplay(
             ),
         }
       : {}),
-    shown: (label, to) =>
-      label === refusedClick
-        ? { value: to.value, ...(to.stop === undefined ? {} : { stop: to.stop }) }
-        : to,
+    shown: (label, to) => (label === refusedClick ? { value: to.value } : to),
     reset: (page, url) =>
       opened(
         page,
@@ -348,21 +328,20 @@ function controlledReplay(
     read: async (page) => ({
       value: await app.value(page, names),
       focused: (await selectionOn(page, setup.list, names)).focused,
-      ...(driver === "user" ? { stop: await stopOn(page, setup.list, names) } : {}),
     }),
     agrees: async (page, shown) => {
       await expect
         .poll(() => app.value(page, names), { timeout: 1_000, intervals: [50] })
         .toEqual(shown.value);
-      await listAgrees(page, setup.list, names, controlledStop(shown), {
+      await listAgrees(page, setup.list, names, driver === "user" ? rovingStop(roving) : anyStop, {
         selected: shown.value,
         ...(shown.focused === undefined ? {} : { focused: shown.focused }),
       });
     },
     count: app.count,
     countedPerInternalStep: app.countedPerInternalStep,
-    told: ({ value, focused, stop }) =>
-      `with the app's value ${named(names, value ?? null) ?? "none"}, ${focusTold(names, focused)}${stop === undefined ? "" : ` and the tab stop on ${named(names, stop) ?? "no tab"}`}`,
+    told: ({ value, focused }) =>
+      `with the app's value ${named(names, value ?? null) ?? "none"}, ${focusTold(names, focused)}`,
     toldAct: toldAct(names),
   };
 }

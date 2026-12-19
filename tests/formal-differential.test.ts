@@ -68,7 +68,6 @@ function graphOf(model: Model): Promise<StateGraph> {
 const reachedStates: [Model, number][] = [
   [rovingList, 33_280],
   [stepOver, 8_352],
-  [controlledTabs, 2111],
 ];
 
 test.each(reachedStates)(
@@ -77,6 +76,10 @@ test.each(reachedStates)(
     expect((await graphOf(model)).states.size).toBe(reached);
   },
 );
+
+test("TLC passes ControlledTabs and reaches 1493 states: a list of 2 to 4 tabs, an app that follows or holds, a refused tab or none, a value, the focused tab and the request the app has not heard, whether a user or an agent made it", async () => {
+  expect((await graphOf(controlledTabs)).states.size).toBe(1493);
+});
 
 test(
   "TLC passes ButtonStates and reaches 64 states: 16 combinations of props, phase and focus without disabled, each after 3 last events, and 8 with disabled, each after 2",

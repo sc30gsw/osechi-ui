@@ -1,0 +1,1 @@
+| consumer-needs-stylex-build | A consumer needs no StyleX build setup and depends on no StyleX package, and a consumer's plain class beats the library's styles. | test | `apps/playground/tests/consumer.test.ts` and `apps/playground/tests/button.test.ts`. |

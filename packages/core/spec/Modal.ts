@@ -686,6 +686,7 @@ export const modalSpec: FunctionSpec<typeof reference> = {
           expect(computed(content, "transition-delay"), "the content's enter delay").toBe("0s");
           expect(computed(overlay, "transition-delay"), "the overlay's enter delay").toBe("0s");
           update({ opened: false });
+          await Promise.resolve();
           expect(content.matches(":popover-open"), "shown as it closes").toBe(false);
           expect(testEnvEnds, "as it closes").toEqual(["enter", "exit"]);
         } finally {

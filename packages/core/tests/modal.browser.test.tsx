@@ -122,6 +122,7 @@ test(
       expect(getComputedStyle(dialog).transitionDuration, "the content's duration").toBe("0s");
       page.setOpened(false);
       flush();
+      await Promise.resolve();
       expect(dialog.matches(":popover-open"), "shown as it closes").toBe(false);
       expect(ends, "as it closes").toEqual(["enter", "exit"]);
     } finally {

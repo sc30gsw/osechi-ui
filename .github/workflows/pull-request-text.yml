@@ -7,6 +7,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: ${{ github.event.action == 'synchronize' }}
+
 jobs:
   text:
     timeout-minutes: 10
@@ -25,7 +29,7 @@ jobs:
       - run: vp install
       - run: |
           printf '%s\n\n%s\n' "$PULL_REQUEST_TITLE" "$PULL_REQUEST_BODY" > "$RUNNER_TEMP/pull-request.md"
-          node scripts/check-pull-request-text.ts --file "$RUNNER_TEMP/pull-request.md" --base "$PULL_REQUEST_BASE" --ignore-footer
+          node scripts/check-pull-request-text.ts --file "$RUNNER_TEMP/pull-request.md" --base "$PULL_REQUEST_BASE"
         env:
           PULL_REQUEST_TITLE: ${{ github.event.pull_request.title }}
           PULL_REQUEST_BODY: ${{ github.event.pull_request.body }}

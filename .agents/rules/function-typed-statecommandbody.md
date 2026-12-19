@@ -1,0 +1,1 @@
+| function-typed-statecommandbody | No function typed `StateCommandBody` reaches a browser-only global, through any function, method or accessor it refers to. | test | `tests/rules/primitive-conventions.test.ts`. |

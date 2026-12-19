@@ -1,0 +1,1 @@
+| movefocus-internal-focus-ts | Only `moveFocus` in `internal-focus.ts` refers to the DOM's `focus` method, by any spelling the row above resolves. | test | `tests/rules/primitive-conventions.test.ts`. |

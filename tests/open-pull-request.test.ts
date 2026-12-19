@@ -189,7 +189,7 @@ const ownersRules = [
     part: "5. Review",
     names: [
       "From round 3, a finding below Medium is a follow-up or dismissed, unless it is a missing or false `AGENTS.md` statement",
-      "Fix those statements in one commit that changes only `AGENTS.md` and whose parent is the head the round reviewed. Name that commit in both review lines, with the reviewed head beside it",
+      "Fix those statements in one commit that changes only `AGENTS.md` and `.agents/rules` and whose parent is the head the round reviewed. Name that commit in both review lines, with the reviewed head beside it",
       "That commit starts no next round",
       "It only rewords the Rule cell of rows already in the table. A new row, or a changed level or Enforced by cell, goes through the next round as any other fix does, since what holds a row lives outside `AGENTS.md`, such as the tagged test the rules project asks of a `test` row",
       "A small pull request gets one round, on the whole pull request, plus a round on the fix delta of any Medium it finds, and judges the findings below Medium of its rounds as from round 3",

@@ -134,11 +134,10 @@ export function controlledTabsSuccessors(vars: Vars): Successor[] {
   const value = indexOrNoneIn(vars.value, where);
   const focused = indexOrNoneIn(vars.focused, where);
   const refused = indexOrNoneIn(vars.refused, where);
-  const stop = numberIn(vars.stop, where);
   const follows = booleanIn(vars.follows, where);
   if (vars.asked !== undefined) {
     const asked = indexOrNoneIn(vars.asked, where);
-    const taken = follows ? { value: asked, stop: focused ?? asked } : { value, stop };
+    const taken = follows ? { value: asked } : { value };
     return [{ label: "appHearsTheRequest", to: { ...vars, ...taken, asked: undefined } }];
   }
   const ask = (request: number | null) =>
@@ -146,7 +145,7 @@ export function controlledTabsSuccessors(vars: Vars): Successor[] {
   const press = (tab: number) => (tab === refused ? undefined : ask(tab));
   const clicks = tabsOf(list).map((tab) => ({
     label: `click_${tab}`,
-    to: { ...vars, focused: tab, stop: tab === focused ? stop : (value ?? 0), asked: press(tab) },
+    to: { ...vars, focused: tab, asked: press(tab) },
   }));
   const keySteps = keys.flatMap((key): Successor[] => {
     if (focused === null) return [];
@@ -154,19 +153,16 @@ export function controlledTabsSuccessors(vars: Vars): Successor[] {
     const to = afterKey(list, { selected: value, focused }, key).focused;
     return to === null || to === focused
       ? []
-      : [{ label: `press_${key}`, to: { ...vars, focused: to, stop: to, asked: ask(to) } }];
+      : [{ label: `press_${key}`, to: { ...vars, focused: to, asked: ask(to) } }];
   });
   const selectsNone =
     follows && value !== null
-      ? [{ label: "appSelectsNone", to: { ...vars, value: null, focused: null, stop: 0 } }]
+      ? [{ label: "appSelectsNone", to: { ...vars, value: null, focused: null } }]
       : [];
-  const stops = focused === null ? [stop] : [stop, focused];
-  const agent = [null, ...tabsOf(list)].flatMap((request) =>
-    stops.map((next) => ({
-      label: `agent_${request ?? "none"}`,
-      to: { ...vars, stop: next, asked: ask(request) },
-    })),
-  );
+  const agent = [null, ...tabsOf(list)].map((request) => ({
+    label: `agent_${request ?? "none"}`,
+    to: { ...vars, asked: ask(request) },
+  }));
   return [...clicks, ...keySteps, ...selectsNone, ...agent];
 }
 

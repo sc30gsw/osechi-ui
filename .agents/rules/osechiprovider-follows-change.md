@@ -1,0 +1,1 @@
+| osechiprovider-follows-change | A `OsechiProvider` follows a change of its `defaultColorScheme` while nothing is stored, and again after a clear. | test | The story `FollowsItsDefaultWhileNothingIsStored` in `apps/storybook/src/OsechiProvider.stories.tsx`. |

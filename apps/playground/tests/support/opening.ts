@@ -218,30 +218,21 @@ export async function opened(
   }: { timeout?: number; reportsToTheConsole?: ExpectedReport } = {},
 ): Promise<void> {
   keepListening(page, reportsToTheConsole);
-  if (until === "stylesheetsLoaded") {
-    await watchStylesheets(page);
-    const deadline = Date.now() + timeout;
-    const heard = heardFrom(page);
-    try {
-      await page.goto(url, { waitUntil: "commit", timeout }).catch((cause: unknown) => {
-        throw withWhatThePageSaid(heard.said, cause);
-      });
-      await untilStylesheetsLoaded(page, { deadline, timeout, said: heard.said });
-    } finally {
-      heard.stop();
-    }
-    return;
-  }
-  if (until !== "hydrated") {
+  if (until !== "hydrated" && until !== "stylesheetsLoaded") {
     await page.goto(url, { waitUntil: until });
     return;
   }
+  if (until === "stylesheetsLoaded") await watchStylesheets(page);
   const deadline = Date.now() + timeout;
   const heard = heardFrom(page);
   try {
     await page.goto(url, { waitUntil: "commit", timeout }).catch((cause: unknown) => {
       throw withWhatThePageSaid(heard.said, cause);
     });
+    if (until === "stylesheetsLoaded") {
+      await untilStylesheetsLoaded(page, { deadline, timeout, said: heard.said });
+      return;
+    }
     await page
       .waitForFunction((mark) => document.documentElement.hasAttribute(mark), hydratedMark, {
         timeout: Math.max(1, deadline - Date.now()),

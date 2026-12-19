@@ -1,7 +1,6 @@
-import { describe } from "@e2e-dev/web";
+import { type Browser, describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import type { Locator, Page } from "playwright";
-import { hydratedMark } from "#/src/hydrated-mark.ts";
 import {
   accordionNames,
   accordionSection,
@@ -11,9 +10,8 @@ import {
   styledItems,
 } from "#/src/sections/accordion-setups.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
-import { located, test } from "#/tests/support/e2e-playground.ts";
+import { located, openHydrated, test } from "#/tests/support/e2e-playground.ts";
 import { computed } from "#/tests/support/playground.ts";
-import { hydrationTimeout } from "#/tests/support/readiness.ts";
 import type { Target } from "#/tests/support/targets.ts";
 
 function sectionOf(page: Page): Locator {
@@ -47,6 +45,22 @@ function count(section: Locator, name: string): Promise<string | null> {
   return section.getByText(name).locator("output").textContent();
 }
 
+async function shippingIn(hydrated: Browser) {
+  const section = await showTheSection(playwrightPage(hydrated));
+  const accordion = modelled(section);
+  return {
+    section,
+    accordion,
+    shipping: controlOf(accordion, "Shipping"),
+    panel: panelRoot(accordion, "Shipping"),
+  };
+}
+
+async function expectChangesReported(section: Locator, times: string): Promise<void> {
+  await expect.poll(() => count(section, accordionNames.ended)).toBe(times);
+  expect(await count(section, accordionNames.started)).toBe(times);
+}
+
 function heightOf(element: Locator): Promise<number> {
   return element.evaluate((node) => node.getBoundingClientRect().height);
 }
@@ -55,10 +69,7 @@ describe("the Accordion section in a freshly hydrated page", () => {
   test("a press opens an item over its duration and closes it, calling its panel's handlers once per change", async ({
     hydrated,
   }) => {
-    const section = await showTheSection(playwrightPage(hydrated));
-    const accordion = modelled(section);
-    const shipping = controlOf(accordion, "Shipping");
-    const panel = panelRoot(accordion, "Shipping");
+    const { section, accordion, shipping, panel } = await shippingIn(hydrated);
 
     expect(await computed(panel, "transition-duration")).toBe(
       `${accordionValues.duration / 1000}s`,
@@ -73,16 +84,14 @@ describe("the Accordion section in a freshly hydrated page", () => {
         return now > 0 && now < full;
       })
       .toBe(true);
-    await expect.poll(() => count(section, accordionNames.ended)).toBe("1");
-    expect(await count(section, accordionNames.started)).toBe("1");
+    await expectChangesReported(section, "1");
     await expect
       .poll(() => section.getByRole("region", { name: "Shipping" }).isVisible())
       .toBe(true);
 
     await shipping.click();
     expect(await shipping.getAttribute("aria-expanded")).toBe("false");
-    await expect.poll(() => count(section, accordionNames.ended)).toBe("2");
-    expect(await count(section, accordionNames.started)).toBe("2");
+    await expectChangesReported(section, "2");
     await expect
       .poll(() => accordion.getByText(accordionPanelOf("Shipping"), { exact: true }).isVisible())
       .toBe(false);
@@ -200,17 +209,12 @@ describe("the Accordion section in a freshly hydrated page", () => {
   });
 
   test("where the user asks for reduced motion, a panel opens and closes at once, and reports the end of each change", async ({
+    app,
     hydrated,
   }) => {
     await hydrated.emulateMedia({ reducedMotion: "reduce" });
-    await hydrated.reload();
-    await hydrated
-      .locator(`html[${hydratedMark}]`)
-      .waitFor({ state: "attached", timeout: hydrationTimeout });
-    const section = await showTheSection(playwrightPage(hydrated));
-    const accordion = modelled(section);
-    const shipping = controlOf(accordion, "Shipping");
-    const panel = panelRoot(accordion, "Shipping");
+    await openHydrated(app, hydrated);
+    const { section, accordion, shipping, panel } = await shippingIn(hydrated);
 
     expect(await computed(panel, "transition-duration")).toBe("0s");
     await shipping.click();
@@ -219,16 +223,14 @@ describe("the Accordion section in a freshly hydrated page", () => {
         timeout: 200,
       })
       .toBe(true);
-    await expect.poll(() => count(section, accordionNames.ended)).toBe("1");
-    expect(await count(section, accordionNames.started)).toBe("1");
+    await expectChangesReported(section, "1");
     await shipping.click();
     await expect
       .poll(() => accordion.getByText(accordionPanelOf("Shipping"), { exact: true }).isVisible(), {
         timeout: 200,
       })
       .toBe(false);
-    await expect.poll(() => count(section, accordionNames.ended)).toBe("2");
-    expect(await count(section, accordionNames.started)).toBe("2");
+    await expectChangesReported(section, "2");
   });
 });
 

@@ -16,6 +16,7 @@ A user opens the `Settings` modal, types in it, and closes it with Escape, a pre
 - `modal-press-inside` keeps it open on a press inside.
 - `modal-tokens` shows the dialog, its text, border, radius and dim layer in the colours of their own tokens.
 - `modal-input-kept` keeps what the user typed in `Name`.
+- `modal-model` agrees with `formal/modal/Modal.tla` at every step from every state it reaches.
 
 ## How to get to it (user POV)
 
@@ -37,9 +38,10 @@ Preconditions:
 - **Tokens.** `modal.e2e.ts` drives "the open dialog takes its colours, border and radius from their own tokens", with each colour token set to a sentinel colour of its own, so the page is painted in them.
 - **Each option, off then on.** One test per switch: "Escape closes the modal only while Escape closes is on", "a press outside closes the modal only while Press outside closes is on", "the dialog holds a Close button only while Close button is on", "a dim layer covers the page only while Overlay is on", "focus stays in the open modal only while Trap focus is on", "closing the modal returns focus to its opener only while Return focus is on", "the page behind is scroll-locked and the dialog aria-modal only while Lock scroll is on" and "a closed modal keeps its content in the page only while Keep mounted is on".
 - **Every sequence.** Run fixed and generated sequences of presses, keys and typing. `apps/playground/tests/modal-protocol.e2e.ts` drives "for fixed sequences that take every action, and for every generated sequence of user actions, the modal agrees with a model of open and closed", which covers focus and the typed value.
+- **Every step of the model.** `apps/playground/tests/modal.model.e2e.ts` replays each open, close, press and switch from each of the 28 states the model reaches once an exit transition has ended.
 
 ## Gotchas
 
 - Safari does not focus a button on press.
 - Tab may leave the page for the browser's own controls.
-- `verify-modal-protocol` holds the open state against its model for generated sequences.
+- `verify-modal-protocol` holds the open state against its model for generated sequences, and `verify-formal-modal` holds one Modal's open and close against `formal/modal/Modal.tla` from every state.

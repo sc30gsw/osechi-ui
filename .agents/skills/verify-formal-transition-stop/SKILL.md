@@ -16,9 +16,11 @@ A change of the colour scheme through the controls of `createColorScheme` turns 
 | Covered code | What this skill checks |
 | --- | --- |
 | `packages/core/src/transition-stop.ts`: `stopAfter` | The pure kernel `createColorScheme` calls, through `packages/core/src/transition-stopper.ts`, for when a component's change turns the page's transitions off and what turns them on. |
+| `packages/core/src/transition-stopper.ts`: `createTransitionStopper`, `packages/core/src/color-scheme.ts`: `createColorScheme` | `createColorScheme` makes one stopper for its component, and each change through its controls that the scheme accepts calls the stopper's `change`, which does nothing on the server. The stopper steps the kernel on mount, on each change with `keepTransitions` read once, untracked, on the settle two frames after the scheme is written, and on unmount, holds the page's transitions off while the kernel says they are stopped, and restarts the window when the scheme is written again while they are. Only the page replay covers it. |
+| `packages/core/src/osechi-provider.tsx`: `OsechiProvider` | It renders the transition stop style whose rules the page replay counts through a `style` element with `data-osechi-rules="transition-stop"`. Only the page replay covers it. |
 | `formal/transition-stop` | The model `TransitionStop.tla` with its `.cfg`, its chart setup `TransitionStop.chart.ts` and its view `TransitionStop.view.ts`. |
 | `tests/formal-differential.test.ts`, `tests/support/formal-successors.ts` | The replay: the state graph TLC dumps against the kernel's steps, and the number of states pinned, 6. |
-| `apps/playground/src/sections/scheme-fade-setups.ts`, `apps/playground/tests/transition-stop.model.e2e.ts`, `apps/playground/tests/support/graph-replay.ts` | The page replay: every step of the graph from the start, against the built playground. |
+| `apps/playground/src/sections/scheme-fade-setups.ts`, `apps/playground/src/sections/SchemeFadeSection.tsx`, `apps/playground/tests/transition-stop.model.e2e.ts`, `apps/playground/tests/support/graph-replay.ts` | The page replay: every step of the graph from the start, against the built playground. |
 
 ## Run it
 

@@ -23,9 +23,10 @@ It does if it edits any of these:
 
 | Covered code | What the check assumes about it |
 | --- | --- |
-| `packages/core/src/modal-base.ts`: `createModalBase` | Its `opened` is the dialog behaviour's `open` option. A close the user makes reaches the app's `onClose` once, and a change the app makes to `opened` calls no `onClose`. |
-| `packages/core/src/Modal.tsx`: `Modal`, and `packages/core/src/ModalRoot.tsx`, `packages/core/src/ModalOverlay.tsx`, `packages/core/src/ModalContent.tsx`, `packages/core/src/ModalHeader.tsx`, `packages/core/src/ModalTitle.tsx`, `packages/core/src/ModalCloseButton.tsx` and `packages/core/src/ModalBody.tsx` | `Modal` passes its `opened`, `onClose` and behaviour props to `Modal.Root`. The dialog has one button named `Close`, the `Modal.CloseButton`, bound to the dialog behaviour's close slot. |
-| `packages/core/src/modal-motion.ts`: `modalMotion` | The exit transition's duration and delay are finite, so a closing dialog's exit transition ends and the dialog leaves the page. |
+| `packages/core/src/modal-base.ts`: `createModalBase` | `Modal.Root` calls it once, and the members of the Modal read what it returns. Its `opened` is the dialog behaviour's `open` option. A close the user makes (Escape, a press on the backdrop, the Close button) reaches the app's `onClose` once, and a change the app makes to `opened` calls no `onClose`. |
+| `packages/core/src/modal-states.ts`: `callsOnClose`, `mountsContent` | `createModalBase` asks it whether a close calls `onClose` and whether the content is mounted. With `closeOnEscape` and `keepMounted` as the playground sets them, every close the user makes calls `onClose` and the content stays mounted. |
+| `packages/core/src/Modal.tsx`: `Modal`, and `packages/core/src/ModalRoot.tsx`, `packages/core/src/ModalOverlay.tsx`, `packages/core/src/ModalContent.tsx`, `packages/core/src/ModalHeader.tsx`, `packages/core/src/ModalTitle.tsx`, `packages/core/src/ModalCloseButton.tsx` and `packages/core/src/ModalBody.tsx` | `Modal` renders `Modal.Root` and its members, and passes its `opened`, `onClose` and behaviour props to `Modal.Root`. The dialog has one button named `Close`, the `Modal.CloseButton`, which is bound to the dialog behaviour's close slot. |
+| `packages/core/src/modal-motion.ts`: `modalMotion` | It writes the exit transition's duration and delay each as a finite length or as `initial`, which the content and the overlay read as 0ms, so a closing dialog's exit transition ends and the dialog leaves the page. |
 | `packages/core/src/transition-timing.ts`: `createTransitionTiming` | It gives the Modal a finite exit duration, 0 under reduced motion and in the test environment. |
 | `packages/core/src/headless.ts` | It exports the SDK's `dialog` behaviour. |
 | `apps/playground/src/App.tsx`, `apps/playground/src/section-order.ts` and `apps/playground/src/sections` | The page has one element with the role `dialog` that holds the text `Modal content`, a button named `Open modal`, a first button directly under `main`, a text input named `Name` inside the dialog, which the Modal keeps mounted while closed (`keepMounted`), and a paragraph that starts `The app records the modal as` and ends `opened.` or `closed.` |
@@ -56,6 +57,7 @@ No model checker runs on a Solid component, so this is not a proof. The test use
 
 ## What a pass does not cover
 
+- The Modal with `closeOnEscape`, `closeOnClickOutside` or `keepMounted` off, and a press that starts inside the dialog and is released outside it. `verify-formal-modal` takes every step of its model from every state the playground's Modal settles in, under every setting of the three, against the page.
 - A modal that is open at first load. The server renders it closed.
 - A change to `keepMounted` or to the theme while the modal is open. The typed text survives it because `createModalBase` memoises whether the content mounts, which `packages/core/tests/modal.browser.test.tsx` pins and this check does not.
 - Two modals open together, or a modal opened from inside another.

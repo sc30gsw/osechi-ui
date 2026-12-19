@@ -2,6 +2,12 @@ import { access } from "#/src/internal-access.ts";
 import { createElementAttachmentWhen } from "#/src/internal-attachment.ts";
 import { activeElementOf, containsComposed, deepActiveElement } from "#/src/internal-active.ts";
 import { focusFirst, moveFocus } from "#/src/internal-focus.ts";
+import {
+  bringBackEdge,
+  type FocusSide,
+  guards,
+  newerAfter,
+} from "#/src/internal-focus-decisions.ts";
 import { disposeAll, watchEvents } from "#/src/internal-listener.ts";
 import { isHtmlElement, isNode, isShadowRoot, viewOf } from "#/src/internal-node.ts";
 import { initialFocusCandidates, tabStopCandidates } from "#/src/internal-tabbable.ts";
@@ -44,6 +50,11 @@ function comesBefore(node: Node, container: HTMLElement): boolean {
   return (anchor.at.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_PRECEDING) !== 0;
 }
 
+function sideOf(container: HTMLElement, landed: Node): FocusSide {
+  if (holdsFocus(container)) return "inside";
+  return comesBefore(activeElementOf(container) ?? landed, container) ? "before" : "after";
+}
+
 function focusEdge(container: HTMLElement, last: boolean): void {
   if (!focusFirst(tabStopCandidates(container, last))) moveFocus(container);
 }
@@ -60,17 +71,18 @@ function focusInitially(container: HTMLElement): void {
 function trap(container: HTMLElement): () => void {
   const token = Symbol(activated);
   const view = viewOf(container) ?? window;
-  const newer = new Set<unknown>();
+  const stack: { newer: ReadonlySet<unknown> } = { newer: new Set() };
   const frameCheck: { pending: ReturnType<typeof setTimeout> | undefined } = {
     pending: undefined,
   };
   const bringBack = (landed: Node, fromOutsideThePage: boolean) => {
-    if (newer.size === 0 && !holdsFocus(container)) {
-      focusEdge(
-        container,
-        !fromOutsideThePage && comesBefore(activeElementOf(container) ?? landed, container),
-      );
-    }
+    if (!guards(stack.newer)) return;
+    const edge = bringBackEdge({
+      guards: true,
+      side: sideOf(container, landed),
+      fromOutsideThePage,
+    });
+    if (edge !== undefined) focusEdge(container, edge === "last");
   };
   const bringBackFromFrame = () => {
     const frame = frameFocusedOutside(container);
@@ -83,10 +95,11 @@ function trap(container: HTMLElement): () => void {
   const removeListeners = disposeAll([
     watchEvents(container.ownerDocument, [activated], (event) => {
       const detail: unknown = Reflect.get(event, "detail");
-      if (detail !== token) newer.add(detail);
+      stack.newer = newerAfter(stack.newer, token, { activated: detail });
     }),
     watchEvents(container.ownerDocument, [released], (event) => {
-      newer.delete(Reflect.get(event, "detail"));
+      const detail: unknown = Reflect.get(event, "detail");
+      stack.newer = newerAfter(stack.newer, token, { released: detail });
     }),
     watchEvents(container.ownerDocument, [focusin], (event) => {
       if (isNode(event.target)) bringBack(event.target, event.relatedTarget === null);
@@ -101,7 +114,7 @@ function trap(container: HTMLElement): () => void {
   ]);
   container.ownerDocument.dispatchEvent(new CustomEvent(activated, { detail: token }));
   const initial = setTimeout(() => {
-    if (newer.size === 0) focusInitially(container);
+    if (guards(stack.newer)) focusInitially(container);
   }, 0);
   return () => {
     clearTimeout(initial);

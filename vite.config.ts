@@ -15,6 +15,7 @@ import { nodeTestFiles, packagesBuiltFirst, uiSdkStrict } from "#/tests/support/
 import { seedNotice, seedVariable } from "#/tests/support/property-seed.ts";
 import { anyFreePort } from "#/tests/support/server-process.ts";
 import { specCommands } from "#/packages/core/spec/commands.ts";
+import { formalCommands } from "#/tests/support/state-graph-command.ts";
 
 const filesOwnedByOtherTools = [".agents/**", ".claude/**", "skills-lock.json"];
 const tablesKeptCompact = ["AGENTS.md", "MIGRATION.md"];
@@ -283,6 +284,7 @@ const projects = [
       name: "browser",
       include: browserTests,
       preBundled: preBundledForBrowserTests,
+      commands: formalCommands,
     }),
   ),
   ...[

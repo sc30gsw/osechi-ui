@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { lateRead } from "#/apps/playground/tests/support/late-read.ts";
+import { lateRead } from "#/tests/support/late-read.ts";
 
 const wait = 60;
 
@@ -20,7 +20,7 @@ test(
   { tags: ["rule:generated-check-tabs-disagreement"] },
   async () => {
     const started = performance.now();
-    expect(await lateRead(after(5_000, "snapshot"), wait)).toBeUndefined();
+    expect(await lateRead(after(wait * 10, "snapshot"), wait)).toBeUndefined();
     expect(performance.now() - started).toBeLessThan(1_000);
   },
 );

@@ -86,7 +86,7 @@ async function expectAgreement(model: Model, { page, readyAt }: Real): Promise<v
   } catch (cause) {
     const late = last === undefined ? await lateRead(inFlight, lateReadWait) : undefined;
     if (late !== undefined) last = late;
-    if (late !== undefined && agrees(stateFrom(late.lists, list), expected)) {
+    if (late !== undefined && agrees(late, list, expected)) {
       return checkTheRest(model, late);
     }
     throw new Error(
@@ -98,9 +98,9 @@ async function expectAgreement(model: Model, { page, readyAt }: Real): Promise<v
   return checkTheRest(model, last);
 }
 
-function agrees(state: ReturnType<typeof stateFrom>, expected: object): boolean {
+function agrees(snapshot: TabsSnapshot, list: string, expected: object): boolean {
   try {
-    expect(state).toMatchObject(expected);
+    expect(stateFrom(snapshot.lists, list)).toMatchObject(expected);
     return true;
   } catch {
     return false;

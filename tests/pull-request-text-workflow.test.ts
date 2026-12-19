@@ -8,7 +8,7 @@ type PullRequestTrigger = { pull_request?: { types?: string[] } };
 
 test(
   "the text job runs on every opening, edit, push and reopening, reads the title and body from the environment and never from the script text, and leaves the footer to the local check",
-  { tags: ["rule:pull-request-text-one-minute"] },
+  { tags: ["rule:pull-request-text-job"] },
   () => {
     const workflow = workflowAt<PullRequestTrigger>(file);
     const steps = workflow.jobs?.text?.steps ?? [];
@@ -50,7 +50,7 @@ test(
 
 test(
   "the ruleset is to require the text job, so a title or body that fails the text check stops an automatic merge",
-  { tags: ["rule:pull-request-text-one-minute"] },
+  { tags: ["rule:pull-request-text-job"] },
   () => {
     expect(requiredChecks).toContainEqual({
       name: "text",

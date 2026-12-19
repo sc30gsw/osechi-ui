@@ -120,26 +120,27 @@ function mergedProps(props: InputProps, extra: object | undefined | void): Input
  * Every command decides on the state staged by the commands before it in the same tick, so
  * `getValues()`, `isDirty()`, `isTouched()` and `isValidating()` are exact right after a write.
  * `form.values`, `form.errors`, `form.initialized`, `form.validating` and `form.submitting` are
- * stores and getters that update at the next flush; read
- * them through `form.` in a tracking scope, as destructuring freezes them. `getInputProps().value`,
- * `.checked` and `.error` and the accessor `watchValue()` returns read the same stores, so they too
- * show a write after the next flush. Each option but the
- * `initial*` ones is read when it is used. `mode` and `forceUpdate` are accepted and change
- * nothing: an input bound with `getInputProps` always gets a live `value` or `checked`, and
- * `form.key(path)` changes only on `reset` and `initialize`.
+ * stores and getters that update at the next flush. Read them through `form.` in a tracking
+ * scope, as destructuring freezes them. `getInputProps().value`, `.checked` and `.error` and the
+ * accessor `watchValue()` returns read the same stores, so they too show a write after the next
+ * flush. Each option but the `initial*` ones is read when it is used. `mode` and the
+ * `forceUpdate` of `setFieldValue` are accepted and change nothing: an input bound with
+ * `getInputProps` always gets a live `value` or `checked`, and `form.key(path)` changes only on
+ * `reset` and the first `initialize`.
  *
  * A validation that a newer one of the same scope (the form, or one path) or a reset supersedes
- * writes nothing and resolves with `superseded: true`; `onSubmit` then calls neither handler.
- * `onSubmit` hands `handleSubmit` the transformed values it validated, prevents the event's
- * default at once when validation is asynchronous (and, on success, resumes the submit with the
- * form's `requestSubmit` and the submit button that was pressed, so the browser checks its
- * constraints and the button's `formaction` and value reach the submit, when the event would have
- * submitted the form, `onSubmitPreventDefault` is not `"always"` and the values are still the ones
- * it validated, in a task of its own once the event's dispatch has ended (a reset, a newer submit
- * or disposal drops it); the resumed `submit` event
- * skips this form's `onSubmit` once, and a browser without `requestSubmit` gets `submit()`), and,
- * on failure, focuses the first element under the event's form whose `data-path` has an error,
- * unless `focusFirstErrorOnSubmit` is `false`. Disposing the form's owner clears its debounce timers and aborts its validations.
+ * writes nothing and resolves with `superseded: true`. `onSubmit` then calls neither handler.
+ * `onSubmit` hands `handleSubmit` the transformed values it validated. When validation is
+ * asynchronous, it prevents the event's default at once. On success it then resumes the submit
+ * with the form's `requestSubmit` and the submit button that was pressed, so the browser checks
+ * its constraints and the button's `formaction` and value reach the submit. It resumes only when
+ * the event would have submitted the form, `onSubmitPreventDefault` is not `"always"`, its
+ * default, and the values are still the ones it validated. It resumes in a task of its own once
+ * the event's dispatch has ended, and a reset, a newer submit or disposal drops it. The resumed
+ * `submit` event skips this form's `onSubmit` once, and a browser without `requestSubmit` gets
+ * `submit()`. On failure, `onSubmit` focuses the first element under the event's form whose
+ * `data-path` has an error, unless `focusFirstErrorOnSubmit` is `false`. Disposing the form's
+ * owner clears its debounce timers and aborts its validations.
  *
  * ```tsx
  * const form = createForm({ initialValues: { email: "" }, validate: { email: isEmail("Invalid email") } });

@@ -28,8 +28,7 @@ export type QueueReturn<T> = {
  * A list split in two: the first `limit` items in `state`, the rest waiting in `queue`, as a stack
  * of notifications shows a few and holds the others. Removing an item from `state` through
  * `update` moves the next queued item up. Each request decides on the value staged by the requests
- * before it in the same tick; a request that changes nothing writes nothing and calls nothing. One
- * that leaves both lists as they were changes nothing.
+ * before it in the same tick, and one that leaves both lists as they were writes nothing.
  *
  * ```ts
  * const { state, queue, add, update } = createQueue<Notice>({ limit: 3 });

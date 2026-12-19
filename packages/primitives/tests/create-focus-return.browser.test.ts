@@ -155,7 +155,7 @@ const toldPlaces: Readonly<Record<string, string>> = {
 const placesInAPageWithABody = Object.keys(toldPlaces);
 
 test(
-  "the focus return model puts focus on nothing at the close, besides the places the page replay reaches, which a document with a body never does",
+  "the focus return model takes a step with focus on nothing at the close, besides the places the page replay reaches, which a document with a body never does",
   { tags: ["rule:restated-model-focus-tied"] },
   () => {
     const places = new Set(

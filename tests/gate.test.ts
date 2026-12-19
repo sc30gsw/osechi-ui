@@ -19,7 +19,12 @@ import {
   waitForGate,
 } from "#/scripts/gate.ts";
 import { onEveryPullRequest, triggerProblems } from "#/tests/support/triggers.ts";
-import { type Workflow, vitePlusVersionProblems, workflowAt } from "#/tests/support/workflows.ts";
+import {
+  type Workflow,
+  catalogVitePlus,
+  vitePlusVersionProblems,
+  workflowAt,
+} from "#/tests/support/workflows.ts";
 import { repositoryRoot, workflowFiles } from "#/tests/support/workspace.ts";
 
 const head = "a".repeat(40);
@@ -309,6 +314,9 @@ describe("the gate workflow and the checks it names", () => {
       );
       const [checkout, setup, run, ...rest] = job?.steps ?? [];
       expect(rest).toEqual([]);
+      expect(Object.keys(checkout ?? {}).sort()).toEqual(["uses", "with"]);
+      expect(Object.keys(setup ?? {}).sort()).toEqual(["uses", "with"]);
+      expect(Object.keys(run ?? {}).sort()).toEqual(["env", "run"]);
       expect(checkout?.uses?.startsWith("actions/checkout@")).toBe(true);
       expect(checkout?.with).toEqual({
         ref: "${{ github.event.pull_request.base.sha }}",
@@ -316,6 +324,11 @@ describe("the gate workflow and the checks it names", () => {
         "persist-credentials": false,
       });
       expect(setup?.uses?.startsWith("voidzero-dev/setup-vp@")).toBe(true);
+      expect(setup?.with).toEqual({
+        version: catalogVitePlus(),
+        "node-version-file": "package.json",
+        cache: true,
+      });
       expect(vitePlusVersionProblems({ jobs: { [gateName]: { steps: [setup ?? {}] } } })).toEqual(
         [],
       );

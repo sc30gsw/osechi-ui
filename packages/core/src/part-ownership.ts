@@ -4,6 +4,7 @@ import {
   ariaName,
   asciiLowercase,
   givenUnder,
+  isWritten,
   unwritable,
 } from "#/src/part-attributes.ts";
 import { handledKeys, type PartAttributes } from "#/src/part-props.ts";
@@ -30,11 +31,16 @@ type Ownership = {
 function keptOver(
   under: object,
   kept: object,
+  ownsAria: (key: string) => boolean,
   converted: (key: PropertyKey) => boolean,
   fallsBack: (key: PropertyKey) => boolean,
 ): object {
+  const writtenValue = (key: string): unknown => {
+    const value: unknown = Reflect.get(kept, key);
+    return ownsAria(key) && !isWritten(value) ? undefined : value;
+  };
   const written = (key: string, name: string): unknown =>
-    (converted(key) ? givenUnder(kept, name) : Reflect.get(kept, key)) ?? Reflect.get(under, name);
+    (converted(key) ? givenUnder(kept, name) : writtenValue(key)) ?? Reflect.get(under, name);
   return merge(
     under,
     () =>
@@ -78,7 +84,14 @@ export function ownershipOf(
   return {
     own,
     owned,
-    over: (under) => keptOver(under, kept, converted, fallsBack),
+    over: (under) =>
+      keptOver(
+        under,
+        kept,
+        (key) => ariaKey.test(key) && Object.hasOwn(own, key),
+        converted,
+        fallsBack,
+      ),
     withoutKept: (attributes) => {
       const props = new Set(Object.keys(kept).map(asciiLowercase));
       return Object.fromEntries(

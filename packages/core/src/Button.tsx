@@ -12,6 +12,7 @@ import {
 import { buttonVariables } from "#/src/Button.variables.ts";
 import { ButtonGroup } from "#/src/ButtonGroup.tsx";
 import { ButtonGroupSection } from "#/src/ButtonGroupSection.tsx";
+import { isGiven } from "#/src/create-theme.ts";
 import type { ColorOption, ColorProps } from "#/src/colors.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import { button, createBehaviour } from "#/src/headless.ts";
@@ -280,7 +281,7 @@ export function Button(rawProps: ButtonProps) {
   const hasExplicitVariantOrColor = () =>
     rawProps.color !== undefined || rawProps.variant !== undefined;
   const isUnstyled = () => "unstyled" in props && Boolean(props.unstyled);
-  const isNativeButton = () => props.renderRoot === undefined && props.component === "button";
+  const isNativeButton = () => !isGiven(props.renderRoot) && props.component === "button";
   const behaviour = createBehaviour(
     button,
     () => ({
@@ -289,8 +290,7 @@ export function Button(rawProps: ButtonProps) {
     }),
     isNativeButton,
   );
-  const wrapsAComponent = () =>
-    props.renderRoot === undefined && typeof props.component === "function";
+  const wrapsAComponent = () => !isGiven(props.renderRoot) && typeof props.component === "function";
   const givenOnRoot = (key: string) =>
     wrapsAComponent() ? undefined : givenUnder(props.attributes?.root, key);
   const handleClick = (

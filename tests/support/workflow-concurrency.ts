@@ -1,0 +1,155 @@
+import { events, pullRequestEvent, pushEvent } from "#/tests/support/triggers.ts";
+
+export type Run =
+  | { event: "pull_request"; action: string; id: number; number: number }
+  | { event: "push"; id: number };
+
+type Value = string | number | boolean | undefined;
+
+type Concurrency = { group: string; cancel: boolean };
+
+const expression = /\$\{\{([\s\S]*?)\}\}/g;
+const wholeExpression = /^\s*\$\{\{((?:(?!\}\})[\s\S])*)\}\}\s*$/;
+const literal = /^'([^']*)'$/;
+const equality = /^(.+?)\s*==\s*(.+)$/;
+
+export const notifierWorkflows: Record<string, string> = {
+  ".github/workflows/evidence-video-pr.yml":
+    "it posts to a webhook for each pull request event, and the owner's bot reads the opening and the push as well as the edit, so a later event must not cancel or replace the run that sends an earlier one",
+};
+
+function contextOf(workflowName: string, run: Run): Record<string, Value> {
+  return {
+    "github.workflow": workflowName,
+    "github.event_name": run.event,
+    "github.event.action": run.event === "pull_request" ? run.action : undefined,
+    "github.event.pull_request.number": run.event === "pull_request" ? run.number : undefined,
+    "github.run_id": run.id,
+    "github.ref":
+      run.event === "pull_request" ? `refs/pull/${run.number}/merge` : "refs/heads/main",
+  };
+}
+
+function operand(text: string, context: Record<string, Value>): Value {
+  const trimmed = text.trim();
+  const quoted = literal.exec(trimmed);
+  if (quoted !== null) return quoted[1];
+  const compared = equality.exec(trimmed);
+  if (compared !== null) {
+    const [left, right] = [compared[1], compared[2]].map((side) => operand(side ?? "", context));
+    return String(left ?? "").toLowerCase() === String(right ?? "").toLowerCase();
+  }
+  if (!(trimmed in context)) {
+    throw new Error(
+      `the concurrency expression reads ${trimmed}, which tests/support/workflow-concurrency.ts does not model.`,
+    );
+  }
+  return context[trimmed];
+}
+
+function allOf(text: string, context: Record<string, Value>): Value {
+  const values: Value[] = [];
+  for (const part of text.split("&&")) {
+    values.push(operand(part, context));
+    if (!values.at(-1)) break;
+  }
+  return values.at(-1);
+}
+
+function evaluate(text: string, context: Record<string, Value>): Value {
+  const values = text.split("||").map((part) => allOf(part, context));
+  return values.find(Boolean) ?? values.at(-1);
+}
+
+function render(template: unknown, context: Record<string, Value>): Value {
+  if (typeof template !== "string") return typeof template === "boolean" ? template : undefined;
+  const whole = wholeExpression.exec(template);
+  if (whole !== null) return evaluate(whole[1] ?? "", context);
+  return template.replace(expression, (_, inside: string) =>
+    String(evaluate(inside, context) ?? ""),
+  );
+}
+
+function concurrencyOf(
+  workflow: Record<string, unknown>,
+  workflowName: string,
+  run: Run,
+): Concurrency | undefined {
+  const declared = workflow.concurrency;
+  if (declared === undefined) return undefined;
+  const context = contextOf(workflowName, run);
+  if (typeof declared === "string") {
+    return { group: String(render(declared, context)), cancel: false };
+  }
+  const { group, "cancel-in-progress": cancel } = Object(declared);
+  return { group: String(render(group, context)), cancel: render(cancel, context) === true };
+}
+
+export function runGroup(
+  workflow: Record<string, unknown>,
+  workflowName: string,
+  run: Run,
+): string | undefined {
+  return concurrencyOf(workflow, workflowName, run)?.group;
+}
+
+export function supersededRunProblems(
+  workflow: Record<string, unknown>,
+  workflowName: string,
+): string[] {
+  const triggers = events(workflow.on);
+  const concurrency = (run: Run) => concurrencyOf(workflow, workflowName, run);
+  const problems: string[] = [];
+  if (
+    workflow.concurrency !== undefined &&
+    !triggers.includes(pullRequestEvent) &&
+    !triggers.includes(pushEvent)
+  ) {
+    return [
+      `the ${workflowName} workflow runs on neither a pull request nor a push and sets concurrency, which this check does not model; remove it.`,
+    ];
+  }
+  if (triggers.includes(pullRequestEvent)) {
+    const pushed = concurrency({ event: "pull_request", action: "synchronize", id: 2, number: 7 });
+    if (pushed === undefined) {
+      return [
+        `the ${workflowName} workflow runs on a pull request and sets no concurrency, so each push to a pull request starts a run beside the runs of the heads it replaced.`,
+      ];
+    }
+    const earlier = concurrency({ event: "pull_request", action: "opened", id: 1, number: 7 });
+    const other = concurrency({ event: "pull_request", action: "synchronize", id: 3, number: 8 });
+    if (!pushed.group.includes(workflowName)) {
+      problems.push(
+        `the ${workflowName} workflow's group does not hold the workflow's name, so another workflow may put the same pull request in the same group.`,
+      );
+    }
+    if (earlier?.group !== pushed.group || !pushed.cancel) {
+      problems.push(
+        `a push to a pull request does not cancel the earlier run of the ${workflowName} workflow, so the run of a replaced head keeps running.`,
+      );
+    }
+    if (pushed.group === other?.group) {
+      problems.push(
+        `the ${workflowName} workflow gives pull requests 7 and 8 the same group, so a push to one can cancel the run of the other.`,
+      );
+    }
+    for (const action of ["edited", "reopened"]) {
+      const same = concurrency({ event: "pull_request", action, id: 4, number: 7 });
+      if (same?.cancel && same.group === pushed.group) {
+        problems.push(
+          `the ${action} event cancels the run in progress of the ${workflowName} workflow on the head that is still current, so the checks of that head end cancelled until the next run reports.`,
+        );
+      }
+    }
+  }
+  if (triggers.includes(pushEvent)) {
+    const first = concurrency({ event: "push", id: 5 });
+    const second = concurrency({ event: "push", id: 6 });
+    if (first !== undefined && (first.group === second?.group || first.cancel || second?.cancel)) {
+      problems.push(
+        `two pushes to main in the ${workflowName} workflow share a group or cancel in progress, so a later push cancels or replaces the run that checks the merge before it.`,
+      );
+    }
+  }
+  return problems;
+}

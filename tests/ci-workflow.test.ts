@@ -220,25 +220,47 @@ function theWorkflows(): Record<string, Workflow> {
 }
 
 test(
-  `on every pull request, at its opening, at each push and at its reopening, one job, in a workflow of its own, runs ${newestReleasesCheck} and fails the run when the check fails: the pull_request trigger sets only types, the workflow sets only name, on, permissions and jobs, the job sets only runs-on, timeout-minutes, steps and permissions, which only read, its steps are exactly the checkout, the setup and the check, setting nothing else but a name, and nothing reads a secret`,
+  `on every pull request, at its opening, at each push and at its reopening, one job, in a workflow of its own, runs ${newestReleasesCheck} and fails the run when the check fails: the pull_request trigger sets only types, the workflow sets only name, on, permissions, concurrency and jobs, the job sets only runs-on, timeout-minutes, steps and permissions, which only read, its steps are exactly the checkout, the setup and the check, setting nothing else but a name, and nothing reads a secret`,
   { tags: ["rule:pull-request-opening-push"] },
   () => {
     expect(newestCheckProblemsIn(theWorkflows())).toEqual([]);
   },
 );
 
-test(`the newest-release rule lets ${ciWorkflow}, whose jobs do not run that check, set concurrency with cancel-in-progress, env, defaults and run-name at the workflow level`, () => {
+test(`the newest-release rule lets ${ciWorkflow}, whose jobs do not run that check, set env, defaults and run-name at the workflow level`, () => {
   const workflows = theWorkflows();
   const ci = {
     ...workflows[ciWorkflow],
     "run-name": "CI for ${{ github.ref_name }}",
-    concurrency: { group: "ci-${{ github.ref }}", "cancel-in-progress": true },
     env: { FORCE_COLOR: "1" },
     defaults: { run: { shell: "bash" } },
   };
 
   expect(newestCheckProblemsIn({ ...workflows, [ciWorkflow]: ci })).toEqual([]);
 });
+
+test(
+  "a gate workflow may set a concurrency that cancels the runs of a replaced pull request head, and its gate job check refuses one that shares a group between pull requests or never cancels",
+  { tags: ["rule:workflow-superseded-run-cancelled"] },
+  () => {
+    const cancelling = {
+      group: "${{ github.workflow }}-${{ github.event.pull_request.number }}",
+      "cancel-in-progress": "${{ github.event.action == 'synchronize' }}",
+    };
+    const problemsOf = (concurrency: unknown) =>
+      newestCheckProblems({
+        ...workflowAt(".github/workflows/newest-releases-on-pr.yml"),
+        concurrency,
+      }).join("\n");
+    expect(problemsOf(cancelling)).toBe("");
+    expect(problemsOf({ ...cancelling, group: "ci" })).toContain(
+      "gives pull requests 7 and 8 the same group",
+    );
+    expect(problemsOf({ ...cancelling, "cancel-in-progress": false })).toContain(
+      "does not cancel the earlier run",
+    );
+  },
+);
 
 const check = { run: newestReleasesCheck };
 const checkout = { uses: "actions/checkout@v7", with: { "fetch-depth": 0 } };
@@ -413,7 +435,7 @@ const wrongRuns: [what: string, workflow: Workflow, problem: string][] = [
   [
     "a run-name",
     aWorkflow({ workflow: { "run-name": "Check ${{ github.ref_name }}" } }),
-    "the workflow of the a job sets run-name; a gate job's workflow sets only name, on, permissions, jobs.",
+    "the workflow of the a job sets run-name; a gate job's workflow sets only name, on, permissions, concurrency, jobs.",
   ],
   [
     "a job that runs if always()",
@@ -448,12 +470,12 @@ const wrongRuns: [what: string, workflow: Workflow, problem: string][] = [
   [
     "a workflow whose default shell runs nothing",
     aWorkflow({ workflow: { defaults: { run: { shell: "true {0}" } } } }),
-    "the workflow of the a job sets defaults; a gate job's workflow sets only name, on, permissions, jobs.",
+    "the workflow of the a job sets defaults; a gate job's workflow sets only name, on, permissions, concurrency, jobs.",
   ],
   [
     "a workflow env that reads the private-term list",
     aWorkflow({ workflow: { env: { T: "${{ secrets.OSECHI_PRIVATE_TERMS }}" } } }),
-    "the workflow of the a job sets env; a gate job's workflow sets only name, on, permissions, jobs.",
+    "the workflow of the a job sets env; a gate job's workflow sets only name, on, permissions, concurrency, jobs.",
   ],
   [
     "a step that may fail",

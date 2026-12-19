@@ -1,0 +1,107 @@
+name: Probe late read
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/probe-late-read.yml
+
+permissions:
+  contents: read
+
+jobs:
+  read:
+    timeout-minutes: 45
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        rep:
+          [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            47,
+            48,
+            49,
+            50,
+            51,
+            52,
+            53,
+            54,
+            55,
+            56,
+            57,
+            58,
+            59,
+            60,
+          ]
+    name: read (late, ${{ matrix.rep }})
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          version: "1.11.0"
+          node-version-file: package.json
+          cache: true
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+      - run: vp exec playwright install --with-deps chromium firefox webkit
+      - run: vp run build:packages
+      - run: |
+          started=$(date +%s)
+          set +e
+          vp run e2e:run --target firefox --shard 2/2 --workers 2 2>&1 | tee /tmp/e2e.log
+          status=${PIPESTATUS[0]}
+          echo "probe-status $status"
+          echo "probe-seconds $(( $(date +%s) - started ))"
+          exit $status
+        env:
+          OSECHI_PRIVATE_TERMS: ${{ secrets.OSECHI_PRIVATE_TERMS }}
+          OSECHI_E2E_CHANGED_SINCE: ""

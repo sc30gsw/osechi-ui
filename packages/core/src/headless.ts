@@ -9,12 +9,12 @@ import {
   type TypesOf,
 } from "@ui-sdk/core";
 import { usePrimitive } from "@ui-sdk/solid/primitive";
-import { isServer, type JSX } from "@solidjs/web";
+import { DelegatedEvents, isServer, type JSX } from "@solidjs/web";
 import { merge, omit, untrack, useContext } from "solid-js";
 import type { ChangeDetails } from "#/src/change-details.ts";
 import { rootPart } from "#/src/parts.ts";
 import { PageNonceContext } from "#/src/run-time-style.ts";
-import { withConsumerStyle } from "#/src/style-props.ts";
+import { objectStyleOf, type Style, withConsumerStyle } from "#/src/styles-api.ts";
 
 import type { createAgent as createSdkAgent } from "@ui-sdk/core/agent";
 
@@ -49,13 +49,11 @@ export type AnyProps = Readonly<Record<string, unknown>>;
 
 type ComponentProps = AnyProps & { readonly class?: never; readonly style?: never };
 
-type Style = JSX.CSSProperties | string | undefined;
-
 type Handled = Event & { readonly defaultPrevented: boolean };
 
 type Handler =
   | ((event: Handled) => void)
-  | readonly [(data: unknown, event: Handled) => void, unknown];
+  | readonly [(first: unknown, event?: Handled) => void, unknown];
 
 type RefGiven = ((element: never) => void) | readonly ((element: never) => void)[];
 
@@ -86,14 +84,11 @@ function isOursAlone(name: PropertyKey): boolean {
   );
 }
 
-function call(handler: unknown, event: Handled): void {
+function call(handler: unknown, event: Handled, delegated: boolean): void {
   const given = handler as Handler | undefined;
   if (typeof given === "function") given(event);
+  else if (Array.isArray(given) && delegated && given[1] === undefined) given[0](event);
   else if (Array.isArray(given)) given[0](given[1], event);
-}
-
-function isDeclarations(style: unknown): style is JSX.CSSProperties {
-  return typeof style === "object" && style !== null;
 }
 
 const sdkPlacement =
@@ -142,6 +137,7 @@ export function bindSlot(
   const inOrder: AnyProps[] = [styled, component, behaviour];
   const dispatchers = new Map<string, (event: Handled) => void>();
   const dispatcherOf = (name: string) => {
+    const delegated = DelegatedEvents.has(name.slice(2).toLowerCase());
     const dispatch =
       dispatchers.get(name) ??
       ((event: Handled) => {
@@ -149,7 +145,7 @@ export function bindSlot(
         for (const props of inOrder) {
           if (stopped || (props === behaviour && event.defaultPrevented)) continue;
           const before = event.defaultPrevented;
-          call(props[name], event);
+          call(props[name], event, delegated);
           stopped = !before && event.defaultPrevented;
         }
       });
@@ -175,10 +171,8 @@ export function bindSlot(
       return styled.class;
     },
     get style() {
-      const { yielded, kept } = splitSdkStyle(
-        isDeclarations(behaviour.style) ? behaviour.style : {},
-      );
-      return withConsumerStyle(yielded, styled.style as Style, kept);
+      const { yielded, kept } = splitSdkStyle(objectStyleOf(behaviour.style));
+      return withConsumerStyle(yielded, styled.style as Style | undefined, kept);
     },
   });
 }

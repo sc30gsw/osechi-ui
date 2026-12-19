@@ -26,15 +26,18 @@ describe("the colour-scheme manager of a provider in a freshly hydrated page", (
     const page2 = page.locator(`section[aria-label="${colorSchemeSection}"]`);
     const chosen = memory.getByLabel(schemeTexts.memoryChosen);
     const held = memory.getByLabel(schemeTexts.memoryHeld);
+    const memoryShows = async (scheme: string, holds: string) => {
+      await expect.poll(() => chosen.textContent()).toBe(scheme);
+      await expect.poll(() => held.textContent()).toBe(holds);
+      await expect.poll(() => memory.getAttribute(ownerAttribute)).toBe(scheme);
+    };
 
     await caption(
       browser,
       component,
       "Step 1. Before: the memory section holds nothing and shows light.",
     );
-    await expect.poll(() => chosen.textContent()).toBe("light");
-    await expect.poll(() => held.textContent()).toBe(schemeTexts.memoryNothing);
-    await expect.poll(() => memory.getAttribute(ownerAttribute)).toBe("light");
+    await memoryShows("light", schemeTexts.memoryNothing);
 
     await memory.getByRole("button", { name: schemeButtons.memoryDark }).click();
     await caption(
@@ -42,9 +45,7 @@ describe("the colour-scheme manager of a provider in a freshly hydrated page", (
       component,
       "Step 2. After pressing Dark: the manager holds dark and the section's data-osechi-color-scheme is dark.",
     );
-    await expect.poll(() => chosen.textContent()).toBe("dark");
-    await expect.poll(() => held.textContent()).toBe("dark");
-    await expect.poll(() => memory.getAttribute(ownerAttribute)).toBe("dark");
+    await memoryShows("dark", "dark");
 
     await memory.getByRole("button", { name: schemeButtons.memoryClear }).click();
     await caption(
@@ -52,9 +53,7 @@ describe("the colour-scheme manager of a provider in a freshly hydrated page", (
       component,
       "Step 3. After pressing Clear: the manager holds nothing and the section is back to light, as it was before.",
     );
-    await expect.poll(() => chosen.textContent()).toBe("light");
-    await expect.poll(() => held.textContent()).toBe(schemeTexts.memoryNothing);
-    await expect.poll(() => memory.getAttribute(ownerAttribute)).toBe("light");
+    await memoryShows("light", schemeTexts.memoryNothing);
 
     await page2.getByRole("button", { name: schemeButtons.dark }).click();
     await caption(

@@ -4,13 +4,7 @@ import { argTypesOf } from "virtual:story-controls";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
-import {
-  dialogAfterOpening,
-  modalLookStories,
-  modalPlays,
-  opener,
-  overlayOf,
-} from "#/modal-plays.ts";
+import { afterOpening, modalLookStories, modalPlays, opener, overlayOf } from "#/modal-plays.ts";
 
 const meta = {
   component: Modal,
@@ -73,37 +67,33 @@ export const WithAnOverlay: Story = {
 
 export const WithoutAnOverlay: Story = {
   args: { withOverlay: false },
-  play: async ({ canvas }) => {
-    const dialog = await dialogAfterOpening(canvas);
+  play: afterOpening(async (dialog) => {
     await expect(overlayOf(dialog)).toBeNull();
-  },
+  }),
 };
 
 export const WithOverlayProps: Story = {
   args: { overlayProps: { "data-given": "overlay" } },
-  play: async ({ canvas }) => {
-    const dialog = await dialogAfterOpening(canvas);
+  play: afterOpening(async (dialog) => {
     await expect(overlayOf(dialog)).toHaveAttribute("data-given", "overlay");
-  },
+  }),
 };
 
 export const WithoutACloseButton: Story = {
   args: { withCloseButton: false },
-  play: async ({ canvas }) => {
-    const dialog = await dialogAfterOpening(canvas);
+  play: afterOpening(async (dialog) => {
     await expect(within(dialog).queryByRole("button", { name: "Close" })).toBeNull();
-  },
+  }),
 };
 
 export const WithACloseButtonOfItsOwn: Story = {
   args: { closeButtonProps: { "aria-label": "Dismiss settings", size: "lg" } },
-  play: async ({ canvas }) => {
-    const dialog = await dialogAfterOpening(canvas);
+  play: afterOpening(async (dialog) => {
     const close = within(dialog).getByRole("button", { name: "Dismiss settings" });
     await expect(close).toHaveAttribute("data-size", "lg");
     await userEvent.click(close);
     await waitFor(() => expect(dialog).not.toBeVisible());
-  },
+  }),
 };
 
 export const DrawsItsBackdropWhenItsStackIdNamesNoStack: Story = {

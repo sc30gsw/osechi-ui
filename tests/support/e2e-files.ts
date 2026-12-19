@@ -1,6 +1,6 @@
 import { globSync } from "node:fs";
 import { matchesGlob } from "node:path";
-import { repositoryRoot } from "#/tests/support/workspace.ts";
+import { repositoryRoot } from "#/scripts/repository-root.ts";
 
 export function e2eFilesOf(tests: string | readonly string[]): string[] {
   const globs = [tests].flat();

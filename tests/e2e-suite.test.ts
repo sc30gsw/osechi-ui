@@ -99,7 +99,7 @@ test("every Vite+ e2e server passes --bypass-lock", () => {
 });
 
 test("the development e2e readiness probe asks for Vite's client, not the streamed page", () => {
-  for (const { app } of devE2eConfig.targets) {
+  for (const { app } of [...devE2eConfig.targets, ...agentsE2eConfig.targets]) {
     expect(app.readyUrl).toBe("http://127.0.0.1:{port}/@vite/client");
   }
 });
@@ -224,7 +224,12 @@ test(
       "vp run build:packages && vp run e2e:run && vp run e2e:dev && vp run e2e:agents && vp run e2e:storybook && vp run e2e:stylex",
     );
     expect(scripts["e2e:run"]).toBe(`E2E_TELEMETRY_DISABLED=1 e2e run ${changedSince}`);
-    for (const suite of ["dev", "storybook", "stylex"]) {
+    const suites = Object.keys(scripts)
+      .map((name) => /^e2e:(?!run$)(.+)$/.exec(name)?.[1])
+      .filter((suite) => suite !== undefined);
+
+    expect(suites.toSorted()).toEqual(["agents", "dev", "storybook", "stylex"]);
+    for (const suite of suites) {
       expect(scripts[`e2e:${suite}`]).toBe(`vp run e2e:run --config e2e.${suite}.config.ts`);
     }
   },

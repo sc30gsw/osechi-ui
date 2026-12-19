@@ -1,4 +1,4 @@
-import { globSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { TestFilter } from "e2e";
@@ -9,6 +9,7 @@ import devE2eConfig from "#/e2e.dev.config.ts";
 import storybookE2eConfig from "#/e2e.storybook.config.ts";
 import stylexE2eConfig from "#/e2e.stylex.config.ts";
 import { affectedTests } from "#/scripts/affected-e2e.ts";
+import { e2eFilesOf } from "#/tests/support/e2e-files.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 const manifest = (name: string, workspaceDependencies: readonly string[] = []) =>
@@ -225,7 +226,7 @@ test.for(suites)(
   { tags: ["rule:e2e-run-affected-tests"] },
   async ({ configFile, config, app }) => {
     const [filter, ...others] = config.filters;
-    const paths = globSync(config.tests, { cwd: repositoryRoot });
+    const paths = e2eFilesOf(config.tests);
     const run = (changed: string[]) =>
       filter.filter(candidatesOf(paths), contextOf(repositoryRoot, changed, configFile));
 

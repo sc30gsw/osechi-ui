@@ -29,6 +29,17 @@ if (!isOwnBranch(closed, repository)) {
   );
   process.exit(0);
 }
+const [owner] = name.split("/");
+const sharing = ghApiJson(
+  `repos/${name}/pulls?state=open&head=${encodeURIComponent(`${owner}:${head}`)}&per_page=1`,
+);
+if (!Array.isArray(sharing)) throw new Error("GitHub's answer is not a list of pull requests.");
+if (sharing.length > 0) {
+  console.log(
+    `${head} is still the head of an open pull request, whose runs may be among its own, so no run is cancelled.`,
+  );
+  process.exit(0);
+}
 const runs = activeStatuses.flatMap((status) =>
   runsIn(
     ghApiJson(
@@ -38,6 +49,7 @@ const runs = activeStatuses.flatMap((status) =>
   ),
 );
 const ids = runsToCancel(runs, closed, repository, Number(ownRun));
+let cancelledRuns = 0;
 for (const id of ids) {
   const cancelled = spawnSync(
     "gh",
@@ -46,10 +58,13 @@ for (const id of ids) {
       encoding: "utf8",
     },
   );
-  console.log(
-    cancelled.status === 0
-      ? `Cancelled run ${id} of ${head}.`
-      : `Left run ${id} of ${head}, which GitHub would not cancel: ${cancelled.stderr.trim()}`,
-  );
+  if (cancelled.status === 0) {
+    cancelledRuns += 1;
+    console.log(`Cancelled run ${id} of ${head}.`);
+  } else {
+    const reason = cancelled.stderr?.trim() || cancelled.error?.message;
+    console.log(`Left run ${id} of ${head}, which GitHub would not cancel: ${reason}`);
+  }
 }
-console.log(`${ids.length} run(s) of ${head} were queued or running when its pull request closed.`);
+console.log(`${cancelledRuns} of ${ids.length} run(s) of ${head} cancelled.`);
+if (ids.length > 0 && cancelledRuns === 0) process.exit(1);

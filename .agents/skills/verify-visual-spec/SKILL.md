@@ -13,7 +13,13 @@ Every component that draws a look has a look spec in `packages/core/spec/look/<C
 
 Every computed value the library is held to against the reference's literal is here, and only here. The function spec holds the DOM, the attributes and the names of the CSS variables, and never compares a computed value with the reference's literal or with a `--osechi-*` token. A value here is the reference's literal one: the visual reference's colours and statuses and the functional reference's default gradient from `packages/core/spec/look/reference.ts`, its breakpoints from `breakpoints` in `packages/core/spec/format.ts`, or a scale's value written out, as the sizes and the radii are.
 
-A pending entry names the gap item that will make it hold and is pinned `differs`. `waiting` in `packages/core/spec/look/Button.ts` lists the cells of Button's variant grid that wait. Among the pending entries is Button's `:disabled` look, opacity 0.5, the not-allowed cursor and no pointer events, which waits for the Button pull request (Q182).
+Only the entry sets its scheme. The host carries it as the library's colour-scheme attribute, and a provider in the fixture gets it as `forceColorScheme`; the type of a look fixture refuses a colour-scheme prop on its provider.
+
+Before anything mounts, the runner reads the entry's value: a value that names a custom property in any case, that the engine does not take for the property, or that computes otherwise in two contexts of different font, colour and size is a `SpecError`, whatever the entry's status. An entry that `holds` then computes, in its state and scheme, what the engine computes for its value: a colour painted over opaque white and over opaque black within 2 of 255 on each channel, and any other property as the same text, as `lookProperties` says. An entry of a variant fixture first requires the root to carry that `data-variant`, so a variant that is not built fails its whole grid as a missing attribute and never passes through another variant's look. After the entry the runner lets go of the pointer and the press, and restores the viewport and the motion it changed.
+
+A pending entry names the gap item that will make it hold and is pinned `differs`, its own property computing another value, or a missing export, part or attribute. Once it matches, it fails with `now holds: mark it holds`. `waiting` in `packages/core/spec/look/Button.ts` is a typed table of the cells of Button's variant grid that wait, each matched by its variant, state and property, any of which it may leave out.
+
+Each entry runs in the same `scope` as a function entry, so it fails when Solid's development build raised a diagnostic while it ran or closed, and the failure names each code.
 
 ## The harm when it breaks
 
@@ -32,12 +38,14 @@ A variant renders like another, a hover or a pressed state draws nothing, the da
 | `packages/core/spec/commands.ts`: `specCommands` | The press held down and the reduced-motion emulation, through Playwright. |
 | `packages/core/spec/fixtures.ts`: `fixture`, `unbuilt`, `tabs`, `looks`, `button`, `unbuiltButton`, `group`, `testColours` | The fixtures and the look-entry builder. |
 | `packages/core/spec/registry.ts`: `lookSpecs`, `registry` | Every look spec the runner reads. |
+| `packages/core/spec/gaps.ts`: `parityGapItems` | Each gap item a pending look entry or a waiting cell names. |
 | `packages/core/tests/visual-spec.browser.test.ts` | It runs `lookSpecs` through `runLookSpecs`. |
 | `packages/core/tests/spec-runner.browser.test.ts` | It holds the runner's rules for a look entry. |
 | `packages/core/tests/spec-registry.test.ts` | The registry rule, read from the build, and the unique test names. |
 | `packages/core/src` | The styles, tokens and colour rules, built to `packages/core/dist/styles.css`. A token may take a `@media` value beside its default, and the motion tokens are probed as `transition-duration` and `transition-timing-function`. |
 | `scripts/tokens.ts`, `scripts/expected-values.ts` | The expected value of a token is the one whose condition the page meets. |
 | `vite.config.ts` | It defines the `component spec` project in every engine with `specCommands`. |
+| `tests/support/solid-diagnostics.ts`: `openSolidDiagnosticsGate`, `solidDevelopmentBuildLoaded` | The gate the runner reads Solid's diagnostics through. |
 | `scripts/browser-instances.ts`: `browserInEveryEngine` | The engines the project runs in. |
 | `solid-js`, `@solidjs/web`, `@solidjs/vite-plugin`, `@stylexjs/stylex`, `vite-plus`, `@vitest/browser-playwright` and `playwright` in the catalog in `pnpm-workspace.yaml` | At the versions the catalog pins. |
 
@@ -55,7 +63,7 @@ No tool proves what a browser paints, so this is not a proof. Each entry reads t
 
 ## What a pass covers
 
-- Every entry of `lookSpecs`, one test each, in each installed engine, with no Solid development diagnostic raised while it ran or closed. `node scripts/spec-ledger.ts` prints each entry with its status.
+- Every entry of `lookSpecs`, one test each, in each installed engine, with no Solid development diagnostic raised while it ran or closed: the shared looks of `packages/core/spec/look/foundations.ts` and the look of each component that `registry` gives one. `node scripts/spec-ledger.ts` prints each entry with its status.
 
 ## What a pass does not cover
 

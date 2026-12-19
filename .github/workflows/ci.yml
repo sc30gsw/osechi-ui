@@ -112,6 +112,8 @@ jobs:
             arguments: --target webkit --shard 2/2 --workers 2
           - script: e2e:dev
             arguments: ""
+          - script: e2e:agents
+            arguments: ""
           - script: e2e:storybook
             arguments: --target chromium
           - script: e2e:storybook

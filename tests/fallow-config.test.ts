@@ -2,6 +2,7 @@ import { existsSync, globSync, readFileSync } from "node:fs";
 import { join, matchesGlob, relative, resolve } from "node:path";
 import { expect, test } from "vite-plus/test";
 import e2eConfig from "#/e2e.config.ts";
+import agentsE2eConfig from "#/e2e.agents.config.ts";
 import devE2eConfig from "#/e2e.dev.config.ts";
 import storybookE2eConfig from "#/e2e.storybook.config.ts";
 import stylexE2eConfig from "#/e2e.stylex.config.ts";
@@ -41,9 +42,9 @@ const nodeOtherValueFlags = new Set([
 const shellCommentOrQuote = /"[^"]*"|'[^']*'|(^|[\s;|&])#.*$/g;
 const globCharacters = /[*?[{]/;
 const chartOrView = /\.(chart|view)\.ts$/;
-const e2eTestGlobs = [e2eConfig, devE2eConfig, storybookE2eConfig, stylexE2eConfig].map(
-  ({ tests }) => tests,
-);
+const e2eTestGlobs = [e2eConfig, devE2eConfig, agentsE2eConfig, storybookE2eConfig, stylexE2eConfig]
+  .flatMap(({ tests }) => [tests].flat())
+  .filter((glob) => !glob.startsWith("!"));
 
 function commandsOf(line: string): string[][] {
   const token = /"([^"]*)"|'([^']*)'|(&&|\|\||[|;&])|(\s+)|([^\s"'|;&]+|["'])/g;

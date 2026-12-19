@@ -18,7 +18,7 @@ const replayFiles = ["apps/playground/tests/tabs.model.e2e.ts"];
 const replayTimeoutMs = 900_000;
 const agentReplay = {
   tool: "e2e",
-  config: "e2e.dev.config.ts",
+  config: "e2e.agents.config.ts",
   files: ["apps/playground/tests/dev/tabs-agent.model.e2e.ts"],
   timeoutMs: replayTimeoutMs,
 } as const;

@@ -24,7 +24,7 @@ vp run build:packages
 vp run e2e run <files>
 ```
 
-`vp run test:e2e` builds the packages and runs every e2e test. `e2e.config.ts` has one target for each engine that `enginesToVerify()` in `scripts/browser-engines.mjs` gives, and each target starts and stops its own server and logs it to `.e2e/logs/playground-<engine>.log`. The `hydrated` fixture of `apps/playground/tests/support/e2e-playground.ts` waits for the page as `opened` does. `apps/playground/tests/dev/dev-diagnostics.e2e.ts` drives the development server that `e2e.dev.config.ts` starts. `apps/stylex-consumer/tests/stylex-consumer.e2e.ts` drives the StyleX consumer that `e2e.stylex.config.ts` serves.
+`vp run test:e2e` builds the packages and runs every e2e test. `e2e.config.ts` has one target for each engine that `enginesToVerify()` in `scripts/browser-engines.mjs` gives, and each target starts and stops its own server and logs it to `.e2e/logs/playground-<engine>.log`. The `hydrated` fixture of `apps/playground/tests/support/e2e-playground.ts` waits for the page as `opened` does. `apps/playground/tests/dev/dev-diagnostics.e2e.ts` drives the development server that `e2e.dev.config.ts` starts, and the two agent replays in `apps/playground/tests/dev` drive the one that `e2e.agents.config.ts` starts. `apps/stylex-consumer/tests/stylex-consumer.e2e.ts` drives the StyleX consumer that `e2e.stylex.config.ts` serves.
 
 To look at the page yourself, start the server through `scripts/app-server.ts`:
 

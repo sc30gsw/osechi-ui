@@ -1,0 +1,1 @@
+| public-primitive-returns-refsetter | A public primitive that returns a `RefSetter`, alone or in a tuple or object, reaches `createElementAttachmentWhen` in `internal-attachment.ts`, and refers to no `createEffect`, `createMemo` or `createSignal` of Solid's. | test | `tests/rules/primitive-conventions.test.ts`. |

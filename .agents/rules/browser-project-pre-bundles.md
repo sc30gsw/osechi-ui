@@ -1,0 +1,1 @@
+| browser-project-pre-bundles | The browser project pre-bundles every package that the primitives' browser tests import and that neither Vitest nor the Solid plugin serves itself, and nothing else. | test | `tests/rules/primitive-conventions.test.ts`. |

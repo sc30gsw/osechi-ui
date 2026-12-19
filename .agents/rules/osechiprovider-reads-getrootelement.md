@@ -1,0 +1,1 @@
+| osechiprovider-reads-getrootelement | `OsechiProvider` reads `getRootElement` where it is tracked, so an element that mounts after the provider gets the scheme, with no Solid diagnostic. | test | The story `WritesOnARootThatMountsLater` in `apps/storybook/src/OsechiProvider.stories.tsx`. |

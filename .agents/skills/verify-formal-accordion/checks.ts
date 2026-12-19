@@ -39,6 +39,18 @@ export default skillChecks({
       steps: [{ run: { tool: "tlc", model }, expect: { fail: [{ file: model, saying: "Invariant disableCollapseKeepsAnItemOpenOncePressed is violated" }] } }],
     },
     {
+      name: "the model refuses every request of an agent",
+      why: "The model must state that an agent's request that leaves an item open is taken, so a model that refuses it fails.",
+      edits: [{ file: model, replace: "IF AcceptsTheRequest(request) THEN request ELSE open", with: "open" }],
+      steps: [{ run: { tool: "tlc", model }, expect: { fail: [{ file: model, saying: "Invariant anAgentsRequestThatLeavesAnItemOpenIsTaken is violated" }] } }],
+    },
+    {
+      name: "Accordion lets a request through without asking the kernel",
+      why: "Accordion cancels the request that acceptsTheRequest refuses, so an agent cannot close the item disableCollapse keeps open.",
+      edits: [{ file: "packages/core/src/Accordion.tsx", replace: "      if (!acceptsTheRequest(openListOf(value()), next, multiple(), props.disableCollapse)) {", with: "      if (!openListOf(value()).includes(\"\")) {" }],
+      steps: [{ run: { tool: "vitest", files: [agentTest] }, expect: { fail: [{ file: agentTest, test: "with disableCollapse, an agent that sets no open item leaves open the item a press opened" }] } }],
+    },
+    {
       name: "End lands on the first control",
       why: "Accordion 3: End moves focus to the last enabled control.",
       edits: [{ file: kernel, replace: "  if (key === \"End\") return indexes(last, 0);", with: "  if (key === \"End\") return indexes(0, last);" }],

@@ -42,7 +42,7 @@ const answering = (...cases: string[]) =>
   ['case "$*" in', ...cases, `  *) echo '{}' ;;`, "esac"].join("\n");
 
 test(
-  "names each commit a merged pull request's branch holds beyond the head that merged, as #285, #302 and #309 each left one",
+  "names each commit a merged pull request's branch holds beyond the head that merged",
   { tags: ["rule:merged-head-complete"] },
   () => {
     expect(commitsAhead(JSON.parse(ahead))).toEqual(["0516e06 fix(rules): tag the text job tests"]);
@@ -57,7 +57,7 @@ test(
 );
 
 test(
-  "fails when the branch tip is beyond the merged head, passes when it is the merged head, was deleted or is a fork's, and says what it lacks",
+  "fails when the branch tip is beyond the merged head, passes when it is the merged head, was deleted or is a fork's",
   { tags: ["rule:merged-head-complete"] },
   async () => {
     const left = await runWith(

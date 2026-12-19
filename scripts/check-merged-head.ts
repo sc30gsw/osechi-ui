@@ -18,10 +18,10 @@ if (headRepository !== name) {
   process.exit(0);
 }
 
-function tipOf(): string | undefined {
+function tipOf(name: string, branch: string): string | undefined {
   try {
     const sha = field(
-      field(ghApiJson(`repos/${name}/git/ref/heads/${encodeURIComponent(branch ?? "")}`), "object"),
+      field(ghApiJson(`repos/${name}/git/ref/heads/${encodeURIComponent(branch)}`), "object"),
       "sha",
     );
     if (typeof sha !== "string") throw new Error("GitHub's answer has no sha for the branch.");
@@ -32,12 +32,11 @@ function tipOf(): string | undefined {
   }
 }
 
-const tip = tipOf();
-if (tip === undefined || tip === merged) {
-  console.log(`${branch} has no commit beyond the head ${merged.slice(0, 7)} that merged.`);
-  process.exit(0);
-}
-const commits = commitsAhead(ghApiJson(`repos/${name}/compare/${merged}...${tip}`));
+const tip = tipOf(name, branch);
+const commits =
+  tip === undefined || tip === merged
+    ? []
+    : commitsAhead(ghApiJson(`repos/${name}/compare/${merged}...${tip}`));
 if (commits.length === 0) {
   console.log(`${branch} has no commit beyond the head ${merged.slice(0, 7)} that merged.`);
   process.exit(0);

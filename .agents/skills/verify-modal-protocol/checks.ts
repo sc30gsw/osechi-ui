@@ -3,6 +3,7 @@ import { skillChecks } from "#/scripts/skill-checks.ts";
 const protocol = {
   tool: "e2e",
   files: ["apps/playground/tests/modal-protocol.e2e.ts"],
+  seed: 1529483017,
 } as const;
 
 const failsOnTheFirstSequence = {

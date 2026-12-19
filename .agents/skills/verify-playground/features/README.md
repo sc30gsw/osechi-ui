@@ -13,6 +13,9 @@ This directory is the maintained source for verifying what a user and a consumer
 - `apps/playground`
 - `apps/stylex-consumer`
 - `e2e.config.ts`
+- `e2e.dev.config.ts`
+- `e2e.stylex.config.ts`
+- `packages/core/build-pipeline.mjs`
 - `packages/core/src`
 - `packages/primitives/src`
 - `scripts/app-server.ts`

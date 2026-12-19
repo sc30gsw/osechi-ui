@@ -1,7 +1,7 @@
-import { createEffect } from "solid-js";
+import { createEffect, flush } from "solid-js";
 import { describe, expect, test, vi } from "vite-plus/test";
 import { createField, type CreateFieldInput, isNotEmpty } from "#/src/index.ts";
-import { flush, mount, unmount } from "#/tests/support/harness.ts";
+import { mount, unmount } from "#/tests/support/harness.ts";
 
 function mountField<Value, Type extends "input" | "checkbox" | "radio" = "input">(
   options: CreateFieldInput<Value, Type>,
@@ -17,10 +17,6 @@ function handlers(fields: Record<string, unknown>): Record<string, unknown> {
     onBlur: expect.any(Function),
     onFocus: expect.any(Function),
   };
-}
-
-async function settled(): Promise<void> {
-  for (const _round of Array.from({ length: 6 })) await Promise.resolve();
 }
 
 describe("value", () => {
@@ -436,7 +432,6 @@ describe("validate", () => {
     const running = field.validate();
     unmount();
     calls[0]?.("late");
-    await settled();
     expect(await running).toBeNull();
   });
 });

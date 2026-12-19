@@ -1,13 +1,10 @@
 import { field } from "#/scripts/github-api.ts";
-import { receiptLine, type SkillCoverage } from "#/scripts/pull-request-text.ts";
-
-export type Receipt = { skill: string; digest: string };
+import type { SkillCoverage } from "#/scripts/pull-request-text.ts";
+import { entriesOfReceiptLine, type Receipt } from "#/scripts/skill-receipt.ts";
 
 export const skillChecksWorkflow = "skill-checks.yml";
 const receiptsJob = "receipts";
 export const receiptsFreshWorkflow = "receipts-fresh.yml";
-
-const entry = /^(\S+) ([0-9a-f]{12})$/;
 
 export function owedOf(coverage: readonly SkillCoverage[]): Receipt[] {
   return coverage
@@ -16,17 +13,10 @@ export function owedOf(coverage: readonly SkillCoverage[]): Receipt[] {
 }
 
 export function receiptsInLog(log: string): Receipt[] {
-  return log.split("\n").flatMap((line) => {
-    const at = line.indexOf(receiptLine);
-    if (at === -1) return [];
-    return line
-      .slice(at + receiptLine.length)
-      .split(",")
-      .flatMap((text) => {
-        const match = entry.exec(text.trim());
-        return match === null ? [] : [{ skill: match[1] ?? "", digest: match[2] ?? "" }];
-      });
-  });
+  return log
+    .split("\n")
+    .flatMap(entriesOfReceiptLine)
+    .filter((entry): entry is Receipt => "skill" in entry);
 }
 
 export function stillOwed(owed: readonly Receipt[], found: readonly Receipt[]): Receipt[] {

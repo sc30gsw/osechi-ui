@@ -1,5 +1,6 @@
 import * as fc from "fast-check";
 import { onTestFinished } from "vite-plus/test";
+import { resizeSettleMs } from "#/src/internal-scroll.ts";
 import { flush } from "#/tests/support/browser-harness.ts";
 import { nextTask, reported, stylesheetArrives } from "#/tests/support/dom.ts";
 import { replaced } from "#/tests/support/replace.ts";
@@ -11,6 +12,36 @@ export type ScrollStub = {
 };
 
 const scrollGrid = 25;
+
+const engineResize = { at: Number.NEGATIVE_INFINITY };
+const sends = { queue: Promise.resolve(), waiting: 0 };
+
+window.addEventListener("resize", (event) => {
+  if (!event.isTrusted) return;
+  engineResize.at = performance.now();
+  setTimeout(() => {
+    engineResize.at = performance.now();
+  }, 0);
+});
+
+function engineResizeSettlesIn(): number {
+  return engineResize.at + resizeSettleMs - performance.now();
+}
+
+function sentOnceTheEngineResizeSettles(send: () => void): void {
+  if (sends.waiting === 0 && engineResizeSettlesIn() <= 0) {
+    send();
+    return;
+  }
+  sends.waiting += 1;
+  sends.queue = sends.queue.then(async () => {
+    while (engineResizeSettlesIn() > 0) {
+      await new Promise((resolve) => setTimeout(resolve, engineResizeSettlesIn() + 1));
+    }
+    send();
+    sends.waiting -= 1;
+  });
+}
 
 export function onScrollGrid(steps: number): fc.Arbitrary<number> {
   return fc.integer({ min: 0, max: steps }).map((step) => step * scrollGrid);
@@ -24,8 +55,10 @@ export function stubbedScroll(start: number): ScrollStub {
   onTestFinished(restore);
   return {
     to: (y) => {
-      restores.push(replaced(window, "scrollY", y));
-      window.dispatchEvent(new Event("scroll"));
+      sentOnceTheEngineResizeSettles(() => {
+        restores.push(replaced(window, "scrollY", y));
+        window.dispatchEvent(new Event("scroll"));
+      });
     },
     resize: () => {
       window.dispatchEvent(new Event("resize"));
@@ -35,6 +68,7 @@ export function stubbedScroll(start: number): ScrollStub {
 }
 
 export async function applied(): Promise<void> {
+  await sends.queue;
   await nextTask();
   flush();
 }

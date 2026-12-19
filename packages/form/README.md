@@ -71,7 +71,7 @@ A newer validation of the same scope, the whole form or one path, supersedes an 
 
 ## The rules this package follows
 
-It is a logic library: one kebab-case module per public function, named for it, a barrel in file order, no state at module level, no `instanceof`, no browser global outside an effect's apply or a function typed `BrowserCallback`, and no runtime dependency but its peers `solid-js` and `@solidjs/web`. Errors are caught in two places only: where a rule runs, so a rule that throws or rejects gives its error, and in `isJSONString`.
+It is a logic library: one kebab-case module per public function, named for it, a barrel in file order, no state at module level, no `instanceof`, no browser global outside an effect's apply or a function typed `BrowserCallback`, and no runtime dependency but its peers `solid-js` and `@solidjs/web`. Errors are caught in three places only: where a rule runs, so a rule that throws or rejects gives its error, where that error's message is read, so an error whose message or tag throws when read gives `"Unknown error"`, and in `isJSONString`.
 
 ## Exports
 

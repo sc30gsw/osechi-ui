@@ -273,7 +273,7 @@ export function exportsOf(source: ts.SourceFile): Exports {
   const found: Exports = { functions: [], types: [], others: [] };
   for (const statement of source.statements) {
     if (ts.isExportDeclaration(statement) || ts.isExportAssignment(statement)) {
-      found.others.push(statement.getText().split("\n")[0]);
+      found.others.push(firstLine(statement));
     } else if (!isExported(statement)) {
       continue;
     } else if (ts.isFunctionDeclaration(statement)) {
@@ -286,7 +286,7 @@ export function exportsOf(source: ts.SourceFile): Exports {
         ...statement.declarationList.declarations.map((declaration) => declaration.name.getText()),
       );
     } else {
-      found.others.push(statement.getText().split("\n")[0]);
+      found.others.push(firstLine(statement));
     }
   }
   return found;

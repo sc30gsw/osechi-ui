@@ -245,7 +245,7 @@ test(
 );
 
 test(
-  "a test that fails in one project at the commit never holds a fix, though its copy in another project passes there",
+  "a test that fails in one project at the commit never holds a fix, though its copy in another project passes there, and the finding says why it failed",
   { tags: ["rule:commit-fix-fails-first"] },
   async () => {
     await inScratchRepository(brokenSources, ({ base, commit, check }) => {
@@ -260,7 +260,7 @@ test(
 
       expect(run).toMatchObject({ status: 1, held: [], flagged: ["fix: b"] });
       expect(run.stderr).toContain(
-        '"fix: b": not every one of its tests (tests/b.test.ts) passes at the commit, where tests/b.test.ts > b is new fails.',
+        '"fix: b": not every one of its tests (tests/b.test.ts) passes at the commit, where tests/b.test.ts > b is new (expected src/a.ts has fixed) fails.',
       );
     });
   },

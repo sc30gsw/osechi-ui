@@ -2,7 +2,7 @@ import type { Page } from "playwright";
 import { afterEach, describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { accordionModel, accordionStartOf } from "../../../formal/accordion/setups.ts";
-import { accordionFocusKeys } from "../../../packages/core/src/accordion-focus.ts";
+import { movementKeys } from "../../../packages/core/src/roving-step.ts";
 import { checkedGraph } from "../../../scripts/formal/tlc.ts";
 import {
   actionLabel,
@@ -49,7 +49,7 @@ function controlIn(parameters: readonly TlaValue[]): number {
 
 function keyIn(parameters: readonly TlaValue[]) {
   const [key] = parameters;
-  const found = accordionFocusKeys.find((each) => each === key);
+  const found = movementKeys({ vertical: true, rightToLeft: false }).find((each) => each === key);
   if (found === undefined) throw new Error(`${JSON.stringify(parameters)} names no key.`);
   return found;
 }

@@ -52,8 +52,8 @@ test(
 );
 
 test(
-  "every item an entry or a slot waits on is declared by a module of packages/core/spec/gaps",
-  { tags: ["rule:registry-packages-core-spec", "rule:spec-collected-per-section"] },
+  "every item an entry or a slot waits on is a key of parityGapItems as the modules of packages/core/spec/gaps declare it, so an item that a module outside that folder adds type-checks and an entry that waits on it fails",
+  { tags: ["rule:registry-packages-core-spec"] },
   () => {
     expect(
       [...waitedItems()]
@@ -102,8 +102,8 @@ function collectorAugmentations(): { readonly file: string; readonly collector: 
 }
 
 test(
-  "every augmentation of the gap items, the registry or the fixtures sits in a module that the collector's glob takes",
-  { tags: ["rule:registry-packages-core-spec", "rule:spec-declare-module-folder"] },
+  "every declare module of the gap items, the registry or the fixtures, by a #/ or relative specifier that names the collector with .ts, with no extension or with .js for .ts, in a TypeScript file outside node_modules, dist and every dot folder, sits in a .ts module directly in the folder the collector's glob reads, while one by a package name is not seen",
+  { tags: ["rule:registry-packages-core-spec"] },
   () => {
     const augmentations = collectorAugmentations();
 

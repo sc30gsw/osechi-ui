@@ -15,5 +15,4 @@ formal/**/states/
 # Snippets the configurator's round trip compiles
 apps/configurator/.round-trip
 
-# Written by a local Storybook test run; main never tracks it
-apps/storybook/.storybook/storybook.lock
+apps/storybook/**/.storybook/storybook.lock

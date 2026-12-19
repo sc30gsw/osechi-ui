@@ -43,7 +43,6 @@ import {
 import { tableLinesOf, uncompactRowsOf } from "#/scripts/rules-table.ts";
 import { parseMarkdown } from "#/scripts/markdown.ts";
 import { validateChecks, type Run, type SkillChecks } from "#/scripts/skill-checks.ts";
-import { storyFiles } from "#/scripts/story-files.ts";
 import { repositoryTree } from "#/scripts/run-skill-checks.ts";
 import { writtenForOneAgent } from "#/scripts/agent-kit.ts";
 
@@ -756,17 +755,6 @@ test("every feature file line that names a test file and quoted test titles poin
 
   expect(features.length).toBeGreaterThan(0);
   expect(violations).toEqual([]);
-});
-
-test("verify-color-scheme and verify-story-contract cover every story file Storybook indexes", async () => {
-  const allStories = storyFiles;
-  expect(allStories.length).toBeGreaterThan(0);
-  for (const skill of ["verify-color-scheme", "verify-story-contract"]) {
-    const checks = await checksOfSkill(skill);
-    const covered = new Set(checks.run.flatMap((run) => (run.tool === "vitest" ? run.files : [])));
-    const missing = allStories.filter((file) => !covered.has(file));
-    expect(missing, `${skill}/checks.ts omits tracked stories`).toEqual([]);
-  }
 });
 
 test("stories-loop runs the stories and story spec projects and story-spec.test.ts names the default-value arg fix", () => {

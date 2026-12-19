@@ -196,6 +196,6 @@ export const outsideTheGate: readonly { name: string; reason: string }[] = [
   {
     name: "receipts-fresh",
     reason:
-      "fails first and turns green when rerun-receipts-fresh runs it again, which the gate does not wait for",
+      "can stay red until a later skill-checks run starts it again, and the gate ends at the first failure without waiting for it to turn green",
   },
 ];

@@ -304,10 +304,11 @@ describe("the gate workflow and the checks it names", () => {
     "the gate workflow runs on every pull request, in a read-only gate job named gate whose deadline is longer than the timeout of any job of the workflows it waits for",
     { tags: ["rule:pull-request-gate-requires-checks"] },
     () => {
-      const workflow = workflowAt(gateWorkflow);
+      const workflow = workflowAt<{ pull_request?: { types?: string[] } }>(gateWorkflow);
 
       expect(jobsOf(workflow)).toEqual([gateName]);
       expect(triggerProblems(workflow.on, onEveryPullRequest)).toEqual([]);
+      expect(workflow.on?.pull_request?.types).toContain("edited");
       expect(Number(workflow.jobs?.[gateName]?.["timeout-minutes"]) * 60_000).toBeGreaterThan(
         gateDeadline,
       );

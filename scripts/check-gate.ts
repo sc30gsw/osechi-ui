@@ -5,48 +5,37 @@ import {
   type CheckRunReading,
   type GateInput,
   type StatusReading,
+  evaluateGate,
+  gateCheckRun,
   referenceCoverage,
-  waitForGate,
+  retrying,
 } from "#/scripts/gate.ts";
 
 const usage =
-  "usage: GITHUB_TOKEN=… GITHUB_REPOSITORY=<owner>/<repo> [GITHUB_API_URL=…] check-gate.ts <pull request number> <head sha>";
+  "usage: GITHUB_TOKEN=… GITHUB_REPOSITORY=<owner>/<repo> [GITHUB_API_URL=…] check-gate.ts <head sha>";
 
-const [pullRequest, head, ...extra] = process.argv.slice(2);
+const [head, ...extra] = process.argv.slice(2);
 const token = process.env.GITHUB_TOKEN;
 const repository = process.env.GITHUB_REPOSITORY;
-if (
-  pullRequest === undefined ||
-  head === undefined ||
-  extra.length > 0 ||
-  token === undefined ||
-  repository === undefined
-) {
+if (head === undefined || extra.length > 0 || token === undefined || repository === undefined) {
   console.error(usage);
   process.exit(2);
 }
 
-const cache = new Map<string, { etag: string; body: unknown }>();
-
 const api = process.env.GITHUB_API_URL ?? "https://api.github.com";
+
+const headers = {
+  authorization: `Bearer ${token}`,
+  "x-github-api-version": "2022-11-28",
+};
 
 async function get(path: string): Promise<unknown> {
   const url = `${api}/repos/${repository}/${path}`;
-  const cached = cache.get(url);
   const response = await fetch(url, {
-    headers: {
-      authorization: `Bearer ${token}`,
-      accept: "application/vnd.github+json",
-      "x-github-api-version": "2022-11-28",
-      ...(cached === undefined ? {} : { "if-none-match": cached.etag }),
-    },
+    headers: { ...headers, accept: "application/vnd.github+json" },
   });
-  if (response.status === 304 && cached !== undefined) return cached.body;
   if (!response.ok) throw new Error(`GET ${url} answered ${response.status}`);
-  const body: unknown = await response.json();
-  const etag = response.headers.get("etag");
-  if (etag !== null) cache.set(url, { etag, body });
-  return body;
+  return response.json();
 }
 
 function listOf(value: unknown, key: string): unknown[] {
@@ -78,11 +67,7 @@ function statusOf(raw: unknown): StatusReading {
 async function manifestHash(): Promise<string | undefined> {
   const url = `${api}/repos/${repository}/contents/${referenceCoverage.manifest}?ref=${head}`;
   const response = await fetch(url, {
-    headers: {
-      authorization: `Bearer ${token}`,
-      accept: "application/vnd.github.raw+json",
-      "x-github-api-version": "2022-11-28",
-    },
+    headers: { ...headers, accept: "application/vnd.github.raw+json" },
   });
   if (response.status === 404) return undefined;
   if (!response.ok) throw new Error(`GET ${url} answered ${response.status}`);
@@ -105,9 +90,7 @@ async function checkRunPages(): Promise<unknown[]> {
   }
 }
 
-async function read(): Promise<GateInput | "superseded"> {
-  const pull = await get(`pulls/${pullRequest}`);
-  if (field(field(pull, "head"), "sha") !== head) return "superseded";
+async function read(): Promise<GateInput> {
   const required = referenceCoverage.required;
   const [runs, combined, hash] = await Promise.all([
     checkRunPages(),
@@ -123,9 +106,22 @@ async function read(): Promise<GateInput | "superseded"> {
   };
 }
 
-const reading = await waitForGate({ read, sleep, now: Date.now });
+async function post(body: unknown): Promise<void> {
+  const url = `${api}/repos/${repository}/check-runs`;
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      ...headers,
+      accept: "application/vnd.github+json",
+      "content-type": "application/json",
+    },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) throw new Error(`POST ${url} answered ${response.status}`);
+}
+
+const reading = evaluateGate(await retrying(read, sleep));
+const checkRun = gateCheckRun(head, reading);
 for (const line of reading.lines) console.log(line);
-console.log(
-  reading.verdict === "pass" ? `gate: every required check passed on ${head}.` : "gate: red.",
-);
-process.exit(reading.verdict === "pass" ? 0 : 1);
+await retrying(() => post(checkRun), sleep);
+console.log(`gate: ${reading.verdict} for ${head}, posted as ${checkRun.status}.`);

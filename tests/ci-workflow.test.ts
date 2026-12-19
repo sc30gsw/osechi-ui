@@ -36,13 +36,17 @@ const secretsTheWorkflowsRead = ["OSECHI_PRIVATE_TERMS"];
 const evidenceVideoWorkflow = ".github/workflows/evidence-video-pr.yml";
 const webhookSecrets = [webhookUrlVariable, webhookSecretVariable];
 const automergeSecret = "AUTOMERGE_TOKEN";
+const gateWorkflow = ".github/workflows/gate.yml";
+const writesOfAWorkflow: Record<string, string[]> = {
+  [gateWorkflow]: ["checks: write"],
+};
 const secretsOfAWorkflow: Record<string, string[]> = {
   [evidenceVideoWorkflow]: webhookSecrets,
   [automergeWorkflow]: [automergeSecret],
 };
 
 test(
-  `no job of any workflow can push to the repository or write to its pull requests or issues, each job's permissions, its own or its workflow's, are written out and grant nothing but read`,
+  `no job of any workflow can push to the repository or write to its pull requests or issues, each job's permissions, its own or its workflow's, are written out and grant nothing but read, except that ${gateWorkflow} alone writes checks`,
   { tags: ["rule:workflow-job-push-repository"] },
   () => {
     const violations = workflowFiles.flatMap((file) => {
@@ -54,10 +58,12 @@ test(
             `${file}: the ${name} job takes the repository's default token permissions, which may write. Give the workflow or the job permissions that only read.`,
           ];
         }
-        return writeScopes(given).map(
-          (scope) =>
-            `${file}: the ${name} job is given ${scope}. A check reads; it does not push, comment or label.`,
-        );
+        return writeScopes(given)
+          .filter((scope) => !(writesOfAWorkflow[file] ?? []).includes(scope))
+          .map(
+            (scope) =>
+              `${file}: the ${name} job is given ${scope}. A check reads; it does not push, comment or label.`,
+          );
       });
     });
 

@@ -1,22 +1,27 @@
 name: Gate
 
 on:
-  pull_request:
+  workflow_run:
+    workflows: [CI, Fails first, Pull request, Newest releases on a pull request]
+    types: [completed]
+  status:
 
 permissions:
   contents: read
-  checks: read
+  checks: write
   statuses: read
-  pull-requests: read
 
 jobs:
-  gate:
-    timeout-minutes: 120
+  post-gate:
+    if: ${{ github.event.workflow_run.event == 'pull_request' || github.event.context == 'reference-coverage' }}
+    timeout-minutes: 10
+    concurrency:
+      group: gate-${{ github.event.workflow_run.head_sha || github.event.sha }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
           fetch-depth: 0
           persist-credentials: false
       - uses: voidzero-dev/setup-vp@v1.22.0
@@ -24,8 +29,7 @@ jobs:
           version: "1.11.0"
           node-version-file: package.json
           cache: true
-      - run: node scripts/check-gate.ts "$PULL_REQUEST" "$PULL_REQUEST_HEAD"
+      - run: node scripts/check-gate.ts "$GATE_HEAD"
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          PULL_REQUEST: ${{ github.event.pull_request.number }}
-          PULL_REQUEST_HEAD: ${{ github.event.pull_request.head.sha }}
+          GATE_HEAD: ${{ github.event.workflow_run.head_sha || github.event.sha }}

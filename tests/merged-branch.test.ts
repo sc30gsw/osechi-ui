@@ -312,6 +312,7 @@ test(
         `printf '%s\\n' "$pushed" | node scripts/check-push-fast-forward.mjs`,
         `printf '%s\\n' "$pushed" | node scripts/check-pushed-fixes.ts`,
         `printf '%s\\n' "$pushed" | node scripts/check-push-merged-branch.ts "$2"`,
+        `printf '%s\\n' "$pushed" | node scripts/check-pushed-rows.ts`,
         "",
       ].join("\n"),
     );

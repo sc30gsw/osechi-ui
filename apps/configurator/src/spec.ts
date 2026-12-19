@@ -2,7 +2,6 @@ import type { JSX } from "@solidjs/web";
 
 export type Literal = string | number | boolean;
 
-/** A value the configurator gives a prop: a literal, or plain data for an object prop. */
 export type Value = Literal | PlainData;
 
 export type PlainData = { readonly [key: string]: Value | null } | readonly (Value | null)[];

@@ -14,7 +14,6 @@ export type FocusWithinOptions = {
   onBlur?: (event: FocusEvent | undefined) => void;
 };
 
-/** The ref to put on the element, and whether focus is inside it. */
 export type FocusWithinReturn<E extends Element> = {
   ref: RefSetter<E>;
   focused: BrowserValue<boolean>;

@@ -165,3 +165,15 @@ test("the command prints the spec, the config, the view and the two variables th
     if (spec !== undefined) rmSync(dirname(spec), { recursive: true, force: true });
   }
 });
+
+test.each(["check-model.ts", "chart-model.ts"])(
+  "%s with no model prints its usage line and exits 2",
+  (script) => {
+    const printed = run(
+      process.execPath,
+      [join(repositoryRoot, "scripts", script)],
+      repositoryRoot,
+    );
+    expect([printed.status, printed.stderr]).toEqual([2, `usage: ${script} <model>.tla\n`]);
+  },
+);

@@ -1,5 +1,6 @@
 import { merge, omit } from "solid-js";
 import {
+  ChildProperties,
   createComponent,
   isServer,
   type ComponentProps,
@@ -29,12 +30,16 @@ import {
   type PartRecord,
   classesOf,
   inOrder,
+  mergedStyle,
+  objectStyleOf,
   partsOf,
+  type Style,
   type StyleValue,
   styleOf,
   stylesOf,
   type ThemeForm,
   varsOf,
+  withConsumerStyle,
 } from "#/src/styles-api.ts";
 import { useTheme } from "#/src/theme-context.ts";
 import type { ContainerQueries, Used } from "#/src/query-container.ts";
@@ -44,7 +49,6 @@ import {
   type StyleProps,
   stylePropResolver,
   variablesResolver,
-  withConsumerStyle,
 } from "#/src/style-props.ts";
 
 export const rootPart = "root";
@@ -80,7 +84,7 @@ export type StylesApiProps<Styles, Given = never> = DataProps & {
   /** Receives the theme and the component's props and gives each part custom properties, which sit over its `styles` and the component's own value of the same variable, and under the root's `style`. */
   vars?: (theme: OsechiTheme, props: Given) => PartRecord<Styles, CustomProperties>;
   unstyled?: boolean;
-  /** Each goes on the part it names, but a key that is empty or holds a space, a control character, a noncharacter or one of `"'<>/=` writes nothing. A key that starts with `aria-`, in any case, is written in lowercase, and a boolean given to it as `"true"` or `"false"`, here or as a prop to a root that is an element; a function given as `component` without `renderRoot` receives such a prop unchanged. On any other key, `true` writes the attribute empty and `false` leaves it out. A value that is `null` or an object, a list among them, writes nothing and leaves the value given under it, as does such a value given to an `aria-*` prop of a root that is an element; an empty string is written as given. On the root it sits over `variant`, `size`, `mod` and the component's own data attributes, such as a `Center`'s `data-inline`, and under the data attributes its behaviour writes, such as a tab's `data-selected` and `data-orientation`, under the component's other attributes and under the props given to the component; on another part, under the attributes the component gives that part. An attribute the component's behaviour leaves to the caller, such as a tab's `aria-label` or a tab panel's `aria-labelledby`, takes the given value, as a prop given to the component does: `hidden: true` hides the selected panel, but `hidden: false` does not show a panel that is not selected, since the behaviour writes its `hidden`, and a `data-selected` shows on a tab that is not selected, since the behaviour writes none there. With `renderRoot`, the root's are written here and the function receives no `attributes`. With a function as `component`, only the root's data attributes are written here, over `variant`, `size` and `mod`: that function receives `attributes` as a prop, and a component of this library writes the others by these rules. A part that is another component of this library, such as the `close` part of `Modal` and `Modal.Root`, a `CloseButton`, takes only its data attributes from here; give it the others through its own props, such as `closeButtonProps`. */
+  /** Each goes on the part it names, but a key that is empty or holds a space, a control character, a noncharacter or one of `"'<>/=` writes nothing, and so do `children`, `innerHTML`, `innerText`, `textContent`, `ref`, a key that starts with `prop:` and one that starts with `on` and a capital letter. A key that starts with `aria-`, in any case, is written in lowercase, and a boolean given to it as `"true"` or `"false"`, here or as a prop to a root that is an element; a function given as `component` without `renderRoot` receives such a prop unchanged. On any other key, `true` writes the attribute empty and `false` leaves it out. A value that is not a string, a number or a boolean, such as `null`, an object, a list or a function, writes nothing and leaves the value given under it, as does such a value given to an `aria-*` prop of a root that is an element; an empty string is written as given. On the root it sits over `variant`, `size`, `mod` and the component's own data attributes, such as a `Center`'s `data-inline`, and under the data attributes its behaviour writes, such as a tab's `data-selected` and `data-orientation`, under the component's other attributes and under the props given to the component; on another part, under the attributes the component gives that part. An attribute the component's behaviour leaves to the caller, such as a tab's `aria-label` or a tab panel's `aria-labelledby`, takes the given value, as a prop given to the component does: `hidden: true` hides the selected panel, but `hidden: false` does not show a panel that is not selected, since the behaviour writes its `hidden`, and a `data-selected` shows on a tab that is not selected, since the behaviour writes none there. With `renderRoot`, the root's are written here and the function receives no `attributes`. With a function as `component`, only the root's data attributes are written here, over `variant`, `size` and `mod`: that function receives `attributes` as a prop, and a component of this library writes the others by these rules. A part that is another component of this library, such as the `close` part of `Modal` and `Modal.Root`, a `CloseButton`, takes only its data attributes from here; give it the others through its own props, such as `closeButtonProps`. */
   attributes?: Partial<Record<keyof Styles, PartAttributes>>;
 };
 
@@ -148,7 +152,7 @@ const ariaValue = <Value>(key: string, value: Value): Value | string =>
 type Styling = {
   /** They go on the root, next to the component's own classes. */
   class?: JSX.ClassValue;
-  /** It goes on the root, over the component's own style. A function receives the theme, and a list applies its entries in order, a later declaration winning. */
+  /** It goes on the root, over the component's own style. A function receives the theme, and a list applies its entries in order, a later declaration winning. A string is written as given, a repeated property and an `!important` mark included, except on a root whose behaviour writes its style too, as `Collapse`, `Accordion.Panel` and `Tabs.Indicator` do: there it is written as an object style is, so each property keeps only its last value, without the mark, and a change to a shorthand overrides a longhand the string gives after it. */
   style?: StyleValue;
 };
 
@@ -179,7 +183,7 @@ export type ElementProps<
 
 type RootGiven = {
   readonly class: JSX.ClassValue;
-  readonly style: JSX.CSSProperties | string | undefined;
+  readonly style: Style | undefined;
   readonly [attribute: string]: unknown;
 };
 
@@ -201,7 +205,7 @@ export type PolymorphicProps<
 
 type Part = {
   readonly class: JSX.ClassValue;
-  readonly style: JSX.CSSProperties | string | undefined;
+  readonly style: Style | undefined;
 };
 
 type Compiled = Record<typeof rootPart, CompiledPart> & Readonly<Record<string, CompiledPart>>;
@@ -529,8 +533,8 @@ function isResolver(resolver: Resolver | undefined): resolver is Resolver {
   return resolver !== undefined;
 }
 
-function displayedNone(given: JSX.CSSProperties | string | undefined): JSX.CSSProperties | string {
-  return typeof given === "string" ? `${given};display:none` : { ...given, display: "none" };
+function displayedNone(given: Style | undefined): Style | undefined {
+  return mergedStyle([given, { display: "none" }]);
 }
 
 function forwardedPartOf(
@@ -548,13 +552,19 @@ function forwardedPartOf(
 }
 
 const isWritten = (value: unknown) =>
-  value !== undefined && value !== null && typeof value !== "object";
+  typeof value === "string" || typeof value === "number" || typeof value === "boolean";
 
-function keptOver(under: object, kept: object, converted: (key: PropertyKey) => boolean): object {
-  const written = (key: string) => {
-    const value: unknown = Reflect.get(kept, key);
-    return isWritten(value) ? ariaValue(key, value) : Reflect.get(under, ariaName(key));
-  };
+const writtenAsAProperty = (key: string) =>
+  ChildProperties.has(key) || key === "ref" || key.startsWith("prop:") || /^on[A-Z]/.test(key);
+
+function keptOver(
+  under: object,
+  kept: object,
+  converted: (key: PropertyKey) => boolean,
+  fallsBack: (key: PropertyKey) => boolean,
+): object {
+  const written = (key: string, name: string): unknown =>
+    (converted(key) ? givenUnder(kept, name) : Reflect.get(kept, key)) ?? Reflect.get(under, name);
   return merge(
     under,
     () =>
@@ -562,22 +572,26 @@ function keptOver(under: object, kept: object, converted: (key: PropertyKey) => 
         {},
         Object.fromEntries(
           Object.keys(kept)
-            .filter(converted)
-            .map((key) => [
-              ariaName(key),
-              { enumerable: true, configurable: true, get: () => written(key) },
-            ]),
+            .filter(fallsBack)
+            .map((key) => {
+              const name = converted(key) ? ariaName(key) : key;
+              return [
+                name,
+                { enumerable: true, configurable: true, get: () => written(key, name) },
+              ];
+            }),
         ),
       ),
-    omit(kept, converted),
+    omit(kept, fallsBack),
   );
 }
 
 export function givenUnder(from: unknown, name: string): unknown {
   if (!isRecord(from)) return undefined;
-  const key = Object.keys(from).findLast((given) => ariaName(given) === name);
-  if (key === undefined || !isWritten(from[key])) return undefined;
-  return ariaValue(key, from[key]);
+  const key = Object.keys(from).findLast(
+    (given) => ariaName(given) === name && isWritten(from[given]),
+  );
+  return key === undefined ? undefined : ariaValue(key, from[key]);
 }
 
 function withFallback(given: Part, fallback: readonly [string, () => unknown][]): Part {
@@ -620,7 +634,7 @@ function rootDataSources(data: RootData): object[] {
     return [
       {
         get mod() {
-          return [data.mods(), dataOf(data.carried()), dataOf(data.given())];
+          return data.mods();
         },
       },
     ];
@@ -668,7 +682,7 @@ export function createParts(
   const resolvers = [...own, stylePropResolver(rest)];
   const wraps = options?.wraps;
   const rootIsGivenAFunction = () =>
-    props.renderRoot === undefined && typeof props.component === "function";
+    !isGiven(props.renderRoot) && typeof props.component === "function";
   const wrapsAComponent = () => wraps !== undefined || rootIsGivenAFunction();
   const wrappedParts = () => (wraps ?? []).filter((name) => name !== rootPart);
   const stylesApi = merge(
@@ -681,7 +695,17 @@ export function createParts(
               : classesOf(props.classes, theme(), props);
           },
           get styles() {
-            return props.styles === undefined ? undefined : partsOf(props.styles, theme(), props);
+            if (props.styles === undefined && props.vars === undefined) return undefined;
+            const named = [
+              ...Object.keys(partsOf(props.styles, theme(), props)),
+              ...Object.keys(varsOf(props.vars, theme(), props)),
+            ];
+            return Object.fromEntries(
+              [...new Set(named)].map((part) => [
+                part,
+                givenStyle({ styling: () => props, props, part, theme }),
+              ]),
+            );
           },
         }
       : {
@@ -696,6 +720,16 @@ export function createParts(
           get styles() {
             return Object.fromEntries(wrappedParts().map((name) => [name, partStyle(name)]));
           },
+          get attributes() {
+            const given = isRecord(props.attributes) ? props.attributes : {};
+            return {
+              ...given,
+              root: {
+                ...dataOf(carriedAttributes(rootPart, true)),
+                ...(isRecord(given.root) ? given.root : {}),
+              },
+            };
+          },
         },
   );
   const ownAttributes = options?.own ?? {};
@@ -709,13 +743,22 @@ export function createParts(
   const kept = omit(rest, (key) => handled.has(key) || unwritable(key) || owned(key));
   const converted = (key: PropertyKey) =>
     typeof key === "string" && ariaKey.test(key) && !wrapsAComponent();
-  const forwardedOver = (under: object): object => keptOver(under, kept, converted);
+  const fallsBack = (key: PropertyKey) =>
+    converted(key) ||
+    (typeof key === "string" && (Object.hasOwn(ownAttributes, key) || key.startsWith("data-")));
+  const forwardedOver = (under: object): object => keptOver(under, kept, converted, fallsBack);
   const givenAttributes = (from: StylesApiInput, name: string, onRoot: boolean): PartAttributes => {
     const attributes = from.attributes?.[name];
     if (!isRecord(attributes)) return {};
     return Object.fromEntries(
       Object.entries(attributes)
-        .filter(([key, value]) => !unwritable(key) && !(onRoot && owned(key)) && isWritten(value))
+        .filter(
+          ([key, value]) =>
+            !unwritable(key) &&
+            !writtenAsAProperty(key) &&
+            !(onRoot && owned(key)) &&
+            isWritten(value),
+        )
         .map(([key, value]) => [ariaName(key), ariaValue(key, value)]),
     );
   };
@@ -794,12 +837,14 @@ export function createParts(
       get style() {
         const style = styleOf(props.style, theme());
         const given = withConsumerStyle(
-          {
-            ...options?.keptStyle?.(),
-            ...resolvers.reduce((all, { resolved }) => ({ ...all, ...resolved().properties }), {}),
-            ...partStyle(rootPart),
-          },
-          options?.sdkWritesStyle && !isServer ? (style ?? {}) : style,
+          inOrder([
+            options?.keptStyle?.() ?? {},
+            ...resolvers.map(({ resolved }) => resolved().properties),
+            partStyle(rootPart),
+          ]),
+          options?.sdkWritesStyle && (style !== undefined || !isServer)
+            ? objectStyleOf(style)
+            : style,
         );
         return options?.hiddenByStyle?.() ? displayedNone(given) : given;
       },

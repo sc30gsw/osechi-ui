@@ -1,48 +1,16 @@
-import { Button, Modal, TextInput } from "@osechi/core";
-import { createSignal } from "solid-js";
+import { Modal } from "@osechi/core";
 import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
-import {
-  dialogAfterOpening,
-  entered,
-  modalLookStories,
-  modalPlays,
-  opener,
-} from "#/modal-plays.ts";
+import { dialogAfterOpening, entered, modalLookStories, modalPlays } from "#/modal-plays.ts";
+import { ModalScene } from "#/modal-scene.tsx";
 
 const meta = {
   component: Modal.Root,
   argTypes: argTypesOf(Modal.Root),
   args: { opened: false },
-  render: (args) => {
-    const [opened, setOpened] = createSignal(() => args.opened);
-    return (
-      <>
-        <Button onClick={() => setOpened(true)}>{opener}</Button>
-        <Modal.Root
-          {...args}
-          opened={opened()}
-          onClose={() => {
-            args.onClose?.();
-            setOpened(false);
-          }}
-        >
-          <Modal.Overlay />
-          <Modal.Content>
-            <Modal.Header>
-              <Modal.Title>Settings</Modal.Title>
-              <Modal.CloseButton />
-            </Modal.Header>
-            <Modal.Body>
-              <TextInput aria-label="Name" />
-            </Modal.Body>
-          </Modal.Content>
-        </Modal.Root>
-      </>
-    );
-  },
+  render: (args) => <ModalScene root={args} />,
 } satisfies ComponentMeta<typeof Modal.Root>;
 
 export default meta;

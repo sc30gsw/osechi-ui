@@ -1,5 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
+import { isGiven } from "#/src/create-theme.ts";
 import {
   createParts,
   defaultsOf,
@@ -56,7 +57,7 @@ export function UnstyledButton<T extends ValidComponent = "button">(
   return (
     <Root
       {...root}
-      {...(props.renderRoot === undefined &&
+      {...(!isGiven(props.renderRoot) &&
       props.component === "button" &&
       !("type" in root && root.type !== undefined)
         ? { type: "button" }

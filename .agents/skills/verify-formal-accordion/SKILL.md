@@ -36,6 +36,7 @@ node scripts/run-skill-checks.ts verify-formal-accordion
 - ArrowDown, ArrowUp, Home and End move focus among the enabled controls and leave the items as they were (`Accordion 3`).
 - Without `loop`, ArrowDown never moves focus back and ArrowUp never moves it on.
 - A press focuses the control it pressed.
+- An agent's request that leaves an item open is taken: the state rule `anAgentsRequestThatLeavesAnItemOpenIsTaken` fails a model that refuses it.
 - An agent's request never closes the item `disableCollapse` keeps open once a control was pressed: without `acceptsTheRequest`, TLC breaks `disableCollapseKeepsAnItemOpenOncePressed` in three states (press the first control, then an agent sets no item).
 
 ## Assumptions

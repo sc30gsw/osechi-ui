@@ -47,7 +47,7 @@ export default skillChecks({
     {
       name: "Accordion lets a request through without asking the kernel",
       why: "Accordion cancels the request that acceptsTheRequest refuses, so an agent cannot close the item disableCollapse keeps open.",
-      edits: [{ file: "packages/core/src/Accordion.tsx", replace: "      if (!acceptsTheRequest(openListOf(value()), next, multiple(), props.disableCollapse)) {", with: "      if (!openListOf(value()).includes(\"\")) {" }],
+      edits: [{ file: "packages/core/src/Accordion.tsx", replace: "      if (!acceptsTheRequest(openListOf(value()), next, multiple(), props.disableCollapse)) {", with: "      if (openListOf(value()).includes(\"\")) {" }],
       steps: [{ run: { tool: "vitest", files: [agentTest] }, expect: { fail: [{ file: agentTest, test: "with disableCollapse, an agent that sets no open item leaves open the item a press opened" }] } }],
     },
     {

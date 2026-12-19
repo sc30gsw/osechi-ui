@@ -1,17 +1,27 @@
 export const gateName = "gate";
 
-export const actionsApp = "github-actions";
-
-type RequiredCheck = { name: string; workflow: string };
+type RequiredCheck = { name: string; workflow: string; requiredByRuleset?: true };
 
 export const requiredChecks: readonly RequiredCheck[] = [
-  { name: "verify", workflow: ".github/workflows/ci.yml" },
-  { name: "fails-first", workflow: ".github/workflows/fails-first.yml" },
+  { name: "verify", workflow: ".github/workflows/ci.yml", requiredByRuleset: true },
+  { name: "fails-first", workflow: ".github/workflows/fails-first.yml", requiredByRuleset: true },
   { name: "fallow", workflow: ".github/workflows/pull-request.yml" },
   { name: "fixes-carry-tests", workflow: ".github/workflows/pull-request.yml" },
-  { name: "newest-releases", workflow: ".github/workflows/newest-releases-on-pr.yml" },
-  { name: "text", workflow: ".github/workflows/pull-request-text.yml" },
+  {
+    name: "newest-releases",
+    workflow: ".github/workflows/newest-releases-on-pr.yml",
+    requiredByRuleset: true,
+  },
+  { name: "text", workflow: ".github/workflows/pull-request-text.yml", requiredByRuleset: true },
 ];
+
+export const gatedChecks: readonly RequiredCheck[] = requiredChecks.filter(
+  ({ requiredByRuleset }) => requiredByRuleset === undefined,
+);
+
+export const rulesetChecks: readonly string[] = requiredChecks
+  .filter(({ requiredByRuleset }) => requiredByRuleset !== undefined)
+  .map(({ name }) => name);
 
 export const referenceCoverage = {
   context: "reference-coverage",
@@ -21,19 +31,11 @@ export const referenceCoverage = {
 
 export const hashLength = 24;
 
-export type CheckRunReading = {
-  id: number;
-  name: string;
-  status: string;
-  conclusion: string | null;
-  app: string | undefined;
-};
-
 export type StatusReading = { context: string; state: string; description: string };
 
 export type GateInput = {
   head: string;
-  checkRuns: readonly CheckRunReading[];
+  needs: Readonly<Record<string, string>>;
   statuses: readonly StatusReading[];
   manifestHash: string | undefined;
   referenceRequired: boolean;
@@ -45,27 +47,18 @@ type GateReading = { verdict: GateVerdict; lines: string[] };
 
 type Line = { verdict: GateVerdict; text: string };
 
-const finished = "completed";
-
-function latestRun(runs: readonly CheckRunReading[], name: string): CheckRunReading | undefined {
-  return runs
-    .filter((run) => run.name === name && run.app === actionsApp)
-    .reduce<CheckRunReading | undefined>(
-      (latest, run) => (latest === undefined || run.id > latest.id ? run : latest),
-      undefined,
-    );
-}
-
-function runLine(runs: readonly CheckRunReading[], { name }: RequiredCheck): Line {
-  const run = latestRun(runs, name);
-  if (run === undefined) {
-    return { verdict: "wait", text: `${name}: no run of GitHub Actions has reported it yet.` };
+function needLine(needs: GateInput["needs"], { name }: RequiredCheck): Line {
+  const result = needs[name];
+  if (result === undefined) {
+    return {
+      verdict: "fail",
+      text: `${name}: the gate job does not list it in needs, so nothing says how it ended.`,
+    };
   }
-  if (run.status !== finished) return { verdict: "wait", text: `${name}: ${run.status}.` };
-  if (run.conclusion === "success") return { verdict: "pass", text: `${name}: success.` };
+  if (result === "success") return { verdict: "pass", text: `${name}: success.` };
   return {
     verdict: "fail",
-    text: `${name}: ${run.conclusion ?? "no conclusion"}. Only success passes; a skipped job does not.`,
+    text: `${name}: ${result}. Only success passes; a skipped job does not.`,
   };
 }
 
@@ -129,7 +122,7 @@ function coverageLine({ head, statuses, manifestHash }: GateInput): Line {
 
 export function evaluateGate(input: GateInput): GateReading {
   const lines = [
-    ...requiredChecks.map((check) => runLine(input.checkRuns, check)),
+    ...gatedChecks.map((check) => needLine(input.needs, check)),
     ...(input.referenceRequired ? [coverageLine(input)] : []),
   ];
   const verdict: GateVerdict = lines.some((line) => line.verdict === "fail")
@@ -196,6 +189,6 @@ export const outsideTheGate: readonly { name: string; reason: string }[] = [
   {
     name: "receipts-fresh",
     reason:
-      "can stay red until a later skill-checks run starts it again, and the gate ends at the first failure without waiting for it to turn green",
+      "can stay red until a later skill-checks run starts it again, so a ruleset that required it would hold a pull request the rerun is about to fix",
   },
 ];

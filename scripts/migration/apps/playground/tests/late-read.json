@@ -1,0 +1,6 @@
+[
+  {
+    "status": "stays",
+    "note": "Vitest runs it without a page, on a helper of the tabs poll in apps/playground/tests/tabs-protocol.e2e.ts, so it stays outside the migration"
+  }
+]

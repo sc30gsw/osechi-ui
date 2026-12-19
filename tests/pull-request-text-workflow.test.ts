@@ -49,9 +49,13 @@ test(
 );
 
 test(
-  "the gate requires the text job, so a title or body that fails the text check stops an automatic merge",
+  "the ruleset is to require the text job, so a title or body that fails the text check stops an automatic merge",
   { tags: ["rule:pull-request-text-one-minute"] },
   () => {
-    expect(requiredChecks).toContainEqual({ name: "text", workflow: file });
+    expect(requiredChecks).toContainEqual({
+      name: "text",
+      workflow: file,
+      requiredByRuleset: true,
+    });
   },
 );

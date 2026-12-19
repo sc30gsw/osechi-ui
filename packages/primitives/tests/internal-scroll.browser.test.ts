@@ -59,11 +59,11 @@ test("scrolls are ignored from a resize until it settles, one just before that i
 test("a scroll the drive sends just after the engine resized the page reaches the fold, because the drive waits out the resize's settle", async () => {
   const scroll = stubbedScroll(0);
   const seen = moves();
+
+  await engineResizedBy(() => page.viewport(500, 400));
   onTestFinished(() =>
     engineResizedBy(() => page.viewport(testViewport.width, testViewport.height)),
   );
-
-  await engineResizedBy(() => page.viewport(500, 400));
   await scroll.to(40);
   await applied();
   expect(seen()).toEqual([{ from: 0, to: 40 }]);

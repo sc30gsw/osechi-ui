@@ -9,6 +9,7 @@ A reader opens a component's first story, or its docs page, and changes its prop
 - `docs-entries` gives every component a docs page and the shared props' stories none.
 - `docs-configurator` brings the `fullWidth` switch flipped on `button--docs` to the preview button's `data-block` attribute and the code, and lists no other story there.
 - `docs-axe` leaves axe with no WCAG 2 A or AA violation on `button--docs` in the light and the dark scheme.
+- `docs-layout` shows the first line of each docs page's code in the first screen at 1440 by 1000, and at 600 wide scrolls no page sideways and clips no props panel.
 
 ## How to get to it (user POV)
 
@@ -25,6 +26,7 @@ Preconditions:
 - **Docs entries.** `apps/storybook/tests/storybook-interface.test.ts` drives "every component of the story index has a docs page, and only the shared props' stories have none".
 - **Docs page.** Flip `fullWidth` on `button--docs`. `apps/storybook/tests/storybook-interface.e2e.ts` drives "on a component's docs page, which shows its configurator and no other story, a control changed in the configurator changes its preview and its code".
 - **Docs page axe.** `apps/storybook/tests/storybook-interface.e2e.ts` drives "axe finds no violation of WCAG 2 A or AA on a component's docs page in the %s scheme" for `light` and `dark`.
+- **Docs layout.** Open each docs page wide, then narrow. `apps/storybook/tests/storybook-interface.e2e.ts` drives "on every component's docs page at 1440 by 1000, the code's first line shows in the first screen beside the preview, and at 600 wide the page scrolls no sideways and clips no props panel".
 
 ## Gotchas
 

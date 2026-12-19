@@ -19,8 +19,8 @@ Preconditions:
 - The Doctor in `../SKILL.md` passes.
 - A story of the index has a play function.
 
-- **Interactions.** Open the panel for the picked story. `apps/storybook/tests/storybook-interface.test.ts` drives "a story picked in the sidebar renders in the preview, and its play function passes in the interactions panel".
-- **Accessibility.** Open the panel for the same story. `apps/storybook/tests/storybook-interface.test.ts` drives "the accessibility panel opens and reports no violation of the story picked in the sidebar".
+- **Interactions.** Open the panel for the picked story. `apps/storybook/tests/storybook-interface.e2e.ts` drives "a story picked in the sidebar renders in the preview, and its play function passes in the interactions panel".
+- **Accessibility.** Open the panel for the same story. `apps/storybook/tests/storybook-interface.e2e.ts` drives "the accessibility panel opens and reports no violation of the story picked in the sidebar".
 
 ## Gotchas
 

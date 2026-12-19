@@ -20,8 +20,8 @@ Preconditions:
 
 Both drives isolate the section with `focusOn` and caption each check with `caption`, as `features/README.md` asks.
 
-- **Toggle.** `apps/playground/tests/direction.e2e.ts` drives "the toggle writes rtl on `<html>`, the page mirrors, and the toggle again brings ltr back": it reads `<html>` with no `dir`, `ltr` and `Start` left of `End`, presses the toggle and reads `dir="rtl"`, `rtl`, `aria-pressed="true"` and `Start` right of `End`, and presses it again for `ltr`.
-- **Following the page.** `apps/playground/tests/direction.e2e.ts` drives "the provider follows a dir the page writes on `<html>`": it writes `dir` on `<html>` from the page and reads that the section follows.
+- **Toggle.** `apps/playground/tests/direction.e2e.ts` drives "the toggle writes rtl on <html>, the page mirrors, and the toggle again brings ltr back": it reads `<html>` with no `dir`, `ltr` and `Start` left of `End`, presses the toggle and reads `dir="rtl"`, `rtl`, `aria-pressed="true"` and `Start` right of `End`, and presses it again for `ltr`.
+- **Following the page.** `apps/playground/tests/direction.e2e.ts` drives "the provider follows a dir the page writes on <html>": it writes `dir` on `<html>` from the page and reads that the section follows.
 
 ## Gotchas
 

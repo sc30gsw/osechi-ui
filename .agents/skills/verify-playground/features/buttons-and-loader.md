@@ -20,7 +20,7 @@ Preconditions:
 
 - The Doctor in `../SKILL.md` passes.
 
-- **UnstyledButton and Loader.** Click the unstyled button, check the anchor variant, and inspect the three loaders with and without `prefers-reduced-motion: reduce`. `apps/playground/tests/buttons-and-loader.e2e.ts` drives "UnstyledButton defaults to type=button, handles clicks, and renders an anchor without type" and "Loader renders oval, bars and dots with role=status, sizes, and stops animation under reduced motion".
+- **UnstyledButton and Loader.** Click the unstyled button, check the anchor variant, and inspect the three loaders with and without `prefers-reduced-motion: reduce`. `apps/playground/tests/buttons-and-loader.e2e.ts` drives "UnstyledButton defaults to type=button, handles clicks, and renders an anchor without type" and "Loader renders oval, bars and dots with role=status and stops animation under reduced motion".
 
 ## Gotchas
 

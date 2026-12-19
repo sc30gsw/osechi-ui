@@ -18,8 +18,8 @@ Preconditions:
 
 - The Doctor in `../SKILL.md` passes.
 
-- **Text control.** Type `Saved again` into `children`. `apps/storybook/tests/storybook-interface.test.ts` drives "a story's text arg changed through the controls panel reaches the preview".
-- **Select.** Pick the last option of `variant`. `apps/storybook/tests/storybook-interface.test.ts` drives "a select the type checker gives a prop of the story's component, in the controls panel, reaches the preview".
+- **Text control.** Type `Saved again` into `children`. `apps/storybook/tests/storybook-interface.e2e.ts` drives "a story's text arg changed through the controls panel reaches the preview".
+- **Select.** Pick the last option of `variant`. `apps/storybook/tests/storybook-interface.e2e.ts` drives "a select the type checker gives a prop of the story's component, in the controls panel, reaches the preview".
 
 ## Gotchas
 

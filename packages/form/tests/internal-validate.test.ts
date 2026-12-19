@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, test, vi } from "vite-plus/test";
 import { FORM_INDEX, formRootRule } from "#/src/constants.ts";
 import {

@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { runInNewContext } from "node:vm";
 import { createComponent, renderToString } from "@solidjs/web";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, test } from "vite-plus/test";
 import type * as ColorSchemeScript from "#/src/color-scheme-script.tsx";
 import { builtNamed, dist, library } from "#/tests/built-library.ts";

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, test } from "vite-plus/test";
 import { changeListAt, type ListOperation, moveListKeys } from "#/src/internal-lists.ts";
 import { getPath } from "#/src/internal-paths.ts";

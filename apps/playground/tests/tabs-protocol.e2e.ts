@@ -1,6 +1,6 @@
 import { afterEach, describe } from "@e2e-dev/web";
 import { type App, expect } from "e2e";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import type { Page } from "playwright";
 import { startServer } from "../../../tests/support/server-process.ts";
 import { assertPropertyWithin } from "../../../tests/support/properties.ts";
@@ -216,7 +216,7 @@ const stepsAsThePageMoves = [
 ];
 
 function everyClickReachesItsTabOrSaysSoOn(page: Page, url: string) {
-  return fc.asyncProperty(
+  return fc.property(
     fc.constantFrom(...namedLists),
     fc.commands(stepsAsThePageMoves, { maxCommands: longestSequenceAsThePageMoves }),
     async (list, sequence) => {
@@ -316,7 +316,7 @@ const keyCases = fc.record({
 });
 
 function nothingScrollsAfterTheKeyStepOn(page: Page) {
-  return fc.asyncProperty(keyCases, async (keyCase) => {
+  return fc.property(keyCases, async (keyCase) => {
     await placed(page, keyCase);
 
     const prevented = await pressKey(page, keyCase.key);
@@ -330,7 +330,7 @@ function nothingScrollsAfterTheKeyStepOn(page: Page) {
 }
 
 function everySequenceAgreesOn(page: Page, url: string) {
-  return fc.asyncProperty(
+  return fc.property(
     fc.constantFrom(...namedLists),
     fc.commands(steps, { maxCommands: longestSequence }),
     async (list, sequence) => {

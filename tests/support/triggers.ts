@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 
 export const pullRequestEvent = "pull_request";
-const pushEvent = "push";
+export const pushEvent = "push";
 const mainBranch = "main";
 
 export function events(on: unknown): string[] {

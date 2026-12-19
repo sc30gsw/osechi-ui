@@ -1,6 +1,18 @@
+import { join } from "node:path";
+import { runnerImport } from "vite-plus";
 import { describeLook, type FunctionStatus, type LookStatus } from "#/packages/core/spec/format.ts";
-import { behaviourGapItems } from "#/packages/core/spec/gaps.ts";
-import { functionSpecs, lookSpecs } from "#/packages/core/spec/registry.ts";
+import type * as Gaps from "#/packages/core/spec/gaps.ts";
+import type * as Registry from "#/packages/core/spec/registry.ts";
+import { repositoryRoot } from "#/scripts/repository-root.ts";
+
+async function throughVite<Module>(file: string): Promise<Module> {
+  return (await runnerImport<Module>(join(repositoryRoot, file))).module;
+}
+
+const { behaviourGapItems } = await throughVite<typeof Gaps>("packages/core/spec/gaps.ts");
+const { functionSpecs, lookSpecs } = await throughVite<typeof Registry>(
+  "packages/core/spec/registry.ts",
+);
 
 function statusOf(status: FunctionStatus | LookStatus): string {
   if (status === "holds") return "holds";

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { onTestFinished } from "vite-plus/test";
 import { flush } from "#/tests/support/browser-harness.ts";
 import { nextTask, reported, stylesheetArrives } from "#/tests/support/dom.ts";

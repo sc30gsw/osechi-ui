@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import postcss from "postcss";
 import type { CompiledStyles } from "@stylexjs/stylex";
 import { expect, expectTypeOf, test, vi } from "vite-plus/test";

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { createSignal, type Setter } from "solid-js";
 import { expect, expectTypeOf, test } from "vite-plus/test";
 import {

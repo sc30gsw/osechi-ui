@@ -607,7 +607,7 @@ describe("the text check", () => {
 
         expect(outside.status).toBe(1);
         expect(outside.stderr).toContain("mermaid chart number 1 of the body does not parse");
-        expect(outside.stderr).toContain("Parse error on line 11");
+        expect(outside.stderr).toContain("Error at line 11, column 3");
         expect([inside.status, inside.stderr]).toEqual([0, ""]);
         expect(notADiagram.status).toBe(1);
         expect(notADiagram.stderr).toContain("does not parse");

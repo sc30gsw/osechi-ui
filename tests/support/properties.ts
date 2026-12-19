@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import type { TestContext } from "vite-plus/test";
 import { seedFrom, seedOfThisRun } from "#/tests/support/property-seed.ts";
 
@@ -57,8 +57,8 @@ function isPending(outcome: unknown): outcome is PromiseLike<unknown> {
 
 function trackRunsIn(going: Set<PromiseLike<unknown>>): fc.Plugin<unknown> {
   return () => ({
-    decorateRun: (nestedRun) => (value) => {
-      const outcome = nestedRun(value);
+    decorateRun: (nestedRun) => (value, executionContext) => {
+      const outcome = nestedRun(value, executionContext);
       if (isPending(outcome)) {
         going.add(outcome);
         const ended = () => going.delete(outcome);
@@ -127,7 +127,7 @@ function parametersOf<Ts>(
 }
 
 export async function assertPropertyWithin<Ts>(
-  property: fc.IRawProperty<Ts>,
+  property: fc.Property<Ts>,
   {
     startedAt,
     timeout,
@@ -160,7 +160,7 @@ export async function assertPropertyWithin<Ts>(
 
 export async function assertProperty<Ts>(
   context: TestContext,
-  property: fc.IRawProperty<Ts>,
+  property: fc.Property<Ts>,
   { numRuns, examples, seed, path, endOnFailure, verbose }: PropertyParameters<Ts> = {},
 ): Promise<void> {
   try {

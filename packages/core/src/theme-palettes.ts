@@ -14,6 +14,7 @@ import { isCssColorKeyword } from "#/src/css-colors.ts";
 import { isWritableValue } from "#/src/css-syntax.ts";
 import { warnInTheBrowserDuringDevelopment } from "#/src/development-warning.ts";
 
+/** @public */
 export type OsechiColorsTuple = readonly [
   string,
   string,
@@ -30,6 +31,7 @@ export type OsechiColorsTuple = readonly [
 
 const virtualMark = "osechi-virtual-color" as const;
 
+/** @public */
 export type OsechiVirtualColor = readonly string[] & {
   readonly [virtualMark]: true;
   readonly name: string;
@@ -43,7 +45,10 @@ export type ThemePalette =
 
 const paletteName = /^[a-z][\w-]*$/i;
 
-/** A palette for a theme's `colors` that takes the shades of `light` in the light scheme and those of `dark` in the dark scheme. Its ten shades point at the palette's own tokens, named by `name`. */
+/**
+ * A palette for a theme's `colors` that takes the shades of `light` in the light scheme and those of `dark` in the dark scheme. Its ten shades point at the palette's own tokens, named by `name`.
+ * @public
+ */
 export function virtualColor(input: {
   name: string;
   light: Palette;
@@ -66,6 +71,7 @@ function markVirtual(
   });
 }
 
+/** @public */
 export function isVirtualColor(value: unknown): value is OsechiVirtualColor {
   return typeof value === "object" && value !== null && virtualMark in value;
 }

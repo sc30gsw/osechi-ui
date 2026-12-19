@@ -1,0 +1,17 @@
+[
+  {
+    "tests": [
+      "starts closed and opens as a modal over the page when the app asks",
+      "tells the app it closed, whichever way the user closed it",
+      "stays open when the user presses inside it"
+    ],
+    "status": "ported",
+    "e2e": "apps/playground/tests/modal.e2e.ts",
+    "note": "The scripts-on Modal cases port. Defect check: the dialog forced open with hydration close removed, both suites fail"
+  },
+  {
+    "tests": ["a modal stays closed with scripts turned off"],
+    "status": "stays",
+    "note": "`web()` has no `javaScriptEnabled`"
+  }
+]

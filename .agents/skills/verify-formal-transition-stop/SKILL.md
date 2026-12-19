@@ -13,7 +13,7 @@ A change of the colour scheme through the controls of `createColorScheme` turns 
 
 ## Covered code
 
-| Source | What this skill checks |
+| Covered code | What this skill checks |
 | --- | --- |
 | `packages/core/src/transition-stop.ts`: `stopAfter` | The pure kernel `createColorScheme` calls, through `packages/core/src/transition-stopper.ts`, for when a component's change turns the page's transitions off and what turns them on. |
 | `formal/transition-stop` | The model `TransitionStop.tla` with its `.cfg`, its chart setup `TransitionStop.chart.ts` and its view `TransitionStop.view.ts`. |

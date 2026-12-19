@@ -308,6 +308,19 @@ function scrollsSeenWithin(page: Page, milliseconds: number) {
   );
 }
 
+function focusedTabIsShown(page: Page): Promise<boolean> {
+  return page.evaluate(() => {
+    const box = document.activeElement?.getBoundingClientRect();
+    return (
+      box !== undefined &&
+      box.top >= 0 &&
+      box.left >= 0 &&
+      box.bottom <= window.innerHeight &&
+      box.right <= window.innerWidth
+    );
+  });
+}
+
 const keyCases = fc.record({
   list: fc.constantFrom(...namedLists),
   key: fc.constantFrom(...keys),
@@ -323,10 +336,17 @@ function nothingScrollsAfterTheKeyStepOn(page: Page) {
     const prevented = await pressKey(page, keyCase.key);
 
     expect(keyDefaultDisagreement(keyCase.list, keyCase.key, prevented)).toBeUndefined();
-    const scrolls = await scrollsSeenWithin(page, settleWindow);
     const focusMoved = await before.evaluate((element) => document.activeElement !== element);
     await before.dispose();
-    if (prevented && focusMoved) return;
+    const shownAtOnce = await focusedTabIsShown(page);
+    const scrolls = await scrollsSeenWithin(page, settleWindow);
+    if (prevented && focusMoved && !shownAtOnce) {
+      expect(
+        await focusedTabIsShown(page),
+        `after ${keyCase.key} in ${keyCase.list.name} at the ${keyCase.at} of the page${keyCase.wide ? ", wider than its viewport" : ""}, the tab that took focus was not scrolled into view`,
+      ).toBe(true);
+      return;
+    }
     expect(
       scrolls,
       `after ${keyCase.key} in ${keyCase.list.name} at the ${keyCase.at} of the page${keyCase.wide ? ", wider than its viewport" : ""}, the page went on scrolling`,

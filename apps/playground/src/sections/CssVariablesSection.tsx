@@ -16,6 +16,7 @@ import {
   cssVariablesSection,
   cssVariablesTones,
 } from "#/src/sections/css-variables-setups.ts";
+import { placeOnPage } from "#/src/section-order.ts";
 
 const resolver: OsechiCssVariablesResolver = () => ({
   variables: { "--resolved-gap": cssVariablesGap },
@@ -84,3 +85,5 @@ export function CssVariablesSection() {
     </section>
   );
 }
+
+placeOnPage(CssVariablesSection, 150);

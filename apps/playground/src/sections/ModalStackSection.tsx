@@ -8,6 +8,7 @@ import {
   openerName,
   stackedModals,
 } from "#/src/sections/modal-stack-setups.ts";
+import { placeOnPage } from "#/src/section-order.ts";
 
 const ids = stackedModals.map(({ id }) => id);
 
@@ -70,3 +71,5 @@ export function ModalStackSection() {
     </Box>
   );
 }
+
+placeOnPage(ModalStackSection, 200);

@@ -1,6 +1,7 @@
 import { UnstyledButton } from "@osechi/core";
 import { createSignal } from "solid-js";
 import { refOf } from "#/src/ref-of.ts";
+import { placeOnPage } from "#/src/section-order.ts";
 
 export function UnstyledButtonSection() {
   const [clicks, setClicks] = createSignal(0);
@@ -20,3 +21,5 @@ export function UnstyledButtonSection() {
     </section>
   );
 }
+
+placeOnPage(UnstyledButtonSection, 30);

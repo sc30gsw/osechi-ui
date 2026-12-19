@@ -10,6 +10,7 @@ export const requiredChecks: readonly RequiredCheck[] = [
   { name: "fallow", workflow: ".github/workflows/pull-request.yml" },
   { name: "fixes-carry-tests", workflow: ".github/workflows/pull-request.yml" },
   { name: "newest-releases", workflow: ".github/workflows/newest-releases-on-pr.yml" },
+  { name: "text", workflow: ".github/workflows/pull-request-text.yml" },
 ];
 
 export const referenceCoverage = {
@@ -191,5 +192,10 @@ export const outsideTheGate: readonly { name: string; reason: string }[] = [
   {
     name: "notify",
     reason: "tells the owner's bot about a pull request's text and decides nothing about its code",
+  },
+  {
+    name: "receipts-fresh",
+    reason:
+      "fails first and turns green when rerun-receipts-fresh runs it again, which the gate does not wait for",
   },
 ];

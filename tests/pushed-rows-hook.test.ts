@@ -10,6 +10,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vite-plus/test";
+import { tableMarker } from "#/scripts/agents-md.ts";
 import { maxRuleCellLength } from "#/scripts/rules-table.ts";
 import { gitInScratchRepository, runInScratchRepository } from "#/tests/support/git.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
@@ -127,5 +128,28 @@ test(
     git(clone, "add", "AGENTS.md");
     git(clone, "commit", "-q", "--amend", "--no-edit");
     expect(push().status).toBe(0);
+  },
+);
+
+test(
+  "pre-push refuses a long row in a rule file whose AGENTS.md was not written again, so the table the hook reads is the one the rule files make",
+  { tags: ["rule:pushed-rules-table-valid"] },
+  () => {
+    commit("docs(agents): a long rule file", {
+      ".agents/rules/_page.md": `# Rules\n\n${tableMarker}\n`,
+      ".agents/rules/kept-rule.md": goodRow,
+      ".agents/rules/long-rule.md": longRow,
+    });
+    const refused = push("-u", "origin", "work");
+
+    expect(refused.status).not.toBe(0);
+    expect(refused.said).toContain(`over the limit of ${maxRuleCellLength}`);
+    expect(refused.said).toContain("refs/heads/work: ");
+    expect(remoteHas("work")).toBe(false);
+
+    commit("docs(agents): shorten it", {
+      ".agents/rules/long-rule.md": "| long-rule | Short. | test | `tests/app.test.ts`. |\n",
+    });
+    expect(push("-u", "origin", "work").status).toBe(0);
   },
 );

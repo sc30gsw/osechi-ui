@@ -1,0 +1,177 @@
+import { createProjection, merge } from "solid-js";
+import { createComponent, type JSX } from "@solidjs/web";
+import { isGiven, type ThemeComponent, themeEntryOf } from "#/src/create-theme.ts";
+import type { ControlledProps } from "#/src/part-props.ts";
+import { useTheme } from "#/src/theme-context.ts";
+import type { Variables } from "#/src/variables.ts";
+
+declare const definedFor: unique symbol;
+
+export type Defaults<P, D> = {
+  readonly [definedFor]: { readonly props: P; readonly values: D };
+};
+
+type IsUnion<T, U = T> = T extends unknown ? ([U] extends [T] ? false : true) : never;
+
+type OneLiteral<T> = [T] extends [string | number | boolean]
+  ? true extends IsUnion<T>
+    ? never
+    : string extends T
+      ? never
+      : number extends T
+        ? never
+        : T
+  : never;
+
+export type LiteralValues<D> = { readonly [K in keyof D]-?: OneLiteral<D[K]> };
+
+export type ControlledKey = keyof ControlledProps<unknown>;
+
+export type ElementKey =
+  | "bottomSection"
+  | "children"
+  | "chevron"
+  | "description"
+  | "error"
+  | "icon"
+  | "label"
+  | "leftSection"
+  | "rightSection"
+  | "success";
+
+const unfilled = {
+  value: true,
+  defaultValue: true,
+  onChange: true,
+  bottomSection: true,
+  children: true,
+  description: true,
+  error: true,
+  icon: true,
+  label: true,
+  leftSection: true,
+  rightSection: true,
+  chevron: true,
+  success: true,
+} satisfies Record<ControlledKey | ElementKey, true>;
+
+const fillable = (key: string) => key !== "__proto__" && !Object.hasOwn(unfilled, key);
+
+export type Fixed<P> = { readonly [K in Exclude<keyof P, ControlledKey | ElementKey>]?: P[K] };
+
+type DefaultsFor<P, D> = {
+  readonly [K in keyof D]: K extends ControlledKey
+    ? never
+    : K extends keyof P
+      ? OneLiteral<D[K]> & Exclude<P[K], undefined>
+      : never;
+};
+
+type DefaultsGiven = {
+  readonly component: string | undefined;
+  readonly values: Readonly<Record<string, unknown>>;
+};
+
+export function defaultsOf<P extends object>(component?: string | Variables) {
+  return <const D extends object>(values: D & DefaultsFor<P, D>): Defaults<P, D> => {
+    const given: DefaultsGiven = {
+      component: typeof component === "object" ? component.component : component,
+      values,
+    };
+    return given as unknown as Defaults<P, D>;
+  };
+}
+
+export type DefaultValues<T> = T extends Defaults<unknown, infer D> ? D : never;
+
+export type WithDefaults<P, D> = Omit<P, keyof D> & {
+  [K in keyof D & keyof P]-?: Exclude<P[K], undefined> | D[K];
+};
+
+type Layer = Readonly<Record<string, unknown>>;
+
+const givenKeys = (layer: Layer) =>
+  new Set(
+    Object.entries(layer).flatMap(([key, value]) => (fillable(key) && isGiven(value) ? [key] : [])),
+  );
+
+function filled(props: object, keys: ReadonlySet<string>, layers: () => readonly Layer[]): object {
+  return Object.defineProperties(
+    {},
+    Object.fromEntries(
+      [...keys].map((key) => [
+        key,
+        {
+          enumerable: true,
+          configurable: true,
+          get: () => [props, ...layers()].map((layer) => Reflect.get(layer, key)).find(isGiven),
+        },
+      ]),
+    ),
+  );
+}
+
+export function withDefaults<P extends object, D extends LiteralValues<D>>(
+  defaults: Defaults<unknown, D>,
+  props: P,
+): WithDefaults<P, D> {
+  const { component, values } = defaults as unknown as DefaultsGiven;
+  const own = merge(
+    props,
+    filled(props, givenKeys(values), () => [values]),
+  );
+  if (component === undefined) return own as WithDefaults<P, D>;
+  const theme = useTheme();
+  const entry = () => themeEntryOf(theme(), component).defaultProps;
+  const themed = () => {
+    const given = createProjection(() =>
+      Object.fromEntries([...givenKeys(entry())].map((key) => [key, true])),
+    );
+    const themedKey = (key: string | symbol): key is string =>
+      typeof key === "string" && key in given;
+    const read = (key: string) =>
+      [props, entry(), values].map((layer) => Reflect.get(layer, key)).find(isGiven);
+    return new Proxy(
+      {},
+      {
+        has: (_, key) => themedKey(key),
+        ownKeys: () => Reflect.ownKeys(given),
+        getOwnPropertyDescriptor: (_, key) =>
+          themedKey(key)
+            ? { configurable: true, enumerable: true, get: () => read(key) }
+            : undefined,
+        get: (_, key) => (themedKey(key) ? read(key) : undefined),
+      },
+    );
+  };
+  return merge(own, themed) as WithDefaults<P, D>;
+}
+
+export type FixedComponent<P> = ((props: P) => JSX.Element) & {
+  extend: (entry: ThemeComponent<P>) => ThemeComponent<P>;
+  withProps: (fixed: Fixed<P>) => FixedComponent<P>;
+};
+
+/** The component it gives fills each prop the caller leaves `undefined`, `null` or unset with the one fixed here, over a theme's `defaultProps`. It fixes no `value`, `defaultValue` or `onChange`, and no `children`, `leftSection` or `rightSection`, since one element would be one node for every instance. */
+export function withProps<P extends object>(
+  component: (props: P) => JSX.Element,
+): (fixed: Fixed<P>) => FixedComponent<P> {
+  return (fixed) => {
+    const fixedComponent = (props: P) =>
+      createComponent(
+        component,
+        merge(
+          props,
+          filled(props, givenKeys(fixed), () => [fixed]),
+        ) as P,
+      );
+    return Object.assign(fixedComponent, {
+      extend: extend<P>,
+      withProps: withProps(fixedComponent),
+    });
+  };
+}
+
+export function extend<P>(entry: ThemeComponent<P>): ThemeComponent<P> {
+  return entry;
+}

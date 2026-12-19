@@ -22,7 +22,7 @@ Preconditions:
 
 - The Doctor in `../SKILL.md` passes.
 
-- **Each look.** Read the section with scripts off and on. `apps/playground/tests/tabs-looks.test.ts` drives "each variant, placement and colour draws its own look, a tab's own colour wins, a grown list shares its width, a centred one centres its tabs, and each tab shows its sections before and after its label".
+- **Each look.** Read the section with scripts off and on. `apps/playground/tests/tabs-looks.test.ts` drives "each variant, placement and colour draws its own look, a tab's own colour wins with its own text on a pill, a grown list shares its width, a centred one centres its tabs, and each tab shows its sections before and after its label".
 - **keepMountedMode.** Press a tab in the hydrated page. `apps/playground/tests/tabs-looks.e2e.ts` drives "with keepMountedMode display-none a hidden panel keeps its content and is hidden by its style, and the panel a click selects is shown" and "in a list of the default keepMountedMode, a hidden panel keeps its content with no style of its own".
 
 ## Gotchas

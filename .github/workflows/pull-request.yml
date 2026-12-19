@@ -7,6 +7,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: ${{ github.event.action == 'synchronize' }}
+
 jobs:
   fixes-carry-tests:
     timeout-minutes: 5
@@ -21,10 +25,16 @@ jobs:
           version: "1.11.0"
           node-version-file: package.json
           cache: true
-      - run: node scripts/check-fixes-carry-tests.ts "$PULL_REQUEST_BASE" "$PULL_REQUEST_HEAD"
+      - run: node scripts/check-fixes-carry-tests.ts "$PULL_REQUEST_BASE" "$PULL_REQUEST_HEAD" "$DEFAULT_BRANCH"
         env:
           PULL_REQUEST_BASE: ${{ github.event.pull_request.base.sha }}
           PULL_REQUEST_HEAD: ${{ github.event.pull_request.head.sha }}
+          DEFAULT_BRANCH: refs/remotes/origin/${{ github.event.repository.default_branch }}
+      - run: node scripts/check-raised-timeouts.ts "$PULL_REQUEST_BASE" "$PULL_REQUEST_HEAD" "$DEFAULT_BRANCH"
+        env:
+          PULL_REQUEST_BASE: ${{ github.event.pull_request.base.sha }}
+          PULL_REQUEST_HEAD: ${{ github.event.pull_request.head.sha }}
+          DEFAULT_BRANCH: refs/remotes/origin/${{ github.event.repository.default_branch }}
 
   fallow:
     timeout-minutes: 10
@@ -42,3 +52,29 @@ jobs:
       - run: node scripts/check-fallow-audit.ts "$PULL_REQUEST_BASE"
         env:
           PULL_REQUEST_BASE: refs/remotes/origin/${{ github.event.pull_request.base.ref }}
+
+  gate:
+    needs: [fixes-carry-tests, fallow]
+    if: ${{ always() }}
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      statuses: read
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          version: "1.11.0"
+          node-version-file: package.json
+          cache: true
+      - run: node scripts/check-gate.ts "$PULL_REQUEST" "$PULL_REQUEST_HEAD"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          NEEDS: ${{ toJSON(needs) }}
+          PULL_REQUEST: ${{ github.event.pull_request.number }}
+          PULL_REQUEST_HEAD: ${{ github.event.pull_request.head.sha }}

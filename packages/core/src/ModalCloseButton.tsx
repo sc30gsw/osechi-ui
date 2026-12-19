@@ -37,6 +37,7 @@ export function ModalCloseButton(rawProps: ModalCloseButtonProps) {
   const { root } = modal.behaviour.bind(
     createParts("ModalCloseButton", styles, props, {
       keep: ["children", "size", "variant"],
+      own: { "aria-label": "Close" },
       carried,
       wraps: [],
     }),
@@ -44,7 +45,6 @@ export function ModalCloseButton(rawProps: ModalCloseButtonProps) {
   );
   return (
     <CloseButton
-      aria-label="Close"
       {...root}
       size={props.size}
       variant={props.variant}

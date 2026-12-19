@@ -1,7 +1,8 @@
-import fc from "fast-check";
+import { flush } from "solid-js";
+import * as fc from "fast-check";
 import { expect, test, vi } from "vite-plus/test";
 import { createForm, type CreateFormReturn } from "#/src/index.ts";
-import { flush, mount, unmount } from "#/tests/support/harness.ts";
+import { mount, unmount } from "#/tests/support/harness.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 
 type Values = { name: string; tags: string[] };
@@ -495,7 +496,7 @@ test(
     try {
       await assertProperty(
         context,
-        fc.asyncProperty(
+        fc.property(
           text,
           fc.constantFrom(0, 50),
           fc.commands(timingCommands, { maxCommands: 30, size: "medium" }),

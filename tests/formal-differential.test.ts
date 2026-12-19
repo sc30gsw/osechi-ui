@@ -149,7 +149,7 @@ test(
 );
 
 test(
-  "the accordion model takes, from each state it reaches, the open set that toggled in tests/support/formal-successors.ts restates for a press, the focus step of focusStep in packages/core/src/accordion-focus.ts, and the request acceptsTheRequest in packages/core/src/accordion-request.ts lets through for an agent that sets the open items",
+  "the accordion model takes, from each state it reaches, the open set that toggled in tests/support/formal-successors.ts restates for a press, the focus step of stepPastDisabled in packages/core/src/roving-step.ts, and the request acceptsTheRequest in packages/core/src/accordion-request.ts lets through for an agent that sets the open items",
   { tags: ["rule:restated-model-accordion-tied"] },
   async () => {
     expect(disagreementsOf(await graphOf(accordion), accordion, accordionSuccessors)).toEqual([]);
@@ -269,7 +269,7 @@ test(
   },
 );
 
-test("a kernel that ends one tab early and a spec that ignores the wrap each disagree with the model", async () => {
+test("a kernel that ends one tab early and a spec that ignores the wrap each disagree with the model, and stepPastDisabled leaves End to the roving list when the last tab is enabled", async () => {
   const endsEarly = (vars: Parameters<typeof stepOverSuccessors>[0]) =>
     stepOverSuccessors(vars).map(({ label, to }) => {
       const stepped = to.stepped;
@@ -287,7 +287,13 @@ test("a kernel that ends one tab early and a spec that ignores the wrap each dis
   expect(disagreementsOf(await graphOf(stepOver), stepOver, endsEarly)).not.toEqual([]);
   expect(disagreementsOf(await graphOf(rovingList), rovingList, noWrap)).not.toEqual([]);
   expect(
-    stepPastDisabled([true, false], 0, "End", { vertical: false, rightToLeft: false, loop: false }),
+    stepPastDisabled(
+      [true, false],
+      0,
+      "End",
+      { vertical: false, rightToLeft: false, loop: false },
+      "disabledTarget",
+    ),
   ).toEqual({
     handled: false,
     to: 0,

@@ -1,4 +1,5 @@
 import type { Page } from "playwright";
+import { inSection } from "./support/in-section.ts";
 import { afterEach, describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { checkedGraph } from "../../../scripts/formal/tlc.ts";
@@ -41,10 +42,10 @@ type Seen = {
 
 const graph = await checkedGraph(model);
 
-const dialogOf = (page: Page) => page.locator(`#${sectionId} [role=dialog]`);
+const dialogOf = (page: Page) => inSection(page, sectionId).locator("[role=dialog]");
 
 const switchOf = (page: Page, name: Switch) =>
-  page.getByRole("button", { name: switches[name], exact: true });
+  inSection(page, sectionId).getByRole("button", { name: switches[name], exact: true });
 
 async function pressed(page: Page, name: Switch): Promise<boolean> {
   return (await switchOf(page, name).getAttribute("aria-pressed")) === "true";
@@ -55,7 +56,10 @@ async function read(page: Page): Promise<Seen> {
     shown: dialog.matches(":popover-open"),
     name: dialog.querySelector("input")?.value ?? "",
   }));
-  const record = (await page.getByText(/^The app records the modal as/).textContent()) ?? "";
+  const record =
+    (await inSection(page, sectionId)
+      .getByText(/^The app records the modal as/)
+      .textContent()) ?? "";
   return {
     opened: record.endsWith("opened."),
     dialog: seen.shown ? "open" : "closed",
@@ -67,7 +71,10 @@ async function read(page: Page): Promise<Seen> {
 }
 
 async function closings(page: Page): Promise<number> {
-  const told = (await page.getByText(/^The modal finished opening/).textContent()) ?? "";
+  const told =
+    (await inSection(page, sectionId)
+      .getByText(/^The modal finished opening/)
+      .textContent()) ?? "";
   const found = /closing (\d+) times/.exec(told);
   if (found === null)
     throw new Error(`the page says ${JSON.stringify(told)}, no count of closings.`);
@@ -86,7 +93,7 @@ async function settledThen(page: Page, act: () => Promise<void>): Promise<void> 
 }
 
 async function dragOut(page: Page): Promise<void> {
-  const box = await dialogOf(page).getByText("Modal content").boundingBox();
+  const box = await dialogOf(page).getByText("Modal content", { exact: true }).boundingBox();
   if (box === null) throw new Error("the dialog's text has no box to press on.");
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
@@ -123,7 +130,7 @@ const acts: Readonly<Record<string, string>> = {
 const replay: GraphReplay<Seen> = {
   recorded: {
     isolate: async (browser, page) => {
-      if ((await page.locator("#recording-caption").count()) === 0) {
+      if ((await inSection(page, "recording-caption").count()) === 0) {
         await focusOn(browser, sectionId, component);
       }
     },
@@ -150,16 +157,22 @@ const replay: GraphReplay<Seen> = {
   ),
   actions: {
     open: (page) =>
-      settledThen(page, () => page.getByRole("button", { name: "Open modal" }).click()),
+      settledThen(page, () =>
+        inSection(page, sectionId).getByRole("button", { name: "Open modal", exact: true }).click(),
+      ),
     escape: (page) => settledThen(page, () => page.keyboard.press("Escape")),
     pressOutside: (page) => settledThen(page, () => page.mouse.click(2, 2)),
     closeButton: (page) =>
-      settledThen(page, () => dialogOf(page).getByRole("button", { name: "Close" }).click()),
+      settledThen(page, () =>
+        dialogOf(page).getByRole("button", { name: "Close", exact: true }).click(),
+      ),
     pressInside: (page) =>
-      settledThen(page, () => dialogOf(page).getByText("Modal content").click()),
+      settledThen(page, () => dialogOf(page).getByText("Modal content", { exact: true }).click()),
     dragOut: (page) => settledThen(page, () => dragOut(page)),
     typeText: (page) =>
-      settledThen(page, () => dialogOf(page).getByRole("textbox", { name: "Name" }).fill("a")),
+      settledThen(page, () =>
+        dialogOf(page).getByRole("textbox", { name: "Name", exact: true }).fill("a"),
+      ),
     toggleEscape: (page) => settledThen(page, () => switchOf(page, "escapeCloses").click()),
     toggleOutside: (page) => settledThen(page, () => switchOf(page, "outsideCloses").click()),
     toggleKeep: (page) => settledThen(page, () => switchOf(page, "keepMounted").click()),

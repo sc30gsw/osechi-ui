@@ -14,12 +14,27 @@ export type Rule = {
 
 type TableLine = { readonly line: number; readonly text: string };
 
-const kebabCaseId = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export const maxRuleCellLength = 1000;
+export const maxEnforcedByCellLength = 600;
+
+const idPattern = "[a-z0-9]+(?:-[a-z0-9]+)*";
+const kebabCaseId = new RegExp(`^${idPattern}$`);
+const tagPrefix = "rule:";
+const quotedTag = new RegExp(`["'\`]${tagPrefix}(${idPattern})["'\`]`, "g");
 const separatorCell = /^-{3,}$/;
 const levelSet: ReadonlySet<string> = new Set(levels);
 
-export function ruleTag(id: RuleId): `rule:${string}` {
-  return `rule:${id}`;
+export function ruleTag(id: RuleId): `${typeof tagPrefix}${string}` {
+  return `${tagPrefix}${id}`;
+}
+
+export function ruleTagsIn(line: string): RuleId[] {
+  return [...line.matchAll(quotedTag)].map(([, id]) => id as RuleId);
+}
+
+export function ruleIdOfRow(line: string): RuleId | undefined {
+  const [id] = splitCells(line) ?? [];
+  return id !== undefined && kebabCaseId.test(id) ? (id as RuleId) : undefined;
 }
 
 function sourceLinesOf(markdown: string): readonly TableLine[] {
@@ -125,7 +140,11 @@ function headerProblem(header: TableLine, separator: TableLine): string | undefi
 function parseRuleRow(
   { line, text }: TableLine,
   seen: Map<string, number>,
-): { readonly rule?: Rule; readonly problem?: string } {
+): {
+  readonly rule?: Rule;
+  readonly problem?: string;
+  readonly lengthProblems?: readonly string[];
+} {
   const cells = splitCells(text);
   if (cells === undefined || cells.length !== 4) {
     return {
@@ -156,8 +175,17 @@ function parseRuleRow(
   if (enforcedBy.length === 0) {
     return { problem: `AGENTS.md:${line} (\`${rawId}\`): empty Enforced by cell.` };
   }
+  const tooLong = (name: string, cell: string, limit: number): string | undefined =>
+    cell.length > limit
+      ? `AGENTS.md:${line} (\`${rawId}\`): the ${name} cell is ${cell.length} characters, over the limit of ${limit}. State what the check guards and what it does not see, and move any other detail into the title of a test tagged \`rule:${rawId}\`.`
+      : undefined;
+  const lengthProblems = [
+    tooLong("Rule", rule, maxRuleCellLength),
+    tooLong("Enforced by", enforcedBy, maxEnforcedByCellLength),
+  ].filter((problem) => problem !== undefined);
   return {
     rule: { id: rawId as RuleId, line, rule, level: rawLevel, enforcedBy },
+    lengthProblems,
   };
 }
 
@@ -182,12 +210,14 @@ export function rulesOf(markdown: string): {
   for (const row of body) {
     const parsed = parseRuleRow(row, seen);
     if (parsed.problem !== undefined) problems.push(parsed.problem);
+    problems.push(...(parsed.lengthProblems ?? []));
     if (parsed.rule !== undefined) rules.push(parsed.rule);
   }
   for (const row of afterTable) {
     problems.push(`AGENTS.md:${row.line}: rule row is outside the contiguous rules table.`);
     const parsed = parseRuleRow(row, seen);
     if (parsed.problem !== undefined) problems.push(parsed.problem);
+    problems.push(...(parsed.lengthProblems ?? []));
   }
 
   return { rules, problems };

@@ -1,4 +1,3 @@
-import { accordionFocusKeys, focusStep } from "#/packages/core/src/accordion-focus.ts";
 import {
   buttonFocusAttributes,
   decideButtonClick,
@@ -19,7 +18,7 @@ import {
 import { isCovered, stackAfter, topOf } from "#/packages/core/src/modal-stack.ts";
 import { callsOnClose, mountsContent } from "#/packages/core/src/modal-states.ts";
 import { stopAfter, type StopEvent } from "#/packages/core/src/transition-stop.ts";
-import { stepPastDisabled } from "#/packages/core/src/roving-step.ts";
+import { movementKeys, stepPastDisabled } from "#/packages/core/src/roving-step.ts";
 import { reachesTheApp } from "#/packages/core/src/tabs-request.ts";
 import { acceptsTheRequest } from "#/packages/core/src/accordion-request.ts";
 import {
@@ -84,7 +83,7 @@ export function rovingSuccessors(vars: Vars): Successor[] {
     label,
     to: { ...vars, selected: next.selected, focused: next.focused, inPanel: false, last },
   });
-  const inPanel = vars.inPanel === true;
+  const inPanel = booleanIn(vars.inPanel, where);
   return [
     ...tabsOf(list).flatMap((tab) =>
       isEnabled(list, tab) ? [become(`click_${tab}`, afterClick(list, before, tab), "click")] : [],
@@ -185,6 +184,7 @@ export function stepOverSuccessors(vars: Vars): Successor[] {
       rightToLeft: booleanIn(vars.rightToLeft, where),
       loop: booleanIn(vars.loop, where),
     },
+    "disabledTarget",
   );
   return [{ label: "pressTheKey", to: { ...vars, stepped: { ...stepped } } }];
 }
@@ -285,7 +285,7 @@ export function accordionSuccessors(vars: Vars): Successor[] {
   const disabled = numbersIn(vars.disabled, where);
   const open = numbersIn(vars.open, where);
   const focused = indexOrNoneIn(vars.focused, where);
-  const loop = booleanIn(vars.loop, where);
+  const layout = { vertical: true, rightToLeft: false, loop: booleanIn(vars.loop, where) };
   const kind = {
     multiple: booleanIn(vars.multiple, where),
     keepsOne: booleanIn(vars.keepsOne, where),
@@ -308,9 +308,9 @@ export function accordionSuccessors(vars: Vars): Successor[] {
     ),
     ...(focused === null
       ? []
-      : accordionFocusKeys.map((key) => ({
+      : movementKeys(layout).map((key) => ({
           label: `press_${key}`,
-          to: { ...vars, focused: focusStep(flags, focused, key, loop).to },
+          to: { ...vars, focused: stepPastDisabled(flags, focused, key, layout, "everyMove").to },
         }))),
     ...requests.map((request) => ({
       label: actionLabel("agentSets", request),
@@ -503,10 +503,11 @@ export function modalSuccessors(vars: Vars): Successor[] {
 const stopEvents = ["mount", "change", "settle", "unmount"] as const satisfies readonly StopEvent[];
 
 export function transitionStopSuccessors(vars: Vars): Successor[] {
+  const where = "TransitionStop";
   const stop = {
-    alive: vars.alive === true,
-    keeps: vars.keeps === true,
-    stopped: vars.stopped === true,
+    alive: booleanIn(vars.alive, where),
+    keeps: booleanIn(vars.keeps, where),
+    stopped: booleanIn(vars.stopped, where),
   };
   return [
     ...stopEvents.flatMap((event) => {

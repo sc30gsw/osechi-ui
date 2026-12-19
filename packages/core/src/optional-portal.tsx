@@ -4,6 +4,7 @@ import { createEnv } from "#/src/env.ts";
 import { Portal, type PortalProps } from "#/src/portal.tsx";
 import { defaultsOf, withDefaults } from "#/src/parts.ts";
 
+/** @public */
 export type OptionalPortalProps = PortalProps & {
   /** `false` renders the children in place, with no portal. */
   withinPortal?: boolean;
@@ -11,6 +12,7 @@ export type OptionalPortalProps = PortalProps & {
 
 const defaults = defaultsOf<OptionalPortalProps>("OptionalPortal")({ withinPortal: true });
 
+/** @public */
 export function OptionalPortal(rawProps: OptionalPortalProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const portalProps = omit(props, "withinPortal");

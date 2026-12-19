@@ -25,6 +25,7 @@ if (process.argv[2] === "exec") {
   appendFileSync(join(__dirname, "vp.calls"), process.cwd() + " " + process.argv.slice(2).join(" ") + "\\n");
   process.exit(0);
 }
+appendFileSync(join(__dirname, "path.first"), process.env.PATH.split(":")[0] + "\\n");
 const [, , , , ...args] = process.argv;
 let filtered = false;
 let passWithNoTests = false;
@@ -92,6 +93,7 @@ type CheckRun = {
   readonly flagged: readonly string[];
   readonly installs: readonly string[];
   readonly browserInstalls: readonly string[];
+  readonly pathFirsts: readonly string[];
   readonly stdout: string;
   readonly stderr: string;
 };
@@ -101,7 +103,7 @@ type Scratch = {
   readonly temporary: string;
   readonly commit: (subject: string, change: Change) => string;
   readonly git: (...args: string[]) => string;
-  readonly check: (base: string, head: string) => CheckRun;
+  readonly check: (base: string, head: string, ...leftOut: string[]) => CheckRun;
 };
 
 function testOf(tests: Record<string, string>, loads: readonly string[] = []): string {
@@ -158,8 +160,8 @@ async function inScratchRepository(
     };
     git("init", "--quiet", "--initial-branch=main");
     const base = commit("base", baseFiles);
-    const check = (from: string, to: string): CheckRun => {
-      const run = spawnSync(process.execPath, [failsFirstCheck, from, to], {
+    const check = (from: string, to: string, ...leftOut: string[]): CheckRun => {
+      const run = spawnSync(process.execPath, [failsFirstCheck, from, to, ...leftOut], {
         cwd: repository,
         encoding: "utf8",
         env: {
@@ -176,6 +178,11 @@ async function inScratchRepository(
         ? readFileSync(browserCalls, "utf8").trim().split("\n")
         : [];
       rmSync(browserCalls, { force: true });
+      const pathFirstRecord = join(bin, "path.first");
+      const pathFirsts = existsSync(pathFirstRecord)
+        ? readFileSync(pathFirstRecord, "utf8").trim().split("\n")
+        : [];
+      rmSync(pathFirstRecord, { force: true });
       return {
         status: run.status,
         held: subjectsIn(run.stdout, (line) => !line.includes(": skipped, because")),
@@ -183,6 +190,7 @@ async function inScratchRepository(
         flagged: subjectsIn(run.stderr, () => true),
         installs,
         browserInstalls,
+        pathFirsts,
         stdout: run.stdout,
         stderr: run.stderr,
       };
@@ -218,7 +226,54 @@ test(
 );
 
 test(
-  "a test that fails in one project at the commit never holds a fix, though its copy in another project passes there",
+  "the check leaves out every commit the default branch holds when it is given that branch, so a stacked branch that merges main is not held to main's own fixes",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    await inScratchRepository(brokenSources, ({ commit, check, git }) => {
+      git("switch", "--quiet", "--create", "parent");
+      const parent = commit("feat: the parent pull request", { "src/c.ts": "parent\n" });
+      git("switch", "--quiet", "--create", "child");
+      git("switch", "--quiet", "main");
+      commit("fix: b on main", {
+        "src/b.ts": "new\n",
+        "tests/b.test.ts": testOf({ "a is still broken": "src/a.ts has broken" }),
+      });
+      git("switch", "--quiet", "child");
+      git("merge", "--quiet", "--no-ff", "--message=merge main", "main");
+
+      expect(check(parent, "HEAD")).toMatchObject({ status: 1, flagged: ["fix: b on main"] });
+      expect(check(parent, "HEAD", "main")).toMatchObject({
+        status: 0,
+        held: [],
+        skipped: [],
+        flagged: [],
+      });
+    });
+  },
+);
+
+test(
+  "the check runs a fix's tests with the checked-out tree's own node_modules/.bin first on PATH, so the vp a test asks for is the release that tree installs",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    await inScratchRepository(brokenSources, ({ base, commit, check }) => {
+      const head = commit("fix: a", {
+        "src/a.ts": "fixed\n",
+        "tests/a.test.ts": testOf({ "a is fixed": "src/a.ts has fixed" }),
+      });
+      const run = check(base, head);
+
+      expect(run.held).toEqual(["fix: a"]);
+      expect(run.pathFirsts.length).toBeGreaterThan(0);
+      for (const first of run.pathFirsts) {
+        expect(first).toMatch(/osechi-fails-first-\d+-[^/]+\/node_modules\/\.bin$/);
+      }
+    });
+  },
+);
+
+test(
+  "a test that fails in one project at the commit never holds a fix, though its copy in another project passes there, and the finding says why it failed",
   { tags: ["rule:commit-fix-fails-first"] },
   async () => {
     await inScratchRepository(brokenSources, ({ base, commit, check }) => {
@@ -233,7 +288,7 @@ test(
 
       expect(run).toMatchObject({ status: 1, held: [], flagged: ["fix: b"] });
       expect(run.stderr).toContain(
-        '"fix: b": not every one of its tests (tests/b.test.ts) passes at the commit, where tests/b.test.ts > b is new fails.',
+        '"fix: b": not every one of its tests (tests/b.test.ts) passes at the commit, where tests/b.test.ts > b is new (expected src/a.ts has fixed) fails.',
       );
     });
   },
@@ -693,7 +748,7 @@ test(
 
 const failsFirstWorkflow = ".github/workflows/fails-first.yml";
 const failsFirstStep =
-  'node scripts/check-fails-first.ts "$PULL_REQUEST_BASE" "$PULL_REQUEST_HEAD"';
+  'node scripts/check-fails-first.ts "$PULL_REQUEST_BASE" "$PULL_REQUEST_HEAD" "$DEFAULT_BRANCH"';
 
 test(
   `${failsFirstWorkflow} runs on each pull request's opening, push and reopening, not on an edit of its text, in a read-only gate job of at most 30 minutes that installs every browser engine and then runs the check over the commits the pull request adds`,
@@ -709,6 +764,7 @@ test(
         env: {
           PULL_REQUEST_BASE: "${{ github.event.pull_request.base.sha }}",
           PULL_REQUEST_HEAD: "${{ github.event.pull_request.head.sha }}",
+          DEFAULT_BRANCH: "refs/remotes/origin/${{ github.event.repository.default_branch }}",
         },
         runsBeforeTheGate: [
           "vp install",

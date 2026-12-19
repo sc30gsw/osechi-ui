@@ -1,7 +1,8 @@
-import fc from "fast-check";
+import { flush } from "solid-js";
+import * as fc from "fast-check";
 import { expect, test } from "vite-plus/test";
 import { createField, type CreateFieldReturn } from "#/src/index.ts";
-import { flush, mount, unmount } from "#/tests/support/harness.ts";
+import { mount, unmount } from "#/tests/support/harness.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 
 type Settings = { validateOnChange: boolean; validateOnBlur: boolean; clearErrorOnChange: boolean };
@@ -155,7 +156,7 @@ test(
   async (context) => {
     await assertProperty(
       context,
-      fc.asyncProperty(
+      fc.property(
         text,
         fc.record({
           validateOnChange: fc.boolean(),

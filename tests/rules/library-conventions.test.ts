@@ -11,7 +11,7 @@ import {
   isWithDefaults,
   librarySourcesOf,
   openLibraryProgram,
-  sharedPropTypes,
+  sharedDefaults,
 } from "#/scripts/component-props.ts";
 import { fileNamedBy } from "#/scripts/subpath.ts";
 import {
@@ -32,6 +32,7 @@ import {
   type Program,
   symbolOf,
   ts,
+  unwrapped,
 } from "#/scripts/syntax.ts";
 import {
   type Component,
@@ -50,7 +51,6 @@ import {
   seams,
   stylesVariable,
   typedSource,
-  unwrapped,
   variablesDefiner,
   variablesFileOf,
 } from "#/tests/support/library-sources.ts";
@@ -321,8 +321,8 @@ function ownPropNames(ownProps: ts.TypeNode | undefined): OwnPropNames {
   };
 }
 
-function optionOf(argument: ts.Expression, name: string): ts.Expression | undefined {
-  if (!ts.isObjectLiteralExpression(argument)) return undefined;
+function optionOf(argument: ts.Expression | undefined, name: string): ts.Expression | undefined {
+  if (argument === undefined || !ts.isObjectLiteralExpression(argument)) return undefined;
   const option = argument.properties.find((property) => staticPropertyName(property) === name);
   return option && ts.isPropertyAssignment(option) ? option.initializer : undefined;
 }
@@ -439,45 +439,13 @@ function overloadProblems(
 
 const controlOption = "control";
 
-function controlPartOf(call: ts.CallExpression): string | undefined {
-  const options = call.arguments[3];
-  if (!options || !ts.isObjectLiteralExpression(options)) return undefined;
-  for (const property of options.properties) {
-    if (
-      ts.isPropertyAssignment(property) &&
-      staticPropertyName(property) === controlOption &&
-      ts.isStringLiteral(property.initializer)
-    ) {
-      return property.initializer.text;
-    }
-  }
-  return undefined;
+function partNamedBy(call: ts.CallExpression, name: string): string | undefined {
+  const option = optionOf(call.arguments[3], name);
+  return option !== undefined && ts.isStringLiteral(option) ? option.text : undefined;
 }
 
 function wrapsALibraryComponent(call: ts.CallExpression): boolean {
-  const options = call.arguments[3];
-  return (
-    options !== undefined &&
-    ts.isObjectLiteralExpression(options) &&
-    options.properties.some(
-      (property) => ts.isPropertyAssignment(property) && staticPropertyName(property) === "wraps",
-    )
-  );
-}
-
-function forwardedPartOf(call: ts.CallExpression): string | undefined {
-  const options = call.arguments[3];
-  if (!options || !ts.isObjectLiteralExpression(options)) return undefined;
-  for (const property of options.properties) {
-    if (
-      ts.isPropertyAssignment(property) &&
-      staticPropertyName(property) === "forwards" &&
-      ts.isStringLiteral(property.initializer)
-    ) {
-      return property.initializer.text;
-    }
-  }
-  return undefined;
+  return optionOf(call.arguments[3], "wraps") !== undefined;
 }
 
 function isLibraryComponent(tag: string): boolean {
@@ -485,7 +453,7 @@ function isLibraryComponent(tag: string): boolean {
 }
 
 function targetOf(fn: ts.FunctionDeclaration, root: JsxTag, call: ts.CallExpression) {
-  const control = controlPartOf(call);
+  const control = partNamedBy(call, controlOption);
   if (control === undefined) return root;
   return (
     jsxTags(fn).find((found) => spreadsOn(found).includes(`${partBinding}("${control}")`)) ??
@@ -530,7 +498,7 @@ function targetProblems(
   call: ts.CallExpression,
   root: JsxTag,
 ): string[] {
-  const forwards = forwardedPartOf(call);
+  const forwards = partNamedBy(call, "forwards");
   if (forwards !== undefined) {
     const spread = `${partBinding}("${forwards}")`;
     const at = jsxTags(fn).find((found) => spreadsOn(found).includes(spread));
@@ -649,7 +617,7 @@ function parameterProblems(name: string, fn: ts.FunctionDeclaration): string[] {
     ...(fn.parameters.length === 1 && (named === "props" || (named === "rawProps" && merged))
       ? []
       : [
-          'take one parameter named "props", or one named "rawProps" that its first statement merges as `const props = withDefaults(defaults, rawProps);`: one const named props, given by withDefaults of parts.ts with that parameter.',
+          'take one parameter named "props", or one named "rawProps" that its first statement merges as `const props = withDefaults(defaults, rawProps);`: one const named props, given by withDefaults of defaults.ts with that parameter.',
         ]),
     ...(parameter?.type?.getText() === parameterType ? [] : [`type props as ${parameterType}.`]),
   ];
@@ -787,7 +755,7 @@ function componentProblems(name: string, source: ts.SourceFile): string[] {
     ),
     ...keptOffRootProblems(name, fn, call, shape),
     ...rootProblems(name, fn, shape, call),
-    ...partProblems(fn, controlPartOf(call), forwardedPartOf(call)),
+    ...partProblems(fn, partNamedBy(call, controlOption), partNamedBy(call, "forwards")),
     ...handSetProblems(fn),
   ];
 }
@@ -867,17 +835,8 @@ const presentWhen = new Set([
   ts.SyntaxKind.ExclamationEqualsToken,
 ]);
 
-function peeled(expression: ts.Expression): ts.Expression {
-  return ts.isParenthesizedExpression(expression) ||
-    ts.isAsExpression(expression) ||
-    ts.isNonNullExpression(expression) ||
-    ts.isSatisfiesExpression(expression)
-    ? peeled(expression.expression)
-    : expression;
-}
-
 function isAbsent(expression: ts.Expression): boolean {
-  const bare = peeled(expression);
+  const bare = unwrapped(expression);
   return (
     bare.kind === ts.SyntaxKind.NullKeyword ||
     (ts.isIdentifier(bare) && bare.text === "undefined") ||
@@ -886,7 +845,7 @@ function isAbsent(expression: ts.Expression): boolean {
 }
 
 function readOf(program: Program, expression: ts.Expression) {
-  const bare = peeled(expression);
+  const bare = unwrapped(expression);
   const read = memberRead(program, bare);
   if (read === undefined) {
     const [declaration] = isValueReference(bare) ? declarationsOf(program, bare) : [];
@@ -930,7 +889,7 @@ function absentBranch(
   readsAProp: ReadsAProp,
   { condition, whenTrue, whenFalse }: ts.ConditionalExpression,
 ): ts.Expression | undefined {
-  const test = peeled(condition);
+  const test = unwrapped(condition);
   if (ts.isPrefixUnaryExpression(test) && test.operator === ts.SyntaxKind.ExclamationToken) {
     return readsAProp(test.operand) && sameRead(program, test.operand, whenFalse)
       ? whenTrue
@@ -943,7 +902,7 @@ function absentBranch(
 }
 
 function fallbacksIn(program: Program, source: ts.SourceFile, isProp: (node: ts.Node) => boolean) {
-  const readsAProp: ReadsAProp = (expression) => isProp(peeled(expression));
+  const readsAProp: ReadsAProp = (expression) => isProp(unwrapped(expression));
   const isLiteral = (expression: ts.Expression | undefined) =>
     expression !== undefined &&
     !readsAProp(expression) &&
@@ -1024,7 +983,7 @@ test(
       const fn = findAncestor(node, ts.isFunctionDeclaration);
       return (
         fn !== undefined &&
-        fileOf(fn) === sharedPropTypes &&
+        fileOf(fn) === sharedDefaults &&
         calls.some((call) => calledDeclaration(program, call) === fn)
       );
     };
@@ -1072,7 +1031,7 @@ test.for(librarySourcesOf().map((file) => [relativePath(file), file] as const))(
         (declaration) =>
           ts.isTypeAliasDeclaration(declaration) &&
           declaration.name.text === mergedTypeName &&
-          fileOf(declaration) === sharedPropTypes,
+          fileOf(declaration) === sharedDefaults,
       );
     };
     const isProp = (node: ts.Node) => {

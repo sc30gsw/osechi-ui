@@ -1,4 +1,4 @@
-import { createRoot } from "solid-js";
+import { createRoot, flush } from "solid-js";
 import { describe, expect, expectTypeOf, test } from "vite-plus/test";
 import {
   createForm,
@@ -8,7 +8,7 @@ import {
   schemaResolver,
   type StandardSchema,
 } from "#/src/index.ts";
-import { flush, mountForm } from "#/tests/support/harness.ts";
+import { mountForm } from "#/tests/support/harness.ts";
 
 type Pending = { value: string; signal: AbortSignal; resolve: (error: string | null) => void };
 
@@ -214,7 +214,7 @@ describe("a newer validation supersedes an older one", () => {
     const field = form.validateField("a");
     form.reset();
 
-    expect(calls.every(({ signal }) => signal.aborted)).toBe(true);
+    expect(calls.map(({ signal }) => signal.aborted)).toStrictEqual([true, true, true]);
     expect(form.isValidating()).toBe(false);
     for (const each of calls) each.resolve("late");
     expect(await whole).toStrictEqual({ hasErrors: false, errors: {}, superseded: true });

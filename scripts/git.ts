@@ -71,6 +71,51 @@ export function isMerge({ parents }: Pick<Commit, "parents">): boolean {
   return parents.length > 1;
 }
 
+export type Push = { localSha: string; remoteRef: string; remoteSha: string | undefined };
+
+const pushLine = /^.* (?<localSha>\S+) (?<remoteRef>\S+) (?<remoteSha>\S+)$/;
+const unsetSha = /^0+$/;
+
+export function pushesIn(text: string): Push[] {
+  return text.split("\n").flatMap((line) => {
+    const { localSha = "", remoteRef = "", remoteSha = "" } = pushLine.exec(line)?.groups ?? {};
+    if (localSha === "" || unsetSha.test(localSha)) return [];
+    return [{ localSha, remoteRef, remoteSha: unsetSha.test(remoteSha) ? undefined : remoteSha }];
+  });
+}
+
+type Hunk = { file: string; deleted: boolean; removed: string[]; added: string[] };
+
+const sidePrefix = /^[ab]\//;
+const noFile = "/dev/null";
+
+export function hunksOf(diff: string): Hunk[] {
+  const hunks: Hunk[] = [];
+  let from = "";
+  let file = "";
+  let deleted = false;
+  let inHunk = false;
+  for (const line of diff.split("\n")) {
+    if (line.startsWith("diff --git ")) {
+      inHunk = false;
+    } else if (!inHunk && line.startsWith("--- ")) {
+      from = line.slice(4).replace(sidePrefix, "");
+    } else if (!inHunk && line.startsWith("+++ ")) {
+      const to = line.slice(4);
+      deleted = to === noFile;
+      file = deleted ? from : to.replace(sidePrefix, "");
+    } else if (line.startsWith("@@")) {
+      inHunk = true;
+      hunks.push({ file, deleted, removed: [], added: [] });
+    } else if (inHunk && line.startsWith("-")) {
+      hunks.at(-1)?.removed.push(line.slice(1));
+    } else if (inHunk && line.startsWith("+")) {
+      hunks.at(-1)?.added.push(line.slice(1));
+    }
+  }
+  return hunks;
+}
+
 type Logged = Omit<Commit, "files"> & { files: string[] };
 
 function loggedOf([
@@ -108,7 +153,7 @@ function loggedIn(output: string): Logged[] {
   return logged;
 }
 
-function logOf(range: string, ...view: readonly string[]): Logged[] {
+function logOf(revisions: readonly string[], ...view: readonly string[]): Logged[] {
   return loggedIn(
     git([
       "log",
@@ -119,16 +164,20 @@ function logOf(range: string, ...view: readonly string[]): Logged[] {
       "--name-only",
       "--no-renames",
       `--format=${recordStart}%x00%H%x00%P%x00%ce%x00%s%x00%(trailers:key=${sessionTrailerKey},valueonly,unfold)`,
-      range,
+      ...revisions,
     ]),
   );
 }
 
-export function commitsBetween(base: string, head: string): Commit[] {
-  const range = `${base}..${head}`;
-  const logged = logOf(range, "--cc");
+export function commitsBetween(
+  base: string,
+  head: string,
+  ...leftOut: readonly string[]
+): Commit[] {
+  const revisions = [`${base}..${head}`, ...leftOut.map((ref) => `^${ref}`)];
+  const logged = logOf(revisions, "--cc");
   const remerged = logged.some(({ parents }) => parents.length === 2)
-    ? logOf(range, "--remerge-diff", "--merges", "--max-parents=2")
+    ? logOf(revisions, "--remerge-diff", "--merges", "--max-parents=2")
     : [];
   const remergedFiles = new Map(remerged.map(({ sha, files }) => [sha, files]));
   return logged.map((commit) => ({

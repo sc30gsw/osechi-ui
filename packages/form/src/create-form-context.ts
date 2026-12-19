@@ -21,7 +21,7 @@ type ContextForm<Values, TransformedValues, Rules> = FormMembers<
  * `FormProvider` takes a `form` and its `children`; `useFormContext()` returns the form of the
  * nearest provider and throws `useFormContext was called outside of FormProvider context`
  * outside one; the third member is `createForm` typed for these values. The provider takes a form
- * with asynchronous rules only when `Rules` has them, as `FormValidateInput<Values>` does, so the
+ * with asynchronous rules only when `Rules` allows them, as `FormValidateInput<Values>` does, so the
  * `validate()` a child reads is typed the way it runs.
  *
  * ```tsx

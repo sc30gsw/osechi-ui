@@ -31,8 +31,10 @@ import {
   buildOutputs,
   coveredCellsOf,
   coveredCodeHeader,
+  coveredCodeHeaderProblems,
   coveredEntriesOf,
   coversPath,
+  featureTestTitleProblems,
   formalSkillPrefix,
   ignoredByGit,
   namedPathIsThere,
@@ -555,19 +557,25 @@ test(
 );
 
 const inlineCode = /`([^`\n]+)`/g;
-const fence = /^\s*```/;
+const openingFence = /^\s*(`{3,}|~{3,})/;
+const closingFence = /^\s*(`{3,}|~{3,})\s*$/;
 const commandSeparator = /&&|\|\||;|\|/;
 const leadingAssignments = /^(?:[A-Z][A-Z0-9_]*=\S*\s+)*/;
 const bareE2eCommand = /^(?:(?:npx|bunx)\s+(?:--yes\s+)?|pnpm\s+(?:exec\s+|dlx\s+)?)?e2e\s+\S/;
 
 function codeOf(text: string): string[] {
-  let fenced = false;
+  let open: string | undefined;
   return text.split("\n").flatMap((line) => {
-    if (fence.test(line)) {
-      fenced = !fenced;
+    if (open === undefined) {
+      open = openingFence.exec(line)?.[1];
+      return open === undefined ? [...line.matchAll(inlineCode)].map(([, code]) => code) : [];
+    }
+    const closing = closingFence.exec(line)?.[1];
+    if (closing !== undefined && closing[0] === open[0] && closing.length >= open.length) {
+      open = undefined;
       return [];
     }
-    return fenced ? [line] : [...line.matchAll(inlineCode)].map(([, code]) => code);
+    return [line, ...[...line.matchAll(inlineCode)].map(([, code]) => code)];
   });
 }
 
@@ -596,6 +604,11 @@ test(
       "Run `E2E_TELEMETRY_DISABLED=1 npx e2e guide setup`.",
       "Bug bash it with `e2e explore`.",
       "```bash\nnpx e2e run apps/a.e2e.ts\n```",
+      "~~~bash\nnpx e2e run apps/a.e2e.ts\n~~~",
+      "## Run `npx e2e doctor` first",
+      "~~~md\nRun `npx e2e run apps/a.e2e.ts`.\n~~~",
+      "- Run it:\n\n  ```bash\n  npx e2e run apps/a.e2e.ts\n  ```",
+      "```\nx\n```bash\nnpx e2e run apps/a.e2e.ts\n```",
     ]) {
       expect(bareE2eCommandsIn(refused), refused).toHaveLength(1);
     }
@@ -606,6 +619,7 @@ test(
       "Read `.agents/skills/e2e/SKILL.md`.",
       "Read the `e2e` skill first.",
       "```bash\nvp run e2e list\n```",
+      "1. Port the test.\n\n    e2e runs it in all three engines.\n",
     ]) {
       expect(bareE2eCommandsIn(passed), passed).toEqual([]);
     }
@@ -708,17 +722,71 @@ test("every covered-code entry of a check skill that names no catalog dependency
   expect(violations).toEqual([]);
 });
 
+test("coveredCodeHeaderProblems refuses a check or formal skill whose Covered code table uses another column header such as Source", () => {
+  const broken =
+    "## Covered code\n\n| Source | What this skill checks |\n| --- | --- |\n| `packages/core/src/a.ts` | A. |\n";
+  const fixed =
+    "## Covered code\n\n| Covered code | What this skill checks |\n| --- | --- |\n| `packages/core/src/a.ts` | A. |\n";
+
+  expect(coveredCodeHeaderProblems("verify-formal-x", broken, repositoryRoot)).toEqual([
+    expect.stringContaining('has no "Covered code" column header'),
+  ]);
+  expect(coveredCodeHeaderProblems("verify-formal-x", fixed, repositoryRoot)).toEqual([]);
+});
+
+test("featureTestTitleProblems refuses a feature line whose quoted test title is not declared in the named test file, and accepts string, template and %s titles", () => {
+  const files: Record<string, string> = {
+    "apps/a/tests/a.test.ts": 'test("kept test", () => {});\n',
+    "apps/a/tests/a.e2e.ts":
+      'test("moved test", () => {});\ntest(`in the ${scheme} scheme`, () => {});\n',
+  };
+  const readTest = (file: string) => files[file];
+  const broken =
+    '- **Moved.** `apps/a/tests/a.test.ts` drives "moved test".\n- **Template.** `apps/a/tests/a.e2e.ts` drives "in the %s scheme".\n';
+  const fixed =
+    '- **Moved.** `apps/a/tests/a.e2e.ts` drives "moved test".\n- **Template.** `apps/a/tests/a.e2e.ts` drives "in the %s scheme".\n';
+
+  expect(
+    featureTestTitleProblems(".agents/skills/verify-a/features/f.md", broken, readTest),
+  ).toEqual([expect.stringContaining('names "moved test" in apps/a/tests/a.test.ts')]);
+  expect(
+    featureTestTitleProblems(".agents/skills/verify-a/features/f.md", fixed, readTest),
+  ).toEqual([]);
+});
+
+test("every check and formal skill's Covered code table uses the Covered code column header so coveredEntriesOf finds at least one entry beyond checks.ts", () => {
+  const violations = checkSkillNames.flatMap((name) =>
+    coveredCodeHeaderProblems(name, skillText(name), repositoryRoot),
+  );
+
+  expect(violations).toEqual([]);
+});
+
+test("every feature file line that names a test file and quoted test titles points at a file that declares those titles", () => {
+  const features = projectSkillDocuments("features/*.md");
+  const violations = features.flatMap(({ path, text }) =>
+    featureTestTitleProblems(path, text, readRepositoryFile),
+  );
+
+  expect(features.length).toBeGreaterThan(0);
+  expect(violations).toEqual([]);
+});
+
+test("stories-loop runs the stories and story spec projects and story-spec.test.ts names the default-value arg fix", () => {
+  expect(rootManifest().scripts?.["stories-loop"]).toBe(
+    'vp test run --project "stories*" --project "story spec" apps/storybook/src apps/storybook/tests/story-spec.test.ts',
+  );
+  expect(read("apps/storybook/tests/story-spec.test.ts")).toContain(
+    "give the default value as an arg in the story whose play checks it",
+  );
+});
+
 function checkedCodeProblems(name: string, text: string, checks: SkillChecks): string[] {
   const where = `.agents/skills/${name}/SKILL.md`;
   const ownChecks = `.agents/skills/${name}/checks.ts`;
   const covered = coveredEntriesOf(text, repositoryRoot, name).filter(
     (entry) => entry !== ownChecks,
   );
-  if (covered.length === 0) {
-    return [
-      `${where}: its \`${coveredCodeHeader}\` column lists no code but its own checks.ts, or has no such column, so a change to the code it checks selects no skill. Give a table a \`${coveredCodeHeader}\` column and list the code it checks.`,
-    ];
-  }
   const models = runsOf(checks).flatMap((run) => (run.tool === "tlc" ? [run.model] : []));
   const modelFiles = [...new Set(models.map(dirname))].flatMap((folder) =>
     globSync(`${folder}/*`, { cwd: repositoryRoot }).filter(isModelFile),
@@ -749,7 +817,7 @@ const accordionChecks: SkillChecks = {
     {
       name: "fixture",
       why: "fixture",
-      edits: [{ file: "packages/core/src/accordion-focus.ts", replace: "old", with: "new" }],
+      edits: [{ file: "packages/core/src/roving-step.ts", replace: "old", with: "new" }],
       steps: [
         {
           run: { tool: "vitest", files: ["tests/formal-differential.test.ts"] },
@@ -769,23 +837,14 @@ const coveredTable = (header: string, ...rows: string[]) =>
 
 test.each([
   [
-    "heads its table Source, so its kernel and model select no skill",
-    coveredTable(
-      "Source",
-      "`packages/core/src/accordion-focus.ts`: `focusStep`",
-      "`formal/accordion`",
-    ),
-    "lists no code but its own checks.ts, or has no such column",
-  ],
-  [
     "leaves out the folder of the model its checks run",
-    coveredTable(coveredCodeHeader, "`packages/core/src/accordion-focus.ts`: `focusStep`"),
+    coveredTable(coveredCodeHeader, "`packages/core/src/roving-step.ts`: `stepPastDisabled`"),
     "no covered-code entry covers formal/accordion/Accordion.tla",
   ],
   [
     "leaves out the kernel a break edits",
     coveredTable(coveredCodeHeader, "`formal/accordion`"),
-    "no covered-code entry covers packages/core/src/accordion-focus.ts, one of kernelModules",
+    "no covered-code entry covers packages/core/src/roving-step.ts, one of kernelModules",
   ],
 ])(
   "the checked-code rule fails a skill that %s",
@@ -806,7 +865,7 @@ test(
         `${formalSkillPrefix}fixture`,
         coveredTable(
           coveredCodeHeader,
-          "`packages/core/src/accordion-focus.ts`: `focusStep`",
+          "`packages/core/src/roving-step.ts`: `stepPastDisabled`",
           "`formal/accordion`",
         ),
         accordionChecks,

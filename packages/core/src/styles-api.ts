@@ -1,7 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { isRecord } from "#/src/box-mod.ts";
 import type { OsechiTheme } from "#/src/create-theme.ts";
-import { declarations } from "#/src/style-props.ts";
 
 export type PartRecord<Styles, V> = { readonly [Part in keyof Styles]?: V };
 
@@ -78,7 +77,86 @@ export function varsOf(
   );
 }
 
-function piecesOf(given: unknown, theme: OsechiTheme): (JSX.CSSProperties | string)[] {
+export type Style = JSX.CSSProperties | string;
+
+type Declaration = readonly [property: string, value: string | number];
+
+const styleToken =
+  /\/\*[\s\S]*?(?:\*\/|$)|(["'])(?:\\(?:\r\n|[\s\S])|(?!\1)[^\\\n\r\f])*(\1|[\n\r\f]|)|\\[\s\S]?|(?<![-\w\u0080-\uffff])url\(\s*(?!["'\s])(?:\\[\s\S]|[^\\)])*(\)?)|[^"'/;()[\]{}\\u]+|[\s\S]/gi;
+
+const closerOf = new Map([
+  ["(", ")"],
+  ["[", "]"],
+  ["{", "}"],
+]);
+
+function writtenToken([token, quote, quoteEnd, urlEnd]: RegExpMatchArray): string {
+  if (token.startsWith("/*")) return " ";
+  if (token === "\\") return "";
+  if (quoteEnd === "") return `${token}${quote}`;
+  return urlEnd === "" ? `${token})` : token;
+}
+
+const escapeAtEnd = /(?<!\\)(?:\\\\)*\\$/;
+
+function trimmed(text: string): string {
+  const inner = text.trim();
+  return escapeAtEnd.test(inner) ? text.trimStart().slice(0, inner.length + 1) : inner;
+}
+
+function declarationsIn(text: string): (readonly [property: string, value: string])[] {
+  const written = [""];
+  const dropped = new Set<number>();
+  const open: string[] = [];
+  for (const match of text.matchAll(styleToken)) {
+    const [token, quote, quoteEnd] = match;
+    if (token === ";" && open.length === 0) {
+      written.push("");
+      continue;
+    }
+    const closer = closerOf.get(token);
+    if (closer !== undefined) open.push(closer);
+    else if (token === open.at(-1)) open.pop();
+    if (quote !== undefined && quoteEnd !== quote && quoteEnd !== "") {
+      dropped.add(written.length - 1);
+    }
+    written[written.length - 1] += writtenToken(match);
+  }
+  written[written.length - 1] += open.reverse().join("");
+  return written.flatMap((declaration, index): (readonly [string, string])[] => {
+    if (dropped.has(index)) return [];
+    const colon = declaration.indexOf(":");
+    const property = trimmed(declaration.slice(0, colon));
+    const value = trimmed(declaration.slice(colon + 1));
+    const valued = value !== "" || property.startsWith("--");
+    return colon === -1 || property === "" || !valued ? [] : [[property, value]];
+  });
+}
+
+function presentEntries(style: JSX.CSSProperties): Declaration[] {
+  return Object.entries(style).flatMap(([property, value]): Declaration[] =>
+    value === undefined || value === null ? [] : [[property, value]],
+  );
+}
+
+function writtenDeclarations(style: Style): string[] {
+  return (typeof style === "string" ? declarationsIn(style) : presentEntries(style)).map(
+    ([property, value]) => `${property}:${value}`,
+  );
+}
+
+export function objectStyleOf(style: unknown): JSX.CSSProperties {
+  if (typeof style !== "string") return stylesOf(style);
+  return inOrder(
+    declarationsIn(style).flatMap(([property, value]) => {
+      const kept = trimmed(value.replace(/!\s*important$/i, ""));
+      if (property.startsWith("--")) return [{ [property]: kept === "" ? " " : kept }];
+      return kept === "" ? [] : [{ [property.toLowerCase()]: kept }];
+    }),
+  );
+}
+
+function piecesOf(given: unknown, theme: OsechiTheme): Style[] {
   if (Array.isArray(given)) return given.flatMap((each: unknown) => piecesOf(each, theme));
   if (typeof given === "function") return piecesOf(applied(given, theme), theme);
   if (typeof given === "string") return [given];
@@ -87,20 +165,36 @@ function piecesOf(given: unknown, theme: OsechiTheme): (JSX.CSSProperties | stri
 
 export function inOrder(objects: readonly JSX.CSSProperties[]): JSX.CSSProperties {
   const merged: JSX.CSSProperties = {};
-  for (const [property, value] of objects.flatMap((object) => Object.entries(object))) {
+  for (const [property, value] of objects.flatMap(presentEntries)) {
     Reflect.deleteProperty(merged, property);
     Reflect.set(merged, property, value);
   }
   return merged;
 }
 
-export function styleOf(
-  given: unknown,
-  theme: OsechiTheme,
-): JSX.CSSProperties | string | undefined {
-  const pieces = piecesOf(given, theme);
-  if (pieces.length === 0) return undefined;
-  const objects = pieces.filter((piece) => typeof piece !== "string");
-  if (objects.length === pieces.length) return inOrder(objects);
-  return pieces.map((piece) => (typeof piece === "string" ? piece : declarations(piece))).join(";");
+export function mergedStyle(pieces: readonly (Style | undefined)[]): Style | undefined {
+  const given = pieces.filter((piece) => piece !== undefined);
+  if (given.length === 0) return undefined;
+  if (given.some((piece) => typeof piece === "string"))
+    return given.flatMap(writtenDeclarations).join(";");
+  return inOrder(given.map(stylesOf));
+}
+
+export function styleOf(given: unknown, theme: OsechiTheme): Style | undefined {
+  return mergedStyle(piecesOf(given, theme));
+}
+
+export function withConsumerStyle(
+  own: JSX.CSSProperties,
+  consumer?: Style,
+  kept: JSX.CSSProperties = {},
+): Style | undefined {
+  if (
+    consumer === undefined &&
+    Object.keys(own).length === 0 &&
+    presentEntries(kept).length === 0
+  ) {
+    return undefined;
+  }
+  return mergedStyle([own, consumer, kept]);
 }

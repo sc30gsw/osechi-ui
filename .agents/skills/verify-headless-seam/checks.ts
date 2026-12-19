@@ -3,11 +3,16 @@ import { skillChecks } from "#/scripts/skill-checks.ts";
 const seamTests = [
   "packages/core/tests/headless.test.tsx",
   "packages/core/tests/button-server.test.tsx",
-  "apps/playground/tests/behaviour-seam.test.ts",
+  "packages/core/tests/bound-pair.browser.test.tsx",
+  "packages/core/tests/style-string.test.tsx",
 ];
 
 export default skillChecks({
-  run: [{ tool: "check" }, { tool: "vitest", files: seamTests, seed: 2129404205 }],
+  run: [
+    { tool: "check" },
+    { tool: "vitest", files: seamTests, seed: 2129404205 },
+    { tool: "e2e", files: ["apps/playground/tests/behaviour-seam.e2e.ts"], seed: 2129404205 },
+  ],
   breaks: [
     {
       name: "the SDK's props merge first",
@@ -34,8 +39,8 @@ export default skillChecks({
       edits: [
         {
           file: "packages/core/src/headless.ts",
-          replace: "return withConsumerStyle(yielded, styled.style as Style, kept);",
-          with: "return withConsumerStyle({ ...yielded, ...kept }, styled.style as Style);",
+          replace: "return withConsumerStyle(yielded, styled.style as Style | undefined, kept);",
+          with: "return withConsumerStyle({ ...yielded, ...kept }, styled.style as Style | undefined);",
         },
       ],
       steps: [

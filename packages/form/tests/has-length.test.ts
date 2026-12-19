@@ -15,7 +15,7 @@ test("hasLength passes a value whose length is the one given or within the bound
   for (const value of ["t", "te", "tes", [1, 2], { length: 3 }]) expect(between(value)).toBeNull();
 });
 
-test("hasLength fails a value of another length, a string too long once trimmed, and a value with no length", () => {
+test("hasLength fails a value of another length, a string too short once trimmed, and a value with no length", () => {
   const exact = hasLength(3, error);
   const atLeast = hasLength({ min: 2 }, error);
   const atMost = hasLength({ max: 3 }, error);
@@ -24,7 +24,9 @@ test("hasLength fails a value of another length, a string too long once trimmed,
   for (const value of ["test", [1, 2, 3, 4], { length: 5 }, null, undefined, {}]) {
     expect(exact(value)).toBe(error);
   }
-  for (const value of ["t", "", " ", [1], { length: 0 }]) expect(atLeast(value)).toBe(error);
+  for (const value of ["t", "", " ", " t ", [1], { length: 0 }]) {
+    expect(atLeast(value)).toBe(error);
+  }
   for (const value of ["test", "test-1", [1, 2, 3, 4, 5], { length: 4 }]) {
     expect(atMost(value)).toBe(error);
   }

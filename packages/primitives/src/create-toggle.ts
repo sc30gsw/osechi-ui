@@ -3,7 +3,6 @@ import { accessUntracked } from "#/src/internal-access.ts";
 import { createValue } from "#/src/internal-value.ts";
 import type { ReadOnce } from "#/src/types.ts";
 
-/** What `toggle` takes: nothing to move to the next option, an option, or an updater that returns one. */
 export type ToggleRequest<T> = T | ((current: T) => T);
 
 export type ToggleReturn<T> = [value: Accessor<T>, toggle: (next?: ToggleRequest<T>) => void];
@@ -16,8 +15,8 @@ export type ToggleReturn<T> = [value: Accessor<T>, toggle: (next?: ToggleRequest
  * that option, and the next `toggle()` continues from there. `toggle(updater)` moves to the option
  * that the updater returns for the current value. A value that is not one of the options changes
  * nothing, and so does the current value. Each request decides on the value staged by the requests
- * before it in the same tick; a request that changes nothing writes nothing and calls nothing. So
- * `toggle(); toggle()` with two options ends where it started.
+ * before it in the same tick; a request that changes nothing writes nothing. So `toggle(); toggle()`
+ * with two options ends where it started.
  *
  * ```ts
  * const [theme, toggleTheme] = createToggle(["light", "dark", "contrast"]);

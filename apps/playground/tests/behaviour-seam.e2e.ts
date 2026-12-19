@@ -1,6 +1,6 @@
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import {
   BEHAVIOUR_SDK_LAYER,
   LIBRARY_CASCADE_LAYER,
@@ -256,7 +256,7 @@ describe("behaviour seam", () => {
       const page = playwrightPage(hydrated);
       const values = page.getByRole("textbox", { name: "Tab values" });
       await assertPropertyWithin(
-        fc.asyncProperty(tabValues, async (drawn) => {
+        fc.property(tabValues, async (drawn) => {
           await values.fill(JSON.stringify(drawn));
 
           await expect

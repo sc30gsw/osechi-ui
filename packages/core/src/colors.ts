@@ -22,6 +22,7 @@ import type { CssColorFunction, CssColorKeyword, HexDigit } from "#/src/css-colo
 import { warnInTheBrowserDuringDevelopment } from "#/src/development-warning.ts";
 import type { Resolved, Resolver } from "#/src/style-props.ts";
 
+/** @public */
 export type OsechiColor =
   | Palette
   | `${Palette}.${Shade}`
@@ -29,6 +30,7 @@ export type OsechiColor =
   | `#${HexDigit}${HexDigit}${HexDigit}${string}`
   | `${CssColorFunction}(${string})`;
 
+/** @public */
 export type OsechiGradient = {
   /** A palette gives its solid shade. */
   from?: OsechiColor;
@@ -37,10 +39,11 @@ export type OsechiGradient = {
   deg?: number;
 };
 
+/** @public */
 export type ColorProps<Variant extends ColorVariant = ColorVariant> = {
   color?: OsechiColor;
   variant?: Variant;
-  /** On unless `false`; given here, it wins over the theme's `autoContrast`, which applies when it is not given: the text on a solid colour is the one that meets its contrast, a palette's own text or black or white for a shade or any other colour; `false` makes it the theme's white. */
+  /** The theme's `autoContrast` unless given. On, the text on a solid colour is the one that meets its contrast: a palette's own text, or black or white for a shade or any other colour. `false` makes it the theme's white. */
   autoContrast?: boolean;
 } & ("gradient" extends Variant
   ? {

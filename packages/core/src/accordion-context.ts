@@ -2,12 +2,15 @@ import type { JSX } from "@solidjs/web";
 import { createContext, useContext } from "solid-js";
 import type { accordion, Behaviour } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
-import type { Carrier } from "#/src/parts.ts";
+import type { Carrier } from "#/src/carried-styling.ts";
 
+/** @public */
 export type AccordionVariant = "default" | "contained" | "filled" | "separated";
 
+/** @public */
 export type AccordionChevronPosition = "left" | "right";
 
+/** @public */
 export type AccordionHeadingOrder = 2 | 3 | 4 | 5 | 6;
 
 export type AccordionCarriedPart =

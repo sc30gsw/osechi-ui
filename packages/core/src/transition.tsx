@@ -10,6 +10,7 @@ import {
   transitionStyles,
 } from "#/src/transitions.ts";
 
+/** @public */
 export type TransitionProps = {
   /** Whether the child is shown: a change runs the enter or the exit transition. */
   mounted: boolean;
@@ -31,7 +32,7 @@ export type TransitionProps = {
   onEntered?: () => void;
   onExit?: () => void;
   onExited?: () => void;
-  /** Renders the child once each time it is shown; the child reads its style through the accessor, which follows the phase of the transition. Under `prefers-reduced-motion: reduce` the child is shown and hidden with no transition, after any delay. */
+  /** Renders the child each time it is shown, or once with `keepMounted`; the child reads its style through the accessor, which follows the phase of the transition. Under `prefers-reduced-motion: reduce` the child is shown and hidden with no transition, after any delay. */
   children: (style: () => JSX.CSSProperties) => JSX.Element;
 };
 
@@ -39,6 +40,7 @@ const defaults = defaultsOf<TransitionProps>()({ transition: "fade", duration: d
 
 const settled = (mounted: boolean): TransitionPhase => (mounted ? "entered" : "exited");
 
+/** @public */
 export function Transition(rawProps: TransitionProps): JSX.Element {
   const props = withDefaults(defaults, rawProps);
   const { durationOf, delayOf } = createTransitionTiming(props);

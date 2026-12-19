@@ -1,5 +1,5 @@
 import { render } from "@solidjs/web";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { type Accessor, createSignal, onCleanup } from "solid-js";
 import { expect, test } from "vite-plus/test";
 import { server, userEvent } from "vite-plus/test/browser";
@@ -539,7 +539,7 @@ test(
   async (context) => {
     await assertProperty(
       context,
-      fc.asyncProperty(
+      fc.property(
         fc.array(fc.constantFrom(...kinds), { minLength: 0, maxLength: 4 }),
         fc.array(step, { minLength: 1, maxLength: 12 }),
         fc.boolean(),

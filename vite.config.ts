@@ -53,14 +53,6 @@ const preBundledForSpecTests = [
   "vite-plus/test/browser",
 ];
 const propertyRunner = "tests/support/properties.ts";
-const fastCheckRunners = [
-  "assert",
-  "check",
-  "configureGlobal",
-  "installGlobalPlugin",
-  "sample",
-  "statistics",
-];
 const programModules = [
   "**/scripts/syntax.ts",
   "**/scripts/syntax/program.ts",
@@ -68,7 +60,6 @@ const programModules = [
   "#/scripts/syntax/program.ts",
 ];
 const openProgramsInTheRules = `Open a TypeScript program only in a test under tests/rules, which the rules project runs before every browser engine, or in a module under ${programOpeners.slice(1).join(", ")}.`;
-const runPropertiesThroughTheWrapper = `Run a property with assertProperty from ${propertyRunner}, which gives it the time limit of the test that runs it and makes a failure report its seed, path and counterexample.`;
 
 const functionSpecDocuments = ["packages/core/spec/[A-Z]*.ts", "packages/core/spec/foundations.ts"];
 const lookSpecDocuments = [
@@ -135,11 +126,6 @@ const runnerOnlyInItsTests = {
   message: `Only ${specRunnerImporters.join(", ")} import the spec runner and its comparison.`,
 };
 
-const fastCheckRunnersOnlyThroughTheWrapper = {
-  name: "fast-check",
-  importNames: fastCheckRunners,
-  message: runPropertiesThroughTheWrapper,
-};
 const openProgramsOnlyInTheirOwn = {
   group: programModules,
   importNames: ["openProgram"],
@@ -147,7 +133,6 @@ const openProgramsOnlyInTheirOwn = {
 };
 type RestrictedPath = {
   name: string;
-  importNames?: string[];
   allowImportNames?: string[];
   message: string;
 };
@@ -183,7 +168,6 @@ function specDocumentImports(imports: readonly string[], why: string): ImportRes
   });
 }
 
-const restrictedPaths: RestrictedPath[] = [fastCheckRunnersOnlyThroughTheWrapper];
 const restrictedPatterns: RestrictedPattern[] = [openProgramsOnlyInTheirOwn];
 
 function restrictedImports({
@@ -194,7 +178,7 @@ function restrictedImports({
   return [
     "error",
     {
-      paths: [...restrictedPaths, ...paths],
+      paths,
       patterns: [...(opensPrograms ? [] : restrictedPatterns), ...patterns],
     },
   ];
@@ -412,20 +396,14 @@ export default defineConfig({
       "import/no-duplicates": "error",
       "unicorn/no-array-for-each": "error",
       "no-restricted-imports": restrictedImports({}),
-      "no-restricted-properties": [
-        "error",
-        ...fastCheckRunners.map((property) => ({
-          object: "fc",
-          property,
-          message: runPropertiesThroughTheWrapper,
-        })),
-      ],
+      "osechi/no-fast-check-runner": "error",
     },
     overrides: [
       {
         files: productSources,
         rules: {
           "osechi/no-effect-writes-signal": "error",
+          "osechi/no-module-scope-jsx": "error",
           "osechi/no-module-scope-reactive": "error",
           "osechi/no-module-scope-let": "error",
           "osechi/no-prop-seeded-state": "error",
@@ -508,7 +486,7 @@ export default defineConfig({
       },
       {
         files: [propertyRunner],
-        rules: { "no-restricted-imports": "off", "no-restricted-properties": "off" },
+        rules: { "osechi/no-fast-check-runner": "off" },
       },
       {
         files: ["scripts/**", "packages/*/build.mjs"],

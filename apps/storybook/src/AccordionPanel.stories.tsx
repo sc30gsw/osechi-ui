@@ -3,6 +3,7 @@ import { argTypesOf } from "virtual:story-controls";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 import type { ComponentMeta, ComponentStory } from "#/story-meta.ts";
 import { configuratorOf } from "#/configurator-story.tsx";
+import { closedPanelDisplay } from "#/story-plays.ts";
 
 const meta = {
   component: Accordion.Panel,
@@ -32,14 +33,6 @@ const settling = { timeout: 3000 };
 
 function returnsControl(canvas: Canvas): HTMLElement {
   return canvas.getByRole("button", { name: "Returns" });
-}
-
-function closedPanelDisplay(display: string): Story["play"] {
-  return async ({ canvas }) => {
-    const panel = canvas.getByText("Returns panel").parentElement;
-    await expect(panel).toHaveAttribute("hidden");
-    await expect(panel?.style.display).toBe(display);
-  };
 }
 
 export const Configurator: Story = configuratorOf(meta);

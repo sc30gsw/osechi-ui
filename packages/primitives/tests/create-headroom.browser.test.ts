@@ -1,7 +1,6 @@
 import * as fc from "fast-check";
 import { createSignal } from "solid-js";
-import { afterEach, expect, onTestFinished, test, vi } from "vite-plus/test";
-import { page } from "vite-plus/test/browser";
+import { afterEach, expect, test, vi } from "vite-plus/test";
 import { createHeadroom, type HeadroomOptions, type HeadroomReturn } from "#/src/index.ts";
 import { flush, mount, unmount } from "#/tests/support/browser-harness.ts";
 import { applied, onScrollGrid, type ScrollStub, stubbedScroll } from "#/tests/support/scroll.ts";
@@ -13,17 +12,9 @@ afterEach(() => {
 
 async function scrolled(scroll: ScrollStub, positions: number[]): Promise<void> {
   for (const y of positions) {
-    scroll.to(y);
+    await scroll.to(y);
     await applied();
   }
-}
-
-async function engineResizes(cause: () => Promise<void>): Promise<void> {
-  const resized = new Promise<void>((resolve) => {
-    window.addEventListener("resize", () => resolve(), { once: true });
-  });
-  await cause();
-  await resized;
 }
 
 function headroomWithCalls(options: HeadroomOptions = {}) {
@@ -88,16 +79,6 @@ test("each scroll moves it by its own distance and direction", async () => {
   expect(headroom.scrollProgress()).toBe(0.5);
   await scrolled(scroll, [75]);
   expect(headroom.scrollProgress()).toBe(0.25);
-});
-
-test("a scroll the drive sends just after the engine resized the page still reaches it, because the drive waits out the resize's settle", async () => {
-  const scroll = stubbedScroll(0);
-  const headroom = mount(() => createHeadroom({ fixedAt: 0, scrollDistance: 100 }));
-  onTestFinished(() => page.viewport(414, 896));
-
-  await engineResizes(() => page.viewport(500, 400));
-  await scrolled(scroll, [50]);
-  expect(headroom.scrollProgress()).toBe(0.5);
 });
 
 test("a page already scrolled past fixedAt when it goes live starts hidden", () => {
@@ -237,7 +218,7 @@ function scrollTo(y: number): fc.AsyncCommand<Model, Real> {
   return {
     check: () => true,
     run: async (model, real) => {
-      real.scroll.to(y);
+      await real.scroll.to(y);
       await applied();
       const next = movedTo(model, y);
       model.calls.push(...callsBetween(model.state, next));
@@ -305,7 +286,7 @@ test("for every generated sequence of scroll positions, the documented rules hol
         const at = { y: setup.start };
         for (const y of positions) {
           const before = { progress: headroom.scrollProgress(), calls: calls.length };
-          scroll.to(y);
+          await scroll.to(y);
           await applied();
           const progress = headroom.scrollProgress();
           const step = `a scroll from ${at.y} to ${y}`;

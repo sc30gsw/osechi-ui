@@ -6,42 +6,49 @@ import { nextTask, reported, stylesheetArrives } from "#/tests/support/dom.ts";
 import { replaced } from "#/tests/support/replace.ts";
 
 export type ScrollStub = {
-  to: (y: number) => void;
+  to: (y: number) => Promise<void>;
+  toAtOnce: (y: number) => void;
   resize: () => void;
   restore: () => void;
 };
 
 const scrollGrid = 25;
 
-const engineResize = { at: Number.NEGATIVE_INFINITY };
-const sends = { queue: Promise.resolve(), waiting: 0 };
+const settleArmedBy = { at: Number.NEGATIVE_INFINITY };
 
 window.addEventListener("resize", (event) => {
   if (!event.isTrusted) return;
-  engineResize.at = performance.now();
+  settleArmedBy.at = performance.now();
   setTimeout(() => {
-    engineResize.at = performance.now();
+    settleArmedBy.at = performance.now();
   }, 0);
 });
 
 function engineResizeSettlesIn(): number {
-  return engineResize.at + resizeSettleMs - performance.now();
+  return settleArmedBy.at + resizeSettleMs - performance.now();
 }
 
-function sentOnceTheEngineResizeSettles(send: () => void): void {
-  if (sends.waiting === 0 && engineResizeSettlesIn() <= 0) {
-    send();
-    return;
+export async function engineResizeSettled(): Promise<void> {
+  while (engineResizeSettlesIn() > 0) {
+    await new Promise((resolve) => setTimeout(resolve, engineResizeSettlesIn() + 1));
   }
-  sends.waiting += 1;
-  sends.queue = sends.queue.then(async () => {
-    while (engineResizeSettlesIn() > 0) {
-      await new Promise((resolve) => setTimeout(resolve, engineResizeSettlesIn() + 1));
-    }
-    send();
-    sends.waiting -= 1;
-  });
+  await nextTask();
 }
+
+export async function engineResizedBy(cause: () => Promise<void>): Promise<void> {
+  let resized = false;
+  window.addEventListener(
+    "resize",
+    () => {
+      resized = true;
+    },
+    { once: true },
+  );
+  await cause();
+  await reported(() => resized, "the resize event of the viewport change");
+}
+
+export const testViewport = { width: 414, height: 896 };
 
 export function onScrollGrid(steps: number): fc.Arbitrary<number> {
   return fc.integer({ min: 0, max: steps }).map((step) => step * scrollGrid);
@@ -53,13 +60,16 @@ export function stubbedScroll(start: number): ScrollStub {
     for (const undo of restores.splice(0).reverse()) undo();
   };
   onTestFinished(restore);
+  const toAtOnce = (y: number) => {
+    restores.push(replaced(window, "scrollY", y));
+    window.dispatchEvent(new Event("scroll"));
+  };
   return {
-    to: (y) => {
-      sentOnceTheEngineResizeSettles(() => {
-        restores.push(replaced(window, "scrollY", y));
-        window.dispatchEvent(new Event("scroll"));
-      });
+    to: async (y) => {
+      await engineResizeSettled();
+      toAtOnce(y);
     },
+    toAtOnce,
     resize: () => {
       window.dispatchEvent(new Event("resize"));
     },
@@ -68,7 +78,6 @@ export function stubbedScroll(start: number): ScrollStub {
 }
 
 export async function applied(): Promise<void> {
-  await sends.queue;
   await nextTask();
   flush();
 }

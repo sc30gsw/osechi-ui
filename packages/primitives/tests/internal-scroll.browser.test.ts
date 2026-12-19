@@ -1,11 +1,14 @@
-import { afterEach, expect, test, vi } from "vite-plus/test";
+import { afterEach, expect, onTestFinished, test, vi } from "vite-plus/test";
+import { page } from "vite-plus/test/browser";
 import { createScrollFold, resizeSettleMs, type ScrollMove } from "#/src/internal-scroll.ts";
 import { mount, unmount } from "#/tests/support/browser-harness.ts";
 import { engineWait } from "#/tests/support/dom.ts";
 import {
   applied,
+  engineResizedBy,
   scrolledDownATallPage,
   stubbedScroll,
+  testViewport,
   theEngineScrollsAsAStylesheetShortens,
 } from "#/tests/support/scroll.ts";
 
@@ -29,7 +32,7 @@ test("the fold starts from the position it goes live at, steps on each scroll of
   const seen = moves();
 
   for (const y of [40, 40, 20]) {
-    scroll.to(y);
+    await scroll.to(y);
     await applied();
   }
   expect(seen()).toEqual([
@@ -45,12 +48,23 @@ test("scrolls are ignored from a resize until it settles, one just before that i
 
   scroll.resize();
   vi.advanceTimersByTime(resizeSettleMs - 1);
-  scroll.to(600);
+  scroll.toAtOnce(600);
   vi.advanceTimersByTime(1);
-  scroll.to(620);
+  scroll.toAtOnce(620);
   vi.useRealTimers();
   await applied();
   expect(seen()).toEqual([{ from: 600, to: 620 }]);
+});
+
+test("a scroll the drive sends just after the engine resized the page reaches the fold, because the drive waits out the resize's settle", async () => {
+  const scroll = stubbedScroll(0);
+  const seen = moves();
+  onTestFinished(() => page.viewport(testViewport.width, testViewport.height));
+
+  await engineResizedBy(() => page.viewport(500, 400));
+  await scroll.to(40);
+  await applied();
+  expect(seen()).toEqual([{ from: 0, to: 40 }]);
 });
 
 test("disposing the owner before a resize settles clears the timer", async () => {
@@ -59,7 +73,7 @@ test("disposing the owner before a resize settles clears the timer", async () =>
 
   scroll.resize();
   unmount();
-  scroll.to(10);
+  await scroll.to(10);
   await applied();
 });
 

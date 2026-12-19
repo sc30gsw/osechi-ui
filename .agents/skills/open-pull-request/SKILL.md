@@ -19,10 +19,11 @@ Before each commit, follow `/deslop` over the diff of the working tree against `
 
 ## 1. Verify
 
-CI runs on the pull request only (Q407). Run no CI job here beyond the cheap check below: not `vp run verify` (Q268), the rules and component spec projects, the whole core node suite, an e2e file, fallow or a check skill's `Run it`. Run the tests the branch adds or changes while you write them.
+CI runs on the pull request only (Q407). Run no CI job here beyond the cheap check below: not `vp run verify` (Q268), the rules and component spec projects, the whole core node suite, an e2e file or a check skill's `Run it`. Run the tests the branch adds or changes while you write them, and fallow's audit of the changed files.
 
 ```bash
 vp check --deny-warnings
+vp run fallow:audit origin/<base branch>
 ```
 
 Then push and open the pull request at once, as step 7 says: its base, its title's duplicate check and `gh pr create`, with a body as far as you know it, so CI starts while steps 2 to 6 go on. When it is already open, push. After each push, read each CI job at its head and fix from its log. The `text` job stays red until step 7 fills in the body.

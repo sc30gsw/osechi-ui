@@ -19,7 +19,7 @@ import {
   waitForGate,
 } from "#/scripts/gate.ts";
 import { onEveryPullRequest, triggerProblems } from "#/tests/support/triggers.ts";
-import { type Workflow, gateJobProblems, workflowAt } from "#/tests/support/workflows.ts";
+import { type Workflow, vitePlusVersionProblems, workflowAt } from "#/tests/support/workflows.ts";
 import { repositoryRoot, workflowFiles } from "#/tests/support/workspace.ts";
 
 const head = "a".repeat(40);
@@ -304,18 +304,28 @@ describe("the gate workflow and the checks it names", () => {
       expect(job?.if).toBe("${{ always() }}");
       expect(job?.permissions).toEqual({ contents: "read", statuses: "read" });
       expect(Number(job?.["timeout-minutes"]) * 60_000).toBeGreaterThan(gateDeadline);
-      expect(
-        gateJobProblems(workflow, gateName, gateStep, {
-          jobKeys: ["needs", "if"],
-          checkoutWith: { ref: "${{ github.event.pull_request.base.sha }}" },
-          env: {
-            GITHUB_TOKEN: "${{ github.token }}",
-            NEEDS: "${{ toJSON(needs) }}",
-            PULL_REQUEST: "${{ github.event.pull_request.number }}",
-            PULL_REQUEST_HEAD: "${{ github.event.pull_request.head.sha }}",
-          },
-        }),
-      ).toEqual([]);
+      expect(Object.keys(job ?? {}).sort()).toEqual(
+        ["if", "needs", "permissions", "runs-on", "steps", "timeout-minutes"].sort(),
+      );
+      const [checkout, setup, run, ...rest] = job?.steps ?? [];
+      expect(rest).toEqual([]);
+      expect(checkout?.uses?.startsWith("actions/checkout@")).toBe(true);
+      expect(checkout?.with).toEqual({
+        ref: "${{ github.event.pull_request.base.sha }}",
+        "fetch-depth": 0,
+        "persist-credentials": false,
+      });
+      expect(setup?.uses?.startsWith("voidzero-dev/setup-vp@")).toBe(true);
+      expect(vitePlusVersionProblems({ jobs: { [gateName]: { steps: [setup ?? {}] } } })).toEqual(
+        [],
+      );
+      expect(run?.run).toBe(gateStep);
+      expect(run?.env).toEqual({
+        GITHUB_TOKEN: "${{ github.token }}",
+        NEEDS: "${{ toJSON(needs) }}",
+        PULL_REQUEST: "${{ github.event.pull_request.number }}",
+        PULL_REQUEST_HEAD: "${{ github.event.pull_request.head.sha }}",
+      });
     },
   );
 

@@ -113,7 +113,7 @@ export default skillChecks({
     {
       name: "Select none keeps focus",
       why: "An app that selects none takes focus off every tab, which the value rule reads.",
-      edits: [{ file: controlled, replace: "  /\\ value' = Null\n  /\\ focused' = Null\n  /\\ stop' = 0\n  /\\ UNCHANGED <<size, follows, refused, asked>>", with: "  /\\ value' = Null\n  /\\ stop' = 0\n  /\\ UNCHANGED <<size, follows, refused, asked, focused>>" }],
+      edits: [{ file: controlled, replace: "  /\\ value' = Null\n  /\\ focused' = Null\n  /\\ UNCHANGED <<size, follows, refused, asked>>", with: "  /\\ value' = Null\n  /\\ UNCHANGED <<size, follows, refused, asked, focused>>" }],
       steps: [{ run: { tool: "tlc", model: controlled }, expect: { fail: [{ file: controlled, saying: "Action property theValueChangesOnlyAsTheAppDecides is violated" }] } }],
     },
     {

@@ -166,6 +166,22 @@ export function lockHashOf(folder: string, files: readonly string[] = lockFilesO
   return hash.digest("hex");
 }
 
+function shippedCopyProblems(
+  root: string,
+  name: string,
+  hash: string,
+  source: string,
+  revendor: string,
+): string[] {
+  const shipping = lockedSourcePackages[source];
+  if (shipping === undefined) return [];
+  const shipped = join(root, shipping.folder, "skills", name);
+  if (!existsSync(shipped) || lockHashOf(shipped) === hash) return [];
+  return [
+    `${skillDirectories[0]}/${name}: it differs from the copy the installed ${shipping.pack} package ships, so it documents another release. Record the upstream commit of the pinned release in ${skillsLockFile}, then: ${revendor}`,
+  ];
+}
+
 export function vendoredSkillProblems(root: string): string[] {
   const [agentsDirectory, linksDirectory] = skillDirectories;
   return Object.entries(lockedSkills(root)).flatMap(([name, locked]) => {
@@ -184,11 +200,6 @@ export function vendoredSkillProblems(root: string): string[] {
       lstatSync(link).isSymbolicLink() &&
       readlinkSync(link) === `../../${agentsDirectory}/${name}`;
     const hash = lockHashOf(folder, skillFilesOf(root, `${agentsDirectory}/${name}`));
-    const shipping = lockedSourcePackages[source];
-    const shipped =
-      shipping === undefined
-        ? undefined
-        : { pack: shipping.pack, folder: join(root, shipping.folder, "skills", name) };
     return [
       ...(linked
         ? []
@@ -200,11 +211,7 @@ export function vendoredSkillProblems(root: string): string[] {
         : [
             `${agentsDirectory}/${name}: its files hash to ${hash}, not the ${computedHash} ${skillsLockFile} records, so it changed since it was vendored. ${revendor}`,
           ]),
-      ...(shipped !== undefined && existsSync(shipped.folder) && lockHashOf(shipped.folder) !== hash
-        ? [
-            `${agentsDirectory}/${name}: it differs from the copy the installed ${shipped.pack} package ships, so it documents another release. Record the upstream commit of the pinned release in ${skillsLockFile}, then: ${revendor}`,
-          ]
-        : []),
+      ...shippedCopyProblems(root, name, hash, source, revendor),
     ];
   });
 }

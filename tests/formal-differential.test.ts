@@ -64,7 +64,7 @@ test.each(reachedStates)(
   },
 );
 
-test("TLC passes ControlledTabs and reaches 578 states, 862 before a clicked tab held the tab stop while it has focus", async () => {
+test("TLC passes ControlledTabs and reaches 578 states: a list of 2 to 4 tabs, an app that follows or holds, a refused tab or none, a value, the focused tab and the request the app has not heard", async () => {
   expect((await graphOf(controlledTabs)).states.size).toBe(578);
 });
 

@@ -3,10 +3,7 @@ import { sessionTrailerKey } from "#/scripts/git.ts";
 export const sessionTrailer = `${sessionTrailerKey}: `;
 const sessionUrl = /^https:\/\/claude\.ai\/code\/session_[A-Za-z0-9]+$/;
 
-export const claudeCode: { name: string; committerEmail: string } = {
-  name: "Claude Code",
-  committerEmail: "noreply@anthropic.com",
-};
+export const claudeCode: { committerEmail: string } = { committerEmail: "noreply@anthropic.com" };
 
 export function carriesTheSession(sessions: readonly string[]): boolean {
   return sessions.some((session) => sessionUrl.test(session));

@@ -595,7 +595,7 @@ describe("the text of a pull request", () => {
   });
 
   test(
-    "asks for no footer, whoever committed: a body passes with none, with the closing lines of Claude Code or Cursor, or with the tail the cloud environment rewrites",
+    "asks for no footer, whoever committed",
     { tags: ["rule:pull-request-text-one-minute"] },
     () => {
       const claudeOnly = changesBy(claudeCode.committerEmail);
@@ -1465,7 +1465,7 @@ test(
   },
 );
 
-test("the pull request workflow runs the fixes check on every open, edit, push and reopening, in a step that only calls the script, and only the pull request text workflow runs the text check, without the footer, while open-pull-request step 7 runs it whole locally before the pull request opens and again before every later push and every edit of its text", () => {
+test("the pull request workflow runs the fixes check on every open, edit, push and reopening, in a step that only calls the script, and only the pull request text workflow runs the text check, while open-pull-request step 7 runs it locally before the pull request opens and again before every later push and every edit of its text", () => {
   const workflow = readFileSync(join(repositoryRoot, workflowFile), "utf8");
 
   expect(workflow).toContain(
@@ -1484,7 +1484,7 @@ test("the pull request workflow runs the fixes check on every open, edit, push a
   expect(skill).toContain("CI's `text` job runs it too");
   expect(skill).not.toContain("--ignore-footer");
   expect(skill).toContain(
-    "So run it again, on the text the pull request will carry, before every later push to it, a review round's fixes and a merge of `main` among them, and before every edit of its title or body.",
+    "Run it again, on the text the pull request will carry, before every later push to it, a review round's fixes and a merge of `main` among them, and before every edit of its title or body.",
   );
   expect(skill).not.toContain("as CI will check the opened pull request");
 });

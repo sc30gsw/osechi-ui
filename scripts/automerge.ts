@@ -1,5 +1,5 @@
 import { field } from "#/scripts/github-api.ts";
-import { gateName } from "#/scripts/gate.ts";
+import { gateName, rulesetChecks } from "#/scripts/gate.ts";
 
 export const automergeLabel = "automerge";
 
@@ -66,11 +66,12 @@ export function automergeRefusals({
     ...(pull.headRepository === pull.baseRepository
       ? []
       : ["Its head is in another repository. Auto-merge is for branches of this repository."]),
-    ...(requiredContexts.includes(gateName)
-      ? []
-      : [
-          `The ruleset of ${defaultBranch} does not require the ${gateName} check, so auto-merge would merge on fewer checks than the gate holds. The owner adds ${gateName} to the ruleset first.`,
-        ]),
+    ...[gateName, ...rulesetChecks]
+      .filter((name) => !requiredContexts.includes(name))
+      .map(
+        (name) =>
+          `The ruleset of ${defaultBranch} does not require the ${name} check, so auto-merge could merge with that check red or missing. The owner adds ${name} to the ruleset first.`,
+      ),
     ...(protectedFiles.length === 0
       ? []
       : [

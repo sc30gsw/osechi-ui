@@ -1,67 +1,55 @@
-import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, symlinkSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { basename, dirname, join } from "node:path";
-import { afterEach, expect, test, vi } from "vite-plus/test";
-import { browserType, engineNames, enginesToVerify } from "#/scripts/browser-engines.mjs";
-import { repositoryRoot } from "#/tests/support/workspace.ts";
+import { expect, test } from "vite-plus/test";
+import { engineNames, selectEngines } from "#/scripts/browser-engines.mjs";
 
-afterEach(() => {
-  vi.unstubAllEnvs();
+const everyEngineInstalled = [...engineNames];
+
+test("a job that names its engines verifies those and no others, and a job that names none verifies every installed engine", () => {
+  const select = (named: string[], installed = everyEngineInstalled) =>
+    selectEngines({ named, installed, everyWantedEngineIsRequired: false });
+
+  expect(select(["firefox"])).toEqual(["firefox"]);
+  expect(select(["webkit", "chromium"])).toEqual(["chromium", "webkit"]);
+  expect(select([])).toEqual(engineNames);
+  expect(select([], ["chromium"])).toEqual(["chromium"]);
+  expect(select(["firefox", "webkit"], ["chromium", "webkit"])).toEqual(["webkit"]);
 });
 
-test("a job that names its engine in OSECHI_ENGINES verifies that engine alone, and a job that names none verifies every installed engine", () => {
-  vi.stubEnv("OSECHI_ENGINES", "firefox");
-
-  expect(enginesToVerify()).toEqual(["firefox"]);
-
-  vi.stubEnv("OSECHI_ENGINES", "webkit chromium");
-
-  expect(enginesToVerify()).toEqual(["chromium", "webkit"]);
-
-  vi.stubEnv("OSECHI_ENGINES", "");
-
-  expect(enginesToVerify()).toEqual(engineNames);
+test("an engine the project does not verify is refused", () => {
+  expect(() =>
+    selectEngines({
+      named: ["firefox", "opera"],
+      installed: [],
+      everyWantedEngineIsRequired: false,
+    }),
+  ).toThrow('"opera" is not a browser engine');
 });
 
-test("an engine named in OSECHI_ENGINES that the project does not verify is refused", () => {
-  vi.stubEnv("OSECHI_ENGINES", "firefox opera");
-
-  expect(() => enginesToVerify()).toThrow('"opera" is not a browser engine');
+test("in CI a job that names only firefox needs only firefox installed, while a job that names none fails for each engine that is missing", () => {
+  expect(
+    selectEngines({
+      named: ["firefox"],
+      installed: ["firefox"],
+      everyWantedEngineIsRequired: true,
+    }),
+  ).toEqual(["firefox"]);
+  expect(() =>
+    selectEngines({ named: [], installed: ["firefox"], everyWantedEngineIsRequired: true }),
+  ).toThrow("No Playwright browser is installed for: chromium, webkit");
+  expect(() =>
+    selectEngines({
+      named: ["firefox"],
+      installed: ["chromium"],
+      everyWantedEngineIsRequired: true,
+    }),
+  ).toThrow("No Playwright browser is installed for: firefox");
 });
 
-function runWithOnlyFirefoxInstalled(environment: Record<string, string>) {
-  const engineDirectory = dirname(dirname(browserType("firefox").executablePath()));
-  const installed = mkdtempSync(join(tmpdir(), "osechi-engines-"));
-  try {
-    symlinkSync(engineDirectory, join(installed, basename(engineDirectory)));
-    const { OSECHI_ENGINES: _, CI: __, ...inherited } = process.env;
-    return spawnSync(
-      process.execPath,
-      [
-        "--input-type=module",
-        "--eval",
-        'import { enginesToVerify } from "./scripts/browser-engines.mjs"; console.log(JSON.stringify(enginesToVerify()));',
-      ],
-      {
-        cwd: repositoryRoot,
-        encoding: "utf8",
-        env: { ...inherited, PLAYWRIGHT_BROWSERS_PATH: installed, ...environment },
-      },
-    );
-  } finally {
-    rmSync(installed, { recursive: true, force: true });
-  }
-}
-
-test("in CI a job that names only firefox runs with only firefox installed, while a job that names every engine fails for the ones that are missing", () => {
-  const onlyFirefox = runWithOnlyFirefoxInstalled({ CI: "1", OSECHI_ENGINES: "firefox" });
-
-  expect(onlyFirefox.stderr).toBe("");
-  expect(JSON.parse(onlyFirefox.stdout)).toEqual(["firefox"]);
-
-  const everyEngine = runWithOnlyFirefoxInstalled({ CI: "1" });
-
-  expect(everyEngine.status).not.toBe(0);
-  expect(everyEngine.stderr).toContain("No Playwright browser is installed for: chromium, webkit");
+test("with no engine installed that a job wants, a local run fails and names the install command", () => {
+  expect(() =>
+    selectEngines({
+      named: ["webkit"],
+      installed: ["chromium"],
+      everyWantedEngineIsRequired: false,
+    }),
+  ).toThrow("vp exec playwright install --with-deps webkit");
 });

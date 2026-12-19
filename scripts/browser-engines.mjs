@@ -18,21 +18,22 @@ function installedEngines() {
   return engineNames.filter((name) => existsSync(browserType(name).executablePath()));
 }
 
-function enginesNamedByTheJob() {
-  const named = (process.env.OSECHI_ENGINES ?? "").split(/\s+/).filter(Boolean);
-  for (const name of named) browserType(name);
-  return named.length === 0 ? engineNames : engineNames.filter((name) => named.includes(name));
-}
-
-export function enginesToVerify() {
-  const wanted = enginesNamedByTheJob();
-  const installed = installedEngines().filter((name) => wanted.includes(name));
-  const missing = wanted.filter((name) => !installed.includes(name));
-  const everyWantedEngineIsRequired = Boolean(process.env.CI);
-  if (installed.length === 0 || (everyWantedEngineIsRequired && missing.length > 0)) {
+export function selectEngines({ named, installed, everyWantedEngineIsRequired }) {
+  const wanted = named.length === 0 ? engineNames : named.map((name) => browserType(name) && name);
+  const present = wanted.filter((name) => installed.includes(name));
+  const missing = wanted.filter((name) => !present.includes(name));
+  if (present.length === 0 || (everyWantedEngineIsRequired && missing.length > 0)) {
     throw new Error(
       `No Playwright browser is installed for: ${missing.join(", ")}. Run \`vp exec playwright install --with-deps ${missing.join(" ")}\`.`,
     );
   }
-  return installed;
+  return engineNames.filter((name) => present.includes(name));
+}
+
+export function enginesToVerify() {
+  return selectEngines({
+    named: (process.env.OSECHI_ENGINES ?? "").split(/\s+/).filter(Boolean),
+    installed: installedEngines(),
+    everyWantedEngineIsRequired: Boolean(process.env.CI),
+  });
 }

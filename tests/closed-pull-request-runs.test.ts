@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import {
   keptWorkflows,
-  type Run,
+  type BranchRun,
   runsIn,
   runsToCancel,
 } from "#/scripts/closed-pull-request-runs.ts";
@@ -24,7 +24,12 @@ const ownRun = 900;
 
 const checkPath = ".github/workflows/ci.yml";
 
-function run(id: number, createdAt: string, runBranch = branch, over: Partial<Run> = {}): Run {
+function run(
+  id: number,
+  createdAt: string,
+  runBranch = branch,
+  over: Partial<BranchRun> = {},
+): BranchRun {
   return {
     id,
     branch: runBranch,

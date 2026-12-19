@@ -4,7 +4,7 @@ export const activeStatuses = ["queued", "in_progress", "waiting", "pending", "r
 
 export const keptWorkflows = [".github/workflows/evidence-video-pr.yml"];
 
-export type Run = {
+export type BranchRun = {
   id: number;
   branch: string;
   repository: string;
@@ -16,7 +16,7 @@ type Closed = { headRepository: string; head: string; closedAt: string };
 
 type Repository = { name: string; defaultBranch: string };
 
-export function runsIn(pages: unknown): Run[] {
+export function runsIn(pages: unknown): BranchRun[] {
   if (!Array.isArray(pages)) throw new Error("GitHub's answer is not a list of pages of runs.");
   return pages.flatMap((page: unknown) => {
     const runs = field(page, "workflow_runs");
@@ -46,7 +46,7 @@ export function isOwnBranch(closed: Closed, repository: Repository): boolean {
 }
 
 export function runsToCancel(
-  runs: readonly Run[],
+  runs: readonly BranchRun[],
   closed: Closed,
   repository: Repository,
   ownRun: number,

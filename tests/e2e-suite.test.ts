@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { expect, inject, test } from "vite-plus/test";
 import e2eConfig from "#/e2e.config.ts";
+import agentsE2eConfig from "#/e2e.agents.config.ts";
 import devE2eConfig from "#/e2e.dev.config.ts";
 import storybookE2eConfig from "#/e2e.storybook.config.ts";
 import stylexE2eConfig from "#/e2e.stylex.config.ts";
@@ -16,6 +17,7 @@ import {
   isStringLiteral,
 } from "#/scripts/syntax/ast.ts";
 import { parseText } from "#/scripts/syntax/program.ts";
+import { e2eFilesOf } from "#/tests/support/e2e-files.ts";
 import { repositoryRoot, rootManifest } from "#/tests/support/workspace.ts";
 
 const changedSince = "${OSECHI_E2E_CHANGED_SINCE:+--changed-since $OSECHI_E2E_CHANGED_SINCE}";
@@ -46,29 +48,52 @@ test("the e2e config has a target for each engine the run verifies, so a local r
   expect(e2eConfig.targets.map(({ name }) => name)).toEqual(enginesToVerify());
 });
 
-test("the development e2e config adds only services and a worker for every file in every engine, collects only development e2e files, and gives every engine a development server whose log is its own", () => {
-  expect(outside(Object.keys(devE2eConfig), [...configKeys, "services", "workers"])).toEqual([]);
-  expect(devE2eConfig.workers).toBe(
-    devE2eConfig.targets.length * globSync(devE2eConfig.tests, { cwd: repositoryRoot }).length,
-  );
-  expect(devE2eConfig.tests).toBe("apps/playground/tests/dev/**/*.e2e.ts");
-  expect(devE2eConfig.targets.map(({ name }) => name)).toEqual(enginesToVerify());
-  expect(
-    devE2eConfig.targets.flatMap((target) => outside(Object.keys(target), targetKeys)),
-  ).toEqual([]);
-  const logs = devE2eConfig.targets.map(({ app }) => app.command.log);
+test.for([
+  [
+    "development e2e config",
+    devE2eConfig,
+    ["apps/playground/tests/dev/**/*.e2e.ts", "!apps/playground/tests/dev/**/*-agent.model.e2e.ts"],
+  ],
+  ["agent replay e2e config", agentsE2eConfig, "apps/playground/tests/dev/*-agent.model.e2e.ts"],
+] as const)(
+  "the %s adds only services and a worker for every file in every engine, collects only its own development e2e files, and gives every engine a development server whose log is its own",
+  ([, config, tests]) => {
+    expect(outside(Object.keys(config), [...configKeys, "services", "workers"])).toEqual([]);
+    expect(config.workers).toBe(config.targets.length * e2eFilesOf(config.tests).length);
+    expect(config.tests).toEqual(tests);
+    expect(e2eFilesOf(config.tests).length).toBeGreaterThan(0);
+    expect(config.targets.map(({ name }) => name)).toEqual(enginesToVerify());
+    expect(config.targets.flatMap((target) => outside(Object.keys(target), targetKeys))).toEqual(
+      [],
+    );
+    const logs = config.targets.map(({ app }) => app.command.log);
 
-  expect(new Set(logs).size).toBe(logs.length);
-  for (const { app } of devE2eConfig.targets) {
-    expect(app.url).toMatch(anyFreePortUrl);
-    expect(app.command.cwd).toBe(playgroundDirectory);
-    expect(app.command.env.NODE_ENV).toBe("development");
-    expect(app.command.env.OSECHI_SERVER_IGNORE_STDIN).toBe("1");
-  }
+    expect(new Set(logs).size).toBe(logs.length);
+    for (const { app } of config.targets) {
+      expect(app.url).toMatch(anyFreePortUrl);
+      expect(app.command.cwd).toBe(playgroundDirectory);
+      expect(app.command.env.NODE_ENV).toBe("development");
+      expect(app.command.env.OSECHI_SERVER_IGNORE_STDIN).toBe("1");
+    }
+  },
+);
+
+test("the development e2e config and the agent replay e2e config collect no file of each other's, and between them every development e2e file", () => {
+  const dev = e2eFilesOf(devE2eConfig.tests);
+  const agents = e2eFilesOf(agentsE2eConfig.tests);
+
+  expect(dev.filter((file) => agents.includes(file))).toEqual([]);
+  expect([...dev, ...agents].sort()).toEqual(
+    globSync("apps/playground/tests/dev/**/*.e2e.ts", { cwd: repositoryRoot }).sort(),
+  );
 });
 
 test("every Vite+ e2e server passes --bypass-lock", () => {
-  for (const { app } of [...devE2eConfig.targets, ...stylexE2eConfig.targets]) {
+  for (const { app } of [
+    ...devE2eConfig.targets,
+    ...agentsE2eConfig.targets,
+    ...stylexE2eConfig.targets,
+  ]) {
     expect(app.command.args).toContain("--bypass-lock");
   }
 });
@@ -172,7 +197,8 @@ test("each e2e target logs its server to a file of its own, so the logs of two e
 test("the e2e runner and the Vitest projects collect no file of each other's", () => {
   const e2eFiles = [
     ...globSync(e2eConfig.tests, { cwd: repositoryRoot }),
-    ...globSync(devE2eConfig.tests, { cwd: repositoryRoot }),
+    ...e2eFilesOf(devE2eConfig.tests),
+    ...e2eFilesOf(agentsE2eConfig.tests),
     ...globSync(storybookE2eConfig.tests, { cwd: repositoryRoot }),
     ...globSync(stylexE2eConfig.tests, { cwd: repositoryRoot }),
   ];
@@ -195,7 +221,7 @@ test(
 
     expect(scripts.e2e).toBe("E2E_TELEMETRY_DISABLED=1 e2e");
     expect(scripts["test:e2e"]).toBe(
-      "vp run build:packages && vp run e2e:run && vp run e2e:dev && vp run e2e:storybook && vp run e2e:stylex",
+      "vp run build:packages && vp run e2e:run && vp run e2e:dev && vp run e2e:agents && vp run e2e:storybook && vp run e2e:stylex",
     );
     expect(scripts["e2e:run"]).toBe(`E2E_TELEMETRY_DISABLED=1 e2e run ${changedSince}`);
     for (const suite of ["dev", "storybook", "stylex"]) {
@@ -283,7 +309,8 @@ test("every e2e test file takes test as test from a target fixture under tests/s
   expect(takesTestFromFixture('import { test } from "@e2e-dev/web";')).toBe(false);
   const e2eFiles = [
     ...globSync(e2eConfig.tests, { cwd: repositoryRoot }),
-    ...globSync(devE2eConfig.tests, { cwd: repositoryRoot }),
+    ...e2eFilesOf(devE2eConfig.tests),
+    ...e2eFilesOf(agentsE2eConfig.tests),
     ...globSync(storybookE2eConfig.tests, { cwd: repositoryRoot }),
     ...globSync(stylexE2eConfig.tests, { cwd: repositoryRoot }),
   ];

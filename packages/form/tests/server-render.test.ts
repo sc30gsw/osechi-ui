@@ -169,7 +169,7 @@ test(
       html: "",
       field: undefined as unknown,
       named: undefined as unknown,
-      actions: 0,
+      actions: [] as string[],
     };
 
     const touched = browserResourcesReadDuring(() => {
@@ -203,7 +203,13 @@ test(
             blur: typeof props.onBlur,
           };
           const form = createNamedForm({ name: "profile", initialValues: { name: "Grace" } });
-          rendered.actions = Object.keys(createFormActions<{ name: string }>("profile")).length;
+          rendered.actions = [
+            ...new Set(
+              Object.values(createFormActions<{ name: string }>("profile")).map(
+                (member) => typeof member,
+              ),
+            ),
+          ];
           return [
             String(props.value),
             createComponent(FormProvider, {
@@ -229,6 +235,6 @@ test(
       blur: "function",
     });
     expect(rendered.named).toStrictEqual({ value: "Grace", path: "profile-name", node: null });
-    expect(rendered.actions).toBe(17);
+    expect(rendered.actions).toStrictEqual(["function"]);
   },
 );

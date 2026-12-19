@@ -9,11 +9,10 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
 import { expect, test } from "vite-plus/test";
 import { installedVp, repositoryRoot } from "#/scripts/repository.ts";
 import { withoutTestRunnerVariables } from "#/tests/support/test-runner-environment.ts";
-import type { Run, SkillChecks } from "#/scripts/skill-checks.ts";
+import { importChecks, type Run, type SkillChecks } from "#/scripts/skill-checks.ts";
 import { narrowedProjects, type ProjectScope } from "#/scripts/vitest-projects.ts";
 import {
   defaultExecute,
@@ -98,10 +97,8 @@ test(
     let narrowed = 0;
     let runs = 0;
     for (const skill of readdirSync(skills).sort()) {
-      const module = join(skills, skill, "checks.ts");
-      if (!existsSync(module)) continue;
-      const loaded: { default: SkillChecks } = await import(pathToFileURL(module).href);
-      for (const run of vitestRunsOf(loaded.default)) {
+      if (!existsSync(join(skills, skill, "checks.ts"))) continue;
+      for (const run of vitestRunsOf(await importChecks(repositoryRoot, skill))) {
         runs += 1;
         const projects = projectsOfVitestRun(run.files, repositoryRoot, repositoryScopes);
         if (projects === undefined) continue;

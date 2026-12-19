@@ -28,6 +28,7 @@ const portHolders = [
   "vite.config.ts",
   "e2e.config.ts",
   "e2e.dev.config.ts",
+  "e2e.agents.config.ts",
   "{tests,packages/*/tests,apps/*/tests}/**/*.{ts,tsx,mjs}",
   "apps/*/*.ts",
   "apps/*/.storybook/*.ts",

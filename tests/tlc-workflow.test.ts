@@ -1,11 +1,8 @@
-import { readdirSync } from "node:fs";
-import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { tlcRelease } from "#/scripts/formal/tlc.ts";
-import { repositoryRoot } from "#/scripts/repository.ts";
 import { actionOf, type Workflow, workflowAt } from "#/tests/support/workflows.ts";
+import { workflowFiles } from "#/tests/support/workspace.ts";
 
-const workflowsRoot = ".github/workflows";
 const javaAction = "actions/setup-java";
 const runsTlc = ["vp run verify", "vp test", "run-skill-checks.ts", "check-fails-first.ts"];
 
@@ -38,18 +35,11 @@ function javaProblems(
   return { problems, versions };
 }
 
-function workflowFiles(): string[] {
-  return readdirSync(join(repositoryRoot, workflowsRoot))
-    .filter((name) => name.endsWith(".yml"))
-    .sort()
-    .map((name) => `${workflowsRoot}/${name}`);
-}
-
 test(
   "every job that runs TLC sets up the same Temurin Java, a release TLC runs on, before it runs",
   { tags: ["rule:ci-sets-up-java"] },
   () => {
-    const found = workflowFiles().map((file) => javaProblems(file, workflowAt(file)));
+    const found = workflowFiles.map((file) => javaProblems(file, workflowAt(file)));
     expect(found.flatMap(({ problems }) => problems)).toEqual([]);
     const versions = found.flatMap((result) => result.versions);
     expect(versions.length).toBeGreaterThanOrEqual(3);

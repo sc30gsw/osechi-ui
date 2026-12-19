@@ -434,7 +434,7 @@ describe("the text of a pull request", () => {
   });
 
   test(
-    "fails a pull request whose own commits after the reviewed one change anything, a merge's own resolution included, and leaves out files the pull request does not change",
+    "fails a pull request whose own commits after the reviewed one change anything, a merge's own resolution included, and leaves out files the pull request does not change. It checks them only against the net diff, so a line passes when they change a file and leave it as at the base",
     { tags: ["rule:pull-request-text-one-minute"] },
     () => {
       const body = bodyWith(minimal);
@@ -633,6 +633,7 @@ describe("the text of a pull request", () => {
     ["models/Tabs.cfg", true],
   ])(
     "fails a pull request that changes %s with no mermaid chart in Verification, or without naming the model there. It asks no chart for an edit to a module a model imports",
+    { tags: ["rule:pull-request-text-one-minute"] },
     (file, isModel) => {
       const changes = changesOf([file]);
       const charted = inVerification(bodyWith(minimal), chart);

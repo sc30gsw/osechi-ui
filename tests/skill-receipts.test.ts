@@ -4,7 +4,6 @@ import { dirname, join } from "node:path";
 import * as fc from "fast-check";
 import { expect, test } from "vite-plus/test";
 import {
-  footer,
   type PullRequestChanges,
   problemsOf,
   receiptLine,
@@ -24,7 +23,7 @@ function problems(coverage: PullRequestChanges["coverage"], receipt = "") {
   return problemsOf(
     {
       title: "build(deps): bump the catalog",
-      body: `## Scope\n\nText.\n\n## Verification\n\n${receipt}\n\n${footer}\n`,
+      body: `## Scope\n\nText.\n\n## Verification\n\n${receipt}\n`,
     },
     { files: [], commits: [], coverage, appSkills: [] },
   ).filter((problem) => problem.includes("receipt") || problem.includes("covered tree"));
@@ -118,7 +117,7 @@ test(
       git("rm", "--quiet", "-r", `.agents/skills/${skill}`);
       git("commit", "--quiet", "--message=delete the skill");
       const reviewed = git("rev-parse", "--short=8", "HEAD");
-      const body = `## Specification\n\nText.\n\n## Scope\n\nText.\n\n## Verification\n\n${reviewLines["comment-sicko"]}${reviewed}.\n${reviewLines.Thermos}${reviewed}.\n\n${footer}\n`;
+      const body = `## Specification\n\nText.\n\n## Scope\n\nText.\n\n## Verification\n\n${reviewLines["comment-sicko"]}${reviewed}.\n${reviewLines.Thermos}${reviewed}.\n`;
       expect(check(body)).toBe("");
     });
   },
@@ -194,7 +193,7 @@ test(
       expect(git("diff", "--name-status", "main", "HEAD")).toBe(`M\t${workspaceFile}`);
       const reviewed = git("rev-parse", "--short=8", "HEAD");
       const body = (line = "") =>
-        `## Specification\n\nText.\n\n## Scope\n\nText.\n\n## Verification\n\n${reviewLines["comment-sicko"]}${reviewed}.\n${reviewLines.Thermos}${reviewed}.\n${line}\n\n${footer}\n`;
+        `## Specification\n\nText.\n\n## Scope\n\nText.\n\n## Verification\n\n${reviewLines["comment-sicko"]}${reviewed}.\n${reviewLines.Thermos}${reviewed}.\n${line}\n`;
       expect(check(body())).toContain(`${skill} owes a skill-check receipt`);
       const objectIds = new Map(
         git("ls-tree", "-r", "-t", "-z", "HEAD")

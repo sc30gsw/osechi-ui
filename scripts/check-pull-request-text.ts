@@ -15,7 +15,6 @@ import { parseMarkdown } from "#/scripts/markdown.ts";
 import { chartSyntaxProblems } from "#/scripts/mermaid-syntax.ts";
 import {
   type AppSkill,
-  type Checked,
   type PullRequestChanges,
   type PullRequestText,
   type SkillCoverage,
@@ -25,10 +24,10 @@ import {
 const privateTermsCheck = join(import.meta.dirname, "check-private-terms.mjs");
 const privateTermsVariable = "OSECHI_PRIVATE_TERMS";
 const usage =
-  "usage: check-pull-request-text.ts --file <title on line 1, a blank line 2, the body from line 3> --base <base branch> [--ignore-footer]";
+  "usage: check-pull-request-text.ts --file <title on line 1, a blank line 2, the body from line 3> --base <base branch>";
 
 type PullRequest = PullRequestText & { baseBranch: string; head: string | undefined };
-type Reading = { pullRequest: PullRequest; problems: string[]; checked: Checked };
+type Reading = { pullRequest: PullRequest; problems: string[] };
 
 function commitOf(revision: string): string | undefined {
   return (
@@ -36,14 +35,13 @@ function commitOf(revision: string): string | undefined {
   );
 }
 
-function readFile(file: string, baseBranch: string, checked: Checked): Reading {
+function readFile(file: string, baseBranch: string): Reading {
   const [title = "", second = "", ...body] = readFileSync(file, "utf8")
     .replaceAll("\r\n", "\n")
     .split("\n");
   const head = commitOf("HEAD");
   return {
     pullRequest: { title, body: body.join("\n"), baseBranch, head },
-    checked,
     problems:
       second.trim() === ""
         ? []
@@ -139,13 +137,12 @@ function readArguments(): Reading | undefined {
     options: {
       file: { type: "string" },
       base: { type: "string" },
-      "ignore-footer": { type: "boolean" },
     },
   });
-  const { file, base, "ignore-footer": ignoreFooter, ...unknown } = values;
+  const { file, base, ...unknown } = values;
   if (Object.keys(unknown).length > 0) return undefined;
   return typeof file === "string" && typeof base === "string" && positionals.length === 0
-    ? readFile(file, base, { footer: ignoreFooter !== true })
+    ? readFile(file, base)
     : undefined;
 }
 
@@ -159,7 +156,7 @@ const read = changesOf(pullRequest);
 const problems = [
   ...reading.problems,
   ...("cannotRead" in read ? [read.cannotRead] : []),
-  ...problemsOf(pullRequest, "changes" in read ? read.changes : undefined, reading.checked),
+  ...problemsOf(pullRequest, "changes" in read ? read.changes : undefined),
   ...(await chartSyntaxProblems(parseMarkdown(pullRequest.body.trimEnd()))),
   ...privateTermProblems(pullRequest),
 ];

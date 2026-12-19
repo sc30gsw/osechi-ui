@@ -1,0 +1,1 @@
+| primitive-writes-style-class | A primitive writes no style and no class: it assigns no `style`, `className` or `classList`, calls none of their writers, passes `class` or `style` to no attribute writer, even through a constant, and creates no `<style>` element or adopted style sheet. It may read them. | test | `tests/rules/primitive-conventions.test.ts`. |

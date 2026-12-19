@@ -1,0 +1,1 @@
+| function-primitives-package | A function of the primitives package or of a logic library reads once, untracked, when it is created, only an argument named `initial*`, `default*` or `final*`, and in a public module an argument is typed `ReadOnce` exactly when it is so named. | test | `tests/rules/primitive-conventions.test.ts`. |

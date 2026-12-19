@@ -1,0 +1,1 @@
+| nothing-packages-primitives | Nothing in `packages/primitives/src` catches an error but `whereAllowed` in `internal-browser-value.ts`, which turns only a `SecurityError` into the loading value. | test | `tests/rules/primitive-conventions.test.ts` and `packages/primitives/tests/internal-browser-value.browser.test.ts`. |

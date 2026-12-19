@@ -1,0 +1,1 @@
+| revisit-roadmap-md-reason | Every revisit in `ROADMAP.md` has a reason and exactly one condition line the weekly check reads, and a condition line outside a revisit fails. No condition is met by the registry fixture in `tests/fixtures/registry/2026-11-16.json`, and a condition naming a package the fixture does not hold fails. | test | `tests/revisits.test.ts`. |

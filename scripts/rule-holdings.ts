@@ -188,7 +188,7 @@ export function untaggedRootTestFiles(
     .filter((file) => !taggedFiles.has(file))
     .map(
       (file) =>
-        `${file}: holds no test tagged with a rule id. Tag the test that holds its rule, or add a row to AGENTS.md.`,
+        `${file}: holds no test tagged with a rule id. Tag the test that holds its rule, or add its rule as .agents/rules/<id>.md and run node scripts/agents-md.ts.`,
     );
 }
 

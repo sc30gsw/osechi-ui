@@ -14,3 +14,5 @@ formal/**/states/
 
 # Snippets the configurator's round trip compiles
 apps/configurator/.round-trip
+
+apps/storybook/**/.storybook/storybook.lock

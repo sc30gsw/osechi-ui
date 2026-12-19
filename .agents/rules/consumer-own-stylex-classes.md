@@ -1,0 +1,1 @@
+| consumer-own-stylex-classes | A consumer's own StyleX classes beat the library, and a theme's `primaryColor` scoped to a wrapper themes the components inside it. | test | `apps/stylex-consumer/tests/stylex-consumer.e2e.ts`. |

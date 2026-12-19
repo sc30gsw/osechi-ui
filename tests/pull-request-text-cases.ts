@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { claudeCode, footer, reviewLines, sessionTrailer } from "#/scripts/pull-request-text.ts";
+import { claudeCode, reviewLines, sessionTrailer } from "#/scripts/pull-request-text.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 export const fixCheck = join(repositoryRoot, "scripts/check-fixes-carry-tests.ts");
@@ -12,11 +12,7 @@ function reviewsAt(commit: string): string {
   return `${reviewLines["comment-sicko"]}${commit}.\n${reviewLines.Thermos}${commit}, after 2 rounds.\n`;
 }
 
-export function bodyWith(
-  sections: readonly string[],
-  ending = `${footer}\n\n${session}\n`,
-  commit = reviewed,
-): string {
+export function bodyWith(sections: readonly string[], ending = "", commit = reviewed): string {
   const text = (section: string) =>
     section === "Verification" ? `Text.\n\n${reviewsAt(commit)}` : "Text.\n";
   return `${sections.map((section) => `## ${section}\n\n${text(section)}`).join("\n")}\n${ending}`;

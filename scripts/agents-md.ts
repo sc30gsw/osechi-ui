@@ -107,7 +107,10 @@ export function readAgentsSources(): AgentsSources {
 export function handEditedRowsOf(
   existing: string,
   rules: ReadonlyMap<string, string>,
-  staged: (file: string) => string | undefined,
+  history: {
+    readonly staged: (file: string) => string | undefined;
+    readonly stored: (text: string) => boolean;
+  },
 ): string[] {
   const rows = existing
     .split(/\r?\n/)
@@ -115,7 +118,8 @@ export function handEditedRowsOf(
   return rows.flatMap((row) => {
     const file = `${leadingId.exec(row)?.[1] ?? ""}.md`;
     const own = rules.get(file);
-    const unchanged = row === own?.replace(/\n$/, "") || staged(file) !== own;
+    const unchanged =
+      row === own?.replace(/\n$/, "") || history.staged(file) !== own || history.stored(`${row}\n`);
     return unchanged
       ? []
       : [
@@ -137,6 +141,17 @@ function stagedRule(file: string): string | undefined {
   return run.status === 0 ? run.stdout : undefined;
 }
 
+function storedText(text: string): boolean {
+  const hashed = gitRun(["hash-object", "--stdin"], {
+    cwd: repositoryRoot,
+    input: Buffer.from(text),
+  });
+  return (
+    hashed.status === 0 &&
+    gitRun(["cat-file", "-e", hashed.stdout.trim()], { cwd: repositoryRoot }).status === 0
+  );
+}
+
 if (import.meta.main) {
   if (process.argv.length > 2) fail([usage]);
   const existing = existsSync(fileInPlace) ? readFileSync(fileInPlace, "utf8") : "";
@@ -147,7 +162,10 @@ if (import.meta.main) {
   }
   const sources = readAgentsSources();
   const { markdown, problems } = agentsMarkdownOf(sources);
-  const edited = handEditedRowsOf(existing, sources.rules, stagedRule);
+  const edited = handEditedRowsOf(existing, sources.rules, {
+    staged: stagedRule,
+    stored: storedText,
+  });
   if (problems.length + edited.length > 0) fail([...problems, ...edited]);
   writeFileSync(fileInPlace, markdown);
 }

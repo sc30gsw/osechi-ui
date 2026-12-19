@@ -95,21 +95,47 @@ test("a page with conflict markers fails, naming the page", () => {
   ).toEqual([expect.stringContaining(`${rulesFolder}/${pageFile}: holds conflict markers.`)]);
 });
 
-test("a row edited in AGENTS.md and not in its rule file is named, a row the rule file changed is not", () => {
+test("a row edited in AGENTS.md and not in its rule file is named, a row that lags behind its rule file is not", () => {
   const rules = new Map([["a-rule.md", row("a-rule")]]);
   const reworded = row("a-rule").replace("A rule.", "A reworded rule.").trimEnd();
   const table = (...rows: string[]): string =>
     ["| Id | Rule | Level | Enforced by |", "| --- | --- | --- | --- |", ...rows].join("\r\n");
   const unedited = (file: string): string | undefined => rules.get(file);
-  expect(handEditedRowsOf(table(reworded, row("b-rule").trimEnd()), rules, unedited)).toEqual([
+  expect(
+    handEditedRowsOf(table(reworded, row("b-rule").trimEnd()), rules, {
+      staged: unedited,
+      stored: () => false,
+    }),
+  ).toEqual([
     expect.stringContaining("the row `a-rule` was edited here and not in .agents/rules/a-rule.md"),
     expect.stringContaining("the row `b-rule` was edited here and not in .agents/rules/b-rule.md"),
   ]);
-  expect(handEditedRowsOf(table(row("a-rule").trimEnd()), rules, unedited)).toEqual([]);
+  expect(
+    handEditedRowsOf(table(row("a-rule").trimEnd()), rules, {
+      staged: unedited,
+      stored: () => false,
+    }),
+  ).toEqual([]);
   const editedRuleFile = (file: string): string | undefined =>
     file === "a-rule.md" ? row("a-rule").replace("A rule.", "An older rule.") : undefined;
-  expect(handEditedRowsOf(table(reworded), rules, editedRuleFile)).toEqual([]);
-  expect(handEditedRowsOf(table(row("b-rule").trimEnd()), rules, () => row("b-rule"))).toEqual([]);
+  expect(
+    handEditedRowsOf(table(reworded), rules, { staged: editedRuleFile, stored: () => false }),
+  ).toEqual([]);
+  const newer = new Map([["a-rule.md", row("a-rule").replace("A rule.", "B rule.")]]);
+  const lagging = (stored: boolean) => ({
+    staged: (file: string) => newer.get(file),
+    stored: () => stored,
+  });
+  expect(handEditedRowsOf(table(row("a-rule").trimEnd()), newer, lagging(true))).toEqual([]);
+  expect(handEditedRowsOf(table(row("a-rule").trimEnd()), newer, lagging(false))).toEqual([
+    expect.stringContaining("the row `a-rule` was edited here"),
+  ]);
+  expect(
+    handEditedRowsOf(table(row("b-rule").trimEnd()), rules, {
+      staged: () => row("b-rule"),
+      stored: () => false,
+    }),
+  ).toEqual([]);
 });
 
 test("a folder in the rules folder fails, naming it", () => {

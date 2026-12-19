@@ -1,5 +1,6 @@
-import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { gitRun } from "#/scripts/git.ts";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 
 export const agentsFile = "AGENTS.md";
@@ -11,11 +12,12 @@ const generatedNote = `<!-- ${writeCommand} writes this file. Edit a rule in ${r
 const tableHead = ["| Id | Rule | Level | Enforced by |", "| --- | --- | --- | --- |"];
 const ruleFileName = /^(.+)\.md$/;
 const leadingId = /^\| *([^|]*?) *\|/;
-const conflictMarker = /^(<{7}|={7}|>{7})( |$)/;
+const conflictMarker = /^(<{7}|>{7})( |$)/;
 
 export type AgentsSources = {
   readonly page: string;
   readonly rules: ReadonlyMap<string, string>;
+  readonly folders?: readonly string[];
 };
 
 function ruleFileProblems(file: string, text: string): string[] {
@@ -67,13 +69,17 @@ function pageProblems(page: string): string[] {
   ];
 }
 
-export function agentsMarkdownOf({ page, rules }: AgentsSources): {
+export function agentsMarkdownOf({ page, rules, folders = [] }: AgentsSources): {
   readonly markdown: string;
   readonly problems: readonly string[];
 } {
   const idOf = (file: string): string => ruleFileName.exec(file)?.[1] ?? file;
   const files = [...rules.keys()].toSorted((a, b) => (idOf(a) < idOf(b) ? -1 : 1));
   const problems = [
+    ...folders.map(
+      (folder) =>
+        `${rulesFolder}/${folder}: a folder. ${rulesFolder} holds only rule files and ${pageFile}.`,
+    ),
     ...pageProblems(page),
     ...files.flatMap((file) => ruleFileProblems(file, rules.get(file) ?? "")),
   ];
@@ -90,78 +96,35 @@ export function readAgentsSources(): AgentsSources {
   return {
     page: readFileSync(join(folder, pageFile), "utf8"),
     rules: new Map(
-      entries.map((entry) => [
-        entry.name,
-        entry.isFile() ? readFileSync(join(folder, entry.name), "utf8") : "",
-      ]),
+      entries
+        .filter((entry) => entry.isFile())
+        .map((entry) => [entry.name, readFileSync(join(folder, entry.name), "utf8")]),
     ),
+    folders: entries.filter((entry) => !entry.isFile()).map((entry) => entry.name),
   };
 }
 
-export function agentsSourcesOf(markdown: string): AgentsSources {
-  const lines = markdown.split("\n");
-  const start = lines.findIndex((line) => line.startsWith("|"));
-  if (start === -1) throw new Error(`${agentsFile} has no rules table to split.`);
-  let end = start;
-  while (lines[end]?.startsWith("|") === true) end += 1;
-  const [header, separator, ...rows] = lines.slice(start, end);
-  if (header !== tableHead[0] || separator !== tableHead[1]) {
-    throw new Error(
-      `${agentsFile}:${start + 1}: the table must start with \`${tableHead.join("` and `")}\`.`,
-    );
-  }
-  const before = lines.slice(0, start);
-  const intro =
-    before.at(-2) === generatedNote && before.at(-1) === "" ? before.slice(0, -2) : before;
-  const rules = rows.map((row, index): [string, string] => {
-    const id = leadingId.exec(row)?.[1] ?? "";
-    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id)) {
-      throw new Error(`${agentsFile}:${start + 3 + index}: the id \`${id}\` is not kebab case.`);
-    }
-    return [`${id}.md`, `${row}\n`];
-  });
-  const ids = rules.map(([file]) => file);
-  const repeated = ids.find((file, index) => ids.indexOf(file) !== index);
-  if (repeated !== undefined) {
-    throw new Error(`${agentsFile}: two rows have the id \`${repeated.replace(/\.md$/, "")}\`.`);
-  }
-  return {
-    page: [...intro, tableMarker, ...lines.slice(end)].join("\n"),
-    rules: new Map(rules),
-  };
-}
-
-function writeAgentsSources({ page, rules }: AgentsSources): void {
-  const folder = join(repositoryRoot, rulesFolder);
-  for (const file of readdirSync(folder)) {
-    if (file !== pageFile && !rules.has(file)) rmSync(join(folder, file));
-  }
-  writeFileSync(join(folder, pageFile), page);
-  for (const [file, text] of rules) writeFileSync(join(folder, file), text);
-}
-
-export function replacedRowsOf(existing: string, rules: ReadonlyMap<string, string>): string[] {
-  const lines = existing.split("\n");
-  const rows = lines.filter(
-    (line) => line.startsWith("|") && !tableHead.includes(line) && leadingId.test(line),
-  );
+export function handEditedRowsOf(
+  existing: string,
+  rules: ReadonlyMap<string, string>,
+  staged: (file: string) => string | undefined,
+): string[] {
+  const rows = existing
+    .split(/\r?\n/)
+    .filter((line) => line.startsWith("|") && !tableHead.includes(line) && leadingId.test(line));
   return rows.flatMap((row) => {
-    const id = leadingId.exec(row)?.[1] ?? "";
-    const own = rules.get(`${id}.md`);
-    if (own === undefined) {
-      return [
-        `${agentsFile}: the row \`${id}\` has no ${rulesFolder}/${id}.md, so the written file drops it. Put it in that file to keep it.`,
-      ];
-    }
-    return own.replace(/\n$/, "") === row
+    const file = `${leadingId.exec(row)?.[1] ?? ""}.md`;
+    const own = rules.get(file);
+    const unchanged = row === own?.replace(/\n$/, "") || staged(file) !== own;
+    return unchanged
       ? []
       : [
-          `${agentsFile}: the row \`${id}\` differs from ${rulesFolder}/${id}.md, so the written file takes the file's text. Put the row's text in that file to keep it.`,
+          `${agentsFile}: the row \`${file.replace(/\.md$/, "")}\` was edited here and not in ${rulesFolder}/${file}, so writing the file would drop the edit. Put the row's text in that file, or delete the row's line from ${agentsFile} to take the file's text, and run ${writeCommand} again.`,
         ];
   });
 }
 
-const usage = `usage: ${writeCommand} [--split]`;
+const usage = `usage: ${writeCommand}`;
 const fileInPlace = join(repositoryRoot, agentsFile);
 
 function fail(problems: readonly string[]): never {
@@ -169,29 +132,22 @@ function fail(problems: readonly string[]): never {
   process.exit(1);
 }
 
+function stagedRule(file: string): string | undefined {
+  const run = gitRun(["show", `:${rulesFolder}/${file}`], { cwd: repositoryRoot });
+  return run.status === 0 ? run.stdout : undefined;
+}
+
 if (import.meta.main) {
-  const flags = process.argv.slice(2);
-  if (flags.some((flag) => flag !== "--split") || flags.length > 1) fail([usage]);
+  if (process.argv.length > 2) fail([usage]);
   const existing = existsSync(fileInPlace) ? readFileSync(fileInPlace, "utf8") : "";
-  if (existing.split("\n").some((line) => conflictMarker.test(line))) {
+  if (existing.split(/\r?\n/).some((line) => conflictMarker.test(line))) {
     fail([
-      `${agentsFile} holds conflict markers. Put each row you changed in it into ${rulesFolder}/<id>.md, which \`git diff $(git merge-base HEAD origin/main) HEAD -- ${agentsFile}\` lists, restore the generated file with \`git checkout origin/main -- ${agentsFile}\`, and run ${writeCommand} again.`,
+      `${agentsFile} holds conflict markers. Put each row you changed in it into ${rulesFolder}/<id>.md, which \`git diff MERGE_HEAD...HEAD -- ${agentsFile}\` lists while a merge is open, restore the generated file with \`git checkout MERGE_HEAD -- ${agentsFile}\`, and run ${writeCommand} again.`,
     ]);
-  }
-  if (flags.includes("--split")) {
-    if (existing.includes(generatedNote)) {
-      fail([
-        `${agentsFile} is already written by ${writeCommand}, so --split has nothing to split: it reads a hand-written table.`,
-      ]);
-    }
-    writeAgentsSources(agentsSourcesOf(existing));
   }
   const sources = readAgentsSources();
   const { markdown, problems } = agentsMarkdownOf(sources);
-  if (problems.length > 0) fail(problems);
-  if (!flags.includes("--split")) {
-    const replaced = replacedRowsOf(existing, sources.rules);
-    if (replaced.length > 0) process.stderr.write(`${replaced.join("\n")}\n`);
-  }
+  const edited = handEditedRowsOf(existing, sources.rules, stagedRule);
+  if (problems.length + edited.length > 0) fail([...problems, ...edited]);
   writeFileSync(fileInPlace, markdown);
 }

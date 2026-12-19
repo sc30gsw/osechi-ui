@@ -4,8 +4,7 @@ import { expect, test } from "vite-plus/test";
 import {
   agentsFile,
   agentsMarkdownOf,
-  agentsSourcesOf,
-  replacedRowsOf,
+  handEditedRowsOf,
   pageFile,
   readAgentsSources,
   rulesFolder,
@@ -79,33 +78,6 @@ test("a page with no table marker, or with a table row, fails, naming the page",
   ]);
 });
 
-test(`splitting ${agentsFile} gives back the files it was written from, so ${writeCommand} --split reruns the migration`, () => {
-  const committed = readAgentsSources();
-  const split = agentsSourcesOf(agentsMarkdownOf(committed).markdown);
-  expect(split.page).toBe(committed.page);
-  expect(split.rules).toEqual(committed.rules);
-});
-
-test("splitting a hand-written table keeps every row and the text after the table", () => {
-  const handWritten = [
-    "# AGENTS.md",
-    "",
-    "| Id | Rule | Level | Enforced by |",
-    "| --- | --- | --- | --- |",
-    row("b-rule").trimEnd(),
-    row("a-rule").trimEnd(),
-    "",
-    "After.",
-    "",
-  ].join("\n");
-  const split = agentsSourcesOf(handWritten);
-  expect(split.page).toBe(["# AGENTS.md", "", tableMarker, "", "After.", ""].join("\n"));
-  expect([...split.rules.keys()]).toEqual(["b-rule.md", "a-rule.md"]);
-  const { markdown } = agentsMarkdownOf(split);
-  expect(rulesOf(markdown).rules.map(({ id }) => id)).toEqual(["a-rule", "b-rule"]);
-  expect(markdown.endsWith("\n\nAfter.\n")).toBe(true);
-});
-
 test("a rule file with CRLF or no final line break fails, naming the file", () => {
   expect(
     agentsMarkdownOf(sources({ "a-rule.md": row("a-rule").replace("\n", "\r\n") })).problems,
@@ -123,26 +95,29 @@ test("a page with conflict markers fails, naming the page", () => {
   ).toEqual([expect.stringContaining(`${rulesFolder}/${pageFile}: holds conflict markers.`)]);
 });
 
-test("a row of the table on disk that the written file drops or replaces is named", () => {
+test("a row edited in AGENTS.md and not in its rule file is named, a row the rule file changed is not", () => {
   const rules = new Map([["a-rule.md", row("a-rule")]]);
   const reworded = row("a-rule").replace("A rule.", "A reworded rule.").trimEnd();
-  const hand = [
-    "| Id | Rule | Level | Enforced by |",
-    "| --- | --- | --- | --- |",
-    reworded,
-    row("b-rule").trimEnd(),
-  ].join("\n");
-  expect(replacedRowsOf(hand, rules)).toEqual([
-    expect.stringContaining("the row `a-rule` differs from .agents/rules/a-rule.md"),
-    expect.stringContaining("the row `b-rule` has no .agents/rules/b-rule.md"),
+  const table = (...rows: string[]): string =>
+    ["| Id | Rule | Level | Enforced by |", "| --- | --- | --- | --- |", ...rows].join("\r\n");
+  const unedited = (file: string): string | undefined => rules.get(file);
+  expect(handEditedRowsOf(table(reworded, row("b-rule").trimEnd()), rules, unedited)).toEqual([
+    expect.stringContaining("the row `a-rule` was edited here and not in .agents/rules/a-rule.md"),
+    expect.stringContaining("the row `b-rule` was edited here and not in .agents/rules/b-rule.md"),
   ]);
-  expect(replacedRowsOf(`| a-rule | A rule. | test | \`tests/a.test.ts\`. |\n`, rules)).toEqual([]);
+  expect(handEditedRowsOf(table(row("a-rule").trimEnd()), rules, unedited)).toEqual([]);
+  const editedRuleFile = (file: string): string | undefined =>
+    file === "a-rule.md" ? row("a-rule").replace("A rule.", "An older rule.") : undefined;
+  expect(handEditedRowsOf(table(reworded), rules, editedRuleFile)).toEqual([]);
+  expect(handEditedRowsOf(table(row("b-rule").trimEnd()), rules, () => row("b-rule"))).toEqual([]);
 });
 
-test("splitting a table with an id that is not kebab case or is repeated throws", () => {
-  const head = ["| Id | Rule | Level | Enforced by |", "| --- | --- | --- | --- |"];
-  expect(() => agentsSourcesOf([...head, row("../x").trimEnd()].join("\n"))).toThrow("kebab case");
-  expect(() =>
-    agentsSourcesOf([...head, row("a-rule").trimEnd(), row("a-rule").trimEnd()].join("\n")),
-  ).toThrow("two rows have the id `a-rule`");
+test("a folder in the rules folder fails, naming it", () => {
+  expect(agentsMarkdownOf({ ...sources({}), folders: ["a-rule.md"] }).problems).toEqual([
+    expect.stringContaining(`${rulesFolder}/a-rule.md: a folder.`),
+  ]);
+});
+
+test("a page that underlines a heading with seven equals signs holds no conflict marker", () => {
+  expect(agentsMarkdownOf(sources({}, `${page}Title\n=======\n`)).problems).toEqual([]);
 });

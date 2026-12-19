@@ -65,6 +65,7 @@ test(
     );
     expect([left.run.status, left.run.stdout]).toEqual([1, ""]);
     expect(left.run.stderr).toContain("0516e06 fix(rules): tag the text job tests");
+    expect(left.calls).toContain("git/ref/heads/claude%2Fp2-receipts-fresh");
 
     const same = await runWith(answering(refAnswer(merged)));
     expect([same.run.status, same.run.stderr]).toEqual([0, ""]);

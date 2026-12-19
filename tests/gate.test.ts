@@ -8,17 +8,18 @@ import {
   type StatusReading,
   actionsApp,
   evaluateGate,
-  gateCheckRun,
+  gateDeadline,
   gateName,
+  gatedChecks,
   hashLength,
   outsideTheGate,
   parseStatusDescription,
-  readAttempts,
-  readDelay,
+  pollInterval,
   referenceCoverage,
   requiredChecks,
-  retrying,
+  rulesetChecks,
   statusDescription,
+  waitForGate,
 } from "#/scripts/gate.ts";
 import { onEveryPullRequest, triggerProblems } from "#/tests/support/triggers.ts";
 import { type Workflow, gateJobProblems, workflowAt } from "#/tests/support/workflows.ts";
@@ -60,7 +61,7 @@ describe("what each required check must be for the gate to pass", () => {
     () => {
       expect(evaluateGate(input()).verdict).toBe("pass");
 
-      for (const { name } of requiredChecks) {
+      for (const { name } of gatedChecks) {
         const others = allGreen().filter((reading) => reading.name !== name);
         const cases: [string, CheckRunReading[], string][] = [
           ["missing", others, "wait"],
@@ -82,8 +83,32 @@ describe("what each required check must be for the gate to pass", () => {
     },
   );
 
+  test(
+    "a required check that the ruleset requires itself never holds or turns the gate red, so a queue behind verify leaves the gate green",
+    { tags: ["rule:pull-request-gate-requires-checks"] },
+    () => {
+      expect(rulesetChecks).toEqual(["verify", "newest-releases"]);
+      for (const name of rulesetChecks) {
+        const others = allGreen().filter((reading) => reading.name !== name);
+        for (const checkRuns of [
+          others,
+          [...others, run(name, null, "queued")],
+          [...others, run(name, null, "in_progress")],
+          [...others, run(name, "failure")],
+        ]) {
+          expect(evaluateGate(input({ checkRuns })).verdict, name).toBe("pass");
+        }
+      }
+      const onlyGated = allGreen().filter(({ name }) =>
+        gatedChecks.some((gated) => gated.name === name),
+      );
+      expect(evaluateGate(input({ checkRuns: onlyGated })).verdict).toBe("pass");
+    },
+  );
+
   test("a later run of a check decides, so a re-run that passes clears an earlier failure", () => {
-    const [first, ...others] = allGreen();
+    const first = allGreen().find(({ name }) => name === gatedChecks[0]?.name);
+    const others = allGreen().filter(({ name }) => name !== gatedChecks[0]?.name);
     const checkRuns = [
       ...others,
       { ...(first as CheckRunReading), id: 1, conclusion: "failure" },
@@ -105,7 +130,12 @@ describe("what each required check must be for the gate to pass", () => {
   });
 
   test("a failure decides even while another check is still running", () => {
-    const [first, second, ...others] = allGreen();
+    const [first, second] = gatedChecks.map(({ name }) =>
+      allGreen().find((reading) => reading.name === name),
+    );
+    const others = allGreen().filter(
+      ({ name }) => name !== gatedChecks[0]?.name && name !== gatedChecks[1]?.name,
+    );
     const checkRuns = [
       ...others,
       { ...(first as CheckRunReading), conclusion: "failure" },
@@ -167,8 +197,8 @@ describe("the reference-coverage status contract", () => {
   );
 
   test("a required status does not excuse a red check, and a green status does not excuse a missing one", () => {
-    const failing = allGreen().map((reading, index) =>
-      index === 0 ? { ...reading, conclusion: "failure" } : reading,
+    const failing = allGreen().map((reading) =>
+      reading.name === gatedChecks[0]?.name ? { ...reading, conclusion: "failure" } : reading,
     );
 
     expect(
@@ -199,56 +229,104 @@ describe("the reference-coverage status contract", () => {
   });
 });
 
-describe("what the gate posts and how it reads again after a failed read", () => {
+describe("waiting for the gate", () => {
+  function reader(inputs: (GateInput | "superseded")[]) {
+    const slept: number[] = [];
+    let clock = 0;
+    let reads = 0;
+    return {
+      slept,
+      reads: () => reads,
+      reader: {
+        read: async () => {
+          reads += 1;
+          return inputs[Math.min(reads - 1, inputs.length - 1)] as GateInput | "superseded";
+        },
+        sleep: async (milliseconds: number) => {
+          slept.push(milliseconds);
+          clock += milliseconds;
+        },
+        now: () => clock,
+      },
+    };
+  }
+
+  test("it reads again after a minute while a check has not finished, and returns as soon as the verdict is decided", async () => {
+    const pending = input({
+      checkRuns: allGreen().filter((reading) => reading.name !== gatedChecks[0]?.name),
+    });
+    const waiting = reader([pending, pending, input()]);
+
+    expect((await waitForGate(waiting.reader)).verdict).toBe("pass");
+    expect(waiting.slept).toEqual([pollInterval, pollInterval]);
+
+    const failing = reader([
+      input({ checkRuns: [run(gatedChecks[0]?.name ?? "", "failure")] }),
+      input(),
+    ]);
+    expect((await waitForGate(failing.reader)).verdict).toBe("fail");
+    expect(failing.reads()).toBe(1);
+  });
+
   test(
-    "a decided gate posts a completed check run named gate, and a gate that still waits posts one that is not complete, so a queued check never turns it red",
+    "a check that never reports turns the gate red at the deadline and names it, so nothing merges unproven",
     { tags: ["rule:pull-request-gate-requires-checks"] },
-    () => {
-      const queued = allGreen().map((reading, index) =>
-        index === 0 ? { ...reading, status: "queued", conclusion: null } : reading,
-      );
-      const waiting = gateCheckRun(head, evaluateGate(input({ checkRuns: queued })));
-      expect(waiting).toMatchObject({ name: gateName, head_sha: head, status: "in_progress" });
-      expect(waiting.conclusion).toBeUndefined();
-      expect(waiting.output.summary).toContain(`${requiredChecks[0]?.name}: queued.`);
+    async () => {
+      const never = reader([
+        input({ checkRuns: allGreen().filter((reading) => reading.name !== gatedChecks[0]?.name) }),
+      ]);
+      const reading = await waitForGate(never.reader);
 
-      const passed = gateCheckRun(head, evaluateGate(input()));
-      expect(passed).toMatchObject({ status: "completed", conclusion: "success" });
-
-      const failed = gateCheckRun(
-        head,
-        evaluateGate(input({ checkRuns: [run("verify", "failure"), ...allGreen().slice(1)] })),
+      expect(reading.verdict).toBe("fail");
+      expect(reading.lines.join("\n")).toContain(`${gatedChecks[0]?.name}: no run`);
+      expect(never.slept.reduce((sum, value) => sum + value, 0)).toBeGreaterThanOrEqual(
+        gateDeadline,
       );
-      expect(failed).toMatchObject({ status: "completed", conclusion: "failure" });
-      expect(failed.output.summary).toContain("verify: failure");
     },
   );
 
-  test("a read that fails is tried again after a pause, and one that never succeeds ends in the error", async () => {
-    const slept: number[] = [];
-    const sleep = async (milliseconds: number) => {
-      slept.push(milliseconds);
-    };
-    let attempts = 0;
-    const flaky = async () => {
-      attempts += 1;
-      if (attempts < readAttempts) throw new Error("GET answered 502");
-      return "read";
-    };
-    expect(await retrying(flaky, sleep)).toBe("read");
-    expect(slept).toEqual(Array.from({ length: readAttempts - 1 }, () => readDelay));
+  test(
+    "a read that fails is tried again a minute later, and one that never succeeds turns the gate red at the deadline naming the failure",
+    { tags: ["rule:pull-request-gate-requires-checks"] },
+    async () => {
+      let attempts = 0;
+      let clock = 0;
+      const flaky = {
+        read: async () => {
+          attempts += 1;
+          if (attempts === 1) throw new Error("GET answered 502");
+          return input();
+        },
+        sleep: async (milliseconds: number) => {
+          clock += milliseconds;
+        },
+        now: () => clock,
+      };
+      expect((await waitForGate(flaky)).verdict).toBe("pass");
 
-    await expect(
-      retrying(async () => {
-        throw new Error("GET answered 502");
-      }, sleep),
-    ).rejects.toThrow("GET answered 502");
+      const broken = {
+        read: async (): Promise<GateInput> => {
+          throw new Error("GET answered 502");
+        },
+        sleep: flaky.sleep,
+        now: flaky.now,
+      };
+      const reading = await waitForGate(broken);
+      expect(reading.verdict).toBe("fail");
+      expect(reading.lines.join("\n")).toContain("GitHub could not be read: GET answered 502");
+    },
+  );
+
+  test("a pull request that has a newer head stops the old head's gate", async () => {
+    const moved = reader(["superseded"]);
+
+    expect((await waitForGate(moved.reader)).verdict).toBe("fail");
+    expect(moved.slept).toEqual([]);
   });
 });
 
 const gateWorkflow = ".github/workflows/gate.yml";
-const gateJob = "post-gate";
-const gateStep = 'node scripts/check-gate.ts "$GATE_HEAD"';
+const gateStep = 'node scripts/check-gate.ts "$PULL_REQUEST" "$PULL_REQUEST_HEAD"';
 
 function jobsOf(workflow: Workflow): string[] {
   return Object.keys(workflow.jobs ?? {});
@@ -259,40 +337,31 @@ function neededBy(workflow: Workflow, name: string): string[] {
   return Array.isArray(needs) ? needs.map(String) : typeof needs === "string" ? [needs] : [];
 }
 
-function workflowNamesOf(files: readonly string[]): string[] {
-  return [...new Set(files.map((file) => String(workflowAt(file).name)))].sort();
-}
-
 describe("the gate workflow and the checks it names", () => {
   test(
-    "the gate workflow takes no runner while a check waits: it runs when a workflow of a required check completes, and for the reference-coverage status, and posts the gate check run with the one write it needs",
+    "the gate workflow runs on every pull request, in a read-only gate job named gate whose deadline is longer than the timeout of any job of the workflows it waits for",
     { tags: ["rule:pull-request-gate-requires-checks"] },
     () => {
       const workflow = workflowAt(gateWorkflow);
-      const on = workflow.on as Record<string, { workflows?: string[]; types?: string[] }>;
 
-      expect(jobsOf(workflow)).toEqual([gateJob]);
-      expect(Object.keys(on).sort()).toEqual(["status", "workflow_run"]);
-      expect(on.workflow_run?.types).toEqual(["completed"]);
-      expect([...(on.workflow_run?.workflows ?? [])].sort()).toEqual(
-        workflowNamesOf(requiredChecks.map(({ workflow: file }) => file)),
+      expect(jobsOf(workflow)).toEqual([gateName]);
+      expect(triggerProblems(workflow.on, onEveryPullRequest)).toEqual([]);
+      expect(Number(workflow.jobs?.[gateName]?.["timeout-minutes"]) * 60_000).toBeGreaterThan(
+        gateDeadline,
       );
-      expect(workflow.permissions).toEqual({ contents: "read", checks: "write", statuses: "read" });
-      const job = workflow.jobs?.[gateJob];
-      expect(job?.if).toBe(
-        "${{ github.event.workflow_run.event == 'pull_request' || github.event.context == 'reference-coverage' }}",
+      const longest = Math.max(
+        ...gatedChecks.flatMap(({ workflow: file }) =>
+          Object.values(workflowAt(file).jobs ?? {}).map((job) => Number(job["timeout-minutes"])),
+        ),
       );
-      expect(job?.concurrency).toEqual({
-        group: "gate-${{ github.event.workflow_run.head_sha || github.event.sha }}",
-        "cancel-in-progress": false,
-      });
+      expect(gateDeadline).toBeGreaterThan(longest * 60_000);
       expect(
-        gateJobProblems(workflow, gateJob, gateStep, {
-          writes: ["checks: write"],
-          jobKeys: ["if", "concurrency"],
+        gateJobProblems(workflow, gateName, gateStep, {
+          checkoutWith: { ref: "${{ github.event.pull_request.base.sha }}" },
           env: {
             GITHUB_TOKEN: "${{ github.token }}",
-            GATE_HEAD: "${{ github.event.workflow_run.head_sha || github.event.sha }}",
+            PULL_REQUEST: "${{ github.event.pull_request.number }}",
+            PULL_REQUEST_HEAD: "${{ github.event.pull_request.head.sha }}",
           },
         }),
       ).toEqual([]);
@@ -330,26 +399,15 @@ describe("the gate workflow and the checks it names", () => {
 describe("check-gate.ts against a stand-in for the API", () => {
   const script = join(repositoryRoot, "scripts/check-gate.ts");
 
-  type Posted = { path: string; body: Record<string, unknown> };
-
-  async function runAgainst(answers: {
-    runs: CheckRunReading[];
-    checkRunStatus?: number;
-  }): Promise<{ status: number | null; stdout: string; posted: Posted[] }> {
-    const posted: Posted[] = [];
+  async function runAgainst(
+    answers: { pullHead: string; runs: CheckRunReading[] },
+    pullNumber = "7",
+  ): Promise<{ status: number | null; stdout: string }> {
     const server: Server = createServer((request, response) => {
       const path = new URL(request.url ?? "/", "http://stand-in").pathname;
       response.setHeader("content-type", "application/json");
-      if (request.method === "POST") {
-        let body = "";
-        request.on("data", (chunk) => {
-          body += String(chunk);
-        });
-        request.on("end", () => {
-          posted.push({ path, body: JSON.parse(body) as Record<string, unknown> });
-          response.statusCode = answers.checkRunStatus ?? 201;
-          response.end("{}");
-        });
+      if (path.endsWith(`/pulls/${pullNumber}`)) {
+        response.end(JSON.stringify({ head: { sha: answers.pullHead } }));
       } else if (path.endsWith("/check-runs")) {
         response.end(
           JSON.stringify({
@@ -367,7 +425,7 @@ describe("check-gate.ts against a stand-in for the API", () => {
     const port = typeof address === "object" && address !== null ? address.port : 0;
     try {
       return await new Promise((resolve) => {
-        const child = spawn(process.execPath, [script, head], {
+        const child = spawn(process.execPath, [script, pullNumber, head], {
           env: {
             ...process.env,
             GITHUB_TOKEN: "token",
@@ -379,7 +437,7 @@ describe("check-gate.ts against a stand-in for the API", () => {
         child.stdout.on("data", (chunk) => {
           stdout += String(chunk);
         });
-        child.on("close", (status) => resolve({ status, stdout, posted }));
+        child.on("close", (status) => resolve({ status, stdout }));
       });
     } finally {
       server.close();
@@ -387,49 +445,29 @@ describe("check-gate.ts against a stand-in for the API", () => {
   }
 
   test(
-    "it posts success when every required check succeeded, failure when one failed, and a check run that is not complete when one is still queued",
+    "it exits 0 when every required check succeeded, 1 when one failed, and 1 when the head moved on",
     { tags: ["rule:pull-request-gate-requires-checks"] },
     async () => {
-      const green = await runAgainst({ runs: allGreen() });
+      const green = await runAgainst({ pullHead: head, runs: allGreen() });
       expect(green.status).toBe(0);
-      expect(green.posted).toHaveLength(1);
-      expect(green.posted[0]?.path).toBe("/repos/owner/repo/check-runs");
-      expect(green.posted[0]?.body).toMatchObject({
-        name: gateName,
-        head_sha: head,
-        status: "completed",
-        conclusion: "success",
-      });
+      expect(green.stdout).toContain(`gate: every required check passed on ${head}.`);
 
       const failed = await runAgainst({
+        pullHead: head,
         runs: allGreen().map((reading, index) =>
           index === 2 ? { ...reading, conclusion: "failure" } : reading,
         ),
       });
-      expect(failed.status).toBe(0);
-      expect(failed.posted[0]?.body).toMatchObject({ status: "completed", conclusion: "failure" });
-      expect(JSON.stringify(failed.posted[0]?.body)).toContain(
-        `${requiredChecks[2]?.name}: failure`,
-      );
+      expect(failed.status).toBe(1);
+      expect(failed.stdout).toContain(`${requiredChecks[2]?.name}: failure`);
 
-      const queued = await runAgainst({
-        runs: allGreen().map((reading, index) =>
-          index === 0 ? { ...reading, status: "queued", conclusion: null } : reading,
-        ),
-      });
-      expect(queued.status).toBe(0);
-      expect(queued.posted).toHaveLength(1);
-      expect(queued.posted[0]?.body).toMatchObject({ status: "in_progress" });
-      expect(queued.posted[0]?.body).not.toHaveProperty("conclusion");
+      const moved = await runAgainst({ pullHead: "f".repeat(40), runs: allGreen() });
+      expect(moved.status).toBe(1);
+      expect(moved.stdout).toContain("newer head");
     },
   );
 
-  test("it exits non-zero when the check run cannot be posted, so no green is claimed", async () => {
-    const refused = await runAgainst({ runs: allGreen(), checkRunStatus: 403 });
-    expect(refused.status).not.toBe(0);
-  }, 30_000);
-
-  test("it refuses to run without its argument and its token", () => {
+  test("it refuses to run without its arguments and its token", () => {
     const run = spawnSync(process.execPath, [script], {
       encoding: "utf8",
       env: { PATH: process.env.PATH ?? "" },

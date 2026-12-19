@@ -103,8 +103,6 @@ type GateJobOptions = {
   setsUpJava?: true;
   checkoutWith?: Record<string, unknown>;
   env?: Record<string, unknown>;
-  writes?: readonly string[];
-  jobKeys?: readonly string[];
   runsBeforeTheGate?: readonly string[];
   stepsAfterTheGate?: number;
   matrixProblems?: (matrix: unknown) => string[];
@@ -343,11 +341,10 @@ export function gateJobProblems(
       (key) =>
         `the workflow of the ${name} job sets ${key}; a gate job's workflow sets only ${keysOfAGateWorkflow.join(", ")}.`,
     ),
-    ...keysBeyond(job, [
-      ...keysOfAGateJob,
-      ...(options?.matrixProblems ? ["strategy"] : []),
-      ...(options?.jobKeys ?? []),
-    ]).map(
+    ...keysBeyond(
+      job,
+      options?.matrixProblems ? [...keysOfAGateJob, "strategy"] : keysOfAGateJob,
+    ).map(
       (key) => `the ${name} job sets ${key}; a gate job sets only ${keysOfAGateJob.join(", ")}.`,
     ),
     ...strategyProblems(name, job, options),
@@ -356,9 +353,9 @@ export function gateJobProblems(
       : [`give the ${name} job timeout-minutes, so a hung step ends.`]),
     ...stepProblems(name, job.steps ?? [], command, pinned, options),
     ...vitePlusVersionProblems({ jobs: { [name]: job } }, pinned),
-    ...writeScopes(job.permissions ?? workflow.permissions)
-      .filter((scope) => !(options?.writes ?? []).includes(scope))
-      .map((scope) => `the ${name} job is given ${scope}; a gate job only reads.`),
+    ...writeScopes(job.permissions ?? workflow.permissions).map(
+      (scope) => `the ${name} job is given ${scope}; a gate job only reads.`,
+    ),
     ...secretsNamedIn(job)
       .filter(({ read }) => !gateSecrets.includes(read))
       .map(({ read }) => `the ${name} job reads ${read}; a gate job reads no secret.`),

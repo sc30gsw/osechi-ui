@@ -2,15 +2,27 @@ export const gateName = "gate";
 
 export const actionsApp = "github-actions";
 
-type RequiredCheck = { name: string; workflow: string };
+type RequiredCheck = { name: string; workflow: string; requiredByRuleset?: true };
 
 export const requiredChecks: readonly RequiredCheck[] = [
-  { name: "verify", workflow: ".github/workflows/ci.yml" },
+  { name: "verify", workflow: ".github/workflows/ci.yml", requiredByRuleset: true },
   { name: "fails-first", workflow: ".github/workflows/fails-first.yml" },
   { name: "fallow", workflow: ".github/workflows/pull-request.yml" },
   { name: "fixes-carry-tests", workflow: ".github/workflows/pull-request.yml" },
-  { name: "newest-releases", workflow: ".github/workflows/newest-releases-on-pr.yml" },
+  {
+    name: "newest-releases",
+    workflow: ".github/workflows/newest-releases-on-pr.yml",
+    requiredByRuleset: true,
+  },
 ];
+
+export const gatedChecks: readonly RequiredCheck[] = requiredChecks.filter(
+  ({ requiredByRuleset }) => requiredByRuleset === undefined,
+);
+
+export const rulesetChecks: readonly string[] = requiredChecks
+  .filter(({ requiredByRuleset }) => requiredByRuleset !== undefined)
+  .map(({ name }) => name);
 
 export const referenceCoverage = {
   context: "reference-coverage",
@@ -128,7 +140,7 @@ function coverageLine({ head, statuses, manifestHash }: GateInput): Line {
 
 export function evaluateGate(input: GateInput): GateReading {
   const lines = [
-    ...requiredChecks.map((check) => runLine(input.checkRuns, check)),
+    ...gatedChecks.map((check) => runLine(input.checkRuns, check)),
     ...(input.referenceRequired ? [coverageLine(input)] : []),
   ];
   const verdict: GateVerdict = lines.some((line) => line.verdict === "fail")
@@ -139,60 +151,55 @@ export function evaluateGate(input: GateInput): GateReading {
   return { verdict, lines: lines.map((line) => line.text) };
 }
 
-type GateCheckRun = {
-  name: string;
-  head_sha: string;
-  status: "in_progress" | "completed";
-  conclusion?: "success" | "failure";
-  output: { title: string; summary: string };
+type Reader = {
+  read: () => Promise<GateInput | "superseded">;
+  sleep: (milliseconds: number) => Promise<void>;
+  now: () => number;
 };
 
-export function gateCheckRun(head: string, { verdict, lines }: GateReading): GateCheckRun {
-  const summary = lines.join("\n");
-  if (verdict === "pass") {
-    return {
-      name: gateName,
-      head_sha: head,
-      status: "completed",
-      conclusion: "success",
-      output: { title: "Every required check passed", summary },
-    };
-  }
-  if (verdict === "fail") {
-    return {
-      name: gateName,
-      head_sha: head,
-      status: "completed",
-      conclusion: "failure",
-      output: { title: "A required check did not pass", summary },
-    };
-  }
-  return {
-    name: gateName,
-    head_sha: head,
-    status: "in_progress",
-    output: { title: "Waiting for the required checks to finish", summary },
-  };
-}
+export const pollInterval = 60_000;
+export const gateDeadline = 110 * 60_000;
 
-export const readAttempts = 3;
-export const readDelay = 5_000;
-
-export async function retrying<Value>(
-  attempt: () => Promise<Value>,
-  sleep: (milliseconds: number) => Promise<void>,
-): Promise<Value> {
-  for (let tried = 1; ; tried += 1) {
+export async function waitForGate(
+  { read, sleep, now }: Reader,
+  deadline: number = gateDeadline,
+): Promise<GateReading> {
+  const started = now();
+  for (;;) {
+    let reading: GateReading;
     try {
-      return await attempt();
+      const input = await read();
+      if (input === "superseded") {
+        return {
+          verdict: "fail",
+          lines: ["The pull request has a newer head. The check of that head decides."],
+        };
+      }
+      reading = evaluateGate(input);
     } catch (error) {
-      if (tried >= readAttempts) throw error;
-      await sleep(readDelay);
+      reading = {
+        verdict: "wait",
+        lines: [
+          `GitHub could not be read: ${error instanceof Error ? error.message : String(error)}`,
+        ],
+      };
     }
+    if (reading.verdict !== "wait") return reading;
+    if (now() - started >= deadline) {
+      return {
+        verdict: "fail",
+        lines: [
+          `Still waiting after ${Math.round(deadline / 60_000)} minutes, so the gate is red, not skipped:`,
+          ...reading.lines,
+        ],
+      };
+    }
+    await sleep(pollInterval);
   }
 }
 
 export const outsideTheGate: readonly { name: string; reason: string }[] = [
+  { name: gateName, reason: "the gate itself" },
   {
     name: "notify",
     reason: "tells the owner's bot about a pull request's text and decides nothing about its code",

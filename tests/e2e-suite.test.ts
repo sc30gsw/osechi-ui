@@ -53,13 +53,21 @@ test.for([
     "development e2e config",
     devE2eConfig,
     ["apps/playground/tests/dev/**/*.e2e.ts", "!apps/playground/tests/dev/**/*-agent.model.e2e.ts"],
+    (files: number) => files,
   ],
-  ["agent replay e2e config", agentsE2eConfig, "apps/playground/tests/dev/*-agent.model.e2e.ts"],
+  [
+    "agent replay e2e config",
+    agentsE2eConfig,
+    "apps/playground/tests/dev/*-agent.model.e2e.ts",
+    () => 1,
+  ],
 ] as const)(
   "the %s adds only services and a worker for every file in every engine, collects only its own development e2e files, and gives every engine a development server whose log is its own",
-  ([, config, tests]) => {
+  ([, config, tests, workersPerEngine]) => {
     expect(outside(Object.keys(config), [...configKeys, "services", "workers"])).toEqual([]);
-    expect(config.workers).toBe(config.targets.length * e2eFilesOf(config.tests).length);
+    expect(config.workers).toBe(
+      config.targets.length * workersPerEngine(e2eFilesOf(config.tests).length),
+    );
     expect(config.tests).toEqual(tests);
     expect(e2eFilesOf(config.tests).length).toBeGreaterThan(0);
     expect(config.targets.map(({ name }) => name)).toEqual(enginesToVerify());

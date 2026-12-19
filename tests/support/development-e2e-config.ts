@@ -4,7 +4,6 @@ import { affectedTests } from "#/scripts/affected-e2e.ts";
 import { enginesToVerify } from "#/scripts/browser-engines.mjs";
 import { playgroundEngines } from "#/apps/playground/e2e-engines.ts";
 import { installedVp, repositoryRoot } from "#/scripts/repository.ts";
-import { e2eFilesOf } from "#/tests/support/e2e-files.ts";
 import { developmentDiagnostics } from "#/tests/support/development-diagnostics-service.ts";
 
 function developmentPlayground(engine: string) {
@@ -38,12 +37,12 @@ function developmentPlayground(engine: string) {
 
 const engines = enginesToVerify();
 
-export function developmentE2eConfig(tests: string | string[]) {
+export function developmentE2eConfig(tests: string | string[], workersPerEngine: number) {
   return defineConfig({
     tests,
     retries: 0,
     filters: [affectedTests({ apps: ["apps/playground"] })],
-    workers: engines.length * e2eFilesOf(tests).length,
+    workers: engines.length * workersPerEngine,
     services: { developmentDiagnostics },
     targets: engines.map((engine: string) => ({
       name: engine,

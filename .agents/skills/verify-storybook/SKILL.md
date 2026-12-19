@@ -24,7 +24,7 @@ vp run e2e:storybook
 
 `vp test apps/storybook/tests/storybook-interface.test.ts` builds the static Storybook under a telemetry collector of its own and holds the package's scripts, the build's telemetry and the docs entries. It opens no browser.
 
-To look at the stories yourself, run `node ../../scripts/app-server.ts start storybook vp exec storybook dev --ci` in `apps/storybook`. It starts the development server under `tests/support/server-supervisor.ts`, in a session of its own, waits until it answers, and prints its address. The supervisor's pid is in `.app-servers/storybook.pid` at the repository root, and the server's output in `.app-servers/storybook.log` beside it. `core.disableTelemetry` in `apps/storybook/.storybook/main.ts` keeps telemetry off there too.
+To look at the stories yourself, run `node ../../scripts/app-server.ts start storybook vp exec storybook dev --ci` in `apps/storybook`. It starts the development server under `tests/support/server-supervisor.ts`, waits until it answers, and prints its address. The server's output is in `.app-servers/storybook.log` at the repository root. Telemetry stays off there too.
 
 ## Doctor
 
@@ -39,7 +39,7 @@ Node must match `engines` in `package.json`. The second line prints the installe
 
 ## Drive
 
-The drive is the interface test, which the repository already holds, so this skill adds no drive script. It reaches the interface through Storybook's own handles:
+The drive is the interface test, so this skill adds no drive script. It reaches the interface through Storybook's own handles:
 
 - The entries `[data-item-id="<id>"]` in the sidebar, with ids from the build's `index.json`.
 - The frame `#storybook-preview-iframe` and its root `#storybook-root`.

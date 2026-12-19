@@ -53,7 +53,7 @@ test(
 
 test(
   "every item an entry or a slot waits on is declared by a module of packages/core/spec/gaps",
-  { tags: ["rule:registry-packages-core-spec"] },
+  { tags: ["rule:registry-packages-core-spec", "rule:spec-collected-per-section"] },
   () => {
     expect(
       [...waitedItems()]
@@ -103,7 +103,7 @@ function collectorAugmentations(): { readonly file: string; readonly collector: 
 
 test(
   "every augmentation of the gap items, the registry or the fixtures sits in a module that the collector's glob takes",
-  { tags: ["rule:registry-packages-core-spec"] },
+  { tags: ["rule:registry-packages-core-spec", "rule:spec-declare-module-folder"] },
   () => {
     const augmentations = collectorAugmentations();
 

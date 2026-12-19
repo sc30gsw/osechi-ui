@@ -31,7 +31,7 @@ function expectedLedger(): string[] {
 
 test(
   "plain Node prints the spec ledger, one line for each function entry, look entry and behaviour item the collected registry and gap items hold",
-  { tags: ["rule:registry-packages-core-spec"] },
+  { tags: ["rule:registry-packages-core-spec", "rule:spec-ledger-plain-node"] },
   () => {
     const run = spawnSync(process.execPath, ["scripts/spec-ledger.ts"], {
       cwd: repositoryRoot,

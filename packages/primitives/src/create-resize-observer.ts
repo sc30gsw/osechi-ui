@@ -5,7 +5,6 @@ import { observe } from "#/src/internal-dom-observer.ts";
 import { viewOf } from "#/src/internal-node.ts";
 import type { BrowserValue, MaybeAccessor, ObserverRect, RefSetter } from "#/src/types.ts";
 
-/** The ref to put on the element, and its box as `ObserverRect` says. */
 export type ResizeObserverReturn<E extends Element> = [
   ref: RefSetter<E>,
   rect: BrowserValue<ObserverRect>,
@@ -108,8 +107,7 @@ function watchSize(
  *
  * Each report waits for the next animation frame, and a newer report in the meantime replaces it,
  * so a burst of resizes writes the box once per frame. `options` is live and compared by value: a
- * change of `box` watches the new box. `width` and `height` are the physical width and height of
- * the box `box` names, the content box by default, in any writing mode.
+ * change of `box` watches the new box. `box` is the content box by default.
  *
  * ```tsx
  * const [ref, rect] = createResizeObserver();

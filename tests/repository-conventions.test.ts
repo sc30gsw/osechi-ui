@@ -287,6 +287,7 @@ test("every path a project-owned skill, a package README or ROADMAP.md names in 
     ),
   );
 
+  expect(packageReadmeDocuments().map(({ path }) => path)).toContain("packages/core/README.md");
   expect(documents.length).toBeGreaterThan(0);
   expect(violations).toEqual([]);
 });

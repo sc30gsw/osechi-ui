@@ -4,7 +4,7 @@ Osechi UI is a component library for Solid 2.0, styled with StyleX. This page sa
 
 ## v1.0
 
-The work comes in this order. Each step has a status: not started, in progress or merged. A step that adds components may be marked merged only when the build exports every one of them; a part that a component carries as a static member goes with that component. A step that adds no component says on the line under it which test shows it merged, and is merged exactly when that test exists and `vp run verify` lists it.
+The work comes in this order. Each step has a status: not started, in progress or merged. A step that adds components may be marked merged only when the build exports every one of them; a part that a component carries as a static member goes with that component. A step whose components the build already exports is not marked not started. A step that adds no component says on the line under it which test shows it merged, and is merged exactly when that test exists and `vp run verify` lists it.
 
 1. **Layout** (merged): Box, Center, Container, Flex, Grid, Group, SimpleGrid, Space, Stack.
 2. **UI SDK seam** (merged): Tabs.

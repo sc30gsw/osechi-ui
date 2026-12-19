@@ -172,7 +172,8 @@ const ownersRules = [
   {
     part: "1. Verify",
     names: [
-      "CI runs on the pull request only (Q407). Run no CI job here",
+      "CI runs on the pull request only",
+      "Run no CI job here",
       "Then push and open the pull request at once, as step 7 says",
       "read each CI job at its head and fix from its log",
     ],

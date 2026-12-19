@@ -39,29 +39,13 @@ afterAll(() => {
   for (const { library } of checked) library.dispose();
 });
 
-test(
-  "these rules skip only a library of a kind libraryKinds gives no rule, the components kind, which the component contract checks instead",
-  {
-    tags: [
-      "rule:browservalue-carries-required",
-      "rule:internal-listener-ts-refers",
-      "rule:movefocus-internal-focus-ts",
-      "rule:nothing-packages-form-src",
-      "rule:nothing-packages-primitives",
-      "rule:packages-registered-libraries",
-      "rule:source-primitives-package-refers-2",
-    ],
-  },
-  () => {
-    expect(libraryKindNames.filter((kind) => rulesOfKind(kind).length === 0)).toEqual([
-      "components",
-    ]);
-    expect(libraryKinds.components.rules).toBe("none");
-    expect(
-      libraryPackages.filter(({ kind }) => rulesOfKind(kind).length === 0).map(({ kind }) => kind),
-    ).toEqual(["components"]);
-  },
-);
+test("these rules skip only a library of a kind libraryKinds gives no rule, the components kind, which the component contract checks instead", () => {
+  expect(libraryKindNames.filter((kind) => rulesOfKind(kind).length === 0)).toEqual(["components"]);
+  expect(libraryKinds.components.rules).toBe("none");
+  expect(
+    libraryPackages.filter(({ kind }) => rulesOfKind(kind).length === 0).map(({ kind }) => kind),
+  ).toEqual(["components"]);
+});
 
 test.each(checked)(
   "$name, a library of the $kind kind, has public modules to check",
@@ -78,10 +62,24 @@ test.each(
   "$name: $description",
   {
     tags: [
+      "rule:browservalue-carries-required",
+      "rule:function-typed-statecommandbody",
       "rule:internal-browser-value-ts-refers",
+      "rule:internal-listener-ts-refers",
+      "rule:movefocus-internal-focus-ts",
+      "rule:nothing-packages-form-src",
+      "rule:nothing-packages-primitives",
+      "rule:packages-registered-libraries",
       "rule:primitive-browser-test-tests",
+      "rule:primitive-writes-style-class",
       "rule:primitives-browser-test-writes",
+      "rule:public-primitive-calls-helper",
+      "rule:public-primitive-reaches-branded",
+      "rule:public-primitive-reaches-movefocus",
       "rule:request-decides-value-staged",
+      "rule:rule-tests-support-primitive-rules",
+      "rule:source-primitives-package-refers",
+      "rule:source-primitives-package-refers-2",
     ],
   },
   ({ library, rule }) => {
@@ -370,7 +368,13 @@ const forbiddenFindings: Record<PrimitiveRuleName, string[]> = {
 
 test(
   "each rule passes a fixture that holds only what it allows",
-  { tags: ["rule:internal-dom-observer-ts-constructs", "rule:public-primitive-returns-refsetter"] },
+  {
+    tags: [
+      "rule:internal-dom-observer-ts-constructs",
+      "rule:public-primitive-returns-refsetter",
+      "rule:rule-forbids-dom-member",
+    ],
+  },
   () => {
     const fixture = loadLibrary(join(fixtureDirectory, "allowed"), fixtureRegistration);
     const findings = Object.fromEntries(
@@ -397,15 +401,7 @@ function caughtErrorsWith(errorBoundaries: readonly Required<Home>[]): string[] 
 test(
   "the layout-reads rule stops at a function an exemption names, so no read in it or in what it calls is flagged, and flags an exemption whose function reads no layout as a primitive goes live",
   {
-    tags: [
-      "rule:function-typed-statecommandbody",
-      "rule:primitive-writes-style-class",
-      "rule:public-primitive-calls-helper",
-      "rule:public-primitive-reaches-movefocus",
-      "rule:rule-forbids-dom-member",
-      "rule:rule-tests-support-primitive-rules",
-      "rule:what-public-primitive-runs",
-    ],
+    tags: ["rule:what-public-primitive-runs"],
   },
   () => {
     const fixture = loadLibrary(join(fixtureDirectory, "forbidden"), fixtureRegistration);
@@ -453,10 +449,8 @@ test(
       "rule:function-primitives-package",
       "rule:module-primitives-package-logic",
       "rule:public-module-primitives-package",
-      "rule:public-primitive-reaches-branded",
       "rule:source-primitives-package-logic",
       "rule:source-primitives-package-logic-2",
-      "rule:source-primitives-package-refers",
     ],
   },
   () => {
@@ -478,7 +472,9 @@ test(
 
 test(
   "each rule flags every line of a fixture that breaks it, and nothing else",
-  { tags: ["rule:rule-tests-support-primitive-rules-2"] },
+  {
+    tags: ["rule:rule-forbids-dom-member", "rule:rule-tests-support-primitive-rules-2"],
+  },
   () => {
     const fixture = loadLibrary(join(fixtureDirectory, "forbidden"), fixtureRegistration);
     const findings = Object.fromEntries(

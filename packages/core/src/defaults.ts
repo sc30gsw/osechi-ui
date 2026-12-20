@@ -63,8 +63,11 @@ const fillable = (key: string, fillChevron: boolean) =>
 const fillsChevronMark = Symbol("fillsChevron");
 
 const fillsChevron = (component: object) =>
-  (fillsChevronMark in component && Reflect.get(component, fillsChevronMark) === true) ||
-  ("name" in component && component.name === "Accordion");
+  fillsChevronMark in component && Reflect.get(component, fillsChevronMark) === true;
+
+export function markChevronFill(component: object) {
+  Object.assign(component, { [fillsChevronMark]: true });
+}
 
 type TextChevron<P> = "chevron" extends keyof P
   ? 0 extends 1 & P["chevron"]
@@ -188,10 +191,12 @@ export function withProps<P extends object>(
           filled(props, givenKeys(fixed, fillChevron), () => [fixed]),
         ) as P,
       );
-    return Object.assign(fixedComponent, {
+    const marked = Object.assign(fixedComponent, {
       extend: extend<P>,
-      withProps: withProps(fixedComponent),
       [fillsChevronMark]: fillChevron,
+    });
+    return Object.assign(marked, {
+      withProps: withProps(marked),
     });
   };
 }

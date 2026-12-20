@@ -197,6 +197,16 @@ test("a theme's defaultProps and withProps fill Accordion chevron, which holds n
     "theme",
   ).toContain("+");
   expect(under([], fromWithProps), "withProps").toContain("+");
+  expect(
+    under([], () =>
+      createComponent(library.Accordion.withProps({}).withProps({ chevron: "CHAINPLUS" }), {
+        get children() {
+          return item();
+        },
+      }),
+    ),
+    "chained withProps",
+  ).toContain("CHAINPLUS");
 });
 
 test("a theme's defaultProps and withProps give Accordion.Control no chevron, which holds an element", () => {

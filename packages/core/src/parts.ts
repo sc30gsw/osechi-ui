@@ -65,6 +65,7 @@ export {
   extend,
   type WithDefaults,
   withDefaults,
+  markChevronFill,
   withProps,
 } from "#/src/defaults.ts";
 export type {

@@ -25,6 +25,7 @@ import {
   defaultsOf,
   type ElementProps,
   extend,
+  markChevronFill,
   withDefaults,
   withProps,
 } from "#/src/parts.ts";
@@ -84,11 +85,11 @@ export type AccordionProps = ElementProps<
     disableCollapse?: boolean;
     chevronPosition?: AccordionChevronPosition;
     chevronSize?: VariableProp<typeof accordionVariables, "accordion-chevron-size">;
-    /** The size of the default chevron; ignored when `chevron` is given. */
+    /** The size of the default chevron; ignored when `chevron` draws something. */
     chevronIconSize?: number | string;
     /** Wraps each control in a heading of this level. */
     order?: AccordionHeadingOrder;
-    /** Every control's chevron in place of the default one: text, a number, or a function that makes a new element for each control. `null`, `true`, `false` and an empty string draw the default one. */
+    /** Every control's chevron in place of the default one: text, a number, or a function called once per control. `null`, `true`, `false`, an empty string, and a function that returns one of those draw the default one. */
     chevron?: string | number | boolean | null | (() => JSX.Element);
     radius?: VariableProp<typeof accordionVariables, "accordion-radius">;
     /** Keeps a closed panel's content in the document; `false` removes it once the panel has closed. */
@@ -255,4 +256,5 @@ Accordion.Panel = AccordionPanel;
 Accordion.Chevron = AccordionChevron;
 
 Accordion.extend = extend<AccordionProps>;
+markChevronFill(Accordion);
 Accordion.withProps = withProps(Accordion);

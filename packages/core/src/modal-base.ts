@@ -9,6 +9,7 @@ import {
 } from "solid-js";
 import { isServer, type JSX } from "@solidjs/web";
 import type { BoxMod } from "#/src/box-mod.ts";
+import { isGiven } from "#/src/create-theme.ts";
 import { everyKeyOf } from "#/src/every-key.ts";
 import { type Behaviour, createBehaviour, dialog } from "#/src/headless.ts";
 import type { KeepMountedMode } from "#/src/keep-mounted.ts";
@@ -21,7 +22,7 @@ import type { WithDefaults } from "#/src/defaults.ts";
 import type { Carrier } from "#/src/carried-styling.ts";
 import type { ScaleKey, ScaleValue, VariableProp } from "#/src/style-props.ts";
 import { tokens } from "#/src/tokens.stylex.ts";
-import { createTransitionTiming, defaultDuration } from "#/src/transition-timing.ts";
+import { createTransitionTiming } from "#/src/transition-timing.ts";
 
 export const modalParts = ["overlay", "content", "header", "title", "close", "body"] as const;
 
@@ -74,6 +75,13 @@ const defaultTransitionProps = {
   duration: 200,
   transition: "fade-down",
 } as const satisfies ModalTransitionProps;
+
+type ResolvedTransition = ModalTransitionProps & typeof defaultTransitionProps;
+
+const resolvedTransition = (given: ModalTransitionProps | undefined): ResolvedTransition => ({
+  ...defaultTransitionProps,
+  ...Object.fromEntries(Object.entries(given ?? {}).filter(([, value]) => isGiven(value))),
+});
 
 export const modalRootPropNames = everyKeyOf<ModalRootOwnProps>()([
   "opened",
@@ -152,10 +160,10 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
       return () => stack?.remove(id);
     },
   );
-  const transition = (): ModalTransitionProps => props.transitionProps ?? defaultTransitionProps;
+  const transition = () => resolvedTransition(props.transitionProps);
   const timing = createTransitionTiming({
     get duration() {
-      return transition().duration ?? defaultDuration;
+      return transition().duration;
     },
     get exitDuration() {
       return transition().exitDuration;
@@ -218,7 +226,7 @@ export function createModalBase(props: ModalBaseInput): ModalBase {
     layoutMod,
     contentMod: () => ({ modalContent: true, ...layoutMod() }),
     motion: () =>
-      modalMotion(transition().transition ?? "pop", {
+      modalMotion(transition().transition, {
         enter: timing.durationOf(true),
         exit: timing.durationOf(false),
         enterDelay: timing.delayOf(true),

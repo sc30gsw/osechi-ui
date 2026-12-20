@@ -11,9 +11,13 @@ import {
 } from "solid-js";
 import type { OsechiColorSchemeManager } from "#/src/color-scheme-manager.ts";
 import {
+  heldColorScheme,
+  schemeChangeAccepted,
+  writtenColorScheme,
+} from "#/src/color-scheme-states.ts";
+import {
   colorSchemeAttribute,
   prefersColorScheme,
-  resolvedColorScheme,
   type OsechiColorScheme,
 } from "#/src/color-schemes.ts";
 import type { OsechiComputedColorScheme } from "#/src/computed-color-scheme.ts";
@@ -83,11 +87,11 @@ export function createProvidedColorScheme(options: ColorSchemeOptions): Provided
       setHolders((count) => count - 1);
     };
   };
-  const acceptsChange = () => !options.forceColorScheme();
+  const acceptsChange = () => schemeChangeAccepted(options.forceColorScheme());
   const followed = () => (acceptsChange() ? manager() : undefined);
   const colorScheme = () =>
-    options.forceColorScheme() ?? read()?.stored ?? options.defaultColorScheme();
-  const computedColorScheme = () => resolvedColorScheme(colorScheme(), prefersDark());
+    heldColorScheme(options.forceColorScheme(), read()?.stored, options.defaultColorScheme());
+  const computedColorScheme = () => writtenColorScheme(colorScheme(), prefersDark());
   const setColorScheme = (value: OsechiColorScheme) => {
     const store = followed();
     if (store === undefined) return;

@@ -39,6 +39,7 @@ import {
   ignoredByGit,
   namedPathIsThere,
   skillDocuments,
+  trackedIgnoredFilesIn,
   verificationSkillKind,
   verificationSkillPrefix,
 } from "#/scripts/verification-skills.ts";
@@ -226,6 +227,27 @@ test("a path a skill or a rule names is checked when it starts with a folder git
     "apps/x/README.md",
   ]);
 });
+
+test(
+  "no file git tracks is one that .gitignore ignores, so a file a tool writes and the repository ignores is never committed",
+  { tags: ["rule:no-tracked-ignored-file"] },
+  async () => {
+    const tree = { ".gitignore": "*.lock\n", "kept.ts": "", "a/run.lock": "" };
+
+    await inTemporaryTree(tree, (root) => {
+      gitInScratchRepository(root, ["init", "-q"]);
+      gitInScratchRepository(root, ["add", "-f", "."]);
+
+      expect(trackedIgnoredFilesIn(root)).toEqual(["a/run.lock"]);
+    });
+    expect(
+      trackedIgnoredFilesIn(repositoryRoot).map(
+        (file) =>
+          `${file}: git tracks it and .gitignore ignores it. Remove it with git rm --cached.`,
+      ),
+    ).toEqual([]);
+  },
+);
 
 test("a path under a folder git ignores counts as named only inside a build output the repository declares, so the check gives the same result before and after the build writes it", async () => {
   const text = [

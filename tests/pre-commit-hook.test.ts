@@ -8,6 +8,7 @@ import {
   type Ceiling,
   ceilingSeconds,
   commitSteps,
+  hookCommand,
   runCommitSteps,
   type Step,
 } from "#/scripts/pre-commit.ts";
@@ -41,14 +42,12 @@ test(
   { tags: ["rule:pre-commit-cheap-layers"] },
   () => {
     expect(readFileSync(join(repositoryRoot, ".vite-hooks/pre-commit"), "utf8")).toBe(
-      "node scripts/pre-commit.ts\n",
+      `${hookCommand}\n`,
     );
     expect(ceilingSeconds).toBe(30);
     const words = commitSteps.flatMap(({ command, args }) => [command, ...args]);
     expect(words.filter((word) => word.includes("verify"))).toEqual([]);
-    expect(
-      jobsRunning(workflowAt(".github/workflows/ci.yml"), "node scripts/pre-commit.ts"),
-    ).toEqual(["static"]);
+    expect(jobsRunning(workflowAt(".github/workflows/ci.yml"), hookCommand)).toEqual(["static"]);
   },
 );
 

@@ -4,6 +4,8 @@ import { installedVp, repositoryRoot } from "#/scripts/repository.ts";
 
 export const ceilingSeconds = 30;
 
+export const hookCommand = "node scripts/pre-commit.ts";
+
 export type Step = {
   readonly name: string;
   readonly command: string;
@@ -89,7 +91,7 @@ export async function runCommitSteps(
     const took = `${seconds(Date.now() - stepStarted)} s`;
     if (ended.kind === "over ceiling") {
       say(
-        `pre-commit: ${step.name} was still running at the ${limit}, so it was stopped and the run refused. The hook runs only checks that fit in the ${limit} (Q379): move the slow check out of scripts/pre-commit.ts or scripts/commit-rules.ts, or make it faster.`,
+        `pre-commit: ${step.name} was still running at the ${limit}, so it was stopped and the run refused. The hook runs only checks that fit in the ${limit}: move the slow check out of scripts/pre-commit.ts or scripts/commit-rules.ts, or make it faster.`,
       );
       return 1;
     }
@@ -106,7 +108,7 @@ export async function runCommitSteps(
   const took = Date.now() - started;
   say(
     took > ceiling.ms
-      ? `pre-commit: passed in ${seconds(took)} s, over the ${limit} (Q379). CI runs this hook and refuses it past the ceiling; on a busy machine that is expected.`
+      ? `pre-commit: passed in ${seconds(took)} s, over the ${limit}. CI runs this hook and refuses it past the ceiling; on a busy machine that is expected.`
       : `pre-commit: passed in ${seconds(took)} s of the ${limit}.`,
   );
   return 0;

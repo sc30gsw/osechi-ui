@@ -2,6 +2,7 @@ import { isDeepStrictEqual } from "node:util";
 import { resolve } from "node:path";
 import { staticStorybookDirectory } from "#/apps/storybook/tests/support/test-servers.ts";
 import { engineNames } from "#/scripts/browser-engines.mjs";
+import { hookCommand } from "#/scripts/pre-commit.ts";
 import { rootManifest } from "#/scripts/repository.ts";
 import {
   onEveryPullRequest,
@@ -391,7 +392,7 @@ export function verifyJobsProblems(
       .map((problem) => `${ciWorkflow}: ${problem}`),
     ...piece("static", chain.privateTerms, {
       env: privateTermsEnv,
-      runsBeforeTheGate: [chain.lockfile, chain.check, chain.lint, chain.fallow],
+      runsBeforeTheGate: [chain.lockfile, chain.check, hookCommand, chain.lint, chain.fallow],
     }),
     ...piece("test", `${chain.vitest} --shard=\${{ matrix.shard }}/${shards}`, {
       setsUpJava: true,

@@ -1,4 +1,5 @@
 import { expect, test } from "vite-plus/test";
+import { hookCommand } from "#/scripts/pre-commit.ts";
 import { configuredProjectNames } from "#/vite.config.ts";
 import {
   ciWorkflow,
@@ -88,6 +89,20 @@ function ciWith(change: Change, piece: PieceName = "static"): Record<string, Wor
   change(workflow, job, gate);
   return workflows;
 }
+
+test(
+  "the static job runs vp check --deny-warnings of verify only inside the pre-commit hook's script, so without that step no job runs it",
+  { tags: ["rule:pull-request-push-main"] },
+  () => {
+    const withoutTheHook = ciWith((_, job) => {
+      job.steps = (job.steps ?? []).filter((step) => step.run?.trim() !== hookCommand);
+    });
+
+    expect(problemsOf(withoutTheHook)).toContain(
+      `${ciWorkflow}: no job of ${ciWorkflow} runs vp check --deny-warnings, a command of verify.`,
+    );
+  },
+);
 
 const decoyJob: Job = {
   "timeout-minutes": 5,

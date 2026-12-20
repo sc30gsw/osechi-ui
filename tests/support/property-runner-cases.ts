@@ -27,6 +27,21 @@ const interruption = /^Property interrupted after \d+ tests\n\{ seed: -?\d+ \}/;
 const stillGoing =
   /^Property interrupted after \d+ tests\n\{ seed: -?\d+ \}[\s\S]*\n1 run of the property was still going when the test's time ran out/;
 
+const replayHint =
+  /\nTo replay this failure, set `seed: (-?\d+)` and `path: "(\d+(?::\d+)*)"` in the parameters of this property, run again, and remove them afterwards\./;
+
+async function messageOfFailure(run: Promise<void>): Promise<string> {
+  const failure = await run.then(
+    () => new Error("The property passed."),
+    (thrown: unknown) => thrown,
+  );
+  return failure instanceof Error ? failure.message : String(failure);
+}
+
+function counterexampleIn(message: string): string | undefined {
+  return /\nCounterexample: (.*)\n/.exec(message)?.[1];
+}
+
 function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -62,6 +77,20 @@ export function definePropertyRunnerTests(): void {
     expect(() => seedFrom("4.2")).toThrow(`${seedVariable} is "4.2"`);
     expect([seedNotice(""), seedNotice(undefined)]).toEqual([undefined, undefined]);
     expect(seedNotice("42")).toContain("every generated property of this run draws from seed 42");
+  });
+
+  test("a property that fails says how to replay it, and the seed and path it names give the same counterexample", async (context) => {
+    const aboveTen = fc.property(fc.nat({ max: 1_000 }), (value) => value <= 10);
+    const first = await messageOfFailure(assertProperty(context, aboveTen));
+    const [, seed, path] = replayHint.exec(first) ?? [];
+    expect(seed, first).toBeDefined();
+    expect(path, first).toBeDefined();
+
+    const again = await messageOfFailure(
+      assertProperty(context, aboveTen, { seed: Number(seed), path }),
+    );
+    expect(counterexampleIn(again)).toBe(counterexampleIn(first));
+    expect(counterexampleIn(first)).toBe("[11]");
   });
 
   test(

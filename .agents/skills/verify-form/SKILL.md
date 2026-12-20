@@ -70,7 +70,6 @@ No model checker runs on a Solid store, so the agreement with a model is checked
 - **`the form raised a Solid development diagnostic`.** The message names the code, such as `STRICT_READ_UNTRACKED` for a store proxy read outside a tracking scope, or `REACTIVE_WRITE_IN_OWNED_SCOPE` for a write in a component body. Fix the code; do not silence the diagnostic.
 - **The server test lists a name, such as `window`.** A member reads that resource while the server renders. Move the read into an effect's apply or a function typed `BrowserCallback` that the server never runs.
 - **An actions test sees the old value.** The form did not listen for its name, or stopped listening too early. Check the event names in `internal-actions.ts` against what `createFormActions` dispatches.
-- To replay one failure, add the printed `seed` and `path` to the parameters passed to `assertProperty`, run again, and remove them afterwards.
 
 ## When the change is intended
 

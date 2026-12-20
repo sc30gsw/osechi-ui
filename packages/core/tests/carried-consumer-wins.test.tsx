@@ -23,15 +23,24 @@ function classesOn(html: string, stable: string): string[] {
   return classesOf(elementCarrying(html, stable));
 }
 
-const contentTheme: OsechiTheme = {
-  components: {
-    ModalContent: {
-      classes: { root: "theme-content" },
-      styles: { root: { color: "red", "--from": "theme" } },
-      vars: () => ({ root: { "--carried": "theme" } }),
+function themeOf(name: string, entry: unknown): OsechiTheme {
+  return Object({ components: { [name]: entry } });
+}
+
+function themesOf(first: OsechiTheme, second: OsechiTheme): OsechiTheme {
+  return Object({
+    components: {
+      ...first.components,
+      ...second.components,
     },
-  },
-};
+  });
+}
+
+const contentTheme = themeOf("ModalContent", {
+  classes: { root: "theme-content" },
+  styles: { root: { color: "red", "--from": "theme" } },
+  vars: () => ({ root: { "--carried": "theme" } }),
+});
 
 test("a consumer's styles, vars and classes on Modal or Modal.Root beat a theme entry for ModalContent", () => {
   const fromModal = under(contentTheme, () =>
@@ -76,15 +85,11 @@ test("a consumer's styles, vars and classes on Modal or Modal.Root beat a theme 
 
 test("a consumer's styles, vars and classes on Tabs beat a theme entry for TabsTab", () => {
   const html = under(
-    {
-      components: {
-        TabsTab: {
-          classes: { root: "theme-tab" },
-          styles: { root: { color: "red", "--from": "theme" } },
-          vars: () => ({ root: { "--carried": "theme" } }),
-        },
-      },
-    },
+    themeOf("TabsTab", {
+      classes: { root: "theme-tab" },
+      styles: { root: { color: "red", "--from": "theme" } },
+      vars: () => ({ root: { "--carried": "theme" } }),
+    }),
     () =>
       createComponent(library.Tabs, {
         defaultValue: "a",
@@ -116,15 +121,11 @@ test("a consumer's styles, vars and classes on Tabs beat a theme entry for TabsT
 
 test("a consumer's styles, vars and classes on Accordion beat a theme entry for AccordionItem", () => {
   const html = under(
-    {
-      components: {
-        AccordionItem: {
-          classes: { root: "theme-item" },
-          styles: { root: { color: "red", "--from": "theme" } },
-          vars: () => ({ root: { "--carried": "theme" } }),
-        },
-      },
-    },
+    themeOf("AccordionItem", {
+      classes: { root: "theme-item" },
+      styles: { root: { color: "red", "--from": "theme" } },
+      vars: () => ({ root: { "--carried": "theme" } }),
+    }),
     () =>
       createComponent(library.Accordion, {
         classes: { item: "from-accordion" },
@@ -153,20 +154,18 @@ test("a consumer's styles, vars and classes on Accordion beat a theme entry for 
 
 test("a theme entry for ModalContent beats a theme entry for Modal on the content", () => {
   const html = under(
-    {
-      components: {
-        Modal: {
-          classes: { content: "theme-modal" },
-          styles: { content: { color: "red", "--from": "modal" } },
-          vars: () => ({ content: { "--carried": "modal" } }),
-        },
-        ModalContent: {
-          classes: { root: "theme-content" },
-          styles: { root: { color: "blue", "--from": "content" } },
-          vars: () => ({ root: { "--carried": "content" } }),
-        },
-      },
-    },
+    themesOf(
+      themeOf("Modal", {
+        classes: { content: "theme-modal" },
+        styles: { content: { color: "red", "--from": "modal" } },
+        vars: () => ({ content: { "--carried": "modal" } }),
+      }),
+      themeOf("ModalContent", {
+        classes: { root: "theme-content" },
+        styles: { root: { color: "blue", "--from": "content" } },
+        vars: () => ({ root: { "--carried": "content" } }),
+      }),
+    ),
     () => createComponent(library.Modal, { opened: true, label: "Label", children: "Body" }),
   );
 
@@ -182,20 +181,18 @@ test("a theme entry for ModalContent beats a theme entry for Modal on the conten
 
 test("a theme entry for InputLabel beats a theme entry for TextInput on the label", () => {
   const html = under(
-    {
-      components: {
-        TextInput: {
-          classes: { label: "theme-text" },
-          styles: { label: { color: "red", "--from": "text" } },
-          vars: () => ({ label: { "--carried": "text" } }),
-        },
-        InputLabel: {
-          classes: { root: "theme-label" },
-          styles: { root: { color: "blue", "--from": "label" } },
-          vars: () => ({ root: { "--carried": "label" } }),
-        },
-      },
-    },
+    themesOf(
+      themeOf("TextInput", {
+        classes: { label: "theme-text" },
+        styles: { label: { color: "red", "--from": "text" } },
+        vars: () => ({ label: { "--carried": "text" } }),
+      }),
+      themeOf("InputLabel", {
+        classes: { root: "theme-label" },
+        styles: { root: { color: "blue", "--from": "label" } },
+        vars: () => ({ root: { "--carried": "label" } }),
+      }),
+    ),
     () => createComponent(library.TextInput, { label: "Name" }),
   );
 

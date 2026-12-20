@@ -25,9 +25,9 @@ inEveryEngine((browser) => {
         expect(await button(page, colourVariantsNames.white).getAttribute("data-variant")).toBe(
           "white",
         );
-        expect(await style(colourVariantsNames.white, "background-color")).toBe(
-          expected("--osechi-color-surface"),
-        );
+        await expect
+          .poll(async () => style(colourVariantsNames.white, "background-color"))
+          .toBe(expected("--osechi-color-surface"));
         expect(await style(colourVariantsNames.defaultGradient, "background-image")).toMatch(
           /^linear-gradient\(45deg, /,
         );

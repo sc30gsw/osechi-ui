@@ -38,7 +38,7 @@ function returnsControl(canvas: Canvas): HTMLElement {
 export const Configurator: Story = configuratorOf(meta);
 
 export const KeptMountedWhileClosed: Story = {
-  args: { keepMounted: true },
+  args: { keepMounted: true, style: { margin: "4px" } },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Returns panel")).not.toBeVisible();
   },

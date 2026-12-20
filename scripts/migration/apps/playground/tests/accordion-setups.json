@@ -1,0 +1,6 @@
+[
+  {
+    "status": "stays",
+    "note": "Vitest runs it without a page, on the Accordion setups the playground and the model replay share, so it stays outside the migration"
+  }
+]

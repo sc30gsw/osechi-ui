@@ -10,6 +10,7 @@ import {
   type RunPlan,
 } from "#/scripts/fails-first.ts";
 import type { Observed } from "#/scripts/skill-checks.ts";
+import { workspaceFile } from "#/scripts/workspace-file.ts";
 import { defaultExecute } from "#/scripts/worktree-run.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { inTemporaryTree } from "#/tests/support/temporary-tree.ts";
@@ -396,7 +397,7 @@ test(
         ...brokenSources,
         "pnpm-lock.yaml": "a: 1\n",
         "package.json": `${JSON.stringify({ packageManager: "pnpm@12.29.0" })}\n`,
-        "pnpm-workspace.yaml": "catalog:\n  vite-plus: 1.10.0\n",
+        [workspaceFile]: "catalog:\n  vite-plus: 1.10.0\n",
       },
       ({ base, commit, check }) => {
         const head = commit("fix: a", {

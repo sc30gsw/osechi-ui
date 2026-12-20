@@ -523,6 +523,7 @@ describe("the tabs protocol", { tags: ["ported"] }, () => {
           seed,
           path,
           numRuns: 1,
+          endOnFailure: true,
           startedAt: Date.now(),
           timeout: generatedSequencesTimeout,
         });

@@ -15,6 +15,7 @@ const rovingSpec = formalModels.rovingSpec;
 const protocolFiles = ["apps/playground/tests/tabs.test.ts"];
 const protocolE2eFiles = ["apps/playground/tests/tabs-protocol.e2e.ts"];
 const generatedKeyAndPlace = "for a generated list, key and place on the page";
+const coldEngineSequences = "the sequences that failed in CI as the first run in a cold engine";
 const replayFiles = ["apps/playground/tests/tabs.model.e2e.ts"];
 const replayTimeoutMs = 900_000;
 const agentReplay = {
@@ -67,7 +68,7 @@ export default skillChecks({
       edits: [{ file: "packages/core/src/step-over-disabled.ts", replace: "  const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }) => {\n", with: "  const onKeyDown = (event: KeyboardEvent & { currentTarget: HTMLElement }) => {\n    return;\n" }],
       steps: [
         { run: { tool: "e2e", files: replayFiles, timeoutMs: replayTimeoutMs }, expect: { fail: [{ file: "apps/playground/tests/tabs.model.e2e.ts", test: "in Optional, with Notes selected and focus on Notes, press ArrowLeft: with Files selected and focus on Files" }] } },
-        { run: { tool: "e2e", files: protocolE2eFiles, seed: -742600836, timeoutMs: 600_000 }, expect: { fail: [{ file: "apps/playground/tests/tabs-protocol.e2e.ts", test: "the sequences that failed in CI as the first run in a cold engine agree with the model" }] } },
+        { run: { tool: "e2e", files: protocolE2eFiles, grep: coldEngineSequences, seed: -742600836, timeoutMs: 600_000 }, expect: { fail: [{ file: "apps/playground/tests/tabs-protocol.e2e.ts", test: "the sequences that failed in CI as the first run in a cold engine agree with the model" }] } },
       ],
     },
     {

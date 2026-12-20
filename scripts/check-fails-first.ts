@@ -112,7 +112,7 @@ try {
   git(["worktree", "add", "--quiet", "--detach", tree, head]);
   for (const commit of nonMergeFixesBetween(base, head, ...leftOut).reverse()) {
     const { kind, line } = await findingFor(tree, commit);
-    if (kind === "flagged") {
+    if (kind === "flagged" || kind === "unjudged") {
       problems += 1;
       console.error(line);
     } else {

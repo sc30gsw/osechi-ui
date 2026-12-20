@@ -18,6 +18,9 @@ change ==
   /\ keeps' = keeps
   /\ stopped' = IF alive /\ ~keeps THEN TRUE ELSE stopped
 
+serverChange ==
+  UNCHANGED vars
+
 settle ==
   /\ stopped
   /\ stopped' = FALSE
@@ -33,7 +36,7 @@ toggleKeep ==
   /\ keeps' = ~keeps
   /\ UNCHANGED <<alive, stopped>>
 
-Next == mount \/ change \/ settle \/ unmount \/ toggleKeep
+Next == mount \/ change \/ serverChange \/ settle \/ unmount \/ toggleKeep
 
 Spec == Init /\ [][Next]_vars /\ WF_vars(settle)
 
@@ -46,6 +49,9 @@ aStopNeverStartsWhileKept ==
 
 aChangeStopsTransitionsOfALiveUnkept ==
   [][(change /\ alive /\ ~keeps) => stopped']_vars
+
+aChangeOnTheServerLeavesTheStop ==
+  [][serverChange => UNCHANGED vars]_vars
 
 aStopEndsOnlyBySettleOrUnmount ==
   [][(stopped /\ ~stopped') => (settle \/ unmount)]_vars

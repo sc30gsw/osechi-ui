@@ -64,6 +64,7 @@ function controlledConfigOf(setup: ControlledSetup): Record<string, TlaValue> {
     size: names.length,
     follows: setup.follows,
     refused: indexIn(names, setup.refused),
+    deselects: false,
   };
 }
 

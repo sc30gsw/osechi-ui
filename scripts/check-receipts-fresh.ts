@@ -12,9 +12,10 @@ import {
   stillOwed,
 } from "#/scripts/receipts-fresh.ts";
 import { coverageOf, withTrees } from "#/scripts/skill-coverage.ts";
-import type { Receipt } from "#/scripts/skill-receipt.ts";
+import { receiptLineOf, type Receipt } from "#/scripts/skill-receipt.ts";
 
-const usage = "usage: check-receipts-fresh.ts --base <commit> --head <commit> --branch <name>";
+const usage =
+  "usage: check-receipts-fresh.ts --base <commit> --head <commit> --branch <name> [--print]";
 const pageSize = 100;
 const pagesToRead = 3;
 
@@ -100,9 +101,15 @@ function stillOwedAfterReading(branch: string, owed: Receipt[]) {
 function main(): number {
   const { values } = parseArgs({
     strict: false,
-    options: { base: { type: "string" }, head: { type: "string" }, branch: { type: "string" } },
+    options: {
+      base: { type: "string" },
+      head: { type: "string" },
+      branch: { type: "string" },
+      print: { type: "boolean" },
+    },
   });
   const { base, head, branch } = values;
+  const print = values.print === true;
   if (typeof base !== "string" || typeof head !== "string" || typeof branch !== "string") {
     console.error(usage);
     return 2;
@@ -110,13 +117,17 @@ function main(): number {
   try {
     const owed = owedAt(base, head);
     if (owed.length === 0) {
-      console.log("No check skill's covered tree changed, so no receipt is owed.");
+      const noneOwed = "No check skill's covered tree changed, so no receipt is owed.";
+      if (print) console.error(noneOwed);
+      else console.log(noneOwed);
       return 0;
     }
     const { left, unreadable } = stillOwedAfterReading(branch, owed);
     for (const line of unreadable) console.error(line);
     for (const receipt of left) console.error(problemOf(receipt, branch, unreadable.length));
-    return left.length === 0 ? 0 : 1;
+    if (left.length > 0) return 1;
+    if (print) console.log(receiptLineOf(owed));
+    return 0;
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
     return 2;

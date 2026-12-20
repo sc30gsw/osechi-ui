@@ -3,9 +3,10 @@ import { tmpdir } from "node:os";
 import { isAbsolute, join, relative } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { afterEach, expect, test } from "vite-plus/test";
-import { slowRuleFiles } from "#/scripts/commit-rules.ts";
+import { commitRulesOptions, slowRuleFiles } from "#/scripts/commit-rules.ts";
 import {
   type Ceiling,
+  ceilingIn,
   ceilingSeconds,
   commitSteps,
   hookCommand,
@@ -65,6 +66,37 @@ test(
       { name: "rules tests", command: "node", args: ["scripts/commit-rules.ts"] },
     ]);
     expect(jobsRunning(workflowAt(".github/workflows/ci.yml"), hookCommand)).toEqual(["static"]);
+  },
+);
+
+test(
+  "the commit rules run the rules project's files but those slowRuleFiles names, without the global setup that builds the packages",
+  { tags: ["rule:pre-commit-cheap-layers"] },
+  () => {
+    const options = commitRulesOptions();
+
+    expect(options.config).toBe(false);
+    expect(options.include).toEqual(["tests/rules/**/*.test.ts"]);
+    expect(options.exclude).toEqual(slowRuleFiles);
+    expect(
+      [options.globalSetup ?? []].flat().map((file) => relative(repositoryRoot, file)),
+    ).toEqual(["tests/support/git-free-environment.ts"]);
+  },
+);
+
+test(
+  "the ceiling refuses only where CI is true, as GitHub Actions sets it, and not where CI is unset, empty, 0 or false",
+  { tags: ["rule:pre-commit-cheap-layers"] },
+  () => {
+    const refusesWith = (env: NodeJS.ProcessEnv) => ceilingIn(env).refuses;
+
+    expect(ceilingIn({ CI: "true" })).toEqual({ ms: ceilingSeconds * 1000, refuses: true });
+    expect([{}, { CI: "" }, { CI: "0" }, { CI: "false" }].map(refusesWith)).toEqual([
+      false,
+      false,
+      false,
+      false,
+    ]);
   },
 );
 

@@ -32,6 +32,10 @@ export const commitSteps: readonly Step[] = [
   },
 ];
 
+export function ceilingIn(env: NodeJS.ProcessEnv): Ceiling {
+  return { ms: ceilingSeconds * 1000, refuses: env.CI === "true" };
+}
+
 const forwardedSignals = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
 
 function stopGroup(pid: number | undefined, signal: NodeJS.Signals): void {
@@ -116,7 +120,7 @@ export async function runCommitSteps(
 
 if (import.meta.main) {
   process.exitCode = await runCommitSteps(commitSteps, {
-    ceiling: { ms: ceilingSeconds * 1000, refuses: Boolean(process.env.CI) },
+    ceiling: ceilingIn(process.env),
     say: (line) => process.stderr.write(`${line}\n`),
   });
 }

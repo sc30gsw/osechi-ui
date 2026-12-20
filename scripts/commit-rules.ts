@@ -42,9 +42,9 @@ function rulesProject(): RulesProject {
   };
 }
 
-if (import.meta.main) {
+export function commitRulesOptions(): NonNullable<Parameters<typeof startVitest>[2]> {
   const { include, globalSetup, setupFiles } = rulesProject();
-  const vitest = await startVitest("test", [], {
+  return {
     config: false,
     root: repositoryRoot,
     run: true,
@@ -58,6 +58,10 @@ if (import.meta.main) {
     env: root.test?.env,
     testTimeout: root.test?.testTimeout,
     hookTimeout: root.test?.hookTimeout,
-  });
+  };
+}
+
+if (import.meta.main) {
+  const vitest = await startVitest("test", [], commitRulesOptions());
   await vitest.close();
 }

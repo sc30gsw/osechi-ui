@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { gitFailure, gitRun, gitRunBytes } from "./git.ts";
 
 const privateTermsVariable = "OSECHI_PRIVATE_TERMS";
 const termSeparator = /[,\n]/;
@@ -11,16 +11,16 @@ const mask = "***";
 const usage = "usage: check-private-terms.mjs [--commit <commit message file> | --text <file>]";
 
 function git(args) {
-  return execFileSync("git", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  const run = gitRun(args);
+  if (run.status !== 0) throw gitFailure(args, run);
+  return run.stdout;
 }
 
 function gitAllowingNoMatch(args) {
-  try {
-    return git(args);
-  } catch (error) {
-    if (error.status === 1) return "";
-    throw error;
-  }
+  const run = gitRun(args);
+  if (run.status === 1) return "";
+  if (run.status !== 0) throw gitFailure(args, run);
+  return run.stdout;
 }
 
 function parseTerms(value) {
@@ -52,28 +52,56 @@ function messageBeforeScissors(text) {
   return (scissorsAt === -1 ? lines : lines.slice(0, scissorsAt)).join("\n");
 }
 
-function findingsInStagedFiles(terms) {
-  const output = gitAllowingNoMatch([
-    "grep",
-    "--no-color",
-    "--cached",
-    "-I",
-    "-i",
-    "-n",
-    "-z",
-    "-F",
-    ...terms.flatMap((term) => ["-e", term]),
-    "--",
-    ".",
-    ...filesWhoseHashesLookLikeWords.map((file) => `:!${file}`),
-  ]);
-  return output
-    .split("\n")
+function stagedEntries() {
+  return git(["ls-files", "-s", "-z", "--cached"])
+    .split(nulByte)
     .filter((record) => record.length > 0)
     .map((record) => {
-      const [path, line] = record.split(nulByte);
-      return `${masked(path, terms)}:${line}`;
-    });
+      const tab = record.indexOf("\t");
+      const [, oid = ""] = record.slice(0, tab).split(" ");
+      return { oid, path: record.slice(tab + 1) };
+    })
+    .filter(({ path }) => !filesWhoseHashesLookLikeWords.includes(path));
+}
+
+function contentsOfBatch(output, paths) {
+  const contents = [];
+  let offset = 0;
+  for (let index = 0; index < paths.length; index += 1) {
+    const lineEnd = output.indexOf(0x0a, offset);
+    if (lineEnd === -1) throw new Error("git cat-file --batch ended before every staged path");
+    const header = output.subarray(offset, lineEnd).toString("utf8");
+    if (header.endsWith(" missing")) {
+      throw new Error("git cat-file --batch missed a staged path");
+    }
+    const size = Number(header.slice(header.lastIndexOf(" ") + 1));
+    const start = lineEnd + 1;
+    const end = start + size;
+    contents.push(output.subarray(start, end).toString("utf8"));
+    offset = end + 1;
+  }
+  return contents;
+}
+
+function stagedContents(oids) {
+  if (oids.length === 0) return [];
+  const args = ["cat-file", "--batch"];
+  const run = gitRunBytes(args, {
+    input: Buffer.from(`${oids.join("\n")}\n`),
+  });
+  if (run.status !== 0) {
+    throw gitFailure(args, { ...run, stdout: run.stdout.toString("utf8") });
+  }
+  return contentsOfBatch(run.stdout, oids);
+}
+
+function findingsInStagedFiles(terms) {
+  const entries = stagedEntries();
+  return stagedContents(entries.map(({ oid }) => oid)).flatMap((content, index) => {
+    const path = entries[index]?.path ?? "";
+    if (content.includes(nulByte)) return [];
+    return lineNumbersNamingATerm(content, terms).map((line) => `${masked(path, terms)}:${line}`);
+  });
 }
 
 function findingsInFileNames(terms) {

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { expect, test } from "vite-plus/test";
-import { kernelModules, kernelReplays } from "#/scripts/formal-verification.ts";
+import { formalModels, kernelModules, kernelReplays } from "#/scripts/formal-verification.ts";
 import { fileNamedBy } from "#/scripts/subpath.ts";
 import { exportsOf, moduleSpecifierOf, parse, ts } from "#/scripts/syntax.ts";
 import { gitRun } from "#/scripts/git.ts";
@@ -156,5 +156,17 @@ test(
         "formal/tabs/states/1-2/MC.out",
       ].filter((path) => !ignored(path)),
     ).toEqual([]);
+  },
+);
+
+test(
+  "formalModels lists every tracked TLA+ model once",
+  { tags: ["rule:tla-model-specification"] },
+  () => {
+    const listed = Object.values(formalModels).toSorted();
+    const tracked = trackedFiles()
+      .filter((file) => /^formal\/.+\.tla$/.test(file))
+      .toSorted();
+    expect(listed).toEqual(tracked);
   },
 );

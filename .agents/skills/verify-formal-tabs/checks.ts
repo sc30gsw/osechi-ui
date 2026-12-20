@@ -1,3 +1,4 @@
+import { formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
 const kernelFiles = [
@@ -7,10 +8,10 @@ const kernelFiles = [
   "tests/formal-kernels.test.ts",
 ];
 const differential = "tests/formal-differential.test.ts";
-const rovingList = "formal/tabs/RovingList.tla";
-const stepOver = "formal/tabs/StepOver.tla";
-const controlled = "formal/tabs/ControlledTabs.tla";
-const rovingSpec = "formal/tabs/RovingSpec.tla";
+const rovingList = formalModels.rovingList;
+const stepOver = formalModels.stepOver;
+const controlled = formalModels.controlledTabs;
+const rovingSpec = formalModels.rovingSpec;
 const protocolFiles = ["apps/playground/tests/tabs.test.ts"];
 const protocolE2eFiles = ["apps/playground/tests/tabs-protocol.e2e.ts"];
 const generatedKeyAndPlace = "for a generated list, key and place on the page";

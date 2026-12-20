@@ -1,6 +1,7 @@
+import { formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const model = "formal/validation-timing/ValidationTiming.tla";
+const model = formalModels.validationTiming;
 const kernel = "packages/form/src/internal-timing.ts";
 const differential = "tests/formal-differential.test.ts";
 const replay =

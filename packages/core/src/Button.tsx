@@ -12,10 +12,11 @@ import {
 import { buttonVariables } from "#/src/Button.variables.ts";
 import { ButtonGroup } from "#/src/ButtonGroup.tsx";
 import { ButtonGroupSection } from "#/src/ButtonGroupSection.tsx";
-import { isGiven } from "#/src/is-given.ts";
+import { callHandler } from "#/src/call-handler.ts";
 import type { ColorOption, ColorProps } from "#/src/colors.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import { button, createBehaviour } from "#/src/headless.ts";
+import { isGiven } from "#/src/is-given.ts";
 import { Loader, type LoaderProps } from "#/src/Loader.tsx";
 import {
   componentOf,
@@ -241,17 +242,6 @@ function isCompactSize(size: unknown): size is CompactSize {
   );
 }
 
-function invokeClick(
-  handler: JSX.EventHandlerUnion<HTMLButtonElement, MouseEvent> | undefined,
-  event: MouseEvent & { currentTarget: HTMLButtonElement; target: Element },
-): void {
-  if (typeof handler === "function") {
-    handler(event);
-  } else if (Array.isArray(handler)) {
-    handler[0](handler[1], event);
-  }
-}
-
 function isPresentAttribute(value: unknown): boolean {
   return value !== undefined && value !== false && value !== null;
 }
@@ -302,12 +292,7 @@ export function Button(rawProps: ButtonProps) {
       event.preventDefault();
       return;
     }
-    invokeClick(
-      ("onClick" in props ? props.onClick : undefined) as
-        | JSX.EventHandlerUnion<HTMLButtonElement, MouseEvent>
-        | undefined,
-      event,
-    );
+    callHandler("onClick" in props ? props.onClick : undefined, event);
   };
   const { root, part } = behaviour.bind(
     createParts(buttonVariables, styles, props, {

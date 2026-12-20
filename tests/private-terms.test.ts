@@ -196,6 +196,65 @@ test("an amend through commit-msg that takes a term out of the last message is m
   );
 });
 
+test("a staged file body names a term after a multi-byte line, and names one in the last of many staged files", () => {
+  const repository = temporaryDirectory();
+  gitInScratchRepository(repository, ["init", "-q"]);
+  writeFileSync(join(repository, "wide.txt"), "あいう\nmade like zorblax\n");
+  gitInScratchRepository(repository, ["add", "wide.txt"]);
+  for (let index = 0; index < 12; index += 1) {
+    const file = `plain-${index}.txt`;
+    writeFileSync(join(repository, file), "plain\n");
+    gitInScratchRepository(repository, ["add", file]);
+  }
+  writeFileSync(join(repository, "last.txt"), "plain\nmade like zorblax\n");
+  gitInScratchRepository(repository, ["add", "last.txt"]);
+
+  const result = check([], madeUpTerm, repository);
+
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain("wide.txt:2:");
+  expect(result.stderr).toContain("last.txt:2:");
+  expect(result.stderr.toLowerCase()).not.toContain(madeUpTerm);
+});
+
+test("a staged file whose name holds a newline is checked, and a term in it is reported", () => {
+  const repository = temporaryDirectory();
+  gitInScratchRepository(repository, ["init", "-q"]);
+  const file = "notes\ndraft.txt";
+  writeFileSync(join(repository, file), "plain\n");
+  gitInScratchRepository(repository, ["add", "--", file]);
+
+  expect(check([], madeUpTerm, repository).status).toBe(0);
+
+  writeFileSync(join(repository, file), "plain\nmade like zorblax\n");
+  gitInScratchRepository(repository, ["add", "--", file]);
+  const result = check([], madeUpTerm, repository);
+
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain("draft.txt:2:");
+  expect(result.stderr.toLowerCase()).not.toContain(madeUpTerm);
+});
+
+test("the staged scan reads index blobs with git cat-file --batch", () => {
+  const source = readFileSync(script, "utf8");
+
+  expect(source).toContain('["cat-file", "--batch"]');
+  expect(source).not.toContain('git(["show", `:${path}`])');
+});
+
+test("a staged file body names a non-ASCII term whose case differs", () => {
+  const repository = temporaryDirectory();
+  gitInScratchRepository(repository, ["init", "-q"]);
+  writeFileSync(join(repository, "notes.txt"), "plain\nmade like Åzorb\n");
+  gitInScratchRepository(repository, ["add", "notes.txt"]);
+
+  const result = check([], "åzorb", repository);
+
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain("notes.txt:2:");
+  expect(result.stderr.toLowerCase()).not.toContain("åzorb");
+});
+
 test("a repository scan reads what is staged, file names and commit messages, and masks the term, whatever colours the git config asks for", () => {
   const repository = temporaryDirectory();
   gitInScratchRepository(repository, ["init", "-q"]);

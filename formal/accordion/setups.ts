@@ -1,7 +1,8 @@
 import type { AccordionSetup } from "#/apps/playground/src/sections/accordion-setups.ts";
+import { formalModels } from "#/scripts/formal-verification.ts";
 import type { TlaValue } from "#/scripts/formal/tla-value.ts";
 
-export const accordionModel = "formal/accordion/Accordion.tla";
+export const accordionModel = formalModels.accordion;
 
 const modelledControls = 3;
 

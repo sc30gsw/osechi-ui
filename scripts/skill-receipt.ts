@@ -12,6 +12,8 @@ const entryPattern = /^(\S+) ([0-9a-f]{12})$/;
 
 const shardPattern = /^- Skill checks shard (\d+)\/(\d+): ([a-z0-9-]+) ([0-9a-f]{12})$/;
 
+const ciTimestamp = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z /;
+
 const entryText = ({ skill, digest }: Receipt) => `${skill} ${digest}`;
 
 export function receiptLineOf(receipts: readonly Receipt[]): string {
@@ -25,11 +27,15 @@ export function shardReceiptLineOf(
   return `${shardPrefix(shard.index, shard.count)}${receipts.map(entryText).join(", ")}`;
 }
 
+function receiptLineBody(line: string): string | undefined {
+  const text = line.replace(/\r$/, "").replace(ciTimestamp, "");
+  return text.startsWith(receiptLine) ? text.slice(receiptLine.length) : undefined;
+}
+
 export function entriesOfReceiptLine(line: string): ReceiptEntry[] {
-  const at = line.indexOf(receiptLine);
-  if (at === -1) return [];
-  return line
-    .slice(at + receiptLine.length)
+  const body = receiptLineBody(line);
+  if (body === undefined) return [];
+  return body
     .split(",")
     .map((text) => text.trim())
     .filter((text) => text.length > 0)
@@ -41,8 +47,16 @@ export function entriesOfReceiptLine(line: string): ReceiptEntry[] {
     });
 }
 
+export function validReceipts(entries: readonly ReceiptEntry[]): Receipt[] {
+  return entries.filter((entry): entry is Receipt => "skill" in entry);
+}
+
+export function receiptsOfReceiptLine(line: string): Receipt[] {
+  return validReceipts(entriesOfReceiptLine(line));
+}
+
 export function shardReceiptOf(line: string): ShardReceipt | undefined {
-  const match = shardPattern.exec(line.trim());
+  const match = shardPattern.exec(line.trim().replace(ciTimestamp, ""));
   return match === null
     ? undefined
     : {

@@ -23,18 +23,32 @@ export type GitRun = {
   stdout: string;
   stderr: string;
 };
-type GitOptions = { input?: Buffer; cwd?: string; env?: NodeJS.ProcessEnv };
+type GitOptions = {
+  input?: Buffer;
+  cwd?: string;
+  env?: NodeJS.ProcessEnv;
+  stdio?: "pipe" | "inherit";
+};
 
-export function gitRun(
+type GitRunBytes = {
+  status: number | null;
+  signal: NodeJS.Signals | null;
+  stdout: Buffer;
+  stderr: string;
+};
+
+function startedGit(
   args: readonly string[],
-  { input, cwd, env = process.env }: GitOptions = {},
-): GitRun {
+  { input, cwd, env = process.env, stdio = "pipe" }: GitOptions,
+  encoding: "utf8" | undefined,
+) {
   const run = spawnSync("git", [...signaturesHidden, ...args], {
     cwd,
-    encoding: "utf8",
+    encoding,
     input,
     maxBuffer: outputBuffer,
     env: { ...env, ...untranslated },
+    stdio,
   });
   if (run.error !== undefined) {
     const what =
@@ -43,7 +57,27 @@ export function gitRun(
         : `could not run: ${run.error.message}`;
     throw new Error(`git ${args.join(" ")} ${what}`, { cause: run.error });
   }
-  return { status: run.status, signal: run.signal, stdout: run.stdout, stderr: run.stderr };
+  return run;
+}
+
+export function gitRun(args: readonly string[], options: GitOptions = {}): GitRun {
+  const run = startedGit(args, options, options.stdio === "inherit" ? undefined : "utf8");
+  return {
+    status: run.status,
+    signal: run.signal,
+    stdout: typeof run.stdout === "string" ? run.stdout : "",
+    stderr: typeof run.stderr === "string" ? run.stderr : "",
+  };
+}
+
+export function gitRunBytes(args: readonly string[], options: GitOptions = {}): GitRunBytes {
+  const run = startedGit(args, options, undefined);
+  return {
+    status: run.status,
+    signal: run.signal,
+    stdout: Buffer.isBuffer(run.stdout) ? run.stdout : Buffer.alloc(0),
+    stderr: Buffer.isBuffer(run.stderr) ? run.stderr.toString("utf8") : "",
+  };
 }
 
 export function gitFailure(
@@ -57,9 +91,9 @@ export function gitFailure(
   );
 }
 
-export function git(args: readonly string[]): string {
-  const run = gitRun(args);
-  if (run.status !== 0) throw gitFailure(args, run);
+export function git(args: readonly string[], options: GitOptions = {}): string {
+  const run = gitRun(args, options);
+  if (run.status !== 0) throw gitFailure(args, run, { cwd: options.cwd });
   return run.stdout;
 }
 

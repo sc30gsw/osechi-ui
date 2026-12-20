@@ -1,7 +1,8 @@
+import { formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const scheme = "formal/color-scheme/ColorScheme.tla";
-const nested = "formal/color-scheme/NestedScheme.tla";
+const scheme = formalModels.colorScheme;
+const nested = formalModels.nestedScheme;
 const kernel = "packages/core/src/color-scheme-states.ts";
 const differential = "tests/formal-differential.test.ts";
 const replay =

@@ -53,8 +53,8 @@ for (const id of ids) {
     ghApiText(`repos/${name}/actions/runs/${id}/cancel`, { flags: ["-X", "POST"] });
     cancelledRuns += 1;
     console.log(`Cancelled run ${id} of ${head}.`);
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
+  } catch (cause) {
+    const reason = cause instanceof Error ? cause.message : String(cause);
     console.log(`Left run ${id} of ${head}, which GitHub would not cancel: ${reason}`);
   }
 }

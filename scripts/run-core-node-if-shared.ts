@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { globSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
+import { git } from "#/scripts/git.ts";
 import { installedVp, repositoryRoot } from "#/scripts/repository.ts";
 import { fileNamedBy } from "#/scripts/subpath.ts";
 
@@ -64,14 +65,9 @@ export function decideCoreNodeRun(
 }
 
 function changedFilesAgainst(base: string, root: string): string[] {
-  const diff = spawnSync("git", ["diff", "--name-only", `${base}...HEAD`], {
-    cwd: root,
-    encoding: "utf8",
-  });
-  if (diff.status !== 0) {
-    throw new Error(`git diff --name-only ${base}...HEAD failed: ${diff.stderr.trim()}`);
-  }
-  return diff.stdout.split("\n").filter(Boolean);
+  return git(["diff", "--name-only", `${base}...HEAD`], { cwd: root })
+    .split("\n")
+    .filter(Boolean);
 }
 
 function main(): void {

@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { delimiter, join, posix } from "node:path";
 import { engineNames } from "#/scripts/browser-engines.mjs";
 import { observedTestsOfE2eReport } from "#/scripts/e2e-report.ts";
+import { git, gitRun } from "#/scripts/git.ts";
 import { pinnedPnpmOf } from "#/scripts/package-manager.ts";
 import { cachedBuildVariable } from "#/scripts/repository.ts";
 import { observedTestsVariable, parseObservedTests } from "#/scripts/observed-tests-reporter.ts";
@@ -166,11 +167,7 @@ export function withTheTreesOwnBin(
 }
 
 export function gitIn(cwd: string, args: readonly string[]): string {
-  const result = spawnSync("git", args, { cwd, env: cleanEnvironment(), encoding: "utf8" });
-  if (result.status !== 0) {
-    throw new Error(`git ${args.join(" ")} failed in ${cwd}: ${result.stderr || result.stdout}`);
-  }
-  return result.stdout;
+  return git(args, { cwd, env: cleanEnvironment() });
 }
 
 export function runCommand(
@@ -425,7 +422,7 @@ export function installBrowsersIn(worktreeDirectory: string): void {
 }
 
 export function removeWorktree(repoRoot: string, worktreeDirectory: string): void {
-  spawnSync("git", ["worktree", "remove", "--force", worktreeDirectory], {
+  gitRun(["worktree", "remove", "--force", worktreeDirectory], {
     cwd: repoRoot,
     env: cleanEnvironment(),
   });

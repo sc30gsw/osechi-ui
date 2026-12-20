@@ -1,8 +1,9 @@
+import { formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const trapStack = "formal/focus/TrapStack.tla";
-const bringBack = "formal/focus/BringBack.tla";
-const focusReturn = "formal/focus/FocusReturn.tla";
+const trapStack = formalModels.trapStack;
+const bringBack = formalModels.bringBack;
+const focusReturn = formalModels.focusReturn;
 const kernel = "packages/primitives/src/internal-focus-decisions.ts";
 const differential = "tests/formal-differential.test.ts";
 const trapTest = "packages/primitives/tests/create-focus-trap.browser.test.tsx";

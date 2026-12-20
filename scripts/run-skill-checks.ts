@@ -1,4 +1,3 @@
-import { spawnSync } from "node:child_process";
 import {
   copyFileSync,
   existsSync,
@@ -13,6 +12,7 @@ import {
 } from "node:fs";
 import { availableParallelism, tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
+import { gitRun } from "#/scripts/git.ts";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 import {
   describeEnd,
@@ -280,10 +280,9 @@ export function repositoryTree(root: string): CheckTree {
 }
 
 function objectIdAtHead(root: string, path: string): string | undefined {
-  const run = spawnSync("git", ["rev-parse", "--verify", "--quiet", `HEAD:${path}`], {
+  const run = gitRun(["rev-parse", "--verify", "--quiet", `HEAD:${path}`], {
     cwd: root,
     env: cleanEnvironment(),
-    encoding: "utf8",
   });
   return run.status === 0 ? run.stdout.trim() : undefined;
 }
@@ -298,10 +297,9 @@ function coveredDigestForSkill(root: string, skill: string) {
 }
 
 function hasDirtyPath(root: string, paths: readonly string[]): boolean {
-  const run = spawnSync("git", ["status", "--porcelain", "-z", "--", ...paths], {
+  const run = gitRun(["status", "--porcelain", "-z", "--", ...paths], {
     cwd: root,
     env: cleanEnvironment(),
-    encoding: "utf8",
   });
   if (run.status !== 0) {
     throw new Error(`git status failed in ${root}: ${run.stderr || run.stdout}`);

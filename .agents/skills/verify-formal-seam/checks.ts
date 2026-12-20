@@ -1,6 +1,7 @@
+import { formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const model = "formal/seam/Seam.tla";
+const model = formalModels.seam;
 const kernel = "packages/core/src/seam-states.ts";
 const differential = "tests/formal-differential.test.ts";
 const replay =

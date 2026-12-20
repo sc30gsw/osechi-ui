@@ -5,6 +5,7 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import semver from "semver";
 import { browserType, engineNames } from "#/scripts/browser-engines.mjs";
+import { gitRun } from "#/scripts/git.ts";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 
 export type ReviewCheckoutProbe = {
@@ -74,7 +75,7 @@ function main(): void {
     target !== undefined && target !== ""
       ? resolve(target)
       : mkdtempSync(join(tmpdir(), "osechi-review-"));
-  const added = spawnSync("git", ["worktree", "add", "--detach", worktree, head], {
+  const added = gitRun(["worktree", "add", "--detach", worktree, head], {
     cwd: repositoryRoot,
     stdio: "inherit",
   });

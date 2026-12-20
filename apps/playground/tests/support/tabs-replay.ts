@@ -1,5 +1,6 @@
 import { realpathSync } from "node:fs";
 import { join } from "node:path";
+import { formalModels } from "../../../../scripts/formal-verification.ts";
 import type { Page } from "playwright";
 import { expect } from "e2e";
 import { type Key, keys, type RovingList, tabStopOf } from "../../../../formal/tabs/roving-list.ts";
@@ -45,8 +46,8 @@ import {
   valueOf,
 } from "#/tests/support/tabs.ts";
 
-export const rovingListModel = "formal/tabs/RovingList.tla";
-export const controlledTabsModel = "formal/tabs/ControlledTabs.tla";
+export const rovingListModel = formalModels.rovingList;
+export const controlledTabsModel = formalModels.controlledTabs;
 const appHearsTheRequest = "appHearsTheRequest";
 const agentSets = "agent";
 const noTab = "none";

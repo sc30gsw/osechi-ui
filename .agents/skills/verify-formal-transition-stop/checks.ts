@@ -1,6 +1,7 @@
+import { formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const model = "formal/transition-stop/TransitionStop.tla";
+const model = formalModels.transitionStop;
 const kernel = "packages/core/src/transition-stop.ts";
 const differential = "tests/formal-differential.test.ts";
 const page = "apps/playground/tests/transition-stop.model.e2e.ts";

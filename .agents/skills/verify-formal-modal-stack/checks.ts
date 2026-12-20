@@ -1,6 +1,7 @@
+import { formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const model = "formal/modal-stack/ModalStack.tla";
+const model = formalModels.modalStack;
 const kernel = "packages/core/src/modal-stack.ts";
 const differential = "tests/formal-differential.test.ts";
 const page = "apps/playground/tests/modal-stack.model.e2e.ts";

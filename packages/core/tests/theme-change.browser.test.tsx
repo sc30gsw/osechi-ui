@@ -232,6 +232,26 @@ const settled = async (ms: number) => {
 
 const { Box, OsechiProvider } = library;
 
+test("a Box keeps an input child's text when the theme adds a default", async () => {
+  const [theme, setTheme] = createSignal<Library.OsechiTheme>({});
+  using mounted = rendered(() => (
+    <OsechiProvider theme={theme()}>
+      <Box>
+        <input />
+      </Box>
+    </OsechiProvider>
+  ));
+  const input = mounted.host.querySelector("input") as HTMLInputElement;
+  await userEvent.type(input, "typed");
+
+  setTheme(entry("Box", { defaultProps: { "data-added": "c" } }));
+  flush();
+
+  expect(mounted.host.querySelector("input"), "the same input").toBe(input);
+  expect(input.value).toBe("typed");
+  expect(mounted.host.querySelector("[data-added]")?.getAttribute("data-added")).toBe("c");
+});
+
 test("a prop the theme defaults that waits holds back no other prop", async () => {
   const [round, setRound] = createSignal(1);
   const [label, setLabel] = createSignal("first");

@@ -48,12 +48,23 @@ function givenClass({ styling, props, part, theme }: Source): JSX.ClassValue {
   return classesOf(styling().classes, theme(), props)[part];
 }
 
+function stylesOfParts(
+  given: Given,
+  props: object,
+  theme: OsechiTheme,
+): Readonly<Record<string, JSX.CSSProperties>> {
+  const styles = partsOf(given.styles, theme, props);
+  const vars = varsOf(given.vars, theme, props);
+  return Object.fromEntries(
+    [...new Set([...Object.keys(styles), ...Object.keys(vars)])].map((part) => [
+      part,
+      { ...stylesOf(styles[part]), ...vars[part] },
+    ]),
+  );
+}
+
 function givenStyle({ styling, props, part, theme }: Source): JSX.CSSProperties {
-  const given = styling();
-  return {
-    ...stylesOf(partsOf(given.styles, theme(), props)[part]),
-    ...varsOf(given.vars, theme(), props)[part],
-  };
+  return stylesOfParts(styling(), props, theme())[part] ?? {};
 }
 
 function wrappedThemeSource(
@@ -70,12 +81,13 @@ function themeSourcesOf(
   name: string,
 ): readonly Source[] {
   const as = carriedAs(carried(), name);
+  const wrappedFrom = as === undefined ? undefined : wrappedThemeOf(as.from);
   const wrapped =
     as === undefined
       ? wrappedThemeSource(props, name, theme)
-      : as.wrappedTheme === undefined
+      : wrappedFrom === undefined
         ? undefined
-        : givenSource(as.wrappedTheme, as.as, as.theme);
+        : givenSource(wrappedFrom, as.as, as.theme);
   const own = themeSource(component, name, props, theme);
   return as === undefined
     ? [own, ...(wrapped === undefined ? [] : [wrapped])]
@@ -98,12 +110,11 @@ function sourcesOf(styling: PartStyling, name: string): readonly Source[] {
   return [...themeSourcesOf(styling, name), ...givenSourcesOf(styling, name)];
 }
 
-export function givenPartStyle(
+export function givenPartStyles(
   given: Given,
-  part: string,
-  theme: () => OsechiTheme,
-): JSX.CSSProperties {
-  return givenStyle(givenSource(given, part, theme));
+  theme: OsechiTheme,
+): Readonly<Record<string, JSX.CSSProperties>> {
+  return stylesOfParts(given, given, theme);
 }
 
 function sourceClasses(styling: PartStyling, name: string): JSX.ClassValue {

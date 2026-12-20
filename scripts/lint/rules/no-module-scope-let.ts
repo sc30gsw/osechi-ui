@@ -13,7 +13,7 @@ export const noModuleScopeLet = defineRule({
             if (atModuleScope(context, reference.identifier)) continue;
             context.report({
               node: reference.identifier,
-              message: `Module-level let ${variable.name} is reassigned in a function or an instance field, so every request a server renders shares its value. Keep it in a function that a provider calls, or in an object that function returns.`,
+              message: `Module-level let ${variable.name} is reassigned in a function or an instance field. Keep it in a function that a provider calls, or in an object that function returns.`,
             });
           }
         }

@@ -3,6 +3,7 @@ import { isFormalVerificationFile, isModelFile } from "#/scripts/formal-verifica
 import { type CoveredDigest, coversPath } from "#/scripts/verification-skills.ts";
 import { type Commit } from "#/scripts/git.ts";
 import { jargon } from "#/scripts/pull-request-jargon.ts";
+import { entriesOfReceiptLine, type Receipt, receiptLine } from "#/scripts/skill-receipt.ts";
 import {
   carriesTheSession,
   claudeCode,
@@ -56,9 +57,6 @@ export const reviewLines = {
   Thermos: "- Thermos: no Medium or higher at ",
 } as const;
 export const reviewedHeadNote = " (reviewed at ";
-export const receiptLine = "- Skill checks: ";
-export const shardReceiptLine = ({ index, count }: { index: number; count: number }) =>
-  `- Skill checks shard ${index}/${count}: `;
 export const videoLine = "- Video: ";
 export const breakLine = "- Still breaks: ";
 export const caseLine = "- Case: ";
@@ -413,15 +411,9 @@ function receiptProblems(markdown: Markdown, changes: PullRequestChanges | undef
   if (changes === undefined) return [];
   const owed = changes.coverage.filter(({ base, head }) => base !== head);
   const prose = verificationOf(markdown)?.prose ?? [];
-  const lines = prose.filter((each) => each.startsWith(receiptLine));
-  const entries = lines
-    .flatMap((line) => line.slice(receiptLine.length).split(","))
-    .map((entry) => entry.trim())
-    .filter((entry) => entry.length > 0)
-    .map((entry) => {
-      const match = /^(\S+) ([0-9a-f]{12})$/.exec(entry);
-      return match === null ? { malformed: entry } : { skill: match[1], digest: match[2] };
-    });
+  const entries = prose
+    .filter((each) => each.startsWith(receiptLine))
+    .flatMap(entriesOfReceiptLine);
   const malformed = entries.flatMap((entry) =>
     "malformed" in entry
       ? [
@@ -429,11 +421,7 @@ function receiptProblems(markdown: Markdown, changes: PullRequestChanges | undef
         ]
       : [],
   );
-  const valid = entries.flatMap((entry) =>
-    "skill" in entry && entry.skill !== undefined && entry.digest !== undefined
-      ? [{ skill: entry.skill, digest: entry.digest }]
-      : [],
-  );
+  const valid = entries.filter((entry): entry is Receipt => "skill" in entry);
   const repeated = repeatedSkills(valid).map(
     (skill) =>
       `${skill} has more than one skill-check receipt. Keep only the receipt that run-skill-checks prints for the head.`,
@@ -443,7 +431,7 @@ function receiptProblems(markdown: Markdown, changes: PullRequestChanges | undef
     .filter(({ skill }) => !receipts.has(skill))
     .map(
       ({ skill, head }) =>
-        `${skill} owes a skill-check receipt because its covered tree changed. Take its receipt for ${head} from the CI run of the pushed head, as step 3 of open-pull-request says.`,
+        `${skill} owes a skill-check receipt. Take its receipt for ${head} from the CI run of the pushed head, as step 3 of open-pull-request says.`,
     );
   const wrong = owed.flatMap(({ skill, head }) => {
     const digest = receipts.get(skill);
@@ -457,7 +445,7 @@ function receiptProblems(markdown: Markdown, changes: PullRequestChanges | undef
     .filter((skill) => !owed.some((owedSkill) => owedSkill.skill === skill))
     .map(
       (skill) =>
-        `${skill} has a skill-check receipt, but its covered tree did not change. Drop it, so the body states nothing stale.`,
+        `${skill} has a skill-check receipt, but its covered tree did not change. Drop it.`,
     );
   return [...malformed, ...repeated, ...missing, ...wrong, ...unneeded];
 }
@@ -572,13 +560,13 @@ function videoProblems(markdown: Markdown, changes: PullRequestChanges | undefin
     .filter(({ app }) => !entries.some(({ skill }) => skill === app.skill))
     .map(
       ({ app, reaching }) =>
-        `${app.skill} owes a video line, because the pull request changes ${reaching.join(", ")}, which its features/README.md lists. Record its drive as its Evidence section says and write ${videoForms.replaceAll("<skill>", app.skill)}.`,
+        `${app.skill} owes a video line. The pull request changes ${reaching.join(", ")}, which its features/README.md lists. Record its drive as its Evidence section says and write ${videoForms.replaceAll("<skill>", app.skill)}.`,
     );
   const unneeded = [...new Set(named.map(({ skill }) => skill))]
     .filter((skill) => !owed.some(({ app }) => app.skill === skill))
     .map(
       (skill) =>
-        `${skill} has a video line, but the pull request changes no path that its features/README.md lists. Drop the line, so the body states nothing stale.`,
+        `${skill} has a video line, but the pull request changes no path that its features/README.md lists. Drop the line.`,
     );
   const stale = named.flatMap((entry) => {
     const owing = owed.find(({ app }) => app.skill === entry.skill);
@@ -599,7 +587,7 @@ function videoMarkerProblems(markdown: Markdown): string[] {
   const attached = lines.some((line) => line.startsWith(attachedVideo));
   return (linked || attached) && !lines.includes(evidenceMarker)
     ? [
-        `The body has a recorded "${videoLine.trim()}" line, one that names a skill, a commit and an https URL, or an "${attachedVideo}… -->" block, but no line "${evidenceMarker}". Put that line right after the Video line, so the owner's bot attaches the video. This check cannot read the docs repository, so it asks for the line whenever the body links or holds a video.`,
+        `The body has a recorded "${videoLine.trim()}" line, one that names a skill, a commit and an https URL, or an "${attachedVideo}… -->" block, but no line "${evidenceMarker}". Put that line right after the Video line.`,
       ]
     : [];
 }

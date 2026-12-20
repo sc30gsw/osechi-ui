@@ -11,7 +11,7 @@ import {
 import type { CarriedStyling } from "#/src/carried-styling.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { type Variables } from "#/src/variables.ts";
-import { isGiven } from "#/src/create-theme.ts";
+import { isGiven } from "#/src/is-given.ts";
 import {
   carriedAttributes,
   dataOf,
@@ -22,11 +22,14 @@ import {
 import { ownershipOf } from "#/src/part-ownership.ts";
 import {
   type CompiledPart,
+  consumerClasses,
+  consumerStyle,
   givenPartStyles,
   partClass,
   partStyle,
   type PartStyling,
-  sourceClasses,
+  themeClasses,
+  themeStyle,
 } from "#/src/part-sources.ts";
 import {
   type HandledKey,
@@ -63,9 +66,15 @@ export {
   extend,
   type WithDefaults,
   withDefaults,
+  markChevronFill,
   withProps,
 } from "#/src/defaults.ts";
-export type { ControlledProps, ElementProps, PolymorphicProps } from "#/src/part-props.ts";
+export type {
+  ControlledProps,
+  ElementProps,
+  ObjectStyled,
+  PolymorphicProps,
+} from "#/src/part-props.ts";
 export type { CompiledPart } from "#/src/part-sources.ts";
 
 export const rootPart = "root";
@@ -295,14 +304,24 @@ export function createParts(
             return Object.fromEntries(
               wrappedParts().map((name) => [
                 name,
-                [stableClass(component, name), sourceClasses(styling, name)],
+                [stableClass(component, name), consumerClasses(styling, name)],
               ]),
             );
           },
           get styles() {
             return Object.fromEntries(
-              wrappedParts().map((name) => [name, partStyle(styling, name)]),
+              wrappedParts().map((name) => [name, consumerStyle(styling, name)]),
             );
+          },
+          get wrappedTheme() {
+            return {
+              classes: Object.fromEntries(
+                wrappedParts().map((name) => [name, themeClasses(styling, name)]),
+              ),
+              styles: Object.fromEntries(
+                wrappedParts().map((name) => [name, themeStyle(styling, name)]),
+              ),
+            };
           },
           get attributes() {
             const given = isRecord(props.attributes) ? props.attributes : {};

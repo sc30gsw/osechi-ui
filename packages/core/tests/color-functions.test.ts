@@ -75,6 +75,17 @@ test(
   },
 );
 
+test("darken, lighten and rgba trim a var() colour before they mix it", () => {
+  expect(darken(" var(--x)", 0.2)).toBe(darken("var(--x)", 0.2));
+  expect(lighten(" var(--x)", 0.2)).toBe(lighten("var(--x)", 0.2));
+  expect(rgba(" var(--x)", 0.5)).toBe(rgba("var(--x)", 0.5));
+  expect(rgba(" oklch(96.27% 0.0217 238.66)", 0.74)).toBe(
+    rgba("oklch(96.27% 0.0217 238.66)", 0.74),
+  );
+  expect(darken("var(--x)", 0.2)).toBe("color-mix(in srgb, var(--x), black 20%)");
+  expect(toRgba("red")).toStrictEqual({ r: 0, g: 0, b: 0, a: 1 });
+});
+
 test(
   "darken and lighten give the reference's channels at 10 and 50 per cent",
   { tags: ["rule:colour-functions-reference"] },

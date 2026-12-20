@@ -12,7 +12,7 @@ import {
 import { buttonVariables } from "#/src/Button.variables.ts";
 import { ButtonGroup } from "#/src/ButtonGroup.tsx";
 import { ButtonGroupSection } from "#/src/ButtonGroupSection.tsx";
-import { isGiven } from "#/src/create-theme.ts";
+import { isGiven } from "#/src/is-given.ts";
 import type { ColorOption, ColorProps } from "#/src/colors.ts";
 import { defaultRadius } from "#/src/default-radius.stylex.ts";
 import { button, createBehaviour } from "#/src/headless.ts";
@@ -299,7 +299,7 @@ export function Button(rawProps: ButtonProps) {
   ) => {
     const decision = decideButtonClick(interaction());
     if (!decision.callsHandler) {
-      if (decision.preventsDefault) event.preventDefault();
+      event.preventDefault();
       return;
     }
     invokeClick(

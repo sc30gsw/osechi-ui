@@ -166,14 +166,19 @@ export function controlledTabsSuccessors(vars: Vars): Successor[] {
   return [...clicks, ...keySteps, ...selectsNone, ...agent];
 }
 
+function movedTo(step: ReturnType<typeof stepPastDisabled>, focused: number): number {
+  return step.handled ? step.to : focused;
+}
+
 export function stepOverSuccessors(vars: Vars): Successor[] {
   const where = "StepOver";
   if (vars.stepped !== null) return [{ label: "done", to: vars }];
   const size = numberIn(vars.size, where);
   const disabled = numbersIn(vars.disabled, where);
+  const from = numberIn(vars.from, where);
   const stepped = stepPastDisabled(
     Array.from({ length: size }, (_, index) => disabled.includes(index)),
-    numberIn(vars.from, where),
+    from,
     stringIn(vars.key, where),
     {
       vertical: booleanIn(vars.vertical, where),
@@ -182,7 +187,12 @@ export function stepOverSuccessors(vars: Vars): Successor[] {
     },
     "disabledTarget",
   );
-  return [{ label: "pressTheKey", to: { ...vars, stepped: { ...stepped } } }];
+  return [
+    {
+      label: "pressTheKey",
+      to: { ...vars, stepped: stepped.handled ? { ...stepped } : { handled: false } },
+    },
+  ];
 }
 
 function phaseIn(value: TlaValue, where: string): ButtonLoadingPhase {
@@ -254,11 +264,7 @@ export function buttonStatesSuccessors(vars: Vars): Successor[] {
       to: {
         ...vars,
         ...quiet,
-        click: decision.callsHandler
-          ? "handled"
-          : decision.preventsDefault
-            ? "prevented"
-            : "unprevented",
+        click: decision.callsHandler ? "handled" : "prevented",
       },
     },
   ];
@@ -306,7 +312,10 @@ export function accordionSuccessors(vars: Vars): Successor[] {
       ? []
       : movementKeys(layout).map((key) => ({
           label: `press_${key}`,
-          to: { ...vars, focused: stepPastDisabled(flags, focused, key, layout, "everyMove").to },
+          to: {
+            ...vars,
+            focused: movedTo(stepPastDisabled(flags, focused, key, layout, "everyMove"), focused),
+          },
         }))),
     ...requests.map((request) => ({
       label: actionLabel("agentSets", request),

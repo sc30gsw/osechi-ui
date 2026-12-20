@@ -8,6 +8,12 @@ export type ThemeForm<Props, R> = R | ((theme: OsechiTheme, props: Props) => R);
 
 export type CustomProperties = { readonly [Name: `--${string}`]: string | undefined };
 
+export type ObjectStyle =
+  | JSX.CSSProperties
+  | undefined
+  | ((theme: OsechiTheme) => ObjectStyle)
+  | readonly ObjectStyle[];
+
 export type StyleValue =
   | JSX.CSSProperties
   | string

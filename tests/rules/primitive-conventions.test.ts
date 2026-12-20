@@ -39,13 +39,19 @@ afterAll(() => {
   for (const { library } of checked) library.dispose();
 });
 
-test("these rules skip only a library of a kind libraryKinds gives no rule, the components kind, which the component contract checks instead", () => {
-  expect(libraryKindNames.filter((kind) => rulesOfKind(kind).length === 0)).toEqual(["components"]);
-  expect(libraryKinds.components.rules).toBe("none");
-  expect(
-    libraryPackages.filter(({ kind }) => rulesOfKind(kind).length === 0).map(({ kind }) => kind),
-  ).toEqual(["components"]);
-});
+test(
+  "these rules skip only a library of a kind libraryKinds gives no rule, the components kind, which the component contract checks instead",
+  { tags: ["rule:packages-registered-libraries"] },
+  () => {
+    expect(libraryKindNames.filter((kind) => rulesOfKind(kind).length === 0)).toEqual([
+      "components",
+    ]);
+    expect(libraryKinds.components.rules).toBe("none");
+    expect(
+      libraryPackages.filter(({ kind }) => rulesOfKind(kind).length === 0).map(({ kind }) => kind),
+    ).toEqual(["components"]);
+  },
+);
 
 test.each(checked)(
   "$name, a library of the $kind kind, has public modules to check",
@@ -54,38 +60,207 @@ test.each(checked)(
   },
 );
 
-test.each(
-  checked.flatMap(({ name, kind, library }) =>
-    rulesOfKind(kind).map((rule) => ({ name, library, ...primitiveRules[rule] })),
-  ),
-)(
-  "$name: $description",
-  {
-    tags: [
-      "rule:browservalue-carries-required",
-      "rule:function-typed-statecommandbody",
-      "rule:internal-browser-value-ts-refers",
-      "rule:internal-listener-ts-refers",
-      "rule:movefocus-internal-focus-ts",
-      "rule:nothing-packages-form-src",
-      "rule:nothing-packages-primitives",
-      "rule:packages-registered-libraries",
-      "rule:primitive-browser-test-tests",
-      "rule:primitive-writes-style-class",
-      "rule:primitives-browser-test-writes",
-      "rule:public-primitive-calls-helper",
-      "rule:public-primitive-reaches-branded",
-      "rule:public-primitive-reaches-movefocus",
-      "rule:request-decides-value-staged",
-      "rule:rule-tests-support-primitive-rules",
-      "rule:source-primitives-package-refers",
-      "rule:source-primitives-package-refers-2",
-    ],
-  },
-  ({ library, rule }) => {
-    expect(rule(library)).toEqual([]);
-  },
+type RuleCase = {
+  readonly key: string;
+  readonly ruleName: PrimitiveRuleName;
+  readonly name: string;
+  readonly library: ReturnType<typeof loadLibrary>;
+  readonly description: string;
+  readonly rule: (typeof primitiveRules)[PrimitiveRuleName]["rule"];
+};
+
+const allCases: RuleCase[] = checked.flatMap(({ name, kind, library }) =>
+  rulesOfKind(kind).map((ruleName) => ({
+    key: `${name} ${ruleName}`,
+    ruleName,
+    name,
+    library,
+    ...primitiveRules[ruleName],
+  })),
 );
+const claimed = new Set<string>();
+
+function casesOf(ruleNames: readonly PrimitiveRuleName[], onlyIn?: string): RuleCase[] {
+  const cases = allCases.filter(
+    ({ ruleName, name }) =>
+      ruleNames.includes(ruleName) && (onlyIn === undefined || name === onlyIn),
+  );
+  if (cases.length === 0) {
+    throw new Error(`No rule of ${ruleNames.join(", ")} runs on ${onlyIn ?? "any library"}.`);
+  }
+  for (const { key } of cases) claimed.add(key);
+  return cases;
+}
+
+const ruleTitle = "$name: $description";
+
+function passesTheRule({ library, rule }: RuleCase): void {
+  expect(rule(library)).toEqual([]);
+}
+
+test.each(casesOf(["serverEffects"]))(
+  ruleTitle,
+  { tags: ["rule:source-primitives-package-refers"] },
+  passesTheRule,
+);
+
+test.each(casesOf(["eventHandlerProperties"]))(
+  ruleTitle,
+  { tags: ["rule:source-primitives-package-refers-2"] },
+  passesTheRule,
+);
+
+test.each(casesOf(["styleAndClassWrites"]))(
+  ruleTitle,
+  { tags: ["rule:primitive-writes-style-class"] },
+  passesTheRule,
+);
+
+test.each(casesOf(["elementAttachments"]))(
+  ruleTitle,
+  { tags: ["rule:public-primitive-returns-refsetter"] },
+  passesTheRule,
+);
+
+test.each(casesOf(["browserValues"]))(
+  ruleTitle,
+  { tags: ["rule:public-primitive-reaches-branded"] },
+  passesTheRule,
+);
+
+test.each(casesOf(["browserValueAssertions"]))(
+  ruleTitle,
+  { tags: ["rule:browservalue-carries-required"] },
+  passesTheRule,
+);
+
+test.each(casesOf(["hydrationPolicy"]))(
+  ruleTitle,
+  { tags: ["rule:internal-browser-value-ts-refers"] },
+  passesTheRule,
+);
+
+test.each(casesOf(["commandKinds"]))(
+  ruleTitle,
+  { tags: ["rule:function-typed-statecommandbody"] },
+  passesTheRule,
+);
+
+test.each(casesOf(["liveOptions"]))(
+  ruleTitle,
+  { tags: ["rule:public-primitive-calls-helper"] },
+  passesTheRule,
+);
+
+test.each(casesOf(["listenerRoles"]))(
+  ruleTitle,
+  { tags: ["rule:internal-listener-ts-refers"] },
+  passesTheRule,
+);
+
+test.each(casesOf(["observerConstruction"]))(
+  ruleTitle,
+  { tags: ["rule:internal-dom-observer-ts-constructs"] },
+  passesTheRule,
+);
+
+test.each(casesOf(["layoutReads"]))(
+  ruleTitle,
+  { tags: ["rule:what-public-primitive-runs"] },
+  passesTheRule,
+);
+
+test.each(casesOf(["focusMoves"]))(
+  ruleTitle,
+  { tags: ["rule:movefocus-internal-focus-ts"] },
+  passesTheRule,
+);
+
+test.each(casesOf(["testsNamedForModules", "browserTestsUseTheHarness"]))(
+  ruleTitle,
+  { tags: ["rule:primitive-browser-test-tests"] },
+  passesTheRule,
+);
+
+test.each(casesOf(["modelTests"]))(
+  ruleTitle,
+  { tags: ["rule:request-decides-value-staged"] },
+  passesTheRule,
+);
+
+test.each(casesOf(["accessibilityTests"]))(
+  ruleTitle,
+  { tags: ["rule:public-primitive-reaches-movefocus"] },
+  passesTheRule,
+);
+
+test.each(casesOf(["browserTestWaits"]))(
+  ruleTitle,
+  { tags: ["rule:primitives-browser-test-writes"] },
+  passesTheRule,
+);
+
+test.each(casesOf(["sourceFileKinds", "publicExports"]))(
+  ruleTitle,
+  { tags: ["rule:public-module-primitives-package"] },
+  passesTheRule,
+);
+
+test.each(casesOf(["barrelOrder"]))(
+  ruleTitle,
+  { tags: ["rule:barrel-primitives-package-logic"] },
+  passesTheRule,
+);
+
+test.each(casesOf(["serverBranches"]))(
+  ruleTitle,
+  { tags: ["rule:source-primitives-package-logic"] },
+  passesTheRule,
+);
+
+test.each(casesOf(["moduleState"]))(
+  ruleTitle,
+  { tags: ["rule:module-primitives-package-logic"] },
+  passesTheRule,
+);
+
+test.each(casesOf(["readOnceArguments"]))(
+  ruleTitle,
+  { tags: ["rule:function-primitives-package"] },
+  passesTheRule,
+);
+
+test.each(casesOf(["argumentReads"]))(
+  ruleTitle,
+  { tags: ["rule:body-module-level-function"] },
+  passesTheRule,
+);
+
+test.each(casesOf(["instanceofChecks"]))(
+  ruleTitle,
+  { tags: ["rule:source-primitives-package-logic-2"] },
+  passesTheRule,
+);
+
+test.each(casesOf(["browserGlobalReads"]))(
+  ruleTitle,
+  { tags: ["rule:browser-only-global-one-declared"] },
+  passesTheRule,
+);
+
+test.each(casesOf(["caughtErrors"], "packages/form"))(
+  ruleTitle,
+  { tags: ["rule:nothing-packages-form-src", "rule:packages-registered-libraries"] },
+  passesTheRule,
+);
+
+test.each(casesOf(["caughtErrors"], "packages/primitives"))(
+  ruleTitle,
+  { tags: ["rule:nothing-packages-primitives", "rule:packages-registered-libraries"] },
+  passesTheRule,
+);
+
+test.each(allCases.filter(({ key }) => !claimed.has(key)))(ruleTitle, passesTheRule);
 
 function located(fixture: string, file: string, snippet?: string): string {
   const path = join(fixtureDirectory, fixture, file);
@@ -369,11 +544,7 @@ const forbiddenFindings: Record<PrimitiveRuleName, string[]> = {
 test(
   "each rule passes a fixture that holds only what it allows",
   {
-    tags: [
-      "rule:internal-dom-observer-ts-constructs",
-      "rule:public-primitive-returns-refsetter",
-      "rule:rule-forbids-dom-member",
-    ],
+    tags: ["rule:rule-forbids-dom-member"],
   },
   () => {
     const fixture = loadLibrary(join(fixtureDirectory, "allowed"), fixtureRegistration);
@@ -442,16 +613,7 @@ test("the caught errors rule passes an error boundary that catches, and flags on
 test(
   "the rules of the logic kind read a logic fixture with Node's types, so a global Node declares too is no browser-only read",
   {
-    tags: [
-      "rule:barrel-primitives-package-logic",
-      "rule:body-module-level-function",
-      "rule:browser-only-global-one-declared",
-      "rule:function-primitives-package",
-      "rule:module-primitives-package-logic",
-      "rule:public-module-primitives-package",
-      "rule:source-primitives-package-logic",
-      "rule:source-primitives-package-logic-2",
-    ],
+    tags: ["rule:browser-only-global-one-declared"],
   },
   () => {
     const asLogic = loadLibrary(join(fixtureDirectory, "logic"), logicRegistration);
@@ -473,7 +635,11 @@ test(
 test(
   "each rule flags every line of a fixture that breaks it, and nothing else",
   {
-    tags: ["rule:rule-forbids-dom-member", "rule:rule-tests-support-primitive-rules-2"],
+    tags: [
+      "rule:rule-forbids-dom-member",
+      "rule:rule-tests-support-primitive-rules",
+      "rule:rule-tests-support-primitive-rules-2",
+    ],
   },
   () => {
     const fixture = loadLibrary(join(fixtureDirectory, "forbidden"), fixtureRegistration);

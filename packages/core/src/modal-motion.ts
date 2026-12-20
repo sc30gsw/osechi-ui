@@ -16,9 +16,9 @@ export type ModalTransitionStyles = {
 };
 
 export type ModalTransitionProps = {
-  /** A named transition, `pop` unless given, or the styles of one: the `opacity`, `transform` and `transform-origin` of its `in` and `out` sides, those of both in `common`, and the properties it transitions. */
+  /** A named transition, `fade-down` unless given, or the styles of one: the `opacity`, `transform` and `transform-origin` of its `in` and `out` sides, those of both in `common`, and the properties it transitions. */
   transition?: TransitionName | ModalTransitionStyles;
-  /** The enter transition's length in milliseconds, 250 unless given. */
+  /** The enter transition's length in milliseconds, 200 unless given. */
   duration?: number;
   /** The exit transition's length in milliseconds; `duration` unless given. */
   exitDuration?: number;
@@ -67,7 +67,8 @@ export function modalMotion(transition: unknown, timing: ModalMotionTiming): JSX
     "--modal-out-opacity": hidden.opacity,
     "--modal-in-transform": shown.transform,
     "--modal-out-transform": hidden.transform,
-    "--modal-transform-origin": shown["transform-origin"],
+    "--modal-in-transform-origin": shown["transform-origin"],
+    "--modal-out-transform-origin": hidden["transform-origin"],
     "--modal-enter-duration": milliseconds(timing.enter),
     "--modal-exit-duration": milliseconds(timing.exit),
     "--modal-enter-delay": milliseconds(timing.enterDelay),

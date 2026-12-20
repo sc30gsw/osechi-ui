@@ -8,6 +8,7 @@ import {
   createParts,
   defaultsOf,
   type ElementProps,
+  type ObjectStyled,
   extend,
   withDefaults,
   withProps,
@@ -55,7 +56,7 @@ export type AccordionPanelProps = ElementProps<
     onTransitionStart?: () => void;
     /** Called once the panel has opened or closed, after its transition. A change interrupted by another reports no end. */
     onTransitionEnd?: () => void;
-  }
+  } & ObjectStyled
 >;
 
 const defaults = defaultsOf<AccordionPanelProps>("AccordionPanel")({});
@@ -99,7 +100,14 @@ export function AccordionPanel(rawProps: AccordionPanelProps) {
   const present = () => open() || shown();
   const { root, part } = accordion.behaviour.bind(
     createParts("AccordionPanel", styles, props, {
-      keep: ["keepMounted", "keepMountedMode", "onTransitionStart", "onTransitionEnd", "children"],
+      keep: [
+        "keepMounted",
+        "keepMountedMode",
+        "onTransitionStart",
+        "onTransitionEnd",
+        "style",
+        "children",
+      ],
       own: {
         get id() {
           return partId(accordion.baseId(), "panel", item.value());

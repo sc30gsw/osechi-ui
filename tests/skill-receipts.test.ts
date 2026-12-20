@@ -3,12 +3,8 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import * as fc from "fast-check";
 import { expect, test } from "vite-plus/test";
-import {
-  type PullRequestChanges,
-  problemsOf,
-  receiptLine,
-  reviewLines,
-} from "#/scripts/pull-request-text.ts";
+import { type PullRequestChanges, problemsOf, reviewLines } from "#/scripts/pull-request-text.ts";
+import { receiptLine } from "#/scripts/skill-receipt.ts";
 import { coveredDigest, type CoveredDigest } from "#/scripts/verification-skills.ts";
 import { gitInScratchRepository } from "#/tests/support/git.ts";
 import { assertProperty } from "#/tests/support/properties.ts";
@@ -53,7 +49,7 @@ test("receiptProblems refuses missing, duplicate, stale or unneeded receipts and
       `${receiptLine}verify-primitives aaaaaaaaaaaa, verify-story-contract bbbbbbbbbbbb, verify-color-scheme 333333333333`,
     ),
   ).toEqual([
-    "verify-color-scheme has a skill-check receipt, but its covered tree did not change. Drop it, so the body states nothing stale.",
+    "verify-color-scheme has a skill-check receipt, but its covered tree did not change. Drop it.",
   ]);
   expect(
     problems(

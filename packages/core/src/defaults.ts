@@ -1,6 +1,8 @@
 import { createProjection, merge } from "solid-js";
 import { createComponent, type JSX } from "@solidjs/web";
-import { isGiven, type ThemeComponent, themeEntryOf } from "#/src/create-theme.ts";
+import type { ThemeComponent } from "#/src/create-theme.ts";
+import { isGiven } from "#/src/is-given.ts";
+import { themeEntryOf } from "#/src/theme-entry.ts";
 import type { ControlledProps } from "#/src/part-props.ts";
 import { useTheme } from "#/src/theme-context.ts";
 import type { Variables } from "#/src/variables.ts";
@@ -55,9 +57,29 @@ const unfilled = {
   success: true,
 } satisfies Record<ControlledKey | ElementKey, true>;
 
-const fillable = (key: string) => key !== "__proto__" && !Object.hasOwn(unfilled, key);
+const fillable = (key: string, fillChevron: boolean) =>
+  key !== "__proto__" && (!Object.hasOwn(unfilled, key) || (fillChevron && key === "chevron"));
 
-export type Fixed<P> = { readonly [K in Exclude<keyof P, ControlledKey | ElementKey>]?: P[K] };
+const fillsChevronMark = Symbol("fillsChevron");
+
+const fillsChevron = (component: object) =>
+  fillsChevronMark in component && Reflect.get(component, fillsChevronMark) === true;
+
+export function markChevronFill(component: object) {
+  Object.assign(component, { [fillsChevronMark]: true });
+}
+
+type TextChevron<P> = "chevron" extends keyof P
+  ? 0 extends 1 & P["chevron"]
+    ? unknown
+    : JSX.Element extends P["chevron"]
+      ? unknown
+      : { readonly chevron?: P["chevron"] }
+  : unknown;
+
+export type Fixed<P> = {
+  readonly [K in Exclude<keyof P, ControlledKey | ElementKey>]?: P[K];
+} & TextChevron<P>;
 
 type DefaultsFor<P, D> = {
   readonly [K in keyof D]: K extends ControlledKey
@@ -90,9 +112,11 @@ export type WithDefaults<P, D> = Omit<P, keyof D> & {
 
 type Layer = Readonly<Record<string, unknown>>;
 
-const givenKeys = (layer: Layer) =>
+const givenKeys = (layer: Layer, fillChevron: boolean) =>
   new Set(
-    Object.entries(layer).flatMap(([key, value]) => (fillable(key) && isGiven(value) ? [key] : [])),
+    Object.entries(layer).flatMap(([key, value]) =>
+      fillable(key, fillChevron) && isGiven(value) ? [key] : [],
+    ),
   );
 
 function filled(props: object, keys: ReadonlySet<string>, layers: () => readonly Layer[]): object {
@@ -116,16 +140,17 @@ export function withDefaults<P extends object, D extends LiteralValues<D>>(
   props: P,
 ): WithDefaults<P, D> {
   const { component, values } = defaults as unknown as DefaultsGiven;
+  const fillChevron = component === "Accordion";
   const own = merge(
     props,
-    filled(props, givenKeys(values), () => [values]),
+    filled(props, givenKeys(values, fillChevron), () => [values]),
   );
   if (component === undefined) return own as WithDefaults<P, D>;
   const theme = useTheme();
   const entry = () => themeEntryOf(theme(), component).defaultProps;
   const themed = () => {
     const given = createProjection(() =>
-      Object.fromEntries([...givenKeys(entry())].map((key) => [key, true])),
+      Object.fromEntries([...givenKeys(entry(), fillChevron)].map((key) => [key, true])),
     );
     const themedKey = (key: string | symbol): key is string =>
       typeof key === "string" && key in given;
@@ -156,18 +181,22 @@ export type FixedComponent<P> = ((props: P) => JSX.Element) & {
 export function withProps<P extends object>(
   component: (props: P) => JSX.Element,
 ): (fixed: Fixed<P>) => FixedComponent<P> {
+  const fillChevron = fillsChevron(component);
   return (fixed) => {
     const fixedComponent = (props: P) =>
       createComponent(
         component,
         merge(
           props,
-          filled(props, givenKeys(fixed), () => [fixed]),
+          filled(props, givenKeys(fixed, fillChevron), () => [fixed]),
         ) as P,
       );
-    return Object.assign(fixedComponent, {
+    const marked = Object.assign(fixedComponent, {
       extend: extend<P>,
-      withProps: withProps(fixedComponent),
+      [fillsChevronMark]: fillChevron,
+    });
+    return Object.assign(marked, {
+      withProps: withProps(marked),
     });
   };
 }

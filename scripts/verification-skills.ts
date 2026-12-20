@@ -4,10 +4,10 @@ import { basename, join, matchesGlob, relative } from "node:path";
 import { git, gitRun, pathsIn } from "#/scripts/git.ts";
 import { parseMarkdown } from "#/scripts/markdown.ts";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
+import { formalSkillPrefix, verificationSkillPrefix } from "#/scripts/skill-prefixes.ts";
 import { descendants, parseText, ts } from "#/scripts/syntax.ts";
 
-export const verificationSkillPrefix = "verify-";
-export const formalSkillPrefix = `${verificationSkillPrefix}formal-`;
+export { formalSkillPrefix, verificationSkillPrefix };
 export const featureMapIndex = "features/README.md";
 export const coveredCodeHeader = "Covered code";
 const pathsReachingTheMapHeading = "A change to any of these reaches this map";

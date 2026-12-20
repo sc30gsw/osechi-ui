@@ -6,7 +6,7 @@ import { expectNoAxeViolations } from "#/tests/support/accessibility.ts";
 import { flush, mount, unmount } from "#/tests/support/browser-harness.ts";
 import { attached, button, focusedId } from "#/tests/support/dom.ts";
 import { modelGraph, varsOf } from "#/tests/support/model-graph.ts";
-import { formalModels } from "../../../scripts/formal-verification.ts";
+import { formalModels } from "../../../scripts/formal-models.ts";
 import { booleanIn, keyOf, stringIn } from "../../../scripts/formal/tla-value.ts";
 
 function surface() {

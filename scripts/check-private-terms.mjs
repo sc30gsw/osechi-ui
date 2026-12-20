@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { readFileSync } from "node:fs";
-import { gitFailure, gitRun, gitRunBytes } from "./git.ts";
+import { gitFailure, gitRun, gitRunBytes } from "#/scripts/git.ts";
 
 const privateTermsVariable = "OSECHI_PRIVATE_TERMS";
 const termSeparator = /[,\n]/;

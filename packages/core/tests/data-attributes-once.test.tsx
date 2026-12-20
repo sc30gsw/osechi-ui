@@ -50,18 +50,27 @@ test("Modal's closeButtonProps write each data attribute of attributes.root once
   expect(everyDataName(html)).toHaveLength(2);
 });
 
-test.each([
-  ["Modal", { opened: true, centered: true }],
-  ["TextInput", {}],
-])("%s writes mod on its root, under the data attributes of attributes.root", (name, own) => {
-  const html = render(name, {
-    ...own,
+test("Modal writes mod on its root, under the data attributes of attributes.root", () => {
+  const html = render("Modal", {
+    opened: true,
+    centered: true,
     mod: { mine: "mod", over: "mod" },
     attributes: { root: { "data-over": "attributes" } },
   });
   expect(dataOn(elementsOf(html)[0], /^data-(mine|over|centered)$/)).toEqual({
     "data-mine": "mod",
     "data-over": "attributes",
-    ...(name === "Modal" ? { "data-centered": true } : {}),
+    "data-centered": true,
+  });
+});
+
+test("TextInput writes mod on its root, under the data attributes of attributes.root", () => {
+  const html = render("TextInput", {
+    mod: { mine: "mod", over: "mod" },
+    attributes: { root: { "data-over": "attributes" } },
+  });
+  expect(dataOn(elementsOf(html)[0], /^data-(mine|over|centered)$/)).toEqual({
+    "data-mine": "mod",
+    "data-over": "attributes",
   });
 });

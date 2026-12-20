@@ -30,7 +30,9 @@ type Story = ComponentStory<typeof meta>;
 
 export const Configurator: Story = configuratorOf(meta);
 
-export const Default: Story = {};
+export const Default: Story = {
+  args: { style: { margin: "4px" } },
+};
 
 export const LiesOverTheSelectedTab: Story = {
   play: async ({ canvas, canvasElement }) => {

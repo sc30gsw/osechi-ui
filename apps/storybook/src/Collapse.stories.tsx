@@ -33,6 +33,7 @@ type Story = ComponentStory<typeof meta>;
 export const Configurator: Story = configuratorOf(meta);
 
 export const Expanded: Story = {
+  args: { style: { margin: "4px" } },
   play: async ({ canvas }) => {
     await expect(canvas.getByText(content)).toBeVisible();
   },

@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { gitRun } from "./git.ts";
+import { gitRun } from "#/scripts/git.ts";
 
 const unset = /^0+$/;
 

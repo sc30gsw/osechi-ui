@@ -25,6 +25,8 @@
     "scripts/check-pushed-fixes.ts",
     "scripts/check-push-merged-branch.ts",
     "scripts/check-pushed-rows.ts",
+    "scripts/pre-commit.ts",
+    "scripts/commit-rules.ts",
     "scripts/require-agent-budget.mjs",
     "scripts/copy-kit-skills.ts",
     "scripts/spec-ledger.ts",

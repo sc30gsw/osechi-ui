@@ -114,7 +114,6 @@ No verifier runs on Solid components, so this is not a proof. The test uses fast
 - **An `expect` inside the property fails.** This is a real break. fast-check prints the smallest input under `Counterexample`: the class names with how each was written, the attributes, and the boolean flag. Report it in those terms, for example "a class written as an object key and switched off still appears on the Button". Do not loosen the assertion.
 - **`The rendered markup holds 0 elements with osechi-<Component>-root`.** The component no longer renders its root, or renders it twice. A wrapper is only allowed as the `container` part.
 - **`the Solid development diagnostics this test raised` fails.** A component the test rendered raised the diagnostic the message lists, in the server render or around it. A `SERVER_WRITE` is a setter that ran on the server: write the signal only on the client, or derive the value. The `reactivity-diagnostics` skill maps every code to its repair.
-- To replay one failure, add the printed `seed` and `path` to the parameters passed to `assertProperty`, run again, and remove them afterwards.
 
 ## When the change is intended
 

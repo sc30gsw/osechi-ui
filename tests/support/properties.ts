@@ -95,14 +95,49 @@ async function runsEnded({ task }: TestContext): Promise<number> {
   return going.size;
 }
 
-function withTheRunsStillGoing(failure: unknown, going: number): unknown {
-  if (going === 0) return failure;
-  const runs = going === 1 ? "1 run of the property was" : `${going} runs of the property were`;
-  const message = failure instanceof Error ? failure.message : String(failure);
-  return new Error(
-    `${message}\n${runs} still going when the test's time ran out, and may still act on the page.`,
-    { cause: failure },
+type Replay = { seed: number; path: string };
+
+const replayPathInCounterexample = /\/\*replayPath="([^"]*)"\*\//g;
+
+function replayPathsOf(message: string): string[] {
+  return [...message.matchAll(replayPathInCounterexample)].flatMap((match) =>
+    match[1] === undefined ? [] : [match[1]],
   );
+}
+
+function replayHint(replay: Replay, message: string): string {
+  const replayPaths = replayPathsOf(message);
+  const commands =
+    replayPaths.length === 0
+      ? ""
+      : ` and ${replayPaths.map((path) => `\`replayPath: "${path}"\``).join(" and ")} in the constraints of the matching \`fc.commands\``;
+  return `To replay this failure, set \`seed: ${replay.seed}\` and \`path: "${replay.path}"\` in the parameters of this property${commands}, run again, and remove them afterwards.`;
+}
+
+function replayRecorder(): { plugin: fc.Plugin<unknown>; replay: () => Replay | undefined } {
+  let found: Replay | undefined;
+  return {
+    plugin: () => ({
+      onAllRunsComplete: ({ seed, counterexamplePath }) => {
+        found = counterexamplePath === null ? undefined : { seed, path: counterexamplePath };
+      },
+    }),
+    replay: () => found,
+  };
+}
+
+function reported(failure: unknown, going: number, replay: Replay | undefined): unknown {
+  if (going === 0 && replay === undefined) return failure;
+  const message = failure instanceof Error ? failure.message : String(failure);
+  const runs = going === 1 ? "1 run of the property was" : `${going} runs of the property were`;
+  const lines = [
+    message,
+    ...(replay === undefined ? [] : [replayHint(replay, message)]),
+    ...(going === 0
+      ? []
+      : [`${runs} still going when the test's time ran out, and may still act on the page.`]),
+  ];
+  return new Error(lines.join("\n"), { cause: failure });
 }
 
 type TimedPropertyParameters<Ts> = PropertyParameters<Ts> & {
@@ -140,6 +175,7 @@ export async function assertPropertyWithin<Ts>(
   }: TimedPropertyParameters<Ts>,
 ): Promise<void> {
   const going = new Set<PromiseLike<unknown>>();
+  const recorder = replayRecorder();
   try {
     await fc.assert(
       property,
@@ -148,13 +184,14 @@ export async function assertPropertyWithin<Ts>(
           failOnInterrupt: true,
         }),
         trackRunsIn(going),
+        recorder.plugin,
       ]),
     );
   } catch (failure) {
     const timeLeft = timeLeftUntil(startedAt + timeout * shareBeforeTheTestTimesOut);
     await Promise.race([Promise.allSettled(going), timeLeft.elapsed]);
     timeLeft.cancel();
-    throw withTheRunsStillGoing(failure, going.size);
+    throw reported(failure, going.size, recorder.replay());
   }
 }
 
@@ -163,15 +200,17 @@ export async function assertProperty<Ts>(
   property: fc.Property<Ts>,
   { numRuns, examples, seed, path, endOnFailure, verbose }: PropertyParameters<Ts> = {},
 ): Promise<void> {
+  const recorder = replayRecorder();
   try {
     await fc.assert(
       property,
       parametersOf({ numRuns, examples, seed, path, endOnFailure, verbose }, [
         ...timeLimit(context),
         tracksEachRun(context),
+        recorder.plugin,
       ]),
     );
   } catch (failure) {
-    throw withTheRunsStillGoing(failure, await runsEnded(context));
+    throw reported(failure, await runsEnded(context), recorder.replay());
   }
 }

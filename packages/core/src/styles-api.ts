@@ -82,8 +82,7 @@ export type Style = JSX.CSSProperties | string;
 
 type Declaration = readonly [property: string, value: string | number];
 
-/** CSSOM `setProperty` drops a custom property whose value is `""`. A space keeps the property. */
-const emptyCustomPropertyValue = " ";
+const spaceThatKeepsAnEmptyCustomProperty = " ";
 
 function presentEntries(style: JSX.CSSProperties): Declaration[] {
   return Object.entries(style).flatMap(([property, value]): Declaration[] =>
@@ -102,7 +101,7 @@ export function objectStyleOf(style: unknown): JSX.CSSProperties {
   return inOrder(
     declarationsIn(style).flatMap(([property, value]) => {
       if (property.startsWith("--")) {
-        return [{ [property]: value === "" ? emptyCustomPropertyValue : value }];
+        return [{ [property]: value === "" ? spaceThatKeepsAnEmptyCustomProperty : value }];
       }
       return value === "" ? [] : [{ [property.toLowerCase()]: value }];
     }),

@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { gzipSync } from "node:zlib";
 import postcss from "postcss";
 import { expect, test } from "vite-plus/test";
 import {
@@ -446,5 +447,17 @@ test(
     expect(distFiles.some((file) => file.endsWith("index.d.ts"))).toBe(true);
     expect(naming).toEqual([]);
     expect(mapped).toEqual([]);
+  },
+);
+
+const stylesheetGzipBudget = 30_700;
+
+test(
+  "the built stylesheet stays within its gzip budget, the size a consumer downloads when its server compresses at level 9",
+  { tags: ["rule:stylesheet-gzip-budget"] },
+  () => {
+    const gzipped = gzipSync(readFileSync(join(dist, "styles.css")), { level: 9 }).length;
+
+    expect(gzipped).toBeLessThanOrEqual(stylesheetGzipBudget);
   },
 );

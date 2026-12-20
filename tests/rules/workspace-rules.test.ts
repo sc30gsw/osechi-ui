@@ -1,4 +1,12 @@
-import { existsSync, globSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  globSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { spawnSync } from "node:child_process";
 import { findPackageJSON } from "node:module";
 import { tmpdir } from "node:os";
@@ -44,6 +52,7 @@ import {
   repositoryRoot,
   rootManifest,
   scriptFiles,
+  scriptFilesInDotDirectories,
   whyInstalled,
   workflowFiles,
   workspaceFile,
@@ -575,15 +584,44 @@ test("every workflow job sets timeout-minutes, so a hung step ends", () => {
   expect(violations).toEqual([]);
 });
 
-test("source code carries no comment except a doc comment on a public API", () => {
-  const sources = parseAll(scriptFiles.map((file) => join(repositoryRoot, file)));
-  const comments = scriptFiles.flatMap((file, index) =>
-    commentsOtherThanDocComments(file, sources[index]),
-  );
+function markupComments(file: string): string[] {
+  const text = readFileSync(join(repositoryRoot, file), "utf8");
+  const marker = file.endsWith(".css") ? /\/\*/ : /^\s*#(?!!)/;
+  return text
+    .split("\n")
+    .flatMap((line, index) => (marker.test(line) ? [`${file}:${index + 1}: ${line.trim()}`] : []));
+}
 
-  expect(scriptFiles.length).toBeGreaterThan(10);
-  expect(comments, "Remove the comment and say it with a name, a constant or a test.").toEqual([]);
-});
+test(
+  "source code carries no comment except a doc comment on a public API",
+  { tags: ["rule:source-carries-no-comment"] },
+  () => {
+    const files = [...scriptFiles, ...scriptFilesInDotDirectories];
+    const sources = parseAll(files.map((file) => join(repositoryRoot, file)));
+    const comments = files.flatMap((file, index) =>
+      commentsOtherThanDocComments(file, sources[index]),
+    );
+    const markupFiles = [
+      ...globSync(["**/*.css", "**/.*/**/*.css"], {
+        cwd: repositoryRoot,
+        exclude: outsideGeneratedOrInstalled,
+      }),
+      ...globSync(".github/**/*.{yml,yaml}", { cwd: repositoryRoot }),
+      ...globSync(".agents/**/*.{yml,yaml}", { cwd: repositoryRoot }),
+      ...globSync(".vite-hooks/*", { cwd: repositoryRoot }).filter((file) =>
+        statSync(join(repositoryRoot, file)).isFile(),
+      ),
+    ];
+
+    expect(scriptFiles.length).toBeGreaterThan(10);
+    expect(scriptFilesInDotDirectories.length).toBeGreaterThan(10);
+    expect(markupFiles.length).toBeGreaterThan(10);
+    expect(
+      [...comments, ...markupFiles.flatMap(markupComments)],
+      "Remove the comment and say it with a name, a constant or a test.",
+    ).toEqual([]);
+  },
+);
 
 function installAdvice(
   name: string,

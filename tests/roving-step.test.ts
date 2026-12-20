@@ -3,7 +3,7 @@ import { stepPastDisabled } from "#/packages/core/src/roving-step.ts";
 
 type Layout = { vertical: boolean; rightToLeft: boolean; loop: boolean };
 
-type Step = { handled: boolean; to: number };
+type Step = ReturnType<typeof stepPastDisabled>;
 
 function tabsStep(disabled: readonly boolean[], from: number, key: string, layout: Layout): Step {
   return stepPastDisabled(disabled, from, key, layout, "disabledTarget");
@@ -64,14 +64,14 @@ function tabsExpected(list: readonly boolean[], from: number, key: string, layou
   const visits = visitsOf(list.length, from, key, layout);
   const [first] = visits ?? [];
   if (visits === undefined || first === undefined || list[first] !== true) {
-    return { handled: false, to: from };
+    return { handled: false };
   }
   return { handled: true, to: firstEnabled(list, visits, from) };
 }
 
 function accordionExpected(list: readonly boolean[], from: number, key: string, loop: boolean) {
   const visits = visitsOf(list.length, from, key, { vertical: true, rightToLeft: false, loop });
-  if (visits === undefined || list.length === 0) return { handled: false, to: from };
+  if (visits === undefined || list.length === 0) return { handled: false };
   return { handled: true, to: firstEnabled(list, visits, from) };
 }
 
@@ -106,9 +106,7 @@ test(
     );
 
     expect(
-      answers.filter(
-        ({ step, expected }) => step.handled !== expected.handled || step.to !== expected.to,
-      ),
+      answers.filter(({ step, expected }) => JSON.stringify(step) !== JSON.stringify(expected)),
     ).toEqual([]);
     expect(answers.length).toBe(16_640);
     expect(answers.filter(({ step }) => step.handled).length).toBe(3880);
@@ -135,9 +133,7 @@ test(
     );
 
     expect(
-      answers.filter(
-        ({ step, expected }) => step.handled !== expected.handled || step.to !== expected.to,
-      ),
+      answers.filter(({ step, expected }) => JSON.stringify(step) !== JSON.stringify(expected)),
     ).toEqual([]);
     expect(answers.length).toBe(4160);
     expect(answers.filter(({ step }) => step.handled).length).toBe(2064);

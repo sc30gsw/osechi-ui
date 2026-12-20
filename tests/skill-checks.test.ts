@@ -1098,7 +1098,10 @@ Last confirmed against commit \`0000000\`. Run \`git diff 0000000 -- src\`. Move
 
         const first = receiptOfSkillRun(root, "verify-x", "all", true);
         expect(first.problem).toBeUndefined();
-        expect(first.receipt).toMatch(/^verify-x [0-9a-f]{12}$/);
+        expect(first.receipt).toEqual({
+          skill: "verify-x",
+          digest: expect.stringMatching(/^[0-9a-f]{12}$/),
+        });
         expect(receiptOfSkillRun(root, "verify-x", "run", true).receipt).toBeUndefined();
         expect(receiptOfSkillRun(root, "verify-x", "all", false).receipt).toBeUndefined();
 
@@ -1108,12 +1111,17 @@ Last confirmed against commit \`0000000\`. Run \`git diff 0000000 -- src\`. Move
         );
         commit("change only the checks");
         const second = receiptOfSkillRun(root, "verify-x", "all", true);
-        expect(second.receipt).toMatch(/^verify-x [0-9a-f]{12}$/);
-        expect(second.receipt).not.toBe(first.receipt);
+        expect(second.receipt).toEqual({
+          skill: "verify-x",
+          digest: expect.stringMatching(/^[0-9a-f]{12}$/),
+        });
+        expect(second.receipt?.digest).not.toBe(first.receipt?.digest);
 
         writeFileSync(join(root, "src/a.ts"), "export const a = 2;\n");
         commit("change a covered file");
-        expect(receiptOfSkillRun(root, "verify-x", "all", true).receipt).not.toBe(second.receipt);
+        expect(receiptOfSkillRun(root, "verify-x", "all", true).receipt?.digest).not.toBe(
+          second.receipt?.digest,
+        );
 
         mkdirSync(dirname(join(root, "src/dirty.ts")), { recursive: true });
         writeFileSync(join(root, "src/dirty.ts"), "export const dirty = true;\n");

@@ -1,6 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import { type CarriedStyling, carriedAs } from "#/src/carried-styling.ts";
-import { type OsechiTheme, type ThemeEntry, themeEntryOf } from "#/src/create-theme.ts";
+import type { OsechiTheme } from "#/src/create-theme.ts";
+import { type ThemeEntry, themeEntryOf } from "#/src/theme-entry.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { classesOf, inOrder, partsOf, stylesOf, varsOf } from "#/src/styles-api.ts";
 

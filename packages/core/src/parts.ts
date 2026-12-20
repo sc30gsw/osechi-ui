@@ -11,7 +11,7 @@ import {
 import type { CarriedStyling } from "#/src/carried-styling.ts";
 import { stableClass } from "#/src/stable-class.ts";
 import { type Variables } from "#/src/variables.ts";
-import { isGiven } from "#/src/create-theme.ts";
+import { isGiven } from "#/src/is-given.ts";
 import {
   carriedAttributes,
   dataOf,

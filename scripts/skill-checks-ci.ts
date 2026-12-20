@@ -1,13 +1,11 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { receiptLine } from "#/scripts/pull-request-text.ts";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 import { affectedSkills } from "#/scripts/run-skill-checks.ts";
 import { shardLoads } from "#/scripts/skill-check-costs.ts";
 import { importChecks } from "#/scripts/skill-checks.ts";
+import { receiptLineOf, shardReceiptOf } from "#/scripts/skill-receipt.ts";
 import { checkSkillNames } from "#/scripts/verification-skills.ts";
-
-const shardReceipt = /^- Skill checks shard (\d+)\/(\d+): ([a-z0-9-]+) ([0-9a-f]{12})$/;
 
 export type Leg = { skill: string; shard: number; shards: number };
 
@@ -44,11 +42,9 @@ export function mergedReceiptLine(texts: readonly string[]): string {
   const found = new Map<string, { shards: number; digest: string; seen: Set<number> }>();
   for (const text of texts) {
     const line = text.trim();
-    const match = shardReceipt.exec(line);
-    if (match === null) throw new Error(`Not a shard receipt line: "${line}".`);
-    const shard = Number(match[1]);
-    const shards = Number(match[2]);
-    const [, , , skill, digest] = match;
+    const receipt = shardReceiptOf(line);
+    if (receipt === undefined) throw new Error(`Not a shard receipt line: "${line}".`);
+    const { shard, shards, skill, digest } = receipt;
     const entry = found.get(skill) ?? { shards, digest, seen: new Set<number>() };
     if (entry.shards !== shards || entry.digest !== digest) {
       throw new Error(`${skill} has shard receipts of different runs: "${line}".`);
@@ -65,7 +61,7 @@ export function mergedReceiptLine(texts: readonly string[]): string {
     );
   }
   const entries = [...found].sort(([left], [right]) => left.localeCompare(right));
-  return `${receiptLine}${entries.map(([skill, { digest }]) => `${skill} ${digest}`).join(", ")}`;
+  return receiptLineOf(entries.map(([skill, { digest }]) => ({ skill, digest })));
 }
 
 async function main(argv: readonly string[]): Promise<void> {

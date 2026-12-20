@@ -12,7 +12,7 @@ import {
 import { isServer } from "@solidjs/web";
 import { isValue, sameValue } from "#/src/element.ts";
 import { canBeUnset, kindOf } from "#/src/kind-of.ts";
-import type { ControlKind, Literal, Open, PropSpec, Value } from "#/src/spec.ts";
+import type { ControlKind, Literal, FreeEntry, PropSpec, Value } from "#/src/spec.ts";
 
 type ControlProps = {
   readonly spec: PropSpec;
@@ -34,10 +34,10 @@ const fallbackUnsetLabel = "unset";
 
 export const ResetCount = createContext<() => number>(() => 0);
 
-export const PendingEdits = createContext<(id: string, pending: boolean) => void>(() => {});
+export const ReportPendingEdit = createContext<(id: string, pending: boolean) => void>(() => {});
 
 function reportPending(id: string, pending: () => boolean): void {
-  const report = useContext(PendingEdits);
+  const report = useContext(ReportPendingEdit);
   if (isServer) return;
   createEffect(pending, (isPending) => report(id, isPending));
   onCleanup(() => report(id, false));
@@ -72,7 +72,7 @@ function shown(value: unknown): string {
   return typeof value === "string" ? value : JSON.stringify(value);
 }
 
-function freeValue(text: string, free: Open): Value | undefined {
+function freeValue(text: string, free: FreeEntry): Value | undefined {
   if (text.length === 0) return undefined;
   if (free === "number") {
     if (!numeric.test(text)) return undefined;
@@ -272,7 +272,7 @@ function DraftInput(props: {
   readonly id: string;
   readonly name: string;
   readonly value: unknown;
-  readonly free: Open;
+  readonly free: FreeEntry;
   readonly ariaDescribedBy?: string;
   readonly allowEmptyText?: boolean;
   readonly allowEmptyNumberOnBlur?: boolean;
@@ -338,7 +338,7 @@ function DraftInput(props: {
 
 function FreeField(
   props: ControlProps & {
-    readonly free: Open;
+    readonly free: FreeEntry;
     readonly shows: boolean;
     readonly onOwnChange?: (value: Value | undefined) => void;
     readonly onOwnBlur?: () => void;

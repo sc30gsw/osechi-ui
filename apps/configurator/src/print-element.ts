@@ -44,7 +44,6 @@ function isList(value: PlainData): value is readonly (Value | null)[] {
   return Array.isArray(value);
 }
 
-/** `__proto__` written as a key sets the prototype, so it is written computed. */
 const prototypeKey = "__proto__";
 
 function keyTokens(key: string): Token[] {
@@ -188,7 +187,7 @@ export function printElement(element: Element): Token[] {
   ];
 }
 
-function substituteReads(
+function inlinePropReads(
   tokens: readonly Token[],
   values: Readonly<Record<string, Value>>,
 ): Token[] {
@@ -219,7 +218,7 @@ export function sceneTokens(
   after: readonly Token[],
   values: Readonly<Record<string, Value>>,
 ): Token[] {
-  return substituteReads(
+  return inlinePropReads(
     [...before, ...attributes.flatMap((attribute) => [space, ...attribute]), ...after],
     values,
   );

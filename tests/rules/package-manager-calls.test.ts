@@ -427,7 +427,7 @@ function packageManagerCallProblemsIn(source: ts.SourceFile, file: string): stri
 
 test(
   "no script or test asks the package manager itself or runs a vp but the repository's own: a question goes through askPackageManager, which alone imports the internal module, and every other run uses installedVp",
-  { tags: ["rule:other-vp-run-script"] },
+  { tags: ["rule:script-test-asks-package"] },
   () => {
     const files = [...scriptFiles, ...scriptFilesInDotDirectories].filter((file) =>
       mayRunVp.test(readFileSync(join(repositoryRoot, file), "utf8")),
@@ -686,7 +686,7 @@ test.for(allowed)("the package-manager rule allows %s", ([, code]) => {
 });
 
 test(
-  "the package-manager rule lets the public module and its test import the internal one, and holds the public facade's surface and parameter counts",
+  "the package-manager rule lets the public module and its test import the internal one, and holds that scripts/package-manager.ts declares only askPackageManager, with two parameters and no rest parameter, and installedVitePlusVersion, re-exports names of the internal module only by export { … } from under their own names, and counts those parameters only, not their types or the function's body",
   { tags: ["rule:script-test-asks-package"] },
   () => {
     const validFacadeLines = [

@@ -35,7 +35,7 @@ test.each([["props-destructure.txt", "[props-destructure-body]"]])(
 
 test(
   "lint:solid runs the kit's gate over every tracked source file, those under a dot directory included, as the kit's own walk finds them",
-  { tags: ["rule:code-follows-solid-react"] },
+  { tags: ["rule:code-formatted-lint-clean"] },
   () => {
     const command = rootManifest().scripts?.[lintScript]?.split("&&")[0] ?? "";
     const paths = command

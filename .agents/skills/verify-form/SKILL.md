@@ -27,7 +27,7 @@ A stale validation result overwrites a newer one, so a field shows `Required` af
 
 | Covered code | What the checks assume about it |
 | --- | --- |
-| `packages/form/src` | `createForm` and `createField` keep their state in `createStaged` of `internal-staged.ts` and step their validations through `timingAfter` of `internal-timing.ts`, in the newest-wins run that `createRuns` of `internal-runs.ts` gives both. `boundInput` in `internal-input.ts` builds the props both bind an input to. `internal-actions.ts` names the action events, adds and removes a form's listeners, and dispatches an action on `window` from a function typed `BrowserCallback`. |
+| `packages/form/src` | `createForm` and `createField` keep their state in `createStaged` of `internal-staged.ts` and step their validations through `timingAfter` of `internal-timing.ts`, in the newest-wins run that `createRuns` of `internal-runs.ts` gives both. `boundInput` in `internal-input.ts` builds the props both bind an input to, and `createInputNodes` beside it holds the elements `getInputNode` finds. `internal-actions.ts` names the action events, adds and removes a form's listeners, and dispatches an action on `window` from a function typed `BrowserCallback`. |
 | `packages/form/tests` | The checks. The model tests draw their sequences with fast-check from the seed in `checks.ts`; `server-render.test.ts` traps the browser resources it lists; `support/harness.ts` mounts each form under a root and fails a test on any Solid development diagnostic. The `.tsx` tests carry type assertions that `vp check` evaluates. |
 | `tests/support/properties.ts` | The property runner, `assertProperty`. |
 | `tests/support/solid-diagnostics.ts` | It collects Solid's development diagnostics for the harness. |

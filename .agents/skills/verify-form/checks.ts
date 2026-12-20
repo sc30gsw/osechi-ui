@@ -191,7 +191,7 @@ export default skillChecks({
       why: "getInputNode must give the first element bound to a path in document order, as the focus a consumer moves to it expects.",
       edits: [
         {
-          file: "packages/form/src/create-form.ts",
+          file: "packages/form/src/internal-input.ts",
           replace: "return left.compareDocumentPosition(right) & following ? -1 : 1;",
           with: "return left.compareDocumentPosition(right) & following ? 1 : -1;",
         },

@@ -451,6 +451,16 @@ export const boxSpec: FunctionSpec<typeof reference> = {
       status: "holds",
     },
     {
+      id: "Box.variant.empty",
+      says: 'variant="" writes data-variant="" on the root',
+      about: "prop variant",
+      fixture: fixture("Box", { variant: "" }, content),
+      assert: ({ root }) => {
+        expect(root.getAttribute("data-variant"), "data-variant").toBe("");
+      },
+      status: "holds",
+    },
+    {
       id: "Box.size.number",
       says: 'size="xs" writes data-size="xs", and size={5} writes none',
       about: "prop size",

@@ -193,3 +193,8 @@ test("an attribute name is not empty and holds no space, control character, nonc
     expect(isAttributeName(name), `name ${JSON.stringify(name)}`).toBe(true);
   }
 });
+
+test("an empty variant writes data-variant as the empty string, and a variant that is not a string writes none", () => {
+  expect(boxAttributes({ variant: "" }, [])).toStrictEqual({ "data-variant": "" });
+  expect(boxAttributes({ variant: 5 }, [])).toStrictEqual({});
+});

@@ -63,10 +63,6 @@ export function boxAttributes(
   { mod, variant, size }: Readonly<Record<string, unknown>>,
   componentMod: BoxMod,
 ): ModAttributes {
-  return modAttributes([
-    { variant: typeof variant === "string" ? variant : undefined },
-    sizeMod(size),
-    componentMod,
-    mod,
-  ]);
+  const variantAttribute = typeof variant === "string" ? { "data-variant": variant } : {};
+  return { ...variantAttribute, ...modAttributes([sizeMod(size), componentMod, mod]) };
 }

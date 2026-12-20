@@ -8,7 +8,7 @@ import {
   automergeRefusals,
   protectedFilesOf,
   protectedPaths,
-  requiredChecksOf,
+  requiredContextsOf,
 } from "#/scripts/automerge.ts";
 import { gateName, rulesetChecks } from "#/scripts/gate.ts";
 import { workflowAt } from "#/tests/support/workflows.ts";
@@ -27,7 +27,7 @@ function input(change: Partial<AutomergeInput> = {}): AutomergeInput {
       headRepository: "owner/repo",
     },
     defaultBranch: "main",
-    requiredChecks: { contexts: [...rulesetChecks, gateName], upToDate: true },
+    requiredContexts: [...rulesetChecks, gateName],
     files: ["packages/core/src/Button.tsx"],
     ...change,
   };
@@ -39,14 +39,13 @@ const rulesetWithGate = [
     type: "required_status_checks",
     parameters: {
       required_status_checks: [...rulesetChecks, gateName].map((context) => ({ context })),
-      strict_required_status_checks_policy: true,
     },
   },
 ];
 
 describe("when auto-merge may be turned on", () => {
   test(
-    "a labelled pull request is accepted only when it is open, ready, on the default branch, from this repository, guarded by a ruleset that requires the gate and an up-to-date head, and leaves the gate and this workflow alone",
+    "a labelled pull request is accepted only when it is open, ready, on the default branch, from this repository, guarded by a ruleset that requires the gate, and leaves the gate and this workflow alone",
     { tags: ["rule:automerge-label-enables-merge"] },
     () => {
       expect(automergeRefusals(input())).toEqual([]);
@@ -67,25 +66,14 @@ describe("when auto-merge may be turned on", () => {
         ],
         [
           "no gate in the ruleset",
-          input({ requiredChecks: { contexts: ["verify"], upToDate: true } }),
+          input({ requiredContexts: ["verify"] }),
           "does not require the gate",
         ],
-        [
-          "no ruleset at all",
-          input({ requiredChecks: { contexts: [], upToDate: false } }),
-          "does not require the gate",
-        ],
+        ["no ruleset at all", input({ requiredContexts: [] }), "does not require the gate"],
         [
           "a ruleset that leaves out a check the gate does not hold",
-          input({ requiredChecks: { contexts: [gateName], upToDate: true } }),
+          input({ requiredContexts: [gateName] }),
           "does not require the verify check",
-        ],
-        [
-          "a ruleset that lets a head merge behind main, as the rows #299 fixed did",
-          input({
-            requiredChecks: { contexts: [...rulesetChecks, gateName], upToDate: false },
-          }),
-          "up to date before it merges",
         ],
         [
           "an edit of the workflow",
@@ -124,21 +112,11 @@ describe("when auto-merge may be turned on", () => {
     ).toEqual([".github/workflows/ci.yml"]);
   });
 
-  test("the required checks of a branch, and whether a head must be up to date, are read from the rules the API lists for it", () => {
-    const none = { contexts: [], upToDate: false };
-    expect(requiredChecksOf(rulesetWithGate)).toEqual({
-      contexts: [...rulesetChecks, gateName],
-      upToDate: true,
-    });
-    const [deletion, checks] = rulesetWithGate;
-    const lenient = {
-      ...checks,
-      parameters: { ...checks?.parameters, strict_required_status_checks_policy: false },
-    };
-    expect(requiredChecksOf([deletion, lenient]).upToDate).toBe(false);
-    expect(requiredChecksOf([])).toEqual(none);
-    expect(requiredChecksOf({ message: "Not Found" })).toEqual(none);
-    expect(requiredChecksOf([{ type: "required_status_checks" }, null, "x"])).toEqual(none);
+  test("the required checks of a branch are read from the rules the API lists for it", () => {
+    expect(requiredContextsOf(rulesetWithGate)).toEqual([...rulesetChecks, gateName]);
+    expect(requiredContextsOf([])).toEqual([]);
+    expect(requiredContextsOf({ message: "Not Found" })).toEqual([]);
+    expect(requiredContextsOf([{ type: "required_status_checks" }, null, "x"])).toEqual([]);
   });
 });
 

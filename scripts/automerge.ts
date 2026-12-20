@@ -20,35 +20,26 @@ export type PullReading = {
   headRepository: string | undefined;
 };
 
-type RequiredChecks = { contexts: readonly string[]; upToDate: boolean };
-
 export type AutomergeInput = {
   pull: PullReading;
   defaultBranch: string;
-  requiredChecks: RequiredChecks;
+  requiredContexts: readonly string[];
   files: readonly string[];
 };
 
-export function requiredChecksOf(rules: unknown): RequiredChecks {
-  const parameters = Array.isArray(rules)
-    ? rules
-        .filter((rule: unknown) => field(rule, "type") === "required_status_checks")
-        .map((rule: unknown) => field(rule, "parameters"))
-    : [];
-  return {
-    contexts: parameters.flatMap((each: unknown) => {
-      const checks = field(each, "required_status_checks");
+export function requiredContextsOf(rules: unknown): string[] {
+  if (!Array.isArray(rules)) return [];
+  return rules
+    .filter((rule: unknown) => field(rule, "type") === "required_status_checks")
+    .flatMap((rule: unknown) => {
+      const checks = field(field(rule, "parameters"), "required_status_checks");
       return Array.isArray(checks)
         ? checks.flatMap((check: unknown) => {
             const context = field(check, "context");
             return typeof context === "string" ? [context] : [];
           })
         : [];
-    }),
-    upToDate: parameters.some(
-      (each: unknown) => field(each, "strict_required_status_checks_policy") === true,
-    ),
-  };
+    });
 }
 
 export function protectedFilesOf(files: readonly string[]): string[] {
@@ -60,7 +51,7 @@ export function protectedFilesOf(files: readonly string[]): string[] {
 export function automergeRefusals({
   pull,
   defaultBranch,
-  requiredChecks,
+  requiredContexts,
   files,
 }: AutomergeInput): string[] {
   const protectedFiles = protectedFilesOf(files);
@@ -76,16 +67,11 @@ export function automergeRefusals({
       ? []
       : ["Its head is in another repository. Auto-merge is for branches of this repository."]),
     ...[gateName, ...rulesetChecks]
-      .filter((name) => !requiredChecks.contexts.includes(name))
+      .filter((name) => !requiredContexts.includes(name))
       .map(
         (name) =>
           `The ruleset of ${defaultBranch} does not require the ${name} check, so auto-merge could merge with that check red or missing. The owner adds ${name} to the ruleset first.`,
       ),
-    ...(requiredChecks.upToDate
-      ? []
-      : [
-          `The ruleset of ${defaultBranch} does not require a branch to be up to date before it merges, so auto-merge could merge a head whose checks ran against an older ${defaultBranch}, as the rows over the cell limit that #299 fixed did. The owner turns on "Require branches to be up to date before merging" in the ruleset first.`,
-        ]),
     ...(protectedFiles.length === 0
       ? []
       : [

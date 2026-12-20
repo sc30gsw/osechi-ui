@@ -2,7 +2,7 @@ import {
   type PullReading,
   automergeLabel,
   automergeRefusals,
-  requiredChecksOf,
+  requiredContextsOf,
 } from "#/scripts/automerge.ts";
 import { field, textAt } from "#/scripts/github-api.ts";
 
@@ -117,7 +117,7 @@ const defaultBranch = textAt(await call("GET", repositoryApi("")), "default_bran
 const refusals = automergeRefusals({
   pull: reading,
   defaultBranch,
-  requiredChecks: requiredChecksOf(
+  requiredContexts: requiredContextsOf(
     await call("GET", repositoryApi(`rules/branches/${encodeURIComponent(reading.baseRef)}`)),
   ),
   files: await filesOfThePullRequest(),

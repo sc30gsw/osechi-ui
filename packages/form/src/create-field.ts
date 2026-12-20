@@ -85,7 +85,8 @@ export function createField<Value, Type extends GetInputPropsType = "input">(
     run.newest = undefined;
   };
 
-  if (getOwner() !== null) {
+  const owner = getOwner();
+  if (owner !== null) {
     onCleanup(() => {
       run.newest = undefined;
     });

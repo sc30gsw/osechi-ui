@@ -44,7 +44,8 @@ export function createRuns(
     controllers.clear();
   };
 
-  if (getOwner() !== null) {
+  const owner = getOwner();
+  if (owner !== null) {
     onCleanup(() => {
       lifetime.disposed = true;
       stop();

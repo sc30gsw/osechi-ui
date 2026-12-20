@@ -85,6 +85,9 @@ function casesOf(ruleNames: readonly PrimitiveRuleName[], onlyIn?: string): Rule
     ({ ruleName, name }) =>
       ruleNames.includes(ruleName) && (onlyIn === undefined || name === onlyIn),
   );
+  if (cases.length === 0) {
+    throw new Error(`No rule of ${ruleNames.join(", ")} runs on ${onlyIn ?? "any library"}.`);
+  }
   for (const { key } of cases) claimed.add(key);
   return cases;
 }
@@ -247,13 +250,13 @@ test.each(casesOf(["browserGlobalReads"]))(
 
 test.each(casesOf(["caughtErrors"], "packages/form"))(
   ruleTitle,
-  { tags: ["rule:nothing-packages-form-src"] },
+  { tags: ["rule:nothing-packages-form-src", "rule:packages-registered-libraries"] },
   passesTheRule,
 );
 
 test.each(casesOf(["caughtErrors"], "packages/primitives"))(
   ruleTitle,
-  { tags: ["rule:nothing-packages-primitives"] },
+  { tags: ["rule:nothing-packages-primitives", "rule:packages-registered-libraries"] },
   passesTheRule,
 );
 

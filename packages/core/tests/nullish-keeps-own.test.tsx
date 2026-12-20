@@ -40,6 +40,20 @@ test.each([
   }
 });
 
+test.each([
+  ["ButtonGroup", "role", "group"],
+  ["Loader", "role", "status"],
+  ["Loader", "aria-label", "Loading"],
+  ["Button", "data-variant", "filled"],
+])(
+  "%s keeps its own %s when the consumer gives it a value that is not a string, a number or a boolean",
+  (name, key, own) => {
+    for (const value of [{}, ["x"]]) {
+      expect(rootAttributes(render(name, { [key]: value }))[key], JSON.stringify(value)).toBe(own);
+    }
+  },
+);
+
 test.each(nullish)(
   "Accordion.Control and Accordion.Panel given id %s under an Accordion id keep the ids made from it",
   (id) => {

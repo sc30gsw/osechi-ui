@@ -4,7 +4,6 @@ import {
   ariaName,
   asciiLowercase,
   givenUnder,
-  isWritten,
   unwritable,
 } from "#/src/part-attributes.ts";
 import { handledKeys, type PartAttributes } from "#/src/part-props.ts";
@@ -31,34 +30,23 @@ type Ownership = {
 function keptOver(
   under: object,
   kept: object,
-  ownsAria: (key: string) => boolean,
-  converted: (key: PropertyKey) => boolean,
-  fallsBack: (key: PropertyKey) => boolean,
+  fallbackName: (key: PropertyKey) => string | undefined,
 ): object {
-  const writtenValue = (key: string): unknown => {
-    const value: unknown = Reflect.get(kept, key);
-    return ownsAria(key) && !isWritten(value) ? undefined : value;
-  };
-  const written = (key: string, name: string): unknown =>
-    (converted(key) ? givenUnder(kept, name) : writtenValue(key)) ?? Reflect.get(under, name);
   return merge(
     under,
     () =>
       Object.defineProperties(
         {},
         Object.fromEntries(
-          Object.keys(kept)
-            .filter(fallsBack)
-            .map((key) => {
-              const name = converted(key) ? ariaName(key) : key;
-              return [
-                name,
-                { enumerable: true, configurable: true, get: () => written(key, name) },
-              ];
-            }),
+          Object.keys(kept).flatMap((key) => {
+            const name = fallbackName(key);
+            if (name === undefined) return [];
+            const get = () => givenUnder(kept, name) ?? Reflect.get(under, name);
+            return [[name, { enumerable: true, configurable: true, get }]];
+          }),
         ),
       ),
-    omit(kept, fallsBack),
+    omit(kept, (key) => fallbackName(key) !== undefined),
   );
 }
 
@@ -76,22 +64,15 @@ export function ownershipOf(
       !Object.hasOwn(own, ariaName(key)) &&
       ownNames.has(asciiLowercase(key)));
   const kept = omit(rest, (key) => handled.has(key) || unwritable(key) || owned(key));
-  const converted = (key: PropertyKey) =>
-    typeof key === "string" && ariaKey.test(key) && !root.wrapsAComponent();
-  const fallsBack = (key: PropertyKey) =>
-    converted(key) ||
-    (typeof key === "string" && (Object.hasOwn(own, key) || key.startsWith("data-")));
+  const fallbackName = (key: PropertyKey): string | undefined => {
+    if (typeof key !== "string") return undefined;
+    if (ariaKey.test(key) && !root.wrapsAComponent()) return ariaName(key);
+    return Object.hasOwn(own, key) || key.startsWith("data-") ? key : undefined;
+  };
   return {
     own,
     owned,
-    over: (under) =>
-      keptOver(
-        under,
-        kept,
-        (key) => ariaKey.test(key) && Object.hasOwn(own, key),
-        converted,
-        fallsBack,
-      ),
+    over: (under) => keptOver(under, kept, fallbackName),
     withoutKept: (attributes) => {
       const props = new Set(Object.keys(kept).map(asciiLowercase));
       return Object.fromEntries(

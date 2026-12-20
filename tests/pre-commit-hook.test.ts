@@ -131,6 +131,39 @@ test(
 );
 
 test(
+  "a step that cannot start stops the commit with the reason the system gave",
+  { tags: ["rule:pre-commit-cheap-layers"] },
+  async () => {
+    const missing = join(scratchFolder(), "no-such-command");
+    const { status, said } = await run([{ name: "missing", command: missing, args: [] }], {
+      ms: 10_000,
+      refuses: true,
+    });
+
+    expect(status).toBe(1);
+    expect(said).toContain("pre-commit: missing could not start:");
+    expect(said).toContain("ENOENT");
+  },
+);
+
+test(
+  "where the ceiling stops the rules step, the refusal names slowRuleFiles and the command that times each rules file",
+  { tags: ["rule:pre-commit-cheap-layers"] },
+  async () => {
+    const rules = commitSteps.find(({ name }) => name === "rules tests");
+    if (rules === undefined) throw new Error("the commit steps have no rules tests step.");
+    const { status, said } = await run(
+      [{ ...rules, command: process.execPath, args: ["-e", "setTimeout(() => {}, 60000)"] }],
+      { ms: 300, refuses: true },
+    );
+
+    expect(status).toBe(1);
+    expect(said).toContain("slowRuleFiles");
+    expect(said).toContain("vp test --project rules");
+  },
+);
+
+test(
   "where the ceiling refuses, as in CI, a step still running at it is stopped with every process it started, and the run is refused",
   { tags: ["rule:pre-commit-cheap-layers"] },
   async () => {

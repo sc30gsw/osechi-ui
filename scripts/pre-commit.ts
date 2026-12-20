@@ -10,6 +10,7 @@ export type Step = {
   readonly name: string;
   readonly command: string;
   readonly args: readonly string[];
+  readonly whenSlow?: string;
 };
 
 export type Ceiling = { readonly ms: number; readonly refuses: boolean };
@@ -17,6 +18,7 @@ export type Ceiling = { readonly ms: number; readonly refuses: boolean };
 type Ended =
   | { readonly kind: "exited"; readonly code: number }
   | { readonly kind: "killed"; readonly signal: string }
+  | { readonly kind: "not started"; readonly reason: string }
   | { readonly kind: "over ceiling" };
 
 export const commitSteps: readonly Step[] = [
@@ -29,6 +31,8 @@ export const commitSteps: readonly Step[] = [
     name: "rules tests",
     command: process.execPath,
     args: [join(repositoryRoot, "scripts/commit-rules.ts")],
+    whenSlow:
+      "vp test --project rules gives each rules file's time; add the slow files to slowRuleFiles in scripts/commit-rules.ts.",
   },
 ];
 
@@ -71,7 +75,7 @@ function runStep(step: Step, deadline: number | undefined): Promise<Ended> {
             },
             Math.max(0, deadline - Date.now()),
           );
-    child.on("error", () => settle({ kind: "exited", code: 127 }));
+    child.on("error", (error) => settle({ kind: "not started", reason: error.message }));
     child.on("exit", (code, signal) =>
       settle(code === null ? { kind: "killed", signal: String(signal) } : { kind: "exited", code }),
     );
@@ -95,8 +99,12 @@ export async function runCommitSteps(
     const took = `${seconds(Date.now() - stepStarted)} s`;
     if (ended.kind === "over ceiling") {
       say(
-        `pre-commit: ${step.name} was still running at the ${limit}, so it was stopped and the run refused. The hook runs only checks that fit in the ${limit}: move the slow check out of scripts/pre-commit.ts or scripts/commit-rules.ts, or make it faster.`,
+        `pre-commit: ${step.name} was still running at the ${limit}, so it was stopped and the run refused. The hook runs only checks that fit in the ${limit}: move the slow check out of scripts/pre-commit.ts or scripts/commit-rules.ts, or make it faster.${step.whenSlow === undefined ? "" : ` ${step.whenSlow}`}`,
       );
+      return 1;
+    }
+    if (ended.kind === "not started") {
+      say(`pre-commit: ${step.name} could not start: ${ended.reason}.`);
       return 1;
     }
     if (ended.kind === "killed") {

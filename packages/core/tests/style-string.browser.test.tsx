@@ -1,6 +1,6 @@
 import { render } from "@solidjs/web";
 import { createSignal, flush } from "solid-js";
-import { expect, test } from "vite-plus/test";
+import { expect, test, vi } from "vite-plus/test";
 import type * as Library from "#/src/index.ts";
 
 const { Accordion, Collapse, Tabs } = (await import("#/dist/index.js")) as typeof Library;
@@ -122,7 +122,9 @@ test("a Tabs.Indicator keeps the measured tab size when its string style changes
     </Tabs>
   ));
   const indicator = page.host.querySelector<HTMLElement>("[data-indicator]") as HTMLElement;
-  await wait(100);
+  await vi.waitFor(() => {
+    expect(indicator.style.getPropertyValue("--active-tab-width")).toMatch(/px$/);
+  });
   const measured = indicator.style.getPropertyValue("--active-tab-width");
   setColor("rgb(4, 5, 6)");
   flush();

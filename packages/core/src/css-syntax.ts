@@ -194,6 +194,35 @@ function urlStartsBad(character: string): boolean {
   return quotes.includes(character) || character === "(" || isNonPrintable(character);
 }
 
+function urlAfterSpace(
+  text: string,
+  at: number,
+  end: number,
+  decoded: string,
+): { readonly token: Token | undefined; readonly end: number } {
+  const closing = afterWhitespace(text, end);
+  if (text[closing] === ")") {
+    return { token: token("url", text, at, closing + 1, decoded, false), end: closing + 1 };
+  }
+  if (closing >= text.length) {
+    return { token: token("url", text, at, text.length, decoded, true), end: text.length };
+  }
+  return { token: undefined, end: closing };
+}
+
+function urlConsumed(
+  text: string,
+  end: number,
+  decoded: string,
+): { readonly decoded: string; readonly end: number } {
+  const character = text[end] ?? "";
+  if (character === "\\" && isValidEscape(text, end)) {
+    const escaped = afterEscape(text, end);
+    return { decoded: decoded + escaped.decoded, end: escaped.end };
+  }
+  return { decoded: decoded + character, end: end + 1 };
+}
+
 function scanUrl(text: string, at: number): Token {
   let end = afterWhitespace(text, at);
   let decoded = "";
@@ -202,21 +231,17 @@ function scanUrl(text: string, at: number): Token {
     const character = text[end] ?? "";
     if (character === ")") return token(urlKind(bad), text, at, end + 1, decoded, false);
     if (!bad && whitespace.includes(character)) {
-      const closing = afterWhitespace(text, end);
-      if (text[closing] === ")") return token("url", text, at, closing + 1, decoded, false);
-      if (closing >= text.length) return token("url", text, at, text.length, decoded, true);
+      const spaced = urlAfterSpace(text, at, end, decoded);
+      if (spaced.token !== undefined) return spaced.token;
       bad = true;
-      end = closing;
+      end = spaced.end;
     } else if (!bad && urlStartsBad(character)) {
       bad = true;
       end += 1;
-    } else if (character === "\\" && isValidEscape(text, end)) {
-      const escaped = afterEscape(text, end);
-      decoded += escaped.decoded;
-      end = escaped.end;
     } else {
-      decoded += character;
-      end += 1;
+      const consumed = urlConsumed(text, end, decoded);
+      decoded = consumed.decoded;
+      end = consumed.end;
     }
   }
   return token(urlKind(bad), text, at, text.length, decoded, true);

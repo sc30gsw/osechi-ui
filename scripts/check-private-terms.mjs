@@ -53,26 +53,13 @@ function messageBeforeScissors(text) {
 }
 
 function findingsInStagedFiles(terms) {
-  const output = gitAllowingNoMatch([
-    "grep",
-    "--no-color",
-    "--cached",
-    "-I",
-    "-i",
-    "-n",
-    "-z",
-    "-F",
-    ...terms.flatMap((term) => ["-e", term]),
-    "--",
-    ".",
-    ...filesWhoseHashesLookLikeWords.map((file) => `:!${file}`),
-  ]);
-  return output
-    .split("\n")
-    .filter((record) => record.length > 0)
-    .map((record) => {
-      const [path, line] = record.split(nulByte);
-      return `${masked(path, terms)}:${line}`;
+  return git(["ls-files", "-z", "--cached"])
+    .split(nulByte)
+    .filter((path) => path.length > 0 && !filesWhoseHashesLookLikeWords.includes(path))
+    .flatMap((path) => {
+      const content = git(["show", `:${path}`]);
+      if (content.includes(nulByte)) return [];
+      return lineNumbersNamingATerm(content, terms).map((line) => `${masked(path, terms)}:${line}`);
     });
 }
 

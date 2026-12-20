@@ -196,6 +196,19 @@ test("an amend through commit-msg that takes a term out of the last message is m
   );
 });
 
+test("a staged file body names a non-ASCII term whose case differs", () => {
+  const repository = temporaryDirectory();
+  gitInScratchRepository(repository, ["init", "-q"]);
+  writeFileSync(join(repository, "notes.txt"), "plain\nmade like Åzorb\n");
+  gitInScratchRepository(repository, ["add", "notes.txt"]);
+
+  const result = check([], "åzorb", repository);
+
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain("notes.txt:2:");
+  expect(result.stderr.toLowerCase()).not.toContain("åzorb");
+});
+
 test("a repository scan reads what is staged, file names and commit messages, and masks the term, whatever colours the git config asks for", () => {
   const repository = temporaryDirectory();
   gitInScratchRepository(repository, ["init", "-q"]);

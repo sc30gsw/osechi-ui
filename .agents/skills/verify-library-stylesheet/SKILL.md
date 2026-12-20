@@ -86,7 +86,6 @@ No verifier runs on a JavaScript build script, so this is not a proof. `styleshe
 - **The page rule names a selector.** It says whether the selector's subject names an element type or the selector requires no class beside a declaration it names. Give the rule a class of the library's, or move the declaration to the element that carries one.
 - **The font test names `body`, `button`, `textInput` or a component.** `body` computing the token means a rule of the library sets the page's font again. A `button`, a `textInput` or a component of `font-family.browser.test.tsx` computing the app's font, or the engine's own, such as `"Times New Roman"` in Chromium, `serif` in Firefox or `-webkit-standard` in WebKit, or its control font, means its style lost `fontFamily` from the `--osechi-font-family` token. One that holds the app's content computing the token means its style took the token.
 - **`BABEL_TRANSFORM_ERROR` from StyleX.** The generator wrote source that StyleX rejects, so the check never ran for that input. Fix the generator in `stylesheet-properties.test.ts`, as `withoutRepeatedConditions` does for a condition nested inside itself.
-- To replay one failure, add the printed `seed` and `path` to the parameters passed to `assertProperty`, run again, and remove them afterwards.
 
 ## When the change is intended
 

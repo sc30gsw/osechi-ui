@@ -5,6 +5,7 @@ import {
   createProvidedColorScheme,
   type ProvidedColorScheme,
 } from "#/src/color-scheme.ts";
+import { nestedScheme } from "#/src/color-scheme-states.ts";
 import type { OsechiColorSchemeManager } from "#/src/color-scheme-manager.ts";
 import { type ColorSchemeOptions, defaultColorScheme } from "#/src/color-schemes.ts";
 import {
@@ -61,21 +62,32 @@ function colorSchemeOf(
     root: given.getRootElement !== undefined,
     scheme: schemeProps.filter((name) => given[name] !== undefined),
   }));
-  if (outer === null || passedOn.root) {
-    return createProvidedColorScheme({
-      manager: () => props.colorSchemeManager ?? localStorageColorSchemeManager(),
-      defaultColorScheme: () => props.defaultColorScheme,
-      forceColorScheme: () => props.forceColorScheme,
-      getRootElement: () =>
-        props.getRootElement === undefined ? document.documentElement : props.getRootElement(),
-    });
+  const decision = nestedScheme(outer !== null, passedOn.root, passedOn.scheme.length > 0);
+  switch (decision) {
+    case "throw":
+      throw new Error(
+        `An OsechiProvider inside another is given ${passedOn.scheme.join(", ")} and no getRootElement. Give it getRootElement, the element its own scheme is written on, or leave these props out, and it passes on the scheme of the provider around it.`,
+      );
+    case "own":
+      return createProvidedColorScheme({
+        manager: () => props.colorSchemeManager ?? localStorageColorSchemeManager(),
+        defaultColorScheme: () => props.defaultColorScheme,
+        forceColorScheme: () => props.forceColorScheme,
+        getRootElement: () =>
+          props.getRootElement === undefined ? document.documentElement : props.getRootElement(),
+      });
+    case "pass":
+      if (outer === null) {
+        throw new Error(
+          "An OsechiProvider was told to pass on the scheme of a provider around it, and there is none.",
+        );
+      }
+      return outer;
+    default: {
+      const exhaustive: never = decision;
+      throw new Error(exhaustive);
+    }
   }
-  if (passedOn.scheme.length > 0) {
-    throw new Error(
-      `An OsechiProvider inside another is given ${passedOn.scheme.join(", ")} and no getRootElement. Give it getRootElement, the element its own scheme is written on, or leave these props out, and it passes on the scheme of the provider around it.`,
-    );
-  }
-  return outer;
 }
 
 /** @public */

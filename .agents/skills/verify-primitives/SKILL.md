@@ -139,7 +139,6 @@ No verifier runs on Solid's reactive runtime, so this is not a proof. The model 
 - **An `expect` fails after `Counterexample`.** This is a real break. fast-check prints the shortest sequence, or for a scroll model the generated setup and the scrolls, and the message names the observation, such as `the callbacks after a scroll to 25`. Report it in those terms. Do not loosen the model.
 - **A fixed test fails.** Its name says which promise broke.
 - **A fixture test of `tests/rules/primitive-conventions.test.ts` fails.** A rule now flags code it allows, or misses code it forbids. Fix the rule. Change a fixture only when the rule's promise changed.
-- To replay one failure, add the printed `seed` and `path` to the parameters passed to `assertProperty`, run again, and remove them afterwards.
 
 ## When the change is intended
 

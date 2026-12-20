@@ -15,3 +15,24 @@ export async function lateRead<T>(
     clearTimeout(timer);
   }
 }
+
+function pollEndedAtItsCut(cause: unknown): boolean {
+  const text = cause instanceof Error ? cause.message : String(cause);
+  return text.includes("expect.poll") && text.includes("timed out after");
+}
+
+export async function snapshotAfterThePoll<T>({
+  last,
+  inFlight,
+  cause,
+  wait,
+}: {
+  last: T | undefined;
+  inFlight: Promise<T> | undefined;
+  cause: unknown;
+  wait: number;
+}): Promise<T | undefined> {
+  if (last !== undefined) return last;
+  if (!pollEndedAtItsCut(cause)) return undefined;
+  return lateRead(inFlight, wait);
+}

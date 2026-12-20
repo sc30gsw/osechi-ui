@@ -14,6 +14,13 @@ import { merge, omit, untrack, useContext } from "solid-js";
 import type { ChangeDetails } from "#/src/change-details.ts";
 import { rootPart } from "#/src/parts.ts";
 import { PageNonceContext } from "#/src/run-time-style.ts";
+import {
+  classOnThePart,
+  hearsHandler,
+  idOnThePart,
+  idToldTheSdk,
+  stopsDispatch,
+} from "#/src/seam-states.ts";
 import { objectStyleOf, type Style, withConsumerStyle } from "#/src/styles-api.ts";
 
 import type { createAgent as createSdkAgent } from "@ui-sdk/core/agent";
@@ -130,7 +137,7 @@ export function bindSlot(
 ): AnyProps {
   const attributes = merge(omit(component, isOursAlone), omit(styled, isOursAlone), {
     get id() {
-      return styled.id ?? component.id;
+      return idToldTheSdk(styled.id, component.id);
     },
   });
   const behaviour = slot(attributes);
@@ -143,10 +150,10 @@ export function bindSlot(
       ((event: Handled) => {
         let stopped = false;
         for (const props of inOrder) {
-          if (stopped || (props === behaviour && event.defaultPrevented)) continue;
+          if (!hearsHandler(props === behaviour, event.defaultPrevented, stopped)) continue;
           const before = event.defaultPrevented;
           call(props[name], event, delegated);
-          stopped = !before && event.defaultPrevented;
+          stopped = stopsDispatch(before, event.defaultPrevented);
         }
       });
     dispatchers.set(name, dispatch);
@@ -165,10 +172,10 @@ export function bindSlot(
   return merge(behaviour, oursAlone(ours, attributes), handlers, {
     ref: untrack(() => inOrder.flatMap((props) => props.ref ?? [])),
     get id() {
-      return styled.id ?? component.id ?? behaviour.id;
+      return idOnThePart(styled.id, component.id, behaviour.id);
     },
     get class() {
-      return styled.class;
+      return classOnThePart(styled.class);
     },
     get style() {
       const { yielded, kept } = splitSdkStyle(objectStyleOf(behaviour.style));

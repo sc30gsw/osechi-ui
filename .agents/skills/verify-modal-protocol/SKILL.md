@@ -72,7 +72,6 @@ No model checker runs on a Solid component, so this is not a proof. The test use
 - **`the dialog is shown exactly when it is open: expected true to be false` straight after a close.** The dialog stays shown while its exit transition runs, and the wait after each action waits only for transitions and animations that have an end. Check that the exit transition still ends.
 - **`focus is on the page behind the open dialog`.** Tab and Shift+Tab may leave the dialog for the browser's own controls, so `document.body` is allowed. An element of the page behind is not.
 - **A timeout in `page.goto` or a click.** The server did not start or the page is not the one in the table. Run `vp run -r build`, then the test.
-- To replay one failure, run with `OSECHI_PROPERTY_SEED` set to the printed `seed`, add the printed `path` to the parameters passed to `assertPropertyWithin`, and remove it afterwards.
 
 ## When the change is intended
 

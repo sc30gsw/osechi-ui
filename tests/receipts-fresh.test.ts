@@ -343,6 +343,58 @@ describe("check-receipts-fresh", () => {
   );
 
   test(
+    "with --print, prints the receipt line of every owed digest a passed run printed, for the pull request body, and still fails while one is owed",
+    { tags: ["rule:pull-request-receipts-fresh"] },
+    async () => {
+      await inScratchBranch(
+        (digest) => ({
+          [runs]: { workflow_runs: [{ id: 7, conclusion: "success" }] },
+          [jobsEndpoint]: jobs("success"),
+          [logEndpoint]: logOf(`verify-form 222222222222, verify-primitives ${digest}`),
+        }),
+        ({ digest, run }) => {
+          const printed = run(check, ...head, "--print");
+
+          expect([printed.status, printed.stdout, printed.stderr]).toEqual([
+            0,
+            `- Skill checks: verify-primitives ${digest}\n`,
+            "",
+          ]);
+        },
+      );
+      await inScratchBranch(
+        () => ({ [runs]: { workflow_runs: [] } }),
+        ({ digest, run }) => {
+          const owed = run(check, ...head, "--print");
+
+          expect([owed.status, owed.stdout]).toEqual([1, ""]);
+          expect(owed.stderr).toContain(
+            `verify-primitives owes a skill-check receipt at ${digest}`,
+          );
+        },
+      );
+      await inScratchBranch(
+        () => ({}),
+        ({ run }) => {
+          const nothing = run(
+            check,
+            "--base",
+            "HEAD",
+            "--head",
+            "HEAD",
+            "--branch",
+            "topic",
+            "--print",
+          );
+
+          expect([nothing.status, nothing.stdout, nothing.calls]).toEqual([0, "", []]);
+          expect(nothing.stderr).toContain("no receipt is owed");
+        },
+      );
+    },
+  );
+
+  test(
     "asks GitHub nothing when no check skill's covered tree changed",
     { tags: ["rule:pull-request-receipts-fresh"] },
     async () => {

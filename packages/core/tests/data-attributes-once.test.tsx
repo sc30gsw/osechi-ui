@@ -4,10 +4,8 @@ import { type Element, elementsOf, valuesOf } from "#/tests/markup.ts";
 
 const given = { "data-testId": "x", "data-empty": "" };
 
-const dataOn = (element: Element | undefined) =>
-  Object.fromEntries(
-    (element?.attributes ?? []).filter(([name]) => /^data-(test|empty)/i.test(name)),
-  );
+const dataOn = (element: Element | undefined, names = /^data-(test|empty)/i) =>
+  Object.fromEntries((element?.attributes ?? []).filter(([name]) => names.test(name)));
 
 const everyDataName = (html: string) =>
   elementsOf(html).flatMap((element) => Object.keys(dataOn(element)));
@@ -50,4 +48,20 @@ test("Modal's closeButtonProps write each data attribute of attributes.root once
     "data-empty": true,
   });
   expect(everyDataName(html)).toHaveLength(2);
+});
+
+test.each([
+  ["Modal", { opened: true, centered: true }],
+  ["TextInput", {}],
+])("%s writes mod on its root, under the data attributes of attributes.root", (name, own) => {
+  const html = render(name, {
+    ...own,
+    mod: { mine: "mod", over: "mod" },
+    attributes: { root: { "data-over": "attributes" } },
+  });
+  expect(dataOn(elementsOf(html)[0], /^data-(mine|over|centered)$/)).toEqual({
+    "data-mine": "mod",
+    "data-over": "attributes",
+    ...(name === "Modal" ? { "data-centered": true } : {}),
+  });
 });

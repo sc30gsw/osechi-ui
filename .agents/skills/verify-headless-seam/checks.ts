@@ -118,7 +118,7 @@ export default skillChecks({
       edits: [
         {
           file: "packages/core/src/headless.ts",
-          replace: "if (stopped || (props === behaviour && event.defaultPrevented)) continue;",
+          replace: "if (!hearsHandler(props === behaviour, event.defaultPrevented, stopped)) continue;",
           with: "if (stopped || event.defaultPrevented) continue;",
         },
       ],

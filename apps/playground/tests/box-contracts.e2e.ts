@@ -5,17 +5,20 @@ import { boxSectionId } from "#/src/sections/box-setups.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test } from "#/tests/support/e2e-playground.ts";
+import { inSection } from "#/tests/support/in-section.ts";
 
 const component = "Box";
 const height = 800;
 const md = 992;
 
 function variantOf(page: Page, text: string) {
-  return page.getByText(text, { exact: true }).getAttribute("data-variant");
+  return inSection(page, boxSectionId)
+    .getByText(text, { exact: true })
+    .getAttribute("data-variant");
 }
 
 function shown(page: Page, text: string) {
-  return page.getByText(text, { exact: true }).isVisible();
+  return inSection(page, boxSectionId).getByText(text, { exact: true }).isVisible();
 }
 
 describe("a Box in the style props section", () => {

@@ -2,7 +2,7 @@ import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { themeDefaultsNames, themeDefaultsValues } from "#/src/sections/theme-defaults-setups.ts";
 import { located, test } from "#/tests/support/e2e-playground.ts";
-import { evaluateThroughTheNumber, type Target } from "#/tests/support/targets.ts";
+import { evaluateThroughTheNumbers, type Target } from "#/tests/support/targets.ts";
 
 const fromTheme: Target = { role: "button", name: themeDefaultsNames.fromTheme };
 const ownProps: Target = { role: "button", name: themeDefaultsNames.ownProps };
@@ -11,8 +11,8 @@ const switchVariant: Target = { role: "button", name: themeDefaultsNames.switchV
 const keptInput: Target = { role: "textbox", name: themeDefaultsNames.keptInput };
 const typed = "typed before the theme changed";
 
-function tagOfNumbered([attribute, number]: string[]): string | undefined {
-  return document.querySelector(`[${attribute}="${number}"]`)?.tagName;
+function tagOf([element]: Element[]): string {
+  return element.tagName;
 }
 
 function focusedLabel(): string | null {
@@ -43,7 +43,7 @@ describe("the Theme defaults section in a freshly hydrated page", () => {
     expect(await variantOf(ownProps)).toBe(themeDefaultsValues.ownVariant);
     await expect(field).toHaveValue(typed);
     expect(await browser.evaluate(focusedLabel)).toBe(themeDefaultsNames.keptInput);
-    expect(await evaluateThroughTheNumber(browser, linkElement, tagOfNumbered)).toBe("A");
+    expect(await evaluateThroughTheNumbers(browser, [linkElement], tagOf)).toBe("A");
     expect(await linkElement.getAttribute("href")).toBe(themeDefaultsValues.linkHref);
     expect(await styleOf(link, "height")).toBe(
       expectedLiteral(`--osechi-control-height-${themeDefaultsValues.linkSize}`),

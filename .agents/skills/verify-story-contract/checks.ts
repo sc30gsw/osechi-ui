@@ -177,7 +177,8 @@ export default skillChecks({
       edits: [
         {
           file: "apps/storybook/src/CommonProps.stories.tsx",
-          replace: 'export const EveryHiddenFromAt880px: Story = everyBreakpointValueAt(meta, "hiddenFrom", 880);\n\n',
+          replace:
+            'export const EveryHiddenFromAt880px: Story = {\n  ...everyBreakpointValueAt(meta, "hiddenFrom", 880),\n  play: everyBreakpointValueAt(meta, "hiddenFrom", 880).play,\n};\n\n',
           with: "",
         },
       ],

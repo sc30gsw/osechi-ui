@@ -1,6 +1,6 @@
-import { spawnSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { ghApiJson, ghApiText } from "#/scripts/github-api.ts";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 import { checkSeconds } from "#/scripts/skill-check-seconds.ts";
 
@@ -44,22 +44,16 @@ export function renderSeconds(seconds: Seconds): string {
   return `export const checkSeconds: Readonly<Record<string, Readonly<Record<string, number>>>> = {\n${body}\n};\n`;
 }
 
-function ghApi(path: string): string {
-  const result = spawnSync("gh", ["api", path], { encoding: "utf8", maxBuffer: 1 << 28 });
-  if (result.status !== 0) throw new Error(`gh api ${path} failed: ${result.stderr}`);
-  return result.stdout;
-}
-
 export function measure(runId: string): Seconds {
-  const jobs = JSON.parse(
-    ghApi(`repos/sc30gsw/osechi-ui/actions/runs/${runId}/jobs?per_page=100`),
-  ) as { jobs: { id: number; name: string; conclusion: string | null }[] };
+  const jobs = ghApiJson(`repos/{owner}/{repo}/actions/runs/${runId}/jobs?per_page=100`) as {
+    jobs: { id: number; name: string; conclusion: string | null }[];
+  };
   const legs = jobs.jobs.filter(({ name }) => name.startsWith("checks ("));
   if (legs.length === 0 || legs.some(({ conclusion }) => conclusion !== "success")) {
     throw new Error(`Run ${runId} must have every leg succeed, with at least one leg.`);
   }
   return secondsOfLogs(
-    legs.map(({ id }) => ghApi(`repos/sc30gsw/osechi-ui/actions/jobs/${id}/logs`)),
+    legs.map(({ id }) => ghApiText(`repos/{owner}/{repo}/actions/jobs/${id}/logs`)),
   );
 }
 

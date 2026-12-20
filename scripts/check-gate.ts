@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
-import { field, textAt } from "#/scripts/github-api.ts";
+import { field, githubRest, textAt } from "#/scripts/github-api.ts";
 import {
   type GateInput,
   type StatusReading,
@@ -46,28 +46,7 @@ try {
   process.exit(2);
 }
 
-const cache = new Map<string, { etag: string; body: unknown }>();
-
-const api = process.env.GITHUB_API_URL ?? "https://api.github.com";
-
-async function get(path: string): Promise<unknown> {
-  const url = `${api}/repos/${repository}/${path}`;
-  const cached = cache.get(url);
-  const response = await fetch(url, {
-    headers: {
-      authorization: `Bearer ${token}`,
-      accept: "application/vnd.github+json",
-      "x-github-api-version": "2022-11-28",
-      ...(cached === undefined ? {} : { "if-none-match": cached.etag }),
-    },
-  });
-  if (response.status === 304 && cached !== undefined) return cached.body;
-  if (!response.ok) throw new Error(`GET ${url} answered ${response.status}`);
-  const body: unknown = await response.json();
-  const etag = response.headers.get("etag");
-  if (etag !== null) cache.set(url, { etag, body });
-  return body;
-}
+const github = githubRest({ api: process.env.GITHUB_API_URL, token, repository });
 
 function listOf(value: unknown, key: string): unknown[] {
   const found = field(value, key);
@@ -84,19 +63,8 @@ function statusOf(raw: unknown): StatusReading {
 }
 
 async function manifestHash(): Promise<string | undefined> {
-  const url = `${api}/repos/${repository}/contents/${referenceCoverage.manifest}?ref=${head}`;
-  const response = await fetch(url, {
-    headers: {
-      authorization: `Bearer ${token}`,
-      accept: "application/vnd.github.raw+json",
-      "x-github-api-version": "2022-11-28",
-    },
-  });
-  if (response.status === 404) return undefined;
-  if (!response.ok) throw new Error(`GET ${url} answered ${response.status}`);
-  return createHash("sha256")
-    .update(Buffer.from(await response.arrayBuffer()))
-    .digest("hex");
+  const manifest = await github.bytes(`contents/${referenceCoverage.manifest}?ref=${head}`);
+  return manifest === undefined ? undefined : createHash("sha256").update(manifest).digest("hex");
 }
 
 const pageSize = 100;
@@ -104,11 +72,11 @@ const pageSize = 100;
 async function read(): Promise<GateInput | "superseded"> {
   const required = referenceCoverage.required;
   if (required) {
-    const pull = await get(`pulls/${pullRequest}`);
+    const pull = await github.call("GET", `pulls/${pullRequest}`);
     if (field(field(pull, "head"), "sha") !== head) return "superseded";
   }
   const [combined, hash] = await Promise.all([
-    required ? get(`commits/${head}/status?per_page=${pageSize}`) : undefined,
+    required ? github.call("GET", `commits/${head}/status?per_page=${pageSize}`) : undefined,
     required ? manifestHash() : undefined,
   ]);
   return {

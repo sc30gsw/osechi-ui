@@ -1,4 +1,4 @@
-import { ghApiJson } from "#/scripts/github-api.ts";
+import { ghApiPages } from "#/scripts/github-api.ts";
 import {
   duplicateTitleProblems,
   type PullRequestTitle,
@@ -89,12 +89,7 @@ function rowOf(entry: unknown, index: number): PullRequestTitle {
 }
 
 function listPullRequests(): PullRequestTitle[] {
-  const pages = ghApiJson(pullsEndpoint, ["--paginate", "--slurp"]);
-  const listed = Array.isArray(pages) ? pages.flat() : pages;
-  if (!Array.isArray(listed)) {
-    throw new Error(`gh api ${pullsEndpoint} gave no list of pull requests.`);
-  }
-  return listed.map(rowOf);
+  return ghApiPages(pullsEndpoint).flat().map(rowOf);
 }
 
 function main(args: readonly string[]): number {

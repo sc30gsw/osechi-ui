@@ -359,7 +359,7 @@ const api = {
   pull: "repos/{owner}/{repo}/pulls/233",
   repository: "repos/{owner}/{repo}",
   rules: "repos/{owner}/{repo}/rules/branches/main",
-  runs: "repos/{owner}/{repo}/commits/b6838e9aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/check-runs?per_page=100&page=1",
+  runs: "--paginate --slurp repos/{owner}/{repo}/commits/b6838e9aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/check-runs?per_page=100",
 };
 
 function answersFor(runs: unknown): Record<string, unknown> {
@@ -367,7 +367,7 @@ function answersFor(runs: unknown): Record<string, unknown> {
     [api.pull]: pullOnMain,
     [api.repository]: { default_branch: "main" },
     [api.rules]: fixture("required-checks-rule.json"),
-    [api.runs]: runs,
+    [api.runs]: [runs],
   };
 }
 

@@ -167,11 +167,16 @@ type Answers = {
   pull?: object;
   rules?: unknown;
   files?: string[];
+  filePages?: string[][];
   graphql?: "errors" | "unavailable";
   merge?: "refused";
 };
 
-function answerTo(path: string, answers: Answers): { status: number; body: unknown } {
+function answerTo(
+  path: string,
+  answers: Answers,
+  page: number,
+): { status: number; body: unknown; nextPage?: number } {
   const pull = {
     node_id: "PR_node",
     auto_merge: null,
@@ -186,17 +191,20 @@ function answerTo(path: string, answers: Answers): { status: number; body: unkno
     answers.graphql === "errors"
       ? { errors: [{ message: "Pull request is not mergeable" }] }
       : { data: {} };
-  const files = (answers.files ?? ["packages/core/src/Button.tsx"]).map((filename) => ({
-    filename,
-  }));
-  const known: Record<string, { status: number; body: unknown }> = {
+  const filePages = answers.filePages ?? [answers.files ?? ["packages/core/src/Button.tsx"]];
+  const files = (filePages[page - 1] ?? []).map((filename) => ({ filename }));
+  const known: Record<string, { status: number; body: unknown; nextPage?: number }> = {
     "/repos/owner/repo/pulls/7": { status: 200, body: pull },
     "/repos/owner/repo": { status: 200, body: { default_branch: "main" } },
     "/repos/owner/repo/rules/branches/main": {
       status: 200,
       body: answers.rules ?? rulesetWithGate,
     },
-    "/repos/owner/repo/pulls/7/files": { status: 200, body: files },
+    "/repos/owner/repo/pulls/7/files": {
+      status: 200,
+      body: files,
+      ...(page < filePages.length ? { nextPage: page + 1 } : {}),
+    },
     "/repos/owner/repo/issues/7/labels/automerge": { status: 200, body: [] },
     "/repos/owner/repo/pulls/7/merge": {
       status: answers.merge === "refused" ? 409 : 200,
@@ -221,10 +229,15 @@ describe("enable-automerge.ts against a stand-in for the API", () => {
         body += String(chunk);
       });
       request.on("end", () => {
-        const path = new URL(request.url ?? "/", "http://stand-in").pathname;
+        const url = new URL(request.url ?? "/", `http://${request.headers.host}`);
+        const path = url.pathname;
         calls.push({ method: request.method ?? "", path, body });
-        const answer = answerTo(path, answers);
+        const answer = answerTo(path, answers, Number(url.searchParams.get("page") ?? "1"));
         response.statusCode = answer.status;
+        if (answer.nextPage !== undefined) {
+          url.searchParams.set("page", String(answer.nextPage));
+          response.setHeader("link", `<${url.href}>; rel="next"`);
+        }
         response.setHeader("content-type", "application/json");
         response.end(JSON.stringify(answer.body));
       });
@@ -292,6 +305,13 @@ describe("enable-automerge.ts against a stand-in for the API", () => {
       expect(edited.status).toBe(1);
       expect(enabled(edited.calls)).toEqual([]);
       expect(edited.stderr).toContain("owner merges it by hand");
+
+      const pagedFiles = await runAgainst("labeled", {
+        filePages: [["packages/core/src/Button.tsx"], [".github/workflows/ci.yml"]],
+      });
+      expect(pagedFiles.status).toBe(1);
+      expect(enabled(pagedFiles.calls)).toEqual([]);
+      expect(pagedFiles.stderr).toContain(".github/workflows/ci.yml");
 
       const draft = await runAgainst("labeled", { pull: { draft: true } });
       expect(draft.status).toBe(1);

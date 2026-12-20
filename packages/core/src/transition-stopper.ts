@@ -53,7 +53,7 @@ export function createTransitionStopper(
   });
   return {
     change: () => {
-      if (!isServer) apply("change");
+      apply(isServer ? "serverChange" : "change");
     },
   };
 }

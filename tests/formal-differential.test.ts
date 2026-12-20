@@ -1,7 +1,10 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
-import { modelledAccordion } from "#/apps/playground/src/sections/accordion-setups.ts";
+import {
+  keptAccordion,
+  modelledAccordion,
+} from "#/apps/playground/src/sections/accordion-setups.ts";
 import { accordionModel, accordionStartOf } from "#/formal/accordion/setups.ts";
 import { stepPastDisabled } from "#/packages/core/src/roving-step.ts";
 import { timingAfter } from "#/packages/form/src/internal-timing.ts";
@@ -86,8 +89,8 @@ test.each(reachedStates)(
   },
 );
 
-test("TLC passes ControlledTabs and reaches 1493 states: a list of 2 to 4 tabs, an app that follows or holds, a refused tab or none, a value, the focused tab and the request the app has not heard, whether a user or an agent made it", async () => {
-  expect((await graphOf(controlledTabs)).states.size).toBe(1493);
+test("TLC passes ControlledTabs and reaches 3417 states: a list of 2 to 4 tabs, an app that follows or holds, a refused tab or none, a list that deselects or keeps a tab, a value, the focused tab and the request the app has not heard, whether a user or an agent made it", async () => {
+  expect((await graphOf(controlledTabs)).states.size).toBe(3417);
 });
 
 test(
@@ -131,6 +134,23 @@ test(
     expect(
       disagreementsOf(await graphOf(controlledTabs), controlledTabs, controlledTabsSuccessors),
     ).toEqual([]);
+  },
+);
+
+test(
+  "a controlled list that deselects lets an agent ask the app for no tab",
+  { tags: ["rule:restated-model-tabs-tied"] },
+  () => {
+    const asked = controlledTabsSuccessors({
+      size: 2,
+      follows: true,
+      refused: null,
+      deselects: true,
+      value: 0,
+      focused: 0,
+      asked: undefined,
+    }).find(({ label }) => label === "agent_none");
+    expect(asked?.to.asked).toBe(null);
   },
 );
 
@@ -191,6 +211,7 @@ test(
   { tags: ["rule:restated-model-accordion-tied"] },
   () => {
     expect(accordionStartOf(modelledAccordion).size).toBe(3);
+    expect(accordionStartOf(keptAccordion).keepsOne).toBe(true);
     for (const items of [
       modelledAccordion.items.slice(0, 2),
       [...modelledAccordion.items, ...modelledAccordion.items.slice(0, 1)],
@@ -243,7 +264,7 @@ test(
 );
 
 test(
-  "the transition stop model takes, from each state it reaches, the state that the kernel in packages/core/src/transition-stop.ts gives for a mount, a change, a settle and an unmount",
+  "the transition stop model takes, from each state it reaches, the state that the kernel in packages/core/src/transition-stop.ts gives for a mount, a change, a change on the server, a settle and an unmount",
   { tags: ["rule:restated-model-transition-stop-tied"] },
   async () => {
     expect(

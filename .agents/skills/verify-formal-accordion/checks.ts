@@ -30,6 +30,7 @@ export default skillChecks({
       steps: [
         { run: { tool: "vitest", files: [differential] }, expect: { fail: [{ file: differential, test: replay }] } },
         { run: { tool: "vitest", files: [agentTest] }, expect: { fail: [{ file: agentTest, test: "with disableCollapse, an agent that sets no open item leaves open the item a press opened" }] } },
+        { run: agentReplay, expect: { fail: [{ file: "apps/playground/tests/dev/accordion-agent.model.e2e.ts", test: "in the kept accordion, with Postage open and focus on Postage, an agent closes every item: with Postage open and focus on Postage" }] } },
       ],
     },
     {

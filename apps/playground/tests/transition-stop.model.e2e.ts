@@ -26,7 +26,11 @@ const stopRule = 'style[data-osechi-rules="transition-stop"]';
 
 type Seen = { alive: boolean; keeps: boolean };
 
-const graph = await checkedGraph("formal/transition-stop/TransitionStop.tla");
+const checked = await checkedGraph("formal/transition-stop/TransitionStop.tla");
+const graph = {
+  ...checked,
+  edges: checked.edges.filter(({ action }) => action !== "serverChange"),
+};
 
 function sectionOf(page: Page) {
   return page.getByRole("region", { name: schemeFadeSection });

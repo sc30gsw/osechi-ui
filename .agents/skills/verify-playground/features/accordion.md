@@ -1,10 +1,10 @@
 # Accordion
 
-The `Accordion` section shows two accordions. The modelled one has Shipping, Returns and a disabled Warranty, opens one item at a time over 400ms, moves focus with the arrows, Home and End with `loop`, and counts its panels' `onTransitionStart` and `onTransitionEnd` calls on the page. The styled one is `multiple`, `separated`, draws its chevrons on the left, wraps each control in an `h4`, removes a closed panel with `keepMounted={false}`, and follows the app's `value`, which the page prints as `Open items`. Under `prefers-reduced-motion: reduce` a panel opens and closes at once.
+The `Accordion` section shows three accordions. The modelled one has Shipping, Returns and a disabled Warranty, opens one item at a time over 400ms, moves focus with the arrows, Home and End with `loop`, and counts its panels' `onTransitionStart` and `onTransitionEnd` calls on the page. The kept one has Postage, Exchange and a disabled Cover, with `disableCollapse`, so a press on the open item leaves it open. The styled one is `multiple`, `separated`, draws its chevrons on the left, wraps each control in an `h4`, removes a closed panel with `keepMounted={false}`, and follows the app's `value`, which the page prints as `Open items`. Under `prefers-reduced-motion: reduce` a panel opens and closes at once.
 
 ## Sub-features
 
-- `accordion-initial` shows every modelled item closed and the styled accordion's `Sizes` open, with scripts on and off.
+- `accordion-initial` shows every modelled and kept item closed and the styled accordion's `Sizes` open, with scripts on and off.
 - `accordion-press` opens an item over its duration and closes it, one item at a time in the modelled accordion.
 - `accordion-handlers` calls the panel's `onTransitionStart` and `onTransitionEnd` once per change of its own item, and not when another item changes.
 - `accordion-keys` opens and closes by Enter and Space, and moves focus with ArrowDown, ArrowUp, Home and End past the disabled control.
@@ -25,14 +25,14 @@ Preconditions:
 
 - The Doctor in `../SKILL.md` passes.
 
-- **Initial.** Open the page with scripts on and off. `apps/playground/tests/accordion.test.ts` drives "the modelled accordion starts with every item closed, the styled one with the app's value open, and the section has its link".
+- **Initial.** Open the page with scripts on and off. `apps/playground/tests/accordion.test.ts` drives "the modelled and kept accordions start with every item closed, the styled one with the app's value open, and the section has its link".
 - **Press and handlers.** Press Shipping twice. `apps/playground/tests/accordion.e2e.ts` drives "a press opens an item over its duration and closes it, calling its panel's handlers once per change": the panel's height is partway, then the counters read 1, then 2.
 - **Keys.** `apps/playground/tests/accordion.e2e.ts` drives "Enter and Space on a focused control open and close its item, and one item opens at a time" and "the disabled Warranty control takes no focus from the keys and opens nothing when pressed".
-- **Every step of the model.** `apps/playground/tests/accordion.model.e2e.ts` replays each press and key from each of the 7 states the model reaches from the modelled accordion's start.
+- **Every step of the model.** `apps/playground/tests/accordion.model.e2e.ts` replays each press and key from each of the 7 states the model reaches from the modelled accordion's start, and from the states it reaches from the kept accordion's start.
 - **Controlled and look.** `apps/playground/tests/accordion.e2e.ts` drives "the styled accordion follows the app's value, opens several items and unmounts a closed panel" and "the styled accordion separates its items and draws each chevron before its label".
 - **Reduced motion.** `apps/playground/tests/accordion.e2e.ts` drives "where the user asks for reduced motion, a panel opens and closes at once, and reports the end of each change".
 
 ## Gotchas
 
-- `verify-component-spec` and `verify-visual-spec` hold the props, the variables and the look; `verify-formal-accordion` holds the open set and focus for every disabled set, `multiple`, `disableCollapse` and `loop`. This drive proves them on the hydrated page for the playground's two setups.
+- `verify-component-spec` and `verify-visual-spec` hold the props, the variables and the look; `verify-formal-accordion` holds the open set and focus for every disabled set, `multiple`, `disableCollapse` and `loop`. This drive proves them on the hydrated page for the playground's modelled and kept setups.
 - An opening with `keepMounted={false}` mounts the content as the panel measures it, so the styled accordion's opening does not animate its height; the drive does not check that animation there.

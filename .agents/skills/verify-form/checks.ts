@@ -24,6 +24,7 @@ const formTests = [
   "packages/form/tests/internal-lists.test.ts",
   "packages/form/tests/internal-outcome.test.ts",
   "packages/form/tests/internal-paths.test.ts",
+  "packages/form/tests/internal-runs.test.ts",
   "packages/form/tests/internal-status.test.ts",
   "packages/form/tests/internal-timing.test.ts",
   "packages/form/tests/internal-validate.test.ts",

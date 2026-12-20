@@ -1,6 +1,7 @@
+import { formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const model = "formal/accordion/Accordion.tla";
+const model = formalModels.accordion;
 const kernel = "packages/core/src/roving-step.ts";
 const differential = "tests/formal-differential.test.ts";
 const replayFiles = ["apps/playground/tests/accordion.model.e2e.ts"];

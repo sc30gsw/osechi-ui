@@ -5,6 +5,7 @@ import { expect, test } from "vite-plus/test";
 import {
   entriesOfReceiptLine,
   receiptLineOf,
+  receiptsOfReceiptLine,
   shardReceiptLineOf,
   shardReceiptOf,
 } from "#/scripts/skill-receipt.ts";
@@ -59,6 +60,18 @@ test(
       { malformed: "verify-form" },
     ]);
     expect(shardReceiptOf("- Skill checks: verify-form 0123456789ab")).toBeUndefined();
+  },
+);
+
+test(
+  "a receipt line is read only at the start, after an optional CI timestamp, and the valid reader drops a malformed entry",
+  { tags: ["rule:skill-receipt-line-one-module"] },
+  () => {
+    const line = "- Skill checks: verify-form 0123456789ab";
+    expect(entriesOfReceiptLine(`prefix ${line}`)).toEqual([]);
+    expect(receiptsOfReceiptLine(`2026-12-17T10:00:02.0000000Z ${line}, verify-form\r`)).toEqual([
+      { skill: "verify-form", digest: "0123456789ab" },
+    ]);
   },
 );
 

@@ -1,6 +1,7 @@
 import type { Locator, Page } from "playwright";
 import { afterEach, describe } from "@e2e-dev/web";
 import { expect } from "e2e";
+import { formalModels } from "../../../scripts/formal-verification.ts";
 import { checkedGraph } from "../../../scripts/formal/tlc.ts";
 import { initialStateWhere, parseAction } from "../../../scripts/formal/state-graph.ts";
 import { stepTable } from "../../../scripts/formal/step-table.ts";
@@ -29,7 +30,7 @@ const labels: readonly string[] = stackedModals.map(({ label }) => label);
 
 type Seen = { stack: number[] };
 
-const graph = await checkedGraph("formal/modal-stack/ModalStack.tla");
+const graph = await checkedGraph(formalModels.modalStack);
 
 function modalIn(parameters: readonly TlaValue[]): number {
   const [index] = parameters;
@@ -130,7 +131,7 @@ async function agrees(page: Page, shown: Partial<Seen>): Promise<void> {
     });
 }
 
-const start = initialStateWhere(graph, "formal/modal-stack/ModalStack.tla", () => true);
+const start = initialStateWhere(graph, formalModels.modalStack, () => true);
 
 const component = "Modal.Stack";
 const noPause = 0;

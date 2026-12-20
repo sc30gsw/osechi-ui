@@ -144,3 +144,61 @@ test.for([
 ])("the rule passes a call that only shares a runner's name: %s", ([, code]) => {
   expect(gitRunsIn(parseText(`${imports}${code}\n`, ".ts"), "fixture.ts")).toEqual([]);
 });
+
+const scriptsThatStartGit = trackedFiles().filter(
+  (file) => scriptFile.test(file) && file.startsWith("scripts/") && file !== "scripts/git.ts",
+);
+
+test(
+  "no script but scripts/git.ts starts git itself: it runs git through git, gitRun or gitFailure of scripts/git.ts",
+  { tags: ["rule:scripts-run-git-helpers"] },
+  () => {
+    expect(scriptsThatStartGit.length).toBeGreaterThan(0);
+    expect(
+      parseAll(scriptsThatStartGit.map((file) => join(repositoryRoot, file))).flatMap(
+        (source, index) => gitRunsIn(source, scriptsThatStartGit[index] ?? ""),
+      ),
+    ).toEqual([]);
+  },
+);
+
+function namesGh(command: string): boolean {
+  return command.split(shellSeparators).some((segment) => {
+    const [program = ""] = segment.trim().replace(leadingAssignments, "").split(/\s/);
+    return basename(program) === "gh";
+  });
+}
+
+function startsGh(names: ChildProcessNames, call: ts.CallExpression): boolean {
+  const [program] = call.arguments;
+  if (!isRunner(names, call.expression) || program === undefined) return false;
+  return ts.isStringLiteralLikeNode(program) && namesGh(program.text);
+}
+
+function ghRunsIn(source: ts.SourceFile, file: string): string[] {
+  const names = childProcessNamesIn(source);
+  return descendants(source)
+    .filter((node): node is ts.CallExpression => ts.isCallExpression(node) && startsGh(names, node))
+    .map((call) => {
+      const line = source.getLineAndCharacterOfPosition(call.getStart()).line + 1;
+      return `${file}:${line}: starts gh itself; run gh api through ghApiText or ghApiJson of scripts/github-api.ts.`;
+    });
+}
+
+const scriptsThatStartGh = trackedFiles().filter(
+  (file) =>
+    scriptFile.test(file) && file.startsWith("scripts/") && file !== "scripts/github-api.ts",
+);
+
+test(
+  "no script but scripts/github-api.ts starts gh itself: it runs gh api through ghApiText or ghApiJson of scripts/github-api.ts",
+  { tags: ["rule:scripts-run-gh-helpers"] },
+  () => {
+    expect(scriptsThatStartGh.length).toBeGreaterThan(0);
+    expect(
+      parseAll(scriptsThatStartGh.map((file) => join(repositoryRoot, file))).flatMap(
+        (source, index) => ghRunsIn(source, scriptsThatStartGh[index] ?? ""),
+      ),
+    ).toEqual([]);
+  },
+);

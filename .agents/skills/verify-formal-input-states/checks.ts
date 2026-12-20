@@ -1,6 +1,7 @@
+import { formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const model = "formal/input-states/InputStates.tla";
+const model = formalModels.inputStates;
 const kernel = "packages/core/src/input-states.ts";
 const differential = "tests/formal-differential.test.ts";
 const replay = "the input states model takes, from each state it reaches, the steps that the kernel in packages/core/src/input-states.ts gives";

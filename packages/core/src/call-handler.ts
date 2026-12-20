@@ -1,9 +1,20 @@
-export function callHandler(handler: unknown, event: MouseEvent): void {
+import { DelegatedEvents } from "@solidjs/web";
+
+type Handled = Event;
+
+type BoundPair = readonly [(first: unknown, event?: Handled) => void, unknown];
+
+export function callHandler(
+  handler: unknown,
+  event: Handled,
+  delegated = DelegatedEvents.has(event.type),
+): void {
   if (typeof handler === "function") {
-    (handler as (event: MouseEvent) => void)(event);
+    (handler as (event: Handled) => void)(event);
     return;
   }
-  if (Array.isArray(handler) && typeof handler[0] === "function") {
-    (handler[0] as (data: unknown, event: MouseEvent) => void)(handler[1], event);
-  }
+  if (!Array.isArray(handler) || typeof handler[0] !== "function") return;
+  const pair = handler as unknown as BoundPair;
+  if (delegated && pair[1] === undefined) pair[0](event);
+  else pair[0](pair[1], event);
 }

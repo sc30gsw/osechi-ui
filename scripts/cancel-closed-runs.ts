@@ -1,5 +1,4 @@
-import { spawnSync } from "node:child_process";
-import { ghApiJson } from "#/scripts/github-api.ts";
+import { ghApiJson, ghApiText } from "#/scripts/github-api.ts";
 import {
   activeStatuses,
   isOwnBranch,
@@ -51,18 +50,12 @@ const runs = activeStatuses.flatMap((status) =>
 const ids = runsToCancel(runs, closed, repository, Number(ownRun));
 let cancelledRuns = 0;
 for (const id of ids) {
-  const cancelled = spawnSync(
-    "gh",
-    ["api", "-X", "POST", `repos/${name}/actions/runs/${id}/cancel`],
-    {
-      encoding: "utf8",
-    },
-  );
-  if (cancelled.status === 0) {
+  try {
+    ghApiText(`repos/${name}/actions/runs/${id}/cancel`, ["-X", "POST"]);
     cancelledRuns += 1;
     console.log(`Cancelled run ${id} of ${head}.`);
-  } else {
-    const reason = cancelled.stderr?.trim() || cancelled.error?.message;
+  } catch (cause) {
+    const reason = cause instanceof Error ? cause.message : String(cause);
     console.log(`Left run ${id} of ${head}, which GitHub would not cancel: ${reason}`);
   }
 }

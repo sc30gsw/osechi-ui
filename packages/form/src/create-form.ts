@@ -1,4 +1,4 @@
-import { createEffect, getOwner, onCleanup } from "solid-js";
+import { createEffect, getOwner } from "solid-js";
 import { checkFormName, listenForActions } from "#/src/internal-actions.ts";
 import { boundInput } from "#/src/internal-input.ts";
 import {
@@ -8,6 +8,7 @@ import {
   slotsAfter,
 } from "#/src/internal-lists.ts";
 import { getPath, hasPath, setPath, splitPath } from "#/src/internal-paths.ts";
+import { advanceTiming, createLifetime } from "#/src/internal-runs.ts";
 import { createStaged } from "#/src/internal-staged.ts";
 import { filterErrors, getStatus, isError, updatedDirty } from "#/src/internal-status.ts";
 import { isThenable, thenOrNow } from "#/src/internal-outcome.ts";
@@ -182,16 +183,10 @@ export function createForm<Values extends object, TransformedValues>(
   const controllers = new Map<Scope, AbortController>();
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
   const resumes = new Set<ReturnType<typeof setTimeout>>();
-  const lifetime = { disposed: false };
+  const lifetime = createLifetime();
 
-  const advance = (event: TimingEvent, unseen = false): boolean => {
-    if (lifetime.disposed) return false;
-    const step = timingAfter(state().timing, event);
-    const patch = { timing: step.timing };
-    if (unseen || seesSame(staged.published().timing, step.timing)) staged.stage(patch);
-    else staged.write(patch);
-    return step.current;
-  };
+  const advance = (event: TimingEvent, unseen = false): boolean =>
+    advanceTiming(staged, lifetime, event, seesSame, unseen);
 
   const signalFor = (scope: Scope) => {
     controllers.get(scope)?.abort();
@@ -217,13 +212,8 @@ export function createForm<Values extends object, TransformedValues>(
     dropResumes();
   };
 
+  lifetime.watch(stopAll);
   const owner = getOwner();
-  if (owner !== null) {
-    onCleanup(() => {
-      lifetime.disposed = true;
-      stopAll();
-    });
-  }
 
   const isTouched = (path?: string) => getStatus(state().touched, path);
   const isDirty = (path?: string) => {
@@ -327,7 +317,7 @@ export function createForm<Values extends object, TransformedValues>(
     );
 
   const scheduleField = (path: string) => {
-    if (lifetime.disposed) return;
+    if (lifetime.disposed()) return;
     clearTimer(path);
     const delay = options?.validateDebounce ?? 0;
     if (delay <= 0) {

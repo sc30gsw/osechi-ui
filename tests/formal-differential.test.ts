@@ -25,35 +25,23 @@ import {
   validationTimingSuccessors,
 } from "#/tests/support/formal-successors.ts";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
+import { formalModels, type FormalModel } from "#/scripts/formal-verification.ts";
 
-const rovingList = "formal/tabs/RovingList.tla";
-const stepOver = "formal/tabs/StepOver.tla";
-const controlledTabs = "formal/tabs/ControlledTabs.tla";
-const buttonStates = "formal/button-states/ButtonStates.tla";
+const rovingList = formalModels.rovingList;
+const stepOver = formalModels.stepOver;
+const controlledTabs = formalModels.controlledTabs;
+const buttonStates = formalModels.buttonStates;
 const accordion = accordionModel;
-const inputStates = "formal/input-states/InputStates.tla";
-const modalStack = "formal/modal-stack/ModalStack.tla";
-const modal = "formal/modal/Modal.tla";
-const transitionStop = "formal/transition-stop/TransitionStop.tla";
-const validationTiming = "formal/validation-timing/ValidationTiming.tla";
-const trapStack = "formal/focus/TrapStack.tla";
-const bringBack = "formal/focus/BringBack.tla";
-const focusReturn = "formal/focus/FocusReturn.tla";
+const inputStates = formalModels.inputStates;
+const modalStack = formalModels.modalStack;
+const modal = formalModels.modal;
+const transitionStop = formalModels.transitionStop;
+const validationTiming = formalModels.validationTiming;
+const trapStack = formalModels.trapStack;
+const bringBack = formalModels.bringBack;
+const focusReturn = formalModels.focusReturn;
 
-type Model =
-  | typeof rovingList
-  | typeof stepOver
-  | typeof controlledTabs
-  | typeof buttonStates
-  | typeof accordion
-  | typeof inputStates
-  | typeof modalStack
-  | typeof modal
-  | typeof transitionStop
-  | typeof validationTiming
-  | typeof trapStack
-  | typeof bringBack
-  | typeof focusReturn;
+type Model = FormalModel;
 
 const graphs = new Map<Model, Promise<StateGraph>>();
 

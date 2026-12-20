@@ -1,10 +1,10 @@
-import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { gitRun } from "./git.ts";
 
 const unset = /^0+$/;
 
 function git(...args) {
-  return spawnSync("git", args, { encoding: "utf8" });
+  return gitRun(args);
 }
 
 function hasObject(sha) {

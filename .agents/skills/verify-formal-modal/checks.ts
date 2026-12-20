@@ -1,6 +1,7 @@
+import { formalModels } from "#/scripts/formal-verification.ts";
 import { skillChecks } from "#/scripts/skill-checks.ts";
 
-const model = "formal/modal/Modal.tla";
+const model = formalModels.modal;
 const kernel = "packages/core/src/modal-states.ts";
 const base = "packages/core/src/modal-base.ts";
 const differential = "tests/formal-differential.test.ts";

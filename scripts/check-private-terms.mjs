@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { gitFailure, gitRun } from "./git.ts";
 
 const privateTermsVariable = "OSECHI_PRIVATE_TERMS";
 const termSeparator = /[,\n]/;
@@ -11,16 +11,16 @@ const mask = "***";
 const usage = "usage: check-private-terms.mjs [--commit <commit message file> | --text <file>]";
 
 function git(args) {
-  return execFileSync("git", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  const run = gitRun(args);
+  if (run.status !== 0) throw gitFailure(args, run);
+  return run.stdout;
 }
 
 function gitAllowingNoMatch(args) {
-  try {
-    return git(args);
-  } catch (error) {
-    if (error.status === 1) return "";
-    throw error;
-  }
+  const run = gitRun(args);
+  if (run.status === 1) return "";
+  if (run.status !== 0) throw gitFailure(args, run);
+  return run.stdout;
 }
 
 function parseTerms(value) {

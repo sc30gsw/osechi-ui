@@ -28,6 +28,7 @@ import {
   type Step,
 } from "#/tests/support/tab-order.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
+import { formalModels } from "../../../scripts/formal-verification.ts";
 import { parseAction, type GraphEdge } from "../../../scripts/formal/state-graph.ts";
 import {
   booleanIn,
@@ -856,7 +857,7 @@ for (const [stop, steps] of Object.entries(wrapsPast)) {
   });
 }
 
-const trapStack = await modelGraph("formal/focus/TrapStack.tla");
+const trapStack = await modelGraph(formalModels.trapStack);
 const stackDocuments = ["first", "second"] as const;
 const inTheStack = "the trap stack replay";
 
@@ -955,7 +956,7 @@ for (const start of trapStack.initial) {
   );
 }
 
-const bringBack = await modelGraph("formal/focus/BringBack.tla");
+const bringBack = await modelGraph(formalModels.bringBack);
 const inBringBack = "the bring back replay";
 
 type Landing = {

@@ -23,18 +23,24 @@ export type GitRun = {
   stdout: string;
   stderr: string;
 };
-type GitOptions = { input?: Buffer; cwd?: string; env?: NodeJS.ProcessEnv };
+type GitOptions = {
+  input?: Buffer;
+  cwd?: string;
+  env?: NodeJS.ProcessEnv;
+  stdio?: "pipe" | "inherit";
+};
 
 export function gitRun(
   args: readonly string[],
-  { input, cwd, env = process.env }: GitOptions = {},
+  { input, cwd, env = process.env, stdio = "pipe" }: GitOptions = {},
 ): GitRun {
   const run = spawnSync("git", [...signaturesHidden, ...args], {
     cwd,
-    encoding: "utf8",
+    encoding: stdio === "inherit" ? undefined : "utf8",
     input,
     maxBuffer: outputBuffer,
     env: { ...env, ...untranslated },
+    stdio,
   });
   if (run.error !== undefined) {
     const what =
@@ -43,7 +49,12 @@ export function gitRun(
         : `could not run: ${run.error.message}`;
     throw new Error(`git ${args.join(" ")} ${what}`, { cause: run.error });
   }
-  return { status: run.status, signal: run.signal, stdout: run.stdout, stderr: run.stderr };
+  return {
+    status: run.status,
+    signal: run.signal,
+    stdout: typeof run.stdout === "string" ? run.stdout : "",
+    stderr: typeof run.stderr === "string" ? run.stderr : "",
+  };
 }
 
 export function gitFailure(
@@ -57,9 +68,9 @@ export function gitFailure(
   );
 }
 
-export function git(args: readonly string[]): string {
-  const run = gitRun(args);
-  if (run.status !== 0) throw gitFailure(args, run);
+export function git(args: readonly string[], options: GitOptions = {}): string {
+  const run = gitRun(args, options);
+  if (run.status !== 0) throw gitFailure(args, run, { cwd: options.cwd });
   return run.stdout;
 }
 

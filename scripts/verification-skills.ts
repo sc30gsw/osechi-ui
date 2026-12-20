@@ -1,7 +1,7 @@
-import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, globSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join, matchesGlob, relative } from "node:path";
+import { git, gitRun, pathsIn } from "#/scripts/git.ts";
 import { parseMarkdown } from "#/scripts/markdown.ts";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 import { descendants, parseText, ts } from "#/scripts/syntax.ts";
@@ -134,28 +134,20 @@ export const buildOutputs: readonly BuildOutput[] = [
 ];
 
 export function ignoredByGit(root: string, path: string): boolean {
-  const { status } = spawnSync("git", ["check-ignore", "-q", "--", path], { cwd: root });
+  const { status } = gitRun(["check-ignore", "-q", "--", path], { cwd: root });
   if (status !== 0 && status !== 1)
     throw new Error(`git check-ignore ${path} in ${root} ended with status ${status}.`);
   return status === 0;
 }
 
 export function trackedIgnoredFilesIn(root: string): string[] {
-  const { status, stdout } = spawnSync(
-    "git",
-    ["ls-files", "-ci", "--exclude-per-directory=.gitignore", "-z"],
-    {
-      cwd: root,
-      encoding: "utf8",
-    },
+  return pathsIn(
+    git(["ls-files", "-ci", "--exclude-per-directory=.gitignore", "-z"], { cwd: root }),
   );
-  if (status !== 0) throw new Error(`git ls-files in ${root} ended with status ${status}.`);
-  return stdout.split("\0").filter(Boolean);
 }
 
 function trackedPathsIn(root: string): Set<string> {
-  const { stdout } = spawnSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8" });
-  const files = stdout.split("\0").filter(Boolean);
+  const files = pathsIn(git(["ls-files", "-z"], { cwd: root }));
   return new Set(
     files.flatMap((file) =>
       file.split("/").map((_, end, parts) => parts.slice(0, end + 1).join("/")),

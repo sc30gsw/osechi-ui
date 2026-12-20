@@ -1,6 +1,6 @@
-import { getOwner, onCleanup } from "solid-js";
 import { boundInput } from "#/src/internal-input.ts";
 import { isThenable } from "#/src/internal-outcome.ts";
+import { advanceTiming, createLifetime } from "#/src/internal-runs.ts";
 import { createStaged } from "#/src/internal-staged.ts";
 import { isError } from "#/src/internal-status.ts";
 import { idleTiming, type Timing, timingAfter, type TimingEvent } from "#/src/internal-timing.ts";
@@ -78,7 +78,7 @@ export function createField<Value, Type extends GetInputPropsType = "input">(
   );
   const state = staged.read;
   const run: { controller?: AbortController; newest?: Promise<FormError | null> } = {};
-  const lifetime = { disposed: false };
+  const lifetime = createLifetime();
 
   const stop = () => {
     run.controller?.abort();
@@ -86,30 +86,19 @@ export function createField<Value, Type extends GetInputPropsType = "input">(
     run.newest = undefined;
   };
 
-  const owner = getOwner();
-  if (owner !== null) {
-    onCleanup(() => {
-      lifetime.disposed = true;
-      stop();
-    });
-  }
+  lifetime.watch(stop);
 
-  const advance = (event: TimingEvent, unseen = false): boolean => {
-    if (lifetime.disposed) return false;
-    const step = timingAfter(state().timing, event);
-    const patch = { timing: step.timing };
-    const seen = validatingIn(staged.published().timing) !== validatingIn(step.timing);
-    if (unseen || !seen) staged.stage(patch);
-    else staged.write(patch);
-    return step.current;
-  };
+  const seesSame = (shown: Timing, next: Timing) => validatingIn(shown) === validatingIn(next);
+
+  const advance = (event: TimingEvent, unseen = false): boolean =>
+    advanceTiming(staged, lifetime, event, seesSame, unseen);
 
   const setError = (error: RuleResult) => {
     staged.write({ error: errorOf(error) });
   };
 
   const validate = (): Promise<FormError | null> => {
-    if (lifetime.disposed) return Promise.resolve(state().error);
+    if (lifetime.disposed()) return Promise.resolve(state().error);
     const rule = options.validate ?? (() => null);
     run.controller?.abort();
     const controller = new AbortController();

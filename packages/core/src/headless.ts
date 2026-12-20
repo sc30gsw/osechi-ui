@@ -11,6 +11,7 @@ import {
 import { usePrimitive } from "@ui-sdk/solid/primitive";
 import { DelegatedEvents, isServer, type JSX } from "@solidjs/web";
 import { merge, omit, untrack, useContext } from "solid-js";
+import { callHandler } from "#/src/call-handler.ts";
 import type { ChangeDetails } from "#/src/change-details.ts";
 import { rootPart } from "#/src/parts.ts";
 import { PageNonceContext } from "#/src/run-time-style.ts";
@@ -51,10 +52,6 @@ type ComponentProps = AnyProps & { readonly class?: never; readonly style?: neve
 
 type Handled = Event & { readonly defaultPrevented: boolean };
 
-type Handler =
-  | ((event: Handled) => void)
-  | readonly [(first: unknown, event?: Handled) => void, unknown];
-
 type RefGiven = ((element: never) => void) | readonly ((element: never) => void)[];
 
 type HandlerGiven =
@@ -82,13 +79,6 @@ function isOursAlone(name: PropertyKey): boolean {
     typeof name === "string" &&
     (isHandlerProp(name) || name === "ref" || name === "class" || name === "style")
   );
-}
-
-function call(handler: unknown, event: Handled, delegated: boolean): void {
-  const given = handler as Handler | undefined;
-  if (typeof given === "function") given(event);
-  else if (Array.isArray(given) && delegated && given[1] === undefined) given[0](event);
-  else if (Array.isArray(given)) given[0](given[1], event);
 }
 
 const sdkPlacement =
@@ -145,7 +135,7 @@ export function bindSlot(
         for (const props of inOrder) {
           if (stopped || (props === behaviour && event.defaultPrevented)) continue;
           const before = event.defaultPrevented;
-          call(props[name], event, delegated);
+          callHandler(props[name], event, delegated);
           stopped = !before && event.defaultPrevented;
         }
       });

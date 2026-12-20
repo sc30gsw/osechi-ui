@@ -1,6 +1,7 @@
 import type { Page } from "playwright";
 import { afterEach, describe } from "@e2e-dev/web";
 import { expect } from "e2e";
+import { formalModels } from "../../../scripts/formal-verification.ts";
 import { checkedGraph } from "../../../scripts/formal/tlc.ts";
 import { initialStateWhere, parseAction } from "../../../scripts/formal/state-graph.ts";
 import { stepTable } from "../../../scripts/formal/step-table.ts";
@@ -26,7 +27,7 @@ const stopRule = 'style[data-osechi-rules="transition-stop"]';
 
 type Seen = { alive: boolean; keeps: boolean };
 
-const graph = await checkedGraph("formal/transition-stop/TransitionStop.tla");
+const graph = await checkedGraph(formalModels.transitionStop);
 
 function sectionOf(page: Page) {
   return page.getByRole("region", { name: schemeFadeSection });
@@ -51,7 +52,7 @@ async function agrees(page: Page, shown: Partial<Seen>): Promise<void> {
     .toEqual(shown);
 }
 
-const start = initialStateWhere(graph, "formal/transition-stop/TransitionStop.tla", () => true);
+const start = initialStateWhere(graph, formalModels.transitionStop, () => true);
 
 const component = "createColorScheme keepTransitions";
 const noPause = 0;

@@ -3,7 +3,7 @@ import { isFormalVerificationFile, isModelFile } from "#/scripts/formal-verifica
 import { type CoveredDigest, coversPath } from "#/scripts/verification-skills.ts";
 import { type Commit } from "#/scripts/git.ts";
 import { jargon } from "#/scripts/pull-request-jargon.ts";
-import { entriesOfReceiptLine, type Receipt, receiptLine } from "#/scripts/skill-receipt.ts";
+import { entriesOfReceiptLine, receiptLine, validReceipts } from "#/scripts/skill-receipt.ts";
 import {
   carriesTheSession,
   claudeCode,
@@ -421,7 +421,7 @@ function receiptProblems(markdown: Markdown, changes: PullRequestChanges | undef
         ]
       : [],
   );
-  const valid = entries.filter((entry): entry is Receipt => "skill" in entry);
+  const valid = validReceipts(entries);
   const repeated = repeatedSkills(valid).map(
     (skill) =>
       `${skill} has more than one skill-check receipt. Keep only the receipt that run-skill-checks prints for the head.`,

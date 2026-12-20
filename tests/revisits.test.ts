@@ -85,16 +85,20 @@ const bothButYoung = {
   )["@reactivescript/compiler"],
 };
 
-test(`every revisit in ${roadmapFile} has a reason and one condition`, () => {
-  const revisits = readRevisits();
+test(
+  `every revisit in ${roadmapFile} has a reason and one condition`,
+  { tags: ["rule:week-revisit-condition-roadmap"] },
+  () => {
+    const revisits = readRevisits();
 
-  expect(revisits.length).toBeGreaterThan(0);
-  expect(revisitsWithoutReasonOrCondition(revisits)).toEqual([]);
-});
+    expect(revisits.length).toBeGreaterThan(0);
+    expect(revisitsWithoutReasonOrCondition(revisits)).toEqual([]);
+  },
+);
 
 test(
   `no revisit in ${roadmapFile} is met by the registry fixture in ${fixtureFile}, which holds solid-js, @reactivescript/compiler and storybook's releases on majors 10 and 11 as of 2026-11-16`,
-  { tags: ["rule:revisit-roadmap-md-reason"] },
+  { tags: ["rule:week-revisit-condition-roadmap"] },
   () => {
     const report = evaluated(registryFixture, readRevisits());
 

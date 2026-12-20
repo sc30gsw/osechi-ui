@@ -106,7 +106,7 @@ test.each(casesOf(["serverEffects"]))(
 
 test.each(casesOf(["eventHandlerProperties"]))(
   ruleTitle,
-  { tags: ["rule:source-primitives-package-refers-2"] },
+  { tags: ["rule:source-primitives-package-refers"] },
   passesTheRule,
 );
 
@@ -238,7 +238,7 @@ test.each(casesOf(["argumentReads"]))(
 
 test.each(casesOf(["instanceofChecks"]))(
   ruleTitle,
-  { tags: ["rule:source-primitives-package-logic-2"] },
+  { tags: ["rule:source-primitives-package-logic"] },
   passesTheRule,
 );
 
@@ -544,7 +544,7 @@ const forbiddenFindings: Record<PrimitiveRuleName, string[]> = {
 test(
   "each rule passes a fixture that holds only what it allows",
   {
-    tags: ["rule:rule-forbids-dom-member"],
+    tags: ["rule:rule-forbids-dom-member", "rule:rule-tests-support-primitive-rules"],
   },
   () => {
     const fixture = loadLibrary(join(fixtureDirectory, "allowed"), fixtureRegistration);
@@ -635,11 +635,7 @@ test(
 test(
   "each rule flags every line of a fixture that breaks it, and nothing else",
   {
-    tags: [
-      "rule:rule-forbids-dom-member",
-      "rule:rule-tests-support-primitive-rules",
-      "rule:rule-tests-support-primitive-rules-2",
-    ],
+    tags: ["rule:rule-forbids-dom-member", "rule:rule-tests-support-primitive-rules"],
   },
   () => {
     const fixture = loadLibrary(join(fixtureDirectory, "forbidden"), fixtureRegistration);

@@ -62,7 +62,7 @@ test.each(serverPrimitives)(
   {
     tags: [
       "rule:browser-only-global-one-declared",
-      "rule:read-build-primitive-renders",
+      "rule:primitive-server-render-case",
       "rule:state-command-runs-whenever",
     ],
   },

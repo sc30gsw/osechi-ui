@@ -7,6 +7,7 @@ import {
   accordionTestIds,
   accordionValues,
   modelledAccordion,
+  keptAccordion,
   accordionPanelOf,
   styledItems,
 } from "#/src/sections/accordion-setups.ts";
@@ -24,6 +25,7 @@ export function AccordionSection() {
       <h3>{accordionNames.modelled}</h3>
       <Accordion
         ref={refOf("Accordion")}
+        aria-label={accordionNames.modelled}
         data-testid={accordionTestIds.modelled}
         transitionDuration={accordionValues.duration}
         multiple={modelledAccordion.multiple}
@@ -50,8 +52,27 @@ export function AccordionSection() {
       <p>
         {accordionNames.ended}: <output>{ended()}</output>
       </p>
+      <h3>{accordionNames.kept}</h3>
+      <Accordion
+        aria-label={accordionNames.kept}
+        data-testid={accordionTestIds.kept}
+        transitionDuration={accordionValues.duration}
+        multiple={keptAccordion.multiple}
+        disableCollapse={keptAccordion.disableCollapse}
+        loop={keptAccordion.loop}
+      >
+        <For each={keptAccordion.items}>
+          {(item) => (
+            <Accordion.Item value={item.value}>
+              <Accordion.Control disabled={item.disabled}>{item.label}</Accordion.Control>
+              <Accordion.Panel>{accordionPanelOf(item.label)}</Accordion.Panel>
+            </Accordion.Item>
+          )}
+        </For>
+      </Accordion>
       <h3>{accordionNames.styled}</h3>
       <Accordion
+        aria-label={accordionNames.styled}
         data-testid={accordionTestIds.styled}
         multiple
         value={opened()}

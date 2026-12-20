@@ -16,7 +16,11 @@ import {
   unheldInputWiring,
 } from "#/packages/core/src/input-states.ts";
 import { isCovered, stackAfter, topOf } from "#/packages/core/src/modal-stack.ts";
-import { callsOnClose, mountsContent } from "#/packages/core/src/modal-states.ts";
+import {
+  callsOnClose,
+  type ModalCloseReason,
+  mountsContent,
+} from "#/packages/core/src/modal-states.ts";
 import { stopAfter, type StopEvent } from "#/packages/core/src/transition-stop.ts";
 import { movementKeys, stepPastDisabled } from "#/packages/core/src/roving-step.ts";
 import { reachesTheApp } from "#/packages/core/src/tabs-request.ts";
@@ -129,7 +133,7 @@ export function controlledTabsSuccessors(vars: Vars): Successor[] {
     rightToLeft: false,
     loop: true,
     selectsOnMove: true,
-    deselects: false,
+    deselects: booleanIn(vars.deselects, where),
   };
   const value = indexOrNoneIn(vars.value, where);
   const focused = indexOrNoneIn(vars.focused, where);
@@ -472,7 +476,7 @@ export function modalSuccessors(vars: Vars): Successor[] {
   const outsideCloses = booleanIn(vars.outsideCloses, where);
   const keepMounted = booleanIn(vars.keepMounted, where);
   const typed = booleanIn(vars.typed, where);
-  const asked = (label: string, reason: string): Successor => ({
+  const asked = (label: string, reason: ModalCloseReason): Successor => ({
     label,
     to: callsOnClose(reason, escapeCloses) ? { ...vars, opened: false, dialog: "closing" } : vars,
   });
@@ -509,7 +513,13 @@ export function modalSuccessors(vars: Vars): Successor[] {
   ];
 }
 
-const stopEvents = ["mount", "change", "settle", "unmount"] as const satisfies readonly StopEvent[];
+const stopEvents = [
+  "mount",
+  "change",
+  "serverChange",
+  "settle",
+  "unmount",
+] as const satisfies readonly StopEvent[];
 
 export function transitionStopSuccessors(vars: Vars): Successor[] {
   const where = "TransitionStop";
@@ -524,6 +534,7 @@ export function transitionStopSuccessors(vars: Vars): Successor[] {
       const taken =
         (event === "mount" && !stop.alive) ||
         event === "change" ||
+        event === "serverChange" ||
         (event === "settle" && stop.stopped) ||
         (event === "unmount" && stop.alive);
       return taken ? [{ label: event, to: { ...vars, ...next } }] : [];

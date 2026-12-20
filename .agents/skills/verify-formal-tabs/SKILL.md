@@ -68,7 +68,7 @@ Focus rests on a tab the user cannot select, an arrow selects a disabled tab or 
 node scripts/run-skill-checks.ts verify-formal-tabs --run
 ```
 
-Each model takes a few seconds under TLC: the roving list reaches 33,280 states, the step over 8,352 and the controlled list 2,111, and the differential test pins them. The first two are the numbers tla-ts 0.0.10 reached on the same models before the move to TLC; the controlled list reached 862 before it had an agent. TLC needs Java 11 or later on the path, or in `JAVA`; the first run fetches the pinned release into `node_modules/.cache` and checks its SHA-256, or reads `TLA2TOOLS`. The tests run TLC on a copy of each model, dump each graph and replay it; the replay takes a few minutes in three engines. The generated sequences take about thirty seconds with one engine installed. With `CI` set all three engines must be installed.
+Each model takes a few seconds under TLC: the roving list reaches 33,280 states, the step over 8,352 and the controlled list 3,417, and the differential test pins them. The first two are the numbers tla-ts 0.0.10 reached on the same models before the move to TLC; the controlled list reached 862 before it had an agent. TLC needs Java 11 or later on the path, or in `JAVA`; the first run fetches the pinned release into `node_modules/.cache` and checks its SHA-256, or reads `TLA2TOOLS`. The tests run TLC on a copy of each model, dump each graph and replay it; the replay takes a few minutes in three engines. The generated sequences take about thirty seconds with one engine installed. With `CI` set all three engines must be installed.
 
 Read every result with pstack's `/statechart` skill: it gives the shortest path to each rule that breaks, in the view's words, and draws the model when every rule holds.
 
@@ -84,7 +84,7 @@ The drive holds back the browser's own scroll of a key. A key the list leaves to
 
 ## What a pass covers
 
-- Every state of each model within its bounds: lists of two to four tabs, every disabled set, every flag, and for the controlled list an app that follows or holds, every refusing tab and every value.
+- Every state of each model within its bounds: lists of two to four tabs, every disabled set, every flag, and for the controlled list an app that follows or holds, every refusing tab, whether the list deselects, and every value.
 - The keyboard table beside `tabsSetups`, which has rows for every list of it and holds as `formal/tabs/roving-list.ts` specifies; the generated check runs the same spec.
 - Every click and key from every state of each list of `tabsSetups`, of the `Controlled` list and of the `Held` list, in each engine, with one tab stop, on the focused tab, else the selected tab, else the first enabled one, the selected tab's panel alone shown, and `data-active` exactly on the tab whose `aria-selected` is `true`; for `Held`, the count of requests the app heard.
 - The code against each model: every step of the roving list and the kernel, from every state of its model.

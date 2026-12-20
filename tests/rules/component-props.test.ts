@@ -484,10 +484,11 @@ function NoOp(props: NoOpProps): JSX.Element {
 export { NoOp };
 `;
 
-test("a hash import and a relative import of component-props are one module, and forget clears the cache both see", async () => {
+test("a hash import and Storybook's relative import of component-props are one module, and forget clears the cache both see", async () => {
   const hashed = await import("#/scripts/component-props.ts");
-  const relative = await import("../../scripts/component-props.ts");
-  expect(hashed).toBe(relative);
+  const { componentPropsModule: relative } =
+    await import("#/apps/storybook/tests/support/component-props-module.ts");
+  expect(hashed.libraryComponentProps).toBe(relative.libraryComponentProps);
   hashed.libraryComponentProps();
   relative.forgetComponentProps([libraryEntry]);
   expect(hashed.libraryComponentProps()).toBe(relative.libraryComponentProps());

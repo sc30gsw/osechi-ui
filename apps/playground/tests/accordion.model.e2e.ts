@@ -29,7 +29,7 @@ const [shipping, returns] = modelledAccordion.items;
 
 describe(
   "the model of Accordion, replayed on the playground",
-  { tags: ["rule:drive-generated-check-replay", "rule:restated-model-accordion-tied"] },
+  { tags: ["rule:drive-generated-check-replay", "rule:restated-model-tied"] },
   () => {
     test(`reaches 7 states from the playground's start: every item closed with focus elsewhere, and each of ${shipping.label} and ${returns.label} focused with every item closed, ${shipping.label} open or ${returns.label} open`, ({
       platform: _platform,

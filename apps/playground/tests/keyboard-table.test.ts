@@ -22,7 +22,7 @@ function keyNamed(name: string) {
 
 test.each(keyboardTable)(
   "the roving list that formal/tabs/roving-list.ts specifies agrees with the keyboard table: in $list, from $start, after the keys $keys $selected is selected and focus is on $focused",
-  { tags: ["rule:restated-model-tabs-tied"] },
+  { tags: ["rule:restated-model-tied"] },
   ({ list: name, start, keys: pressed, focused, selected }) => {
     const list = listNamed(name);
     const started: NamedSelection = { selected: start, focused: start };

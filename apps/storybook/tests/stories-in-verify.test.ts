@@ -54,9 +54,13 @@ test(
   },
 );
 
-test("the stories projects are one for the light scheme and one for the dark", () => {
-  expect(storiesServers.map(({ colorScheme }) => colorScheme).sort()).toEqual(["dark", "light"]);
-});
+test(
+  "the stories projects are one for the light scheme and one for the dark",
+  { tags: ["rule:engine-there-stories-project"] },
+  () => {
+    expect(storiesServers.map(({ colorScheme }) => colorScheme).sort()).toEqual(["dark", "light"]);
+  },
+);
 
 describe.each(
   run.engines.flatMap((engine) =>
@@ -67,7 +71,7 @@ describe.each(
 
   test(
     "the stories project of vp run verify lists every file of a story Storybook indexes, and no other",
-    { tags: ["rule:engine-stories-project-vp"] },
+    { tags: ["rule:engine-there-stories-project"] },
     () => {
       const indexed = [...new Set(stories.map(storyFileOf))].sort();
 
@@ -86,13 +90,17 @@ describe.each(
     },
   );
 
-  test("the stories project runs every story Storybook indexes: no tag of the test plugin leaves one out, and the project narrows test names no further than the run", () => {
-    const settings = run.settings[project];
-    if (settings === undefined) throw new Error(`${project}: the run gives no settings for it.`);
+  test(
+    "the stories project runs every story Storybook indexes: no tag of the test plugin leaves one out, and the project narrows test names no further than the run",
+    { tags: ["rule:engine-there-stories-project"] },
+    () => {
+      const settings = run.settings[project];
+      if (settings === undefined) throw new Error(`${project}: the run gives no settings for it.`);
 
-    expect(settings.testNamePattern).toBe(run.runTestNamePattern);
-    expect(
-      stories.filter((story) => !isRunByTheProject(story, settings, project)).map(({ id }) => id),
-    ).toEqual([]);
-  });
+      expect(settings.testNamePattern).toBe(run.runTestNamePattern);
+      expect(
+        stories.filter((story) => !isRunByTheProject(story, settings, project)).map(({ id }) => id),
+      ).toEqual([]);
+    },
+  );
 });

@@ -32,7 +32,7 @@ function expanded(host: HTMLElement): string[] {
 
 test(
   "with disableCollapse, an agent that sets no open item leaves open the item a press opened, and is told its step failed",
-  { tags: ["rule:restated-model-accordion-tied"] },
+  { tags: ["rule:restated-model-tied"] },
   async () => {
     const host = document.createElement("div");
     document.body.append(host);

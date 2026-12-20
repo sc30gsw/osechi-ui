@@ -6,7 +6,7 @@ const closePress: ModalCloseReason = "close-press";
 
 test(
   "Escape calls onClose only while closeOnEscape is on, and a Close press always does",
-  { tags: ["rule:restated-model-modal-tied"] },
+  { tags: ["rule:restated-model-tied"] },
   () => {
     expect(callsOnClose(escape, false)).toBe(false);
     expect(callsOnClose(escape, true)).toBe(true);

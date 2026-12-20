@@ -122,7 +122,7 @@ const replay: GraphReplay<Seen> = {
 
 describe(
   "the model of the transition stop, replayed on the playground",
-  { tags: ["rule:drive-generated-check-replay", "rule:restated-model-transition-stop-tied"] },
+  { tags: ["rule:drive-generated-check-replay", "rule:restated-model-tied"] },
   () => {
     test("reaches 4 states from the playground's start: the probe on the page or gone, keepTransitions on or off", ({
       platform: _platform,

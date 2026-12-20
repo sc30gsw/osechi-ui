@@ -43,7 +43,7 @@ test("it reports a listener that a browser value's subscription added and its te
 
 test(
   "it reports an on<event> handler that an effect set and never cleared",
-  { tags: ["rule:source-primitives-package-refers-2"] },
+  { tags: ["rule:source-primitives-package-refers"] },
   () => {
     const target = attached(document.createElement("div"));
     mount(() =>

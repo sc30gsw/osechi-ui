@@ -6,7 +6,7 @@ const stopped = { alive: true, keeps: false, stopped: true };
 
 test(
   "a change on the server leaves the transition stop as it was",
-  { tags: ["rule:restated-model-transition-stop-tied"] },
+  { tags: ["rule:restated-model-tied"] },
   () => {
     expect(stopAfter(live, "serverChange")).toEqual(live);
     expect(stopAfter(stopped, "serverChange")).toEqual(stopped);
@@ -20,7 +20,7 @@ test(
 
 test(
   "a change on the page still turns the transitions off for a live component that does not keep them",
-  { tags: ["rule:restated-model-transition-stop-tied"] },
+  { tags: ["rule:restated-model-tied"] },
   () => {
     expect(stopAfter(live, "change")).toEqual(stopped);
   },

@@ -1,1 +1,0 @@
-| code-one-style-functions | Code has one style for functions, imports, exports, comparisons and type assertions. | lint | The lint rules in `vite.config.ts` (`func-style`, `typescript/consistent-type-imports`, `import/no-default-export`, `eqeqeq`), run by `vp check --deny-warnings`. |

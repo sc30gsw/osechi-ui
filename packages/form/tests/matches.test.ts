@@ -13,3 +13,11 @@ test("matches passes a string the expression matches", () => {
   expect(matches(/^\d+$/, error)("1")).toBeNull();
   expect(matches(/^\d+$/, error)("1234")).toBeNull();
 });
+
+test("matches gives the same answer on every call with a global or sticky expression", () => {
+  for (const regexp of [/^a$/g, /a/y]) {
+    const rule = matches(regexp, error);
+    expect([rule("a"), rule("a"), rule("a")]).toStrictEqual([null, null, null]);
+    expect(regexp.lastIndex).toBe(0);
+  }
+});

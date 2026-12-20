@@ -61,12 +61,14 @@ export const RenderedAsAList: Story = {
   },
 };
 
-export const EveryWrap: Story = everyValueOf(meta, "wrap", {
+const everyWrap = everyValueOf(meta, "wrap", {
   within: { "flex-wrap": "wrap-reverse" },
   alike: keywordGroupsOfAPropertyNotInherited("nowrap", "wrap-reverse"),
 });
+export const EveryWrap: Story = { ...everyWrap, play: everyWrap.play };
 
-export const EveryDirection: Story = everyValueOf(meta, "direction", {
+const everyDirection = everyValueOf(meta, "direction", {
   within: { "flex-direction": "column-reverse" },
   alike: keywordGroupsOfAPropertyNotInherited("row", "column-reverse"),
 });
+export const EveryDirection: Story = { ...everyDirection, play: everyDirection.play };

@@ -26,6 +26,10 @@ export function disposeOnUnmount(dispose: () => void): void {
 export const mountForm = ((options?: Parameters<typeof createForm>[0]) =>
   mount(() => createForm(options))) as typeof createForm;
 
+export async function settleMicrotasks(): Promise<void> {
+  for (const _round of Array.from({ length: 12 })) await Promise.resolve();
+}
+
 export function unmount(): void {
   for (const dispose of disposers.splice(0).reverse()) dispose();
   flush();

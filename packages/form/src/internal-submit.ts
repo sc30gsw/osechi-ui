@@ -68,7 +68,7 @@ function fromPrototype(node: Element, method: string): unknown {
   return prototype === null ? undefined : Reflect.get(prototype, method);
 }
 
-export function submitNatively(root: Element | undefined, submitter: Element | undefined): void {
+function submitNatively(root: Element | undefined, submitter: Element | undefined): void {
   if (root?.localName !== formName) return;
   const requestSubmit = fromPrototype(root, "requestSubmit");
   if (typeof requestSubmit === "function") {
@@ -78,4 +78,32 @@ export function submitNatively(root: Element | undefined, submitter: Element | u
   }
   const submit = fromPrototype(root, "submit");
   if (typeof submit === "function") Reflect.apply(submit, root, []);
+}
+
+export function createResumes() {
+  const timers = new Set<ReturnType<typeof setTimeout>>();
+  const resuming = new Set<Element>();
+  const resume = (root: Element, submitter: Element | undefined) => {
+    resuming.add(root);
+    try {
+      submitNatively(root, submitter);
+    } finally {
+      resuming.delete(root);
+    }
+  };
+  return {
+    skips: (root: Element | undefined) => root !== undefined && resuming.delete(root),
+    later: (root: Element | undefined, submitter: Element | undefined, current: () => boolean) => {
+      if (root === undefined) return;
+      const timer = setTimeout(() => {
+        timers.delete(timer);
+        if (current()) resume(root, submitter);
+      }, 0);
+      timers.add(timer);
+    },
+    drop: () => {
+      for (const timer of timers) clearTimeout(timer);
+      timers.clear();
+    },
+  };
 }

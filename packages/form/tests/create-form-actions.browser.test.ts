@@ -1,6 +1,6 @@
 import { flush } from "solid-js";
 import { describe, expect, test, vi } from "vite-plus/test";
-import { createForm, createFormActions } from "#/src/index.ts";
+import { createForm, createFormActions, type FormActions } from "#/src/index.ts";
 import { mountForm, unmount } from "#/tests/support/harness.ts";
 
 type Values = { name: string; tags: string[] };
@@ -94,6 +94,63 @@ describe("createFormActions", () => {
       window.removeEventListener("osechi-form:profile:set-field-value", heard);
     }
   });
+
+  const details: readonly [string, (actions: FormActions<Values>) => void, unknown][] = [
+    [
+      "set-field-value",
+      (actions) => actions.setFieldValue("name", "Grace"),
+      { path: "name", value: "Grace" },
+    ],
+    ["set-values", (actions) => actions.setValues({ name: "Grace" }), { name: "Grace" }],
+    ["set-initial-values", (actions) => actions.setInitialValues(initialValues), initialValues],
+    ["set-errors", (actions) => actions.setErrors({ name: "Taken" }), { name: "Taken" }],
+    [
+      "set-field-error",
+      (actions) => actions.setFieldError("name", "Taken"),
+      { path: "name", error: "Taken" },
+    ],
+    ["clear-field-error", (actions) => actions.clearFieldError("name"), "name"],
+    ["clear-errors", (actions) => actions.clearErrors(), null],
+    ["reset", (actions) => actions.reset(), null],
+    ["validate", (actions) => actions.validate(), null],
+    ["validate-field", (actions) => actions.validateField("name"), "name"],
+    [
+      "reorder-list-item",
+      (actions) => actions.reorderListItem("tags", { from: 0, to: 1 }),
+      { path: "tags", payload: { from: 0, to: 1 } },
+    ],
+    [
+      "remove-list-item",
+      (actions) => actions.removeListItem("tags", 1),
+      { path: "tags", index: 1 },
+    ],
+    [
+      "insert-list-item",
+      (actions) => actions.insertListItem("tags", "d", 0),
+      { path: "tags", item: "d", index: 0 },
+    ],
+    ["set-dirty", (actions) => actions.setDirty({ name: true }), { name: true }],
+    ["set-touched", (actions) => actions.setTouched({ name: true }), { name: true }],
+    ["reset-dirty", (actions) => actions.resetDirty({ name: "Ada" }), { name: "Ada" }],
+    ["reset-touched", (actions) => actions.resetTouched(), null],
+  ];
+
+  test.each(details)(
+    "the %s event carries the arguments of its command as its detail",
+    (event, call, detail) => {
+      const heard: unknown[] = [];
+      const listener = (dispatched: Event) => {
+        heard.push(Reflect.get(dispatched, "detail"));
+      };
+      window.addEventListener(`osechi-form:profile:${event}`, listener);
+      try {
+        call(createFormActions<Values>("profile"));
+        expect(heard).toStrictEqual([detail]);
+      } finally {
+        window.removeEventListener(`osechi-form:profile:${event}`, listener);
+      }
+    },
+  );
 
   test("reaches no form with another name, and no form with no name", () => {
     const other = namedForm("other");

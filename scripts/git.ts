@@ -30,7 +30,7 @@ type GitOptions = {
   stdio?: "pipe" | "inherit";
 };
 
-export type GitRunBytes = {
+type GitRunBytes = {
   status: number | null;
   signal: NodeJS.Signals | null;
   stdout: Buffer;

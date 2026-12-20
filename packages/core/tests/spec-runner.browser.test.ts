@@ -233,6 +233,28 @@ specTest(
   },
 );
 
+specTest(
+  "atWidth runs its check at the width it is given and gives the viewport back after, even when the check throws",
+  async ({ scope }) => {
+    const { atWidth } = mount(scope, fixture("Box", {}, "Content"), "light", "function");
+    const before = window.innerWidth;
+    const seen: number[] = [];
+
+    await atWidth(before + 101, () => {
+      seen.push(window.innerWidth);
+    });
+    await expect(
+      atWidth(before + 57, () => {
+        seen.push(window.innerWidth);
+        throw new Error("check failed");
+      }),
+    ).rejects.toThrow("check failed");
+
+    expect(seen).toEqual([before + 101, before + 57]);
+    expect(window.innerWidth).toBe(before);
+  },
+);
+
 specTest("a function fixture's provider keeps the scheme props it is given", ({ scope }) => {
   const given: Fixture = {
     ...fixture("Box", {}, "Content"),

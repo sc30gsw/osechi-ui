@@ -106,10 +106,14 @@ export type Rendered = {
   readonly parts: (of?: ComponentPath) => readonly string[];
   readonly classOf: (address: Address) => string;
   readonly update: (props: Props) => void;
+  readonly atWidth: (width: number, check: () => void | Promise<void>) => Promise<void>;
   readonly axe: () => Promise<readonly string[]>;
 };
 
+export type ContractId = `${ComponentName | "foundations"}.${string}.${string}`;
+
 export type FunctionEntry<R extends Reference = Reference> = {
+  readonly id?: ContractId;
   readonly says: string;
   readonly about: About<R>;
   readonly fixture: Fixture;

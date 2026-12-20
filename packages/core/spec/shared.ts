@@ -35,6 +35,27 @@ const sharedPromises = [
 
 export type SharedPromise = (typeof sharedPromises)[number];
 
+const sharedIds = {
+  parts: "parts.stable-class",
+  mod: "mod.list",
+  "mod over the component's data attributes": "mod.over-own",
+  variant: "variant.data",
+  size: "size.data",
+  vars: "vars.function",
+  attributes: "attributes.per-part",
+  "classes as a function": "classes.function",
+  "styles as a function": "styles.function",
+  "style as a list": "style.list",
+  "style as a function": "style.function",
+  renderRoot: "render-root.props",
+  "static classes": "statics.classes",
+  "static varsResolver": "statics.vars-resolver",
+  "extend and withProps": "statics.extend-with-props",
+  "theme defaults": "theme.defaults",
+  "theme classes": "theme.classes",
+  "theme styles": "theme.styles",
+} as const satisfies Record<SharedPromise, `${string}.${string}`>;
+
 type FactoryPromise =
   | "static classes"
   | "static varsResolver"
@@ -328,6 +349,7 @@ export function sharedSuite<const R extends Reference>(suite: SharedSuite<R>): F
     if (shared === undefined || status === undefined) return [];
     return [
       {
+        id: `${suite.component}.${sharedIds[key]}`,
         says: shared.says,
         about: key === "parts" ? "every part" : `shared ${key}`,
         fixture: shared.fixture,

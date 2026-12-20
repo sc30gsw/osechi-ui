@@ -48,14 +48,14 @@ async function runIn(tree: string, { tests }: RunPlan): Promise<Observed> {
   try {
     installIfNeeded(tree);
     installBrowsersIn(tree);
+    return defaultExecute(
+      { tool: "vitest", files: tests, passWithNoTests: true },
+      tree,
+      withTheTreesOwnBin(cleanEnvironment(), tree),
+    );
   } catch (error) {
     return { end: { kind: "infrastructureFailed" }, output: String(error), tests: [] };
   }
-  return defaultExecute(
-    { tool: "vitest", files: tests, passWithNoTests: true },
-    tree,
-    withTheTreesOwnBin(cleanEnvironment(), tree),
-  );
 }
 
 function checkOut(tree: string, ref: string): void {
@@ -112,7 +112,7 @@ try {
   git(["worktree", "add", "--quiet", "--detach", tree, head]);
   for (const commit of nonMergeFixesBetween(base, head, ...leftOut).reverse()) {
     const { kind, line } = await findingFor(tree, commit);
-    if (kind === "flagged") {
+    if (kind === "flagged" || kind === "unjudged") {
       problems += 1;
       console.error(line);
     } else {

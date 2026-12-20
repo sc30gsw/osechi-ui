@@ -12,7 +12,7 @@ export const noAugmentSolidJs = defineRule({
           return;
         context.report({
           node: id,
-          message: `Augmenting ${id.value} changes its types for every consumer of this library. Give the type a name of its own and export it.`,
+          message: `Do not augment ${id.value}. Give the type a name of its own and export it.`,
         });
       },
     };

@@ -7,7 +7,7 @@ import {
 } from "#/scripts/lint/solid-syntax.ts";
 
 function message(setter: string, effect: string): string {
-  return `${setter} writes state in the function that ${effect} runs after the batch has landed, so every reader of it shows a stale frame. Derive the value, use createSignal(() => ...), or write it in a callback the effect registers.`;
+  return `${setter} writes state in the function that ${effect} runs. Derive the value, use createSignal(() => ...), or write it in a callback the effect registers.`;
 }
 
 export const noEffectWritesSignal = defineRule({

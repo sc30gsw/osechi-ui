@@ -71,7 +71,7 @@ export function localStorageColorSchemeManager({
       if (own !== undefined) {
         warnInTheBrowserDuringDevelopment(
           () =>
-            `A colour-scheme manager for the key "${key}" was given to a second provider, which takes the first one's place: a manager serves one provider. Give each provider its own manager.`,
+            `A colour-scheme manager for the key "${key}" was given to a second provider, which takes the first one's place. Give each provider its own manager.`,
         );
       }
       unsubscribe();

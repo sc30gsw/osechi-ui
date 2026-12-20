@@ -152,7 +152,7 @@ export function warnOnceAboutRefused(colors: object, name: string): void {
   warnedNames.set(colors, warned.add(name));
   warnInTheBrowserDuringDevelopment(
     () =>
-      `theme.colors.${name} is neither a list of ten or more colours nor a virtual colour named after it over two other palettes, or its name is no palette name, so the theme writes no palette for it.`,
+      `theme.colors.${name} is neither a list of ten or more colours nor a virtual colour named after it over two other palettes, or its name is no palette name. The theme writes no palette for it.`,
   );
 }
 

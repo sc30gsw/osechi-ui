@@ -847,12 +847,12 @@ function seamClick(vars: Vars, place: (typeof seamPlaces)[number], where: string
   return stringIn(vars.sdkClick, where);
 }
 
-function seamRan(vars: Vars, where: string): string[] {
+function seamRan(vars: Vars, where: string, hears: typeof hearsHandler): string[] {
   const heard: string[] = [];
   let prevented = booleanIn(vars.alreadyPrevented, where);
   let stopped = false;
   for (const place of seamPlaces) {
-    if (!hearsHandler(place === "sdk", prevented, stopped)) continue;
+    if (!hears(place === "sdk", prevented, stopped)) continue;
     const click = seamClick(vars, place, where);
     if (click === "none") continue;
     heard.push(place);
@@ -863,7 +863,7 @@ function seamRan(vars: Vars, where: string): string[] {
   return heard;
 }
 
-export function seamSuccessors(vars: Vars): Successor[] {
+export function seamSuccessors(vars: Vars, hears: typeof hearsHandler = hearsHandler): Successor[] {
   const where = "Seam";
   if (booleanIn(vars.decided, where)) return [];
   const styled = seamId(stringIn(vars.styledId, where));
@@ -878,7 +878,7 @@ export function seamSuccessors(vars: Vars): Successor[] {
         toldId: seamShown(idToldTheSdk(styled, component)),
         partId: seamShown(idOnThePart(styled, component, sdk)),
         class: seamShown(classOnThePart("ours")),
-        ran: seamRan(vars, where),
+        ran: seamRan(vars, where, hears),
       },
     },
   ];

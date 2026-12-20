@@ -386,7 +386,7 @@ test(
       source: source.replace(hears, "  /\\ TRUE"),
     });
     const sdkHearsPrevented = (vars: Parameters<typeof seamSuccessors>[0]) =>
-      seamSuccessors({ ...vars, alreadyPrevented: false });
+      seamSuccessors(vars, (_isSdk, _defaultPrevented, stopped) => !stopped);
 
     expect(broken.rule).toBe("theSdkNeverHearsAPreventedEvent");
     expect(disagreementsOf(await graphOf(seam), seam, sdkHearsPrevented)).not.toEqual([]);

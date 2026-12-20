@@ -7,8 +7,12 @@ type SeamVars = {
 };
 
 function heard(ran: unknown): string[] {
+  if (Array.isArray(ran)) return ran.filter((each): each is string => typeof each === "string");
   if (typeof ran !== "object" || ran === null) return [];
-  return Object.values(ran).filter((each): each is string => typeof each === "string");
+  return Object.entries(ran)
+    .sort(([left], [right]) => Number(left) - Number(right))
+    .map(([, each]) => each)
+    .filter((each): each is string => typeof each === "string");
 }
 
 export function state(vars: SeamVars): string {

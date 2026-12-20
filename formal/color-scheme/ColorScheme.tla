@@ -66,7 +66,7 @@ toggle ==
 clear ==
   /\ Accepted
   /\ stored' = default
-  /\ written' = IF read THEN ComputedOf(IF force # "none" THEN force ELSE default) ELSE written
+  /\ written' = IF read THEN ComputedOf(default) ELSE written
   /\ UNCHANGED <<default, force, prefersDark, read>>
 
 flip ==

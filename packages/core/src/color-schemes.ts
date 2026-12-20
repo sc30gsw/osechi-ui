@@ -1,4 +1,5 @@
 import type { OsechiComputedColorScheme } from "#/src/computed-color-scheme.ts";
+import { writtenColorScheme } from "#/src/color-scheme-states.ts";
 import { hiddenInAScheme } from "#/src/style-prop-table.ts";
 import { schemeToggles } from "#/src/color-table.ts";
 
@@ -44,8 +45,7 @@ export function resolvedColorScheme(
   scheme: OsechiColorScheme,
   prefersDark: boolean,
 ): OsechiComputedColorScheme {
-  if (isComputedColorScheme(scheme)) return scheme;
-  return prefersDark ? "dark" : "light";
+  return writtenColorScheme(scheme, prefersDark);
 }
 
 type Declarations = readonly (readonly [property: string, value: string])[];

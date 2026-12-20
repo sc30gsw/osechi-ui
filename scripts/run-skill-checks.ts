@@ -148,7 +148,11 @@ async function runBreak(
       const env = cleanEnvironment(
         step.run.tool === "vitest" || step.run.tool === "e2e" ? step.run.seed : undefined,
       );
+      const stepStarted = performance.now();
       const observed = await execute(step.run, worktreeDirectory, env);
+      console.log(
+        `check-step-seconds ${JSON.stringify({ skill, break: entry.name, step: index + 1, end: observed.end.kind, seconds: Math.round((performance.now() - stepStarted) / 1000) })}`,
+      );
       for (const verdict of verdictOf(step.expect, observed)) {
         problems.push(`${skill} break "${entry.name}" step ${index + 1}: ${verdict}`);
       }

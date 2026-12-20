@@ -31,6 +31,7 @@
     "scripts/vitest-project-scopes.ts",
     "scripts/chart-model.ts",
     "scripts/check-model.ts",
+    "scripts/check-ci-time-budget.ts",
     "scripts/write-migration.ts",
     "scripts/vendor-skill.ts",
     "scripts/run-skill-checks.ts",

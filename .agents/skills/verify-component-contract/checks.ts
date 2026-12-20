@@ -2,6 +2,7 @@ import { skillChecks } from "#/scripts/skill-checks.ts";
 
 const componentTests = [
   "packages/core/tests/box.test.tsx",
+  "packages/core/tests/carried-consumer-wins.test.tsx",
   "packages/core/tests/color-scheme.test.tsx",
   "packages/core/tests/colors.test.tsx",
   "packages/core/tests/component-contract.test.tsx",
@@ -43,6 +44,39 @@ export default skillChecks({
               { file: "packages/core/tests/colors.test.tsx", test: "the colour style props resolve a palette, its shade and the primary the way color does" },
             ],
             othersPass: true,
+          },
+        },
+      ],
+    },
+    {
+      name: "a carried part puts the carrier's consumer props under its own theme entry",
+      why: "A consumer's styles, vars and classes on Modal, Modal.Root, Tabs or Accordion must beat a theme entry keyed by the carried export, such as ModalContent.",
+      edits: [
+        {
+          file: "packages/core/src/part-sources.ts",
+          replace:
+            "    ...(as === undefined ? [] : [themeSource(as.component, as.as, as.from, as.theme)]),\n    themeSource(component, name, props, theme),\n    ...(as === undefined ? [] : [givenSource(as.from, as.as, as.theme)]),\n    givenSource(props, name, theme),",
+          with: "    ...(as === undefined\n      ? []\n      : [\n          themeSource(as.component, as.as, as.from, as.theme),\n          givenSource(as.from, as.as, as.theme),\n        ]),\n    themeSource(component, name, props, theme),\n    givenSource(props, name, theme),",
+        },
+      ],
+      steps: [
+        {
+          run: { tool: "vitest", files: ["packages/core/tests/carried-consumer-wins.test.tsx"] },
+          expect: {
+            fail: [
+              {
+                file: "packages/core/tests/carried-consumer-wins.test.tsx",
+                test: "a consumer's styles, vars and classes on Modal or Modal.Root beat a theme entry for ModalContent",
+              },
+              {
+                file: "packages/core/tests/carried-consumer-wins.test.tsx",
+                test: "a consumer's styles, vars and classes on Tabs beat a theme entry for TabsTab",
+              },
+              {
+                file: "packages/core/tests/carried-consumer-wins.test.tsx",
+                test: "a consumer's styles, vars and classes on Accordion beat a theme entry for AccordionItem",
+              },
+            ],
           },
         },
       ],

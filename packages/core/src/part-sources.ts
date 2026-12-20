@@ -62,13 +62,9 @@ function sourcesOf(
 ): readonly Source[] {
   const as = carriedAs(carried(), name);
   return [
-    ...(as === undefined
-      ? []
-      : [
-          themeSource(as.component, as.as, as.from, as.theme),
-          givenSource(as.from, as.as, as.theme),
-        ]),
+    ...(as === undefined ? [] : [themeSource(as.component, as.as, as.from, as.theme)]),
     themeSource(component, name, props, theme),
+    ...(as === undefined ? [] : [givenSource(as.from, as.as, as.theme)]),
     givenSource(props, name, theme),
   ];
 }

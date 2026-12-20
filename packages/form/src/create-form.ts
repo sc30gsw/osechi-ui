@@ -1,6 +1,6 @@
 import { createEffect, getOwner, onCleanup } from "solid-js";
 import { checkFormName, listenForActions } from "#/src/internal-actions.ts";
-import { boundInput } from "#/src/internal-input.ts";
+import { boundInput, createInputNodes } from "#/src/internal-input.ts";
 import {
   changeListAt,
   type ListOperation,
@@ -13,9 +13,9 @@ import { filterErrors, getStatus, isError, updatedDirty } from "#/src/internal-s
 import { isThenable, thenOrNow } from "#/src/internal-outcome.ts";
 import { createRuns } from "#/src/internal-runs.ts";
 import {
+  createResumes,
   focusFirstOf,
   formOf,
-  submitNatively,
   submitterOf,
   wouldSubmit,
 } from "#/src/internal-submit.ts";
@@ -101,12 +101,6 @@ function withoutKey<Value>(record: Readonly<Record<string, Value>>, key: string)
   return Object.fromEntries(Object.entries(record).filter(([own]) => own !== key));
 }
 
-const following = 4;
-
-function inDocumentOrder(left: Node, right: Node): number {
-  return left.compareDocumentPosition(right) & following ? -1 : 1;
-}
-
 function mergedProps(props: InputProps, extra: object | undefined | void): InputProps {
   return extra ? Object.defineProperties(props, Object.getOwnPropertyDescriptors(extra)) : props;
 }
@@ -181,22 +175,17 @@ export function createForm<Values extends object, TransformedValues>(
   const runs = createRuns(staged, seesSame);
   const { advance } = runs;
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
-  const resumes = new Set<ReturnType<typeof setTimeout>>();
+  const resumes = createResumes();
 
   const clearTimer = (path: string) => {
     clearTimeout(timers.get(path));
     timers.delete(path);
   };
 
-  const dropResumes = () => {
-    for (const timer of resumes) clearTimeout(timer);
-    resumes.clear();
-  };
-
   const stopAll = () => {
     runs.stop();
     for (const path of Array.from(timers.keys())) clearTimer(path);
-    dropResumes();
+    resumes.drop();
   };
 
   const owner = getOwner();
@@ -420,34 +409,10 @@ export function createForm<Values extends object, TransformedValues>(
     advance({ kind: "submitted" });
   };
 
-  const resuming = new Set<Element>();
-
-  const resume = (root: Element, submitter: Element | undefined) => {
-    resuming.add(root);
-    try {
-      submitNatively(root, submitter);
-    } finally {
-      resuming.delete(root);
-    }
-  };
-
-  const resumeLater = (
-    root: Element | undefined,
-    submitter: Element | undefined,
-    values: Values,
-  ) => {
-    if (root === undefined) return;
-    const timer = setTimeout(() => {
-      resumes.delete(timer);
-      if (isDeepEqual(values, state().values)) resume(root, submitter);
-    }, 0);
-    resumes.add(timer);
-  };
-
   const onSubmit: FormReturn["onSubmit"] = (handleSubmit, handleFailure) => (event) => {
     const root = formOf(event);
-    if (event?.type === "submit" && root !== undefined && resuming.delete(root)) return;
-    dropResumes();
+    if (event?.type === "submit" && resumes.skips(root)) return;
+    resumes.drop();
     const prevents = options?.onSubmitPreventDefault ?? "always";
     const submits = wouldSubmit(event);
     const submitter = submitterOf(event, root);
@@ -465,7 +430,8 @@ export function createForm<Values extends object, TransformedValues>(
         return undefined;
       }
       const handled = handleSubmit(form.getTransformedValues(values), event);
-      if (waited && submits && prevents !== "always") resumeLater(root, submitter, values);
+      if (waited && submits && prevents !== "always")
+        resumes.later(root, submitter, () => isDeepEqual(values, state().values));
       return handled;
     };
     const pending: { outcome: unknown } = { outcome: undefined };
@@ -482,23 +448,7 @@ export function createForm<Values extends object, TransformedValues>(
 
   const valueAt = (path: string) => getPath(path, staged.view().values);
 
-  const nodes = new Map<string, WeakRef<HTMLElement>[]>();
-
-  const elementsAt = (path: string) =>
-    (nodes.get(path) ?? []).flatMap((bound) => bound.deref() ?? []);
-
-  const bindNode = (path: string) => (node: HTMLElement) => {
-    nodes.set(
-      path,
-      [...elementsAt(path), node].map((element) => new WeakRef(element)),
-    );
-  };
-
-  const getInputNode = (path: string) =>
-    elementsAt(path)
-      .filter((node) => node.isConnected)
-      .toSorted(inDocumentOrder)
-      .at(0) ?? null;
+  const nodes = createInputNodes();
 
   const getInputProps = (path: string, inputOptions?: GetInputPropsOptions): InputProps => {
     const type = inputOptions?.type ?? "input";
@@ -524,7 +474,7 @@ export function createForm<Values extends object, TransformedValues>(
     );
     const props: InputProps = Object.assign(bound, {
       "data-path": dataPathOf(path),
-      ref: bindNode(path),
+      ref: nodes.bind(path),
     });
     return mergedProps(
       props,
@@ -635,7 +585,7 @@ export function createForm<Values extends object, TransformedValues>(
     },
     getInputProps: (path, inputOptions) =>
       getInputProps(path, inputOptions) as InputProps<FormPathValue<Values, typeof path>>,
-    getInputNode,
+    getInputNode: nodes.first,
     key: (path) => `${staged.view().formKey}-${path}`,
     watch: (path, subscriber) => {
       watchers.add(path, subscriber as FormFieldSubscriber<unknown>);

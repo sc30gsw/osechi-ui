@@ -6,12 +6,8 @@ export type Value = Literal | PlainData;
 
 export type PlainData = { readonly [key: string]: Value | null } | readonly (Value | null)[];
 
-export type Open = false | "text" | "number" | "text-or-number";
+export type FreeEntry = false | "text" | "number" | "text-or-number";
 
-/**
- * One public prop, as the generator serves it: the keys of its generated argType's control and
- * what its type tells beyond them.
- */
 export type PropSpec = {
   readonly name: string;
   readonly group: string;
@@ -23,7 +19,7 @@ export type PropSpec = {
   readonly options?: readonly Literal[];
   readonly defaultValue?: Literal;
   readonly literals: readonly Literal[];
-  readonly open: Open;
+  readonly open: FreeEntry;
   readonly scale?: string;
   readonly color?: { readonly palettes: readonly string[]; readonly shades: readonly string[] };
 };
@@ -32,7 +28,7 @@ export type ControlKind =
   | { readonly kind: "switch" }
   | { readonly kind: "segmented"; readonly options: readonly Literal[] }
   | { readonly kind: "select"; readonly options: readonly Literal[]; readonly unset: boolean }
-  | { readonly kind: "scale"; readonly steps: readonly string[]; readonly free: Open }
+  | { readonly kind: "scale"; readonly steps: readonly string[]; readonly free: FreeEntry }
   | {
       readonly kind: "color";
       readonly palettes: readonly string[];
@@ -43,7 +39,6 @@ export type ControlKind =
   | { readonly kind: "json" }
   | { readonly kind: "fixed" };
 
-/** A component, or a scene, of any props: the configurator gives it the props it is set to. */
 export type Renders = (props: never) => JSX.Element;
 
 export type Values = Readonly<Record<string, unknown>>;

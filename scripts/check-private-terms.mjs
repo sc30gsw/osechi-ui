@@ -52,10 +52,16 @@ function messageBeforeScissors(text) {
   return (scissorsAt === -1 ? lines : lines.slice(0, scissorsAt)).join("\n");
 }
 
-function stagedPaths() {
-  return git(["ls-files", "-z", "--cached"])
+function stagedEntries() {
+  return git(["ls-files", "-s", "-z", "--cached"])
     .split(nulByte)
-    .filter((path) => path.length > 0 && !filesWhoseHashesLookLikeWords.includes(path));
+    .filter((record) => record.length > 0)
+    .map((record) => {
+      const tab = record.indexOf("\t");
+      const [, oid = ""] = record.slice(0, tab).split(" ");
+      return { oid, path: record.slice(tab + 1) };
+    })
+    .filter(({ path }) => !filesWhoseHashesLookLikeWords.includes(path));
 }
 
 function contentsOfBatch(output, paths) {
@@ -77,22 +83,22 @@ function contentsOfBatch(output, paths) {
   return contents;
 }
 
-function stagedContents(paths) {
-  if (paths.length === 0) return [];
+function stagedContents(oids) {
+  if (oids.length === 0) return [];
   const args = ["cat-file", "--batch"];
   const run = gitRunBytes(args, {
-    input: Buffer.from(`${paths.map((path) => `:${path}`).join("\n")}\n`),
+    input: Buffer.from(`${oids.join("\n")}\n`),
   });
   if (run.status !== 0) {
     throw gitFailure(args, { ...run, stdout: run.stdout.toString("utf8") });
   }
-  return contentsOfBatch(run.stdout, paths);
+  return contentsOfBatch(run.stdout, oids);
 }
 
 function findingsInStagedFiles(terms) {
-  const paths = stagedPaths();
-  return stagedContents(paths).flatMap((content, index) => {
-    const path = paths[index] ?? "";
+  const entries = stagedEntries();
+  return stagedContents(entries.map(({ oid }) => oid)).flatMap((content, index) => {
+    const path = entries[index]?.path ?? "";
     if (content.includes(nulByte)) return [];
     return lineNumbersNamingATerm(content, terms).map((line) => `${masked(path, terms)}:${line}`);
   });

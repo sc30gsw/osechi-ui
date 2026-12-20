@@ -217,6 +217,24 @@ test("a staged file body names a term after a multi-byte line, and names one in 
   expect(result.stderr.toLowerCase()).not.toContain(madeUpTerm);
 });
 
+test("a staged file whose name holds a newline is checked, and a term in it is reported", () => {
+  const repository = temporaryDirectory();
+  gitInScratchRepository(repository, ["init", "-q"]);
+  const file = "notes\ndraft.txt";
+  writeFileSync(join(repository, file), "plain\n");
+  gitInScratchRepository(repository, ["add", "--", file]);
+
+  expect(check([], madeUpTerm, repository).status).toBe(0);
+
+  writeFileSync(join(repository, file), "plain\nmade like zorblax\n");
+  gitInScratchRepository(repository, ["add", "--", file]);
+  const result = check([], madeUpTerm, repository);
+
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain("draft.txt:2:");
+  expect(result.stderr.toLowerCase()).not.toContain(madeUpTerm);
+});
+
 test("the staged scan reads index blobs with git cat-file --batch", () => {
   const source = readFileSync(script, "utf8");
 

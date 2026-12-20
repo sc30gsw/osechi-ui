@@ -16,7 +16,7 @@ export async function lateRead<T>(
   }
 }
 
-export function pollEndedAtItsCut(cause: unknown): boolean {
+function pollEndedAtItsCut(cause: unknown): boolean {
   const text = cause instanceof Error ? cause.message : String(cause);
   return text.includes("expect.poll") && text.includes("timed out after");
 }

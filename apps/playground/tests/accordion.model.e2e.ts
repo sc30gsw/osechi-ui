@@ -2,10 +2,15 @@ import { afterEach, describe } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { accordionModel } from "../../../formal/accordion/setups.ts";
 import { checkedGraph } from "../../../scripts/formal/tlc.ts";
-import { accordionReplay } from "#/tests/support/accordion-replay.ts";
+import {
+  accordionReplay,
+  accordionReplays,
+  playgroundAccordions,
+} from "#/tests/support/accordion-replay.ts";
 import { replayGraph } from "#/tests/support/graph-replay.ts";
 import { manuallyOpenedTest as test } from "#/tests/support/e2e-playground.ts";
 import { consoleProblemsSinceLastAsked } from "#/tests/support/opening.ts";
+import { modelledAccordion } from "#/src/sections/accordion-setups.ts";
 
 afterEach(() => {
   expect(
@@ -14,17 +19,23 @@ afterEach(() => {
   ).toEqual([]);
 });
 
-const replay = accordionReplay(await checkedGraph(accordionModel), "user");
+const graph = await checkedGraph(accordionModel);
+const modelledPlayground = playgroundAccordions[0];
+if (modelledPlayground === undefined) {
+  throw new Error("the playground names no modelled accordion.");
+}
+const modelled = accordionReplay(graph, "user", modelledPlayground);
+const [shipping, returns] = modelledAccordion.items;
 
 describe(
   "the model of Accordion, replayed on the playground",
   { tags: ["rule:drive-generated-check-replay", "rule:restated-model-accordion-tied"] },
   () => {
-    test("reaches 7 states from the playground's start: every item closed with focus elsewhere, and each of Shipping and Returns focused with every item closed, Shipping open or Returns open", ({
+    test(`reaches 7 states from the playground's start: every item closed with focus elsewhere, and each of ${shipping.label} and ${returns.label} focused with every item closed, ${shipping.label} open or ${returns.label} open`, ({
       platform: _platform,
     }) => {
-      expect(replay.table.states.size).toBe(7);
+      expect(modelled.table.states.size).toBe(7);
     });
-    replayGraph(replay, test);
+    for (const replay of accordionReplays(graph, "user")) replayGraph(replay, test);
   },
 );

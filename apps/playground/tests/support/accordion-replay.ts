@@ -18,9 +18,12 @@ import {
   varsMatch,
 } from "../../../../scripts/formal/tla-value.ts";
 import {
+  accordionNames,
   accordionTestIds,
+  keptAccordion,
   modelledAccordion,
   accordionPanelOf,
+  type AccordionSetup,
 } from "#/src/sections/accordion-setups.ts";
 import { type GraphReplay, projected } from "#/tests/support/graph-replay.ts";
 import { opened } from "#/tests/support/opening.ts";
@@ -29,11 +32,29 @@ import { pressKey } from "#/tests/support/press-key.ts";
 import { repositoryRoot } from "../../../../scripts/repository-root.ts";
 import type { createAgent as CreateAgent } from "../../../../packages/core/src/headless.ts";
 
-const where = "the modelled accordion";
-const controls = `[data-testid="${accordionTestIds.modelled}"] [data-accordion-control]`;
-const labels = modelledAccordion.items.map(({ label }) => label);
-
 type Seen = { open: number[]; focused: number | null };
+
+type PlaygroundAccordion = {
+  setup: AccordionSetup;
+  testId: string;
+  name: string;
+  where: string;
+};
+
+export const playgroundAccordions: readonly PlaygroundAccordion[] = [
+  {
+    setup: modelledAccordion,
+    testId: accordionTestIds.modelled,
+    name: accordionNames.modelled,
+    where: "the modelled accordion",
+  },
+  {
+    setup: keptAccordion,
+    testId: accordionTestIds.kept,
+    name: accordionNames.kept,
+    where: "the kept accordion",
+  },
+];
 
 function controlIn(parameters: readonly TlaValue[]): number {
   const [index] = parameters;
@@ -48,54 +69,6 @@ function keyIn(parameters: readonly TlaValue[]) {
   return found;
 }
 
-function control(page: Page, index: number) {
-  return page.locator(controls).nth(index);
-}
-
-function seenOn(page: Page): Promise<Seen> {
-  return page
-    .locator(controls)
-    .evaluateAll((nodes) => ({
-      open: nodes.flatMap((node, index) =>
-        node.getAttribute("aria-expanded") === "true" ? [index] : [],
-      ),
-      focused: nodes.findIndex((node) => node === document.activeElement),
-    }))
-    .then(({ open, focused }) => ({ open, focused: focused === -1 ? null : focused }));
-}
-
-function shownPanels(page: Page): Promise<string[]> {
-  return Promise.all(
-    labels.map(async (label) =>
-      (await page.getByText(accordionPanelOf(label), { exact: true }).isVisible()) ? [label] : [],
-    ),
-  ).then((each) => each.flat());
-}
-
-async function agrees(page: Page, shown: Partial<Seen>): Promise<void> {
-  await expect
-    .poll(
-      async () => {
-        const seen = await seenOn(page);
-        return projected(seen, shown);
-      },
-      { timeout: 1_000, intervals: [50] },
-    )
-    .toEqual(shown);
-  const { open } = await seenOn(page);
-  await expect
-    .poll(() => shownPanels(page), { timeout: 2_000, intervals: [50] })
-    .toEqual(open.map((index) => labels[index]));
-}
-
-function named(index: number | null | undefined): string {
-  return index === null || index === undefined ? "no control" : (labels[index] ?? "no control");
-}
-
-const disabledPresses = modelledAccordion.items.flatMap(({ disabled }, index) =>
-  disabled ? [actionLabel("pressDisabledControl", [index])] : [],
-);
-
 const agentSets = "agentSets";
 const headless = `/@fs${realpathSync(join(repositoryRoot, "packages/core/dist/headless.js"))}`;
 
@@ -103,52 +76,109 @@ function itemsIn(parameters: readonly TlaValue[]): number[] {
   return parameters.map((parameter) => controlIn([parameter]));
 }
 
-async function agentSetsOn(page: Page, parameters: TlaValue[]): Promise<void> {
-  const values = itemsIn(parameters).map((index) => modelledAccordion.items[index]?.value);
-  const [first] = modelledAccordion.items;
-  const { ok, error } = await page.evaluate(
-    async ([module, item, request]) => {
-      const { createAgent }: { createAgent: typeof CreateAgent } = await import(module);
-      const agent = await createAgent();
-      const entry = agent
-        .snapshot()
-        .find(
-          (each) =>
-            each.component === "accordion" && JSON.stringify(each).includes(JSON.stringify(item)),
-        );
-      if (entry === undefined) throw new Error("the agent's snapshot has no modelled accordion.");
-      const result = await agent.act({
-        steps: [{ ref: entry.ref, action: "setValue", args: [request] }],
-      });
-      return { ok: result.ok, error: result.error?.message };
-    },
-    [headless, first?.value, values] as const,
-  );
-  const { open } = await seenOn(page);
-  expect(
-    { ok, shown: JSON.stringify(open) === JSON.stringify(itemsIn(parameters)) },
-    `the agent is told that its step took exactly when the accordion then shows what it asked for${error === undefined ? "" : `; it was told: ${error}`}`,
-  ).toEqual({ ok, shown: ok });
-}
-
 type Driver = "user" | "agent";
 
-function tableOf(graph: StateGraph) {
-  const start = initialStateWhere(graph, accordionModel, (vars) =>
-    varsMatch(vars, accordionStartOf(modelledAccordion)),
+export function accordionReplay(
+  graph: StateGraph,
+  driver: Driver,
+  playground: PlaygroundAccordion,
+): GraphReplay<Seen> {
+  const { setup, testId, name, where } = playground;
+  const controls = `[data-testid="${testId}"] [data-accordion-control]`;
+  const labels = setup.items.map(({ label }) => label);
+
+  function control(page: Page, index: number) {
+    return page.locator(controls).nth(index);
+  }
+
+  function seenOn(page: Page): Promise<Seen> {
+    return page
+      .locator(controls)
+      .evaluateAll((nodes) => ({
+        open: nodes.flatMap((node, index) =>
+          node.getAttribute("aria-expanded") === "true" ? [index] : [],
+        ),
+        focused: nodes.findIndex((node) => node === document.activeElement),
+      }))
+      .then(({ open, focused }) => ({ open, focused: focused === -1 ? null : focused }));
+  }
+
+  function shownPanels(page: Page): Promise<string[]> {
+    const accordion = page.locator(`[data-testid="${testId}"]`);
+    return Promise.all(
+      labels.map(async (label) =>
+        (await accordion.getByText(accordionPanelOf(label), { exact: true }).isVisible())
+          ? [label]
+          : [],
+      ),
+    ).then((each) => each.flat());
+  }
+
+  async function agrees(page: Page, shown: Partial<Seen>): Promise<void> {
+    await expect
+      .poll(
+        async () => {
+          const seen = await seenOn(page);
+          return projected(seen, shown);
+        },
+        { timeout: 1_000, intervals: [50] },
+      )
+      .toEqual(shown);
+    const { open } = await seenOn(page);
+    await expect
+      .poll(() => shownPanels(page), { timeout: 2_000, intervals: [50] })
+      .toEqual(open.map((index) => labels[index]));
+  }
+
+  function named(index: number | null | undefined): string {
+    return index === null || index === undefined ? "no control" : (labels[index] ?? "no control");
+  }
+
+  const disabledPresses = setup.items.flatMap(({ disabled }, index) =>
+    disabled ? [actionLabel("pressDisabledControl", [index])] : [],
   );
-  return stepTable(graph, start, (vars) => ({
-    open: numbersIn(vars.open, where),
-    focused: indexOrNoneIn(vars.focused, where),
-  }));
-}
 
-const agentRequests = [
-  actionLabel(agentSets),
-  ...modelledAccordion.items.map((_, index) => actionLabel(agentSets, [index])),
-];
+  async function agentSetsOn(page: Page, parameters: TlaValue[]): Promise<void> {
+    const values = itemsIn(parameters).map((index) => setup.items[index]?.value);
+    const { ok, error } = await page.evaluate(
+      async ([module, accordionName, request]) => {
+        const { createAgent }: { createAgent: typeof CreateAgent } = await import(module);
+        const agent = await createAgent();
+        const entry = agent
+          .snapshot()
+          .find((each) => each.component === "accordion" && each.label === accordionName);
+        if (entry === undefined) {
+          throw new Error(`the agent's snapshot has no accordion named ${accordionName}.`);
+        }
+        const result = await agent.act({
+          steps: [{ ref: entry.ref, action: "setValue", args: [request] }],
+        });
+        return { ok: result.ok, error: result.error?.message };
+      },
+      [headless, name, values] as const,
+    );
+    const { open } = await seenOn(page);
+    expect(
+      { ok, shown: JSON.stringify(open) === JSON.stringify(itemsIn(parameters)) },
+      `the agent is told that its step took exactly when the accordion then shows what it asked for${error === undefined ? "" : `; it was told: ${error}`}`,
+    ).toEqual({ ok, shown: ok });
+  }
 
-export function accordionReplay(graph: StateGraph, driver: Driver): GraphReplay<Seen> {
+  function tableOf(from: StateGraph) {
+    const start = initialStateWhere(from, accordionModel, (vars) =>
+      varsMatch(vars, accordionStartOf(setup)),
+    );
+    return stepTable(from, start, (vars) => ({
+      open: numbersIn(vars.open, where),
+      focused: indexOrNoneIn(vars.focused, where),
+    }));
+  }
+
+  const agentRequests = [
+    actionLabel(agentSets),
+    ...setup.items.map((_, index) => actionLabel(agentSets, [index])),
+  ];
+
   const byTheUser = tableOf({
     ...graph,
     edges: graph.edges.filter(({ action }) => action !== agentSets),
@@ -157,7 +187,12 @@ export function accordionReplay(graph: StateGraph, driver: Driver): GraphReplay<
     name: where,
     table: driver === "user" ? byTheUser : tableOf(graph),
     actions: {
-      pressControl: (page, parameters) => control(page, controlIn(parameters)).click(),
+      pressControl: async (page, parameters) => {
+        const button = control(page, controlIn(parameters));
+        await button.click(
+          (await button.getAttribute("aria-disabled")) === "true" ? { force: true } : {},
+        );
+      },
       pressDisabledControl: (page, parameters) =>
         control(page, controlIn(parameters)).click({ force: true }),
       ...(driver === "agent" ? { [agentSets]: agentSetsOn } : {}),
@@ -205,4 +240,8 @@ export function accordionReplay(graph: StateGraph, driver: Driver): GraphReplay<
       return `press ${keyIn(parameters)}`;
     },
   };
+}
+
+export function accordionReplays(graph: StateGraph, driver: Driver): GraphReplay<Seen>[] {
+  return playgroundAccordions.map((playground) => accordionReplay(graph, driver, playground));
 }

@@ -15,6 +15,7 @@ export function state(vars: StopVars): Record<string, string> {
 
 export function step(action: string): string {
   if (action === "change") return "the component sets another colour scheme";
+  if (action === "serverChange") return "the component sets another colour scheme on the server";
   if (action === "settle") return "the browser has applied the new scheme";
   if (action === "unmount") return "the component leaves the page";
   if (action === "mount") return "the component comes back";

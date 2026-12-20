@@ -7,7 +7,7 @@ const differential = "tests/formal-differential.test.ts";
 const page = "apps/playground/tests/transition-stop.model.e2e.ts";
 const stopper = "packages/core/src/transition-stopper.ts";
 const replay =
-  "the transition stop model takes, from each state it reaches, the state that the kernel in packages/core/src/transition-stop.ts gives for a mount, a change, a settle and an unmount";
+  "the transition stop model takes, from each state it reaches, the state that the kernel in packages/core/src/transition-stop.ts gives for a mount, a change, a change on the server, a settle and an unmount";
 
 export default skillChecks({
   run: [
@@ -19,7 +19,13 @@ export default skillChecks({
     {
       name: "the stopper ignores a change",
       why: "A change through createColorScheme turns the page's transitions off for a component on the page with keepTransitions off, which the stopper does by stepping the kernel.",
-      edits: [{ file: stopper, replace: '      if (!isServer) apply("change");', with: "      if (isServer) apply(\"change\");" }],
+      edits: [
+        {
+          file: stopper,
+          replace: '      apply(isServer ? "serverChange" : "change");',
+          with: "      return;",
+        },
+      ],
       steps: [
         {
           run: { tool: "e2e", files: [page], timeoutMs: 600_000 },
@@ -40,8 +46,9 @@ export default skillChecks({
       edits: [
         {
           file: kernel,
-          replace: '  if (event === "change") return stop.alive && !stop.keeps ? { ...stop, stopped: true } : stop;',
-          with: '  if (event === "change") return stop.alive ? { ...stop, stopped: true } : stop;',
+          replace:
+            '    case "change":\n      return stop.alive && !stop.keeps ? { ...stop, stopped: true } : stop;',
+          with: '    case "change":\n      return stop.alive ? { ...stop, stopped: true } : stop;',
         },
       ],
       steps: [
@@ -57,8 +64,26 @@ export default skillChecks({
       edits: [
         {
           file: kernel,
-          replace: '  if (event === "change") return stop.alive && !stop.keeps ? { ...stop, stopped: true } : stop;',
-          with: '  if (event === "change") return !stop.keeps ? { ...stop, stopped: true } : stop;',
+          replace:
+            '    case "change":\n      return stop.alive && !stop.keeps ? { ...stop, stopped: true } : stop;',
+          with: '    case "change":\n      return !stop.keeps ? { ...stop, stopped: true } : stop;',
+        },
+      ],
+      steps: [
+        {
+          run: { tool: "vitest", files: [differential] },
+          expect: { fail: [{ file: differential, test: replay }] },
+        },
+      ],
+    },
+    {
+      name: "a change on the server turns the transitions off",
+      why: "A change on the server turns nothing off, so the kernel leaves the stop as it was.",
+      edits: [
+        {
+          file: kernel,
+          replace: '    case "serverChange":\n      return stop;',
+          with: '    case "serverChange":\n      return stop.alive && !stop.keeps ? { ...stop, stopped: true } : stop;',
         },
       ],
       steps: [
@@ -74,8 +99,8 @@ export default skillChecks({
       edits: [
         {
           file: kernel,
-          replace: '  if (event === "settle") return stop.stopped ? { ...stop, stopped: false } : stop;',
-          with: '  if (event === "settle") return stop;',
+          replace: '    case "settle":\n      return stop.stopped ? { ...stop, stopped: false } : stop;',
+          with: '    case "settle":\n      return stop;',
         },
       ],
       steps: [
@@ -91,8 +116,8 @@ export default skillChecks({
       edits: [
         {
           file: kernel,
-          replace: "  return { ...stop, alive: false, stopped: false };",
-          with: "  return { ...stop, alive: false };",
+          replace: '    case "unmount":\n      return { ...stop, alive: false, stopped: false };',
+          with: '    case "unmount":\n      return { ...stop, alive: false };',
         },
       ],
       steps: [

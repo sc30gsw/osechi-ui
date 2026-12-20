@@ -2,7 +2,7 @@ import { flush } from "solid-js";
 import * as fc from "fast-check";
 import { expect, test } from "vite-plus/test";
 import { createField, type CreateFieldReturn } from "#/src/index.ts";
-import { mount, unmount } from "#/tests/support/harness.ts";
+import { mount, settleMicrotasks, unmount } from "#/tests/support/harness.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 
 type Settings = { validateOnChange: boolean; validateOnBlur: boolean; clearErrorOnChange: boolean };
@@ -54,10 +54,6 @@ function command(
     },
     toString: () => label,
   };
-}
-
-async function settleMicrotasks(): Promise<void> {
-  for (const _round of Array.from({ length: 8 })) await Promise.resolve();
 }
 
 function changed(model: Model, value: string): void {

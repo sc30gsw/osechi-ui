@@ -1,9 +1,9 @@
 import { getOwner, onCleanup } from "solid-js";
 import { boundInput } from "#/src/internal-input.ts";
-import { isThenable } from "#/src/internal-outcome.ts";
+import { createRuns } from "#/src/internal-runs.ts";
 import { createStaged } from "#/src/internal-staged.ts";
 import { isError } from "#/src/internal-status.ts";
-import { idleTiming, type Timing, timingAfter, type TimingEvent } from "#/src/internal-timing.ts";
+import { idleTiming, type Timing, timingAfter } from "#/src/internal-timing.ts";
 import { messageOf, runRule } from "#/src/internal-validate.ts";
 import {
   type CreateFieldInput,
@@ -77,62 +77,44 @@ export function createField<Value, Type extends GetInputPropsType = "input">(
     viewOf,
   );
   const state = staged.read;
-  const run: { controller?: AbortController; newest?: Promise<FormError | null> } = {};
-  const lifetime = { disposed: false };
+  const runs = createRuns(staged, (shown, next) => validatingIn(shown) === validatingIn(next));
+  const run: { newest?: Promise<FormError | null> } = {};
 
   const stop = () => {
-    run.controller?.abort();
-    run.controller = undefined;
+    runs.stop();
     run.newest = undefined;
   };
 
   const owner = getOwner();
   if (owner !== null) {
     onCleanup(() => {
-      lifetime.disposed = true;
-      stop();
+      run.newest = undefined;
     });
   }
-
-  const advance = (event: TimingEvent, unseen = false): boolean => {
-    if (lifetime.disposed) return false;
-    const step = timingAfter(state().timing, event);
-    const patch = { timing: step.timing };
-    const seen = validatingIn(staged.published().timing) !== validatingIn(step.timing);
-    if (unseen || !seen) staged.stage(patch);
-    else staged.write(patch);
-    return step.current;
-  };
 
   const setError = (error: RuleResult) => {
     staged.write({ error: errorOf(error) });
   };
 
   const validate = (): Promise<FormError | null> => {
-    if (lifetime.disposed) return Promise.resolve(state().error);
+    if (runs.disposed()) return Promise.resolve(state().error);
     const rule = options.validate ?? (() => null);
-    run.controller?.abort();
-    const controller = new AbortController();
-    run.controller = controller;
-    const outcome = runRule((_at, value, _path, signal) => rule(value as Value, signal), "", {
-      values: state().value,
-      resolve: options.resolveValidationError ?? messageOf,
-      signal: controller.signal,
-    });
-    advance({ kind: "start" }, !isThenable(outcome));
-    const ticket = state().timing.issued;
-    const settle = (result: RuleResult): FormError | null | Promise<FormError | null> => {
-      if (!advance({ kind: "settle", ticket })) return run.newest ?? state().error;
-      run.controller = undefined;
-      setError(result);
-      return state().error;
-    };
-    const settled = isThenable(outcome)
-      ? Promise.resolve(outcome).then(settle, (error: unknown) => {
-          advance({ kind: "settle", ticket });
-          throw error;
-        })
-      : Promise.resolve(settle(outcome));
+    const settled = Promise.resolve(
+      runs.run<RuleResult, FormError | null | Promise<FormError | null>>(
+        undefined,
+        (signal) =>
+          runRule((_at, value, _path, signal) => rule(value as Value, signal), "", {
+            values: state().value,
+            resolve: options.resolveValidationError ?? messageOf,
+            signal,
+          }),
+        (result) => {
+          setError(result);
+          return state().error;
+        },
+        () => run.newest ?? state().error,
+      ),
+    );
     run.newest = settled;
     return settled;
   };

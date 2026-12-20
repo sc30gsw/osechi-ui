@@ -81,12 +81,13 @@ function themeSourcesOf(
   name: string,
 ): readonly Source[] {
   const as = carriedAs(carried(), name);
+  const wrappedFrom = as === undefined ? undefined : wrappedThemeOf(as.from);
   const wrapped =
     as === undefined
       ? wrappedThemeSource(props, name, theme)
-      : as.wrappedTheme === undefined
+      : wrappedFrom === undefined
         ? undefined
-        : givenSource(as.wrappedTheme, as.as, as.theme);
+        : givenSource(wrappedFrom, as.as, as.theme);
   const own = themeSource(component, name, props, theme);
   return as === undefined
     ? [own, ...(wrapped === undefined ? [] : [wrapped])]

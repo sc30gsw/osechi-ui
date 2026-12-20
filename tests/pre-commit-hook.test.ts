@@ -4,7 +4,14 @@ import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { afterEach, expect, test } from "vite-plus/test";
 import { slowRuleFiles } from "#/scripts/commit-rules.ts";
-import { ceilingSeconds, commitSteps, runCommitSteps, type Step } from "#/scripts/pre-commit.ts";
+import {
+  type Ceiling,
+  ceilingSeconds,
+  commitSteps,
+  runCommitSteps,
+  type Step,
+} from "#/scripts/pre-commit.ts";
+import { jobsRunning, workflowAt } from "#/tests/support/workflows.ts";
 import { repositoryRoot } from "#/tests/support/workspace.ts";
 
 const temporary: string[] = [];
@@ -23,9 +30,9 @@ function nodeStep(name: string, source: string): Step {
   return { name, command: process.execPath, args: ["-e", source] };
 }
 
-async function run(steps: readonly Step[], ceilingMs: number) {
+async function run(steps: readonly Step[], ceiling: Ceiling) {
   const said: string[] = [];
-  const status = await runCommitSteps(steps, { ceilingMs, say: (line) => said.push(line) });
+  const status = await runCommitSteps(steps, { ceiling, say: (line) => said.push(line) });
   return { status, said: said.join("\n") };
 }
 
@@ -39,6 +46,9 @@ test(
     expect(ceilingSeconds).toBe(30);
     const words = commitSteps.flatMap(({ command, args }) => [command, ...args]);
     expect(words.filter((word) => word.includes("verify"))).toEqual([]);
+    expect(
+      jobsRunning(workflowAt(".github/workflows/ci.yml"), "node scripts/pre-commit.ts"),
+    ).toEqual(["static"]);
   },
 );
 
@@ -62,7 +72,7 @@ test(
         nodeStep("fails", "process.exit(3)"),
         nodeStep("never runs", `require("node:fs").writeFileSync(${JSON.stringify(marker)}, "")`),
       ],
-      10_000,
+      { ms: 10_000, refuses: true },
     );
 
     expect(status).toBe(1);
@@ -73,7 +83,7 @@ test(
 );
 
 test(
-  "a step still running at the ceiling is stopped with every process it started, and the commit is refused",
+  "where the ceiling refuses, as in CI, a step still running at it is stopped with every process it started, and the run is refused",
   { tags: ["rule:pre-commit-cheap-layers"] },
   async () => {
     const folder = scratchFolder();
@@ -87,7 +97,7 @@ test(
           `require("node:child_process").spawn(process.execPath, ["-e", ${JSON.stringify(grandchild)}], { stdio: "ignore" }); setTimeout(() => {}, 60000)`,
         ),
       ],
-      500,
+      { ms: 500, refuses: true },
     );
     const waited = Date.now() - started;
     await sleep(2000);
@@ -103,9 +113,27 @@ test(
   "the commit passes when every step passes within the ceiling",
   { tags: ["rule:pre-commit-cheap-layers"] },
   async () => {
-    const { status, said } = await run([nodeStep("one", ""), nodeStep("two", "")], 10_000);
+    const { status, said } = await run([nodeStep("one", ""), nodeStep("two", "")], {
+      ms: 10_000,
+      refuses: true,
+    });
 
     expect(status).toBe(0);
     expect(said).toMatch(/pre-commit: passed in \d+\.\d s of the 10 s ceiling/);
+  },
+);
+
+test(
+  "where the ceiling does not refuse, as on a busy contributor machine, a step past it finishes and the commit passes, saying it went over",
+  { tags: ["rule:pre-commit-cheap-layers"] },
+  async () => {
+    const { status, said } = await run([nodeStep("slow", "setTimeout(() => {}, 600)")], {
+      ms: 200,
+      refuses: false,
+    });
+
+    expect(status).toBe(0);
+    expect(said).toContain("pre-commit: slow passed");
+    expect(said).toMatch(/pre-commit: passed in \d+\.\d s, over the 0\.2 s ceiling/);
   },
 );

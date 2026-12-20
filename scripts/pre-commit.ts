@@ -10,6 +10,8 @@ export type Step = {
   readonly args: readonly string[];
 };
 
+export type Ceiling = { readonly ms: number; readonly refuses: boolean };
+
 type Ended =
   | { readonly kind: "exited"; readonly code: number }
   | { readonly kind: "killed"; readonly signal: string }
@@ -39,7 +41,7 @@ function stopGroup(pid: number | undefined, signal: NodeJS.Signals): void {
   }
 }
 
-function runStep(step: Step, deadline: number): Promise<Ended> {
+function runStep(step: Step, deadline: number | undefined): Promise<Ended> {
   return new Promise((resolve) => {
     const child = spawn(step.command, step.args, {
       cwd: repositoryRoot,
@@ -53,13 +55,16 @@ function runStep(step: Step, deadline: number): Promise<Ended> {
       for (const signal of forwardedSignals) process.off(signal, forward);
       resolve(ended);
     };
-    const timer = setTimeout(
-      () => {
-        stopGroup(child.pid, "SIGKILL");
-        settle({ kind: "over ceiling" });
-      },
-      Math.max(0, deadline - Date.now()),
-    );
+    const timer =
+      deadline === undefined
+        ? undefined
+        : setTimeout(
+            () => {
+              stopGroup(child.pid, "SIGKILL");
+              settle({ kind: "over ceiling" });
+            },
+            Math.max(0, deadline - Date.now()),
+          );
     child.on("error", () => settle({ kind: "exited", code: 127 }));
     child.on("exit", (code, signal) =>
       settle(code === null ? { kind: "killed", signal: String(signal) } : { kind: "exited", code }),
@@ -73,18 +78,18 @@ function seconds(ms: number): string {
 
 export async function runCommitSteps(
   steps: readonly Step[],
-  { ceilingMs, say }: { readonly ceilingMs: number; readonly say: (line: string) => void },
+  { ceiling, say }: { readonly ceiling: Ceiling; readonly say: (line: string) => void },
 ): Promise<number> {
   const started = Date.now();
-  const deadline = started + ceilingMs;
-  const ceiling = `${ceilingMs / 1000} s ceiling`;
+  const deadline = ceiling.refuses ? started + ceiling.ms : undefined;
+  const limit = `${ceiling.ms / 1000} s ceiling`;
   for (const step of steps) {
     const stepStarted = Date.now();
     const ended = await runStep(step, deadline);
     const took = `${seconds(Date.now() - stepStarted)} s`;
     if (ended.kind === "over ceiling") {
       say(
-        `pre-commit: ${step.name} was still running at the ${ceiling}, so it was stopped and the commit refused. The hook runs only checks that fit in ${ceiling} (Q379): move the slow check out of scripts/pre-commit.ts or scripts/commit-rules.ts, or make it faster.`,
+        `pre-commit: ${step.name} was still running at the ${limit}, so it was stopped and the run refused. The hook runs only checks that fit in the ${limit} (Q379): move the slow check out of scripts/pre-commit.ts or scripts/commit-rules.ts, or make it faster.`,
       );
       return 1;
     }
@@ -98,13 +103,18 @@ export async function runCommitSteps(
     }
     say(`pre-commit: ${step.name} passed in ${took}.`);
   }
-  say(`pre-commit: passed in ${seconds(Date.now() - started)} s of the ${ceiling}.`);
+  const took = Date.now() - started;
+  say(
+    took > ceiling.ms
+      ? `pre-commit: passed in ${seconds(took)} s, over the ${limit} (Q379). CI runs this hook and refuses it past the ceiling; on a busy machine that is expected.`
+      : `pre-commit: passed in ${seconds(took)} s of the ${limit}.`,
+  );
   return 0;
 }
 
 if (import.meta.main) {
   process.exitCode = await runCommitSteps(commitSteps, {
-    ceilingMs: ceilingSeconds * 1000,
+    ceiling: { ms: ceilingSeconds * 1000, refuses: Boolean(process.env.CI) },
     say: (line) => process.stderr.write(`${line}\n`),
   });
 }

@@ -23,9 +23,23 @@ const { appendFileSync, existsSync, readFileSync, readdirSync, writeFileSync } =
 const { join } = require("node:path");
 if (process.argv[2] === "exec") {
   appendFileSync(join(__dirname, "vp.calls"), process.cwd() + " " + process.argv.slice(2).join(" ") + "\\n");
+  if (process.env.TMPDIR) {
+    appendFileSync(join(process.env.TMPDIR, "vp.calls"), process.cwd() + " " + process.argv.slice(2).join(" ") + "\\n");
+  }
+  process.exit(0);
+}
+const versionFile = join(__dirname, "vp.version");
+const version = existsSync(versionFile) ? readFileSync(versionFile, "utf8").trim() : "0.0.0";
+if (process.argv[2] === "--version") {
+  console.log("vp v" + version);
   process.exit(0);
 }
 appendFileSync(join(__dirname, "path.first"), process.env.PATH.split(":")[0] + "\\n");
+appendFileSync(join(__dirname, "vp.version.ran"), version + "\\n");
+if (process.env.TMPDIR) {
+  appendFileSync(join(process.env.TMPDIR, "path.first"), process.env.PATH.split(":")[0] + "\\n");
+  appendFileSync(join(process.env.TMPDIR, "vp.version.ran"), version + "\\n");
+}
 const [, , , , ...args] = process.argv;
 let filtered = false;
 let passWithNoTests = false;
@@ -78,9 +92,29 @@ process.exit(failed || (tests.length === 0 && !passWithNoTests) ? 1 : 0);
 
 const pnpmStandIn = `#!/bin/sh
 echo "$*" >> "$(dirname "$0")/pnpm.calls"
+if [ "$1" = "config" ] && [ "$2" = "list" ]; then
+  pin=0.0.0
+  if [ -f package.json ]; then
+    pin=$(sed -n 's/.*"packageManager": *"pnpm@\\([^"]*\\)".*/\\1/p' package.json | head -n 1)
+    [ -n "$pin" ] || pin=0.0.0
+  fi
+  printf '{"userAgent":"pnpm/%s npm/? node/? linux x64"}\\n' "$pin"
+  exit 0
+fi
 if grep -q "unresolvable" pnpm-lock.yaml; then
   echo "ERR_PNPM_NO_MATCHING_VERSION No version of a matches" >&2
   exit 1
+fi
+if [ -f pnpm-lock.yaml ]; then
+  mkdir -p node_modules/.bin node_modules/vite-plus
+  pin=0.0.0
+  if [ -f pnpm-workspace.yaml ]; then
+    pin=$(awk '/vite-plus:/ { print $2; exit }' pnpm-workspace.yaml)
+  fi
+  cp "$(command -v vp)" node_modules/.bin/vp
+  chmod +x node_modules/.bin/vp
+  printf '%s\\n' "$pin" > node_modules/.bin/vp.version
+  printf '{"version":"%s"}\\n' "$pin" > node_modules/vite-plus/package.json
 fi
 `;
 
@@ -94,6 +128,7 @@ type CheckRun = {
   readonly installs: readonly string[];
   readonly browserInstalls: readonly string[];
   readonly pathFirsts: readonly string[];
+  readonly vpVersions: readonly string[];
   readonly stdout: string;
   readonly stderr: string;
 };
@@ -143,6 +178,7 @@ async function inScratchRepository(
       writeFileSync(join(bin, name), text);
       chmodSync(join(bin, name), 0o755);
     }
+    writeFileSync(join(bin, "vp.version"), "9.9.9\n");
     const git = (...args: string[]) => gitInScratchRepository(repository, args).trim();
     const commit = (subject: string, change: Change) => {
       for (const [path, text] of Object.entries(change)) {
@@ -173,16 +209,18 @@ async function inScratchRepository(
       const calls = join(bin, "pnpm.calls");
       const installs = existsSync(calls) ? readFileSync(calls, "utf8").trim().split("\n") : [];
       rmSync(calls, { force: true });
-      const browserCalls = join(bin, "vp.calls");
-      const browserInstalls = existsSync(browserCalls)
-        ? readFileSync(browserCalls, "utf8").trim().split("\n")
-        : [];
-      rmSync(browserCalls, { force: true });
-      const pathFirstRecord = join(bin, "path.first");
-      const pathFirsts = existsSync(pathFirstRecord)
-        ? readFileSync(pathFirstRecord, "utf8").trim().split("\n")
-        : [];
-      rmSync(pathFirstRecord, { force: true });
+      const recorded = (name: string): string[] => {
+        const fromTmp = join(root, "tmp", name);
+        const fromBin = join(bin, name);
+        const path = existsSync(fromTmp) ? fromTmp : fromBin;
+        const lines = existsSync(path) ? readFileSync(path, "utf8").trim().split("\n") : [];
+        rmSync(fromTmp, { force: true });
+        rmSync(fromBin, { force: true });
+        return lines.length === 1 && lines[0] === "" ? [] : lines;
+      };
+      const browserInstalls = recorded("vp.calls");
+      const pathFirsts = recorded("path.first");
+      const vpVersions = recorded("vp.version.ran");
       return {
         status: run.status,
         held: subjectsIn(run.stdout, (line) => !line.includes(": skipped, because")),
@@ -191,6 +229,7 @@ async function inScratchRepository(
         installs,
         browserInstalls,
         pathFirsts,
+        vpVersions,
         stdout: run.stdout,
         stderr: run.stderr,
       };
@@ -269,6 +308,32 @@ test(
         expect(first).toMatch(/osechi-fails-first-\d+-[^/]+\/node_modules\/\.bin$/);
       }
     });
+  },
+);
+
+test(
+  "the check runs each commit's tests with the vp that commit pins, not a mismatched vp from the job",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    await inScratchRepository(
+      {
+        ...brokenSources,
+        "package.json": `${JSON.stringify({ packageManager: "pnpm@12.29.0" })}\n`,
+        "pnpm-lock.yaml": "lockfileVersion: 9\n",
+        "pnpm-workspace.yaml": "catalog:\n  vite-plus: 1.10.0\n",
+      },
+      ({ base, commit, check }) => {
+        const head = commit("fix: a", {
+          "src/a.ts": "fixed\n",
+          "tests/a.test.ts": testOf({ "a is fixed": "src/a.ts has fixed" }),
+        });
+        const run = check(base, head);
+
+        expect(run.vpVersions.length).toBeGreaterThan(0);
+        expect(run.vpVersions.every((version) => version === "1.10.0")).toBe(true);
+        expect(run).toMatchObject({ status: 0, held: ["fix: a"], flagged: [] });
+      },
+    );
   },
 );
 

@@ -22,21 +22,18 @@ type Reading = { receipts: Receipt[]; unreadable?: string };
 
 function receiptsOfRun(run: number): Reading {
   try {
-    const jobs = ghApiJson(`repos/{owner}/{repo}/actions/runs/${run}/jobs`, [
-      "-X",
-      "GET",
-      "-f",
-      "per_page=100",
-    ]);
+    const jobs = ghApiJson(`repos/{owner}/{repo}/actions/runs/${run}/jobs`, {
+      flags: ["-X", "GET", "-f", "per_page=100"],
+    });
     const job = receiptsJobIdOf(jobs);
     return {
       receipts:
         job === undefined
           ? []
           : receiptsInLog(
-              ghApiText(`repos/{owner}/{repo}/actions/jobs/${job}/logs`, [
-                "--allow-escape-sequences",
-              ]),
+              ghApiText(`repos/{owner}/{repo}/actions/jobs/${job}/logs`, {
+                flags: ["--allow-escape-sequences"],
+              }),
             ),
     };
   } catch (error) {
@@ -50,15 +47,17 @@ function receiptsOfRun(run: number): Reading {
 function runsOf(filters: readonly string[]): number[] {
   const found: number[] = [];
   for (let page = 1; page <= pagesToRead; page += 1) {
-    const answer = ghApiJson(`repos/{owner}/{repo}/actions/workflows/${skillChecksWorkflow}/runs`, [
-      "-X",
-      "GET",
-      ...filters.flatMap((filter) => ["-f", filter]),
-      "-f",
-      `per_page=${pageSize}`,
-      "-f",
-      `page=${page}`,
-    ]);
+    const answer = ghApiJson(`repos/{owner}/{repo}/actions/workflows/${skillChecksWorkflow}/runs`, {
+      flags: [
+        "-X",
+        "GET",
+        ...filters.flatMap((filter) => ["-f", filter]),
+        "-f",
+        `per_page=${pageSize}`,
+        "-f",
+        `page=${page}`,
+      ],
+    });
     found.push(...runIdsOf(answer, mayHoldReceipts));
     if (runIdsOf(answer).length < pageSize) break;
   }

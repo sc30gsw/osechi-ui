@@ -22,7 +22,7 @@ import {
 import { ownershipOf } from "#/src/part-ownership.ts";
 import {
   type CompiledPart,
-  givenPartStyle,
+  givenPartStyles,
   partClass,
   partStyle,
   type PartStyling,
@@ -41,10 +41,8 @@ import {
   inOrder,
   mergedStyle,
   objectStyleOf,
-  partsOf,
   type Style,
   styleOf,
-  varsOf,
   withConsumerStyle,
 } from "#/src/styles-api.ts";
 import { useTheme } from "#/src/theme-context.ts";
@@ -289,13 +287,7 @@ export function createParts(
           },
           get styles() {
             if (props.styles === undefined && props.vars === undefined) return undefined;
-            const named = [
-              ...Object.keys(partsOf(props.styles, theme(), props)),
-              ...Object.keys(varsOf(props.vars, theme(), props)),
-            ];
-            return Object.fromEntries(
-              [...new Set(named)].map((part) => [part, givenPartStyle(props, part, theme)]),
-            );
+            return givenPartStyles(props, theme());
           },
         }
       : {

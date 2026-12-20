@@ -100,7 +100,14 @@ export function AccordionPanel(rawProps: AccordionPanelProps) {
   const present = () => open() || shown();
   const { root, part } = accordion.behaviour.bind(
     createParts("AccordionPanel", styles, props, {
-      keep: ["keepMounted", "keepMountedMode", "onTransitionStart", "onTransitionEnd", "children"],
+      keep: [
+        "keepMounted",
+        "keepMountedMode",
+        "onTransitionStart",
+        "onTransitionEnd",
+        "style",
+        "children",
+      ],
       own: {
         get id() {
           return partId(accordion.baseId(), "panel", item.value());

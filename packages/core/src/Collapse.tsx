@@ -132,6 +132,7 @@ export function Collapse(rawProps: CollapseProps) {
         "keepMountedMode",
         "onTransitionStart",
         "onTransitionEnd",
+        "style",
         "children",
       ],
       mod: () => ({

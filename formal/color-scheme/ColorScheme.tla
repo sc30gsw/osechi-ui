@@ -59,8 +59,11 @@ setAuto ==
 
 toggle ==
   /\ Accepted
-  /\ stored' = IF Shown = "light" THEN "dark" ELSE "light"
-  /\ written' = IF read THEN ComputedOf(IF Shown = "light" THEN "dark" ELSE "light") ELSE written
+  /\ LET current ==
+       IF read THEN Shown
+       ELSE ComputedOf(IF force # "none" THEN force ELSE default)
+     IN /\ stored' = IF current = "light" THEN "dark" ELSE "light"
+        /\ written' = IF read THEN ComputedOf(IF current = "light" THEN "dark" ELSE "light") ELSE written
   /\ UNCHANGED <<default, force, prefersDark, read>>
 
 clear ==

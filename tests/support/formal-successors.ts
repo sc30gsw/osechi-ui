@@ -914,6 +914,7 @@ export function colorSchemeSuccessors(vars: Vars): Successor[] {
   const prefersDark = booleanIn(vars.prefersDark, where);
   const read = booleanIn(vars.read, where);
   const shown = shownScheme(force, stored, fallback, prefersDark);
+  const heldForToggle = shownScheme(force, read ? stored : undefined, fallback, prefersDark);
   const writeIfRead = (
     nextForce: WrittenColorScheme | undefined,
     nextStored: HeldColorScheme | undefined,
@@ -934,8 +935,8 @@ export function colorSchemeSuccessors(vars: Vars): Successor[] {
           after("setDark", { stored: "dark", written: writeIfRead(force, "dark", prefersDark) }),
           after("setAuto", { stored: "auto", written: writeIfRead(force, "auto", prefersDark) }),
           after("toggle", {
-            stored: shown === "light" ? "dark" : "light",
-            written: writeIfRead(force, shown === "light" ? "dark" : "light", prefersDark),
+            stored: heldForToggle === "light" ? "dark" : "light",
+            written: writeIfRead(force, heldForToggle === "light" ? "dark" : "light", prefersDark),
           }),
           after("clear", { stored: fallback, written: writeIfRead(force, fallback, prefersDark) }),
         ]

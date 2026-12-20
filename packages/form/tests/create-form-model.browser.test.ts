@@ -2,7 +2,7 @@ import { flush } from "solid-js";
 import * as fc from "fast-check";
 import { expect, test, vi } from "vite-plus/test";
 import { createForm, type CreateFormReturn } from "#/src/index.ts";
-import { mount, unmount } from "#/tests/support/harness.ts";
+import { mount, settleMicrotasks, unmount } from "#/tests/support/harness.ts";
 import { assertProperty } from "../../../tests/support/properties.ts";
 
 type Values = { name: string; tags: string[] };
@@ -340,10 +340,6 @@ type TimingModel = {
   failed: { name: string }[];
   handlers: number;
 };
-
-async function settleMicrotasks(): Promise<void> {
-  for (const _round of Array.from({ length: 12 })) await Promise.resolve();
-}
 
 function observeTiming(model: TimingModel, { form, succeeded, failed }: TimingReal): void {
   expect(form.getValues(), "the values").toStrictEqual({ name: model.name });

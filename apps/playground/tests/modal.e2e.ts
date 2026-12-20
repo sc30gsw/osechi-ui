@@ -18,7 +18,7 @@ function modalOn(hydrated: Browser) {
     opener,
     isOpen: () => dialog.evaluate((node) => node.matches(":popover-open")),
     open: () => opener.click(),
-    click: (name: string) => page.getByRole("button", { name, exact: true }).click(),
+    clickButton: (name: string) => page.getByRole("button", { name, exact: true }).click(),
   };
 }
 
@@ -28,7 +28,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     hydrated,
   }) => {
     await focusOn(browser, "modal", component);
-    const { page, dialog, isOpen, opener, click } = modalOn(hydrated);
+    const { page, dialog, isOpen, opener, clickButton } = modalOn(hydrated);
     const readout = page.getByText(/^The app records the modal as/);
 
     await caption(browser, component, "Modal: before (closed). The page shows no dialog.");
@@ -63,7 +63,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
 
     const closers: [string, () => Promise<void>][] = [
       ["the Escape key", () => page.keyboard.press("Escape")],
-      ["the Close button", () => click("Close")],
+      ["the Close button", () => clickButton("Close")],
       ["a press outside the dialog", () => pressOutside(page)],
     ];
     for (const [way, close] of closers) {
@@ -121,9 +121,9 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
 
   test("Escape closes the modal only while Escape closes is on", async ({ browser, hydrated }) => {
     await focusOn(browser, "modal", component);
-    const { page, isOpen, open, click } = modalOn(hydrated);
+    const { page, isOpen, open, clickButton } = modalOn(hydrated);
 
-    await click("Escape closes");
+    await clickButton("Escape closes");
     await open();
     await expect.poll(isOpen).toBe(true);
     await page.keyboard.press("Escape");
@@ -133,10 +133,10 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
       "Escape closes: before (off). Escape leaves the dialog open.",
     );
     expect(await isOpen()).toBe(true);
-    await click("Close");
+    await clickButton("Close");
     await expect.poll(isOpen).toBe(false);
 
-    await click("Escape closes");
+    await clickButton("Escape closes");
     await open();
     await expect.poll(isOpen).toBe(true);
     await page.keyboard.press("Escape");
@@ -149,9 +149,9 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     hydrated,
   }) => {
     await focusOn(browser, "modal", component);
-    const { page, isOpen, open, click } = modalOn(hydrated);
+    const { page, isOpen, open, clickButton } = modalOn(hydrated);
 
-    await click("Press outside closes");
+    await clickButton("Press outside closes");
     await open();
     await expect.poll(isOpen).toBe(true);
     await pressOutside(page);
@@ -164,7 +164,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     await page.keyboard.press("Escape");
     await expect.poll(isOpen).toBe(false);
 
-    await click("Press outside closes");
+    await clickButton("Press outside closes");
     await open();
     await expect.poll(isOpen).toBe(true);
     await pressOutside(page);
@@ -181,10 +181,10 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     hydrated,
   }) => {
     await focusOn(browser, "modal", component);
-    const { page, dialog, isOpen, open, click } = modalOn(hydrated);
+    const { page, dialog, isOpen, open, clickButton } = modalOn(hydrated);
     const closeButton = dialog.getByRole("button", { name: "Close", exact: true });
 
-    await click("Close button");
+    await clickButton("Close button");
     await open();
     await expect.poll(isOpen).toBe(true);
     await caption(
@@ -196,7 +196,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     await page.keyboard.press("Escape");
     await expect.poll(isOpen).toBe(false);
 
-    await click("Close button");
+    await clickButton("Close button");
     await open();
     await expect.poll(isOpen).toBe(true);
     await caption(
@@ -211,10 +211,10 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
 
   test("a dim layer covers the page only while Overlay is on", async ({ browser, hydrated }) => {
     await focusOn(browser, "modal", component);
-    const { page, dialog, isOpen, open, click } = modalOn(hydrated);
+    const { page, dialog, isOpen, open, clickButton } = modalOn(hydrated);
     const layer = dialog.locator("xpath=..").locator("[data-slot=dialog-backdrop]");
 
-    await click("Overlay");
+    await clickButton("Overlay");
     await open();
     await expect.poll(isOpen).toBe(true);
     await caption(browser, component, "Overlay: before (off). The page behind is not dimmed.");
@@ -222,7 +222,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     await page.keyboard.press("Escape");
     await expect.poll(isOpen).toBe(false);
 
-    await click("Overlay");
+    await clickButton("Overlay");
     await open();
     await expect.poll(isOpen).toBe(true);
     await caption(browser, component, "Overlay: after (on). The page behind is dimmed.");
@@ -238,7 +238,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     hydrated,
   }) => {
     await focusOn(browser, "modal", component);
-    const { page, dialog, isOpen, open, click } = modalOn(hydrated);
+    const { page, dialog, isOpen, open, clickButton } = modalOn(hydrated);
     const tabAround = async () => {
       const visited: string[] = [];
       for (let press = 0; press < 5; press += 1) {
@@ -255,7 +255,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
       return visited;
     };
 
-    await click("Trap focus");
+    await clickButton("Trap focus");
     await open();
     await expect.poll(isOpen).toBe(true);
     const free = await tabAround();
@@ -268,7 +268,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     await dialog.getByRole("button", { name: "Close", exact: true }).click();
     await expect.poll(isOpen).toBe(false);
 
-    await click("Trap focus");
+    await clickButton("Trap focus");
     await open();
     await expect.poll(isOpen).toBe(true);
     const held = await tabAround();
@@ -286,7 +286,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     hydrated,
   }) => {
     await focusOn(browser, "modal", component);
-    const { page, isOpen, opener, click } = modalOn(hydrated);
+    const { page, isOpen, opener, clickButton } = modalOn(hydrated);
     const focusedName = () => page.evaluate(() => document.activeElement?.textContent ?? "nothing");
     const openAndEscape = async () => {
       await opener.focus();
@@ -296,7 +296,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
       await expect.poll(isOpen).toBe(false);
     };
 
-    await click("Return focus");
+    await clickButton("Return focus");
     await openAndEscape();
     await caption(
       browser,
@@ -305,7 +305,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     );
     expect(await focusedName()).not.toBe("Open modal");
 
-    await click("Return focus");
+    await clickButton("Return focus");
     await openAndEscape();
     await caption(
       browser,
@@ -320,7 +320,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     hydrated,
   }) => {
     await focusOn(browser, "modal", component);
-    const { page, dialog, isOpen, open, click } = modalOn(hydrated);
+    const { page, dialog, isOpen, open, clickButton } = modalOn(hydrated);
     const pageScrollLocked = () =>
       page.evaluate(() =>
         [document.documentElement, document.body].some((node) =>
@@ -329,7 +329,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
       );
     const ariaModal = () => dialog.evaluate((node) => node.getAttribute("aria-modal"));
 
-    await click("Lock scroll");
+    await clickButton("Lock scroll");
     await open();
     await expect.poll(isOpen).toBe(true);
     await caption(
@@ -342,7 +342,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     await page.keyboard.press("Escape");
     await expect.poll(isOpen).toBe(false);
 
-    await click("Lock scroll");
+    await clickButton("Lock scroll");
     await open();
     await expect.poll(isOpen).toBe(true);
     await caption(
@@ -359,10 +359,10 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     hydrated,
   }) => {
     await focusOn(browser, "modal", component);
-    const { page, click } = modalOn(hydrated);
+    const { page, clickButton } = modalOn(hydrated);
     const content = page.locator("[role=dialog] p");
 
-    await click("Keep mounted");
+    await clickButton("Keep mounted");
     await caption(
       browser,
       component,
@@ -370,7 +370,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     );
     expect(await content.count()).toBe(0);
 
-    await click("Keep mounted");
+    await clickButton("Keep mounted");
     await caption(
       browser,
       component,
@@ -385,7 +385,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
     { tags: ["rule:modal-motion-on-presence"] },
     async ({ browser, hydrated }) => {
       await focusOn(browser, "modal", component);
-      const { page, dialog, isOpen, open, click } = modalOn(hydrated);
+      const { page, dialog, isOpen, open, clickButton } = modalOn(hydrated);
       const box = () =>
         dialog.evaluate((node) => {
           const { top, bottom, width } = node.getBoundingClientRect();
@@ -421,7 +421,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
         .poll(() => finished.textContent())
         .toBe("The modal finished opening 1 times and closing 1 times.");
 
-      await click("Centered");
+      await clickButton("Centered");
       await openAndSettle();
       await caption(
         browser,
@@ -432,7 +432,7 @@ describe("a modal in a freshly hydrated page", { tags: ["ported"] }, () => {
       expect(Math.abs(centred.above - centred.below)).toBeLessThan(2);
       await close();
 
-      await click("Full screen");
+      await clickButton("Full screen");
       await openAndSettle();
       await caption(browser, component, "Full screen: after (on). The dialog fills the page.");
       const filled = await box();

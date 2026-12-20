@@ -107,7 +107,7 @@ test(
         counts.one += 1;
         for (const property of properties) {
           expect(
-            await styleThroughTheNumber(page, found, property),
+            await styleThroughTheNumber(hydrated, found, property),
             `${role} "${name}" ${property}`,
           ).toBe(
             await found.evaluate(
@@ -118,9 +118,9 @@ test(
         }
       } else {
         counts.several += 1;
-        expect((await failureOf(() => styleThroughTheNumber(page, found, "display"))).failed).toBe(
-          true,
-        );
+        expect(
+          (await failureOf(() => styleThroughTheNumber(hydrated, found, "display"))).failed,
+        ).toBe(true);
       }
     }
 
@@ -128,7 +128,7 @@ test(
     expect(counts.one).toBeGreaterThan(50);
     expect(await page.getByRole("tab").count()).toBeGreaterThan(1);
     const failure = await failureOf(() =>
-      styleThroughTheNumber(page, page.getByRole("tab"), "display"),
+      styleThroughTheNumber(hydrated, page.getByRole("tab"), "display"),
     );
     expect(failure.failed).toBe(true);
     expect(failure.failed ? String(failure.error) : "").toContain("strict mode violation");

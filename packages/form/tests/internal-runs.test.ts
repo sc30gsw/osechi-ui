@@ -1,13 +1,13 @@
 import { createRoot } from "solid-js";
 import { expect, test } from "vite-plus/test";
-import { advanceTiming, createLifetime } from "#/src/internal-runs.ts";
+import { createRuns } from "#/src/internal-runs.ts";
 import { idleTiming, type Timing } from "#/src/internal-timing.ts";
 
 function host(timing: Timing = idleTiming()) {
   const state = { timing, published: timing, staged: [] as Timing[], written: [] as Timing[] };
   return {
     state,
-    staged: {
+    cell: {
       read: () => ({ timing: state.timing }),
       published: () => ({ timing: state.published }),
       stage: (patch: { timing: Timing }) => {
@@ -23,32 +23,32 @@ function host(timing: Timing = idleTiming()) {
   };
 }
 
-test("advanceTiming stages a step the published view already shows and writes one it does not", () => {
-  const lifetime = createLifetime();
+test("createRuns stages a step the published view already shows and writes one it does not", () => {
   const same = host();
-  expect(advanceTiming(same.staged, lifetime, { kind: "start" }, () => true, false)).toBe(true);
+  const sameRuns = createRuns(same.cell, () => true);
+  expect(sameRuns.advance({ kind: "start" })).toBe(true);
   expect(same.state.staged).toHaveLength(1);
   expect(same.state.written).toHaveLength(0);
 
   const changed = host();
-  expect(advanceTiming(changed.staged, lifetime, { kind: "start" }, () => false, false)).toBe(true);
+  const changedRuns = createRuns(changed.cell, () => false);
+  expect(changedRuns.advance({ kind: "start" })).toBe(true);
   expect(changed.state.written).toHaveLength(1);
   expect(changed.state.staged).toHaveLength(0);
 });
 
-test("advanceTiming writes nothing once the lifetime is disposed, and an unseen step still stages", () => {
-  const lifetime = createLifetime();
+test("createRuns writes nothing once its owner is disposed, and an unseen step still stages", () => {
   const seen = host();
   createRoot((dispose) => {
-    lifetime.watch(() => undefined);
+    const runs = createRuns(seen.cell, () => false);
     dispose();
+    expect(runs.disposed()).toBe(true);
+    expect(runs.advance({ kind: "start" })).toBe(false);
   });
-  expect(lifetime.disposed()).toBe(true);
-  expect(advanceTiming(seen.staged, lifetime, { kind: "start" }, () => false)).toBe(false);
   expect(seen.state.written).toHaveLength(0);
 
-  const open = createLifetime();
   const unseen = host();
-  expect(advanceTiming(unseen.staged, open, { kind: "start" }, () => false, true)).toBe(true);
+  const open = createRuns(unseen.cell, () => false);
+  expect(open.advance({ kind: "start" }, true)).toBe(true);
   expect(unseen.state.staged).toHaveLength(1);
 });

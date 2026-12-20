@@ -97,6 +97,23 @@ async function runsEnded({ task }: TestContext): Promise<number> {
 
 type Replay = { seed: number; path: string };
 
+const replayPathInCounterexample = /\/\*replayPath="([^"]*)"\*\//g;
+
+function replayPathsOf(message: string): string[] {
+  return [...message.matchAll(replayPathInCounterexample)].flatMap((match) =>
+    match[1] === undefined ? [] : [match[1]],
+  );
+}
+
+function replayHint(replay: Replay, message: string): string {
+  const replayPaths = replayPathsOf(message);
+  const commands =
+    replayPaths.length === 0
+      ? ""
+      : ` and ${replayPaths.map((path) => `\`replayPath: "${path}"\``).join(" and ")} in the constraints of the matching \`fc.commands\``;
+  return `To replay this failure, set \`seed: ${replay.seed}\` and \`path: "${replay.path}"\` in the parameters of this property${commands}, run again, and remove them afterwards.`;
+}
+
 function replayRecorder(): { plugin: fc.Plugin<unknown>; replay: () => Replay | undefined } {
   let found: Replay | undefined;
   return {
@@ -115,11 +132,7 @@ function reported(failure: unknown, going: number, replay: Replay | undefined): 
   const runs = going === 1 ? "1 run of the property was" : `${going} runs of the property were`;
   const lines = [
     message,
-    ...(replay === undefined
-      ? []
-      : [
-          `To replay this failure, set \`seed: ${replay.seed}\` and \`path: "${replay.path}"\` in the parameters of this property, run again, and remove them afterwards.`,
-        ]),
+    ...(replay === undefined ? [] : [replayHint(replay, message)]),
     ...(going === 0
       ? []
       : [`${runs} still going when the test's time ran out, and may still act on the page.`]),

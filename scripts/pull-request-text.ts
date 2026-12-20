@@ -3,6 +3,7 @@ import { isFormalVerificationFile, isModelFile } from "#/scripts/formal-verifica
 import { type CoveredDigest, coversPath } from "#/scripts/verification-skills.ts";
 import { type Commit } from "#/scripts/git.ts";
 import { jargon } from "#/scripts/pull-request-jargon.ts";
+import { entriesOfReceiptLine, type Receipt, receiptLine } from "#/scripts/skill-receipt.ts";
 import {
   carriesTheSession,
   claudeCode,
@@ -56,9 +57,6 @@ export const reviewLines = {
   Thermos: "- Thermos: no Medium or higher at ",
 } as const;
 export const reviewedHeadNote = " (reviewed at ";
-export const receiptLine = "- Skill checks: ";
-export const shardReceiptLine = ({ index, count }: { index: number; count: number }) =>
-  `- Skill checks shard ${index}/${count}: `;
 export const videoLine = "- Video: ";
 export const breakLine = "- Still breaks: ";
 export const caseLine = "- Case: ";
@@ -413,15 +411,9 @@ function receiptProblems(markdown: Markdown, changes: PullRequestChanges | undef
   if (changes === undefined) return [];
   const owed = changes.coverage.filter(({ base, head }) => base !== head);
   const prose = verificationOf(markdown)?.prose ?? [];
-  const lines = prose.filter((each) => each.startsWith(receiptLine));
-  const entries = lines
-    .flatMap((line) => line.slice(receiptLine.length).split(","))
-    .map((entry) => entry.trim())
-    .filter((entry) => entry.length > 0)
-    .map((entry) => {
-      const match = /^(\S+) ([0-9a-f]{12})$/.exec(entry);
-      return match === null ? { malformed: entry } : { skill: match[1], digest: match[2] };
-    });
+  const entries = prose
+    .filter((each) => each.startsWith(receiptLine))
+    .flatMap(entriesOfReceiptLine);
   const malformed = entries.flatMap((entry) =>
     "malformed" in entry
       ? [
@@ -429,11 +421,7 @@ function receiptProblems(markdown: Markdown, changes: PullRequestChanges | undef
         ]
       : [],
   );
-  const valid = entries.flatMap((entry) =>
-    "skill" in entry && entry.skill !== undefined && entry.digest !== undefined
-      ? [{ skill: entry.skill, digest: entry.digest }]
-      : [],
-  );
+  const valid = entries.filter((entry): entry is Receipt => "skill" in entry);
   const repeated = repeatedSkills(valid).map(
     (skill) =>
       `${skill} has more than one skill-check receipt. Keep only the receipt that run-skill-checks prints for the head.`,

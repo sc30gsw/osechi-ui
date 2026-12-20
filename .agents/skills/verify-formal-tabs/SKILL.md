@@ -126,7 +126,6 @@ The drive holds back the browser's own scroll of a key. A key the list leaves to
 - **`the page went on scrolling`** in the key check. Something scrolled after `pressKey` returned; the message names what moved and from where. If it is the page after an arrow, Home or End, `pressKey` did not prevent the key. In WebKit, after a key the list prevented that moved focus to a tab not yet shown when `pressKey` returned, the key check allows any scroll and asserts that the tab is shown after the 400 ms, because WebKit may make the scroll that reveals the tab after the key step returns; in Chromium and Firefox every scroll fails.
 - **`the page did not become ready`.** The client script did not mark `<html>` with `data-hydrated`, or the document did not finish arriving, within `hydrationTimeout`, so the drive never acted; the message says which. The message carries every console message and page error the page raised while it opened, which names a script that failed to load or threw.
 - **A timeout in `page.goto` or a click.** The server did not start, or the section no longer renders what `tabsSetups` describes.
-- To replay one generated failure, add the printed `seed` and `path` to the parameters passed to `assertProperty`, run again, and remove them afterwards.
 - **`tests/formal-kernels.test.ts` fails.** A kernel exports a value no differential replay calls, a replay imports a library source that is not a kernel, or git ignores a model or its config.
 
 ## When the change is intended

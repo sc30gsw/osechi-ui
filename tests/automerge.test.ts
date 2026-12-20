@@ -6,6 +6,7 @@ import {
   type AutomergeInput,
   automergeLabel,
   automergeRefusals,
+  githubActionsApp,
   protectedFilesOf,
   protectedPaths,
   requiredChecksOf,
@@ -17,10 +18,8 @@ import { repositoryRoot, trackedFiles, workflowFiles } from "#/tests/support/wor
 const automergeWorkflow = ".github/workflows/automerge.yml";
 const script = join(repositoryRoot, "scripts/enable-automerge.ts");
 
-const githubActions = 15368;
-
 function requiredFromActions(contexts: readonly string[]) {
-  return contexts.map((context) => ({ context, integrationId: githubActions }));
+  return contexts.map((context) => ({ context, integrationId: githubActionsApp }));
 }
 
 function input(change: Partial<AutomergeInput> = {}): AutomergeInput {
@@ -46,7 +45,7 @@ const rulesetWithGate = [
     parameters: {
       required_status_checks: [...rulesetChecks, gateName].map((context) => ({
         context,
-        integration_id: githubActions,
+        integration_id: githubActionsApp,
       })),
     },
   },
@@ -83,6 +82,26 @@ describe("when auto-merge may be turned on", () => {
           "a ruleset that leaves out a check the gate does not hold",
           input({ requiredChecks: requiredFromActions([gateName]) }),
           "does not require the verify check",
+        ],
+        [
+          "a gate that any app may report",
+          input({
+            requiredChecks: [
+              ...requiredFromActions(rulesetChecks),
+              { context: gateName, integrationId: undefined },
+            ],
+          }),
+          `requires the ${gateName} check from any app`,
+        ],
+        [
+          "a check of the ruleset that another app reports",
+          input({
+            requiredChecks: [
+              ...requiredFromActions([gateName, ...rulesetChecks.slice(1)]),
+              { context: rulesetChecks[0] ?? "", integrationId: 1 },
+            ],
+          }),
+          `requires the ${rulesetChecks[0]} check from app 1`,
         ],
         [
           "an edit of the workflow",

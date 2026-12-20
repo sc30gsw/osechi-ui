@@ -686,7 +686,7 @@ test.for(allowed)("the package-manager rule allows %s", ([, code]) => {
 });
 
 test(
-  "the package-manager rule lets the public module and its test import the internal one, and holds that scripts/package-manager.ts declares only askPackageManager, with two parameters and no rest parameter, and installedVitePlusVersion, re-exports names of the internal module only by export { … } from under their own names, and counts those parameters only, not their types or the function's body",
+  "the package-manager rule lets the public module and its test import the internal one, and holds the public facade's surface and parameter counts",
   { tags: ["rule:script-test-asks-package"] },
   () => {
     const validFacadeLines = [

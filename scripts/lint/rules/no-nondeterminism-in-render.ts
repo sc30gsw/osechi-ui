@@ -32,7 +32,7 @@ export const noNondeterminismInRender = defineRule({
           if (!atModuleScope(context, access) && !componentOf(access)) continue;
           context.report({
             node: access.parent,
-            message: `${call}() gives the server and the browser two values, so a component body or a module that calls it renders differently while it hydrates. Take the value from a prop or a request, or call it in an effect function or an event handler.`,
+            message: `Do not call ${call}() at module scope or in a component body. Take the value from a prop or a request, or call it in an effect function or an event handler.`,
           });
         }
       },

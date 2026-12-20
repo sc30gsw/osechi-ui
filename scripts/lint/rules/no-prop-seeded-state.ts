@@ -32,7 +32,7 @@ export const noPropSeededState = defineRule({
         if (!read) return;
         context.report({
           node: read.identifier,
-          message: `${maker} copies ${read.identifier.name} once, so the copy stays behind when the prop changes. Pass a function, as in ${maker}(() => ${read.identifier.name}), so it resets with the prop.`,
+          message: `${maker} copies ${read.identifier.name} once. Pass a function, as in ${maker}(() => ${read.identifier.name}).`,
         });
       },
     };

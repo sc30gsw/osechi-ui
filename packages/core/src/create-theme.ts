@@ -182,7 +182,7 @@ function primaryDeclarationsOf(
   if (palette === undefined) {
     warnInTheBrowserDuringDevelopment(
       () =>
-        `theme.primaryColor=${JSON.stringify(own)} is not a palette other than the ${primaryName}, so the theme leaves the ${primaryName} as it was.`,
+        `theme.primaryColor=${JSON.stringify(own)} is not a palette other than the ${primaryName}. The theme leaves the ${primaryName} as it was.`,
     );
     return [];
   }

@@ -15,7 +15,7 @@ import {
 import { nestedThemeNames, nestedThemes } from "#/src/sections/theme-setups.ts";
 import { located, test } from "#/tests/support/e2e-playground.ts";
 import { lookProperties } from "#/tests/support/look-properties.ts";
-import { evaluateThroughTheNumber, styleThroughTheNumber } from "#/tests/support/targets.ts";
+import { evaluateThroughTheNumbers, styleThroughTheNumber } from "#/tests/support/targets.ts";
 
 type Inspection = {
   tagName: string;
@@ -23,19 +23,7 @@ type Inspection = {
   colour: string;
 };
 
-function inspectNumbered(request: string[]): Inspection {
-  const [attribute, number, ...values] = request;
-  const find = (root: Document | ShadowRoot): Element | null => {
-    const here = root.querySelector(`[${attribute}="${number}"]`);
-    if (here !== null) return here;
-    for (const element of root.querySelectorAll("*")) {
-      const inside = element.shadowRoot === null ? null : find(element.shadowRoot);
-      if (inside !== null) return inside;
-    }
-    return null;
-  };
-  const found = find(document);
-  if (found === null) throw new Error(`no element carries ${attribute}="${number}".`);
+function inspectionOf([found]: Element[], values: string[]): Inspection {
   const token = values.find((value) => value.startsWith("colour:"))?.slice("colour:".length);
   const properties = values.filter((value) => !value.startsWith("colour:"));
   const styles = Object.fromEntries(
@@ -67,7 +55,7 @@ function removePrimaryOverride(): null {
 }
 
 async function lookOf(browser: Browser, target: Locator): Promise<Record<string, string>> {
-  return (await evaluateThroughTheNumber(browser, target, inspectNumbered, lookProperties)).styles;
+  return (await evaluateThroughTheNumbers(browser, [target], inspectionOf, lookProperties)).styles;
 }
 
 describe("a Button", { tags: ["ported"] }, () => {
@@ -78,7 +66,7 @@ describe("a Button", { tags: ["ported"] }, () => {
   }) => {
     const button = located(screen, { role: "button", name: "Default" });
 
-    expect((await evaluateThroughTheNumber(browser, button, inspectNumbered)).tagName).toBe(
+    expect((await evaluateThroughTheNumbers(browser, [button], inspectionOf)).tagName).toBe(
       "BUTTON",
     );
     expect(await styleThroughTheNumber(browser, button, "background-color")).toBe(
@@ -169,7 +157,7 @@ describe("a Button", { tags: ["ported"] }, () => {
       const button = located(screen, { role: "button", name });
       const paletteHere = async (primaryColor: Palette) =>
         (
-          await evaluateThroughTheNumber(browser, button, inspectNumbered, [
+          await evaluateThroughTheNumbers(browser, [button], inspectionOf, [
             `colour:${paletteToken(primaryColor, "6")}`,
           ])
         ).colour;

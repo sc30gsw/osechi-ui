@@ -59,6 +59,7 @@ function chevronOf(canvas: Canvas, name: string): Element | null {
 
 function headedAt(order: 2 | 3 | 4 | 5 | 6): Story {
   return {
+    tags: ["play-fn"],
     args: { order },
     play: async ({ canvas }) => {
       await expect(canvas.getByRole("heading", { level: order, name: "Returns" })).toContainElement(
@@ -193,15 +194,15 @@ export const AnotherChevron: Story = {
   },
 };
 
-export const HeadingLevel2: Story = headedAt(2);
+export const HeadingLevel2: Story = { ...headedAt(2), play: headedAt(2).play };
 
-export const HeadingLevel3: Story = headedAt(3);
+export const HeadingLevel3: Story = { ...headedAt(3), play: headedAt(3).play };
 
-export const HeadingLevel4: Story = headedAt(4);
+export const HeadingLevel4: Story = { ...headedAt(4), play: headedAt(4).play };
 
-export const HeadingLevel5: Story = headedAt(5);
+export const HeadingLevel5: Story = { ...headedAt(5), play: headedAt(5).play };
 
-export const HeadingLevel6: Story = headedAt(6);
+export const HeadingLevel6: Story = { ...headedAt(6), play: headedAt(6).play };
 
 export const SlowTransition: Story = {
   args: { transitionDuration: 400 },

@@ -1,4 +1,4 @@
-import { checkFormName, dispatchAction } from "#/src/internal-actions.ts";
+import { actionNames, checkFormName, dispatchAction } from "#/src/internal-actions.ts";
 import { type FormActions } from "#/src/types.ts";
 
 /**
@@ -18,57 +18,12 @@ export function createFormActions<Values extends object = Record<string, unknown
   name: string,
 ): FormActions<Values> {
   checkFormName(name);
-  return {
-    setFieldValue: (path, value) => {
-      dispatchAction(name, "setFieldValue", { path, value });
-    },
-    setValues: (values) => {
-      dispatchAction(name, "setValues", values);
-    },
-    setInitialValues: (values) => {
-      dispatchAction(name, "setInitialValues", values);
-    },
-    setErrors: (errors) => {
-      dispatchAction(name, "setErrors", errors);
-    },
-    setFieldError: (path, error) => {
-      dispatchAction(name, "setFieldError", { path, error });
-    },
-    clearFieldError: (path) => {
-      dispatchAction(name, "clearFieldError", path);
-    },
-    clearErrors: () => {
-      dispatchAction(name, "clearErrors", undefined);
-    },
-    reset: () => {
-      dispatchAction(name, "reset", undefined);
-    },
-    validate: () => {
-      dispatchAction(name, "validate", undefined);
-    },
-    validateField: (path) => {
-      dispatchAction(name, "validateField", path);
-    },
-    reorderListItem: (path, payload) => {
-      dispatchAction(name, "reorderListItem", { path, payload });
-    },
-    removeListItem: (path, index) => {
-      dispatchAction(name, "removeListItem", { path, index });
-    },
-    insertListItem: (path, item, index) => {
-      dispatchAction(name, "insertListItem", { path, item, index });
-    },
-    setDirty: (update) => {
-      dispatchAction(name, "setDirty", update);
-    },
-    setTouched: (update) => {
-      dispatchAction(name, "setTouched", update);
-    },
-    resetDirty: (values) => {
-      dispatchAction(name, "resetDirty", values);
-    },
-    resetTouched: () => {
-      dispatchAction(name, "resetTouched", undefined);
-    },
-  };
+  return Object.fromEntries(
+    actionNames().map((action) => [
+      action,
+      (...args: unknown[]) => {
+        dispatchAction(name, action, args);
+      },
+    ]),
+  ) as FormActions<Values>;
 }

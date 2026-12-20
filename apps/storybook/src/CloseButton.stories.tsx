@@ -85,8 +85,12 @@ export const Disabled: Story = {
   },
 };
 
-export const EveryVariant: Story = everyValueOf(meta, "variant", {
+const everyVariant = everyValueOf(meta, "variant", {
   alike: [subtleLikeTransparent],
 });
+export const EveryVariant: Story = { ...everyVariant, play: everyVariant.play };
 
-export const EveryDisabled: Story = everyValueOf(meta, "disabled");
+export const EveryDisabled: Story = {
+  ...everyValueOf(meta, "disabled"),
+  play: everyValueOf(meta, "disabled").play,
+};

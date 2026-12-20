@@ -30,7 +30,7 @@ import {
   type SkillChecks,
 } from "#/scripts/skill-checks.ts";
 import { costedTasks, tasksOfShard, type Shard } from "#/scripts/skill-check-costs.ts";
-import { receiptLine, shardReceiptLine } from "#/scripts/pull-request-text.ts";
+import { type Receipt, receiptLineOf, shardReceiptLineOf } from "#/scripts/skill-receipt.ts";
 import {
   checkSkillNames,
   coveredDigest,
@@ -148,7 +148,11 @@ async function runBreak(
       const env = cleanEnvironment(
         step.run.tool === "vitest" || step.run.tool === "e2e" ? step.run.seed : undefined,
       );
+      const stepStarted = performance.now();
       const observed = await execute(step.run, worktreeDirectory, env);
+      console.log(
+        `check-step-seconds ${JSON.stringify({ skill, break: entry.name, step: index + 1, end: observed.end.kind, seconds: Math.round((performance.now() - stepStarted) / 1000) })}`,
+      );
       for (const verdict of verdictOf(step.expect, observed)) {
         problems.push(`${skill} break "${entry.name}" step ${index + 1}: ${verdict}`);
       }
@@ -310,7 +314,7 @@ export function receiptOfSkillRun(
   skill: string,
   mode: RunMode,
   ok: boolean,
-): { receipt?: string; problem?: string } {
+): { receipt?: Receipt; problem?: string } {
   if (!ok || mode === "run") return {};
   const coverage = coveredDigestForSkill(root, skill);
   if (hasDirtyPath(root, coverage.paths)) {
@@ -318,7 +322,7 @@ export function receiptOfSkillRun(
       problem: `${skill}: a covered path is dirty, so no receipt names HEAD's covered tree.`,
     };
   }
-  return { receipt: `${skill} ${coverage.digest}` };
+  return { receipt: { skill, digest: coverage.digest } };
 }
 
 export function affectedSkills(root: string, ref: string): string[] {
@@ -371,7 +375,7 @@ function refuseShardOfMany(
   affected: string | undefined,
 ): void {
   if (shard !== undefined && (affected !== undefined || skills.length !== 1)) {
-    throw new Error("--shard takes exactly one named skill, because shard counts differ by skill.");
+    throw new Error("--shard takes exactly one named skill.");
   }
 }
 
@@ -430,7 +434,7 @@ async function loadSkillJob(skill: string, tree: CheckTree): Promise<SkillJob | 
   return { skill, checks: validated.checks };
 }
 
-function reportOf(result: SkillRunResult, mode: RunMode): { ok: boolean; receipt?: string } {
+function reportOf(result: SkillRunResult, mode: RunMode): { ok: boolean; receipt?: Receipt } {
   console.log(
     `${result.skill}: ${result.ok ? "PASS" : "FAIL"} (worktree install ${result.installMs}ms)`,
   );
@@ -472,7 +476,7 @@ async function main(): Promise<void> {
       console.log(`check-seconds ${JSON.stringify({ skill, key, seconds })}`),
     ...(parsed.shard === undefined ? {} : { shard: parsed.shard }),
   });
-  const receipts: string[] = [];
+  const receipts: Receipt[] = [];
   for (const result of results) {
     const report = reportOf(result, parsed.mode);
     if (!report.ok) failed = true;
@@ -481,8 +485,8 @@ async function main(): Promise<void> {
   if (!failed && receipts.length === selected.length) {
     console.log(
       parsed.shard === undefined
-        ? `${receiptLine}${receipts.join(", ")}`
-        : `${shardReceiptLine(parsed.shard)}${receipts.join(", ")}`,
+        ? receiptLineOf(receipts)
+        : shardReceiptLineOf(parsed.shard, receipts),
     );
   }
   if (failed) process.exitCode = 1;

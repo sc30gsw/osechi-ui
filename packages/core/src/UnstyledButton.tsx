@@ -1,8 +1,9 @@
 import * as stylex from "@stylexjs/stylex";
 import { createMemo } from "solid-js";
 import { dynamic, type JSX, type ValidComponent } from "@solidjs/web";
-import { isGiven } from "#/src/create-theme.ts";
+import { isGiven } from "#/src/is-given.ts";
 import {
+  componentOf,
   createParts,
   defaultsOf,
   extend,
@@ -56,10 +57,7 @@ export function UnstyledButton<T extends ValidComponent = "button">(
   const { root } = createParts("UnstyledButton", styles, props);
   const Root = dynamic(() => props.renderRoot ?? props.component);
   const needsType = createMemo(
-    () =>
-      !isGiven(props.renderRoot) &&
-      props.component === "button" &&
-      !("type" in root && isGiven(root.type)),
+    () => componentOf(props) === "button" && !("type" in root && isGiven(root.type)),
   );
   return <Root {...root} {...(needsType() ? { type: "button" } : {})} />;
 }

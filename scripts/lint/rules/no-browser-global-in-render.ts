@@ -40,7 +40,7 @@ export const noBrowserGlobalInRender = defineRule({
           if (!atModuleScope(context, identifier) && !componentOf(identifier)) continue;
           context.report({
             node: identifier,
-            message: `${identifier.name} is a browser global, so a component body or a module that reads it renders differently on the server and while it hydrates. Read it in an effect function, in onSettled, or in an event handler.`,
+            message: `${identifier.name} is a browser global. Read it in an effect function, in onSettled, or in an event handler.`,
           });
         }
       },

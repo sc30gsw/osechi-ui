@@ -12,22 +12,64 @@ export function booleanAttribute(value: boolean | "" | null | undefined): boolea
 
 const characterThatLeavesItsPlace = /[<!\\\0]|\/\*/;
 
-const closerOf: Readonly<Record<string, string>> = { "(": ")", "[": "]" };
-
 const quotes = ['"', "'"];
 
 const lineBreaks = ["\n", "\r", "\f"];
 
 const whitespace = [" ", "\t", ...lineBreaks];
 
-const identCodePoint = /[\w\-\u0080-\u{10FFFF}]/u;
+const hexDigit = /[0-9a-f]/i;
+
+const closerOf: Readonly<Record<string, string>> = { "(": ")", "[": "]", "{": "}" };
+
+const replacement = "\uFFFD";
+
+type TokenKind =
+  | "whitespace"
+  | "comment"
+  | "string"
+  | "bad-string"
+  | "url"
+  | "bad-url"
+  | "ident"
+  | "hash"
+  | "open"
+  | "close"
+  | "semicolon"
+  | "colon"
+  | "delim";
+
+type Token = {
+  readonly kind: TokenKind;
+  readonly start: number;
+  readonly end: number;
+  readonly text: string;
+  readonly decoded: string;
+  readonly open: boolean;
+};
+
+type Scan = {
+  readonly tokens: Token[];
+  readonly open: string[];
+};
 
 function isNonPrintable(character: string): boolean {
   const code = character.charCodeAt(0);
   return code <= 0x08 || code === 0x0b || (code >= 0x0e && code <= 0x1f) || code === 0x7f;
 }
 
-const startsAWord = ["#", "@"];
+function isNameStart(character: string): boolean {
+  return /[a-z_]/i.test(character) || character.charCodeAt(0) >= 0x80;
+}
+
+function isName(character: string): boolean {
+  return isNameStart(character) || /[0-9-]/.test(character);
+}
+
+function isValidEscape(text: string, at: number): boolean {
+  const next = text[at + 1];
+  return text[at] === "\\" && next !== undefined && !lineBreaks.includes(next);
+}
 
 function afterWhitespace(text: string, at: number): number {
   let end = at;
@@ -35,59 +77,391 @@ function afterWhitespace(text: string, at: number): number {
   return end;
 }
 
-function afterWord(text: string, at: number): number {
+function hexDecoded(hex: string): string {
+  const code = Number.parseInt(hex, 16);
+  if (code === 0 || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)) return replacement;
+  return String.fromCodePoint(code);
+}
+
+function afterHexWhitespace(text: string, at: number): number {
+  if (text[at] === "\r" && text[at + 1] === "\n") return at + 2;
+  if (whitespace.includes(text[at] ?? "")) return at + 1;
+  return at;
+}
+
+function afterHexEscape(
+  text: string,
+  at: number,
+): { readonly end: number; readonly decoded: string } {
   let end = at + 1;
-  while (identCodePoint.test(text[end] ?? "")) end += 1;
-  return end;
+  let hex = "";
+  while (hex.length < 6 && hexDigit.test(text[end] ?? "")) {
+    hex += text[end];
+    end += 1;
+  }
+  return { end: afterHexWhitespace(text, end), decoded: hexDecoded(hex) };
 }
 
-function afterString(text: string, at: number): number | undefined {
-  for (let end = at + 1; end < text.length; end += 1) {
-    if (text[end] === text[at]) return end + 1;
-    if (lineBreaks.includes(text[end])) return undefined;
+function afterEscape(text: string, at: number): { readonly end: number; readonly decoded: string } {
+  const next = at + 1;
+  if (next >= text.length) return { end: next, decoded: replacement };
+  if (hexDigit.test(text[next] ?? "")) return afterHexEscape(text, at);
+  return { end: next + 1, decoded: text[next] ?? replacement };
+}
+
+function afterName(text: string, at: number): { readonly end: number; readonly decoded: string } {
+  let end = at;
+  let decoded = "";
+  while (end < text.length) {
+    const character = text[end] ?? "";
+    if (isName(character)) {
+      decoded += character;
+      end += 1;
+    } else if (isValidEscape(text, end)) {
+      const escaped = afterEscape(text, end);
+      decoded += escaped.decoded;
+      end = escaped.end;
+    } else break;
   }
+  return { end, decoded };
+}
+
+function startsIdent(text: string, at: number): boolean {
+  const character = text[at] ?? "";
+  if (isNameStart(character) || isValidEscape(text, at)) return true;
+  if (character !== "-") return false;
+  const next = text[at + 1] ?? "";
+  return next === "-" || isNameStart(next) || isValidEscape(text, at + 1);
+}
+
+function startsHash(text: string, at: number): boolean {
+  if (text[at] !== "#") return false;
+  const next = text[at + 1] ?? "";
+  return isName(next) || isValidEscape(text, at + 1);
+}
+
+function token(
+  kind: TokenKind,
+  text: string,
+  start: number,
+  end: number,
+  decoded: string,
+  open: boolean,
+): Token {
+  return { kind, start, end, text: text.slice(start, end), decoded, open };
+}
+
+function stringEscapeSkip(text: string, at: number): number | undefined {
+  if (text[at] !== "\\") return undefined;
+  if (text[at + 1] === "\r" && text[at + 2] === "\n") return at + 3;
+  if (lineBreaks.includes(text[at + 1] ?? "")) return at + 2;
+  if (at + 1 >= text.length) return at + 1;
   return undefined;
 }
 
-function afterUrl(text: string, at: number): number | undefined {
-  for (let end = afterWhitespace(text, at); end < text.length; end += 1) {
-    const character = text[end];
-    if (character === ")") return end + 1;
-    if (whitespace.includes(character)) {
-      const closing = afterWhitespace(text, end);
-      return text[closing] === ")" ? closing + 1 : undefined;
-    }
-    if (quotes.includes(character) || character === "(" || isNonPrintable(character)) {
-      return undefined;
-    }
-  }
-  return undefined;
+function stringTakesEscape(text: string, at: number): boolean {
+  return isValidEscape(text, at) || (text[at] === "\\" && hexDigit.test(text[at + 1] ?? ""));
 }
 
-function isClosed(text: string): boolean {
+function scanString(text: string, at: number): Token {
+  const quote = text[at] ?? "";
+  let end = at + 1;
+  let decoded = "";
+  while (end < text.length) {
+    const character = text[end] ?? "";
+    if (character === quote) return token("string", text, at, end + 1, decoded, false);
+    if (lineBreaks.includes(character)) return token("bad-string", text, at, end, decoded, true);
+    const skipped = stringEscapeSkip(text, end);
+    if (skipped !== undefined) {
+      end = skipped;
+    } else if (stringTakesEscape(text, end)) {
+      const escaped = afterEscape(text, end);
+      decoded += escaped.decoded;
+      end = escaped.end;
+    } else {
+      decoded += character;
+      end += 1;
+    }
+  }
+  return token("string", text, at, text.length, decoded, true);
+}
+
+function urlKind(bad: boolean): TokenKind {
+  return bad ? "bad-url" : "url";
+}
+
+function urlStartsBad(character: string): boolean {
+  return quotes.includes(character) || character === "(" || isNonPrintable(character);
+}
+
+function urlAfterSpace(
+  text: string,
+  at: number,
+  end: number,
+  decoded: string,
+): { readonly token: Token | undefined; readonly end: number } {
+  const closing = afterWhitespace(text, end);
+  if (text[closing] === ")") {
+    return { token: token("url", text, at, closing + 1, decoded, false), end: closing + 1 };
+  }
+  if (closing >= text.length) {
+    return { token: token("url", text, at, text.length, decoded, true), end: text.length };
+  }
+  return { token: undefined, end: closing };
+}
+
+function urlConsumed(
+  text: string,
+  end: number,
+  decoded: string,
+): { readonly decoded: string; readonly end: number } {
+  const character = text[end] ?? "";
+  if (character === "\\" && isValidEscape(text, end)) {
+    const escaped = afterEscape(text, end);
+    return { decoded: decoded + escaped.decoded, end: escaped.end };
+  }
+  return { decoded: decoded + character, end: end + 1 };
+}
+
+function scanUrl(text: string, at: number): Token {
+  let end = afterWhitespace(text, at);
+  let decoded = "";
+  let bad = false;
+  while (end < text.length) {
+    const character = text[end] ?? "";
+    if (character === ")") return token(urlKind(bad), text, at, end + 1, decoded, false);
+    if (!bad && whitespace.includes(character)) {
+      const spaced = urlAfterSpace(text, at, end, decoded);
+      if (spaced.token !== undefined) return spaced.token;
+      bad = true;
+      end = spaced.end;
+    } else if (!bad && urlStartsBad(character)) {
+      bad = true;
+      end += 1;
+    } else {
+      const consumed = urlConsumed(text, end, decoded);
+      decoded = consumed.decoded;
+      end = consumed.end;
+    }
+  }
+  return token(urlKind(bad), text, at, text.length, decoded, true);
+}
+
+function scanComment(text: string, at: number): Token {
+  const close = text.indexOf("*/", at + 2);
+  if (close === -1) return token("comment", text, at, text.length, "", true);
+  return token("comment", text, at, close + 2, "", false);
+}
+
+function scanIdentOrUrl(text: string, at: number): Token {
+  const name = afterName(text, at);
+  if (name.decoded.toLowerCase() !== "url" || text[name.end] !== "(") {
+    return token("ident", text, at, name.end, name.decoded, false);
+  }
+  const quoted = afterWhitespace(text, name.end + 1);
+  if (quotes.includes(text[quoted] ?? "")) {
+    return token("ident", text, at, name.end, name.decoded, false);
+  }
+  const url = scanUrl(text, name.end + 1);
+  return {
+    kind: url.kind,
+    start: at,
+    end: url.end,
+    text: text.slice(at, url.end),
+    decoded: url.decoded,
+    open: url.open,
+  };
+}
+
+function scanHash(text: string, at: number): Token {
+  const name = afterName(text, at + 1);
+  return token("hash", text, at, name.end, name.decoded, false);
+}
+
+function scanAt(text: string, at: number): Token | undefined {
+  if (text[at] !== "@" || !startsIdent(text, at + 1)) return undefined;
+  const name = afterName(text, at + 1);
+  return token("ident", text, at, name.end, name.decoded, false);
+}
+
+function scanBackslash(text: string, at: number): Token {
+  if (!isValidEscape(text, at)) return token("delim", text, at, at + 1, "\\", false);
+  const escaped = afterEscape(text, at);
+  return token("delim", text, at, escaped.end, escaped.decoded, false);
+}
+
+function scanBracket(text: string, at: number, open: string[]): Token | undefined {
+  const character = text[at] ?? "";
+  if (Object.hasOwn(closerOf, character)) {
+    open.push(closerOf[character] ?? "");
+    return token("open", text, at, at + 1, character, false);
+  }
+  if (!Object.values(closerOf).includes(character)) return undefined;
+  if (open.at(-1) === character) open.pop();
+  return token("close", text, at, at + 1, character, false);
+}
+
+function nextToken(text: string, at: number, open: string[]): Token {
+  const character = text[at] ?? "";
+  if (whitespace.includes(character)) {
+    const end = afterWhitespace(text, at);
+    return token("whitespace", text, at, end, text.slice(at, end), false);
+  }
+  if (character === "/" && text[at + 1] === "*") return scanComment(text, at);
+  if (quotes.includes(character)) return scanString(text, at);
+  if (startsIdent(text, at)) return scanIdentOrUrl(text, at);
+  if (startsHash(text, at)) return scanHash(text, at);
+  const atRule = scanAt(text, at);
+  if (atRule !== undefined) return atRule;
+  if (character === "\\") return scanBackslash(text, at);
+  const bracket = scanBracket(text, at, open);
+  if (bracket !== undefined) return bracket;
+  if (character === ";") return token("semicolon", text, at, at + 1, character, false);
+  if (character === ":") return token("colon", text, at, at + 1, character, false);
+  return token("delim", text, at, at + 1, character, false);
+}
+
+function scan(text: string): Scan {
+  const tokens: Token[] = [];
   const open: string[] = [];
   let at = 0;
   while (at < text.length) {
-    const character = text[at];
-    let next: number | undefined = at + 1;
-    if (quotes.includes(character)) {
-      next = afterString(text, at);
-    } else if (identCodePoint.test(character) || startsAWord.includes(character)) {
-      next = afterWord(text, at);
-      const opensAUrl =
-        text.slice(at, next).toLowerCase() === "url" &&
-        text[next] === "(" &&
-        !quotes.includes(text[afterWhitespace(text, next + 1)] ?? "");
-      if (opensAUrl) next = afterUrl(text, next + 1);
-    } else if (Object.hasOwn(closerOf, character)) {
-      open.push(closerOf[character]);
-    } else if (Object.values(closerOf).includes(character) && open.pop() !== character) {
-      return false;
-    }
-    if (next === undefined) return false;
-    at = next;
+    const next = nextToken(text, at, open);
+    tokens.push(next);
+    at = next.end;
+  }
+  return { tokens, open };
+}
+
+function bracketsMatch(tokens: readonly Token[]): boolean {
+  const open: string[] = [];
+  for (const each of tokens) {
+    if (each.kind === "open") open.push(closerOf[each.text] ?? "");
+    else if (each.kind === "close" && open.pop() !== each.text) return false;
   }
   return open.length === 0;
+}
+
+function tokenIsClosed(each: Token): boolean {
+  return !each.open && each.kind !== "bad-url" && each.kind !== "bad-string";
+}
+
+function isClosed(text: string): boolean {
+  const scanned = scan(text);
+  return bracketsMatch(scanned.tokens) && scanned.tokens.every(tokenIsClosed);
+}
+
+function trailingBackslash(text: string): boolean {
+  let count = 0;
+  for (let at = text.length - 1; at >= 0 && text[at] === "\\"; at -= 1) count += 1;
+  return count % 2 === 1;
+}
+
+function closerOfOpen(each: Token): string {
+  if (!each.open) return "";
+  if (each.kind === "comment") return "*/";
+  if (each.kind === "string") return each.text[0] ?? "";
+  if (each.kind === "url" || each.kind === "bad-url") return ")";
+  return "";
+}
+
+export function writtenStyle(text: string): string {
+  const kept = trailingBackslash(text) ? text.slice(0, -1) : text;
+  const scanned = scan(kept);
+  return kept + scanned.tokens.map(closerOfOpen).join("") + [...scanned.open].reverse().join("");
+}
+
+const escapeAtEnd = /(?<!\\)(?:\\\\)*\\$/;
+
+function trimmed(text: string): string {
+  const inner = text.trim();
+  return escapeAtEnd.test(inner) ? text.trimStart().slice(0, inner.length + 1) : inner;
+}
+
+function isBlank(value: string): boolean {
+  return scan(value).tokens.every((each) => each.kind === "whitespace" || each.kind === "comment");
+}
+
+function withoutImportant(value: string): string {
+  const scanned = scan(value);
+  const tokens = scanned.tokens.filter(
+    (each) => each.kind !== "whitespace" && each.kind !== "comment",
+  );
+  const last = tokens.at(-1);
+  const bang = tokens.at(-2);
+  if (
+    last?.kind === "ident" &&
+    !last.text.startsWith("@") &&
+    last.decoded.toLowerCase() === "important" &&
+    bang?.kind === "delim" &&
+    bang.text === "!"
+  ) {
+    return trimmed(value.slice(0, bang.start));
+  }
+  return value;
+}
+
+function afterBracket(open: string[], each: Token): void {
+  if (each.kind === "open") open.push(closerOf[each.text] ?? "");
+  else if (each.kind === "close" && open.at(-1) === each.text) open.pop();
+}
+
+function colonAt(tokens: readonly Token[]): number {
+  const open: string[] = [];
+  for (const [index, each] of tokens.entries()) {
+    afterBracket(open, each);
+    if (each.kind === "colon" && open.length === 0) return index;
+  }
+  return -1;
+}
+
+function groupsOf(tokens: readonly Token[]): {
+  readonly groups: Token[][];
+  readonly dropped: Set<number>;
+} {
+  const groups: Token[][] = [[]];
+  const dropped = new Set<number>();
+  const open: string[] = [];
+  for (const each of tokens) {
+    if (each.kind === "semicolon" && open.length === 0) {
+      groups.push([]);
+      continue;
+    }
+    afterBracket(open, each);
+    if (each.kind === "bad-string") dropped.add(groups.length - 1);
+    groups[groups.length - 1]?.push(each);
+  }
+  return { groups, dropped };
+}
+
+function declarationOf(
+  text: string,
+  group: readonly Token[],
+): readonly [property: string, value: string] | undefined {
+  const colon = colonAt(group);
+  if (colon === -1) return undefined;
+  const named = group
+    .slice(0, colon)
+    .filter((each) => each.kind !== "whitespace" && each.kind !== "comment");
+  const ident = named.length === 1 ? named[0] : undefined;
+  if (ident?.kind !== "ident" || ident.text.startsWith("@")) return undefined;
+  const colonStart = group[colon]?.start ?? 0;
+  const end = group.at(-1)?.end ?? colonStart;
+  const property = ident.decoded;
+  const written = withoutImportant(trimmed(text.slice(colonStart + 1, end)));
+  const value = isBlank(written) ? "" : written;
+  const valued = value !== "" || property.startsWith("--");
+  if (property === "" || !valued) return undefined;
+  return [property, value];
+}
+
+export function declarationsIn(text: string): (readonly [property: string, value: string])[] {
+  const { groups, dropped } = groupsOf(scan(text).tokens);
+  return groups.flatMap((group, index) => {
+    if (dropped.has(index) || group.length === 0) return [];
+    const declaration = declarationOf(text, group);
+    return declaration === undefined ? [] : [declaration];
+  });
 }
 
 export function isWritable(text: string): boolean {

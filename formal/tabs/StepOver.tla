@@ -31,7 +31,7 @@ WalkPast(walk, walked) ==
 
 StepPastDisabled ==
   IF WalkOf.by = 0 \/ ~IsDisabledAt(IndexOf(WalkOf, 0))
-  THEN [handled |-> FALSE, to |-> from]
+  THEN [handled |-> FALSE]
   ELSE [handled |-> TRUE, to |-> WalkPast(WalkOf, 1)]
 
 SdkMoveIndex ==

@@ -554,23 +554,7 @@ export function componentPropsOf(entry: string): ComponentProps {
   return libraryOf(entry).props;
 }
 
-const resolvedLibraries = "osechi:resolved-libraries";
-
-/**
- * The Vite config bundles this module through `scripts/story-controls.ts`, and Storybook's
- * `main.ts` imports that file on its own, so two instances of this module read the library and
- * share this cache.
- */
-function sharedCache<V>(key: string): Map<string, V> {
-  const symbol = Symbol.for(key);
-  const found: unknown = Reflect.get(globalThis, symbol);
-  if (found instanceof Map) return found;
-  const made = new Map<string, V>();
-  Reflect.set(globalThis, symbol, made);
-  return made;
-}
-
-const resolved = sharedCache<Library>(resolvedLibraries);
+const resolved = new Map<string, Library>();
 
 function resolvedLibrary(entry: string): Library {
   const library = resolved.get(entry) ?? libraryOf(entry);

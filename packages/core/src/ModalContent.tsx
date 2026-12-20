@@ -64,7 +64,11 @@ const styles = stylex.create({
       "[data-starting-style]": "var(--modal-out-transform, none)",
       "[data-ending-style]": "var(--modal-out-transform, none)",
     },
-    transformOrigin: "var(--modal-transform-origin, center)",
+    transformOrigin: {
+      default: "var(--modal-in-transform-origin, center)",
+      "[data-starting-style]": "var(--modal-out-transform-origin, center)",
+      "[data-ending-style]": "var(--modal-out-transform-origin, center)",
+    },
     transitionDelay: {
       default: "var(--modal-enter-delay, 0ms)",
       "[data-ending-style]": "var(--modal-exit-delay, 0ms)",

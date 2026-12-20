@@ -2,7 +2,6 @@ import * as fc from "fast-check";
 import { kindOf } from "#/src/kind-of.ts";
 import type { ControlKind, PlainData, PropSpec, Value } from "#/src/spec.ts";
 
-/** A tag the browser runs the text of, so rendering it with words as children throws on the page. */
 const runsItsText = "script";
 const hexDigit = fc.constantFrom(..."0123456789abcdef".split(""));
 const hexColour = fc

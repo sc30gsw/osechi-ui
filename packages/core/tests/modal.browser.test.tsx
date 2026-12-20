@@ -222,6 +222,31 @@ test(
   },
 );
 
+test(
+  "a Modal moves by the transform origin of its in side while it is open and by that of its out side while it closes",
+  { tags: ["rule:modal-motion-on-presence"] },
+  async () => {
+    const moves = {
+      in: { transform: "scale(1)", "transform-origin": "10px 20px" },
+      out: { transform: "scale(0.5)", "transform-origin": "30px 40px" },
+      transitionProperty: "transform",
+    };
+    using page = mounted(true, { transitionProps: { transition: moves, duration: 400 } });
+    await shown(page.host).toBe(true);
+    const dialog = content(page.host) as HTMLElement;
+    await expect.poll(() => dialog.hasAttribute("data-starting-style")).toBe(false);
+    expect(getComputedStyle(dialog).transformOrigin, "the origin while open").toBe("10px 20px");
+    await drawnUntil(
+      () => dialog.getAnimations().length === 0,
+      "the content still runs its enter transition",
+    );
+    page.setOpened(false);
+    flush();
+    await expect.poll(() => dialog.hasAttribute("data-ending-style")).toBe(true);
+    expect(getComputedStyle(dialog).transformOrigin, "the origin as it closes").toBe("30px 40px");
+  },
+);
+
 test("zIndex changes nothing a user sees: the open Modal stays over a page element with the highest z-index", async () => {
   const cover = document.createElement("div");
   Object.assign(cover.style, { position: "fixed", inset: "0", zIndex: "2147483647" });

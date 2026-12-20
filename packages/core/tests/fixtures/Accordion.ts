@@ -18,7 +18,7 @@ export const accordionFixtures = {
     booleanAttribute: "hidden",
     takesDisplay: true,
     polymorphic: false,
-    elementProps: { children: true, chevron: true },
+    elementProps: { children: true },
     props: { children: accordionItemWithControl, chevron: "v", order: 3 },
   },
   AccordionChevron: {

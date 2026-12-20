@@ -252,6 +252,7 @@ function answerTo(
       ...(page < filePages.length ? { nextPage: page + 1 } : {}),
     },
     "/repos/owner/repo/issues/7/labels/automerge": { status: 200, body: [] },
+    "/repos/owner/repo/pulls/7/update-branch": { status: 202, body: {} },
     "/repos/owner/repo/pulls/7/merge": {
       status: answers.merge === "refused" ? 409 : 200,
       body: {},
@@ -424,6 +425,23 @@ describe("enable-automerge.ts against a stand-in for the API", () => {
       const already = await runAgainst("labeled", { pull: on });
       expect(already.status).toBe(0);
       expect(enabled(already.calls)).toEqual([]);
+    },
+  );
+
+  test(
+    "a head behind its base gets the base merged into it at the head the job read, and neither merges nor turns auto-merge on until that push runs the job again",
+    { tags: ["rule:automerge-label-enables-merge"] },
+    async () => {
+      const behind = await runAgainst("labeled", { pull: { mergeable_state: "behind" } });
+      expect(behind.status).toBe(0);
+      const updates = behind.calls.filter(
+        (call) => call.method === "PUT" && call.path === "/repos/owner/repo/pulls/7/update-branch",
+      );
+      expect(updates).toHaveLength(1);
+      expect(updates[0]?.body).toContain("a".repeat(40));
+      expect(merged(behind.calls)).toEqual([]);
+      expect(enabled(behind.calls)).toEqual([]);
+      expect(labelRemoved(behind.calls)).toBe(false);
     },
   );
 

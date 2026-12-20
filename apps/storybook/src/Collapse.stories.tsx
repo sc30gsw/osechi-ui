@@ -106,17 +106,27 @@ export const KeptInTheDocumentWhileCollapsed: Story = {
   },
 };
 
-export const EveryExpanded: Story = everyValueOf(meta, "expanded");
+export const EveryExpanded: Story = {
+  ...everyValueOf(meta, "expanded"),
+  play: everyValueOf(meta, "expanded").play,
+};
 
-export const EveryOrientation: Story = everyValueOf(meta, "orientation");
+export const EveryOrientation: Story = {
+  ...everyValueOf(meta, "orientation"),
+  play: everyValueOf(meta, "orientation").play,
+};
 
-export const EveryAnimateOpacity: Story = everyValueOf(meta, "animateOpacity");
+export const EveryAnimateOpacity: Story = {
+  ...everyValueOf(meta, "animateOpacity"),
+  play: everyValueOf(meta, "animateOpacity").play,
+};
 
-export const EveryKeepMounted: Story = everyValueOf(meta, "keepMounted", {
+const everyKeepMounted = everyValueOf(meta, "keepMounted", {
   args: { expanded: false },
 });
+export const EveryKeepMounted: Story = { ...everyKeepMounted, play: everyKeepMounted.play };
 
-export const EveryKeepMountedMode: Story = everyValueOf(meta, "keepMountedMode", {
+const everyKeepMountedMode = everyValueOf(meta, "keepMountedMode", {
   args: { expanded: false },
   alike: [
     {
@@ -129,3 +139,7 @@ export const EveryKeepMountedMode: Story = everyValueOf(meta, "keepMountedMode",
     },
   ],
 });
+export const EveryKeepMountedMode: Story = {
+  ...everyKeepMountedMode,
+  play: everyKeepMountedMode.play,
+};

@@ -4,7 +4,6 @@ import { ghApiJson, ghApiText } from "#/scripts/github-api.ts";
 import {
   owedOf,
   problemOf,
-  type Receipt,
   receiptsInLog,
   receiptsJobIdOf,
   mayHoldReceipts,
@@ -13,6 +12,7 @@ import {
   stillOwed,
 } from "#/scripts/receipts-fresh.ts";
 import { coverageOf, withTrees } from "#/scripts/skill-coverage.ts";
+import type { Receipt } from "#/scripts/skill-receipt.ts";
 
 const usage = "usage: check-receipts-fresh.ts --base <commit> --head <commit> --branch <name>";
 const pageSize = 100;

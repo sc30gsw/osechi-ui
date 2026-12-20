@@ -12,7 +12,7 @@ import {
 import { dirname, join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 import * as fc from "fast-check";
-import { expect, test } from "vite-plus/test";
+import { expect, test, vi } from "vite-plus/test";
 import { repositoryRoot } from "#/scripts/repository-root.ts";
 import {
   replaceFileAtomically,
@@ -615,6 +615,58 @@ test(
           });
           expect(timedOutResult.ok).toBe(false);
           expect(timedOutResult.problems[0]).toContain("The run timed out, which never counts");
+
+          const logged: string[] = [];
+          const log = vi.spyOn(console, "log").mockImplementation((line) => {
+            logged.push(String(line));
+          });
+          try {
+            await runOneSkill({
+              repoRoot: directory,
+              skill: "verify-scratch",
+              checks: skillChecks({
+                run: [],
+                breaks: [
+                  {
+                    name: "log each step",
+                    why: "A break step records how long it took.",
+                    edits: [{ file: "src/code.ts", replace: "value = 1", with: "value = 2" }],
+                    steps: [
+                      {
+                        run: { tool: "vitest", files: ["tests/a.test.ts"] },
+                        expect: { fail: [{ file: "tests/a.test.ts", test: "checks value" }] },
+                      },
+                    ],
+                  },
+                ],
+              }),
+              mode: "breaks",
+              execute: () => ({
+                end: { kind: "exited", code: 1 },
+                output: "",
+                tests: [
+                  {
+                    file: "tests/a.test.ts",
+                    name: "checks value",
+                    state: "failed",
+                    messages: [],
+                    ms: 5,
+                  },
+                ],
+              }),
+            });
+          } finally {
+            log.mockRestore();
+          }
+          const stepLine = logged.find((line) => line.startsWith("check-step-seconds "));
+          expect(stepLine).toBeDefined();
+          expect(JSON.parse(stepLine?.slice("check-step-seconds ".length) ?? "")).toEqual({
+            skill: "verify-scratch",
+            break: "log each step",
+            step: 1,
+            end: "exited",
+            seconds: expect.any(Number),
+          });
         } finally {
           if (previousBuilt === undefined) delete process.env.OSECHI_PACKAGES_BUILT;
           else process.env.OSECHI_PACKAGES_BUILT = previousBuilt;
@@ -1098,7 +1150,10 @@ Last confirmed against commit \`0000000\`. Run \`git diff 0000000 -- src\`. Move
 
         const first = receiptOfSkillRun(root, "verify-x", "all", true);
         expect(first.problem).toBeUndefined();
-        expect(first.receipt).toMatch(/^verify-x [0-9a-f]{12}$/);
+        expect(first.receipt).toEqual({
+          skill: "verify-x",
+          digest: expect.stringMatching(/^[0-9a-f]{12}$/),
+        });
         expect(receiptOfSkillRun(root, "verify-x", "run", true).receipt).toBeUndefined();
         expect(receiptOfSkillRun(root, "verify-x", "all", false).receipt).toBeUndefined();
 
@@ -1108,12 +1163,17 @@ Last confirmed against commit \`0000000\`. Run \`git diff 0000000 -- src\`. Move
         );
         commit("change only the checks");
         const second = receiptOfSkillRun(root, "verify-x", "all", true);
-        expect(second.receipt).toMatch(/^verify-x [0-9a-f]{12}$/);
-        expect(second.receipt).not.toBe(first.receipt);
+        expect(second.receipt).toEqual({
+          skill: "verify-x",
+          digest: expect.stringMatching(/^[0-9a-f]{12}$/),
+        });
+        expect(second.receipt?.digest).not.toBe(first.receipt?.digest);
 
         writeFileSync(join(root, "src/a.ts"), "export const a = 2;\n");
         commit("change a covered file");
-        expect(receiptOfSkillRun(root, "verify-x", "all", true).receipt).not.toBe(second.receipt);
+        expect(receiptOfSkillRun(root, "verify-x", "all", true).receipt?.digest).not.toBe(
+          second.receipt?.digest,
+        );
 
         mkdirSync(dirname(join(root, "src/dirty.ts")), { recursive: true });
         writeFileSync(join(root, "src/dirty.ts"), "export const dirty = true;\n");

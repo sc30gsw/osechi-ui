@@ -11,7 +11,8 @@ const modalMotionStyle = {
   "--modal-out-opacity": "0",
   "--modal-out-transform": "translateY(-30px)",
   "--modal-timing-function": "var(--osechi-ease-smooth)",
-  "--modal-transform-origin": "initial",
+  "--modal-in-transform-origin": "initial",
+  "--modal-out-transform-origin": "initial",
   "--modal-transition-property": "opacity, transform",
 };
 

@@ -98,12 +98,17 @@ if (autoMergeIsOn) {
   process.exit(0);
 }
 
-const mergeableNow = ["clean", "unstable", "has_hooks"].includes(
-  String(field(pull, "mergeable_state")),
-);
+const mergeableState = String(field(pull, "mergeable_state"));
 
 try {
-  if (mergeableNow) {
+  if (mergeableState === "behind") {
+    await github.call("PUT", `pulls/${number}/update-branch`, {
+      expected_head_sha: headSha,
+    });
+    console.log(
+      `#${number} is behind ${reading.baseRef}, so ${reading.baseRef} is merged into it. Its checks and this job run again on that push.`,
+    );
+  } else if (["clean", "unstable", "has_hooks"].includes(mergeableState)) {
     await github.call("PUT", `pulls/${number}/merge`, {
       merge_method: "merge",
       sha: headSha,

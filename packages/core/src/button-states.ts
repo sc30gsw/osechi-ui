@@ -16,7 +16,6 @@ type ButtonFocusAttributes = {
 
 type ButtonClickDecision = {
   callsHandler: boolean;
-  preventsDefault: boolean;
 };
 
 export function nextLoadingPhase(
@@ -50,7 +49,7 @@ export function buttonFocusAttributes(state: ButtonInteraction): ButtonFocusAttr
 
 export function decideButtonClick(state: ButtonInteraction): ButtonClickDecision {
   if (state.disabled || state.loading) {
-    return { callsHandler: false, preventsDefault: true };
+    return { callsHandler: false };
   }
-  return { callsHandler: true, preventsDefault: false };
+  return { callsHandler: true };
 }

@@ -7,6 +7,8 @@ import {
   verifyChain,
   verifyJob,
   verifyJobsProblems,
+  verifyJobsProblemsOfClause,
+  type VerifyJobsClause,
 } from "#/tests/support/verify-jobs.ts";
 import { type Job, type Step, type Workflow, workflowAt } from "#/tests/support/workflows.ts";
 import { workflowFiles } from "#/tests/support/workspace.ts";
@@ -19,18 +21,40 @@ function problemsOf(workflows: Record<string, Workflow>): string[] {
   return verifyJobsProblems(workflows, configuredProjectNames());
 }
 
+function problemsOfClause(workflows: Record<string, Workflow>, clause: VerifyJobsClause): string[] {
+  return verifyJobsProblemsOfClause(workflows, configuredProjectNames(), clause);
+}
+
 test(
-  `the job keyed ${verifyJob} of ${ciWorkflow}, the check the branch rules require, gathers every other job of the workflow, which together run each command of vp run verify, on every pull request and on every push to main, where each e2e entry names its engines, its --target or every engine when it has none, installs those and gives them to enginesToVerify as OSECHI_ENGINES, and no other job of any workflow is keyed or named ${verifyJob}`,
-  {
-    tags: [
-      "rule:component-primitive-behaves",
-      "rule:pull-request-push-main",
-      "rule:e2e-run-affected-tests",
-      "rule:pull-request-after-vp",
-    ],
+  "CI installs every engine a job names, and all three when it names none, and gives those engines to enginesToVerify as OSECHI_ENGINES",
+  { tags: ["rule:component-primitive-behaves"] },
+  () => {
+    expect(problemsOfClause(theWorkflows(), "component-primitive-behaves")).toEqual([]);
   },
+);
+
+test(
+  "CI's e2e job sets OSECHI_E2E_CHANGED_SINCE so a pull request runs only the e2e tests a changed file reaches",
+  { tags: ["rule:e2e-run-affected-tests"] },
+  () => {
+    expect(problemsOfClause(theWorkflows(), "e2e-run-affected-tests")).toEqual([]);
+  },
+);
+
+test(
+  "the storybook job builds the static Storybook and uploads it on a pull request, and verify needs that job",
+  { tags: ["rule:pull-request-after-vp"] },
+  () => {
+    expect(problemsOfClause(theWorkflows(), "pull-request-after-vp")).toEqual([]);
+  },
+);
+
+test(
+  `the job keyed ${verifyJob} of ${ciWorkflow}, the check the branch rules require, gathers every other job of the workflow, which together run each command of vp run verify, on every pull request and on every push to main, and no other job of any workflow is keyed or named ${verifyJob}`,
+  { tags: ["rule:pull-request-push-main"] },
   () => {
     expect(problemsOf(theWorkflows())).toEqual([]);
+    expect(problemsOfClause(theWorkflows(), "pull-request-push-main")).toEqual([]);
   },
 );
 
@@ -549,3 +573,113 @@ const decoys: [string, () => Record<string, Workflow>][] = [
 test.for(decoys)("the verify jobs rule refuses %s", ([, workflows]) => {
   expect(problemsOf(workflows())).not.toEqual([]);
 });
+
+test(
+  "an e2e entry that installs an engine its target does not drive fails the engines clause and not the upload clause",
+  { tags: ["rule:component-primitive-behaves"] },
+  () => {
+    const broken = ciWith((_, job) => {
+      const matrix = (job.strategy as { matrix: { include: { engines: string }[] } }).matrix;
+      matrix.include[0].engines = "chromium firefox";
+    }, "e2e");
+    expect(problemsOfClause(broken, "component-primitive-behaves")).not.toEqual([]);
+    expect(problemsOfClause(broken, "pull-request-after-vp")).toEqual([]);
+  },
+);
+
+test(
+  "an e2e run that drops OSECHI_E2E_CHANGED_SINCE fails the affected-tests clause and not the engines clause",
+  { tags: ["rule:e2e-run-affected-tests"] },
+  () => {
+    const broken = ciWith((_, job) => {
+      const run = job.steps?.find((step) => step.run?.includes("matrix.script"));
+      if (run?.env !== undefined) {
+        delete (run.env as Record<string, unknown>).OSECHI_E2E_CHANGED_SINCE;
+      }
+    }, "e2e");
+    expect(problemsOfClause(broken, "e2e-run-affected-tests")).not.toEqual([]);
+    expect(problemsOfClause(broken, "component-primitive-behaves")).toEqual([]);
+  },
+);
+
+const uploadBroken: [string, Change][] = [
+  [
+    "no upload of the static Storybook build",
+    (_, job) => {
+      job.steps = job.steps?.filter(
+        (step) => step.uses?.startsWith("actions/upload-artifact") !== true,
+      );
+    },
+  ],
+  [
+    "an upload that keeps the artifact for a fraction of a day",
+    (_, job) => {
+      const upload = job.steps?.find((step) => step.uses?.startsWith("actions/upload-artifact"));
+      if (upload?.with !== undefined) upload.with["retention-days"] = 1.5;
+    },
+  ],
+  [
+    "an upload that continues on error",
+    (_, job) => {
+      const upload = job.steps?.find((step) => step.uses?.startsWith("actions/upload-artifact"));
+      if (upload !== undefined) upload["continue-on-error"] = true;
+    },
+  ],
+  [
+    "an upload that runs on a push as well as a pull request",
+    (_, job) => {
+      const upload = job.steps?.find((step) => step.uses?.startsWith("actions/upload-artifact"));
+      if (upload !== undefined) Reflect.deleteProperty(upload, "if");
+    },
+  ],
+  [
+    "an upload whose if calls always()",
+    (_, job) => {
+      const upload = job.steps?.find((step) => step.uses?.startsWith("actions/upload-artifact"));
+      if (upload !== undefined) upload.if = "${{ always() }}";
+    },
+  ],
+  [
+    "an upload that ignores a missing build",
+    (_, job) => {
+      const upload = job.steps?.find((step) => step.uses?.startsWith("actions/upload-artifact"));
+      if (upload?.with !== undefined) upload.with["if-no-files-found"] = "warn";
+    },
+  ],
+  [
+    "an upload that is not the last step",
+    (_, job) => {
+      job.steps = [...(job.steps ?? []), { run: "true" }];
+    },
+  ],
+  [
+    "a storybook job that does not build the static Storybook",
+    (_, job) => {
+      const build = job.steps?.find((step) => step.run?.includes("build-storybook"));
+      if (build !== undefined) build.run = "true";
+    },
+  ],
+];
+
+test.for(uploadBroken)(
+  "the storybook upload clause refuses %s",
+  { tags: ["rule:pull-request-after-vp"] },
+  ([, change]) => {
+    const broken = ciWith(change, "storybook");
+    expect(problemsOfClause(broken, "pull-request-after-vp")).not.toEqual([]);
+    expect(problemsOfClause(broken, "component-primitive-behaves")).toEqual([]);
+  },
+);
+
+test(
+  "a verify job that does not need the storybook job fails the upload clause",
+  { tags: ["rule:pull-request-after-vp"] },
+  () => {
+    const broken = ciWith((workflow) => {
+      Object.assign(workflow.jobs?.[verifyJob] ?? {}, {
+        needs: ["static", "test", "stories", "e2e"],
+      });
+    });
+    expect(problemsOfClause(broken, "pull-request-after-vp")).not.toEqual([]);
+  },
+);

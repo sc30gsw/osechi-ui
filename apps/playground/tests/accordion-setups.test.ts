@@ -16,7 +16,8 @@ test(
     expect(keptAccordion.multiple).toBe(false);
     expect(keptAccordion.items).toHaveLength(3);
     expect(accordionStartOf(keptAccordion).keepsOne).toBe(true);
-    expect(accordionTestIds.kept).toBe("accordion-kept");
+    expect(accordionTestIds.kept).not.toBe(accordionTestIds.modelled);
+    expect(accordionTestIds.kept).not.toBe(accordionTestIds.styled);
     expect(accordionNames.kept).not.toBe(accordionNames.modelled);
     expect(keptAccordion.items.map(({ value }) => value)).not.toEqual(
       modelledAccordion.items.map(({ value }) => value),

@@ -91,7 +91,7 @@ export default skillChecks({
     {
       name: "an untyped story disables controls",
       why: "The hiding test must reject controls parameters that hide controls outside the typed meta contract.",
-      edits: [{ file: buttonStories, replace: 'export const EveryUnstyled: Story = everyValueOf(meta, "unstyled");', with: 'export const EveryUnstyled: Story = everyValueOf(meta, "unstyled");\n\nexport const Hidden = { parameters: { controls: { disable: true } } };' }],
+      edits: [{ file: buttonStories, replace: 'export const EveryUnstyled: Story = {\n  ...everyValueOf(meta, "unstyled"),\n  play: everyValueOf(meta, "unstyled").play,\n};', with: 'export const EveryUnstyled: Story = {\n  ...everyValueOf(meta, "unstyled"),\n  play: everyValueOf(meta, "unstyled").play,\n};\n\nexport const Hidden = { parameters: { controls: { disable: true } } };' }],
       steps: [{ run: { tool: "vitest", files: [controlsFile] }, expect: { fail: [{ file: controlsFile, test: "that is of a component the library exports is composed with exactly the controls the generated argTypes give each public prop" }] } }],
     },
     {
@@ -394,6 +394,17 @@ export const WrapsToTheFirstTab: Story = {`,
             pass: [{ file: "apps/storybook/src/Tabs.stories.tsx", test: "Awaits The Callback" }],
             slowerThanMs: 30_000,
           },
+        },
+      ],
+    },
+    {
+      name: "a helper-built story is exported as a call",
+      why: "Storybook's index gives the play-fn tag only when the exported object literal names play.",
+      edits: [{ file: "apps/storybook/src/Accordion.stories.tsx", replace: "export const HeadingLevel2: Story = { ...headedAt(2), play: headedAt(2).play };", with: "export const HeadingLevel2: Story = headedAt(2);" }],
+      steps: [
+        {
+          run: { tool: "vitest", files: storyRunFiles, projects: ["stories (chromium)", "story spec"], timeoutMs: 1_200_000 },
+          expect: { fail: [{ file: "apps/storybook/tests/story-spec.test.ts", saying: "accordion--heading-level-2", test: "every indexed story whose module gives it a play function carries the play-fn tag in Storybook's index" }] },
         },
       ],
     },

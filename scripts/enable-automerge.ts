@@ -2,7 +2,7 @@ import {
   type PullReading,
   automergeLabel,
   automergeRefusals,
-  requiredContextsOf,
+  requiredChecksOf,
 } from "#/scripts/automerge.ts";
 import { field, textAt } from "#/scripts/github-api.ts";
 
@@ -117,7 +117,7 @@ const defaultBranch = textAt(await call("GET", repositoryApi("")), "default_bran
 const refusals = automergeRefusals({
   pull: reading,
   defaultBranch,
-  requiredContexts: requiredContextsOf(
+  requiredChecks: requiredChecksOf(
     await call("GET", repositoryApi(`rules/branches/${encodeURIComponent(reading.baseRef)}`)),
   ),
   files: await filesOfThePullRequest(),
@@ -135,12 +135,17 @@ if (autoMergeIsOn) {
   process.exit(0);
 }
 
-const mergeableNow = ["clean", "unstable", "has_hooks"].includes(
-  String(field(pull, "mergeable_state")),
-);
+const mergeableState = String(field(pull, "mergeable_state"));
 
 try {
-  if (mergeableNow) {
+  if (mergeableState === "behind") {
+    await call("PUT", repositoryApi(`pulls/${number}/update-branch`), {
+      expected_head_sha: headSha,
+    });
+    console.log(
+      `#${number} is behind ${reading.baseRef}, so ${reading.baseRef} is merged into it. Its checks and this job run again on that push.`,
+    );
+  } else if (["clean", "unstable", "has_hooks"].includes(mergeableState)) {
     await call("PUT", repositoryApi(`pulls/${number}/merge`), {
       merge_method: "merge",
       sha: headSha,

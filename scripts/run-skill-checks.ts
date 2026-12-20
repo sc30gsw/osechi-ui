@@ -371,7 +371,7 @@ function refuseShardOfMany(
   affected: string | undefined,
 ): void {
   if (shard !== undefined && (affected !== undefined || skills.length !== 1)) {
-    throw new Error("--shard takes exactly one named skill, because shard counts differ by skill.");
+    throw new Error("--shard takes exactly one named skill.");
   }
 }
 

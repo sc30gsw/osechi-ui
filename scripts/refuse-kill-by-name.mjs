@@ -3,7 +3,7 @@ import { commandsOf, refuseBashCommandWhen } from "./bash-hook.mjs";
 const byName = new Set(["pkill", "killall"]);
 const finders = new Set(["pgrep", "pidof"]);
 const byPid =
-  "so it can stop another agent's processes or another worktree's server. Stop only the processes you started, by pid: keep the pid when you start one, with $! in the shell, and run kill <pid>.";
+  "Stop only the processes you started, by pid: keep the pid when you start one, with $! in the shell, and run kill <pid>.";
 
 function reasonOf(command) {
   for (const commands of commandsOf(command)) {
@@ -20,5 +20,5 @@ function reasonOf(command) {
 
 refuseBashCommandWhen((command) => {
   const reason = reasonOf(command);
-  return reason === undefined ? undefined : `${reason}, ${byPid}`;
+  return reason === undefined ? undefined : `${reason}. ${byPid}`;
 });

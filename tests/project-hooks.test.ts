@@ -38,8 +38,12 @@ afterEach(() => {
 
 describe("the repository's hooks, run from a session that starts outside it", () => {
   test.each([
-    ["git stash", bash("git stash"), "git stash keeps one list of stashes"],
-    ["git push --force", bash("git push --force"), "a forced push rewrites a branch"],
+    ["git stash", bash("git stash"), "Commit work in progress to your own branch"],
+    [
+      "git push --force",
+      bash("git push --force"),
+      "Merge the base into your branch with git merge -m",
+    ],
     ["pkill node", bash("pkill node"), "pkill stops every process whose name matches"],
     [
       "an agent call with no model",

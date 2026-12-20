@@ -19,13 +19,29 @@ import { repositoryRoot } from "#/tests/support/workspace.ts";
 const failsFirstCheck = join(repositoryRoot, "scripts/check-fails-first.ts");
 
 const vitestStandIn = `
+const { spawnSync } = require("node:child_process");
 const { appendFileSync, existsSync, readFileSync, readdirSync, writeFileSync } = require("node:fs");
 const { join } = require("node:path");
+if (process.argv[2] === "--version") {
+  const versionFile = join(__dirname, "vp.version");
+  const version = existsSync(versionFile) ? readFileSync(versionFile, "utf8").trim() : "9.9.9";
+  console.log("vp v" + version);
+  process.exit(0);
+}
 if (process.argv[2] === "exec") {
   appendFileSync(join(__dirname, "vp.calls"), process.cwd() + " " + process.argv.slice(2).join(" ") + "\\n");
   process.exit(0);
 }
 appendFileSync(join(__dirname, "path.first"), process.env.PATH.split(":")[0] + "\\n");
+if (process.env.TMPDIR) {
+  const versionFile = join(__dirname, "vp.version");
+  appendFileSync(
+    join(process.env.TMPDIR, "vp.version.seen"),
+    (existsSync(versionFile) ? readFileSync(versionFile, "utf8").trim() : "9.9.9") + "\\n",
+  );
+  const pnpm = spawnSync("pnpm", ["--version"], { encoding: "utf8" });
+  appendFileSync(join(process.env.TMPDIR, "pnpm.version.seen"), (pnpm.stdout || "").trim() + "\\n");
+}
 const [, , , , ...args] = process.argv;
 let filtered = false;
 let passWithNoTests = false;
@@ -76,12 +92,99 @@ const failed = tests.some((test) => test.state === "failed");
 process.exit(failed || (tests.length === 0 && !passWithNoTests) ? 1 : 0);
 `;
 
-const pnpmStandIn = `#!/bin/sh
-echo "$*" >> "$(dirname "$0")/pnpm.calls"
-if grep -q "unresolvable" pnpm-lock.yaml; then
-  echo "ERR_PNPM_NO_MATCHING_VERSION No version of a matches" >&2
-  exit 1
-fi
+const pnpmStandIn = `#!${process.execPath}
+const { appendFileSync, chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } = require("node:fs");
+const { dirname, join } = require("node:path");
+const args = process.argv.slice(2);
+if (args[0] === "install") {
+  appendFileSync(join(dirname(process.argv[1]), "pnpm.calls"), args.join(" ") + "\\n");
+}
+if (args[0] === "--version") {
+  console.log("12.30.1");
+  process.exit(0);
+}
+if (args[0] === "config" && args[1] === "list") {
+  console.log(JSON.stringify({ userAgent: "pnpm/12.30.1 npm/? node/? linux x64" }));
+  process.exit(0);
+}
+if (existsSync("pnpm-lock.yaml") && readFileSync("pnpm-lock.yaml", "utf8").includes("unresolvable")) {
+  console.error("ERR_PNPM_NO_MATCHING_VERSION No version of a matches");
+  process.exit(1);
+}
+if (args[0] === "install" && existsSync("pnpm-lock.yaml")) {
+  const bin = join("node_modules", ".bin");
+  mkdirSync(bin, { recursive: true });
+  const pathVp = (process.env.PATH || "")
+    .split(":")
+    .map((dir) => join(dir, "vp"))
+    .find((file) => existsSync(file));
+  if (pathVp) {
+    copyFileSync(pathVp, join(bin, "vp"));
+    chmodSync(join(bin, "vp"), 0o755);
+  }
+  let version = "0.0.0";
+  if (existsSync("pnpm-workspace.yaml")) {
+    const match = /vite-plus:\\s*(\\S+)/.exec(readFileSync("pnpm-workspace.yaml", "utf8"));
+    if (match) version = match[1];
+  }
+  writeFileSync(join(bin, "vp.version"), version + "\\n");
+  mkdirSync(join("node_modules", "vite-plus"), { recursive: true });
+  writeFileSync(
+    join("node_modules", "vite-plus", "package.json"),
+    JSON.stringify({ name: "vite-plus", version }) + "\\n",
+  );
+}
+`;
+
+const npmStandIn = `#!${process.execPath}
+const { chmodSync, mkdirSync, writeFileSync } = require("node:fs");
+const { join } = require("node:path");
+const args = process.argv.slice(2);
+const prefixAt = args.indexOf("--prefix");
+const prefix = prefixAt === -1 ? undefined : args[prefixAt + 1];
+const spec = args.find((arg) => arg.startsWith("pnpm@"));
+if (prefix === undefined || spec === undefined) process.exit(1);
+const version = spec.slice("pnpm@".length);
+const bin = join(prefix, "bin");
+mkdirSync(bin, { recursive: true });
+const body = [
+  "#!${process.execPath}",
+  'const { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } = require("node:fs");',
+  'const { join } = require("node:path");',
+  "const args = process.argv.slice(2);",
+  'if (args[0] === "--version") { console.log("' + version + '"); process.exit(0); }',
+  'if (args[0] === "config" && args[1] === "list") {',
+  '  console.log(JSON.stringify({ userAgent: "pnpm/' + version + ' npm/? node/? linux x64" }));',
+  "  process.exit(0);",
+  "}",
+  'if (existsSync("pnpm-lock.yaml") && readFileSync("pnpm-lock.yaml", "utf8").includes("unresolvable")) {',
+  '  console.error("ERR_PNPM_NO_MATCHING_VERSION No version of a matches");',
+  "  process.exit(1);",
+  "}",
+  'if (args[0] === "install" && existsSync("pnpm-lock.yaml")) {',
+  '  const treeBin = join("node_modules", ".bin");',
+  "  mkdirSync(treeBin, { recursive: true });",
+  '  const pathVp = (process.env.PATH || "").split(":").map((dir) => join(dir, "vp")).find((file) => existsSync(file));',
+  "  if (pathVp) {",
+  '    copyFileSync(pathVp, join(treeBin, "vp"));',
+  '    chmodSync(join(treeBin, "vp"), 0o755);',
+  "  }",
+  '  let vpVersion = "0.0.0";',
+  '  if (existsSync("pnpm-workspace.yaml")) {',
+  '    const match = /vite-plus:\\\\s*(\\\\S+)/.exec(readFileSync("pnpm-workspace.yaml", "utf8"));',
+  "    if (match) vpVersion = match[1];",
+  "  }",
+  '  writeFileSync(join(treeBin, "vp.version"), vpVersion + "\\\\n");',
+  '  mkdirSync(join("node_modules", "vite-plus"), { recursive: true });',
+  "  writeFileSync(",
+  '    join("node_modules", "vite-plus", "package.json"),',
+  '    JSON.stringify({ name: "vite-plus", version: vpVersion }) + "\\\\n",',
+  "  );",
+  "}",
+  "process.exit(0);",
+].join("\\n");
+writeFileSync(join(bin, "pnpm"), body + "\\n");
+chmodSync(join(bin, "pnpm"), 0o755);
 `;
 
 type Change = Record<string, string | null>;
@@ -94,6 +197,8 @@ type CheckRun = {
   readonly installs: readonly string[];
   readonly browserInstalls: readonly string[];
   readonly pathFirsts: readonly string[];
+  readonly vpVersions: readonly string[];
+  readonly pnpmVersions: readonly string[];
   readonly stdout: string;
   readonly stderr: string;
 };
@@ -139,6 +244,7 @@ async function inScratchRepository(
     for (const [name, text] of [
       ["vp", `#!${process.execPath}\n${vitestStandIn}`],
       ["pnpm", pnpmStandIn],
+      ["npm", npmStandIn],
     ]) {
       writeFileSync(join(bin, name), text);
       chmodSync(join(bin, name), 0o755);
@@ -183,6 +289,13 @@ async function inScratchRepository(
         ? readFileSync(pathFirstRecord, "utf8").trim().split("\n")
         : [];
       rmSync(pathFirstRecord, { force: true });
+      const temporary = join(root, "tmp");
+      const linesOf = (name: string): string[] => {
+        const file = join(temporary, name);
+        const lines = existsSync(file) ? readFileSync(file, "utf8").trim().split("\n") : [];
+        rmSync(file, { force: true });
+        return lines;
+      };
       return {
         status: run.status,
         held: subjectsIn(run.stdout, (line) => !line.includes(": skipped, because")),
@@ -191,6 +304,8 @@ async function inScratchRepository(
         installs,
         browserInstalls,
         pathFirsts,
+        vpVersions: linesOf("vp.version.seen"),
+        pnpmVersions: linesOf("pnpm.version.seen"),
         stdout: run.stdout,
         stderr: run.stderr,
       };
@@ -269,6 +384,34 @@ test(
         expect(first).toMatch(/osechi-fails-first-\d+-[^/]+\/node_modules\/\.bin$/);
       }
     });
+  },
+);
+
+test(
+  "the check runs a fix's tests with the pnpm that commit pins, when the job's pnpm answers a different version",
+  { tags: ["rule:commit-fix-fails-first"] },
+  async () => {
+    await inScratchRepository(
+      {
+        ...brokenSources,
+        "pnpm-lock.yaml": "a: 1\n",
+        "package.json": `${JSON.stringify({ packageManager: "pnpm@12.29.0" })}\n`,
+        "pnpm-workspace.yaml": "catalog:\n  vite-plus: 1.10.0\n",
+      },
+      ({ base, commit, check }) => {
+        const head = commit("fix: a", {
+          "src/a.ts": "fixed\n",
+          "tests/a.test.ts": testOf({ "a is fixed": "src/a.ts has fixed" }),
+        });
+        const run = check(base, head);
+
+        expect(run.held).toEqual(["fix: a"]);
+        expect(run.vpVersions.length).toBeGreaterThan(0);
+        expect(run.pnpmVersions.length).toBeGreaterThan(0);
+        for (const version of run.vpVersions) expect(version).toBe("1.10.0");
+        for (const version of run.pnpmVersions) expect(version).toBe("12.29.0");
+      },
+    );
   },
 );
 

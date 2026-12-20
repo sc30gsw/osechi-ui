@@ -1,7 +1,7 @@
 import type { Page } from "playwright";
 import { describe } from "@e2e-dev/web";
 import { expect } from "e2e";
-import { boxSectionId } from "#/src/sections/BoxSection.tsx";
+import { boxSectionId } from "#/src/sections/box-setups.ts";
 import { caption, focusOn } from "#/tests/support/captions.ts";
 import { playwrightPage } from "#/tests/support/e2e-page.ts";
 import { test } from "#/tests/support/e2e-playground.ts";

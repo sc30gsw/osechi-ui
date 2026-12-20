@@ -1,8 +1,7 @@
 import { Box, Button } from "@osechi/core";
 import { refOf } from "#/src/ref-of.ts";
 import { placeOnPage } from "#/src/section-order.ts";
-
-export const boxSectionId = "box-style-props";
+import { boxSectionId } from "#/src/sections/box-setups.ts";
 
 export function BoxSection() {
   return (

@@ -40,62 +40,10 @@ function unnumberEveryElement(attribute: string): null {
   return null;
 }
 
-async function computedStyleOfNumbered([attribute, number, property]: string[]): Promise<string> {
-  const find = (root: Document | ShadowRoot): Element | null => {
-    const here = root.querySelector(`[${attribute}="${number}"]`);
-    if (here !== null) return here;
-    for (const element of root.querySelectorAll("*")) {
-      const inside = element.shadowRoot === null ? null : find(element.shadowRoot);
-      if (inside !== null) return inside;
-    }
-    return null;
-  };
-  const found = find(document);
-  if (found === null) {
-    throw new Error(
-      `no element carries ${attribute}="${number}", so the page replaced the target between finding it and reading its style.`,
-    );
-  }
-  await Promise.allSettled(
-    found
-      .getAnimations()
-      .filter((animation) => animation instanceof CSSTransition)
-      .map((animation) => animation.finished),
-  );
-  return getComputedStyle(found).getPropertyValue(property);
-}
-
-type Evaluates = {
-  evaluate(probe: (attribute: string) => number | null, attribute: string): Promise<number | null>;
-  evaluate<Result>(probe: (request: string[]) => Result, request: string[]): Promise<Result>;
-};
-
-type NumberedTarget = {
-  waitFor(options: { state: "attached" }): Promise<unknown>;
-  getAttribute(name: string): Promise<string | null>;
-};
-
-export async function evaluateThroughTheNumber<Result>(
-  page: Evaluates,
-  target: NumberedTarget,
-  probe: (request: string[]) => Result,
-  values: readonly string[] = [],
-): Promise<Result> {
-  await target.waitFor({ state: "attached" });
-  await page.evaluate(numberEveryElement, nodeNumber);
-  try {
-    const number = await target.getAttribute(nodeNumber);
-    if (number === null) throw new Error(`the target carries no ${nodeNumber}.`);
-    return await page.evaluate(probe, [nodeNumber, number, ...values]);
-  } finally {
-    await page.evaluate(unnumberEveryElement, nodeNumber);
-  }
-}
-
 function probeTheNumbered<Result>(
-  probe: (elements: Element[], values: string[]) => Result,
+  probe: (elements: Element[], values: string[]) => Result | Promise<Result>,
   [attribute, count, ...rest]: string[],
-): Result {
+): Result | Promise<Result> {
   const find = (root: Document | ShadowRoot, number: string): Element | null => {
     const here = root.querySelector(`[${attribute}="${number}"]`);
     if (here !== null) return here;
@@ -107,18 +55,27 @@ function probeTheNumbered<Result>(
   };
   const elements = rest.slice(0, Number(count)).map((number) => {
     const found = find(document, number);
-    if (found === null) throw new Error(`no element carries ${attribute}="${number}".`);
+    if (found === null) {
+      throw new Error(
+        `no element carries ${attribute}="${number}", so the page replaced the target between finding it and reading it.`,
+      );
+    }
     return found;
   });
   return probe(elements, rest.slice(Number(count)));
 }
 
-type Json = Awaited<ReturnType<Browser["evaluate"]>>;
+type Json = string | number | boolean | null | readonly Json[] | { readonly [key: string]: Json };
+
+type NumberedTarget = {
+  waitFor(options: { state: "attached" }): Promise<unknown>;
+  getAttribute(name: string): Promise<string | null>;
+};
 
 export async function evaluateThroughTheNumbers<Result extends Json>(
   page: Browser,
   targets: readonly NumberedTarget[],
-  probe: (elements: Element[], values: string[]) => Result,
+  probe: (elements: Element[], values: string[]) => Result | Promise<Result>,
   values: readonly string[] = [],
 ): Promise<Result> {
   await Promise.all(targets.map((target) => target.waitFor({ state: "attached" })));
@@ -139,10 +96,20 @@ export async function evaluateThroughTheNumbers<Result extends Json>(
   }
 }
 
+async function settledStyleOf([element]: Element[], [property]: string[]): Promise<string> {
+  await Promise.allSettled(
+    element
+      .getAnimations()
+      .filter((animation) => animation instanceof CSSTransition)
+      .map((animation) => animation.finished),
+  );
+  return getComputedStyle(element).getPropertyValue(property);
+}
+
 export async function styleThroughTheNumber(
-  page: Evaluates,
+  page: Browser,
   target: NumberedTarget,
   property: string,
 ): Promise<string> {
-  return await evaluateThroughTheNumber(page, target, computedStyleOfNumbered, [property]);
+  return await evaluateThroughTheNumbers(page, [target], settledStyleOf, [property]);
 }

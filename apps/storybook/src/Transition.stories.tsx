@@ -107,6 +107,7 @@ const leaving: Record<TransitionName, string> = {
 
 function leavesAs(transition: TransitionName): Story {
   return {
+    tags: ["play-fn"],
     args: { transition, exitDuration: 60_000 },
     play: async ({ canvas }) => {
       await userEvent.click(canvas.getByRole("button", { name: "Toggle" }));
@@ -118,35 +119,78 @@ function leavesAs(transition: TransitionName): Story {
   };
 }
 
-export const LeavesByFade: Story = leavesAs("fade");
-export const LeavesByFadeUp: Story = leavesAs("fade-up");
-export const LeavesByFadeDown: Story = leavesAs("fade-down");
-export const LeavesByFadeLeft: Story = leavesAs("fade-left");
-export const LeavesByFadeRight: Story = leavesAs("fade-right");
-export const LeavesByScale: Story = leavesAs("scale");
-export const LeavesByScaleY: Story = leavesAs("scale-y");
-export const LeavesByScaleX: Story = leavesAs("scale-x");
-export const LeavesBySkewUp: Story = leavesAs("skew-up");
-export const LeavesBySkewDown: Story = leavesAs("skew-down");
-export const LeavesByRotateLeft: Story = leavesAs("rotate-left");
-export const LeavesByRotateRight: Story = leavesAs("rotate-right");
-export const LeavesBySlideDown: Story = leavesAs("slide-down");
-export const LeavesBySlideUp: Story = leavesAs("slide-up");
-export const LeavesBySlideLeft: Story = leavesAs("slide-left");
-export const LeavesBySlideRight: Story = leavesAs("slide-right");
-export const LeavesByPop: Story = leavesAs("pop");
-export const LeavesByPopBottomLeft: Story = leavesAs("pop-bottom-left");
-export const LeavesByPopBottomRight: Story = leavesAs("pop-bottom-right");
-export const LeavesByPopTopLeft: Story = leavesAs("pop-top-left");
-export const LeavesByPopTopRight: Story = leavesAs("pop-top-right");
+export const LeavesByFade: Story = { ...leavesAs("fade"), play: leavesAs("fade").play };
+export const LeavesByFadeUp: Story = { ...leavesAs("fade-up"), play: leavesAs("fade-up").play };
+export const LeavesByFadeDown: Story = {
+  ...leavesAs("fade-down"),
+  play: leavesAs("fade-down").play,
+};
+export const LeavesByFadeLeft: Story = {
+  ...leavesAs("fade-left"),
+  play: leavesAs("fade-left").play,
+};
+export const LeavesByFadeRight: Story = {
+  ...leavesAs("fade-right"),
+  play: leavesAs("fade-right").play,
+};
+export const LeavesByScale: Story = { ...leavesAs("scale"), play: leavesAs("scale").play };
+export const LeavesByScaleY: Story = { ...leavesAs("scale-y"), play: leavesAs("scale-y").play };
+export const LeavesByScaleX: Story = { ...leavesAs("scale-x"), play: leavesAs("scale-x").play };
+export const LeavesBySkewUp: Story = { ...leavesAs("skew-up"), play: leavesAs("skew-up").play };
+export const LeavesBySkewDown: Story = {
+  ...leavesAs("skew-down"),
+  play: leavesAs("skew-down").play,
+};
+export const LeavesByRotateLeft: Story = {
+  ...leavesAs("rotate-left"),
+  play: leavesAs("rotate-left").play,
+};
+export const LeavesByRotateRight: Story = {
+  ...leavesAs("rotate-right"),
+  play: leavesAs("rotate-right").play,
+};
+export const LeavesBySlideDown: Story = {
+  ...leavesAs("slide-down"),
+  play: leavesAs("slide-down").play,
+};
+export const LeavesBySlideUp: Story = { ...leavesAs("slide-up"), play: leavesAs("slide-up").play };
+export const LeavesBySlideLeft: Story = {
+  ...leavesAs("slide-left"),
+  play: leavesAs("slide-left").play,
+};
+export const LeavesBySlideRight: Story = {
+  ...leavesAs("slide-right"),
+  play: leavesAs("slide-right").play,
+};
+export const LeavesByPop: Story = { ...leavesAs("pop"), play: leavesAs("pop").play };
+export const LeavesByPopBottomLeft: Story = {
+  ...leavesAs("pop-bottom-left"),
+  play: leavesAs("pop-bottom-left").play,
+};
+export const LeavesByPopBottomRight: Story = {
+  ...leavesAs("pop-bottom-right"),
+  play: leavesAs("pop-bottom-right").play,
+};
+export const LeavesByPopTopLeft: Story = {
+  ...leavesAs("pop-top-left"),
+  play: leavesAs("pop-top-left").play,
+};
+export const LeavesByPopTopRight: Story = {
+  ...leavesAs("pop-top-right"),
+  play: leavesAs("pop-top-right").play,
+};
 
-export const EveryMounted: Story = everyValueOf(meta, "mounted");
+export const EveryMounted: Story = {
+  ...everyValueOf(meta, "mounted"),
+  play: everyValueOf(meta, "mounted").play,
+};
 
-export const EveryKeepMounted: Story = everyValueOf(meta, "keepMounted", {
+const everyKeepMounted = everyValueOf(meta, "keepMounted", {
   args: { mounted: false },
 });
+export const EveryKeepMounted: Story = { ...everyKeepMounted, play: everyKeepMounted.play };
 
-export const EveryTransition: Story = everyValueOf(meta, "transition", {
+const everyTransition = everyValueOf(meta, "transition", {
   alike: [
     { values: ["fade-up", "fade-down", "fade-left", "fade-right"], because: restsAlike },
     { values: ["scale", "scale-y", "skew-up", "rotate-right", "slide-down"], because: restsAlike },
@@ -154,3 +198,4 @@ export const EveryTransition: Story = everyValueOf(meta, "transition", {
     { values: ["scale-x", "slide-left"], because: restsAlike },
   ],
 });
+export const EveryTransition: Story = { ...everyTransition, play: everyTransition.play };

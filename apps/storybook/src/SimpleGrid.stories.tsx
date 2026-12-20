@@ -30,11 +30,15 @@ export const Responsive: Story = {
   args: { cols: { base: 1, sm: 2, lg: 4 } },
 };
 
-export const EveryType: Story = everyValueOf(meta, "type");
+export const EveryType: Story = {
+  ...everyValueOf(meta, "type"),
+  play: everyValueOf(meta, "type").play,
+};
 
-export const EveryAutoFlow: Story = everyValueOf(meta, "autoFlow", {
+const everyAutoFlow = everyValueOf(meta, "autoFlow", {
   args: { minColWidth: "6rem" },
 });
+export const EveryAutoFlow: Story = { ...everyAutoFlow, play: everyAutoFlow.play };
 
 export const FitsColumnsToItsWidth: Story = {
   args: { minColWidth: "8rem", autoRows: "4rem", verticalSpacing: "lg" },

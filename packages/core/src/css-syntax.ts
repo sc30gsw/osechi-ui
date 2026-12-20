@@ -333,9 +333,22 @@ function scan(text: string): Scan {
   return { tokens, open };
 }
 
+function bracketsMatch(tokens: readonly Token[]): boolean {
+  const open: string[] = [];
+  for (const each of tokens) {
+    if (each.kind === "open") open.push(closerOf[each.text] ?? "");
+    else if (each.kind === "close" && open.pop() !== each.text) return false;
+  }
+  return open.length === 0;
+}
+
+function tokenIsClosed(each: Token): boolean {
+  return !each.open && each.kind !== "bad-url" && each.kind !== "bad-string";
+}
+
 function isClosed(text: string): boolean {
   const scanned = scan(text);
-  return scanned.open.length === 0 && scanned.tokens.every((each) => !each.open);
+  return bracketsMatch(scanned.tokens) && scanned.tokens.every(tokenIsClosed);
 }
 
 function trailingBackslash(text: string): boolean {
@@ -390,6 +403,7 @@ function withoutImportant(value: string): string {
   const bang = tokens.at(-2);
   if (
     last?.kind === "ident" &&
+    !last.text.startsWith("@") &&
     last.decoded.toLowerCase() === "important" &&
     bang?.kind === "delim" &&
     bang.text === "!"

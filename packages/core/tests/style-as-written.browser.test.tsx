@@ -99,6 +99,18 @@ test("a string style that gives a url spelled with a hex escape keeps the declar
   expect(getComputedStyle(collapse).color).toBe("rgb(1, 2, 3)");
 });
 
+test("a string style on Collapse keeps an at-keyword after an exclamation, as a plain element does", () => {
+  const style = "color: rgb(1, 2, 3) !@important";
+  using page = mounted(() => (
+    <Collapse expanded style={style}>
+      x
+    </Collapse>
+  ));
+  const plain = plainWith(page.host, style);
+  expect(getComputedStyle(plain).color).toBe("rgb(0, 0, 0)");
+  expect(getComputedStyle(page.root).color).toBe(getComputedStyle(plain).color);
+});
+
 test("a string style on Collapse keeps an escaped exclamation before important, as a plain element does", () => {
   const style = "font-family: a\\!important; color: rgb(1, 2, 3)";
   using page = mounted(() => (

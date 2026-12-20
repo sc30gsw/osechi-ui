@@ -1,10 +1,12 @@
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
+import type * as CssSyntax from "#/src/css-syntax.ts";
 import type * as Headless from "#/src/headless.ts";
 import type * as StylesApi from "#/src/styles-api.ts";
 import { dist } from "#/tests/built-library.ts";
 
 const { bindSlot } = (await import(join(dist, "headless.js"))) as typeof Headless;
+const { isWritable } = (await import(join(dist, "css-syntax.js"))) as typeof CssSyntax;
 const { objectStyleOf, styleOf } = (await import(join(dist, "styles-api.js"))) as typeof StylesApi;
 
 const theme = { primaryColor: "grape" } as const;
@@ -69,6 +71,11 @@ test.each([
     "a custom property whose name holds a hex escape",
     "--\\78: 1; color: red",
     { "--x": "1", color: "red" },
+  ],
+  [
+    "an at-keyword important after an exclamation, kept as text",
+    "color: red !@important",
+    { color: "red !@important" },
   ],
 ])(
   "a style string is read as an object for a part whose behaviour writes its style: %s",
@@ -176,4 +183,15 @@ test.each([
   ],
 ])("a style string is written as given, one declaration after another: %s", (_, given, written) => {
   expect(styleOf([given, { display: "none" }], theme)).toBe(written);
+});
+
+test.each(["a)", "a]", ")", "]", "url(a b)", "url(a(b))", "url(a\u0001b)", "url(a\nb)"])(
+  "isWritable refuses %j, which leaves a closer unmatched or a url token bad",
+  (value) => {
+    expect(isWritable(value)).toBe(false);
+  },
+);
+
+test.each(["1rem", "url(a.png)", "url(a.png )", 'url("a b")'])("isWritable accepts %j", (value) => {
+  expect(isWritable(value)).toBe(true);
 });

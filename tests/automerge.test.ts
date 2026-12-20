@@ -8,7 +8,7 @@ import {
   automergeRefusals,
   protectedFilesOf,
   protectedPaths,
-  requiredContextsOf,
+  requiredChecksOf,
 } from "#/scripts/automerge.ts";
 import { gateName, rulesetChecks } from "#/scripts/gate.ts";
 import { workflowAt } from "#/tests/support/workflows.ts";
@@ -16,6 +16,12 @@ import { repositoryRoot, trackedFiles, workflowFiles } from "#/tests/support/wor
 
 const automergeWorkflow = ".github/workflows/automerge.yml";
 const script = join(repositoryRoot, "scripts/enable-automerge.ts");
+
+const githubActions = 15368;
+
+function requiredFromActions(contexts: readonly string[]) {
+  return contexts.map((context) => ({ context, integrationId: githubActions }));
+}
 
 function input(change: Partial<AutomergeInput> = {}): AutomergeInput {
   return {
@@ -27,7 +33,7 @@ function input(change: Partial<AutomergeInput> = {}): AutomergeInput {
       headRepository: "owner/repo",
     },
     defaultBranch: "main",
-    requiredContexts: [...rulesetChecks, gateName],
+    requiredChecks: requiredFromActions([...rulesetChecks, gateName]),
     files: ["packages/core/src/Button.tsx"],
     ...change,
   };
@@ -38,7 +44,10 @@ const rulesetWithGate = [
   {
     type: "required_status_checks",
     parameters: {
-      required_status_checks: [...rulesetChecks, gateName].map((context) => ({ context })),
+      required_status_checks: [...rulesetChecks, gateName].map((context) => ({
+        context,
+        integration_id: githubActions,
+      })),
     },
   },
 ];
@@ -66,13 +75,13 @@ describe("when auto-merge may be turned on", () => {
         ],
         [
           "no gate in the ruleset",
-          input({ requiredContexts: ["verify"] }),
+          input({ requiredChecks: requiredFromActions(["verify"]) }),
           "does not require the gate",
         ],
-        ["no ruleset at all", input({ requiredContexts: [] }), "does not require the gate"],
+        ["no ruleset at all", input({ requiredChecks: [] }), "does not require the gate"],
         [
           "a ruleset that leaves out a check the gate does not hold",
-          input({ requiredContexts: [gateName] }),
+          input({ requiredChecks: requiredFromActions([gateName]) }),
           "does not require the verify check",
         ],
         [
@@ -113,10 +122,12 @@ describe("when auto-merge may be turned on", () => {
   });
 
   test("the required checks of a branch are read from the rules the API lists for it", () => {
-    expect(requiredContextsOf(rulesetWithGate)).toEqual([...rulesetChecks, gateName]);
-    expect(requiredContextsOf([])).toEqual([]);
-    expect(requiredContextsOf({ message: "Not Found" })).toEqual([]);
-    expect(requiredContextsOf([{ type: "required_status_checks" }, null, "x"])).toEqual([]);
+    expect(requiredChecksOf(rulesetWithGate)).toEqual(
+      requiredFromActions([...rulesetChecks, gateName]),
+    );
+    expect(requiredChecksOf([])).toEqual([]);
+    expect(requiredChecksOf({ message: "Not Found" })).toEqual([]);
+    expect(requiredChecksOf([{ type: "required_status_checks" }, null, "x"])).toEqual([]);
   });
 });
 
